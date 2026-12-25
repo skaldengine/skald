@@ -1,0 +1,23 @@
+bar "Viewport"
+  button "Open another scene"
+  tab "start" = "saved" on
+  button "Viewport" on
+  button "Close"
+panel "Viewport"
+  picture "Scene"
+  button "Select" on
+  button "Move"
+  button "Rotate"
+  button "Scale"
+  button "Paint with models"
+  button "Build blocks"
+  button "Measure"
+  button "World or local axes"
+  button "Snapping" on
+  button "Snap to the sides of neighbours"
+  button "0.25 m"
+  button "15°"
+  button "0.1×"
+  button "Show"
+  button "Lit"
+  button "Perspective"

@@ -1,6 +1,7 @@
 //! Die Konsole: alle Meldungen, mit Suche. Ein Klick auf `datei:zeile` öffnet die Stelle.
 mod line;
 
+use crate::named::Named;
 use crate::{
     editor::Cx,
     log::{Level, Line},
@@ -79,8 +80,8 @@ impl Console {
                 widgets::search(ui, &mut self.search, "Search the messages");
             });
             let l = &mut cx.ed.log;
-            count(ui, icons::X_CIRCLE, l.errors, theme::BAD);
-            count(ui, icons::WARNING, l.warnings, theme::WARN);
+            count(ui, (icons::X_CIRCLE, "errors"), l.errors, theme::BAD);
+            count(ui, (icons::WARNING, "warnings"), l.warnings, theme::WARN);
             ui.toggle_value(&mut self.info, RichText::new("Infos").size(12.0));
             if widgets::mini(ui, icons::TRASH, "Clear").clicked() {
                 l.clear();
@@ -88,18 +89,19 @@ impl Console {
         });
     }
 }
-fn count(ui: &mut Ui, icon: &str, n: usize, c: Color32) {
+fn count(ui: &mut Ui, (icon, what): (&str, &str), n: usize, c: Color32) {
     let c = if n > 0 { c } else { theme::FAINT };
-    ui.label(RichText::new(format!("{icon} {n}")).size(12.5).color(c));
+    ui.label(RichText::new(format!("{icon} {n}")).size(12.5).color(c)).says(&format!("{n} {what}"));
 }
 /// Rückgabe: Stelle, die jemand sehen will
 fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
-    let (icon, ink) = match l.level {
-        Level::Error => (icons::X_CIRCLE, theme::BAD),
-        Level::Warn => (icons::WARNING, theme::WARN),
-        Level::Info => (icons::INFO, theme::FAINT),
+    let (icon, ink, level) = match l.level {
+        Level::Error => (icons::X_CIRCLE, theme::BAD, "error"),
+        Level::Warn => (icons::WARNING, theme::WARN, "warning"),
+        Level::Info => (icons::INFO, theme::FAINT, "info"),
     };
+    resp.named(egui::Role::Row, &l.text).holds(level);
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (resp.hovered(), l.level, odd) {
         (true, ..) => theme::HOVER,

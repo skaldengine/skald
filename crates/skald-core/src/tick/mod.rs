@@ -24,6 +24,7 @@ impl World {
     pub fn begin(&mut self, i: Input) {
         // Scheiterte das letzte Bild mitten in einer Vorführung, steht hier noch die Aufnahme statt der Gegenwart
         self.reel_out();
+        self.settle();
         // Noch mit dem Blick des letzten Bildes
         self.entities.begin();
         self.remember_held();
@@ -83,8 +84,7 @@ impl World {
         self.named("cars", Self::driven);
         self.named("characters", |w| w.seat_riders(&chars, wind, true));
         self.named("attached", |w| {
-            w.follow();
-            w.settle();
+            w.carry();
             w.hold_up();
         });
         self.named("hits", |w| w.attacks(&chars));
@@ -120,8 +120,7 @@ impl World {
         self.move_chars(&chars, wind);
         self.ropes(&chars, wind);
         self.seat_riders(&chars, wind, true);
-        self.follow();
-        self.settle();
+        self.carry();
         self.dt = dt;
         for (i, (pos, rot)) in chars.into_iter().zip(was) {
             let e = &mut self.entities[i];

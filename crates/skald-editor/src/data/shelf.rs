@@ -1,5 +1,6 @@
 //! Listen links und in der Mitte zeichnen: die Dateien des Spiels und die Tabellen der offenen Datei.
 use super::{edit, kinds, list::Entry};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, ROW, icons, widgets},
@@ -91,13 +92,14 @@ pub fn choose(ui: &mut Ui, cx: &mut Cx) {
     ui.horizontal(|ui| {
         ui.add_space(6.0);
         let b = egui::ComboBox::from_id_salt("file").width(ui.available_width() - 14.0).selected_text(shown);
-        b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
+        let list = b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
             for f in known(cx) {
                 if ui.selectable_label(f == now, &f).clicked() {
                     open = Some(f);
                 }
             }
         });
+        list.response.named(egui::Role::ComboBox, "File");
     });
     if let Some(f) = open {
         cx.ed.open_data(&f);
@@ -121,7 +123,8 @@ pub fn tables(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind, all: &[Entry
             let group = &own[0].group;
             if !group.is_empty() {
                 ui.add_space(4.0);
-                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+                let (r, head) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+                head.says(group);
                 let title = crate::inspector::names::plain(group);
                 let font = FontId::proportional(11.5);
                 ui.painter().text(r.left_center() + vec2(6.0, 0.0), Align2::LEFT_CENTER, title, font, theme::FAINT);
@@ -144,6 +147,7 @@ pub fn tables(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind, all: &[Entry
 /// Zeile einer Dateiliste. `more` steht rechts, meist der Punkt für Ungespeichertes
 pub fn row(ui: &mut Ui, on: bool, depth: f32, icon: &str, text: &str, more: &str) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
+    resp.named(egui::Role::Row, text).on(on);
     if !ui.is_rect_visible(r) {
         return resp;
     }

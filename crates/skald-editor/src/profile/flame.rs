@@ -1,5 +1,6 @@
 //! Ein Bild als Zeitachse: oben der Prozessor mit dem, was ineinander steckt, unten die Durchgänge der Grafikkarte.
 use super::{Part, Profile, ink};
+use crate::named::Named;
 use crate::theme::{self, widgets};
 use egui::{Align2, FontId, Rect, Sense, Stroke, Ui, pos2, vec2};
 
@@ -51,6 +52,7 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
             let bar =
                 Rect::from_min_max(pos2(x(from), y), pos2((x(from + ms) - 1.0).max(x(from) + 1.0), y + ROW - 2.0));
             let resp = ui.interact(bar, ui.scope_id().with((name, i)), Sense::hover());
+            resp.says(&q.name);
             let c = ink(&q.name);
             g.rect_filled(bar, 2.0, if resp.hovered() { c } else { c.gamma_multiply(0.72) });
             if bar.width() > 26.0 {

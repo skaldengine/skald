@@ -1,0 +1,190 @@
+bar "Environment"
+  button "Scroll tabs right"
+  button "Inspector"
+  button "Close"
+  button "Environment" on
+  button "Close"
+  button "Material"
+  button "Close"
+  button "Effects" hidden
+  button "Review" hidden
+panel "Environment"
+  picture "Sun in the sky" = "96° at a height of 9°"
+  field "Filter the fields" = ""
+  section "Sun and moon" open
+  text "Sun angle"
+  slider "Sun angle" = "96°"
+  button "Reset Sun angle"
+  text "Sun height"
+  slider "Sun height" = "9°"
+  button "Reset Sun height"
+  text "Sun color"
+  color "Color" = "#ffbf90ff"
+  button "Reset Sun color"
+  text "Sun strength"
+  slider "Sun strength" = "5"
+  button "Reset Sun strength"
+  text "Sun size"
+  slider "Sun size" = "1.8°"
+  button "Reset Sun size"
+  text "Moon"
+  switch "Moon" off
+  button "Reset Moon"
+  text "Sun disc"
+  slider "Sun disc" = "1×"
+  section "Sky" open
+  text "Sky image"
+  choice "Sky image" = ""
+  text "Sky turn"
+  slider "Sky turn" = "0°"
+  text "Sky brightness"
+  slider "Sky brightness" = "0.75×"
+  button "Reset Sky brightness"
+  text "Sky look"
+  slider "Sky look" = "1×"
+  text "The whole scene lies inside"
+  slider "The whole scene lies inside" = "0"
+  text "Zenith"
+  color "Color" = "#385284ff"
+  button "Reset Zenith"
+  text "Horizon"
+  color "Color" = "#aa979eff"
+  button "Reset Horizon"
+  text "Clouds"
+  slider "Clouds" = "0.55"
+  button "Reset Clouds"
+  text "Aurora"
+  slider "Aurora" = "0"
+  button "Reset Aurora"
+  section "Air and weather" open
+  text "Fog"
+  slider "Fog" = "0.0065"
+  button "Reset Fog"
+  text "Fog height"
+  slider "Fog height" = "9 m"
+  button "Reset Fog height"
+  text "Fog color"
+  color "Color" = "#6f86a2ff"
+  text "Fog own"
+  slider "Fog own" = "0"
+  text "Fog sky"
+  slider "Fog sky" = "1"
+  text "Fog fade"
+  slider "Fog fade" = "0 m"
+  text "Fog back"
+  slider "Fog back" = "1"
+  text "Light beams up to"
+  slider "Light beams up to" = "70 m"
+  text "Dust"
+  slider "Dust" = "0"
+  text "Wind"
+  slider "Wind" = "0.6×"
+  button "Reset Wind"
+  text "Falling snow"
+  slider "Falling snow" = "0"
+  button "Reset Falling snow"
+  text "Snow on everything"
+  slider "Snow on everything" = "0"
+  button "Reset Snow on everything"
+  section "Picture" open hidden
+  text "Exposure" hidden
+  slider "Exposure" = "1.25" hidden
+  button "Reset Exposure" hidden
+  text "Contrast" hidden
+  slider "Contrast" = "1.12" hidden
+  button "Reset Contrast" hidden
+  text "Saturation" hidden
+  slider "Saturation" = "1.05" hidden
+  text "Shadow tint" hidden
+  color "Color" = "#0d121dff" hidden
+  text "Vignette" hidden
+  slider "Vignette" = "0.35" hidden
+  button "Reset Vignette" hidden
+  section "Contact with the ground" closed hidden
+  button "Dirt, moisture and leaves where things touch the ground" hidden
+  section "Automatic exposure" open hidden
+  text "Strength" hidden
+  slider "Strength" = "0.55" hidden
+  text "Darkest correction" hidden
+  slider "Darkest correction" = "0.72×" hidden
+  text "Brightest correction" hidden
+  slider "Brightest correction" = "1.62×" hidden
+  text "At most, while inside" hidden
+  slider "At most, while inside" = "8×" hidden
+  text "Speed into the light" hidden
+  slider "Speed into the light" = "3.2 /s" hidden
+  text "Speed into the dark" hidden
+  slider "Speed into the dark" = "1.3 /s" hidden
+  text "Ignore darkest, brightest" hidden
+  number "Ignore darkest, brightest" = "0.05" hidden
+  number "Ignore darkest, brightest" = "0.03" hidden
+  text "Weight across the picture" hidden
+  number "Weight across the picture" = "0.55" hidden
+  number "Weight across the picture" = "0.75" hidden
+  number "Weight across the picture" = "0.55" hidden
+  number "Weight across the picture" = "0.75" hidden
+  number "Weight across the picture" = "1" hidden
+  number "Weight across the picture" = "0.75" hidden
+  number "Weight across the picture" = "0.55" hidden
+  number "Weight across the picture" = "0.75" hidden
+  number "Weight across the picture" = "0.55" hidden
+  section "Bright and dark areas" open hidden
+  text "Darken bright areas" hidden
+  slider "Darken bright areas" = "0.6 stops" hidden
+  text "Brighten dark areas" hidden
+  slider "Brighten dark areas" = "0.6 stops" hidden
+  text "Fine detail" hidden
+  slider "Fine detail" = "1×" hidden
+  section "Colour grading" open hidden
+  text "Warmth" hidden
+  slider "Warmth" = "6500 K" hidden
+  text "Green to magenta" hidden
+  slider "Green to magenta" = "0" hidden
+  text "Saturation of pale colours" hidden
+  slider "Saturation of pale colours" = "0" hidden
+  text "Shadows: tint" hidden
+  color "Color" = "#ffffffff" hidden
+  text "Shadows: brightness" hidden
+  slider "Shadows: brightness" = "0 stops" hidden
+  text "Shadows: saturation" hidden
+  slider "Shadows: saturation" = "1×" hidden
+  text "Midtones: tint" hidden
+  color "Color" = "#ffffffff" hidden
+  text "Midtones: brightness" hidden
+  slider "Midtones: brightness" = "0 stops" hidden
+  text "Midtones: saturation" hidden
+  slider "Midtones: saturation" = "1×" hidden
+  text "Highlights: tint" hidden
+  color "Color" = "#ffffffff" hidden
+  text "Highlights: brightness" hidden
+  slider "Highlights: brightness" = "0 stops" hidden
+  text "Highlights: saturation" hidden
+  slider "Highlights: saturation" = "1×" hidden
+  text "Shadows end, highlights begin" hidden
+  number "Shadows end, highlights begin" = "-2.5 stops" hidden
+  number "Shadows end, highlights begin" = "1.5 stops" hidden
+  text "Curve, all colours" hidden
+  button "Draw a curve" hidden
+  text "Curve, red" hidden
+  button "Draw a curve" hidden
+  text "Curve, green" hidden
+  button "Draw a curve" hidden
+  text "Curve, blue" hidden
+  button "Draw a curve" hidden
+  text "Colour table (.cube)" hidden
+  field "Colour table (.cube)" = "" hidden
+  text "Colour table strength" hidden
+  slider "Colour table strength" = "1" hidden
+  section "Glow and lens flares" open hidden
+  text "Glow around bright things" hidden
+  slider "Glow around bright things" = "0.075" hidden
+  text "Width of the glow" hidden
+  slider "Width of the glow" = "0.62" hidden
+  text "Dirt on the glass" hidden
+  slider "Dirt on the glass" = "0" hidden
+  text "Lens flares" hidden
+  slider "Lens flares" = "0" hidden
+  text "Horizontal streaks" hidden
+  slider "Horizontal streaks" = "0" hidden
+  text "Colour of the streaks" hidden
+  color "Color" = "#b3d3ffff" hidden

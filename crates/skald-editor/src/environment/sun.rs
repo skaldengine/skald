@@ -1,4 +1,5 @@
 //! Der Himmel als Scheibe: Die Sonne wird an ihren Platz gezogen. Rand = Horizont, Mitte = Zenit.
+use crate::named::Named;
 use crate::{editor::Cx, theme};
 use egui::{Align2, Color32, FontId, Pos2, Sense, Stroke, Ui, Vec2, epaint::Mesh, pos2, vec2};
 use skald_edit::{Item, json};
@@ -13,6 +14,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, env: Item) {
     let (angle, height) = (get("sun_angle"), get("sun_height"));
     let side = ui.available_width().min(190.0);
     let (all, resp) = ui.allocate_exact_size(vec2(ui.available_width(), side), Sense::click_and_drag());
+    resp.named(egui::Role::Canvas, "Sun in the sky").holds(&format!("{angle}° at a height of {height}°"));
     let (mid, r) = (all.center(), side / 2.0 - 13.0);
     sky(ui, mid, r, col("zenith"), col("horizon"));
     let a = angle.to_radians();

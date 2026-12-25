@@ -116,6 +116,8 @@ enum Cmd {
     /// Simulations without graphics: run years, try values, measure. Also asks the running dev mode
     #[command(subcommand)]
     Sim(tools::sim::Cmd),
+    /// Bring a game of an older Skald up to this one: scenes, prefabs and scripts. Keeps the old files in cache/upgrade/
+    Upgrade(tools::upgrade::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed

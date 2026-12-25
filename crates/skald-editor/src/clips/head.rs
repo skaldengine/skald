@@ -68,7 +68,7 @@ fn who(ui: &mut Ui, cx: &mut Cx) {
     ui.label(RichText::new("shown by").size(11.5).color(theme::FAINT));
     let shown = if k.who.is_empty() { "nobody yet" } else { k.who.as_str() };
     let mut new = None;
-    ComboBox::from_id_salt("who").width(130.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
+    let list = ComboBox::from_id_salt("who").width(130.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
         for c in &all {
             let own = c.file == k.file;
             let t = if own { c.name.clone() } else { format!("{}  ({})", c.name, c.file) };
@@ -78,6 +78,7 @@ fn who(ui: &mut Ui, cx: &mut Cx) {
             }
         }
     });
+    crate::named::Named::named(&list.response, egui::Role::ComboBox, "Shown by");
     if let Some(c) = new {
         if c.file != k.file {
             *k = k.fresh(&c.file);

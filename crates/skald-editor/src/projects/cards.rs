@@ -1,5 +1,6 @@
 //! Kacheln: ein Bild mit zwei Zeilen darunter, für die Arten von Spielen und für zuletzt benutzte Projekte.
 use super::recent::Known;
+use crate::named::Named;
 use crate::{
     pictures::{self, Pictures},
     start::ago,
@@ -22,6 +23,7 @@ pub struct Tile<'a> {
 pub fn tile(ui: &mut Ui, wide: f32, t: &Tile, picture: impl FnOnce(&Ui) -> Option<TextureHandle>) -> Response {
     let pic = vec2(wide, (wide * 9.0 / 16.0).round());
     let (r, resp) = ui.allocate_exact_size(pic + vec2(0.0, 62.0), Sense::click());
+    resp.named(egui::Role::Cell, t.title).on(t.on);
     if !ui.is_rect_visible(r) {
         return resp;
     }
@@ -87,6 +89,7 @@ pub fn project(ui: &mut Ui, wide: f32, k: &Known, all: &mut Pictures) -> Option<
     ui.painter().galley(back.min + vec2(6.0, 3.0), galley, theme::TEXT);
     let cross = Rect::from_min_size(r.rect.right_top() + vec2(-32.0, 8.0), vec2(24.0, 24.0));
     let x = ui.interact(cross, r.id.with("forget"), Sense::click());
+    x.named(egui::Role::Button, &format!("Take {} off the list", k.title));
     if r.hovered() || x.hovered() || !k.here {
         ui.painter().rect_filled(cross, 4.0, if x.hovered() { theme::PRESSED } else { theme::shade(170) });
         ui.painter().text(cross.center(), Align2::CENTER_CENTER, icons::X, FontId::proportional(13.0), theme::BRIGHT);

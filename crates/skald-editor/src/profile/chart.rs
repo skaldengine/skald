@@ -1,5 +1,6 @@
 //! Die letzten Bilder nebeneinander: ganze Zeit als Balken, Prozessor und Grafikkarte als Linien.
 use super::{Frame, KEEP, Profile};
+use crate::named::Named;
 use crate::theme;
 use egui::{Align2, Color32, FontId, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 
@@ -9,6 +10,7 @@ pub const GPU: Color32 = theme::ACCENT;
 pub fn ui(ui: &mut Ui, p: &mut Profile) {
     let r = ui.available_rect_before_wrap().shrink2(vec2(6.0, 2.0));
     let resp = ui.interact(r, ui.scope_id().with("frames"), Sense::click_and_drag());
+    resp.named(egui::Role::Canvas, "Time of every frame");
     let g = ui.painter_at(r);
     g.rect_filled(r, 4.0, theme::WELL);
     // Einzelne Ausreißer sollen die Kurve nicht platt drücken

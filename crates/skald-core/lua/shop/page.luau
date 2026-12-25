@@ -1,6 +1,7 @@
 -- Beim Händler: links seine Ware, rechts, was man ihm verkaufen kann. Bestätigen handelt, bei mehreren mit Frage.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
+local goods = require("skald/bag/pieces")
 local bag = require("skald/bag")
 local act = require("skald/act")
 local shop = require("skald/shop")
@@ -54,7 +55,7 @@ local function about(id, money)
     local at = P.chosen("shop")
     local item = at and string.sub(at, 2)
     if not item or not _story("item", item) then return P.detail({}, "grow", HIGH) end
-    local rows = P.about(item, bag.mine)
+    local rows = goods.about(item, bag.mine)
     local buys = string.sub(at, 1, 1) == "-"
     local n = if buys then shop.price(id, item) else shop.pays(id, item)
     if n then
@@ -105,7 +106,7 @@ function X.open(id)
         return P.page({
             title = tr("shop." .. id .. ".title", nil, if d.title ~= "" then d.title else id),
             note = note,
-            foot = P.refusal() or P.load(bag.mine),
+            foot = P.refusal() or goods.load(bag.mine),
             hints = {
                 { "menu_ok", tr("ui.trade", nil, "Trade") },
                 { "menu_back", tr("ui.close", nil, "Close") },

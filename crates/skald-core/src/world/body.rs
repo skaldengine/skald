@@ -60,8 +60,8 @@ impl World {
         let dt = self.dt.max(1e-3);
         let Some(i) = self.index(id) else { return Ok(()) };
         self.phys.remove(id);
+        self.let_go(id);
         let e = &mut self.entities[i];
-        e.attach = None;
         let vel = (e.pos - e.prev.w_axis.truncate()) / dt;
         e.body = Some(Body { desc: Arc::new(desc), mass, on: false, at: Default::default(), rode: Default::default() });
         self.collider(id, true)?;

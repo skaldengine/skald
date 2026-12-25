@@ -60,6 +60,7 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx) {
             }
         });
     });
+    crate::named::Named::named(&r.response, egui::Role::Button, "New shader");
     r.response.on_hover_text("New shader");
 }
 fn ask(cx: &mut Cx, start: Start) {
