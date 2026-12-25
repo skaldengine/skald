@@ -1,6 +1,7 @@
 //! Bereich „Project“: Titel, Szenen, Teile, Symbol und Fenster des Spiels, und das fertige Spiel. Die Werte stehen in
 //! `game.toml` und unter `[defaults]` in `settings.toml`, alles andere darin zeigt der Bereich „Files“.
 mod kind;
+mod quality;
 mod scenes;
 
 use crate::named::Named;
@@ -63,6 +64,7 @@ struct Settings {
     read: Option<Instant>,
     scenes: Vec<String>,
     made: kind::Made,
+    quality: quality::Quality,
     /// Bilder neben der `game.toml` mit ihrer Größe
     pictures: Vec<(String, [u32; 2])>,
 }
@@ -90,6 +92,7 @@ impl Panel for Settings {
             self.icon(ui, cx);
             head(ui, "Window");
             window(ui, cx);
+            self.quality.ui(ui, cx);
             head(ui, "Finished game");
             build::short(ui, cx);
             ui.add_space(14.0);

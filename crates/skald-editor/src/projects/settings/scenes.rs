@@ -19,11 +19,20 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &[String]) {
         note(ui, theme::BAD, &format!("There is no scene '{now}', the game cannot begin"));
     }
     ui.add_space(3.0);
+    let out = cx.ed.docs.p.left_out();
+    let mut turn = None;
     let mut open = None;
     ScrollArea::vertical().id_salt("scenes").max_height(196.0).auto_shrink([false, true]).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         for s in all {
-            let more = if *s == now { "start" } else { "" };
+            let stays = out.contains(s);
+            let more = if *s == now {
+                "start"
+            } else if stays {
+                "not in the finished game"
+            } else {
+                ""
+            };
             let r = row(ui, *s == cx.ed.docs.scene, 10.0, icons::FILM_SLATE, s, more);
             if r.clicked() {
                 open = Some(s.clone());
@@ -35,13 +44,27 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &[String]) {
                     new = Some(s.clone());
                     ui.close();
                 }
+                let (icon, text) = match stays {
+                    true => (icons::PACKAGE, "Take it into the finished game"),
+                    false => (icons::PROHIBIT, "Leave it out of the finished game"),
+                };
+                if ui.add_enabled(*s != now, Button::new(format!("{icon}   {text}"))).clicked() {
+                    turn = Some((s.clone(), stays));
+                    ui.close();
+                }
                 ui.separator();
                 naming::menu(ui, cx, Named::Scene, s);
             });
         }
     });
     if let Some(s) = new {
-        cx.ed.edit("Start scene", |p| p.set(root, "start", json!(s)));
+        cx.ed.edit("Start scene", |p| {
+            p.bring(&s, true)?;
+            p.set(root, "start", json!(s))
+        });
+    }
+    if let Some((s, along)) = turn {
+        cx.ed.edit("Scenes of the finished game", |p| p.bring(&s, along));
     }
     if let Some(s) = open.filter(|s| *s != cx.ed.docs.scene) {
         cx.ed.ask(Ask::Scene(s));

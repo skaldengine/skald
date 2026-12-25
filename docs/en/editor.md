@@ -71,10 +71,11 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 | | |
 |---|---|
 | Title, version, speed | the keys of [`game.toml`](scene-format.md#gametoml): the pictures per second the engine aims for, and whether every scene is loaded at the start or only the one it needs |
-| Scenes | all of them, and the one the game begins with. A click opens one, its menu makes it the first, renames, copies or deletes it, see [Names](#names). *New scene* begins with a camera and a lamp |
+| Scenes | all of them, and the one the game begins with. A click opens one, its menu makes it the first, renames, copies or deletes it, see [Names](#names), or leaves it out of the finished game, for example one for trying things out. *New scene* begins with a camera and a lamp |
 | Kind of game | what follows from the files: flat or not, for one computer or for several. Below are the parts a game can have, such as several players, a story or options of its own. A click opens a part the game has, and for the others the page of the manual that adds it. The kind chosen under *New project* is only a beginning, every part works in every game |
 | Icon | a square PNG or JPG of at least 256×256 pixels next to `game.toml`, see [name, version and icon](shipping.md#name-version-and-icon) |
 | Window | whether the game begins in a window or on the whole screen, and how large. Both go to `[defaults]` in [`settings.toml`](settings.md#a-games-own-options-settingstoml), players can change them in the menu |
+| What each quality means | the five from `low` to `cinematic` that a player can choose, and what differs in this game, such as fewer rays at `high` because its scenes look the same with them. It goes to [`[presets]`](settings.md#quality) in `settings.toml` |
 | Finished game | *Build the game* opens the panel [*Build*](#building-the-finished-game) and begins |
 
 ## Working beside others

@@ -216,6 +216,7 @@ fn means(what: Named, name: &str, along: bool, file: &str, w: &Word) -> Option<(
                 || last.ends_with(":load")
                 || last.ends_with(":prepare")
                 || file == "game.toml" && w.path.len() == 1 && own == "start"
+                || file == "game.toml" && own == "leave_out"
                 || along && own == "require"
         }
         Named::Script => own == "require",
