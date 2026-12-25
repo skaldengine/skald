@@ -141,7 +141,7 @@ A right click on a tab renames, copies or deletes the scene.
 
 ## Objects
 
-A scene made of [objects](objects.md) shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade` has brought them up to date.
+A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade` has brought them up to date.
 
 ### The tree
 
@@ -182,7 +182,7 @@ A field for an object takes one that you drag there from the tree, the crosshair
 
 A copy of a prefab that differs from it has one more line at the very bottom: *3 differences* lists them, each can be applied to the prefab or taken back. *Apply all* gives them to the prefab and with it to every copy, *Take all back* makes this copy like the prefab again.
 
-All of it goes through the commands of [`skald object`](objects.md), and the history shows them in those words. Each is one step for Ctrl+Z, also one that you dragged for a while.
+All of it goes through the commands of `skald object`, and the history shows them in those words. Each is one step for Ctrl+Z, also one that you dragged for a while.
 
 ## Names
 
