@@ -2,6 +2,7 @@
 -- require("skald/bag/page").open() auch allein.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
+local goods = require("skald/bag/pieces")
 local bag = require("skald/bag")
 local act = require("skald/act")
 local C = U.color
@@ -74,7 +75,7 @@ function G.body(page)
     table.insert(middle, shelf)
     local rows
     if at then
-        rows = P.about(at, bag.mine)
+        rows = goods.about(at, bag.mine)
         local d = bag.item(at)
         local does = if not d.slot then nil
             elseif bag.mine.worn[d.slot] == at then tr("ui.take_off", nil, "Take off")
@@ -96,7 +97,7 @@ function G.body(page)
     table.insert(n, P.detail(rows, "grow", HIGH))
     return n
 end
-function G.foot() return P.refusal() or P.load(bag.mine) end
+function G.foot() return P.refusal() or goods.load(bag.mine) end
 
 function G.open()
     P.forget("bag")
