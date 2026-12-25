@@ -91,14 +91,21 @@ fn models(dir: &std::path::Path) {
     man.save(&dir.join("mensch_kahl.skraw")).unwrap();
 }
 /// Alle Höfe liegen in einem Ordner: Bruchstücke und Gewebe werden nur einmal aufbereitet, das dauert am längsten
-static FIRST: std::sync::Mutex<bool> = std::sync::Mutex::new(true);
+static ROOT: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+fn own_root() -> std::path::PathBuf {
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("physik");
+    let one_process_per_test = std::env::var_os("NEXTEST").is_some();
+    let test = std::thread::current().name().unwrap_or("main").replace("::", "-");
+    if one_process_per_test { root.join(test) } else { root }
+}
 
 impl Yard {
     /// `scene` kommt zu einem Boden dazu. `held` heißt der Mensch darin, wenn es einen gibt
     pub fn new(name: &str, scene: &str) -> Self {
-        let mut lock = FIRST.lock().unwrap_or_else(|e| e.into_inner());
-        let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("physik");
-        let first = std::mem::take(&mut *lock);
+        let mut lock = ROOT.lock().unwrap_or_else(|e| e.into_inner());
+        let first = lock.is_none();
+        let root = lock.get_or_insert_with(own_root).clone();
         if first {
             std::fs::remove_dir_all(&root).ok();
         }

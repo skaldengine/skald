@@ -224,7 +224,7 @@ Randomness (`rand`, `math.random`), time (`time.now`, `os.clock`) and `wait` bel
 
 ## Finding mistakes
 
-`skald inspect` looks for floating, sunk or doubled things, holes, missing colliders, flicker and more in the running dev mode. See [Seeing, measured](seeing.md#skald-inspect). `python scripts/test_inspect.py` checks it against the scene `augen` of the game `labor`, a gallery of deliberate mistakes.
+`skald inspect` looks for floating, sunk or doubled things, holes, missing colliders, flicker and more in the running dev mode. See [Seeing, measured](seeing.md#skald-inspect). `python scripts/test_inspect.py` checks it against the scene `augen` of the game `lab`, a gallery of deliberate mistakes.
 
 `python scripts/eyes/run.py` measures how well an agent solves twenty fixed tasks with and without these commands.
 

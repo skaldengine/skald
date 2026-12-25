@@ -3,9 +3,9 @@
 A still picture can be perfect and the film of it unbearable: leaves boil against the sky, far edges crawl, a rock changes its shape at once. `skald calm` measures that. It moves the camera along fixed paths, takes out the movement that belongs there, and says how much unrest is left, in what, and where it comes from.
 
 ```sh
-skald --game klamm calm                                # all paths, one line each
-skald --game klamm calm kronen --without all           # and what each cause adds
-skald --game klamm calm kronen --crop 600,100,320,240  # six frames in a row beside how they should look
+skald calm                                # all paths, one line each
+skald calm walk --without all             # and what each cause adds
+skald calm walk --crop 600,100,320,240    # six frames in a row beside how they should look
 ```
 
 Use it when somebody says "it flickers" and a still picture looks fine, before and after you change grass, trees or a shader, and before a release. It answers a question about movement. For one still picture against another there is [`skald compare`](testing.md), for the upscaler alone [`skald upscale`](upscaling.md#compare-for-yourself), and for a single thing that jumps in an animation [`skald strip`](seeing.md#judging-a-movement).

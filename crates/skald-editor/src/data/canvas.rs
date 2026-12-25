@@ -106,7 +106,7 @@ pub fn refine(p: &Project, i: &Info, out: &mut [Field]) {
 mod tests {
     use super::{super::fields::fields, *};
     fn scene(name: &str) -> (Project, String) {
-        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor");
+        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let (mut p, file) = (Project::new(game), format!("scenes/{name}.toml"));
         p.open(&file).unwrap();
         (p, file)

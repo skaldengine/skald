@@ -95,7 +95,7 @@ pub fn read(p: &Project, name: &str) -> Result<Doc> {
 pub mod tests {
     use super::*;
     pub fn open(name: &str) -> (Project, Doc) {
-        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor");
+        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
         p.open(&format!("sprites/{name}.toml")).unwrap();
         let d = read(&p, name).unwrap();

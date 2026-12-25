@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn a_change_on_the_disk_counts_even_if_the_file_is_not_open() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
-        let mut ed = Editor::new(Workspace::shared(&root, &root), "labor");
+        let mut ed = Editor::new(Workspace::shared(&root, &root), "lab");
         ed.docs.apart();
         ed.docs.open("editor").unwrap();
         let (text, stand) = (ed.docs.p.revision(), ed.stand());

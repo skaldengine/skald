@@ -181,7 +181,7 @@ mod tests {
     }
     #[test]
     fn the_lab_has_poses_and_recordings() {
-        let mut p = Project::new(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor"));
+        let mut p = Project::new(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab"));
         p.open("anims/animation_held.toml").unwrap();
         let all = read(&p, "anims/animation_held.toml", false);
         let of = |n: &str| all.iter().find(|c| c.name == n).unwrap();

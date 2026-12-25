@@ -1,5 +1,5 @@
 //! Kein Test, sondern ein Blick auf die Menüs ohne Grafikkarte: schreibt je Seite die Teile der Oberfläche nach
-//! `cache/menu/<Seite>.ui`. `python art/labor/einstellungen/menubild.py` malt sie.
+//! `cache/menu/<Seite>.ui`. `python art/lab/einstellungen/menubild.py` malt sie.
 //! `cargo test --release -p skald-core --test menubild -- --ignored`
 #[allow(dead_code)]
 mod hilfe;

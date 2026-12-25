@@ -121,7 +121,7 @@ mod tests {
     use crate::inspector::value::typed;
     const FILE: &str = "tiles/cave.toml";
     fn cave() -> Project {
-        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor");
+        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
         p.open(FILE).unwrap();
         p

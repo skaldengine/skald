@@ -23,7 +23,7 @@ function tick(dt)
 end
 ```
 
-The animal needs a [saddle](beasts.md#riding) in its character file. A complete example is the scene `reiten` of the game `labor`: `scenes/reiten.toml`, `scripts/reiten.luau` and the bot `bots/reiten.luau`, which rides, jumps, swims, strikes and flies once around. A player of [`skald/player`](building-blocks.md#skaldplayer) lets go of the controls by itself while in the saddle.
+The animal needs a [saddle](beasts.md#riding) in its character file. A complete example is the scene `reiten` of the game `lab`: `scenes/reiten.toml`, `scripts/reiten.luau` and the bot `bots/reiten.luau`, which rides, jumps, swims, strikes and flies once around. A player of [`skald/player`](building-blocks.md#skaldplayer) lets go of the controls by itself while in the saddle.
 
 A scene without `skald/mount` pays nothing for it.
 

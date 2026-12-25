@@ -258,7 +258,7 @@ fn stufen() {
     for n in
         ["wand00", "wand01", "fels05", "island_tree_02", "tree_stump_01", "shrub_01_a", "fern_02_a", "wiese0", "hoch0"]
     {
-        let raw = format!("../../games/labor/models/klettern_{n}.skraw");
+        let raw = format!("../../tests/lab/models/klettern_{n}.skraw");
         let Ok(m) = RawMesh::load(std::path::Path::new(&raw)).and_then(|r| r.cook(&[], &[])) else {
             println!("{n} is missing");
             continue;
