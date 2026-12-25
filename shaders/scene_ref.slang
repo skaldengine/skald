@@ -3,7 +3,10 @@
 #ifdef WEB
 [[vk::binding(0, 0)]] ByteAddressBuffer SCENE_TABLE;
 [[vk::binding(1, 0)]] ByteAddressBuffer MESH_TABLE;
-[[vk::binding(2, 0)]] ByteAddressBuffer PASS_TABLE;
+struct PassBlock {
+    uint4 words[8];
+};
+[[vk::binding(2, 0)]] ConstantBuffer<PassBlock> PASS_BLOCK;
 
 struct Ref<T> {
     uint at, high;
@@ -27,7 +30,7 @@ T view<T>(Ref<T> r, uint i) { return r[i]; }
 T view<T>(MeshRef<T> r, uint i) { return r[i]; }
 float4 after<T>(Ref<T> r, uint n) { return SCENE_TABLE.Load<float4>(r.at + n * uint(sizeof(T))); }
 
-#define PASS(T) static T pc = PASS_TABLE.Load<T>(0)
+#define PASS(T) static T pc = reinterpret<T>(PASS_BLOCK.words)
 #else
 typealias Ref<T> = T*;
 typealias MeshRef<T> = T*;

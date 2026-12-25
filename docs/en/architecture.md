@@ -87,7 +87,7 @@ A second, lighter way of drawing is being built. It needs neither mesh shaders n
 | File | What it holds |
 |---|---|
 | `scene_types.slang`, `mesh_types.slang`, `lamp_types.slang`, … | The structures. A field that points somewhere is a `Ref<T>`, into the memory of meshes a `MeshRef<T>` |
-| `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in three tables: scene, meshes, values of the pass |
+| `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in two tables, the scene and the meshes. The values of a pass come from a uniform buffer of 128 bytes |
 | `scene_access.slang` | `scene(pc.f)`, `instance(f, i)`, `mesh(f, i)`, `material(f, i)`, `vertex(m, i)`, `lamp(f, i)`, `air(f)`, `lamps(f)`, `pages(f)` |
 | `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `noise_volume()`, the samplers |
 | `scene_rays.slang` | The structure for rays. Only shaders that trace include it |
@@ -96,7 +96,7 @@ Rules for a shader both ways use:
 
 - Take a `Scene`, an `InstanceView`, a `MeshView`. For Vulkan these are pointers, in a browser copies. So write `i.mesh`, not `i->mesh`, and never write through them.
 - Ask `given(i.skinned)` instead of comparing with `nullptr`.
-- Declare the values of a pass with `PASS(Push);` instead of a push constant.
+- Declare the values of a pass with `PASS(Push);` instead of a push constant. In a browser they are read from a uniform buffer, at the same places. So they do not count as one of the eight storage buffers a browser allows.
 - No 64 bit or 16 bit numbers, no wave functions, no `T2[…]`, no `RW[…]`. An image a pass writes gets a binding and a format of its own.
 - Do not index a list inside a copy with a number that changes. The browser would load the whole list first. `pages(f)` shows how to avoid it.
 
