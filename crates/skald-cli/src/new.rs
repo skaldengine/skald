@@ -8,11 +8,19 @@ use std::{
 };
 
 pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
+    make(home, at, [name, kind], package::fetch_for)
+}
+fn make(
+    home: &Path,
+    at: &Path,
+    [name, kind]: [&str; 2],
+    fetch: impl FnOnce(&Workspace, &str) -> Result<()>,
+) -> Result<()> {
     let kind = skald_start::kind(kind)?;
     let new = NewGame::at(at, name)?;
     println!("Creating {} ({}) …", new.dir.display(), kind.name);
     new.create(kind)?;
-    load(home, &new.dir, package::fetch_for)?;
+    load(home, &new.dir, fetch)?;
     let exe = std::env::current_exe()?;
     let long = full(&exe, std::env::var_os("PATH").as_deref(), std::env::var_os("MSYSTEM").is_some());
     println!("Done: {}\n{}", kind.about, new.next_steps(&kind.scene, long.as_deref().unwrap_or("skald")));
@@ -95,10 +103,10 @@ mod tests {
         std::fs::create_dir_all(&at).unwrap();
         let home = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         for k in KINDS.iter() {
-            create(home, &at, k.name, k.name).unwrap();
+            make(home, &at, [k.name; 2], |_, _| Ok(())).unwrap();
             let dir = at.join(k.name);
-            let (root, name) = Workspace::of(home, &dir);
-            Assets::open(&root, &name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
+            let name = format!("../{}", dir.display());
+            Assets::open(&Workspace::flat(home), &name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
             assert!(dir.join("AGENTS.md").is_file());
             let puppet = dir.join("models/wanderer.skraw");
             if puppet.exists() {

@@ -77,6 +77,7 @@ Good to know before:
 git clone https://github.com/skaldengine/skald
 cd skald
 scripts/setup.sh                 # once: the shader compiler. In PowerShell: scripts/setup.ps1
+python scripts/packages.py       # once: the packages that some tests need
 cargo build --release            # target/release/skald
 cargo test --release --workspace # needs no graphics card
 ```

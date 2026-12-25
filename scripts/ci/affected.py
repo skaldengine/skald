@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = tuple(f"scripts/ci/{name}.py" for name in ("affected", "stamp", "step", "summary", "tests"))
-EVERYTHING = ("Cargo.toml", "Cargo.lock", ".cargo/", ".github/workflows/fast.yml", *TOOLS)
+EVERYTHING = ("Cargo.toml", "Cargo.lock", ".cargo/", ".github/workflows/fast.yml", "scripts/packages.", *TOOLS)
 SHADERS = ("shaders/", "scripts/check_shaders.sh", "scripts/setup.sh", ".github/workflows/fast.yml")
 DATA = ("addons", "assets", "docs", "examples.toml", "games", "shaders", "skald.toml", "tests")
 WHOLE = re.compile(r'"(?:/?\.\./\.\.|(?:\.\./){2,})"')

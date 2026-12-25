@@ -19,8 +19,8 @@ fn games() -> Vec<PathBuf> {
     all
 }
 fn folder(game: &std::path::Path) -> Folder {
-    let (space, name) = Workspace::of(root(), game);
-    let folder = Folder::open(&space, &name).unwrap();
+    let name = format!("../{}", game.strip_prefix(root()).unwrap().display());
+    let folder = Folder::open(&Workspace::flat(root()), &name).unwrap();
     overlay(&folder, &Files::new());
     folder
 }
