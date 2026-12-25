@@ -16,7 +16,8 @@ use std::{
 };
 use ways::{EACH, FIRST, NEW, OLD, RESCUES};
 
-const LONGEST: Duration = Duration::from_secs(30);
+const LONGEST: Duration = Duration::from_secs(20);
+const LIST: Duration = Duration::from_secs(60);
 const ENOUGH: Duration = Duration::from_secs(75);
 const MOST_RESCUES: usize = 12;
 
@@ -71,7 +72,10 @@ impl Ended {
         self.lines.iter().filter_map(|l| l.strip_prefix(tag)?.strip_prefix(' ')).collect()
     }
 }
-fn child(mut c: Command) -> Result<Ended> {
+fn child(c: Command) -> Result<Ended> {
+    child_for(c, LONGEST)
+}
+fn child_for(mut c: Command, longest: Duration) -> Result<Ended> {
     let begin = Instant::now();
     let mut p = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     let mut out = p.stdout.take().context("a step has no output")?;
@@ -84,7 +88,7 @@ fn child(mut c: Command) -> Result<Ended> {
         if let Some(s) = p.try_wait()? {
             break ended(s);
         }
-        if begin.elapsed() > LONGEST {
+        if begin.elapsed() > longest {
             p.kill().ok();
             p.wait().ok();
             break How::Slow;
@@ -128,7 +132,7 @@ pub fn all(call: &dyn Fn(&str) -> Command, out: &Path) -> Result<()> {
     r.step("a picture", &shown);
     every("new", call, &mut r, true)?;
     r.begin("all of them at once in 8 threads");
-    let threads = child(call("threads"))?;
+    let threads = child_for(call("threads"), LIST)?;
     r.step("all of them at once in 8 threads", &threads);
     for (tag, nr, title) in [
         ("new", NEW, "Like Skald now, with one thing changed each time"),
@@ -161,7 +165,7 @@ fn every(tag: &str, call: &dyn Fn(&str) -> Command, r: &mut Report, rescue: bool
     let (mut from, mut good, mut rescued) = (0, 0, 0);
     let begin = Instant::now();
     loop {
-        let e = child(call(&format!("all {tag} {from}")))?;
+        let e = child_for(call(&format!("all {tag} {from}")), LIST)?;
         good += e.tagged("end").len();
         e.tagged("bad").into_iter().for_each(|b| r.line(&format!("  error  {b}")));
         let last =

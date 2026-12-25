@@ -28,7 +28,7 @@ impl Report {
             How::Fine => ("ok   ", String::new()),
             How::Error => ("error", e.tagged("error").join(" ")),
             How::Died(code) => ("DIED ", code.clone()),
-            How::Slow => ("SLOW ", "stopped after 30 s".into()),
+            How::Slow => ("SLOW ", "not ready in time, stopped".into()),
         };
         let at = self.begin.elapsed().as_secs_f32();
         let more = if more.is_empty() { more } else { format!(": {more}") };
