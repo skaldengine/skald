@@ -9,7 +9,7 @@ use crate::{
 use anyhow::{Error, Result};
 use serde_json::json;
 use skald_core::files::Workspace;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub fn headless(
     root: &Workspace,
@@ -57,7 +57,12 @@ impl Dev {
         log::error!("{e:#}");
         log::info!("Waiting for a fix …");
         while !self.touched() {
-            while let Ok(r) = self.requests.try_recv() {
+            for r in self.asked() {
+                let t = Instant::now();
+                let answer = self.act(None, &r);
+                r.answer(answer, t);
+            }
+            for r in self.others() {
                 if r.cmd == "quit" {
                     r.reply.send(json!({"ok": true})).ok();
                     return true;
