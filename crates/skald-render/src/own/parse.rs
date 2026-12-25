@@ -72,6 +72,8 @@ pub struct Does {
     /// Ein Aufkleber
     pub decal: bool,
     pub water: bool,
+    /// Ein Stück der Oberfläche
+    pub ui: bool,
     /// Strahlen sehen das Material ohne ihn, siehe [`super::variant::plain`]
     pub plain: bool,
 }
@@ -91,6 +93,7 @@ impl Does {
             || self.light
             || self.decal
             || self.water
+            || self.ui
     }
 }
 /// Funktionen, die nur mit ihrem ersten Parameter gemeint sind: So darf ein Helfer für 2D heißen, wie er will
@@ -103,6 +106,7 @@ pub(super) const DRAW: &str = "float4 draw(Pixel p, Values v)";
 pub(super) const LIGHT: &str = "float3 light(Lit l, Values v)";
 pub(super) const DECAL: &str = "void decal(inout Surface s, Point p, Values v)";
 pub(super) const WATER: &str = "void water(inout Water w, Point p, Values v)";
+pub(super) const UI: &str = "float4 ui(Ui u, Values v)";
 
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct Head {
@@ -195,6 +199,7 @@ pub(super) fn read(text: &str) -> Result<Head> {
             ("float4", "particle", "Particle") => (&mut d.particle, PARTICLE),
             ("float4", "ribbon", "Ribbon") => (&mut d.ribbon, RIBBON),
             ("float4", "cell", "Cell") => (&mut d.cell, CELL),
+            ("float4", "ui", "Ui") => (&mut d.ui, UI),
             ("float3", "screen", "Pixel") => (&mut d.screen, SCREEN),
             ("float4", "draw", "Pixel") => (&mut d.draw, DRAW),
             ("float3", "light", "Lit") => (&mut d.light, LIGHT),

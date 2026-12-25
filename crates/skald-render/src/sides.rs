@@ -5,6 +5,7 @@ use crate::{
     frame::{
         Effects, Passes,
         flat::{Flat, Set},
+        ui::alone,
     },
     own::{ShaderFile, Shelf},
     show,
@@ -181,7 +182,8 @@ impl Renderer {
         self.hdr = swap.and_then(|s| s.hdr);
         let Some(f) = &mut self.flat else { return Ok(false) };
         let mut cmd = self.gpu.begin()?;
-        let set = Set { font: self.font, n: self.n, look: &self.look, hdr: self.hdr };
+        let ui = views.first().map_or(0, |v| alone(&cmd, &self.res, v));
+        let set = Set { font: self.font, ui, n: self.n, look: &self.look, hdr: self.hdr };
         f.record(&mut cmd, &mut self.pipelines, (views, parts), out, &set)?;
         let ldr = f.picture().context("there are no render targets")?;
         if let Some(t) = &mut top {

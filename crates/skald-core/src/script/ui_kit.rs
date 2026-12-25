@@ -227,7 +227,7 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
     });
 }
 /// Bild aus ui/, mit "save:platz" das eines Spielstands, mit "chart:name" eine Karte aus [`crate::chart`]
-fn picture(w: &World, n: &str) -> R<std::sync::Arc<skald_render::Sheet>> {
+pub(super) fn picture(w: &World, n: &str) -> R<std::sync::Arc<skald_render::Sheet>> {
     let have = || w.ui.kit.pictures.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
     if let Some(name) = n.strip_prefix("chart:") {
         return w.charts.get(name).cloned().map_or_else(|| bad(format!("nothing has drawn the map '{name}' yet")), Ok);

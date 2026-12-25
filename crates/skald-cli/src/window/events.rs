@@ -28,6 +28,10 @@ impl App {
     }
     fn focus(&mut self, on: bool) {
         self.focused = on;
+        // Das Spiel darf etwas dazu tun, etwa seine Pause öffnen
+        if let Some(s) = self.session() {
+            let _ = s.e.game.eval(&format!("emit('focus', {{ on = {on} }})"));
+        }
         if !on {
             self.keys.clear();
             self.grab(false);

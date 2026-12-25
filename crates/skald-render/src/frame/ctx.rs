@@ -25,6 +25,7 @@ pub struct Ctx<'a> {
     pub(super) skin: u32,
     /// Was gerade ausgeschaltet ist, siehe `trial.rs`
     pub(super) tests: u64,
-    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
-    pub(super) looks: [u32; 5],
+    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten, über dem Bild, auf Wasser und
+    /// in der Oberfläche
+    pub(super) looks: [u32; 6],
 }

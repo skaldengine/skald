@@ -102,6 +102,11 @@ impl World {
     pub fn check_ribbon(&self, shader: &str, values: &Shade) -> Result<()> {
         self.shades.shelf.fits(Hook::Ribbon, shader, values)
     }
+    /// Taugt dieser Shader für ein Stück der Oberfläche, und passen die Werte zu ihm?
+    pub fn check_ui(&self, shader: &str, values: &Shade) -> Result<()> {
+        ensure!(!shader.is_empty(), "it needs the name of a shader");
+        self.shades.shelf.fits(Hook::Ui, shader, values)
+    }
     /// Werte nur für dieses Ding. Genannte ändern sich, leer gibt die des Materials zurück
     pub fn shade(&mut self, id: u32, new: Shade) -> Result<()> {
         let Some(e) = self.get(id) else { return Ok(()) };

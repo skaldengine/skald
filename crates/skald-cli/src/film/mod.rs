@@ -110,7 +110,12 @@ fn open(e: &mut Engine, s: &Film) -> Result<Target> {
         return Ok(Target::Folder(s.out.clone()));
     }
     if !s.mute {
-        e.audio = Some(Audio::tape_for(&e.a.sounds(), s.output)?);
+        let mut a = Audio::tape_for(&e.a.sounds(), s.output)?;
+        // Ein Film spielt voll ausgesteuert. Nur wer selbst einen Regler nennt, hört es wie der Spieler
+        if s.set.iter().any(|o| o.starts_with("sound.")) {
+            a.volumes(&e.game.world.borrow().desk.settings.volumes(), false);
+        }
+        e.audio = Some(a);
     }
     Ok(Target::Video(Video::start(s)?))
 }

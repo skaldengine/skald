@@ -34,9 +34,9 @@ type Key = (u32, usize, usize, usize);
 #[derive(Default)]
 pub(crate) struct Rows {
     pub data: Vec<[f32; 4]>,
-    /// Erste Zeile der Shader an Teilchen, an Bändern, in Rechenschritten, über dem Bild und auf Wasser, siehe
-    /// [`Resources::own_looks`]
-    pub looks: [u32; 5],
+    /// Erste Zeile der Shader an Teilchen, an Bändern, in Rechenschritten, über dem Bild, auf Wasser und in der Oberfläche,
+    /// siehe [`Resources::own_looks`]
+    pub looks: [u32; 6],
     /// Die Landschaft im Bild hat einen Boden mit eigenem Shader
     pub land: bool,
     lists: HashMap<Key, u32>,
@@ -135,7 +135,7 @@ impl Table {
     pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance], grids: &Grids, n: u64) -> Rows {
         let any = res.own.any();
         let wet = v.water.list.iter().any(|w| !w.shader.is_empty());
-        let looks = wet || !v.effects.looks.is_empty() || !v.bands.is_empty();
+        let looks = wet || !v.effects.looks.is_empty() || !v.bands.is_empty() || !v.ui_looks.is_empty();
         if !any && !looks && v.compute.is_empty() && v.screens.is_empty() {
             return Rows::default();
         }
@@ -202,6 +202,7 @@ impl Table {
             res.own_looks(v.compute.iter().map(|d| (Hook::Cell, &d.shader, &d.values)), grids, rows),
             res.own_looks(v.screens.iter().map(|s| of(s.hook(), &s.look)), grids, rows),
             res.own_waters(v, grids, rows),
+            res.own_ui(v, grids, rows),
         ];
         // Schritte über das Bild bekommen ihre Stärke auf einem anderen Weg, die Beleuchtung hier
         for (k, s) in v.screens.iter().enumerate() {

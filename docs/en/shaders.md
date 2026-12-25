@@ -10,6 +10,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Water](#water): lava, slime, waves of your own | `water` | `[[water]]` of a scene |
 | [Particles](#particles) | `particle` | `effects/*.toml` |
 | [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
+| [A piece of the interface](#the-interface): a dial, a seal, a life bar, the light behind a title | `ui` | `ui:shader(…)` |
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
 | [Swarms that the graphics card moves](#particles-that-a-step-moves): fireflies, sparks, snow | `cell` and `speck` | `[[compute]]` with `specks` |
 | [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
@@ -402,6 +403,44 @@ It returns the same as `particle`. What `uv` means depends on the ribbon:
 | 4 | The upright edge of `fx:ring` | Its life, 0 to 1 | 0 at the ground, 1 at the top | Metres around |
 
 `color`, `world`, `distance`, `time`, `room` and `pixel` are as for a particle. The lights that these effects cast stay as they are.
+
+## The interface
+
+`ui:shader(name, x, y, w, h, values, o)` lets a shader draw a rectangle of the [interface](ui.md): bars with a shape of their own, wheels, seals, light behind a title.
+
+```c
+struct Values {
+    float fill = 1;                        // 0 to 1
+};
+float4 ui(Ui u, Values v) {
+    float2 p = u.at - u.size * .5;
+    float ring = abs(length(p) - 40) - 3;  // a distance in the units of `ui`, negative inside
+    float turn = atan2(p.x, -p.y) / 6.2832;
+    bool full = (turn < 0 ? turn + 1 : turn) < v.fill;
+    float a = u.cover(ring) * u.color.a * (full ? 1 : .25);
+    return float4(u.color.rgb * a, a);
+}
+```
+
+```lua
+function draw()
+    ui:shader("dial", 60, 900, 100, 100, { fill = hp / 100 }, { color = { 0.9, 0.8, 0.6, 1 } })
+end
+```
+
+| `Ui` | |
+|---|---|
+| `uv` | 0 to 1 from the top left corner |
+| `at`, `size` | The place in the rectangle and its size, in the units of `ui`: 1080 are the height of the screen |
+| `pixel` | How wide a pixel of the screen is in these units |
+| `cover(d)` | 1 inside, 0 outside, with an edge one pixel wide. `d` is a distance, negative inside |
+| `color` | From the call, white without it |
+| `image(uv)`, `image(uv, level)` | The picture named in the call: `{ image = "seal" }` is `ui/seal.png`. White without one. With `level` a fixed step: 0 is the whole picture, each one after it half as large and softer |
+| `time` | Seconds of the game. It stands still in a pause: for a menu give the shader a time of your own as a value |
+
+It returns the same as `particle`: a colour that is already multiplied with its opacity, and how much it covers. With 0 there the colour is added like light. Colours are those of the interface, as you would write them for `ui:rect`, not linear light. It is drawn in its place among the other calls of `draw()`, `ui:push`, `ui:clip` and `ui:panel` apply to it, and it works in [2D scenes](2d.md) too. `ddx` and `fwidth` exist here.
+
+A value that names an `Image` needs a texture set that is already loaded, so pictures of the interface better come with `image`.
 
 ## Memory
 

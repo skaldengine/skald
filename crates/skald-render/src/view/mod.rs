@@ -88,6 +88,8 @@ pub struct View {
     /// Alle früheren, für Boden, der neu in die Karte der Spuren kommt
     pub marks: Option<Arc<Mutex<Marks>>>,
     pub ui: Vec<UiItem>,
+    /// Shader des Spiels, auf die Stücke der Art 8 zeigen
+    pub ui_looks: Vec<crate::OwnLook>,
     pub frames: Vec<UiFrame>,
     pub sheets: Vec<Arc<Sheet>>,
     pub fires: Vec<FireView>,

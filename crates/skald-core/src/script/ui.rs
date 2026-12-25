@@ -51,6 +51,7 @@ impl UserData for UiU {
         shapes(m);
         ui_kit::methods(m);
         super::ui_lines::methods(m);
+        super::ui_shader::methods(m);
         // Weltpunkt auf den Bildschirm: x, y, sichtbar, vor der Kamera. Ohne Teilung sind die letzten beiden gleich
         m.add_method("project", |lua, _, (p, n): (V3, Option<usize>)| {
             attempt(lua, |w| {

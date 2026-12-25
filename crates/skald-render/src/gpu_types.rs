@@ -75,11 +75,12 @@ pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2],
 gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }
 gpu! {
 /// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten mit
-/// Rand. `sheet`: Bogen aus `View::sheets`, `frame`: Rahmen aus `View::frames`, beides ab 1, 0 = keiner
+/// Rand, 8 Shader des Spiels. `sheet`: Bogen aus `View::sheets`, `frame`: Rahmen aus `View::frames`, beides ab 1, 0 = keiner. `own`: Shader aus
+/// `View::ui_looks`, ab 0
 pub struct UiItem {
     rect: [f32; 4], uv: [f32; 4], color: [f32; 4], color2: [f32; 4],
     radius: f32, soft: f32, kind: u32, param: f32,
-    sheet: u32, frame: u32, edge: f32, pad: f32,
+    sheet: u32, frame: u32, edge: f32, own: u32,
 } }
 
 gpu! {

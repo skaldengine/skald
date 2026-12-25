@@ -1,7 +1,7 @@
 //! Shader des Spiels an etwas, das kein Material hat: Teilchen und leuchtende Bänder.
 use super::{
     Does, Grids, Shade, Shelf,
-    parse::{CELL, DRAW, LIGHT, PARTICLE, RIBBON, SCREEN, SPECK, WATER},
+    parse::{CELL, DRAW, LIGHT, PARTICLE, RIBBON, SCREEN, SPECK, UI, WATER},
 };
 use crate::{View, res::Resources};
 use anyhow::{Result, ensure};
@@ -29,6 +29,8 @@ pub enum Hook {
     Light,
     /// Ein Gewässer der Szene
     Water,
+    /// Ein Stück der Oberfläche, aus `ui:shader`
+    Ui,
 }
 impl Hook {
     fn wants(self) -> &'static str {
@@ -41,6 +43,7 @@ impl Hook {
             Self::Draw => DRAW,
             Self::Light => LIGHT,
             Self::Water => WATER,
+            Self::Ui => UI,
         }
     }
     pub fn has(self, d: Does) -> bool {
@@ -53,6 +56,7 @@ impl Hook {
             Self::Draw => d.draw,
             Self::Light => d.light,
             Self::Water => d.water,
+            Self::Ui => d.ui,
         }
     }
 }
@@ -89,6 +93,16 @@ impl Resources {
             out[base + k] = [nr as f32, first, first, s.does.particle as u8 as f32];
         }
         base as u32
+    }
+    /// Dasselbe für die Oberfläche
+    pub(super) fn own_ui(&self, v: &View, grids: &Grids, out: &mut Vec<[f32; 4]>) -> u32 {
+        self.own_looks(v.ui_looks.iter().map(|l| (Hook::Ui, &l.shader, &l.values)), grids, out)
+    }
+    /// Nur die Oberfläche, für 2D: Dort gibt es keine Tabelle für ein ganzes Bild
+    pub(crate) fn only_ui(&self, v: &View) -> Vec<[f32; 4]> {
+        let mut out = vec![];
+        self.own_ui(v, &Grids::default(), &mut out);
+        out
     }
     /// Dasselbe für die Gewässer: Ihre Werte kommen auch aus Skripten. 0: Keins hat einen Shader
     pub(super) fn own_waters(&self, v: &View, grids: &Grids, out: &mut Vec<[f32; 4]>) -> u32 {

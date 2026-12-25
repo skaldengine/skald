@@ -151,7 +151,7 @@ fn group(t: &str) -> usize {
         _ if has(&["void water("]) => 2,
         _ if has(&["float4 cell(", "void speck("]) => 5,
         _ if has(&["float4 particle(", "float4 ribbon("]) => 3,
-        _ if has(&["float3 screen(", "float3 light("]) => 4,
+        _ if has(&["float3 screen(", "float3 light(", "float4 ui("]) => 4,
         _ => 7,
     }
 }

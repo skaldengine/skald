@@ -51,7 +51,7 @@ mod snap;
 mod targets;
 mod tracks;
 mod trial;
-mod ui;
+pub(crate) mod ui;
 mod upscale;
 mod volumes;
 mod water;

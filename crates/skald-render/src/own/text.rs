@@ -77,6 +77,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     for (on, file, of, entries) in [
         (any(|d| d.particle), "own_effects.slang", "effects.slang", ["fx_vs", "fx_fs"]),
         (any(|d| d.ribbon), "own_particles.slang", "particles.slang", ["ribbons_vs", "ribbons_fs"]),
+        (any(|d| d.ui), "own_ui_step.slang", "ui.slang", ["vs", "fs"]),
     ] {
         if on {
             own.made.insert(file.into(), twin(of));
@@ -161,5 +162,13 @@ mod tests {
         let at = game.find("bool own_plain").unwrap();
         assert_eq!(game[at..].split("\n}").next().unwrap().matches("return true;").count(), 1);
         assert!(!game.contains("#pragma rays"));
+    }
+    #[test]
+    fn a_piece_of_the_interface_has_a_step_of_its_own() {
+        const SEAL: &str = "float4 ui(Ui u, Values v) { return u.color; }\nfloat4 ui(int a);\n";
+        let o = own([SEAL, "float half(float a) { return a / 2; }"]);
+        assert_eq!(o.twins.keys().collect::<Vec<_>>(), ["ui.slang:fs", "ui.slang:vs"]);
+        assert!(o.made["own_game.slang"].contains("case 1: return own::s_moss::ui"));
+        assert!(o.made["own_check.slang"].contains("own_shown"));
     }
 }

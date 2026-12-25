@@ -355,7 +355,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `--fps` | 60 | Must divide 60: 60, 30, 20, 15, 12 … |
 | `--scale` | 1.0 | Internal resolution |
 | `--quality` | `high` | [Quality](settings.md#quality). `--scale` and `--lod` count on top of it. |
-| `--set KEY=VALUE` | – | An option of the player. May be repeated. |
+| `--set KEY=VALUE` | – | An option of the player. May be repeated. The sound track is at full volume, unless this names a `sound.` option: then all volumes are those a player hears |
 | `--passes` | 3 | Draw each picture this many times. Smooths light and edges. |
 | `--lod` | 1.4 | Permitted geometry error in pixels |
 | `--debug N` | 0 | [Debug view](#views) |

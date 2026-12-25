@@ -40,6 +40,10 @@ function S.exists(slot)
     end
     return false
 end
+-- Plätze, deren Datei sich nicht mehr lesen lässt. In save.list() fehlen sie
+function S.damaged() return _saves.damaged() end
+-- Kam der letzte Spielstand nicht auf die Platte?
+function S.failed() return _saves.failed() end
 -- Name des Bilds für ui:image, nil = keins
 function S.picture(slot) return if _saves.picture(slot) then "save:" .. slot else nil end
 function S.delete(slot) return _saves.delete(slot) end

@@ -117,6 +117,7 @@ end)
 | `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
 | `refused` | `what, why` | With [several players](simulation.md#several-players): the server did not do what this one wanted to change in the simulation |
 | `setting` | `key` | The player changed an [option](settings.md) |
+| `focus` | `on` | The window has come to the front, or left it. A game can open its pause here. Not in tests and in games without a window |
 | `language` | `now` | The [language](texts.md) of the texts has changed |
 | `menu` | `open` | A [menu](settings.md#skaldmenu) opened or everything is closed again |
 | `saving`, `saved` | `slot`, with `saved` also `auto` | Right before and after a [save](saving.md) |
@@ -551,6 +552,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
 | `ui:label(x, y, text, { style, … })`, `ui:size`, `ui:rows`, `ui:plain`, `ui:key`, `ui:style`, `ui:has_style`, `ui:has_icon` | Text with [styles, icons and keys](ui.md#drawing-by-hand), and questions about it. `y` is the upper edge |
+| `ui:shader(name, x, y, w, h, values, o)` | A rectangle drawn by a [shader of the game](shaders.md#the-interface) |
 | `ui:box`, `ui:image`, `ui:picture`, `ui:icon`, `ui:lines` | [Boxes, pictures and icons](ui.md#drawing-by-hand) |
 | `ui:push{ … }`, `ui:clip(x, y, w, h)`, `ui:panel(pos, { … })`, `ui:pop()` | Move, turn and cut everything in between, or put it into the world |
 | `ui:theme()` | `{ color, box }`: the named colours and boxes of `ui.toml` |
