@@ -55,8 +55,8 @@ impl World {
                 todo.push((id, &k[..], m));
             }
         }
-        let wants = self.wanted(&todo, &known);
-        self.unhang(&wants);
+        let wants = self.saved_links(&todo, &known);
+        self.let_go_moved(&wants);
         let had: Vec<(bool, Vec3)> = todo.iter().map(|(id, _, m)| self.put_values(*id, m)).collect();
         self.hang_again(&wants);
         self.settle();

@@ -164,7 +164,7 @@ impl World {
         }
         all.into_iter().filter_map(|(k, id)| Some((k, id?))).collect()
     }
-    pub(super) fn wanted(&self, todo: &[(u32, &str, &Entry)], known: &HashMap<&str, u32>) -> Vec<(u32, Link)> {
+    pub(super) fn saved_links(&self, todo: &[(u32, &str, &Entry)], known: &HashMap<&str, u32>) -> Vec<(u32, Link)> {
         let (mut wants, mut alone, mut odd) = (vec![], vec![], vec![]);
         for (id, key, m) in todo {
             let Some(held) = m.get("held") else {
@@ -187,7 +187,7 @@ impl World {
         tell("they stay where the scene puts them, because their place in the saved game cannot be read", &odd);
         wants
     }
-    pub(super) fn unhang(&mut self, wants: &[(u32, Link)]) {
+    pub(super) fn let_go_moved(&mut self, wants: &[(u32, Link)]) {
         for (id, link) in wants {
             if self.tree.parent(*id) != link.parent {
                 self.let_go(*id);
