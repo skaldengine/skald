@@ -3,7 +3,7 @@ use super::{Packages, files};
 use std::collections::BTreeMap;
 
 /// Ordner und wie das heißt, was darin liegt
-const KINDS: [(&str, &str); 9] = [
+const KINDS: [(&str, &str); 10] = [
     ("models", "model"),
     ("textures", "texture"),
     ("sounds", "sound"),
@@ -13,6 +13,7 @@ const KINDS: [(&str, &str); 9] = [
     ("materials", "materials file"),
     ("moods", "mood"),
     ("lights", "light"),
+    ("net", "rule file"),
 ];
 impl Packages {
     /// Was doppelt ist, als Meldungen. Was das Spiel selbst hat, zählt nicht: Das gilt dann
