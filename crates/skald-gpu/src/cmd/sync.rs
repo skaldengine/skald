@@ -34,7 +34,7 @@ pub(crate) unsafe fn transition_on(
     }
 }
 /// Der Übergang eines Bildes in seinen neuen Zustand, `None`: Es ist nichts zu tun
-fn change(img: &Image, to: Use, can: vk::PipelineStageFlags2) -> Option<vk::ImageMemoryBarrier2<'static>> {
+pub(crate) fn change(img: &Image, to: Use, can: vk::PipelineStageFlags2) -> Option<vk::ImageMemoryBarrier2<'static>> {
     let from = Use::from(img.state.load(Ordering::Relaxed));
     if from == to && !to.writes() {
         return None;
@@ -63,12 +63,12 @@ fn change(img: &Image, to: Use, can: vk::PipelineStageFlags2) -> Option<vk::Imag
 /// Barrieren ohne Arbeit dazwischen gelten alle zur selben Zeit. Sie sammeln sich hier und werden ein einziger Befehl:
 /// Jeder einzelne kostet den Treiber einige Mikrosekunden und lässt die Karte noch einmal warten.
 #[derive(Default)]
-pub(super) struct Due {
-    images: Vec<vk::ImageMemoryBarrier2<'static>>,
-    memory: Option<vk::MemoryBarrier2<'static>>,
+pub(crate) struct Due {
+    pub images: Vec<vk::ImageMemoryBarrier2<'static>>,
+    pub memory: Option<vk::MemoryBarrier2<'static>>,
 }
 impl Due {
-    fn add(&mut self, b: vk::ImageMemoryBarrier2<'static>) {
+    pub fn add(&mut self, b: vk::ImageMemoryBarrier2<'static>) {
         match self.images.iter_mut().find(|o| o.image == b.image) {
             // Den Zustand dazwischen sah niemand
             Some(o) => {
@@ -78,6 +78,29 @@ impl Due {
             None => self.images.push(b),
         }
     }
+}
+
+pub(crate) fn everything(on_side: bool) -> vk::MemoryBarrier2<'static> {
+    use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
+    let can = if on_side { SIDE } else { ANY };
+    let (build, reads, writes) = building();
+    let st = shaders() | S::ALL_TRANSFER | build;
+    vk::MemoryBarrier2::default()
+        .src_stage_mask(st & can)
+        // Nicht SHADER_STORAGE_WRITE: Damit räumt der Treiber von Intel nicht aus, was über Zeiger geschrieben wurde,
+        // und der nächste Schritt liest manchmal Altes
+        .src_access_mask(A::MEMORY_WRITE)
+        .dst_stage_mask((st | S::DRAW_INDIRECT | S::INDEX_INPUT) & can)
+        .dst_access_mask(
+            A::SHADER_READ
+                | A::SHADER_WRITE
+                | A::TRANSFER_READ
+                | A::TRANSFER_WRITE
+                | A::INDIRECT_COMMAND_READ
+                | if on_side { A::NONE } else { A::INDEX_READ }
+                | reads
+                | writes,
+        )
 }
 
 impl Cmd {
@@ -114,26 +137,7 @@ impl Cmd {
     }
     /// Buffer-Barriere: alles bisher Geschriebene wird für alle folgenden Schritte sichtbar.
     pub fn barrier(&self) -> &Self {
-        use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
-        let (build, reads, writes) = building();
-        let st = shaders() | S::ALL_TRANSFER | build;
-        let b = vk::MemoryBarrier2::default()
-            .src_stage_mask(st & self.can())
-            // Nicht SHADER_STORAGE_WRITE: Damit räumt der Treiber von Intel nicht aus, was über Zeiger geschrieben wurde,
-            // und der nächste Schritt liest manchmal Altes
-            .src_access_mask(A::MEMORY_WRITE)
-            .dst_stage_mask((st | S::DRAW_INDIRECT | S::INDEX_INPUT) & self.can())
-            .dst_access_mask(
-                A::SHADER_READ
-                    | A::SHADER_WRITE
-                    | A::TRANSFER_READ
-                    | A::TRANSFER_WRITE
-                    | A::INDIRECT_COMMAND_READ
-                    | if self.on_side { A::NONE } else { A::INDEX_READ }
-                    | reads
-                    | writes,
-            );
-        self.due.borrow_mut().memory = Some(b);
+        self.due.borrow_mut().memory = Some(everything(self.on_side));
         self
     }
     /// Alles Geschriebene auch für die CPU sichtbar machen: Zähler und Messungen liest sie, sobald das Bild fertig ist
