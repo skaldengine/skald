@@ -7,8 +7,8 @@ mod words;
 mod tests;
 
 use crate::{
-    Lock, Locked, Manifest, Version, Wish,
-    index::Index,
+    Lock, Locked, Manifest, NAMES, Version, Wish,
+    index::{Index, Published},
     source::{Asked, Origin},
     sum::{Commit, Sum},
     valid_name,
@@ -80,7 +80,7 @@ pub enum Change {
 
 pub fn choose(question: &Question) -> Result<Choice> {
     for name in question.packages.keys() {
-        ensure!(valid_name(name), "'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
+        ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     }
     for (name, found) in question.found {
         let own = &found.manifest.name;
@@ -92,8 +92,11 @@ pub fn choose(question: &Question) -> Result<Choice> {
     let taken = search::search(question)?;
     Ok(result::result(question, &taken))
 }
+pub fn problem(p: &Published, skald: Version, native: &[&str]) -> Option<String> {
+    shelf::Standing::of((&p.needs, &p.native, &p.works), skald, skald, native).problem(skald)
+}
 impl Update {
-    fn raises(&self, name: &str) -> bool {
+    pub fn raises(&self, name: &str) -> bool {
         match self {
             Self::Nothing => false,
             Self::Only(names) => names.contains(name),

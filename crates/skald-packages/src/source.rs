@@ -65,7 +65,8 @@ impl TryFrom<BTreeMap<String, String>> for Registries {
         for (name, address) in &lists {
             if !valid_registry(name) {
                 return Err(format!(
-                    "'{name}' cannot be the name of a list, it has only a-z, 0-9 and _, and is not skald, folder or git"
+                    "'{name}' cannot be the name of a list, it has only a-z, 0-9 and _, and is not skald, engine, \
+                     game, folder or git"
                 ));
             }
             let host = address.strip_prefix("https://").and_then(|t| t.split('/').next()).unwrap_or_default();
@@ -81,6 +82,14 @@ impl TryFrom<BTreeMap<String, String>> for Registries {
             }
         }
         Ok(Self(lists))
+    }
+}
+impl Asked {
+    pub fn wish(&self) -> Option<&Wish> {
+        match self {
+            Self::Listed { version, .. } => Some(version),
+            Self::Git { .. } | Self::Folder(_) => None,
+        }
     }
 }
 fn git_address(text: &str) -> Result<String, String> {
