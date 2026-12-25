@@ -11,7 +11,7 @@ Core loop: `skald dev --headless` once, then `skald look --at <entity>`, edit a 
 - [Working with an agent](https://skaldengine.github.io/skald/docs/agents.html): the feedback loop, MCP tools, example sessions
 - [Command line](https://skaldengine.github.io/skald/docs/cli.html): every command and option
 - [Getting started](https://skaldengine.github.io/skald/docs/getting-started.html): requirements, `skald new`, first change, model import, build from source, glossary of German words
-- [The demo games](https://skaldengine.github.io/skald/docs/demos.html): what they show, their files, how to run them
+- [The demo games](https://skaldengine.github.io/skald/docs/demos.html): what they show and where they are
 - [Scene and data formats](https://skaldengine.github.io/skald/docs/scene-format.html): every key of game, scene, material and character files with defaults
 - [Scripting](https://skaldengine.github.io/skald/docs/scripting.html): every Luau function and the modules camera, combat, story, crowd, creature
 - [Animation](https://skaldengine.github.io/skald/docs/animation.html): clips as poses, easing, markers

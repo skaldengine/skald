@@ -49,7 +49,7 @@ pub struct Folk {
     known: HashSet<Who>,
     barred: HashMap<Who, Bar>,
     /// Gesperrte Anschlüsse, auch sie nur als Nummern
-    houses: HashMap<Who, Bar>,
+    houses: HashMap<Who, HashMap<Who, Bar>>,
     /// Neue kommen nicht herein
     pub shut: bool,
 }
@@ -67,19 +67,24 @@ impl Folk {
     }
     /// Draußen bleiben, bis `Bar` abläuft. `houses`: seine Anschlüsse
     pub fn bar(&mut self, who: Who, houses: &[Who], bar: Bar) {
-        self.houses.extend(houses.iter().map(|h| (*h, bar.clone())));
+        for h in houses {
+            self.houses.entry(*h).or_default().insert(who, bar.clone());
+        }
         self.barred.insert(who, bar);
     }
-    pub fn pardon(&mut self, who: &Who, houses: &[Who]) {
+    pub fn pardon(&mut self, who: &Who) {
         self.barred.remove(who);
-        houses.iter().for_each(|h| drop(self.houses.remove(h)));
+        self.houses.retain(|_, all| {
+            all.remove(who);
+            !all.is_empty()
+        });
     }
     /// Kommt jemand herein? Sonst der Grund
     pub(super) fn admit(&self, shown: &[u8], house: Option<Who>, server: &Key) -> Result<Who, String> {
         let shown = <Key>::try_from(shown).map_err(|_| "this server needs the key of the player, and none was sent")?;
         let who = who(&shown, server);
         let now = today();
-        let by_house = house.and_then(|h| self.houses.get(&h));
+        let by_house = house.and_then(|h| self.houses.get(&h)).into_iter().flat_map(HashMap::values);
         if let Some(b) = self.barred.get(&who).into_iter().chain(by_house).find(|b| b.holds(now)) {
             return Err(b.text());
         }

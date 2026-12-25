@@ -87,11 +87,10 @@ impl Net {
     }
     pub(super) fn unbar(&mut self, who: Who) {
         let Some(l) = &mut self.lasting else { return };
-        let doors = l.people.get(&who).and_then(|p| p.ban.as_ref()).map(Ban::doors).unwrap_or_default();
         l.people.note(who, |p| p.ban = None);
         l.wanted = true;
         if let Some(f) = self.role.serve().and_then(|s| s.door.folk.as_mut()) {
-            f.pardon(&who, &doors);
+            f.pardon(&who);
         }
     }
     /// Alle Sperren sind aufgehoben

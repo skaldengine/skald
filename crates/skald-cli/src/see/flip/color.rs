@@ -1,4 +1,4 @@
-//! Farbräume für FLIP. Übertragen aus FLIP.h, Lizenz siehe `mod.rs`.
+// Part of FLIP, Copyright (c) 2020-2025, NVIDIA CORPORATION & AFFILIATES, see docs/licences/flip.txt
 
 pub type C = [f32; 3];
 /// Bezugsweiß D65
