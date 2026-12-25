@@ -18,10 +18,21 @@ fn like(old: Option<&Value>, v: Value) -> Value {
 }
 
 impl Project {
+    fn by_value(&self, id: ThingId) -> Result<()> {
+        let screen = self.at(id).map(|(f, _)| f).filter(|f| f.starts_with("screens/"));
+        ensure!(
+            screen.is_none(),
+            "{} is a screen, its values are not set one by one here: change its text, in a program with \
+             skald_screen::change and Project::set_text",
+            screen.unwrap_or_default()
+        );
+        Ok(())
+    }
     /// Einen Wert setzen. Ist es die Vorgabe der Engine, verschwindet der Schlüssel stattdessen aus dem Text.
     /// Fehlende Tabellen auf dem Weg entstehen: `set(id, "light.power", json!(3))` gibt dem Ding ein Licht.
     pub fn set(&mut self, i: impl Into<Item>, path: &str, v: Value) -> Result<()> {
         let i = i.into();
+        self.by_value(i.thing)?;
         if v.is_null() {
             return self.unset(i, path);
         }
@@ -44,6 +55,7 @@ impl Project {
     }
     /// Einen Eintrag in eine Liste einfügen: `insert_item(shot, "key", 2, …)`. Ihre Form im Text bleibt
     pub fn insert_item(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
+        self.by_value(i)?;
         self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert(&Path::parse(path)?, nr, &v)))
     }
     /// Einen Eintrag als eigene Tabelle einsetzen, auch wenn es noch keinen gibt: `insert_table(gold, "layers", 0, …)`
@@ -52,15 +64,18 @@ impl Project {
         if self.get(i, path).is_some() {
             return self.insert_item(i, path, nr, v);
         }
+        self.by_value(i)?;
         self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert_table(&Path::parse(path)?, nr, &v)))
     }
     /// Einen Eintrag einer Liste verschieben, mit seinen Kommentaren
     pub fn move_item(&mut self, i: ThingId, path: &str, from: usize, to: usize) -> Result<()> {
+        self.by_value(i)?;
         self.edit(&format!("Move in {path}"), |p| p.change(i, |b| b.shift(&Path::parse(path)?, from, to)))
     }
     /// Schlüssel aus dem Text nehmen, es gilt wieder die Vorgabe
     pub fn unset(&mut self, i: impl Into<Item>, path: &str) -> Result<()> {
         let i = i.into();
+        self.by_value(i.thing)?;
         self.edit(&format!("Reset {path}"), |p| match i.row {
             Some(r) => p.unset_row(i.thing, r, path),
             None => p.change(i.thing, |b| b.set(&Path::parse(path)?, None)),

@@ -16,6 +16,7 @@ sum = "h1:c979d1d573bd17486562e91ebfbb9f0f35d2a9f3655dd053e2ef54ee86a8525e"
 name = "lanterns"
 version = "0.4.0"
 from = "git https://github.com/mira/lanterns"
+tag = "v0.4.0"
 commit = "e1d11ab5eb56b3acc7a43349d957ccc152b92f40"
 sum = "h1:8c45fa7fe8a68822dd34465a1eaadcb058db57b1380d8a6186d2c5dd60a8a2f5"
 

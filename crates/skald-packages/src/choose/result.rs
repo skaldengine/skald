@@ -11,17 +11,22 @@ pub fn result<'a>(question: &'a Question<'a>, taken: &All<'a>) -> Choice {
     let mut lock = Lock::default();
     let mut picked = vec![];
     for (&name, t) in taken {
+        let tag = match question.packages.get(name) {
+            Some(Asked::Git { at, .. }) if matches!(t.from, Origin::Git(_)) => at.tag(),
+            _ => None,
+        };
         let entry = Locked {
             name: name.to_string(),
             version: t.candidate.version,
             from: t.from.clone(),
+            tag: tag.map(Into::into),
             commit: t.candidate.commit.cloned(),
             sum: t.candidate.sum.cloned(),
         };
         let needs = needs(&shelf, taken, name);
         let change = match question.lock.get(name) {
             None => Change::New,
-            Some(old) if *old == entry => Change::Same,
+            Some(old) if *old == (Locked { tag: old.tag.clone(), ..entry.clone() }) => Change::Same,
             Some(old) => Change::From(old.version),
         };
         let all = shelf.all(name, &t.from, &needs).unwrap_or_default();
