@@ -1,5 +1,3 @@
-//! Neues, das kein Modell ist: Lichter, Dunst, Wasser, Räume, Seile, Gelenke. Es entsteht dort, wohin die Kamera sieht,
-//! und bezieht sich auf die Auswahl, wo das etwas bedeutet.
 pub mod beside;
 pub mod steps;
 
@@ -70,7 +68,6 @@ pub const ACTIONS: &[Action] = &[
     new("make.vehicle", "Wheels under the chosen thing", PHYSICS, icons::CAR, |cx| run(cx, "Create wheels", vehicle)),
 ];
 
-/// `up`: so weit über der Fläche
 fn plain(cx: &mut Cx, kind: ThingKind, name: &str, up: f32, mut v: Value) {
     run(cx, &format!("Create {}", kind.key()), |cx| {
         let at = viewport::ahead(cx) + Vec3::Y * up;
@@ -122,7 +119,6 @@ fn scatter(cx: &mut Cx) -> Result<ThingId> {
     let at = round(viewport::ahead(cx), 10.0);
     add(cx, ThingKind::Scatter, "", json!({ "models": all, "count": 60, "center": [at[0], at[2]], "radius": [0, 8] }))
 }
-/// Die zuletzt gewählten Dinge, das letzte zuerst. Wer noch keinen Namen hat, bekommt einen
 fn named(cx: &mut Cx, most: usize) -> Result<Vec<(Item, String)>> {
     let of = |i: &&Item| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| x.key == "entity");
     let items: Vec<Item> = cx.ed.select.items().iter().rev().filter(of).take(most).copied().collect();
@@ -148,7 +144,6 @@ fn rope(cx: &mut Cx) -> Result<ThingId> {
         }
     };
     let mut v = v;
-    // Ein Glied, das es sicher gibt: das der anderen Seile im Spiel
     let list = cx.ed.docs.list();
     let model = list.iter().filter(|i| i.key == "rope").find_map(|i| cx.ed.docs.p.get(i.id, "model"));
     match model {

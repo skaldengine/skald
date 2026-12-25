@@ -1,10 +1,7 @@
-// Aussehen für Kampf und Zauber: Bogen eines Hiebs, Hülle eines Schilds, Blitz, Münze.
 #pragma once
 #include "effect_look_more.slang"
 #include "effect_look_plane.slang"
 
-/// Spur eines Hiebs: Die Schneide läuft im ersten Drittel des Lebens von rechts nach links, vorn ist -z der Quelle.
-/// Außen ist sie scharf und fast weiß, nach innen reißt sie in Streifen, dann holt das Ende den Anfang ein
 float4 arc(Look v) {
     float2 u;
     float a = hover(v, u), r = length(u);
@@ -13,7 +10,6 @@ float4 arc(Look v) {
     float head = 1 - pow(1 - saturate(q * 2.8), 2.4), tail = smoothstep(.16, 1, q) * .98;
     if (t < 0 || t > head || t < tail) discard;
     float along = (t - tail) / max(head - tail, .01), form = sin(3.1416 * saturate(t));
-    // Dick in der Mitte des Bogens, spitz an beiden Enden
     float x = (.965 - r) / (.03 + .52 * form * (.35 + .65 * along));
     if (x < -.3 || x > 1) discard;
     float streak = vnoise(float3(r * 34, t * 2.2 + s, s)) * .6 + vnoise(float3(r * 83, t * 4 - q * 2, s + 7)) * .4;
@@ -24,7 +20,6 @@ float4 arc(Look v) {
     float3 c = lerp(v.color.rgb, v.color.rgb * .35 + lum(v.color.rgb) * .9, saturate(edge * along));
     return float4(c * k * o, saturate(k) * .12 * o);
 }
-/// Hülle aus Kraft: hell am Umriss, wandernde Adern, und ein Saum, wo sie Boden und Dinge schneidet
 float4 husk(Look v) {
     float r = length(v.uv), behind = room(v);
     if (r > 1) discard;
@@ -37,7 +32,6 @@ float4 husk(Look v) {
     float o = saturate(v.color.a);
     return float4(v.color.rgb * k * o, rim * .12 * o);
 }
-/// Gerade Stücke zwischen zufälligen Höhen, -1 bis 1
 float jag(float x, float s) {
     float i = floor(x);
     return lerp(hash1(i * 1.37 + s), hash1((i + 1) * 1.37 + s), x - i) * 2 - 1;
@@ -45,8 +39,6 @@ float jag(float x, float s) {
 float bolt_way(float y, float s) {
     return (jag(y * 3, s) * .5 + jag(y * 7 + 3, s + 9) * .24 + jag(y * 17, s + 21) * .10) * (1 - y * y);
 }
-/// Entladung mit einem Ast. Sie springt drei- bis viermal um, solange sie lebt. Mit `stretch` spannt sie sich entlang
-/// ihres Wegs
 float4 zap(Look v) {
     if (room(v) < 0) discard;
     float y = v.uv.y, s = floor(v.k.z * 4) * 7.7 + floor(v.k.y * 512), way = bolt_way(y, s);
@@ -58,7 +50,6 @@ float4 zap(Look v) {
     float3 c = lerp(v.color.rgb, float3(lum(v.color.rgb) * 1.3), saturate(k - 1) * .7);
     return float4(c * k * saturate(v.color.a), 0);
 }
-/// Münze: Scheibe aus Metall mit Rand und Prägung, die beim Drehen aufblinkt
 float4 coin(Look v) {
     float r = length(v.uv);
     if (r > 1 || room(v) < -.01) discard;

@@ -1,6 +1,3 @@
-//! Was ein fertiger Server für Linux neben dem Programm braucht: Dienst, Behälter, Sicherung, eine kurze Anleitung.
-
-/// Name des Programms darin. Kurz und ohne Leerzeichen, denn jemand tippt ihn in ein Terminal
 pub const PROGRAM: &str = "server";
 
 const FILES: [(&str, &str); 8] = [
@@ -13,23 +10,18 @@ const FILES: [(&str, &str); 8] = [
     ("service/{slug}.service", include_str!("../service/server.service")),
     ("service/{slug}.socket", include_str!("../service/server.socket")),
 ];
-/// Dateien und ihr Inhalt für das Spiel mit diesem Titel. `port`: der aus seiner `net.toml`
 pub fn files(title: &str, port: u16) -> Vec<(String, String)> {
     let (title, slug, port) = (plain(title), slug(title), port.to_string());
-    let fill = |t: &str| {
-        // Ein Skript mit Zeilenenden von Windows läuft unter Linux nicht
-        t.replace('\r', "").replace("{title}", &title).replace("{slug}", &slug).replace("{port}", &port)
-    };
+    let fill =
+        |t: &str| t.replace('\r', "").replace("{title}", &title).replace("{slug}", &slug).replace("{port}", &port);
     FILES.iter().map(|(name, t)| (fill(name), fill(t))).collect()
 }
-/// Der Titel steht in Skripten und Einstellungen. Zeichen, die dort etwas bedeuten, fallen weg
 fn plain(title: &str) -> String {
     let good = |c: char| c.is_alphanumeric() || " -_.,!()".contains(c);
     let t: String = title.chars().map(|c| if good(c) { c } else { ' ' }).collect();
     let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
     format!("{} Server", if t.is_empty() { "Game" } else { &t })
 }
-/// Name des Dienstes, seines Benutzers und seiner Ordner: höchstens 32 kleine Zeichen, das erste ein Buchstabe
 fn slug(title: &str) -> String {
     let flat = title.to_lowercase().replace('ä', "ae").replace('ö', "oe").replace('ü', "ue").replace('ß', "ss");
     let parts: Vec<&str> = flat.split(|c: char| !c.is_ascii_alphanumeric()).filter(|p| !p.is_empty()).collect();

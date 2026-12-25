@@ -1,8 +1,3 @@
--- Stapel von Karten: nachziehen, ausspielen, ablegen. Ist der Stapel leer, wird die Ablage neu gemischt.
---   local d = require("skald/deck").new({ "strike", "strike", "guard" })
---   d:draw(5)                                -- d.hand[1].what == "guard"
---   d:drop(d.hand[1])
--- Jede Karte ist { what, n }: `what` gehört dem Spiel (Name oder Tabelle), `n` ist ihre Nummer in diesem Deck.
 local M = {}
 local Deck = {}
 Deck.__index = Deck
@@ -15,7 +10,6 @@ function M.shuffle(list)
     end
     return list
 end
--- So viele verschiedene aus der Liste, zufällig, die Liste bleibt wie sie ist
 function M.pick(list, n)
     local out = M.shuffle(table.clone(list))
     while #out > n do
@@ -35,14 +29,12 @@ local function pile(d, name)
     if not table.find(PILES, name) then error(`a deck has no pile '{name}'. Piles: {table.concat(PILES, ", ")}`, 3) end
     return d[name]
 end
--- Neue Karte, oben auf diesen Stapel
 function Deck:add(what, where)
     self.made += 1
     local c = { what = what, n = self.made }
     table.insert(pile(self, where or "pile"), c)
     return c
 end
--- Zieht bis zu n Karten, aber nie mehr, als auf die Hand passen (`most`). Liefert die gezogenen und ob gemischt wurde
 function Deck:draw(n, most)
     local got, mixed = {}, false
     for _ = 1, n or 1 do
@@ -58,7 +50,6 @@ function Deck:draw(n, most)
     end
     return got, mixed
 end
--- Von dort, wo sie liegt, weg: für eine Karte, die gerade wirkt. Danach drop oder away
 function Deck:take(card)
     for _, name in PILES do
         local i = table.find(self[name], card)
@@ -76,9 +67,7 @@ function Deck:drop_all()
         self:drop(c)
     end
 end
--- Aus dem Spiel, bis zum nächsten deck.new
 function Deck:away(card) move(self, card, "out") end
--- Alles wieder auf einen gemischten Stapel
 function Deck:gather()
     for _, name in PILES do
         if name == "pile" then continue end

@@ -1,6 +1,3 @@
--- Farben der Mannschaften, die auch auseinanderhält, wer Rot und Grün oder Blau und Gelb schlecht unterscheidet
--- (Einstellung access.team_colours). Jede bekommt die Farbe, die ihrer eigenen am nächsten ist: Rot wird Orange,
--- nicht Blau. Gilt für Anzeige und Zeichen, die Figuren behalten ihre Werkstoffe.
 local H = {}
 local SAFE = {
     blue_orange = {
@@ -23,7 +20,6 @@ function H.mode()
     end
     return mode
 end
--- Abstand zweier Farbtöne, die Helligkeit zählt nicht
 local function apart(a, b)
     local x, y, d = (a[1] + a[2] + a[3]) / 3, (b[1] + b[2] + b[3]) / 3, 0
     for i = 1, 3 do
@@ -31,7 +27,6 @@ local function apart(a, b)
     end
     return d
 end
--- Das ähnlichste Paar zuerst, dann das nächste
 local function share(teams, set)
     local pairs_, out, taken = {}, {}, {}
     for i, t in teams do
@@ -46,7 +41,6 @@ local function share(teams, set)
     end
     return out
 end
--- Farbe der Mannschaft `t` aus `teams`
 function H.of(teams, t)
     local set = SAFE[H.mode()]
     if not set then return t.color end
@@ -55,7 +49,6 @@ function H.of(teams, t)
     end
     return map[t.name] or t.color
 end
--- Gut und schlecht in der Anzeige. `look`: ihre Farben, die eigenen kommen zurück, sobald der Spieler es will
 function H.look(look)
     local m = H.mode()
     if m == worn then return end

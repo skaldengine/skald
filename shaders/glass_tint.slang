@@ -1,4 +1,3 @@
-// Farbe des Sonnenlichts hinter Glas: Kirchenfenster malen auf den Boden. Über die Zeit gesammelt.
 #pragma once
 #include "glass_light.slang"
 #include "glass_types.slang"

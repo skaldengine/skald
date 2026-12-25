@@ -1,9 +1,9 @@
-mod hilfe;
+mod support;
 
 use glam::Vec3;
-use hilfe::{game, run};
 use skald_asset::{RawMesh, Vertex, pack_normal};
 use skald_core::{assets::Assets, script::Game};
+use support::{game, run};
 
 const RING: &str = r#"
 width = 12

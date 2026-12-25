@@ -1,4 +1,3 @@
-//! Warum die Figur gerade das tut: Zustand, Grund, Auswahl der Aufnahme, Ebenen, worauf sie wartet.
 use super::{
     Body, Edge, Moves,
     machine::{Came, Machine},
@@ -21,7 +20,6 @@ impl Moves {
         }
         j
     }
-    /// Der ganze Graph als Daten, für den Editor. `f`: mit den Zahlen einer Figur
     pub fn graph(&self, f: Option<&Facts>) -> Value {
         let states = self.states.iter().map(|s| {
             let mut j = json!({ "name": s.name, "to": s.to.iter().map(|e| self.way_out(e, f)).collect::<Vec<_>>() });

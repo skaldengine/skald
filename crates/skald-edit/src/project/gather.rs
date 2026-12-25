@@ -1,4 +1,3 @@
-//! Aus vielen `[[entity]]`, die sich nur in Lage und Modell unterscheiden, ein `[[place]]` machen.
 use super::{
     Project,
     divide::grown_on,
@@ -16,14 +15,10 @@ use std::{
     sync::Arc,
 };
 
-/// Weniger lohnen sich nicht
 const FEW: usize = 3;
-/// Steht in den Zeilen, nicht in der Tabelle
 const OWN: [&str; 4] = ["model", "pos", "rot", "scale"];
 
 impl Project {
-    /// Gleiche Dinge zu `[[place]]` zusammenfassen: alle, die sich nur in Modell und Lage unterscheiden und weder Namen
-    /// noch Kommentare haben. Rückgabe: die neuen `[[place]]`. Sie stehen, wo das erste ihrer Dinge stand.
     pub fn gather(&mut self, ids: &[ThingId]) -> Result<Vec<ThingId>> {
         self.edit("Gather into [[place]]", |p| {
             let mut new = vec![];
@@ -52,12 +47,10 @@ impl Project {
         })
     }
 }
-/// Was alle gemeinsam haben müssen, `None`: bleibt für sich
 fn common(b: &Block) -> Option<Value> {
     let v = b.values().as_object()?;
     let alone =
         b.key != "entity" || ["name", "character"].iter().any(|k| v.contains_key(*k)) || b.to_text().contains('#');
-    // In einer Zeile trennen Leerzeichen die Werte
     let spaced = v.get("model").and_then(|m| m.as_str()).is_some_and(|m| m.is_empty() || m.contains(' '));
     if alone || spaced {
         return None;
@@ -66,13 +59,10 @@ fn common(b: &Block) -> Option<Value> {
 }
 struct Group {
     base: Value,
-    /// Ohne Modell, etwa nur ein Bild
     bare: bool,
     of: Vec<Arc<Block>>,
-    /// Nur Aufeinanderfolgendes, die Reihenfolge zählt
     strict: Option<usize>,
 }
-/// Reihenfolge danach: einzelne Dinge, wie sie standen, dann die `[[place]]` nach ihrem ersten Ding
 pub(super) fn gathered(
     all: Vec<Arc<Block>>,
     soil: &[BTreeSet<String>],
@@ -109,7 +99,6 @@ pub(super) fn gathered(
 }
 fn place(g: Group, id: ThingId) -> Result<Block> {
     let model = |b: &Block| b.values().get("model").and_then(|m| m.as_str()).unwrap_or_default().to_string();
-    // Eine Drehung aus einer einzelnen Zahl ist die in der Bildebene
     let get = |b: &Block, k: &str, i: usize| match b.values().get(k)? {
         v if v.is_number() => Some(v.clone()).filter(|_| k == "rot" && i == 2),
         v => v.get(i).cloned(),

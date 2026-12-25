@@ -2,7 +2,7 @@
 
 Every word that Skald or its documentation uses in a sense of its own, in one or two sentences, with the page that explains it in full. Words that mean the same here as everywhere, such as *texture* or *frame rate*, are only listed where Skald does something special with them.
 
-A few names in the files are German. They have [a table of their own](#german-names) at the end. If you come from another engine, look into [Coming from Unity](from-unity.md), [from Unreal](from-unreal.md) or [from Godot](from-godot.md): those pages begin with your word and give the one used here.
+If you come from another engine, look into [Coming from Unity](from-unity.md), [from Unreal](from-unreal.md) or [from Godot](from-godot.md): those pages begin with your word and give the one used here.
 
 `skald docs WORD` searches all pages from the terminal.
 
@@ -66,7 +66,7 @@ A few names in the files are German. They have [a table of their own](#german-na
 
 | Word | Meaning |
 |---|---|
-| **Easing** | How a movement between two keys begins and ends: `weich`, `rein`, `raus`, `linear`, `halt`. See [Pose keys](animation.md#pose-keys) |
+| **Easing** | How a movement between two keys begins and ends: `smooth`, `in`, `out`, `linear`, `hold`. See [Pose keys](animation.md#pose-keys) |
 | **Effect** | 1. Particles, light and sound together in `effects/<name>.toml`: [Effects](effects.md). 2. One thing that an ability does: [Abilities](abilities.md#effects) |
 | **Emitter** | 1. One source of particles in an effect: [Write one](effects.md#write-one). 2. `[[sound.emitter]]`, a place that sounds: [Sound](sound.md#soundemitter-things-that-sound) |
 | **Entity** | A thing in the scene: a stone, a lamp, a hero. `[[entity]]` writes one, `world:find` gets it in a script. See [`[[entity]]`](scene-format.md#entity-a-thing) |
@@ -127,7 +127,7 @@ A few names in the files are German. They have [a table of their own](#german-na
 
 | Word | Meaning |
 |---|---|
-| **Marker** | A named moment in a clip at which something happens, such as `an` for "the blow begins to hurt". See [Events](animation.md#events) |
+| **Marker** | A named moment in a clip at which something happens, such as `on` for "the blow begins to hurt". See [Events](animation.md#events) |
 | **Match** | Teams, rounds and score, in `matches/<name>.toml`. Not to be confused with `skald match`, which adjusts the picture to a photo. See [Matches](matches.md) and [`skald match`](picture.md#skald-match-like-this-picture) |
 | **Material** | What a surface is: textures, roughness, metal, wear. All of a game are in `materials.toml`. See [Materials](scene-format.md#materials) |
 | **MCP** | A protocol over which coding agents call tools. `skald mcp` offers the commands that way. See [Working with an agent](agents.md) |
@@ -244,26 +244,3 @@ A few names in the files are German. They have [a table of their own](#german-na
 | `.skmo` | A library of [recorded motion](motion.md) |
 | `.hgt` | A [height map](architecture.md#height-map) |
 | `.vol` | Smoke or fire [with a volume](effects.md#smoke-and-fire-with-a-volume) |
-
-## German names
-
-The engine began in German, and a few names in files and scripts stayed that way. The same list with all places where they occur is in [Getting started](getting-started.md#german-words-you-will-meet).
-
-| Word | Meaning | Where |
-|---|---|---|
-| `weich` | smooth | `ease` of a key, begins and ends gently |
-| `rein` | in | `ease`, begins gently |
-| `raus` | out | `ease`, ends gently |
-| `halt` | hold | `ease`, stays until the next key. In `skald/crowd`: the stops of a path |
-| `an` | on | Marker of a clip: from here the blow hurts |
-| `aus` | off | Marker: from here it does not hurt any more |
-| `frei` | free | Marker: the next action may begin. Also the `state` of a fighter who does nothing |
-| `drehen_aus` | turning off | Marker: the attacker stops turning towards the target |
-| `angriff`, `tot`, `taumeln`, `szene` | attack, dead, staggering, scene | `state` of a fighter in [`skald/combat`](scripting.md#skaldcombat) |
-| `hieb` | blow | The sound that `skald/combat` plays when a script names no other |
-| `held` | hero | Name of the player's figure in the demo games |
-| `<name>_waffe` | weapon | Name of the thing in a character's hand |
-| `hand_links` | left hand | [`entity:attach`](scripting.md#entities) |
-| `staub`, `glut`, `brocken`, `funke`, `flamme`, `gischt` | dust, embers, chunks, sparks, flame, spray | Kinds of particles for [`fx:burst`](scripting.md#fx) |
-| `drei` | three | `--side` of `skald look`: seen from three quarters |
-| `punkte`, `blick`, `ende`, `linse` | points, look, end, lens | Options of [`skald/crowd`](scripting.md#skaldcrowd) |

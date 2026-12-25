@@ -1,9 +1,7 @@
-//! Runden, Orte auf der Strecke und was `world` und die Ereignisse darüber sagen.
 use super::{CarRef, R, V3, info, with};
 use glam::{EulerRot, Vec3};
 use mlua::{Lua, Table, UserDataFields, Value};
 
-/// Runden und Ort auf der Strecke
 pub(super) fn laps<F: UserDataFields<CarRef>>(f: &mut F) {
     info(f, "lap", |v| v.lap.lap);
     info(f, "sector", |v| v.lap.sector + 1);
@@ -17,7 +15,6 @@ pub(super) fn laps<F: UserDataFields<CarRef>>(f: &mut F) {
         with(lua, |w| {
             let g = w.garage.as_ref()?;
             let (r, v) = (g.road()?, g.one(t.0)?);
-            // Weit draußen gilt weiter, wo es die Straße verließ. Dass es dort ist, sagt `across`
             Some(r.from_start(v.place.or_else(|| v.lap.seen(r))?.s))
         })
     });
@@ -31,7 +28,6 @@ pub(super) fn laps<F: UserDataFields<CarRef>>(f: &mut F) {
         })
     });
 }
-/// Was `world` über die Strecke weiß
 pub(in crate::script) fn track(lua: &Lua) -> R<Option<Table>> {
     let all = with(lua, |w| {
         let g = w.garage.as_ref()?;
@@ -58,7 +54,6 @@ pub(in crate::script) fn track(lua: &Lua) -> R<Option<Table>> {
     }
     Ok(Some(t))
 }
-/// Stelle auf der Straße: Ort, Blickrichtung in Grad, halbe Breite
 pub(in crate::script) fn track_at(lua: &Lua, along: f32, across: f32) -> R<(Option<V3>, Option<f32>, Option<f32>)> {
     with(lua, |w| {
         let Some(r) = w.garage.as_ref().and_then(|g| g.road()) else { return (None, None, None) };
@@ -67,7 +62,6 @@ pub(in crate::script) fn track_at(lua: &Lua, along: f32, across: f32) -> R<(Opti
         (Some(V3(p)), Some(q.to_euler(EulerRot::YXZ).0.to_degrees()), Some(r.at(s).half))
     })
 }
-/// Felder eines Ereignisses so nennen, wie es in docs/en/cars.md steht
 pub(in crate::script) fn describe(kind: &str, t: &Table, by: u32) -> R<()> {
     let value: f32 = t.get("value")?;
     let name: String = t.get("name")?;

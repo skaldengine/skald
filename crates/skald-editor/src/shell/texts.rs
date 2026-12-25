@@ -1,4 +1,3 @@
-//! Welcher Text wo zu sehen ist: damit Tests und Agenten auf Beschriftungen statt auf Koordinaten klicken.
 use egui::{Rect, Shape, epaint::ClippedShape};
 
 #[derive(Default)]
@@ -12,13 +11,11 @@ impl Texts {
         }
         Self(all)
     }
-    /// Genau dieser Text, sonst einer, der ihn enthält. Was weiter vorn liegt, gewinnt
     pub fn find(&self, t: &str) -> Option<Rect> {
         let trim = |s: &str| s.trim_matches(|c: char| !c.is_ascii_graphic()).to_string();
         let hit = |f: &dyn Fn(&str) -> bool| self.0.iter().rev().find(|x| f(&x.0)).map(|x| x.1);
         hit(&|s| trim(s) == t).or_else(|| hit(&|s| s.contains(t)))
     }
-    /// Alle Stellen, an denen er steht
     pub fn all(&self, t: &str) -> Vec<Rect> {
         self.0.iter().filter(|x| x.0.contains(t)).map(|x| x.1).collect()
     }

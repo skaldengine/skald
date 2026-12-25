@@ -1,4 +1,3 @@
-//! Arbeit finden und verlieren.
 use super::*;
 
 impl Town {
@@ -20,12 +19,10 @@ impl Town {
         put_in(&mut self.staff[h], r);
         s.tables[HOUSES].u_mut(STAFF)[h] = self.staff[h].len() as u32;
     }
-    /// Gehört jemand zu denen, die arbeiten?
     pub(crate) fn can_work(&self, s: &Stage, r: usize) -> bool {
         let p = &s.tables[PEOPLE];
         self.habits(p.f(crate::table::AGE)[r], p.u(LUCK)[r]).is_some_and(|p| p.0.work.is_some() && p.1.is_none())
     }
-    /// Eine Stelle suchen: ein paar offene ansehen, die nächste nehmen
     pub(crate) fn look_for_job(&mut self, s: &mut Stage, r: usize) {
         let Some(home) = self.house(s, PEOPLE, r, HOME) else { return };
         let dice = self.dice(s, 0x70B);
@@ -57,10 +54,8 @@ impl Town {
         self.vacant = t.each().filter(|h| t.u(STAFF)[*h] < t.u(WANTS)[*h]).map(|h| h as u32).collect();
         self.books.open = self.vacant.iter().map(|h| t.u(WANTS)[*h as usize] - t.u(STAFF)[*h as usize]).sum();
     }
-    /// Einziehen
     pub(crate) fn move_in(&mut self, s: &mut Stage, r: usize, h: usize) {
         self.move_out(s, r);
-        // Wer gerade hier zu Besuch ist, ist keiner mehr
         if self.inside.get(h).is_some_and(|v| v.binary_search(&(r as u32)).is_ok()) {
             let v = &mut s.tables[HOUSES].u_mut(VISITORS)[h];
             *v = v.saturating_sub(1);

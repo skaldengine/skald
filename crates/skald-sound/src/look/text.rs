@@ -1,7 +1,5 @@
-//! Winzige Schrift für die Achsen, 3 mal 5 Punkte je Zeichen.
 use image::{Rgb, RgbImage};
 
-/// Fünf Zeilen als Oktalziffern, oben zuerst
 fn glyph(c: char) -> u16 {
     match c.to_ascii_uppercase() {
         '0' | 'O' => 0o75557,
@@ -49,12 +47,10 @@ fn glyph(c: char) -> u16 {
         _ => 0,
     }
 }
-/// Schreibt nach rechts, doppelte Größe
 pub fn write(img: &mut RgbImage, x: i32, y: i32, s: &str, c: [u8; 3]) {
     for (i, ch) in s.chars().enumerate() {
         let g = glyph(ch);
         for k in 0..60 {
-            // Jeder Punkt vier Bildpunkte
             let (px, py) = (k % 6, k / 6);
             if g >> (14 - (py / 2 * 3 + px / 2)) & 1 == 1 {
                 let (a, b) = (x + i as i32 * 8 + px, y + py);

@@ -1,4 +1,3 @@
-//! Welche Schlüssel es gibt und was gilt, wenn sie fehlen: genommen aus denselben Typen, mit denen die Engine liest.
 use crate::{Kind, ThingKind};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -13,7 +12,6 @@ use skald_core::{
 };
 use std::sync::OnceLock;
 
-/// Reihenfolge, in der ein neues Ding seine Schlüssel bekommt. Was fehlt, kommt danach.
 const ORDER: [&str; 24] = [
     "name",
     "group",
@@ -50,8 +48,6 @@ pub(crate) fn order(key: &str) -> usize {
 fn plain<T: Serialize>(v: &T) -> Value {
     serde_json::to_value(v).unwrap_or_default()
 }
-/// Alle Schlüssel einer Art mit ihrer Vorgabe. `null`: Der Schlüssel darf fehlen und hat keine.
-/// `key` ist der Name der Tabelle, für Arten ohne eigenen Typ kommt `null` zurück.
 pub fn defaults(kind: Kind, key: &str) -> &'static Value {
     static ALL: OnceLock<Vec<(String, Value)>> = OnceLock::new();
     static NONE: Value = Value::Null;
@@ -110,7 +106,6 @@ fn thing(k: ThingKind) -> Value {
     o.insert("group".into(), json!(""));
     v
 }
-/// Vorgabe unter einem Weg wie `light.power`, auch in Tabellen, die selbst fehlen dürfen
 pub fn default(kind: Kind, key: &str, path: &str) -> Option<Value> {
     let path = crate::text::Path::parse(path).ok()?;
     let mut at = defaults(kind, key).clone();
@@ -136,7 +131,6 @@ pub fn default(kind: Kind, key: &str, path: &str) -> Option<Value> {
     }
     Some(at)
 }
-/// Derselbe Wert für die Engine? Sie rechnet mit `f32`, und `1` ist dasselbe wie `1.0`.
 pub fn equal(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(a), Value::Number(b)) => a.as_f64().map(|x| x as f32) == b.as_f64().map(|x| x as f32),

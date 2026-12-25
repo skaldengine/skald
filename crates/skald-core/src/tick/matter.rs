@@ -1,22 +1,17 @@
-//! Ein Bild der losen Welt: Figuren stemmen sich dagegen, Räume und Gelenke ziehen, danach klingt, was aufprallt.
 use crate::world::{CHAR, Entity, Event, FallDesc, Stir, World, end_in};
 use glam::Vec3;
 use std::collections::BTreeSet;
 
-/// So viele Aufpralle erfährt ein Skript höchstens je Bild
 const TOLD: usize = 32;
-/// Woran etwas hängt, das springt nicht weiter in einem Bild, m. Darüber wurde es versetzt
 const LEAP: f32 = 2.0;
 
 impl World {
-    /// Vor dem Rechenschritt: alles, was von außen auf lose Körper wirkt
     pub(super) fn push_matter(&mut self) {
         self.wake_ties();
         let Self { phys, entities, .. } = self;
         phys.pull_pegs(LEAP, |e| end_in(entities, e));
         phys.pull_flesh(|e| end_in(entities, e));
         self.ram();
-        // Ein schlaffes Glied braucht seinen Körper auch dort, wo sonst nichts lose ist
         let lame = |e: &Entity| e.char.as_ref().is_some_and(|c| !c.slack.is_empty());
         if self.phys.lively() || self.entities.of(CHAR).any(lame) {
             self.brace();
@@ -26,8 +21,6 @@ impl World {
             self.fly();
         }
     }
-    /// Loses weit weg von jeder Kamera wartet, wenn die Szene es erlaubt. Nicht, wo mehrere dasselbe Spiel rechnen: Dort
-    /// darf nichts davon abhängen, wohin jemand sieht
     fn rest_far(&mut self) {
         let far = self.scene.physics.far;
         if far <= 0.0 || self.base.is_some() || self.blind {
@@ -39,7 +32,6 @@ impl World {
         let off = |p: Vec3| eyes.iter().map(|e| e.distance(p)).fold(f32::MAX, f32::min);
         self.phys.rest_far(far, off, self.wrecks.bodies());
     }
-    /// Figuren gegen lose Teile: wegstoßen, schieben, belasten, getroffen werden
     fn brace(&mut self) {
         let dt = self.dt.max(1e-3);
         let Self { phys, entities, events, .. } = self;
@@ -48,7 +40,6 @@ impl World {
             let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none() && !e.is_off()) else {
                 continue;
             };
-            // Wer in einem Auto sitzt, den schützt es
             if c.mount.is_some_and(|m| m.chair.is_some()) {
                 continue;
             }
@@ -77,11 +68,9 @@ impl World {
         }
         phys.keep_bodies(&keep);
         for (id, j, at) in fell {
-            // Nur Figuren stehen in der Liste, das geht nie schief
             let _ = self.fall(id, &FallDesc { impulse: Some(j), at: Some(at), ..Default::default() });
         }
     }
-    /// Nach dem Rechenschritt: Gelenke reißen, Aufpralle klingen, Räume melden
     pub(super) fn hear_matter(&mut self) {
         self.read_dolls();
         self.read_flesh();

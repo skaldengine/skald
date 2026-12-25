@@ -1,4 +1,3 @@
-//! Wer wirklich gerechnet wird: die lautesten und wichtigsten. Alle anderen laufen stumm mit und kosten nichts.
 use super::{
     Audio,
     hear::{self, Spot},
@@ -11,12 +10,9 @@ use skald_sound::{
     synth,
 };
 
-/// Darunter ist nichts zu hören (-60 dB)
 const SILENT: f32 = 0.001;
-/// So viele bekommen in jedem Bild frische Hindernisse, die anderen reihum
 const CLOSE: usize = 12;
 const ROUND: u32 = 4;
-/// So viele haben einzelne Echos
 const ECHOING: usize = 12;
 
 impl Audio {
@@ -32,13 +28,11 @@ impl Audio {
             let step = i.rate * dt;
             i.level += (i.goal - i.level).clamp(-step, step);
             if std::mem::take(&mut i.fresh) {
-                // Sonst wäre ein kurzer Klick in einem langen Bild vorbei, bevor er beginnt
             } else if i.wait > 0.0 {
                 i.wait -= dt;
             } else {
                 i.clock += dt * i.pitch;
             }
-            // Das Ding ist weg: Der Klang verhallt, wo es war
             if let Place::On(id, _) = i.place
                 && w.get(id).is_none()
             {
@@ -78,7 +72,6 @@ impl Audio {
             i.loud = i.own() * s.as_ref().map_or(1.0, |s| s.loud);
         }
         let mut order: Vec<usize> = (0..self.items.len()).filter(|k| self.items[*k].worth()).collect();
-        // Wer schon läuft, bleibt eher, sonst flackert es an der Grenze
         let value = |i: &Item| i.loud * (0.2 + i.priority / 60.0) * if i.voice.is_some() { 1.3 } else { 1.0 };
         order.sort_by(|a, b| value(&self.items[*b]).total_cmp(&value(&self.items[*a])));
         let m = &self.book.master;
@@ -92,14 +85,12 @@ impl Audio {
         for (i, r) in self.items.iter_mut().zip(real) {
             if !r && let Some(v) = i.voice.take() {
                 self.board.send(Msg::Stop(v, 0.15));
-                // Sonst schlüge es ein zweites Mal, sobald er wieder an der Reihe ist
                 if i.is_struck() {
                     i.length = 0.0;
                 }
             }
         }
     }
-    /// Einen hörbaren Klang nachführen oder anfangen
     fn sound(&mut self, k: usize, nr: usize, fine: bool, s: Option<&Spot>, w: &World) {
         let i = &mut self.items[k];
         i.turn = i.turn.wrapping_add(1);
@@ -121,14 +112,12 @@ impl Audio {
                 if let Some(o) = other {
                     i.taps.iter_mut().for_each(|t| t.dir = o.turn * t.dir);
                 }
-                // Hinter der Wand kommen auch die Echos nur so weit an wie der Klang selbst, und dumpf
                 let h = &i.heard;
                 let rest = h.around.map_or(h.direct[1], |a| a.0[1].max(h.direct[1]));
                 let (seen, clear) = (1.0 - h.hidden * (1.0 - rest), 1.0 - h.hidden * 0.7);
                 i.taps.iter_mut().for_each(|t| (t.gain, t.clear) = (t.gain * seen, t.clear * clear));
             }
         }
-        // Was keinen Ort hat, hört am besten, wer am freiesten steht
         let who = if s.is_some() { other.map_or(0, |o| o.nr) } else { room.map_or(0, Acoustics::freest) };
         let r = room.map(|a| (&a.near(who).room, a.share(who)));
         let mut p = match (s, r) {
@@ -159,14 +148,12 @@ impl Audio {
     fn start(&mut self, k: usize, p: Params, echo: bool) {
         let i = &mut self.items[k];
         if i.leaving {
-            // Wer geht, fängt nicht mehr an
             return;
         }
         let feed = match &i.clip {
             Clip::Synth { kind, seed } => synth::make(kind, *seed, i.values).map(Feed::Synth),
             Clip::Live(seat) => self.talk.line(*seat).map(Feed::Live),
             Clip::File { name, version } => {
-                // Noch nicht geladen: im nächsten Bild wieder
                 let Some(s) = self.lib.get(name, *version, self.tape) else {
                     return i.hold();
                 };
@@ -198,7 +185,6 @@ impl Audio {
     }
 }
 impl Item {
-    /// Lohnt es sich, ihn zu rechnen?
     fn worth(&self) -> bool {
         self.loud > if self.voice.is_some() { SILENT * 0.6 } else { SILENT }
     }

@@ -1,16 +1,12 @@
-//! Eine Szene als TOML: Dinge, Reihen gleicher Dinge, Kameras und die Hauptdatei mit Licht und Blick.
 use super::group::Row;
 use crate::import::solid::Solid;
 use glam::{EulerRot, Vec3};
 use skald_read::gltf::Camera;
 
-/// Modell mit seinen Angaben und Plätzen
 pub struct Thing<'a> {
     pub name: &'a str,
-    /// Ohne Modell bleibt nur ein Körper
     pub model: Option<&'a str>,
     pub visible: bool,
-    /// Zeilen wie `glow = 1`
     pub keys: String,
     pub body: Solid,
     pub rows: &'a [Row],
@@ -23,7 +19,6 @@ pub fn digits(x: f32, n: usize) -> String {
 pub fn place(p: Vec3) -> [String; 3] {
     p.to_array().map(|x| digits(x, 4))
 }
-/// Drehung um y, x und z in Grad
 fn angles(r: &Row) -> [String; 3] {
     let (y, x, z) = r.turn.to_euler(EulerRot::YXZ);
     [y, x, z].map(|a| digits(a.to_degrees(), 3))
@@ -31,11 +26,9 @@ fn angles(r: &Row) -> [String; 3] {
 pub fn even(s: Vec3) -> bool {
     s.max_element() - s.min_element() <= 1e-3 * s.max_element()
 }
-/// Eine Zahl, wenn es nach allen Seiten gleich ist, sonst drei
 fn sizes(s: Vec3, one: bool) -> Vec<String> {
     if one { vec![digits(s.element_sum() / 3.0, 5)] } else { s.to_array().map(|x| digits(x, 5)).into() }
 }
-/// Passt ein einfacher Körper noch, wenn das Ding so gestreckt ist?
 pub fn fits(body: &Solid, rows: &[Row]) -> bool {
     let round = |a: f32, b: f32| (a - b).abs() <= 0.03 * a.max(b);
     rows.iter().all(|r| match body.shape {
@@ -44,7 +37,6 @@ pub fn fits(body: &Solid, rows: &[Row]) -> bool {
         _ => true,
     })
 }
-/// Einmal da: ein Ding mit Namen. Mehrmals: eine Zeile je Platz
 pub fn thing(t: &Thing) -> String {
     let model = t.model.map_or(String::new(), |m| format!("model = \"{m}\"\n"));
     let hidden = if t.visible { "" } else { "visible = false\n" };
@@ -68,7 +60,6 @@ pub fn thing(t: &Thing) -> String {
     for r in t.rows {
         let mut v: Vec<String> = place(r.pos).into_iter().chain(angles(r)).collect();
         v.extend(sizes(r.scale, one));
-        // Am Ende darf fehlen, was der Vorgabe entspricht
         let usual = |n: usize| if n > 6 { "1" } else { "0" };
         while v.len() > 3 && v[v.len() - 1] == usual(v.len()) {
             v.pop();
@@ -77,7 +68,6 @@ pub fn thing(t: &Thing) -> String {
     }
     s + "\"\"\"\n"
 }
-/// Eine Kamera als Ort, den ein Skript findet. `c`: Lage in der Szene
 pub fn mark(name: &str, c: &Camera) -> String {
     let turn = [(-c.dir.x).atan2(-c.dir.z), c.dir.y.clamp(-1.0, 1.0).asin()].map(|a| digits(a.to_degrees(), 3));
     format!(
@@ -87,24 +77,20 @@ pub fn mark(name: &str, c: &Camera) -> String {
         digits(c.fov, 1)
     )
 }
-/// Richtung zur Sonne und ihre Farbe
 pub struct Sun {
     pub to: Vec3,
     pub color: Vec3,
 }
 impl Sun {
-    /// Himmelsrichtung und Höhe, wie sie in `[env]` stehen. Unter dem Horizont wäre es Nacht
     pub fn angles(&self) -> [String; 2] {
         let turn = self.to.z.atan2(self.to.x).to_degrees().rem_euclid(360.0);
         [digits(turn, 1), digits(self.to.y.clamp(-1.0, 1.0).asin().to_degrees().max(3.0), 1)]
     }
 }
-/// Hauptdatei: ein klarer Tag mit der Sonne und der Kamera der Datei. `lo`, `hi`: Ecken der ganzen Szene
 pub fn head(name: &str, sun: &Sun, camera: Option<&Camera>, [lo, hi]: [Vec3; 2]) -> String {
     let mid = (lo + hi) * 0.5;
     let (pos, dir, fov) = match camera {
         Some(c) => (c.pos, c.dir, c.fov),
-        // Schräg von oben auf alles
         None => {
             let from = Vec3::new(0.55, 0.45, 0.70).normalize();
             (mid + from * ((hi - lo).length() * 1.1).max(2.0), -from, 45.0)

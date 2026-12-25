@@ -1,4 +1,3 @@
-//! Spiele finden: im eigenen Netz mit einem Rundruf, weiter weg über ein Verzeichnis.
 use crate::{
     directory::{Answer, answer, seek},
     door::{Info, ask, read_tell},
@@ -10,18 +9,14 @@ use std::{
     net::{Ipv4Addr, SocketAddr},
 };
 
-/// Mehr Spiele merkt sich niemand. Jedes davon wird alle zwei Sekunden gefragt
 const MOST: usize = 500;
-/// Anschlüsse, an denen Server gewöhnlich warten
 pub const PORTS: std::ops::Range<u16> = 7461..7469;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Found {
     pub info: Info,
-    /// Millisekunden, `None` über das Verzeichnis, solange er selbst nicht geantwortet hat
     pub ping: Option<f32>,
     seen: Time,
-    /// Steht im Verzeichnis, nicht im eigenen Netz
     pub far: bool,
 }
 pub struct Finder {
@@ -30,14 +25,12 @@ pub struct Finder {
     local: bool,
     next: Time,
     asked: (u64, Time),
-    /// Nummer der Fragen an das Verzeichnis, bleibt dieselbe
     nonce: u64,
     pub games: BTreeMap<SocketAddr, Found>,
     pub directory: Option<SocketAddr>,
     cookie: [u8; 16],
 }
 impl Finder {
-    /// `local`: nur an diesem Rechner suchen
     pub fn new(game: u64, local: bool) -> io::Result<Self> {
         Ok(Self {
             line: Udp::open(0, local)?,
@@ -51,7 +44,6 @@ impl Finder {
             cookie: [0; 16],
         })
     }
-    /// Fragen und Antworten lesen. `true`: Die Liste ist eine andere
     pub fn pump(&mut self, now: Time) -> bool {
         let old = self.games.len();
         let mut new = false;
@@ -98,7 +90,6 @@ impl Finder {
         new || self.games.len() != old
     }
     fn put(&mut self, at: SocketAddr, f: Found) -> bool {
-        // Derselbe Server antwortet auch auf seiner eigenen Adresse
         let twin = |(a, g): (&SocketAddr, &Found)| *a != at && g.info.key == f.info.key && !a.ip().is_loopback();
         if at.ip().is_loopback() && self.games.iter().any(twin) {
             return false;

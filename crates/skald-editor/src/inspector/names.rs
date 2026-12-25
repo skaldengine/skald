@@ -1,6 +1,3 @@
-//! Lesbare Namen: wie ein Schlüssel heißt und in welchem Abschnitt eine Tabelle steht.
-
-/// Weg oder letzter Teil davon. Der ganze Weg geht vor
 const NAMES: &[(&str, &str)] = &[
     ("contact.reach", "Dirt climbs up to"),
     ("contact.creep", "Ground climbs up to"),
@@ -129,7 +126,6 @@ const NAMES: &[(&str, &str)] = &[
     ("volume", "Takes from computed water"),
     ("without", "Left out"),
 ];
-/// Dasselbe Wort bedeutet an einer anderen Art etwas anderes
 const OWN: &[(&str, &str, &str)] = &[
     ("env", "indoor", "The whole scene lies inside"),
     ("joint", "kind", "Kind"),
@@ -203,12 +199,10 @@ const OWN: &[(&str, &str, &str)] = &[
     ("indoor", "amount", "Keeps the sky out"),
     ("indoor", "fade", "Full within"),
 ];
-/// Name eines Felds dieser Art
 pub fn of(kind: &str, path: &str) -> String {
     let own = OWN.iter().find(|n| (n.0, n.1) == (kind, path));
     own.map_or_else(|| title(path), |n| n.2.into())
 }
-/// Tabellen in einer Tabelle: Art, Name, Abschnitt
 const TABLES: &[(&str, &str, &str)] = &[
     ("env", "contact", "Contact with the ground"),
     ("env", "meter", "Automatic exposure"),
@@ -229,7 +223,6 @@ const TABLES: &[(&str, &str, &str)] = &[
     ("water", "swell", "Long waves"),
     ("water", "sea", "Open sea"),
 ];
-/// Tabellen, die fehlen dürfen: was man bekommt, wenn man sie anlegt
 pub const PARTS: &[(&str, &str)] = &[
     ("light", "A lamp that moves with it"),
     ("fire", "Flames that move with it"),
@@ -260,13 +253,11 @@ pub fn title(path: &str) -> String {
     }
     plain(path)
 }
-/// Ohne eigene Namen: In fremden Dateien heißt `volume` nicht „Takes from computed water“
 pub fn plain(path: &str) -> String {
     let t = path.rsplit('.').next().unwrap_or(path).trim_matches('"').replace('_', " ");
     let mut c = t.chars();
     c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
 }
-/// Abschnitt für alles in der Tabelle `path`
 pub fn section(kind: &str, path: &str) -> Option<&'static str> {
     let kind = if kind == "place" { "entity" } else { kind };
     let first = path.split_once('.')?.0;

@@ -1,4 +1,3 @@
-//! Fehler in 2D: Körper in Wänden, Schwebendes, Spalten im Boden, Bilder neben dem Punktraster, was niemand sieht.
 use super::{above, middle};
 use crate::see::{
     find::Finding,
@@ -25,7 +24,6 @@ pub fn faults(w: &World, still: impl Fn(u32) -> bool) -> Vec<Finding> {
 fn kind(e: &Entity) -> Option<BodyKind> {
     e.body2.as_ref().filter(|b| b.on).map(|b| b.desc.kind)
 }
-/// Ein Läufer oder loser Körper steckt in etwas Festem
 fn stuck(w: &World, e: &Entity) -> Option<Finding> {
     const DEEP: f32 = 0.05;
     if !matches!(kind(e)?, BodyKind::Mover | BodyKind::Loose) {
@@ -41,10 +39,8 @@ fn stuck(w: &World, e: &Entity) -> Option<Finding> {
     let fix = format!("move it, for example up by {up:.2} m, or make body.size smaller");
     Some(Finding::new("stuck", e, deep, DEEP, text).fix(fix))
 }
-/// Festes mit Bild und Stehendes, das nichts berührt. Was ein Skript bewegt, darf schweben
 fn floats(w: &World, e: &Entity) -> Option<Finding> {
     const AIR: f32 = 0.08;
-    // Nur wer von selbst nirgends hinfällt: Bilder am Boden ohne Körper kennt niemand als solche
     if e.sprite.is_none() || !matches!(kind(e)?, BodyKind::Solid) || e.body2.as_ref()?.desc.one_way {
         return None;
     }
@@ -59,7 +55,6 @@ fn floats(w: &World, e: &Entity) -> Option<Finding> {
         Finding::new("floats", e, up, AIR, text).fix(format!("lower pos by {up:.2}, or one_way = true for a platform")),
     )
 }
-/// Im Pixelstil: Bilder in krummer Größe haben Punkte, die nicht auf das Raster passen
 fn grid(w: &World, e: &Entity) -> Option<Finding> {
     let c = &w.flat.as_ref()?.desc.canvas;
     let s = e.sprite.as_ref()?;
@@ -75,7 +70,6 @@ fn grid(w: &World, e: &Entity) -> Option<Finding> {
     let fix = "use a whole number as scale, or draw the picture in the right size".to_string();
     Some(Finding::new("off_grid", e, (k - k.round()).abs().max(0.01), 0.001, text).fix(fix))
 }
-/// Außerhalb dessen, was die Kamera je zeigt
 fn outside(w: &World, e: &Entity) -> Option<Finding> {
     let c = &w.flat.as_ref()?.desc.canvas;
     let [l, b, r, t] = c.bounds?;
@@ -89,7 +83,6 @@ fn outside(w: &World, e: &Entity) -> Option<Finding> {
     let text = format!("lies {off:.1} m outside [canvas] bounds, nobody ever sees it");
     (off > EDGE).then(|| Finding::new("outside", e, off, EDGE, text).fix("move it inside or enlarge bounds".into()))
 }
-/// Dasselbe Bild zweimal an derselben Stelle
 fn twice(w: &World) -> Vec<Finding> {
     let mut seen = std::collections::HashMap::new();
     let mut out = vec![];

@@ -1,4 +1,3 @@
-//! Boden unter freiem Himmel, Eis und Lava.
 use crate::Look;
 use glam::Vec3;
 use skald_asset::make::{Surface, Texel, mix, st};
@@ -10,7 +9,6 @@ pub fn sand(l: &Look) -> Surface {
     let (t, tone) = (l.tile(81), l.tone(0.44, 0.335, 0.205));
     Surface::new(l.px, 2.0, 0.030, |p| {
         let q = t.warp(p, 3, 0.055, 1);
-        // Rippel: flach im Luv, steil im Lee
         let x = (q.y * 14.0 + 0.6 * t.fbm(p, [5; 2], 3, 0.5, 2)).rem_euclid(1.0);
         let ripple = if x < 0.72 { x / 0.72 } else { (1.0 - x) / 0.28 };
         let ripple = st(0.0, 1.0, ripple) * (0.6 + 0.4 * st(-0.4, 0.3, t.fbm(p, [4; 2], 3, 0.5, 3)));
@@ -25,14 +23,12 @@ pub fn gravel(l: &Look) -> Surface {
     Surface::new(l.px, 1.2, 0.040, |p| {
         let q = t.warp(p, 18, 0.006, 1);
         let fine = t.fbm(p, [140; 2], 3, 0.6, 2);
-        // Lagen von Steinen, die oberste gewinnt
         let (mut h, mut c) = (0.10 + 0.05 * fine, tone * 0.22);
         for (k, (n, keep, big)) in [(52, 0.0, 0.30), (30, 0.30, 0.42), (17, 0.55, 0.62)].into_iter().enumerate() {
             let (a, b, id) = t.cells(q + 0.013 * k as f32, n, 10 + k as u32);
             if id < keep {
                 continue;
             }
-            // Kantig: der Abstand zum Nachbarn formt den Rand
             let r = st(0.02, 0.42, b - a);
             let top = big * (0.30 + 0.70 * r) + 0.16 * (id * 13.0 % 1.0) + 0.02 * fine;
             if r > 0.05 && top > h {
@@ -68,7 +64,6 @@ pub fn mud_cracked(l: &Look) -> Surface {
         let on = st(wide * 0.4, wide, edge);
         let hair = st(0.05, 0.01, d - c) * 0.4 * on;
         let (big, fine) = (t.fbm(p, [5; 2], 5, 0.6, 5), t.fbm(p, [110; 2], 4, 0.6, 6));
-        // Die Platten wölben sich am Rand auf
         let curl = 0.30 * st(0.45, wide, edge);
         let k = tone * (0.88 + 0.28 * (id - 0.5) + 0.22 * big + 0.16 * fine) * (1.0 - 0.5 * hair);
         let h = 0.50 + curl + 0.12 * (id * 9.0 % 1.0) + 0.05 * fine + 0.05 * big - 0.25 * hair;
@@ -81,7 +76,6 @@ pub fn ice(l: &Look) -> Surface {
         let q = t.warp(t.warp(p, 3, 0.10, 1), 13, 0.018, 2);
         let line = |f: i32, s: u32, w: f32| st(1.0 - w, 1.0, t.ridge(q, [f, f], 3, 0.32, s));
         let (deep, thin) = (line(2, 3, 0.05), line(5, 4, 0.035) * st(-0.2, 0.3, t.fbm(p, [3; 2], 3, 0.5, 5)));
-        // Neben dem Riss ist das Eis milchig
         let milk = line(2, 3, 0.40) * 0.35 + 0.25 * st(-0.1, 0.6, t.fbm(q, [4; 2], 6, 0.6, 6));
         let (a, _, id) = t.cells(p, 46, 7);
         let bubble = st(0.16, 0.12, a / (0.3 + id)) * st(0.70, 0.76, id) * st(0.0, 0.3, t.fbm(p, [4; 2], 3, 0.5, 8));
@@ -100,7 +94,6 @@ pub fn lava(l: &Look) -> Surface {
         let edge = b - a;
         let hot =
             st(0.14, 0.02, edge + 0.05 * t.fbm(p, [40; 2], 3, 0.6, 4)) * st(-0.35, 0.25, t.fbm(p, [3; 2], 3, 0.5, 5));
-        // Stricklava: Wülste quer zum Fluss
         let rope = ((q.y * 9.0 + 1.5 * t.fbm(q, [4; 2], 3, 0.5, 6) + (id * 5.0).floor()) * TAU).sin() * 0.5 + 0.5;
         let (fine, crust) = (t.fbm(p, [80; 2], 4, 0.62, 7), t.billow(p, [24; 2], 4, 0.6, 8));
         let h = 0.40 * st(0.0, 0.35, edge) + 0.18 * rope + 0.14 * crust + 0.08 * fine + 0.2 * id;

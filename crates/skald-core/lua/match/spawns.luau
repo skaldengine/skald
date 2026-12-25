@@ -1,14 +1,11 @@
--- Wo jemand ankommt: weit weg von Gegnern, nie in deren Blick, nicht wo gerade jemand fiel, nah bei den eigenen Leuten.
 local ring = require("skald/match/ring")
 local S = {}
 
--- Seiten tauschen: Mannschaft 1 kommt dann an den Stellen von 2 an
 function S.home(g, team)
     if not g.s.swapped or #g.cfg.teams ~= 2 then return team end
     return if team == g.cfg.teams[1].name then g.cfg.teams[2].name else g.cfg.teams[1].name
 end
 
--- Eine Stelle mit `zone` gehört dem, der diese Zone hält, solange niemand sie ihm streitig macht
 local function held(g, p, x)
     if x.zone == "" then return true end
     for i, z in g.cfg.zone do
@@ -17,7 +14,6 @@ local function held(g, p, x)
     end
     return false
 end
--- Wer sonst noch steht, einmal für alle Stellen: Mit 64 Spielern wären es sonst Tausende Fragen an die Engine
 local function around(g, p)
     local out, side = {}, g:side(p)
     for _, q in g.players do
@@ -60,8 +56,6 @@ local function rate(g, all, x, fresh)
     end
     return sum, notes
 end
--- Ein weites Feld: von ein paar Stellen darin die, von der es am weitesten zu den anderen ist. Vor einer Runde zählt
--- nur, wer für sie schon einen Platz hat, die übrigen stehen noch, wo die letzte endete
 local function apart(g, p, x, fresh)
     local best, score
     for _ = 1, 10 do
@@ -86,7 +80,6 @@ function S.pick(g, p)
     for _, x in g.cfg.spawn do
         if (x.team == "" or x.team == home or p.team == "") and held(g, p, x) then
             local n, notes = rate(g, all, x, fresh)
-            -- Weiter vorn lohnt sich, solange nichts dagegen spricht
             if x.zone ~= "" then n += 9 end
             if ring.past(g, x.pos) then n -= 60 end
             table.insert(rated, { pos = x.pos, score = n, notes = notes })

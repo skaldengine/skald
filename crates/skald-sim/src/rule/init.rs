@@ -1,4 +1,3 @@
-//! Erste Werte von Feldern, die eine Formel haben: für jedes neue Ding einmal.
 use super::{Compiler, Formula, N, Program, Regs, Rows, Stage, program::Val};
 use crate::table::{Data, Type};
 use anyhow::{Context, Result};
@@ -22,7 +21,6 @@ impl Init {
     }
 }
 impl Stage {
-    /// Felder dieser neuen Zeilen füllen, außer denen in `given`
     pub fn first_values(&mut self, table: usize, rows: &[u32], given: &[usize]) {
         let init = std::mem::take(&mut self.inits[table]);
         if init.set.iter().any(|s| !given.contains(&s.0)) && !rows.is_empty() {

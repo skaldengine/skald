@@ -1,6 +1,3 @@
-//! Bits schreiben und lesen. Gelesen wird, was Fremde schicken: Jeder Griff prüft, ob noch etwas da ist.
-
-/// Was ankam, passt nicht. Der Text sagt, was gerade gelesen wurde
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Bad(pub &'static str);
 impl std::fmt::Display for Bad {
@@ -17,7 +14,6 @@ pub struct Writer {
     acc: u64,
     n: u32,
 }
-/// Stelle, zu der ein Schreiber zurückkann
 #[derive(Clone, Copy)]
 pub struct Mark(usize, u64, u32);
 
@@ -25,7 +21,6 @@ impl Writer {
     pub fn new() -> Self {
         Self::default()
     }
-    /// Die unteren `bits` Bits von `v`, höchstens 32
     #[inline]
     pub fn put(&mut self, v: u32, bits: u32) {
         debug_assert!(bits <= 32);
@@ -49,18 +44,15 @@ impl Writer {
     pub fn float(&mut self, v: f32) {
         self.put(v.to_bits(), 32);
     }
-    /// Auf ein Viertausendstel genau, dafür nur 20 Bits
     pub fn rough(&mut self, v: f32) {
         self.put(v.to_bits().saturating_add(0x800) >> 12, 20);
     }
-    /// Meist kleine Zahl: 2 Bits sagen, ob 3, 7, 14 oder 32 folgen
     #[inline]
     pub fn small(&mut self, v: u32) {
         let k = SMALL.iter().position(|b| *b == 32 || v < 1 << b).unwrap_or(3);
         self.put(k as u32, 2);
         self.put(v, SMALL[k]);
     }
-    /// Dasselbe mit Vorzeichen
     #[inline]
     pub fn signed(&mut self, v: i32) {
         self.small(((v << 1) ^ (v >> 31)) as u32);
@@ -72,7 +64,6 @@ impl Writer {
             b.iter().for_each(|b| self.put(*b as u32, 8));
         }
     }
-    /// Länge, dann Bytes
     pub fn blob(&mut self, b: &[u8]) {
         self.small(b.len() as u32);
         self.bytes(b);
@@ -83,12 +74,10 @@ impl Writer {
     pub fn mark(&self) -> Mark {
         Mark(self.buf.len(), self.acc, self.n)
     }
-    /// Alles seit `m` vergessen. Von Bytes nach `m` ist keines mehr da, davor hat sich keines geändert
     pub fn back(&mut self, m: Mark) {
         self.buf.truncate(m.0);
         (self.acc, self.n) = (m.1, m.2);
     }
-    /// Volle Bytes, wenn jetzt Schluss wäre
     pub fn len(&self) -> usize {
         self.buf.len() + (self.n > 0) as usize
     }
@@ -116,7 +105,6 @@ impl<'a> Reader<'a> {
     pub fn new(buf: &'a [u8]) -> Self {
         Self { buf, at: 0 }
     }
-    /// Bits, die noch da sind, mit bis zu 7 zum Auffüllen
     pub fn left(&self) -> usize {
         self.buf.len() * 8 - self.at
     }
@@ -141,7 +129,6 @@ impl<'a> Reader<'a> {
     pub fn long(&mut self) -> Got<u64> {
         Ok(self.get(32)? as u64 | (self.get(32)? as u64) << 32)
     }
-    /// Nur echte Zahlen: Unendlich und NaN haben in keinem Spiel etwas zu suchen
     pub fn float(&mut self) -> Got<f32> {
         let v = f32::from_bits(self.get(32)?);
         if v.is_finite() { Ok(v) } else { Err(Bad("not a number")) }
@@ -177,14 +164,12 @@ impl<'a> Reader<'a> {
     pub fn text(&mut self, most: usize) -> Got<String> {
         String::from_utf8(self.blob(most)?).map_err(|_| Bad("not UTF-8"))
     }
-    /// Der Rest als Bytes. Nur an einer Bytegrenze, sonst gehen Bits verloren
     pub fn rest(&mut self) -> &'a [u8] {
         let a = self.at.div_ceil(8);
         self.at = self.buf.len() * 8;
         &self.buf[a..]
     }
 }
-/// So viele Bits braucht eine Zahl bis `most`
 #[inline]
 pub fn width(most: u32) -> u32 {
     32 - most.leading_zeros()

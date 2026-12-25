@@ -1,13 +1,9 @@
-"""Knochen einer Figur aus ihren Maßen und die Gewichte, mit denen Ecken daran hängen"""
-
 import numpy as np
 
 from sdf import F, V, seg
 
 
 class Rig:
-    """Schulterpunkt, Armlängen, Hüftbreite … daraus entstehen alle Knochen."""
-
     def __init__(s, sh=(0.185, 1.455, 0.02), arm=(0.29, 0.265), hip=0.095, head=1.585, chest=1.26, neck=1.50):
         d = V(0.60, -0.80, 0)
         s.d = d
@@ -70,7 +66,6 @@ class Rig:
         return s.b[s.i[n]][2]
 
     def sheet(s, name, parent, grid):
-        """grid (Spalten, Reihen+1, 3): Knochen an den Knoten der ersten Reihen"""
         c, r = grid.shape[0], grid.shape[1] - 1
         for a in range(c):
             for b in range(r):
@@ -84,9 +79,7 @@ class Rig:
             out.append(dict(name=n, parent=p, pos=[float(v) for v in q], rot=[0.0, 0.0, 0.0, 1.0]))
         return out
 
-    # ---- Gewichte
     def weights(s, P, names, k=0.07):
-        """Nächste Knochen gewinnen, im Abstand k weich gemischt. names: 'arm' meint beide Seiten"""
         full = []
         for n in names:
             full += [n] if n in s.i else [n + "_l", n + "_r"]
@@ -112,7 +105,6 @@ class Rig:
         return ids[o].astype(np.uint8), w / w.sum(1, keepdims=True)
 
     def sheet_weights(s, name, u, v, closed=False):
-        """u, v in 0..1 über die Bahn"""
         c, r = s.sheets[name]
         a = u * (c if closed else c - 1)
         a0 = np.floor(a).astype(int)
@@ -130,7 +122,6 @@ class Rig:
 
     @staticmethod
     def blend(a, b, t):
-        """zwei Gewichtssätze mischen, die vier stärksten behalten"""
         J = np.concatenate([a[0], b[0]], 1).astype(int)
         W = np.concatenate([a[1] * (1 - t)[:, None], b[1] * t[:, None]], 1)
         o = np.argsort(-W, 1)[:, :4]

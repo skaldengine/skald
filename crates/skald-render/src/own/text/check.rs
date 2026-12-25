@@ -1,8 +1,5 @@
-//! Ein kleiner Rechenschritt, der jeden Shader des Spiels einmal ruft.
 use super::{Does, GAME};
 
-/// Ruft jeden Shader einmal auf. Mehr braucht es nicht, um seine Fehler zu finden. Was nur beim Zeichnen läuft, darf
-/// nach dem Nachbarn auf dem Bildschirm fragen und bekommt einen eigenen Einstieg
 pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
     let drawn = "struct Seen { float4 pos: SV_Position; [[vk::location(0)]] nointerpolation uint2 id: ID; };\n\
                  [shader(\"fragment\")]\nfloat4 own_seen(Seen i): SV_Target {\n    own::Particle p = {};\n    \

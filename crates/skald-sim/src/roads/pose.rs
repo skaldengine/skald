@@ -1,14 +1,11 @@
-//! Wo jemand auf seinem Weg gerade ist. Wird nur gerechnet, wenn es jemand sehen will.
 use super::Roads;
 use glam::Vec2;
 
-/// Ein Stück Weg auf einer Kante. Strecken vom Anfang des Stücks aus, auch rückwärts
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Leg {
     pub edge: u32,
     pub from: f32,
     pub to: f32,
-    /// Kanten davor und danach plus eins, 0 = keine
     pub prev: u32,
     pub next: u32,
 }
@@ -17,27 +14,22 @@ impl Leg {
         (self.to - self.from).abs()
     }
 }
-/// So weit vor einer Kreuzung beginnt der Bogen
 const BEND: f32 = 4.0;
 
 impl Roads {
-    /// Ort und Richtung auf einer Kante bei Strecke `s`, `side` Meter rechts der Mitte
     fn lane(&self, edge: u32, s: f32, side: f32) -> (Vec2, Vec2) {
         let (p, d) = self.segs[edge as usize / 2].curve.look(s);
         let d = if edge & 1 == 1 { -d } else { d };
         (p + Vec2::new(-d.y, d.x) * side, d)
     }
-    /// Ort und Richtung `d` Meter nach dem Anfang der Kante (`d` < 0: vor ihrem Ende)
     fn along(&self, edge: u32, d: f32, side: f32) -> (Vec2, Vec2) {
         let len = self.len(edge / 2);
         let way = if d < 0.0 { len + d } else { d };
         self.lane(edge, if edge & 1 == 1 { len - way } else { way }, side)
     }
-    /// `done`: Meter, die auf diesem Stück schon gegangen sind. `side`: Meter rechts der Mitte
     pub fn pose(&self, l: &Leg, done: f32, side: f32) -> (Vec2, Vec2) {
         let s = l.from + (l.to - l.from).signum() * done.min(l.len());
         let len = self.len(l.edge / 2);
-        // Strecke in Fahrtrichtung
         let way = if l.edge & 1 == 1 { len - s } else { s };
         let bend = |o: u32| BEND.min(len * 0.45).min(self.len(o / 2) * 0.45);
         if l.next > 0 {
@@ -56,10 +48,8 @@ impl Roads {
         }
         self.lane(l.edge, s, side)
     }
-    /// Bogen von einer Kante in die nächste
     fn corner(&self, a: u32, b: u32, r: f32, t: f32, side: f32) -> (Vec2, Vec2) {
         let ((p, u), (q, v)) = (self.along(a, -r, side), self.along(b, r, side));
-        // Wo sich beide Ränder träfen
         let d = u.perp_dot(v);
         let c = if d.abs() > 0.2 {
             let k = (q - p).perp_dot(v) / d;

@@ -1,4 +1,3 @@
-//! Bilder in einer 3D-Szene: Tafeln, die aufrecht stehen und sich zur Kamera drehen.
 use super::{
     Sprite,
     paint::{packed, parts, spread},
@@ -10,12 +9,9 @@ use skald_render::*;
 use skald_scene::flat2d::{Blend, Facing};
 use std::{collections::HashMap, sync::Arc};
 
-/// Bis zu so vielen Punkten je Meter bleibt jeder ein Quadrat
 const CRISP: f32 = 40.0;
-/// Teile einer Figur liegen eines über dem anderen: So weit rückt jedes dem Auge näher als das davor, in Metern
 const LEAF: f32 = 0.0015;
 
-/// Richtungen des Bildes nach rechts und nach oben, jede einen Meter lang
 fn axes(pos: Vec3, rot: Quat, f: Facing, cam: &Camera) -> [Vec3; 2] {
     let level = |v: Vec3| Vec3::new(v.x, 0.0, v.z).normalize_or(Vec3::Z);
     let [x, y] = match f {
@@ -27,11 +23,9 @@ fn axes(pos: Vec3, rot: Quat, f: Facing, cam: &Camera) -> [Vec3; 2] {
             [x, z.cross(x)]
         }
     };
-    // Von der eigenen Drehung bleibt, was in der Ebene des Bildes liegt
     let (sin, cos) = rot.to_euler(EulerRot::YXZ).2.sin_cos();
     [x * cos + y * sin, y * cos - x * sin]
 }
-/// Ein Rechteck in der Ebene des Bildes: Mitte und halbe Kanten in Metern ab dem Fußpunkt, Ausschnitt und Zelle
 struct Leaf {
     mid: Vec2,
     ax: Vec2,
@@ -42,7 +36,6 @@ struct Leaf {
 fn corners(c: [f32; 4]) -> [f32; 4] {
     [c[0], c[1], c[0] + c[2], c[1] + c[3]]
 }
-/// Woraus ein Bild gerade besteht, von hinten nach vorn
 fn leaves(t: &Entity, s: &Sprite, texels: f32) -> Vec<Leaf> {
     let sheet = &s.drawn.sheet;
     if let Some(p) = &sheet.puppet {
@@ -66,8 +59,6 @@ fn leaves(t: &Entity, s: &Sprite, texels: f32) -> Vec<Leaf> {
 }
 
 impl World {
-    /// Ein Ort in der Welt, wie ihn die Knochen dieses Bildes kennen. In 3D: in seiner Ebene ab dem Fußpunkt, so wie die
-    /// Kamera des Spiels es gerade sieht
     pub(super) fn onto(&self, t: &Entity, s: &Sprite, p: Vec3) -> Vec2 {
         if self.is_flat() {
             return p.truncate();
@@ -75,7 +66,6 @@ impl World {
         let ([x, y], p) = (axes(t.pos, t.rot, s.desc.facing, &self.cam), p - t.pos);
         Vec2::new(p.dot(x), p.dot(y))
     }
-    /// Der Weg zurück
     pub(super) fn off(&self, t: &Entity, s: &Sprite, p: Vec2) -> Vec3 {
         if self.is_flat() {
             return p.extend(0.0);
@@ -83,7 +73,6 @@ impl World {
         let [x, y] = axes(t.pos, t.rot, s.desc.facing, &self.cam);
         t.pos + x * p.x + y * p.y
     }
-    /// Alle Bilder einer 3D-Szene, gesehen von `cam`. `None`, wenn es keine gibt
     pub fn cards(&self, cam: &Camera) -> Option<Box<Cards>> {
         if self.is_flat() {
             return None;
@@ -109,7 +98,6 @@ impl World {
 fn card(t: &Entity, s: &Sprite, cam: &Camera, texels: f32, art: u32, list: &mut Vec<CardGpu>) {
     let (sheet, d) = (&s.drawn.sheet, &s.desc);
     let [x, y] = axes(t.pos, t.rot, d.facing, cam);
-    // Vor seiner Grenze wird es kleiner, wie alles andere, statt auf einmal zu gehen
     let size = if t.far > 0.0 { ((1.0 - t.pos.distance(cam.pos) / t.far) * 5.0).clamp(0.0, 1.0) } else { 1.0 };
     let there = |v: Vec2| (x * v.x + y * v.y) * size;
     let hue = |i: usize| 1.0 + (t.tint[i] - 1.0) * t.tint[3];
@@ -141,7 +129,6 @@ fn card(t: &Entity, s: &Sprite, cam: &Camera, texels: f32, art: u32, list: &mut 
         flags,
         flash: packed(s.flash),
         dissolve: t.dissolve,
-        // Wind verböge jedes Teil einer Figur für sich
         sway: if figure { 0.0 } else { d.sway },
         back: (t.prev.w_axis.truncate() - t.pos).into(),
     };
@@ -160,7 +147,6 @@ mod tests {
         let cam = Camera { pos: Vec3::new(5.0, 3.0, 0.0), target: Vec3::ZERO, ..Default::default() };
         let near = |a: Vec3, b: Vec3| assert!(a.distance(b) < 1e-4, "{a} is not {b}");
         let turned = |r: Quat, f| axes(Vec3::ZERO, r, f, &cam);
-        // Von rechts gesehen zeigt das Bild nach rechts: für diese Kamera ist das -z
         let [x, y] = turned(Quat::IDENTITY, Facing::Upright);
         near(x, Vec3::NEG_Z);
         near(y, Vec3::Y);

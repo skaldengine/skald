@@ -1,8 +1,6 @@
-//! Zu welchem losen Teil des Netzes ein Dreieck gehört, für Bruch und Stoff.
 use super::Vertex;
 use std::collections::HashMap;
 
-/// Je Dreieck die Nummer seines Teils. Ecken am selben Ort zählen als eine
 pub(crate) fn loose_parts(idx: &[u32], verts: &[Vertex]) -> Vec<usize> {
     fn root(up: &mut [usize], mut i: usize) -> usize {
         while up[i] != i {

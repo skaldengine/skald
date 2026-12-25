@@ -1,5 +1,3 @@
-"""Was Luft führt: Heckflügel, Frontlippe, Schweller, Diffusor, Auspuff."""
-
 import numpy as np
 from spline import A
 from karosse import body
@@ -15,7 +13,6 @@ def airfoil(chord, thick, camber, n=17):
 
 
 def wing():
-    """Heckflügel auf zwei Schwanenhälsen, mit Endplatten und Abrisskante"""
     f = airfoil(0.275, 0.13, 0.055)
     rings = []
     for x in np.linspace(-0.80, 0.80, 25):
@@ -47,7 +44,6 @@ def wing():
 
 
 def outline(y, at_nose, n=33):
-    """Vorderkante des Bugs in der Draufsicht bei Höhe y"""
     p = body.at(np.linspace(0.0, 0.30, 400).repeat(80), np.tile(np.linspace(0.05, 0.5, 80), 400), False)
     p = p[np.abs(p[:, 1] - y) < 0.012]
     x = np.linspace(0, 0.86, n)

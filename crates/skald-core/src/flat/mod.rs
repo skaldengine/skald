@@ -1,5 +1,3 @@
-//! Die 2D-Seite der Welt: Leinwand, Ebenen, Bilder und Kamera. Dinge sind dieselben wie in 3D, nur mit einem Bild statt
-//! eines Modells: Skripte, Ereignisse, Spielstände, Bots und Oberfläche wissen nichts davon.
 mod again;
 mod ahead;
 mod bodies;
@@ -39,20 +37,14 @@ use skald_scene::{
 };
 use std::sync::Arc;
 
-/// Was eine 2D-Szene außer ihren Dingen hat
 pub struct Plane {
-    /// Wie in der Szene, von Skripten verändert
     pub desc: FlatDesc,
     pub eye: Eye2,
-    /// Die weiteren Bilder eines geteilten Bildschirms
     pub others: Vec<Eye2>,
     pub shelf: Arc<Shelf>,
-    /// Karten und alles Feste
     pub stage: Stage,
-    /// Lose Körper und Gelenke
     pub space: Space,
     pub pools: Vec<Pool>,
-    /// Druckwellen im Bild, nur zum Ansehen
     pub shocks: Vec<Shock>,
 }
 impl Plane {
@@ -68,7 +60,6 @@ impl Plane {
             shocks: vec![],
         }
     }
-    /// Kamera eines Bildes, ab 0
     pub fn eye_of(&self, k: usize) -> Option<&Eye2> {
         if k == 0 { Some(&self.eye) } else { self.others.get(k - 1) }
     }
@@ -78,11 +69,9 @@ impl World {
     pub fn is_flat(&self) -> bool {
         self.flat.is_some()
     }
-    /// Punkte je Meter für Bilder, die selbst nichts dazu sagen
     pub fn texels2(&self) -> f32 {
         self.flat.as_ref().map_or(16.0, |p| p.desc.canvas.texels)
     }
-    /// Einem neuen oder geänderten Ding geben, was seine Beschreibung für 2D verlangt
     pub(crate) fn dress2(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         let sprite = match &d.sprite {
             None => None,
@@ -95,7 +84,6 @@ impl World {
         self.hang2(id, sprite);
         d.body.as_ref().map_or(Ok(()), |b| self.embody2(id, b))
     }
-    /// Dasselbe für ein Ding, das schon steht. Ein Körper, der gleich bleibt, behält Tempo und Gelenke
     pub(crate) fn redress2(&mut self, id: u32, d: &EntityDesc, resized: bool) -> Result<()> {
         let old = self.get(id).and_then(|e| e.body2.as_ref()).map(|b| &b.desc);
         if old == d.body.as_ref() && !resized {
@@ -109,7 +97,6 @@ impl World {
         }
         self.dress2(id, d)
     }
-    /// Anderes Bild an einem Ding, das es schon gibt
     pub fn set_sprite(&mut self, id: u32, d: &SpriteDesc) -> Result<()> {
         let s = self.picture(d)?;
         self.hang2(id, Some(s));
@@ -118,7 +105,6 @@ impl World {
     fn picture(&self, s: &SpriteDesc) -> Result<Box<Sprite>> {
         s.check()?;
         let Some(p) = &self.flat else {
-            // In 3D eine Tafel, siehe `card.rs`
             let only_2d = [
                 (!s.effect.is_empty(), "effect"),
                 (!s.layer.is_empty(), "layer"),
@@ -136,7 +122,6 @@ impl World {
     }
     fn hang2(&mut self, id: u32, sprite: Option<Box<Sprite>>) {
         if let Some(e) = self.get_mut(id) {
-            // Dasselbe Bild läuft weiter, wo es war
             let old = e.sprite.take();
             e.sprite = sprite.map(|mut s| {
                 if let Some(o) = old.filter(|o| Arc::ptr_eq(&o.drawn, &s.drawn) && o.desc.clip == s.desc.clip) {
@@ -146,12 +131,10 @@ impl World {
             });
         }
     }
-    /// Ein Bild Spielzeit für alles, was nur es in 2D gibt
     pub(crate) fn step_flat(&mut self) {
         if self.flat.is_none() {
             return;
         }
-        // Was an anderem hängt, muss schon dort sein, wo ein Skript dieses hingestellt hat
         self.carry();
         self.step_bodies();
         self.carry();
@@ -159,7 +142,6 @@ impl World {
         self.move_eye();
         self.step_shocks();
     }
-    /// Alle Bilder, die diese Szene nennt, jetzt lesen: Beim ersten Auftritt ruckelt sonst das Spiel
     pub(crate) fn fetch_sprites(&self) -> Result<()> {
         let all = self.scene.descs().filter_map(|e| Some((e.sprite.as_ref()?, e.origin.as_ref())));
         for (s, o) in all {

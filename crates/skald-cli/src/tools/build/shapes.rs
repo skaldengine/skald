@@ -1,4 +1,3 @@
-//! Modelle und Texturen des fertigen Spiels, auch die, die erst aus seinen Szenen entstehen.
 use super::items::{Items, mesh, set};
 use anyhow::Result;
 use skald_core::{
@@ -20,7 +19,6 @@ impl Items {
             }
         }
     }
-    /// Fernsichten aller Zonen mit `stand_in = "auto"`. Ein fertiges Spiel kann sie nicht mehr machen
     pub(super) fn outlooks(&mut self, a: &Assets) -> Result<()> {
         let mut a = a.clone();
         a.far = Far::Now;

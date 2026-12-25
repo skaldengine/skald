@@ -1,5 +1,3 @@
-// Teilchen aus dem Speicher eines Rechenschritts zeichnen: Die Karte bewegt sie selbst, hier werden sie Vierecke. Nur
-// in den Fassungen mit OWN, mit OWN_SPECK_LOOK auch die Funktion `particle` des Spiels.
 #pragma once
 #include "mask.slang"
 #include "math.slang"
@@ -7,24 +5,23 @@
 #include "own_speck.slang"
 #include "pane_side.slang"
 
-/// Gegenstück: `Push` in crates/skald-render/src/frame/compute/specks.rs
 struct Push {
     Frame* f;
-    float4 grid; // erste Zelle, Größe, negatives z: hinter dem Rand geht es weiter
+    float4 grid;
     uint row;
     uint count;
     uint depth;
-    uint pane; // siehe pane_side.slang
+    uint pane;
 };
 [[vk::push_constant]] Push pc;
 
 struct Shown {
     float4 pos: SV_Position;
-    [[vk::location(0)]] float2 uv: UV; // in halben Breiten, y nach hinten
+    [[vk::location(0)]] float2 uv: UV;
     [[vk::location(1)]] float w: W;
     [[vk::location(2)]] float3 at: PLACE;
     [[vk::location(3)]] nointerpolation float4 color: COLOR;
-    [[vk::location(4)]] nointerpolation float4 k: KIND; // Weichheit, Zufall, halbe Länge und halbe Breite
+    [[vk::location(4)]] nointerpolation float4 k: KIND;
     [[vk::location(5)]] nointerpolation float4 fog: FOG;
 };
 static const float2 CORNERS[6] = {
@@ -48,7 +45,6 @@ Shown speck_corner(uint n) {
     s.was.size = int3(int(pc.grid.y), int(pc.grid.z), int(abs(pc.grid.w)));
     s.was.wrap = pc.grid.w < 0;
     own_speck_of(f, uint(h.x), uint(h.y), s);
-    // Alle Ecken an derselben Stelle: Davon zeichnet die Karte nichts
     Shown o = {};
     o.pos = float4(0, 0, 0, 1);
     if (!all(isfinite(s.pos)) || !all(isfinite(s.trail)) || !(s.size > 0) || h.x == 0) return o;
@@ -56,7 +52,6 @@ Shown speck_corner(uint n) {
     float d = length(v), size = min(s.size, 1e3);
     if (d < 1e-3) return o;
     v /= d;
-    // Kleiner als ein Bildpunkt wird es blasser statt kleiner, sonst flimmert es
     float px = size / (pixel_size(f) * d), faint = min(px, 1);
     size /= max(faint, 1e-3);
     float3 x = float3(f->view[0].xyz), y = float3(f->view[1].xyz);
@@ -82,12 +77,10 @@ Shown speck_corner(uint n) {
     o.fog = c.w > 0 ? T3[f->fog_tex].SampleLevel(S_LINEAR, float3(c.xy / c.w * .5 + .5, far), 0) : float4(0, 0, 0, 1);
     return o;
 }
-/// Rund, mit einem Schweif zwei Halbkreise und ein Streifen dazwischen
 float shape(Shown v) {
     float r = length(float2(v.uv.x, max(abs(v.uv.y) - v.k.z, 0))), e = fwidth(r);
     float glow = sq(saturate(1 - r * r));
     float a = lerp(1 - smoothstep(1 - e, 1, r), glow, v.k.x);
-    // uv.y wächst nach hinten, dort läuft der Schweif aus
     return v.k.z > 0 ? a * lerp(1, .5 - v.uv.y / (v.k.z + 1) * .5, v.k.x) : a;
 }
 Over speck_pixel(Shown v) {

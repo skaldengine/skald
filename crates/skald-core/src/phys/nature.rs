@@ -1,12 +1,9 @@
-//! Eigenheiten eines Körpers: wie ihn die Schwere zieht, was ihn bremst, wohin er sich nicht bewegen kann, wo sein
-//! Schwerpunkt liegt und ob seine Fläche läuft wie ein Förderband.
 use super::{Moved, Phys, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Result, bail};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
-/// Luft bremst ein wenig, je s
 const DRAG: (f32, f32) = (0.15, 0.4);
 
 pub(super) fn locks(words: &[String]) -> Result<LockedAxes> {
@@ -25,14 +22,12 @@ pub(super) fn locks(words: &[String]) -> Result<LockedAxes> {
     }
     Ok(out)
 }
-/// Einem losen Körper vor dem Aufstellen seine Eigenheiten geben
 pub(super) fn body(b: RigidBodyBuilder, d: &ColliderDesc) -> Result<RigidBodyBuilder> {
     Ok(b.linear_damping(d.drag.unwrap_or(DRAG.0))
         .angular_damping(d.spin_drag.unwrap_or(DRAG.1))
         .gravity_scale(d.gravity.unwrap_or(1.0))
         .locked_axes(locks(&d.lock)?))
 }
-/// Masse und ihr Schwerpunkt. Ohne Angabe liegt er dort, wo er bei dieser Form liegt
 pub(super) fn weight(shape: &SharedShape, d: &ColliderDesc, scale: Vec3, mass: f32) -> MassProperties {
     let mut m = shape.mass_properties(1.0);
     m.set_mass(mass, true);
@@ -42,7 +37,6 @@ pub(super) fn weight(shape: &SharedShape, d: &ColliderDesc, scale: Vec3, mass: f
     m
 }
 impl Phys {
-    /// Dieselben Eigenheiten einem Körper geben, der schon dasteht
     pub fn change_nature(&mut self, id: u32, d: &ColliderDesc, scale: Vec3, mass: f32) -> Result<()> {
         let axes = locks(&d.lock)?;
         self.set_belt(id, d.belt);
@@ -62,7 +56,6 @@ impl Phys {
         }
         Ok(())
     }
-    /// Eine Fläche, die läuft: `way` in m/s in den Achsen ihres Dings
     pub(super) fn set_belt(&mut self, id: u32, way: Option<Vec3>) {
         let now = self.apart.belts.get(&id).copied();
         let way = way.filter(|w| *w != Vec3::ZERO);
@@ -76,7 +69,6 @@ impl Phys {
             hooks.set(ActiveHooks::MODIFY_SOLVER_CONTACTS, way.is_some());
             c.set_active_hooks(hooks);
         }
-        // Was darauf liegt, schläft vielleicht
         let on: Vec<ColliderHandle> =
             self.w.narrow_phase.contact_pairs_with(h).flat_map(|p| [p.collider1, p.collider2]).collect();
         for b in on.iter().filter_map(|c| self.w.colliders.get(*c)?.parent()).collect::<Vec<_>>() {
@@ -85,7 +77,6 @@ impl Phys {
             }
         }
     }
-    /// Wie ein Band jemanden trägt, der auf ihm steht: als wäre es in diesem Bild ein Stück gefahren
     pub fn belt(&self, id: u32) -> Option<Moved> {
         let way = self.apart.belts.get(&id)?;
         let handle = self.face(id)?;
@@ -93,7 +84,6 @@ impl Phys {
         let to = (Vec3::ZERO, Quat::IDENTITY);
         Some(Moved { handle, id, from: (q * *way * -self.span, Quat::IDENTITY), to })
     }
-    /// Drehmoment mal Zeit auf ein loses Ding, Nm·s
     pub fn twist(&mut self, id: u32, j: Vec3) {
         if !super::sane::sound("a torque on", id, &[j]) {
             return;
@@ -139,7 +129,6 @@ mod tests {
     fn a_belt_carries_what_lies_on_it() {
         let mut p = Phys::default();
         let d = ColliderDesc { shape: "box".into(), size: vec![1.0, 0.1, 20.0], ..Default::default() };
-        // Quer gestellt: Das Band läuft in seinen eigenen Achsen
         let q = Quat::from_rotation_y(std::f32::consts::FRAC_PI_2);
         p.fixed(9, &d, "", Vec3::ZERO, q, Vec3::ONE).unwrap();
         ball(&mut p, 1, Vec3::Y * 0.31, Default::default());

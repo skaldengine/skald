@@ -1,4 +1,3 @@
-//! Aus Ecken wird eine Straße, die nur dieser Fahrer sieht: geglättet, und so breit, wie das Netz Platz lässt.
 use super::{
     super::super::{
         R,
@@ -14,14 +13,10 @@ use skald_drive::{
 };
 use std::fmt::Write;
 
-/// Abstand der Punkte. So viele Runden mit 1‑2‑1 machen aus einer rechtwinkligen Ecke einen Bogen von gut 5 m
 const STEP: f32 = 2.5;
 const ROUNDS: usize = 16;
-/// Glätten schneidet Ecken ab, deshalb rücken sie vorher so weit nach außen
 const PUSH: f32 = 2.4;
-/// Weiter zur Seite weicht er niemandem aus, Meter neben der Mitte
 const WIDE: f32 = 5.0;
-/// Alle so viele Stationen wird nachgesehen, wie viel Platz da ist
 const LOOK: usize = 3;
 
 pub(super) struct Way {
@@ -31,7 +26,6 @@ pub(super) struct Way {
     pub pilot: Pilot,
 }
 
-/// Aus Ecken ein Weg, den ein Auto fahren kann. Er beginnt hinter dem Auto und führt erst einmal geradeaus
 fn rounded(from: Vec3, ahead: Vec3, corners: &[Vec3]) -> Vec<Vec3> {
     let flat = |v: Vec3| v.with_y(0.0).normalize_or_zero();
     let mut p = vec![from - ahead * 4.0, from, from + ahead * 3.0];
@@ -90,7 +84,6 @@ pub(super) fn build(w: &mut World, id: u32, corners: &[Vec3], o: &Opts, net: Opt
         ..Default::default()
     };
     let mut road = Road::new(&desc, &g.surfaces, &|_, _| 0.0).map_err(err)?;
-    // Die Linie bleibt in der Mitte. Breiter wird die Straße erst danach, nur zum Ausweichen
     let line = line::best(&road, size[1] * 0.5 + 0.2);
     if let Some(net) = net {
         widen(w, &mut road, net);
@@ -102,13 +95,11 @@ pub(super) fn build(w: &mut World, id: u32, corners: &[Vec3], o: &Opts, net: Opt
     let pace = pace(&line, &skill, mood.use_of_grip(), &|_| hold);
     Ok(Way { road, line, pace, pilot: Pilot::new(mood, seed) })
 }
-/// Wie weit es vom Ort bis zu einer Strecke ist, von oben gesehen
 fn beside(p: Vec3, (a, b): (Vec3, Vec3)) -> f32 {
     let (p, a, b) = (Vec2::new(p.x, p.z), Vec2::new(a.x, a.z), Vec2::new(b.x, b.z));
     let d = b - a;
     p.distance(a + d * ((p - a).dot(d) / d.length_squared().max(1e-6)).clamp(0.0, 1.0))
 }
-/// So breit, wie Mauern und Abgründe es erlauben. Vom Rand des Netzes bis dorthin ist es noch dessen Radius
 fn widen(w: &World, road: &mut Road, net: usize) {
     let Some(net) = w.ai.nav.as_ref().and_then(|n| n.nets.get(net)) else { return };
     let mut walls = vec![];
@@ -137,7 +128,6 @@ mod tests {
             let radius = w[0].distance(w[2]) * 0.5 / a.angle_between(b).max(1e-6);
             assert!(radius > 5.0, "{radius} m at {}", w[1]);
         }
-        // Es bleibt nahe an der Ecke, statt sie weit abzuschneiden
         let near = way.iter().map(|p| p.distance(corners[0])).fold(f32::MAX, f32::min);
         assert!(near < 1.6, "{near} m");
     }

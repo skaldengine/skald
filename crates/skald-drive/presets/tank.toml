@@ -1,5 +1,3 @@
-# Leichtes Kettenfahrzeug mit Dieselmotor. Jedes „Rad“ ist eine halbe Kette: `track`, `radius` und `width` gelten für
-# Laufrollen und Kette, `wheelbase` ist die halbe Länge, mit der die Kette aufliegt
 preset = "tank"
 title = "Tracked vehicle"
 mass = 24000

@@ -1,4 +1,3 @@
-//! Die Werkstatt baut ein Auto um, das schon in der Welt steht: andere Teile, andere Abstimmung.
 use super::Vehicle;
 use crate::{phys::Phys, world::World};
 use anyhow::{Context, Result};
@@ -6,8 +5,6 @@ use skald_drive::desc::Tune;
 use std::sync::Arc;
 
 impl Vehicle {
-    /// Von der Fabrik aus neu gebaut, also ohne alles, was vorher daran geändert war. Geht es nicht, bleibt es, wie es
-    /// ist. Neue Reifen bekommt es nur, wenn der Umbau andere verlangt
     pub(super) fn rebuild(&mut self, id: u32, phys: &mut Phys, tunes: Vec<Tune>) -> Result<()> {
         let tunes: Vec<Tune> = tunes.into_iter().filter(|t| !t.is_empty()).collect();
         let make = if tunes.is_empty() { self.stock.clone() } else { Arc::new(self.stock.tuned(&tunes)?) };
@@ -21,7 +18,6 @@ impl Vehicle {
             }
         }
         phys.car_weigh(id, &make.desc);
-        // Der Fahrer rechnet neu, wie schnell die Kurven jetzt gehen
         self.driver.iter_mut().for_each(|d| d.forget());
         (self.make, self.tunes) = (make, tunes);
         Ok(())

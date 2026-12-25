@@ -1,4 +1,3 @@
-// Oberfläche: Rechtecke, Balken, Bilder und Schrift als scharfe Abstandsfelder in jeder Auflösung.
 #include "common.slang"
 #include "math.slang"
 #include "ui_shapes.slang"
@@ -12,7 +11,6 @@ struct V {
     float4 pos: SV_Position;
     [[vk::location(0)]] float2 q: Q;
     [[vk::location(1)]] nointerpolation uint id: ID;
-    /// Ort vor der Abbildung und Tiefe in Metern
     [[vk::location(2)]] float3 at: AT;
 };
 
@@ -38,7 +36,6 @@ V vs(uint vi: SV_VertexID) {
     return o;
 }
 
-/// Was der Rahmen von einem Punkt übrig lässt
 float framed(V v, uint frame) {
     if (frame == 0) return 1;
     UiFrame f = pc.frames[frame - 1];
@@ -52,7 +49,6 @@ float framed(V v, uint frame) {
 }
 
 #ifdef OWN
-/// Ein Shader des Spiels, siehe crates/skald-render/src/own. `edge`: Bildpunkte je Einheit, q: 0 bis 1
 float4 own_item(Item i, float2 q) {
     own::Ui u;
     u.uv = q;
@@ -89,7 +85,7 @@ float4 fs(V v): SV_Target {
 #ifdef OWN
         return own_item(i, v.q) * framed(v, i.frame);
 #else
-        return 0; // sein Shader ist gerade kaputt
+        return 0;
 #endif
     }
     float2 h = i.rect.zw * .5, p = abs(v.q - h) - h + i.radius;

@@ -1,4 +1,3 @@
-//! Was an den Dingen hängt: Netze mit ihren Materialien, Lampen, Kameras, Körper. Und was es in Skald anders gibt.
 use super::{
     Project,
     nodes::Spots,
@@ -16,13 +15,11 @@ use std::{
     f32::consts::{FRAC_PI_2, PI},
 };
 
-/// Candela je Einheit der Stärke, wie bei Godot
 const CANDELA: f32 = 80.0;
 
 impl Project {
     pub fn fill(&mut self, w: &World, s: &Spots) {
         let go = |t: &Thing| w.real(id(&t.j["m_GameObject"]));
-        // Netz und Material hängen in Unity getrennt am selben Ding
         let nets: HashMap<i64, &Value> = w.all(33).map(|t| (go(t), &t.j["m_Mesh"])).collect();
         let far = coarse(w);
         for t in w.all(23).chain(w.all(137)) {
@@ -67,7 +64,6 @@ impl Project {
             let own = self.ahead(*n, &named(w, go(t)));
             self.stage.camera(own, number(&t.j["field of view"]).unwrap_or(60.0));
         }
-        // Wer läuft, stünde sonst als Säule im Weg
         let walks: HashSet<i64> = w.all(143).map(go).collect();
         for class in [65, 135, 136] {
             for t in w.all(class).filter(|t| on(&t.j["m_Enabled"], true) && !walks.contains(&go(t))) {
@@ -82,7 +78,6 @@ impl Project {
         }
         self.others(w);
     }
-    /// Ein Teil eines Modells, dem die Szene andere Materialien gibt oder das sie ausblendet
     fn dressed(&mut self, node: usize, t: &Thing, seen: bool) {
         let mesh = index(self.stage.at(node, "mesh"));
         if !seen {
@@ -96,7 +91,6 @@ impl Project {
         let all = t.j["m_Materials"].as_array().map_or(&[][..], |a| a);
         all.iter().map(|v| self.look(v)).collect()
     }
-    /// Ein Knoten darunter, der nach −z schaut wie Lampen und Kameras in glTF. In Unity schauen sie nach +z
     fn ahead(&mut self, node: usize, name: &str) -> usize {
         let own = self.stage.node(name, Mat4::from_rotation_y(PI));
         self.stage.hang(own, node);
@@ -119,7 +113,6 @@ impl Project {
             l["range"] = json!(number(&t.j["m_Range"]).unwrap_or(10.0));
         }
         if kind == "spot" {
-            // Unity nennt den ganzen Winkel
             let half = |k: &str, or: f32| (number(&t.j[k]).unwrap_or(or) * 0.5).clamp(0.5, 89.0).to_radians();
             let wide = half("m_SpotAngle", 30.0);
             let inner = half("m_InnerSpotAngle", 0.0).min(wide * 0.95);
@@ -128,14 +121,12 @@ impl Project {
         let own = self.ahead(node, name);
         self.stage.lamp(own, l);
     }
-    /// Ein Körper zum Dagegenstoßen. Skald erkennt ihn am Namen
     fn body(&mut self, t: &Thing, node: usize) {
         let n = |k: &str, or: f32| number(&t.j[k]).unwrap_or(or);
         let (shape, turn) = match t.class {
             65 => (shapes::cube(numbers(&t.j["m_Size"], ["x", "y", "z"], [1.0; 3]).into()), Quat::IDENTITY),
             135 => (shapes::ball(n("m_Radius", 0.5), 2.0 * n("m_Radius", 0.5)), Quat::IDENTITY),
             _ => {
-                // Entlang x, y oder z
                 let turn = match n("m_Direction", 1.0) as i32 {
                     0 => Quat::from_rotation_z(FRAC_PI_2),
                     2 => Quat::from_rotation_x(FRAC_PI_2),
@@ -152,11 +143,9 @@ impl Project {
         *self.stage.at(own, "mesh") = mesh.into();
         self.bodies.push(node);
     }
-    /// Was es in Skald anders gibt
     fn others(&mut self, w: &World) {
         for t in w.all(114) {
             let way = self.way(&t.j["m_Script"]);
-            // Was nicht in `Assets` liegt, gehört zu Unity und seinen Paketen
             if let Some(p) = way.filter(|p| p.extension().is_some_and(|e| e == "cs")) {
                 self.stage
                     .lose("Scripts are left out. Write what they do in Luau, see skald docs scripting", short(&p));
@@ -183,7 +172,6 @@ fn named(w: &World, go: i64) -> String {
     let name = w.things.get(&go).and_then(|g| g.j["m_Name"].as_str());
     name.filter(|n| !n.is_empty()).unwrap_or("a thing without a name").into()
 }
-/// Gröbere Fassungen für die Ferne (LODGroup). Skald macht seine eigenen
 fn coarse(w: &World) -> HashSet<i64> {
     let (mut fine, mut far) = (HashSet::new(), HashSet::new());
     for t in w.all(205) {

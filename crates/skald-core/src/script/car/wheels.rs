@@ -1,4 +1,3 @@
-//! `car.wheels`: was jeder Reifen gerade trägt, rutscht und berührt.
 use super::{
     super::{
         R,

@@ -1,10 +1,7 @@
-//! Quellen, nach denen sich lebende Teilchen richten: Sie ziehen sie an, lassen sie kreisen oder nehmen sie mit. Ihr
-//! Platz in der Tabelle der Karte bleibt, bis das letzte vergangen ist.
 use glam::{Quat, Vec3};
 use skald_render::EffectHome;
 use std::{collections::HashMap, iter::once};
 
-/// Mehr solche Quellen zugleich fliegen frei
 const MOST: usize = 1024;
 
 struct Home {
@@ -15,13 +12,10 @@ struct Home {
 #[derive(Default)]
 pub(super) struct Homes {
     all: Vec<Home>,
-    /// Wo eine Quelle zuletzt stand. Bei tausend Quellen wäre Suchen in jedem Schritt eine Million Vergleiche
     place: HashMap<u32, usize>,
-    /// So viele Plätze wurden schon vergeben
     settled: u64,
 }
 impl Homes {
-    /// Platz der Quelle ab 1, 0 = keiner frei. `until`: bis dahin lebt ihr neuestes Teilchen
     pub fn take(&mut self, id: u32, (pos, rot, scale): (Vec3, Quat, f32), now: f64, until: f64) -> u32 {
         if let Some(i) = self.place.get(&id).copied()
             && self.all[i].until > now
@@ -47,7 +41,6 @@ impl Homes {
         self.place.insert(id, i);
         i as u32 + 1
     }
-    /// Die Quelle steht jetzt dort
     pub fn settle(&mut self, id: u32, pos: Vec3, rot: Quat) {
         if let Some(i) = self.place.get(&id)
             && pos.is_finite()
@@ -56,14 +49,12 @@ impl Homes {
             (self.all[*i].at.pos, self.all[*i].at.rot) = (pos, rot);
         }
     }
-    /// In der nächsten Welt kann eine andere Quelle dieselbe Nummer haben
     pub fn orphan(&mut self, by: Vec3) {
         self.place.clear();
         for h in &mut self.all {
             (h.id, h.at.pos) = (u32::MAX, h.at.pos + by);
         }
     }
-    /// Der erste Platz ist leer. Ohne Quellen fehlt auch er
     pub fn view(&self) -> Vec<EffectHome> {
         if self.all.is_empty() {
             return vec![];
@@ -82,7 +73,6 @@ mod tests {
         h.settle(6, Vec3::Y, Quat::IDENTITY);
         h.settle(5, Vec3::NAN, Quat::IDENTITY);
         assert_eq!([h.view()[1].pos, h.view()[2].pos], [Vec3::X, Vec3::Y]);
-        // 7 erbt den Platz von 5. Kommt 5 wieder, darf es ihn nicht mehr verschieben
         assert_eq!([h.take(7, at, 2.5, 9.0), h.take(5, at, 2.5, 9.0)], [1, 3]);
         h.settle(5, Vec3::Z, Quat::IDENTITY);
         assert_eq!([h.view()[1].pos, h.view()[3].pos], [Vec3::X, Vec3::Z]);

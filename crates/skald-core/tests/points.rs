@@ -1,7 +1,6 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::run;
 use skald_core::{
     assets::Assets,
     effects::Library,
@@ -10,6 +9,7 @@ use skald_core::{
     script::{Game, gather},
 };
 use std::{fs, path::PathBuf};
+use support::run;
 
 const HOME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const POINTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../skald-packages/tests/files/points");

@@ -1,15 +1,12 @@
-// Strahlennetze, deren Ecken ein Shader des Spiels verschiebt: Schatten und Spiegelbilder zeigen das Ding dann so, wie
-// es im Bild steht. Jedes Dreieck bekommt eigene Ecken, seine Nummer bleibt dieselbe. Nur in den Fassungen mit OWN.
 #pragma once
 #include "own_rays.slang"
 
-/// Gegenstück: `Push` in crates/skald-render/src/frame/bend.rs
 struct Push {
     Frame* f;
-    float* places; // je Dreieck neun Zahlen, vom Anker aus
+    float* places;
     uint* corners;
     float3 anchor;
-    uint row; // Ding in der Tabelle
+    uint row;
     uint tris;
     uint pad;
 };

@@ -1,4 +1,3 @@
-//! Eine Kachel: welches ihrer Bilder wo zu sehen ist.
 use super::{
     Auto, Fill, GridKind, Shape, TileDesc,
     auto::{self, cases, fits, luck, near_on},
@@ -6,7 +5,6 @@ use super::{
 };
 use anyhow::{Context, Result, ensure};
 
-/// Ein Bild, das neben einer Kachel steht
 #[derive(Clone, Debug)]
 pub struct Deco {
     near: [u8; 2],
@@ -24,20 +22,16 @@ pub struct Tile {
     pub one_way: bool,
     pub shadow: bool,
     pub tags: Vec<String>,
-    /// Nummern der Kacheln, die dazugehören, wie bei `joins`
     pub joins: Vec<u16>,
     pub any: bool,
     auto: Auto,
-    /// Maske, bei der alle Nachbarn dazugehören
     full: u8,
     rules: Vec<([u8; 2], Vec<u32>)>,
     pub deco: Vec<Deco>,
-    /// Bilder ohne Regel
     base: Vec<u32>,
     fill: Option<(Fill, u32)>,
     frames: u32,
     speed: f32,
-    /// So viele Bilder weiter liegt dieselbe Kachel im nächsten Moment
     stride: u32,
 }
 impl Tile {
@@ -87,20 +81,17 @@ impl Tile {
         }
         Ok(t)
     }
-    /// Alle Bilder eines Moments anlegen. `keep`: ihre Nummern merken
     fn press(&mut self, d: &TileDesc, p: &mut Press, by: [i32; 2], keep: bool) -> Result<()> {
         let at = |a: [u32; 2]| [0, 1].map(|i| a[i].wrapping_add_signed(by[i]));
         let base: Vec<u32> = match d.auto {
             Auto::None => std::iter::once(&d.at).chain(&d.or).map(|a| p.whole(at(*a))).collect::<Result<_>>()?,
             Auto::Edges => {
-                // Vier Seiten geben 4 × 4 Bilder, sechs geben 8 × 8
                 let n = if p.kind.is_hex() { 8 } else { 4 };
                 (0..n * n).map(|i| p.whole(at([d.at[0] + i % n, d.at[1] + i / n]))).collect::<Result<_>>()?
             }
             Auto::Blob => {
                 let fine = p.kind == GridKind::Square && p.size.iter().all(|s| s.is_multiple_of(2)) && p.gaps == [0; 2];
                 ensure!(fine, "auto = \"blob\" needs the square grid, an even size and no margin or spacing");
-                // Die äußerste Ecke muss es geben, dann gibt es alle
                 p.whole(at([d.at[0] + 1, d.at[1] + 2])).context("auto = \"blob\" needs 2 × 3 tiles")?;
                 p.out.pop();
                 cases().into_iter().map(|m| p.blob(at(d.at), m)).collect()
@@ -135,7 +126,6 @@ impl Tile {
         }
         Ok(())
     }
-    /// Bild an dieser Stelle der Karte. `mask`: welche Nachbarn dazugehören
     pub fn cell(&self, x: i32, y: i32, mask: u8, time: f32) -> u32 {
         let pick = |v: &[u32], salt| v[(luck(x, y, salt) * v.len() as f32) as usize % v.len()];
         let mut c = if let Some((_, list)) = self.rules.iter().find(|r| fits(r.0, mask)) {
@@ -157,7 +147,6 @@ impl Tile {
                 }
                 Auto::Blob => {
                     let m = auto::blob(mask);
-                    // Die Fälle liegen aufsteigend
                     self.base[(0..m).filter(|k| auto::blob(*k) == *k).count()]
                 }
             }
@@ -168,7 +157,6 @@ impl Tile {
     fn moment(&self, time: f32) -> u32 {
         if self.frames > 1 { (time * self.speed).max(0.0) as u32 % self.frames } else { 0 }
     }
-    /// Was hier außerdem steht
     pub fn decos(&self, x: i32, y: i32, mask: u8, time: f32) -> impl Iterator<Item = (u32, &Deco)> {
         let late = self.moment(time) * self.stride;
         self.deco.iter().enumerate().filter_map(move |(i, d)| {

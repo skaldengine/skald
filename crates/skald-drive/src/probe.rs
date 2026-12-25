@@ -1,13 +1,9 @@
-//! Wo ein Rad den Boden berührt. Auf glatter Straße genügt eine Probe. An Kanten und Kerbs tasten fünf den Umriss des
-//! Reifens ab: So steigt er schon an der Kante hoch, statt hineinzufallen.
 use crate::surface::{Ground, Spot, Surfaces, bumps};
 use glam::Vec3;
 
-/// Ein Rad im Raum
 #[derive(Clone, Copy, Debug)]
 pub struct Rim {
     pub hub: Vec3,
-    /// Nach oben entlang der Feder, nach vorn und entlang der Achse nach rechts
     pub up: Vec3,
     pub fwd: Vec3,
     pub axis: Vec3,
@@ -16,7 +12,6 @@ pub struct Rim {
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Contact {
-    /// So weit ist der Reifen eingedrückt, Meter
     pub depth: f32,
     pub at: Vec3,
     pub normal: Vec3,
@@ -24,13 +19,11 @@ pub struct Contact {
 }
 
 pub fn contact(g: &dyn Ground, all: &Surfaces, r: &Rim) -> Option<Contact> {
-    // Von der Nabe aus: ein Auto, das unter einer Brücke steht, soll nicht darauf stehen
     let lift = r.radius * 0.35;
     let reach = lift + r.radius * 1.4;
     let cast = |off: Vec3| g.cast(r.hub + off + r.up * lift, -r.up, reach);
     let plane = |s: Spot, off: Vec3| {
         let at = r.hub + off + r.up * (lift - s.dist);
-        // Tiefster Punkt der Lauffläche über dieser Ebene
         let tilt = (s.normal - r.axis * s.normal.dot(r.axis)).length().max(0.2);
         Contact { depth: r.radius - (r.hub + off - at).dot(s.normal) / tilt, at, normal: s.normal, spot: s }
     };
@@ -49,7 +42,6 @@ pub fn contact(g: &dyn Ground, all: &Surfaces, r: &Rim) -> Option<Contact> {
         for x in [-0.6, 0.6] {
             let off = r.fwd * (x * r.radius);
             let Some(s) = cast(off) else { continue };
-            // Der Kreis des Reifens über dieser Stelle
             let low = r.radius * (1.0 - x * x).sqrt();
             let at = r.hub + off + r.up * (lift - s.dist);
             let depth = low - (s.dist - lift);

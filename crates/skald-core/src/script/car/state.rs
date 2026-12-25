@@ -1,11 +1,9 @@
-//! Den Stand eines Autos merken und zurückholen, reparieren, Runden neu zählen.
 use super::{super::access::with, CarRef, change, see, settle};
 use crate::cars::{Scars, Wounds};
 use mlua::{LuaSerdeExt, Table, UserDataMethods, Value};
 use serde::{Deserialize, Serialize};
 use skald_drive::{car::State, track::Lap};
 
-/// Alles, was sich an einem Auto bewegt, für Geister und Netz
 #[derive(Serialize, Deserialize)]
 struct Moving {
     car: State,
@@ -42,6 +40,5 @@ pub(super) fn methods<M: UserDataMethods<CarRef>>(m: &mut M) {
         })?;
         with(lua, |w| settle(w, t.0))
     });
-    // Neu gezählte Runden, für ein neues Rennen
     m.add_method("clear_laps", |lua, t, ()| change(lua, t, |v| v.lap = Lap::default()));
 }

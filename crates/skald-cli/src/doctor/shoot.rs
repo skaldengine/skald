@@ -1,4 +1,3 @@
-//! Ein Durchlauf für den Bericht: feste Ansichten rendern, messen und jede sofort sichern, falls die nächste abstürzt.
 use crate::{
     engine::{
         Engine,
@@ -14,9 +13,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Eine Zeile je Bild
 pub const LOG: &str = "views.jsonl";
-/// Breite und Höhe der Bilder
 const SIZE: [u32; 2] = [1280, 720];
 
 pub struct Shot {
@@ -37,7 +34,6 @@ fn picture(dir: &Path, i: usize) -> PathBuf {
 pub fn run(root: &Workspace, game: &str, validate: bool, dir: &Path, n: usize) -> Result<()> {
     let mut e = Engine::headless(root, game, None, SIZE, validate)?;
     let mut views = views::load(&e.a)?;
-    // Szenen, die `[build] leave_out` nennt, sind in einem fertigen Spiel nicht dabei
     views.retain(|v| e.a.has(&format!("scenes/{}.toml", v.scene)));
     let mut log = std::fs::File::create(dir.join(LOG))?;
     for (i, v) in views.iter().take(n).enumerate() {

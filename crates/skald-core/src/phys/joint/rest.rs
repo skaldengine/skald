@@ -64,7 +64,6 @@ impl Phys {
             self.part(a.end.id, b.end.id);
         }
     }
-    /// Gelenke, deren Körper es nicht mehr gibt, vergessen
     pub(in crate::phys) fn sweep_joints(&mut self) {
         let j = &self.w.impulse_joints;
         let mut gone = vec![];

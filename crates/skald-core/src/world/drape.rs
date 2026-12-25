@@ -1,4 +1,3 @@
-//! Stoffe in der Welt: aufhängen, an Figuren anziehen, jedes Bild mit Wind, Körpern und Wänden rechnen.
 use super::things::CHAR;
 use super::{Char, Entity, Event, Stir, World};
 use crate::{
@@ -13,19 +12,14 @@ use skald_asset::weave::{Knot, Weave};
 use skald_work::each_with;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Weiter weg von jeder Kamera steht der Stoff still. In einem Spiel, das alle Mitspieler rechnen, tut er es nie
 const FAR: f32 = 90.0;
 
-/// Alle Stoffe einer Welt
 #[derive(Clone, Default)]
 pub struct Cloths {
-    /// Gewebe je Modell
     pub kinds: BTreeMap<String, Arc<Weave>>,
-    /// Nach Nummer des Dings
     pub list: BTreeMap<u32, Cloth>,
 }
 
-/// Wo ein Punkt läge, wenn der Stoff starr an den Knochen hinge
 fn skinned(c: &Char, k: &Knot, scale: f32) -> Vec3 {
     let (p, mut out, mut all) = (Vec3::from(k.pos), Vec3::ZERO, 0.0);
     for (j, w) in k.joints.iter().zip(k.weights).filter(|w| w.1 > 0) {
@@ -37,7 +31,6 @@ fn skinned(c: &Char, k: &Knot, scale: f32) -> Vec3 {
     }
     out / f32::max(all, 1.0)
 }
-/// Festgenähte Punkte eines Umhangs
 fn hem(c: &Char, w: &Weave) -> Vec<u32> {
     let bones: Vec<u8> = w.desc.pins.iter().filter_map(|n| c.anim.rig.bone(n)).map(|b| b as u8).collect();
     let top = w.knots.iter().map(|k| k.pos[1]).fold(f32::MIN, f32::max);
@@ -47,7 +40,6 @@ fn hem(c: &Char, w: &Weave) -> Vec<u32> {
     };
     (0u32..).zip(&w.knots).filter(|(_, k)| sewn(k)).map(|(i, _)| i).collect()
 }
-/// Körper einer Figur als Kapseln, jetzt und vor einem Bild
 fn limbs_of(e: &Entity, c: &Char, plan: &crate::anim::DollPlan, dt: f32, out: &mut Vec<Limb>) {
     let s = e.scale.x;
     for p in &plan.parts {
@@ -61,7 +53,6 @@ fn limbs_of(e: &Entity, c: &Char, plan: &crate::anim::DollPlan, dt: f32, out: &m
         match p.form {
             Form::Capsule { a, b, r } => put(a, b, r),
             Form::Box { mid, half } => {
-                // Breiter Brustkorb: zwei Kapseln übereinander
                 let r = half.z.min(half.y);
                 let x = Vec3::X * (half.x - r * 0.6).max(0.0);
                 let y = Vec3::Y * (half.y - r).max(0.0);
@@ -73,7 +64,6 @@ fn limbs_of(e: &Entity, c: &Char, plan: &crate::anim::DollPlan, dt: f32, out: &m
 }
 
 impl World {
-    /// Ein Tuch aufhängen. Gibt seine Nummer zurück.
     pub fn hang(&mut self, d: &ClothDesc) -> Result<u32> {
         d.check()?;
         let weave = self.cloths.kinds.get(&d.model).cloned();
@@ -104,7 +94,6 @@ impl World {
             self.cloths.list.insert(id, c);
             return Ok(id);
         }
-        // Es hängt schon eine Weile, wenn man es zum ersten Mal sieht
         let wind = self.wind_at(d.pos);
         for i in 0..(d.settle * 60.0) as usize {
             let time = i as f32 / 60.0 - d.settle;
@@ -115,7 +104,6 @@ impl World {
         self.cloths.list.insert(id, c);
         Ok(id)
     }
-    /// Punkte dort festmachen, wo sie gerade sind
     fn stitch(&self, c: &mut Cloth, d: &PinDesc) -> Result<()> {
         let to = self.end(&d.to)?;
         let (o, q) = self.end_at(to).with_context(|| format!("'{}' no longer exists", d.to))?;
@@ -129,7 +117,6 @@ impl World {
         c.pin(new);
         Ok(())
     }
-    /// Ein hängendes Tuch zusätzlich festmachen
     pub fn sew(&mut self, id: u32, d: &PinDesc) -> Result<()> {
         d.check()?;
         if self.cloths.list.get(&id).is_some_and(|c| c.weave.desc.solid) {
@@ -140,7 +127,6 @@ impl World {
         self.cloths.list.insert(id, c);
         done
     }
-    /// Druckwelle auf alle Stoffe
     pub(super) fn blast_cloths(&mut self, b: &super::Blast) {
         let solid: Vec<u32> = self.cloths.list.iter().filter(|c| c.1.weave.desc.solid).map(|c| *c.0).collect();
         solid.into_iter().for_each(|id| self.blast_solid(id, b));
@@ -163,7 +149,6 @@ impl World {
         let ropes = self.phys.cut_ropes(a, b, r);
         (ropes, self.hanging().map(|c| c.slash(a, b, r)).sum())
     }
-    /// Am Ende eines Bildes, wenn alles andere an seinem Platz ist
     pub(crate) fn drape(&mut self) {
         if self.cloths.kinds.is_empty() {
             return;
@@ -185,7 +170,6 @@ impl World {
             work.push((e, c));
         }
         let (gravity, time) = (self.phys.rules.gravity, self.clock());
-        // Ein Stoff liest die Welt und ändert nur sich selbst
         each_with(&mut work, 1, |_, (e, c)| {
             self.lead_cloth(e, c);
             let (lo, hi) = c.bounds();
@@ -201,7 +185,6 @@ impl World {
         }
         self.cloths.list = list;
     }
-    /// Figuren, deren Modell Stoff hat, ziehen ihn an
     fn dress(&mut self) {
         for e in self.entities.of(CHAR) {
             let (Some(c), Some(w)) = (&e.char, self.cloths.kinds.get(&e.model)) else { continue };
@@ -218,14 +201,12 @@ impl World {
             self.cloths.list.insert(e.id, new);
         }
     }
-    /// Feste Punkte dorthin, wo ihr Halt jetzt ist
     fn lead_cloth(&self, e: &Entity, c: &mut Cloth) {
         let s = e.scale.x;
         if let Some(who) = &e.char {
             let w = c.weave.clone();
             let far = c.pins.first().map(|p| skinned(who, &w.knots[p.knot as usize], s).distance(c.p[p.knot as usize]));
             if far.is_some_and(|f| f > 2.5 || f.is_nan()) {
-                // Versetzt worden: ohne Schwung neu ansetzen
                 let all: Vec<Vec3> = w.knots.iter().map(|k| skinned(who, k, s)).collect();
                 c.put(&all);
             }
@@ -266,7 +247,6 @@ impl World {
         });
         out
     }
-    /// Boden und Körper unter und neben dem Stoff
     fn walls(&self, c: &Cloth, own: u32, lo: Vec3, hi: Vec3) -> Vec<Wall> {
         let mut out = self.phys.walls(&c.p, &c.v, (lo, hi), own, self.dt);
         if let Some(h) = &self.height {

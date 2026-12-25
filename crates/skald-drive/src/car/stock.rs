@@ -1,4 +1,3 @@
-//! Was sich verbraucht und an der Box ersetzt wird: Reifen und Benzin.
 use super::Car;
 use crate::{
     G,
@@ -6,21 +5,16 @@ use crate::{
     tyre::{Heat, Tyre},
 };
 
-/// Heizwert von Benzin in J je Liter, und wie viel davon am Rad ankommt
 const PETROL: f32 = 32.0e6;
 const USED: f32 = 0.31;
-/// Liter je Sekunde und Liter Hubraum etwa, die er auch im Stand braucht
 const IDLE: f32 = 0.0003;
-/// So viel Luft verliert je Sekunde ein Reifen, der bis auf das Gewebe abgefahren ist
 const TORN: f32 = 0.6;
 
 impl Car {
-    /// Rad `i` bekommt einen neuen Reifen derselben Sorte
     pub(super) fn fresh(&mut self, i: usize) {
         let w = &mut self.s.wheels[i];
         (w.heat, w.flat, w.leak) = (Heat::warm(&self.tyres[i / 2].desc), 0.0, 0.0);
     }
-    /// Andere Reifen auf die Achse `a`, 0 vorn, 1 hinten
     pub fn fit(&mut self, a: usize, tyre: &TyreDesc) {
         let axle = if a == 0 { &self.desc.front } else { &self.desc.rear };
         let load = self.fixed.rest[a] + axle.wheel_mass * G;
@@ -29,20 +23,16 @@ impl Car {
         self.fresh(a * 2);
         self.fresh(a * 2 + 1);
     }
-    /// Luft entweicht: nach `seconds` ist der Reifen platt
     pub fn puncture(&mut self, i: usize, seconds: f32) {
         self.s.wheels[i].leak = 1.0 / seconds.max(0.05);
     }
-    /// Haftung aller Reifen im Mittel, 1 = neu und warm. Danach richtet sich, wie schnell ein Fahrer Kurven nimmt
     pub fn condition(&self) -> f32 {
         let one = |i: usize| self.s.wheels[i].heat.grip(&self.tyres[i / 2].desc) * self.pressed(i);
         (0..4).map(one).sum::<f32>() * 0.25
     }
-    /// Anteil der Haftung, den die Luft im Reifen übrig lässt
     pub(super) fn pressed(&self, i: usize) -> f32 {
         1.0 - 0.45 * self.s.wheels[i].flat
     }
-    /// Halbmesser ohne Last: Platt sitzt die Felge tiefer
     pub(super) fn free(&self, i: usize) -> f32 {
         self.fixed.free[i / 2] * (1.0 - 0.11 * self.s.wheels[i].flat)
     }
@@ -53,11 +43,9 @@ impl Car {
         }
         w.flat = (w.flat + w.leak * h).min(1.0);
     }
-    /// Kommt noch Benzin?
     pub(super) fn fed(&self) -> bool {
         self.desc.tank <= 0.0 || self.s.fuel > 0.0 || self.desc.engine.electric
     }
-    /// `power`: was der Motor gerade leistet, W
     pub(super) fn burn(&mut self, power: f32, h: f32) {
         if self.desc.tank > 0.0 && self.s.fuel > 0.0 {
             let flow = power.max(0.0) / (PETROL * USED) + IDLE;

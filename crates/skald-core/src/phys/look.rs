@@ -1,4 +1,3 @@
-//! Fragen an die Welt: Was liegt in dieser Form, worauf trifft sie unterwegs?
 use super::{Hit, Phys, Tag, g, layer::*, pose, shape, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Context, Result};
@@ -8,7 +7,6 @@ use rapier3d::{
     prelude::*,
 };
 
-/// Was zählt: feste und lose Körper, Glieder, Splitter, ohne ein bestimmtes Ding
 #[derive(Clone, Copy, Debug)]
 pub struct Sight {
     pub fixed: bool,
@@ -35,7 +33,6 @@ fn form(d: &ColliderDesc) -> Result<SharedShape> {
 }
 
 impl Phys {
-    /// Sehstrahl gegen Körper, ohne Gelände
     pub fn see(&self, from: Vec3, d: Vec3, max: f32, s: &Sight) -> Option<Hit> {
         let not = |_: ColliderHandle, c: &Collider| c.user_data as u32 != s.ignore;
         let f = QueryFilter::default().groups(s.groups()).predicate(&not);
@@ -47,7 +44,6 @@ impl Phys {
             dist: i.time_of_impact,
         })
     }
-    /// Alle Dinge, die eine Form an dieser Stelle berührt
     pub fn overlap(&self, d: &ColliderDesc, p: Vec3, q: Quat, s: &Sight) -> Result<Vec<Tag>> {
         let w = self.w.query_pipeline_with_filter(QueryFilter::default().groups(s.groups()));
         let shape = form(d)?;
@@ -60,7 +56,6 @@ impl Phys {
         out.dedup();
         Ok(out)
     }
-    /// Eine Form von `from` in Richtung `d` schieben, bis sie anstößt
     pub fn cast(&self, f: &ColliderDesc, from: Vec3, q: Quat, d: Vec3, max: f32, s: &Sight) -> Result<Option<Hit>> {
         let not = |_: ColliderHandle, c: &Collider| c.user_data as u32 != s.ignore;
         let w = self.w.query_pipeline_with_filter(QueryFilter::default().groups(s.groups()).predicate(&not));
@@ -71,7 +66,6 @@ impl Phys {
             Hit { entity: c.user_data as u32, pos: g(h.witness1), normal: g(h.normal1), dist: h.time_of_impact }
         }))
     }
-    /// Eine Kugel von `from` um `way` bewegt: Was trifft sie zuerst von dem, was `able` ist?
     pub(crate) fn strike(&self, from: Vec3, way: Vec3, r: f32, able: impl Fn(u32) -> bool) -> Option<Hit> {
         let far = way.length();
         if !from.is_finite() || !(1e-4..100.0).contains(&far) {

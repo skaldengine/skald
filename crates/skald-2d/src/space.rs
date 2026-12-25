@@ -1,5 +1,3 @@
-//! Lose Körper und Gelenke, gerechnet von rapier2d. Läufer sind für sie Wände, die sich bewegen. Was fest ist, liegt
-//! zusätzlich in [`Solids`](crate::solid::Solids), dort rechnen die Läufer selbst.
 mod keep;
 mod link;
 mod press;
@@ -27,12 +25,9 @@ fn pose(p: Vec2, angle: f32) -> Pose {
     Pose::from_parts(v(p), rapier2d::math::Rotation::from_angle(angle))
 }
 
-/// Form eines Körpers um seine Mitte
 fn outline(d: &BodyDesc, half: Vec2, mid: Vec2, loose: bool, id: u32) -> ColliderBuilder {
-    // Auch was ein Skript gerade auf nichts zusammenschrumpft, braucht eine Masse
     let half = half.max(Vec2::splat(0.005));
     let shape = match d.shape {
-        // Leicht gerundete Ecken bleiben an den Fugen zwischen zwei Kästen nicht hängen
         BodyShape::Box if loose => {
             let r = (half.min_element() * 0.1).min(0.03);
             ColliderBuilder::round_cuboid(half.x - r, half.y - r, r)
@@ -43,12 +38,10 @@ fn outline(d: &BodyDesc, half: Vec2, mid: Vec2, loose: bool, id: u32) -> Collide
     let shape = shape.translation(v(mid)).restitution(d.bounce).friction(d.friction).user_data(id as u128);
     if d.mass > 0.0 { shape.mass(d.mass) } else { shape.density(1.0) }
 }
-/// Ein Körper in der Welt
 #[derive(Clone)]
 struct One {
     body: RigidBodyHandle,
     loose: bool,
-    /// Halbe Größe für den, der daraufsteht
     half: Vec2,
     mid: Vec2,
 }
@@ -56,7 +49,6 @@ struct One {
 pub struct Space {
     w: PhysicsWorld,
     all: BTreeMap<u32, One>,
-    /// Wie viele davon lose sind. Ohne sie wird nichts gerechnet
     loose: usize,
     ground: Vec<ColliderHandle>,
     joints: Vec<Link>,
@@ -67,7 +59,6 @@ impl Space {
         s.w.gravity = V::new(0.0, -gravity);
         s
     }
-    /// Ändert sie sich, erwacht, was schon lag
     pub fn set_gravity(&mut self, g: f32) {
         let new = V::new(0.0, -g);
         if self.w.gravity == new {
@@ -80,7 +71,6 @@ impl Space {
             }
         }
     }
-    /// Feste Flächen der Karten austauschen
     pub fn set_ground(&mut self, all: &[Solid]) {
         for h in std::mem::take(&mut self.ground) {
             self.w.remove_collider(h);
@@ -115,13 +105,11 @@ impl Space {
         self.all.insert(id, One { body, loose, half, mid });
         self.loose += loose as usize;
     }
-    /// Schwere und Größe nachziehen, die ein Skript geändert hat
     pub fn refit(&mut self, id: u32, d: &BodyDesc, scale: Vec2) {
         let Some(o) = self.all.get_mut(&id) else { return };
         let heavy = self.w.bodies.get(o.body).is_some_and(|b| b.gravity_scale() != d.gravity);
         if heavy && let Some(b) = self.w.bodies.get_mut(o.body) {
             b.set_gravity_scale(d.gravity, false);
-            // Stark: Wer schon fast schlief, schliefe sonst gleich wieder ein
             b.wake_up(true);
         }
         let new = (d.half(scale), d.mid(scale));
@@ -142,7 +130,6 @@ impl Space {
             self.loose -= o.loose as usize;
         }
     }
-    /// Von selbst fallen lassen, oder nur noch dorthin ziehen, wohin man ihn stellt. Gelenke bleiben
     pub fn set_loose(&mut self, id: u32, loose: bool) {
         let Some(o) = self.all.get_mut(&id).filter(|o| o.loose != loose) else { return };
         let Some(b) = self.w.bodies.get_mut(o.body) else { return };
@@ -157,7 +144,6 @@ impl Space {
     pub fn any_loose(&self) -> bool {
         self.loose > 0
     }
-    /// Ort und Drehung vorgeben. Lose Körper springen dorthin, andere ziehen bis zum nächsten Schritt um
     pub fn place(&mut self, id: u32, at: Vec2, angle: f32) {
         if let Some(o) = self.all.get(&id)
             && let Some(b) = self.w.bodies.get_mut(o.body)
@@ -165,7 +151,6 @@ impl Space {
             if o.loose {
                 b.set_position(pose(at, angle), true);
             } else if self.loose == 0 {
-                // Bis zum nächsten Schritt kann viel Zeit vergehen, und dann führe es den ganzen Weg auf einmal
                 b.set_position(pose(at, angle), false);
             } else {
                 b.set_next_kinematic_position(pose(at, angle));
@@ -180,7 +165,6 @@ impl Space {
             b.set_linvel(v(vel), true);
         }
     }
-    /// Anstoßen: Geschwindigkeit dazu, dazu Drehung in Bogenmaß je Sekunde
     pub fn push(&mut self, id: u32, vel: Vec2, spin: f32) {
         if let Some(b) = self.all.get(&id).and_then(|o| self.w.bodies.get_mut(o.body)) {
             let (l, a) = (g(b.linvel()) + vel, b.angvel() + spin);
@@ -188,7 +172,6 @@ impl Space {
             b.set_angvel(a, true);
         }
     }
-    /// Ein Schritt. `f` bekommt die neue Lage jedes losen Körpers
     pub fn step(&mut self, dt: f32, mut f: impl FnMut(u32, Vec2, f32)) {
         if !self.any_loose() {
             return;
@@ -203,7 +186,6 @@ impl Space {
             f(*id, g(b.translation()), b.rotation().angle());
         }
     }
-    /// Lose Körper als Kästen für die Läufer: Sie stehen darauf und stoßen daran
     pub fn boxes(&self, dt: f32) -> impl Iterator<Item = Solid> {
         self.all.iter().filter(|o| o.1.loose && self.w.bodies[o.1.body].is_enabled()).map(move |(id, o)| {
             let b = &self.w.bodies[o.body];
@@ -214,7 +196,6 @@ impl Space {
             Solid { owner: *id, drift: g(b.linvel()) * dt, ..Solid::rect(at - h, at + h) }
         })
     }
-    /// Nächster loser Körper auf dem Weg: Anteil, Richtung der Fläche, Nummer
     pub fn ray(&self, from: Vec2, by: Vec2, but: u32) -> Option<(f32, Vec2, u32)> {
         let long = by.length();
         if long < 1e-6 || !self.any_loose() {

@@ -1,4 +1,3 @@
-//! `sim`: die Simulation der laufenden Szene fragen, ihr Tempo ändern, ihren Plan aufschreiben.
 use super::{
     Command,
     args::{Args, Kind::*, may, must},

@@ -1,4 +1,3 @@
-//! Gelenke, Seile, Räume, Stoffe, Druckwellen und Fragen an die Physik: `world:joint{…}`, `world:overlap{…}`.
 mod body;
 mod cloth;
 mod rays;
@@ -23,7 +22,6 @@ use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
 use serde::Deserialize;
 use things::{JointU, VehicleU, VolumeU};
 
-/// Frage nach allem, was eine Form berührt, mit `dir` und `max` unterwegs
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Ask {
@@ -53,7 +51,6 @@ impl Default for Ask {
     }
 }
 
-/// Dinge in einer Tabelle durch ihre Nummern ersetzen, `a_bone` dahinter hängen. Die Tabelle des Skripts bleibt, wie sie ist.
 fn ends(lua: &Lua, t: &Table, keys: &[&str]) -> R<Table> {
     let out = lua.create_table()?;
     for p in t.pairs::<Value, Value>() {
@@ -76,7 +73,6 @@ fn ends(lua: &Lua, t: &Table, keys: &[&str]) -> R<Table> {
     }
     Ok(out)
 }
-/// Ausnahme `ignore = ding` herausnehmen
 fn ignored(t: &Table) -> R<u32> {
     let id = t.get::<Option<Ent>>("ignore")?.map_or(0, |e| e.0);
     t.set("ignore", Value::Nil)?;
@@ -85,7 +81,6 @@ fn ignored(t: &Table) -> R<u32> {
 pub(super) fn hit_table(lua: &Lua, h: Hit) -> R<Table> {
     let t = lua.create_table()?;
     (t.set("pos", V3(h.pos))?, t.set("normal", V3(h.normal))?, t.set("dist", h.dist)?);
-    // Ein Stamm im Land ist kein Ding, aber eine Pflanze
     if let Some(p) = with(lua, |w| w.scape.as_ref().and_then(|s| s.plant_of(h.entity)))? {
         t.set("plant", p.to_string())?;
     } else if is_thing(h.entity) {
@@ -95,7 +90,6 @@ pub(super) fn hit_table(lua: &Lua, h: Hit) -> R<Table> {
     }
     Ok(t)
 }
-/// Womit ein Sehstrahl rechnet: `{ ignore = ding, loose = false, soil = false }`
 pub(super) fn sight(t: Option<Table>) -> R<(Sight, bool)> {
     let mut s = Sight { limbs: false, ..Default::default() };
     let mut soil = true;
@@ -114,7 +108,6 @@ pub(super) fn sight(t: Option<Table>) -> R<(Sight, bool)> {
     Ok((s, soil))
 }
 
-/// `world:…`
 pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
     m.add_method("joint", |lua, _, t: Value| {
         let id = match t {
@@ -160,10 +153,8 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         id.map(|id| lua.create_userdata(VehicleU(id))).transpose()
     });
     m.add_method("cloth", |lua, _, t: Table| cloth::hang(lua, &t));
-    // Klinge von a nach b durch Seile und Stoffe. Antwort: so viele Gelenke und Dreiecke sind durchtrennt
     m.add_method("slash", |lua, _, (a, b, r): (V3, V3, Option<f32>)| {
         let r = r.unwrap_or(0.03);
-        // Weiche Körper sind innen gefüllt, ein Schnitt in die Haut wäre nur ein Loch
         with(lua, |w| w.slash(a.0, b.0, r))
     });
     m.add_method("blast", |lua, _, t: Table| {

@@ -1,6 +1,3 @@
-//! Abtastraten ändern: schnell für Tonhöhe und Doppler, sauber für Dateien und Ausgabegeräte.
-
-/// Weiche Kurve durch vier Punkte, `t` liegt zwischen den beiden mittleren
 #[inline]
 pub fn hermite(p: [f32; 4], t: f32) -> f32 {
     let c = (p[2] - p[0]) * 0.5;
@@ -13,10 +10,8 @@ pub fn hermite(p: [f32; 4], t: f32) -> f32 {
 const HALF: usize = 16;
 const PHASES: usize = 256;
 
-/// Umrechner von einer festen Rate in eine andere, gefensterter Sinus mit 32 Stützstellen
 pub struct Resample {
     table: Vec<[f32; 2 * HALF]>,
-    /// Eingabe je Ausgabe
     step: f64,
     pos: f64,
     hist: Vec<[f32; 2]>,
@@ -24,7 +19,6 @@ pub struct Resample {
 impl Resample {
     pub fn new(from: u32, to: u32) -> Self {
         let step = from as f64 / to as f64;
-        // Beim Verkleinern der Rate muss weg, was sie nicht mehr darstellen kann
         let cut = (1.0 / step).min(1.0) * 0.96;
         let row = |p: usize| {
             let mut r: [f32; 2 * HALF] = std::array::from_fn(|i| {
@@ -39,7 +33,6 @@ impl Resample {
         };
         Self { table: (0..=PHASES).map(row).collect(), step, pos: 0.0, hist: vec![[0.0; 2]; HALF - 1] }
     }
-    /// Hängt an `out` an, was sich aus `input` und den Resten von vorher rechnen lässt
     pub fn run(&mut self, input: &[[f32; 2]], out: &mut Vec<[f32; 2]>) {
         self.hist.extend_from_slice(input);
         while self.pos as usize + 2 * HALF <= self.hist.len() {
@@ -50,7 +43,6 @@ impl Resample {
         self.hist.drain(..k);
         self.pos -= k as f64;
     }
-    /// Die letzten Werte, wenn nichts mehr kommt
     pub fn finish(&mut self, out: &mut Vec<[f32; 2]>) {
         self.run(&[[0.0; 2]; HALF], out);
     }

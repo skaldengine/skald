@@ -1,5 +1,3 @@
-//! Wo ist der Engpass? Von der Maschine, die wartet, rückwärts bis zu dem, was wirklich fehlt. Rechnet nur, wenn
-//! jemand fragt.
 use super::*;
 use crate::{
     desc::PartIs,
@@ -10,16 +8,13 @@ use crate::{
     },
 };
 
-/// Ab diesem Anteil der letzten Minute zählt eine Maschine als aufgehalten
 const HELD: f32 = 0.3;
-/// So ausgelastet schafft sie nicht mehr
 const LIMIT: f32 = 0.85;
 
 fn stuck(much: f32, what: String, (why, help): Cause) -> Option<Stuck> {
     (much > 0.0).then_some(Stuck { much: much.min(1.0), what, why, help })
 }
 impl Factory {
-    /// Das Schlimmste zuerst. `None` = nichts hält diese Fabrik auf
     pub fn stuck(&self, s: &Stage) -> Option<Stuck> {
         let t = &s.tables[MACHINES];
         let all: Vec<usize> = t.each().filter(|r| self.part(s, MACHINES, *r).is == PartIs::Machine).collect();
@@ -91,7 +86,6 @@ impl Factory {
         };
         stuck((1.0 - n.share) * 1.2, what, (why, help))
     }
-    /// Maschinen, denen eine Zutat fehlt
     fn waiting(&self, s: &Stage, all: &[usize]) -> Option<Stuck> {
         let t = &s.tables[MACHINES];
         let mut lack = vec![0; self.list.goods.len()];
@@ -106,7 +100,6 @@ impl Factory {
         let what = format!("{n} of {} stand still", many(all.len(), "machine"));
         stuck(n as f32 / all.len() as f32, what, (listed(&why), help))
     }
-    /// Von einer Ware, die fehlt, bis zu dem, an dem es hängt
     fn trace(&self, s: &Stage, mut g: usize) -> (Vec<String>, String) {
         let (mut seen, mut chain) = (vec![], vec![]);
         let t = &s.tables[MACHINES];
@@ -172,7 +165,6 @@ impl Factory {
             }
         }
     }
-    /// Maschinen, die nichts loswerden
     fn piling_up(&self, s: &Stage, all: &[usize]) -> Option<Stuck> {
         let t = &s.tables[MACHINES];
         let full: Vec<usize> = all.iter().copied().filter(|r| t.f(FULL)[*r] > 0.5).collect();

@@ -1,17 +1,13 @@
-//! Filter zweiter Ordnung nach dem „Audio EQ Cookbook“ von Robert Bristow-Johnson.
 use crate::RATE;
 use serde::Deserialize;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Shape {
-    /// Lässt Tiefes durch
     Lowpass,
     Highpass,
     Bandpass,
-    /// Hebt oder senkt alles unter der Frequenz
     Low,
-    /// Hebt oder senkt eine Stelle
     Peak,
     High,
 }
@@ -19,7 +15,6 @@ pub enum Shape {
 pub struct Coef([f32; 5]);
 impl Coef {
     pub const OPEN: Self = Self([1.0, 0.0, 0.0, 0.0, 0.0]);
-    /// b0, b1, b2, a1, a2
     pub const fn raw(c: [f64; 5]) -> Self {
         Self([c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32, c[4] as f32])
     }
@@ -53,7 +48,6 @@ impl Coef {
         Self([b[0] / a[0], b[1] / a[0], b[2] / a[0], a[1] / a[0], a[2] / a[0]])
     }
 }
-/// Zustand für einen Kanal
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Biquad([f32; 2]);
 impl Biquad {
@@ -69,7 +63,6 @@ impl Biquad {
         for x in x {
             *x = self.tick(c, *x);
         }
-        // Winzige Reste kosten sonst viel Zeit
         self.0.iter_mut().filter(|z| z.abs() < 1e-15).for_each(|z| *z = 0.0);
     }
 }

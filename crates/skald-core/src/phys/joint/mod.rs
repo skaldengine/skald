@@ -1,4 +1,3 @@
-//! Gelenke zwischen losen Körpern, festen Dingen, Knochen und der Welt. Sie haben Motoren und können reißen.
 mod apart;
 mod chain;
 mod rest;
@@ -16,7 +15,6 @@ use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 use std::collections::BTreeMap;
 
-/// Ende eines Gelenks: Ding und Knochen, `id` 0 = die Welt
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub struct End {
     pub id: u32,
@@ -28,17 +26,12 @@ pub struct Link {
     pub a: End,
     pub b: End,
     kind: Kind,
-    /// Die Enden stoßen nicht aneinander
     apart: bool,
     pub(in crate::phys) joint: ImpulseJointHandle,
     rest: Option<GenericJoint>,
-    /// Bruchstück, an dem dieses Ende jetzt hängt, für `a` und `b`
     pub(in crate::phys) chip: [Option<ColliderHandle>; 2],
-    /// Glied eines Seils, dazu das Gelenk, das dessen Enden zusammenhält, 0 = keines
     rope: Option<u32>,
-    /// 0 = reißt nie
     pub strength: f32,
-    /// Zug im letzten Schritt, N
     pub force: f32,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -51,13 +44,10 @@ enum Kind {
 pub(super) struct Joints {
     pub(in crate::phys) list: BTreeMap<u32, Link>,
     next: u32,
-    /// Unbewegter Körper, an dem alles hängt, was an der Welt hängt
     world: Option<RigidBodyHandle>,
-    /// Mitgeführte Körper für Dinge und Knochen, die sich nicht von selbst bewegen
     pegs: BTreeMap<End, RigidBodyHandle>,
 }
 impl Joints {
-    /// Gelenke an den Knochen einer Figur, `true`: sie ist das erste Ende
     pub fn ends_of(&self, id: u32) -> Vec<(End, ImpulseJointHandle, bool)> {
         let of = |l: &Link| [(l.b, l.joint, true), (l.a, l.joint, false)];
         self.list
@@ -68,7 +58,6 @@ impl Joints {
             .collect()
     }
 }
-/// Motor eines Gelenks: Ziel und Geschwindigkeit in Bogenmaß oder Metern
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Drive {
     pub target: Option<f32>,
@@ -96,7 +85,6 @@ impl Phys {
         let peg = RigidBodyBuilder::kinematic_position_based().pose(pose(at.0, at.1));
         *self.joints.pegs.entry(e).or_insert_with(|| self.w.insert_body(peg))
     }
-    /// Verbinden. `pa` und `pb` sind die Lagen der Enden, `d.at` zählt in den Achsen von `a`.
     pub fn join(&mut self, d: &JointDesc, a: End, pa: (Vec3, Quat), b: End, pb: (Vec3, Quat)) -> u32 {
         let (ha, hb) = (self.end(a, pa), self.end(b, pb));
         let frame = Quat::from_rotation_arc(Vec3::X, d.axis.normalize());
@@ -119,7 +107,6 @@ impl Phys {
         j.set_local_frame1(pose(back * (far - pb.0), back * pa.1 * frame));
         j.set_local_frame2(pose(d.at, frame));
         j.set_contacts_enabled(d.contacts);
-        // Motoren rechnen in Nm und N, egal wie schwer das ist, was sie bewegen
         for x in [JointAxis::LinX, JointAxis::AngX, JointAxis::AngY, JointAxis::AngZ] {
             j.set_motor_model(x, MotorModel::ForceBased);
         }
@@ -147,7 +134,6 @@ impl Phys {
             }
             _ => {}
         }
-        // Reibung bremst jede freie Drehung, bei der Schiene die Bewegung
         if d.friction > 0.0 && d.kind != "spring" {
             let axes: &[JointAxis] = match kind {
                 Kind::Turn => &[JointAxis::AngX],
@@ -176,7 +162,6 @@ impl Phys {
         }
         id
     }
-    /// Motor eines Scharniers oder einer Schiene stellen. Ohne Ziel und Geschwindigkeit läuft es frei.
     pub fn drive(&mut self, id: u32, d: Drive) -> bool {
         let Some(l) = self.joints.list.get(&id) else { return false };
         let axis = match l.kind {
@@ -191,7 +176,6 @@ impl Phys {
         j.set_motor_max_force(axis, if d.force > 0.0 { d.force } else { f32::MAX });
         true
     }
-    /// Stellung eines Gelenks in Bogenmaß oder Metern und wie schnell sie sich ändert
     pub fn joint_at(&self, id: u32) -> Option<(f32, f32)> {
         let l = self.joints.list.get(&id)?;
         let j = self.w.impulse_joints.get(l.joint)?;
@@ -216,7 +200,6 @@ impl Phys {
             }
         })
     }
-    /// Misst dieses Gelenk einen Winkel?
     pub fn turns(&self, id: u32) -> bool {
         self.joints.list.get(&id).is_some_and(|l| l.kind == Kind::Turn)
     }
@@ -228,7 +211,6 @@ impl Phys {
     pub fn joint(&self, id: u32) -> Option<&Link> {
         self.joints.list.get(&id)
     }
-    /// Enden eines Gelenks in der Welt
     pub fn joint_ends(&self, id: u32) -> Option<[Vec3; 2]> {
         let j = self.w.impulse_joints.get(self.joints.list.get(&id)?.joint)?;
         let at = |h, f: Pose| self.w.bodies.get(h).map(|b| g((*b.position() * f).translation));
@@ -243,15 +225,12 @@ impl Phys {
         self.recount();
         self.part_rope(l.rope);
     }
-    /// Mitgeführte Enden, die es nicht mehr gibt. Was an ihnen hing, fällt
     pub fn drop_pegs(&mut self, gone: impl Fn(&End) -> bool) {
         let ends: Vec<End> = self.joints.pegs.keys().filter(|e| gone(e)).copied().collect();
         for h in ends.iter().filter_map(|e| self.joints.pegs.remove(e)).collect::<Vec<_>>() {
             self.w.remove_body(h);
         }
     }
-    /// Mitgeführte Enden dorthin ziehen, wo ihr Ding jetzt ist. `at` kennt Dinge und Knochen. Was so weit springt wie
-    /// `leap` Meter, zieht um, statt mit diesem Schwung an allem zu reißen, was daran hängt
     pub fn pull_pegs(&mut self, leap: f32, at: impl Fn(End) -> Option<(Vec3, Quat)>) {
         for (e, h) in &self.joints.pegs {
             let (Some((p, q)), Some(b)) = (at(*e), self.w.bodies.get_mut(*h)) else { continue };
@@ -262,7 +241,6 @@ impl Phys {
             }
         }
     }
-    /// Kräfte ablesen und reißen lassen, was zu stark gezogen wird. Gibt Nummer, Name und Ort zurück.
     pub fn strain(&mut self) -> Vec<(u32, String, Vec3)> {
         let p = &self.w.integration_parameters;
         let sub = p.dt / p.num_solver_iterations.max(1) as f32;

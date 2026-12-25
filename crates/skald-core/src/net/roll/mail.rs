@@ -1,4 +1,3 @@
-//! Post im Modell `rollback`: hereinlassen, die ganze Runde schicken, Eingaben tauschen, Stände vergleichen.
 use super::{
     super::{
         Deed, Net,
@@ -17,7 +16,6 @@ use skald_net::{
     relay::Bridge,
 };
 
-/// Öfter fängt niemand wegen eines Unterschieds dieselbe Runde von vorn an
 const TRIES: u32 = 3;
 
 impl Round {
@@ -35,7 +33,6 @@ impl Round {
         (self.way, self.line, self.coming, self.here) = (Way::Alone, None, None, false);
         self.roll.lead();
     }
-    /// Nur beim Gastgeber geschieht etwas. Alle anderen erfahren es mit den Eingaben
     pub fn kick(&mut self, k: usize, why: &str, now: Time) {
         if let (Way::Host(d), Some(l)) = (&mut self.way, &mut self.line) {
             d.kick(k, &format!("kicked: {why}"), &mut **l, now);
@@ -53,7 +50,6 @@ impl Round {
     pub fn room(&mut self) -> Option<&mut Bridge> {
         self.line.as_mut()?.room()
     }
-    /// Neuester Stand, an dem sich nichts mehr ändert: Schritt und Summe
     fn settled(&self) -> Option<(u32, u64)> {
         let s = self.sums.range(..=self.roll.sure()).next_back()?;
         Some((*s.0, sum(s.1)))
@@ -86,7 +82,6 @@ impl Net {
             c.write(TALK, &b);
         }
     }
-    /// Post lesen, vor allen Schritten eines Bildes
     pub fn hear_round(&mut self, w: &World) {
         self.clock();
         self.look();
@@ -174,7 +169,6 @@ impl Net {
             r.told[k] = true;
             let b = Letter::Facts { step, all: mine.clone() }.write(&self.rules);
             r.host().and_then(|d| d.conn(k)).map(|c| c.write(TALK, &b));
-            // Bis er neu gerechnet hat, steht seine Figur still
             r.roll.quiet(k);
         }
         Some(())
@@ -191,7 +185,6 @@ impl Net {
             News::Letter { stream: TALK, data, .. } => match Letter::read(&data, &self.rules) {
                 Ok(Letter::Round { session, epoch, scene, seed, store, to, data }) if plain(&scene) => {
                     if r.here && (r.session, r.epoch) == (session, epoch) && r.roll.me == Some(r.seat) {
-                        // Nur die Leitung war weg. Auf einem anderen Platz rechnet er die Runde von vorn
                         return self.round_ready();
                     }
                     let store = serde_json::from_str(&store).unwrap_or_default();
@@ -210,7 +203,6 @@ impl Net {
             _ => {}
         }
     }
-    /// Der Gastgeber rechnet anders: sagen, was verschieden ist, und die Runde noch einmal von vorn rechnen
     fn desync(&mut self, step: u32, theirs: &[facts::Fact], w: &World) {
         let Some(r) = self.role.roll() else { return };
         (r.desyncs, r.tries) = (r.desyncs + 1, r.tries + 1);
@@ -227,7 +219,6 @@ impl Net {
         }
         self.round_again();
     }
-    /// Gast: die Runde von ihrem Anfang bis jetzt noch einmal rechnen
     pub fn round_again(&mut self) {
         let scene = self.scene.clone();
         let Some(r) = self.role.roll().filter(|r| r.is_guest() && r.here) else { return };
@@ -235,7 +226,6 @@ impl Net {
         let store = serde_json::from_str(&r.store).unwrap_or_default();
         r.coming = Some(Coming { session: r.session, epoch: r.epoch, scene, seed: r.seed, store, to, data });
     }
-    /// Post verschicken, nach allen Schritten eines Bildes
     pub fn send_round(&mut self) {
         let now = self.now;
         let Some(r) = self.role.roll() else { return };

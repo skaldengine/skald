@@ -1,7 +1,5 @@
-//! Kissen geben nach, Blech behält Beulen, beides auf jedem Lauf gleich.
 use super::*;
 use crate::{phys::tests::boxed, scene::ColliderDesc};
-/// Würfel mit halber Kante `r`, jede Seite in 3 × 3 Felder geteilt
 fn cube(r: f32, at: Vec3) -> (Vec<Vec3>, Vec<[u32; 3]>) {
     let (mut p, mut t): (Vec<Vec3>, Vec<[u32; 3]>) = (vec![], vec![]);
     for k in 0..6 {
@@ -102,7 +100,6 @@ fn tin_keeps_its_dent_and_the_same_run_gives_the_same_bits() {
     };
     let (_, a, p) = once();
     assert!(a == once().1);
-    // Oben in der Mitte liegt sie jetzt tiefer als am Rand
     let (points, _) = p.flesh_at(2).unwrap_or_else(|| {
         let mut p = p;
         p.shove_flesh(2, |_| Vec3::Y * 1e-4);

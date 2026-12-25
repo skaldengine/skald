@@ -1,4 +1,3 @@
-//! Das Bild der Knoten: Linien ziehen, Knoten wählen, hinzufügen. Wo sie stehen, rechnet der Graph aus.
 use super::{
     super::defaults::short,
     add, cut_loose, edit, fields, file, joined,
@@ -17,13 +16,10 @@ use std::sync::Arc;
 
 #[derive(Default)]
 pub struct Picture {
-    /// Dieser Shader zu diesem Stand des Textes
     of: (u64, String),
     all: Arc<Vec<Node>>,
     graph: Arc<Graph>,
-    /// Was sich nicht zeichnen lässt
     wrong: Option<String>,
-    /// Der Text sagt etwas anderes: Jemand hat ihn von Hand geändert
     apart: bool,
     view: View,
     pick: Option<String>,
@@ -130,13 +126,11 @@ impl Picture {
         }
     }
 }
-/// Eine gezogene Linie. Sie darf auch am Eingang beginnen
 fn connect(cx: &mut Cx, name: &str, all: &[Node], a: (usize, Option<usize>), b: (usize, Option<usize>)) {
     let input = |(k, row): (usize, Option<usize>)| Some((all.get(k)?, all[k].kind.ins.get(row?)?));
     let ((from, _), (to, i)) = match (input(b), input(a)) {
         (Some(to), _) => (a, to),
         (None, Some(to)) => (b, to),
-        // Auf den Kopf gezogen: an den ersten freien Eingang
         _ => {
             let Some(n) = all.get(b.0) else { return };
             let free = n.kind.ins.iter().find(|i| n.v.get(i.key).and_then(link).is_none());
@@ -146,13 +140,11 @@ fn connect(cx: &mut Cx, name: &str, all: &[Node], a: (usize, Option<usize>), b: 
     };
     let Some(from) = all.get(from) else { return };
     let Some(out) = from.kind.out_for(i.ty) else { return };
-    // Den ersten nennt man nicht
     let out = if from.kind.outs[0].0 == out { "" } else { out };
     edit(cx, name, &format!("Connect {} with {}", from.name, to.name), |p| {
         p.set(to.id, i.key, joined(&from.name, out))
     });
 }
-/// Kästen und Linien: Jede Zeile ist ein Eingang
 fn picture(all: &[Node]) -> Graph {
     let mut edges = vec![];
     let mut nodes = vec![];

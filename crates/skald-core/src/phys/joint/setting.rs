@@ -1,13 +1,10 @@
-//! Was sich an einem Gelenk verstellen lässt: Motor, Länge und Halt. So kommt es in den Spielstand.
 use super::{Kind, LIN, Link, Phys};
 use rapier3d::prelude::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Setting {
-    /// Ziel, Geschwindigkeit, Steifigkeit, Dämpfung und größte Kraft
     motor: Option<[f32; 5]>,
-    /// Länge eines Seils in m
     long: Option<f32>,
     strength: f32,
 }
@@ -15,11 +12,9 @@ fn axis(l: &Link) -> JointAxis {
     if l.kind == Kind::Turn { JointAxis::AngX } else { JointAxis::LinX }
 }
 impl Phys {
-    /// Nummer des jüngsten Gelenks
     pub fn last_joint(&self) -> u32 {
         self.joints.next
     }
-    /// Wie es gerade eingestellt ist, `None` wenn es das Gelenk nicht mehr gibt
     pub fn joint_setting(&self, id: u32) -> Option<Setting> {
         let l = self.joints.list.get(&id)?;
         let j = self.joint_data(id)?;

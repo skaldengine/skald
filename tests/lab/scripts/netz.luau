@@ -129,7 +129,7 @@ net.on("netz_point", function(_, by, team, at)
     audio:play("feuer", { pos = at, vol = 1, pitch = 1.4 })
     audio:play("physik_splittern", { pos = at, vol = 0.8 })
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = at,
         count = 160,
         vel = UP * 6,
@@ -151,7 +151,7 @@ end)
 net.on("field", function(e, name, new, old)
     if name == "health" and new < old then
         audio:play("treffer_held", { pos = e.pos, vol = 0.6 })
-        fx:burst({ kind = "staub", pos = e.pos + UP * 1.2, count = 14, spread = 1.4, size = 0.25, life = 0.8 })
+        fx:burst({ kind = "dust", pos = e.pos + UP * 1.2, count = 14, spread = 1.4, size = 0.25, life = 0.8 })
     end
 end)
 

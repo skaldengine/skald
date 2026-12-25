@@ -1,15 +1,12 @@
-//! Wolken: Rauschwürfel, Schattenkarte, Rundumbild und das Bild vor der Kamera.
 use super::super::{Ctx, pipes::F16};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
-/// Kante der Schattenkarte in Metern
 pub const SHADE_SIZE: f32 = 16_000.0;
 const SHADE: u32 = 256;
 const PANO: [u32; 2] = [256, 128];
-/// Kante der Würfel und des Lageplans
 const BIG: u32 = 128;
 const FINE: u32 = 32;
 const PLAN: u32 = 512;
@@ -25,17 +22,14 @@ pub struct Clouds {
     pub maps: Option<Maps>,
     pub view: Option<Sight>,
 }
-/// Was nicht von der Ausgabe abhängt
 pub struct Maps {
     pub big: Image,
     pub fine: Image,
     pub plan: Image,
     pub shade: Image,
     pub pano: Image,
-    /// Rauschen ist gerechnet
     ready: bool,
 }
-/// Bilder in der halben Ausgabe, die Strahlen in der Hälfte davon
 pub struct Sight {
     out: [u32; 2],
     size: [u32; 2],
@@ -43,7 +37,6 @@ pub struct Sight {
     rays_info: Image,
     pub join: [Image; 2],
     pub info: [Image; 2],
-    /// Noch ohne Verlauf
     fresh: bool,
 }
 #[repr(C)]
@@ -65,8 +58,6 @@ struct Noise {
     size: [u32; 3],
 }
 
-/// Mitte der Schattenkarte: wo der Blick entlang des Lichts die Ebene y = 0 trifft, auf ganze Zellen gerundet.
-/// `origin`: der Punkt, an dem die Zellen und die Wolken hängen
 pub fn shade_center(cam: Vec3, sun: Vec3, origin: Vec3) -> Vec2 {
     let cell = SHADE_SIZE / SHADE as f32;
     let from = Vec2::new(origin.x, origin.z);
@@ -126,7 +117,6 @@ impl Clouds {
         Ok(())
     }
 
-    /// Einmal das Rauschen, dann je Bild Schattenkarte und Rundumbild
     pub fn maps(&mut self, cmd: &Cmd, x: &Ctx) {
         let Some(m) = &mut self.maps else { return };
         if !m.ready {
@@ -139,7 +129,6 @@ impl Clouds {
             run(self.fine, &m.fine, [FINE; 3], [FINE / 4; 3]);
             run(self.plan, &m.plan, [PLAN, PLAN, 1], [PLAN / 8, PLAN / 8, 1]);
         }
-        // Ein Schnitt füllt beide ganz, sonst kommt reihum ein Teil dazu
         let all = !std::mem::replace(&mut m.ready, true);
         let run = |p: Pipe, i: &Image, size: [u32; 2]| {
             cmd.storage(&[i]);

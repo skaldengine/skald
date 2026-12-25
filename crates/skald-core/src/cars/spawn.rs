@@ -1,4 +1,3 @@
-//! Autos und Straße hinstellen.
 use super::{Garage, Vehicle, belts::Belts, cabin::Cabin, model_of, noise::Noise, parts::Part};
 use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result, ensure};
@@ -11,7 +10,6 @@ use skald_drive::{
 use std::sync::Arc;
 
 impl World {
-    /// Vor dem ersten Ding: Beläge und Straße
     pub(crate) fn open_garage(&mut self, a: &Assets) -> Result<()> {
         if self.scene.track.is_none() && self.scene.fleet.is_empty() && self.scene.traffic.is_none() {
             return Ok(());
@@ -36,7 +34,6 @@ impl World {
             streets: None,
             seed: self.rng.0,
         };
-        // Eine Straße des Landes steht schon da
         if let Some(d) = track.as_ref().map(|t| &t.road.desc).filter(|d| d.on_land()) {
             let here = self.scene.land.as_deref();
             ensure!(
@@ -64,7 +61,6 @@ impl World {
         self.garage = Some(Box::new(g));
         self.open_streets()
     }
-    /// Aus einem Ding ein Auto machen
     pub(crate) fn motorize(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         let name = d.car.as_deref().unwrap_or_default();
         let make = self
@@ -83,7 +79,6 @@ impl World {
             e.model = make.desc.model.clone();
         }
         e.roams = true;
-        // Leuchtendes am Auto selbst sind Anzeigen, die immer an sind
         if e.glow == 0.0 {
             e.glow = 1.0;
         }
@@ -106,7 +101,6 @@ impl World {
         let ends = [&make.desc.front, &make.desc.rear];
         let mut wheels = [0; 4];
         let mut calipers = [0; 4];
-        // Ein Motorrad rechnet je Achse mit zwei Hälften, zu sehen ist ein Rad
         for i in (0..4).filter(|i| make.desc.lean.is_none() || i % 2 == 0) {
             wheels[i] = extra(&ends[i / 2].wheel)?;
             calipers[i] = extra(&ends[i / 2].caliper)?;
@@ -159,7 +153,6 @@ impl World {
             ruts: [glam::Vec2::NAN; 4],
         };
         g.cars.insert(id, v);
-        // Räder stehen vom ersten Bild an richtig
         if let Some(mut g) = self.garage.take() {
             g.show(self);
             let fitted = g.cars.get(&id).map_or(Ok(()), |v| v.cabin.fit(self, &v.make.desc, &v.car));
@@ -171,7 +164,6 @@ impl World {
         }
         Ok(())
     }
-    /// Ein Auto verschwindet mit allem, was dazugehört
     pub(crate) fn scrap(&mut self, id: u32) {
         let Some(v) = self.garage.as_mut().and_then(|g| g.forget(id)) else { return };
         for t in v.things() {

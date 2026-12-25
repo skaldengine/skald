@@ -1,6 +1,3 @@
-// Einen Baum aus vielen Richtungen aufnehmen: Strahlen gegen seine Strahlennetze, in einer eigenen kleinen Welt. Je
-// Aufruf ein Bild des Bogens. `f` ist eine Abschrift der Rahmendaten, in der `instances` auf die Teile dieses Netzes
-// zeigt
 #include "portrait_types.slang"
 #include "rays.slang"
 
@@ -15,14 +12,12 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
-/// Strahlen je Kante eines Bildpunkts
 static const uint FINE = 4;
 
 struct Leaf {
     float3 color, n;
     float open, sss, laid, up, t;
 };
-/// Was dort als Erstes steht. t < 0: nichts
 Leaf leaf_at(Frame* f, float3 o, float3 d, float tmax, float foot) {
     Leaf l = {};
     l.t = -1;
@@ -44,7 +39,6 @@ Leaf leaf_at(Frame* f, float3 o, float3 d, float tmax, float foot) {
     Material mt = f->materials[i->materials[ix.w]];
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
     float3 p = a.pos * w.x + b.pos * w.y + c.pos * w.z, an = abs(a.normal);
-    // Wie hit_at in trace.slang
     float2 uv = (mt.flags & M_UV_A) != 0 ? a.uv * w.x + b.uv * w.y + c.uv * w.z
         : an.x > an.y && an.x > an.z     ? float2(p.z, -p.y)
         : an.y > an.z                    ? p.xz
@@ -56,12 +50,10 @@ Leaf leaf_at(Frame* f, float3 o, float3 d, float tmax, float foot) {
     }
     l.color *= lerp(.82, 1.18, vc.b);
     l.n = normalize(a.normal * w.x + b.normal * w.y + c.normal * w.z);
-    // Ein Blatt ohne eigene Rückseite behält seine Normale, auch von unten gesehen: so auch das Netz in material.slang
     if ((mt.flags & M_TWO_SIDED) != 0 && dot(l.n, d) > 0) l.n = -l.n;
     l.open = vc.r;
     l.sss = mt.sss;
     l.laid = vc.g;
-    // So weit zeigt es nach oben und ins Freie, wie `up` in foliage_snow
     l.up = saturate(l.n.y + (vc.r - 1) * .4);
     l.t = q.CommittedRayT();
     return l;
@@ -89,7 +81,6 @@ void bake(uint3 id: SV_DispatchThreadID) {
         snow += float2(l.laid, l.up);
     }
     float all = float(FINE * FINE);
-    // Speicherbilder kennen kein sRGB: hier von Hand
     float3 c = saturate(color / all);
     c = select(c <= .0031308, c * 12.92, 1.055 * pow(max(c, 1e-5), 1 / 2.4) - .055);
     uint2 at = uint2(pc.pic % PORTRAIT_SIDE, pc.pic / PORTRAIT_SIDE) * PORTRAIT_EDGE + id.xy;

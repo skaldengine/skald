@@ -1,32 +1,24 @@
-//! Wohin Wasser läuft: Senken auffüllen (Priority-Flood nach Barnes u. a. 2014), jedem Punkt seinen Abfluss geben und
-//! zählen, wie viel Land darüber liegt.
 use super::{Field, heap::Heap};
 use rayon::prelude::*;
 use std::collections::VecDeque;
 
 pub const NOWHERE: u32 = u32::MAX;
-/// Die acht Nachbarn mit ihrem Abstand
 pub(crate) const AROUND: [(isize, isize, f32); 8] = {
     const D: f32 = std::f32::consts::SQRT_2;
     [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, D), (-1, 1, D), (1, -1, D), (-1, -1, D)]
 };
 
 pub struct Flow {
-    /// Höhe mit vollen Senken: Von überall geht es bergab
     pub full: Vec<f32>,
-    /// Punkt, in den dieser abfließt, `NOWHERE` am Rand
     pub to: Vec<u32>,
-    /// Alle Punkte von unten nach oben: Abfluss immer vor Zufluss
     pub order: Vec<u32>,
 }
-/// Zahl, die sich ordnet wie die Höhe
 fn key(h: f32, i: u32) -> u64 {
     let b = h.to_bits() as i32;
     let o = (b ^ ((b >> 31) as u32 >> 1) as i32) as u32 ^ 0x8000_0000;
     (o as u64) << 32 | i as u64
 }
 
-/// `out`: Hier verlässt das Wasser das Land. Der Rand zählt immer dazu
 pub fn flood(f: &Field, out: impl Fn(usize) -> bool) -> Flow {
     let n = f.n;
     let mut full = f.v.clone();
@@ -42,7 +34,6 @@ pub fn flood(f: &Field, out: impl Fn(usize) -> bool) -> Flow {
             heap.push(key(full[i], i as u32));
         }
     }
-    // Ein Hauch Gefälle auf gefüllten Senken, damit das Wasser weiß, wohin
     let eps = f.step * 2e-5;
     loop {
         let c = match pit.pop_front() {
@@ -79,7 +70,6 @@ pub fn flood(f: &Field, out: impl Fn(usize) -> bool) -> Flow {
     flow
 }
 impl Flow {
-    /// Nicht dorthin, woher die Flut kam, sondern dorthin, wo es am steilsten hinuntergeht
     fn steepest(&mut self, n: usize) {
         let mut rank = vec![0u32; n * n];
         self.order.iter().enumerate().for_each(|(k, i)| rank[*i as usize] = k as u32);
@@ -96,7 +86,6 @@ impl Flow {
                     continue;
                 }
                 let k = b as usize * n + a as usize;
-                // Schräge Nachbarn sind mal näher, mal weiter: Auf glatten Hängen laufen sonst alle Bäche schnurgerade
                 let l = if l > 1.0 {
                     1.0 + (crate::noise::hash(a as i32, b as i32, i as u32) & 255) as f32 / 256.0
                 } else {
@@ -109,7 +98,6 @@ impl Flow {
             }
         });
     }
-    /// Land über jedem Punkt, in Punkten
     pub fn area(&self) -> Vec<f32> {
         let mut a = vec![1.0f32; self.to.len()];
         for i in self.order.iter().rev() {

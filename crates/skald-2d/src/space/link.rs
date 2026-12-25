@@ -1,21 +1,17 @@
-//! Gelenke zwischen losen Körpern, anderen Dingen und Stellen der Welt.
 use super::{Space, g, v};
 use crate::{JointDesc, JointKind};
 use anyhow::{Result, ensure};
 use glam::Vec2;
 use rapier2d::prelude::*;
 
-/// Ein Gelenk zwischen zwei Dingen
 #[derive(Clone)]
 pub(super) struct Link {
     pub desc: JointDesc,
     pub joint: ImpulseJointHandle,
     pub ids: [u32; 2],
-    /// Stelle der Welt, an der es hängt
     anchor: Option<RigidBodyHandle>,
 }
 impl Space {
-    /// `ids`: die beiden Dinge, das zweite 0 für eine Stelle der Welt
     pub fn join(&mut self, d: &JointDesc, ids: [u32; 2]) -> Result<()> {
         let a = self.all.get(&ids[0]);
         ensure!(a.is_some_and(|a| a.loose), "joint: '{}' is not a loose body", d.a);
@@ -72,29 +68,24 @@ impl Space {
         self.joints.push(Link { desc: d.clone(), joint, ids, anchor });
         Ok(())
     }
-    /// Gelenke dieses Dings lösen
     pub fn cut(&mut self, id: u32) {
         let all = std::mem::take(&mut self.joints).into_iter();
         let (gone, rest): (Vec<_>, Vec<_>) = all.partition(|j| j.ids.contains(&id));
         self.joints = rest;
         gone.into_iter().for_each(|j| self.loosen(j));
     }
-    /// Hält dieses Gelenk der Szene noch?
     pub fn holds(&self, d: &JointDesc) -> bool {
         self.joints.iter().any(|j| j.desc == *d)
     }
-    /// Nur dieses eine lösen
     pub fn release(&mut self, d: &JointDesc) {
         if let Some(i) = self.joints.iter().position(|j| j.desc == *d) {
             let j = self.joints.remove(i);
             self.loosen(j);
         }
     }
-    /// So viele Gelenke halten gerade
     pub fn joined(&self) -> usize {
         self.joints.len()
     }
-    /// Alle Gelenke lösen
     pub fn part(&mut self) {
         let all = std::mem::take(&mut self.joints);
         all.into_iter().for_each(|j| self.loosen(j));
@@ -105,7 +96,6 @@ impl Space {
             self.w.remove_body(a);
         }
     }
-    /// Enden aller Gelenke mit einem Bild
     pub fn lines(&self) -> impl Iterator<Item = (&JointDesc, Vec2, Vec2)> {
         self.joints.iter().filter(|j| !j.desc.sprite.is_empty()).filter_map(|l| {
             let (d, j) = (&l.desc, self.w.impulse_joints.get(l.joint)?);

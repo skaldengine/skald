@@ -1,4 +1,3 @@
-// Wellen und Strömung an einer Stelle der Oberfläche: Steigung aus den Wellenfeldern, Fließen aus der Simulation.
 #pragma once
 #include "math.slang"
 #include "water_types.slang"
@@ -8,7 +7,6 @@ struct Wave {
     float lap;
     float fold;
 };
-/// Steigung aller Wellenfelder an einer Stelle. Der Abstand bestimmt die Stufe, damit nichts flimmert
 Wave waves_at(float2 p, float px, float amount) {
     Wave w = {};
     float3 amp = float3(.050, .075, .085) * amount;
@@ -22,7 +20,6 @@ Wave waves_at(float2 p, float px, float amount) {
     }
     return w;
 }
-/// Nur die beiden feinen Felder, für das offene Meer. Alles Längere kommt dort aus dem Wind
 Wave waves_fine(float2 p, float px, float amount) {
     Wave w = {};
     float2 amp = float2(.075, .085) * amount;
@@ -36,21 +33,19 @@ Wave waves_fine(float2 p, float px, float amount) {
     }
     return w;
 }
-/// Fließendes Wasser: zwei versetzte Phasen, damit das Muster nicht zerrt
 Wave flow_waves(float2 p, float2 flow, float px, float amount) {
     float sp = length(flow);
     if (sp < .03) return waves_at(p, px, amount);
     float t = pc.f->time * .7, a = frac(t), b = frac(t + .5);
     float k = abs(a - .5) * 2;
     Wave u = waves_at(p - flow * (a - .5) / .7, px, amount), v = waves_at(p - flow * (b - .5) / .7 + 3.7, px, amount);
-    float q = 1 / sqrt(sq(k) + sq(1 - k)); // Mischen soll die Wellen nicht flacher machen
+    float q = 1 / sqrt(sq(k) + sq(1 - k));
     Wave w;
     w.slope = lerp(u.slope, v.slope, k) * q;
     w.lap = lerp(u.lap, v.lap, k) * q;
     w.fold = lerp(u.fold, v.fold, k);
     return w;
 }
-/// Strömung aus der Simulation: x, z, Schaum, Wasserhöhe; w des zweiten Werts: wie weit sie hier gilt
 float4 river_at(float2 xz, out float k) {
     k = 0;
     if (pc.s->river == NONE) return 0;

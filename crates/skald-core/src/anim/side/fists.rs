@@ -1,33 +1,21 @@
-//! Wie die Hände geschlossen sind: aus der Haltung, vom Skript verlangt, um etwas herum oder Finger für Finger aus
-//! einer Aufnahme.
 use super::{LOOSE, fingers};
 use crate::anim::math::damp;
 use glam::Quat;
 use skald_asset::motion::Hands;
 
-/// Was eine Hand gerade umfasst
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Grasp {
-    /// So weit geschlossen, 1 = Faust
     Fist(f32),
-    /// Etwas Rundes mit diesem Radius, Meter bei Größe 1: Die Finger legen sich darum
     Round(f32),
 }
-/// Wie weit die Hände geschlossen sind: 0 = gestreckt, 0,35 = locker, 1 = Faust. Links und rechts
 #[derive(Clone, Debug)]
 pub struct Fists {
-    /// Vom Skript verlangt, geht vor
     pub own: [Option<f32>; 2],
-    /// Hält das, und wie viele Bilder das noch gilt
     held: [(Option<Grasp>, u8); 2],
-    /// Wie sehr die Finger um etwas Rundes liegen, 0..1, und dessen Radius
     pub(in crate::anim) wrap: [(f32, f32); 2],
-    /// Aus der Haltung
     pub(in crate::anim) pose: [f32; 2],
     pub(in crate::anim) now: [f32; 2],
-    /// Wie sehr das Skript gerade den einen Knochen für alle Finger führt, 0..1
     pub(in crate::anim) led: [f32; 2],
-    /// Einzelne Finger der Haltung in den Achsen dieser Figur, und wie sie gezeigt werden
     pub(in crate::anim) taken: Hands,
     shown: Hands,
 }
@@ -46,30 +34,24 @@ impl Default for Fists {
     }
 }
 impl Fists {
-    /// Etwas liegt in der Hand. Gilt für die nächsten Haltungen, danach wieder sagen
     pub fn hold(&mut self, k: usize, what: Grasp) {
         self.held[k] = (Some(what), 3);
     }
-    /// Radius dessen, was sie gerade hält, Meter bei Größe 1
     pub(in crate::anim) fn round(&self, k: usize) -> Option<f32> {
         match self.held[k] {
             (Some(Grasp::Round(r)), 1..) => Some(r),
             _ => None,
         }
     }
-    /// Krümmung des einen Knochens für alle Finger um etwas mit Radius `r` bei Größe 1, Bogenmaß
     pub(in crate::anim) fn around(r: f32) -> f32 {
         (fingers::shut(r) - LOOSE) * 1.2
     }
-    /// Krümmung der Finger einer Haltung in Bogenmaß als Schluss der Hand
     pub(in crate::anim) fn from_bend(rad: f32) -> f32 {
         (LOOSE + rad / 1.2).clamp(0.0, 1.0)
     }
-    /// Krümmung der Finger, wie Aufnahmen sie kennen, Bogenmaß
     pub(in crate::anim) fn bent(&self, k: usize) -> f32 {
         (self.pose[k] - LOOSE) * 1.2
     }
-    /// Aus der Aufnahme, soweit sie diese Hand kennt, sonst `bent`
     pub(in crate::anim) fn taken(&self, bent: Quat, k: usize, own: impl Fn(&[Quat]) -> Quat) -> Quat {
         match self.shown.known[k] {
             w if w > 0.001 => bent.slerp(own(&self.shown.rot), w),
@@ -79,15 +61,12 @@ impl Fists {
     pub(in crate::anim) fn busy(&self) -> bool {
         self.own.iter().any(Option::is_some) || self.led.iter().any(|l| *l > 0.0)
     }
-    /// `u`: Größe der Figur gegen einen Menschen von 1,80 m
     pub(in crate::anim) fn step(&mut self, dt: f32, u: f32) {
-        // Ein Wechsel der Aufnahme springt nicht, eine schnelle Hand bleibt schnell
         let near = damp(38.0, dt);
         let on = [0, 1].map(|k| if self.own[k].is_some() { 0.0 } else { self.taken.known[k] });
         let last = self.shown.known;
         self.taken.known = [1.0; 2];
         self.shown.blend(&self.taken, on.map(|w| w * near));
-        // Gilt für ein Bild
         self.taken.known = [0.0; 2];
         self.shown.known = [0, 1].map(|k| last[k] + (on[k] - last[k]) * near);
         for k in 0..2 {

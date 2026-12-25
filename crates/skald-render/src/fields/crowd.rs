@@ -1,5 +1,3 @@
-//! Menschenmengen und Schwärme: ein Feld, dessen Kopien gehen. Die CPU sagt nur bei jedem Schritt der Simulation, woher
-//! und wohin, alles dazwischen rechnet die Karte. Strahlen sehen davon nichts: Hierher gehört nur, was weit weg ist.
 use super::{
     BLOCK,
     kinds::{bare, widest},
@@ -17,47 +15,36 @@ use glam::Vec3;
 use skald_gpu::{Buffer, Cmd};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// So viele passen höchstens hinein
 pub const MOST_WALKERS: usize = 1 << 17;
 
-/// Eine Kopie auf dem Weg von `a` nach `b`. Gegenstück: `Walker` in shaders/geometry_lists.slang
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct Walker {
     a: [f32; 3],
-    /// Stelle im Kreis der Posen bei `a`, in Runden
     phase: f32,
     b: [f32; 3],
-    /// Runden bis `b`
     pace: f32,
-    /// Blickrichtung bei `a` und `b`, 65536 ist eine Drehung
     yaw: [i16; 2],
     scale: f32,
     gait: u16,
     variation: u16,
     tint: u32,
 }
-/// Posen, die einander ablösen. Gegenstück: `Gait` in shaders/geometry_lists.slang
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct Gait {
-    /// Erste in [`Crowd::models`] und wie viele
     pub first: u32,
     pub count: u32,
-    /// Runden je Sekunde für alle, die stehen
     pub rate: f32,
     pub pad: u32,
 }
-/// Ein Modell und die Materialien, die es statt seiner eigenen trägt
 #[derive(Clone, Debug, Default)]
 pub struct Dress {
     pub model: String,
     pub paint: Option<Arc<BTreeMap<String, String>>>,
 }
-/// Ort und Blickrichtung in Grad
 pub type Spot = (Vec3, f32);
 impl Walker {
-    /// `phase`: Runde bei `a` und wie viele bis `b` dazukommen
     pub fn new(a: Spot, b: Spot, scale: f32, gait: usize, phase: (f32, f32)) -> Self {
         let yaw = |d: f32| (d / 360.0 * 65536.0).round() as i64 as i16;
         Self {
@@ -81,7 +68,6 @@ impl Walker {
         let ends = || some.iter().flat_map(|w| [Vec3::from(w.a), Vec3::from(w.b)]);
         let (lo, hi) = ends().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
         let c = (lo + hi) * 0.5;
-        // Das vorige Bild kann vor `a` liegen
         let far = |w: &Self| {
             let (a, b) = (Vec3::from(w.a), Vec3::from(w.b));
             c.distance(a).max(c.distance(b)) + a.distance(b) + reach * w.scale
@@ -89,36 +75,29 @@ impl Walker {
         [c.x, c.y, c.z, some.iter().map(far).fold(0.0, f32::max) * 1.0001]
     }
 }
-/// Wer im Bild unterwegs ist. Bis auf die letzten drei Werte gilt alles für einen ganzen Schritt der Simulation
 #[derive(Clone, Debug, Default)]
 pub struct Crowd {
     walkers: Arc<Vec<Walker>>,
     blocks: Arc<Vec<[f32; 4]>>,
     gaits: Arc<Vec<Gait>>,
     models: Arc<Vec<Dress>>,
-    /// Eindeutig, so lange das Programm läuft
     version: u64,
     looks: u64,
-    /// Anteil des Wegs von `a` nach `b`, in diesem Bild und im vorigen
     part: f32,
     was: f32,
-    /// Uhr für alle, die stehen
     time: f32,
 }
 impl Crowd {
     pub fn new(gaits: Vec<Gait>, models: Vec<Dress>) -> Self {
         Self { gaits: gaits.into(), models: models.into(), looks: next(), ..Default::default() }
     }
-    /// Der nächste Schritt. `reach`: Halbmesser des größten Modells um seinen Ursprung
     pub fn fill(&mut self, walkers: Vec<Walker>, reach: f32) {
         self.blocks = walkers.chunks(BLOCK).map(|w| Walker::ball(w, reach)).collect::<Vec<_>>().into();
         (self.walkers, self.version) = (walkers.into(), next());
     }
-    /// In diesem Bild: Anteil des Schritts, der hinter allen liegt, derselbe im vorigen Bild, Sekunden der Uhr
     pub fn at(&self, part: f32, was: f32, time: f32) -> Self {
         Self { part, was, time, ..self.clone() }
     }
-    /// Was darin vorkommen kann
     pub(crate) fn dresses(&self) -> &[Dress] {
         &self.models
     }
@@ -130,20 +109,15 @@ impl Crowd {
     }
 }
 
-/// Dieselbe Menge auf der Karte
 pub(super) struct Herd {
     buf: Buffer,
-    /// Platz für so viele, dahinter stehen die Blöcke
     room: usize,
     version: u64,
     kinds: Vec<KindGpu>,
-    /// Materialtabellen aller, die nicht ihre eigenen tragen, hintereinander
     paints: Vec<u32>,
-    /// Wofür beide gelten: Aussehen, geladene Netze und Materialien
     key: (u64, u64, u32),
 }
 impl Herd {
-    /// Nachtragen, was neu ist. Zurück kommt das Feld für die Shader mit der Zahl seiner Blöcke
     pub fn follow(slot: &mut Option<Self>, cmd: &Cmd, res: &Resources, c: Option<&Crowd>) -> Result<Option<FieldGpu>> {
         let Some(c) = c.filter(|c| !c.is_empty()) else {
             *slot = None;
@@ -186,7 +160,6 @@ impl Herd {
         }))
     }
 }
-/// Was an den Materialien eigen ist, die ein Modell hier trägt
 pub(super) fn owned(res: &Resources, d: &Dress) -> Owned {
     let m = res.mesh_ids.get(&d.model).map(|i| &res.meshes[*i as usize]);
     m.map_or_else(Default::default, |m| res.owned(res.worn(&m.material_names, d.paint.as_deref())))
@@ -195,7 +168,6 @@ fn kind(res: &Resources, d: &Dress, paints: &mut Vec<u32>) -> KindGpu {
     let mut k = bare(res, &d.model);
     if let (Some(p), Some(m)) = (&d.paint, res.meshes.get(k.mesh as usize)) {
         k.paint = paints.len() as u32 + 1;
-        // Darunter kann etwas Ausgeschnittenes sein, dann sieht der Shader je Teil nach
         let own = owned(res, d);
         k.flags = k.flags & !(I_OWN | I_MOVED | I_PIERCED) | I_CUT | flags(own);
         k.reach = own.reach;

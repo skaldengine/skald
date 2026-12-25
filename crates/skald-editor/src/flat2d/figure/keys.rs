@@ -1,16 +1,11 @@
-//! Schlüssel einer Bewegung: Listen aus Sekunde und Wert, wie sie im Text stehen.
 use crate::inspector::value::tidy;
 use skald_edit::{Value, json};
 
-/// Näher zusammen meinen zwei Sekunden dieselbe
 pub const NEAR: f32 = 0.015;
 
-/// Auf Hundertstel
 pub fn round(t: f32) -> f32 {
     (t * 100.0).round() / 100.0
 }
-/// `v` bei `t` setzen. Der erste Schlüssel eines Knochens später als 0 bekommt einen davor, in dem er noch still steht:
-/// Mit nur einem stünde er die ganze Zeit so
 pub fn with(old: &[(f32, f32)], t: f32, v: f32, secs: f32) -> Vec<(f32, f32)> {
     let t = round(t).min(secs);
     let mut all = old.to_vec();
@@ -26,11 +21,9 @@ pub fn with(old: &[(f32, f32)], t: f32, v: f32, secs: f32) -> Vec<(f32, f32)> {
 pub fn text(all: &[(f32, f32)]) -> Vec<Value> {
     all.iter().map(|k| json!([tidy(k.0 as f64), tidy(k.1 as f64)])).collect()
 }
-/// Sekunde eines Schlüssels im Text
 pub fn time(k: &Value) -> f32 {
     k[0].as_f64().unwrap_or(0.0) as f32
 }
-/// Schlüssel `nr` auf `t` schieben, höchstens bis zu seinen Nachbarn. `None`: Dort ist er schon
 pub fn moved(all: &[Value], nr: usize, t: f32, secs: f32) -> Option<Vec<Value>> {
     let lo = nr.checked_sub(1).map_or(0.0, |i| time(&all[i]) + 0.01);
     let hi = all.get(nr + 1).map_or(secs, |k| time(k) - 0.01);
@@ -53,7 +46,6 @@ mod tests {
         let two = [(0.0, 1.0), (0.5, 2.0)];
         assert_eq!(with(&two, 0.251, 9.0, 1.0), [(0.0, 1.0), (0.25, 9.0), (0.5, 2.0)]);
         assert_eq!(with(&two, 0.51, 9.0, 1.0), [(0.0, 1.0), (0.5, 9.0)]);
-        // Nie hinter dem Ende
         assert_eq!(with(&two, 0.846, 9.0, 0.846)[2].0, 0.846);
     }
     #[test]

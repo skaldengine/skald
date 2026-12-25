@@ -1,9 +1,6 @@
-//! Die Textdateien von Godot (`.tscn`, `.tres`): Abschnitte in eckigen Klammern, darunter Zeilen `name = wert`. So steht
-//! es in der Anleitung von Godot unter „TSCN file format“.
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashMap;
 
-/// So tief dürfen Werte ineinanderstecken
 const DEEP: usize = 64;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -13,7 +10,6 @@ pub enum Value {
     Number(f64),
     Text(String),
     List(Vec<Value>),
-    /// `Vector3(1, 2, 3)`, `ExtResource("1_a")`, auch Wörterbücher mit leerem Namen
     Call(String, Vec<Value>),
 }
 impl Value {
@@ -23,7 +19,6 @@ impl Value {
     pub fn text(&self) -> Option<&str> {
         if let Self::Text(s) = self { Some(s) } else { None }
     }
-    /// Die Zahlen hinter einem Namen wie `Vector3`
     pub fn numbers<const N: usize>(&self) -> Option<[f32; N]> {
         let Self::Call(_, v) = self else { return None };
         let mut out = [0.0; N];
@@ -32,7 +27,6 @@ impl Value {
         }
         (v.len() >= N).then_some(out)
     }
-    /// Verweis auf etwas anderes: ob es in einer eigenen Datei steht, und seine Nummer
     pub fn link(&self) -> Option<(bool, String)> {
         let Self::Call(n, v) = self else { return None };
         let id = match v.first()? {
@@ -47,7 +41,6 @@ impl Value {
         }
     }
 }
-/// Ein Abschnitt: `[tag key=value …]` und die Zeilen darunter
 #[derive(Default, Debug)]
 pub struct Part {
     pub tag: String,
@@ -92,7 +85,6 @@ impl Reader<'_> {
         self.at += c.len_utf8();
         Some(c)
     }
-    /// Leeres und Bemerkungen
     fn space(&mut self) {
         while let Some(c) = self.peek() {
             if c == ';' {
@@ -116,7 +108,6 @@ impl Reader<'_> {
         ensure!(self.eat(c), "'{c}' is missing");
         Ok(())
     }
-    /// Zeichen, solange `ok` gilt
     fn word(&mut self, ok: impl Fn(char) -> bool) -> String {
         let from = self.at;
         while self.peek().is_some_and(&ok) {
@@ -178,19 +169,16 @@ impl Reader<'_> {
             "inf" | "inf_neg" | "nan" => return Ok(Value::Number(f64::INFINITY)),
             _ => {}
         }
-        // `Array[ExtResource("1")]([…])`: Die Art der Einträge ist hier gleich
         if self.peek() == Some('[') {
             self.next();
             self.list(']', deep)?;
         }
-        // Ohne Leeres davor: In der nächsten Zeile beginnt vielleicht schon ein neuer Abschnitt
         if self.peek() != Some('(') {
             return Ok(Value::Call(n, vec![]));
         }
         self.next();
         Ok(Value::Call(n, self.list(')', deep)?))
     }
-    /// Werte bis `end`. Bei `name: wert` zählt nur der Wert
     fn list(&mut self, end: char, deep: usize) -> Result<Vec<Value>> {
         let mut out = vec![];
         while !self.eat(end) {

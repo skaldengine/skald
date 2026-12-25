@@ -1,31 +1,21 @@
-//! Ein Bruch für andere: Es zählt nur, welche Bindungen gerissen sind, welche klaffen und was noch am Boden hält. Wie
-//! die Stücke dann fliegen, rechnet jeder selbst.
 use super::{NONE, Smash, Tear, debris::KEEP, gape::OPEN, hurt_of, levels, weaker};
 use crate::world::World;
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
-/// Zustand eines zerbrochenen Dings
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Broken {
-    /// Ein Bit je Bindung, 1 = gerissen. Leer: Es ist ganz
     pub torn: Vec<u8>,
-    /// Was hält, aber klafft: Bindung und wie weit von 1 bis 15. Nach Bindung geordnet
     pub open: Vec<(u32, u8)>,
-    /// Steht noch etwas: Stücke am Fuß, unter denen nichts mehr ist. Aufsteigend
     pub bare: Vec<u32>,
-    /// Nichts davon steht mehr
     pub fallen: bool,
-    /// Nur im Spielstand: lose Klumpen in Ruhe, jeder mit seinem ersten Stück und wo er liegt. Nach Stück geordnet
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub lies: Vec<(u32, Vec3, Quat)>,
 }
 impl Broken {
-    /// Das Ding gibt es nicht mehr
     pub const GONE: Self =
         Self { torn: Vec::new(), open: Vec::new(), bare: Vec::new(), fallen: true, lies: Vec::new() };
-    /// Nicht einmal ein Riss
     pub fn is_whole(&self) -> bool {
         self.torn.is_empty() && self.open.is_empty()
     }
@@ -34,7 +24,6 @@ impl Broken {
     }
 }
 impl World {
-    /// `None`: Dieses Ding gibt es nicht
     pub fn broken(&self, id: u32) -> Option<Broken> {
         self.get(id)?;
         let Some(w) = self.wrecks.list.get(&id) else {
@@ -52,8 +41,6 @@ impl World {
         let bare = lost.map(|k| k as u32).collect();
         Some(Broken { torn, open, bare, fallen, lies: vec![] })
     }
-    /// Wo die Trümmer eines Dings liegen, die ein Spielstand sich merkt: die eines Bauwerks und schwere. Was noch rollt
-    /// oder schon verschwindet, gehört nicht dazu
     pub(crate) fn rubble(&self, id: u32) -> Vec<(u32, Vec3, Quat)> {
         let Some(w) = self.wrecks.list.get(&id) else { return vec![] };
         let mut kg = vec![0.0; w.clumps.len()];
@@ -72,16 +59,12 @@ impl World {
         all.sort_unstable_by_key(|l| l.0);
         all
     }
-    /// Hier dasselbe brechen lassen. `hit`: Ort und Stoß des Schlags. `late`: Es geschah vor langer Zeit, zu sehen ist
-    /// nur noch, was steht
     pub fn break_like(&mut self, id: u32, b: &Broken, hit: Option<(Vec3, Vec3)>, late: bool) {
         if b.torn.is_empty() {
             return self.crack_like(id, b, late);
         }
-        // Ein anderes Modell oder ein Ding, das hier nicht brechen kann
         let count = self.breakable(id).map(|s| s.bonds.len());
         let Some(count) = count.filter(|n| n.div_ceil(8) == b.torn.len()) else { return };
-        // Hier ist mehr gerissen als dort: Es wurde geflickt und brach gleich noch einmal
         let hold = |w: &super::Wreck| w.bonds.iter().filter(|x| !b.tore(x.of)).count();
         if self.wrecks.list.get(&id).is_some_and(|w| hold(w) < (0..count as u32).filter(|k| !b.tore(*k)).count()) {
             self.make_whole(id);
@@ -134,7 +117,6 @@ impl World {
             self.tell_break(id, &tears);
         }
     }
-    /// Es ist ganz oder hat nur Risse
     fn crack_like(&mut self, id: u32, b: &Broken, late: bool) {
         let old = self.wrecks.dents.remove(&id).unwrap_or_default();
         self.make_whole(id);
@@ -155,7 +137,6 @@ impl World {
             self.tell_crack(id, &open);
         }
     }
-    /// Lose Klumpen dorthin legen, wo sie schon lagen, und andere kleine sofort wegräumen
     fn sweep(&mut self, id: u32, lies: &[(u32, Vec3, Quat)]) {
         let Some(w) = self.wrecks.list.get_mut(&id) else { return };
         w.fall = Default::default();

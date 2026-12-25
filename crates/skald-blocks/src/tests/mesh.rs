@@ -1,4 +1,3 @@
-//! Netze und welche davon zu sehen sind.
 use super::{FLAT, HILLS, cell, stand};
 use crate::{
     Key,
@@ -12,7 +11,6 @@ fn a_flat_world_is_one_square_per_piece() {
     let s = stand(FLAT);
     let top = Key::of(IVec3::new(0, 32, 0));
     let n = net(&s, top);
-    // Eine Fläche oben. Am Rand steht nebenan dasselbe
     assert_eq!(n.quads.len(), 1 + 4, "the ground and four skirts: {:?}", n.quads);
     let up = n.quads.iter().find(|q| q.side == 3).unwrap();
     assert_eq!(up.open, [255; 4]);
@@ -27,7 +25,6 @@ fn a_block_on_the_ground_darkens_its_corners() {
     let n = net(&s, Key::of(IVec3::new(8, 33, 8)));
     let up: Vec<_> = n.quads.iter().filter(|q| q.side == 3).collect();
     assert!(up.iter().any(|q| q.open.iter().any(|o| *o < 255)));
-    // Zusammen immer noch die ganze Fläche
     let area: f32 = up.iter().map(|q| (q.at[1] - q.at[0]).cross(q.at[3] - q.at[0]).length()).sum();
     assert!((area - 1024.0).abs() < 2.0, "{area}");
     for q in &n.quads {
@@ -42,7 +39,6 @@ fn glass_hides_nothing() {
     s.set(IVec3::new(9, 33, 8), cell(&s, "glass"));
     let n = net(&s, Key::of(IVec3::new(8, 33, 8)));
     let glass = s.maker.stock.materials.iter().position(|m| m == "glass").unwrap() as u16;
-    // Ein Kasten von zwei Blöcken: keine Scheibe in der Mitte
     assert_eq!(n.quads.iter().filter(|q| q.material == glass && (q.side == 0 || q.side == 1)).count(), 2);
 }
 #[test]

@@ -1,25 +1,19 @@
-//! `[sound] bodies = true`: Bewegliche Dinge klingen von selbst. Ein Ruck ist ein Aufprall, wer liegt und sich dreht,
-//! rollt, wer liegt und sich nicht dreht, rutscht.
 use super::{Audio, item::Owner};
 use crate::world::{LOOSE, Ring, World};
 use glam::{Quat, Vec3};
 use skald_sound::synth;
 use std::collections::BTreeMap;
 
-/// Weiter weg achtet niemand darauf (m)
 const NEAR: f32 = 45.0;
-/// So viel Tempo muss auf einen Schlag weg sein (m/s)
 const KNOCK: f32 = 0.7;
 
 struct Moving {
     pos: Vec3,
     rot: Quat,
     speed: Vec3,
-    /// So lange klingt kein neuer Aufprall
     rest: f32,
     rolls: bool,
     fresh: bool,
-    /// Liegt seit so vielen Sekunden auf etwas
     lies: f32,
 }
 #[derive(Default)]
@@ -31,9 +25,7 @@ impl Bodies {
 }
 impl Audio {
     pub(super) fn run_bodies(&mut self, w: &World, _: f32) {
-        // Die Welt kann stehen oder in Zeitlupe laufen
         if !w.scene.sound.bodies || w.dt < 1e-5 {
-            // Was rollte, steht jetzt, und mit ihm sein Geräusch
             for (id, m) in self.bodies.0.iter_mut().filter(|b| b.1.rolls) {
                 m.rolls = false;
                 let own = Owner::Body(*id);
@@ -66,14 +58,12 @@ impl Audio {
             let turn = m.rot.angle_between(e.rot) / w.dt;
             let knock = (v - m.speed - Vec3::NEG_Y * 9.81 * w.dt).length();
             (m.pos, m.rot, m.rest) = (e.pos, e.rot, m.rest - w.dt);
-            // Hingestellt oder versetzt ist kein Stoß
             let odd = std::mem::take(&mut m.fresh) || v.length() > 80.0;
             m.speed = if odd { Vec3::ZERO } else { v };
             if odd {
                 continue;
             }
             let mass = e.body.as_ref().map_or(1.0, |b| b.mass);
-            // Woraus es ist, fragt nur, wer klingt: Der Name kostet, und die meisten Dinge liegen still
             let own = || w.matter(e.id, e.pos);
             if knock > KNOCK && m.rest <= 0.0 {
                 m.rest = 0.07;

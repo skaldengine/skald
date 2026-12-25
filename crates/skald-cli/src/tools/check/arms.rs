@@ -1,4 +1,3 @@
-//! Waffen, Fähigkeiten und Partien: falsche Schlüssel, fehlende Modelle und Klänge.
 use super::{Errors, sounds::Sounds};
 use crate::engine::idle;
 use anyhow::{Context, Result};

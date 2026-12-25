@@ -1,5 +1,3 @@
-//! Bilder lesen, wie Modelle sie mitbringen: PNG, JPEG, WebP, TGA, BMP und die für die Grafikkarte gepackten DDS und
-//! KTX2 mit und ohne Basis. Es zählt der Inhalt, nicht der Name. Vom gepackten Bild gilt die größte Stufe.
 mod blocks;
 mod dds;
 mod ktx;
@@ -9,10 +7,8 @@ use anyhow::{Context, Result, bail, ensure};
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 use std::io::Cursor;
 
-/// Größte Kante. Mehr legt auch keine Textur im Spiel ab
 const EDGE: u32 = 16384;
 
-/// Ein Bild auspacken. Der Name hilft nur bei TGA, das keinen eigenen Anfang hat
 pub fn read(b: &[u8], name: &str) -> Result<RgbaImage> {
     let end = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
     if b.starts_with(b"DDS ") {
@@ -37,13 +33,11 @@ pub fn read(b: &[u8], name: &str) -> Result<RgbaImage> {
     ensure!(r.format().is_some(), "it is none of PNG, JPEG, WebP, TGA, BMP, DDS and KTX2");
     let mut most = Limits::default();
     (most.max_image_width, most.max_image_height) = (Some(EDGE), Some(EDGE));
-    // Ein Bild mit 16 Bit je Farbe in voller Größe
     most.max_alloc = Some(EDGE as u64 * EDGE as u64 * 8);
     r.limits(most);
     Ok(r.decode().context("it is damaged")?.into_rgba8())
 }
 
-/// Maße aus einer Datei gelten erst nach dieser Prüfung
 fn size(w: u32, h: u32) -> Result<(usize, usize)> {
     ensure!(w > 0 && h > 0, "it has no pixels");
     ensure!(w <= EDGE && h <= EDGE, "it has {w} x {h} pixels, more than {EDGE} x {EDGE}. Save it smaller");
