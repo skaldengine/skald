@@ -27,7 +27,7 @@ def head(tokens, i):
             i += 1
         elif tokens[i][3] == "#" and tokens[i + 1][3] == "[":
             end = match(tokens, i + 1)
-            attrs.append([t[3] for t in tokens[i:end]])
+            attrs.append(([t[3] for t in tokens[i:end]], tokens[i][1], tokens[end - 2][1]))
             i = end
         else:
             break
@@ -53,7 +53,7 @@ def quote(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def attribute(role, docs):
+def attribute(role, docs, attrs):
     name, short, long = {
         "command": ("command", "about", "long_about"),
         "arg": ("arg", "help", "long_help"),
@@ -61,11 +61,17 @@ def attribute(role, docs):
     }[role]
     a, b = said(docs)
     more = f", {long} = {quote(b)}" if b and long else ""
-    return f"#[{name}({short} = {quote(a)}{more})]"
+    own = f"{short} = {quote(a)}{more}"
+    for words, start, close in attrs:
+        if words[2] == name:
+            if {short, long} & set(words):
+                raise ValueError(f"{words} says {short} beside a doc comment")
+            return close, ("" if words[-3] == "," else ", ") + own
+    return None, f"#[{name}({own})]"
 
 
 def field_role(attrs):
-    words = [w for a in attrs if a[2] in ("arg", "command", "clap", "group") for w in a[3:]]
+    words = [w for a, _, _ in attrs if a[2] in ("arg", "command", "clap", "group") for w in a[3:]]
     return None if {"flatten", "subcommand", "skip", "external_subcommand"} & set(words) else "arg"
 
 
@@ -76,7 +82,7 @@ def members(tokens, i, end, role, edits):
             break
         its = field_role(attrs) if role == "arg" else role
         if docs:
-            edits.append((docs, attribute(its, docs) if its else None))
+            edits.append((docs, attribute(its, docs, attrs) if its else None))
         while i < end and tokens[i][3] != ",":
             if tokens[i][3] == "{":
                 stop = match(tokens, i)
@@ -106,12 +112,12 @@ def convert(text):
     tokens, edits, i = solid(text), [], 0
     while i < len(tokens):
         docs, attrs, after = head(tokens, i)
-        kinds = {w for a in attrs if a[2] == "derive" for w in a[3:]} & CLAP
+        kinds = {w for a, _, _ in attrs if a[2] == "derive" for w in a[3:]} & CLAP
         if not kinds:
             i = max(after, i + 1)
             continue
         if docs:
-            edits.append((docs, None if kinds == {"ValueEnum"} else attribute("command", docs)))
+            edits.append((docs, None if kinds == {"ValueEnum"} else attribute("command", docs, attrs)))
         i, what = after, None
         while tokens[i][3] not in ("{", ";"):
             what = tokens[i][3] if tokens[i][3] in ("struct", "enum") else what
@@ -125,12 +131,15 @@ def convert(text):
 
 
 def put(text, edits):
-    for docs, new in reversed(edits):
-        for n, (_, a, b, _) in reversed(list(enumerate(docs))):
-            if new and n == 0:
-                text = text[:a] + new + text[b:]
+    out = []
+    for docs, new in edits:
+        for n, (_, a, b, _) in enumerate(docs):
+            if new and new[0] is None and n == 0:
+                out.append((a, b, new[1]))
             else:
-                start = text.rfind("\n", 0, a) + 1
-                stop = text.find("\n", b) + 1
-                text = text[:start] + text[stop:]
+                out.append((text.rfind("\n", 0, a) + 1, text.find("\n", b) + 1, ""))
+        if new and new[0]:
+            out.append((new[0], new[0], new[1]))
+    for a, b, new in sorted(out, reverse=True):
+        text = text[:a] + new + text[b:]
     return text
