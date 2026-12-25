@@ -29,7 +29,7 @@ impl Passes {
         self.water.shift(Vec2::new(by.x, by.z));
         self.glass.shift();
         self.weather.shift(Vec2::new(by.x, by.z));
-        self.contact.shift();
+        self.rays.iter_mut().for_each(|r| r.contact.shift());
         self.lamps.shift(by);
     }
 }

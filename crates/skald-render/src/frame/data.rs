@@ -22,8 +22,10 @@ impl Renderer {
         let at = [eye.pos, d.sun_dir.into(), self.origin];
         let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
         d.air = cmd.data(&[air]);
-        d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
-        d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
+        if let Some(r) = &self.passes.rays {
+            d.indirect = r.indirect.data(cmd, v, eye.pos, self.n);
+            d.contact = r.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
+        }
         d.time = v.time;
         d.dt = self.last.passed(v);
         d.debug = v.debug;

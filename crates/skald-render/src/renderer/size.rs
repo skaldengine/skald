@@ -7,8 +7,8 @@ impl Renderer {
     /// Zwischenbilder an Ausgabe, Renderauflösung und Inhalt der Szene anpassen. `more`: Gibt es Wasser, gibt es Glas?
     /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
     pub(super) fn resize(&mut self, out: [u32; 2], more: [bool; 2], live: bool) -> Result<()> {
-        let (scale, method) = (self.quality.scale, Method::of(&self.upscaling.name));
-        let (want, wide) = (|more| Want::new(out, more, scale, method, true), self.hdr.is_some());
+        let (scale, method, rays) = (self.quality.scale, Method::of(&self.upscaling.name), self.passes.rays.is_some());
+        let (want, wide) = (|more| Want::new(out, more, scale, method, rays), self.hdr.is_some());
         let Some(t) = self.t.as_mut().filter(|t| t.out == out && t.full.wide == wide) else {
             self.gpu.wait_idle();
             self.t.take().into_iter().for_each(|t| t.free(&self.gpu));

@@ -161,7 +161,6 @@ impl Geometry {
         }
         pl.wake(self.own.filter(|_| large).map(|o| o[2]).into_iter())
     }
-
     /// Das Spiel hat Aufkleber mit eigenem Shader
     pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.stuck.is_none() {

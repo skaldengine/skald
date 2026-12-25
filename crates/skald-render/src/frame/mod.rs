@@ -120,7 +120,10 @@ impl Renderer {
         }
         let timing = skald_work::enter("table");
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
-        let hairy = self.passes.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?;
+        let hairy = match &mut self.passes.rays {
+            Some(r) => r.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?,
+            None => Default::default(),
+        };
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
@@ -138,7 +141,9 @@ impl Renderer {
             rays::things(&mut self.res, &eye, things, &skins, &mut lists, now);
         }
         let (inst, rays) = (&lists.table, &mut lists.rays);
-        self.passes.bend.choose(&self.gpu, &self.res, &eye, rays, now)?;
+        if let Some(r) = &mut self.passes.rays {
+            r.bend.choose(&self.gpu, &self.res, &eye, rays, now)?;
+        }
         {
             part!("copies");
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
@@ -153,15 +158,21 @@ impl Renderer {
             let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
             (fields, table, rows)
         };
-        self.passes.world.make_room(&self.gpu, &self.res, &skins, rays)?;
+        if let Some(r) = &mut self.passes.rays {
+            r.world.make_room(&self.gpu, &self.res, &skins, rays)?;
+        }
         drop(timing);
         let (off, cached) = (self.off(), self.quality.gi && self.quality.cache);
         self.passes.tracks.map.follow(v, eye.pos, (self.trail_fresh, self.last.passed(v)), off);
-        self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
+        if let Some(r) = &mut self.passes.rays {
+            r.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
+        }
         self.passes.water.follow(cmd, v, cur)?;
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
-        self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
+        if let Some(r) = &mut self.passes.rays {
+            r.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
+        }
         if own.shown() || fields.own {
             self.passes.geometry.sieve.allow_own(&self.gpu, t.res)?;
         }
@@ -174,22 +185,25 @@ impl Renderer {
         };
         let stuck = !v.decals.is_empty() || has.stuck;
         let sticky = stuck && self.res.own.stickers() && self.res.sticky(v, things);
-        data.clear_world = self.passes.world.clear();
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
         data.grids = self.passes.compute.addr();
         data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
         data.thin = has.thin as u32;
-        data.hair = self.passes.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
+        if let Some(r) = &mut self.passes.rays {
+            data.clear_world = r.world.clear();
+            data.hair = r.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
+        }
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let far = self.portraits.far(cmd, self.fields.near.sight());
         self.portraits.record(cmd, &self.pipelines, &self.passes.geometry.far, &self.res, &data)?;
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
-        let skin = self.passes.skin.tex(t, has.flesh);
+        let skin = self.passes.rays.as_ref().map_or(u32::MAX, |r| r.skin.tex(t, has.flesh));
         let (tests, f, expo) = (data.off(), cmd.data(&[data]), self.passes.post.develop.expo.addr);
         let (pl, last, looks) = (&self.pipelines, &self.last, own.looks);
         let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, tests, looks };
-        let p = &mut *self.passes;
+        let Passes { common: p, rays: own_rays } = &mut *self.passes;
+        let r = own_rays.as_mut().context("there are no steps for rays")?;
         let g = t.rays.as_ref().context("there are no images for rays")?;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
@@ -212,8 +226,8 @@ impl Renderer {
         p.water.tend(cmd, &x);
         let mut world = |cmd: &mut Cmd| {
             cmd.scope("world (rt)", |cmd| {
-                p.bend.record(cmd, &x, now);
-                p.world.record(cmd, &self.res, &skins, rays, self.n, !self.live);
+                r.bend.record(cmd, &x, now);
+                r.world.record(cmd, &self.res, &skins, rays, self.n, !self.live);
             });
         };
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
@@ -224,7 +238,7 @@ impl Renderer {
             if roofs {
                 p.weather.shelter(cmd, &x, &self.res, &Scene { things, table: inst });
             }
-            cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
+            cmd.scope("contact", |cmd| r.contact.record(cmd, &x));
         }
         // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
         cmd.aside(|cmd| {
@@ -232,7 +246,7 @@ impl Renderer {
                 world(cmd);
             }
             p.lamps.record(cmd, x.pl, self.n);
-            p.indirect.record(cmd, &x, self.n);
+            r.indirect.record(cmd, &x, self.n);
         })?;
         figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
 
@@ -240,20 +254,20 @@ impl Renderer {
         let task = Task { things: things.len() as u32, rows, depth, fields, far };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
-        p.hair.record(cmd, &self.gpu, &x, g)?;
+        r.hair.record(cmd, &self.gpu, &x, g)?;
         let was = p.cards.behind(&x);
         let (visible, lamps) = (p.geometry.clusters().addr, p.lamps.now.count);
-        p.lighting.record(cmd, &x, lighting::How { q: &self.quality, g, visible, lamps, glass: &p.glass, was });
-        if !p.reference.record(cmd, &x, g) {
-            p.denoise.record(cmd, &x, g, self.quality.denoise, was);
+        r.lighting.record(cmd, &x, lighting::How { q: &self.quality, g, visible, lamps, glass: &p.glass, was });
+        if !r.reference.record(cmd, &x, g) {
+            r.denoise.record(cmd, &x, g, self.quality.denoise, was);
         }
-        p.hair.shade(cmd, &x, g);
-        p.skin.record(cmd, &x, g);
+        r.hair.shade(cmd, &x, g);
+        r.skin.record(cmd, &x, g);
         p.glass.tint(cmd, &x, g);
         // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
-        p.composite.record(cmd, &x, g, &p.fog, &p.sky);
+        r.composite.record(cmd, &x, g, &p.fog, &p.sky);
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
         p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.clusters().addr)?;

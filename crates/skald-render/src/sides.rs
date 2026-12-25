@@ -59,7 +59,7 @@ fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
          Arc A or newer). 2D scenes run. `skald doctor` lists what is missing.",
         gpu.limits.name
     );
-    Passes::new(gpu, pl)
+    Passes::new(gpu, pl, true)
 }
 
 impl Renderer {
@@ -97,7 +97,7 @@ impl Renderer {
         if !side.flat || side.both && self.gpu.extras.has(Extra::World) {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(Effects::new(&self.gpu, pl)?);
-            pl.soon(p.rare(side.rare).chain(p.lighting.wanted(&side.quality, side.rare.decals || side.rare.clear)));
+            pl.soon(p.rare(side.rare).chain(p.light(&side.quality, side.rare.decals || side.rare.clear)));
             if skald_files::finished() {
                 pl.soon(p.geometry.sleepers(side.land, side.rare));
             }
