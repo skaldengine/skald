@@ -21,7 +21,7 @@ fn place(line: &str) -> Option<&str> {
     let own = !line.starts_with("skald/component") && !line.starts_with("skald/prelude");
     (own && digits > 0 && !line[..end].contains(' ')).then(|| &line[..end + digits])
 }
-pub(in crate::script) fn plain(text: &str) -> String {
+fn plain(text: &str) -> String {
     let all = lines(text);
     let first = all.first().cloned().unwrap_or_default();
     match place(&first) {

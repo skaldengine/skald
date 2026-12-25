@@ -18,7 +18,6 @@ use known::Known;
 use mlua::{FromLuaMulti, Function, IntoLuaMulti, Lua, MultiValue, Table, Value};
 use skald_packages::Packages;
 
-pub(super) use fault::plain;
 pub(super) use known::{BUILT, is_own};
 pub(super) use part::{give, lose};
 

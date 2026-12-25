@@ -224,11 +224,6 @@ impl UserData for Ent {
         super::flight::methods(m);
     }
 }
-/// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.
-fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Entity)) -> R<()> {
-    with(lua, |w| w.get_mut(t.0).map_or((), f))
-}
-
 fn smooth_pos(e: &Entity) -> Vec3 {
     e.pos + e.char.as_ref().map_or(e.slip2().extend(0.0), |c| c.slip + Vec3::Y * c.stance.ease)
 }
