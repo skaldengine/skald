@@ -13,6 +13,7 @@ pub const LISTS: &[&[Action]] = &[
     edits::EDIT,
     crate::inside::ACTIONS,
     crate::make::ACTIONS,
+    edits::objects::MAKE,
     crate::make::beside::ACTIONS,
     crate::make::steps::ACTIONS,
     crate::arrange::ACTIONS,

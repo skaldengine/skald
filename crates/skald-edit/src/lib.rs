@@ -43,8 +43,8 @@ pub mod schema;
 mod text;
 
 pub use project::{
-    Changes, Conflict, Foreign, Info, KeyChange, LONG, Named, Project, Refresh, Saved, Sort, Split, Spot, Use, Uses,
-    write,
+    Changes, Conflict, Foreign, Info, KeyChange, LONG, Named, ObjectValues, Objects, Project, Refresh, Saved, Sort,
+    Split, Spot, Use, Uses, WorldPlace, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};

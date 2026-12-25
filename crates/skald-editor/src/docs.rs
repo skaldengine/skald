@@ -20,6 +20,7 @@ pub struct Docs {
     pub inside: Option<Inside>,
     /// Zählt, wie oft es hinein und heraus ging und wie oft sich auf der Platte etwas getan hat
     turns: u64,
+    pub(crate) told: Option<Arc<skald_core::scene::object::Known>>,
 }
 /// Dinge der Welt und ihr Text
 #[derive(Default)]
@@ -30,6 +31,7 @@ pub struct WorldMap {
     pub item: HashMap<u32, Item>,
     /// Bei Teilen eines Prefabs: der Weg vom Exemplar bis zum Teil, siehe [`Project::part_path`]
     pub part: HashMap<u32, Vec<ThingId>>,
+    pub deep: HashMap<u32, Item>,
 }
 
 impl Docs {
@@ -44,6 +46,7 @@ impl Docs {
             map: WorldMap::default(),
             inside: None,
             turns: 0,
+            told: None,
         }
     }
     /// Für Skripte und Tests: Ihre Sicherung darf die des Benutzers nicht überschreiben
@@ -168,6 +171,9 @@ impl Docs {
     }
     /// Kurzer Name für Listen und Meldungen
     pub fn name(&self, i: Item) -> String {
+        if let Some((all, at)) = self.p.object_at(i) {
+            return crate::edits::objects::title(&all, at);
+        }
         let Some(x) = self.p.info(i.thing) else { return "?".into() };
         match i.row {
             None => x.label,
@@ -207,6 +213,9 @@ impl WorldMap {
         for e in &w.entities {
             let Some(o) = &e.origin else { continue };
             let root = o.root();
+            if root.kind == ThingKind::Object {
+                continue;
+            }
             let Some(i) = find(root, if o.within.is_some() { None } else { e.row }) else { continue };
             let mut chain: Vec<ThingId> = vec![];
             if o.within.is_some() {

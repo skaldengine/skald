@@ -279,6 +279,7 @@ impl Editor {
             tools::HOVER => self.select.hover = one,
             tools::CLICK => {
                 self.part_clicked(one, p.id);
+                let one = self.deeper(one, p.id);
                 self.select.click(one, false);
             }
             tools::MORE => self.select.click(one, true),

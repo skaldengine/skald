@@ -10,6 +10,7 @@ mod list;
 mod many;
 pub mod names;
 mod numbers;
+pub mod objects;
 pub mod parts;
 pub mod pick;
 mod points;
@@ -50,6 +51,7 @@ struct Inspector {
     /// Felder aus der Anleitung, neu nach jeder Änderung
     manual: Option<(ThingId, u64, Arc<Vec<schema::Field>>)>,
     kinds: kinds::Kinds,
+    objects: objects::Form,
 }
 impl Inspector {
     fn manual(&mut self, cx: &Cx, info: &Info) -> Arc<Vec<schema::Field>> {
@@ -98,6 +100,9 @@ impl Panel for Inspector {
             return self.shared(ui, cx, &groups);
         };
         let last = group[group.len() - 1];
+        if cx.ed.docs.p.object_at(last).is_some() {
+            return self.objects.ui(ui, cx, group, &mut self.filter);
+        }
         let all = groups.iter().map(|g| g.items.len()).sum();
         head(ui, cx, last, info, group.len(), all);
         ui.add_space(4.0);

@@ -46,6 +46,10 @@ impl Inside {
     }
     /// Wo es in der Welt steht
     fn frame(&self, p: &Project, w: Option<&World>) -> Frame {
+        if let Some(at) = crate::edits::objects::seat(p, &self.path) {
+            let on_ground = w.zip(at.soil).map_or(0.0, |(w, s)| w.ground(s.x as f32, s.y as f32));
+            return Frame::new(Spot::new(at.pos, at.deg.to_array(), at.scale.x), on_ground);
+        }
         (0..self.path.len()).fold(Frame::default(), |f, k| {
             let own = Spot::of(|key| self.value(p, k, key));
             let spot = f.spot.then(&own);
@@ -74,6 +78,7 @@ impl Editor {
             self.select.clear();
         }
         self.docs.map = WorldMap::build(&self.docs.p, w, self.docs.way_in());
+        self.map_objects(w);
         self.look.frame = self.docs.inside.as_ref().map(|i| i.frame(&self.docs.p, Some(w))).unwrap_or_default();
     }
 }
@@ -102,8 +107,12 @@ fn go(cx: &mut Cx, path: Vec<ThingId>, pick: Option<ThingId>) {
 }
 /// Das ausgewählte Prefab, oder das Teil darin, das gerade offen ist
 fn wanted(cx: &Cx) -> Option<(Vec<ThingId>, Option<ThingId>)> {
-    let of = cx.ed.select.primary()?.thing;
-    let p = &cx.ed.docs.p;
+    let primary = cx.ed.select.primary()?;
+    let (of, p) = (primary.thing, &cx.ed.docs.p);
+    if let Some((all, i)) = p.object_at(primary).filter(|_| !cx.ed.play.on()) {
+        let at = std::iter::successors(Some(i), |i| all.parent(*i)).find(|i| all.prefab(*i).is_some())?;
+        return Some((cx.ed.docs.way_in().iter().copied().chain(all.way_to(at)).collect(), None));
+    }
     let is = |t: &ThingId| p.info(*t).is_some_and(|i| i.kind == Kind::Thing(ThingKind::Prefab));
     if !is(&of) || cx.ed.play.on() {
         return None;
@@ -116,6 +125,7 @@ fn wanted(cx: &Cx) -> Option<(Vec<ThingId>, Option<ThingId>)> {
 /// Doppelklick: hinein, oder von außerhalb eine Stufe heraus. Rückgabe: Es ist etwas geschehen
 pub fn twice(cx: &mut Cx, on: Option<Item>) -> bool {
     match on {
+        Some(i) if crate::edits::objects::is_object(&cx.ed.docs.p, i) => false,
         Some(i) => {
             let old = cx.ed.select.primary();
             if old != Some(i) {

@@ -3,6 +3,7 @@ mod decal;
 
 pub use decal::onto;
 
+use crate::edits::objects;
 use anyhow::Result;
 use glam::{Affine3A, EulerRot, Quat, Vec3};
 use skald_edit::{Item, Kind, Project, ThingKind, Value, json};
@@ -74,6 +75,9 @@ fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
     })
 }
 pub fn can(p: &Project, i: Item) -> Option<Can> {
+    if objects::is_object(p, i) {
+        return objects::can_place(p, i);
+    }
     spot(p, i).map(|s| s.1)
 }
 pub fn vec3(v: &Value) -> Option<Vec3> {
@@ -102,6 +106,9 @@ fn angles(p: &Project, i: Item) -> Vec3 {
 }
 /// `None`, wenn es an keinem bestimmten Ort steht
 pub fn get(p: &Project, i: Item) -> Option<Pose> {
+    if objects::is_object(p, i) {
+        return objects::get_place(p, i);
+    }
     let (at, can) = spot(p, i)?;
     let flat = at == "pos" && is_flat(p, i);
     let mut pos = vec3(&p.value(i, at)?).map(|v| if flat { Vec3::new(v.x, v.z, 0.0) } else { v })?;
@@ -143,6 +150,9 @@ pub fn round(v: Vec3, n: f32) -> Value {
 
 /// Ding im Text um `by` bewegen, `from` war seine Lage davor. `ground(x, z)`: Höhe des Bodens in der Welt
 pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn(f32, f32) -> f32) -> Result<()> {
+    if objects::is_object(p, i) {
+        return objects::apply_place(p, i, from, by, ground);
+    }
     let Some((at, can)) = spot(p, i) else { return Ok(()) };
     let kind = p.sort(i.thing).map(|x| x.kind);
     if at == "from" {
