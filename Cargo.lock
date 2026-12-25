@@ -3804,9 +3804,11 @@ dependencies = [
  "parking_lot",
  "raw-window-handle",
  "rayon",
+ "serde",
  "skald-draw",
  "skald-files",
  "skald-work",
+ "toml",
 ]
 
 [[package]]
