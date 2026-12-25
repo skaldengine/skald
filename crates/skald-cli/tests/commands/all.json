@@ -36,6 +36,12 @@
     "object set / driver.speed 9 --scene prefabs/van",
     "object get prefabs/van.toml:1 driver.speed",
     "prefab unpack patrol --scene street",
+    "land add river -200,40 0,10 200,-30 width=8 --land valley",
+    "land add road -100,0 0,20 100,0 --name pass --land valley",
+    "land add lake 60,60 --land valley --dry",
+    "moves rename run sprint",
+    "cutscene key opening --pos 0;2;6 --look 0;1;0 --fov 40",
+    "cutscene key opening --at 3 --pos 4;2;6 --look 0;1;0",
     "scene list street",
     "scene format street",
     "scene split street --lines 20"
@@ -46,6 +52,10 @@
     ["object mvoe taxi", "did you mean 'skald object move'"],
     ["object move taxi --too patrol --scene street", "did you mean --to"],
     ["component add taxi driver --scene street", "already has driver"],
-    ["prefab make taxi car --scene street", "already exists"]
+    ["prefab make taxi car --scene street", "already exists"],
+    ["land add river -200,40 --land valley", "at least two places"],
+    ["land add lake 0,0 --land valey", "did you mean 'valley'"],
+    ["land add lake 0,0 --scene street", "has no landscape"],
+    ["moves rename rum sprint", "has a state 'rum'"]
   ]
 }

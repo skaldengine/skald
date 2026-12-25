@@ -203,7 +203,8 @@ Without `--game` it takes the game in whose folder it is started.
 | `press`, `step`, `rewind`, `restart`, `pause`, `resume`, `bot`, `replay`, `quit` | Play and control time |
 | `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-edit): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
 | `scene` | Edits a scene file of the older form thing by thing and keeps comments: `do` is `list`, `get`, `set`, `add`, `move`, `delete`, `copy`, `prefab`, `unpack`, `split` or `format` |
-| `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat` or `sketch` |
+| `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat`, `sketch` or `add` |
+| `moves`, `cutscene` | Rename a state of a movement graph with every way to it, write the view of the last `look` into a cutscene, the same as [on the command line](cli.md#skald-moves-cutscene) |
 | `simulate` | Lets a simulation from `sims/` run without the game: `do` is `run`, `balance` or `bench` |
 | `check`, `test`, `docs`, `recipe` | Work without the dev mode and without a graphics card |
 | `playtest` | The same, with `runs`, `time`, `seed`, `scene`, `styles` and `vary`. Uses the graphics card for the pictures of the findings |

@@ -6,6 +6,7 @@ mod component;
 mod history;
 mod known;
 mod object;
+mod others;
 mod prefab;
 mod scene;
 mod table;

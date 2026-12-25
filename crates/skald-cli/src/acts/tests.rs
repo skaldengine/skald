@@ -44,7 +44,7 @@ fn every_command_is_on_the_command_line_and_in_mcp() {
 #[test]
 fn the_line_finds_its_own_words() {
     let is_scene = |name: &str| name == "start";
-    let cases: [(&[&str], bool); 13] = [
+    let cases: [(&[&str], bool); 17] = [
         (&["object", "move", "a", "--game", "duel"], true),
         (&["--game=duel", "object"], true),
         (&["--validate", "component", "list"], true),
@@ -58,6 +58,10 @@ fn the_line_finds_its_own_words() {
         (&["scene", "list"], false),
         (&["scene", "list", "lamp"], false),
         (&["look", "--at", "object"], false),
+        (&["land", "add", "lake", "1,2"], true),
+        (&["land", "map", "--show", "plants"], false),
+        (&["land"], false),
+        (&["moves", "rename", "run", "sprint"], true),
     ];
     for (words, ours) in cases {
         assert_eq!(line(words).is_ours(is_scene), ours, "{words:?}");

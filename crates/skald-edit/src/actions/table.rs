@@ -1,4 +1,4 @@
-use super::{Action, Arg, Effect, Kind, component, history, known, object, prefab, scene};
+use super::{Action, Arg, Effect, Kind, component, history, known, object, others, prefab, scene};
 use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
@@ -282,4 +282,7 @@ pub static ALL: &[Action] = &[
         effect: Reads,
         run: Some(scene::list),
     },
+    others::LAND_ADD,
+    others::MOVES_RENAME,
+    others::CUTSCENE_KEY,
 ];

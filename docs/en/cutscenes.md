@@ -98,6 +98,21 @@ A name before a colon in `look`, `focus` or `at` is a thing, the word behind it 
 
 `lens` is the focal length of a 35 mm camera. The angle is `2 · atan(12 / lens)`: 24 mm are 53°, 50 mm are 27°, 85 mm are 16°. `fov` is the same angle in degrees, from the lower to the upper edge.
 
+### Shots chosen by looking
+
+A camera is found faster with [`skald look`](cli.md#views) than with numbers. `skald cutscene key` writes the view of the last picture into the file:
+
+```sh
+skald look --at gate --side front --dist 1.4
+skald cutscene key opening                 # creates cutscenes/opening.toml, a shot of 3 seconds with this view
+skald look --cam 4,2,6 --target 0,1,0
+skald cutscene key opening --at 3          # the end of this shot
+skald look --at hero:head
+skald cutscene key opening --new           # another shot behind it
+```
+
+`--at` counts from the beginning of the cutscene. In a shot from A to B a time in the first half sets `from`, `look` and `fov`, a later one `to`, `look_to` and `fov_to`. In a [flight](#flights-through-many-points) it sets the point at this time or adds one, also behind the last. A name in `look`, such as `"held:head"`, stays. Without a running game give the view with `--pos`, `--look` and `--fov`.
+
 ## Moves around a target
 
 ```toml

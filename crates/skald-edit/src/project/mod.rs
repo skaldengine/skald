@@ -14,6 +14,7 @@ mod link;
 mod merge;
 mod named;
 mod objects;
+mod others;
 mod parts;
 mod prefab;
 mod query;
@@ -29,6 +30,8 @@ pub use driver::{Merged, merge_texts};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
+pub(crate) use others::PIECES;
+pub use others::{Set, View};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
