@@ -1,4 +1,5 @@
 #pragma once
+#include "scene_ref.slang"
 
 #ifdef NO_CLEAR
 static const bool CLEAR = false;
@@ -43,5 +44,5 @@ struct Decal {
 };
 static const uint WIPER = 0xffffffff;
 
-#define CLEAR_FRAME uint glass_n, glass_tint, glass_depth, decals_n; Decal* decals; uint glass_mask, tests_b; \
-    uint64_t clear_world, decal_world;
+#define CLEAR_FRAME uint glass_n, glass_tint, glass_depth, decals_n; Ref<Decal> decals; uint glass_mask, tests_b; \
+    Address clear_world, decal_world;
