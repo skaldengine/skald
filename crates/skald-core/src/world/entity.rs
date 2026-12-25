@@ -1,5 +1,5 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
-use super::Char;
+use super::{Char, tree::Bond};
 use crate::{
     phys::{BoatDesc, Flight},
     scene::{ColliderDesc, EffectAt, EmitterDesc, FireDesc, LightDesc, Origin},
@@ -58,7 +58,7 @@ pub struct Entity {
     /// Körper in einer 2D-Szene
     pub body2: Option<Box<crate::flat::Body2>>,
     pub char: Option<Box<Char>>,
-    pub attach: Option<Attach>,
+    pub bond: Bond,
     pub body: Option<Body>,
     /// Aufkleber, die an ihm haften, Orte im ruhenden Modell
     pub decals: Arc<Vec<Decal>>,
@@ -96,15 +96,10 @@ pub struct Body {
     /// Lage am Anfang des letzten Bildes. Wer auf ihm steht, fährt von dort aus mit
     pub rode: (Vec3, Quat),
 }
-#[derive(Clone, Debug)]
-pub struct Attach {
-    pub parent: u32,
-    pub to: AttachTo,
-    pub local: Mat4,
-}
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AttachTo {
     Root,
+    Fixed,
     Hand(usize),
     Bone(usize),
 }

@@ -1,5 +1,5 @@
 //! Viele gleiche Dinge aus `[[place]]` hinstellen, und Prefabs, die ein Skript haben will.
-use super::{Attach, AttachTo, Body, Entity, World};
+use super::{Body, Entity, World};
 use crate::scene::{EntityDesc, LightDesc, PlaceDesc, PrefabDesc, SceneDesc, quat_deg};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -99,15 +99,13 @@ impl World {
         e.prev = e.xform();
         let first = self.next;
         let things = self.furnish_prefab(&s).inspect_err(|_| self.take_back(root))?;
-        let to_root = self.get(root).unwrap().xform().inverse();
         let free = |e: &Entity| {
             let loose = e.is_free2() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-            self.tree.parent(e.id).is_some() || e.attach.is_some() || e.char.is_some() || e.parts.is_some() || loose
+            e.is_child() || e.char.is_some() || e.parts.is_some() || loose
         };
         for i in self.entities.partition_point(|e| e.id < first)..self.entities.len() {
             if !free(&self.entities[i]) {
-                let e = &mut self.entities[i];
-                e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
+                self.hang_in_place(self.entities[i].id, Some(root))?;
             }
         }
         self.furnish_prefab_yard(&s, &things, root).inspect_err(|_| self.take_back(root))?;

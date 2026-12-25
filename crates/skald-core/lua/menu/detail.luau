@@ -2,6 +2,7 @@
 local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local R = require("skald/menu/row")
+local S = require("skald/ui/spoken")
 local P = {}
 
 -- Untertitel, wie sie im Spiel aussehen
@@ -10,7 +11,7 @@ function P.subtitle(x, y, w, a)
     ui:gradient(x, y, w, h, { 0.20, 0.25, 0.30, a }, { 0.40, 0.36, 0.30, a }, true)
     ui:gradient(x, y + h * 0.55, w, h * 0.45, { 0.05, 0.06, 0.06, 0 }, { 0.03, 0.035, 0.04, a }, true)
     if not settings:get("access.subtitles") then return h end
-    require("skald/story").line_at(x + w / 2, y + h - 38, B.say("speaker"), B.say("sample"), a, w - 50, 0.62)
+    S.sample(x + w / 2, y + h - 38, B.say("speaker"), B.say("sample"), a, w - 50, 0.62)
     return h
 end
 

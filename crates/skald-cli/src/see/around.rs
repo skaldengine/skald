@@ -69,7 +69,7 @@ fn near(w: &World, s: &Space, own: u32, at: Vec3, yaw: f32) -> Vec<Value> {
         .iter()
         .filter(|e| e.visible && e.id != own && !e.model.is_empty())
         .filter(|e| s.body(e.id).is_none_or(|i| !s.bodies[i].land() && !s.bodies[i].soft))
-        .filter(|e| e.attach.as_ref().is_none_or(|a| a.parent != own))
+        .filter(|e| e.parent() != Some(own))
         .map(|e| {
             let d = s.body(e.id).map_or(e.pos.distance(at), |i| at.clamp(s.bodies[i].lo, s.bodies[i].hi).distance(at));
             (d, e)

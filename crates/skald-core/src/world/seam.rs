@@ -1,5 +1,5 @@
 //! Naht zwischen zwei Szenen: Figuren, Teilchen und Kamera wandern ohne Schnitt in die nächste Welt hinüber.
-use super::{Attach, AudioCmd, Body, Entity, Mount, World};
+use super::{AudioCmd, Body, Entity, Mount, World, tree::Stage};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -101,10 +101,12 @@ impl World {
     /// Was am Ding hängt, und was daran wieder hängt: Gleichnamiges übernehmen, Zusätzliches mitbringen, Abgelegtes
     /// weglassen. `ids`: alles, was schon da ist
     fn hand_over(&mut self, old: &World, (from, to): (u32, u32), shift: Vec3, ids: &mut Vec<(u32, u32)>) {
-        let hangs = |e: &Entity, id: u32| e.attach.as_ref().is_some_and(|a| a.parent == id);
-        let mut mine: Vec<u32> = self.entities.iter().filter(|e| hangs(e, to)).map(|e| e.id).collect();
+        let mut mine = self.tree.children(to).to_vec();
+        mine.sort_unstable();
         mine.retain(|m| !ids.iter().any(|i| i.1 == *m));
-        for a in old.entities.iter().filter(|e| hangs(e, from)) {
+        let mut theirs = old.tree.children(from).to_vec();
+        theirs.sort_unstable();
+        for a in theirs.iter().filter_map(|id| old.get(*id)) {
             let known = a.model.is_empty() || self.models.contains_key(&a.model);
             if a.char.is_some() || !known || ids.iter().any(|i| i.0 == a.id) {
                 continue;
@@ -150,12 +152,19 @@ impl World {
     fn tie(&mut self, old: &World, ids: &[(u32, u32)]) {
         let new = |id: u32| ids.iter().find(|i| i.0 == id).map(|i| i.1);
         for &(from, to) in ids {
-            let hung = old.get(from).and_then(|e| e.attach.clone());
-            let hung = hung.and_then(|a| Some(Attach { parent: new(a.parent)?, ..a }));
-            let Some(e) = self.get_mut(to) else { continue };
-            if hung.is_some() {
-                e.attach = hung;
+            let link = old.tree.link(from);
+            if let Some(up) = link.parent.and_then(new)
+                && let Some(place) = self.get(to).map(Entity::world_place)
+            {
+                if let Err(e) = self.hang_below(to, Some(up), link.local, link.socket) {
+                    log::warn!("carry: something comes along without its parent, {e:#}");
+                }
+                self.entities.put(to, place);
             }
+            if !link.active {
+                self.tree.switch(to, false);
+            }
+            let Some(e) = self.get_mut(to) else { continue };
             if let Some(c) = &mut e.char
                 && let Some(m) = c.mount
             {

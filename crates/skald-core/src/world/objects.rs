@@ -1,4 +1,8 @@
-use super::{AttachTo, World, tree::Stage, yard::Cart};
+use super::{
+    AttachTo, World,
+    tree::{Link, Stage},
+    yard::Cart,
+};
 use crate::{
     phys::Pedals,
     scene::{EntityDesc, Hang, SceneDesc, VehicleDesc, object::Place, quat_deg},
@@ -10,38 +14,43 @@ const NEAR: f32 = 1e-3;
 
 impl World {
     pub(crate) fn hang_objects(&mut self, list: &[EntityDesc], ids: &[Option<u32>]) -> Result<()> {
-        let mut done = Ok(());
+        let (mut done, mut seats) = (Ok(()), vec![]);
         for (d, id) in list.iter().zip(ids) {
             let Some(id) = *id else { continue };
-            let one = self.hang_object(d, id, ids).with_context(|| {
-                let at = d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
-                format!("{at}, object '{}'", d.name)
-            });
-            done = done.and(one);
+            match self.seat_of(d, id, ids).with_context(|| told(d)) {
+                Ok(seat) => seats.push((d, id, seat)),
+                Err(e) => done = done.and(Err(e)),
+            }
+        }
+        for (d, id, seat) in seats {
+            done = done.and(self.take_seat(id, seat).with_context(|| told(d)));
         }
         done
     }
-    fn hang_object(&mut self, d: &EntityDesc, id: u32, ids: &[Option<u32>]) -> Result<()> {
-        let link = self.tree.link(id);
+    fn seat_of(&self, d: &EntityDesc, id: u32, ids: &[Option<u32>]) -> Result<Link> {
+        let own = Stage::place(&self.entities, id);
         let active = d.hang.as_ref().is_none_or(|h| h.active);
-        if link.active != active {
-            self.tree.switch(id, active);
-        }
-        let Some((h, up)) = d.hang.as_ref().and_then(|h| Some((h, h.parent?))) else {
-            return if link.parent.is_some() { self.hang_in_place(id, None) } else { Ok(()) };
-        };
-        let Some(up) = ids.get(up).copied().flatten() else { return Ok(()) };
+        let above = d.hang.as_ref().and_then(|h| Some((h, ids.get(h.parent?).copied().flatten()?)));
+        let Some((h, up)) = above else { return Ok(Link { active, local: own, ..Default::default() }) };
         let (socket, mut local) = self.socket_of(up, h)?;
         if socket.is_root() {
-            let (carrier, own) = (Stage::place(&self.entities, up), Stage::place(&self.entities, id));
+            let carrier = Stage::place(&self.entities, up);
             if !carrier.below(local).is_near(own, NEAR) {
                 local = own.seen_from(carrier);
             }
         }
-        if link.parent == Some(up) && link.socket == socket && link.local.is_near(local, NEAR) {
+        Ok(Link { parent: Some(up), local, socket, active })
+    }
+    fn take_seat(&mut self, id: u32, new: Link) -> Result<()> {
+        let old = self.tree.link(id);
+        if old.active != new.active {
+            self.tree.switch(id, new.active);
+        }
+        let same = old.parent == new.parent && old.socket == new.socket && old.local.is_near(new.local, NEAR);
+        if same || (old.parent.is_none() && new.parent.is_none()) {
             return Ok(());
         }
-        self.hang_below(id, Some(up), local, socket)
+        self.hang_below(id, new.parent, new.local, new.socket)
     }
     fn socket_of(&self, up: u32, h: &Hang) -> Result<(AttachTo, Place)> {
         let Some(name) = &h.socket else { return Ok((AttachTo::Root, h.local)) };
@@ -81,6 +90,7 @@ impl World {
                 }
             }
         }
+        self.yard.carts.retain(|c| !c.is_of_objects() || !ids.contains(&c.id));
         self.remove_all(ids);
     }
     pub(super) fn drop_vehicles(&mut self, s: &SceneDesc) {
@@ -95,4 +105,8 @@ impl Cart {
     pub fn made(&self) -> Vec<u32> {
         if self.is_of_objects() { vec![] } else { self.wheels.clone() }
     }
+}
+fn told(d: &EntityDesc) -> String {
+    let at = d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
+    format!("{at}, object '{}'", d.name)
 }

@@ -144,6 +144,9 @@ fn a_followed_tree_is_a_new_tree() {
         HOUSE.into(),
         CART.into(),
         CART.replace("[-0.6, 0, -0.7]", "[-0.8, 0, -0.7]"),
+        CART.replace("name = \"cart\"\n", "name = \"cart\"\nmodel = \"wurm\"\n")
+            .replace("0.5, 0.2, 0.9", "0.5, 0.3, 0.9"),
+        all.replace("pos = [0, 2, 0]", "pos = [0, 4, 1]").replace("pos = [0, 0, -1]", "pos = [0, 1, -1]"),
         "[[object]]\nname = \"house\"\nmodel = \"wurm\"\n".into(),
         all.clone(),
     ];

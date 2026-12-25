@@ -25,8 +25,7 @@ function Door:toggle() self:set(not self.on) end
 -- Jemand steht davor und benutzt sie
 function Door:touch(by)
     if self.locked then
-        local bag = require("skald/bag")
-        if not bag.has(self.o.key) then
+        if not require("skald/carry").has(by, self.o.key) then
             require("skald/board").note(tr("door.locked", nil, self.o.locked))
             return
         end
