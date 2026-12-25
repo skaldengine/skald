@@ -24,7 +24,7 @@ fn whoever_follows_somebody_who_left_walks_on_in_the_same_step() {
         "crowd = require('skald/crowd') w = {}\n\
          for k, n in { 'a', 'b', 'c', 'd' } do\n\
              local e = world:find(n)\n\
-             w[n] = crowd.walk(e, { punkte = { e.pos + v3(0, 0, -1), e.pos + v3(0, 0, -20) } })\n\
+             w[n] = crowd.walk(e, { points = { e.pos + v3(0, 0, -1), e.pos + v3(0, 0, -20) } })\n\
          end\n\
          world:find('a'):remove() world:find('c'):remove()",
     );
