@@ -146,13 +146,3 @@ pub fn types(packs: &Packages) -> anyhow::Result<String> {
     }
     Ok(out)
 }
-pub fn template(name: &str) -> String {
-    let kind = camel(name);
-    format!(
-        "-- What it does, in one sentence\n\
-         local {kind} = component({{\n    speed = slider(1, 0, 10, \"m/s\"), -- what this value means\n}})\n\n\
-         function {kind}.start(self: {kind})\nend\n\n\
-         function {kind}.tick(self: {kind}, dt: number)\nend\n\n\
-         return {kind}\n"
-    )
-}
