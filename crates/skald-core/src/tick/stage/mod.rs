@@ -39,7 +39,7 @@ impl Stage {
         let all = steps.last().map_or(&[][..], |s| &s.1[..]);
         let gone: Vec<u32> = self.cues.keys().filter(|id| all.iter().all(|s| s.id != **id)).copied().collect();
         gone.into_iter().for_each(|id| self.release(w, id));
-        self.was = all.iter().filter_map(|s| w.get(s.id)).map(Was::of).collect();
+        self.was = all.iter().filter_map(|s| w.get(s.id)).map(|e| Was::of(e, w.tree.link(e.id))).collect();
         let mut chars: Vec<usize> = all.iter().filter_map(|s| w.index(s.id)).collect();
         chars.retain(|i| w.entities[*i].char.is_some());
         chars.sort_unstable();
@@ -58,7 +58,7 @@ impl Stage {
                     w.get_mut(s.id).into_iter().for_each(|e| e.pos = p.unwrap_or(e.pos));
                 }
             }
-            w.follow();
+            w.carry();
         }
         w.dt = dt;
         for s in all {
@@ -68,11 +68,16 @@ impl Stage {
     }
     /// Nach dem Bild: alles wie in der Szene
     pub fn strike(&mut self, w: &mut World) {
+        if self.was.is_empty() {
+            return;
+        }
         for was in self.was.drain(..) {
+            was.rehang(w);
             if let Some(e) = w.get_mut(was.id) {
                 was.back(e);
             }
         }
+        w.settle();
     }
     fn release(&mut self, w: &mut World, id: u32) {
         let old = self.cues.remove(&id).unwrap_or_default();
@@ -223,6 +228,6 @@ mod tests {
         s.set(&mut w, true, &[(0.0, now)]);
         assert!(w.get(box_).unwrap().pos.distance(Vec3::new(4.0, 2.0, 0.0)) < 1e-3, "{}", w.get(box_).unwrap().pos);
         s.strike(&mut w);
-        assert!(w.get(box_).unwrap().attach.is_none() && w.get(box_).unwrap().pos == Vec3::ZERO);
+        assert!(!w.get(box_).unwrap().is_child() && w.get(box_).unwrap().pos == Vec3::ZERO);
     }
 }

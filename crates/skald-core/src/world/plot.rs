@@ -1,5 +1,5 @@
 //! Eine Zone, wie sie neben dem Spiel entsteht, und wie sie Stück für Stück in die Welt kommt.
-use super::{Entity, World, kind::Kind, things::HANGS};
+use super::{Entity, Link, Tree, World, kind::Kind, tree::Stage};
 use crate::{
     assets::{Assets, Height, Needs},
     phys::Solid,
@@ -17,6 +17,7 @@ use std::{
 /// Fertige Zone, noch nicht in der Welt
 pub(super) struct Plot {
     things: VecDeque<(Entity, Option<Solid>)>,
+    tree: Tree,
     /// Nummern und Schlüssel der Dinge aus der Szenendatei
     born: Vec<(u32, String)>,
     /// Alte und neue Nummern
@@ -60,11 +61,12 @@ impl Plot {
         let height = w.height.take().filter(|_| own).map(|h| h.moved(z.pos));
         let all = w.entities.take().map(|x| x.0);
         let things = all.map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
+        let tree = std::mem::take(&mut w.tree);
         let mut scene = std::mem::take(&mut w.scene);
         scene.moved(z.pos);
         let fields = w.fields.iter().map(|f| Arc::new(f.moved(z.pos))).collect();
         let meshes = std::mem::take(&mut w.phys.meshes);
-        Ok(Self { fields, things, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
+        Ok(Self { fields, things, tree, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
     }
     /// Die nächsten `n` Dinge hinstellen. `true`, wenn alle stehen.
     pub fn settle(&mut self, w: &mut World, n: usize) -> Result<bool> {
@@ -78,9 +80,9 @@ impl Plot {
         Ok(self.things.is_empty())
     }
     fn stand(&mut self, w: &mut World, mut e: Entity, solid: Option<Solid>) -> Result<()> {
-        let id = w.new_id();
-        self.ids.insert(e.id, id);
-        e.id = id;
+        let (id, old) = (w.new_id(), e.id);
+        self.ids.insert(old, id);
+        (e.id, e.bond) = (id, Default::default());
         e.pos += self.by;
         e.prev = e.xform();
         if let Some(c) = &mut e.char {
@@ -89,9 +91,6 @@ impl Plot {
         // Orte in der Welt, an denen nichts hängt
         e.light.iter_mut().filter_map(|l| l.target.as_mut()).for_each(|t| *t += self.by);
         e.rope.iter_mut().for_each(|r| r.shift(self.by));
-        if let Some(a) = &mut e.attach {
-            a.parent = self.ids.get(&a.parent).copied().unwrap_or(0);
-        }
         if let Some(b) = &e.boat {
             w.phys.launch(id, b, e.pos, e.rot, e.scale.x)?;
         }
@@ -105,7 +104,32 @@ impl Plot {
             }
         }
         w.entities.push(e);
+        self.hang(w, old, id)?;
         w.start_effect(id)
+    }
+    fn hang(&self, w: &mut World, old: u32, id: u32) -> Result<()> {
+        if !self.tree.has(old) {
+            return Ok(());
+        }
+        let mut hang = |id: u32, up: u32, link: Link| -> Result<()> {
+            let own = w.entities.place(id);
+            w.hang_below(id, Some(up), link.local, link.socket)?;
+            w.entities.put(id, own);
+            Ok(())
+        };
+        let own = self.tree.link(old);
+        if let Some(up) = own.parent.and_then(|up| self.ids.get(&up)) {
+            hang(id, *up, own)?;
+        }
+        for child in self.tree.children(old) {
+            if let Some(there) = self.ids.get(child) {
+                hang(*there, id, self.tree.link(*child))?;
+            }
+        }
+        if !own.active {
+            w.tree.switch(id, false);
+        }
+        Ok(())
     }
     /// Dinge aus der Szenendatei mit ihrer neuen Nummer
     pub fn born(&mut self) -> Vec<(u32, String)> {
@@ -182,35 +206,34 @@ impl World {
         } else {
             self.entities.retain(|e| !gone.contains(&e.id));
         }
+        for id in all {
+            if self.tree.has(id) {
+                self.tree.remove(id);
+            }
+        }
     }
     /// Diese Dinge, die Räder ihrer Wagen und alles, was an ihnen hängt: Auch das hat Körper und Effekte
     fn with_hung(&self, ids: &[u32]) -> (Vec<u32>, HashSet<u32>) {
-        let mut all = ids.to_vec();
-        let mut gone: HashSet<u32> = ids.iter().copied().collect();
-        for c in self.yard.carts.iter().filter(|c| ids.contains(&c.id)) {
-            all.extend(c.wheels.iter().filter(|w| gone.insert(**w)));
-        }
-        loop {
-            let n = all.len();
-            for e in self.entities.of(HANGS) {
-                if e.attach.as_ref().is_some_and(|a| gone.contains(&a.parent)) && gone.insert(e.id) {
-                    all.push(e.id);
-                }
-            }
-            if all.len() == n {
-                return (all, gone);
+        let (mut all, mut gone) = (vec![], HashSet::new());
+        let wheels = |id: u32| self.yard.carts.iter().filter(move |c| c.id == id).flat_map(|c| &c.wheels).copied();
+        let mut open: Vec<u32> = ids.iter().rev().copied().collect();
+        while let Some(id) = open.pop() {
+            if gone.insert(id) {
+                all.push(id);
+                open.extend(wheels(id));
+                open.extend(self.tree.children(id).iter().rev());
             }
         }
+        (all, gone)
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
-        scene::{ColliderDesc, EntityDesc},
-        world::{Attach, AttachTo},
+        scene::{ColliderDesc, EntityDesc, object::Place},
+        world::AttachTo,
     };
-    use glam::Mat4;
     #[test]
     fn what_hangs_goes_with_its_body() {
         let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
@@ -220,11 +243,39 @@ mod tests {
         let ids: Vec<u32> = (0..3).map(|_| w.spawn(&d).unwrap()).collect();
         // Eins hängt am anderen
         for k in [1, 2] {
-            let hung = Attach { parent: ids[k - 1], to: AttachTo::Root, local: Mat4::IDENTITY };
-            w.get_mut(ids[k]).unwrap().attach = Some(hung);
+            w.hang_below(ids[k], Some(ids[k - 1]), Place::default(), AttachTo::Root).unwrap();
         }
         w.remove(ids[0]);
         assert!(w.entities.is_empty());
         assert_eq!(w.phys.count(), before, "invisible walls stay behind");
+    }
+    #[test]
+    fn a_zone_keeps_its_tree_even_if_the_child_comes_first() {
+        let new = || World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+        let (mut w, mut from) = (new(), new());
+        w.add("", "");
+        let ids: Vec<u32> = (0..3).map(|_| from.add("", "")).collect();
+        from.hang_below(ids[0], Some(ids[2]), Place::at(Vec3::Y), AttachTo::Root).unwrap();
+        from.hang_below(ids[1], Some(ids[0]), Place::at(Vec3::Y), AttachTo::Root).unwrap();
+        from.tree.switch(ids[1], false);
+        from.settle();
+        let mut p = Plot {
+            things: from.entities.take().map(|x| (x.0, None)).collect(),
+            tree: std::mem::take(&mut from.tree),
+            born: vec![],
+            ids: HashMap::new(),
+            meshes: HashMap::new(),
+            scene: SceneDesc::default(),
+            height: None,
+            by: Vec3::X * 10.0,
+            fields: vec![],
+        };
+        assert!(p.settle(&mut w, 9).unwrap());
+        w.settle();
+        let now: Vec<u32> = ids.iter().map(|id| p.ids[id]).collect();
+        let ups: Vec<Option<u32>> = now.iter().map(|id| w.tree.parent(*id)).collect();
+        assert_eq!(ups, [Some(now[2]), Some(now[0]), None]);
+        assert_eq!(w.get(now[1]).unwrap().pos, Vec3::new(10.0, 2.0, 0.0));
+        assert!(w.get(now[1]).unwrap().is_off() && !w.get(now[0]).unwrap().is_off());
     }
 }

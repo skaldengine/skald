@@ -69,7 +69,9 @@ impl World {
     }
     /// Ist etwas davon verborgen, worauf es liegt?
     pub(super) fn veiled(&self, h: &Held) -> bool {
-        h.on.is_some_and(|i| self.get(i).is_none_or(|p| !p.visible || p.held.as_ref().is_some_and(|h| self.veiled(h))))
+        h.on.is_some_and(|i| {
+            self.get(i).is_none_or(|p| !p.is_drawn() || p.held.as_ref().is_some_and(|h| self.veiled(h)))
+        })
     }
     /// Alle Lagen merken: Wo war es im letzten Bild?
     pub fn remember(&mut self) {

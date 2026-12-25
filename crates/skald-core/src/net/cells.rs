@@ -6,8 +6,11 @@ pub use drawn::Art;
 pub use seat::Seat;
 
 use super::rules::Make;
-use crate::world::{Attach, AttachTo, Entity, Look};
-use glam::{EulerRot, Mat4, Quat, Vec3};
+use crate::{
+    scene::object::Place,
+    world::{AttachTo, Entity, Link, Look},
+};
+use glam::{EulerRot, Quat, Vec3};
 use skald_net::share::{Copy, Kind, Mirror, Span, Value};
 
 macro_rules! parts {
@@ -103,9 +106,16 @@ pub struct Playing {
     pub hold: bool,
 }
 /// Wert eines Felds für die Leitung. `None`: bleibt, wie er war. `net`: Nummer eines Dings im Netz, `now`: Sekunden
-pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) -> Option<u16>) -> Option<Value> {
+pub fn value(
+    f: F,
+    e: &Entity,
+    link: Option<Link>,
+    (vel, leap): (Vec3, u8),
+    now: f64,
+    net: &dyn Fn(u32) -> Option<u16>,
+) -> Option<Value> {
     let c = e.char.as_deref();
-    let on = e.attach.as_ref().filter(|_| net(e.attach.as_ref().map_or(0, |a| a.parent)).is_some());
+    let on = link.filter(|l| l.parent.and_then(net).is_some());
     let thing = |id: Option<u32>| id.and_then(net).map_or(Value::None, Value::Thing);
     let clip = || c.and_then(|c| c.anim.running());
     if c.is_none()
@@ -120,14 +130,14 @@ pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) 
         F::Pos => Value::Vector(e.pos),
         F::Vel => Value::Vector(vel),
         F::Leap => Value::Number(leap as f64),
-        F::On => thing(on.map(|a| a.parent)),
-        F::Spot => Value::Number(match on?.to {
-            AttachTo::Root => 0.0,
+        F::On => thing(on.and_then(|l| l.parent)),
+        F::Spot => Value::Number(match on?.socket {
+            AttachTo::Root | AttachTo::Fixed => 0.0,
             AttachTo::Hand(k) => 1.0 + k as f64,
             AttachTo::Bone(k) => 3.0 + k as f64,
         }),
-        F::Off => Value::Vector(on?.local.w_axis.truncate()),
-        F::Twist => Value::Turn(on?.local.to_scale_rotation_translation().1),
+        F::Off => Value::Vector(on?.local.pos),
+        F::Twist => Value::Turn(on?.local.rot),
         F::Turn => match c {
             Some(c) => Value::Number(c.yaw as f64),
             None => Value::Turn(e.rot),
@@ -250,17 +260,18 @@ impl Seen<'_> {
         Some([c.x, c.y, c.z, a / 100.0])
     }
     /// Woran es hängt und wo dort
-    pub fn attach(&self, parent: u32, scale: Vec3) -> Option<Attach> {
-        let to = match self.number(F::Spot)? as usize {
-            0 => AttachTo::Root,
+    pub fn attach(&self, parent: u32, scale: Vec3) -> Option<Link> {
+        let socket = match self.number(F::Spot)? as usize {
+            0 => AttachTo::Fixed,
             k @ (1 | 2) => AttachTo::Hand(k - 1),
             k => AttachTo::Bone(k - 3),
         };
-        let twist = match self.get(F::Twist)? {
+        let rot = match self.get(F::Twist)? {
             Value::Turn(q) => q,
             _ => Quat::IDENTITY,
         };
-        Some(Attach { parent, to, local: Mat4::from_scale_rotation_translation(scale, twist, self.vector(F::Off)?) })
+        let local = Place { pos: self.vector(F::Off)?, rot, scale };
+        Some(Link { parent: Some(parent), local, socket, active: true })
     }
     pub fn look(&self, ent: impl Fn(u16) -> Option<u32>) -> Option<Look> {
         if let Some(id) = self.thing(F::LookOn)?.and_then(ent) {

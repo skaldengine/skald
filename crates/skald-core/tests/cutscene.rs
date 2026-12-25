@@ -35,7 +35,7 @@ fn undoing_a_scene_lets_go_of_what_it_attached() {
     let (mut g, a) = play("cut_undo");
     let hangs = |g: &Game| {
         let w = g.world.borrow();
-        w.entities.iter().find(|e| e.name == "lamp").unwrap().attach.is_some()
+        w.entities.iter().find(|e| e.name == "lamp").unwrap().is_child()
     };
     g.eval("go(function() X.again('hang') end)").unwrap();
     run(&mut g, &a, 5);

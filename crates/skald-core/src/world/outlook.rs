@@ -30,7 +30,7 @@ pub(crate) fn stood(a: &Assets, z: &ZoneDesc, land: Option<&Height>) -> Result<V
     let (w, _) = built(a, z, d, HashMap::new(), land)?;
     let far = |e: &&Entity| {
         let there = e.visible && !e.unseen && e.dissolve <= 0.0 && !e.model.is_empty();
-        let alone = e.char.is_none() && e.held.is_none() && e.attach.is_none() && e.rope.is_none();
+        let alone = e.char.is_none() && e.held.is_none() && !e.is_child() && e.rope.is_none();
         there && alone && !(e.far > 0.0 && e.far <= z.near)
     };
     let one = |e: &Entity| {
