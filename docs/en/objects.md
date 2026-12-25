@@ -64,7 +64,7 @@ pos = [0, 1.4, 0]
 | `name` | The path |
 | `prefab` | The prefab it is made from |
 | `pos` `rot` `scale` | Place in metres, turn in degrees, scale, all from the parent |
-| `at` | Hangs it on a hand or a bone of the figure above: `hand_r`, `hand_l`, `weapon` or the name of a bone |
+| `at` | Hangs it on a hand or a bone of the figure above: `hand_r`, `hand_l`, `weapon` or the name of a bone. The two hands mean the grip, `bone:hand_r` the bone itself |
 | `ground` | The height counts from the terrain |
 | `active` | `false`: it and everything below is switched off. No picture, no light, no sound, no collider, no script |
 | `visible` | `false`: only not drawn |
@@ -177,7 +177,7 @@ car:remove()                  -- with everything below
 | Turn | `e.yaw`, `e:rotate(…)` | `e.local_yaw`, `e:rotate_local(…)` |
 | Scale | `e.world_scale`, only to read | `e.scale` |
 
-- `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well.
+- `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well. Below a parent whose scale is 0, `flag.parent = car` cannot keep place and scale: both become 0 and stay so when the parent grows, so use `flag:hang` there.
 - `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`.
 - `e.name` is the last part of the path, `e.path` the whole.
 - `car:send("hurt", 10)` calls `hurt` of every component of the car that has it, `car:send_down("hurt", 10)` also below.

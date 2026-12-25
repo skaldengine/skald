@@ -7,7 +7,7 @@ impl Cmd {
     /// Je Bildpunkt einen Strahl losschicken
     pub fn trace<P: bytemuck::NoUninit>(&self, r: &Rays, p: &P, w: u32, h: u32) {
         let Some(rt) = &self.gpu.rays else { return };
-        self.push(p);
+        self.push(bytemuck::bytes_of(p));
         let none = vk::StridedDeviceAddressRegionKHR::default();
         unsafe {
             self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::RAY_TRACING_KHR, r.raw);
