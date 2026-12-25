@@ -114,6 +114,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-tones/` | Sounds and music from rules, without the engine: `skald sound new`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`, pieces are in `src/song/`. `docs/en/making-sounds.md` |
 | `crates/skald-read/` | Files of other programs: glTF, FBX, USD, OBJ, pictures. Everything comes out as `gltf::Doc`, `skald import` and *Import models* in the editor (`skald-editor/src/import/`) do the rest |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
+| `crates/skald-draw/`, `crates/skald-gpu/src/steps/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machine that carries them out. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |

@@ -3539,6 +3539,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-draw"
+version = "0.2.1"
+dependencies = [
+ "anyhow",
+]
+
+[[package]]
 name = "skald-drive"
 version = "0.2.1"
 dependencies = [
@@ -3619,6 +3626,7 @@ dependencies = [
  "parking_lot",
  "raw-window-handle",
  "rayon",
+ "skald-draw",
  "skald-files",
  "skald-work",
 ]
@@ -3723,6 +3731,7 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-blocks",
+ "skald-draw",
  "skald-files",
  "skald-gpu",
  "skald-land",

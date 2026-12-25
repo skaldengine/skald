@@ -5,6 +5,9 @@ use ash::vk;
 
 impl Cmd {
     pub fn dispatch<P: bytemuck::NoUninit>(&self, pipe: vk::Pipeline, p: &P, g: [u32; 3]) {
+        self.dispatch_bytes(pipe, bytemuck::bytes_of(p), g);
+    }
+    pub(crate) fn dispatch_bytes(&self, pipe: vk::Pipeline, p: &[u8], g: [u32; 3]) {
         self.gpu.step_pipe(self.raw, pipe);
         self.push(p);
         unsafe {
@@ -17,6 +20,9 @@ impl Cmd {
         self.dispatch(pipe, p, [w.div_ceil(8), h.div_ceil(8), 1]);
     }
     pub fn dispatch_indirect<P: bytemuck::NoUninit>(&self, pipe: vk::Pipeline, p: &P, b: &Buffer, offset: u64) {
+        self.dispatch_indirect_bytes(pipe, bytemuck::bytes_of(p), b, offset);
+    }
+    pub(crate) fn dispatch_indirect_bytes(&self, pipe: vk::Pipeline, p: &[u8], b: &Buffer, offset: u64) {
         self.gpu.step_pipe(self.raw, pipe);
         self.push(p);
         unsafe {
