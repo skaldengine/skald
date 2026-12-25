@@ -7,6 +7,9 @@ ruine = { run = "art/ruine.py" }
 pflanzen = { run = "art/pflanzen.py birke0 birke1 birke2" }
 wanderer = { run = "art/wanderer.py" }
 terrain = { run = "art/terrain.py" }
+held_cloth = { run = "art/held_tuch.py" }
+held_textures = { run = "art/held_tex.py", after = ["held_cloth"] }
+held = { run = "art/held.py", after = ["held_textures"] }
 lager = { run = "art/lab/lager.py", after = ["dorf", "deko", "arena", "ruine", "pflanzen", "wanderer", "terrain"] }
 animation = { run = "art/lab/animation/platz.py" }
 augen = { run = "art/lab/augen/teile.py" }
