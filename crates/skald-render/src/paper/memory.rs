@@ -1,4 +1,4 @@
-use super::state::{Block, Picture, Room, fresh, raw, state};
+use super::state::{Block, MARK, Picture, Room, fresh, raw, state};
 use skald_gpu::vk::{self, Handle};
 use std::{
     alloc::{Layout, alloc_zeroed, dealloc},
@@ -91,7 +91,7 @@ pub(super) unsafe extern "system" fn image(
     }
     let texels = e.width as u64 * e.height as u64 * e.depth as u64 * i.array_layers as u64;
     let mut s = state();
-    let name = format!("{kind} #{}", s.number(&kind));
+    let name = format!("{MARK}{kind} #{}{MARK}", s.number(&kind));
     let id = fresh();
     s.images.insert(id, Picture { name, size: texels * TEXEL });
     unsafe { *out = vk::Image::from_raw(id) };

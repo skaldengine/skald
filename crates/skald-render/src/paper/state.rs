@@ -7,6 +7,8 @@ use std::{
     },
 };
 
+pub(super) const MARK: char = '\u{1}';
+
 #[derive(Clone)]
 pub(super) enum Line {
     Begin(u32),

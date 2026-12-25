@@ -1,10 +1,11 @@
 use super::{
     diff::patch,
     engine,
-    state::{Frame, Line},
+    state::{Frame, Line, MARK},
     submit::full,
 };
 use anyhow::{Context, Result, ensure};
+use std::collections::HashMap;
 
 fn text(f: &Frame, whole: bool) -> String {
     let (mut out, mut depth) = (String::new(), 0);
@@ -25,7 +26,25 @@ fn text(f: &Frame, whole: bool) -> String {
     out
 }
 fn sheet(frames: &[(usize, &Frame)], whole: bool) -> String {
-    frames.iter().map(|(n, f)| format!("frame {n}\n{}", text(f, whole))).collect::<Vec<_>>().join("\n")
+    let all: Vec<_> = frames.iter().map(|(n, f)| format!("frame {n}\n{}", text(f, whole))).collect();
+    numbered(&all.join("\n"))
+}
+fn numbered(text: &str) -> String {
+    let (mut kinds, mut names, mut out) = (HashMap::<&str, u32>::new(), HashMap::<&str, String>::new(), String::new());
+    for (k, part) in text.split(MARK).enumerate() {
+        if k.is_multiple_of(2) {
+            out += part;
+            continue;
+        }
+        let name = names.entry(part).or_insert_with(|| {
+            let kind = part.rsplit_once(" #").map_or(part, |p| p.0);
+            let n = kinds.entry(kind).or_default();
+            *n += 1;
+            format!("{kind} #{n}")
+        });
+        out += name;
+    }
+    out
 }
 
 pub(super) fn check(name: &str, all: &[Frame], show: &[usize]) -> Result<()> {
@@ -33,6 +52,7 @@ pub(super) fn check(name: &str, all: &[Frame], show: &[usize]) -> Result<()> {
         std::fs::create_dir_all(&to)?;
         let every: Vec<_> = all.iter().enumerate().collect();
         std::fs::write(to.join(format!("{name}.txt")), sheet(&every, true))?;
+        std::fs::write(to.join(format!("{name}_order.txt")), sheet(&every, false))?;
     }
     if show.is_empty() {
         return Ok(());
@@ -54,4 +74,11 @@ pub(super) fn check(name: &str, all: &[Frame], show: &[usize]) -> Result<()> {
         change.unwrap_or_default()
     );
     Ok(())
+}
+
+#[test]
+fn images_are_numbered_as_they_appear() {
+    let m = MARK;
+    let list = format!("draw {m}color #7{m} mip 1, {m}depth #3{m}\nread {m}color #2{m}, {m}color #7{m}");
+    assert_eq!(numbered(&list), "draw color #1 mip 1, depth #1\nread color #2, color #1");
 }
