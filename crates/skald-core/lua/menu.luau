@@ -9,6 +9,7 @@ B.words = table.clone(require("skald/menu/words"))
 local D = require("skald/menu/dialog")
 local G = require("skald/glyphs")
 local S = require("skald/menu/page")
+local focus = require("skald/ui/focus")
 local M = { words = B.words, glyphs = G, look = B.look }
 
 function M.style(o)
@@ -146,6 +147,22 @@ function M.pause(o)
     end
     return B.push(p)
 end
+
+local auto = nil
+function M.on_pause(o)
+    if o and o ~= true and type(o) ~= "table" and type(o) ~= "function" then
+        error("menu.on_pause takes true, the options of menu.pause, or a function that returns them", 2)
+    end
+    auto = o
+end
+on_tick(function()
+    if not auto or M.is_open() or not input:pressed("pause") then return end
+    local top = focus.top()
+    if top and top.l.o.back ~= false then return end
+    local o = auto
+    if type(o) == "function" then o = o() end
+    if o then M.pause(if type(o) == "table" then o else nil) end
+end, -900)
 
 -- Titel. o: { title, sub, items, note, size }
 function M.title(o)

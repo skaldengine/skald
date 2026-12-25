@@ -35,11 +35,7 @@ function start()
         },
     })
 end
-function tick(dt)
-    if input:pressed("pause") and not menu.is_open() then
-        menu.pause({ title = "Pause", restart = function() world:load("start") end })
-    end
-end
+menu.on_pause({ title = "Pause", restart = function() world:load("start") end })
 ```
 
 The game starts with its title in front of the running scene, and the hero stands still until *Begin* is chosen. Escape or Start opens the pause menu, *Settings* in both of them has all pages of the next section. Nothing has to be saved: the engine keeps what the player changes.
@@ -52,6 +48,7 @@ All menus work with the mouse, the keyboard and a gamepad, in the language of th
 |---|---|
 | `menu.settings({ tab, tabs, live, closed })` | The settings. `tab` = first page, `tabs` = only these pages: `graphics`, `picture`, `display`, `controls`, `keys`, `sound`, `access` and those of the game. `live = true` lets the game run on behind it, `closed` = function called afterwards. All of it is optional. |
 | `menu.pause({ title, items, more, restart, note, closed, by, live })` | Resume, Settings, Quit, or your own `items`. `more` = items of your own above *Settings*. `live = true`: the game goes on behind it, as it has to when others play along ([`live = net.online`](networking.md)). `restart` = function for one more, *Start again*. `by` = one of [several players](building-blocks.md#skaldplayers): only this one steers the menu. `settings` and `ask` know it too |
+| `menu.on_pause(o)` | The pause key opens the pause menu from now on, also in the middle of a [conversation](dialogue.md) or a [cutscene](cutscenes.md), which stand still until it is closed. Without this call the key belongs to the conversation, and a script that asks for it in `tick` does not hear it. `o` = `true`, the options of `menu.pause`, or a function that returns either of them each time and `nil` when there is nothing to open. An open menu or window of [`skald/ui`](ui.md) keeps the key for itself. `menu.on_pause(nil)` ends it |
 | `menu.title({ title, sub, items, note, size, delay })` | Title screen. The world goes on behind it. |
 | `menu.ask({ title, text, choices, back, time, at })` | A question. `choices = { { "Yes", f }, { "No" } }`, `back` = function for cancelling, which also happens after `time` seconds |
 | `menu.pick({ title, values, value, pick, back, closed })` | A list. `values = { { value = 1, label = "One" }, … }`, `pick` = function that gets the `value` chosen. `missing = "full"` greys an entry out and says why. The list may change while it is open, as long as something is in it. `back` = function for leaving without a choice. `closed` = function that is called when it goes, before `pick` |

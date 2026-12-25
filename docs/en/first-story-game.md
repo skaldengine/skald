@@ -379,13 +379,15 @@ local function title(name, sub, again)
     if save.latest() then table.insert(items, 1, { again, load_latest }) end
     menu.title({ title = name, sub = sub, items = items })
 end
-local function pause()
+menu.on_pause(function() -- the pause key, also in the middle of a conversation
+    if not playing or over then return nil end
+    if dialogue.active then return true end -- the short menu: nothing to save or load while somebody talks
     local items = { { "Resume", "back" }, { "Save", function() save.write("slot1") end } }
     if save.latest() then table.insert(items, { "Load the last save", load_latest }) end
     table.insert(items, { "Settings", "settings" })
     table.insert(items, { "Quit", "quit" })
-    menu.pause({ items = items })
-end
+    return { items = items }
+end)
 
 function start()
     playing = world.restored or store.begins == true
@@ -430,7 +432,6 @@ end)
 function tick(dt)
     me.active = playing and not over and not dialogue.active
     hud.hidden = not playing or over
-    if me.active and input:pressed("pause") then pause() end
     if me.active and input:pressed("journal") then journal.open() end
     ilva:look(if dist(hero.pos, ilva.pos) < 7 then hero else nil) -- she looks up when somebody comes near
     -- The light on the stone fades in as soon as the fact is true

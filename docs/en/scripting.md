@@ -79,7 +79,7 @@ end)
 | `wait_for(f, max)` | Wait until `f()` is true, at most `max` seconds. Returns the value or nil. |
 | `tween(s, f)` | Call `f(k)` every frame while `k` runs smoothly from 0 to 1 |
 | `tween_real(s, f)` | The same in real time |
-| `freeze(on)` | Hold everything that runs so far, `wait_real` included. For menus. |
+| `freeze(on)` | Hold everything that runs so far, `wait_real` included. Meanwhile the functions of `on_tick` get 0 as the real time that passed. For menus. |
 
 `wait` and its relatives only work inside `go` or `start`.
 
