@@ -1,4 +1,4 @@
-# Eine kleine Stadt für die Prüfungen
+# A small town for the tests
 [ground]
 area = [-300, -300, 300, 300]
 cell = 6

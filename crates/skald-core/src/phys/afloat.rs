@@ -1,14 +1,14 @@
 //! Prüfungen: Was schwimmt, wie tief es liegt, und ob ein Boot aufrecht bleibt und dem Ruder folgt.
 use super::*;
-use crate::basin::Surface;
+use crate::basin::{Reach, Surface};
 
 const DT: f32 = 1.0 / 60.0;
 
 /// Ruhiges oder ziehendes Wasser, Spiegel auf 0
 fn drift(p: &mut Phys, seconds: f32, flow: Vec3) {
-    let mut out = Wake::default();
+    let (mut out, mut reach) = (Wake::default(), Reach::everywhere());
     for _ in 0..(seconds / DT) as usize {
-        p.float(DT, &|_| Some(Surface { y: 0.0, depth: 50.0, flow, normal: Vec3::Y }), &mut out);
+        p.float(DT, &mut reach, &|_| Some(Surface { y: 0.0, depth: 50.0, flow, normal: Vec3::Y }), &mut out);
         p.step(DT, |_, _, _| {});
     }
 }

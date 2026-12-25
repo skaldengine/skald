@@ -3,6 +3,7 @@ use super::{Pick, Val};
 use crate::{Folder, input::Actions, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
+use skald_packages::Packages;
 use skald_render::PRESETS;
 use std::collections::BTreeMap;
 
@@ -165,6 +166,12 @@ pub struct Catalog {
     pub languages: Vec<String>,
     /// Ausgeblendet, aber weiter mit ihrer Vorgabe lesbar
     pub hidden: Vec<String>,
+    brought: Brought,
+}
+#[derive(Clone, Debug, Default)]
+struct Brought {
+    groups: Vec<String>,
+    options: Vec<String>,
 }
 impl Catalog {
     pub fn builtin() -> Self {
@@ -182,21 +189,46 @@ impl Catalog {
         if talks(a) {
             c.hidden.retain(|k| !["sound.microphone", "sound.voice"].contains(&&k[..]));
         }
+        c.add_packages(&a.packs)?;
         if a.has("settings.toml") {
             let at = || format!("error in {}", a.game.join("settings.toml").display());
             c.add(&a.text("settings.toml")?).with_context(at)?;
         }
         Ok(c)
     }
+    pub(super) fn add_packages(&mut self, packs: &Packages) -> Result<()> {
+        for (at, text) in packs.layers("settings.toml")? {
+            self.add_package(&text).with_context(|| format!("error in {}", at.display()))?;
+        }
+        Ok(())
+    }
+    fn add_package(&mut self, text: &str) -> Result<()> {
+        let f: File = toml::from_str(text)?;
+        ensure!(f.languages.is_empty(), "a package cannot set languages, that is for game.toml. Leave it out");
+        self.add(text)?;
+        self.brought.groups.extend(f.group.into_iter().map(|g| g.name));
+        self.brought.options.extend(f.option.into_iter().map(|o| o.key));
+        Ok(())
+    }
     pub(super) fn add(&mut self, text: &str) -> Result<()> {
         let f: File = toml::from_str(text)?;
-        self.groups.extend(f.group);
+        for g in f.group {
+            let old = self.groups.iter_mut().find(|o| o.name == g.name && self.brought.groups.contains(&o.name));
+            match old {
+                Some(old) => *old = g,
+                None => self.groups.push(g),
+            }
+        }
         for o in f.option {
             o.check()?;
-            ensure!(self.get(&o.key).is_none(), "The option '{}' already exists", o.key);
+            let old = self.list.iter().position(|x| x.key == o.key);
+            ensure!(old.is_none() || self.brought.options.contains(&o.key), "The option '{}' already exists", o.key);
             let g = o.section();
             ensure!(self.groups.iter().any(|x| x.name == g), "Option '{}': there is no [[group]] named '{g}'", o.key);
-            self.list.push(o);
+            match old {
+                Some(i) => self.list[i] = o,
+                None => self.list.push(o),
+            }
         }
         for (k, v) in f.defaults {
             let o = self.list.iter_mut().find(|o| o.key == k).with_context(|| unknown(&k))?;

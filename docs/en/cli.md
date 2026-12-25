@@ -388,6 +388,7 @@ Surfaces made from rules: brick, asphalt, rust, leather and more. `skald materia
 | | `--wear` | 0.4 | 0 is new, 1 is worn out |
 | | `--seed` | 1 | Another number, another piece of the same surface |
 | `new` | `--px` | 1024 | 256, 512, 1024, 2048 or 4096 |
+| | `--replace` | off | Write over pictures of this name that this command did not make, or that you have changed |
 | `sheet` | `-o`, `--out` | `cache/materials.png` | |
 
 ```sh
@@ -748,6 +749,7 @@ Speaks a text with a synthetic voice and writes `speech/<name>.wav` and `.txt` i
 | `--size` | 1 | Below 1 a large person, above 1 a small one |
 | `--breath`, `--rough` | 0.25, 0.2 | 0 to 1 |
 | `-o`, `--out` | – | Write to this file instead |
+| `--replace` | off | Write over a recording or text of this name. Without it the command stops if there is one, except for `placeholder` |
 
 ```sh
 skald voice "The bridge is out. Take the ford." --name ford --pitch 130
@@ -761,7 +763,7 @@ Shows which sounds were recognised in `speech/<name>`, and when.
 
 ### `skald docs [topic or words]`
 
-Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md).
+Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md). In a game, its own pages in `docs/` and those of its [packages](packages.md#pages-of-its-own) are among the topics and in the search.
 
 ```sh
 skald docs weather          # a page
@@ -981,6 +983,6 @@ Everything else, sorted by what one sees: [Troubleshooting](troubleshooting.md).
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `$XDG_DATA_HOME/<game>/`, usually `~/.local/share/<game>/`. |
-| `cache/settings-<game>.toml` | [Settings of the player](settings.md#where-the-players-settings-are) in dev mode. In `play` and in finished games they are in `%APPDATA%/<game>/settings.toml` |
-| `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |
+| `%APPDATA%/<id>/spielstand.json` | Save file in `play` and in finished games. `<id>` is the [`id` in `game.toml`](scene-format.md#gametoml), without one the name of the game folder. On Linux `$XDG_DATA_HOME/<id>/`, usually `~/.local/share/<id>/`. |
+| `cache/settings-<game>.toml` | [Settings of the player](settings.md#where-the-players-settings-are) in dev mode. In `play` and in finished games they are in `%APPDATA%/<id>/settings.toml` |
+| `%APPDATA%/<id>/pipelines.bin` | The driver's compiled pipelines in finished games |
