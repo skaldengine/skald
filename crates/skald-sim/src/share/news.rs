@@ -120,6 +120,7 @@ impl TownNews {
                 ensure!((k as usize) < segs, DAMAGED);
                 all[k as usize] = g;
             }
+            ensure!(all.iter().all(|g| g.curve.is_sound()), DAMAGED);
             sound(&ends, &all, t.roads.kinds.len())?;
             t.lay(&mut s.stage, ends, all, r.version);
         }
@@ -136,15 +137,15 @@ impl TownNews {
     }
 }
 /// Zeigt alles auf etwas, das es gibt?
-fn sound(nodes: &[Node], segs: &[Seg], kinds: usize) -> Result<()> {
+pub(super) fn sound(nodes: &[Node], segs: &[Seg], kinds: usize) -> Result<()> {
     let (ends, edges) = (nodes.len() as u32, segs.len() as u32 * 2);
     for n in nodes {
         ensure!(n.out.iter().all(|e| *e < edges) && n.at.iter().all(|v| v.is_finite()), DAMAGED);
     }
     for g in segs {
-        let real = g.curve.pts.len() > 1 && g.curve.pts.iter().flatten().all(|v| v.is_finite());
+        let real = !g.live || g.curve.is_sound();
         let known = g.ends.iter().all(|e| *e < ends) && (g.kind as usize) < kinds;
-        ensure!(real && known && g.curve.step > 0.0, DAMAGED);
+        ensure!(real && known, DAMAGED);
     }
     Ok(())
 }
