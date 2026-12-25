@@ -25,17 +25,17 @@ impl Case {
     pub fn values(&self) -> Table {
         self.read().preview.unwrap()
     }
-    pub fn script(&self, by_hand: bool, module: &str) -> String {
-        script(self.name, by_hand.then_some(self.luau), &self.values(), module)
+    pub fn script(&self, by_hand: bool) -> String {
+        script(self.name, by_hand.then_some(self.luau), &self.values())
     }
 }
 pub fn case(name: &str) -> &'static Case {
     CASES.iter().find(|c| c.name == name).unwrap()
 }
-pub fn script(name: &str, by_hand: Option<&str>, values: &Table, module: &str) -> String {
+pub fn script(name: &str, by_hand: Option<&str>, values: &Table) -> String {
     let made = match by_hand {
         Some(text) => format!("(function()\n{text}\nend)()(U, f.values, f)"),
-        None => format!("require({module:?}).open({name:?}, f)"),
+        None => format!("U.screen({name:?}, f)"),
     };
     let values = luau(&Value::Table(values.clone()));
     format!(
