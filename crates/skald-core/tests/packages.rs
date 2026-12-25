@@ -82,6 +82,51 @@ fn the_editor_learns_where_the_names_lead() {
     assert_eq!(v["aliases"].as_object().unwrap().len(), 2);
 }
 
+const WORDS: &str = "return { words = { glow = \"@lamps/glow\", status = \"@lamps/glow\" }, soft = { \"glow\" } }";
+const GLOW: &str =
+    "local logic = require(\"skald/logic\")\nlogic.add(\"glow\", 7)\nlogic.add(\"status\", 8)\nreturn {}";
+
+#[test]
+fn a_package_brings_words_for_texts() {
+    let more = [("packages/lamps/scripts/words.luau", WORDS), ("packages/lamps/scripts/glow.luau", GLOW)];
+    let (_, mut g) = play("package_words", &more);
+    assert_eq!(g.eval("return require('skald/logic').knows('glow')").unwrap(), "true");
+    assert_eq!(g.eval("return require('skald/logic').knows('gloom')").unwrap(), "false");
+    assert_eq!(g.eval("return require('skald/logic').value('glow + 1')").unwrap(), "8");
+    assert_eq!(g.eval("return require('skald/logic').value('status')").unwrap(), "8");
+}
+#[test]
+fn a_fact_of_the_game_goes_before_a_soft_word() {
+    let facts = ("facts.toml", "glow = 3\n");
+    let more = [facts, ("packages/lamps/scripts/words.luau", WORDS), ("packages/lamps/scripts/glow.luau", GLOW)];
+    let (_, mut g) = play("package_soft", &more);
+    assert_eq!(g.eval("require('@lamps/glow') return require('skald/logic').value('glow')").unwrap(), "3");
+}
+#[test]
+fn two_packages_with_the_same_word_are_named() {
+    let more = [("packages/lamps/scripts/words.luau", WORDS), ("packages/empty/scripts/words.luau", WORDS)];
+    let (_, mut g) = play("package_words_twice", &more);
+    let e = says(&mut g, "return require('skald/logic').knows('nothing')");
+    assert!(e.contains("lamps/words.luau") && e.contains("empty/words.luau") && e.contains("both bring"), "{e}");
+}
+#[test]
+fn every_word_of_the_engine_is_there_after_its_module() {
+    let (_, mut g) = play("package_words_engine", &[]);
+    let code = "local logic, n, wrong = require('skald/logic'), 0, {}\n\
+                for _, from in _words() do for word in require(from).words do\n\
+                n += 1 logic.wake(word) if type(logic.value(word)) ~= 'function' then table.insert(wrong, word) end\n\
+                end end return n > 30, table.concat(wrong, ' ')";
+    assert_eq!(g.eval(code).unwrap().trim(), "true");
+}
+#[test]
+fn a_part_of_a_package_stands_beside_those_of_the_engine() {
+    let more = [("packages/lamps/parts/lamps_glow.luau", "return { keys = {} }")];
+    let (_, mut g) = play("package_parts", &more);
+    let code = "local all = require('skald/parts').kinds() return table.find(all, 'lamps_glow') ~= nil, \
+                table.find(all, 'door') ~= nil, table.find(all, 'mind') ~= nil, #all";
+    assert_eq!(g.eval(code).unwrap(), "true true true 16");
+}
+
 #[test]
 fn a_door_counts_keys_without_items() {
     let scene = "[[entity]]\nname = \"hero\"\nmodel = \"wurm\"\npos = [0, 0, 0]\n\
