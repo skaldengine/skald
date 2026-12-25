@@ -355,7 +355,7 @@ The built-in actions and what they begin with:
 
 `jump` is on Ctrl because `dodge` has Space in a game with fights. A game without `dodge` gives it back: put `jump` into the file with `keys = ["Space"]`, as every game from `skald new` that jumps does.
 
-`only` keeps a puzzle from offering keys for sword and shield: the other built-in actions lose their keys and do not appear in the menu. Walking, `pause`, the menus and everything that has its own `[[action]]` in the file stay. A script that asks for one of the others always gets `false`.
+`only` keeps a puzzle from offering keys for sword and shield: the other built-in actions lose their keys and do not appear in the menu. Walking, `pause`, the menus and everything that has its own `[[action]]` in the file stay. A script that asks for one of the others always gets `false`. Actions of a [package](packages.md#texts-keys-options-and-effects) stay as well.
 
 There can be 128 actions in total. Keys are named after their place on a US keyboard: `KeyA`…`KeyZ`, `Digit0`…, `F1`…, `Space`, `Enter`, `Escape`, `Tab`, `ShiftLeft`, `ControlLeft`, `AltLeft`, `ArrowUp`…, `Numpad0`…, `MouseLeft`, `MouseRight`, `MouseMiddle`, `MouseBack`, `MouseForward`, `WheelUp`, `WheelDown`. Buttons are named after their direction: `South`, `East`, `West`, `North`, `DPadUp`…, `LeftTrigger` (the upper one), `LeftTrigger2` (the lower one), `LeftThumb`, `LeftStickUp`…, `Start`, `Select`. A name that does not exist is an error that lists the possible ones.
 

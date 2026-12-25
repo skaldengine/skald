@@ -99,9 +99,10 @@ impl Things {
     pub(crate) fn begin(&mut self) {
         self.rest();
         let old = NOW | BEFORE;
-        let mut k = 0;
+        let (mut k, mut moved) = (0, 0);
         while let Some(i) = self.scan(k, old) {
             let m = self.mark[i];
+            moved += (m & NOW != 0) as usize;
             let own = if m & NOW != 0 {
                 self.words.renew(i, &self.all[i]);
                 what(&self.all[i]) | BEFORE
@@ -111,6 +112,7 @@ impl Things {
             self.mark[i] = own | m & ROUND;
             k = i + 1;
         }
+        crate::tally::add("thing touched", moved);
     }
     /// Alles steht: Was sich in diesem Bild bewegte, hat keinen Weg mehr hinter sich
     pub fn rest(&mut self) {

@@ -32,8 +32,19 @@ impl Phys {
             self.w.remove_collider(k);
         }
     }
+    pub fn renew_soil_where(&mut self, areas: Option<Vec<(Vec2, Vec2)>>) {
+        match areas {
+            Some(all) => all.into_iter().for_each(|(lo, hi)| self.lift_soil(lo, hi)),
+            None => self.renew_soil(),
+        }
+    }
     /// Nur in diesem Rechteck hat es sich geändert. Wer dort schläft, liegt vielleicht gleich in der Luft
     pub fn renew_soil_in(&mut self, lo: Vec2, hi: Vec2) {
+        self.lift_soil(lo, hi);
+        let (lo, hi) = (lo - AROUND, hi + AROUND);
+        self.mark(0, Vec3::new(lo.x, -1e5, lo.y), Vec3::new(hi.x, 1e5, hi.y));
+    }
+    fn lift_soil(&mut self, lo: Vec2, hi: Vec2) {
         let (a, b) = ((tile(lo.x), tile(lo.y)), (tile(hi.x), tile(hi.y)));
         let near = |k: &&(i32, i32)| k.0 >= a.0 && k.0 <= b.0 && k.1 >= a.1 && k.1 <= b.1;
         for k in self.soil.keys().filter(near).copied().collect::<Vec<_>>() {
@@ -46,18 +57,18 @@ impl Phys {
         };
         let asleep: Vec<RigidBodyHandle> = self.w.bodies.iter().filter(|b| there(b.1)).map(|b| b.0).collect();
         asleep.into_iter().for_each(|h| self.w.bodies[h].wake_up(true));
-        self.mark(0, Vec3::new(lo.x, -1e5, lo.y), Vec3::new(hi.x, 1e5, hi.y));
     }
     /// Kacheln unter allen losen Teilen und dort, wo sie in den nächsten Bildern sein werden.
     pub fn tiles(&mut self, h: &Height, dt: f32) {
         let mut want = BTreeSet::new();
         // Was schläft, hat seine Kacheln längst. Nur wer aufräumt, muss auch danach fragen
-        let all = self.soil.is_empty() || self.soil.len() > KEEP;
+        let all = self.soil.is_empty() || self.soil.len() > KEEP.max(self.soil_most);
         let mut last = None;
         // Autos spüren den Boden selbst, siehe `car.rs`
         let car = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(CAR);
         let rolls = |b: &RigidBody| b.colliders().first().is_some_and(car);
         for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic() && (all || !b.1.is_sleeping()) && !rolls(b.1)) {
+            crate::tally::add("body asked for its soil", 1);
             let p = g(b.translation());
             let r = 3.0 + sane::near(b.linvel() * dt * 4.0, FAST);
             let area = [tile(p.x - r), tile(p.x + r), tile(p.z - r), tile(p.z + r)];
@@ -70,10 +81,13 @@ impl Phys {
             let c = self.w.insert_collider(build(h, k), None);
             self.soil.insert(k, c);
         }
-        if all && self.soil.len() > KEEP.max(want.len()) {
-            for k in self.soil.keys().filter(|k| !want.contains(k)).copied().collect::<Vec<_>>() {
-                self.w.remove_collider(self.soil.remove(&k).unwrap());
+        if all {
+            if self.soil.len() > KEEP.max(want.len()) {
+                for k in self.soil.keys().filter(|k| !want.contains(k)).copied().collect::<Vec<_>>() {
+                    self.w.remove_collider(self.soil.remove(&k).unwrap());
+                }
             }
+            self.soil_most = want.len() + want.len() / 4;
         }
     }
 }
@@ -94,6 +108,7 @@ impl Phys {
     }
 }
 fn build(h: &Height, (kx, kz): (i32, i32)) -> ColliderBuilder {
+    crate::tally::add("soil tile", 1);
     let (n, step) = (CELLS + 1, SIZE / CELLS as f32);
     let (x0, z0) = (kx as f32 * SIZE, kz as f32 * SIZE);
     let mut a = Array2::zeros(n, n);
@@ -175,6 +190,36 @@ mod tests {
             p.step(1.0 / 60.0, |_, q, _| y = q);
         }
         assert!(y.y < at.y - 1.5, "{at} {y}");
+    }
+    #[test]
+    fn who_sleeps_on_a_wide_field_is_not_asked_again() {
+        let (mut p, h) = (Phys::default(), hill());
+        let d = ColliderDesc { shape: "sphere".into(), size: vec![0.2], ..Default::default() };
+        for k in 0..100u32 {
+            let at = Vec3::new((k % 10) as f32 * 90.0 - 400.0, 90.0, (k / 10) as f32 * 90.0 - 400.0);
+            p.dynamic(k + 1, &d, "", at, Quat::IDENTITY, Vec3::ONE, 1.0).unwrap();
+        }
+        p.tiles(&h, 1.0 / 60.0);
+        assert!(p.soil.len() > KEEP, "{}", p.soil.len());
+        p.w.bodies.iter_mut().for_each(|b| b.1.sleep());
+        let count = p.soil.len();
+        let asked = crate::tally::count("body asked for its soil", || (0..60).for_each(|_| p.tiles(&h, 1.0 / 60.0)));
+        assert_eq!((asked, p.soil.len()), (0, count));
+    }
+    #[test]
+    fn a_new_zone_leaves_the_soil_elsewhere_alone() {
+        let (mut p, h) = (Phys::default(), hill());
+        for (id, x) in [(1, 0.0), (2, 300.0)] {
+            let d = ColliderDesc { shape: "sphere".into(), size: vec![0.2], ..Default::default() };
+            p.dynamic(id, &d, "", Vec3::new(x, 90.0, 0.0), Quat::IDENTITY, Vec3::ONE, 1.0).unwrap();
+        }
+        p.tiles(&h, 1.0 / 60.0);
+        let count = p.soil.len();
+        let zone = Height::new(41, -20.0, 1.0, vec![9.0; 41 * 41]).moved(Vec3::X * 300.0);
+        let new = h.with(&zone);
+        p.renew_soil_where(new.changes(&h));
+        let made = crate::tally::count("soil tile", || p.tiles(&new, 1.0 / 60.0));
+        assert!(made > 0 && made < count, "{made} of {count} tiles were made again");
     }
     #[test]
     fn unused_tiles_disappear() {

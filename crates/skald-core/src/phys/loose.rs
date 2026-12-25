@@ -68,6 +68,12 @@ impl Phys {
             }
         }
     }
+    pub fn is_there(&self, id: u32) -> bool {
+        self.bodies.contains_key(&id) || self.fixed.contains_key(&id) || self.ruins.contains_key(&id)
+    }
+    pub fn sleeps(&self, id: u32) -> bool {
+        self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)).is_some_and(|b| b.is_sleeping())
+    }
     /// Geschwindigkeit und Drehung eines losen Körpers, dazu seine Masse und ob er ruht
     pub fn motion(&self, id: u32) -> Option<(Vec3, Vec3, f32, bool)> {
         if self.flesh.contains_key(&id) {
