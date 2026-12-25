@@ -66,7 +66,7 @@ pub fn below(p: &skald_edit::Project, i: &Info, at: &str) -> Vec<Field> {
 }
 pub use edit::{create, put};
 pub use figure::begin as new_piece;
-pub(crate) use kinds::title;
+pub(crate) use kinds::{brought::learn, title};
 pub use list::quoted;
 pub(crate) use shelf::row;
 pub use tiles::begin as new_tile;
