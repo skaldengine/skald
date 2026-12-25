@@ -40,6 +40,7 @@ pub enum Stir {
     Touch {
         a: u32,
         b: u32,
+        bodies: [u32; 2],
         kinds: [String; 2],
         pos: Vec3,
         normal: Vec3,

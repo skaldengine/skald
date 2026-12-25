@@ -54,7 +54,7 @@ fn corners(d: &CarDesc) -> Vec<V> {
 }
 
 /// Womit ein Auto zusammenstößt
-fn car_group() -> InteractionGroups {
+pub(super) fn car_group() -> InteractionGroups {
     group(CAR, Group::ALL ^ SOIL)
 }
 fn mass(d: &CarDesc) -> MassProperties {

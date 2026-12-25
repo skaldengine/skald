@@ -53,7 +53,10 @@ impl Phys {
         b.set_angular_damping(d.spin_drag.unwrap_or(DRAG.1));
         b.set_gravity_scale(d.gravity.unwrap_or(1.0), true);
         b.set_locked_axes(axes, true);
-        if let Some(c) = b.colliders().first().and_then(|c| self.w.colliders.get_mut(*c)) {
+        let first = b.colliders().first().copied();
+        if !self.reweigh(id, d, scale)
+            && let Some(c) = first.and_then(|c| self.w.colliders.get_mut(c))
+        {
             let m = weight(&c.shared_shape().clone(), d, scale, mass);
             c.set_mass_properties(m);
         }
@@ -93,7 +96,7 @@ impl Phys {
         if !super::sane::sound("a torque on", id, &[j]) {
             return;
         }
-        let Some(h) = self.bodies.get(&id).copied() else { return };
+        let Some(h) = self.trunk(id) else { return };
         self.free_far(h);
         if let Some(b) = self.w.bodies.get_mut(h) {
             b.apply_torque_impulse(v(j), true);

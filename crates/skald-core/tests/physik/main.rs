@@ -7,6 +7,7 @@ mod gleich;
 mod hilfe;
 mod menge;
 mod stuecke;
+mod tree;
 mod waffe;
 mod wege;
 mod zeit;

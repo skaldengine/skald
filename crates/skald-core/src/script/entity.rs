@@ -152,7 +152,11 @@ impl UserData for Ent {
             let rot = quat_deg([y, x.unwrap_or(0.0), z.unwrap_or(0.0)]);
             edit(lua, t, |e| e.rot = rot)
         });
-        m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| edit(lua, t, |e| teleport(e, p.0, yaw)));
+        m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| {
+            with(lua, |w| {
+                w.teleport(t.0, |e, below| teleport(e, below.unwrap_or(p.0), yaw.filter(|_| below.is_none())))
+            })
+        });
         // Losen Körper anstoßen: Geschwindigkeit, Drehung
         m.add_method("push", |lua, t, (v, s): (V3, Option<V3>)| {
             let s = s.map_or(Vec3::ZERO, |s| s.0);

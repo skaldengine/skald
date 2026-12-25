@@ -28,6 +28,11 @@ const PIERCE: f32 = 0.12;
 fn pair(a: u32, b: u32) -> (u32, u32) {
     (a.min(b), a.max(b))
 }
+impl Apart {
+    pub(in crate::phys) fn names(&self, id: u32) -> bool {
+        self.pairs.iter().any(|p| p.0 == id || p.1 == id)
+    }
+}
 impl PhysicsHooks for Apart {
     fn filter_contact_pair(&self, c: &PairFilterContext) -> Option<SolverFlags> {
         let id = |h: ColliderHandle| Tag::of(c.colliders[h].user_data).id;
@@ -38,7 +43,13 @@ impl PhysicsHooks for Apart {
             let hit = |x: u32, y: u32| self.pierce.iter().any(|p| (p.0, p.1) == (x, y));
             (hit(a, b) && free(c.rigid_body2)) || (hit(b, a) && free(c.rigid_body1))
         };
-        (!self.pairs.contains(&pair(a, b)) && !pierced()).then_some(SolverFlags::default())
+        let whole = |h: Option<RigidBodyHandle>, id: u32| match h.map_or(0, |h| c.bodies[h].user_data as u32) {
+            0 => id,
+            body => body,
+        };
+        let bodies = pair(whole(c.rigid_body1, a), whole(c.rigid_body2, b));
+        (!self.pairs.contains(&pair(a, b)) && !self.pairs.contains(&bodies) && !pierced())
+            .then_some(SolverFlags::default())
     }
     fn modify_solver_contacts(&self, c: &mut ContactModificationContext) {
         let of = |h: ColliderHandle| Tag::of(c.colliders[h].user_data);

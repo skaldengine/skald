@@ -41,10 +41,11 @@ impl World {
     /// Figuren gegen lose Teile: wegstoßen, schieben, belasten, getroffen werden
     fn brace(&mut self) {
         let dt = self.dt.max(1e-3);
-        let Self { phys, entities, events, .. } = self;
+        let Self { phys, entities, events, tree, .. } = self;
         let (mut keep, mut fell) = (BTreeSet::new(), vec![]);
         for e in entities.of(CHAR) {
-            let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none()) else {
+            let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none() && tree.is_active(e.id))
+            else {
                 continue;
             };
             // Wer in einem Auto sitzt, den schützt es
@@ -96,7 +97,8 @@ impl World {
         for t in touches.iter().take(TOLD) {
             let kinds = [t.a.kind, t.b.kind].map(|k| self.phys.rules.kind_name(k).to_string());
             let (a, b, pos, normal, speed, impulse) = (t.a.id, t.b.id, t.pos, t.normal, t.speed, t.impulse);
-            self.events.push(Event::Stir(Stir::Touch { a, b, kinds, pos, normal, speed, impulse }));
+            let bodies = [a, b].map(|id| self.phys.core(id));
+            self.events.push(Event::Stir(Stir::Touch { a, b, bodies, kinds, pos, normal, speed, impulse }));
         }
     }
 }
