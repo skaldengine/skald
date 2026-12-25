@@ -147,7 +147,5 @@ codegen-units = 1
 [profile.fast]
 inherits = "release"
 debug = false
-incremental = false
-codegen-units = 16
 [profile.fast.package."*"]
 codegen-units = 16
