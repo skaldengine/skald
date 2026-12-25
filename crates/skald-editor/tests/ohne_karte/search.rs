@@ -166,9 +166,10 @@ fn filters_leave_only_what_they_fit() {
 #[test]
 fn a_command_can_be_written_with_its_values() {
     let mut h = Hand::new();
-    h.click("pedestal");
+    let it = h.named("pedestal").unwrap();
+    h.shell.ed.select.only(it);
     h.key("Ctrl+D");
-    h.click("pedestal");
+    h.shell.ed.select.only(it);
     h.key("Delete");
     assert!(h.named("pedestal").is_none() && h.named("pedestal_2").is_some());
     h.key("Ctrl+K");

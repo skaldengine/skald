@@ -2,7 +2,7 @@
 use crate::{
     editor::{Ask, Cx},
     named::Named,
-    panel::{self, Home, PANELS, Panel},
+    panel::{self, Home, Panel},
     shell::Order,
     theme,
 };
