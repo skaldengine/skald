@@ -85,24 +85,33 @@ fn commands() -> Vec<(&'static str, Value)> {
 
 #[test]
 fn every_command_goes_there_and_back_in_every_file() {
+    let mut wrong = vec![];
     for (form, text) in forms() {
         for (nr, (name, args)) in commands().into_iter().enumerate() {
-            let (place, mut p) = odd("trips", &text);
-            p.open_scene("s").unwrap();
-            let before = bytes(&place);
-            let answer = trip(&place, &mut p, name, args.clone());
-            assert!(!answer.changed.is_empty(), "{form} {nr} {name} {args}");
-            assert!(answer.warnings.is_empty(), "{form} {nr} {name}: {:?}", answer.warnings);
-            for (file, new) in bytes(&place) {
-                let (new, old) = (String::from_utf8(new).unwrap(), before.get(&file));
-                let old = old.map(|o| String::from_utf8(o.clone()).unwrap()).unwrap_or_default();
-                let odd_ends = |t: &str| t.matches('\n').count() == t.matches("\r\n").count();
-                if !old.is_empty() && form != "mixed" {
-                    assert_eq!(odd_ends(&new), odd_ends(&old), "{form} {nr} {name}: line ends of {file}");
-                }
-                assert_eq!(new.starts_with('\u{feff}'), old.starts_with('\u{feff}'), "{form} {nr} {file}");
+            let told = format!("{form} {nr} {name} {args}");
+            if let Err(why) = std::panic::catch_unwind(|| there_and_back(form, &text, name, &args)) {
+                let why = why.downcast_ref::<String>().cloned().unwrap_or_default();
+                wrong.push(format!("{told}\n{why}"));
             }
         }
+    }
+    assert!(wrong.is_empty(), "{} commands go wrong:\n{}", wrong.len(), wrong.join("\n\n"));
+}
+fn there_and_back(form: &str, text: &str, name: &str, args: &Value) {
+    let (place, mut p) = odd("trips", text);
+    p.open_scene("s").unwrap();
+    let before = bytes(&place);
+    let answer = trip(&place, &mut p, name, args.clone());
+    assert!(!answer.changed.is_empty(), "nothing changed: {answer:?}");
+    assert!(answer.warnings.is_empty(), "warnings: {:?}", answer.warnings);
+    for (file, new) in bytes(&place) {
+        let (new, old) = (String::from_utf8(new).unwrap(), before.get(&file));
+        let old = old.map(|o| String::from_utf8(o.clone()).unwrap()).unwrap_or_default();
+        let windows = |t: &str| t.matches('\n').count() == t.matches("\r\n").count();
+        if !old.is_empty() && form != "mixed" {
+            assert_eq!(windows(&new), windows(&old), "line ends of {file}");
+        }
+        assert_eq!(new.starts_with('\u{feff}'), old.starts_with('\u{feff}'), "{file}");
     }
 }
 

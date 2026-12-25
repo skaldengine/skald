@@ -1,6 +1,7 @@
 use super::{
     Outline, Stage,
     spot::{Stand, like},
+    values::order_of,
 };
 use crate::{Value, project::Project, schema::equal};
 use anyhow::{Context, Result, anyhow, ensure};
@@ -45,12 +46,17 @@ impl Project {
     ) -> Result<()> {
         let component = self.components.find(name).map_err(|text| anyhow!(text))?;
         let (word, inside) = (self.components.word(component), component.field(name).is_some());
+        let fields = order_of(Some(component));
+        let front = format!("{name}.");
+        let short = |key: &str| key.strip_prefix(&front).filter(|_| !inside).unwrap_or(key).to_string();
+        let mut with: Vec<(String, &Value)> = with.iter().map(|(key, value)| (short(key), value)).collect();
+        let place = |key: &str| fields.iter().position(|f| Some(f.as_str()) == key.split('.').next());
+        with.sort_by_key(|(key, _)| place(key).unwrap_or(fields.len()));
         let (outline, mut hits) = self.opened(stage, what)?;
         let of = outline.told(&hits);
         self.call(&format!("Add {word} to {of}"));
         hits.retain(|i| !self.full(&outline.all[*i]).components.contains_key(&word));
         ensure!(!hits.is_empty(), "{of} already has {word}. Change it with: skald object set WHAT {word}.KEY VALUE");
-        let front = format!("{name}.");
         for entry in hits.iter().map(|i| &outline.all[*i]) {
             if with.is_empty() {
                 self.set_key(stage, entry, &word, Value::Bool(true), true)?;
@@ -58,9 +64,8 @@ impl Project {
             }
             let layer = self.outer(stage, entry)?;
             self.switch(entry, &layer, std::slice::from_ref(&word), true)?;
-            for (key, value) in with {
-                let key = key.strip_prefix(&front).filter(|_| !inside).unwrap_or(key);
-                self.set_key(stage, entry, &format!("{word}.{key}"), value.clone(), true)?;
+            for (key, value) in &with {
+                self.set_key(stage, entry, &format!("{word}.{key}"), (*value).clone(), true)?;
             }
         }
         Ok(())

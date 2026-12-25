@@ -53,12 +53,12 @@ impl Mirror {
     }
     /// Neuester Wert eines Felds
     pub fn value(&self, c: &Copy, field: usize) -> Value {
-        let f = &self.plans[c.plan].fields[field];
+        let Some(f) = self.plans[c.plan].fields.get(field) else { return Value::None };
         c.last().map_or(Value::None, |v| f.kind.unpack(&v[f.span()], &self.texts))
     }
     /// Wert zwischen zwei Ständen
     pub fn mix(&self, c: &Copy, field: usize, s: &Span) -> Value {
-        let f = &self.plans[c.plan].fields[field];
+        let Some(f) = self.plans[c.plan].fields.get(field) else { return Value::None };
         f.kind.mix(&s.a[f.span()], &s.b[f.span()], s.k, &self.texts)
     }
 }
@@ -97,5 +97,29 @@ impl Copy {
         if self.past.len() > 96 {
             self.past.pop_front();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+    #[test]
+    fn a_field_the_plan_lacks_has_no_value() {
+        let mut p = Plan::new("a");
+        let f = p.add("name", Kind::Text(40));
+        let mut s = Shelf::new(vec![p.clone()], 60.0);
+        let mut m = Mirror::new(vec![p.clone()], 60.0);
+        let id = s.add(0, Birth::Scene(0)).unwrap();
+        s.now = 4;
+        let mut c = p.blank();
+        p.fields[f].kind.pack(&Value::Text("gate".into()), &mut s.texts, &mut c[p.fields[f].span()]).unwrap();
+        s.put(id, &c);
+        for (_, b) in View::new(0).pack(&s, glam::Vec3::ZERO, b"", 4000) {
+            m.read(&b).unwrap();
+        }
+        let c = m.get(id).unwrap();
+        let span = c.at(4.0, 60.0).unwrap();
+        assert_eq!((m.value(c, f), m.value(c, f + 1)), (Value::Text("gate".into()), Value::None));
+        assert_eq!(m.mix(c, f + 1, &span), Value::None);
     }
 }

@@ -64,7 +64,9 @@ fn get_says_where_a_value_comes_from() {
     assert_eq!(value(&mut p, "taxi/lamp_l", "light.power"), json!(90));
     let far = act(&mut p, "object.get", json!({"what": "taxi/*", "key": "pos", "world": true})).more["objects"].clone();
     assert_eq!(far.as_array().unwrap().len(), 8);
-    assert_eq!(far[0]["value"], json!([3.2, 0.35, -13.3]));
+    let wheel = far.as_array().unwrap().iter().find(|o| o["path"] == "taxi/wheel_fl").unwrap();
+    assert_eq!(wheel["value"], json!([3.2, 0.35, -13.3]));
+    assert_eq!(far[0]["value"], json!([4, 1.4, -12]));
 }
 
 #[test]

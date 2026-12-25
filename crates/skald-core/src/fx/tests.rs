@@ -24,6 +24,15 @@ fn a_source_keeps_its_rate() {
     assert_eq!(fx.count(), 0);
 }
 #[test]
+fn a_source_without_a_name_is_not_looked_up() {
+    let (mut fx, l) = (Fx::default(), Library::plain());
+    fx.sources.push(torch(90.0));
+    fx.sources.push(torch(90.0));
+    fx.sources[1].name = "gone".into();
+    assert_eq!(crate::tally::count("unknown effect", || (0..60).for_each(|_| fx.step(&l, DT))), 0);
+    assert_eq!(fx.sources.len(), 2);
+}
+#[test]
 fn a_trail_is_as_dense_at_any_speed() {
     let l = Library::plain();
     let run = |speed: f32| {

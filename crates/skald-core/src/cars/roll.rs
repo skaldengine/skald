@@ -5,7 +5,7 @@ use super::{
     floor::Floor,
     soil::{self, Beds, Names},
 };
-use crate::{phys::spin_between, world::World};
+use crate::{phys::spin_between, tally, world::World};
 use glam::{Quat, Vec3};
 use skald_drive::{Air, Pedals, Surfaces};
 use std::{
@@ -112,7 +112,15 @@ impl Garage {
                 v.sent = (v.car.origin(), v.car.s.rot, vel, spin);
                 continue;
             }
+            if v.rests(*id, w) {
+                v.wait(dt);
+                let (pos, rot) = (v.car.origin(), v.car.s.rot);
+                w.phys.car_send(*id, pos, rot, Vec3::ZERO, Vec3::ZERO);
+                v.sent = (pos, rot, Vec3::ZERO, Vec3::ZERO);
+                continue;
+            }
             let (from, turned) = (v.car.s.pos, v.car.s.rot);
+            tally::add("a car drives on", 1);
             way.step(v, &self.known, w, dt);
             // Umgesetzt, nicht gefahren
             let (from, turned) = if v.car.out.mended { (v.car.s.pos, v.car.s.rot) } else { (from, turned) };
