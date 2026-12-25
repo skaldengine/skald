@@ -1,4 +1,4 @@
-use super::lex::Code;
+use super::{lex::Code, taken::taken};
 use crate::text::{Edits, Page};
 use anyhow::Result;
 
@@ -7,8 +7,12 @@ const KINDS: [&str; 10] =
     ["any", "number", "string", "boolean", "vector", "list", "table", "function", "buffer", "thread"];
 
 pub fn moved(file: &str) -> Option<String> {
-    let (word, end) = file.strip_prefix(FROM)?.split_once('.')?;
-    Some(format!("scripts/components/{}.{end}", crate::scene::part_name(word)))
+    let word = part(file)?;
+    let end = &file[FROM.len() + word.len()..];
+    Some(format!("scripts/components/{}{end}", crate::scene::part_name(word)))
+}
+pub fn part(file: &str) -> Option<&str> {
+    Some(file.strip_prefix(FROM)?.split_once('.')?.0)
 }
 
 pub fn component(page: &mut Page) -> Result<()> {
@@ -18,6 +22,7 @@ pub fn component(page: &mut Page) -> Result<()> {
     let last = (0..code.len()).rev().find(|i| code.word(*i) == "return");
     match last.filter(|i| *i + 1 < code.len()) {
         Some(i) => {
+            taken(page, &code, i + 1);
             edits.add(code.all[i + 1].at.start, "old_part(");
             edits.add(code.all[code.len() - 1].at.end, ")");
             page.note(

@@ -18,6 +18,7 @@ mod hang;
 mod heap;
 mod hits;
 mod hull;
+mod joined;
 mod joint;
 mod keep;
 mod layer;
@@ -57,6 +58,7 @@ pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
 pub use hits::Contact;
 pub use hull::{BoatDesc, Helm};
+pub use joined::{Form, Seat};
 pub use joint::{Drive, End, Setting};
 pub use keep::Kept;
 pub use layer::{HEFT, Rules, Tag};
@@ -113,6 +115,7 @@ pub struct Phys {
     pub meshes: HashMap<String, Faces>,
     pub rules: Rules,
     joints: joint::Joints,
+    joined: joined::Joined,
     apart: joint::Apart,
     /// Leiber der Figuren, wie lose Teile sie spüren
     men: BTreeMap<u32, RigidBodyHandle>,
@@ -172,6 +175,7 @@ impl Default for Phys {
             meshes: Default::default(),
             rules: Default::default(),
             joints: Default::default(),
+            joined: Default::default(),
             apart: Default::default(),
             men: Default::default(),
             limbs: Default::default(),
@@ -268,27 +272,6 @@ impl Phys {
         self.age_pierce(dt);
         self.sweep_carts();
         self.span = dt.max(1e-3);
-    }
-    /// Alles, was zu diesem Ding gehört, auch seine schlaffen Glieder
-    pub fn remove(&mut self, id: u32) {
-        self.drop_limbs(id);
-        self.clear(id);
-    }
-    /// Nur der Körper des Dings. Fällt es gerade als Figur, liegen seine Glieder weiter da
-    pub fn clear(&mut self, id: u32) {
-        if let Some(h) = self.men.remove(&id) {
-            self.w.remove_body(h);
-        }
-        self.touch(id);
-        self.drop_flesh(id);
-        self.hulls.remove(&id);
-        if let Some(h) = self.bodies.remove(&id) {
-            self.w.remove_body(h);
-        }
-        self.apart.belts.remove(&id);
-        if let Some(h) = self.fixed.remove(&id) {
-            self.w.remove_collider(h);
-        }
     }
     pub fn count(&self) -> (usize, usize) {
         (self.bodies.len(), self.w.colliders.len())

@@ -96,7 +96,9 @@ fn a_lock_is_written_the_same_every_time() {
     let mut lock = Lock::parse(LOCK).unwrap();
     assert_eq!(lock.get("kit").unwrap().from, Origin::Registry("studio".into()));
     assert_eq!(lock.get("lanterns").unwrap().from, Origin::Git("https://github.com/mira/lanterns".into()));
+    assert_eq!(lock.get("lanterns").unwrap().tag.as_deref(), Some("v0.4.0"));
     assert_eq!(lock.get("tools").unwrap().folder(), None);
+    assert!(Lock::parse(&LOCK.replace("tag = \"v0.4.0\"", "")).unwrap().get("lanterns").unwrap().tag.is_none());
     let folder = lock.get("cars").unwrap().folder().unwrap();
     assert!(folder.starts_with("cars-1.2.3-") && folder.len() == "cars-1.2.3-".len() + 8, "{folder}");
     lock.package.reverse();
@@ -117,6 +119,7 @@ fn a_broken_lock_is_refused() {
         (one("from = 'skald'"), "needs a sum"),
         (one("from = 'skald'\nsum = 'h1:12'"), "is not a sum"),
         (one(&format!("from = 'git https://a.b/c'\nsum = '{sum}'")), "needs a commit"),
+        (one(&format!("from = 'skald'\ntag = 'v1'\nsum = '{sum}'")), "only one from Git"),
         (one("from = '/home/a'"), "is no place for a package"),
         (one("from = 'folder'\nextra = 1"), "extra"),
     ] {

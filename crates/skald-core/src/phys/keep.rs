@@ -1,5 +1,5 @@
 //! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
-use super::{Contact, Moved, Moving, Phys, cart::Cart, flesh::Flesh, heap::Heap, hull::Hull, joint};
+use super::{Contact, Moved, Moving, Phys, cart::Cart, flesh::Flesh, heap::Heap, hull::Hull, joined::Joined, joint};
 use crate::apace::{CROWD, Later, both};
 use glam::Vec3;
 use rapier3d::prelude::*;
@@ -22,6 +22,7 @@ pub struct Kept {
     adrift: BTreeMap<(u32, u32), Hull>,
     ties: joint::Joints,
     apart: joint::Apart,
+    joined: Joined,
     men: BTreeMap<u32, RigidBodyHandle>,
     limbs: BTreeMap<(u32, usize), RigidBodyHandle>,
     others: usize,
@@ -124,6 +125,7 @@ impl Phys {
             adrift: self.adrift.clone(),
             ties: self.joints.clone(),
             apart: self.apart.clone(),
+            joined: self.joined.clone(),
             men: self.men.clone(),
             limbs: self.limbs.clone(),
             others: self.others,
@@ -154,6 +156,7 @@ impl Phys {
         (w.impulse_joints, w.multibody_joints) = (k.joints, k.chains);
         (self.bodies, self.fixed, self.soil, self.hulls) = (k.bodies, k.fixed, k.soil, k.hulls);
         (self.adrift, self.joints, self.apart, self.carts) = (k.adrift, k.ties, k.apart, k.carts);
+        self.joined = k.joined;
         (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
         (self.ruins, self.heaps, self.soil_most) = (k.ruins, k.heaps, k.soil_most);
         (self.flesh, self.heard) = (k.flesh, k.heard);

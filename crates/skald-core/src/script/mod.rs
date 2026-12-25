@@ -9,6 +9,7 @@ mod camera;
 mod car;
 mod character;
 mod chart;
+mod clips;
 mod code;
 mod cover;
 mod decals;

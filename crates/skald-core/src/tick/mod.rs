@@ -72,7 +72,8 @@ impl World {
             self.weather_step();
             self.wind()
         };
-        let chars: Vec<usize> = self.entities.places(CHAR).collect();
+        let here = |i: &usize| !self.entities[*i].is_off();
+        let chars: Vec<usize> = self.entities.places(CHAR).filter(here).collect();
         self.named("ways", Self::walk_ai);
         self.named("characters", |w| {
             w.ride();

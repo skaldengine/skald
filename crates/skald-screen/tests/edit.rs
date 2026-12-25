@@ -125,6 +125,11 @@ fn the_history_of_a_project_takes_the_new_text() {
     std::fs::write(root.join(FILE), TEXT).unwrap();
     let mut p = Project::new(&root);
     p.open(FILE).unwrap();
+    let head = p.things(FILE)[0];
+    let e = p.set(head, "dim", skald_edit::json!(0.5)).unwrap_err().to_string();
+    assert!(e.starts_with("screens/shop.toml is a screen"), "{e}");
+    assert!(p.unset(head, "dim").is_err());
+    assert_eq!(p.text(FILE).unwrap(), TEXT);
     let new = after(&[set("shop", "w", 520)]);
     p.set_text(FILE, &new).unwrap();
     assert_eq!(p.text(FILE).unwrap(), new);

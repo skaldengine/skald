@@ -235,9 +235,12 @@ pub fn round(k: &skald_net::share::Kind, v: &Value) -> Result<Value, String> {
     k.pack(v, &mut texts, &mut c)?;
     Ok(k.unpack(&c, &texts))
 }
+const LARGEST: f64 = 1e9;
+
 fn plain_all(v: &serde_json::Value) -> bool {
     match v {
         serde_json::Value::String(s) => plain(s),
+        serde_json::Value::Number(n) => n.as_f64().is_some_and(|n| n.abs() <= LARGEST),
         serde_json::Value::Array(a) => a.iter().all(plain_all),
         serde_json::Value::Object(o) => o.values().all(plain_all),
         _ => true,
@@ -283,5 +286,8 @@ mod tests {
             assert!(sent(&EntityDesc { character: Some(bad.into()), ..Default::default() }).is_none(), "{bad}");
         }
         assert!(led("null").is_none() && led("[]").is_none());
+        for (size, fits) in [("0.5", true), ("[1, 2, 3]", true), ("1e39", false), ("[1, -1e12, 1]", false)] {
+            assert_eq!(led(&format!("{{\"scale\": {size}}}")).is_some(), fits, "{size}");
+        }
     }
 }
