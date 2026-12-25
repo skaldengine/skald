@@ -1,14 +1,13 @@
 bar "Material"
-  button "Scroll tabs right"
+  button "Scroll tabs left"
   button "Inspector"
-  button "Close"
+  button "Close" hidden
   button "Environment"
+  button "Close"
+  button "Review"
   button "Close"
   button "Material" on
   button "Close"
-  button "Effects"
-  button "Close" hidden
-  button "Review" hidden
 panel "Material"
   choice "Material" = ""
   button "New material"

@@ -74,6 +74,7 @@ def publish(repo, commit, source, dry):
         call("gh", "release", "create", TAG, *here, "--prerelease", "--latest=false", "--target", commit,
              "--title", title, "--notes-file", str(note))  # fmt: skip
     files = sorted(out.iterdir(), key=lambda f: f.name == "SHA256SUMS")
+    call("gh", "release", "delete-asset", TAG, "SHA256SUMS", "--yes", *here, check=False)
     for file in files:
         call("gh", "release", "upload", TAG, str(file), "--clobber", *here)
     call("gh", "api", "-X", "PATCH", f"repos/{repo}/git/refs/tags/{TAG}", "-f", f"sha={commit}", "-F", "force=true")

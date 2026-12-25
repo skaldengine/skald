@@ -4,6 +4,8 @@ version.workspace = true
 license.workspace = true
 repository.workspace = true
 edition.workspace = true
+[features]
+trial = []
 [dependencies]
 anyhow.workspace = true
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring"] }

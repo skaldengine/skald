@@ -352,6 +352,7 @@ hieb = "swing"
 "    out += \"/// In Metern in der Welt\\n\";\n" = ""
 
 [texts."crates/skald-cli/src/window/mod.rs"]
+"use std::path::PathBuf;\n" = "use std::path::{Path, PathBuf};\n"
 "        Some(d) => d.join(\"spielstand.json\"),\n" = "        Some(d) => carried(&d),\n"
 "pub fn prefs_path(" = "fn carried(dir: &Path) -> PathBuf {\n    let (new, old) = (dir.join(\"save.json\"), dir.join(\"spielstand.json\"));\n    if !new.exists() && old.exists() && std::fs::rename(&old, &new).is_err() {\n        return old;\n    }\n    new\n}\npub fn prefs_path("
 [texts."docs/en/cli.md"]

@@ -5,7 +5,7 @@
   {"wait": 5},
   {"tree": {"file": "front/recent.txt"}},
   {"project": "."},
-  {"check": {"element": "crate", "kind": "row", "inside": "Outline"}},
+  {"check": {"element": "crate", "kind": "row", "inside": "Hierarchy"}},
   {"run": "project.close"},
   {"settle": 60},
   {"see": "Cellar"},
