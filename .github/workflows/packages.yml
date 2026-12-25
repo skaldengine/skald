@@ -58,18 +58,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - id: tools
-        uses: ./.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
           sound: "false"
           shaders: "false"
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            target
-          key: server-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}
       - name: Tests
         run: cargo test --release --locked -p skald-server
       - name: Build
@@ -91,7 +83,6 @@ jobs:
           name: skald-server-${{ matrix.system }}
           path: out/*
           if-no-files-found: error
-      - run: python3 scripts/ci/trim.py release && python3 scripts/ci/trim.py dist
   engine:
     name: Engine for ${{ matrix.system }}
     needs: server
@@ -112,15 +103,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - id: tools
-        uses: ./.github/actions/setup
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            target/spiel
-          key: engine-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}
+      - uses: ./.github/actions/setup
       - uses: actions/download-artifact@v8
         with:
           pattern: skald-server-*
@@ -148,7 +131,6 @@ jobs:
             ${{ runner.temp }}/engine/*.zip
           if-no-files-found: error
           compression-level: 0
-      - run: python scripts/ci/trim.py dist --target target/spiel
   nightly:
     name: Nightly
     needs: [plan, full, server, engine]
