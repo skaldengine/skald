@@ -15,7 +15,7 @@ use anyhow::{Context, Result};
 use app::{App, State};
 use screen::{Progress, Screen};
 use skald_core::{assets::Assets, files::Workspace, settings::Val};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use winit::{
     event_loop::{ControlFlow, EventLoop},
     window::WindowAttributes,
