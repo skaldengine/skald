@@ -78,14 +78,8 @@ fn newer(shelf: &Shelf, taken: &All, name: &str, needs: &[Need], all: &[Candidat
     Some(format!("{name} {} exists, {end}", c.version))
 }
 fn against(shelf: &Shelf, taken: &All, name: &str, needs: &[Need], c: &Candidate) -> Option<String> {
-    let have = shelf.question.skald;
-    match c.standing {
-        Standing::TooNew(w) => return Some(format!("needs Skald {w}")),
-        Standing::Lacks(part) => {
-            return Some(format!("switches on '{}', which Skald {have} does not have", words::plain(part)));
-        }
-        Standing::Untested(_) => return Some(format!("nobody has tried it with Skald {have} yet")),
-        Standing::Fits => {}
+    if let Some(problem) = c.standing.problem(shelf.question.skald) {
+        return Some(problem);
     }
     if let Some(need) = needs.iter().find(|n| n.by != Some(name) && !n.takes(c.version)) {
         return Some(words::who(name, need));

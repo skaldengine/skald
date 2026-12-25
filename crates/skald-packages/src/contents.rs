@@ -1,4 +1,6 @@
-use crate::tree;
+mod script;
+
+use crate::{Manifest, tree};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::{
@@ -8,6 +10,33 @@ use std::{
 };
 
 pub const LARGEST: u64 = 512 << 20;
+pub const NETWORK: [&str; 25] = [
+    "goods",
+    "match",
+    "match/board",
+    "match/board/bag",
+    "match/board/hall",
+    "match/board/heard",
+    "match/client",
+    "match/crew",
+    "match/drive",
+    "match/fair",
+    "match/flow",
+    "match/hits",
+    "match/honours",
+    "match/lobby",
+    "match/loot",
+    "match/news",
+    "match/online",
+    "match/places",
+    "match/ranks",
+    "match/replay",
+    "match/server",
+    "match/trials",
+    "match/veil",
+    "net",
+    "race/online",
+];
 pub static ENDINGS: [&str; 20] = [
     "toml", "luau", "slang", "md", "txt", "json", "csv", "talk", "glb", "skraw", "png", "jpg", "webp", "ktx2", "ies",
     "wav", "ogg", "flac", "ttf", "otf",
@@ -43,9 +72,10 @@ impl Contents {
         for path in tree.files {
             let at = dir.join(&path);
             let cannot = || format!("{} cannot be read", at.display());
-            network |= path == "net.toml" || path.starts_with("net/");
-            if ending(&path) == Some("luau") && !network {
-                network = asks_for_network(&fs::read(&at).with_context(cannot)?);
+            let low = path.to_ascii_lowercase();
+            network |= low == "net.toml" || low.starts_with("net/");
+            if let Some(kind) = ending(&path).filter(|e| !network && ["luau", "toml", "talk"].contains(e)) {
+                network = script::asks_for_network(kind, &fs::read(&at).with_context(cannot)?);
             }
             let bytes = fs::metadata(&at).with_context(cannot)?.len();
             files.push(File { path, bytes });
@@ -60,6 +90,17 @@ impl Contents {
             problems: problems(files.iter().map(|f| (f.path.as_str(), f.bytes))),
             files,
         })
+    }
+    pub fn unsaid(&self, info: &Manifest) -> Vec<&str> {
+        let unsaid = self.uses.iter().filter(|u| info.format >= 2 && !info.uses.contains(u));
+        unsaid.map(String::as_str).collect()
+    }
+    pub fn unfound<'a>(&self, info: &'a Manifest) -> Vec<&'a str> {
+        info.uses.iter().filter(|u| !self.uses.contains(u)).map(String::as_str).collect()
+    }
+    pub fn all_uses(&self, info: &Manifest) -> Vec<String> {
+        let unfound = self.unfound(info).into_iter().map(String::from);
+        self.uses.iter().cloned().chain(unfound).collect()
     }
 }
 pub fn brings<'a>(paths: impl IntoIterator<Item = &'a str>) -> BTreeMap<String, u32> {
@@ -125,63 +166,13 @@ fn good_part(part: &str) -> bool {
         && part.bytes().all(|b| good(b) || b == b'-' || b == b'.')
         && !part.ends_with('.')
 }
-fn is_device(part: &str) -> bool {
+pub(crate) fn is_device(part: &str) -> bool {
     let name = part.split('.').next().unwrap_or_default().to_ascii_lowercase();
     let port = |s: &str| name.strip_prefix(s).is_some_and(|n| n.len() == 1 && n.as_bytes()[0].is_ascii_digit());
     ["con", "prn", "aux", "nul"].contains(&name.as_str()) || port("com") || port("lpt")
 }
 fn ending(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.rsplit_once('.').map(|n| n.1)
-}
-fn asks_for_network(script: &[u8]) -> bool {
-    let code = without_comments(script);
-    let word = |b: Option<&u8>| b.is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_');
-    let has = |name: &[u8], whole: bool| {
-        code.windows(name.len())
-            .enumerate()
-            .any(|(i, w)| w == name && !word(code.get(i + name.len())) && !(whole && i > 0 && word(code.get(i - 1))))
-    };
-    has(b"skald/net", false) || has(b"_net", true)
-}
-fn without_comments(script: &[u8]) -> Vec<u8> {
-    let (mut code, mut i) = (vec![], 0);
-    while i < script.len() {
-        let rest = &script[i..];
-        let line = || rest.iter().position(|b| *b == b'\n').unwrap_or(rest.len());
-        if rest.starts_with(b"--") {
-            i += long(&rest[2..]).map_or_else(line, |n| n + 2);
-            code.push(b' ');
-            continue;
-        }
-        let n = match rest[0] {
-            b'[' => long(rest).unwrap_or(1),
-            b'"' | b'\'' | b'`' => quoted(rest),
-            _ => 1,
-        };
-        code.extend_from_slice(&rest[..n]);
-        i += n;
-    }
-    code
-}
-fn quoted(text: &[u8]) -> usize {
-    let mut i = 1;
-    while i < text.len() {
-        match text[i] {
-            b'\\' => i += 2,
-            b if b == text[0] => return i + 1,
-            b'\n' if text[0] != b'`' => return i,
-            _ => i += 1,
-        }
-    }
-    text.len()
-}
-fn long(text: &[u8]) -> Option<usize> {
-    let rest = text.strip_prefix(b"[")?;
-    let level = rest.iter().take_while(|b| **b == b'=').count();
-    let inside = rest[level..].strip_prefix(b"[")?;
-    let close = format!("]{}]", "=".repeat(level));
-    let end = inside.windows(close.len()).position(|w| w == close.as_bytes());
-    Some(end.map_or(text.len(), |n| level + 2 + n + close.len()))
 }
 
 #[cfg(test)]
