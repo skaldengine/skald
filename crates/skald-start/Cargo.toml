@@ -8,7 +8,7 @@ edition.workspace = true
 anyhow.workspace = true
 glam.workspace = true
 rayon.workspace = true
-skald-asset.workspace = true
+skald-asset = { workspace = true, features = ["cook"] }
 skald-files.workspace = true
 skald-tones.workspace = true
 serde.workspace = true

@@ -74,6 +74,7 @@ def main():
         "crates": " ".join(names),
         "packages": " ".join(f"-p {n}" for n in names),
         "shaders": str(any(f.startswith(SHADERS) for f in files)).lower(),
+        "browser": str("skald-core" in names or any(f.startswith("scripts/web/") for f in files)).lower(),
     }
     lines = "".join(f"{k}={v}\n" for k, v in answer.items())
     print(f"{len(files)} files changed, {len(names)} of {len(needs)} crates to test\n{lines}")

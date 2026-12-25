@@ -25,7 +25,7 @@ skald play
 
 **On two computers in the same network**
 
-1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
+1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in. If it is a [package](packages.md#the-same-packages-on-all-sides) that differs, the message names it.
 2. One chooses *Host a game* and is in the [waiting room](matches.md#a-waiting-room). Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
 3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type a code or an address* always works. When everybody has pressed Enter, or A on a gamepad, the match begins.
 
@@ -127,7 +127,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `window` | 10 | `rollback`: steps that are guessed at most before the game waits |
 | `grace` | 60 | Seconds in which somebody who was cut off finds their place again |
 | `hand_over` | false | If the program of the host ends, one of the players goes on as the server. Only with `server`. See [When the host leaves](#when-the-host-leaves) |
-| `version` | `""` | Your own version. The engine also compares the text files of the game |
+| `version` | `""` | Your own version. The engine also compares the text files of the game and of its [packages](packages.md#the-same-packages-on-all-sides) |
 | `port` | 7461 | UDP |
 | `directory` | `""` | Computer that keeps the list of open games, see [Hosting and finding games](#hosting-and-finding-games) |
 | `relay` | `""` | Computer that brings [rooms](#rooms) together, `name` or `name:port`. It is only asked when somebody opens a room or joins one |
@@ -149,6 +149,8 @@ Without a connection the same script runs as if you were alone on your own serve
 | `open` | none | With `sight`: names from `fields` that everybody learns all the same, for example `["team", "score"]` |
 
 An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects. As long as a client has heard nothing about an entity of the scene, because it is just joining or because the entity is out of range, `e.net.<name>` is what every field begins with: the lowest number, `false`, the first word or `nil`.
+
+Every client knows the tree of objects from the files. A child that keeps its place below its parent sends nothing, however far the parent moves: share the parent as well, or it stands still for the others. A child sends its place, measured from the parent, once that place, its parent or `active` changes. What moves by itself, such as figures and loose bodies, sends its own place also below a parent. A child that arrives before its parent stays hidden until the parent is there, and a client sees a child only as far as its parents, so give a parent at least the `range` of its children. If the parent is an entity that a script made and that is not shared, the child is sent without a parent, at the right place.
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) come and go on the server around the figure of every player, on a client around its own camera. An entity from the file of a zone can be shared like one from the scene. With `rollback` all zones are there from the start, because everybody has to compute the same.
 

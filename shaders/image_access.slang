@@ -1,8 +1,8 @@
 #pragma once
 
-static const uint RW_READS = 16384;
+[[vk::binding(4, 0)]] Texture2D<float4> RW_READS[];
 
-float4 rw_load(uint image, int2 at) { return T2[RW_READS + image].Load(int3(at, 0)); }
+float4 rw_load(uint image, int2 at) { return RW_READS[image].Load(int3(at, 0)); }
 
 extension WTexture2D<float4> {
     __subscript(uint2 at) -> float4 {

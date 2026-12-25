@@ -1,5 +1,6 @@
 use crate::tools::package;
 use anyhow::{Context, Result};
+use serde_json::{Value, json};
 use skald_core::files::{self, Workspace};
 use skald_start::{KINDS, Kind, NewGame};
 use std::{
@@ -51,6 +52,10 @@ fn load(home: &Path, dir: &Path, fetch: impl FnOnce(&Workspace, &str) -> Result<
             kinds.join(", ")
         )
     })
+}
+pub fn kinds() -> Value {
+    let one = |k: &Kind| json!({"name": k.name, "title": k.title, "about": k.about});
+    json!({"default": skald_start::DEFAULT, "kinds": KINDS.iter().map(one).collect::<Vec<_>>()})
 }
 pub fn list() -> String {
     KINDS.iter().map(|k| format!("  {:12} {}\n", k.name, k.about)).collect()
@@ -128,6 +133,13 @@ mod tests {
         assert!(e.contains("it needs platformer") && e.contains("skald package fetch"), "{e}");
         assert!(e.contains("empty") && e.ends_with("no network"), "{e}");
         std::fs::remove_dir_all(d).ok();
+    }
+    #[test]
+    fn the_list_of_kinds_is_json() {
+        let list = kinds();
+        let all = list["kinds"].as_array().unwrap();
+        assert!(all.len() == KINDS.len() && all.iter().any(|k| k["name"] == list["default"]));
+        assert!(all.iter().flat_map(|k| ["name", "title", "about"].map(|key| &k[key])).all(|v| v.is_string()));
     }
     #[test]
     fn the_next_step_works_without_a_search_path() {
