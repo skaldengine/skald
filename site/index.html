@@ -99,20 +99,15 @@ $ skald test
   <figure>{{picture temple half "The hero stands before a wide hall with a round stone floor, fires and green crystals"}}<figcaption>One of the fixed views of Klamm. <code>skald compare</code> photographs them again and shows what is different.</figcaption></figure>
 </section>
 
-<section class="speed" id="needs" aria-labelledby="t-speed">
+<section id="needs" aria-labelledby="t-needs">
   <div class="head">
-    <h2 id="t-speed">What it runs on</h2>
+    <h2 id="t-needs">What it runs on</h2>
     <p>Skald has been tested on one computer so far: an Intel Arc A750 with an <span class="whole">i5-12600K</span> and Windows 11. Reports from other computers <a href="docs/graphics-cards.html#a-report-from-somebody-elses-computer">help a lot</a>.</p>
   </div>
-  <figure>{{picture measured wide "A snowy village with log cabins, red banners and strings of lanterns below a mountain forest"}}<figcaption>The village of Weltenflug at the settings that were measured</figcaption></figure>
+  <figure>{{picture village wide "A snowy village with log cabins, red banners and strings of lanterns below a mountain forest"}}<figcaption>The village of Weltenflug, an example game</figcaption></figure>
   <div class="facts">
+    <h3>What you need</h3>
     <div>
-      <h3>Measured with version 0.2.0</h3>
-      <div class="table" tabindex="0" role="region" aria-label="Measured frame rates">{{measured}}</div>
-      <p class="note">All light is ray traced. Skald draws at 34 to 67 percent of the resolution per axis and reconstructs the rest. Single slow frames are a known weakness. <a href="docs/performance.html">More about performance</a></p>
-    </div>
-    <div>
-      <h3>What you need</h3>
       <dl>
         <dt>3D</dt><dd>A graphics card with mesh shaders and ray tracing: RTX 20, RX 6000, Arc A or newer. NVIDIA and AMD are untested. There is no fallback for older cards.</dd>
         <dt>2D</dt><dd>A graphics card with Vulkan 1.3, no ray tracing. So far only tried on a new card.</dd>

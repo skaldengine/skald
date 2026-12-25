@@ -2,82 +2,51 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
-  <img src="docs/media/logo-light.svg" alt="Skald" width="420">
+  <img src="docs/media/logo-light.svg" alt="Skald" width="360">
 </picture>
 
-### An all-in-one game engine for 3D and 2D, made of text files
+A free game engine for 3D and 2D. Work in the editor, in text files or with a coding agent.
 
-Ray traced light without baking · every change visible the moment you save · built for people *and* coding agents
+[Website](https://skaldengine.github.io/skald/) · [Documentation](https://skaldengine.github.io/skald/docs/getting-started.html) · [Quick start](#quick-start) · [Known limitations](docs/en/limitations.md)
 
-![Status: early alpha](https://img.shields.io/badge/status-early%20alpha-e5534b) ![Rust](https://img.shields.io/badge/Rust-1.88%2B-F2A541) ![Vulkan 1.3](https://img.shields.io/badge/Vulkan-1.3-F2A541) ![Windows](https://img.shields.io/badge/Windows-11-F2A541) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-F2A541)](LICENSE)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/site/hero.jpg">
+  <img src="docs/media/river.webp" alt="A flight up a turquoise river between mossy cliffs, towards two waterfalls" width="840">
+</picture>
 
-**[Website](https://skaldengine.github.io/skald/)** · **[Documentation](https://skaldengine.github.io/skald/docs/getting-started.html)** · **[Quick start](#quick-start)** · **[Known limitations](docs/en/limitations.md)**
+<sub>Klamm, an example game made with Skald. Drawn frame by frame with <code>skald film</code>.</sub>
 
 </div>
 
-> [!CAUTION]
-> ## ⚠️ Early version. Do not build a serious game on it yet.
->
-> Skald is a **very early alpha**. It is there to look at, try out and play with.
->
-> - **Things will break.** File formats, script functions and commands change without notice, and nothing converts an old game for you.
-> - **Expect bugs:** crashes, stutters, flickering in the distance and visible jumps in detail. Some automatic tests fail at times.
-> - **Tested on a single computer:** Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. Linux compiles, but nobody has run it there with a graphics card.
-> - **3D needs a modern graphics card** with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer). There is no fallback.
-> - **Most of it is new.** The releases [0.2.0](https://github.com/skaldengine/skald/releases/tag/v0.2.0) and [0.2.1](https://github.com/skaldengine/skald/releases/tag/v0.2.1) brought nearly everything this page describes, and much of it has barely been tried. `main` moves on every day.
->
-> Keep backups, and read the [known limitations](docs/en/limitations.md) before you plan anything.
-
-[![The Skald editor: outline, viewport, material library and the settings of the sky](docs/media/editor.jpg)](docs/en/editor.md)
-
 ## What is Skald?
 
-Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. A game is a folder of text files. You change one, in a text editor, in the graphical editor or through a coding agent, and the running game shows the result, says what it cost and reports what broke.
+A game made with Skald is a folder of text files. You change it in the graphical editor, in any text editor or through a coding agent. When you save, the running game changes: scenes, scripts, materials and shaders reload without a restart. Light in 3D is ray traced on every frame, so there is nothing to bake.
 
-- **No baking.** Sun, lamps, reflections and bounced light are ray traced on every frame.
-- **No detail levels by hand.** The graphics card picks the detail for every piece of every model.
-- **No waiting.** Scenes, scripts, materials and shaders reload while the game runs, at the moment you were in.
-- **No black box.** Everything the editor does is a text file you can read, search and compare, and nearly everything has a command.
+The engine is written in Rust on top of Vulkan. Games are scripted in Luau, shaders are written in Slang.
 
-## One engine, many kinds of games
+**Skald is an early alpha.** File formats, script functions and commands still change without notice, and nothing converts an old game for you. Expect crashes, stutters and flickering, and keep backups. So far it has been tested on one computer, with an Intel Arc A750 and Windows 11. NVIDIA and AMD cards are untested, and on Linux nobody has run it with a graphics card. 3D needs a card with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer), without a fallback for older ones. The [known limitations](docs/en/limitations.md) say more.
 
-<table>
-  <tr>
-    <td align="center" width="33%"><img src="docs/media/kind-story.jpg" alt="A turquoise river between cliffs"><br><b>Story and action</b></td>
-    <td align="center" width="33%"><img src="docs/media/kind-race.jpg" alt="A blue sports car on a race track"><br><b>Racing</b></td>
-    <td align="center" width="33%"><img src="docs/media/kind-shoot.jpg" alt="Two teams in an old factory hall"><br><b>Shooters</b></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src="docs/media/kind-town.jpg" alt="A town of red roofs in the evening"><br><b>Towns and simulation</b></td>
-    <td align="center" width="33%"><img src="docs/media/kind-flat.jpg" alt="A small spirit in a glowing 2D forest"><br><b>2D</b></td>
-    <td align="center" width="33%"><img src="docs/media/kind-fly.jpg" alt="A road and a river through a wooded valley"><br><b>Open landscapes</b></td>
-  </tr>
-</table>
+[![The Skald editor: the outline of the scene on the left, a gorge with a selected statue in the middle, the inspector on the right, the library of models below](docs/media/site/editor.jpg)](docs/en/editor.md)
 
-<div align="center"><sub>All of these were drawn by Skald, in its demo and test scenes.</sub></div>
+## Many kinds of games
 
-There are no modes to choose between. Every part works in every game, so a platformer can have dialogue and a story can have a car race. `skald new` starts you off with one of 22 small games that are playable at once:
+<p align="center">
+  <img src="docs/media/site/race.jpg" alt="Racing: a blue sports car before a bend" width="49%">
+  <img src="docs/media/site/shoot.jpg" alt="Shooter: two players of a team in an old factory hall" width="49%">
+  <img src="docs/media/site/flat.jpg" alt="2D: a small spirit on a floating stone in a teal forest" width="49%">
+  <img src="docs/media/site/town.jpg" alt="Simulation: a town of red roofs in the evening, seen from above" width="49%">
+  <br><sub>Racing, shooters, 2D, towns and simulation. All pictures on this page were drawn by Skald.</sub>
+</p>
 
-`thirdperson` · `firstperson` · `arena` · `platformer` · `topdown` · `racing` · `strategy` · `town` · `factory` · `wildlife` · `survival` · `tactics` · `football` · `story` · `cards` · `puzzle` · `rhythm` · `platformer2d` · `metroidvania` · `topdown2d` · `rpg2d` · `empty`
+There are no modes to choose between: a platformer can have dialogue, a story can have a car race. `skald new` starts you off with one of [22 small games](docs/en/kinds-of-games.md) that run at once and are yours to change.
 
 ## What is in it
 
-| Area | What the engine brings |
-|---|---|
-| **Light and picture** | Ray traced sun, lamps, reflections and indirect light, [lit fog](docs/en/weather.md), [glass and decals](docs/en/transparency.md), [upscaling](docs/en/upscaling.md) with the engine's own method or FSR 3.1 |
-| **Geometry** | Models cut into clusters of up to 124 triangles, culled and refined on the graphics card, drawn with mesh shaders, streamed from disk |
-| **Worlds** | [Landscapes](docs/en/land.md) of up to 16 × 16 km from a text file, [weather and clouds](docs/en/weather.md), rivers, waterfalls and coasts, plants that give way |
-| **Characters** | [Animation](docs/en/animation.md) from a few key poses or from [motion capture](docs/en/motion.md), [movement graphs](docs/en/moves.md), [faces](docs/en/faces.md) that speak, [hair and fur](docs/en/hair.md) that grow from a material, [climbing and swimming](docs/en/traversal.md), [animals](docs/en/beasts.md) to [ride](docs/en/riding.md) |
-| **Physics** | [Ragdolls, joints, ropes, cloth, breaking walls](docs/en/physics.md) and [cars](docs/en/cars.md) built from the numbers of a data sheet, [planes](docs/en/planes.md) and boats |
-| **AI** | [Path finding, eyes, ears, memory and decisions](docs/en/ai.md) |
-| **Gameplay** | [Small games to start from](docs/en/kinds-of-games.md), from platformer and cards to survival and a living town. [Building blocks](docs/en/building-blocks.md) for movement, cameras, health, waves, score, squares, decks of cards and music in time, [weapons](docs/en/weapons.md), [abilities](docs/en/abilities.md), [matches](docs/en/matches.md), [races](docs/en/racing.md), [traffic](docs/en/traffic.md) |
-| **Stories** | [Dialogue](docs/en/dialogue.md), [quests](docs/en/quests.md), [cutscenes](docs/en/cutscenes.md), [saved games](docs/en/saving.md), [translation](docs/en/texts.md) |
-| **Many at once** | [Simulations](docs/en/simulation.md) with tens of thousands of people, animals or goods |
-| **Playing together** | [Networking](docs/en/networking.md) with prediction and rollback, split screen for up to four. So far only tried on one computer |
-| **2D** | A [renderer of its own](docs/en/2d.md) with light and shadow, on cards without ray tracing too |
-| **Sound** | [Echo, obstacles and headphones in 3D](docs/en/sound.md), computed from the scene |
-| **Effects and surfaces** | A library of [particle effects](docs/en/effects.md) and [materials](docs/en/materials.md) that need no download |
-| **Tools** | [Editor](docs/en/editor.md), rewind, [bots that test your game](docs/en/testing.md), [made-up players](docs/en/playtest.md) that find what goes wrong, film rendering, [finished builds](docs/en/shipping.md) |
+- **Worlds:** [light](docs/en/lights.md), [weather](docs/en/weather.md), [landscapes](docs/en/land.md), [materials](docs/en/materials.md), [effects](docs/en/effects.md), [shaders of your own](docs/en/shaders.md)
+- **Characters:** [animation](docs/en/animation.md), [faces](docs/en/faces.md), [hair and fur](docs/en/hair.md), [AI](docs/en/ai.md), [animals](docs/en/beasts.md), [climbing and swimming](docs/en/traversal.md)
+- **Play:** [physics](docs/en/physics.md), [cars](docs/en/cars.md), [planes](docs/en/planes.md), [weapons](docs/en/weapons.md), [simulations](docs/en/simulation.md), [2D](docs/en/2d.md), [multiplayer](docs/en/networking.md) (so far tried on one computer only)
+- **Stories:** [dialogue](docs/en/dialogue.md), [quests](docs/en/quests.md), [cutscenes](docs/en/cutscenes.md), [saved games](docs/en/saving.md), [translation](docs/en/texts.md), [sound](docs/en/sound.md)
+- **Tools:** [editor](docs/en/editor.md), [model import](docs/en/importing.md), [bots that test your game](docs/en/testing.md), [`skald perf`](docs/en/performance.md), [finished builds](docs/en/shipping.md)
 
 ## What a game looks like
 
@@ -108,99 +77,62 @@ Save either file and the running game shows it. Misspell a key and Skald names t
 
 ## Quick start
 
-**1. Get the engine.** Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
+Download [Skald 0.2.1 for Windows](https://github.com/skaldengine/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) (ZIP, 131 MB) and unpack it anywhere. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
 
-Prefer a mouse? Double-click `skald.exe`: the editor opens, and **New project** sets up a game. Everything below also works from a terminal.
+**With the mouse:** double-click `skald.exe`. The editor opens, and *New project* sets up a game.
 
-**2. Make a game**, in any folder. Add the folder of the engine to your `PATH`, or call `skald.exe` with its full path.
+**In a terminal:** add the folder of the engine to your `PATH`, then type in any folder:
 
-```powershell
-skald doctor                          # can this computer run it?
-skald new mygame --kind platformer    # models and textures are generated, nothing is downloaded
+```sh
+skald doctor                         # can this computer run it?
+skald new mygame --kind thirdperson  # everything is generated, nothing is downloaded
 cd mygame
-skald play
+skald dev                            # play it, every saved file appears at once
 ```
 
-**3. Change it**
+`skald edit` opens the game in the editor, `skald build` makes the finished program. [Getting started](docs/en/getting-started.md) goes on from here and also says how to [build the engine from source](docs/en/getting-started.md#build-from-source).
 
-```powershell
-skald dev                 # every saved file appears in the running game
-skald edit                # or work in the editor
-skald import chair.glb    # bring in your own models: glTF, FBX, USD, OBJ
-skald build               # make the finished game
+## Working with a coding agent
+
+An agent can look at the game, play it, compare before and after, and go back when an idea was bad. It uses the same commands and files as you, in the terminal or over MCP with `skald mcp`.
+
+```sh
+skald dev --headless                    # leave it running, the rest in a second terminal
+skald look --at crystal --side front    # take a picture
+skald change                            # after an edit: before, after, difference, errors
+skald press --move "0;1" --frames 60    # walk for one second
+skald rewind 3                          # go back three seconds
+skald test                              # bots play the game
 ```
 
-[Getting started](docs/en/getting-started.md) goes on from here, and says how to [build the engine from source](docs/en/getting-started.md#build-from-source). Coming from [Unity](docs/en/from-unity.md), [Unreal](docs/en/from-unreal.md) or [Godot](docs/en/from-godot.md)? These pages say what is called what, and what is missing.
-
-The [cookbook](docs/en/cookbook.md) answers "How do I …" with a few lines to copy, and [troubleshooting](docs/en/troubleshooting.md) helps when something does not work.
-
-## Made for coding agents too
-
-Start the engine without a window and leave it running. An agent can then look at the game, play it, compare before and after, and go back when an idea was bad.
-
-```console
-$ skald dev --headless &
-$ skald look --at boss --side front          # photograph the boss
-$ skald variants env.fog 0.004,0.01,0.02     # three values on one sheet
-$ skald change                               # after an edit: before, after, difference, errors, GPU cost
-$ skald press --move "0;1" --frames 60       # walk for one second
-$ skald rewind 3                             # and go back
-$ skald check && skald test                  # validate all files, let bots play the game
-```
-
-Answers are JSON plus picture files. `skald mcp` offers the same commands as tools over the Model Context Protocol, and every new game comes with an `AGENTS.md`. [Working with an agent](docs/en/agents.md) explains the loop.
-
-## Performance
-
-<!-- PERF -->
-Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a window without vertical sync, with version 0.2.0 on 24 December 2026.
-
-| Scene | Output | Frames per second | Slowest 1 % | GPU per frame | Drawn at |
-|---|---|---|---|---|---|
-| Klamm, a walk through the gorge | 1080p | 80 | 33 | 12.3 ms | 37 % |
-| Weltenflug, the whole flight | 1080p | 77 | 37 | 12.8 ms | 52 % |
-| Weltenflug, the first minute | 1440p | 68 | 24 | 14.5 ms | 34 % |
-| Winterwacht, opening at the fire | 1080p | 68 | 33 | 14.4 ms | 47 % |
-| A new third person game from `skald new` | 1080p | 82 | 37 | 12.0 ms | 67 % |
-
-"Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. The slowest frames are a known weakness of this version: now and then one takes twice as long as the others, although neither the processor nor the graphics card has more to do. Klamm needs 5.8 GB of graphics memory and is loaded after 3 seconds. All light is ray traced in every row.
-
-`skald --game weltenflug play --no-vsync --bench 88` repeats the second row on your machine.
-<!-- /PERF -->
-
-`skald perf` shows the time of every render pass on your own machine, and the [performance guide](docs/en/performance.md) explains the numbers.
+Every new game comes with an `AGENTS.md` that explains this to the agent. [Working with an agent](docs/en/agents.md) has the details.
 
 ## Documentation
 
-All pages are on the [website](https://skaldengine.github.io/skald/docs/getting-started.html), in [`docs/en`](docs/en) and in the program: `skald docs topics` lists them, `skald docs fog density` searches them, `skald recipe water` prints a working example.
+Everything is on the [website](https://skaldengine.github.io/skald/docs/getting-started.html), in [`docs/en`](docs/en) and in the program: try `skald docs topics` or `skald recipe water`.
 
-| Start | Build | Look up |
-|---|---|---|
-| [Getting started](docs/en/getting-started.md) | [Building blocks](docs/en/building-blocks.md) | [Scene and data formats](docs/en/scene-format.md) |
-| [Kinds of games](docs/en/kinds-of-games.md) | [The editor](docs/en/editor.md) | [Scripting](docs/en/scripting.md) |
-| [Working with an agent](docs/en/agents.md) | [Settings, menus and input](docs/en/settings.md) | [Command line](docs/en/cli.md) |
-| [Known limitations](docs/en/limitations.md) | [Shipping a game](docs/en/shipping.md) | [Architecture](docs/en/architecture.md) |
+- **Begin:** [Getting started](docs/en/getting-started.md) · [The editor](docs/en/editor.md) · [Cookbook](docs/en/cookbook.md) · [Troubleshooting](docs/en/troubleshooting.md)
+- **Coming from another engine:** [Unity](docs/en/from-unity.md) · [Unreal](docs/en/from-unreal.md) · [Godot](docs/en/from-godot.md)
+- **Look up:** [Scene format](docs/en/scene-format.md) · [Scripting](docs/en/scripting.md) · [Command line](docs/en/cli.md) · [Architecture](docs/en/architecture.md)
+- **Examples:** [The demo games](docs/en/demos.md)
 
-## In this repository
+## Taking part
 
-| Folder | What is in it |
-|---|---|
-| `crates/` | The engine, one crate per topic |
-| `shaders/` | Slang shaders |
-| `docs/en/` | Documentation |
-| `site/`, `scripts/` | Website, setup and small tools |
-| `games/`, `art/` | Example games and the scripts that generate their models, textures and sounds. The engine does not need them |
+Reports from other computers help most right now, above all from NVIDIA and AMD cards. Run [`skald doctor --report`](docs/en/graphics-cards.md#a-report-from-somebody-elses-computer) in the folder of a game. It writes one file with your hardware, times and pictures, and sends nothing. Attach it to an [issue](https://github.com/skaldengine/skald/issues) and tell us what went wrong, or what worked.
 
-The examples *Winterwacht*, *Weltenflug* and *Klamm* are there to look at and to learn from. [The demo games](docs/en/demos.md) says how to play them and where their files are.
-
-## Try it and tell us
-
-Reports from other computers help most right now, above all from NVIDIA and AMD cards. Run [`skald doctor --report`](docs/en/graphics-cards.md#a-report-from-somebody-elses-computer) in the folder of a game: it writes one file with your hardware, times and pictures. Open an [issue](https://github.com/skaldengine/skald/issues) and tell us what went wrong, or what worked. Source comments and a few names in the file formats are German, the [glossary](docs/en/getting-started.md#german-words-you-will-meet) translates them.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug, correct a page or change the engine. Source comments and a few names in the file formats are German, the [glossary](docs/en/getting-started.md#german-words-you-will-meet) translates them.
 
 ## License
+
+Skald is open source under the [Apache License 2.0](LICENSE). You can use it for free, also for games you sell.
+
+<details>
+<summary>Sources and credits</summary>
 
 <!-- LICENSE -->
 Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Archivo, Grenze and Source Sans 3 under the SIL Open Font License.
 
 If you make a game with Skald, we would be glad to find “Made with Skald” in its credits. This is a request, not a condition.
 <!-- /LICENSE -->
+
+</details>
