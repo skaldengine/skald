@@ -81,6 +81,10 @@ fn everything_is_found() {
     Project::cellar("search").run("search.json", &[]);
 }
 #[test]
+fn the_library_shows_drags_and_renames() {
+    Project::cellar("library").run("library.json", &[]);
+}
+#[test]
 fn every_panel_shows_what_it_did() {
     Project::new("panels", "story").run("panels.json", &[]);
 }
