@@ -4,9 +4,9 @@ use crate::{
     watch::Watch,
 };
 use skald_files as files;
-use skald_packages::{Locked, source::Origin, sum::Sum, valid_name};
+use skald_packages::{Locked, NAMES, shared, source::Origin, sum::Sum, valid_name};
 use std::{
-    env, fs,
+    fs,
     path::{Path, PathBuf},
 };
 
@@ -29,8 +29,7 @@ impl<'a> Slot<'a> {
     pub(crate) fn of(locked: &'a Locked) -> Result<Self> {
         let name = clean(&locked.name);
         if !valid_name(&locked.name) {
-            let text = format!("'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
-            return Err(Fail::new(Code::Content, text));
+            return Err(Fail::new(Code::Content, format!("'{name}' cannot be a package. {NAMES}")));
         }
         let both = locked.folder().zip(locked.sum.as_ref()).filter(|_| locked.from != Origin::Folder);
         let (folder, sum) = both.ok_or_else(|| {
@@ -43,15 +42,7 @@ impl<'a> Slot<'a> {
 
 impl Store {
     pub fn usual() -> Option<Self> {
-        let set = |name: &str| env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
-        let root = if cfg!(windows) {
-            set("LOCALAPPDATA")?.join("Skald")
-        } else if cfg!(target_os = "macos") {
-            env::home_dir()?.join("Library/Caches/Skald")
-        } else {
-            set("XDG_CACHE_HOME").or_else(|| Some(env::home_dir()?.join(".cache")))?.join("skald")
-        };
-        Some(Self::at(root.join("packages")))
+        shared().map(Self::at)
     }
     pub fn at(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into(), open: disk::open }
