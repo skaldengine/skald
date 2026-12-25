@@ -51,7 +51,7 @@ impl Script {
             events.append(&mut w.events);
             w.events = events;
         }
-        component::sweep(&self.lua)?;
+        wrong.hear(component::sweep(&self.lua));
         // Ein Server ohne Bild zeichnet nichts
         if !w.borrow().blind {
             if let Some(d) = &self.draw {
