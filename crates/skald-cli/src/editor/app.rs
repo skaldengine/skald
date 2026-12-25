@@ -134,6 +134,12 @@ impl App {
         }
         Ok(())
     }
+    fn shut(&mut self, i: usize) {
+        let Some(d) = &mut self.desk else { return };
+        d.shell.close(i);
+        d.gpu.wait_idle();
+        self.panes.remove(i);
+    }
     fn round(&mut self, el: &ActiveEventLoop) -> Result<()> {
         if self.front.is_some() {
             return self.begin(el);
@@ -194,6 +200,10 @@ impl App {
         if let Some(p) = self.panes.first() {
             p.win.set_title(&title(&d.shell.ed));
         }
+        if let Some(i) = d.shell.closing() {
+            self.shut(i);
+        }
+        let Some(d) = &mut self.desk else { return Ok(()) };
         if d.quit {
             let _ = d.shell.ed.docs.keep(0.0);
             d.shell.store(true);
@@ -237,11 +247,11 @@ impl ApplicationHandler for App {
             return;
         };
         match &e {
-            WindowEvent::CloseRequested if i == 0 => skald_editor::shell::quit(&mut d.shell.ed),
+            WindowEvent::CloseRequested if i == 0 => d.shell.quit(),
             WindowEvent::CloseRequested => {
-                d.shell.close(i);
-                d.gpu.wait_idle();
-                self.panes.remove(i);
+                if d.shell.may_close(i) {
+                    self.shut(i);
+                }
                 return;
             }
             WindowEvent::Focused(false) => {

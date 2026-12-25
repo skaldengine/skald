@@ -1,17 +1,17 @@
 bar "Shaders"
-  button "Scroll tabs right"
   button "Scroll tabs left"
   button "Play changes" hidden
   button "Library" hidden
+  button "Files" hidden
   button "Console"
+  button "Close"
+  button "Animation"
   button "Close"
   button "Find"
   button "Close"
   button "Sequencer"
   button "Close"
   button "Story"
-  button "Close"
-  button "Files"
   button "Close"
   button "Scripts"
   button "Close"
@@ -25,9 +25,6 @@ bar "Shaders"
   button "Close"
   button "Shaders" on
   button "Close"
-  button "Movement"
-  button "Close" hidden
-  button "Animation" hidden
 panel "Shaders"
   field "Search the shaders" = ""
   button "New shader"

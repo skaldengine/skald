@@ -8,11 +8,14 @@ use std::{collections::BTreeMap, path::Path};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Tool {
-    #[default]
+    Hand,
     Select,
+    #[default]
     Move,
     Rotate,
     Scale,
+    Rect,
+    All,
     Measure,
     Brush,
     Block,
@@ -25,6 +28,17 @@ pub enum Space {
     World,
     Local,
 }
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum Pivot {
+    #[default]
+    Pivot,
+    Centre,
+}
+impl Pivot {
+    pub fn other(self) -> Self {
+        if self == Self::Pivot { Self::Centre } else { Self::Pivot }
+    }
+}
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Shade {
     pub debug: u32,
@@ -34,7 +48,7 @@ pub struct Shade {
 impl Shade {
     pub const ALL: &'static [Shade] = &[
         Shade { debug: 0, name: "Lit", icon: icons::SUN },
-        Shade { debug: 4, name: "Lighting only", icon: icons::LIGHTBULB },
+        Shade { debug: 4, name: "Light only", icon: icons::LIGHTBULB },
         Shade { debug: 1, name: "Base colour", icon: icons::PALETTE },
         Shade { debug: 2, name: "Normals", icon: icons::COMPASS_TOOL },
         Shade { debug: 3, name: "Roughness, metal, snow", icon: icons::CIRCLE_HALF },
@@ -52,6 +66,7 @@ struct Stored {
     show: Show,
     tool: Tool,
     space: Space,
+    pivot: Pivot,
     craft: super::craft::Set,
 }
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Debug)]
@@ -77,6 +92,8 @@ pub struct Look {
     pub show: Show,
     pub tool: Tool,
     pub space: Space,
+    pub pivot: Pivot,
+    pub follow: Option<super::align::Follow>,
     pub craft: super::craft::Set,
     pub marks: [Option<Cam>; 9],
     pub flying: bool,
@@ -108,6 +125,8 @@ impl Default for Look {
             show: Default::default(),
             tool: Default::default(),
             space: Default::default(),
+            pivot: Default::default(),
+            follow: None,
             craft: Default::default(),
             marks: Default::default(),
             flying: Default::default(),
@@ -134,10 +153,10 @@ impl Default for Look {
 impl Look {
     pub fn load(dir: &Path) -> Self {
         let all: Stored = files::read_json(&dir.join("views.json"));
-        let stays = matches!(all.tool, Tool::Select | Tool::Move | Tool::Rotate | Tool::Scale);
-        let tool = if stays { all.tool } else { Tool::Select };
-        let (show, space, craft) = (all.show, all.space, all.craft.clone());
-        Self { show, tool, space, craft, saved: all.clone(), all, ..Default::default() }
+        let stays = !matches!(all.tool, Tool::Measure | Tool::Brush | Tool::Block | Tool::Land | Tool::Tiles);
+        let tool = if stays { all.tool } else { Tool::default() };
+        let (show, space, pivot, craft) = (all.show, all.space, all.pivot, all.craft.clone());
+        Self { show, tool, space, pivot, craft, saved: all.clone(), all, ..Default::default() }
     }
     pub fn enter(&mut self, scene: &str, w: &World) {
         let c = &w.cam;
@@ -148,6 +167,7 @@ impl Look {
         self.cam = self.all.cams.get(scene).copied().unwrap_or(start);
         self.marks = self.all.marks.get(scene).copied().unwrap_or_default();
         self.goal = None;
+        self.follow = None;
         self.own_view();
     }
     pub(crate) fn renamed(&mut self, from: &str, to: &str) {
@@ -167,6 +187,7 @@ impl Look {
             self.all.marks.insert(self.scene.clone(), self.marks);
         }
         (self.all.show, self.all.tool, self.all.space) = (self.show, self.tool, self.space);
+        self.all.pivot = self.pivot;
         self.all.craft = self.craft.clone();
     }
     pub fn store(&mut self, dir: &Path) {

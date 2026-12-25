@@ -1,18 +1,17 @@
 bar "Profiler"
-  button "Scroll tabs right"
   button "Scroll tabs left"
-  button "Play changes" hidden
-  button "Library"
+  button "Library" hidden
+  button "Files"
   button "Close"
   button "Console"
+  button "Close"
+  button "Animation"
   button "Close"
   button "Find"
   button "Close"
   button "Sequencer"
   button "Close"
   button "Story"
-  button "Close"
-  button "Files"
   button "Close"
   button "Scripts"
   button "Close"
@@ -24,10 +23,6 @@ bar "Profiler"
   button "Close"
   button "Profiler" on
   button "Close"
-  button "Shaders"
-  button "Close" hidden
-  button "Movement" hidden
-  button "Animation" hidden
 panel "Profiler"
   button "Stop and look at this frame"
   button "Remember these times and show what changes against them from now on"

@@ -66,6 +66,7 @@ pub struct Portraits {
 impl Renderer {
     pub(super) fn far_trees(&mut self, v: &View, eye: &Eye, now: u64) -> Result<()> {
         let shared = self.is_shared();
+        let Some(r) = &mut self.passes.rays else { return Ok(()) };
         let p = &mut self.portraits;
         p.off = self.tests & T_FAR != 0;
         if p.off {
@@ -77,7 +78,7 @@ impl Renderer {
         }
         p.wish(&mut self.res, v, eye, now, !self.live)?;
         if p.is_used() {
-            self.passes.geometry.far.want(&mut self.pipelines)?;
+            r.geometry.far.want(&mut self.pipelines)?;
         }
         Ok(())
     }

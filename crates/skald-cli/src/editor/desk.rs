@@ -41,7 +41,7 @@ pub struct Desk {
     pub(super) snap: Snap,
     pub(super) sound: Sound,
     pub(super) stage: Stage,
-    root: Workspace,
+    pub(super) root: Workspace,
     pub(super) mute: bool,
     pub drawing: bool,
     pub views: Views,
@@ -121,6 +121,7 @@ impl Desk {
     }
     pub fn pump(&mut self, wait: bool) -> Result<()> {
         self.shell.ed.back_up();
+        self.obey();
         if let Some(j) = self.job.take_if(|j| wait || j.is_finished()) {
             let l = j.join().unwrap_or_else(|_| anyhow::bail!("Loading crashed"));
             match l.and_then(|l| Engine::still(self.gpu.clone(), l, SIZE)) {

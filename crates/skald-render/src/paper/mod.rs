@@ -24,8 +24,8 @@ use std::{
 fn engine() -> Workspace {
     Workspace::flat(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
-fn gpu() -> Result<Arc<Gpu>> {
-    *state::state() = Default::default();
+fn gpu(weak: bool) -> Result<Arc<Gpu>> {
+    *state::state() = state::State { weak, ..Default::default() };
     let entry = unsafe { ash::Entry::from_static_fn(ash::StaticFn { get_instance_proc_addr: table::of_instance }) };
     let gpu = Gpu::on(entry, None, false, &mut [])?;
     state::state().gpu = Arc::downgrade(&gpu);

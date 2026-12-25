@@ -1,4 +1,5 @@
 mod files;
+mod layouts;
 mod panels;
 mod playing;
 mod projects;
@@ -154,7 +155,7 @@ fn a_field_is_one_step_however_long_it_is_dragged() {
 #[test]
 fn the_palette_finds_commands() {
     let mut h = Hand::new();
-    h.key("Ctrl+P");
+    h.key("Ctrl+K");
     h.picture("palette");
     h.write("rotate");
     h.key("Enter");

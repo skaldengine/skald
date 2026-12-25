@@ -1,31 +1,14 @@
 bar "Find"
-  button "Scroll tabs right"
-  button "Play changes"
-  button "Close"
   button "Library"
-  button "Close"
-  button "Console"
-  button "Close"
-  button "Find" on
-  button "Close"
-  button "Sequencer"
-  button "Close"
-  button "Story"
   button "Close"
   button "Files"
   button "Close"
-  button "Scripts"
+  button "Console"
   button "Close"
-  button "Sound"
+  button "Animation"
   button "Close"
-  button "Keys and options"
+  button "Find" on
   button "Close"
-  button "Tests"
-  button "Close" hidden
-  button "Profiler" hidden
-  button "Shaders" hidden
-  button "Movement" hidden
-  button "Animation" hidden
 panel "Find"
   field "Text in all files" = ""
   button "Match case"

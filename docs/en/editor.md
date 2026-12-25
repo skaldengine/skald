@@ -1,6 +1,6 @@
 # Editor
 
-`skald edit` opens an editor around the running game: the picture in full graphics in the middle, the outline of the scene, an inspector, a library with rendered previews, the environment, a console and the history around it.
+`skald edit` opens an editor around the running game: the picture in full graphics in the middle, the hierarchy of the scene, an inspector, a library with rendered previews, the environment, a console and the history around it.
 
 ```sh
 skald edit                          # game and scene of last time
@@ -81,7 +81,7 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
-The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the outline shows them in violet.
+The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the hierarchy shows them in violet.
 
 All live commands work against a running editor, too (`skald look`, `change`, `scene set`, `eval`, …), see [agents](agents.md).
 
@@ -97,31 +97,52 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 |---|---|
 | fly | hold the right mouse button, then W A S D, Q and E for down and up, Shift is faster, the wheel changes the speed |
 | orbit, pan, zoom | Alt + left mouse button, middle mouse button, wheel |
-| look at the selection | F |
-| views from the side | Alt+J top, Alt+H front, Alt+K right, Alt+G back to perspective |
-| remember a camera, return to it | Ctrl+1 to 4, 1 to 4 |
+| look at the selection, follow it | F, Shift+F |
+| views from the side | a click on an axis of the compass at the top right, or Alt+J top, Alt+H front, Alt+K right. The middle of the compass or Alt+G goes back to perspective |
+| remember a camera, return to it | Ctrl+Alt+1 to 9, 1 to 9 |
 | select | click, Ctrl + click adds, drag a frame for several |
-| select, move, rotate, scale | Q, W, E, R. X changes between world and local axes |
-| snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner, also to the middle of an edge or of a side |
+| move, rotate, scale | W, E, R, or Y for all three at once |
+| move the picture, stretch a rectangle | Q for the hand. T for the rectangle: drag its sides and corners, the opposite side stays where it is, Shift keeps the proportions |
+| handles at the pivot or in the middle, axes of the world or of the thing | Z, X |
+| snap | `\` or G, or hold Ctrl for the opposite. Ctrl+[ and Ctrl+] make the grid finer and coarser, Ctrl+`\` pushes what is selected to the grid. Hold V while moving to snap corner to corner, also to the middle of an edge or of a side |
 | snap to neighbours | Shift+G: while moving along the axes of the world, sides and middles of things nearby attract, flush or side by side. With Alt the copy also joins its original. Ctrl lets go |
 | drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera, the direction of a lamp or a [decal](transparency.md#decal), the points of a road, a river or a [race track](#landscapes-and-tracks). Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
 | slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope. Decals always lie flat on the surface, with Shift they keep their direction. Snapping stays on the surface, on walls too |
-| stick on blood, moss, cracks, signs | drag a material with `decal` from the library onto any surface, or **Create** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |
+| stick on blood, moss, cracks, signs | drag a material with `decal` from the library onto any surface, or **Object** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |
 | copy | hold Alt when you grab a handle |
 | set down on the ground | End |
-| hide, lock, group | H, Ctrl+L, Ctrl+G |
+| bring it to the middle of the view, align it with the view | Ctrl+Alt+F, Ctrl+Shift+F |
+| hide, lock, group | H, L, Ctrl+Shift+G or Ctrl+G |
+| an empty object, an empty child | Ctrl+Shift+N, Alt+Shift+N |
 | show only the selection, show everything again | Shift+H, Ctrl+H |
 | open a prefab where it stands, leave it | P or a double click, Escape |
-| find anything | Ctrl+P |
-| find a text in all files | Ctrl+Shift+F |
+| find anything | Ctrl+K |
+| find a text in all files | Ctrl+Shift+F, except in the picture |
 
-Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
+Whoever knows Unity knows these keys. *Settings* › *Shortcuts* changes them, see [Shortcuts](#shortcuts).
 
-The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in the panel [*Scripts*](#scripts) at the line, shaders in [*Shaders*](#shaders). A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you.
+Ctrl+K searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
-The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
+Filters leave only what they fit, and they can stand beside words: `lamp has:light -tag:night`.
 
-The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the outline, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
+| Filter | Fits |
+|---|---|
+| `kind:light` | things of this kind, also models, sounds, … of the library |
+| `has:light.power` | things that have this key |
+| `model:pine`, `prefab:hut`, `tag:tree`, `group:hall`, `name:gate` | what is made of it, marked with it, inside of it, called like it |
+| `file:harbour` | things and files with this in the path |
+| `is:selected`, `is:hidden`, `is:locked`, `is:changed` | the state in the editor. *Changed* is what is not saved yet |
+| `by:agent` | what others changed and nobody has looked at yet |
+
+The same filter twice means *or*, two different ones mean *and*, a minus means *not*. The star keeps a search, and it stands there again when the field is empty.
+
+Commands can be written with their values, and Enter runs them: `edit undo --count 3`. While something is missing or wrong, the line says what. `selected` stands for the things that are selected.
+
+The panel *Find* looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in the panel [*Scripts*](#scripts) at the line, shaders in [*Shaders*](#shaders). A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you.
+
+The menu above the picture switches between the finished picture, light only, base colour, normals, roughness, occlusion, distance and clusters.
+
+The menu *Object* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the hierarchy, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
@@ -129,7 +150,7 @@ Drag a model, prefab, character, effect or, in a [2D scene](#2d-scenes), a sprit
 
 Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
 
-*Create, New model from stock …* makes a barrel, a fence, a hut or a tree without a file from elsewhere: choose the kind, how old it is and how large. The model appears in the library with its prefab. It is the same as [`skald model new`](models.md).
+*Object, New model from stock …* makes a barrel, a fence, a hut or a tree without a file from elsewhere: choose the kind, how old it is and how large. The model appears in the library with its prefab. It is the same as [`skald model new`](models.md).
 
 *Show what looks like it* in the menu of a picture, or `like:pine` in the search field, orders the library by appearance: colour, brightness and outline of the pictures. What has no picture yet stands at the end.
 
@@ -163,13 +184,24 @@ Three things to know:
 
 ## Scripts
 
-The panel *Scripts* shows the scripts of the game: those of scenes, shared ones for `require`, [building blocks](building-blocks.md) in `scripts/parts/` and test players in `bots/`. It is meant for reading and for small changes: line numbers, colours, search in the text, a new line begins where the last one did. *Create* › *New script …* asks for a name and begins with something that runs, `parts/lamp` with a building block.
+The panel *Scripts* shows the scripts of the game: those of scenes, shared ones for `require`, [building blocks](building-blocks.md) in `scripts/parts/` and test players in `bots/`. It is meant for reading and for small changes: line numbers, colours, search in the text, a new line begins where the last one did. *Object* › *New script …* asks for a name and begins with something that runs, `parts/lamp` with a building block.
 
 A mistake in writing is marked in red a moment after you stop typing. What the game reports while it plays is marked too, until you change the text. Everything that names a line of a script leads here: the console, the message in the picture, *Find*, a failed test. Undo is the one of the editor, so a change in a script and one in the scene come back in order.
 
 What is not saved yet has a dot. The script of the open scene plays as you see it here. `data()` sees unsaved text as well. What it fetches with `require` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
 
 For longer work the arrow at the top right opens the file in your own text editor: Visual Studio Code if it is installed, otherwise the program your system uses for such files. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one. Both can be open, what is saved there appears here.
+
+## Console
+
+Everything the engine, the scripts and the editor report. A click on a place such as `scripts/start.luau:12` opens it.
+
+- The numbers of errors, warnings and infos are buttons that hide and show them.
+- *Everybody* shows only the messages of the scripts, of Skald itself or of what you typed.
+- The stack puts equal messages into one line with a count, the last one stays.
+- The pause sign stops the game at the first error, so that you can look at it as it was.
+
+The line at the bottom runs Luau in the world you see: `return world:find('hero').pos`.
 
 ## Building by hand
 
@@ -199,11 +231,15 @@ A right click on the name of a field copies its value or everything set in that 
 
 **Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
 
-To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in the library. The picture stays the whole scene, but the outline shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
+To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in the library. The picture stays the whole scene, but the hierarchy shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
+
+## Light
+
+*Environment* has the sun, the sky, fog and weather. *Lamps* lists all lamps of the scene: colour, power, how far each one reaches, how many things stand within that range, and whether it throws a shadow. The one that reaches the most things stands at the top. A click selects it. *Light only* in the menu *View* shows the picture without colours, so that you see what the light does.
 
 ## Finding things in a long scene
 
-The outline orders by group, by file or by kind. Things without a name show what tells them apart: power and colour of a light, the place, the number of rows. The search takes words and keys, all have to fit. The funnel next to it writes the same words for you.
+The hierarchy orders by group, by file or by kind. Things without a name show what tells them apart: power and colour of a light, the place, the number of rows. The search takes words and keys, all have to fit. The funnel next to it writes the same words for you.
 
 | Type | To see |
 |---|---|
@@ -218,7 +254,7 @@ A click on a folder selects everything in it, also what the search found.
 
 ## Landscapes and tracks
 
-A scene with a [`land`](land.md) or a [`track`](racing.md) brings their files along. The outline shows them in the folders *Land* and *Track*: layers, lines, caves, grounds, growth and regions, kerbs, barriers and run-offs. Select one to change it in the inspector. A layer shows only the keys its kind knows, and another kind drops those it does not know. *Where* adds the conditions under which something counts. Undo, saving and changes from outside work as for the scene itself.
+A scene with a [`land`](land.md) or a [`track`](racing.md) brings their files along. The hierarchy shows them in the folders *Land* and *Track*: layers, lines, caves, grounds, growth and regions, kerbs, barriers and run-offs. Select one to change it in the inspector. A layer shows only the keys its kind knows, and another kind drops those it does not know. *Where* adds the conditions under which something counts. Undo, saving and changes from outside work as for the scene itself.
 
 What is selected shows its outline and its points in the picture. Signs mark roads, rivers, lakes, caves and regions, a click on the asphalt of a race track selects the track.
 
@@ -230,8 +266,8 @@ What is selected shows its outline and its points in the picture. Signs mark roa
 | size a mountain, plateau, lake or region | drag *Radius*, or the corners of an `area` |
 | move start and finish | select the track, drag *Start line*. The boxes are the places of the `[grid]` |
 | lay a kerb, a wall or a run-off along a stretch | drag *Begins* and *Ends* along the road |
-| add a road, path, river, lake, mountain, valley, cliff, cave, region | **Create** › **Landscape**. It appears across the view, a road looks like the last one of its kind |
-| add a kerb, a wall, gravel | **Create** › **Race track**, while you look at the road |
+| add a road, path, river, lake, mountain, valley, cliff, cave, region | **Object** › **Landscape**. It appears across the view, a road looks like the last one of its kind |
+| add a kerb, a wall, gravel | **Object** › **Race track**, while you look at the road |
 
 A landscape is computed as a whole. If that takes longer than a moment, the picture waits until you let go, and the outline shows until then what it will become. The asphalt of a track is laid anew a few seconds after a change, the cars drive on the new line at once.
 
@@ -270,11 +306,11 @@ The panel *Material* shows one [material](scene-format.md#materials) on a sphere
 
 Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
 
-The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
+The line under the preview says how many things of the scene use the material and selects them. *Object → New material* and the copy button make a new one.
 
 ## Shaders
 
-The panel *Shaders* is a workbench for [shaders of your own](shaders.md): on the left all of the game and its packages, in the middle the text, on the right a picture and the values. The plus (*Create → New shader …*) begins with a template for a surface, a decal, water, particles, the whole picture or the light, each draws something at once. Below them are the [finished ones to take along](first-shader.md#ready-to-take-along).
+The panel *Shaders* is a workbench for [shaders of your own](shaders.md): on the left all of the game and its packages, in the middle the text, on the right a picture and the values. The plus (*Object → New shader …*) begins with a template for a surface, a decal, water, particles, the whole picture or the light, each draws something at once. Below them are the [finished ones to take along](first-shader.md#ready-to-take-along).
 
 While you write, the shader is compiled in the background as soon as you pause. If it is fine, the scene and the picture show it, saved or not. If not, everything keeps the last working state, the line turns red, and a click on the message leads there. Messages in the console lead there too. Undo works as everywhere, one step for each time you write.
 
@@ -296,7 +332,7 @@ What the head of a shader shows as an example is where the filled in keys come f
 
 ### Nodes
 
-*Create → New shader with nodes …* begins a surface that is drawn as boxes with lines instead of typed. Drag from a box onto a line of another one to connect them, click a box to change its numbers on the right, *Add a node* makes more. Every change writes the text of the shader anew, so the picture, the values and everything else on this page work as they do for typed ones. *Text* shows it. When the nodes are not enough, the page with lines beside *Add a node* throws them away and leaves you the text to write on.
+*Object → New shader with nodes …* begins a surface that is drawn as boxes with lines instead of typed. Drag from a box onto a line of another one to connect them, click a box to change its numbers on the right, *Add a node* makes more. Every change writes the text of the shader anew, so the picture, the values and everything else on this page work as they do for typed ones. *Text* shows it. When the nodes are not enough, the page with lines beside *Add a node* throws them away and leaves you the text to write on.
 
 | Node | Gives | From |
 |---|---|---|
@@ -396,7 +432,7 @@ While the game runs, the right side also says why: what brought the character in
 
 *Sounds* lists the files in `sounds/`. The triangle plays one. *Set rules* says how loud it is, how much it varies and how far it carries.
 
-*New sound from stock …* in this list and in the menu *Create* makes a step, a shot, a door, rain or a piece of music without a file from elsewhere. *Make it* writes the files and plays the sound. Change a value and press it again until it fits. It is the same as [`skald sound new`](making-sounds.md).
+*New sound from stock …* in this list and in the menu *Object* makes a step, a shot, a door, rain or a piece of music without a file from elsewhere. *Make it* writes the files and plays the sound. Change a value and press it again until it fits. It is the same as [`skald sound new`](making-sounds.md).
 
 *In this scene* holds the [sources, ambiences and openings](sound.md#sound-in-a-scene) of the scene. A new source starts where the camera looks, a double click on a source takes the camera there. If nothing is chosen, the right side shows the room: echo, reverberation, what the ground sounds like.
 
@@ -404,7 +440,7 @@ While the game runs, the right side also says why: what brought the character in
 
 The panel *Keys and options* shows every action of the game with its keys and gamepad buttons, and writes [`input.toml`](settings.md#keys-inputtoml). Click a key and press the new one, or choose it from the list. The plus behind the last key adds another. Right of the list you change the label, the heading in the menu, and whether an action is held or has a strength. If an action of yours shares a key with another one, the key is red. The hint names the other action.
 
-*Options* shows what the player finds in the menu, and writes [`settings.toml`](settings.md#a-games-own-options-settingstoml). The control in each row is the default in this game. The eye hides an option from the menu. *Create → New option* adds one of your own, as a switch, a choice or a slider.
+*Options* shows what the player finds in the menu, and writes [`settings.toml`](settings.md#a-games-own-options-settingstoml). The control in each row is the default in this game. The eye hides an option from the menu. *Object → New option* adds one of your own, as a switch, a choice or a slider.
 
 A running game keeps its keys and options until the next start.
 
@@ -416,13 +452,13 @@ Names, defaults and choices come from the tables in this manual, so point at a f
 
 A list of points `[[0, 1], [0.5, 3], [1, 4]]` with rising first numbers is drawn as a curve: drag a point, double click to add one or take one away. The colour curves in *Environment* work the same way. A list of `[place, red, green, blue, cover]` that ends at place 1 is a gradient: drag the marks under the bar, double click to add one, and choose its colour below. The numbers stay there for exact values.
 
-Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Create → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
+Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Object → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
 
 ## Tests
 
 The panel *Tests* lists the [bots](testing.md) of the game with what each of them checks and how its last run ended. The triangle runs one without a picture in a process of its own, *Run all* runs all of them one after another, after reading every file and trying every scene. You can go on working meanwhile.
 
-*Watch* lets the bot play inside the picture. When it has passed or failed, the game pauses, and you can look around. *Create → New test* writes a bot that walks ahead for three seconds.
+*Watch* lets the bot play inside the picture. When it has passed or failed, the game pauses, and you can look around. *Object → New test* writes a bot that walks ahead for three seconds.
 
 ## Where the time goes
 
@@ -525,21 +561,47 @@ If somebody else changed the same value in a file in the meantime, the line says
 
 Scripts and texts are saved while the game runs, Ctrl+S writes them at once. A scene can be saved after stopping. If the editor ends while a game runs, the changes lie in `cache/editor/<game>/played.json`, and the panel offers them at the next start.
 
-Scripts, shaders and textures reload as in `skald dev`: save the file, here or in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
+Scripts, shaders and textures reload as in `skald dev`: save the file, here or in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+K and a part of its name any other.
 
 ## Saving
 
-Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
+Ctrl+S writes the files, also what you are typing in a field at that moment. Closing the editor asks about it as about every other change. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
 
 If a file cannot be written, because it is write-protected or the disk is full, the message names it. All other files are saved, and what is not saved stays open, with its orange dot. If the backup fails too, the editor says so and tries again.
 
 If a text editor or an agent changes a file that has unsaved changes here, both come together. Only where both sides changed the same value, the panel *History* asks whose counts, and the file is saved after that.
 
-`cache/editor/` also holds the arrangement of the windows (`layout.json`), preferences (`prefs.toml`), your shortcuts (`keys.toml`), previews and the cameras of each scene. Nothing of it belongs into the repository.
+`cache/editor/` also holds the arrangement of the windows (`windows.json`), preferences (`prefs.toml`), the shortcuts you changed here (`keys.toml`), previews and the cameras of each scene. Nothing of it belongs into the repository.
 
 ## Windows
 
-Drag a tab to dock its panel somewhere else. Right click a tab to open it in a window of its own, for example on a second monitor. Close that window and its panels return. *Window → Default layout* starts over.
+Drag a tab to dock its panel somewhere else. Right click a tab to open it in a window of its own, for example on a second monitor. Close that window and its panels return. Shift+Space fills the window with the panel under the mouse, and again brings the others back.
+
+| Go to | With |
+|---|---|
+| Scene, Game | Ctrl+1, Ctrl+2 |
+| Inspector, Hierarchy, Files | Ctrl+3, Ctrl+4, Ctrl+5 |
+| Animation, Profiler | Ctrl+6, Ctrl+7 |
+| Versions, Console | Ctrl+0, Ctrl+Shift+C |
+
+### Layouts
+
+The button at the top right chooses how the windows stand: *Default*, *Scene and Game side by side* or *Small screen*. A window narrower than 1,500 points gets the one for small screens by itself, until you choose or move something. *Choose by the width of the window* turns that on again. *Window* › *Default layout* starts over.
+
+*Save the layout …* keeps the arrangement under a name, for all your projects. *Save to file …* writes it to `editor/layouts/<name>.json` of the game, so that everybody who works on it has it.
+
+### Shortcuts
+
+*Settings* › *Shortcuts* lists every command with its keys. A click on a line and the next key belongs to it. Whoever had that key loses it, the arrow brings the usual one back.
+
+| Profile | |
+|---|---|
+| *Unity* | the keys Unity has, the one a new editor starts with |
+| *Skald until 0.2* | the keys of earlier versions: Ctrl+P finds anything, Q selects, Ctrl+1 to 4 remember a camera |
+
+*Save as …* makes a profile of your own out of the keys as they are now, for every project. It is a text file in the folder `keys` beside your other settings of Skald.
+
+The same key can do different things in different windows: Ctrl+Shift+F aligns with the view in the picture and finds a text everywhere else. The window you clicked last counts, a line at its top shows which one it is.
 
 ## Without hands
 
@@ -561,7 +623,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `click`, `double`, `menu`, `hover` | left, twice, right mouse button, only move there |
 | `drag` | `from`, `to`, optional `button` (`left`, `right`, `middle`), `keys` (`Alt`, `Ctrl+Shift`), `steps` |
 | `scroll` | `at`, `by` |
-| `key`, `type` | `Ctrl+P`, text into the focused field |
+| `key`, `type` | `Ctrl+K`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |
 | `scene` | open this scene |
 | `project` | open the project in this folder, also from the window with the projects |
@@ -585,21 +647,21 @@ A place is a visible text, `[x, y]` in points, `{"view": [0.5, 0.5]}` as a share
 The editor describes what it shows as a tree of elements, the one a screen reader would get. Each has a kind, a name, often a value, and says whether it is on, open, disabled or hidden, never where it is:
 
 ```text
-panel "Outline"
+panel "Hierarchy"
   field "Name, model, tag, kind:light …" = ""
   row "Lights" = "2" open
   row "lamp" level 1 on
 ```
 
-`{"element": "lamp", "kind": "row", "inside": "Outline"}` finds one. `kind` and `inside` (a panel, bar, window or group) can be left out. If several fit, the last visible one counts, `nth` takes another, counted from 1: the three numbers of a position have the same name. `"by": [40, 0]` is a place so many points to the right of its left edge and below its middle. A name that is only part of one counts if there is no exact one. If a step fails, the whole tree is printed.
+`{"element": "lamp", "kind": "row", "inside": "Hierarchy"}` finds one. `kind` and `inside` (a panel, bar, window or group) can be left out. If several fit, the last visible one counts, `nth` takes another, counted from 1: the three numbers of a position have the same name. `"by": [40, 0]` is a place so many points to the right of its left edge and below its middle. A name that is only part of one counts if there is no exact one. If a step fails, the whole tree is printed.
 
-The handles of the tools are elements too, for example `Move along x`. Not in the tree is what is painted into the picture of the game: symbols of lights, points of rivers, tiles.
+The handles of the tools are elements too, for example `Move along x`, `Scale along y` or `Stretch to +x +y`. Not in the tree is what is painted into the picture of the game: symbols of lights, points of rivers, tiles.
 
 What a panel paints itself needs a name, otherwise neither a test nor a screen reader finds it: `resp.named(Role::Row, title).on(chosen)`, see `crates/skald-editor/src/named.rs`.
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes [the commands for objects](cli.md#skald-object-component-prefab-edit) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

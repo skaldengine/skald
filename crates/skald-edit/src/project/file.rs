@@ -17,6 +17,7 @@ pub struct Disk {
     pub blocks: Blocks,
     pub text: Arc<str>,
     pub crlf: bool,
+    pub bom: bool,
 }
 impl File {
     pub fn read(file: &str, raw: &str, next: impl FnMut() -> ThingId) -> Result<Self> {
@@ -57,11 +58,29 @@ impl File {
 }
 impl Disk {
     pub fn read(file: &str, raw: &str, next: impl FnMut() -> ThingId) -> Result<Self> {
-        let crlf = raw.contains("\r\n");
-        let text: Arc<str> = if crlf { raw.replace("\r\n", "\n").into() } else { raw.into() };
+        let Form { text, crlf, bom } = Form::of(raw);
         let blocks = if is_toml(file) { pieces(&text, next)? } else { sections(file, &text, next) };
         let blocks = blocks.into_iter().map(Arc::new).collect();
-        Ok(Self { blocks, text, crlf })
+        Ok(Self { blocks, text, crlf, bom })
+    }
+    pub fn written(&self, text: &str) -> String {
+        let body = if self.crlf { text.replace("\r\n", "\n").replace('\n', "\r\n") } else { text.into() };
+        if self.bom { format!("{BOM}{body}") } else { body }
+    }
+}
+const BOM: char = '\u{feff}';
+pub struct Form {
+    pub text: Arc<str>,
+    pub crlf: bool,
+    pub bom: bool,
+}
+impl Form {
+    pub fn of(raw: &str) -> Self {
+        let body = raw.strip_prefix(BOM).unwrap_or(raw);
+        let windows = body.matches("\r\n").count();
+        let crlf = windows > 0 && windows == body.matches('\n').count();
+        let text = if crlf { body.replace("\r\n", "\n").into() } else { body.into() };
+        Self { text, crlf, bom: body.len() < raw.len() }
     }
 }
 pub fn text(b: &[Arc<Block>]) -> String {

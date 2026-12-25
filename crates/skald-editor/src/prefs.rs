@@ -26,6 +26,11 @@ pub struct Prefs {
     pub game_own: [u32; 2],
     pub autosave: f32,
     pub opener: String,
+    pub layout: String,
+    pub layout_free: bool,
+    pub searches: Vec<String>,
+    pub merge: bool,
+    pub pause_on_error: bool,
     #[serde(skip)]
     file: PathBuf,
     #[serde(skip)]
@@ -55,6 +60,11 @@ impl Default for Prefs {
             game_own: [1600, 1000],
             autosave: 20.0,
             opener: "code --goto {file}:{line}".into(),
+            layout: "default".into(),
+            layout_free: true,
+            searches: vec![],
+            merge: false,
+            pause_on_error: false,
             file: PathBuf::new(),
             stored: String::new(),
         }

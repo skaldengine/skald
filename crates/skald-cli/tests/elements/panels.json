@@ -1,10 +1,10 @@
 [
   {"settle": 60},
-  {"click": {"element": "wren", "kind": "row", "inside": "Outline"}},
+  {"click": {"element": "wren", "kind": "row", "inside": "Hierarchy"}},
   {"wait": 5},
   {"panel": "outline"},
   {"settle": 60},
-  {"tree": {"file": "panels/outline.txt", "inside": "Outline"}},
+  {"tree": {"file": "panels/outline.txt", "inside": "Hierarchy"}},
   {"panel": "history"},
   {"settle": 60},
   {"tree": {"file": "panels/history.txt", "inside": "History"}},

@@ -157,7 +157,7 @@ pub fn figures(g: &Ground) -> Vec<Finding> {
         }
         if c.solid && !g.w.phys.fits(&build, e.pos) {
             let by = g.space.near(e.pos, e.pos + Vec3::Y * c.desc.height).into_iter().map(|i| g.space.bodies[i].id);
-            let by = by.filter_map(|i| g.w.get(i)).find(|b| b.body.is_some()).map(crate::see::name::label);
+            let by = by.filter_map(|i| g.w.get(i)).find(|b| b.body.is_some()).map(|b| crate::see::name::label(g.w, b));
             let by = by.unwrap_or_else(|| "something solid".into());
             out.push(
                 Finding::new("stuck", e, 1.0, 0.0, format!("stands inside the collider of {by} at {:?}", p3(e.pos)))

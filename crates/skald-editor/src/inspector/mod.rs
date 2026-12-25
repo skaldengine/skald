@@ -184,6 +184,7 @@ fn kind_name(i: &Info) -> &'static str {
             _ => "Table",
         },
         Kind::Thing(k) => match k {
+            ThingKind::Object => "Object",
             ThingKind::Entity => "Thing",
             ThingKind::Place => "Many of the same, one per row",
             ThingKind::Prefab => "Prefab",
@@ -207,7 +208,7 @@ fn source(ui: &mut Ui, cx: &mut Cx, i: Item) {
     let now = cx.ed.docs.p.source(i.thing).unwrap_or_default();
     let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or(now.clone());
     let r = ui.add(egui::TextEdit::multiline(&mut t).code_editor().desired_width(f32::INFINITY));
-    if r.has_focus() {
+    if crate::shell::focus::hold(&r) {
         ui.data_mut(|d| d.insert_temp(id, t));
     } else {
         ui.data_mut(|d| d.remove::<String>(id));
