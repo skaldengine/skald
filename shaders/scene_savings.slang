@@ -1,0 +1,35 @@
+#pragma once
+
+static const uint T_LEAVES = 1;
+static const uint T_FOAM = 4;
+static const uint T_SPREAD = 8;
+static const uint T_JUMP = 16;
+static const uint T_SHINE = 64;
+static const uint T_DENOISE_GROUP = 1u << 10;
+static const uint T_DENOISE_PAST = 1u << 11;
+static const uint T_DENOISE_SUN = 1u << 12;
+static const uint T_UPSCALE_GROUP = 1u << 13;
+static const uint T_LIGHT_DARK = 1u << 8;
+static const uint T_LIGHT_SURE = 1u << 9;
+static const uint T_FOG_REST = 1u << 14;
+static const uint T_CLOUD_NEAR = 1u << 16;
+static const uint T_COMPOSITE_LAMPS = 1u << 19;
+static const uint T_WATER_UNSEEN = 1u << 17;
+static const uint2 T_TRACKS_MARKS = uint2(0, 1u << 0);
+static const uint2 T_MATERIALS_HIDDEN = uint2(0, 1u << 1);
+static const uint2 T_MATERIALS_SIDE = uint2(0, 1u << 2);
+static const uint2 T_MATERIALS_DRY = uint2(0, 1u << 3);
+static const uint2 T_GEOMETRY_LEAF = uint2(0, 1u << 4);
+static const uint2 T_MATERIALS_OWN = uint2(0, 1u << 6);
+static const uint2 T_GEOMETRY_ORDER = uint2(0, 1u << 5);
+static const uint T_GLASS_HALF = 1u << 20;
+static const uint T_GLASS_PACK = 1u << 21;
+static const uint T_GLASS_GRID = 1u << 22;
+static const uint T_GLASS_FIRST = 1u << 23;
+static const uint T_GLASS_SCREEN = 1u << 24;
+static const uint T_GLASS_ROUGH = 1u << 25;
+static const uint T_GLASS_WEIGHT = 1u << 26;
+static const uint T_GLASS_DETAIL = 1u << 27;
+static const uint T_GLASS_COLOURS = 1u << 28;
+static const uint T_GLASS_REST = 1u << 29;
+static const uint T_GLASS_MIRROR = 1u << 30;
