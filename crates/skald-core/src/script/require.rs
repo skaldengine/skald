@@ -1,0 +1,103 @@
+use super::{R, code, error::bad, files::all_std};
+use crate::files;
+use mlua::{Lua, LuaSerdeExt, Table, Value};
+use skald_packages::Packages;
+use std::{
+    cell::RefCell,
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    rc::Rc,
+};
+
+pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
+
+struct Loaded(Table);
+
+pub(super) fn loaded(lua: &Lua) -> Option<Table> {
+    lua.app_data_ref::<Loaded>().map(|l| l.0.clone())
+}
+pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
+    let (g, loaded) = (lua.globals(), lua.create_table()?);
+    lua.set_app_data(Loaded(loaded.clone()));
+    let (dir, read) = (packs.clone(), seen.clone());
+    g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
+    let dir = packs.clone();
+    g.set("folder", lua.create_function(move |_, n: String| folder(&n, &dir))?)?;
+    let dir = packs.clone();
+    let lines = move |_: &Lua, (n, key): (String, String)| {
+        let text = dir.path(&format!("{n}.toml")).and_then(|p| code::read(&p));
+        Ok(text.map_or(vec![], |s| code::lines(&s, &key)))
+    };
+    g.set("_lines", lua.create_function(lines)?)?;
+    let (dir, read) = (packs.clone(), seen.clone());
+    g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
+}
+fn require(lua: &Lua, n: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
+    let have: Value = loaded.get(n.as_str())?;
+    if !have.is_nil() {
+        return Ok(have);
+    }
+    let v: Value = if let Some((_, s)) = all_std().find(|(k, _)| *k == n) {
+        let own = fresh(&n, seen);
+        code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
+    } else {
+        let p = match found(packs, &n) {
+            Ok(p) => p,
+            Err(e) => return bad(format!("require(\"{n}\"): {e}")),
+        };
+        let Ok(s) = code::read(&p) else {
+            return bad(format!(
+                "require(\"{n}\"): {} is missing. Included modules: {}",
+                p.display(),
+                all_std().map(|s| s.0).filter(|n| n.matches('/').count() == 1).collect::<Vec<_>>().join(", ")
+            ));
+        };
+        seen.borrow_mut().push(p);
+        code::chunk(lua, &code::module(&n), &s).eval()?
+    };
+    let v = if v.is_nil() { Value::Boolean(true) } else { v };
+    loaded.set(n, &v)?;
+    Ok(v)
+}
+fn found(packs: &Packages, n: &str) -> std::io::Result<PathBuf> {
+    let p = packs.path(&code::module(n))?;
+    if files::exists(&p) {
+        return Ok(p);
+    }
+    let part = n.split_once("/parts/").and_then(|(name, part)| {
+        let dir = &packs.list.iter().find(|p| p.info.name == name)?.dir;
+        files::within(dir, &format!("parts/{part}.luau")).ok().filter(|p| files::exists(p))
+    });
+    Ok(part.unwrap_or(p))
+}
+fn fresh(n: &str, seen: &Read) -> Option<String> {
+    let (dir, n) = (std::env::var_os("SKALD_LUA")?, n.strip_prefix("skald/")?);
+    let at = |s: String| Path::new(&dir).join(s);
+    let p = Some(at(format!("{n}.luau"))).filter(|p| p.is_file()).unwrap_or_else(|| at(format!("{n}/init.luau")));
+    let s = std::fs::read_to_string(&p).ok()?;
+    seen.borrow_mut().push(p);
+    Some(s)
+}
+fn folder(n: &str, packs: &Packages) -> R<Vec<String>> {
+    let mut names = BTreeSet::new();
+    for d in packs.places() {
+        let d = match files::within(d, n) {
+            Ok(d) => d,
+            Err(e) => return bad(format!("folder(\"{n}\"): {e}")),
+        };
+        let all = files::list(d).into_iter().filter(|p| p.extension().is_some_and(|x| x == "toml"));
+        names.extend(all.filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned())));
+    }
+    Ok(Vec::from_iter(names))
+}
+fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
+    let p = match packs.path(&format!("{n}.toml")) {
+        Ok(p) => p,
+        Err(e) => return bad(format!("data(\"{n}\"): {e}")),
+    };
+    let Ok(s) = code::read(&p) else {
+        return bad(format!("data(\"{n}\"): {} is missing", p.display()));
+    };
+    seen.borrow_mut().push(p);
+    lua.to_value_with(&*code::table(n, &s)?, mlua::serde::SerializeOptions::new().set_array_metatable(false))
+}

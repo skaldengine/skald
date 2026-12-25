@@ -31,6 +31,7 @@ use crate::{ThingId, text::Block};
 use anyhow::{Context, Result, ensure};
 use file::File;
 use history::History;
+use skald_core::files::within;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -95,8 +96,8 @@ impl Project {
             ensure!(self.files.get(file).is_some_and(|f| !f.is_gone()), "{file} cannot be read");
             return Ok(());
         }
-        let text = std::fs::read_to_string(self.game.join(file))
-            .with_context(|| format!("{} is missing", self.game.join(file).display()))?;
+        let path = within(&self.game, file)?;
+        let text = std::fs::read_to_string(&path).with_context(|| format!("{} is missing", path.display()))?;
         let f = File::read(file, &text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
         self.files.insert(file.into(), f);
         Ok(())
@@ -112,6 +113,7 @@ impl Project {
         let known = [".toml", ".talk", ".luau", ".slang"].iter().any(|e| file.ends_with(e));
         ensure!(known && !file.contains(['\\', ':']), "'{file}' has to be a path like scenes/x/rocks.toml");
         ensure!(!file.split('/').any(|p| p.is_empty() || p == ".."), "'{file}' has to stay inside the game folder");
+        within(&self.game, file)?;
         let old = self.files.get(file);
         let free = old.map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());
         ensure!(free, "{file} already exists");
@@ -137,7 +139,7 @@ impl Project {
         loop {
             let used = self.used_prefabs();
             let new: Vec<_> = used.into_iter().filter(|f| !self.files.contains_key(f)).collect();
-            let new: Vec<_> = new.into_iter().filter(|f| self.game.join(f).exists()).collect();
+            let new: Vec<_> = new.into_iter().filter(|f| within(&self.game, f).is_ok_and(|p| p.exists())).collect();
             if new.is_empty() {
                 return Ok(());
             }

@@ -134,6 +134,8 @@ Scripts, prefabs and scenes carry the name of the package in front. Inside a pac
 | `models/lanterns_lantern.skraw` | `model = "lanterns_lantern"` |
 | `sounds/hum.wav` | `audio:play("hum")` |
 
+The names of files stay inside the game and its packages, see [Names of files](scripting.md#names-of-files).
+
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
 ## Commands
@@ -181,6 +183,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `…: a package name has only a-z, 0-9 and _, and is not 'skald'` | No capital letters, no hyphen |
 | `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
+| `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'` | A mistake in `[packages]` or `[needs]`. Write the name of the folder |
 | `… already names '…'` | It is in `game.toml` already |
 | `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
 | `… mistakes in the package …` | The lines above it name them |

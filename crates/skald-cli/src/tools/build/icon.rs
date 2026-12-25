@@ -7,7 +7,7 @@ const SIZES: [u32; 8] = [16, 24, 32, 40, 48, 64, 128, 256];
 
 /// Bild `picture` aus dem Ordner des Spiels. Rückgabe: Inhalt der fertigen Datei
 pub fn make(game: &Path, picture: &str) -> Result<Vec<u8>> {
-    let p = game.join(picture);
+    let p = skald_core::files::within(game, picture).context("[build] icon")?;
     let img = image::open(&p).with_context(|| format!("[build] icon: {} cannot be read", p.display()))?;
     let (w, h) = (img.width(), img.height());
     ensure!(w == h && w >= 256, "[build] icon: {picture} has {w}×{h} pixels, it has to be square and at least 256×256");

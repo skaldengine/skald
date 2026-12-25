@@ -38,13 +38,13 @@ fn the_game_comes_first_then_its_packages() {
     assert_eq!(p.list.iter().map(|p| p.info.name.as_str()).collect::<Vec<_>>(), ["lamps", "tools"]);
     // Die eigene Fassung des Spiels geht der gemeinsamen vor
     assert_eq!(p.list[1].info.version, Version([2, 4, 0]));
-    assert!(p.path("prefabs/lamps/post.toml").starts_with(d.0.join("packages")));
-    assert!(p.path("scripts/tools/x.luau").ends_with("packages/tools/scripts/x.luau"));
-    assert!(p.path("characters/man.toml").starts_with(d.0.join("games/g/characters")));
+    assert!(p.path("prefabs/lamps/post.toml").unwrap().starts_with(d.0.join("packages")));
+    assert!(p.path("scripts/tools/x.luau").unwrap().ends_with("packages/tools/scripts/x.luau"));
+    assert!(p.path("characters/man.toml").unwrap().starts_with(d.0.join("games/g/characters")));
     assert_eq!(p.list("prefabs", "toml"), ["lamps/post"]);
     assert_eq!(p.list("characters", "toml"), ["man"]);
     // Was es nirgends gibt, soll im Spiel gesucht werden: So steht es in der Fehlermeldung
-    assert!(p.path("prefabs/other.toml").starts_with(d.0.join("games/g")));
+    assert!(p.path("prefabs/other.toml").unwrap().starts_with(d.0.join("games/g")));
 }
 #[test]
 fn errors_name_who_needs_what() {
@@ -55,6 +55,24 @@ fn errors_name_who_needs_what() {
     assert!(say("lamps='1.3'").contains("game.toml needs 'lamps' 1.3, but"));
     assert!(say("lamps='1'").contains("the package 'lamps' needs 'tools' 3"));
     assert!(say("none='1'").contains("the package 'none' is missing"));
+    assert!(say("'../lamps'='1'").contains("'../lamps' cannot be a package"));
+}
+#[test]
+fn no_name_leaves_the_game_or_a_package() {
+    let d = Dir::new("leave");
+    package(&d, "packages", "lamps", "1.2.0", "");
+    d.put("notes.toml", "").put("games/g/scripts/a.luau", "").put("packages/lamps/scripts/b.luau", "");
+    let whole = d.0.join("notes.toml").to_string_lossy().into_owned();
+    for p in [d.load("").unwrap(), d.load("lamps='1'").unwrap()] {
+        for bad in ["../../notes.toml", "scripts/lamps/../../../../notes.toml", "..\\..\\notes.toml", whole.as_str()] {
+            let e = p.path(bad).unwrap_err().to_string();
+            assert!(e.contains("does not name a file of the game"), "{bad}: {e}");
+            assert!(p.raw(bad).is_none() && p.allows(bad).is_err(), "{bad}");
+        }
+        assert!(p.path("scripts/a.luau").is_ok_and(|p| p.is_file()));
+    }
+    let p = d.load("lamps='1'").unwrap();
+    assert!(p.path("scripts/lamps/b.luau").is_ok_and(|p| p.is_file()));
 }
 #[test]
 fn two_packages_may_not_bring_the_same_thing() {

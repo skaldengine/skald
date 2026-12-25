@@ -166,6 +166,12 @@ off()                                               -- no more dust
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
 | `pass(text)`, `fail(text)` | In [bots](#bots): the test is over and went well, or did not. The first verdict counts |
 
+### Names of files
+
+A game names its files from its own folder, with `/` between the folders on every system: `data("weapons/axe")`, `model = "props/barrel"`. Only files of the game and of its [packages](packages.md) can be named. A name with `..` in place of a folder, one that begins with `/`, one with a drive or a `\` is refused with a sentence that says so. The same holds for a file or folder in the game that is a link to somewhere else: copy what it points to into the game. This goes for scripts, scenes and every other file of a game, including the shaders one shader includes. Maps from Tiled and LDtk may write `../` as long as the way stays inside the game.
+
+Files from anywhere on the computer come in with [`skald import`](importing.md), which copies them into the game.
+
 `rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
 
 ## Scenes and music
@@ -993,6 +999,8 @@ In `skald dev` a changed script is read again as soon as the file is saved, and 
 | `'vel' cannot be read: the entity no longer exists` | A variable still holds something that was removed | Ask `e.alive` before |
 | `'crate' is not a character` | A field or method that only characters have, on a thing | Look at the table under [Entities](#entities) |
 | `require("x"): … is missing. Included modules: …` | A mistake in the name, or the file is not in `scripts/` | The list shows what there is |
+| `'…' does not name a file of the game: write its path from the folder of the game, …` | The name leads out of the game, has a drive or a `\` in it | See [Names of files](#names-of-files) |
+| `'…' is reached through a link that leads out of …` | A file or folder of the game is a link to another place | Copy the file into the game |
 | `world:shoot: unknown key 'power'. Allowed: from, dir, range, …` | Options are checked by name | Take one of the list |
 | `this scene has no [nav] table, so nobody can look for a way. Add [nav] to the scene file` | `nav:` or `e:go_to` without a mesh | Add `[nav]` |
 | An error with `attempt to yield` | `wait` in `tick`, `draw` or an event | Put it into `go(function() … end)` |

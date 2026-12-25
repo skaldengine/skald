@@ -55,24 +55,24 @@ impl Folder {
     /// den aufbereiteten
     pub fn raw_or_cooked(&self, rel: &str) -> PathBuf {
         let rest = [self.art.clone(), self.root.engine("assets"), self.root.join("cache/basis")];
-        let packs = self.packs.dirs().map(PathBuf::from);
-        let all = std::iter::once(self.game.clone()).chain(packs).chain(rest);
-        let found = all.map(|d| d.join(rel)).find(|p| files::exists(p));
-        found.unwrap_or_else(|| self.root.join("cache/cooked").join(rel))
+        let rest = || rest.iter().map(|d| files::place(d, rel)).find(|p| files::exists(p));
+        let found = self.packs.raw(rel).or_else(rest);
+        found.unwrap_or_else(|| files::place(&self.root.join("cache/cooked"), rel))
     }
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
         match self.unsaved.text(rel) {
             Some(t) => Ok(t.to_string()),
-            None => Ok(files::read_to_string(self.packs.path(rel))?),
+            None => Ok(files::read_to_string(self.packs.path(rel)?)?),
         }
     }
     /// Gibt es diese Datei im Spielordner?
     pub fn has(&self, rel: &str) -> bool {
-        self.unsaved.text(rel).is_some() || files::exists(self.packs.path(rel))
+        self.unsaved.text(rel).is_some() || self.packs.path(rel).is_ok_and(files::exists)
     }
     pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
-        toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.packs.path(rel).display()))
+        let at = self.packs.path(rel)?;
+        toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", at.display()))
     }
 
     /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
@@ -87,18 +87,18 @@ impl Folder {
     pub fn shaders(&self) -> Vec<ShaderFile> {
         let one = |name: String| {
             let rel = format!("shaders/{name}.slang");
-            let path = self.packs.path(&rel);
+            let path = self.packs.path(&rel).inspect_err(|e| log::warn!("{e}")).ok()?;
             let pack = self.packs.list.iter().find(|p| path.starts_with(&p.dir));
             let label = pack.map_or(rel.clone(), |p| format!("packages/{}/{rel}", p.info.name));
-            ShaderFile { name, path, label, text: self.unsaved.text(&rel), on: Default::default() }
+            Some(ShaderFile { name, path, label, text: self.unsaved.text(&rel), on: Default::default() })
         };
-        self.list("shaders", "slang").into_iter().map(one).collect()
+        self.list("shaders", "slang").into_iter().filter_map(one).collect()
     }
     /// Dateien mit dieser Endung in einem Ordner des Spiels und allen darunter, mit ganzem Pfad ab dem Spielordner.
     /// Nach diesem Pfad sortiert, auf jedem System gleich, lose und aus Paketen.
     pub fn below(&self, dir: &str, ext: &str) -> Vec<String> {
         // Teile einer Szene aus einem Paket liegen neben ihr
-        let at = self.packs.path(dir);
+        let Ok(at) = self.packs.path(dir) else { return vec![] };
         let v = files::walk(&at).into_iter();
         let v = v
             .filter(|p| p.extension().is_some_and(|x| x == ext))

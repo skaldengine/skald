@@ -87,3 +87,16 @@ fn a_finished_game_has_every_shader_and_needs_no_compiler() {
     }
     fs::remove_dir_all(&root).ok();
 }
+#[test]
+fn a_shader_includes_only_files_of_the_game_and_the_engine() {
+    let root = std::env::temp_dir().join(format!("skald_include_{}", std::process::id()));
+    fs::remove_dir_all(&root).ok();
+    let all = paths(&root);
+    assert!(all.source_hash("own/glow.slang").is_ok());
+    for line in ["#include \"../notes.slang\"", "#  include </notes.slang>", "import \"C:/notes.slang\";"] {
+        write(&root.join("games/g/shaders/glow.slang"), &format!("{line}\nvoid effect() {{}}\n"));
+        let e = format!("{:#}", all.source_hash("own/glow.slang").unwrap_err());
+        assert!(e.contains("shaders/glow.slang") && e.contains("does not name a file of the game"), "{e}");
+    }
+    fs::remove_dir_all(&root).ok();
+}

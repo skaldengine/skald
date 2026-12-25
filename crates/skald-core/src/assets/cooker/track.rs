@@ -20,7 +20,7 @@ const MAKER: u32 = 6;
 impl Cooker {
     /// Datei der Strecke, wenn `model` das Modell einer ist und sie lose vorliegt
     pub(super) fn track_file(&self, model: &str) -> Option<PathBuf> {
-        let p = self.game.join(format!("tracks/{}.toml", model.strip_prefix(PREFIX)?));
+        let p = files::within(&self.game, &format!("tracks/{}.toml", model.strip_prefix(PREFIX)?)).ok()?;
         p.is_file().then_some(p)
     }
     pub(super) fn track_key(&self, track: &Path) -> String {

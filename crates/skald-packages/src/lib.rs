@@ -65,6 +65,7 @@ impl Package {
         Ok(Self { info, dir: dir.into() })
     }
     fn find(homes: &[PathBuf], name: &str) -> Result<Self> {
+        ensure!(valid_name(name), "'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
         for h in homes {
             let d = h.join(name);
             if files::exists(d.join("package.toml")) {
@@ -122,22 +123,35 @@ impl Packages {
         self.list.iter().map(|p| p.dir.as_path())
     }
     /// Wo eine Datei liegt: im Spiel, sonst im ersten Paket, das sie hat. Gibt es sie nirgends, der Ort im Spiel
-    pub fn path(&self, rel: &str) -> PathBuf {
-        let own = self.game.join(rel);
+    pub fn path(&self, rel: &str) -> std::io::Result<PathBuf> {
+        let own = files::within(&self.game, rel)?;
         if self.is_empty() || files::exists(&own) {
-            return own;
+            return Ok(own);
         }
-        self.packed(rel).unwrap_or(own)
+        Ok(self.packed(rel)?.unwrap_or(own))
     }
-    fn packed(&self, rel: &str) -> Option<PathBuf> {
-        let (top, rest) = rel.split_once('/')?;
+    fn packed(&self, rel: &str) -> std::io::Result<Option<PathBuf>> {
+        let Some((top, rest)) = rel.split_once('/') else { return Ok(None) };
         if NAMED.contains(&top) {
-            let (name, rest) = rest.split_once('/')?;
+            let Some((name, rest)) = rest.split_once('/') else { return Ok(None) };
+            let Some(p) = self.list.iter().find(|p| p.info.name == name) else { return Ok(None) };
             // Auch der Ordner mit den Teilen einer Szene
-            let p = self.list.iter().find(|p| p.info.name == name)?.dir.join(top).join(rest);
-            return (files::exists(&p) || p.is_dir()).then_some(p);
+            let p = files::within(&p.dir, &format!("{top}/{rest}"))?;
+            return Ok((files::exists(&p) || p.is_dir()).then_some(p));
         }
-        self.dirs().map(|d| d.join(rel)).find(|p| files::exists(p))
+        let found = self.dirs().find(|d| files::exists(d.join(rel)));
+        found.map(|d| files::within(d, rel)).transpose()
+    }
+    pub fn raw(&self, rel: &str) -> Option<PathBuf> {
+        files::check_name(rel).ok()?;
+        let mut all = self.places().map(|d| (d, d.join(rel)));
+        all.find(|(d, p)| files::exists(p) && files::stays(d, p)).map(|f| f.1)
+    }
+    pub fn allows(&self, rel: &str) -> std::io::Result<()> {
+        self.places().try_for_each(|d| files::within(d, rel).map(drop))
+    }
+    pub fn places(&self) -> impl Iterator<Item = &Path> {
+        std::iter::once(self.game.as_path()).chain(self.dirs())
     }
     /// Namen der Dateien mit dieser Endung direkt in `dir`, so wie man sie anspricht. Sortiert, jeder einmal.
     /// Szenen und Testspieler eines Pakets sind Beispiele: Man lädt sie mit ihrem Namen, das Spiel zählt sie nicht

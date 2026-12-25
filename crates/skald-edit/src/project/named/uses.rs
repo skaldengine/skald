@@ -3,7 +3,7 @@
 use super::{super::Project, Named, script_of};
 use crate::text::{Word, bot_scene, key, words};
 use anyhow::{Context, Result, ensure};
-use skald_core::files::Workspace;
+use skald_core::files::{Workspace, within};
 use std::{collections::BTreeMap, ops::Range, path::Path};
 
 /// Eine Stelle, die etwas beim Namen nennt
@@ -106,7 +106,10 @@ impl Project {
     pub(super) fn now(&self, file: &str) -> Option<String> {
         match self.files.get(file) {
             Some(f) => (!f.is_gone()).then(|| f.text()),
-            None => Some(std::fs::read_to_string(self.game.join(file)).ok()?.replace("\r\n", "\n")),
+            None => {
+                let path = within(&self.game, file).ok()?;
+                Some(std::fs::read_to_string(path).ok()?.replace("\r\n", "\n"))
+            }
         }
     }
     /// Alle Dateien des Spiels, in denen ein Name stehen kann, sortiert

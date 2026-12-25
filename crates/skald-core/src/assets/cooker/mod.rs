@@ -87,7 +87,7 @@ impl Cooker {
     }
     /// Eine Datei, die im fertigen Spiel nur noch bei den aufbereiteten liegt.
     pub(crate) fn raw_or_cooked(&self, n: &str) -> PathBuf {
-        Some(self.source(n)).filter(|p| files::exists(p)).unwrap_or_else(|| self.cooked.join(n))
+        Some(self.source(n)).filter(|p| files::exists(p)).unwrap_or_else(|| files::place(&self.cooked, n))
     }
     fn fresh(&self, out: &Path, key: &str) -> bool {
         out.exists() && std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k == key)
@@ -106,13 +106,9 @@ impl Cooker {
     /// Eine Quelldatei: erst im Spiel, dann in seinen Paketen, dann in `cache/art`, dann in `assets`.
     /// Ohne Treffer der Ort in `cache/art`.
     pub fn source(&self, rel: &str) -> PathBuf {
-        let art = self.art.join(rel);
-        let packs = self.packs.dirs().map(|d| d.join(rel));
-        std::iter::once(self.game.join(rel))
-            .chain(packs)
-            .chain([&self.art, &self.basic, &self.made].map(|d| d.join(rel)))
-            .find(|p| files::exists(p))
-            .unwrap_or(art)
+        let rest = [&self.art, &self.basic, &self.made].map(|d| files::place(d, rel));
+        let found = self.packs.raw(rel).or_else(|| rest.into_iter().find(|p| files::exists(p)));
+        found.unwrap_or_else(|| files::place(&self.art, rel))
     }
     /// Wohin Aufbereitetes aus dieser Quelle gehört
     fn target(&self, src: &Path) -> PathBuf {
@@ -129,7 +125,7 @@ impl Cooker {
         // Ein Bruchstück liegt dort, wo sein ganzes Modell liegt
         let raw = self.source(&format!("models/{}.skraw", shards::whole(name).unwrap_or(name)));
         let raw = if raw.is_file() { raw } else { self.track_file(name).unwrap_or(raw) };
-        let out = self.target(&raw).join(format!("{name}.skm"));
+        let out = files::place(&self.target(&raw), &format!("{name}.skm"));
         (raw, out)
     }
     /// Ordner der Rohbilder und die drei aufbereiteten Dateien
@@ -140,11 +136,11 @@ impl Cooker {
         }
         let base = self.source(&format!("textures/{name}_base.png"));
         let out = self.target(&base);
-        (base.parent().unwrap().into(), [0, 1, 2].map(|i| out.join(format!("{name}.{i}.skt"))))
+        (base.parent().unwrap().into(), [0, 1, 2].map(|i| files::place(&out, &format!("{name}.{i}.skt"))))
     }
     /// Wo das Netz der Wege einer Szene liegt: was dieser Rechner gebaut hat, was das fertige Spiel mitbringt
     pub fn nav_files(&self, scene: &str) -> [PathBuf; 2] {
-        [&self.kept, &self.cooked].map(|d| d.join(format!("nav_{scene}.nav")))
+        [&self.kept, &self.cooked].map(|d| files::place(d, &format!("nav_{scene}.nav")))
     }
     /// Wo fertig gerechnete Länder liegen, ebenso
     pub fn land_dirs(&self) -> [PathBuf; 2] {
@@ -156,6 +152,7 @@ impl Cooker {
     }
     pub fn has_set(&self, name: &str) -> bool {
         let (a, b) = self.set_files(name);
-        files::exists(a.join(format!("{name}_base.png"))) || files::exists(&b[0]) || make::BASIC.contains(&name)
+        let raw = files::place(&a, &format!("{name}_base.png"));
+        files::exists(raw) || files::exists(&b[0]) || make::BASIC.contains(&name)
     }
 }
