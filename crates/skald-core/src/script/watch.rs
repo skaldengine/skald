@@ -2,7 +2,9 @@
 //! Stelle. Aus den Antworten folgt zweierlei: Wer zu oft antwortet, ohne fertig zu werden, steckt in einer
 //! Endlosschleife, und wo er am häufigsten antwortet, bleibt die Zeit. Zwischen zwei Klopfern kostet das nichts.
 use mlua::{Function, Lua, VmState, luau::InterruptHandle};
+use skald_work::{Instant, alone};
 use std::{
+    cell::Cell,
     collections::HashMap,
     sync::{
         Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak,
@@ -15,6 +17,7 @@ use std::{
 /// So viele ms darf ein Aufruf im Skript rechnen. Lädt es etwas oder ist der PC voll, antwortet es nicht, das zählt nicht
 const LIMIT: u32 = 3000;
 const BEAT: Duration = Duration::from_millis(1);
+const LOOK: u32 = 1024;
 
 /// Stelle im Text und Name der Funktion
 type Place = (&'static str, &'static str);
@@ -25,6 +28,7 @@ struct Inner {
     /// Antworten im laufenden Aufruf
     hits: AtomicU32,
     handle: Mutex<Option<InterruptHandle>>,
+    since: Mutex<Option<Instant>>,
     seen: Mutex<HashMap<Place, u32>>,
 }
 /// Eine Zeile, an der ein Skript Zeit verbrachte
@@ -42,16 +46,31 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn look(state: Weak<Inner>) -> impl Fn(&Lua) -> mlua::Result<VmState> {
+    let calls = Cell::new(0u32);
+    move |lua| {
+        calls.set(calls.get().wrapping_add(1));
+        if !calls.get().is_multiple_of(LOOK) {
+            return Ok(VmState::Continue);
+        }
+        state.upgrade().map_or(Ok(VmState::Continue), |s| s.look(lua))
+    }
+}
+
 impl Watch {
     pub fn new(lua: &Lua) -> Self {
         let me = Arc::new(Inner::default());
         let state = Arc::downgrade(&me);
-        let handle = lua.set_interrupt_oneshot(move |lua| match state.upgrade() {
+        let answer = move |lua: &Lua| match state.upgrade() {
             Some(s) => s.answer(lua),
             None => Ok(VmState::Continue),
-        });
-        *lock(&me.handle) = Some(handle);
-        lock(&KNOCKER.all).push(Arc::downgrade(&me));
+        };
+        if alone() {
+            lua.set_interrupt(look(Arc::downgrade(&me)));
+        } else {
+            *lock(&me.handle) = Some(lua.set_interrupt_oneshot(answer));
+            lock(&KNOCKER.all).push(Arc::downgrade(&me));
+        }
         Self(me)
     }
     pub fn late(&self, lua: &Lua) -> mlua::Result<Function> {
@@ -62,7 +81,11 @@ impl Watch {
     pub fn call(&self) -> Call<'_> {
         self.0.hits.store(0, Relaxed);
         self.0.on.store(true, Relaxed);
-        KNOCKER.wake();
+        if alone() {
+            *lock(&self.0.since) = Some(Instant::now());
+        } else {
+            KNOCKER.wake();
+        }
         Call(&self.0)
     }
     /// Wo die Zeit seit `reset` blieb, das Teuerste zuerst, und aus wie vielen Antworten das folgt
@@ -89,6 +112,18 @@ impl Drop for Call<'_> {
     }
 }
 impl Inner {
+    fn look(&self, lua: &Lua) -> mlua::Result<VmState> {
+        let now = Instant::now();
+        let mut since = lock(&self.since);
+        let ms = since.map_or(0, |t| (now - t).as_millis()).min(LOOK as u128) as u32;
+        if ms == 0 {
+            return Ok(VmState::Continue);
+        }
+        *since = Some(now);
+        drop(since);
+        self.hits.fetch_add(ms - 1, Relaxed);
+        self.answer(lua)
+    }
     fn answer(&self, lua: &Lua) -> mlua::Result<VmState> {
         if self.hits.fetch_add(1, Relaxed) > LIMIT {
             // Fängt das Skript den Fehler mit pcall, kommt er beim nächsten Klopfen wieder

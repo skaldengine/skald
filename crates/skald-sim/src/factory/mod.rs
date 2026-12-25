@@ -115,10 +115,10 @@ impl Factory {
     /// Ein Schritt. Die Reihenfolge steht fest, darum ist das Ergebnis immer dasselbe
     pub fn step(&mut self, s: &mut Stage) {
         self.fresh(s);
-        let mut at = std::time::Instant::now();
+        let mut at = skald_work::Instant::now();
         let mut lap = |k: usize, spent: &mut [u64; 4]| {
             spent[k] = at.elapsed().as_nanos() as u64;
-            at = std::time::Instant::now();
+            at = skald_work::Instant::now();
         };
         self.share_power(s);
         self.run_belts(s);

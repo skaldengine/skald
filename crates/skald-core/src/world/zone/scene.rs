@@ -7,15 +7,13 @@ use crate::{
 use anyhow::Result;
 use glam::Vec3;
 use skald_render::{Room, WaterSet};
-use std::{
-    sync::{Arc, OnceLock},
-    thread::JoinHandle,
-};
+use skald_work::{Aside, aside};
+use std::sync::{Arc, OnceLock};
 
 /// Neue Wasserkarte im Bau
 pub(in crate::world) struct Flood {
     set: Arc<OnceLock<Arc<WaterSet>>>,
-    work: JoinHandle<()>,
+    work: Aside<()>,
     age: u32,
 }
 
@@ -79,8 +77,7 @@ impl World {
             let set = Arc::new(OnceLock::new());
             let told = set.clone();
             let work = move || drop(told.set(Arc::new(WaterSet::new(&list))));
-            let work = std::thread::Builder::new().name("water".into()).spawn(work)?;
-            self.flood = Some(Flood { set, work, age: 0 });
+            self.flood = Some(Flood { set, work: aside("water", work), age: 0 });
         }
         if let Some(f) = self.flood.as_mut().map(|f| (f.age, f.age += 1).0)
             && (now || f >= PATIENCE / 3)

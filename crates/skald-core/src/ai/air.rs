@@ -103,9 +103,7 @@ impl Sky {
             return;
         }
         let due = 10 + 10 * list.len() as u32;
-        match Work::start("air", move || list.into_iter().map(|i| (i, Arc::new(make(i)))).collect()) {
-            Ok(work) => self.job = Some((work, 0, due)),
-            Err(e) => log::warn!("the air space cannot be updated: {e}"),
-        }
+        let work = Work::start("air", move || list.into_iter().map(|i| (i, Arc::new(make(i)))).collect());
+        self.job = Some((work, 0, due));
     }
 }

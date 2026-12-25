@@ -35,8 +35,15 @@ impl<T: Send> DerefMut for Later<T> {
 }
 impl<T: Send> Drop for Later<T> {
     fn drop(&mut self) {
-        if let (true, Some(x)) = (self.many, self.it.take()) {
-            rayon::spawn(move || drop(x));
+        if let (true, false, Some(x)) = (self.many, skald_work::alone(), self.it.take()) {
+            later("tidy", move || drop(x));
         }
+    }
+}
+pub fn later(name: &str, work: impl FnOnce() + Send + 'static) {
+    if skald_work::alone() {
+        skald_work::aside(name, work);
+    } else {
+        rayon::spawn(work);
     }
 }

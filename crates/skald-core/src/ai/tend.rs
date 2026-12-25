@@ -31,7 +31,7 @@ pub(super) struct Job {
 /// Kacheln bauen, auf so vielen Threads
 fn make(q: &Quarry, all: &[Want], lanes: usize) -> Vec<Made> {
     let some = |all: &[Want]| all.iter().map(|k| q.make(*k)).collect::<Vec<_>>();
-    if lanes < 2 {
+    if lanes < 2 || skald_work::alone() {
         return some(all);
     }
     std::thread::scope(|s| {
@@ -72,11 +72,8 @@ impl Nav {
             let all = self.pick(w, |n, _| n > CALM, BATCH);
             let lanes = if self.travels() { LANES } else { 1 };
             let (q, due) = (self.quarry(w), 6 + 3 * all.len().div_ceil(lanes) as u32);
-            let work = move || make(&q, &all, lanes);
-            match Work::start("navigation", work) {
-                Ok(work) => self.job = Some(Job { work, age: 0, due }),
-                Err(e) => log::warn!("the navigation mesh cannot be updated: {e}"),
-            }
+            let work = Work::start("navigation", move || make(&q, &all, lanes));
+            self.job = Some(Job { work, age: 0, due });
         }
     }
     /// Kacheln aus der Liste nehmen, die der Kamera nächsten zuerst. `ready`: seit wie vielen Bildern dort Ruhe ist und

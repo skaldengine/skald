@@ -7,11 +7,11 @@ use skald_land::{
     desc::{BiomeDesc, LayerKind},
 };
 use skald_render::{LayerDesc, MaterialDesc, Shade};
+use skald_work::Instant;
 use std::{
     collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},
     sync::{Arc, Condvar, Mutex, PoisonError},
-    time::Instant,
 };
 
 /// Ein Shader des Spiels auf einem Boden, steht in dessen `material`

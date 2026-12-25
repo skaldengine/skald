@@ -49,11 +49,11 @@ use mates::Mates;
 pub use memory::Memory;
 use serve::Serve;
 use skald_net::line::Time;
+use skald_work::Instant;
 use std::{
     collections::{HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
-    time::Instant,
 };
 
 pub enum Role {

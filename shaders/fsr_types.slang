@@ -1,5 +1,5 @@
-// AMD FidelityFX Super Resolution 3.1.4, für Skald nach Slang übertragen: Daten vom Programm und Rechenhilfen.
-// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, voller Text in docs/licences/fidelityfx.txt
+// AMD FidelityFX Super Resolution 3.1.4, translated to Slang for Skald.
+// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, see docs/licences/fidelityfx.txt
 #pragma once
 #include "common.slang"
 #include "math.slang"

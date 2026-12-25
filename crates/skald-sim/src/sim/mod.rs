@@ -16,7 +16,8 @@ use crate::{
 };
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
-use std::{sync::Arc, time::Instant};
+use skald_work::Instant;
+use std::sync::Arc;
 
 /// Eine eigene Art und wie sie sich bewegt
 #[derive(Clone, Debug)]

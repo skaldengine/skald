@@ -5,10 +5,10 @@ use crate::files;
 use anyhow::{Context, Result, anyhow, ensure};
 use skald_asset::speech::{LIPS_VERSION, Lang, Lips, lips};
 use skald_sound::{RATE, Source, clip};
+use skald_work::Instant;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    time::Instant,
 };
 
 /// Text neben dem Klang. Eine erste Zeile `[de]` oder `[en]` legt die Sprache fest, sonst wird sie erkannt.
