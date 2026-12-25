@@ -67,7 +67,7 @@ impl Disk {
         Ok(Self { blocks, text, crlf, bom })
     }
     pub fn written(&self, text: &str) -> String {
-        let body = if self.crlf { text.replace('\n', "\r\n") } else { text.into() };
+        let body = if self.crlf { text.replace("\r\n", "\n").replace('\n', "\r\n") } else { text.into() };
         if self.bom { format!("{BOM}{body}") } else { body }
     }
 }

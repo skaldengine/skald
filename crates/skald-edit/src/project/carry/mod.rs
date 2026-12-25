@@ -248,7 +248,7 @@ pub(super) fn angles(v: &Value) -> Option<DVec3> {
     v.as_f64().map(|z| DVec3::new(0.0, 0.0, z)).or_else(|| vec3(v))
 }
 pub(super) fn round(v: f64) -> f64 {
-    (v * 1e4).round() / 1e4
+    (v * 1e4).round() / 1e4 + 0.0
 }
 pub(super) fn short(v: DVec3) -> Value {
     json!(v.to_array().map(round))
