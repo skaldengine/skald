@@ -241,7 +241,7 @@ skald compare --accept                      # only if the change is wanted there
 - Put numbers into the TOML files and logic into the scripts. TOML values can be tried with `variants`, constants in a script cannot.
 - Keep one bot per path through the game, and call `pass` and `fail` with a reason.
 - Add a view to `pictures.toml` for everything that took effort to get right.
-
+- Before you write a system of your own, `skald package search`. An answer with `ask` is a question for the user: what comes from somebody else is loaded only when they agree. See [Packages](packages.md#taking-a-package-from-somebody-else).
 - Keep `README.md` and `AGENTS.md` of the game true. The next session knows only what stands in files.
 - Keep files short. `skald check` gives a hint from 500 lines of a scene on, and `skald scene split` divides it.
 - Let the agent commit after every finished step, so that a bad idea costs one step. The folder `cache/` stays out of git.
