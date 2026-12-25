@@ -1,6 +1,7 @@
 mod action;
 mod answer;
 mod args;
+mod arrange;
 mod author;
 mod component;
 mod history;

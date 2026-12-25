@@ -278,6 +278,7 @@ An address says which objects are meant:
 | `object copy WHAT` | `--count 5 --step 1;0;0`, `--to PARENT`. The step is measured like `pos`. Copies name their own parts |
 | `object align WHAT x` | Lines objects up with the first one, `--to low`, `middle` or `high`: `skald object align lamp_1 lamp_2 lamp_3 z`. It counts the box around the models, with everything below an object |
 | `object spread WHAT x` | Leaves equal gaps between objects of any size, the two outer ones stay. With `--gap 0.5` the first stays and the others follow in the order they are named, `skald object spread crate_1 crate_2 y --gap 0` stacks them |
+| `object ground WHAT` | Sets objects down onto the terrain or the model below them, up to 60 m, and lifts what sank in by up to half a metre. Several come down as a pile, with everything below them. The scene is measured as it is in the files, `lamp=0.5` says the metres instead |
 | `object vary WHAT` | `--turn 180 --scale 0.2`: each object is turned and sized a little differently, starting from its present values. The same `--seed` gives the same result |
 | `object group WHAT NAME` | A new empty object at the origin of the common parent, with the objects below it |
 | `object delete WHAT` | With everything below. A part of a copy goes into `without`. `references` lists who still names it |

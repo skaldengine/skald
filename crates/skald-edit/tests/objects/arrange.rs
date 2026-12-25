@@ -1,4 +1,4 @@
-use crate::{act, fails, game, support::Place, trip, value};
+use crate::{act, fails, game, street, support::Place, trip, value};
 use serde_json::{Value, json};
 use skald_edit::Project;
 
@@ -89,4 +89,38 @@ fn what_cannot_be_measured_is_said() {
     p.sizes.remove("slab");
     let answer = act(&mut p, "object.align", what);
     assert_eq!(answer.warnings, ["the size of the model slab is not known, so its origin was taken"]);
+}
+
+#[test]
+fn objects_go_down_as_far_as_measured_whatever_their_parent_looks_like() {
+    assert_eq!(after("object.ground", json!({"what": "b", "with": {"b": 1}}), "b"), json!([10, 0, 0]));
+    assert_eq!(after("object.ground", json!({"what": "cart/d", "with": {"cart/d": 1}}), "cart/d"), json!([3, -0.5, 0]));
+    let (_place, mut p) = row("ground_some");
+    let what = json!({"what": ["a", "c", "c/top", "tree"], "with": {"a": 0.001, "c": null, "tree": 3}});
+    let answer = act(&mut p, "object.ground", what);
+    assert!(answer.changed.is_empty(), "{:?}", answer.changed);
+    assert!(answer.warnings[0].contains("nothing below 'c'"), "{:?}", answer.warnings);
+    assert!(answer.warnings[1].contains("'tree' has ground = true"), "{:?}", answer.warnings);
+    let mut no = |with: Value| fails(&mut p, "object.ground", json!({"what": ["a", "b"], "with": with}));
+    assert!(no(json!({"a": 1, "x": 1})).contains("'x' is none of the objects to set down, these are: a, b"));
+    assert!(no(json!({"a": 1})).contains("add b=0.5"));
+    assert!(no(json!({"a": 1, "b": "much"})).contains("b needs a number"));
+    assert!(no(json!({})).contains("say how many metres"));
+}
+
+#[test]
+fn what_has_to_be_measured_says_where_it_stands_in_the_files() {
+    let (_place, mut p) = street("ground");
+    let what = json!({"what": ["taxi", "taxi/lamp_l", "patrol/lamp_l", "crate#2"], "scene": "street"});
+    let (scene, all) = p.objects_to_ground("object.ground", &what.into()).unwrap().unwrap();
+    let places: Vec<_> = all.iter().map(|s| (s.path.as_str(), s.hangs, s.stated.clone().unwrap())).collect();
+    let line = |n: u32| ("scenes/street.toml".to_string(), n);
+    assert_eq!(scene, "street");
+    assert_eq!(places, [("taxi", false, line(6)), ("patrol/lamp_l", true, line(12)), ("crate#2", false, line(22))]);
+    assert_eq!(all[1].made, Some(("prefabs/car.toml".to_string(), 34)));
+    let given = json!({"what": "taxi", "scene": "street", "with": {"taxi": 1}});
+    assert_eq!(p.objects_to_ground("object.ground", &given.into()).unwrap(), None);
+    let inside = json!({"what": "lamp_l", "scene": "prefabs/car"});
+    let error = p.objects_to_ground("object.ground", &inside.into()).unwrap_err().to_string();
+    assert!(error.contains("the prefab 'car' stands nowhere"), "{error}");
 }

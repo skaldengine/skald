@@ -145,7 +145,7 @@ fn vector(text: &str) -> Option<Value> {
 }
 fn pair(text: &str) -> Option<(&str, &str)> {
     let (key, value) = text.split_once('=')?;
-    let fits = |c: char| c.is_alphanumeric() || "._-/\"".contains(c);
+    let fits = |c: char| c.is_alphanumeric() || "._-/#\"".contains(c);
     (!key.is_empty() && key.chars().all(fits)).then_some((key, value))
 }
 fn pairs(text: &str) -> Option<Value> {

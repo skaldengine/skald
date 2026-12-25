@@ -20,6 +20,7 @@ const SAME: &[(&str, &str)] = &[
     ("arrange.z", "object align"),
     ("bots.all", "test"),
     ("edit.delete", "object delete"),
+    ("edit.ground", "object ground"),
     ("edit.group", "object group"),
     ("edit.isolate", "look"),
     ("edit.prefab", "prefab make"),

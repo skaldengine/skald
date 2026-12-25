@@ -85,7 +85,7 @@ impl Project {
         let told = |m| format!("the size of the model {m} is not known, so its origin was taken");
         Ok(unknown.into_iter().map(told).collect())
     }
-    fn push(&mut self, stage: &Stage, outline: &Outline, entry: &Entry, by: DVec3) -> Result<()> {
+    pub(super) fn push(&mut self, stage: &Stage, outline: &Outline, entry: &Entry, by: DVec3) -> Result<()> {
         let above = self.world(outline, entry.parent).stand;
         let full = self.full(entry);
         let own = Stand::of(&full);

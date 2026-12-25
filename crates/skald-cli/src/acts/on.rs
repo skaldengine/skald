@@ -1,5 +1,8 @@
-use super::{checked, measure::measured};
-use anyhow::{Result, bail, ensure};
+use super::{
+    checked,
+    measure::{falls, measured},
+};
+use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use skald_core::{
     assets::Folder,
@@ -32,6 +35,15 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
         all if all.is_empty() => None,
         all => measured(folder, &all).map(|sizes| p.sizes = sizes).err(),
     };
+    if let Some((scene, all)) = p.objects_to_ground(name, &args)? {
+        ensure!(
+            !p.is_dirty(),
+            "the editor has changes that are in no file yet, and what is below an object is measured in the files. \
+             Save them first"
+        );
+        let down = falls(folder, &scene, &all).with_context(|| format!("the scene '{scene}' cannot be measured"))?;
+        args.0.insert("with".into(), Value::Object(down));
+    }
     let mut answer = p.act(name, &args)?;
     answer.warnings.extend(unmeasured.map(|e| format!("the models cannot be measured: {e:#}")));
     if action.group() == "component" {
