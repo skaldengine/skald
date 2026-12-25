@@ -77,7 +77,8 @@ def luau(text, note=None):
                 calls.pop()
             depth -= 1
         elif kind == "id":
-            if calls and s in keys and text[b : b + 3].lstrip().startswith("=") and line.rstrip()[-1:] in ("", "{", ","):
+            key = text[b : b + 3].lstrip().startswith("=") and line.rstrip()[-1:] in ("", "{", ",")
+            if calls and s in keys and key:
                 edits.append((a, b, keys[s]))
             for r in RULES:
                 if s in r["words"] and r.get("field") and line.endswith(r["field"] + "."):

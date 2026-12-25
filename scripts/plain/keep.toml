@@ -17,5 +17,6 @@ german = [
     "games/**",
     "tests/lab/**",
     "art/**",
+    "scripts/demos/**",
 ]
 licence = '(?i)copyright|licen[cs]ed under|permission is hereby|SPDX-License|all rights reserved'

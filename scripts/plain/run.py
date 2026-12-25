@@ -74,6 +74,18 @@ def names():
     commit("Every name in the engine and in its file formats is English")
 
 
+def trial(base):
+    (strip.ROOT / "crates/skald-cli/src/cli/told.rs").write_text(lexers.read(HERE / "told.rs"), "utf8", newline="\n")
+    for name, more in (
+        ("crates/skald-cli/src/cli/mod.rs", "#[cfg(test)]\nmod told;\n"),
+        ("scripts/check_shaders.sh", f"python3 scripts/plain/strong.py {base}\n"),
+    ):
+        path = strip.ROOT / name
+        text = lexers.read(path).rstrip("\n") + "\n"
+        path.write_text(text + more, "utf8", newline="\n")
+    commit("Trial only: the help texts and the compiled shaders and modules are compared")
+
+
 RULES = [
     ("AGENTS.md", "are English, source comments are German.", "are English, and so is the code. It has no comments."),
     (
@@ -91,11 +103,14 @@ def main():
         sys.exit("Commit your changes first.")
     if say("git", "branch", "--show-current").strip() == "main" and "--on-main" not in sys.argv:
         sys.exit("This is main. Make a branch, or say --on-main.")
+    base = say("git", "merge-base", "HEAD", "origin/main").strip()
     part = [a for a in sys.argv[1:] if a in ("comments", "names")]
     if part in ([], ["comments"]):
         comments()
     if part in ([], ["names"]):
         names()
+    if "--trial" in sys.argv:
+        trial(base)
 
 
 if __name__ == "__main__":

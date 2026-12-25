@@ -23,6 +23,8 @@ SITTER = {".rs": "rust", ".luau": "luau", ".slang": "slang", ".sh": "bash", ".ps
 def code(name, text):
     if name.endswith(".rs"):
         text = helptext.convert(text)
+    if name.endswith(".py"):
+        text = strip.docstrings(text)
     skip = {"ws", *lexers.COMMENTS}
     out = [(k, text[a:b]) for k, a, b in lexers.tokens(name, text) if k not in skip]
     if lexers.kind(name) in (".sh", ".ps1") or lexers.LEXERS[lexers.kind(name)] is lexers.lines:
@@ -130,7 +132,8 @@ def main():
     from concurrent.futures import ProcessPoolExecutor
 
     base, second = sys.argv[1], "--second" in sys.argv
-    names = strip.files()
+    kinds = tuple(a for a in sys.argv[2:] if a.startswith("."))
+    names = [n for n in strip.files() if not n.startswith("scripts/plain/") and n.endswith(kinds or "")]
     jobs = [(n, t, second) for n, t in before(base, names).items() if t != lexers.read(strip.ROOT / n)]
     with ProcessPoolExecutor(4) as pool:
         found = [r for r in pool.map(one, jobs, chunksize=20) if r[1]]

@@ -1,4 +1,5 @@
 import fnmatch
+import posixpath
 import re
 import subprocess
 import sys
@@ -14,6 +15,7 @@ TABLE = tomllib.loads((HERE / "names.toml").read_text("utf8"))
 FIXTURES = tomllib.loads((HERE / "fixtures.toml").read_text("utf8"))
 WORDS = FIXTURES["words"]
 WORD = re.compile(r"(?<![^\W_])(?:" + "|".join(sorted(map(re.escape, WORDS), key=len, reverse=True)) + r")(?![^\W_])")
+SPEECH = re.compile(r"(?m)^[ \t]*-- (?!\w+:)[^\n\"]*\n")
 CAPTURE = re.compile(r"(?<!\{)\{([^\W\d]\w*)(?=[:}])")
 
 
@@ -41,22 +43,21 @@ def tested(name, text):
 
 
 def fixture(body):
-    holes = [m.span(1) for m in CAPTURE.finditer(body)]
-    for a, b, old, new in FIXTURES_FIRST:
+    body = SPEECH.sub("", body)
+    for a, b, old, new in FIRST:
         body = re.sub(a + re.escape(old) + b, lambda m: m[0].replace(old, new), body)
-    if holes != [m.span(1) for m in CAPTURE.finditer(body)]:
-        holes = [m.span(1) for m in CAPTURE.finditer(body)]
+    holes = [m.span(1) for m in CAPTURE.finditer(body)]
     return WORD.sub(lambda m: m[0] if any(a <= m.start() < b for a, b in holes) else WORDS[m[0]], body)
 
 
-FIXTURES_FIRST = [(r["before"], r["after"], r["old"], r["new"]) for r in FIXTURES["first"]]
+FIRST = [(r["before"], r["after"], r["old"], r["new"]) for r in FIXTURES["first"]]
 
 
 def rename(name, text, clash=None):
     kind = lexers.kind(name)
-    ids = words(name, "shaders" if kind == "slang" else "idents")
-    whole, start = words(name, "strings"), tested(name, text) if kind == "rust" else len(text)
-    if kind not in ("rust", "slang", "luau"):
+    ids = words(name, "shaders" if kind == ".slang" else "idents")
+    whole, start = words(name, "strings"), tested(name, text) if kind == ".rs" else len(text)
+    if kind not in (".rs", ".slang", ".luau", ".py"):
         ids = whole = {}
     out = []
     if ids or whole or start < len(text):
@@ -66,26 +67,32 @@ def rename(name, text, clash=None):
             if sort == "id":
                 found.add(s)
                 s = ids.get(s, s)
-            elif sort == "str":
+            elif sort == "str" and kind != ".py":
                 head = re.match(r'(?:b|c)?r?#*["\']', s)
                 tail = len(head[0].lstrip("bcr"))
                 body = s[len(head[0]) : len(s) - tail]
-                if ids and kind == "rust":
+                if ids and kind == ".rs":
                     body = CAPTURE.sub(lambda m: "{" + ids.get(m[1], m[1]), body)
                 new = whole.get(body)
                 if new is None:
                     new = fixture(body) if a >= start else body
+                if a > 0 and re.search(r"(?:#\[path = |include_(?:str|bytes)!\()$", text[max(0, a - 20) : a]):
+                    new = follow(name, body)
                 s = head[0] + new + s[len(s) - tail :]
             out.append(s)
         if clash is not None:
-            clash += [f"{name}: {old} -> {ids[old]}, which is there already" for old in ids if old in found and ids[old] in found]
-        text = "".join(out)
+            used = {old: ids[old] for old in ids if old in found and not name.endswith(".luau")}
+            clash += [f"{name}: {old} -> {new}, which is there already" for old, new in used.items() if new in found]
+            clash += [f"{name}: two names become {n}" for n in set(used.values()) if list(used.values()).count(n) > 1]
+        old, text = text, "".join(out)
+        if [k for k, _, _ in lexers.tokens(name, old)] != [k for k, _, _ in lexers.tokens(name, text)]:
+            sys.exit(f"{name}: the kinds of its tokens are not the same any more")
     if fits(name, FIXTURES["games"]):
         text = games.convert(name, text)
     return text
 
 
-FENCE = re.compile(r"(?ms)^(\s*)```(lua|luau|toml)\n(.*?)^\1```")
+FENCE = re.compile(r"(?ms)^([ \t]*)```(lua|luau|toml)\n(.*?)^\1```")
 CODE = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 SPOKEN = {o: n for r in games.RULES for o, n in r["words"].items() if o not in ("szene", "zeit", "halt", "ende")}
 SPOKEN |= {"ende": "done"}
@@ -109,7 +116,7 @@ def page(text):
     turn = {"toml": games.toml, "lua": games.luau, "luau": games.luau}
     text = FENCE.sub(lambda m: f"{m[1]}```{m[2]}\n{loose(turn[m[2]], m[3])}{m[1]}```", text)
     out, at = [], 0
-    for m in re.finditer(r"(?ms)^\s*```.*?^\s*```", text):
+    for m in re.finditer(r"(?ms)^[ \t]*```.*?^[ \t]*```", text):
         out += [CODE.sub(code, text[at : m.start()]), m[0]]
         at = m.end()
     return "".join(out) + CODE.sub(code, text[at:])
@@ -122,6 +129,14 @@ def without(name, text):
         b = text.find("\n## ", a)
         text = text[:a] + text[b + 1 :] if b > 0 else text[:a].rstrip() + "\n"
     return text
+
+
+def follow(name, link):
+    home = posixpath.dirname(name)
+    goal = posixpath.normpath(posixpath.join(home, link))
+    if moved(goal) == goal:
+        return link
+    return posixpath.relpath(moved(goal), posixpath.dirname(moved(name)))
 
 
 def texts(name, text, missing, gone):

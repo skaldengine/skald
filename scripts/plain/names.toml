@@ -120,20 +120,67 @@ ziel = "goal"
 zu = "shut"
 zug = "drift"
 
+[shaders."*/cloud_density.slang"]
+zug = "blown"
+art = "sort"
+voll = "full"
+[shaders."*/composite_surface.slang"]
+blatt = "foliage"
+[shaders."*/geometry_draw.slang"]
+weg = "dropped"
+[shaders."*/glass_body.slang"]
+fleck = "speck"
+[shaders."*/material_weather.slang"]
+welle = "wobble"
+voll = "full"
+[shaders."*/material_wet.slang"]
+rau = "pit"
+[shaders."*/water_fall.slang"]
+auf = "above"
+ab = "beneath"
+luecke = "gap"
+[shaders."*/rain.slang"]
+nah = "dim"
+weg = "off"
+breit = "broad"
+[shaders."*/river_ground.slang"]
+neu = "anew"
+[shaders."*/water_lace.slang"]
+decke = "blanket"
+[shaders."*/water_shade.slang"]
+kamm = "tops"
+
 [idents."crates/skald-core/src/anim/{legs,rock}.rs"]
-an = "ankle"
+an = "joint"
 [idents."crates/skald-core/src/world/yard/{impact,mod}.rs"]
 rang = "rank"
 [idents."crates/skald-start/src/textures/grass.rs"]
 halm = "blade"
 [idents."crates/skald-asset/src/mesh/tests.rs"]
 stufen = "steps"
-[idents."crates/skald-core/src/anim/own/tests.rs"]
+[idents."crates/skald-core/src/anim/clip.rs"]
 eine_aufnahme_hat_keine_schluessel = "a_recording_has_no_keys"
+[idents."crates/skald-core/src/anim/animator.rs"]
+leib = "held"
+[idents."{crates/skald-scene/src/weather,crates/skald-core/src/weather}*"]
+Lage = "Outlook"
+[idents."crates/skald-core/tests/spiel.rs"]
+WURM = "WORM"
+[idents."scripts/font.py"]
+ZEICHEN = "SIGNS"
+aus = "folder"
+lade = "load"
+leer = "blank"
+fehlt = "missing"
+zellen = "cells"
+breit = "wide"
+ort = "place"
+bild = "sheet"
 [idents."crates/skald-editor/src/clips/marks.rs"]
 a_window_reaches_from_an_to_the_next_aus = "a_window_reaches_from_on_to_the_next_off"
 [idents."crates/skald-core/{tests/**,src/traverse/**}"]
 hilfe = "support"
+leib = "body"
 puppe = "puppet"
 pferd = "horse"
 mensch = "man"
@@ -153,7 +200,7 @@ flach = "flat"
 gemerkt = "remembered"
 immer = "always"
 klettern = "climb"
-leitung = "line"
+leitung = "wire"
 paar = "pair"
 raum = "room"
 rennen = "race"
@@ -176,6 +223,10 @@ zeit = "time"
 leer = "empty"
 sitz = "seat"
 ort = "place"
+[idents."crates/skald-core/tests/netz/main.rs"]
+fern = "distant"
+[idents."crates/skald-core/tests/wege.rs"]
+hof = "court"
 [idents."crates/skald-edit/tests/**"]
 hilfe = "support"
 
@@ -227,6 +278,14 @@ hieb = "swing"
 [strings."crates/skald-cli/src/tools/check/modules.rs"]
 hieb = "swing"
 
+[texts."crates/skald-start/games/strategy/scripts/towers.luau"]
+"        fx:burst({ kind = \"funke\", pos = to, count = 8, spread = 3, size" = "        fx:burst({ kind = \"funke\", pos = to, count = 8, spread = 3,\n            size"
+[texts."crates/skald-start/games/topdown/scripts/start.luau"]
+"count = 9, vel = wall.normal * 2.5, spread" = "count = 9, vel = wall.normal * 2.5,\n            spread"
+[texts."{games/labor,tests/lab}/scripts/glas.luau"]
+"pos = shield.pos + dir * 0.55, count = 24, vel" = "pos = shield.pos + dir * 0.55, count = 24,\n        vel"
+[texts."crates/skald-start/games/thirdperson/scripts/start.luau"]
+"        -- \"funke\" is the particle kind for sparks\n" = ""
 [texts."crates/skald-core/src/anim/clip_file.rs"]
 "weich, rein, raus, linear, halt" = "smooth, in, out, linear, hold"
 [texts."crates/skald-editor/src/clips/fields.rs"]
@@ -240,8 +299,8 @@ hieb = "swing"
 [texts."crates/skald-editor/src/sequence/fields.rs"]
 "staub, glut, brocken, funke" = "dust, cinders, chunks, sparks"
 [texts."crates/skald-cli/src/commands/view.rs"]
-"top, drei" = "top, oblique"
-"drei (oblique, default)" = "oblique (default)"
+"top, drei (oblique, default)" = "top, oblique (default)"
+"top, drei or" = "top, oblique or"
 [texts."crates/skald-cli/src/cli/shot.rs"]
 "world:find(\\\"held\\\"):play(\\\"hieb1\\\")" = "world:find(\\\"hero\\\"):play(\\\"slash\\\")"
 [texts."crates/skald-cli/src/commands/eval.rs"]
@@ -261,8 +320,8 @@ hieb = "swing"
 "(\"scene\" | \"szene\", v)" = "(\"scene\", v)"
 
 [texts."crates/skald-render/src/own/text/game.rs"]
-"/// Strahlen sehen hier nur das Material\n" = ""
-"/// In Metern in der Welt\n" = ""
+"    out += \"/// Strahlen sehen hier nur das Material\\n\";\n" = ""
+"    out += \"/// In Metern in der Welt\\n\";\n" = ""
 
 [texts."crates/skald-cli/src/window/mod.rs"]
 "        Some(d) => d.join(\"spielstand.json\"),\n" = "        Some(d) => carried(&d),\n"
@@ -287,7 +346,10 @@ hieb = "swing"
 [texts."docs/en/effects.md"]
 "`staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` flames, `gischt` spray, or" = "`dust`, `cinders`, `chunks`, `sparks`, `flames`, `spray`, or"
 "`staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray |" = "`dust`, `cinders`, `chunks`, `sparks`, `flames`, `spray` |"
+[texts."docs/en/beasts.md"]
+"`[{ t = 0.4, name = \"an\" }]`" = "`[{ t = 0.4, name = \"on\" }]`"
 [texts."docs/en/scripting.md"]
+"and `\"szene\"` is not" = "and `\"scene\"` is not"
 "`staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray, or" = "`dust`, `cinders`, `chunks`, `sparks`, `flames`, `spray`, or"
 "`\"frei\"` (free) when" = "`\"free\"` when"
 "`\"taumeln\"` (stagger) blocks" = "`\"stagger\"` blocks"
@@ -308,7 +370,6 @@ hieb = "swing"
 "a sound `hieb` where" = "a sound `swing` where"
 [texts."docs/en/getting-started.md"]
 "Some names in the file formats and the scripting API are German. This documentation lists every one you need. See [the glossary](#german-words-you-will-meet)." = "Unknown words are explained in [the glossary](glossary.md)."
-"Every other special word of the engine is in the [glossary](glossary.md).\n\n" = ""
 [texts."docs/en/limitations.md"]
 "- Keys in the files and functions in scripts are mostly English. Easing names, combat markers, particle kinds and the keys of `skald/crowd` are German. They are listed under [German words you will meet](getting-started.md#german-words-you-will-meet).\n" = ""
 "- The source comments are German.\n" = ""
@@ -342,7 +403,7 @@ hieb = "swing"
 "crates/skald-core/tests/gehen.rs" = "crates/skald-core/tests/walk.rs"
 "crates/skald-core/tests/hilfe" = "crates/skald-core/tests/support"
 "crates/skald-core/tests/hilfe/pferd.rs" = "crates/skald-core/tests/support/horse.rs"
-"crates/skald-core/tests/hilfe/puppe.rs" = "crates/skald-core/tests/support/doll.rs"
+"crates/skald-core/tests/hilfe/puppe.rs" = "crates/skald-core/tests/support/puppet.rs"
 "crates/skald-core/tests/himmel.rs" = "crates/skald-core/tests/sky.rs"
 "crates/skald-core/tests/karte.rs" = "crates/skald-core/tests/map.rs"
 "crates/skald-core/tests/koepfe.rs" = "crates/skald-core/tests/minds.rs"
@@ -360,12 +421,12 @@ hieb = "swing"
 "crates/skald-core/tests/netz/bleibt.rs" = "crates/skald-core/tests/net/stays.rs"
 "crates/skald-core/tests/netz/boese.rs" = "crates/skald-core/tests/net/hostile.rs"
 "crates/skald-core/tests/netz/erbe.rs" = "crates/skald-core/tests/net/heir.rs"
-"crates/skald-core/tests/netz/fern.rs" = "crates/skald-core/tests/net/far.rs"
+"crates/skald-core/tests/netz/fern.rs" = "crates/skald-core/tests/net/distant.rs"
 "crates/skald-core/tests/netz/flach.rs" = "crates/skald-core/tests/net/flat.rs"
 "crates/skald-core/tests/netz/gemerkt.rs" = "crates/skald-core/tests/net/remembered.rs"
 "crates/skald-core/tests/netz/immer.rs" = "crates/skald-core/tests/net/always.rs"
 "crates/skald-core/tests/netz/klettern.rs" = "crates/skald-core/tests/net/climb.rs"
-"crates/skald-core/tests/netz/leitung.rs" = "crates/skald-core/tests/net/line.rs"
+"crates/skald-core/tests/netz/leitung.rs" = "crates/skald-core/tests/net/wire.rs"
 "crates/skald-core/tests/netz/paar.rs" = "crates/skald-core/tests/net/pair.rs"
 "crates/skald-core/tests/netz/raum.rs" = "crates/skald-core/tests/net/room.rs"
 "crates/skald-core/tests/netz/rennen.rs" = "crates/skald-core/tests/net/race.rs"

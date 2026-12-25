@@ -11,7 +11,7 @@ import strip  # noqa: E402
 
 GERMAN = set((HERE / "german.txt").read_text("utf8").split())
 PART = re.compile(r"[A-Z]?[a-zäöüß]+|[A-ZÄÖÜ]+(?![a-z])")
-CODE = {"rust", "slang", "luau", "python", "shell", "powershell"}
+CODE = {".rs", ".slang", ".luau", ".py", ".sh", ".ps1"}
 
 
 def german(name):

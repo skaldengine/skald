@@ -1,6 +1,4 @@
-# Words that games can see, renamed in 0.3.0. `skald upgrade` and `python scripts/plain/games.py FOLDER` read this.
-# toml: keys whose value is the word. luau: what stands in the line before the text. files: names of files
-# The engine keeps no old word as an alias: a game is converted once, and a leftover word is an error that names the new one
+about = "Words that games can see. skald upgrade and scripts/plain/games.py read this. No old word stays as an alias"
 version = "0.3.0"
 
 [[rule]]
@@ -13,7 +11,7 @@ luau = '\bease\s*=\s*$'
 about = "Markers of a clip that skald/combat reads"
 words = { an = "on", aus = "off", frei = "free", drehen_aus = "turn_off" }
 toml = ["event.name"]
-luau = '\["until"\]|\.name\s*[=~]=\s*$'
+luau = '\["until"\]|\buntil\s*=\s*$|\.name\s*[=~]=\s*$'
 prefix = "clip:"
 
 [[rule]]
@@ -33,7 +31,7 @@ about = "The sound of a blow in skald/combat when a script names no other"
 words = { hieb = "swing" }
 toml = ["sound", "swing"]
 tables = ["sound.WORD"]
-luau = '\baudio:\w+\(\s*$|\b(?:sound|swing)\s*=\s*$'
+luau = '\baudio:\w+\(\s*$|\bor\s*$|\b(?:sound|swing)\s*=\s*$'
 files = "sounds/WORD*.*"
 
 [[rule]]
