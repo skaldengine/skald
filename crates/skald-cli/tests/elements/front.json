@@ -1,0 +1,13 @@
+[
+  {"wait": 20},
+  {"tree": {"file": "front/new.txt"}},
+  {"click": {"element": "Recent", "kind": "button"}},
+  {"wait": 5},
+  {"tree": {"file": "front/recent.txt"}},
+  {"project": "."},
+  {"check": {"element": "crate", "kind": "row", "inside": "Outline"}},
+  {"run": "project.close"},
+  {"settle": 60},
+  {"see": "Cellar"},
+  {"tree": {"file": "front/known.txt"}}
+]

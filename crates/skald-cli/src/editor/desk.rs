@@ -257,10 +257,10 @@ impl Desk {
 }
 
 pub(super) fn live(s: &mut Session) -> Live<'_> {
-    Live { a: &mut s.e.a, r: &mut s.e.r, gpu: &s.e.gpu, game: &mut s.e.game }
+    Live { a: &mut s.e.a, r: Some(&mut *s.e.r), gpu: Some(&s.e.gpu), game: &mut s.e.game }
 }
 /// Zuletzt geöffnete Szene, sonst die erste des Spiels
-fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
+pub(super) fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
     let a = skald_core::assets::Assets::open(root, game)?;
     let last = std::fs::read_to_string(ed.dir().join("scene.txt")).unwrap_or_default();
     let known = a.list("scenes", "toml").contains(&last);

@@ -1,0 +1,9 @@
+[
+  {"settle": 60},
+  {"panel": "tileset"},
+  {"settle": 60},
+  {"tree": {"file": "panels/tileset.txt", "inside": "Tile set"}},
+  {"panel": "sprites"},
+  {"settle": 60},
+  {"tree": {"file": "panels/sprites.txt", "inside": "Sprites"}}
+]

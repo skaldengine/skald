@@ -64,7 +64,7 @@ pos = [0, 1.4, 0]
 | `name` | The path |
 | `prefab` | The prefab it is made from |
 | `pos` `rot` `scale` | Place in metres, turn in degrees, scale, all from the parent |
-| `at` | Hangs it on a hand or a bone of the figure above: `hand_r`, `hand_l`, `weapon` or the name of a bone |
+| `at` | Hangs it on a hand or a bone of the figure above: `hand_r`, `hand_l`, `weapon` or the name of a bone. The two hands mean the grip, `bone:hand_r` the bone itself |
 | `ground` | The height counts from the terrain |
 | `active` | `false`: it and everything below is switched off. No picture, no light, no sound, no collider, no script |
 | `visible` | `false`: only not drawn |
@@ -177,13 +177,34 @@ car:remove()                  -- with everything below
 | Turn | `e.yaw`, `e:rotate(…)` | `e.local_yaw`, `e:rotate_local(…)` |
 | Scale | `e.world_scale`, only to read | `e.scale` |
 
-- `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well.
+- `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well. Below a parent whose scale is 0, `flag.parent = car` cannot keep place and scale: both become 0 and stay so when the parent grows, so use `flag:hang` there.
 - `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`.
 - `e.name` is the last part of the path, `e.path` the whole.
 - `car:send("hurt", 10)` calls `hurt` of every component of the car that has it, `car:send_down("hurt", 10)` also below.
 - `self:listen("won", f)` in a component hears `emit("won")` and ends by itself with the component.
 
 A figure and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it.
+
+## From the old form
+
+`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. This Skald does not read objects yet, so for now the command writes only the version into `game.toml`.
+
+| Old | New |
+|---|---|
+| `[[entity]]`, `[[prefab]]` | `[[object]]`; `[[prefab]]` with `rows` becomes `[[place]]` |
+| `[[light]]` | `[[object]]` with `light.power`, `light.range`, … |
+| `parts.door = { … }` | `door = { … }` |
+| `mass`, and `fast`, `gravity`, `drag`, `spin_drag`, `lock`, `center` of `collider` | `body.mass`, `body.fast`, … |
+| `body` in 2D | `body2d` |
+| `light` without `pos` | `pos = [0, 1, 0]` is written down, where it stood before |
+| `group = "a/b"` | `name = "a/b/…"` and the empty objects `a` and `a/b` |
+| `set.house.set.oven.glow` | `set."house/oven".glow` |
+| `[[vehicle]]` | `vehicle` on its body, one child with `wheel` for each wheel |
+| `[[sound.emitter]]` with `on` = one object | `sound` on this object |
+| `parts.of(e, "x")`, `parts.add`, `parts.remove` | `e:get("x")`, `e:add`, `e:drop` |
+| `scripts/parts/x.luau` | `scripts/components/x.luau`, runs through `old_part` |
+
+A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, `parts.on` in scripts, tables that a script puts together while running.
 
 ## Commands
 

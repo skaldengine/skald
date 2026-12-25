@@ -71,13 +71,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
 fn choose(ui: &mut Ui, id: &str, now: &mut String, all: &[String], none: &str) {
     let shown = |n: &str| if n.is_empty() { none.to_string() } else { n.to_string() };
     let b = ComboBox::from_id_salt(id).width(ui.available_width() - 8.0).selected_text(shown(now));
-    b.icon(widgets::caret).show_ui(ui, |ui| {
+    let list = b.icon(widgets::caret).show_ui(ui, |ui| {
         for n in all {
             if ui.selectable_label(n == now, shown(n)).clicked() {
                 now.clone_from(n);
             }
         }
     });
+    crate::named::Named::named(&list.response, egui::Role::ComboBox, none);
     ui.add_space(4.0);
 }
 /// Alles, was in diesem Land wächst

@@ -1,0 +1,1 @@
+scenes/start.toml:16: collider.fast did nothing without a mass, a body would make it fall

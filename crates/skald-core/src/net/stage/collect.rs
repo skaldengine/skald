@@ -24,7 +24,7 @@ pub struct Look {
 impl Look {
     fn of(e: &Entity, l: &Live, now: f64) -> Option<Self> {
         let bones = e.sprite.as_ref().is_some_and(|s| s.rig.is_some());
-        (e.char.is_none() && e.attach.is_none() && !bones).then(|| Self {
+        (e.char.is_none() && !e.is_child() && !bones).then(|| Self {
             at: (e.pos, e.rot, e.scale),
             shine: (e.dissolve, e.glow, e.tint, e.light.as_ref().map(|l| l.strength())),
             on: (e.visible, is_solid(e).unwrap_or(false)),
@@ -80,9 +80,10 @@ impl Stage {
             c[plan.fields[0].at] = l.owner.map_or(0, |k| k as i32 + 1);
             c[plan.fields[1].at] = l.figure as i32;
             puts.push((*ent, e.pos, count, Rest { look, calm: same, new: false }));
+            let link = w.hung(*ent);
             for f in F::ALL {
                 let Some(k) = sort.parts[f as usize] else { continue };
-                if let Some(v) = value(f, e, vel, count, self.secs, nets) {
+                if let Some(v) = value(f, e, link, (vel, count), self.secs, nets) {
                     // Ein Wert der Engine passt immer in sein Feld
                     let f = &plan.fields[k];
                     let _ = f.kind.pack(&v, &mut self.shelf.texts, &mut c[f.span()]);

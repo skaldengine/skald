@@ -2,6 +2,7 @@
 mod album;
 pub use album::Album;
 
+use crate::named::Named;
 use crate::{
     editor::Cx,
     panel::{Home, Panel, PanelInfo},
@@ -58,6 +59,7 @@ impl Panel for History {
 /// Rückgabe: angeklickt
 fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: Option<TextureHandle>) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
+    resp.named(egui::Role::Row, text).on(i == at);
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (i == at, resp.hovered()) {
         (true, _) => theme::SELECT,

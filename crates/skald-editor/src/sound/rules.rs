@@ -1,5 +1,6 @@
 //! Regeln für einzelne Klänge, `[sound.<name>]`. Ohne eine Regel wird die Datei gespielt, wie sie ist.
 use super::{files, find, list, quoted, set, within};
+use crate::named::Named;
 use crate::{
     asset::AssetKind,
     editor::{Ask, Cx},
@@ -50,6 +51,7 @@ fn version(n: &str) -> String {
 }
 fn row(ui: &mut Ui, cx: &mut Cx, n: &str, ruled: bool) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 1.0), Sense::click());
+    back.named(egui::Role::Row, n).on(cx.ed.sound.sound == n);
     if cx.ed.sound.sound == n {
         ui.painter().rect_filled(r, 0.0, theme::SELECT);
     } else if back.hovered() {

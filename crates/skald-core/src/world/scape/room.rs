@@ -58,7 +58,7 @@ impl Scape {
 impl World {
     fn houses(&self) -> Vec<House> {
         let one = |e: &crate::world::Entity| {
-            let fixed = e.visible && e.char.is_none() && e.held.is_none() && e.attach.is_none();
+            let fixed = e.visible && e.char.is_none() && e.held.is_none() && !e.is_child();
             let firm = e.body.as_ref().is_some_and(|b| b.on && b.mass <= 0.0);
             // Straßen, Mauern und Zäune des Landes räumen selbst
             if !fixed || !firm || e.tags.iter().any(|t| t == "land") {

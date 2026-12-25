@@ -158,7 +158,7 @@ off()                                               -- no more dust
 | `math.random(a, b)` | Whole number from `a` to `b`, with one value from 1 to it, without one 0…1 |
 | `v2(x, y)` | `v3(x, y, 0)`, for [2D](2d.md) |
 | `print(…)` | Shows up in `skald state` and in the log, which keeps the last 200 lines |
-| `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
+| `require(name)` | `scripts/<name>.luau`, a module of the engine (`"@skald/menu"` or `"skald/menu"`) or a script of a [package](packages.md#which-file-counts) (`"@lanterns"`, `"@lanterns/night"`) |
 | `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
 | `facts.name` | What is [true in the story](quests.md#facts) |
 | `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. `f` of `on_tick` gets `dt` and the real time that passed. Both return a function that ends it. |
@@ -355,7 +355,7 @@ Read only:
 | `e:wiper(pane, { reach = {0.1, 0.56}, swing = {0, 105} })` | This entity wipes the [rain](transparency.md#rain-on-glass) off a pane from now on, `e:wiper()` ends it |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
-`where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
+`where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand_r"` or `"hand_l"` (the grip of the right or left hand, which closes around the thing), or nil for the entity's origin. `"hand"` and `"hand_links"` are older words for the two hands. `"bone:hand_r"` means the bone itself, at the wrist.
 
 A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It [carries characters](scene-format.md#what-characters-walk-on) that stand on it and pushes others aside. The position of a loose body belongs to the physics, so move one with `e:push`. A thing without a body that should stop at walls, glide along them and climb steps, such as a drone or a player of your own, moves with [`e:slide`](physics.md#moving-things-by-hand).
 

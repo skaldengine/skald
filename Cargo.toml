@@ -11,7 +11,9 @@ repository = "https://github.com/skaldengine/skald"
 [workspace.dependencies]
 skald-files = { path = "crates/skald-files" }
 skald-packages = { path = "crates/skald-packages" }
+skald-fetch = { path = "crates/skald-fetch" }
 skald-start = { path = "crates/skald-start" }
+skald-draw = { path = "crates/skald-draw" }
 skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
@@ -32,9 +34,11 @@ skald-sound = { path = "crates/skald-sound", default-features = false }
 skald-server = { path = "crates/skald-server" }
 skald-tones = { path = "crates/skald-tones" }
 skald-edit = { path = "crates/skald-edit" }
+skald-upgrade = { path = "crates/skald-upgrade" }
 skald-matter = { path = "crates/skald-matter" }
 skald-props = { path = "crates/skald-props" }
 skald-read = { path = "crates/skald-read" }
+skald-screen = { path = "crates/skald-screen" }
 skald-2d = { path = "crates/skald-2d" }
 anyhow = "1"
 ash = "0.38"

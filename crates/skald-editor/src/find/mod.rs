@@ -4,6 +4,7 @@ mod scan;
 
 pub use scan::list;
 
+use crate::named::Named;
 use crate::{
     action::Action,
     editor::{Ask, Cx},
@@ -130,7 +131,9 @@ impl Find {
                     r.request_focus();
                 }
             });
-            ui.toggle_value(&mut self.q.case, RichText::new(icons::TEXT_AA).size(14.0)).on_hover_text("Match case");
+            let case = ui.toggle_value(&mut self.q.case, RichText::new(icons::TEXT_AA).size(14.0));
+            case.named(egui::Role::Button, "Match case");
+            case.on_hover_text("Match case");
             ui.toggle_value(&mut self.q.word, RichText::new("Word").size(12.0)).on_hover_text("Whole words only");
             if widgets::mini(ui, icons::ARROW_CLOCKWISE, "Search again").clicked() {
                 self.of = None;
@@ -193,6 +196,7 @@ impl Find {
         let g = ui.painter();
         g.rect_filled(r, 0.0, if resp.hovered() { theme::HOVER } else { theme::RAISED });
         let shut = self.shut.contains(file);
+        resp.named(egui::Role::DisclosureTriangle, file).unfolds(!shut).holds(&n.to_string());
         let text = |x: f32, t: &str, size: f32, c: Color32| {
             g.text(r.left_center() + vec2(x, 0.0), Align2::LEFT_CENTER, t, FontId::proportional(size), c)
         };
@@ -215,6 +219,7 @@ enum Click {
 fn row(ui: &mut Ui, h: &Hit, odd: bool) -> Option<Click> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
+    resp.named(egui::Role::Row, &h.text).holds(&format!("line {}", h.line));
     let fill = match (resp.hovered(), odd) {
         (true, _) => theme::HOVER,
         (_, true) => theme::STRIPE,

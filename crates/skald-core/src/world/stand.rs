@@ -14,7 +14,7 @@ impl World {
             k = i + 1;
             let e = &self.entities[i];
             let (id, kg) = (e.id, e.falls);
-            if e.attach.is_some() || !self.phys.is_shaken(id, &shaken) {
+            if e.is_child() || !self.phys.is_shaken(id, &shaken) {
                 continue;
             }
             if self.wrecks.list.contains_key(&id) {

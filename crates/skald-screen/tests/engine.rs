@@ -6,18 +6,16 @@ use std::path::PathBuf;
 use toml::Table;
 
 const PICTURE: &[u8] = include_bytes!("../../skald-start/games/metroidvania/sprites/altar.png");
-const BRIDGE: &str = include_str!("../../skald-core/lua/ui/screen.luau");
 const LOG: &str = "store.log = ''\nfunction called(n) store.log ..= n .. ' ' end\n";
 
 fn game(name: &str, files: &[(&str, &[u8])]) -> Assets {
     let root: PathBuf = std::env::temp_dir().join(format!("skald_screen_{name}_{}", std::process::id()));
     std::fs::remove_dir_all(&root).ok();
-    let base: [(&str, &[u8]); 7] = [
+    let base: [(&str, &[u8]); 6] = [
         ("game.toml", b"title = \"t\"\nstart = \"s\"\nlanguages = [\"en\", \"de\"]"),
         ("materials.toml", b""),
         ("scenes/s.toml", b""),
         ("scripts/s.luau", LOG.as_bytes()),
-        ("scripts/bridge.luau", BRIDGE.as_bytes()),
         ("ui/wood.png", PICTURE),
         ("ui/lid.png", PICTURE),
     ];
@@ -64,7 +62,7 @@ fn the_engine_draws_a_file_like_the_same_in_luau() {
     for c in &CASES {
         let file = format!("screens/{}.toml", c.name);
         let a = game(c.name, &[(&file, c.toml.as_bytes())]);
-        let mut both = [false, true].map(|by_hand| Play::new(&a, &c.script(by_hand, "bridge")));
+        let mut both = [false, true].map(|by_hand| Play::new(&a, &c.script(by_hand)));
         let equal = |both: &mut [Play; 2], after: &str| {
             assert!(both[0].items() == both[1].items(), "{} is drawn differently after {after}", c.name);
             assert_eq!(both[0].log(), both[1].log(), "{} after {after}", c.name);
@@ -98,8 +96,8 @@ leave = "Gehen"
     let mut hand = c.luau.replace("\"The stall\"", "\"Der Stand\"").replace("Coins:", "Münzen:");
     hand = hand.replace("Bread:", "Brot:").replace("Buy bread for 2", "Brot für 2 kaufen");
     hand = hand.replace("\"Leave\"", "\"Gehen\"");
-    let file = Play::new(&a, &c.script(false, "bridge"));
-    let other = Play::new(&a, &script("stall", Some(&hand), &c.values(), "bridge"));
+    let file = Play::new(&a, &c.script(false));
+    let other = Play::new(&a, &script("stall", Some(&hand), &c.values()));
     assert!(file.items() == other.items());
 }
 #[test]
@@ -109,7 +107,7 @@ fn plural_and_large_text_work_as_in_every_text() {
     a.desk.settings.set("access.text_size", 150.into()).unwrap();
     let values: Table = "n = 3".parse().unwrap();
     let hand = "return function(U) return function() return U.text(\"3 wolves\") end, {} end";
-    let file = Play::new(&a, &script("pack", None, &values, "bridge"));
-    let other = Play::new(&a, &script("pack", Some(hand), &values, "bridge"));
+    let file = Play::new(&a, &script("pack", None, &values));
+    let other = Play::new(&a, &script("pack", Some(hand), &values));
     assert!(file.items() == other.items());
 }

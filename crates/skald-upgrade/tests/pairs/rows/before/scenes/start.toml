@@ -1,0 +1,10 @@
+[[prefab]]
+prefab = "lantern"
+name = "way"
+set.lamp.light.power = 2
+rows = """
+0 0 0
+4 0 0  # the corner
+"""
+[[joint]]
+a = "way2/lamp"

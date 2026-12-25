@@ -125,7 +125,7 @@ impl World {
     /// Füße und Flügel, denen Pflanzen nachgeben
     fn treads(&self) -> Vec<Tread> {
         let mut out = vec![];
-        for e in self.entities.of(CHAR).filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| e.is_drawn()) {
             let Some(c) = &e.char else { continue };
             if c.anim.rig.free.is_none() {
                 out.push(Tread {

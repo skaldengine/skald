@@ -92,7 +92,7 @@ impl Reel {
                     rot: e.rot,
                     yaw: c.yaw,
                     scale: e.scale,
-                    visible: e.visible && e.dissolve < 1.0,
+                    visible: e.is_drawn() && e.dissolve < 1.0,
                     skin: pack(&c.anim.skin),
                 };
                 self.figs.entry(e.id).or_default().push_back((now, f));
@@ -100,7 +100,7 @@ impl Reel {
                 while dark.next_if(|id| *id < e.id).is_some() {}
                 let shown = was.as_ref().map(|_| dark.next_if_eq(&e.id).is_none());
                 self.thing(now, e, broken.contains_key(&e.id), shown);
-                if !e.visible || e.dissolve >= 1.0 {
+                if !e.is_drawn() || e.dissolve >= 1.0 {
                     hidden.push(e.id);
                 }
             }
