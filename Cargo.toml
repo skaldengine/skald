@@ -15,18 +15,18 @@ skald-fetch = { path = "crates/skald-fetch" }
 skald-start = { path = "crates/skald-start" }
 skald-draw = { path = "crates/skald-draw" }
 skald-gpu = { path = "crates/skald-gpu" }
-skald-asset = { path = "crates/skald-asset" }
+skald-asset = { path = "crates/skald-asset", default-features = false }
 skald-render = { path = "crates/skald-render" }
 skald-ui = { path = "crates/skald-ui" }
 skald-scene = { path = "crates/skald-scene" }
-skald-core = { path = "crates/skald-core", default-features = false }
+skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
 skald-body = { path = "crates/skald-body" }
 skald-drive = { path = "crates/skald-drive" }
 skald-land = { path = "crates/skald-land" }
 skald-blocks = { path = "crates/skald-blocks" }
 skald-sim = { path = "crates/skald-sim" }
-skald-net = { path = "crates/skald-net" }
+skald-net = { path = "crates/skald-net", default-features = false }
 skald-work = { path = "crates/skald-work" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound", default-features = false }
@@ -40,7 +40,7 @@ skald-read = { path = "crates/skald-read" }
 skald-screen = { path = "crates/skald-screen" }
 skald-2d = { path = "crates/skald-2d" }
 anyhow = "1"
-ash = "0.38"
+ash = { version = "0.38", default-features = false, features = ["std", "debug"] }
 libloading = "0.8"
 ash-window = "0.13"
 raw-window-handle = "0.6"
@@ -77,7 +77,7 @@ skrifa = "0.50"
 unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
-mlua = { version = "0.12", features = ["luau", "luau-jit", "vendored", "serde"] }
+mlua = { version = "0.12", features = ["luau", "vendored", "serde"] }
 corosensei = "0.3"
 rapier2d = "0.36"
 rapier3d = { version = "0.36", features = ["parallel", "debug-render"] }

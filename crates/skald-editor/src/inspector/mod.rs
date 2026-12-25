@@ -184,6 +184,7 @@ fn kind_name(i: &Info) -> &'static str {
             _ => "Table",
         },
         Kind::Thing(k) => match k {
+            ThingKind::Object => "Object",
             ThingKind::Entity => "Thing",
             ThingKind::Place => "Many of the same, one per row",
             ThingKind::Prefab => "Prefab",

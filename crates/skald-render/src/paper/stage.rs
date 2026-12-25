@@ -37,9 +37,12 @@ fn materials() -> Vec<(String, MaterialDesc)> {
 
 impl Stage {
     pub fn new() -> Result<Self> {
+        Self::on(false)
+    }
+    fn on(weak: bool) -> Result<Self> {
         static TURN: Mutex<()> = Mutex::new(());
         let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut r = Renderer::new(&gpu()?, shaders()?)?;
+        let mut r = Renderer::new(&gpu(weak)?, shaders()?)?;
         r.res.set_materials(&materials())?;
         let mut s = Self { r, views: vec![View::default()], parts: vec![], out: SIZE, _turn: turn };
         s.look(0, Vec3::new(0.0, 2.0, 7.0));
@@ -76,6 +79,11 @@ impl Stage {
     }
     pub fn plain() -> Result<Self> {
         let mut s = Self::new()?;
+        s.scenery()?;
+        Ok(s)
+    }
+    pub fn weak() -> Result<Self> {
+        let mut s = Self::on(true)?;
         s.scenery()?;
         Ok(s)
     }
