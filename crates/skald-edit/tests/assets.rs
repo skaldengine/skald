@@ -167,3 +167,23 @@ fn a_material_inside_of_a_model_keeps_its_name() {
     }
     assert_eq!(all(&g), before);
 }
+#[test]
+fn a_new_scene_has_a_script_and_keeps_one_that_is_there() {
+    let (g, mut p) = game("assets_new");
+    g.write("scripts/yard.luau", "return {}\n");
+    let before = all(&g);
+    let made = act(&mut p, "scene.new", json!({ "name": "harbour" }));
+    assert_eq!(made.more["files"], json!(["scenes/harbour.toml", "scripts/harbour.luau"]));
+    p.save().unwrap();
+    assert_eq!([g.read("scenes/harbour.toml"), g.read("scripts/harbour.luau")], skald_edit::scene_texts("harbour"));
+    assert!(skald_core::scene::SceneDesc::load(&g.assets(), "harbour").is_ok());
+    undo(&mut p);
+    assert_eq!(all(&g), before);
+    let made = act(&mut p, "scene.new", json!({ "name": "yard" }));
+    assert_eq!(made.more["files"], json!(["scenes/yard.toml"]));
+    let mut says = |name: &str| no(&mut p, "scene.new", json!({ "name": name }));
+    assert!(says("mill").contains("There is already a scene called mill"));
+    assert!(says("The Yard").contains("only small letters"));
+    p.save().unwrap();
+    assert_eq!(g.read("scripts/yard.luau"), "return {}\n");
+}

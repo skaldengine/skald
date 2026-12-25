@@ -62,6 +62,11 @@ pub(super) fn delete(p: &mut Project, args: &Args) -> Result<Answer> {
     answer.warnings.splice(0..0, missed).for_each(drop);
     Ok(answer)
 }
+pub(super) fn scene(p: &mut Project, args: &Args) -> Result<Answer> {
+    let name = text(args, "name")?;
+    let made = p.new_scene(name)?;
+    Ok(Answer { undo: Some(format!("New scene {name}")), ..Answer::with("files", json!(made)) })
+}
 pub(super) fn folder(p: &mut Project, args: &Args) -> Result<Answer> {
     let path = text(args, "path")?;
     if args.yes("dry") {

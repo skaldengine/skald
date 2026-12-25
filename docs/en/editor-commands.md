@@ -62,6 +62,8 @@ Paths are seen from the folder of the game, with `/` between folders. A name doe
 | `file delete` | Moves files to the trash, `trash` in the answer says where. `--instead NAME` puts something else in their place |
 | `file folder` | Makes a folder |
 
+`scene new NAME` belongs to the group `scene`: it makes the file of a scene with a camera and a light, and its script. A script that is there already stays as it is.
+
 `--dry` answers with what would change and does nothing. `warnings` names every place the command leaves alone: the same word that may mean something else, and scripts that put a name together. After deleting, the first one says how many places still name what is gone. Of a material the trash keeps the text. A material that a model carries inside its file can be copied, but neither renamed nor deleted. Either everything changes or nothing, as one step of the history. A name stays inside the folder where the engine looks for it, and what belongs together moves together, see [Files](editor.md#files).
 
 ## Who did it

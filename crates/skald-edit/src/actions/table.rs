@@ -217,6 +217,13 @@ pub static ALL: &[Action] = &[
         run: Some(history::redo),
     },
     Action {
+        name: "scene.new",
+        help: "Make a scene with a camera and a light, and its script",
+        args: &[Arg::must("name", Kind::Text, "Small letters, digits and _, for example harbour")],
+        effect: Changes,
+        run: Some(files::scene),
+    },
+    Action {
         name: "scene.format",
         help: "Put the files of a scene into one order: children behind their parents",
         args: &[Arg::may("name", Kind::Text, "The scene")],

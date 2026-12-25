@@ -24,7 +24,7 @@ pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use files::{Guess, Place, Plan, SHELVES, Shelf, What};
 pub use history::Changes;
-pub use named::{Named, Use, Uses};
+pub use named::{Named, Use, Uses, scene_texts};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
