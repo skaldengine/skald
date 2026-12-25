@@ -72,3 +72,15 @@ fn what_is_computed_stays_in_the_folder_for_it() {
         assert!(a.cook.set_files(name).1.iter().all(|p| p.starts_with(&a.cook.cooked)), "{name}");
     }
 }
+#[test]
+fn text_that_is_not_saved_yet_is_no_way_around() {
+    let a = open("names_unsaved");
+    let new = [("weapons/axe.toml", "damage = 9"), ("../../notes.toml", "secret = 2")];
+    a.unsaved.replace(new.map(|(file, text)| (file.to_string(), text.into())).into());
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    assert_eq!(g.eval("return data('weapons/axe').damage").unwrap(), "9");
+    let said = g.eval("return read(data, '../../notes')").unwrap();
+    assert!(said.contains(WHY), "{said}");
+    assert!(a.has("weapons/axe.toml") && a.text("weapons/axe.toml").unwrap().contains('9'));
+    assert!(!a.has("../../notes.toml") && a.text("../../notes.toml").is_err());
+}

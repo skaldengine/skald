@@ -61,6 +61,9 @@ impl Desk {
         self.flows = old.flows;
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
     }
+    pub fn fresh(&self) -> bool {
+        self.player && !self.settings.saved.welcomed
+    }
     /// Sprache, in der es spricht: die Wahl des Spielers, die seines Rechners, die des Spiels
     pub fn language(&self, t: &Texts) -> String {
         let s = &self.settings;

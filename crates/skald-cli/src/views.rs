@@ -1,6 +1,6 @@
 //! Feste Ansichten eines Spiels aus `pictures.toml`: für `skald compare` und den Bericht von `skald doctor`.
 use crate::engine::{Engine, Eye, Img, idle};
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
 use skald_core::{assets::Assets, script::Game};
@@ -47,11 +47,24 @@ fn tenth() -> f32 {
 /// Ansichten des Spiels. Hat es keine, jede Szene zu drei Zeitpunkten
 pub fn load(a: &Assets) -> Result<Vec<Picture>> {
     if skald_files::exists(a.game.join("pictures.toml")) {
-        return Ok(a.toml::<Pictures>("pictures.toml")?.picture);
+        let all = a.toml::<Pictures>("pictures.toml")?.picture;
+        all.iter().try_for_each(|p| skald_files::check_name(&p.name)).context("pictures.toml")?;
+        return Ok(all);
     }
     let one =
         |scene: &String, at: f32| Picture { name: format!("{scene} {at} s"), ui: true, ..Picture::plain(scene, at) };
     Ok(a.list("scenes", "toml").iter().flat_map(|s| [1.0, 4.0, 10.0].map(|t| one(s, t))).collect())
+}
+pub fn some(a: &Assets, only: Option<&str>) -> Result<Vec<Picture>> {
+    let mut all = load(a)?;
+    let Some(only) = only else { return Ok(all) };
+    let only: Vec<&str> = only.split(',').map(str::trim).collect();
+    for o in &only {
+        let names: Vec<_> = all.iter().map(|p| p.name.as_str()).collect();
+        ensure!(names.contains(o), "pictures.toml has no picture '{o}'. Available: {}", names.join(", "));
+    }
+    all.retain(|p| only.contains(&p.name.as_str()));
+    Ok(all)
 }
 impl Picture {
     /// Der Blick des Spiels in einer Szene

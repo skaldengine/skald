@@ -180,7 +180,7 @@ The picture is multiplied with the colour of the lamp, so a coloured window want
 
 ## Channels
 
-Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`. Skin and hair always listen to channel 1 only.
+Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`. Skin and hair always listen to channel 1 only. For a light that goes with a figure there is [`[key_light]`](picture.md#key_light-light-that-follows-a-figure).
 
 ```toml
 [[entity]]                      # hears both channels

@@ -10,11 +10,26 @@ local TOP, BOTTOM = 218, 986
 local S = {}
 S.__index = S
 
+function S.pick(keys)
+    local all, out = {}, {}
+    for _, r in settings:list() do
+        all[r.key] = r
+    end
+    for _, k in keys do
+        settings:get(k)
+        local r = all[k]
+        if r and not (k == "game.language" and #r.values < 3) then table.insert(out, r) end
+    end
+    return out
+end
+
 function S.open(o)
     o = o or {}
     local p = setmetatable({ full = true, blur = 1, live = o.live, by = o.by, tab = 1, x = 0, tabs = {} }, S)
-    p.on_close = o.closed
+    p.on_close, p.title = o.closed, o.title
+    if o.only then p.tabs = { { name = "only", only = o.only, at = 1, top = 0 } } end
     for _, g in settings:groups() do
+        if o.only then break end
         if not o.tabs or table.find(o.tabs, g.name) then
             table.insert(p.tabs, { name = g.name, label = g.label, at = 1, top = 0 })
         end
@@ -54,7 +69,7 @@ function S:load()
     for _, r in t.rows or {} do
         old[r.key] = r
     end
-    t.rows = settings:list(t.name)
+    t.rows = if t.only then S.pick(t.only) else settings:list(t.name)
     for i, r in t.rows do
         local o = old[r.key]
         if o then
@@ -66,6 +81,7 @@ function S:load()
 end
 
 function S:go_tab(d)
+    if #self.tabs < 2 then return end
     self.tab = (self.tab - 1 + d) % #self.tabs + 1
     self.slide = 1
     B.sound("move")
@@ -116,7 +132,7 @@ function S:step(n, dt)
     if n.x ~= 0 then R.step(o, n.x, n.fast) end
     if n.ok then R.ok(o) end
     if n.reset and o.chosen then R.reset(o) end
-    if n.more then
+    if n.more and not t.only then
         if t.name == "graphics" then settings:detect() else self:reset_page() end
     end
 end
@@ -139,7 +155,13 @@ function S.window(t, count, row)
 end
 
 function S:head(x, w, a)
-    B.text(x, 84, B.say("settings"), 34, { a = a, spacing = 0.1 })
+    local only = self.tabs[1].only
+    local title = self.title or B.say(if only then "welcome" else "settings")
+    B.text(x, 84, title, 34, { a = a, spacing = 0.1, max = w })
+    if only then
+        ui:rect(x, 187, w, 1, B.col("text", 0.13 * a))
+        return
+    end
     local size, gap = 17, 44
     local all = -gap
     for _, t in self.tabs do
@@ -179,7 +201,7 @@ function S:show(a)
     local rx, rw = x + left + 70, w - left - 70
     local la = a * (1 - (self.slide or 0))
     ui:rect(rx - 36, TOP, 1, BOTTOM - TOP, B.col("text", 0.10 * a))
-    local foot = { { "menu_back", B.say("back"), function() self:close() end } }
+    local foot = { { "menu_back", B.say(if t.only then "done" else "back"), function() self:close() end } }
     if t.keys then
         K.draw(t, x, w * 0.6, rx, rw, la, S.window, foot)
     else
@@ -215,7 +237,7 @@ function S:foot(t, o, foot)
         local busy = settings:stats().measuring
         local text = B.say(if busy then "measuring" else "measure")
         table.insert(foot, 1, { "menu_more", text, function() settings:detect() end })
-    else
+    elseif not t.only then
         table.insert(foot, 1, { "menu_more", B.say("reset_all"), function() self:reset_page() end })
     end
     if o.chosen then table.insert(foot, 1, { "menu_reset", B.say("reset"), function() R.reset(o) end }) end

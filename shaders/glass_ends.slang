@@ -60,6 +60,7 @@ float3 lamps(Frame* f, float3 o, float3 d, float tmax, float cone) {
     Cell cell = cell_at(f, o);
     for (uint k = 0; k < min(cell.n, 12u); k++) {
         Light l = f->lights[f->lamps->entries[cell.at + k].light & 0xffff];
+        if ((l.flags & LF_KEYED) != 0) continue;
         float3 q = l.pos - o;
         float t = dot(q, d);
         if (l.kind > L_SPOT || t < .05 || t > tmax + l.radius) continue;
@@ -101,7 +102,7 @@ float3 glints(Frame* f, Shine y, inout uint s) {
                 * (y.f0 + (1 - y.f0) * pow(1 - saturate(dot(y.v, h)), 5));
             float g = lum(col);
             if (sun) e[0] = col;
-            else if (g > 1e-5) {
+            else if (g > 1e-5 && (l.flags & LF_KEYED) == 0) {
                 sum += g;
                 if (rnd(s) * sum < g) {
                     e[1] = col / g;

@@ -289,6 +289,7 @@ impl Char {
             stow: 0.0,
             led: None,
             slip: Vec3::ZERO,
+            key_light: 1.0,
             hurt,
             doll: None,
             slack: vec![],

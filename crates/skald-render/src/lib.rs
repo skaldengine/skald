@@ -29,7 +29,7 @@ pub use frame::{
     T_SHINE, T_SPREAD, T_WIND, all_savings, savings_of,
 };
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
-pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
+pub use lamps::{Glow, KEYED, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown, TurfLook};
 pub use marks::Marks;
 pub use overlay::Overlay;
