@@ -4,6 +4,7 @@ use super::{
     access::{Shared, V3},
     entity::handle,
     error::clean,
+    fault::Faults,
     stir, store,
 };
 use crate::world::Event;
@@ -12,8 +13,10 @@ use mlua::{LuaSerdeExt, Table};
 
 impl Script {
     pub fn after(&self, w: &Shared) -> Result<()> {
-        self.wire()?;
-        self.react(w).map_err(clean)
+        let mut wrong = Faults::default();
+        wrong.note(self.wire());
+        self.react(w, &mut wrong);
+        wrong.end()
     }
     /// Was mit einer Zone kam, bekommt seine Bauteile, bevor das Skript von ihr hört
     pub(super) fn wire(&self) -> Result<()> {
@@ -25,14 +28,14 @@ impl Script {
         let _call = self.watch.call();
         self.dispatch.call::<()>("_leaving").map_err(clean)
     }
-    fn react(&self, w: &Shared) -> R<()> {
+    fn react(&self, w: &Shared, wrong: &mut Faults) {
         let _call = self.watch.call();
         let mut events = std::mem::take(&mut w.borrow_mut().events);
         if let Some(seen) = &mut w.borrow_mut().witness {
             seen.extend_from_slice(&events);
         }
         for e in events.drain(..) {
-            self.dispatch.call::<()>(self.describe(e)?)?;
+            wrong.hear(self.describe(e).and_then(|e| self.dispatch.call::<()>(e)));
         }
         {
             // Die leere Liste geht zurück, damit nicht jedes Bild eine neue wächst. Dazu, was eben erst geschah
@@ -43,11 +46,11 @@ impl Script {
         // Ein Server ohne Bild zeichnet nichts
         if !w.borrow().blind {
             if let Some(d) = &self.draw {
-                d.call::<()>(())?;
+                wrong.hear(d.call::<()>(()));
             }
-            self.paint.call::<()>(())?;
+            wrong.hear(self.paint.call::<()>(()));
         }
-        store::turn(&self.lua)
+        wrong.hear(store::turn(&self.lua));
     }
     /// Name des Ereignisses und seine Tabelle
     fn describe(&self, e: Event) -> R<(&'static str, Table)> {

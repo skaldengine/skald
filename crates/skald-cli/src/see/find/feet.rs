@@ -65,7 +65,7 @@ impl Feet {
                 }
                 // Zittern im Stand zählt nicht: Es muss ein echter Weg sein
                 if s.slid > s.worst.0 {
-                    s.worst = (s.slid, w.time);
+                    s.worst = (s.slid, w.time as f32);
                 }
                 s.last = Some(p);
             }

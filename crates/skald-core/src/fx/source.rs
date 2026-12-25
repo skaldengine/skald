@@ -180,7 +180,7 @@ impl Fx {
     }
     fn emit_one(&mut self, l: &Library, s: &mut Source, dt: f32) {
         // Ersetzt von `skald set`
-        if let Some(new) = l.get(&s.name).ok().filter(|e| !s.name.is_empty() && !Arc::ptr_eq(e, &s.effect)) {
+        if let Some(new) = l.find(&s.name).filter(|e| !s.name.is_empty() && !Arc::ptr_eq(e, &s.effect)) {
             s.effect = new.clone();
             s.acc.resize(s.effect.emitter.len(), 0.0);
             s.warned = false;

@@ -25,6 +25,7 @@ pub struct Pedals {
 impl Phys {
     /// Dem losen Körper `id` Räder geben
     pub fn add_cart(&mut self, id: u32, d: &VehicleDesc, scale: f32) -> bool {
+        self.sweep_carts();
         let Some(h) = self.bodies.get(&id) else { return false };
         let mut ctl = DynamicRayCastVehicleController::new(*h);
         ctl.index_forward_axis = 2;
@@ -85,6 +86,15 @@ impl Phys {
             (g(w.center()), q * turn)
         });
         Some((at.collect(), g(b.linvel()).dot(q * Vec3::NEG_Z)))
+    }
+    pub fn cart_below(&self, id: u32) -> Vec<(Vec3, Quat)> {
+        let c = self.carts.iter().find(|c| c.id == id);
+        let at = c.into_iter().flat_map(|c| c.ctl.wheels()).map(|w| {
+            let down = w.direction_cs * w.raycast_info().suspension_length;
+            let turn = Quat::from_rotation_y(w.steering) * Quat::from_rotation_x(-w.rotation % TAU);
+            (g(w.chassis_connection_point_cs + down), turn)
+        });
+        at.collect()
     }
     pub(super) fn sweep_carts(&mut self) {
         let b = &self.w.bodies;

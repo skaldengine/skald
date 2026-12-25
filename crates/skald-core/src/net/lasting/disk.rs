@@ -6,7 +6,7 @@
 //! und die Welt zuletzt. Was eine höhere Nummer hat als die Welt, wurde nicht mehr fertig, und seine Fassung davor gilt.
 use super::people::Person;
 use crate::save::{Album, Head, Shot, Slot, backup, pack, pack_raw, read, unpack, write};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 use skald_net::{
     door::Who,
     secret::{Key, Pair, spell, unspell, unspell_key},
@@ -112,9 +112,15 @@ impl Den {
     pub fn send(&self, p: Parcel) {
         self.told().busy = true;
         if self.to.as_ref().is_none_or(|t| t.send(p).is_err()) {
-            self.told().busy = false;
+            let failed = Some(("the thread that writes has stopped".to_string(), vec![]));
+            *self.told() = Told { failed, ..Default::default() };
             log::error!("The world could not be saved: the thread that writes has stopped, start the server again");
         }
+    }
+    pub fn finish(&self) -> Result<()> {
+        self.wait();
+        ensure!(!self.is_busy(), "the thread that writes has stopped");
+        self.failed().map_or(Ok(()), |f| Err(anyhow!(f.0)))
     }
     /// Warten, bis alles auf der Platte ist
     pub fn wait(&self) {

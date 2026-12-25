@@ -5,6 +5,10 @@ use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
+pub(super) fn class(d: &ColliderDesc, mass: f32) -> Group {
+    if mass >= HEFT || d.carries { HEAVY } else { LIGHT }
+}
+
 impl Phys {
     #[allow(clippy::too_many_arguments)]
     pub fn dynamic(
@@ -25,7 +29,7 @@ impl Phys {
             let body = nature::body(RigidBodyBuilder::dynamic(), d)?;
             let body = body.ccd_enabled(d.fast).pose(pose(p, q)).user_data(id as u128);
             let heft = nature::weight(&b.shape, d, scale, mass);
-            let base = if mass >= HEFT || d.carries { HEAVY } else { LIGHT };
+            let base = class(d, mass);
             let shape = self.dress(b.translation(v(d.offset * scale)).mass_properties(heft), d, id, base)?;
             let shape = shape.active_events(ActiveEvents::COLLISION_EVENTS);
             let (h, _) = self.w.insert(body, shape);
@@ -40,7 +44,7 @@ impl Phys {
         if let Some(mid) = self.flesh_mid(id) {
             return self.shove_flesh(id, |p| dv + spin.cross(p - mid));
         }
-        let Some(h) = self.bodies.get(&id).copied() else { return };
+        let Some(h) = self.trunk(id) else { return };
         self.free_far(h);
         if let Some(b) = self.w.bodies.get_mut(h) {
             let (l, a) = (g(b.linvel()) + dv, g(b.angvel()) + spin);
@@ -63,6 +67,12 @@ impl Phys {
                 b.set_angvel(V::ZERO, true);
             }
         }
+    }
+    pub fn is_there(&self, id: u32) -> bool {
+        self.bodies.contains_key(&id) || self.fixed.contains_key(&id) || self.ruins.contains_key(&id)
+    }
+    pub fn sleeps(&self, id: u32) -> bool {
+        self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)).is_some_and(|b| b.is_sleeping())
     }
     /// Geschwindigkeit und Drehung eines losen Körpers, dazu seine Masse und ob er ruht
     pub fn motion(&self, id: u32) -> Option<(Vec3, Vec3, f32, bool)> {
