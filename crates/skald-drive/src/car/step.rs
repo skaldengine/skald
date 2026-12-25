@@ -1,4 +1,3 @@
-//! Ein Schritt des Autos, geteilt in kleine von höchstens 1/480 Sekunde.
 use super::{Air, Car, body::Push, wheel::Roll};
 use crate::{
     G, RATE,
@@ -8,7 +7,6 @@ use crate::{
 use glam::Vec3;
 
 impl Car {
-    /// `dt` Sekunden weiter
     pub fn step(&mut self, dt: f32, ground: &dyn Ground, all: &Surfaces, air: &Air) {
         if dt <= 0.0 {
             return;
@@ -38,6 +36,16 @@ impl Car {
         });
         self.out.align /= n as f32;
     }
+    pub fn wait(&mut self, dt: f32) {
+        for i in 0..4 {
+            let o = &self.out.wheels[i];
+            let work = Work { power: 0.0, speed: 0.0, load: o.load, wet: o.wet, rate: self.thirst };
+            let a = i / 2;
+            self.s.wheels[i].heat.step(&self.tyres[a].desc, work, self.fixed.tyre_size[a], dt);
+        }
+        self.s.since += dt;
+        self.burn(0.0, dt);
+    }
     fn sub(&mut self, h: f32, ground: &dyn Ground, all: &Surfaces, air: &Air) {
         let b = self.basis();
         let extra = self.steady();
@@ -61,13 +69,11 @@ impl Car {
             let mut push = Vec3::ZERO;
             if let Some(c) = r.touch {
                 push = r.fwd * r.f.x + r.side * r.f.y + c.normal * r.load;
-                // Quer zur Feder geht die Kraft durch die Lenker in den Wagen
                 p.at(push - b.y_axis * push.dot(b.y_axis), c.at - mid);
             }
             let (force, new) = self.bounce(i, r, push, &b, h);
             p.at(b.y_axis * force, r.hub - mid);
             hubs[i] = new;
-            // Wer ein Rad beschleunigt, stützt sich am Wagen ab
             p.t += r.axis * (self.fixed.wheel_inertia[i / 2] * (self.s.wheels[i].spin - old[i]) / h);
             self.report(i, r, push, h);
         }
@@ -95,7 +101,6 @@ impl Car {
     fn report(&mut self, i: usize, r: &Roll, push: Vec3, h: f32) {
         let a = i / 2;
         let slide = glam::Vec2::new(self.s.wheels[i].spin * r.radius - r.flow.x, -r.flow.y);
-        // Verschleißen und heizen kann nur, was wirklich gleitet: der Teil über der Haftung und etwas davor
         let power = (r.f * slide).abs().element_sum();
         let wet = r.touch.map_or(0.0, |c| c.spot.wet);
         let d = &self.tyres[a].desc;

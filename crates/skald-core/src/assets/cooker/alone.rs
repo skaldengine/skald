@@ -1,12 +1,9 @@
-//! Dieselbe Datei bereitet immer nur einer auf. Beim ersten Start will ein Thread das Netz eines Modells für die Karte
-//! und ein anderer zugleich seine Kopfdaten für die Welt.
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
     sync::{Condvar, Mutex, MutexGuard, PoisonError},
 };
 
-/// Was gerade entsteht. Gilt für das ganze Programm, denn der Editor öffnet ein Spiel mehrmals
 static BUSY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 static DONE: Condvar = Condvar::new();
 
@@ -14,8 +11,6 @@ fn busy() -> MutexGuard<'static, BTreeSet<PathBuf>> {
     BUSY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Solange es das gibt, schreibt kein anderer diese Datei. Wer gewartet hat, muss noch einmal nachsehen, ob sie jetzt
-/// aktuell ist
 pub(super) struct Alone<'a>(&'a Path);
 impl<'a> Alone<'a> {
     pub fn with(out: &'a Path) -> Self {
@@ -24,7 +19,6 @@ impl<'a> Alone<'a> {
         Self(out)
     }
 }
-/// Auch nach einem Fehler, sonst wartet der Nächste für immer
 impl Drop for Alone<'_> {
     fn drop(&mut self) {
         busy().remove(self.0);
@@ -57,7 +51,6 @@ mod tests {
             }
         });
         assert_eq!(made.load(SeqCst), 1);
-        // Eine andere Datei wartet nicht darauf, und nach einem Absturz ist der Platz wieder frei
         let _first = Alone::with(out);
         let other = Path::new("alone/test/b.skm");
         let crash = || {

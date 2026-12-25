@@ -14,7 +14,6 @@ fn walk(looped: bool) -> RawTake {
         }
         p
     };
-    // Ein Bogen: jeder Schritt gleich lang und gleich gedreht
     let step = Spot { pos: Vec3::NEG_Z * 0.05, yaw: 0.01 };
     RawTake {
         name: "walk".into(),
@@ -40,7 +39,6 @@ fn packing_keeps_the_error_bound() {
         s.places(want, &mut b);
         a.iter().zip(&b).for_each(|(a, b)| most = most.max(a.1.distance(b.1)));
     }
-    // Entlang einer Kette von sechs Knochen darf sich der Fehler summieren
     assert!(most < 0.0018, "{most}");
 }
 #[test]
@@ -64,7 +62,6 @@ fn library_survives_the_disk() {
 fn loops_keep_moving_and_feet_know_their_time() {
     let s = Skeleton::human();
     let t = Take::pack(&walk(true), &s, 0.0003).unwrap();
-    // Über die Naht hinweg derselbe Weg wie mitten in der Runde
     let (a, b) = (t.travel(1.95, 2.05), t.travel(0.95, 1.05));
     assert!((a.pos - b.pos).length() < 1e-3 && (a.yaw - b.yaw).abs() < 1e-3, "{a:?} {b:?}");
     let far = t.travel(20.95, 21.05);

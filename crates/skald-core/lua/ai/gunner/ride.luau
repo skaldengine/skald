@@ -1,13 +1,11 @@
--- Testspieler und Fahrzeuge: einsteigen, wenn der Weg weit ist, mit `car:course` fahren, mitfahren und dabei schießen.
--- Wo ein Auto durchpasst, sagt das Netz einer [[nav.agent]], die mindestens so breit ist. Ohne eine gehen alle zu Fuß.
 local shooter = require("skald/shooter")
 local ride = require("skald/shooter/ride")
 local legs = require("skald/ai/gunner/legs")
 local R = {}
 
-local FAR = 45 -- Meter bis zum Ziel, ab denen sich ein Auto lohnt
-local NEAR = 25 -- so weit geht er dafür
-local TOP = 17 -- m/s. Schneller hat neben ihm keiner mehr etwas zu treffen
+local FAR = 45
+local NEAR = 25
+local TOP = 17
 
 local function net(r)
     if r.net == nil then
@@ -18,7 +16,6 @@ local function net(r)
     end
     return r.net
 end
--- Der Weg dieses Autos zu einem Ziel. nil: Es gibt keinen, oder er ist zu kurz. Steht es verkehrt herum, wendet es
 local function plan(r, to)
     local p = r.plan
     if p and time.now - p.t < 3 and dist(p.to, to) < 5 and dist(p.from, r.e.pos) < 2 then return p.way end
@@ -32,7 +29,6 @@ local function plan(r, to)
     return p.way
 end
 
--- Plätze, zu denen schon jemand unterwegs ist
 local function claimed(r, i, b)
     local c = r.claims and r.claims[i]
     return c ~= nil and c.b ~= b and c.till > time.now and not c.b.s:dead() and c.b.lift ~= nil
@@ -52,7 +48,6 @@ end
 local function sound(r)
     return r.e.alive and r.wreck <= 0 and r.hp > r.d.hp * 0.4 and r.car.up.y > 0.7 and math.abs(r.car.speed) < 2
 end
--- Ein Mensch der eigenen Mannschaft geht gerade darauf zu: Der darf ans Steuer
 local function wanted(b, r)
     for _, s in shooter.list do
         if s == b.s or not s.p or s.p.bot or s.ride or s:dead() or s.team ~= b.s.team or s.team == "" then continue end
@@ -61,7 +56,6 @@ local function wanted(b, r)
     end
     return false
 end
--- Welcher Platz in diesem Auto für ihn taugt
 local function seat(b, r)
     local s = b.s
     local own = ride.crew(r)
@@ -75,7 +69,6 @@ local function seat(b, r)
     end
     if not driver then return if wheel and not wanted(b, r) and plan(r, b.goal.pos) then wheel else nil end
     if s.team == "" or driver.team ~= s.team then return nil end
-    -- Bei einem Menschen steigt er gern ein, bei einem Testspieler nur, wenn beide dasselbe vorhaben
     local other = driver.bot
     if other and (driver.course or not other.goal or dist(other.goal.pos, b.goal.pos) > 25) then return nil end
     for i, q in r.d.seat do
@@ -101,7 +94,6 @@ local function look_around(b)
     end
 end
 
--- Zu Fuß: Lohnt sich ein Auto? Wahr, solange er auf dem Weg zu einem ist
 function R.board(b)
     local s = b.s
     if #ride.list == 0 or not nav.ready or not b.goal or s.carries then
@@ -116,7 +108,6 @@ function R.board(b)
         return false
     end
     if l.r.d.seat[l.i].drives and wanted(b, l.r) then
-        -- Gleich noch einmal nachsehen, dann vielleicht als Beifahrer
         b.lift, b.no_lift = nil, time.now + 1.5
         return false
     end
@@ -137,7 +128,6 @@ local function out(b, why, wait)
     b.why = why
     ride.leave(b.s)
 end
--- Um die eigenen Leute fährt er herum, oder er wartet. Gegner müssen selbst sehen, wo sie bleiben
 local function friends(b, r)
     local out = {}
     for _, s in shooter.list do
@@ -146,7 +136,6 @@ local function friends(b, r)
     end
     return out
 end
--- Losfahren. Falsch, wenn es dorthin keinen Weg gibt
 local function set_out(b, r)
     local way = b.goal and plan(r, b.goal.pos)
     if not way then return false end
@@ -166,7 +155,6 @@ local function drive(b, r)
     end
     b.why = if c.turning then "turns the car" elseif b.goal then `drives: {b.goal.why or "objective"}` else "drives"
     c:mind(friends(b, r))
-    -- Einmal sucht er von hier aus einen anderen Weg, beim zweiten Mal geht er zu Fuß weiter
     if c.lost > 3 then
         r.plan = nil
         if b.again or not set_out(b, r) then return out(b, "the car is stuck", 20) end
@@ -174,10 +162,8 @@ local function drive(b, r)
         return
     end
     if c.left < 4 and math.abs(r.car.speed) < 1.5 then return out(b, "arrived") end
-    -- Unterwegs hat sich das Ziel geändert
     if b.goal and dist(b.goal.pos, b.heads) > 15 and c.left > 20 and not c.turning then set_out(b, r) end
 end
--- Im Auto, statt zu Fuß zu denken. Wen er sieht, steht schon fest
 function R.think(b)
     local s = b.s
     local r = s.ride
@@ -186,14 +172,12 @@ function R.think(b)
     if ride.drives(s) then return drive(b, r) end
     b.mode, b.why = if b.sees then "fight" else "ride", if b.sees then `sees {b.foe.name}` else "rides along"
     b.watch = nil
-    -- Aussteigen, wenn keiner mehr fährt oder das eigene Ziel da ist
     local slow, driver = math.abs(r.car.speed) < 2.5, at_wheel(r)
     local alone = not driver or driver.leaving
     b.alone = if alone and slow then (b.alone or 0) + 1 else 0
     local here = slow and s.e.seated >= 1 and b.goal and dist(b.goal.pos, b.e.pos) < 14
     if b.alone > 4 or here and (alone or not driver.bot) then out(b, "gets out") end
 end
--- Hände und Füße im Auto: Ohne Weg steht es auf der Handbremse
 function R.step(b, c) c.x, c.y, c.jump = 0, 0, b.s.course == nil end
 function R.forget(b) b.lift, b.alone, b.s.course = nil, 0, nil end
 

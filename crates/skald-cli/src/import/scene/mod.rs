@@ -1,5 +1,3 @@
-//! `--scene`: die ganze Datei als Szene des Spiels. Jedes Ding steht, wo es in der Datei steht, gleiche teilen sich ein
-//! Modell, dazu Lampen, Sonne und Kameras. Was sich in der Datei bewegt, bewegt sich auch im Spiel.
 mod clips;
 mod figures;
 mod group;
@@ -25,7 +23,6 @@ use skald_read::gltf::Camera;
 use std::{collections::BTreeSet, path::Path};
 use text::{Sun, head, mark, place};
 
-/// So viele Dinge zeichnet die Engine auf einmal
 const SEEN: usize = 32_768;
 
 pub fn run(j: &Job, scene: &str) -> Result<()> {
@@ -117,14 +114,12 @@ pub fn run(j: &Job, scene: &str) -> Result<()> {
     println!("Done, the files are in {}. See it with: skald play --scene {scene}", j.dir.display());
     Ok(())
 }
-/// Etwas ohne Netz, das sich mit seinem Knoten bewegt: Lampe oder Kamera
 fn bare(file: &Source, thing: String, node: usize) -> Ask {
     let by = file.base.inverse();
     let rest = file.base * file.nodes[node].global * by;
     let row = Row { pos: rest.w_axis.truncate(), turn: Quat::IDENTITY, scale: Vec3::ONE };
     Ask { thing, row, how: Moved { node, by, rest } }
 }
-/// Je bewegte Kamera ein Flug in `cutscenes/`. Rückgabe: ihre Namen
 fn fly(
     j: &Job,
     file: &Source,
@@ -145,7 +140,6 @@ fn fly(
     Ok(out)
 }
 
-/// Eine Datei des Spiels neu schreiben, solange niemand von Hand daran war
 fn save(dir: &Path, own: &str, what: &str, text: &str, notes: &mut BTreeSet<String>) -> Result<()> {
     if !ours::write(dir, own, what, text)? {
         notes
@@ -153,7 +147,6 @@ fn save(dir: &Path, own: &str, what: &str, text: &str, notes: &mut BTreeSet<Stri
     }
     Ok(())
 }
-/// Jede Szene braucht ein Skript, auch ein leeres. Bewegt sich eine Kamera, fliegt sie los
 fn script(dir: &Path, scene: &str, flights: &[String], notes: &mut BTreeSet<String>) -> Result<()> {
     let p = dir.join("scripts").join(format!("{scene}.luau"));
     if p.exists() {

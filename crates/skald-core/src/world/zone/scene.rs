@@ -1,4 +1,3 @@
-//! Was eine Zone außer Dingen mitbringt: Boden, Licht, Wasser und Schwaden.
 use super::{PATIENCE, World, Zone};
 use crate::{
     scene::SceneDesc,
@@ -12,7 +11,6 @@ use std::{
     thread::JoinHandle,
 };
 
-/// Neue Wasserkarte im Bau
 pub(in crate::world) struct Flood {
     set: Arc<OnceLock<Arc<WaterSet>>>,
     work: JoinHandle<()>,
@@ -20,7 +18,6 @@ pub(in crate::world) struct Flood {
 }
 
 impl Zone {
-    /// Liegt sie als Ganzes drinnen, weil es in ihrer Datei so steht?
     pub fn indoor(&self) -> Option<Room> {
         let (d, amount) = (&self.desc, self.scene.env.indoor);
         let half = Vec3::new(d.size[0] * 0.5, 1e4, d.size[1] * 0.5);
@@ -28,7 +25,6 @@ impl Zone {
     }
 }
 impl World {
-    /// Boden und Licht zuerst, die Dinge folgen
     pub(super) fn arrive(&mut self, k: usize, p: &mut Plot, wet: &mut bool) {
         let z = &mut self.zones[k];
         (z.scene, z.height) = (std::mem::take(&mut p.scene), p.height.take());
@@ -37,8 +33,9 @@ impl World {
         z.fields = p.fields.iter().map(|f| f.key).collect();
         self.fields.append(&mut p.fields);
         if let Some(h) = &z.height {
-            self.height = Some(Arc::new(self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h))));
-            self.phys.renew_soil();
+            let new = self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h));
+            self.phys.renew_soil_where(self.height.as_ref().and_then(|old| new.changes(old)));
+            self.height = Some(Arc::new(new));
         }
         if stuck {
             self.collect_decals();
@@ -53,8 +50,9 @@ impl World {
         self.fields.retain(|f| !gone.contains(&f.key));
         z.need = Default::default();
         if let (Some(h), Some(all)) = (z.height.take(), &self.height) {
-            self.height = Some(Arc::new(all.without(&h)));
-            self.phys.renew_soil();
+            let new = all.without(&h);
+            self.phys.renew_soil_where(new.changes(all));
+            self.height = Some(Arc::new(new));
         }
         if !old.decal.is_empty() {
             self.collect_decals();
@@ -64,13 +62,11 @@ impl World {
         self.events.push(Event::Zone { name: self.zones[k].desc.scene.clone(), here });
         self.others.zones.iter_mut().for_each(|n| n.push((k, here)));
     }
-    /// Alles, was Licht, Wasser und Schwaden hat: die Szene selbst und ihre Zonen
     pub(crate) fn places(&self) -> impl Iterator<Item = &SceneDesc> {
         std::iter::once(&self.scene)
             .chain(self.zones.iter().map(|z| &z.scene))
             .chain(self.scape.iter().map(|s| &s.scene))
     }
-    /// `wet`: Es gibt anderes Wasser. `now`: Es gilt schon in diesem Bild
     pub(in crate::world) fn tend_water(&mut self, wet: bool, now: bool) -> Result<()> {
         if wet {
             let list: Vec<_> = self.places().flat_map(|s| s.water.clone()).collect();
@@ -90,7 +86,6 @@ impl World {
         }
         Ok(())
     }
-    /// Das Wasser, das gleich gelten wird
     pub fn water_ahead(&self) -> Option<&Arc<WaterSet>> {
         self.flood.as_ref()?.set.get()
     }

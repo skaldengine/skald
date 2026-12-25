@@ -1,10 +1,6 @@
--- Ehrentafel am Ende einer Partie: die drei Besten und wer sich sonst hervorgetan hat. Gezählt wird, wo entschieden
--- wird, das Ergebnis liegt in `game.s.honours` = { top = { Schlüssel }, list = { { what, key, n } } }.
--- Beschreibung in docs/en/matches.md#on-the-screen
 local shooter = require("skald/shooter")
 local match = require("skald/match")
 local H = {
-    -- what, das Mindeste, Wert. Eigene dürfen dazu, ihre Aufschrift kommt nach `board.honour`
     list = {
         { "kills", 3, function(p) return p.kills end },
         { "goal", 5, function(p, _, g) return if g.mode.needs then p.points - p.kills else 0 end },
@@ -14,7 +10,6 @@ local H = {
         { "far", 20, function(_, t) return t.far end },
         { "assists", 2, function(p) return p.assists end },
     },
-    -- So viele Auszeichnungen höchstens, und so viele für einen
     most = 5, each = 2,
 }
 local tally = {}

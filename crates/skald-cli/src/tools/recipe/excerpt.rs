@@ -1,23 +1,16 @@
-//! Aus einer Beispielszene das herausziehen, was sie besonders macht: Abschnitte und Schlüssel, die der
-//! Grundszene fehlen, dazu Materialien und die Aufrufe im Skript.
 use anyhow::{Context, Result};
 use std::{collections::BTreeSet, path::Path};
 
-/// Länger druckt kein Rezept einen Shader aus, dann steht nur da, wo er liegt
 const LONG: usize = 45;
-/// So viele Abschnitte derselben Art reichen als Beispiel
 const SAME: usize = 2;
 
 pub struct Excerpt {
     pub about: String,
     name: String,
-    /// Datei und was darin besonders ist. Eine lange Szene hat mehrere
     scenes: Vec<(String, String)>,
     materials: String,
-    /// Shader des Spiels, die Szene, Materialien oder Skript nennen: Name und Text
     shaders: Vec<(String, String)>,
     calls: Vec<String>,
-    /// Kommentar am Anfang des Skripts
     script: String,
     keys: BTreeSet<String>,
 }
@@ -28,7 +21,6 @@ impl Excerpt {
             .with_context(|| format!("There is no recipe '{name}'"))?;
         let mut files = vec![(format!("{name}.toml"), scene.clone())];
         more(&home.join("scenes"), name, &mut files);
-        // Ein Land derselben Szene steht in eigenen Dateien
         if let Ok(t) = std::fs::read_to_string(home.join(format!("lands/{name}.toml"))) {
             files.push((format!("../lands/{name}.toml"), t));
             let first = files.len();
@@ -64,7 +56,6 @@ impl Excerpt {
             || self.keys.iter().any(|k| k.contains(&w))
             || self.calls.iter().any(|c| c.to_lowercase().contains(&w))
     }
-    /// `from`: Ordner der Beispiele, wie er in der Antwort heißen soll
     pub fn text(&self, from: &str) -> String {
         let n = &self.name;
         let mut t = format!("# {n}\n{}\n", self.about);
@@ -85,16 +76,13 @@ impl Excerpt {
         t
     }
 }
-/// Namen hinter `shader = "…"`
 fn shaders(t: &str) -> Vec<&str> {
     t.split("shader = \"").skip(1).filter_map(|r| r.split_once('"')).map(|r| r.0).collect()
 }
-/// Kommentar am Anfang einer Datei als ein Absatz
 fn header(t: &str, mark: char) -> String {
     let lines = t.lines().take_while(|l| l.starts_with(mark)).map(|l| l.trim_start_matches(mark).trim());
     lines.collect::<Vec<_>>().join(" ")
 }
-/// Die weiteren Dateien einer Szene, `scenes/<name>/**/*.toml`
 fn more(scenes: &Path, dir: &str, out: &mut Vec<(String, String)>) {
     let Ok(list) = std::fs::read_dir(scenes.join(dir)) else { return };
     let mut names: Vec<String> = list.filter_map(|f| f.ok()?.file_name().into_string().ok()).collect();
@@ -108,7 +96,6 @@ fn more(scenes: &Path, dir: &str, out: &mut Vec<(String, String)>) {
         }
     }
 }
-/// Effekte des Spiels, die eine der Dateien oder das Skript beim Namen nennt
 fn effects(home: &Path, script: &str, out: &mut Vec<(String, String)>) {
     let Ok(list) = std::fs::read_dir(home.join("effects")) else { return };
     let mut names: Vec<String> =
@@ -122,7 +109,6 @@ fn effects(home: &Path, script: &str, out: &mut Vec<(String, String)>) {
         }
     }
 }
-/// Von mehrzeiligen Texten wie `rows` nur den Anfang
 fn short(t: &str) -> String {
     let (mut out, mut inside) = (String::new(), None);
     for l in t.lines() {
@@ -147,7 +133,6 @@ fn short(t: &str) -> String {
     }
     out
 }
-/// Abschnitte einer TOML-Datei: Name und Zeilen. Kommentare davor gehören zum nächsten.
 fn blocks(t: &str) -> Vec<(String, Vec<&str>)> {
     let mut out: Vec<(String, Vec<&str>)> = vec![];
     for l in t.lines() {
@@ -165,7 +150,6 @@ fn key(l: &str) -> Option<&str> {
     let k = k.trim();
     (!k.is_empty() && k.chars().all(|c| c.is_alphanumeric() || c == '_')).then_some(k)
 }
-/// `abschnitt.schlüssel` und `abschnitt`. In Materialien zählt nur der Schlüssel, ihre Namen sind frei.
 fn keys(t: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for (name, lines) in blocks(t) {
@@ -175,8 +159,6 @@ fn keys(t: &str) -> BTreeSet<String> {
     }
     out
 }
-/// Abschnitte mit mindestens einem Schlüssel, den es in `known` nicht gibt. Aus `[env]` nur diese Zeilen.
-/// `free`: Die Namen der Abschnitte sind frei gewählt und zählen nicht
 fn special(t: &str, known: &BTreeSet<String>, free: bool) -> String {
     let mut out = String::new();
     let mut seen = std::collections::BTreeMap::<String, usize>::new();
@@ -196,7 +178,6 @@ fn special(t: &str, known: &BTreeSet<String>, free: bool) -> String {
         let body = if name == "env" { own.into_iter().copied().collect() } else { lines[1..].to_vec() };
         out += lines[0];
         out.push('\n');
-        // Leerzeilen und Überschriften des nächsten Abschnitts am Ende weglassen
         let last = body
             .iter()
             .rposition(|l| key(l).is_some() || l.contains(['{', '}']) || l.contains("\"\"\""))
@@ -208,7 +189,6 @@ fn special(t: &str, known: &BTreeSet<String>, free: bool) -> String {
     }
     out
 }
-/// Aufrufe wie `fx:burst` oder `camera.follow`, ohne eigene Funktionen
 fn calls(t: &str) -> Vec<String> {
     let mut out = BTreeSet::new();
     for l in t.lines() {

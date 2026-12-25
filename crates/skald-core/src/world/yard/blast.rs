@@ -1,4 +1,3 @@
-//! Explosionen: eine Druckwelle, die lose Dinge wegschleudert, Figuren umwirft und Mauern bricht.
 use super::Stir;
 use crate::{
     phys::Sight,
@@ -13,20 +12,13 @@ use skald_land::Dig;
 pub struct Blast {
     pub pos: Vec3,
     pub radius: f32,
-    /// Druck im Zentrum in Ns je m² Fläche: 200 wirft Kisten um, 2000 zerlegt eine Mauer
     pub power: f32,
-    /// Anteil, der alles anhebt
     pub lift: f32,
-    /// Schützt eine Wand Figuren dahinter?
     pub cover: bool,
-    /// Nur stoßen, nichts zerbrechen
     pub soft: bool,
-    /// Auch Figuren stoßen. Wer sie selbst bewegt, will das nicht
     pub figures: bool,
-    /// So tief wird der Krater, wenn es am Boden eines Landes knallt, in Metern
     pub crater: f32,
 }
-/// Halbmesser eines Kraters und Höhe seines Walls im Verhältnis zur Tiefe
 const WIDTH: f32 = 2.2;
 const RIM: f32 = 0.25;
 impl Default for Blast {
@@ -44,7 +36,6 @@ impl Default for Blast {
     }
 }
 impl Blast {
-    /// Stärke und Richtung an einer Stelle
     pub fn at(&self, p: Vec3) -> (f32, Vec3) {
         let d = p - self.pos;
         let k = (1.0 - d.length() / self.radius).max(0.0);
@@ -54,14 +45,12 @@ impl Blast {
 
 impl World {
     pub fn blast(&mut self, b: &Blast) {
-        // Vor der Welle: Bäume am Rand verlieren erst den Halt, dann wirft sie sie um
         self.crater(b);
         if !b.soft {
             self.blast_wrecks(b);
         }
         self.phys.blast(b);
         self.blast_cloths(b);
-        // Figuren haben keinen losen Körper, sie erfahren davon als Stoß
         let mut hit = vec![];
         for e in self.entities.of(CHAR).filter(|e| b.figures && e.visible) {
             let Some(c) = &e.char else { continue };
@@ -83,7 +72,6 @@ impl World {
         }
         self.events.extend(hit.into_iter().map(Event::Stir));
     }
-    /// Je höher über dem Boden, desto flacher. Weit darüber oder darunter bleibt er ganz
     fn crater(&mut self, b: &Blast) {
         if b.crater <= 0.0 || self.scape.is_none() {
             return;

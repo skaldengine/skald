@@ -1,19 +1,13 @@
-//! Das Format eines Spielstands: Spalten in Abschnitten, die Bytes nach Wertigkeit sortiert, damit sie sich gut
-//! packen lassen. Mehrere Abschnitte sind ein Paket, und jedes Paket packt ein anderer Kern.
 use anyhow::{Context, Result, ensure};
 use skald_work::gather;
 
-/// Alles in einem Stück, so schrieben es die ersten Fassungen
 const OLD: &[u8; 8] = b"skaldsm1";
 const NEW: &[u8; 8] = b"skaldsm2";
-/// So viele Zeilen einer Spalte stehen am Stück
 const ROWS: usize = 1 << 16;
-/// Ab so vielen Bytes beginnt ein neues Paket: kleiner packt schlechter, größer lässt Kerne warten
 const LOAD: usize = 1 << 19;
 const DAMAGED: &str = "the saved simulation is damaged";
 const CUT: &str = "the saved simulation is cut off";
 
-/// Was in den Spielstand kommt, noch da, wo es liegt
 #[derive(Clone, Copy)]
 pub enum Raw<'a> {
     Text(&'a [u8]),
@@ -51,7 +45,6 @@ impl<'a> Raw<'a> {
         }
     }
 }
-/// Die Bytes gleicher Stelle nebeneinander: Zahlen, die sich ähneln, unterscheiden sich nur in den hinteren
 fn shuffle(v: impl ExactSizeIterator<Item = u32> + Clone, out: &mut Vec<u8>) {
     (0..4).for_each(|k| out.extend(v.clone().map(|x| (x >> (8 * k)) as u8)));
 }
@@ -87,7 +80,6 @@ pub fn pack(all: &[Raw]) -> Result<Vec<u8>> {
     packed.iter().for_each(|(_, z)| out.extend_from_slice(z));
     Ok(out)
 }
-/// Ein ausgepackter Spielstand, der der Reihe nach gelesen wird
 pub struct Body {
     all: Vec<u8>,
     at: usize,
@@ -103,7 +95,6 @@ impl Body {
         }
         Self::open(b, 1 << 31)
     }
-    /// Höchstens `most` Bytes: Was über eine Leitung kam, darf nicht den Speicher füllen
     pub fn open(b: &[u8], most: usize) -> Result<Self> {
         ensure!(b.len() > 16 && b.starts_with(NEW), "this is not a saved simulation");
         let number = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize;
@@ -129,7 +120,6 @@ impl Body {
         self.at += n;
         Ok(b)
     }
-    /// Die nächste Spalte mit `n` Zeilen
     pub fn column(&mut self, n: usize) -> Result<Vec<u32>> {
         let rows = self.rows;
         let mut out = vec![];

@@ -1,20 +1,16 @@
-//! Strukturen und Schalter aus Quelltexten lesen, in Rust und in Slang.
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
 };
 
-/// Eine einzelne Zahl im Speicher
 #[derive(Clone)]
 pub struct Cell {
     pub name: String,
     pub size: usize,
     pub float: bool,
 }
-/// Quelltexte einer Sprache: Pfad und Wörter
 pub struct Code(Vec<(String, Vec<String>)>);
 
-/// Wörter und einzelne Zeichen, ohne Kommentare und Zeilen mit `#`
 fn words(text: &str) -> Vec<String> {
     let mut out = vec![];
     for line in text.lines().filter(|l| !l.trim_start().starts_with('#')) {
@@ -34,12 +30,11 @@ fn words(text: &str) -> Vec<String> {
     }
     out
 }
-/// Zahl, Bytes und Gleitkomma eines Grundtyps: `float3`, `[f32; 3]` steht darüber, `Vec3`
 fn base(kind: &str) -> Option<(usize, usize, bool)> {
     let one = |k: &str| match k {
         "float" | "f32" | "Vec" => Some((4, true)),
         "uint" | "int" | "u32" | "i32" => Some((4, false)),
-        "uint64_t" | "u64" => Some((8, false)),
+        "uint64_t" | "Address" | "u64" => Some((8, false)),
         "uint16_t" | "int16_t" | "u16" | "i16" => Some((2, false)),
         "half" => Some((2, true)),
         _ => None,
@@ -52,7 +47,6 @@ fn base(kind: &str) -> Option<(usize, usize, bool)> {
     let count = kind[at..].split('x').map(|n| n.parse::<usize>().ok()).product::<Option<usize>>()?;
     Some((count, size, float))
 }
-/// Was in den Klammern hinter `struct name` steht
 fn body<'a>(words: &'a [String], name: &str) -> Option<&'a [String]> {
     let at = words.windows(2).position(|w| w[0] == "struct" && w[1] == name)?;
     let from = at + words[at..].iter().position(|w| w == "{")? + 1;
@@ -84,7 +78,6 @@ impl Code {
         walk(&root, end, &mut files);
         files.sort();
         let text = |f: &PathBuf| std::fs::read_to_string(f).unwrap();
-        // Ein Stück von `Frame` steht als Makro in einer anderen Datei
         let clear = files.iter().find(|f| f.ends_with("common_clear.slang")).map(|f| macro_of(&text(f)));
         let one = |f: &PathBuf| {
             let name = f.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
@@ -93,7 +86,6 @@ impl Code {
         };
         Self(files.iter().map(one).collect())
     }
-    /// Alle Zahlen einer Struktur. Gesucht wird zuerst in `file`, dann überall
     pub fn cells(&self, file: &str, name: &str) -> Vec<Cell> {
         let own = self.0.iter().filter(|f| f.0 == file);
         let Some((file, body)) = own.chain(&self.0).find_map(|(f, w)| Some((f, body(w, name)?))) else {
@@ -118,7 +110,6 @@ impl Code {
         }
         out
     }
-    /// Ein Typ in Rust: `f32`, `[[f32; 4]; 3]` oder eine andere Struktur
     fn kind(&self, file: &str, t: &[String]) -> Vec<Cell> {
         if t[0] != "[" {
             return self.plain(file, t.last().unwrap());
@@ -134,7 +125,6 @@ impl Code {
             match w.as_str() {
                 "{" => depth += 1,
                 "}" => {
-                    // Eine Funktion ist zu Ende
                     depth -= 1;
                     line.clear();
                 }
@@ -143,8 +133,10 @@ impl Code {
                     if line.is_empty() || line.iter().any(|w| *w == "static" || *w == "(") {
                         continue;
                     }
-                    let pointer = line.iter().any(|w| *w == "*");
-                    for one in line[1..].split(|w| *w == ",") {
+                    let view = ["Ref", "MeshRef"].contains(&line[0].as_str());
+                    let pointer = view || line.iter().any(|w| *w == "*");
+                    let from = if view { line.iter().position(|w| *w == ">").unwrap() + 1 } else { 1 };
+                    for one in line[from..].split(|w| *w == ",") {
                         let mut one = one.iter().skip_while(|w| **w == "*");
                         let name = one.next().unwrap();
                         let count: usize = one.filter_map(|w| w.parse::<usize>().ok()).product();
@@ -168,7 +160,6 @@ impl Code {
             None => self.cells(file, kind),
         }
     }
-    /// Länge eines Feldes: `4`, `LEVELS` oder `STEPS / 2`
     fn number(&self, file: &str, t: &[String]) -> usize {
         let own = self.0.iter().filter(|f| f.0 == file);
         let known = |w: &[String]| {
@@ -180,7 +171,6 @@ impl Code {
         let n = n.unwrap_or_else(|| panic!("{file}: the length {} is not known", t[0]));
         if t.len() == 3 && t[1] == "/" { n / t[2].parse::<usize>().unwrap() } else { n }
     }
-    /// Schalter mit ihren Werten
     pub fn flags(&self) -> BTreeMap<String, u32> {
         let mut out = BTreeMap::new();
         for w in self.0.iter().flat_map(|f| f.1.split(|w| w == ";")) {
@@ -200,7 +190,6 @@ impl Code {
         out
     }
 }
-/// Der Rest der Zeile hinter `#define CLEAR_FRAME` und ihre Fortsetzung
 fn macro_of(text: &str) -> String {
     let mut out = String::new();
     for line in text.split("#define CLEAR_FRAME").nth(1).unwrap().lines() {

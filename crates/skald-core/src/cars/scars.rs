@@ -1,14 +1,10 @@
-//! Was man einem Auto nach einem Rennen ansieht: Schrammen je Seite und Dreck. Die Schrammen reisen gepackt am Ding
-//! zum Shader (`material_scars.slang`), der Dreck ist der jedes Dings (`dirt`).
 use super::Vehicle;
 use crate::world::World;
 use skald_drive::{Surfaces, desc::Side};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Scars {
-    /// Vorn, hinten, links, rechts, 0 bis 1
     pub sides: [f32; 4],
-    /// 0 bis 1
     pub dirt: f32,
 }
 impl Scars {
@@ -22,14 +18,12 @@ impl Scars {
             Side::Rear => 1,
             Side::Left => 2,
             Side::Right => 3,
-            // Auf dem Dach: überall ein wenig
             Side::Top => return self.sides.iter_mut().for_each(|s| *s = (*s + much * 0.5).min(1.0)),
         };
         self.sides[i] = (self.sides[i] + much).min(1.0);
     }
 }
 impl Vehicle {
-    /// Staub von losem Boden, Spritzer von nasser Straße
     pub(super) fn soil(&mut self, all: &Surfaces, dt: f32) {
         let speed = (self.car.s.vel.length() / 20.0).min(1.5);
         for o in self.car.out.wheels.iter().filter(|o| o.touching) {
@@ -43,7 +37,9 @@ impl Vehicle {
         let round = self.wheels.iter().chain(&self.calipers).map(|t| (*t, 0));
         let rest = self.parts.iter().map(|p| p.thing).chain(self.cabin.outside()).map(|t| (t, bits));
         for (thing, bits) in rest.chain(round).chain([(body, bits)]).filter(|t| t.0 > 0) {
-            if let Some(e) = w.get_mut(thing) {
+            if w.get(thing).is_some_and(|e| (e.scars, e.dirt) != (bits, self.scars.dirt))
+                && let Some(e) = w.get_mut(thing)
+            {
                 (e.scars, e.dirt) = (bits, self.scars.dirt);
             }
         }

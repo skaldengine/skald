@@ -1,17 +1,15 @@
-//! Was die Shader der Haare lesen. Gegenstück: shaders/hair_types.slang
-use crate::{frame::Ctx, gpu_types::GroomGpu};
+use crate::{
+    frame::{Ctx, RayImages},
+    gpu_types::GroomGpu,
+};
 use bytemuck::{Pod, Zeroable};
 
-/// Bytes je `Strand`, `Bend` und `Bead`
 pub const STRAND: u64 = 24;
 pub const BEND: u64 = 36;
 pub const BEAD: u64 = 24;
-/// Gezeichnete Haare, dann der Befehl für die Mesh-Shader
 pub const ARGS: u64 = 16;
-/// Kein Schattenbild
 pub const NONE: u32 = u32::MAX;
 
-/// Eine behaarte Fläche in diesem Bild
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct HairGpu {
@@ -45,7 +43,6 @@ pub struct HairGpu {
     pub pad: u32,
 }
 impl HairGpu {
-    /// Punkte aller Haare, die er zeichnen darf
     pub fn beads(&self) -> u64 {
         self.room as u64 * (self.segs as u64 + 1)
     }
@@ -71,8 +68,7 @@ pub struct HairPush {
     pub pad: u32,
 }
 impl HairPush {
-    /// `ids`: Bild der Haare, `sun_map`: Schattenbild
-    pub fn new(x: &Ctx, all: u64, ids: u32, sun_map: u32) -> Self {
+    pub fn new(x: &Ctx, g: &RayImages, all: u64, ids: u32, sun_map: u32) -> Self {
         let t = x.t;
         Self {
             f: x.f,
@@ -85,10 +81,10 @@ impl HairPush {
             hzb_mips: t.hzb.mips,
             ids,
             depth: t.depth[x.cur].tex,
-            material: t.material.tex,
+            material: g.material.tex,
             sun_map,
-            sun_light: t.work[1][2].rw[0],
-            dst: [t.albedo.rw[0], t.normal[x.cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]],
+            sun_light: g.work[1][2].rw[0],
+            dst: g.surface(&t.motion, x.cur).map(|i| i.rw[0]),
             pad: 0,
         }
     }

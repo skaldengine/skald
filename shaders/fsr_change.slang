@@ -1,5 +1,5 @@
-// FSR 3.1: Wo hat sich das Licht geändert? Helligkeiten beider Bilder vergleichen und über Nachbarschaften mitteln.
-// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, siehe fsr_types.slang
+// AMD FidelityFX Super Resolution 3.1.4, translated to Slang for Skald.
+// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, see docs/licences/fidelityfx.txt
 #pragma once
 #include "fsr_types.slang"
 
@@ -21,7 +21,6 @@ void sort(inout float v[5]) {
     order(v, 3, 4);
     order(v, 2, 3);
 }
-/// Kleinster Unterschied zwischen zwei Nachbarschaften, mit Vorzeichen. Gleiche Werte: keiner
 float apart(float a[5], float b[5]) {
     sort(a);
     sort(b);
@@ -39,7 +38,6 @@ float apart(float a[5], float b[5]) {
     }
     return r < FP16_MAX - 1 ? r : 0;
 }
-/// src: Bewegung, Helligkeit jetzt und zuletzt
 float change_at(int2 px) {
     px = clamp_px(px, int2(render()));
     float2 uv = (float2(px) + .5) / render(), mv = T2[pc.src[0]].Load(int3(px, 0)).xy;
@@ -55,7 +53,6 @@ float change_at(int2 px) {
 }
 
 groupshared float2 CELL[4][4];
-/// Drei Stufen auf einmal: Unterschied und Einigkeit über seine Richtung
 [shader("compute")] [numthreads(4, 4, 1)]
 void fsr_change(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID, uint3 id: SV_DispatchThreadID) {
     float2 s = 0;
@@ -76,7 +73,6 @@ void fsr_change(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID, uint3 id: SV_Dis
     RW[pc.dst[2]][g.xy] = float4(a / 16, 0, 0);
 }
 
-/// Stärkste der drei Stufen. src: die Stufen
 [shader("compute")] [numthreads(8, 8, 1)]
 void fsr_change_max(uint3 id: SV_DispatchThreadID) {
     float2 half_ = floor(render() * .5);

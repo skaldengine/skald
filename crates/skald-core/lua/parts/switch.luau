@@ -1,4 +1,3 @@
--- Knopf, Hebel, Druckplatte: an oder aus
 local P = require("skald/parts")
 local who = require("skald/who")
 local Switch = {
@@ -27,7 +26,6 @@ function Switch:set(on, by)
     emit("switched", ev)
     if o.sends ~= "" then emit(o.sends, ev) end
 end
--- skald/health meldet Treffer hierher
 function Switch:shot(by)
     if self.o.by == "shot" then self:set(not self.on or self.o.hold > 0, by) end
 end

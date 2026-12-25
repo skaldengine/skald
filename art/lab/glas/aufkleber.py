@@ -1,6 +1,3 @@
-"""Aufkleber: Blut, Moos, Risse, Pfützen, ein Bannkreis. Je Satz ein Blatt mit 2 × 2 Formen (der Bannkreis hat eine).
-alpha: Form, norm: Relief, orm: Verdeckung, Rauheit, Metall, mask: wo es glüht."""
-
 import os
 
 import numpy as np
@@ -19,7 +16,6 @@ class Form:
         s.r, s.a = np.hypot(s.x, s.y), np.arctan2(s.y, s.x)
 
     def rau(s, g):
-        """Weiches Rauschen, g: Größe der Flecken als Anteil des Bildes, Streuung 1"""
         a = nd.gaussian_filter(s.rng.standard_normal((s.n, s.n)), g * s.n, mode="wrap")
         return a / a.std()
 
@@ -27,16 +23,13 @@ class Form:
         return sum(s.rau(g / 2**k) * 0.55**k for k in range(stufen)) / 1.4
 
     def ab(s, d, breite=0.01):
-        """Weiche Kante: 1 wo d < 0"""
         return np.clip(0.5 - d / breite, 0, 1)
 
     def rand(s):
-        """Zum Bildrand hin immer leer"""
         return np.clip((1 - np.maximum(abs(s.x), abs(s.y))) / 0.06, 0, 1)
 
 
 def tropfen(s, dicke):
-    """Metabälle: Flecken, die ineinanderlaufen. dicke: Liste aus x, y, Radius"""
     return sum(np.exp(-((s.x - x) ** 2 + (s.y - y) ** 2) / (2 * (r * 0.62) ** 2)) for x, y, r in dicke)
 
 
@@ -44,7 +37,6 @@ def blut(k):
     s = Form(100 + k)
     u = s.rng.uniform
     d = [(u(-0.12, 0.12), u(-0.12, 0.12), u(0.14, 0.26)) for _ in range(5)]
-    # Spritzer fliegen nach außen: weit draußen klein und länglich
     haupt = u(-np.pi, np.pi)
     f = tropfen(s, d)
     for _ in range(170):
@@ -82,7 +74,6 @@ def moos(k):
 
 
 def risse(k):
-    """Sprünge vom Einschlag nach außen, jeder verästelt sich"""
     s = Form(300 + k)
     bild = np.zeros((s.n, s.n), np.float32)
     aeste = [(0.0, 0.0, s.rng.uniform(-0.2, 0.2) + i * 2 * np.pi / 7, 1.0) for i in range(7)]
@@ -95,7 +86,6 @@ def risse(k):
             bild[i, j] = max(bild[i, j], b)
             if s.rng.uniform() < 0.017:
                 aeste.append((x, y, w + s.rng.choice([-1, 1]) * s.rng.uniform(0.4, 1.1), b * 0.72))
-    # Breite nach Stärke: Abstand zum nächsten Punkt der Linie
     d, (iy, ix) = nd.distance_transform_edt(bild == 0, return_indices=True)
     breit = bild[iy, ix] * 5.5 * (1 + 0.35 * s.rau(0.01))
     kern = np.clip(breit * 0.5 - d + 0.5, 0, 1)
@@ -117,13 +107,11 @@ def lache(k):
 
 
 def bann(_):
-    """Bannkreis: Ringe, Zacken und erfundene Zeichen, in den Stein gebrannt"""
     s = Form(500, 1024)
     e = 0.004
     linie = lambda d, b: s.ab(abs(d) - b, 2 * e)
     f = linie(s.r - 0.93, 0.008) + linie(s.r - 0.74, 0.006) + linie(s.r - 0.70, 0.003) + linie(s.r - 0.30, 0.006)
 
-    # Zwei Dreiecke und ein Siebeneck als Stern
     def eck(n, sprung, r, dreh, b):
         p = [(r * np.cos(dreh + 2 * np.pi * i / n), r * np.sin(dreh + 2 * np.pi * i / n)) for i in range(n)]
         return sum(strecke(p[i], p[(i + sprung) % n], b) for i in range(n))
@@ -135,7 +123,6 @@ def bann(_):
         return linie(np.hypot(px - t * dx, py - t * dy), b)
 
     f = f + eck(7, 3, 0.70, np.pi / 2, 0.0035) + eck(7, 1, 0.30, -np.pi / 2, 0.003)
-    # 21 Zeichen aus Stäben zwischen den Ringen
     for i in range(21):
         w = 2 * np.pi * (i + 0.5) / 21
         o, v = np.array([np.cos(w), np.sin(w)]), np.array([-np.sin(w), np.cos(w)])
@@ -146,7 +133,6 @@ def bann(_):
             p, q = s.rng.choice(9, 2, replace=False)
             f = f + strecke(gitter[p], gitter[q], 0.004)
     f = np.clip(f, 0, 1)
-    # Vom Alter angefressen, ringsum verrußt
     frass = np.clip(1.5 + 0.7 * s.fbm(0.03) + 0.35 * s.rau(0.004), 0, 1)
     f *= frass
     russ = np.clip(nd.gaussian_filter(f, 9) * 1.4, 0, 1) * np.clip(0.8 + 0.3 * s.fbm(0.05), 0, 1)

@@ -1,6 +1,3 @@
-"""Gewächshaus im Regen, dazu ein Scheinwerfer und Töpfe. Jede Scheibe ist ein Blatt für sich und sitzt ein wenig
-schief im Rahmen, sonst spiegelt das Haus wie ein Rechteck aus dem Rechner."""
-
 import os
 
 import numpy as np
@@ -13,7 +10,6 @@ rng = np.random.default_rng(41)
 
 
 def stab(mat, a, b, breit, tief, oben=(0, 1, 0), fase=0.004):
-    """Leiste von a nach b, `tief` in Richtung oben"""
     a, b, o = (np.asarray(v, float) for v in (a, b, oben))
     z = b - a
     l = np.linalg.norm(z)
@@ -25,7 +21,6 @@ def stab(mat, a, b, breit, tief, oben=(0, 1, 0), fase=0.004):
 
 
 def scheibe(ecken, aussen, schief=0.4):
-    """Vier Ecken im Kreis. aussen: Richtung nach draußen. schief in Grad"""
     p = np.asarray(ecken, float)
     n = np.cross(p[1] - p[0], p[2] - p[0])
     n /= np.linalg.norm(n)
@@ -49,7 +44,6 @@ def haus():
     for s in (-1, 1):
         aussen, oben = np.array([s, 0, 0]), np.array([s * dach[1], dach[0], 0])
         auf = np.array([-s * dach[0], dach[1], 0])
-        # Sockel aus Ziegeln mit Deckplatte
         t.append(quader("glas_ziegel", (s * B, SOCKEL / 2 - 0.1, 0), (0.12, SOCKEL / 2 + 0.1, L + 0.12), 0.006))
         t.append(quader("glas_stein", (s * B, SOCKEL + 0.025, 0), (0.155, 0.028, L + 0.155), 0.008))
         for y, h in ((SOCKEL + 0.08, 0.05), (1.45, 0.03), (WAND, 0.07)):
@@ -64,9 +58,8 @@ def haus():
             z0, z1 = zs[i] + 0.012, zs[i + 1] - 0.012
             x = s * (B + 0.012)
             for y0, y1 in ((SOCKEL + 0.1, 1.44), (1.46, WAND - 0.03)):
-                if (s, i, y0 > 1) != (1, 8, True):  # eine fehlt
+                if (s, i, y0 > 1) != (1, 8, True):
                     t.append(scheibe([(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)], aussen))
-            # Dach: drei Scheiben übereinander wie Schindeln
             l = np.hypot(B, FIRST - WAND)
             a = np.array([s * B, WAND, 0]) + oben * 0.02
             for k in range(3):
@@ -74,7 +67,6 @@ def haus():
                 p, q = a + auf * u + oben * 0.007, a + auf * v
                 t.append(scheibe([p + [0, 0, z0], p + [0, 0, z1], q + [0, 0, z1], q + [0, 0, z0]], oben, 0.15))
     t.append(stab(e, (0, FIRST + 0.03, -L - 0.1), (0, FIRST + 0.03, L + 0.1), 0.10, 0.09))
-    # Giebel. Vorn eine offene Tür
     for s in (-1, 1):
         z, n = s * L, np.array([0, 0, s])
         xs = np.linspace(-B, B, 9)
@@ -99,7 +91,6 @@ def haus():
             y0, y1 = dach_y(x0) - 0.03, dach_y(x1) - 0.03
             t.append(scheibe([(x0, WAND + 0.03, zz), (x1, WAND + 0.03, zz), (x1, y1, zz), (x0, y0, zz)], n))
     schreiben("haus", t)
-    # Türflügel, Angel bei x = 0
     w, h, f = 1.26, 2.14, []
     for a, b in (((0, 0, 0), (0, h, 0)), ((w, 0, 0), (w, h, 0))):
         f.append(stab(e, a, b, 0.06, 0.045, (0, 0, 1)))
@@ -114,7 +105,6 @@ def haus():
 
 
 def drinnen():
-    """Boden, Tische an den Wänden, Töpfe"""
     p = [quader("glas_erde", (0, -0.10, 0), (26, 0.095, 26))]
     for i, z in enumerate(np.arange(-L + 0.2, L, 0.52)):
         for j, x in enumerate((-0.52, 0.0, 0.52)):
@@ -139,7 +129,6 @@ def drinnen():
 
 
 def scheinwerfer():
-    """Lampe eines alten Autos: Schale, Spiegel, Birne, geriffeltes Glas mit Chromring. Blickt nach −z"""
     R = 0.105
     schale = bogen([(0, -0.115), (0.045, -0.105), (0.085, -0.062), (0.104, -0.012), (0.106, 0.012, 1)], 8)
     x = np.linspace(0.013, R - 0.004, 24)
@@ -165,7 +154,6 @@ def scheinwerfer():
 
 
 def streuglas(R):
-    """Gewölbtes Glas, innen senkrechte Rillen, die den Strahl nach den Seiten auseinanderziehen"""
     nr, nw = 40, 180
     r, w = np.linspace(0, R, nr + 1), np.linspace(0, 2 * np.pi, nw, endpoint=False)
     rr, ww = np.meshgrid(r, w, indexing="ij")
@@ -194,7 +182,6 @@ def streuglas(R):
 
 
 def pflanzen():
-    """Pflanzen des Themas geometrie (Poly Haven, CC0) mit Materialien dieser Szene"""
     import json
     import struct
 

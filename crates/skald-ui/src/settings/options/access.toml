@@ -1,4 +1,3 @@
-# Sprache und Barrierefreiheit. `asked`: erscheint nur, wenn das Spiel es in seiner settings.toml unter `use` nennt.
 [[group]]
 name = "access"
 label = { en = "Language & access", de = "Sprache & Zugang" }

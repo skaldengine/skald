@@ -1,7 +1,5 @@
-//! Deutsche Wörter in Laute übersetzen: Regeln von links nach rechts, dazu häufige Ausnahmen.
 use super::phones::phone;
 
-/// Kleine Wörter, die den Regeln nicht folgen, und solche mit kurzem Vokal vor einem Konsonanten
 const KNOWN: &[(&str, &str)] = &[
     ("das", "d a s"),
     ("was", "v a s"),
@@ -63,9 +61,7 @@ const KNOWN: &[(&str, &str)] = &[
     ("weil", "v a I l"),
     ("städte", "S t E: t @"),
 ];
-/// Vorsilben ohne Ton
 const LIGHT: &[&str] = &["be", "ge", "er", "ver", "zer", "ent", "emp"];
-/// Vorsilben, die ein Wort im Inneren neu beginnen lassen
 const FRONT: &[&str] =
     &["be", "ge", "er", "ver", "zer", "ent", "auf", "aus", "ein", "an", "ab", "vor", "über", "unter", "hin", "her"];
 
@@ -73,7 +69,6 @@ fn vowel(c: char) -> bool {
     "aeiouyäöü".contains(c)
 }
 
-/// Laute und die Stelle des betonten Vokals darin
 pub fn word(w: &str) -> (Vec<u8>, usize) {
     if let Some((_, p)) = KNOWN.iter().find(|k| k.0 == w) {
         let v = split(p);
@@ -82,7 +77,6 @@ pub fn word(w: &str) -> (Vec<u8>, usize) {
     }
     let c: Vec<char> = w.chars().collect();
     let mut r = Reader { c: &c, out: vec![], first: true };
-    // Eine unbetonte Vorsilbe spricht sich für sich, danach beginnt das Wort neu
     let front = FRONT.iter().find(|p| w.starts_with(**p) && c.len() > p.chars().count() + 3);
     let start = front.map_or(0, |p| p.chars().count()).min(c.len());
     let light = front.is_some_and(|p| LIGHT.contains(p)) && !c.get(start).is_some_and(|c| *c == 'r' || *c == 'h');
@@ -111,7 +105,6 @@ fn split(p: &str) -> Vec<u8> {
 struct Reader<'a> {
     c: &'a [char],
     out: Vec<u8>,
-    /// Noch kein Vokal seit dem Wortanfang
     first: bool,
 }
 impl Reader<'_> {
@@ -124,7 +117,6 @@ impl Reader<'_> {
     fn put(&mut self, s: &str) {
         self.out.extend(split(s));
     }
-    /// `seam`: hier beginnt nach einer Vorsilbe das eigentliche Wort
     fn read(&mut self, mut i: usize, seam: Option<usize>) {
         let begin = i;
         while i < self.c.len() {
@@ -132,7 +124,6 @@ impl Reader<'_> {
             i += if vowel(self.at(i)) { self.vowels(i, head) } else { self.consonants(i, head) };
         }
     }
-    /// Ein Vokal ist lang vor h, vor einem einzelnen Konsonanten mit Vokal danach und am Ende
     fn long(&self, i: usize) -> bool {
         let (a, b) = (self.at(i), self.at(i + 1));
         match self.at(i) {
@@ -142,10 +133,8 @@ impl Reader<'_> {
             'c' | 'x' | 'z' => false,
             's' if b == 'c' => false,
             _ if a == b => false,
-            // Muta cum liquida zählt wie ein Konsonant: „Zebra“, „Regen“, „edle“
             _ if vowel(b) => true,
             'b' | 'd' | 'g' | 't' | 'k' | 'p' if (b == 'r' || b == 'l') && vowel(self.at(i + 2)) => true,
-            // Einsilbig mit einem Konsonanten am Ende: meist lang („Tag“, „Buch“)
             _ => b == ' ' && self.first,
         }
     }
@@ -170,7 +159,6 @@ impl Reader<'_> {
             self.first = false;
             return 2;
         }
-        // Endungen: das e verschwindet fast
         if c == 'e' && !was && !head {
             let rest: String = self.c[i..].iter().collect();
             if rest == "er" || (rest.starts_with("er") && !vowel(self.at(i + 2))) {
@@ -209,7 +197,6 @@ impl Reader<'_> {
         };
         self.put(p);
         self.first = false;
-        // Dehnungs-h ist stumm
         1 + (self.at(i + 1) == 'h') as usize
     }
     fn consonants(&mut self, i: usize, head: bool) -> usize {

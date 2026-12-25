@@ -1,4 +1,3 @@
-// Ein Bildpunkt Wasser: alles, was die Teile der Beleuchtung über ihn wissen müssen, einmal gelesen.
 #pragma once
 #include "math.slang"
 #include "view.slang"
@@ -8,30 +7,29 @@
 struct Spot {
     int2 px;
     float2 uv;
-    float3 d; // Blickrichtung
-    float z, bed_z; // Tiefenwert der Oberfläche und des Untergrunds dahinter
-    float3 p, bed; // Ort der Oberfläche und des Untergrunds
-    float dist; // Abstand zur Kamera
-    float pxm; // Meter je Bildpunkt
-    float3 n; // Normale ohne Wellen
-    float half; // halbe Breite des Bandes
-    float id; // Nummer des Wassers + 1
-    float2 flow; // Strömung in Metern je Sekunde
+    float3 d;
+    float z, bed_z;
+    float3 p, bed;
+    float dist;
+    float pxm;
+    float3 n;
+    float half;
+    float id;
+    float2 flow;
     float speed;
-    float steep; // 0 = eben, 1 = senkrecht
-    float edge; // 1 = Rand des Wassers
-    float4 place; // Lage im Band: quer, längs, gefallene Meter, Unruhe
-    float4 sim; // Strömung aus der Simulation, siehe river_at
-    float sim_k; // wie weit sie hier gilt
-    float thick; // Wasser bis zum Untergrund in Metern
-    bool live; // bewegtes Wasser: dann gelten auch die letzten vier
-    bool fine; // liegt im Fenster
-    float2 rest; // Ort ohne die Verschiebung durch die Dünung
-    float sea; // Anteil des offenen Wassers
-    float2 wash; // frischer und alter Schaum
+    float steep;
+    float edge;
+    float4 place;
+    float4 sim;
+    float sim_k;
+    float thick;
+    bool live;
+    bool fine;
+    float2 rest;
+    float sea;
+    float2 wash;
 };
 
-/// Bewegtes Wasser: Schaum und Strömung stehen im Fenster
 void alive(inout Spot s, float sea, float2 flow) {
     Tide* t = pc.s->tide;
     s.live = true;

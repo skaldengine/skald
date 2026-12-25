@@ -1,16 +1,8 @@
--- Aufgaben im Trupp. Wer am besten steht, bekommt sie, und zu jeder steht in `me.task`, warum:
---   "press"    bindet den Gegner von vorn        "flank"    geht außen herum
---   "cover"    schießt, damit andere vorankommen "advance"  rückt von Deckung zu Deckung nach
---   "hold"     wartet, bis vorn Platz ist        "withdraw" fällt zurück, solange andere schießen
--- Schützen laufen immer nur einer nach dem anderen. Mit `together` schlägt niemand zu, bevor die Flanke steht.
 local squad = require("skald/ai/squad")
 local R = {}
 
--- So lange warten sie höchstens auf die Flanke, und so lange danach nicht noch einmal
 local WAIT, AGAIN = 7, 20
--- Näher als so kommt der Gegner nur, wenn er selbst angreift
 local TOUCH = 2
--- So viel weiter als erlaubt muss jemand stehen, damit sich das Nachrücken lohnt
 local WORTH = 3
 
 local function by_id(a, b) return a.e.id < b.e.id end
@@ -49,7 +41,6 @@ local function middle(list)
     return sum / #list
 end
 
--- Der Gegner, gegen den die meisten kämpfen
 local function main_foe(list)
     local count, foe, most = {}, nil, 0
     for _, m in list do
@@ -62,7 +53,6 @@ local function main_foe(list)
     return foe
 end
 
--- Auf welcher Seite steht er schon? Wer genau davor steht, geht dorthin, wo noch keiner ist
 local function side_of(m, foe, front, taken)
     local a = wrap(yaw_to(foe.pos, m.e.pos) - front)
     if taken then return -taken end
@@ -70,7 +60,6 @@ local function side_of(m, foe, front, taken)
     return if a < 0 then -1 else 1
 end
 
--- Nahkampf: So viele drängen, wie zuschlagen dürfen, die nächsten gehen herum, der Rest wartet
 local function blades(s, close, foe, front)
     table.sort(close, function(a, b)
         local x, y = dist(a.e.pos, foe.pos), dist(b.e.pos, foe.pos)
@@ -95,7 +84,6 @@ local function blades(s, close, foe, front)
     end
 end
 
--- Wer läuft als Nächster? Erst, wer noch nachrücken kann: am längsten nicht dran, dann am weitesten hinten
 local function mover(s, far, close, foe)
     local can, up = {}, nil
     for _, m in far do
@@ -115,7 +103,6 @@ local function mover(s, far, close, foe)
             return up, "advance"
         end
     end
-    -- Kämpft jemand vorn, geben alle anderen Deckung
     if close > 0 then return nil end
     return can[s.turn % #can + 1], "flank"
 end
@@ -135,7 +122,6 @@ local function bows(s, far, close, foe, front)
     end
 end
 
--- Alle warten, bis die Flanke steht. Es geht los, wenn sie da ist, zu lange braucht, oder der Gegner selbst kommt
 local function release(s, foe, list)
     if not s.wait then return end
     local open, near = false, false
@@ -176,7 +162,6 @@ function R.fight(s, list)
     return foe
 end
 
--- Zurück zum Sammelpunkt, und nicht alle auf einmal: Von den Schützen deckt immer die eine Hälfte die andere
 function R.withdraw(s, list)
     s.wait = nil
     if time.now >= (s.swap or 0) then
@@ -193,7 +178,6 @@ function R.withdraw(s, list)
     table.sort(far, by_id)
     for k, m in far do
         local covers = (k % 2 == 0) == s.second
-        -- Der Letzte deckt nur, solange die anderen noch laufen
         if #far == 1 then covers = #list > 1 and time.now < s.shaken + 5 end
         if covers then
             give(m, "cover", nil, "shoots while the others fall back")
@@ -203,7 +187,6 @@ function R.withdraw(s, list)
     end
 end
 
--- Jeder sucht woanders, siehe `skald/ai/squad/hunt`
 function R.search(s, list)
     local key = "search " .. keys(list)
     if s.plan == key then return end

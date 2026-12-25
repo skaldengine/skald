@@ -1,18 +1,12 @@
-//! Wege suchen: der Reihe nach und nur so viel je Bild, wie ein fester Vorrat erlaubt. Gezählt werden Vielecke, keine
-//! Zeit, damit jeder Lauf gleich verläuft.
 use super::{Goal, Mover, NEW, Phase, Walk};
 use crate::{ai::Nav, world::World};
 use glam::Vec3;
 use skald_nav::{Danger, Field, Mesh, Path};
 use std::collections::BTreeMap;
 
-/// So viele Vielecke werden je Bild höchstens geöffnet
 const BUDGET: usize = 3000;
-/// Ab so vielen mit demselben Ziel lohnt sich eine Suche für alle
 const MANY: usize = 5;
-/// Nach so vielen Bildern sieht jeder nach, ob es inzwischen besser geht
 const AGAIN: u32 = 300;
-/// So oft wird ein Zwischenziel gesucht, das näher liegt, wenn man zum ersten nicht kommt
 const SHORTER: u32 = 3;
 
 fn since(asks: &mut Option<u32>, frame: u32) -> Option<u32> {
@@ -22,7 +16,6 @@ fn since(asks: &mut Option<u32>, frame: u32) -> Option<u32> {
     *asks
 }
 impl Mover {
-    /// Kacheln kamen oder gingen. Das geht nur den an, dessen Weg dort entlangführte oder noch nicht am Ziel endet
     fn outgrown(&mut self, mesh: &Mesh) -> bool {
         if self.grown == mesh.grown {
             return false;
@@ -33,7 +26,6 @@ impl Mover {
     }
 }
 impl Walk {
-    /// Ort, zu dem jemand gerade will
     pub(super) fn target(&self, m: &Mover, w: &World) -> Option<Vec3> {
         match m.order.goal {
             Goal::At(p) => Some(p),
@@ -77,7 +69,6 @@ impl Walk {
         }
         self.load = (BUDGET - left, queue.len() - done);
     }
-    /// Einen Weg suchen. Rückgabe: so viele Vielecke hat es gekostet
     fn route(&mut self, m: &mut Mover, id: u32, nav: &mut Nav, w: &World, frame: u32) -> usize {
         let (Some(e), Some(goal)) = (w.get(id), self.target(m, w)) else { return 0 };
         (m.asks, m.planned, m.aim) = (None, frame, goal);
@@ -92,11 +83,9 @@ impl Walk {
             if let Some(s) = nav.toward(w, m.net, (a, goal), &f, (&mut m.trek, 0)) {
                 (to, m.part) = (Some(s), true);
             }
-            // Eine Zelle des groben Plans ist schneller nachgesehen als ein Vieleck
             plan = m.trek.as_mut().map_or(0, |t| std::mem::take(&mut t.cost)) / 4;
         }
         let (Some(a), Some(b)) = (from, to) else {
-            // Vielleicht liegt das Netz dort nur noch nicht
             (m.path, m.phase) = (None, if nav.grows() { Phase::Waiting } else { Phase::Blocked });
             return 1 + plan;
         };
@@ -114,7 +103,6 @@ impl Walk {
         let mut scratch = std::mem::take(&mut nav.scratch);
         let mut danger: Vec<Danger> = self.dangers.iter().map(|d| d.0).collect();
         if m.tries > 0 {
-            // Hier ging es nicht weiter, vielleicht gibt es einen anderen Weg
             let ahead = m.corners.first().map_or(e.pos, |c| e.pos + (c.at - e.pos).clamp_length_max(1.2));
             danger.push(Danger { at: ahead, radius: 2.0, cost: 6.0 * m.tries as f32 });
         }
@@ -122,7 +110,6 @@ impl Walk {
         f.danger = &danger;
         m.path = mesh.path(&mut scratch, a, b, &f);
         let mut cost = scratch.visited;
-        // Dazwischen liegt vielleicht ein Fluss, zu tief für ihn: Über die nächste Brücke, und sei es Stück für Stück
         let whole = |p: &Option<Path>| p.as_ref().is_none_or(|p| p.whole);
         if nav.travels() && !whole(&m.path) {
             for k in u32::from(m.part)..=SHORTER {
@@ -139,7 +126,6 @@ impl Walk {
             }
             plan += m.trek.as_mut().map_or(0, |t| std::mem::take(&mut t.cost)) / 4;
         }
-        // Auch ein Zwischenziel kann unerreichbar sein. Wer schon so nah steht, wie es geht, bleibt dort
         let mut stuck = false;
         if let Some(p) = m.path.as_mut().filter(|_| m.part) {
             stuck = !p.whole && p.end.distance(a.at) < 1.0;
@@ -156,7 +142,6 @@ impl Walk {
         }
         cost.max(1) + plan
     }
-    /// Viele wollen an denselben Ort: einmal für alle suchen
     fn crowd_fields(&mut self, nav: &mut Nav, w: &World, queue: &[(u32, u32)], frame: u32, left: &mut usize) {
         self.fields.retain(|_, f| frame - f.0 < 30);
         if queue.len() < MANY {
@@ -166,7 +151,6 @@ impl Walk {
         let mut count: BTreeMap<(usize, u32), (usize, skald_nav::Spot)> = BTreeMap::new();
         for (_, id) in queue {
             let m = &self.list[id];
-            // Wo es Sprünge nur in eine Richtung gibt, stimmt der Rückweg nicht
             if one_way || !m.order.costs.is_empty() || nav.nets[m.net].desc.drop > 0.0 {
                 continue;
             }
@@ -174,7 +158,6 @@ impl Walk {
             count.entry((m.net, s.poly)).or_insert((0, s)).0 += 1;
         }
         for (k, (_, s)) in count.into_iter().filter(|c| c.1.0 >= MANY) {
-            // Nach einem Umbau des Netzes gilt das alte Feld für niemanden mehr
             let mesh = &nav.nets[k.0].mesh;
             if self.fields.get(&k).is_some_and(|f| f.1.version == mesh.version && f.1.grown == mesh.grown) {
                 continue;

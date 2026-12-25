@@ -1,7 +1,3 @@
-//! Das Netz der Wege festhalten und zurückholen, wenn ein Spiel ein paar Schritte zurückspult. Es muss danach nicht nur
-//! am Ende gleich sein, sondern in jedem Bild: Käme eine Kachel bei einem Mitspieler später, ginge dort jemand anders.
-//! Festgehalten wird deshalb auch, worauf es noch wartet und woran nebenher gebaut wird. Was fertig ist, wird nicht
-//! noch einmal gebaut.
 use super::{Door, Nav, air, cover::Covers, tend::Job};
 use crate::{assets::Height, world::Grove};
 use skald_nav::Stock;
@@ -11,7 +7,6 @@ use std::{
     thread::JoinHandle,
 };
 
-/// Arbeit auf einem anderen Thread. Wer sich eine Kopie davon behält, bekommt dasselbe Ergebnis, auch später noch einmal
 pub(super) struct Work<T>(Arc<Oven<T>>);
 struct Oven<T> {
     run: Mutex<Option<JoinHandle<T>>>,
@@ -27,7 +22,6 @@ impl<T: Default + Send + 'static> Work<T> {
         let run = std::thread::Builder::new().name(name.into()).spawn(work)?;
         Ok(Self(Arc::new(Oven { run: Mutex::new(Some(run)), out: OnceLock::new() })))
     }
-    /// Wartet, wenn sie noch nicht fertig ist
     pub fn get(&self) -> &T {
         self.0.out.get_or_init(|| {
             let run = self.0.run.lock().unwrap_or_else(PoisonError::into_inner).take();
@@ -36,7 +30,6 @@ impl<T: Default + Send + 'static> Work<T> {
     }
 }
 
-/// Alle Kacheln und ihr Inhalt. Solange keine dazukommt, teilen sich alle Stände einen
 pub(super) struct Shelf {
     keys: BTreeMap<(usize, (i32, i32)), u128>,
     nets: Vec<Stock>,
@@ -69,7 +62,6 @@ impl Nav {
             sky: self.sky.as_ref().map(|s| s.keep()),
         }
     }
-    /// Wasser fehlt hier: Es ändert sich in einer Runde nur um die Kamera, und das geht das Netz nichts an
     pub(crate) fn go_back(&mut self, k: &Mark) {
         if !self.shelf.get().is_some_and(|s| Arc::ptr_eq(s, &k.shelf)) {
             self.keys = k.shelf.keys.clone();

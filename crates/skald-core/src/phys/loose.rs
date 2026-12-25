@@ -1,4 +1,3 @@
-//! Lose Körper: aufstellen, anstoßen, versetzen, ihre Bewegung lesen. Weiche zählen dazu.
 use super::{Phys, V, g, layer::*, nature, pose, sane::*, shape, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
@@ -52,13 +51,11 @@ impl Phys {
             b.set_angvel(v(a), true);
         }
     }
-    /// Losen Körper versetzen. Seine Geschwindigkeit behält er nur mit `keep`.
     pub fn put(&mut self, id: u32, p: Vec3, q: Quat, keep: bool) {
         if !sound("a new place of", id, &[p]) || !sound_turn(q) {
             return;
         }
         let Some(h) = self.bodies.get(&id).copied() else { return };
-        // Wer fern wartet, macht sonst später mit dem Schwung von früher weiter
         self.free_far(h);
         if let Some(b) = self.w.bodies.get_mut(h) {
             b.set_position(pose(p, q), true);
@@ -68,7 +65,12 @@ impl Phys {
             }
         }
     }
-    /// Geschwindigkeit und Drehung eines losen Körpers, dazu seine Masse und ob er ruht
+    pub fn is_there(&self, id: u32) -> bool {
+        self.bodies.contains_key(&id) || self.fixed.contains_key(&id) || self.ruins.contains_key(&id)
+    }
+    pub fn sleeps(&self, id: u32) -> bool {
+        self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)).is_some_and(|b| b.is_sleeping())
+    }
     pub fn motion(&self, id: u32) -> Option<(Vec3, Vec3, f32, bool)> {
         if self.flesh.contains_key(&id) {
             return self.flesh_motion(id);

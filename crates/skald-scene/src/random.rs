@@ -1,7 +1,5 @@
-//! Zufall, der auf jedem Rechner gleich ausfällt.
 use serde::{Deserialize, Serialize};
 
-/// Kleiner, überall gleicher Zufallsgenerator.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Rng(pub u64);
 impl Rng {
@@ -19,7 +17,6 @@ impl Rng {
         a + (b - a) * self.f()
     }
 }
-/// Weiches Rauschen in der Ebene, 0..1
 pub(super) fn noise(x: f32, z: f32, seed: u64) -> f32 {
     let h = |i: i32, j: i32| Rng((i as u32 as u64) << 32 | (j as u32 as u64) ^ seed.wrapping_mul(977)).f();
     let (i, j) = (x.floor(), z.floor());

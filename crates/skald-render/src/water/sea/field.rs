@@ -1,25 +1,18 @@
-//! Dieselben Wellen wie auf der Karte, vom Prozessor gerechnet: zwei Felder von 128 × 128 Stellen, zwischen denen eine
-//! glatte Kurve läuft. Die Karte rechnet 256 × 256 aus derselben Liste, beide zeigen dieselbe Fläche.
 use super::wind::{BINS, Bin, ROUND, SEA_EDGE};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use std::f32::consts::{PI, TAU};
 
 const N: usize = 128;
-/// So oft wird das Teilchen gesucht, das gerade über einem Ort liegt
 const SEARCH: usize = 5;
 
-/// Zwei wirkliche Felder, die zusammen als eine komplexe Zahl durch die Rechnung gehen
 #[derive(Clone)]
 struct Pair(Vec<f32>, Vec<f32>);
 #[derive(Clone)]
 struct Layer {
     edge: f32,
-    /// Verschiebung in x und z
     side: Pair,
-    /// Höhe und wie schnell sie sich ändert
     rise: Pair,
-    /// Geschwindigkeit in x und z
     run: Pair,
 }
 #[derive(Clone)]
@@ -32,20 +25,19 @@ impl Default for Field {
     }
 }
 impl Field {
-    /// `turn`: Stelle im Umlauf von `ROUND` Sekunden, 0 bis 1
     pub fn fill(&mut self, bins: &[Bin], turn: f32, sharp: f32) {
         self.0[..].par_iter_mut().zip(bins.par_chunks(BINS * BINS)).for_each(|(l, b)| l.fill(b, turn, sharp));
     }
-    /// Verschiebung eines Teilchens, das in Ruhe bei `p` liegt
     pub fn offset(&self, p: Vec2) -> Vec3 {
         self.0.iter().fold(Vec3::ZERO, |o, l| o + Vec3::from(l.read([&l.side.0, &l.rise.0, &l.side.1], p)))
     }
-    /// Seine Geschwindigkeit
+    pub fn most(&self) -> f32 {
+        const PEAK: f32 = 1.25 * 1.25;
+        self.0.iter().map(|l| l.rise.0.iter().fold(0.0f32, |m, y| m.max(y.abs()))).sum::<f32>() * PEAK
+    }
     pub fn speed(&self, p: Vec2) -> Vec3 {
         self.0.iter().fold(Vec3::ZERO, |o, l| o + Vec3::from(l.read([&l.run.0, &l.rise.1, &l.run.1], p)))
     }
-    /// Höhe über dem Ort `p`, Bewegung des Wassers dort und die Richtung nach oben. `calm`: wie viel von den Wellen
-    /// über dem Grund einer Stelle übrig ist
     pub fn at(&self, p: Vec2, calm: impl Fn(Vec2) -> f32) -> (f32, Vec3, Vec3) {
         let (mut q, mut k) = (p, calm(p));
         for i in 0..SEARCH {
@@ -61,7 +53,6 @@ impl Field {
         let up = (b * k + Vec3::Z * E).cross(a * k + Vec3::X * E).normalize_or(Vec3::Y);
         (o.y * k, self.speed(q) * k, up)
     }
-    /// Höhe und waagrechte Geschwindigkeit an einer ruhenden Stelle, grob. Für viele Zellen auf einmal
     pub fn quick(&self, p: Vec2) -> (f32, Vec2) {
         let mut o = Vec3::ZERO;
         for l in &self.0 {
@@ -69,7 +60,6 @@ impl Field {
         }
         (o.x, Vec2::new(o.y, o.z))
     }
-    /// Wie sehr sich die Fläche hier staucht: hohe Werte heißen, dass ein Kamm bricht
     pub fn squeeze(&self, p: Vec2) -> f32 {
         let one = |l: &Layer| {
             let cell = l.edge / N as f32;
@@ -80,7 +70,6 @@ impl Field {
     }
 }
 
-/// Gewichte einer Kurve, die durch die Stützstellen läuft
 fn weights(f: f32) -> [f32; 4] {
     let (f2, f3) = (f * f, f * f * f);
     [2.0 * f2 - f3 - f, 3.0 * f3 - 5.0 * f2 + 2.0, 4.0 * f2 - 3.0 * f3 + f, f3 - f2].map(|v| v * 0.5)
@@ -90,7 +79,6 @@ fn wrap(v: i32) -> usize {
     v.rem_euclid(N as i32) as usize
 }
 impl Layer {
-    /// Werte mehrerer Felder zwischen 16 Stellen
     fn read<const K: usize>(&self, of: [&[f32]; K], p: Vec2) -> [f32; K] {
         let u = p * (N as f32 / self.edge);
         let c = u.floor();
@@ -106,7 +94,6 @@ impl Layer {
         }
         out
     }
-    /// Dasselbe zwischen vier Stellen
     fn near<const K: usize>(&self, of: [&[f32]; K], p: Vec2) -> [f32; K] {
         let u = p * (N as f32 / self.edge);
         let c = u.floor();
@@ -134,14 +121,12 @@ impl Layer {
                 let k = Vec2::new(i as f32 - half, j as f32 - half) * dk;
                 let u = k / k.length();
                 let (s, c) = ((p.turns * turn).fract() * TAU).sin_cos();
-                // Die Welle, die entlang k läuft, und das Spiegelbild der entgegengesetzten: So bleibt alles reell
                 let a = [p.wave[0] * c + p.wave[1] * s, p.wave[1] * c - p.wave[0] * s];
                 let b = [q.wave[0] * c + q.wave[1] * s, q.wave[0] * s - q.wave[1] * c];
                 let h = [a[0] + b[0], a[1] + b[1]];
                 let w = p.turns * beat;
                 let v = [(a[1] - b[1]) * w, (b[0] - a[0]) * w];
                 let at = (j + N - BINS / 2) % N * N + (i + N - BINS / 2) % N;
-                // Zur Seite geht alles eine Viertelwelle später: die Kämme laufen zusammen
                 let turned = |h: [f32; 2], k: f32| [-h[1] * u.x * k - h[0] * u.y * k, h[0] * u.x * k - h[1] * u.y * k];
                 let (side, run) = (turned(h, sharp), turned(v, 1.0));
                 (self.side.0[at], self.side.1[at]) = (side[0], side[1]);
@@ -153,7 +138,6 @@ impl Layer {
     }
 }
 impl Pair {
-    /// Aus dem Frequenzraum zurück. Danach stehen die Werte spaltenweise: erst x, dann z
     fn back(&mut self) {
         self.columns();
         for v in [&mut self.0, &mut self.1] {
@@ -165,7 +149,6 @@ impl Pair {
         }
         self.columns();
     }
-    /// Jede Spalte zurückverwandeln. Jede Stufe verknüpft ganze Zeilen, so rechnet der Prozessor viele auf einmal
     fn columns(&mut self) {
         let Self(re, im) = self;
         for j in 0..N {
@@ -194,7 +177,6 @@ impl Pair {
         }
     }
 }
-/// Die Zeilen `a` und `b`, `a` liegt davor
 fn rows(v: &mut [f32], a: usize, b: usize) -> (&mut [f32], &mut [f32]) {
     let (x, y) = v.split_at_mut(b * N);
     (&mut x[a * N..(a + 1) * N], &mut y[..N])
@@ -210,7 +192,6 @@ mod tests {
         f.fill(&s.bins, 0.37, 0.85);
         (s, f)
     }
-    /// Verschiebung aus der Definition: Welle für Welle zusammengezählt, ohne schnelle Rückrechnung
     fn slow(s: &Start, turn: f32, p: Vec2) -> Vec3 {
         let mut o = Vec3::ZERO;
         for (i, b) in s.bins.iter().enumerate().filter(|b| b.1.wave != [0.0; 2]) {
@@ -240,7 +221,6 @@ mod tests {
         let o = f.offset(q);
         let (y, _, up) = f.at(q + Vec2::new(o.x, o.z), |_| 1.0);
         assert!((y - o.y).abs() < 0.02 * s.height && up.y > 0.7, "{y} {o} {up}");
-        // Über flachem Grund bleibt weniger davon
         assert!(f.at(q, |_| 0.0).0 == 0.0);
     }
     #[test]

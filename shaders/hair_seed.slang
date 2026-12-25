@@ -1,7 +1,5 @@
-// Haare pflanzen, einmal je Figur und Material: erst jedem seine Wurzel, dann in Stücken seine drei Führungen.
 #include "hair_types.slang"
 
-/// Erstes Dreieck, bis zu dem mehr als so viel Fläche liegt
 uint tri_at(Hair* h, float want) {
     uint lo = 0, hi = h->tris - 1;
     while (lo < hi) {
@@ -11,7 +9,6 @@ uint tri_at(Hair* h, float want) {
     }
     return lo;
 }
-/// Weg zur Mitte der nächsten Strähne. Die Mitten liegen zufällig versetzt in einem Raster
 float3 lock_of(float3 p, float3 n, float size) {
     float3 c = p / size, cell = floor(c), best = 0;
     float near = 1e9;
@@ -33,7 +30,6 @@ void hair_seed(uint3 id: SV_DispatchThreadID) {
     Hair* h = pc.all + pc.n;
     uint i = id.x;
     if (i >= h->grown) return;
-    // Goldener Schnitt: Jeder Anfang der Liste verteilt sich gleichmäßig über die Fläche
     float u = float(i * 2654435769u >> 8) / 16777216.0;
     Strand s = {};
     s.tri = tri_at(h, u * h->sums[h->tris - 1]);
@@ -56,7 +52,6 @@ void hair_seed(uint3 id: SV_DispatchThreadID) {
     if (i < h->guides) h->spots[i] = float4(t.p, asfloat(pack_n(n)));
 }
 
-/// Die drei nächsten Führungen. Die vierte bestimmt, wo ihr Einfluss endet: So springt nirgends etwas
 [shader("compute")] [numthreads(64, 1, 1)]
 void hair_bind(uint3 id: SV_DispatchThreadID) {
     Hair* h = pc.all + pc.n;
@@ -71,7 +66,6 @@ void hair_bind(uint3 id: SV_DispatchThreadID) {
     for (uint k = 0; k < h->guides; k++) {
         float4 g = h->spots[k];
         float3 d = g.xyz - t.p;
-        // Was auf der anderen Seite eines Ohrs wächst, zählt als weit weg
         float l = dot(d, d) * (3 - 2 * dot(n, unpack_n(asuint(g.w))));
         if (l < far.x) {
             far = float4(l, far.xyz);

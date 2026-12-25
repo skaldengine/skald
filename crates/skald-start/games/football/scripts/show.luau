@@ -109,7 +109,7 @@ net.on("heard", function(_, what, pos, k)
         audio:play("hit", { pos = pos, vol = (0.2 + 0.6 * k) * loud, pitch = 0.7, range = 60 })
     elseif what == "tackle" then
         audio:play("slide", { pos = pos, vol = 0.5 * loud, range = 50 })
-        fx:burst({ kind = "staub", pos = pos, count = 10, spread = 1.2, size = 0.12, grow = 2, life = 0.6,
+        fx:burst({ kind = "dust", pos = pos, count = 10, spread = 1.2, size = 0.12, grow = 2, life = 0.6,
             color = { 0.10, 0.12, 0.05, 0.5 } })
     elseif what == "save" then
         audio:play("ball", { pos = pos, vol = 0.8 * loud, pitch = 0.8, range = 60 })

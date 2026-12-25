@@ -1,13 +1,10 @@
--- Möglichkeiten, die ohne andere keinen Sinn haben: in die Flanke gehen, weichen und sammeln, Hilfe holen, begleiten
 local spots = require("skald/ai/spots")
 local tactics = require("skald/ai/tactics")
 local M = {}
 
--- Winkel, von vorn gesehen, unter dem er jetzt zum Gegner steht
 function M.angle(me) return wrap(yaw_to(me.foe.pos, me.e.pos) - (me.front or 0)) end
 local angle = M.angle
 
--- Außen herum, statt von vorn. Nur wer die Aufgabe "flank" hat, siehe skald/ai/tactics
 function M.flank(o)
     o = o or {}
     local from, to = (o.range or { 3, 7 })[1], (o.range or { 3, 7 })[2]
@@ -31,7 +28,6 @@ function M.flank(o)
                 if not p or not me:reach(p, { speed = o.speed or 4.2, near = 0.7 }, 3) then
                     tries += 1
                     if tries > 2 then
-                        -- Da ist kein Weg herum: Dann eben von hier
                         me.role, me.task = "press", "finds no way around"
                         return
                     end
@@ -46,7 +42,6 @@ function M.flank(o)
     }
 end
 
--- Der Trupp ist geschlagen: zum Sammelpunkt, dort umdrehen und warten
 function M.fall_back(o)
     o = o or {}
     return {
@@ -62,7 +57,6 @@ function M.fall_back(o)
             local lead = s:lead()
             local to = s.o.rally or (lead and lead.home) or me.home
             me:reach(to, { speed = o.speed or 4.6, near = rand(1, 2.5) }, 15)
-            -- Ab hier muss ihn niemand mehr decken, und er selbst auch niemanden
             me.back = s.broken
             while me.foe and s.broken do
                 me:turn_to(me.foe.pos, 220)
@@ -72,7 +66,6 @@ function M.fall_back(o)
     }
 end
 
--- Allein gegen jemanden: erst zur Glocke. Ein Ort der Art `at` ruft jeden der Mannschaft in `loud` Metern
 function M.fetch_help(o)
     o = o or {}
     local kind = o.at or "alarm"
@@ -105,7 +98,6 @@ function M.fetch_help(o)
     }
 end
 
--- Bei jemandem bleiben. who: Ding, Name oder "leader". Ohne right und back hat im Trupp jeder seinen Platz
 function M.follow(o)
     o = o or {}
     local function whom(me)

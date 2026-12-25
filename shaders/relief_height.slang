@@ -1,20 +1,15 @@
-// Höhe eines Reliefs an einer Stelle: dieselben Lagen, Drehungen und Übergänge wie in der Farbe, sonst säße der Buckel
-// neben dem Stein. Rechnet je Ecke, nicht je Bildpunkt.
 #pragma once
 #include "cluster.slang"
 #include "material_hex.slang"
 #include "material_layers.slang"
 #include "noise.slang"
 
-/// So groß sollen die kleinen Dreiecke im Bild werden, gemessen am erlaubten Fehler: gut sieben Bildpunkte
 static const float DICE_PX = 4.5;
 
-/// Höhe einer Lage. foot: Kantenlänge eines Bildpunkts an dieser Stelle. how: P_FREE achtet auf `hex`
 float layer_height(Layer l, float2 uv, float foot, uint how = 0) {
     float level = log2(max(foot * l.tile * tex_size(l.base) * DICE_PX * .3, 1));
     if ((how & P_FREE) == 0 || l.hex < 0)
         return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv, level).a;
-    // Wie hex_surf. Ein Würfel je Bildpunkt wie in hex_pick hieße hier Zacken, deshalb mischen auch Gegenstände
     Hex a, b;
     hex_cells(uv, l.hex, a, b);
     float wa = a.w * a.w, wb = b.w * b.w, t = smoothstep(.02, .98, wb / max(wa + wb, 1e-5));
@@ -23,7 +18,6 @@ float layer_height(Layer l, float2 uv, float foot, uint how = 0) {
     float q = T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, mul(b.r, uv) + b.at, level).a;
     return lerp(p, q, height_blend(p, q, t, 4));
 }
-/// Dasselbe ohne UV, wie `biplanar`
 float layer_height(Layer l, float3 p, float3 n, float foot, uint how) {
     float3 a = abs(n);
     int3 ma = a.x > a.y && a.x > a.z ? int3(0, 1, 2) : a.y > a.z ? int3(1, 0, 2) : int3(2, 0, 1);
@@ -45,7 +39,6 @@ float layer_height(Layer l, float3 p, float3 n, float foot, uint how) {
     w = max(float2(s + w.x * 2, t + w.y * 2) - max(s + w.x * 2, t + w.y * 2) + .25, 0);
     return (s * w.x + t * w.y) / (w.x + w.y);
 }
-/// Boden: dieselben Lagen und Übergänge wie in `ground`
 float ground_height(Frame* f, Material* m, float3 place, float3 n, float4 color, float foot) {
     float h = layer_height(m->a, place.xz * m->a.tile, foot, P_FREE), o = h * m->a.relief;
     if (color.g > .01) {
@@ -54,7 +47,6 @@ float ground_height(Frame* f, Material* m, float3 place, float3 n, float4 color,
         o = lerp(o, q * m->b.relief, k);
         h = lerp(h, q, k);
     }
-    // Von oben projiziert zieht sich die Höhe am Hang zu Streifen
     o *= smoothstep(.74, .93, n.y);
     float steep = m->c.tile > 0 ? smoothstep(.86, .60, n.y + (fbm3(place * .55, 3) - .5) * .22) : 0;
     if (steep > .01) {
@@ -63,9 +55,7 @@ float ground_height(Frame* f, Material* m, float3 place, float3 n, float4 color,
     }
     return o;
 }
-/// Gegenstände: wie `object_base` und `object_second`
 float object_height(Material* m, Point p, float4 color, float foot) {
-    // Ohne UV steht das Bild auf jeder Wand aufrecht, siehe `project`
     uint how = P_FREE | P_UPRIGHT;
     float h = (m->flags & M_UV_A) != 0 ? layer_height(m->a, p.uv * m->a.tile, foot)
                                        : layer_height(m->a, p.pos, normalize(p.normal), foot, how);

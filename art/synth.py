@@ -1,6 +1,3 @@
-"""Klänge rechnen: Rauschen, Filter, Hüllkurven, Mischen, Hall und Speichern. R ist der Würfel für alle Klänge.
-Wer woandershin speichert, setzt synth.OUT"""
-
 import os
 from pathlib import Path
 
@@ -41,7 +38,6 @@ def hp(x, f, o=2):
 
 
 def env(s, a, d, p=1.0):
-    """Anstieg a Sekunden, danach exponentiell mit Zeitkonstante d"""
     x = t(s)
     e = np.exp(-np.maximum(x - a, 0) / d)
     return np.where(x < a, (x / max(a, 1e-4)) ** p, e) * np.minimum(1, (s - x) / 0.01).clip(0, 1)
@@ -69,14 +65,12 @@ def add(dst, x, at, g=1.0):
 
 
 def addw(dst, x, at, g=1.0):
-    """Wie add, aber über das Ende hinaus wieder an den Anfang: ergibt nahtlose Schleifen"""
     i = (n(at) + np.arange(len(x))) % len(dst)
     np.add.at(dst, i, x * g)
     return dst
 
 
 def sweep(x, f, q=1.2, block=256):
-    """Bandpass mit wandernder Mittenfrequenz (Zustandsfilter)"""
     lo = bd = 0.0
     y = np.empty_like(x)
     f = np.broadcast_to(f, x.shape)
@@ -145,7 +139,6 @@ def save(name, x, peak=0.89, trim=True):
     x = x / np.abs(x).max() * peak
     OUT.mkdir(parents=True, exist_ok=True)
     d = R.uniform(-1, 1, x.shape) / 32768
-    # Neben die Datei schreiben und umbenennen: eine zweite Verknüpfung auf den alten Klang behält ihren Inhalt
     neben = OUT / f"{name}.wav.tmp"
     wavfile.write(neben, SR, ((x + d) * 32767).clip(-32768, 32767).astype(np.int16))
     os.replace(neben, OUT / f"{name}.wav")

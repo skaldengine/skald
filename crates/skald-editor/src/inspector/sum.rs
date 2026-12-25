@@ -1,11 +1,8 @@
-//! Rechnen im Zahlenfeld: `*2`, `+0.5`, `-=1`, `x/3 + 1`. `5..10` verteilt zufällig, `0->10` in gleichen Schritten.
 use crate::dice::Dice;
 
-/// Eine Zahl und sonst nichts. Mit einem Plus davor wird gerechnet
 pub fn plain(t: &str, unit: &str) -> Option<f64> {
     number(&clean(t, unit))
 }
-/// Neuer Wert je Ding, `None`: nicht zu verstehen
 pub fn apply(t: &str, unit: &str, vals: &[f64], seed: u64) -> Option<Vec<f64>> {
     let t = clean(t, unit);
     if let Some(v) = number(&t) {
@@ -53,7 +50,6 @@ fn clean(t: &str, unit: &str) -> String {
 fn number(t: &str) -> Option<f64> {
     t.parse().ok().filter(|v: &f64| v.is_finite() && !t.starts_with('+'))
 }
-/// Drei Stellen feiner als die Spanne, mehr liest niemand
 fn neat(v: f64, span: f64) -> f64 {
     let step = 10f64.powf(span.abs().max(1e-6).log10().floor() - 3.0);
     (v / step).round() * step
@@ -66,7 +62,6 @@ fn eval(t: &str, x: f64) -> Option<f64> {
 struct Read<'a> {
     t: &'a [u8],
     at: usize,
-    /// Der alte Wert
     x: f64,
 }
 impl Read<'_> {
@@ -119,7 +114,6 @@ impl Read<'_> {
         self.peek()?;
         let from = self.at;
         while let Some(c) = self.t.get(self.at) {
-            // `1e-3` ist eine einzige Zahl
             let power = self.at > from && matches!(c, b'+' | b'-') && self.t[self.at - 1] == b'e';
             if !(c.is_ascii_digit() || matches!(c, b'.' | b'e') || power) {
                 break;

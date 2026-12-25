@@ -1,4 +1,3 @@
-//! Was ein Zug mit der Maus aus einem Wert macht: verschieben, drehen, zielen, beugen.
 use super::grips::Grip;
 use crate::{inspector::value::tidy, lens::Lens};
 use egui::Vec2;
@@ -6,32 +5,22 @@ use glam::{EulerRot, Quat, Vec3};
 use serde_json::Value;
 use skald_core::scene::quat_deg;
 
-/// Was ein Griff tut
 #[derive(Clone, Copy, Debug)]
 pub enum Act {
-    /// Ort in den Achsen, die so liegen
     Move(Quat),
-    /// Winkel [drehen, neigen, rollen] gegenüber dem Teil, an dem es hängt
     Turn(Quat),
-    /// Richtung von hier aus
     Aim(Vec3),
-    /// Eine Zahl, oder die mit dieser Nummer: ein halbes Grad je Punkt in diese Richtung im Bild
     Bend(Option<usize>, Vec2),
-    /// Eine Zahl, die nach dieser Seite der Figur wächst
     Side(usize, Vec3),
-    /// Eine Länge in diese Richtung der Welt
     Along(usize, Vec3),
 }
-/// Ein Zug: Er rechnet immer vom ersten Wert aus, sonst sammelt sich Gerundetes
 #[derive(Clone, Debug)]
 pub struct Pull {
     act: Act,
     at: Vec3,
     from: Vec<f64>,
-    /// Weg der Maus, ohne und mit der Umschalttaste
     flat: Vec2,
     deep: Vec2,
-    /// Nur nach oben, unter dem Boden ist nichts
     foot: bool,
 }
 impl Pull {
@@ -47,7 +36,6 @@ impl Pull {
     pub fn moved(&mut self, by: Vec2, deep: bool) {
         if deep { self.deep += by } else { self.flat += by }
     }
-    /// So weit rückt die Stelle in der Welt
     fn way(&self, l: &Lens) -> Vec3 {
         l.pull(self.at, self.flat, false) + l.pull(self.at, self.deep, true)
     }
@@ -55,7 +43,6 @@ impl Pull {
         let n = |i: usize| self.from.get(i).copied().unwrap_or(0.0) as f32;
         Vec3::new(n(0), n(1), n(2))
     }
-    /// Neuer Wert. `u`: Meter in der Welt je Meter in der Haltung
     pub fn value(&self, l: &Lens, u: f32) -> Value {
         let mut out = self.from.clone();
         let mut set = |v: Vec3, fine: f64| {
@@ -104,12 +91,10 @@ fn num(v: &Value) -> f64 {
 fn near(x: f64, fine: f64) -> f64 {
     (x * fine).round() / fine
 }
-/// Umkehrung von `quat_deg`
 pub fn degrees(q: Quat) -> Vec3 {
     let (y, x, z) = q.to_euler(EulerRot::YXZ);
     Vec3::new(y, x, z).map(f32::to_degrees)
 }
-/// Wie es im Text steht
 pub fn text(v: &Value) -> String {
     match v.as_array() {
         Some(a) => a.iter().map(|x| x.to_string()).collect::<Vec<_>>().join("  "),
@@ -125,7 +110,6 @@ mod tests {
     use serde_json::json;
 
     fn lens() -> Lens {
-        // Von hinten gesehen ist rechts im Bild auch rechts an der Figur
         let v = View { pos: Vec3::new(0.0, 1.0, 4.0), target: Vec3::Y, fov: 28.0 };
         Lens::new(v, Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 400.0)))
     }

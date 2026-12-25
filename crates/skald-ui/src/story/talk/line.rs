@@ -1,4 +1,3 @@
-//! Eine Zeile zerlegen: Einrückung, Kommentar, Kennzeichen am Ende, Sprecher, Stimmung.
 use anyhow::{Result, bail, ensure};
 use std::collections::BTreeMap;
 
@@ -9,7 +8,6 @@ pub struct Raw<'a> {
     pub indent: usize,
     pub text: &'a str,
 }
-/// Zeilen ohne Leeres und Kommentare
 pub fn split(t: &str) -> Result<Vec<Raw<'_>>> {
     let mut out = vec![];
     for (i, l) in t.lines().enumerate() {
@@ -23,7 +21,6 @@ pub fn split(t: &str) -> Result<Vec<Raw<'_>>> {
     }
     Ok(out)
 }
-/// `//` beginnt einen Kommentar, außer in Adressen wie `https://`
 fn comment(l: &str) -> &str {
     let mut from = 0;
     while let Some(k) = l[from..].find("//").map(|k| k + from) {
@@ -34,7 +31,6 @@ fn comment(l: &str) -> &str {
     }
     l
 }
-/// Kennzeichen vom Ende abtrennen: `Text #cam:close #cut`
 pub fn tags(l: &str) -> Result<(&str, Tags)> {
     let (mut rest, mut out) = (l.trim_end(), Tags::new());
     while let Some(k) = rest.rfind('#') {
@@ -54,10 +50,8 @@ pub fn tags(l: &str) -> Result<(&str, Tags)> {
     }
     Ok((rest, out))
 }
-/// Kennzeichen, die `skald/dialogue` versteht
 const KNOWN: [&str; 11] = ["id", "voice", "cam", "anim", "look", "cut", "time", "note", "sound", "event", "hold"];
 
-/// `Mara (müde, nah): Text` → Kennung, Stimmungen, Text. `None`, wenn die Zeile keinen Sprecher hat
 pub fn speaker<'a>(l: &'a str, cast: &[String]) -> Result<Option<(String, Vec<String>, &'a str)>> {
     let Some((head, text)) = l.split_once(':') else { return Ok(None) };
     let (name, moods) = match head.split_once('(') {
@@ -73,7 +67,6 @@ pub fn speaker<'a>(l: &'a str, cast: &[String]) -> Result<Option<(String, Vec<St
     }
     let id = name.to_lowercase().replace([' ', '-', '\''], "_");
     let Some(id) = cast.iter().find(|c| c.to_lowercase() == id) else {
-        // Ein Erzähler darf Doppelpunkte benutzen, nur nicht gleich nach einem einzelnen Wort
         if name.contains(' ') && moods.is_empty() {
             return Ok(None);
         }
@@ -81,7 +74,6 @@ pub fn speaker<'a>(l: &'a str, cast: &[String]) -> Result<Option<(String, Vec<St
     };
     Ok(Some((id.clone(), moods, text.trim())))
 }
-/// `{bedingung} Rest`
 pub fn condition(l: &str) -> Result<(Option<String>, &str)> {
     let Some(r) = l.strip_prefix('{') else { return Ok((None, l)) };
     let mut deep = 1;

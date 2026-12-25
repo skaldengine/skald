@@ -1,21 +1,17 @@
-//! Ein Weg aus dichten Punkten: Ort, Richtung und wie schnell er sich fahren lässt.
 use glam::{Vec2, Vec3, Vec3Swizzles};
 
-/// So viel Querbeschleunigung mutet einer seinen Mitfahrern zu, und so bremst er vor einer Kurve, m/s²
 const SIDE: f32 = 2.4;
 const CALM: f32 = 1.8;
 
 #[derive(Clone, Debug, Default)]
 pub struct Path {
     pub points: Vec<Vec3>,
-    /// Richtung an jedem Punkt, Meter bis dorthin und das höchste Tempo
     dirs: Vec<Vec3>,
     along: Vec<f32>,
     most: Vec<f32>,
     pub len: f32,
 }
 impl Path {
-    /// `speed`: erlaubtes Tempo, m/s. `tail`: Schneller darf er am Ende nicht sein
     pub fn new(points: Vec<Vec3>, speed: f32, tail: f32) -> Self {
         let mut p: Vec<Vec3> = Vec::with_capacity(points.len());
         for q in points {
@@ -57,7 +53,6 @@ impl Path {
         let k = (s - self.along[i]) / (self.along[i + 1] - self.along[i]).max(1e-5);
         (i, k)
     }
-    /// Ort und Richtung nach `s` Metern. Davor und dahinter geht es gerade weiter
     pub fn at(&self, s: f32) -> (Vec3, Vec3) {
         let (i, k) = self.part(s);
         let pos = self.points[i].lerp(self.points[i + 1], k);
@@ -67,7 +62,6 @@ impl Path {
         let (i, k) = self.part(s);
         self.most[i] + (self.most[i + 1] - self.most[i]) * k.clamp(0.0, 1.0)
     }
-    /// Meter vom Anfang und Abstand in der Ebene zur nächsten Stelle
     pub fn nearest(&self, p: Vec2) -> (f32, f32) {
         let mut best = (0.0, f32::MAX);
         for (i, w) in self.points.windows(2).enumerate() {
@@ -80,7 +74,6 @@ impl Path {
         }
         best
     }
-    /// Punkte in diesem Abstand, für Vergleiche mit anderen Wegen
     pub fn every(&self, step: f32) -> impl Iterator<Item = (f32, Vec3)> + '_ {
         let n = (self.len / step).ceil().max(1.0) as usize;
         (0..=n).map(move |i| {
@@ -89,7 +82,6 @@ impl Path {
         })
     }
 }
-/// Rechts von einer Richtung, in der Ebene
 pub(super) fn right(d: Vec3) -> Vec3 {
     Vec3::new(-d.z, 0.0, d.x).normalize_or(Vec3::X)
 }

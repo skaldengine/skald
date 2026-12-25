@@ -1,12 +1,8 @@
--- Fertige Figuren: Wache, Nahkämpfer, Schütze, Tier, Rudel, Bewohner, Händler, Boss, Begleiter. Jede ist nur eine
--- Liste aus `parts` mit guten Zahlen. `o.options` und `o.fight` ergänzen eigene Möglichkeiten, `o.drop` nimmt welche
--- weg.
 local squad = require("skald/ai/squad")
 local parts = require("skald/ai/parts")
 local frame = require("skald/ai/frame")
 local M = { boss = require("skald/ai/boss"), companion = require("skald/ai/companion") }
 
--- Angaben, die gelten, wenn nichts anderes dasteht
 local function with(o, more)
     local out = table.clone(more)
     for k, v in o do
@@ -15,23 +11,19 @@ local function with(o, more)
     return out
 end
 
--- o: { team, route = {…} oder post, yaw, hp, attacks = {…}, squad, speed }
 function M.melee(e, o)
     local fight = frame.fight(frame.blades(o), o)
     local list = { frame.duty(o), parts.investigate(), parts.search(), parts.fall_back(), fight }
     return frame.base(e, o, "melee", { fov = 130, range = 26 }, list)
 end
 
--- Wie ein Nahkämpfer. Mit help = "alarm" läuft er allein erst zur Glocke
 function M.guard(e, o)
     local me = M.melee(e, o)
     me.kind = "guard"
     return me
 end
 
--- o: { arrow = Modell, bow = { clip, damage, speed, from, range = {8, 30}, every = {2, 3.5} }, stay, cover, duck }
 function M.archer(e, o)
-    -- Wer sich versteckt, sieht ihn eine Weile nicht und weiß doch, wo er ist
     if o.cover then o = with(o, { lose = 9 }) end
     local list = {
         frame.duty(o),
@@ -47,7 +39,6 @@ end
 
 local NOSE = { fov = 200, range = 20, hear = 1.6, close = 3 }
 
--- Tier: lauert, weicht zurück, flieht verletzt. o: { attacks, home, roam = 14, brave = 0.35 }
 function M.beast(e, o)
     local far = frame.longest(o.attacks)
     local speed = o.speed or 6
@@ -64,8 +55,6 @@ function M.beast(e, o)
     })
 end
 
--- Rudel, jedes mit eigenem `squad`: Der Erste führt, die anderen ziehen mit. Die Beute wird eingekreist, und zuerst
--- schnappt zu, wer hinter ihr steht
 function M.pack(e, o)
     local tactics = { morale = 0.4, flankers = 0, regroup = 10 }
     o = with(o, { squad = "pack" })
@@ -75,7 +64,6 @@ function M.pack(e, o)
     local ring = o.ring or { far + 1, far + 3.5 }
     local rush = parts.close_in({ reach = far * 0.9, speed = speed, walk = 3, walk_below = 3 })
     local want = rush.want
-    -- Im Ring wartet jeder, bis er dran ist
     rush.want = function(me)
         if parts.foe_dist(me) > ring[2] + 3 then return want(me) end
         if time.now < (me.rest or 0) then return 0, "catches its breath" end
@@ -106,7 +94,6 @@ end
 
 local MILD = { fov = 150, range = 16, quick = 0.8 }
 
--- Bewohner: Tageslauf, Angst. o: { plan = { {6, "work"}, … }, safe = "home", social, shelter, wary, spread }
 function M.civilian(e, o)
     local plan = o.plan or { { 0, "talk" } }
     local list = { parts.routine(plan), parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed, call = o.call }) }
@@ -114,14 +101,11 @@ function M.civilian(e, o)
     if (o.shelter or "") ~= "" then table.insert(list, parts.take_shelter({ shelter = o.shelter })) end
     if o.wary and o.wary > 0 then table.insert(list, parts.keep_away({ far = o.wary })) end
     local me = frame.base(e, o, "civilian", MILD, list)
-    -- Nicht alle gehen zur selben Minute los, aber jeder jeden Tag zu seiner
     me.plan, me.late = plan, (e.id * 37 % 101 / 100 - 0.5) * (o.spread or 0)
     me.walks, me.greets = 1.3, o.lines ~= nil and o.lines.greet ~= nil
     return me
 end
 
--- Dorfbewohner: redet unterwegs, stellt sich unter, hält sich aus Kämpfen heraus, merkt sich Diebe. Sparsam genug für
--- Hunderte
 function M.villager(e, o)
     local usual = { social = 0.3, shelter = "shelter", wary = 14, spread = 0.6, law = 60, every = 0.5 }
     local me = M.civilian(e, with(o, usual))
@@ -129,9 +113,6 @@ function M.villager(e, o)
     return me
 end
 
--- Händler: steht zu den Öffnungszeiten am Stand, begrüßt, wer kommt, und ruft um Hilfe, wenn es gefährlich wird
--- o: { stall = "trade", open = {8, 19}, greet = 3.5, lines = {…}, refuses = -0.5, plan (nach Ladenschluss), safe,
--- call = 30 }
 function M.trader(e, o)
     local flee = parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed, call = o.call or 30 })
     local free = if o.plan then parts.routine(o.plan) else parts.post(nil, o.yaw)
@@ -140,7 +121,6 @@ function M.trader(e, o)
     return me
 end
 
--- Aus dem Nichts: nur was in `options` und `fight` steht
 function M.mind(e, o) return frame.base(e, o, "mind", {}, {}) end
 
 return M

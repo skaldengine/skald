@@ -1,6 +1,3 @@
--- Händler aus shops/<id>.toml: Vorrat, Preise, Geld des Händlers. shop.open("mara") zeigt die Seite.
--- Stand in store._shops: { [id] = { left = { [ding] = zahl }, purse = zahl, since = gespielte sekunden } }.
--- Der Vorrat gehört allen Spielern gemeinsam, bezahlt wird aus der Tasche, um die es gerade geht (skald/whose).
 local logic = require("skald/logic")
 local bag = require("skald/bag")
 local save = require("skald/save")
@@ -21,7 +18,6 @@ function S.money(id)
     return shop(id).money or bag.rules.money
         or error(`shops/{id}.toml: say with money = "…" what one pays with, or write it into bag.toml`, 3)
 end
--- Der Stand, nach `restock` Sekunden wieder voll
 local function now(id)
     local d, s = shop(id), state[id]
     if not s or d.restock > 0 and save.played - s.since > d.restock then
@@ -41,19 +37,16 @@ local function entry(id, item)
     end
     return nil
 end
--- Was der Spieler für eines zahlt
 function S.price(id, item)
     local e = entry(id, item)
     return if e and e.price then e.price else math.max(math.ceil(bag.item(item).value * shop(id).sells - 1e-4), 1)
 end
--- Was er dafür bekommt: nie mehr, als es ihn wieder kosten würde. nil = der Händler will es nicht
 function S.pays(id, item)
     local d, i = shop(id), bag.item(item)
     if d.buys <= 0 or i.value <= 0 or i.key or item == S.money(id) then return nil end
     if #d.kinds > 0 and not table.find(d.kinds, i.kind) then return nil end
     return math.min(math.floor(i.value * d.buys + 1e-4), S.price(id, item))
 end
--- { id, name, count (nil = unbegrenzt), price }: erst, was in der Datei steht, dann, was der Spieler verkauft hat
 function S.stock(id)
     local out, s, seen = {}, now(id), {}
     local function add(item, count)
@@ -112,7 +105,6 @@ function S.sell(id, item, n)
     p:take(item, n)
     if each > 0 then p:give(money, each * n) end
     local e = entry(id, item)
-    -- Was er unbegrenzt hat, zählt niemand
     if not e or e.count then s.left[item] = (s.left[item] or 0) + n end
     if s.purse then s.purse -= each * n end
     put()

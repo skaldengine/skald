@@ -109,7 +109,7 @@ Most of them stand in [AGENTS.md](AGENTS.md) too, and the first is checked by a 
 - **Numbers belong into TOML, logic into scripts.** Unknown keys are errors.
 - **Randomness and time come from the engine** (`rand`, `time.now`, `wait`), so that a recording plays the same again. Nothing in a step of the game may depend on the clock of the computer or on the order of threads.
 - **Messages say what is wrong and how to fix it**, in one plain English sentence. A list of what would have been right helps more than the word *invalid*.
-- **Program output and documentation are English, comments in the source are German.** English comments are fine if you do not speak German.
+- **Everything is English, and the code has no comments.** Say it with names. What the code cannot show, a measured value or a reason, belongs into `docs/en/internals/`. `scripts/check_size.py` checks both.
 - **The server stays small.** Below `crates/skald-server` there is no window, no sound and no gamepad.
 - **A new thing comes with its page.** Who adds a key, a function or a command describes it in `docs/en/`.
 - **A new thing costs nothing while it is not used**, neither time nor memory.
@@ -146,7 +146,7 @@ Whoever may push to the repository can let GitHub build and test, without a comp
 
 | What you do | What runs | Workflow |
 |---|---|---|
-| Push a branch `ci-<topic>` | **Fast**, on Linux: format, sizes of files, compiling, the tests of every crate that is changed or depends on a changed one, shaders if they are concerned. A new push cancels the run before | `fast.yml` |
+| Push a branch `ci-<topic>` | **Fast**, on Linux with an ARM processor: format, sizes of files, the links of the website, a first look of the compiler that ends the run after a few minutes if there is a mistake, the tests of every crate that is changed or depends on a changed one, shaders if they are concerned. A new push cancels the run before | `fast.yml` |
 | Push a branch `full-<topic>`, open a pull request, or push to `main` | **Full**: every test on Windows and on Linux, all shaders, the [guides](#change-the-documentation) followed to the letter, and on Windows the engine is packed and a game is made, checked and played with it outside of the repository | `full.yml` |
 | Nothing, once a night | **Packages**: the finished engine and the servers for Windows and Linux, each tried out. If all is green, the full run too, they become the prerelease [`nightly`](https://github.com/skaldengine/skald/releases/tag/nightly). Nothing runs if nothing has changed | `packages.yml` |
 | `gh workflow run full.yml --ref BRANCH`, also with `packages.yml` | The same by hand. Only `main` becomes a nightly | |
@@ -158,13 +158,15 @@ Begin with `ci-`. Take `full-` when a change is done, or when it concerns Window
 
 ```sh
 gh run list --branch ci-mytopic          # the number of the run
-gh run watch NUMBER --exit-status        # wait for it
+gh run watch NUMBER --exit-status --interval 120   # wait for it, not more often: all share 5000 requests an hour
 gh run view NUMBER --log-failed          # only what failed
 ```
 
 If *Format* failed, run `cargo fmt --all`. If only the full run fails, look whether it is the job on Windows: paths, line ends and open files behave differently there.
 
-**Why it is fast.** The full run of `main` keeps its compiled tests, and the runs of all branches begin with them. Cargo takes a file for changed when it is newer than the build, and on GitHub every file is new. `scripts/ci/stamp.py` therefore gives each file whose content is still the same an old date, and only changed crates and those that depend on them are compiled again. They also keep what the compiler needs to build only the changed functions of a crate. The profile `fast` in `Cargo.toml` is `release` without debug information. `skald-read` is always among the tested crates: its tests ask a crate of others for more than the engine does, and without it Cargo would build that crate once more. A new version of Rust or a changed `Cargo.lock` makes the first run after it slow.
+**Why it is fast.** After every push to `main` the workflow `cache.yml` compiles all tests and keeps them, and the fast runs of all branches begin with them. The less your branch lags behind `main`, the less is compiled: merge `main` into it now and then. Cargo takes a file for changed when it is newer than the build, and on GitHub every file is new. `scripts/ci/stamp.py` therefore gives each file whose content is still the same an old date, and only changed crates and those that depend on them are compiled again. The kept files also hold what the compiler needs to build only the changed functions of a crate. The profile `fast` in `Cargo.toml` is `release` without debug information. `skald-read` is always among the tested crates: its tests ask a crate of others for more than the engine does, and without it Cargo would build that crate once more. A new version of Rust makes the first run after it slow, and so does a new dependency of a crate that many others need. `scripts/ci/tests.py` runs several test programs at the same time, and the result names the slowest tests.
+
+**A red full run gives way.** Only one full run of `main` runs at a time. As soon as one of its jobs has failed and a newer commit waits, `scripts/ci/give_way.py` stops it.
 
 ## Change the documentation
 

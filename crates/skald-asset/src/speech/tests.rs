@@ -1,4 +1,3 @@
-//! Prüft an der eigenen Stimme, deren wahre Zeiten bekannt sind: findet das Ausrichten die Laute wieder?
 use super::{
     dsp::{RATE, frames, resample},
     phones::{Kind, get},
@@ -8,7 +7,6 @@ use super::{
 const DE: &str = "Hör mir zu, Wanderer. Der Berg schläft nicht, er wartet nur. Mach die Augen auf!";
 const EN: &str = "Listen to me, traveller. The mountain is not asleep, it only waits. Open your eyes!";
 
-/// Mittlerer Fehler der Lautgrenzen in Sekunden
 fn error(text: &str, lang: Lang, v: &Voice) -> f32 {
     let (x, want) = speak(text, lang, v);
     let f = frames(&resample(&x, voice::RATE, RATE));
@@ -31,7 +29,6 @@ fn text_finds_its_place_in_the_sound() {
         for v in [Voice::default(), old, small] {
             let e = error(t, l, &v);
             println!("{l:?} {:.0} Hz: {:.0} ms", v.pitch, e * 1000.0);
-            // Die heisere alte Stimme rauscht so stark, dass Laute ineinanderlaufen
             bad |= e > if v.rough > 0.5 { 0.035 } else { 0.022 };
         }
     }
@@ -45,7 +42,6 @@ fn german_words_stress_a_vowel() {
         assert!(get(p[at]).kind == Kind::Vowel, "{w}");
     }
 }
-/// Ohne Text zählt, ob der Mund zur rechten Zeit offen, rund und geschlossen ist
 #[test]
 fn sound_alone_moves_the_mouth() {
     let (x, _) = speak(DE, Lang::De, &Voice::default());
@@ -60,7 +56,6 @@ fn sound_alone_moves_the_mouth() {
         assert!(r > least, "{name}: only {r:.2} alike");
     }
 }
-/// Korrelation
 fn similar(a: &[f32], b: &[f32]) -> f32 {
     let n = a.len() as f32;
     let (ma, mb) = (a.iter().sum::<f32>() / n, b.iter().sum::<f32>() / n);
@@ -77,7 +72,6 @@ fn similar(a: &[f32], b: &[f32]) -> f32 {
 fn lips_close_and_survive_saving() {
     let (x, segs) = speak("Mama bebt.", Lang::De, &Voice::default());
     let l = lips(&x, voice::RATE, Some(("Mama bebt.", Some(Lang::De))));
-    // Beide m schließen den Mund ganz, das a dazwischen öffnet ihn
     let mid = |i: usize| (segs[i].from + segs[i].to) * 0.5;
     assert!(l.at(mid(1))[3] > 0.9 && l.at(mid(3))[3] > 0.9, "{:?}", l.phones());
     assert!(l.at(mid(2))[0] > 0.45 && l.at(mid(2))[3] < 0.3, "{:?}", l.at(mid(2)));

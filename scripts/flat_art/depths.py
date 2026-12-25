@@ -1,6 +1,3 @@
-"""Was `skald new --kind metroidvania` außer der Höhle braucht: python scripts/flat_art/depths.py <Spielordner>.
-Schreibt neben den Bildern aus cave.py die Figuren aus foes.py und das Folgende nach sprites/, dazu die Stacheln."""
-
 import sys
 from pathlib import Path
 
@@ -27,7 +24,6 @@ tags = ["spikes"]
 
 
 def slash(n=4, w=44, h=52):
-    """Hieb: eine Sichel, die nach unten durchzieht und sich auflöst. Ihre Mitte ist die Hand"""
     cs, gs = [], []
     x, y = grid(w, h)
     for i in range(n):
@@ -46,7 +42,6 @@ def slash(n=4, w=44, h=52):
 
 
 def spikes(seed, s=16):
-    """Splitter, an denen man sich schneidet"""
     x, y = grid(s, s)
     v, hei = np.full((s, s), -1.0), np.zeros((s, s))
     rng = np.random.default_rng(seed)
@@ -62,7 +57,6 @@ def spikes(seed, s=16):
 
 
 def veil(n=6, w=16, h=48):
-    """Schleier, durch den nur kommt, wer schnell genug ist"""
     cs, gs = [], []
     x, y = grid(w, h)
     for i in range(n):
@@ -79,7 +73,6 @@ def veil(n=6, w=16, h=48):
 
 
 def relics(s=20):
-    """Drei Zeichen in einem Licht: Klaue, Flügel, Pfeil"""
     x, y = grid(s, s)
     cx, cy = x - s / 2, y - s / 2
     claw = np.zeros((s, s), bool)
@@ -105,7 +98,6 @@ def relics(s=20):
 
 
 def altar(w=30, h=14):
-    """Sockel mit einer Rune"""
     x, y = grid(w, h)
     c = np.abs(x - w / 2)
     on = (y < 4) & (c < 11.5) | (y >= 4) & (y < 11) & (c < 8.5) | (y >= 11) & (c < 13)
@@ -118,7 +110,6 @@ def altar(w=30, h=14):
 
 
 def heart(s=14):
-    """Herz aus Kristall"""
     x, y = grid(s, s)
     a, b = (x - s / 2) / 5.6, (s / 2 + 0.2 - y) / 5.6
     f = (a * a + b * b - 0.72) ** 3 - a * a * b**3 * 1.6
@@ -129,7 +120,6 @@ def heart(s=14):
 
 
 def slab(w=16, h=48):
-    """Steintor, das von oben kommt"""
     x, y = grid(w, h)
     edge = np.minimum(np.minimum(x, w - x), np.minimum(y, h - y))
     v = 0.58 - x / w * 0.25 + (fbm(x / 4, y / 4, 3, 0, 12) - 0.5) * 0.45
@@ -145,7 +135,6 @@ def slab(w=16, h=48):
 
 
 def tiles(folder):
-    """Stacheln auf zwei freie Plätze der Kacheln legen"""
     for i in (0, 1):
         for end, part in zip(("", "_n"), spikes(i + 3)):
             f = folder / f"cave{end}.png"
@@ -161,12 +150,10 @@ def main(game):
     cave.main(game)
     out = game / "sprites"
     f, clips = hero.all_poses()
-    # Ein Hieb ist eine Haltung mehr, die Klinge kommt aus `slash`
     clips["strike"] = {"frames": f"{len(f)}-{len(f) + 1}", "speed": 9}
     f += [hero.pose(lean=3.4, legs=((-4, 0), (3.6, 0)), wind=0.9, phase=i / 2, squash=1.2, hem=2.4) for i in (0, 1)]
     three = [sheet([p[i] for p in f], 8) for i in range(3)]
     cave.put(out, "hero", three, "cell = [32, 32]\nfoot = [16, 31]\n" + cave.clip_text(clips))
-    # Was dieses Spiel nicht zeigt
     for name in ("hero", "pane", "shaft", "ember", "crate"):
         for old in (out / "cave").glob(name + "*"):
             old.unlink()

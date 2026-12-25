@@ -1,4 +1,3 @@
-//! Ein Raum beim Vermittler, wer darin sitzt, und wie viel hindurchgeht.
 use super::{Chair, post::Sit};
 use crate::{
     line::{SEC, Time},
@@ -9,10 +8,8 @@ use std::{
     net::{IpAddr, SocketAddr},
 };
 
-/// Häuser, die sich ein Raum merkt
 const HOUSES: usize = 4096;
 
-/// Ein Eimer, der stetig volläuft und höchstens eine halbe Sekunde fasst
 pub struct Bucket {
     left: f64,
     at: Time,
@@ -26,21 +23,20 @@ impl Bucket {
         self.left -= if ok { n as f64 } else { 0.0 };
         ok
     }
+    pub fn is_low(&self, rate: f64) -> bool {
+        self.left < rate / 4.0
+    }
 }
 pub struct Member {
     pub at: SocketAddr,
     pub house: u16,
-    /// Seine letzte Meldung
     pub sit: Sit,
-    /// Deren Nummer: Damit erkennt er Antworten
     pub nonce: u64,
     pub seen: Time,
-    /// Wen er kennenlernen will. Vorgestellt werden nur zwei, die beide wollen
     pub wants: HashMap<u16, Time>,
 }
 pub struct Room {
     pub gate: [u8; 16],
-    /// Daraus entstehen die Schlüssel für je zwei
     pub key: Key,
     pub owner: IpAddr,
     pub members: BTreeMap<u16, Member>,
@@ -59,7 +55,6 @@ impl Room {
         if let Some(n) = was.map(|c| c.number).filter(free) {
             return n;
         }
-        // Eine Nummer kommt so spät wie möglich wieder
         let n = (0..=u16::MAX).map(|k| self.next.wrapping_add(k)).find(free).unwrap_or(1);
         self.next = n.wrapping_add(1);
         n

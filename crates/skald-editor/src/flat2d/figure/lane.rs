@@ -1,4 +1,3 @@
-//! Zeitachse einer Bewegung aus Knochen: Ereignisse und je Knochen, wann er sich dreht, verschiebt und streckt.
 use super::{
     keys,
     read::{Doc, Piece, Sort},
@@ -22,11 +21,8 @@ const LEFT: f32 = 118.0;
 const HEAD: f32 = 20.0;
 const ROW: f32 = 18.0;
 
-/// Eine Liste von Schlüsseln im Text
 struct Row {
-    /// `turn`, `move`, `grow`, `show` oder `events`
     table: &'static str,
-    /// Knochen oder Teil, leer bei Ereignissen
     of: String,
     keys: Vec<Value>,
 }
@@ -44,7 +40,6 @@ impl Row {
         }
     }
 }
-/// Ereignisse stehen immer da, damit man das erste setzen kann. Danach Knochen für Knochen
 fn rows(v: &Value, p: &Puppet) -> Vec<Row> {
     let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
     let mut out = vec![Row { table: "events", of: String::new(), keys: list(&v["events"]) }];
@@ -60,7 +55,6 @@ fn rows(v: &Value, p: &Puppet) -> Vec<Row> {
     out.extend(show.map(|(k, v)| Row { table: "show", of: k.clone(), keys: list(v) }));
     out
 }
-/// So hoch wird sie höchstens, darüber lässt sie sich rollen
 pub fn height(doc: &Doc, name: &str) -> f32 {
     let n = doc.desc.motion.get(name).map_or(0, |m| m.turn.len() + m.shift.len() + m.grow.len() + m.show.len());
     HEAD + ROW * (n as f32 + 1.0) + 6.0
@@ -123,7 +117,6 @@ fn clock(g: &Painter, all: Rect, secs: f32, x: &dyn Fn(f32) -> f32) {
         g.text(at, Align2::LEFT_CENTER, text, FontId::proportional(10.5), theme::WEAK);
     }
 }
-/// Name der Zeile, ein Klick wählt den Knochen
 fn title(ui: &Ui, cx: &mut Cx, g: &Painter, row: &Row, line: Rect) {
     g.hline(line.x_range(), line.top(), Stroke::new(1.0, theme::LINE));
     let r = line.with_max_x(line.left() + LEFT);
@@ -154,7 +147,6 @@ fn title(ui: &Ui, cx: &mut Cx, g: &Painter, row: &Row, line: Rect) {
     };
     resp.on_hover_text(tip);
 }
-/// Platz auf der Achse: Malfläche, Zeile, Länge, und zwischen Sekunde und Ort hin und her
 type Line<'a> = (&'a Painter, Rect, f32, &'a dyn Fn(f32) -> f32, &'a dyn Fn(f32) -> f32);
 fn key(ui: &Ui, cx: &mut Cx, q: &Piece, row: &Row, nr: usize, (g, line, secs, x, t_of): Line) {
     let (k, t) = (&row.keys[nr], keys::time(&row.keys[nr]));
@@ -201,7 +193,6 @@ fn remove(cx: &mut Cx, q: &Piece, row: &Row, nr: usize) {
     let new = if keys.is_empty() { Value::Null } else { json!(keys) };
     cx.ed.edit("Delete a key", |p| p.set(q.id, &q.path(&row.path()), new));
 }
-/// Ein Schlüssel mit dem, was die Bewegung dort ohnehin schon zeigt
 fn add(cx: &mut Cx, q: &Piece, row: &Row, p: &Puppet, d: &Drawn, t: f32) {
     let t = keys::round(t);
     if row.keys.iter().any(|k| (keys::time(k) - t).abs() < keys::NEAR) {

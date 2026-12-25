@@ -1,11 +1,10 @@
-//! Eine Welt, die bleibt: was Skripte davon sehen (`net.world`, `p.kept`, `net.command`), und der Augenblick am Ende
-//! eines Schrittes, in dem gesichert wird. Bis dahin steht `p.kept` als Tabelle bei Luau, danach auch bei der Engine.
 use super::{
     super::{
         Game, R, Script,
         access::{Shared, V3, with},
         error::{bad, clean, err},
         game::{SEED, build, run},
+        store::saveable,
     },
     NetU, SharedNet,
     lift::{lift, lift_alone},
@@ -23,7 +22,6 @@ use mlua::{Lua, LuaSerdeExt, Table, UserDataFields, UserDataMethods, Value, serd
 use serde_json::Map;
 use std::path::Path;
 
-/// `p.kept` aller, die da sind, nach ihrer Nummer
 #[derive(Clone)]
 struct Purses(Table);
 
@@ -53,7 +51,6 @@ pub(super) fn kept(lua: &Lua, p: &PlayerU) -> R<Table> {
         may(n)?;
         Ok(n.known(p.seat, p.serial).map(|p| p.kept.clone()).unwrap_or_default())
     })?;
-    // Listen ohne Kennzeichen, damit table.clone mit ihnen geht
     let plain = SerializeOptions::new().set_array_metatable(false).serialize_none_to_null(false);
     let t = match lua.to_value_with(&v, plain.serialize_unit_to_null(false))? {
         Value::Table(t) => t,
@@ -74,7 +71,6 @@ pub(super) fn last(lua: &Lua, p: &PlayerU) -> R<Option<Table>> {
     t.set("yaw", s.yaw)?;
     Ok(Some(t))
 }
-/// Wo seine Figur steht, wenn es für ihn etwas zu merken gibt
 pub(super) fn spot(lua: &Lua, n: &SharedNet, figure: Option<u32>) -> Option<Spot> {
     let figure = figure.filter(|_| n.borrow().lasting.is_some())?;
     let at = |w: &mut World| {
@@ -84,13 +80,13 @@ pub(super) fn spot(lua: &Lua, n: &SharedNet, figure: Option<u32>) -> Option<Spot
     };
     with(lua, at).ok().flatten()
 }
-/// Die Engine merkt sich von einem Mitspieler, was jetzt gilt
 pub(super) fn remember(lua: &Lua, n: &SharedNet, serial: u32, spot: Option<Spot>) {
     let read = || -> R<Option<serde_json::Value>> {
         let t = purses(lua)?.raw_get::<Option<Table>>(serial)?;
-        t.map(|t| lua.from_value(Value::Table(t))).transpose()
+        let Some(t) = t.map(Value::Table) else { return Ok(None) };
+        saveable(&t, "p.kept")?;
+        lua.from_value(t).map(Some)
     };
-    // Es gilt weiter, was zuletzt gut war: Wegen eines falschen Wertes soll nicht die ganze Welt ungesichert bleiben
     let kept = read().unwrap_or_else(|e| {
         log::error!("p.kept cannot be saved, only numbers, texts, booleans and tables of them can be: {}", clean(e));
         None
@@ -100,10 +96,8 @@ pub(super) fn remember(lua: &Lua, n: &SharedNet, serial: u32, spot: Option<Spot>
 pub(super) fn forget(lua: &Lua, serial: u32) -> R<()> {
     purses(lua)?.raw_set(serial, Value::Nil)
 }
-/// Aus dem laufenden Spiel wird ein Server. `world`: Er führt diese Welt weiter
 pub(super) fn host(lua: &Lua, o: HostOpts, world: Option<&str>) -> R<()> {
     if let Some(name) = world {
-        // Solange etwas anzuheben ist, gehört sie noch niemandem: Geht es schief, bleibt auf der Platte alles, wie es war
         let mut l = net(lua, |n| n.open_world(name).map(|_| n.lasting.take()).map_err(err))?;
         l.iter_mut().try_for_each(|l| lift(lua, l))?;
         net(lua, |n| {
@@ -113,7 +107,6 @@ pub(super) fn host(lua: &Lua, o: HostOpts, world: Option<&str>) -> R<()> {
     }
     net(lua, |n| {
         if let Err(e) = n.host(o) {
-            // Sonst hielte dieses Programm eine Welt offen, in der niemand ist
             n.lasting.take_if(|_| world.is_some());
             return Err(err(e));
         }
@@ -142,7 +135,6 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     });
 }
 impl Script {
-    /// Was Skripte über Mitspieler behalten wollen, bevor dieses Luau verschwindet oder die Welt gesichert wird
     pub fn net_remember(&self, n: &SharedNet) {
         let all = n.borrow().residents();
         for (serial, figure) in all {
@@ -150,12 +142,10 @@ impl Script {
             remember(&self.lua, n, serial, s);
         }
     }
-    /// Am Ende eines Schrittes: Ist es Zeit, wird die Welt gesichert. `last`: auf jeden Fall
     pub fn net_keep(&self, n: &SharedNet, w: &Shared, last: bool) -> Result<()> {
         if !n.borrow_mut().is_due(last) {
             return Ok(());
         }
-        // Bausteine legen in `store` ab, was sie sonst erst beim Speichern hineinschreiben
         let told = self.lua.create_table().and_then(|t| {
             let _call = self.watch.call();
             t.set("slot", "world")?;
@@ -167,7 +157,6 @@ impl Script {
     }
 }
 impl Game {
-    /// Eine Welt, die bleibt, aus ihrem Ordner. Gibt es sie noch nicht, beginnt sie, und zwar in `scene`
     pub fn lasting(a: &Assets, scene: Option<&str>, dir: &Path) -> Result<Self> {
         let mut l = Lasting::open(dir, (a.info.save.version, a.info.version.clone()))?;
         lift_alone(a, &mut l)?;
@@ -181,33 +170,40 @@ impl Game {
         g.net.as_ref().context("a world that stays needs a net.toml in the game: skald docs networking")?;
         Ok(g)
     }
-    /// Andere dürfen beitreten. `world`: Die Welt bleibt, unter diesem Namen bei den Spielständen
     pub fn host(&self, o: HostOpts, world: Option<&str>) -> Result<()> {
         host(&self.script.lua, o, world).map_err(clean)
     }
-    /// Zum letzten Mal sichern und auflegen. Zurück kommt es erst, wenn alles auf der Platte ist
     pub fn close_world(&mut self, halt: Halt) -> Result<()> {
-        let Some(n) = self.net.clone().filter(|n| n.borrow().lasting.is_some()) else { return Ok(()) };
-        let r = self.script.net_keep(&n, &self.world, true);
-        n.borrow_mut().close_world(halt);
-        r
+        let (told, saved) = self.end_world(halt);
+        if let (Err(e), true) = (&told, saved.is_err()) {
+            log::error!("{e:#}");
+        }
+        saved.and(told)
     }
-    /// Nach einem Fehler im Skript kam der Schritt nicht bis zum Sichern. Fällig ist es trotzdem
+    fn end_world(&mut self, halt: Halt) -> (Result<()>, Result<()>) {
+        let Some(n) = self.net.clone().filter(|n| n.borrow().lasting.is_some()) else { return (Ok(()), Ok(())) };
+        let told = self.script.net_keep(&n, &self.world, true);
+        let saved = n.borrow_mut().close_world(halt);
+        (told, saved)
+    }
     pub fn keep_after_error(&mut self) -> Result<()> {
         let n = self.net.clone();
         n.map_or(Ok(()), |n| self.script.net_keep(&n, &self.world, false))
     }
-    /// Am Ende eines Schrittes, wenn das Spiel mit anderen läuft
     pub(in crate::script) fn keep_world(&mut self, n: &SharedNet) -> Result<()> {
         if n.borrow().lasting.is_none() {
             return Ok(());
         }
         self.script.net_keep(n, &self.world, false)?;
-        // Ein Server ohne Bild fragt selbst danach
         let halt = {
             let mut n = n.borrow_mut();
             if n.can_halt { None } else { n.halt.take() }
         };
-        halt.map_or(Ok(()), |h| self.close_world(h))
+        let Some(h) = halt else { return Ok(()) };
+        let (told, saved) = self.end_world(h);
+        if let Err(e) = saved {
+            log::error!("{e:#}");
+        }
+        told
     }
 }

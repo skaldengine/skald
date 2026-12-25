@@ -1,6 +1,6 @@
-//! `skald net find`: offene Spiele im eigenen Netz und im Verzeichnis.
 use anyhow::{Context, Result};
 use serde_json::json;
+use skald_core::assets::Folder;
 use skald_core::files::Workspace;
 use skald_core::net::Rules;
 use skald_net::{door::number, lan::Finder, secret::spell};
@@ -13,7 +13,8 @@ use std::{
 pub fn find(root: &Workspace, game: &str, seconds: f32) -> Result<()> {
     let text = std::fs::read_to_string(root.game(game).join("net.toml"))
         .with_context(|| format!("'{game}' has no net.toml, so it cannot be played together"))?;
-    let rules = Rules::parse(&text).context("net.toml")?;
+    let packs = Folder::open(root, game)?.packs;
+    let rules = Rules::with_packages(&text, &packs).context("net.toml")?;
     let local = std::env::var("SKALD_NET").is_ok_and(|v| v == "local");
     let mut f = Finder::new(number(game), local)?;
     f.directory = Some(rules.desc.directory.trim()).filter(|d| !d.is_empty()).and_then(place);

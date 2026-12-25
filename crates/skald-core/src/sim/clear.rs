@@ -1,5 +1,3 @@
-//! Bewuchs weicht Straßen, Höfen und Häusern und kommt wieder, wenn sie verschwinden: Kopien in Feldern, feste Dinge aus
-//! `[[scatter]]` und die Stämme einer Landschaft. Deren Bild macht der Renderer selbst frei, aus demselben Plan.
 use super::Living;
 use crate::world::World;
 use glam::{Vec2, Vec3Swizzles};
@@ -12,17 +10,14 @@ fn meets(all: &[Rect], a: Vec2, b: Vec2) -> bool {
     all.iter().any(|r| b.cmpge(r.0).all() && a.cmple(r.1).all())
 }
 impl Living {
-    /// Straßen, Höfe und Häuser, wie der Boden sie zeigt
     pub(crate) fn plan(&self) -> Option<&Plan> {
         self.paint.as_ref().map(|p| &p.plan)
     }
 }
 impl World {
-    /// Darf hier etwas wachsen, das so weit um sich greift?
     pub(crate) fn may_grow(&self, p: Vec2, reach: f32) -> bool {
         self.sim.as_ref().and_then(|l| l.plan()).is_none_or(|t| t.free(p, reach))
     }
-    /// `areas`: Hier ist der Boden neu gemalt. Was erst danach gewachsen ist, wird ganz durchgesehen
     pub(super) fn clear_plants(&mut self, l: &mut Living, areas: &[Rect]) {
         let Some(plan) = l.plan() else { return };
         let own = |w: &World| {
@@ -78,7 +73,6 @@ impl World {
                 log::debug!("a plant in the way of the town: {e:#}");
             }
         }
-        // Beim ersten Mal kennt das Netz der Wege die Stadt schon
         self.clear_trunks(if l.cleared.0 { areas } else { &whole[..] }, l.cleared.0);
         l.cleared = (true, now);
     }

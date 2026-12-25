@@ -1,5 +1,3 @@
-"""Pixelfigur von schräg oben: Wanderer mit Kapuze in drei Richtungen, dazu Schleime."""
-
 import numpy as np
 
 from core import grid, image, normals, pick, ramp, rgb, rim, sheet
@@ -24,12 +22,10 @@ def paint(out, hi, on, colors, light, high):
 
 
 def pose(way, step=0.0, bob=0.0, lean=0.0, swing=None, roll=None, wind=0.0):
-    """way: down, up oder side (nach rechts). step: Schritt −1 bis 1, swing: 0 bis 1 durch einen Hieb, roll: 0 bis 1"""
     x, y = grid(W, H)
     out, hi = np.zeros((H, W, 4)), np.zeros((H, W))
     mx, low = FOOT[0], FOOT[1]
     if roll is not None:
-        # Zusammengerollt, das Tuch läuft außen herum
         cy = low - 6.5
         r = disc(x, y, mx, cy, 7, 6.6)
         a = np.arctan2(y - cy, x - mx) + roll * 2 * np.pi
@@ -37,14 +33,12 @@ def pose(way, step=0.0, bob=0.0, lean=0.0, swing=None, roll=None, wind=0.0):
         paint(out, hi, (r < 1) & (np.abs(np.sin(a + 0.4)) < 0.28) & (r > 0.1), SCARF, 0.75 - (y - cy) * 0.06, 5 - r * 3)
         return finish(out, hi)
     side = way == "side"
-    # Füße
     for k in (-1, 1):
         up = max(step * k, 0) * 2.2
         fx = mx + (step * k * 3.4 + 0.6 if side else k * 2.6)
         fy = low - 0.6 - up + (0 if side else -abs(step) * 0.2)
         paint(out, hi, disc(x, y, fx + (0.8 if side else 0), fy, 2.3 if side else 1.8, 1.5) < 1, CLOAK, 0.15, 1)
     by = low - 7.5 + bob
-    # Umhang
     top, wide = by - 5.5, 5.4 if side else 6.2
     t = np.clip((y - top) / 11.0, 0, 1)
     half = 3.2 + (wide - 3.2) * t**0.8
@@ -53,7 +47,6 @@ def pose(way, step=0.0, bob=0.0, lean=0.0, swing=None, roll=None, wind=0.0):
     u = (x - cx) / half
     fold = np.sin(u * 5 + step * 1.6) * 0.10 * t
     paint(out, hi, on, CLOAK, 0.52 - u * 0.24 - t * 0.12 + fold, 4 * (1 - u * u))
-    # Tuch
     ny = by - 5.2
     tail = -1 if side else (0.8 if way == "up" else 0)
     if tail:
@@ -63,7 +56,6 @@ def pose(way, step=0.0, bob=0.0, lean=0.0, swing=None, roll=None, wind=0.0):
             py = ny + 1 + s * (6 - 5 * wind if side else 7) + np.sin(s * 5 + step * 3) * (1.2 * wind)
             paint(out, hi, disc(x, y, px, py, 1.9 - s * 0.7, 1.7 - s * 0.5) < 1, SCARF, 0.75 - s * 0.45, 5)
     paint(out, hi, disc(x, y, mx + lean * 0.8, ny + 0.6, 4.6, 2.1) < 1, SCARF, 0.62 - (x - mx) * 0.05, 5)
-    # Kopf mit Kapuze
     hx, hy = mx + lean, by - 10.0
     r = disc(x, y, hx, hy, 6.4, 5.9)
     paint(out, hi, r < 1, CLOAK, 0.80 - r * 0.24 - (y - hy) * 0.035 - (x - hx) * 0.025, 8 - r * 5)
@@ -80,7 +72,6 @@ def pose(way, step=0.0, bob=0.0, lean=0.0, swing=None, roll=None, wind=0.0):
             out[ey : ey + 2, ex : ex + 1] = [*rgb("1a1230"), 1]
     out_, hi_ = out, hi
     if swing is not None:
-        # Klinge: ein Bogen, der hinter ihr ausläuft
         base = {"side": 0.0, "down": np.pi / 2, "up": -np.pi / 2}[way]
         a0 = base - 1.9 + 3.6 * swing
         cx, cy = mx + np.cos(base) * 1.5, by - 2 + np.sin(base) * 1.5
@@ -104,7 +95,6 @@ def finish(out, hi):
 
 
 def build():
-    """Bilder und Bewegungen"""
     frames, clips = [], {}
 
     def clip(name, some, **o):
@@ -145,7 +135,6 @@ def build():
 
 
 def slime(k=1.0, colors="123a3e 1c6a5c 2fa57a 74dba0 d6ffd0", light="5cf0a0"):
-    """Schleim: sammelt sich, springt, zerläuft. Bild 0–3 ruht, 4–7 springt. `k` vergrößert ihn"""
     out, body, n = [], ramp(colors), int(24 * k)
     x, y = grid(n, n)
     mx, low = n / 2, n - 3

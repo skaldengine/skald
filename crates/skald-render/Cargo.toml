@@ -5,7 +5,6 @@ license.workspace = true
 repository.workspace = true
 edition.workspace = true
 [features]
-# Umrisse, Raster und Auswahl per Pixel für den Editor
 editor = []
 [dependencies]
 skald-draw.workspace = true
@@ -25,3 +24,5 @@ serde.workspace = true
 serde_json.workspace = true
 rayon.workspace = true
 log.workspace = true
+[dev-dependencies]
+naga.workspace = true

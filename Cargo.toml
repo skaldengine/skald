@@ -29,7 +29,6 @@ skald-sim = { path = "crates/skald-sim" }
 skald-net = { path = "crates/skald-net" }
 skald-work = { path = "crates/skald-work" }
 skald-editor = { path = "crates/skald-editor" }
-# Ein Gerät öffnet nur, wer ein Fenster hat (skald-cli). Ein Server kommt ohne aus
 skald-sound = { path = "crates/skald-sound", default-features = false }
 skald-server = { path = "crates/skald-server" }
 skald-tones = { path = "crates/skald-tones" }
@@ -62,7 +61,6 @@ twox-hash = { version = "2.1", default-features = false, features = ["std", "xxh
 memchr = "2.7"
 zstd = { version = "0.13", features = ["zstdmt"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
-# Nur zum Einlesen fremder Dateien (skald-read). ufbx übersetzt eine C-Datei, der Rest ist reines Rust
 ufbx = "=0.11.8"
 bcdec_rs = "=0.2.1"
 basisu = "=0.1.1"
@@ -74,7 +72,6 @@ draco-core = { version = "=2.7.0", default-features = false, features = [
 intel_tex_2 = "0.5"
 notify = "8"
 clap = { version = "4", features = ["derive"] }
-# Schrift: formen, Umrisse, Richtung, Umbruch
 harfrust = "0.16"
 skrifa = "0.50"
 unicode-bidi = "0.3"
@@ -91,8 +88,8 @@ ogg = "0.9"
 rtrb = "0.4"
 gilrs = "0.11"
 log = { version = "0.4", features = ["std"] }
+naga = { version = "31.0.1", features = ["wgsl-in"] }
 
-# Abhängigkeiten auch im Dev-Build optimiert, damit der Dev-Modus flüssig läuft.
 [profile.dev]
 opt-level = 1
 debug = "line-tables-only"
@@ -101,20 +98,14 @@ opt-level = 3
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
-# Zum Arbeiten: schnell gebaut und fast so schnell wie das fertige Spiel.
-# Jede Zeile hier ist gemessen (docs/en/architecture.md, "Compile time"). lto = "off" schaltet das Einbauen über
-# Codestücke hinweg ab: Damit übersetzte eine geänderte Zeile den ganzen Kern neu. Viele kleine Stücke, weil rustc
-# wenige große nach Größe mischt und dann bei jeder Zeile anders.
 [profile.release]
 debug = "line-tables-only"
 incremental = true
 codegen-units = 256
 lto = "off"
-# Fremde Crates übersetzt man einmal, dafür gründlich: Physik, Schrift und Entpacken laufen in jedem Bild
 [profile.release.package."*"]
 debug = false
 codegen-units = 1
-# Klein und in jedem Bild heiß: am Stück übersetzt in ein paar Sekunden und dafür so schnell wie im fertigen Spiel
 [profile.release.package.skald-sound]
 incremental = false
 codegen-units = 1
@@ -139,7 +130,6 @@ codegen-units = 1
 [profile.release.package.skald-asset]
 incremental = false
 codegen-units = 4
-# Für `skald build`
 [profile.dist]
 inherits = "release"
 debug = false

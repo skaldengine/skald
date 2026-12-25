@@ -1,46 +1,27 @@
-//! Bits von `Renderer::tests`: einzelne Ursachen von Unruhe, die `skald calm --without …` abschaltet, und einzelne
-//! Ersparnisse, die `skald perf savings` misst. Gegenstück: shaders/common.slang,
-//! dort stehen die Bits ab 32 in einer zweiten Zahl
-
-/// Ränder von Blättern stehen still
 pub const T_LEAVES: u64 = 1;
-/// Kein Wind. Das weiß nur die CPU
 pub const T_WIND: u64 = 2;
-/// Wasser ohne Schaum
 pub const T_FOAM: u64 = 4;
-/// Sonne und Spiegelbild auf Wasser ohne Streuung
 pub const T_SPREAD: u64 = 8;
-/// Blätter und Halme wachsen nicht zwischen zwei Stufen, sie verdoppeln sich auf einmal
 pub const T_JUMP: u64 = 16;
-/// Strahlen von fernen Figuren beginnen dicht an ihrer Fläche. Das weiß nur die CPU
 pub const T_LIFT: u64 = 32;
-/// Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
 pub const T_SHINE: u64 = 64;
-/// Die Karte behält nichts vom letzten Bild: Alle Dinge reisen neu, und die Welt der Strahlen entsteht neu. Das weiß nur
-/// die CPU
 pub const T_FRESH: u64 = 128;
-/// Ferne Bäume bleiben Netze, statt zu Bildern zu werden. Das weiß nur die CPU
 pub const T_FAR: u64 = 1 << 15;
 
 impl crate::Renderer {
-    /// Was in diesem Bild ausgeschaltet ist
     pub(super) fn off(&self) -> u64 {
-        // Wer für jeden Bildpunkt mehrere Strahlen bezahlt, will nicht am Glas sparen. Vergleichsbilder auch nicht
         let full = self.quality.samples > 1 || self.quality.reference || self.reference == 2;
         self.tests | if full { all_savings() } else { 0 }
     }
-    /// Mit [`T_FRESH`] vergisst jedes Bild, was die Karte schon hat
     pub(super) fn start_afresh(&mut self) {
         if self.tests & T_FRESH != 0 {
             self.fields.forget();
-            self.passes.world.forget();
+            self.passes.rays.iter_mut().for_each(|r| r.world.forget());
         }
     }
 }
 
-/// Eine Ersparnis, die sich zum Messen abschalten lässt
 pub struct Saving {
-    /// Was vor dem ersten Unterstrich steht, beginnt auch die Namen ihrer Abschnitte in `skald perf`
     pub name: &'static str,
     pub text: &'static str,
     pub bit: u64,
@@ -98,22 +79,18 @@ pub const SAVINGS: [Saving; 28] = [
     saving(29, "glass_rest", "calm light in murky glass is asked every fourth frame, not every second"),
     saving(30, "glass_mirror", "weak mirror images leave out glass between the surface and what is close"),
 ];
-/// Alle zusammen: Damit entsteht jedes Vergleichsbild
 pub fn all_savings() -> u64 {
     savings_of("")
 }
-/// Alle, deren Name so beginnt
 pub fn savings_of(start: &str) -> u64 {
     SAVINGS.iter().filter(|s| s.name.starts_with(start)).fold(0, |all, s| all | s.bit)
 }
 impl crate::gpu_types::FrameGpu {
-    /// Was in diesem Bild ausgeschaltet ist, beide Zahlen zusammen
     pub(super) fn off(&self) -> u64 {
         u64::from(self.tests_b) << 32 | u64::from(self.tests)
     }
 }
 impl super::Ctx<'_> {
-    /// Spart dieses Bild hier? Wie `saves()` in common.slang, für das, was die CPU entscheidet
     pub(super) fn saves(&self, what: u64) -> bool {
         self.tests & what == 0
     }
@@ -122,10 +99,9 @@ impl super::Ctx<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Die Zahlen stehen auch im Shader
     #[test]
     fn savings_match_the_shader() {
-        let text = include_str!("../../../../shaders/common.slang");
+        let text = include_str!("../../../../shaders/scene_savings.slang");
         for s in &SAVINGS {
             let (name, bit) = (s.name.to_uppercase(), s.bit.trailing_zeros());
             let line = match bit.checked_sub(32) {

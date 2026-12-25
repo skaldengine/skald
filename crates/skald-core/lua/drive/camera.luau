@@ -1,7 +1,4 @@
--- Kamera am Auto: verfolgend, auf der Haube, im Wagen, an der Stoßstange und am Rand der Strecke. `s` ist, wer am
--- Steuer sitzt: s.cam bewegt sie, s.device dreht den Blick, s.now merkt sich, was die Kamera sich merken muss.
 local shots = require("skald/drive/shots")
--- `film`: Solange eine Wiederholung läuft, stellt sie die Kamera und nicht das Spiel
 local C = { film = nil, views = { "chase", "far", "bonnet", "cockpit", "bumper", "tv" } }
 C.set = {
     chase = { back = 5.4, up = 1.62, look = 0.92, fov = 48, wide = 13, turn = 5.5 },
@@ -13,12 +10,10 @@ function C.cut(s)
     s.cam:cut()
 end
 
--- Rauschen ohne Sprünge, 1 bis etwa 12 Schwingungen in der Sekunde
 local function noise(t, k)
     return math.sin(t * 7.1 + k * 1.7) * 0.5 + math.sin(t * 13.7 + k * 3.1) * 0.3 + math.sin(t * 29.3 + k * 5.3) * 0.2
 end
 
--- Hinter dem Auto. Sie sieht dorthin, wohin es fährt, nicht wohin es zeigt: Man sieht jeden Drift
 local function chase(s, car, set, dt)
     local cam, now, turned = s.cam, s.now, s.device.look_x
     local size = car.size
@@ -35,14 +30,12 @@ local function chase(s, car, set, dt)
         s.now = now
     end
     now.yaw = now.yaw + wrap(yaw - now.yaw) * (1 - math.exp(-set.turn * dt))
-    -- Umsehen mit Maus oder rechtem Stick, nach einer Weile wieder nach vorn
     if turned ~= 0 then
         now.look, now.idle = clamp(now.look - turned, -170, 170), 0
     else
         now.idle = (now.idle or 0) + dt
         if now.idle > 0.8 then now.look = damp(now.look, 0, 4, dt) end
     end
-    -- Beim Beschleunigen fällt sie zurück, beim Bremsen rückt sie auf
     now.g = now.g + (car.g - now.g) * (1 - math.exp(-5 * dt))
     now.back = damp(now.back, clamp(-now.g.z, -1.1, 0.8) * 0.55 + fast * 0.35, 4, dt)
     now.y = if math.abs(now.y - car.pos.y) > 2 then car.pos.y else damp(now.y, car.pos.y, 12, dt)
@@ -51,7 +44,6 @@ local function chase(s, car, set, dt)
     local far = set.back * (size.z / 4.5) + now.back
     local up = set.up * (0.55 + 0.45 * size.y / 1.35)
     local pos = mid + back * far + UP * up
-    -- Nichts zwischen Kamera und Auto, und nie im Boden
     local head = mid + UP * (size.y * 0.9)
     local to = pos - head
     local hit = world:ray(head + vector.normalize(to) * (size.z * 0.55), to, vector.magnitude(to))
@@ -60,7 +52,6 @@ local function chase(s, car, set, dt)
     end
     local floor = world:ground(pos.x, pos.z) + 0.35
     if pos.y < floor then pos = v3(pos.x, floor, pos.z) end
-    -- Rütteln: Straße, Tempo, Reifen am Rand
     now.shake = damp(now.shake or 0, clamp(car.kick * 0.25, 0, 0.5) + fast ^ 3 * 0.35 + car.bang, 9, dt)
     local t, a = time.now, now.shake * 0.022
     local jolt = v3(noise(t, 1), noise(t, 2) * 1.3, noise(t, 3)) * a
@@ -71,7 +62,6 @@ local function chase(s, car, set, dt)
     cam.focus = far + size.z * 0.2
 end
 
--- Fest am Auto, mit einem Kopf, der den Kräften etwas nachgibt
 local function mounted(s, car, at, fov, head, dt)
     local cam, now, turned = s.cam, s.now, s.device.look_x
     now.g = now.g or car.g
@@ -80,7 +70,6 @@ local function mounted(s, car, at, fov, head, dt)
     local g, t = now.g, time.now
     local lean = v3(-g.x * 0.045, -clamp(g.y - 1, -1, 1) * 0.02, -g.z * 0.05) * head
     local jolt = v3(noise(t, 1), noise(t, 2), 0) * now.shake * 0.006
-    -- Der Blick geht ein Stück in die Kurve
     now.turn = damp(now.turn or 0, if head > 0 then clamp(car.wheel_turn / 90, -1, 1) * 9 else 0, 5, dt)
     now.look = damp(now.look or 0, 0, if turned == 0 then 3 else 0, dt)
     now.look = clamp(now.look - turned, -120, 120)
@@ -94,12 +83,10 @@ local function mounted(s, car, at, fov, head, dt)
     cam.focus = 25
 end
 
--- Kameras am Rand der Strecke, jede sieht das Auto kommen und gehen
 local function tv(s, car, dt)
     local cam, now = s.cam, s.now
     local t = world:track()
     local p = car.pos
-    -- Zu weit weg ist sie erst, wenn das Auto vorbei ist: Bei hohem Tempo steht sie weiter als 95 m voraus
     local far = now.at and vector.magnitude(now.at - p) or 0
     local past = far > 95 and now.hold > 1 and vector.dot(car.vel, now.at - p) <= 0
     local gone = past or far > (now.reach or 0) + 15
@@ -126,9 +113,6 @@ local function tv(s, car, dt)
     cam.focus = d
 end
 
--- Rückspiegel: eine zweite Kamera am Heck, deren Bild seitenverkehrt oben in der Mitte liegt. Sie kostet so viel wie
--- ein kleines Bild mehr, darum nur im Cockpit oder wo jemand sie will, und nie auf einem geteilten Bildschirm.
--- `C.glass`: wessen Spiegel gerade hängt. Am Anfang weiß niemand, ob noch einer von vorher da ist
 C.glass = true
 function C.mirror(s, car, view)
     local o = s.mirror
@@ -150,7 +134,6 @@ function C.mirror(s, car, view)
     C.glass = s
 end
 
--- Wer in welchem Auto sitzt, erfährt das Auto: Dann fehlt im eigenen Bild der Mensch am Steuer
 function C.sit(s, e)
     local n = s.pane or 1
     if s.sits and s.sits ~= e and s.sits.alive and s.sits.car then s.sits.car:sit(n, false) end
@@ -160,7 +143,6 @@ end
 
 function C.step(s, car, dt)
     local view, now, p = s.view, s.now, car.pos
-    -- Auf die Aufstellung oder weit zurück gesetzt: Sie springt mit, statt sich dorthin zu drehen
     local far = now.was and vector.magnitude(p - now.was) or 0
     local jumps = not C.film and far > 8 + vector.magnitude(car.vel) * 2 * (time.now - (now.when or 0))
     if now.view ~= view or jumps then C.cut(s) end

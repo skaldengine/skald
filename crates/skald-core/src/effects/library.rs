@@ -1,11 +1,9 @@
-//! Mitgelieferte Effekte, Texte aus `crates/skald-core/effects`.
 macro_rules! library {
     ($($n:literal),* $(,)?) => { &[$(($n, include_str!(concat!("../../effects/", $n, ".toml")))),*] };
 }
-/// Die ersten sechs sind die Arten von `fx:burst`
 #[rustfmt::skip]
 pub(super) const LIBRARY: &[(&str, &str)] = library![
-    "staub", "glut", "brocken", "funke", "flamme", "gischt", "acid_spot", "ash", "aura", "backfire",
+    "dust", "cinders", "chunks", "sparks", "flames", "spray", "acid_spot", "ash", "aura", "backfire",
     "blast_wave", "blink_in", "blink_out", "blood", "blood_spot", "boat_spray", "brazier", "bubbles",
     "building_dust", "bullet", "bullet_earth", "bullet_glass", "bullet_metal", "bullet_snow", "bullet_stone",
     "bullet_water", "bullet_wood", "burn_away", "burning", "campfire", "candle", "casing", "charge", "chimney",

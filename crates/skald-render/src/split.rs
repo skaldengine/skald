@@ -1,5 +1,3 @@
-//! Geteilter Bildschirm: mehrere Kameras auf dieselbe Welt, jede mit eigenem Gedächtnis (Verläufe, Belichtung, Nebel),
-//! alle mit denselben Netzen, Texturen und Figuren. Ohne Teilung liegt hier nichts.
 use crate::{
     Overlay, Part, Renderer, View,
     fields::Near,
@@ -10,7 +8,6 @@ use anyhow::{Context, Result, ensure};
 use skald_gpu::{Image, ImageDesc, Swapchain, vk};
 use std::{mem::swap, thread::JoinHandle};
 
-/// Was eine Kamera von Bild zu Bild behält
 pub struct Pane {
     passes: Solid,
     near: Near,
@@ -22,9 +19,7 @@ pub struct Pane {
 }
 #[derive(Default)]
 pub struct Split {
-    /// Ab der zweiten Kamera
     panes: Vec<Pane>,
-    /// Alle Bilder zusammen
     pub whole: Option<Image>,
 }
 
@@ -32,8 +27,6 @@ impl Renderer {
     pub(crate) fn is_split(&self) -> bool {
         self.split.whole.is_some()
     }
-    /// Mehrere Ansichten desselben Augenblicks in ein Bild. `rects`: x, y, Breite, Höhe je Ansicht als Anteil am Ganzen.
-    /// Eine negative Breite ist ein Spiegel: Das Bild liegt seitenverkehrt an derselben Stelle, über denen davor
     pub fn render_split(
         &mut self,
         views: &mut [View],
@@ -76,7 +69,6 @@ impl Renderer {
         }
         Ok(false)
     }
-    /// Das Gedächtnis der Kamera `k` einsetzen. Noch einmal gerufen kommt alles zurück
     pub(crate) fn exchange(&mut self, k: usize) {
         let Some(p) = k.checked_sub(1).and_then(|k| self.split.panes.get_mut(k)) else { return };
         swap(&mut self.passes, &mut p.passes);
@@ -87,7 +79,6 @@ impl Renderer {
         swap(&mut self.reset_next, &mut p.reset_next);
         swap(&mut self.trail_fresh, &mut p.trail_fresh);
     }
-    /// Für jede Kamera, auch die erste
     pub(crate) fn each_pane(&mut self, mut f: impl FnMut(&mut Self)) {
         for k in 0..=self.split.panes.len() {
             self.exchange(k);
@@ -112,7 +103,6 @@ impl Renderer {
         }
         Ok(())
     }
-    /// Kameras ab `keep` ruhen: Ihre Bilder werden frei, die Schritte bleiben für das nächste Mal
     fn rest(&mut self, keep: usize) {
         if self.split.panes.iter().skip(keep).all(|p| p.t.is_none()) {
             return;
@@ -123,12 +113,10 @@ impl Renderer {
                 new.free(&self.gpu);
             }
             p.t.take().into_iter().for_each(|t| t.free(&self.gpu));
-            // Bis sie wieder gebraucht wird, brennen andere Feuer
-            p.passes.indirect.rest(&self.gpu);
+            p.passes.rays.iter_mut().for_each(|r| r.indirect.rest(&self.gpu));
             (p.reset_next, p.trail_fresh) = (1, true);
         }
     }
-    /// Wieder eine Kamera für den ganzen Bildschirm
     pub(crate) fn whole_again(&mut self) {
         if let Some(w) = self.split.whole.take() {
             self.rest(0);
@@ -138,7 +126,6 @@ impl Renderer {
     }
 }
 impl Part {
-    /// Rechteck in Bildpunkten. Nachbarn teilen sich eine Kante, auch wenn die Größe nicht aufgeht
     pub fn new(r: [f32; 4], out: [u32; 2], more: bool) -> Self {
         let at = |v: f32, i: usize| (v * out[i] as f32).round() as u32;
         let (x, y) = (at(r[0], 0), at(r[1], 1));

@@ -1,5 +1,3 @@
-//! `settings.toml` im Ordner des Benutzers. Eine kaputte, alte oder von Hand verschriebene Datei verhindert nie den
-//! Start: was nicht passt, bekommt seine Vorgabe und eine Warnung, alles Übrige gilt.
 use super::{Saved, Settings, Val};
 use crate::input::{Device, button};
 use anyhow::Result;
@@ -10,27 +8,31 @@ const WELCOMED: &str = "game.welcomed";
 const HEAD: &str = "# Settings of this game. Delete a line to get its default back, delete the file to start over.\n";
 
 impl Settings {
-    /// Datei einlesen. Rückgabe: Sätze über alles, was nicht zu gebrauchen war
     pub fn read(&mut self, p: &Path) -> Vec<String> {
         let t = match std::fs::read(p) {
             Ok(b) => String::from_utf8_lossy(&b).into_owned(),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return vec![],
             Err(e) => return vec![format!("The settings could not be read: {e}")],
         };
-        self.take(&t)
+        let mut bad = self.take(&t);
+        if !bad.is_empty() {
+            bad.push(match skald_files::keep_copy(p, t.as_bytes()) {
+                Ok(kept) => format!("The file as it was is kept as {}", kept.display()),
+                Err(e) => format!("No copy of the file could be kept: {e}"),
+            });
+        }
+        bad
     }
     pub(super) fn take(&mut self, text: &str) -> Vec<String> {
         self.saved = Saved::default();
         let mut bad = vec![];
         let t: Table = match toml::from_str(text) {
             Ok(t) => t,
-            // Eine einzige verdorbene Zeile soll nicht alles kosten
             Err(_) => {
                 bad.push("The settings file is damaged, only its readable lines were used".into());
                 salvage(text)
             }
         };
-        // Zuerst die Stufe, sie bestimmt die Vorgaben der anderen
         if let Some(v) = t.get("graphics").and_then(|g| g.get("preset")).and_then(Val::of) {
             bad.extend(self.set(super::PRESET, v).err());
         }
@@ -64,14 +66,8 @@ impl Settings {
         self.saved.binds.insert(what, list);
         None
     }
-    /// Erst daneben schreiben, dann umbenennen: ein Absturz lässt die alte Datei stehen
     pub fn write(&self, p: &Path) -> Result<()> {
-        if let Some(d) = p.parent() {
-            std::fs::create_dir_all(d)?;
-        }
-        let tmp = p.with_extension("tmp");
-        std::fs::write(&tmp, self.text()?)?;
-        Ok(skald_files::replace(&tmp, p)?)
+        Ok(skald_files::save(p, self.text()?.as_bytes())?)
     }
     pub(super) fn text(&self) -> Result<String> {
         let mut t = Table::new();
@@ -92,7 +88,6 @@ impl Settings {
         Ok(format!("{HEAD}\n{}", toml::to_string(&t)?))
     }
 }
-/// Zeile für Zeile lesen, was sich noch lesen lässt
 fn salvage(text: &str) -> Table {
     let (mut all, mut group) = (Table::new(), String::new());
     for l in text.lines() {
@@ -106,11 +101,9 @@ fn salvage(text: &str) -> Table {
     }
     all
 }
-/// Sprache des Betriebssystems, z. B. `de`
 pub fn system_language() -> &'static str {
     static L: OnceLock<String> = OnceLock::new();
     L.get_or_init(|| {
-        // Eine leere Angabe zählt nicht, dann gilt die nächste
         let told = |v: &&str| std::env::var(v).ok().filter(|t| !t.is_empty());
         let t = native().or_else(|| ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(told));
         t.unwrap_or_default().split(['-', '_', '.']).next().unwrap_or_default().to_lowercase()

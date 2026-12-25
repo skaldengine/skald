@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this.
+Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this. Why single places are the way they are, with bugs of drivers and measured values, is in the [internals](internals/README.md).
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
@@ -82,6 +82,32 @@ Some rules exist because drivers misread correct shaders. All of them were found
 Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
 Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. One that only some games need, such as the ground of a landscape, is announced with `Pipelines::later` and built with `wake` when a scene asks for it: `skald build` packs the shaders of everything announced, because a finished game has no compiler. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active. [Shaders of a game](shaders.md#how-it-works-and-its-limits) join them through generated text: `crates/skald-render/src/own`.
+
+### Shaders that also run in a browser
+
+A second, lighter way of drawing is being built. It needs neither mesh shaders nor rays, and it is meant to run in browsers too. WebGPU knows no addresses of buffers and no bindless images. So the shaders both ways share do not touch either directly, they ask one place. Whoever needs everything includes `common.slang`, as before.
+
+| File | What it holds |
+|---|---|
+| `scene_types.slang`, `mesh_types.slang`, `lamp_types.slang`, … | The structures. A field that points somewhere is a `Ref<T>`, into the memory of meshes a `MeshRef<T>` |
+| `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in two tables, the scene and the meshes. The values of a pass come from a uniform buffer of 128 bytes |
+| `scene_access.slang` | `scene(pc.f)`, `instance(f, i)`, `mesh(f, i)`, `material(f, i)`, `vertex(m, i)`, `lamp(f, i)`, `air(f)`, `lamps(f)`, `pages(f)` |
+| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `noise_volume()`, the samplers |
+| `scene_rays.slang` | The structure for rays. Only shaders that trace include it |
+
+Rules for a shader both ways use:
+
+- Take a `Scene`, an `InstanceView`, a `MeshView`. For Vulkan these are pointers, in a browser copies. So write `i.mesh`, not `i->mesh`, and never write through them.
+- Ask `given(i.skinned)` instead of comparing with `nullptr`.
+- Declare the values of a pass with `PASS(Push);` instead of a push constant. In a browser they are read from a uniform buffer, at the same places. So they do not count as one of the eight storage buffers a browser allows.
+- No 64 bit or 16 bit numbers, no wave functions, no `T2[…]`, no `RW[…]`. An image a pass writes gets a binding and a format of its own.
+- Do not index a list inside a copy with a number that changes. The browser would load the whole list first. `pages(f)` shows how to avoid it.
+
+A structure needs the same places in both. A browser reads a reference as two 32 bit numbers, so everything in front of it must fill up 8 bytes. A test in `skald-render/src/gpu_layout` checks that.
+
+`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
+
+`python scripts/compare_shaders.py [COMMIT]` tells whether every shader still compiles to the same SPIR-V, also with a shader of a game built in. Use it after a change that only moves things. A branch named `ci-…-shaders` runs it on GitHub. `slangc` gives the same result for the same shaders every time, so each difference comes from a change. A function with a pointer as argument already changes the order of instructions: `view(f->instances, c.x)` keeps the order of `f->instances + c.x`, `instance(f, c.x)` does not.
 
 ## Describing a pass
 
@@ -179,9 +205,36 @@ These are the passes in order. The names in the first column are the ones `skald
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
 
-Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
+Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets/mod.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
 
 `world (rt)` needs nothing that `select` to `materials` draw, so it runs at the same time on a second queue that can only compute, if the card has one. `light (rt)` waits for it. Models and textures are uploaded on another queue of that kind. For this a frame is recorded into several command buffers, and timeline semaphores say who waits for whom. With a single queue the same commands run one after the other. See [Work beside drawing](graphics-cards.md#work-beside-drawing).
+
+### Preparing and drawing
+
+`Renderer::record` has two halves. `frame/prepare.rs` brings scene, characters, scattered fields and lamps onto the card and hands over a `Ready`. `frame/draw/` turns it into a picture. What only rays need is kept apart, so that another way to draw can stand beside it:
+
+| | For every way to draw | Only for rays |
+|---|---|---|
+| Steps | `Common` in `frame/passes/common.rs`: choosing, geometry, sky, fog, water, glass, particles, everything after upscaling | `RayPasses` in `frame/passes/rays.rs`: acceleration structures, light, denoising, `composite`, hair, skin |
+| Images | `Inner` in `frame/targets/mod.rs`: depth, visibility, motion, the picture | `RayImages` in `frame/targets/rays.rs`: the G-buffer and all images of the light |
+| Order | `frame/draw/mod.rs`: `below`, then one way to draw, then `above` and `finish` | `frame/draw/rays.rs` |
+
+`Passes::rays` and `Inner::rays` are empty when nothing traces rays, and then none of it is allocated. `solid` in `sides.rs` decides which steps a renderer gets. A step that cannot work without the images of the rays takes them as an argument. One that only reads them if they are there asks `Inner::read`, which gives zeros otherwise.
+
+### The list of a frame
+
+The tests in `crates/skald-render/src/paper/` run the whole renderer without a graphics card. In place of the driver stands a card made of paper that only writes down what it is told: every pass, the images it draws into and every barrier, in order. `crates/skald-render/tests/frames/` holds the lists of a few frames, and a test fails when a frame asks for something else.
+
+If you meant to change a frame, the test prints a patch for `git apply`. Or write the lists anew and read the difference:
+
+```sh
+SKALD_FRAMES=new cargo test -p skald-render paper
+git diff crates/skald-render/tests/frames
+```
+
+With `SKALD_FRAMES_FULL=FOLDER` the tests also write everything they saw there, with push constants, addresses and stages of the barriers. Two versions of the engine whose folders are equal give the card the same commands. After a change of the size two buffers of equal size may swap their addresses by chance, then record once more. The list says nothing about what a shader computes, for that there is `skald compare`.
+
+### Rays
 
 Rays are traced with queries inside compute shaders. `bounce` in `trace.slang` is the one function for a ray that comes back with light, and `rt_rays.slang` holds the same pass as a ray tracing pipeline, for [cards where that is faster](graphics-cards.md#optional-features).
 

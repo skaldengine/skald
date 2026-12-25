@@ -1,4 +1,3 @@
-//! Die Anleitung im Editor: alle Seiten, Suche darin, Verweise führen weiter. F1 zeigt, was zur Auswahl gehört.
 mod page;
 pub mod parse;
 
@@ -13,7 +12,8 @@ use egui::{RichText, ScrollArea, Sense, Ui, vec2};
 use page::Page;
 use parse::{Part, anchor, parse};
 use serde_json::{Value, json};
-use std::path::Path;
+use skald_packages::{Packages, docs::Page as Brought};
+use std::{path::Path, sync::Arc};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "manual",
@@ -29,7 +29,6 @@ pub const PANEL: PanelInfo = PanelInfo {
     .menu("Help")],
     make: || Box::new(Manual::default()),
 };
-/// Womit man anfängt, der Rest folgt dem Alphabet
 const FIRST: &[&str] = &["getting-started", "editor", "scene-format", "scripting", "materials", "lights", "animation"];
 
 struct Entry {
@@ -50,6 +49,7 @@ struct Manual {
     back: Vec<String>,
     search: String,
     hits: Vec<Hit>,
+    packs: Option<Packages>,
 }
 impl Panel for Manual {
     fn margin(&self) -> i8 {
@@ -62,8 +62,12 @@ impl Panel for Manual {
         self.open = v["page"].as_str().unwrap_or_default().into();
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        if self.all.is_empty() {
-            self.all = read(&cx.ed.root.engine("docs/en"));
+        let packs = cx.live.as_ref().map(|l| &l.a.packs).filter(|p| self.packs.as_ref().is_none_or(|o| !same(o, p)));
+        if packs.is_some() || self.all.is_empty() {
+            self.packs = packs.cloned().or(self.packs.take());
+            let brought = self.packs.as_ref().map(Packages::pages).unwrap_or_default();
+            self.all = read(&cx.ed.root.engine("docs/en"), brought);
+            self.hits = find(&self.all, &self.search);
             if self.all.is_empty() {
                 return widgets::empty(ui, icons::BOOK, "The manual is missing", "It belongs into docs/en");
             }
@@ -80,12 +84,14 @@ impl Panel for Manual {
     }
 }
 impl Manual {
-    /// `page#heading`
     fn go(&mut self, to: &str, keep: bool) {
         let (file, head) = to.split_once('#').unwrap_or((to, ""));
-        let Some(e) = self.all.iter().find(|e| e.file == file) else {
+        let below = format!("/{file}");
+        let exact = self.all.iter().find(|e| e.file == file);
+        let Some(e) = exact.or_else(|| self.all.iter().find(|e| e.file.ends_with(&below))) else {
             return log::warn!("The manual has no page '{file}'");
         };
+        let file = e.file.as_str();
         if keep && self.open != file {
             self.back.push(std::mem::take(&mut self.open));
         }
@@ -105,7 +111,6 @@ impl Manual {
             let file = link.rsplit('/').next().unwrap_or(link);
             self.go(&file.replace(".md", ""), true);
         } else {
-            // Ein Verweis auf eine Quelldatei
             cx.ed.open_file(link.trim_start_matches("../"));
         }
     }
@@ -148,7 +153,6 @@ impl Manual {
         }
     }
 }
-/// Eine Überschrift, die mit dem Gesuchten beginnt, zählt auch: `entity` findet `[[entity]]: a thing`
 fn goal(parts: &[Part], head: &str) -> Option<String> {
     let all = parts.iter().filter_map(|p| if let Part::Head(_, t) = p { Some(anchor(t)) } else { None });
     let all: Vec<String> = all.collect();
@@ -171,7 +175,10 @@ fn line(ui: &mut Ui, title: &str, more: &str, on: bool) -> bool {
     }
     resp.clicked()
 }
-fn read(dir: &Path) -> Vec<Entry> {
+fn same(a: &Packages, b: &Packages) -> bool {
+    a.game == b.game && Arc::ptr_eq(&a.list, &b.list)
+}
+fn read(dir: &Path, brought: Vec<Brought>) -> Vec<Entry> {
     let files = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.path());
     let one = |p: std::path::PathBuf| {
         let file = p.file_stem()?.to_str()?.to_string();
@@ -182,12 +189,14 @@ fn read(dir: &Path) -> Vec<Entry> {
     let mut v: Vec<Entry> = files.filter(|p| p.extension().is_some_and(|e| e == "md")).filter_map(one).collect();
     let at = |e: &Entry| FIRST.iter().position(|f| *f == e.file).unwrap_or(FIRST.len());
     v.sort_by(|a, b| at(a).cmp(&at(b)).then(a.title.cmp(&b.title)));
-    v
+    let brought = brought.into_iter().map(|p| {
+        let title = p.from.as_ref().map_or_else(|| p.title().into(), |from| format!("{} ({from})", p.title()));
+        Entry { file: p.address(), title, text: p.text }
+    });
+    brought.chain(v).collect()
 }
-/// Jedes Wort muss in der Zeile stehen. Überschriften und kurze Zeilen zuerst
 fn find(all: &[Entry], q: &str) -> Vec<Hit> {
     let words: Vec<String> = q.to_lowercase().split_whitespace().map(String::from).collect();
-    // Das Suchfeld wurde gerade geleert
     let Some(first) = words.first() else { return vec![] };
     let mut out: Vec<(i32, Hit)> = vec![];
     for (file, e) in all.iter().enumerate() {
@@ -199,7 +208,6 @@ fn find(all: &[Entry], q: &str) -> Vec<Hit> {
             }
             let low = l.to_lowercase();
             if words.iter().all(|w| low.contains(w)) {
-                // `| \`fog\` | …`: der Eintrag selbst geht vor jeder Erwähnung
                 let own = low.trim_start_matches(['|', ' ', '`']).starts_with(first.as_str());
                 let score = is_head as i32 * 60 + own as i32 * 40 - (l.len() as i32 / 60).min(20);
                 let line: String = parse::bits(l.trim_matches(['|', ' ', '#'])).into_iter().map(|b| b.text).collect();
@@ -212,16 +220,14 @@ fn find(all: &[Entry], q: &str) -> Vec<Hit> {
     out.into_iter().map(|h| h.1).collect()
 }
 impl crate::Editor {
-    /// Anleitung an dieser Stelle öffnen: `scene-format#light`
     pub fn explain(&mut self, at: &str) {
         self.manual = Some(at.into());
         self.show.push("manual".into());
     }
 }
-/// Alle Überschriften für die Suche: Seite, ihr Titel, Überschrift
-pub fn headings(dir: &Path) -> Vec<(String, String, String)> {
+pub fn headings(dir: &Path, brought: Vec<Brought>) -> Vec<(String, String, String)> {
     let mut out = vec![];
-    for e in read(dir) {
+    for e in read(dir, brought) {
         let mut code = false;
         for l in e.text.lines() {
             code ^= l.starts_with("```");
@@ -244,5 +250,15 @@ mod tests {
         assert!(find(&all, "").is_empty() && find(&all, "  ").is_empty());
         let hits = find(&all, "FOG");
         assert_eq!((hits.len(), hits[0].head.as_str()), (1, "Sky"));
+    }
+    #[test]
+    fn a_page_of_a_package_is_found_by_its_name() {
+        let page = Brought { from: Some("lamps".into()), name: "care".into(), text: "# Care\n\nOil them.".into() };
+        let all = read(Path::new("no such folder"), vec![page]);
+        assert_eq!((all[0].file.as_str(), all[0].title.as_str()), ("lamps/care", "Care (lamps)"));
+        assert_eq!(find(&all, "oil").len(), 1);
+        let mut manual = Manual { all, ..Default::default() };
+        manual.go("care", false);
+        assert_eq!(manual.open, "lamps/care");
     }
 }

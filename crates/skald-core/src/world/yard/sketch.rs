@@ -1,9 +1,7 @@
-//! Festkörper, Gelenke und Stoffnetze über das Bild gezeichnet.
 use crate::world::World;
 use glam::Vec3;
 
 const FAR: f32 = 25.0;
-/// Mehr Striche liest niemand mehr
 const MOST: usize = 60_000;
 
 impl World {

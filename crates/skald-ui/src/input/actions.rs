@@ -1,16 +1,13 @@
-//! Handlungen mit Namen und ihre Tasten: die eingebauten aus `actions.toml`, dazu die des Spiels aus `input.toml`.
 use super::Bits;
 use crate::{Folder, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
+use skald_packages::Packages;
 use std::collections::BTreeSet;
 
-/// So viele Handlungen passen in eine Eingabe
 const MOST: usize = Bits::BITS as usize;
-/// So viele davon dürfen stufenlos sein
 pub const PULLS: usize = 4;
 
-/// Tastatur mit Maus oder Controller
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Device {
     Keys,
@@ -31,29 +28,21 @@ impl Device {
 pub struct Action {
     pub name: String,
     pub label: Words,
-    /// Abschnitt im Menü
     pub group: String,
     pub keys: Vec<String>,
-    /// Tasten eines Zweiten an derselben Tastatur
     pub keys2: Vec<String>,
     pub pad: Vec<String>,
-    /// Wird gehalten: der Spieler darf stattdessen Umschalten wählen
     pub hold: bool,
-    /// Stufenlos: `input:value(name)` liefert 0 bis 1
     pub analog: bool,
-    /// Lässt sich nicht umbelegen und steht nicht im Menü
     pub fixed: bool,
-    /// Gibt es in diesem Spiel nicht, siehe `only`: ohne Tasten und nicht im Menü
     pub off: bool,
 }
-/// Bleiben auch mit `only`: gehen und anhalten kann man überall
 const ALWAYS: [&str; 5] = ["left", "right", "up", "down", "pause"];
 impl Action {
     pub fn on(&self, d: Device) -> &[String] {
         if d == Device::Keys { &self.keys } else { &self.pad }
     }
 }
-/// Eine eingebaute Handlung ändern: nur, was dasteht
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Change {
@@ -72,16 +61,12 @@ struct Change {
 pub struct Group {
     pub name: String,
     pub label: Words,
-    /// Gilt nie zugleich mit anderen, etwa Fahren und Gehen: dieselbe Taste in beiden stört nicht
     pub alone: bool,
 }
-/// Wie stark Maus und Stick den Blick drehen
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LookSpeed {
-    /// Grad je Mausschritt
     pub mouse: f32,
-    /// Grad je Sekunde bei ganz geneigtem Stick, waagerecht und senkrecht
     pub pad: [f32; 2],
 }
 impl Default for LookSpeed {
@@ -89,13 +74,18 @@ impl Default for LookSpeed {
         Self { mouse: 0.075, pad: [190.0, 133.0] }
     }
 }
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct LookChange {
+    mouse: Option<f32>,
+    pad: Option<[f32; 2]>,
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
-    /// Welche eingebauten Handlungen das Spiel hat. Ohne Angabe alle
     only: Option<Vec<String>>,
     #[serde(default)]
-    look: LookSpeed,
+    look: LookChange,
     #[serde(default)]
     group: Vec<Group>,
     #[serde(default)]
@@ -104,7 +94,6 @@ struct File {
 
 #[derive(Clone, Debug, Default)]
 pub struct Actions {
-    /// Der Platz in der Liste ist das Bit in [`super::Input::down`]
     pub list: Vec<Action>,
     pub groups: Vec<Group>,
     pub look: LookSpeed,
@@ -115,20 +104,39 @@ impl Actions {
         a.add(include_str!("actions.toml")).expect("actions.toml");
         a
     }
-    /// Die eingebauten und die des Spiels
     pub fn of(a: &Folder) -> Result<Self> {
         let text = if a.has("input.toml") { a.text("input.toml")? } else { String::new() };
-        Self::with(&text).with_context(|| format!("error in {}", a.game.join("input.toml").display()))
+        let mut all = Self::under(&a.packs)?;
+        all.add(&text).with_context(|| format!("error in {}", a.game.join("input.toml").display()))?;
+        Ok(all)
     }
-    /// Die eingebauten und die aus diesem Text
+    pub(crate) fn under(packs: &Packages) -> Result<Self> {
+        let mut all = Self::builtin();
+        for (at, text) in packs.layers("input.toml")? {
+            all.add_package(&text).with_context(|| format!("error in {}", at.display()))?;
+        }
+        Ok(all)
+    }
+    fn add_package(&mut self, text: &str) -> Result<()> {
+        let f: File = toml::from_str(text)?;
+        ensure!(f.only.is_none(), "a package cannot say only, that is for input.toml of the game. Leave it out");
+        let fixed = f.action.iter().find(|c| c.fixed.is_some());
+        ensure!(
+            fixed.is_none(),
+            "Action '{}': a package cannot say fixed, the player may always change its keys. Leave it out",
+            fixed.map_or("", |c| c.name.as_str())
+        );
+        self.add(text)
+    }
     pub fn with(text: &str) -> Result<Self> {
         let mut all = Self::builtin();
         all.add(text)?;
         Ok(all)
     }
-    fn add(&mut self, text: &str) -> Result<()> {
+    pub(crate) fn add(&mut self, text: &str) -> Result<()> {
         let f: File = toml::from_str(text)?;
-        self.look = f.look;
+        self.look =
+            LookSpeed { mouse: f.look.mouse.unwrap_or(self.look.mouse), pad: f.look.pad.unwrap_or(self.look.pad) };
         for g in f.group {
             match self.groups.iter_mut().find(|h| h.name == g.name) {
                 Some(h) => *h = Group { alone: g.alone || h.alone, ..g },
@@ -138,7 +146,13 @@ impl Actions {
         if let Some(only) = f.only {
             only.iter().try_for_each(|n| self.bit(n).map(|_| ()))?;
             let named = |n: &String| only.contains(n) || f.action.iter().any(|c| c.name == *n);
-            for a in self.list.iter_mut().filter(|a| !a.fixed && !ALWAYS.contains(&&a.name[..]) && !named(&a.name)) {
+            let builtin = Self::builtin().list.len();
+            for a in self
+                .list
+                .iter_mut()
+                .take(builtin)
+                .filter(|a| !a.fixed && !ALWAYS.contains(&&a.name[..]) && !named(&a.name))
+            {
                 (a.keys, a.pad, a.off) = (vec![], vec![], true);
             }
         }
@@ -187,7 +201,6 @@ impl Actions {
     pub fn get(&self, name: &str) -> Option<&Action> {
         self.list.iter().find(|a| a.name == name)
     }
-    /// Bit einer Handlung. Der Fehler nennt alle, die es gibt
     pub fn bit(&self, name: &str) -> Result<Bits> {
         let i = self.index(name);
         i.map(|i| 1 << i).with_context(|| format!("Unknown action '{name}'. Allowed: {}", self.names().join(", ")))
@@ -195,7 +208,6 @@ impl Actions {
     pub fn names(&self) -> Vec<&str> {
         self.list.iter().map(|a| &a.name[..]).collect()
     }
-    /// Platz einer stufenlosen Handlung in [`super::Input::pull`]
     pub fn pull(&self, name: &str) -> Option<usize> {
         self.list.iter().filter(|a| a.analog).position(|a| a.name == name)
     }
@@ -231,7 +243,6 @@ mod tests {
         let off = |n: &str| a.get(n).unwrap().off;
         assert!(off("attack") && off("dodge") && a.get("dodge").unwrap().keys.is_empty());
         assert!(!off("use") && !off("jump") && !off("left") && !off("pause") && !off("menu_ok"));
-        // Skripte dürfen danach fragen, der Platz bleibt
         assert_eq!(a.index("attack"), Some(0));
         assert!(Actions::builtin().add("only = ['fly']").is_err());
     }

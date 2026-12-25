@@ -1,8 +1,5 @@
--- Für `skald check`: liest alle Waffen, Fähigkeiten und Zustände und nennt, was falsch ist und was
--- sie brauchen.
 local M = {}
 
--- Modelle und Klänge irgendwo in einer Tabelle
 local function walk(t, at, out)
     for k, v in t do
         if k == "model" and type(v) == "string" and v ~= "" then
@@ -21,7 +18,6 @@ local function weapon(w, at, out)
         if n ~= "" then table.insert(out.models, { n, at }) end
     end
     for k, v in w.sound do
-        -- `impact` nennt eine Hälfte eines Paares, keinen Klang
         if type(v) == "string" and v ~= "" and k ~= "impact" then table.insert(out.sounds, { v, at }) end
     end
     for _, list in { w.sound.cues, w.sound.after } do
@@ -47,7 +43,6 @@ function M.all()
     add(arms.check())
     add(ability.check())
     add(require("skald/shooter/ride/desc").check())
-    -- Was sich lesen lässt, wird auf Modelle und Klänge durchgesehen
     for _, n in folder("weapons") do
         local ok, w = pcall(arms.load, n)
         if ok then weapon(w, `weapons/{n}.toml`, out) end

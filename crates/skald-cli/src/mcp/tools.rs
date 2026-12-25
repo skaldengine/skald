@@ -1,4 +1,3 @@
-//! Die Werkzeuge, die ein Agent sieht: alle Live-Befehle, dazu `check`, `test`, `docs` und `recipe`.
 use super::picture::jpeg;
 use crate::{
     client::pretty,
@@ -6,7 +5,7 @@ use crate::{
     dev, tools,
 };
 use serde_json::{Map, Value, json};
-use skald_core::files::Workspace;
+use skald_core::{assets::Folder, files::Workspace};
 use std::path::Path;
 
 pub fn list() -> Vec<Value> {
@@ -54,7 +53,6 @@ pub fn list() -> Vec<Value> {
 fn tool(name: &str, help: &str, args: Value) -> Value {
     json!({"name": name, "description": help, "inputSchema": {"type": "object", "properties": args}})
 }
-/// `skald scene`, alle Unterbefehle in einem Werkzeug
 fn scene() -> Value {
     let text = |t: &str| json!({"type": "string", "description": t});
     let all = ["list", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
@@ -84,7 +82,6 @@ fn scene() -> Value {
     t["inputSchema"]["required"] = json!(["do"]);
     t
 }
-/// `skald land`, ebenso
 fn land() -> Value {
     let text = |t: &str| json!({"type": "string", "description": t});
     let number = |t: &str| json!({"type": "number", "description": t});
@@ -116,7 +113,6 @@ fn land() -> Value {
     t["inputSchema"]["required"] = json!(["do"]);
     t
 }
-/// `skald sim run`, `balance` und `bench`, ohne laufendes Spiel
 fn simulate() -> Value {
     let text = |t: &str| json!({"type": "string", "description": t});
     let texts = |t: &str| json!({"type": "array", "items": {"type": "string"}, "description": t});
@@ -143,7 +139,6 @@ fn simulate() -> Value {
         }),
     )
 }
-/// Ein Live-Befehl. Anders als bei den übrigen Werkzeugen stehen Pflichtangaben und das Verbot unbekannter dabei.
 fn live(c: &Command) -> Value {
     let args: Map<String, Value> = c.args().map(|a| (a.name.to_string(), schema(a))).collect();
     let mut t = tool(c.name, c.help, args.into());
@@ -163,11 +158,13 @@ fn schema(a: &Arg) -> Value {
     t
 }
 
-/// Ein Werkzeug ausführen. Auch ein Fehler ist für MCP eine Antwort.
 pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) -> Value {
     let text = |k: &str| args.get(k).and_then(|t| t.as_str());
     let r = match name {
-        "docs" => tools::docs(text("topic")).map(Value::String),
+        "docs" => {
+            let pages = Folder::open(root, game).map(|f| f.packs.pages()).unwrap_or_default();
+            tools::docs(text("topic"), &pages).map(Value::String)
+        }
         "recipe" => tools::recipe::recipe(&root.home, text("topic")).map(Value::String),
         "check" => tools::check(root, game, args.get("all") == Some(&json!(true))).and_then(|mut e| {
             if e.is_empty() {
@@ -189,7 +186,6 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
         Err(e) => json!({"content": [{"type": "text", "text": format!("{e:#}")}], "isError": true}),
     }
 }
-/// Text der Antwort und ihr erstes Bild
 fn content(v: &Value) -> Vec<Value> {
     let mut c = vec![json!({"type": "text", "text": v.as_str().map_or_else(|| pretty(v), String::from)})];
     let first = v["images"].as_array().into_iter().flatten().find_map(|p| p.as_str());

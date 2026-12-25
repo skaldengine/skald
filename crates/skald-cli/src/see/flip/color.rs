@@ -1,7 +1,6 @@
-//! Farbräume für FLIP. Übertragen aus FLIP.h, Lizenz siehe `mod.rs`.
+// Part of FLIP, Copyright (c) 2020-2025, NVIDIA CORPORATION & AFFILIATES, see docs/licences/flip.txt
 
 pub type C = [f32; 3];
-/// Bezugsweiß D65
 const WHITE: C = [0.950_428_55, 1.0, 1.088_900_4];
 
 pub fn linear(s: f32) -> f32 {
@@ -18,13 +17,11 @@ fn xyz(c: C) -> C {
         sum(1_425_312.0 / M, 8_788_810.0 / M, 70_074_184.0 / M),
     ]
 }
-/// Helligkeit und zwei Farbachsen, linear: darin darf gefiltert werden
 pub fn ycxcz(c: C) -> C {
     let v = xyz(c);
     let [x, y, z] = [v[0] / WHITE[0], v[1] / WHITE[1], v[2] / WHITE[2]];
     [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
 }
-/// Zurück in lineares RGB, begrenzt auf den Farbraum des Schirms
 pub fn rgb(c: C) -> C {
     let y = (c[0] + 16.0) / 116.0;
     let [x, y, z] = [(y + c[1] / 500.0) * WHITE[0], y * WHITE[1], (y - c[2] / 200.0) * WHITE[2]];
@@ -35,7 +32,6 @@ pub fn rgb(c: C) -> C {
     ]
     .map(|v| v.clamp(0.0, 1.0))
 }
-/// CIELab
 pub fn lab(c: C) -> C {
     const D: f32 = 6.0 / 29.0;
     let v = xyz(c);
@@ -46,11 +42,9 @@ pub fn lab(c: C) -> C {
     let [x, y, z] = [f(0), f(1), f(2)];
     [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
 }
-/// Dunkle Farben wirken blasser (Hunt)
 pub fn hunt(c: C) -> C {
     [c[0], 0.01 * c[0] * c[1], 0.01 * c[0] * c[2]]
 }
-/// Abstand, der auch für große Unterschiede stimmt
 pub fn hyab(a: C, b: C) -> f32 {
     (a[0] - b[0]).abs() + (a[1] - b[1]).hypot(a[2] - b[2])
 }

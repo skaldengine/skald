@@ -1,5 +1,5 @@
-// FSR 3.1: neues Bild in Ausgabegröße aus den neuen Proben und dem mitgewanderten Verlauf.
-// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, siehe fsr_types.slang
+// AMD FidelityFX Super Resolution 3.1.4, translated to Slang for Skald.
+// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, see docs/licences/fidelityfx.txt
 #pragma once
 #include "fsr_types.slang"
 
@@ -10,13 +10,11 @@
 #define FAR T2[pc.src[4]]
 #define HISTORY T2[pc.src[5]]
 
-/// Lanczos mit zwei Bögen, angenähert. x2: Abstand zum Quadrat
 float lanczos(float x2) {
     x2 = min(x2, 4);
     float a = .4 * x2 - 1, b = .25 * x2 - 1;
     return (25.0 / 16 * a * a - 9.0 / 16) * (b * b);
 }
-/// Verlauf scharf lesen. Überschwinger bleiben im Bereich der vier nächsten Punkte
 float4 history(float2 uv) {
     float2 p = uv * output() - .5, k = frac(p);
     int2 b = int2(floor(p));
@@ -40,21 +38,15 @@ float4 history(float2 uv) {
     return clamp(r, lo, hi);
 }
 
-/// Kleines Bild rings um eine Kachel, von ihren 64 Punkten gemeinsam gelesen. Größer wird die Umgebung nie: acht
-/// Punkte, einer für das Runden und je einer ringsum
 static const uint WIDE = 11;
 groupshared float3 DOTS[WIDE * WIDE];
-/// Ohne Ausreißer nach unten und so hell, wie das fertige Bild sein wird
 float3 dot_at(int2 q) { return max(COLOR.Load(int3(clamp_px(q, int2(render())), 0)).rgb, 0) * exposure(); }
-/// Punkt im kleinen Bild unter einem Punkt der Ausgabe
 int2 under(uint2 px) { return int2(floor((float2(px) + .5) * (render() / output()))); }
-/// Was die Kachel gelesen hat: ihre linke obere Ecke und wie viel. Breite 0 = jeder liest selbst
 struct Pool {
     int2 first;
     uint2 size;
 };
 
-/// Neue Proben um den Zielpunkt, dazu Mitte und Streuung der Nachbarschaft
 struct Fresh {
     float3 c;
     float w;
@@ -115,13 +107,12 @@ void fsr_accumulate(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint 
     float2 uv = (float2(px) + .5) / output(), lr = uv + jit() / render();
     float2 mv = MOTION.Load(int3(int2(uv * render()), 0)).xy;
     float v4 = speed4k(mv), e = exposure();
-    float4 m = saturate(MASKS.SampleLevel(S_LINEAR, lr, 0)); // Mischstärke, aufgedeckt, neues Licht, Vertrauen
+    float4 m = saturate(MASKS.SampleLevel(S_LINEAR, lr, 0));
     if (round(m.w * 100) <= 1) m.w = 0;
     bool fresh_only = !inside(uv + mv) || pc.i->first != 0;
     float4 h = fresh_only ? 0 : history(uv + mv);
     h.rgb = to_ycc(max(h.rgb, 0) * e);
 
-    // Dünne Linien halten: h.a zählt, wie lange der Punkt schon als Linie gilt
     float loss = max(m.z, max(m.x, m.y));
     float hold = max(0, h.a - loss * 2), keep = saturate(hold - 1);
     hold = min(hold + rw_load(pc.dst[1], px).x * (1 - m.x), 2);
@@ -135,7 +126,6 @@ void fsr_accumulate(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint 
     Fresh n = fresh(px, start, bias, pool);
     if (start) w = 0;
 
-    // Verlauf auf die Farben der Nachbarschaft begrenzen, außer er ist nur ein Flimmern oder eine dünne Linie
     float far = FAR.SampleLevel(S_LINEAR, lr, 0).x;
     float tight = max(max(saturate(v4 / 20), saturate(.75 - far / 20)), max(1 - m.w, max(sqrt(m.x), m.z)));
     float3 box = n.dev * float3(1.7, 1, 1) * lerp(3, 1, tight);

@@ -24,7 +24,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ".exe" if os.name == "nt" else ""
-# Page, and the headings between which it is a guide
 GUIDES = [
     ("getting-started.md", "Your first game", "Where to go from here"),
     ("first-place.md", None, None),
@@ -35,10 +34,9 @@ GUIDES = [
     ("first-shader.md", None, "Ready to take along"),
     ("2d.md", "Your first 2D game", "What to do next"),
 ]
-# These wait for somebody, need a graphics card or a running dev mode
 LEFT_OUT = {"play", "dev", "edit", "look", "change", "doctor", "build"}
 MARK = {"toml": "#", "lua": "--", "c": "//"}
-LIMIT = 1200  # seconds for one command
+LIMIT = 1200
 
 
 class Wrong(Exception):

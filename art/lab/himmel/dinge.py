@@ -1,6 +1,3 @@
-"""Modelle und Texturen aus dem Lager für das Wetterlabor, mit eigenen Namen für Netz, Material und Textursatz.
--> tests/lab/{models,textures}/himmel_*   python art/lab/himmel/dinge.py      vorher: python art/lab/lager.py"""
-
 import os
 import sys
 
@@ -32,7 +29,6 @@ def boden(neu, alt):
         if t != "norm":
             verknuepfen(a, z)
         elif not z.exists():
-            # Manche Scans liegen im Mittel schief: Eine Wiese wäre in der Abendsonne dunkel
             b = np.asarray(Image.open(a)).astype(np.float32)
             b[..., :2] -= b[..., :2].mean((0, 1)) - 127.5
             Image.fromarray(b.clip(0, 255).astype(np.uint8)).save(z)

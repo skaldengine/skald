@@ -1,4 +1,3 @@
-//! Leute, die ein Server an ihrem Schlüssel erkennt.
 use super::*;
 
 fn known(name: &str, own: u8) -> Wish {
@@ -51,16 +50,16 @@ fn barred_and_new_people_stay_outside_and_a_ban_ends() {
     assert!(s.over(0).ends_with("let you in: cheating"), "{}", s.over(0));
     assert_eq!(s.guests[1].0.phase, Phase::In(0));
     assert!(s.over(2).contains("locked"), "{}", s.over(2));
-    // Von demselben Anschluss kommt er auch mit einem neuen Schlüssel nicht herein
     let house = house(addr(20).ip(), &s.host.0.rules.pair.private);
     let f = s.host.0.folk.as_mut().unwrap();
     f.shut = false;
     f.bar(who(1), &[house], Bar::default());
+    f.bar(who(3), &[house], Bar::default());
+    f.pardon(&who(3));
     s.guests = vec![(Guest::new(known("d", 4), s.now), s.air.wire(addr(20)))];
     s.run(2.0);
     assert!(s.over(0).contains("does not let you in"), "{}", s.over(0));
-    s.host.0.folk.as_mut().unwrap().pardon(&who(1), &[house]);
-    // Erst weg mit der alten Leitung: Sie nähme die neue unter derselben Adresse mit
+    s.host.0.folk.as_mut().unwrap().pardon(&who(1));
     s.guests.clear();
     s.guests = vec![(Guest::new(known("d", 4), s.now), s.air.wire(addr(20)))];
     s.run(2.0);

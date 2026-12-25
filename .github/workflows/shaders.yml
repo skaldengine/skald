@@ -1,0 +1,21 @@
+name: Shaders
+on:
+  push:
+    branches: ["ci-*-shaders"]
+permissions:
+  contents: read
+concurrency:
+  group: shaders-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  same:
+    name: Same SPIR-V as before
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - run: scripts/setup.sh
+      - run: python3 scripts/compare_shaders.py

@@ -1,4 +1,3 @@
-//! Ein Platz: bleibt eine Weile frei gehalten, wenn die Leitung abreißt.
 use super::Who;
 use crate::{conn::Conn, line::Time};
 use std::{
@@ -8,29 +7,19 @@ use std::{
 
 pub(super) struct Seat {
     pub name: String,
-    /// Aus der Eintrittskarte
     pub note: String,
-    /// Wer ihn kennt, bekommt den Platz zurück
     pub secret: [u8; 16],
-    /// `None`: hier am Rechner, oder die Leitung ist gerade weg
     pub line: Option<(SocketAddr, Conn)>,
     pub local: bool,
-    /// Wer da sitzt, wenn der Server Leute wiedererkennt
     pub who: Option<Who>,
-    /// Woher er kam, auch wenn die Leitung gerade weg ist
     pub home: Option<IpAddr>,
-    /// Lenkt ein Skript. Er macht Platz, wenn sonst keiner mehr frei ist
     pub bot: bool,
     pub gone: Time,
-    /// Verstöße, klingen mit der Zeit ab
     pub strikes: f32,
-    /// Echte Pakete in dieser Sekunde. Gefälschte zählen nicht, sonst könnte jeder ihn damit aussperren
     pub flood: (Time, u32),
 }
-/// Mehr Pakete in einer Sekunde liest der Server von niemandem
 const FLOOD: u32 = 500;
 impl Seat {
-    /// Ein Paket von seiner Adresse. `true`: Es war wirklich von ihm
     pub fn receive(&mut self, data: &[u8], now: Time) -> bool {
         let second = now / crate::line::SEC;
         if self.flood.0 != second {
@@ -44,14 +33,12 @@ impl Seat {
         ok
     }
 }
-/// Wer dieselbe hat, gilt als einer. Bei IPv6 bekommt jeder Anschluss ein ganzes /64
-pub(crate) fn home(ip: IpAddr) -> IpAddr {
+pub fn home(ip: IpAddr) -> IpAddr {
     match ip.to_canonical() {
         IpAddr::V6(v) if !v.is_loopback() => Ipv6Addr::from_bits(v.to_bits() & !(u64::MAX as u128)).into(),
         v => v,
     }
 }
-/// Zählt Anfragen je Adresse und insgesamt. Vergisst jede Sekunde alles
 #[derive(Default)]
 pub(crate) struct Gate {
     second: Time,
@@ -71,16 +58,13 @@ impl Gate {
         let n = self.each.entry(home(from.ip())).or_default();
         *n += 1;
         let ok = *n <= each;
-        // Wer zu viel fragt, nimmt den anderen nichts weg
         self.all += ok as u32;
         ok
     }
 }
-/// Adressen, die nicht mehr hereindürfen
 #[derive(Default)]
 pub(super) struct Bans(HashMap<IpAddr, Time>);
 impl Bans {
-    /// Mehr merkt sich der Server nicht. Dann verfällt, was als Nächstes ohnehin verfiele
     const MOST: usize = 4096;
     pub fn add(&mut self, ip: IpAddr, until: Time) {
         if self.0.len() >= Self::MOST

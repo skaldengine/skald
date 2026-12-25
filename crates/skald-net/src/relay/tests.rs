@@ -5,7 +5,7 @@ use crate::{
     conn::{BULK, TALK},
     door::{Guest, Host, LEFT, News, Phase, Rules, Wish, password},
     line::{Air, Line, MS, Quality, SEC, Time, Wire},
-    secret::Pair,
+    secret::{Pair, handed},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -18,15 +18,11 @@ const RELAY: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(9, 9, 9
 fn addr(n: u8) -> SocketAddr {
     SocketAddr::from(([10, 0, 0, n], 1000))
 }
-/// Was ein Router von draußen hereinlässt
 #[derive(Clone, Copy, PartialEq)]
 enum Router {
-    /// Antworten von jedem, an den schon etwas hinausging
     Kind,
-    /// Nur vom Vermittler
     Strict,
 }
-/// Der Anschluss hinter einem Router. Von außen lässt sich drehen, was er hereinlässt und welche Adresse er hat
 #[derive(Clone)]
 struct Home {
     wire: Rc<RefCell<Wire>>,
@@ -71,7 +67,6 @@ struct Stage {
     now: Time,
 }
 impl Stage {
-    /// Ein Gastgeber mit seinem Raum und einer Leitung von 40 ms
     fn new(router: Router, direct: bool) -> Self {
         let air = Air::new(5, Quality { delay: 40 * MS, ..Default::default() });
         let desk = (Relay::new(Limits::default()), air.wire(RELAY));
@@ -131,7 +126,6 @@ impl Stage {
             p => panic!("{p:?}"),
         }
     }
-    /// Beide Richtungen, viel und wenig
     fn talk(&mut self, k: usize) {
         let seat = self.seat(k);
         self.guests[k].0.conn().unwrap().write(TALK, b"hello");
@@ -174,7 +168,6 @@ fn a_straight_way_may_break() {
     s.homes[1].router.set(Router::Kind);
     s.run(16.0);
     assert_eq!(s.guests[k].1.ways(), (1, 0));
-    // Die Verbindung darüber hat nichts gemerkt
     assert!(!s.host.0.news.iter().any(|n| matches!(n, News::Lost { .. })));
 }
 #[test]
@@ -222,7 +215,6 @@ fn a_new_address_behind_the_router_and_a_new_relay_cost_nothing() {
 }
 #[test]
 fn the_room_stays_when_the_host_leaves() {
-    // Einmal verabschiedet er sich, einmal ist er einfach weg
     for polite in [true, false] {
         let mut s = Stage::new(Router::Kind, true);
         let code = s.code();
@@ -231,7 +223,8 @@ fn the_room_stays_when_the_host_leaves() {
         let (heir, seat, pair) = (s.seat(a), s.seat(b), Pair::new());
         let all: Vec<_> = s.host.0.guests().collect();
         let of = |k| *all.iter().find(|g| g.0 == k).unwrap();
-        s.guests[b].0.wish.heir = Some((of(heir).2, pair.public));
+        let key = pair.public;
+        s.guests[b].0.wish.heir = Some((of(heir).2, key));
         s.guests[a].0.peers = vec![of(seat).2];
         if polite {
             let (h, l) = &mut s.host;
@@ -244,7 +237,7 @@ fn the_room_stays_when_the_host_leaves() {
             assert!(s.guests[a].0.called);
         }
         let mut h = Host::new(rules(pair));
-        h.reserve(seat, "Bo", of(seat).1, s.now);
+        h.reserve(seat, "Bo", handed(&of(seat).1, &key), s.now);
         h.expected = vec![of(seat).2];
         let mut line = s.guests.remove(0).1;
         line.lead();
@@ -252,7 +245,6 @@ fn the_room_stays_when_the_host_leaves() {
         s.run(8.0);
         assert_eq!(s.seat(0), seat);
         assert!(s.host.0.news.contains(&News::Joined { seat, again: true }));
-        // Der Code von vorhin gilt noch
         assert_eq!(s.code(), code);
         let new = s.guests.len();
         let home = Stage::home(&s.air, 60, Router::Strict);

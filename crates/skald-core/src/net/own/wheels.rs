@@ -1,5 +1,3 @@
-//! Ein Auto: sein Stand beim Server und wie es hier nach derselben Eingabe dastand. Alles, was sein nächster Schritt
-//! braucht, passt in etwa 150 Bytes.
 use crate::world::World;
 use glam::{Quat, Vec2, Vec3};
 use skald_drive::{
@@ -9,9 +7,7 @@ use skald_drive::{
 };
 use skald_net::bits::{Bad, Got, Reader, Writer};
 
-/// Schneller und weiter weg ist kein Auto
 const WILD: [f32; 2] = [2e6, 2e3];
-/// Ohne Begrenzer
 const FREE: f32 = 1e4;
 
 #[derive(Clone, Debug)]
@@ -53,7 +49,6 @@ fn read_wheel(r: &mut Reader) -> Got<Wheel> {
     Ok(Wheel { travel, rate, spin, turn: 0.0, bend, heat: Heat { skin, core, wear }, abs, steer, flat, leak })
 }
 impl Pin {
-    /// Nur wer je Eingabe fährt, lässt sich voraussehen
     pub fn of(w: &World, ent: u32) -> Option<Self> {
         let v = w.car(ent).filter(|v| v.ahead.is_some())?;
         let (s, cap) = (v.car.s.clone(), v.car.cap);
@@ -122,7 +117,6 @@ impl Pin {
         Ok(Self { s, held, auto, cap, draft: any(r)?, damage: any(r)? })
     }
 }
-/// Wie es nach einer Eingabe hier dastand
 pub struct Then {
     s: State,
     pedals: Pedals,
@@ -139,7 +133,6 @@ impl Then {
     pub fn off(&self, p: &Pin) -> f32 {
         self.s.pos.distance(p.s.pos) as f32
     }
-    /// Hätte es der Server genauso gerechnet? Bis hierher sieht und fühlt niemand einen Unterschied
     pub fn agrees(&self, p: &Pin) -> bool {
         let (a, b) = (&self.s, &p.s);
         let wheels = a.wheels.iter().zip(&b.wheels);
@@ -155,21 +148,18 @@ impl Then {
                 .all(|(a, b)| (a.heat.wear - b.heat.wear).abs() < 0.02 && (a.flat - b.flat).abs() < 0.05)
     }
 }
-/// Was nur der Server weiß und nichts am Weg der letzten Eingaben ändert
 pub fn learn(w: &mut World, ent: u32, p: &Pin) {
     if let Some(v) = w.car_mut(ent) {
         (v.draft, v.damage) = (p.draft, p.damage);
         (v.car.cap, v.car.auto) = (p.cap, p.auto);
     }
 }
-/// Das Auto so hinstellen, wie der Server es hatte
 pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>) {
     w.car_ahead(ent, true);
     let Some(v) = w.car_mut(ent) else { return };
     let top = v.make.desc.gearbox.gears.len() as i32;
     let turns = then.map_or(&v.car.s, |t| &t.s).wheels.map(|a| a.turn);
     v.car.s = p.s.clone();
-    // Wie weit ein Rad sich gedreht hat, sieht nur, wer davor steht: Hier dreht es sich einfach weiter
     v.car.s.wheels.iter_mut().zip(turns).for_each(|(a, t)| a.turn = t);
     (v.car.s.gear, v.car.s.next) = (p.s.gear.clamp(-1, top), p.s.next.clamp(-1, top));
     v.held = p.held;
@@ -200,7 +190,6 @@ mod tests {
         let then = Then { s: c.s.clone(), pedals: c.pedals, out: c.out.clone(), grip: c.grip, held: false };
         assert!(then.agrees(&q) && q.auto && q.cap == f32::MAX);
         assert!((q.s.wheels[2].spin - 160.0).abs() < 0.05 && then.off(&q) < 0.001);
-        // Halb angekommen ist nichts
         assert!((0..b.len()).all(|n| Pin::read(&mut Reader::new(&b[..n])).is_err()));
     }
 }

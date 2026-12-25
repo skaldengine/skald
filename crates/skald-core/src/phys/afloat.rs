@@ -1,14 +1,12 @@
-//! Prüfungen: Was schwimmt, wie tief es liegt, und ob ein Boot aufrecht bleibt und dem Ruder folgt.
 use super::*;
-use crate::basin::Surface;
+use crate::basin::{Reach, Surface};
 
 const DT: f32 = 1.0 / 60.0;
 
-/// Ruhiges oder ziehendes Wasser, Spiegel auf 0
 fn drift(p: &mut Phys, seconds: f32, flow: Vec3) {
-    let mut out = Wake::default();
+    let (mut out, mut reach) = (Wake::default(), Reach::everywhere());
     for _ in 0..(seconds / DT) as usize {
-        p.float(DT, &|_| Some(Surface { y: 0.0, depth: 50.0, flow, normal: Vec3::Y }), &mut out);
+        p.float(DT, &mut reach, &|_| Some(Surface { y: 0.0, depth: 50.0, flow, normal: Vec3::Y }), &mut out);
         p.step(DT, |_, _, _| {});
     }
 }
@@ -27,7 +25,6 @@ fn place(p: &Phys) -> (Vec3, Quat) {
 fn a_crate_lies_as_deep_as_it_is_heavy() {
     let mut p = crate_of(600.0);
     drift(&mut p, 20.0, Vec3::ZERO);
-    // Tauchtiefe 0,6 m, also liegt die Mitte 0,1 m unter dem Spiegel
     let y = place(&p).0.y;
     assert!((y + 0.1).abs() < 0.06, "{y}");
     let mut p = crate_of(1500.0);
@@ -46,7 +43,6 @@ fn a_boat_stays_upright_under_a_passenger_and_follows_its_rudder() {
     let mut p = Phys::default();
     let d = BoatDesc { size: [5.2, 1.75, 0.8], mass: 380.0, ..Default::default() };
     p.launch(1, &d, Vec3::Y * 0.2, Quat::IDENTITY, 1.0).unwrap();
-    // Jemand steht einen halben Meter neben der Mitte
     for _ in 0..600 {
         let (at, q) = place(&p);
         p.load(1, at + q * Vec3::X * 0.5, Vec3::NEG_Y * (80.0 * 9.81 * DT));
@@ -80,7 +76,6 @@ fn a_storm_drives_a_boat_and_a_breeze_does_not() {
         assert!((q * Vec3::Y).y > 0.94, "it turned over");
         (at - from).with_y(0.0)
     };
-    // Der übliche Wind einer Szene ohne Wetter
     assert!(run(Vec3::new(1.6, 0.0, 0.7), 1.0).length() < 0.05);
     let (gone, calm) = (run(Vec3::NEG_Z * 14.0, 1.0), run(Vec3::NEG_Z * 14.0, 0.0));
     assert!(gone.z < -1.0 && gone.z > -100.0 && calm.length() < 0.05, "{gone} {calm}");

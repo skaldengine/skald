@@ -1,11 +1,9 @@
-//! Eine Eingabe als Zeile einer Aufzeichnung: `dt mx my lx ly`, dann gedrückte Handlungen und was selten vorkommt.
 use super::{Actions, Input};
 use anyhow::{Context, Result, bail};
 use glam::Vec2;
 
 pub(super) fn write(f: &Input, acts: &Actions) -> String {
     let mut s = format!("{} {} {} {} {}", f.dt, f.mv.x, f.mv.y, f.look.x, f.look.y);
-    // Nach den Zahlen steht immer ein Leerzeichen, auch wenn nichts gedrückt ist
     s += if f.pad { " pad" } else { "" };
     if let Some(p) = f.at {
         s += &format!(" at={};{}", p.x, p.y);
@@ -22,7 +20,6 @@ pub(super) fn write(f: &Input, acts: &Actions) -> String {
     }
     s + &super::seat::write(&f.seats, acts)
 }
-/// Anzahl der Bilder und ihre Eingabe. `at` nennt Datei und Zeile für Meldungen.
 pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input)> {
     let (line, seats) = line.split_once(super::seat::MARK).unwrap_or((line, ""));
     let w: Vec<_> = line.split_whitespace().collect();

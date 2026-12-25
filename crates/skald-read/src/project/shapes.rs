@@ -1,9 +1,6 @@
-//! Einfache Formen, die andere Engines selbst rechnen und die deshalb in keiner Datei stehen: Kasten, Kugel, Säule,
-//! Kapsel, Fläche, Ring. Meter, y nach oben, Dreiecke von außen gegen den Uhrzeiger.
 use glam::{Vec2, Vec3};
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
-/// So viele Ecken hat ein Kreis
 const ROUND: u32 = 32;
 
 #[derive(Default, Debug)]
@@ -14,7 +11,6 @@ pub struct Shape {
     pub idx: Vec<u32>,
 }
 impl Shape {
-    /// Viereck um `mid`, `u` und `v` sind die halben Kanten nach rechts und oben
     fn quad(&mut self, mid: Vec3, u: Vec3, v: Vec3) {
         let from = self.pos.len() as u32;
         for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
@@ -24,7 +20,6 @@ impl Shape {
         }
         self.idx.extend([0, 1, 2, 0, 2, 3].map(|k| k + from));
     }
-    /// Um die Senkrechte gedreht. `ring`: von unten nach oben Radius, Höhe und Normale nach außen und oben
     fn lathe(&mut self, ring: &[(f32, f32, Vec2)]) {
         let from = self.pos.len() as u32;
         let rows = ring.len().max(2) - 1;
@@ -45,7 +40,6 @@ impl Shape {
         }
         self.clean();
     }
-    /// Dreiecke ohne Fläche, wie sie an den Polen entstehen
     fn clean(&mut self) {
         let all = std::mem::take(&mut self.idx);
         let area = |t: &[u32]| {
@@ -55,7 +49,6 @@ impl Shape {
         self.idx = all.chunks_exact(3).filter(|t| area(t) > 1e-10).flatten().copied().collect();
     }
 }
-/// Kasten mit diesen ganzen Kanten um den Ursprung
 pub fn cube(size: Vec3) -> Shape {
     let (mut s, h) = (Shape::default(), size * 0.5);
     for (n, u) in [
@@ -70,7 +63,6 @@ pub fn cube(size: Vec3) -> Shape {
     }
     s
 }
-/// Kugel oder, wenn die Höhe nicht passt, ein Ei
 pub fn ball(radius: f32, height: f32) -> Shape {
     let mut s = Shape::default();
     let (r, h) = (radius.max(1e-4), (height * 0.5).max(1e-4));
@@ -83,7 +75,6 @@ pub fn ball(radius: f32, height: f32) -> Shape {
     s.lathe(&ring);
     s
 }
-/// Säule oder Kegel um den Ursprung
 pub fn tube(top: f32, bottom: f32, height: f32) -> Shape {
     let mut s = Shape::default();
     let h = height * 0.5;
@@ -93,13 +84,11 @@ pub fn tube(top: f32, bottom: f32, height: f32) -> Shape {
     s.lathe(&[(top, h, Vec2::Y), (0.0, h, Vec2::Y)]);
     s
 }
-/// Kapsel, `height` von Pol zu Pol
 pub fn capsule(radius: f32, height: f32) -> Shape {
     let mut s = Shape::default();
     let (r, mid) = (radius.max(1e-4), (height * 0.5 - radius).max(0.0));
     let half = ROUND / 4;
     let ring = (0..=half * 2 + 1).map(|k| {
-        // Am Bauch stehen zwei Ringe übereinander
         let (step, up) = if k <= half { (k, -mid) } else { (k - 1, mid) };
         let (y, x) = (step as f32 / (half * 2) as f32 * PI - FRAC_PI_2).sin_cos();
         (x.max(0.0) * r, y * r + up, Vec2::new(x.max(0.0), y))
@@ -107,19 +96,16 @@ pub fn capsule(radius: f32, height: f32) -> Shape {
     s.lathe(&ring.collect::<Vec<_>>());
     s
 }
-/// Fläche nach oben, `size` entlang x und z
 pub fn plane(size: Vec2) -> Shape {
     let mut s = Shape::default();
     s.quad(Vec3::ZERO, Vec3::X * size.x * 0.5, Vec3::NEG_Z * size.y * 0.5);
     s
 }
-/// Fläche nach vorn, also nach +z
 pub fn quad(size: Vec2) -> Shape {
     let mut s = Shape::default();
     s.quad(Vec3::ZERO, Vec3::X * size.x * 0.5, Vec3::Y * size.y * 0.5);
     s
 }
-/// Dreieckiges Dach, `ridge`: wo der First liegt, 0 links bis 1 rechts
 pub fn prism(size: Vec3, ridge: f32) -> Shape {
     let (mut s, h) = (Shape::default(), size * 0.5);
     let (l, r, t) = (Vec2::new(-h.x, -h.y), Vec2::new(h.x, -h.y), Vec2::new(size.x * ridge - h.x, h.y));
@@ -138,13 +124,11 @@ pub fn prism(size: Vec3, ridge: f32) -> Shape {
     }
     s
 }
-/// Ring um die Senkrechte
 pub fn torus(inner: f32, outer: f32) -> Shape {
     let mut s = Shape::default();
     let (mid, r) = ((inner + outer) * 0.5, (outer - inner).abs() * 0.5);
     let ring: Vec<_> = (0..=ROUND / 2)
         .map(|k| {
-            // Von innen unten herum nach außen und oben zurück
             let (y, x) = (k as f32 / (ROUND / 2) as f32 * TAU - PI).sin_cos();
             (mid + x * r, y * r, Vec2::new(x, y))
         })
@@ -156,7 +140,6 @@ pub fn torus(inner: f32, outer: f32) -> Shape {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Rauminhalt. Nur wenn alle Dreiecke nach außen zeigen, stimmt er
     fn volume(s: &Shape) -> f32 {
         let p = |i: u32| s.pos[i as usize];
         s.idx.chunks_exact(3).map(|t| p(t[0]).dot(p(t[1]).cross(p(t[2]))) / 6.0).sum()

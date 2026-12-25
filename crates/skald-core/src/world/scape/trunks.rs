@@ -1,8 +1,7 @@
-//! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon
-//! ab, wo die sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::{Scape, region::Place};
 use crate::{
     scene::ColliderDesc,
+    tally,
     world::{CHAR, LOOSE, World},
 };
 use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
@@ -11,33 +10,25 @@ use std::{
     sync::Arc,
 };
 
-/// Kante eines Felds
 const EDGE: f32 = 16.0;
-/// So nah an einem Feld muss etwas sein, damit seine Stämme fest werden
 const NEAR: f32 = 10.0;
-/// So viele Sekunden sieht ein Auto voraus
 const AHEAD: f32 = 0.4;
-/// So viele Felder kommen in einem Bild dazu, und noch einmal so viele für jedes Auto
 const PORTION: usize = 2;
-/// Nummern der Stämme beginnen hinter denen aller Dinge
+const ASK_ALL: u32 = 60;
 const FIRST: u32 = 0xC000_0000;
 
-/// Gehört dieser Körper zu einer Pflanze?
 pub(crate) fn is_plant(body: u32) -> bool {
     body >= FIRST
 }
-/// Ein Stamm ist eine Kapsel, ein Fels besteht aus seinen Dreiecken
 pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) -> (ColliderDesc, Quat) {
     let (shape, size) = if mesh { ("mesh", vec![]) } else { ("capsule", vec![k.collide, 1.2]) };
     let turn = if mesh { Quat::from_rotation_y(yaw.to_radians()) } else { Quat::IDENTITY };
     let material = if mesh { "stone" } else { "wood" }.into();
     (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
 }
-/// Stämme eines Felds: Pflanze und Körper
 #[derive(Clone, Default)]
 pub struct Cell {
     list: Vec<(u64, u32)>,
-    /// Bild, in dem zuletzt jemand in der Nähe war
     seen: u32,
 }
 impl Cell {
@@ -49,7 +40,6 @@ impl Cell {
         Some(self.list.swap_remove(k).1)
     }
 }
-/// Was gerade fest dasteht und was gefällt ist, zum Zurückspulen. Die Körper selbst merkt sich die Physik
 #[derive(Clone)]
 pub struct Rooted {
     trunks: BTreeMap<(i32, i32), Cell>,
@@ -58,7 +48,7 @@ pub struct Rooted {
     fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
-    /// In welchen Gegenden man ist und wann wieder nachgesehen wird
+    ask_all: bool,
     places: Vec<Place>,
     region_tick: u32,
 }
@@ -71,6 +61,7 @@ impl Scape {
             fallen: self.fallen.clone(),
             next: self.next,
             tick: self.tick,
+            ask_all: self.ask_all,
             places: self.places.clone(),
             region_tick: self.region_tick,
         }
@@ -78,11 +69,10 @@ impl Scape {
     pub fn go_back(&mut self, k: &Rooted) {
         let k = k.clone();
         (self.trunks, self.felled, self.torn, self.fallen) = (k.trunks, k.felled, k.torn, k.fallen);
-        (self.next, self.tick) = (k.next, k.tick);
+        (self.next, self.tick, self.ask_all) = (k.next, k.tick, k.ask_all);
         (self.places, self.region_tick) = (k.places, k.region_tick);
         self.count_gone();
     }
-    /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
         if !is_plant(body) {
             return None;
@@ -96,7 +86,6 @@ fn cells(p: Vec2) -> impl Iterator<Item = (i32, i32)> {
 }
 
 impl World {
-    /// Einmal je Bild. `all`: gleich alles hinstellen
     pub(crate) fn tend_trunks(&mut self, all: bool) {
         self.tend_fallen();
         self.tend_room(all);
@@ -106,13 +95,13 @@ impl World {
         }
         self.scape = Some(s);
     }
-    /// Hier wurde gebaut oder abgerissen: Die Stämme entstehen neu, wo noch welche stehen dürfen
     pub(crate) fn clear_trunks(&mut self, areas: &[(Vec2, Vec2)], paths: bool) {
         let Some(s) = self.scape.as_mut().filter(|s| s.country.flora.kinds.iter().any(|k| k.desc.hard())) else {
             return;
         };
         for (lo, hi) in areas {
             let (a, b) = ((*lo / EDGE).floor().as_ivec2(), (*hi / EDGE).floor().as_ivec2());
+            s.ask_all = true;
             let near: Vec<_> =
                 s.trunks.keys().copied().filter(|c| c.0 >= a.x && c.0 <= b.x && c.1 >= a.y && c.1 <= b.y).collect();
             for t in near.iter().filter_map(|c| s.trunks.remove(c)).flat_map(|c| c.list) {
@@ -137,7 +126,6 @@ impl World {
                 }
             }
         };
-        // Autos zuerst, sie sind schnell da
         let mut most = PORTION;
         for v in self.garage.iter().flat_map(|g| g.cars.values()) {
             let (at, way) = (v.car.s.pos.as_vec3().xz(), v.car.s.vel.xz() * AHEAD);
@@ -145,12 +133,16 @@ impl World {
             (0..=n as u32).for_each(|k| near(at + way * (k as f32 / n.max(1.0))));
             most += PORTION;
         }
-        self.entities.of(CHAR | LOOSE).filter(loose).for_each(|e| near(e.pos.xz()));
+        let everybody = std::mem::take(&mut s.ask_all) || all || s.tick.is_multiple_of(ASK_ALL);
+        for e in self.entities.of(CHAR | LOOSE).filter(loose).filter(|e| everybody || !self.phys.sleeps(e.id)) {
+            tally::add("asked for trunks", 1);
+            near(e.pos.xz());
+        }
+        s.ask_all = !all && new.len() > most;
         for c in new.into_iter().take(if all { usize::MAX } else { most }) {
             let cell = self.sprout(s, c);
             s.trunks.insert(c, cell);
         }
-        // Etwas später als nötig, damit niemand am Rand eines Felds ständig Stämme auf- und abbaut
         let old: Vec<_> = s.trunks.iter().filter(|c| c.1.seen + 120 < s.tick).map(|c| *c.0).collect();
         for c in old {
             for (_, id) in s.trunks.remove(&c).unwrap().list {

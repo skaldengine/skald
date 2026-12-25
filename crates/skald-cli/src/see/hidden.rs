@@ -1,22 +1,17 @@
-//! Wie viel von einem Ding verdeckt ist und wovon: Punkte auf seiner Oberfläche gegen die Tiefe im Bild.
 use super::{scan::Scan, space::Space};
 use glam::Vec3;
 use skald_core::world::{Entity, World};
 use std::collections::BTreeMap;
 
 pub struct Hidden {
-    /// Anteil der zur Kamera gewandten Punkte im Bild, vor denen etwas anderes steht
     pub share: f32,
-    /// Ding, das am meisten verdeckt
     pub by: Option<u32>,
 }
 
-/// `None`: Kein Punkt davon liegt im Bild
 pub fn hidden(s: &Scan, space: &Space, w: &World, e: &Entity) -> Option<Hidden> {
     let (points, slack) = points(space, e);
     let (mut all, mut lost, mut by) = (0u32, 0u32, BTreeMap::<u32, u32>::new());
     for (p, n) in points {
-        // Abgewandte Seiten verdeckt das Ding selbst
         let below = space.soil(p).is_some_and(|y| p.y < y);
         if below || n.is_some_and(|n| n.dot(s.seen.cam - p) <= 0.0) {
             continue;
@@ -30,11 +25,9 @@ pub fn hidden(s: &Scan, space: &Space, w: &World, e: &Entity) -> Option<Hidden> 
         }
     }
     let by = by.into_iter().max_by_key(|(id, n)| (*n, std::cmp::Reverse(*id))).map(|b| b.0);
-    // Was an ihm hängt, verdeckt eine Figur nicht
     let by = by.filter(|b| w.tree.parent(*b) != Some(e.id));
     (all > 0).then(|| Hidden { share: lost as f32 / all as f32, by })
 }
-/// Stellen mit Normale und erlaubter Abstand. Figuren: ihre Gelenke, die haben keine
 fn points(space: &Space, e: &Entity) -> (Vec<(Vec3, Option<Vec3>)>, f32) {
     if let Some(c) = &e.char {
         let r = c.desc.radius * e.scale.x;

@@ -8,7 +8,6 @@ use skald_render::SimDesc;
 
 const DT: f32 = 1.0 / 60.0;
 
-/// Flacher Trog mit Wänden ringsum
 fn trough(nx: usize, nz: usize, cell: f32) -> Grid {
     let mut g = Grid::new(Vec2::ZERO, [nx, nz], cell);
     for j in 1..nz - 1 {
@@ -36,7 +35,6 @@ fn dam_break_front_has_the_right_speed_and_loses_nothing() {
     let before = g.volume();
     run(&mut g, 2.5, 0.005);
     assert!((g.volume() - before).abs() < before * 1e-4);
-    // Welle auf 0,1 m Wasser vor einem Damm von 1 m: Der Schwall läuft nach Stoker 0,396 m hoch und 3,11 m/s schnell
     let row = |i: usize| g.h[2 * 400 + i];
     let front = (150..398).rfind(|i| row(*i) > 0.25).unwrap() as f32 * 0.1 - 15.0;
     assert!((front / 2.5 - 3.11).abs() < 0.2, "{}", front / 2.5);
@@ -65,7 +63,6 @@ fn pools(d: WaterDesc, phys: &mut Phys) -> (Pools, Arc<WaterSet>) {
     p.begin(&set, phys, None);
     (p, set)
 }
-/// Zwei Kammern, dazwischen ein Tor. Gibt die Stände links und rechts zurück
 fn lock(p: &Pools, set: &WaterSet) -> (f32, f32) {
     let y = |x: f32| p.at(set, Vec3::new(x, 0.5, 0.0)).map_or(0.0, |s| s.1.y);
     (y(-4.0), y(4.0))
@@ -94,12 +91,10 @@ fn a_lifted_gate_lets_the_water_through_until_both_sides_are_level() {
     };
     run(&mut p, 1.5, 60);
     assert_eq!(lock(&p, &set), (2.0, 0.0));
-    // Einen Spalt breit offen: Es strömt, aber langsam
     run(&mut p, 1.8, 60);
     let (a, b) = lock(&p, &set);
     assert!(a < 1.98 && a > 1.5 && b > 0.05 && b < 0.6, "{a} {b}");
     run(&mut p, 9.0, 60 * 40);
-    // Es schwappt noch lange hin und her, im Mittel steht es gleich hoch
     let (mut a, mut b) = (0.0, 0.0);
     for _ in 0..60 {
         run(&mut p, 9.0, 15);
@@ -151,7 +146,6 @@ fn waters_lie_above_each_other() {
     assert_eq!((y(0.5).1.y, y(5.5).1.y), (1.0, 6.0));
     assert!((y(5.5).1.depth - 0.8).abs() < 1e-3 && (y(0.2).1.depth - 1.0).abs() < 1e-3);
 }
-/// Kisten und ein Boot in einem kleinen Becken. Gibt größte Unruhe und verlorenes Wasser in den letzten Sekunden zurück
 fn harbour(seconds: usize) -> (f32, f64) {
     let mut phys = Phys::default();
     let d = WaterDesc { pos: Vec3::Y * 2.0, ..desc([14.0, 10.0], 0.25) };
@@ -173,7 +167,9 @@ fn harbour(seconds: usize) -> (f32, f64) {
     for k in 0..seconds * 60 {
         p.step(&set, &mut phys, None, DT, 0.0, Vec3::ZERO);
         let mut out = crate::phys::Wake::default();
-        phys.float(DT, &|at| p.at(&set, at).map(|s| s.1), &mut out);
+        let mut reach = p.take_reach(None, &[], false);
+        phys.float(DT, &mut reach, &|at| p.at(&set, at).map(|s| s.1), &mut out);
+        p.give_reach(reach);
         p.pushes.append(&mut out.pushes);
         phys.step(DT, |_, _, _| {});
         if k > (seconds - 5) * 60 {
@@ -189,7 +185,6 @@ fn harbour(seconds: usize) -> (f32, f64) {
 }
 #[test]
 fn floating_things_come_to_rest_and_lose_no_water() {
-    // 1,4 Tonnen verdrängen 1,4 Kubikmeter. Ein Teil davon lag schon am Anfang im Wasser
     let (rough, more) = harbour(40);
     assert!(rough < 0.035 && more > 0.8 && more < 1.4, "{rough} {more}");
 }
@@ -208,7 +203,6 @@ fn swell_is_everywhere_from_the_first_moment() {
 }
 #[test]
 fn the_water_of_a_land_moves_along_with_its_level_and_ends_at_its_shore() {
-    // Im Westen des Rechtecks See, im Osten eine Senke, die trocken bleibt
     let v = (0..21 * 21).map(|k| (k % 21) as f32 * 5.0 - 50.0).collect();
     let shore = Some(Arc::new(skald_render::Shore { lo: Vec2::splat(-50.0), step: 5.0, cols: 21, v }));
     let lake = |x: f32| WaterDesc {

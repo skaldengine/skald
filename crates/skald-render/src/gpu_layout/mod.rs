@@ -1,25 +1,21 @@
-//! Prüft, dass Rust und Slang dasselbe Speicherlayout meinen. Gelesen werden die Quelltexte: So geht es ohne
-//! Grafikkarte und auch für Strukturen, die nur ihr eigenes Modul kennt. Die Shader rechnen mit skalarer Ausrichtung,
-//! jedes Feld liegt also dort, wo es auch bei `repr(C)` liegt.
 pub(crate) mod read;
 
 use crate::gpu_types::{FrameGpu, InstanceGpu, MaterialGpu};
 use read::{Cell, Code};
 
-/// Datei und Struktur in Rust, Datei und Struktur in Slang
 const PAIRS: &str = "
 gpu_types.rs MeshGpu mesh_types.slang Mesh
 gpu_types.rs PagesGpu mesh_types.slang Pages
-gpu_types.rs InstanceGpu common.slang Instance
+gpu_types.rs InstanceGpu scene_types.slang Instance
 gpu_types.rs MaterialGpu material_types.slang Material
 gpu_types.rs TermGpu material_stack.slang Term
 gpu_types.rs GroomGpu hair_types.slang Groom
 gpu_types.rs UiItem ui_shapes.slang Item
 gpu_types.rs UiFrame ui_shapes.slang UiFrame
-gpu_types.rs FrameGpu common.slang Frame
+gpu_types.rs FrameGpu scene_types.slang Frame
 gpu_types.rs DecalGpu common_clear.slang Decal
-gpu_types.rs Tread common.slang Tread
-gpu_types.rs MistGpu common.slang Mist
+gpu_types.rs Tread scene_types.slang Tread
+gpu_types.rs MistGpu scene_types.slang Mist
 gpu_types.rs Stamp trail.slang Stamp
 gpu_types.rs WaterSetGpu water_types.slang Set
 fields/crowd.rs Walker geometry_lists.slang Walker
@@ -97,10 +93,8 @@ water/live.rs Hull water_live.slang Hull
 water/sea/wind.rs Bin water_ocean.slang OceanBin
 water/mod.rs WaterGpu water_types.slang Water
 ";
-/// Mehr Bytes für Push-Konstanten sagt Vulkan nicht zu
 const PUSH: usize = 128;
 
-/// Größe der ganzen Struktur
 fn size(all: &[Cell]) -> usize {
     let end = all.iter().fold(0usize, |at, c| at.next_multiple_of(c.size) + c.size);
     end.next_multiple_of(all.iter().map(|c| c.size).max().unwrap_or(1))
@@ -123,7 +117,6 @@ fn shaders_read_every_field_where_it_was_written() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    // Liest dieser Test überhaupt richtig?
     let sizes = ["FrameGpu", "InstanceGpu", "MaterialGpu"].map(|n| size(&rust.cells("gpu_types.rs", n)));
     assert_eq!(sizes, [size_of::<FrameGpu>(), size_of::<InstanceGpu>(), size_of::<MaterialGpu>()]);
 }
@@ -136,7 +129,6 @@ fn flags_mean_the_same_on_both_sides() {
     for (n, a, b) in both {
         assert_eq!(a, b, "{n}");
     }
-    // In Instance.flags stehen außerdem die Arten von Glas ab Bit 8 und die Zahl der Aufkleber ab Bit 16
     let mut used: u32 = 7 << 8 | 31 << 16;
     let mut all = slang;
     all.extend(rust);
@@ -144,4 +136,41 @@ fn flags_mean_the_same_on_both_sides() {
         assert!(used & bit == 0, "{n} lies on another flag");
         used |= bit;
     }
+}
+
+const IN_A_BROWSER: [(&str, &str); 14] = [
+    ("scene_types.slang", "Frame"),
+    ("scene_types.slang", "Instance"),
+    ("scene_types.slang", "Tread"),
+    ("mesh_types.slang", "Mesh"),
+    ("mesh_types.slang", "Pages"),
+    ("mesh_types.slang", "Cluster"),
+    ("mesh_types.slang", "Vertex"),
+    ("mesh_types.slang", "SkinnedVertex"),
+    ("material_types.slang", "Material"),
+    ("lamp_types.slang", "Light"),
+    ("lamp_types.slang", "Lamps"),
+    ("lamp_types.slang", "Patch"),
+    ("air_types.slang", "Air"),
+    ("plan_types.slang", "Plan"),
+];
+#[test]
+fn a_browser_reads_the_same_places_without_64_bit_numbers() {
+    let slang = Code::read("../../shaders", "slang");
+    for (file, name) in IN_A_BROWSER {
+        let all = slang.cells(file, name);
+        let mut at = 0;
+        for c in &all {
+            assert_eq!(at % c.size, 0, "{file} {name}: put a uint in front of '{}'", c.name);
+            at += c.size;
+        }
+        assert_eq!(at, size(&all), "{file} {name}: fill it up to a multiple of 8 bytes");
+    }
+}
+#[test]
+fn a_browser_finds_the_chunks_behind_the_lists_of_pages() {
+    let cells = Code::read("../../shaders", "slang").cells("mesh_types.slang", "Pages");
+    let before: usize = cells.iter().take_while(|c| !c.name.starts_with("chunks")).map(|c| c.size).sum();
+    let text = include_str!("../../../../shaders/scene_access.slang");
+    assert!(text.contains(&format!("CHUNKS_BEGIN = {before};")), "CHUNKS_BEGIN has to be {before}");
 }

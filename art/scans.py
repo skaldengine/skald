@@ -1,6 +1,3 @@
-"""Scans von Poly Haven (https://polyhaven.com, Lizenz CC0): nach cache/scans laden und in den Ordner eines Spiels
-einbauen. Was ein Spiel braucht, steht bei ihm."""
-
 import hashlib
 import json
 import os
@@ -16,7 +13,6 @@ from szenen import programm
 
 Image.MAX_IMAGE_PIXELS = None
 SCANS = Path(ROOT, "cache", "scans")
-# Pflanzen und Steine, die als ganze Sammlung in einer Datei liegen: je Teil ein Modell
 MENGEN = {
     "fern_02",
     "grass_medium_01",
@@ -61,7 +57,6 @@ def eins(a):
             datei(SCANS / art / name / f"{name}.gltf", g)
             for p, e in g["include"].items():
                 datei(SCANS / art / name / p, e)
-            # Die Umrisse der Blätter stehen nicht in der glTF-Datei
             for k in ("Alpha", "leaves_alpha"):
                 if k in f:
                     datei(SCANS / art / name / "alpha.png", f[k][res]["png"])
@@ -79,14 +74,12 @@ def eins(a):
 
 
 def laden(alle):
-    """alle: (modelle|texturen|himmel, Name, Auflösung). Vorhandenes wird übersprungen"""
     with ThreadPoolExecutor(4) as p:
         for r in p.map(eins, alle):
             print(r, flush=True)
 
 
 def blaetter(name):
-    """Setzt den Umriss in die Farbtextur ein und gibt die angepasste glTF-Datei zurück"""
     o = SCANS / "modelle" / name
     g = json.loads((o / f"{name}.gltf").read_text())
     if not (o / "alpha.png").exists():
@@ -111,7 +104,6 @@ def blaetter(name):
 
 
 def modell(name, spiel):
-    """Einbauen mit `skald import`. spiel: Name oder Ordner"""
     cmd = [programm(), "--game", str(spiel), "import", str(blaetter(name)), "--name", name, "--static"]
     cmd += ["--split"] if name in MENGEN else []
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf8", cwd=ROOT)
@@ -119,12 +111,10 @@ def modell(name, spiel):
 
 
 def textur(name, ordner):
-    """Satz aus Farbe, Normale, Verdeckung/Rauheit/Metall und Höhe nach ordner/<name>_*.png"""
     o, z = SCANS / "texturen" / name, Path(ordner)
     z.mkdir(parents=True, exist_ok=True)
 
     def ablegen(b, teil):
-        # Daneben schreiben und umbenennen: eine zweite Verknüpfung auf das alte Bild behält ihren Inhalt
         neben = z / f"{name}_{teil}.png.tmp"
         b.save(neben, "PNG", compress_level=1)
         os.replace(neben, z / f"{name}_{teil}.png")

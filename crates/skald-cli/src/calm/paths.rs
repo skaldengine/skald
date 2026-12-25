@@ -1,4 +1,3 @@
-//! Feste Kamerafahrten eines Spiels aus `calm.toml`, an denen `skald calm` die Ruhe des Bildes misst.
 use crate::engine::Engine;
 use anyhow::{Result, ensure};
 use glam::{EulerRot, Quat, Vec2, Vec3};
@@ -11,34 +10,26 @@ use skald_render::Camera;
 struct File {
     path: Vec<Path>,
 }
-/// Ohne `walk`, `turn`, `look`, `cam` und `target` filmt die Kamera des Spiels
 #[derive(Deserialize, Clone, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Path {
     pub name: String,
     pub scene: String,
-    /// Spielzeit am Anfang der Fahrt in Sekunden
     #[serde(default)]
     pub at: f32,
     #[serde(default)]
     pub eval: String,
     pub bot: Option<String>,
-    /// Anfang der Fahrt. Fehlt er, der Blick des Spiels in diesem Moment
     pub cam: Option<Vec3>,
     pub target: Option<Vec3>,
     pub fov: Option<f32>,
-    /// Blick vorher drehen: nach rechts, nach oben, in Grad
     pub look: Option<Vec2>,
-    /// Meter in der Sekunde nach rechts, oben und vorn
     pub walk: Option<Vec3>,
-    /// Grad in der Sekunde nach rechts und oben
     pub turn: Option<Vec2>,
-    /// Ohne Wind
     #[serde(default)]
     pub still: bool,
 }
 
-/// Fahrten des Spiels, auf Wunsch nur die genannten
 pub fn load(a: &Assets, only: &[String]) -> Result<Vec<Path>> {
     ensure!(
         skald_files::exists(a.game.join("calm.toml")),
@@ -52,17 +43,14 @@ pub fn load(a: &Assets, only: &[String]) -> Result<Vec<Path>> {
     Ok(all.into_iter().filter(|p| only.is_empty() || only.contains(&p.name)).collect())
 }
 
-/// Der Blick am Anfang einer Fahrt
 #[derive(Clone, Copy)]
 pub struct Begin {
     pos: Vec3,
-    /// Nach rechts und nach oben, in Bogenmaß
     dir: Vec2,
     fov: f32,
     free: bool,
 }
 impl Path {
-    /// `e` steht am Anfang der Fahrt
     pub fn begin(&self, e: &Engine) -> Begin {
         let c = e.game.world.borrow().cam;
         let pos = self.cam.unwrap_or(c.pos);
@@ -73,7 +61,6 @@ impl Path {
         let free = [self.cam.is_some(), self.target.is_some(), self.look.is_some(), self.turn.is_some()];
         Begin { pos, dir, fov: self.fov.unwrap_or(c.fov), free: free.contains(&true) || self.walk.is_some() }
     }
-    /// Die Kamera des Spiels nach so vielen Sekunden dorthin stellen, wo die Fahrt gerade ist
     pub fn place(&self, b: &Begin, t: f32, c: &mut Camera) {
         if !b.free {
             return;

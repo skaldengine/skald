@@ -1,10 +1,8 @@
-//! Zeilen: wo umbrochen wird und in welcher Reihenfolge die Stücke einer Zeile stehen.
 use super::shape::{Letter, Run};
 use std::ops::Range;
 use unicode_bidi::{BidiInfo, ParagraphInfo};
 use unicode_linebreak::{BreakOpportunity, linebreaks};
 
-/// Breite bis zu jedem Byte eines Absatzes
 pub struct Widths {
     from: usize,
     sum: Vec<f32>,
@@ -25,7 +23,6 @@ impl Widths {
     }
 }
 
-/// Einen Absatz in Zeilen teilen. `even`: Zeilen möglichst gleich lang, ohne dass eine dazukommt
 pub fn lines(text: &str, par: Range<usize>, w: &Widths, max: f32, even: bool) -> Vec<Range<usize>> {
     let stops: Vec<usize> = linebreaks(&text[par.clone()])
         .filter(|(_, b)| *b == BreakOpportunity::Allowed)
@@ -43,7 +40,6 @@ pub fn lines(text: &str, par: Range<usize>, w: &Widths, max: f32, even: bool) ->
     }
     fill(text, &par, &stops, w, hi)
 }
-/// Zeilen der Reihe nach füllen. Leerzeichen am Ende zählen nicht mit
 fn fill(text: &str, par: &Range<usize>, stops: &[usize], w: &Widths, max: f32) -> Vec<Range<usize>> {
     let mut out = vec![];
     let mut from = par.start;
@@ -55,7 +51,6 @@ fn fill(text: &str, par: &Range<usize>, stops: &[usize], w: &Widths, max: f32) -
                 push(from..end);
                 from = end;
             }
-            // Ein Wort, das allein zu lang ist, bricht mitten entzwei
             while w.of(&trim(text, from..s)) > max + 0.01 {
                 let cut = text[from..s].char_indices().skip(1).map(|c| from + c.0);
                 let Some(cut) = cut.take_while(|c| w.of(&(from..*c)) <= max).last() else { break };
@@ -72,7 +67,6 @@ fn trim(text: &str, r: Range<usize>) -> Range<usize> {
     r.start..r.start + text[r].trim_end().len()
 }
 
-/// Buchstaben einer Zeile von links nach rechts
 pub fn visual<'a>(info: &BidiInfo, par: &ParagraphInfo, line: Range<usize>, runs: &'a [Run]) -> Vec<&'a Letter> {
     if line.is_empty() {
         return vec![];

@@ -1,6 +1,3 @@
-"""Kacheln für ein Dorf am Teich (`tallow`) und einen Keller voller Akten (`vault`), beide von schräg oben. Der Boden
-hat am Ufer selbst seine Kante: Darunter liegen Wasser und Spiegelung in Schichten für sich."""
-
 import numpy as np
 
 from core import cells, fbm, grid, image, noise, normals, pick, ramp, smooth
@@ -16,7 +13,6 @@ FLAT = [0.5, 0.5, 1, 1]
 
 
 def shore(seed=3):
-    """Wiese mit Ufer als Bogen 2 × 3: Nach Süden sieht man die Wand der Böschung"""
     w, h = 2 * S, 3 * S
     col, nor = np.zeros((h, w, 4)), np.zeros((h, w, 4)) + FLAT
     for px, py, n, inner in ((0, 0, S, False), (S, 0, S, True), (0, S, 2 * S, False)):
@@ -47,15 +43,12 @@ def shore(seed=3):
 
 
 def stones(x, y, period, seed):
-    """Runde Steine mit Licht von links oben"""
     near, gap, ident = cells(x / 5.33, y / 5.33, period, seed)
     v = 0.44 + ident * 0.20 + (0.30 - near) * 0.35 - (gap < 0.10) * 0.45
     return np.clip(v + (noise(x / 8, y / 8, 0, seed) - 0.5) * 0.12, 0, 0.999), smooth(0, 0.3, gap) * 2, gap, ident
 
 
 def cobble(seed=7):
-    """Pflaster: runde Steine, am Rand locker"""
-
     def paint(x, y, d, top):
         v, e, gap, ident = stones(x, y, 6, seed)
         return pick(COBBLE, v), e, (d > 3) | ((d > -0.4) & (gap > 0.10) & (ident > 0.35))
@@ -71,7 +64,6 @@ def paving(size=4, seed=7):
 
 
 def cliff(rows=3, seed=4):
-    """Felswand, `rows` hoch und nach vier Kacheln von vorn"""
     w, h = 4 * S, rows * S
     x, y = grid(w, h)
     lump = np.zeros((h, w))
@@ -90,7 +82,6 @@ def cliff(rows=3, seed=4):
 
 
 def marble(size=4, seed=9):
-    """Polierte Platten, jede einen Meter groß, mit Adern. Die Deckkraft der Normalen sagt, wo es glänzt"""
     n = size * S
     x, y = grid(n, n)
     fx, fy = x % S, y % S
@@ -119,8 +110,6 @@ def rug(seed=2):
 
 
 def crown(seed=21):
-    """Oberseite der Mauern: fast schwarz, damit die Räume leuchten, mit heller Kante"""
-
     def paint(x, y, d, top):
         near, gap, ident = cells(x / 5.33, y / 5.33, 3, seed)
         v = 0.20 + ident * 0.08 - (gap < 0.12) * 0.12
@@ -135,7 +124,6 @@ def crown(seed=21):
 
 
 def brick(seed=5):
-    """Wand des Kellers, zwei Kacheln hoch: Gesims, Ziegel, Sockel"""
     w, h = 4 * S, 2 * S
     x, y = grid(w, h)
     row = np.floor((y - 5) / 5)

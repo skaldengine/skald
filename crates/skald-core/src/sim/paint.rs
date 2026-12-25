@@ -1,5 +1,3 @@
-//! Straßen und Höfe auf den Boden malen: ein Gitter mit dem Abstand zum nächsten Rand. Wer baut oder abreißt, ändert
-//! nur die Umgebung davon. Für eine Fabrik siehe `factory/soil.rs`.
 use super::factory::Veins;
 use glam::Vec2;
 use skald_render::{Plan, Strip};
@@ -12,26 +10,19 @@ use std::{
     },
 };
 
-/// Größere Gitter bekommen gröbere Punkte
 const MOST: f32 = 4.2e6;
-/// So weit über den Rand hinaus stehen Abstände im Gitter
 pub(super) const OVER: f32 = 2.5;
 
 pub(super) type Rect = (Vec2, Vec2);
-/// Was gemalt ist: woran man es wiedererkennt und wo es liegt
 pub(super) type Done = (u64, Rect);
 
 pub(super) struct Paint {
     pub plan: Plan,
-    /// Straßen und Höfe nach Nummer
     roads: HashMap<u32, Done>,
     pub(super) yards: HashMap<u32, Done>,
     pub(super) seen: Option<(u32, u32)>,
-    /// Schichten einer Fabrik, die man auf dem Boden sieht
     pub(super) veins: Veins,
-    /// Hofmaterial je Hausart plus eins, 0 = keiner, und wie weit der Hof über das Haus hinausreicht
     of_kind: Vec<(u32, f32)>,
-    /// So viele Streifen gehören Höfen, danach kommen die Straßen
     first: u32,
 }
 impl Paint {
@@ -47,7 +38,6 @@ impl Paint {
         let looks = s.desc.materials();
         let find = |n: &String| looks.iter().position(|l| l == n).map(|k| k as u32);
         let mut strips = vec![Strip { look: None, half_width: 0.0, rut: 0.0, color: 0 }];
-        // Für jedes Material ein Hof
         strips.extend((0..looks.len() as u32).map(|k| Strip { look: Some(k), half_width: 0.0, rut: 0.0, color: 0 }));
         let works = s.town.iter().flat_map(|t| &t.list.works);
         Some(Self {
@@ -70,7 +60,6 @@ impl Paint {
             seen: None,
         })
     }
-    /// Nachziehen, was sich geändert hat. Zurück kommen die neu gemalten Rechtecke
     pub fn fit(&mut self, s: &Sim) -> Vec<Rect> {
         let Some(t) = &s.town else { return self.fit_plant(s) };
         if self.seen == Some((t.roads.version, t.changed)) {
@@ -118,7 +107,6 @@ impl Paint {
             c.each(*area, |_, v| *v = Plan::point(99.0, 0));
             for (r, y) in yards.iter().filter(|y| meets(y.1.1, *area)) {
                 let (k, wide) = yard(*r as usize);
-                // Ohne Hof bleibt der Boden, wie er ist, aber wachsen darf dort nichts
                 let (p, wide) = (t.plan_of(&s.stage, *r as usize), if k > 0 { wide } else { 0.0 });
                 c.stamp(cut(y.1, *area), k, |q| p.edge(q) - wide);
             }
@@ -153,11 +141,9 @@ impl Paint {
         (self.roads, self.yards) = (roads, yards);
         open
     }
-    /// Streifen einer Straße, um ihre Farbe zu ändern
     pub fn road(&mut self, seg: u32) -> Option<&mut Strip> {
         self.plan.strips.get_mut((self.first + seg) as usize)
     }
-    /// Abstand zum nächsten Rand, wie ihn der Shader sieht
     #[cfg(test)]
     pub fn at(&self, p: Vec2) -> f32 {
         let q = ((p - self.plan.from) * self.plan.per_m).round();
@@ -167,7 +153,6 @@ impl Paint {
         Plan::distance(self.plan.grid[q.y as usize * self.plan.w as usize + q.x as usize])
     }
 }
-/// Rechtecke von allem, was neu oder weg ist
 pub(super) fn changes(old: &HashMap<u32, Done>, new: &HashMap<u32, Done>) -> Vec<Rect> {
     let gone = old.iter().filter(|(k, d)| new.get(k).is_none_or(|n| n.0 != d.0));
     let come = new.iter().filter(|(k, d)| old.get(k).is_none_or(|o| o.0 != d.0));
@@ -189,7 +174,6 @@ pub(super) struct Canvas<'a> {
     pub h: u32,
 }
 impl Canvas<'_> {
-    /// Erster und letzter Punkt in diesem Rechteck
     pub fn points(&self, r: Rect) -> Option<([u32; 2], [u32; 2])> {
         let (a, b) = (((r.0 - self.from) * self.per_m).ceil(), ((r.1 - self.from) * self.per_m).floor());
         let last = Vec2::new(self.w as f32 - 1.0, self.h as f32 - 1.0);
@@ -205,7 +189,6 @@ impl Canvas<'_> {
             }
         }
     }
-    /// Wer dem Punkt am nächsten ist, dem gehört er
     fn stamp(&mut self, r: Rect, strip: u32, d: impl Fn(Vec2) -> f32) {
         self.each(r, |p, v| {
             let new = Plan::point(d(p), strip);
@@ -261,7 +244,6 @@ mod tests {
         t.demolish(stage, id).unwrap();
         p.fit(&s);
         assert!(*before == *p.plan.grid, "gone without a trace");
-        // Ein Haus ohne Hof: kein anderer Boden, aber auch kein Busch
         let (t, stage) = (s.town.as_mut().unwrap(), &mut s.stage);
         t.fresh(stage);
         let id = t.build(stage, 1, Vec2::new(0.0, 9.0), 0.0).unwrap();

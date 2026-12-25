@@ -1,44 +1,36 @@
-//! Sprache auf der Kommandozeile: eine Platzhalterstimme erzeugen und nachsehen, welche Laute erkannt wurden.
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use skald_asset::speech::{Lang, Voice, guess, speak};
 use skald_core::assets::Assets;
 use skald_core::files::Workspace;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-/// Hz der Aufnahmen, siehe `voice.rs`
 const RATE: u32 = 32_000;
+const DEFAULT: &str = "placeholder";
 
 #[derive(clap::Args)]
 pub struct VoiceOpts {
-    /// What to say. German or English
+    #[arg(help = "What to say. German or English")]
     text: String,
-    /// Name of the recording: writes speech/<name>.wav and speech/<name>.txt into the game
-    #[arg(long, default_value = "placeholder")]
+    #[arg(long, default_value = DEFAULT, help = "Name of the recording: writes speech/<name>.wav and speech/<name>.txt into the game")]
     name: String,
-    /// de or en, recognised from the text if left out
-    #[arg(long, value_parser = ["de", "en"])]
+    #[arg(long, value_parser = ["de", "en"], help = "de or en, recognised from the text if left out")]
     lang: Option<String>,
-    /// Pitch in Hz: 90 is a deep voice, 200 a high one
-    #[arg(long, default_value_t = 105.0)]
+    #[arg(long, default_value_t = 105.0, help = "Pitch in Hz: 90 is a deep voice, 200 a high one")]
     pitch: f32,
-    /// Speed, 1 = normal
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Speed, 1 = normal")]
     speed: f32,
-    /// Size of the voice: below 1 a large person, above 1 a small one
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Size of the voice: below 1 a large person, above 1 a small one")]
     size: f32,
-    /// Breath, 0 to 1
-    #[arg(long, default_value_t = 0.25)]
+    #[arg(long, default_value_t = 0.25, help = "Breath, 0 to 1")]
     breath: f32,
-    /// Roughness, 0 to 1
-    #[arg(long, default_value_t = 0.2)]
+    #[arg(long, default_value_t = 0.2, help = "Roughness, 0 to 1")]
     rough: f32,
-    /// Liveliness of the melody, 1 = normal
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Liveliness of the melody, 1 = normal")]
     tune: f32,
-    /// Write to this file instead
-    #[arg(short, long)]
+    #[arg(short, long, help = "Write to this file instead")]
     out: Option<PathBuf>,
+    #[arg(long, help = "Write over a recording of this name")]
+    replace: bool,
 }
 
 pub fn voice(root: &Workspace, game: &str, o: &VoiceOpts) -> Result<()> {
@@ -53,6 +45,9 @@ pub fn voice(root: &Workspace, game: &str, o: &VoiceOpts) -> Result<()> {
     ensure!(!x.is_empty(), "there is nothing to say in '{}'", o.text);
     let out = o.out.clone().unwrap_or_else(|| root.game(game).join("speech").join(&o.name));
     let out = out.with_extension("wav");
+    if !o.replace && (o.out.is_some() || o.name != DEFAULT) {
+        free(&out)?;
+    }
     std::fs::create_dir_all(out.parent().context("the file needs a folder")?)?;
     std::fs::write(&out, wav(&x, RATE))?;
     let tag = if matches!(lang, Lang::De) { "de" } else { "en" };
@@ -61,7 +56,14 @@ pub fn voice(root: &Workspace, game: &str, o: &VoiceOpts) -> Result<()> {
     Ok(())
 }
 
-/// Laute einer Aufnahme mit ihren Zeiten ausgeben
+fn free(out: &Path) -> Result<()> {
+    let there = ["wav", "ogg", "txt"].map(|e| out.with_extension(e)).into_iter().find(|p| p.exists());
+    match there {
+        Some(p) => bail!("{} already exists, --replace writes over it. Or take another --name", p.display()),
+        None => Ok(()),
+    }
+}
+
 pub fn lips(root: &Workspace, game: &str, name: &str) -> Result<()> {
     let a = Assets::open(root, game)?;
     let all = a.takes()?;
@@ -75,7 +77,6 @@ pub fn lips(root: &Workspace, game: &str, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// WAV mit 16 Bit, Mono
 fn wav(x: &[f32], rate: u32) -> Vec<u8> {
     let n = x.len() as u32 * 2;
     let mut b = Vec::with_capacity(n as usize + 44);
@@ -90,4 +91,24 @@ fn wav(x: &[f32], rate: u32) -> Vec<u8> {
     b.extend(n.to_le_bytes());
     b.extend(x.iter().flat_map(|v| ((v.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()));
     b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recording_is_not_written_over() {
+        let d = std::env::temp_dir().join(format!("skald_voice_{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let out = d.join("guard.wav");
+        assert!(free(&out).is_ok());
+        for e in ["wav", "ogg", "txt"] {
+            let p = out.with_extension(e);
+            std::fs::write(&p, "own").unwrap();
+            assert!(free(&out).unwrap_err().to_string().contains("--replace"), "{e}");
+            std::fs::remove_file(p).unwrap();
+        }
+        std::fs::remove_dir_all(d).unwrap();
+    }
 }

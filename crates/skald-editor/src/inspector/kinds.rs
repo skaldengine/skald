@@ -1,4 +1,3 @@
-//! Sind Dinge verschiedener Art ausgewählt: eine davon, oder was sie gemeinsam haben.
 use super::{
     kind_name,
     schema::{Field, fields},
@@ -8,7 +7,6 @@ use egui::Ui;
 use skald_edit::{Info, Item, Project, Sort, Value};
 use std::mem::discriminant;
 
-/// Was dieselben Felder hat
 pub struct Group {
     pub info: Info,
     pub items: Vec<Item>,
@@ -19,23 +17,19 @@ pub struct Kinds {
 }
 #[derive(Default, PartialEq)]
 enum Pick {
-    /// Die Art des zuletzt gewählten
     #[default]
     Last,
     All,
     One(String),
 }
-/// Auch Szene und Landschaft haben Tabellen gleichen Namens
 fn key(i: &Info) -> String {
     format!("{} {:?} {}", i.file.split('/').next().unwrap_or(""), i.kind, i.key)
 }
-/// Nach Art, die des zuletzt gewählten Dings kommt zum Schluss
 pub fn groups(p: &Project, items: &[Item]) -> Vec<Group> {
     let mut out: Vec<(Sort, Vec<Item>)> = vec![];
     for i in items {
         let Some(mut k) = p.sort(i.thing) else { continue };
         k.file = k.file.split('/').next().unwrap_or("");
-        // Meist gehört es zum selben wie das davor
         let mut g = match out.iter().rposition(|g| g.0 == k) {
             Some(n) => out.remove(n),
             None => (k, vec![]),
@@ -46,13 +40,11 @@ pub fn groups(p: &Project, items: &[Item]) -> Vec<Group> {
     out.into_iter().filter_map(|(_, items)| Some(Group { info: p.info(items.last()?.thing)?, items })).collect()
 }
 impl Kinds {
-    /// Eine Zeile zum Umschalten. Rückgabe: welche davon, `None`: alle
     pub fn ui(&mut self, ui: &mut Ui, all: &[Group]) -> Option<usize> {
         let last = all.len() - 1;
         if last == 0 {
             return Some(0);
         }
-        // Was hier gewählt war, ist vielleicht nicht mehr dabei
         if matches!(&self.pick, Pick::One(k) if !all.iter().any(|g| key(&g.info) == *k)) {
             self.pick = Pick::Last;
         }
@@ -82,7 +74,6 @@ impl Kinds {
         now
     }
 }
-/// Felder, die es in allen gibt und die überall dasselbe bedeuten. Ein Name gehört nur einem
 pub fn common(all: &[Group]) -> Vec<Field> {
     let of = |g: &Group| fields(g.info.kind, &g.info.key);
     let Some((last, rest)) = all.split_last() else { return vec![] };

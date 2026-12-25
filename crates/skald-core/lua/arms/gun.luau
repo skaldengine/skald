@@ -1,5 +1,3 @@
--- Eine Waffe in der Hand: Magazin, Streuung, Rückstoß, Nachladen. Der Zustand ist eine flache Tabelle aus Zahlen und
--- ändert sich nur in `step`. Zufall kommt aus der Nummer des Schusses, also rechnen Server und Schütze dasselbe.
 local desc = require("skald/arms/desc")
 local kick = require("skald/arms/kick")
 local G = {}
@@ -7,7 +5,6 @@ local G = {}
 local luck = kick.luck
 G.luck = luck
 
--- names: Waffen in der Hand, seed: eigene Nummer für den Zufall
 function G.hold(names, seed)
     local a = {
         list = table.clone(names), at = 1, mags = {}, stock = {}, seed = seed or 1, shots = 0, wait = 0, equip = 0,
@@ -23,7 +20,6 @@ function G.hold(names, seed)
 end
 function G.now(a) return a.list[a.at] and desc.load(a.list[a.at]) end
 
--- Eine Waffe dazu. Gleiche geben nur Munition
 function G.give(a, name)
     local w = desc.load(name)
     local i = table.find(a.list, name)
@@ -47,7 +43,6 @@ function G.drop(a, name)
     local w = G.now(a)
     a.equip = if w then w.equip else 0
 end
--- Alles voll, nichts läuft mehr
 function G.fill(a)
     for i, n in a.list do
         local w = desc.load(n)
@@ -57,7 +52,6 @@ function G.fill(a)
     kick.rest(a)
 end
 
--- Streuung gerade jetzt in Grad. b = { speed, grounded, crouch, runs } wie bei `step`
 function G.spread(a, b)
     local w = G.now(a)
     return if w then kick.spread(a, w, b or a.body or {}) else 0
@@ -71,7 +65,6 @@ local function start_reload(a, w, out)
     a.reload, a.loaded, a.left = a.whole, false, 0
     table.insert(out, { kind = "reload", secs = a.whole })
 end
--- Was in das Magazin passt, kommt aus dem Vorrat
 local function load(a, w)
     local n = math.min(if w.reload.each then 1 else w.magazine - a.mags[a.at], rest(a))
     a.mags[a.at] += n
@@ -94,7 +87,6 @@ end
 local function switch(a, c, out)
     local to = c.slot and c.slot > 0 and c.slot
     if not to then return end
-    -- Mehrere auf derselben Taste folgen aufeinander
     local n, pick = #a.list, nil
     for k = 1, n do
         local i = (a.at - 1 + k) % n + 1
@@ -113,7 +105,6 @@ local function ahead(yaw, pitch)
     local y, p = math.rad(yaw), math.rad(pitch)
     return v3(-math.sin(y) * math.cos(p), math.sin(p), -math.cos(y) * math.cos(p))
 end
--- Richtungen eines Schusses um die Blickachse
 local function rays(a, w, yaw, pitch, cone)
     local y, mid = math.rad(yaw), ahead(yaw, pitch)
     local right = v3(math.cos(y), 0, -math.sin(y))
@@ -125,7 +116,6 @@ local function rays(a, w, yaw, pitch, cone)
         if fixed then
             x, z = fixed[1], fixed[2]
         else
-            -- Mitte öfter als der Rand
             local d, t = luck(a.seed, a.shots, k * 2) ^ 0.7, luck(a.seed, a.shots, k * 2 + 1) * math.pi * 2
             x, z = d * math.cos(t), d * math.sin(t)
         end
@@ -151,7 +141,6 @@ local function fire(a, w, c, b, out)
     a.since = 0
 end
 
--- Einen Schritt weiter. c: Befehl, b: { speed, grounded, crouch, runs, busy }. Gibt zurück, was geschah
 function G.step(a, c, dt, b)
     local out = {}
     a.body = b
@@ -169,7 +158,6 @@ function G.step(a, c, dt, b)
     kick.settle(a, w, c.pull, dt)
     local fresh = c.fire and not a.held
     a.held = c.fire or false
-    -- Ein wenig zu früh gedrückt zählt auch
     if fresh and a.wait <= 0.09 and a.left <= 0 then a.left = if w.mode == "burst" then w.burst else 1 end
     local wants = if w.mode == "auto" then c.fire else a.left > 0
     if not ready or w.kind == "none" then
@@ -185,7 +173,6 @@ function G.step(a, c, dt, b)
         if w.reload.auto then start_reload(a, w, out) end
         return out
     end
-    -- Bei hoher Feuerrate auch zwei in einem Bild
     while a.wait <= 0 and (w.magazine <= 0 or a.mags[a.at] >= w.cost) do
         fire(a, w, c, b, out)
         a.left -= 1
@@ -200,7 +187,6 @@ function G.step(a, c, dt, b)
     return out
 end
 
--- Anteil des Schadens auf diese Entfernung
 function G.fall(w, d)
     local f = w.falloff
     if #f == 0 or d <= f[1][1] then return if #f > 0 then f[1][2] else 1 end
@@ -211,13 +197,11 @@ function G.fall(w, d)
     end
     return f[#f][2]
 end
--- Schaden eines Treffers und wie viel davon die Rüstung nimmt
 function G.damage(w, d, zone, armour, left)
     local n = w.damage * G.fall(w, d) * (w.zones[zone or "body"] or 1) * (left or 1)
     local a = math.min(armour or 0, n * (1 - w.armour))
     return n - a, a
 end
--- Sekunden vom ersten bis zum letzten nötigen Schuss, wenn der Anteil `share` trifft. inf = nie
 function G.kill_time(w, d, o)
     o = o or {}
     local hp, armour, share = o.hp or 100, o.armour or 0, clamp(o.share or 1, 0.01, 1)

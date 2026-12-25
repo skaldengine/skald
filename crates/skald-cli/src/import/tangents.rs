@@ -1,8 +1,6 @@
-//! Tangenten für Netze, die keine mitbringen.
 use glam::{Vec2, Vec3};
 use skald_asset::{Skin, Vertex, pack_tangent, unpack_normal};
 
-/// Tangenten aus den UV. Gespiegelte Hälften bekommen eigene Ecken, sonst heben sie sich an der Naht auf.
 pub fn tangents(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, source: &mut Vec<u32>, idx: &mut [u32]) {
     let n = v.len();
     let mut twin = vec![[u32::MAX; 2]; n];

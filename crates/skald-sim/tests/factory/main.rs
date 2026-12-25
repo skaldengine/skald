@@ -1,12 +1,11 @@
-//! Eine Fabrik: Bänder, Greifer, Weichen, Tunnel, Rohre, Schienen, Strom, Bauen und Speichern.
 mod help;
 mod parts;
+mod spare;
 
 use help::*;
 use skald_sim::{Done, Flat, Sim, SimDesc, factory::col::*, share::Wish, trial::stuck};
 
 const WORKS: &str = include_str!("../works.toml");
-/// Das Beispiel aus der Dokumentation muss laufen, wie es dort steht
 const PAGE: &str = include_str!("../../../../docs/en/factories.md");
 
 #[test]
@@ -17,7 +16,6 @@ fn ore_becomes_gears_and_gears_become_money() {
     assert!(sold(&s, "gear") > 0, "{text}\n{:?}", stuck(&s));
     seconds(&mut s, 240.0);
     books(&s);
-    // Der Ofen schafft 30 Eisen in der Minute, die Presse braucht je zwei
     let f = s.factory.as_ref().unwrap();
     let gear = f.rate(&s.stage, f.list.good("gear").unwrap());
     assert!((gear.made - 15.0).abs() < 1.5 && gear.could == 15.0, "{gear:?}\n{text}");
@@ -35,7 +33,6 @@ fn the_same_again_and_from_a_save() {
     seconds(&mut a, 40.0);
     seconds(&mut c, 40.0);
     assert!(a.save().unwrap() == c.save().unwrap());
-    // Und als Textdatei: dieselben Teile
     let f = a.factory.as_ref().unwrap();
     let plan = f.plan(&a.stage);
     let bare = WORKS.split("[[start.part]]").next().unwrap();
@@ -70,22 +67,16 @@ fn building_costs_money_and_can_be_taken_back() {
 #[test]
 fn what_is_missing_is_named() {
     let works = WORKS.replace("\r\n", "\n");
-    // Ohne Windrad fängt nichts an: Der Bohrer für die Kohle braucht selbst Strom
     let dark = works.replace("kind = \"windmill\"\npos = [-9.5, 0.5]", "kind = \"pole\"\npos = [-9.5, 0.5]");
     let mut s = sim(&dark);
     seconds(&mut s, 60.0);
     let why = stuck(&s).unwrap();
     assert!(why.contains("without power") && why.contains("nothing makes power"), "{why}");
-    // Ein einziger Bohrer ist zu wenig für den Ofen
-    let mut s = sim(&works.replace(
-        "[recipe.ore]                    # one run: whole numbers, and how long it takes\n\
-         makes = { ore = 1 }\nseconds = 1",
-        "[recipe.ore]\nmakes = { ore = 1 }\nseconds = 3",
-    ));
+    let mut s = sim(&works.replace("makes = { ore = 1 }\nseconds = 1", "makes = { ore = 1 }\nseconds = 3"));
     seconds(&mut s, 120.0);
     let why = stuck(&s).unwrap();
     assert!(why.contains("ore") && why.contains("drill"), "{why}");
-    let e = SimDesc::read(&[("w.toml".into(), works.replace("speed = 2 ", "speed = 9 "))], &[]).unwrap_err();
+    let e = SimDesc::read(&[("w.toml".into(), works.replace("speed = 2", "speed = 9"))], &[]).unwrap_err();
     assert!(format!("{e:#}").contains("needs [time] tick"), "{e:#}");
 }
 #[test]

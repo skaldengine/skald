@@ -1,4 +1,3 @@
-//! Die Liste: was es gibt, wie groß es üblich ist und was es wiegt.
 use crate::{
     kinds::{canvas, city, fence, house, masonry, nature, opening, rocks, room, store, street, timber, works, yard},
     kit::Kit,
@@ -7,11 +6,8 @@ use crate::{
 pub struct Prop {
     pub name: &'static str,
     pub about: &'static str,
-    /// Übliche Maße in Metern: breit, hoch, tief
     pub size: [f32; 3],
-    /// Gewicht in Kilogramm bei diesen Maßen. 0: steht fest, was es auch wiegt
     pub kg: f32,
-    /// So klein darf es höchstens sein, als Anteil der üblichen Maße: Eine Tür für Mäuse hat keinen Platz für Bänder
     pub least: f32,
     pub(crate) make: fn(&mut Kit),
 }
@@ -25,16 +21,13 @@ impl Prop {
     }
 }
 
-/// Alles auf Lager, nach Themen
 pub const ALL: &[Prop] = &[
-    // Behälter
     p("crate", "Crate of boards with a frame on every side", [0.9, 0.9, 0.9], 45.0, store::crate_),
     p("chest", "Chest with a rounded lid and iron bands", [0.95, 0.62, 0.52], 40.0, store::chest),
     p("barrel", "Barrel of bent staves with four hoops", [0.62, 0.88, 0.62], 35.0, store::barrel),
     p("sack", "Sack of coarse cloth, tied at the top", [0.52, 0.72, 0.44], 40.0, store::sack),
     p("pallet", "Wooden pallet", [1.2, 0.145, 0.8], 22.0, store::pallet),
     p("pail", "Wooden bucket with a handle", [0.30, 0.42, 0.30], 3.0, yard::pail),
-    // Möbel
     p("table", "Table of boards with an apron and stretchers", [1.7, 0.76, 0.85], 45.0, room::table),
     p("table_round", "Round table on one turned foot", [1.0, 0.75, 1.0], 28.0, room::table_round),
     p("chair", "Chair with a curved back, faces −z", [0.44, 0.94, 0.46], 6.0, room::chair),
@@ -43,7 +36,6 @@ pub const ALL: &[Prop] = &[
     p("bed", "Bed with mattress, pillow and blanket, head at +z", [1.05, 0.98, 2.1], 60.0, room::bed).least(0.5),
     p("shelf", "Open shelves with a back", [1.1, 1.9, 0.34], 38.0, room::shelf),
     p("cupboard", "Cupboard with two doors and a cornice", [1.15, 1.95, 0.55], 75.0, room::cupboard),
-    // Zäune und Holzbau
     p("fence", "Pasture fence: posts and split rails", [4.0, 1.15, 0.18], 0.0, fence::fence),
     p("picket_fence", "Garden fence of painted pickets", [3.0, 1.0, 0.12], 0.0, fence::picket),
     p("palisade", "Wall of sharpened logs", [3.0, 2.8, 0.26], 0.0, fence::palisade),
@@ -56,7 +48,6 @@ pub const ALL: &[Prop] = &[
     p("jetty", "Landing stage on piles, deck at its height", [1.8, 0.9, 6.0], 0.0, timber::jetty),
     p("scaffold", "Builders' scaffold with plank floors", [2.4, 4.6, 1.3], 0.0, timber::scaffold),
     p("woodpile", "Split firewood stacked between two posts", [2.0, 1.1, 0.5], 0.0, yard::woodpile),
-    // Stein
     p("wall", "Piece of a stone wall with cap stones, broken when old", [3.2, 1.3, 0.45], 0.0, masonry::wall),
     p("arch", "Round arch in a wall", [3.4, 3.6, 0.6], 0.0, masonry::arch),
     p("column", "Fluted column with base and capital", [0.9, 3.8, 0.9], 0.0, masonry::column),
@@ -65,13 +56,11 @@ pub const ALL: &[Prop] = &[
     p("spiral_stairs", "Stone spiral stairs around a pillar", [2.4, 3.8, 2.4], 0.0, masonry::spiral).least(0.5),
     p("stone_bridge", "Stone bridge along z: one arch, paving, parapets", [3.0, 3.2, 9.0], 0.0, masonry::bridge),
     p("cairn", "Pile of flat stones, a waymark", [0.8, 1.1, 0.8], 0.0, street::cairn),
-    // Tür und Fenster
     p("door", "Plank door with iron straps in its frame, the leaf swings", [1.0, 2.1, 0.2], 0.0, opening::door)
         .least(0.6),
     p("door_panel", "Painted panel door with a brass handle", [1.0, 2.1, 0.12], 0.0, opening::door_panel).least(0.6),
     p("window", "Window with glazing bars and sill, open shutters beside it", [1.1, 1.3, 0.16], 0.0, opening::window)
         .least(0.5),
-    // Hof und Lager
     p("cart", "Two-wheeled cart, shafts towards −z", [1.7, 1.35, 3.4], 0.0, yard::cart).least(0.5),
     p("well", "Draw well with winch, rope, bucket and roof", [1.7, 2.7, 1.7], 0.0, yard::well).least(0.5),
     p("trough", "Water trough of thick boards", [1.7, 0.6, 0.55], 0.0, yard::trough),
@@ -82,11 +71,9 @@ pub const ALL: &[Prop] = &[
     p("campfire", "Ring of stones with logs and a burning fire", [1.3, 0.5, 1.3], 0.0, street::campfire),
     p("lantern", "Iron lantern with a burning candle", [0.2, 0.42, 0.2], 1.5, street::lantern),
     p("lamp_post", "Wooden post with a hanging lantern", [1.1, 2.9, 0.64], 0.0, street::lamp_post),
-    // Gebäude
     p("hut", "Log cabin with a thatched roof, hollow, fits a door", [6.2, 4.6, 5.6], 0.0, house::hut).least(0.75),
     p("tower", "Round stone tower with stairs inside and battlements", [6.4, 11.0, 6.4], 0.0, house::tower).least(0.5),
     p("ruin", "Broken walls of a stone house with a window", [6.5, 3.6, 5.5], 0.0, house::ruin).least(0.5),
-    // Natur
     p("rock", "Rock of any size, sunk into the ground a little", [1.6, 1.1, 1.3], 0.0, rocks::rock),
     p("rocks", "Two large rocks and rubble around them", [3.0, 1.6, 2.4], 0.0, rocks::rocks),
     p("cliff", "Rock face for the foot of a slope", [9.0, 5.0, 4.0], 0.0, rocks::cliff),
@@ -97,7 +84,6 @@ pub const ALL: &[Prop] = &[
     p("dead_tree", "Tree without leaves", [5.0, 7.0, 5.0], 0.0, nature::tree_dead),
     p("bush", "Leafy bush", [1.6, 1.2, 1.6], 0.0, nature::bush),
     p("reeds", "Clump of reeds or tall grass", [0.9, 1.5, 0.9], 0.0, nature::reeds),
-    // Fabrik und Straße
     p("container", "Freight container, doors at −z", [2.44, 2.59, 6.06], 0.0, works::container),
     p("drum", "Steel drum with two ribs, dented when old", [0.58, 0.88, 0.58], 22.0, works::drum),
     p("pipe", "Straight pipe along x with flanges", [3.0, 0.4, 0.4], 0.0, works::pipe),

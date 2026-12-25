@@ -1,4 +1,3 @@
-//! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
 use super::{T_WIND, eye::Eye, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
@@ -22,8 +21,10 @@ impl Renderer {
         let at = [eye.pos, d.sun_dir.into(), self.origin];
         let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
         d.air = cmd.data(&[air]);
-        d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
-        d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
+        if let Some(r) = &self.passes.rays {
+            d.indirect = r.indirect.data(cmd, v, eye.pos, self.n);
+            d.contact = r.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
+        }
         d.time = v.time;
         d.dt = self.last.passed(v);
         d.debug = v.debug;
@@ -49,7 +50,6 @@ impl Renderer {
         d.mip_bias = (rw / t.out[0] as f32).log2() - 0.25;
     }
 
-    /// Tabellen und Bilder, die über das einzelne Bild hinaus leben
     fn scene(&self, d: &mut FrameGpu, cmd: &Cmd, v: &View) {
         d.meshes = self.res.mesh_buf.as_ref().map_or(0, |b| b.addr);
         d.materials = self.res.material_buf.as_ref().map_or(0, |b| b.addr);
@@ -60,7 +60,7 @@ impl Renderer {
         d.blue_noise = self.blue_noise;
         (d.fire_first, d.fire_count) = self.fire_tex.map_or((0, 0), |t| (t.first, t.frames));
         let p = &self.passes;
-        let l = p.lighting.lamps.now;
+        let l = p.lamps.now;
         (d.lights, d.lamps, d.light_count) = (l.lights, l.lamps, l.count);
         d.sky_tex = p.sky.img.tex;
         d.fog_tex = p.fog.sum().tex;
@@ -74,7 +74,6 @@ impl Renderer {
     }
 }
 
-/// Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
 fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
     let mut mists = v.mists.clone();
     mists.truncate(32);
@@ -91,8 +90,6 @@ fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
     treads.push(around(&treads, v.dt));
     d.treads = cmd.data(&treads);
 }
-/// Ein Kreis um alle Tritte, hinter dem letzten: Wer draußen steht, muss keinen einzelnen fragen. Weit genug auch für
-/// das vorige Bild
 fn around(all: &[Tread], dt: f32) -> Tread {
     let at = all.iter().map(|t| Vec3::from(t.pos)).sum::<Vec3>() / all.len().max(1) as f32;
     let reach =
@@ -100,16 +97,13 @@ fn around(all: &[Tread], dt: f32) -> Tread {
     Tread { pos: at.into(), radius: all.iter().map(reach).fold(0.0, f32::max), ..Tread::zeroed() }
 }
 
-/// Sonne, Himmel, Nebel und Wetter. `photo`: Nummer und mittleres Licht des Himmelsbildes
 fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.sun_dir = e.sun_dir().into();
     d.sun_radius = (e.sun_size * 0.5).to_radians().tan();
     d.sun_color = (Vec3::from(e.sun_color) * e.sun_strength).into();
     d.moon = e.moon as u32;
-    // Nordlicht gibt es nur vor dunklem Himmel, am Tag stünde es als türkiser Fleck zwischen den Wolken
     let bright = Vec3::from(e.zenith).dot(Vec3::new(0.2126, 0.7152, 0.0722));
     d.aurora = e.aurora * ((0.10 - bright) / 0.035).clamp(0.0, 1.0);
-    // Umgebungslicht: Mittel des Himmels, für Partikel, Nebel und letzte Abpraller
     let ambient = (Vec3::from(e.zenith) * 0.55 + Vec3::from(e.horizon) * 0.45) * e.sky
         + Vec3::new(0.02, 0.10, 0.06) * d.aurora * 0.12;
     d.ambient = photo.map_or(ambient, |p| Vec3::from(p.1) * e.sky).into();
@@ -125,14 +119,12 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.fog_fade = e.fog_fade.max(0.0);
     d.fog_back = e.fog_back.clamp(0.0, 1.0);
     d.fog_density = e.fog;
-    // Bei 0 stünde im Nebel 0 durch 0
     d.fog_height = e.fog_height.max(0.1);
     d.fog_far = e.fog_far.max(5.0);
     d.wind = e.wind;
     d.snowfall = e.snowfall;
 }
 
-/// Was der Spieler sich leistet
 fn quality(d: &mut FrameGpu, q: &Quality) {
     let traced = |r: crate::Rays| if q.gi { r.stride() } else { 0 };
     d.rays = [q.shadows.stride().max(1), traced(q.indirect), traced(q.reflections), q.samples.clamp(1, 4)];
@@ -141,7 +133,6 @@ fn quality(d: &mut FrameGpu, q: &Quality) {
     d.water = (q.water as u32).max(1);
 }
 
-/// Kamera als Gerät und die Entwicklung des Bildes
 fn look(d: &mut FrameGpu, v: &View) {
     let (c, e) = (&v.cam, &v.env);
     (d.see_through, d.see_plants) = (c.see_through, c.see_plants);

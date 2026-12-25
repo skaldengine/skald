@@ -1,4 +1,3 @@
--- Merkt, wer einen Raum betritt und verlässt
 local who = require("skald/who")
 local Trigger = { keys = { size = v3(1, 1, 1), radius = 0, who = "player", once = false, sends = "" } }
 
@@ -6,7 +5,7 @@ function Trigger.new() return { on = false, inside = {} } end
 function Trigger:tick()
     if self.done then return end
     local e, o = self.e, self.o
-    local name = e.name -- was `entered` auslöst, darf das Ding entfernen
+    local name = e.name
     local pos, reach = e.pos, if o.radius > 0 then o.radius else vector.magnitude(o.size)
     local now = {}
     for _, t in who.within(o.who, pos, reach) do

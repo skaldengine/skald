@@ -1,27 +1,21 @@
-//! Welche Textdateien es gibt: Ordner, Zeichen, und wo die Anleitung ihre Tabellen erklärt.
-//! Ein neuer Ordner braucht hier eine Zeile. Fehlt sie, zeigt der Bereich trotzdem jeden Schlüssel, der dasteht.
+pub mod brought;
+
 use super::{figure, tiles, world};
 use crate::theme::icons;
 
-/// Eine Tabelle, die in der Datei stehen darf
 pub struct Part {
-    /// Wie im Text: `` für die Schlüssel oben, `[weapon]`, `[bus.*]`, `[[goal]]`
     pub shape: &'static str,
-    /// Seite und Tabelle der Anleitung: `sound#bus.<name>`. `env`: dieselben Felder wie die Umgebung
     pub at: &'static str,
 }
 pub(super) const fn part(shape: &'static str, at: &'static str) -> Part {
     Part { shape, at }
 }
 pub struct Kind {
-    /// `characters/` oder eine einzelne Datei
     pub at: &'static str,
     pub title: &'static str,
     pub icon: &'static str,
-    /// Stelle in der Anleitung
     pub page: &'static str,
     pub parts: &'static [Part],
-    /// Bereich, der diese Dateien besser zeigt als eine Liste von Feldern
     pub own: Option<&'static str>,
 }
 const GAME: Kind =
@@ -246,15 +240,13 @@ const SOUND: Kind = Kind {
     ],
     own: Some("sound"),
 };
-/// Ordner mit eigenen Zahlen eines Spiels
 const OTHER: Kind =
     Kind { at: "", title: "", icon: icons::SLIDERS_HORIZONTAL, page: "getting-started", parts: &[], own: None };
 
 pub fn of(file: &str) -> &'static Kind {
     let fits = |k: &&Kind| if k.at.ends_with('/') { file.starts_with(k.at) } else { file == k.at };
-    KINDS.iter().find(fits).unwrap_or(&OTHER)
+    brought::of(file).or_else(|| KINDS.iter().find(fits)).unwrap_or(&OTHER)
 }
-/// Überschrift in der Liste der Dateien
 pub fn title(file: &str) -> String {
     let k = of(file);
     match file.split_once('/') {
@@ -264,9 +256,8 @@ pub fn title(file: &str) -> String {
     }
 }
 impl Kind {
-    /// Die Tabelle mit diesem Namen. `list`: Sie steht in doppelten Klammern
     pub fn part(&self, key: &str) -> Option<&'static Part> {
-        let parts: &'static [Part] = KINDS.iter().find(|k| k.at == self.at).map_or(&[], |k| k.parts);
+        let parts = self.parts;
         let name = |p: &Part| p.shape.trim_matches(['[', ']']);
         parts.iter().find(|p| name(p) == key).or_else(|| {
             parts.iter().filter(|p| !p.shape.is_empty()).find(|p| {

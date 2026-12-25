@@ -1,4 +1,3 @@
-//! Alle Karten im Rechner mit ihren Eckdaten und dem, was ihnen fehlt, ohne eine davon einzurichten.
 use super::{
     card::{self, Card, asked, vram},
     demands::{self, Lacks},
@@ -10,7 +9,6 @@ use ash::vk;
 
 pub struct CardInfo {
     pub name: String,
-    /// Auf dieser läuft Skald
     pub used: bool,
     pub kind: String,
     pub vendor: u32,
@@ -23,16 +21,13 @@ pub struct CardInfo {
     pub heaps: Vec<(u64, bool)>,
     pub formats: Vec<(String, String)>,
     pub extensions: Vec<String>,
-    /// Name und Wert der Grenzen, die für Skald zählen
     pub limits: Vec<(&'static str, u64)>,
-    /// Je Familie: Anzahl der Warteschlangen und was sie können
     pub queues: Vec<(u32, String)>,
 }
 
 pub fn cards() -> Result<Vec<CardInfo>> {
-    let (_entry, instance, _) = instance::open(None, false, &[])?;
+    let (_entry, instance, _) = instance::open(instance::load()?, None, false, &[])?;
     let all = unsafe { instance.enumerate_physical_devices()? };
-    // Ein Name, den hier niemand trägt, soll auffallen
     asked(&instance)?;
     let role = Role::wanted()?;
     let best = Card::best(&instance).map(|c| c.phys);

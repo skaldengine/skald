@@ -1,23 +1,31 @@
-//! Auf einmal zerstört: durch eine Druckwelle, oder weil ein Skript etwas zerfallen lässt.
 use super::{NONE, Tear, gape::wider, holds};
-use crate::world::{Blast, World};
+use crate::{
+    tally,
+    world::{Blast, Entity, World},
+};
 use glam::Vec3;
 use skald_asset::shatter::Bond;
 
-/// So lange gleiten Stücke, die auf einmal zerfallen
 const SLICK: f32 = 1.4;
 
 impl World {
-    /// Druckwelle: Jede Bindung spürt den Druck an ihrem Ort. Stoßen tut sie danach `Phys::blast`.
     pub(in crate::world) fn blast_wrecks(&mut self, b: &Blast) {
+        let widest = |k: &String| self.models.get(k).map_or(0.0, |m| m.center.length() + m.radius);
+        let most = self.wrecks.kinds.keys().map(widest).fold(0.0, f32::max) * 1.01;
+        let near = |e: &Entity| {
+            let far = b.radius + most * e.scale.abs().max_element() + 0.01;
+            e.breaks && e.pos.distance_squared(b.pos) < far * far
+        };
         let ids: Vec<u32> = self
             .entities
             .iter()
+            .filter(|e| near(e))
             .filter(|e| {
+                tally::add("asked whether a blast breaks it", 1);
                 let r = self.wrecks.kinds.get(&e.model).and_then(|_| self.models.get(&e.model));
                 r.is_some_and(|m| {
                     let mid = e.xform().transform_point3(m.center);
-                    e.breaks && mid.distance(b.pos) < b.radius + m.radius * e.scale.max_element()
+                    mid.distance(b.pos) < b.radius + m.radius * e.scale.max_element()
                 })
             })
             .map(|e| e.id)
@@ -54,7 +62,6 @@ impl World {
             }
         }
     }
-    /// Alles auf einmal zerfallen lassen
     pub fn crumble(&mut self, id: u32) -> bool {
         if self.others.leads(self, id) || !self.take_apart(id) {
             return false;
@@ -69,9 +76,7 @@ impl World {
         self.tell_break(id, &tears);
         true
     }
-    /// Nichts hält mehr aneinander
     pub(super) fn untie_wreck(&mut self, id: u32) {
-        // Passgenaue Stücke blieben sonst aufeinander stehen wie eine Trockenmauer
         let w = self.wrecks.list.get_mut(&id).unwrap();
         w.slick = SLICK;
         w.clumps.iter().filter(|l| !l.dead).for_each(|l| self.phys.slip(l.body, 0.04));

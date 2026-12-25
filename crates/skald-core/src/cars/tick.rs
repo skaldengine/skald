@@ -1,5 +1,3 @@
-//! Ein Bild für alle Autos: Fahrer denken, jedes Auto rechnet seine kleinen Schritte, dann stößt die Engine sie an
-//! Wände und aneinander.
 use super::{Assist, Garage, back::put_ahead, pace::Going};
 use crate::world::{Event, World};
 use glam::{Vec2, Vec3};
@@ -7,7 +5,6 @@ use skald_drive::{G, pilot::Other, track::Mark};
 use std::sync::Arc;
 
 impl World {
-    /// Vor dem Schritt der Physik
     pub(crate) fn drive_cars(&mut self) {
         self.tend_traffic();
         let Some(mut g) = self.garage.take() else { return };
@@ -20,7 +17,6 @@ impl World {
         }
         self.garage = Some(g);
     }
-    /// Nach dem Schritt der Physik: Stöße, Runden, Räder, Klang und Spuren
     pub(crate) fn driven(&mut self) {
         let Some(mut g) = self.garage.take() else { return };
         if !g.cars.is_empty() {
@@ -44,13 +40,11 @@ impl Garage {
     pub fn set_help(&mut self, a: Assist) {
         self.help = a.help();
     }
-    /// Skript oder Editor haben ein Auto woandershin gestellt
     fn follow_things(&mut self, w: &World) {
         self.cars.retain(|id, _| w.index(*id).is_some());
         let film = self.plays();
         for (id, v) in &mut self.cars {
             let Some(e) = w.get(*id) else { continue };
-            // Aus einem Skript kann auch kommen, was kein Ort ist
             if !e.pos.is_finite() || !e.rot.is_finite() || e.rot.length_squared() < 1e-6 {
                 continue;
             }
@@ -67,7 +61,6 @@ impl Garage {
             }
         }
     }
-    /// Pedale der Fahrer ohne Mensch
     fn drivers(&mut self, w: &World) {
         let Some(t) = self.track.clone() else { return };
         if self.cars.values().all(|v| v.driver.is_none() && v.guide.is_none()) {
@@ -103,7 +96,6 @@ impl Garage {
                 .map(|(_, p)| Other { lead: p.lead - v.lap.total, ..*p })
                 .collect();
             v.car.pedals = d.pilot.drive(&v.car, r, &line, &d.pace, &near, w.dt);
-            // Aussichtslos: zurück auf die Straße
             if d.pilot.lost > 9.0 && !v.held {
                 d.pilot.lost = 0.0;
                 let by = d.again(r, me);
@@ -114,7 +106,6 @@ impl Garage {
     fn slipstream(&mut self) {
         let all: Vec<_> =
             self.cars.iter().map(|(id, v)| (*id, v.car.s.pos.as_vec3(), v.car.s.vel, v.make.desc.aero.draft)).collect();
-        // Den Sog eines vorausgesehenen Autos kennt der Server besser
         for (id, v) in self.cars.iter_mut().filter(|c| c.1.ahead.as_ref().is_none_or(|a| !a.guess)) {
             let at = v.car.s.pos.as_vec3();
             let hole = |(o, p, vel, draft): &(u32, Vec3, Vec3, f32)| {
@@ -138,7 +129,6 @@ impl Garage {
         let Some(t) = &self.track else { return };
         for (id, v) in &mut self.cars {
             v.place = t.road.place(v.car.origin());
-            // Diese Runden sind schon gezählt
             if film {
                 continue;
             }
@@ -158,29 +148,33 @@ impl Garage {
             });
         }
     }
-    /// Dinge dorthin stellen, wo Auto und Räder sind
     pub(super) fn show(&mut self, w: &mut World) {
         for (id, v) in &mut self.cars {
             let (real, (pos, rot)) = ((v.car.s.pos, v.car.s.rot), v.pose());
-            let Some(e) = w.get_mut(*id) else { continue };
-            (e.pos, e.rot) = (pos, rot);
-            // Räder und Innenraum gleiten mit
+            let Some(e) = w.get(*id) else { continue };
+            let jumped = e.prev.w_axis.truncate().distance(pos) > 8.0;
+            let (seen, scale) = (e.visible, e.scale);
+            if (jumped || !w.stands(*id, pos, rot, seen))
+                && let Some(e) = w.get_mut(*id)
+            {
+                (e.pos, e.rot) = (pos, rot);
+                if jumped {
+                    e.prev = e.xform();
+                }
+            }
             let glides = rot != real.1 || pos != v.car.origin();
             if glides {
                 v.car.shift_to(pos, rot);
             }
-            // Umgesetzt: keine Schlieren
-            let jumped = e.prev.w_axis.truncate().distance(pos) > 8.0;
-            if jumped {
-                e.prev = e.xform();
-            }
-            let (seen, scale) = (e.visible, e.scale);
             for i in 0..4 {
                 for (thing, turning) in [(v.wheels[i], true), (v.calipers[i], false)] {
+                    let (at, turn) = v.car.wheel_pose(i, turning);
+                    let same = !jumped && w.stands(thing, at, turn, seen);
                     if thing > 0
+                        && !(same && w.get(thing).is_some_and(|e| e.scale == scale))
                         && let Some(e) = w.get_mut(thing)
                     {
-                        (e.pos, e.rot) = v.car.wheel_pose(i, turning);
+                        (e.pos, e.rot) = (at, turn);
                         (e.visible, e.scale) = (seen, scale);
                         if jumped {
                             e.prev = e.xform();
@@ -198,5 +192,4 @@ impl Garage {
         }
     }
 }
-/// Beschleunigung durch Stöße, die noch als Fahren gilt
 pub(super) const SOFT: f32 = G * 0.05;

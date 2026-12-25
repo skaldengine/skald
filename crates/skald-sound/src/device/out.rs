@@ -1,4 +1,3 @@
-//! Der Ton eines geöffneten Geräts: vom Mischer holen und an seine Rate, Kanäle und Zahlen anpassen.
 use super::{Open, Shared, State, choose};
 use crate::{
     BLOCK, RATE,
@@ -78,14 +77,12 @@ pub(super) fn start(id: String, d: &cpal::Device, (m, r): &Shared, s: &Mutex<Sta
     log::info!("Sound: {name}, {mode:?}, {channels} channels, {rate} Hz");
     Ok(Open { id, lost, beat, last: 0, still: 0, _stream: stream })
 }
-/// Läuft auf dem Thread des Geräts
 struct Out {
     m: Arc<Mutex<Mixer>>,
     r: Arc<Mutex<Report>>,
     mode: Speakers,
     channels: usize,
     rate: u32,
-    /// Je zwei Kanäle
     resample: [Resample; 4],
     ready: [Vec<[f32; 2]>; 4],
     load: f32,
@@ -122,7 +119,6 @@ impl Out {
             }
         }
         for (i, f) in x.chunks_mut(self.channels).enumerate() {
-            // Ein einziger Lautsprecher spielt beide Seiten, wie in Mixer::render
             if let [x] = f {
                 *x = (self.ready[0][i][0] + self.ready[0][i][1]) * 0.5;
                 continue;

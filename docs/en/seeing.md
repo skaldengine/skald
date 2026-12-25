@@ -114,9 +114,9 @@ Every picture is taken with the same random numbers and after the same number of
 ## Judging a movement
 
 ```sh
-skald strip --auto --seconds 1.2 --code "world:find('held'):play('hieb1')" --at held --side right
-skald strip --auto --at held --code "world:find('held'):play('hieb1')" \
-                             --versus "world:find('held'):play('hieb2')"
+skald strip --auto --seconds 1.2 --code "world:find('hero'):play('slash')" --at hero --side right
+skald strip --auto --at hero --code "world:find('hero'):play('slash')" \
+                             --versus "world:find('hero'):play('thrust')"
 ```
 
 `--auto` runs the movement once without pictures and picks the moments that matter: hits, begin and end of a strike, take-off and landing, a new animation, footfalls, the fastest and the calmest pose. `moments` says why each was chosen.

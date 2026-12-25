@@ -1,5 +1,3 @@
-"""Reitzeug als Abstandsfunktion: Sattel, Decke, Steigbügel, Zaum."""
-
 import numpy as np
 import sdf as S
 from grund import V, spiegel
@@ -7,7 +5,6 @@ from pferd_form import KOPF, KR, koerper, kopf, kiefer
 
 
 def sattel(P):
-    """Leder: Sitzfläche mit Zwiesel und Efter, Blätter, Gurt"""
     p = spiegel(P)
     x, y, z = p.T
     U, haut = S.smin, koerper(P)
@@ -15,7 +12,6 @@ def sattel(P):
     sitz = U(sitz, S.ell(p, (0, 1.535, 0.245), (0.155, 0.046, 0.042), S.rot("x", 24)), 0.05)
     sitz = U(sitz, S.ell(p, (0, 1.545, -0.185), (0.055, 0.055, 0.050), S.rot("x", -20)), 0.06)
     sitz = S.smax(sitz, 0.016 - haut, 0.006)
-    # Blatt: vorne vorgezogen, wo das Knie liegt
     blatt = np.maximum(
         np.abs(z + 0.030 - 0.10 * S.st(1.42, 1.15, y)) - 0.165 - 0.03 * S.st(1.05, 1.2, y),
         np.maximum(1.045 - y, y - 1.50),
@@ -42,7 +38,6 @@ def decke(P):
 
 
 def eisen(P):
-    """Steigbügel und Gebissringe"""
     p = spiegel(P)
     c = V(0.352, 0.775, -0.075)
     q = p - c
@@ -57,12 +52,10 @@ def eisen(P):
 
 
 def zaum(P):
-    """Riemen am Kopf: Genickstück, Backenstücke, Stirn- und Nasenriemen, Kehlriemen"""
     p = spiegel((P - KOPF) @ KR)
     x, y, z = p.T
     haut = np.minimum(kopf(P), kiefer(P))
     band = lambda d, b=0.009: np.abs(d) - b
-    # Ebenen durch den Kopf, je mit Grenzen
     nase = np.maximum(band(z - 0.325 + 0.25 * (y + 0.02)), -0.5 - y)
     stirn = np.maximum(band(z - 0.085 - 0.15 * y), 0.0 - y)
     backe = np.maximum(band(y + 0.010 + 0.155 * (z - 0.05)), np.maximum(0.05 - z, z - 0.440))

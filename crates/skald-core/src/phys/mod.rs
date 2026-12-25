@@ -1,4 +1,3 @@
-//! Körper und Kollisionen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
 #[cfg(test)]
 mod afloat;
 mod ask;
@@ -85,9 +84,7 @@ use layer::{DECK, FIXED};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
-/// Ab hier gehören Nummern von Körpern zu keinem Ding: Häuser einer Simulation, danach die Pflanzen einer Landschaft
 pub const NOBODY: u32 = 0xA000_0000;
-/// Gehört dieser Körper einem Ding? Gelände ist 0
 pub fn is_thing(body: u32) -> bool {
     body != 0 && body < NOBODY
 }
@@ -108,62 +105,41 @@ fn pose(p: Vec3, q: Quat) -> Pose {
 
 pub struct Phys {
     pub w: PhysicsWorld,
-    /// Geordnet, damit jeder Lauf gleich rechnet
     bodies: BTreeMap<u32, RigidBodyHandle>,
     fixed: HashMap<u32, ColliderHandle>,
-    /// Dreiecke und Hüllen der Modelle, deren Dinge `shape = "mesh"` oder `"hull"` haben
     pub meshes: HashMap<String, Faces>,
     pub rules: Rules,
     joints: joint::Joints,
     joined: joined::Joined,
     apart: joint::Apart,
-    /// Leiber der Figuren, wie lose Teile sie spüren
     men: BTreeMap<u32, RigidBodyHandle>,
-    /// Glieder schlaffer Figuren nach Ding und Knochen
     limbs: BTreeMap<(u32, usize), RigidBodyHandle>,
-    /// Bewegliche Körper, die zu keinem Ding gehören: Glieder und Bruchstücke
     others: usize,
     carts: Vec<cart::Cart>,
     ear: hits::Ear,
     heard: Vec<Contact>,
-    /// Kacheln des Geländes unter den losen Teilen
     soil: BTreeMap<(i32, i32), ColliderHandle>,
-    /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
+    soil_most: usize,
     moved: Vec<Moved>,
-    /// Schwere lose Körper, die sich im letzten Bild bewegt haben
     rolled: Vec<Moved>,
     span: f32,
-    /// Wer am Ende des letzten Bildes schlief, nach Nummern geordnet
     dozing: Vec<u32>,
-    /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
     pub threads: usize,
     pace: many::Pace,
-    /// Wo sich Festes geändert hat, falls jemand zuhört
     stirred: Option<Vec<Moving>>,
-    /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
     pub touched: Vec<(Vec3, Vec3)>,
-    /// Dieselben für alles, was darauf stand, siehe `stand.rs`
     pub(crate) shaken: Vec<(Vec3, Vec3)>,
-    /// Auftrieb der losen Teile, siehe `hull.rs`
     hulls: BTreeMap<u32, hull::Hull>,
-    /// Dasselbe für Glieder und Bruchstücke
     adrift: BTreeMap<(u32, u32), hull::Hull>,
-    /// Fester Rest von Zerbrochenem, siehe `ruin.rs`
     ruins: BTreeMap<u32, RigidBodyHandle>,
-    /// Trümmer in Ruhe und ihr Ding, siehe `heap.rs`
     heaps: BTreeMap<(u32, u32), heap::Heap>,
-    /// Weiche Körper
     flesh: BTreeMap<u32, flesh::Flesh>,
-    /// Was fern von jeder Kamera wartet, siehe `far.rs`
     still: BTreeMap<(u32, u32), far::Still>,
-    /// Kann noch einmal rechnen, was schon war, siehe `keep.rs`
     again: bool,
-    /// Wo sich zuletzt Festes änderte und wie viel es je war, siehe `keep.rs`
     past: VecDeque<Moving>,
     told: u64,
 }
 impl Default for Phys {
-    /// Eine leere Welt, die mit geteilten Steinen umgehen kann
     fn default() -> Self {
         let mut w = PhysicsWorld::default();
         w.narrow_phase = NarrowPhase::with_query_dispatcher(ask::Ask);
@@ -183,6 +159,7 @@ impl Default for Phys {
             ear: Default::default(),
             heard: vec![],
             soil: Default::default(),
+            soil_most: 0,
             moved: vec![],
             rolled: vec![],
             span: 0.0,
@@ -218,17 +195,14 @@ impl Phys {
         }
         Ok(())
     }
-    /// Das Deck eines Boots trägt nur Figuren. Gegen alles andere stößt sein Rumpf, siehe `hull.rs`
     fn is_deck(&self, id: u32) -> bool {
         self.hulls.get(&id).is_some_and(|h| h.boat.is_some())
     }
-    /// Festen Körper an die neue Lage und Größe seines Dings setzen. Rechnet seine Form neu, bei einer Hülle dauert das
     pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
         if !sane::sound("a new place or size of", id, &[p, scale]) || !sane::sound_turn(q) {
             return;
         }
         self.touch(id);
-        // Zu klein für eine Hülle: Die alte Form zieht mit um
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
             && let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model))
         {
@@ -236,7 +210,6 @@ impl Phys {
         }
         self.shift(id, d, p, q, scale);
     }
-    /// Dasselbe für ein Ding, das seine Größe behält
     pub fn shift(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3) {
         if !sane::sound("a new place of", id, &[p]) || !sane::sound_turn(q) {
             return;
@@ -244,17 +217,13 @@ impl Phys {
         self.touch(id);
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h)) {
             c.set_position(pose(p + q * (d.offset * scale), q));
-            // Rapier behält Berührungen, bis sich etwas um 5 cm verschob, und bei Festem liegen sie fest in der Welt: Auf
-            // einem Aufzug sänke Loses ein. Als neu gilt die Form auch, wenn es dieselbe ist, das rechnet keine Hülle
             let same = c.shared_shape().clone();
             c.set_shape(same);
-            // Figuren tasten noch in diesem Bild danach
             let bounds = c.compute_aabb();
             self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);
         }
         self.touch(id);
     }
-    /// Merken, wo ein fester Körper liegt. Das Deck eines Boots zählt nicht, um das Boot kümmert sich `float`.
     fn touch(&mut self, id: u32) {
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get(*h))
             && !self.is_deck(id)
@@ -263,7 +232,6 @@ impl Phys {
             self.mark(id, g(b.mins), g(b.maxs));
         }
     }
-    /// Beginn eines Bildes: noch nichts ist umgezogen
     pub fn begin(&mut self, dt: f32) {
         self.moved.clear();
         self.sweep_joints();
