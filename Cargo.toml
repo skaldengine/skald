@@ -35,6 +35,7 @@ skald-edit = { path = "crates/skald-edit" }
 skald-matter = { path = "crates/skald-matter" }
 skald-props = { path = "crates/skald-props" }
 skald-read = { path = "crates/skald-read" }
+skald-screen = { path = "crates/skald-screen" }
 skald-2d = { path = "crates/skald-2d" }
 anyhow = "1"
 ash = "0.38"
