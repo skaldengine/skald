@@ -26,6 +26,7 @@ klang = { run = "art/lab/klang/welt.py" }
 klettern_dinge = { run = "art/lab/klettern/dinge.py" }
 klettern_fels = { run = "art/lab/klettern/fels.py" }
 klettern_boden = { run = "art/lab/klettern/gelaende.py", after = ["klettern_fels"] }
+licht_bilder = { run = "art/lab/licht/bilder.py" }
 licht_halle = { run = "art/lab/licht/halle.py" }
 modelle = { run = "art/lab/modelle/vorrat.py SKALD", after = ["stoffe_lack"] }
 physik = { run = "art/lab/physik/bau.py" }

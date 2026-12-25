@@ -13,7 +13,8 @@ def made(since):
 def basics(skald):
     with tempfile.TemporaryDirectory() as folder:
         game = Path(folder) / "basics"
-        subprocess.run([skald, "new", str(game), "--kind", "thirdperson"], check=True, stdout=subprocess.DEVNULL)
+        make = [skald, "new", "basics", "--kind", "thirdperson"]
+        subprocess.run(make, cwd=folder, check=True, stdout=subprocess.DEVNULL)
         for kind in ("models/*.skraw", "textures/*.png", "*.hgt"):
             for file in game.glob(kind):
                 to = ROOT / "tests/lab" / file.relative_to(game)
