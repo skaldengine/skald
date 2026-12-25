@@ -41,7 +41,7 @@ impl Cmd {
         }
         let at = r.used;
         r.used += size;
-        // SAFETY: Das Stück hat hinter `at` noch `size` Bytes, und in dieses Bild schreibt nur dieser Thread
+        #[allow(unsafe_code, reason = "the piece has `size` bytes behind `at`, only this thread writes into this frame")]
         unsafe { std::ptr::copy_nonoverlapping(b.as_ptr(), r.to.add(at as usize), b.len()) };
         Put { addr: r.addr + at, raw: r.raw, at }
     }
