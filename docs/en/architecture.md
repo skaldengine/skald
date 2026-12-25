@@ -14,6 +14,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
 | `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
+| `skald-draw` | [Describes a pass](#describing-a-pass) of the light way to draw as data and checks the limits of browsers and old cards. Knows no graphics interface |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-sim` | [Simulations](simulation.md): tables, formulas, layers, flow fields, streets and the town. Knows nothing about graphics |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
@@ -34,7 +35,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` and `skald-server` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` and `skald-server` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-render` and `skald-gpu` share `skald-draw`, which uses none of the others. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads. `ufbx`, `draco-core` and `basisu` read files of other programs and are part of the tool only.
 
@@ -80,6 +81,60 @@ Some rules exist because drivers misread correct shaders. All of them were found
 Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
 Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. One that only some games need, such as the ground of a landscape, is announced with `Pipelines::later` and built with `wake` when a scene asks for it: `skald build` packs the shaders of everything announced, because a finished game has no compiler. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active. [Shaders of a game](shaders.md#how-it-works-and-its-limits) join them through generated text: `crates/skald-render/src/own`.
+
+## Describing a pass
+
+A pass of the light way to draw is data. `skald-draw` describes it and knows no graphics interface, `Steps` in `crates/skald-gpu/src/steps/` carries it out with Vulkan, and a second machine will do the same with `wgpu` in the browser. The rays keep their direct Vulkan code. The light of a 2D scene (`frame/flat/light.rs`) already works this way.
+
+**Once, when the renderer is made:** name what the pass uses, then its steps in their order.
+
+```rust
+fn pass() -> Result<Pass> {
+    let mut p = Plan::new::<Values>("things");
+    let (things, seen) = (p.buffer("things"), p.buffer("seen"));
+    let (ids, depth) = (p.image("ids", Format::Rg32U), p.image("depth", Format::Depth32F));
+    let color = p.image("color", Format::Rgba16F);
+    let behind = Depth { image: depth, clear: Some(0.0), writes: true };
+    let draw = Draw::new("things", "raster_draw.slang", ["draw_vs", "draw_fs"]).counted(seen, 0);
+    p.step(Step::compute("raster_choose.slang", "choose", [64, 1, 1]).reads(&[things]).writes(&[seen]));
+    p.step(Step::raster(&[Target { image: ids, clear: Some([0.0; 4]) }], Some(behind), &[draw]).reads(&[things, seen]));
+    p.step(Step::compute("raster_shade.slang", "shade", [8, 8, 1]).reads(&[things, ids, depth]).writes(&[color]));
+    p.done()
+}
+let steps = Steps::new(pipelines, pass()?);
+```
+
+**In every picture:** say which buffers and images stand behind the names, and one job for each compute step and each draw. No description is built or checked again.
+
+```rust
+let bound = Bound { buffers: &[(&t.things).into(), (&t.seen).into()], images: &[&t.ids, &t.depth, &t.color] };
+let jobs = [Go::Over([count, 1, 1]), Go::Counted, Go::Over([width, height, 1])];
+steps.record(cmd, pipelines, &bound, &jobs.map(|go| (go, values)));
+```
+
+- `Go::Over` counts points, the machine divides by the size of the group. `Go::Counted` takes the numbers from the buffer that the description names, which has to be bound as a whole `Buffer`. For data of one picture pass the address from `cmd.data`. `Go::Skip` leaves a job out. A step that draws is left out when all its draws are skipped. With `corners: 0` it still clears its images.
+- A loop is written as several steps, for example one per cascade of a shadow map. Equal pipelines exist only once.
+- `writes` also means reading and writing a buffer. A step waits when it uses a buffer that an earlier one wrote, or writes one that an earlier one reads. Before drawing it waits for everything written, so that this barrier and those of the images become one command. Images change their state by themselves.
+- After the pass every buffer it wrote is visible to what follows, and every image it changed can be read. If a later pass writes a buffer that this one only reads, call `cmd.barrier()` between them.
+- All steps of a pass get a block of the same shape: 8 bytes for each buffer, then the values, then 4 bytes for each image that some step reads or writes, all in the order in which they were named. An image that is only drawn on has no number. The shader declares exactly that as its `Push`. The number of an image leads to `RW` in a step that writes it and to `T2` in all others.
+- `Tape` carries out a pass without a card and lists commands and barriers. `Pass::agrees_with` compares the groups with the text of the shader. `frame/flat/light/tests.rs` shows both, and how to check the block.
+
+`Plan::done` refuses what a browser with the default limits of WebGPU or an old card cannot do, with a sentence that says how to fix it. A test that only calls `pass()` is enough to find that out without a card.
+
+| In one step | At most |
+|---|---|
+| Buffers, read and written together | 8 |
+| Images read | 16 |
+| Images written by computing | 4, as `Rgba8`, `Rgba16F`, `R32F`, `R32U` or `Rg32U` |
+| Images drawn on | 8, together 32 bytes per pixel, not `Rg11b10F`. `R32F`, `R32U` and `Rg32U` cannot blend |
+| Points in a group | 256, per side 256, 256 and 64 |
+| Block of a pass | 128 bytes, the size every Vulkan card promises |
+
+A step cannot read an image that it changes: a browser forbids it, and the Intel HD 620 cannot read storage images without a stated format. A step that draws changes only its targets. `Rg16F` and `Rg11b10F` can be drawn on or read, but a compute step cannot write them in every browser.
+
+The description does not see what only the shader knows: shared memory of a group (16 KB in a browser), the textures of materials that a shader reaches through the one descriptor set, and buffers larger than 128 MB. Steps have no single levels of an image yet, so a depth pyramid keeps its own code until it needs them.
+
+**For the machine with `wgpu`:** it reads the same `Pass` and takes the same jobs. It makes a pipeline and a bind group layout for each step from `reads`, `writes` and the formats. The block goes into a uniform buffer, with the place of a table where Vulkan has its address. A storage buffer for it would count as one of the eight. It needs no barriers, `wgpu` finds them itself.
 
 ## A frame in 2D
 
