@@ -70,12 +70,12 @@ mod tests {
         let (hip, foot) = (Vec3::new(0.0, 1.0, 0.2), Vec3::new(0.0, 0.4, 0.15));
         for k in 0..40 {
             let foot = foot + Vec3::X * (k as f32 * 0.01 - 0.2);
-            let (kn, an) = two_bone(hip, foot, 0.42, 0.42, Vec3::NEG_Z);
+            let (kn, joint) = two_bone(hip, foot, 0.42, 0.42, Vec3::NEG_Z);
             assert!(kn.z < 0.0);
-            let pole = rock.bend(hip, kn, an, Vec3::X, 0.06).unwrap();
+            let pole = rock.bend(hip, kn, joint, Vec3::X, 0.06).unwrap();
             let (kn, _) = two_bone(hip, foot, 0.42, 0.42, pole);
             assert!((kn.z - 0.06).abs() < 1e-3 && kn.x > 0.0, "{kn}");
-            assert!(rock.bend(hip, kn, an, Vec3::X, 0.05).is_none());
+            assert!(rock.bend(hip, kn, joint, Vec3::X, 0.05).is_none());
         }
     }
 }

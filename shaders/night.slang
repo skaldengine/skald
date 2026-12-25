@@ -7,23 +7,23 @@ float3 to_stars(Air* a, float3 d) { return float3(dot(d, a->star_x), dot(d, a->s
 float3 milky_way(Frame* f, float3 d) {
     Air* a = f->air;
     float3 e = to_stars(a, d);
-    static const float3 pol = float3(-.8676, -.1981, .4560), mitte = float3(-.0549, -.8734, -.4838);
-    float b = asin(clamp(dot(e, pol), -1, 1)), c = dot(normalize(e - pol * dot(e, pol)), mitte);
-    float kern = pow(saturate(c * .5 + .5), 5);
-    float breit = lerp(.13, .24, kern);
-    float wolken = fbm3(e * 5.5 + 3, 5), fein = fbm3(e * 19 + 9, 4);
-    float band = exp(-sq((b + (wolken - .5) * .10) / breit)) * (.30 + 1.25 * kern) * (.45 + 1.1 * wolken * fein * 2);
-    float staub = smoothstep(.40, .62, fbm3(e * float3(8, 8, 8) + 21, 5)) * exp(-sq((b - .015) / .075));
-    band *= 1 - .86 * staub * (.35 + .65 * kern);
-    float3 ton = lerp(float3(.62, .74, 1), float3(1, .82, .62), saturate(kern * 1.3 - staub * .2));
+    static const float3 pol = float3(-.8676, -.1981, .4560), middle = float3(-.0549, -.8734, -.4838);
+    float b = asin(clamp(dot(e, pol), -1, 1)), c = dot(normalize(e - pol * dot(e, pol)), middle);
+    float core = pow(saturate(c * .5 + .5), 5);
+    float wide = lerp(.13, .24, core);
+    float clouds = fbm3(e * 5.5 + 3, 5), fine = fbm3(e * 19 + 9, 4);
+    float band = exp(-sq((b + (clouds - .5) * .10) / wide)) * (.30 + 1.25 * core) * (.45 + 1.1 * clouds * fine * 2);
+    float dust = smoothstep(.40, .62, fbm3(e * float3(8, 8, 8) + 21, 5)) * exp(-sq((b - .015) / .075));
+    band *= 1 - .86 * dust * (.35 + .65 * core);
+    float3 tone = lerp(float3(.62, .74, 1), float3(1, .82, .62), saturate(core * 1.3 - dust * .2));
     float3 q = floor(e * 620);
-    float korn = pow(hash31(q), 40) * 1.6;
-    return ton * band * (.9 + korn);
+    float grain = pow(hash31(q), 40) * 1.6;
+    return tone * band * (.9 + grain);
 }
 float moon_face(float3 n) {
-    float meer = smoothstep(.40, .60, fbm3(n * 2.1 + float3(4.2, 1.7, 9.1), 5));
-    float strahl = fbm3(n * 11 + 5, 4);
-    return lerp(1.05, .50, meer) * (.72 + .56 * strahl);
+    float sea = smoothstep(.40, .60, fbm3(n * 2.1 + float3(4.2, 1.7, 9.1), 5));
+    float beam = fbm3(n * 11 + 5, 4);
+    return lerp(1.05, .50, sea) * (.72 + .56 * beam);
 }
 float3 moon_disc(Frame* f, float3 d, out float w) {
     Air* a = f->air;
@@ -35,17 +35,17 @@ float3 moon_disc(Frame* f, float3 d, out float w) {
     if (w <= 0) return 0;
     float z = sqrt(max(1 - r * r, 0));
     float3 n = t * q.x + b * q.y - a->moon_dir * z;
-    float hell = smoothstep(-.02, .16, dot(n, a->sun_dir)) * .92 + .012;
+    float bright = smoothstep(-.02, .16, dot(n, a->sun_dir)) * .92 + .012;
     float3 e = to_stars(a, n);
-    return float3(1, .96, .88) * hell * moon_face(e) * lerp(.42, 5.5, a->night) * w;
+    return float3(1, .96, .88) * bright * moon_face(e) * lerp(.42, 5.5, a->night) * w;
 }
 float3 sun_disc(Frame* f, float3 d) {
     float s = f->sun_radius, c = length(d - f->air->sun_dir) / max(s, 1e-4);
     if (c > 1.4 || dot(d, f->air->sun_dir) < 0) return 0;
     float r = saturate(1 - c * c);
-    float3 rand = pow(float3(max(r, 1e-3)), float3(.20, .27, .36));
+    float3 rim = pow(float3(max(r, 1e-3)), float3(.20, .27, .36));
     float3 l = f->air->sun_light * light_through(f->air, eye_r(f), d.y);
-    return l * rand * 45 * smoothstep(1.04, .96, c);
+    return l * rim * 45 * smoothstep(1.04, .96, c);
 }
 float3 sky_behind(Frame* f, float3 d) {
     Air* a = f->air;

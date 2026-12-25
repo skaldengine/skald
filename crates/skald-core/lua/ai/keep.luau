@@ -110,7 +110,7 @@ table.insert(mind.begun, function(me)
     if s.gone then
         me.gone, me.missed = true, true
         if me.f then
-            me.f.hp, me.f.state, me.f.free = 0, "tot", false
+            me.f.hp, me.f.state, me.f.free = 0, "dead", false
         end
         emit("ai:fallen", { me = me, who = me.e })
         return

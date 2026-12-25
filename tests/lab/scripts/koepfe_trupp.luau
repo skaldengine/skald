@@ -27,7 +27,7 @@ function start()
     seen(true)
     for k = 1, 3 do
         local e = world:find("bow" .. k)
-        world:spawn({ model = "ki_bogen", pos = e.pos }):attach(e, "hand_links", v3(0, 0, 0))
+        world:spawn({ model = "ki_bogen", pos = e.pos }):attach(e, "hand_left", v3(0, 0, 0))
     end
     go(function()
         -- Bis die Flanke stand und die Schützen vorgerückt sind

@@ -51,9 +51,9 @@ mod tests {
     #[test]
     fn a_path_never_leaves_the_folder_of_the_model() {
         let top = std::env::temp_dir().join(format!("skald_beside_{}", std::process::id()));
-        let dir = top.join("mein Stück");
+        let dir = top.join("my Stück");
         std::fs::create_dir_all(dir.join("tex")).unwrap();
-        for f in ["secret.png", "mein Stück/größe 1.png", "mein Stück/tex/50%20.png", "mein Stück/tex/a.png"] {
+        for f in ["secret.png", "my Stück/größe 1.png", "my Stück/tex/50%20.png", "my Stück/tex/a.png"] {
             std::fs::write(top.join(f), "x").unwrap();
         }
         for (u, want) in [

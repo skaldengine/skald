@@ -72,11 +72,11 @@ on("step", function(ev)
     local ground = if ev.on then "huf_stein" else "huf"
     audio:play("vierbeiner_" .. ground, { pos = ev.pos, vol = 0.25 + 0.5 * ev.force, pitch = rand(0.9, 1.1) })
     if ev.force > 0.8 and not ev.on then
-        fx:burst({ kind = "staub", pos = ev.pos, count = 5, vel = UP * 0.5, spread = 0.7, size = 0.09, life = 0.8 })
+        fx:burst({ kind = "dust", pos = ev.pos, count = 5, vel = UP * 0.5, spread = 0.7, size = 0.09, life = 0.8 })
     end
 end)
 on("anim", function(ev)
-    if ev.name == "an" and combat.of(ev.who) and combat.of(ev.who).team == "rudel" then vier.attacks += 1 end
+    if ev.name == "on" and combat.of(ev.who) and combat.of(ev.who).team == "rudel" then vier.attacks += 1 end
 end)
 on("damage", function(ev)
     if ev.f == h.f then
@@ -85,7 +85,7 @@ on("damage", function(ev)
     else
         cry("jaulen", ev.f.e, 0.9)
     end
-    fx:burst({ kind = "staub", pos = ev.pos, count = 14, vel = ev.dir * 1.2, spread = 1.2, size = 0.05, life = 0.7 })
+    fx:burst({ kind = "dust", pos = ev.pos, count = 14, vel = ev.dir * 1.2, spread = 1.2, size = 0.05, life = 0.7 })
 end)
 
 -- Womit wehrt sich das Pferd? Vorn mit den Vorderhufen, hinten mit den Hinterhufen

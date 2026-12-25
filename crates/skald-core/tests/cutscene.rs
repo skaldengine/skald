@@ -1,7 +1,7 @@
-mod hilfe;
+mod support;
 
-use hilfe::{game, run};
 use skald_core::{assets::Assets, script::Game};
+use support::{game, run};
 
 const SCENE: &str = "
 [[entity]]

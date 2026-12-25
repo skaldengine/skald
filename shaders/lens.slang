@@ -5,8 +5,8 @@ float2 beads(float2 u, float t, float n, float amount, uint k) {
     float2 q = u * n, i = floor(q), f = q - i - .5;
     float r = hash31(float3(i, k)), r2 = hash31(float3(i.yx, k + 3.7));
     if (r > amount) return 0;
-    float leben = frac(t * (.05 + .06 * r2) + r * 31), g = lerp(.10, .30, r2) * smoothstep(0, .08, leben);
-    g *= smoothstep(1, .7, leben);
+    float life = frac(t * (.05 + .06 * r2) + r * 31), g = lerp(.10, .30, r2) * smoothstep(0, .08, life);
+    g *= smoothstep(1, .7, life);
     float2 o = f - (float2(r2, frac(r * 97)) - .5) * .5;
     o.y *= .82;
     float l = length(o) / max(g, 1e-3);

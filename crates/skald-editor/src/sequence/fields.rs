@@ -186,7 +186,7 @@ fn track_key(kind: &str, key: &Value) -> Vec<Row> {
             ("fade", "Fade", "Key", Range(0.0, 10.0, " s"), json!(2), ""),
         ],
         "fx" => vec![
-            ("name", "Kind", "Key", Auto, json!(""), "staub, glut, brocken, funke …"),
+            ("name", "Kind", "Key", Auto, json!(""), "dust, cinders, chunks, sparks …"),
             ("at", "On", "Key", Thing, json!(""), ""),
             ("pos", "Place", "Key", Step(0.02, " m"), json!([0, 0, 0]), "Used without a thing"),
             ("offset", "Offset", "Key", Step(0.01, " m"), json!([0, 0, 0]), ""),

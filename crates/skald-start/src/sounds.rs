@@ -258,8 +258,8 @@ mod tests {
     #[test]
     fn stock_sounds_arrive_in_all_versions() {
         let dir = std::env::temp_dir().join(format!("skald-stock-{}", std::process::id()));
-        stock(&dir, &BTreeMap::from([("hieb".into(), "swing".into())])).unwrap();
-        let names: Vec<_> = (1..5).map(|i| dir.join(format!("hieb_{i}.wav"))).collect();
+        stock(&dir, &BTreeMap::from([("swing".into(), "swing".into())])).unwrap();
+        let names: Vec<_> = (1..5).map(|i| dir.join(format!("swing_{i}.wav"))).collect();
         assert!(names.iter().all(|p| p.metadata().is_ok_and(|m| m.len() > 5000)), "{names:?}");
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(stock(&dir, &BTreeMap::from([("x".into(), "nothing".into())])).is_err());

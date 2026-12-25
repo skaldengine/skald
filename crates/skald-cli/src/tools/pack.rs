@@ -133,7 +133,7 @@ mod tests {
     fn finds_own_paths() {
         let s = ["/Users/ich".to_string(), "\\Users\\ich".to_string()];
         assert!(leak("a", b"-- C:\\Users\\ich\\x", &s).unwrap_err().starts_with("a contains the path"));
-        let z = zstd::encode_all(&b"source=/c/Users/ich/bild.png"[..], 3).unwrap();
+        let z = zstd::encode_all(&b"source=/c/Users/ich/picture.png"[..], 3).unwrap();
         assert!(leak("a", &z, &s).is_err() && leak("a", b"Users", &s).is_ok());
         assert!(leak("a", &z[..z.len() - 3], &s).unwrap_err().contains("damaged"));
     }

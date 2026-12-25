@@ -102,7 +102,7 @@ fn start(
     let (gpu, root, dev) = (gpu.clone(), o.root.clone(), o.dev);
     LOAD.begin(0, 1);
     std::thread::Builder::new()
-        .name("laden".into())
+        .name("loading".into())
         .stack_size(8 << 20)
         .spawn(move || Engine::load(&gpu, &root, ahead()?.lenient(dev), SIZE, SHARPEN))
         .expect("Thread")

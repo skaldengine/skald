@@ -163,11 +163,16 @@ impl Animator {
         let ahead = || (foot.flat * Quat::from_rotation_y(-out) * Vec3::new(0.0, 0.25, -1.0)).lerp(rh * FWD, 0.35);
         let pole = foot.pole.unwrap_or_else(ahead);
         let long = (l.la * f.i.scale, l.lb * f.i.scale);
-        let (kn, an) = two_bone(hip, foot.ankle, long.0, long.1, pole);
+        let (kn, joint) = two_bone(hip, foot.ankle, long.0, long.1, pole);
         let side = rh * Vec3::X * if k == 0 { -1.0 } else { 1.0 };
-        let clear = f.i.hold.and_then(|h| h.rock[2 + k]).and_then(|r| r.bend(hip, kn, an, side, 0.085 * f.u));
+        let clear = f.i.hold.and_then(|h| h.rock[2 + k]).and_then(|r| r.bend(hip, kn, joint, side, 0.085 * f.u));
         let pole = f.ry
-            * follow(&mut self.bent[2 + k], f.ry.inverse() * (an - hip), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
+            * follow(
+                &mut self.bent[2 + k],
+                f.ry.inverse() * (joint - hip),
+                f.ry.inverse() * clear.unwrap_or(pole),
+                f.dt,
+            );
         let kn = if f.i.hold.is_some() || self.settle.busy() {
             two_bone(hip, foot.ankle, long.0, long.1, pole).0
         } else {
@@ -178,12 +183,12 @@ impl Animator {
         let hinge0 = d0.cross(FWD).normalize();
         let side = (kn - hip).cross(pole).normalize_or_else(|| rh * Vec3::X);
         self.global[l.a] = (turn_to((kn - hip, side), (d0, hinge0)), hip);
-        self.global[l.b] = (turn_to((an - kn, side), (d1, hinge0)), kn);
-        self.global[l.c] = (foot.rot, an);
+        self.global[l.b] = (turn_to((joint - kn, side), (d1, hinge0)), kn);
+        self.global[l.c] = (foot.rot, joint);
         if let Some(t) = f.rig.toe[k] {
             let heel = foot.heel;
             let bend = if heel < 0.0 { Quat::from_rotation_x((-heel * 0.75).to_radians()) } else { Quat::IDENTITY };
-            self.global[t] = (foot.rot * bend, an + foot.rot * f.off(t, l.c));
+            self.global[t] = (foot.rot * bend, joint + foot.rot * f.off(t, l.c));
         }
     }
 }

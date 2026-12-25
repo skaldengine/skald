@@ -113,7 +113,7 @@ impl Desk {
             saves.iter().for_each(|d| l.open_saves(d));
             Ok(l)
         };
-        let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
+        let job = std::thread::Builder::new().name("loading".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
     }
     pub fn pump(&mut self, wait: bool) -> Result<()> {

@@ -16,7 +16,7 @@ If you come from another engine, read the page that compares it first: [Unity](f
 
 The code uses no vendor-specific Vulkan extension. Because the required extensions exist on other cards, the engine may run there, but nobody has confirmed it.
 
-Some names in the file formats and the scripting API are German. This documentation lists every one you need. See [the glossary](#german-words-you-will-meet).
+Unknown words are explained in [the glossary](glossary.md).
 
 ## Get Skald
 
@@ -388,26 +388,6 @@ The program is `target/release/skald` (`skald.exe` on Windows). It finds the fil
 | The stone is there, but one walks through it | It has no `collider` | Add the line from [step 5](#5-your-first-script) |
 
 Everything else is sorted by what one sees in [troubleshooting](troubleshooting.md).
-
-## German words you will meet
-
-The engine began in German and some names in the file formats and scripting API are not translated.
-
-| Word | Where | Meaning |
-|---|---|---|
-| `weich`, `rein`, `raus`, `linear`, `halt` | `ease` in animation keys | smooth, ease in, ease out, linear, hold |
-| `an`, `aus`, `frei`, `drehen_aus` | animation events | damage on, damage off, next action allowed, stop turning to the target |
-| `staub`, `glut`, `brocken`, `funke`, `flamme`, `gischt` | particle kinds | dust, embers, chunks, sparks, flames, spray |
-| `hand_links` | `entity:attach` | left hand |
-| `drei` | `--side` | three-quarter view, the default |
-| `punkte`, `halt`, `blick`, `ende`, `linse` | `skald/crowd` | points, stops, look target, end callback, camera clearance |
-| `frei`, `angriff`, `tot`, `taumeln`, `szene` | `state` of a fighter in `skald/combat` | free, attacking, dead, staggering, cutscene |
-| `<name>_waffe` | entity name of a character's weapon | weapon |
-| `held`, `boss` | entity names in the demo games | hero, boss |
-
-Every other special word of the engine is in the [glossary](glossary.md).
-
-Older games may have bots that begin with `-- szene:` and `-- zeit:`. They still work and mean `-- scene:` and `-- time:`.
 
 ## Next
 

@@ -25,7 +25,7 @@ local function show(self)
     if o.sound ~= "" then audio:play(o.sound, { pos = p }) end
     local c = o.color
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = p,
         count = 22,
         vel = UP * 1.6,
