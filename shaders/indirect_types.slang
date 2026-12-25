@@ -1,4 +1,5 @@
 #pragma once
+#include "scene_ref.slang"
 
 struct Room {
     float3 pos;
@@ -21,15 +22,15 @@ struct CacheCount {
 };
 static const uint VOL_LEVELS = 5;
 struct Indirect {
-    Room* rooms;
+    Ref<Room> rooms;
     uint rooms_n;
     float indoor;
-    uint* keys;
-    uint* seen;
-    Spot3* cells;
-    CacheCount* now;
-    CacheCount* last;
-    uint* list;
+    Ref<uint> keys;
+    Ref<uint> seen;
+    Ref<Spot3> cells;
+    Ref<CacheCount> now;
+    Ref<CacheCount> last;
+    Ref<uint> list;
     float4 vol[5];
     uint2 vol_tex[5];
     uint on;
