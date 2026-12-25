@@ -55,7 +55,7 @@ You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold 
 | `version` | string | `""` | Version of the game as the player sees it, any text: `"1.4.2"`. It stands in the [properties of the program](shipping.md#name-version-and-icon), in [every save](saving.md#slots) and, if the game wants it, [below the settings](settings.md#skaldmenu). Nothing depends on it. |
 | `id` | string | name of the folder | The folder in which a [finished game](shipping.md#what-the-folder-contains) keeps the saved games and settings of a player. `skald new` writes one that no other game has. Never change it once people play your game, they would begin anew. A game without `id` uses the name of its own folder, which another game may have too. Letters, digits, `_` and `-` |
 | `engine` | string | `""` | The version of Skald the game was made with or last upgraded to: `skald new` and [`skald upgrade`](cli.md#skald-upgrade---dry) write it at the top. Without it the game counts as an old one, and a game of a newer Skald gives a warning. |
-| `format` | integer | 1 | The form of its files. 2 means that everything is written as [objects](objects.md). |
+| `format` | integer | 1 | The form of its files. 2 means that everything is written as objects, a form that is still being built. |
 | `start` | string | required | First scene |
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
