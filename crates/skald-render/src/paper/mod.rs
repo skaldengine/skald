@@ -1,3 +1,4 @@
+mod burning;
 mod card;
 mod cmd;
 mod diff;
