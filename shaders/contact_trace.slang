@@ -2,6 +2,7 @@
 #include "contact_map.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "scene_rays.slang"
 
 struct Push {
     Frame* f;
