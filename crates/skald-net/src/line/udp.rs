@@ -2,7 +2,7 @@ use super::Line;
 use socket2::{Domain, Protocol, Socket, Type};
 use std::{
     io,
-    net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket},
+    net::{Ipv4Addr, SocketAddr, UdpSocket},
 };
 
 pub struct Udp(UdpSocket);
@@ -21,11 +21,6 @@ impl Udp {
     }
     pub fn addr(&self) -> io::Result<SocketAddr> {
         self.0.local_addr()
-    }
-    pub fn own_ip() -> Option<IpAddr> {
-        let s = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-        s.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
-        s.local_addr().ok().map(|a| a.ip()).filter(|i| !i.is_unspecified())
     }
 }
 impl Line for Udp {

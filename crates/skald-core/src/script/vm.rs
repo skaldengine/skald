@@ -4,7 +4,6 @@ use super::{
     code,
     error::{clean, err},
     fault::Faults,
-    hot,
     net::SharedNet,
     parts,
     require::{self, Read},
@@ -57,7 +56,8 @@ impl Script {
         parts::register(&lua, &a.packs)?;
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
-        hot::begin(&lua);
+        #[cfg(not(target_family = "wasm"))]
+        super::hot::begin(&lua);
         let watch = Watch::new(&lua);
         lua.globals().raw_set("_late", watch.late(&lua)?)?;
         let call = watch.call();
@@ -95,7 +95,8 @@ impl Script {
             (w.dt, w.input.dt.min(0.05))
         };
         let mut wrong = Faults::default();
-        wrong.hear(hot::forge(&self.lua));
+        #[cfg(not(target_family = "wasm"))]
+        wrong.hear(super::hot::forge(&self.lua));
         wrong.hear(parts::wire(&self.lua, None));
         wrong.hear(self.advance.call::<()>((dt, real)));
         if let Some(t) = &self.tick {

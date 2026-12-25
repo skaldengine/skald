@@ -74,7 +74,7 @@ mod tests {
     }
     #[test]
     fn the_old_cards_can_read_every_format() {
-        for name in ["hd620", "gtx1060"] {
+        for name in ["hd620", "gtx1060", "uhd"] {
             let r = Role::named(name).unwrap();
             for f in USED {
                 let can = r.format(f, flags("SLWACBD"));
