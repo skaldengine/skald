@@ -272,7 +272,7 @@ Put a recording into `speech/<name>.wav` or `.ogg`, and what is said into `speec
 
 `skald lips NAME` prints what was recognised. If words come too early or too late, compare the text file with what is really said.
 
-`skald voice "Text" --name NAME` writes a placeholder until there is a recording: a synthetic voice that sounds like a machine, with its text file. German and English.
+`skald voice "Text" --name NAME` writes a placeholder until there is a recording: a synthetic voice that sounds like a machine, with its text file. It never writes over a recording unless you add `--replace`. German and English.
 
 The output of `skald lips` begins with the name and the length. Then there is one line for each sound: from, to, both in seconds, and the sound.
 

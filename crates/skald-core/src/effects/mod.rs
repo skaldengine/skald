@@ -62,8 +62,12 @@ impl Library {
         l.check()?;
         Ok(l)
     }
+    pub fn find(&self, n: &str) -> Option<&Arc<EffectDesc>> {
+        self.0.get(n)
+    }
     pub fn get(&self, n: &str) -> Result<&Arc<EffectDesc>> {
-        self.0.get(n).with_context(|| {
+        self.find(n).with_context(|| {
+            crate::tally::add("unknown effect", 1);
             let have: Vec<_> = self.0.keys().map(String::as_str).collect();
             format!("There is no effect '{n}'. Write effects/{n}.toml or use one of these: {}", have.join(", "))
         })

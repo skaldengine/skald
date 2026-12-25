@@ -32,7 +32,9 @@ fn key(p: &Path) -> Option<(Key, File)> {
     let old = t.lines().find_map(|l| unspell_key(l.trim()));
     if old.is_none() {
         if !t.trim().is_empty() {
-            log::warn!("{} is damaged: servers will not recognise this player any more", p.display());
+            let kept = skald_files::keep_copy(p, t.as_bytes()).ok()?;
+            let (p, kept) = (p.display(), kept.display());
+            log::warn!("{p} is damaged and kept as {kept}: servers will not recognise this player any more");
         }
         let new: Key = random();
         let text = format!("{}\n{ABOUT}\n", spell(&new));
@@ -131,7 +133,10 @@ mod tests {
         let (first, second) = (a.own(), b.own());
         assert!(first == a.own() && first != second);
         drop((a, b));
-        assert_eq!(Memory::new(saves).own(), first);
+        assert_eq!(Memory::new(saves.clone()).own(), first);
+        std::fs::write(dir.join("player.key"), "damaged").unwrap();
+        assert_ne!(Memory::new(saves).own(), first);
+        assert_eq!(std::fs::read_to_string(dir.join("player.kept")).unwrap(), "damaged");
         assert_ne!(Memory::new(Default::default()).own(), first);
         let _ = std::fs::remove_dir_all(&dir);
     }

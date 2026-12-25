@@ -1,6 +1,9 @@
 //! Start: die Dateien der Engine finden, Grafikkarte öffnen, Renderer anlegen.
 use anyhow::{Context, Result, ensure};
-use skald_core::files::Workspace;
+use skald_core::{
+    assets::Folder,
+    files::{Workspace, personal::user_dir},
+};
 use skald_gpu::{Gpu, ShaderPaths};
 use skald_render::Renderer;
 pub use skald_server::finished;
@@ -33,11 +36,13 @@ pub fn home() -> Result<PathBuf> {
     })
 }
 /// Ordner des Benutzers für dieses Spiel: Spielstand und fertige Pipelines
-pub use skald_core::files::personal::user_dir;
+pub fn own_dir(root: &Workspace, game: &str) -> Option<PathBuf> {
+    user_dir(&Folder::id(root, game))
+}
 
 /// Ordner für Absturzberichte und Ruckler: beim Entwickeln `cache/`, bei einem fertigen Spiel der des Benutzers
-pub fn notes_dir(root: &Path) -> PathBuf {
-    finished().and_then(|m| user_dir(&m.game)).unwrap_or_else(|| root.join("cache"))
+pub fn notes_dir(root: &Workspace) -> PathBuf {
+    finished().and_then(|m| own_dir(root, &m.game)).unwrap_or_else(|| root.join("cache"))
 }
 
 pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool, root: &Workspace) -> Result<Arc<Gpu>> {
@@ -65,7 +70,7 @@ pub fn renderer(gpu: &Arc<Gpu>, root: &Workspace) -> Result<Renderer> {
 pub fn shaders(root: &Workspace) -> ShaderPaths {
     let spirv = root.join("cache/shaders");
     // Ein fertiges Spiel schreibt nichts in seinen Ordner
-    let own = finished().and_then(|m| user_dir(&m.game));
+    let own = finished().and_then(|m| own_dir(root, &m.game));
     let driver = own.unwrap_or_else(|| spirv.clone()).join("pipelines.bin");
     let (src, ready) = (root.engine("shaders"), root.engine("spirv"));
     ShaderPaths { own: Default::default(), src, ready, spirv, driver, slangc: slangc(root) }

@@ -38,6 +38,16 @@ impl Car {
         });
         self.out.align /= n as f32;
     }
+    pub fn wait(&mut self, dt: f32) {
+        for i in 0..4 {
+            let o = &self.out.wheels[i];
+            let work = Work { power: 0.0, speed: 0.0, load: o.load, wet: o.wet, rate: self.thirst };
+            let a = i / 2;
+            self.s.wheels[i].heat.step(&self.tyres[a].desc, work, self.fixed.tyre_size[a], dt);
+        }
+        self.s.since += dt;
+        self.burn(0.0, dt);
+    }
     fn sub(&mut self, h: f32, ground: &dyn Ground, all: &Surfaces, air: &Air) {
         let b = self.basis();
         let extra = self.steady();

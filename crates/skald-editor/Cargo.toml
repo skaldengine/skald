@@ -12,6 +12,7 @@ skald-render = { workspace = true, features = ["editor"] }
 skald-core.workspace = true
 skald-drive.workspace = true
 skald-edit.workspace = true
+skald-packages.workspace = true
 skald-land.workspace = true
 skald-props.workspace = true
 skald-read.workspace = true

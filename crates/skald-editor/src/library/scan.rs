@@ -58,7 +58,11 @@ impl Library {
         if let Some(a) = a.filter(|_| self.stale && self.job.is_none()) {
             self.stale = false;
             let a = a.clone();
-            self.job = std::thread::Builder::new().name("library".into()).spawn(move || scan(&a)).ok();
+            let work = move || {
+                crate::data::learn(&a.packs);
+                scan(&a)
+            };
+            self.job = std::thread::Builder::new().name("library".into()).spawn(work).ok();
         }
         self.thumbs.pump();
     }
@@ -130,7 +134,9 @@ fn scan(a: &Assets) -> All {
         }
     }
     for n in a.list("effects", "toml") {
-        add(AssetKind::Effect, &n, a.game.join("effects").join(format!("{n}.toml")), None);
+        if let Some(at) = a.packs.raw(&format!("effects/{n}.toml")) {
+            add(AssetKind::Effect, &n, at, None);
+        }
     }
     for (n, s) in super::sprites::all(a) {
         add(AssetKind::Sprite, &n, a.game.join(s.file), Some(hash(&s.stamp)));

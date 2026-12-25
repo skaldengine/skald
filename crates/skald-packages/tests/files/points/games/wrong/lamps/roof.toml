@@ -1,0 +1,6 @@
+place = "roof"
+power = 0
+model = "no_such_lamp"
+hum = "synth:no_such_hum"
+glow = "no_such_glow"
+part = 3

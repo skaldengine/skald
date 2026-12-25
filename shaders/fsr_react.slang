@@ -1,5 +1,5 @@
-// FSR 3.1: Was darf der Verlauf je Bildpunkt noch sagen? Aufgedecktes, neues Licht, Durchscheinendes, dünne Linien.
-// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, siehe fsr_types.slang
+// AMD FidelityFX Super Resolution 3.1.4, translated to Slang for Skald.
+// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, see docs/licences/fidelityfx.txt
 #pragma once
 #include "fsr_types.slang"
 
