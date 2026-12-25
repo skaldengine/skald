@@ -130,7 +130,7 @@ def build(out, media):
     (out / "docs/index.html").write_text(first, "utf8")
 
     page = landing((site / "index.html").read_text("utf8"), media)
-    table = measured(between(readme, "PERF"), lambda u: u)
+    table = measured(between((docs / "performance.md").read_text("utf8"), "PERF"), lambda u: u)
     page = fill(page, logo=logo, download=DOWNLOAD, measured=table, license=license, repo=REPO, url=URL)
     (out / "index.html").write_text(page, "utf8")
     for file in sorted(set(re.findall(r"media/[\w./-]+", page))):
