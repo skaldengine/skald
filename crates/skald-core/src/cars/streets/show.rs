@@ -100,7 +100,7 @@ impl Streets {
     }
     /// Einmal in der Sekunde nachsehen, ob es dunkel ist
     fn daylight(&mut self, w: &World) {
-        if self.begun && self.flow.now.fract() >= w.dt {
+        if self.begun && self.flow.now.fract() >= w.dt as f64 {
             return;
         }
         let env = &w.scene.env;

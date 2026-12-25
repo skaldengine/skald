@@ -150,20 +150,20 @@ mod tests {
 
     #[test]
     fn a_house_in_a_folder_makes_room_and_one_on_a_cart_does_not() {
-        let a = Assets::bare();
-        let files = [
-            (
-                "lands/clearing.toml",
-                "size = 64\nbase = 2\n[[ground]]\nname = \"meadow\"\n[[biome]]\nfile = \"grove\"\n",
-            ),
-            ("biomes/grove.toml", "[[plant]]\nname = \"fir\"\nmodels = [\"fir\"]\nspacing = 3\nfar = 2000\n"),
-        ];
-        for (name, text) in files {
-            let f = a.game.join(name);
-            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
-            std::fs::write(f, text).unwrap();
-        }
-        let mut w = World::new(&a, "bare", SceneDesc::default(), 7).unwrap();
+        let dir = std::env::temp_dir().join(format!("skald-clearing-{}", std::process::id()));
+        let put = |f: &str, text: &str| {
+            std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+            std::fs::write(dir.join(f), text).unwrap();
+        };
+        put("games/t/game.toml", "title = \"t\"\nstart = \"s\"\n");
+        put("games/t/materials.toml", "");
+        put("cache/cooked/font.json", r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#);
+        let a = Assets::open(&crate::files::Workspace::flat(dir.clone()), "t").unwrap();
+        let mut w = World::new(&a, "s", SceneDesc::default(), 7).unwrap();
+        let land = "size = 64\nbase = 2\n[[ground]]\nname = \"meadow\"\nmaterial = {}\n[[biome]]\nfile = \"grove\"\n";
+        put("games/t/lands/clearing.toml", land);
+        let grove = "[[plant]]\nname = \"fir\"\nmodels = [\"fir\"]\nspacing = 3\nfar = 2000\n";
+        put("games/t/biomes/grove.toml", grove);
         w.height = Some(Arc::new(Height::of_land(a.land("clearing").unwrap())));
         w.scape = Scape::new(w.height.as_ref());
         let info = MeshInfo { min: Vec3::new(-5.0, 0.0, -5.0), max: Vec3::new(5.0, 4.0, 5.0), ..Default::default() };
@@ -182,6 +182,7 @@ mod tests {
         let (top, inside, carried) = (missing(None), missing(Some(folder)), missing(Some(cart)));
         assert!(top.len() > 3, "{} plants make room", top.len());
         assert!(inside == top && carried.is_empty(), "{} and {} plants make room", inside.len(), carried.len());
+        std::fs::remove_dir_all(dir).ok();
     }
     #[test]
     fn a_house_knows_its_walls() {

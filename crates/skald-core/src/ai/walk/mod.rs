@@ -17,6 +17,8 @@ pub(super) fn flat(v: Vec3) -> Vec2 {
     Vec2::new(v.x, v.z)
 }
 
+const NEW: u32 = 0;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Goal {
     At(Vec3),
@@ -119,7 +121,7 @@ pub struct Walk {
     /// Alle Wege zu einem Ort, den viele zugleich suchen: Netz, Ziel, Bild
     fields: BTreeMap<(usize, u32), (u32, Field)>,
     /// Was alle meiden, bis zu dieser Zeit
-    pub dangers: Vec<(Danger, f32)>,
+    pub dangers: Vec<(Danger, f64)>,
     /// Vielecke, die in diesem Bild geöffnet wurden, und Wege, die noch warten
     pub load: (usize, usize),
 }
@@ -136,7 +138,7 @@ impl Walk {
             if moved(&m.order.goal, &o.goal) || matches!(m.phase, Phase::Stuck | Phase::Blocked) {
                 m.phase = if m.path.is_some() && m.hop.is_none() { Phase::Going } else { m.phase };
                 m.phase = if m.phase == Phase::Hopping { m.phase } else { Phase::Going };
-                (m.asks, m.slow, m.tries) = (m.asks.or(Some(0)), 0.0, 0);
+                (m.asks, m.slow, m.tries) = (m.asks.or(Some(NEW)), 0.0, 0);
             }
             m.order = o;
             return;
@@ -155,7 +157,7 @@ impl Walk {
             grown: 0,
             part: false,
             trek: None,
-            asks: Some(0),
+            asks: Some(NEW),
             planned: 0,
             hop: None,
             vel,

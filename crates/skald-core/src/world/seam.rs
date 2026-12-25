@@ -67,7 +67,7 @@ impl World {
         self.match_eyes();
         (self.shake, self.last_down, self.seat_last) = (old.shake, old.last_down, old.seat_last);
         self.input = std::mem::take(&mut old.input);
-        self.lead = old.clock();
+        self.lead = old.time + old.lead;
         self.moods.inherit(&old.moods);
         self.shades.all = old.shades.all.clone();
         self.shades.waters = old.shades.waters.clone();

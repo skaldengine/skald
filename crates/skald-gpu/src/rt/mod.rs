@@ -84,6 +84,7 @@ impl Gpu {
         count: u32,
         flags: vk::BuildAccelerationStructureFlagsKHR,
     ) -> Result<Accel> {
+        let rt = self.rt()?;
         if ty == vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL {
             self.new_mesh();
         }
@@ -94,21 +95,21 @@ impl Gpu {
                 .mode(vk::BuildAccelerationStructureModeKHR::BUILD)
                 .geometries(geo);
             let mut s = vk::AccelerationStructureBuildSizesInfoKHR::default();
-            self.accel.get_acceleration_structure_build_sizes(
+            rt.get_acceleration_structure_build_sizes(
                 vk::AccelerationStructureBuildTypeKHR::DEVICE,
                 &info,
                 &[count],
                 &mut s,
             );
             let buf = self.gpu_buffer("accel", s.acceleration_structure_size)?;
-            let raw = self.accel.create_acceleration_structure(
+            let raw = rt.create_acceleration_structure(
                 &vk::AccelerationStructureCreateInfoKHR::default()
                     .buffer(buf.raw)
                     .size(s.acceleration_structure_size)
                     .ty(ty),
                 None,
             )?;
-            let addr = self.accel.get_acceleration_structure_device_address(
+            let addr = rt.get_acceleration_structure_device_address(
                 &vk::AccelerationStructureDeviceAddressInfoKHR::default().acceleration_structure(raw),
             );
             Ok(Accel {

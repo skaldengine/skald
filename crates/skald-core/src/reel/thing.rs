@@ -71,8 +71,9 @@ impl World {
     /// Diese Dinge werden gleich entfernt
     pub(crate) fn tape_last(&mut self, ids: &[u32]) {
         let Some(r) = self.reel.as_mut().filter(|r| r.last > f32::MIN && ids.len() <= MANY) else { return };
+        let now = r.clock(self.time);
         for i in ids.iter().filter_map(|id| self.entities.at(*id)) {
-            r.farewell(self.time, &self.entities[i]);
+            r.farewell(now, &self.entities[i]);
         }
     }
 }

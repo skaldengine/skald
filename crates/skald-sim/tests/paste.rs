@@ -140,3 +140,16 @@ fn what_stands_in_the_way_is_left_out() {
     assert!(why.contains("castle"), "{why}");
     assert!(copy(&s, &square(0.0, 150.0, 20.0)).is_empty());
 }
+#[test]
+fn a_step_that_was_too_dear_can_be_done_again_later() {
+    let mut s = town();
+    s.grant(&Wish::Build { kind: "yard".into(), at: [-100.0, -10.0], yaw: 0.0 }).unwrap();
+    let after = sums(&s);
+    s.grant(&Wish::Undo).unwrap();
+    s.obey(Deed::Money(1.0f64.to_bits())).unwrap();
+    let why = s.grant(&Wish::Redo).unwrap_err().to_string();
+    assert!(why.contains("costs"), "{why}");
+    s.obey(Deed::Money(5000.0f64.to_bits())).unwrap();
+    s.grant(&Wish::Redo).unwrap();
+    assert_eq!(sums(&s).1, after.1);
+}

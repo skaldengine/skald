@@ -59,7 +59,7 @@ pub struct Wreck {
     /// Druck je Stück aus der letzten Rechnung
     lift: Vec<f32>,
     /// Wann es zuletzt unter Last geknackt hat
-    creaked: f32,
+    creaked: f64,
     /// Nur Bauwerke: ihre Statik und was sich gerade von ihnen löst
     truss: truss::Truss,
     fall: collapse::Fall,
@@ -94,7 +94,7 @@ struct Lump {
     /// 0 = da, 1 = verschwunden
     fade: f32,
     /// Seit wann es lose ist, zum Aufräumen nach Alter
-    born: f32,
+    born: f64,
     /// Diese Zeit nach dem Stillstand verschwindet es
     wait: f32,
     dead: bool,

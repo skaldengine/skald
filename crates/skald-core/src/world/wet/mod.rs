@@ -88,7 +88,7 @@ impl World {
             self.phys.touched.clear();
             return;
         }
-        let (time, eye) = (self.lead + self.time, self.eye(Vec3::ZERO));
+        let (time, eye) = (self.clock(), self.eye(Vec3::ZERO));
         self.feel_air();
         self.pools.step(&self.water, &mut self.phys, self.height.as_deref(), self.dt, time, eye);
         self.weigh_down();

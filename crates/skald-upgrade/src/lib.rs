@@ -1,5 +1,7 @@
 mod disk;
+mod hands;
 mod head;
+mod keys;
 mod plan;
 mod scene;
 mod script;

@@ -28,7 +28,7 @@ pub struct Yard {
     pub(super) holds: Vec<Hold>,
     pub(super) impacts: Arc<Impacts>,
     /// Wann jede Regel aus `impacts` zuletzt geklungen hat
-    pub(super) rang: Vec<f32>,
+    pub(super) rang: Vec<f64>,
     /// Festkörper und Gelenke über das Bild zeichnen
     pub sketch: bool,
 }
