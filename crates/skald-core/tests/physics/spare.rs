@@ -16,7 +16,7 @@ fn a_blast_asks_only_what_stands_near() {
     assert_eq!(y.eval("return world:find('wall').broken"), "true");
 }
 
-const CROWD: &str = "crowd = require('skald/crowd') crowd.linse = 0
+const CROWD: &str = "crowd = require('skald/crowd') crowd.lens = 0
 function walker(k)
     local s = { pos = v3(k % 20 * 1.1, 0, k // 20 * 1.1), yaw = k * 37 % 360, vel = v3(), alive = true }
     local get = function(_, name) if name == 'pos' then asked += 1 end return s[name] end
