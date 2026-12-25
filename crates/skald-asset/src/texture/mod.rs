@@ -1,3 +1,7 @@
+#[cfg(feature = "cook")]
+mod compress;
+#[cfg(not(feature = "cook"))]
+#[path = "unprepared.rs"]
 mod compress;
 mod cube;
 mod file;
@@ -58,7 +62,7 @@ impl Texture {
 pub fn cook_single(path: &Path, f: Format) -> Result<Texture> {
     let p = Plane::load(path, f == Format::Bc7Srgb)?;
     let mean = p.mean();
-    Ok(pack(p.chain(), f, mean))
+    pack(p.chain(), f, mean)
 }
 
 pub fn picture(file: &[u8]) -> Result<([u32; 2], Vec<u8>)> {

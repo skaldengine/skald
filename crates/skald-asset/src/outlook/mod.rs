@@ -136,7 +136,7 @@ pub fn outlook(name: &str, models: &[RawMesh], cards: &[Vec<bool>], things: &[Th
             mesh.tri_material.push(own);
         }
     }
-    Ok(Outlook { mesh, sets: pack_set(color, orm), glow, error })
+    Ok(Outlook { mesh, sets: pack_set(color, orm)?, glow, error })
 }
 fn kindle(tris: &mut [Tri]) -> [f32; 3] {
     let bright = |c: [f32; 3]| c[0].max(c[1]).max(c[2]);

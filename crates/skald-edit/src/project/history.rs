@@ -78,9 +78,9 @@ pub struct History {
     done: Vec<Step>,
     undone: Vec<Step>,
     count: u64,
-    depth: u32,
-    label: String,
-    before: BTreeMap<String, Option<Blocks>>,
+    pub(super) depth: u32,
+    pub(super) label: String,
+    pub(super) before: BTreeMap<String, Option<Blocks>>,
     pub news: Changes,
 }
 
@@ -90,7 +90,13 @@ impl Project {
             self.history.label = label.into();
             self.history.before.clear();
         }
+        self.call(label);
         self.history.depth += 1;
+    }
+    pub(super) fn call(&mut self, label: &str) {
+        if self.history.label.is_empty() {
+            self.history.label = label.into();
+        }
     }
     pub fn commit(&mut self) {
         self.history.depth = self.history.depth.saturating_sub(1);
@@ -172,11 +178,15 @@ impl Project {
         }
         self.revision += 1;
     }
+    fn declared_again(&mut self, s: &Step) {
+        s.diffs.iter().for_each(|d| self.declare_again(&d.file));
+    }
     pub fn undo(&mut self) -> Option<String> {
         self.history.depth = 0;
         self.finish(false);
         let s = self.history.done.pop()?;
         self.play(&s, false);
+        self.declared_again(&s);
         self.history.undone.push(s);
         self.history.undone.last().map(|s| s.label.clone())
     }
@@ -185,6 +195,7 @@ impl Project {
         self.finish(false);
         let s = self.history.undone.pop()?;
         self.play(&s, true);
+        self.declared_again(&s);
         self.history.done.push(s);
         self.history.done.last().map(|s| s.label.clone())
     }
