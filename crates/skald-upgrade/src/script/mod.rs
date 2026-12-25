@@ -1,3 +1,4 @@
+mod hands;
 mod lex;
 mod own;
 mod parts;
@@ -15,5 +16,6 @@ pub fn convert(file: &str, page: &mut Page, vehicles: &[(String, String)]) -> Re
     }
     parts::parts(page)?;
     spawn::spawn(page)?;
+    hands::hands(page)?;
     own::requires(page, vehicles)
 }

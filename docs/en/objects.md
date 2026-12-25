@@ -203,8 +203,10 @@ A figure and a thing with `body` move by themselves. As children they are switch
 | `[[sound.emitter]]` with `on` = one object | `sound` on this object |
 | `parts.of(e, "x")`, `parts.add`, `parts.remove` | `e:get("x")`, `e:add`, `e:drop` |
 | `scripts/parts/x.luau` | `scripts/components/x.luau`, runs through `old_part` |
+| `"hand"`, `"hand_links"` in `e:attach`, in the `bone` of a `[[nav.spot]]` and in `on` of a cutscene | `"hand_r"`, `"hand_l"`: the grip of the hand |
+| `"hand_r"`, `"hand_l"` at the same places | `"bone:hand_r"`, `"bone:hand_l"`: still the bone at the wrist |
 
-A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, `parts.on` in scripts, tables that a script puts together while running.
+A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, a hand whose name comes from a variable, `parts.on` in scripts, tables that a script puts together while running.
 
 ## Commands
 
