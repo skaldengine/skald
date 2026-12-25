@@ -118,8 +118,8 @@ fn centre(cx: &Cx) -> Option<Vec3> {
     let ids = cx.ed.select.items().iter().flat_map(|i| cx.ed.docs.map.ids(*i));
     for e in ids.filter_map(|id| w.get(id)) {
         let mid = l.a.models.get(&e.model).map_or(e.pos, |m| e.xform().transform_point3(m.center));
-        let r = l.a.models.get(&e.model).map_or(0.0, |m| m.radius * e.scale.abs().max_element());
-        (lo, hi) = (lo.min(f.into_axes(mid - r)), hi.max(f.into_axes(mid + r)));
+        let r = l.a.models.get(&e.model).map_or(0.0, |m| m.radius * e.scale.abs().max_element() / f.scale);
+        (lo, hi) = (lo.min(f.into_axes(mid) - r), hi.max(f.into_axes(mid) + r));
     }
     (lo.x <= hi.x).then_some((lo + hi) * 0.5)
 }

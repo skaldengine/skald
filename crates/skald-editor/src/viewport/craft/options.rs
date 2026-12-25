@@ -25,7 +25,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
         },
         _ => return,
     };
-    let at = Rect::from_min_size(r.min + vec2(8.0, 46.0), vec2(WIDTH, (r.height() - 60.0).max(60.0)));
+    let at = Rect::from_min_size(
+        r.min + vec2(if r.height() < 390.0 { 82.0 } else { 52.0 }, 46.0),
+        vec2(WIDTH, (r.height() - 60.0).max(60.0)),
+    );
     ui.scope_builder(UiBuilder::new().max_rect(at), |ui| {
         let look = Frame::new().fill(theme::PANEL.gamma_multiply(0.95)).stroke(Stroke::new(1.0, theme::LINE));
         let r = look.corner_radius(8).inner_margin(Margin::same(10)).show(ui, |ui| {

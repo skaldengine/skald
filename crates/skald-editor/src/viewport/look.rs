@@ -9,11 +9,14 @@ use std::{collections::BTreeMap, path::Path};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Tool {
-    #[default]
+    Hand,
     Select,
+    #[default]
     Move,
     Rotate,
     Scale,
+    Rect,
+    All,
     /// Strecken und Winkel messen
     Measure,
     /// Modelle verteilen
@@ -30,6 +33,17 @@ pub enum Space {
     #[default]
     World,
     Local,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum Pivot {
+    #[default]
+    Pivot,
+    Centre,
+}
+impl Pivot {
+    pub fn other(self) -> Self {
+        if self == Self::Pivot { Self::Centre } else { Self::Pivot }
+    }
 }
 /// Kontrollansichten des Renderers, Nummer wie bei `skald look --debug`
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -59,6 +73,7 @@ struct Stored {
     show: Show,
     tool: Tool,
     space: Space,
+    pivot: Pivot,
     craft: super::craft::Set,
 }
 /// Was über dem Bild liegt
@@ -88,6 +103,8 @@ pub struct Look {
     pub show: Show,
     pub tool: Tool,
     pub space: Space,
+    pub pivot: Pivot,
+    pub follow: Option<super::align::Follow>,
     /// Einstellungen von Pinsel und Körpern
     pub craft: super::craft::Set,
     pub marks: [Option<Cam>; 9],
@@ -128,6 +145,8 @@ impl Default for Look {
             show: Default::default(),
             tool: Default::default(),
             space: Default::default(),
+            pivot: Default::default(),
+            follow: None,
             craft: Default::default(),
             marks: Default::default(),
             flying: Default::default(),
@@ -152,10 +171,10 @@ impl Look {
     pub fn load(dir: &Path) -> Self {
         let all: Stored = files::read_json(&dir.join("views.json"));
         // Man kommt zum Auswählen zurück, nicht mit dem Pinsel in der Hand
-        let stays = matches!(all.tool, Tool::Select | Tool::Move | Tool::Rotate | Tool::Scale);
-        let tool = if stays { all.tool } else { Tool::Select };
-        let (show, space, craft) = (all.show, all.space, all.craft.clone());
-        Self { show, tool, space, craft, saved: all.clone(), all, ..Default::default() }
+        let stays = !matches!(all.tool, Tool::Measure | Tool::Brush | Tool::Block | Tool::Land | Tool::Tiles);
+        let tool = if stays { all.tool } else { Tool::default() };
+        let (show, space, pivot, craft) = (all.show, all.space, all.pivot, all.craft.clone());
+        Self { show, tool, space, pivot, craft, saved: all.clone(), all, ..Default::default() }
     }
     /// Szene gewechselt: ihre letzte Ansicht, sonst die Kamera der Szene
     pub fn enter(&mut self, scene: &str, w: &World) {
@@ -167,6 +186,7 @@ impl Look {
         self.cam = self.all.cams.get(scene).copied().unwrap_or(start);
         self.marks = self.all.marks.get(scene).copied().unwrap_or_default();
         self.goal = None;
+        self.follow = None;
         self.own_view();
     }
     /// Die Szene heißt jetzt anders, ihre Kameras bleiben
@@ -187,6 +207,7 @@ impl Look {
             self.all.marks.insert(self.scene.clone(), self.marks);
         }
         (self.all.show, self.all.tool, self.all.space) = (self.show, self.tool, self.space);
+        self.all.pivot = self.pivot;
         self.all.craft = self.craft.clone();
     }
     pub fn store(&mut self, dir: &Path) {

@@ -1,6 +1,7 @@
 //! Der ganze Editor an der Szene des Labors, bedient wie von Hand, ohne Grafikkarte und ohne Spiel.
 //! Mit SKALD_BILDER=<Ordner> entsteht nach jedem Test ein Bild.
 mod files;
+mod layouts;
 mod panels;
 mod projects;
 mod raster;

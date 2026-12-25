@@ -17,7 +17,7 @@ pub fn bar(ui: &mut Ui, cx: &mut Cx) {
         ui.menu_button(*name, |ui| {
             ui.set_min_width(230.0);
             let own = targets().map(|t| (t.menu().into_owned(), t));
-            let list: Vec<(String, Target)> = own.filter(|(m, _)| m.split('/').next() == Some(name)).collect();
+            let list: Vec<(String, Target)> = own.filter(|(m, _)| m.split('/').next() == Some(*name)).collect();
             items(ui, cx, name, &list);
             match *name {
                 "Component" => components(ui, cx),
@@ -76,8 +76,8 @@ fn components(ui: &mut Ui, cx: &mut Cx) {
     }
 }
 fn add(cx: &mut Cx, component: &str) {
-    let items = cx.ed.select.items().to_vec();
-    for what in items.into_iter().filter_map(|i| object::address(cx, i)) {
+    let names: Vec<String> = cx.ed.select.items().iter().filter_map(|i| object::address(cx, *i)).collect();
+    for what in names {
         let args = object::args([("what", json!(what)), ("name", json!(component))]);
         if let Err(e) = run(cx, "component.add", &args) {
             return cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
@@ -97,10 +97,7 @@ fn line(ui: &mut Ui, cx: &mut Cx, t: Target) {
     let ready = t.is_ready(cx);
     let b = Button::new((RichText::new(icon).size(14.0).color(theme::WEAK), t.title())).right_text(keys);
     if ui.add_enabled(ready, b.min_size(egui::vec2(ui.available_width(), 0.0))).clicked() {
-        match t {
-            Target::Action(a) => cx.ed.run(a.id),
-            Target::Button(_) => cx.press(t),
-        }
+        cx.ed.run(t.id());
         ui.close();
     }
 }

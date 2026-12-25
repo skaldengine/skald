@@ -1,6 +1,5 @@
 //! Was alle Bereiche gemeinsam haben: geöffnete Dokumente, Auswahl, Ansicht, Einstellungen, Meldungen, Aufträge.
 use crate::{
-    action,
     docs::Docs,
     keys::Keys,
     library::Library,
@@ -144,7 +143,7 @@ pub struct Editor {
     pub projects: crate::projects::Menu,
     asks: Vec<Ask>,
     /// Befehle, die nach der Oberfläche laufen, siehe [`Self::run`]
-    queue: Vec<&'static action::Action>,
+    queue: Vec<crate::buttons::Target>,
 }
 
 /// Zahlen für die Statuszeile
@@ -242,8 +241,8 @@ impl Editor {
     }
     /// Befehl ausführen, sobald alle Bereiche gezeichnet sind
     pub fn run(&mut self, id: &str) {
-        match action::find(id) {
-            Some(a) => self.queue.push(a),
+        match crate::buttons::targets().find(|t| t.id() == id) {
+            Some(t) => self.queue.push(t),
             None => log::warn!("The editor has no command '{id}'"),
         }
     }
@@ -293,7 +292,7 @@ impl Editor {
             _ => {}
         }
     }
-    pub fn queued(&mut self) -> Vec<&'static action::Action> {
+    pub fn queued(&mut self) -> Vec<crate::buttons::Target> {
         std::mem::take(&mut self.queue)
     }
 }

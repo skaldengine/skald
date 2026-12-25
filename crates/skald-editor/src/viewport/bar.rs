@@ -1,5 +1,5 @@
 //! Werkzeuge über dem Bild: links Auswählen, Bewegen, Raster, rechts Kamera, Ansicht und Anzeige.
-use super::{Shade, Side, Space, Tool};
+use super::{Pivot, Shade, Side, Space, Tool};
 use crate::{
     action,
     editor::Cx,
@@ -7,27 +7,71 @@ use crate::{
 };
 use egui::{Align, Frame, Layout, Margin, Rect, RichText, Slider, Stroke, Ui, UiBuilder, vec2};
 
+const NARROW: f32 = 760.0;
+const HIGH: f32 = 28.0;
+const MAIN: &[Tool] = &[Tool::Hand, Tool::Select, Tool::Move, Tool::Rotate, Tool::Scale, Tool::Rect, Tool::All];
+
 pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let row = Rect::from_min_size(r.min + vec2(8.0, 8.0), vec2(r.width() - 16.0, 30.0));
+    let narrow = r.width() < NARROW;
     cx.ed.look.over.clear();
+    rail(ui, cx, r);
     let build = |l| UiBuilder::new().max_rect(row).layout(l);
     ui.scope_builder(build(Layout::left_to_right(Align::Center)), |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        plate(ui, cx, tools);
-        plate(ui, cx, snapping);
+        plate(ui, cx, |ui, cx| {
+            axes(ui, cx, narrow);
+            snapping(ui, cx, narrow);
+        });
     });
     ui.scope_builder(build(Layout::right_to_left(Align::Center)), |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        plate(ui, cx, show);
-        // In 2D gibt es weder eine andere Seite noch Prüfbilder
+        plate(ui, cx, |ui, cx| show(ui, cx, narrow));
         if !cx.ed.look.flat {
-            plate(ui, cx, shading);
-            plate(ui, cx, camera);
+            plate(ui, cx, |ui, cx| shading(ui, cx, narrow));
+            plate(ui, cx, |ui, cx| camera(ui, cx, narrow));
         }
     });
 }
+fn rail(ui: &mut Ui, cx: &mut Cx, r: Rect) {
+    let (l, land) = (&cx.ed.look, cx.ed.docs.beside("land").is_some());
+    let craft = if l.flat { &[Tool::Tiles][..] } else { &[Tool::Brush, Tool::Block][..] };
+    let more = craft.iter().chain(land.then_some(&Tool::Land)).chain([&Tool::Measure]);
+    let all: Vec<Tool> = MAIN.iter().chain(more).copied().collect();
+    let rows = (((r.height() - 58.0) / HIGH) as usize).max(4);
+    let columns = all.len().div_ceil(rows);
+    let size = vec2(columns as f32 * 30.0 + 6.0, all.len().min(rows) as f32 * HIGH + 6.0);
+    let at = Rect::from_min_size(r.min + vec2(8.0, 46.0), size);
+    cx.ed.look.over.push(at);
+    let line = Stroke::new(1.0, theme::LINE);
+    ui.painter().rect(at, 6.0, theme::PANEL.gamma_multiply(0.92), line, egui::StrokeKind::Inside);
+    for (nr, tool) in all.into_iter().enumerate() {
+        let to = at.min + vec2(3.0 + (nr / rows) as f32 * 30.0, 3.0 + (nr % rows) as f32 * HIGH);
+        let cell = UiBuilder::new().max_rect(Rect::from_min_size(to, vec2(30.0, HIGH)));
+        ui.scope_builder(cell, |ui| {
+            let (id, icon) = face(tool);
+            button(ui, cx, id, cx.ed.look.tool == tool, icon);
+        });
+    }
+}
+fn face(t: Tool) -> (&'static str, &'static str) {
+    match t {
+        Tool::Hand => ("tool.hand", icons::HAND),
+        Tool::Select => ("tool.select", icons::CURSOR),
+        Tool::Move => ("tool.move", icons::ARROWS_OUT_CARDINAL),
+        Tool::Rotate => ("tool.rotate", icons::ARROWS_CLOCKWISE),
+        Tool::Scale => ("tool.scale", icons::RESIZE),
+        Tool::Rect => ("tool.rect", icons::BOUNDING_BOX),
+        Tool::All => ("tool.all", icons::GPS),
+        Tool::Measure => ("tool.measure", icons::RULER),
+        Tool::Brush => ("tool.brush", icons::PAINT_BRUSH_BROAD),
+        Tool::Block => ("tool.block", icons::WALL),
+        Tool::Land => ("tool.land", icons::MOUNTAINS),
+        Tool::Tiles => ("tool.tiles", icons::GRID_FOUR),
+    }
+}
 /// Dunkle, leicht durchsichtige Unterlage
-fn plate(ui: &mut Ui, cx: &mut Cx, f: fn(&mut Ui, &mut Cx)) {
+fn plate(ui: &mut Ui, cx: &mut Cx, f: impl FnOnce(&mut Ui, &mut Cx)) {
     let fill = theme::PANEL.gamma_multiply(0.92);
     let look = Frame::new().fill(fill).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(6);
     let r = look.inner_margin(Margin::symmetric(3, 1)).show(ui, |ui| {
@@ -49,27 +93,22 @@ fn button(ui: &mut Ui, cx: &mut Cx, id: &str, down: bool, icon: &str) {
         cx.ed.run(a.id);
     }
 }
-fn tools(ui: &mut Ui, cx: &mut Cx) {
-    let t = cx.ed.look.tool;
-    button(ui, cx, "tool.select", t == Tool::Select, icons::CURSOR);
-    button(ui, cx, "tool.move", t == Tool::Move, icons::ARROWS_OUT_CARDINAL);
-    button(ui, cx, "tool.rotate", t == Tool::Rotate, icons::ARROWS_CLOCKWISE);
-    button(ui, cx, "tool.scale", t == Tool::Scale, icons::RESIZE);
-    // Kacheln gibt es nur in 2D, Modelle nur in 3D
-    if cx.ed.look.flat {
-        button(ui, cx, "tool.tiles", t == Tool::Tiles, icons::GRID_FOUR);
-    } else {
-        button(ui, cx, "tool.brush", t == Tool::Brush, icons::PAINT_BRUSH_BROAD);
-        button(ui, cx, "tool.block", t == Tool::Block, icons::WALL);
+fn axes(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
+    let (local, centre) = (cx.ed.look.space == Space::Local, cx.ed.look.pivot == Pivot::Centre);
+    let pivot = if centre { (icons::CROSSHAIR_SIMPLE, "Centre") } else { (icons::PUSH_PIN, "Pivot") };
+    let space = if local { (icons::CUBE, "Local") } else { (icons::GLOBE, "World") };
+    for (id, (icon, name)) in [("tool.pivot", pivot), ("tool.space", space)] {
+        let Some(a) = action::find(id) else { continue };
+        let tip = format!("{}  ({})", a.title, cx.ed.keys.text(a));
+        if ui.button(RichText::new(words(icon, name, narrow)).size(12.0)).on_hover_text(tip).clicked() {
+            cx.ed.run(id);
+        }
     }
-    if cx.ed.docs.beside("land").is_some() {
-        button(ui, cx, "tool.land", t == Tool::Land, icons::MOUNTAINS);
-    }
-    button(ui, cx, "tool.measure", t == Tool::Measure, icons::RULER);
-    let local = cx.ed.look.space == Space::Local;
-    button(ui, cx, "tool.space", false, if local { icons::CUBE } else { icons::GLOBE });
 }
-fn snapping(ui: &mut Ui, cx: &mut Cx) {
+fn words(icon: &str, name: &str, narrow: bool) -> String {
+    if narrow { icon.into() } else { format!("{icon}  {name}") }
+}
+fn snapping(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     button(ui, cx, "tool.snap", cx.ed.prefs.snap, icons::MAGNET);
     button(ui, cx, "tool.sides", cx.ed.prefs.snap_sides, icons::ALIGN_LEFT_SIMPLE);
     let p = &mut cx.ed.prefs;
@@ -87,13 +126,16 @@ fn snapping(ui: &mut Ui, cx: &mut Cx) {
         .on_hover_text(tip);
     };
     list(ui, &mut p.snap_move, &[0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0], " m", "Step for moving");
+    if narrow {
+        return;
+    }
     list(ui, &mut p.snap_turn, &[1.0, 5.0, 10.0, 15.0, 22.5, 45.0, 90.0], "°", "Step for rotating");
     list(ui, &mut p.snap_scale, &[0.01, 0.05, 0.1, 0.25, 0.5, 1.0], "×", "Step for scaling");
 }
-fn camera(ui: &mut Ui, cx: &mut Cx) {
+fn camera(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     let l = &mut cx.ed.look;
     let name = l.side.map_or("Perspective".into(), |s| format!("{s:?}"));
-    ui.menu_button(RichText::new(format!("{}  {name}", icons::VIDEO_CAMERA)).size(12.0), |ui| {
+    ui.menu_button(RichText::new(words(icons::VIDEO_CAMERA, &name, narrow)).size(12.0), |ui| {
         ui.set_min_width(250.0);
         if ui.selectable_label(l.side.is_none(), format!("{}  Perspective", icons::PERSPECTIVE)).clicked() {
             l.side = None;
@@ -112,10 +154,10 @@ fn camera(ui: &mut Ui, cx: &mut Cx) {
         ui.checkbox(&mut cx.ed.prefs.invert_y, "Look upside down");
     });
 }
-fn shading(ui: &mut Ui, cx: &mut Cx) {
+fn shading(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     let l = &mut cx.ed.look;
     let now = Shade::ALL.iter().find(|s| s.debug == l.debug).unwrap_or(&Shade::ALL[0]);
-    ui.menu_button(RichText::new(format!("{}  {}", now.icon, now.name)).size(12.0), |ui| {
+    ui.menu_button(RichText::new(words(now.icon, now.name, narrow)).size(12.0), |ui| {
         for s in Shade::ALL {
             if ui.selectable_label(s.debug == l.debug, format!("{}   {}", s.icon, s.name)).clicked() {
                 l.debug = s.debug;
@@ -124,8 +166,8 @@ fn shading(ui: &mut Ui, cx: &mut Cx) {
         }
     });
 }
-fn show(ui: &mut Ui, cx: &mut Cx) {
-    ui.menu_button(RichText::new(format!("{}  Show", icons::EYE)).size(12.0), |ui| {
+fn show(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
+    ui.menu_button(RichText::new(words(icons::EYE, "Show", narrow)).size(12.0), |ui| {
         let s = &mut cx.ed.look.show;
         ui.checkbox(&mut s.grid, "Grid");
         ui.checkbox(&mut s.icons, "Icons of lights, sounds and zones");

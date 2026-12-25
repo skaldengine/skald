@@ -1,12 +1,12 @@
 //! Tasten und Einstellungen: jeder Befehl mit seiner Taste, ein Klick belegt sie neu.
+mod shortcuts;
+
 use crate::{
-    action,
     editor::Cx,
-    fuzzy,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
 };
-use egui::{Align2, Color32, DragValue, FontId, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, vec2};
+use egui::{Align2, DragValue, FontId, ScrollArea, Sense, Ui, vec2};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "settings",
@@ -19,7 +19,7 @@ pub const PANEL: PanelInfo = PanelInfo {
 };
 #[derive(Default)]
 struct Settings {
-    search: String,
+    shortcuts: shortcuts::Shortcuts,
 }
 impl Panel for Settings {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
@@ -30,14 +30,14 @@ impl Panel for Settings {
             ui.add_space(4.0);
             let mut reset = false;
             let open = widgets::section(ui, "Shortcuts", icons::KEYBOARD, true, |ui| {
-                reset =
-                    widgets::mini(ui, icons::ARROW_COUNTER_CLOCKWISE, "All shortcuts back to the usual ones").clicked();
+                reset = widgets::mini(ui, icons::ARROW_COUNTER_CLOCKWISE, "All shortcuts back to those of the profile")
+                    .clicked();
             });
             if reset {
                 cx.ed.keys.reset();
             }
             if open {
-                self.keys(ui, cx);
+                self.shortcuts.ui(ui, cx);
             }
         });
     }
@@ -68,52 +68,4 @@ fn prefs(ui: &mut Ui, cx: &mut Cx) {
     row(ui, "Text editor", "{file} and {line} are filled in. Empty: the program of the system", &mut |ui| {
         ui.add(egui::TextEdit::singleline(&mut p.opener).desired_width(ui.available_width() - 6.0));
     });
-}
-impl Settings {
-    fn keys(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        ui.add_space(4.0);
-        widgets::search(ui, &mut self.search, "Search the commands");
-        ui.add_space(4.0);
-        ui.spacing_mut().item_spacing.y = 0.0;
-        for (n, a) in action::all().iter().filter(|a| fuzzy::score(&self.search, a.title).is_some()).enumerate() {
-            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 25.0), Sense::click());
-            let g = ui.painter();
-            let waiting = cx.ed.keys.waiting == Some(a.id);
-            let fill = match (waiting, resp.hovered(), n % 2) {
-                (true, ..) => theme::SELECT,
-                (_, true, _) => theme::HOVER,
-                (.., 1) => theme::STRIPE,
-                _ => Color32::TRANSPARENT,
-            };
-            g.rect_filled(r, 3.0, fill);
-            let left = Align2::LEFT_CENTER;
-            g.text(r.left_center() + vec2(10.0, 0.0), left, a.icon, FontId::proportional(14.0), theme::WEAK);
-            g.text(r.left_center() + vec2(34.0, 0.0), left, a.title, FontId::proportional(12.5), theme::TEXT);
-            let text = if waiting { "Press a key …".into() } else { cx.ed.keys.text(a) };
-            if !text.is_empty() {
-                let ink = if waiting { theme::ACCENT } else { theme::BRIGHT };
-                let job = g.layout_no_wrap(text, FontId::proportional(11.5), ink);
-                let cap = job.size() + vec2(12.0, 4.0);
-                let k = Align2::RIGHT_CENTER.anchor_size(r.right_center() - vec2(28.0, 0.0), cap);
-                g.rect(k, 4.0, theme::WELL, Stroke::new(1.0, theme::EDGE), StrokeKind::Inside);
-                g.galley(k.min + vec2(6.0, 2.0), job, ink);
-            }
-            let own = cx.ed.keys.own.contains_key(a.id);
-            let back = r.with_min_x(r.right() - 24.0);
-            let b = ui.interact(back, ui.scope_id().with((a.id, "back")), Sense::click());
-            if own {
-                let font = FontId::proportional(12.5);
-                ui.painter().text(back.center(), Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, theme::WEAK);
-            }
-            if own && b.on_hover_text(format!("Back to {}", if a.keys.is_empty() { "none" } else { a.keys })).clicked()
-            {
-                cx.ed.keys.set(a.id, None);
-            } else if resp.on_hover_text("Click, then press the new keys. Escape keeps the old ones").clicked() {
-                cx.ed.keys.waiting = if waiting { None } else { Some(a.id) };
-            }
-        }
-        ui.add_space(8.0);
-        let where_ = "Stored in cache/editor/keys.toml and prefs.toml, for all games of this folder";
-        ui.label(RichText::new(where_).size(11.0).color(theme::FAINT));
-    }
 }

@@ -111,8 +111,8 @@ impl Shell {
             }
             crate::import::drops(ui.ctx(), &mut cx);
             cx.ed.end_step(ui.ctx());
-            for a in cx.ed.queued() {
-                cx.act(a);
+            for t in cx.ed.queued() {
+                cx.press(t);
             }
         });
         if main {

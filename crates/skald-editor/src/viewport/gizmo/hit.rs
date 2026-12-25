@@ -163,7 +163,7 @@ mod tests {
             let on_axis = |k: f32| find(&p, &f, p.at(f.at + f.axis(i) * f.size * k).unwrap());
             assert_eq!((on_axis(BOX), on_axis(0.95)), (Some(Handle::Scale(i)), Some(Handle::Move(i))));
             let ring = arc(&p, &inner(&f), i);
-            assert_eq!(find(&p, &f, ring[ring.len() / 2 + 7]), Some(Handle::Turn(i)), "{i}");
+            assert_eq!(find(&p, &f, ring[ring.len() / 2 + 3]), Some(Handle::Turn(i)), "{i}");
         }
     }
 }

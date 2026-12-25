@@ -17,4 +17,12 @@ pub const ACTIONS: &[Action] = &[
     window("window.full", "Fill the screen with this window", icons::ARROWS_OUT, |cx| cx.ed.order(Order::Full))
         .menu("Window")
         .gap(),
+    window("window.side_by_side", "Layout with scene and game side by side", icons::COLUMNS, |cx| {
+        layout(cx, "side_by_side")
+    }),
+    window("window.small", "Layout for a small screen", icons::LAPTOP, |cx| layout(cx, "small")),
 ];
+pub fn layout(cx: &mut Cx, id: &str) {
+    cx.ed.prefs.layout_free = false;
+    cx.ed.order(Order::Layout(id.into()));
+}

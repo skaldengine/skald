@@ -46,7 +46,8 @@ impl Profile {
                 let chords = chords.iter().filter(|c| !c.is_empty()).map(|c| {
                     Chord::parse(c).ok_or_else(|| anyhow!("'{command}' has the key '{c}', which does not exist"))
                 });
-                keys.push((context, command, chords.collect::<Result<_>>()?));
+                let chords = chords.collect::<Result<Vec<Chord>>>()?;
+                keys.push((context, command, chords));
             }
         }
         Ok(Self { title: file.title, keys })
