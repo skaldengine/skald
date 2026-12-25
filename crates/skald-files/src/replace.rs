@@ -2,7 +2,7 @@
 use std::{
     fs::File,
     io::{ErrorKind, Result, Write},
-    path::Path,
+    path::{Path, PathBuf},
     time::Duration,
 };
 
@@ -29,6 +29,17 @@ pub fn save(p: &Path, b: &[u8]) -> Result<()> {
     };
     write().inspect_err(|_| drop(std::fs::remove_file(&tmp)))
 }
+pub fn keep_copy(p: &Path, old: &[u8]) -> Result<PathBuf> {
+    for n in 1..100 {
+        let to = p.with_extension(if n == 1 { "kept".into() } else { format!("kept{n}") });
+        match std::fs::read(&to) {
+            Ok(b) if b == old => return Ok(to),
+            Err(e) if e.kind() == ErrorKind::NotFound => return save(&to, old).map(|()| to),
+            _ => {}
+        }
+    }
+    Err(ErrorKind::AlreadyExists.into())
+}
 
 #[cfg(test)]
 mod tests {
@@ -44,6 +55,16 @@ mod tests {
         replace(&new, &old).unwrap();
         assert!(std::fs::read_to_string(&old).unwrap() == "2" && !new.exists());
         assert_eq!(replace(&new, &old).unwrap_err().kind(), ErrorKind::NotFound);
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test]
+    fn every_old_file_is_kept_once() {
+        let d = std::env::temp_dir().join(format!("skald-kept-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let p = d.join("a.save");
+        let kept = [b"1", b"2", b"1"].map(|b| keep_copy(&p, b).unwrap());
+        assert_eq!(kept, ["a.kept", "a.kept2", "a.kept"].map(|n| d.join(n)));
+        assert_eq!(std::fs::read(&kept[1]).unwrap(), b"2");
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]

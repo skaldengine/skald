@@ -183,12 +183,13 @@ With `remember`, a zone that is unloaded and comes back looks the way it was lef
 
 ## Files
 
-Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it.
+Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Before the game replaces a file that it cannot read, because it is damaged or was written by a newer version, it keeps a copy as `<slot>.kept`, and a later one as `<slot>.kept2`. Each slot is one file, so cloud services can copy it.
 
 | File | |
 |---|---|
 | `<slot>.save` | Text: a head for the list, a checksum, and `store` as JSON |
 | `<slot>.bak` | The one before |
+| `<slot>.kept` | Only if a file could not be read when the slot was written again: that file as it was |
 | `<slot>.png` | The small picture |
 | `profile/player.save` | What belongs to the player and not to a save: [achievements](quests.md#achievements) and [hints](quests.md#hints) that were understood. `save.fresh` leaves it alone |
 | `player.key` | How [servers recognise](worlds.md#who-somebody-is) this player: keep it when you tidy up |
