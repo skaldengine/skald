@@ -30,6 +30,21 @@ fn front(s: &Shelf) -> Front {
     f
 }
 #[test]
+fn a_screen_reader_gets_the_window_only_after_asking() {
+    let d = std::env::temp_dir().join(format!("skald-voice-{}", std::process::id()));
+    let mut p = Projects::new(Shelf::apart(&d));
+    let mut told = |on: Option<bool>| {
+        match on {
+            Some(true) => p.ctx.enable_accesskit(),
+            Some(false) => p.ctx.disable_accesskit(),
+            None => {}
+        }
+        p.frame(RawInput::default(), [800, 600]).platform.accesskit_update.is_some()
+    };
+    assert_eq!([None, Some(true), Some(false)].map(&mut told), [false, true, false]);
+    std::fs::remove_dir_all(d).ok();
+}
+#[test]
 fn a_project_is_made_and_found_again() {
     let d = std::env::temp_dir().join(format!("skald-front-{}", std::process::id()));
     std::fs::remove_dir_all(&d).ok();

@@ -1,5 +1,5 @@
 //! Arbeiten im Bild: anklicken, mit einem Rahmen auswählen, an Griffen ziehen.
-use super::{craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, shapes, signs::Signs};
+use super::{craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, marks, shapes, signs::Signs};
 use crate::{editor::Cx, theme::ACCENT};
 use egui::{Key, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind, Ui};
 use skald_render::Pick;
@@ -104,6 +104,17 @@ impl Tools {
         } else {
             cx.ed.select.hover = None;
         }
+    }
+    pub fn names(&self, ui: &mut Ui, cx: &Cx) {
+        if !marks::heard(ui) {
+            return;
+        }
+        let p = cx.ed.look.proj();
+        if cx.ed.look.show.icons {
+            marks::group(ui, "Symbols", &self.signs.marks(cx, &p));
+        }
+        let grips = if cx.ed.look.flat { self.grips.marks(cx, &p) } else { self.dots.marks(cx, &p) };
+        marks::group(ui, "Grips", &grips);
     }
     /// Was liegt unter der Maus? Nur fragen, wenn sie sich bewegt hat
     fn hover(&mut self, cx: &mut Cx, mouse: Option<Pos2>) {

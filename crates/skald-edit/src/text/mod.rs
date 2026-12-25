@@ -1,6 +1,7 @@
 //! Der Text einer Datei als Folge von Stücken. Was niemand anfasst, bleibt Zeichen für Zeichen stehen.
 mod block;
 mod format;
+mod heading;
 mod list;
 mod parts;
 mod path;
@@ -12,6 +13,7 @@ mod words;
 
 pub(crate) use block::Block;
 pub(crate) use format::{key, write_value};
+pub use heading::without_heading;
 pub(crate) use path::Path;
 pub(crate) use plain::{is_toml, sections};
 pub(crate) use rows::{Line, Rows};

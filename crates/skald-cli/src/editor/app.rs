@@ -5,6 +5,7 @@ use super::{
     front::{Front, nowhere},
     input::Pad,
     pace::Pace,
+    wake::Wake,
     windows::{Pane, screen},
 };
 use crate::boot;
@@ -20,7 +21,7 @@ use std::{
 use winit::{
     application::ApplicationHandler,
     event::{DeviceEvent, DeviceId, WindowEvent},
-    event_loop::{ActiveEventLoop, ControlFlow},
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy},
     window::WindowId,
 };
 
@@ -38,13 +39,14 @@ pub struct App {
     leaving: bool,
     pad: Pad,
     last: Instant,
+    bell: EventLoopProxy<Wake>,
     pub result: Result<()>,
 }
 impl App {
-    pub fn new(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Self {
+    pub fn new(home: &Path, project: Option<Project>, validate: bool, o: Opts, bell: EventLoopProxy<Wake>) -> Self {
         let (home, pad, last) = (home.into(), Pad::default(), Instant::now());
         let (panes, front, desk) = (vec![], None, None);
-        Self { home, project, validate, o, panes, front, desk, leaving: false, pad, last, result: Ok(()) }
+        Self { home, project, validate, o, panes, front, desk, leaving: false, pad, last, bell, result: Ok(()) }
     }
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let root = self.project.as_ref().map_or_else(|| nowhere(&self.home), |p| p.0.clone());
@@ -80,7 +82,7 @@ impl App {
             let k = screen(el, None).map_or(1.0, |m| m.scale_factor());
             let mut place = f.page.place.clone();
             place.size = place.size.map(|s| (s as f64 * k) as u32);
-            self.panes.push(Pane::open(el, &f.gpu, &f.page.ctx, &place, "Skald")?);
+            self.panes.push(Pane::open(el, &self.bell, &f.gpu, &f.page.ctx, &place, "Skald")?);
         }
         let (p, now) = (&mut self.panes[0], Instant::now());
         if p.due <= now {
@@ -127,7 +129,7 @@ impl App {
         while self.panes.len() < d.shell.wins.len() {
             let w = &d.shell.wins[self.panes.len()];
             let title = if self.panes.is_empty() { title(d) } else { format!("{} – Skald", w.place.title) };
-            self.panes.push(Pane::open(el, &d.gpu, &w.ctx, &w.place, &title)?);
+            self.panes.push(Pane::open(el, &self.bell, &d.gpu, &w.ctx, &w.place, &title)?);
         }
         while self.panes.len() > d.shell.wins.len() {
             d.gpu.wait_idle();
@@ -195,7 +197,10 @@ fn title(d: &Desk) -> String {
     format!("{} – {} – Skald", d.shell.ed.docs.scene, d.shell.ed.game)
 }
 
-impl ApplicationHandler for App {
+impl ApplicationHandler<Wake> for App {
+    fn user_event(&mut self, _: &ActiveEventLoop, w: Wake) {
+        w.reach(&mut self.panes);
+    }
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.desk.is_none()
             && self.front.is_none()

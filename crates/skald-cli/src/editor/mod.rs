@@ -19,6 +19,7 @@ mod snap;
 mod sound;
 mod studio;
 mod together;
+mod wake;
 mod windows;
 
 pub use again::{ALONE, double_clicked, start};
@@ -91,9 +92,9 @@ fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result
     let notes = boot::notes_dir(&root).join("crash");
     crash::watch(&notes);
     let _fell = Fell(o.alone.then_some(notes));
-    let ev = EventLoop::new()?;
+    let ev = EventLoop::with_user_event().build()?;
     ev.set_control_flow(ControlFlow::Poll);
-    let mut app = app::App::new(home, project, validate, o);
+    let mut app = app::App::new(home, project, validate, o, ev.create_proxy());
     ev.run_app(&mut app)?;
     app.result
 }

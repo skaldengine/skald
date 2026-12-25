@@ -1,5 +1,12 @@
 [
   {"settle": 60},
+  {"click": {"element": "hero", "kind": "row", "inside": "Outline"}},
+  {"check": {"element": "Top of the body", "kind": "mark", "inside": "Grips"}},
+  {"drag": {"from": {"element": "Range", "kind": "mark"}, "to": {"element": "Range", "kind": "mark", "by": [64, 0]}}},
+  {"check": {"element": "start", "kind": "tab", "inside": "Viewport", "value": "unsaved"}},
+  {"key": "Ctrl+Z"},
+  {"check": {"element": "start", "kind": "tab", "inside": "Viewport", "value": "saved"}},
+  {"key": "Escape"},
   {"panel": "tileset"},
   {"settle": 60},
   {"tree": {"file": "panels/tileset.txt", "inside": "Tile set"}},

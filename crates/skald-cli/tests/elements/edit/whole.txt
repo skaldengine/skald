@@ -66,6 +66,8 @@ window
     button "Show"
     button "Lit"
     button "Perspective"
+    group "Symbols"
+      mark "lamp"
   bar "Find"
     button "Scroll tabs right"
     button "Library"

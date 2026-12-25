@@ -90,7 +90,7 @@ impl Stage {
         (self.front, self.desk) = (None, None);
         self.canvas = Canvas::new(&self.gpu);
         let Some((root, game)) = project else {
-            let f = Front::new(self.gpu.clone(), &self.home, self.shelf.clone())?;
+            let mut f = Front::new(self.gpu.clone(), &self.home, self.shelf.clone())?;
             f.page.watch();
             self.front = Some(f);
             return self.frames(10);

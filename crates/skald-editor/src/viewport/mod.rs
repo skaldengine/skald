@@ -11,6 +11,7 @@ pub use drop::{ahead, label, place, put_on};
 mod fly;
 mod gizmo;
 mod look;
+mod marks;
 pub mod proj;
 mod shapes;
 mod signs;
@@ -95,6 +96,7 @@ impl Panel for Viewport {
             problem(ui, cx, rect);
             played(ui, cx, rect);
             gizmo::names(ui, cx);
+            self.tools.names(ui, cx);
         }
     }
 }

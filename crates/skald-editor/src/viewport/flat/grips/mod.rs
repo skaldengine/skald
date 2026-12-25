@@ -8,7 +8,7 @@ use crate::{
     editor::Cx,
     inside::View,
     theme,
-    viewport::{Proj, drop::label, gizmo, shapes::Wire},
+    viewport::{Proj, drop::label, gizmo, marks::Mark, shapes::Wire},
 };
 use egui::{Align2, FontId, Key, Painter, PointerButton, Pos2, Rect, Stroke, StrokeKind, Ui, vec2};
 use find::Found;
@@ -42,13 +42,11 @@ impl Grips {
     }
     /// Rückgabe: Die Maus gehört einem Griff. `free`: Sie darf einen greifen
     pub fn ui(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>, free: bool) -> bool {
-        let Found { mut grips, lines } = found(cx);
+        let Found { grips, lines } = found(cx);
         let line = Wire { g, p, stroke: Stroke::new(1.3, theme::LINK) };
         lines.into_iter().for_each(|l| line.path(l.into_iter().map(|v| v.extend(0.0))));
-        // Wo schon einer zum Verschieben liegt, gilt der. Mit dem Werkzeug zum Auswählen sind alle da
-        let frame = gizmo::frame(cx, p);
+        let grips = free_of_handles(grips, cx, p);
         let at = |v: Vec2| p.at(v.extend(0.0));
-        grips.retain(|d| at(d.at).is_some_and(|q| frame.as_ref().is_none_or(|f| !gizmo::covers(p, f, q))));
         if self.pull(ui, g, cx, p, mouse) {
             grips.iter().for_each(|d| draw(g, at(d.at), d.name, false));
             return true;
@@ -65,6 +63,13 @@ impl Grips {
             cx.ed.look.busy = true;
         }
         true
+    }
+    pub fn marks(&self, cx: &Cx, p: &Proj) -> Vec<Mark> {
+        let mark = |d: Grip| {
+            let at = p.at(d.at.extend(0.0)).filter(|a| p.rect.contains(*a))?;
+            Some(Mark { name: d.name.into(), at, on: false })
+        };
+        free_of_handles(found(cx).grips, cx, p).into_iter().filter_map(mark).collect()
     }
     fn pull(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>) -> bool {
         let Some(h) = &self.held else { return false };
@@ -100,6 +105,13 @@ impl Grips {
         }
         true
     }
+}
+/// Wo schon einer zum Verschieben liegt, gilt der. Mit dem Werkzeug zum Auswählen sind alle da
+fn free_of_handles(mut grips: Vec<Grip>, cx: &Cx, p: &Proj) -> Vec<Grip> {
+    let frame = gizmo::frame(cx, p);
+    let free = |q: Pos2| frame.as_ref().is_none_or(|f| !gizmo::covers(p, f, q));
+    grips.retain(|d| p.at(d.at.extend(0.0)).is_some_and(free));
+    grips
 }
 fn found(cx: &Cx) -> Found {
     let Some(l) = &cx.live else { return Found::default() };
