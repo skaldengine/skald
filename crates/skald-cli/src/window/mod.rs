@@ -16,7 +16,7 @@ use anyhow::{Context, Result};
 use app::{App, State};
 use screen::{Progress, Screen};
 use skald_core::{assets::Assets, files::Workspace, settings::Val};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use winit::{
     event_loop::{ControlFlow, EventLoop},
     window::WindowAttributes,
@@ -99,22 +99,22 @@ pub fn run(o: Opts) -> Result<()> {
 }
 
 /// Ordner für Spielstände, neben der Datei aus [`save_path`]. Eine Datei je Platz, das vertragen auch Cloud-Ordner
-pub fn saves_dir(root: &Path, game: &str, dev: bool) -> PathBuf {
-    match boot::user_dir(game).filter(|_| !dev) {
+pub fn saves_dir(root: &Workspace, game: &str, dev: bool) -> PathBuf {
+    match boot::own_dir(root, game).filter(|_| !dev) {
         Some(d) => d.join("saves"),
         None => root.join("cache/saves").join(game),
     }
 }
 /// Spielstand-Datei: im Dev-Modus im Projekt, sonst im Benutzerordner.
-pub fn save_path(root: &Path, game: &str, dev: bool) -> PathBuf {
-    match boot::user_dir(game).filter(|_| !dev) {
+pub fn save_path(root: &Workspace, game: &str, dev: bool) -> PathBuf {
+    match boot::own_dir(root, game).filter(|_| !dev) {
         Some(d) => d.join("spielstand.json"),
         None => root.join("cache").join(format!("save-{game}.json")),
     }
 }
 /// Datei mit den Einstellungen, neben dem Spielstand
-pub fn prefs_path(root: &Path, game: &str, dev: bool) -> PathBuf {
-    match boot::user_dir(game).filter(|_| !dev) {
+pub fn prefs_path(root: &Workspace, game: &str, dev: bool) -> PathBuf {
+    match boot::own_dir(root, game).filter(|_| !dev) {
         Some(d) => d.join("settings.toml"),
         None => root.join("cache").join(format!("settings-{game}.toml")),
     }

@@ -1,0 +1,5 @@
+range = 7
+[light]
+color = [1, 0.8, 0.5]
+power = 2
+range = 5

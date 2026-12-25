@@ -6,12 +6,12 @@ mod mail;
 
 pub use facts::{Fact, facts, read as read_facts, write as write_facts};
 
-use super::{Deed, Net, Player, letters::Letter, players::press, stage::Stage};
+use super::{Deed, Net, Player, letters::Letter, players::press, rules::From, stage::Stage};
 use crate::{input::Input, world::World};
 use glam::Vec3;
 use serde_json::{Map, Value};
 use skald_net::{
-    door::{Guest, Host},
+    door::{Guest, Host, clean},
     line::{Line, Time},
     roll::{Beat, Roll},
     share::Value as Shared,
@@ -242,7 +242,10 @@ impl Net {
                 self.deeds.push(Deed::Join(k));
             } else if !b.talk.is_empty()
                 && let Ok(Letter::Say { message, args, .. }) = Letter::read(&b.talk, &self.rules)
+                && self.rules.messages[message].from == From::Client
             {
+                let fit = |v| if let Shared::Text(t) = v { Shared::Text(clean(t)) } else { v };
+                let args = args.into_iter().map(fit).collect();
                 self.deeds.push(Deed::Say { message, from: Some(k), to: None, args });
             }
             if let Some(p) = self.players[k].as_mut() {
