@@ -25,6 +25,8 @@ pub struct Locked {
     pub version: Version,
     pub from: Origin,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<Commit>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sum: Option<Sum>,
@@ -68,6 +70,7 @@ impl Lock {
                 p.commit.is_some() == git,
                 "the package '{name}' needs a commit if it comes from Git, and only then"
             );
+            ensure!(p.tag.is_none() || git, "the package '{name}' has a tag, but only one from Git can have it");
             let loose = p.from == Origin::Folder;
             ensure!(p.sum.is_none() == loose, "the package '{name}' needs a sum unless it is a folder");
         }

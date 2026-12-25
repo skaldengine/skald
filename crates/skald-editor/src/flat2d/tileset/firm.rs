@@ -1,5 +1,6 @@
 //! Was an einer Kachel fest ist: ihr Umriss über dem Bild, und die Knöpfe und Griffe, die ihn ändern.
 use super::read::{One, Set};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     flat2d::Art,
@@ -118,6 +119,8 @@ fn grips(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, r: Rect) {
         let q = pos2(x, y(now[i]));
         let hit = Rect::from_center_size(q, vec2(18.0, 18.0));
         let resp = ui.interact(hit, ui.scope_id().with(("height", i)), Sense::drag());
+        resp.named(egui::Role::GraphicsSymbol, ["Height on the left", "Height on the right"][i])
+            .holds(&now[i].to_string());
         let ink = if resp.hovered() || resp.dragged() { theme::BRIGHT } else { theme::ACCENT };
         ui.painter().circle(q, 5.0, ink, Stroke::new(1.5, theme::WELL));
         if let Some(m) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {

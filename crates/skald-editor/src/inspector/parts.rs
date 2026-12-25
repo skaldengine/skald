@@ -3,6 +3,7 @@ use super::{
     form,
     schema::{self, Field},
 };
+use crate::named::Named;
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
@@ -173,6 +174,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
             let mut here = chain.to_vec();
             here.push(*t);
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
+            resp.named(egui::Role::Row, &info.label);
             let g = ui.painter();
             if resp.hovered() {
                 g.rect_filled(r, 3.0, theme::HOVER);

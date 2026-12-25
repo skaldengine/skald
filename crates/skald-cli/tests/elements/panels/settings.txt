@@ -1,0 +1,379 @@
+bar "Settings"
+  button "Viewport"
+  button "Close"
+  button "Settings" on
+  button "Close"
+panel "Settings"
+  section "Preferences" open
+  text "Size of the interface"
+  number "Size of the interface" = "1.00×"
+  text "Frames per second"
+  number "Frames per second" = "60"
+  text "Mouse when looking around"
+  number "Mouse when looking around" = "0.160°"
+  text "Backup of unsaved work"
+  number "Backup of unsaved work" = "20 s"
+  text "Text editor"
+  field "Text editor" = "code --goto {file}:{line}"
+  section "Shortcuts" open
+  button "All shortcuts back to the usual ones"
+  field "Search the commands" = ""
+  row "New project …"
+  button "Usual keys of New project …"
+  row "Open project …"
+  button "Usual keys of Open project …"
+  row "Close project"
+  button "Usual keys of Close project"
+  row "Save" = "Ctrl+S"
+  button "Usual keys of Save"
+  row "Rebuild the scene" = "Ctrl+R"
+  button "Usual keys of Rebuild the scene"
+  row "New scene …" = "Ctrl+N"
+  button "Usual keys of New scene …"
+  row "Open the script of the scene"
+  button "Usual keys of Open the script of the scene"
+  row "Rename this scene …"
+  button "Usual keys of Rename this scene …"
+  row "Copy this scene …"
+  button "Usual keys of Copy this scene …"
+  row "Delete this scene …"
+  button "Usual keys of Delete this scene …"
+  row "Import models …" = "Ctrl+Shift+I"
+  button "Usual keys of Import models …"
+  row "New model from stock …"
+  button "Usual keys of New model from stock …"
+  row "Project settings"
+  button "Usual keys of Project settings"
+  row "Build the game"
+  button "Usual keys of Build the game"
+  row "Show the project folder"
+  button "Usual keys of Show the project folder"
+  row "Next open scene" = "Ctrl+Tab"
+  button "Usual keys of Next open scene"
+  row "Close this scene" = "Ctrl+W"
+  button "Usual keys of Close this scene"
+  row "Quit" = "Ctrl+Q"
+  button "Usual keys of Quit"
+  row "Search everything" = "Ctrl+P"
+  button "Usual keys of Search everything"
+  row "Undo" = "Ctrl+Z" hidden
+  button "Usual keys of Undo" hidden
+  row "Redo" = "Ctrl+Y" hidden
+  button "Usual keys of Redo" hidden
+  row "Cut" = "Ctrl+X" hidden
+  button "Usual keys of Cut" hidden
+  row "Copy" = "Ctrl+C" hidden
+  button "Usual keys of Copy" hidden
+  row "Paste" = "Ctrl+V" hidden
+  button "Usual keys of Paste" hidden
+  row "Duplicate" = "Ctrl+D" hidden
+  button "Usual keys of Duplicate" hidden
+  row "Delete" = "Delete" hidden
+  button "Usual keys of Delete" hidden
+  row "Rename …" = "F2" hidden
+  button "Usual keys of Rename …" hidden
+  row "Put into a group …" = "Ctrl+G" hidden
+  button "Usual keys of Put into a group …" hidden
+  row "Make a prefab …" hidden
+  button "Usual keys of Make a prefab …" hidden
+  row "Unpack the prefab" hidden
+  button "Usual keys of Unpack the prefab" hidden
+  row "Set down on the surface below" = "End" hidden
+  button "Usual keys of Set down on the surface below" hidden
+  row "Select all" = "Ctrl+A" hidden
+  button "Usual keys of Select all" hidden
+  row "Select nothing, then leave the prefab" = "Escape" hidden
+  button "Usual keys of Select nothing, then leave the prefab" hidden
+  row "Hide in the editor" = "H" hidden
+  button "Usual keys of Hide in the editor" hidden
+  row "Show only the selection" = "Shift+H" hidden
+  button "Usual keys of Show only the selection" hidden
+  row "Show everything again" = "Ctrl+H" hidden
+  button "Usual keys of Show everything again" hidden
+  row "Lock against clicks" = "Ctrl+L" hidden
+  button "Usual keys of Lock against clicks" hidden
+  row "Open the prefab in place" = "P" hidden
+  button "Usual keys of Open the prefab in place" hidden
+  row "Back out of the prefab" = "Shift+P" hidden
+  button "Usual keys of Back out of the prefab" hidden
+  row "Invisible wall" hidden
+  button "Usual keys of Invisible wall" hidden
+  row "Point light" hidden
+  button "Usual keys of Point light" hidden
+  row "Spot light" hidden
+  button "Usual keys of Spot light" hidden
+  row "Bright panel" hidden
+  button "Usual keys of Bright panel" hidden
+  row "Fire" hidden
+  button "Usual keys of Fire" hidden
+  row "Mist" hidden
+  button "Usual keys of Mist" hidden
+  row "Wind in a box" hidden
+  button "Usual keys of Wind in a box" hidden
+  row "Trigger: tells a script who comes and goes" hidden
+  button "Usual keys of Trigger: tells a script who comes and goes" hidden
+  row "Room without light of the sky" hidden
+  button "Usual keys of Room without light of the sky" hidden
+  row "Still water" hidden
+  button "Usual keys of Still water" hidden
+  row "River" hidden
+  button "Usual keys of River" hidden
+  row "Scatter the chosen models around" hidden
+  button "Usual keys of Scatter the chosen models around" hidden
+  row "Decal on the surface ahead" hidden
+  button "Usual keys of Decal on the surface ahead" hidden
+  row "Joint between the chosen things" hidden
+  button "Usual keys of Joint between the chosen things" hidden
+  row "Rope, between two chosen things or free" hidden
+  button "Usual keys of Rope, between two chosen things or free" hidden
+  row "Cloth out of the chosen model" hidden
+  button "Usual keys of Cloth out of the chosen model" hidden
+  row "Wheels under the chosen thing" hidden
+  button "Usual keys of Wheels under the chosen thing" hidden
+  row "Road" hidden
+  button "Usual keys of Road" hidden
+  row "Path" hidden
+  button "Usual keys of Path" hidden
+  row "River with its own valley" hidden
+  button "Usual keys of River with its own valley" hidden
+  row "Lake" hidden
+  button "Usual keys of Lake" hidden
+  row "Mountain" hidden
+  button "Usual keys of Mountain" hidden
+  row "Even ground, for a village or a clearing" hidden
+  button "Usual keys of Even ground, for a village or a clearing" hidden
+  row "Valley" hidden
+  button "Usual keys of Valley" hidden
+  row "Cliff" hidden
+  button "Usual keys of Cliff" hidden
+  row "Cave" hidden
+  button "Usual keys of Cave" hidden
+  row "Region with its own name, mood and weather" hidden
+  button "Usual keys of Region with its own name, mood and weather" hidden
+  row "Kerb" hidden
+  button "Usual keys of Kerb" hidden
+  row "Wall or rail" hidden
+  button "Usual keys of Wall or rail" hidden
+  row "Gravel or tarmac beside the road" hidden
+  button "Usual keys of Gravel or tarmac beside the road" hidden
+  row "Step over the whole picture" hidden
+  button "Usual keys of Step over the whole picture" hidden
+  row "Picture that a shader draws and others read" hidden
+  button "Usual keys of Picture that a shader draws and others read" hidden
+  row "Light of your own, for a drawn look" hidden
+  button "Usual keys of Light of your own, for a drawn look" hidden
+  row "Step with a memory, for waves, tracks and growth" hidden
+  button "Usual keys of Step with a memory, for waves, tracks and growth" hidden
+  row "Line up along x" hidden
+  button "Usual keys of Line up along x" hidden
+  row "Line up along z" hidden
+  button "Usual keys of Line up along z" hidden
+  row "Same height at the bottom" hidden
+  button "Usual keys of Same height at the bottom" hidden
+  row "Same height at the top" hidden
+  button "Usual keys of Same height at the top" hidden
+  row "Flush at the low side of x" hidden
+  button "Usual keys of Flush at the low side of x" hidden
+  row "Flush at the high side of x" hidden
+  button "Usual keys of Flush at the high side of x" hidden
+  row "Flush at the low side of z" hidden
+  button "Usual keys of Flush at the low side of z" hidden
+  row "Flush at the high side of z" hidden
+  button "Usual keys of Flush at the high side of z" hidden
+  row "Equal gaps along x" hidden
+  button "Usual keys of Equal gaps along x" hidden
+  row "Equal gaps upwards" hidden
+  button "Usual keys of Equal gaps upwards" hidden
+  row "Equal gaps along z" hidden
+  button "Usual keys of Equal gaps along z" hidden
+  row "Stack in the order of selection" hidden
+  button "Usual keys of Stack in the order of selection" hidden
+  row "Turn each at random" hidden
+  button "Usual keys of Turn each at random" hidden
+  row "Size each at random" hidden
+  button "Usual keys of Size each at random" hidden
+  row "Select everything of the same kind" hidden
+  button "Usual keys of Select everything of the same kind" hidden
+  row "Play from the start" = "F5" hidden
+  button "Usual keys of Play from the start" hidden
+  row "Play from the camera" = "Alt+F5" hidden
+  button "Usual keys of Play from the camera" hidden
+  row "Pause" = "F6" hidden
+  button "Usual keys of Pause" hidden
+  row "Next frame" = "F7" hidden
+  button "Usual keys of Next frame" hidden
+  row "Previous frame" = "Shift+F7" hidden
+  button "Usual keys of Previous frame" hidden
+  row "Back 3 seconds" = "F8" hidden
+  button "Usual keys of Back 3 seconds" hidden
+  row "Watch the recording from here" = "Shift+F8" hidden
+  button "Usual keys of Watch the recording from here" hidden
+  row "Stop and go back" = "Shift+F5" hidden
+  button "Usual keys of Stop and go back" hidden
+  row "Delete the saves from playing here" hidden
+  button "Usual keys of Delete the saves from playing here" hidden
+  row "Look at the next player" = "F9" hidden
+  button "Usual keys of Look at the next player" hidden
+  row "Default layout" hidden
+  button "Usual keys of Default layout" hidden
+  row "Settings and shortcuts" = "Ctrl+Comma" hidden
+  button "Usual keys of Settings and shortcuts" hidden
+  row "Larger interface" = "Ctrl+Plus" hidden
+  button "Usual keys of Larger interface" hidden
+  row "Smaller interface" = "Ctrl+Minus" hidden
+  button "Usual keys of Smaller interface" hidden
+  row "First steps" hidden
+  button "Usual keys of First steps" hidden
+  row "Select" = "Q" hidden
+  button "Usual keys of Select" hidden
+  row "Move" = "W" hidden
+  button "Usual keys of Move" hidden
+  row "Rotate" = "E" hidden
+  button "Usual keys of Rotate" hidden
+  row "Scale" = "R" hidden
+  button "Usual keys of Scale" hidden
+  row "World or local axes" = "X" hidden
+  button "Usual keys of World or local axes" hidden
+  row "Paint with models" = "B" hidden
+  button "Usual keys of Paint with models" hidden
+  row "Build blocks" = "N" hidden
+  button "Usual keys of Build blocks" hidden
+  row "Shape the landscape" = "L" hidden
+  button "Usual keys of Shape the landscape" hidden
+  row "Paint tiles" = "T" hidden
+  button "Usual keys of Paint tiles" hidden
+  row "Measure" = "M" hidden
+  button "Usual keys of Measure" hidden
+  row "Snapping" = "G" hidden
+  button "Usual keys of Snapping" hidden
+  row "Snap to the sides of neighbours" = "Shift+G" hidden
+  button "Usual keys of Snap to the sides of neighbours" hidden
+  row "Look at the selection" = "F" hidden
+  button "Usual keys of Look at the selection" hidden
+  row "Perspective" = "Alt+G" hidden
+  button "Usual keys of Perspective" hidden
+  row "Top" = "Alt+J" hidden
+  button "Usual keys of Top" hidden
+  row "Front" = "Alt+H" hidden
+  button "Usual keys of Front" hidden
+  row "Right" = "Alt+K" hidden
+  button "Usual keys of Right" hidden
+  row "Grid" = "Alt+R" hidden
+  button "Usual keys of Grid" hidden
+  row "Icons of lights, sounds and zones" = "Alt+I" hidden
+  button "Usual keys of Icons of lights, sounds and zones" hidden
+  row "Solid tiles and bodies" = "Alt+B" hidden
+  button "Usual keys of Solid tiles and bodies" hidden
+  row "Move wind, water and effects while editing" hidden
+  button "Usual keys of Move wind, water and effects while editing" hidden
+  row "Remember camera 1" = "Ctrl+1" hidden
+  button "Usual keys of Remember camera 1" hidden
+  row "Remember camera 2" = "Ctrl+2" hidden
+  button "Usual keys of Remember camera 2" hidden
+  row "Remember camera 3" = "Ctrl+3" hidden
+  button "Usual keys of Remember camera 3" hidden
+  row "Remember camera 4" = "Ctrl+4" hidden
+  button "Usual keys of Remember camera 4" hidden
+  row "Go to camera 1" = "1" hidden
+  button "Usual keys of Go to camera 1" hidden
+  row "Go to camera 2" = "2" hidden
+  button "Usual keys of Go to camera 2" hidden
+  row "Go to camera 3" = "3" hidden
+  button "Usual keys of Go to camera 3" hidden
+  row "Go to camera 4" = "4" hidden
+  button "Usual keys of Go to camera 4" hidden
+  row "Find in all files" = "Ctrl+Shift+F" hidden
+  button "Usual keys of Find in all files" hidden
+  row "Find where its name is used" hidden
+  button "Usual keys of Find where its name is used" hidden
+  row "New cutscene …" hidden
+  button "Usual keys of New cutscene …" hidden
+  row "Play or stop the cutscene preview" = "Space" hidden
+  button "Usual keys of Play or stop the cutscene preview" hidden
+  row "Look through the camera of the cutscene" hidden
+  button "Usual keys of Look through the camera of the cutscene" hidden
+  row "Set a camera key from this view" = "K" hidden
+  button "Usual keys of Set a camera key from this view" hidden
+  row "Delete the chosen part of the cutscene" = "Backspace" hidden
+  button "Usual keys of Delete the chosen part of the cutscene" hidden
+  row "Play the cutscene in the game" hidden
+  button "Usual keys of Play the cutscene in the game" hidden
+  row "New conversation …" hidden
+  button "Usual keys of New conversation …" hidden
+  row "New quest …" hidden
+  button "Usual keys of New quest …" hidden
+  row "New fact …" hidden
+  button "Usual keys of New fact …" hidden
+  row "New text file …" hidden
+  button "Usual keys of New text file …" hidden
+  row "New script …" hidden
+  button "Usual keys of New script …" hidden
+  row "New mixer channel …" hidden
+  button "Usual keys of New mixer channel …" hidden
+  row "New sound from stock …" hidden
+  button "Usual keys of New sound from stock …" hidden
+  row "New action …" hidden
+  button "Usual keys of New action …" hidden
+  row "New option …" hidden
+  button "Usual keys of New option …" hidden
+  row "Run all tests" hidden
+  button "Usual keys of Run all tests" hidden
+  row "New test …" hidden
+  button "Usual keys of New test …" hidden
+  row "Stop or continue the profiler" hidden
+  button "Usual keys of Stop or continue the profiler" hidden
+  row "Compare from now on" hidden
+  button "Usual keys of Compare from now on" hidden
+  row "New material …" hidden
+  button "Usual keys of New material …" hidden
+  row "Duplicate the material …" hidden
+  button "Usual keys of Duplicate the material …" hidden
+  row "New shader …" hidden
+  button "Usual keys of New shader …" hidden
+  row "New shader with nodes …" hidden
+  button "Usual keys of New shader with nodes …" hidden
+  row "New effect …" hidden
+  button "Usual keys of New effect …" hidden
+  row "Duplicate the effect …" hidden
+  button "Usual keys of Duplicate the effect …" hidden
+  row "Set the effect off where the camera looks" hidden
+  button "Usual keys of Set the effect off where the camera looks" hidden
+  row "New movement graph …" hidden
+  button "Usual keys of New movement graph …" hidden
+  row "New state …" hidden
+  button "Usual keys of New state …" hidden
+  row "Rename the state …" hidden
+  button "Usual keys of Rename the state …" hidden
+  row "New animation …" hidden
+  button "Usual keys of New animation …" hidden
+  row "New animation file …" hidden
+  button "Usual keys of New animation file …" hidden
+  row "Animation: play or stop" hidden
+  button "Usual keys of Animation: play or stop" hidden
+  row "Animation: next pose or marker" hidden
+  button "Usual keys of Animation: next pose or marker" hidden
+  row "Animation: pose or marker before" hidden
+  button "Usual keys of Animation: pose or marker before" hidden
+  row "Animation: handles on the character" hidden
+  button "Usual keys of Animation: handles on the character" hidden
+  row "Animation: poses before and after" hidden
+  button "Usual keys of Animation: poses before and after" hidden
+  row "Animation: ways of hands, feet and weapon" hidden
+  button "Usual keys of Animation: ways of hands, feet and weapon" hidden
+  row "Animation: compare with another clip" hidden
+  button "Usual keys of Animation: compare with another clip" hidden
+  row "Animation: weapon and where it can be hit" hidden
+  button "Usual keys of Animation: weapon and where it can be hit" hidden
+  row "New tile set …" hidden
+  button "Usual keys of New tile set …" hidden
+  row "New tile …" hidden
+  button "Usual keys of New tile …" hidden
+  row "New sprite …" hidden
+  button "Usual keys of New sprite …" hidden
+  row "Keep everything others changed" hidden
+  button "Usual keys of Keep everything others changed" hidden
+  row "Take back everything others changed" hidden
+  button "Usual keys of Take back everything others changed" hidden
+  row "Explain the selection" = "F1" hidden
+  button "Usual keys of Explain the selection" hidden
+  text "Stored in cache/editor/keys.toml and prefs.toml, for all games of this folder" hidden

@@ -186,6 +186,7 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, q: &mut String) {
             ui.close();
         }
     });
+    crate::named::Named::named(&b.response, egui::Role::Button, "Show only some kinds of things");
     b.response.on_hover_text("Show only some kinds of things. You can also type kind:light, tag:rock, -is:hidden …");
 }
 fn line(ui: &mut Ui, q: &mut String, word: &str, title: &str, more: &str) {

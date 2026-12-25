@@ -302,6 +302,8 @@ Opens the [editor](editor.md) on the game chosen with `--game`: the running game
 | `--mute` | off | No sound while playing |
 | `--script FILE` | | No window: run the [steps](editor.md#without-hands) in this JSON file and exit with 1 if one fails |
 | `--shot FILE` | | No window: picture of the whole editor at the end |
+| `--no-gpu` | off | With `--script`: [without a graphics card](editor.md#without-a-graphics-card) too |
+| `--accept` | off | With `--script`: write the files that `tree` and `file` compare with instead of comparing |
 | `--size WxH`, `--scale N` | 1920x1080, 1 | Without a window: size of the picture and scale of the interface |
 
 ```sh

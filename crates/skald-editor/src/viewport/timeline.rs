@@ -1,4 +1,5 @@
 //! Zeitleiste unter dem laufenden Spiel: sehen, wie lange es läuft, zurück an jede Stelle und von dort weiter.
+use crate::named::Named;
 use crate::{
     action,
     editor::{Ask, Cx},
@@ -60,6 +61,7 @@ fn track(ui: &mut Ui, cx: &mut Cx) {
     // Beim Ziehen zeigt der Griff schon auf das Ziel, gerechnet wird erst beim Loslassen
     let held = resp.interact_pointer_pos().filter(|_| resp.dragged() || resp.is_pointer_button_down_on());
     let shown = held.map(|m| time(m.x)).or(p.winding.map(|w| w[1])).unwrap_or(p.at);
+    resp.named(egui::Role::Slider, "Recording").holds(&format!("{} / {}", clock(shown), clock(p.length)));
     let g = ui.painter();
     let bar = Rect::from_center_size(r.center(), vec2(r.width(), 6.0));
     g.rect_filled(bar, 3.0, theme::WELL);

@@ -10,6 +10,7 @@ pub use scan::{Entry, Library};
 pub use thumbs::SIZE;
 pub use tile::{uses, wears};
 
+use crate::named::Named;
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
@@ -91,6 +92,7 @@ impl Shelf {
         ui.painter().text(head.left_center(), left, text, FontId::proportional(12.5), theme::BRIGHT);
         let close = Rect::from_center_size(head.right_center() - vec2(6.0, 0.0), vec2(20.0, 20.0));
         let x = ui.interact(close, ui.scope_id().with("close"), Sense::click());
+        x.named(egui::Role::Button, "Close the preview");
         let ink = if x.hovered() { theme::BRIGHT } else { theme::FAINT };
         ui.painter().text(close.center(), egui::Align2::CENTER_CENTER, icons::X, FontId::proportional(12.0), ink);
         if x.clicked() {
@@ -196,6 +198,7 @@ fn similar(l: &mut Library, name: &str, kind: Option<AssetKind>) -> Vec<Entry> {
 }
 fn kind_row(ui: &mut Ui, on: bool, icon: &str, title: &str, n: usize) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 23.0), Sense::click());
+    resp.named(egui::Role::Row, title).on(on).holds(&n.to_string());
     let fill = match (on, resp.hovered()) {
         (true, _) => theme::SELECT,
         (_, true) => theme::HOVER,
