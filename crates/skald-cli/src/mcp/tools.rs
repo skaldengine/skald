@@ -7,7 +7,7 @@ use crate::{
     dev, tools,
 };
 use serde_json::{Map, Value, json};
-use skald_core::files::Workspace;
+use skald_core::{assets::Folder, files::Workspace};
 use std::path::Path;
 
 pub fn list() -> Vec<Value> {
@@ -138,7 +138,10 @@ fn schema(a: &Arg) -> Value {
 pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) -> Value {
     let text = |k: &str| args.get(k).and_then(|t| t.as_str());
     let r = match name {
-        "docs" => tools::docs(text("topic")).map(Value::String),
+        "docs" => {
+            let pages = Folder::open(root, game).map(|f| f.packs.pages()).unwrap_or_default();
+            tools::docs(text("topic"), &pages).map(Value::String)
+        }
         "recipe" => tools::recipe::recipe(&root.home, text("topic")).map(Value::String),
         "check" => tools::check(root, game, args.get("all") == Some(&json!(true))).and_then(|mut e| {
             if e.is_empty() {

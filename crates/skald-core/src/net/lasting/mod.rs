@@ -240,7 +240,7 @@ impl Net {
         }
     }
     /// Alles ist gesichert, der Server hört auf
-    pub fn close_world(&mut self, halt: Halt) {
+    pub fn close_world(&mut self, halt: Halt) -> Result<()> {
         let now = self.now;
         if halt == Halt::Restart
             && let Some(s) = self.role.serve()
@@ -248,9 +248,9 @@ impl Net {
             s.door.close(RESTART, &mut *s.line, now);
         }
         self.leave();
-        // Wartet auf den Thread, der schreibt
-        self.lasting = None;
+        let saved = self.lasting.take().map_or(Ok(()), |l| l.den.finish());
         self.players.iter_mut().flatten().for_each(|p| (p.who, p.rank) = (None, Rank::Player));
+        saved.context("The world could not be saved, what happened since the save before is lost")
     }
     /// Wer einen Platz hat, unter seinem Schlüssel
     pub fn key_of(p: &Player) -> Option<String> {

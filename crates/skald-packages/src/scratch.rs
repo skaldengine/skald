@@ -22,7 +22,7 @@ impl Scratch {
     #[cfg(windows)]
     pub fn link(&self, to: &str, at: &str) {
         let mut mklink = std::process::Command::new("cmd");
-        mklink.args(["/C", "mklink", "/J"]).arg(self.0.join(at)).arg(self.0.join(to));
+        mklink.args(["/C", "mklink", "/J"]).args([at, to].map(|p| self.0.join(p.replace('/', "\\"))));
         assert!(mklink.output().unwrap().status.success());
     }
 }
