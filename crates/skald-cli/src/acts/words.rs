@@ -29,7 +29,7 @@ pub fn read<C: 'static>(action: &Action<C>, words: &[String]) -> Result<Args> {
         put(&mut out, arg, text)?;
     }
     by_place(action, &loose, &mut out)?;
-    for arg in action.args.iter().filter(|a| a.kind == Kind::Addresses) {
+    for arg in action.args.iter().filter(|a| several(a.kind)) {
         if let Some(value) = out.get_mut(arg.name)
             && let Some([one]) = value.as_array().map(Vec::as_slice)
         {
@@ -74,7 +74,7 @@ fn by_place<C: 'static>(action: &Action<C>, loose: &[&str], out: &mut Map<String
         }
         let count = match arg.kind {
             Kind::Pairs => rest.len(),
-            Kind::Addresses => {
+            Kind::Addresses | Kind::Texts => {
                 let pairs = later.iter().any(|a| a.kind == Kind::Pairs);
                 let own = rest.iter().take_while(|w| !pairs || pair(w).is_none()).count();
                 own.saturating_sub(later.iter().filter(|a| a.must).count()).max(1)
@@ -101,7 +101,7 @@ fn put(out: &mut Map<String, Value>, arg: &Arg, text: &str) -> Result<()> {
             out.insert(arg.name.into(), value);
         }
         (Some(Value::Object(all)), Value::Object(more)) => all.extend(more),
-        (Some(Value::Array(all)), Value::Array(more)) if arg.kind == Kind::Addresses => all.extend(more),
+        (Some(Value::Array(all)), Value::Array(more)) if several(arg.kind) => all.extend(more),
         _ => bail!("'{}' is given twice", arg.name),
     }
     Ok(())
@@ -115,10 +115,13 @@ fn typed(arg: &Arg, text: &str) -> Result<Value> {
             vector(text).with_context(|| format!("{name} has to be three numbers such as \"1;0;2.5\", not '{text}'"))?
         }
         Kind::Pairs => pairs(text).with_context(|| format!("{name} takes KEY=VALUE, not '{text}'"))?,
-        Kind::Addresses => json!([text]),
+        Kind::Addresses | Kind::Texts => json!([text]),
         Kind::Any => guess(text),
         Kind::Address | Kind::Text | Kind::Choice(_) => json!(text),
     })
+}
+fn several(kind: Kind) -> bool {
+    matches!(kind, Kind::Addresses | Kind::Texts)
 }
 fn truth(text: &str) -> Option<bool> {
     match text {
