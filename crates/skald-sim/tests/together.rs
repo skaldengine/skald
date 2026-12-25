@@ -140,6 +140,20 @@ fn a_herd_hears_every_command() {
     assert_eq!((t.f(X), t.f(Z), t.count()), (o.f(X), o.f(Z), o.count()));
     // Was es nicht gibt, ändert nichts und bringt niemanden aus dem Tritt
     assert!(a.obey(Deed::Set { table: 9, row: 0, col: 0, v: 0 }).is_err());
+    let (none, table, row) = (f32::NAN.to_bits(), k as u32, a.stage.tables[k].each().next().unwrap() as u32);
+    let before = a.checksum();
+    for d in [
+        Deed::Set { table, row, col: X as u32, v: none },
+        Deed::Set { table, row, col: food, v: none },
+        Deed::Set { table, row, col: Z as u32, v: f32::INFINITY.to_bits() },
+        Deed::Spawn { table, at: [none, 0], yaw: 0, vals: vec![] },
+        Deed::Paint { col: grass, at: [0, none], r: 9.0f32.to_bits(), v: 0 },
+        Deed::Param { k: 0, v: none },
+    ] {
+        let why = a.obey(d.clone()).unwrap_err().to_string();
+        assert!(why.contains("divided by zero"), "{d:?}: {why}");
+    }
+    assert_eq!(a.checksum(), before);
     meet(&mut a, &mut book, &mut b, &mut m);
 }
 #[test]

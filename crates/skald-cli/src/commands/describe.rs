@@ -56,7 +56,7 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let far = scan.seen.depth.iter().filter(|d| d.is_finite()).fold(FAR, |a, b| a.max(*b)) + 5.0;
     let space = Space::new(&s.e.a, &w, &mut d.shelf, scan.seen.cam, far.min(400.0))?;
     let mut out = json!({
-        "scene": w.scene_name, "time": (w.time as f64 * 100.0).round() / 100.0, "sky_percent": tell::percent(scan.sky()), "picture": tell::tone(&scan),
+        "scene": w.scene_name, "time": (w.time * 100.0).round() / 100.0, "sky_percent": tell::percent(scan.sky()), "picture": tell::tone(&scan),
         "camera": {"pos": scan.seen.cam.to_array().map(tell::r1), "target": target.to_array().map(tell::r1)},
     });
     // Das Spiel blendet gerade ab: Beschrieben wird trotzdem die Szene
@@ -93,7 +93,7 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
 fn flat(d: &Dev, a: &Args, scan: &Scan, w: &World, me: Option<&Entity>, target: Vec2) -> Result<Value> {
     let only = a.text("only");
     let mut out = json!({
-        "scene": w.scene_name, "time": (w.time as f64 * 100.0).round() / 100.0, "background_percent": tell::percent(scan.sky()),
+        "scene": w.scene_name, "time": (w.time * 100.0).round() / 100.0, "background_percent": tell::percent(scan.sky()),
         "picture": tell::tone(scan), "camera": {"at": target.to_array().map(tell::r1), "height": tell::r1(scan.high())},
     });
     if only != Some("visible") {

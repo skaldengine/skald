@@ -177,8 +177,11 @@ impl Yard {
         self.g = Game::new(&self.a, &name, store).unwrap();
     }
     pub fn run(&mut self, secs: f32) {
-        for _ in 0..(secs * 60.0).round() as usize {
-            self.g.tick(&self.a, Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();
+        self.frames((secs * 60.0).round() as usize, 1.0 / 60.0);
+    }
+    pub fn frames(&mut self, n: usize, dt: f32) {
+        for _ in 0..n {
+            self.g.tick(&self.a, Input { dt, ..Default::default() }, [1920, 1080]).unwrap();
         }
     }
 }

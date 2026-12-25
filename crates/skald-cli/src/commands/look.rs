@@ -48,7 +48,7 @@ fn look(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         "fov": d.eye.fov.unwrap_or(w.cam.fov),
     });
     Ok(json!({
-        "images": [p], "time": w.time, "scene": w.scene_name, "camera": camera,
+        "images": [p], "time": w.seconds(), "scene": w.scene_name, "camera": camera,
         "gpu_ms": r2(s.e.gpu_ms()), "error": s.error,
     }))
 }
