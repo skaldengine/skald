@@ -24,9 +24,11 @@ bool cell_in(LampsView g, float3 p, uint level, out Cell c, bool edge = false) {
 /// Die feinste Zelle um einen Ort. Mehr als einen Kilometer von der Kamera entfernt gilt die am Rand
 Cell cell_at(Scene f, float3 p) {
     Cell c = { 0, 0 };
+#ifndef RASTER
     if (lamps(f).count > 0)
         for (uint k = 0; k < GRID_LEVELS; k++)
             if (cell_in(lamps(f), p, k, c, k == GRID_LEVELS - 1)) break;
+#endif
     return c;
 }
 /// Größte Lichtstärke, die eine Zelle (Mitte, Kante) ungefähr erreicht. 0 = sicher dunkel

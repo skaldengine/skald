@@ -20,14 +20,7 @@
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
     if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity * f->sky_look;
-    float3 c = sky_full(f, d, true) * f->sky_look;
-    float s = dot(d, f->sun_dir);
-    if (s > .9994 && f->sun_disc > 0) {
-        float r = saturate((s - .9994) / .0006);
-        float cr = f->moon != 0 ? lerp(.22, 1, smoothstep(.34, .60, fbm3(d * 70, 5))) : 1;
-        c += f->sun_color * smoothstep(0, .10, r) * cr * (f->moon != 0 ? .85 : 14) * f->sun_disc;
-    }
-    return c;
+    return sky_seen(f, d);
 }
 
 /// Bewegung dieses Bildpunkts, wenn er zeigt, was im letzten Bild an der Stelle old lag

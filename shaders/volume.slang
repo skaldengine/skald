@@ -11,9 +11,15 @@ struct Glow {
     float3 to; // Länge 0 bis 1
     float sure; // 0 = liegt im Fels oder ist noch leer
 };
-Glow glow_in(Indirect* g, uint k, float3 o) {
-    float3 uv = o / (g->vol[k].w * float3(VOL_SIZE));
-    float4 a = T3[g->vol_tex[k].x].SampleLevel(S_REPEAT, uv, 0), b = T3[g->vol_tex[k].y].SampleLevel(S_REPEAT, uv, 0);
+#ifdef RASTER
+bool glow_at(Scene f, float3 p, float3 n, out Glow w) {
+    w = {};
+    return false;
+}
+#else
+Glow glow_in(View<Indirect> g, uint k, float3 o) {
+    float3 uv = o / (g.vol[k].w * float3(VOL_SIZE));
+    float4 a = T3[g.vol_tex[k].x].SampleLevel(S_REPEAT, uv, 0), b = T3[g.vol_tex[k].y].SampleLevel(S_REPEAT, uv, 0);
     Glow w;
     w.sure = a.a;
     w.mean = a.rgb;
@@ -21,18 +27,18 @@ Glow glow_in(Indirect* g, uint k, float3 o) {
     return w;
 }
 /// Der feinste Würfel um p, am Rand in den nächsten überblendet. false: Nichts bekannt
-bool glow_at(Frame* f, float3 p, float3 n, out Glow w) {
-    Indirect* g = f->indirect;
+bool glow_at(Scene f, float3 p, float3 n, out Glow w) {
+    View<Indirect> g = view(f.indirect);
     w = {};
-    float3 o = p - f->origin;
+    float3 o = p - f.origin;
     float left = 1, inside;
     int room = room_at(f, p, inside);
     for (uint k = 0; k < VOL_LEVELS && left > .01; k++) {
-        float size = g->vol[k].w;
+        float size = g.vol[k].w;
         float3 q = o + n * size * .45;
         // Wer erst halb drinnen ist, etwa ein Wasserfall vor der Höhle, fragt auch nur halb drinnen
-        if (room >= 0) q = lerp(q, off_walls(g->rooms[room], q + f->origin, size) - f->origin, inside);
-        float3 e = VOL_SIZE * .5 - .6 - abs(q / size - g->vol[k].xyz);
+        if (room >= 0) q = lerp(q, off_walls(g.rooms[room], q + f.origin, size) - f.origin, inside);
+        float3 e = VOL_SIZE * .5 - .6 - abs(q / size - g.vol[k].xyz);
         float in_ = saturate(min(e.x, min(e.y, e.z)) * .5);
         if (in_ <= 0) continue;
         Glow v = glow_in(g, k, q);
@@ -48,5 +54,6 @@ bool glow_at(Frame* f, float3 p, float3 n, out Glow w) {
     w.to /= w.sure;
     return true;
 }
+#endif
 /// Beleuchtung / PI einer Fläche mit Normale n
 float3 glow_on(Glow w, float3 n) { return w.mean * max(1 + 2 * dot(w.to, n), .05); }
