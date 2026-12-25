@@ -186,7 +186,7 @@ off()                                               -- no more dust
 | `world.mood_name` | The mood a script or cutscene has set, `""` = none |
 | `world.weather`, `world.sky` | [Weather and time of day](weather.md#in-scripts), in scenes that have them |
 | `world.fade` | Brightness of the image, 0 = black |
-| `world.fire_power` | Power of the scene's `[fire]` |
+| `world.fire_power`, `world.fire_lean` | Power of the scene's `[fire]`, and how far wind blows it to the side per metre of height, a vector without `y` |
 | `world.scene` | Name of the scene, read only |
 | `world.version` | `version` of `game.toml`, `""` if there is none, read only |
 | `world.decides` | False in a program that has joined a [server](networking.md): what happens in the world is decided there |
@@ -296,7 +296,7 @@ Read and write:
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
 | `burnt` | How much of it is [burnt](materials.md#fire), 0–1. Setting it to 0 makes it new again. Belongs to the saved game. |
 | `climb` | As in the scene file: true, false or nil |
-| `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
+| `fire`, `fire_tint`, `fire_lean` | Power of its fire, its tint as a vector, and how far it leans per metre of height |
 | `team` | The [team](ai.md#senses) it belongs to, for the senses of others and for `nav:foes` |
 | `speed`, `spin` | Of a [loose body](physics.md#in-scripts): m/s and rad/s as vectors |
 

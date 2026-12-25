@@ -140,13 +140,10 @@ impl Default for Quality {
     }
 }
 impl Quality {
-    /// Weicht das Licht vom vollen Weg ab? Der volle Weg bleibt der kürzeste Shader.
+    /// Bekommt irgendeine Art Licht nicht genau einen Strahl je Bildpunkt? Alles andere, etwa wie weit er reicht, kann
+    /// auch der volle Weg, und der ist der schnellste
     pub(crate) fn sparse(&self) -> bool {
-        let full = Self::default();
-        (self.shadows, self.samples, self.bounces, self.hit_shadows)
-            != (full.shadows, full.samples, full.bounces, full.hit_shadows)
-            || self.gi && (self.indirect, self.reflections) != (full.indirect, full.reflections)
-            || (self.indirect_reach, self.reflection_reach, self.reflection_rough)
-                != (full.indirect_reach, full.reflection_reach, full.reflection_rough)
+        let one = |r: Rays| matches!(r, Rays::Full);
+        self.samples > 1 || !one(self.shadows) || self.gi && !(one(self.indirect) && one(self.reflections))
     }
 }

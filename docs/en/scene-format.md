@@ -411,14 +411,16 @@ A burning volume with its own light. A scene can have one `[fire]`. For more, gi
 | `scale` | 1 | Size of the flame. At 1 it is about a metre high. |
 | `wide`, `tall` | 1, 1 | Stretch it in breadth and height, on top of `scale` |
 | `taper` | 0 | Shape: 1 = it runs into a point at the top |
+| `lean` | `[0, 0]` | How far wind blows it to the side, in metres per metre of height, along x and z of the world. It keeps its length, so it gets lower, and its light goes along. In scripts `e.fire_lean` and `world.fire_lean` |
 | `volume` | `""` | A recorded flame of your own, `volumes/<name>.vol`, see [below](#a-flame-of-your-own) |
 | `tint` | `[1, 1, 1]` | White means natural flame colours. Anything else gives ghost fire in that colour. |
-| `bright` | by `power` | Brightness of the flame itself. Without it a flame below `power = 6` burns dimmer. With it a bright flame can throw little light. |
+| `bright` | by `power` | Brightness of the flame itself. 0 = only light, which flickers in step with the `[fire]` of the scene. Without it a flame below `power = 6` burns dimmer. With it a bright flame can throw little light. |
 | `power` | 14 | Light output, 0 = off, flame and all |
 | `color` | by `tint` | Colour of the light |
 | `light_at` | 0.42 | Height of the light above `pos`, times `scale` and `tall` |
 | `range` | 24 | The light ends here, in metres |
 | `fog` | 1 | How much the light shows in fog, 0 = not at all |
+| `channels` | `[]` | Which things it lights, empty = everything, see [Channels](lights.md#channels) |
 
 #### A flame of your own
 

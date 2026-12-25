@@ -109,6 +109,7 @@ impl Renderer {
             self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
         self.passes.want_own(&mut self.pipelines, v, &self.res)?;
+        self.passes.lighting.want(&mut self.pipelines, &self.quality)?;
         self.start_afresh();
         self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;

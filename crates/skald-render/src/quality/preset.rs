@@ -104,7 +104,8 @@ mod tests {
             assert!(w[1].masses_ms == 0.0 || w[0].masses_ms < w[1].masses_ms, "0 means no limit");
         }
         assert_eq!(Quality::preset("high"), Some(Quality::default()));
-        assert!(!Quality::default().sparse() && all[0].sparse() && all[4].sparse());
+        assert!(!Quality::default().sparse() && all[0].sparse() && all[1].sparse() && all[4].sparse());
+        assert!(!all[3].sparse(), "a longer reach alone must not leave the fast way");
         assert!(Quality::preset("extreme").is_none());
     }
 }

@@ -126,6 +126,7 @@ impl UserData for Ent {
         value(f, "mark", |e| e.mark as f32, |e, v: f32| e.mark = v.clamp(0.0, 255.0) as u8);
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
+        value(f, "fire_lean", lean, |e, v| e.fire.get_or_insert_with(Default::default).lean = [v.0.x, v.0.z]);
         flat_thing::fields(f);
         character::fields(f);
         physics::fields(f);
@@ -210,6 +211,9 @@ fn channels(e: &Entity) -> Vec<u8> {
 }
 fn fire(e: &Entity) -> f32 {
     e.fire.as_ref().map_or(0.0, |f| f.power)
+}
+fn lean(e: &Entity) -> V3 {
+    e.fire.as_ref().map_or(V3(Vec3::ZERO), |f| V3(Vec3::new(f.lean[0], 0.0, f.lean[1])))
 }
 fn tint(e: &Entity) -> V3 {
     V3(e.fire.as_ref().map_or(Vec3::ONE, |f| f.tint.into()))

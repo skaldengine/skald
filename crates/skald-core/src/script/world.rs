@@ -57,6 +57,16 @@ impl UserData for WorldU {
                 }
             })
         });
+        f.add_field_method_get("fire_lean", |lua, _| {
+            with(lua, |w| w.scene.fire.as_ref().map_or(V3(Vec3::ZERO), |f| V3(Vec3::new(f.lean[0], 0.0, f.lean[1]))))
+        });
+        f.add_field_method_set("fire_lean", |lua, _, v: V3| {
+            with(lua, |w| {
+                if let Some(f) = &mut w.scene.fire {
+                    f.lean = [v.0.x, v.0.z];
+                }
+            })
+        });
         // 0 = schwarz, 1 = normal
         f.add_field_method_get("show_physics", |lua, _| with(lua, |w| w.yard.sketch));
         f.add_field_method_set("show_physics", |lua, _, v: bool| with(lua, |w| w.yard.sketch = v));

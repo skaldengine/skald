@@ -12,8 +12,10 @@ pub struct Lighting {
     /// `pipe` und `sparse` mit allem, was Glas und Aufkleber an Strahlen ändern. Ohne sie zahlt niemand dafür
     clear: [Pipe; 2],
     pub(crate) lamps: Store,
-    /// Weniger oder mehr als ein Strahl je Punkt
+    /// Weniger als ein Strahl je Punkt
     sparse: Pipe,
+    /// Mehrere, ohne und mit Glas. Gebaut wird das erst, wenn es jemand einstellt
+    many: [Pipe; 2],
     /// Dasselbe Licht wie `pipe` mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
     rays: Pipe,
 }
@@ -46,8 +48,13 @@ impl Lighting {
             ],
             lamps: Store::new(gpu, pl)?,
             sparse: pl.compute("rt_sparse.slang", "lighting_sparse"),
+            many: [("rt_many.slang", "lighting_many"), ("rt_many_clear.slang", "lighting_many_clear")]
+                .map(|(file, entry)| pl.later(PipeDesc::compute(file, entry))),
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         })
+    }
+    pub fn want(&self, pl: &mut Pipelines, q: &Quality) -> Result<()> {
+        pl.wake(self.many.into_iter().filter(|_| q.samples > 1))
     }
     /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt. `was`: Tiefe des
     /// letzten Bildes ohne Bilder, die in der Welt stehen
@@ -110,6 +117,7 @@ impl Lighting {
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
             let pipe = match glass.marks() {
+                clear if q.samples > 1 => self.many[clear as usize],
                 true => self.clear[q.sparse() as usize],
                 false if q.sparse() => self.sparse,
                 false => self.pipe,

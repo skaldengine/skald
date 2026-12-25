@@ -1,4 +1,5 @@
 //! `[fire]`: Feuer. Lampen stehen in `lamp`, Dunst in `mist`.
+use crate::lamp::bits;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -12,6 +13,8 @@ pub struct FireDesc {
     pub tall: f32,
     /// Form: 0 = wie aufgenommen, 1 = läuft oben spitz zu
     pub taper: f32,
+    /// So weit bläst Wind sie zur Seite, je Meter Höhe, in x und z der Welt. Sie bleibt so lang, wie sie ist
+    pub lean: [f32; 2],
     /// Eigene Aufnahme aus `volumes/<name>.vol`, leer = die der Engine
     pub volume: String,
     /// Helligkeit der Flamme. Ohne Angabe folgt sie aus `power`
@@ -30,6 +33,8 @@ pub struct FireDesc {
     pub range: f32,
     /// Wie sehr es den Nebel erhellt, 1 = wie alles andere
     pub fog: f32,
+    /// Welche Lichtkanäle es erhellt, leer = alle
+    pub channels: Vec<u8>,
 }
 impl Default for FireDesc {
     fn default() -> Self {
@@ -39,6 +44,7 @@ impl Default for FireDesc {
             wide: 1.0,
             tall: 1.0,
             taper: 0.0,
+            lean: [0.0; 2],
             volume: String::new(),
             bright: None,
             tint: [1.0; 3],
@@ -47,6 +53,7 @@ impl Default for FireDesc {
             light_at: 0.42,
             range: 24.0,
             fog: 1.0,
+            channels: vec![],
         }
     }
 }
@@ -54,6 +61,9 @@ impl FireDesc {
     /// So hell ist die Flamme selbst, 0 bis 1 und darüber
     pub fn heat(&self) -> f32 {
         self.bright.unwrap_or((self.power / 6.0).min(1.0)).max(0.0)
+    }
+    pub fn mask(&self) -> u8 {
+        if self.channels.is_empty() { u8::MAX } else { bits(&self.channels) }
     }
     /// Farbe des Lichts, das sie wirft
     pub fn light(&self) -> [f32; 3] {
@@ -73,5 +83,7 @@ mod tests {
         assert_eq!((f.heat(), f.light(), f.tall), (1.0, [1.0, 0.3, 0.1], 1.5));
         let ghost: FireDesc = toml::from_str("tint = [0.2, 0.5, 1]").unwrap();
         assert_eq!(ghost.light(), [0.2, 0.5, 1.0]);
+        let warm: FireDesc = toml::from_str("channels = [1, 3]").unwrap();
+        assert_eq!((warm.mask(), ghost.mask()), (0b101, 255));
     }
 }

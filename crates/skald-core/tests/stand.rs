@@ -183,9 +183,10 @@ fn a_lamp_and_other_looks_stay() {
     let a = game("stand_aussehen", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     let change = "local l, r = world:find('lamp'), world:find('rock'); l:light{ kind = 'spot', outer = 20, range = 9 }; \
-                  l.power = 8; l.fire_tint = v3(0.5, 1, 0.25); r.channels = { 2 }; r.climb = false; r.snow = 0.5; \
+                  l.power = 8; l.fire_tint = v3(0.5, 1, 0.25); l.fire_lean = v3(1, 7, 0.5); r.channels = { 2 }; r.climb = false; r.snow = 0.5; \
                   r:light{ range = 4 }; r.name = 'stone'";
     g.eval(change).unwrap();
+    assert_eq!(g.eval("local l = world:find('lamp').fire_lean; return l.x, l.y, l.z").unwrap(), "1 0 0.5");
     run(&mut g, &a, 2);
     let state = "local l, r = world:find('lamp'), world:find('stone'); local d = l:light(); return d.kind, d.outer, \
                  d.range, l.power, l.fire_tint.x, r.channels[1], r.climb, r.snow, r:light().range";

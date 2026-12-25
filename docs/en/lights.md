@@ -201,6 +201,24 @@ range = 9
 fog = 0
 ```
 
+A `[fire]` has `channels` too. Skin next to a real flame soon looks orange, because the light of a fire is very saturated and the eye gets used to it. A second fire in the same place without a flame of its own gives people a paler light, and both flicker alike:
+
+```toml
+[fire]                          # the flame, and its light on the ground
+pos = [0, 0, -2]
+channels = [2]
+color = [1.6, 0.5, 0.17]
+
+[[entity]]                      # the same light for everything on channel 1, less saturated
+pos = [0, 0, -2]
+fire = { bright = 0, color = [1.6, 0.65, 0.35], fog = 0, channels = [1] }
+
+[[entity]]
+name = "ground"
+model = "ground"
+channels = [2]
+```
+
 Channels cost nothing. Use them for the one thing that has to stand out, and not to repair a scene whose lamps reach too far: a smaller `range` or a wall is the honest cure there.
 
 ## Change over time

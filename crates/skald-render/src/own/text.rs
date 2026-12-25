@@ -12,11 +12,13 @@ use skald_gpu::Own;
 /// Alle Shader des Spiels zusammen
 const GAME: &str = "own_game.slang";
 /// Rechnen Treffer von Strahlen aus oder fragen nach Löchern
-const RAYS: [&str; 8] = [
+const RAYS: [&str; 10] = [
     "cache_update.slang",
     "glass.slang",
     "rt.slang",
     "rt_clear.slang",
+    "rt_many.slang",
+    "rt_many_clear.slang",
     "rt_rays.slang",
     "rt_sparse.slang",
     "rt_sparse_clear.slang",
