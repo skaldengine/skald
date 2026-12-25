@@ -268,6 +268,7 @@ end
 | Message or what one sees | Why, and what to do |
 |---|---|
 | `save slot 'my save': use up to 40 letters, digits, - and _` | The name of a slot is the name of a file. Put the text for the player into `name` |
+| `save slot 'anna': there is 'Anna' already. …` | Two slots may not differ only in capital letters. If players name their slots, turn the names into small letters first: `string.lower(name)` |
 | `there is no save 'slot2'. Available: …` | Ask `save.exists(slot)` first |
 | `save 'slot1' comes from a newer version of the game` | `version` in `[save]` was lowered, or the save is from a newer build |
 | `scripts/migrate.luau has no step [3] for save 'slot1'` | Every version needs its step, also one that does nothing: `[3] = function(store) end` |
