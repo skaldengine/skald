@@ -1,7 +1,7 @@
 //! Die Engine kennt keines der Spiele, die mit ihrem Repository kommen, und baut keine Pfade an `Workspace` vorbei.
 use std::path::{Path, PathBuf};
 
-const DEMOS: [&str; 4] = ["winterwacht", "weltenflug", "klamm", "labor"];
+const DEMOS: [&str; 4] = ["winterwacht", "weltenflug", "klamm", "tests/lab"];
 /// Dafür gibt es `Workspace::game` und `Workspace::engine`
 const PATHS: [&str; 6] =
     [r#".join("games"#, r#".join("examples"#, r#".join("shaders"#, r#".join("tools"#, r#".join("assets"#, "\"games/{"];
@@ -61,6 +61,6 @@ fn no_demo_is_named_in_the_engine() {
 }
 #[test]
 fn only_whole_words_count() {
-    assert!(has("Szenen in Klamm: 3", "klamm") && has("klamm_wand", "klamm") && has("games/labor/x", "labor"));
-    assert!(!has("in Klammern", "klamm") && !has("Laboratory", "labor"));
+    assert!(has("Szenen in Klamm: 3", "klamm") && has("klamm_wand", "klamm") && has("in tests/lab/x", "tests/lab"));
+    assert!(!has("in Klammern", "klamm") && !has("tests/label", "tests/lab"));
 }

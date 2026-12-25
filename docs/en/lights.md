@@ -315,8 +315,8 @@ What makes light cheap and quiet:
 To judge noise, compare with a picture that is not denoised but averaged over many frames:
 
 ```sh
-skald --game labor shot --scene licht --at 1 -o a.png                    # as the player sees it
-skald --game labor shot --scene licht --at 1 --reference 2000 -o ref.png # the same moment without noise
+skald --game lab shot --scene licht --at 1 -o a.png                    # as the player sees it
+skald --game lab shot --scene licht --at 1 --reference 2000 -o ref.png # the same moment without noise
 ```
 
 In dev mode `skald set quality.reference true` and `skald look --frames 2000` do the same. The average starts again whenever the camera moves.
@@ -378,7 +378,7 @@ curve = "broken"
 
 One strong direction, one warm and one cold colour, darkness between them. A room in which every corner is lit looks flat, however good the lamps are. If a corner is too dark to play in, put a weak lamp there that has a reason: a candle, a gap in the door.
 
-The scene `licht` of the game `labor` in the repository of the engine shows every kind of lamp of this page in one hall, with a stained glass projector, measured profiles and a lantern in the hand.
+The scene `licht` of the game `lab` in the repository of the engine shows every kind of lamp of this page in one hall, with a stained glass projector, measured profiles and a lantern in the hand.
 
 ## Check your lamps
 

@@ -938,7 +938,7 @@ loop = true
 
 Without a line the creature stays where its position is, and a clip that is not a loop takes it along. With a line the spine follows the line, and the recording moves everything else.
 
-`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `labor`, `skald recipe creature.fly` finds it.
+`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `lab`, `skald recipe creature.fly` finds it.
 
 `[seat]` lets somebody ride on it, with [`skald/mount`](riding.md#flying):
 

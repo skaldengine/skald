@@ -19,7 +19,7 @@ kind = "dog"
 wolf.vel = dir_of(wolf.yaw) * 9     -- gallops. An animal moves where it looks, so turn it first
 ```
 
-The scene `vierbeiner` of the game `labor` shows all of this: `skald --game labor dev --scene vierbeiner`.
+The scene `vierbeiner` of the game `lab` shows all of this: `skald --game lab dev --scene vierbeiner`.
 
 ## An animal from an asset pack
 
@@ -191,7 +191,7 @@ Steering for animals, which cannot walk sideways. `s` is a table of your own wit
 
 ### `skald/pack`
 
-A pack that hunts: it stalks, surrounds its prey, attacks from the side and from behind, retreats in an arc, pursues whoever runs, howls, and flees when too many have fallen. Every animal is a fighter of [`skald/combat`](scripting.md#skaldcombat). A game with its own combat can pass its own tables instead: they need `e`, `hp`, `max_hp` and the methods `dead()`, `ready()`, `update(dt, prey)`, `attack(a)` and `action(name, clip, o)`, and the game emits `stagger` and `death` with `f`. `games/klamm/scripts/klamm/wolf.luau` does this.
+A pack that hunts: it stalks, surrounds its prey, attacks from the side and from behind, retreats in an arc, pursues whoever runs, howls, and flees when too many have fallen. Every animal is a fighter of [`skald/combat`](scripting.md#skaldcombat). A game with its own combat can pass its own tables instead: they need `e`, `hp`, `max_hp` and the methods `dead()`, `ready()`, `update(dt, prey)`, `attack(a)` and `action(name, clip, o)`, and the game emits `stagger` and `death` with `f`. The wolves of [Klamm](https://github.com/skaldengine/klamm) do this.
 
 ```lua
 local combat, pack = require("skald/combat"), require("skald/pack")
@@ -265,4 +265,4 @@ Such fur is made of real strands: thin ribbons in the model that grow from the s
 - Rays pass through loose strands and meet the skin below. Let the skin have the colour of the coat.
 - A short, smooth coat needs no strands: `fur = true` on the body itself shades it as hair that lies flat. There the UVs run along the coat. If the material has a layer `b`, alpha selects that layer and there is no wind.
 
-`art/labor/vierbeiner/` builds a wolf with 100,000 strands and a horse with mane and tail in Python.
+`art/lab/vierbeiner/` builds a wolf with 100,000 strands and a horse with mane and tail in Python.

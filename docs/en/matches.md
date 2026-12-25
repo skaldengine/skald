@@ -191,7 +191,7 @@ Bots fetch what they lack, a gun first, change it for a better one, and heal whe
 
 A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. People are held by [`[bounds]`](#the-edge-of-the-map). `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
 
-Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
+Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `tests/lab/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
 
 `size` times the number of teams has to fit into `players` of `net.toml`, bots included, alone too: bots sit on the same places as people. If it does not, the match says so and is played with fewer.
 
@@ -226,7 +226,7 @@ time = 0                          # the circle ends the round
 freeze = 8
 ```
 
-Nobody comes back within the round. Whoever falls learns the place they made, `7 of 32`, and then watches the others, a squad its own people first and everybody else once none of them stands. The screen counts who is left instead of points, the table lists the places. Those who join later wait for the next round. Together with [`[[ring]]`](#a-circle-that-shrinks) a round has an end without a clock, and with [loot](#loot) everybody begins with next to nothing. `games/labor/matches/dorf_letzte.toml` in the repository of the engine has all three, for 32 people in a village.
+Nobody comes back within the round. Whoever falls learns the place they made, `7 of 32`, and then watches the others, a squad its own people first and everybody else once none of them stands. The screen counts who is left instead of points, the table lists the places. Those who join later wait for the next round. Together with [`[[ring]]`](#a-circle-that-shrinks) a round has an end without a clock, and with [loot](#loot) everybody begins with next to nothing. `tests/lab/matches/dorf_letzte.toml` in the repository of the engine has all three, for 32 people in a village.
 
 The state is `game.s.mode` = `{ standing, of, place }`, `place[side]` is 0 as long as that side stands. The event `match:place` has `team` (without teams the `key` of the player), `place` and `of`.
 
