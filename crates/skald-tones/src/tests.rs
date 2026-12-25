@@ -9,7 +9,6 @@ fn make(name: &str, w: &Want) -> Clip {
 fn centre(c: &Clip) -> f32 {
     facts(&c.sides[0], 1).centre
 }
-/// Alle Fehler auf einmal, nicht nur der erste
 fn all(check: impl Fn(&'static Kind) -> Vec<String> + Sync) {
     let bad: Vec<String> = ALL.par_iter().flat_map_iter(&check).collect();
     assert!(bad.is_empty(), "{bad:#?}");
@@ -24,7 +23,6 @@ fn every_sound_has_the_same_loudness_and_never_clips() {
         if c.sides.iter().flatten().any(|x| !x.is_finite()) || top > PEAK + 0.05 {
             bad.push(format!("{}: peak {top:.2} dB", k.name));
         }
-        // Ganz Kurzes stößt vorher an die Grenze
         if (loud - LOUD).abs() > 1.5 && !(loud < LOUD && top > PEAK - 0.5) {
             bad.push(format!("{}: {loud:.1} LUFS, peak {top:.1} dB", k.name));
         }
@@ -121,7 +119,6 @@ fn a_piece_keeps_time_and_does_not_clip() {
             let mut sum = vec![vec![0.0f32; n]; 2];
             for t in &part.tracks {
                 let long = t.clip.sides[0].len();
-                // Kürzer als der Teil hieße: am Ende Stille
                 assert!(t.clip.sides.len() == 2 && long >= n && long < n + 6 * 48000, "{} {}: {long}", s.name, t.name);
                 assert!(peak_db(&t.clip.sides) <= PEAK + 0.05, "{} {} clips", s.name, t.name);
                 let g = skald_sound::gain(t.volume + p.volume);

@@ -1,5 +1,3 @@
-//! Das sichtbare Netz der Straße. Jede Reihe quer zur Straße hat gleich viele Ecken, deshalb gibt es keine Fugen. Kerbs
-//! haben eigene, engere Reihen und stecken mit ihrer Kante etwas unter dem Asphalt.
 use super::{
     line::Line,
     road::{Road, Station},
@@ -7,15 +5,12 @@ use super::{
 };
 use glam::{Vec2, Vec3};
 
-/// Ein Stück Netz mit einem Material. `slot`: Name aus `SLOTS`, bei Streifen `surface:<Nummer>`
 #[derive(Clone, Debug, Default)]
 pub struct Piece {
     pub slot: String,
     pub pos: Vec<Vec3>,
     pub normal: Vec<Vec3>,
-    /// Meter: quer, längs
     pub uv: Vec<Vec2>,
-    /// Anteil der zweiten Schicht: Gummi auf der Ideallinie, auf dem Bankett nackte Erde
     pub mix: Vec<f32>,
     pub index: Vec<u32>,
 }
@@ -30,11 +25,9 @@ impl Piece {
         self.mix.push(mix);
         self.pos.len() as u32 - 1
     }
-    /// Viereck, von vorn gesehen gegen den Uhrzeiger
     pub fn quad(&mut self, a: u32, b: u32, c: u32, d: u32) {
         self.index.extend([a, b, c, a, c, d]);
     }
-    /// Zwei gleich lange Reihen von links nach rechts verbinden, die zweite liegt weiter vorn
     fn sew(&mut self, a: u32, b: u32, n: u32) {
         (0..n - 1).for_each(|i| self.quad(a + i, a + i + 1, b + i + 1, b + i));
     }
@@ -45,7 +38,6 @@ struct Maker<'a> {
     line: &'a Line,
     out: Vec<Piece>,
 }
-/// Netz aller Teile. `ground`: Gelände, auf dem Wände stehen, die neben dem eigenen Boden der Straße liegen
 pub fn build(r: &Road, line: &Line, ground: &dyn Fn(f32, f32) -> f32) -> Vec<Piece> {
     let mut m = Maker { r, line, out: vec![] };
     let rows = m.rows();
@@ -67,7 +59,6 @@ impl Maker<'_> {
         });
         &mut self.out[i]
     }
-    /// Stellen der Reihen: in Kurven und an Kuppen dichter
     fn rows(&self) -> Vec<f32> {
         let (r, n) = (self.r, self.r.list.len());
         let mut out = vec![0.0];
@@ -92,7 +83,6 @@ impl Maker<'_> {
         out
     }
     fn at(&self, s: f32) -> (Station, f32) {
-        // Die letzte Reihe eines Rundkurses ist die erste
         let s = if self.r.desc.closed && s >= self.r.len { 0.0 } else { s };
         (self.r.at(s), s)
     }
@@ -110,7 +100,6 @@ impl Maker<'_> {
             let (c, t) = self.at(*s);
             let n = Self::normal(&c);
             let best = self.line.read(&self.line.t, t);
-            // In Kurven und beim Bremsen davor bleibt mehr Gummi liegen
             let ahead = (0..6).map(|k| r.at(r.wrap(t + k as f32 * 14.0)).k.abs()).fold(0.0, f32::max);
             let much = lines.rubber * (0.45 + 0.55 * crate::smooth(0.002, 0.012, ahead));
             let mix = |x: f32| {
@@ -132,7 +121,6 @@ impl Maker<'_> {
             xs.iter().for_each(|x| _ = road.corner(at(*x), n, Vec2::new(*x, *s), mix(*x)));
             if let Some(before) = last.replace(first) {
                 let count = xs.len() as u32;
-                // Unter den weißen Linien liegt kein Asphalt
                 let skip = if lines.edge > 0.0 { vec![1, count - 3] } else { vec![] };
                 for i in (0..count - 1).filter(|i| !skip.contains(i)) {
                     road.quad(before + i, before + i + 1, first + i + 1, first + i);
@@ -150,7 +138,6 @@ impl Maker<'_> {
             }
         }
     }
-    /// Boden neben der Straße bis unter das Gelände. Wo Räder über den Rand geraten, wächst nichts mehr
     fn verges(&mut self, rows: &[f32]) {
         const PARTS: usize = 9;
         let r = self.r;
@@ -163,7 +150,6 @@ impl Maker<'_> {
                     .map(|k| {
                         let x = (k as f32 / (PARTS - 1) as f32).powf(1.3) * c.out[side];
                         let mut p = r.point(t, sign * (c.half + x));
-                        // Unter Kerbs tiefer, sonst flimmern beide ineinander
                         if c.kerb[side] > 0 && x < r.kerbs[c.kerb[side] as usize - 1].desc.width + 0.1 {
                             p.y = c.p.y - sign * (c.half + x) * c.bank - 0.06 - 0.035 * x;
                         }
@@ -171,7 +157,6 @@ impl Maker<'_> {
                     })
                     .collect();
                 row[0].y -= 0.004;
-                // Schürze: verschwindet im Gelände
                 let out = c.right() * sign;
                 row.push(row[PARTS - 1] + Vec3::new(out.x * 0.7, -0.6, out.y * 0.7));
                 if let Some((before, from)) = last.take() {
@@ -195,7 +180,6 @@ impl Maker<'_> {
             let slot = r.patches.iter().find(on).map_or("verge".into(), |p| format!("surface:{}", p.surface));
             let n = (b[k] - a[k]).cross(a[k + 1] - a[k]).normalize_or(Vec3::Y);
             let n = if n.y < 0.0 { -n } else { n };
-            // Wo die Schürze aus dem Gelände schaut, soll sie nicht als dunkler Spalt auffallen
             let n = if k + 2 == a.len() { up } else { n };
             up = n;
             let p = self.piece(&slot);
@@ -246,7 +230,6 @@ impl Maker<'_> {
             }
         }
     }
-    /// Start und Ziel im Schachbrett und die Plätze der Aufstellung
     fn start(&mut self) {
         let r = self.r;
         let mut flat = |s: f32, t: f32, l: f32, w: f32| {
@@ -269,14 +252,12 @@ impl Maker<'_> {
         }
         for k in 0..r.desc.grid.slots {
             let (s, t) = r.slot(k);
-            // Klammer vor dem Platz
             flat(s, t - 1.25, 0.12, 2.5);
             flat(s - 0.9, t - 1.25, 0.9, 0.12);
             flat(s - 0.9, t + 1.13, 0.9, 0.12);
         }
     }
 }
-/// Anteil nackter Erde neben dem Asphalt: ein schmaler, unruhiger Saum, breiter dort, wo die Ideallinie den Rand streift
 fn worn(r: &Road, line: &Line, side: usize, s: f32, p: Vec2) -> f32 {
     let s = if r.desc.closed && s >= r.len { 0.0 } else { s };
     let (c, sign) = (r.at(s), if side == 0 { -1.0 } else { 1.0 });

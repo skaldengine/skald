@@ -1,5 +1,3 @@
-//! Hindernisse: Was dahinter liegt, kommt gedämpft durch die Wand und gebeugt um die Ecke. Der Weg um die Ecke wird
-//! aus den Wegen der Raumstrahlen gefunden, straffgezogen und gemerkt, bis er nicht mehr frei ist.
 use super::{
     Acoustics, HZ,
     portal::passes,
@@ -10,27 +8,20 @@ use glam::Vec3;
 use skald_sound::SPEED;
 
 const CORNERS: usize = 4;
-/// dB je Zehnerschritt im Schatten einer Ecke, im Freien wären es 10. Um mehrere Ecken bleibt nur Dumpfes
 const SHADE: [f32; 3] = [5.0, 6.5, 8.5];
 
-/// Gemerkter Weg um Ecken, vom Ohr zur Quelle
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Route {
     at: [Vec3; CORNERS],
     n: usize,
     turn: u32,
-    /// Anteil der Strahlen, die zuletzt direkt durchkamen
     seen: f32,
     begun: bool,
 }
-/// So kommt eine Quelle beim Hörer an, ohne die Abnahme mit der Entfernung
 #[derive(Clone, Copy, Debug)]
 pub struct Heard {
-    /// Geradeaus: tief, mittel, hoch
     pub direct: [f32; 3],
-    /// Um Ecken: Dämpfung, Länge, Richtung vom Ohr weg
     pub around: Option<([f32; 3], f32, Vec3)>,
-    /// 0 = frei, 1 = ganz verdeckt
     pub hidden: f32,
 }
 impl Default for Heard {
@@ -42,11 +33,9 @@ impl Default for Heard {
 struct See<'a> {
     w: &'a World,
     h: Option<&'a Height>,
-    /// Quelle, ihr eigener Körper und wie nah an ihr ein Hindernis nicht zählt
     src: Vec3,
     own: u32,
     near: f32,
-    /// Wege, die von diesem Ohr aus verfolgt wurden
     chains: &'a [Chain],
 }
 impl See<'_> {
@@ -60,7 +49,6 @@ impl See<'_> {
         Acoustics::cast(self.w, self.h, a, d, l)
             .is_none_or(|x| x.dist > l - near || (self.own != 0 && x.entity == self.own))
     }
-    /// Durch eine Ritze zwischen zwei Balken passt ein Strahl, aber kaum Schall: Auf einer von zwei Seiten muss Platz sein
     fn roomy(&self, a: Vec3, b: Vec3) -> bool {
         let d = (b - a).normalize_or(Vec3::Z);
         let x = d.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
@@ -74,8 +62,6 @@ impl See<'_> {
     }
 }
 impl Acoustics {
-    /// `by`: ein anderer Spieler an diesem Bildschirm und sein Ohr, sonst der erste. `own`: Ding, von dem der Klang
-    /// kommt (0 = keins), `size`: seine Größe
     pub fn hear(&self, w: &World, by: Option<(usize, Vec3)>, src: Vec3, own: u32, size: f32, r: &mut Route) -> Heard {
         let place = self.near(by.map_or(0, |b| b.0));
         let ear = by.map_or(place.ear, |b| b.1);
@@ -84,13 +70,11 @@ impl Acoustics {
         r.turn = r.turn.wrapping_add(1);
         let mut rng = Rng(r.turn as u64);
         let mut some = || (rng.f() - 0.5) * size.clamp(0.4, 4.0);
-        // Wer verdeckt war, wird durch eine Ritze nicht plötzlich hell
         let open = |s: See, to: Vec3| s.free(ear, to) && (r.seen > 0.99 || s.roomy(ear, to));
         let clear = open(see, src) as u8 as f32;
         let beside = src + Vec3::new(some(), some() * 0.6, some());
         let edge = open(See { src: beside, ..see }, beside) as u8 as f32;
         let now = clear * 0.7 + edge * 0.3;
-        // An der Kante wird es nach und nach dumpf, nicht mit einem Schlag
         r.seen = if r.begun { r.seen + (now - r.seen) * 0.22 } else { clear };
         r.begun = true;
         let doors = passes(&self.portals, ear, src);
@@ -108,7 +92,6 @@ impl Acoustics {
         let around = (r.n > 0).then(|| self.bent(ear, src, r)).filter(|a| a.0[0] > direct[0] * 0.3);
         Heard { direct, around, hidden: 1.0 - r.seen }
     }
-    /// Durch die Wand: Massegesetz, die Dicke aus zwei Strahlen von beiden Seiten
     fn through(&self, w: &World, h: Option<&Height>, a: Vec3, b: Vec3, own: u32) -> [f32; 3] {
         let d = b - a;
         let l = d.length();
@@ -119,7 +102,6 @@ impl Acoustics {
         let mass = self.surfaces.get(s as usize).density * thick;
         HZ.map(|hz| skald_sound::gain(-(20.0 * (mass * hz).log10() - 47.0).clamp(0.0, 80.0)))
     }
-    /// Den gemerkten Weg prüfen und straffen oder einen neuen suchen
     fn search(&self, s: &See, ear: Vec3, r: &mut Route) {
         if r.n > 0 {
             let p = |i: usize| {
@@ -140,7 +122,6 @@ impl Acoustics {
                 r.n = 0;
             }
         }
-        // Erst die Türen, dann die Wege der letzten Raumstrahlen
         let tries = if r.n > 0 { 1 } else { 4 };
         for k in 0..tries {
             let n = r.turn.wrapping_mul(4).wrapping_add(k);
@@ -169,7 +150,6 @@ impl Acoustics {
             (r.at[0], r.n) = (p, 1);
             return Some(r);
         }
-        // Die Tür selbst liegt um die Ecke
         let c = s.chains.get(n.wrapping_mul(7919) as usize % s.chains.len().max(1))?;
         let b = c.hits().first()?;
         let q = c.from.lerp(b.pos, 0.85);
@@ -194,7 +174,6 @@ impl Acoustics {
         }
         None
     }
-    /// Überflüssige Ecken weglassen, dann jede Ecke so nah wie möglich an die gerade Linie ziehen
     fn pull(&self, s: &See, ear: Vec3, r: &mut Route) {
         let mut i = 0;
         while i < r.n && r.n > 1 {
@@ -225,7 +204,6 @@ impl Acoustics {
             r.at[i] = q;
         }
     }
-    /// Beugung nach Maekawa: Je größer der Umweg gegen die Wellenlänge, desto leiser
     fn bent(&self, ear: Vec3, src: Vec3, r: &Route) -> ([f32; 3], f32, Vec3) {
         let mut loss = [0.0f32; 3];
         let (mut way, mut a) = (0.0, ear);
@@ -238,7 +216,6 @@ impl Acoustics {
             if i < r.n {
                 let c = if i + 1 < r.n { r.at[i + 1] } else { src };
                 let more = a.distance(b) + b.distance(c) - a.distance(c);
-                // In Gängen füllen Wände den Schatten auf, deshalb weniger als an einer Mauer im Freien
                 (0..3).for_each(|k| loss[k] += (SHADE[k] * (1.0 + 40.0 * more * HZ[k] / SPEED).log10()).min(28.0));
             }
             a = b;

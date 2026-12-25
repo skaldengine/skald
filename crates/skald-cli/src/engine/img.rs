@@ -1,4 +1,3 @@
-//! Aufgenommene Bilder: speichern, laden, verkleinern und als Bogen anordnen.
 use anyhow::{Context, Result};
 use std::path::Path;
 
@@ -15,7 +14,6 @@ impl Img {
             std::fs::create_dir_all(d)?;
         }
         let rgb: Vec<u8> = self.px.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
-        // Daneben schreiben und umbenennen: nie ein halbes Bild, und Hardlinks auf das alte bleiben unberührt
         let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
         let kind = image::ImageFormat::from_path(p).unwrap_or(image::ImageFormat::Png);
         image::save_buffer_with_format(&tmp, &rgb, self.w, self.h, image::ExtendedColorType::Rgb8, kind)
@@ -28,7 +26,6 @@ impl Img {
         let i = image::open(p).with_context(|| format!("{}", p.display()))?.to_rgba8();
         Ok(Self { w: i.width(), h: i.height(), px: i.into_raw() })
     }
-    /// Verkleinern um einen ganzen Faktor, gemittelt.
     pub fn half(&self, k: u32) -> Self {
         let k = k.max(1);
         let (w, h) = (self.w / k, self.h / k);
@@ -47,7 +44,6 @@ impl Img {
         }
         Self { w, h, px }
     }
-    /// Ausschnitt: links, oben, Breite, Höhe. Fehlt etwas, 640 × 400 aus der Mitte
     pub fn cut(&self, c: &[u32]) -> Self {
         let (w, h) = (c.get(2).map_or(640, |v| *v).min(self.w), c.get(3).map_or(400, |v| *v).min(self.h));
         let x = c.first().map_or((self.w - w) / 2, |v| *v).min(self.w - w);
@@ -58,7 +54,6 @@ impl Img {
         };
         Self { w, h, px: (0..h).flat_map(row).collect() }
     }
-    /// Mehrere Bilder als Raster mit `cols` Spalten.
     pub fn sheet(v: &[Img], cols: u32) -> Self {
         let (w, h, g) = (v[0].w, v[0].h, 6);
         let cols = cols.min(v.len() as u32).max(1);

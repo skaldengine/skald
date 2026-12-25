@@ -1,7 +1,3 @@
-"""Laborszene „effekte_schau“: ein Prüfgelände mit Zielen aus sechs Stoffen, Teerbahn, Schotter und einem Wagen.
--> tests/lab/models/effekte_{platz,ziel_stein,ziel_holz,ziel_stahl,ziel_glas,ziel_erde,wagen}.skraw
-python art/lab/effekte/gelaende.py"""
-
 import os, sys
 import numpy as np
 
@@ -62,7 +58,6 @@ def ziele():
     ]
     scheibe = q((0, 0.93, 0), (0.9, 0.77, 0.006), 0.002)
     schreibe("ziel_glas", teil("effekte_latte", zusammen(rahmen)), teil("effekte_scheibe", scheibe))
-    # Sandsäcke zählen als Erde
     saecke = []
     for reihe in range(5):
         for k in range(4):
@@ -77,7 +72,6 @@ def ziele():
 
 
 def wagen():
-    """Nur ein Klotz auf Rädern: Er soll Reifen, Auspuff und Funken tragen, nicht schön sein"""
     k = [
         quader((0, 0.52, 0), (0.86, 0.22, 2.05), 0.07),
         quader((0, 0.86, 0.25), (0.70, 0.22, 1.05), 0.12),

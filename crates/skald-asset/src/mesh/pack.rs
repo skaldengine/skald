@@ -1,4 +1,3 @@
-//! Richtungen platzsparend ablegen: Normalen und Tangenten auf ein Oktaeder gefaltet in 32 Bit.
 use glam::{Vec2, Vec3};
 
 pub fn oct_encode(n: Vec3) -> Vec2 {

@@ -1,31 +1,22 @@
-//! Bauplan einer schlaffen Figur: welche Knochen einen Körper bekommen, wie dick und schwer er ist und wie weit sich
-//! seine Gelenke biegen. Kommt von selbst aus dem Skelett, `[ragdoll]` in der Figurendatei ändert Einzelnes.
 use super::super::{math::FWD, rig::Rig};
 use super::{catch::NOD, desc::RagdollDesc};
 use anyhow::{Context, Result};
 use glam::{Mat3, Quat, Vec3};
 use std::collections::BTreeMap;
 
-/// Form in den Achsen des Knochens bei Größe 1
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Form {
     Capsule { a: Vec3, b: Vec3, r: f32 },
     Box { mid: Vec3, half: Vec3 },
 }
-/// Gelenk zum Elternteil. Kugel: x = Drehung um das Glied selbst, y und z kippen es. Scharnier: x klappt, y dreht.
 #[derive(Clone, Copy, Debug)]
 pub struct Socket {
-    /// Drehpunkt in den Achsen des Kindes und des Elternteils
     pub at: Vec3,
     pub on: Vec3,
-    /// Achsen des Gelenks am Kind und am Elternteil
     pub child: Quat,
     pub parent: Quat,
-    /// Bogenmaß
     pub limit: [[f32; 2]; 3],
-    /// Welche Achse das Glied verdreht, zur Seite kippt und beugt
     pub order: [usize; 3],
-    /// Haltung zum Abfangen eines Sturzes, relativ zum Elternteil
     pub brace: Quat,
 }
 #[derive(Clone, Debug)]
@@ -33,41 +24,31 @@ pub struct Part {
     pub bone: usize,
     pub parent: Option<usize>,
     pub form: Form,
-    /// Anteil am Gewicht der Figur
     pub mass: f32,
-    /// Kraft der Muskeln in Nm bei 80 kg
     pub power: f32,
     pub socket: Socket,
-    /// Gehört zum Rumpf: gibt bei einem Treffer an Arm oder Bein nicht nach
     pub trunk: bool,
 }
 #[derive(Clone, Debug, Default)]
 pub struct DollPlan {
-    /// Eltern stehen vor ihren Kindern, das erste Teil trägt alle anderen
     pub parts: Vec<Part>,
-    /// Knochen, in dessen Richtung der Kopf liegt
     pub head: usize,
-    /// Oberarm, Unterarm und Hand, links und rechts, wenn es ein Mensch ist
     pub arms: Option<[[usize; 3]; 2]>,
-    /// Kein Mensch: steht nicht mit den eingebauten Bewegungen auf
     pub free: bool,
 }
 
 fn deg(l: [f32; 2]) -> [f32; 2] {
     l.map(f32::to_radians)
 }
-/// Drehung mit x entlang `x` und z möglichst entlang `z`
 fn axes(x: Vec3, z: Vec3) -> Quat {
     let x = x.normalize();
     let y = z.cross(x).normalize_or(x.any_orthonormal_vector());
     Quat::from_mat3(&Mat3::from_cols(x, y, x.cross(y)))
 }
 
-/// Baut die Teile nacheinander auf
 struct Builder<'a> {
     rig: &'a Rig,
     u: f32,
-    /// Gemessene Dicke je Knochen, sonst Erfahrungswerte
     girth: &'a BTreeMap<usize, f32>,
     parts: Vec<Part>,
 }
@@ -86,10 +67,8 @@ impl Builder<'_> {
     fn on(&self, parent: usize, bone: usize, at: Vec3) -> Vec3 {
         self.off(self.parts[parent].bone, bone) + at
     }
-    /// Kugelgelenk: Ruherichtung `rest` und Mitte des Bereichs `mid`, `flat` ist die Achse, um die z kippt
     fn ball(&self, parent: usize, bone: usize, at: Vec3, dir: [Vec3; 3], limit: [[f32; 2]; 3], brace: Vec3) -> Socket {
         let [rest, mid, flat] = dir;
-        // Aus der Ruherichtung auf kürzestem Weg in die Mitte, sonst verdreht sich das Glied
         let parent_axes = axes(mid, flat);
         let child = Quat::from_rotation_arc(rest.normalize(), mid.normalize()).inverse() * parent_axes;
         let brace = Quat::from_rotation_arc(rest.normalize(), brace.normalize());
@@ -103,7 +82,6 @@ impl Builder<'_> {
             brace,
         }
     }
-    /// Scharnier: `dir` klappt nach `to`
     fn hinge(&self, parent: usize, bone: usize, dir: Vec3, to: Vec3, limit: [[f32; 2]; 3], brace: f32) -> Socket {
         let x = dir.cross(to).normalize_or(Vec3::X);
         let q = axes(x, dir.cross(x));
@@ -131,7 +109,6 @@ impl Builder<'_> {
             let by = Quat::from_rotation_x(-by.to_radians()) * Vec3::Y;
             s.ball(p, b, at, [Vec3::Y, Vec3::Y, Vec3::X], l, by)
         };
-        // Kippen um y neigt zur Seite, um z nach vorne und hinten
         let j = bend(self, hips, si, Vec3::ZERO, [[-20.0, 20.0], [-16.0, 16.0], [-34.0, 14.0]], 10.0);
         let up = self.off(si, ci) * 0.5;
         let (r, w) = (self.thick(si, 0.105), Vec3::X * 0.045 * u);
@@ -171,7 +148,6 @@ impl Builder<'_> {
         let l = self.rig.leg[k].clone();
         let (s, u) = (if k == 0 { -1.0 } else { 1.0 }, self.u);
         let (d0, d1) = (self.off(l.a, l.b), self.off(l.b, l.c));
-        // Mitte des Bereichs halb nach vorne angehoben: gestreckt bis 18° nach hinten, vorne bis 112°
         let mid = Vec3::new(s * 0.12, -0.68, -0.73);
         let limit = [[-32.0, 32.0], [-34.0, 34.0], [-65.0, 65.0]];
         let brace = Vec3::new(s * 0.1, -0.86, -0.5);
@@ -186,7 +162,6 @@ impl Builder<'_> {
         let (mid, half) = (down + FWD * 0.055 * u, Vec3::new(0.042 * u, self.rig.ankle * 0.5, 0.122 * u));
         self.add(l.c, Some(shin), Form::Box { mid, half }, 0.015, 70.0, j);
     }
-    /// Beliebiges Skelett: jeder Knochen, der lang genug ist, wird eine Kapsel an einem steifen Kugelgelenk.
     fn tree(&mut self, skip: &[usize]) {
         let n = self.rig.bind.len();
         let (lo, hi) = self.rig.bind.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
@@ -204,7 +179,6 @@ impl Builder<'_> {
             let above = usize::try_from(self.rig.parent[b]).ok().and_then(|p| part[p]);
             part[b] = above;
             let d = reach[b];
-            // Kurze Stücke gehören zu ihrem Elternteil, nur eines muss am Anfang stehen
             if skip.contains(&b) || (d.length() < short && !self.parts.is_empty()) {
                 continue;
             }
@@ -233,7 +207,6 @@ impl Builder<'_> {
 }
 
 impl DollPlan {
-    /// `girth`: Dicke der Figur um jeden Knochen, gemessen am Netz
     pub fn new(rig: &Rig, d: &RagdollDesc, girth: &BTreeMap<usize, f32>) -> Result<Self> {
         let mut b = Builder { rig, u: rig.unit(), girth, parts: vec![] };
         let wild = rig.free.as_ref().map(|f| (&f.hair, f.body.first().copied()));
@@ -254,7 +227,6 @@ impl DollPlan {
         p.change(rig, d)?;
         Ok(p)
     }
-    /// Was die Figurendatei anders haben will
     fn change(&mut self, rig: &Rig, d: &RagdollDesc) -> Result<()> {
         for (name, c) in &d.part {
             let k = rig.bone(name).and_then(|b| self.parts.iter().position(|p| p.bone == b));

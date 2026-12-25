@@ -1,10 +1,7 @@
-//! Eine Figur samt allem, was sie sich über Orte gemerkt hat, an eine andere Stelle der Welt setzen, ohne Ruck.
 use super::Animator;
 use glam::{Mat4, Quat, Vec3};
 
-/// Knochen aus [`Animator::skin`] verschieben
 pub fn shift_bone(b: &mut [[f32; 4]; 3], by: Vec3) {
-    // Duale Quaternion: der zweite Teil ist die halbe Verschiebung mal Drehung
     let d = Quat::from_xyzw(by.x, by.y, by.z, 0.0) * Quat::from_array(b[0]);
     b[1].iter_mut().zip(d.to_array()).for_each(|(a, d)| *a += d * 0.5);
 }

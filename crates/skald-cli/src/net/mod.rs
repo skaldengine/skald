@@ -1,5 +1,3 @@
-//! Zusammen spielen auf der Kommandozeile: Server ohne Bild, Verzeichnis und Probeläufe an einer schlechten Leitung.
-//! Was davon auch ohne diese Engine auf einem gemieteten Rechner läuft, steht in `skald-server`.
 mod find;
 mod line;
 mod serve;
@@ -15,19 +13,22 @@ use skald_server::open;
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// A server and players in one process over a simulated bad line, faster than real time and the same every time
+    #[command(
+        about = "A server and players in one process over a simulated bad line, faster than real time and the same every time"
+    )]
     Sim(sim::Opts),
-    /// The connection of the running dev mode: ping, loss, bytes, corrections
+    #[command(about = "The connection of the running dev mode: ping, loss, bytes, corrections")]
     Stats,
-    /// Look for open games in the local network and in the directory named in net.toml
+    #[command(about = "Look for open games in the local network and in the directory named in net.toml")]
     Find {
-        /// Seconds to wait for answers
-        #[arg(long, default_value_t = 3.0)]
+        #[arg(long, default_value_t = 3.0, help = "Seconds to wait for answers")]
         seconds: f32,
     },
-    /// Run a relay: it brings players together whose routers let nobody in, for rooms with a code instead of an address
+    #[command(
+        about = "Run a relay: it brings players together whose routers let nobody in, for rooms with a code instead of an address"
+    )]
     Relay(serve::Relay),
-    /// Hand out a ticket for a server that was started with --tokens
+    #[command(about = "Hand out a ticket for a server that was started with --tokens")]
     Token(token::Opts),
 }
 pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {

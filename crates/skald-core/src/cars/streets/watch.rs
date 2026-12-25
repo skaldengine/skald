@@ -1,19 +1,14 @@
-//! Wer zusieht, und was sonst noch auf den Straßen ist.
 use super::{How, Streets};
 use crate::world::{CHAR, World};
 use glam::Vec3;
 use skald_drive::street::{NONE, Thing};
 
-/// Leute, die weiter weg sind, kümmern keinen, m
 const PEOPLE: f32 = 60.0;
 
-/// Der Nächste davon, m
 pub(super) fn far(eyes: &[Vec3], p: Vec3) -> f32 {
     eyes.iter().map(|e| e.distance_squared(p)).fold(f32::MAX, f32::min).sqrt()
 }
 impl Streets {
-    /// Von hier aus wird gemessen, wie genau ein Auto sein muss: Kameras, Mitspieler, und jedes Auto, das selbst fährt.
-    /// In einer Runde, die alle gleich rechnen, zählen keine Kameras: Die stehen bei jedem woanders
     pub(super) fn watchers(&self, w: &World) -> Vec<Vec3> {
         let mut out: Vec<Vec3> = if w.base.is_some() {
             w.entities.of(CHAR).map(|e| e.pos).collect()
@@ -31,15 +26,12 @@ impl Streets {
         out.extend(cars.map(|(_, v)| v.car.origin()));
         out
     }
-    /// Dinge der eigenen Autos mit ihrer Nummer im Verkehr, geordnet
     fn mine(&self) -> Vec<(u32, usize)> {
         let mut out: Vec<(u32, usize)> = self.near().map(|(i, id)| (id, i)).collect();
         out.sort_unstable();
         out
     }
-    /// Andere Autos, freie Autos aus dem Verkehr und Leute
     pub(super) fn things(&mut self, w: &mut World, eyes: &[Vec3]) -> Vec<Thing> {
-        // Wer in eines einsteigt, dem gehört es
         let mounts = w.entities.of(CHAR).filter_map(|e| Some(e.char.as_ref()?.mount.as_ref()?.on));
         let sat: Vec<u32> =
             mounts.filter(|on| self.seen.iter().any(|s| s.how == How::Near && s.thing == *on)).collect();

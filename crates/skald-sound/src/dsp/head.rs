@@ -1,5 +1,3 @@
-//! Hören mit zwei Ohren: gemessene Filter eines Kunstkopfs, getrennt in Laufzeit und Klangfarbe.
-//! Die Tabelle rechnet `art/hrtf.py` aus der SADIE-II-Datenbank (Apache-2.0, University of York).
 use super::{TAPS, convolve, hermite};
 use crate::BLOCK;
 use glam::Vec3;
@@ -12,11 +10,9 @@ pub struct Head {
     az: usize,
     el: usize,
     low: f32,
-    /// Laufzeit zum linken Ohr in Abtastungen und sein Filter, je Richtung
     delay: Vec<f32>,
     filter: Vec<[f32; TAPS]>,
 }
-/// Filter und Laufzeiten für eine Richtung, links und rechts
 #[derive(Clone, PartialEq)]
 pub struct Ears {
     h: [[f32; TAPS]; 2],
@@ -44,14 +40,12 @@ impl Head {
             filter: (0..k).map(|i| std::array::from_fn(|t| tap(i * TAPS + t))).collect(),
         })
     }
-    /// `dir` aus Sicht des Kopfes: x = rechts, y = oben, -z = vorn
     pub fn ears(&self, dir: Vec3) -> Ears {
         let d = dir.normalize_or(Vec3::NEG_Z);
         let (az, el) = ((-d.x).atan2(-d.z).to_degrees(), d.y.clamp(-1.0, 1.0).asin().to_degrees());
         let (l, r) = (self.one(az, el), self.one(-az, el));
         Ears { h: [l.0, r.0], d: [l.1, r.1] }
     }
-    /// Ein Ohr, gemischt aus den vier nächsten Messungen
     fn one(&self, az: f32, el: f32) -> ([f32; TAPS], f32) {
         let a = az.rem_euclid(360.0) / 360.0 * self.az as f32;
         let e = ((el - self.low) / 15.0).clamp(0.0, self.el as f32 - 1.001);
@@ -68,12 +62,9 @@ impl Head {
     }
 }
 
-/// Vorgeschichte: Filterlänge, längste Laufzeit und Rand
 const PRE: usize = TAPS + 48;
-/// So oft im Block wandert der Filter ein Stück weiter
 const PART: usize = 64;
 
-/// Eine Quelle auf dem Weg zu beiden Ohren
 pub struct Binaural {
     line: [f32; PRE + BLOCK],
     now: Option<(Vec3, Ears)>,
@@ -84,12 +75,10 @@ impl Default for Binaural {
     }
 }
 impl Binaural {
-    /// Addiert `x` aus der Richtung `dir` auf beide Ohren
     pub fn run(&mut self, x: &[f32], dir: Vec3, out: [&mut [f32]; 2]) {
         let n = x.len();
         self.line[PRE..PRE + n].copy_from_slice(x);
         let old = self.now.take();
-        // Unter einem halben Grad hört niemand einen Unterschied
         let same = old.as_ref().is_some_and(|(d, _)| d.dot(dir) > 0.99996);
         let now = if same { old.clone().unwrap() } else { (dir, Head::get().ears(dir)) };
         let from = old.map_or_else(|| now.1.clone(), |o| o.1);
@@ -111,12 +100,10 @@ impl Binaural {
         self.now = Some(now);
         self.line.copy_within(n..n + PRE, 0);
     }
-    /// Verspätete Fassung für ein Ohr, die Verspätung wandert im Block von `a` nach `b`
     fn shifted(&self, d: &mut [f32], a: f32, b: f32, n: usize) {
         let step = (b - a) / n as f32;
         for (i, y) in d.iter_mut().enumerate() {
             let k = (i + 1).saturating_sub(TAPS - 1) as f32;
-            // Zwei Abtastungen Vorrat, denn die Kurve durch vier Punkte braucht auch die danach
             let at = (PRE + i - 1 - TAPS) as f32 - (a + step * k);
             let (j, t) = (at as usize, at.fract());
             let p = |o: usize| self.line.get(j + o - 1).copied().unwrap_or(0.0);
@@ -168,7 +155,6 @@ mod tests {
                 last = y;
             }
         }
-        // Der Ton selbst ändert sich je Schritt um höchstens 0,02 mal seine Lautstärke
         assert!(worst < 0.05, "{worst}");
     }
 }

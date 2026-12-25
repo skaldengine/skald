@@ -1,4 +1,3 @@
-//! Schneeflocken, Gischt, leuchtende Bänder und Teilchen über dem fertigen Bild.
 use super::{
     Ctx, compute::Compute, effects::Effects, fog::Fog, glass::Glass, pipes::veil, volumes::Volumes, water::Water,
     weather::Weather,
@@ -15,16 +14,12 @@ struct PartPush {
     f: u64,
     p: u64,
     depth: u32,
-    /// Siehe `Glass::side`
     pane: u32,
-    /// Licht je Zelle des Nebels: So steht auch Rauch im Schatten
     fog: u32,
     pad: u32,
 }
 
-/// Was die Teilchen von anderen Durchgängen brauchen
 type Air<'a> = (&'a Water, &'a Fog, &'a Glass, &'a Weather);
-/// Rauch, Teilchen und was Rechenschritte des Spiels bewegen
 type Smoke<'a> = (&'a Volumes, &'a Effects, &'a Compute);
 
 pub struct Particles {
@@ -39,7 +34,6 @@ impl Particles {
             ribbons: pl.add(veil("ribbons", file, ["ribbons_vs", "ribbons_fs"])),
         }
     }
-    /// Was hinter Glas fliegt, bevor das Glas sein Bild dahinter nimmt. Ohne Glas im Bild geschieht nichts
     pub fn behind(&self, cmd: &mut Cmd, x: &Ctx, air: Air, smoke: Smoke) {
         let falls = x.v.env.snowfall > 0.0 || x.v.air.gpu.on & AIR_WEATHER != 0 || air.0.is_wet();
         let any = falls || !x.v.ribbons.is_empty() || smoke.0.any() || smoke.1.any() || smoke.2.has_specks(x);

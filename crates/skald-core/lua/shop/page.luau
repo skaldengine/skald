@@ -1,4 +1,3 @@
--- Beim Händler: links seine Ware, rechts, was man ihm verkaufen kann. Bestätigen handelt, bei mehreren mit Frage.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local goods = require("skald/bag/pieces")

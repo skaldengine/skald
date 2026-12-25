@@ -1,5 +1,3 @@
--- Erfahrung und Stufen, beschrieben in experience.toml. level.gain(40) gibt Erfahrung, jede Stufe gibt Punkte für
--- skald/skills und was unter [[gift]] steht. Stand in store._level: { at = stufe, xp = seit dieser Stufe }
 local logic = require("skald/logic")
 local whose = require("skald/whose")
 local V = { rules = _story("levels"), shown = false }
@@ -7,10 +5,8 @@ local rules = V.rules
 local state, set = whose.each("_level", function(saved) return saved or { at = 1, xp = 0 } end)
 V.state, V.set = state, set
 
--- Erfahrung, die Stufe n + 1 kostet
 function V.cost(n) return math.floor(rules.first * rules.grow ^ (n - 1) + 0.5) end
 function V.now() return state().at end
--- Seit der letzten Stufe, und wie viel bis zur nächsten. Auf der höchsten ist beides 0
 function V.xp()
     local s = state()
     if s.at >= rules.most then return 0, 0 end
@@ -20,7 +16,6 @@ function V.share()
     local a, b = V.xp()
     return if b > 0 then a / b else 1
 end
--- Was diese Stufe bringt, als Satz aus experience.toml
 function V.gift(at)
     for _, g in rules.gift do
         if g.level == at and g.text ~= "" then return tr("level." .. at, nil, g.text) end
@@ -40,7 +35,6 @@ function V.gain(n)
     if s.at >= rules.most then s.xp = 0 end
     state(true)
     emit("xp", { change = n, level = s.at, whose = whose.now })
-    -- Erst wenn der Stand geschrieben ist: Ein Geschenk darf selbst wieder Erfahrung geben
     for _, at in ups do
         if rules.points > 0 and #_story("skill") > 0 then require("skald/skills").points(rules.points) end
         for _, g in rules.gift do
@@ -49,7 +43,6 @@ function V.gain(n)
         emit("level", { level = at, text = V.gift(at), whose = whose.now })
     end
 end
--- Was der Server schickt: dieselben Meldungen, als wäre es hier geschehen
 function V.take(s)
     local was = state()
     set("", s)
@@ -60,7 +53,6 @@ end
 logic.add("level", V.now)
 logic.add("xp", V.gain)
 
--- Balken unten: erscheint, wenn Erfahrung dazukommt, und immer mit level.shown = true
 local U = require("skald/ui")
 local M = require("skald/motion")
 local last, up = -99, nil

@@ -1,4 +1,3 @@
-//! `settings`: Einstellungen des Spielers im laufenden Spiel zeigen, ändern und zurücksetzen.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -62,10 +61,8 @@ fn run(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         None => Ok(list(&desk, key)),
     }
 }
-/// Alle Tasten einer Handlung ersetzen
 fn bind(s: &mut Session, d: Device, action: &str, keys: &[String]) -> Result<()> {
     let n = d.name();
-    // Erst alle weg, dann die neuen der Reihe nach
     let mut code = format!("for _ = 1, 9 do settings:unbind({action:?}, {n:?}, 1) end");
     for (k, key) in keys.iter().filter(|k| !k.is_empty()).enumerate() {
         code += &format!(" settings:bind({action:?}, {n:?}, {}, {key:?})", k + 1);

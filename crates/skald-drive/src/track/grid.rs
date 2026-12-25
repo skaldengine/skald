@@ -1,9 +1,7 @@
-//! Welcher Teil der Straße liegt in der Nähe? Ein Gitter über der Karte zeigt auf die Stationen.
 use super::road::{Place, Road};
 use glam::{Vec2, Vec3};
 
 const CELL: f32 = 12.0;
-/// Jede vierte Station genügt: dazwischen wird gerechnet
 const EACH: usize = 4;
 
 #[derive(Clone, Debug, Default)]
@@ -55,8 +53,6 @@ impl Grid {
     }
 }
 impl Road {
-    /// Lot auf die Mittellinie, von der nächsten Station aus. Innen in engen Kurven springt das Newton-Verfahren hin und
-    /// her, deshalb bleibt es zwischen den Nachbarn
     fn drop(&self, p: Vec2, mut s: f32) -> Place {
         let near = EACH as f32 * self.step;
         let (mut low, mut high) = (s - near * 1.5, s + near * 1.5);
@@ -83,13 +79,11 @@ impl Road {
         let c = self.at(s);
         Place { s, t: (p - Vec2::new(c.p.x, c.p.z)).dot(c.right()) }
     }
-    /// Dasselbe, wenn `s` vom letzten Mal schon fast stimmt. Führt das Lot von dort zu weit weg, wird neu gesucht
     pub fn place_near(&self, p: Vec3, s: f32) -> Option<Place> {
         let at = self.drop(Vec2::new(p.x, p.z), s);
         let open = self.desc.closed || (at.s > 0.0 && at.s < self.len);
         if open && self.gap(s, at.s).abs() < EACH as f32 * self.step { Some(at) } else { self.place(p) }
     }
-    /// Nächster Teil der Straße. Wo zwei übereinander liegen, entscheidet die Höhe
     pub fn place(&self, p: Vec3) -> Option<Place> {
         let q = Vec2::new(p.x, p.z);
         let far = |i: u16| {
@@ -100,7 +94,6 @@ impl Road {
         let best = self.grid.near(p.x, p.z).iter().min_by(|a, b| far(**a).total_cmp(&far(**b)))?;
         let at = self.drop(q, *best as f32 * EACH as f32 * self.step);
         if !self.desc.closed && (at.s <= 0.0 || at.s >= self.len) {
-            // Vor dem Anfang und hinter dem Ende einer Etappe
             let c = self.at(at.s);
             if (q - Vec2::new(c.p.x, c.p.z)).dot(c.t).abs() > 0.05 {
                 return None;
@@ -108,7 +101,6 @@ impl Road {
         }
         Some(at)
     }
-    /// Alle Teile der Straße um eine Stelle, die nicht aneinander hängen
     pub(super) fn places(&self, x: f32, z: f32) -> Vec<Place> {
         let q = Vec2::new(x, z);
         let far = |i: u16| {
@@ -122,7 +114,6 @@ impl Road {
             let s = i as f32 * EACH as f32 * self.step;
             if out.iter().all(|o| self.gap(o.s, s).abs() > 45.0) {
                 let at = self.drop(q, s);
-                // Außen an einer Kurve sind weitere Stationen nah, ohne dass es dort noch ein Lot gibt
                 let c = self.at(at.s);
                 if out.is_empty() || (q - Vec2::new(c.p.x, c.p.z)).dot(c.t).abs() < 0.3 {
                     out.push(at);

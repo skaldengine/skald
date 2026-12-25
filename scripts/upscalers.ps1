@@ -1,6 +1,3 @@
-# Sagt, welche fremden Hochskalierer hier liegen, wo es die fehlenden gibt und unter welcher Lizenz (Windows).
-# Laedt nichts herunter und stimmt keiner Lizenz zu: Beides muss ein Mensch tun.
-# Aufruf: powershell -ExecutionPolicy Bypass -File scripts/upscalers.ps1
 $root = Split-Path $PSScriptRoot -Parent
 $goal = Join-Path $root "tools\upscalers"
 $near = Join-Path $root "target\release"

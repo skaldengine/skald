@@ -1,4 +1,3 @@
-//! Bauwerke: kleine Pläne aus der Datei, verstreut über ihre Gegenden, jedes in eine der vier Richtungen gedreht.
 use super::{Grid, Maker};
 use crate::{
     cell::{AIR, Cell},
@@ -8,13 +7,10 @@ use crate::{
 };
 use glam::{IVec2, IVec3};
 
-/// So tief wird unter einem Haus am Hang aufgefüllt
 const FOOT: i32 = 10;
 
 pub struct Build {
-    /// Breite, Schichten, Tiefe
     size: IVec3,
-    /// `None`: lässt stehen, was da ist
     cells: Vec<Option<Cell>>,
     every: i32,
     biomes: Vec<bool>,
@@ -50,14 +46,12 @@ impl Build {
             foot: stock.or_air(&b.foot),
         }
     }
-    /// So viele Blöcke ragt es höchstens über den Boden
     pub fn tall(&self) -> i32 {
         if self.depth.is_some() { 0 } else { self.size.y - self.sunk }
     }
     fn get(&self, p: IVec3) -> Option<Cell> {
         self.cells[(p.x + p.z * self.size.x + p.y * self.size.x * self.size.z) as usize]
     }
-    /// So liegt dieser Block, wenn das Ganze `turn` Vierteldrehungen macht
     fn turned(&self, p: IVec3, turn: i32) -> IVec3 {
         let (w, d) = (self.size.x - 1, self.size.z - 1);
         match turn {
@@ -85,7 +79,6 @@ impl Build {
     }
 }
 impl Maker {
-    /// Wo dieses Bauwerk in diesem Feld steht: untere Ecke und Drehung
     fn site(&self, k: usize, b: &Build, field: IVec2) -> Option<(IVec3, i32)> {
         let mut dice = Dice::new(IVec3::new(field.x, k as i32, field.y), self.seed ^ 0x91);
         let room = (b.every - check::BUILD as i32).max(1);
@@ -98,7 +91,6 @@ impl Maker {
         }
         let y = match b.depth {
             Some([a, z]) => c.y - dice.between(a.min(z), a.max(z)) - b.size.y,
-            // Nicht im Wasser
             None if c.y < self.desc.sea => return None,
             None => c.y + 1 - b.sunk,
         };
@@ -123,7 +115,6 @@ impl Maker {
             }
         }
     }
-    /// Bauwerke, deren Mitte in diesem Umkreis liegt: Name, Mitte auf dem Boden
     pub fn builds_near(&self, at: IVec3, reach: i32) -> Vec<(&str, IVec3)> {
         let mut out: Vec<(&str, IVec3)> = self
             .sites(at - reach, at + reach)

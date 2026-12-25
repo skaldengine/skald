@@ -1,7 +1,5 @@
--- Beine eines Testspielers: Wege auf dem Netz, Ausweichen im Kampf, Springen, wenn er hängt.
 local L = {}
 
--- Woanders hin. Der Weg wird höchstens alle halbe Sekunde neu gesucht, ein weiter zu einem festen Ziel seltener
 function L.go(b, pos, o)
     o = o or {}
     local same = b.to and dist(b.to, pos) < 0.8 and math.abs(b.to.y - pos.y) < 1.5
@@ -17,8 +15,6 @@ function L.halt(b)
     b.to, b.path, b.at = nil, {}, 1
 end
 function L.there(b) return b.to == nil or b.path[b.at] == nil end
--- Rennt er nur noch? Rennen geht bloß nach vorn: Wer sich nach jedem Verfolger umdreht, kommt rückwärts nicht davon.
--- Steht einer auf dem Weg, wehrt er sich
 function L.bolts(b)
     if b.mode ~= "goal" or not b.goal or not b.goal.run or L.there(b) then return false end
     if not b.sees or not b.way then return true end
@@ -39,7 +35,6 @@ local function follow(b, dt)
         b.to = nil
         return nil
     end
-    -- Hängt er? Erst springen, dann neu suchen
     if vector.magnitude(flat(e.vel)) < 0.5 then b.stuck += dt else b.stuck = math.max(0, b.stuck - dt * 2) end
     if b.stuck > 0.5 then b.jump = 0.1 end
     if b.stuck > 1.2 then
@@ -52,7 +47,6 @@ local function follow(b, dt)
     b.way = yaw_to(e.pos, p)
     return dir_of(b.way)
 end
--- Ist da Platz zum Ausweichen? Sonst zur anderen Seite
 local function room(b, dir)
     local e = b.e
     if nav.ready then
@@ -85,8 +79,6 @@ local function dance(b, dt)
     return dir
 end
 
--- Wo alle stehen, einmal je Schritt für alle Testspieler zusammen: Fragte jeder selbst, wären es bei 32 tausend Fragen
--- an die Engine, sechzigmal in der Sekunde
 local crowd, asked = {}, nil
 local function around()
     if asked == time.now then return crowd end
@@ -106,7 +98,6 @@ function L.step(b, c, dt)
         b.dodge -= dt
         dir = dir_of(b.yaw - 90) * b.side
     end
-    -- Freunde nicht anrempeln
     local here = flat(e.pos)
     for _, m in around() do
         local d = here - m.pos
@@ -118,7 +109,6 @@ function L.step(b, c, dt)
         if n > 1 then dir = dir / n end
         c.y, c.x = vector.dot(dir, dir_of(c.yaw)), vector.dot(dir, dir_of(c.yaw - 90))
     end
-    -- Wer etwas trägt, rennt damit auch unter Feuer, solange ihm keiner im Weg steht
     local loose = b.s.carries ~= nil and b.foe and dist(b.foe.e.pos, e.pos) > 9
     c.run = b.run and b.mode ~= "fight" and (b.bolts or loose or not b.sees)
     b.jump = math.max(0, b.jump - dt)

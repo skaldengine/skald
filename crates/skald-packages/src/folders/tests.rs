@@ -65,7 +65,7 @@ fn two_packages_with_the_same_folder_are_named() {
 #[test]
 fn mistakes_in_the_form_are_named() {
     for (text, says) in [
-        ("[lamps]\ntitel = 1", "titel"),
+        ("[lamps]\ntitel = 1", "title"),
         ("[lamps.keys]\na = 1", "a is described by a table"),
         ("[lamps.keys]\na = {}", "write default"),
         ("[lamps.keys]\na = { type = \"nummer\" }", "Possible: number, text"),

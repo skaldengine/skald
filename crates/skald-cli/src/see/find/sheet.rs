@@ -1,4 +1,3 @@
-//! Zu jedem Befund ein kleines Bild: ein Ausschnitt, wenn er im Bild liegt, sonst eine eigene Aufnahme des Dings.
 use super::Finding;
 use crate::{
     engine::{Engine, Eye, Img},
@@ -6,13 +5,10 @@ use crate::{
 };
 use anyhow::Result;
 
-/// So viele Bilder stehen höchstens auf dem Bogen
 pub const MOST: usize = 12;
-/// Größe eines Bildes
 const W: u32 = 480;
 const H: u32 = 270;
 
-/// `frame`: Ansicht, die ein Ding ins Bild setzt
 pub fn sheet(
     e: &mut Engine,
     s: &Scan,
@@ -32,17 +28,14 @@ pub fn sheet(
             _ => crop(s, [0, 0, s.seen.w - 1, s.seen.h - 1]),
         };
         let mut img = img;
-        // Nummer wie in der Liste
         draw::tag(&mut img, 0, 0, 5, &(i + 1).to_string(), [255, 220, 90]);
         pics.push(img);
     }
     Ok(Img::sheet(&pics, 4.min(pics.len().max(1) as u32)))
 }
-/// Ausschnitt mit Umgebung, der Befund selbst umrandet
 fn crop(s: &Scan, r: [u32; 4]) -> Img {
     let [w, h] = [s.seen.w as f32, s.seen.h as f32];
     let [x0, y0, x1, y1] = [r[0] as f32 / w, r[1] as f32 / h, (r[2] + 1) as f32 / w, (r[3] + 1) as f32 / h];
-    // Gleiches Seitenverhältnis wie das Bild, mindestens ein Sechstel davon
     let size = ((x1 - x0).max(y1 - y0) * 1.5).clamp(1.0 / 6.0, 1.0);
     let at = |a: f32, b: f32| ((a + b - size) * 0.5).clamp(0.0, 1.0 - size);
     let (x, y) = (at(x0, x1), at(y0, y1));
@@ -52,7 +45,6 @@ fn crop(s: &Scan, r: [u32; 4]) -> Img {
     draw::frame(&mut out, [a, b, c, d], [255, 60, 40]);
     out
 }
-/// Teil eines Bildes (Anteile: links, oben, Breite, Höhe) in der Größe des Bogens
 fn fit(i: &Img, [x, y, w, h]: [f32; 4]) -> Img {
     let mut px = Vec::with_capacity((W * H * 4) as usize);
     let from = |k: u32, n: u32, o: f32, len: f32, size: u32| {

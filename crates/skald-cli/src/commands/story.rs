@@ -1,4 +1,3 @@
-//! `story`: was in der Geschichte gerade gilt, an einem Ort.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -15,7 +14,6 @@ pub const STORY: Command = Command::new(
 );
 
 fn story(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
-    // Nur nachsehen, deshalb nicht in die Aufzeichnung
     let talk = s.e.game.script.eval(
         "local D = require('skald/dialogue')
         return D.now and { talk = D.now.file, line = D.history[#D.history], choices = D.choices() }",

@@ -1,20 +1,14 @@
-//! Ein Textursatz so klein, dass er aus der Ferne reicht: Farbe, Verdeckung, Rauheit, Metall und Maske in einem.
 use crate::{room::with_room, texture::Plane};
 use anyhow::{Result, ensure};
 use glam::Vec2;
 use std::path::Path;
 
-/// Kante der feinsten Stufe
 const EDGE: usize = 128;
-/// So viele Bytes je Bildpunkt braucht das Verkleinern: ein Bild und seine Stufen
 const NEEDS: u64 = 40;
-/// Anfang der Datei, dahinter Breite und Höhe
 const MAGIC: &[u8; 4] = b"SKW1";
 
-/// Rot, Grün, Blau (linear), Verdeckung, Rauheit, Metall, Maske
 pub type Dab = [f32; 7];
 
-/// Alle Stufen, die feinste zuerst
 #[derive(Clone, Debug)]
 pub struct Swatch(Vec<Sheet>);
 #[derive(Clone, Debug)]
@@ -25,7 +19,6 @@ struct Sheet {
 }
 
 impl Swatch {
-    /// Aus den Bildern `<name>_base.png`, `<name>_orm.png` und, wenn es sie gibt, `<name>_mask.png`
     pub fn of(dir: &Path, name: &str) -> Result<Self> {
         let f = |k: &str| dir.join(format!("{name}_{k}.png"));
         let small = |k: &str, srgb: bool| -> Result<Plane> {
@@ -54,14 +47,12 @@ impl Swatch {
         }
         Self(all)
     }
-    /// Eine einzige Farbe überall
     pub fn plain(dab: Dab) -> Self {
         Self::new(1, 1, vec![dab])
     }
     pub fn mean(&self) -> Dab {
         self.0.last().map_or([0.5; 7], |s| s.px[0])
     }
-    /// `p` zählt in Kacheln, `wide`: So viel einer Kachel deckt der Punkt, für den gefragt wird
     pub fn at(&self, p: Vec2, wide: f32) -> Dab {
         let level = (wide * self.0[0].w as f32).max(1.0).log2().round() as usize;
         self.0[level.min(self.0.len() - 1)].at(p)
@@ -72,7 +63,6 @@ impl Swatch {
         b.extend((s.w as u16).to_le_bytes());
         b.extend((s.h as u16).to_le_bytes());
         let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-        // Farbe als Wurzel: In den dunklen Tönen sieht man jede Stufe
         b.extend(
             s.px.iter().flat_map(|d| std::array::from_fn::<u8, 7, _>(|k| byte(if k < 3 { d[k].sqrt() } else { d[k] }))),
         );
@@ -108,7 +98,6 @@ impl Sheet {
         };
         Self { w, h, px: (0..w * h).map(one).collect() }
     }
-    /// Zwischen vier Punkten gemittelt, die Kachel wiederholt sich
     fn at(&self, p: Vec2) -> Dab {
         let q = (p - p.floor()) * Vec2::new(self.w as f32, self.h as f32) - 0.5;
         let (low, f) = (q.floor(), q - q.floor());

@@ -1,4 +1,3 @@
-//! `world.weather` und `world.sky`: Wetter und Tageszeit lesen und ändern.
 use super::{
     access::{V3, attempt, with},
     env::{given, names, number, plain},
@@ -15,18 +14,15 @@ use serde_json::{Value as Json, json};
 pub(super) struct WeatherU;
 impl UserData for WeatherU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
-        // Neue Lage, sie zieht in so vielen Sekunden herauf
         m.add_method("set", |lua, _, (name, seconds): (String, Option<f32>)| {
             attempt(lua, |w| w.set_weather(&name, seconds.unwrap_or(30.0)).map_err(err))
         });
         m.add_method("strike", |lua, _, at: V3| attempt(lua, |w| w.strike(at.0).map_err(err)));
-        // Wie dicht die Wolken an einem Ort sind, 0 bis 1
         m.add_method("cloud", |lua, _, at: V3| attempt(lua, |w| w.cloud_at(at.0).map_err(err)));
         m.add_meta_method("__index", |lua, _, k: BorrowedStr| {
             if k == "wind" {
                 return with(lua, |w| V3(w.wind()))?.into_lua_value(lua);
             }
-            // Meist fragt ein Skript jedes Bild nach einer Zahl: dann ohne den Umweg über den Text aller Werte
             let short = attempt(lua, |w| w.weather_desc().map(|_| reading(&w.weather, &k)).map_err(err))?;
             if let Some(v) = short {
                 return Ok(Value::Number(v.into()));
@@ -86,7 +82,6 @@ fn pick(lua: &Lua, j: &Json, k: &str, who: &str) -> mlua::Result<Value> {
 fn number_of<'a>(s: &'a mut SkyDesc, k: &str) -> Option<&'a mut f32> {
     number!(s, k; time day latitude north speed haze ozone stars sun moon sun_size moon_size altitude adapt)
 }
-/// Alle Zahlen, die Skripte über das Wetter erfahren
 fn numbers(w: &Weather) -> [(&'static str, f32); 12] {
     let n = &w.now;
     [
@@ -107,7 +102,6 @@ fn numbers(w: &Weather) -> [(&'static str, f32); 12] {
 fn reading(w: &Weather, k: &str) -> Option<f32> {
     numbers(w).into_iter().find(|n| n.0 == k).map(|n| n.1).filter(|v| v.is_finite())
 }
-/// Was Skripte und `skald state` über das Wetter erfahren
 pub fn readings(w: &Weather) -> Json {
     let mut all = json!({ "state": w.name });
     numbers(w).into_iter().for_each(|(k, v)| all[k] = v.into());

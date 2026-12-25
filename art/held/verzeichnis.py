@@ -1,5 +1,3 @@
-"""Liste der Teile. Wer mit @baue markiert ist, gehört zum Helden"""
-
 from .knochen import fest
 
 TEILE = {}

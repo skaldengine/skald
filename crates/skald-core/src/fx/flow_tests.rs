@@ -1,4 +1,3 @@
-//! Rauch, der in der Nähe strömt: wer einen Kasten bekommt, und was die Teilchen derweil tun.
 use super::*;
 use crate::effects::{EffectDesc, EmitterDesc, FlowDesc, PushDesc};
 use skald_render::FlowView;
@@ -21,7 +20,6 @@ fn world(most: usize, all: Vec<Source>) -> Fx {
     fx
 }
 fn run(fx: &mut Fx, seconds: f32) {
-    // Leer: Die Effekte hier stehen in keiner Bibliothek und werden deshalb auch nicht ausgetauscht
     let l = Library::default();
     (0..(seconds * 60.0) as usize).for_each(|_| fx.step(&l, DT));
 }
@@ -37,7 +35,6 @@ fn particles_make_room_for_smoke_that_flows() {
     run(&mut on, 2.0);
     let f = flows(&on);
     assert_eq!((f.len(), f[0].share, f[0].sources.len(), on.count()), (1, 1.0, 1, 0));
-    // Wer weggeht, sieht wieder Teilchen
     on.flows.eyes = vec![Vec3::Z * 200.0];
     run(&mut on, 3.0);
     assert!(flows(&on).is_empty() && on.count() > 25);
@@ -59,7 +56,6 @@ fn neighbours_share_a_box_and_the_nearest_come_first() {
     let f = flows(&fx);
     assert_eq!(f.iter().map(|f| f.sources.len()).collect::<Vec<_>>(), [2, 1]);
     assert!(f[0].wide > 4.5 && (f[0].foot.x - 0.4).abs() < 1e-3 && (f[1].foot.x - 9.0).abs() < 1e-3);
-    // Kommt die Kamera dem vierten näher, räumt der fernste seinen Platz
     fx.flows.eyes = vec![Vec3::new(18.0, 0.0, 1.0)];
     run(&mut fx, 6.0);
     assert!(flows(&fx).iter().any(|f| (f.foot.x - 16.0).abs() < 0.1));

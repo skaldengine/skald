@@ -1,26 +1,18 @@
-//! Bilder hinter einer Textur: eingebettet, neben der Datei oder aus den Farbkanälen anderer Bilder zusammengesetzt.
-//! Unity und Godot legen Rauheit und Metall anders ab als glTF. Umgerechnet wird erst, wenn jemand das Bild braucht.
 use super::{Doc, index};
 use anyhow::{Context, Result};
 use image::{Rgba, RgbaImage, imageops};
 use serde_json::{Value, json};
 use std::path::Path;
 
-/// Woher ein Farbkanal kommt
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) struct Channel {
-    /// Bild in `images`
     pub image: usize,
-    /// 0 bis 3 für rot, grün, blau und Deckkraft
     pub from: usize,
-    /// Mal so viel
     pub by: f32,
-    /// Danach umgekehrt: aus Glätte wird Rauheit
     pub flip: bool,
 }
 
 impl Doc {
-    /// Bild hinter einer Textur
     pub fn image(&self, texture: usize) -> Result<RgbaImage> {
         let t = self.at("textures", texture)?;
         let i = Self::behind(t).with_context(|| format!("texture {texture} names no picture"))?;
@@ -29,7 +21,6 @@ impl Doc {
             None => self.plain(i),
         }
     }
-    /// Nummer des Bilds hinter einer Textur. Das gewöhnliche zuerst: Es hat am wenigsten verloren
     pub(super) fn behind(t: &Value) -> Option<usize> {
         let other = |k: &str| index(&t["extensions"][k]["source"]);
         let packed = || ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"].into_iter().find_map(other);
@@ -51,7 +42,6 @@ impl Doc {
             n => format!("the picture '{n}' cannot be read"),
         })
     }
-    /// `m`: je Farbe ihr Kanal, ohne Angabe ist sie voll
     fn mixed(&self, m: &[Value]) -> Result<RgbaImage> {
         let mut all: Vec<(usize, RgbaImage)> = vec![];
         for i in m.iter().filter_map(|c| index(&c["image"])) {
@@ -75,7 +65,6 @@ impl Doc {
         }
         Ok(out)
     }
-    /// Eine Textur aus einzelnen Kanälen für rot, grün und blau
     pub(crate) fn add_mix(&mut self, c: [Option<Channel>; 3]) -> usize {
         let one = |c: Option<Channel>| {
             c.map_or(json!({}), |c| json!({"image": c.image, "from": c.from, "by": c.by, "flip": c.flip}))
@@ -83,7 +72,6 @@ impl Doc {
         let i = self.add("images", json!({"mix": c.map(one)}));
         self.add("textures", json!({"source": i}))
     }
-    /// Ein Bild auf der Platte. Gelesen wird es erst, wenn es jemand braucht
     pub(crate) fn add_picture(&mut self, p: &Path) -> usize {
         let dir = p.parent().unwrap_or(Path::new("")).to_path_buf();
         let name = p.file_name().unwrap_or_default().to_string_lossy();
@@ -102,7 +90,6 @@ mod tests {
     fn channels_change_places() {
         let dir = std::env::temp_dir().join(format!("skald_mix_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        // Rot ist Metall, Deckkraft ist Glätte
         RgbaImage::from_pixel(2, 2, Rgba([200, 0, 0, 100])).save(dir.join("100% metal.png")).unwrap();
         RgbaImage::from_pixel(1, 1, Rgba([1, 90, 3, 255])).save(dir.join("shade.png")).unwrap();
         let mut d = Doc::fresh();

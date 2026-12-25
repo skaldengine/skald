@@ -1,9 +1,7 @@
-//! Name, Fassung und Symbol des Spiels in sein Programm schreiben. Windows hat dafür Funktionen, übersetzt wird nichts.
 use anyhow::{Context, Result};
 use skald_core::assets::GameInfo;
 use std::path::{Path, PathBuf};
 
-/// Kopie des Programms `exe` in `dir`, die sich als das Spiel ausgibt. `icon`: Inhalt einer .ico-Datei
 pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>) -> Result<PathBuf> {
     if !cfg!(windows) {
         return Ok(exe.into());
@@ -12,7 +10,6 @@ pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>) -> Re
     let to = dir.join("player.exe");
     let mut all = vec![(VERSION, 1, properties(&game.title, &game.version))];
     all.extend(icon.map(pictures).into_iter().flatten());
-    // Virenwächter halten ein frisches Programm gern noch einen Augenblick fest
     let new = std::fs::read(exe).with_context(|| format!("could not read {}", exe.display()))?;
     for wait in [100, 500, 2000] {
         if std::fs::write(&to, &new).is_ok() && write(&to, &all).is_ok() {
@@ -29,10 +26,8 @@ const ICON: u16 = 3;
 const GROUP: u16 = 14;
 const VERSION: u16 = 16;
 
-/// Art, Nummer und Inhalt einer Ressource
 type Resource = (u16, u16, Vec<u8>);
 
-/// Jede Größe ist eine Ressource für sich, dazu das Verzeichnis aller Größen unter der Nummer 1. Wie in `build.rs`
 fn pictures(ico: &[u8]) -> Vec<Resource> {
     let at = |i: usize| u32::from_le_bytes(ico[i..i + 4].try_into().unwrap()) as usize;
     let mut group = ico[..6].to_vec();
@@ -48,17 +43,14 @@ fn pictures(ico: &[u8]) -> Vec<Resource> {
     all.push((GROUP, 1, group));
     all
 }
-/// Die vier Zahlen, mit denen Windows Fassungen vergleicht: aus "1.4.2-beta" wird 1.4.2.0
 fn numbers(version: &str) -> [u16; 4] {
     let version = version.trim_start_matches(['v', 'V']);
     let plain = version.split(|c: char| c != '.' && !c.is_ascii_digit()).next().unwrap_or_default();
     let mut all = plain.split('.').map(|n| n.parse().unwrap_or(0));
     [(); 4].map(|_| all.next().unwrap_or(0))
 }
-/// Was der Explorer und der Task-Manager als Namen und Fassung zeigen
 fn properties(title: &str, version: &str) -> Vec<u8> {
     let text = |s: &str| s.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect::<Vec<_>>();
-    // `unit`: Bei Texten zählt Windows die Länge in Zeichen
     let node = |key: &str, value: &[u8], unit: usize, below: &[Vec<u8>]| {
         let words = [0, (value.len() / unit) as u16, (unit == 2) as u16];
         let mut b: Vec<u8> = words.into_iter().flat_map(u16::to_le_bytes).chain(text(key)).collect();
@@ -129,7 +121,6 @@ fn a_program_with_a_new_name_still_starts() {
     }
     assert_eq!(["", "v2", "0.70000.1", "Alpha 3"].map(numbers), [[0; 4], [2, 0, 0, 0], [0, 0, 1, 0], [0; 4]]);
     assert!(std::process::Command::new(&new).arg("--list").output().unwrap().status.success());
-    // Derselbe Stand gibt dieselbe Datei, sonst wäre jedes Update größer als nötig
     assert_eq!(b, std::fs::read(brand(&own, &dir, &game, Some(&ico)).unwrap()).unwrap());
     std::fs::remove_dir_all(dir).unwrap();
 }

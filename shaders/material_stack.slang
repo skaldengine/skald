@@ -1,7 +1,3 @@
-// Weitere Lagen eines Materials, jede dort, wo ihre Bedingungen zutreffen. Eine Schleife für alle Materialien: Beim
-// Ändern wird nichts übersetzt. Gegenstück: crates/skald-render/src/res/stack.rs
-// Der Übersetzer von Intel (igc 32.0.101.9150) stürzt ab, wenn hier ein Feld über einen Zeiger mit laufender Nummer
-// gelesen wird. Deshalb stehen die vier Bedingungen einzeln da.
 #pragma once
 #include "contact_map.slang"
 #include "material_layers.slang"
@@ -10,11 +6,10 @@ struct Term {
     uint by;
     float from, scale, size;
 };
-/// Eine Zeile der Materialtabelle, anders gelesen
 struct StackLayer {
     Layer a;
     float sharp, amount, coat;
-    uint flags; // 1 = UV, 2 = Stoff
+    uint flags;
     uint terms;
     float lip;
     Term t0, t1, t2, t3;
@@ -40,7 +35,6 @@ float term_value(uint b, float size, Work w, VOut v, float height) {
     if (b == 12) x = max(w.i->snow, saturate(w.f->air->snow_depth * 20));
     return x;
 }
-/// Wie sehr eine Bedingung zutrifft
 float term(Term t, Work w, VOut v, float height) {
     return saturate((term_value(t.by, t.size, w, v, height) - t.from) * t.scale);
 }
@@ -63,7 +57,7 @@ void stack(inout Work w, VOut v) {
         Surf q;
         bool out_ = peeks(w.s.height, k, o.sharp);
         if (!out_)
-            q = w.s; // nur ihr Schatten fällt noch hierher
+            q = w.s;
         else if ((o.flags & 1) != 0) {
             q = fetch(a, v.uv * a.tile, w.ux * a.tile, w.uy * a.tile);
             q.n = normalize(w.t * q.n.x + w.b * q.n.y + w.n * q.n.z);
@@ -71,7 +65,6 @@ void stack(inout Work w, VOut v) {
             q = project(a, 0, v, w);
         float edge = o.lip * smoothstep(0, .5, k);
         k = out_ ? height_blend(w.s.height, q.height, k, o.sharp) : 0;
-        // Die Lage ist dick: Was dicht an ihrem Rand darunter liegt, hat Schatten
         edge *= (1 - k) * o.amount;
         w.s.ao *= 1 - .55 * edge;
         w.s.base *= 1 - .3 * edge;
@@ -80,7 +73,6 @@ void stack(inout Work w, VOut v) {
         float coat = o.coat * k;
         w.s.rough = lerp(w.s.rough, .07, coat);
         w.s.n = normalize(lerp(w.s.n, w.n, coat * .8));
-        // Stoff, oder gewöhnlich: Wo eine Lage den Lack verdeckt, glänzt er nicht mehr
         if (k > .5) w.special = (o.flags & 2) != 0 ? 1 : 0;
     }
 }

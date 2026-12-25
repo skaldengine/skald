@@ -1,4 +1,3 @@
-//! Testspieler: ein Skript aus `bots/`, das statt der Tastatur die Eingaben liefert.
 use super::{R, Script, code, error::clean};
 use crate::{
     assets::Assets,
@@ -20,7 +19,6 @@ impl Script {
         self.bot = Some(v.as_function().with_context(|| format!("{f} must return a function"))?.clone());
         Ok(())
     }
-    /// Eingabe vom Bot: { x, y, look_x, look_y, attack = true, pointer_x, pointer_y, wheel, pad, … }
     pub fn bot_input(&self, dt: f32, acts: &Actions) -> Result<Option<Input>> {
         self.bot_run(dt, acts).map_err(clean)
     }
@@ -42,7 +40,6 @@ impl Script {
         Ok(Some(i))
     }
 }
-/// Bewegung, Blick und Handlungen aus einer Tabelle
 fn seat(t: &Table, acts: &Actions) -> R<Seat> {
     let f = |k: &str| t.get::<Option<f32>>(k).map(|v| v.unwrap_or(0.0));
     let (mv, look) = (Vec2::new(f("x")?, f("y")?), Vec2::new(f("look_x")?, f("look_y")?));
@@ -61,7 +58,6 @@ fn seat(t: &Table, acts: &Actions) -> R<Seat> {
     }
     Ok(s)
 }
-/// Mehrere Spieler: `{ keys = { x = 1 }, pad2 = { jump = true } }`
 fn seats(t: &Table, acts: &Actions) -> R<Seats> {
     let mut all = [Seat::default(); SEATS.len()];
     for (s, n) in all.iter_mut().zip(SEATS) {

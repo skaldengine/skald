@@ -1,4 +1,3 @@
-//! `state`: kurze Übersicht über das laufende Spiel.
 use super::{Command, args::Args};
 use crate::{
     dev::Dev,

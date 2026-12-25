@@ -1,6 +1,3 @@
-"""Berge um die Rennstrecke, siehe strecke.py. `python berge.py` zeigt sie von der Strecke aus:
-cache/fahrzeug/berge.png"""
-
 import importlib.util, os, sys
 
 import numpy as np
@@ -17,7 +14,6 @@ N, M = 560, 1700
 
 
 def form():
-    """Die Gipfel stammen aus dem Abtrag des Wetterlabors"""
     p = os.path.join(HERE, "..", "himmel")
     sys.path.insert(0, p)
     spec = importlib.util.spec_from_file_location("himmel_form", os.path.join(p, "form.py"))
@@ -27,14 +23,11 @@ def form():
 
 
 def rills(x, z, gx, gz, first, steps, seed):
-    """Rinnen, die dem Gefälle folgen: Wellen quer zum Hang um gewürfelte Punkte. Jede Stufe biegt sich nach dem Hang,
-    den die gröberen schon gegraben haben, dadurch verzweigen sie sich. Liefert etwa −1 bis 1"""
     out, size, k = np.zeros_like(x), first, 1.0
     for o in range(steps):
         u, v = x / size, z / size
         i, j = np.floor(u), np.floor(v)
         long = np.hypot(gx, gz) + 1e-6
-        # Quer zum Gefälle
         ax, az = -gz / long, gx / long
         h, dh, w = np.zeros_like(x), np.zeros_like(x), np.zeros_like(x) + 1e-9
         for a in range(-1, 3):
@@ -47,7 +40,6 @@ def rills(x, z, gx, gz, first, steps, seed):
                 h, dh, w = h + np.cos(turn) * f, dh - np.sin(turn) * f, w + f
         h, dh = h / w, dh / w
         out = out + h * k * (size / first)
-        # Der gegrabene Hang lenkt die nächste, feinere Stufe
         gx, gz = gx + dh * ax * 1.1 * k, gz + dh * az * 1.1 * k
         size, k = size * 0.5, k * 0.92
     return out
@@ -55,7 +47,6 @@ def rills(x, z, gx, gz, first, steps, seed):
 
 def relief(land, HALF, inner):
     f = form()
-    # Die meisten Ringe dort, wo die Hänge stehen
     dense = np.interp(np.linspace(0, 1, N), [0, 0.07, 0.80, 1], np.log([inner, 1000, 3600, 9000]))
     R = np.exp(gaussian_filter(dense, 6, mode="nearest"))
     R = inner + (R - R[0]) * (9000 - inner) / (R[-1] - R[0])
@@ -76,14 +67,11 @@ def relief(land, HALF, inner):
     e = np.maximum(RR * 0.006, 8.0)
     gx, gz = (high(X + e, Z) - high(X - e, Z)) / (2 * e), (high(X, Z + e) - high(X, Z - e)) / (2 * e)
     steep = np.hypot(gx, gz)
-    # Nah an der Wiese bleibt der Boden, wie er ist: Dort schließen ihre Kacheln an
     free = ss(HALF + 40, HALF + 420, np.maximum(np.abs(X), np.abs(Z)))
     rough = free * ss(0.22, 0.85, steep)
     wide = rills(X, Z, gx, gz, 230.0, 5, 3)
-    # Grate spitz, Rinnen rund
     wide = wide - 0.35 * np.abs(wide)
     y = base + 30 * rough * wide
-    # Bänke im Fels: Wände und Absätze wechseln mit der Höhe, die Schichten sind verbogen und fallen ein
     warp = 1.5 * fbm(X * 0.0016 + 5, Z * 0.0016, 4) + (X * 0.10 + Z * 0.06) / 60
     ledge = np.zeros_like(y)
     for deep, part, at in ((64.0, 0.62, 0.0), (23.0, 0.45, 3.1)):
@@ -96,7 +84,6 @@ def relief(land, HALF, inner):
 
 
 def shade(X, Z, RR, Y, wide, steep, ledge, free):
-    """Normalen aus dem fertigen Netz und Farben: Verschattung, Helligkeit, Bewuchs"""
     P = np.stack([X, Y, Z], -1)
     a = np.gradient(P, axis=0)
     b = np.roll(P, -1, 1) - np.roll(P, 1, 1)
@@ -106,11 +93,9 @@ def shade(X, Z, RR, Y, wide, steep, ledge, free):
     now = np.sqrt(np.maximum(1 - nrm[..., 1] ** 2, 0)) / np.maximum(nrm[..., 1], 0.05)
     wrap = lambda v, s: gaussian_filter(v, s, mode=("nearest", "wrap"))
     ao = np.clip(0.86 + (Y - wrap(Y, 3)) / RR * 26 + (Y - wrap(Y, 11)) / RR * 7, 0.34, 1)
-    # Gras wächst, wo es liegen bleibt: sanfte Hänge, Absätze, nicht in den Rinnen
     grass = ss(1.0, 0.55, now + 0.4 * fbm(X * 0.012, Z * 0.012, 5) - 0.15 * ledge) * ss(
         1050, 480, Y + 170 * fbm(X * 0.0025, Z * 0.0025, 4)
     )
-    # Geröll: heller, am Auslauf der Rinnen
     scree = ss(-0.05, -0.45, wide) * ss(1.3, 0.8, now) * ss(0.35, 0.6, now) * free
     grass = grass * (1 - 0.95 * scree * ss(-0.3, 0.3, fbm(X * 0.006, Z * 0.006, 4) + 0.15))
     bands = 0.5 * fbm(Y * 0.035 + 2 * fbm(X * 0.003, Z * 0.003, 3), X * 0.0012 + Z * 0.0009, 4)
@@ -119,8 +104,6 @@ def shade(X, Z, RR, Y, wide, steep, ledge, free):
 
 
 def berge(land, HALF, tiles):
-    """Ringe bis 9 km. Sie reichen unter die letzten Kacheln der Wiese: Ohne Überlappung sieht man flach darüber
-    hinweg durch eine Fuge"""
     X, Z, RR, Y, *rest = relief(land, HALF, tiles - 36)
     nrm, col = shade(X, Z, RR, Y, *rest)
     Y = np.where(np.maximum(np.abs(X), np.abs(Z)) < tiles - 1, Y - 0.8, Y)
@@ -138,7 +121,6 @@ def berge(land, HALF, tiles):
 
 
 def view(X, Z, RR, Y, nrm, col, high=900, wide=5):
-    """Zwei Ausschnitte von 70 Grad aus der Mitte: Jede Spalte des Netzes sind fünf des Bildes"""
     sun = np.array([0.62, 0.62, 0.48]) / np.linalg.norm([0.62, 0.62, 0.48])
     lit = np.clip(nrm @ sun, 0, 1)[..., None] * [1.0, 0.95, 0.85] * 1.2 + np.array([0.25, 0.32, 0.42]) * col[..., :1]
     rock, green = np.array([0.40, 0.39, 0.37]), np.array([0.20, 0.27, 0.10])

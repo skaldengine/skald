@@ -33,7 +33,6 @@ pub(super) fn begin(lua: &Lua) {
 }
 
 fn is_supported() -> bool {
-    // SAFETY: the function only asks the processor what it can do
     unsafe { ffi::luau_codegen_supported() != 0 }
 }
 
@@ -77,7 +76,6 @@ pub(super) fn forge(lua: &Lua) -> R<()> {
 }
 
 fn make_native(lua: &Lua, f: Function) -> R<()> {
-    // SAFETY: the only value on the stack is the function, and the state got its code generator when it was made
     unsafe {
         lua.exec_raw(f, |state| {
             ffi::luau_codegen_compile(state, -1);

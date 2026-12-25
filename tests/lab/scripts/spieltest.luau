@@ -44,7 +44,7 @@ function tick(dt)
     if near and input:pressed("use") then
         store[near] = true
         fx:burst({
-            kind = "funke",
+            kind = "sparks",
             pos = lights[near].e.pos + UP * 0.6,
             count = 50,
             vel = UP * 1.8,

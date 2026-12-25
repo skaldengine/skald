@@ -1,9 +1,3 @@
--- Werkstatt: Teile und Regler aus `workshop.toml`, was davon jemand hat und eingebaut hat, und wie schnell das Auto
--- damit ist. Was sie ändern, rechnet die Physik: car:rebuild(shop.build("kestrel")).
---   local shop = require("skald/race/workshop")
---   shop.start({ money = 5000 })
---   shop.buy("kestrel", "turbo")
---   shop.apply(player.car)
 local S = { parts = {}, sliders = {}, classes = {}, locked = nil }
 local OPTIONS = { money = 0, file = "workshop", name = "workshop", free = false }
 local PART = { "name", "slot", "title", "about", "price", "cars", "set", "scale", "add", "model", "at", "rot" }
@@ -14,9 +8,7 @@ local CLASSES = {
     { name = "X", points = 999 },
 }
 local rules = nil
--- Der Spielstand einmal gelesen: { money, cars = { [Auto] = { owned, fitted, tune } } }
 local saved = nil
--- Punkte je Auto mit einem einzigen Teil, und die Dinge, die ein Umbau an ein Auto hängt
 local alone, hung = {}, {}
 
 local function known(t, list, what)
@@ -60,7 +52,6 @@ local function ready()
     if not rules then error("call shop.start{} before anything else of skald/race/workshop", 3) end
 end
 local function save() store[rules.name] = saved end
--- Was jemand für dieses Auto hat. `new`: gleich anlegen
 local function own(make, new)
     ready()
     local c = saved.cars[make]
@@ -86,7 +77,6 @@ function S.start(o)
     end
     read()
     saved = store[rules.name] or { money = rules.money, cars = {} }
-    -- Leere Tabellen kommen aus einem Spielstand als Listen zurück, das stört hier nicht
     saved.cars = saved.cars or {}
 end
 function S.money()
@@ -104,7 +94,6 @@ function S.reset()
     save()
 end
 
--- Alle Teile für dieses Auto: { part, owned, fitted, missing }. `missing` sagt, warum es nicht zu haben ist
 function S.list(make)
     local c, out = own(make), {}
     for _, p in S.parts do
@@ -128,7 +117,6 @@ function S.buy(make, name)
     save()
     return true
 end
--- Einbauen, kaufen inbegriffen. Was vorher an dieser Stelle saß, liegt danach im Regal
 function S.fit(make, name)
     local ok, why = S.buy(make, name)
     if not ok then return false, why end
@@ -141,14 +129,12 @@ function S.remove(make, slot)
     save()
 end
 
--- Sitzt dieses Teil gerade in irgendeinem Platz?
 local function has(c, name)
     for _, part in c.fitted do
         if part == name then return true end
     end
     return false
 end
--- Alle Regler, die man bei diesem Auto stellen darf: { slider, value, missing }
 function S.dials(make)
     local c, out = own(make), {}
     for _, s in S.sliders do
@@ -158,7 +144,6 @@ function S.dials(make)
     end
     return out
 end
--- Einen Regler stellen, nil = wie ab Werk
 function S.tune(make, name, value)
     local s = find(S.sliders, name, "slider")
     own(make, true).tune[name] = if value then clamp(value, s.from, s.to) else nil
@@ -166,7 +151,6 @@ function S.tune(make, name, value)
 end
 
 local function change(p) return { set = p.set, scale = p.scale, add = p.add } end
--- Was ein Auto dieser Bauart mit allem Eingebauten und Eingestellten anders macht, für car:rebuild und world:rate_car
 function S.build(make)
     local c, out = own(make), {}
     for _, p in S.parts do
@@ -180,7 +164,6 @@ function S.build(make)
     end
     return out
 end
--- { points, class, lap, top, sprint, stop, side, kw, nm, kg }. `with`: als wäre dieses Teil eingebaut
 function S.rate(make, with)
     local c = own(make, true)
     local p = with and find(S.parts, with, "part")
@@ -198,13 +181,11 @@ function S.class(points)
     end
     return S.classes[#S.classes].name
 end
--- So viele Punkte darf ein Auto in dieser Klasse höchstens haben
 function S.limit(class)
     ready()
     return find(S.classes, class, "class").points
 end
 
--- Ein Gegner, der in diese Klasse passt: Teile, bis er knapp darunter liegt. `taste` 0 bis 1 mischt, welche
 function S.rival(make, limit, taste)
     if type(limit) == "string" then limit = S.limit(limit) end
     if not alone[make] then
@@ -217,7 +198,6 @@ function S.rival(make, limit, taste)
     end
     local all = {}
     for k, a in alone[make] do
-        -- Fester Zufall aus `taste`: Dieselbe Zahl gibt immer dasselbe Auto
         local luck = if taste then math.sin((taste * 97 + k) * 12.9898) * 0.6 + 1 else 1
         table.insert(all, { part = a.part, want = a.gain * luck, nr = a.nr })
     end
@@ -239,7 +219,6 @@ function S.rival(make, limit, taste)
     return changes(), points
 end
 
--- Alles an einem Auto anbringen: in der Physik und, wenn ein Teil ein Modell hat, sichtbar
 function S.apply(car)
     local make, e = car.make, car.entity
     car:rebuild(S.build(make))

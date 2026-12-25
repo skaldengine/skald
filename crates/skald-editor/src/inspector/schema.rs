@@ -1,5 +1,3 @@
-//! Alle Felder einer Art: aus den Typen der Engine, mit Erklärung aus der Anleitung und Aussehen aus `hints`.
-//! Tabellen in einer Tabelle (`contact`, `light`) werden zu eigenen Abschnitten, niemand muss JSON tippen.
 use super::{
     help::help,
     hints::{Hint, find},
@@ -8,26 +6,19 @@ use super::{
 use skald_edit::{Kind, Value, json, schema};
 use std::{collections::HashMap, sync::OnceLock};
 
-/// Ein Feld im Inspektor
 #[derive(Clone, Debug)]
 pub struct Field {
-    /// Weg im Text, `light.power`
     pub path: String,
     pub title: String,
     pub section: &'static str,
-    /// Tabelle, die auch ganz fehlen darf: `light`
     pub part: Option<String>,
     pub default: Value,
-    /// Was die Engine nimmt, wenn es keine Vorgabe gibt. Nur zum Zeigen
     pub shown: Value,
-    /// Aus der Anleitung
     pub help: &'static str,
     pub hint: Hint,
 }
 
-/// Für Tabellen, die nicht in Szenen stehen: Schlüssel, Name, Abschnitt, Aussehen, was ohne Angabe gilt, Erklärung
 pub type Row = (&'static str, &'static str, &'static str, Hint, Value, &'static str);
-/// `at` ist die Tabelle darüber, z. B. `key.2`
 pub fn rows(at: &str, rows: Vec<Row>) -> Vec<Field> {
     rows.into_iter().map(|r| row(at, r)).collect()
 }
@@ -37,10 +28,8 @@ pub fn row(at: &str, r: Row) -> Field {
     Field { path, title, section, part: None, default: Value::Null, shown, help, hint }
 }
 
-/// Tabellen einer Szene mit Feldern aus den Typen der Engine
 const TABLES: [&str; 7] = ["env", "camera", "fire", "compute", "screen", "traffic", "key_light"];
 
-/// `kind` ist die Art, `key` der Name der Tabelle: `entity`, `env`
 pub fn fields(kind: Kind, key: &str) -> &'static [Field] {
     static ALL: OnceLock<HashMap<String, Vec<Field>>> = OnceLock::new();
     let all = ALL.get_or_init(|| {
@@ -62,7 +51,6 @@ fn collect(kind: Kind, key: &str) -> Vec<Field> {
     o.iter().for_each(|(k, d)| walk(kind, key, k, d, None, &mut v));
     let place = |f: &Field| find(key, &f.path).map_or(usize::MAX, |h| h.0);
     v.sort_by_key(place);
-    // Felder einer Tabelle bleiben beieinander, auch wenn eines davon in `hints` fehlt
     let first: HashMap<&str, usize> = v.iter().rev().map(|f| (f.section, place(f))).collect();
     let first: HashMap<String, usize> = first.into_iter().map(|(k, n)| (k.into(), n)).collect();
     v.sort_by_key(|f| (first[f.section], place(f)));
@@ -70,7 +58,6 @@ fn collect(kind: Kind, key: &str) -> Vec<Field> {
 }
 fn walk(kind: Kind, key: &str, path: &str, d: &Value, part: Option<&str>, v: &mut Vec<Field>) {
     let table = |t: &Value| t.as_object().is_some_and(|o| !o.is_empty());
-    // Lampe, Feuer und Festkörper dürfen fehlen, ihre Felder kennt der Inspektor trotzdem
     let hidden = schema::default(kind, key, path).filter(|t| d.is_null() && table(t));
     let part = if hidden.is_some() { Some(path) } else { part };
     match hidden.as_ref().or(Some(d).filter(|d| table(d))).and_then(|t| t.as_object()) {
@@ -88,13 +75,11 @@ fn field(kind: &str, path: &str, d: &Value, part: Option<&str>) -> Field {
         section,
         part: part.map(String::from),
         default: d.clone(),
-        // „Nicht gesetzt“ ist bei diesen eine eigene Aussage, kein fehlender Wert
         shown: if d.is_null() && !matches!(hint, Hint::Maybe(..)) { automatic(path) } else { d.clone() },
         help: help(kind, path).unwrap_or_default(),
         hint: if hint == Hint::Auto && list("color") { Hint::Color } else { hint },
     }
 }
-/// Schlüssel ohne Vorgabe: was ohne sie gilt
 fn automatic(path: &str) -> Value {
     match path.rsplit('.').next().unwrap_or(path) {
         "color" => json!([1.0, 0.45, 0.14]),
@@ -120,7 +105,6 @@ mod tests {
             assert!(!fields(Kind::Thing(k), k.key()).is_empty(), "{}", k.key());
         }
     }
-    /// Kein Feld darf sein Aussehen erst als Text in Klammern finden
     #[test]
     fn nothing_is_left_as_raw_text() {
         let (mut bad, mut bare) = (vec![], vec![]);

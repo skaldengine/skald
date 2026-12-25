@@ -1,6 +1,3 @@
--- Wo das Ding ist, um das es geht, Fahne oder Ladung: es steht oder liegt an einer Stelle, oder es hängt auf dem
--- Rücken dessen, der es trägt. Nur Bild, die Regeln stehen in der Spielart.
--- hold: { at, rot, paint } = Lage am Rücken, Werkstoffe
 local T = {}
 setmetatable(T, {
     __call = function(_, g, i, model, pos, who, hold)
@@ -14,7 +11,6 @@ setmetatable(T, {
         if who and who.e.alive then
             if t.back ~= who.key then t.e:attach(who.e, "chest", hold.at, hold.rot) end
             t.back = who.key
-            -- Wer durch die Augen des Trägers sieht, sieht weder ihn noch, was an ihm hängt
             t.e.visible = who.e.visible
             return
         end

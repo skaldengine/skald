@@ -1,4 +1,3 @@
-//! Eine Straße zwischen ihren Kreuzungen in Spuren aufteilen.
 use super::{
     agent::NONE,
     meet::Meet,
@@ -7,11 +6,9 @@ use super::{
 };
 use glam::{Vec3, Vec3Swizzles};
 
-/// Abstand der Punkte einer Spur, und kürzer lohnt sich keine, m
 const STEP: f32 = 3.0;
 const SHORT: f32 = 4.0;
 
-/// Mitte der Straße von `a` bis `b` Meter, `a` darf hinter `b` liegen, wenn sie geschlossen ist
 fn middle(road: &Path, closed: bool, a: f32, b: f32) -> Vec<(Vec3, Vec3)> {
     let far = if b > a || !closed { b - a } else { b - a + road.len };
     let n = (far / STEP).ceil().max(2.0) as usize;
@@ -21,7 +18,6 @@ fn middle(road: &Path, closed: bool, a: f32, b: f32) -> Vec<(Vec3, Vec3)> {
     };
     (0..=n).map(at).collect()
 }
-/// Stücke einer Straße zwischen den Kreuzungen: von, bis, und an welcher sie anfangen und enden
 fn pieces(l: &Lay, len: f32, cuts: &mut [(f32, f32, u32)]) -> Vec<(f32, f32, u32, u32)> {
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let Some((first, last)) = cuts.first().zip(cuts.last()).map(|(a, b)| (*a, *b)) else {
@@ -30,7 +26,6 @@ fn pieces(l: &Lay, len: f32, cuts: &mut [(f32, f32, u32)]) -> Vec<(f32, f32, u32
     let mut out: Vec<_> = cuts.windows(2).map(|w| (w[0].1, w[1].0, w[0].2, w[1].2)).collect();
     out.retain(|p| p.1 - p.0 > SHORT);
     if l.closed {
-        // Über den Anfang hinweg
         if len - last.1 + first.0 > SHORT {
             out.push((last.1.rem_euclid(len), first.0.rem_euclid(len), last.2, first.2));
         }
@@ -50,7 +45,6 @@ pub(super) fn lay(net: &mut Net, all: &[Lay], k: usize, meets: &[Meet]) {
     let mut cuts = vec![];
     for (n, m) in meets.iter().enumerate() {
         let on: Vec<f32> = m.roads.iter().filter(|r| r.0 == k).map(|r| r.1).collect();
-        // Kommt sie zweimal weit auseinander vorbei, sind es zwei Schnitte
         for s in on {
             let (a, b) = (s - m.radius, s + m.radius);
             match cuts.iter_mut().find(|c: &&mut (f32, f32, u32)| c.2 == n as u32 && a < c.1 && b > c.0) {
@@ -59,7 +53,6 @@ pub(super) fn lay(net: &mut Net, all: &[Lay], k: usize, meets: &[Meet]) {
             }
         }
     }
-    // Endet sie hier, gehört sie nicht zu denen, die hindurchführen
     let through = |n: u32| l.closed || cuts.iter().any(|c| c.2 == n && c.0 > SHORT && road.len - c.1 > SHORT);
     let passes: Vec<(u32, bool)> = cuts.iter().map(|c| (c.2, through(c.2))).collect();
     let hand = net.hand;
@@ -71,7 +64,6 @@ pub(super) fn lay(net: &mut Net, all: &[Lay], k: usize, meets: &[Meet]) {
         for ahead in ways {
             let mut lanes = vec![];
             for i in 0..l.lanes.max(1) {
-                // Von der Mitte aus gezählt, in der Einbahnstraße von der schnellen Seite aus
                 let edge = if l.one_way { -l.width * 0.5 } else { 0.0 };
                 let from_mid = edge + (i as f32 + 0.5) * wide;
                 let off = |(p, d): &(Vec3, Vec3)| {
@@ -91,7 +83,6 @@ pub(super) fn lay(net: &mut Net, all: &[Lay], k: usize, meets: &[Meet]) {
             }
             made.push(lanes);
         }
-        // Ein Ring ohne Kreuzung läuft in sich zurück
         if from == NONE && to == NONE && l.closed {
             made.iter().flatten().for_each(|i| net.links[*i as usize].next = vec![*i]);
         }
@@ -106,7 +97,6 @@ pub(super) fn lay(net: &mut Net, all: &[Lay], k: usize, meets: &[Meet]) {
             if node == NONE {
                 continue;
             }
-            // `d` zeigt von der Kreuzung weg
             let main = if passes.contains(&(node, true)) { 100.0 } else { 0.0 };
             let rank = l.priority as f32 * 1000.0 + main + l.width;
             let arms = &mut net.nodes[node as usize].arms;

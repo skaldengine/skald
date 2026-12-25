@@ -1,5 +1,3 @@
-//! Zusammen spielen im Editor: Server und Mitspieler sind lauter ganze Spiele in diesem Programm, eines davon ist im
-//! Bild. In dessen Platz liegt so lange die stille Szene des Editors.
 use super::{desk::Desk, play::know};
 use crate::{engine::Eye, net::Weather, session::Session};
 use anyhow::{Context, Result};
@@ -21,14 +19,11 @@ pub struct Together {
     o: PartyOpts,
     wish: Wish,
     shown: usize,
-    /// Leitung, die gerade gilt
     line: String,
-    /// Letzte Messung: wann, und Kilobyte je Platz bis dahin
     kb: (f32, Vec<[f64; 2]>),
 }
 
 impl Together {
-    /// Server und der erste Mitspieler, die anderen kommen Bild für Bild dazu
     pub fn begin(s: &mut Session, ed: &mut Editor, wish: Wish) -> Result<Self> {
         let w = Weather::parse(&wish.line)?;
         let players = if wish.players == 0 { w.players } else { wish.players };
@@ -46,11 +41,9 @@ impl Together {
         know(s, &o.scene)?;
         let mut party = Party::new(&s.e.a, &o)?;
         party.even();
-        // Alle, die noch kommen, spielen mit. Wer über diese Zahl hinausgeht, sähe nur zu
         o.players = players;
         let line = wish.line.clone();
         let mut t = Self { party, o, wish: Wish { players, ..wish }, shown: 1, line, kb: Default::default() };
-        // Wer zusieht, wie ein Testspieler spielt, will ihn überall sehen. Sonst sitzt am ersten Platz ein Mensch
         if ed.bots.watch.is_none() {
             t.party.guests[0].game.set_bot(&s.e.a, None)?;
         }
@@ -58,11 +51,9 @@ impl Together {
         t.tell(s, ed);
         Ok(t)
     }
-    /// Das Bild wieder der stillen Szene geben
     pub fn leave(mut self, s: &mut Session) -> Result<()> {
         s.e.swap(&mut self.party.member(self.shown).context("nobody is shown")?.game)
     }
-    /// Einen anderen Platz zeigen
     fn show(&mut self, s: &mut Session, ed: &mut Editor, who: usize) -> Result<()> {
         if who == self.shown || self.party.member(who).is_none() {
             return Ok(());
@@ -80,11 +71,9 @@ impl Together {
         s.e.game.world.borrow_mut().cut = true;
         Ok(())
     }
-    /// Das gezeigte Spiel und die stille Szene tauschen die Plätze, ohne dass die Karte davon erfährt
     fn home(&mut self, s: &mut Session) {
         swap(&mut s.e.game, &mut self.party.member(self.shown).unwrap().game);
     }
-    /// Ein Bild für alle
     fn step(&mut self, s: &mut Session, ed: &mut Editor, keys: Input) -> Result<()> {
         if self.line != ed.prefs.line && ed.bots.watch.is_none() {
             self.line.clone_from(&ed.prefs.line);
@@ -136,14 +125,12 @@ impl Together {
         ed.play.error.clone_from(&s.error);
         Ok(stale)
     }
-    /// Was die Oberfläche über die Runde zeigt
     fn tell(&mut self, s: &Session, ed: &mut Editor) {
         let now = self.party.seconds();
         let span = now - self.kb.0;
         let seats = &mut ed.together.round.get_or_insert(Round { seats: vec![], shown: 1, want: 0 });
         let n = self.party.guests.len() + 1;
         (seats.shown, seats.want) = (self.shown, self.wish.players);
-        // Die Zahlen ändern sich so langsam, dass man sie lesen kann
         if seats.seats.len() == n && span < 0.5 {
             return;
         }
@@ -168,7 +155,6 @@ impl Desk {
         self.together = Some(Together::begin(s, &mut self.shell.ed, w)?);
         Ok(())
     }
-    /// Skripte oder Figuren sind neu: dieselbe Runde von vorn
     pub(super) fn round_again(&mut self) {
         let (Some(t), Some(s)) = (self.together.take(), &mut self.game) else { return };
         let (wish, shown) = (t.wish.clone(), t.shown);

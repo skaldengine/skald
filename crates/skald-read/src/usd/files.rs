@@ -1,5 +1,3 @@
-//! Die Dateien hinter einem USD: ein Ordner oder ein Archiv. Gelesen wird nur, was neben oder unter der ersten Datei
-//! liegt. Ein Verweis hinaus wird gemeldet.
 use super::zip::Zip;
 use crate::{fbx::tex::find, picture, project::Stage, project::inside};
 use anyhow::{Context, Result};
@@ -14,11 +12,8 @@ pub struct Files {
     dir: PathBuf,
     stem: String,
     zip: Option<Zip>,
-    /// Name der Datei, mit der alles anfängt. Alle Namen gelten von ihrem Ordner aus
     pub main: String,
-    /// Bild → Nummer in `images`
     pictures: HashMap<String, Option<usize>>,
-    /// Was nicht mitkommt, und wo
     pub lost: Vec<(&'static str, String)>,
 }
 impl Files {
@@ -46,13 +41,11 @@ impl Files {
             None => crate::load(&inside(&self.dir, name).with_context(|| format!("'{name}' is in another folder"))?),
         }
     }
-    /// Wohin ein Name zeigt, der in der Datei `from` steht. `None`: Es gibt dort nichts
     pub fn resolve(&self, from: &str, name: &str) -> Option<String> {
         let name = name.replace('\\', "/");
         let up = from.rsplit_once('/').map_or("", |p| p.0);
         [join(up, &name), join("", &name)].into_iter().flatten().find(|n| self.has(n))
     }
-    /// Nummer eines Bilds in der Ausgabe
     pub fn picture(&mut self, out: &mut Stage, name: &str) -> Option<usize> {
         if let Some(i) = self.pictures.get(name) {
             return *i;
@@ -63,7 +56,6 @@ impl Files {
         }
         let short = own.rsplit('/').next().unwrap_or_default().to_string();
         let i = match &self.zip {
-            // In einem Archiv liegt alles beisammen, da genügt der Name
             Some(z) => match z.get(&own) {
                 Some(b) => match picture::read(b, &short) {
                     Ok(_) => {
@@ -92,12 +84,10 @@ impl Files {
         i
     }
 }
-/// Ist es ein Archiv? Die Endung sagt nichts, auch hinter `.usd` steckt manchmal eines
 fn packed(path: &Path) -> bool {
     let mut b = [0; 2];
     std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut b)).is_ok() && b == *b"PK"
 }
-/// Ein Weg von einem Ordner aus. Was hinausführt, gibt es nicht
 fn join(up: &str, name: &str) -> Option<String> {
     if name.is_empty() || name.starts_with('/') || name.contains([':', '[']) {
         return None;

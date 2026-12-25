@@ -1,5 +1,3 @@
-//! Rechenschritte des Spiels mit eigenem Speicher, `[[compute]]` in der Szene. Jeder hat zwei Hälften: Aus der einen
-//! liest er, in die andere schreibt er. Wie oft, hängt nur an der Uhr des Spiels, nicht an den Bildern je Sekunde.
 mod asked;
 mod specks;
 
@@ -16,12 +14,9 @@ use asked::Asked;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, Gpu, Pipe, Pipelines};
 
-/// So viele Schritte holt ein Bild höchstens nach, den Rest überspringt es
 const CATCH_UP: i64 = 8;
-/// Vier Zahlen
 const CELL: u64 = 16;
 
-/// Gegenstück: `Push` in shaders/own_cell.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Push {
@@ -30,7 +25,6 @@ struct Push {
     to: u64,
     size: [u32; 3],
     wrap: u32,
-    /// Zeile mit seinem Shader und dessen Werten
     row: u32,
     first: u32,
     number: i32,
@@ -44,15 +38,10 @@ struct Grid {
     size: [u32; 3],
     wrap: bool,
     rate: f32,
-    /// Erste Zelle der ersten Hälfte
     first: u64,
-    /// Hälfte mit dem neuesten Stand, nachdem dieses Bild gerechnet hat
     half: u64,
-    /// Gemacht seit Beginn der Uhr. `None`: Er fängt erst an
     done: Option<i64>,
-    /// Gemacht, seit er angefangen hat
     number: i32,
-    /// Für dieses Bild
     steps: i64,
     fresh: bool,
 }
@@ -60,7 +49,6 @@ impl Grid {
     fn count(&self) -> u64 {
         self.size.iter().map(|n| u64::from(*n)).product()
     }
-    /// Wie viele Schritte sind bis `time` fällig? Rückgabe: Hälfte mit dem Stand des letzten Bildes
     fn plan(&mut self, time: f32) -> u64 {
         let want = (f64::from(time) * f64::from(self.rate) + 1e-3).floor() as i64;
         self.fresh = self.done.is_none();
@@ -70,7 +58,6 @@ impl Grid {
         self.half = (self.half + self.steps as u64) & 1;
         if self.steps == 0 || self.fresh { self.half } else { 1 - self.half }
     }
-    /// Zeile für die Shader, die ihn lesen. Gegenstück: `load` in own/text.rs
     fn row(&self, half: u64) -> [f32; 4] {
         let [x, y, z] = self.size.map(|n| n as f32);
         [(self.first + half * self.count()) as f32, x, y, if self.wrap { -z } else { z }]
@@ -78,7 +65,6 @@ impl Grid {
 }
 pub struct Compute {
     pipe: Option<Pipe>,
-    /// Zeichnet Teilchen daraus
     specks: Option<Pipe>,
     pool: Option<Buffer>,
     all: Vec<Grid>,
@@ -95,7 +81,6 @@ impl Compute {
         let (asked, watch) = (Asked::default(), Watch::default());
         Self { pipe: pipe(pl), specks: specks::pipe(pl), pool: None, all: vec![], time: 0.0, asked, watch }
     }
-    /// Das Spiel hat inzwischen einen solchen Shader bekommen
     pub fn want(&mut self, pl: &mut Pipelines, v: &View) -> Result<()> {
         if v.compute.iter().any(|d| d.specks > 0) {
             self.want_specks(pl)?;
@@ -108,7 +93,6 @@ impl Compute {
         }
         Ok(())
     }
-    /// Welche Schritte dieses Bild macht, und wo ihr Ergebnis dann liegt
     pub fn plan(&mut self, gpu: &Gpu, v: &View) -> Result<Grids> {
         if v.compute.is_empty() || self.pipe.is_none() {
             (self.pool, self.all) = (None, vec![]);
@@ -146,7 +130,6 @@ impl Compute {
                 self.pool = Some(gpu.gpu_buffer("compute of the game", need)?);
             }
         }
-        // Die Uhr läuft rückwärts: neu begonnen oder zurückgespult
         if v.time < self.time {
             self.all.iter_mut().for_each(|g| g.done = None);
         }
@@ -160,11 +143,9 @@ impl Compute {
             })
             .collect())
     }
-    /// Für [`crate::gpu_types::FrameGpu`], 0 = keiner
     pub fn addr(&self) -> u64 {
         self.pool.as_ref().map_or(0, |p| p.addr)
     }
-    /// Die Zellen kopieren, nach denen ein Skript fragt, so wie sie in diesem Bild sind
     fn answer(&mut self, cmd: &Cmd, v: &View, n: u64) -> Result<()> {
         let Some(pool) = &self.pool else { return Ok(()) };
         let of = |[step, cell]: &[u32; 2]| {
@@ -173,13 +154,9 @@ impl Compute {
         };
         self.asked.copy(cmd, pool, v.asked.iter().filter_map(of).collect(), n)
     }
-    /// Antworten auf ältere Fragen, siehe [`crate::Renderer::cells`]
     pub fn answers(&mut self, n: u64) -> Vec<CellAnswer> {
         self.asked.take(n)
     }
-    /// Kommt vor allem, was Shader des Spiels ruft. Ein Schritt liest nur Fertiges von denen, die vor ihm stehen.
-    /// `again`: Wer in diesem Bild nichts zu tun hat, macht seinen letzten Schritt noch einmal. Das ändert nichts, aber so
-    /// lässt sich messen, was er kostet, während die Uhr steht
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, n: u64, again: bool) -> Result<()> {
         let (Some(p), Some(pool)) = (self.pipe, &self.pool) else { return Ok(()) };
         for d in x.v.compute.iter().filter(|d| d.limit > 0.0) {
@@ -189,9 +166,7 @@ impl Compute {
                 log::warn!("{said}");
             }
         }
-        // Strahlen treffen die Welt des letzten Bildes, die neue entsteht erst danach
         let sight = cmd.gpu.world_stands() as u32;
-        // Die Hälfte, in die es gleich schreibt, liest das vorige Bild vielleicht noch
         cmd.barrier();
         for (k, g) in self.all.iter().enumerate() {
             let steps = if again { g.steps.max(1) } else { g.steps };
@@ -245,7 +220,6 @@ mod tests {
             fresh: true,
         };
         assert_eq!((g.plan(0.0), g.steps, g.half), (1, 1, 1));
-        // Zwei Kameras desselben Augenblicks
         assert_eq!((g.plan(0.0), g.steps, g.half), (1, 0, 1));
         assert_eq!((g.plan(2.0 / 60.0), g.steps, g.half), (0, 2, 1));
         assert_eq!((g.plan(3.0 / 60.0), g.steps, g.half, g.number), (1, 1, 0, 4));

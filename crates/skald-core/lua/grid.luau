@@ -1,5 +1,3 @@
--- Spiele auf Feldern: Rätsel, Taktik, Aufbau. Felder zählen ab 1, x nach rechts, z nach hinten zum Betrachter.
---   local g = grid.read({ "####", "#.@#", "####" }, { ["#"] = "wall", ["@"] = "hero" })
 local M = {}
 local Grid = {}
 Grid.__index = Grid
@@ -13,11 +11,9 @@ function M.new(o)
         cells = {},
         past = {},
     }, Grid)
-    -- `at` ist die Mitte des Bretts
     g.at = (o.at or v3()) - v3((g.wide + 1) * g.size / 2, 0, (g.deep + 1) * g.size / 2)
     return g
 end
--- Zeilen aus Zeichen. `key`: Zeichen → Inhalt, alles andere bleibt leer
 function M.read(rows, key, o)
     o = table.clone(o or {})
     o.deep, o.wide = #rows, 0
@@ -46,7 +42,6 @@ function Grid:set(x, z, what)
     if not self:inside(x, z) then error(`the cell {x}, {z} is outside of the grid, {self.wide} by {self.deep}`, 2) end
     self.cells[(z - 1) * self.wide + x] = what
 end
--- Alle Felder mit diesem Inhalt als { x, z }
 function Grid:find(what)
     local out = {}
     for z = 1, self.deep do
@@ -57,7 +52,6 @@ function Grid:find(what)
     end
     return out
 end
--- Kürzester Weg ohne das Startfeld, nil wenn es keinen gibt. free(x, z, was dort steht)
 function Grid:way(from, to, free)
     free = free or function(_, _, what) return what == nil end
     local key = function(x, z) return z * 10000 + x end
@@ -84,7 +78,6 @@ function Grid:way(from, to, free)
     end
     return nil
 end
--- Alles, was in höchstens `steps` Schritten zu erreichen ist, das Nächste zuerst: { x, z, steps }, ohne das Startfeld
 function Grid:reach(from, steps, free)
     free = free or function(_, _, what) return what == nil end
     local key = function(x, z) return z * 10000 + x end
@@ -103,8 +96,6 @@ function Grid:reach(from, steps, free)
     table.remove(open, 1)
     return open
 end
--- Freie Sicht von Feld zu Feld? shut(x, z, was dort steht) sagt, was sie nimmt. Geht die Linie genau zwischen zwei
--- Feldern durch, müssen beide zu sein. Hin und zurück gilt immer dasselbe
 function Grid:sees(from, to, shut)
     shut = shut or function(_, _, what) return what ~= nil end
     local dx, dz = to.x - from.x, to.z - from.z
@@ -117,7 +108,6 @@ function Grid:sees(from, to, shut)
     end
     return true
 end
--- Stand merken und zurückholen. `more`: was sich das Spiel dazu merken will
 function Grid:mark(more) table.insert(self.past, { cells = table.clone(self.cells), more = more }) end
 function Grid:undo()
     local p = table.remove(self.past)

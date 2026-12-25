@@ -1,5 +1,3 @@
-"""Brustpanzer mit Drachenrelief"""
-
 import numpy as np
 
 from held_form import Form
@@ -8,8 +6,6 @@ from .zierrat import PROF, R, drache, wolke
 
 
 def scheiben(S, w0):
-    """Runde Scheiben mit Wulstrand und Nieten, darin je ein Drache"""
-    # Scheiben mit Wulstrand
     X, Y = 0.083, 1.332
     kr = lambda r, n=40: np.c_[
         8.3 + np.cos(np.linspace(0, 2 * np.pi, n)) * r, 3.2 + np.sin(np.linspace(0, 2 * np.pi, n)) * r
@@ -30,7 +26,6 @@ def scheiben(S, w0):
 
 
 def mitte(S, w0):
-    """Mitte: flammende Perle, Wolken, Bänder"""
     n0 = len(S.o)
     S.ell(w0([[0, 7.3]], 0.3)[0], (0.011, 0.011, 0.008), 0.001, sp=False)
     S.kurve(
@@ -87,7 +82,6 @@ def mitte(S, w0):
 
 
 def ruecken(S, B):
-    """Rücken: große Scheibe, Wolken"""
     H = lambda q, h=0.0: (
         B.treffer(np.c_[np.asarray(q, float) / 100 + [0, 1.30], np.full(len(q), 0.5)], (0, 0, -1), 1.0)
         + V(0, 0, 1) * np.broadcast_to(np.asarray(h, F), len(q))[:, None] / 100
@@ -112,7 +106,6 @@ def ruecken(S, B):
 
 
 def zuschnitt(S):
-    """Zuschnitt: Hals, Arme, Unterkante, Seitenspalt"""
     S.auf()
     S.ell((0, 1.52, -0.05), (0.108, 0.115, 0.20), 0, tag=0)
     S.zu(0.003, 1)
@@ -127,7 +120,6 @@ def zuschnitt(S):
 
 
 def randwulst():
-    """Randwulst rundum: dieselbe Schale etwas größer, nur am Rand"""
     N = Form()
     N.auf()
     N.rumpf(PROF, 0.0265)
@@ -156,14 +148,12 @@ def randwulst():
 
 
 def brust():
-    """Vorder- und Rückenplatte. Marken: 0 Eisenblech, 1 Bronze, 4 innen, 5 Leder"""
     S = Form()
     S.rumpf(PROF, 0.024)
     w0 = lambda q, h=0.0: (
         B.von_vorn(np.asarray(q, float) / 100 + [0, 1.30])
         + V(0, 0, -1) * np.broadcast_to(np.asarray(h, F), len(q))[:, None] / 100
     )
-    # Muskelandeutung: gewölbte Brust, Mittelgrat
     S.ell((0.080, 1.335, -0.075), (0.092, 0.090, 0.062), 0.03)
     S.kurve(
         [(0, 1.42, -0.128), (0, 1.33, -0.141), (0, 1.24, -0.137), (0, 1.19, -0.130)],

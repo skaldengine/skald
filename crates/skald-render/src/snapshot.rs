@@ -1,4 +1,3 @@
-//! Das letzte Bild auslesen, ohne auf die Karte zu warten: erst bestellen, einige Bilder später abholen.
 use crate::Renderer;
 use anyhow::{Context, Result};
 use skald_gpu::{Buffer, Gpu, gpu_location_readback};
@@ -6,7 +5,6 @@ use skald_gpu::{Buffer, Gpu, gpu_location_readback};
 pub struct Snapshot {
     buf: Buffer,
     size: [u32; 2],
-    /// Stand der Karte, ab dem das Bild im Speicher liegt
     value: u64,
 }
 impl Renderer {
@@ -24,7 +22,6 @@ impl Snapshot {
     pub fn is_ready(&self, gpu: &Gpu) -> bool {
         gpu.is_done(self.value)
     }
-    /// Breite, Höhe, RGBA8
     pub fn develop(self, gpu: &Gpu) -> (u32, u32, Vec<u8>) {
         let [w, h] = self.size;
         let mut d = self.buf.read()[..(w * h * 4) as usize].to_vec();

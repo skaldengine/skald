@@ -1,8 +1,6 @@
--- Die Werkstatt als Menü: Teile nach ihrer Stelle, darunter die Regler. Jede Zeile sagt, was sie an Punkten bringt.
 local menu = require("skald/menu")
 
 local function points(n) return if n > 0 then "+" .. n elseif n < 0 then tostring(n) else "±0" end
--- Ein Wert so, wie er neben dem Regler steht
 local function shown(s, v)
     if not v then return "as built" end
     if s.how == "scale" then return string.format("%+.0f %%", (v - 1) * 100) end
@@ -10,7 +8,6 @@ local function shown(s, v)
     return string.format(`%.{digits}f`, v) .. (if s.unit then " " .. s.unit else "")
 end
 
--- o: { back = f, changed = f }. `changed` nach jedem Umbau, etwa um eine Runde für ungültig zu erklären
 return function(shop, car, o)
     o = o or {}
     local make = car.make
@@ -20,7 +17,6 @@ return function(shop, car, o)
         if o.changed then o.changed() end
         main.fill()
     end
-    -- Eine Liste, die unter der nächsten liegen bleibt: Zurück führt wieder zu ihr
     local function page(p)
         function p.show(at)
             p.fill()

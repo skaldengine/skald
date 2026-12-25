@@ -1,14 +1,10 @@
--- Im Vorbeigehen grüßen: Wer `greet` in seinen `lines` hat, sieht einen Spieler an und sagt etwas, je nachdem, was er
--- von ihm weiß und hält. Er bleibt dafür nicht stehen.
 local mind = require("skald/ai/mind")
 local memory = require("skald/ai/memory")
 local who = require("skald/who")
 local T = {}
 
--- So nah, und erst nach so vielen Sekunden wieder
 local NEAR, AGAIN = 3.5, 60
 local next_look = 0
--- Wer gerade jemanden ansieht, und bis wann
 local looking = {}
 
 function T.update()

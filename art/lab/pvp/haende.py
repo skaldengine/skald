@@ -1,7 +1,3 @@
-"""Hände und Ärmel für die Ich-Ansicht: je Waffe eine rechte und eine linke, um genau diese Waffe geschlossen.
-Achsen und Ursprung wie die Waffe (waffen.py), deshalb liegen sie ohne weitere Angaben richtig.
-python art/lab/pvp/haende.py [--blick] [waffe …]"""
-
 import os
 import sys
 
@@ -20,8 +16,6 @@ F = np.float32
 DICK = 0.0112
 WEIT = (82, 96, 62)
 
-# punkt: wo die Handfläche anliegt. vorn: Mittelhand, innen: Handfläche, unten: Unterarm zur Hand hin, oben: Oberarm.
-# fest: Finger mit festen Winkeln (2 = Zeigefinger), alle anderen schließen sich, bis sie anliegen
 RECHTS = dict(
     vorn=(0.20, -0.30, -0.93), innen=(-1, 0.0, -0.18), unten=(-0.20, 0.46, -0.86), oben=(0.10, -0.50, -0.86),
     daumen=[(0.42, 0.72, 0.55), (0.80, 0.58, 0.10), (0.97, 0.20, -0.10)], fest={2: (14, 34, 22)},
@@ -41,7 +35,6 @@ HAENDE = {
             unten=(-0.42, 0.62, -0.66), oben=(0.10, -0.30, -0.95),
             fest={2: (10, 26, 18)},
         ),
-        # Fast gestreckt: die Schulter bleibt neben dem Auge, sonst sieht man beim Zielen in den Ärmel
         dict(LINKS, punkt=(0.000, -0.0005, -0.402), unten=(0.34, 0.30, -0.89), oben=(0.22, -0.12, -0.96), lang=2.8),
     ),
     "gewehr": (
@@ -70,7 +63,6 @@ HAENDE = {
 
 
 def punkte(P, T, abstand=0.0022):
-    """Dichte Punkte auf der Oberfläche"""
     e = P[T]
     fl = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1) / 2
     k = np.minimum((fl / abstand**2 * 1.6).astype(int) + 1, 20000)
@@ -81,8 +73,6 @@ def punkte(P, T, abstand=0.0022):
 
 
 class Bild:
-    """Der Mensch in Ruhe, einmal geladen: Netze von Handschuh und Ärmel je Seite"""
-
     def __init__(s):
         M = s.M = Mensch()
         M.stand()
@@ -107,7 +97,6 @@ class Bild:
             )
 
     def finger(s, n, R, w, f):
-        """Gelenke eines Fingers samt Spitze"""
         K = s.M.kopf
         k = [K["finger%d-%d.%s" % (f, i, n)] for i in (1, 2, 3)]
         p = [w + R["wrist." + n] @ (k[0] - K["wrist." + n])]
@@ -117,7 +106,6 @@ class Bild:
         return p
 
     def haltung(s, n, h, baum):
-        """Drehungen der Hand und die Verschiebung, mit der die Handfläche am Punkt liegt"""
         M = s.M
         A = rahmen(h["vorn"], h["innen"])
         R = M.hand(n, h["vorn"], h["innen"], {3: (0, 0, 0)}, h["daumen"])
@@ -137,7 +125,6 @@ class Bild:
                     p = s.finger(n, M.hand(n, h["vorn"], h["innen"], {f: g}, []), wrist, f)
                     t = np.linspace(0.35 if i == 0 else 0.1, 1, 6)[:, None]
                     d = baum.query(p[i] + (p[i + 1] - p[i]) * t)[0].min()
-                    # Berührt er schon am Anfang, darf er sich noch lösen
                     if d < DICK and d < vor:
                         g[i] -= 3
                         break
@@ -160,7 +147,6 @@ class Bild:
             if stoff == "pvp_handschuh":
                 p = p + nn * (0.0020 + 0.013 * np.clip((0.555 - l) / 0.04, 0, 1))[:, None]
             else:
-                # lang: Oberarm gestreckt, damit der offene Ärmel hinter dem Auge endet
                 p = p - ein(h["oben"]) * (np.clip(0.25 - l, 0, 1) * h.get("lang", 0))[:, None]
                 p = netz.glaetten(p, q, 5, 0.6)
                 p = p + nn * (0.014 - 0.006 * np.clip((l - 0.40) / 0.1, 0, 1))[:, None]
@@ -185,7 +171,6 @@ class Bild:
 
 
 def unten(P, z):
-    """Tiefster Punkt der Waffe um z herum"""
     m = np.abs(P[:, 2] - z) < 0.02
     return (0.0, float(P[m, 1].min()), z)
 
@@ -207,7 +192,6 @@ def fertig(namen, blick):
             for x, f in zip(t, ((0.35, 0.33, 0.30), (0.62, 0.55, 0.40))):
                 f = np.array(f) * (1 if n == "R" else (0.8, 1.0, 1.25))
                 alle.append((np.asarray(x.pos, float), x.tris.astype(int), f))
-            # Die linke Hand der Pistole liegt um die rechte
             O = np.concatenate([O, punkte(np.asarray(t[0].pos, float), t[0].tris.astype(int))])
         if blick:
             a = ("rechts", "links", punktbild.schraeg(8, 12), punktbild.schraeg(-50, 20), punktbild.schraeg(200, 10))

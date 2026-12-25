@@ -1,4 +1,3 @@
-//! Wörter eines Satzes zu Dingen mit Ort und Größe.
 use super::compass;
 use glam::Vec2;
 
@@ -29,7 +28,6 @@ pub enum What {
     Rocks,
 }
 use What::*;
-/// Alle Wörter einer Art, das erste ist ihr Name
 pub const KNOWN: &[(&[&str], What)] = &[
     (&["mountains", "mountain range", "ridge", "ridges", "alps"], Mountains),
     (&["hills", "hill", "hilly", "rolling"], Hills),
@@ -58,20 +56,15 @@ pub const KNOWN: &[(&[&str], What)] = &[
 #[derive(Clone, Debug)]
 pub struct Thing {
     pub what: What,
-    /// Wie es im Satz hieß
     pub word: String,
-    /// Himmelsrichtung im Einheitsquadrat
     pub at: Option<Vec2>,
     pub from: Option<Vec2>,
     pub to: Option<Vec2>,
-    /// Ding, zu dem es gehört: "village on the plateau"
     pub on: Option<What>,
     pub to_thing: Option<What>,
     pub from_thing: Option<What>,
-    /// 1 = normal, 0.5 = klein, 1.7 = groß
     pub size: f32,
 }
-/// Wörter ohne eigene Bedeutung
 const FILL: &str = " a an the with and of in on at by near next to from into through over across some there is are it its \
                     runs flows leads lies stands around along side which that surrounded beside between over above below \
                     one two few many land landscape part edge corner top foot up down back front end up ";
@@ -81,14 +74,12 @@ const SMALL: &str = " small little tiny low narrow short shallow gentle sparse t
 fn known(w: &str) -> Option<What> {
     KNOWN.iter().find(|k| k.0.contains(&w)).map(|k| k.1)
 }
-/// Dinge in der Reihenfolge des Satzes, dazu Hinweise auf unbekannte Wörter
 pub fn read(sentence: &str) -> (Vec<Thing>, Vec<String>) {
     let clean = sentence.to_lowercase().replace("mountain range", "mountains");
     let (mut all, mut notes): (Vec<Thing>, Vec<String>) = (vec![], vec![]);
     for part in clean.split([',', ';', '.', '\n']) {
         let mut size = 1.0;
         let mut link = "";
-        // Ab hier im Satzteil: Dinge nach einem Bindewort beschreiben das erste
         let first = all.len();
         for w in part.split_whitespace().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric() && c != '-')) {
             let spaced = format!(" {w} ");
@@ -97,7 +88,6 @@ pub fn read(sentence: &str) -> (Vec<Thing>, Vec<String>) {
             }
             if let Some(d) = compass(w) {
                 let Some(t) = all.get_mut(first..).and_then(|a| a.last_mut()) else {
-                    // "northern mountains": gilt dem nächsten Ding
                     link = match d {
                         d if d == Vec2::new(0.0, -1.0) => "!north",
                         d if d == Vec2::new(0.0, 1.0) => "!south",
@@ -152,7 +142,6 @@ pub fn read(sentence: &str) -> (Vec<Thing>, Vec<String>) {
             }
         }
     }
-    // "village on the plateau": Vom Plateau war sonst nie die Rede, also gibt es eines
     for t in all.clone() {
         for what in [t.on, t.to_thing, t.from_thing].into_iter().flatten() {
             if !all.iter().any(|o| o.what == what) {

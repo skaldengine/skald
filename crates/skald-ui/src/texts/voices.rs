@@ -1,5 +1,3 @@
-//! Sprachaufnahmen: `voice/<sprache>/<gespräch>/<schlüssel>.ogg` oder `.wav`. Ihre Länge bestimmt, wie lange eine Zeile
-//! steht, deshalb ist sie bekannt, bevor etwas klingt, auch ohne Lautsprecher.
 use crate::files;
 use rayon::prelude::*;
 use std::{
@@ -7,10 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Gespräch/Schlüssel → Datei und Sekunden
 pub type Voices = HashMap<String, (PathBuf, f32)>;
 
-/// Aufnahmen einer Sprache. Was fehlt, kommt aus der Ausgangssprache
 pub fn load(game: &Path, talks: &[String], lang: &str, source: &str) -> Voices {
     let mut out = Voices::new();
     for l in [lang, source] {
@@ -35,18 +31,14 @@ pub fn load(game: &Path, talks: &[String], lang: &str, source: &str) -> Voices {
 fn word(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
 }
-/// Sekunden, aus den Köpfen gelesen
 fn length(b: &[u8]) -> Option<f32> {
     let (n, rate) = measured(b)?;
     Some(n as f32 / rate as f32)
 }
-/// Eine Aufnahme, in der nichts mehr zu hören ist: ein paar Bytes, die genauso lang dauern. Für Server, dort zählt nur,
-/// wie lange eine Zeile steht. `None`: Diese Datei liest auch sonst niemand
 pub fn silent(b: &[u8]) -> Option<Vec<u8>> {
     let (n, rate) = measured(b)?;
     Some([&b"\x01vorbis"[..], &[0; 5], &rate.to_le_bytes(), b"OggS", &[0; 2], &n.to_le_bytes()].concat())
 }
-/// Wie viele Einheiten, und wie viele davon in eine Sekunde gehen
 fn measured(b: &[u8]) -> Option<(u64, u32)> {
     if b.starts_with(b"RIFF") {
         let (mut at, mut rate) = (12, 0);
@@ -60,7 +52,6 @@ fn measured(b: &[u8]) -> Option<(u64, u32)> {
         }
         return None;
     }
-    // Die letzte Seite nennt, das wievielte Sample sie beendet
     let head = b.windows(7).take(200).position(|w| w == b"\x01vorbis")?;
     let rate = word(b, head + 12)?;
     let last = b.windows(4).rposition(|w| w == b"OggS")?;

@@ -1,5 +1,3 @@
-//! Aus der Beschreibung jedes Stück ausrechnen, gleich in welcher Reihenfolge und auf welchem Thread. Dasselbe Stück
-//! ist immer dasselbe.
 mod build;
 mod cave;
 mod ground;
@@ -22,15 +20,11 @@ use glam::{IVec2, IVec3};
 use keep::Keep;
 use std::sync::Arc;
 
-/// Ab dieser Stufe stehen keine Bäume und Häuser mehr einzeln da
 const BARE: u8 = 3;
 
-/// Was alles in einem Stück steht
 #[derive(Clone, PartialEq, Debug)]
 pub enum Body {
-    /// Überall dasselbe: Himmel, tiefer Fels, Meer
     Same(Cell),
-    /// Nach [`index`] geordnet
     Full(Vec<Cell>),
 }
 impl Body {
@@ -51,7 +45,6 @@ impl Body {
             v[i] = c;
         }
     }
-    /// Steht überall dasselbe, genügt es einmal
     pub(crate) fn slim(self) -> Self {
         match self {
             Self::Full(v) if v.iter().all(|c| *c == v[0]) => Self::Same(v[0]),
@@ -60,14 +53,12 @@ impl Body {
     }
 }
 
-/// Zellen aus den Namen einer Gegend
 struct Soil {
     top: Cell,
     under: Cell,
     shore: Cell,
     far: Cell,
     plants: Vec<(Cell, f32, f32)>,
-    /// Nummer des Baums und bis zu welchem Anteil er drankommt
     trees: Vec<(usize, f32)>,
 }
 pub struct Maker {
@@ -123,14 +114,11 @@ impl Maker {
             desc,
         }
     }
-    /// So sieht dieses Stück aus, bevor jemand etwas daran ändert
     pub fn piece(&self, key: Key) -> Arc<Body> {
         self.keep.body(key, || self.make(key))
     }
-    /// Über und unter der Welt
     pub fn outside(&self, key: Key) -> Option<Cell> {
         let (lo, top) = (key.lo().y, self.desc.height);
-        // Unter der Welt gilt alles als Fels: Dort sieht niemand hin, und seine Seiten kosten sonst Dreiecke
         if lo < 0 { Some(self.bed) } else { (lo >= top).then_some(AIR) }
     }
     fn make(&self, key: Key) -> Body {
@@ -139,7 +127,6 @@ impl Maker {
         }
         let land = self.sheet(key.level, IVec2::new(key.x, key.z));
         let (lo, top) = (key.lo().y, key.lo().y + key.size());
-        // Über allem, was hier wachsen und stehen kann, ist nur Luft
         let room = (tree::REACH.y + 2).max(self.builds.iter().map(Build::tall).max().unwrap_or(0));
         if lo >= self.desc.sea && lo > land.high + room {
             return Body::Same(AIR);
@@ -163,19 +150,15 @@ impl Maker {
         }
         Body::Full(g.cells).slim()
     }
-    /// Boden an dieser Stelle, wie er entstand
     pub fn column(&self, x: i32, z: i32) -> Column {
         self.keep.column(IVec2::new(x, z), || self.survey(x as f64, z as f64))
     }
-    /// Name der Gegend
     pub fn biome(&self, x: i32, z: i32) -> &str {
         &self.desc.biome[self.column(x, z).biome as usize].name
     }
-    /// Was hier entstand
     pub fn cell(&self, p: IVec3) -> Cell {
         self.piece(Key::of(p)).get(index(inside(p)))
     }
-    /// Ein trockener Platz im Freien nahe bei `p`, auf dem man stehen kann: der Block, in dem die Füße sind
     pub fn dry(&self, p: IVec2) -> IVec3 {
         for r in 0..64 {
             for k in 0..(r * 8).max(1) {
@@ -194,7 +177,6 @@ impl Maker {
     }
 }
 
-/// Ein Stück, das gerade entsteht. Orte darin sind Blöcke der Welt, auch auf groben Stufen
 pub(crate) struct Grid {
     pub key: Key,
     pub lo: IVec3,
@@ -206,11 +188,9 @@ impl Grid {
         let c = (p - self.lo).div_euclid(IVec3::splat(self.step));
         (c.min_element() >= 0 && c.max_element() < EDGE).then(|| index(c))
     }
-    /// `None`: liegt nicht in diesem Stück
     pub fn get(&self, p: IVec3) -> Option<Cell> {
         self.at(p).map(|i| self.cells[i])
     }
-    /// `over`: Darf es ersetzen, was da steht? Grobe Stufen füllen nur Luft, sonst fräße ein Fenster ein ganzes Haus
     pub fn put(&mut self, p: IVec3, c: Cell, over: impl Fn(Cell) -> bool) {
         let Some(i) = self.at(p) else { return };
         let free = if self.step == 1 { over(self.cells[i]) } else { self.cells[i].is_air() && !c.is_air() };
@@ -218,7 +198,6 @@ impl Grid {
             self.cells[i] = c;
         }
     }
-    /// Reicht ein Quader in dieses Stück?
     pub fn meets(&self, lo: IVec3, hi: IVec3) -> bool {
         let end = self.lo + self.key.size() - 1;
         lo.cmple(end).all() && hi.cmpge(self.lo).all()

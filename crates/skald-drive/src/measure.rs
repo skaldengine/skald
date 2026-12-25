@@ -1,4 +1,3 @@
-//! Prüffeld: misst ein Auto wie eine Fachzeitschrift. Trocken, eben, mit warmen Reifen, 60 Bilder je Sekunde.
 use crate::{Air, Car, CarDesc, G, Pedals, Surfaces, car::Help, desc::TyreDesc, surface::Flat};
 use glam::{Quat, Vec3};
 use serde::Serialize;
@@ -10,26 +9,20 @@ const DT: f32 = 1.0 / 60.0;
 pub struct Sheet {
     pub power_kw: f32,
     pub kg_per_kw: f32,
-    /// Sekunden, fehlt, wenn das Auto nicht so schnell wird
     pub to_100: Option<f32>,
     pub to_200: Option<f32>,
     pub quarter_mile: Option<f32>,
     pub top_kmh: f32,
-    /// Meter
     pub brake_100: Option<f32>,
-    /// g auf dem Kreis von 50 m Halbmesser und bei hohem Tempo
     pub corner: f32,
     pub corner_fast: f32,
-    /// Dabei: Neigung in Grad, und wie viel stärker vorn als hinten gelenkt wird (Grad je g, positiv schiebt)
     pub roll: f32,
     pub understeer: f32,
     pub wet_corner: f32,
 }
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Trace {
-    /// (Sekunde, km/h, U/min, Gang)
     pub run: Vec<[f32; 4]>,
-    /// Lenkwinkel am Rad in Grad gegen Querbeschleunigung in g
     pub turn: Vec<[f32; 2]>,
 }
 
@@ -60,7 +53,6 @@ pub fn sheet(d: CarDesc, t: &[TyreDesc; 2]) -> (Sheet, Trace) {
     let d = Arc::new(d);
     launch(&d, t, &mut s, &mut trace);
     brake(&d, t, &mut s);
-    // Ein Kart fährt engere Kreise
     let small = if d.wheelbase < 1.6 { 18.0 } else { 50.0 };
     let (g, roll, under) = circle(&d, t, small, 0.0, Some(&mut trace));
     (s.corner, s.roll, s.understeer) = (g, roll, under);
@@ -107,7 +99,6 @@ fn brake(d: &Arc<CarDesc>, t: &[TyreDesc; 2], s: &mut Sheet) {
     }
     let mut f = Field::new(d, t, 0.5, 0.0);
     f.car.place(Vec3::ZERO, Quat::IDENTITY, from + 1.0);
-    // Elektrisch und ohne Luftwiderstand rollte es sonst ewig
     for _ in 0..600 {
         if f.kmh() <= 100.0 {
             break;
@@ -123,7 +114,6 @@ fn brake(d: &Arc<CarDesc>, t: &[TyreDesc; 2], s: &mut Sheet) {
     }
     s.brake_100 = Some(f.car.origin().distance(start));
 }
-/// Kreis fahren und langsam schneller werden, bis es nicht mehr geht: (g, Neigung, Untersteuern)
 fn circle(
     d: &Arc<CarDesc>,
     t: &[TyreDesc; 2],
@@ -132,7 +122,6 @@ fn circle(
     mut trace: Option<&mut Trace>,
 ) -> (f32, f32, f32) {
     let mut f = Field::new(d, t, 0.0, wet);
-    // Ohne Hilfen, damit das Auto misst und nicht die Regelung
     let mut v = (0.35 * G * radius).sqrt();
     f.car.place(Vec3::ZERO, Quat::IDENTITY, v);
     let mid = Vec3::new(radius, 0.0, 0.0);
@@ -143,7 +132,6 @@ fn circle(
         let out = f.car.origin() - mid;
         let r = (out.x * out.x + out.z * out.z).sqrt();
         let off = r - radius;
-        // Auf einen Punkt voraus zielen. Was dafür fehlt, weil die Reifen schräg laufen, lernt `sum`
         let speed = f.car.s.vel.length();
         let far = (speed * 0.55).max(3.0);
         let there = Quat::from_rotation_y(-far / radius) * (out / r * radius) + mid - f.car.origin();
@@ -162,7 +150,6 @@ fn circle(
         let g = speed * speed / r / G;
         smooth += (g - smooth) * 0.05;
         if k > 180 && (off.abs() < radius * 0.05) {
-            // Auf großen Kreisen ist es schneller, da muss auch das Tempo schneller steigen
             v += DT * 0.02 * v;
             let w = &f.car.s.wheels;
             let deg = ((w[0].steer + w[1].steer) * 0.5).to_degrees() - (d.wheelbase / r).atan().to_degrees();

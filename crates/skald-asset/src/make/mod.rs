@@ -1,5 +1,3 @@
-//! Rohdaten aus Rust heraus schreiben: Modelle (`.skraw`), Höhenkarten (`.hgt`) und kachelnde Oberflächen aus Rauschen.
-//! Damit entstehen das Startspiel (`skald new`), importierte Modelle und der Ersatz für fehlende Grundtexturen.
 mod basic;
 mod file;
 mod moss;

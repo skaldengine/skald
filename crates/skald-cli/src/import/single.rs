@@ -1,4 +1,3 @@
-//! Die ganze Datei als ein Modell, mit Hinweisen und bei Menschen und Tieren mit einer spielbaren Figur.
 use super::{
     Job,
     convert::{Cut, Import},
@@ -12,9 +11,7 @@ use anyhow::Result;
 use glam::Vec3;
 use std::collections::BTreeSet;
 
-/// Was dabei herauskam
 pub struct Brought {
-    /// So kommt es in eine Szene
     place: String,
     pub notes: BTreeSet<String>,
     done: Vec<String>,
@@ -26,7 +23,6 @@ pub fn run(j: &Job) -> Result<()> {
     println!("Done, the files are in {}. Add this to a scene:\n{}", j.dir.display(), b.place);
     Ok(())
 }
-/// Modell, Materialien, Figur und Bewegungen schreiben
 pub fn bring(j: &Job) -> Result<Brought> {
     let name = &j.name;
     let mut file = Source::new(&j.doc, name, j.o)?;
@@ -80,7 +76,6 @@ fn remarks(i: &mut Import, s: Vec3) {
         i.notes.insert(format!("The model is {long:.3} m large. If the unit is wrong, import again with --scale"));
     }
 }
-/// Die Animationen der Datei gleich mitnehmen. Gehen sie nicht, ist das Modell trotzdem da
 fn animations(j: &Job, i: &mut Import) {
     if j.doc.list("animations").is_empty() || j.o.no_motions {
         return;
@@ -99,7 +94,6 @@ fn animations(j: &Job, i: &mut Import) {
         i.notes.insert(format!("The animations are left out: {e:#}"));
     }
 }
-/// Ein Ding mit Formzielen, aber ohne Gelenke. Vorhandene Dateien bleiben.
 fn write_puppet(j: &Job, size: Vec3) -> Result<()> {
     let name = &j.name;
     let text = format!(
@@ -110,7 +104,6 @@ fn write_puppet(j: &Job, size: Vec3) -> Result<()> {
     );
     j.keep("Character ", "characters", name, &text)
 }
-/// Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung. Vorhandene Dateien bleiben.
 fn write_character(j: &Job, tall: f32, i: &mut Import) -> Result<()> {
     let name = &j.name;
     let mut face = String::new();

@@ -1,4 +1,3 @@
-//! Womit ein ausgeliefertes Spiel gestartet werden darf: seine wenigen Angaben und ihre Hilfe.
 use crate::link::Link;
 use skald_server::Opts;
 use std::path::PathBuf;
@@ -27,7 +26,6 @@ const ARGS: [(&str, &str); 22] = [
     ("--relay-only", "Tell nobody in the room the address of this computer"),
     ("--help", "Show this list"),
 ];
-/// Was allein nichts bewirkt, und wozu es gehört
 const NEEDS: [(&str, &str); 6] = [
     ("--out", "--report"),
     ("--pictures", "--report"),
@@ -53,7 +51,6 @@ pub struct Launch {
     pub link: Link,
 }
 impl Launch {
-    /// Was `--server` davon wissen muss
     pub fn serve(self) -> Opts {
         let l = self.link;
         Opts {
@@ -72,7 +69,6 @@ impl Launch {
         }
     }
 }
-/// `None`: nur die Hilfe zeigen. Der Fehler ist ein fertiger Satz.
 pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, String> {
     let mut l = Launch::default();
     let (mut words, mut seen) = (words, vec![]);
@@ -140,7 +136,6 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
     }
     Ok(Some(l))
 }
-/// `name`: Programmdatei, so wie man sie aufruft
 pub fn help(name: &str) -> String {
     let list: String = ARGS.iter().map(|(a, t)| format!("  {a:<17}{t}\n")).collect();
     format!("Usage: {name} [options]\n\n{list}")

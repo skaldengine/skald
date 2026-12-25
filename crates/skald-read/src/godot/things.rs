@@ -1,4 +1,3 @@
-//! Was ein Knoten ist: Netz, Lampe, Kamera, Körper oder etwas, das es hier anders gibt.
 use super::{
     Project,
     file::File,
@@ -10,9 +9,7 @@ use crate::{gltf::index, project::linear};
 use serde_json::json;
 use std::rc::Rc;
 
-/// Candela je Einheit der Stärke. So hell wie die Lampen von Skald: Die Sonne von Godot hat 1, die von Skald 8
 const CANDELA: f32 = 80.0;
-/// Nur ein Ort, oder Skald braucht es nicht: Licht, Verdeckung und Wege rechnet es selbst
 const PLAIN: [&str; 37] = [
     "Node",
     "Node3D",
@@ -54,7 +51,6 @@ const PLAIN: [&str; 37] = [
 ];
 
 impl Project {
-    /// Alles, was unter dem Knoten steht, auf ihn übertragen. `up`: sein Elternknoten, wenn er hier entsteht
     pub fn fill(&mut self, f: &Rc<File>, p: &Part, node: usize, up: Option<usize>) {
         let name = p.name("name");
         if let Some(m) = p.body.get("transform").and_then(lie) {
@@ -69,7 +65,6 @@ impl Project {
             self.stage.lose(what, way.map_or_else(|| name.into(), |w| crate::project::short(&w)));
         }
         let kind = self.kinds.get(&node).cloned().unwrap_or_default();
-        // Wer nur etwas ändert, nennt seine Art nicht
         let new = !p.name("type").is_empty();
         match kind.as_str() {
             "MeshInstance3D" | "MeshInstance" => {
@@ -78,7 +73,6 @@ impl Project {
                 }
                 self.wear(f, p, node);
             }
-            // Ein Knoten aus einem Modell
             "" => self.wear(f, p, node),
             "MultiMeshInstance3D" | "MultiMeshInstance" => {
                 if let Some(v) = p.body.get("multimesh") {
@@ -104,7 +98,6 @@ impl Project {
             _ => {}
         }
     }
-    /// Ein Netz an einen Knoten
     fn put(&mut self, f: &Rc<File>, v: &Value, node: usize) {
         match self.mesh(f, v) {
             Some(Body::Mesh(m)) => *self.stage.at(node, "mesh") = m.into(),
@@ -116,7 +109,6 @@ impl Project {
             None => {}
         }
     }
-    /// Materialien, die der Knoten seinem Netz gibt
     fn wear(&mut self, f: &Rc<File>, p: &Part, node: usize) {
         let whole = p.body.get("material_override").and_then(|v| self.look(f, v));
         let place = |k: &str| {
@@ -161,20 +153,16 @@ impl Project {
             "spot" => {
                 l["range"] = json!(number(p, "spot_range", 5.0));
                 let wide = number(p, "spot_angle", 45.0).clamp(1.0, 89.0).to_radians();
-                // In Godot wird es von der Mitte an gleichmäßig dunkler
                 l["spot"] = json!({"innerConeAngle": wide * 0.4, "outerConeAngle": wide});
             }
             _ => {}
         }
         self.stage.lamp(node, l);
     }
-    /// Ein Körper zum Dagegenstoßen. Skald erkennt ihn am Namen
     fn body(&mut self, f: &Rc<File>, p: &Part, node: usize, up: Option<usize>) {
         let of = up.and_then(|u| self.kinds.get(&u)).map_or("", String::as_str);
-        // Ein Bereich sagt selbst, dass er fehlt, und wer läuft, stünde sonst als Säule im Weg
         let soft = ["Area", "CharacterBody", "KinematicBody"].iter().any(|k| of.starts_with(k));
         let off = p.body.get("disabled") == Some(&Value::Flag(true));
-        // Ändert eine andere Szene die Form, dann nur, wenn schon eine da ist
         if soft || off || up.is_none() && self.stage.at(node, "mesh").is_null() {
             return;
         }
@@ -190,7 +178,6 @@ impl Project {
         *self.stage.at(node, "name") = format!("{}-colonly", p.name("name")).into();
         self.bodies.extend(up);
     }
-    /// Aus einfachen Formen gebaut (CSG)
     fn solid(&mut self, f: &Rc<File>, p: &Part, node: usize, kind: &str) {
         if kind.starts_with("CSGCombiner") {
             return;
@@ -222,7 +209,6 @@ impl Project {
             }
         }
     }
-    /// Was es in Skald anders gibt
     fn other(&mut self, kind: &str, name: &str) {
         if PLAIN.contains(&kind) {
             return;

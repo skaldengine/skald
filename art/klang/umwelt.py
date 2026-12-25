@@ -1,5 +1,3 @@
-"""Zerfall, Eiswelle, Wind und Feuer"""
-
 import numpy as np
 
 from .schritte import crunch
@@ -34,7 +32,6 @@ def eiswelle():
     save("eiswelle", hall(sat(y, 1.4), 2.8, 0.24))
 
 
-# ------------------------------------------------------------------ Umgebung (nahtlose Schleifen)
 def loop_noise(s, lo, hi, tilt=0):
     m = n(s)
     f = np.fft.rfftfreq(m, 1 / SR)

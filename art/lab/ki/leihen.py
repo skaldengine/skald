@@ -1,7 +1,3 @@
-"""Modelle aus dem Lager ohne Schnee und mit eigenen Materialnamen, damit sie im Labor niemandem in die Quere kommen.
-python art/lab/ki/leihen.py [Name …]      vorher: python art/lab/lager.py
--> tests/lab/models/ki_<name>.skraw"""
-
 import json
 import os
 import struct
@@ -26,7 +22,6 @@ def leihe(name):
     weg = [i for i, k in enumerate(h["materials"]) if k in SCHNEE]
     t = m["T"][~np.isin(m["M"], weg)]
     mat = m["M"][~np.isin(m["M"], weg)]
-    # Nur die Ecken behalten, die noch jemand braucht
     da = np.zeros(h["verts"], bool)
     da[t.ravel()] = True
     neu = np.cumsum(da) - 1

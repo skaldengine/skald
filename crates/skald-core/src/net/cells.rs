@@ -1,4 +1,3 @@
-//! Was die Engine von einem Ding teilt: Ort, Drehung, Animation, Aussehen. Hinein in Zellen und wieder heraus.
 mod drawn;
 mod seat;
 
@@ -15,13 +14,11 @@ use skald_net::share::{Copy, Kind, Mirror, Span, Value};
 
 macro_rules! parts {
     ($($id:ident $name:literal $word:literal),* $(,)?) => {
-        /// Ein Feld der Engine
         #[derive(Clone, std::marker::Copy, Debug, PartialEq)]
         pub enum F { $($id),* }
         impl F {
             pub const ALL: [F; PARTS] = [$(F::$id),*];
             pub fn name(self) -> &'static str { match self { $(F::$id => $name),* } }
-            /// Wort in `send`, das es einschaltet
             pub fn word(self) -> &'static str { match self { $(F::$id => $word),* } }
         }
     };
@@ -40,17 +37,13 @@ parts! {
     Reach3 "reach_3" "bones", Reach4 "reach_4" "bones",
     Horse "horse" "pos", Sat "sat" "pos", Way "way" "pos",
 }
-/// Zeiten von Animationen: Schritte je Sekunde
 const FINE: f64 = 128.0;
-/// Nach so vielen, anderthalb Tagen, beginnt ihre Zahl von vorn
 const TURN: i64 = 1 << 24;
-/// Kein Blick
 const NOWHERE: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
 impl F {
     pub const WORDS: [&str; 11] =
         ["pos", "turn", "scale", "clip", "look", "visible", "glow", "tint", "light", "solid", "bones"];
-    /// Hat ein Ding dieser Art so etwas?
     pub fn suits(self, m: Make) -> bool {
         match self {
             F::Air | F::Base | F::Lean | F::LookOn | F::LookAt | F::Horse | F::Sat | F::Way => m == Make::Figure,
@@ -97,7 +90,6 @@ impl F {
         }
     }
 }
-/// Laufende Animation: Name, Sekunde des Servers, in der sie bei 0 war, Tempo, bleibt sie am Ende stehen?
 #[derive(Clone, Debug, PartialEq)]
 pub struct Playing {
     pub name: String,
@@ -105,7 +97,6 @@ pub struct Playing {
     pub rate: f32,
     pub hold: bool,
 }
-/// Wert eines Felds für die Leitung. `None`: bleibt, wie er war. `net`: Nummer eines Dings im Netz, `now`: Sekunden
 pub fn value(
     f: F,
     e: &Entity,
@@ -125,7 +116,6 @@ pub fn value(
         return drawn::value(f, s, now);
     }
     Some(match f {
-        // Was an etwas hängt, folgt ihm von selbst
         F::Pos | F::Vel if on.is_some() => return None,
         F::Pos => Value::Vector(e.pos),
         F::Vel => Value::Vector(vel),
@@ -145,7 +135,6 @@ pub fn value(
         F::Air => Value::Bool(c.is_some_and(|c| !c.grounded)),
         F::Clip => Value::Text(clip().map_or(String::new(), |p| p.name.into())),
         F::Since => {
-            // Am Ende angekommen und stehen geblieben: Es bleibt beim ersten Beginn
             let p = clip().filter(|p| !p.over)?;
             let steps = ((now - (p.t / p.speed.max(0.05)) as f64) * FINE).round();
             Value::Number((steps as i64).rem_euclid(TURN) as f64)
@@ -167,7 +156,6 @@ pub fn value(
         F::Scale => Value::Vector(e.scale),
         F::Glow => Value::Number(e.glow as f64),
         F::Tint => {
-            // Stärke und Farbe in einem: Die Farbe selbst bleibt unter 10
             let [r, g, b, a] = e.tint;
             Value::Vector(
                 Vec3::new(r.clamp(0.0, 9.9), g.clamp(0.0, 9.9), b.clamp(0.0, 9.9)) + (a * 100.0).round() * 10.0,
@@ -178,20 +166,16 @@ pub fn value(
         F::Horse => thing(seat::mount(c?).map(|m| m.on)),
         F::Sat => Value::Number(seat::mount(c?)?.k as f64),
         F::Way => Value::Number(seat::way(&seat::mount(c?)?) as f64),
-        // Nur an Bildern in 2D
         _ => return None,
     })
 }
-/// Ist sein Körper an? In 2D liegt er woanders
 pub fn is_solid(e: &Entity) -> Option<bool> {
     e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on))
 }
-/// Beginn einer Animation: Kleine Unterschiede sind nur Rundung und keine Nachricht wert
 pub fn same_since(old: i32, new: i32) -> bool {
     let d = (new as i64 - old as i64).rem_euclid(TURN);
     d <= 5 || d >= TURN - 5
 }
-/// Liest die Felder eines Dings aus dem Spiegel, gemischt für einen Augenblick
 pub struct Seen<'a> {
     pub mirror: &'a Mirror,
     pub copy: &'a Copy,
@@ -202,7 +186,6 @@ impl Seen<'_> {
     fn get(&self, f: F) -> Option<Value> {
         Some(self.mirror.mix(self.copy, self.parts[f as usize]?, self.span))
     }
-    /// Ohne Mischen: Zwischen zwei Farben oder Blickzielen läge nichts Sinnvolles
     fn last(&self, f: F) -> Option<Vec3> {
         let at = &self.mirror.plans[self.copy.plan].fields[self.parts[f as usize]?];
         let v = at.kind.unpack(&self.span.b[at.span()], &self.mirror.texts);
@@ -220,7 +203,6 @@ impl Seen<'_> {
     pub fn text(&self, f: F) -> Option<String> {
         self.get(f).and_then(|v| if let Value::Text(v) = v { Some(v) } else { None })
     }
-    /// `None`: wird nicht geteilt. `Some(None)`: kein Ding
     pub fn thing(&self, f: F) -> Option<Option<u16>> {
         self.get(f).map(|v| if let Value::Thing(v) = v { Some(v) } else { None })
     }
@@ -231,7 +213,6 @@ impl Seen<'_> {
             _ => None,
         }
     }
-    /// Lage des Leibs, `None`: aufrecht
     pub fn lean(&self) -> Option<Quat> {
         let q = if let Value::Turn(q) = self.get(F::Lean)? { q } else { return None };
         (q.angle_between(Quat::IDENTITY) > 0.02).then_some(q)
@@ -243,7 +224,6 @@ impl Seen<'_> {
             _ => None,
         }
     }
-    /// `now`: gezeigter Augenblick in Sekunden
     pub fn clip(&self, now: f64) -> Option<Option<Playing>> {
         let name = self.text(F::Clip)?;
         let n = (now * FINE) as i64;
@@ -259,7 +239,6 @@ impl Seen<'_> {
         let c = v - a * 10.0;
         Some([c.x, c.y, c.z, a / 100.0])
     }
-    /// Woran es hängt und wo dort
     pub fn attach(&self, parent: u32, scale: Vec3) -> Option<Link> {
         let socket = match self.number(F::Spot)? as usize {
             0 => AttachTo::Fixed,

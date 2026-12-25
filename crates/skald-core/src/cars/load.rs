@@ -1,4 +1,3 @@
-//! `surfaces.toml` und `tracks/<name>.toml` lesen, Ideallinien je Breite eines Autos.
 use crate::{assets::Assets, tally};
 use anyhow::{Context, Result, ensure};
 use rapier3d::prelude::TriMesh;
@@ -20,10 +19,8 @@ impl Track {
     pub fn new(name: &str, road: Road) -> Self {
         Self { name: name.into(), road, lines: Default::default() }
     }
-    /// Ideallinie für ein Auto dieser Breite
     pub fn line(&self, width: f32) -> Arc<Line> {
         let key = (width * 5.0).round() as u32;
-        // Nicht unter dem Schloss rechnen
         if let Some(l) = self.lines.lock().unwrap().get(&key) {
             return l.clone();
         }
@@ -84,9 +81,7 @@ impl Assets {
         *self.last_track.get() = Some(Last { from, track: track.clone(), solid: None });
         Ok(track)
     }
-    /// Den Verlauf einer Straße des Landes übernehmen: alle paar Meter ein Punkt mit Höhe, Breite und Neigung
     fn follow_land(&self, d: &mut TrackDesc, all: &Surfaces) -> Result<()> {
-        /// Dichter wird es nicht genauer, und jeder Punkt kostet beim Laden
         const STEP: f32 = 6.0;
         let c = self.land(&d.land)?;
         let roads = || c.land.lines.iter().filter(|l| l.river.is_none());
@@ -106,7 +101,6 @@ impl Assets {
             format!("{} {} {} {} {}\n", p.pos.x, p.pos.z, p.pos.y, p.width, p.bank)
         };
         d.points = (0..last).map(row).collect();
-        // Fahrer rechnen mit dem Belag, der im Namen des Materials steht
         if d.surface == TrackDesc::default().surface
             && let Some(s) = l.desc.surface.split('_').find(|w| all.find(w).is_some())
         {

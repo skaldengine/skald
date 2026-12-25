@@ -1,4 +1,3 @@
-//! Wer einen Shader benutzt: Materialien, Gewässer und Schritte der Szene, Quellen eines Effekts.
 use super::role::{Role, Table};
 use crate::{editor::Cx, material};
 use skald_edit::{Info, Item, Kind, ThingId};
@@ -7,12 +6,9 @@ use skald_edit::{Info, Item, Kind, ThingId};
 pub struct User {
     pub id: ThingId,
     pub role: Role,
-    /// So heißt es in einer Auswahl
     pub title: String,
-    /// Nur Materialien
     pub material: Option<String>,
 }
-/// Alle in geöffneten Dateien. Materialien gehören immer dazu
 pub fn of(cx: &mut Cx, shader: &str) -> Vec<User> {
     let docs = &mut cx.ed.docs;
     let _ = docs.p.open("materials.toml");
@@ -28,7 +24,6 @@ pub fn of(cx: &mut Cx, shader: &str) -> Vec<User> {
     };
     files.chain(scene.iter().cloned()).filter_map(one).collect()
 }
-/// `special`: ein Material mit `decal`, ein Schritt mit `picture`
 fn user(i: &Info, light: bool, special: bool) -> Option<User> {
     let name = if i.name.is_empty() { &i.label } else { &i.name };
     let (role, title) = match (i.file.split('/').next()?, i.key.as_str()) {
@@ -49,7 +44,6 @@ fn user(i: &Info, light: bool, special: bool) -> Option<User> {
     };
     Some(User { id: i.id, role, title, material: None })
 }
-/// Modell eines Dings der Szene, und je Material des Modells, welches es statt dessen trägt
 pub fn worn(cx: &Cx, i: Item) -> Option<(String, Vec<(String, String)>)> {
     let l = cx.live.as_ref()?;
     let w = l.game.world.borrow();
@@ -63,7 +57,6 @@ pub fn worn(cx: &Cx, i: Item) -> Option<(String, Vec<(String, String)>)> {
     }
     (!all.is_empty()).then(|| (e.model.clone(), all))
 }
-/// Tabelle eines Materials, leer: Es steht nicht im Spiel
 pub fn look(cx: &mut Cx, name: &str) -> Table {
     let p = &mut cx.ed.docs.p;
     material::find(p, name).and_then(|id| p.values(id)?.as_object().cloned()).unwrap_or_default()

@@ -1,4 +1,3 @@
-//! `skald net token`: Eintrittskarten ausstellen, wie es sonst der eigene Anmeldeserver täte.
 use anyhow::{Context, Result, ensure};
 use skald_net::{
     door::stamp,
@@ -9,20 +8,20 @@ use std::{path::PathBuf, time::SystemTime};
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Make a new key and write it into this file. The server gets it with --tokens
-    #[arg(long, value_name = "FILE", conflicts_with = "keys")]
+    #[arg(
+        long,
+        value_name = "FILE",
+        conflicts_with = "keys",
+        help = "Make a new key and write it into this file. The server gets it with --tokens"
+    )]
     new_key: Option<PathBuf>,
-    /// File with the key
-    #[arg(long, value_name = "FILE")]
+    #[arg(long, value_name = "FILE", help = "File with the key")]
     keys: Option<PathBuf>,
-    /// Name of the player, nobody can change it
-    #[arg(long, default_value = "Player")]
+    #[arg(long, default_value = "Player", help = "Name of the player, nobody can change it")]
     name: String,
-    /// Your own text for the server, for example a number from a database
-    #[arg(long, default_value = "")]
+    #[arg(long, default_value = "", help = "Your own text for the server, for example a number from a database")]
     note: String,
-    /// How long the ticket is valid
-    #[arg(long, default_value_t = 5.0)]
+    #[arg(long, default_value_t = 5.0, help = "How long the ticket is valid")]
     minutes: f64,
 }
 pub fn run(o: &Opts) -> Result<()> {

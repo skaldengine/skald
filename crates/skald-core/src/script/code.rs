@@ -1,5 +1,3 @@
-//! Übersetzte Skripte und gelesene Tabellen, für alle Szenen gemeinsam. Der Thread der nächsten Szene füllt den Vorrat,
-//! damit der Szenenwechsel selbst nichts mehr zu übersetzen hat.
 use super::{R, files::all_std};
 use crate::{files, tally};
 use mlua::{
@@ -15,7 +13,6 @@ use std::{
 };
 use toml::de::{DeTable, DeValue};
 
-/// Was aus einem Text wurde. Ändert sich der Text, gilt es nicht mehr
 struct Kept<T> {
     from: String,
     made: Arc<T>,
@@ -33,11 +30,8 @@ fn keep<T, E>(store: &Store<T>, name: &str, text: &str, make: impl FnOnce() -> R
     lock().insert(name.into(), Kept { from: text.into(), made: made.clone() });
     Ok(made)
 }
-/// Tabellen von Luau selbst. Ihre Funktionen darf der Übersetzer beim Laden nachschlagen, sie ändern sich nie
 const FIXED: [&str; 8] = ["math", "string", "table", "vector", "coroutine", "bit32", "buffer", "utf8"];
 
-/// Alles andere kann sich ändern (`time.now`, `store.gold`, eine Tabelle aus einem anderen Skript): Der Übersetzer muss
-/// jedes Mal nachsehen. Er kennt nur eine Liste der Veränderlichen, also bekommt er jedes Wort des Textes
 fn compiler(text: &str) -> Compiler {
     let words = text
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
@@ -49,11 +43,9 @@ fn compiler(text: &str) -> Compiler {
         .set_mutable_globals(words)
         .set_disabled_builtins(["math.lerp", "vector.lerp"])
 }
-/// Für kurze Texte von außen (`skald eval`): nichts nachschlagen, nichts umbauen
 pub(super) fn plain() -> Compiler {
     Compiler::new().set_optimization_level(0)
 }
-/// Ein Stück Skript, fertig übersetzt. `name` steht in Fehlermeldungen
 pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
     let made = keep(&CODE, name, text, || {
         part!("compile");
@@ -62,28 +54,23 @@ pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
     });
     match made {
         Ok(b) => lua.load(b.to_vec()).set_mode(ChunkMode::Binary),
-        // Luau meldet den Fehler noch einmal, dann mit Datei und Zeile
         Err(_) => lua.load(text),
     }
     .set_name(format!("={name}"))
 }
-/// Eine TOML-Tabelle, `name` ohne Endung
 pub(super) fn table(name: &str, text: &str) -> R<Arc<toml::Table>> {
     keep(&DATA, name, text, || text.parse())
         .map_err(|e: toml::de::Error| mlua::Error::runtime(format!("{name}.toml: {e}")))
 }
-/// Zeilen, in denen die Einträge der Liste `key` beginnen, damit eine Auskunft die Stelle nennen kann
 pub(super) fn lines(text: &str, key: &str) -> Vec<usize> {
     let Ok(all) = DeTable::parse(text) else { return vec![] };
     let list = all.get_ref().iter().find(|(k, _)| &**k.get_ref() == key).map(|(_, v)| v.get_ref());
     let Some(DeValue::Array(list)) = list else { return vec![] };
     list.iter().map(|v| text[..v.span().start].matches('\n').count() + 1).collect()
 }
-/// Name eines Skripts, wie `require` ihn bildet
 pub(super) fn module(n: &str) -> String {
     format!("scripts/{n}.luau")
 }
-/// Texte für den nächsten Szenenwechsel. Danach zählt wieder, was auf der Platte steht
 static READ: LazyLock<Mutex<HashMap<PathBuf, String>>> = LazyLock::new(Default::default);
 
 fn ahead() -> std::sync::MutexGuard<'static, HashMap<PathBuf, String>> {
@@ -93,12 +80,9 @@ pub(super) fn read(p: &Path) -> std::io::Result<String> {
     let ready = ahead().get(p).cloned();
     ready.map_or_else(|| files::read_to_string(p), Ok)
 }
-/// Vorgelesenes vergessen
 pub(super) fn forget() {
     ahead().clear();
 }
-/// Alle Skripte eines Spiels lesen und übersetzen, dazu die Ordner mit Tabellen, die es schon benutzt hat.
-/// Fehler zeigen sich erst beim Benutzen
 pub(super) fn warm(packs: &Packages) {
     let game = packs.game.as_path();
     let make = |name: &str, text: &str| drop(keep(&CODE, name, text, || compiler(text).compile(text)));

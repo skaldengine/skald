@@ -1,8 +1,3 @@
-"""Takes the files a test of the editor compares with out of the log of a run on GitHub.
-
-gh run view 123 --log | python scripts/accept_trees.py   Writes them. Look at 'git diff' afterwards.
-"""
-
 import re
 import sys
 from pathlib import Path

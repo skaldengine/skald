@@ -1,5 +1,3 @@
-//! Luau-Schnittstelle: Was Skripte sehen und tun können. Jede Datei hier ist ein Thema (`cam` steht in `camera`,
-//! `fx` in `effects` …), die Liste darunter meldet sie alle an. Komplette Beschreibung in docs/en/scripting.md.
 mod access;
 mod act;
 mod beast;
@@ -98,7 +96,6 @@ use mlua::Lua;
 
 type R<T> = mlua::Result<T>;
 
-/// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `require` dazu.
 const TOPICS: [fn(&Lua) -> R<()>; 19] = [
     entity::register,
     world::register,

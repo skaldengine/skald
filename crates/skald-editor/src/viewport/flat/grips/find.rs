@@ -1,4 +1,3 @@
-//! Welche Griffe die Dinge einer 2D-Szene haben, und Linien, die zeigen, was sie bedeuten.
 use super::{
     Grip,
     write::{Axes, Sets, Side},
@@ -13,7 +12,6 @@ pub struct Found {
     pub grips: Vec<Grip>,
     pub lines: Vec<Vec<Vec2>>,
 }
-/// Die Zahlen, die in 2D zählen, und die dritte, wenn sie dasteht
 fn pair(v: Option<Value>) -> Option<(Vec2, Option<f64>)> {
     let v = v?;
     let n = |i: usize| v.get(i).and_then(Value::as_f64);
@@ -26,7 +24,6 @@ fn four(v: Option<Value>) -> Option<[f32; 4]> {
 }
 impl Found {
     pub fn add(&mut self, w: &View, p: &Project, i: Item) {
-        // Die Zeilen eines [[place]] teilen sich, was hier zu ziehen wäre
         let Some(info) = p.info(i.thing).filter(|_| i.row.is_none()) else { return };
         match (info.kind, info.key.as_str()) {
             (Kind::Thing(ThingKind::Light), _) => {
@@ -62,11 +59,9 @@ impl Found {
     fn put(&mut self, item: Item, name: &'static str, path: String, at: Vec2, sets: Sets) {
         self.grips.push(Grip { item, name, path, at, sets });
     }
-    /// Ein Punkt der Welt
     fn spot(&mut self, i: Item, name: &'static str, path: &str, (at, high): (Vec2, Option<f64>)) {
         self.put(i, name, path.into(), at, Sets::Spot { axes: Axes::default(), high });
     }
-    /// `by`: `light.` an einem Ding, leer bei `[[light]]`
     fn lamp(&mut self, p: &Project, i: Item, by: &str, a: Axes) {
         let get = |k: &str| p.value(i, &format!("{by}{k}"));
         let range = get("range").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
@@ -88,7 +83,6 @@ impl Found {
     fn body(&mut self, p: &Project, i: Item, axes: Axes) {
         let read = |v: Value| serde_json::from_value::<BodyDesc>(v).ok();
         let Some(d) = p.get(i, "body").and_then(read) else { return };
-        // Nur Loses dreht sich mit, siehe `box2` im Kern
         let axes = Axes { turn: if d.kind == BodyKind::Loose { axes.turn } else { 0.0 }, ..axes };
         let axes = Axes { scale: axes.scale.abs(), ..axes };
         let (mid, half) = (d.mid(Vec2::ONE), d.half(Vec2::ONE));
@@ -113,7 +107,6 @@ impl Found {
             self.put(i, name, "body".into(), axes.out(mid + side * half), sets);
         }
     }
-    /// Links, unten, rechts, oben: vier Seiten und vier Ecken
     fn area(&mut self, p: &Project, i: Item, path: &str) {
         let Some(area) = four(p.get(i, path)) else { return };
         let [l, b, r, t] = area;

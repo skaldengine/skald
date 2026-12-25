@@ -1,5 +1,3 @@
-"""Leder, Tuch und Fell"""
-
 import numpy as np
 
 from .muster import F, Tile, lerp, rng01, st
@@ -28,7 +26,6 @@ def leather():
 
 
 def weave(T, nx, ny, seed, thick=1.0):
-    """Leinwandbindung mit gedrehten Fäden: Höhe, Fadenwert"""
     x = T.u * nx + 0.10 * T.fbm(20, 3, seed=seed)
     y = T.v * ny + 0.10 * T.fbm(20, 3, seed=seed + 1)
     ix, iy = np.floor(x), np.floor(y)
@@ -71,7 +68,6 @@ def cloth_boss():
 
 
 def fur():
-    """Fell: kurze, gelegte Haarsträhnen"""
     T = Tile(2048, 19)
     u, v = T.warp(5, 0.05)
     u2, v2 = T.warp(9, 0.02, 40)

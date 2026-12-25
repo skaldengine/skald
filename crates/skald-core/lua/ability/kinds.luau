@@ -1,5 +1,3 @@
--- Arten von Effekten. Jede bekommt x = { by, on, pos, dir, power, desc, u }: wer, wen, wo, wohin, wie stark.
--- Eigene kommen mit `ability.kinds.<name> = f` dazu, ihre Schlüssel mit `ability.keys("name", { … })`.
 local desc = require("skald/ability/desc")
 local buffs = require("skald/ability/buffs")
 local shell = require("skald/arms/shell")
@@ -37,9 +35,7 @@ do
     desc.kind(name, keys)
 end
 
--- Zonen und Dinge auf Zeit
 K.zones, K.things = {}, {}
--- Setzt `skald/ability`
 K.hurt, K.mend, K.of, K.run, K.near = nil, nil, nil, nil, nil
 
 function K.damage(x)
@@ -56,7 +52,6 @@ function K.buff(x)
     if not u then return end
     local name = x.desc.buff
     if type(name) == "table" then
-        -- Steht im Effekt selbst: unter einem Namen, der zu dieser Tabelle gehört
         x.desc.own = x.desc.own or `{x.name or "own"}:{tostring(x.desc)}`
         name.name = x.desc.own
         desc.states[x.desc.own] = name
@@ -78,9 +73,7 @@ function K.push(x)
     d = if vector.magnitude(d) > 0.05 then vector.normalize(d) else (x.dir or UP)
     K.shove(x.on, d * (x.desc.speed * x.power) + v3(0, math.abs(x.desc.speed) * x.desc.up, 0))
 end
--- Jemanden stoßen. `skald/shooter` ersetzt es durch sein eigenes Gehen
 function K.shove(e, v)
-    -- Was keine Beine hat, ist ein loser Körper oder steht fest
     if e.height <= 0 then
         e:push(v)
         return
@@ -88,9 +81,7 @@ function K.shove(e, v)
     e.vel = flat(v)
     if v.y > 0.5 then e.jump = v.y end
 end
--- Explosion, mit Bild und Klang. Wände schützen. `skald/shooter` nimmt die seiner Waffen
 function K.blast(x)
-    -- Unter null ist `power` nur der Druck auf lose Dinge, in Vielfachen des Schadens
     local d, power = x.desc, if x.desc.power < 0 then x.power / x.desc.power else x.power
     require("skald/shooter/impact").blast(x.pos, d)
     require("skald/arms/blast").at(x.pos, d, K.near(x.pos, d.radius), function(e, k, dir)
@@ -121,7 +112,6 @@ function K.shot(x)
         end,
     })
 end
--- Eine Fähigkeit will wissen, wann ihr Geschoss ankam
 function K.after() end
 function K.zone(x)
     local d = x.desc
@@ -166,7 +156,6 @@ function K.fx(x)
 end
 function K.sound(x) audio:play(x.desc.sound, { pos = x.pos, vol = x.desc.vol }) end
 
--- Kurzes Licht, das von selbst vergeht
 function K.flash(pos, l)
     local e = world:spawn({ pos = pos })
     e:light(l)

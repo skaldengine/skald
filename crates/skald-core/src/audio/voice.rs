@@ -1,22 +1,18 @@
-//! Sprachaufnahmen der Geschichte: immer nur eine, im Raum und mit seinem Hall. Gelesen wird im Hintergrund.
 use super::{Audio, item::Owner, play::senseless};
 use crate::world::{Ring, World};
 use glam::Vec3;
 use std::path::Path;
 
-/// So schnell bricht eine Zeile ab (s)
 pub(super) const CUT: f32 = 0.12;
 
 impl Audio {
     pub(super) fn speak(&mut self, file: &Path, pos: Option<Vec3>, vol: f32, w: &World) {
         self.stop(&Owner::Voice, CUT);
         let name = file.to_string_lossy().into_owned();
-        // Auch eine Zeile, die längst zu Ende ist, liegt noch im Speicher
         if let Some(old) = self.spoken.replace(name.clone()).filter(|n| *n != name) {
             self.lib.forget(&old);
         }
         self.lib.add(&name, file);
-        // Auch aus der Ferne zu verstehen
         let how =
             Ring { pos, vol: Some(vol), range: Some(40.0), least: Some(0.3), priority: Some(100.0), ..Ring::default() };
         if !how.is_whole() {

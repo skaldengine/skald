@@ -1,6 +1,3 @@
-//! Was von den Aufnahmen gerade zu sehen ist: im Stehen die Grundhaltung, beim Laufen die Gangart zum Tempo, darüber
-//! die Ebenen aus `e:play`. Alles legt sich Knochen für Knochen über die errechnete Haltung. Wo eine Aufnahme fehlt,
-//! bleibt also stehen, was ohne sie gälte.
 use super::{Own, Pace, Place, fit::Buf, moment, within};
 use crate::{
     anim::{
@@ -14,29 +11,22 @@ use crate::{
 use glam::{Quat, Vec3};
 use std::sync::Arc;
 
-/// Sekunden, in denen eine Gangart in die andere übergeht
 const FADE: f32 = 0.28;
 
-/// Was für dieses Bild gilt
 pub(in crate::anim) struct Stage<'a> {
     pub rig: &'a Rig,
     pub i: &'a Input,
     pub dt: f32,
     pub ry: Quat,
-    /// Knochen, die schon feststehen, etwa auf einer Linie. Leer: keiner
     pub fixed: &'a [bool],
 }
 #[derive(Clone, Default)]
 pub(in crate::anim) struct Player {
     own: Option<Arc<Own>>,
-    /// Anteile: errechnete Haltung, Grundhaltung, dann jede Gangart. Zusammen sind sie nicht immer 1
     w: Vec<f32>,
-    /// Welcher davon gerade wächst
     pub(super) now: usize,
-    /// Letzte Gangart und die Stelle in ihrer Runde, 0..1. Alle Gangarten teilen sie
     gait: usize,
     phase: f32,
-    /// Neigung nach vorne und zur Seite, Höhe der Mitte über der Figur
     slope: Vec3,
     buf: Buf,
     calc: Vec<Place>,
@@ -46,15 +36,12 @@ impl Player {
     pub fn set(&mut self, own: Option<Arc<Own>>) {
         *self = Self { own, ..Self::default() };
     }
-    /// Weg einer Aufnahme in Metern der Figur, wenn sie zu ihr gehört
     pub fn way(&self, c: &Clip, v: Vec3) -> Vec3 {
         let fit = self.own.as_ref().and_then(|o| o.fit(c.bones.as_ref()?));
         fit.map_or(v, |f| f.way(v))
     }
-    /// Womit sie sich gerade bewegt: 0 gerechnet, 1 Grundhaltung, ab 2 eine Gangart
     fn choose(&self, own: &Own, base: &Clip, speed: f32, air: bool) -> usize {
         let still = base.bones.is_some() as usize;
-        // Eine andere Aufnahme als die übliche hat jemand gewollt: schwimmen, fliegen, liegen
         if still == 1 && base.name != own.idle {
             return 1;
         }
@@ -70,13 +57,11 @@ impl Player {
             return still;
         }
         let mut k = 0;
-        // Gewechselt wird in der Mitte zwischen zwei Tempi, zurück etwas später als hin
         while k + 1 < own.paces.len() && speed > (s(k) * s(k + 1)).sqrt() * if self.now > k + 2 { 0.93 } else { 1.07 } {
             k += 1;
         }
         k + 2
     }
-    /// Anteile und Takt weiter. Zurück kommt, wo die Runde war und um wie viel sie weiterging
     fn step(&mut self, own: &Own, want: usize, speed: f32, dt: f32, fresh: bool) -> (f32, f32) {
         let n = own.paces.len() + 2;
         if fresh || self.w.len() != n {
@@ -103,7 +88,6 @@ fn blend(a: &mut Place, b: Place, w: f32) {
     *a = if w >= 1.0 { b } else { (a.0.slerp(b.0, w), a.1.lerp(b.1, w)) };
 }
 impl Own {
-    /// Eine Aufnahme mit dem Anteil `w` über `out` legen, jeder Knochen von seinen Eltern aus gesehen
     fn lay(&self, rig: &Rig, c: &Clip, t: f32, w: f32, buf: &mut Buf, out: &mut [Place]) {
         let Some((b, fit)) = c.bones.as_ref().and_then(|b| Some((b, self.fit(b)?))) else { return };
         fit.figure(rig, b, moment(c, t), buf);
@@ -117,11 +101,9 @@ impl Own {
 }
 
 impl Animator {
-    /// Nur diese Figur hat Aufnahmen für ihr eigenes Skelett. `None`: keine
     pub fn wear_own(&mut self, own: Option<Arc<Own>>) {
         self.own.set(own);
     }
-    /// Aufnahmen über die errechneten Knochen legen
     pub(in crate::anim) fn play_own(&mut self, s: &Stage) {
         let Some(own) = self.own.own.clone() else { return };
         let mut p = std::mem::take(&mut self.own);
@@ -138,8 +120,6 @@ impl Animator {
         let (from, by) = p.step(own, want, speed, s.dt, self.fresh);
         let Player { w, slope, phase, buf, calc, mix: out, .. } = p;
 
-        // Wer an der Grundhaltung beteiligt ist: die jetzige, die vorige, und was davon keine Aufnahme hat, bleibt
-        // gerechnet
         let of = |c: &Clip, w: f32| if c.bones.is_some() { w } else { 0.0 };
         let past = self.old_base.as_ref().map(|(c, w)| (&**c, smooth(*w).clamp(0.0, 1.0)));
         let fade = past.map_or(0.0, |o| o.1);
@@ -147,7 +127,6 @@ impl Animator {
         let none = w[0] + w[1] - still[0] - still[1];
         let sum = w.iter().sum::<f32>().max(1e-6);
         let base = 1.0 - none / sum;
-        // Wie viel am Ende überhaupt aus Aufnahmen kommt, und wie frei der Kopf dabei noch blicken darf
         let (mut whole, mut free, mut any) = (base, base, base > 1e-4);
         for (c, _, w) in self.playing() {
             let (w, own) = (smooth(w), c.bones.is_some());
@@ -160,7 +139,6 @@ impl Animator {
         if !any {
             return;
         }
-        // Eine Aufnahme steht auf ebenem Boden. Am Hang neigt sich mit ihr das ganze Tier
         let tilt = Quat::from_rotation_x(slope.x * whole) * Quat::from_rotation_z(slope.y * whole);
         let stand = (s.ry * tilt, s.i.pos + Vec3::Y * (slope.z * whole));
         let parent = |b: usize| usize::try_from(s.rig.parent[b]).ok();
@@ -183,7 +161,6 @@ impl Animator {
                 own.lay(s.rig, c, t, smooth(w), buf, out);
                 continue;
             }
-            // Schlüssel sind Abweichungen von Gang und Boden, also zeigt sich darunter die errechnete Haltung
             for (b, o) in out.iter_mut().enumerate().filter(|(b, _)| !c.upper || own.front[*b]) {
                 blend(o, calc[b], smooth(w));
             }
@@ -210,7 +187,6 @@ impl Animator {
             self.land_own(g, from, by, s);
         }
     }
-    /// Die Füße einer Gangart setzen auf, wann sie es in der Aufnahme tun, nicht wann der errechnete Gang es täte
     fn land_own(&mut self, g: &Pace, from: f32, by: f32, s: &Stage) {
         self.falls.clear();
         let Some(plan) = &s.rig.beast else { return };

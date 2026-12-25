@@ -1,4 +1,3 @@
-//! Aussehen der Schlüssel aus `docs/en/physics.md`: Gelenke, Seile, Tücher, Räume, Wagen.
 use super::Hint::{self, *};
 use crate::asset::AssetKind;
 

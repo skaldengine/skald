@@ -1,6 +1,3 @@
-"""Setzt den Mönch zusammen und schreibt tests/lab/models/gesichter_moench.skraw mit Knochen und Formzielen.
-Vorher: ict.py, form.py, haut.py, kutte.py. python platz.py cpu -- python art/lab/gesichter/bauen.py"""
-
 import json, os, struct, sys
 import numpy as np
 
@@ -31,7 +28,6 @@ def knochen():
 
 
 def gew(**w):
-    """Gewichte je Ecke: head=…, neck=… → vier Knochen"""
     n = max(np.size(v) for v in w.values())
     j = np.tile(([NR[k] for k in w] + [0] * 4)[:4], (n, 1)).astype(np.uint8)
     g = np.stack([np.broadcast_to(np.asarray(v, float), n) for v in w.values()] + [np.zeros(n)] * (4 - len(w)), 1)
@@ -39,14 +35,12 @@ def gew(**w):
 
 
 def hals(p):
-    """Kopf, Hals und Brust weich verteilt. p in Zentimetern: Die Grenze läuft schräg vom Kinn zum Nacken"""
     y = p[:, 1] - np.interp(p[:, 2], [-8, 9], [-3.0, -8.6])
     kopf, brust = weich((y + 3.5) / 5.0), weich((-10.5 - y) / 5.0)
     return gew(head=kopf, neck=(1 - kopf) * (1 - brust), chest=(1 - kopf) * brust)
 
 
 def feder(p, k=0.10, ohne=()):
-    """Stoff: nächste Knochen weich gemischt, p in Metern"""
     seg = {"hips": ("hips", "spine"), "spine": ("spine", "chest"), "chest": ("chest", "neck"), "neck": ("neck", "head")}
     for s in "lr":
         seg |= {
@@ -64,8 +58,6 @@ def feder(p, k=0.10, ohne=()):
 
 
 class Haut:
-    """Haut mit den großen Falten im Netz, je Texturkachel ein Teil"""
-
     def __init__(s, k):
         q = k["quads"]
         s.t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
@@ -96,7 +88,6 @@ class Haut:
 
 
 def rest(k, kacheln, mat):
-    """Zähne, Zunge, Zahnfleisch und Tränenrand"""
     kach = np.floor(k["rest_uv"][..., 0].mean(1))
     m = np.isin(kach, kacheln)
     uv = (k["rest_uv"][m] - np.floor(k["rest_uv"][m].mean(1, keepdims=True)) * [1, 0]).reshape(-1, 2)
@@ -113,7 +104,6 @@ def rest(k, kacheln, mat):
 
 
 def richtig(p, n, t):
-    """Dreiecke so drehen, dass sie zur Normale passen"""
     f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
     return np.where(((f * n[t[:, 0]]).sum(1) < 0)[:, None], t[:, [0, 2, 1]], t)
 
@@ -138,7 +128,6 @@ def haar(e, mat):
 
 
 def stoff(d, name, mat, dick=0.0035, **kw):
-    """Stoffbahn mit Dicke: außen, innen und der Saum dazwischen"""
     p, uv, (n, r) = d[name + "_p"], d[name + "_uv"], d[name + "_n"]
     i = np.arange(n * (r - 1)).reshape(r - 1, n)
     q = np.stack([i, np.roll(i, -1, 1), np.roll(i, -1, 1) + n, i + n], -1).reshape(-1, 4)
@@ -155,7 +144,6 @@ def stoff(d, name, mat, dick=0.0035, **kw):
         saum.append(np.concatenate([u[:, [0, 1, 2]], u[:, [0, 2, 3]]]))
     P, T = np.concatenate([p + m * dick / 2, p - m * dick / 2]), np.concatenate([t, t[:, [0, 2, 1]] + N] + saum)
     col = np.tile([1.0, 0, 0.5, 0], (2 * N, 1))
-    # Tiefe Falten sind dunkler: wie weit liegt die Stelle unter dem Mittel der Nachbarn
     g = p.reshape(r, n, 3)
     glatt = sum(np.roll(g, k, 1) for k in range(-7, 8)) / 15
     tief = ((g - glatt) * m.reshape(r, n, 3)).sum(2).ravel()
@@ -166,7 +154,6 @@ def stoff(d, name, mat, dick=0.0035, **kw):
 
 
 def anhaengen(pfad, of, ziele):
-    """Formziele hinter das Netz schreiben, Aufbau siehe crates/skald-asset/src/mesh/raw.rs"""
     b = open(pfad, "rb").read()
     n = struct.unpack("<I", b[4:8])[0]
     kopf, daten = json.loads(b[8 : 8 + n]), b[8 + n :]
@@ -226,7 +213,6 @@ def main():
     benutzt = np.zeros(H + len(k["rest"]), bool)
     for _, s, _, _ in ziele:
         benutzt[s] = True
-    # Nicht jeder Punkt des Kopfes kommt in einem Teil vor
     da = np.zeros_like(benutzt)
     da[of[of != FERN]] = True
     benutzt &= da

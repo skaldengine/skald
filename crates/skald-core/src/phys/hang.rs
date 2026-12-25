@@ -1,19 +1,15 @@
-//! Was an einem Ding hing, hängt nach dem Bruch an dem Stück, an dem es festgemacht war.
 use super::Phys;
 use glam::Vec3;
 use rapier3d::prelude::*;
 
-/// Ein Gelenk, dessen Ding gerade in Stücke geht
 pub struct Hung {
     id: u32,
     data: GenericJoint,
     other: RigidBodyHandle,
-    /// Das Ding ist `a`, also der zweite Körper des Gelenks
     first: bool,
 }
 
 impl Phys {
-    /// Vor dem Bruch: alle Gelenke am Ding `id` abnehmen
     pub fn unhang(&mut self, id: u32) -> Vec<Hung> {
         let mut out = vec![];
         for (n, l) in &mut self.joints.list {
@@ -29,7 +25,6 @@ impl Phys {
         }
         out
     }
-    /// Danach: jedes Gelenk an das nächste Stück. `chips` sind die Stücke mit ihrer Mitte in den Achsen des Dings.
     pub fn hang(&mut self, all: Vec<Hung>, body: RigidBodyHandle, chips: &[(ColliderHandle, Vec3)]) {
         for h in all {
             let at = if h.first { h.data.local_frame2 } else { h.data.local_frame1 }.translation;
@@ -44,7 +39,6 @@ impl Phys {
             }
         }
     }
-    /// Stücke sind vom Klumpen `from` zu `to` gewechselt, ihre Gelenke gehen mit
     pub(super) fn rehang(&mut self, to: RigidBodyHandle, chips: &[ColliderHandle]) {
         for l in self.joints.list.values_mut() {
             for end in 0..2 {

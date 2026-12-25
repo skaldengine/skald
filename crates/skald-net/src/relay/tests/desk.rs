@@ -1,8 +1,6 @@
-//! Der Vermittler für sich: was Fremde und Übermütige bei ihm erreichen.
 use super::*;
 use crate::relay::post::{self, No, Reply, Sit};
 
-/// Jemand, der die Pakete selbst schreibt
 struct Someone {
     wire: Wire,
     cookie: [u8; 16],
@@ -85,10 +83,8 @@ fn packets_reach_only_those_in_the_same_room() {
     let cc = d.chair(&mut c, Sit { room: 6, ..sit(3, true) });
     assert!(ca.house != cb.house && ca.number != cb.number);
     a.pass(cb, b"hi");
-    // In einem anderen Raum, und einer, den es nicht gibt
     a.pass(Chair { house: 9, ..cc }, b"no");
     a.pass(Chair { house: 0, number: 999 }, b"no");
-    // Wer nirgends sitzt, wird nur gefragt, wer er ist
     let mut x = d.someone(far(0, 9));
     x.pass(ca, b"no");
     d.turn();
@@ -114,16 +110,13 @@ fn nobody_takes_more_than_their_share() {
     let mut d = Desk::new(Limits { rooms: 9, seats: 3, each: 9, ..Default::default() });
     let mut s: Vec<_> = (0..12).map(|k| d.someone(far(1, k))).collect();
     d.chair(&mut s[0], sit(0, true));
-    // Zwei weitere passen hinein
     for (k, full) in [(1, false), (2, false), (3, true)] {
         let r = d.ask(&mut s[k], sit(k as u64, false));
         assert_eq!(r == Reply::No(No::Full), full, "{r:?}");
     }
-    // Mit derselben Nummer und einem anderen Geheimnis
     let other = |me, lead| Sit { gate: [2; 16], ..sit(me, lead) };
     assert_eq!(d.ask(&mut s[4], other(4, true)), Reply::No(No::Taken));
     assert_eq!(d.ask(&mut s[4], other(4, false)), Reply::No(No::Unknown));
-    // Acht Räume für eine Adresse, neun insgesamt
     let open = |d: &mut Desk, at, room| {
         let mut s = d.someone(at);
         d.ask(&mut s, Sit { room, ..sit(100 + room as u64, true) })
@@ -187,7 +180,6 @@ fn only_two_who_want_it_are_introduced() {
     d.turn();
     let (ra, rb) = (a.replies().pop().unwrap(), b.replies().pop().unwrap());
     let (Reply::Peer { who, at, near: None, key }, Reply::Peer { key: same, .. }) = (ra, rb) else { panic!() };
-    // Aus verschiedenen Häusern: Die Adresse im Haus nützt niemandem und bleibt geheim
     assert_eq!((who, at, key), (cb, far(0, 2), same));
 }
 #[test]
@@ -202,9 +194,7 @@ fn leaving_needs_the_own_number_and_empty_rooms_vanish() {
     d.turn();
     assert_eq!(d.relay.count(), (1, 1));
     assert_eq!(d.ask(&mut b, sit(2, false)), Reply::Sat { own: cb, host: None });
-    // Wer nach ihm kommt, wird der Gastgeber
     assert_eq!(d.ask(&mut b, sit(2, true)), Reply::Sat { own: cb, host: Some(cb) });
-    // Der Erste kommt zurück und ist es nicht mehr
     let back = Sit { was: Some(ca), ..sit(1, true) };
     assert_eq!(d.ask(&mut a, back), Reply::Sat { own: ca, host: Some(cb) });
     d.wait(40);

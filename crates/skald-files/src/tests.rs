@@ -1,14 +1,12 @@
 use super::*;
 use std::io::{Read, Seek, SeekFrom};
 
-/// Leerer Ordner nur für diesen Test
 fn folder(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("skald_files_{name}_{}", std::process::id()));
     std::fs::remove_dir_all(&d).ok();
     std::fs::create_dir_all(&d).unwrap();
     d
 }
-/// Rauschen, das sich nicht packen lässt
 fn noise(n: usize, mut s: u32) -> Vec<u8> {
     (0..n)
         .map(|_| {
@@ -34,7 +32,7 @@ fn load(d: &Path, packs: Vec<PackId>) -> std::result::Result<Packs, String> {
 fn ranges_across_blocks_and_parts() {
     let d = folder("ranges");
     let (a, b, c) = (noise(3 * BLOCK + 77, 1), text(5 * BLOCK + 1), noise(9 * BLOCK, 5));
-    let ids = write(&d, "base", Some(1 << 20), &[("a", &a), ("t/b", &b), ("t/c", &c), ("t/leer", b"")]);
+    let ids = write(&d, "base", Some(1 << 20), &[("a", &a), ("t/b", &b), ("t/c", &c), ("t/empty", b"")]);
     assert!(ids.len() >= 3, "{ids:?}");
     assert_eq!((&*ids[0].file, &*ids[1].file), ("base.skp", "base.2.skp"));
     ids.iter().for_each(|i| assert!(std::fs::metadata(d.join(&i.file)).unwrap().len() <= 1 << 20));
@@ -47,7 +45,7 @@ fn ranges_across_blocks_and_parts() {
         }
         assert_eq!(p.read_range(n, x.len() as u64 - 1, 2).unwrap_err().kind(), ErrorKind::UnexpectedEof);
     }
-    assert!(p.read("t/leer").unwrap().is_empty());
+    assert!(p.read("t/empty").unwrap().is_empty());
     assert!(p.get("t/b").unwrap().stored() < b.len() as u64 / 4 && p.get("a").unwrap().stored() == a.len() as u64);
     std::fs::remove_dir_all(d).unwrap();
 }
@@ -87,16 +85,16 @@ fn many_threads_read_at_once() {
 fn patches_override_in_order() {
     let d = folder("order");
     let big = noise(5 * BLOCK, 2);
-    let ids = write(&d, "base", Some(700 << 10), &[("a", &big), ("b", b"alt"), ("c", b"alt"), ("d", b"alt")]);
-    write(&d, "patch10", None, &[("b", b"zehn"), ("a", b"kurz")]);
+    let ids = write(&d, "base", Some(700 << 10), &[("a", &big), ("b", b"old"), ("c", b"old"), ("d", b"old")]);
+    write(&d, "patch10", None, &[("b", b"ten"), ("a", b"short")]);
     let mut w = Writer::new(&d, "patch2", None);
-    w.add("b", b"zwei").unwrap();
-    w.add("c", b"zwei").unwrap();
+    w.add("b", b"two").unwrap();
+    w.add("c", b"two").unwrap();
     w.gone("d").unwrap();
     w.finish().unwrap();
     let p = load(&d, ids).unwrap();
     let t = |n: &str| String::from_utf8(p.read(n).unwrap()).unwrap();
-    assert_eq!([t("a"), t("b"), t("c")], ["kurz", "zehn", "zwei"]);
+    assert_eq!([t("a"), t("b"), t("c")], ["short", "ten", "two"]);
     assert_eq!(p.read("d").unwrap_err().kind(), ErrorKind::NotFound);
     std::fs::remove_dir_all(d).unwrap();
 }
@@ -121,7 +119,6 @@ fn damage_is_named() {
     let more = write(&d, "scene-x", None, &[("c", &a)]);
     let (all, f) = ([ids, more].concat(), d.join("base.skp"));
     let good = std::fs::read(&f).unwrap();
-    // Ein gekipptes Bit im zweiten Block: nur wer ihn liest, merkt es
     let mut bad = good.clone();
     bad[40 + BLOCK] ^= 1;
     std::fs::write(&f, &bad).unwrap();
@@ -164,7 +161,6 @@ fn the_same_content_is_stored_once() {
     let p = load(&d, ids).unwrap();
     assert!(p.read("a").unwrap() == a && p.read("c").unwrap() == a && p.read("b").unwrap() == b);
     assert!(p.read("e").unwrap().is_empty());
-    // Mit einer Grenze zeigt kein Eintrag in eine andere Datei
     let ids =
         write(&d, "cut", Some(900 << 10), &[("a", &a), ("x", &noise(2 * BLOCK, 9)), ("c", &a), ("b", &b), ("f", &b)]);
     assert!(ids.len() >= 2, "{ids:?}");
@@ -176,7 +172,7 @@ fn the_same_content_is_stored_once() {
 #[test]
 fn pack_inside_the_program() {
     let d = folder("single");
-    let exe = d.join("spiel.exe");
+    let exe = d.join("game.exe");
     std::fs::write(&exe, noise(12345, 8)).unwrap();
     assert!(Packs::single(&exe).unwrap().is_none());
     let mut w = Writer::append(&exe).unwrap();
