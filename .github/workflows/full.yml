@@ -117,5 +117,9 @@ jobs:
         run: |
           python scripts/ci/step.py Try --after Pack -- \
             python scripts/try_engine.py "$RUNNER_TEMP"/engine/skald-* --no-gpu
+      - name: The guides do what they say
+        run: |
+          python scripts/ci/step.py Guides --after Pack -- \
+            python scripts/check_guides.py --skald "$(ls -d "$RUNNER_TEMP"/engine/skald-*/skald.exe)"
       - name: Result
         run: python scripts/ci/summary.py
