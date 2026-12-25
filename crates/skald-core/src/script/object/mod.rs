@@ -5,6 +5,7 @@ mod gather;
 mod names;
 mod notes;
 mod place;
+mod spawn;
 
 #[cfg(test)]
 mod tests;
@@ -12,8 +13,9 @@ mod tests;
 pub use declared::declared;
 pub use gather::{Found, gather};
 pub(super) use {
-    fields::{fields, methods},
-    place::{turned, yaw_of},
+    fields::{alive, fields, methods},
+    place::{roll_of, turned, yaw_of},
+    spawn::spawn,
 };
 
 pub(super) const OWN: &[(&str, &str)] = &[

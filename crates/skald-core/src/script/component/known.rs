@@ -70,8 +70,13 @@ fn told(found: &Found, name: &str, problem: String) -> String {
     let file = format!("/{}.luau", name.rsplit(':').next().unwrap_or(name));
     found.failed.iter().find(|f| f.contains(&file)).cloned().unwrap_or(problem)
 }
+pub(in crate::script) fn is_own(lua: &Lua, name: &str) -> R<Result<bool, String>> {
+    let found = known(lua)?;
+    Ok(found.all.find(name).map(|c| !c.file.is_empty()).map_err(|problem| told(&found, name, problem)))
+}
 pub(super) fn plain<T: Serialize>(lua: &Lua, v: &T) -> R<Table> {
-    let how = SerializeOptions::new().set_array_metatable(false).serialize_none_to_null(false);
+    let how =
+        SerializeOptions::new().set_array_metatable(false).serialize_none_to_null(false).serialize_unit_to_null(false);
     match lua.to_value_with(v, how)? {
         Value::Table(t) => Ok(t),
         _ => lua.create_table(),

@@ -26,7 +26,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     });
 }
 /// Nur die genannten Werte ersetzen
-fn change(w: &mut World, id: u32, v: Json) -> Result<()> {
+pub(super) fn change(w: &mut World, id: u32, v: Json) -> Result<()> {
     let Some(e) = w.get(id) else { return Ok(()) };
     let mut j = serde_json::to_value(e.light.clone().unwrap_or_default())?;
     if let (Some(o), Json::Object(v)) = (j.as_object_mut(), v) {

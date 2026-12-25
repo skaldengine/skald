@@ -92,7 +92,7 @@ impl UserData for VolumeU {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct VehicleU(pub u32);
+pub(in crate::script) struct VehicleU(pub u32);
 fn vehicle<T>(lua: &Lua, id: u32, f: impl FnOnce(&mut Cart) -> T) -> R<T> {
     attempt(lua, |w| match w.yard.carts.iter_mut().find(|v| v.id == id) {
         Some(v) => Ok(f(v)),
@@ -103,6 +103,7 @@ impl UserData for VehicleU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("alive", |lua, t| with(lua, |w| w.yard.carts.iter().any(|v| v.id == t.0)));
         f.add_field_method_get("body", |lua, t| handle(lua, t.0));
+        f.add_field_method_get("object", |lua, t| handle(lua, t.0));
         f.add_field_method_get("speed", |lua, t| vehicle(lua, t.0, |v| v.speed));
         f.add_field_method_get("drive", |lua, t| vehicle(lua, t.0, |v| v.pedals.drive));
         f.add_field_method_set("drive", |lua, t, x: f32| vehicle(lua, t.0, |v| v.pedals.drive = x));

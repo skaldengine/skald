@@ -1,8 +1,8 @@
 //! Ein laufendes Skript: übersetzen, starten, in jedem Bild aufrufen, Luau-Text ausführen.
 use super::{
-    R, TOPICS, component,
+    R, TOPICS,
     access::Shared,
-    code,
+    code, component,
     error::{clean, err},
     net::SharedNet,
     parts,
@@ -69,7 +69,7 @@ impl Script {
         store::wake(&lua)?;
         files.borrow_mut().extend(a.packs.path(file));
         // Schon beim Lesen des Skripts soll parts.of(…) etwas finden
-        parts::wire(&lua, None)?;
+        parts::wire(&lua, None, None)?;
         code::chunk(&lua, file, &src).exec()?;
         drop(call);
         let g = lua.globals();
@@ -86,7 +86,7 @@ impl Script {
             lua: lua.clone(),
         };
         let call = s.watch.call();
-        parts::wire(&lua, None)?;
+        parts::wire(&lua, None, None)?;
         if let Some(st) = f("start")? {
             // start() darf wait() benutzen
             g.get::<Function>("go")?.call::<()>(st)?;
@@ -101,7 +101,7 @@ impl Script {
             (w.dt, w.input.dt.min(0.05))
         };
         component::sweep(&self.lua).map_err(clean)?;
-        parts::wire(&self.lua, None).map_err(clean)?;
+        parts::wire(&self.lua, None, None).map_err(clean)?;
         self.advance.call::<()>((dt, real)).map_err(clean)?;
         if let Some(t) = &self.tick {
             t.call::<()>(dt).map_err(clean)?;

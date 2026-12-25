@@ -1,11 +1,5 @@
 use super::{
-    super::{
-        Ent, R,
-        access::with,
-        error::clean,
-        print::say,
-        watch::Pulse,
-    },
+    super::{Ent, R, access::with, error::clean, print::say, watch::Pulse},
     hints::hint,
 };
 use mlua::{Lua, Table, Value};

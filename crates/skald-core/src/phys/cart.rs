@@ -87,6 +87,9 @@ impl Phys {
         });
         Some((at.collect(), g(b.linvel()).dot(q * Vec3::NEG_Z)))
     }
+    pub fn drop_cart(&mut self, id: u32) {
+        self.carts.retain(|c| c.id != id);
+    }
     pub(super) fn sweep_carts(&mut self) {
         let b = &self.w.bodies;
         self.carts.retain(|c| b.contains(c.ctl.chassis));

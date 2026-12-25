@@ -23,7 +23,7 @@ impl Script {
     /// Was mit einer Zone kam, bekommt seine Bauteile, bevor das Skript von ihr hört
     pub(super) fn wire(&self) -> Result<()> {
         let _call = self.watch.call();
-        super::parts::wire(&self.lua, None).map_err(clean)
+        super::parts::wire(&self.lua, None, None).map_err(clean)
     }
     /// Gleich kommt eine andere Szene: Was sich etwas merken will, legt es jetzt in `store`
     pub fn leaving(&self) -> Result<()> {

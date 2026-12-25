@@ -30,8 +30,11 @@ Mover.help = {
 
 function Mover:start()
     local e = self.object
-    if #self.path < 2 then error("mover.path needs at least two points, for example { { 0, 0, 0 }, { 0, 4, 0 } }", 0) end
-    self.home, self.yaw, self.time = self.home or e.local_pos, self.yaw or e.local_yaw, self.time or self.begin
+    if #self.path < 2 then
+        error("mover.path needs at least two points, for example { { 0, 0, 0 }, { 0, 4, 0 } }", 0)
+    end
+    self.home, self.yaw = self.home or e.local_pos, self.yaw or e.local_yaw
+    self.time = self.time or self.begin
     local r = math.rad(self.yaw)
     local c, s, way = math.cos(r), math.sin(r), {}
     for i, q in self.path do

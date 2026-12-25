@@ -14,6 +14,9 @@ local function try(e, f, ...)
     if not ok then error(`{said(e)}: {_objects.plain(made)}`, 0) end
     return made
 end
+local function twice(e, word)
+    error(`{said(e)} has a component '{word}' already. Take it with get("{word}") or drop it first`, 0)
+end
 local function names(all)
     local list = {}
     for name in all do
@@ -126,13 +129,12 @@ end
 function M.add(e, name, raw)
     local kind = try(e, known, name)
     if kind.engine then
+        if _objects.engine(e, kind.name) then twice(e, kind.word) end
         _objects.give(e, kind.name, if raw == nil then true else raw)
         return _objects.engine(e, kind.name)
     end
     local old = objects[e] and objects[e][kind.name]
-    if old and not old._.over then
-        error(`{said(e)} has a component '{kind.word}' already. Take it with get("{kind.word}") or drop it first`, 0)
-    end
+    if old and not old._.over then twice(e, kind.word) end
     if old then close(e, kind.name) end
     local c = try(e, function() return make(e, kind, F.table(kind, raw, kind.word)) end)
     L.settle(c)
@@ -218,7 +220,23 @@ function M.parts_of(e)
     end
     return out
 end
-function M.copied(list, map)
+local function merged(root, all, more)
+    for name, raw in more do
+        local kind = try(root, known, name)
+        if kind.engine then
+            if raw == false then _objects.take(root, kind.name) else _objects.give(root, kind.name, raw) end
+        elseif raw == false then
+            all[kind.long] = nil
+        else
+            local old = all[kind.long] or {}
+            for key, v in try(root, F.table, kind, raw, kind.word) do
+                old[key] = v
+            end
+            all[kind.long] = old
+        end
+    end
+end
+function M.copied(list, map, root, more)
     for _, one in list do
         for _, raw in one[2] do
             for field, v in raw do
@@ -232,6 +250,7 @@ function M.copied(list, map)
                 end
             end
         end
+        if one[1] == root then merged(root, one[2], more) end
     end
     M.wire(list)
 end

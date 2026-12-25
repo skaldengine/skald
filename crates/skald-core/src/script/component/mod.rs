@@ -2,6 +2,7 @@ mod engine;
 mod fault;
 mod hints;
 mod known;
+mod part;
 
 use super::{
     R, Script,
@@ -18,7 +19,8 @@ use mlua::{FromLuaMulti, Function, IntoLuaMulti, Lua, MultiValue, Table, Value};
 use skald_packages::Packages;
 
 pub(super) use fault::plain;
-pub(super) use known::BUILT;
+pub(super) use known::{BUILT, is_own};
+pub(super) use part::give;
 
 const MODULE: &str = "skald/component";
 
@@ -35,7 +37,7 @@ pub(super) fn register(lua: &Lua, packs: &Packages, read: &Read) -> R<()> {
     let t = lua.create_table()?;
     known::register(lua, &t)?;
     fault::register(lua, &t)?;
-    engine::register(lua, &t)?;
+    part::register(lua, &t)?;
     let near = |lua: &Lua, (e, word): (Option<super::Ent>, String)| {
         let found = with(lua, |w| w.find_near(e.map(|e| e.0), &word))?;
         match found {
@@ -67,6 +69,9 @@ fn module(lua: &Lua) -> R<Table> {
     }
     Ok(m)
 }
+pub(super) fn camera(w: &World, id: u32) -> Option<serde_json::Map<String, serde_json::Value>> {
+    engine::kept(w.get(id)?, "camera")
+}
 pub(super) fn call<T: FromLuaMulti>(lua: &Lua, what: &str, with: impl IntoLuaMulti) -> R<T> {
     module(lua)?.get::<Function>(what)?.call(with)
 }
@@ -75,7 +80,8 @@ fn tell(lua: &Lua, what: &str, with: impl IntoLuaMulti) -> R<()> {
 }
 pub(super) fn send(lua: &Lua, to: Vec<u32>, what: String, more: MultiValue) -> R<usize> {
     let Some(m) = loaded(lua) else { return Ok(0) };
-    let mut all: Vec<Value> = vec![Value::Table(lua.create_sequence_from(handles(lua, to)?)?), lua.create_string(what)?.into()];
+    let mut all: Vec<Value> =
+        vec![Value::Table(lua.create_sequence_from(handles(lua, to)?)?), lua.create_string(what)?.into()];
     all.extend(more);
     m.get::<Function>("send")?.call(MultiValue::from_iter(all))
 }
@@ -103,8 +109,7 @@ pub(super) fn wire(lua: &Lua, new: Vec<u32>, own: Option<(u32, Table)>) -> R<()>
     if list.raw_len() == 0 { Ok(()) } else { call(lua, "wire", list) }
 }
 pub(super) fn switch(w: &mut World, id: u32, on: bool) -> Result<()> {
-    w.tree.switch(id, on);
-    Ok(())
+    w.activate(id, on)
 }
 pub(super) fn switched(lua: &Lua, id: u32) -> R<()> {
     if loaded(lua).is_none() {

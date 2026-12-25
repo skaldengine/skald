@@ -158,7 +158,7 @@ impl World {
                     self.announce(k, true);
                     let ids = p.ids();
                     // Erst jetzt wissen die Dinge, wohin sie gehören, und stehen alle da
-                    let wired = |i: &u32| self.get(*i).is_some_and(|e| e.parts.is_some());
+                    let wired = |i: &u32| self.get(*i).is_some_and(|e| e.parts.is_some() || e.components.is_some());
                     let new: Vec<u32> = ids.iter().map(|i| i.0).filter(wired).collect();
                     self.unwired.extend(new);
                     State::Here(own.into_iter().map(|id| (id, 0)).chain(ids).collect())

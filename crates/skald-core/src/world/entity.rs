@@ -81,6 +81,7 @@ pub struct Entity {
     pub soak: [f32; 2],
     /// Bauteile aus der Szene, `None` ohne welche
     pub parts: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
+    pub components: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Vom Skript erzeugt und trotzdem im Spielstand: Beschreibung und Anfang
     pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }

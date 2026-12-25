@@ -16,7 +16,7 @@ use mlua::{Lua, MultiValue, Table, UserDataFields, UserDataMethods, Value};
 pub(in crate::script) fn alive<T>(lua: &Lua, e: &Ent, what: &str, f: impl FnOnce(&mut World) -> R<T>) -> R<T> {
     attempt(lua, |w| match w.get(e.0).is_some() {
         true => f(w),
-        false => bad(format!("{what}: this object no longer exists")),
+        false => bad(format!("'{what}' cannot be used: this object no longer exists")),
     })
 }
 fn said(e: anyhow::Error, id: u32, w: &World) -> mlua::Error {
@@ -42,7 +42,7 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         with(lua, |w| w.tree.parent(e.0))?.map_or(Ok(Value::Nil), |up| handle(lua, up))
     });
     f.add_field_method_set("parent", |lua, e, up: Option<Ent>| {
-        alive(lua, e, "parent", |w| w.hang_at(e.0, up.map(|up| up.0), None).map_err(|x| said(x, e.0, w)))?;
+        alive(lua, e, "parent", |w| w.hang_at(e.0, up.map(|up| up.0), None, None).map_err(|x| said(x, e.0, w)))?;
         component::switched(lua, e.0)
     });
     f.add_field_method_get("active", |lua, e| with(lua, |w| w.get(e.0).is_some() && w.tree.link(e.0).active));
@@ -93,16 +93,20 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         })?;
         found.map_or(Ok(Value::Nil), |id| handle(lua, id))
     });
-    m.add_method("hang", |lua, e, (up, pos, turn): (Option<Ent>, Option<V3>, Option<V3>)| {
+    m.add_method("hang", |lua, e, (up, pos, turn, bone): (Option<Ent>, Option<V3>, Option<V3>, Option<String>)| {
         alive(lua, e, "hang", |w| {
             let place = pos.map(|p| at(p.0, turn.map(|t| t.0), Some(w.local_place(e.0).scale.x)));
-            w.hang_at(e.0, up.map(|up| up.0), place).map_err(|x| said(x, e.0, w))
+            w.hang_at(e.0, up.map(|up| up.0), place, bone.as_deref()).map_err(|x| said(x, e.0, w))
         })?;
         component::switched(lua, e.0)
     });
     m.add_method("rotate_local", |lua, e, (yaw, tilt, roll): (f32, Option<f32>, Option<f32>)| {
         let rot = crate::scene::quat_deg([yaw, tilt.unwrap_or(0.0), roll.unwrap_or(0.0)]);
-        with(lua, |w| if w.get(e.0).is_some() { w.change_local(e.0, |p| p.rot = rot) })
+        with(lua, |w| {
+            if w.get(e.0).is_some() {
+                w.change_local(e.0, |p| p.rot = rot)
+            }
+        })
     });
     m.add_method("copy", |lua, e, changes: Option<Table>| copy::copy(lua, e.0, changes));
     m.add_method("get", |lua, e, name: String| component::call::<Value>(lua, "get", (handle(lua, e.0)?, name)));
