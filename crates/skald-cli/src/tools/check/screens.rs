@@ -58,7 +58,7 @@ mod tests {
                         name = \"box/go\"\nkind = \"button\"\ntext = \"Go\"\nkey = \"menu.go\"\non = \"close\"\n";
     const NAMES: &str = "[[block]]\nname = \"box\"\nkind = \"panel\"\nback = \"wood\"\n\n[[block]]\n\
                          name = \"box/a\"\nkind = \"text\"\ntext = \"A\"\nstyle = \"headline\"\ncolor = \"pink\"\n\n\
-                         [[block]]\nname = \"box/b\"\nkind = \"hint\"\naction = \"fly_away\"\n";
+                         [[block]]\nname = \"box/b\"\nkind = \"hint\"\naction = \"fly_away\"\ntext = \"Fly\"\n";
 
     #[test]
     fn screens_are_checked_and_their_texts_exported() {
