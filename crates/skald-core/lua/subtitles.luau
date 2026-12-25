@@ -1,7 +1,10 @@
 -- Untertitel: Sprecher, höchstens zwei Zeilen auf einmal, Zeit nach Lesegeschwindigkeit oder Sprachaufnahme.
 -- An/aus, Größe, Hintergrund und Namen gehören dem Spieler (settings: access.subtitles …), der Rest dem Spiel.
 local panes = require("skald/panes")
+local spoken = require("skald/ui/spoken")
 local S = {
+    paint = spoken.paint,
+    sample = spoken.sample,
     options = {
         width = 1000, -- schmaler liest sich leichter
         pace = 15, -- Zeichen je Sekunde ohne Aufnahme
@@ -27,7 +30,7 @@ function S.set(o)
         end
     end
 end
-local function size() return settings:get("access.subtitle_size") / 100 end
+local size = spoken.scale
 
 -- Lesezeit. Chinesisch, Japanisch und Koreanisch sagen mit einem Zeichen mehr
 function S.time(text, pace)
@@ -107,37 +110,6 @@ local function draw(l)
         local base = v.y + v.h - (S.options.bottom + lift) * v.h / 1080
         S.paint(v.x + v.w / 2, base, l, o, a, part.first, part.count)
     end)
-end
-
--- Eine Zeile malen, die unten bei `base` endet
-function S.paint(x, base, l, o, a, first, count)
-    local step = o.size * (ui:style("subtitle").line or 1.65)
-    local high = o.size + (count - 1) * step
-    local y = base - high
-    local w = ui:size(l.text, o)
-    -- Ein Hauch Dunkel dahinter, damit man es auch vor Schnee und Feuer lesen kann
-    local dim, far = { 0, 0, 0, 0.34 * a }, o.size * 3.4
-    ui:rect(x - w / 2 - far * 0.5, y - o.size * 1.9, w + far, high + o.size * 2.6, dim, far * 0.5, far)
-    local back = settings:get("access.subtitle_background") / 100
-    local named = l.who and l.who ~= "" and settings:get("access.speaker_names")
-    if back > 0 then
-        local p = o.size * 0.7
-        local top = y - p - (if named then o.size * 1.5 else 0)
-        ui:rect(x - w / 2 - p * 1.6, top, w + p * 3.2, base + p * 1.1 - top, { 0, 0, 0, back * a }, 4)
-    end
-    o.alpha, o.first, o.rows = a, first, count
-    ui:label(x, y, l.text, o)
-    if named then
-        local size = ui:style("speaker").size * o.size / ui:style("subtitle").size
-        ui:label(x, y - size * 2.1, l.who, { style = "speaker", size = size, color = l.color, align = 0.5, alpha = a })
-    end
-end
--- Zur Probe, zum Beispiel im Menü. k: Maßstab
-function S.sample(x, base, who, text, a, max, k)
-    local o = look()
-    o.size *= k
-    o.max = max
-    S.paint(x, base, { who = who, text = text }, o, a, 1, #ui:rows(text, o))
 end
 
 on_tick(function(_, real)
