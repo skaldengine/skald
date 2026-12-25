@@ -1,11 +1,17 @@
+mod filter;
 mod find;
+mod line;
 
 use crate::named::Named;
 use crate::{
     editor::{Ask, Cx},
     theme::{self, icons},
 };
-use egui::{Align2, Context, Frame, Id, Key, Margin, Modifiers, ScrollArea, Sense, Stroke, TextEdit, Ui, vec2};
+use egui::{
+    Align2, Context, Frame, Id, Key, Margin, Modifiers, ScrollArea, Sense, Stroke, TextEdit, Ui,
+    text::{CCursor, CCursorRange},
+    vec2,
+};
 pub use find::{Act, Hit, Kind};
 use find::{Sources, find};
 
@@ -17,6 +23,7 @@ pub struct Palette {
     of: Option<(String, Option<Kind>, u64)>,
     at: usize,
     jump: bool,
+    jump_to_end: bool,
     sources: Option<Sources>,
 }
 impl Palette {
@@ -39,15 +46,19 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(8)).show(ui, |ui| {
             ui.set_width(680.0);
             p.keys(ui);
-            p.head(ui);
+            p.head(ui, cx);
             p.refresh(cx);
             ui.add_space(2.0);
             p.kinds(ui);
             ui.separator();
             let enter = ui.input(|i| i.key_pressed(Key::Enter));
-            if let Some(k) = p.list(ui, enter) {
-                run(cx, &p.hits[k].act);
-                open = false;
+            match p.list(ui, enter).map(|k| &p.hits[k].act) {
+                Some(Act::Nothing) | None => {}
+                Some(Act::Write(text)) => (p.query, p.jump_to_end) = (text.clone(), true),
+                Some(act) => {
+                    run(cx, act);
+                    open = false;
+                }
             }
         });
     });
@@ -77,18 +88,27 @@ impl Palette {
             self.only = new.checked_sub(1).map(|k| Kind::ALL[k]);
         }
     }
-    fn head(&mut self, ui: &mut Ui) {
-        let edit = TextEdit::singleline(&mut self.query)
-            .hint_text("Commands, things, models, settings, files, manual …")
-            .font(egui::FontId::proportional(16.0))
-            .frame(Frame::NONE)
-            .lock_focus(true)
-            .margin(Margin::symmetric(4, 6))
-            .desired_width(f32::INFINITY);
+    fn head(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        let id = Id::unique("palette query");
+        if std::mem::take(&mut self.jump_to_end)
+            && let Some(mut s) = TextEdit::load_state(ui.ctx(), id)
+        {
+            s.cursor.set_char_range(Some(CCursorRange::one(CCursor::new(self.query.chars().count()))));
+            s.store(ui.ctx(), id);
+        }
         ui.horizontal(|ui| {
             ui.add_space(6.0);
             ui.label(egui::RichText::new(icons::MAGNIFYING_GLASS).size(17.0).color(theme::FAINT));
+            let edit = TextEdit::singleline(&mut self.query)
+                .id(id)
+                .hint_text("Commands, objects, files, settings, manual, or has:light, tag:tree, is:changed …")
+                .font(egui::FontId::proportional(16.0))
+                .frame(Frame::NONE)
+                .lock_focus(true)
+                .margin(Margin::symmetric(4, 6))
+                .desired_width(612.0);
             ui.add(edit).request_focus();
+            star(ui, cx, self.query.trim());
         });
     }
     fn refresh(&mut self, cx: &mut Cx) {
@@ -154,6 +174,18 @@ impl Palette {
         out
     }
 }
+fn star(ui: &mut Ui, cx: &mut Cx, query: &str) {
+    let all = &mut cx.ed.prefs.searches;
+    let at = all.iter().position(|s| s == query);
+    let tip = if at.is_some() { "Forget this search" } else { "Save this search" };
+    let icon = theme::icon(icons::STAR).color(if at.is_some() { theme::ACCENT } else { theme::FAINT });
+    if theme::widgets::tool(ui, !query.is_empty(), false, icon, tip, 26.0).clicked() {
+        match at {
+            Some(k) => drop(all.remove(k)),
+            None => all.push(query.into()),
+        }
+    }
+}
 fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 27.0), Sense::click());
     resp.named(egui::Role::Row, &h.title).on(on).holds(&h.tail);
@@ -181,6 +213,8 @@ fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
 fn run(cx: &mut Cx, a: &Act) {
     let ed = &mut *cx.ed;
     match a {
+        Act::Line(l) => line::run(cx, l),
+        Act::Write(_) | Act::Nothing => {}
         Act::Run(id) => ed.run(id),
         Act::Show(id) => ed.show.push((*id).into()),
         Act::Scene(s) => ed.ask(Ask::Scene(s.clone())),
