@@ -99,6 +99,7 @@ impl Assets {
         let folder = Folder::open(root, game)?;
         let cook = Cooker::new(root, game, &folder);
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
+        folder.packs.allows(&folder.info.height).context("game.toml, height")?;
         let h = cook.raw_or_cooked(&folder.info.height);
         let height = if folder.info.height == "none" {
             Some(Arc::new(Height::none()))
@@ -184,6 +185,7 @@ impl Assets {
         if n == "none" {
             return Ok(Arc::new(Height::none()));
         }
+        self.packs.allows(n)?;
         let p = self.cook.raw_or_cooked(n);
         ensure!(files::exists(&p), "the height map {n} is missing in {}", self.game.display());
         Ok(Arc::new(Height::load(&p)?))

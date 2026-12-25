@@ -41,7 +41,7 @@ impl Cooker {
     /// Zwei Spiele dürfen Zonen gleichen Namens haben: Beim Entwickeln liegt jede beim Aufbereiteten ihres Spiels
     pub(super) fn outlook_file(&self, name: &str, ext: &str) -> PathBuf {
         let dir = if files::finished() { &self.cooked } else { &self.own };
-        dir.join(format!("{name}.{ext}"))
+        files::place(dir, &format!("{name}.{ext}"))
     }
     pub fn outlook_info(&self, name: &str) -> Option<OutlookInfo> {
         serde_json::from_str(&files::read_to_string(self.outlook_file(name, "look")).ok()?).ok()
@@ -101,6 +101,7 @@ impl Cooker {
     }
     /// Ein Textursatz, so klein, wie er für Fernsichten reicht. Einmal gerechnet, gilt er für alle Orte
     pub(in crate::assets) fn swatch(&self, set: &str) -> Result<Arc<Swatch>> {
+        files::check_name(set)?;
         let (dir, outs) = self.set_files(set);
         let stamps = || -> Vec<String> {
             ["base", "orm", "mask"].iter().filter_map(|k| stamp(&dir.join(format!("{set}_{k}.png")))).collect()

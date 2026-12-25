@@ -21,14 +21,16 @@ pub struct Libs {
 impl Libs {
     pub fn new(cook: &Cooker, game: &Path) -> Self {
         let name = game.file_name().unwrap_or_default();
+        let own = Some(game.join("motions")).filter(|d| files::stays(game, d));
         Self {
-            dirs: vec![game.join("motions"), cook.art.join("motions")],
+            dirs: own.into_iter().chain([cook.art.join("motions")]).collect(),
             cooked: cook.cooked.join(name).join("moves"),
             open: Open::default(),
         }
     }
     pub fn file(&self, n: &str) -> Option<PathBuf> {
-        self.dirs.iter().map(|d| d.join(format!("{n}.skmo"))).find(|p| files::exists(p))
+        let all = self.dirs.iter().filter_map(|d| files::within(d, &format!("{n}.skmo")).ok());
+        all.into_iter().find(|p| files::exists(p))
     }
     /// Namen aller Bibliotheken
     pub fn names(&self) -> Vec<String> {
@@ -40,6 +42,7 @@ impl Libs {
         if let Some(l) = self.open.lock().unwrap().get(n) {
             return Ok(l.clone());
         }
+        files::check_name(n)?;
         let f = self.file(n).with_context(|| {
             format!("motions/{n}.skmo is missing. Available: {:?}. Create it with: skald import", self.names())
         })?;

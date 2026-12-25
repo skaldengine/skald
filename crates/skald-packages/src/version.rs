@@ -1,5 +1,5 @@
 //! Fassungen aus drei Zahlen und die Frage, ob eine zu dem passt, was jemand verlangt.
-use serde::{Deserialize, Deserializer, de::Error};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use std::fmt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -11,7 +11,8 @@ pub struct Version(pub [u32; 3]);
 pub struct Wish(Vec<u32>);
 
 fn numbers(s: &str) -> Option<Vec<u32>> {
-    let v: Option<Vec<u32>> = s.split('.').map(|p| p.parse().ok()).collect();
+    let plain = |p: &str| p.bytes().all(|b| b.is_ascii_digit()) && (p.len() == 1 || !p.starts_with('0'));
+    let v: Option<Vec<u32>> = s.split('.').map(|p| p.parse().ok().filter(|_| plain(p))).collect();
     v.filter(|v| (1..=3).contains(&v.len()))
 }
 impl Version {
@@ -23,8 +24,16 @@ impl Wish {
     pub fn of(s: &str) -> Option<Self> {
         numbers(s).map(Self)
     }
+    pub fn floor(&self) -> Version {
+        let at = |i: usize| self.0.get(i).copied().unwrap_or_default();
+        Version([at(0), at(1), at(2)])
+    }
+    pub fn overlaps(&self, other: &Self) -> bool {
+        let both = self.floor().max(other.floor());
+        self.takes(both) && other.takes(both)
+    }
     pub fn takes(&self, v: Version) -> bool {
-        let w: Vec<u32> = self.0.iter().copied().chain([0; 3]).take(3).collect();
+        let w = self.floor().0;
         // "0" allein nimmt alles vor 1.0
         let fixed = if w[0] == 0 && self.0.len() > 1 { 2 } else { 1 };
         w[..fixed] == v.0[..fixed] && v.0[..] >= w[..]
@@ -38,6 +47,16 @@ impl fmt::Display for Version {
 impl fmt::Display for Wish {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.0.iter().map(u32::to_string).collect::<Vec<_>>().join("."))
+    }
+}
+impl Serialize for Version {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+impl Serialize for Wish {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
     }
 }
 impl<'de> Deserialize<'de> for Version {
@@ -66,6 +85,19 @@ mod tests {
         assert!(!["1.1.9", "2.0.0", "0.2.0"].iter().any(|v| takes("1.2", v)));
         assert!(takes("1", "1.0.0") && takes("1.2.3", "1.2.3") && !takes("1.2.3", "1.2.2"));
         assert!(takes("0.1", "0.1.4") && !takes("0.1", "0.2.0") && takes("0", "0.7.1"));
+        for bad in ["01.2", "+1.2", "1.-2", " 1", "1.2.3.4", "1.", "4294967296"] {
+            assert!(Wish::of(bad).is_none(), "{bad}");
+        }
         assert!(Wish::of("1.x").is_none() && Version::of("1.2").is_none() && Wish::of("").is_none());
+    }
+    #[test]
+    fn two_wishes_overlap_if_one_version_suits_both() {
+        let overlap = |a: &str, b: &str| {
+            let (a, b) = (Wish::of(a).unwrap(), Wish::of(b).unwrap());
+            assert_eq!(a.overlaps(&b), b.overlaps(&a));
+            a.overlaps(&b)
+        };
+        assert!(overlap("1", "1.4.2") && overlap("1.2", "1.9") && overlap("0", "0.3") && overlap("0.3", "0.3.7"));
+        assert!(!overlap("1", "2") && !overlap("0.3", "0.4") && !overlap("0", "1") && !overlap("0.3", "1.3"));
     }
 }

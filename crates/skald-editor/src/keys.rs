@@ -59,11 +59,12 @@ pub struct Keys {
     pub waiting: Option<&'static str>,
     /// Ein Bereich wartet selbst auf eine Taste, Befehle ruhen
     pub quiet: bool,
+    pub context: crate::buttons::Context,
 }
 impl Keys {
     pub fn load(file: PathBuf) -> Self {
         let own = crate::files::read_toml(&file).0;
-        Self { file, own, waiting: None, quiet: false }
+        Self { file, own, waiting: None, quiet: false, context: Default::default() }
     }
     pub fn of(&self, a: &Action) -> Option<Chord> {
         Chord::parse(self.own.get(a.id).map_or(a.keys, String::as_str))

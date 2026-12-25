@@ -98,10 +98,15 @@ weather_tools = "2"
 |---|---|
 | `name` | Same as the folder: letters a–z, digits, `_` |
 | `version` | Three numbers. The first one goes up when something no longer works as before |
-| `about`, `licence`, `authors` | |
-| `[needs]` | Other packages, and the engine. `skald` means the interface for packages, which is `0.1` in Skald 0.2.1, not the version of the engine |
+| `format` | `2` for a new package. Without it the file has the first format, which goes on working. The only difference is what `skald` under `[needs]` means |
+| `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
+| `title`, `tags`, `home` | The name for people, words to search for, the address of its page. Nothing shows them yet, they are for the list under [What is planned](#what-is-planned) |
+| `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.1 has none of them, so every entry is an error |
+| `[needs]` | Other packages, and the engine as `skald` |
 
 `name` and `version` are required. Other keys are errors.
+
+With `format = 2`, `skald = "0.2"` means the version of Skald itself, the number that `skald --version` prints. In a file without `format` it means the interface for packages, which is `0.1` in Skald 0.2.1.
 
 A game or package asks for a version with one to three numbers: `"1.2"` accepts 1.2.0, 1.2.7 and 1.9, but not 1.1 or 2.0. While the first number is 0, the second one counts as the first.
 
@@ -133,6 +138,8 @@ Scripts, prefabs and scenes carry the name of the package in front. Inside a pac
 | `scenes/demo.toml` | `skald dev --scene lanterns/demo`, `world:load("lanterns/demo")` |
 | `models/lanterns_lantern.skraw` | `model = "lanterns_lantern"` |
 | `sounds/hum.wav` | `audio:play("hum")` |
+
+The names of files stay inside the game and its packages, see [Names of files](scripting.md#names-of-files).
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
@@ -176,14 +183,57 @@ Then write into `README.md` what there is and which options it takes, and into `
 |---|---|
 | `game.toml needs '…': the package '…' is missing. Put it into … or …` | The folder is not there. The message names both places |
 | `the package '…' needs '…' …, but … is …` | The version there does not suit. Take a newer one of the folder it names |
-| `the package '…' needs skald …, this is 0.1.0` | `[needs]` names a version of the engine. Write `skald = "0.1"` |
+| `the package '…' needs skald …, this is 0.1.0` | `[needs]` names a version of the engine. Write `skald = "0.1"`, or `format = 2` above if the version of Skald is meant |
+| `the package '…' needs skald …, this is …` with the version of Skald at the end | The package has `format = 2` and was made for another Skald. Take a version of it that suits yours |
+| `the package '…' switches on '…' with native, which Skald … does not have` | Leave `native` out |
+| `this file has the format …, this Skald reads up to 2. Take a newer Skald` | The package was made with a newer Skald |
+| `this Skald does not know packages of the kind '…', take a newer Skald` | Leave `kind` out, it is only for what comes later |
 | `…: the name is '…', but the folder is '…'` | Both have to be the same |
 | `…: a package name has only a-z, 0-9 and _, and is not 'skald'` | No capital letters, no hyphen |
 | `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
+| `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'` | A mistake in `[packages]` or `[needs]`. Write the name of the folder |
 | `… already names '…'` | It is in `game.toml` already |
 | `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
 | `… mistakes in the package …` | The lines above it name them |
+
+## What is planned
+
+**Nothing in this section works yet.** It says where packages are going, so that a package made today fits.
+
+- Packages of Skald come from a list and are installed with `skald package add`, a window in the editor does the same. A folder `packages/<name>/` in the game always counts before one from the list.
+- `packages.lock` beside `game.toml` holds the exact version of each package and a checksum of what is in it. Only Skald writes it, and it belongs into git, so that everybody gets the same packages.
+- Besides `"1.2"`, `[packages]` takes a package from Git or from another folder:
+
+```toml
+[packages]
+cars = "1.2"
+lanterns = { git = "https://github.com/mira/lanterns", tag = "v0.4.0" }
+tools = { path = "../shared/tools" }
+```
+
+Today only the version is allowed there, the rest is an error. Copy the folder into `packages/` instead.
+
+### Which version a game will get
+
+- What is in `packages.lock` stays as long as it suits. A new package changes others only if there is no other way, `skald package update` takes the newest that suit.
+- The newest version for this Skald is taken, not the newest of all, and the answer names the newer one: `racing 2.0.0 exists, but needs Skald 0.4`. If two do not go together, an older one of them is tried. If that does not help either, the message names both.
+- What a package needs comes from the same list as the package. If it is to come from another one, `[packages]` of the game says so. Nothing is ever taken from the list of Skald because a private list does not have it.
+- A version that was made for an older Skald and that nobody has tried with this one is taken only with `--untested`. In the lock it stays, with a warning.
+- A withdrawn version is never chosen anew. A game that has it in the lock keeps it, with a warning. A blocked one is refused there as well, unless `game.toml` has `allow_blocked = ["racing 1.1.0"]` at the top.
+
+A private list has a name and an address. The name has `a-z 0-9 _` and is not `skald`, `folder` or `git`. A login does not belong into the address but into an environment variable, here `SKALD_TOKEN_STUDIO`:
+
+```toml
+[registries]
+studio = "https://packages.example.com/index.json"
+```
+
+### What the checksum covers
+
+The checksum covers the names and the bytes of all files, exactly as they lie there. A script with CRLF at the ends of its lines has another checksum than the same one with LF, so Git should not change them: `* -text` in `.gitattributes` of the package. Links are refused.
+
+Files and folders whose names begin with a dot are not part of a package. An archive may not have any. In a folder, Skald names those that it could read, for example `parts/.old.luau`. In an archive, names have only `a-z A-Z 0-9 _ - .`, none that Windows keeps for itself like `con`, no two that differ only in capitals, and only the endings of files that Skald uses.
 
 ## What it costs
 

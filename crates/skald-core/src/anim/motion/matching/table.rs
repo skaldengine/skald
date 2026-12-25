@@ -97,7 +97,7 @@ impl Table {
         for c in &t.clips {
             key += &format!("-{}:{:x}:{}", c.take.name, c.take.stamp(), c.mirror.is_some());
         }
-        let out = libs.cooked.join(format!("{file}.{name}.skmm"));
+        let out = files::place(&libs.cooked, &format!("{file}.{name}.skmm"));
         if t.read(&out, &key).is_err() {
             t.build();
             // Ohne Schreibrecht geht es auch so, dann wird beim nächsten Mal neu gerechnet

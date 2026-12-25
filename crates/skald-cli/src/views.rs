@@ -1,6 +1,6 @@
 //! Feste Ansichten eines Spiels aus `pictures.toml`: für `skald compare` und den Bericht von `skald doctor`.
 use crate::engine::{Engine, Eye, Img, idle};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
 use skald_core::{assets::Assets, script::Game};
@@ -47,7 +47,9 @@ fn tenth() -> f32 {
 /// Ansichten des Spiels. Hat es keine, jede Szene zu drei Zeitpunkten
 pub fn load(a: &Assets) -> Result<Vec<Picture>> {
     if skald_files::exists(a.game.join("pictures.toml")) {
-        return Ok(a.toml::<Pictures>("pictures.toml")?.picture);
+        let all = a.toml::<Pictures>("pictures.toml")?.picture;
+        all.iter().try_for_each(|p| skald_files::check_name(&p.name)).context("pictures.toml")?;
+        return Ok(all);
     }
     let one =
         |scene: &String, at: f32| Picture { name: format!("{scene} {at} s"), ui: true, ..Picture::plain(scene, at) };

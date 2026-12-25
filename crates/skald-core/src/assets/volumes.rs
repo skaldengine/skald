@@ -115,6 +115,7 @@ impl Assets {
                 continue;
             }
             let file = format!("volumes/{n}.vol");
+            self.packs.allows(&file)?;
             match files::read(self.cook.raw_or_cooked(&file)) {
                 Ok(b) => {
                     let v = frames(r, &n, &b).with_context(|| file)?;

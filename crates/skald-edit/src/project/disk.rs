@@ -3,6 +3,7 @@ use super::{Project, file::Disk, fresh};
 use crate::ThingId;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
+use skald_core::files::within;
 use std::{
     fs,
     io::{ErrorKind, Write},
@@ -81,7 +82,8 @@ impl Project {
         Ok(s)
     }
     fn put_down(&mut self, file: &str) -> Result<()> {
-        let (path, f) = (self.game.join(file), self.files.get_mut(file).context("not open")?);
+        let path = within(&self.game, file)?;
+        let f = self.files.get_mut(file).context("not open")?;
         let crlf = f.disk.as_ref().is_some_and(|d| d.crlf);
         if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {
             remove(&path)?;
