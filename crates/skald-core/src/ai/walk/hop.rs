@@ -1,5 +1,3 @@
-//! Verbindungen, die niemand geht: hinunterspringen, über Lücken, auf Kanten, Leitern. Das Skript erfährt davon und
-//! kann die passende Animation spielen.
 use super::{Mover, Phase, Walk, flat, steer::yaw_of};
 use crate::{
     ai::Nav,
@@ -13,7 +11,6 @@ const GRAVITY: f32 = 19.0;
 #[derive(Clone)]
 pub struct Flight {
     jump: Jump,
-    /// Stück des Wegs, das dahinter weitergeht
     leg: usize,
     t: f32,
     secs: f32,
@@ -28,7 +25,6 @@ impl Flight {
         match self.jump.kind {
             JumpKind::Climb => 0.7 + up.max(0.0) * 0.55,
             JumpKind::Ladder => 0.4 + up.abs() / 1.3,
-            // Oben am höchsten Punkt 0,35 m über der höheren Kante
             _ => {
                 let rise = up.max(0.0) + 0.35;
                 let t = (2.0 * rise / GRAVITY).sqrt() + (2.0 * (rise - up) / GRAVITY).sqrt();
@@ -36,13 +32,11 @@ impl Flight {
             }
         }
     }
-    /// Ort nach dem Anteil `k` der Zeit
     fn at(&self, k: f32) -> Vec3 {
         let (a, b) = (self.from, self.jump.to);
         let ease = |k: f32| k * k * (3.0 - 2.0 * k);
         match self.jump.kind {
             JumpKind::Climb | JumpKind::Ladder => {
-                // Erst hoch, dann hinüber. Abwärts umgekehrt
                 let (up, over) = if b.y > a.y { (k / 0.78, (k - 0.72) / 0.28) } else { ((k - 0.2) / 0.8, k / 0.25) };
                 let y = a.y + (b.y - a.y) * up.clamp(0.0, 1.0);
                 a.lerp(b, ease(over.clamp(0.0, 1.0))).with_y(y)
@@ -56,7 +50,6 @@ impl Flight {
     }
 }
 impl Walk {
-    /// Ein Bild in der Luft oder an der Leiter
     pub(super) fn fly(&mut self, m: &mut Mover, id: u32, nav: &Nav, w: &mut World) {
         let dt = w.dt;
         let Some(f) = &mut m.hop else { return };

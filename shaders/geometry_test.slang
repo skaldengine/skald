@@ -1,11 +1,8 @@
-// Prüfungen der Auswahl: Detailgrad, Blickfeld, Verdeckung.
 #pragma once
 #include "geometry_lists.slang"
 
-/// Figuren können sich strecken und drehen: großzügigere Hülle. Halme und Spuren im Schnee bewegen sich ein wenig
 float slack(Instance* i, Mesh* m) {
 #ifdef OWN_ROOM
-    // Ein Shader des Spiels darf Ecken verschieben, siehe own_cull.slang
     float more = i->reach;
 #else
     const float more = 0;
@@ -13,21 +10,17 @@ float slack(Instance* i, Mesh* m) {
     if (i->skinned != nullptr) return m->sphere.w * i->scale * 1.2 + more;
     return ((i->flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : 0) + more;
 }
-/// Projizierter Fehler in Pixeln, konservativ aus dem nächsten Punkt der Hüllkugel. Eine Gruppe und ihr Ersatz rechnen
-/// mit denselben Zahlen und müssen auf dasselbe Ergebnis kommen, sonst reißt die Fläche auf
 float err_px(Instance* i, float4 sphere, float err) {
     precise float3 c = obj_center(i, sphere);
     precise float d = max(length(c - pc.f->cam) - sphere.w * i->scale, pc.f->near);
     precise float e = err * i->scale * pc.f->lod_px * i->lod_bias / d;
     return e;
 }
-/// Liegt die Kugel im Blickfeld?
 bool in_frustum(float3 c, float r) {
     for (int k = 0; k < 5; k++)
         if (dot(pc.f->frustum[k].xyz, c) + pc.f->frustum[k].w < -r) return false;
     return true;
 }
-/// true = verdeckt. Prüft die Hüllkugel gegen die Tiefenpyramide (kleinster Wert = am weitesten weg).
 bool occluded(float3 c, float r, bool prev) {
     float4x4 vp = prev ? pc.f->vp_prev : pc.f->vp_clean;
     float3 cam = prev ? pc.f->cam_prev : pc.f->cam;
@@ -49,7 +42,6 @@ bool occluded(float3 c, float r, bool prev) {
         min(h.SampleLevel(S_MIN, float2(lo.x, hi.y), mip).x, h.SampleLevel(S_MIN, float2(hi.x, lo.y), mip).x));
     return pc.f->near / max(q.w - r, pc.f->near) < z;
 }
-/// Im letzten Bild verdeckt, dort, wo das Ding damals stand?
 bool was_hidden(Instance* i, float4 s, float r) {
     return pc.f->reset == 0 && i->skinned == nullptr && occluded(xform(i->p0, i->p1, i->p2, s.xyz), r, true);
 }

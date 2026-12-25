@@ -1,15 +1,13 @@
-// Was am Aussehen eines Gewässers ein Shader des Spiels ändern darf. Ohne OWN_WATER bleibt davon nur, was die Szene
-// sagt, und die Helfer hier geben ihren Wert unverändert zurück: Niemand zahlt für etwas, das er nicht benutzt.
 #pragma once
 #include "water_types.slang"
 
 struct Dress {
-    float3 color; // des tiefen Wassers
-    float murk; // Trübung je Meter
-    float3 absorb; // Verlust je Meter
+    float3 color;
+    float murk;
+    float3 absorb;
 #ifdef OWN_WATER
-    float mirror; // Anteil des Spiegelbilds
-    float3 froth; // Farbe des Schaums, malgenommen
+    float mirror;
+    float3 froth;
     float3 glow;
 #endif
 };

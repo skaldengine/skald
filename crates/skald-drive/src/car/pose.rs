@@ -1,9 +1,7 @@
-//! Wo Wagen und Räder stehen: hinstellen und die Lage jedes Rads.
 use super::{Car, RPM};
 use glam::{Quat, Vec2, Vec3};
 
 impl Car {
-    /// Woandershin stellen, mit diesem Tempo nach vorn. Reifen und Schäden bleiben, wie sie sind
     pub fn place(&mut self, pos: Vec3, rot: Quat, speed: f32) {
         let mid = self.desc.middle();
         let s = &mut self.s;
@@ -19,11 +17,9 @@ impl Car {
         self.s.next = self.s.gear;
         self.s.engine = (self.gearbox_speed().abs()).max(self.desc.engine.idle * RPM);
     }
-    /// Lage eines Rads: Nabe und Drehung. Die Achse des Modells liegt entlang x, außen ist +x
     pub fn wheel_pose(&self, i: usize, turning: bool) -> (Vec3, Quat) {
         let w = &self.s.wheels[i];
         let mut hub = self.fixed.hub[i] + Vec3::Y * w.travel;
-        // Zwei Hälften, die man als ein Rad sieht
         if self.desc.lean.is_some() {
             hub.x = 0.0;
         }
@@ -37,11 +33,9 @@ impl Car {
         }
         (at, q)
     }
-    /// Drehung der Radachse gegen das Auto: Lenkung um die geneigte Lenkachse, Sturz
     pub(super) fn aim(&self, i: usize) -> Quat {
         let (a, w) = (self.desc.axle(i), &self.s.wheels[i]);
         let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
-        // Beim Eintauchen kippt das Rad nach innen
         let lean = (a.camber.to_radians() - a.gain * w.travel / (a.track * 0.5)) * side;
         let king = if i < 2 { self.desc.steering.caster.to_radians() } else { 0.0 };
         let axis = Vec3::new(0.0, king.cos(), king.sin());

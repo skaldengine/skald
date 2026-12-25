@@ -1,12 +1,9 @@
-//! Zu steile Hänge rutschen: Was über dem Schüttwinkel liegt, wandert zu den tieferen Nachbarn. Macht Halden unter
-//! Wänden.
 use crate::{
     field::{AROUND, Field},
     noise::smooth,
 };
 use rayon::prelude::*;
 
-/// `angle` in Grad, `rounds`: wie weit es rutscht
 pub fn slump(f: &mut Field, angle: f32, amount: f32, rounds: usize, mask: Option<&Field>) {
     let n = f.n;
     let most = angle.clamp(1.0, 89.0).to_radians().tan() * f.step;
@@ -25,7 +22,6 @@ pub fn slump(f: &mut Field, angle: f32, amount: f32, rounds: usize, mask: Option
                     if a < 0 || b < 0 || a >= n as isize || b >= n as isize {
                         continue;
                     }
-                    // Beide Seiten rechnen dasselbe, also geht nichts verloren
                     let d = v[b as usize * n + a as usize] - h;
                     let over = d.abs() - most * l;
                     if over > 0.0 {

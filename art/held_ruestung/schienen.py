@@ -1,5 +1,3 @@
-"""Arm- und Beinschiene"""
-
 import numpy as np
 
 from held_form import Form, spirale
@@ -8,8 +6,6 @@ from .zierrat import R
 
 
 def arm_xyz(h, w, r):
-    """Punkt am rechten Unterarm: h = Lage 0 Ellbogen … 1 Handgelenk, w = Winkel in Grad (0 außen, 90 vorn), r
-    Abstand"""
     a, b = R.E, R.W
     o = -R.inw
     w = np.radians(w)
@@ -17,8 +13,6 @@ def arm_xyz(h, w, r):
 
 
 def armschiene():
-    """Rechte Armschiene: getriebenes Blech außen, Leder innen mit Schnürung. Marken: 0 Eisen, 1 Bronze, 5 Leder, 6
-    Schnur"""
     S = Form(False)
     a, b = R.E, R.W
     o = -R.inw
@@ -49,7 +43,6 @@ def armschiene():
     f = lambda P, heb=0.0: (
         lambda P0, D: B.treffer(P0 + D * 0.13, -D, 0.2) + D * np.broadcast_to(np.asarray(heb, F), len(P0))[:, None]
     )(np.array([arm_xyz(h, w, 0) for h, w in P], F), np.array([arm_xyz(h, w, 1.0) - arm_xyz(h, w, 0) for h, w in P], F))
-    # Bänder, Randleisten, Ranken
     for h in (0.27, 0.60, 0.88):
         w = np.linspace(-112, 112, 30)
         S.kurve(f([(h + 0.03 * np.cos(np.radians(x)), x) for x in w], 0.0002), 0.0030, 0.0008, tag=1, form=1.6)
@@ -76,14 +69,12 @@ def armschiene():
         for x in (-84, -52, 52, 84):
             S.ell(f([(h + 0.03 * np.cos(np.radians(x)), x)], 0.0006)[0], (0.0036,) * 3, 0.0004, tag=1)
     S.schale(0.0055, 0.001)
-    # Zuschnitt des Blechs: Innenseite offen, am Ellbogen spitz
     S.auf()
     S.ebene(q(0.5) - o * 0.024, -o, 0, 0)
     S.zu(0.003, 2)
     S.ebene(q(0.965), R.d, 0.002)
     S.ebene(q(-0.14), -R.d, 0.002)
     S.zu(0, 0)
-    # Randwulst handseitig, Lederschnüre innen
     w = np.linspace(-115, 115, 34)
     S.kurve([arm_xyz(0.965, x, 0.0475) for x in w], 0.0034, 0.0008, tag=1)
     for i in range(7):
@@ -114,7 +105,6 @@ def armschiene():
 
 
 def beinschiene():
-    """Rechte Beinschiene mit Mittelgrat, Ranken, Riemen über gewickeltem Leder"""
     S = Form(False)
     a, b = R.N, R.F
     q = lambda h: a + (b - a) * h
@@ -128,7 +118,6 @@ def beinschiene():
     prof = [(0.02, 0.067), (0.18, 0.070), (0.38, 0.071), (0.62, 0.061), (0.85, 0.052), (0.99, 0.053)]
     mid = lambda h: q(h) + V(0, 0, 0.012) * np.sin(np.clip(h * 1.6, 0, 1) * np.pi)
     leib = lambda T, off, tag=0: T.kurve([mid(h) for h, _ in prof], [r + off for _, r in prof], tag=tag, n=26)
-    # Wickel aus Lederstreifen
     leib(S, -0.006, 5)
     for i in range(11):
         h0 = 0.03 + i * 0.088
@@ -189,7 +178,6 @@ def beinschiene():
     S.zu(0, 0)
     w = np.linspace(-103, 103, 34)
     S.kurve([mid(0.955) + (X(0.955, x, 1.0) - q(0.955)) * 0.0575 for x in w], 0.0036, 0.0008, tag=1)
-    # Riemen mit Schnallen hinten herum
     for h in (0.22, 0.60, 0.84):
         r = np.interp(h, *zip(*prof))
         S.kurve(

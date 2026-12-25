@@ -1,5 +1,3 @@
-//! `skald perf cores`: welcher Thread auf welchem Kern woran rechnete, als Zahlen, als Bild und als Datei, die sich im
-//! Browser aufziehen lässt.
 #[cfg(feature = "dev")]
 mod files;
 #[cfg(feature = "dev")]
@@ -11,13 +9,10 @@ use crate::engine::measure::r2;
 use serde_json::{Value, json};
 use skald_work::lanes::{Lanes, Thread};
 
-/// Höchstens so viele Abschnitte je Thread, und so viele, an denen nur einer rechnet
 const NAMED: usize = 5;
 const ALONE: usize = 12;
-/// Kürzeres je Bild fehlt (ms)
 const LEAST: f32 = 0.005;
 
-/// Auswertung in Zahlen, alle Zeiten je Bild in ms
 pub fn report(l: &Lanes, frames: usize) -> Value {
     let (c, n) = (l.sum(), frames.max(1) as f32);
     let per = |ms: f32| r2(ms / n);
@@ -35,7 +30,6 @@ pub fn report(l: &Lanes, frames: usize) -> Value {
         "cores": c.cores.iter().map(|(k, ms)| json!([k, per(*ms)])).collect::<Vec<_>>(),
         "at_once_ms": c.at_once.iter().map(|ms| per(*ms)).collect::<Vec<_>>(),
         "alone_ms": alone.map(|(name, ms)| json!([name, per(*ms)])).collect::<Vec<_>>(),
-        // Ton, Treiber, Physik auf rayon: Sie rechnen, schreiben aber nichts auf
         "other_threads_ms": per((l.burned as f64 * 1e-6) as f32 - busy).max(0.0),
     })
 }

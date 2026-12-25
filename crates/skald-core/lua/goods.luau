@@ -1,13 +1,9 @@
--- Taschen, Fähigkeiten, Stufen, Rezepte und Händler im Netz. Ein Spiel ruft goods.start() und schreibt in net.toml
--- `with = ["goods"]`. Der Server führt jeden Mitspieler unter einem Namen (skald/whose), prüft, worum er bittet, und
--- schickt ihm seinen Stand. Wer allein spielt oder Gastgeber ist, merkt davon nichts. Siehe docs/en/quests.md.
 local net = require("skald/net")
 local wire = require("skald/match/wire")
 local whose = require("skald/whose")
 local act = require("skald/act")
 local bag = require("skald/bag")
 local G = { reach = 6 }
--- Nummer des Spielers → { p, key, sent, open = { kind, id, pos } }
 local seats = {}
 local started, dirty, clock = false, true, 0
 
@@ -22,7 +18,6 @@ local function seat(p)
     seats[p.id] = s
     return s
 end
--- Unter welchem Namen dieser Spieler geführt wird: whose.as(goods.key(p), bag.give, "wood", 3)
 function G.key(p) return seat(p).key end
 
 local function skills() return #_story("skill") > 0 and require("skald/skills") end
@@ -50,7 +45,6 @@ local function tell(s)
     end
 end
 
--- Server: worum jemand bittet ---------------------------------------------------
 local NEEDS = { move = "box", buy = "shop", sell = "shop" }
 local function near(s)
     local o, e = s.open, s.p.figure
@@ -66,7 +60,6 @@ local function asked(p, name, a, b, n)
     local at = s.open and s.open.kind == "craft" and near(s) and s.open.id or nil
     if not want or s.open and s.open.kind == want and s.open.id == a and near(s) then
         if name == "craft" then require("skald/craft").at[s.key] = at end
-        -- Eine Bitte darf falsch sein, den Server hält sie nicht an
         local fine
         fine, ok, why = pcall(whose.as, s.key, act.run, name, a, b, n)
         if not fine then ok, why = false, "" end
@@ -75,7 +68,6 @@ local function asked(p, name, a, b, n)
     if ok == false then net.send_to(p, "goods_no", name, why or "") end
 end
 
--- Mitspieler: was der Server schickt ---------------------------------------------
 local got = {}
 local function take(text)
     local s = wire.unpack(text)
@@ -94,7 +86,6 @@ local function take(text)
     if s.shop then require("skald/shop").set(s.shop.id, s.shop.state) end
 end
 
--- Eine Truhe, ein Händler, eine Werkstatt öffnet sich für den, dem diese Figur gehört
 local function open(kind, id, e, pos)
     if not net.server then return end
     local p = net.player(e)
@@ -113,7 +104,6 @@ function G.start()
     if started then return end
     started = true
     act.open = open
-    -- Was einem Mitspieler geschieht, weiß der Server unter seinem Namen
     function whose.of(e)
         local p = e and net.player(e)
         return if p then seat(p).key else ""
@@ -126,7 +116,6 @@ function G.start()
     end
     act.send = function(name, a, b, n)
         if net.server then
-            -- Der Gastgeber schließt nur seine Seite
             if name == "close" then
                 seat(net.me).open = nil
                 return
@@ -172,7 +161,6 @@ function G.start()
         dirty = false
         for _, s in seats do
             if s.key == "" or s.p.bot then continue end
-            -- Wer lädt oder die Leitung verlor, bekommt danach alles noch einmal
             if s.p.here then tell(s) else s.sent, dirty = nil, true end
         end
     end)

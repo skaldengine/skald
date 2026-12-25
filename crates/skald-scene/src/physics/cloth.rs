@@ -1,4 +1,3 @@
-//! `[[cloth]]`: Fahnen, Banner, Zelte, Tischtücher. Das Modell muss in `fabrics.toml` stehen.
 use super::PinDesc;
 use crate::Origin;
 use anyhow::{Result, ensure};
@@ -9,26 +8,19 @@ use std::{collections::BTreeMap, sync::Arc};
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct ClothDesc {
-    /// Woher es kommt, damit ein Klick ins Bild den Text findet
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
     pub name: String,
     pub model: String,
     pub pos: Vec3,
-    /// Drehung um y, x, z in Grad
     pub rot: [f32; 3],
     pub scale: f32,
-    /// Wo es festgemacht ist, leer = es fällt
     pub pin: Vec<PinDesc>,
-    /// Anteil am Wind
     pub wind: f32,
-    /// Reißt bei dieser Dehnung, sonst gilt `fabrics.toml`
     pub tear: Option<f32>,
-    /// So viele Sekunden hängt es schon, wenn die Szene beginnt
     pub settle: f32,
     pub paint: BTreeMap<String, String>,
     pub tags: Vec<String>,
-    /// Ab dieser Entfernung unsichtbar, 0 = nie
     pub far: f32,
 }
 impl Default for ClothDesc {

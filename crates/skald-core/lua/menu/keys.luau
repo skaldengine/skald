@@ -1,4 +1,3 @@
--- Reiter „Tasten“: Handlungen links, ihre Tasten in vier Feldern, Umbelegen mit Rücksicht auf Doppeltes.
 local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local D = require("skald/menu/dialog")
@@ -7,7 +6,6 @@ local K = {}
 local CELLS = { { "keys", 1 }, { "keys", 2 }, { "pad", 1 }, { "pad", 2 } }
 local PATIENCE = 6
 
--- Zeilen: Überschriften, Handlungen, ganz unten „zurücksetzen“
 function K.rows(t)
     G.forget()
     local rows, group = {}, nil
@@ -15,7 +13,6 @@ function K.rows(t)
     for i, a in settings:actions() do
         if not a.fixed then table.insert(list, { a = a, i = i }) end
     end
-    -- Gruppen in der Reihenfolge, in der sie zuerst vorkommen
     local order = {}
     for _, e in list do
         if not order[e.a.group] then order[e.a.group] = e.i end
@@ -53,7 +50,6 @@ local function changed()
     emit("setting", { key = "keys" })
 end
 
--- Eine Taste setzen. Gehört sie schon jemandem, fragen
 local function assign(a, device, slot, key)
     local function bind()
         settings:bind(a.name, device, slot, key)
@@ -87,7 +83,6 @@ local function assign(a, device, slot, key)
     })
 end
 
--- Auf die nächste Taste warten
 local function capture(a, device, slot)
     local p = { raw = true, t = 0 }
     settings:listen(device)
@@ -96,7 +91,6 @@ local function capture(a, device, slot)
         local key = settings:heard()
         if key then
             B.pop(p)
-            -- Leer: mit Escape abgebrochen
             if key ~= "" then assign(a, device, slot, key) end
         elseif p.t > PATIENCE then
             B.pop(p)
@@ -221,7 +215,6 @@ function K.draw(t, x, w, rx, rw, a, window, foot)
     table.insert(foot, 1, { "menu_ok", B.say(if t.rows[t.at].all then "select" else "change") })
 end
 
--- Rechts: alle Tasten der Handlung groß
 function K.side(r, device, x, w, a)
     if not r.action then return end
     B.text(x, 240, r.action.label, 23, { a = a, max = w })

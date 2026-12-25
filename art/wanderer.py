@@ -1,7 +1,4 @@
-"""Der Wanderer: Kapuze, Umhang, Lederwams, Fellkragen. Aufruf: python art/wanderer.py [Teile, die neu gebaut werden
-sollen]"""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 import sys
 import time

@@ -1,10 +1,3 @@
--- Die Rechnung hinter skald/move: ein Schritt aus Zustand, Befehl und dem, was die Figur spürt. Sie fragt weder die
--- Welt noch die Eingabe. So kann ein Netzspiel sie auf beiden Seiten gleich rechnen und nachholen.
---   s  Zustand, nur Zahlen, Texte und Ja/Nein (F.fresh)
---   c  Befehl: x, z (Richtung, Länge 0 bis 1), jump, dash, look, slide (Drücken), held, sprint, crouch (Halten)
---   w  Gespür: on (steht), vy, room (Platz zum Aufstehen), side (Wand −1, 1 oder 0), nx, nz (ihre Normale)
--- Nachher stehen in s: vx, vz = waagrechte Geschwindigkeit, up = neue senkrechte oder nil, g = Fallbeschleunigung,
--- low = Höhe des Umrisses, yaw = Blick. Rückgabe: Liste der Vorfälle.
 local F = {}
 
 F.keys = {
@@ -17,7 +10,6 @@ local MORE = {
     wall = { secs = 1.3, speed = 1.1, up = 2.4, off = 5, pull = 0.16 },
     dash = { speed = 16, secs = 0.16, wait = 0.8, air = 1 },
 }
--- Angaben prüfen und ergänzen
 function F.options(raw, where)
     local o = table.clone(F.keys)
     for k, v in raw or {} do
@@ -50,7 +42,6 @@ local function go(s, name, list, what)
     s.name, s.t = name, 0
     if what then table.insert(list, what) end
 end
--- Geschwindigkeit mit höchstens `step` an (x, z) heran
 local function toward(s, x, z, step)
     local dx, dz = x - s.vx, z - s.vz
     local d = len(dx, dz)
@@ -58,7 +49,6 @@ local function toward(s, x, z, step)
     s.vx += dx * k
     s.vz += dz * k
 end
--- Laufen am Boden und in der Luft
 local function walk(s, o, c, dt, fast)
     local x, z = c.x * fast, c.z * fast
     local push = len(c.x, c.z)
@@ -69,9 +59,8 @@ local function walk(s, o, c, dt, fast)
     local v = len(s.vx, s.vz)
     local rate = o.accel * o.air
     if push < 0.05 then
-        rate = o.stop * o.air * 0.25 -- wer loslässt, fliegt weiter
+        rate = o.stop * o.air * 0.25
     elseif v > fast * push and s.vx * c.x + s.vz * c.z > 0 then
-        -- Schwung aus Rutschen, Wand und Ausfall bleibt, lenken lässt er sich trotzdem
         x, z = c.x * v / push, c.z * v / push
     end
     toward(s, x, z, rate * dt)
@@ -80,7 +69,6 @@ end
 local function jump(s, o, c, w, list)
     if s.asked > o.early then return end
     if s.name == "wall" then
-        -- Von der Wand weg, der Schwung bleibt
         s.vx += s.nx * o.wall.off
         s.vz += s.nz * o.wall.off
         s.up, s.wx, s.wz = o.jump, s.nx, s.nz
@@ -90,7 +78,6 @@ local function jump(s, o, c, w, list)
     elseif s.left > 0 and s.name == "air" then
         s.left -= 1
         s.up = o.jump * 0.94
-        -- In der Luft darf der Sprung die Richtung wechseln
         local v = len(s.vx, s.vz)
         if len(c.x, c.z) > 0.3 then s.vx, s.vz = c.x * v, c.z * v end
     else
@@ -103,10 +90,10 @@ end
 
 local function wall(s, o, c, w, list)
     local v = len(s.vx, s.vz)
-    local along = s.vz * w.nx - s.vx * w.nz -- Weg entlang der Wand, mit Vorzeichen
+    local along = s.vz * w.nx - s.vx * w.nz
     if s.name == "air" then
-        local same = s.wx * w.nx + s.wz * w.nz > 0.8 -- nicht zweimal hintereinander an dieselbe
-        local off = c.x * w.nx + c.z * w.nz > 0.4 -- will weg von ihr
+        local same = s.wx * w.nx + s.wz * w.nz > 0.8
+        local off = c.x * w.nx + c.z * w.nz > 0.4
         local slow = math.abs(along) < o.speed * 0.6 or len(c.x, c.z) < 0.3
         if w.side == 0 or same or off or slow or w.vy < -7 then return end
         go(s, "wall", list, "wall")
@@ -121,12 +108,10 @@ local function wall(s, o, c, w, list)
     end
     s.side, s.nx, s.nz = w.side, w.nx, w.nz
     local dir = if along < 0 then -1 else 1
-    -- Ein wenig zur Wand hin, damit sie an Ecken und Bögen dranbleibt
     s.vx = -w.nz * dir * s.fast - w.nx * 1.2
     s.vz = w.nx * dir * s.fast - w.nz * 1.2
 end
 
--- Ausfall: eine kurze Strecke mit voller Kraft
 local function dash(s, o, c, w, list)
     local push = len(c.x, c.z)
     if c.dash and s.rest == 0 and (w.on or s.dashes > 0) and s.name ~= "dash" then
@@ -146,7 +131,6 @@ local function dash(s, o, c, w, list)
     end
 end
 
--- Ducken und rutschen
 local function duck(s, o, c, w, list, dt)
     local v, push = len(s.vx, s.vz), len(c.x, c.z)
     if o.slide and c.slide and s.name == "ground" and v > o.speed * 1.1 then
@@ -157,7 +141,6 @@ local function duck(s, o, c, w, list, dt)
     if s.name == "slide" then
         local k = s.t / o.slide.secs
         if push > 0.1 then
-            -- Lenken, ohne zu bremsen
             local q = math.min(o.slide.turn * dt, 1)
             s.dx += (c.x / push - s.dx) * q
             s.dz += (c.z / push - s.dz) * q
@@ -195,14 +178,12 @@ function F.step(s, o, c, w, dt)
     if s.name == "ground" or s.name == "crouch" or s.name == "air" then
         walk(s, o, c, dt, o.speed * (if s.name == "crouch" then o.slow elseif c.sprint then o.sprint else 1))
     end
-    -- Beim Fallen zieht es stärker, bei losgelassener Taste endet der Sprung früher
     if s.name == "wall" then
         s.g = o.gravity * o.wall.pull
     elseif s.name ~= "dash" then
         local vy = s.up or w.vy
         s.g = o.gravity * (if vy < 0 then o.fall elseif s.rise and c.held == false then 2.4 else 1)
     end
-    -- Geduckt bleibt sie auch in der Luft, bis Platz ist
     local low = s.name == "crouch" or s.name == "slide" or (s.low < 1 and not w.room)
     s.low = if low then o.crouch else 1
     local push = len(c.x, c.z)

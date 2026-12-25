@@ -1,5 +1,3 @@
-// Was der Shader eines Spiels kennt: Point, Surface, Image und ein paar Helfer. Beschrieben in docs/en/shaders.md.
-// Spiele binden nichts davon ein: crates/skald-render/src/own setzt ihren Text in eigene Namensräume darunter.
 #pragma once
 #include "common.slang"
 #include "math.slang"
@@ -7,50 +5,45 @@
 
 namespace own {
 
-/// Eine Stelle auf einer Fläche. Die untere Hälfte brauchen nur die Helfer hier
 struct Point {
-    float3 world; // Ort in der Welt, in Metern
-    float3 local; // Ort im Modell, in Ruhe
-    float3 normal; // Normale des Netzes in der Welt
-    float3 view; // Richtung zum Auge, oder dorthin, woher ein Strahl kam
-    float3 eye; // Ort der Kamera, auch wenn ein Strahl hierher sieht
+    float3 world;
+    float3 local;
+    float3 normal;
+    float3 view;
+    float3 eye;
     float2 uv;
-    float4 color; // Farbe der Ecken
-    float distance; // zur Kamera, in Metern
-    float time; // Sekunden
-    float age; // Sekunden, seit ein Aufkleber da ist, sonst 0
-    float seed; // 0 bis 1, bei jedem Ding anders
-    float size; // Vergrößerung des Dings
-    float3 at; // Standort des Dings
-    bool ray; // Spiegelbild oder indirektes Licht, nicht die Kamera
-    bool back; // Rückseite einer Fläche mit `two_sided`, nur im Bild
+    float4 color;
+    float distance;
+    float time;
+    float age;
+    float seed;
+    float size;
+    float3 at;
+    bool ray;
+    bool back;
 
-    float3 rest; // Normale im Modell
-    float3 tangent, across; // Richtungen von uv in der Welt
-    float3x3 turn; // dreht aus dem Modell in die Welt
-    float3 dwx, dwy, dlx, dly; // Zuwachs von Welt, Modell und uv je Bildpunkt
+    float3 rest;
+    float3 tangent, across;
+    float3x3 turn;
+    float3 dwx, dwy, dlx, dly;
     float2 dux, duy;
 
-    /// So breit ist ein Bildpunkt hier, in Metern: Muster, die feiner sind, flimmern
     float pixel() { return max(length(dwx), length(dwy)); }
 };
-/// Was dort zu sehen ist
 struct Surface {
     float3 color;
-    float3 normal; // in der Welt
+    float3 normal;
     float rough;
     float metal;
-    float3 glow; // leuchtet selbst, in der Helligkeit von `emissive`
-    float ao; // 0 bis 1, wie viel Licht aus der Umgebung ankommt
-    float opacity; // nur bei einem Schleier: wie viel er verdeckt und leuchtet
+    float3 glow;
+    float ao;
+    float opacity;
 };
 
-/// Anteile der drei Seiten, von denen aus ein Bild ohne uv aufgelegt wird
 float3 sides(float3 n) {
     float3 a = max(abs(normalize(n)) - .35, 0);
     return a / (a.x + a.y + a.z);
 }
-/// Ein Textursatz: Farbe mit Höhe, Normale, und Verdeckung, Rauheit, Metall, Maske. Fehlt er, ist alles weiß und flach
 struct Image {
     int color_id, normal_id, orm_id;
 
@@ -70,9 +63,7 @@ struct Image {
         return c;
     }
 
-    /// Farbe an beliebiger Stelle. width: so breit ist ein Bildpunkt dort
     float4 at(float2 uv, float width = 0) { return fetch(color_id, uv, float2(width, 0), float2(0, width)); }
-    /// Über die uv des Modells
     float4 color(Point p, float scale = 1, float2 shift = 0) {
         return fetch(color_id, p.uv * scale + shift, p.dux * scale, p.duy * scale);
     }
@@ -84,7 +75,6 @@ struct Image {
         float up = sqrt(saturate(1 - dot(e, e)));
         return normalize((p.tangent * e.x + p.across * e.y) * strength + p.normal * max(up, .05));
     }
-    /// Ohne uv aufgelegt. size: Kante einer Kachel in Metern
     float4 wrap(Point p, float size = 1, float3 shift = 0) { return spread(color_id, p, size, shift); }
     float4 wrap_orm(Point p, float size = 1, float3 shift = 0) { return spread(orm_id, p, size, shift); }
     float3 wrap_normal(Point p, float size = 1, float strength = 1, float3 shift = 0) {
@@ -106,7 +96,6 @@ struct Image {
     }
 };
 
-/// Speicher eines `[[compute]]` der Szene. Gibt es ihn dort nicht, ist er überall 0
 struct Grid {
     float4* data;
     int3 size;
@@ -122,7 +111,6 @@ struct Grid {
         float4 a = lerp(cell(c), cell(c + int3(1, 0, 0)), t.x);
         return lerp(a, lerp(cell(c + int3(0, 1, 0)), cell(c + int3(1, 1, 0)), t.x), t.y);
     }
-    /// Weich zwischen den Zellen, von 0 bis 1 über den ganzen Speicher
     float4 at(float3 uv) {
         if (size.x <= 0) return 0;
         float3 q = clamp(uv, -1e3, 1e3) * float3(size) - .5, b = floor(q);
@@ -133,32 +121,24 @@ struct Grid {
     float4 at(float2 uv) { return at(float3(uv, .5)); }
 };
 
-/// Bild, in das ein `[[screen]]` der Szene mit `picture` schreibt. Gibt es ihn dort nicht, ist er überall 0
 struct Picture {
     int id;
-    int2 size; // in Bildpunkten
+    int2 size;
 
-    /// Weich zwischen den Bildpunkten, von 0 bis 1 über das ganze Bild. Am Rand geht es mit dem letzten weiter
     float4 at(float2 uv) {
         if (size.x <= 0) return 0;
         return T2[NonUniformResourceIndex(uint(id))].SampleLevel(S_LINEAR, saturate(uv), 0);
     }
-    /// Ein einzelner Bildpunkt
     float4 cell(int2 c) {
         if (size.x <= 0) return 0;
         return T2[NonUniformResourceIndex(uint(id))].Load(int3(clamp(c, int2(0), size - 1), 0));
     }
-    /// Breite und Höhe eines Bildpunkts in uv
     float2 texel() { return 1 / float2(max(size, int2(1))); }
 };
 
-/// Weiches Rauschen von 0 bis 1, eine Welle je Einheit
 float noise(float3 p) { return vnoise(p); }
-/// Mehrere Größen übereinander
 float fbm(float3 p, int octaves = 4) { return fbm3(p, clamp(octaves, 1, 8)); }
-/// Fester Zufall von 0 bis 1 zu einer Stelle
 float random(float3 p) { return hash31(p); }
-/// Zellen: Abstand zum nächsten und zum zweitnächsten Kern. Ihr Unterschied ist an den Fugen null
 float2 cells(float3 p) {
     float3 c = floor(p);
     float2 near = 9;
@@ -175,17 +155,14 @@ float2 rotate(float2 p, float degrees) {
     float a = degrees * (PI / 180), s = sin(a), c = cos(a);
     return float2(c * p.x - s * p.y, s * p.x + c * p.y);
 }
-/// 0, wo man gerade auf die Fläche sieht, 1 an ihrem Rand
 float edge(Point p, float power = 3) { return pow(1 - saturate(abs(dot(normalize(p.normal), p.view))), power); }
 }
 
-/// Was die Tabelle der Werte über ein Material an einem Ding sagt. Gegenstück: crates/skald-render/src/own/table.rs
 struct Mine {
-    uint nr; // Shader, 0 = keiner
-    uint now, before; // erste Zeile seiner Werte, jetzt und im letzten Bild
-    float reach; // so weit darf er Ecken verschieben, 0 = gar nicht
+    uint nr;
+    uint now, before;
+    float reach;
 };
-/// slot: Nummer des Materials im Netz
 Mine own_of(Frame* f, Instance* i, uint slot) {
     float4 h = f->own[i->materials[slot]];
     Mine o;
@@ -202,7 +179,6 @@ Mine own_of(Frame* f, Instance* i, uint slot) {
     }
     return o;
 }
-/// Was an jeder Stelle eines Dings gleich ist
 own::Point own_begin(Frame* f, Instance* i, float3 world) {
     own::Point p = {};
     p.world = world;
@@ -217,8 +193,6 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     p.turn = float3x3(i->m0.xyz * k, i->m1.xyz * k, i->m2.xyz * k);
     return p;
 }
-/// Boden: Seine Ecken haben kein uv, bei einer Landschaft auch keine Farbe. Dort zählen Meter in der Welt, und nichts
-/// darf sich von Kachel zu Kachel unterscheiden
 void own_soil(inout own::Point p, Frame* f, float3 dwx, float3 dwy) {
     p.at = f->origin;
     p.local = p.world - f->origin;
@@ -235,18 +209,15 @@ void own_soil(inout own::Point p, Frame* f, float3 dwx, float3 dwy) {
     p.dux = dwx.xz;
     p.duy = dwy.xz;
 }
-/// Verschiebung einer Stelle, auf die Weite begrenzt, mit der die Auswahl rechnet
 float3 own_push(Frame* f, uint nr, uint at, float reach, own::Point p) {
-    p.ray = false; // Bild und Strahlennetz müssen dieselben Ecken bekommen
+    p.ray = false;
     float3 d = own_move_of(f, nr, at, p);
     float l = length(d);
     return l > reach ? d * (reach / l) : l >= 0 ? d : float3(0);
 }
-/// Dieselbe Stelle um s in der Welt daneben, für Steigungen
 own::Point own_beside(own::Point p, float3 s) {
     p.world += s;
     p.local += mul(transpose(p.turn), s) / max(p.size, 1e-6);
-    // s aus den beiden Zuwächsen je Bildpunkt zusammensetzen, dann gilt dieselbe Mischung für uv
     float a = dot(p.dwx, p.dwx), b = dot(p.dwx, p.dwy), c = dot(p.dwy, p.dwy), det = a * c - b * b;
     if (det > 1e-24) {
         float u = dot(p.dwx, s), v = dot(p.dwy, s);
@@ -254,7 +225,6 @@ own::Point own_beside(own::Point p, float3 s) {
     }
     return p;
 }
-/// Normale der verschobenen Fläche. p: die Stelle davor
 float3 own_bent(Frame* f, Mine o, own::Point p, float3 n) {
     float e = max(p.distance * .0015, .004);
     float3 t, b;

@@ -1,5 +1,3 @@
-//! Lager im Wald: Feuerstelle, Palisade, Tor, Spieße, Steinblock, Stumpf und Axt. Was gebaut wird, füllt ein Feld von
-//! 1,2 m und schließt an jeder Seite an das nächste an.
 use super::{
     parts::{ring, slab, tube},
     solid::block,
@@ -11,13 +9,11 @@ use std::f32::consts::TAU;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Pfahl, `tall` bis zum Beginn der Spitze
 fn stake(m: &mut RawMesh, at: Vec3, tall: f32, r: f32) {
     let top = at + Vec3::Y * tall;
     tube(m, "log", at - Vec3::Y * 0.2, top, r * 1.04, r, 16);
     tube(m, "log", top - Vec3::Y * 0.01, top + Vec3::Y * r * 1.9, r * 0.98, 0.02, 16);
 }
-/// Neun Pfähle, von Balken in beide Richtungen gehalten
 pub fn palisade() -> RawMesh {
     site(|s| {
         for k in 0..9 {
@@ -31,7 +27,6 @@ pub fn palisade() -> RawMesh {
         }
     })
 }
-/// Tor, versinkt im Boden, sobald einer von uns davorsteht
 pub fn wicket() -> RawMesh {
     site(|s| {
         for k in 0..5 {
@@ -52,7 +47,6 @@ pub fn wicket() -> RawMesh {
         }
     })
 }
-/// Spieße, die in alle Richtungen aus dem Boden ragen
 pub fn stakes() -> RawMesh {
     site(|s| {
         for k in 0..9 {
@@ -65,7 +59,6 @@ pub fn stakes() -> RawMesh {
         }
     })
 }
-/// Zwei Lagen grob behauener Steine
 pub fn bulwark() -> RawMesh {
     site(|s| {
         for (k, (x, y, z, half)) in [
@@ -84,7 +77,6 @@ pub fn bulwark() -> RawMesh {
         }
     })
 }
-/// Feuerstelle: Steine im Kreis, darin Scheite, oben aneinandergelehnt
 pub fn hearth() -> RawMesh {
     site(|s| {
         tube(s.m, "ash", V(0.0, -0.05, 0.0), V(0.0, 0.05, 0.0), 0.62, 0.56, 28);
@@ -100,7 +92,6 @@ pub fn hearth() -> RawMesh {
         }
     })
 }
-/// Was von einem gefällten Baum bleibt
 pub fn stump() -> RawMesh {
     site(|s| {
         tube(s.m, "bark", V(0.0, -0.15, 0.0), V(0.0, 0.34, 0.0), 0.24, 0.19, 24);
@@ -111,13 +102,11 @@ pub fn stump() -> RawMesh {
         }
     })
 }
-/// Axt, 0,8 m, auf der anderen Seite eine Hacke. Die Faust liegt um den Ursprung, der Kopf bei +x
 pub fn axe() -> RawMesh {
     let mut m = RawMesh::default();
     tube(&mut m, "grip", V(-0.13, 0.0, 0.0), V(0.64, 0.0, 0.0), 0.019, 0.016, 18);
     ring(&mut m, "iron", V(-0.10, 0.0, 0.0), Vec3::X, 0.019, 0.004, 24);
     slab(&mut m, "iron", V(0.58, 0.0, 0.0), V(0.045, 0.040, 0.024), 0.008);
-    // Das Blatt wird nach außen breiter und dünner, die Schneide ist blank
     for (k, (wide, thick)) in [(0.042, 0.017), (0.056, 0.012), (0.072, 0.008)].into_iter().enumerate() {
         slab(&mut m, "iron", V(0.58, 0.055 + 0.036 * k as f32, 0.0), V(wide, 0.020, thick), 0.004);
     }

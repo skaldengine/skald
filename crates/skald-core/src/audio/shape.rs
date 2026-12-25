@@ -1,25 +1,18 @@
-//! Quellen mit Ausdehnung: Ein Fluss klingt von überall, wo er fließt, am stärksten vom nächsten Ufer.
 use glam::{Quat, Vec3};
 
-/// Höchstens so viele Punkte stehen für die Form
 const POINTS: usize = 40;
 
 #[derive(Debug)]
 pub struct Shape {
-    /// Der Länge nach geordnet
     at: Vec<Vec3>,
-    /// Abstand zwischen zwei Punkten
     step: f32,
 }
-/// Wie die Form vom Ohr aus wirkt
 #[derive(Clone, Copy, Debug)]
 pub struct View {
     pub dir: Vec3,
-    /// Nächster Punkt und sein Abstand
     pub near: Vec3,
     pub dist: f32,
     pub spread: f32,
-    /// Lautstärke, 1 = direkt daran
     pub loud: f32,
 }
 impl Shape {
@@ -40,10 +33,8 @@ impl Shape {
         }
         Self { at, step }
     }
-    /// Quader mit diesen Kanten
     pub fn cube(mid: Vec3, size: Vec3, yaw: f32) -> Self {
         let q = Quat::from_rotation_y(yaw.to_radians());
-        // Die längste Kante zuerst: Entlang ihr wird geteilt
         let mut axes = [(size.x, Vec3::X), (size.y, Vec3::Y), (size.z, Vec3::Z)];
         axes.sort_by(|a, b| b.0.total_cmp(&a.0));
         let long = axes[0].0.max(0.1);
@@ -63,12 +54,10 @@ impl Shape {
         }
         Self { at, step: long / count[0] as f32 }
     }
-    /// Mitte und Halbmesser der Kugel darum
     pub fn ball(&self) -> (Vec3, f32) {
         let mid = self.at.iter().sum::<Vec3>() / self.at.len() as f32;
         (mid, self.at.iter().map(|p| p.distance(mid)).fold(0.0, f32::max))
     }
-    /// `half`: 0 = alles, -1 und 1 = die Hälfte vor und hinter dem nächsten Punkt
     pub fn view(&self, ear: Vec3, size: f32, half: i8) -> View {
         let d2 = |p: &Vec3| p.distance_squared(ear);
         let k = (0..self.at.len()).min_by(|a, b| d2(&self.at[*a]).total_cmp(&d2(&self.at[*b]))).unwrap_or(0);
@@ -77,7 +66,6 @@ impl Shape {
         let mid = self.at[self.at.len() / 2];
         for (i, p) in self.at.iter().enumerate() {
             let w = 1.0 / (d2(p) + size * size);
-            // Am lautesten Fleck wäre es so laut
             here += 1.0 / (p.distance_squared(mid) + size * size);
             let share = match (half, i.cmp(&k)) {
                 (0, _) => 1.0,
@@ -98,7 +86,6 @@ impl Shape {
             loud: (all / here).sqrt().min(1.0),
         }
     }
-    /// Zwischen den Punkten genauer
     fn nearest(&self, ear: Vec3, k: usize) -> Vec3 {
         let on = |a: Vec3, b: Vec3| {
             let d = b - a;
@@ -124,11 +111,9 @@ mod tests {
         let v = |z: f32| s.view(Vec3::new(3.0, 0.0, z), 1.5, 0);
         assert!((v(5.0).dist - 5.0).abs() < 0.05);
         assert!(v(1.0).spread > v(20.0).spread && v(20.0).spread > v(200.0).spread);
-        // Eine Linie verliert mit doppelter Entfernung 3 dB, von weit weg 6 dB
         let drop = |a: f32| 20.0 * (v(a).loud / v(a * 2.0).loud).log10();
         assert!((2.0..4.2).contains(&drop(6.0)), "{}", drop(6.0));
         assert!((5.0..6.5).contains(&drop(200.0)), "{}", drop(200.0));
-        // Die Hälften liegen auf verschiedenen Seiten
         let ear = Vec3::new(0.0, 0.0, 4.0);
         assert!(s.view(ear, 1.5, -1).dir.x < -0.2 && s.view(ear, 1.5, 1).dir.x > 0.2);
     }

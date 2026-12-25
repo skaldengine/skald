@@ -1,10 +1,8 @@
-// Welche Bildpunkte zeigen Durchsichtiges? Ein Strahl je Punkt in der kleinen Welt. Ergebnis: eine Liste von Kacheln.
 #pragma once
 #include "cluster.slang"
 #include "glass_types.slang"
 #include "view.slang"
 
-/// Von wo bis wo der Blick reicht: bis zum ersten Undurchsichtigen, je nach Durchgang vor oder hinter dem Wasser
 bool span(Frame* f, int2 px, float2 uv, float3 d, out float lo, out float hi) {
     float c = dot(d, ahead(f));
     float z = T2[pc.s->depth].Load(int3(px, 0)).x;
@@ -21,7 +19,6 @@ bool span(Frame* f, int2 px, float2 uv, float3 d, out float lo, out float hi) {
     return true;
 }
 
-/// Kann in diesen 8 × 8 Punkten laut CPU etwas stehen? Gegenstück: grid in frame/glass/scan.rs
 bool maybe(Frame* f, uint2 tile) {
     if (!saves(f, T_GLASS_GRID)) return true;
     uint2 a = min(uint2(float2(tile * 8) * 64 * f->res_inv), uint2(63));
@@ -56,7 +53,6 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
                 q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, 0xff, r);
                 while (q.Proceed()) {
                     if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
-                    // Gemischtes: der Korken der Flasche steht schon im Bild
                     Instance* i = f->instances + q.CandidateInstanceID();
                     uint mat = ray_tri(i, f->meshes + i->mesh, q.CandidatePrimitiveIndex()).w;
                     if ((f->materials[i->materials[mat]].flags & M_GLASS) != 0)
@@ -66,7 +62,6 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
             }
         }
         if (near > 0) InterlockedOr(found, 1);
-        // Der erste Durchgang fragt nur, wo etwas ist. Später bleibt stehen, was allein hinter dem Wasser liegt
         if (pc.id == 0)
             RW[pc.s->mask_out][px] = 0;
         else if (near == 0)

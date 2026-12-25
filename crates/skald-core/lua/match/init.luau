@@ -1,4 +1,3 @@
--- Partien: Mannschaften, Runden, Ziele, Punkte, Auferstehen. Beschreibung in docs/en/matches.md
 local shooter = require("skald/shooter")
 local desc = require("skald/match/desc")
 local hues = require("skald/match/hues")
@@ -6,7 +5,6 @@ local modes = require("skald/match/modes")
 local spawns = require("skald/match/spawns")
 local M = { modes = modes, load = desc.load, make = desc.make, check = desc.check, now = nil }
 local G = {}
--- game.phase, game.round … stehen im Zustand `game.s`, der ganz aus einfachen Werten besteht
 G.__index = function(t, k)
     local f = G[k]
     if f ~= nil then return f end
@@ -43,7 +41,6 @@ local function sets(cfg)
     table.sort(out)
     return out
 end
--- o: { make = function(p) → Schütze }
 function M.new(what, o)
     o = o or {}
     local cfg = read(what)
@@ -62,7 +59,6 @@ function M.new(what, o)
     return g
 end
 
--- Eine andere Partie mit denselben Leuten. Gilt mit dem nächsten `begin`
 function G:change(what)
     local c = read(what)
     local same = #c.teams == #self.cfg.teams
@@ -82,14 +78,12 @@ function G:change(what)
     if self.mode.setup then self.mode.setup(self) end
 end
 
--- Mannschaften -------------------------------------------------------------
 function G:team(name)
     for _, t in self.cfg.teams do
         if t.name == name then return t end
     end
     return nil
 end
--- Für wen jemand Punkte macht: seine Mannschaft, oder er selbst
 function G:side(p) return if #self.cfg.teams > 0 then p.team else p.key end
 function G:color(side)
     local t = self:team(side)
@@ -133,7 +127,6 @@ local function kit(g, p)
     out.team, out.name, out.seed = p.team, p.name, p.seed
     return out
 end
--- Figur eines Spielers, wenn das Spiel keine eigene Funktion dafür hat
 local function body(g, p)
     local t = g:team(p.team)
     local character = t and t.character or g.cfg.player.character
@@ -148,7 +141,6 @@ local function body(g, p)
     return shooter.new(e, kit(g, p))
 end
 
--- o: { name, team, player, loadout, level }. Für `online`: key, seed, bot = false, e = Figur, die es schon gibt
 function G:join(o)
     self.count += 1
     local all = sets(self.cfg)
@@ -173,7 +165,6 @@ function G:join(o)
     p.e = p.s.e
     p.s.p, p.worn = p, p.loadout
     if self.mode.once and self.s.phase == "live" and shooter.decides then
-        -- Mitten in einer Runde ohne Auferstehen: erst in der nächsten
         p.alive, p.back, p.s.f.hp, p.e.visible, p.e.solid = false, math.huge, 0, false, false
     end
     if o.e then
@@ -206,7 +197,6 @@ function G:leave(p)
     if shooter.decides and p.e.alive then p.e:remove() end
     emit("match:leave", { p = p })
 end
--- Mit Testspielern auffüllen. o: { level } oder { levels = { … } } reihum
 function G:fill(o)
     o = o or {}
     local want = self.cfg.size * math.max(#self.cfg.teams, 1)
@@ -215,7 +205,6 @@ function G:fill(o)
         self:join({ level = l })
     end
 end
--- Andere Ausrüstung, gilt ab dem nächsten Auferstehen
 function G:equip(p, loadout)
     if not self.cfg.loadouts[loadout] then return end
     p.loadout = loadout
@@ -227,7 +216,6 @@ function G:dress(p, loadout)
     p.s.kit = kit(self, p)
 end
 
--- Leben und Tod ------------------------------------------------------------
 function G:revive(p)
     if not p.e.alive then return end
     if p.fresh then self:dress(p, p.loadout) end

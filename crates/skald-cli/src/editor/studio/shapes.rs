@@ -1,4 +1,3 @@
-//! Woran das Studio Materialien und Shader zeigt: Kugel, Würfel, ein Stück Boden, und worauf alles steht.
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::{RawMesh, Vertex, pack_normal};
@@ -10,7 +9,6 @@ use std::{
 
 pub const FLOOR: &str = "editor_studio_floor";
 
-/// Alle, einmal geschrieben. Sie liegen bei den Grundtexturen, wo jedes Spiel sie findet
 pub fn models(made: &Path) -> Result<()> {
     for (n, make) in [(BALL, ball as fn() -> RawMesh), (FLOOR, floor), (CUBE, cube), (GROUND, ground)] {
         let p = made.join("models").join(format!("{n}.skraw"));
@@ -21,7 +19,6 @@ pub fn models(made: &Path) -> Result<()> {
     }
     Ok(())
 }
-/// Drehkörper aus einem Umriss: Halbmesser und Höhe von oben nach unten
 fn lathe(name: &str, line: &[(f32, f32)], sides: u32, mask: impl Fn(f32) -> f32) -> RawMesh {
     let mut m = RawMesh::default();
     let mat = m.material(name);
@@ -57,7 +54,6 @@ fn lathe(name: &str, line: &[(f32, f32)], sides: u32, mask: impl Fn(f32) -> f32)
     m.smooth(0);
     m
 }
-/// Kugel mit einer Kehle: Dort zeigen sich Kanten, Schmutz und Schatten. Oben liegt die zweite Lage
 fn ball() -> RawMesh {
     let line: Vec<(f32, f32)> = (0..=96)
         .map(|i| {
@@ -73,8 +69,6 @@ fn floor() -> RawMesh {
     let line: Vec<(f32, f32)> = [0.0, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 40.0].map(|r| (r, 0.0)).to_vec();
     lathe(FLOOR, &line, 64, |_| 0.0)
 }
-/// Ebene Flächen aus vielen kleinen Vierecken, damit ein Shader ihre Punkte bewegen kann. Je Fläche eine Ecke und die
-/// beiden Kanten, ihr Kreuzprodukt zeigt nach außen
 fn faces(name: &str, all: &[[Vec3; 3]], n: u32) -> RawMesh {
     let mut m = RawMesh::default();
     let mat = m.material(name);
@@ -108,12 +102,10 @@ fn faces(name: &str, all: &[[Vec3; 3]], n: u32) -> RawMesh {
 fn cube() -> RawMesh {
     let (h, up) = (0.8, Vec3::Y * 0.8);
     let sides = [(Vec3::X, Vec3::Y), (Vec3::Z, Vec3::X), (Vec3::Y, Vec3::Z)];
-    // Jede Achse nach vorn und nach hinten, andersherum gelesen zeigt dieselbe Fläche in die andere Richtung
     let all = sides.iter().flat_map(|(u, v)| [(*u, *v), (*v, *u)]);
     let all: Vec<_> = all.map(|(u, v)| [up + (u.cross(v) - u - v) * h, u * h * 2.0, v * h * 2.0]).collect();
     faces(CUBE, &all, 24)
 }
-/// Drei Meter im Quadrat
 fn ground() -> RawMesh {
     faces(GROUND, &[[Vec3::new(-1.5, 0.0, 1.5), Vec3::X * 3.0, Vec3::NEG_Z * 3.0]], 96)
 }

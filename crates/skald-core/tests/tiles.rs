@@ -1,15 +1,15 @@
-mod hilfe;
+mod support;
 
-use hilfe::{game, puppe, run};
 use skald_core::{scene::SceneDesc, script::Game, tally, world::Follow};
+use support::{game, puppet, run};
 
 #[test]
 fn a_map_shows_the_tiles_of_the_editor() {
     const FILE: &str = "tiles/doll.toml";
     let scene = "[canvas]\n[[map]]\nname = \"ground\"\ntiles = \"doll\"\nrows = \"#\"\n";
     let text = "size = 4\n[tile.rock]\nkey = \"#\"\nsolid = true\n";
-    let a = game("ebene_kacheln", &[("scenes/s.toml", scene), ("scripts/s.luau", ""), (FILE, text)]);
-    puppe::doll(&a);
+    let a = game("plane_tiles", &[("scenes/s.toml", scene), ("scripts/s.luau", ""), (FILE, text)]);
+    puppet::doll(&a);
     std::fs::copy(a.game.join("sprites/doll.png"), a.game.join("tiles/doll.png")).unwrap();
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     let mut f = Follow::adopt(&g.world.borrow());
@@ -26,7 +26,6 @@ fn a_map_shows_the_tiles_of_the_editor() {
     };
     assert_eq!(change(text), (true, "rock".into()));
     assert_eq!(change(&text.replace("tile.rock", "tile.moss")), (true, "moss".into()));
-    // Falscher Text: Die Karte bleibt, wie sie war
     assert_eq!(change("size = \"big\""), (false, "moss".into()));
     assert_eq!(change(text), (true, "rock".into()));
 }
@@ -37,8 +36,8 @@ fn a_changed_tile_makes_only_its_own_map_solid_again() {
     };
     let scene = format!("[canvas]\n{}{}{}", map("left", 0), map("mid", 20), map("right", 40));
     let text = "size = 4\n[tile.rock]\nkey = \"#\"\nsolid = true\n";
-    let a = game("ebene_umriss", &[("scenes/s.toml", &scene), ("scripts/s.luau", ""), ("tiles/doll.toml", text)]);
-    puppe::doll(&a);
+    let a = game("plane_umriss", &[("scenes/s.toml", &scene), ("scripts/s.luau", ""), ("tiles/doll.toml", text)]);
+    puppet::doll(&a);
     std::fs::copy(a.game.join("sprites/doll.png"), a.game.join("tiles/doll.png")).unwrap();
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     run(&mut g, &a, 2);
@@ -70,8 +69,8 @@ fn pictures_and_tiles_come_from_packages_too() {
         ("packages/zoo/tiles/doll.toml", "size = 4\n[tile.rock]\nkey = \"#\"\nsolid = true\n"),
         ("packages/zoo/sprites/note.txt", ""),
     ];
-    let a = game("ebene_paket", &files);
-    puppe::doll(&a);
+    let a = game("plane_paket", &files);
+    puppet::doll(&a);
     let zoo = a.game.join("packages/zoo");
     std::fs::copy(a.game.join("sprites/doll.png"), zoo.join("tiles/doll.png")).unwrap();
     for end in ["png", "toml"] {

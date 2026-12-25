@@ -1,10 +1,8 @@
-//! 2D-Szenen: `[canvas]` macht eine Szene flach, `[[layer]]` staffelt sie. Die Schlüssel selbst beschreibt `skald-2d`.
 use super::SceneDesc;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use skald_2d::{AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc, tiles::MapDesc};
 
-/// Was auch in den weiteren Dateien einer 2D-Szene stehen darf: eine große Karte füllt gern eine eigene
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub(super) struct More {
@@ -15,20 +13,16 @@ pub(super) struct More {
 }
 pub(super) const MORE: [&str; 4] = ["map", "link", "pool", "air"];
 
-/// Was eine Szene zur 2D-Szene macht
 #[derive(Clone, Default, Debug)]
 pub struct FlatDesc {
     pub canvas: CanvasDesc,
-    /// Hinten zuerst, `main` ist immer dabei
     pub layers: Vec<LayerDesc>,
     pub maps: Vec<MapDesc>,
     pub joints: Vec<JointDesc>,
-    /// Wasser und Luft
     pub pools: Vec<PoolDesc>,
     pub airs: Vec<AirDesc>,
 }
 impl FlatDesc {
-    /// `all`: was die Datei außer `[canvas]` nennt
     pub(super) fn new(canvas: Option<CanvasDesc>, all: Self) -> Result<Option<Box<Self>>> {
         let Some(canvas) = canvas else {
             let lists = [
@@ -48,7 +42,6 @@ impl FlatDesc {
         s.check()?;
         Ok(Some(Box::new(s)))
     }
-    /// Kommt aus einer weiteren Datei dazu
     pub(super) fn add(&mut self, m: More) -> Result<()> {
         self.maps.extend(m.map);
         self.joints.extend(m.link);
@@ -71,7 +64,6 @@ impl FlatDesc {
         }
         Ok(())
     }
-    /// Stelle einer Ebene, leer = `main`
     pub fn layer(&self, name: &str) -> Result<usize> {
         let want = if name.is_empty() { "main" } else { name };
         self.layers.iter().position(|l| l.name == want).with_context(|| {
@@ -84,7 +76,6 @@ impl SceneDesc {
     pub fn is_flat(&self) -> bool {
         self.flat.is_some()
     }
-    /// Was in einer 2D-Szene keinen Sinn ergibt, und Bilder in einer 3D-Szene
     pub(super) fn check_flat(&self, name: &str) -> Result<()> {
         let file = format!("scenes/{name}.toml");
         let Some(f) = &self.flat else { return Ok(()) };

@@ -1,19 +1,14 @@
-//! Warum steht dieses Teil? Und je Ware: was entsteht, was gebraucht wird und was ginge.
 use super::*;
 use crate::desc::PartIs;
 
-/// Eine Ware, Stück je Minute
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rate {
-    /// Was entsteht und hereinkommt, was verbraucht und verkauft wird
     pub made: f32,
     pub used: f32,
-    /// Was die Maschinen davon höchstens machen, und was andere höchstens verbrauchen
     pub could: f32,
     pub needs: f32,
 }
 impl Factory {
-    /// Maschinen, die diese Ware machen
     pub(super) fn makers(&self, s: &Stage, g: usize) -> Vec<usize> {
         let t = &s.tables[MACHINES];
         let makes = |r: &usize| {

@@ -1,5 +1,3 @@
-//! Effekte als Text: `effects/<name>.toml` im Spiel, dazu die Bibliothek der Engine in `crates/skald-core/effects`.
-//! Gleicher Name im Spiel geht vor. Was daraus gerade läuft, steht in `fx/source.rs`.
 mod around;
 mod desc;
 mod kind;
@@ -36,20 +34,17 @@ fn built_in() -> &'static BTreeMap<String, Arc<EffectDesc>> {
 }
 
 impl EffectDesc {
-    /// Siehe [`Library::fit`]
     pub fn fit(&self, shelf: &Shelf) -> Result<()> {
         self.emitter.iter().try_for_each(|e| {
             shelf.fits(Hook::Particle, &e.shader, &e.values).with_context(|| format!("[[emitter]] '{}'", e.name))
         })
     }
 }
-/// Name und Text aller Effekte, die die Engine mitbringt
 pub fn built_in_texts() -> &'static [(&'static str, &'static str)] {
     LIBRARY
 }
 
 impl Library {
-    /// Nur, was die Engine mitbringt
     pub fn plain() -> Self {
         Self(built_in().clone())
     }
@@ -72,12 +67,9 @@ impl Library {
             format!("There is no effect '{n}'. Write effects/{n}.toml or use one of these: {}", have.join(", "))
         })
     }
-    /// Modelle, die einer der Effekte wirft
     pub fn models(&self) -> impl Iterator<Item = &String> {
         self.0.values().flat_map(|d| &d.emitter).map(|e| &e.model).filter(|m| !m.is_empty())
     }
-    /// Fassung eines Effekts für eine Oberfläche: `bullet` auf `wood` ist `bullet_wood`, sonst der einer verwandten
-    /// Oberfläche, sonst `bullet` selbst
     pub fn on(&self, n: &str, surface: &str) -> String {
         let near = match surface {
             "brick" | "plaster" => "stone",
@@ -88,7 +80,6 @@ impl Library {
         let all = [surface, near].map(|s| format!("{n}_{s}"));
         all.into_iter().find(|n| self.0.contains_key(n)).unwrap_or_else(|| n.into())
     }
-    /// Im laufenden Spiel ersetzen, für `skald set effect.…`
     pub fn put(&mut self, n: &str, d: EffectDesc) -> Result<()> {
         let mut new = self.clone();
         new.0.insert(n.into(), Arc::new(d));
@@ -96,7 +87,6 @@ impl Library {
         *self = new;
         Ok(())
     }
-    /// Gibt es die Shader des Spiels, die diese Effekte nennen, und kennen sie die Werte?
     pub fn fit(&self, shelf: &Shelf) -> Result<()> {
         self.0.iter().try_for_each(|(n, d)| d.fit(shelf).with_context(|| format!("effects/{n}.toml")))
     }

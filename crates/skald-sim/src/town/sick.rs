@@ -1,4 +1,3 @@
-//! Krankheiten: Wer mit einem Kranken in einem Raum ist, kann sich anstecken. Zählt jede Stunde.
 use super::*;
 
 impl Town {
@@ -12,7 +11,6 @@ impl Town {
         for (k, sick) in self.list.sick.clone().into_iter().enumerate() {
             let d = &sick.1;
             let dice = self.dice(s, 0x51C + k as u32);
-            // Jemand bringt es mit
             if dice.f(0) < d.per_year / (self.now.year * 24.0) {
                 let n = s.tables[PEOPLE].rows();
                 let first = dice.pick(1, n);
@@ -33,7 +31,6 @@ impl Town {
             for same in rooms.chunk_by(|a, b| a == b) {
                 let h = same[0];
                 let healer = sick.2.is_some_and(|t| self.tagged[t].rows.binary_search(&(h as u32)).is_ok());
-                // Wer sich auskennt, steckt sich seltener an
                 let safe = (1.0 - d.catch * if healer { 0.2 } else { 1.0 }).clamp(0.0, 1.0);
                 let safe = crate::exact::powi(safe, same.len() as u32);
                 for r in self.inside[h].clone() {

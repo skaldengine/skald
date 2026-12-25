@@ -1,4 +1,3 @@
-//! `skald net relay`: der Vermittler, für alle, die einen eigenen kleinen Rechner im Netz haben.
 use crate::signal;
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
@@ -11,9 +10,7 @@ use std::time::{Duration, Instant};
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opts {
     pub port: u16,
-    /// Räume zugleich
     pub rooms: usize,
-    /// kB/s durch einen Raum und insgesamt
     pub room_rate: f64,
     pub rate: f64,
     pub local: bool,
@@ -24,7 +21,6 @@ impl Default for Opts {
         Self { port: PORT, rooms: 1000, room_rate: 1500.0, rate: 12_000.0, local: false, seconds: None }
     }
 }
-/// Öfter schreibt er nicht, wie viel los ist
 const NEWS: Duration = Duration::from_secs(10);
 
 pub fn run(o: &Opts) -> Result<()> {
@@ -42,12 +38,10 @@ pub fn run(o: &Opts) -> Result<()> {
             let (new, secs) = (r.count(), told.elapsed().as_secs_f64());
             if new != old || r.passed != passed {
                 let kb = ((r.passed - passed) as f64 / secs / 100.0).round() / 10.0;
-                // Weder Adressen noch Codes: Was hier steht, darf jeder lesen
                 println!("{}", json!({ "rooms": new.0, "connections": new.1, "kb_per_second": kb }));
             }
             (told, old, passed) = (Instant::now(), new, r.passed);
         }
-        // Ein Paket wartet hier höchstens so lange
         std::thread::sleep(Duration::from_millis(1));
     }
     signal::done();

@@ -1,5 +1,3 @@
-"""Lackierte Lamellen mit Löchern und Verschnürung"""
-
 import numpy as np
 
 from held_form import normalen
@@ -15,7 +13,6 @@ def _lam():
 
 
 def verkanten(X, Y, g, n, Z):
-    """leicht verkantet, einzelne stehen ab"""
     a = g.normal(0, 0.034, n)
     c, s = np.cos(a)[:, None], np.sin(a)[:, None]
     X, Y = X * c + Y * s, Y * c - X * s
@@ -29,7 +26,6 @@ def verkanten(X, Y, g, n, Z):
 
 
 def lamellenform(C, X, Y, B, H, r, rund, t, g, n, Z, U, Vv):
-    """Umriss: unten rund, oben gekappt; v = 0 oben"""
     d = np.clip((Vv - (1 - rund)) / rund, 0, 1)
     br = np.sqrt(np.clip(1 - (d * 0.94) ** 2.6, 0, 1))
     d2 = np.clip((0.07 - Vv) / 0.07, 0, 1)
@@ -52,12 +48,9 @@ def lamellenform(C, X, Y, B, H, r, rund, t, g, n, Z, U, Vv):
 
 
 def lamellennetz(Z, nu, nv, P, Q):
-    """Dreiecke von Vorderseite, Rand und Rückseite. Die Rückseite nutzt die Ecken des Rands"""
     i = np.arange((nu - 1) * nv).reshape(nu - 1, nv)[:, :-1].ravel()
     T0 = np.r_[np.stack([i, i + nv, i + nv + 1], 1), np.stack([i, i + nv + 1, i + 1], 1)]
     m = nu * nv
-    # Rand und Rückseite teilen sich die Ecken mit der Vorderseite: sonst lässt sich die Platte für Ferne und Strahlen
-    # nicht vereinfachen
     rand = np.r_[
         np.arange(nu) * nv,
         (nu - 1) * nv + np.arange(1, nv),
@@ -84,9 +77,7 @@ def lamellennetz(Z, nu, nv, P, Q):
 
 
 def schnurstege(C, X, Y, B, H, r, seed, t, schnur, oben, g, n, Z, J, W, out):
-    """Je Platte zwei Paar Schnurstege, die in den Löchern verschwinden, dazu die Querschnur"""
     if schnur:
-        # je Platte zwei Paar Schnurstege, die in den Löchern verschwinden, dazu die Querschnur
         wege = []
         ww = []
         for sx in (-0.52, 0.52):
@@ -120,8 +111,6 @@ def schnurstege(C, X, Y, B, H, r, seed, t, schnur, oben, g, n, Z, J, W, out):
 
 
 def lamellen(C, X, Y, B, H, r, seed, rund=0.42, t=0.0024, w=None, mat="h_lamelle", schnur=True, oben=False):
-    """Platten an den Punkten C (Mitte), X Breitenrichtung, Y nach oben, B/H Maße, r Krümmungsradius der Unterlage. Jede
-    Platte ist ein eigenes, leicht anderes Stück und hängt starr an ihren Knochen"""
     g = np.random.RandomState(seed)
     n = len(C)
     Z = np.cross(X, Y)

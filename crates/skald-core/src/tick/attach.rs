@@ -1,4 +1,3 @@
-//! Angehängtes: Waffen in der Hand, Dinge an Knochen.
 use crate::{
     anim::Grasp,
     scene::{object::Place, quat_deg},
@@ -7,11 +6,9 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{Mat3, Mat4, Quat, Vec3};
 
-/// Griff und Klinge auf dem Rücken, von der Brust aus: schräg über die rechte Schulter
 const BACK: (Vec3, Vec3) = (Vec3::new(0.17, 0.26, 0.185), Vec3::new(-0.52, -0.85, 0.03));
 
 impl Char {
-    /// Waffe auf dem Weg zwischen Hand und Rücken
     fn stowed(&self) -> (Vec3, Quat) {
         let (_, hand, at) = self.anim.weapon[1].to_scale_rotation_translation();
         let k = self.stow * self.stow * (3.0 - 2.0 * self.stow);
@@ -19,7 +16,6 @@ impl Char {
         let ((q, p), u) = (self.anim.global[b], self.anim.rig.unit());
         let (x, y) = (BACK.1.normalize(), Vec3::Z);
         let rot = q * Quat::from_mat3(&Mat3::from_cols(x, y, x.cross(y)));
-        // Über die Schulter, nicht durch den Kopf
         let over = q * Vec3::new(0.30, 0.10, 0.0) * (k * (1.0 - k) * 4.0) * u;
         (at.lerp(p + q * BACK.0 * u, k) + over, hand.slerp(rot, k))
     }
@@ -37,7 +33,6 @@ impl Char {
 }
 
 impl World {
-    /// Gegenstand in die rechte Hand geben.
     pub fn wield(&mut self, who: u32, item: u32) {
         let Some(w) = self.get(who).and_then(|e| e.char.as_ref()).and_then(|c| c.desc.weapon.clone()) else { return };
         if self.get(item).is_none() {
@@ -48,8 +43,6 @@ impl World {
             log::warn!("this weapon stays where it is: {e:#}");
         }
     }
-    /// `item` an `parent` hängen, an einen Knochen, `hand_r`, `hand_l` oder als `weapon`, mit Versatz und Drehung in
-    /// Grad
     pub fn hang_on(&mut self, item: u32, parent: u32, bone: Option<&str>, off: Vec3, rot: Vec3) -> Result<()> {
         ensure!(item != parent, "e:attach: an entity cannot hang on itself, name another one");
         let to = match bone {
@@ -59,7 +52,7 @@ impl World {
             }
             None => AttachTo::Fixed,
             Some("hand_r" | "hand") => AttachTo::Hand(1),
-            Some("hand_l" | "hand_links") => AttachTo::Hand(0),
+            Some("hand_l" | "hand_left") => AttachTo::Hand(0),
             Some(b) => {
                 let b = b.strip_prefix("bone:").unwrap_or(b);
                 let bone = self.get(parent).and_then(|e| e.char.as_ref()).and_then(|c| c.anim.rig.bone(b));
@@ -87,7 +80,6 @@ impl World {
         let mut new = None;
         let what = match c.desc.weapon.as_ref().and_then(|w| w.fist) {
             Some(much) => Grasp::Fist(much),
-            // Wer keine einzelnen Finger hat, für den misst niemand
             None if !c.anim.rig.has_fingers() => Grasp::Fist(0.85),
             None => {
                 let round = if old.0 == *model && old.1.is_some() {

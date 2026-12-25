@@ -1,4 +1,3 @@
-//! `skald check`: alles prüfen, was ohne Grafikkarte geht.
 mod arms;
 mod cars;
 mod cutscenes;
@@ -22,10 +21,8 @@ use skald_render::Shelf;
 use sounds::Sounds;
 use std::collections::BTreeSet;
 
-/// Sortiert und ohne Wiederholungen
 type Errors = BTreeSet<String>;
 
-/// Rückgabe: Fehlerliste. `all`: jede fehlende Datei einzeln statt nur der ersten
 pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     let mut a = Assets::open(root, game)?;
     let mut err = Errors::new();
@@ -42,7 +39,6 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     if let Err(e) = shaders(root, &a, &mut err) {
         err.insert(format!("{e:#}"));
     }
-    // Pakete: ihre Skripte, und was zwei von ihnen zugleich mitbringen
     err.extend(a.packs.clashes());
     for f in a.packs.dirs().filter(|d| !d.starts_with(&a.game)).flat_map(files::walk) {
         if f.extension().is_some_and(|x| x == "luau")
@@ -62,7 +58,6 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     folders::folders(&a, &mut err);
     arms::packages(&a, &sounds, &mut err);
     screens::screens(&a, &mut err);
-    // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, all, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);
         if let Err(e) = arms::arms(&a, &sounds, &mut err) {
@@ -74,8 +69,6 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     }
     Ok(err.into_iter().collect())
 }
-/// Shader des Spiels für 3D: übersetzen und gegen die Materialien halten, die sie benutzen. Alles, was nicht stimmt, auf
-/// einmal
 fn shaders(root: &Workspace, a: &Assets, err: &mut Errors) -> Result<()> {
     let shelf = Shelf::load(&a.shaders());
     let mut all = vec![shelf.prove(&crate::boot::shaders(root))];
@@ -84,7 +77,6 @@ fn shaders(root: &Workspace, a: &Assets, err: &mut Errors) -> Result<()> {
     err.extend(all.into_iter().filter_map(Result::err).map(|e| format!("{e:#}")));
     Ok(())
 }
-/// Was kein Fehler ist, aber oft einer wird
 pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let a = Assets::open(root, game)?;
     let mut v = length::long_files(&a, game);
@@ -92,7 +84,6 @@ pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     v.extend(sims::hints(&a));
     v.extend(cars::hints(&a));
     v.extend(modules::hints(&a, &Sounds::find(&a)));
-    // Ein Effekt läuft auch ohne sein Volumen, nur fehlt ihm der Rauch
     let smoke = a.volumes()?.into_iter().map(|n| format!("volumes/{n}.vol"));
     v.extend(
         smoke

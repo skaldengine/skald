@@ -1,6 +1,3 @@
-//! Weitere Lagen eines Materials, bis zu acht übereinander: `[[name.layers]]` in `materials.toml`. Jede liegt dort, wo
-//! ihre Bedingungen es sagen. Auf der Karte stehen sie als zusätzliche Zeilen in der Tabelle der Materialien, ein
-//! Shader (material_stack.slang) rechnet alle, deshalb wird beim Ändern nichts übersetzt.
 use super::LayerDesc;
 use crate::gpu_types::{LayerGpu, MaterialGpu, StackGpu, TermGpu};
 use anyhow::{Result, ensure};
@@ -10,21 +7,16 @@ use serde::{Deserialize, Serialize};
 pub const MOST_LAYERS: usize = 8;
 const MOST_TERMS: usize = 4;
 
-/// Eine Lage: Texturen, wo sie liegt und wie hart ihr Rand ist
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct StackDesc {
     pub a: LayerDesc,
-    /// Alle müssen zutreffen, leer = überall
     #[serde(rename = "where")]
     pub place: Vec<TermDesc>,
     pub blend: f32,
     pub amount: f32,
-    /// Klarer Überzug: glättet und glänzt, 0 bis 1. Eis, Lack, Schleim
     pub coat: f32,
-    /// Wie dick die Lage an ihrem Rand wirkt: Schatten auf dem, was darunter hervorsieht, 0 bis 1
     pub lip: f32,
-    /// Weicher Schimmer im Streiflicht wie bei Stoff und Flaum
     pub cloth: bool,
 }
 impl Default for StackDesc {
@@ -32,44 +24,34 @@ impl Default for StackDesc {
         Self { a: Default::default(), place: vec![], blend: 4.0, amount: 1.0, coat: 0.0, lip: 0.0, cloth: false }
     }
 }
-/// Eine Bedingung: bei `from` 0, bei `to` 1, dazwischen ein Übergang. `from` darf größer sein
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TermDesc {
     pub by: By,
     pub from: f32,
     pub to: f32,
-    /// `noise`: Größe der Flecken in Metern. `edge`: wie rund eine Kante sein darf, 1 = 2 cm
     #[serde(default = "one")]
     pub size: f32,
 }
 fn one() -> f32 {
     1.0
 }
-/// Wonach sich eine Lage richtet. Die Nummern kennt der Shader
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum By {
-    /// Meter über dem Boden, ohne `[env.contact]` über dem Ursprung des Modells
     Ground,
-    /// Wohin die Fläche zeigt: 1 = nach oben, 0 = Wand, -1 = Decke
     Slope,
-    /// Winkel und Fugen: 1 = tief drin
     Cavity,
-    /// Kanten nach der Krümmung des Netzes
     Edge,
     Noise,
     Red,
     Green,
     Blue,
     Alpha,
-    /// Freie Maske im Textursatz von `a`
     Picture,
-    /// Relief der Lagen darunter: 0 = Fuge, 1 = Erhebung
     Relief,
     Wet,
     Snow,
-    /// Fester Zufall je Ding: So sieht nicht jedes gleich aus
     Seed,
 }
 
@@ -90,7 +72,6 @@ pub(super) fn check(name: &str, d: &[StackDesc]) -> Result<()> {
     Ok(())
 }
 
-/// Zeile der Tabelle für eine Lage
 pub(super) fn row(d: &StackDesc, a: LayerGpu) -> MaterialGpu {
     let mut s = StackGpu { a, sharp: d.blend, amount: d.amount.clamp(0.0, 1.0), coat: d.coat, ..Zeroable::zeroed() };
     s.flags = d.a.uv as u32 | (d.cloth as u32) << 1;

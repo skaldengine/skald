@@ -1,4 +1,3 @@
-//! Was gerade zu hören ist, für `skald sound` und zum Nachsehen.
 use super::{Audio, item::Place};
 use crate::world::World;
 use serde_json::{Value, json};
@@ -7,7 +6,6 @@ fn round(x: f32) -> f32 {
     (x * 100.0).round() / 100.0
 }
 impl Audio {
-    /// `most`: so viele Klänge höchstens, die lautesten zuerst
     pub fn state(&self, w: &World, most: usize) -> Value {
         let r = self.board.report();
         let names = self.book.desk.buses.iter().map(|b| b.name.as_str());
@@ -79,7 +77,6 @@ impl Audio {
             "music": music, "sounds": voices,
         })
     }
-    /// Messung der Lautheit neu beginnen
     pub fn measure_again(&self) {
         self.board.measure_again();
     }

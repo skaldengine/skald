@@ -1,11 +1,10 @@
-"""Prüft, ob jede Quelldatei klein bleibt: höchstens 300 Zeilen, höchstens 120 Zeichen je Zeile.
-
-python scripts/check_size.py [ordner …]   Antwortet mit den Verstößen und endet dann mit 1.
-"""
-
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "plain"))
+
+import guard  # noqa: E402
 
 LINES, WIDTH = 300, 120
 KINDS = {".rs", ".slang", ".luau", ".py", ".sh", ".ps1"}
@@ -30,13 +29,12 @@ def main():
         if len(lines) > LINES:
             print(f"{name} has {len(lines)} lines. Split it by topic, {LINES} are allowed.")
             bad += 1
-        # rustfmt bricht Rust um; was es stehen lässt, sind Texte.
         wide = [i for i, l in enumerate(lines, 1) if len(l) > WIDTH] if path.suffix != ".rs" else []
         if wide:
             print(f"{name}:{wide[0]} is wider than {WIDTH} characters, {len(wide)} such lines. Wrap them.")
             bad += 1
     print("Every file is small enough." if not bad else f"{bad} findings.")
-    sys.exit(bool(bad))
+    sys.exit(bool(bad) | bool(guard.main()))
 
 
 main()

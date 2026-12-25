@@ -1,39 +1,29 @@
-//! Der Zuschnitt: Punkte in Spalten, Fäden dazwischen. Einmal je Modell gerechnet, von allen Figuren geteilt.
 use super::quad::{Quad, bundle};
 use glam::Vec3;
 
-/// Was ein Faden tut
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Tie {
-    /// Hält die Länge, längs und schräg
     Warp,
-    /// Hält gegen Dehnen, lässt sich aber zusammenschieben: So entstehen Falten
     Weft,
-    /// Über einen Punkt hinweg, gegen das Knicken
     Bend,
 }
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Thread {
     pub a: u16,
     pub b: u16,
-    /// Beweglichkeit der Enden, 0 = angenäht
     pub free: [f32; 2],
     pub len: f32,
     pub tie: Tie,
 }
-/// Fläche zwischen vier Punkten, für Luft und Stöße: oben links, oben rechts, unten links, unten rechts
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Patch {
     pub at: [u16; 4],
 }
-/// Stelle auf dem Stoff, an der er den Körper spürt: ein Punkt, die Mitte eines Fadens oder einer Fläche
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Feel {
     pub at: [u16; 4],
     pub n: u8,
-    /// Anteil einer Verschiebung für jeden losen Punkt
     pub share: f32,
-    /// Welche Punkte lose sind, je ein Bit
     pub free: u8,
 }
 
@@ -42,19 +32,15 @@ pub struct Net {
     pub cols: usize,
     pub rows: usize,
     pub closed: bool,
-    /// Ruhelage in den Achsen des Knochens, an dem der Stoff hängt. Spaltenweise von oben nach unten
     pub rest: Vec<Vec3>,
     pub(super) threads: Vec<Thread>,
     pub(super) quads: Vec<Quad>,
     pub(super) patches: Vec<Patch>,
     pub(super) feels: Vec<Feel>,
-    /// Stofflänge von der Naht bis zu jedem Punkt
     pub(super) drop: Vec<f32>,
-    /// So oft zählt eine Fläche für jeden ihrer Punkte: Am Rand hat er weniger davon, aber auch weniger Gewicht
     pub(super) edge: Vec<f32>,
 }
 impl Net {
-    /// `rest`: spaltenweise, `cols * rows` Punkte. Die oberste Reihe ist angenäht.
     pub fn new(rest: Vec<Vec3>, cols: usize, rows: usize, closed: bool) -> Self {
         assert!(rest.len() == cols * rows && rest.len() < u16::MAX as usize, "net of {cols} x {rows} points");
         let closed = closed && cols > 2;
@@ -86,7 +72,6 @@ impl Net {
             let side = if closed || (c > 0 && c + 1 < cols) { 1.0 } else { 2.0 };
             n.edge.push(if r + 1 == rows { side * 2.0 } else { side });
         }
-        // Erst längs von oben nach unten: So kommt der Zug der Naht in einer Runde bis zum Saum
         for r in 1..rows {
             (0..cols).for_each(|c| n.tie(id(c, r - 1), id(c, r), Tie::Warp));
         }
@@ -138,7 +123,6 @@ impl Net {
         let share = (f32::from(n) / (free.count_ones() as f32).max(1.0)).min(2.0);
         self.feels.push(Feel { at, n, share, free });
     }
-    /// Angenäht?
     fn sewn(&self, i: u16) -> bool {
         (i as usize).is_multiple_of(self.rows)
     }

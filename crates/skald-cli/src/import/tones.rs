@@ -1,4 +1,3 @@
-//! Farben der Ecken: überall gleich → Farbton, grau → Verdeckung, bunt → je Dreieck ein Farbton.
 use super::fields::{Field, Fields};
 use anyhow::Result;
 use glam::Vec3;
@@ -6,15 +5,11 @@ use skald_asset::make::srgb;
 use std::collections::BTreeSet;
 
 pub struct Paint {
-    /// Skald-Masken je Ecke: Verdeckung, Schnee, Streuung, zweite Schicht
     pub color: Vec<[u8; 4]>,
-    /// Farbton je Dreieck
     pub tones: Vec<Vec3>,
 }
-/// `masks`: Farben der Datei unverändert als Masken übernehmen
 pub fn paint(f: &Fields, idx: &[u32], masks: bool, notes: &mut BTreeSet<String>) -> Result<Paint> {
     let mut p = Paint { color: vec![[255, 0, 128, 0]; f.n], tones: vec![Vec3::ONE; idx.len() / 3] };
-    // Beim Übersetzen aus anderen Formaten wurden aus den Zahlen Farben. Masken wollen die Zahlen
     let raw = if masks { f.read("_COLOR_STORED")? } else { None };
     match raw.map_or_else(|| f.read("COLOR_0"), |r| Ok(Some(r)))? {
         Some(c) if masks => {
@@ -29,7 +24,6 @@ pub fn paint(f: &Fields, idx: &[u32], masks: bool, notes: &mut BTreeSet<String>)
 }
 impl Paint {
     fn tint(&mut self, field: &Field, n: usize, idx: &[u32], notes: &mut BTreeSet<String>) {
-        // Eine Unzahl ist zu jeder Farbe gleich weit weg, damit fände `palette` nie ein Ende
         let good = |c: Vec3| if c.is_finite() { c.clamp(Vec3::ZERO, Vec3::splat(100.0)) } else { Vec3::ONE };
         let c: Vec<Vec3> = (0..n).map(|i| good(field.vec(i))).collect();
         let top = c.iter().map(|c| c.max_element()).fold(0.0, f32::max);
@@ -47,7 +41,6 @@ impl Paint {
     }
 }
 
-/// Ähnliche Farben zusammenlegen, höchstens 16. Verglichen wird, wie das Auge es sieht (sRGB).
 pub fn palette(t: &[Vec3]) -> (Vec<Vec3>, Vec<usize>) {
     let eye = |c: Vec3| Vec3::from(c.to_array().map(srgb));
     let mut near = 0.03;

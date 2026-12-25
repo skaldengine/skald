@@ -1,4 +1,3 @@
-//! Oben: welcher Bogen offen ist, was dazukommt und was auf der Bühne zu sehen ist.
 use super::{
     begin, create_piece,
     read::{Doc, Sort},
@@ -44,7 +43,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: Option<&Doc>) {
     });
     ui.add_space(2.0);
 }
-/// Was in diese Datei noch gehört: gemalte Bewegungen, oder Knochen und was an ihnen hängt
 fn add(ui: &mut Ui, cx: &mut Cx, bones: bool) {
     let all: &[Sort] = if bones { &[Sort::Motion, Sort::Bone, Sort::Part, Sort::Reach] } else { &[Sort::Clip] };
     let menu = ui.menu_button(icons::PLUS, |ui| {
@@ -74,7 +72,6 @@ fn choose(ui: &mut Ui, cx: &mut Cx) {
                     open = Some(n.clone());
                 }
             }
-            // `hero_n` sind Normalen, `hero_g` leuchtet
             let beside = |n: &String| ["_n", "_g", "_glow"].iter().any(|e| n.ends_with(e)) || own.contains(n);
             for n in names(p, |e| ENDINGS.contains(&e)).into_iter().filter(|n| !beside(n)) {
                 if ui.selectable_label(false, format!("{}  New from the picture {n}", icons::PLUS)).clicked() {
@@ -93,7 +90,6 @@ fn choose(ui: &mut Ui, cx: &mut Cx) {
         begin(cx, &n);
     }
 }
-/// Dateien in `sprites/` ohne Ordner und Endung
 fn names(p: &Project, good: impl Fn(&str) -> bool) -> Vec<String> {
     let dir = p.game().join("sprites");
     let good = |f: &PathBuf| f.extension().and_then(|e| e.to_str()).is_some_and(&good);

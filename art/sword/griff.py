@@ -1,5 +1,3 @@
-"""Griff: gedrehte Zwinge, Ring und Knauf, dazwischen Leder mit Drahtwicklung"""
-
 import numpy as np
 from lib import fbm, grid_faces, lathe_x, merge, perlin, rope, sstep
 
@@ -65,7 +63,7 @@ def f_pom(S, TH, r):
     pan = sstep(0.16, 0.30, q)
     r = (
         r * (1 - 0.035 * pan * m) + 0.10 * np.sin(np.clip((q - 0.2) / 0.8, 0, 1) * np.pi / 2) * m * pan * 0.9
-    )  # pillowed enamel petals between gold ribs
+    )
     lobes = sstep(25.6, 27.2, S) * sstep(28.2, 27.4, S) * 0.10 * (q - 0.5)
     return r + lobes
 
@@ -75,7 +73,6 @@ def grip_r(s):
 
 
 def metallteile(gold):
-    """Zwinge, Ring, Knauf und seine Kappe"""
     lathe(
         "Ferrule",
         3.3,
@@ -132,7 +129,6 @@ def metallteile(gold):
         f_pom,
         lambda S, TH: (np.abs(np.sin(TH * NF / 2)) > 0.27) & (S > 23.95) & (S < 27.3),
     )
-    # pommel end cap as polar height field
     rr = np.linspace(1.62, 0.001, 260)
     th = np.linspace(0, 2 * np.pi, 420, endpoint=False)
     R, TH = np.meshgrid(rr, th, indexing="ij")
@@ -156,7 +152,6 @@ def metallteile(gold):
 
 
 def leder_draht(leder, gold):
-    """Lederwicklung und zwei gekreuzte Drähte"""
     ns, nt = 1750, 280
     s = np.linspace(5.9, 21.6, ns)
     th = np.linspace(0, 2 * np.pi, nt, endpoint=False)

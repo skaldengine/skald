@@ -1,11 +1,8 @@
-//! Mitten im Spiel: Was die Szene neben ihren Dingen zeigt, gilt nach einer Änderung im Text sofort.
 use super::{super::World, plan::hash};
 use crate::scene::SceneDesc;
 use anyhow::Result;
 
 impl World {
-    /// `old` ist der Text davor, `new` steht schon auf dem Boden, siehe [`World::lift`]. Was ein Skript an Licht, Uhrzeit
-    /// und Feuer geändert hat, bleibt, solange es niemand im Text ändert. Was nicht passt, bleibt, wie es war
     pub fn retune(&mut self, old: &SceneDesc, new: &SceneDesc) -> Result<()> {
         let mut bad = vec![];
         if new.env != old.env {

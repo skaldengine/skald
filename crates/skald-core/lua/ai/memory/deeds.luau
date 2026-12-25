@@ -1,11 +1,7 @@
--- Taten, an die sich jemand erinnert, und was sie wert sind. Ein Spiel ändert und ergänzt sie in `people.toml`:
---   [deed.theft]      worth = -0.6      fine = 80
 local P = require("skald/parts")
 local D = {}
 local may = P.may
 
--- worth: um so viel mögen sie ihn mehr oder weniger, −2 bis 2. spreads: wie gern man davon erzählt, 0 bis 1. fades:
--- Tage, bis nur noch die Hälfte zählt. fine: So viel kostet es, dass es vergeben ist
 local KEYS = { worth = may("number"), spreads = may("number"), fades = may("number"), fine = may("number") }
 local USUAL = { worth = -0.3, spreads = 0.6, fades = 4, fine = 20 }
 local BUILT_IN = {
@@ -15,7 +11,6 @@ local BUILT_IN = {
     trespass = { worth = -0.15, spreads = 0.3, fades = 1, fine = 10 },
     help = { worth = 0.3, spreads = 0.5, fades = 6, fine = 0 },
     gift = { worth = 0.2, spreads = 0.3, fades = 5, fine = 0 },
-    -- Er kämpfte gegen die, die auch ihre Feinde sind
     defence = { worth = 0.25, spreads = 0.7, fades = 10, fine = 0 },
 }
 local all
@@ -25,7 +20,6 @@ function D.all()
     all = table.clone(BUILT_IN)
     local ok, raw = pcall(data, "people")
     if not ok then
-        -- Die Datei darf fehlen, aber nicht falsch sein
         if not string.find(tostring(raw), "is missing", 1, true) then error(raw, 0) end
         return all
     end
@@ -43,7 +37,6 @@ function D.all()
     return all
 end
 
--- crime: Ein Verbrechen darf heißen, wie es will
 function D.get(name, crime)
     local d = D.all()[name]
     if d then return d end

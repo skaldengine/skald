@@ -1,4 +1,3 @@
-//! `pause` und `resume`: Spiel anhalten und weiterlaufen lassen.
 use super::{Command, args::Args, moment};
 use crate::{dev::Dev, session::Session};
 use anyhow::Result;

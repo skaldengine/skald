@@ -1,7 +1,3 @@
-"""Pflanzen, Felsen, Böden und Himmel aus dem Lager für das Geometrielabor, mit eigenem Namen und Material.
--> tests/lab/{models,textures,skies}/geometrie_*   python art/lab/geometrie/dinge.py
-vorher: python art/lab/lager.py"""
-
 import os
 import sys
 
@@ -17,6 +13,5 @@ dandelion_01_c""".split()
 HIMMEL = "sunflowers"
 
 if __name__ == "__main__":
-    # Welche Textursätze dazugehören, sagen die Stoffe des Labors
     leihen({m: m for m in MODELLE}, VOR, [s.removeprefix(VOR) for s in saetze_im_labor() if s.startswith(VOR)])
     verknuepfen(LAGER / "skies" / f"{HIMMEL}.hdr", LABOR / "skies" / f"{VOR}{HIMMEL}.hdr")

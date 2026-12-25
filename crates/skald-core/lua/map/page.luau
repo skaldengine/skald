@@ -1,5 +1,3 @@
--- Die große Karte: links sie selbst, rechts Ziele und Orte. Wer einen Ort wählt, sieht ihn in der Mitte, Bestätigen
--- setzt den Wegpunkt. Mit der Maus geht das auch auf der Karte selbst.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local M = require("skald/motion")
@@ -9,7 +7,6 @@ local map = require("skald/map")
 local C = U.color
 local X = { zoom = 1 }
 local WIDE, HIGH = 780, 600
--- Der gezeigte Ausschnitt, für den Mauszeiger
 local shown = nil
 
 local function same(a, b) return a and b and vector.magnitude(flat(a - b)) < 0.5 end
@@ -32,7 +29,6 @@ local function draw(at)
         local d = map.desc()
         local sx, sz = d.to[1] - d.from[1], d.to[2] - d.from[2]
         local zoom = M.spring("map.zoom", X.zoom, 9)
-        -- Bildpunkte je Meter, und wie viel davon in den Kasten passt
         local k = math.min(w / sx, h / sz) * zoom
         local mw, mh = math.min(w, sx * k), math.min(h, sz * k)
         local hu, hv = mw / k / sx / 2, mh / k / sz / 2
@@ -56,7 +52,6 @@ local function draw(at)
     end
 end
 local function zoom() X.zoom = if X.zoom >= 4 then 1 else X.zoom * 2 end
--- Bestätigen auf der Karte: mit der Maus dort, wohin sie zeigt, sonst näher heran
 local function pressed()
     local s, x = U.focus.now(), input.pointer_x
     if not (x and s and shown and input:pressed("menu_click")) then return zoom() end

@@ -1,4 +1,3 @@
-//! Leitungen: Wasser, Strom, Wärme. Wer zusammenhängt, teilt sich, was die Quellen geben.
 use super::*;
 
 impl Town {
@@ -14,14 +13,12 @@ impl Town {
             let gives = |h: usize| -> f32 {
                 let w = self.works(s, h);
                 let g: f32 = w.gives.iter().filter(|g| g.0 == k).map(|g| g.1).sum();
-                // Eine Quelle mit Arbeitern braucht auch welche
                 if w.desc.workers > 0 { g * (t.u(STAFF)[h] as f32 / w.desc.workers as f32).min(1.0) } else { g }
             };
             let uses = |h: usize| -> f32 { self.works(s, h).uses.iter().filter(|g| g.0 == k).map(|g| g.1).sum() };
             let sources: Vec<(usize, f32)> = t.each().map(|h| (h, gives(h))).filter(|g| g.1 > 0.0).collect();
             let users: Vec<(usize, f32)> = t.each().map(|h| (h, uses(h))).filter(|g| g.1 > 0.0).collect();
             if d.along == "reach" {
-                // Jede Quelle verteilt sich auf alle in ihrem Umkreis
                 let near = |a: usize, b: usize| self.at(s, HOUSES, a).distance(self.at(s, HOUSES, b)) <= d.reach;
                 let mut got = vec![0.0f32; users.len()];
                 for (h, much) in &sources {

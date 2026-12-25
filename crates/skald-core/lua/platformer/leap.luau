@@ -1,11 +1,9 @@
--- skald/platformer/leap: was skald/platformer in der Luft und im Wasser kann: Wandrutschen, Sprünge, Stoß, Schwimmen.
 local function toward(a, b, by)
     if a < b then return math.min(a + by, b) end
     return math.max(a - by, b)
 end
 
 return function(Hero)
-    -- Rutschen, solange er gegen die Wand drückt
     function Hero:walls(x, vx, vy, ground, dt)
         local set, t = self.set, self.t
         local wall = self.who.wall
@@ -21,7 +19,6 @@ return function(Hero)
             self.side = 0
         end
         if self.side == 0 then return vx, vy end
-        -- Nur wo wirklich noch eine Wand ist
         local size = self.who.size
         local mid = self.who.pos + v2(0, size.y * 0.5)
         if not world:ray(mid, v2(self.side, 0), size.x * 0.5 + 0.12, self.who) then
@@ -55,7 +52,6 @@ return function(Hero)
         t.buffer, t.coyote, t.wall_time = 0, 0, 0
         self.held = true
         self.who.on_ground = false
-        -- Wer die Taste schon wieder losgelassen hat, springt niedrig
         if not want.hold then
             vy, self.held = vy * math.sqrt(set.low), false
         end
@@ -64,7 +60,6 @@ return function(Hero)
         return vx, vy
     end
 
-    -- Schwere je nach Lage: oben kurz schweben, danach zügig hinunter
     function Hero:weight(want, vy, ground)
         local set = self.set
         local k = 1
@@ -78,7 +73,6 @@ return function(Hero)
         self.who.gravity = k
     end
 
-    -- Schwimmen: in alle Richtungen, mit der Sprungtaste ein kräftiger Zug nach oben
     function Hero:swimming(want, x, vx, vy, dt)
         local set, t = self.set, self.t
         local y = if math.abs(want.y or 0) < 0.25 then 0 else want.y
@@ -86,12 +80,10 @@ return function(Hero)
         self.left, self.dashes, self.held = set.jumps - 1, set.dashes, false
         if x ~= 0 then self.face = if x > 0 then 1 else -1 end
         vx = toward(vx, x * set.swim_speed, set.swim_accel * dt)
-        -- Wer hineinspringt, wird schneller langsam
         local rate = if vy < -set.sink then set.swim_accel * 2 else set.swim_accel
         vy = toward(vy, if y == 0 then -set.sink else y * set.swim_speed, rate * dt)
         if t.buffer > 0 then
             t.buffer = 0
-            -- Dicht unter der Oberfläche wird daraus ein Sprung ans Ufer
             local out = self.who.water < 0.95
             vy = if out then self:jump_speed(set.height * 0.8) else set.stroke
             self.held = out
@@ -117,7 +109,6 @@ return function(Hero)
     end
     function Hero:dashing(vx, vy, want)
         local set, t = self.set, self.t
-        -- Aus dem Stoß springen nimmt das Tempo mit
         if t.buffer > 0 and t.coyote > 0 then
             self.who.gravity, self.state = 1, "rise"
             local nx, ny = self:jumping(want, vx, vy)

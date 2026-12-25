@@ -1,4 +1,3 @@
-//! Alle Läufe zusammen: gleiche Befunde einmal, mit der kürzesten Aufzeichnung, dazu Zahlen und der Vergleich mit gestern.
 use super::{
     cover::{Cover, FIELD, Sum},
     finding::{Finding, Kind},
@@ -12,10 +11,8 @@ use serde_json::{Value, json};
 use skald_core::assets::Assets;
 use std::{collections::BTreeMap, path::Path};
 
-/// So viele Bilder läuft eine Aufzeichnung nach dem Befund noch weiter
 const AFTER: usize = 90;
 
-/// Ein Befund aus allen Läufen
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Item {
     pub id: usize,
@@ -23,17 +20,13 @@ pub struct Item {
     pub finding: Finding,
     pub title: String,
     pub weight: u8,
-    /// So viele Läufe haben ihn, und welcher zeigt ihn
     pub runs: usize,
     pub run: usize,
     pub style: String,
     pub replay: String,
     pub picture: Option<String>,
-    /// Kam beim Nachspielen dasselbe heraus?
     pub reproduced: Option<bool>,
-    /// Warum er so sein darf, aus `[[known]]`
     pub known: Option<String>,
-    /// Beim letzten Mal gab es ihn noch nicht
     pub new: bool,
 }
 #[derive(Default)]
@@ -44,7 +37,6 @@ pub struct All {
     pub stats: Vec<Stat>,
     pub deaths: Vec<(String, [f32; 3], usize)>,
 }
-/// Zahlen eines Laufs für die Auswertung nach Art und Variante
 pub struct Stat {
     pub style: String,
     pub variant: String,
@@ -56,7 +48,6 @@ pub struct Stat {
     pub foe: Option<f32>,
 }
 impl All {
-    /// Einen Lauf dazunehmen. Schreibt Aufzeichnungen sofort, damit sie nicht im Speicher liegen
     pub fn add(&mut self, r: Run, dir: &Path) -> Result<()> {
         self.cover.add(&r.cover);
         let won = matches!(r.outcome, Outcome::Won | Outcome::Goals);
@@ -82,7 +73,6 @@ impl All {
             });
             let i = &mut self.items[k];
             i.runs += 1;
-            // Die kürzeste Aufzeichnung ist die nützlichste
             if f.frame < i.finding.frame {
                 (i.finding, i.run, i.style) = (f.clone(), r.number, r.style.into());
                 let mut cut = r.replay.clone();
@@ -111,7 +101,6 @@ impl All {
         }));
         Ok(())
     }
-    /// Was erst aus allen Läufen hervorgeht: Hat auch nur einer das Ziel erreicht, ist es nicht unerreichbar
     pub fn settle(&mut self, reached: &dyn Fn(&str) -> bool, known: &[Known], dir: &Path) {
         self.items.retain(|i| {
             let keep = !(matches!(i.finding.kind, Kind::Unreachable | Kind::NoAnswer) && reached(&i.finding.about));
@@ -127,7 +116,6 @@ impl All {
             (i.known.is_some(), std::cmp::Reverse(i.weight), i.finding.kind, std::cmp::Reverse(i.runs), i.id)
         });
     }
-    /// Gewinnquote, Schaden und Heilung je Art und Variante
     pub fn balance(&self) -> Vec<Value> {
         let mut by: BTreeMap<(&str, &str), Vec<&Stat>> = BTreeMap::new();
         self.stats.iter().for_each(|s| by.entry((&s.variant, &s.style)).or_default().push(s));
@@ -146,15 +134,12 @@ impl All {
 fn round(v: f32) -> f64 {
     (v as f64 * 10.0).round() / 10.0
 }
-/// Befunde vom letzten Mal, die es nicht mehr gibt. Markiert zugleich, was neu ist
 pub fn compare(items: &mut [Item], old: Option<Value>) -> Option<Vec<Item>> {
     let old: Vec<Item> = serde_json::from_value(old?.get("findings")?.clone()).ok()?;
     items.iter_mut().for_each(|i| i.new = !old.iter().any(|o| o.finding.same(&i.finding)));
     Some(old.into_iter().filter(|o| !items.iter().any(|i| i.finding.same(&o.finding))).collect())
 }
-/// Was es im Spiel gibt, damit man sieht, was noch keiner benutzt hat
 fn missing(a: &Assets, s: &Sum) -> Value {
-    // Sie gehen mit dem Stick, Richtungen sind für sie keine Tasten
     const STEER: [&str; 5] = ["left", "right", "up", "down", "walk"];
     let acts = &a.desk.settings.actions.list;
     let open = |n: &String| !s.actions.contains(n) && !STEER.contains(&n.as_str());
@@ -170,7 +155,6 @@ pub struct Head<'a> {
     pub seed: u64,
     pub secs: f32,
 }
-/// Karten zeichnen und alles als JSON zusammenstellen
 pub fn build(a: &Assets, all: &All, gone: Option<Vec<Item>>, h: &Head, dir: &Path) -> Result<Value> {
     let sum = all.cover.sum();
     let mut maps = serde_json::Map::new();

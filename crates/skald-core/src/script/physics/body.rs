@@ -1,4 +1,3 @@
-//! Was Dinge und Figuren mit der Physik können: `e:kick(…)`, `e:fall{…}`, `e:grab(…)`, `e:smash(…)`.
 use super::super::{
     access::{V3, attempt, table_or, with},
     entity::{Ent, handle},
@@ -20,7 +19,6 @@ struct GrabOpts {
     force: Option<f32>,
 }
 
-/// `e:nature{ … }`: Was fehlt, bleibt, wie es ist
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 struct Nature {
@@ -44,11 +42,9 @@ impl Nature {
     }
 }
 
-/// `e.speed`, `e.mass` und was sonst nur lose Körper haben
 pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("speed", |lua, t| with(lua, |w| w.phys.motion(t.0).map(|m| V3(m.0))));
     f.add_field_method_get("spin", |lua, t| with(lua, |w| w.phys.motion(t.0).map(|m| V3(m.1))));
-    // Setzen gibt einem losen Ding genau diesen Schwung
     f.add_field_method_set("speed", |lua, t, v: V3| {
         with(lua, |w| w.phys.motion(t.0).map_or((), |m| w.phys.impulse(t.0, v.0 - m.0, Vec3::ZERO)))
     });
@@ -58,7 +54,6 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("mass", |lua, t| with(lua, |w| w.phys.motion(t.0).map_or(0.0, |m| m.2)));
     f.add_field_method_get("asleep", |lua, t| with(lua, |w| w.phys.motion(t.0).is_some_and(|m| m.3)));
     f.add_field_method_get("broken", |lua, t| with(lua, |w| w.wrecks.list.contains_key(&t.0)));
-    // Anteil, der noch steht: 1 = ganz
     f.add_field_method_get("standing", |lua, t| with(lua, |w| w.wrecks.list.get(&t.0).map_or(1.0, |x| x.standing())));
     f.add_field_method_get("down", |lua, t| {
         with(lua, |w| w.get(t.0).and_then(|e| e.char.as_ref()).is_some_and(|c| c.is_down()))
@@ -70,7 +65,6 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
 pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     super::cloth::methods(m);
     super::slide::methods(m);
-    // Zerbrechen: Stoß in Ns an einer Stelle. Antwort: wie viel davon das Brechen verbraucht hat
     m.add_method("smash", |lua, t, (at, j, radius, speed): (V3, V3, Option<f32>, Option<f32>)| {
         let (radius, speed) = (radius.unwrap_or(0.0), speed.unwrap_or(0.0));
         let s = Smash { at: at.0, impulse: j.0, radius, speed, felt: None };
@@ -83,17 +77,14 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             w.mend(t.0)
         })
     });
-    // Umfallen, sterben, geworfen werden
     m.add_method("fall", |lua, t, o: Option<Table>| {
         let d: FallDesc = table_or(lua, o)?;
         attempt(lua, |w| w.fall(t.0, &d).map_err(err))
     });
-    // Treffer: Nur das Glied an dieser Stelle gibt nach
     m.add_method("strike", |lua, t, (at, j, secs): (V3, V3, Option<f32>)| {
         attempt(lua, |w| w.knock_limb(t.0, at.0, j.0, secs.unwrap_or(0.35)).map_err(err))
     });
     m.add_method("rise", |lua, t, ()| with(lua, |w| w.get_up(t.0)));
-    // Ohne Zeit sofort, sonst in so vielen Sekunden weich in die laufende Bewegung
     m.add_method("stand", |lua, t, secs: Option<f32>| {
         with(lua, |w| match secs.filter(|s| *s > 0.0) {
             Some(s) => w.recover(t.0, s),
@@ -103,14 +94,11 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("slack", |lua, t, (bone, share): (Option<String>, Option<f32>)| {
         attempt(lua, |w| w.slacken(t.0, bone.as_deref(), share.unwrap_or(1.0)).map_err(err))
     });
-    // Etwas aus der Hand fallen lassen: Es wird ein loser Körper
     m.add_method("loosen", |lua, t, (d, mass): (Table, f32)| {
         let d: ColliderDesc = lua.from_value(Value::Table(d))?;
         attempt(lua, |w| w.loosen(t.0, d, mass).map_err(err))
     });
-    // Stoß in Ns an einem Punkt der Welt
     m.add_method("kick", |lua, t, (j, at): (V3, Option<V3>)| with(lua, |w| w.phys.kick(t.0, j.0, at.map(|a| a.0))));
-    // Kraft in N und Drehmoment in Nm, solange sie jedes Bild gerufen werden
     m.add_method("force", |lua, t, (f, at): (V3, Option<V3>)| {
         with(lua, |w| w.phys.kick(t.0, f.0 * w.dt, at.map(|a| a.0)))
     });
@@ -131,7 +119,6 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
                 },
                 None => None,
             };
-            // Ohne Knochen: vor der Brust
             let tall = c.map_or(1.8, |c| c.desc.height);
             let chest = Vec3::new(0.0, tall * 0.62, -tall * 0.42);
             let at = o.at.unwrap_or(if bone.is_some() { Vec3::ZERO } else { chest });

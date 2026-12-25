@@ -1,4 +1,3 @@
--- Erzählen: Untertitel, Zwischenszenen aus Text (cutscenes/*.toml), Aufgaben, Letterbox.
 local camera = require("skald/camera")
 local subtitles = require("skald/subtitles")
 local cutscene = require("skald/cutscene")
@@ -7,7 +6,6 @@ local D = require("skald/dialogue/core")
 local S = { bars = 0, line = nil, active = false, quests = {}, done = {}, skip_hold = 0 }
 local want_bars = 0
 
--- Zeile zeigen. In go() benutzen, wartet bis sie fertig ist.
 function S.say(who, text, secs, voice)
     secs = secs or math.max(2.2, #text * 0.062)
     if voice then audio:play(voice) end
@@ -23,7 +21,6 @@ function S.silence()
     if S.line then subtitles.clear(S.line) end
     S.line = nil
 end
--- Zeile einer Zwischenszene: übersetzt, mit Aufnahme, wenn es eine gibt
 function S.speak(name, l)
     local key = l.id or _line_key(l.who or "", l.text)
     local text = tr("cutscene." .. name .. "." .. key, nil, l.text)
@@ -34,13 +31,9 @@ function S.speak(name, l)
 end
 
 function S.letterbox(on) want_bars = if on then 1 else 0 end
--- Eigener Schritt für Zwischenszenen: S.hook("eis", function(shot) … end), in der toml: event = "eis"
 function S.hook(name, f) cutscene.hooks[name] = f end
--- Zwischenszene abspielen: S.play("erwachen"). Lange Drücken der Überspringen-Taste kürzt ab.
--- true: Der Spieler hat sie bis zum Ende gesehen. Mit { background = true } ein Griff mit stop()
 function S.play(name, o) return cutscene.play(name, o) end
 
--- Aufgaben ------------------------------------------------------------------
 function S.quest(id, text)
     S.quests[id] = { id = id, text = text, t = 0 }
     S.current = S.quests[id]
@@ -73,7 +66,6 @@ function S.update(real)
     end
 end
 
--- Einen Untertitel zeichnen, so wie der Spieler ihn eingestellt hat. x ist die Mitte, y die unterste Grundlinie
 function S.line_at(x, y, who, text, a, max, k) subtitles.sample(x, y, who, text, a, max, k) end
 
 function S.draw()

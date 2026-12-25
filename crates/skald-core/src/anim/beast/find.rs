@@ -1,20 +1,15 @@
-//! Erkennt an einem Skelett ohne Hilfe von Namen, was Beine, Wirbelsäule, Hals, Kopf und Schwanz sind: Beine enden am
-//! Boden, der Kopf liegt vorne, der Schwanz hinten. Namen entscheiden nur, wo die Form nicht reicht.
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 
-/// Knochen nach Namen, Eltern, Ruhelage
 #[derive(Clone, Copy)]
 pub struct Tree<'a> {
     pub names: &'a [String],
     pub parent: &'a [i32],
     pub bind: &'a [Vec3],
 }
-/// Bein, von oben nach unten
 #[derive(Clone, Debug, PartialEq)]
 pub struct FoundLeg {
     pub girdle: Option<usize>,
-    /// Zwei oder drei Knochen, dann der Fuß
     pub bones: Vec<usize>,
 }
 #[derive(Clone, Debug, Default)]
@@ -37,7 +32,6 @@ impl Tree<'_> {
     pub fn len(&self) -> usize {
         self.bind.len()
     }
-    /// Der Knochen selbst und alle darüber
     pub fn up(&self, b: usize) -> Vec<usize> {
         let mut v = vec![b];
         while let Some(p) = self.parent[*v.last().unwrap()].try_into().ok().filter(|p: &usize| *p < self.len()) {
@@ -51,7 +45,6 @@ impl Tree<'_> {
     pub fn kids(&self, b: usize) -> impl Iterator<Item = usize> + '_ {
         (0..self.len()).filter(move |k| self.parent[*k] == b as i32)
     }
-    /// Weg von `a` nach `b` durch den Baum, beide eingeschlossen
     pub fn path(&self, a: usize, b: usize) -> Option<Vec<usize>> {
         let (ua, ub) = (self.up(a), self.up(b));
         let top = *ua.iter().find(|x| ub.contains(x))?;
@@ -63,7 +56,6 @@ impl Tree<'_> {
     fn named(&self, words: &[&str], not: &[&str]) -> Option<usize> {
         (0..self.len()).find(|b| says(&self.names[*b], words) && !says(&self.names[*b], not))
     }
-    /// Vom obersten zum untersten Knochen eines Asts, immer dem längsten Zweig nach
     fn branch(&self, b: usize) -> Vec<usize> {
         let mut v = vec![b];
         let deep = |k: &usize| (0..self.len()).filter(|c| self.below(*c, *k)).count();
@@ -73,14 +65,12 @@ impl Tree<'_> {
         v
     }
 
-    /// Oberste Knochen, unter denen alles dicht über dem Boden liegt: Pfoten, Hufe, Fußglieder
     fn feet(&self, share: f32) -> Vec<usize> {
         let top = self.bind.iter().map(|p| p.y).fold(0.0, f32::max);
         let low = |b: usize| (0..self.len()).all(|k| !self.below(k, b) || self.bind[k].y < top * share);
         (0..self.len()).filter(|b| low(*b) && self.parent[*b] >= 0 && !low(self.parent[*b] as usize)).collect()
     }
     fn legs(&self) -> Vec<FoundLeg> {
-        // Schwänze, die den Boden berühren, sind keine Beine
         let feet = |share| -> Vec<usize> {
             let list = self.feet(share).into_iter();
             list.filter(|b| !self.up(*b).iter().any(|k| says(&self.names[*k], &["tail"]))).collect()
@@ -88,7 +78,6 @@ impl Tree<'_> {
         let feet = [0.2, 0.15, 0.10].map(feet).into_iter().max_by_key(|f| f.len()).unwrap();
         feet.iter().filter_map(|f| self.leg(*f, &feet)).collect()
     }
-    /// Bein über einem Fuß: hinauf bis zu dem Knochen, an dem noch ein anderes hängt
     fn leg(&self, foot: usize, feet: &[usize]) -> Option<FoundLeg> {
         let shared = |b: &usize| feet.iter().any(|f| *f != foot && self.below(*f, *b));
         let mut bones: Vec<usize> = self.up(foot).into_iter().take_while(|b| !shared(b)).collect();
@@ -106,7 +95,6 @@ impl Tree<'_> {
              [beast] legs = [{{ bones = [\"thigh\", \"shin\", \"foot\"] }}, …]. Bones: {:?}",
             self.names
         );
-        // Vorne zuerst, links vor rechts
         let z = |l: &FoundLeg| self.bind[l.bones[0]].z;
         let x = |l: &FoundLeg| self.bind[*l.bones.last().unwrap()].x;
         legs.sort_by(|a, b| z(a).total_cmp(&z(b)));
@@ -123,7 +111,6 @@ impl Tree<'_> {
         let head = self.named(&["head", "skull"], &["headband", "end", "top"]).filter(free).or_else(|| {
             let ahead = |b: &usize| -self.bind[*b].z + self.bind[*b].y;
             let far = (0..self.len()).filter(free).max_by(|a, b| ahead(a).total_cmp(&ahead(b)))?;
-            // Ohren und Kiefer liegen weiter vorne als der Kopf, an dem sie hängen
             let hold = Some(self.parent[far].max(0) as usize).filter(|h| free(h) && self.kids(*h).count() > 1);
             (self.bind[far].z < self.bind[front].z).then_some(hold.unwrap_or(far))
         });
@@ -136,7 +123,6 @@ impl Tree<'_> {
             roots.find(|b| self.branch(*b).len() > 2 && back(self.branch(*b).last().unwrap()) > self.bind[rear].z)
         });
         if spine.len() == 1 && neck.len() > 1 {
-            // Zweibeiner: Der Rücken reicht vom Becken bis dahin, wo der Hals anfängt
             let long = neck.iter().position(|b| says(&self.names[*b], &["neck"])).unwrap_or(neck.len() / 2);
             spine.extend(neck.drain(..long.max(1)));
         }

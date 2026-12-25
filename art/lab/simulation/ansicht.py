@@ -1,5 +1,3 @@
-"""Schnelles Bild der Modelle ohne Engine, zum Beurteilen der Form.  python ansicht.py bild.png haus_a haus_b …"""
-
 import json, os, struct, sys
 import numpy as np
 from numba import njit
@@ -72,7 +70,6 @@ def bild(namen, ziel, yaw=35, pitch=24, breit=1700, hoch=900, abstand=None, spal
     o = np.cumsum([0] + [len(t[0]) for t in teile])
     tri = np.concatenate([t[3].astype(np.int64) + k for t, k in zip(teile, o)])
     a, b = np.radians(yaw), np.radians(pitch)
-    # Blick von vorn oben: vorn ist −z
     vor = np.array([np.sin(a) * np.cos(b), -np.sin(b), np.cos(a) * np.cos(b)])
     re = np.cross(vor, [0, 1, 0])
     re /= np.linalg.norm(re)

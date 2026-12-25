@@ -1,4 +1,3 @@
-//! Die Bühne des Studios als Szene: Boden, Licht, Kamera und das eine Ding, um das es geht.
 use super::{air::THING, shapes::FLOOR};
 use anyhow::Result;
 use glam::Vec3;
@@ -13,11 +12,9 @@ use std::{
 };
 
 pub const SCENE: &str = "editor_studio";
-/// Namen der Figur und der zweiten daneben
 pub const IT: &str = "it";
 pub const BESIDE: &str = "beside";
 
-/// Mitte, Halbmesser und tiefster Punkt dessen, was gezeigt wird
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Size {
     pub mid: Vec3,
@@ -30,7 +27,6 @@ impl Default for Size {
     }
 }
 impl Size {
-    /// Alles in der Welt außer dem Boden
     pub fn of(w: &World, models: &std::collections::HashMap<String, Arc<skald_asset::MeshInfo>>) -> Self {
         let (mut min, mut max) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
         for e in w.entities.iter().filter(|e| e.model != FLOOR) {
@@ -47,7 +43,6 @@ impl Size {
         }
         Self { mid: (min + max) / 2.0, r: ((max - min).length() / 2.0).max(1e-3), low: min.y }
     }
-    /// Auge und Ziel. Die Kugel um das Ding füllt gerade das Bild
     pub fn eye(&self, w: &Want) -> (Vec3, Vec3) {
         let (yaw, pitch) = (w.yaw.to_radians(), w.pitch.to_radians());
         let back = Vec3::new(-yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos());
@@ -59,8 +54,6 @@ impl Size {
 pub const FOV: f32 = 28.0;
 const GREY: &str = "a = { set = \"snow_packed\", size = 1.0, tint = [0.4, 0.4, 0.4] }\nsnow = 0\nwear = 0\n";
 
-/// Texte der Bühne, sie liegen nur im Speicher
-/// `thing`: Ein Effekt bekommt eine Kugel, von deren Oberfläche er kommt
 pub fn texts(w: &Want, s: &Size, thing: bool) -> BTreeMap<String, Arc<str>> {
     let name = serde_json::Value::from(w.asset.name.as_str());
     let ball = if thing { format!("model = \"{BALL}\"\nscale = {THING}\n") } else { String::new() };
@@ -77,7 +70,6 @@ pub fn texts(w: &Want, s: &Size, thing: bool) -> BTreeMap<String, Arc<str>> {
     };
     let (m, r) = (s.mid, s.r);
     let at = |x: f32, y: f32, z: f32| format!("[{}, {}, {}]", m.x + x * r, m.y + y * r, m.z + z * r);
-    // Hauptlicht ist der Mond der Szene, dazu ein kühler Streif von hinten und ein warmer Schein von links
     let scene = format!(
         "[camera]\npos = {}\ntarget = {}\nfov = {FOV}\n\n\
          [env]\nsun_angle = 318\nsun_height = 46\nsun_color = [1.0, 0.95, 0.88]\nsun_strength = 3.2\nsun_size = 4.0\n\
@@ -118,7 +110,6 @@ pub fn texts(w: &Want, s: &Size, thing: bool) -> BTreeMap<String, Arc<str>> {
     all
 }
 pub type Lent = Arc<Mutex<BTreeSet<String>>>;
-/// Modelle anderer Spiele bringen Materialien mit, die es hier nicht gibt: Grau statt gar nichts
 pub fn lend(a: &mut Assets, lent: &Lent) -> Result<()> {
     let have: BTreeSet<String> = a.materials()?.into_iter().map(|m| m.0).collect();
     let mut all = lent.lock().unwrap();

@@ -1,4 +1,3 @@
-//! Hüfte, Rücken, Brust, Hals und Kopf: Trägheit, federnde Treffer, Hang und Blick.
 use super::{
     animator::{Animator, Frame},
     legs::Foot,
@@ -10,12 +9,10 @@ use crate::scene::quat_deg;
 use glam::{Quat, Vec3};
 
 impl Animator {
-    /// Ein Treffer federt aus. Wie weit er sie gerade biegt, in Figurachsen
     pub(super) fn shake_off(&mut self, f: &Frame) -> Vec3 {
         swing_out(&mut self.hurt, &mut self.hurt_v, 13.8, 0.62, f.dt);
         f.ry.inverse() * self.hurt
     }
-    /// Beschleunigung neigt den Körper, Bremsen richtet ihn auf. Treffer federn aus.
     pub(super) fn spring(&mut self, f: &Frame, pose: &mut Pose) {
         let dt = f.dt;
         let acc = (f.i.vel - self.last_vel) / dt.max(1e-3);
@@ -42,7 +39,6 @@ impl Animator {
         self.turn_look(f, rc);
         let nod = Quat::IDENTITY.slerp(self.nod, 0.5);
         let lk = quat_deg([self.look.x * 0.5, self.look.y * 0.5, 0.0]);
-        // Kopf hält sich gegen Oberkörperdrehung gerade
         let level = if f.i.look.is_none() { (rc.inverse() * f.ry).slerp(Quat::IDENTITY, 0.45) } else { Quat::IDENTITY };
         self.global[ni] = (
             rc * level.slerp(Quat::IDENTITY, 0.5) * lk * pose.head.slerp(Quat::IDENTITY, 0.5) * nod,
@@ -51,7 +47,6 @@ impl Animator {
         self.global[he] =
             (rc * level * lk * lk * pose.head * self.nod, self.global[ni].1 + self.global[ni].0 * f.off(he, ni));
     }
-    /// Blick: Kopf dreht mit Grenzen, Hals übernimmt die Hälfte
     pub(super) fn turn_look(&mut self, f: &Frame, rc: Quat) {
         let [_, _, ci, _, he] = f.rig.spine;
         let want = f.i.look.map_or(Vec3::ZERO, |t| {
@@ -66,12 +61,10 @@ impl Animator {
         self.look = self.look.lerp(want * self.share, damp(7.0, f.dt));
     }
 }
-/// Auf Stufen und Steinen: Hüfte sinkt nur so weit, wie ein Bein sonst zu kurz wäre
 pub(super) fn reach(f: &Frame, rh: Quat, hips: Vec3, feet: &[Foot; 2]) -> f32 {
     if f.i.airborne {
         return 0.0;
     }
-    // Wie viel das Bein fehlt: hier, und auf ebenem Boden, wo es so gewollt ist
     let (mut here, mut flat) = (0.0f32, 0.0f32);
     for (l, foot) in f.rig.leg.iter().zip(feet) {
         let hip = hips + rh * f.off(l.a, f.rig.spine[0]);
@@ -83,7 +76,6 @@ pub(super) fn reach(f: &Frame, rh: Quat, hips: Vec3, feet: &[Foot; 2]) -> f32 {
     }
     (here - flat).clamp(-0.5 * f.u, 0.0)
 }
-/// Hüfte sinkt so weit, dass der tiefere Fuß den Boden erreicht
 fn sink(f: &Frame, pose: &Pose) -> f32 {
     if f.i.airborne {
         return 0.0;

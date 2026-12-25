@@ -1,7 +1,5 @@
-//! Allgemeine Befehle, die zu keinem Bereich gehören.
 use crate::{action::Action, edits, play, theme::icons, tour};
 
-/// Reihenfolge wie im Menü
 pub const LISTS: &[&[Action]] = &[
     crate::projects::menu::ACTIONS,
     edits::FILE,

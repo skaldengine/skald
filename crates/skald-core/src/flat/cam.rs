@@ -1,11 +1,8 @@
-//! Kamera einer 2D-Szene: Mitte und Zoom, dazu wem sie folgt. `World::cam` bekommt denselben Ort, damit Ton und
-//! Werkzeuge nichts von 2D wissen müssen.
 use crate::world::World;
 use glam::{Vec2, Vec3};
 use skald_render::{Camera, Fit};
 use skald_scene::flat2d::{CanvasDesc, Follow, Style, inside};
 
-/// So weit steht die Kamera vor der Ebene, für Ton und alles, was in 3D misst
 const AWAY: f32 = 9.0;
 
 #[derive(Clone, Debug)]
@@ -13,17 +10,13 @@ pub struct Eye2 {
     pub at: Vec2,
     pub zoom: f32,
     pub follow: Follow,
-    /// Die Dinge statt des Namens in `canvas.follow`. Mehrere: ihre Mitte
     pub who: Vec<u32>,
-    /// So viel weiter weg, damit alle zu sehen sind, ab 1
     pub wide: f32,
 }
 impl Eye2 {
-    /// Dieselbe Ansicht als gewöhnliche Kamera
     pub fn camera(&self, c: &CanvasDesc) -> Camera {
         camera(self.at, c.height / self.near())
     }
-    /// Zoom, der gerade gilt
     pub fn near(&self) -> f32 {
         self.zoom / self.wide
     }
@@ -31,7 +24,6 @@ impl Eye2 {
         Self { at: c.at.into(), zoom: c.zoom, follow: Follow::default(), who: vec![], wide: 1.0 }
     }
 }
-/// Dieselbe Stelle als gewöhnliche Kamera
 pub fn camera(at: Vec2, height: f32) -> Camera {
     let mut c = Camera { pos: Vec3::new(at.x, at.y, AWAY), target: at.extend(0.0), ..Default::default() };
     c.fov = (height * 0.5 / AWAY).atan().to_degrees() * 2.0;
@@ -39,8 +31,6 @@ pub fn camera(at: Vec2, height: f32) -> Camera {
 }
 
 impl World {
-    /// Was zu sehen ist und wie groß die Punkte sind. `detail`: Renderauflösung im glatten Stil, `out`: Größe des
-    /// Bildes, auf einem geteilten Bildschirm die des Teils
     pub fn fit(&self, zoom: f32, detail: f32, out: [u32; 2]) -> Fit {
         let none;
         let c = match &self.flat {
@@ -52,7 +42,6 @@ impl World {
         };
         Fit::new(c.style == Style::Pixel, c.height * self.taller(out), c.texels, zoom, detail, out)
     }
-    /// Hohe schmale Teile des Bildschirms zeigen mehr nach oben und unten, flache breite weniger, wie `pane_fov`
     fn taller(&self, out: [u32; 2]) -> f32 {
         if self.panes.more.is_empty() {
             return 1.0;
@@ -60,7 +49,6 @@ impl World {
         let form = |s: [u32; 2]| s[0].max(1) as f32 / s[1].max(1) as f32;
         (form(self.ui.size()) / form(out)).sqrt().clamp(0.7, 1.4)
     }
-    /// Auf einem geteilten Bildschirm folgt jede Kamera ihren eigenen Dingen
     pub(super) fn move_eye(&mut self) {
         for k in 0..self.panes.count() {
             if let Some(eye) = self.flat.as_ref().and_then(|p| p.eye_of(k)).cloned() {
@@ -91,11 +79,9 @@ impl World {
                 if let [e] = who[..] {
                     vel = (e.pos - e.prev.w_axis.truncate()).truncate() / self.dt.max(1e-4);
                     let b = e.body2.as_ref();
-                    // Eine Berichtigung vom Server ist kein Tempo
                     if let Some(m) = b.filter(|b| b.ahead.is_some()).and_then(|b| b.mover.as_ref()) {
                         vel = m.vel;
                     }
-                    // Wer weder steht noch fällt, zählt wie einer, der steht
                     ground = b.and_then(|b| b.mover.as_ref()).is_none_or(|m| m.ground || m.top_down);
                 }
                 eye.at = eye.follow.step(d, eye.at, to, vel, ground, self.dt);
@@ -106,8 +92,6 @@ impl World {
         }
         eye
     }
-    /// Nahtlos aus einer anderen Szene: Wer jemandem folgt, folgt ihm weiter. Sonst gilt, was in dieser Szene steht.
-    /// Wem die weiteren Bilder folgen, sagt wieder ein Skript, denn hier heißen alle Dinge anders
     pub(crate) fn take_eye(&mut self, old: &World, shift: Vec2) {
         let Some(p) = &mut self.flat else { return };
         if let Some(o) = old.flat.as_ref().filter(|_| p.desc.canvas.follow.is_some()) {
@@ -121,7 +105,6 @@ impl World {
         let eye = p.eye.clone();
         self.show_eye(0, eye);
     }
-    /// Kamera eines Bildes übernehmen, hier und in `cam`
     pub fn show_eye(&mut self, k: usize, eye: Eye2) {
         let Some(p) = &mut self.flat else { return };
         let cam = eye.camera(&p.desc.canvas);
@@ -129,7 +112,6 @@ impl World {
         own.into_iter().for_each(|o| *o = eye.clone());
         self.cam_of(k).into_iter().for_each(|c| *c = cam);
     }
-    /// Für jedes Bild eine Kamera. Neue beginnen dort, wo die erste steht, und folgen noch niemandem
     pub(crate) fn match_eyes(&mut self) {
         let count = self.panes.more.len();
         if let Some(p) = &mut self.flat {
@@ -137,8 +119,6 @@ impl World {
             p.others.resize(count, new);
         }
     }
-    /// Weltpunkt auf den Bildschirm, in den Einheiten der Oberfläche, und ob er im Bild `k` liegt. Nur in 2D, dort liegt
-    /// alles vor der Kamera
     pub fn project2(&self, k: usize, at: Vec3) -> Option<(f32, f32, bool, bool)> {
         let eye = self.flat.as_ref()?.eye_of(k)?;
         let [x, y, wide, high] = self.pane(k);

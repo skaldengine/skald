@@ -1,4 +1,3 @@
-//! `[[ground]]`: Arten von Boden. `[[volume]]`: Höhlen und Überhänge. `[[region]]`: Gegenden mit Namen.
 use super::{
     Where,
     rows::{Columns, parse},
@@ -6,36 +5,29 @@ use super::{
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
-/// Mehr Arten fasst eine Ecke des Geländes nicht
 pub const MOST_GROUNDS: usize = 8;
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct GroundDesc {
     pub name: String,
-    /// Eine Lage wie in `materials.toml`. Diese Kiste reicht sie nur weiter
     pub material: toml::Table,
     #[serde(default, rename = "where")]
     pub place: Where,
-    /// Von allen Seiten gesehen statt nur von oben
     #[serde(default)]
     pub sides: bool,
     #[serde(default = "blend")]
     pub blend: f32,
-    /// Tiefe der Spuren in Metern
     #[serde(default)]
     pub soft: f32,
-    /// Meter je Minute, um die sie sich wieder füllen
     #[serde(default)]
     pub heal: f32,
     #[serde(default)]
     pub wet: f32,
     #[serde(default = "one")]
     pub grip: f32,
-    /// So tief kommt man hier beim Graben, in Metern
     #[serde(default = "deep")]
     pub dig: f32,
-    /// Name des Bodens, der dann zum Vorschein kommt
     #[serde(default)]
     pub under: String,
 }
@@ -64,25 +56,19 @@ pub struct VolumeDesc {
     pub name: String,
     #[serde(default)]
     pub off: bool,
-    /// x y z Radius
     pub rows: String,
-    /// y zählt vom Boden an dieser Stelle
     #[serde(default)]
     pub above: bool,
     #[serde(default = "rough")]
     pub rough: f32,
-    /// So weich geht es in den Boden über, in Metern
     #[serde(default = "soft")]
     pub soft: f32,
-    /// Höhe im Verhältnis zur Breite
     #[serde(default = "one")]
     pub tall: f32,
-    /// Höhle: So tief unter ihrer Mitte liegt der flache Boden, als Anteil des Radius. 1 = rund
     #[serde(default = "floor")]
     pub floor: f32,
     #[serde(default)]
     pub ground: String,
-    /// Kante eines Würfels beim Vernetzen
     #[serde(default = "cell")]
     pub cell: f32,
 }
@@ -114,9 +100,7 @@ pub struct RegionDesc {
     pub place: Where,
     #[serde(default)]
     pub mood: String,
-    /// Wie `[weather]` in einer Szene
     pub weather: Option<toml::Table>,
-    /// Klang, der hier überall zu hören ist
     #[serde(default)]
     pub sound: String,
     #[serde(default = "one")]
@@ -125,7 +109,6 @@ pub struct RegionDesc {
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct BiomeUse {
-    /// `biomes/<file>.toml`
     pub file: String,
     #[serde(default, rename = "where")]
     pub place: Where,

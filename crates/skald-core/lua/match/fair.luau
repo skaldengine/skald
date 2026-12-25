@@ -1,16 +1,12 @@
--- Wer auffällt: Der Server rechnet alles selbst, deshalb kann niemand weiter laufen oder öfter schießen, als er darf.
--- Ein Programm kann aber besser zielen als ein Mensch. Hier wird nur gezählt und gemeldet, nie jemand hinausgeworfen.
--- Kostet nichts, solange `online.new` kein `fair` bekommt. Beschreibung in docs/en/matches.md#who-stands-out
 local net = require("skald/net")
 local arms = require("skald/arms")
 local shooter = require("skald/shooter")
--- Ab `least` Schüssen, Treffern, Siegen zählt der Anteil. turn: Grad in einem Augenblick, denied: Eingaben je Minute
 local DEFAULT = {
     shots = 80, hits = 0.75, marks = 30, heads = 0.6, kills = 6, snaps = 0.5, turn = 50, denied = 240,
 }
 local F = { game = nil, limits = DEFAULT }
-local BACK = 0.12 -- Sekunden: So lang ist ein Augenblick
-local KEPT = 400 -- Nach so vielen Schüssen zählt das Frühere nur noch halb
+local BACK = 0.12
+local KEPT = 400
 local tally, past, known = {}, {}, {}
 local minute = 0
 
@@ -25,11 +21,9 @@ local function of(p)
     end
     return t
 end
--- Nur Waffen, bei denen ein Schuss einmal trifft oder nicht. Schrot und Klingen sagen nichts übers Zielen
 local function single(weapon)
     if not weapon then return false end
     if known[weapon] == nil then
-        -- Es kann auch eine Fähigkeit sein
         local ok, w = pcall(arms.load, weapon)
         known[weapon] = ok and w.kind == "ray" and w.pellets == 1
     end
@@ -59,7 +53,6 @@ local function weigh(p, t)
     end
 end
 
--- limits: was anders sein soll als DEFAULT
 function F.start(g, limits)
     F.game, F.limits, tally, past, minute = g, table.clone(DEFAULT), {}, {}, 0
     for k, v in limits or {} do
@@ -69,7 +62,6 @@ function F.start(g, limits)
 end
 function F.stop() F.game = nil end
 
--- Uhren: Kommt der Server selbst nicht nach, werden bei allen Eingaben abgewiesen, dann sagt es nichts über einen
 local function clocks(g)
     local over, people = {}, 0
     for _, p in g.players do
@@ -86,7 +78,6 @@ local function clocks(g)
         tell(p, t, "clock", `asked for more time than had passed, {t.denied} inputs within a minute`)
     end
 end
--- Einmal je Schritt, nach den Schüssen: Wohin jeder eben noch blickte
 function F.step(g, dt)
     if g ~= F.game or dt <= 0 then return end
     for _, p in g.players do
@@ -128,7 +119,6 @@ on("hurt", function(ev)
     local p = person(ev.by)
     if not p or ev.by == ev.s or not single(ev.weapon) then return end
     local t = of(p)
-    -- Durch zwei hindurch ist auch nur ein Treffer
     if t.mark == p.s.arms.shots then return end
     t.mark = p.s.arms.shots
     t.hits += 1
@@ -145,12 +135,10 @@ end)
 on("match:leave", function(ev)
     local t = F.game and tally[ev.p.key]
     if not t then return end
-    -- Wer auffiel, bleibt im Bericht, auch wenn er geht
     if next(t.why) then table.insert(past, t) end
     tally[ev.p.key] = nil
 end)
 
--- Alle Menschen und alle, die auffielen: { name, shots, hits, heads, kills, snaps, denied, why = { Grund → Satz } }
 function F.report()
     local out = {}
     local function add(t)

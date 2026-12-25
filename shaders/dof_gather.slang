@@ -1,15 +1,12 @@
-// Unschärfe: Jeder Punkt sammelt ein, was seine Nachbarn über ihn streuen. Vorn und hinten sind getrennte Ebenen,
-// damit Unscharfes vorn über Scharfes reicht, aber nie umgekehrt (nach Jimenez 2014 und Abadie 2018).
 #pragma once
 #include "dof_types.slang"
 
-/// Ringe mit je 8 Proben mehr. Stufe des Bildes so, dass sich die Proben berühren
 void gather(float2 uv, float R, bool near_, out float4 res) {
     Develop* d = pc.d;
     float2 high = 1 / pc.size.y * float2(pc.size.y / pc.size.x, 1);
     int rings = R < 3 ? 2 : R < 9 ? 3 : 4;
     float gap = R / (rings + .5), level = max(log2(gap * .75), 0);
-    float each = gap * gap * .25; // Fläche je Probe durch π
+    float each = gap * gap * .25;
     float3 sum = 0;
     float cover = 0, all = 0;
     for (int r = 0; r <= rings; r++) {
@@ -19,7 +16,6 @@ void gather(float2 uv, float R, bool near_, out float4 res) {
             float2 u = uv + o * gap * high;
             float4 s = T2[pc.src].SampleLevel(S_LINEAR, u, level);
             float c = near_ ? -s.a : s.a, far = r * gap;
-            // Reicht sein Kreis bis hierher? Weicher Rand von einem Probenabstand
             float soft = max(gap * .5, .5);
             float k = saturate((c - far) / soft + .5) * step(.25, c);
             if (k <= 0) continue;
@@ -34,7 +30,6 @@ void gather(float2 uv, float R, bool near_, out float4 res) {
     if (all <= 0) res = float4(T2[pc.src].SampleLevel(S_LINEAR, uv, 0).rgb, 0);
 }
 
-/// src: halbes Bild mit Kreis und Stufen, aux: Kacheln. dst: hinten, dst2: vorn mit Deckung
 [shader("compute")] [numthreads(8, 8, 1)]
 void dof_gather(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -46,7 +41,6 @@ void dof_gather(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst][id.xy] = back;
     RW[pc.dst2][id.xy] = front;
 }
-/// Lücken zwischen den Proben schließen: Mittel der neun Nachbarn, hell zählt nach seiner Deckung
 [shader("compute")] [numthreads(8, 8, 1)]
 void dof_smooth(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -63,9 +57,8 @@ void dof_smooth(uint3 id: SV_DispatchThreadID) {
             w += k;
         }
     RW[pc.dst][id.xy] = a / w;
-    RW[pc.dst2][id.xy] = b / w; // Farbe mal Deckung
+    RW[pc.dst2][id.xy] = b / w;
 }
-/// Zusammensetzen in voller Auflösung: scharf, dahinter weich, davor weich. aux: hinten, extra: vorn
 [shader("compute")] [numthreads(8, 8, 1)]
 void dof_merge(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -75,7 +68,6 @@ void dof_merge(uint3 id: SV_DispatchThreadID) {
     float4 back = T2[pc.aux].SampleLevel(S_LINEAR, uv, 0);
     c = lerp(c, back.rgb, smoothstep(.6, 2.2, r));
     float4 front = T2[pc.extra].SampleLevel(S_LINEAR, uv, 0);
-    // Wer selbst vorn unscharf ist, zeigt nie sein scharfes Bild
     float own = smoothstep(.6, 2.2, -r) * step(.02, front.a);
     float k = max(front.a, own);
     c = lerp(c, front.rgb / max(front.a, 1e-4), k);

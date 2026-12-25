@@ -1,22 +1,13 @@
-//! Nummern der Dinge in einem Modell. Unity schreibt sie in Szenen und Prefabs statt der Namen. Ältere Fassungen führen
-//! dafür eine Liste in der `.meta` des Modells, neuere rechnen sie aus dem Weg des Dings: xxHash64 mit Startwert 0 über
-//! `Type:Mesh->Name0`. Das lässt sich an jeder Szene nachrechnen.
 use super::yaml::parse;
 use serde_json::Value;
 use std::collections::HashMap;
 
-/// Was die `.meta` eines Modells sagt
 #[derive(Default)]
 pub struct Meta {
-    /// Klasse und Name → Nummer
     ids: HashMap<(u32, String), i64>,
-    /// Material im Modell → Kennung der Datei, die es ersetzt
     pub looks: HashMap<String, String>,
-    /// So viel größer macht Unity das Modell
     pub scale: f32,
-    /// Die Achsen sind schon in die Ecken gerechnet
     pub baked: bool,
-    /// Auch ein einzelner oberster Knoten bleibt, was er ist
     pub whole: bool,
 }
 impl Meta {
@@ -30,7 +21,6 @@ impl Meta {
             ..Default::default()
         };
         let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
-        // Die Nummer enthält hier ihre Klasse: 4300002 ist ein Netz (43)
         for (k, v) in i["fileIDToRecycleName"].as_object().into_iter().flatten() {
             if let Ok(id) = k.parse::<i64>() {
                 m.ids.insert(((id / 100_000) as u32, text(v)), id);
@@ -50,19 +40,15 @@ impl Meta {
         }
         m
     }
-    /// Nummer eines Dings mit diesem Namen: Netz oder Material
     pub fn named(&self, class: u32, name: &str) -> i64 {
         self.ids.get(&(class, name.into())).copied().unwrap_or_else(|| made(class, name))
     }
-    /// Nummern, die etwas an einem Knoten haben kann. `way`: sein Weg von oben mit `/` davor, leer für den obersten.
-    /// `single`: Das Modell hat nur einen obersten Knoten, und Unity nennt ihn `root`
     pub fn at(&self, class: u32, way: &str, single: bool) -> Vec<i64> {
         let old = way.rsplit('/').next().filter(|o| !o.is_empty()).unwrap_or("//RootNode");
         if let Some(id) = self.ids.get(&(class, old.into())) {
             return vec![*id];
         }
         let long = format!("//RootNode{}{way}", if single { "/root" } else { "" });
-        // Was an einem Knoten hängt, steht noch einmal mit seiner Art dahinter
         let mut out = vec![if class == 1 { made(1, &long) } else { made(class, &format!("{long}/{}", kind(class))) }];
         if class != 1 && way.is_empty() && !single {
             out.push(made(class, &long));
@@ -93,7 +79,6 @@ const P: [u64; 5] = [
     9_650_029_242_287_828_579,
     2_870_177_450_012_600_261,
 ];
-/// xxHash64 mit Startwert 0, nach der öffentlichen Beschreibung
 fn hash(b: &[u8]) -> u64 {
     let step = |a: u64, x: u64| a.wrapping_add(x.wrapping_mul(P[1])).rotate_left(31).wrapping_mul(P[0]);
     let long = |b: &[u8]| b.iter().rev().fold(0, |n: u64, x| (n << 8) | *x as u64);

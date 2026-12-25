@@ -1,4 +1,3 @@
-//! `[nav]`: das Netz, auf dem Figuren ihre Wege suchen. Fehlt die Tabelle, gibt es keins und es kostet nichts.
 use crate::spot::{SpotDesc, clock};
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
@@ -7,26 +6,18 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct NavDesc {
-    /// Rechteck [x, z, x, z] in Metern. Leer: um alles Feste herum
     pub area: Vec<f32>,
-    /// Das Netz wandert mit: So viele Meter reicht es um Kameras und Spieler. 0 = es liegt auf einer festen Fläche
     pub around: f32,
-    /// Rand um alles Feste, wenn `area` fehlt
     pub margin: f32,
-    /// Kante einer Zelle in Metern, bestimmt die Genauigkeit
     pub cell: f32,
-    /// Größen, für die es ein eigenes Netz gibt. Leer: ein Mensch
     pub agent: Vec<AgentDesc>,
-    /// Namen, Modelle oder Tags fester Dinge, die niemandem im Weg stehen
     pub ignore: Vec<String>,
     pub door: Vec<DoorDesc>,
     pub zone: Vec<PatchDesc>,
     pub link: Vec<HopDesc>,
     pub spot: Vec<SpotDesc>,
     pub air: Option<AirSpace>,
-    /// So viel zählt Sonne oder Mond, wenn jemand gesehen wird
     pub sun: f32,
-    /// Uhrzeit am Anfang und Länge eines Tages in Sekunden für alle, die nach der Uhr leben. Fehlt beides, gilt `[sky]`
     pub hour: Option<f32>,
     pub day: f32,
 }
@@ -50,7 +41,6 @@ impl Default for NavDesc {
         }
     }
 }
-/// `[[nav.agent]]`: wie breit, hoch und beweglich jemand ist
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct AgentDesc {
@@ -59,11 +49,9 @@ pub struct AgentDesc {
     pub height: f32,
     pub step: f32,
     pub slope: f32,
-    /// So tief springt sie hinunter, so weit über Lücken, so hoch zieht sie sich hinauf. 0 = nie
     pub drop: f32,
     pub leap: f32,
     pub climb: f32,
-    /// So tiefes Wasser durchwatet sie
     pub wade: f32,
 }
 impl Default for AgentDesc {
@@ -88,29 +76,22 @@ impl AgentDesc {
         skald_nav::Body { radius, height, step, slope, drop, leap, climb, wade }
     }
 }
-/// `[[nav.door]]`: ein festes Ding, das sich öffnen lässt. Wege führen hindurch, solange es nicht abgeschlossen ist.
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DoorDesc {
-    /// Name des Dings
     pub name: String,
-    /// So weit davor und dahinter gilt der Boden als Durchgang
     #[serde(default = "half")]
     pub depth: f32,
-    /// Abgeschlossen: niemand kommt hindurch, bis ein Skript sie aufschließt
     #[serde(default)]
     pub locked: bool,
-    /// Grad, um die sie aufschwingt, um den Punkt `hinge` im Raum des Dings. 0: Das Skript bewegt sie selbst
     #[serde(default = "swing")]
     pub swing: f32,
     #[serde(default)]
     pub hinge: Vec3,
-    /// Sekunden bis sie offen ist und bis sie von selbst wieder zugeht
     #[serde(default = "half")]
     pub time: f32,
     #[serde(default = "close")]
     pub close: f32,
-    /// Aufgeschlossen nur von dieser Stunde bis zu jener. Wer den Schlüssel hat, kommt immer hindurch
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hours: Option<[f32; 2]>,
 }
@@ -123,19 +104,16 @@ fn swing() -> f32 {
 fn close() -> f32 {
     2.5
 }
-/// `[[nav.zone]]`: Boden, der mehr oder weniger kostet als anderer
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PatchDesc {
     pub name: String,
-    /// Ecken [x, z], oder Mitte und Größe
     #[serde(default)]
     pub points: Vec<[f32; 2]>,
     #[serde(default)]
     pub pos: Vec3,
     #[serde(default)]
     pub size: Vec3,
-    /// Kosten je Meter. 0 = gesperrt
     pub cost: f32,
 }
 impl PatchDesc {
@@ -151,13 +129,11 @@ impl PatchDesc {
         if h > 0.0 { (self.pos.y - h, self.pos.y + h) } else { (f32::MIN, f32::MAX) }
     }
 }
-/// `[[nav.link]]`: Verbindung, die niemand geht: Leiter, Seil, Sprung
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct HopDesc {
     pub from: Vec3,
     pub to: Vec3,
-    /// "ladder" oder "jump"
     pub kind: String,
     #[serde(default = "yes")]
     pub both: bool,
@@ -165,7 +141,6 @@ pub struct HopDesc {
 fn yes() -> bool {
     true
 }
-/// `[nav.air]`: Luftraum für alles, was fliegt
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct AirSpace {

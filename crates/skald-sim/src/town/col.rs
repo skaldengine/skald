@@ -1,45 +1,33 @@
-//! Feste Spalten der drei Tabellen einer Stadt und was in ihnen steht.
 use crate::table::{Column, OWN, Table, Type};
 
 pub const PEOPLE: usize = 1;
 pub const HOUSES: usize = 2;
 pub const CARTS: usize = 3;
 
-/// Für alle, die unterwegs sein können, an derselben Stelle: das Haus, in dem sie sind oder zu dem sie gehen
 pub const PLACE: usize = OWN;
-/// Schritt, in dem etwas geschieht
 pub const UNTIL: usize = OWN + 1;
-/// Kante plus eins. 0 = in einem Haus, [`DIRECT`] = ohne Straße quer hinüber
 pub const EDGE: usize = OWN + 2;
 pub const FROM: usize = OWN + 3;
 pub const TO: usize = OWN + 4;
-/// Schritt, in dem dieses Stück Weg begann
 pub const SINCE: usize = OWN + 5;
 pub const PREV: usize = OWN + 6;
 pub const NEXT: usize = OWN + 7;
 pub const DIRECT: u32 = u32::MAX;
-/// Das Haus, aus dem dieser Weg kam
 pub const OUT: usize = OWN + 8;
 const TRAVEL: usize = OWN + 9;
 
-/// Menschen
 pub const HOME: usize = TRAVEL;
 pub const JOB: usize = TRAVEL + 1;
 pub const DOING: usize = TRAVEL + 2;
-/// Bedürfnis, um das es geht, plus eins
 pub const WHY: usize = TRAVEL + 3;
-/// Bis zu diesem Schritt am Ziel bleiben
 pub const STAY: usize = TRAVEL + 4;
-/// Schritt der Ankunft, für den Lohn
 pub const CAME: usize = TRAVEL + 5;
 pub const MONEY: usize = TRAVEL + 6;
 pub const MOOD: usize = TRAVEL + 7;
 pub const SICK: usize = TRAVEL + 8;
 pub const SICK_UNTIL: usize = TRAVEL + 9;
 pub const IMMUNE: usize = TRAVEL + 10;
-/// Tage ohne etwas, ohne das man stirbt
 pub const STARVED: usize = TRAVEL + 11;
-/// Zufällige Zahl fürs Leben: Aussehen, Straßenseite, Eigenheiten
 pub const LUCK: usize = TRAVEL + 12;
 pub const NEEDS: usize = TRAVEL + 13;
 
@@ -54,9 +42,7 @@ pub const STROLLS: u32 = 7;
 pub const FIGHTS: u32 = 8;
 const DOINGS: [&str; 9] = ["home", "work", "sleep", "visit", "shop", "ill", "learn", "stroll", "fire"];
 
-/// Häuser
 pub const KIND: usize = OWN;
-/// Stück Straße plus eins
 pub const SEG: usize = OWN + 1;
 pub const AT: usize = OWN + 2;
 pub const CASH: usize = OWN + 3;
@@ -68,29 +54,20 @@ pub const VISITORS: usize = OWN + 8;
 pub const BURNING: usize = OWN + 9;
 pub const DAMAGE: usize = OWN + 10;
 pub const VALUE: usize = OWN + 11;
-/// Rezept plus eins
 pub const RECIPE: usize = OWN + 12;
-/// Anteil der möglichen Arbeit, der geschafft wird
 pub const BUSY: usize = OWN + 13;
-/// Tage, an denen kein Geld da war
 pub const BROKE: usize = OWN + 14;
-/// So viele Leute möchte das Haus beschäftigen
 pub const WANTS: usize = OWN + 15;
 pub const LOOK: usize = OWN + 16;
-/// Bis zu diesem Schritt ist schon jemand einkaufen
 pub const SHOPPER: usize = OWN + 17;
-/// 1 = von selbst in einer Zone entstanden
 pub const GROWN: usize = OWN + 18;
-/// Leute auf dem Weg zu einem Besuch hierher
 pub const COMING: usize = OWN + 19;
 pub const STOCK: usize = OWN + 20;
 
-/// Karren
 pub const OWNER: usize = TRAVEL;
 pub const TASK: usize = TRAVEL + 1;
 pub const SELLER: usize = TRAVEL + 2;
 pub const BUYER: usize = TRAVEL + 3;
-/// Ware plus eins
 pub const GOOD: usize = TRAVEL + 4;
 pub const AMOUNT: usize = TRAVEL + 5;
 pub const IDLE: u32 = 0;

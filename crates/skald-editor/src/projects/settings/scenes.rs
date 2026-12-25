@@ -1,4 +1,3 @@
-//! Alle Szenen des Spiels: wo es beginnt, öffnen, umbenennen, kopieren, löschen.
 use super::{FILE, choice, note};
 use crate::{
     data::row,
@@ -85,7 +84,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &[String]) {
         }
     });
 }
-/// Name der ersten Szene
 pub fn first(cx: &Cx) -> String {
     let p = &cx.ed.docs.p;
     let v = p.root(FILE).and_then(|r| p.get(r, "start"));

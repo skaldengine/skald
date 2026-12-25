@@ -35,7 +35,6 @@ fn both_sides_of_a_join() {
     let list = [1, 2, 3];
     let (a, b) = join(|| list.len(), || list.iter().sum::<i32>());
     assert_eq!((a, b), (3, 6));
-    // Auch, wenn alle Helfer beschäftigt sind
     let n = join(|| (0..200).map(|k| join(|| k, || k).1).sum::<i32>(), || std::thread::sleep(Duration::from_millis(3)));
     assert_eq!(n.0, 199 * 100);
 }
@@ -46,7 +45,6 @@ fn a_crash_reaches_the_caller() {
         assert!(r.is_err());
     }
     assert!(catch_unwind(|| join(|| (), || panic!("side"))).is_err());
-    // Danach geht es weiter
     each(64, 1, |_| {});
 }
 #[test]

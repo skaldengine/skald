@@ -1,5 +1,3 @@
-//! Umrisse von Strecken und Landschaften: Ränder einer Straße, Aufstellung, Lauf eines Flusses, Gegenden. Sie kommen aus
-//! dem Text und sind deshalb schon beim Ziehen richtig, auch wenn die Welt erst danach nachkommt.
 mod land;
 mod rows;
 mod track;
@@ -16,10 +14,8 @@ use skald_drive::track::Road;
 use skald_edit::{Info, Item};
 use std::sync::Arc;
 
-/// Linienzug in der Welt
 pub type Line = (Color32, Vec<Vec3>);
 
-/// Nur neu gerechnet, wenn sich Text, Auswahl oder Boden geändert haben
 #[derive(Default)]
 pub struct Ways {
     seen: Option<(u64, Vec<Item>, [usize; 2])>,
@@ -27,7 +23,6 @@ pub struct Ways {
     road: Option<Arc<Road>>,
 }
 impl Ways {
-    /// Die Strecke der Szene, solange eine ihrer Tabellen gewählt ist
     pub fn road(&self) -> Option<&Arc<Road>> {
         self.road.as_ref()
     }
@@ -46,7 +41,6 @@ impl Ways {
         self.seen = Some(now);
         self.lines.clear();
         if all.iter().any(beside::track) {
-            // Mitten im Tippen ist die Datei auch einmal falsch, dann gilt die letzte gute
             self.road = track::road(&cx.ed.docs, l.a, &w).map(Arc::new).or(self.road.take());
         } else {
             self.road = None;
@@ -66,12 +60,10 @@ impl Ways {
         }
     }
 }
-/// Straße der Szene, wie sie gerade im Text steht
 pub fn street(cx: &Cx) -> Option<Road> {
     let l = cx.live.as_ref()?;
     track::road(&cx.ed.docs, l.a, &l.game.world.borrow())
 }
-/// Ein Strich auf dem Boden, fein genug, dass er ihm folgt
 fn trail(w: &World, pts: &[Vec3]) -> Vec<Vec3> {
     let mut out = vec![];
     for (k, s) in pts.windows(2).enumerate() {

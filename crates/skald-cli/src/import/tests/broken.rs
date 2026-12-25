@@ -1,7 +1,5 @@
-//! Kaputte und bösartige Dateien: Es kommt ein Modell heraus oder ein Satz, nie ein Absturz.
 use super::*;
 
-/// Ein Quadrat mit Farben, Bild, Knochen und Formziel
 fn all() -> (Value, Vec<u8>) {
     let mut g = Glb::default();
     let mut p = quad(&mut g, true);
@@ -23,7 +21,6 @@ fn all() -> (Value, Vec<u8>) {
         "nodes": [{"mesh": 0, "skin": 0}, {"name": "root", "scale": [2, 2, 2], "children": [2]}, {"name": "tip"}],
         "scenes": [{"nodes": [0, 1]}],
     }));
-    // Kopf 12, dann Länge und Art vor jedem Block
     let n = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize;
     (serde_json::from_slice(&b[20..20 + n]).unwrap(), b[28 + n..].to_vec())
 }
@@ -38,7 +35,6 @@ fn pack(j: &Value, bin: &[u8]) -> Vec<u8> {
     }
     b
 }
-/// Was herauskommt, muss das Spiel lesen können
 fn try_it(b: &[u8], what: &str) {
     for o in [opts(), Opts { rigid: true, ..opts() }, Opts { masks: true, ..opts() }] {
         let Ok(i) = load(b, &o) else { continue };

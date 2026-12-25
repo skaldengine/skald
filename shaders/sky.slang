@@ -1,20 +1,16 @@
-// Himmel: Dämmerung, Wolken, Nordlicht, Sterne oder ein fotografierter Himmel.
 #pragma once
 #include "math.slang"
 #include "noise.slang"
 
-/// Himmel aus der Karte (Zylinderprojektion), mip = Unschärfe
 float3 sky_map(Frame* f, float3 d, float mip) {
     float2 uv = float2(azimuth(d) / (2 * PI) + .5, saturate(acos(clamp(d.y, -1, 1)) / PI));
     return T2[f->sky_tex].SampleLevel(S_REPEAT, uv, mip).rgb;
 }
-/// Fotografierter Himmel
 float3 sky_photo(Frame* f, float3 d, float mip) {
     float2 uv =
         float2(azimuth(d) / (2 * PI) + .5 + f->sky_turn, clamp(acos(clamp(d.y, -1, 1)) / PI, .0005, .9995));
     return T2[f->sky_img].SampleLevel(S_REPEAT, uv, mip).rgb * f->sky_intensity;
 }
-/// Dämmerung und Hof um die Sonne, aus den Farben in [env]
 float3 sky_paint(Frame* f, float3 d) {
     float h = saturate(d.y), g = pow(1 - h, 4.5);
     float3 c = lerp(f->sky_zenith, f->sky_horizon, g);
@@ -22,18 +18,15 @@ float3 sky_paint(Frame* f, float3 d) {
     c += f->sun_color * (.012 * pow(s, 8) + .035 * pow(s, 64)) * (1 - f->moon * .8);
     return c * f->sky_intensity;
 }
-/// Himmel ohne Einzelheiten, für Umgebungslicht
 float3 sky_base(Frame* f, float3 d) {
     if (f->sky_img != NONE || (f->air->on & (AIR_SKY | AIR_CLOUDS)) != 0) return sky_map(f, d, 3.5);
     return sky_paint(f, d);
 }
-/// Himmel mit allem. stars: auch Sterne und Sonnenscheibe, nur für den direkten Blick
 float3 sky_full(Frame* f, float3 d, bool stars) {
     if (!stars && (f->air->on & AIR_SKY) != 0) return sky_map(f, d, 0);
     if (f->sky_img != NONE) {
         float3 c = sky_photo(f, d, stars ? 0 : 2);
         float s = saturate(dot(d, f->sun_dir));
-        // Das Foto schneidet die Sonne ab: Scheibe und Hof kommen aus ihrer wahren Helligkeit dazu
         if (stars && f->moon < .5)
             c += f->sun_color * f->sun_disc
                 * (6 * smoothstep(.99994, .99998, s) + .50 * pow(s, 6000) + .11 * pow(s, 700) + .030 * pow(s, 60));
@@ -43,7 +36,6 @@ float3 sky_full(Frame* f, float3 d, bool stars) {
     if (d.y > .01) {
         float2 p = d.xz / (d.y + .12);
         float t = f->time;
-        // Nordlicht: mehrere gestaffelte Vorhänge
         if (f->aurora > 0) {
             float3 au = 0;
             [unroll] for (int i = 0; i < 10; i++) {

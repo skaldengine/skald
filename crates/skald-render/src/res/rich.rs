@@ -1,6 +1,3 @@
-//! Welcher Durchgang rechnet die Materialien? Lack, `fabric`, `groom`, `skin` und weitere Lagen kennt nur der größere,
-//! siehe `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
-//! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt, und dann nur für dessen Bildpunkte.
 use super::{Once, Resources, flags, looks, own::OWN};
 use crate::{
     Instance, View,
@@ -8,35 +5,28 @@ use crate::{
 };
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Welche Netze solche Materialien tragen
 #[derive(Default)]
 pub(super) struct Rich {
-    /// Stand der Materialien und Netze, für den es gilt
     at: Option<(u32, u64)>,
     meshes: Vec<bool>,
 }
 const LARGE: u32 = flags::PAINT | flags::FABRIC | flags::GROOM;
-/// Glas zeichnet ein eigener Durchgang, und was ein Shader des Spiels ausrechnet, ebenso
 pub(super) fn needs(m: &MaterialGpu) -> bool {
     m.flags & (flags::GLASS | OWN) == 0 && (m.flags & flags::PLAIN != 0 || large(m))
 }
-/// Auch der Durchgang mit den Shadern des Spiels hat eine kleine Fassung. Ohne Lagen kommt sie aus
 pub(super) fn needs_own(m: &MaterialGpu) -> bool {
     m.flags & (flags::GLASS | OWN) == OWN && large(m)
 }
 fn large(m: &MaterialGpu) -> bool {
     m.stack_n > 0 || m.flags & LARGE != 0 || deep(m) || pored(m)
 }
-/// Dasselbe für den Shader
 pub(super) fn mark(m: &mut MaterialGpu) {
     m.flags = m.flags & !flags::RICH | if needs(m) { flags::RICH } else { 0 };
 }
-/// Tiefe in einer Textur, die ohne UV auf dem Modell liegt. Auf Gelände und mit UV kann sie auch der kleine Durchgang
 fn deep(m: &MaterialGpu) -> bool {
     let on = |l: &LayerGpu, uv: u32| l.pom > 0.0 && m.flags & uv == 0;
     m.flags & flags::TERRAIN == 0 && (on(&m.a, flags::UV_A) || m.flags & flags::SECOND != 0 && on(&m.b, flags::UV_B))
 }
-/// Haut mit `skin`
 fn pored(m: &MaterialGpu) -> bool {
     m.flags & flags::SKIN != 0 && m.glass.ragged > 0.0
 }
@@ -56,7 +46,6 @@ impl Resources {
         if fields.chain(plants).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
             return true;
         }
-        // Umgefärbtes trägt andere Materialien als sein Netz, Gleiches wird nur einmal gefragt
         let mut asked = Once::default();
         let mut one = |i: u32, paint: &Option<Arc<BTreeMap<String, String>>>| match paint {
             None => mesh(i),

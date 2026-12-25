@@ -2,10 +2,8 @@
 use rayon::prelude::*;
 use std::f32::consts::PI;
 
-/// Vier Kanäle, jeder mit eigenem Gewicht
 pub type V = [f32; 4];
 
-/// Erst waagrecht mit `x`, dann senkrecht mit `y` falten. Der Rand wiederholt sich.
 pub fn conv(src: &[V], w: usize, x: &[V], y: &[V]) -> Vec<V> {
     let (h, r) = (src.len() / w, (x.len() / 2) as isize);
     let mut mid = vec![V::default(); src.len()];
@@ -29,9 +27,7 @@ pub fn conv(src: &[V], w: usize, x: &[V], y: &[V]) -> Vec<V> {
     out
 }
 
-/// Helligkeit, Rot-Grün und in zwei Teilen Blau-Gelb: So fein sieht das Auge jeden Kanal
 pub fn eye(ppd: f32) -> Vec<V> {
-    // Breite und bei Blau-Gelb Stärke der Glocken
     const B: V = [0.0047, 0.0053, 0.04, 0.025];
     const A: V = [1.0, 1.0, 34.1, 13.5];
     let r = (3.0 * (0.04 / (2.0 * PI * PI)).sqrt() * ppd).ceil() as i32;
@@ -47,7 +43,6 @@ pub fn eye(ppd: f32) -> Vec<V> {
     k
 }
 
-/// Waagrecht und senkrecht: Steigung und Krümmung in x, danach dasselbe in y
 pub fn edges(ppd: f32) -> (Vec<V>, Vec<V>) {
     let s = 0.5 * 0.082 * ppd;
     let r = (3.0 * s).ceil() as i32;
@@ -58,7 +53,6 @@ pub fn edges(ppd: f32) -> (Vec<V>, Vec<V>) {
             [g, -x * g, (x * x / (s * s) - 1.0) * g]
         })
         .collect();
-    // Glocke zählt zusammen 1, die Ableitungen auf jeder Seite der Null
     let sum = |c: usize, up: bool| k.iter().map(|v| v[c]).filter(|v| (*v > 0.0) == up).sum::<f32>().abs();
     let (all, d, dd) = (sum(0, true), [sum(1, false), sum(1, true)], [sum(2, false), sum(2, true)]);
     k.iter_mut().for_each(|v| {

@@ -1,10 +1,6 @@
-//! Suchen nach dem Aussehen: Farbe, Helligkeit und Umriss eines Vorschaubilds als ein paar Zahlen, die sich
-//! vergleichen lassen.
 use egui::ColorImage;
 
-/// Felder je Kante
 const N: usize = 4;
-/// Je Feld Helligkeit, zwei Farbachsen und wie viel davon bedeckt ist
 pub type Look = [[f32; 4]; N * N];
 
 pub fn of(i: &ColorImage) -> Look {
@@ -13,7 +9,6 @@ pub fn of(i: &ColorImage) -> Look {
     for (k, p) in i.pixels().iter().enumerate() {
         let f = (k / w * N / h.max(1)).min(N - 1) * N + (k % w * N / w).min(N - 1);
         let [r, g, b, a] = p.to_array().map(|c| c as f32 / 255.0);
-        // Farben liegen schon mit ihrer Deckung malgenommen vor
         let l = 0.3 * r + 0.59 * g + 0.11 * b;
         for (s, v) in sum[f].iter_mut().zip([l, r - g, 0.5 * (r + g) - b, a]) {
             *s += v;
@@ -29,7 +24,6 @@ pub fn of(i: &ColorImage) -> Look {
     }
     sum
 }
-/// 0 = gleich. Ein Feld ohne etwas darin hat keine Farbe, die stören könnte
 pub fn distance(a: &Look, b: &Look) -> f32 {
     let one = |(a, b): (&[f32; 4], &[f32; 4])| {
         let both = a[3].min(b[3]);

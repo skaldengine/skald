@@ -1,6 +1,3 @@
-//! Zum Bauen der Vorlagen, ohne das ganze Programm:
-//!   cargo run --release -p skald-start --example start -- <Art> <Ordner>
-//! schreibt ein Spiel. Mit `assets` als drittem Wort nur Modelle, Oberflächen und Klänge.
 use anyhow::{Context, Result};
 use std::path::PathBuf;
 

@@ -1,4 +1,3 @@
-//! Ecken des Modells an das Rechennetz hängen.
 use super::{
     Knot, Thread,
     knots::{Grid, bary, place},
@@ -36,7 +35,6 @@ pub(super) fn threads(m: &Figure, of: impl Fn(u32) -> bool, knots: &[Knot], tris
                 (p.distance_squared(c[0] * w[0] + c[1] * w[1] + c[2] * w[2]), k, w, t)
             };
             let best = grid.near(p).map(on).min_by(|a, b| a.0.total_cmp(&b.0));
-            // Ein Zipfel ohne eigenes Dreieck hängt am nächsten überhaupt
             let (_, k, w, tri) =
                 best.unwrap_or_else(|| (0..tris.len() as u32).map(on).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap());
             let q = w.map(|x| (x * 255.0).round() as u8);

@@ -1,5 +1,3 @@
--- Eine Truhe: links ihr Inhalt, rechts die eigene Tasche. Bestätigen legt alles davon hinüber, menu_more
--- fragt, wie viele.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local goods = require("skald/bag/pieces")
@@ -25,7 +23,6 @@ local function side(box, title, pack, there)
             more = function()
                 P.amount(e.name, e.count, function(n) act.ask("move", box, e.id, sign * n) end, nil, 1)
             end,
-            -- Alles heraus
             other = if there
                 then function()
                     for _, x in out do
@@ -47,7 +44,6 @@ function X.title(id)
     local d = bag.rules.box[id]
     return tr("box." .. id .. ".title", nil, if d and d.title ~= "" then d.title else "Chest")
 end
--- Geht sie auf? Sonst der Satz, warum nicht
 function X.shut(id)
     local d = bag.rules.box[id]
     if not d or not d.when or logic.check(d.when, "bag.toml, box '" .. id .. "'") then return nil end
