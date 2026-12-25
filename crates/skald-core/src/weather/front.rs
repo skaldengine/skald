@@ -1,44 +1,34 @@
-//! Die Wolkenfront am ganzen Himmel. Sie zieht auch dann ohne Sprung weiter, wenn mitten im Übergang ein anderes Wetter
-//! gewünscht wird: Vor ihr bleibt alles, wie es war, hinter ihr verwandeln sich die Wolken in die neuen.
-use super::Lage;
+use super::Outlook;
 use glam::Vec4;
 use skald_scene::weather::smooth;
 
-/// Halbe Breite der Front in Metern
 pub const WIDTH: f32 = 2600.0;
-/// Hier beginnt und endet ihr Weg. Dahinter verschwinden Wolken im Dunst
 const FAR: f32 = 60_000.0;
-/// So schnell ist sie nah der Kamera: Meter je halbem Übergang, vorher und nachher
 const NEAR: [f32; 2] = [15_000.0, 26_000.0];
 
 #[derive(Clone, Copy, Default)]
 pub struct Clouds {
     before: Vec4,
-    /// Hinter der Front, als zuletzt ein Wetter begann. Von da werden sie zu denen der Lage, die kommt
     behind: Vec4,
-    /// So weit war die Front damals schon, 0 bis 1
     start: f32,
 }
 impl Clouds {
-    /// Überall dasselbe
-    pub fn new(l: &Lage) -> Self {
+    pub fn new(l: &Outlook) -> Self {
         let all = l.clouds_gpu().into();
         Self { before: all, behind: all, start: 0.0 }
     }
-    fn go(&self, to: &Lage, mix: f32) -> (Vec4, f32) {
+    fn go(&self, to: &Outlook, mix: f32) -> (Vec4, f32) {
         let behind = self.behind.lerp(to.clouds_gpu().into(), smooth(0.25, 0.85, mix));
         (behind, self.start + (1.0 - self.start) * mix)
     }
-    /// Statt `old`, das bis `mix` gekommen ist, kommt jetzt `new`
-    pub fn turn(&mut self, old: &Lage, new: &Lage, mix: f32) {
+    pub fn turn(&mut self, old: &Outlook, new: &Outlook, mix: f32) {
         if mix >= 1.0 {
             *self = Self { before: old.clouds_gpu().into(), behind: new.clouds_gpu().into(), start: 0.0 };
         } else {
             (self.behind, self.start) = self.go(old, mix);
         }
     }
-    /// Wolken vor und hinter der Front, und wie weit sie an der Kamera vorbei ist, in Metern
-    pub fn at(&self, to: &Lage, mix: f32) -> (Vec4, Vec4, f32) {
+    pub fn at(&self, to: &Outlook, mix: f32) -> (Vec4, Vec4, f32) {
         let (behind, way) = self.go(to, mix);
         let u = way * 2.0 - 1.0;
         let near = NEAR[(u > 0.0) as usize];
@@ -49,8 +39,8 @@ impl Clouds {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn sky(clouds: f32) -> Lage {
-        Lage { clouds, ..Lage::default() }
+    fn sky(clouds: f32) -> Outlook {
+        Outlook { clouds, ..Outlook::default() }
     }
     #[test]
     fn a_new_wish_does_not_change_the_sky_at_once() {

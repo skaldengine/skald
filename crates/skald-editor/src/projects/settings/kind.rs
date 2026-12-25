@@ -1,5 +1,3 @@
-//! Was für ein Spiel das ist. Die Engine kennt keine Spielart, `skald new --kind` ist nur ein Anfang. Hier steht, was
-//! aus den Dateien folgt, und welche Teile dazukommen können.
 use super::{note, scenes};
 use crate::{
     data::row,
@@ -8,21 +6,16 @@ use crate::{
 };
 use egui::{Label, RichText, Ui};
 
-/// Wohin ein Klick auf einen Teil führt, den das Spiel hat
 enum To {
     Panel(&'static str),
-    /// Keys and options, `true`: die Optionen
     Player(bool),
-    /// Der Bereich „Files“ mit der ersten Datei
     File,
 }
 struct Block {
     icon: &'static str,
     title: &'static str,
-    /// Eine davon reicht. Ein `/` am Ende: ein Ordner
     files: &'static [&'static str],
     to: To,
-    /// Seite der Anleitung für den, der ihn noch nicht hat
     page: &'static str,
 }
 const BLOCKS: [Block; 6] = [
@@ -70,7 +63,6 @@ const BLOCKS: [Block; 6] = [
     },
 ];
 
-/// Zuletzt gelesen
 #[derive(Default)]
 pub struct Made {
     flat: bool,
@@ -116,7 +108,6 @@ fn open(cx: &mut Cx, b: &Block) {
         }
     }
 }
-/// Eine Szene mit `[canvas]` ist flach
 fn flat(scene: &str) -> bool {
     scene.lines().any(|l| l.trim_start().starts_with("[canvas]"))
 }
@@ -131,7 +122,6 @@ mod tests {
         let m = Made { flat: true, has: [false; BLOCKS.len()] };
         assert_eq!(m.sentence(), "A 2D game for one computer");
     }
-    /// Jeder Teil führt irgendwohin
     #[test]
     fn every_part_has_a_panel_and_a_page() {
         for b in &BLOCKS {

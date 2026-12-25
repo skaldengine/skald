@@ -1,5 +1,3 @@
--- Tagebuch über dem Spiel: Aufgaben, Tasche, Herstellen, Fähigkeiten, Karte, Wissen, Erfolge, Gesagtes.
--- J.open("quests"), J.close(). Zeigt nur Seiten, zu denen das Spiel etwas hat, Q und E oder LB und RB blättern.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local Q = require("skald/quests")
@@ -9,7 +7,6 @@ local GOLD, DIM = C.accent, C.dim
 local chosen = {}
 
 local function line(text, style, more) return U.text(text, style, more) end
--- Liste links, Einzelheiten rechts
 local function book(rows, detail)
     rows.w, rows.h, rows.gap = 430, 600, 4
     detail.w, detail.h, detail.gap = "grow", 600, 14
@@ -95,8 +92,6 @@ function J.pages.codex()
     if now.picture then table.insert(d, 1, U.image({ image = now.picture, h = 280 })) end
     return book(rows, d)
 end
--- Ohne maps/<szene>.toml: J.map({ picture = "map_camp", from = { x, z }, to = { x, z }, who = held }), Bild aus
--- ui/, die Ecken links oben und rechts unten
 function J.map(m)
     local map = require("skald/map")
     local old = J.maps[world.scene]
@@ -118,7 +113,6 @@ function J.pages.history()
 end
 
 local function any(kind) return function() return #_story(kind) > 0 end end
--- Seiten: Name, Überschrift, gibt es sie hier? Ein Spiel darf eigene anhängen, ihr Inhalt steht in J.pages[name]
 J.tabs = {
     { "quests", function() return tr("ui.page_quests", nil, "Quests") end },
     { "bag", function() return tr("ui.page_bag", nil, "Belongings") end, any("item") },
@@ -136,7 +130,6 @@ J.tabs = {
     { "feats", function() return tr("ui.page_feats", nil, "Achievements") end, any("feat") },
     { "history", function() return tr("ui.page_history", nil, "Conversations") end },
 }
--- Welche es gibt, ändert sich nicht, solange die Seite offen ist
 local open = {}
 local function turn(by)
     for i, t in open do
@@ -154,7 +147,6 @@ local FEET = {
     map = function() return require("skald/map/page").foot() end,
 }
 local function build()
-    -- Links und rechts wechseln die Seite, wo daneben kein Knopf liegt
     local head = { gap = 6, align = "center" }
     for _, t in open do
         local on = t[1] == J.page

@@ -1,4 +1,3 @@
-//! Bewegungen als TOML: `clips/<name>.toml` für das Bauteil `clip`, und die Zeile, mit der ein Ding es bekommt.
 use super::{
     keys::Key,
     moves::Track,
@@ -10,7 +9,6 @@ use std::{
     fmt::Write,
 };
 
-/// Alle Bewegungen einer Datei
 pub fn file(tracks: &[Track]) -> String {
     let mut s = String::from(
         "# How things move, for parts.clip. A row is a time in seconds and how far the thing is from its place then:\n\
@@ -32,7 +30,6 @@ pub fn file(tracks: &[Track]) -> String {
     }
     s
 }
-/// Eine Größe über die Zeit. Sie fehlt, wenn sie immer die vom Platz in der Szene ist
 fn list(s: &mut String, name: &str, keys: &[Key], text: impl Fn(&Key) -> String, usual: impl Fn(&Key) -> bool) {
     if keys.iter().all(usual) {
         return;
@@ -40,7 +37,6 @@ fn list(s: &mut String, name: &str, keys: &[Key], text: impl Fn(&Key) -> String,
     let rows: Vec<(f32, String)> = keys.iter().map(|k| (k.t, text(k))).collect();
     let _ = writeln!(s, "{name} = [");
     for (i, (t, row)) in rows.iter().enumerate() {
-        // Was vorher und nachher gleich ist, muss nicht dastehen
         let same = |k: Option<usize>| k.and_then(|k| rows.get(k)).is_none_or(|r| r.1 == *row);
         if i == 0 || !(same(Some(i - 1)) && same(Some(i + 1))) {
             let _ = writeln!(s, "  {}, {row},", digits(*t, 4));
@@ -49,7 +45,6 @@ fn list(s: &mut String, name: &str, keys: &[Key], text: impl Fn(&Key) -> String,
     *s += "]\n";
 }
 
-/// Was man aufmacht, statt dass es von selbst losgeht
 fn opens(name: &str) -> bool {
     let part = |w: &str| {
         let any =
@@ -59,15 +54,12 @@ fn opens(name: &str) -> bool {
     let mut words = name.split('_').map(|w| w.trim_end_matches(|c: char| c.is_ascii_digit()));
     words.any(|w| part(w) || ["lid", "chest", "flap"].contains(&w))
 }
-/// Je Ding die Zeile `parts.clip`. `file`: Name der Datei in `clips/`. Dazu, wie viele auf jemanden warten
 pub fn parts(file: &str, tracks: &[Track]) -> (HashMap<String, String>, usize) {
     let mut by: BTreeMap<&str, Vec<&Track>> = BTreeMap::new();
     tracks.iter().for_each(|t| by.entry(&t.thing).or_default().push(t));
     let first = |all: &[&Track]| -> usize { all.iter().position(|t| t.round).unwrap_or(0) };
-    // Der Name der Datei steht vor jedem Ding und sagt nichts darüber
     let all = file.rsplit('/').next().unwrap_or_default();
     let door = |t: &Track| opens(t.thing.strip_prefix(all).unwrap_or(&t.thing)) || opens(&t.clip);
-    // Was zusammenhängt, geht mit einem Griff auf: Alle anderen folgen dem ersten
     let mut lead: HashMap<(usize, &str), &str> = HashMap::new();
     for t in tracks {
         let all = &by[t.thing.as_str()];
@@ -95,9 +87,7 @@ pub fn parts(file: &str, tracks: &[Track]) -> (HashMap<String, String>, usize) {
     (out, lead.len())
 }
 
-/// Flug einer Kamera als `cutscenes/<name>.toml`. `pos`, `dir`, `up`: ihre Lage in der Szene
 pub fn flight(t: &Track, pos: Vec3, dir: Vec3, up: Vec3, fov: f32) -> String {
-    // Zwischen den Punkten liegt eine weiche Kurve. Gleich weit auseinander schwingt sie nicht über
     let n = ((t.secs / STEP).ceil() as usize).clamp(1, 5000);
     let mut s = String::from(
         "# The camera of the imported file, see skald docs cutscenes\nbars = false\n\n[[shot]]\nkey = [\n",
@@ -119,7 +109,6 @@ pub fn flight(t: &Track, pos: Vec3, dir: Vec3, up: Vec3, fov: f32) -> String {
     }
     s + "]\n"
 }
-/// Sekunden zwischen zwei Punkten eines Flugs
 const STEP: f32 = 0.2;
 
 #[cfg(test)]
@@ -168,7 +157,6 @@ mod tests {
         let v: toml::Table = flight(&t, Vec3::Y, Vec3::NEG_Z, Vec3::Y, 40.0).parse().unwrap();
         let k = v["shot"][0]["key"].as_array().unwrap();
         assert_eq!(k.len(), 11);
-        // Nach rechts gekippt, wie `cam.roll` es zählt: um die Blickrichtung
         assert!((k[10]["roll"].as_float().unwrap() - 28.65).abs() < 0.1, "{}", k[10]["roll"]);
         assert_eq!(k[10]["pos"][0].as_integer(), Some(1));
     }

@@ -1,15 +1,12 @@
-//! Umrisse von Buchstaben und Zeichen als gerade Stücke, dazu das Abstandsfeld daraus.
 use glam::Vec2;
 use skrifa::PathSink;
 
-/// Umriss in Punkten des Bogens, y nach oben
 #[derive(Default, Clone)]
 pub struct Outline {
     segs: Vec<[Vec2; 2]>,
     first: Vec2,
     at: Vec2,
 }
-/// Abstandsfeld: 0.5 auf der Kante, innen heller. `x`, `y`: linke obere Ecke zum Ursprung des Buchstabens, y nach oben
 pub struct Field {
     pub w: u32,
     pub h: u32,
@@ -51,7 +48,6 @@ impl Outline {
     pub fn points(&self) -> impl Iterator<Item = Vec2> {
         self.segs.iter().flatten().copied()
     }
-    /// Kurve in so viele Stücke teilen, dass keines mehr als ein Vierzigstel Punkt danebenliegt
     fn bend(&mut self, off: f32, f: impl Fn(f32) -> Vec2) {
         let n = (off * 10.0).sqrt().ceil().clamp(1.0, 24.0) as u32;
         for i in 1..=n {
@@ -59,11 +55,9 @@ impl Outline {
             self.line_to(p.x, p.y);
         }
     }
-    /// Umlaufzahl eines Punktes, 0 = außen
     fn winding(&self, p: Vec2) -> i32 {
         self.segs.iter().map(|s| cross(s, p.y).filter(|(x, _)| *x > p.x).map_or(0, |c| c.1)).sum()
     }
-    /// Kanten im Inneren, wo sich zwei Teile überlappen, gehören nicht zum Rand
     fn rim(&self) -> Vec<[Vec2; 2]> {
         let inside = |s: &[Vec2; 2]| {
             let (m, n) = ((s[0] + s[1]) * 0.5, (s[1] - s[0]).perp().normalize_or_zero() * 0.02);
@@ -71,7 +65,6 @@ impl Outline {
         };
         self.pieces().into_iter().filter(|s| !inside(s)).collect()
     }
-    /// Kanten dort geteilt, wo sie andere kreuzen. Teile, die sich überlappen, haben vor allem veränderliche Schriften
     fn pieces(&self) -> Vec<[Vec2; 2]> {
         let mut out = Vec::with_capacity(self.segs.len());
         let mut at = vec![];
@@ -90,7 +83,6 @@ impl Outline {
         out.retain(|s| s[0].distance_squared(s[1]) > 1e-8);
         out
     }
-    /// Abstandsfeld mit `reach` Punkten Reichweite nach innen und außen. Leeres ergibt `None`
     pub fn field(mut self, reach: f32) -> Option<Field> {
         self.close();
         if self.segs.is_empty() {
@@ -132,7 +124,6 @@ impl Outline {
         Some(Field { w: w as u32, h: h as u32, x, y, px })
     }
 }
-/// Anteil auf `s`, bei dem `o` es schneidet
 fn crossing(s: &[Vec2; 2], o: &[Vec2; 2]) -> Option<f32> {
     let (lo, hi) = (s[0].min(s[1]), s[0].max(s[1]));
     if o[0].min(o[1]).cmpgt(hi).any() || o[0].max(o[1]).cmplt(lo).any() {
@@ -146,7 +137,6 @@ fn crossing(s: &[Vec2; 2], o: &[Vec2; 2]) -> Option<f32> {
     let (t, u) = (c.perp_dot(e) / n, c.perp_dot(d) / n);
     ((1e-4..=0.9999).contains(&t) && (0.0..=1.0).contains(&u)).then_some(t)
 }
-/// Wo ein Stück die Höhe `y` kreuzt, und in welcher Richtung
 fn cross(s: &[Vec2; 2], y: f32) -> Option<(f32, i32)> {
     let [a, b] = *s;
     let up = a.y <= y && b.y > y;
@@ -169,7 +159,6 @@ mod tests {
         let f = o.field(4.0).unwrap();
         assert_eq!((f.w, f.h, f.x, f.y), (28, 28, -4.0, 24.0));
         let at = |x: usize, y: usize| f.px[y * 28 + x];
-        // Ein halber Punkt außerhalb und innerhalb der linken Kante
         assert!((at(3, 14) as f32 - 127.5 + 16.0).abs() < 1.0, "{}", at(3, 14));
         assert!((at(4, 14) as f32 - 127.5 - 16.0).abs() < 1.0, "{}", at(4, 14));
         assert_eq!((at(14, 14), at(0, 0)), (255, 0));
@@ -180,7 +169,6 @@ mod tests {
         square(&mut o, 0.0, 20.0);
         square(&mut o, 10.0, 30.0);
         let f = o.field(4.0).unwrap();
-        // Auf der Kante des zweiten Quadrats, tief im ersten
         let (x, y) = ((10.0 - f.x) as usize, (f.y - 15.0) as usize);
         assert_eq!(f.px[y * f.w as usize + x], 255);
     }

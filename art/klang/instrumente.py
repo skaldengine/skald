@@ -1,5 +1,3 @@
-"""Streicher, Horn, Chor, Leier und Trommeln"""
-
 import numpy as np
 
 from .waffen import metal, thump
@@ -18,7 +16,6 @@ def saws(f, s, det=0.004, v=5):
 
 
 def strings(f, s, a=0.35, r=0.6, bright=1.0):
-    """Tiefe Streicher: gestrichene Sägezähne mit Holzkörper"""
     y = saws(f, s + r, 0.006, 7)
     y = lp(y, min(f * 6 * bright + 500, 5200))
     y = y + bp(y, 230, 420) * 0.5 + bp(y, 900, 1400) * 0.25 + bp(noise(s + r), 1500, 4500) * 0.012
@@ -54,7 +51,6 @@ def choir(f, s, a=0.9, vowel=0):
 
 
 def pluck(f, s=1.6, b=0.5):
-    """Leier: gezupfte Saite nach Karplus-Strong"""
     p = int(SR / f)
     buf = lp(R.uniform(-1, 1, p * 4), 1500 + 5000 * b)[-p:]
     y = np.empty(n(s))

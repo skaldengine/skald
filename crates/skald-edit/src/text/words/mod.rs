@@ -1,5 +1,3 @@
-//! Jeder Text in Anführungszeichen und der Weg zu ihm: `[[prefab]] prefab = "house"` hat `prefab.prefab`,
-//! `world:load("mill")` hat `world:load`. Damit lässt sich erkennen, ob ein Wort eine Szene meint oder nur so heißt.
 mod code;
 mod table;
 
@@ -9,16 +7,12 @@ use std::ops::Range;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Word {
-    /// Stelle im Text, mit den Anführungszeichen
     pub at: Range<usize>,
     pub text: String,
-    /// Tabellen, Schlüssel und Aufrufe von außen nach innen. Der letzte steht unmittelbar davor
     pub path: Vec<String>,
-    /// Kein Wert, sondern ein Schlüssel. Er gehört nicht mit in `path`
     pub key: bool,
 }
 
-/// Alle Worte einer Datei. In Gesprächen und in Text, der in einem Text steckt, nur die, die genau `name` heißen
 pub fn words(file: &str, text: &str, name: &str) -> Result<Vec<Word>> {
     if is_toml(file) {
         table::words(text, name)
@@ -28,7 +22,6 @@ pub fn words(file: &str, text: &str, name: &str) -> Result<Vec<Word>> {
         Ok(quoted(text, 0, name))
     }
 }
-/// `"name"` und `'name'`, gleich worin sie stehen. `from` kommt zu jeder Stelle dazu
 fn quoted(text: &str, from: usize, name: &str) -> Vec<Word> {
     let mut out = vec![];
     for q in ['"', '\''] {
@@ -40,14 +33,12 @@ fn quoted(text: &str, from: usize, name: &str) -> Vec<Word> {
     out.sort_by_key(|w| w.at.start);
     out
 }
-/// Aufruf oder Schlüssel, der gleich vor einem Text steht: `world:load(`, `prefab = `
 fn before(t: &str) -> Option<String> {
     let t = t.trim_end().trim_end_matches(['(', '{', '=']).trim_end();
     let part = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.' | ':');
     let at = t.char_indices().rev().take_while(|c| part(c.1)).last()?.0;
     Some(t[at..].into())
 }
-/// Die ersten Zeilen eines Testspielers: `-- scene: mill`. Rückgabe: der Name darin, ohne Anführungszeichen
 pub fn bot_scene(text: &str) -> Option<(Range<usize>, &str)> {
     let mut at = 0;
     for l in text.split_inclusive('\n') {

@@ -17,7 +17,7 @@ base = "stand"
 upper = true
 key = [
   { t = 0.0 },
-  { t = 0.30, ease = "raus", hand_r = [0.34, 0.30, -0.16], blade = [0, 1, 0], elbow_r = 20 },
+  { t = 0.30, ease = "out", hand_r = [0.34, 0.30, -0.16], blade = [0, 1, 0], elbow_r = 20 },
   { t = 0.55, hand_r = [0.48, 0.28, -0.16] },
   { t = 0.80, hand_r = [0.32, 0.30, -0.16] },
   { t = 1.05, hand_r = [0.48, 0.28, -0.16] },
@@ -47,11 +47,11 @@ if input:pressed("use") then hero:play("wave") end
 base = "guard"
 key = [
   { t = 0.0 },
-  { t = 0.20, ease = "raus", hips_rot = [-46, -4, 0], hand_r = [0.40, -0.04, -0.02], blade = [0.55, 0.62, 0.55] },
-  { t = 0.32, ease = "rein", hips_rot = [10, -8, 0], hand_r = [0.02, -0.26, -0.50], blade = [-0.10, -0.10, -1.0], move = [0, 0.45] },
+  { t = 0.20, ease = "out", hips_rot = [-46, -4, 0], hand_r = [0.40, -0.04, -0.02], blade = [0.55, 0.62, 0.55] },
+  { t = 0.32, ease = "in", hips_rot = [10, -8, 0], hand_r = [0.02, -0.26, -0.50], blade = [-0.10, -0.10, -1.0], move = [0, 0.45] },
   { t = 0.92, hips_rot = [-24, -4, 0], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80] },
 ]
-event = [{ t = 0.24, name = "an" }, { t = 0.45, name = "aus" }, { t = 0.50, name = "frei" }]
+event = [{ t = 0.24, name = "on" }, { t = 0.45, name = "off" }, { t = 0.50, name = "free" }]
 ```
 
 | Key | Default | Meaning |
@@ -77,7 +77,7 @@ The character faces −z. x is right, y is up. All lengths are given for a perso
 | Key | Neutral | Meaning |
 |---|---|---|
 | `t` | | Seconds |
-| `ease` | `weich` | How to get here from the previous pose |
+| `ease` | `smooth` | How to get here from the previous pose |
 | `hips` | `[0, 0, 0]` | Shift of the hips |
 | `hips_rot`, `spine`, `chest`, `head` | `[0, 0, 0]` | Rotation in degrees: turn, bend, tilt |
 | `hand_l`, `hand_r` | `[∓0.26, −0.56, −0.04]` | Position of the hand, measured from the point between the shoulders |
@@ -93,11 +93,11 @@ The character faces −z. x is right, y is up. All lengths are given for a perso
 
 | `ease` | |
 |---|---|
-| `weich` | Smooth start and end |
-| `rein` | Accelerates into the pose |
-| `raus` | Decelerates into the pose |
+| `smooth` | Smooth start and end |
+| `in` | Accelerates into the pose |
+| `out` | Decelerates into the pose |
 | `linear` | Constant speed |
-| `halt` | Hold the previous pose, then jump |
+| `hold` | Hold the previous pose, then jump |
 
 `move` is the total since the start of the clip, not the step from the last key. It moves the character through the world. A lunge ends in front of an opponent instead of passing through, controlled by `gap` in the character file.
 
@@ -132,8 +132,8 @@ A hand that is further away than the arm is long is put where the arm ends, so n
 
 A movement of 0.7 seconds needs four or five poses, not fifty:
 
-1. **Wind up.** About 0.15 to 0.25 s against the direction of the blow, with `ease = "raus"`: it slows down at its end.
-2. **Strike.** About 0.1 s, with `ease = "rein"`: it is fastest where it hits. Hips first, so turn `hips_rot` more than `chest`, and `move` a step forward.
+1. **Wind up.** About 0.15 to 0.25 s against the direction of the blow, with `ease = "out"`: it slows down at its end.
+2. **Strike.** About 0.1 s, with `ease = "in"`: it is fastest where it hits. Hips first, so turn `hips_rot` more than `chest`, and `move` a step forward.
 3. **Follow through.** One pose further in the same direction, with `linear`.
 4. **Return.** 0.3 to 0.5 s back to the first pose, with the default ease.
 
@@ -145,10 +145,10 @@ Every marker arrives in the script as an `anim` event. Four names have a meaning
 
 | Marker | Meaning |
 |---|---|
-| `an` | The blade does damage from here |
-| `aus` | and stops here |
-| `frei` | The next action may begin |
-| `drehen_aus` | Stop turning towards the target |
+| `on` | The blade does damage from here |
+| `off` | and stops here |
+| `free` | The next action may begin |
+| `turn_off` | Stop turning towards the target |
 
 Every other name is yours. The editor offers `step` for a foot that comes down and `sound` for a noise, a script decides what they do:
 
@@ -166,7 +166,7 @@ end)
 event = [{ t = 0.30, name = "dust", value = 0.4 }, { t = 0.90, name = "dust", value = 1.0 }]
 ```
 
-A marker has to lie within the clip. In a clip that repeats it comes again in every round. If two clips fade into each other, only the newer one sends markers. With `skald/combat` the marker is also sent as `clip:<name>` with the fighter: `on("clip:an", function(ev) … ev.f … end)`.
+A marker has to lie within the clip. In a clip that repeats it comes again in every round. If two clips fade into each other, only the newer one sends markers. With `skald/combat` the marker is also sent as `clip:<name>` with the fighter: `on("clip:on", function(ev) … ev.f … end)`.
 
 Feet that touch the ground while somebody walks need no marker, they send the event [`step`](scripting.md#events) by themselves. In the [editor](editor.md#markers-and-hits), markers are dragged on a time line.
 
@@ -205,7 +205,7 @@ A clip that does not loop returns to the resting pose by itself and then sends `
 ```lua
 -- When does the blow land? Then a warning can come half a second earlier
 for _, m in boss:events("smash") do
-    if m.name == "an" then lands = m.t end
+    if m.name == "on" then lands = m.t end
 end
 ```
 
@@ -249,7 +249,7 @@ base = "stand"
 mask = "arm_r"                    # only the right arm: legs, trunk and left arm go on with what they do
 key = [
   { t = 0.0 },
-  { t = 0.22, ease = "rein", hand_r = [-0.06, -0.12, -0.20], elbow_r = 40, grip = [0.8, 1] },
+  { t = 0.22, ease = "in", hand_r = [-0.06, -0.12, -0.20], elbow_r = 40, grip = [0.8, 1] },
   { t = 1.10 },                   # the same pose until here
   { t = 1.60, hand_r = [0.24, -0.54, 0.02], elbow_r = 0, grip = [0.8, 0.8] },
 ]
@@ -337,8 +337,8 @@ To set the numbers with the mouse, open the clip in the [editor](editor.md#posin
 | `Animation 'wav' is missing in anims/wanderer.toml. Available: […]` | A typing error, or the character uses another file. `anims` in `characters/` says which one |
 | `the idle clip 'stand' is missing in anims/guard.toml. Available: […]` | `idle` in the character file has to be a clip of this file |
 | `times must ascend (key 3 at t = 0.2)` | Every `t` has to be greater than the one before |
-| `event 'aus' is at 1.2 s, but the animation ends at 0.92 s` | The marker lies behind the last key |
-| `unknown ease 'smooth'. Allowed: weich, rein, raus, linear, halt` | The names are German |
+| `event 'off' is at 1.2 s, but the animation ends at 0.92 s` | The marker lies behind the last key |
+| `unknown ease 'soft'. Allowed: smooth, in, out, linear, hold` | A typing error, or a clip from before 0.3.0. [What has a new name](changed-names.md) |
 | `the base pose is missing or refers to itself for ["slash → gard"]` | The clip on the right does not exist, or two clips are each other's base |
 | `needs at least one [[slash.key]]` | The clip has neither `key` nor `motion` |
 | `from, to, two, add and mirror need a motion` | These keys belong to recordings. `two` for poses is written inside a key |
@@ -347,7 +347,7 @@ To set the numbers with the mouse, open the clip in the [editor](editor.md#posin
 | The clip jumps at the end of each round | The last pose is not the first one |
 | The legs stop although the figure moves | The clip leads the whole body. Give it `upper = true` |
 | Feet slide in a roll or a fall | Give the poses `exact = 1` |
-| The blow does not hurt | The marker `an` is missing, or the opponent has no `hurt` in its [character file](scene-format.md#characters) |
+| The blow does not hurt | The marker `on` is missing, or the opponent has no `hurt` in its [character file](scene-format.md#characters) |
 | After a clip the script waits for ever | It was interrupted, or played with `hold = true`: neither sends `done` |
 
 ## Cost and limits

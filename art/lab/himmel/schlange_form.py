@@ -1,6 +1,3 @@
-"""Leib der Himmelsschlange: Querschnitte vom Maul bis zum Schwanz. Netz und Haut rechnen mit denselben Zahlen, damit
-Auge, Maul und Bauchschilde im Bild dort sitzen, wo die Form sie hat."""
-
 import os
 import sys
 
@@ -12,11 +9,11 @@ sys.path.insert(0, ART)
 from rauschen import noise  # noqa: E402
 
 ROOT = os.path.dirname(ART)
-LANG = 43.0  # Meter vom Maul bis zur Schwanzspitze
-NACKEN = 3.2  # so weit hinter dem Maul beginnt die Kette spine_00 …
+LANG = 43.0
+NACKEN = 3.2
 GLIED, GLIEDER = 0.84, 48
-AUGE_S, AUGE_W = 1.62, np.radians(63)  # Lage des Auges: Meter hinter dem Maul, Winkel vom Scheitel
-KIEFER = 2.45  # Maulwinkel
+AUGE_S, AUGE_W = 1.62, np.radians(63)
+KIEFER = 2.45
 
 _S = [0, 0.04, 0.15, 0.45, 1.0, 1.7, 2.5, 3.3, 4.6, 7.0, 11.0, 16.0, 22.0, 29.0, 36.0, 40.5, 43.0]
 _B = [0, 0.20, 0.38, 0.62, 0.86, 1.10, 1.24, 1.06, 0.96, 1.22, 1.58, 1.66, 1.44, 1.00, 0.54, 0.27, 0.05]
@@ -35,29 +32,24 @@ def glocke(x, m, w):
 
 
 def rau(p, stufen, seed):
-    """Rauschen für Punkte in beliebiger Anordnung"""
     return noise(p.reshape(-1, 3), 1.0, stufen, 0.5, seed).reshape(p.shape[:-1])
 
 
 def lage(t):
-    """0..1 im Bild -> Meter hinter dem Maul. Der Kopf bekommt mehr Bild als der Schwanz"""
     return LANG * (0.22 * t + 0.78 * t**1.7)
 
 
 def maul(s):
-    """Winkel der Maulspalte"""
     return np.radians(104 - 9 * ss(0.3, 1.6, s) + 7 * ss(1.7, KIEFER, s))
 
 
 def flaeche(s, w):
-    """Punkt auf dem Leib. s Meter hinter dem Maul, w Winkel vom Scheitel, −π..π; beide gleich geformt"""
     a = np.abs(w)
     kopf = ss(3.6, 1.6, s)
     e = 0.90 - 0.10 * kopf
     si, co = np.sin(w), np.cos(w)
     x = breit(s) * np.sign(si) * np.abs(si) ** e
     y = np.where(co > 0, oben(s), unten(s)) * np.sign(co) * np.abs(co) ** e
-    # Brauenwulst, Backe, Nasenloch, Augenhöhle, Maulspalte, Kiemen
     d = 0.13 * glocke(a, np.radians(44), 0.20) * glocke(s, 1.75, 0.75)
     d = d + 0.10 * glocke(a, np.radians(86), 0.26) * glocke(s, 2.45, 0.45)
     d = d - 0.07 * glocke(a, np.radians(40), 0.13) * glocke(s, 0.36, 0.08)
@@ -66,7 +58,6 @@ def flaeche(s, w):
     d = d - 0.10 * offen * glocke(a, maul(s), 0.045) + 0.035 * offen * glocke(a, maul(s) - 0.12, 0.09)
     for k in range(4):
         d = d - 0.07 * glocke(s, 3.55 + 0.34 * k + 0.25 * (a - 1.5) ** 2, 0.055) * ss(0.95, 1.15, a) * ss(2.15, 1.9, a)
-    # Rückgrat, und Muskeln unter der Haut
     d = d + 0.05 * glocke(a, 0, 0.16) * ss(3.0, 5.0, s) * ss(LANG, 36, s)
     p = np.stack([x, y, s], -1)
     n = rau(p * np.array([0.9, 0.9, 0.55]), 3, 7)

@@ -1,5 +1,3 @@
-//! Treffer: Wucht, Richtung und Körperteil bestimmen, wie jemand reagiert. Zucken liegt auf jeder Bewegung, Taumeln
-//! kostet Schritte, ein Schlag gegen das Bein zwingt auf ein Knie, und was zu stark ist, wirft um.
 use super::{FallDesc, Fate};
 use crate::{
     anim::{Area, FITS, kneel},
@@ -9,19 +7,14 @@ use anyhow::{Context, Result};
 use glam::Vec3;
 use serde::Deserialize;
 
-/// `[hit]` in einer Figurendatei. Schwellen in m/s: der Stoß in Ns, geteilt durch ihr Gewicht. 0 = das nie
 #[derive(Clone, Copy, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct HitDesc {
-    /// Wie stark sie zuckt, auch bei `e:flinch`
     pub flinch: f32,
     pub stagger: f32,
-    /// Nur an den Beinen
     pub knee: f32,
     pub fall: f32,
-    /// Wirft sie aus dem Sattel. 0 = sie bleibt immer oben
     pub unseat: f32,
-    /// So viel mehr oder weniger zählt ein Treffer dort
     pub head: f32,
     pub arms: f32,
     pub legs: f32,
@@ -31,7 +24,6 @@ impl Default for HitDesc {
         Self { flinch: 1.0, stagger: 0.5, knee: 1.1, fall: 2.6, unseat: 0.0, head: 1.5, arms: 0.6, legs: 1.2 }
     }
 }
-/// Was ein Treffer ausgelöst hat
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reaction {
     None,
@@ -51,18 +43,15 @@ impl Reaction {
         }
     }
 }
-/// Worauf sie steht, wenn es sie trifft
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Footing {
     Feet,
     Knee,
     Air,
     Saddle,
-    /// In einem Sitz oder an der Wand
     Held,
 }
 impl HitDesc {
-    /// `speed`: was der Stoß dem ganzen Körper gäbe, m/s
     pub fn reaction(&self, area: Area, speed: f32, stand: Footing) -> Reaction {
         let part = match area {
             Area::Head => self.head,
@@ -83,7 +72,6 @@ impl HitDesc {
             }
             _ if over(self.fall) => Reaction::Fall,
             Footing::Air => least,
-            // Wer schon kniet, taumelt nicht mehr, sondern kippt um
             Footing::Knee if self.fall > 0.0 && over(self.stagger) => Reaction::Fall,
             Footing::Knee => least,
             Footing::Feet if matches!(area, Area::Leg(_)) && over(self.knee) => Reaction::Knee,
@@ -91,14 +79,12 @@ impl HitDesc {
             Footing::Feet => least,
         }
     }
-    /// Wie stark sie dabei zuckt: Doppelte Wucht schlägt nicht doppelt so weit aus
     pub fn jerk(&self, speed: f32) -> f32 {
         (6.0 * speed.max(0.0).sqrt()).min(10.0) * self.flinch
     }
 }
 
 impl World {
-    /// Stoß in Ns an einer Stelle der Figur. Sie reagiert, wie es zu ihm passt
     pub fn hit(&mut self, id: u32, at: Vec3, impulse: Vec3) -> Result<Reaction> {
         let Some(e) = self.get_mut(id) else { return Ok(Reaction::None) };
         let (name, weight) = (&e.name, e.scale.x.powi(3));
@@ -108,7 +94,6 @@ impl World {
         }
         let fate = c.doll.as_ref().map(|d| d.fate);
         if fate.is_some_and(|f| f != Fate::Struck) {
-            // Wer liegt oder fällt, dessen Körper nimmt den Stoß selbst
             self.knock_limb(id, at, impulse, 0.35)?;
             return Ok(Reaction::Fall);
         }
@@ -128,7 +113,6 @@ impl World {
             self.fall(id, &FallDesc { impulse: Some(impulse), at: Some(at), ..Default::default() })?;
             return Ok(r);
         }
-        // Aufgenommene Treffer unterbrechen keine Aktion, solange sie nur zucken lassen
         let could = match r {
             Reaction::Flinch => c.anim.running().is_none(),
             Reaction::Stagger | Reaction::Knee => true,
@@ -136,11 +120,9 @@ impl World {
         } && !hangs
             && c.mount.is_none()
             && c.acts.has(r.name());
-        // Gibt es keine in diese Richtung, ist die gerechnete Reaktion besser als eine falsche
         let task = Task { push: Some(impulse / mass), at: Some(at), ..Task::default() };
         let shown = could && self.acts(id, r.name(), &task)?.1.first().is_some_and(|p| p.cost < FITS);
         let c = self.get_mut(id).and_then(|e| e.char.as_mut()).context("the character is gone")?;
-        // Den Hauptteil zeigt dann die Aufnahme, der Rest macht jeden Treffer anders
         let jerk = impulse.normalize_or_zero() * d.jerk(speed) * if shown { 0.4 } else { 1.0 };
         if r != Reaction::None && jerk != Vec3::ZERO {
             c.anim.flinch_at(jerk, at);
@@ -150,14 +132,12 @@ impl World {
             c.attack = None;
             c.anim.play(clip, 0.12, 1.0, 0.0, false);
         }
-        // Wer ab einer Schwelle in `[ragdoll]` umfällt, tut es auch hier
         let before = (c.vel, c.reel);
         if r == Reaction::Stagger && self.stagger(id, impulse, at) {
             return Ok(Reaction::Fall);
         }
         if shown {
             if let Some(c) = self.get_mut(id).and_then(|e| e.char.as_mut()).filter(|_| r != Reaction::Flinch) {
-                // Den Weg macht die Aufnahme, nicht noch einmal der Stoß
                 (c.vel, c.reel) = before;
                 c.attack = None;
             }

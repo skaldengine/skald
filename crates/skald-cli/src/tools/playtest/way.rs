@@ -1,5 +1,3 @@
-//! Wege suchen, ohne dass die Szene ein Netz dafür braucht: ein Raster, dessen Kanten die Figur selbst abgeht
-//! (`World::stride`). Es wächst nur dort, wo gesucht wird.
 use glam::Vec3;
 use skald_core::world::World;
 use std::{
@@ -7,15 +5,10 @@ use std::{
     collections::{BinaryHeap, HashMap, HashSet},
 };
 
-/// Kante einer Zelle in Metern
 pub const CELL: f32 = 0.5;
-/// Höhe, in der zwei Böden übereinander als verschieden gelten
 const FLOOR: f32 = 1.0;
-/// So lange gilt ein Stück Weg, danach wird neu nachgesehen: Türen und Brücken bewegen sich
 const FRESH: f32 = 40.0;
-/// Mehr Zellen sucht niemand ab
 const MOST: usize = 12_000;
-/// So lange gilt ein vergeblich abgesuchtes Gebiet, wenn das Ziel stillsteht
 const SURE: f32 = 12.0;
 
 pub type Key = (i32, i32, i32);
@@ -30,25 +23,19 @@ struct Node {
 #[derive(Default)]
 pub struct Way {
     nodes: HashMap<Key, Node>,
-    /// Kanten, an denen er wirklich hängen blieb, und bis wann er sie meidet
     shut: HashMap<(Key, Key), f32>,
-    /// Zuletzt vergeblich gesucht: Ziel, Zeit, alles was erreichbar war
     dead: Option<(Vec3, f32, HashSet<Key>)>,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum End {
-    /// Es geht bis zum Ziel
     There,
-    /// Alles Erreichbare abgesucht, das Ziel ist nicht dabei
     Closed,
-    /// Zu groß zum Absuchen
     Unknown,
 }
 pub struct Path {
     pub points: Vec<Vec3>,
     pub end: End,
 }
-/// Wer sucht: Figur, Uhr und der tiefste Sprung, den er freiwillig macht
 #[derive(Clone, Copy)]
 pub struct Walker {
     pub id: u32,
@@ -62,7 +49,6 @@ impl Way {
         self.shut.clear();
         self.dead = None;
     }
-    /// Von `a` nach `b` ging es nicht, obwohl es so aussah
     pub fn shut(&mut self, a: Vec3, b: Vec3, until: f32) {
         self.shut.insert((key(a), key(b)), until);
     }
@@ -85,7 +71,6 @@ impl Way {
         }
         &self.nodes[&k].next
     }
-    /// Kürzester Weg zur ersten Stelle, die `goal` gefällt. `toward`: Ort, auf den er zugeht, `None` = in alle Richtungen
     pub fn find(
         &mut self,
         w: &World,
@@ -96,9 +81,7 @@ impl Way {
     ) -> Path {
         let left = |p: Vec3| toward.map_or(0.0, |t| Vec3::new(t.x - p.x, 0.0, t.z - p.z).length());
         let start = key(from);
-        // Er steht selten genau in der Mitte. Entfernen darf man die Zelle nicht, andere zeigen auf sie
         self.nodes.insert(start, Node { at: from, seen: who.t, next: vec![] });
-        // Kosten bis hier, Vorgänger. Der Haufen ordnet nach Kosten und bei Gleichstand nach der Reihenfolge
         let mut best: HashMap<Key, (f32, Key)> = HashMap::from([(start, (0.0, start))]);
         let mut done: HashMap<Key, Vec3> = HashMap::new();
         let mut open = BinaryHeap::from([(Reverse((left(from) * 1000.0) as u64), Reverse(0u32), start)]);
@@ -140,7 +123,6 @@ impl Way {
         }
         Path { points, end: End::Closed }
     }
-    /// Zu einem Ort, höchstens `radius` Meter davon entfernt
     pub fn to(&mut self, w: &World, who: Walker, from: Vec3, goal: Vec3, radius: f32) -> Path {
         let r = radius.max(CELL);
         let known = |d: &(Vec3, f32, HashSet<Key>)| {

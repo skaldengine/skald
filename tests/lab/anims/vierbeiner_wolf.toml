@@ -46,13 +46,13 @@ key = [
 key = [
   { t = 0.0 },
   { t = 0.10, neck = [0, 8, 0], head = [0, 14, 0], jaw = 22, ears = -1.0, chest = [0, -0.06, 0.06], hips = [0, -0.05, 0.05] },
-  { t = 0.20, neck = [0, -10, 0], head = [6, 2, 12], jaw = 34, chest = [0, 0.0, -0.16], chest_rot = [0, 4, 0], move = [0, 0.38], ease = "raus" },
+  { t = 0.20, neck = [0, -10, 0], head = [6, 2, 12], jaw = 34, chest = [0, 0.0, -0.16], chest_rot = [0, 4, 0], move = [0, 0.38], ease = "out" },
   { t = 0.26, jaw = 2, head = [-4, -8, -10] },
   { t = 0.34, head = [12, -4, 16], neck = [8, -8, 0] },
   { t = 0.42, head = [-10, -4, -14], neck = [-8, -8, 0] },
   { t = 0.60, neck = [0, 0, 0], head = [0, 0, 0], jaw = 0, chest = [0, 0, 0], chest_rot = [0, 0, 0], hips = [0, 0, 0], ears = 0, move = [0, 0.38] },
 ]
-event = [{ t = 0.13, name = "an" }, { t = 0.30, name = "aus" }, { t = 0.12, name = "drehen_aus" }, { t = 0.50, name = "frei" }]
+event = [{ t = 0.13, name = "on" }, { t = 0.30, name = "off" }, { t = 0.12, name = "turn_off" }, { t = 0.50, name = "free" }]
 # Leap: crouch, fly with stretched legs, bite, land on the forefeet
 [lunge]
 key = [
@@ -65,7 +65,7 @@ key = [
   { t = 0.82, shift = [0, 0, 0], turn = [0, -2, 0], chest = [0, -0.16, 0], hips = [0, -0.10, 0], foot_fl = [0, 0, 0], foot_fr = [0, 0, 0], foot_hl = [0, 0, 0], foot_hr = [0, 0, 0], loose = 0, move = [0, 3.8] },
   { t = 1.10, turn = [0, 0, 0], chest = [0, 0, 0], hips = [0, 0, 0], neck = [0, 0, 0], head = [0, 0, 0], jaw = 0, tail = [0, 0], ears = 0, move = [0, 3.9] },
 ]
-event = [{ t = 0.26, name = "drehen_aus" }, { t = 0.38, name = "an" }, { t = 0.66, name = "aus" }, { t = 0.95, name = "frei" }]
+event = [{ t = 0.26, name = "turn_off" }, { t = 0.38, name = "on" }, { t = 0.66, name = "off" }, { t = 0.95, name = "free" }]
 [hurt]
 key = [
   { t = 0.0 },
@@ -73,14 +73,14 @@ key = [
   { t = 0.24, chest = [0.06, -0.14, 0.12], hips = [0.02, -0.12, 0.10], neck = [10, -14, 0], head = [6, -4, 6], jaw = 8, move = [0, -0.45] },
   { t = 0.62, chest = [0, 0, 0], chest_rot = [0, 0, 0], hips = [0, 0, 0], neck = [0, 0, 0], head = [0, 0, 0], jaw = 0, ears = -0.4, tail = [0, 0], move = [0, -0.55] },
 ]
-event = [{ t = 0.5, name = "frei" }]
+event = [{ t = 0.5, name = "free" }]
 [die]
 key = [
   { t = 0.0 },
   { t = 0.14, chest = [0, -0.12, 0], neck = [16, 16, 0], head = [10, 20, 10], jaw = 22, ears = -1.0 },
   { t = 0.42, shift = [0.05, -0.22, 0], turn = [0, -6, 16], chest = [0, -0.18, 0], neck = [6, -10, 0], head = [0, -10, 6], loose = 0.5, foot_fl = [-0.05, 0.06, -0.12], foot_fr = [0.0, 0.05, -0.05] },
-  { t = 0.74, shift = [0.16, -0.58, 0], turn = [4, 0, 62], chest = [0, 0, 0], neck = [-4, -8, 0], head = [0, 4, 0], loose = 1, foot_fl = [-0.02, 0.30, -0.22], foot_fr = [0.0, 0.20, -0.30], foot_hl = [0, 0.22, 0.12], foot_hr = [0, 0.14, 0.20], ease = "rein" },
-  { t = 0.92, shift = [0.18, -0.70, 0], turn = [5, 0, 88], jaw = 9, neck = [-8, -4, 0], head = [0, 0, 0], tail = [0, -10], ease = "rein" },
+  { t = 0.74, shift = [0.16, -0.58, 0], turn = [4, 0, 62], chest = [0, 0, 0], neck = [-4, -8, 0], head = [0, 4, 0], loose = 1, foot_fl = [-0.02, 0.30, -0.22], foot_fr = [0.0, 0.20, -0.30], foot_hl = [0, 0.22, 0.12], foot_hr = [0, 0.14, 0.20], ease = "in" },
+  { t = 0.92, shift = [0.18, -0.70, 0], turn = [5, 0, 88], jaw = 9, neck = [-8, -4, 0], head = [0, 0, 0], tail = [0, -10], ease = "in" },
   { t = 1.04, shift = [0.18, -0.67, 0], turn = [5, 0, 85], neck = [-2, -4, 0] },
   { t = 1.18, shift = [0.18, -0.70, 0], turn = [5, 0, 88], neck = [-9, -6, 0] },
   { t = 2.2, jaw = 5, foot_fl = [0, 0.34, -0.14], foot_fr = [0, 0.24, -0.20], foot_hl = [0, 0.26, 0.10], foot_hr = [0, 0.18, 0.14] },

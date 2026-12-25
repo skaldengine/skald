@@ -39,7 +39,7 @@ game = phase.new({
             audio:play("win")
             for i = 0, 5 do
                 fx:burst({
-                    kind = "funke",
+                    kind = "sparks",
                     pos = hero.pos + v3(i - 2.5, 2.5, -0.5),
                     count = 40,
                     vel = UP * 4,
@@ -83,7 +83,7 @@ on("moved", function(ev)
     if ev.what == "land" then
         audio:play("land", { pos = hero.pos, vol = 0.4 })
         local dust = { 0.7, 0.6, 0.45, 0.3 }
-        fx:burst({ kind = "staub", pos = hero.pos, count = 7, spread = 1.1, size = 0.12, life = 0.5, color = dust })
+        fx:burst({ kind = "dust", pos = hero.pos, count = 7, spread = 1.1, size = 0.12, life = 0.5, color = dust })
     end
 end)
 

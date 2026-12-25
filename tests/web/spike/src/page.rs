@@ -12,7 +12,6 @@ fn plain(e: impl std::fmt::Debug) -> JsError {
 
 #[wasm_bindgen]
 pub fn prepare() {
-    // SAFETY: the page calls this once, before anything else
     unsafe { __wasm_call_ctors() };
     console_error_panic_hook::set_once();
 }

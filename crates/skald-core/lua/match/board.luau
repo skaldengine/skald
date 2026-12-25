@@ -1,4 +1,3 @@
--- Anzeige einer Partie. Jeder Teil ist eine Funktion und darf ersetzt werden, Farben und Größen stehen in `look`.
 local shooter = require("skald/shooter")
 local arms = require("skald/arms")
 local buffs = require("skald/ability/buffs")
@@ -8,33 +7,26 @@ local B = {
         ink = { 0.94, 0.95, 0.96, 1 }, dim = { 0.80, 0.83, 0.86, 0.62 }, plate = { 0.02, 0.025, 0.03, 0.42 },
         bad = { 1.0, 0.26, 0.18, 1 }, good = { 0.55, 0.95, 0.60, 1 }, armour = { 0.55, 0.78, 1.0, 1 }, edge = 54,
         style = "hud", number = "hud_number",
-        -- Trefferzeichen: Sekunden, beim letzten Treffer länger, Größe. 0 = keine
         mark = { secs = 0.22, down = 0.45, size = 1, head = { 1, 0.86, 0.45, 1 } },
-        -- Klänge dazu. Wo keiner steht, klingt `hit` höher oder tiefer
         sounds = { hit = "", head = "", armour = "", broke = "", down = "" },
     },
     parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "bag", "ride", "watched", "score", "kills",
         "wounds", "bounds", "ring", "words", "honours", "lobby", "table" },
-    -- Was nur zu dem gehört, durch dessen Augen man sieht
     own = { "life", "weapon", "tricks", "bag", "ride", "sight", "wounds", "bounds", "ring" },
     feed = {},
-    -- Das Bild, in das gerade gezeichnet wird: Breite und Höhe in Punkten, Kamera, Nummer, Lage und Maßstab
     w = 1920, h = 1080, cam = cam, pane = 1, x = 0, y = 0, k = 1,
 }
 local L = B.look
 
--- Was die Anzeige über einen der Spieler hier weiß: Treffer, Richtung von Schaden, Meldung, weiche Werte
 function B.mind(p)
     p.hud = p.hud or { hits = {}, from = {} }
     return p.hud
 end
--- Kurze Meldung in der Mitte, für einen oder ohne `p` für alle hier
 function B.say(g, t, color, p)
     for _, q in if p then { p } else g.locals do
         B.mind(q).note = { t = time.now, text = t, color = color }
     end
 end
--- Ort in der Welt → Stelle in diesem Bild, darin zu sehen, vor der Kamera
 function B.project(pos)
     local x, y, seen, ahead = ui:project(pos, B.pane)
     return (x - B.x) / B.k, (y - B.y) / B.k, seen, ahead
@@ -47,7 +39,6 @@ local function style(n)
     if styles[n] == nil then styles[n] = ui:has_style(n) end
     return if styles[n] then n else "body"
 end
--- Schrift: y ist die obere Kante. Gibt die Breite zurück
 local function text(x, y, t, size, color, align, o)
     o = o or {}
     return ui:label(x, y, t, {
@@ -58,7 +49,6 @@ local function text(x, y, t, size, color, align, o)
 end
 B.text = text
 local function plate(x, y, w, h, color, r) ui:box(x, y, w, h, { fill = with(color or L.plate, 1), radius = r or 3 }) end
--- Raute, das Zeichen für Orte
 local function diamond(x, y, r, color, line)
     ui:push({ x = x, y = y, turn = 45, pivot = { 0, 0 } })
     ui:box(-r, -r, r * 2, r * 2, { fill = color, radius = 2, edge = line and 2 or 0, line = line })
@@ -69,7 +59,6 @@ local function clock(t)
     return string.format("%d:%02d", t // 60, t % 60)
 end
 
--- Fadenkreuz: vier Striche, so weit auseinander wie die Streuung
 function B.sight(g, p)
     local s = p.s
     local m = B.mind(p)
@@ -82,7 +71,6 @@ function B.sight(g, p)
     if s.s.runs then hide = math.max(hide, 0.7) end
     local k = 1 - hide
     if k > 0.02 and a.reload <= 0 then
-        -- Wie weit der Rand der Streuung auf diesem Bild von der Mitte weg ist
         local ahead = vector.normalize(B.cam.target - B.cam.pos)
         local aside = vector.normalize(vector.cross(ahead, UP)) * math.tan(math.rad(s:spread()))
         local r = clamp(math.abs(B.project(B.cam.pos + (ahead + aside) * 10) - cx), 5, 200)
@@ -106,8 +94,6 @@ function B.sight(g, p)
     end
     B.hits(m, cx, cy)
 end
--- Treffer: ein kurzes Kreuz, länger je mehr es war. Kopf golden und dick, in die Rüstung bläulich, ein Ring, wenn sie
--- zerbricht, rot beim letzten
 function B.hits(m, cx, cy)
     local o = L.mark
     for i = #m.hits, 1, -1 do
@@ -131,7 +117,6 @@ function B.hits(m, cx, cy)
     end
 end
 
--- Leben und Rüstung unten links
 function B.life(g, p)
     local s = p.s
     local m = B.mind(p)
@@ -160,7 +145,6 @@ function B.life(g, p)
     end
 end
 
--- Magazin und Waffen unten rechts
 function B.weapon(g, p)
     local a = p.s.arms
     local w = arms.now(a)
@@ -176,7 +160,6 @@ function B.weapon(g, p)
         text(x - rw - 16, y - 46, `{n}`, 46, if low then L.bad else L.ink, 1, { number = true })
     end
     text(x, y - 74, w.title, 19, L.ink, 1)
-    -- Alle Waffen als Striche, die in der Hand leuchtet
     local n = #a.list
     for i = 1, n do
         local on = i == a.at
@@ -184,7 +167,6 @@ function B.weapon(g, p)
     end
 end
 
--- Fähigkeiten in der Mitte unten
 function B.tricks(g, p)
     local list = p.s.kit.abilities or {}
     if #list == 0 then return end
@@ -211,7 +193,6 @@ function B.tricks(g, p)
     end
 end
 
--- Woher Schaden kam: Bögen um die Mitte. Wenig Leben: roter Rand
 function B.wounds(g, p)
     local m = B.mind(p)
     local cx, cy = B.w / 2, B.h / 2
@@ -267,7 +248,6 @@ local function one(g, p)
         B[n](g, p)
     end
 end
--- Jedem, der hier sitzt, seine Anzeige. Auf einem geteilten Bildschirm kleiner, damit in jedes Bild alles passt
 function B.draw(g)
     hues.look(L)
     if g.viewer then

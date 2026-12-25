@@ -1,5 +1,3 @@
-//! Alle Klänge eines Spiels nach Namen. Ein eigener Thread liest und entpackt sie, das Spiel wartet nie darauf.
-//! `name_1`, `name_2` … sind Fassungen desselben Klangs.
 use super::{KINDS, Source};
 use skald_work::Desk;
 use std::{
@@ -11,11 +9,9 @@ use std::{
     },
 };
 
-/// Liest eine ganze Datei. Kommt vom Spiel, damit Pakete genauso gehen wie lose Dateien
 pub type Read = fn(&Path) -> std::io::Result<Vec<u8>>;
 
 enum Slot {
-    /// Wird erst geladen, wenn ihn jemand braucht
     Idle,
     Waiting,
     Ready(Source),
@@ -25,7 +21,6 @@ struct File {
     path: PathBuf,
     slot: Slot,
 }
-/// Sprache hat keine Fassungen, dort gehört die Nummer zum Namen, und geladen wird sie erst beim Sprechen
 fn is_speech(p: &Path) -> bool {
     p.parent().is_some_and(|d| d.ends_with("speech"))
 }
@@ -38,7 +33,6 @@ struct Order {
 pub struct Library {
     names: BTreeMap<String, Vec<usize>>,
     files: Vec<File>,
-    /// Stand der Liste. Antworten auf ältere Aufträge gelten nicht mehr
     round: usize,
     read: Read,
     tx: Desk<Order>,
@@ -46,7 +40,6 @@ pub struct Library {
     rx: Receiver<(Order, Option<Source>)>,
     missing: HashSet<String>,
 }
-/// Name ohne die Nummer seiner Fassung
 fn base(stem: &str) -> &str {
     match stem.rsplit_once('_') {
         Some((n, k)) if !n.is_empty() && k.parse::<u32>().is_ok() => n,
@@ -54,7 +47,6 @@ fn base(stem: &str) -> &str {
     }
 }
 fn load(read: Read, p: &Path) -> Option<Source> {
-    // Stürzt ein Entpacker ab, darf er den Thread nicht mitnehmen: Alle späteren Klänge kämen nie
     let unpack = |b: Vec<u8>| {
         let r = std::panic::catch_unwind(move || Source::new(b));
         r.unwrap_or_else(|_| Err(anyhow::anyhow!("its content is damaged")))
@@ -75,7 +67,6 @@ impl Library {
         });
         Self { names: BTreeMap::new(), files: vec![], round: 0, read, tx, _here: here, rx, missing: HashSet::new() }
     }
-    /// Neue Liste, Ordner für Ordner. Gibt es einen Namen in mehreren, zählt der erste.
     pub fn fill(&mut self, dirs: &[Vec<PathBuf>]) {
         (self.names, self.files, self.round) = (BTreeMap::new(), vec![], self.round + 1);
         self.missing.clear();
@@ -90,7 +81,6 @@ impl Library {
             }
         }
     }
-    /// Alles im Hintergrund laden
     pub fn order_all(&mut self) {
         (0..self.files.len())
             .filter(|i| !is_speech(&self.files[*i].path))
@@ -105,14 +95,12 @@ impl Library {
             self.tx.send(Order { round: self.round, file, path: f.path.clone() });
         }
     }
-    /// Eine einzelne Datei unter eigenem Namen
     pub fn add(&mut self, name: &str, path: &Path) {
         if !self.names.contains_key(name) {
             self.names.insert(name.into(), vec![self.files.len()]);
             self.files.push(File { path: path.into(), slot: Slot::Idle });
         }
     }
-    /// Der Speicher wird frei, sobald ihn niemand mehr spielt
     pub fn forget(&mut self, name: &str) {
         for i in self.names.get(name).into_iter().flatten() {
             if matches!(self.files[*i].slot, Slot::Ready(_) | Slot::Waiting) {
@@ -120,7 +108,6 @@ impl Library {
             }
         }
     }
-    /// Fertiges übernehmen
     pub fn poll(&mut self) {
         while let Ok((o, s)) = self.rx.try_recv() {
             if o.round == self.round && matches!(self.files[o.file].slot, Slot::Waiting) {
@@ -134,7 +121,6 @@ impl Library {
     pub fn has(&self, n: &str) -> bool {
         self.names.contains_key(n)
     }
-    /// So viele Fassungen gibt es. Einen fehlenden Klang meldet das einmal
     pub fn versions(&mut self, n: &str) -> usize {
         let k = self.names.get(n).map_or(0, |v| v.len());
         if k == 0 && self.missing.insert(n.into()) {
@@ -142,7 +128,6 @@ impl Library {
         }
         k
     }
-    /// Eine Fassung. `wait`: jetzt laden, falls sie noch nicht da ist. Sonst kommt `None`
     pub fn get(&mut self, n: &str, k: usize, wait: bool) -> Option<Source> {
         let i = *self.names.get(n)?.get(k)?;
         if !wait {
@@ -157,25 +142,21 @@ impl Library {
             _ => None,
         }
     }
-    /// Kommt diese Fassung nie? Sie ist nicht zu lesen, oder es gibt sie nach dem Neuladen nicht mehr
     pub fn is_broken(&self, n: &str, k: usize) -> bool {
         self.file(n, k).is_none_or(|f| matches!(f.slot, Slot::Broken))
     }
-    /// Dauer in Sekunden, sobald sie geladen ist
     pub fn secs(&self, n: &str, k: usize) -> Option<f32> {
         if let Slot::Ready(s) = &self.file(n, k)?.slot { Some(s.secs()) } else { None }
     }
     fn file(&self, n: &str, k: usize) -> Option<&File> {
         self.files.get(*self.names.get(n)?.get(k)?)
     }
-    /// Klänge, davon geladen, und ihr Platz im Speicher in Bytes
     pub fn stock(&self) -> (usize, usize, usize) {
         let ready = self.files.iter().filter_map(|f| if let Slot::Ready(s) = &f.slot { Some(s) } else { None });
         let (n, b) = ready.fold((0, 0), |(n, b), s| (n + 1, b + s.size()));
         (self.files.len(), n, b)
     }
 }
-/// Dateien nach Klang und Nummer. Derselbe Klang in zwei Formaten zählt einmal
 fn sort(files: &[PathBuf]) -> BTreeMap<String, Vec<PathBuf>> {
     let mut all: BTreeMap<(String, u32, String), (usize, PathBuf)> = BTreeMap::new();
     for p in files {
@@ -194,7 +175,6 @@ fn sort(files: &[PathBuf]) -> BTreeMap<String, Vec<PathBuf>> {
     }
     out
 }
-/// Nur die Namen
 pub fn names_in(files: &[PathBuf]) -> Vec<String> {
     sort(files).into_keys().collect()
 }

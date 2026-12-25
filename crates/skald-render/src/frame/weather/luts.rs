@@ -1,11 +1,9 @@
-//! Tabellen der Atmosphäre: Durchlässigkeit, Mehrfachstreuung, Himmel ringsum, Luft in der Ferne.
 use super::super::{Ctx, pipes::F16};
 use crate::AirGpu;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
-/// So weit reicht die Tabelle der Ferne, in km. Steht auch in air_compose.slang
 const REACH: f32 = 48.0;
 const FAR: u32 = 32;
 
@@ -15,9 +13,7 @@ pub struct Luts {
     view: Pipe,
     far: Pipe,
     ambient: Pipe,
-    /// Dunst und Ozon, für die die ersten beiden Tabellen gelten
     made: Option<[f32; 2]>,
-    /// Wofür der Himmel ringsum gilt, siehe [`cause`]
     seen: Option<[f32; 19]>,
     pub img: Option<Tables>,
 }
@@ -36,8 +32,6 @@ struct Push {
     reach: f32,
     pad: u32,
 }
-/// Alles, wovon der wolkenlose Himmel abhängt. Die Höhe zählt in 40 km: So viel wie ein Hundertstel Grad beim Licht sind
-/// bei ihr vier Meter
 fn cause(a: &AirGpu, y: f32) -> [f32; 19] {
     let mut all = [0.0; 19];
     let lights = [a.sun_dir, a.sun_light, a.moon_dir, a.moon_light, a.key_light];
@@ -92,7 +86,6 @@ impl Luts {
             Self::run(cmd, x, self.multi, &t.multi, [32, 32, 1]);
             self.made = Some(now);
         }
-        // Steht die Zeit, bleibt auch der Himmel, wie er ist
         let now = cause(&x.v.air.gpu, x.v.cam.pos.y);
         if self.seen.is_none_or(|old| moved(&old, &now)) {
             Self::run(cmd, x, self.view, &t.view, [256, 128, 1]);
@@ -104,7 +97,6 @@ impl Luts {
             Self::run(cmd, x, self.far, &t.far, [FAR; 3]);
         }
     }
-    /// Schreibt in die Rahmendaten, deshalb danach eine Sperre
     pub fn ambient(&self, cmd: &Cmd, x: &Ctx) {
         cmd.dispatch(x.pl.get(self.ambient), &[x.f], [1; 3]);
         cmd.barrier();

@@ -1,5 +1,3 @@
-//! Höhen für Füße, Räder und kurze Strahlen: Wer dort läuft, fragt in jedem Bild dieselben Stellen. Gemerkt werden
-//! kleine Stücke des feinsten Gitters. Was herauskommt, hängt nie davon ab, was gerade gemerkt ist.
 use super::{Land, Use};
 use glam::{Vec2, Vec3};
 use std::{
@@ -8,13 +6,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-/// Felder je Kante eines Stücks
 const N: usize = 8;
 const SHARDS: usize = 16;
-/// Stücke je Fach, zusammen rund 3 MB
 const MOST: usize = 512;
 
-/// Die Schlüssel sind schon gut gemischt
 #[derive(Default)]
 pub struct Plain(u64);
 impl Hasher for Plain {
@@ -36,7 +31,6 @@ pub struct Carpet {
     shards: [Mutex<Shard>; SHARDS],
 }
 impl Carpet {
-    /// `cell`: Abstand der Punkte
     pub fn new(cell: f32) -> Self {
         Self { cell, shards: Default::default() }
     }
@@ -46,7 +40,6 @@ impl Carpet {
         if let Some(p) = shard.lock().unwrap().get(&key) {
             return p.clone();
         }
-        // Gerechnet wird ohne das Schloss: Zwei zugleich kommen auf dasselbe
         let cell = self.cell;
         let lo = Vec2::new(x as f32, z as f32) * N as f32;
         let at = |k: usize| (lo + Vec2::new((k % (N + 1)) as f32, (k / (N + 1)) as f32)) * cell;
@@ -88,7 +81,6 @@ mod tests {
         for k in (0..3000).rev().step_by(7) {
             assert_eq!(a.at(&l, at(k)), b.at(&l, at(k)));
         }
-        // Auf den Punkten des Gitters stimmt es genau, dazwischen fast
         let p = Vec2::new(-13.25, 77.5);
         assert!((a.at(&l, p) - l.height(p, 0.25, Use::Walk)).abs() < 1e-3);
         let q = p + 0.11;

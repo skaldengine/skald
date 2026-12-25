@@ -1,5 +1,3 @@
-//! Sprachaufnahmen aufbereiten: aus dem Klang und wahlweise dem, was darin gesagt wird, werden Lippenbewegungen.
-//! `speech/<name>.wav` hat seinen Text in `speech/<name>.txt`, `voice/<sprache>/<gespräch>/<schlüssel>.ogg` im Gespräch.
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result, anyhow, ensure};
@@ -11,7 +9,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Text neben dem Klang. Eine erste Zeile `[de]` oder `[en]` legt die Sprache fest, sonst wird sie erkannt.
 fn script(p: &Path) -> Result<Option<(String, Option<Lang>)>> {
     let Ok(t) = std::fs::read_to_string(p) else { return Ok(None) };
     let t = t.trim_start_matches('\u{feff}').trim();
@@ -26,16 +23,12 @@ fn script(p: &Path) -> Result<Option<(String, Option<Lang>)>> {
     Ok(Some((rest.trim().into(), Some(l))))
 }
 
-/// Eine Aufnahme
 #[derive(Clone)]
 pub struct Take {
-    /// `<name>` für `speech/`, sonst `voice/<sprache>/<gespräch>/<schlüssel>`
     pub name: String,
     pub sound: PathBuf,
-    /// Aus einem Gespräch: sein Text mit Sprache, falls beides bekannt ist. `None` = der Text liegt neben dem Klang
     pub line: Option<Option<(String, Lang)>>,
 }
-/// Name einer Aufnahme unter `voice/` aus ihrem Pfad
 pub fn voice_name(p: &Path) -> Option<String> {
     let mut up = p.parent()?.iter().rev().filter_map(|n| n.to_str());
     let (talk, lang) = (up.next()?, up.next()?);
@@ -43,23 +36,18 @@ pub fn voice_name(p: &Path) -> Option<String> {
 }
 
 impl Cooker {
-    /// Alle Aufnahmen aus `speech/`: Name → Klangdatei. Im fertigen Spiel liegen sie beim Aufbereiteten.
     pub fn speeches(&self) -> BTreeMap<String, PathBuf> {
         let dirs = [self.cooked.join("speech"), self.game.join("speech")];
         let all = dirs.into_iter().flat_map(files::list).filter(|p| is_sound(p));
         all.filter_map(|p| Some((p.file_stem()?.to_str()?.to_string(), p))).collect()
     }
-    /// Aufnahmen der Gespräche
     pub(in crate::assets) fn voices(&self) -> Vec<PathBuf> {
         files::walk(self.game.join("voice")).into_iter().filter(|p| is_sound(p)).collect()
     }
-    /// Wo die Lippen zu dieser Aufnahme liegen
     pub fn lips_file(&self, t: &Take) -> PathBuf {
         self.target(&t.sound).join("speech").join(format!("{}.lips", t.name))
     }
-    /// Kennung des Stands, `None` im fertigen Spiel
     pub fn lips_key(&self, t: &Take) -> Option<String> {
-        // Im Cache liegt nur Fertiges, in einem Spiel mit losen Dateien auch neben den Texten
         if files::finished() || t.sound.starts_with(&self.cooked) {
             return None;
         }

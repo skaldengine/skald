@@ -1,7 +1,6 @@
 use super::*;
 use skald_asset::weave::{FabricDesc, Knot};
 
-/// Tuch in der xy-Ebene mit `n` × `n` Punkten
 fn sheet(n: u32, size: f32, d: FabricDesc) -> Arc<Weave> {
     let mut w = Weave { desc: d, ..Default::default() };
     for y in 0..n {

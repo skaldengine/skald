@@ -1,4 +1,3 @@
--- Was die Anzeige aus Ereignissen lernt: Treffer, Richtung des Schadens, Liste der Besiegten, kurze Meldungen.
 local shooter = require("skald/shooter")
 local arms = require("skald/arms")
 
@@ -6,7 +5,6 @@ return function(B)
     local function game()
         return require("skald/match").now
     end
-    -- Ein Zeichen am Fadenkreuz und sein Klang. Das neue löst das alte ab, nur ein letzter Treffer bleibt stehen
     local HIGH = { hit = 1, head = 1.3, armour = 0.85, broke = 0.7, down = 0.6 }
     local function mark(m, h)
         for i = #m.hits, 1, -1 do
@@ -38,7 +36,6 @@ return function(B)
                     broke = plate > 0 and ev.s.s.armour < 0.5, k = clamp((ev.amount + plate) / 40, 0.6, 1.6),
                 })
             elseif ev.s == p.s and ev.by and p.e.alive then
-                -- Wer verborgen ist, steht hier irgendwo. Die Richtung des Treffers verrät er trotzdem
                 local q = ev.by.p
                 local gone = q and q.unseen and time.now - q.unseen < 0.1
                 local pos = if gone or not ev.by.e.alive then p.e.pos - (ev.dir or UP) * 20 else ev.by.e.pos
@@ -46,7 +43,6 @@ return function(B)
             end
         end
     end)
-    -- Auch ein Treffer auf ein Fahrzeug ist einer
     on("ride_hurt", function(ev)
         local g = game()
         for _, p in if g and ev.by then g.locals else {} do
@@ -106,7 +102,6 @@ return function(B)
         if not g then return end
         if ev.what == "closes" then B.say(g, "The circle is closing", B.look.ring.wall) end
     end)
-    -- Der eigene Platz, sobald niemand der eigenen Seite mehr steht
     on("match:place", function(ev)
         local g = game()
         for _, me in if g then g.locals else {} do

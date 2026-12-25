@@ -1,13 +1,9 @@
-//! Für den Editor: Bilder nach einer Änderung an ihrer Beschreibung sofort neu zeigen, und eine Bewegung an einer
-//! Stelle anhalten, um sie anzusehen.
 use super::{Drawn, Sprite};
 use crate::world::{DRAWN, Entity, World};
 use anyhow::{Error, Result};
 use std::{collections::BTreeSet, sync::Arc};
 
 impl Sprite {
-    /// Dasselbe Ding mit einer anderen Beschreibung des Bogens, bei dieser Sekunde dieser Bewegung. Gibt es sie nicht
-    /// (mehr), steht es am Anfang seiner ersten
     fn renew(&mut self, d: Arc<Drawn>, clip: &str, at: f32) -> Result<()> {
         let marks = self.bones();
         d.keep_art(&self.drawn);
@@ -25,14 +21,12 @@ impl Sprite {
         *self = s;
         Ok(())
     }
-    /// Kommt sein Bild aus dieser Datei?
     fn is_from(&self, file: &str) -> bool {
         self.drawn.sheet.files.iter().any(|f| f == file)
             || file.strip_prefix("sprites/").and_then(|f| f.strip_suffix(".toml")) == Some(self.desc.image.as_str())
     }
 }
 impl World {
-    /// Diese Dateien haben einen neuen Text. Was sich nicht lesen lässt, bleibt im Bild, wie es war
     pub fn redraw2(&mut self, files: &BTreeSet<String>) -> Result<()> {
         self.shelf.forget(files);
         let mut bad: Option<Error> = None;
@@ -47,16 +41,13 @@ impl World {
         }
         bad.map_or(Ok(()), Err)
     }
-    /// Steht etwas in der Szene, dessen Bild aus dieser Datei kommt?
     pub fn wears2(&self, file: &str) -> bool {
         self.entities.of(DRAWN).any(|e: &Entity| e.sprite.as_ref().is_some_and(|s| s.is_from(file)))
     }
-    /// Alles mit einem Bild aus dieser Datei bei dieser Sekunde der Bewegung zeigen, leer: wie am Anfang
     pub fn pose2(&mut self, file: &str, clip: &str, at: f32) {
         let all = self.entities.iter_mut().filter_map(|e| e.sprite.as_deref_mut());
         for s in all.filter(|s| s.is_from(file)) {
             let clip = if clip.is_empty() { s.desc.clip.clone() } else { clip.into() };
-            // Dieselbe Beschreibung wie bisher, das ging schon einmal gut
             let _ = s.renew(s.drawn.clone(), &clip, at);
         }
     }

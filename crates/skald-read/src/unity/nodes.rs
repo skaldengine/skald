@@ -1,4 +1,3 @@
-//! Aus der Liste der Dinge wird der Baum der Szene: erst die Modelle, dann jeder Ort, dann, was wo hängt.
 use super::{
     Project,
     parts::{Known, MODEL},
@@ -10,32 +9,24 @@ use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
 use std::{collections::HashMap, path::Path, rc::Rc};
 
-/// Ein Modell, das dasteht
 struct Stood {
     known: Rc<Known>,
-    /// Knoten über allem
     top: usize,
-    /// Knoten 0 des Modells
     from: usize,
 }
-/// Welcher Knoten zu welchem Ding gehört
 #[derive(Default)]
 pub struct Spots {
-    /// Ort (Transform) → Knoten
     places: HashMap<i64, usize>,
-    /// Ding (GameObject) → Knoten
     pub things: HashMap<i64, usize>,
     models: HashMap<i64, Stood>,
 }
 impl Spots {
-    /// Knoten eines Teils aus einem Modell
     pub fn part(&self, w: &World, t: &Thing) -> Option<usize> {
         let p = &t.j["part"];
         let s = self.models.get(&w.real(id(&p["model"])))?;
         Some(s.from + index(&p["node"])?)
     }
 }
-/// Lage, wie Unity sie schreibt. Was fehlt, kommt aus `or`
 fn place(j: &Value, or: Mat4) -> Mat4 {
     let (s, q, t) = mirror(or).to_scale_rotation_translation();
     let t = numbers(&j["m_LocalPosition"], ["x", "y", "z"], t.to_array());
@@ -44,7 +35,6 @@ fn place(j: &Value, or: Mat4) -> Mat4 {
     let q = if q.length() > 1e-6 { q.normalize() } else { Quat::IDENTITY };
     mirror(Mat4::from_scale_rotation_translation(s.into(), q, t.into()))
 }
-/// Von linkshändig zu rechtshändig und zurück: x dreht sich um
 fn mirror(m: Mat4) -> Mat4 {
     let x = Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0));
     x * m * x
@@ -54,7 +44,6 @@ fn stretched(m: Mat4, by: f32) -> Mat4 {
 }
 
 impl Project {
-    /// Alles hinstellen. Zurück kommt der oberste Knoten
     pub fn build(&mut self, w: &World, name: &str) -> usize {
         let top = self.stage.node(name, Mat4::IDENTITY);
         let mut s = Spots::default();
@@ -81,7 +70,6 @@ impl Project {
             s.things.insert(go, node);
         }
         for t in &places {
-            // Was in einem Modell hängt, hängt schon
             if !t.j["part"].is_null() && t.j["top"] != true {
                 continue;
             }
@@ -97,7 +85,6 @@ impl Project {
         self.fill(w, &s);
         top
     }
-    /// Ort in einem Modell. Zurück kommt der Knoten, der ihm in Unity entspricht
     fn part(&mut self, m: &Stood, t: &Thing, called: &str) -> usize {
         let (k, by) = (&m.known, m.known.meta.scale);
         let moved = ["m_LocalPosition", "m_LocalRotation", "m_LocalScale"].iter().any(|k| !t.j[*k].is_null());
@@ -109,8 +96,6 @@ impl Project {
                 self.stage.place(m.top, place(&t.j, Mat4::IDENTITY) * big);
                 return m.top;
             };
-            // Unity setzt den einzigen obersten Knoten an die Stelle des Modells. Sein Ort steht deshalb am Knoten
-            // darüber, und in ihm bleibt nur, was die Datei gegenüber Unity gedreht hat
             let own = k.local(n);
             let at = place(&t.j, stretched(own * k.axes, by));
             if k.moving.contains(&n) {
@@ -123,7 +108,6 @@ impl Project {
         }
         let Some(n) = index(&t.j["part"]["node"]) else { return m.top };
         if moved {
-            // Unter einem obersten Knoten zählen die Achsen der Datei, an ihm selbst schon die von Unity
             let front = if k.is_top(n) { Mat4::IDENTITY } else { k.axes };
             let own = place(&t.j, stretched(front.inverse() * k.local(n) * k.axes, by));
             self.stage.place(m.from + n, front * stretched(own, 1.0 / by) * back);
@@ -144,7 +128,6 @@ mod tests {
             Vec3::new(1.0, 2.0, 3.0),
         );
         assert!(place(&Value::Null, m).abs_diff_eq(m, 1e-4), "nothing said, nothing changes");
-        // Eine Vierteldrehung nach rechts zeigt in Unity von +z nach +x, das ist hier −x
         let turn = json!({"m_LocalPosition": {"x": "4", "y": "0", "z": "1"},
             "m_LocalRotation": {"x": "0", "y": "0.70710677", "z": "0", "w": "0.70710677"}});
         let p = place(&turn, Mat4::IDENTITY);

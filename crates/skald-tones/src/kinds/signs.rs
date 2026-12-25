@@ -1,11 +1,9 @@
-//! Oberfläche und Belohnung: kurze Töne, die man sofort versteht. Hoch und steigend heißt ja, tief und fallend nein.
 use crate::{
     buf::{Buf, bump, hit, hold, sine},
     kit::Kit,
 };
 use skald_sound::dsp::Shape;
 
-/// Gezupfter Ton mit etwas Holz davor
 fn note(k: &mut Kit, hz: f32, d: f32) -> Buf {
     let mut o = k.still(d * 5.0);
     for (n, g, f) in [(1.0, 1.0, 1.0), (2.0, 0.32, 0.6), (3.0, 0.14, 0.45), (5.4, 0.06, 0.25)] {
@@ -14,9 +12,7 @@ fn note(k: &mut Kit, hz: f32, d: f32) -> Buf {
     o.lay(0.0, 0.12 + 0.25 * k.hard, k.slap(hz * 4.0, 1.0, 0.003));
     o
 }
-/// Mehrere Töne nacheinander: `[Beginn, Hz, Dauer, Stärke]`
 fn tune(k: &mut Kit, notes: &[[f32; 4]]) -> Buf {
-    // Eine Verstimmung für alle, sonst klingt es falsch
     let mut o = k.still(0.05);
     let off = k.rnd(0.985, 1.015);
     for n in notes {
@@ -102,7 +98,6 @@ pub fn tick(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.5, k.strike("wood", 0.3, 2.6, 0.0, 0.9).env(|t| (-t / 0.012).exp()));
     o
 }
-/// Fenster oder Tasche geht auf
 pub fn open(k: &mut Kit) -> Buf {
     let mut o = k.still(0.35);
     let b = k.noise(0.3).sweep(Shape::Bandpass, 1.2, |t| 700.0 + 9000.0 * t);
@@ -131,7 +126,6 @@ pub fn win(k: &mut Kit) -> Buf {
 pub fn lose(k: &mut Kit) -> Buf {
     fanfare(k, &[(0.0, 392.0, 0.24), (0.28, 370.0, 0.24), (0.56, 349.0, 0.24), (0.84, 262.0, 0.9)], 1.19)
 }
-/// Blech: Der Klang wird mit der Kraft heller. `third`: Abstand der zweiten Stimme
 fn fanfare(k: &mut Kit, notes: &[(f32, f32, f32)], third: f32) -> Buf {
     let mut o = k.still(1.8);
     for (at, hz, d) in notes.iter().copied() {
@@ -145,7 +139,6 @@ fn fanfare(k: &mut Kit, notes: &[(f32, f32, f32)], third: f32) -> Buf {
     o
 }
 pub fn heart(k: &mut Kit) -> Buf {
-    // Zwei Schläge, dann Ruhe: endlos im Takt
     let mut o = k.still(k.all());
     let beats = (k.secs / 0.95).round().max(1.0);
     for i in 0..beats as usize {
@@ -166,7 +159,6 @@ pub fn drink(k: &mut Kit) -> Buf {
     }
     o
 }
-/// Uhr, die läuft
 pub fn clock(k: &mut Kit) -> Buf {
     let mut o = k.still(k.all());
     let beats = (k.secs / 0.5).round().max(1.0) as usize;

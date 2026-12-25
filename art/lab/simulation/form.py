@@ -1,6 +1,3 @@
-"""Bausteine der Stadt: Flächen, Kanten mit wenigen Dreiecken, Balken, Dächer, Drehkörper. Nur numpy.
-Achsen wie in der Engine: y oben, vorn ist −z. UV in Metern, Farben = AO, Schnee, Variation, Maske."""
-
 import os, sys
 import numpy as np
 
@@ -13,15 +10,12 @@ P = "simulation_"
 
 
 class Form:
-    """Sammelt Flächen je Material und schreibt ein Modell"""
-
     def __init__(s, seed=1):
         s.teile = {}
         s.rng = np.random.default_rng(seed)
         s.lage = np.eye(4)
 
     def stelle(s, x=0.0, y=0.0, z=0.0, yaw=0.0, k=1.0):
-        """Alles Folgende steht dort. Gibt die alte Lage zurück"""
         alt, a = s.lage, np.radians(yaw)
         m = np.eye(4)
         m[:3, :3] = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]) * k
@@ -45,7 +39,6 @@ class Form:
         l[5] += n
 
     def flaeche(s, mat, ecken, uv=None, **kw):
-        """Ebenes Vieleck, gegen den Uhrzeigersinn von außen gesehen"""
         e = np.asarray(ecken, float)
         n = np.cross(e[1] - e[0], e[2] - e[0])
         n /= max(np.linalg.norm(n), 1e-9)
@@ -53,7 +46,6 @@ class Form:
         s.netz(mat, e, np.tile(n, (len(e), 1)), t, uv, **kw)
 
     def kasten(s, mat, mitte, halb, dreh=None, ohne="", **kw):
-        """Quader mit harten Kanten. ohne: Seiten weglassen, aus 'xXyYzZ' (klein = negative Seite)"""
         m, h = np.asarray(mitte, float), np.asarray(halb, float)
         R = np.eye(3) if dreh is None else dreh
         kw.setdefault("var", s.rng.random())
@@ -75,7 +67,6 @@ class Form:
         s.netz(mat, pos, nrm, tri, **kw)
 
     def balken(s, mat, a, b, breit, tief, aussen, **kw):
-        """Balken von a nach b, `aussen` zeigt aus der Wand, dorthin fehlt keine Fläche, nach innen schon"""
         a, b, n = (np.asarray(v, float) for v in (a, b, aussen))
         z = b - a
         l = np.linalg.norm(z)
@@ -84,7 +75,6 @@ class Form:
         s.kasten(mat, (a + b) / 2, (breit / 2, tief / 2, l / 2), np.stack([x, n, z], 1), ohne="y", **kw)
 
     def dreher(s, mat, profil, seiten=12, mitte=(0, 0, 0), deckel=True, rund=360, **kw):
-        """Drehkörper um y. profil: (r, y) von unten nach oben"""
         p = np.asarray(profil, float)
         w = np.radians(np.linspace(0, rund, seiten + 1))
         kw.setdefault("var", s.rng.random())
@@ -112,7 +102,6 @@ class Form:
 
 
 def rausche(x, z, seed=0):
-    """Weiches Rauschen −1 bis 1 auf Feldern"""
     ix, iz = np.floor(x).astype(np.int64), np.floor(z).astype(np.int64)
     fx, fz = x - ix, z - iz
     fx, fz = fx * fx * fx * (fx * (fx * 6 - 15) + 10), fz * fz * fz * (fz * (fz * 6 - 15) + 10)

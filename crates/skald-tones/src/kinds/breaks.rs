@@ -1,11 +1,9 @@
-//! Es geht entzwei: Holz, Glas, Stein, Krüge, Blech, Mauern, Stoff, Eis.
 use crate::{
     buf::{Buf, hit},
     kit::Kit,
 };
 use skald_sound::dsp::Shape;
 
-/// `n` Stücke fallen: Schläge der Engine, die leiser, heller und dichter werden
 fn falling(k: &mut Kit, what: &str, n: usize, from: f32, secs: f32, tone: [f32; 2]) -> Buf {
     let mut o = k.still(from + secs);
     for _ in 0..n {
@@ -16,7 +14,6 @@ fn falling(k: &mut Kit, what: &str, n: usize, from: f32, secs: f32, tone: [f32; 
     }
     o
 }
-/// Knacken: kurze Risse, am Anfang dicht
 fn cracks(k: &mut Kit, n: usize, secs: f32, hz: [f32; 2]) -> Buf {
     let mut o = k.still(secs);
     for _ in 0..n {
@@ -53,7 +50,6 @@ pub fn stone(k: &mut Kit) -> Buf {
     o.lay(0.06, 0.35, k.grains(170, 1.3, [900.0, 5000.0], [1.0, 6.0], |u| u * u));
     o
 }
-/// Krug, Teller, Ziegel
 pub fn pot(k: &mut Kit) -> Buf {
     let mut o = k.still(1.0);
     o.lay(0.0, 0.8, k.strike("glass", 0.9, 0.36, 0.0, 0.7));
@@ -63,7 +59,6 @@ pub fn pot(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.5, falling(k, "glass", 9, 0.06, 0.6, [0.4, 0.8]));
     o
 }
-/// Blech reißt und kippt
 pub fn metal(k: &mut Kit) -> Buf {
     let mut o = k.still(1.6);
     let hz = k.near(310.0, 0.15);
@@ -74,7 +69,6 @@ pub fn metal(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.7, falling(k, "metal", 5, 0.25, 0.8, [0.7, 1.6]).env(|t| 1.0 - (t / 1.7).clamp(0.0, 1.0).powi(2)));
     o
 }
-/// Eine Mauer stürzt ein
 pub fn collapse(k: &mut Kit) -> Buf {
     let mut o = k.still(3.6);
     let rumble = k.noise(3.4).low(170.0);
@@ -97,7 +91,6 @@ pub fn tear(k: &mut Kit) -> Buf {
 }
 pub fn ice(k: &mut Kit) -> Buf {
     let mut o = k.still(1.3);
-    // Risse im Eis zwitschern: Hohes kommt vor Tiefem an
     let hz = k.near(3800.0, 0.2);
     o.lay(0.0, 0.5, k.tone(0.25, |t| 500.0 + hz * (-t / 0.02).exp()).env(|t| hit(t, 0.001, 0.045)));
     o.lay(0.0, 0.9, cracks(k, 22, 0.35, [1800.0, 8000.0]));

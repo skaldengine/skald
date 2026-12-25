@@ -1,4 +1,3 @@
-//! Spielfenster: Ladebildschirm, während Shader und Modelle vorbereitet werden, danach das laufende Spiel.
 mod app;
 mod backdrop;
 mod bench;
@@ -22,7 +21,6 @@ use winit::{
     window::WindowAttributes,
 };
 
-/// Ein Bild des Ladebildschirms, ohne Karte
 pub fn loading_screen(root: &Workspace, game: &str, size: [u32; 2], share: f32, set: &[String]) -> Result<Img> {
     let mut a = Assets::open(root, game)?;
     for t in set {
@@ -33,7 +31,6 @@ pub fn loading_screen(root: &Workspace, game: &str, size: [u32; 2], share: f32, 
     Screen::new(&a)?.picture(size, &Progress { bar: share, fade: 1.0, time: 0.7, stage, first: true, error: None })
 }
 
-/// Dem Fenster das Symbol des Programms geben, siehe `build.rs`
 pub fn dress(w: WindowAttributes) -> WindowAttributes {
     #[cfg(windows)]
     {
@@ -45,8 +42,6 @@ pub fn dress(w: WindowAttributes) -> WindowAttributes {
         let icon = |n| Icon::from_resource(1, Some(PhysicalSize::new(n, n))).ok();
         w.with_window_icon(icon(24)).with_taskbar_icon(icon(64))
     }
-    // Linux sucht das Symbol in einer `.desktop`-Datei und erkennt sie daran, dass sie wie das Programm heißt. Der Name
-    // gilt unter Wayland und unter X11
     #[cfg(target_os = "linux")]
     {
         let me = std::env::current_exe().ok();
@@ -64,24 +59,17 @@ pub struct Opts {
     pub game: String,
     pub scene: Option<String>,
     pub validate: bool,
-    /// Fenstermodus von der Kommandozeile, `None` = wie eingestellt
     pub mode: Option<&'static str>,
     pub size: [u32; 2],
     pub vsync: bool,
     pub save: Option<PathBuf>,
-    /// Einstellungen des Spielers. `None`: weder lesen noch schreiben
     pub prefs: Option<PathBuf>,
     pub dev: bool,
     pub mute: bool,
-    /// So viele Sekunden messen, das Ergebnis ausgeben und beenden
     pub bench: Option<f32>,
-    /// Ruckler aufzeichnen
     pub hitches: bool,
-    /// Testspieler, der statt der Tastatur spielt
     pub bot: Option<String>,
-    /// Gewünschte Qualität, je `schlüssel=wert`
     pub set: Vec<String>,
-    /// Mit anderen zusammen
     pub link: crate::link::Link,
 }
 
@@ -98,21 +86,25 @@ pub fn run(o: Opts) -> Result<()> {
     app.result
 }
 
-/// Ordner für Spielstände, neben der Datei aus [`save_path`]. Eine Datei je Platz, das vertragen auch Cloud-Ordner
 pub fn saves_dir(root: &Workspace, game: &str, dev: bool) -> PathBuf {
     match boot::own_dir(root, game).filter(|_| !dev) {
         Some(d) => d.join("saves"),
         None => root.join("cache/saves").join(game),
     }
 }
-/// Spielstand-Datei: im Dev-Modus im Projekt, sonst im Benutzerordner.
 pub fn save_path(root: &Workspace, game: &str, dev: bool) -> PathBuf {
     match boot::own_dir(root, game).filter(|_| !dev) {
-        Some(d) => d.join("spielstand.json"),
+        Some(d) => carried(&d),
         None => root.join("cache").join(format!("save-{game}.json")),
     }
 }
-/// Datei mit den Einstellungen, neben dem Spielstand
+fn carried(dir: &Path) -> PathBuf {
+    let (new, old) = (dir.join("save.json"), dir.join("spielstand.json"));
+    if !new.exists() && old.exists() && std::fs::rename(&old, &new).is_err() {
+        return old;
+    }
+    new
+}
 pub fn prefs_path(root: &Workspace, game: &str, dev: bool) -> PathBuf {
     match boot::own_dir(root, game).filter(|_| !dev) {
         Some(d) => d.join("settings.toml"),

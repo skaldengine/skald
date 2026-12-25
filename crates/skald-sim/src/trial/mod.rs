@@ -1,4 +1,3 @@
-//! Ohne Bild laufen lassen und Werte ausprobieren: Wo kippt es, und was ging zuerst schief?
 mod stuck;
 mod tip;
 
@@ -9,7 +8,6 @@ use crate::{Ask, Land, Sim, SimDesc};
 use anyhow::Result;
 use rayon::prelude::*;
 
-/// Ein Wert, der ausprobiert wird, und seine Möglichkeiten
 #[derive(Clone, Debug)]
 pub struct Try {
     pub key: String,
@@ -19,15 +17,11 @@ pub struct Try {
 pub struct Outcome {
     pub set: Vec<(String, String)>,
     pub seed: u64,
-    /// Tag, an dem es kippte, und was zuerst ging
     pub tip: Option<Tip>,
-    /// Anteil der Zeit, in der das Ziel erfüllt war
     pub good: f32,
-    /// Letzte Werte der gewünschten Reihen
     pub last: Vec<f32>,
     pub error: Option<String>,
 }
-/// Alle Kombinationen
 pub fn combine(tries: &[Try]) -> Vec<Vec<(String, String)>> {
     tries.iter().fold(vec![vec![]], |all, t| {
         let with = |a: &Vec<(String, String)>, v: &String| {
@@ -38,7 +32,6 @@ pub fn combine(tries: &[Try]) -> Vec<Vec<(String, String)>> {
         all.iter().flat_map(|a| t.values.iter().map(move |v| with(a, v))).collect()
     })
 }
-/// `goal`: eine Bedingung aus Zahlenreihen und Fragen, stündlich geprüft
 #[allow(clippy::too_many_arguments)]
 pub fn balance(
     files: &[(String, String)],
@@ -50,13 +43,11 @@ pub fn balance(
     show: &[String],
     land: &dyn Land,
 ) -> Result<Vec<Outcome>> {
-    // Fehler in der Beschreibung selbst gleich melden statt bei jedem Versuch
     SimDesc::read(files, base)?;
     let all: Vec<_> = combine(tries).into_iter().flat_map(|c| seeds.iter().map(move |s| (c.clone(), *s))).collect();
     Ok(all
         .into_par_iter()
         .map(|(set, seed)| {
-            // Auf jedem Kern läuft schon ein Versuch, darin hilft niemand mehr
             skald_work::serial(true);
             let mut changes = base.to_vec();
             changes.extend(set.clone());
@@ -83,13 +74,11 @@ pub fn balance(
                 }
                 Err(e) => o.error = Some(format!("{e:#}")),
             }
-            // Der Thread gehört rayon und rechnet später vielleicht etwas anderes
             skald_work::serial(false);
             o
         })
         .collect())
 }
-/// `mean(people, mood) > 0.5` oder `price.bread < 9`
 #[derive(Clone, Debug)]
 pub struct Goal {
     left: Side,

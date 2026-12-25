@@ -1,4 +1,3 @@
-//! Was der nächste Strich ändern würde: die neuen Kacheln samt den Rändern ihrer Nachbarn, durchscheinend im Bild.
 use super::{
     Mode,
     board::Board,
@@ -20,16 +19,12 @@ use std::{
     sync::Arc,
 };
 
-/// Mehr Stellen auf einmal zeigt nur ihr Rahmen
 const MOST: usize = 4096;
-/// So viele Zellen bekommen einen eigenen Rahmen
 const RINGS: usize = 600;
 
-/// Wofür eine Vorschau gilt
 #[derive(Clone, PartialEq)]
 pub struct Key {
     pub map: ThingId,
-    /// Stand des Textes
     pub at: u64,
     pub mode: Mode,
     pub from: Spot,
@@ -40,15 +35,10 @@ pub struct Key {
 pub struct Ghost {
     key: Key,
     set: Arc<TileSet>,
-    /// Mitte des Bildes in der Welt und seine Zelle im Bogen, hintere zuerst
     tiles: Vec<(Vec2, u32)>,
-    /// Halbe Größe eines Bildes
     half: Vec2,
-    /// Was leer wird
     gone: Vec<Vec<Vec3>>,
-    /// Zeichen für Prefabs
     signs: Vec<(Vec2, char)>,
-    /// Rahmen um die Stellen
     pub rings: Vec<Vec<Vec3>>,
 }
 impl Ghost {
@@ -95,7 +85,6 @@ impl Ghost {
         g.tiles.sort_by(|a, b| b.0.y.total_cmp(&a.0.y));
         g
     }
-    /// `by`: so weit steht die Karte im Bild neben ihrem Platz
     pub fn draw(&self, g: &Painter, p: &Proj, art: &Art, by: Vec2) {
         let at = |v: Vec2| p.at((v + by).extend(0.0));
         let red = theme::BAD.gamma_multiply(0.28);
@@ -118,7 +107,6 @@ impl Ghost {
         }
     }
 }
-/// Eine Karte der Engine aus Zeichen, damit Ränder und Zufall genauso ausfallen wie im Spiel
 fn map(b: &Board, g: &Grid, pos: Vec2) -> TileMap {
     let (set, [w, h]) = (&b.laid.set, g.size());
     let keys: HashMap<char, u16> = set.tiles.iter().zip(1..).filter_map(|(t, i)| Some((t.key?, i))).collect();
@@ -130,7 +118,6 @@ fn map(b: &Board, g: &Grid, pos: Vec2) -> TileMap {
     }
     m
 }
-/// Rahmen um die Stellen eines Strichs. `all`: jede einzeln
 pub fn outline(f: &Field, k: &Key, all: &[Spot]) -> Vec<Vec<Vec3>> {
     match k.mode {
         Mode::Area => f.marks(k.from, k.to),
@@ -142,7 +129,6 @@ pub fn outline(f: &Field, k: &Key, all: &[Spot]) -> Vec<Vec<Vec3>> {
         Mode::Pen | Mode::Line => all.iter().take(RINGS).map(|c| f.ring(*c)).collect(),
     }
 }
-/// Rahmen zeichnen, dunkel hinterlegt
 pub fn mark(g: &Painter, p: &Proj, all: &[Vec<Vec3>], by: Vec2, c: Color32) {
     for (wide, c) in [(3.5, theme::shade(120)), (1.7, c)] {
         let w = Wire { g, p, stroke: Stroke::new(wide, c) };

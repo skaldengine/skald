@@ -1,18 +1,12 @@
-//! Einen Shader des Spiels so weit verstehen, wie die Engine es braucht: welche Funktionen er hat und welche Werte.
-//! Den Rest prüft der Übersetzer.
 use anyhow::{Result, bail, ensure};
 
-/// Art eines Werts
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    /// So viele Zahlen
     Float(usize),
     Int,
     Bool,
     Image,
-    /// Speicher eines `[[compute]]` mit demselben Namen. Er hat keinen Wert, den jemand setzen könnte
     Grid,
-    /// Bild eines `[[screen]]` mit `picture`: das mit demselben Namen, oder eins, das `values` nennt
     Picture,
 }
 impl Kind {
@@ -44,16 +38,13 @@ impl Kind {
         }
     }
 }
-/// Ein Feld aus `struct Values`
 #[derive(Clone, Debug, PartialEq)]
 pub struct OwnValue {
     pub name: String,
     pub kind: Kind,
     pub default: [f32; 4],
-    /// Kommentar in derselben Zeile, für den Editor
     pub note: String,
 }
-/// Welche Funktionen ein Shader hat, und damit, wofür er taugt
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Does {
     pub surface: bool,
@@ -62,23 +53,16 @@ pub struct Does {
     pub particle: bool,
     pub ribbon: bool,
     pub cell: bool,
-    /// Teilchen aus dem Speicher eines Schritts
     pub speck: bool,
     pub screen: bool,
-    /// Schreibt in ein eigenes Bild
     pub draw: bool,
-    /// Beleuchtet das ganze Bild
     pub light: bool,
-    /// Ein Aufkleber
     pub decal: bool,
     pub water: bool,
-    /// Ein Stück der Oberfläche
     pub ui: bool,
-    /// Strahlen sehen das Material ohne ihn, siehe [`super::variant::plain`]
     pub plain: bool,
 }
 impl Does {
-    /// Für Materialien
     pub fn things(self) -> bool {
         self.surface || self.moves || self.holes
     }
@@ -96,7 +80,6 @@ impl Does {
             || self.ui
     }
 }
-/// Funktionen, die nur mit ihrem ersten Parameter gemeint sind: So darf ein Helfer für 2D heißen, wie er will
 pub(super) const PARTICLE: &str = "float4 particle(Particle p, Values v)";
 pub(super) const RIBBON: &str = "float4 ribbon(Ribbon r, Values v)";
 pub(super) const CELL: &str = "float4 cell(Cell c, Values v)";
@@ -114,10 +97,8 @@ pub(super) struct Head {
     pub values: Vec<OwnValue>,
 }
 
-/// Ein Wort oder Zeichen und wo es beginnt
 type Token<'a> = (&'a str, usize);
 
-/// Kommentare durch Leerzeichen ersetzen, Zeilen und Stellen bleiben
 pub(super) fn bare(t: &str) -> String {
     let b = t.as_bytes();
     let mut out = b.to_vec();
@@ -125,7 +106,6 @@ pub(super) fn bare(t: &str) -> String {
     while i < b.len() {
         let end = match &b[i..] {
             [b'"', ..] => {
-                // Texte bleiben stehen, ein `//` darin ist keiner
                 i += 1;
                 while i < b.len() && b[i] != b'"' && b[i] != b'\n' {
                     i += 1 + (b[i] == b'\\') as usize;
@@ -162,7 +142,6 @@ fn tokens(t: &str) -> Vec<Token<'_>> {
     out.extend(from.map(|f| (&t[f..], f)));
     out
 }
-/// Zeile einer Stelle, ab eins
 fn line(t: &str, at: usize) -> usize {
     t[..at].matches('\n').count() + 1
 }
@@ -210,11 +189,9 @@ pub(super) fn read(text: &str) -> Result<Head> {
             ("void", "water", "Water") => (&mut d.water, WATER),
             _ => continue,
         };
-        // Der Übersetzer würde einen Fehler im erzeugten Teil melden, den niemand kennt
         let has = all[k + 3..].iter().take_while(|t| t.0 != ")").filter(|t| t.0 == ",").count();
         let need = wants.matches(',').count();
         ensure!(has == need, "line {}: this function has to be `{wants}`", line(text, t.1));
-        // Ohne `inout` übersetzt sie, und nichts von dem, was sie tut, kommt an
         ensure!(
             t.0 != "void" || next(3) == "inout",
             "line {}: without `inout` the {} stays as it was, write `{wants}`",
@@ -229,7 +206,6 @@ pub(super) fn read(text: &str) -> Result<Head> {
     Ok(h)
 }
 
-/// Felder bis zur schließenden Klammer
 fn values(text: &str, t: &[Token]) -> Result<Vec<OwnValue>> {
     let mut out: Vec<OwnValue> = vec![];
     let mut k = 0;
@@ -263,7 +239,6 @@ fn values(text: &str, t: &[Token]) -> Result<Vec<OwnValue>> {
     ensure!(out.len() <= 32, "a shader can have at most 32 values, this one has {}", out.len());
     Ok(out)
 }
-/// Zahlen hinter dem Gleichheitszeichen
 fn default(kind: Kind, t: &[Token]) -> Option<[f32; 4]> {
     let mut out = [0.0; 4];
     if t.is_empty() {

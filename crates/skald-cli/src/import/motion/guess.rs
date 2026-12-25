@@ -1,5 +1,3 @@
-//! Was sonst in einem Rezept stünde, an der Aufnahme selbst erkennen: Läuft sie auf der Stelle, ist sie eine Runde,
-//! und wohin schaut die Figur? Spielanimationen halten sich an Bräuche, an denen man sie erkennt.
 use super::{
     fit::Placed,
     way::{Face, wrap},
@@ -8,17 +6,14 @@ use glam::{Quat, Vec3};
 use skald_asset::motion::{RawTake, Skeleton, Spot};
 use std::f32::consts::PI;
 
-/// Wörter in Namen von Aufnahmen, in denen die Figur nur steht
 pub const STANDS: [&str; 4] = ["idle", "stand", "breath", "wait"];
 
-/// Läuft die Figur auf der Stelle? `go`: Tempo, das sich aus den Füßen am Boden ergibt
 pub fn on_the_spot(p: &[Placed], go: Vec3, rate: f32) -> bool {
     let v = go.length();
     if v < 0.5 || p.len() < 4 {
         return false;
     }
     let away = p.iter().map(|q| (q.root - p[0].root).with_y(0.0).length()).fold(0.0, f32::max);
-    // Ein Ausfallschritt hebt nur einen Fuß, wer geht, hebt beide
     let lifts = (0..2).all(|k| {
         let y = || p.iter().map(|q| q.ankle[k].y);
         y().fold(f32::MIN, f32::max) - y().fold(f32::MAX, f32::min) > 0.03
@@ -29,8 +24,6 @@ pub fn on_the_spot(p: &[Placed], go: Vec3, rate: f32) -> bool {
     });
     away < 0.4 && lifts && back.count() * 2 > p.len()
 }
-/// Spielanimationen schauen nach +z der Datei, auch wenn sich die Hüfte beim Seitwärtsgehen verdreht. Wer sich in der
-/// Aufnahme wendet oder ganz woandershin schaut, dessen Körper sagt, wo vorne ist. `body`: Weg nach dem Körper
 pub fn face(body: &[Spot]) -> Face {
     let n = body.len() as f32;
     let mid = body.iter().map(|w| w.yaw).sum::<f32>() / n;
@@ -38,8 +31,6 @@ pub fn face(body: &[Spot]) -> Face {
     let turned = (body[body.len() - 1].yaw - body[0].yaw).abs() > 0.2;
     if steady && !turned && wrap(mid - PI).abs() < 0.87 { Face::File } else { Face::Body }
 }
-/// Gleicht das letzte Bild dem ersten, sodass es von vorne weitergehen kann? Ein Schlag, der in die Grundhaltung
-/// zurückkehrt, gilt nicht als Runde: Nur wer dabei geht oder dem Namen nach steht
 pub fn round(t: &RawTake, skel: &Skeleton) -> bool {
     let n = t.poses.len();
     if n < 8 || (n as f32) < 0.35 * t.rate {
@@ -55,13 +46,11 @@ pub fn round(t: &RawTake, skel: &Skeleton) -> bool {
     let go = |i: usize| t.way[i].to(t.way[i + 1]).pos * t.rate;
     let (first, last) = (go(0), go(n - 2));
     let walks = first.length() > 0.4 && first.distance(last) < 0.35 * first.length();
-    // Manche Dateien lassen das doppelte letzte Bild weg, dann fehlt ein Schritt von einem Bild
     far < 0.04 + 0.25 * first.length() / t.rate && (walks || stands(&t.name))
 }
 pub fn stands(name: &str) -> bool {
     STANDS.iter().any(|w| name.contains(w))
 }
-/// Richtung einer Runde in Grad, 90 = links. Fast gerade wird genau gerade. `None`: Sie biegt ab oder bleibt stehen
 pub fn heading(t: &RawTake) -> Option<f32> {
     let (first, last) = (t.way[0], t.way[t.way.len() - 1]);
     let lap = first.to(last);
@@ -80,7 +69,6 @@ mod tests {
     use super::*;
     use skald_asset::motion::{BonePose, Human as H};
     fn placed(t: f32, step: f32, way: f32) -> Placed {
-        // Ein Fuß geht unten zurück und oben vor, der andere eine halbe Runde später
         let foot = |p: f32| {
             let p = p.rem_euclid(1.0);
             let z = if p < 0.5 { 2.0 * p - 0.5 } else { 1.5 - 2.0 * p };

@@ -1,5 +1,3 @@
-"""Which crates of a running game compile for a browser? python3 tests/web/crates.py [TITLE]"""
-
 import json, os, subprocess, sys
 from pathlib import Path
 

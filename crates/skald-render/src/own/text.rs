@@ -1,5 +1,3 @@
-//! Quelltexte aus den Shadern eines Spiels bauen. Jeder steht in seinem eigenen Namensraum, davor sagt `#line`, wo er
-//! wirklich steht. Dahinter folgen die Schalter, die der Rest der Engine aufruft.
 mod check;
 mod game;
 
@@ -9,9 +7,7 @@ use check::check;
 use game::game;
 use skald_gpu::Own;
 
-/// Alle Shader des Spiels zusammen
 const GAME: &str = "own_game.slang";
-/// Rechnen Treffer von Strahlen aus oder fragen nach Löchern
 const RAYS: [&str; 10] = [
     "cache_update.slang",
     "glass.slang",
@@ -24,7 +20,6 @@ const RAYS: [&str; 10] = [
     "rt_sparse_clear.slang",
     "volume_update.slang",
 ];
-/// Auswahl: braucht nur Platz für verschobene Ecken, nicht den Text des Spiels
 const CULL: [&str; 9] = [
     "cull_things",
     "cull_nodes",
@@ -42,7 +37,6 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(GAME.into(), game(shelf)?);
     let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
     let stick = any(|d| d.decal);
-    // Was kein Shader des Spiels tut, soll auch nirgends dastehen
     let mut head = String::new();
     for (on, word) in [(stick, "OWN_DECALS"), (any(|d| d.moves), "OWN_MOVES")] {
         if on {
@@ -51,7 +45,6 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     }
     let twin = |of: &str| format!("{head}#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
     if stick {
-        // Aufkleber liegen auf Dingen, die selbst keinen Shader des Spiels haben. Deshalb ohne OWN
         let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_stuck(uint3 id: SV_DispatchThreadID) \
                     {\n    RICH = true;\n    pixel(id);\n}\n";
         let text = format!("{head}#include \"geometry.slang\"\n#include \"{GAME}\"\n{step}");
@@ -69,7 +62,6 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
         }
     }
     if rays || wet {
-        // Spiegelbilder zeigen Dinge mit eigenem Shader. Gibt es keine, bleibt ihr Teil draußen
         let of = if rays { twin("water.slang") } else { format!("#include \"water.slang\"\n#include \"{GAME}\"\n") };
         own.made.insert("own_water.slang".into(), format!("{}{of}", if wet { "#define OWN_WATER\n" } else { "" }));
         own.twins.insert("water.slang:shade_water".into(), "own_water.slang".into());
@@ -109,9 +101,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(CHECK.into(), check(any));
     Ok(())
 }
-/// Alle Schritte, die ein Material brauchen
 fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) {
-    // Eine kleine und eine große Fassung wie bei `resolve`
     let resolve = [("resolve_own", false), ("resolve_own_large", true)].map(|(name, on)| {
         format!(
             "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid {name}(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {{\n    \

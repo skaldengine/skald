@@ -1,4 +1,3 @@
-//! Dinge mit `sight` in net.toml: wer erfährt, wo sie sind, und wer es trotzdem erfahren soll.
 use super::{
     super::{R, access::with, entity::Ent, error::bad},
     NetU, net,
@@ -8,7 +7,6 @@ use super::{
 use mlua::{UserDataMethods, Value};
 
 pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
-    // Wem etwas verborgen ist, der erfährt eine Weile trotzdem, wo es ist: dieser Spieler, oder alle in der Nähe
     m.add_method("reveal", |lua, _, (e, secs, whom): (Ent, f64, Value)| {
         let (whom, near) = match &whom {
             Value::Nil => (None, f32::INFINITY),
@@ -18,7 +16,6 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
             v => return bad(format!("net.reveal: expected metres or a player, got {}", v.type_name())),
         };
         net(lua, |n| match whom {
-            // Auf dem Platz dessen, der ging, sitzt vielleicht schon jemand anders
             Some(p) if !p.stays(n) => Ok(()),
             _ => with(lua, |w| n.reveal(w, e.0, secs, whom.map(|p| p.seat), near)),
         })

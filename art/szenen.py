@@ -1,7 +1,3 @@
-"""Szenen lesen und schreiben: scenes/<name>.toml und alles im Ordner scenes/<name>/.
-Generatoren schreiben ihre Einträge an einem Stück, das Teilen auf Dateien und das Zusammenfassen gleicher Dinge zu
-[[place]] übernimmt `skald scene split`. Das Programm muss dafür gebaut sein oder im PATH liegen"""
-
 import glob
 import os
 import shutil
@@ -18,27 +14,23 @@ SCHLUESSEL = dict(
 
 
 def programm():
-    """Wo skald liegt: SKALD in der Umgebung, sonst selbst gebaut, sonst irgendwo im PATH"""
     gebaut = os.path.join(ROOT, "target", "release", "skald" + (".exe" if os.name == "nt" else ""))
     return os.environ.get("SKALD") or (gebaut if os.path.exists(gebaut) else shutil.which("skald") or "skald")
 
 
 def dateien(spiel, name):
-    """In der Reihenfolge der Engine: Hauptdatei, dann der Ordner nach Pfad"""
     ordner = os.path.join(spiel, "scenes", name)
     teile = [p.replace("\\", "/") for p in glob.glob(ordner + "/**/*.toml", recursive=True)]
     return [os.path.join(spiel, "scenes", name + ".toml"), *sorted(teile)]
 
 
 def tabellen(spiel, name, art):
-    """Alle [[art]] der Szene, wie sie im Text stehen"""
     for d in dateien(spiel, name):
         with open(d, "rb") as f:
             yield from tomllib.load(f).get(art, [])
 
 
 def zeilen(ort):
-    """Ein [[place]] als einzelne [[entity]]"""
     kopf = {k: v for k, v in ort.items() if k not in ("columns", "rows")}
     spalten = ort.get("columns", SPALTEN).split()
     for z in ort.get("rows", "").splitlines():
@@ -58,21 +50,17 @@ def zeilen(ort):
 
 
 def dinge(spiel, name):
-    """Alle einzelnen Dinge einer Szene, auch die aus [[place]]. Prefabs nicht."""
     yield from tabellen(spiel, name, "entity")
     for ort in tabellen(spiel, name, "place"):
         yield from zeilen(ort)
 
 
 def modelle(spiel, name):
-    """Namen aller Modelle, die in der Szene stehen oder verstreut werden"""
     streu = {m for s in tabellen(spiel, name, "scatter") for m in s.get("models", [])}
     return streu | {e["model"] for e in dinge(spiel, name) if e.get("model")}
 
 
 def schreibe(spiel, name, text, teil=None, andere=()):
-    """Die ganze Szene neu schreiben, ohne die Teile `andere`, die einem anderen Generator gehören. Mit `teil` nur
-    diesen: scenes/<name>/<teil>.toml, wird er zu lang, der Ordner scenes/<name>/<teil>/."""
     ordner = os.path.join(spiel, "scenes", name)
     haupt = ordner + ".toml"
     if teil:

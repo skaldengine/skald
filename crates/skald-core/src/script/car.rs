@@ -1,4 +1,3 @@
-//! `entity.car`: Pedale, Messwerte, Runden und der Fahrer eines Autos. `world:track()` beschreibt die Strecke.
 mod build;
 mod course;
 mod state;
@@ -40,7 +39,6 @@ fn change<T>(lua: &Lua, t: &CarRef, f: impl FnOnce(&mut Vehicle) -> T) -> R<T> {
         None => bad("the car no longer exists"),
     })
 }
-/// Feld nur zum Lesen
 fn info<F: UserDataFields<CarRef>, T: IntoLua + 'static>(f: &mut F, name: &'static str, get: fn(&Vehicle) -> T) {
     f.add_field_method_get(name, move |lua, t| see(lua, t, get));
 }
@@ -142,7 +140,6 @@ impl UserData for CarRef {
             let m = see(lua, t, |v| v.driver.as_ref().map(|d| d.pilot.mood.clone()))?;
             m.map(|m| lua.to_value(&m)).transpose()
         });
-        // So schnell will der Fahrer hier sein
         info(f, "wanted", |v| v.driver.as_ref().map(|d| d.pilot.want));
         f.add_field_method_set("driver", |lua, t, o: Option<Table>| {
             let mood = o.map(|o| lua.from_value::<Mood>(Value::Table(o))).transpose()?;
@@ -170,11 +167,8 @@ impl UserData for CarRef {
         });
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
-        // Stelle am Auto in der Welt
         m.add_method("point", |lua, t, p: V3| see(lua, t, |v| V3(v.pose().0 + v.pose().1 * p.0)));
-        // Die Kamera des Bildes `n` sitzt im Auto
         m.add_method("sit", |lua, t, (n, on): (usize, bool)| change(lua, t, |v| v.cabin.sit(n.max(1) - 1, on)));
-        // Ideallinie auf der Straße, zu sehen im Bild `n`: "full", "brake" oder nil
         m.add_method("guide", |lua, t, (mode, n): (Option<String>, Option<usize>)| {
             let brakes = match mode.as_deref() {
                 None | Some("off") => return change(lua, t, |v| v.guide = None),
@@ -204,7 +198,6 @@ impl UserData for CarRef {
             set?;
             with(lua, |w| settle(w, t.0))
         });
-        // Auf einen Startplatz, 1 = ganz vorn
         m.add_method("grid", |lua, t, k: u32| {
             attempt(lua, |w| {
                 let Some(road) = w.garage.as_ref().and_then(|g| g.track.clone()) else {
@@ -216,7 +209,6 @@ impl UserData for CarRef {
                 let (pos, rot) = road.road.pose(s, across);
                 v.car.place(pos, rot, 0.0);
                 v.lap = Lap::default();
-                // Wer weiter hinten beginnt, hat mehr vor sich: Alle zählen von der Startlinie
                 v.lap.total = s - road.road.start;
                 if let Some(d) = &mut v.driver {
                     d.afresh();
@@ -240,7 +232,6 @@ impl UserData for CarRef {
         state::methods(m);
     }
 }
-/// Das Ding dorthin stellen, wo das Auto jetzt ist
 fn settle(w: &mut World, id: u32) {
     let Some(v) = w.car(id) else { return };
     let (pos, rot) = (v.car.origin(), v.car.s.rot);
@@ -253,7 +244,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("car", |lua, t| with(lua, |w| w.car(t.0).map(|_| CarRef(t.0))));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
-    // An `body` hängen, so wie `like` gerade zu `own` steht. Für Bilder von Autos
     m.add_method("attach_like", |lua, t, (body, like, own): (Ent, Ent, Ent)| {
         attempt(lua, |w| {
             let (Some(a), Some(b)) = (w.get(like.0), w.get(own.0)) else { return bad("the entity no longer exists") };
@@ -264,7 +254,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             w.hang_below(t.0, Some(body.0), local, AttachTo::Fixed).map_err(err)
         })
     });
-    // Drehung als Quaternion, wie `car.turn` sie liefert. Für Geister
     m.add_method("turn_to", |lua, t, (x, y, z, w): (f32, f32, f32, f32)| {
         let q = Quat::from_xyzw(x, y, z, w);
         let q = if q.length_squared() > 1e-6 { q.normalize() } else { Quat::IDENTITY };

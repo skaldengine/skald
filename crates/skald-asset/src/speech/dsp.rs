@@ -1,9 +1,5 @@
-//! Klang in kurze Fenster zerlegen: Lautstärke, Spektrum in Mel-Bändern, Stimmhaftigkeit und Tonhöhe.
-
-/// Abtastrate der Analyse und Abstand der Fenster
 pub const RATE: f32 = 16_000.0;
 pub const HOP: usize = 160;
-/// Sekunden je Fenster
 pub const STEP: f32 = HOP as f32 / RATE;
 pub const BANDS: usize = 20;
 const WIN: usize = 400;
@@ -11,28 +7,21 @@ const FFT: usize = 512;
 
 #[derive(Clone, Debug)]
 pub struct Frame {
-    /// Form des Spektrums in dB, Mittelwert 0
     pub band: [f32; BANDS],
-    /// Lautstärke in dB
     pub level: f32,
-    /// 0..1
     pub voiced: f32,
-    /// Tonhöhe in Hz, 0 = keine
     pub pitch: f32,
 }
 
-/// Auf andere Abtastrate umrechnen, mit Tiefpass
 pub fn resample(x: &[f32], from: f32, to: f32) -> Vec<f32> {
     if (from - to).abs() < 0.5 {
         return x.to_vec();
     }
     let step = from / to;
-    // Beim Verkleinern muss vorher weg, was die neue Rate nicht mehr fasst
     let cut = (1.0 / step).min(1.0) * 0.95;
     let half = (12.0 / cut).ceil() as isize;
     (0..(x.len() as f32 / step) as usize)
         .map(|i| {
-            // Nach einer Minute wäre f32 hier gröber als ein halber Wert
             let at = i as f64 * step as f64;
             let (mid, part) = (at.floor() as isize, at.fract() as f32);
             let (mut sum, mut all) = (0.0, 0.0);
@@ -49,7 +38,6 @@ pub fn resample(x: &[f32], from: f32, to: f32) -> Vec<f32> {
         .collect()
 }
 
-/// Grenzen der Bänder in Hz, gleichmäßig in Mel
 pub fn edges() -> [f32; BANDS + 2] {
     let mel = |f: f32| 1127.0 * (1.0 + f / 700.0).ln();
     let (a, b) = (mel(90.0), mel(7600.0));
@@ -81,7 +69,6 @@ fn fft(re: &mut [f32; FFT], im: &mut [f32; FFT]) {
     }
 }
 
-/// `x`: Mono mit 16 kHz
 pub fn frames(x: &[f32]) -> Vec<Frame> {
     let e = edges();
     let bin = |f: f32| f * FFT as f32 / RATE;
@@ -115,17 +102,14 @@ pub fn frames(x: &[f32]) -> Vec<Frame> {
         })
         .collect()
 }
-/// Nur die Form zählt: nach unten begrenzt und um den Mittelwert verschoben
 pub fn shape(b: &mut [f32; BANDS]) {
     let top = b.iter().copied().fold(f32::MIN, f32::max);
     b.iter_mut().for_each(|v| *v = v.max(top - 42.0));
     let mean = b.iter().sum::<f32>() / BANDS as f32;
     b.iter_mut().for_each(|v| *v -= mean);
 }
-/// Autokorrelation über 45 ms: Stimmhaftigkeit und Tonhöhe
 fn pitch(at: &impl Fn(isize) -> f32, mid: isize) -> (f32, f32) {
     const N: usize = 360;
-    // Auf 8 kHz verkleinert genügt für die Tonhöhe
     let v: [f32; N] = std::array::from_fn(|k| {
         let i = mid + (k as isize - N as isize / 2) * 2;
         at(i) + at(i + 1)
@@ -141,7 +125,6 @@ fn pitch(at: &impl Fn(isize) -> f32, mid: isize) -> (f32, f32) {
             bb += v[k + l] * v[k + l];
         }
         let r = ab / (aa * bb).sqrt();
-        // Kürzere Perioden bevorzugen, sonst gewinnt die doppelte
         let r = r * (1.02 - l as f32 * 0.0006);
         if r > best {
             (best, lag) = (r, l);
@@ -165,7 +148,6 @@ mod tests {
         let f = frames(&resample(&tone, 44_100.0, RATE));
         let m = &f[50];
         assert!((m.pitch - 120.0).abs() < 4.0 && m.voiced > 0.8, "{m:?}");
-        // Leiser nach oben
         assert!(m.band[1] > m.band[12]);
         assert!(frames(&vec![0.0; 4000]).iter().all(|f| f.voiced < 0.1 && f.level < -60.0));
     }

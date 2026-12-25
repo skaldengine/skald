@@ -1,5 +1,3 @@
-"""Baut alle Modelle des Autos nach tests/lab/models. `python bauen.py [raeder|auto …] [--nach ordner]`"""
-
 import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,11 +35,9 @@ if "auto" in want:
     for name, parts in innen.build().items():
         out[name] = out.get(name, []) + parts
     for (sheet, m), q in bleche.build().items():
-        # Der Bug kann abgehen, die Rückleuchten hellen beim Bremsen auf, von innen sieht man keine Scheiben
         name = "bug" if sheet == "nose" else {"tail": "rueck", "glass": "scheiben"}.get(m, "auto")
         whole = q.both()
         if m == "number":
-            # Auf der anderen Seite liest man in die andere Richtung
             whole.uv[len(q.uv) :, 0] = 1 - q.uv[:, 0]
         out[name] = [(m, whole)] + out.get(name, [])
     front = [p for p in out["auto"] if p[0] == "lamp"]

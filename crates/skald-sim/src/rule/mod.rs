@@ -1,5 +1,3 @@
-//! Regeln: Formeln über ganze Spalten. Erst rechnet jede Regel für alle Zeilen, auf allen Kernen, dann geschieht der
-//! Reihe nach, was sie ergeben hat. Darum ist das Ergebnis immer dasselbe.
 mod act;
 mod ask;
 mod build;
@@ -30,27 +28,20 @@ use crate::{
 use program::{Reg, Val};
 use skald_work::{chunks, gather};
 
-/// So viele Zeilen rechnet ein Kern am Stück
 pub const CHUNK: usize = 4096;
 
-/// Alles, worauf Regeln wirken
 pub struct Stage {
     pub tables: Vec<Table>,
     pub ground: Ground,
     pub spots: Vec<Spots>,
-    /// Schritt, in dem `spots` gebaut wurde, je Tabelle
     pub spotted: Vec<u32>,
     pub flows: Vec<Flow>,
     pub params: Vec<(String, f32)>,
     pub goals: Vec<String>,
-    /// Erste Werte je Tabelle
     pub inits: Vec<Init>,
-    /// Tabellen der Stadt: An ihren Zeilen hängt mehr, darum nimmt sie nur die Stadt fort
     pub kept: std::ops::Range<usize>,
-    /// Wen Regeln dort in diesem Schritt fortnehmen
     pub leaving: Vec<(usize, Id)>,
     pub now: Now,
-    /// Sekunden je Schritt
     pub tick: f32,
     pub seed: u64,
 }
@@ -71,7 +62,6 @@ impl Stage {
     pub fn scope(&self, own: usize) -> Scope<'_> {
         Scope { tables: &self.tables, own, params: &self.params, goals: &self.goals }
     }
-    /// Wer wo ist, je Schritt höchstens einmal neu
     pub fn spot(&mut self, table: usize, cell: f32) {
         if self.spotted[table] != self.now.tick {
             self.spotted[table] = self.now.tick;
@@ -91,22 +81,17 @@ impl Stage {
     }
 }
 
-/// Eine übersetzte Regel
 #[derive(Clone, Debug)]
 pub struct Rule {
     pub name: String,
     pub table: usize,
-    /// Jede Zeile kommt alle so viele Schritte an die Reihe
     period: u32,
     dt: f32,
-    /// Bedingung und worauf Anspruch erhoben wird
     head: Program,
     when: Option<Reg>,
     claim: Option<(Reg, usize)>,
     body: Program,
-    /// Spalte und neuer Wert
     set: Vec<(usize, Val)>,
-    /// Zelle, dann Schicht und Menge
     cell: Option<Reg>,
     add: Vec<(usize, Reg)>,
     to: Option<(Reg, usize)>,
@@ -114,10 +99,8 @@ pub struct Rule {
     spawn: Option<Birth>,
     remove: Remove,
     event: Option<String>,
-    /// Bezug auf etwas, dem beim letzten Mal etwas geschah: Zeilen und Nanosekunden, für `skald sim rules`
     pub touched: u64,
     pub spent: u64,
-    /// Wie viele sie seit Beginn verschwinden ließ und zur Welt brachte
     pub gone: u64,
     pub born: u64,
 }
@@ -128,12 +111,10 @@ struct Birth {
     set: Vec<(usize, Val)>,
     around: f32,
 }
-/// Was ein Stück der Tabelle ergeben hat
 #[derive(Default)]
 struct Part {
     rows: Vec<u32>,
     claims: Vec<u32>,
-    /// Neue Werte als Bits, je Spalte hintereinander
     set: Vec<Vec<u32>>,
     cell: Vec<u32>,
     add: Vec<Vec<f32>>,
@@ -144,7 +125,6 @@ struct Part {
 }
 
 impl Rule {
-    /// Von welcher Tabelle sie etwas wegnimmt
     pub fn takes(&self) -> Option<usize> {
         match self.remove {
             Remove::No => None,
@@ -152,7 +132,6 @@ impl Rule {
             Remove::Claimed => self.claim.map(|c| c.1),
         }
     }
-    /// In welche Tabelle sie etwas setzt
     pub fn bears(&self) -> Option<usize> {
         self.spawn.as_ref().map(|b| b.table)
     }
@@ -170,7 +149,6 @@ impl Rule {
             out.extend(some.map(|c| self.find(&env, c, rows, &mut g)));
         });
         if let Some((_, t)) = self.claim {
-            // Wer zuerst kommt: die kleinere Zeile
             let mut taken = vec![false; s.tables[t].rows()];
             for p in &mut parts {
                 let mut first = |id: &u32| !std::mem::replace(&mut taken[crate::table::Id(*id).row()], true);
@@ -191,7 +169,6 @@ impl Rule {
         (self.gone, self.born) = (self.gone + gone as u64, self.born + born as u64);
         self.spent = start.elapsed().as_nanos() as u64;
     }
-    /// Zeilen eines Stücks, die an der Reihe sind und ihre Bedingung erfüllen
     fn find(&self, e: &Env, c: usize, rows: usize, g: &mut Regs) -> Part {
         let (from, to) = (c * CHUNK, ((c + 1) * CHUNK).min(rows));
         let (t, n) = (&e.tables[self.table], self.period as usize);
@@ -224,7 +201,6 @@ impl Rule {
         }
         p
     }
-    /// Für die gefundenen Zeilen rechnen, was geschehen soll
     fn work(&self, e: &Env, p: &mut Part, g: &mut Regs) {
         let n = p.rows.len();
         let make = |k: usize| (0..k).map(|_| Vec::with_capacity(n)).collect::<Vec<Vec<u32>>>();
@@ -232,7 +208,6 @@ impl Rule {
         (p.set, p.add, p.give) = (make(self.set.len()), real(self.add.len()), real(self.give.len()));
         p.born = make(self.spawn.as_ref().map_or(0, |b| b.set.len()));
         for rows in p.rows.chunks(N) {
-            // Ist niemand ausgefallen, liest sich die Spalte am Stück
             let (a, z) = (rows[0] as usize, rows[rows.len() - 1] as usize);
             let block = if z - a + 1 == rows.len() { Rows::From(a, rows.len()) } else { Rows::List(rows) };
             self.body.run(e, block, g);

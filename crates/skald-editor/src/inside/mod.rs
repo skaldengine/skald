@@ -1,5 +1,3 @@
-//! Ein Prefab an Ort und Stelle öffnen: Bild, Baum und Werkzeuge gelten dann seinen Dingen, mitten in der Szene. Alle
-//! Exemplare ändern sich mit, denn geschrieben wird in seine Datei.
 mod frame;
 
 pub use frame::{Frame, View};
@@ -19,11 +17,8 @@ use skald_core::world::World;
 use skald_edit::{Item, Kind, Project, Spot, ThingId, ThingKind, Value};
 
 pub struct Inside {
-    /// Vom Exemplar in der Szene bis zu dem, das offen ist
     pub path: Vec<ThingId>,
-    /// Seine Datei, `prefabs/tower.toml`
     pub file: String,
-    /// So beginnen die Namen seiner Dinge in der Welt: `tower/`
     pub names: String,
 }
 impl Inside {
@@ -33,25 +28,21 @@ impl Inside {
         let names = names.map(|i| i.name + "/").collect();
         Some(Self { path, file, names })
     }
-    /// Steht alles auf dem Weg noch da, und stellt es noch dasselbe Prefab hin?
     fn holds(&self, p: &Project) -> bool {
         self.path.iter().all(|t| p.exists(*t))
             && self.path.last().and_then(|t| file_of(p, *t)).as_ref() == Some(&self.file)
     }
-    /// Was für das Exemplar auf Stufe `k` gilt. Weiter außen darf es jemand anders sagen
     fn value(&self, p: &Project, k: usize, key: &str) -> Option<Value> {
         let chain = &self.path[1..=k];
         let outer = p.part_path(chain, key).filter(|_| k > 0).and_then(|w| p.get(self.path[0], &w));
         outer.or_else(|| if k == 0 { p.value(self.path[0], key) } else { p.part_value(chain, key) })
     }
-    /// Wo es in der Welt steht
     fn frame(&self, p: &Project, w: Option<&World>) -> Frame {
         (0..self.path.len()).fold(Frame::default(), |f, k| {
             let own = Spot::of(|key| self.value(p, k, key));
             let spot = f.spot.then(&own);
             let on_ground = self.value(p, k, "ground").is_some_and(|v| v == true);
             let at = spot.pos.as_vec3();
-            // Wer selbst am Boden hängt, wird nicht auch noch mit dem Prefab gehoben, in dem er steht
             Frame::new(spot, w.filter(|_| on_ground).map_or(f.lift, |w| w.ground(at.x, at.z)))
         })
     }
@@ -61,13 +52,11 @@ fn file_of(p: &Project, t: ThingId) -> Option<String> {
 }
 
 impl Docs {
-    /// Weg zum offenen Prefab, leer: Es geht um die Szene
     pub fn way_in(&self) -> &[ThingId] {
         self.inside.as_ref().map_or(&[], |i| &i.path)
     }
 }
 impl Editor {
-    /// Zu welchem Text jedes Ding der Welt gehört, nach jedem Aufbau und jeder Änderung
     pub(crate) fn remap(&mut self, w: &World) {
         if self.docs.inside.as_ref().is_some_and(|i| !i.holds(&self.docs.p)) {
             self.docs.set_inside(None);
@@ -78,10 +67,8 @@ impl Editor {
     }
 }
 
-/// Dieses Prefab öffnen. `path`: vom Exemplar in der Szene bis zu ihm, leer führt zurück in die Szene
 fn go(cx: &mut Cx, path: Vec<ThingId>, pick: Option<ThingId>) {
     let p = &cx.ed.docs.p;
-    // Eine Zeile einer Liste hat keinen eigenen Eintrag, an dem ihr Ort stünde
     if path.iter().any(|t| p.get(*t, "rows").is_some()) {
         let t = "This prefab stands in rows. Put one copy by itself, then open that one";
         return cx.ed.toasts.add(Tone::Info, t);
@@ -100,7 +87,6 @@ fn go(cx: &mut Cx, path: Vec<ThingId>, pick: Option<ThingId>) {
         None => cx.ed.look.frame = cx.ed.docs.inside.as_ref().map(|i| i.frame(&cx.ed.docs.p, None)).unwrap_or_default(),
     }
 }
-/// Das ausgewählte Prefab, oder das Teil darin, das gerade offen ist
 fn wanted(cx: &Cx) -> Option<(Vec<ThingId>, Option<ThingId>)> {
     let of = cx.ed.select.primary()?.thing;
     let p = &cx.ed.docs.p;
@@ -113,7 +99,6 @@ fn wanted(cx: &Cx) -> Option<(Vec<ThingId>, Option<ThingId>)> {
     let path = cx.ed.docs.way_in().iter().copied().chain([of]).chain(chain[..deep].iter().copied()).collect();
     Some((path, chain.get(deep).copied()))
 }
-/// Doppelklick: hinein, oder von außerhalb eine Stufe heraus. Rückgabe: Es ist etwas geschehen
 pub fn twice(cx: &mut Cx, on: Option<Item>) -> bool {
     match on {
         Some(i) => {
@@ -128,7 +113,6 @@ pub fn twice(cx: &mut Cx, on: Option<Item>) -> bool {
         None => leave(cx),
     }
 }
-/// Aus der Bibliothek: ein Exemplar, das schon in der Szene steht
 pub fn find(cx: &mut Cx, a: &Asset) {
     let all = library::uses(cx, a);
     let p = &cx.ed.docs.p;
@@ -140,15 +124,12 @@ pub fn find(cx: &mut Cx, a: &Asset) {
     cx.ed.run("view.focus");
     twice(cx, Some(i));
 }
-/// Gleich wird dieses Ding ausgewählt. Gehört es nicht zum offenen Prefab, geht es zurück in die Szene: Sonst nähmen die
-/// Werkzeuge seinen Ort für einen in den Achsen des Prefabs
 pub fn make_way(cx: &mut Cx, t: ThingId) {
     let Some(open) = &cx.ed.docs.inside else { return };
     if cx.ed.docs.p.info(t).is_some_and(|i| i.file != open.file) {
         go(cx, vec![], None);
     }
 }
-/// Eine Stufe heraus. Rückgabe `false`: Es war nichts offen
 pub fn leave(cx: &mut Cx) -> bool {
     let mut path = cx.ed.docs.way_in().to_vec();
     let last = path.pop();
@@ -176,7 +157,6 @@ pub const ACTIONS: &[Action] = &[
     .when(|cx| cx.ed.docs.inside.is_some()),
 ];
 
-/// Oben über dem Bild und über dem Baum: was offen ist, und der Weg zurück
 pub fn crumbs(ui: &mut Ui, cx: &mut Cx) {
     let way = cx.ed.docs.way_in().to_vec();
     ui.spacing_mut().item_spacing.x = 4.0;
@@ -200,16 +180,13 @@ pub fn crumbs(ui: &mut Ui, cx: &mut Cx) {
         go(cx, way[..n].to_vec(), way.get(n).copied());
     }
 }
-/// Rahmen und Zeile im Bild
 pub fn banner(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let Some(i) = &cx.ed.docs.inside else { return };
     let p = &cx.ed.docs.p;
     let name = i.file.trim_start_matches("prefabs/").trim_end_matches(".toml").to_string();
     let n = p.instances(&name).len();
-    // Was dieses Exemplar selbst anders sagt, verdeckt eine Änderung am Prefab
     let own = p.get(i.path[0], "set").and_then(|v| Some(v.as_object()?.len())).unwrap_or(0);
     ui.painter().rect_stroke(r.shrink(1.0), 0.0, Stroke::new(2.0, theme::LINK.gamma_multiply(0.8)), StrokeKind::Inside);
-    // In der Mitte, so breit wie im letzten Bild
     let id = ui.make_persistent_id("inside");
     let wide = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(320.0);
     let at = Rect::from_min_size(r.center_top() + vec2(-wide * 0.5, 46.0), vec2(700.0, 32.0));
@@ -232,7 +209,6 @@ pub fn banner(ui: &mut Ui, cx: &mut Cx, r: Rect) {
         cx.ed.look.over.push(b.response.rect);
     });
 }
-/// Kommt etwas aus anderen Achsen herein, etwa aus der Zwischenablage: der Weg dorthin, wo es in der Welt gleich steht
 pub fn between(from: &Frame, to: &Frame) -> Spot {
     if from == to {
         return Spot::default();
@@ -244,7 +220,6 @@ pub fn between(from: &Frame, to: &Frame) -> Spot {
     };
     up(to).inverse().then(&up(from))
 }
-/// Gehört eine Stelle zum offenen Prefab, zählt sie in dessen Achsen. Für das, was in der Welt geschieht
 pub fn in_world(cx: &Cx, p: Vec3) -> Vec3 {
     cx.ed.look.frame.out(p)
 }

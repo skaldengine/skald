@@ -1,9 +1,7 @@
-//! `breakables.toml`: woraus ein Modell besteht und wie es bricht.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// Vorgaben je Stoff. Alles davon darf ein Modell anders haben
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Stuff {
@@ -15,15 +13,11 @@ pub enum Stuff {
     Metal,
 }
 
-/// Wie sich die Stücke einer Scheibe verteilen
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Pattern {
-    /// Große und kleine Stücke durcheinander
     Cells,
-    /// Splitter um eine Mitte: Fensterglas
     Star,
-    /// Gleich große Krümel: gehärtetes Glas
     Crumbs,
 }
 
@@ -32,55 +26,39 @@ pub enum Pattern {
 pub struct BreakDesc {
     #[serde(default)]
     pub kind: Stuff,
-    /// Ungefähre Zahl der Bruchstücke
     #[serde(default = "pieces")]
     pub pieces: usize,
-    /// Material der Bruchflächen, sonst das erste des Modells
     #[serde(default)]
     pub inside: String,
-    /// Lose Teile des Netzes (Mauersteine, Bretter) bleiben ganz, solange die Zahl der Stücke reicht
     #[serde(default)]
     pub parts: bool,
     #[serde(default)]
     pub seed: u32,
-    /// Holz: Richtung der Maserung. Ohne Angabe die längste Seite jedes Teils
     #[serde(default)]
     pub grain: Option<[f32; 3]>,
-    /// Wie rau die Bruchflächen sind, 1 = üblich für den Stoff
     #[serde(default = "one")]
     pub rough: f32,
-    /// Lose Teile mit höchstens diesem Abstand in m halten aneinander
     #[serde(default = "gap")]
     pub gap: f32,
-    /// Festigkeit, 1 = üblich für den Stoff
     #[serde(default = "one")]
     pub strength: f32,
-    /// kg/m³, 0 = üblich für den Stoff
     #[serde(default)]
     pub density: f32,
-    /// Steht von selbst: Stücke, die bis auf diese Höhe in m herabreichen, halten im Boden. −1 = ist lose
     #[serde(default = "ground")]
     pub anchor: f32,
-    // Was fehlt, steht auch nicht im Schlüssel der fertigen Stücke: So bleiben alte gültig
-    /// Das Modell ist eine Haut ohne Rückseite, etwa eine Scheibe: So dick werden seine Stücke, in m
     #[serde(default, skip_serializing_if = "zero")]
     pub sheet: f32,
-    /// Stücke am Rand der Scheibe halten dort fest, wie im Rahmen
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub framed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern: Option<Pattern>,
-    /// Lose Teile, die vor allem aus diesem Material sind, haben einen eigenen Stoff: Balken in einer Steinmauer
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub of: BTreeMap<String, PartDesc>,
-    /// Ein Bauwerk: Es kennt seine Last. Fehlt eine Stütze, bricht, was sie trug
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub building: bool,
-    /// Ein Bauwerk hält so viel mehr aus, als es heil trägt
     #[serde(default = "margin", skip_serializing_if = "usual")]
     pub margin: f32,
 }
-/// `[haus.of.balken]`: Was fehlt, ist wie beim ganzen Modell, `density` wie beim Stoff üblich
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PartDesc {
@@ -113,24 +91,17 @@ fn ground() -> f32 {
     0.06
 }
 
-/// Stoff eines Stücks
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Grade {
     pub kind: Stuff,
     pub strength: f32,
-    /// kg/m³
     pub density: f32,
 }
 
-/// Wie ein Stoff bricht
 pub(super) struct Grit {
-    /// Streckung der Stücke entlang der Maserung
     pub stretch: f32,
-    /// Verzug der Bruchflächen, Anteil an der Größe eines Stücks
     pub warp: f32,
-    /// Wellen je Stück
     pub waves: f32,
-    /// Wie ungleich groß die Stücke sind
     pub mixed: f32,
 }
 
@@ -145,7 +116,6 @@ impl Stuff {
             Stuff::Metal => g(1.6, 0.18, 0.8, 0.4),
         }
     }
-    /// kg/m³
     pub fn density(self) -> f32 {
         [2400.0, 620.0, 1900.0, 2500.0, 7800.0][self as usize]
     }
@@ -156,7 +126,6 @@ impl BreakDesc {
         let glass = self.sheet > 0.0 && self.kind == Stuff::Glass;
         self.pattern.unwrap_or(if glass { Pattern::Star } else { Pattern::Cells })
     }
-    /// Beschreibung für ein loses Teil, das vor allem aus diesem Material ist
     pub(super) fn part(&self, material: &str) -> Self {
         let mut d = Self { of: BTreeMap::new(), ..self.clone() };
         let Some(p) = self.of.get(material) else { return d };
@@ -168,7 +137,6 @@ impl BreakDesc {
         d.inside = p.inside.clone().unwrap_or(d.inside);
         d
     }
-    /// Stoff, Festigkeit und Gewicht, wie das Spiel sie braucht
     pub(super) fn grade(&self) -> Grade {
         let density = if self.density > 0.0 { self.density } else { self.kind.density() };
         Grade { kind: self.kind, strength: self.strength, density }

@@ -33,7 +33,7 @@ end
 
 local function am_stein()
     local nah = S.ort == "stille" and not held.bewaffnet and dist(S.held.pos, S.stein.pos) < 1.35
-    anzeige.hinweis = if nah and held.f.state == "frei" then "E  Take the sword" else ""
+    anzeige.hinweis = if nah and held.f.state == "free" then "E  Take the sword" else ""
     if anzeige.hinweis ~= "" and input:pressed("use") then
         input:consume("use")
         held.nehmen(beginnt)
@@ -57,14 +57,14 @@ function draw() anzeige.draw(held, waechter) end
 
 -- ---------------- Was skald/combat meldet
 -- Die Klinge leuchtet, solange sie Schaden macht
-on("clip:an", function(ev)
+on("clip:on", function(ev)
     local e = ev.f.e
     if spur[e] then fx:stop(spur[e]) end
     local farbe = if e == S.held then { 1.6, 2.2, 3.0, 0.8 } else { 3.2, 1.0, 0.5, 0.8 }
     spur[e] = fx:trail({ who = e, color = farbe, life = 0.22, from = 0.35 })
     S.zaehl("spur")
 end)
-on("clip:aus", function(ev)
+on("clip:off", function(ev)
     local e = ev.f.e
     if spur[e] then fx:stop(spur[e]) end
     spur[e] = nil
@@ -79,7 +79,7 @@ on("hit", function() S.zaehl("hit") end)
 on("damage", function(ev)
     S.zaehl(if ev.f == held.f then "getroffen" else "treffer")
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = ev.pos,
         count = math.floor(10 + ev.amount),
         vel = ev.dir * 1.8 + UP,
@@ -110,7 +110,7 @@ on("parade", function(ev)
     audio:play("klirren", { pos = p, vol = 1 })
     fx:ring({ pos = ev.f.e.pos, from = 0.3, to = 2.4, width = 0.5, life = 0.35, color = { 3, 2.4, 1.2, 1 } })
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = p,
         count = 90,
         vel = ev.f.e.forward * 2 + UP,
@@ -130,14 +130,14 @@ end)
 on("stagger", function(ev)
     S.zaehl("taumeln")
     if ev.f.state == "ruf" then return end
-    ev.f:action("taumeln", "treffer", { fade = 0.06 })
+    ev.f:action("stagger", "treffer", { fade = 0.06 })
 end)
 
 on("death", function(ev)
     local gewonnen = ev.f == waechter.f
     S.ort = "ende"
-    ev.f:action("tot", "tod", { fade = 0.1, hold = true })
-    ev.f.state, ev.f.free = "tot", false
+    ev.f:action("dead", "tod", { fade = 0.1, hold = true })
+    ev.f.state, ev.f.free = "dead", false
     ev.f.e.solid = false
     save.hold(false)
     gewitter.abziehen(6)

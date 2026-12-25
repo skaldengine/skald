@@ -1,6 +1,4 @@
-//! Feste Quader für die Tests der Physik.
 use super::*;
-/// Fester Quader mit halben Kanten `half`
 pub fn boxed(p: &mut Phys, id: u32, at: Vec3, half: Vec3) {
     turned(p, id, at, half, Quat::IDENTITY);
 }

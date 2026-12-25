@@ -1,4 +1,3 @@
-//! Das Lager: jede Art mit Namen, üblicher Länge und dem, was für `sound.toml` nahe liegt.
 use crate::{
     buf::Buf,
     kinds::{bangs, beasts, blows, breaks, doors, magic, motors, nature, pads, signs, steps},
@@ -8,36 +7,26 @@ use crate::{
 pub struct Kind {
     pub name: &'static str,
     pub about: &'static str,
-    /// Übliche Länge (s). Was ausklingt, darf etwas länger oder kürzer werden
     pub secs: f32,
-    /// So viele Fassungen, wenn niemand etwas anderes will: Was sich oft wiederholt, braucht mehrere
     pub versions: usize,
-    /// Läuft ohne Naht im Kreis
     pub looped: bool,
-    /// Zwei Kanäle: Umgebung ohne Ort
     pub wide: bool,
-    /// Vorschlag für `sound.toml`: Lautstärke in dB und Größe der Quelle in Metern (0 = ohne)
     pub volume: f32,
     pub size: f32,
     pub bus: Option<&'static str>,
-    /// Klingt bei `audio:hit("boot", …)` auf dieser Oberfläche: `boot/stone`
     pub pair: Option<&'static str>,
     pub(crate) make: fn(&mut Kit) -> Buf,
 }
-/// Einzelner Klang an einem Ort
 const fn one(name: &'static str, secs: f32, make: fn(&mut Kit) -> Buf, about: &'static str) -> Kind {
     let (versions, looped, wide, volume, size) = (3, false, false, -4.0, 1.0);
     Kind { name, about, secs, versions, looped, wide, volume, size, bus: None, pair: None, make }
 }
-/// Schleife an einem Ort
 const fn round(name: &'static str, secs: f32, make: fn(&mut Kit) -> Buf, about: &'static str) -> Kind {
     Kind { versions: 1, looped: true, volume: -8.0, ..one(name, secs, make, about) }
 }
-/// Schleife rundherum
 const fn around(name: &'static str, secs: f32, make: fn(&mut Kit) -> Buf, about: &'static str) -> Kind {
     Kind { wide: true, volume: -12.0, size: 0.0, ..round(name, secs, make, about) }
 }
-/// Klang der Oberfläche
 const fn sign(name: &'static str, secs: f32, make: fn(&mut Kit) -> Buf, about: &'static str) -> Kind {
     Kind { versions: 1, volume: -8.0, size: 0.0, bus: Some("interface"), ..one(name, secs, make, about) }
 }
@@ -63,7 +52,6 @@ impl Kind {
 }
 
 pub const ALL: &[Kind] = &[
-    // Schritte
     step("step_stone", "boot/stone", |k| steps::step(k, &steps::STONE), "Boot on stone or tiles"),
     step("step_wood", "boot/wood", |k| steps::step(k, &steps::WOOD), "Boot on a hollow wooden floor"),
     step("step_metal", "boot/metal", |k| steps::step(k, &steps::METAL), "Boot on a metal grating"),
@@ -79,7 +67,6 @@ pub const ALL: &[Kind] = &[
     one("jump", 0.32, steps::jump, "Pushing off from the ground").loud(-12.0, 0.5),
     one("land", 0.4, steps::land, "Coming down from a height").loud(-7.0, 0.7),
     one("splash", 1.4, steps::splash, "Something falls into deep water").loud(-5.0, 1.5),
-    // Hiebe
     one("swing", 0.32, blows::swing, "A blade through the air").times(4).loud(-9.0, 0.8),
     one("swing_heavy", 0.55, blows::swing_heavy, "An axe or a hammer through the air").times(4).loud(-7.0, 1.0),
     one("swing_stick", 0.26, blows::swing_stick, "A stick or a fist through the air").times(4).loud(-10.0, 0.7),
@@ -89,7 +76,6 @@ pub const ALL: &[Kind] = &[
     one("clash", 1.1, blows::clash, "Blade on blade").times(4),
     one("block", 0.7, blows::block, "A shield holds").times(4),
     one("punch", 0.28, blows::punch, "A fist lands").times(4),
-    // Treffer
     blow("hit_flesh", "blade/flesh", 0.45, blows::flesh, "A blade in flesh"),
     blow("hit_wood", "blade/wood", 0.5, blows::wood, "A blade in wood"),
     blow("hit_stone", "blade/stone", 0.5, blows::stone, "A blade on stone, splinters fall"),
@@ -100,7 +86,6 @@ pub const ALL: &[Kind] = &[
     blow("hit_water", "blade/water", 0.8, blows::water, "A blade in water"),
     one("hit_armour", 0.6, blows::armour, "A blow on plate and mail").times(4),
     one("hit_bone", 0.35, blows::bone, "A blow on bones: skeletons").times(4),
-    // Brüche
     one("break_wood", 1.1, breaks::wood, "A crate or a door bursts").loud(-2.0, 1.5),
     one("break_glass", 1.5, breaks::glass, "A window shatters").loud(-3.0, 1.5),
     one("break_stone", 1.6, breaks::stone, "A boulder breaks apart").loud(-1.0, 2.0),
@@ -109,7 +94,6 @@ pub const ALL: &[Kind] = &[
     one("break_ice", 1.3, breaks::ice, "Ice cracks").loud(-3.0, 2.0),
     one("collapse", 3.6, breaks::collapse, "A wall comes down").times(2).loud(0.0, 8.0),
     one("tear", 0.55, breaks::tear, "Cloth or paper tears").loud(-9.0, 0.5),
-    // Explosionen und Schüsse
     one("explosion", 3.2, bangs::explosion, "A large explosion with falling debris").loud(0.0, 12.0),
     one("explosion_small", 1.3, bangs::small, "A grenade or a barrel").loud(-1.0, 7.0),
     one("explosion_far", 4.0, bangs::far, "An explosion behind the hills").loud(-6.0, 60.0),
@@ -128,7 +112,6 @@ pub const ALL: &[Kind] = &[
     one("shell", 0.75, bangs::shell, "A cartridge case falls").times(4).loud(-17.0, 0.4),
     one("ricochet", 0.7, bangs::ricochet, "A bullet glances off").times(4).loud(-7.0, 1.0),
     one("flyby", 0.3, bangs::flyby, "A bullet passes the ear").times(4).loud(-8.0, 1.0),
-    // Motoren und Maschinen
     round("engine", 4.0, motors::engine, "A small engine, idling").loud(-8.0, 2.0),
     round("engine_truck", 5.0, motors::truck, "A diesel, idling").loud(-6.0, 3.0),
     round("engine_sport", 4.0, motors::sport, "Eight cylinders at speed").loud(-6.0, 3.0),
@@ -139,7 +122,6 @@ pub const ALL: &[Kind] = &[
     round("hum", 4.0, motors::hum, "A transformer, a fridge, a neon tube").loud(-22.0, 0.5),
     round("fan", 5.0, motors::fan, "A fan or an air duct").loud(-18.0, 0.8),
     round("factory", 6.0, motors::factory, "A stamping machine with steam").loud(-8.0, 3.0),
-    // Türen
     one("door_open", 1.5, doors::open, "A wooden door creaks open").loud(-9.0, 1.0),
     one("door_close", 1.0, doors::close, "A wooden door falls shut").loud(-6.0, 1.2),
     one("door_metal", 1.8, doors::metal, "A steel door falls shut").loud(-4.0, 1.5),
@@ -149,7 +131,6 @@ pub const ALL: &[Kind] = &[
     one("lock", 0.75, doors::lock, "A key turns, the bolt springs").times(2).loud(-13.0, 0.5),
     one("lever", 0.9, doors::lever, "A lever is pulled").times(2).loud(-8.0, 0.8),
     round("drag", 4.0, doors::drag, "Something heavy is pushed over the floor").loud(-12.0, 1.0),
-    // Oberfläche und Belohnung
     sign("click", 0.07, signs::click, "A button is pressed"),
     sign("hover", 0.09, signs::hover, "The pointer moves onto a button").loud(-20.0, 0.0),
     sign("tick", 0.06, signs::tick, "One step of a slider or a list").loud(-16.0, 0.0),
@@ -169,7 +150,6 @@ pub const ALL: &[Kind] = &[
     round("clock", 4.0, signs::clock, "A clock ticks").loud(-20.0, 0.4),
     round("heartbeat", 3.8, signs::heart, "A heart beats: little life left").loud(-8.0, 0.0),
     one("drink", 1.1, signs::drink, "Three gulps").times(2).loud(-11.0, 0.5),
-    // Zauber
     one("magic_cast", 1.3, magic::cast, "A spell leaves the hand").loud(-6.0, 1.5),
     one("magic_hit", 1.0, magic::impact, "A spell strikes").loud(-4.0, 2.0),
     one("magic_heal", 2.0, magic::heal, "Healing").times(2).loud(-8.0, 1.0),
@@ -178,7 +158,6 @@ pub const ALL: &[Kind] = &[
     one("magic_lightning", 0.9, magic::lightning, "Lightning from the hand").loud(-3.0, 3.0),
     one("magic_charge", 1.4, magic::charge, "Power gathers").times(1).loud(-8.0, 1.5),
     one("teleport", 1.2, magic::teleport, "Gone, and the air closes").times(2).loud(-5.0, 2.0),
-    // Tiere
     one("bird", 1.2, beasts::bird, "One verse of a songbird").times(6).loud(-14.0, 1.0),
     one("crow", 1.3, beasts::crow, "A crow").loud(-10.0, 2.0),
     one("owl", 2.6, beasts::owl, "An owl").times(2).loud(-12.0, 2.0),
@@ -192,7 +171,6 @@ pub const ALL: &[Kind] = &[
     around("crickets", 10.0, beasts::crickets, "Crickets at night").loud(-20.0, 0.0),
     around("cicadas", 10.0, beasts::cicadas, "Cicadas in the heat").loud(-20.0, 0.0),
     around("frogs", 14.0, beasts::frogs, "Frogs at a pond").loud(-18.0, 0.0),
-    // Wetter, Wasser, Feuer
     around("wind", 16.0, nature::wind, "Wind over open land"),
     around("wind_trees", 16.0, nature::trees, "Wind in the leaves"),
     around("wind_howl", 16.0, nature::howl, "Wind howls around the house"),
@@ -205,12 +183,10 @@ pub const ALL: &[Kind] = &[
     round("waterfall", 10.0, nature::waterfall, "A waterfall").loud(-4.0, 6.0),
     round("fire", 10.0, nature::fire, "A camp fire or a hearth").loud(-12.0, 0.8),
     round("fire_big", 10.0, nature::fire_big, "A burning house").loud(-4.0, 5.0),
-    // Musikflächen
     around("pad_warm", 16.0, pads::warm, "A warm chord that never ends").loud(-14.0, 0.0),
     around("pad_dark", 16.0, pads::dark, "A deep, dark chord").loud(-14.0, 0.0),
     around("pad_bright", 16.0, pads::bright, "A bright, floating chord").loud(-16.0, 0.0),
     around("pad_tense", 16.0, pads::tense, "Two tones that rub: something is wrong").loud(-14.0, 0.0),
-    // Orte
     around("cave", 20.0, nature::cave, "A cave: deep air, drops now and then").loud(-16.0, 0.0),
     around("drip", 12.0, nature::drip, "Water drips").loud(-16.0, 0.0),
     around("forest_day", 24.0, nature::forest_day, "A wood by day"),
@@ -221,7 +197,6 @@ pub const ALL: &[Kind] = &[
     around("ship", 10.0, nature::ship, "Inside a spaceship").loud(-18.0, 0.0),
     around("underwater", 14.0, nature::underwater, "Under water").loud(-12.0, 0.0),
 ];
-/// Mehrere auf einmal: `skald sound new step --like steps` schreibt `step_stone`, `step_wood` und so weiter
 pub const SETS: &[(&str, &str, &str)] = &[
     ("steps", "step_", "Steps on all twelve grounds"),
     ("hits", "hit_", "Hits on all materials"),
@@ -231,7 +206,6 @@ pub const SETS: &[(&str, &str, &str)] = &[
 pub fn find(name: &str) -> Option<&'static Kind> {
     ALL.iter().find(|k| k.name == name)
 }
-/// Die Arten einer Sammlung mit dem, was ihren Namen unterscheidet: `stone`, `wood`, …
 pub fn set(name: &str) -> Option<Vec<(&'static str, &'static Kind)>> {
     let (_, pre, _) = SETS.iter().find(|s| s.0 == name)?;
     Some(ALL.iter().filter_map(|k| Some((k.name.strip_prefix(pre)?, k))).collect())

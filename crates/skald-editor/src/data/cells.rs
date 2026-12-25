@@ -1,9 +1,7 @@
-//! Schlüssel, die eine einzige Zelle der Anleitung aufzählt: `` `size` 70 (metres), `kind` `"rail"` (`rail`, `fence`) ``.
 use super::words::{Word, keep};
 use crate::inspector::help::plain;
 use skald_edit::Value;
 
-/// Ein Name in Klammern gehört zur Erklärung des Schlüssels davor
 pub fn keys(cell: &str) -> Vec<Word> {
     let mut out: Vec<(String, String, Vec<&str>)> = vec![];
     let mut depth = 0i32;

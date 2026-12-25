@@ -1,4 +1,3 @@
-//! Senkrecht durch die festen Körper: Wo ist an dieser Stelle Stein, wo Luft?
 use super::{Phys, Stone, Tag, layer::group, v};
 use glam::{Vec2, Vec3};
 use rapier3d::{
@@ -11,11 +10,9 @@ use rapier3d::{
 };
 
 impl Phys {
-    /// Volle Abschnitte (unten, oben) zwischen `bottom` und `top`, ungeordnet. Lose Teile zählen nicht.
     pub fn column(&self, p: Vec2, bottom: f32, top: f32) -> Vec<(f32, f32)> {
         self.layers(p, bottom, top).into_iter().map(|l| (l.1, l.2)).collect()
     }
-    /// Dieselben, dazu, zu wem sie gehören
     pub(super) fn layers(&self, p: Vec2, bottom: f32, top: f32) -> Vec<(Tag, f32, f32)> {
         let f = QueryFilter::only_fixed().groups(group(Group::GROUP_3, Group::GROUP_1));
         let q = self.w.query_pipeline_with_filter(f);
@@ -43,8 +40,6 @@ impl Phys {
         out
     }
 }
-/// Netz aus Dreiecken: Nach oben gewandte Flächen beginnen einen vollen Abschnitt, nach unten gewandte beenden ihn.
-/// Fehlt die Unterseite, ist darunter alles voll.
 fn shell(
     m: &dyn Shape,
     triangle: impl Fn(u32) -> Triangle,
@@ -64,7 +59,6 @@ fn shell(
             roof.get_or_insert(here);
             depth += 1;
         } else {
-            // Von unten hineingeraten: Bis oben war es voll
             let from = *roof.get_or_insert(top);
             depth -= 1;
             if depth <= 0 {

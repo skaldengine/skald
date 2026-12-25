@@ -1,11 +1,8 @@
-//! Was die Schritte eines Testspielers kosten, je Szene, und ob das noch in den Grenzen liegt.
 use crate::perf::{self, sentences};
 use skald_work::{Clock, Measured, Part, Table, Tally};
 use std::path::Path;
 
-/// Nach einem Szenenwechsel füllen sich erst Listen und Zwischenspeicher
 const SETTLE: u32 = 30;
-/// Unter so vielen Schritten sagt eine Messung nichts
 const ENOUGH: usize = 120;
 
 #[derive(Default)]
@@ -15,16 +12,13 @@ pub struct Cost {
     now: String,
     parts: Vec<Part>,
 }
-/// Eine Szene mit ihren Messwerten
 pub struct Spent {
     pub scene: String,
     pub steps: usize,
     pub got: Measured,
 }
 impl Cost {
-    /// Einen Schritt messen. Gezählt wird die Rechenzeit dieses Threads, daneben laufen andere
     pub fn step<R>(&mut self, scene: &str, f: impl FnOnce() -> R) -> R {
-        // Der letzte Schritt zählt erst jetzt: Wechselte er die Szene, steckt ihr ganzes Laden darin
         if self.now == scene {
             self.keep(scene);
         } else {
@@ -51,7 +45,6 @@ impl Cost {
         enough.map(|(scene, t)| Spent { scene, steps: t.frames(), got: t.measured("step") }).collect()
     }
 }
-/// Was zu teuer war, mit der Szene davor
 pub fn too_much(table: &Table, spent: &[Spent]) -> Vec<String> {
     let one = |s: &Spent| {
         let bad = sentences(&table.over(&s.scene, &s.got), &s.got);
@@ -59,7 +52,6 @@ pub fn too_much(table: &Table, spent: &[Spent]) -> Vec<String> {
     };
     spent.iter().flat_map(one).collect()
 }
-/// In den Verlauf schreiben. Ob das gelingt, entscheidet nicht über den Test
 pub fn remember<'a>(root: &Path, game: &str, all: impl Iterator<Item = (&'a str, &'a [Spent])>) {
     let mut h = perf::history(root, game);
     for (bot, spent) in all {

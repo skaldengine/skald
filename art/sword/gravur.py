@@ -1,5 +1,3 @@
-"""Goldeinlage der Klinge: Linien, Zopf, Zeichen und Schnörkel als Textur"""
-
 import bpy
 import numpy as np
 from lib import sstep
@@ -13,7 +11,7 @@ def seg_d(X, Y, a, b):
     return np.hypot(X - ax - t * dx, Y - ay - t * dy)
 
 
-TX0, TX1, TY = 0.0, 72.0, 1.6  # cm covered by the texture
+TX0, TX1, TY = 0.0, 72.0, 1.6
 W, H = 12288, 544
 gold = np.zeros((H, W), np.float32)
 height = np.zeros((H, W), np.float32)
@@ -29,7 +27,6 @@ def cov(d):
 
 
 def stroke(d, w, sl=np.s_[:, :], groove=0.028):
-    """gold inlay stroke of half width w with a blackened groove around it"""
     g = cov(d - w)
     k = np.clip(cov(d - w - groove) - g, 0, 1)
     gold[sl] = np.maximum(gold[sl], g)
@@ -42,7 +39,7 @@ def stroke(d, w, sl=np.s_[:, :], groove=0.028):
 FULL_END = 62.0
 
 
-def fuller_hw(x):  # half width of the fuller
+def fuller_hw(x):
     return 0.82 * np.sqrt(np.clip((FULL_END - x) / 3.2, 0, 1) * (2 - np.clip((FULL_END - x) / 3.2, 0, 1)))
 
 
@@ -78,7 +75,6 @@ def sep(cx, r=0.2):
 
 
 def rand():
-    """Randlinien: folgen der Hohlkehle und treffen sich dahinter in einer Spitze"""
     fh = 0.82 * np.sqrt(np.clip((FULL_END + 2.4 - xs) / 6, 0, 1) * (2 - np.clip((FULL_END + 2.4 - xs) / 6, 0, 1)))
     for off, w in ((0.17, 0.034), (0.30, 0.014)):
         d = np.abs(np.abs(Y) - (fh + off)[None])
@@ -87,7 +83,6 @@ def rand():
 
 
 def zopf():
-    """Zopf aus drei Strängen, in seinen Augen Punkte"""
     P = 3.6
     a, b = np.searchsorted(xs, [7.2, 27.0])
     sl = np.s_[:, a:b]
@@ -117,13 +112,12 @@ def zopf():
         g = g * (1 - outl) + ins
         k_ = np.maximum(k_ * (1 - ins), outl - ins)
         prof = np.sqrt(np.clip(1 - (d / wd) ** 2, 0, 1))
-        prof -= 0.45 * np.exp(-((d / 0.022) ** 2))  # centre groove in every strand
+        prof -= 0.45 * np.exp(-((d / 0.022) ** 2))
         h_ = np.where(d < wd, prof, np.where(d < wd + 0.035, -1, h_))
     m = env > 0.02
     gold[sl] = np.maximum(gold[sl], np.clip(g, 0, 1) * m)
     dark[sl] = np.maximum(dark[sl], k_ * m)
     height[sl] = np.where((h_ != 0) & m, h_, height[sl])
-    # dots in the eyes of the braid
     for i in range(40):
         cx = 7.2 + P / 12 + i * P / 6
         if cx > 26.6:
@@ -137,7 +131,6 @@ def zopf():
 
 
 def zeichen():
-    """Zeichen eines erfundenen Alphabets, dazwischen Rauten"""
     seq = [0, 5, 2, 7, 1, 3, 6, 8, 4, 9, 2, 0]
     cx = 30.6
     sep(28.3, 0.3)
@@ -157,8 +150,6 @@ def zeichen():
 
 
 def schnoerkel():
-    """Schnörkel am Ende und Flammenzungen neben der Parierstange"""
-    # flourish at the end
     i0, i1 = np.searchsorted(xs, [57.0, 71.5])
     s2 = np.s_[:, i0:i1]
     xx = X[s2]
@@ -173,7 +164,6 @@ def schnoerkel():
         np.maximum(yy - 0.07 * np.clip((70.5 - xx) / 6, 0, 1), 0) + np.where((xx < 64.9) | (xx > 70.5), 9, 0), 0.012, s2
     )
     sep(63.6, 0.2)
-    # flame tongues outside of the border near the guard
     for i in range(16):
         c = 6.6 + i * 0.82
         r = 0.30 * (1 - i / 18)
@@ -185,7 +175,6 @@ def schnoerkel():
 
 
 def bild():
-    """Zeichnet alles und legt es als EXR ab: Rot Gold, Grün Höhe, Blau Schwärzung"""
     rand()
     zopf()
     zeichen()

@@ -1,5 +1,3 @@
-# Fahrrad mit sieben Gängen samt Fahrer. Statt eines Motors treten Beine: Moment an der Kurbel, Drehzahl ist die
-# Trittfrequenz. Je Achse zwei halbe Räder wie beim Motorrad
 preset = "bicycle"
 title = "Bicycle"
 mass = 87

@@ -1,14 +1,9 @@
-//! Welche Texturen ein fertiges Spiel mitnimmt.
 use super::{Assets, Load, Needs, needs::base_sets};
 use crate::files::{self, Workspace};
 use anyhow::Result;
 use std::{collections::BTreeSet, path::Path};
 
 impl Assets {
-    /// Textursätze für `skald build`. Ein Spiel, das je Szene lädt, bekommt ohnehin nur zu sehen, was seine Szenen
-    /// brauchen und in `preload` steht. Draußen bleibt also, was nur ein Material benutzt, das kein Modell trägt und
-    /// das kein Text des Spiels nennt. Lädt es alles auf einmal, kommt alles mit: Ein Skript darf sich den Namen
-    /// dann auch zusammensetzen.
     pub fn shipped_sets(&self, need: &Needs) -> Result<BTreeSet<String>> {
         if self.info.load != Load::Scene {
             return Ok(need.sets.clone());
@@ -32,7 +27,6 @@ impl Assets {
         }
         Ok(sets)
     }
-    /// Alle Texte des Spiels und seiner Pakete, außer denen, die Materialien nur beschreiben
     fn said(&self) -> Vec<String> {
         let dirs = std::iter::once(self.game.as_path()).chain(self.packs.dirs());
         dirs.flat_map(|d| files::walk(d).into_iter().filter(move |p| Workspace::is_source(d, p) && talks(d, p)))

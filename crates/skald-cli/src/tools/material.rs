@@ -1,4 +1,3 @@
-//! `skald material`: Oberflächen vom Lager (`skald-matter`) aussuchen und als Textursatz ins Spiel schreiben.
 use crate::names::name_ok;
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
@@ -10,28 +9,26 @@ use std::path::{Path, PathBuf};
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// List the surfaces in stock, or those whose name or description contains a word
+    #[command(about = "List the surfaces in stock, or those whose name or description contains a word")]
     List { word: Option<String> },
-    /// Write one of them into the game: textures/<name>_*.png and the table in materials/<name>.toml.
-    /// Repeat it with other values to change the pictures, the table stays as it is
+    #[command(
+        about = "Write one of them into the game: textures/<name>_*.png and the table in materials/<name>.toml. Repeat it with other values to change the pictures, the table stays as it is"
+    )]
     New {
-        /// Name of the material and its textures: a–z, digits, _ and -
+        #[arg(help = "Name of the material and its textures: a–z, digits, _ and -")]
         name: String,
-        /// Surface to start from, see: skald material list
-        #[arg(long)]
+        #[arg(long, help = "Surface to start from, see: skald material list")]
         like: String,
         #[command(flatten)]
         look: Wish,
-        /// Edge of the pictures in pixels: 256, 512, 1024, 2048 or 4096
-        #[arg(long, default_value_t = 1024)]
+        #[arg(long, default_value_t = 1024, help = "Edge of the pictures in pixels: 256, 512, 1024, 2048 or 4096")]
         px: usize,
-        /// Write over pictures of this name that did not come from here
-        #[arg(long)]
+        #[arg(long, help = "Write over pictures of this name that did not come from here")]
         replace: bool,
     },
-    /// Draw surfaces side by side into one picture, to choose from. No graphics card needed
+    #[command(about = "Draw surfaces side by side into one picture, to choose from. No graphics card needed")]
     Sheet {
-        /// Names, default is everything in stock
+        #[arg(help = "Names, default is everything in stock")]
         names: Vec<String>,
         #[command(flatten)]
         look: Wish,
@@ -41,14 +38,11 @@ pub enum Cmd {
 }
 #[derive(clap::Args)]
 pub struct Wish {
-    /// Main colour, linear: 0.3,0.1,0.06
-    #[arg(long, value_name = "R,G,B", value_parser = color)]
+    #[arg(long, value_name = "R,G,B", value_parser = color, help = "Main colour, linear: 0.3,0.1,0.06")]
     color: Option<Vec3>,
-    /// 0 = new, 1 = worn out: rust, cracks, dirt, chipped paint
-    #[arg(long, default_value_t = 0.4)]
+    #[arg(long, default_value_t = 0.4, help = "0 = new, 1 = worn out: rust, cracks, dirt, chipped paint")]
     wear: f32,
-    /// Another number, another piece of the same material
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, help = "Another number, another piece of the same material")]
     seed: u32,
 }
 fn color(s: &str) -> Result<Vec3, String> {
@@ -92,7 +86,6 @@ fn list(word: Option<&str>) -> Result<Value> {
     Ok(Value::Object(hits))
 }
 
-/// Datei des Spiels, in der das Material schon steht
 pub(super) fn known(dir: &Path, name: &str) -> Result<Option<PathBuf>> {
     let more = std::fs::read_dir(dir.join("materials")).into_iter().flatten().flatten().map(|f| f.path());
     for f in std::iter::once(dir.join("materials.toml")).chain(more) {
@@ -146,7 +139,6 @@ fn create(dir: &Path, name: &str, p: &Preset, l: &Look, replace: bool) -> Result
     }))
 }
 
-/// Kante eines Musters in Punkten, und wie viele nebeneinander
 const EACH: usize = 224;
 const GAP: usize = 6;
 fn draw(names: &[String], l: &Look, out: &Path) -> Result<Value> {
@@ -183,7 +175,6 @@ mod tests {
         let t: toml::Table = text.parse().unwrap();
         let m: skald_render::MaterialDesc = t["wall"].clone().try_into().unwrap();
         assert_eq!((m.a.set.as_str(), m.a.size), ("wall", 1.5));
-        // Beim zweiten Mal bleiben die Zeilen des Menschen stehen
         std::fs::write(dir.join("materials/wall.toml"), text + "moss = 0.5\n").unwrap();
         let r = create(&dir, "wall", find("concrete").unwrap(), &l, false).unwrap();
         assert_eq!(r["table_written"], false);

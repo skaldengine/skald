@@ -1,18 +1,14 @@
-//! Musikflächen: ein Akkord, der ohne Ende steht und sich dabei bewegt. Für Menüs, Orte und Spannung, wo ein ganzes
-//! Stück zu viel wäre.
 use crate::{
     buf::{Buf, HZ},
     kit::{Kit, times},
 };
 use skald_sound::dsp::Shape;
 
-/// `notes` in Hz mit Stärke, `cut`: Grenze des Tiefpasses, `wander`: um welchen Anteil sie wandert
 fn chord(k: &mut Kit, notes: &[[f32; 2]], cut: f32, wander: f32) -> Buf {
     let secs = k.all();
     let mut o = k.still(secs);
     for [hz, g] in notes.iter().copied() {
         for off in [0.996, 1.0, 1.0045] {
-            // Geht genau auf, darum schwebt der Akkord auch über die Naht gleichmäßig weiter
             let hz = k.even(hz * off);
             let breath = k.drift(secs, 0.35);
             let mut b = times(k.rough(secs, hz, |_| hz), &breath);
@@ -37,7 +33,6 @@ pub fn dark(k: &mut Kit) -> Buf {
 pub fn bright(k: &mut Kit) -> Buf {
     chord(k, &[[220.0, 0.6], [329.6, 0.55], [493.9, 0.45], [554.4, 0.4], [830.6, 0.25]], 2600.0, 1.2)
 }
-/// Zwei Töne, die sich reiben
 pub fn tense(k: &mut Kit) -> Buf {
     let mut o = chord(k, &[[61.7, 1.0], [87.3, 0.6], [123.5, 0.4], [130.8, 0.4], [185.0, 0.3]], 650.0, 1.4);
     let secs = k.all();

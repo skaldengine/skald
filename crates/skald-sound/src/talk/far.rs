@@ -1,27 +1,19 @@
-//! Die Stimme eines anderen: Stücke ordnen, Lücken füllen, einen kleinen Vorrat halten, damit nichts stockt.
 use super::{FRAME, LARGEST, Unpacker, level};
 use anyhow::Result;
 use rtrb::{Consumer, Producer, RingBuffer};
 
-/// Erst mit so viel Vorrat geht es los (60 ms)
 const CUSHION: usize = 3 * FRAME;
-/// Ab hier fallen leise Stücke weg, bis der Vorrat wieder klein ist
 const LONG: usize = 8 * FRAME;
 const MOST: usize = 15 * FRAME;
-/// So viele fehlende Stücke werden geraten, sonst ist es ein neuer Anfang
 const GAP: i16 = 4;
-/// So viele zu frühe warten auf das, was vor ihnen fehlt
 const EARLY: usize = 2;
-/// Was um weniger zurückliegt, kommt zu spät
 const LATE: i16 = -50;
 
-/// Das Ende im Mischer
 pub struct Live {
     rx: Consumer<f32>,
     begun: bool,
 }
 impl Live {
-    /// Füllt `out` ganz, notfalls mit Stille. `false`: Es kommt nie mehr etwas
     pub fn pull(&mut self, out: &mut [[f32; 2]]) -> bool {
         let have = self.rx.slots();
         self.begun |= have >= CUSHION;
@@ -30,20 +22,16 @@ impl Live {
             *o = [self.rx.pop().unwrap_or(0.0); 2];
         }
         out[n..].fill([0.0; 2]);
-        // Leer: wieder einen Vorrat sammeln, statt bei jedem Stück zu stocken
         self.begun &= n == out.len();
         n > 0 || !self.rx.is_abandoned()
     }
 }
 pub struct Caller {
     d: Unpacker,
-    /// Nummer des nächsten Stücks
     next: Option<u16>,
     early: Vec<(u16, Vec<u8>)>,
     tx: Producer<f32>,
-    /// Noch hört niemand zu
     spare: Option<Live>,
-    /// Lautstärke des letzten Stücks, 0..1
     pub level: f32,
 }
 impl Caller {
@@ -51,7 +39,6 @@ impl Caller {
         let (tx, l) = pipe();
         Ok(Self { d: Unpacker::new()?, next: None, early: vec![], tx, spare: Some(l), level: 0.0 })
     }
-    /// Zum Abspielen. Ein früheres Ende bekommt nichts mehr
     pub fn line(&mut self) -> Live {
         self.spare.take().unwrap_or_else(|| {
             let (tx, l) = pipe();
@@ -59,7 +46,6 @@ impl Caller {
             l
         })
     }
-    /// Stück mit dieser Nummer
     pub fn hear(&mut self, n: u16, b: &[u8]) {
         if b.is_empty() || b.len() > LARGEST {
             return;
@@ -87,7 +73,6 @@ impl Caller {
             self.play(n, Some(&b));
         }
     }
-    /// Was fehlt, kommt nicht mehr: raten bis zum ersten, das da ist
     fn skip(&mut self) {
         while let Some(n) = self.next.filter(|n| self.early.iter().all(|e| e.0 != *n)) {
             if self.early.iter().all(|e| (e.0.wrapping_sub(n) as i16) < 0) {
@@ -101,7 +86,6 @@ impl Caller {
         let Some(x) = self.d.unpack(b) else { return };
         self.level = level(&x);
         if let Some(l) = &mut self.spare {
-            // Solange niemand zuhört, zählt nur das Neueste
             while l.rx.slots() > CUSHION {
                 let _ = l.rx.pop();
             }

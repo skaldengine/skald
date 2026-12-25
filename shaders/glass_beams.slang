@@ -1,5 +1,3 @@
-// Lichtbündel hinter Gläsern, Linsen und Kristallen: Ein Gitter aus Strahlen geht von der Lampe durch das Glas. Wo es
-// zusammenläuft, wird es hell. Jedes Ding hat sein Gitter und behält es, bis es wieder an der Reihe ist.
 #pragma once
 #include "glass_path.slang"
 

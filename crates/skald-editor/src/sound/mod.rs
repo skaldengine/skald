@@ -1,4 +1,3 @@
-//! Klang: das Mischpult und die Regeln einzelner Klänge aus `sound.toml`, und was in dieser Szene zu hören ist.
 mod mixer;
 mod place;
 mod rules;
@@ -34,7 +33,6 @@ const ACTIONS: &[Action] = &[
     .menu("Create"),
     Action::new("sound.new", "New sound from stock …", "", stock::show).icon(icons::SPEAKER_HIGH).menu("Create"),
 ];
-/// Hierhin kommt, was noch in keiner Datei steht
 const FILE: &str = "sound.toml";
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -47,17 +45,12 @@ pub enum Tab {
 #[derive(Default)]
 pub struct Sound {
     pub tab: Tab,
-    /// Kanal des Mischpults
     pub bus: String,
-    /// Klang, dessen Regeln zu sehen sind
     pub sound: String,
-    /// Eintrag der Szene: Liste und Nummer
     pub at: Option<(&'static str, usize)>,
     find: String,
-    /// Was gerade zu hören ist, siehe `skald sound`. Kommt nur, solange der Bereich zu sehen ist
     pub now: Option<Value>,
     seen: Option<std::time::Instant>,
-    /// Klänge vom Lager
     pub stock: stock::Desk,
 }
 impl Sound {
@@ -66,12 +59,10 @@ impl Sound {
     }
 }
 
-/// Alle Dateien, die zusammen `sound.toml` sind
 fn files(cx: &mut Cx) -> Vec<String> {
     let mut v = vec![FILE.to_string()];
     match &cx.live {
         Some(l) => v.extend(l.a.list("sound", "toml").into_iter().map(|n| format!("sound/{n}.toml"))),
-        // Bevor das Spiel geladen ist: Sonst käme ein Kanal doppelt in die Dateien
         None => {
             let dir = cx.ed.root.game(&cx.ed.game).join("sound");
             let all = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.file_name());
@@ -84,12 +75,10 @@ fn files(cx: &mut Cx) -> Vec<String> {
     v.retain(|f| cx.ed.docs.p.open(f).is_ok());
     v
 }
-/// Tabelle `[kind.name]`: in welchem Stück Text sie steht
 fn find(p: &Project, files: &[String], kind: &str, name: &str) -> Option<ThingId> {
     let all = files.iter().flat_map(|f| p.list(f)).filter(|i| i.key == kind);
     all.map(|i| i.id).find(|i| p.values(*i).is_some_and(|v| v.get(name).is_some()))
 }
-/// Einen Wert in `[kind.name]` setzen, notfalls mit neuer Tabelle
 fn set(p: &mut Project, files: &[String], kind: &str, name: &str, key: &str, v: Value) -> Result<()> {
     let have = find(p, files, kind, name).or_else(|| p.table(FILE, kind));
     match have {
@@ -100,12 +89,10 @@ fn set(p: &mut Project, files: &[String], kind: &str, name: &str, key: &str, v: 
         }
     }
 }
-/// `synth:wind` hat einen Doppelpunkt, andere Namen vielleicht einen Punkt
 fn quoted(name: &str) -> String {
     let plain = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
     if plain { name.into() } else { format!("\"{name}\"") }
 }
-/// Liste links, Angaben rechts
 fn list(ui: &Ui, part: f32) -> (Rect, Rect) {
     let all = ui.available_rect_before_wrap();
     let (a, b) = all.split_left_right_at_x(all.right() - (all.width() * part).clamp(230.0, 440.0));

@@ -1,4 +1,3 @@
--- Fährt einen Weg ab: Aufzug, Bühne, Streife. Wer darauf steht, fährt mit
 local P = require("skald/parts")
 local Mover = {
     keys = {
@@ -14,7 +13,6 @@ function Mover.new(e, o, p)
         if type(q) == "table" then q = v3(q[1], q[2], q[3]) end
         at[i] = v3(q.x * c + q.z * s, q.y, q.z * c - q.x * s)
     end
-    -- Hin und zurück ist derselbe Weg, nur doppelt so lang
     local way = table.clone(at)
     if not o.loop then
         for i = #at - 1, 2, -1 do
@@ -35,7 +33,6 @@ function Mover.new(e, o, p)
     end
     return { legs = legs, round = round, t = o.start }
 end
--- Wo es nach `t` Sekunden ist
 function Mover:at(t)
     t %= self.round
     for _, l in self.legs do

@@ -1,20 +1,14 @@
-//! Glatte Kurve durch Punkte: kubisch, mit stetiger Krümmung. Kein Knick, den ein Auto bei 300 km/h spüren würde.
-
-/// Werte an den Knoten `at`, dazwischen kubisch
 pub struct Spline {
     at: Vec<f64>,
     v: Vec<f64>,
-    /// Zweite Ableitung an den Knoten
     m: Vec<f64>,
 }
 impl Spline {
-    /// `closed`: Der letzte Wert ist derselbe wie der erste
     pub fn new(at: &[f64], v: &[f64], closed: bool) -> Self {
         let n = at.len();
         let mut m = vec![0.0; n];
         let h = |i: usize| (at[i + 1] - at[i]).max(1e-9);
         let bend = |i: usize| (v[i + 1] - v[i]) / h(i);
-        // Die Gleichungen sind stark diagonal: Einsetzen kommt in wenigen Runden zur Ruhe
         for _ in 0..80 {
             for i in 0..n {
                 let (l, r) = match (i, closed) {
@@ -32,7 +26,6 @@ impl Spline {
         }
         Self { at: at.to_vec(), v: v.to_vec(), m }
     }
-    /// Wert und Steigung
     pub fn get(&self, x: f64) -> (f64, f64) {
         let i = self.at.partition_point(|a| *a <= x).clamp(1, self.at.len() - 1) - 1;
         let h = (self.at[i + 1] - self.at[i]).max(1e-9);
@@ -42,7 +35,6 @@ impl Spline {
         (y, (q - p) / h + ((3.0 * b * b - 1.0) * t - (3.0 * a * a - 1.0) * s) * h / 6.0)
     }
 }
-/// Zwischen den Knoten ohne Überschwingen, für Breite und Neigung
 pub fn ease(at: &[f64], v: &[f64], x: f64) -> f64 {
     let i = at.partition_point(|a| *a <= x).clamp(1, at.len() - 1) - 1;
     let t = ((x - at[i]) / (at[i + 1] - at[i]).max(1e-9)).clamp(0.0, 1.0);

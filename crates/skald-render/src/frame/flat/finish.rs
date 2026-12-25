@@ -1,4 +1,3 @@
-//! Überstrahlen und Entwickeln. Danach hat das Bild die Größe des Bildschirms.
 use super::{Ctx, Set};
 use crate::frame::post::{PostPush, look::LookGpu};
 use bytemuck::{Pod, Zeroable};
@@ -25,7 +24,6 @@ pub struct Finish {
     down: Pipe,
     up: Pipe,
     last: Pipe,
-    /// Gamma, Sehschwächen und HDR, derselbe Schritt wie in 3D
     display: Pipe,
 }
 impl Finish {
@@ -40,7 +38,6 @@ impl Finish {
     }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx) {
         let (t, w) = (x.t, x.w);
-        // Was die Szene vorsieht, mal dem Geschmack des Spielers
         let (mut l, own) = (w.look, x.s.look);
         l.exposure *= own.brightness.clamp(0.1, 4.0);
         l.bloom *= own.bloom.max(0.0);
@@ -72,7 +69,6 @@ impl Finish {
             from = b;
         }
         cmd.sampled(&[from, &t.scene]).storage(&[&t.ldr]);
-        // Der Rest der Kamera in ganzen Bildschirmpunkten, damit die Kanten scharf bleiben
         let k = w.fit.texels * w.fit.scale;
         let rest = [(w.rest[0] * k).round() / w.fit.scale, -(w.rest[1] * k).round() / w.fit.scale];
         let q = FinishPush {
@@ -85,7 +81,6 @@ impl Finish {
         };
         cmd.dispatch_px(x.pl.get(self.last), &q, t.ldr.w(), t.ldr.h());
     }
-    /// Zuletzt, auch über den Anzeigen: was Augen und Bildschirm brauchen
     pub fn display(&self, cmd: &mut Cmd, pl: &Pipelines, s: &Set, ldr: &Image) {
         let own = LookGpu::new(s.look, 0.0, s.hdr);
         if !own.last_step() {

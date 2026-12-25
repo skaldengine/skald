@@ -1,8 +1,6 @@
-//! Abstand halten: schnell wissen, ob in der Nähe schon etwas steht.
 use glam::Vec3;
 use std::collections::HashMap;
 
-/// Was schon steht, in Würfeln so groß wie der Abstand
 pub struct Near {
     cell: f32,
     all: HashMap<[i32; 3], Vec<Vec3>>,

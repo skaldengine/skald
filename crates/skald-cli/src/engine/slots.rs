@@ -1,4 +1,3 @@
-//! Ordnet jeder Figur ihr verformbares Netz auf der Grafikkarte zu.
 use anyhow::Result;
 use skald_core::{
     face::Face,
@@ -7,7 +6,6 @@ use skald_core::{
 use skald_render::{FaceLook, Renderer};
 use std::collections::HashMap;
 
-/// Mimik und Haut an die Karte geben
 fn show(f: &Face, l: &mut FaceLook) {
     l.morphs.clone_from(&f.morphs);
     l.folds = f.folds;
@@ -31,9 +29,7 @@ impl Slots {
             let s = self.map.remove(&id).unwrap();
             self.free.push((r.res.skinned[s as usize].mesh, s));
         }
-        // Mit einem entladenen Netz sind auch seine Figuren fort
         self.free.retain(|f| r.res.skinned[f.1 as usize].mesh == f.0);
-        // Figuren und Tücher in der Reihenfolge der Dinge
         let mut some: Vec<u32> = w.entities.of(CHAR).map(|e| e.id).chain(w.cloths.list.keys().copied()).collect();
         some.sort_unstable();
         some.dedup();
@@ -45,7 +41,6 @@ impl Slots {
                 _ => continue,
             };
             let Some(&m) = r.res.mesh_ids.get(&e.model) else { continue };
-            // Neues Netz an derselben Figur: das alte freigeben
             if let Some(&s) = self.map.get(&e.id)
                 && r.res.skinned[s as usize].mesh != m
             {
@@ -77,13 +72,11 @@ impl Slots {
         }
         Ok(())
     }
-    /// Nahtlos gewechselt: Dieselben Figuren heißen jetzt anders. Die übrigen gibt es nicht mehr.
     pub fn rename(&mut self, ids: &[(u32, u32)], r: &Renderer) {
         let kept: Vec<_> = ids.iter().filter_map(|(a, b)| Some((*b, self.map.remove(a)?))).collect();
         self.clear(r);
         self.map.extend(kept);
     }
-    /// Neues Spiel, gleiche Netze: alles wieder freigeben.
     pub fn clear(&mut self, r: &Renderer) {
         self.free.extend(self.map.drain().map(|(_, s)| (r.res.skinned[s as usize].mesh, s)));
     }

@@ -1,4 +1,3 @@
-# Eingebaute Beläge, siehe src/surface.rs
 [asphalt]
 [concrete]
 grip = 0.97

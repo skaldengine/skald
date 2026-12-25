@@ -1,7 +1,3 @@
-//! Arbeit eines Bildes auf mehrere Kerne verteilen. Wer etwas verteilt, rechnet selbst mit: Kommt niemand zu Hilfe,
-//! dauert es so lange wie ohne. Eigene Threads und nicht die von rayon, denn dort hinge ein Bild hinter einer Textur,
-//! die gerade ausgepackt wird. Das Ergebnis darf nie davon abhängen, wer was gerechnet hat: Jedes Stück schreibt nur
-//! zu sich selbst.
 use crate::{
     Clock, Instant, lanes,
     scope::{current, helped},
@@ -18,27 +14,19 @@ use std::{
     time::Duration,
 };
 
-/// So lange wartet ein Helfer wach auf das nächste Stück, danach legt er sich schlafen. In einem Bild folgt oft gleich
-/// noch etwas, und Aufwecken dauert auf Windows 10 bis 50 µs
 const AWAKE: Duration = Duration::from_micros(40);
 
 struct Job {
-    /// Lebt, solange der Auftraggeber wartet, siehe `run`
     call: *const (dyn Fn(usize) + Sync),
     len: usize,
     grain: usize,
-    /// Nächstes freies Stück
     next: AtomicUsize,
-    /// Helfer, die gerade daran rechnen
     inside: AtomicUsize,
-    /// Ihre Zeit zusammen (ns)
     busy: AtomicU64,
     crash: Mutex<Option<Box<dyn Any + Send>>>,
     owner: Thread,
-    /// Abschnitt des Auftraggebers, nur für eine Aufnahme
     part: &'static str,
 }
-// `call` ist `Sync`, und `run` sorgt dafür, dass es noch lebt
 unsafe impl Send for Job {}
 unsafe impl Sync for Job {}
 
@@ -46,7 +34,6 @@ unsafe impl Sync for Job {}
 struct Pool {
     open: Mutex<Vec<Arc<Job>>>,
     wake: Condvar,
-    /// Zählt neue Aufträge, damit wache Helfer nicht am Schloss zerren
     news: AtomicUsize,
 }
 static POOL: OnceLock<(Arc<Pool>, usize)> = OnceLock::new();
@@ -60,7 +47,6 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 fn pool() -> &'static (Arc<Pool>, usize) {
     POOL.get_or_init(|| {
         let all = std::thread::available_parallelism().map_or(1, |n| n.get());
-        // Zwei Kerne bleiben für Treiber, Ton und Laden. Mehr als sieben Helfer brachten in keiner Szene etwas
         let own = std::env::var("SKALD_HANDS").ok().and_then(|v| v.parse().ok());
         let n = if alone() { 0 } else { own.unwrap_or(all.saturating_sub(2).min(7)) };
         let p = Arc::new(Pool::default());
@@ -76,19 +62,15 @@ pub fn alone() -> bool {
     static ONLY: OnceLock<bool> = OnceLock::new();
     *ONLY.get_or_init(|| cfg!(target_family = "wasm") || std::env::var("SKALD_ALONE").is_ok_and(|v| v == "1"))
 }
-/// So viele Threads helfen mit
 pub fn hands() -> usize {
     pool().1
 }
-/// Auf diesem Thread alles selbst rechnen: für Testspieler, von denen schon auf jedem Kern einer läuft
 pub fn serial(on: bool) {
     ALONE.set(on);
 }
-/// Rechnet dieser Thread gerade alles selbst, weil neben ihm andere dasselbe tun?
 pub fn is_serial() -> bool {
     ALONE.get()
 }
-/// `f(k)` für alle `k` unter `len`, je `grain` am Stück. Kehrt zurück, wenn alles gerechnet ist
 pub fn each(len: usize, grain: usize, f: impl Fn(usize) + Sync) {
     let grain = grain.max(1);
     if len <= grain || ALONE.get() || hands() == 0 {
@@ -96,7 +78,6 @@ pub fn each(len: usize, grain: usize, f: impl Fn(usize) + Sync) {
     }
     run(len, grain, &f);
 }
-/// Dasselbe für eine Liste, von der jedes Stück nur sein eigenes Ding anfasst
 pub fn each_with<T: Send>(all: &mut [T], grain: usize, f: impl Fn(usize, &mut T) + Sync) {
     struct At<T>(*mut T);
     unsafe impl<T: Send> Sync for At<T> {}
@@ -106,10 +87,8 @@ pub fn each_with<T: Send>(all: &mut [T], grain: usize, f: impl Fn(usize, &mut T)
         }
     }
     let (at, len) = (At(all.as_mut_ptr()), all.len());
-    // `each` gibt jede Nummer genau einmal aus, also hält niemand dasselbe Ding zweimal
     each(len, grain, |k| f(k, unsafe { &mut *at.get(k) }));
 }
-/// Beides gleichzeitig, `a` hier und `b` nebenan. Hat niemand Zeit, rechnet dieser Thread `b` danach
 pub fn join<A, B: Send>(a: impl FnOnce() -> A, b: impl FnOnce() -> B + Send) -> (A, B) {
     if ALONE.get() || hands() == 0 {
         return (a(), b());
@@ -137,7 +116,6 @@ fn run(len: usize, grain: usize, f: &(dyn Fn(usize) + Sync)) {
     job.settle();
 }
 fn post(len: usize, grain: usize, f: &(dyn Fn(usize) + Sync)) -> Arc<Job> {
-    // Die Lebenszeit fällt hier weg. `Done` nimmt den Auftrag zurück und wartet, bevor `f` endet, auch bei einem Absturz
     let call = unsafe { std::mem::transmute::<*const (dyn Fn(usize) + Sync + '_), *const (dyn Fn(usize) + Sync)>(f) };
     let job = Arc::new(Job {
         call,
@@ -161,11 +139,9 @@ fn post(len: usize, grain: usize, f: &(dyn Fn(usize) + Sync)) -> Arc<Job> {
     }
     job
 }
-/// Nimmt den Auftrag zurück und wartet auf alle, die noch daran sitzen
 struct Done<'a>(&'a Arc<Job>);
 impl Drop for Done<'_> {
     fn drop(&mut self) {
-        // Nach dem Austragen kommt keiner mehr dazu
         lock(&pool().0.open).retain(|j| !Arc::ptr_eq(j, self.0));
         let t = Instant::now();
         while self.0.inside.load(Acquire) > 0 {
@@ -185,7 +161,6 @@ impl Job {
             if at >= self.len {
                 return;
             }
-            // Gültig: siehe `Done`
             let f = unsafe { &*self.call };
             (at..(at + self.grain).min(self.len)).for_each(f);
         }
@@ -235,7 +210,6 @@ impl Pool {
             }
         }
     }
-    /// Der älteste Auftrag, von dem noch etwas übrig ist. Wer ihn hat, steht darin, solange das Schloss zu ist
     fn pick(open: &[Arc<Job>]) -> Option<Arc<Job>> {
         let j = open.iter().find(|j| j.next.load(Relaxed) < j.len)?;
         j.inside.fetch_add(1, Acquire);

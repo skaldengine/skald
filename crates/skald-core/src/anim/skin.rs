@@ -1,4 +1,3 @@
-//! Aus der fertigen Haltung die Knochen für die Karte.
 use super::Animator;
 use glam::{Quat, Vec3};
 
@@ -12,7 +11,6 @@ impl Animator {
         self.skin[b] = skin_bone(q, p, self.rig.bind[b], scale);
     }
 }
-/// Knochen für die Karte: Drehung, Verschiebung, Größe als duale Quaternion. `bind`: Ruhelage im Modell
 #[inline]
 pub(super) fn skin_bone(q: Quat, p: Vec3, bind: Vec3, scale: f32) -> [[f32; 4]; 3] {
     let t = p - q * (bind * scale);

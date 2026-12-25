@@ -1,5 +1,3 @@
-//! Bogen: ein unkomprimiertes Bild für die Oberfläche, das der Hauptspeicher vorhält und das sich stückweise ändern
-//! darf. So kommen Buchstaben, Bilder der Anzeige und Vorschaubilder von Spielständen auf die Karte.
 use std::sync::{
     Mutex, MutexGuard,
     atomic::{AtomicU64, Ordering},
@@ -7,31 +5,25 @@ use std::sync::{
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
-/// Ein Rechteck in Punkten: x, y, Breite, Höhe
 pub type Patch = [u32; 4];
 
 pub struct Sheet {
-    /// Unverwechselbar, solange das Programm läuft
     pub id: u64,
     pub size: [u32; 2],
-    /// Bytes je Punkt: 1 = Abstandsfeld, 4 = Farbe mit Deckkraft
     pub bytes: u32,
     inner: Mutex<Inner>,
 }
 #[derive(Default)]
 pub struct Inner {
-    /// Alle Stufen hintereinander, die feinste zuerst
     pub px: Vec<u8>,
     pub offsets: Vec<u64>,
     dirty: Vec<Patch>,
 }
 impl Sheet {
-    /// Leerer Bogen, der sich nach und nach füllt
     pub fn empty(size: [u32; 2], bytes: u32) -> Self {
         let px = vec![0; (size[0] * size[1] * bytes) as usize];
         Self::with(size, bytes, Inner { px, offsets: vec![0], dirty: vec![] })
     }
-    /// Fertiges Bild in Farbe, kleinere Stufen kommen dazu
     pub fn picture(size: [u32; 2], rgba: Vec<u8>) -> Self {
         let mut i = Inner { px: rgba, offsets: vec![0], dirty: vec![] };
         let (mut s, mut from) = (size, 0);
@@ -51,7 +43,6 @@ impl Sheet {
     pub fn lock(&self) -> MutexGuard<'_, Inner> {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
-    /// Einen Teil der feinsten Stufe ersetzen
     pub fn put(&self, at: Patch, px: &[u8]) {
         let (w, b) = (self.size[0] as usize, self.bytes as usize);
         let row = at[2] as usize * b;
@@ -64,12 +55,10 @@ impl Sheet {
     }
 }
 impl Inner {
-    /// Was sich seit dem letzten Mal geändert hat
     pub fn changes(&mut self) -> Vec<Patch> {
         std::mem::take(&mut self.dirty)
     }
 }
-/// Auf halbe Größe mitteln. Farbe zählt nach Deckkraft, sonst säumen durchsichtige Ränder
 fn shrink(px: &[u8], [w, h]: [u32; 2], half: [u32; 2]) -> Vec<u8> {
     let mut out = Vec::with_capacity((half[0] * half[1] * 4) as usize);
     for y in 0..half[1] {

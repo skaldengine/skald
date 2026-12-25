@@ -1,5 +1,3 @@
-//! Arbeit des Prozessors: messen, wo sie bleibt, sie auf Kerne verteilen und aufpassen, dass sie nicht wächst.
-//! Weiß nichts von Spielen. Alles hier kostet so gut wie nichts, solange niemand hinsieht.
 mod alloc;
 mod aside;
 mod budget;
@@ -34,7 +32,6 @@ pub use stats::{Series, Times};
 pub use tally::{Recent, Row, Tally};
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
-/// Den Rest dieses Blocks unter einem Namen messen: `part!("physics")`. Auf Threads, die niemand beobachtet, ein Vergleich
 #[macro_export]
 macro_rules! part {
     ($name:expr) => {

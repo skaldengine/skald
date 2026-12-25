@@ -1,17 +1,14 @@
-// Licht, das im Objektiv streut: Staub auf der Linse, Spiegelbilder zwischen den Linsen, anamorphe Streifen.
 #pragma once
 #include "develop_types.slang"
 #include "math.slang"
 #include "noise.slang"
 
-/// Nur was heller ist als weißes Papier, in belichteten Werten
 float3 bright(uint img, float2 uv, float from) {
     if (any(uv <= 0) || any(uv >= 1)) return 0;
     float3 c = T2[img].SampleLevel(S_LINEAR, uv, 0).rgb * pc.f->exposure * pc.expo[0];
     float l = lum(c);
     return c * (max(l - from, 0) / max(l, 1e-4)) * min(1, 40 / max(l, 1e-4));
 }
-/// Spiegelbilder und Streifen in einem kleinen Bild. src: mittlere Stufe des Lichthofs, aux: gröbere
 [shader("compute")] [numthreads(8, 8, 1)]
 void glare(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -20,19 +17,16 @@ void glare(uint3 id: SV_DispatchThreadID) {
     float aspect = pc.size.x / pc.size.y;
     float3 c = 0;
     if (d->flares > 0) {
-        // Jede Linsenfläche wirft ihr eigenes, verschieden großes Bild auf die andere Seite der Mitte
         static const float k[5] = { -1.65, -.72, .38, .92, 2.3 };
         static const float3 t[5] = { float3(.35, .6, 1), float3(1, .75, .4), float3(.4, 1, .75), float3(.7, .5, 1),
             float3(1, .55, .35) };
         for (int i = 0; i < 5; i++) {
             float2 q = .5 + m * k[i];
-            // Zerlegt in Farben, zum Rand hin stärker
             float2 s = m * k[i] * .025;
             uint img = i & 1 ? pc.src : pc.aux;
             float3 g = float3(bright(img, q - s, 3).r, bright(img, q, 3).g, bright(img, q + s, 3).b);
             c += g * t[i] * smoothstep(.75, .15, length((q - .5) * float2(aspect, 1)));
         }
-        // Lichtkranz in festem Abstand zur Mitte
         float2 n = normalize(m * float2(aspect, 1) + 1e-5) / float2(aspect, 1) * .42;
         float r = length(m * float2(aspect, 1));
         float3 h = float3(bright(pc.aux, uv + n * .97, 4).r, bright(pc.aux, uv + n, 4).g,
@@ -52,7 +46,6 @@ void glare(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst][id.xy] = float4(c, 1);
 }
 
-/// Staub und Schlieren, einmal gemalt: Flecken außer der Schärfe, Kratzer, Fingerabdrücke
 [shader("compute")] [numthreads(8, 8, 1)]
 void dirt(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -68,7 +61,6 @@ void dirt(uint3 id: SV_DispatchThreadID) {
                 if (a > .42) continue;
                 float2 o = p * n - (q.xy + float2(hash31(q + 5.3), hash31(q + 9.1)));
                 float r = lerp(.12, .62, hash31(q + 2.7)), s = length(o);
-                // Scheibe mit hellerem Rand, wie Staub außerhalb der Schärfe
                 float disc = smoothstep(r, r * .86, s) * (.45 + .55 * smoothstep(r * .4, r * .95, s));
                 v += disc * hash31(q + 1.9) * (k == 0 ? .16 : k == 1 ? .22 : .30);
             }
