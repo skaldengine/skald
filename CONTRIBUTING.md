@@ -164,7 +164,7 @@ gh run view NUMBER --log-failed          # only what failed
 
 If *Format* failed, run `cargo fmt --all`. If only the full run fails, look whether it is the job on Windows: paths, line ends and open files behave differently there.
 
-**Why it is fast.** The full run of `main` keeps its compiled tests, and the runs of all branches begin with them. Cargo takes a file for changed when it is newer than the build, and on GitHub every file is new. `scripts/ci/stamp.py` therefore gives each file whose content is still the same an old date, and only changed crates and those that depend on them are compiled again. They also keep what the compiler needs to build only the changed functions of a crate. The profile `fast` in `Cargo.toml` is `release` without debug information. A new version of Rust or a changed `Cargo.lock` makes the first run after it slow.
+**Why it is fast.** The full run of `main` keeps its compiled tests, and the runs of all branches begin with them. Cargo takes a file for changed when it is newer than the build, and on GitHub every file is new. `scripts/ci/stamp.py` therefore gives each file whose content is still the same an old date, and only changed crates and those that depend on them are compiled again. They also keep what the compiler needs to build only the changed functions of a crate. The profile `fast` in `Cargo.toml` is `release` without debug information. `skald-read` is always among the tested crates: its tests ask a crate of others for more than the engine does, and without it Cargo would build that crate once more. A new version of Rust or a changed `Cargo.lock` makes the first run after it slow.
 
 ## Change the documentation
 
