@@ -58,7 +58,7 @@ def build(out, media):
     for d in ["fonts", "icon.svg", "logo.svg", "raven.svg", *pages]:
         (shutil.copytree if (site / d).is_dir() else shutil.copy)(site / d, out / d)
     order = [p for _, g in NAV for p in g]
-    have = {p.stem for p in docs.glob("*.md")}
+    have = {p.stem for p in docs.glob("*.md")} - {"screens"}
     assert have == set(order), f"NAV and docs/en differ: {have ^ set(order)}"
 
     def link(u):
