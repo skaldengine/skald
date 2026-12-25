@@ -6,7 +6,7 @@ use crate::{
     named::Named,
     theme::{self, icons},
 };
-use egui::{Checkbox, Label, RichText, Role, Sense, Ui, vec2};
+use egui::{Checkbox, Label, RichText, Role, Sense, Ui, Vec2, vec2};
 use skald_edit::json;
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet) {
@@ -29,7 +29,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet) {
         }
         let name = if all.is_named(i) { all.name(i) } else { "" };
         let new = ui.push_id(("name", last.thing.0, last.row.map(|r| r.0)), |ui| {
-            let field = ui.allocate_ui(vec2(ui.available_width(), theme::ROW), |ui| text::line(ui, name, true));
+            let tag = ui.allocate_response(Vec2::ZERO, Sense::hover());
+            tag.says("Name");
+            let size = vec2(ui.available_width(), theme::ROW);
+            let field = ui.label_inputs_by(tag.id, |ui| ui.allocate_ui(size, |ui| text::line(ui, name, true)));
             field.response.on_hover_text("Its name. What names it in the scene is changed along with it");
             field.inner
         });

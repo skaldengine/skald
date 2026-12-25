@@ -177,3 +177,38 @@ pub fn start(field: &Field) -> Option<Value> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skald_core::scene::object::{Components, look, own};
+
+    fn check(front: &str, fields: &[Field]) {
+        for (line, field) in lines(front, fields).iter().filter(|l| l.level == 0).zip(fields) {
+            let free = line.look == Look::Plain && line.field.hint == Hint::Free;
+            let bare = matches!(field.want, Want::Any | Want::Table);
+            assert!(!free || bare, "{} has no widget of its own", line.path);
+            assert!(!line.field.title.is_empty() && !line.field.help.is_empty(), "{}", line.path);
+        }
+    }
+    #[test]
+    fn every_component_of_the_engine_gets_fields_that_fit() {
+        check("", &own().fields);
+        check("", &look().fields);
+        Components::engine().iter().for_each(|c| check(&c.name, &c.fields));
+    }
+    #[test]
+    fn a_number_gets_the_slider_its_range_asks_for() {
+        let all = Components::engine();
+        let hint = |component: &str, key: &str| {
+            let fields = lines(component, &all.find(component).unwrap().fields);
+            fields.iter().find(|l| l.path == format!("{component}.{key}")).unwrap().field.hint
+        };
+        assert_eq!(hint("body", "mass"), Hint::Step(0.5, " kg"));
+        assert_eq!(hint("light", "power"), Hint::Log(0.0, 1000.0, ""));
+        assert_eq!(hint("light", "kind"), Hint::Choice(&["point", "spot", "rect", "disc", "tube", "mesh"]));
+        assert_eq!(hint("camera", "lens.fstop"), Hint::Range(0.0, 22.0, ""));
+        assert_eq!(hint("model", "name"), Hint::Asset(AssetKind::Model));
+        assert!(matches!(hint("body", "gravity"), Hint::Maybe(Hint::Range(..), "1")));
+    }
+}

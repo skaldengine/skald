@@ -6,7 +6,9 @@ mod map;
 mod place;
 
 pub use clip::{copy, paste};
-pub use commands::{MAKE, add, delete, group, is_copy, named, own_name, prefab, rename, select_all, twice, unpack};
+pub use commands::{
+    MAKE, add_free, delete, group, is_copy, named, others, own_name, prefab, rename, select_all, twice, unpack,
+};
 pub use library::{from_asset, into_prefab};
 pub use place::{apply as apply_place, can as can_place, get as get_place, seat, settle};
 

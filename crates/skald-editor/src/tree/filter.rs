@@ -84,12 +84,15 @@ impl Filter {
     }
     pub fn fits(&self, s: &Seen) -> bool {
         let hay = hay(s);
+        self.passes(&hay, &s.info.label, |key, word| one(s, &hay, key, word))
+    }
+    pub fn passes(&self, hay: &str, label: &str, one: impl Fn(&str, &str) -> bool) -> bool {
         let words = || self.words.iter().all(|w| hay.contains(w.as_str()));
-        let like = || fuzzy::score(&self.words.join(" "), &s.info.label).is_some_and(|n| n > 40);
-        let any = |k: &str| self.keys.iter().filter(|x| x.0 == k).any(|x| one(s, &hay, &x.0, &x.1));
+        let like = || fuzzy::score(&self.words.join(" "), label).is_some_and(|n| n > 40);
+        let any = |k: &str| self.keys.iter().filter(|x| x.0 == k).any(|x| one(&x.0, &x.1));
         (self.words.is_empty() || words() || like())
             && self.keys.iter().all(|k| any(&k.0))
-            && !self.not.iter().any(|(k, v)| one(s, &hay, k, v))
+            && !self.not.iter().any(|(k, v)| one(k, v))
     }
 }
 fn hay(s: &Seen) -> String {
@@ -189,7 +192,7 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, q: &mut String) {
     crate::named::Named::named(&b.response, egui::Role::Button, "Show only some kinds of things");
     b.response.on_hover_text("Show only some kinds of things. You can also type kind:light, tag:rock, -is:hidden …");
 }
-fn line(ui: &mut Ui, q: &mut String, word: &str, title: &str, more: &str) {
+pub(super) fn line(ui: &mut Ui, q: &mut String, word: &str, title: &str, more: &str) {
     let b = egui::Button::selectable(has(q, word), title).right_text(egui::RichText::new(more).weak());
     if ui.add(b).on_hover_text(word).clicked() {
         toggle(q, word);

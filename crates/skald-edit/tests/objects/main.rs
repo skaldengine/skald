@@ -6,6 +6,7 @@ mod prefabs;
 mod rest;
 mod trips;
 mod values;
+mod view;
 
 use hilfe::Place;
 use serde_json::{Value, json};

@@ -1,9 +1,12 @@
-use super::{commands::add, run, title};
+use super::{
+    commands::{add, free},
+    run, title,
+};
 use crate::{
     asset::{Asset, AssetKind},
     editor::Editor,
 };
-use anyhow::{Context, Result};
+use anyhow::Result;
 use skald_edit::{Item, Project, Value, json};
 
 pub fn from_asset(p: &mut Project, file: &str, parent: Option<Item>, asset: &Asset, pos: Value) -> Result<Item> {
@@ -23,11 +26,7 @@ pub fn from_asset(p: &mut Project, file: &str, parent: Option<Item>, asset: &Ass
     if let Some(key) = key {
         more["with"][key] = asset.name.as_str().into();
     }
-    let all = p.objects(file).context("there is no scene for it")?;
-    let front = parent.and_then(|i| p.object_at(i)).filter(|(all, i)| !all.is_root(*i));
-    let front = front.map(|(all, i)| format!("{}/", all.path(i))).unwrap_or_default();
-    let mut names = std::iter::once(stem.to_string()).chain((2..).map(|n| format!("{stem}_{n}")));
-    more["name"] = names.find(|n| all.at(&format!("{front}{n}")).is_none()).unwrap_or_default().into();
+    more["name"] = free(p, file, parent, stem).into();
     p.transact(&format!("Place {stem}"), |p| add(p, file, parent, more))
 }
 pub fn into_prefab(ed: &mut Editor, items: &[Item]) -> Option<String> {

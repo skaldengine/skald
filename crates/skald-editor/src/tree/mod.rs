@@ -1,6 +1,8 @@
 //! Der Szenenbaum: alle Dinge der Szene in Ordnern, mit Suche, Mehrfachauswahl, Auge und Schloss.
 mod filter;
 mod model;
+mod nodes;
+mod objects;
 mod row;
 mod words;
 
@@ -17,7 +19,7 @@ use crate::{
 use egui::{Key, Modifiers, ScrollArea, Ui};
 use model::{Model, Node, Sort, What};
 use serde_json::{Value, json};
-use skald_edit::{Item, ThingId};
+use skald_edit::{Info, Item, ThingId};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "outline",
@@ -32,6 +34,7 @@ pub const PANEL: PanelInfo = PanelInfo {
 #[derive(Default)]
 struct Tree {
     model: Model,
+    objects: objects::Tree,
     /// Hier begann die Auswahl mit Umschalt
     anchor: Option<Item>,
     /// Auswahl, zu der schon gescrollt wurde
@@ -46,21 +49,27 @@ impl Panel for Tree {
         0
     }
     fn state(&self) -> Value {
-        json!({ "open": self.model.open, "shut": self.model.shut, "sort": self.model.sort })
+        json!({ "open": self.model.open, "shut": self.model.shut, "sort": self.model.sort, "objects": self.objects.state() })
     }
     fn restore(&mut self, v: &Value) {
         self.model.open = serde_json::from_value(v["open"].clone()).unwrap_or_default();
         self.model.shut = serde_json::from_value(v["shut"].clone()).unwrap_or_default();
         self.model.sort = serde_json::from_value(v["sort"].clone()).unwrap_or_default();
+        self.objects.restore(serde_json::from_value(v["objects"].clone()).unwrap_or_default());
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        let all = objects::of(cx);
         egui::Frame::new().inner_margin(egui::Margin { left: 6, right: 6, top: 6, bottom: 4 }).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.scope(|ui| {
-                    ui.set_width(ui.available_width() - 92.0);
+                    ui.set_width(ui.available_width() - if all.is_some() { 62.0 } else { 92.0 });
                     widgets::search(ui, &mut self.model.search, "Name, model, tag, kind:light …");
                 });
                 ui.spacing_mut().item_spacing.x = 2.0;
+                if all.is_some() {
+                    self.objects.filter(ui, cx, &mut self.model.search);
+                    return self.objects.folding(ui);
+                }
                 filter::menu(ui, cx, &mut self.model.search);
                 self.sorting(ui);
                 self.folding(ui, cx);
@@ -70,6 +79,9 @@ impl Panel for Tree {
             egui::Frame::new().inner_margin(egui::Margin { left: 8, right: 6, top: 0, bottom: 4 }).show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| crate::inside::crumbs(ui, cx));
             });
+        }
+        if let Some(all) = all {
+            return self.objects.ui(ui, cx, &all, &self.model.search);
         }
         self.model.refresh(cx);
         if self.model.nodes.is_empty() {
@@ -212,6 +224,16 @@ impl Tree {
             self.anchor = Some(i);
             self.seen = 0;
         }
+    }
+}
+fn seen<'a>(cx: &'a Cx, info: &'a Info) -> filter::Seen<'a> {
+    filter::Seen {
+        info,
+        values: cx.ed.docs.p.values(info.id),
+        selected: cx.ed.select.items().iter().any(|i| i.thing == info.id),
+        hidden: cx.ed.select.hidden.contains(&info.id),
+        locked: cx.ed.select.locked.contains(&info.id),
+        agent: cx.ed.review.has(info.id),
     }
 }
 /// Einige Befehle als Kontextmenü

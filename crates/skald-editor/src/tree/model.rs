@@ -1,7 +1,7 @@
 //! Aus der Liste der Dinge die Zeilen des Baums machen. Gerechnet wird nur, wenn sich etwas geändert hat.
 use super::{
     filter::{Filter, Seen},
-    words::{Words, describe},
+    nodes::{node, row_node},
 };
 use crate::{beside, editor::Cx, theme::icons};
 use egui::Color32;
@@ -158,25 +158,11 @@ impl Model {
         rest.into_iter().for_each(|k| self.thing(cx, &list[k], depth));
     }
     fn thing(&mut self, cx: &Cx, i: &Info, depth: u16) {
-        let v = cx.ed.docs.p.values(i.id);
-        let path = format!("#{}", i.id.0);
-        let open = (i.rows > 0).then(|| self.open.contains(&path));
-        let Words { title, icon, more, tint } = describe(i, v);
-        self.nodes.push(Node { what: What::Thing(i.id.into(), false), depth, title, more, icon, tint, path, open });
+        let open = (i.rows > 0).then(|| self.open.contains(&format!("#{}", i.id.0)));
+        self.nodes.push(node(cx, i, depth, open));
         if open == Some(true) {
             for (n, r) in cx.ed.docs.p.rows(i.id).into_iter().enumerate() {
-                let item = Item::row(i.id, r);
-                let model = cx.ed.docs.p.get(item, "model").and_then(|m| m.as_str().map(String::from));
-                self.nodes.push(Node {
-                    what: What::Thing(item, true),
-                    depth: depth + 1,
-                    title: format!("{} {}", model.unwrap_or_else(|| i.label.clone()), n + 1),
-                    more: String::new(),
-                    icon: icons::DOT_OUTLINE,
-                    tint: None,
-                    path: String::new(),
-                    open: None,
-                });
+                self.nodes.push(row_node(cx, i, Item::row(i.id, r), n + 1, depth + 1));
             }
         }
     }

@@ -41,13 +41,13 @@ impl Project {
         let stage = Stage::of(&all.file()).context("the object is not part of a scene")?;
         Ok((stage, all, at))
     }
-    pub(in crate::project) fn set_part(&mut self, i: Item, path: &str, value: Value) -> Result<()> {
+    pub(in crate::project) fn write_part(&mut self, i: Item, path: &str, value: Value) -> Result<()> {
         let (stage, all, at) = self.found(i)?;
         let some = self.set_key(&stage, entry(&all, at), path, value, false)?;
         ensure!(some, "'{}' has no component for {path}", all.path(at));
         Ok(())
     }
-    pub(in crate::project) fn unset_part(&mut self, i: Item, path: &str) -> Result<()> {
+    pub(in crate::project) fn clear_part(&mut self, i: Item, path: &str) -> Result<()> {
         let (_, all, at) = self.found(i)?;
         let way = self.way(path)?;
         let entry = entry(&all, at);

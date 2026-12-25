@@ -13,7 +13,8 @@ use crate::{
 use anyhow::Result;
 use clip::{copy, paste};
 use glam::Vec3;
-use skald_edit::{Item, Kind, Project, ThingId, ThingKind};
+use skald_edit::{Info, Item, Kind, Project, ThingId, ThingKind};
+use std::collections::HashSet;
 
 const fn edit(
     id: &'static str,
@@ -140,11 +141,17 @@ pub const EDIT: &[Action] = &[
     })
     .when(some),
     edit("edit.isolate", "Show only the selection", "Shift+H", icons::EYEGLASSES, |cx| {
-        let keep: std::collections::HashSet<ThingId> = cx.ed.select.things().into_iter().collect();
-        let all = cx.ed.docs.list();
-        let rest = all.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !keep.contains(&i.id)).map(|i| i.id);
-        // Noch einmal gedrückt: alles wieder da
-        let rest: std::collections::HashSet<ThingId> = rest.collect();
+        let keep: HashSet<ThingId> = cx.ed.select.things().into_iter().collect();
+        let ours = on_objects(cx.ed);
+        let other = |i: &&Info| match i.kind {
+            Kind::Thing(ThingKind::Object) => !ours && !keep.contains(&i.id),
+            Kind::Thing(_) => !keep.contains(&i.id),
+            _ => false,
+        };
+        let mut rest: HashSet<ThingId> = cx.ed.docs.list().iter().filter(other).map(|i| i.id).collect();
+        if ours {
+            rest.extend(objects::others(cx.ed));
+        }
         cx.ed.select.hidden = if cx.ed.select.hidden == rest { Default::default() } else { rest };
     })
     .when(some),
@@ -159,7 +166,7 @@ pub const EDIT: &[Action] = &[
 fn on_objects(ed: &Editor) -> bool {
     ed.select.primary().is_some_and(|i| objects::is_object(&ed.docs.p, i))
 }
-fn flip(s: &mut std::collections::HashSet<ThingId>, t: ThingId, on: bool) {
+fn flip(s: &mut HashSet<ThingId>, t: ThingId, on: bool) {
     if on {
         s.insert(t)
     } else {

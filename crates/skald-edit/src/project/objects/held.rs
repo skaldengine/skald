@@ -66,7 +66,7 @@ impl Project {
             }
         }
         let all = Arc::new(self.stage_objects(&stage));
-        let files = self.files_of(&stage);
+        let files = self.files_below(&stage);
         stages.insert(main, Kept { stand, files, all: all.clone() });
         Some(all)
     }
@@ -91,7 +91,7 @@ impl Project {
             }
         })
     }
-    fn files_of(&self, stage: &Stage) -> Vec<(String, Option<Blocks>)> {
+    fn files_below(&self, stage: &Stage) -> Vec<(String, Option<Blocks>)> {
         let mut open = self.stage_files(stage);
         let mut seen: BTreeSet<String> = open.iter().cloned().collect();
         let mut at = 0;

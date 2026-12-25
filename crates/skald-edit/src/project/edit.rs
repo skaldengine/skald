@@ -37,7 +37,7 @@ impl Project {
             return self.unset(i, path);
         }
         if i.is_part() {
-            return self.edit(&format!("Set {path}"), |p| p.set_part(i, path, v));
+            return self.edit(&format!("Set {path}"), |p| p.write_part(i, path, v));
         }
         self.edit(&format!("Set {path}"), |p| {
             if let Some(r) = i.row {
@@ -80,7 +80,7 @@ impl Project {
         let i = i.into();
         self.by_value(i.thing)?;
         if i.is_part() {
-            return self.edit(&format!("Reset {path}"), |p| p.unset_part(i, path));
+            return self.edit(&format!("Reset {path}"), |p| p.clear_part(i, path));
         }
         self.edit(&format!("Reset {path}"), |p| match i.row {
             Some(r) => p.unset_row(i.thing, r, path),
