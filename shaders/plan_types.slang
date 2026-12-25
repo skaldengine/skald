@@ -1,6 +1,7 @@
 // Was im laufenden Spiel auf den Boden gemalt wird: Straßen, Höfe, Farbkarten, Linien. Gegenstück:
 // crates/skald-render/src/view/plan.rs
 #pragma once
+#include "scene_ref.slang"
 
 /// Eine Straße oder ein Hof
 struct Strip {
@@ -16,10 +17,10 @@ struct PlanLine {
     uint color;
 };
 struct Plan {
-    uint* grid; // je Punkt: Abstand zum Rand in den unteren 12 Bit, darüber die Nummer der Straße
-    Strip* strips;
-    uint* colors; // Farbkarte, 0 = aus
-    PlanLine* lines;
+    Ref<uint> grid; // je Punkt: Abstand zum Rand in den unteren 12 Bit, darüber die Nummer der Straße
+    Ref<Strip> strips;
+    Ref<uint> colors; // Farbkarte, 0 = aus
+    Ref<PlanLine> lines;
     float2 from; // Mitte des ersten Punkts
     float per_m;
     uint w;

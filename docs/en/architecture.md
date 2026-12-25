@@ -137,6 +137,32 @@ The description does not see what only the shader knows: shared memory of a grou
 
 **For the machine with `wgpu`:** it reads the same `Pass` and takes the same jobs. It makes a pipeline and a bind group layout for each step from `reads`, `writes` and the formats. The block goes into a uniform buffer, with the place of a table where Vulkan has its address. A storage buffer for it would count as one of the eight. It needs no barriers, `wgpu` finds them itself.
 
+### Shaders that also run in a browser
+
+A second, lighter way of drawing is being built. It needs neither mesh shaders nor rays, and it is meant to run in browsers too. WebGPU knows no addresses of buffers and no bindless images. So the shaders both ways share do not touch either directly, they ask one place. Whoever needs everything includes `common.slang`, as before.
+
+| File | What it holds |
+|---|---|
+| `scene_types.slang`, `mesh_types.slang`, `lamp_types.slang`, … | The structures. A field that points somewhere is a `Ref<T>`, into the memory of meshes a `MeshRef<T>` |
+| `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in two tables, the scene and the meshes. The values of a pass come from a uniform buffer of 128 bytes |
+| `scene_access.slang` | `scene(pc.f)`, `instance(f, i)`, `mesh(f, i)`, `material(f, i)`, `vertex(m, i)`, `lamp(f, i)`, `air(f)`, `lamps(f)`, `pages(f)` |
+| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `noise_volume()`, the samplers |
+| `scene_rays.slang` | The structure for rays. Only shaders that trace include it |
+
+Rules for a shader both ways use:
+
+- Take a `Scene`, an `InstanceView`, a `MeshView`. For Vulkan these are pointers, in a browser copies. So write `i.mesh`, not `i->mesh`, and never write through them.
+- Ask `given(i.skinned)` instead of comparing with `nullptr`.
+- Declare the values of a pass with `PASS(Push);` instead of a push constant. In a browser they are read from a uniform buffer, at the same places. So they do not count as one of the eight storage buffers a browser allows.
+- No 64 bit or 16 bit numbers, no wave functions, no `T2[…]`, no `RW[…]`. An image a pass writes gets a binding and a format of its own.
+- Do not index a list inside a copy with a number that changes. The browser would load the whole list first. `pages(f)` shows how to avoid it.
+
+A structure needs the same places in both. A browser reads a reference as two 32 bit numbers, so everything in front of it must fill up 8 bytes. A test in `skald-render/src/gpu_layout` checks that.
+
+`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
+
+`python scripts/compare_shaders.py [COMMIT]` tells whether every shader still compiles to the same SPIR-V, also with a shader of a game built in. Use it after a change that only moves things. A branch named `ci-…-shaders` runs it on GitHub. `slangc` gives the same result for the same shaders every time, so each difference comes from a change. A function with a pointer as argument already changes the order of instructions: `view(f->instances, c.x)` keeps the order of `f->instances + c.x`, `instance(f, c.x)` does not.
+
 ## A frame in 2D
 
 A [2D scene](2d.md) has a frame of its own in `skald-render/src/frame/flat/` and runs none of the passes below: light of the lamps with shadows, glow, one draw call for all pictures, look. The targets of the 3D frame are not allocated.

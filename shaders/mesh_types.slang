@@ -1,4 +1,7 @@
 // Netze auf der Karte: Cluster, Baum, Seiten. Der Aufbau muss zu crates/skald-asset/src/types.rs passen.
+#pragma once
+#include "scene_ref.slang"
+
 struct Vertex {
     float3 pos;
     uint normal;
@@ -41,10 +44,10 @@ struct MeshCorner {
 };
 /// Speicher der Seiten. `table` nennt zu jeder Seite ihren Platz, NONE = nicht da
 struct Pages {
-    uint* table;
-    uint* feed; // wie dringend jede Seite in diesem Bild gebraucht wird, 0 = nicht
-    uint* asked; // welche das sind
-    uint* chunks[64];
+    Ref<uint> table;
+    Ref<uint> feed; // wie dringend jede Seite in diesem Bild gebraucht wird, 0 = nicht
+    Ref<uint> asked; // welche das sind
+    MeshRef<uint> chunks[64];
 };
 struct SkinnedVertex {
     float3 pos;
@@ -54,15 +57,15 @@ struct SkinnedVertex {
 };
 
 struct Mesh {
-    Cluster* clusters; // Block, der immer da ist. Seine Verweise zählen ab `data`
-    uint* data;
-    Node* nodes;
-    uint* materials;
-    Vertex* verts; // ab hier nur Figuren: gemeinsame Ecken und Listen darüber
-    uint* cverts;
-    uint* ctris;
-    uint* rt_idx;
-    uint* rt_mat;
+    MeshRef<Cluster> clusters; // Block, der immer da ist. Seine Verweise zählen ab `data`
+    MeshRef<uint> data;
+    MeshRef<Node> nodes;
+    Ref<uint> materials;
+    MeshRef<Vertex> verts; // ab hier nur Figuren: gemeinsame Ecken und Listen darüber
+    MeshRef<uint> cverts;
+    MeshRef<uint> ctris;
+    MeshRef<uint> rt_idx;
+    MeshRef<uint> rt_mat;
     float4 sphere;
     int3 grid_min;
     float grid;
