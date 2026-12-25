@@ -57,6 +57,21 @@ pos = [0, 1.4, 0]
 - The order of the blocks is the order of the siblings in the tree. A child may stand before its parent or in another file of the scene.
 - `[root]` in a prefab is the prefab itself.
 
+## Many copies, one line each
+
+```toml
+[[place]]
+name = "lamp"
+prefab = "street_lamp"
+columns = "x y z yaw"
+rows = """
+0 0 0 0
+12 0 0 90
+"""
+```
+
+The copies are called `lamp1`, `lamp2`, … and have their children below them. `[[place]]` with a `model` works [as before](scene-format.md#place-many-things-one-line-each) and knows components as well. A figure, a vehicle, a camera and a thing with `at` or `active = false` need an `[[object]]` of their own.
+
 ## Keys of every object
 
 | Key | Meaning |
@@ -99,7 +114,13 @@ A key can name another object: `needs = "lever"`. It is looked up from the neare
 | An additional child | an ordinary object: `name = "taxi/flag"` |
 | A variant | a prefab whose `[root]` has a `prefab` |
 
+A `[[place]]` with `prefab` takes the same keys.
+
 Tables are merged key by key. Lists such as `tags` are replaced as a whole. `set` changes values only, it cannot change `name`, `prefab` or `without`.
+
+## Beside the old form
+
+A game may have files in both forms, one file has only one. A file with `[[object]]` or `[root]` is in the new form and cannot contain `[[entity]]`, `[[light]]`, `[[prefab]]` or `[[vehicle]]`. Everything else in a scene, such as `[env]`, `[[water]]` or `[[zone]]`, is written as before. An object may be made from a prefab in the old form, but `set` and `without` only reach into prefabs in the new form.
 
 ## Your own components
 
