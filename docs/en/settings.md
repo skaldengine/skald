@@ -134,7 +134,7 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 | `display.mode` | `window`, `borderless`, `exclusive` | `borderless` | |
 | `display.monitor`, `display.resolution` | what the computer offers | `auto` | |
 | `display.vsync` | `off`, `on`, `adaptive`, `fast` | `on` | |
-| `display.low_latency` | true, false | true | Begins every picture as late as possible |
+| `display.low_latency` | true, false | true | Begins every picture as late as possible. [Steps aside](upscaling.md#latency) for a while when frames keep coming late |
 | `display.beside` | true, false | true | Prepares a picture while the game computes the next step |
 | `display.fps_limit` | 0 to 360 fps | 0 | 0 = no limit |
 | `display.background_fps` | 5 to 60 fps | 30 | While another window is active |

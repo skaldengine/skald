@@ -11,8 +11,8 @@ mod guest;
 mod image;
 mod instance;
 mod loader;
-mod margin;
 mod memory;
+mod rest;
 mod side;
 mod survey;
 mod trail;
@@ -30,7 +30,8 @@ pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
 pub use instance::{Messages, has_validation};
 pub use loader::Loader;
-pub use margin::{Margin, nap};
+pub(crate) use rest::Rest;
+pub use rest::{Hold, nap};
 pub(crate) use side::Side;
 pub use survey::{CardInfo, cards};
 pub use usage::Use;
@@ -92,10 +93,7 @@ pub struct Gpu {
     pub(crate) span: AtomicU64,
     /// So lange hat das letzte Bild auf Karte, Treiber und Bildschirm gewartet (µs)
     pub waited: AtomicU64,
-    /// So lange hat [`Self::rest`] vor diesem Bild gewartet (µs)
-    pub rested: AtomicU64,
-    /// So viel früher als nötig ist das nächste Bild fertig
-    pub(crate) margin: Margin,
+    pub(crate) rest: Rest,
     imm_pool: Mutex<vk::CommandPool>,
     /// Arten von Bildern, nach denen die Karte schon gefragt wurde, siehe `able.rs`
     known: Mutex<able::Known>,
@@ -176,8 +174,7 @@ impl Gpu {
             timings: Mutex::new(vec![]),
             span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
-            rested: AtomicU64::new(0),
-            margin: Margin::default(),
+            rest: Rest::new(),
             known: Default::default(),
             asked: Mutex::new(None),
             refused: Default::default(),

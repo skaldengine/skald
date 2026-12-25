@@ -1,0 +1,85 @@
+import argparse, json, os, re, subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+EVERYTHING = ("Cargo.toml", "Cargo.lock", ".cargo/", "scripts/ci/", ".github/workflows/fast.yml")
+SHADERS = ("shaders/", "scripts/check_shaders.sh", "scripts/setup.sh", ".github/workflows/fast.yml")
+DATA = ("addons", "assets", "docs", "examples.toml", "games", "shaders", "skald.toml", "tests")
+WHOLE = re.compile(r'"(?:/?\.\./\.\.|(?:\.\./){2,})"')
+OUTSIDE = re.compile(r"(?:\.\./)+(" + "|".join(map(re.escape, DATA)) + r")(?=[/\"])")
+
+
+def call(*args):
+    return subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True, encoding="utf8").stdout
+
+
+def workspace():
+    meta = json.loads(call("cargo", "metadata", "--no-deps", "--offline", "--format-version", "1"))
+    names = {p["name"] for p in meta["packages"]}
+    folders = {Path(p["manifest_path"]).parent.relative_to(ROOT).as_posix(): p["name"] for p in meta["packages"]}
+    needs = {p["name"]: {d["name"] for d in p["dependencies"]} & names for p in meta["packages"]}
+    return folders, needs
+
+
+def readers(folders):
+    found = {}
+    for folder, name in folders.items():
+        for file in (ROOT / folder).rglob("*.rs"):
+            text = file.read_text("utf8")
+            for top in DATA if WHOLE.search(text) else OUTSIDE.findall(text):
+                found.setdefault(top, set()).add(name)
+    return found
+
+
+def dependents(names, needs):
+    found, open_ = set(names), list(names)
+    while open_:
+        name = open_.pop()
+        for other in (o for o, n in needs.items() if name in n and o not in found):
+            found.add(other)
+            open_.append(other)
+    return found
+
+
+def affected(files, folders, needs):
+    if any(f.startswith(EVERYTHING) for f in files):
+        return set(needs)
+    changed, direct, reads = set(), set(), readers(folders)
+    for file in files:
+        parts = file.split("/")
+        owner = folders.get("/".join(parts[:2]))
+        if owner:
+            changed.add(owner)
+        elif parts[0] == "crates":
+            return set(needs)
+        else:
+            direct |= reads.get(parts[0], set())
+    return dependents(changed, needs) | direct
+
+
+def main():
+    ask = argparse.ArgumentParser(description="Which crates does a change concern? Answers for GitHub Actions")
+    ask.add_argument("--base", default="origin/main", help="compare with the point where this branch left BASE")
+    ask.add_argument("--files", nargs="*", help="take these files instead of asking git")
+    args = ask.parse_args()
+    files = args.files
+    if files is None:
+        files = call("git", "diff", "--name-only", "--no-renames", f"{args.base}...HEAD").splitlines()
+    folders, needs = workspace()
+    names = sorted(affected(files, folders, needs))
+    answer = {
+        "crates": " ".join(names),
+        "packages": " ".join(f"-p {n}" for n in names),
+        "shaders": str(any(f.startswith(SHADERS) for f in files)).lower(),
+    }
+    lines = "".join(f"{k}={v}\n" for k, v in answer.items())
+    print(f"{len(files)} files changed, {len(names)} of {len(needs)} crates to test\n{lines}")
+    if out := os.environ.get("GITHUB_OUTPUT"):
+        Path(out).open("a", encoding="utf8").write(lines)
+    if out := os.environ.get("GITHUB_STEP_SUMMARY"):
+        text = f"{len(files)} changed files concern {len(names)} of {len(needs)} crates: {answer['crates'] or 'none'}\n"
+        Path(out).open("a", encoding="utf8").write(text)
+
+
+if __name__ == "__main__":
+    main()

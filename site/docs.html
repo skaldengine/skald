@@ -6,20 +6,20 @@
 <title>{{title}} · Skald</title>
 <meta name="description" content="{{about}}">
 <meta name="color-scheme" content="light dark">
+<link rel="canonical" href="{{url}}docs/{{name}}.html">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
 <script src="../site.js" defer></script>
 </head>
 <body class="docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="word" href="../"><img src="../logo.svg" width="726" height="256" alt="Skald"></a>
+  <a class="word" href="../index.html" aria-label="Skald, start page">{{logo}}</a>
   <form role="search" id="search" hidden>
-    <input type="search" id="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found" aria-keyshortcuts="/">
+    <input type="search" id="q" placeholder="Search the docs" aria-label="Search the documentation" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found" aria-keyshortcuts="/">
     <ul id="found" role="listbox" aria-label="Results" hidden></ul>
   </form>
-  <nav aria-label="Main"><a href="{{repo}}">GitHub</a></nav>
+  <nav aria-label="Main"><a href="../index.html#download">Download</a><a href="{{repo}}">GitHub</a></nav>
 </header>
 <div class="page">
   <nav class="side" aria-label="Documentation">
