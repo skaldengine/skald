@@ -37,7 +37,7 @@ impl Project {
     pub(super) fn difference(&self, mark: &Mark) -> Vec<Change> {
         let none = Vec::new();
         let names: BTreeSet<&String> = self.files.keys().chain(mark.files.keys()).collect();
-        let (mut old, mut new, mut shifted) = (All::new(), All::new(), BTreeSet::new());
+        let (mut old, mut new, mut shifted, mut spaced) = (All::new(), All::new(), BTreeSet::new(), vec![]);
         for name in names {
             let now = self.files.get(name);
             let disk = || Some(&now?.disk.as_ref()?.blocks);
@@ -47,6 +47,9 @@ impl Project {
                 stand(name, was, &mut old);
                 stand(name, now, &mut new);
                 shifted.extend(moved(was, now));
+                if super::file::text(was) != super::file::text(now) {
+                    spaced.push(name);
+                }
             }
         }
         let mut names = Names { p: self, known: BTreeMap::new() };
@@ -82,6 +85,11 @@ impl Project {
         for (_, was) in old.iter().filter(|(id, was)| !new.contains_key(*id) && !was.is_blank()) {
             let object = names.of(was);
             out.push(one(object, "", content(was.block), Value::Null, was.file, was.head()));
+        }
+        for file in spaced {
+            if !out.iter().any(|c| c.file == *file) {
+                out.push(one(String::new(), "text", Value::Null, Value::Null, file, 1));
+            }
         }
         out.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
         out

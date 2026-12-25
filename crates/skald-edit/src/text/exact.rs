@@ -1,9 +1,10 @@
 use super::{
     Block, Path,
     lines::{self, Style},
+    scan::{Row, line},
 };
-use crate::schema::equal;
-use anyhow::{Result, ensure};
+use crate::{ThingId, schema::equal};
+use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value};
 
 impl Block {
@@ -44,6 +45,45 @@ impl Block {
     pub fn may_copy(&self) -> bool {
         self.is_object() || self.list && matches!(self.key.as_str(), "prefab" | "place")
     }
+    pub fn turned(&self, id: ThingId, key: &str, list: bool) -> Result<Self> {
+        let text = self.to_text();
+        let (mut out, mut at) = (String::with_capacity(text.len()), 0);
+        while at < text.len() {
+            let (row, end) = line(&text, at);
+            let whole = &text[at..end];
+            let start = whole.len() - whole.trim_start().len();
+            match row {
+                Row::Header { path, .. } if Path::parse(path)?.parts().len() == 1 => {
+                    let rest = whole[start..].trim_start_matches('[');
+                    let rest = rest[path.len()..].trim_start_matches(']');
+                    let head = if list { format!("[[{key}]]") } else { format!("[{key}]") };
+                    out = format!("{}{head}{rest}", &whole[..start]);
+                }
+                Row::Header { path, .. } => {
+                    let below = path.trim_start().strip_prefix(self.key.as_str()).context("a header with quotes")?;
+                    let marks = whole[start..].len() - whole[start..].trim_start_matches('[').len();
+                    let front = start + marks;
+                    out += &format!("{}{key}{below}{}", &whole[..front], &whole[front + path.len()..]);
+                }
+                _ => out += whole,
+            }
+            at = end;
+        }
+        Ok(Self::new(id, key, list, &out))
+    }
+    pub fn without_notes(&mut self) {
+        let text = self.to_text();
+        let (mut out, mut at, mut inside) = (String::with_capacity(text.len()), 0, false);
+        while at < text.len() {
+            let (row, end) = line(&text, at);
+            if !inside || !matches!(row, Row::Comment) {
+                out += &text[at..end];
+            }
+            inside |= matches!(row, Row::Header { .. });
+            at = end;
+        }
+        self.renew(&out);
+    }
     pub fn line_of(&self, way: &[String]) -> usize {
         lines::line_of(&self.to_text(), way).unwrap_or_else(|| self.above())
     }
@@ -79,7 +119,6 @@ fn bare(value: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ThingId;
     use serde_json::json;
 
     fn block(text: &str) -> Block {

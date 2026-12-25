@@ -77,7 +77,7 @@ impl Stand {
         ]
     }
 }
-fn like(old: Option<&Value>, new: Value) -> Value {
+pub(super) fn like(old: Option<&Value>, new: Value) -> Value {
     let zero = |v: &Value| v.as_f64() == Some(0.0);
     match (old, new.as_array().map(Vec::as_slice)) {
         (Some(Value::Array(old)), Some([x, y, z])) if old.len() == 2 && zero(z) => json!([x, y]),

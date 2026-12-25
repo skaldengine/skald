@@ -84,7 +84,8 @@ impl Project {
         let behind = behind.map(|b| b.id).with_context(|| format!("{file} has no place for it"))?;
         let gap = self.files[file].blocks[..at].iter().rev().take_while(|b| b.id != behind);
         let gap = gap.filter(|b| !b.is_thing()).count();
-        let blocks = self.lift(ids)?;
+        let mut blocks = self.lift(ids)?;
+        blocks.sort_by_key(|b| ids.iter().position(|id| *id == b.id));
         let at = self.files[file].position(behind).with_context(|| format!("{file} has no place for it"))?;
         self.put_at(file, at + 1 + gap, blocks).map(drop)
     }

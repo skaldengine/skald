@@ -25,7 +25,23 @@ pub(crate) struct Moved {
     pub warnings: Vec<String>,
 }
 
+pub(super) fn plain_name(name: &str) -> Result<()> {
+    ensure!(!name.trim().is_empty(), "the new name is empty");
+    ensure!(!name.contains('/'), "a name has no /. Another parent is given with: skald object move WHAT --to PARENT");
+    Ok(())
+}
 impl Outline {
+    pub(super) fn told(&self, hits: &[usize]) -> String {
+        match hits {
+            [one] => self.all[*one].shown().to_string(),
+            all => format!("{} objects", all.len()),
+        }
+    }
+    pub(super) fn tops(&self, mut hits: Vec<usize>) -> Vec<usize> {
+        let all: Vec<&str> = hits.iter().map(|i| self.all[*i].path.as_str()).collect();
+        hits.retain(|i| !all.iter().any(|a| is_below(&self.all[*i].path, a)));
+        hits
+    }
     pub(super) fn beside(&self, p: &Project, before: Option<&str>, after: Option<&str>) -> Result<Option<Beside>> {
         let one = |what: &str| {
             let i = self.one(p, what)?;
@@ -54,13 +70,15 @@ impl Outline {
         Ok(&entry.path)
     }
     pub(super) fn free(&self, above: &str, word: &str, taken: &[Move]) -> String {
-        let stem = word.split('#').next().filter(|w| !w.is_empty()).unwrap_or("object");
+        let word = word.split('#').next().filter(|w| !w.is_empty()).unwrap_or("object");
+        let stem = word.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_');
+        let stem = if stem.is_empty() { word } else { stem };
         let more = (2..).map(|n| format!("{stem}_{n}"));
         let used = |name: &String| {
             let path = join(above, name);
             self.at(&path).is_some() || taken.iter().any(|m| m.to == path)
         };
-        std::iter::once(stem.to_string()).chain(more).find(|n| !used(n)).unwrap_or_default()
+        std::iter::once(word.to_string()).chain(more).find(|n| !used(n)).unwrap_or_default()
     }
 }
 impl Project {
@@ -74,9 +92,7 @@ impl Project {
     }
     pub(crate) fn move_objects(&mut self, stage: &Stage, what: &Value, aim: &Aim) -> Result<Moved> {
         let outline = self.outline(stage);
-        let mut hits = outline.find_all(self, what)?;
-        let all: Vec<String> = hits.iter().map(|i| outline.all[*i].path.clone()).collect();
-        hits.retain(|i| !all.iter().any(|a| is_below(&outline.all[*i].path, a)));
+        let hits = outline.tops(outline.find_all(self, what)?);
         let beside = outline.beside(self, aim.before, aim.after)?;
         ensure!(aim.to.is_none() || !aim.root, "say either to or root, not both");
         let above = match (aim.to, beside) {

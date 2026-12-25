@@ -2,7 +2,7 @@ use super::{
     Outline, Stage,
     names::{Move, mapped, paths},
     outline::{join, parent},
-    relocate::Moved,
+    relocate::{Moved, plain_name},
 };
 use crate::{
     Value, json,
@@ -33,12 +33,12 @@ impl Project {
             self.rename_in(whole, moves)?;
         }
         for (outline, _, moves) in &jobs {
-            let (told, warnings) = self.adapt(outline, moves)?;
-            out.references.extend(told);
-            out.warnings.extend(warnings);
+            self.adapt(outline, moves, out)?;
         }
         let after = self.outline(&before.stage);
-        out.scripts = self.scripts_with(&moves, &paths(before), &paths(&after));
+        let old = paths(before);
+        let moved: Vec<&str> = old.iter().copied().filter(|p| mapped(p, &moves) != **p).collect();
+        out.scripts = self.scripts_with(&moved, &paths(&after));
         Ok(())
     }
     pub(super) fn user_outlines(&mut self, of: &Stage) -> Result<Vec<(Outline, Outline)>> {
@@ -87,8 +87,7 @@ impl Project {
         }
         Ok(())
     }
-    fn scripts_with(&self, moves: &[Move], old: &BTreeSet<&str>, new: &BTreeSet<&str>) -> Vec<Value> {
-        let moved: Vec<&str> = old.iter().copied().filter(|p| mapped(p, moves) != **p).collect();
+    pub(super) fn scripts_with(&self, moved: &[&str], new: &BTreeSet<&str>) -> Vec<Value> {
         let means = |path: &str, word: &str| path == word || path.strip_suffix(word).is_some_and(|f| f.ends_with('/'));
         let lost = |word: &str| {
             let word = word.strip_prefix('/').unwrap_or(word);
@@ -108,11 +107,7 @@ impl Project {
         out
     }
     pub(crate) fn rename_object(&mut self, stage: &Stage, what: &str, name: &str) -> Result<Moved> {
-        ensure!(!name.trim().is_empty(), "the new name is empty");
-        ensure!(
-            !name.contains('/'),
-            "a name has no /. Another parent is given with: skald object move WHAT --to PARENT"
-        );
+        plain_name(name)?;
         let outline = self.outline(stage);
         let entry = &outline.all[outline.one(self, what)?];
         let id = self.own_block(&outline, entry)?;

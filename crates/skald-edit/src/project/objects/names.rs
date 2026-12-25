@@ -1,5 +1,5 @@
 use super::{
-    Entry, Outline,
+    Entry, Layer, Moved, Outline,
     outline::{is_below, join, parent},
     values::deep,
 };
@@ -51,7 +51,7 @@ pub(super) fn resolve(names: &BTreeSet<&str>, from: &str, word: &str) -> Option<
         around = parent(around);
     }
 }
-fn word_for(names: &BTreeSet<&str>, from: &str, to: &str, old: &str, whole: bool) -> String {
+pub(super) fn word_for(names: &BTreeSet<&str>, from: &str, to: &str, old: &str, whole: bool) -> String {
     if old.starts_with('/') {
         return format!("/{to}");
     }
@@ -95,7 +95,7 @@ impl Project {
         }
         out
     }
-    pub(super) fn adapt(&mut self, before: &Outline, moves: &[Move]) -> Result<(Vec<Value>, Vec<String>)> {
+    pub(super) fn adapt(&mut self, before: &Outline, moves: &[Move], out: &mut Moved) -> Result<()> {
         let after = self.outline(&before.stage);
         let (old, new) = (paths(before), paths(&after));
         let next = |from: &str, word: &str| {
@@ -104,32 +104,38 @@ impl Project {
             let still = resolve(&new, &from, word).is_some_and(|now| now == to) || !new.contains(to.as_str());
             (!still).then(|| word_for(&new, &from, &to, word, was == word))
         };
-        let (mut told, mut warnings) = (vec![], vec![]);
         for (id, way, word) in self.links_in(before) {
             let Some(name) = next("", &word) else { continue };
             let at = self.stands_at(id).map(|(file, line)| format!("{file}:{line}")).unwrap_or_default();
-            told.push(json!({ "object": at, "key": way.join("."), "old": word, "new": name }));
+            out.references.push(json!({ "object": at, "key": way.join("."), "old": word, "new": name }));
             self.change(id, |b| b.write(&Path::from(&way[..]), Some(&json!(name)), Style::default()))?;
         }
         for entry in &before.all {
             for (way, word) in self.words_of(entry) {
                 let Some(name) = next(&entry.path, &word) else { continue };
-                let at = |l: &super::Layer| self.layer(l).and_then(|t| deep(&t[&way[0]], &way[1..2])).is_some();
-                let shown = mapped(&entry.path, moves);
-                let layers = &entry.layers;
-                if !layers.iter().take(1).any(at) && layers.iter().skip(1).any(at) {
-                    let key = way.join(".");
-                    warnings.push(format!(
-                        "{key} of '{shown}' names '{word}' in a prefab, give this copy its own: '{name}'"
-                    ));
-                    continue;
-                }
-                let layer = entry.layers[0].clone();
-                told.push(json!({ "object": shown, "key": way.join("."), "old": word, "new": name }));
-                self.put_value(entry, &layer, &way, json!(name))?;
+                self.point(entry, &mapped(&entry.path, moves), &way, &word, &name, out)?;
             }
         }
-        Ok((told, warnings))
+        Ok(())
+    }
+    pub(super) fn point(
+        &mut self,
+        entry: &Entry,
+        shown: &str,
+        way: &[String],
+        word: &str,
+        name: &str,
+        out: &mut Moved,
+    ) -> Result<()> {
+        let at = |l: &Layer| self.layer(l).and_then(|t| deep(t.get(&way[0])?, &way[1..2])).is_some();
+        let key = way.join(".");
+        if !entry.layers.iter().take(1).any(at) && entry.layers.iter().skip(1).any(at) {
+            let text = format!("{key} of '{shown}' names '{word}' in a prefab, give this copy its own: '{name}'");
+            out.warnings.push(text);
+            return Ok(());
+        }
+        out.references.push(json!({ "object": shown, "key": key, "old": word, "new": name }));
+        self.put_value(entry, &entry.layers[0].clone(), way, json!(name))
     }
 }
 fn spread(value: &Value, pattern: &[&str], way: &mut Vec<String>, found: &mut dyn FnMut(&[String], &str)) {

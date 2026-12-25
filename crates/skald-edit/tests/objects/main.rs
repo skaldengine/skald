@@ -1,16 +1,22 @@
 #[path = "../hilfe/mod.rs"]
 mod hilfe;
+mod merge;
 mod order;
+mod prefabs;
+mod rest;
 mod trips;
 mod values;
 
 use hilfe::Place;
 use serde_json::{Value, json};
-use skald_core::{scene::object::Owner, script::declared};
+use skald_core::{
+    scene::object::{Owner, read},
+    script::declared,
+};
 use skald_edit::{Project, actions::Answer};
 use std::{collections::BTreeMap, path::PathBuf};
 
-const DRIVER: &str = include_str!("../../../skald-scene/tests/objects/game/scripts/components/driver.luau");
+pub const DRIVER: &str = include_str!("../../../skald-scene/tests/objects/game/scripts/components/driver.luau");
 
 pub fn example(file: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../skald-scene/tests/objects").join(file);
@@ -91,6 +97,24 @@ pub fn trip(place: &Place, p: &mut Project, name: &str, args: Value) -> Answer {
     p.save().unwrap();
     assert!(bytes(place) == after, "{told}: doing it again gives something else");
     answer
+}
+pub fn seen(place: &Place, p: &Project, scene: &str) -> Vec<(String, String)> {
+    let all = bytes(place);
+    let part = format!("scenes/{scene}/");
+    let main = format!("scenes/{scene}.toml");
+    let files: Vec<&str> = all.keys().map(String::as_str).filter(|f| *f == main || f.starts_with(&part)).collect();
+    let text = |file: &str| all.get(file).map(|b| String::from_utf8_lossy(b).into_owned());
+    let read = read(&files, &text, &p.components).unwrap_or_else(|e| panic!("{e}"));
+    let one = |o: skald_core::scene::object::Object| {
+        let own = json!([o.pos.to_array(), o.rot, o.scale.to_array(), o.socket, o.ground, o.active, o.visible, o.tags]);
+        let looks: Vec<(String, f64)> =
+            o.looks.into_iter().map(|(k, v)| (k, v.value.as_f64().unwrap_or(-1.0))).collect();
+        let looks: Vec<_> = looks.into_iter().filter(|l| l.1 != 0.0).collect();
+        let full = |(word, stated): (&String, _)| json!([word, p.components.find(word).unwrap().full(stated)]);
+        let inside: Vec<Value> = o.components.iter().map(full).collect();
+        (o.path.text().to_string(), format!("{own} {looks:?} {}", json!(inside)))
+    };
+    read.into_iter().map(one).collect()
 }
 pub fn paths(p: &mut Project, args: Value) -> Vec<String> {
     let all = act(p, "object.list", args).more["objects"].clone();

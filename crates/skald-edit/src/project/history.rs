@@ -200,12 +200,16 @@ impl Project {
         }
         self.revision += 1;
     }
+    fn declared_again(&mut self, s: &Step) {
+        s.diffs.iter().for_each(|d| self.declare_again(&d.file));
+    }
     /// Letzten Schritt zurücknehmen. Rückgabe: sein Name
     pub fn undo(&mut self) -> Option<String> {
         self.history.depth = 0;
         self.finish(false);
         let s = self.history.done.pop()?;
         self.play(&s, false);
+        self.declared_again(&s);
         self.history.undone.push(s);
         self.history.undone.last().map(|s| s.label.clone())
     }
@@ -215,6 +219,7 @@ impl Project {
         self.finish(false);
         let s = self.history.undone.pop()?;
         self.play(&s, true);
+        self.declared_again(&s);
         self.history.done.push(s);
         self.history.done.last().map(|s| s.label.clone())
     }

@@ -2,9 +2,12 @@ mod action;
 mod answer;
 mod args;
 mod author;
+mod component;
 mod history;
 mod known;
 mod object;
+mod prefab;
+mod scene;
 mod table;
 
 pub use action::{Action, Effect, act, find};

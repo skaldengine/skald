@@ -16,7 +16,7 @@ pub struct Action<C: 'static = Project> {
     pub help: &'static str,
     pub args: &'static [Arg],
     pub effect: Effect,
-    pub run: Option<fn(&mut C, &Args) -> Result<Answer>>,
+    pub run: fn(&mut C, &Args) -> Result<Answer>,
 }
 
 const DRY: Arg = Arg::flag("dry", Kind::YesNo, "Only say what would change");
@@ -56,8 +56,5 @@ pub fn find<'a, C>(table: &'a [Action<C>], name: &str) -> Result<&'a Action<C>> 
 pub fn act<C>(table: &[Action<C>], on: &mut C, name: &str, args: &Args) -> Result<Answer> {
     let action = find(table, name)?;
     action.check(args)?;
-    match action.run {
-        Some(run) => run(on, args),
-        None => bail!("'{name}' is not built yet"),
-    }
+    (action.run)(on, args)
 }

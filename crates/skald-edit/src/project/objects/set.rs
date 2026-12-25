@@ -19,10 +19,7 @@ impl Project {
         let hits = outline.find_all(self, what)?;
         let keys: Vec<&str> = pairs.keys().map(String::as_str).collect();
         ensure!(!keys.is_empty(), "say what to change: a key and its value");
-        let of = match &hits[..] {
-            [one] => outline.all[*one].shown().to_string(),
-            all => format!("{} objects", all.len()),
-        };
+        let of = outline.told(&hits);
         self.call(&format!("Set {} of {of}", keys.join(", ")));
         for (key, value) in pairs {
             let mut some = false;
@@ -70,7 +67,7 @@ impl Project {
         self.put_value(entry, &layer, &way, value)?;
         Ok(true)
     }
-    fn switch(&mut self, entry: &Entry, layer: &Layer, way: &[String], on: bool) -> Result<()> {
+    pub(super) fn switch(&mut self, entry: &Entry, layer: &Layer, way: &[String], on: bool) -> Result<()> {
         let inner = self.full_of(entry.layers.get(1..).unwrap_or_default());
         let below = inner.components.contains_key(&way[0]);
         let has = self.full(entry).components.contains_key(&way[0]);
@@ -95,7 +92,7 @@ impl Project {
         };
         Ok(Layer { id, part: String::new() })
     }
-    fn spelled(&self, layer: &Layer, way: &[String]) -> Vec<String> {
+    pub(super) fn spelled(&self, layer: &Layer, way: &[String]) -> Vec<String> {
         let table = self.layer(layer).and_then(Value::as_object);
         let same = |key: &&String| self.components.find(key).is_ok_and(|c| self.components.word(c) == way[0]);
         let word = table.filter(|t| !is_own(way) && !t.contains_key(&way[0])).and_then(|t| t.keys().find(same));

@@ -1,9 +1,10 @@
 use super::{Answer, Args};
 use crate::{
     Project, Value, json,
-    project::{Aim, Moved, New},
+    project::{Aim, Moved, New, Twins},
 };
 use anyhow::{Result, bail};
+use serde_json::Map;
 
 fn count(args: &Args, name: &str) -> Option<usize> {
     args.number(name).map(|n| n.max(0.0) as usize)
@@ -17,7 +18,9 @@ pub(super) fn first(what: &Value) -> &str {
 pub(super) fn told(moved: Moved) -> Answer {
     let mut answer = Answer { warnings: moved.warnings, ..Answer::default() };
     let paths = moved.paths;
-    answer.more.insert("path".into(), json!(paths.first()));
+    if let Some(path) = paths.first() {
+        answer.more.insert("path".into(), json!(path));
+    }
     if paths.len() > 1 {
         answer.more.insert("paths".into(), json!(paths));
     }
@@ -55,7 +58,7 @@ pub(super) fn add(p: &mut Project, args: &Args) -> Result<Answer> {
         parent: args.text("parent"),
         name: args.text("name"),
         prefab: args.text("prefab"),
-        with: args.get("with").and_then(|w| w.as_object()).cloned().unwrap_or_default(),
+        with: pairs(args),
         before: args.text("before"),
         after: args.text("after"),
     };
@@ -63,7 +66,7 @@ pub(super) fn add(p: &mut Project, args: &Args) -> Result<Answer> {
 }
 pub(super) fn set(p: &mut Project, args: &Args) -> Result<Answer> {
     let what = what(args);
-    let mut pairs = args.get("with").and_then(|w| w.as_object()).cloned().unwrap_or_default();
+    let mut pairs = pairs(args);
     match (args.text("key"), args.get("value")) {
         (Some(key), Some(value)) => drop(pairs.insert(key.into(), value.clone())),
         (Some(key), None) => bail!("{key} needs a value"),
@@ -73,6 +76,47 @@ pub(super) fn set(p: &mut Project, args: &Args) -> Result<Answer> {
     let stage = p.stage(args.text("scene"), first(&what))?;
     p.set_objects(&stage, &what, &pairs)?;
     Ok(Answer::default())
+}
+pub(super) fn unset(p: &mut Project, args: &Args) -> Result<Answer> {
+    let what = what(args);
+    let stage = p.stage(args.text("scene"), first(&what))?;
+    let warning = p.unset_objects(&stage, &what, args.text("key").unwrap_or_default())?;
+    Ok(Answer { warnings: warning.into_iter().collect(), ..Answer::default() })
+}
+pub(super) fn rename(p: &mut Project, args: &Args) -> Result<Answer> {
+    let what = args.text("what").unwrap_or_default();
+    let stage = p.stage(args.text("scene"), what)?;
+    p.rename_object(&stage, what, args.text("name").unwrap_or_default()).map(told)
+}
+pub(super) fn copy(p: &mut Project, args: &Args) -> Result<Answer> {
+    let what = what(args);
+    let step = args.get("step").and_then(|s| s.as_array()).cloned().unwrap_or_default();
+    let step = std::array::from_fn(|i| step.get(i).and_then(Value::as_f64).unwrap_or(0.0));
+    let how = Twins { count: count(args, "count").unwrap_or(1), step, to: args.text("to") };
+    let stage = p.stage(args.text("scene"), first(&what))?;
+    let mut made = p.copy_objects(&stage, &what, &how)?;
+    let paths = std::mem::take(&mut made.paths);
+    let mut answer = told(made);
+    answer.more.insert("paths".into(), json!(paths));
+    Ok(answer)
+}
+pub(super) fn group(p: &mut Project, args: &Args) -> Result<Answer> {
+    let what = what(args);
+    let stage = p.stage(args.text("scene"), first(&what))?;
+    p.group_objects(&stage, &what, args.text("name").unwrap_or_default()).map(told)
+}
+pub(super) fn delete(p: &mut Project, args: &Args) -> Result<Answer> {
+    let what = what(args);
+    let stage = p.stage(args.text("scene"), first(&what))?;
+    p.delete_objects(&stage, &what).map(told)
+}
+pub(super) fn keep(p: &mut Project, args: &Args) -> Result<Answer> {
+    let what = what(args);
+    let stage = p.stage(args.text("scene"), first(&what))?;
+    p.keep_objects(&stage, &what, &pairs(args)).map(|()| Answer::default())
+}
+pub(super) fn pairs(args: &Args) -> Map<String, Value> {
+    args.get("with").and_then(Value::as_object).cloned().unwrap_or_default()
 }
 pub(super) fn shift(p: &mut Project, args: &Args) -> Result<Answer> {
     let what = what(args);
