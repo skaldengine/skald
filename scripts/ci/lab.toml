@@ -18,6 +18,7 @@ effekte = { run = "art/lab/effekte/bauen.py" }
 effekte_schau = { run = "art/lab/effekte/gelaende.py" }
 einstellungen = { run = "art/lab/einstellungen/bauen.py" }
 fahrzeug = { run = "art/lab/fahrzeug/bauen.py" }
+fahrzeug_umfeld = { run = "art/lab/fahrzeug/umfeld.py boxen" }
 fahrzeug_verkehr = { run = "art/lab/fahrzeug/verkehr.py" }
 fahrzeug_lager = { run = "art/lab/fahrzeug/lager.py" }
 fahrzeug_gras = { run = "art/lab/fahrzeug/gras.py" }
@@ -25,7 +26,8 @@ fahrzeug_grund = { run = "art/lab/fahrzeug/strecke.py grund" }
 gelaende_hof = { run = "art/lab/gelaende/hof.py" }
 gelaende_masten = { run = "art/lab/gelaende/masten.py" }
 geometrie = { run = "art/lab/geometrie/tal.py" }
-glas = { run = "art/lab/glas.py" }
+glas = { run = "art/lab/glas.py gefaesse steine kristalle scheiben bau haus" }
+glas_strasse = { run = "art/lab/glas.py strasse" }
 himmel_huette = { run = "art/lab/himmel/huette.py" }
 himmel_tal = { run = "art/lab/himmel/tal.py" }
 himmel_schlange = { run = "art/lab/himmel/schlange.py" }
@@ -41,6 +43,7 @@ klettern_boden = { run = "art/lab/klettern/gelaende.py", after = ["klettern_fels
 licht = { run = "art/lab/licht/dinge.py" }
 licht_halle = { run = "art/lab/licht/halle.py" }
 licht_bilder = { run = "art/lab/licht/bilder.py" }
+modelle = { run = "art/lab/modelle/vorrat.py SKALD", after = ["stoffe_lack"] }
 physik = { run = "art/lab/physik/bau.py" }
 pvp_halle = { run = "art/lab/pvp/halle.py" }
 pvp_haende = { run = "art/lab/pvp/haende.py" }

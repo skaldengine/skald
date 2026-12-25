@@ -1,4 +1,4 @@
-import argparse, json, os, subprocess, sys, time, tomllib
+import argparse, json, os, shutil, subprocess, sys, tempfile, time, tomllib
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
@@ -8,6 +8,18 @@ ROOT = Path(__file__).resolve().parents[2]
 def made(since):
     places = [ROOT / "tests/lab", ROOT / "cache/art", ROOT / "cache/lager"]
     return sum(f.stat().st_size for p in places if p.exists() for f in p.rglob("*") if f.stat().st_mtime > since)
+
+
+def basics(skald):
+    with tempfile.TemporaryDirectory() as folder:
+        game = Path(folder) / "basics"
+        subprocess.run([skald, "new", str(game), "--kind", "thirdperson"], check=True, stdout=subprocess.DEVNULL)
+        for kind in ("models/*.skraw", "textures/*.png", "*.hgt"):
+            for file in game.glob(kind):
+                to = ROOT / "tests/lab" / file.relative_to(game)
+                to.parent.mkdir(exist_ok=True)
+                if not to.exists():
+                    shutil.copy(file, to)
 
 
 def one(name, command, logs, limit):
@@ -26,6 +38,7 @@ def one(name, command, logs, limit):
 def main():
     ask = argparse.ArgumentParser(description="Makes the models of the laboratory with the scripts named in lab.toml")
     ask.add_argument("names", nargs="*", help="only these")
+    ask.add_argument("--skald", required=True, type=lambda p: str(Path(p).resolve()))
     ask.add_argument("--jobs", type=int, default=os.cpu_count())
     ask.add_argument("--limit", type=int, default=600, help="seconds for each")
     ask.add_argument("--logs", type=Path, default=ROOT / "target/lab")
@@ -35,11 +48,12 @@ def main():
     left = {n: d for n, d in left.items() if not args.names or n in args.names}
     os.environ.update(LAUT="1", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     done, running, begin = {}, {}, time.time()
+    basics(args.skald)
     with ThreadPoolExecutor(args.jobs) as pool:
         while left or running:
             ready = [n for n, d in left.items() if not (set(d.get("after", [])) & (set(left) | set(running.values())))]
             for name in ready[: args.jobs - len(running)]:
-                running[pool.submit(one, name, left.pop(name)["run"], args.logs, args.limit)] = name
+                running[pool.submit(one, name, left.pop(name)["run"].replace("SKALD", args.skald), args.logs, args.limit)] = name
             for job in wait(running, return_when=FIRST_COMPLETED).done:
                 name = running.pop(job)
                 done[name] = job.result()
