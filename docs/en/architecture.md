@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this.
+Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this. Why single places are the way they are, with bugs of drivers and measured values, is in the [internals](internals/README.md).
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.

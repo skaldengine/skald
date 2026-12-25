@@ -12,7 +12,7 @@ use crate::{
     directory::Meeting,
     line::{Line, MS, SEC, Time},
     relay::HOST,
-    secret::{Key, begin, mix, random},
+    secret::{Key, begin, handed, mix, random},
 };
 use std::net::SocketAddr;
 
@@ -127,6 +127,12 @@ impl Guest {
     fn heir(&self) -> Option<(SocketAddr, Key)> {
         self.wish.heir.filter(|_| self.seat.is_some() && self.conn.is_none())
     }
+    fn follow(&mut self, to: SocketAddr, key: Key) {
+        if let Ok(b) = <[u8; 16]>::try_from(&self.back[..]) {
+            self.back = handed(&b, &key).to_vec();
+        }
+        (self.wish.to, self.wish.key) = (to, Some(key));
+    }
     fn answer(&mut self, data: &[u8], from: SocketAddr, now: Time) -> Option<()> {
         let (kind, _, nonce, mut r) = read_head(data).ok()?;
         if nonce != self.nonce {
@@ -160,7 +166,8 @@ impl Guest {
                         return None;
                     }
                     // Ab jetzt ist er der Server
-                    (self.wish.to, self.wish.key, self.wish.heir) = (to, Some(k), None);
+                    self.wish.heir = None;
+                    self.follow(to, k);
                 }
                 if self.wish.key.is_some_and(|k| k != key) {
                     self.phase = Phase::Over("the server has another key than expected".into());
@@ -227,7 +234,8 @@ impl Guest {
                 return;
             };
             // Er hat sich verabschiedet, es geht beim Nachfolger weiter
-            (self.wish.to, self.wish.key, self.begun) = (to, Some(key), now);
+            self.follow(to, key);
+            self.begun = now;
             self.news.push(News::Lost { seat: self.seat.unwrap_or(0) });
             self.again();
         } else if c.is_dead(now, SILENCE / 2) && !matches!(self.phase, Phase::Over(_)) {

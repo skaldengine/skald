@@ -683,7 +683,7 @@ fx = [{ kind = "staub", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6
 | `fall`, `rest`, `rise` | `who` |
 | `drop` | `who, item` |
 
-`a_body` and `b_body` differ from `a` and `b` only for a collider that is a part of the body of a parent. They name the thing with that body.
+`a_body` and `b_body` differ from `a` and `b` only for a collider that lies below another thing with a body and has become a part of that body. They name the thing with that body.
 
 ## Thousands of bodies
 
@@ -696,6 +696,7 @@ Measured with boxes that fall onto each other in ten layers, on an Intel i5-1260
 | 5,000 | 4.3 ms | 0.5 ms |
 
 - What lies still falls asleep and costs almost nothing until something hits it. Things that are pushed a little every frame never sleep.
+- Water only looks after what it can reach: bodies outside every lake, river and sea, or more than four metres above their highest wave, cost it nothing. What sleeps on dry ground asks once, and again when the level, the ground or the body changes. A lake with `sim` can rise to any height, so within its area everything keeps asking. Under a sea, and next to a river that runs into one, only what lies higher than the waves stops asking.
 - From 500 bodies awake on, up to three cores compute. If other programs need the processor and the cores hold each other up, one computes alone for a while. The result is the same on any number of cores.
 - `fast = true`, `shape = "hull"` and `"mesh"` cost more than boxes and spheres. A model of a crate does not need its own shape.
 - With [`model = "rollback"`](networking.md#rollback) all of it is saved every few steps: 1.1 ms and 4 MB for 1,000 boxes, 7 ms and 22 MB for 5,000. For such games stay below about 1,000.

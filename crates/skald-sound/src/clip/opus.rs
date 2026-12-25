@@ -19,7 +19,7 @@ const RESET: i32 = 4028;
 /// `x` in 48 kHz. `rate`: Bits je Sekunde
 pub fn encode(x: &[[f32; 2]], channels: usize, rate: i32) -> Result<Vec<u8>> {
     let mut err = 0;
-    // SAFETY: Aufrufe wie in der Anleitung von libopus, alle Puffer sind groß genug
+    #[allow(unsafe_code, reason = "called as the manual of libopus says, every buffer is large enough")]
     let e = unsafe { lib::opus_encoder_create(RATE as i32, channels as i32, AUDIO, &mut err) };
     ensure!(err == 0 && !e.is_null(), "the Opus encoder did not start ({err})");
     let mut skip = 0i32;
@@ -93,7 +93,7 @@ pub struct Decoder {
     /// Nächste Stelle, die herauskommt
     at: usize,
 }
-// SAFETY: Der Zeiger gehört nur diesem Entpacker
+#[allow(unsafe_code, reason = "nobody else has this pointer")]
 unsafe impl Send for Decoder {}
 impl Drop for Decoder {
     fn drop(&mut self) {
