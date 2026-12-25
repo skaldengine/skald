@@ -1,14 +1,14 @@
 bar "Effects"
-  button "Scroll tabs right"
   button "Scroll tabs left"
   button "Inspector" hidden
   button "Environment"
+  button "Close"
+  button "Review"
   button "Close"
   button "Material"
   button "Close"
   button "Effects" on
   button "Close"
-  button "Review" hidden
 panel "Effects"
   choice "Effect" = ""
   button "New effect"
