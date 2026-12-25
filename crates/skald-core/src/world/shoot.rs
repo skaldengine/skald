@@ -1,6 +1,9 @@
 //! `world:shoot`: ein Schuss durch Wände und Körper, mit getroffener Stelle, Oberfläche und Restkraft.
-use super::{Char, Entity, World};
-use crate::phys::{Bore, hit_ground, ray_capsule};
+use super::{CHAR, Char, Entity, World};
+use crate::{
+    phys::{Bore, hit_ground, ray_capsule},
+    tally,
+};
 use glam::Vec3;
 use skald_render::{GlassDesc, MaterialDesc};
 use std::collections::BTreeSet;
@@ -169,7 +172,8 @@ impl World {
         };
         let mut v: Vec<_> = self
             .entities
-            .iter()
+            .of(CHAR)
+            .inspect(|_| tally::add("figure in the way of a shot", 1))
             .filter(|e| e.visible && !s.skip.contains(&e.id))
             .filter_map(|e| {
                 let c = e.char.as_ref().filter(|c| c.hurtable && !c.anim.is_fresh() && near(e, c))?;
@@ -221,6 +225,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{assets::Assets, scene::SceneDesc};
     #[test]
     fn bones_have_zones() {
         for (b, z) in [("head", "head"), ("forearm_l", "arm"), ("shin_r", "leg"), ("chest", "body"), ("tail_3", "body")]
@@ -236,6 +241,14 @@ mod tests {
         let milk = GlassDesc { rough: 0.6, ..pane.clone() };
         let all = clear_ones(&[of("wall", None), of("pane", Some(pane)), of("milk", Some(milk))]);
         assert_eq!(all, BTreeSet::from(["pane".to_string()]));
+    }
+    #[test]
+    fn a_shot_looks_only_at_figures() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        (0..500).for_each(|_| _ = w.add("", ""));
+        let s = Shot { from: Vec3::Y, dir: Vec3::X, range: 50.0, skip: vec![], width: 0.0, pierce: 0.0, bodies: 1 };
+        let looks = tally::count("figure in the way of a shot", || assert!(w.shoot(&s).is_empty()));
+        assert_eq!((w.entities.len(), looks), (500, 0));
     }
     #[test]
     fn metal_stops_more_than_wood() {

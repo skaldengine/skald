@@ -54,6 +54,7 @@ pub struct Scape {
     /// Wo jede Kamera ist
     places: Vec<Place>,
     tick: u32,
+    ask_all: bool,
     region_tick: u32,
 }
 impl Scape {
@@ -82,6 +83,7 @@ impl Scape {
             next: 0,
             places: vec![],
             tick: 0,
+            ask_all: false,
             region_tick: 0,
         }))
     }

@@ -43,7 +43,9 @@ impl Vehicle {
         let round = self.wheels.iter().chain(&self.calipers).map(|t| (*t, 0));
         let rest = self.parts.iter().map(|p| p.thing).chain(self.cabin.outside()).map(|t| (t, bits));
         for (thing, bits) in rest.chain(round).chain([(body, bits)]).filter(|t| t.0 > 0) {
-            if let Some(e) = w.get_mut(thing) {
+            if w.get(thing).is_some_and(|e| (e.scars, e.dirt) != (bits, self.scars.dirt))
+                && let Some(e) = w.get_mut(thing)
+            {
                 (e.scars, e.dirt) = (bits, self.scars.dirt);
             }
         }
