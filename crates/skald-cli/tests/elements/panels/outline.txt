@@ -1,9 +1,9 @@
-bar "Outline"
-  button "Outline" on
+bar "Hierarchy"
+  button "Hierarchy" on
   button "Close"
   button "History"
   button "Close"
-panel "Outline"
+panel "Hierarchy"
   field "Name, model, tag, kind:light …" = ""
   button "Show only some kinds of things"
   button "How the outline is ordered"
