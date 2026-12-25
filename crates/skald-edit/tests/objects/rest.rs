@@ -144,7 +144,7 @@ fn only_what_really_moved_is_kept() {
 #[test]
 fn files_are_put_in_order_and_split_without_a_change_to_the_scene() {
     let scene = concat!(
-        "[env]\nfog = 0.1\n\n[[object]]\nname = \"camp/fire\"\nlight = true\nglow = 0 # as the prefab\n\n",
+        "# a camp\n# in the wood\n\n[[object]]\nname = \"camp/fire\"\nlight = true\nglow = 0 # as the prefab\n\n",
         "[[object]]\nname = \"tree\"\n\n[[object]]\nname = \"camp\"\n\n[[object]]\nname = \"camp/tent\"\nmodel = \"tent\"\n\n",
         "[[object]]\nname = \"tree/leaf\"\n\n[[object]]\nname = \"camp/fire/pot\"\nmodel = \"pot\"\n",
     );
