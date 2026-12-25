@@ -1,5 +1,7 @@
 //! Welche Textdateien es gibt: Ordner, Zeichen, und wo die Anleitung ihre Tabellen erklärt.
 //! Ein neuer Ordner braucht hier eine Zeile. Fehlt sie, zeigt der Bereich trotzdem jeden Schlüssel, der dasteht.
+pub mod brought;
+
 use super::{figure, tiles, world};
 use crate::theme::icons;
 
@@ -252,7 +254,7 @@ const OTHER: Kind =
 
 pub fn of(file: &str) -> &'static Kind {
     let fits = |k: &&Kind| if k.at.ends_with('/') { file.starts_with(k.at) } else { file == k.at };
-    KINDS.iter().find(fits).unwrap_or(&OTHER)
+    brought::of(file).or_else(|| KINDS.iter().find(fits)).unwrap_or(&OTHER)
 }
 /// Überschrift in der Liste der Dateien
 pub fn title(file: &str) -> String {
@@ -266,7 +268,7 @@ pub fn title(file: &str) -> String {
 impl Kind {
     /// Die Tabelle mit diesem Namen. `list`: Sie steht in doppelten Klammern
     pub fn part(&self, key: &str) -> Option<&'static Part> {
-        let parts: &'static [Part] = KINDS.iter().find(|k| k.at == self.at).map_or(&[], |k| k.parts);
+        let parts = self.parts;
         let name = |p: &Part| p.shape.trim_matches(['[', ']']);
         parts.iter().find(|p| name(p) == key).or_else(|| {
             parts.iter().filter(|p| !p.shape.is_empty()).find(|p| {

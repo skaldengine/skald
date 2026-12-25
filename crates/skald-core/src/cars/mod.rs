@@ -16,6 +16,7 @@ mod noise;
 mod note;
 mod pace;
 mod parts;
+mod rest;
 mod roll;
 mod ruts;
 mod scars;
@@ -114,6 +115,7 @@ pub struct Vehicle {
     through: bool,
     /// Vor dem Schritt der Engine: Ort, Drehung und Tempo, das sie bekommen hat
     sent: (Vec3, glam::Quat, Vec3, Vec3),
+    rest: rest::Rest,
     since_crash: f32,
     /// So lange schon liegt es mit dem Bauch auf etwas Losem und kommt nicht weg, s
     aground: f32,

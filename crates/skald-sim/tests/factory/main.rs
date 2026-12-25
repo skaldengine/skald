@@ -1,6 +1,7 @@
 //! Eine Fabrik: Bänder, Greifer, Weichen, Tunnel, Rohre, Schienen, Strom, Bauen und Speichern.
 mod help;
 mod parts;
+mod spare;
 
 use help::*;
 use skald_sim::{Done, Flat, Sim, SimDesc, factory::col::*, share::Wish, trial::stuck};
@@ -77,15 +78,11 @@ fn what_is_missing_is_named() {
     let why = stuck(&s).unwrap();
     assert!(why.contains("without power") && why.contains("nothing makes power"), "{why}");
     // Ein einziger Bohrer ist zu wenig für den Ofen
-    let mut s = sim(&works.replace(
-        "[recipe.ore]                    # one run: whole numbers, and how long it takes\n\
-         makes = { ore = 1 }\nseconds = 1",
-        "[recipe.ore]\nmakes = { ore = 1 }\nseconds = 3",
-    ));
+    let mut s = sim(&works.replace("makes = { ore = 1 }\nseconds = 1", "makes = { ore = 1 }\nseconds = 3"));
     seconds(&mut s, 120.0);
     let why = stuck(&s).unwrap();
     assert!(why.contains("ore") && why.contains("drill"), "{why}");
-    let e = SimDesc::read(&[("w.toml".into(), works.replace("speed = 2 ", "speed = 9 "))], &[]).unwrap_err();
+    let e = SimDesc::read(&[("w.toml".into(), works.replace("speed = 2", "speed = 9"))], &[]).unwrap_err();
     assert!(format!("{e:#}").contains("needs [time] tick"), "{e:#}");
 }
 #[test]

@@ -26,6 +26,9 @@ impl Bucket {
         self.left -= if ok { n as f64 } else { 0.0 };
         ok
     }
+    pub fn is_low(&self, rate: f64) -> bool {
+        self.left < rate / 4.0
+    }
 }
 pub struct Member {
     pub at: SocketAddr,

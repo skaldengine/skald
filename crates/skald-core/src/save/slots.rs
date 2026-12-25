@@ -1,7 +1,7 @@
 //! Spielstände auf der Platte: eine Datei je Platz (`file`), nebenher geschrieben. Ohne Ordner (Bots, Prüfungen) bleibt
 //! alles im Speicher.
 use super::file::{Head, Slot, Store, pack, read, write};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use skald_render::Sheet;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -131,6 +131,14 @@ impl Saves {
         if self.hush.load(Ordering::Relaxed) && all.contains_key(slot) {
             return Ok(());
         }
+        let twin = |k: &&String| k.eq_ignore_ascii_case(slot);
+        if !all.contains_key(slot)
+            && let Some(old) = all.keys().find(twin)
+        {
+            bail!(
+                "save slot '{slot}': there is '{old}' already. On many computers both are the same file, take another"
+            );
+        }
         head.slot = slot.into();
         head.when = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
         head.count = all.values().map(|s| s.head.count).max().unwrap_or(0) + 1;
@@ -202,6 +210,18 @@ mod tests {
     use super::*;
     fn store(n: i32) -> Store {
         serde_json::json!({"gold": n, "_world": {"a": {"b": {"pos": [1.5, 0.1, 2.0]}}}}).as_object().unwrap().clone()
+    }
+    #[test]
+    fn slots_that_differ_only_in_capitals_are_refused() {
+        let s = Saves::default();
+        s.write("Anna", Head::default(), store(1)).unwrap();
+        let e = s.write("anna", Head::default(), store(2)).unwrap_err().to_string();
+        assert!(e.contains("'Anna' already"), "{e}");
+        s.write("Anna", Head::default(), store(3)).unwrap();
+        s.write("ben", Head::default(), store(4)).unwrap();
+        assert_eq!((s.load("Anna").unwrap().1, s.list().len()), (store(3), 2));
+        s.delete("Anna");
+        s.write("anna", Head::default(), store(5)).unwrap();
     }
     #[test]
     fn damaged_files_fall_back_to_the_version_before() {
