@@ -1,5 +1,3 @@
-"""Kleines für die Höhle im Pixelstil. Jede Funktion liefert Farbe, Normale und Leuchtendes, fehlt eins, None."""
-
 import numpy as np
 
 from core import blend, fbm, grid, image, noise, normals, pick, ramp, rgb, sheet, smooth
@@ -21,7 +19,6 @@ def dot(img, x, y, c):
 
 
 def lantern():
-    """Laterne an einem Haken, 12 × 18"""
     w, h = 12, 18
     c, g, hei = empty(w, h), empty(w, h), np.zeros((h, w))
     for y in range(4):
@@ -42,7 +39,6 @@ def lantern():
 
 
 def crystals(seed, w=30, h=26, count=6):
-    """Kristalle, die aus dem Boden wachsen"""
     rng = np.random.default_rng(seed)
     c, g, n = empty(w, h), empty(w, h), np.zeros((h, w, 3)) + [0.5, 0.5, 1]
     x, y = grid(w, h)
@@ -98,7 +94,6 @@ def mushrooms(seed, w=22, h=16):
 
 
 def vines(seed, w=24, h=48, count=5):
-    """Ranken, die von oben hängen"""
     rng = np.random.default_rng(seed)
     c = empty(w, h)
     for i in range(count):
@@ -117,7 +112,6 @@ def vines(seed, w=24, h=48, count=5):
 
 
 def ember(n=8, s=12):
-    """Schwebendes Licht zum Einsammeln"""
     cs, gs = [], []
     x, y = grid(s, s)
     for i in range(n):
@@ -152,7 +146,6 @@ def crate(s=16):
 
 
 def link(s=6, h=8):
-    """Ein Glied Kette, wiederholt sich nach unten"""
     c = empty(s, h)
     rows = ["..##..", ".#..#.", ".#..#.", "..##..", "..#...", "..#...", "..#...", "..#..."]
     for y, r in enumerate(rows):
@@ -163,7 +156,6 @@ def link(s=6, h=8):
 
 
 def statue(w=26, h=44):
-    """Wächter aus Stein mit leuchtenden Augen"""
     x, y = grid(w, h)
     stone = ramp("120e1f 1f1b36 302d52 494a74 6d7299 9aa3bd")
     c = np.abs(x - w / 2)
@@ -187,7 +179,6 @@ def statue(w=26, h=44):
     eyes = (np.abs(np.abs(x - w / 2) - 2) < 0.9) & (np.abs(y - 12.5) < 0.8)
     col = pick(stone, v)
     col[eyes] = CRYSTAL[5]
-    # Moos auf allem, was nach oben zeigt
     up = on & ~np.vstack([np.zeros((2, w), bool), on[:-2]])
     moss = up & (noise(x / 2.5, y, 0, 3) > 0.3)
     col[moss] = pick(LEAF, 0.45 + 0.5 * noise(x, y, 0, 4))[moss]
@@ -196,7 +187,6 @@ def statue(w=26, h=44):
 
 
 def far(w, h, colors, seed, tall=0.75, wide=46, light=0.5):
-    """Ferne Höhle: Säulen und Zapfen als weiche Umrisse, wiederholt sich nach `w` Punkten"""
     x, y = grid(w, h)
     period = max(1, round(w / wide))
     u = x / w * period
@@ -213,14 +203,12 @@ def far(w, h, colors, seed, tall=0.75, wide=46, light=0.5):
     on = ground | roof | column
     v = light + (fbm(u * 10, t * 8, 4, period * 10, seed + 7) - 0.5) * 0.5
     v += np.where(column, (waist - k) * 0.5 - 0.1, 0)
-    # Kante, auf die etwas Licht fällt
     upper = np.vstack([np.zeros((2, w), bool), on[:-2]])
     v = np.where(on & ~upper, v + 0.3, v)
     return image(blend(colors, v), on), None, None
 
 
 def shaft(w=48, h=160):
-    """Lichtstrahl, zum Hintergrund dazugezählt"""
     x, y = grid(w, h)
     k = np.abs(x / w - 0.5) * 2
     a = smooth(1, 0.1, k) * smooth(0, 0.08, y / h) * smooth(1, 0.15, y / h)

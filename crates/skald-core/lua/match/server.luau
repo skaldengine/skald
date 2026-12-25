@@ -1,5 +1,3 @@
--- Partie über die Leitung, die Seite, die entscheidet: Leute kommen und gehen, Testspieler füllen auf, und was
--- geschieht, wird den anderen gesagt. Ohne Verbindung läuft dasselbe, nur hört niemand zu.
 local net = require("skald/net")
 local match = require("skald/match")
 local drive = require("skald/match/drive")
@@ -14,10 +12,8 @@ local told, sent, since, queue = {}, {}, 0, {}
 
 local function active() return game ~= nil and net.server end
 
--- Leute --------------------------------------------------------------------
 local function enter(p)
     if p.figure or opts.watch and p == net.me then return end
-    -- Wer ihm Platz macht, ist schon weg, gemeldet wird es erst danach
     game:prune()
     local mine = p == net.me
     local o = {
@@ -27,7 +23,6 @@ local function enter(p)
         o.team, o.loadout = opts.team, opts.loadout
         if not net.online and opts.name then o.name = opts.name end
     end
-    -- Wer eben noch dabei war, spielt weiter, wo er war
     local was = if p.bot then nil else crew.known(p.name)
     if was then o.loadout = was.loadout end
     if not p.bot and not o.team then o.team = crew.side(game, was and was.team) end
@@ -48,19 +43,16 @@ local function of(p)
     end
     return nil
 end
--- So viele Testspieler, dass jede Mannschaft voll ist. Kommt ein Mensch, geht einer
 local wait, short_of = 0, nil
 local function people(dt)
     wait -= dt
     if wait > 0 then return end
     wait = 0.25
-    -- Hat das Spiel jemandem die Figur genommen, kommt er mit einer neuen wieder
     for _, p in net.players do
         if not p.figure and (p.bot or p.here) and not of(p) then enter(p) end
     end
     if opts.bots == false then return end
     local teams = #game.cfg.teams
-    -- Wo niemand wieder aufsteht, geht mitten in der Runde kein Testspieler, der noch steht: Seine Seite verlöre einen
     local stays = game.mode.once and game.s.phase == "live"
     local over, short = nil, #game.players < game.cfg.size * math.max(teams, 1)
     for _, q in game.players do
@@ -72,7 +64,6 @@ local function people(dt)
     elseif short then
         for _ = #game.players + 1, game.cfg.size * math.max(teams, 1) do
             if not net.add_bot(match.names[(game.count + #net.players) % #match.names + 1]) then
-                -- Sonst spielten hier vier gegen vier, wo acht gegen acht steht, und niemand wüsste, warum
                 if short_of ~= game.cfg.name then
                     short_of = game.cfg.name
                     print(`match: {game.cfg.name} wants {game.cfg.size * math.max(teams, 1)} players, but `
@@ -106,7 +97,6 @@ on("match:leave", function(ev)
     if active() then told[ev.p.key], sent[ev.p.key] = nil, nil end
 end)
 
--- Was jeder sieht ----------------------------------------------------------
 function S.fields(q)
     local s, a = q.s, q.s.arms
     local new = {
@@ -125,7 +115,6 @@ function S.fields(q)
     for k, v in new do
         if old[k] ~= v then f[k] = v end
     end
-    -- Ein leeres Feld steht in keiner Tabelle, deshalb eigens
     local r = if s.leaving then nil else s.ride
     new.car = r and r.shared and r.e.id or nil
     if old.car ~= new.car or r and old.place ~= s.place then
@@ -135,7 +124,6 @@ function S.fields(q)
     told[q.key] = new
 end
 
--- Stand der Partie: Zeichen sieht nur die eigene Mannschaft. ALL: für alle, die nur zusehen
 local ALL = "*"
 local function stand(team)
     local s = table.clone(game.s)
@@ -155,7 +143,6 @@ local function state(now)
         if not text[team] then
             local s = stand(team)
             text[team] = wire.pack(s)
-            -- Eine Uhr, die nur läuft, ist nichts Neues
             s.clock = 0
             if s.ring then
                 s.ring = table.clone(s.ring)
@@ -178,7 +165,6 @@ local function state(now)
         post(p, `w{p.id}`, ALL)
     end
 end
--- Jedem sein Rucksack, wenn sich darin etwas änderte. Was andere tragen, erfährt niemand
 local function bags()
     for _, q in if loot.on(game) then game.players else {} do
         if q.bot or not q.bag or not q.net or q.net == net.me then continue end
@@ -189,7 +175,6 @@ local function bags()
         end
     end
 end
--- Nach jedem Schritt: Felder immer, der Stand fünfmal je Sekunde, Ereignisse nach dem Stand
 function S.flush(dt)
     people(dt)
     crew.step(game, dt)
@@ -226,7 +211,6 @@ for _, name in { "phase", "win", "zone", "flag", "bomb", "score", "ping", "ring"
         if not active() or not net.online then return end
         local out = table.clone(ev)
         for k, v in out do
-            -- Mitspieler gehen als ihr Schlüssel hinüber
             if type(v) == "table" and v.key and v.s then out[k] = "@" .. v.key end
         end
         local team = if name == "ping" and ev.p.team ~= "" then ev.p.team else ev.only
@@ -236,7 +220,6 @@ end
 
 require("skald/match/hits")(active)
 
--- Was Mitspieler wollen ------------------------------------------------------
 net.on("match_view", function(p, third, left) drive.views[p.id] = { third = third, left = left } end)
 net.on("match_ping", function(p, pos, kind)
     local q = active() and of(p)

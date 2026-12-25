@@ -719,9 +719,11 @@ The finished executable starts in full screen, or as the player has set it. It k
 
 **Answer.** `list`: `file`, `id`, `count`, `size`, `stored` (bytes after compression), `kinds`, and `files` with `path`, `size` and `stored`. `check`: `game`, `packs`, `files`, `size`, `stored` and `errors`, with exit code 1 if there are any.
 
-### `skald package list|new|add|check`
+### `skald package search|show|list|add|remove|update|why|own|fetch|clean|new|check`
 
-[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
+[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add WHAT` takes one into the game, from the list of Skald, from Git or from a folder, and `remove`, `update` and `own` change what is there. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them. All of them are described under [Commands](packages.md#commands).
+
+**Answer.** `changed`: a list of `file`, `key`, `old` and `new`. `undo`: the name of the step. `installed`: each new package with `name`, `version`, `from`, `by`, `official`, `brings`, `bytes`, `uses`, `licence`, and `because` if another one needs it. `read`: the text of the package. `removed`, `newer`, `warnings`. If the user has to agree first, there is only `ask` with the same facts, nothing is changed, and `--yes` does it. With `--dry`, `dry` is true and `would_ask` names what would have to be asked. Errors have exit code 1.
 
 ### `skald text export|import|check|ids`
 
@@ -810,7 +812,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | Option | Meaning |
 |---|---|
 | `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `held:head`. |
-| `--side` | `drei` (oblique, default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
+| `--side` | `oblique` (default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
@@ -857,7 +859,7 @@ skald look --at boss --side front --dist 1.5
 skald describe --only visible --budget 300
 skald inspect --only floats,z_fighting --radius 40
 skald variants env.fog 0.004,0.01,0.02
-skald strip --auto --code "world:find('held'):play('hieb1')" --at held
+skald strip --auto --code "world:find('hero'):play('slash')" --at hero
 ```
 
 ### Reading and changing
@@ -983,6 +985,6 @@ Everything else, sorted by what one sees: [Troubleshooting](troubleshooting.md).
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<id>/spielstand.json` | Save file in `play` and in finished games. `<id>` is the [`id` in `game.toml`](scene-format.md#gametoml), without one the name of the game folder. On Linux `$XDG_DATA_HOME/<id>/`, usually `~/.local/share/<id>/`. |
+| `%APPDATA%/<id>/save.json` | Save file in `play` and in finished games. `<id>` is the [`id` in `game.toml`](scene-format.md#gametoml), without one the name of the game folder. On Linux `$XDG_DATA_HOME/<id>/`, usually `~/.local/share/<id>/`. |
 | `cache/settings-<game>.toml` | [Settings of the player](settings.md#where-the-players-settings-are) in dev mode. In `play` and in finished games they are in `%APPDATA%/<id>/settings.toml` |
 | `%APPDATA%/<id>/pipelines.bin` | The driver's compiled pipelines in finished games |

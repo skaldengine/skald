@@ -1,4 +1,3 @@
-//! Was bisher in der Szene steht: Modelle mit ihren Plätzen und alles, was sich bewegt.
 use super::{
     group::{Group, Row},
     moves::Ask,
@@ -25,22 +24,16 @@ pub struct Made {
     pub text: String,
     pub models: usize,
     pub things: usize,
-    /// Kleinste und größte Ecke von allem
     pub ends: [Vec3; 2],
     pub taken: BTreeSet<String>,
     sets: BTreeSet<String>,
-    /// Figuren, von denen schon eine steht
     pub figures: BTreeSet<String>,
     pub materials: BTreeMap<String, String>,
     pub notes: BTreeSet<String>,
-    /// Was sich nicht lesen lässt
     pub lost: Lost,
-    /// Irgendein Material, für unsichtbare Körper
     look: Option<String>,
-    /// Was sich bewegt, mit seinem Text. Wie, steht erst am Ende fest
     pub late: Vec<(Ask, String)>,
 }
-/// Alles an einem Ding außer seinen Plätzen
 struct Kind<'a> {
     name: &'a str,
     model: bool,
@@ -52,7 +45,6 @@ impl Made {
     pub fn new() -> Self {
         Self { ends: [Vec3::MAX, Vec3::MIN], ..Default::default() }
     }
-    /// Ein Modell mit allen seinen Plätzen
     pub fn add(&mut self, j: &Job, file: &mut Source, g: &Group) -> Result<()> {
         let name = label(file.doc, &file.nodes[g.node]);
         let own = free(own_name(&j.name, name.trim_end_matches("_lod0"), self.taken.len()), &mut self.taken);
@@ -110,13 +102,11 @@ impl Made {
         self.notes.append(&mut i.notes);
         Ok(())
     }
-    /// Was steht, kommt in eine Tabelle. Was sich bewegt, braucht je Platz einen Namen
     fn put(&mut self, j: &Job, file: &Source, g: &Group, k: &Kind, rows: &[Row]) {
         let text = |name: &str, rows: &[Row]| {
             let model = k.model.then_some(k.name);
             thing(&Thing { name, model, visible: k.visible, keys: k.keys.clone(), body: k.body.clone(), rows })
         };
-        // Das erste heißt wie sein Modell, die anderen wie in der Datei
         let mut led = false;
         let mut name = |node: usize| {
             if node == g.node && !std::mem::replace(&mut led, true) {
@@ -143,7 +133,6 @@ impl Made {
         }
         self.late.append(&mut late);
     }
-    /// Ecken der Szene mitwachsen lassen. Rückgabe: Größe des Modells
     fn reach(&mut self, i: &Import, rows: &[Row]) -> Vec3 {
         let (lo, hi) = bounds(&i.mesh);
         for r in rows {

@@ -1,12 +1,8 @@
--- Das Wetter eines Rennens: ein Plan in Runden des Ersten, von Hand oder gewürfelt, und was die Vorhersage davon weiß.
---   race.start({ laps = 8, weather = { { at = 3.5, state = "rain", fade = 40 }, { at = 6, state = "fair" } } })
---   race.start({ laps = 8, weather = { chance = 0.5 } })
 local S = {}
 local DICE = { chance = 0.5, wet = "rain", dry = "fair", back = 0.6, fade = 45, sight = 2 }
 local STEP = { "at", "state", "fade" }
 local plan, at, sight, since, lead = {}, 1, 2, 0, 0
 
--- Kommt Regen, und zieht er wieder ab? `back`: wie wahrscheinlich das ist
 local function dice(o, laps)
     local d = table.clone(DICE)
     for k, v in o do
@@ -14,7 +10,6 @@ local function dice(o, laps)
         d[k] = v
     end
     local list = { { at = 0, state = d.dry, fade = 0 } }
-    -- Immer gleich oft würfeln, damit danach alles andere gleich bleibt
     local comes, when, goes, stays = rand(), rand(0.15, 0.65), rand(), rand(0.2, 0.45)
     if comes < d.chance then
         table.insert(list, { at = laps * when, state = d.wet, fade = d.fade })
@@ -26,7 +21,6 @@ function S.start(o, laps)
     plan, at, sight, since, lead = {}, 1, DICE.sight, 0, 0
     if not o then return end
     if o == true then o = {} end
-    -- Ohne [weather] in der Szene gleich sagen, was fehlt, nicht erst mitten im Rennen
     if not pcall(function() return world.weather.state end) then
         error("race.start: weather needs a [weather] table in the scene, for example with state = 'fair'", 3)
     end
@@ -43,13 +37,11 @@ function S.start(o, laps)
         end
         table.sort(plan, function(a, b) return a.at < b.at end)
     end
-    -- Was schon am Start gilt, ist einfach da
     while plan[at] and plan[at].at <= 0 do
         world.weather:set(plan[at].state, 0)
         at += 1
     end
 end
--- `cars`: alle im Rennen
 function S.step(cars, dt)
     if not plan[at] then return end
     since += dt
@@ -67,7 +59,6 @@ function S.step(cars, dt)
         at += 1
     end
 end
--- Was als Nächstes kommt: { state, laps }, oder nil, wenn nichts mehr kommt oder es noch zu weit weg ist
 function S.next()
     local w = plan[at]
     if not w or w.at - lead > sight then return nil end

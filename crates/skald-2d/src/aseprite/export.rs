@@ -1,12 +1,9 @@
-//! JSON, das Aseprite neben einen Bogen schreibt ("Export Sprite Sheet", Array oder Hash), mit seinen Tags als
-//! Bewegungen.
 use super::{Ase, Tag, clips};
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 
 pub fn parse(b: &[u8]) -> Result<Ase> {
     let v: Value = serde_json::from_slice(b).context("this is not JSON")?;
-    // Als Hash stehen die Bilder in der Reihenfolge ihrer Namen; die Nummer am Ende entscheidet
     let frames: Vec<&Value> = match &v["frames"] {
         Value::Array(a) => a.iter().collect(),
         Value::Object(o) => {
@@ -37,14 +34,12 @@ pub fn parse(b: &[u8]) -> Result<Ase> {
         ensure!(from <= to && (to as usize) < cells.len(), "tag '{name}' goes beyond the last frame");
         let ways = ["forward", "reverse", "pingpong", "pingpong_reverse"];
         let way = t["direction"].as_str().and_then(|d| ways.iter().position(|w| *w == d)).unwrap_or(0) as u8;
-        // Aseprite schreibt die Zahl der Wiederholungen als Text
         let once = t["repeat"].as_str().is_some_and(|r| r == "1") || t["repeat"] == 1;
         tags.push(Tag { name, from, to, way, once });
     }
     let clips = clips(&tags, &times);
     Ok(Ase { cells, shift, size, clips, pieces: vec![] })
 }
-/// Die letzte Zahl in `hero 12.aseprite`
 fn number(n: &str) -> u64 {
     let stem = n.rsplit_once('.').map_or(n, |s| s.0);
     let d: String = stem.chars().rev().take_while(|c| c.is_ascii_digit()).collect();

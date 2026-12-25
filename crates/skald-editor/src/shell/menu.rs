@@ -1,4 +1,3 @@
-//! Menüs aus der Liste der Befehle.
 use crate::{
     action::{self, Action},
     editor::Cx,
@@ -46,7 +45,6 @@ fn items(ui: &mut Ui, cx: &mut Cx, at: &str, list: &[&'static Action]) {
             }
             continue;
         }
-        // Untermenü an der Stelle seines ersten Eintrags
         let sub = &a.menu[..at.len() + 1 + a.menu[at.len() + 1..].find('/').unwrap_or(a.menu.len() - at.len() - 1)];
         if done.contains(&sub) {
             continue;
@@ -56,7 +54,6 @@ fn items(ui: &mut Ui, cx: &mut Cx, at: &str, list: &[&'static Action]) {
         ui.menu_button(format!("{}   {}", icons::DOTS_THREE, &sub[at.len() + 1..]), |ui| items(ui, cx, sub, &inner));
     }
 }
-/// Ein Befehl als Zeile mit Symbol und Taste
 pub fn item(ui: &mut Ui, cx: &mut Cx, a: &'static Action) {
     let icon = match a.checked.map(|c| c(cx)) {
         Some(true) => icons::CHECK,

@@ -1,5 +1,3 @@
-//! Figuren, Dinge und Lampen zu einem Zeitpunkt der Zwischenszene, damit das Bild des Editors sie dort zeigt. Rechnet
-//! wie `skald/cutscene/actor`. Sprache, Hände an Dingen und Formen des Gesichts gibt es erst im Spiel.
 use super::{
     curve::{climb, ease, turn, value},
     cut::{Cut, Track, t, text},
@@ -15,22 +13,17 @@ use skald_core::{
 };
 use skald_edit::{Value, json};
 
-/// Was das Bild gerade zeigen soll, siehe `skald_core::tick::Stage`
 #[derive(Clone, Default)]
 pub struct Rehearsal {
     pub fresh: bool,
     pub steps: Steps,
 }
-/// Nach einem Sprung schwingen Gang und Überblendungen so lange ein, in so vielen Schritten
 const WARM: (f32, usize) = (0.7, 14);
-/// Weiter auseinander liegen zwei Bilder beim Abspielen nicht
 const JUMP: f32 = 0.2;
 
-/// Sekunden seit dem letzten Bild, wenn es von dort aus einfach weitergeht
 fn flows(last: Option<f32>, time: f32) -> Option<f32> {
     last.map(|l| time - l).filter(|d| (0.0..JUMP).contains(d))
 }
-/// Von `last` (dem zuletzt gezeigten Zeitpunkt) nach `time`
 pub fn rehearse(c: &Cut, w: &World, last: Option<f32>, time: f32) -> Rehearsal {
     match flows(last, time) {
         Some(d) => Rehearsal { fresh: false, steps: vec![(d, at(c, w, time))] },
@@ -41,14 +34,12 @@ pub fn rehearse(c: &Cut, w: &World, last: Option<f32>, time: f32) -> Rehearsal {
         }
     }
 }
-/// Zwischenstand einer Figur. Bei Aufnahmen und Blicken gilt, was zuletzt begann, egal in welcher Liste es steht
 #[derive(Default)]
 struct Now {
     s: Staged,
     looked: f32,
 }
 impl Now {
-    /// Aufnahme eines Schlüssels, der zur Sekunde `since` der Szene kam. `""` beendet die laufende
     fn act(&mut self, k: &Value, since: f32, time: f32) {
         if k.get("clip").is_none() || self.s.clip.as_ref().is_some_and(|a| a.since > since) {
             return;
@@ -75,7 +66,6 @@ fn act(k: &Value, name: &str, since: f32, time: f32) -> Act {
         hold: k.get("hold").is_some_and(|h| h == true),
     }
 }
-/// Wie alles zur Zeit `time` steht, was in Spuren oder Einstellungen vorkommt
 pub fn at(c: &Cut, w: &World, time: f32) -> Vec<Staged> {
     let mut all: Vec<Now> = vec![];
     let mut of = |name: &str| {
@@ -126,7 +116,6 @@ pub fn at(c: &Cut, w: &World, time: f32) -> Vec<Staged> {
 fn mood(name: &str, k: &Value) -> Option<(String, f32)> {
     Some(name).filter(|n| !n.is_empty()).map(|n| (n.into(), num(k, "strength").unwrap_or(1.0)))
 }
-/// Was vor dem ersten Schlüssel gilt
 fn before(e: &Entity, name: &str) -> Option<Value> {
     Some(match name {
         "glow" => json!(e.glow),
@@ -178,7 +167,6 @@ fn actor(n: &mut Now, w: &World, e: &Entity, k: &Track, time: f32) {
         }
     }
 }
-/// Eigene Drehung aus den Schlüsseln, auf dem kürzeren Weg herum
 fn yaw(keys: &[Value], x: f32) -> Option<f32> {
     let own: Vec<&Value> = keys.iter().filter(|k| k.get("yaw").is_some()).collect();
     let i = own.partition_point(|k| t(k) <= x).checked_sub(1)?;
@@ -190,10 +178,8 @@ fn yaw(keys: &[Value], x: f32) -> Option<f32> {
 struct Going {
     pos: Vec3,
     vel: Vec3,
-    /// Wohin der Weg führt oder zuletzt führte
     yaw: Option<f32>,
 }
-/// Wo auf ihrem Weg sie `x` Sekunden nach dem Beginn der Spur ist. `home`: ihr Platz in der Szene
 fn way(k: &Track, home: Vec3, x: f32) -> Option<Going> {
     let start = json!({});
     let mut legs: Vec<Vec<(f32, Vec3, &Value)>> = vec![];

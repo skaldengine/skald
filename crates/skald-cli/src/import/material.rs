@@ -1,4 +1,3 @@
-//! Ein Material der Datei in die TOML-Zeilen eines Skald-Materials übersetzen.
 use super::{
     clear::{Clear, clear, mean},
     convert::Import,
@@ -19,7 +18,6 @@ pub fn list(v: &[f32]) -> String {
     format!("[{}]", v.iter().map(|x| num(*x)).collect::<Vec<_>>().join(", "))
 }
 
-/// Grundwerte aus Zahlen, ohne Bilder
 pub struct Base {
     pub color: Vec3,
     pub alpha: f32,
@@ -35,9 +33,7 @@ impl Base {
         let [r, g, b, alpha] = floats(old.map_or(&p["baseColorFactor"], |o| &o["diffuseFactor"]), [1.0; 4]);
         let (rough, metal) = match old {
             Some(o) => (1.0 - float(&o["glossinessFactor"], 1.0), 0.0),
-            // Ganz ohne Material wäre es laut glTF blankes Metall, gemeint ist das nie
             None if src.is_null() => (0.8, 0.0),
-            // Gezeichnet statt beleuchtet: matt kommt dem am nächsten
             None if !ext["KHR_materials_unlit"].is_null() => (1.0, 0.0),
             None => (float(&p["roughnessFactor"], 1.0), float(&p["metallicFactor"], 1.0)),
         };
@@ -47,19 +43,16 @@ impl Base {
     }
 }
 
-/// Grundfarbe und TOML-Zeilen, `TINT` steht für den Farbton. Legt den Textursatz an, falls er neu ist.
 pub fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3, String)> {
     let b = Base::read(src);
     let clear = clear(doc, src, &b, name, i)?;
     let coat = coat(doc, src, &b)?.filter(|_| matches!(clear, Clear::Solid));
     let tex = picks(src, b.glow != Vec3::ZERO, name, i);
-    // Glas und Lack sind von sich aus glatt. Ohne Bild brauchen sie keine Lage
     let bare = (matches!(clear, Clear::Glass(_)) || coat.is_some()) && tex[..3].iter().all(Option::is_none);
     let mut t = String::new();
     if !bare {
         let occlusion = if tex[3].is_some() { float(&textures(src)[3]["strength"], 1.0) } else { 1.0 };
         let cut = if let Clear::Cut(limit) = clear { Some(limit) } else { None };
-        // Metall in einer Scheibe ist Blei, das nichts durchlässt. Ohne Bild wäre das alles
         let metal = if matches!(clear, Clear::Glass(_)) && tex[2].is_none() { 0.0 } else { b.metal };
         writeln!(
             t,
@@ -110,7 +103,6 @@ fn glow(doc: &Doc, glow: Vec3, tex: Option<Pick>, t: &mut String, i: &mut Import
     i.glows = true;
     Ok(())
 }
-/// Klarlack (KHR_materials_clearcoat) als Schlüssel von `paint`, außer der Farbe
 fn coat(doc: &Doc, src: &Value, b: &Base) -> Result<Option<String>> {
     let c = &src["extensions"]["KHR_materials_clearcoat"];
     if float(&c["clearcoatFactor"], 0.0) < 0.1 {
@@ -125,35 +117,29 @@ fn coat(doc: &Doc, src: &Value, b: &Base) -> Result<Option<String>> {
         one(float(&c["clearcoatRoughnessFactor"], 0.0).max(0.02))
     )))
 }
-/// Erweiterungen, für die es genau einen Schlüssel gibt
 fn extras(src: &Value) -> &'static str {
     let sheen = floats::<3>(&src["extensions"]["KHR_materials_sheen"]["sheenColorFactor"], [0.0; 3]);
     if Vec3::from(sheen).max_element() > 0.05 { "cloth = true\n" } else { "" }
 }
-/// Bilder, die sich denselben UV-Satz teilen. Andere kann Skald nicht mitnehmen.
 fn picks(src: &Value, glows: bool, name: &str, i: &mut Import) -> [Option<Pick>; 5] {
     let way = lead(src);
     let mut tex = [None; 5];
     for (k, t) in textures(src).into_iter().enumerate().filter(|(k, t)| !t.is_null() && (*k != 4 || glows)) {
         tex[k] = pick(t, &way);
-        // Verdeckung rettet `shade.rs`
         if tex[k].is_none() && k != 3 {
             i.notes.insert(format!("Material '{name}': {} uses different UVs and is left out", ROLES[k]));
         }
     }
     tex
 }
-/// Name eines passenden Textursatzes, notfalls ein neuer
 fn set(tex: [Option<Pick>; 5], occlusion: f32, cut: Option<f32>, name: &str, i: &mut Import) -> String {
     if let Some(s) = i.sets.iter().find(|s| s.tex == tex && s.occlusion == occlusion && s.cut == cut) {
         return s.name.clone();
     }
-    // Einfarbiges teilt sich einen weißen Satz
     let n = if tex == [None; 5] { "plain_white" } else { name }.to_string();
     i.sets.push(Set { name: n.clone(), tex, occlusion, cut });
     n
 }
-/// Erweiterungen, aus denen etwas wird oder die auf das Bild kaum Einfluss haben
 const USED: [&str; 12] = [
     "emissive_strength",
     "pbrSpecularGlossiness",
@@ -168,7 +154,6 @@ const USED: [&str; 12] = [
     "volume_scatter",
     "VRMC_materials_mtoon",
 ];
-/// Was Skald nicht darstellen kann
 fn note_losses(src: &Value, name: &str, i: &mut Import) {
     let lost: Vec<&str> = src["extensions"].as_object().map_or(vec![], |o| {
         o.keys().map(|k| k.trim_start_matches("KHR_materials_")).filter(|k| !USED.contains(k)).collect()

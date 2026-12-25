@@ -1,7 +1,3 @@
-"""Ritter aus Teilen an Knochen: python scripts/flat_art/knight.py <Spielordner>. Malt sprites/knochen/ neben die
-Beschreibung, die dort schon liegt: Jedes Teil kommt an seine Stelle aus `rect`, gemalt wird es dort, wo es an der
-stehenden Figur sitzt."""
-
 import sys
 import tomllib
 from pathlib import Path
@@ -18,7 +14,6 @@ GOLD, DARK, LEATHER = "ffdc8a b57a2c", "12131d", "8a5a3a 4a2c1f"
 
 
 def up(*pts):
-    """Punkte mit y nach oben auf das Papier, dort geht y nach unten"""
     return [(x, -y) for x, y in pts]
 
 
@@ -31,7 +26,6 @@ def disc(s, x, y, r):
 
 
 def plate(s, d, near, **more):
-    """Ein Stück Rüstung: vorn hell, auf der abgewandten Seite dunkler"""
     s.lay(d, STEEL if near else DIM, bulge=7, rim=RIM if near else "a9b6c9", dry=0.05, **more)
 
 
@@ -58,7 +52,6 @@ def helmet(s, shut):
         s.lay(
             stroke(s.x, s.y, up((13.5, 166), (17, 166.6), (20, 165.4)), [0.6, 0.9, 0.5]), "5a2f22", bulge=1, height=4
         )
-        # Hochgeklapptes Visier
         s.lay(
             area(s.x, s.y, up((0, 184), (18, 184), (25, 174), (20, 170), (2, 174)), 5),
             STEEL,
@@ -89,7 +82,6 @@ def plume(s):
 
 
 def body(s):
-    # Rock unter dem Harnisch
     skirt = area(s.x, s.y, up((-13, 100), (15, 100), (19, 79), (8, 82), (2, 78), (-6, 82), (-16, 79)), 4)
     s.lay(rough(s.x, s.y, skirt, 0.6, 7, 3), CLOTH, bulge=6, rim="ff8a7a", seed=4)
     chest = area(
@@ -202,7 +194,6 @@ def shield(s):
 
 
 def parts(bones):
-    """Name des Teils und wer es malt"""
     ends = {n: (b["at"], b["to"]) for n, b in bones.items()}
     out = {
         "head": lambda s: helmet(s, False),

@@ -1,24 +1,15 @@
-//! `burns` eines Materials: wie es Feuer fängt und verbrennt. Gezeichnet wird es wie jedes andere, das Feuer rechnet
-//! die Welt in `skald-core/src/world/fires/`.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct BurnDesc {
-    /// So viele Sekunden leckt eine Flamme daran, bis es Feuer fängt
     pub after: f32,
-    /// So lange brennt eine Stelle
     pub seconds: f32,
-    /// So schnell läuft das Feuer darüber, in m/s
     pub spread: f32,
-    /// Wie hoch die Flammen schlagen und wie sehr sie heizen, 1 = Holz
     pub heat: f32,
-    /// Wie schwarz es wird, 0 bis 1
     pub char: f32,
-    /// Verbrennt ganz, wie Papier und Heu. Sonst bleibt etwas Schwarzes stehen
     pub away: bool,
-    /// Effekt, der auf ihm brennt
     pub effect: String,
 }
 impl Default for BurnDesc {

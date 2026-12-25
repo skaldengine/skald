@@ -1,4 +1,3 @@
-//! Dateien beobachten und entscheiden, was eine geänderte Datei auslöst.
 use anyhow::{Context, Result};
 use notify::{RecursiveMode, Watcher};
 use skald_core::{cars::model_of, files::Workspace};
@@ -10,21 +9,17 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Was eine geänderte Datei auslöst
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
 pub enum Kind {
     Shader,
     Materials,
     Anims,
     World,
-    /// Dateien aus `sims/`
     Sim,
-    /// `fabrics.toml` und `fabrics/`: Als Stoff wird ein Modell anders aufbereitet
     Fabrics,
     Sound,
     Art(Art),
 }
-/// Große Dateien, die erst aufbereitet werden müssen
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
 pub enum Art {
     Model(String),
@@ -39,25 +34,28 @@ impl fmt::Display for Art {
     }
 }
 
-/// Weg innerhalb eines Pakets, ohne dessen Namen
 fn inner(p: &Path) -> &Path {
     let mut c = p.components();
     c.next();
     c.as_path()
 }
-/// Weg im Spiel. Was in einem Paket liegt, wirkt wie dieselbe Datei im Spiel. `None`: Es ist aus keinem von beiden
 fn within<'a>(game: &Path, packages: &Path, p: &'a Path) -> Option<&'a Path> {
     let own = p.strip_prefix(game).ok().map(|r| r.strip_prefix("packages").map_or(r, inner));
     own.or_else(|| p.strip_prefix(packages).ok().map(inner))
 }
+fn named(game: &Path) -> Vec<PathBuf> {
+    let text = std::fs::read_to_string(game.join("game.toml")).unwrap_or_default();
+    let info = text.parse::<toml::Table>().unwrap_or_default();
+    let packages = info.get("packages").and_then(toml::Value::as_table).into_iter().flat_map(|p| p.values());
+    packages.filter_map(|p| Some(skald_packages::straight(&game.join(p.get("path")?.as_str()?)))).collect()
+}
 
 pub struct Files {
-    /// Ordner des Spiels, und der mit den Paketen aller Spiele
     game: PathBuf,
     packages: PathBuf,
+    named: Vec<PathBuf>,
     changed: Receiver<PathBuf>,
     _watch: notify::RecommendedWatcher,
-    /// Geänderte Dateien, die noch zur Ruhe kommen
     open: BTreeMap<PathBuf, Instant>,
 }
 impl Files {
@@ -77,14 +75,17 @@ impl Files {
         if !root.is_single() && packages.exists() {
             w.watch(&packages, RecursiveMode::Recursive)?;
         }
+        let named = named(&game);
+        for dir in named.iter().filter(|d| d.is_dir()) {
+            w.watch(dir, RecursiveMode::Recursive)?;
+        }
         w.watch(&root.engine("shaders"), RecursiveMode::NonRecursive)?;
-        // Der gemeinsame Vorrat eines Arbeitsordners
         for d in ["models", "textures", "sounds", "motions"].iter().filter(|_| !root.is_single()) {
             let d = root.join("cache/art").join(d);
             std::fs::create_dir_all(&d)?;
             w.watch(&d, RecursiveMode::NonRecursive)?;
         }
-        Ok(Self { game, packages, changed, _watch: w, open: BTreeMap::new() })
+        Ok(Self { game, packages, named, changed, _watch: w, open: BTreeMap::new() })
     }
     pub fn collect(&mut self) {
         while let Ok(p) = self.changed.try_recv() {
@@ -93,11 +94,9 @@ impl Files {
             }
         }
     }
-    /// Alles verarbeitet, nichts mehr unterwegs?
     pub fn is_idle(&self) -> bool {
         self.open.is_empty()
     }
-    /// Hat sich irgendeine Datei geändert und ist zur Ruhe gekommen? Vergisst sie dabei.
     pub fn touched(&mut self) -> bool {
         self.collect();
         let done = !self.open.is_empty() && self.open.values().all(|t| t.elapsed() > Duration::from_millis(300));
@@ -106,10 +105,8 @@ impl Files {
         }
         done
     }
-    /// Geänderte Dateien abholen. `None`, solange eine davon noch geschrieben wird.
     pub fn settled(&mut self) -> Option<Vec<PathBuf>> {
         self.collect();
-        // Programme schreiben Dateien oft in mehreren Schritten: kurz warten, bis Ruhe ist
         let wait = |p: &Path| {
             let text = p.extension().is_some_and(|e| ["toml", "luau", "talk", "slang"].iter().any(|x| e == *x));
             Duration::from_millis(if text { 120 } else { 500 })
@@ -120,7 +117,8 @@ impl Files {
         Some(std::mem::take(&mut self.open).into_keys().collect())
     }
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
-        within(&self.game, &self.packages, p)
+        let named = || self.named.iter().find_map(|dir| p.strip_prefix(dir).ok());
+        within(&self.game, &self.packages, p).or_else(named)
     }
     pub fn kind(&self, p: &Path) -> Option<Kind> {
         let ext = p.extension()?.to_str()?;
@@ -135,8 +133,8 @@ impl Files {
                 ("anims" | "moves" | "faces", "toml") => Some(Kind::Anims),
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
+                ("packages.lock", _) => Some(Kind::World),
                 ("pictures" | "imports.toml", _) => None,
-                // Knoten gehören zum Text daneben, die Welt kennt sie nicht
                 ("shaders", "slang" | "toml") => Some(Kind::Shader),
                 ("sims", "toml") => Some(Kind::Sim),
                 ("fabrics.toml", _) | ("fabrics", "toml") => Some(Kind::Fabrics),
@@ -148,7 +146,6 @@ impl Files {
         }
         if ext == "slang" { Some(Kind::Shader) } else { self.raw(p, ext, stem) }
     }
-    /// Modelle, Bilder und Klänge, egal ob im Spiel oder in `cache/art`
     fn raw(&self, p: &Path, ext: &str, stem: String) -> Option<Kind> {
         match ext {
             "skraw" => Some(Kind::Art(Art::Model(stem))),
@@ -163,7 +160,6 @@ impl Files {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Ordner über dem Spiel dürfen heißen wie einer im Spiel
     #[test]
     fn only_the_way_inside_the_game_counts() {
         let (game, packages) = (Path::new("effects/my game"), Path::new("scenes/packages"));

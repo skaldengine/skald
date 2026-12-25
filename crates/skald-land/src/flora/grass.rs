@@ -1,4 +1,3 @@
-//! Gras: so viel, dass jede Stelle nur einen Blick wert ist. Boden und Höhe kommen von einem engen Gitter je Stück.
 use super::{Flora, Plant};
 use crate::{
     land::{Land, Use},
@@ -7,14 +6,12 @@ use crate::{
 };
 use glam::{Vec2, Vec3};
 
-/// Abstand der Punkte, zwischen denen Höhe und Boden gemischt werden
 const STEP: f32 = 0.5;
 
 struct Lattice {
     lo: Vec2,
     n: usize,
     y: Vec<f32>,
-    /// Anteil der Böden, auf denen es wächst
     share: Vec<f32>,
 }
 impl Lattice {
@@ -32,7 +29,6 @@ impl Lattice {
     }
 }
 impl Flora {
-    /// Halme der Sorte `k` in einem Quadrat ab `lo`. `kind` der Pflanzen ist diese Nummer, eine `id` haben sie nicht
     pub fn grass(&self, land: &Land, k: usize, lo: Vec2, edge: f32) -> Vec<Plant> {
         let g = &self.grasses[k];
         let area = &land.desc.biome[g.biome];
@@ -82,7 +78,6 @@ impl Flora {
                         as u16,
                     pos: Vec3::new(p.x, l.mix(&l.y, p) - 0.02, p.y),
                     yaw: next(&mut dice) * 360.0,
-                    // Am Rand der Wiese ist es kürzer
                     scale: s * (0.6 + 0.4 * want.min(1.0)),
                     girth: 1.0,
                     hue: 0.5,

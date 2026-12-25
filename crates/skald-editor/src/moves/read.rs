@@ -1,4 +1,3 @@
-//! `moves/<name>.toml` als Graph: Zustände, wohin sie wechseln und warum.
 use crate::{
     graph::{Edge, Graph, Node, Row},
     theme::{self, icons},
@@ -6,7 +5,6 @@ use crate::{
 use serde_json::Value;
 use skald_edit::{Project, ThingId};
 
-/// `[state.free]`. Mehrere Zustände stehen oft im selben Stück Text
 #[derive(Clone, Debug)]
 pub struct State {
     pub name: String,
@@ -16,15 +14,11 @@ pub struct State {
 #[derive(Clone, Debug, Default)]
 pub struct Machine {
     pub start: String,
-    /// Wege aus jedem Zustand, ganz oben in der Datei
     pub any: Vec<Value>,
     pub states: Vec<State>,
-    /// `[match.free]`
     pub matches: Vec<State>,
-    /// `[param]` mit Anfangswerten
     pub params: Vec<(String, f64)>,
 }
-/// Was immer in Bedingungen steht, siehe Anleitung „Conditions“
 pub const KNOWN: &[(&str, &str)] = &[
     ("speed", "Speed in m/s, for a character 1.80 m tall"),
     ("want", "Wanted speed in m/s"),
@@ -57,7 +51,6 @@ pub fn read(p: &Project, file: &str) -> Machine {
     m
 }
 impl State {
-    /// Weg im Text: `free.to.2.when`
     pub fn at(&self, key: &str) -> String {
         at(&self.name, key)
     }
@@ -69,7 +62,6 @@ pub fn at(name: &str, key: &str) -> String {
     let name = if name.contains(['.', ' ']) { format!("\"{name}\"") } else { name.to_string() };
     if key.is_empty() { name } else { format!("{name}.{key}") }
 }
-/// Woher die Haltung kommt: Schlüssel, Zeichen, in Worten
 pub fn body(v: &Value) -> (&'static str, &'static str, String) {
     if let Some(m) = v["match"].as_str() {
         return ("match", icons::MAGNIFYING_GLASS, format!("searches in {m}"));
@@ -88,7 +80,6 @@ pub fn body(v: &Value) -> (&'static str, &'static str, String) {
     ("", icons::WARNING, "has no movement yet".into())
 }
 
-/// Kasten für die Wege aus jedem Zustand
 pub const ANY: &str = "*any";
 
 pub fn graph(m: &Machine) -> Graph {
@@ -127,7 +118,6 @@ pub fn graph(m: &Machine) -> Graph {
     }
     Graph::new(nodes, edges)
 }
-/// Was an einer Bedingung nicht stimmt
 pub fn wrong(when: &str, params: &[(String, f64)]) -> Option<String> {
     for t in when.split(" and ").flat_map(|t| t.split(" or ")) {
         let t = t.trim().trim_start_matches("not ").trim();
@@ -137,7 +127,6 @@ pub fn wrong(when: &str, params: &[(String, f64)]) -> Option<String> {
             return Some("Something is missing here. For example: speed > 0.3 and grounded".into());
         }
         let known = KNOWN.iter().any(|k| k.0 == name) || params.iter().any(|p| p.0 == name);
-        // Neuere Zahlen der Engine, die nicht jede Fassung kennt
         if !known && !["up", "slope", "aim_side", "aim_up"].contains(&name) {
             return Some(format!("There is no number called {name}. Add it below, under Own numbers"));
         }

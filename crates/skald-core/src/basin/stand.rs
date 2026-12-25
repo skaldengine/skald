@@ -1,11 +1,8 @@
-//! Was Skripte an Gewässern ändern: Stand und Stärke der Dünung. Seen und Flüsse einer Landschaft liegen in der Welt nur
-//! um die Kamera, ihr Stand gilt aber überall und bleibt, auch wenn gerade niemand hinsieht.
 use super::{Pool, Pools, Surface};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 use skald_render::{SeaKept, WaterDesc};
 
-/// Stand eines Gewässers, sein Ziel und wie schnell er dorthin steigt, dasselbe für die Dünung
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Stand {
     lift: f32,
@@ -15,12 +12,10 @@ pub(super) struct Stand {
     gain: f32,
 }
 impl Stand {
-    /// Wie die Szene es hingestellt hat
     pub fn is_first(&self) -> bool {
         self.lift == 0.0 && self.goal == 0.0 && self.rouse.0 == 1.0 && self.gain == 1.0
     }
 }
-/// Alle Stände, zum Zurückspulen
 pub struct Kept {
     all: Vec<Stand>,
     clock: f32,
@@ -37,19 +32,15 @@ impl Pool {
             w.gain = s.gain;
         }
     }
-    /// Soll sein Stand Zelle für Zelle gerechnet werden?
     pub fn is_computed(&self) -> bool {
         self.desc.sim.is_some()
     }
-    /// Seinen Stand übernehmen
     pub(super) fn resume(&mut self, o: &Self) {
         self.put(&o.stand());
     }
-    /// Dasselbe Gewässer einer Landschaft, nur um eine andere Kamera gelegt
     pub(super) fn follows(&self, d: &WaterDesc) -> bool {
         d.land && self.desc.land && !d.name.is_empty() && self.desc.name == d.name
     }
-    /// Ein Bild näher an das, was ein Skript wollte
     fn rise(&mut self, dt: f32) {
         self.lift += (self.goal - self.lift).clamp(-self.pace * dt, self.pace * dt);
         if let Some(s) = &mut self.swell {
@@ -63,7 +54,6 @@ impl Pool {
     }
 }
 impl Pools {
-    /// Alle Gewässer einer Landschaft, in ihrer Reihenfolge. Was es schon gab, behält seinen Stand
     pub fn settle<'a>(&mut self, all: impl Iterator<Item = &'a WaterDesc>) {
         let old = std::mem::take(&mut self.land);
         for d in all {
@@ -78,7 +68,6 @@ impl Pools {
         self.find_sea();
         self.tell();
     }
-    /// Jedes Gewässer einmal, wo immer die Kamera ist
     pub(super) fn own(&self) -> impl Iterator<Item = &Pool> {
         self.land.iter().chain(self.list.iter().filter(|p| !p.copy))
     }
@@ -86,7 +75,6 @@ impl Pools {
         self.land.iter_mut().chain(self.list.iter_mut().filter(|p| !p.copy))
     }
     pub fn find(&mut self, name: &str) -> Option<&mut Pool> {
-        // Das der Szene zuerst, falls eines der Landschaft genauso heißt
         match self.list.iter().position(|p| !p.desc.land && p.desc.name == name) {
             Some(k) => Some(&mut self.list[k]),
             None => self.own_mut().find(|p| p.desc.name == name),
@@ -95,16 +83,12 @@ impl Pools {
     pub fn names(&self) -> Vec<&str> {
         self.own().map(|p| p.name()).filter(|n| !n.is_empty()).collect()
     }
-    /// Name des Gewässers `k` der Landschaft
     pub fn land_name(&self, k: usize) -> &str {
         self.land.get(k).map_or("", |p| p.name())
     }
-    /// Bewegt sich hier irgendein Wasser von selbst? Für alle Mitspieler dieselbe Antwort
     pub fn moving(&self) -> bool {
         self.own().any(|p| p.moves() || p.desc.land && p.is_computed())
     }
-    /// Gewässer `k` der Landschaft an dieser Stelle, wenn sie sein ruhiges Wasser als `w` kennt. Gerechnetes ist hier
-    /// flach: Das gibt es nur um die Kamera
     pub fn over(&self, k: usize, p: Vec2, w: Surface) -> Surface {
         match self.land.get(k) {
             Some(q) if (q.swell.is_some() || q.is_sea()) && q.desc.path.is_empty() && !q.is_computed() => {
@@ -114,7 +98,6 @@ impl Pools {
             None => w,
         }
     }
-    /// Ein Bild weiter
     pub(super) fn rise(&mut self, dt: f32, time: f32) {
         self.own_mut().for_each(|p| p.rise(dt));
         let air = self.air.unwrap_or_default();
@@ -122,7 +105,6 @@ impl Pools {
         self.clock = time;
         self.tell();
     }
-    /// Was um die Kamera liegt, steht so wie dasselbe Gewässer in der Landschaft
     pub(super) fn tell(&mut self) {
         let time = self.clock;
         self.sea.iter_mut().for_each(|o| o.sea.at_time(time));

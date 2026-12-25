@@ -198,7 +198,7 @@ on("died", function(ev)
         core.visible = false
         cam:shake(1)
         audio:play("boom", { vol = 0.9 })
-        fx:burst({ kind = "funke", pos = core.pos, count = 300, vel = UP * 3, spread = 9, size = 0.04, life = 1.6,
+        fx:burst({ kind = "sparks", pos = core.pos, count = 300, vel = UP * 3, spread = 9, size = 0.04, life = 1.6,
             gravity = 6, color = { 9, 4, 1, 1 } })
         game:go("over", false)
         return

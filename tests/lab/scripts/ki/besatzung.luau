@@ -56,7 +56,7 @@ local function wache(name, art, p, yaw, o)
 end
 local function schuetze(name, p, yaw, o)
     local e = figur(name, "ki_bogen", p, yaw, GRUEN)
-    dazu(e, "ki_bogen", "hand_links", v3(0, 0, 0))
+    dazu(e, "ki_bogen", "hand_left", v3(0, 0, 0))
     dazu(e, "ki_koecher", "chest", v3(0.12, 0.05, 0.20), v3(0, 0, -22))
     o.team, o.hp, o.poise, o.squad = "fort", 40, 18, "wache"
     o.arrow, o.bow, o.post, o.yaw, o.stay = "ki_pfeil", BOGEN, p, yaw, true
@@ -122,7 +122,7 @@ end)
 function M.attackers()
     local n = 0
     for _, me in M.all do
-        if me.f and me.f.state == "angriff" and not me.f.free then n += 1 end
+        if me.f and me.f.state == "attack" and not me.f.free then n += 1 end
     end
     return n
 end

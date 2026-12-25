@@ -1,5 +1,3 @@
-//! Sammelt die Arten von Spielen: Jeder Ordner in `games/` mit einer `kind.toml` ist eine. Wer eine neue Art anlegt,
-//! muss sie nirgends eintragen.
 use std::{env, fmt::Write, fs, io, path::Path};
 
 fn files(dir: &Path, at: &str, out: &mut Vec<String>) -> io::Result<()> {

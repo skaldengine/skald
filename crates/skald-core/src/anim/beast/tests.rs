@@ -1,4 +1,3 @@
-//! Laufproben: Tiere mit zwei bis acht Beinen über ebenen und buckligen Boden, gemessen an ihren Knochen.
 use super::{BeastDesc, Tree, desc::Kind};
 use crate::anim::{Animator, Clip, Input, Rig};
 use glam::{Quat, Vec3};
@@ -14,7 +13,6 @@ pub fn bones(v: &List) -> Vec<Bone> {
     let at = |p: i32| if p >= 0 { v[p as usize].2 } else { Vec3::ZERO };
     v.iter().map(|(n, p, x)| Bone { name: n.clone(), parent: *p, pos: *x - at(*p), rot: Quat::IDENTITY }).collect()
 }
-/// Vierbeiner, Widerrist bei `h`
 pub fn four(h: f32) -> List {
     let mut v = vec![];
     let up = |p: [f32; 3]| p.map(|x| x * h);
@@ -45,7 +43,6 @@ pub fn four(h: f32) -> List {
     }
     v
 }
-/// Käfer und Spinnen: `rows` Beinpaare rund um den Leib
 fn bug(rows: usize) -> List {
     let mut v = vec![];
     add(&mut v, "root", "", [0.0; 3]);
@@ -86,7 +83,6 @@ fn animator(v: &List, kind: Kind) -> Animator {
     let desc = BeastDesc { kind, ..BeastDesc::default() };
     Animator::new(Arc::new(Rig::beast(&bones(v), &desc, &[]).unwrap()), Arc::new(Clip::empty()))
 }
-/// Hügel, damit die Beine etwas zu tun haben
 fn hills(x: f32, z: f32) -> (f32, Vec3) {
     let y = 0.12 * (x * 1.3).sin() + 0.10 * (z * 1.7).cos();
     (y, Vec3::new(-0.156 * (x * 1.3).cos(), 1.0, 0.17 * (z * 1.7).sin()).normalize())
@@ -95,22 +91,15 @@ fn flat(_: f32, _: f32) -> (f32, Vec3) {
     (0.0, Vec3::Y)
 }
 
-/// Was ein Lauf ergab, Längen in Hüfthöhen
 #[derive(Debug, Default)]
 struct Run {
-    /// Weiteste Strecke, die eine Zehenspitze während eines Stands rutscht
     slide: f32,
-    /// Tiefster Punkt einer Zehenspitze unter dem Boden
     sink: f32,
-    /// Bild und Bein, wo es am weitesten rutscht, Bild und Knochen beim größten Sprung
     whom: [(usize, usize); 2],
-    /// Größter Sprung eines Knochens zwischen zwei Bildern über das Körpertempo hinaus, je Sekunde
     jerk: f32,
     steps: usize,
-    /// Wenigste und meiste Füße am Boden in der zweiten Hälfte
     down: [usize; 2],
     pace: &'static str,
-    /// Höhe der Brust: kleinste und größte
     chest: [f32; 2],
 }
 fn run(a: &mut Animator, secs: f32, ground: fn(f32, f32) -> (f32, Vec3), go: impl Fn(f32) -> (f32, f32)) -> Run {
@@ -179,7 +168,6 @@ fn roles_are_found_without_help() {
     assert_eq!((spine.as_str(), neck.as_str()), ("pelvis loin ribs withers", "neck1 neck2"));
     assert_eq!((tail.as_str(), head.as_deref()), ("tail_0 tail_1 tail_2 tail_3 tail_4", Some("head")));
     assert_eq!((f.ears.len(), f.jaw.is_some()), (2, true));
-    // Nichtssagende Namen: die Form reicht
     let mut plain = four(1.0);
     plain.iter_mut().enumerate().for_each(|(k, b)| b.0 = format!("bone{k}"));
     let (g, ..) = find(&plain);
@@ -224,7 +212,6 @@ fn paces_follow_the_speed() {
         seen.push(run(&mut a, 3.0, flat, |_| (v, 0.0)).pace);
     }
     assert_eq!(seen, ["stand", "walk", "amble", "trot", "canter", "gallop"]);
-    // Beschleunigen, wenden, anhalten: nie rutscht etwas, nie reißt etwas
     for kind in [Kind::Dog, Kind::Horse, Kind::Cat] {
         let mut a = animator(&four(0.9), kind);
         let r = run(&mut a, 16.0, hills, |t| {

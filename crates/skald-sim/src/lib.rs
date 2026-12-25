@@ -1,7 +1,3 @@
-//! Simulationen: Tausende, die von selbst handeln. Kein Objekt je Ding, sondern Tabellen mit Spalten, über die Regeln
-//! und feste Systeme auf allen Kernen rechnen. Gleiche Saat und gleiche Befehle ergeben immer dasselbe.
-//!
-//! Weiß nichts von Bildern, Skripten und Szenen. Beschreibung für Benutzer: docs/en/simulation.md
 pub mod chance;
 mod clock;
 mod deed;

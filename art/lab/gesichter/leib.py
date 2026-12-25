@@ -1,9 +1,5 @@
-"""Körper des Mönchs unter der Kutte, nur als Hindernis für den Stoff. Engine-Koordinaten in Metern, vorn ist −z.
-Die Hände stecken vor dem Bauch in den Ärmeln."""
-
 import numpy as np
 
-# Vom Kopf in Zentimetern (kopf.py) auf den Körper
 HOEHE = 1.609
 
 
@@ -42,8 +38,7 @@ def weich_min(a, b, k):
 
 
 def koerper(P):
-    """Abstand zur Haut"""
-    F = np.array([1, 1, 1.35])  # Rumpf flacher als breit
+    F = np.array([1, 1, 1.35])
     d = kapsel(P * F, (0, 0.98, 0), (0, 1.30, 0.01), 0.155, 0.165)
     d = weich_min(d, kapsel(P * F, (0, 1.30, 0.015), (0, 1.385, 0.03), 0.16, 0.115), 0.05)
     for m in (-1, 1):

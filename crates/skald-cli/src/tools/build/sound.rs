@@ -1,5 +1,3 @@
-//! Klänge für das fertige Spiel packen: Aus WAV und FLAC wird Opus, etwa ein Zehntel so groß. Fertiges bleibt im Cache
-//! und wird am Inhalt wiedererkannt.
 use anyhow::{Context, Result};
 use rayon::prelude::*;
 use skald_core::{assets::Assets, audio::book::Book, files::list};
@@ -10,16 +8,18 @@ use std::{
     slice::from_ref,
 };
 
-/// Datei und ihr Name im Paket
 pub fn cook(a: &Assets) -> Result<Vec<(PathBuf, String)>> {
     let to = a.cook.cooked.join("opus");
     std::fs::create_dir_all(&to).with_context(|| format!("The folder {} cannot be created", to.display()))?;
     let bits = Book::load(a)?.master.quality.clamp(16, 256) * 1000;
-    // In derselben Reihenfolge wie beim Entwickeln, siehe `Assets::sounds`
-    let dirs = [a.cook.game.as_path()].into_iter().chain(a.packs.dirs()).chain([a.cook.art.as_path()]);
-    first(dirs.map(|d| list(d.join("sounds")))).par_iter().filter(|p| known(p)).map(|p| pack(p, &to, bits)).collect()
+    let [game, art] = [&a.cook.game, &a.cook.art].map(|d| list(d.join("sounds")));
+    let packs = a.packs.list.iter().map(|p| p.list("sounds"));
+    first([game].into_iter().chain(packs).chain([art]))
+        .par_iter()
+        .filter(|p| known(p))
+        .map(|p| pack(p, &to, bits))
+        .collect()
 }
-/// Gibt es einen Klang in mehreren Ordnern, zählt der erste mit allen seinen Fassungen
 fn first(dirs: impl Iterator<Item = Vec<PathBuf>>) -> Vec<PathBuf> {
     let (mut seen, mut all) = (BTreeSet::new(), vec![]);
     for mut files in dirs {
@@ -50,7 +50,6 @@ fn pack(p: &Path, to: &Path, bits: u32) -> Result<(PathBuf, String)> {
     }
     Ok((out, format!("{stem}.opus")))
 }
-/// Fingerabdruck von Inhalt und Güte (FNV-1a)
 fn print(b: &[u8], bits: u32) -> u64 {
     let mix = |h: u64, x: &u8| (h ^ *x as u64).wrapping_mul(0x100_0000_01b3);
     bits.to_le_bytes().iter().chain(b).fold(0xcbf2_9ce4_8422_2325, mix)

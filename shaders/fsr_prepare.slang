@@ -1,5 +1,5 @@
-// FSR 3.1: vorderste Tiefe und deren Bewegung je Nachbarschaft, und wo die Dinge im letzten Bild lagen.
-// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, siehe fsr_types.slang
+// AMD FidelityFX Super Resolution 3.1.4, translated to Slang for Skald.
+// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, see docs/licences/fidelityfx.txt
 #pragma once
 #include "fsr_types.slang"
 
@@ -7,7 +7,6 @@
 #define MOTION T2[pc.src[1]]
 #define COLOR T2[pc.src[2]]
 
-/// Tiefe dorthin schreiben, wo der Punkt im letzten Bild lag
 void splat(int2 px, float z, float2 mv) {
     mv = steady(mv, meters(z));
     Four b = four((float2(px) + .5) / render() + mv, render());
@@ -18,10 +17,8 @@ void splat(int2 px, float z, float2 mv) {
     }
 }
 
-/// Tiefen der Kachel und ihres Rands, einmal für alle gelesen
 groupshared float DEPTHS[RIM * RIM];
 
-/// Ausgaben: vorderste Tiefe, ihre Bewegung, hinterste Entfernung, Helligkeit
 [shader("compute")] [numthreads(8, 8, 1)]
 void fsr_prepare(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 own: SV_GroupThreadID,
     uint index: SV_GroupIndex) {
@@ -56,7 +53,6 @@ void fsr_prepare(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 ow
     RW[pc.dst[3]][px] = lum(max(COLOR.Load(int3(px, 0)).rgb, 0));
 }
 
-/// Hinterste Entfernung in halber Größe
 [shader("compute")] [numthreads(8, 8, 1)]
 void fsr_far(uint3 id: SV_DispatchThreadID) {
     int2 px = int2(id.xy), size = int2(render());

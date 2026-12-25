@@ -1,33 +1,24 @@
-//! Eine Bewegung mitschreiben und die Augenblicke heraussuchen, auf die es ankommt.
 use glam::Vec3;
 use skald_core::world::{Entity, World};
 
-/// Ein Bild der Bewegung, 1/60 s
 #[derive(Clone, Default, Debug)]
 pub struct Beat {
     pub t: f32,
-    /// Weg der Figur über dem Boden, m/s
     pub speed: f32,
-    /// Mittleres Tempo der Gelenke gegenüber dem Körper, m/s
     pub motion: f32,
-    /// Fuß am Boden, in der Reihenfolge von `Track::feet`
     pub feet: [bool; 4],
     pub clip: String,
     pub striking: bool,
     pub air: bool,
-    /// Zeit angehalten, weil etwas getroffen hat
     pub hit: bool,
 }
 #[derive(Default)]
 pub struct Track {
     pub beats: Vec<Beat>,
     last: Option<(Vec3, Vec<Vec3>)>,
-    /// Wie die Füße heißen: zwei bei Menschen, bis zu vier bei Tieren
     pub feet: Vec<&'static str>,
-    /// Ruhehöhe der Füße
     rest: [f32; 2],
 }
-/// Ein gewählter Augenblick und warum
 #[derive(Clone, Debug, PartialEq)]
 pub struct Moment {
     pub frame: u32,
@@ -66,7 +57,6 @@ impl Track {
         self.last = Some((e.pos, joints));
         self.beats.push(b);
     }
-    /// Höchstens `n` Augenblicke, der Reihe nach. Ereignisse zuerst, dann Wendepunkte der Bewegung.
     pub fn moments(&self, n: usize) -> Vec<Moment> {
         let b = &self.beats;
         let mut all: Vec<(f32, Moment)> = vec![];
@@ -100,10 +90,8 @@ impl Track {
         self.turns(&mut all);
         choose(all, n, b.len())
     }
-    /// Schnellste und ruhigste Stellen: Schwung und Haltung einer Bewegung
     fn turns(&self, all: &mut Vec<(f32, Moment)>) {
         const REACH: usize = 6;
-        // Drei Bilder gemittelt, sonst zählt jedes Zittern
         let m: Vec<f32> = self.beats.windows(3).map(|w| w.iter().map(|b| b.motion).sum::<f32>() / 3.0).collect();
         let top = m.iter().copied().fold(0.0, f32::max);
         for i in REACH..m.len().saturating_sub(REACH) {
@@ -126,7 +114,6 @@ fn paw(row: usize, right: bool) -> &'static str {
         (_, true) => "back right",
     }
 }
-/// Wichtigste zuerst nehmen, zu nahe beieinander liegende verschmelzen, dann nach der Zeit ordnen
 fn choose(mut all: Vec<(f32, Moment)>, n: usize, frames: usize) -> Vec<Moment> {
     let gap = (frames / (n.max(1) * 3)).clamp(2, 12) as u32;
     all.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.frame.cmp(&b.1.frame)));

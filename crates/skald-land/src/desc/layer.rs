@@ -1,4 +1,3 @@
-//! `[[layer]]`: eine Schicht der Form. Jede Art benutzt einen Teil der Schlüssel, die anderen meldet `LayerDesc::check`.
 use super::{
     Where,
     rows::{Columns, parse},
@@ -29,11 +28,9 @@ pub enum LayerKind {
     Strokes,
 }
 impl LayerKind {
-    /// Richtet sich nach dem Gefälle der Schichten davor
     pub fn leans(self) -> bool {
         self == Self::Crags
     }
-    /// Braucht das ganze Land auf einmal und rechnet deshalb auf dem Raster
     pub fn whole(self) -> bool {
         matches!(self, Self::Erosion | Self::Slump | Self::Smooth | Self::River | Self::Lake)
     }
@@ -57,7 +54,6 @@ pub enum StrokeMode {
     Paint,
     Plants,
 }
-/// Eine Zahl oder zwei
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum Span {
@@ -93,7 +89,6 @@ pub struct LayerDesc {
     pub octaves: Option<u32>,
     pub rough: Option<f32>,
     pub sharp: Option<f32>,
-    /// Wie oft eine Stufe aussetzt
     pub broken: Option<f32>,
     pub warp: Option<f32>,
     pub at: Option<[f32; 2]>,
@@ -113,23 +108,17 @@ pub struct LayerDesc {
     pub rock: Option<f32>,
     pub fine: Option<f32>,
     pub angle: Option<f32>,
-    /// Fluss
     pub from: Option<[f32; 2]>,
     pub to: Option<[f32; 2]>,
     #[serde(default)]
     pub via: Vec<[f32; 2]>,
     pub valley: Option<f32>,
     pub wind: Option<f32>,
-    /// Wie sehr er auf steilen Strecken in Stufen und Becken zerfällt
     pub steps: Option<f32>,
-    /// See
     pub level: Option<f32>,
-    /// Schlüssel für das `[[water]]`, das entsteht. Diese Kiste kennt sie nicht
     pub water: Option<toml::Table>,
-    /// Wie ein Fluss klingt
     #[serde(default)]
     pub sound: String,
-    /// Pinsel
     #[serde(default)]
     pub mode: StrokeMode,
     #[serde(default)]
@@ -140,7 +129,6 @@ pub struct LayerDesc {
 fn one() -> f32 {
     1.0
 }
-/// Ein Pinselstrich: Ort, Radius, Stärke, Zielhöhe
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stroke {
     pub x: f32,
@@ -195,14 +183,12 @@ impl LayerDesc {
             kinds: vec![],
         }
     }
-    /// Höhe, wo die Art nur eine kennt
     pub fn tall(&self, or: f32) -> f32 {
         self.height.map_or(or, |h| h.both()[1])
     }
     pub fn wide(&self, or: f32) -> f32 {
         self.width.map_or(or, |w| w.both()[0])
     }
-    /// Punkte aus `rows` für Täler und Klippen
     pub fn line(&self) -> Result<Vec<[f32; 2]>> {
         let r = parse(&self.rows, "x z", &Columns { known: &["x", "z"], least: 2 })?;
         ensure!(r.len() >= 2, "needs at least two rows");

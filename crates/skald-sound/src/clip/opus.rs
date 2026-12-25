@@ -1,13 +1,9 @@
-//! Ogg Opus: packen beim Ausliefern, entpacken beim Spielen. Bei 96 kbit/s hört man keinen Unterschied zum Original.
-//! Die Bibliothek ist libopus, nach Rust übersetzt (BSD-3-Clause).
 use crate::RATE;
 use anyhow::{Context, Result, ensure};
 use ogg::writing::PacketWriteEndInfo as End;
 use unsafe_libopus as lib;
 
-/// 20 ms
 const FRAME: usize = 960;
-/// So viele Pakete vor der gewünschten Stelle entpacken, bis der Entpacker eingeschwungen ist
 const ROLL: usize = 4;
 
 const AUDIO: i32 = 2049;
@@ -16,10 +12,9 @@ const SET_COMPLEXITY: i32 = 4010;
 const GET_LOOKAHEAD: i32 = 4027;
 const RESET: i32 = 4028;
 
-/// `x` in 48 kHz. `rate`: Bits je Sekunde
 pub fn encode(x: &[[f32; 2]], channels: usize, rate: i32) -> Result<Vec<u8>> {
     let mut err = 0;
-    // SAFETY: Aufrufe wie in der Anleitung von libopus, alle Puffer sind groß genug
+    #[allow(unsafe_code, reason = "called as the manual of libopus says, every buffer is large enough")]
     let e = unsafe { lib::opus_encoder_create(RATE as i32, channels as i32, AUDIO, &mut err) };
     ensure!(err == 0 && !e.is_null(), "the Opus encoder did not start ({err})");
     let mut skip = 0i32;
@@ -52,7 +47,6 @@ pub fn encode(x: &[[f32; 2]], channels: usize, rate: i32) -> Result<Vec<u8>> {
             anyhow::bail!("Opus could not encode ({n})");
         }
         let last = k + 1 == packets;
-        // Die letzte Angabe sagt, wo der Klang wirklich endet
         let pos = if last { x.len() + skip } else { (k + 1) * FRAME };
         let end = if last { End::EndStream } else { End::NormalPacket };
         w.write_packet(out[..n as usize].to_vec(), 1, end, pos as u64)?;
@@ -61,7 +55,6 @@ pub fn encode(x: &[[f32; 2]], channels: usize, rate: i32) -> Result<Vec<u8>> {
     Ok(w.into_inner())
 }
 
-/// Alle Pakete einer Datei
 pub struct Index {
     pub channels: usize,
     pub frames: usize,
@@ -83,17 +76,14 @@ pub fn index(b: &[u8]) -> Result<Index> {
     Ok(Index { channels, frames: end.saturating_sub(skip), skip, packets })
 }
 
-/// Entpacker mit seiner Stelle in der Datei
 pub struct Decoder {
     d: *mut lib::OpusDecoder,
     channels: usize,
     packet: usize,
-    /// So viel vom nächsten Entpackten gehört noch nicht dazu
     drop: usize,
-    /// Nächste Stelle, die herauskommt
     at: usize,
 }
-// SAFETY: Der Zeiger gehört nur diesem Entpacker
+#[allow(unsafe_code, reason = "nobody else has this pointer")]
 unsafe impl Send for Decoder {}
 impl Drop for Decoder {
     fn drop(&mut self) {
@@ -114,7 +104,6 @@ impl Decoder {
         self.at = frame;
         unsafe { lib::opus_decoder_ctl!(self.d, RESET,) };
     }
-    /// Ein Paket weiter. `false` am Ende
     pub fn more(&mut self, i: &Index, out: &mut Vec<[f32; 2]>) -> Result<bool> {
         let Some(p) = i.packets.get(self.packet).filter(|_| self.at < i.frames) else { return Ok(false) };
         self.packet += 1;

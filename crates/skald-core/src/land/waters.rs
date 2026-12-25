@@ -1,5 +1,3 @@
-//! Flüsse, Seen und Meer eines Landes als `[[water]]`. Das ganze Land voll Wasser fasst keine Karte: In der Welt steht
-//! immer nur, was um die Kamera liegt, weiter weg malt der Boden es auf.
 use crate::basin::{Surface, apart};
 use anyhow::{Context, Result};
 use glam::{Vec2, Vec3, Vec3Swizzles};
@@ -7,18 +5,13 @@ use skald_land::{Land, Line};
 use skald_render::{Shore, WaterDesc};
 use std::sync::Arc;
 
-/// So weit ab der Mitte reicht echtes Wasser
 pub const REACH: f32 = 500.0;
-/// Ein Punkt des Laufs je so vielen Metern, in Stromschnellen mehr
 const CALM: f32 = 6.0;
-/// Ab diesem Gefälle zählt jeder Meter
 const RAPID: f32 = 0.2;
-/// Steiler fällt Wasser, dort trägt es nichts
 const FALL: f32 = 0.75;
 
 pub struct Waters {
     lakes: Vec<WaterDesc>,
-    /// Jeder mit dem Fortschritt seines Musters je Punkt
     rivers: Vec<(WaterDesc, Vec<f32>)>,
     sea: Option<WaterDesc>,
 }
@@ -30,8 +23,6 @@ fn read(t: Option<&toml::Table>, name: &str) -> Result<WaterDesc> {
     (d.name, d.land) = (name.into(), true);
     Ok(d)
 }
-/// Punkte des Laufs: weit auseinander, wo er ruhig fließt. Dicht auch einen Meter vor und hinter jeder Stufe, sonst
-/// rundet die Kurve dazwischen ihre Kante ab
 fn course(l: &Line) -> Vec<[f32; 4]> {
     let mut out: Vec<[f32; 4]> = vec![];
     let mut last = f32::MIN;
@@ -87,8 +78,6 @@ impl Waters {
     pub fn any(&self) -> bool {
         !self.lakes.is_empty() || !self.rivers.is_empty() || self.sea.is_some()
     }
-    /// Fluss oder See an dieser Stelle, wie das Land sie kennt: auch weit weg von jeder Kamera. Von mehreren der, der
-    /// zur Höhe von `p` gehört, dazu seine Stelle in [`Self::every`]. Das Meer fehlt, es reicht in der Welt überallhin
     pub fn at(&self, land: &Land, p: Vec3) -> Option<(Surface, usize)> {
         let at = p.xz();
         let still = |y: f32, flow: Vec3| Surface { y, depth: f32::MAX, flow, normal: Vec3::Y };
@@ -107,7 +96,6 @@ impl Waters {
         let far = |w: &(Surface, usize)| apart(w.0.y, p.y);
         lake.into_iter().chain(rivers).min_by(|a, b| far(a).total_cmp(&far(b)))
     }
-    /// Alles Wasser um diese Stellen, jedes nur einmal: Beim geteilten Bildschirm sind es mehrere Kameras
     pub fn near(&self, eyes: &[Vec2]) -> Vec<WaterDesc> {
         let mut out = vec![];
         for d in &self.lakes {

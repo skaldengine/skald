@@ -2,7 +2,7 @@
 
 Skald is a game engine whose games are text files. You are in the repository of the engine. A game needs none of this: `skald new` works in any folder and writes a short `AGENTS.md` for the game (`crates/skald-cli/template/AGENTS.md`). Keep that one short and free of anything about the repository.
 
-A game is a folder with a `game.toml`. The one in this repository is `tests/lab/`, new ones go to `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
+A game is a folder with a `game.toml`. The one in this repository is `tests/lab/`, new ones go to `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, and so is the code. It has no comments.
 
 ## Build
 
@@ -65,6 +65,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | let a house come down | `skald break house`, `skald recipe einsturz`, `skald docs buildings` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
+| find, add and update a package | `skald package search racing`, `skald package add racing`, `skald package why cars`, `skald docs packages` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
 | render a film | `skald film --to 10 -o cache/film.mp4` |
 | take a picture without dev mode | `skald shot --scene start --cam 0,2,6 --target 0,1,0 -o out.png` |
@@ -78,6 +79,7 @@ skald check       # all files, all scenes for 3 seconds, no GPU
 skald test        # bots play the game, no GPU
 skald compare     # fixed views against reference pictures
 scripts/check_shaders.sh   # after shader changes
+python scripts/compare_shaders.py  # after moving shader code: does it still compile to the same?
 cargo fmt --all            # after Rust changes
 python scripts/check_size.py  # no file over 300 lines
 python scripts/check_guides.py  # after changes to a guide in docs/en or a kind of game: does what the guides say, no GPU
@@ -114,12 +116,13 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files and `kind.toml`, `src/models`, `src/textures`, `src/art` the generators) and `skald import` |
 | `crates/skald-tones/` | Sounds and music from rules, without the engine: `skald sound new`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`, pieces are in `src/song/`. `docs/en/making-sounds.md` |
 | `crates/skald-read/` | Files of other programs: glTF, FBX, USD, OBJ, pictures. Everything comes out as `gltf::Doc`, `skald import` and *Import models* in the editor (`skald-editor/src/import/`) do the rest |
-| `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
 | `crates/skald-render/src/frame/draw/` | The frame, pass by pass. What comes before is in `frame/prepare.rs` |
 | `crates/skald-render/src/paper/`, `crates/skald-render/tests/frames/` | Runs the renderer without a card and compares the list of its commands, *The list of a frame* in `docs/en/architecture.md` |
+| `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`, all commands in `table.rs`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
 | `crates/skald-draw/`, `crates/skald-gpu/src/steps/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machine that carries them out. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |
+| `docs/en/internals/` | Why the code is the way it is: bugs of drivers, measured values, failed attempts, usage of the scripts. Read the page of an area before you change it, and write there what you found out. Not part of `skald docs` |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
 
@@ -145,4 +148,4 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 - Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
 - The modules in `crates/skald-core/lua/` are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment the dev mode reads them from there and reloads them while running.
-- German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `staub`, `glut`, `brocken`, `funke` (particles). Glossary in `docs/en/getting-started.md`.
+- A game from before 0.3.0 uses German words such as `ease = "weich"`. `docs/en/changed-names.md` has the new ones.

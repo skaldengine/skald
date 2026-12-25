@@ -1,5 +1,3 @@
-"""Glaslaterne, Wandlaterne, Handlaterne"""
-
 import numpy as np
 
 from sdf import V, box, noise, seg, smax

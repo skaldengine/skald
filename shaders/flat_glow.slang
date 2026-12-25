@@ -1,14 +1,10 @@
-// Leuchtendes beleuchtet seine Umgebung: Kristalle, Glut und angestrahlte Wände werfen Licht um Ecken, und Ecken
-// bleiben dunkel. Dazu läuft das Licht in Stufen: nahe Strahlen dicht und kurz, ferne wenige und lang.
 #include "flat_types.slang"
 
 struct Push {
     Flat* f;
-    /// Leuchtendes mit seinen Verkleinerungen, die nächste Stufe, das Ergebnis dieser
     uint emit, far, dst, level;
     uint3 out_rw;
     uint last;
-    /// Größe des Leuchtbilds, Punkte je Meter
     float2 size;
     float per;
     uint near;
@@ -17,10 +13,8 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
-/// Länge der ersten Strahlen in Punkten des Leuchtbilds
 static const float BASE = 1.5;
 
-/// Dichte: was fest ist, verdeckt ganz. Leuchtendes dazwischen strahlt auf jedem Meter etwas ab
 [shader("compute")] [numthreads(8, 8, 1)]
 void pack(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -41,7 +35,6 @@ float2 way(uint d, uint n) {
     float a = (d + .5) / n * 2 * PI;
     return float2(cos(a), sin(a));
 }
-/// Ein Stück Strahl. a: so viel kommt am Ende noch durch
 float4 march(float2 from, float2 dir, float len, uint mip) {
     float step = exp2(mip), t = 0;
     float4 o = float4(0, 0, 0, 1);
@@ -50,7 +43,6 @@ float4 march(float2 from, float2 dir, float len, uint mip) {
         if (any(p < 0) || any(p >= pc.size)) break;
         float4 e = T2[pc.emit].SampleLevel(S_LINEAR, p / pc.size, mip);
         float through = e.a >= .99 ? 0 : pow(1 - e.a, step);
-        // Festes strahlt von seiner Oberfläche ab, Leuchtendes in der Luft über seine Dicke
         float3 light = e.rgb * lerp(step / pc.per * 2.5, 1, e.a);
         o.rgb += o.a * light;
         o.a *= through;
@@ -58,7 +50,6 @@ float4 march(float2 from, float2 dir, float len, uint mip) {
     }
     return o;
 }
-/// Eine Stufe: Jede Richtung hat ihr eigenes kleines Bild
 [shader("compute")] [numthreads(8, 8, 1)]
 void cascade(uint3 id: SV_DispatchThreadID) {
     uint n = pc.level, side = 2u << n, dirs = side * side;
@@ -71,7 +62,6 @@ void cascade(uint3 id: SV_DispatchThreadID) {
     float4 o = march(at + dir * a, dir, b - a, n);
     float open = o.a;
     if (n < pc.last && o.a > .01) {
-        // Vier feinere Richtungen der nächsten Stufe, zwischen ihren Stellen gemittelt
         uint side2 = side * 2;
         float2 grid2 = ceil(pc.size / (2u << n)), whole = grid2 * side2;
         float2 q = clamp(at / (2u << n), .5, grid2 - .5);
@@ -97,7 +87,6 @@ Sum gather(float2 p) {
     for (uint d = 0; d < 4; d++) {
         float2 dir = way(d, 4), q = clamp(p, .5, grid - .5);
         float4 c = T2[pc.far].SampleLevel(S_LINEAR, (float2(d & 1, d >> 1) * grid + q) / pc.dst_size, 0);
-        // y zählt hier nach unten
         s.l0 += c / 4;
         s.lx += float4(c.rgb * dir.x, 0) / 4;
         s.ly -= float4(c.rgb * dir.y, 0) / 4;
@@ -106,7 +95,6 @@ Sum gather(float2 p) {
 }
 bool is_hard(float2 p) { return T2[pc.f->mask].SampleLevel(S_LINEAR, p / pc.size + pc.f->slide, 0).x > .5; }
 
-/// Licht je Stelle. In Festem gilt, was von draußen ein Stück weit hineinreicht
 [shader("compute")] [numthreads(8, 8, 1)]
 void collect(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -128,7 +116,6 @@ void collect(uint3 id: SV_DispatchThreadID) {
             s.ly += t.ly * w;
             n += 1;
         }
-        // Die halbe Umgebung frei, wie direkt an einer Kante: volles Licht
         float k = 1 / 3.0;
         s.l0 *= k; s.lx *= k; s.ly *= k;
         s.l0.a = min(s.l0.a, 1);
@@ -138,7 +125,6 @@ void collect(uint3 id: SV_DispatchThreadID) {
     RW[pc.out_rw.z][id.xy] = s.ly;
 }
 
-/// Zum Licht der Lampen dazu
 struct V { float4 pos: SV_Position; [[vk::location(0)]] float2 uv: UV; };
 [shader("vertex")]
 V add_vs(uint vi: SV_VertexID) {
@@ -159,7 +145,6 @@ L add_fs(V v) {
     float2 uv = v.uv - pc.f->slide;
     float4 c = T2[pc.out_rw.x].SampleLevel(S_LINEAR, uv, 0);
     o.l0 = float4(c.rgb * PI, 0);
-    // Wie offen es hier ist, steht im vierten Wert
     o.lx = float4(T2[pc.out_rw.y].SampleLevel(S_LINEAR, uv, 0).rgb * PI, c.a);
     o.ly = float4(T2[pc.out_rw.z].SampleLevel(S_LINEAR, uv, 0).rgb * PI, 0);
     return o;

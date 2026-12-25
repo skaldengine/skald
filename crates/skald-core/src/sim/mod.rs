@@ -1,5 +1,3 @@
-//! Eine Simulation in der Welt: laden, mit der Spielzeit laufen lassen, zeichnen, anklicken. Gerechnet wird in
-//! `skald-sim`, das von Bildern und Skripten nichts weiß.
 mod bridge;
 mod clear;
 mod colors;
@@ -38,35 +36,21 @@ pub struct Living {
     pub name: String,
     pub sim: Sim,
     looks: Looks,
-    /// Höhen der Brücken je Stück Straße
     bridges: bridge::Bridges,
-    /// Häuser und Brücken, gegen die Figuren laufen
     solid: solid::Solids,
-    /// Straßen und Höfe auf dem Boden
     paint: Option<paint::Paint>,
-    /// Schon einmal freigeräumt? Und welcher Bewuchs dabei da war
     cleared: (bool, Vec<u64>),
     colors: Option<Colors>,
-    /// Wofür die Farbkarte gilt und seit wann
     colored: (String, f32),
-    /// Was ein Skript auf den Boden zeichnet
     pub lines: Vec<PlanLine>,
-    /// Farbkarte, die gerade über dem Boden liegt
     pub show: Option<String>,
-    /// Ausgewählte Dinge: heller gezeichnet. Sortiert, siehe [`Living::mark`]
     marked: Vec<u64>,
-    /// Häuser, die man gerade setzen will: Art, Ort, Drehung, passt es?
     pub ghosts: Vec<Ghost>,
-    /// Und die Straßen dazu
     pub ghost_lines: Vec<PlanLine>,
     turn: smoke::Turn,
-    /// Wer sie im Netz mit ansieht, oder wem sie folgt
     pub(crate) share: share::Share,
-    /// Wer als Menge gezeichnet wird
     far: crowd::Far,
-    /// Die Teile einer Fabrik
     plant: factory::Plant,
-    /// Zeit, die das letzte Bild brauchte, in Schritten der Simulation
     pub moved: f32,
 }
 #[derive(Clone, Debug)]
@@ -76,18 +60,15 @@ pub struct Ghost {
     pub yaw: f32,
     pub ok: bool,
 }
-/// Eine Kennung für Skripte: Tabelle und Nummer in einer Zahl
 pub fn code(table: usize, id: Id) -> u64 {
     (table as u64) << 32 | id.0 as u64
 }
 pub fn decode(v: u64) -> (usize, Id) {
     ((v >> 32) as usize, Id(v as u32))
 }
-/// Was die Welt über den Boden weiß
 struct Soil {
     height: Option<Arc<Height>>,
     water: Arc<WaterSet>,
-    /// Das Wasser einer Landschaft liegt nur um die Kamera, eine Stadt braucht es überall
     country: Option<Arc<Country>>,
 }
 impl Soil {
@@ -105,14 +86,12 @@ impl Land for Soil {
         land.or_else(|| self.water.at(x, z).map(|w| w.y))
     }
 }
-/// Dateien einer Simulation, wie `skald_sim::SimDesc::read` sie haben will
 pub fn files(a: &Assets, name: &str) -> Result<Vec<(String, String)>> {
     let main = format!("sims/{name}.toml");
     ensure!(a.has(&main), "there is no simulation '{name}': {main} does not exist");
     let all = std::iter::once(main).chain(a.below(&format!("sims/{name}"), "toml"));
     all.map(|f| Ok((f.clone(), a.text(&f)?))).collect()
 }
-/// Materialien, die sie auf den Boden malt und mit denen sie ihre Leute einkleidet
 pub(crate) fn sim_materials(d: &SceneDesc, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<Vec<String>> {
     let Some(n) = &d.sim else { return Ok(vec![]) };
     let d = SimDesc::read(&files(a, n)?, &[])?;
@@ -130,7 +109,6 @@ pub(crate) fn sim_materials(d: &SceneDesc, a: &Assets, mats: &[(String, Material
 pub(crate) fn sim_models(d: &SceneDesc, a: &Assets) -> Result<Vec<String>> {
     d.sim.as_ref().map_or(Ok(vec![]), |n| models(a, n))
 }
-/// Boden der ersten Szene, in der diese Simulation läuft, sonst eine trockene Ebene. Für Läufe ohne Welt
 pub fn land(a: &Assets, name: &str) -> Result<Box<dyn Land>> {
     for s in a.list("scenes", "toml") {
         if SceneDesc::head(a, &s)?.sim.as_deref() != Some(name) {
@@ -146,7 +124,6 @@ pub fn land(a: &Assets, name: &str) -> Result<Box<dyn Land>> {
     }
     Ok(Box::new(Flat))
 }
-/// Welche Simulation gemeint ist, wenn keine genannt wird: die der Startszene, sonst die einzige
 pub fn usual(a: &Assets) -> Result<String> {
     if let Ok(SceneDesc { sim: Some(n), .. }) = SceneDesc::head(a, &a.info.start) {
         return Ok(n);
@@ -156,7 +133,6 @@ pub fn usual(a: &Assets) -> Result<String> {
     ensure!(all.len() == 1, "which simulation? {}", all.join(", "));
     Ok(all[0].clone())
 }
-/// Modelle, die eine Simulation zeichnet
 pub fn models(a: &Assets, name: &str) -> Result<Vec<String>> {
     let d = SimDesc::read(&files(a, name)?, &[])?;
     Ok(d.models().iter().flat_map(|m| look::poses(m, &|n| a.cook.has_mesh(n))).collect())
@@ -201,7 +177,6 @@ fn soil(w: &World) -> Soil {
     Soil::new(w.height.clone(), w.water.clone())
 }
 impl World {
-    /// Die Simulation der Szene aufbauen
     pub(crate) fn plan_sim(&mut self, a: &Assets) -> Result<()> {
         if let Some(mut old) = self.sim.take() {
             old.solid.clear(self);
@@ -210,7 +185,6 @@ impl World {
         let l = Living::new(a, self, &n).with_context(|| format!("simulation '{n}'"))?;
         self.enter_sim(a, l)
     }
-    /// Seine Häuser fest machen und es zur Simulation der Szene erklären
     fn enter_sim(&mut self, a: &Assets, mut l: Living) -> Result<()> {
         for m in l.walls() {
             if !self.phys.has_mesh(&m) {
@@ -223,12 +197,10 @@ impl World {
     }
 }
 impl Living {
-    /// Diese hervorheben, sonst niemanden
     pub fn mark(&mut self, mut ids: Vec<u64>) {
         ids.sort_unstable();
         self.marked = ids;
     }
-    /// Für jedes Ding in jedem Bild gefragt, auch wenn Tausende ausgewählt sind
     fn is_marked(&self, id: u64) -> bool {
         self.marked.binary_search(&id).is_ok()
     }
@@ -239,7 +211,6 @@ impl Living {
     }
 }
 impl Living {
-    /// Ort eines Dings, bei Leuten auf dem Weg genau
     pub fn pos(&self, w: &World, table: usize, row: usize) -> Vec3 {
         let t = &self.sim.stage.tables[table];
         let walker = self.sim.town.as_ref().filter(|_| table == skald_sim::town::col::PEOPLE);
@@ -249,7 +220,6 @@ impl Living {
         let at = at.or_else(wagon).unwrap_or_else(|| Vec2::new(t.f(0)[row], t.f(1)[row]));
         Vec3::new(at.x, w.ground(at.x, at.y), at.y)
     }
-    /// Übersicht öffnen: eine Schicht oder eine der festen
     pub fn overlay(&mut self, what: Option<String>) -> Result<()> {
         if let Some(n) = &what {
             let s = &self.sim.desc;

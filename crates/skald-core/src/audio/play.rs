@@ -1,4 +1,3 @@
-//! Klänge beginnen: Regeln nachschlagen, Fassung wählen, Zahl begrenzen.
 use super::{
     Audio, Bus,
     book::SoundRule,
@@ -14,16 +13,12 @@ use glam::Vec3;
 use skald_sound::{gain, mixer::Params, synth};
 use std::sync::Arc;
 
-/// Hörweite, wenn niemand etwas sagt, wie sie Skripte seit jeher kennen
 pub(super) const ONCE: f32 = 30.0;
 const LOOP: f32 = 20.0;
-/// Tiefer spielt der Mischer nichts ab. Ein Klang ohne Tempo käme nie zu seinem Ende
 pub(super) const SLOWEST: f32 = 0.05;
-/// Größe der Quelle nach ihrer Regel. Ohne jede wäre sie an ihrem Ort unendlich laut
 pub(super) fn span(size: Option<f32>) -> Option<f32> {
     size.map(|s| s.max(0.01))
 }
-/// Hörweite nach der Regel, wenn der Auftrag keine nennt
 pub(super) fn reach(owner: &Owner, r: &SoundRule, size: Option<f32>) -> f32 {
     let old = if *owner == Owner::Nobody { ONCE } else { LOOP };
     r.range.unwrap_or(size.map_or(old, |s| (s * 60.0).clamp(20.0, 600.0))).max(0.1)
@@ -33,14 +28,12 @@ pub(super) fn senseless(name: &str) -> String {
     format!("Sound '{name}' is left out: its volume, place or another value is not a number")
 }
 
-/// Fassungen eines Klangs in zufälliger Folge
 #[derive(Default)]
 pub(super) struct Bag {
     left: Vec<usize>,
     last: Option<usize>,
 }
 impl Bag {
-    /// Erst wenn alle dran waren, kommt eine wieder, und nie zweimal hintereinander dieselbe
     fn draw(&mut self, all: usize, r: &mut Rng) -> usize {
         self.left.retain(|k| *k < all);
         if self.left.is_empty() {
@@ -58,7 +51,6 @@ impl Bag {
     }
 }
 impl Audio {
-    /// Einmaliger Klang
     pub(super) fn play(&mut self, name: &str, how: &Ring, w: &World) {
         if !how.is_whole() {
             return self.tell(senseless(name));
@@ -66,7 +58,6 @@ impl Audio {
         let Some(mut i) = self.make(Owner::Nobody, name, how, w) else { return };
         i.level = how.vol.unwrap_or(1.0).max(0.0);
         i.goal = i.level;
-        // Was weit weg geschieht, sieht man, bevor man es hört
         let far = i.at.filter(|_| i.size.is_some()).map_or(0.0, |p| p.distance(self.ear_by(p, w)) / skald_sound::SPEED);
         i.wait = how.delay.max(0.0) + if far > 0.04 { far } else { 0.0 };
         if self.crowded(name, &i.rule.clone()) {
@@ -75,7 +66,6 @@ impl Audio {
         self.last.insert(name.into(), self.clock);
         self.items.push(i);
     }
-    /// Zu dicht hintereinander oder zu viele zugleich? Für einen neuen macht der leiseste alte Platz
     fn crowded(&mut self, name: &str, r: &SoundRule) -> bool {
         if self.last.get(name).is_some_and(|t| self.clock - t < r.every) {
             return true;
@@ -88,7 +78,6 @@ impl Audio {
         }
         false
     }
-    /// Dauerklang beginnen oder ändern, wenn er schon läuft
     pub(super) fn keep(&mut self, owner: Owner, name: &str, vol: f32, fade: f32, how: &Ring, w: &World) {
         let vol = vol * how.vol.unwrap_or(1.0);
         if !vol.is_finite() || !how.is_whole() {
@@ -108,7 +97,6 @@ impl Audio {
                 i.range = how.range.map_or(i.range, |r| r.max(0.1));
                 return;
             }
-            // Gleicher Schlüssel, anderer Klang: überblenden
             self.items[k].leave(fade);
         }
         let Some(mut i) = self.make(owner, name, how, w) else { return };
@@ -119,7 +107,6 @@ impl Audio {
     pub(super) fn stop(&mut self, o: &Owner, fade: f32) {
         self.items.iter_mut().filter(|i| i.owner == *o && !i.leaving).for_each(|i| i.leave(fade));
     }
-    /// Zwei Dinge treffen aufeinander: Schichten aus `[[pair]]`, sonst ein gerechneter Schlag
     pub(super) fn hit(&mut self, what: &str, surface: &str, force: f32, how: &Ring, w: &World) {
         let (book, vol) = (self.book.clone(), how.vol.unwrap_or(1.0));
         let force = force.clamp(0.0, 1.0);
@@ -168,7 +155,6 @@ impl Audio {
             let key = if let Owner::Key(k) | Owner::Air(k, _) = &owner { k.as_str() } else { "" };
             match owner {
                 Owner::Voice | Owner::Caller(_) => Bus::Voice,
-                // Was rollt und rutscht, ist ein Geräusch, auch wenn es andauert
                 Owner::Nobody | Owner::Body(_) => Bus::of(key, name, false),
                 _ => Bus::of(key, name, true),
             }
@@ -243,7 +229,6 @@ impl Audio {
             all.extend((0..self.lib.versions(f)).map(|k| (f, k)));
         }
         let some = !all.is_empty();
-        // Eine kaputte Fassung macht die anderen nicht stumm
         all.retain(|(f, k)| !self.lib.is_broken(f, *k));
         if all.is_empty() {
             if some {
@@ -254,7 +239,6 @@ impl Audio {
         let k = self.bags.entry(name.into()).or_default().draw(all.len(), &mut self.rng);
         all.get(k).map(|(f, k)| Clip::File { name: f.to_string(), version: *k })
     }
-    /// Eine Meldung nur einmal
     pub(super) fn tell(&mut self, m: String) {
         if !self.missing.contains(&m) {
             log::warn!("{m}");

@@ -1,4 +1,3 @@
-// Oberfläche des Wassers zeichnen: Ort, Strömung und Normale je Bildpunkt. Das Aussehen folgt in water_shade.
 #pragma once
 #include "ground_maps.slang"
 #include "math.slang"
@@ -33,7 +32,6 @@ WOut water_vs(uint vi: SV_VertexID) {
     uint2 c = uint2(q % (w->cols - 1), q / (w->cols - 1)) + Q[vi % 6];
     WOut o;
     if (w->verts == nullptr) {
-        // See: Gitter, das unter der Kamera dicht ist und nach außen gröber wird
         float2 u = float2(c) / float2(w->cols - 1, w->rows - 1) * 2 - 1;
         float2 mid = clamp(floor(f->cam.xz - w->pos.xz), -w->size * .5, w->size * .5);
         float2 r = u * (.12 + .88 * u * u) * max(w->size.x, w->size.y);
@@ -49,7 +47,6 @@ WOut water_vs(uint vi: SV_VertexID) {
         o.flow = float4(v.flow, v.steep, v.edge);
         o.uv = float4(v.uv, v.drop, v.turb);
         o.half = v.half;
-        // Normale aus den Nachbarn im Band
         WVert a = w->verts[max(c.y, 1u) * w->cols - w->cols + c.x];
         WVert b = w->verts[min(c.y + 1, w->rows - 1) * w->cols + c.x];
         WVert l = w->verts[c.y * w->cols + max(c.x, 1u) - 1];
@@ -71,7 +68,6 @@ struct FOut {
 [shader("fragment")]
 FOut water_fs(WOut v) {
     if (T2[pc.s->depth].Load(int3(v.pos.xy, 0)).x > v.pos.z) discard;
-    // Das Rechteck eines Sees in einer Landschaft reicht über sein Ufer hinaus
     Water* w = pc.w + pc.id;
     if (w->bound > 0 && water_at(pc.f, v.world.xz) < w->pos.y - .5) discard;
     FOut o;

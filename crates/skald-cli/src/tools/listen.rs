@@ -1,5 +1,3 @@
-//! `skald listen`: Ton ohne Lautsprecher und ohne Grafikkarte rechnen oder eine Datei ansehen. Schreibt WAV, Bild und
-//! Kennzahlen, bei gleicher Eingabe immer dieselben.
 use crate::engine::idle;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
@@ -17,31 +15,28 @@ use std::{
 
 #[derive(clap::Args)]
 pub struct Listen {
-    /// Look at this sound file instead of rendering a scene. A name from sounds/ also works
+    #[arg(help = "Look at this sound file instead of rendering a scene. A name from sounds/ also works")]
     file: Option<String>,
-    /// Scene, default is the scene of the bot or the start scene of the game
-    #[arg(long)]
+    #[arg(long, help = "Scene, default is the scene of the bot or the start scene of the game")]
     scene: Option<String>,
-    /// Let a bot from bots/ play
-    #[arg(long)]
+    #[arg(long, help = "Let a bot from bots/ play")]
     bot: Option<String>,
-    /// Seconds to render
-    #[arg(long, default_value_t = 10.0)]
+    #[arg(long, default_value_t = 10.0, help = "Seconds to render")]
     seconds: f32,
-    /// First second to keep
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, help = "First second to keep")]
     from: f32,
-    /// Luau to run before the first frame. May be repeated
-    #[arg(long)]
+    #[arg(long, help = "Luau to run before the first frame. May be repeated")]
     eval: Vec<String>,
-    /// stereo, headphones, 5.1 or 7.1
-    #[arg(long, default_value = "stereo", value_parser = speakers)]
+    #[arg(long, default_value = "stereo", value_parser = speakers, help = "stereo, headphones, 5.1 or 7.1")]
     output: Speakers,
-    /// WAV file. The picture gets the same name with .png
-    #[arg(long, short, default_value = "cache/listen.wav")]
+    #[arg(
+        long,
+        short,
+        default_value = "cache/listen.wav",
+        help = "WAV file. The picture gets the same name with .png"
+    )]
     pub out: PathBuf,
-    /// Width of the picture in pixels
-    #[arg(long, default_value_t = 1400)]
+    #[arg(long, default_value_t = 1400, help = "Width of the picture in pixels")]
     width: u32,
 }
 pub fn speakers(s: &str) -> Result<Speakers, String> {
@@ -55,7 +50,6 @@ pub fn listen(root: &Workspace, game: &str, o: &Listen) -> Result<()> {
     println!("{}", serde_json::to_string_pretty(&v)?);
     Ok(())
 }
-/// Bild und Kennzahlen. `x`: Kanäle abwechselnd
 pub fn show(x: &[f32], channels: usize, title: &str, png: &Path, width: u32) -> Result<Value> {
     ensure!(!x.is_empty(), "there is no sound to look at");
     if let Some(d) = png.parent() {
@@ -130,13 +124,11 @@ fn scene(root: &Workspace, game: &str, o: &Listen) -> Result<Value> {
     let mut v = show(&x, c, &title, &o.out.with_extension("png"), o.width)?;
     let secs = x.len() as f32 / c as f32 / RATE as f32;
     v["wav"] = json!(o.out);
-    // Anteil eines Kerns, den Mischer und Vorbereitung brauchen
     v["cost"] =
         json!({ "mixer_percent": mixing / (secs + o.from) * 100.0, "frame_ms": front / (secs + o.from) / 0.06 });
     v["state"] = s.state(&g.world.borrow(), 12);
     Ok(v)
 }
-/// Nur vorn links und rechts
 pub fn stereo(x: &[f32], channels: usize) -> Vec<f32> {
     if channels == 2 { x.to_vec() } else { x.chunks(channels).flat_map(|f| [f[0], f[1]]).collect() }
 }

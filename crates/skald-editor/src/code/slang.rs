@@ -1,4 +1,3 @@
-//! Farben im Text eines Shaders. Zerlegt wird ohne Grammatik, nur nach Worten: Halb Getipptes sieht deshalb nie kaputt aus.
 use crate::theme;
 use egui::Color32;
 
@@ -30,7 +29,6 @@ const WORDS: [&str; 26] = [
     "false",
     "uniform",
 ];
-/// Arten von Slang und die der Engine
 const KINDS: [&str; 35] = [
     "void", "float", "float2", "float3", "float4", "float3x3", "float4x4", "half", "half2", "half3", "half4", "int",
     "int2", "int3", "int4", "uint", "uint2", "uint3", "uint4", "bool", "bool2", "bool3", "bool4", "Values", "Image",
@@ -40,10 +38,8 @@ const KINDS: [&str; 35] = [
 fn letter(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
-/// Den Text in gleichfarbige Stücke teilen, lückenlos
 pub(super) fn pieces(text: &str, put: &mut impl FnMut(&str, Color32)) {
     let (mut at, mut plain) = (0, 0);
-    // Steht vor dieser Stelle in der Zeile noch nichts?
     let mut fresh = true;
     while let Some(c) = text[at..].chars().next() {
         let Some((n, ink)) = token(&text[at..], fresh, text[..at].chars().next_back()) else {
@@ -65,7 +61,6 @@ pub(super) fn pieces(text: &str, put: &mut impl FnMut(&str, Color32)) {
         put(&text[plain..], theme::TEXT);
     }
 }
-/// Was hier beginnt und wie lang es ist. `None`: nichts Besonderes
 fn token(t: &str, fresh: bool, before: Option<char>) -> Option<(usize, Color32)> {
     let c = t.chars().next()?;
     let line = t.find('\n').unwrap_or(t.len());
@@ -76,7 +71,6 @@ fn token(t: &str, fresh: bool, before: Option<char>) -> Option<(usize, Color32)>
     if let Some(rest) = t.strip_prefix("/*") {
         return Some((rest.find("*/").map_or(t.len(), |n| n + 4), theme::FAINT));
     }
-    // `#include` und Verwandte
     if fresh && c == '#' {
         return Some((t[..line].find("//").unwrap_or(line), theme::WEAK));
     }
@@ -94,7 +88,6 @@ fn token(t: &str, fresh: bool, before: Option<char>) -> Option<(usize, Color32)>
     let n = run(letter);
     let w = &t[..n];
     let ink = match () {
-        // Ein Feld heißt, wie es will
         _ if before == Some('.') => theme::TEXT,
         _ if WORDS.contains(&w) => theme::ACCENT,
         _ if KINDS.contains(&w) => theme::LINK,
@@ -112,7 +105,6 @@ mod tests {
         pieces(t, &mut |t, c| out.push((t.to_string(), c)));
         out
     }
-    /// Es darf kein Zeichen verloren gehen, sonst springt die Schreibmarke
     #[test]
     fn every_letter_stays() {
         let t = "// ä\n#include \"a.slang\" // x\n/* b\n c */ float3 f(Point p) { return .5 * p.uv.x2 + 1e3; } \"ü\"“\n\t…/*";
@@ -130,7 +122,6 @@ mod tests {
         assert_eq!(of("noise"), Some(theme::BRIGHT));
         assert_eq!((of(".5"), of("2.0")), (Some(theme::CODE), Some(theme::CODE)));
         assert_eq!(of("return"), Some(theme::ACCENT));
-        // Ein Feld ist keine Funktion der Engine
         assert_eq!(of("light"), None);
     }
 }

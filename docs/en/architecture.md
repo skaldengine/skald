@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this.
+Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this. Why single places are the way they are, with bugs of drivers and measured values, is in the [internals](internals/README.md).
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
@@ -27,7 +27,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-server` | A server without a window, the relay and the list of open games, as a library for `skald host` and as [a program of its own](your-own-server.md). Knows neither a window nor a sound device nor a gamepad |
 | `skald-screen` | Reads, checks and changes [screens](screens.md), and arranges them without a window with the Luau modules of the engine. Not part of a finished game |
 | `skald-packages` | Reads [packages](packages.md) and says which file counts |
-| `skald-fetch` | Loads packages: lists, archives, Git, and the folder on the computer where they stay. Only with the feature `dev`, a finished game does not contain it. Nothing calls it yet |
+| `skald-fetch` | Loads packages: lists, archives, Git, and the folder on the computer where they stay. Only with the feature `dev`, a finished game does not contain it. Only the commands of [`skald package`](packages.md#commands) call it, a game that is started never does |
 | `skald-start` | The games of [`skald new`](kinds-of-games.md): their text files, and the generators for their models and textures |
 | `skald-read` | Reads files of other programs for `skald import`: models, figures, motions and pictures, all handed on in the form of glTF. Not part of a finished game |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
@@ -82,6 +82,32 @@ Some rules exist because drivers misread correct shaders. All of them were found
 Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
 Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. One that only some games need, such as the ground of a landscape, is announced with `Pipelines::later` and built with `wake` when a scene asks for it: `skald build` packs the shaders of everything announced, because a finished game has no compiler. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active. [Shaders of a game](shaders.md#how-it-works-and-its-limits) join them through generated text: `crates/skald-render/src/own`.
+
+### Shaders that also run in a browser
+
+A second, lighter way of drawing is being built. It needs neither mesh shaders nor rays, and it is meant to run in browsers too. WebGPU knows no addresses of buffers and no bindless images. So the shaders both ways share do not touch either directly, they ask one place. Whoever needs everything includes `common.slang`, as before.
+
+| File | What it holds |
+|---|---|
+| `scene_types.slang`, `mesh_types.slang`, `lamp_types.slang`, … | The structures. A field that points somewhere is a `Ref<T>`, into the memory of meshes a `MeshRef<T>` |
+| `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in two tables, the scene and the meshes. The values of a pass come from a uniform buffer of 128 bytes |
+| `scene_access.slang` | `scene(pc.f)`, `instance(f, i)`, `mesh(f, i)`, `material(f, i)`, `vertex(m, i)`, `lamp(f, i)`, `air(f)`, `lamps(f)`, `pages(f)` |
+| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `noise_volume()`, the samplers |
+| `scene_rays.slang` | The structure for rays. Only shaders that trace include it |
+
+Rules for a shader both ways use:
+
+- Take a `Scene`, an `InstanceView`, a `MeshView`. For Vulkan these are pointers, in a browser copies. So write `i.mesh`, not `i->mesh`, and never write through them.
+- Ask `given(i.skinned)` instead of comparing with `nullptr`.
+- Declare the values of a pass with `PASS(Push);` instead of a push constant. In a browser they are read from a uniform buffer, at the same places. So they do not count as one of the eight storage buffers a browser allows.
+- No 64 bit or 16 bit numbers, no wave functions, no `T2[…]`, no `RW[…]`. An image a pass writes gets a binding and a format of its own.
+- Do not index a list inside a copy with a number that changes. The browser would load the whole list first. `pages(f)` shows how to avoid it.
+
+A structure needs the same places in both. A browser reads a reference as two 32 bit numbers, so everything in front of it must fill up 8 bytes. A test in `skald-render/src/gpu_layout` checks that.
+
+`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
+
+`python scripts/compare_shaders.py [COMMIT]` tells whether every shader still compiles to the same SPIR-V, also with a shader of a game built in. Use it after a change that only moves things. A branch named `ci-…-shaders` runs it on GitHub. `slangc` gives the same result for the same shaders every time, so each difference comes from a change. A function with a pointer as argument already changes the order of instructions: `view(f->instances, c.x)` keeps the order of `f->instances + c.x`, `instance(f, c.x)` does not.
 
 ## Describing a pass
 

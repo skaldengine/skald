@@ -1,5 +1,3 @@
-//! Aus einem Satz eine Landdatei: "river from the north, village on the plateau, forest in the west". Kein Zauber,
-//! sondern Wörter, die für Schichten, Linien und Gegenden stehen. Das Ergebnis ist Text zum Weiterarbeiten.
 mod cover;
 mod words;
 mod write;
@@ -10,24 +8,16 @@ use crate::{LandDesc, desc::LayerKind};
 use anyhow::{Result, ensure};
 use glam::Vec2;
 
-/// Der Text der Datei und was mit Wörtern geschah, die niemand kennt
 pub struct Sketch {
     pub text: String,
     pub notes: Vec<String>,
-    /// Der Satz will einen Wald
     pub forest: bool,
-    /// Er will Schnee. Der gehört zum Wetter der Szene
     pub snow: bool,
-    /// Mitte seines Dorfs
     pub home: Option<Vec2>,
 }
-/// Was das Spiel schon hat
 pub struct Stock {
-    /// Texturen für Wiese, Erde, Fels. Leer: Das Spiel hat keine
     pub ground: [String; 3],
-    /// Es gibt biomes/forest.toml
     pub forest: bool,
-    /// Es gibt biomes/meadow.toml
     pub meadow: bool,
 }
 impl Default for Stock {
@@ -35,7 +25,6 @@ impl Default for Stock {
         Self { ground: ["grass", "earth", "rock"].map(Into::into), forest: false, meadow: false }
     }
 }
-/// `size`: Kante in Metern
 pub fn sketch(sentence: &str, size: f32, seed: u32, stock: &Stock) -> Result<Sketch> {
     let (things, mut notes) = read(sentence);
     ensure!(
@@ -57,7 +46,6 @@ pub fn sketch(sentence: &str, size: f32, seed: u32, stock: &Stock) -> Result<Ske
     let home = write::home(&things, size);
     Ok(Sketch { text, notes, forest: has(What::Forest), snow: has(What::Snow), home })
 }
-/// Himmelsrichtung als Stelle im Einheitsquadrat, z nach Süden
 fn compass(word: &str) -> Option<Vec2> {
     Some(match word {
         "north" | "northern" => Vec2::new(0.0, -1.0),
@@ -89,7 +77,6 @@ mod tests {
         }
         assert!(d.spline.iter().any(|s| s.is_road()) && d.region.iter().any(|r| r.name == "village"));
         let l = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap();
-        // Die Straße endet im Dorf
         let road = l.lines.iter().find(|l| l.is("road")).unwrap();
         let village = Vec2::from(l.desc.region[0].place.at.unwrap());
         assert!(road.way.nearest(village).away < 40.0);
@@ -100,7 +87,6 @@ mod tests {
         let stock = Stock { forest: true, ..Default::default() };
         let k = sketch(s, 2048.0, 1, &stock).unwrap();
         let d = LandDesc::parse(&[("a".into(), k.text.clone())]).unwrap();
-        // Der Wald braucht die Datei, die hier niemand hat
         let d = LandDesc { biome: vec![], ..d };
         let l = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap();
         let river = l.lines.iter().find(|l| l.is("river")).unwrap();
@@ -135,7 +121,6 @@ mod tests {
             let (a, b) = (k[0], k[k.len() - 1]);
             assert!(Vec2::new(a.x - b.x, a.z - b.z).length() > 300.0, "{s}");
         }
-        // Jedes liegt beim nächsten, im Kreis
         read("village on the hills, hills near the lake, lake by the village");
     }
     #[test]

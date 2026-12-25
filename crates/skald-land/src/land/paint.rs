@@ -1,4 +1,3 @@
-//! Woraus der Boden an einer Stelle besteht.
 use super::Land;
 use crate::{
     desc::{MOST_GROUNDS, StrokeMode},
@@ -8,11 +7,9 @@ use crate::{
 };
 use glam::Vec2;
 
-/// Anteile der Böden, zusammen 1, in der Reihenfolge der Datei
 pub type Paint = [f32; MOST_GROUNDS];
 
 impl Land {
-    /// `least`: Abstand der Punkte, damit schmale Wege auf groben Gittern nicht flimmern
     pub fn paint(&self, p: Vec2, f: &Facts, least: f32) -> Paint {
         let mut w = [0.0; MOST_GROUNDS];
         w[0] = 1.0;
@@ -23,7 +20,6 @@ impl Land {
                 w[k] += a;
             }
         };
-        // Ohne Bedingung liegt nur der erste überall. Die übrigen malen dann Straßen und Pinsel
         for (k, m) in self.grounds.iter().enumerate().skip(1).filter(|g| !g.1.everywhere()) {
             over(k, m.broken(p, f, &s, least).clamp(0.0, 1.0));
         }
@@ -46,7 +42,6 @@ impl Land {
         }
         w
     }
-    /// Womit gemalte Pflanzen-Pinsel die Menge einer Pflanze malnehmen
     pub fn planted(&self, p: Vec2, plant: &str) -> f32 {
         self.forms()
             .filter(|f| f.d.kinds.is_empty() || f.d.kinds.iter().any(|k| k == plant))
@@ -56,7 +51,6 @@ impl Land {
     fn forms(&self) -> impl Iterator<Item = &Form> {
         self.early.iter().chain(&self.late)
     }
-    /// Nummer des Bodens, der überwiegt
     pub fn ground_at(&self, p: Vec2) -> Option<usize> {
         if self.desc.ground.is_empty() {
             return None;
@@ -64,7 +58,6 @@ impl Land {
         let w = self.paint(p, &self.facts(p), 0.25);
         (0..self.desc.ground.len()).max_by(|a, b| w[*a].total_cmp(&w[*b]))
     }
-    /// Sein Name, oder die Art der Straße, auf deren Fläche die Stelle liegt
     pub fn kind_at(&self, p: Vec2) -> &str {
         for l in self.lines.iter().rev().filter(|l| !l.desc.surface.is_empty()) {
             if let Some(n) = l.way.within(p, l.widest * 0.5)

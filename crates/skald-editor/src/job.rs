@@ -1,4 +1,3 @@
-//! Dasselbe Programm noch einmal als eigener Prozess: Testspieler, Prüfungen, Filme. Der Editor läuft weiter.
 use egui::Context;
 use std::{
     io::{BufRead, BufReader, Read},
@@ -11,14 +10,12 @@ use std::{
 
 pub struct Job {
     pub since: Instant,
-    /// Was am Ende auf der Fehlerausgabe stand
     pub err: String,
     child: Child,
     out: Option<JoinHandle<(String, String)>>,
     line: Arc<Mutex<String>>,
 }
 impl Job {
-    /// `skald --game <game> <args>`. `ctx` wird bei jeder Zeile der Ausgabe geweckt und am Ende
     pub fn start(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
         let mut c = Command::new(std::env::current_exe()?);
         c.current_dir(root).args(["--game", game]).args(args);
@@ -26,7 +23,6 @@ impl Job {
         quiet(&mut c);
         let mut child = c.spawn()?;
         let (o, mut e) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
-        // Beide Ausgaben zugleich lesen, sonst bleibt der Prozess an der vollen stehen
         let err = std::thread::spawn(move || {
             let mut b = vec![];
             let _ = e.read_to_end(&mut b);
@@ -48,11 +44,9 @@ impl Job {
         });
         Ok(Self { since: Instant::now(), err: String::new(), child, out: Some(out), line })
     }
-    /// Letzte Zeile der Ausgabe
     pub fn line(&self) -> String {
         self.line.lock().unwrap().clone()
     }
-    /// Einmal am Ende: ob es gut ging, und die ganze Ausgabe. Gab es keine, dann die Fehler
     pub fn done(&mut self) -> Option<(bool, String)> {
         let (out, err) = self.out.take_if(|o| o.is_finished())?.join().unwrap_or_default();
         self.err = err;
@@ -69,7 +63,6 @@ impl Drop for Job {
 #[cfg(windows)]
 fn quiet(c: &mut Command) {
     use std::os::windows::process::CommandExt;
-    // Kein eigenes Fenster, und der Editor geht vor
     c.creation_flags(0x0800_0000 | 0x0000_4000);
 }
 #[cfg(not(windows))]

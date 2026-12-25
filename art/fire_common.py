@@ -1,10 +1,7 @@
-"""Lagerfeuer: Lage der Scheite und Material der Flammen. Für fire.py und nature_assets.py"""
-
 import numpy as np
 from mathutils import Vector
 
 
-# campfire layout in local campfire space (m): (start, end, radius)
 def logs():
     rn = np.random.RandomState(11)
     L = []
@@ -14,7 +11,7 @@ def logs():
         top = rn.uniform(0.33, 0.42)
         d = np.array([np.cos(a), np.sin(a)])
         L.append((np.array([*(d * R), 0.0]), np.array([*(-d * rn.uniform(0.03, 0.08)), top]), rn.uniform(0.028, 0.040)))
-    L.append((np.array([0.05, -0.25, 0.055]), np.array([0.62, -0.10, 0.075]), 0.072))  # big logs pushed into the fire
+    L.append((np.array([0.05, -0.25, 0.055]), np.array([0.62, -0.10, 0.075]), 0.072))
     L.append((np.array([-0.10, -0.20, 0.05]), np.array([-0.60, -0.30, 0.06]), 0.060))
     L.append((np.array([-0.30, 0.12, 0.05]), np.array([0.30, 0.22, 0.06]), 0.058))
     return L

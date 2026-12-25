@@ -1,18 +1,14 @@
-//! Läufer schieben lose Körper vor sich her. Sie selbst bleiben genau davor stehen, siehe `mover.rs`, und merken sich,
-//! was sie aufhielt. Der Körper bekommt dafür Tempo, so viel ihre Kraft in diesem Schritt hergibt.
 use super::{Space, g, v};
 use crate::{mover::Mover, solid::Solid};
 use glam::Vec2;
 
 impl Mover {
-    /// Etwas hält ihn auf dieser Achse auf. Geht es selbst in seine Richtung, geht er so schnell mit
     pub(crate) fn lean(&mut self, axis: usize, s: &Solid, by: Vec2) {
         self.against[axis] = (s.owner, self.vel[axis]);
         self.vel[axis] *= (s.drift[axis] / by[axis]).clamp(0.0, 1.0);
     }
 }
 impl Space {
-    /// Jemand lehnt sich dagegen und will mit `vel` weiter. `most`: Kraft mal Zeit
     pub fn press(&mut self, id: u32, vel: Vec2, most: f32) {
         let body = self.all.get(&id).filter(|o| o.loose).and_then(|o| self.w.bodies.get_mut(o.body));
         let (Some(b), Some(dir)) = (body, vel.try_normalize()) else { return };
@@ -29,7 +25,6 @@ mod tests {
     use super::*;
     use crate::{BodyDesc, solid::Solids};
     const DT: f32 = 1.0 / 60.0;
-    /// Zwei Sekunden lang gegen eine Kiste gehen. Zurück kommt, wo beide am Ende stehen
     fn walk(mass: f32, force: f32) -> (f32, f32) {
         let (mut s, mut all) = (Space::new(0.0), Solids::default());
         let crate_ = BodyDesc { mass, drag: 3.0, offset: Some([0.0; 2]), ..Default::default() };

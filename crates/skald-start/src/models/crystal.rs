@@ -1,4 +1,3 @@
-//! Sechseckiger Kristall mit flachen Flächen.
 use super::mesh::vert;
 use glam::Vec3;
 use skald_asset::{RawMesh, make::rnd};
@@ -16,7 +15,6 @@ pub fn crystal() -> RawMesh {
         let (a, b, c, d) =
             (ring(-0.16, 0.13, k), ring(-0.16, 0.13, k + 1), ring(0.20, 0.15, k + 1), ring(0.20, 0.15, k));
         for t in [[lo, a, b], [a, c, b], [a, d, c], [d, hi, c]] {
-            // Flache Flächen: jede bekommt eigene Ecken
             let n = (t[1] - t[0]).cross(t[2] - t[0]).normalize();
             let from = m.vertices.len() as u32;
             m.vertices.extend(t.map(|p| vert(p, n, [1.0, 0.0, 0.30 + 0.6 * rnd(k, (n.y * 9.0) as i32, 5), 0.0])));

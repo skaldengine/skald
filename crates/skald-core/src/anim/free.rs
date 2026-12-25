@@ -1,4 +1,3 @@
-//! Freie Körper ohne Menschenform: Die Wirbelsäule liegt auf einer Linie, der Rest hängt daran, Haare wehen nach.
 use super::{
     animator::{Animator, Input, Line},
     cloth::SheetSim,
@@ -9,7 +8,6 @@ use super::{
 use glam::{Quat, Vec3};
 use std::cell::Cell;
 
-/// Punkt, Richtung und Oben an der Stelle `s` (Meter) eines Linienzugs, vorne und hinten gerade verlängert
 fn along(line: &Line, len: &[f32], s: f32) -> (Vec3, Vec3) {
     let n = line.at.len();
     let k = len.partition_point(|l| *l <= s).clamp(1, n - 1);
@@ -17,7 +15,6 @@ fn along(line: &Line, len: &[f32], s: f32) -> (Vec3, Vec3) {
     let up = if line.up.len() == n { line.up[k - 1].lerp(line.up[k], t.clamp(0.0, 1.0)) } else { Vec3::Y };
     (line.at[k - 1] + (line.at[k] - line.at[k - 1]) * t, up)
 }
-/// Aufsummierte Länge eines Linienzugs aus diesen Teilstücken
 fn lengths(sum: &mut Vec<f32>, parts: impl Iterator<Item = f32>) {
     let mut far = 0.0;
     sum.clear();
@@ -27,12 +24,9 @@ fn lengths(sum: &mut Vec<f32>, parts: impl Iterator<Item = f32>) {
         far
     }));
 }
-/// Platz zum Rechnen, von einem Körper zum nächsten derselbe
 #[derive(Default)]
 struct Room {
-    /// Welche Knochen schon liegen
     set: Vec<bool>,
-    /// Weg bis zu jedem Punkt der Linie und bis zu jedem Wirbel
     len: Vec<f32>,
     rest: Vec<f32>,
 }
@@ -41,14 +35,12 @@ thread_local! {
 }
 
 impl Rig {
-    /// Länge der Kette eines freien Körpers in Metern bei Größe 1
     pub fn long(&self) -> Option<f32> {
         let f = self.free.as_ref()?;
         Some(f.body.windows(2).map(|w| self.bind[w[0]].distance(self.bind[w[1]])).sum())
     }
 }
 impl Animator {
-    /// Freier Körper: Wirbelsäule auf die Linie legen, Rest hängt daran, Haare wehen nach.
     pub fn solve_free(&mut self, i: &Input, dt: f32) {
         let rig = self.rig.clone();
         let Some(f) = &rig.free else { return };
@@ -62,7 +54,6 @@ impl Animator {
         }
         let set = &mut room.set;
         self.hang_free(&rig, f.body[0], set, i);
-        // Was auf der Linie liegt, bleibt dort, und was darüber hängt, mit ihm
         for b in (0..set.len()).rev().filter(|b| rig.parent[*b] >= 0) {
             set[rig.parent[b] as usize] |= set[b];
         }
@@ -78,7 +69,6 @@ impl Animator {
         self.fresh = false;
         self.write_skin(i.scale);
     }
-    /// Drehung, die ein Skript diesem Knochen gibt
     fn turned(&self, b: usize) -> Quat {
         self.line.turn.get(&b).copied().unwrap_or(Quat::IDENTITY)
     }
@@ -95,7 +85,6 @@ impl Animator {
             self.global[b] = (q * self.turned(b), p);
         }
     }
-    /// Alles, was nicht auf der Linie liegt (`set`), hängt an Eltern oder am ersten Knochen der Wirbelsäule.
     fn hang_free(&mut self, rig: &Rig, first: usize, set: &[bool], i: &Input) {
         let anchor = set[first].then(|| self.global[first]);
         for b in (0..rig.bind.len()).filter(|b| !set[*b]) {
@@ -109,22 +98,18 @@ impl Animator {
     }
 }
 
-/// Haare, Barteln, Schwanzfedern: eine Kette, die der Luft nachgibt
 struct Hair<'a> {
     rig: &'a Rig,
     bones: &'a [usize],
     scale: f32,
-    /// Lage des ersten Knochens
     at: (Quat, Vec3),
 }
 struct Air {
     wind: Vec3,
     time: f32,
-    /// Nummer der Kette, damit nicht alle im Takt wehen
     nr: f32,
 }
 impl Hair<'_> {
-    /// Punkte der Kette: ein Ende mehr als Knochen
     fn len(&self) -> usize {
         self.bones.len() + 1
     }
@@ -153,7 +138,6 @@ impl Hair<'_> {
             }
         }
     }
-    /// Schwung, Welle, Wind und Rückstellkraft für einen Punkt
     fn push(&self, sim: &mut SheetSim, r: usize, air: &Air, dh: f32) {
         let x = r as f32 / (self.len() - 1) as f32;
         let v = (sim.p[r] - sim.old[r]) * (1.0 - 3.0 * dh);
@@ -164,7 +148,6 @@ impl Hair<'_> {
         sim.old[r] = sim.p[r];
         sim.p[r] = next;
     }
-    /// Abstände der Punkte halten
     fn tie(&self, p: &mut [Vec3]) {
         for r in 1..self.len() {
             let d = p[r] - p[r - 1];

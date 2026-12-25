@@ -1,8 +1,3 @@
-"""Findet Textursätze des Labors, die mehrmals daliegen, und lässt alle Stoffe auf einen davon zeigen. Das spart Platz
-im Ordner, in den vorbereiteten Dateien und im Speicher der Karte.
-python art/lab/doppelt.py          sagt nur, was gleich ist
-python art/lab/doppelt.py --eins   ändert `set = "…"` in materials/ und löscht die überzähligen Bilder"""
-
 import hashlib
 import re
 import sys
@@ -14,7 +9,6 @@ from lager import LABOR, TEILE  # noqa: E402
 
 
 def saetze():
-    """Name -> {Teil: Datei}"""
     alle = defaultdict(dict)
     for p in sorted((LABOR / "textures").iterdir()):
         if m := re.fullmatch(rf"(.+)_({TEILE})\.png", p.name):
@@ -23,11 +17,9 @@ def saetze():
 
 
 def gleiche(alle):
-    """Gruppen von Namen, deren Bilder Byte für Byte gleich sind"""
     nach_groesse = defaultdict(list)
     for name, teile in alle.items():
         nach_groesse[tuple((t, p.stat().st_size) for t, p in sorted(teile.items()))].append(name)
-    # Harte Verknüpfungen auf dieselbe Datei nur einmal lesen
     summe = {}
 
     def inhalt(p):
@@ -52,7 +44,6 @@ def main():
     themen = {p.stem.split("_")[0] for p in (LABOR / "scenes").glob("*.toml")}
     platz, um = 0, {}
     for g in gleiche(alle):
-        # Zuerst ein Name, der keinem Thema gehört, dann der, den die meisten Stoffe nennen
         eins = min(g, key=lambda n: (n.split("_")[0] in themen, -genannt[n], n))
         um |= {n: eins for n in g if n != eins}
         gross = sum(p.stat().st_size for p in alle[eins].values())
@@ -65,10 +56,8 @@ def main():
         neu = re.sub(r'\bset = "([^"]+)"', lambda m: f'set = "{um.get(m[1], m[1])}"', t)
         if neu != t:
             p.write_bytes(neu.encode("utf8"))
-    # Was sonst noch jemand beim Namen nennt, bleibt liegen
     rest = "\n".join(p.read_text(encoding="utf8") for a in ("*.toml", "*.luau") for p in LABOR.rglob(a))
     for n in um:
-        # Ein Modell kann genauso heißen, dann ist es gemeint
         if f'"{n}"' in rest and not (LABOR / "models" / f"{n}.skraw").exists():
             print(f"{n} bleibt: Ein Text nennt ihn noch")
             continue

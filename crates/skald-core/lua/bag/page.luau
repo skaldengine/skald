@@ -1,5 +1,3 @@
--- Die Tasche als Seite: links die Ausrüstung, in der Mitte alle Dinge, rechts das gewählte. Im Tagebuch und mit
--- require("skald/bag/page").open() auch allein.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local goods = require("skald/bag/pieces")
@@ -9,7 +7,6 @@ local C = U.color
 local G = { filter = "all" }
 local HIGH = 600
 
--- Ausrüstung: ein Fach je Platz, daneben Platz und Name
 local function worn()
     local rows = { w = 250, h = HIGH, gap = 8 }
     for _, slot in bag.slots() do
@@ -49,7 +46,6 @@ end
 local function drop(id)
     P.amount(bag.name(id), bag.mine:count(id), function(n) act.ask("drop", id, nil, n) end, nil, 1)
 end
--- Der Inhalt ohne Rahmen. `page`: Name der Ebene, in der er steht
 function G.body(page)
     local filters = kinds()
     local list = bag.mine:list(if G.filter ~= "all" then G.filter else nil)

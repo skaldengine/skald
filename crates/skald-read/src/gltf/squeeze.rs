@@ -1,18 +1,14 @@
-//! Gepackte Pufferabschnitte (EXT_meshopt_compression, KHR_meshopt_compression): Jeder wird zu einem eigenen Puffer,
-//! danach liest sich die Datei wie jede andere.
 use super::{Doc, index};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::Value;
 
 const NAMES: [&str; 2] = ["EXT_meshopt_compression", "KHR_meshopt_compression"];
-/// So viele Bytes darf ein Abschnitt ausgepackt haben, und alle zusammen
 const MOST: usize = 1 << 31;
 const ALL: usize = 1 << 32;
 
 fn squeezed(v: &Value) -> Option<&Value> {
     NAMES.iter().map(|n| &v["extensions"][*n]).find(|x| x.is_object())
 }
-/// Ein Puffer, dessen Inhalt es nur gepackt gibt
 pub(super) fn hollow(buffer: &Value) -> bool {
     squeezed(buffer).is_some_and(|x| x["fallback"].as_bool() == Some(true))
 }
@@ -36,7 +32,6 @@ impl Doc {
         }
         Ok(())
     }
-    /// Die ausgepackten Bytes und, bei Punkten, ihr Abstand
     fn loosen(&self, x: &Value) -> Result<(Vec<u8>, Option<usize>)> {
         let data = self.bytes(x)?;
         let of = |k: &str| index(&x[k]).unwrap_or(0);
@@ -53,7 +48,6 @@ impl Doc {
             }
             ("TRIANGLES", 2 | 4) => {
                 ensure!(count % 3 == 0, "{count} corners do not make triangles");
-                // Kleine Nummern passen auch in große
                 let o = meshopt::decode_index_buffer::<u32>(data, count);
                 (corners(o.ok().context("its compressed data is damaged")?, stride), None)
             }
@@ -68,11 +62,12 @@ impl Doc {
 fn corners(v: Vec<u32>, stride: usize) -> Vec<u8> {
     v.iter().flat_map(|x| x.to_le_bytes().into_iter().take(stride)).collect()
 }
-/// Punkte auspacken und danach den Filter zurückrechnen, der sie klein gemacht hat
 fn points(data: &[u8], count: usize, stride: usize, filter: &str) -> Result<Vec<u8>> {
     let mut o = vec![0u32; count * stride / 4];
-    // SAFETY: `o` fasst genau count * stride Bytes, stride ist ein Vielfaches von 4 bis 256, `data` wird nur gelesen.
-    // Den Inhalt prüft meshopt selbst, der Entpacker ist für fremde Daten gemacht
+    #[allow(
+        unsafe_code,
+        reason = "o holds count * stride bytes, stride is a multiple of 4 up to 256, meshopt checks foreign data itself"
+    )]
     let ok = unsafe {
         meshopt::ffi::meshopt_decodeVertexBuffer(o.as_mut_ptr().cast(), count, stride, data.as_ptr(), data.len())
     };

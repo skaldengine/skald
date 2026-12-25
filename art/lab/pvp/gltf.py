@@ -1,5 +1,3 @@
-"""Liest die einfachen glTF-Modelle von Poly Haven: ein Teil je Stoff, Welt-Achsen, nichts wird ausgeführt"""
-
 import json
 import os
 
@@ -10,7 +8,6 @@ ZAHL = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
 def lies(pfad):
-    """Liste (Name, Stoff, pos, nrm, uv, tris)"""
     d = json.load(open(pfad, encoding="utf8"))
     ordner = os.path.dirname(os.path.abspath(pfad))
     puffer = []

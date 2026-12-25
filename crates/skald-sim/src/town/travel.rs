@@ -1,4 +1,3 @@
-//! Unterwegs sein: von Haus zu Haus über die Straßen, ein Ereignis je Kante. Wer keinen Weg hat, geht quer hinüber.
 use super::*;
 use crate::{
     roads::{Leg, Spot},
@@ -14,7 +13,6 @@ pub(crate) fn yaw(d: Vec2) -> f32 {
     crate::exact::atan2(-d.x, -d.y).to_degrees()
 }
 impl Town {
-    /// Wo ein Haus an der Straße liegt
     pub(crate) fn spot(&self, s: &Stage, house: usize) -> Option<Spot> {
         let t = &s.tables[HOUSES];
         let seg = t.u(SEG)[house].checked_sub(1)?;
@@ -24,7 +22,6 @@ impl Town {
         let deep = self.works(s, house).desc.size[1];
         self.at(s, HOUSES, house) + ahead(s.tables[HOUSES].f(HEADING)[house]) * deep * 0.5
     }
-    /// Meter zwischen zwei Häusern
     pub(crate) fn far(&self, s: &Stage, a: usize, b: usize) -> f32 {
         let ways = self.spot(s, a).zip(self.spot(s, b));
         let way = ways.and_then(|(a, b)| self.routes.dist(&self.roads, a, b));
@@ -32,14 +29,11 @@ impl Town {
     }
     fn speed(&self, table: usize) -> f32 {
         let v = if table == PEOPLE { self.people.walk } else { self.desc.carts.as_ref().map_or(3.0, |c| c.speed) };
-        // Wer gar nicht vorankommt, wäre nie da
         v.max(0.05)
     }
-    /// Stunden für diesen Weg
     pub(crate) fn hours(&self, s: &Stage, table: usize, a: usize, b: usize) -> f32 {
         self.far(s, a, b) / (self.speed(table) * self.now.dt * self.now.per_hour as f32)
     }
-    /// Aus `from` hinaus zum Haus `to`
     pub(crate) fn set_out(&mut self, s: &mut Stage, table: usize, row: usize, from: usize, to: usize) {
         s.tables[table].u_mut(PLACE)[row] = s.tables[HOUSES].id(to).0;
         match self.spot(s, from) {
@@ -53,9 +47,7 @@ impl Town {
             }
         }
     }
-    /// Von einer Stelle der Straße zum Haus `to`
     pub(crate) fn take_road(&mut self, s: &mut Stage, table: usize, row: usize, a: Spot, to: usize) {
-        // Wer unterwegs umkehrt, kommt aus keinem Haus
         s.tables[table].u_mut(OUT)[row] = 0;
         let b = self.spot(s, to);
         let edge = b.and_then(|b| self.routes.first(&self.roads, a, b));
@@ -75,7 +67,6 @@ impl Town {
         let way = from.distance(self.door(s, to)) / (self.speed(table) * self.now.dt);
         self.ring(s, table, row, self.now.tick + way.ceil() as u32);
     }
-    /// Ein Stück Weg beginnen
     #[allow(clippy::too_many_arguments)]
     fn leg(&mut self, s: &mut Stage, table: usize, row: usize, edge: u32, from: f32, to: Spot, prev: u32) {
         let last = edge / 2 == to.seg;
@@ -94,12 +85,10 @@ impl Town {
         let ticks = self.ticks(table, edge, (end - from).abs());
         self.ring(s, table, row, self.now.tick + ticks);
     }
-    /// Schritte für so viele Meter auf dieser Kante
     pub(crate) fn ticks(&self, table: usize, edge: u32, way: f32) -> u32 {
         let v = self.speed(table) * self.roads.desc(edge / 2).speed.max(0.05);
         (way / (v * self.now.dt)).ceil() as u32
     }
-    /// Am Ende eines Stücks. `true` = angekommen
     pub(crate) fn go_on(&mut self, s: &mut Stage, table: usize, row: usize) -> bool {
         let t = &s.tables[table];
         let (e, next) = (t.u(EDGE)[row], t.u(NEXT)[row]);
@@ -114,7 +103,6 @@ impl Town {
             }
             return true;
         };
-        // Der Baum kann sich seit dem Beginn geändert haben: Es gilt, was angekündigt war
         let next = next - 1;
         if table == CARTS {
             let there = t.u(SINCE)[row] + self.ticks(CARTS, edge, (t.f(TO)[row] - t.f(FROM)[row]).abs());
@@ -129,7 +117,6 @@ impl Town {
         self.leg(s, table, row, next, from, to, e);
         false
     }
-    /// Karren wecken, aber keinen, der noch gar nicht am Ende ist
     pub(crate) fn rouse(&mut self, s: &mut Stage, wake: Vec<(u32, u32)>) {
         for (r, tick) in wake {
             let (t, r) = (&s.tables[CARTS], r as usize);
@@ -144,7 +131,6 @@ impl Town {
             }
         }
     }
-    /// Einen Karren aus den Schlangen nehmen
     pub(crate) fn off_road(&mut self, s: &mut Stage, row: usize) {
         let (e, next) = (s.tables[CARTS].u(EDGE)[row], s.tables[CARTS].u(NEXT)[row]);
         if e > 0 && e != DIRECT {
@@ -153,7 +139,6 @@ impl Town {
             self.rouse(s, wake);
         }
     }
-    /// Stelle auf der Straße, an der jemand gerade ist
     pub(crate) fn underway(&self, s: &Stage, table: usize, row: usize) -> Option<Spot> {
         let t = &s.tables[table];
         let e = t.u(EDGE)[row];
@@ -164,14 +149,12 @@ impl Town {
         let way = self.free(t, table, row, 0.0).min((b - a).abs());
         Some(Spot { seg: (e - 1) / 2, s: a + (b - a).signum() * way })
     }
-    /// Meter seit dem Beginn des Stücks bei freier Bahn
     fn free(&self, t: &Table, table: usize, row: usize, part: f32) -> f32 {
         let e = t.u(EDGE)[row];
         let k = if e == DIRECT { 1.0 } else { self.roads.desc((e - 1) / 2).speed.max(0.05) };
         let ticks = self.now.tick.saturating_sub(t.u(SINCE)[row]) as f32 + part;
         ticks.max(0.0) * self.now.dt * self.speed(table) * k
     }
-    /// Ort und Richtung eines Menschen, der unterwegs ist. `part`: Anteil am nächsten Schritt
     pub fn walker(&self, s: &Stage, row: usize, part: f32) -> Option<(Vec2, Vec2, f32)> {
         let t = &s.tables[PEOPLE];
         let e = t.u(EDGE)[row];
@@ -185,19 +168,15 @@ impl Town {
         }
         let luck = t.u(LUCK)[row];
         let wide = self.roads.desc((e - 1) / 2).width * 0.5;
-        // Am Rand, jeder auf seiner Spur
         let lane = (wide - 0.5 - (luck >> 4 & 255) as f32 / 255.0 * wide * 0.55).max(0.2);
         let side = if luck & 1 == 1 { lane } else { -lane };
         let l = leg_of(t, row);
         let (mut p, mut d) = self.roads.pose(&l, way, side);
-        // Das erste und letzte Stück führt von der Tür an den Rand und zurück
         let left = (l.len() - way).max(0.0);
-        // Steht das Haus weiter weg, etwa auf einem Platz, geht es schräg hinüber
         let near = |p: Vec2, h: usize, k: f32, back: f32| {
             let door = self.door(s, h);
             let (far, over) = (door.distance(p), door - p);
             let t = (1.0 - k / far.max(3.0)).clamp(0.0, 1.0);
-            // Über einen Platz geht jeder in einem anderen Bogen, sonst liefen alle hintereinander her
             let arc = ((luck >> 20 & 255) as f32 / 255.0 - 0.5) * (far - 5.0).max(0.0) * 0.6;
             let q = p + over * t + over.perp().normalize_or_zero() * arc * crate::exact::sin(t * std::f32::consts::PI);
             (q, (d + (q - p) * 0.4 * back).normalize_or(d))
@@ -214,10 +193,8 @@ impl Town {
         let d = (to - from).normalize_or(Vec2::X);
         (from + d * way.min(from.distance(to)), d, way)
     }
-    /// Alle Karren auf den Straßen: Zeile, Ort, Richtung, Meter
     pub fn wagons(&self, s: &Stage, part: f32) -> Vec<(u32, Vec2, Vec2, f32)> {
         let t = &s.tables[CARTS];
-        // Die meisten Stücke sind leer, die sind schneller aussortiert als verteilt
         let busy = |e: &u32| !self.traffic.lanes[*e as usize].is_empty();
         let edges: Vec<u32> = (0..self.traffic.lanes.len() as u32).filter(busy).collect();
         let mut out: Vec<_> = gather(edges.len(), 32, |some, v| {
@@ -249,7 +226,6 @@ impl Town {
         }
         out
     }
-    /// Orte in die Tabellen schreiben, für Regeln und Skripte. `turn`: nur, wer in dieser Runde von [`TURNS`] dran ist
     pub fn places(&self, s: &mut Stage, turn: Option<usize>) {
         let n = s.tables[PEOPLE].rows();
         let some = turn.map_or(0..n, |k| n * k / TURNS..n * (k + 1) / TURNS);
@@ -276,7 +252,6 @@ impl Town {
         wagons.into_iter().for_each(|(r, p, d, _)| put(CARTS, r as usize, p, d));
     }
 }
-/// In so vielen Schritten kommt jeder einmal dran, der nicht verfolgt wird
 pub const TURNS: usize = 16;
 fn leg_of(t: &Table, row: usize) -> Leg {
     Leg { edge: t.u(EDGE)[row] - 1, from: t.f(FROM)[row], to: t.f(TO)[row], prev: t.u(PREV)[row], next: t.u(NEXT)[row] }

@@ -1,6 +1,3 @@
-"""Laborszene „einstellungen“: Hof mit Wasserbecken, Armillarsphäre aus Messing, Kugelreihe, Feuerschalen, Gelände.
-python art/lab/einstellungen/bauen.py            alles nach tests/lab/{models,textures} und einstellungen.hgt"""
-
 import os, struct, sys
 import numpy as np
 
@@ -28,7 +25,6 @@ def schreibe(name, *teile):
 
 
 def viertel(name, stoff, steine, ao, maske, bunt):
-    """Vier Netze nach Himmelsrichtung. Ab 9 m Halbmesser vergröbert die Engine das Strahlennetz wie Gelände"""
     ort = np.array([(g[0][:, 0].mean() > 0) * 2 + (g[0][:, 2].mean() > 0) for g in steine])
     for q in range(4):
         i = np.flatnonzero(ort == q)
@@ -40,7 +36,6 @@ INNEN, AUSSEN, HOF = 4.1, 4.75, 9.6
 
 
 def hof():
-    """Platten um das Becken, jede ein wenig anders hoch und schief, dazu der Rand mit zwei Stufen"""
     platten, moos, bunt = [], [], []
     y = -HOF
     while y < HOF - 0.05:
@@ -72,7 +67,6 @@ def hof():
 
 
 def mauer(a, dick, oben, hoch, lang):
-    """Quadratischer Ring aus Blöcken: Außenkante a, Oberkante oben"""
     bl = []
     for s in range(4):
         x = -a
@@ -91,7 +85,6 @@ def becken():
     wand = mauer(AUSSEN, AUSSEN - INNEN, 0.46, 0.13, 1.5)
     fuss = mauer(AUSSEN - 0.09, AUSSEN - INNEN - 0.12, 0.335, 0.46, 1.1)
     w = zusammen(wand + fuss)
-    # Grund: Mosaik aus kleinen Platten in Kreisen
     boden = []
     for ring in range(1, 13):
         r = ring * 0.46
@@ -118,7 +111,6 @@ def sockel():
     p += [(0.62, 0.34), (0.58, 0.42), (0.56, 0.9), (0.6, 0.96), (0.68, 1.0), (0.72, 1.04), (0.74, 1.1), (0.72, 1.16)]
     p += [(0.68, 1.18), (0.3, 1.2), (0.0, 1.2)]
     s = drehen(p, 96, kantig=8)
-    # Messingfuß und Gabel, die den Horizontring hält
     f = [(0.0, 1.18), (0.34, 1.18), (0.36, 1.2), (0.36, 1.23), (0.33, 1.25), (0.2, 1.27), (0.12, 1.32), (0.085, 1.4)]
     f += [(0.075, 1.5), (0.1, 1.53), (0.11, 1.56), (0.1, 1.59), (0.07, 1.62), (0.0, 1.63)]
     fuss = [drehen(f, 48)]
@@ -147,11 +139,9 @@ def rohr(bahn, r, n=14):
 
 
 def ringe():
-    """Der Horizont steht fest, die anderen drehen sich um ihre Achsen"""
     schreibe("horizont", teil("einstellungen_messing", reif(1.72, 0.05, 0.17, 0.008, 220), 1.0, 0.35))
     for i, (r, b) in enumerate(((1.52, 0.13), (1.36, 0.11), (1.21, 0.15))):
         g = [reif(r, b, 0.026, 0.006, 200, kerben=180, tief=0.003)]
-        # Zapfen an zwei Seiten
         for s in (-1, 1):
             z = drehen([(0, -0.07), (0.03, -0.07), (0.034, -0.05), (0.034, 0.05), (0.03, 0.07), (0, 0.07)], 20)
             g.append(kippen(z, 0, 0, 90, (s * (r + 0.02), 0, 0)))
@@ -188,7 +178,6 @@ def schale():
 
 
 def hoehe():
-    """Kuppe mit ebenem Platz, dahinter fällt das Land in ein Tal"""
     n, schritt = 385, 0.75
     a = -(n // 2) * schritt
     x, z = np.meshgrid(a + np.arange(n) * schritt, a + np.arange(n) * schritt, indexing="ij")
@@ -207,7 +196,6 @@ def hoehe():
     h = np.where(quad < 10.1, -0.9, h)
     with open(os.path.join(ZIEL, "einstellungen.hgt"), "wb") as f:
         f.write(b"SKHF" + struct.pack("<Iff", n, a, schritt) + h.astype("<f4").tobytes())
-    # Das Netz dazu: innen fein, außen grob
     e = np.concatenate([np.arange(-142, -30, 2.0), np.arange(-30, 30, 0.5), np.arange(30, 142.1, 2.0)])
     i = (e - a) / schritt
     u, v = np.meshgrid(i, i, indexing="ij")

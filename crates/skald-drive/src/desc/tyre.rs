@@ -1,4 +1,3 @@
-//! Reifen: eingebaute Mischungen und eigene, die sich auf sie berufen.
 use super::{finite, preset::merge};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -11,25 +10,20 @@ pub const TYRES: [&str; 12] =
 #[serde(deny_unknown_fields)]
 pub struct TyreDesc {
     pub grip: f32,
-    /// Bester Winkel in Grad, bester Schlupf
     pub peak: [f32; 2],
     pub slide: f32,
     pub stiff: f32,
     pub load: f32,
-    /// Beste Temperatur und wie weit sie abweichen darf, °C
     pub heat: [f32; 2],
     pub wear: f32,
     pub wet: f32,
     pub loose: f32,
     pub spring: f32,
-    /// Rollwiderstand als Anteil der Last
     pub roll: f32,
-    /// Wie rund der Querschnitt ist: 0 = flach wie am Auto, 1 = wie am Motorrad, das sich hineinlegt
     #[serde(default)]
     pub round: f32,
 }
 impl TyreDesc {
-    /// `own` kennt die Reifen des Autos und des Spiels
     pub fn find(name: &str, own: &dyn Fn(&str) -> Option<toml::Table>) -> Result<Self> {
         let t = Self::table(name, own, 0)?;
         finite(&t).with_context(|| format!("tyre '{name}'"))?;
@@ -54,7 +48,6 @@ impl TyreDesc {
         if let Some(mut t) = own(name) {
             let like = t.remove("like");
             let like = like.as_ref().map(|l| l.as_str().context("like has to be a text")).transpose()?;
-            // Wer einen eingebauten Reifen nur ändert, meint mit demselben Namen den eingebauten
             let like = like.unwrap_or("road");
             let next: &dyn Fn(&str) -> Option<toml::Table> = if like == name { &|_| None } else { own };
             let mut base = Self::table(like, next, deep + 1)?;

@@ -1,7 +1,5 @@
-//! Karren: holen, was bestellt ist, und bringen, wohin es soll. Bezahlt wird beim Laden.
 use super::*;
 
-/// Schritte zum Auf- und Abladen: ein Zwanzigstel einer Stunde
 fn loading(n: &Now) -> u32 {
     (n.per_hour / 20).max(1)
 }
@@ -9,7 +7,6 @@ impl Town {
     pub(crate) fn holds(&self) -> f32 {
         self.desc.carts.as_ref().map_or(20.0, |c| c.holds)
     }
-    /// `n` Einheiten einer Ware zu diesem Haus holen lassen. `false` = niemand hat sie oder kein Karren ist frei
     pub(crate) fn send_for(&mut self, s: &mut Stage, h: usize, g: usize, n: f32) -> bool {
         let t = &s.tables[HOUSES];
         let (gate, store) = (self.works(s, h).gate, self.keeps(s, h, g));
@@ -20,21 +17,17 @@ impl Town {
             }
             if self.works(s, o).gate {
                 let most = self.desc.trade.as_ref().map_or(0.0, |t| t.most);
-                // Von draußen nur, wenn es hier teurer ist
                 return !gate
                     && self.books.brought[g] + n <= most
                     && self.books.prices[g] >= self.list.sells_out[g] * 0.95;
             }
-            // Von Speicher zu Speicher führe es nur im Kreis
             if store && self.keeps(s, o, g) {
                 return false;
             }
-            // Nach draußen und in Speicher geht nur, was hier übrig ist
             left(o) > if gate || store { self.works(s, o).store[g] * super::depot::SPARE } else { (n * 0.3).max(0.5) }
         };
         let Some(from) = self.closest(s, h, &self.makers[g], has) else { return false };
         let free = |o: usize| self.carts[o].iter().copied().find(|c| s.tables[CARTS].u(TASK)[*c as usize] == IDLE);
-        // Für einen Speicher fährt kein fremder Karren, die haben Dringenderes zu tun
         let Some(cart) = free(h).or_else(|| if store { None } else { free(from) }) else { return false };
         let n = if self.works(s, from).gate { n } else { n.min(left(from)) };
         let owner = self.house(s, CARTS, cart as usize, OWNER).unwrap_or(h);
@@ -59,7 +52,6 @@ impl Town {
         }
         true
     }
-    /// Ein Karren ist am Ende von etwas
     pub(super) fn drive(&mut self, s: &mut Stage, c: usize) {
         if s.tables[CARTS].u(EDGE)[c] != 0 {
             if !self.go_on(s, CARTS, c) {
@@ -98,7 +90,6 @@ impl Town {
             self.asks(s, from, g)
         };
         let t = &mut s.tables[HOUSES];
-        // Bezahlen lässt sich nur, was in der Kasse ist
         let can = if buys { n } else { n.min(t.f(CASH)[to].max(0.0) / price.max(1e-6)) };
         let got = if sells { can } else { can.min(t.f(self.list.stock(g))[from]).max(0.0) };
         if sells {
@@ -149,7 +140,6 @@ impl Town {
             None => s.tables[CARTS].remove(c),
         }
     }
-    /// Ein Haus der Fahrt gibt es nicht mehr: Bestellung streichen, die Ware ist verloren
     pub(crate) fn call_off(&mut self, s: &mut Stage, c: usize) {
         let t = &s.tables[CARTS];
         let (g, n, task) = (t.u(GOOD)[c] as usize, t.f(AMOUNT)[c], t.u(TASK)[c]);

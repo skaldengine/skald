@@ -1,13 +1,10 @@
-//! Zeitleiste einer Bewegung: Tempo als Kurve, Füße am Boden, Schläge, Animationen und die gewählten Augenblicke.
 use super::{
     draw::{Color, rect, tag, text},
     track::{Moment, Track},
 };
 use crate::engine::Img;
 
-/// Höhe mit zwei Füßen
 const H: u32 = 150;
-/// Zeile eines Fußes
 const ROW: i32 = 14;
 const WAY: Color = [90, 200, 255];
 const JOINTS: Color = [255, 190, 80];
@@ -15,9 +12,7 @@ const FOOT: Color = [130, 220, 130];
 const STRIKE: Color = [255, 80, 70];
 const GREY: Color = [150, 150, 156];
 
-/// Leiste in der Breite `w`. `span`: Länge in Bildern, damit zwei Bewegungen denselben Maßstab haben
 pub fn lane(t: &Track, moments: &[Moment], w: u32, span: usize) -> Img {
-    // Vier Füße brauchen mehr Platz, alles darunter rutscht nach
     let feet = t.feet.len().max(2) as i32;
     let more = (feet - 2) * ROW;
     let h = H + more as u32;
@@ -29,12 +24,10 @@ pub fn lane(t: &Track, moments: &[Moment], w: u32, span: usize) -> Img {
         text(&mut i, 8, y, 2, name, c);
     }
     for (k, name) in t.feet.iter().enumerate() {
-        // "back left" als "B LEFT": Links ist wenig Platz
         let short =
             name.split_once(' ').map_or(name.to_uppercase(), |(a, b)| format!("{} {b}", &a[..1]).to_uppercase());
         text(&mut i, 8, 76 + k as i32 * ROW, 2, &short, FOOT);
     }
-    // Beide Kurven im selben Maß, der höchste Wert steht rechts oben
     let top = t.beats.iter().map(|b| b.speed.max(b.motion)).fold(0.5, f32::max);
     let y = |v: f32| 66 - (v / top * 56.0) as i32;
     rect(&mut i, [left, 67, right, 67], [60, 60, 66]);
@@ -57,7 +50,6 @@ pub fn lane(t: &Track, moments: &[Moment], w: u32, span: usize) -> Img {
             text(&mut i, a + 5, 118 + more, 2, &b.clip, GREY);
         }
     }
-    // Sekunden unten, die Nummern der Bilder oben darauf
     let step = [6, 12, 30, 60, 120, 300].into_iter().find(|s| x(*s) - left > 50).unwrap_or(600);
     for f in (0..=span).step_by(step) {
         text(&mut i, x(f), 136 + more, 2, &format!("{:.1}", f as f32 / 60.0), GREY);
@@ -72,7 +64,6 @@ pub fn lane(t: &Track, moments: &[Moment], w: u32, span: usize) -> Img {
     text(&mut i, left - 26, 40, 2, &peak, GREY);
     i
 }
-/// Bilder untereinander
 pub fn stack(all: &[Img]) -> Img {
     let w = all.iter().map(|i| i.w).max().unwrap_or(1);
     let mut px = vec![];

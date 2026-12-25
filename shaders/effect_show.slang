@@ -1,4 +1,3 @@
-// Was zu sehen ist, von fern nach nah ordnen und beleuchten. Unsichtbares kostet ab hier nichts mehr.
 #pragma once
 #include "cloud_shade.slang"
 #include "effect_light.slang"
@@ -6,7 +5,6 @@
 
 groupshared uint sums[32];
 
-/// Schublade nach Entfernung, 0 = am fernsten. false: nicht im Bild
 bool drawer(uint i, out uint b) {
     Frame* f = pc.f;
     Part p = pc.parts[i];
@@ -16,7 +14,6 @@ bool drawer(uint i, out uint b) {
     if (q.w < f->near - r) return false;
     float3 v = p.pos - f->cam;
     float d = length(v);
-    // Kegel ums Bild mit etwas Luft
     if (any(abs(q.xy) > q.w * 1.02 + r * 3.2) && d > r * 2) return false;
     float s = saturate(log2(max(q.w, .15) / .15) / 12.5);
     b = min(uint((1 - s) * BINS), BINS - 1);
@@ -32,7 +29,6 @@ void fx_count(uint3 id: SV_DispatchThreadID) {
     uint b;
     if (drawer(pc.lists[pc.cap * (1 + pc.at) + id.x], b)) InterlockedAdd(pc.count->bins[b], 1);
 }
-/// Aus Anzahlen werden Anfänge
 [shader("compute")] [numthreads(32, 1, 1)]
 void fx_sum(uint t: SV_GroupIndex) {
     uint n[32], s = 0;
@@ -63,7 +59,6 @@ void fx_place(uint3 id: SV_DispatchThreadID) {
     InterlockedAdd(pc.count->bins[b], 1, at);
     pc.lists[pc.cap * 3 + at] = i;
 }
-/// Licht der sichtbaren Teilchen, jedes alle vier Bilder
 [shader("compute")] [numthreads(64, 1, 1)]
 void fx_light(uint3 id: SV_DispatchThreadID) {
     if (id.x >= pc.count->shown) return;

@@ -1,5 +1,3 @@
-//! Pakete: Ordner mit Bauteilen, Skripten, Modellen und Szenen, die mehrere Spiele benutzen. `game.toml` nennt sie
-//! unter `[packages]`. Hier steht, welche es sind und in welchem Ordner eine Datei wirklich liegt.
 pub mod choose;
 mod clash;
 pub mod contents;
@@ -9,6 +7,7 @@ pub mod index;
 mod layers;
 pub mod lock;
 pub mod manifest;
+mod places;
 pub mod source;
 pub mod sum;
 mod tree;
@@ -17,61 +16,81 @@ mod version;
 pub use index::Index;
 pub use lock::{Lock, Locked};
 pub use manifest::Manifest;
+pub use places::{Places, shared, straight};
 pub use version::{Version, Wish};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use skald_files as files;
 use std::{
-    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::Arc,
 };
+use sum::Sum;
 
-/// Fassung der Schnittstelle, gegen die `needs.skald` geprüft wird, solange `package.toml` kein `format = 2` hat
 pub const ENGINE: Version = Version([0, 1, 0]);
-/// In diesen Ordnern steht der Name des Pakets vor dem der Datei: `prefab = "lanterns/post"`
 const NAMED: [&str; 3] = ["scripts", "prefabs", "scenes"];
 
 #[derive(Clone, Debug)]
 pub struct Package {
     pub info: Manifest,
     pub dir: PathBuf,
+    pub locked: Option<Locked>,
 }
-/// Ein Spiel mit seinen Paketen, in der Reihenfolge, in der gesucht wird
 #[derive(Clone, Debug, Default)]
 pub struct Packages {
     pub game: PathBuf,
     pub list: Arc<Vec<Package>>,
 }
 
-/// Ordner, in denen ein Paket liegen kann: beim Spiel, dann im Projekt
-pub fn homes(root: &Path, game: &Path) -> [PathBuf; 2] {
-    [game.join("packages"), root.join("packages")]
-}
+pub const NAMES: &str = "A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that \
+                         Windows keeps, such as 'con'";
 pub fn valid_name(n: &str) -> bool {
-    !n.is_empty() && n != "skald" && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    let known = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
+    !n.is_empty() && !["skald", "engine", "game"].contains(&n) && !contents::is_device(n) && n.bytes().all(known)
 }
 impl Package {
     pub fn read(dir: &Path) -> Result<Self> {
+        let package = Self::at(dir)?;
+        let (f, folder) = (dir.join("package.toml"), dir.file_name().unwrap_or_default().to_string_lossy());
+        let name = &package.info.name;
+        ensure!(*name == folder, "{}: the name is '{name}', but the folder is '{folder}'", f.display());
+        Ok(package)
+    }
+    fn at(dir: &Path) -> Result<Self> {
         let f = dir.join("package.toml");
         let info = Manifest::parse(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;
-        let folder = dir.file_name().unwrap_or_default().to_string_lossy();
-        ensure!(info.name == folder, "{}: the name is '{}', but the folder is '{folder}'", f.display(), info.name);
-        Ok(Self { info, dir: dir.into() })
+        Ok(Self { info, dir: dir.into(), locked: None })
     }
-    fn find(homes: &[PathBuf], name: &str) -> Result<Self> {
-        ensure!(valid_name(name), "'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
-        for h in homes {
-            let d = h.join(name);
-            if files::exists(d.join("package.toml")) {
-                return Self::read(&d);
-            }
-        }
-        let places = homes.iter().map(|h| h.join(name).display().to_string()).collect::<Vec<_>>().join(" or ");
-        bail!("the package '{name}' is missing. Put it into {places}")
+    pub fn list(&self, dir: impl AsRef<Path>) -> Vec<PathBuf> {
+        self.seen(files::list(self.dir.join(dir)))
+    }
+    pub fn walk(&self, dir: impl AsRef<Path>) -> Vec<PathBuf> {
+        self.seen(files::walk(self.dir.join(dir)))
+    }
+    pub fn file(&self, rel: &str) -> Option<PathBuf> {
+        files::within(&self.dir, rel).ok().filter(|p| !is_hidden(Path::new(rel)) && files::exists(p))
+    }
+    pub fn change(&self) -> Option<String> {
+        let sum = self.locked.as_ref()?.sum.as_ref()?;
+        let what: String = match Sum::of_folder(&self.dir) {
+            Ok(have) if have == *sum => return None,
+            Ok(_) => "is not as it was loaded".into(),
+            Err(e) => format!("cannot be read: {e:#}"),
+        };
+        let (name, dir) = (&self.info.name, self.dir.display());
+        Some(format!(
+            "{dir} {what}. Delete this folder and run 'skald package fetch'. To change a package, run 'skald package \
+             own {name}' first"
+        ))
+    }
+    fn seen(&self, mut all: Vec<PathBuf>) -> Vec<PathBuf> {
+        all.retain(|p| p.strip_prefix(&self.dir).is_ok_and(|p| !is_hidden(p)));
+        all
     }
 }
-/// Alle Pakete eines Ordners
+pub fn is_hidden(path: &Path) -> bool {
+    path.components().any(|c| c.as_os_str().to_string_lossy().starts_with('.') && c.as_os_str() != ".")
+}
 pub fn all_in(home: &Path) -> Vec<Result<Package>> {
     let Ok(dirs) = std::fs::read_dir(home) else { return vec![] };
     let mut dirs: Vec<PathBuf> = dirs.flatten().map(|d| d.path()).collect();
@@ -80,41 +99,15 @@ pub fn all_in(home: &Path) -> Vec<Result<Package>> {
 }
 
 impl Packages {
-    /// Alle verlangten Pakete und was sie selbst brauchen. Wer etwas braucht, steht vor dem, was er braucht
-    pub fn load(root: &Path, game: &Path, wanted: &BTreeMap<String, Wish>) -> Result<Self> {
-        let homes = homes(root, game);
-        let mut list: Vec<Package> = vec![];
-        let mut open: Vec<(String, Wish, String)> =
-            wanted.iter().map(|(n, w)| (n.clone(), w.clone(), "game.toml".into())).collect();
-        let mut k = 0;
-        while k < open.len() {
-            let (name, wish, by) = open[k].clone();
-            k += 1;
-            let known = list.iter().position(|p| p.info.name == name);
-            let i = match known {
-                Some(i) => i,
-                None => {
-                    let p = Package::find(&homes, &name).with_context(|| format!("{by} needs '{name}'"))?;
-                    p.info.suits()?;
-                    for (n, w) in p.info.needs.iter().filter(|n| n.0 != "skald") {
-                        open.push((n.clone(), w.clone(), format!("the package '{name}'")));
-                    }
-                    list.push(p);
-                    list.len() - 1
-                }
-            };
-            let have = list[i].info.version;
-            ensure!(wish.takes(have), "{by} needs '{name}' {wish}, but {} is {have}", list[i].dir.display());
-        }
-        Ok(Self { game: game.into(), list: Arc::new(list) })
-    }
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
+    }
+    pub fn changes(&self) -> Vec<String> {
+        self.list.iter().filter_map(Package::change).collect()
     }
     pub fn dirs(&self) -> impl Iterator<Item = &Path> {
         self.list.iter().map(|p| p.dir.as_path())
     }
-    /// Wo eine Datei liegt: im Spiel, sonst im ersten Paket, das sie hat. Gibt es sie nirgends, der Ort im Spiel
     pub fn path(&self, rel: &str) -> std::io::Result<PathBuf> {
         let own = files::within(&self.game, rel)?;
         if self.is_empty() || files::exists(&own) {
@@ -123,11 +116,10 @@ impl Packages {
         Ok(self.packed(rel)?.unwrap_or(own))
     }
     fn packed(&self, rel: &str) -> std::io::Result<Option<PathBuf>> {
-        let Some((top, rest)) = rel.split_once('/') else { return Ok(None) };
+        let Some((top, rest)) = rel.split_once('/').filter(|_| !is_hidden(Path::new(rel))) else { return Ok(None) };
         if NAMED.contains(&top) {
             let Some((name, rest)) = rest.split_once('/') else { return Ok(None) };
             let Some(p) = self.list.iter().find(|p| p.info.name == name) else { return Ok(None) };
-            // Auch der Ordner mit den Teilen einer Szene
             let p = files::within(&p.dir, &format!("{top}/{rest}"))?;
             return Ok((files::exists(&p) || p.is_dir()).then_some(p));
         }
@@ -136,7 +128,8 @@ impl Packages {
     }
     pub fn raw(&self, rel: &str) -> Option<PathBuf> {
         files::check_name(rel).ok()?;
-        let mut all = self.places().map(|d| (d, d.join(rel)));
+        let packs = self.dirs().filter(|_| !is_hidden(Path::new(rel)));
+        let mut all = std::iter::once(self.game.as_path()).chain(packs).map(|d| (d, d.join(rel)));
         all.find(|(d, p)| files::exists(p) && files::stays(d, p)).map(|f| f.1)
     }
     pub fn allows(&self, rel: &str) -> std::io::Result<()> {
@@ -145,22 +138,19 @@ impl Packages {
     pub fn places(&self) -> impl Iterator<Item = &Path> {
         std::iter::once(self.game.as_path()).chain(self.dirs())
     }
-    /// Namen der Dateien mit dieser Endung direkt in `dir`, so wie man sie anspricht. Sortiert, jeder einmal.
-    /// Szenen und Testspieler eines Pakets sind Beispiele: Man lädt sie mit ihrem Namen, das Spiel zählt sie nicht
-    /// zu seinen
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
-        let names = |d: &Path| {
-            let all = files::list(d.join(dir)).into_iter().filter(|p| p.extension().is_some_and(|x| x == ext));
+        let names = |all: Vec<PathBuf>| {
+            let all = all.into_iter().filter(|p| p.extension().is_some_and(|x| x == ext));
             all.filter_map(|p| Some(p.file_stem()?.to_str()?.to_string())).collect::<Vec<_>>()
         };
-        let mut v = names(&self.game);
+        let mut v = names(files::list(self.game.join(dir)));
         if self.is_empty() || ["scenes", "bots"].contains(&dir) {
             return v;
         }
         let named = NAMED.contains(&dir);
         for p in self.list.iter() {
             let full = |n: String| if named { format!("{}/{n}", p.info.name) } else { n };
-            v.extend(names(&p.dir).into_iter().map(full));
+            v.extend(names(p.list(dir)).into_iter().map(full));
         }
         v.sort();
         v.dedup();

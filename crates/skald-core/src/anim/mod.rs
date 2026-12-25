@@ -1,8 +1,3 @@
-//! Figuren bewegen. Animationen sind Text: Statt Knochenwinkeln beschreibt man Ziele, also wo Hände,
-//! Klinge, Füße und Hüfte sein sollen. Arme und Beine berechnet die Engine selbst, Füße treten auf
-//! und bleiben stehen, Umhänge folgen der Bewegung.
-//!
-//! Achsen einer Figur: vorne = -z, rechts = +x, oben = +y. Winkel in Grad als [drehen, neigen, rollen].
 mod acts;
 mod animator;
 mod arms;

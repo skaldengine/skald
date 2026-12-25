@@ -8,7 +8,8 @@ local goal = 1
 local function hit()
     local dir = vector.normalize(v3(rand(-1, 1), rand(-0.1, 0.6), rand(0.2, 1)))
     shield.glow = 3.2
-    fx:burst({ kind = "funke", pos = shield.pos + dir * 0.55, count = 24, vel = dir * 1.6, spread = 1.4, size = 0.006 })
+    fx:burst({ kind = "sparks", pos = shield.pos + dir * 0.55, count = 24,
+        vel = dir * 1.6, spread = 1.4, size = 0.006 })
 end
 -- A wound that dries and disappears
 local function bleed()

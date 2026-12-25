@@ -1,4 +1,3 @@
-//! `skald track beside`: Zeilen für ein `[[place]]` neben der Straße, für Tafeln, Banden, Masten und Zuschauer.
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use serde_json::{Value, json};
@@ -6,27 +5,21 @@ use skald_core::assets::Assets;
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// File in tracks/
+    #[arg(help = "File in tracks/")]
     name: String,
-    /// First and last place in metres along the road, counted as in [[wall]]
-    #[arg(long)]
+    #[arg(long, help = "First and last place in metres along the road, counted as in [[wall]]")]
     from: f32,
     #[arg(long)]
     to: Option<f32>,
-    /// Distance between two things in metres
-    #[arg(long, default_value_t = 10.0)]
+    #[arg(long, default_value_t = 10.0, help = "Distance between two things in metres")]
     every: f32,
-    /// left or right
-    #[arg(long, default_value = "left")]
+    #[arg(long, default_value = "left", help = "left or right")]
     side: Side,
-    /// Metres from the edge of the road
-    #[arg(long, default_value_t = 4.0)]
+    #[arg(long, default_value_t = 4.0, help = "Metres from the edge of the road")]
     gap: f32,
-    /// Metres above the ground there
-    #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
+    #[arg(long, default_value_t = 0.0, allow_hyphen_values = true, help = "Metres above the ground there")]
     raise: f32,
-    /// Where the front of the things looks
-    #[arg(long, default_value = "road")]
+    #[arg(long, default_value = "road", help = "Where the front of the things looks")]
     face: Face,
 }
 #[derive(clap::ValueEnum, Clone, Copy, PartialEq)]
@@ -36,11 +29,11 @@ enum Side {
 }
 #[derive(clap::ValueEnum, Clone, Copy)]
 enum Face {
-    /// Across, at the road
+    #[value(help = "Across, at the road")]
     Road,
-    /// At the drivers who come along
+    #[value(help = "At the drivers who come along")]
     Drivers,
-    /// The way they drive
+    #[value(help = "The way they drive")]
     Along,
 }
 pub fn run(a: &Assets, o: &Args) -> Result<Value> {
@@ -55,7 +48,6 @@ pub fn run(a: &Assets, o: &Args) -> Result<Value> {
     let spot = |s: f32| -> (Vec3, Vec2) {
         let c = r.at(r.wrap(s));
         let mut p = r.point(r.wrap(s), sign * (c.half + o.gap));
-        // Neben dem eigenen Boden der Strecke steht es im Gelände
         if o.gap > c.out[i] {
             p.y = r.carve(p.x, p.z, ground.map_or(p.y, |h| h.at(p.x, p.z)));
         }
@@ -66,7 +58,6 @@ pub fn run(a: &Assets, o: &Args) -> Result<Value> {
         };
         (p + Vec3::Y * o.raise, look)
     };
-    // In Kurven liegen die Dinge weiter auseinander oder näher beisammen als die Straße lang ist
     let (mut rows, mut s, mut last) = (vec![], o.from, None::<Vec3>);
     while s <= end + 0.01 {
         let (p, look) = spot(s);

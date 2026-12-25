@@ -1,4 +1,3 @@
-//! Seite „Quests“: Schritte als Graph, daneben die Felder des gewählten.
 use super::{bar, choose, file_name, halves, live, quest};
 use crate::{
     editor::Cx,
@@ -100,7 +99,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
             form::show(ui, cx, &[(*thing).into()], &quest::fields(i > 0), "");
         });
     });
-    // Wer einen Schritt umbenennt, behält ihn in der Hand
     let now = cx.ed.docs.p.get(*thing, "id").and_then(|v| v.as_str().map(String::from));
     if let Some(n) = now.filter(|n| i > 0 && n != id && cx.ed.story.quest.pick.as_ref() == Some(id)) {
         cx.ed.story.quest.pick = Some(n);

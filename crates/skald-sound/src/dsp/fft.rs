@@ -1,7 +1,5 @@
-//! Schnelle Fourier-Transformation für Bilder vom Klang.
 use std::f32::consts::TAU;
 
-/// Zweierpotenz als Länge
 pub struct Fft {
     n: usize,
     turn: Vec<[f32; 2]>,
@@ -36,7 +34,6 @@ impl Fft {
             len *= 2;
         }
     }
-    /// Beträge der ersten Hälfte, gefenstert. Ein voller Sinus ergibt 1
     pub fn levels(&self, x: &[f32]) -> Vec<f32> {
         let n = self.n;
         let w = |i: usize| 0.5 - 0.5 * (TAU * i as f32 / n as f32).cos();

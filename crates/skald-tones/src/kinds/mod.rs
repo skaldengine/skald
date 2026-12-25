@@ -1,4 +1,3 @@
-//! Die Klänge selbst, eine Datei je Thema.
 pub mod bangs;
 pub mod beasts;
 pub mod blows;

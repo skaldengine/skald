@@ -1,7 +1,5 @@
-//! Baut kleine .glb-Dateien im Speicher.
 use serde_json::{Value, json};
 
-/// Baut eine .glb: Zahlenfelder und Bilder landen hintereinander im Datenblock
 #[derive(Default)]
 pub struct Glb {
     bin: Vec<u8>,
@@ -29,7 +27,6 @@ impl Glb {
     pub fn image(&mut self, px: [u8; 3]) {
         self.picture(|_| [px[0], px[1], px[2], 255]);
     }
-    /// 20 × 20 Bildpunkte, von links nach rechts verschieden
     pub fn picture(&mut self, px: impl Fn(u32) -> [u8; 4]) {
         let mut b = std::io::Cursor::new(vec![]);
         let img = image::RgbaImage::from_fn(20, 20, |x, _| image::Rgba(px(x)));

@@ -1,6 +1,3 @@
--- Was das Spiel gerade tut: warten, spielen, vorbei.
---   local game = require("skald/phase").new({ ready = { secs = 3, next = "play" }, play = { tick = f } }, "ready")
--- Von außen, für `skald eval`, Testspieler und playtest.toml: require("skald/phase").is("over")
 local who = require("skald/who")
 local M = {}
 local Phase = {}

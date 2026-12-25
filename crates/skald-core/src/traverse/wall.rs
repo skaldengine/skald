@@ -1,5 +1,3 @@
-//! Freies Klettern an einer Wand: Der Körper folgt der Fläche, Hände und Füße suchen sich echte Griffe und setzen im
-//! Kreuzgang nach. Wer oben ankommt, greift die Kante.
 use super::{
     Ask, Go,
     ctx::{Ctx, Me, damp, level, stand},
@@ -10,40 +8,29 @@ use super::{
 use glam::{Quat, Vec3};
 
 const PACE: f32 = 0.85;
-/// Abstand der Brust von der Wand
 const OFF: f32 = 0.36;
-/// Höhe der Brust über dem Ort der Figur
 const CHEST: f32 = 1.12;
-/// Ruhelage von Händen und Füßen, von der Brust aus: rechts, hoch
 const REST: [[f32; 2]; 4] = [[-0.25, 0.68], [0.25, 0.60], [-0.19, -0.80], [0.19, -0.68]];
 
 #[derive(Clone, Debug)]
 pub struct Wall {
     pub plane: Plane,
     pub id: u32,
-    /// Weg in der Wand, m/s
     pub(super) v: Vec3,
     pub(super) vel: Vec3,
-    /// Wohin es gehen soll, auch wenn gerade ein Glied bremst
     pub(super) go: Vec3,
     pub t: f32,
-    /// Glied, das als Nächstes an der Reihe ist
     pub(super) turn: usize,
-    /// Gelände zählt als Fels
     pub soil: bool,
-    /// So lange ist vor ihr schon kein Fels mehr
     pub(super) lost: f32,
 }
-/// Kreuzgang
 const ORDER: [usize; 4] = [1, 2, 0, 3];
 
 impl Wall {
-    /// Wand vor der Figur, die sich klettern lässt
     pub fn find(me: &Me, dir: Vec3, soil: bool, cx: &Ctx) -> Option<Self> {
         let s = cx.s;
         let at = me.pos + Vec3::Y * CHEST * s;
         let h = cx.feel.ray(at, dir, 0.95 * s).filter(|h| cx.rough(h.entity, soil))?;
-        // Zu flach ist Boden, zu weit überhängend hält niemand
         if !(-0.45..0.72).contains(&h.normal.y) {
             return None;
         }
@@ -61,7 +48,6 @@ impl Wall {
         let (r, u) = (self.plane.right(), self.plane.up());
         let x = ask.side(r);
         let want = Vec3::new(x, ask.y, 0.0).clamp_length_max(1.0);
-        // Ein Zug je Griff: Während eine Hand unterwegs ist, wird der Körper langsamer
         let pull = if limbs.busy().0 > 0 { 0.72 } else { 1.15 };
         let to = (r * want.x + u * want.y * if want.y < 0.0 { 1.0 } else { 0.92 }) * PACE * pull * s;
         self.go = to;
@@ -101,7 +87,6 @@ impl Wall {
         }
         (body, next)
     }
-    /// In der Wand weiter, solange es dort Fels gibt
     fn advance(&mut self, limbs: &Limbs, cx: &Ctx) -> Option<Lip> {
         let (s, d) = (cx.s, self.v * cx.dt);
         let up = self.plane.up();
@@ -110,7 +95,6 @@ impl Wall {
         {
             return Some(l);
         }
-        // Kein Glied zurücklassen
         let stretched = limbs.0.iter().enumerate().any(|(k, l)| {
             let rest = self.rest(k, s);
             l.goal().w > 0.5 && (l.goal().at - rest).dot(d) < 0.0 && l.goal().at.distance(rest) > 0.46 * s
@@ -129,14 +113,12 @@ impl Wall {
         }
         None
     }
-    /// Eine Kante, auf die die Hände gleich greifen können
     fn edge(&self, cx: &Ctx) -> Option<Lip> {
         let s = cx.s;
         let out = level(self.plane.n).normalize_or(Vec3::Z);
         let base = self.plane.p + self.plane.n * 0.45 * s;
         let l = cx.lips(base, -out, 0.25 * s, 1.05 * s, 1.1 * s);
         l.into_iter().find(|l| {
-            // Nur wo der Fels wirklich aufhört, nicht jede Leiste darin
             let over = l.p + Vec3::Y * 0.35 * s;
             cx.feel.ray(over + out * 0.1 * s, -out, 0.5 * s).is_none()
         })
@@ -144,7 +126,6 @@ impl Wall {
     fn rest(&self, k: usize, s: f32) -> Vec3 {
         self.plane.p + (self.plane.right() * REST[k][0] + self.plane.up() * REST[k][1]) * s
     }
-    /// Der Körper hängt zwischen seinen Griffen: seitlich über den Füßen, die Hüfte nah an der Wand
     fn pull_in(&self, limbs: &Limbs, cx: &Ctx) -> Vec3 {
         let mut sum = Vec3::ZERO;
         for (k, l) in limbs.0.iter().enumerate() {

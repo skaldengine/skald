@@ -1,10 +1,8 @@
-//! Örtliche Belichtung: drei Belichtungen einer Gegend über Bildpyramiden mischen. Siehe shaders/expose_local.slang
 use super::{FILE, Push, data::NONE, mip};
 use crate::frame::{Ctx, pipes::F16};
 use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
-/// Gröbste Stufe hat etwa so viele Zeilen: weniger = großflächiger
 const COARSEST: u32 = 8;
 
 pub struct Local {
@@ -14,7 +12,6 @@ pub struct Local {
     line: Pipe,
     room: Option<Room>,
 }
-/// Belichtungen und ihre Gewichte, das Gemischte, die fertigen Geraden. Alles in einem Viertel der Ausgabe
 struct Room {
     out: [u32; 2],
     levels: u32,
@@ -40,7 +37,6 @@ impl Local {
         }
         Ok(())
     }
-    /// `src`: Bild in einem Viertel der Auflösung. Rückgabe: Nummer des Bildes mit den Geraden
     pub fn record(&self, cmd: &Cmd, x: &Ctx, base: &Push, src: &Image) -> u32 {
         let (l, Some(r)) = (&x.v.env.regions, &self.room) else { return NONE };
         if l.highlights <= 0.0 && l.shadows <= 0.0 && l.detail == 1.0 {
@@ -64,7 +60,6 @@ impl Local {
             cmd.barrier();
             let mut q = Push { src: shots[i], aux: weights[i], dst: mixed[i], amount: 1.0, ..*base };
             if !last {
-                // Nur die feinen Stufen sind Einzelheiten, die groben sind Form
                 let amount = if m < 2 { l.detail.clamp(0.0, 3.0) } else { 1.0 };
                 let src_size = mip(&r.shots, m + 1).map(|v| v as f32);
                 q = Push { mode: 1, extra: mixed[i + 1], dst2: shots[i + 1], amount, src_size, ..q };

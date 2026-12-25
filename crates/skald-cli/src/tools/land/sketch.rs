@@ -1,4 +1,3 @@
-//! `skald land sketch`: der Satz wird zur Datei, die Böden und der Wald kommen aus dem, was das Spiel schon hat.
 use super::start::start;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
@@ -6,14 +5,12 @@ use skald_core::assets::Assets;
 use skald_land::tools::sketch::{Stock, sketch as write};
 use std::path::Path;
 
-/// Der erste Name, in dem eines der Wörter steht. Die Wörter sind nach Eignung geordnet
 fn find<'a>(all: &'a [String], words: &[&str]) -> Option<&'a String> {
     words.iter().find_map(|w| all.iter().find(|n| *n == w).or_else(|| all.iter().find(|n| n.contains(w))))
 }
 pub(super) fn every(all: &[String], words: &[&str]) -> Vec<String> {
     all.iter().filter(|n| words.iter().any(|w| n.contains(w))).take(4).cloned().collect()
 }
-/// Ein Wald aus den Modellen des Spiels. `None`: Es hat keine Bäume
 fn wood(models: &[String]) -> Option<String> {
     let trees = every(models, &["tree", "pine", "fir", "spruce", "oak", "birch", "beech"]);
     if trees.is_empty() {
@@ -34,7 +31,6 @@ fn wood(models: &[String]) -> Option<String> {
     }
     Some(s)
 }
-/// Eine Wiese aus den Grasmodellen des Spiels. Wie dicht, sagt ihre Größe: Flecken von einem Meter liegen einzeln
 fn meadow(a: &Assets, models: &[String]) -> Option<String> {
     let grass = every(models, &["meadow", "grass"]);
     let info = a.cook.mesh_info(grass.first()?).ok()?;
@@ -46,15 +42,12 @@ fn meadow(a: &Assets, models: &[String]) -> Option<String> {
          22 m on 80 % of the ground\n"
     ))
 }
-/// Was der Aufruf verlangt
 pub(super) struct Wish<'a> {
     pub name: &'a str,
     pub words: &'a str,
     pub size: f32,
     pub seed: u32,
-    /// Ein Land dieses Namens ersetzen
     pub replace: bool,
-    /// Auch eine Szene schreiben
     pub scene: bool,
 }
 pub(super) fn sketch(a: &Assets, w: &Wish) -> Result<Value> {

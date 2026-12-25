@@ -1,4 +1,3 @@
-//! Was sich einstellen lässt: die Listen in `options/`, dazu `settings.toml` im Spielordner mit eigenen Optionen.
 use super::{Pick, Val};
 use crate::{Folder, input::Actions, words::Words};
 use anyhow::{Context, Result, ensure};
@@ -19,44 +18,28 @@ const BUILTIN: [&str; 6] = [
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Opt {
-    /// `abschnitt.name`
     pub key: String,
     pub label: Words,
     pub help: Words,
-    /// Abschnitt im Menü, wenn er nicht vorn im Schlüssel steht
     pub group: String,
     pub default: Val,
-    /// Auswahl aus festen Werten und wie sie heißen
     pub values: Vec<String>,
     pub names: BTreeMap<String, Words>,
-    /// Auswahl aus einer Liste, die erst das Programm kennt, z. B. `monitors`
     pub source: String,
-    /// Regler von, bis
     pub range: Option<[f64; 2]>,
     pub step: f64,
     pub unit: String,
-    /// Was statt der Null dasteht
     pub zero: Words,
-    /// Vor positiven Werten steht ein Plus
     pub sign: bool,
-    /// Wert je Qualitätsstufe
     pub presets: Vec<Val>,
-    /// Wert für Aufnahmen ohne Spieler, wenn es nicht `default` ist
     pub plain: Option<Val>,
-    /// Belastung von Grafikkarte und Grafikspeicher, 0 bis 3
     pub gpu: u8,
     pub memory: u8,
-    /// Gemessene Zeit je Wert in Millisekunden, im Vergleich zum kleinsten
     pub ms: BTreeMap<String, f32>,
-    /// Nur benutzbar, wenn andere Optionen so stehen
     pub when: BTreeMap<String, When>,
-    /// Nur benutzbar, wenn das Gerät es kann, z. B. `hdr`
     pub needs: String,
-    /// `confirm`: gilt erst, wenn der Spieler es bestätigt
     pub apply: String,
-    /// Vorschau im Menü
     pub preview: String,
-    /// Bewirkt nur etwas, wenn das Spiel es auswertet
     pub asked: bool,
 }
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -85,14 +68,12 @@ impl Opt {
     pub fn section(&self) -> &str {
         if self.group.is_empty() { self.key.split('.').next().unwrap_or("") } else { &self.group }
     }
-    /// Passt der Wert? Rückgabe: der Wert in seiner Form oder ein Satz, was erlaubt ist
     pub fn fit(&self, v: Val) -> Result<Val, String> {
         let k = &self.key;
         let [a, b] = self.range.unwrap_or_default();
         match (self.kind(), v) {
             ("slider", Val::Num(n)) if n.is_finite() => {
                 let step = if self.step > 0.0 { self.step } else { 1.0 };
-                // Auf die Raste, ohne Rest wie 0.30000000000000004
                 let n = a + ((n.clamp(a, b) - a) / step).round() * step;
                 Ok(Val::Num((n.min(b) * 1e4).round() / 1e4))
             }
@@ -100,7 +81,6 @@ impl Opt {
             ("toggle", Val::Bool(b)) => Ok(Val::Bool(b)),
             ("toggle", v) => Err(format!("'{k}' is true or false, not '{v}'")),
             (_, v) => {
-                // Hier sind auch „an“, „aus“ und Zahlen Namen
                 let t = match v {
                     Val::Bool(b) => if b { "on" } else { "off" }.into(),
                     v => v.to_string(),
@@ -135,19 +115,14 @@ struct File {
     group: Vec<Section>,
     #[serde(default)]
     option: Vec<Opt>,
-    /// Andere Vorgaben für eingebaute Optionen
     #[serde(default)]
     defaults: BTreeMap<String, Val>,
-    /// Was eine Stufe in diesem Spiel anders einstellt: `[presets.high]`
     #[serde(default)]
     presets: BTreeMap<String, BTreeMap<String, Val>>,
-    /// Diese Optionen gibt es im Spiel nicht
     #[serde(default)]
     hide: Vec<String>,
-    /// Diese wertet das Spiel selbst aus, siehe [`Opt::asked`]
     #[serde(default, rename = "use")]
     uses: Vec<String>,
-    /// Sprachen des Spiels
     #[serde(default)]
     languages: Vec<String>,
 }
@@ -158,13 +133,11 @@ pub struct Section {
     pub label: Words,
 }
 
-/// Alle Optionen eines Spiels
 #[derive(Clone, Debug, Default)]
 pub struct Catalog {
     pub list: Vec<Opt>,
     pub groups: Vec<Section>,
     pub languages: Vec<String>,
-    /// Ausgeblendet, aber weiter mit ihrer Vorgabe lesbar
     pub hidden: Vec<String>,
     brought: Brought,
 }
@@ -254,7 +227,6 @@ impl Catalog {
         }
         Ok(())
     }
-    /// Zu jeder Handlung, die gehalten wird, die Wahl zwischen Halten und Umschalten
     pub(super) fn add_holds(&mut self, acts: &Actions) {
         let two = |en: &str, de: &str| Pick::both("", en, de).label;
         for a in acts.list.iter().filter(|a| a.hold && !a.fixed && !a.off) {
@@ -277,7 +249,6 @@ impl Catalog {
         self.list.iter().find(|o| o.key == key)
     }
 }
-/// Können die Spieler miteinander reden? Dann brauchen sie die Optionen dazu
 fn talks(a: &Folder) -> bool {
     let t = a.has("net.toml").then(|| a.text("net.toml").ok()).flatten();
     t.and_then(|t| toml::from_str::<toml::Table>(&t).ok()).is_some_and(|t| t.contains_key("voice"))

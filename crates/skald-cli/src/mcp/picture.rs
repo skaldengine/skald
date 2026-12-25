@@ -1,8 +1,6 @@
-//! Bilder für eine MCP-Antwort verpacken: kleines JPEG als Base64.
 use anyhow::Result;
 use std::path::Path;
 
-/// Bilddatei als Base64-Text eines JPEG
 pub fn jpeg(p: &Path) -> Result<String> {
     let i = image::open(p)?.to_rgb8();
     let mut b = vec![];

@@ -1,4 +1,3 @@
-//! Eine benannte Linie des Landes: Straße, Zaun, Fluss.
 use crate::{
     desc::{SplineDesc, SplineKind},
     land::SPREAD,
@@ -13,25 +12,18 @@ pub struct Line {
     pub kind: SplineKind,
     pub way: Way,
     pub widest: f32,
-    /// Alles, was die Datei darüber sagt. Flüsse haben eine leere Beschreibung
     pub desc: SplineDesc,
     pub river: Option<River>,
-    /// Fluss: alle [`EVERY`] Meter, wie eng er sich nach rechts biegt (−1 bis 1) und wie wild er ist (0 bis 1)
     pub flow: Vec<Vec2>,
-    /// Strecken in Metern vom Anfang, auf denen sie über Wasser führt
     pub bridges: Vec<[f32; 2]>,
-    /// Sie kommt sich selbst so nahe, dass sich ihre Böschungen treffen
     pub folds: bool,
 }
-/// Was ein Fluss mehr weiß als sein Lauf. Der Lauf liegt auf der Wasserfläche
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct River {
     pub depth: f32,
     pub valley: f32,
-    /// Nummer der Ebene in der Datei
     pub layer: usize,
 }
-/// Abstand der Punkte in [`Line::flow`]
 const EVERY: f32 = 2.0;
 
 impl Line {
@@ -49,20 +41,15 @@ impl Line {
         let i = t as usize;
         self.flow[i].lerp(self.flow[(i + 1).min(last)], t - i as f32)
     }
-    /// 1 = am äußeren Ufer einer engen Biegung, −1 = am inneren, 0 = in der Mitte und wo er gerade fließt. `side`: Meter
-    /// rechts der Mitte, `half`: halbe Breite
     pub fn outer(&self, s: f32, side: f32, half: f32) -> f32 {
         -(side / half.max(0.1)).clamp(-1.0, 1.0) * self.flow_at(s).x
     }
-    /// Wie sehr er hier schäumt, 0 = ruhig, 1 = Stromschnelle
     pub fn wild(&self, s: f32) -> f32 {
         self.flow_at(s).y
     }
-    /// Gehört sie zu diesem Namen oder dieser Art?
     pub fn is(&self, name: &str) -> bool {
         self.name == name || self.kind.word() == name
     }
-    /// Nur ein Lauf, nach dem sich Ebenen und Regeln richten: am Ort selbst ist nichts zu sehen
     pub fn bare(&self) -> bool {
         let d = &self.desc;
         self.river.is_none()
@@ -73,7 +60,6 @@ impl Line {
             && d.profile.is_empty()
             && d.place.is_empty()
     }
-    /// Bis hierher ab der Mitte verändert sie den Boden
     pub fn reach(&self) -> f32 {
         match self.river {
             Some(_) => self.widest * 0.5 + 6.0,
@@ -82,7 +68,6 @@ impl Line {
         }
     }
 }
-/// Biegung und Gefälle eines Flusses. Das Wasser drängt erst ein Stück hinter dem Scheitel nach außen
 fn flow(way: &Way) -> Vec<Vec2> {
     let count = (way.length() / EVERY).ceil() as usize;
     let one = |i: usize| {
@@ -101,7 +86,6 @@ mod tests {
     use super::*;
     #[test]
     fn a_river_knows_its_banks() {
-        // Ein Bogen nach rechts mit 20 m Halbmesser, dahinter geht es steil hinab
         let arc = (0..=30).map(|k| {
             let a = k as f32 * 0.05;
             [20.0 - 20.0 * a.cos(), 10.0, -20.0 * a.sin(), 8.0]

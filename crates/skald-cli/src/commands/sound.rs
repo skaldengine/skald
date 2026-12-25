@@ -1,4 +1,3 @@
-//! `sound`: was gerade zu hören ist, als Zahlen, WAV und Bild.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -41,7 +40,6 @@ fn sound(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     };
     anyhow::ensure!(s.e.audio.as_ref().is_none_or(|x| x.is_tape()), "Recording works only with skald dev --headless");
     let to = a.text("output").map(speakers).transpose().map_err(anyhow::Error::msg)?;
-    // Der Ton beginnt erst jetzt. Was schon lief, melden die Skripte und die Szene gleich wieder
     if s.e.audio.is_none() || to.is_some() {
         s.e.audio = Some(Audio::tape_for(&s.e.a.sounds(), to.unwrap_or_default())?);
     }

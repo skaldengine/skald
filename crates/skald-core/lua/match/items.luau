@@ -1,10 +1,7 @@
--- Was in einer Partie herumliegt: `[items.<name>]`, wo es liegt: `[[loot]]`, und was jemand tragen kann: `[bag]`.
--- Hier wird gelesen und gerechnet, das Übrige steht in `loot` und `bag`. Beschreibung in docs/en/matches.md#loot
 local arms = require("skald/arms")
 local I = {}
 
 local KINDS = {
-    -- n: so viel liegt da, stack: so viel davon geht in einen Platz, amount: was eines bewirkt
     ammo = { n = 30, stack = 60, amount = 0 },
     heal = { n = 1, stack = 3, amount = 50 },
     armour = { n = 1, stack = 2, amount = 50 },
@@ -31,12 +28,10 @@ local function weapon(x, at, bad)
     local ok, w = pcall(arms.load, x.weapon)
     if not ok then return bad(`{at}: weapon "{x.weapon}" is missing or wrong: {w}`) end
     if x.title == "" then x.title = w.title end
-    -- Liegt auf der Seite
     if x.model == "" then
         x.model, x.scale = w.hold.model, x.scale * w.hold.scale
         x.rot, x.up = { 0, 0, 90 }, if x.up == 0 then 0.04 else x.up
     end
-    -- Ohne eigene Angabe zählt, was sie in einer Sekunde anrichtet
     if x.worth == 0 then x.worth = w.damage * w.pellets * math.min(w.rate, 600) / 60 end
 end
 function I.check(c, at, bad)
@@ -68,7 +63,6 @@ function I.check(c, at, bad)
         all[name] = x
     end
     c.items = all
-    -- Was man mit einer Taste benutzt, in fester Reihenfolge: erst Heilen, dann Rüstung
     c.uses = {}
     for _, kind in { "heal", "armour" } do
         for _, n in sorted(all) do
@@ -91,9 +85,7 @@ function I.check(c, at, bad)
     end
 end
 
--- Gibt es in dieser Partie Beute?
 function I.on(c) return c ~= nil and c.items ~= nil and next(c.items) ~= nil end
--- Munition für eine Waffe, in fester Reihenfolge
 function I.ammo(c, name)
     c.feeds = c.feeds or {}
     local list = c.feeds[name]
@@ -106,7 +98,6 @@ function I.ammo(c, name)
     end
     return list
 end
--- Belegte Plätze
 function I.used(c, items)
     local n = 0
     for k, v in items do
@@ -114,13 +105,11 @@ function I.used(c, items)
     end
     return n
 end
--- Wie viele Stück davon noch hineingehen
 function I.space(c, items, room, name)
     local x, have = c.items[name], items[name] or 0
     local free = math.max(0, room - I.used(c, items))
     return free * x.stack + math.ceil(have / x.stack) * x.stack - have
 end
--- Eines davon nach `odds`. `roll`: 0 … 1
 function I.draw(c, of, roll)
     local list, sum = if #of > 0 then of else sorted(c.items), 0
     for _, n in list do

@@ -1,4 +1,3 @@
--- Kleine Fenster über einem Menü: eine Frage mit Knöpfen, eine Liste zum Auswählen.
 local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local D = {}
@@ -11,8 +10,6 @@ local function box(x, y, w, h, a)
 end
 D.box = box
 
--- Frage. o: { title, text = string | function, choices = { { label, f }, … }, back = f?, time = s?, glyph }
--- Mit `time` gilt nach Ablauf die Antwort `back`
 function D.ask(o)
     local p = { at = o.at or 1, t = 0, by = o.by }
     local function answer(f)
@@ -67,8 +64,6 @@ function D.ask(o)
     return B.push(p)
 end
 
--- Liste. o: { title, values = { { value, label, missing? }, … }, value, pick = f(value), closed = f?,
--- back = f? } `back` nur, wenn jemand nichts wählte
 function D.pick(o)
     local p = { at = 1, top = 0, leave = o.closed }
     for i, v in o.values do
@@ -83,7 +78,6 @@ function D.pick(o)
         o.pick(v.value)
     end
     function p.update(n)
-        -- Die Liste darf sich ändern, während sie offen ist
         p.at = clamp(p.at, 1, #o.values)
         local d = n.y - n.wheel
         if d ~= 0 then
@@ -139,13 +133,11 @@ function D.pick(o)
     return B.push(p)
 end
 
--- Rollbalken
 function D.bar(x, y, h, top, shown, all, a)
     ui:rect(x, y, 3, h, B.col("text", 0.08 * a), 1.5)
     ui:rect(x, y + h * top / all, 3, h * shown / all, B.col("text", 0.4 * a), 1.5)
 end
 
--- Fußzeile: { { "menu_ok", "Auswählen" }, … } von rechts nach links. Liefert, wie weit sie reicht
 function D.foot(list, x, y, a)
     for i = #list, 1, -1 do
         local h = list[i]
