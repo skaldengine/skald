@@ -26,6 +26,7 @@ use list::Entry;
 use skald_edit::{Info, ThingId};
 use std::{sync::Arc, time::Instant};
 
+pub const PANELS: &[&PanelInfo] = &[&PANEL];
 pub const PANEL: PanelInfo = PanelInfo {
     id: "data",
     title: "Files",
