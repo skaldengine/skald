@@ -3,15 +3,14 @@ use super::{
     Shelf,
     cards::{self, Tile},
     folder::{self, Goal, Pick},
+    make::{Made, Run},
 };
 use crate::named::Named;
 use crate::theme::{self, icons, strong};
-use anyhow::{Context, Result};
 use egui::{Button, Key, Margin, ProgressBar, Response, RichText, ScrollArea, TextEdit, Ui, vec2};
-use skald_start::{DEFAULT, KINDS, NewGame, name_ok, progress, slug};
+use skald_start::{DEFAULT, KINDS, NewGame, name_ok, slug};
 use std::{
     path::{Path, PathBuf},
-    thread::JoinHandle,
     time::{Duration, Instant},
 };
 
@@ -28,14 +27,8 @@ pub struct Form {
     /// Was an Name und Ordner nicht geht, für welchen Stand und wann nachgesehen
     checked: Option<(String, Result<PathBuf, String>, Instant)>,
     problem: Option<String>,
+    lacking: Option<(String, PathBuf)>,
     fresh: bool,
-}
-struct Run {
-    /// Zähler beim Start, Schritte bis zum Ende
-    from: usize,
-    all: usize,
-    title: String,
-    job: JoinHandle<Result<PathBuf>>,
 }
 impl Form {
     pub fn new(shelf: &Shelf) -> Self {
@@ -50,6 +43,7 @@ impl Form {
             run: None,
             checked: None,
             problem: None,
+            lacking: None,
             fresh: true,
         }
     }
@@ -129,19 +123,30 @@ impl Form {
     fn foot(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             if let Some(r) = &self.run {
-                let part = (progress::written() - r.from) as f32 / r.all.max(1) as f32;
-                let bar = ProgressBar::new(part.clamp(0.02, 1.0)).desired_width(300.0).fill(theme::ACCENT_DIM);
-                ui.add(bar);
-                ui.label(RichText::new(format!("Creating {} …", r.title)).color(theme::TEXT));
+                let said = r.said();
+                if said.is_empty() {
+                    ui.add(ProgressBar::new(r.part()).desired_width(300.0).fill(theme::ACCENT_DIM));
+                    ui.label(RichText::new(format!("Creating {} …", r.title)).color(theme::TEXT));
+                } else {
+                    ui.spinner();
+                    ui.label(RichText::new(said).color(theme::TEXT));
+                }
                 ui.ctx().request_repaint_after(Duration::from_millis(40));
                 return;
             }
             let good = self.target();
-            let ink = if good.is_ok() { theme::ON_ACCENT } else { theme::WEAK };
-            let b = Button::new(strong("Create project").size(13.5).color(ink)).min_size(vec2(150.0, 32.0));
-            let b = if good.is_ok() { b.fill(theme::ACCENT) } else { b };
-            if ui.add_enabled(good.is_ok(), b).clicked() {
-                self.start();
+            let key = self.key();
+            let lacking = self.lacking.as_ref().filter(|l| l.0 == key).map(|l| l.1.clone());
+            let ready = good.is_ok() || lacking.is_some();
+            let ink = if ready { theme::ON_ACCENT } else { theme::WEAK };
+            let title = if lacking.is_some() { "Load again" } else { "Create project" };
+            let b = Button::new(strong(title).size(13.5).color(ink)).min_size(vec2(150.0, 32.0));
+            let b = if ready { b.fill(theme::ACCENT) } else { b };
+            if ui.add_enabled(ready, b).clicked() {
+                match lacking {
+                    Some(dir) => self.begin(Run::load(dir, self.name.clone())),
+                    None => self.start(),
+                }
             }
             let (text, ink) = match (&self.problem, &good) {
                 (Some(p), _) => (p.clone(), theme::BAD),
@@ -151,9 +156,12 @@ impl Form {
             ui.add(egui::Label::new(RichText::new(text).size(12.0).color(ink)).wrap());
         });
     }
+    fn key(&self) -> String {
+        format!("{}\n{}", self.at, self.name)
+    }
     /// Ordner des neuen Projekts, oder warum es so nicht geht
     fn target(&mut self) -> Result<PathBuf, String> {
-        let key = format!("{}\n{}", self.at, self.name);
+        let key = self.key();
         if let Some((k, r, t)) = &self.checked
             && *k == key
             && t.elapsed() < AGAIN
@@ -172,31 +180,23 @@ impl Form {
         if self.run.is_some() || self.target().is_err() {
             return;
         }
-        let k = &KINDS[self.kind];
-        let (at, name) = (PathBuf::from(self.at.trim()), self.name.clone());
-        let work = move || -> Result<PathBuf> {
-            std::fs::create_dir_all(&at).with_context(|| {
-                format!("the folder {} cannot be created. Choose one you may write into", at.display())
-            })?;
-            let new = NewGame::at(&at, &name)?;
-            new.create(k)?;
-            Ok(new.dir)
-        };
-        self.problem = None;
-        let (from, all, title) = (progress::written(), progress::steps(k), self.name.clone());
-        match std::thread::Builder::new().name("new project".into()).stack_size(8 << 20).spawn(work) {
-            Ok(job) => self.run = Some(Run { from, all, title, job }),
+        self.begin(Run::create(PathBuf::from(self.at.trim()), self.name.clone(), &KINDS[self.kind]));
+    }
+    fn begin(&mut self, run: std::io::Result<Run>) {
+        (self.problem, self.lacking) = (None, None);
+        match run {
+            Ok(run) => self.run = Some(run),
             Err(e) => self.problem = Some(format!("The project could not be created: {e}")),
         }
     }
     fn finish(&mut self, ui: &Ui) -> Option<PathBuf> {
-        let r = self.run.take_if(|r| r.job.is_finished())?;
+        let run = self.run.take_if(|r| r.is_finished())?;
         self.checked = None;
         ui.ctx().request_repaint();
-        match r.job.join() {
-            Ok(Ok(dir)) => return Some(dir),
-            Ok(Err(e)) => self.problem = Some(format!("The project could not be created: {e:#}")),
-            Err(_) => self.problem = Some("The project could not be created, the reason is in the console".into()),
+        match run.end() {
+            Ok(Made { dir, lacks: None }) => return Some(dir),
+            Ok(Made { dir, lacks }) => (self.lacking, self.problem) = (Some((self.key(), dir)), lacks),
+            Err(why) => self.problem = Some(why),
         }
         None
     }
