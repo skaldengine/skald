@@ -241,7 +241,7 @@ An address says which objects are meant:
 | `tag:tree`, `model:lamp`, `has:light` | All with this tag, model or component |
 | `street.toml:12` | The object that is written in this line, also in a scene that does not load |
 
-`object move`, `copy`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
+`object move`, `copy`, `vary`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
 
 | Command | What it does |
 |---|---|
@@ -253,6 +253,7 @@ An address says which objects are meant:
 | `object rename WHAT NAME` | Everything below and every key that names it follows. `scripts` lists the lines of scripts to look at |
 | `object move WHAT` | `--to PARENT`, `--root`, `--before`, `--after`, `--file`. It keeps its place in the world, with `--keep local` its numbers |
 | `object copy WHAT` | `--count 5 --step 1;0;0`, `--to PARENT`. The step is measured like `pos`. Copies name their own parts |
+| `object vary WHAT` | `--turn 180 --scale 0.2`: each object is turned and sized a little differently, starting from its present values. The same `--seed` gives the same result |
 | `object group WHAT NAME` | A new empty object at the origin of the common parent, with the objects below it |
 | `object delete WHAT` | With everything below. A part of a copy goes into `without`. `references` lists who still names it |
 | `object keep WHAT` | Writes place, turn and scale of the running game into the file |

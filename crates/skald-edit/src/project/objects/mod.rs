@@ -19,12 +19,14 @@ mod spot;
 mod stage;
 mod unpack;
 mod values;
+mod vary;
 
 pub(crate) use add::New;
 pub(crate) use copy::Twins;
 pub(crate) use outline::{Entry, Layer, Outline};
 pub(crate) use relocate::{Aim, Moved};
 pub(crate) use stage::Stage;
+pub(crate) use vary::Spread;
 
 pub(in crate::project) use outline::join;
 pub(in crate::project) use values::own_field;

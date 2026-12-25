@@ -1,7 +1,7 @@
 use super::{Answer, Args};
 use crate::{
     Project, Value, json,
-    project::{Aim, Moved, New, Twins},
+    project::{Aim, Moved, New, Spread, Twins},
 };
 use anyhow::{Result, bail};
 use serde_json::Map;
@@ -99,6 +99,13 @@ pub(super) fn copy(p: &mut Project, args: &Args) -> Result<Answer> {
     let mut answer = told(made);
     answer.more.insert("paths".into(), json!(paths));
     Ok(answer)
+}
+pub(super) fn vary(p: &mut Project, args: &Args) -> Result<Answer> {
+    let what = what(args);
+    let number = |name: &str| args.number(name).unwrap_or(0.0);
+    let by = Spread { turn: number("turn"), scale: number("scale"), seed: number("seed").max(0.0) as u64 };
+    let stage = p.stage(args.text("scene"), first(&what))?;
+    p.vary_objects(&stage, &what, &by).map(|()| Answer::default())
 }
 pub(super) fn group(p: &mut Project, args: &Args) -> Result<Answer> {
     let what = what(args);

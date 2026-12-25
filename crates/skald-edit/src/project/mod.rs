@@ -28,7 +28,7 @@ pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
-pub(crate) use objects::{Aim, Moved, New, Twins};
+pub(crate) use objects::{Aim, Moved, New, Spread, Twins};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 

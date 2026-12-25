@@ -17,6 +17,7 @@
     "object rename taxi/roof top --scene street",
     "object move taxi/top --root --scene street",
     "object copy crate#1 --count 2 --step 0;0;1 --scene street",
+    "object vary crate#1 crate#2 --turn 180 --scale 0.2 --scene street",
     "object group crate#1 crate#2 pile --scene street",
     "component add pile light power=3 --scene street",
     "component remove pile light --scene street",

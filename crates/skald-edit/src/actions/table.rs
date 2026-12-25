@@ -98,6 +98,18 @@ pub static ALL: &[Action] = &[
         run: Some(object::copy),
     },
     Action {
+        name: "object.vary",
+        help: "Turn and size each object a little differently, so that a row does not look copied",
+        args: &[
+            SOME,
+            Arg::flag("turn", Kind::Number, "At most so many degrees to either side, 180 for any direction"),
+            Arg::flag("scale", Kind::Number, "At most so much smaller or larger, 0.2 for 20 %"),
+            Arg::flag("seed", Kind::Number, "Another number gives another result, the same one repeats it"),
+        ],
+        effect: Changes,
+        run: Some(object::vary),
+    },
+    Action {
         name: "object.group",
         help: "Put objects below a new empty one",
         args: &[
