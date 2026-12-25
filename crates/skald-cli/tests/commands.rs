@@ -178,8 +178,8 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     let line = "object set taxi pos 5;0;-12 --scene street";
     let label = Project::streets("label").works(&format!("{line} --dry"))["undo"].clone();
     let open = Project::cellar("both");
-    let tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Viewport"}});
-    let no_tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Viewport", "gone": true}});
+    let tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Scene"}});
+    let no_tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Scene", "gone": true}});
     let scene = |name: &str| json!({"eval": {"code": "return world.scene", "is": name}});
     let mut editor = open.editor(&json!([
         {"settle": 60}, {"await": label},
