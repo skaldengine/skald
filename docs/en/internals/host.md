@@ -1,0 +1,68 @@
+# Processor, window, tools
+
+`crates/skald-work`, `crates/skald-cli`, `crates/skald-edit`, `crates/skald-editor`, `crates/skald-sound`. Measured numbers of whole scenes are in [Performance](../performance.md).
+
+## Threads
+
+- **Work of a frame has threads of its own, not those of rayon.** A frame would hang behind a texture that is being unpacked. Whoever shares work computes along, so without help it takes as long as alone. `skald-work/src/jobs.rs`
+- **A helper stays awake for a moment.** Often something follows in the same frame, and waking up takes 10 to 50 µs on Windows. `jobs.rs`
+- **Two cores stay free** for driver, sound and loading. More than seven helpers gained nothing in any scene. `jobs.rs`
+- **Loading lets others go first**, or the frame waits for a core that cooks a texture. `skald-asset/src/room.rs`
+- **Large lists are kept from frame to frame.** A new list of 8 MB costs 2000 page faults, more than filling it. `skald-work/src/spare.rs`
+- **Deep scripts and large scenes need more than the usual 2 MB of stack.** `skald-cli/src/tools/crew.rs`
+
+## Measuring
+
+- A section costs two looks at the clock, about 60 ns, and only while somebody watches. `skald-work/src/scope.rs`
+- There are two clocks: the one on the wall, and one that only runs while the thread computes. The second stays useful on a busy computer. On Windows it counts in steps of 16 ms. `skald-work/src/clock.rs`, `lanes/sys.rs`
+- On Windows memory can be used up although some is free: what programs were only promised counts as well. `skald-work/src/memory.rs`
+- Compare only measurements with the same bot, size and quality. `skald-work/src/history.rs`
+- `--bench` keeps every single frame, because means hide hitches. `skald-cli/src/window/bench.rs`
+- `skald calm` blurs a little before it compares. Without that every edge that is a bit softer and moves counts as flicker. `skald-cli/src/calm/score.rs`
+
+## Pace of the frames
+
+- **A frame is sent just before the card is done with the last one.** Earlier it only stands in line and gets older. `skald-cli/src/engine/aside.rs`
+- **Drawing while the next step is computed helps only when the processor is the limit.** Otherwise the input just takes longer. `skald-cli/src/engine/aside.rs`, `session/regulate.rs`
+- **Outliers upward count at once, going down is slow.** `skald-cli/src/window/app.rs`
+- **Pictures of the window are fetched before the input is read**, so nothing waits between input and picture. `skald-gpu/src/swapchain/acquire.rs`
+- **Large windows start with a smaller share of the resolution** and work their way up. `skald-cli/src/window/loading.rs`
+- **The loading screen is drawn by the processor**, there are no shaders yet. `skald-cli/src/window/canvas.rs`
+
+## Windows and Linux
+
+- Full paths begin with `\\?\` on Windows. Other programs cannot read that, so it is taken off. `skald-cli/src/place/mod.rs`
+- A finished game belongs to no console. For help and errors it borrows the one of its caller. `skald-cli/src/packaged.rs`
+- An error at a start without a console gets a window of its own. `skald-cli/src/alert.rs`
+- Linux finds the icon through a `.desktop` file named like the program, with Wayland and with X11. `skald-cli/src/window/mod.rs`
+- A finished program stays in the list of Linux until somebody asks for it. `skald-editor/src/files.rs`
+- Files from a web page may not start on Linux until one allows it. `skald-cli/src/tools/build/mod.rs`
+- A folder on the network that does not answer would stop the window every three seconds, so it is asked beside. `skald-editor/src/projects/mod.rs`
+- Git may check files out with `\r\n`. They are always written with `\n`. `skald-edit/src/effect.rs`
+- The C++ parts are compiled with `NDEBUG`. Without it they run all inner checks, and every check carries the path of its source file. `.cargo/config.toml`
+
+## Crashes
+
+- The recording always runs, because who crashes can no longer collect anything. Nothing leaves the computer by itself. `skald-cli/src/crash/mod.rs`
+- Reading the last messages must not wait: the crash can have happened in the middle of one. `skald-cli/src/logger.rs`
+- Each run of `skald doctor --report` is a process of its own. When the driver crashes, the report survives and says at which picture. `skald-cli/src/doctor/trial.rs`
+- A decoder that crashes ends only its own sound. If it took the thread along, no later sound would ever come. `skald-sound/src/clip`
+- A crash while loading is an answer as well. The game would wait for that piece forever. `skald-cli/src/engine/supply.rs`
+- After a crash a foreign program can have the port of the dev mode. It is asked who it is. `skald-cli/src/dev/lock.rs`
+
+## Sound
+
+- Without a device everything goes on silently. Orders would pile up otherwise, and later all sounds would come at once. `skald-sound`
+- Peaks are taken back from 1.5 ms before they come. `skald-tones`
+- The filters for headphones come from the SADIE II database (Apache-2.0), computed by `art/hrtf.py`.
+
+## Editing files
+
+- Before saving, the editor looks whether somebody else changed the file, and takes those changes in. If one file cannot be written, the others still arrive. `skald-edit/src/project/disk.rs`
+- Settings that cannot be read are copied aside before the editor writes its own. A typing error must not cost them. `skald-editor/src/files.rs`
+- Values that equal the default are not written. `skald-edit/src/project/structure.rs`
+- A slider follows the way of the mouse, not the rounded value, or it sticks. `skald-editor/src/inspector/slide.rs`
+
+## Profiles in `Cargo.toml`
+
+Every line is measured, see [Compile time](../architecture.md#compile-time). `lto = "off"` switches off inlining across code units: with it, one changed line compiled the whole core again. There are many small units, because rustc mixes a few large ones by size, and differently after every change. Foreign crates are compiled once and thoroughly: physics, fonts and unpacking run in every frame. Small hot crates of the engine are compiled in one piece.
