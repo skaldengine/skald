@@ -4,14 +4,9 @@ version.workspace = true
 license.workspace = true
 repository.workspace = true
 edition.workspace = true
-default-run = "skald"
 [[bin]]
 name = "skald"
 path = "src/main.rs"
-[[bin]]
-name = "skald-try"
-path = "src/bin/skald-try.rs"
-required-features = ["dev"]
 [features]
 default = ["dev"]
 dev = [

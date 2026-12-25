@@ -66,11 +66,11 @@ def build():
         ("skald", ["skald-cli"], f"skald{EXE}"),
         ("skald", ["skald-cli", "--no-default-features"], f"skald-player{EXE}"),
         ("skald-server", ["skald-server"], SERVER),
+        ("examples/skald-try", ["skald-gpu", "--example", "skald-try"], TRY),
     ):
         call = ["cargo", "build", "--locked", "--profile", PROFILE, "--target-dir", str(TARGET), "-p", *crate]
         subprocess.run(call, cwd=ROOT, env=env, check=True)
         shutil.copy2(TARGET / PROFILE / (made + EXE), READY / name)
-    shutil.copy2(TARGET / PROFILE / TRY, READY / TRY)
     (READY / "COMMIT.txt").write_text(commit(), "utf8")
 
 
