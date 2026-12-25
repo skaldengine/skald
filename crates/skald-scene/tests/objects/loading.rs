@@ -121,7 +121,7 @@ fn a_component_that_does_not_load_is_a_warning_of_the_scene() {
     assert!(s.entity[0].parts.contains_key("driver"));
     Known { all: Components::engine(), failed }.tell(&mut a);
     let e = format!("{:#}", SceneDesc::load(&a, "x").unwrap_err());
-    assert!(e.contains("there is no component 'driver'"), "{e}");
+    assert!(e.contains("an object has no key 'driver'") && e.contains("do not load: scripts/components/door"), "{e}");
 }
 
 #[test]

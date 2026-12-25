@@ -110,9 +110,15 @@ fn both_forms_give_the_same_world() {
         let load = |form: &str| {
             let mut files = prefabs.clone();
             files.push(("scenes/x.toml".to_string(), text(&case[form])));
-            SceneDesc::load(&folder(files), "x").unwrap_or_else(|e| panic!("{name}, {form}: {e:#}"))
+            SceneDesc::load(&folder(files), "x").map_err(|e| format!("{name}, {form}: {e:#}"))
         };
-        let (mut old, mut new) = (load("old"), load("new"));
+        let (mut old, mut new) = match (load("old"), load("new")) {
+            (Ok(old), Ok(new)) => (old, new),
+            (old, new) => {
+                wrong.extend([old.err(), new.err()].into_iter().flatten());
+                continue;
+            }
+        };
         wrong.extend(apart(&vehicles(&old), &vehicles(&new), "vehicle").map(|why| format!("{name}: {why}")));
         let (old, new) = (things(&mut old), things(&mut new));
         assert!(!old.is_empty(), "{name}: there is nothing to compare");

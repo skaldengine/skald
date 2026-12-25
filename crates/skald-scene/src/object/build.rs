@@ -42,8 +42,12 @@ pub(crate) fn prefab(pre: &mut Prefabs, name: &str) -> Result<SceneDesc> {
     Ok(out)
 }
 fn explain(e: Fault, known: &Known) -> anyhow::Error {
-    let is_open = e.text.starts_with("there is no component") && !known.failed.is_empty();
-    if is_open { anyhow::anyhow!("{e} These files do not load: {}", known.failed.join("; ")) } else { e.into() }
+    let unknown = ["there is no component", "an object has no key"].iter().any(|t| e.text.starts_with(t));
+    if unknown && !known.failed.is_empty() {
+        anyhow::anyhow!("{e} These files do not load: {}", known.failed.join("; "))
+    } else {
+        e.into()
+    }
 }
 
 struct Build<'b, 'a, 'r> {

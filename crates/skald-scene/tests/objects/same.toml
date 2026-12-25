@@ -323,6 +323,7 @@ old = """
 model = "crate"
 mass = 5
 collider = { shape = "box", size = [1, 1, 1] }
+ground = true
 columns = "x z yaw"
 rows = '''
 1 2 30
@@ -337,6 +338,7 @@ new = """
 model = "crate"
 body = 5
 collider = { shape = "box", size = [1, 1, 1] }
+ground = true
 columns = "x z yaw"
 rows = '''
 1 2 30
