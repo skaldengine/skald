@@ -158,7 +158,26 @@ What `SKALD_AS` cannot show:
 - **The number of textures a shader can reach.** Skald reserves about 24,600 places in one descriptor set. The report of the HD 620 gives 6,160 for `maxPerSetDescriptors`. Vulkan allows more than that number if the driver agrees when asked, and only the real card can answer.
 - **XeSS and DLSS** are off, because these libraries would see the real card.
 
-To add a card, take a report from vulkan.gpuinfo.org with a current driver and let `scripts/card_from_report.py` write the file. Its first lines show the call. Then add a line to `CARDS` in `crates/skald-gpu/src/device/role.rs` and a column to this table.
+To add a card, let its owner [describe it](#describe-your-own-card), or take a report from vulkan.gpuinfo.org with a current driver and let `scripts/card_from_report.py` write the file. Its first lines show the call. Then add a line to `CARDS` in `crates/skald-gpu/src/device/role.rs` and a column to this table.
+
+### Describe your own card
+
+```sh
+skald doctor --card              # writes skald-card.toml
+skald doctor --card D:/old.toml
+```
+
+This takes a second, needs no game and draws nothing. The file has the form that `SKALD_AS` plays, so Skald can be tested for this card on other computers. It lists every extension, every limit of the core of Vulkan, the descriptors among them, every picture format with what the card can do with it, and the features of the core, of mesh shaders and of rays. The lines at the top add what `SKALD_AS` does not play: what the card lacks, what subgroups can do, the clock and the kinds of memory.
+
+**Nothing is sent**, and the file names neither you nor your computer. With several cards it describes the one Skald would use, [`SKALD_CARD`](#which-card-is-used) chooses another. How the card can show pictures needs a window and is not asked: the file says `FIFO`, which every card has. Features of other extensions are left out.
+
+Somebody without Skald can use a small program instead. It does the same on a double click and writes the file beside itself:
+
+```sh
+cargo build --release -p skald-gpu --example skald-card    # target/release/examples/skald-card
+```
+
+GitHub builds it for Windows and Linux in the workflow *Card*, as the files `skald-card-windows` and `skald-card-linux` of the run.
 
 ## What a card must have
 

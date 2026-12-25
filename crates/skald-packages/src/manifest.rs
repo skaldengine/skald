@@ -1,4 +1,4 @@
-use crate::{ENGINE, Version, Wish, valid_name};
+use crate::{ENGINE, NAMES, Version, Wish, valid_name};
 use anyhow::{Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fmt};
@@ -58,7 +58,7 @@ impl Manifest {
         let kind = head.kind;
         ensure!(kind == Kind::Package, "this Skald does not know packages of the kind '{kind}', take a newer Skald");
         let m: Self = toml::from_str(text)?;
-        ensure!(valid_name(&m.name), "a package name has only a-z, 0-9 and _, and is not 'skald'");
+        ensure!(valid_name(&m.name), "'{}' cannot be a package. {NAMES}", m.name);
         if let Some(u) = m.uses.iter().find(|u| !USES.contains(&u.as_str())) {
             bail!("this Skald does not know uses = [\"{u}\"], only {}", USES.join(", "));
         }
@@ -73,7 +73,8 @@ impl Manifest {
     pub(crate) fn suits(&self) -> Result<()> {
         let (name, have) = (&self.name, self.engine());
         if let Some(w) = self.needs.get("skald") {
-            ensure!(w.takes(have), "the package '{name}' needs skald {w}, this is {have}");
+            let older = self.format >= 2 && w.floor() < have;
+            ensure!(older || w.takes(have), "the package '{name}' needs skald {w}, this is {have}");
         }
         for n in &self.native {
             let there = NATIVE.contains(&n.as_str());

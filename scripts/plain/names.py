@@ -8,6 +8,7 @@ from pathlib import Path
 
 import games
 import lexers
+import said
 import strip
 
 HERE = Path(__file__).parent
@@ -15,7 +16,7 @@ TABLE = tomllib.loads((HERE / "names.toml").read_text("utf8"))
 FIXTURES = tomllib.loads((HERE / "fixtures.toml").read_text("utf8"))
 WORDS = FIXTURES["words"]
 WORD = re.compile(r"(?<![^\W_])(?:" + "|".join(sorted(map(re.escape, WORDS), key=len, reverse=True)) + r")(?![^\W_])")
-SPEECH = re.compile(r"(?m)^[ \t]*-- (?!\w+:)[^\n\"]*\n")
+SPEECH = re.compile(r"(?m)^[ \t]*-- (?![a-z]\w*:)[^\n\"\\]*\n")
 CAPTURE = re.compile(r"(?<!\{)\{([^\W\d]\w*)(?=[:}])")
 
 
@@ -174,9 +175,10 @@ def main():
         if lexers.kind(name) is None and not name.endswith(".md"):
             continue
         old = lexers.read(name)
-        new = texts(name, without(name, old), missing, gone)
+        new = right = texts(name, without(name, old), missing, gone)
         if not name.endswith(".md"):
             new = rename(name, new, clash)
+            clash += filter(None, [said.differs(name, right, new)])
         elif name.startswith("docs/en/"):
             new = page(new)
         if new != old:
