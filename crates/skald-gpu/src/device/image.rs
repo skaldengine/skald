@@ -146,7 +146,7 @@ impl Gpu {
             for m in 0..d.mips {
                 let v = mk(m, 1, store)?;
                 let s = self.storage.lock().get()?;
-                self.write_image(1, s, vk::DescriptorType::STORAGE_IMAGE, v, vk::ImageLayout::GENERAL);
+                self.write_storage(s, v);
                 mip_views.push(v);
                 rw.push(s);
             }

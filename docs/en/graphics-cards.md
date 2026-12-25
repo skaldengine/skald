@@ -96,14 +96,16 @@ You do not need the smaller card for a first impression:
 SKALD_VRAM=6000 skald play                               # as if the card had 6,000 MB
 SKALD_VRAM=6000 skald shot --memory -o small.png         # one picture and what fills the memory
 SKALD_WITHOUT=async_loading,memory_budget skald play     # an older driver
-SKALD_WITHOUT=world skald play                           # a card without ray tracing, for 2D games
+SKALD_WITHOUT=world skald play                           # without mesh shaders and ray tracing, for 2D games
 ```
 
 `SKALD_VRAM` takes megabytes. It never makes a card larger than it is, and below 1024 it counts as 1024. The engine then behaves as on such a card: it frees what no scene needs, takes coarser textures and stops refining geometry, in the order described under [when graphics memory is short](performance.md#when-graphics-memory-is-short). What it cannot imitate is the speed of the other card. For that, lower the quality until the time fits, or ask somebody for a [report](#a-report-from-somebody-elses-computer).
 
 ## Optional features
 
-3D games need Vulkan 1.3 with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. [2D games](2d.md) need Vulkan 1.3 only, which drivers offer from GTX 900 and RX 400 on. Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
+3D games need Vulkan 1.3 with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
+
+Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
 
 | Name | Needs | Used for | Otherwise |
 |---|---|---|---|
@@ -127,7 +129,7 @@ skald set feature.async_compute true                     # in the running dev mo
 skald variants feature.async_compute true,false          # both side by side
 ```
 
-`SKALD_WITHOUT=world skald --game my2dgame play` tries whether a 2D game runs on an older card.
+`SKALD_WITHOUT=world skald --game my2dgame play` runs a 2D game without everything that only 3D needs. That comes close to an older card, but does not show what else such a card or its driver lacks.
 
 In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at the start cannot be switched on later.
 

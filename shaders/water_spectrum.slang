@@ -46,8 +46,8 @@ void fft(uint3 g: SV_GroupID, uint i: SV_GroupIndex) {
     for (uint k = 0; k < 2; k++) {
         uint n = i * 2 + k, r = reversebits(n) >> 24;
         uint2 p = pc.dir == 0 ? uint2(n, g.x) : uint2(g.x, n);
-        ga[r] = RW[pc.src][p];
-        gb[r] = RW[pc.dst][p];
+        ga[r] = rw_load(pc.src, p);
+        gb[r] = rw_load(pc.dst, p);
     }
     for (uint s = 1; s < N; s <<= 1) {
         GroupMemoryBarrierWithGroupSync();

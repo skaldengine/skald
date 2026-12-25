@@ -13,11 +13,9 @@ pub(in crate::script) fn yaw_of(rot: Quat) -> f32 {
 }
 impl World {
     pub fn local_place(&self, id: u32) -> Place {
-        let (link, own) = (self.tree.link(id), Stage::place(&self.entities, id));
+        let (link, own) = (self.tree.link(id), self.place_now(id));
         match link.parent {
-            Some(up) if link.socket.is_root() && self.entities.is_free(id) => {
-                own.seen_from(Stage::place(&self.entities, up))
-            }
+            Some(up) if link.socket.is_root() && self.entities.is_free(id) => own.seen_from(self.place_now(up)),
             Some(_) => link.local,
             None => own,
         }
@@ -31,7 +29,7 @@ impl World {
         }
     }
     pub fn change_place(&mut self, id: u32, f: impl FnOnce(&mut Place)) {
-        let mut place = Stage::place(&self.entities, id);
+        let mut place = self.place_now(id);
         f(&mut place);
         match self.tree.parent(id) {
             Some(_) => self.place_object(id, place),
@@ -56,11 +54,8 @@ impl World {
         self.renew_names(id);
         Ok(())
     }
-    pub(in crate::script) fn carrier(&self, up: u32, to: AttachTo) -> Place {
-        self.entities.socket(up, to)
-    }
     pub(in crate::script) fn yaw_above(&self, id: u32) -> f32 {
-        self.tree.parent(id).and_then(|up| self.get(up)).map_or(0.0, |e| yaw_of(e.rot))
+        self.tree.parent(id).map_or(0.0, |up| yaw_of(self.place_now(up).rot))
     }
     pub(in crate::script) fn in_order(&self, ids: &[u32]) -> Vec<u32> {
         let wanted: std::collections::HashSet<u32> = ids.iter().copied().collect();

@@ -67,6 +67,8 @@ The price: a small function is not inlined into another module on its own. Write
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
 
+Shaders only write to storage images: `RW[image][point] = value`. Older cards, among them Intel's HD 620, cannot read a storage image whose format the shader does not state, and here one array holds images of all formats. To read an image that is in the state `Use::Storage`, call `rw_load(image, point)` from `shaders/image_access.slang` with the same number. Behind the 16,384 sampled images the descriptor set has a second place for every storage image, through which the shader samples it without a change of layout. Within one dispatch, read only points that no other invocation writes. A shader that reads the other way does not compile, and `scripts/check_shaders.sh` names every compiled shader that needs the feature `StorageImageReadWithoutFormat`.
+
 Some rules exist because drivers misread correct shaders. All of them were found on Intel Arc, driver 101.9150, and cost nothing on other cards:
 
 - Never cast a pointer to another type and then move it, as in `(Cluster*)(data + a) + b`. Values read through it are wrong, and wrong counts in a mesh shader stop the card. Leave the pointer at the start of its memory, move only the number, and return the structure as a value, as `cluster_at` in `shaders/cluster.slang` does.

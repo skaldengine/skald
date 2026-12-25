@@ -123,12 +123,7 @@ pub(super) fn remove(lua: &Lua, id: u32) -> R<()> {
     if loaded(lua).is_some() {
         tell(lua, "leaving", handles(lua, all)?)?;
     }
-    with(lua, |w| {
-        for id in w.tree.stretch(id).into_iter().rev() {
-            w.remove(id);
-        }
-        w.tree.remove(id);
-    })
+    with(lua, |w| w.remove(id))
 }
 pub(super) fn sweep(lua: &Lua) -> R<()> {
     if loaded(lua).is_none() {

@@ -202,7 +202,6 @@ pub(super) fn copy(lua: &Lua, id: u32, changes: Option<Table>) -> R<Value> {
         done.map(|told| (map[&id], told)).map_err(|e| {
             for new in map.values() {
                 w.remove(*new);
-                w.tree.remove(*new);
             }
             err(e.context(format!("copy of {}", w.said(id))))
         })

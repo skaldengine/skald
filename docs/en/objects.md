@@ -205,6 +205,27 @@ A figure and a thing with `body` move by themselves. As children they are switch
 - `active = false` takes colliders and bodies out of the simulation. Switched on again they are where they were, at rest. Joints of a body that was switched off are gone, a figure that was lying stands again, and pieces of something broken stay where they are.
 - A boat takes no shapes from below: a collider below it stays a fixed one and moves along.
 
+## From the old form
+
+`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. This Skald does not read objects yet, so for now the command writes only the version into `game.toml`.
+
+| Old | New |
+|---|---|
+| `[[entity]]`, `[[prefab]]` | `[[object]]`; `[[prefab]]` with `rows` becomes `[[place]]` |
+| `[[light]]` | `[[object]]` with `light.power`, `light.range`, … |
+| `parts.door = { … }` | `door = { … }` |
+| `mass`, and `fast`, `gravity`, `drag`, `spin_drag`, `lock`, `center` of `collider` | `body.mass`, `body.fast`, … |
+| `body` in 2D | `body2d` |
+| `light` without `pos` | `pos = [0, 1, 0]` is written down, where it stood before |
+| `group = "a/b"` | `name = "a/b/…"` and the empty objects `a` and `a/b` |
+| `set.house.set.oven.glow` | `set."house/oven".glow` |
+| `[[vehicle]]` | `vehicle` on its body, one child with `wheel` for each wheel |
+| `[[sound.emitter]]` with `on` = one object | `sound` on this object |
+| `parts.of(e, "x")`, `parts.add`, `parts.remove` | `e:get("x")`, `e:add`, `e:drop` |
+| `scripts/parts/x.luau` | `scripts/components/x.luau`, runs through `old_part` |
+
+A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, `parts.on` in scripts, tables that a script puts together while running.
+
 ## Commands
 
 The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. An address is a path, `car/*` (children), `car/**` (everything below), `tag:tree`, `model:lamp`, `has:light` or `file.toml:12`. Every command that changes something knows `--dry`, which only says what would change, and can be taken back with `skald edit undo`.

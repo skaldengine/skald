@@ -50,7 +50,7 @@ function Door:set(open) self.open = open end
 function Door:toggle() self.open = not self.open end
 function Door:try(by)
     if self.shut then
-        if not require("skald/bag").has(self.key) then
+        if not require("skald/carry").has(by, self.key) then
             require("skald/board").note(tr("door.locked", nil, self.locked))
             return
         end

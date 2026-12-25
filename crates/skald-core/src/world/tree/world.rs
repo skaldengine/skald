@@ -124,7 +124,7 @@ impl World {
         self.tree = tree;
         seen
     }
-    fn carrier(&self, up: u32, socket: AttachTo) -> Place {
+    pub(crate) fn carrier(&self, up: u32, socket: AttachTo) -> Place {
         if socket.on_bone() { self.entities.socket(up, socket) } else { self.place_now(up) }
     }
 }

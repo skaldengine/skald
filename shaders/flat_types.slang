@@ -4,8 +4,9 @@
 #include "math.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
-[[vk::binding(1, 0)]] RWTexture2D<float4> RW[];
+[[vk::binding(1, 0)]] WTexture2D<float4> RW[];
 [[vk::binding(2, 0)]] SamplerState SMP[];
+#include "image_access.slang"
 #define S_LINEAR SMP[1]
 #define S_POINT SMP[2]
 

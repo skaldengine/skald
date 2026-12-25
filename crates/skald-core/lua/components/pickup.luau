@@ -52,10 +52,7 @@ function Pickup:give(by)
         local got = require("skald/health").heal(by, self.heal)
         if got == 0 and self.score == "" and self.item == "" then return false end
     end
-    if self.item ~= "" then
-        local whose = require("skald/whose")
-        if whose.as(whose.of(by), require("skald/bag").give, self.item, self.count) == 0 then return false end
-    end
+    if self.item ~= "" and require("skald/carry").give(by, self.item, self.count) == 0 then return false end
     if self.score ~= "" then require("skald/score").add(self.score, self.worth, by) end
     return true
 end

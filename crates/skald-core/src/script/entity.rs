@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
-    world::{Entity, Stance},
+    world::{Entity, Stance, World},
 };
 use glam::Vec3;
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -109,9 +109,7 @@ impl UserData for Ent {
         info(f, "up", |e| V3(e.map_or(Vec3::Y, |e| e.rot * Vec3::Y)));
         f.add_field_method_get("net", |_, t| Ok(super::net::EntNet(t.0)));
         object::fields(f);
-        f.add_field_method_get("pos", |lua, t| {
-            object::alive(lua, t, "pos", |w| Ok(V3(w.get(t.0).map_or(Vec3::ZERO, |e| e.pos))))
-        });
+        f.add_field_method_get("pos", |lua, t| object::alive(lua, t, "pos", |w| Ok(V3(w.place_now(t.0).pos))));
         f.add_field_method_set("pos", |lua, t, v: V3| {
             object::alive(lua, t, "pos", |w| Ok(w.change_place(t.0, |p| p.pos = v.0)))
         });
@@ -131,7 +129,7 @@ impl UserData for Ent {
             |e, v| (e.wet, e.soak) = (0.0, [v, if v > 0.0 { 99.0 } else { 0.0 }]),
         );
         value(f, "climb", |e| e.climb, |e, v| e.climb = v);
-        f.add_field_method_get("yaw", |lua, t| object::alive(lua, t, "yaw", |w| Ok(w.get(t.0).map_or(0.0, yaw))));
+        f.add_field_method_get("yaw", |lua, t| object::alive(lua, t, "yaw", |w| Ok(yaw(w, t.0))));
         f.add_field_method_set("yaw", |lua, t, v: f32| {
             object::alive(lua, t, "yaw", |w| match w.get_mut(t.0).and_then(|e| e.char.as_mut()) {
                 Some(c) => Ok(c.yaw = v),
@@ -243,8 +241,9 @@ fn lean(e: &Entity) -> V3 {
 fn tint(e: &Entity) -> V3 {
     V3(e.fire.as_ref().map_or(Vec3::ONE, |f| f.tint.into()))
 }
-fn yaw(e: &Entity) -> f32 {
-    e.char.as_ref().map_or_else(|| object::yaw_of(e.rot), |c| c.yaw)
+fn yaw(w: &World, id: u32) -> f32 {
+    let figure = w.get(id).and_then(|e| e.char.as_ref()).map(|c| c.yaw);
+    figure.unwrap_or_else(|| object::yaw_of(w.place_now(id).rot))
 }
 fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
     e.pos = to;

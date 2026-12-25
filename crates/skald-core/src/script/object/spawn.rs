@@ -171,6 +171,5 @@ fn prefab(lua: &Lua, rest: Table, o: &Order) -> R<u32> {
 }
 fn back(w: &mut World, id: u32, e: anyhow::Error) -> mlua::Error {
     w.remove(id);
-    w.tree.remove(id);
     err(e.context("world:spawn"))
 }
