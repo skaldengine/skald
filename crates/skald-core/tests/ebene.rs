@@ -47,6 +47,19 @@ fn all(g: &Game) -> String {
     format!("{things:?} {:?} {:?}", p.eye, p.pools)
 }
 #[test]
+fn a_table_for_a_trail_can_be_used_again_after_a_mistake() {
+    let a = game("ebene_trail", &[("scenes/s.toml", SCENE), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let said = g.eval(
+        "local t = { who = world:find('hero'), life = 'long' }
+        local ok = pcall(function() fx:trail(t) end)
+        local kept = t.who == world:find('hero')
+        t.life = 0.2
+        return ok, kept, fx:trail(t) ~= nil",
+    );
+    assert_eq!(said.unwrap(), "false true true");
+}
+#[test]
 fn a_flat_scene_goes_back_and_does_the_same_again() {
     let a = game("ebene_back", &[("scenes/s.toml", SCENE), ("scripts/s.luau", "")]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
