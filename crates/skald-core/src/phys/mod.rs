@@ -3,6 +3,7 @@
 mod afloat;
 mod ask;
 mod bundle;
+mod calm;
 mod capsule;
 mod car;
 mod cart;
@@ -129,6 +130,7 @@ pub struct Phys {
     /// Kacheln des Geländes unter den losen Teilen
     soil: BTreeMap<(i32, i32), ColliderHandle>,
     soil_most: usize,
+    float_turn: u32,
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
     moved: Vec<Moved>,
     /// Schwere lose Körper, die sich im letzten Bild bewegt haben
@@ -185,6 +187,7 @@ impl Default for Phys {
             heard: vec![],
             soil: Default::default(),
             soil_most: 0,
+            float_turn: 0,
             moved: vec![],
             rolled: vec![],
             span: 0.0,

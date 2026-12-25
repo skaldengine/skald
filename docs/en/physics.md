@@ -695,7 +695,7 @@ Measured with boxes that fall onto each other in ten layers, on an Intel i5-1260
 | 2,000 | 1.2 ms | |
 | 5,000 | 4.3 ms | 0.5 ms |
 
-- What lies still falls asleep and costs almost nothing until something hits it. Things that are pushed a little every frame never sleep.
+- What lies still falls asleep and costs almost nothing until something hits it. Far from water it looks for water only about four times a second, so a flood lifts it a moment late. Things that are pushed a little every frame never sleep.
 - From 500 bodies awake on, up to three cores compute. If other programs need the processor and the cores hold each other up, one computes alone for a while. The result is the same on any number of cores.
 - `fast = true`, `shape = "hull"` and `"mesh"` cost more than boxes and spheres. A model of a crate does not need its own shape.
 - With [`model = "rollback"`](networking.md#rollback) all of it is saved every few steps: 1.1 ms and 4 MB for 1,000 boxes, 7 ms and 22 MB for 5,000. For such games stay below about 1,000.

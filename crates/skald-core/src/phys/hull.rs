@@ -57,6 +57,7 @@ pub struct Hull {
     pub fresh: bool,
     /// Spiegel und Strömung an seinem Ort, als es zuletzt gerechnet wurde
     pub calm: Option<(f32, Vec3)>,
+    pub dry: bool,
 }
 impl Hull {
     pub(super) fn new(c: &Collider) -> Self {
@@ -93,6 +94,7 @@ impl Hull {
             last: Vec3::ZERO,
             fresh: true,
             calm: None,
+            dry: false,
         }
     }
     /// Bruchstück aus vielen Formen oder Glied: eine Zelle je Form
@@ -122,6 +124,7 @@ impl Hull {
             last: Vec3::ZERO,
             fresh: true,
             calm: None,
+            dry: false,
         }
     }
 }

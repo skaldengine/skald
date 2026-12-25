@@ -18,6 +18,7 @@ pub struct Kept {
     fixed: HashMap<u32, ColliderHandle>,
     soil: BTreeMap<(i32, i32), ColliderHandle>,
     soil_most: usize,
+    float_turn: u32,
     hulls: BTreeMap<u32, Hull>,
     adrift: BTreeMap<(u32, u32), Hull>,
     ties: joint::Joints,
@@ -121,6 +122,7 @@ impl Phys {
             fixed: self.fixed.clone(),
             soil: self.soil.clone(),
             soil_most: self.soil_most,
+            float_turn: self.float_turn,
             hulls: self.hulls.clone(),
             adrift: self.adrift.clone(),
             ties: self.joints.clone(),
@@ -156,7 +158,7 @@ impl Phys {
         (w.impulse_joints, w.multibody_joints) = (k.joints, k.chains);
         (self.bodies, self.fixed, self.soil, self.hulls) = (k.bodies, k.fixed, k.soil, k.hulls);
         (self.adrift, self.joints, self.apart, self.carts) = (k.adrift, k.ties, k.apart, k.carts);
-        self.joined = k.joined;
+        (self.joined, self.float_turn) = (k.joined, k.float_turn);
         (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
         (self.ruins, self.heaps, self.soil_most) = (k.ruins, k.heaps, k.soil_most);
         (self.flesh, self.heard) = (k.flesh, k.heard);
