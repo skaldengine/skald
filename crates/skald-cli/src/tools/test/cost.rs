@@ -29,6 +29,9 @@ impl Cost {
         skald_work::end_into(&mut self.parts);
         r
     }
+    pub fn last(&self) -> &[Part] {
+        &self.parts
+    }
     fn keep(&mut self, scene: &str) {
         if self.settle > 0 {
             self.settle -= 1;

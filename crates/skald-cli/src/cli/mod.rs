@@ -95,6 +95,11 @@ enum Cmd {
             help = "At most this many at the same time. Without it as many as there are cores and free memory for"
         )]
         jobs: Option<usize>,
+        #[arg(
+            long,
+            help = "Keep the last 600 steps of every bot and its slow steps in cache/perf, for skald perf stutters --file"
+        )]
+        record: bool,
     },
     #[command(about = "Let bots fight each other and count who wins with what, no graphics card needed")]
     Balance(tools::balance::Opts),

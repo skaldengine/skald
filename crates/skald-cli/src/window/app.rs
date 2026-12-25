@@ -154,6 +154,9 @@ impl App {
             swap.resize((z.width, z.height))?;
             self.stale = false;
             self.hitches.iter_mut().for_each(Recorder::skip);
+            if let Some(State::Running(s)) = &mut self.state {
+                s.rest();
+            }
         }
         if !hidden && let Some(State::Running(s)) = &self.state {
             let on = s.e.r.upscaling.frames > 0;
@@ -198,6 +201,7 @@ impl App {
                 return Ok(());
             }
             if t.elapsed() > Duration::from_millis(3) {
+                s.rest();
                 self.hitches.iter_mut().for_each(Recorder::skip);
             }
         }
@@ -236,7 +240,10 @@ impl App {
             t.follow(&s.e.game);
         }
         match &mut self.hitches {
-            Some(h) if hidden => h.skip(),
+            Some(h) if hidden => {
+                h.skip();
+                s.rest();
+            }
             Some(h) => h.frame(s, real),
             None => {}
         }

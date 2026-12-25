@@ -35,7 +35,7 @@ pub fn run(root: &Workspace, name: &str) -> Result<()> {
     ensure!(bad.is_empty(), "{} mistakes in the package {name}", bad.len());
     println!("{name} {}: files and example scenes are fine", p.info.version);
     if dir.join("bots").exists() {
-        let o = tools::TestOpts { bot: None, jobs: Some(2) };
+        let o = tools::TestOpts { jobs: Some(2), ..Default::default() };
         let r = tools::test(root, &game, o, |r| println!("{}", r.line()))?;
         ensure!(r.iter().all(|r| r.ok), "a bot of the package {name} failed");
     }

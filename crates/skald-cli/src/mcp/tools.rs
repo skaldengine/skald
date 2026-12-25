@@ -173,7 +173,7 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
             e.extend(tools::hints(root, game)?);
             Ok(json!(e.join("\n")))
         }),
-        "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), jobs: None }, |_| ())
+        "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), ..Default::default() }, |_| ())
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
         "scene" => tools::scene::call(root, game, args),

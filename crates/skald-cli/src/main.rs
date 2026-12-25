@@ -10,6 +10,7 @@ mod keys;
 mod link;
 mod logger;
 mod perf;
+mod record;
 mod session;
 mod views;
 mod window;

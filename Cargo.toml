@@ -35,6 +35,7 @@ skald-tones = { path = "crates/skald-tones" }
 skald-edit = { path = "crates/skald-edit" }
 skald-upgrade = { path = "crates/skald-upgrade" }
 skald-matter = { path = "crates/skald-matter" }
+skald-profile = { path = "crates/skald-profile" }
 skald-props = { path = "crates/skald-props" }
 skald-read = { path = "crates/skald-read" }
 skald-screen = { path = "crates/skald-screen" }

@@ -43,7 +43,7 @@ pub fn entry(root: &Path, kind: &str, scene: &str, setup: String, got: Measured)
     let commit = commit(root).unwrap_or_default();
     Entry { when, kind: kind.into(), scene: scene.into(), setup, machine: machine(), commit, got }
 }
-fn machine() -> String {
+pub fn machine() -> String {
     let n = std::thread::available_parallelism().map_or(1, |n| n.get());
     format!("{} {n} threads", std::env::var("PROCESSOR_IDENTIFIER").unwrap_or(std::env::consts::ARCH.into()))
 }

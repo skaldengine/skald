@@ -10,7 +10,10 @@ mod warnings;
 #[cfg(feature = "dev")]
 pub use warnings::{slow_lines, warnings};
 
-use crate::engine::{Engine, Eye};
+use crate::{
+    engine::{Engine, Eye},
+    record::Recorder,
+};
 use anyhow::Result;
 use disk::Disk;
 use meter::Meter;
@@ -33,6 +36,7 @@ pub struct Session {
     pub blocked: f32,
     pub scale: f32,
     pub work: Recent,
+    pub record: Option<Recorder>,
     pub auto_scale: bool,
     pub paused: bool,
     pub overlay: u32,
@@ -70,6 +74,7 @@ impl Session {
             blocked: 0.0,
             scale: 1.0,
             work: Recent::default(),
+            record: Some(Recorder::default()),
             auto_scale: true,
             paused: false,
             overlay: 0,
@@ -107,6 +112,7 @@ impl Session {
         let t = Instant::now();
         let real = (t - self.last).as_secs_f32().min(1.0) * 1000.0;
         self.last = t;
+        self.record.iter_mut().for_each(|r| r.begin(t));
         if !self.halts() && self.error.is_none() {
             part!("step");
             self.step(if self.paused { Input { dt: input.dt, ..Default::default() } } else { input });
@@ -117,6 +123,7 @@ impl Session {
     }
     pub fn show(&mut self, swap: Option<&Swapchain>, top: Option<&mut dyn Overlay>) -> Result<bool> {
         self.e.collect()?;
+        self.record.iter_mut().for_each(|r| r.look(&self.e));
         self.scale = self.e.r.quality.scale;
         if self.paused {
             self.calm = 0;
@@ -158,6 +165,11 @@ impl Session {
         }
         self.work.close();
         self.work.beside(&self.e.aside.parts);
+        match &mut self.record {
+            Some(r) if halts || self.error.is_some() || self.e.is_waiting() => r.rest(),
+            Some(r) => r.end(&self.e, self.work.last()),
+            None => {}
+        }
         Ok(stale)
     }
     pub fn halts(&self) -> bool {

@@ -478,9 +478,9 @@ Everything is fine
 
 With errors there is one line per error, then `2 error(s) found`, and exit code 1.
 
-### `skald test [bot] [--jobs N]`
+### `skald test [bot] [--jobs N] [--record]`
 
-Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. See [Bots](testing.md#bots).
+Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. `--record` keeps the last 600 steps of every bot in `cache/perf/<game>/test-<bot>.json`, for [`skald perf stutters --file`](performance.md#without-a-graphics-card). See [Bots](testing.md#bots).
 
 ```sh
 skald test                 # all of them
@@ -888,8 +888,11 @@ More about some of them:
 | `eval CODE` | | `result`. An error in the code is an error of the command |
 | `match PICTURE` | | Values for exposure, contrast, saturation, `grade`, vignette and fog, with pictures before and after |
 | `net` | | `server`, `online`, `me`, `players` with `name`, `ping`, `bot`, `watcher`, `figure`, and `numbers` |
-| `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
+| `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `stutters`, `frame`, `record`, `compare`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
 | `perf savings` | `--without LIST`, `--of LIST` | What each [shortcut](performance.md#shortcuts) of the renderer saves in this view |
+| `perf stutters`, `perf frame [NR]` | `--file RECORDING` | [Why the game stutters](performance.md#why-does-my-game-stutter), and everything that happened in one frame. With `--file` no game has to run |
+| `perf record` | `--out FILE`, `--frames N` (120 to 600) | Keeps the last 600 frames in a file, or plays new ones first |
+| `perf compare` | `--before RECORDING`, `--file RECORDING` | What became [faster or slower](performance.md#before-and-after) |
 | `perf history`, `perf budget` | `--scene NAME`, `--write 1` | Earlier measurements, and the limits of `budget.toml`, written from what was measured if you like |
 | `place WHAT` | `--on`, `--against`, `--beside NAME:SIDE`, `--facing`, `--reachable`, `--near`, `--far` (8 m), `--gap` (0.3 m), `--scale`, `--name`, `--count` (3, at most 12), `--apply N`, `--picture` | `proposals` with `pos`, `yaw`, `on`, `size`, `score`, `why`, and `written` after `--apply` |
 | `save` | `list`, `show SLOT`, `write SLOT --name TEXT`, `load SLOT`, `delete SLOT` | `saves` and `folder`, or `head` and `store` of one, `saved`, `deleted` |
