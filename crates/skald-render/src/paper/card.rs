@@ -10,6 +10,7 @@ const EXTENSIONS: [&CStr; 4] = [
     khr::deferred_host_operations::NAME,
 ];
 const GB: u64 = 1 << 30;
+const PLACES: u32 = 6160;
 
 unsafe fn give<T: Copy>(all: &[T], count: *mut u32, out: *mut T) -> vk::Result {
     unsafe {
@@ -70,7 +71,16 @@ pub(super) unsafe extern "system" fn properties(_: vk::PhysicalDevice, out: *mut
     unsafe { *out = about() };
 }
 pub(super) unsafe extern "system" fn properties2(_: vk::PhysicalDevice, out: *mut vk::PhysicalDeviceProperties2<'_>) {
-    unsafe { (*out).properties = about() };
+    let mut at = out.cast::<vk::BaseOutStructure<'_>>();
+    unsafe {
+        (*out).properties = about();
+        while !at.is_null() {
+            if (*at).s_type == vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES {
+                (*at.cast::<vk::PhysicalDeviceVulkan11Properties<'_>>()).max_per_set_descriptors = PLACES;
+            }
+            at = (*at).p_next;
+        }
+    }
 }
 unsafe fn grant<T>(at: *mut vk::BaseOutStructure<'_>) {
     const HEAD: usize = size_of::<vk::BaseOutStructure>() / 4;
