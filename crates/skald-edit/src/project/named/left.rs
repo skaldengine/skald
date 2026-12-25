@@ -9,7 +9,7 @@ impl Project {
         let all = self.table(GAME, "build").and_then(|t| self.get(t, "leave_out"));
         all.and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()
     }
-    pub fn bring(&mut self, scene: &str, along: bool) -> Result<()> {
+    pub fn ship(&mut self, scene: &str, along: bool) -> Result<()> {
         let mut all = self.left_out();
         let at = all.iter().position(|s| s == scene);
         match (at, self.table(GAME, "build")) {

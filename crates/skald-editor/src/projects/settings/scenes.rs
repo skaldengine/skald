@@ -59,12 +59,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &[String]) {
     });
     if let Some(s) = new {
         cx.ed.edit("Start scene", |p| {
-            p.bring(&s, true)?;
+            p.ship(&s, true)?;
             p.set(root, "start", json!(s))
         });
     }
     if let Some((s, along)) = turn {
-        cx.ed.edit("Scenes of the finished game", |p| p.bring(&s, along));
+        cx.ed.edit("Scenes of the finished game", |p| p.ship(&s, along));
     }
     if let Some(s) = open.filter(|s| *s != cx.ed.docs.scene) {
         cx.ed.ask(Ask::Scene(s));

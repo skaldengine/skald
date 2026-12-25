@@ -68,7 +68,7 @@ impl Project {
             }
             if out {
                 let still = p.left_out().iter().any(|s| s == name);
-                p.bring(if still { name } else { instead.unwrap_or(name) }, true)?;
+                p.ship(if still { name } else { instead.unwrap_or(name) }, true)?;
             }
             if what == Named::Scene {
                 let start = p.root("game.toml").and_then(|r| p.get(r, "start"));

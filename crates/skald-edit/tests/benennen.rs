@@ -168,10 +168,10 @@ fn everything_with_a_name_is_found_in_its_folder_too() {
 fn a_scene_that_stays_out_of_the_finished_game_is_not_forgotten() {
     let (g, mut p) = game("left-out");
     p.open("game.toml").unwrap();
-    p.bring("inn", true).unwrap();
+    p.ship("inn", true).unwrap();
     assert_eq!(p.text("game.toml").unwrap(), GAME);
-    p.bring("inn", false).unwrap();
-    p.bring("inn", false).unwrap();
+    p.ship("inn", false).unwrap();
+    p.ship("inn", false).unwrap();
     assert_eq!(p.left_out(), ["inn"]);
     p.save().unwrap();
     let uses = sure(&p, Named::Scene, "inn");
