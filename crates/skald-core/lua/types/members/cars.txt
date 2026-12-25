@@ -1,0 +1,109 @@
+Car.entity: Object -- The object that drives
+Car.throttle: number -- 0 to 1
+Car.brake: number -- 0 to 1. Held at a standstill it engages reverse, if auto is on
+Car.handbrake: number -- 0 to 1
+Car.clutch: number -- 0 to 1
+Car.steer: number -- -1 = left, 1 = right
+Car.gear: number -- -1 = reverse, 0 = neutral, 1 and more = ahead
+Car.auto: boolean -- Does it change gear by itself?
+Car.held: boolean -- True = the brakes hold it, whatever the pedals say
+Car.ghost: boolean -- True = other cars pass through it
+Car.help: number -- How much it helps the driver: 0 = simulation, 0.5 = sport, 1 = arcade
+Car.abs: number -- Anti-lock brakes, 0 to 1
+Car.traction: number -- Traction control, 0 to 1
+Car.stability: number -- Stability control, 0 to 1
+Car.steer_help: number -- Help with steering, 0 to 1
+Car.speed: number -- How fast it drives ahead, in m/s
+Car.kmh: number -- How fast it drives ahead, in km/h
+Car.pos: vector -- Where it is
+Car.turn: { number } -- How it is turned, as { x, y, z, w }, for object:turn_to
+Car.forward: vector -- The direction ahead
+Car.right: vector -- The direction to its right
+Car.up: vector -- The direction upwards
+Car.vel: vector -- Its velocity in m/s
+Car.spin: vector -- How fast it turns, in rad/s
+Car.rpm: number -- Speed of the engine
+Car.limit: number -- The highest speed of the engine
+Car.boost: number -- Pressure of the turbo, 0 to 1
+Car.g: vector -- The forces on the driver in g: x to the right, y up, z back
+Car.slip: number -- The largest sliding of a wheel, 1 = it holds best, more = it slides
+Car.slide: number -- How fast the rubber slides over the road, in m/s
+Car.kick: number -- The hardest blow of the road on a wheel, in m/s
+Car.angle: number -- Degrees between where it points and where it goes: drifting
+Car.align: number -- What the road does to the steering, in Nm
+Car.shifted: boolean -- True in the step in which it changed gear
+Car.bang: number -- The last crash, 0 to 1. Fades within a third of a second
+Car.wheel_turn: number -- How far the steering wheel is turned, in degrees
+Car.abs_works: number -- How much the anti-lock brakes hold back right now, 0 to 1
+Car.traction_works: number -- How much the traction control holds back right now, 0 to 1
+Car.airborne: number -- Seconds since the last wheel left the ground
+Car.lean: number -- Degrees it leans to the right
+Car.fallen: boolean -- Does a motorcycle lie on its side?
+Car.damage: number -- 0 to 1
+Car.frail: number -- How much of the damage is felt while driving, 0 to 1
+Car.wounds: any -- What is broken
+Car.dirt: number -- 0 to 1. Setting it to 0 washes it
+Car.scratches: { number } -- Scratches front, rear, left, right, each 0 to 1
+Car.draft: number -- Slipstream of a car in front, 0 to 1
+Car.make: string -- Name of its file
+Car.title: string -- Its name for menus
+Car.size: vector -- Width, height and length
+Car.eyes: vector -- Where the eyes of the driver are, in the axes of the car
+Car.inside: boolean -- True = the camera sits in the car, so the driver is not drawn
+Car.wipers: number? -- 0 to 1, nil = as the rain needs it
+Car.manned: boolean -- False = no driver is drawn
+Car.lights: number -- 0 to 1
+Car.wheels: any -- Its wheels: load, slip, angle, heat, wear, surface, wet, touching, travel, spin, float, flat
+Car.things: { Object } -- Everything that belongs to it: wheels, parts, lamps
+Car.driver: any -- Its driver, nil without one. A table makes or changes one
+Car.wanted: number? -- The speed the driver wants, in m/s
+Car.rider: vector -- How the rider of a motorcycle has moved
+Car.belts: { number }? -- Speed of the left and the right belt in m/s, nil on wheels
+Car.tyres: { string } -- Names of the tyres front and rear
+Car.make_tyres: { string } -- Names of the tyres it was built with
+Car.tank: number -- How many litres fit into the tank
+Car.fuel: number -- Litres left
+Car.thirst: number -- Tyres and fuel go this many times as fast
+Car.limiter: number? -- The engine does not go beyond this speed in m/s, for pit lanes. nil = off
+Car.in_pit: boolean -- Is it in the pit lane?
+Car.stopping: string? -- Its pit stop: "in", "there" or "out". nil without one
+Car.built: boolean -- Was it changed with car:rebuild?
+Car.lap: number -- The lap it is in
+Car.sector: number -- The sector it is in
+Car.lap_time: number -- Seconds of this lap
+Car.best: number? -- Seconds of its fastest lap
+Car.last: number? -- Seconds of the lap before
+Car.total: number -- How far it has driven in the race, in metres
+Car.along: number? -- How far along the track it is, in metres
+Car.across: number? -- How far beside the middle of the track it is, right is positive
+Car.wrong_way: boolean -- Does it drive the wrong way?
+Car.off_track: boolean -- Is it beside the track?
+Car.point(local_pos: vector): vector -- Where a point in the axes of the car is in the world
+Car.shift(by: number): () -- Changes gear, 1 = up, -1 = down
+Car.sit(view: number, on: boolean): () -- The camera of this picture sits in the car
+Car.guide(mode: string?, view: number?): () -- Shows the ideal line: "full", "brake" or "off"
+Car.place(pos: vector, yaw: number?, speed: number?): () -- Puts it somewhere, standing or rolling
+Car.grid(place: number): () -- Puts it on a place of the starting grid
+Car.reset(): () -- Puts it back onto the road
+Car.course(points: { vector }, options: { [string]: any }?): Track -- A driver for a way of its own
+Car.rebuild(changes: { [string]: any }?): any -- Builds other parts into it. Without changes it is as built
+Car.rating(changes: { [string]: any }?): any -- How fast it is, with these changes
+Car.spec(path: string, stock: boolean?): any -- A value of its file as it is now, such as "rear.bar"
+Car.mend(share: number?): () -- Takes away this share of the damage
+Car.repair(): () -- New tyres, all parts back
+Car.state(): any -- Everything that moves, as a table, for ghosts
+Car.restore(state: any): () -- Puts back what car:state returned
+Car.clear_laps(): () -- Laps, times and sectors begin anew
+Car.fit(tyres: any): () -- New tyres: a name, { front = "soft", rear = "hard" }, or nothing for the same again
+Car.puncture(wheel: number, seconds: number?): () -- A wheel, 1 to 4, loses its air
+Car.pit(place: number): () -- Sends it to its place in the pit lane
+Car.leave_pit(): () -- Lets it drive out of the pit lane
+Track.left: number -- Metres to the end of the way
+Track.length: number -- Metres of the whole way
+Track.off: number -- Metres beside its middle
+Track.lost: number -- Seconds since the car cannot get any further
+Track.turning: boolean -- True while it still turns the car
+Track.pace: number -- How fast it drives, 0 = stop. Can be set
+Track.drive(dt: number): number -- Sets the pedals for this step. Returns the metres that are left
+Track.mind(who: { Object }): () -- Whom it must not run over
+Track.at(metres: number): vector -- The place after so many metres

@@ -67,9 +67,11 @@ fn missing(asked: &str, n: &str, p: &Path, packs: &Packages) -> String {
     format!("{} is missing. Included modules: {all}", p.display())
 }
 pub fn aliases(packs: &Packages) -> String {
+    let own = [("skald", "./cache/types/skald".to_string()), ("game", "./scripts".to_string())];
     let all = packs.list.iter().map(|p| (p.info.name.as_str(), way(&packs.game, &p.dir.join("scripts"))));
-    let all: BTreeMap<&str, String> = all.collect();
-    format!("{:#}\n", serde_json::json!({ "aliases": all }))
+    let all: BTreeMap<&str, String> = own.into_iter().chain(all).collect();
+    let quiet = serde_json::json!({ "FunctionUnused": false });
+    format!("{:#}\n", serde_json::json!({ "aliases": all, "languageMode": "nonstrict", "lint": quiet }))
 }
 fn way(from: &Path, to: &Path) -> String {
     let same = from.components().zip(to.components()).take_while(|(a, b)| a == b).count();

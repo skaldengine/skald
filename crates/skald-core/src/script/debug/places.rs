@@ -3,6 +3,8 @@ use crate::files;
 use skald_packages::Packages;
 use std::path::{Path, PathBuf};
 
+const COPIES: &str = "cache/types/";
+
 fn plain(p: &Path) -> String {
     let p = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     let s = p.to_string_lossy().replace('\\', "/");
@@ -27,12 +29,21 @@ pub fn name_of(packs: &Packages, file: &Path) -> Option<String> {
             _ => None,
         };
     }
-    below(&packs.game, &whole).filter(|r| r.ends_with(".luau"))
+    let own = below(&packs.game, &whole)?;
+    let Some(copy) = own.strip_prefix(COPIES) else { return Some(own).filter(|r| r.ends_with(".luau")) };
+    let module = copy.strip_suffix("/init.luau").or_else(|| copy.strip_suffix(".luau"))?;
+    text_of(module).map(|_| format!("{module}.luau"))
+}
+fn copy_of(packs: &Packages, module: &str) -> Option<PathBuf> {
+    let place = packs.game.join(COPIES);
+    let p = [format!("{module}.luau"), format!("{module}/init.luau")].map(|f| place.join(f));
+    let p = p.into_iter().find(|p| p.is_file())?;
+    Some(std::path::absolute(&p).unwrap_or(p))
 }
 
 pub fn path_of(packs: &Packages, name: &str) -> Option<PathBuf> {
     if name.starts_with("skald/") {
-        return None;
+        return copy_of(packs, name.strip_suffix(".luau").unwrap_or(name));
     }
     if let Some((pack, file)) = name.strip_prefix("packages/").and_then(|n| n.split_once('/')) {
         let p = files::within(&packs.list.iter().find(|p| p.info.name == pack)?.dir, file).ok()?;

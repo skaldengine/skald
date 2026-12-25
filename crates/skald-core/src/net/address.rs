@@ -16,8 +16,7 @@ pub fn version(game: &Path, own: &str) -> u64 {
         let end = p.extension().and_then(|e| e.to_str()).unwrap_or("");
         let part = p.strip_prefix(game).ok().and_then(|p| p.components().next());
         let part = part.map(|c| c.as_os_str().to_string_lossy().into_owned()).unwrap_or_default();
-        let is_types = p.to_string_lossy().ends_with(".d.luau");
-        !is_types
+        files::Workspace::is_source(game, p)
             && matches!(end, "toml" | "luau")
             && !["bots", "texts", "pictures.toml", "settings.toml", "imports.toml"].contains(&&part[..])
     });

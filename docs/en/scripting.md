@@ -30,6 +30,7 @@ This page names everything a script can call, by object. A subject with a page o
 | drive, race, fly | [Cars and planes](#cars-and-planes) |
 | play with others | [`skald/net`](#skaldnet) |
 | find a mistake, see it line by line | [Stopping a script](debugging.md) |
+| see while typing what there is | [Completion in your editor](completion.md) |
 
 ### The smallest script
 
