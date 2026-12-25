@@ -15,6 +15,7 @@ mod thumbs;
 mod tile;
 mod uses;
 
+pub use deed::followed;
 pub use scan::{Entry, Library};
 pub use thumbs::SIZE;
 pub use uses::{uses, wears};

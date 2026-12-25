@@ -107,20 +107,23 @@ impl Project {
     pub(in crate::project) fn put_words(&mut self, at: Vec<(&Use, String)>) -> Result<()> {
         let mut files: BTreeMap<&str, Vec<(&Use, String)>> = BTreeMap::new();
         at.into_iter().for_each(|u| files.entry(&u.0.file).or_default().push(u));
-        for (file, mut all) in files {
+        for (file, all) in files {
             self.open(file)?;
-            let mut text = self.text(file).with_context(|| format!("{file} is not open"))?;
-            all.sort_by_key(|u| std::cmp::Reverse(u.0.at.start));
-            all.dedup_by_key(|u| u.0.at.start);
-            for (u, new) in all {
-                let same = text.get(u.at.clone()) == Some(u.was.as_str());
-                ensure!(same, "{file}:{} was changed in the meantime, look for the uses again", u.line);
-                text.replace_range(u.at.clone(), &u.quoted(&new));
-            }
-            self.set_text(file, &text)?;
+            let text = self.text(file).with_context(|| format!("{file} is not open"))?;
+            self.set_text(file, &replaced(file, text, all)?)?;
         }
         Ok(())
     }
+}
+pub(in crate::project) fn replaced(file: &str, mut text: String, mut all: Vec<(&Use, String)>) -> Result<String> {
+    all.sort_by_key(|u| std::cmp::Reverse(u.0.at.start));
+    all.dedup_by_key(|u| u.0.at.start);
+    for (u, new) in all {
+        let same = text.get(u.at.clone()) == Some(u.was.as_str());
+        ensure!(same, "{file}:{} was changed in the meantime, look for the uses again", u.line);
+        text.replace_range(u.at.clone(), &u.quoted(&new));
+    }
+    Ok(text)
 }
 impl Use {
     pub(in crate::project) fn at(file: &str, text: &str, at: Range<usize>, sure: bool) -> Self {
@@ -133,7 +136,7 @@ impl Use {
     pub(in crate::project) fn shaped(form: Form) -> Self {
         Self { form, ..Self::at("", "", 0..0, false) }
     }
-    pub(super) fn is_slot(&self) -> bool {
+    pub fn is_slot(&self) -> bool {
         self.form == Form::Slot
     }
     pub(in crate::project) fn with(&self, what: Named, to: &str) -> Result<String> {

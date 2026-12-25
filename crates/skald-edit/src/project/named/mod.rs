@@ -1,7 +1,10 @@
 mod act;
+mod fresh;
 mod uses;
+mod worn;
 
-pub(super) use uses::{Form, means, part};
+pub use fresh::scene_texts;
+pub(super) use uses::{Form, means, part, replaced};
 pub use uses::{Use, Uses};
 
 use anyhow::{Result, ensure};

@@ -44,7 +44,7 @@ fn every_command_is_on_the_command_line_and_in_mcp() {
 #[test]
 fn the_line_finds_its_own_words() {
     let is_scene = |name: &str| name == "start";
-    let cases: [(&[&str], bool); 17] = [
+    let cases: [(&[&str], bool); 20] = [
         (&["object", "move", "a", "--game", "duel"], true),
         (&["--game=duel", "object"], true),
         (&["--validate", "component", "list"], true),
@@ -57,6 +57,9 @@ fn the_line_finds_its_own_words() {
         (&["scene", "split", "--scene", "start", "--max", "20"], false),
         (&["scene", "list"], false),
         (&["scene", "list", "lamp"], false),
+        (&["scene", "new", "mill"], true),
+        (&["scene", "rename", "start", "mill"], true),
+        (&["file", "move", "scene:start", "mill"], true),
         (&["look", "--at", "object"], false),
         (&["land", "add", "lake", "1,2"], true),
         (&["land", "map", "--show", "plants"], false),
@@ -71,6 +74,10 @@ fn the_line_finds_its_own_words() {
     let wrong = line(&["object", "mvoe", "a"]).action().err().unwrap().to_string();
     let near = "there is no command 'skald object mvoe', did you mean 'skald object move'?";
     assert!(wrong.starts_with(near) && wrong.ends_with("'skald object' lists all of them"), "{wrong}");
+    for words in [["file", "rename", "a", "b"], ["scene", "rename", "a", "b"]] {
+        let wrong = line(&words).action().err().unwrap().to_string();
+        assert!(wrong.contains("did you mean 'skald file move'?"), "{wrong}");
+    }
 }
 #[test]
 fn hints_come_from_the_effect() {

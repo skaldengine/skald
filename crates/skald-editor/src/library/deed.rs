@@ -67,9 +67,7 @@ pub fn carry(cx: &mut Cx, items: Vec<(String, String)>) {
 }
 pub fn run(cx: &mut Cx, plan: &Plan) -> Result<()> {
     cx.ed.docs.p.carry_out(plan)?;
-    let step = cx.ed.docs.p.step_id();
-    cx.ed.library.desk.done.push((step, plan.moves.clone()));
-    after(cx, &plan.moves, true);
+    followed(cx, plan.moves.clone());
     cx.ed.save();
     let undo = if plan.moves.iter().any(|m| m.1.is_none()) { ". Undo brings it back" } else { "" };
     cx.ed.toasts.add(Tone::Good, format!("{}{undo}", plan.label));
@@ -128,12 +126,19 @@ pub fn open(cx: &mut Cx, card: &Card) {
 pub fn moves(cx: &Cx, step: u64) -> Option<Moves> {
     cx.ed.library.desk.done.iter().find(|d| d.0 == step).map(|d| d.1.clone())
 }
+pub fn followed(cx: &mut Cx, moves: Moves) {
+    cx.ed.library.desk.done.push((cx.ed.docs.p.step_id(), moves.clone()));
+    after(cx, &moves, true);
+}
 pub fn after(cx: &mut Cx, moves: &Moves, forward: bool) {
     for (from, to) in moves {
         let ends = [Some(from.as_str()), to.as_deref()];
         let [old, new] = if forward { ends } else { [ends[1], ends[0]] };
         let Some(old) = old else { continue };
-        let named = |f: &str| Some((Named::of_file(f)?.0, Named::of_file(f)?.1.to_string()));
+        let named = |f: &str| {
+            let material = f.strip_prefix("material:").map(|name| (Named::Material, name));
+            material.or_else(|| Named::of_file(f)).map(|(what, name)| (what, name.to_string()))
+        };
         if let (Some((what, a)), Some((_, b))) = (named(old), new.and_then(named)) {
             naming::follow(cx, what, &a, &b);
         }

@@ -112,7 +112,7 @@ impl Project {
         );
         Ok(())
     }
-    fn is_free(&mut self, what: Named, name: &str) -> Result<()> {
+    pub(super) fn is_free(&mut self, what: Named, name: &str) -> Result<()> {
         let there = match what.file(name) {
             Some(f) => self.now(&f).is_some(),
             None => self.material(name).is_ok(),

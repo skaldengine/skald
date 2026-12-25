@@ -1,11 +1,68 @@
-use super::{Answer, Args, Change};
-use crate::{Place, Plan, Project, Shelf};
+use super::{Action, Answer, Arg, Args, Change, Effect, Kind, materials};
+use crate::{Place, Plan, Project, Shelf, Use, Value, What};
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
 
 const MOST: usize = 200;
+const FILE: Arg =
+    Arg::must("file", Kind::Text, "models/rock.glb, or by its name: model:rock, scene:mill, material:moss");
+const TO: Arg = Arg::must("to", Kind::Text, "The new path or name. With a / at the end the name stays");
 
-pub(super) fn list(p: &mut Project, args: &Args) -> Result<Answer> {
+pub(super) const LIST: Action = Action {
+    name: "file.list",
+    help: "List the files of the game and what they are",
+    args: &[
+        Arg::may("folder", Kind::Text, "Only below this folder"),
+        Arg::flag("find", Kind::Text, "Only those with this in their path"),
+        Arg::flag("limit", Kind::Number, "At most this many, usually 200"),
+    ],
+    effect: Effect::Reads,
+    run: Some(list),
+};
+pub(super) const USES: Action = Action {
+    name: "file.uses",
+    help: "Show every place that names a file or a folder",
+    args: &[FILE],
+    effect: Effect::Reads,
+    run: Some(uses),
+};
+pub(super) const MOVE: Action = Action {
+    name: "file.move",
+    help: "Move or rename a file or a folder and change every place that names it",
+    args: &[FILE, TO],
+    effect: Effect::Changes,
+    run: Some(go),
+};
+pub(super) const COPY: Action = Action {
+    name: "file.copy",
+    help: "Copy a file or a folder with everything that belongs to it, a scene with its script",
+    args: &[FILE, TO],
+    effect: Effect::Changes,
+    run: Some(copy),
+};
+pub(super) const DELETE: Action = Action {
+    name: "file.delete",
+    help: "Put a file or a folder into the trash and say what still names it",
+    args: &[FILE, Arg::flag("instead", Kind::Text, "What the places that name it shall name from now on")],
+    effect: Effect::Changes,
+    run: Some(delete),
+};
+pub(super) const FOLDER: Action = Action {
+    name: "file.folder",
+    help: "Make a folder",
+    args: &[Arg::must("path", Kind::Text, "For example prefabs/houses")],
+    effect: Effect::Changes,
+    run: Some(folder),
+};
+pub(super) const SCENE: Action = Action {
+    name: "scene.new",
+    help: "Make a scene with a camera and a light, and its script",
+    args: &[Arg::must("name", Kind::Text, "Small letters, digits and _, for example harbour")],
+    effect: Effect::Changes,
+    run: Some(scene),
+};
+
+fn list(p: &mut Project, args: &Args) -> Result<Answer> {
     let dir = args.text("folder").unwrap_or_default().trim_matches('/');
     let find = args.text("find").unwrap_or_default().to_lowercase();
     let most = args.number("limit").map_or(MOST, |n| n.max(0.0) as usize);
@@ -17,28 +74,57 @@ pub(super) fn list(p: &mut Project, args: &Args) -> Result<Answer> {
     a.more.insert("count".into(), count.into());
     Ok(a)
 }
-pub(super) fn uses(p: &mut Project, args: &Args) -> Result<Answer> {
-    let plan = p.plan_delete(&[text(args, "file")?.into()], None);
-    ensure!(!plan.moves.is_empty(), "{}", plan.refusals.join(". "));
-    let one = |u: &Place| {
-        let u = &u.found;
-        json!({ "file": u.file, "line": u.line, "text": u.text, "sure": u.sure })
+fn uses(p: &mut Project, args: &Args) -> Result<Answer> {
+    let file = match p.what(text(args, "file")?)? {
+        What::File(file) => file,
+        What::Material(name) => return Ok(materials::uses(p, &name)),
     };
-    Ok(Answer { warnings: warnings(&plan), ..Answer::with("uses", plan.places.iter().map(one).collect()) })
+    let plan = p.plan_delete(&[file], None);
+    ensure!(!plan.moves.is_empty(), "{}", plan.refusals.join(". "));
+    let uses = plan.places.iter().map(|u| shown(&u.found)).collect();
+    Ok(Answer { warnings: warnings(&plan), ..Answer::with("uses", uses) })
 }
-pub(super) fn go(p: &mut Project, args: &Args) -> Result<Answer> {
-    let (from, mut to) = (text(args, "file")?, text(args, "to")?.to_string());
-    if to.ends_with('/') {
-        to.push_str(from.rsplit('/').next().unwrap_or(from));
-    }
-    let plan = p.plan_move(&[(from.into(), to)]);
+pub(super) fn shown(u: &Use) -> Value {
+    json!({ "file": u.file, "line": u.line, "text": u.text, "sure": u.sure })
+}
+fn go(p: &mut Project, args: &Args) -> Result<Answer> {
+    let (from, to) = (text(args, "file")?, text(args, "to")?);
+    let file = match p.what(from)? {
+        What::File(file) => file,
+        What::Material(name) => return materials::go(p, &name, to, args),
+    };
+    let to = p.goal(&file, to, from.contains(':'))?;
+    let plan = p.plan_move(&[(file, to)]);
     carry(p, plan, args)
 }
-pub(super) fn delete(p: &mut Project, args: &Args) -> Result<Answer> {
-    let plan = p.plan_delete(&[text(args, "file")?.into()], args.text("instead"));
+fn copy(p: &mut Project, args: &Args) -> Result<Answer> {
+    let (from, to) = (text(args, "file")?, text(args, "to")?);
+    let file = match p.what(from)? {
+        What::File(file) => file,
+        What::Material(name) => return materials::copy(p, &name, to, args),
+    };
+    let to = p.goal(&file, to, from.contains(':'))?;
+    let plan = p.plan_copy(&file, &to);
     carry(p, plan, args)
 }
-pub(super) fn folder(p: &mut Project, args: &Args) -> Result<Answer> {
+fn delete(p: &mut Project, args: &Args) -> Result<Answer> {
+    let file = match p.what(text(args, "file")?)? {
+        What::File(file) => file,
+        What::Material(name) => return materials::delete(p, &name, args),
+    };
+    let instead = args.text("instead").map(|name| p.stand_in(&file, name)).transpose()?;
+    let plan = p.plan_delete(&[file], instead.as_deref());
+    let missed = left(plan.sure().filter(|u| !u.on).map(|u| &u.found));
+    let mut answer = carry(p, plan, args)?;
+    answer.warnings.splice(0..0, missed).for_each(drop);
+    Ok(answer)
+}
+fn scene(p: &mut Project, args: &Args) -> Result<Answer> {
+    let name = text(args, "name")?;
+    let made = p.new_scene(name)?;
+    Ok(Answer { undo: Some(format!("New scene {name}")), ..Answer::with("files", json!(made)) })
+}
+fn folder(p: &mut Project, args: &Args) -> Result<Answer> {
     let path = text(args, "path")?;
     if args.yes("dry") {
         p.may_make(path)?
@@ -49,6 +135,15 @@ pub(super) fn folder(p: &mut Project, args: &Args) -> Result<Answer> {
 }
 fn text<'a>(args: &'a Args, name: &str) -> Result<&'a str> {
     args.text(name).with_context(|| format!("'{name}' is missing"))
+}
+pub(super) fn left<'u>(missed: impl Iterator<Item = &'u Use>) -> Option<String> {
+    let all: Vec<&str> = missed.map(|u| u.file.as_str()).collect();
+    let files = all.iter().collect::<std::collections::BTreeSet<_>>().len();
+    let places = |n: usize| if n == 1 { "1 place still names".into() } else { format!("{n} places still name") };
+    (!all.is_empty()).then(|| {
+        let files = if files == 1 { "1 file".into() } else { format!("{files} files") };
+        format!("{} what is deleted, in {files}. --instead NAME gives them another one", places(all.len()))
+    })
 }
 fn carry(p: &mut Project, plan: Plan, args: &Args) -> Result<Answer> {
     ensure!(plan.refusals.is_empty(), "{}", plan.refusals.join(". "));
@@ -61,10 +156,13 @@ fn carry(p: &mut Project, plan: Plan, args: &Args) -> Result<Answer> {
     };
     let changed = plan.places.iter().filter(|u| u.on).map(change).collect();
     let moves = plan.moves.iter().map(|(from, to)| json!({ "from": from, "to": to })).collect();
-    let answer =
-        Answer { changed, undo: Some(plan.label.clone()), warnings: warnings(&plan), ..Answer::with("moved", moves) };
-    if !args.yes("dry") {
-        p.carry_out(&plan)?;
+    let word = if plan.copy { "copied" } else { "moved" };
+    let mut answer =
+        Answer { changed, undo: Some(plan.label.clone()), warnings: warnings(&plan), ..Answer::with(word, moves) };
+    if !args.yes("dry")
+        && let Some(bin) = p.carry_out(&plan)?
+    {
+        answer.more.insert("trash".into(), json!(bin));
     }
     Ok(answer)
 }

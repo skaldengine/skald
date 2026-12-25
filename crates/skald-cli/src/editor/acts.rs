@@ -6,8 +6,8 @@ use crate::{
 use anyhow::Result;
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
-use skald_edit::actions::{ALL, Args, Effect, find};
-use skald_editor::{Cx, Editor, naming, toast::Tone};
+use skald_edit::actions::{ALL, Answer, Args, Effect, find};
+use skald_editor::{Cx, Editor, library, naming, toast::Tone};
 use std::{cell::RefCell, time::Instant};
 
 impl Desk {
@@ -48,7 +48,10 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     let mut answer = acts::act(&mut ed.docs.p, &folder, Some(&scene), &r.cmd, &asked)?;
     if walks {
         let count = answer.more.get("text").and_then(Value::as_array).map_or(0, Vec::len);
-        naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count);
+        naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count)?;
+    }
+    if changes && (action.group() == "file" || action.name == "scene.new") {
+        library::followed(&mut Cx { ed: &mut *ed, live: None }, moved(&answer));
     }
     if changes {
         let step = answer.undo.clone().unwrap_or_else(|| acts::help::spoken(&r.cmd));
@@ -61,4 +64,8 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
         }
     }
     acts::told(&r.cmd, answer)
+}
+fn moved(answer: &Answer) -> Vec<(String, Option<String>)> {
+    let all = answer.more.get("moved").and_then(Value::as_array).into_iter().flatten();
+    all.filter_map(|m| Some((m["from"].as_str()?.to_string(), m["to"].as_str().map(String::from)))).collect()
 }
