@@ -5,12 +5,12 @@
 #include "material_pixel.slang"
 
 /// Der Boden `k` mit dem Gras, das hier nicht mehr steht. Rückgabe: wie viel davon Gras ist
-float far_turf(inout Surf s, Work w, LandLook* l, uint k) {
-    float4 t = l->turf[k];
-    float far = l->ground[k].w;
+float far_turf(inout Surf s, Work w, View<LandLook> l, uint k) {
+    float4 t = l.turf[k];
+    float far = l.ground[k].w;
     if (t.w <= 0 || w.dist <= far * .29) return 0;
     // Was dort noch steht, wie in `look` in fields.slang: Es lichtet sich, und an der Grenze dieses Bildes endet es
-    float x = w.dist / far, end = l->turf_end;
+    float x = w.dist / far, end = l.turf_end;
     float stands = saturate(1.35 - 1.2 * x) * saturate((1.18 * end - x) / (.48 * end));
     // Flach darüber hinweg gesehen stehen die Halme voreinander: Dort sieht man vom Boden nichts
     float down = max(dot(w.n, w.view), .05);

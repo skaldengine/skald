@@ -58,7 +58,7 @@ void land_rock(inout Surf s, float3 p, float3 n, float foot) {
     s.rough = lerp(s.rough, .55, run * .4);
 }
 /// Schreibt Oberfläche, Material des stärksten Bodens und dessen Eigenheiten in `w`. Rückgabe: wie gern Wasser steht
-float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist) {
+float land_ground(inout Work w, VOut v, View<LandLook> l, float part[8], float moist) {
     // Die drei stärksten. Vom vierten wird sein Anteil allen abgezogen, dann sieht niemand ihn gehen
     uint k[3] = { 0, 0, 0 };
     float a[4] = { 0, 0, 0, 0 };
@@ -77,7 +77,7 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
             a[3] = x;
     }
     float3 p = v.place;
-    w.m = w.f->materials[l->ids[k[0]]];
+    w.m = w.f.materials[l.ids[k[0]]];
     float sum = 0, wet = 0;
     // Zwischen zwei Ecken der Kachel ginge ein Boden gleichmäßig in den anderen über: nah zerfällt der Rand in Flecken
     // von der Größe eines Schritts und einer Hand
@@ -92,17 +92,17 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
     for (uint i = 0; i < 3; i++) {
         float x = a[i] - a[3];
         if (i > 0 && x < .03) break;
-        Material* m = w.f->materials + l->ids[k[i]];
-        float4 g = l->ground[k[i]];
+        MaterialView m = view(w.f.materials, l.ids[k[i]]);
+        float4 g = l.ground[k[i]];
         sum += x;
         // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
         float q = x / sum;
         if (i == 1) q = saturate(q + torn * q * (1 - q));
         if (i > 0 && !peeks(w.s.height, q, 1 / g.x)) continue;
-        Surf s = land_layer(m->a, w, p, g.z > 0);
+        Surf s = land_layer(m.a, w, p, g.z > 0);
         if (g.z > 0) land_rock(s, p, w.n, foot_of(w.wx, w.wy));
 #ifdef OWN
-        float3 glow = own_ground(w, v.world, l->ids[k[i]], s);
+        float3 glow = own_ground(w, v.world, l.ids[k[i]], s);
 #endif
         float turf = far_turf(s, w, l, k[i]);
         float t = i == 0 ? 1 : height_blend(w.s.height, s.height, q, 1 / g.x);
@@ -110,8 +110,8 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
             w.s = s;
         else
             w.s = mix_surf(w.s, s, t);
-        w.sparkle = lerp(w.sparkle, m->sparkle * s.mask, t);
-        w.sss = lerp(w.sss, lerp(m->sss, .35, turf), t);
+        w.sparkle = lerp(w.sparkle, m.sparkle * s.mask, t);
+        w.sss = lerp(w.sss, lerp(m.sss, .35, turf), t);
 #ifdef OWN
         w.emissive = lerp(w.emissive, glow, t);
 #endif

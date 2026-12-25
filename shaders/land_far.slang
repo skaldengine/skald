@@ -31,8 +31,8 @@ Crown crown_at(float2 p) {
     return best;
 }
 /// Wald: Kronen, solange ein Bildpunkt sie trennt, danach nur noch ihr Mittel und die Farbe der Bestände
-void far_wood(inout Work w, VOut v, LandLook* l, float wood) {
-    float far = smoothstep(.75, 1.25, w.dist / l->wood_from) * smoothstep(.12, .5, wood);
+void far_wood(inout Work w, VOut v, View<LandLook> l, float wood) {
+    float far = smoothstep(.75, 1.25, w.dist / l.wood_from) * smoothstep(.12, .5, wood);
     if (far <= .01) return;
     float3 p = v.place;
     // Quer zum Blick ist ein Bildpunkt am kleinsten: Der längs gestreckte verwischt sonst alles
@@ -53,7 +53,7 @@ void far_wood(inout Work w, VOut v, LandLook* l, float wood) {
     // Bestände sind gelber oder blauer, darin jeder Baum noch einmal für sich
     float warm = (hue.x - .5) * .7 + (hue.y - .5) * .5;
     float3 tone = float3(1 + .55 * warm, 1 + .12 * warm, 1 - .5 * warm) * lerp(.8, 1.3, big);
-    w.s.base = lerp(w.s.base, l->wood * tone * light, far);
+    w.s.base = lerp(w.s.base, l.wood * tone * light, far);
     w.s.rough = lerp(w.s.rough, 1, far);
     w.s.ao = lerp(w.s.ao, sky, far);
     float3 up = normalize(w.n + float3(0, .4, 0));
@@ -61,10 +61,10 @@ void far_wood(inout Work w, VOut v, LandLook* l, float wood) {
     w.sss = lerp(w.sss, .25, far);
     w.sparkle *= 1 - far;
 }
-void far_water(inout Work w, LandLook* l, float water) {
-    float wet = smoothstep(.45, .55, water) * smoothstep(.9, 1.1, w.dist / l->water_from);
+void far_water(inout Work w, View<LandLook> l, float water) {
+    float wet = smoothstep(.45, .55, water) * smoothstep(.9, 1.1, w.dist / l.water_from);
     if (wet <= .01) return;
-    w.s.base = lerp(w.s.base, l->water, wet);
+    w.s.base = lerp(w.s.base, l.water, wet);
     w.s.rough = lerp(w.s.rough, .12, wet);
     w.s.n = normalize(lerp(w.s.n, float3(0, 1, 0), wet));
     w.s.ao = lerp(w.s.ao, 1, wet);
