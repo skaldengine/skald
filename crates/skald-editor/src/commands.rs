@@ -9,14 +9,17 @@ pub const LISTS: &[&[Action]] = &[
     crate::tabs::ACTIONS,
     FILE,
     edits::EDIT,
+    crate::buttons::object::ACTIONS,
     crate::inside::ACTIONS,
     crate::make::ACTIONS,
     crate::make::beside::ACTIONS,
     crate::make::steps::ACTIONS,
     crate::arrange::ACTIONS,
+    crate::viewport::align::ACTIONS,
     play::ACTIONS,
     crate::together::ACTIONS,
     WINDOW,
+    crate::shell::windows::ACTIONS,
     tour::ACTIONS,
 ];
 
@@ -28,9 +31,10 @@ const FILE: &[Action] = &[
         .gap(),
 ];
 const WINDOW: &[Action] = &[
-    Action::new("window.reset", "Default layout", "", |cx| cx.ed.show.push("=default".into()))
+    Action::new("window.reset", "Default layout", "", |cx| crate::shell::windows::layout(cx, "default"))
         .icon(icons::LAYOUT)
-        .menu("Window"),
+        .menu("Window")
+        .gap(),
     Action::new("window.settings", "Settings and shortcuts", "Ctrl+Comma", |cx| cx.ed.show.push("settings".into()))
         .icon(icons::GEAR_SIX)
         .menu("Edit"),
