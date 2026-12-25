@@ -45,7 +45,8 @@ pub(super) fn folder(p: &mut Project, args: &Args) -> Result<Answer> {
     } else {
         p.make_folder(path)?
     }
-    Ok(Answer { undo: Some(format!("New folder {path}")), ..Answer::default() })
+    let changed = vec![Change { key: "folder".into(), new: path.into(), file: path.into(), ..Change::default() }];
+    Ok(Answer { changed, undo: Some(format!("New folder {path}")), ..Answer::default() })
 }
 fn text<'a>(args: &'a Args, name: &str) -> Result<&'a str> {
     args.text(name).with_context(|| format!("'{name}' is missing"))
@@ -59,7 +60,14 @@ fn carry(p: &mut Project, plan: Plan, args: &Args) -> Result<Answer> {
         line: u.found.line,
         ..Change::default()
     };
-    let changed = plan.places.iter().filter(|u| u.on).map(change).collect();
+    let shift = |(from, to): &(String, Option<String>)| Change {
+        key: "file".into(),
+        old: from.clone().into(),
+        new: to.clone().into(),
+        file: from.clone(),
+        ..Change::default()
+    };
+    let changed = plan.places.iter().filter(|u| u.on).map(change).chain(plan.moves.iter().map(shift)).collect();
     let moves = plan.moves.iter().map(|(from, to)| json!({ "from": from, "to": to })).collect();
     let answer =
         Answer { changed, undo: Some(plan.label.clone()), warnings: warnings(&plan), ..Answer::with("moved", moves) };

@@ -172,14 +172,14 @@ mod tests {
     }
     #[test]
     fn the_old_cards_have_all_that_3d_needs_without_mesh_shaders_and_rays() {
-        for name in ["hd620", "gtx1060"] {
+        for name in ["hd620", "gtx1060", "uhd"] {
             let l = played(name);
             assert!(l.base.is_empty() && l.solid.is_empty(), "{name}: {l:?}");
             assert_eq!(l.mesh, ["mesh_shader", "task_shader"], "{name}");
             assert!(l.rays.iter().any(|r| r == "ray_query"), "{name}: {l:?}");
         }
         assert_eq!(played("gtx1060").rays, ["shader_float16", "ray_query"]);
-        assert!(!played("hd620").rays.iter().any(|r| r == "shader_float16"));
+        assert!(["hd620", "uhd"].iter().all(|n| !played(n).rays.iter().any(|r| r == "shader_float16")));
     }
     #[test]
     fn a_part_that_is_off_asks_for_nothing() {

@@ -167,6 +167,7 @@ impl Project {
         if targets.is_empty() {
             return;
         }
+        let kinds = self.kinds();
         let words: Vec<Vec<String>> = targets.iter().map(Target::words).collect();
         let mut found: BTreeMap<(String, usize), Place> = BTreeMap::new();
         for file in self.every_text().into_iter().filter(|f| !f.starts_with("packages/")) {
@@ -203,7 +204,7 @@ impl Project {
                     put(t, at, t.plain());
                 }
                 for w in &all {
-                    if let Some(m) = t.meaning(&file, w) {
+                    if let Some(m) = t.meaning(&file, w, kinds.of(w)) {
                         put(t, w.at.clone(), m);
                     }
                 }

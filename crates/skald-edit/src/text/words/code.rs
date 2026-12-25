@@ -14,7 +14,7 @@ impl State {
     }
     fn named(&self) -> bool {
         let top = self.open.iter().rev().find(|t| !t.is_empty());
-        top.is_some_and(|t| matches!(t.rsplit([':', '.']).next(), Some("paint" | "parts")))
+        top.is_some_and(|t| matches!(t.rsplit([':', '.']).next(), Some("paint" | "parts" | "spawn")))
     }
 }
 

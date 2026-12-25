@@ -216,7 +216,7 @@ fn group(cx: &mut Cx, text: &str) {
 }
 fn prefab(cx: &mut Cx, text: &str) {
     let ids = cx.ed.select.things();
-    let new = cx.ed.edit(&format!("Make the prefab {text}"), |p| p.make_prefab(&ids, text.trim(), None));
+    let new = cx.ed.edit(&format!("Make the prefab {text}"), |p| crate::library::make_prefab(p, &ids, text.trim()));
     if let Some(id) = new {
         cx.ed.select.only(id);
     }

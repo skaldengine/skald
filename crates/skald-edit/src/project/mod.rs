@@ -1,7 +1,10 @@
 mod address;
+mod attempt;
 mod carry;
+mod difference;
 mod disk;
 mod divide;
+mod driver;
 mod edit;
 mod file;
 mod files;
@@ -11,6 +14,7 @@ mod index;
 mod link;
 mod merge;
 mod named;
+mod objects;
 mod parts;
 mod prefab;
 mod query;
@@ -22,9 +26,11 @@ mod structure;
 pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
+pub use driver::{Merged, merge_texts};
 pub use files::{Guess, Place, Plan, SHELVES, Shelf};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
+pub(crate) use objects::{Aim, Moved, New, Twins};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
@@ -140,7 +146,7 @@ impl Project {
         }
     }
     fn used_prefabs(&self) -> Vec<String> {
-        let all = self.files.values().flat_map(|f| f.blocks.iter()).filter(|b| b.list && b.key == "prefab");
+        let all = self.files.values().flat_map(|f| f.blocks.iter()).filter(|b| b.may_copy());
         all.filter_map(|b| Some(format!("prefabs/{}.toml", b.values().get("prefab")?.as_str()?))).collect()
     }
     fn below(&self, dir: &str) -> Vec<String> {

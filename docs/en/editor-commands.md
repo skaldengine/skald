@@ -1,6 +1,6 @@
 # Commands of the editor
 
-**This is being built.** The types and tables on this page exist. Most commands in them answer *is not built yet*, and neither the command line nor MCP offers them. Until they are finished, the [editor](editor.md) and the [command line](cli.md) work as described there.
+**This is being built.** The types and tables on this page exist. The commands of the project table work, those of the group `editor` answer *is not built yet*, and neither the command line nor MCP offers them. Until they are finished, the [editor](editor.md) and the [command line](cli.md) work as described there.
 
 Whatever changes a project is a command. A button, a key, a menu entry, `skald …` in a terminal and an agent over MCP all call the same one. So everything a human can do an agent can do as well, everything can be taken back, and every step has a name on it.
 

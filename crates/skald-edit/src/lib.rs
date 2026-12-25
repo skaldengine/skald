@@ -5,8 +5,8 @@ pub mod schema;
 mod text;
 
 pub use project::{
-    Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Named, Place, Plan, Project, Refresh, SHELVES, Saved,
-    Shelf, Sort, Split, Spot, Use, Uses, write,
+    Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Merged, Named, Place, Plan, Project, Refresh, SHELVES,
+    Saved, Shelf, Sort, Split, Spot, Use, Uses, merge_texts, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};

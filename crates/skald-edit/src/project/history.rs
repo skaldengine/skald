@@ -80,9 +80,9 @@ pub struct History {
     done: Vec<Step>,
     undone: Vec<Step>,
     count: u64,
-    depth: u32,
-    label: String,
-    before: BTreeMap<String, Option<Blocks>>,
+    pub(super) depth: u32,
+    pub(super) label: String,
+    pub(super) before: BTreeMap<String, Option<Blocks>>,
     pub news: Changes,
     trouble: Option<String>,
 }
@@ -93,7 +93,13 @@ impl Project {
             self.history.label = label.into();
             self.history.before.clear();
         }
+        self.call(label);
         self.history.depth += 1;
+    }
+    pub(super) fn call(&mut self, label: &str) {
+        if self.history.label.is_empty() {
+            self.history.label = label.into();
+        }
     }
     pub fn commit(&mut self) {
         self.history.depth = self.history.depth.saturating_sub(1);
@@ -175,27 +181,42 @@ impl Project {
         }
         self.revision += 1;
     }
-    pub fn undo(&mut self) -> Option<String> {
+    pub(super) fn declared_again(&mut self, s: &Step) {
+        s.diffs.iter().map(|d| d.file.clone()).chain(self.ends(s)).for_each(|f| self.declare_again(&f));
+    }
+    fn ready(&mut self, back: bool) -> Option<()> {
         self.history.depth = 0;
         self.finish(false);
+        let step = if back { self.history.done.last() } else { self.history.undone.last() }?;
+        if step.shifts.iter().any(|s| matches!(s, Shift::Carry { .. }))
+            && let Err(e) = self.settle()
+        {
+            self.history.trouble = Some(format!("{e:#}"));
+            return None;
+        }
+        Some(())
+    }
+    pub fn undo(&mut self) -> Option<String> {
+        self.ready(true)?;
         let mut s = self.history.done.pop()?;
         if let Err(e) = self.turn(&mut s, false) {
             self.history.trouble = Some(format!("{e:#}"));
             self.history.done.push(s);
             return None;
         }
+        self.declared_again(&s);
         self.history.undone.push(s);
         self.history.undone.last().map(|s| s.label.clone())
     }
     pub fn redo(&mut self) -> Option<String> {
-        self.history.depth = 0;
-        self.finish(false);
+        self.ready(false)?;
         let mut s = self.history.undone.pop()?;
         if let Err(e) = self.turn(&mut s, true) {
             self.history.trouble = Some(format!("{e:#}"));
             self.history.undone.push(s);
             return None;
         }
+        self.declared_again(&s);
         self.history.done.push(s);
         self.history.done.last().map(|s| s.label.clone())
     }

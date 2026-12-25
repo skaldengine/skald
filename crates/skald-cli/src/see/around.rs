@@ -30,8 +30,8 @@ pub fn around(w: &World, s: &Space, v: &View, me: Option<&Entity>, at: Vec3, yaw
     let g = w.phys.footing(w.height.as_deref(), own).top(at.x, at.z, at.y + 0.5, 1e3);
     let walk = Walk::new(w, who, who.beside(w, at.with_y(g.y)), FAR);
     let mut out = Map::new();
-    out.insert("of".into(), me.map_or_else(|| json!(p3(at)), |e| json!({"id": label(e), "pos": p3(e.pos)})));
-    let ground = w.get(g.entity).map_or_else(|| "terrain".to_string(), label);
+    out.insert("of".into(), me.map_or_else(|| json!(p3(at)), |e| json!({"id": label(w, e), "pos": p3(e.pos)})));
+    let ground = w.get(g.entity).map_or_else(|| "terrain".to_string(), |e| label(w, e));
     out.insert(
         "ground".into(),
         json!({"on": ground, "slope_deg": g.normal.y.clamp(0.0, 1.0).acos().to_degrees().round()}),
@@ -80,7 +80,7 @@ fn near(w: &World, s: &Space, own: u32, at: Vec3, yaw: f32) -> Vec<Value> {
     };
     all.sort_by(|a, b| rank(a.1, a.0).total_cmp(&rank(b.1, b.0)).then(a.1.id.cmp(&b.1.id)));
     all.truncate(12);
-    all.iter().map(|(d, e)| json!({"id": label(e), "dist": r1(*d), "side": side(at, yaw, e.pos)})).collect()
+    all.iter().map(|(d, e)| json!({"id": label(w, e), "dist": r1(*d), "side": side(at, yaw, e.pos)})).collect()
 }
 fn light(v: &View, at: Vec3, yaw: f32) -> Value {
     let mut out = Map::new();

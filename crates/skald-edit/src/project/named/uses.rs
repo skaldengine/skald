@@ -21,6 +21,8 @@ pub(in crate::project) enum Form {
     Script,
     Part,
     Slot,
+    Component,
+    OwnComponent,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Uses {
@@ -37,7 +39,8 @@ impl Project {
     pub fn uses(&self, what: Named, name: &str) -> Uses {
         let mut out = Uses::default();
         let along = what == Named::Scene && self.brings_script(name);
-        let short = part(what, name).unwrap_or(name);
+        let short = part(what, name).or(component(what, name)).unwrap_or(name);
+        let kinds = self.kinds();
         for file in self.every_text() {
             let Some(text) = self.now(&file).filter(|t| t.contains(short)) else { continue };
             let own = !file.starts_with("packages/");
@@ -53,7 +56,11 @@ impl Project {
             match words(&file, &text, name) {
                 Ok(all) => {
                     for w in all {
-                        if let Some((sure, form)) = means(what, name, along, &file, &w) {
+                        let meant = match kinds.of(&w).filter(|_| w.text == name) {
+                            Some(kind) => (kind == what.title()).then_some((true, Form::Name)),
+                            None => means(what, name, along, &file, &w),
+                        };
+                        if let Some((sure, form)) = meant {
                             add(w.at, sure, form);
                         }
                     }
@@ -87,7 +94,8 @@ impl Project {
             Some(f) => (!f.is_gone()).then(|| f.text()),
             None => {
                 let path = within(&self.game, file).ok()?;
-                Some(std::fs::read_to_string(path).ok()?.replace("\r\n", "\n"))
+                let text = std::fs::read_to_string(path).ok()?;
+                Some(text.strip_prefix('\u{feff}').unwrap_or(&text).replace("\r\n", "\n"))
             }
         }
     }
@@ -133,7 +141,7 @@ impl Use {
         Self { form, ..Self::at("", "", 0..0, false) }
     }
     pub(super) fn is_slot(&self) -> bool {
-        self.form == Form::Slot
+        matches!(self.form, Form::Slot | Form::Component | Form::OwnComponent)
     }
     pub(in crate::project) fn with(&self, what: Named, to: &str) -> Result<String> {
         Ok(match self.form {
@@ -143,6 +151,8 @@ impl Use {
             Form::Part => part(what, to)
                 .context("Building blocks have to stay in scripts/parts, only there scenes find them")?
                 .to_string(),
+            Form::Component => component_of(what, to)?.to_string(),
+            Form::OwnComponent => format!("game:{}", component_of(what, to)?),
         })
     }
     fn quoted(&self, new: &str) -> String {
@@ -156,6 +166,23 @@ impl Use {
 }
 pub(in crate::project) fn part(what: Named, name: &str) -> Option<&str> {
     name.strip_prefix("parts/").filter(|n| what == Named::Script && !n.contains('/'))
+}
+pub(in crate::project) fn component(what: Named, name: &str) -> Option<&str> {
+    name.strip_prefix("components/").filter(|n| what == Named::Script && !n.contains('/'))
+}
+fn component_of(what: Named, to: &str) -> Result<&str> {
+    let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_';
+    let name = component(what, to).filter(|n| n.chars().all(plain));
+    name.context("A component stays in scripts/components, and its name has only a-z, 0-9 and _")
+}
+fn gives_component(file: &str, w: &Word) -> bool {
+    let up = |n: usize| w.path.iter().rev().nth(n).map_or("", String::as_str);
+    if file.ends_with(".luau") {
+        let asks = [":get", ":add", ":drop"].iter().any(|c| up(0).ends_with(c)) && w.nth == 0;
+        return if w.key { up(0).ends_with(":spawn") } else { asks && !["settings:get", "sim:get"].contains(&up(0)) };
+    }
+    let holds = w.path.len() == 1 || w.path.len() == 3 && w.path[1] == "set";
+    w.key && holds && matches!(w.path[0].as_str(), "object" | "root")
 }
 fn parts_call(t: &str) -> bool {
     t.strip_prefix("parts.").is_some_and(|f| matches!(f, "of" | "add" | "remove" | "all"))
@@ -188,6 +215,14 @@ pub(in crate::project) fn means(what: Named, name: &str, along: bool, file: &str
     if part(what, name).is_some_and(|s| s == w.text) {
         let named = if w.key { own == "parts" } else { parts_call(last) };
         return named.then_some((true, Form::Part));
+    }
+    if let Some(own) = component(what, name) {
+        let (form, said) =
+            w.text.strip_prefix("game:").map_or((Form::Component, &*w.text), |t| (Form::OwnComponent, t));
+        if said == own {
+            let sure = gives_component(file, w);
+            return (sure || !w.key && file.ends_with(".luau")).then_some((sure, form));
+        }
     }
     if w.text != name {
         return None;
