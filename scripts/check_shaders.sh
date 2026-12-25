@@ -23,5 +23,18 @@ entries='while (/\[shader\("(\w+)"\)\](?:\s*\[[^\]]*\])*\s*\w+\s+(\w+)\s*\(/g) {
 for f in shaders/*.slang; do
   perl -0777 -ne "$entries" "$f" | while read -r e s; do echo "$f $e $s"; done
 done | xargs -P "${JOBS:-10}" -L 1 bash -c 'one "$@"' _
+reads='
+  open(my $file, "<:raw", $_) or die "$_ cannot be read: $!\n";
+  local $/;
+  my @word = unpack("V*", <$file>);
+  for (my $i = 5; $i < @word && ($word[$i] & 0xffff) == 17; $i += $word[$i] >> 16) {
+    next if $word[$i + 1] != 55;
+    my ($name) = m{([^/]+)\.spv$};
+    print "FAILED $name: it reads a storage image without stating its format (StorageImageReadWithoutFormat), ",
+      "which older graphics cards cannot do. Declare the image as WTexture2D and read it with rw_load().";
+    $bad = 1;
+  }
+  END { exit($bad ? 1 : 0) }'
+find "$T" -name '*.spv' | sort | perl -lne "$reads" || touch "$T/failed"
 n=$(find "$T" -name '*.spv' | wc -l); echo "$n entry points ok"
 [ ! -e "$T/failed" ] && [ "$n" -gt 0 ]

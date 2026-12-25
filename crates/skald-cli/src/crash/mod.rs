@@ -92,7 +92,7 @@ pub fn folders(root: &Path) -> Vec<PathBuf> {
 }
 
 /// Zeitpunkt in Weltzeit als Name, sortierbar: 2026-12-23_08-05-09
-fn name(secs: u64) -> String {
+pub fn name(secs: u64) -> String {
     let (days, s) = ((secs / 86400) as i64, secs % 86400);
     // Tage seit 1970 in Jahr, Monat, Tag (Howard Hinnant, „civil_from_days“)
     let z = days + 719_468;

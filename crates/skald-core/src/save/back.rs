@@ -91,14 +91,20 @@ impl World {
             ids.get(k).copied().or_else(|| Some(all.find(|b| b.1 == k)?.0))
         };
         let on_it = m.get("held").map(|h| held(h, known)).or(m.contains_key("free").then_some(None));
+        if matches!(on_it, Some(None)) {
+            self.let_go(id);
+        }
         let Some(e) = self.get_mut(id) else { return };
         let (loose, boat) = (e.body.as_ref().is_some_and(|b| b.mass > 0.0), e.boat.is_some());
         let resized = m.contains_key("scale");
         put_on(e, m);
-        if let Some(a) = on_it {
-            e.attach = a;
+        let flat = e.body2.is_some();
+        if let Some(Some(l)) = on_it
+            && let Err(e) = self.hang_below(id, l.parent, l.local, l.socket)
+        {
+            log::warn!("save: {e:#}");
         }
-        if e.body2.is_some() {
+        if flat {
             let on = m.get("solid").and_then(Value::as_bool).unwrap_or(true);
             self.body_on(id, on);
             return;

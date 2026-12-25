@@ -1,6 +1,7 @@
 use super::named::{self, Entry, Owner, Shelf};
 use crate::{
     editor::Cx,
+    named::Named,
     prompt::Prompt,
     shell::Order,
     theme::{self, icons},
@@ -12,6 +13,7 @@ pub fn button(ui: &mut Ui, cx: &mut Cx, wide: bool) {
     let name = named::title(&cx.ed.prefs.layout);
     let text = if wide { format!("{}  {name}", icons::LAYOUT) } else { icons::LAYOUT.into() };
     let b = ui.menu_button(RichText::new(text).size(12.5), |ui| list(ui, cx));
+    b.response.named(egui::Role::Button, "Layout of the windows").holds(&name);
     b.response.on_hover_text("Layout of the windows");
 }
 pub fn list(ui: &mut Ui, cx: &mut Cx) {

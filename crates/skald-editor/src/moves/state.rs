@@ -94,6 +94,7 @@ fn kind(ui: &mut Ui, cx: &mut Cx, m: &Machine, s: &State) {
     let new = c.show_ui(ui, |ui| {
         KINDS.iter().find(|k| ui.selectable_label(k.0 == now, k.1).on_hover_text(k.2).clicked()).map(|k| k.0)
     });
+    crate::named::Named::named(&new.response, egui::Role::ComboBox, "Movement of the state");
     let Some(k) = new.inner.flatten().filter(|k| *k != now) else { return };
     let any = motion::names(ui, cx).first().cloned().unwrap_or_default();
     let v = match k {
@@ -179,6 +180,7 @@ fn way(ui: &mut Ui, cx: &mut Cx, m: &Machine, id: ThingId, at: &str, (list, i): 
         ui.spacing_mut().item_spacing.x = 3.0;
         let c = ComboBox::from_id_salt("to").width(110.0).selected_text(to).icon(widgets::caret);
         let c = c.show_ui(ui, |ui| m.states.iter().find(|s| ui.selectable_label(s.name == to, &s.name).clicked()));
+        crate::named::Named::named(&c.response, egui::Role::ComboBox, "Next state");
         if let Some(s) = c.inner.flatten() {
             cx.ed.edit("Change a way out", |p| p.set(id, &format!("{at}.state"), json!(s.name)));
         }

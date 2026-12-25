@@ -2,6 +2,7 @@
 mod line;
 mod pick;
 
+use crate::named::Named;
 use crate::{
     editor::{Ask, Cx},
     log::{Level, Line, Origin},
@@ -122,7 +123,9 @@ impl Console {
         };
         let text = RichText::new(format!("{icon} {n}")).size(12.5).color(ink);
         let tip = format!("{} the {name}", if hidden.is_some() { "Show" } else { "Hide" });
-        if ui.selectable_label(hidden.is_none(), text).on_hover_text(tip).clicked() {
+        let b = ui.selectable_label(hidden.is_none(), text);
+        b.named(egui::Role::Button, &format!("{n} {name}")).on(hidden.is_none());
+        if b.on_hover_text(tip).clicked() {
             match hidden {
                 Some(k) => {
                     self.want.hide.remove(k);
@@ -146,6 +149,7 @@ impl Console {
                 }
             }
         });
+        b.response.named(egui::Role::Button, "Only messages of").holds(&title);
         b.response.on_hover_text("Only messages of");
     }
 }
@@ -159,11 +163,12 @@ pub fn watch(cx: &mut Cx) {
 /// Rückgabe: Stelle, die jemand sehen will
 fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
-    let (icon, ink) = match l.level {
-        Level::Error => (icons::X_CIRCLE, theme::BAD),
-        Level::Warn => (icons::WARNING, theme::WARN),
-        Level::Info => (icons::INFO, theme::FAINT),
+    let (icon, ink, level) = match l.level {
+        Level::Error => (icons::X_CIRCLE, theme::BAD, "error"),
+        Level::Warn => (icons::WARNING, theme::WARN, "warning"),
+        Level::Info => (icons::INFO, theme::FAINT, "info"),
     };
+    resp.named(egui::Role::Row, &l.text).holds(level);
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (resp.hovered(), l.level, odd) {
         (true, ..) => theme::HOVER,

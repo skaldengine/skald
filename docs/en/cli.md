@@ -302,6 +302,8 @@ Opens the [editor](editor.md) on the game chosen with `--game`: the running game
 | `--mute` | off | No sound while playing |
 | `--script FILE` | | No window: run the [steps](editor.md#without-hands) in this JSON file and exit with 1 if one fails |
 | `--shot FILE` | | No window: picture of the whole editor at the end |
+| `--no-gpu` | off | With `--script`: [without a graphics card](editor.md#without-a-graphics-card) too |
+| `--accept` | off | With `--script`: write the files that `tree` and `file` compare with instead of comparing |
 | `--size WxH`, `--scale N` | 1920x1080, 1 | Without a window: size of the picture and scale of the interface |
 
 ```sh
@@ -657,6 +659,12 @@ skald scene split                                 # divide long files
 | `prefab` | `file`, `things`, `instance` |
 
 `add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
+
+### `skald upgrade [--dry]`
+
+Brings a game of an older Skald up to this one and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+
+The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
 ### `skald build`
 

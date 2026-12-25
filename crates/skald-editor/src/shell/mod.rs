@@ -18,6 +18,7 @@ use crate::{
     action::{self, Action},
     buttons::Target,
     editor::{Cx, Editor, Live},
+    elements::Elements,
     keys::Chord,
     paint::Drawing,
     theme,
@@ -55,12 +56,13 @@ pub struct Shell {
     stored: Instant,
     last: String,
     texts: texts::Texts,
+    tree: Option<egui::accesskit::TreeUpdate>,
 }
 
 impl Shell {
     pub fn new(ed: Editor, fixed: bool) -> Self {
-        let mut s =
-            Self { ed, wins: vec![], fixed, stored: Instant::now(), last: String::new(), texts: Default::default() };
+        let (stored, last, texts, tree) = (Instant::now(), String::new(), Default::default(), None);
+        let mut s = Self { ed, wins: vec![], fixed, stored, last, texts, tree };
         s.wins = s.load_layout();
         s
     }
@@ -72,6 +74,9 @@ impl Shell {
         let Self { ed, wins, .. } = self;
         let (w, main) = (&mut wins[win], win == 0);
         w.ctx.set_zoom_factor(ed.prefs.zoom);
+        if self.fixed {
+            w.ctx.enable_accesskit();
+        }
         ed.log.pump();
         if main {
             ed.watch_tabs();
@@ -79,7 +84,7 @@ impl Shell {
         let mut cx = Cx { ed, live };
         let ctx = w.ctx.clone();
         let waits = focus::first(&ctx, &mut raw, &mut w.later);
-        let o = ctx.run_ui(raw, |ui| {
+        let mut o = ctx.run_ui(raw, |ui| {
             if waits {
                 ui.ctx().request_repaint();
             }
@@ -122,6 +127,7 @@ impl Shell {
         }
         if self.fixed {
             self.texts = texts::Texts::collect(&o.shapes);
+            self.tree = o.platform_output.accesskit_update.take();
         }
         finish(&ctx, o, size)
     }
@@ -176,6 +182,9 @@ impl Shell {
     }
     pub fn find_texts(&self, t: &str) -> Vec<egui::Rect> {
         self.texts.all(t)
+    }
+    pub fn elements(&self) -> Elements {
+        self.wins.first().map(|w| Elements::read(&w.ctx, self.tree.as_ref())).unwrap_or_default()
     }
     pub fn is_empty(&self, win: usize) -> bool {
         self.wins[win].tree.is_empty()

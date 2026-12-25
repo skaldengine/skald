@@ -6,6 +6,7 @@ use super::{
     rows::{Row, rows},
     shots::shots,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, widgets},
@@ -115,6 +116,7 @@ fn clock(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis) {
         g.text(pos2(ax.x(t) + 3.0, r.center().y), Align2::LEFT_CENTER, text, FontId::proportional(10.5), theme::WEAK);
     }
     let resp = ui.interact(r, ui.scope_id().with("clock"), Sense::click_and_drag());
+    resp.named(egui::Role::Slider, "Time").holds(&format!("{:.2} s", cx.ed.sequence.time));
     if let Some(m) = resp.interact_pointer_pos().filter(|_| resp.dragged() || resp.clicked()) {
         cx.ed.sequence.time = snap(ui, ax.t(m.x)).clamp(0.0, c.secs);
         cx.ed.sequence.playing = false;
@@ -128,6 +130,7 @@ pub fn snap(ui: &Ui, t: f32) -> f32 {
 pub fn name(ui: &mut Ui, r: Rect, icon: &str, title: &str, on: bool) -> Response {
     let left = r.with_max_x(r.left() + LEFT);
     let resp = ui.interact(left, ui.scope_id().with(("name", title, r.top() as i32)), Sense::click());
+    resp.named(egui::Role::Row, title).on(on);
     let g = ui.painter_at(left);
     let fill = if on {
         theme::SELECT
@@ -153,6 +156,7 @@ pub fn mark(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis, area: Rect, p: Pick, at
     let r = Rect::from_center_size(q, vec2(13.0, 15.0));
     let resp = ui.interact(r, ui.scope_id().with(("mark", p)), Sense::click_and_drag());
     let on = cx.ed.sequence.pick == Some(p);
+    resp.named(egui::Role::GraphicsSymbol, if tip.is_empty() { "Key" } else { tip }).on(on).holds(&format!("{at} s"));
     let s = if on || resp.hovered() { 6.0 } else { 5.0 };
     let ink = if on { theme::BRIGHT } else { theme::ACCENT };
     let four = vec![q - vec2(s, 0.0), q - vec2(0.0, s), q + vec2(s, 0.0), q + vec2(0.0, s)];
@@ -184,6 +188,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis, r: &Row) {
     let g = ui.painter_at(area);
     r.curves.iter().for_each(|k| curve(&g, ax, area, k));
     let back = ui.interact(area, ui.scope_id().with(("row", all.top() as i32)), Sense::click());
+    back.named(egui::Role::Row, &format!("Keys of {}", r.title));
     let here = back.interact_pointer_pos().map(|m| snap(ui, ax.t(m.x)).max(0.0));
     if back.double_clicked()
         && let Some(at) = here

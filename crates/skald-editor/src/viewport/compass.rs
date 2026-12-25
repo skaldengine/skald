@@ -1,5 +1,5 @@
 use super::{Side, fly};
-use crate::{editor::Cx, theme};
+use crate::{editor::Cx, named::Named, theme};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2, vec2};
 use glam::Vec3;
 
@@ -28,6 +28,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     cx.ed.look.over.push(all);
     let mid = all.center();
     let whole = ui.interact(all, ui.scope_id().with("compass"), Sense::click());
+    let now = cx.ed.look.side.map_or("Perspective".into(), |s| format!("{s:?}"));
+    whole.named(egui::Role::Canvas, "Compass").holds(&now);
     let mouse = whole.hover_pos();
     if whole.hovered() {
         ui.painter().circle_filled(mid, SIZE * 0.5, theme::shade(90));

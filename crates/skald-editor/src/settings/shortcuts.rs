@@ -2,6 +2,7 @@ use crate::{
     buttons::{Context, Target, targets},
     editor::Cx,
     fuzzy,
+    named::Named,
     prompt::Prompt,
     theme::{self, icons, widgets},
     toast::Tone,
@@ -22,11 +23,12 @@ impl Shortcuts {
             ui.label("Window");
             let title = |w: Option<Context>| w.map_or("All", Context::title);
             let list = ComboBox::from_id_salt("window").width(150.0).selected_text(title(self.window));
-            list.icon(widgets::caret).show_ui(ui, |ui| {
+            let list = list.icon(widgets::caret).show_ui(ui, |ui| {
                 for w in std::iter::once(None).chain(Context::ALL.map(Some)) {
                     ui.selectable_value(&mut self.window, w, title(w));
                 }
             });
+            list.response.named(egui::Role::ComboBox, "Window");
         });
         ui.add_space(4.0);
         widgets::search(ui, &mut self.search, "Search the commands");
@@ -55,6 +57,7 @@ fn profile(ui: &mut Ui, cx: &mut Cx) {
             }
             picked
         });
+        picked.response.named(egui::Role::ComboBox, "Profile");
         if let Some(id) = picked.inner.flatten() {
             cx.ed.keys.choose(&id);
         }
@@ -88,20 +91,25 @@ fn row(ui: &mut Ui, cx: &mut Cx, t: Target, nr: usize) {
     let mut chords: Vec<(Context, String)> =
         cx.ed.keys.chords(t.id()).filter(|_| !waiting).map(|(w, c)| (w, c.name())).collect();
     chords.reverse();
+    let mut texts = vec![];
     for (window, name) in chords {
         let text = if window == Context::Global { name } else { format!("{}: {name}", window.title()) };
         cap(ui, r, &mut right, &text, theme::BRIGHT);
+        texts.insert(0, text);
     }
+    let keys = if waiting { "Press a key …".into() } else { texts.join(", ") };
+    resp.named(egui::Role::Row, t.title()).holds(&keys);
     let own = cx.ed.keys.is_own(t.id());
     let back = r.with_min_x(r.right() - 24.0);
     let b = ui.interact(back, ui.scope_id().with((t.id(), "back")), Sense::click());
+    b.named(egui::Role::Button, &format!("Usual keys of {}", t.title()));
     if own {
         let font = FontId::proportional(12.5);
         ui.painter().text(back.center(), Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, theme::WEAK);
     }
     if own && b.on_hover_text("Back to the shortcut of the profile").clicked() {
         cx.ed.keys.set(t.id(), None);
-    } else if resp.on_hover_text("Click, then press the new shortcut").clicked() {
+    } else if resp.on_hover_text("Click, then press the new shortcut. Escape keeps the old one").clicked() {
         cx.ed.keys.waiting = if waiting { None } else { Some(t.id()) };
     }
 }

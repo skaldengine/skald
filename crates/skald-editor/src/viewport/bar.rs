@@ -3,6 +3,7 @@ use super::{Pivot, Shade, Side, Space, Tool};
 use crate::{
     action,
     editor::Cx,
+    named::Named,
     theme::{self, icons, widgets},
 };
 use egui::{Align, Frame, Layout, Margin, Rect, RichText, Slider, Stroke, Ui, UiBuilder, vec2};
@@ -100,7 +101,9 @@ fn axes(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     for (id, (icon, name)) in [("tool.pivot", pivot), ("tool.space", space)] {
         let Some(a) = action::find(id) else { continue };
         let tip = format!("{}  ({})", a.title, cx.ed.keys.text(a));
-        if ui.button(RichText::new(words(icon, name, narrow)).size(12.0)).on_hover_text(tip).clicked() {
+        let b = ui.button(RichText::new(words(icon, name, narrow)).size(12.0));
+        b.named(egui::Role::Button, name);
+        if b.on_hover_text(tip).clicked() {
             cx.ed.run(id);
         }
     }
@@ -135,7 +138,7 @@ fn snapping(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
 fn camera(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     let l = &mut cx.ed.look;
     let name = l.side.map_or("Perspective".into(), |s| format!("{s:?}"));
-    ui.menu_button(RichText::new(words(icons::VIDEO_CAMERA, &name, narrow)).size(12.0), |ui| {
+    let b = ui.menu_button(RichText::new(words(icons::VIDEO_CAMERA, &name, narrow)).size(12.0), |ui| {
         ui.set_min_width(250.0);
         if ui.selectable_label(l.side.is_none(), format!("{}  Perspective", icons::PERSPECTIVE)).clicked() {
             l.side = None;
@@ -153,11 +156,12 @@ fn camera(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
         ui.add(speed.text("Fly speed").suffix(" m/s").max_decimals(1));
         ui.checkbox(&mut cx.ed.prefs.invert_y, "Look upside down");
     });
+    b.response.named(egui::Role::Button, &name);
 }
 fn shading(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     let l = &mut cx.ed.look;
     let now = Shade::ALL.iter().find(|s| s.debug == l.debug).unwrap_or(&Shade::ALL[0]);
-    ui.menu_button(RichText::new(words(now.icon, now.name, narrow)).size(12.0), |ui| {
+    let b = ui.menu_button(RichText::new(words(now.icon, now.name, narrow)).size(12.0), |ui| {
         for s in Shade::ALL {
             if ui.selectable_label(s.debug == l.debug, format!("{}   {}", s.icon, s.name)).clicked() {
                 l.debug = s.debug;
@@ -165,9 +169,10 @@ fn shading(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
             }
         }
     });
+    b.response.named(egui::Role::Button, now.name);
 }
 fn show(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
-    ui.menu_button(RichText::new(words(icons::EYE, "Show", narrow)).size(12.0), |ui| {
+    let b = ui.menu_button(RichText::new(words(icons::EYE, "Show", narrow)).size(12.0), |ui| {
         let s = &mut cx.ed.look.show;
         ui.checkbox(&mut s.grid, "Grid");
         ui.checkbox(&mut s.icons, "Icons of lights, sounds and zones");
@@ -178,4 +183,5 @@ fn show(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
         ui.checkbox(&mut s.times, "Times of the graphics card");
         ui.checkbox(&mut cx.ed.prefs.realtime, "Moving wind, water and effects");
     });
+    b.response.named(egui::Role::Button, "Show");
 }

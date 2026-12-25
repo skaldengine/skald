@@ -90,7 +90,7 @@ impl Window {
             ui.label("Stands in");
             let w = ui.available_width() - 34.0;
             ui.add(TextEdit::singleline(&mut self.file).desired_width(w).margin(Margin::symmetric(8, 4)));
-            ui.menu_button(icons::CARET_DOWN, |ui| {
+            let menu = ui.menu_button(icons::CARET_DOWN, |ui| {
                 for f in &self.files {
                     if ui.button(f.as_str()).clicked() {
                         self.file = f.clone();
@@ -98,6 +98,7 @@ impl Window {
                     }
                 }
             });
+            crate::named::Named::named(&menu.response, egui::Role::Button, "Files with materials");
         });
         note(ui, theme::WEAK, "materials.toml, or a file of your own like materials/walls.toml");
     }
@@ -107,7 +108,7 @@ impl Window {
             let shown = if self.instead.is_empty() { "nothing" } else { &self.instead };
             let b = ComboBox::from_id_salt("instead").width(ui.available_width() - 14.0).selected_text(shown);
             let mut new = None;
-            b.icon(widgets::caret).height(360.0).show_ui(ui, |ui| {
+            let list = b.icon(widgets::caret).height(360.0).show_ui(ui, |ui| {
                 for n in std::iter::once("").chain(self.others.iter().map(String::as_str)) {
                     let word = if n.is_empty() { "nothing" } else { n };
                     if ui.selectable_label(n == self.instead, word).clicked() {
@@ -115,6 +116,7 @@ impl Window {
                     }
                 }
             });
+            crate::named::Named::named(&list.response, egui::Role::ComboBox, "Use instead");
             if let Some(n) = new {
                 (self.instead, self.error) = (n, String::new());
             }

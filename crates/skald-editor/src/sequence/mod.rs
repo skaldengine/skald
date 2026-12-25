@@ -207,7 +207,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
         let now = cx.ed.sequence.name().to_string();
         let shown = if now.is_empty() { "Choose a cutscene" } else { &now };
         let list = egui::ComboBox::from_id_salt("cut").width(170.0).selected_text(shown).icon(widgets::caret);
-        list.show_ui(ui, |ui| {
+        let list = list.show_ui(ui, |ui| {
             for n in &all {
                 if ui.selectable_label(*n == now, n).clicked() {
                     cx.ed.open_cut(&format!("cutscenes/{n}.toml"));
@@ -217,6 +217,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
                 ui.weak("This game has no cutscenes yet");
             }
         });
+        crate::named::Named::named(&list.response, egui::Role::ComboBox, "Cutscene");
         if widgets::mini(ui, icons::PLUS, "New cutscene").clicked() {
             cx.ed.run("sequence.new");
         }

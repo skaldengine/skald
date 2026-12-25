@@ -1,5 +1,6 @@
 use crate::{
     editor::Cx,
+    named::Named,
     theme::{self, icons, widgets},
     viewport::place_of,
 };
@@ -81,6 +82,7 @@ fn row(ui: &mut Ui, l: &Lamp, on: bool) -> bool {
     right(8.0, icons::DROP_HALF.into(), if l.shadow { theme::BRIGHT } else { theme::LINE });
     let shadow = if l.shadow { "with shadow" } else { "without shadow" };
     let tip = format!("Power {}, range {} m, reaches {} objects, {shadow}", l.power, l.range, l.reach);
+    resp.named(egui::Role::Row, &l.name).on(on).holds(&tip);
     resp.on_hover_text(tip).clicked()
 }
 fn gather(cx: &mut Cx) -> Vec<Lamp> {

@@ -1,4 +1,5 @@
 //! Der Bildbereich: das Spiel in voller Grafik, darüber Werkzeuge, Griffe und Symbole.
+mod aim;
 pub(crate) mod align;
 mod bar;
 pub mod cam;
@@ -21,6 +22,7 @@ mod timeline;
 pub mod tools;
 mod ways;
 
+pub use aim::aim;
 pub use cam::{Cam, Side};
 pub use commands::LIGHT;
 pub use dots::turned;
@@ -29,6 +31,7 @@ pub use look::{Look, Pivot, Shade, Space, Tool};
 pub use proj::Proj;
 pub use ways::{short, street};
 
+use crate::named::Named;
 use crate::{
     editor::Cx,
     paint::PICTURE,
@@ -65,6 +68,7 @@ impl Panel for Viewport {
         let rect = ui.available_rect_before_wrap();
         self.fit(ui, cx, rect);
         let r = ui.interact(rect, ui.scope_id().with("picture"), Sense::click_and_drag());
+        r.named(egui::Role::Canvas, "Scene");
         if cx.live.is_none() {
             ui.painter().rect_filled(rect, 0.0, theme::WELL);
             if let Some(e) = &cx.ed.play.error {
@@ -95,6 +99,7 @@ impl Panel for Viewport {
             crate::inside::banner(ui, cx, rect);
             problem(ui, cx, rect);
             played(ui, cx, rect);
+            gizmo::names(ui, cx);
         }
     }
 }
@@ -179,6 +184,7 @@ fn problem(ui: &Ui, cx: &mut Cx, r: Rect) {
     if let Some(p) = place {
         cx.ed.look.over.push(at);
         let hit = ui.interact(at, ui.scope_id().with("problem"), egui::Sense::click());
+        hit.named(egui::Role::Alert, t);
         if hit.on_hover_text("Show this place").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
             crate::code::go(cx, &p);
         }

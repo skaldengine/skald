@@ -1,7 +1,8 @@
 //! Andocken: Reiter ziehen, teilen, schließen, in eigene Fenster holen.
 use crate::{
     editor::{Ask, Cx},
-    panel::{self, Home, Panel},
+    named::Named,
+    panel::{self, Home, PANELS, Panel},
     shell::Order,
     theme,
 };
@@ -66,6 +67,7 @@ impl Behavior<Pane> for Dock<'_, '_> {
         self.watch(ui, r, &id);
         ui.push_id(&id, |ui| match pane.panel() {
             Some(p) => {
+                ui.named(egui::Role::TabPanel, panel::find(&id).map_or("", |p| p.title));
                 Frame::new().inner_margin(Margin::same(p.margin())).show(ui, |ui| {
                     ui.set_min_size(ui.available_size());
                     p.ui(ui, self.cx);
@@ -111,7 +113,9 @@ impl Behavior<Pane> for Dock<'_, '_> {
         }
     }
     fn top_bar_right_ui(&mut self, tiles: &Tiles<Pane>, ui: &mut Ui, _: TileId, tabs: &egui_tiles::Tabs, _: &mut f32) {
-        if let Some(p) = tabs.active.and_then(|t| tiles.get_pane(&t)).and_then(|p| p.panel.as_ref()) {
+        let front = tabs.active.and_then(|t| tiles.get_pane(&t));
+        ui.named(egui::Role::Toolbar, front.and_then(|p| panel::find(&p.id)).map_or("", |p| p.title));
+        if let Some(p) = front.and_then(|p| p.panel.as_ref()) {
             ui.add_space(4.0);
             p.bar(ui, self.cx);
         }
@@ -186,6 +190,7 @@ pub fn alone(t: &mut Tree<Pane>, id: &str, dock: &mut Dock, ui: &mut Ui) -> bool
     ui.painter().rect_filled(head, CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 }, theme::PANEL);
     let row = UiBuilder::new().max_rect(head.shrink2(vec2(10.0, 0.0))).layout(Layout::left_to_right(Align::Center));
     ui.scope_builder(row, |ui| {
+        ui.named(egui::Role::Toolbar, panel::find(id).map_or("", |p| p.title));
         ui.label(dock.tab_title_for_pane(pane));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if theme::widgets::mini(ui, theme::icons::ARROWS_IN, "Show the other windows again").clicked() {

@@ -1,6 +1,7 @@
 //! Tasten und Einstellungen: jeder Befehl mit seiner Taste, ein Klick belegt sie neu.
 mod shortcuts;
 
+use crate::named::Named;
 use crate::{
     editor::Cx,
     panel::{Home, Panel, PanelInfo},
@@ -47,23 +48,27 @@ fn prefs(ui: &mut Ui, cx: &mut Cx) {
     let row = |ui: &mut Ui, name: &str, tip: &str, f: &mut dyn FnMut(&mut Ui)| {
         ui.horizontal(|ui| {
             let (r, resp) = ui.allocate_exact_size(vec2(190.0, theme::ROW), Sense::hover());
+            resp.says(name);
             let at = r.left_center() + vec2(10.0, 0.0);
             ui.painter().text(at, Align2::LEFT_CENTER, name, FontId::proportional(12.5), theme::TEXT);
-            resp.on_hover_text(tip);
-            f(ui);
+            let label = resp.on_hover_text(tip).id;
+            ui.label_inputs_by(label, f);
         });
     };
     row(ui, "Size of the interface", "On top of the scale of the system", &mut |ui| {
-        ui.add(DragValue::new(&mut p.zoom).range(0.6..=2.5).speed(0.01).max_decimals(2).suffix("×"));
+        ui.add(DragValue::new(&mut p.zoom).range(0.6..=2.5).speed(0.01).max_decimals(2).suffix("×"))
+            .node(|n| n.clear_label());
     });
     row(ui, "Frames per second", "At most, while editing", &mut |ui| {
         ui.add(DragValue::new(&mut p.fps).range(15..=240));
     });
     row(ui, "Mouse when looking around", "Degrees per pixel", &mut |ui| {
-        ui.add(DragValue::new(&mut p.turn).range(0.02..=1.0).speed(0.005).max_decimals(3).suffix("°"));
+        ui.add(DragValue::new(&mut p.turn).range(0.02..=1.0).speed(0.005).max_decimals(3).suffix("°"))
+            .node(|n| n.clear_label());
     });
     row(ui, "Backup of unsaved work", "Seconds between two backups in cache/editor", &mut |ui| {
-        ui.add(DragValue::new(&mut p.autosave).range(2.0..=600.0).max_decimals(0).suffix(" s"));
+        ui.add(DragValue::new(&mut p.autosave).range(2.0..=600.0).max_decimals(0).suffix(" s"))
+            .node(|n| n.clear_label());
     });
     row(ui, "Text editor", "{file} and {line} are filled in. Empty: the program of the system", &mut |ui| {
         ui.add(egui::TextEdit::singleline(&mut p.opener).desired_width(ui.available_width() - 6.0));

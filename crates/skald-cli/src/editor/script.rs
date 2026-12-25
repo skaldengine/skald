@@ -1,11 +1,14 @@
 //! Schritte für `skald edit --script`: klicken, ziehen, tippen, warten, prüfen. Beschreibung in docs/en/editor.md
-use super::headless::Stage;
+use super::{
+    checks::{Check, OnDisk, Tree, Which},
+    hands::Hands,
+};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use skald_editor::{
     Ask,
-    egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, TouchPhase, pos2, vec2},
+    egui::{Event, MouseWheelSource, MouseWheelUnit, PointerButton, TouchPhase, vec2},
     keys::Chord,
 };
 use std::path::PathBuf;
@@ -24,6 +27,7 @@ pub enum Spot {
     World {
         world: [f32; 3],
     },
+    Element(Which),
 }
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default)]
 #[serde(rename_all = "lowercase")]
@@ -32,6 +36,15 @@ pub enum Button {
     Left,
     Right,
     Middle,
+}
+impl From<Button> for PointerButton {
+    fn from(b: Button) -> Self {
+        match b {
+            Button::Left => Self::Primary,
+            Button::Right => Self::Secondary,
+            Button::Middle => Self::Middle,
+        }
+    }
 }
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
@@ -60,7 +73,7 @@ pub enum Step {
         at: Spot,
         by: f32,
     },
-    /// `Ctrl+P`, `Delete`
+    /// `Ctrl+K`, `Delete`
     Key(String),
     Type(String),
     /// Kennung eines Befehls
@@ -86,57 +99,17 @@ pub enum Step {
         code: String,
         is: Value,
     },
+    Await(String),
+    Check(Check),
+    Tree(Tree),
+    File(OnDisk),
+    Rest(f32),
 }
 fn twelve() -> u32 {
     12
 }
 
-impl Stage {
-    fn spot(&self, s: &Spot) -> Result<Pos2> {
-        let look = || self.desk.as_ref().map(|d| &d.shell.ed.look).context("no project is open");
-        Ok(match s {
-            Spot::At([x, y]) => pos2(*x, *y),
-            Spot::View { view: [x, y] } => look()?.rect.lerp_inside(vec2(*x, *y)),
-            Spot::World { world } => {
-                look()?.world().at((*world).into()).with_context(|| format!("{world:?} is behind the camera"))?
-            }
-            Spot::Text(t) => self.find_text(t).with_context(|| format!("'{t}' is not visible in the editor"))?.center(),
-        })
-    }
-    fn go(&mut self, p: Pos2) -> Result<()> {
-        self.events.push(Event::MouseMoved(p - self.mouse));
-        self.mouse = p;
-        self.events.push(Event::PointerMoved(p));
-        self.frames(1)
-    }
-    fn press(&mut self, button: PointerButton, pressed: bool) -> Result<()> {
-        self.events.push(Event::PointerButton { pos: self.mouse, button, pressed, modifiers: self.mods });
-        self.frames(1)
-    }
-    fn click(&mut self, s: &Spot, b: PointerButton) -> Result<()> {
-        let p = self.spot(s)?;
-        self.go(p)?;
-        self.frames(1)?;
-        self.press(b, true)?;
-        self.press(b, false)?;
-        self.frames(3)
-    }
-    fn hold(&mut self, m: Modifiers) -> Result<()> {
-        self.mods = m;
-        self.events.push(Event::ModifiersChanged(m));
-        self.frames(1)
-    }
-    fn key(&mut self, c: Chord) -> Result<()> {
-        self.hold(c.mods)?;
-        for pressed in [true, false] {
-            let (key, modifiers) = (c.key, c.mods);
-            self.events.push(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
-            self.frames(1)?;
-        }
-        self.hold(Modifiers::NONE)?;
-        self.frames(2)
-    }
-
+impl dyn Hands + '_ {
     pub fn act(&mut self, s: Step) -> Result<()> {
         match s {
             Step::Wait(n) => self.frames(n),
@@ -154,45 +127,45 @@ impl Stage {
                 self.go(p)?;
                 self.frames(40)
             }
-            Step::Drag { from, to, button, keys, steps } => self.drag(&from, &to, button, &keys, steps),
+            Step::Drag { from, to, button, keys, steps } => self.drag([&from, &to], button.into(), &keys, steps),
             Step::Scroll { at, by } => {
                 let p = self.spot(&at)?;
                 self.go(p)?;
                 let (unit, delta, phase) = (MouseWheelUnit::Line, vec2(0.0, by), TouchPhase::Move);
-                let (source, modifiers) = (MouseWheelSource::Wheel, self.mods);
-                self.events.push(Event::MouseWheel { unit, delta, phase, source, modifiers });
+                let (source, modifiers) = (MouseWheelSource::Wheel, self.hand().mods);
+                self.hand().events.push(Event::MouseWheel { unit, delta, phase, source, modifiers });
                 self.frames(20)
             }
             Step::Key(k) => self.key(Chord::parse(&k).with_context(|| format!("'{k}' is not a key"))?),
             Step::Type(t) => {
-                self.events.push(Event::Text(t));
+                self.hand().events.push(Event::Text(t));
                 self.frames(3)
             }
             Step::Run(id) => {
                 ensure!(skald_editor::action::find(&id).is_some(), "The editor has no command '{id}'");
-                self.desk()?.shell.ed.run(&id);
+                self.open()?.ed.run(&id);
                 self.frames(3)
             }
             Step::Scene(s) => {
-                self.desk()?.shell.ed.ask(Ask::Scene(s));
+                self.open()?.ed.ask(Ask::Scene(s));
                 self.settle(120.0)
             }
             Step::Project(p) => {
                 let p = std::path::absolute(p)?;
-                match &mut self.front {
-                    Some(f) => f.page.choose(p),
-                    None => self.desk()?.shell.ed.ask(Ask::Project(Some(p))),
+                match self.front() {
+                    Some(f) => f.choose(p),
+                    None => self.open()?.ed.ask(Ask::Project(Some(p))),
                 }
                 self.frames(2)?;
                 self.settle(120.0)
             }
             Step::Panel(id) => {
                 ensure!(skald_editor::panel::find(&id).is_some(), "The editor has no panel '{id}'");
-                self.desk()?.shell.ed.show.push(id);
+                self.open()?.ed.show.push(id);
                 self.frames(20)
             }
             Step::Camera { pos, target } => {
-                let l = &mut self.desk()?.shell.ed.look;
+                let l = &mut self.open()?.ed.look;
                 l.cam = skald_editor::viewport::Cam::looking(pos.into(), target.into(), l.cam.fov);
                 (l.goal, l.side) = (None, None);
                 self.frames(40)
@@ -204,35 +177,20 @@ impl Stage {
                 Ok(())
             }
             Step::Eval { code, is } => self.eval(&code, &is),
+            Step::Await(t) => self.wait_for(&t),
+            Step::Check(c) => self.check(&c),
+            Step::Tree(t) => self.tree(&t),
+            Step::File(f) => self.on_disk(&f),
+            Step::Rest(seconds) => {
+                let r = self.rest(seconds)?;
+                self.hand().notes.rests.push(r);
+                Ok(())
+            }
         }
-    }
-    fn drag(&mut self, from: &Spot, to: &Spot, button: Button, keys: &str, steps: u32) -> Result<()> {
-        let b = match button {
-            Button::Left => PointerButton::Primary,
-            Button::Right => PointerButton::Secondary,
-            Button::Middle => PointerButton::Middle,
-        };
-        let mods = if keys.is_empty() {
-            Modifiers::NONE
-        } else {
-            Chord::parse(&format!("{keys}+A")).with_context(|| format!("'{keys}' are not modifier keys"))?.mods
-        };
-        let (a, z) = (self.spot(from)?, self.spot(to)?);
-        self.hold(mods)?;
-        self.go(a)?;
-        self.frames(3)?;
-        self.press(b, true)?;
-        for i in 1..=steps.max(1) {
-            self.go(a.lerp(z, i as f32 / steps.max(1) as f32))?;
-        }
-        self.frames(2)?;
-        self.press(b, false)?;
-        self.hold(Modifiers::NONE)?;
-        self.frames(3)
     }
     fn eval(&mut self, code: &str, is: &Value) -> Result<()> {
-        let s = self.desk()?.game.as_mut().context("the game is not loaded")?;
-        let got = s.e.game.eval(code)?;
+        self.open()?;
+        let got = self.game().context("the game is not loaded")?.eval(code)?;
         let near = |a: f64| got.trim().parse::<f64>().is_ok_and(|b| (a - b).abs() < 0.02);
         let good = match is {
             Value::Number(n) => n.as_f64().is_some_and(near),

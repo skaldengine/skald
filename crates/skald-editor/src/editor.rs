@@ -23,8 +23,8 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc};
 /// Die laufende Engine. Alles daran darf ein Bereich lesen und ändern, aber nur kurz: Es läuft in einem Bild.
 pub struct Live<'a> {
     pub a: &'a mut Assets,
-    pub r: &'a mut Renderer,
-    pub gpu: &'a Arc<Gpu>,
+    pub r: Option<&'a mut Renderer>,
+    pub gpu: Option<&'a Arc<Gpu>>,
     /// Beim Bearbeiten steht hier die Welt der Szene ohne Skript, beim Spielen das laufende Spiel
     pub game: &'a mut Game,
 }
