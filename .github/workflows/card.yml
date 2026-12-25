@@ -1,0 +1,65 @@
+name: Card
+on:
+  workflow_dispatch:
+  push:
+    branches: ["ci-*"]
+    paths:
+      - .github/workflows/card.yml
+      - crates/skald-gpu/examples/skald-card.rs
+      - crates/skald-gpu/src/device/record.rs
+permissions:
+  contents: read
+concurrency:
+  group: card-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
+jobs:
+  program:
+    name: Describe a card on ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, system: windows, end: .exe, flags: "-C target-feature=+crt-static" }
+          - { runner: ubuntu-22.04, system: linux }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sound: "false"
+          shaders: "false"
+      - name: Build
+        run: |
+          cargo build --locked --release -p skald-gpu --example skald-card
+          mkdir out
+          cp "target/release/examples/skald-card${{ matrix.end }}" out/
+        env:
+          RUSTFLAGS: ${{ matrix.flags }}
+      - name: Describe the card that the processor plays
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
+          out/skald-card card.toml < /dev/null
+          cut -c1-160 card.toml
+          python3 - <<'EOF'
+          import re
+          text = open("card.toml", encoding="utf-8").read()
+          assert re.search(r"^max_per_set_descriptors = [1-9]", text, re.M), "the limits of descriptors are missing"
+          assert re.search(r'^R8G8B8A8_UNORM = "S', text, re.M), "the formats are missing"
+          EOF
+      - name: Without a driver it says so
+        if: runner.os == 'Windows'
+        run: out/skald-card.exe < /dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skald-card-${{ matrix.system }}
+          path: out
+          if-no-files-found: error
