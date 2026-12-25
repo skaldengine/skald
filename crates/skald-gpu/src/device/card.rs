@@ -77,8 +77,8 @@ impl Card {
         }
         let Some((_, card)) = best else {
             bail!(
-                "No suitable graphics card found. 3D games need Vulkan 1.3 with mesh shaders and ray queries \
-                 (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). {}",
+                "No suitable graphics card found. Skald needs Vulkan 1.3 (GTX 900, RX 400, Intel HD 600 or newer), and \
+                 3D games show everything from RTX 20, RX 6000 and Arc A on. {}",
                 if missing.is_empty() {
                     "Vulkan finds no card at all here: install or update the graphics driver.".into()
                 } else {

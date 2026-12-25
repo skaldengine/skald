@@ -108,6 +108,12 @@ impl Pipelines {
         }
         p
     }
+    pub fn resting<T>(&mut self, sleeps: impl Fn(&str) -> bool, register: impl FnOnce(&mut Self) -> T) -> T {
+        let first = self.descs.len();
+        let out = register(self);
+        self.asleep.extend((first..self.descs.len()).filter(|i| sleeps(self.descs[*i].file)));
+        out
+    }
     /// Diese sicher auch, noch vor dem ersten Bild: Das nächste [`Self::refresh`] baut sie mit allen anderen
     pub fn soon(&mut self, all: impl Iterator<Item = Pipe>) {
         for p in all {

@@ -68,7 +68,7 @@ impl Renderer {
         d.fog_tex = p.fog.sum().tex;
         let map = &p.tracks.map;
         (d.trail_tex, d.trail_at, d.trail_center) = (p.tracks.img.tex, map.corner(), map.center.into());
-        d.trail_size = if map.blank { 0.0 } else { tracks::SIZE };
+        d.trail_size = if map.blank || p.rays.is_none() { 0.0 } else { tracks::SIZE };
         p.rubber.fill(d, v);
         d.plan = p.plan.now;
         p.water.fill(d, cmd, v, (self.n & 1) as usize);

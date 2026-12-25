@@ -1,5 +1,6 @@
 use naga::{AddressSpace, ImageClass, Module, ShaderStage, TypeInner, valid};
 use std::{
+    collections::HashSet,
     env::consts::EXE_SUFFIX,
     path::{Path, PathBuf},
     process::Command,
@@ -10,6 +11,22 @@ const STORAGE_BUFFERS: usize = 8;
 const SAMPLED_IMAGES: usize = 16;
 const STORAGE_IMAGES: usize = 4;
 const INVOCATIONS: u32 = 256;
+const LAYOUT: [&str; 3] = ["-matrix-layout-column-major", "-warnings-disable", "39001,41012,39029,30856,41017"];
+const CAPABILITY: u32 = 17;
+const REFUSED: [(u32, &str); 12] = [
+    (9, "16 bit floats"),
+    (55, "reading a storage image without stating its format"),
+    (61, "waves"),
+    (62, "waves"),
+    (63, "waves"),
+    (64, "waves"),
+    (65, "waves"),
+    (66, "waves"),
+    (67, "waves"),
+    (68, "waves"),
+    (4472, "ray queries"),
+    (5283, "mesh shaders"),
+];
 
 struct Entry {
     file: PathBuf,
@@ -38,8 +55,59 @@ fn slang_files(folder: &str, start: &str) -> Vec<PathBuf> {
     };
     all.filter(fits).collect()
 }
-fn entries(file: &Path) -> Vec<Entry> {
-    let text = std::fs::read_to_string(file).unwrap();
+#[derive(Default)]
+struct Reader {
+    defined: HashSet<String>,
+    seen: HashSet<PathBuf>,
+    text: String,
+}
+impl Reader {
+    fn new(defined: &[&str]) -> Self {
+        Self { defined: defined.iter().map(|d| d.to_string()).collect(), ..Self::default() }
+    }
+    fn file(&mut self, file: &Path) {
+        if self.seen.insert(file.into()) {
+            self.lines(&std::fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display())));
+        }
+    }
+    fn holds(&self, rule: &str) -> bool {
+        let one = |t: &str| {
+            let name = t.trim_start_matches('!').strip_prefix("defined(").and_then(|n| n.strip_suffix(')'));
+            let known = self.defined.contains(name.unwrap_or_else(|| panic!("'#if {rule}' is not understood here")));
+            known != t.starts_with('!')
+        };
+        rule.split("||").any(|all| all.split("&&").all(|t| one(t.trim())))
+    }
+    fn lines(&mut self, text: &str) {
+        let mut open: Vec<bool> = vec![];
+        for line in text.lines() {
+            let live = open.iter().all(|o| *o);
+            let Some(order) = line.trim().strip_prefix('#') else {
+                if live {
+                    self.text += line;
+                    self.text.push('\n');
+                }
+                continue;
+            };
+            let (word, rest) = order.split_once(' ').unwrap_or((order, ""));
+            let name = rest.trim().split([' ', '(']).next().unwrap_or("");
+            match word {
+                "ifdef" => open.push(self.defined.contains(name)),
+                "ifndef" => open.push(!self.defined.contains(name)),
+                "if" => open.push(self.holds(rest.trim())),
+                "else" => open.last_mut().into_iter().for_each(|o| *o = !*o),
+                "endif" => drop(open.pop()),
+                "define" if live => drop(self.defined.insert(name.into())),
+                "undef" if live => drop(self.defined.remove(name)),
+                "include" if live => self.file(&root().join("shaders").join(rest.trim().trim_matches('"'))),
+                _ => {}
+            }
+        }
+    }
+}
+fn entries(file: &Path, defined: &[&str]) -> Vec<Entry> {
+    let mut reader = Reader::new(defined);
+    reader.file(file);
     let one = |part: &str| {
         let (stage, mut rest) = part.split_once("\")]").unwrap();
         while let Some(attribute) = rest.trim_start().strip_prefix('[') {
@@ -48,21 +116,41 @@ fn entries(file: &Path) -> Vec<Entry> {
         let name = rest.split_once('(').unwrap().0.split_whitespace().last().unwrap();
         Entry { file: file.into(), stage: stage.into(), name: name.into() }
     };
-    text.split("[shader(\"").skip(1).map(one).collect()
+    reader.text.split("[shader(\"").skip(1).map(one).collect()
 }
-fn wgsl(entry: &Entry) -> Result<String, String> {
+fn compiled(entry: &Entry, target: &str, more: &[&str]) -> Result<Vec<u8>, String> {
     let made = Command::new(slangc())
         .arg(&entry.file)
-        .args(["-entry", &entry.name, "-stage", &entry.stage, "-target", "wgsl", "-DWEB"])
-        .args(["-matrix-layout-column-major", "-warnings-disable", "39001,41012,39029,30856,41017", "-I"])
+        .args(["-entry", &entry.name, "-stage", &entry.stage, "-target", target])
+        .args(more)
+        .args(LAYOUT)
+        .arg("-I")
         .arg(root().join("shaders"))
         .output()
         .unwrap();
-    if made.status.success() {
-        Ok(String::from_utf8(made.stdout).unwrap())
-    } else {
-        Err(String::from_utf8_lossy(&made.stderr).into())
+    if made.status.success() { Ok(made.stdout) } else { Err(String::from_utf8_lossy(&made.stderr).into()) }
+}
+fn wgsl(entry: &Entry) -> Result<String, String> {
+    Ok(String::from_utf8(compiled(entry, "wgsl", &["-DWEB"])?).unwrap())
+}
+fn spirv(entry: &Entry) -> Result<Vec<u32>, String> {
+    let file = entry.file.file_stem().unwrap().to_string_lossy();
+    let to = std::env::temp_dir().join(format!("skald_{}_{file}_{}.spv", std::process::id(), entry.name));
+    let path = to.to_string_lossy();
+    let vulkan = ["-profile", "spirv_1_6", "-fvk-use-scalar-layout", "-fvk-use-entrypoint-name", "-o", &path];
+    compiled(entry, "spirv", &[&vulkan[..], &["-default-image-format-unknown"]].concat())?;
+    let bytes = std::fs::read(&to).map_err(|e| e.to_string())?;
+    std::fs::remove_file(&to).map_err(|e| e.to_string())?;
+    Ok(bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())).collect())
+}
+fn refused(code: &[u32]) -> Vec<String> {
+    let (mut at, mut out) = (5, vec![]);
+    while at < code.len() && code[at] & 0xffff == CAPABILITY {
+        let found = REFUSED.iter().filter(|r| r.0 == code[at + 1]);
+        out.extend(found.map(|r| format!("it needs {}, which a card without mesh shaders may not have", r.1)));
+        at += (code[at] >> 16) as usize;
     }
+    out
 }
 fn read(text: &str) -> Result<Module, String> {
     let module = naga::front::wgsl::parse_str(text).map_err(|e| e.emit_to_string(text))?;
@@ -99,11 +187,15 @@ fn over_the_limits(module: &Module) -> Vec<String> {
     }
     out
 }
-fn check(entry: &Entry) -> Vec<String> {
-    let found = match wgsl(entry).and_then(|text| read(&text)) {
-        Ok(module) => over_the_limits(&module),
-        Err(e) => vec![e],
-    };
+fn in_a_browser(entry: &Entry) -> Result<Vec<String>, String> {
+    Ok(over_the_limits(&read(&wgsl(entry)?)?))
+}
+fn on_an_old_card(entry: &Entry) -> Result<Vec<String>, String> {
+    Ok(refused(&spirv(entry)?))
+}
+type Check = fn(&Entry) -> Result<Vec<String>, String>;
+fn wrong(entry: &Entry, check: Check) -> Vec<String> {
+    let found = check(entry).unwrap_or_else(|e| vec![e]);
     let file = entry.file.file_name().unwrap().to_string_lossy();
     found.into_iter().map(|e| format!("{file} [{}]: {e}", entry.name)).collect()
 }
@@ -113,12 +205,21 @@ fn shaders_of_the_light_path_run_in_a_browser() {
     let mut files = slang_files("crates/skald-render/tests/web", "");
     assert!(files.len() > 2, "the shaders of this test are missing");
     files.extend(slang_files("shaders", "raster_"));
-    let all: Vec<Entry> = files.iter().flat_map(|f| entries(f)).collect();
-    let wrong: Vec<String> = thread::scope(|s| {
-        let running: Vec<_> = all.iter().map(|e| s.spawn(move || check(e))).collect();
+    let all: Vec<Entry> = files.iter().flat_map(|f| entries(f, &["WEB"])).collect();
+    assert_eq!(all.iter().filter(|e| e.name == "cull_nodes").count(), 1, "steps in included files are not found");
+    nothing_wrong(&all, in_a_browser);
+}
+#[test]
+fn shaders_of_the_light_path_run_on_an_old_card() {
+    let files = slang_files("shaders", "raster_");
+    nothing_wrong(&files.iter().flat_map(|f| entries(f, &[])).collect::<Vec<_>>(), on_an_old_card);
+}
+fn nothing_wrong(all: &[Entry], check: Check) {
+    let found: Vec<String> = thread::scope(|s| {
+        let running: Vec<_> = all.iter().map(|e| s.spawn(move || wrong(e, check))).collect();
         running.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(found.is_empty(), "{}", found.join("\n"));
 }
 
 #[test]

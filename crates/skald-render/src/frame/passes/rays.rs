@@ -3,6 +3,7 @@ use anyhow::Result;
 use skald_gpu::{Gpu, Pipelines};
 
 pub struct RayPasses {
+    pub(crate) geometry: geometry::Geometry,
     pub(crate) hair: hair::Hair,
     pub(crate) indirect: indirect::Indirect,
     pub(crate) lighting: lighting::Lighting,
@@ -15,8 +16,9 @@ pub struct RayPasses {
     pub(crate) world: world::World,
 }
 impl RayPasses {
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines, geometry: geometry::Geometry) -> Result<Self> {
         Ok(Self {
+            geometry,
             hair: hair::Hair::new(pl),
             indirect: indirect::Indirect::new(pl),
             lighting: lighting::Lighting::new(pl),

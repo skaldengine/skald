@@ -1,3 +1,4 @@
+mod raster;
 mod rays;
 
 use super::{Common, Ctx, Effects, Lists, Method, Passes, Task, figures, post::Taste, prepare::Ready};
@@ -61,13 +62,18 @@ impl Renderer {
             luts: &self.luts,
             font: self.font,
         };
-        let Passes { common, rays } = &mut *self.passes;
-        common.compute.record(cmd, &x, r.now, self.measuring)?;
-        common.below(cmd, &x, &w);
-        self.trail_fresh = false;
-        rays.as_mut().context("there is no way to draw a 3D scene")?.draw(cmd, &x, common, &mut w)?;
-        common.above(cmd, &x, &mut w)?;
-        common.finish(cmd, &x, &end)
+        let visible = self.passes.visible().map_or(0, |b| b.addr);
+        let Passes { common, rays, raster } = &mut *self.passes;
+        if let Some(raster) = raster {
+            raster.draw(cmd, &x, common, &mut w);
+        } else {
+            common.compute.record(cmd, &x, r.now, self.measuring)?;
+            common.below(cmd, &x, &w);
+            self.trail_fresh = false;
+            rays.as_mut().context("there is no way to draw a 3D scene")?.draw(cmd, &x, common, &mut w)?;
+            common.above(cmd, &x, &mut w, visible)?;
+        }
+        common.finish(cmd, &x, &end, visible)
     }
 }
 
@@ -84,10 +90,10 @@ impl Common {
         self.water.tend(cmd, x);
     }
 
-    fn above(&mut self, cmd: &mut Cmd, x: &Ctx, w: &mut With) -> Result<()> {
+    fn above(&mut self, cmd: &mut Cmd, x: &Ctx, w: &mut With, visible: u64) -> Result<()> {
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         self.cards.record(cmd, x, &self.fog, w.now)?;
-        self.screens.record(cmd, x, ScreenAt::Solid, self.geometry.clusters().addr)?;
+        self.screens.record(cmd, x, ScreenAt::Solid, visible)?;
         self.glass.prepare(cmd, x, &self.fog);
         w.fx.record(cmd, x, &self.water, (&w.res.meshes, w.quality.smoke, w.live))?;
         self.volumes.record(cmd, x, &w.res.volumes)?;
@@ -102,11 +108,10 @@ impl Common {
         self.particles.record(cmd, x, (&self.water, &self.fog, &self.glass, &self.weather), smoke);
         self.motes.record(cmd, x, &self.fog);
         self.haze.record(cmd, x, fx, &self.glass, false)?;
-        self.screens.record(cmd, x, ScreenAt::Before, self.geometry.clusters().addr)
+        self.screens.record(cmd, x, ScreenAt::Before, visible)
     }
 
-    fn finish(&mut self, cmd: &mut Cmd, x: &Ctx, end: &End) -> Result<()> {
-        let visible = self.geometry.clusters().addr;
+    fn finish(&mut self, cmd: &mut Cmd, x: &Ctx, end: &End, visible: u64) -> Result<()> {
         self.upscale.record(cmd, x, end.method);
         let rest = cmd.scope("post", |cmd| {
             let rest = self.post.record(cmd, x, &end.taste, end.luts);

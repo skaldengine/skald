@@ -76,11 +76,11 @@ impl Items {
         Ok(())
     }
     /// Quelltexte und fertig übersetzte Shader
-    fn shaders(&mut self, root: &Workspace, r: &Renderer) -> Result<()> {
+    fn shaders(&mut self, root: &Workspace, r: &mut Renderer) -> Result<()> {
         // Der Editor bleibt draußen
         let own = |v: Vec<PathBuf>| v.into_iter().filter(|p| !editor(p)).collect();
         self.all(own(list(root.engine("shaders"))), "shaders");
-        self.all(own(r.pipelines.files()?), "cache/shaders");
+        self.all(own(r.shader_files()?), "cache/shaders");
         Ok(())
     }
     /// Bruchstücke, Dicken und Stoff, die neben einem Modell liegen

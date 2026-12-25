@@ -43,6 +43,7 @@ mod post;
 mod prepare;
 mod pyramid;
 mod rare;
+mod raster;
 mod rays;
 mod reference;
 mod rubber;

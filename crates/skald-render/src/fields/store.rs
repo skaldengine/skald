@@ -110,6 +110,7 @@ pub struct Fields {
     pub near: super::near::Near,
 }
 /// Die Felder eines Bildes
+#[derive(Default)]
 pub struct FieldSet {
     pub at: u64,
     /// Blöcke jedes Felds

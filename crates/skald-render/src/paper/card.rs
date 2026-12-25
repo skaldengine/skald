@@ -1,4 +1,4 @@
-use super::state::fresh;
+use super::state::{fresh, state};
 use ash::{ext, khr};
 use skald_gpu::vk::{self, Handle};
 use std::ffi::{CStr, c_char};
@@ -149,7 +149,9 @@ pub(super) unsafe extern "system" fn extensions(
     count: *mut u32,
     out: *mut vk::ExtensionProperties,
 ) -> vk::Result {
-    let all = EXTENSIONS.map(|n| vk::ExtensionProperties { extension_name: text(n), spec_version: 1 });
+    let known: &[&CStr] = if state().weak { &[] } else { &EXTENSIONS };
+    let all: Vec<_> =
+        known.iter().map(|n| vk::ExtensionProperties { extension_name: text(n), spec_version: 1 }).collect();
     unsafe { give(&all, count, out) }
 }
 pub(super) unsafe extern "system" fn device(

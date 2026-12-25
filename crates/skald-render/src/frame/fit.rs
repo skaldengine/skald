@@ -19,10 +19,6 @@ impl Passes {
         self.fog.fit(gpu, r.quality.fog, n, live)?;
         self.post.fit(gpu, v, r, live)
     }
-    /// Für `probe.rs`
-    pub fn visible(&self) -> &skald_gpu::Buffer {
-        self.geometry.clusters()
-    }
     /// Spuren im Schnee und der Vergleich der Lampen ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.map.center += Vec2::new(by.x, by.z);

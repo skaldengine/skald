@@ -59,7 +59,7 @@ impl Renderer {
         let n = (w * h) as usize;
         let images: [(&Image, usize); 5] =
             [(&t.vis, 4), (&t.depth[cur], 4), (&g.normal[cur], 8), (&g.albedo, 4), (&g.work[1][2], 4)];
-        let list = self.passes.visible();
+        let list = self.passes.visible().context("this frame has no list of what it shows")?;
         let cmd = self.gpu.begin()?;
         let hold = |size: usize| self.gpu.buffer("seen", size as u64, gpu_location_readback());
         let clusters = hold(list.size as usize)?;
@@ -93,9 +93,10 @@ impl Renderer {
     /// Bewegung des letzten Bildes: wo jeder Bildpunkt vorher war, in Teilen des Bildes. Wartet auf die Karte.
     pub fn movement(&self) -> Result<Vec<[f32; 2]>> {
         let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        self.fetch(&t.motion, 4, |b| {
-            let v: &[[u16; 2]] = bytemuck::cast_slice(b);
-            v.iter().map(|m| m.map(|h| half::f16::from_bits(h).to_f32())).collect()
+        let parts = if t.motion.format == skald_gpu::vk::Format::R16G16_SFLOAT { 2 } else { 4 };
+        self.fetch(&t.motion, parts as u64 * 2, |b| {
+            let v: &[u16] = bytemuck::cast_slice(b);
+            v.chunks_exact(parts).map(|m| [m[0], m[1]].map(|h| half::f16::from_bits(h).to_f32())).collect()
         })
     }
     /// Wo im letzten Bild Wasser zu sehen ist
