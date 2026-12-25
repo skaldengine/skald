@@ -1,18 +1,22 @@
-bar "Viewport"
+bar "Scene"
   button "Open another scene"
   tab "start" = "saved" on
-  button "Viewport" on
+  button "Scene" on
   button "Close"
-panel "Viewport"
+panel "Scene"
   picture "Scene"
-  button "Select" on
-  button "Move"
+  button "Hand"
+  button "Select"
+  button "Move" on
   button "Rotate"
   button "Scale"
+  button "Rectangle"
+  button "Move, rotate and scale in one"
   button "Paint with models"
   button "Build blocks"
   button "Measure"
-  button "World or local axes"
+  button "Pivot"
+  button "World"
   button "Snapping" on
   button "Snap to the sides of neighbours"
   button "0.25 m"
@@ -21,3 +25,9 @@ panel "Viewport"
   button "Show"
   button "Lit"
   button "Perspective"
+  picture "Compass" = "Perspective"
+  group "Handles"
+    mark "Move along x"
+    mark "Move along y"
+    mark "Move along x and y"
+    mark "Move on the surfaces"
