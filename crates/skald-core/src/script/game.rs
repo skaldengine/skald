@@ -203,7 +203,10 @@ impl Game {
         let loaded = g.store.is_some();
         self.net.iter().for_each(|n| self.script.net_remember(n));
         let store = match g.store {
-            Some(s) => s,
+            Some(s) => {
+                self.script.close()?;
+                s
+            }
             None => {
                 self.script.leaving()?;
                 self.script.settle()?;

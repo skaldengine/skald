@@ -28,6 +28,12 @@ pub struct Hot {
 }
 #[derive(Clone)]
 pub struct Watch(Arc<Inner>);
+pub(super) struct Pulse(Weak<Inner>);
+impl Pulse {
+    pub(super) fn calm(&self) {
+        self.0.upgrade().iter().for_each(|i| i.hits.store(0, Relaxed));
+    }
+}
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -42,6 +48,7 @@ impl Watch {
             None => Ok(VmState::Continue),
         });
         *lock(&me.handle) = Some(handle);
+        lua.set_app_data(Pulse(Arc::downgrade(&me)));
         lock(&KNOCKER.all).push(Arc::downgrade(&me));
         Self(me)
     }

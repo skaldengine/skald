@@ -5,6 +5,9 @@ use serde_json::{Value, json};
 use skald_render::Shape;
 
 impl World {
+    pub(crate) fn census(&self) -> (usize, u32) {
+        (self.entities.len(), self.next)
+    }
     pub fn ground(&self, x: f32, z: f32) -> f32 {
         let road = self.garage.as_ref().and_then(|_| self.on_road(x, z, 1e4));
         road.unwrap_or_else(|| self.height.as_ref().map_or(0.0, |h| h.at(x, z)))

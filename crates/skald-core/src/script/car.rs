@@ -1,5 +1,5 @@
 mod build;
-mod course;
+pub(super) mod course;
 mod state;
 mod stock;
 mod tape;

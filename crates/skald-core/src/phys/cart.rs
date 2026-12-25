@@ -78,6 +78,9 @@ impl Phys {
         });
         Some((at.collect(), g(b.linvel()).dot(q * Vec3::NEG_Z)))
     }
+    pub fn drop_cart(&mut self, id: u32) {
+        self.carts.retain(|c| c.id != id);
+    }
     pub fn cart_below(&self, id: u32) -> Vec<(Vec3, Quat)> {
         let c = self.carts.iter().find(|c| c.id == id);
         let at = c.into_iter().flat_map(|c| c.ctl.wheels()).map(|w| {

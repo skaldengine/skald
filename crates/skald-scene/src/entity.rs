@@ -105,6 +105,8 @@ pub struct EntityDesc {
     pub sprite: Option<SpriteDesc>,
     pub body: Option<BodyDesc>,
     pub parts: serde_json::Map<String, serde_json::Value>,
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    pub components: serde_json::Map<String, serde_json::Value>,
     pub save: bool,
 }
 impl Default for EntityDesc {
@@ -149,6 +151,7 @@ impl Default for EntityDesc {
             sprite: None,
             body: None,
             parts: Default::default(),
+            components: Default::default(),
             save: false,
         }
     }

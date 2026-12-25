@@ -112,7 +112,7 @@ pub(super) fn warm(packs: &Packages) {
         ahead().insert(game.join(name), text);
     }
     for p in packs.list.iter() {
-        for f in p.walk("scripts").into_iter().chain(p.list("parts")) {
+        for f in p.walk("scripts").into_iter().chain(p.list("parts")).chain(p.list("components")) {
             let Ok(text) = files::read_to_string(&f) else { continue };
             ahead().insert(f, text);
         }

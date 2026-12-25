@@ -132,6 +132,10 @@ enum Cmd {
         about = "Bring a game of an older Skald up to this one: scenes, prefabs and scripts. Keeps the old files in cache/upgrade/"
     )]
     Upgrade(tools::upgrade::Opts),
+    #[command(
+        about = "Write types/skald.d.luau: every name of the engine and of your components, for the completion of your editor"
+    )]
+    Types,
     #[command(about = "Build the finished game into dist/")]
     Build(tools::BuildOpts),
     #[command(

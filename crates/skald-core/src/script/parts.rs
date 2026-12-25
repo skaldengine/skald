@@ -20,16 +20,6 @@ pub(super) fn register(lua: &Lua, packs: &Packages) -> R<()> {
     );
     lua.globals().set("_parts", lua.create_function(move |lua, ()| lua.to_value(&all))?)
 }
-pub(super) fn split(lua: &Lua, t: Table) -> R<(Table, Option<Table>)> {
-    let Some(parts) = t.get::<Option<Table>>("parts")? else { return Ok((t, None)) };
-    let rest = lua.create_table()?;
-    for p in t.pairs::<Value, Value>() {
-        let (k, v) = p?;
-        rest.set(k, v)?;
-    }
-    rest.set("parts", Value::Nil)?;
-    Ok((rest, Some(parts)))
-}
 pub(super) fn plain(lua: &Lua, parts: Option<&Table>) -> R<Map<String, serde_json::Value>> {
     let Some(t) = parts else { return Ok(Map::new()) };
     let all = DeserializeOptions::new().deny_unsupported_types(false);
@@ -45,17 +35,26 @@ pub(super) fn plain(lua: &Lua, parts: Option<&Table>) -> R<Map<String, serde_jso
     }
     Ok(std::mem::take(m))
 }
-pub(super) fn wire(lua: &Lua, own: Option<(u32, Table)>) -> R<()> {
+type Own = Option<(u32, Table)>;
+pub(super) fn wire(lua: &Lua, own: Own, components: Own) -> R<()> {
     let new = with(lua, |w| std::mem::take(&mut w.unwired))?;
     if new.is_empty() {
         return Ok(());
     }
-    let require: Function = lua.globals().get("require")?;
-    let give: Function = require.call::<Table>("skald/parts")?.get("_give")?;
+    let of = |parts: bool| {
+        let has = move |e: &crate::world::Entity| if parts { e.parts.is_some() } else { e.components.is_some() };
+        with(lua, |w| new.iter().copied().filter(|id| w.get(*id).is_some_and(has)).collect::<Vec<u32>>())
+    };
+    let (old, mut now) = (of(true)?, of(false)?);
     let mut done = Ok(());
-    for id in new {
-        let raw = own.as_ref().filter(|o| o.0 == id).map(|o| o.1.clone());
-        done = done.and(handle(lua, id).and_then(|h| give.call::<()>((h, raw))));
+    if !old.is_empty() {
+        let require: Function = lua.globals().get("require")?;
+        let give: Function = require.call::<Table>("skald/parts")?.get("_give")?;
+        for id in old {
+            let raw = own.as_ref().filter(|o| o.0 == id).map(|o| o.1.clone());
+            done = done.and(handle(lua, id).and_then(|h| give.call::<()>((h, raw))));
+        }
     }
-    done
+    now.extend(components.iter().map(|o| o.0).filter(|id| !now.contains(id)).collect::<Vec<_>>());
+    if now.is_empty() { done } else { done.and(super::component::wire(lua, now, components)) }
 }

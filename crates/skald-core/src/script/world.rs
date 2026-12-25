@@ -1,14 +1,14 @@
 use super::{
     R,
     access::{V3, attempt, with},
+    component,
     entity::handle,
     env::Moody,
     error::{bad, err},
-    parts, physics, traverse,
+    object, physics, traverse,
 };
 use crate::{
     assets::Height,
-    scene::{EntityDesc, PrefabDesc},
     world::{Goto, Seam, World},
 };
 use glam::Vec3;
@@ -104,7 +104,7 @@ impl UserData for WorldU {
 }
 fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("find", |lua, _, n: BorrowedStr| {
-        with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i))
+        with(lua, |w| w.find_path(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i))
     });
     m.add_method("all", |lua, _, tag: Option<String>| {
         let ids: Vec<u32> = with(lua, |w| {
@@ -127,20 +127,8 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
-    m.add_method("spawn", |lua, _, t: Table| {
-        if t.contains_key("prefab")? {
-            let d: PrefabDesc = lua.from_value(Value::Table(t))?;
-            let id = attempt(lua, |w| w.spawn_prefab(&d).map_err(err))?;
-            parts::wire(lua, None)?;
-            return handle(lua, id);
-        }
-        let (t, own) = parts::split(lua, t)?;
-        let mut d: EntityDesc = lua.from_value(Value::Table(t))?;
-        d.parts = parts::plain(lua, own.as_ref())?;
-        let id = attempt(lua, |w| w.spawn(&d).map_err(err))?;
-        parts::wire(lua, own.map(|p| (id, p)))?;
-        handle(lua, id)
-    });
+    m.add_method("spawn", |lua, _, t: Table| object::spawn(lua, t));
+    m.add_method("components", |lua, _, name: String| component::call::<Table>(lua, "every", name));
 }
 fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("ground", |lua, _, (x, z, y): (f32, f32, Option<f32>)| {

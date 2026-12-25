@@ -200,6 +200,7 @@ A script of a package is required with `@` and the name of the package. `require
 | In the package | In the game |
 |---|---|
 | `parts/lanterns_glow.luau` | `parts.lanterns_glow = {}` |
+| `components/lanterns_glow.luau` | The component `lanterns_glow` |
 | `scripts/init.luau` | `require("@lanterns")` |
 | `scripts/night.luau` | `require("@lanterns/night")` |
 | `prefabs/post.toml` | `prefab = "lanterns/post"` |
