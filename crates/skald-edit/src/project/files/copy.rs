@@ -44,7 +44,7 @@ impl Project {
     }
     pub(super) fn copy_out(&mut self, plan: &Plan) -> Result<()> {
         let stage = self.trash.join(stamp());
-        let done = self.stage(plan, &stage).and_then(|_| {
+        let done = self.fill_stage(plan, &stage).and_then(|_| {
             let all = plan.moves.iter().filter_map(|m| m.1.as_ref());
             let shift =
                 |to: &String| Shift::Carry { from: stage.join(to), to: self.game.join(to), made: vec![], kept: vec![] };
@@ -59,7 +59,7 @@ impl Project {
         }
         done
     }
-    fn stage(&self, plan: &Plan, stage: &Path) -> Result<()> {
+    fn fill_stage(&self, plan: &Plan, stage: &Path) -> Result<()> {
         for (from, to) in &plan.moves {
             let Some(to) = to else { continue };
             let new = stage.join(to);
