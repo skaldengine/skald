@@ -16,6 +16,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     sync::Arc,
 };
+use toml::de::DeTable;
 
 fn text_of(a: &Folder) -> impl Fn(&str) -> Option<String> {
     move |file| a.has(file).then(|| a.text(file).ok()).flatten()
@@ -40,6 +41,9 @@ pub(crate) fn prefab(pre: &mut Prefabs, name: &str) -> Result<SceneDesc> {
     let mut out = SceneDesc::default();
     Build { pre, reader: &reader, rest: BTreeMap::new(), known: &known }.stand(&list, Some(name), &mut out)?;
     Ok(out)
+}
+pub(crate) fn sheet(f: &File, table: &mut DeTable, known: &Known) -> Result<Sheet> {
+    Sheet::take(f, table, &known.all).map_err(|e| explain(e, known))
 }
 fn explain(e: Fault, known: &Known) -> anyhow::Error {
     let unknown = ["there is no component", "an object has no key"].iter().any(|t| e.text.starts_with(t));
@@ -204,7 +208,7 @@ impl Build<'_, '_, '_> {
         let text = self.pre.a.text(&file)?;
         let f = File::new(&file, &text);
         let mut table = table_in(&f, &text)?;
-        Sheet::take(&f, &mut table, &self.known.all)?;
+        sheet(&f, &mut table, self.known)?;
         let mut out = SceneDesc::default();
         things(&f, &mut table, &mut out, Changes::default(), self.pre)?;
         ensure!(out.zone.is_empty(), "{file}: a prefab cannot contain a [[zone]]");

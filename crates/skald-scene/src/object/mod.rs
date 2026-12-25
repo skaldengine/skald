@@ -26,9 +26,9 @@ pub use path::{DEPTH, Path};
 pub use place::Place;
 pub use read::read;
 
-pub(crate) use build::{full, prefab, scene};
+pub(crate) use build::{full, prefab, scene, sheet};
 pub(crate) use form::{Form, form};
-pub(crate) use sheet::Sheet;
+use sheet::Sheet;
 
 use glam::Vec3;
 use std::collections::BTreeMap;

@@ -3,11 +3,8 @@ use super::{
     tree::{Link, Stage},
     yard::Cart,
 };
-use crate::{
-    phys::Pedals,
-    scene::{EntityDesc, Hang, SceneDesc, VehicleDesc, object::Place, quat_deg},
-};
-use anyhow::{Context, Result, ensure};
+use crate::scene::{EntityDesc, Hang, SceneDesc, VehicleDesc, WheelDesc, object::Place, quat_deg};
+use anyhow::{Context, Result};
 use glam::Vec3;
 
 const NEAR: f32 = 1e-3;
@@ -17,17 +14,17 @@ impl World {
         let (mut done, mut seats) = (Ok(()), vec![]);
         for (d, id) in list.iter().zip(ids) {
             let Some(id) = *id else { continue };
-            match self.seat_of(d, id, ids).with_context(|| told(d)) {
+            match self.link_of(d, id, ids).with_context(|| told(d)) {
                 Ok(seat) => seats.push((d, id, seat)),
                 Err(e) => done = done.and(Err(e)),
             }
         }
         for (d, id, seat) in seats {
-            done = done.and(self.take_seat(id, seat).with_context(|| told(d)));
+            done = done.and(self.take_link(id, seat).with_context(|| told(d)));
         }
         done
     }
-    fn seat_of(&self, d: &EntityDesc, id: u32, ids: &[Option<u32>]) -> Result<Link> {
+    fn link_of(&self, d: &EntityDesc, id: u32, ids: &[Option<u32>]) -> Result<Link> {
         let own = Stage::place(&self.entities, id);
         let active = d.hang.as_ref().is_none_or(|h| h.active);
         let above = d.hang.as_ref().and_then(|h| Some((h, ids.get(h.parent?).copied().flatten()?)));
@@ -41,10 +38,10 @@ impl World {
         }
         Ok(Link { parent: Some(up), local, socket, active })
     }
-    fn take_seat(&mut self, id: u32, new: Link) -> Result<()> {
+    fn take_link(&mut self, id: u32, new: Link) -> Result<()> {
         let old = self.tree.link(id);
         if old.active != new.active {
-            self.tree.switch(id, new.active);
+            self.activate(id, new.active)?;
         }
         let same = old.parent == new.parent && old.socket == new.socket && old.local.is_near(new.local, NEAR);
         if same || (old.parent.is_none() && new.parent.is_none()) {
@@ -76,11 +73,13 @@ impl World {
     }
     pub(super) fn vehicle_of_objects(&mut self, desc: VehicleDesc) -> Result<u32> {
         let id = self.end(&desc.body)?.id;
-        let wheels = desc.wheel.iter().map(|w| Ok(self.end(&w.on)?.id)).collect::<Result<Vec<u32>>>()?;
-        let scale = self.get(id).context("this object no longer exists")?.scale.x;
-        let ready = !self.tree.is_active(id) || self.phys.add_cart(id, &desc, scale);
-        ensure!(ready, "'{}' has a vehicle, but it needs a body and a collider to drive", desc.body);
-        self.yard.carts.push(Cart { id, desc, wheels, pedals: Pedals::default(), speed: 0.0 });
+        let one = |w: &WheelDesc| Ok((self.end(&w.on)?.id, w.clone()));
+        let wheels = desc.wheel.iter().map(one).collect::<Result<Vec<_>>>()?;
+        let (name, body) = (desc.name.clone(), desc.body.clone());
+        self.vehicle_below(id, desc, &wheels)?;
+        if let Some(c) = self.yard.carts.iter_mut().find(|c| c.id == id) {
+            (c.desc.name, c.desc.body) = (name, body);
+        }
         Ok(id)
     }
     pub(super) fn remove_objects(&mut self, ids: &[u32]) {
