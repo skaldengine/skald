@@ -9,7 +9,7 @@ use crate::{
     named::Named,
     theme::{self, icons, widgets},
 };
-use egui::{Align, Button, Frame, Layout, Margin, RichText, Role, Slider, Ui};
+use egui::{Align, Button, Frame, Label, Layout, Margin, RichText, Role, Slider, Ui};
 
 impl Files {
     pub(super) fn head(&mut self, ui: &mut Ui, cx: &mut Cx) {
@@ -49,6 +49,7 @@ impl Files {
         let dir = match &self.spot {
             _ if !file.is_empty() => parent(&file).to_string(),
             Spot::Folder(dir) => dir.clone(),
+            Spot::Pack(name) => return pack(ui, cx, name),
             _ => return,
         };
         let ends = dir.match_indices('/').map(|m| m.0).chain((!dir.is_empty()).then_some(dir.len()));
@@ -78,6 +79,18 @@ impl Files {
             });
         });
     }
+}
+fn pack(ui: &mut Ui, cx: &Cx, name: &str) {
+    let Some(p) = cx.ed.library.packs.iter().find(|p| p.name == name) else { return };
+    let about = p.about.trim_end_matches('.');
+    let about = if about.is_empty() { String::new() } else { format!("{about}. ") };
+    Frame::new().inner_margin(Margin { left: 8, right: 8, top: 2, bottom: 3 }).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(format!("{} {}", p.name, p.version)).size(12.0).color(theme::BRIGHT));
+            let text = RichText::new(format!("{about}Read only")).size(12.0).color(theme::WEAK);
+            ui.add(Label::new(text).truncate());
+        });
+    });
 }
 fn new(ui: &mut Ui, cx: &mut Cx) {
     let menu = ui.menu_button(icons::PLUS, |ui| {

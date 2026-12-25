@@ -174,6 +174,8 @@ Moving and renaming changes everything that names the file: scenes, prefabs, scr
 
 The engine finds models, textures and most other things only directly in their folder, `models/rock.skraw` and not `models/old/rock.skraw`. The editor says so while you drag. Prefabs, scripts, sprites, tiles and materials may lie in folders of their own.
 
+What the [packages](packages.md) of the game bring stands among the other things, with the name of its package on the picture. You drag it into the scene like your own, and the script of a component onto an object. *Packages*, below the folders on the left, lists the packages that `game.toml` names. A click on one shows everything in it: models, prefabs, materials, effects and sounds, then its scripts and other files. Nothing in a package is renamed, moved or deleted here, and a double click opens its texts in the program you use for them, for reading. To change a package, run `skald package own` first. If the game has a thing of the same name, only that of the game is shown, because [it counts first](packages.md#which-file-counts). *Change it* on an effect of a package makes a copy in your game.
+
 ## Several scenes
 
 The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.

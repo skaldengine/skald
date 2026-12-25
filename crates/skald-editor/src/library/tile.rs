@@ -9,7 +9,8 @@ use crate::{
     drag::{self, Load},
     editor::Cx,
     files::size_text,
-    theme, viewport,
+    theme::{self, icons, widgets},
+    viewport,
 };
 use egui::{
     Align2, Area, Color32, CornerRadius, FontId, Id, LayerId, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
@@ -26,6 +27,10 @@ pub enum Did {
 pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     let (r, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
     resp.named(egui::Role::Cell, &c.name).on(on);
+    let pack = c.pack().filter(|_| !c.folder);
+    if let Some(pack) = pack {
+        resp.holds(pack);
+    }
     if !ui.is_rect_visible(r) {
         return Did::Nothing;
     }
@@ -36,6 +41,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     match &c.entry {
         Some(e) => picture(ui, cx, e, pic),
         None => sign(ui, c, pic),
+    }
+    if let Some(pack) = pack {
+        badge(ui, pack, pic);
     }
     let name = Rect::from_min_max(pos2(r.left(), pic.bottom()), r.max).shrink2(vec2(7.0, 0.0));
     let ink = if hot { theme::BRIGHT } else { theme::TEXT };
@@ -78,6 +86,12 @@ fn sign(ui: &Ui, c: &Card, r: Rect) {
     let ink = if c.folder { theme::WEAK } else { theme::EDGE };
     let font = FontId::proportional(r.width() * 0.4);
     ui.painter().text(r.center(), Align2::CENTER_CENTER, c.icon(), font, ink);
+}
+fn badge(ui: &Ui, pack: &str, r: Rect) {
+    let text = widgets::cut(ui, &format!("{} {pack}", icons::PACKAGE), 10.5, theme::TEXT, r.width() - 16.0);
+    let back = Align2::LEFT_BOTTOM.anchor_size(r.left_bottom() + vec2(4.0, -4.0), text.size() + vec2(8.0, 4.0));
+    ui.painter().rect_filled(back, 3.0, theme::POPUP.gamma_multiply(0.9));
+    ui.painter().galley(back.min + vec2(4.0, 2.0), text, theme::TEXT);
 }
 fn about(ui: &mut Ui, c: &Card) {
     ui.label(theme::strong(&c.name));
@@ -130,10 +144,14 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
             line(ui, format!("Materials: {}", m.materials.join(", ")));
         }
     }
-    if e.asset.kind == AssetKind::Effect && !e.own {
+    if e.asset.kind == AssetKind::Effect && !e.own && e.pack.is_none() {
         line(ui, "Comes with the engine. Changing it makes a copy in this game".into());
     } else {
-        let whose = if e.own { "in this game" } else { "shared by all games" };
+        let whose = match &e.pack {
+            Some(pack) => format!("from the package {pack}"),
+            None if e.own => "in this game".into(),
+            None => "shared by all games".into(),
+        };
         line(ui, format!("{}, {whose}", size_text(e.bytes)));
         let short = e.file.strip_prefix(&cx.ed.root).unwrap_or(&e.file).to_string_lossy().replace('\\', "/");
         ui.label(RichText::new(short).monospace().size(10.5).color(theme::FAINT));
@@ -154,6 +172,7 @@ pub fn ghost(ui: &Ui, cx: &mut Cx) {
     let many = match drag::held(ui.ctx()) {
         Some(Load::Files(all)) if all.len() == 1 => last(&all[0]).to_string(),
         Some(Load::Files(all)) => format!("{} files", all.len()),
+        Some(Load::Component { name, .. }) => name,
         Some(Load::Assets(all)) if all.len() > 1 => format!("{} things", all.len()),
         _ => String::new(),
     };

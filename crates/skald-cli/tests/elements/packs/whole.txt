@@ -1,0 +1,43 @@
+bar "Files"
+  button "Scroll tabs right"
+  button "Files" on
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find"
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options"
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close"
+  button "Shaders"
+  button "Close" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Files"
+  section "Kinds" closed
+  section "Folders" closed
+  section "Packages" open
+  row "lanterns" on
+  field "Search the files" = ""
+  button "Make something new"
+  slider "Size of the pictures" = "104"
+  text "lanterns 1.2.0"
+  text "Lamps for dark corners. Read only"
+  tile "post" = "lanterns"
+  tile "lanterns/post" = "lanterns"
+  tile "lantern_glass" = "lanterns"
+  tile "README.md" = "lanterns"
+  tile "materials.toml" = "lanterns"
+  tile "package.toml" = "lanterns"
+  tile "init.luau" = "lanterns"
