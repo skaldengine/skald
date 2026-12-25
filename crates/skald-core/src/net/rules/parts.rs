@@ -90,6 +90,9 @@ fn find(name: &str, packs: &Packages) -> Result<(String, String)> {
             p.info.name,
             p.dir.join("package.toml").display()
         );
+        if OF_ENGINE.iter().any(|part| part.0 == name) {
+            packs.may_replace("net", name, &p.info.name).context("with")?;
+        }
         let at = files::within(&p.dir, &rel)?;
         return Ok((at.display().to_string(), files::read_to_string(&at)?));
     }

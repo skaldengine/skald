@@ -45,6 +45,8 @@ pub struct GameInfo {
     /// Pakete und die Fassung, die das Spiel verlangt
     #[serde(default)]
     pub packages: BTreeMap<String, Wish>,
+    #[serde(default)]
+    pub replaces: BTreeMap<String, String>,
     /// Wie `skald build` das Spiel verpackt
     #[serde(default)]
     pub build: BuildInfo,

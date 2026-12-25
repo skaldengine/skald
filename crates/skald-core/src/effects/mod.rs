@@ -56,7 +56,11 @@ impl Library {
     pub fn load(a: &Assets) -> Result<Self> {
         let mut l = Self::plain();
         for n in a.list("effects", "toml") {
-            let d: EffectDesc = a.toml(&format!("effects/{n}.toml"))?;
+            let file = format!("effects/{n}.toml");
+            if let Some(by) = a.packs.owner(&a.packs.path(&file)?).filter(|_| l.0.contains_key(&n)) {
+                a.packs.may_replace("effects", &n, by)?;
+            }
+            let d: EffectDesc = a.toml(&file)?;
             l.0.insert(n, Arc::new(d));
         }
         l.check()?;

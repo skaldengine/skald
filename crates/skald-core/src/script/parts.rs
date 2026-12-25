@@ -1,6 +1,6 @@
 //! Bauteile an Dingen (`parts.door = …`): Was in der Szene steht, bekommt das Skript mit lua/parts.luau. Ohne Bauteile
 //! wird der Baustein nie geladen.
-use super::{R, access::with, entity::handle, files::all_std};
+use super::{R, access::with, entity::handle, error::err, files::all_std};
 use crate::files;
 use mlua::{Function, Lua, LuaSerdeExt, Table, Value, serde::DeserializeOptions};
 use serde_json::Map;
@@ -15,10 +15,17 @@ pub(super) fn register(lua: &Lua, packs: &Packages) -> R<()> {
         let own = files::list(d).into_iter().filter(|f| f.extension().is_some_and(|x| x == "luau"));
         own.filter_map(|f| Some(f.file_stem()?.to_str()?.to_string())).collect::<Vec<_>>()
     };
+    let own = names(packs.game.join("scripts/parts"));
     for p in packs.list.iter() {
-        all.extend(names(p.dir.join("parts")).into_iter().map(|n| (n.clone(), format!("{}/parts/{n}", p.info.name))));
+        let by = &p.info.name;
+        for n in names(p.dir.join("parts")) {
+            if !own.contains(&n) && all.get(&n).is_some_and(|m| m.starts_with("skald/")) {
+                packs.may_replace("parts", &n, by).map_err(err)?;
+            }
+            all.insert(n.clone(), format!("{by}/parts/{n}"));
+        }
     }
-    all.extend(names(packs.game.join("scripts/parts")).into_iter().map(|n| (n.clone(), format!("parts/{n}"))));
+    all.extend(own.into_iter().map(|n| (n.clone(), format!("parts/{n}"))));
     lua.globals().set("_parts", lua.create_function(move |lua, ()| lua.to_value(&all))?)
 }
 /// Bauteile aus der Tabelle für `world:spawn` herausnehmen: Sie dürfen Funktionen enthalten

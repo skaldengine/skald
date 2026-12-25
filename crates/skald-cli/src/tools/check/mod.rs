@@ -17,7 +17,11 @@ mod story;
 
 use anyhow::Result;
 use skald_core::files::Workspace;
-use skald_core::{assets::Assets, files, script::compile};
+use skald_core::{
+    assets::Assets,
+    files,
+    script::{compile, gather},
+};
 use skald_render::Shelf;
 use sounds::Sounds;
 use std::collections::BTreeSet;
@@ -44,6 +48,8 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     }
     // Pakete: ihre Skripte, und was zwei von ihnen zugleich mitbringen
     err.extend(a.packs.clashes());
+    err.extend(gather(&a.packs).failed);
+    err.extend(a.packs.misplaced(&a.info.replaces));
     for f in a.packs.dirs().filter(|d| !d.starts_with(&a.game)).flat_map(files::walk) {
         if f.extension().is_some_and(|x| x == "luau")
             && let Err(e) = compile(&f)

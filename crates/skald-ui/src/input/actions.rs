@@ -130,13 +130,16 @@ impl Actions {
         Ok(all)
     }
     pub(crate) fn under(packs: &Packages) -> Result<Self> {
-        let mut all = Self::builtin();
+        let engine = Self::builtin();
+        let mut all = engine.clone();
         for (at, text) in packs.layers("input.toml")? {
-            all.add_package(&text).with_context(|| format!("error in {}", at.display()))?;
+            let by = packs.owner(&at).unwrap_or_default();
+            let may = |kind: &str, name: &str| packs.may_replace(kind, name, by);
+            all.add_package(&text, &engine, may).with_context(|| format!("error in {}", at.display()))?;
         }
         Ok(all)
     }
-    fn add_package(&mut self, text: &str) -> Result<()> {
+    fn add_package(&mut self, text: &str, engine: &Self, may: impl Fn(&str, &str) -> Result<()>) -> Result<()> {
         let f: File = toml::from_str(text)?;
         ensure!(f.only.is_none(), "a package cannot say only, that is for input.toml of the game. Leave it out");
         let fixed = f.action.iter().find(|c| c.fixed.is_some());
@@ -145,6 +148,14 @@ impl Actions {
             "Action '{}': a package cannot say fixed, the player may always change its keys. Leave it out",
             fixed.map_or("", |c| c.name.as_str())
         );
+        ensure!(
+            f.look.mouse.is_none() && f.look.pad.is_none(),
+            "a package cannot say [look], how fast the view turns is for input.toml of the game. Leave it out"
+        );
+        let groups = f.group.iter().filter(|g| engine.groups.iter().any(|o| o.name == g.name));
+        groups.map(|g| may("groups", &g.name)).collect::<Result<()>>()?;
+        let actions = f.action.iter().filter(|c| engine.index(&c.name).is_some());
+        actions.map(|c| may("actions", &c.name)).collect::<Result<()>>()?;
         self.add(text)
     }
     /// Die eingebauten und die aus diesem Text

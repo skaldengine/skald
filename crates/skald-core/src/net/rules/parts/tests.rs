@@ -61,7 +61,11 @@ fn a_package_brings_rules_and_the_game_wins() {
 fn a_package_replaces_a_part_of_the_engine() {
     let place = Place::new("replaces");
     place.package("lamps", "", LAMP).put("packages/lamps/net/goods.toml", "[message.goods_mine]");
-    let rules = Rules::with_packages("with = [\"goods\"]", &place.packs(&["lamps"])).unwrap();
+    let packs = place.packs(&["lamps"]);
+    let e = wrong("with = [\"goods\"]", &packs);
+    assert!(e.contains("the package 'lamps' and the engine both have the rule file 'goods'"), "{e}");
+    place.put("game/game.toml", "[replaces]\n\"net/goods\" = \"lamps\"");
+    let rules = Rules::with_packages("with = [\"goods\"]", &packs).unwrap();
     assert!(has(&rules, "goods_mine") && !has(&rules, "goods_ask"));
 }
 #[test]

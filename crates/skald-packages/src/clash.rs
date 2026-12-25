@@ -76,13 +76,13 @@ impl Packages {
         out
     }
 }
-fn table(file: &Path) -> Table {
+pub(super) fn table(file: &Path) -> Table {
     files::read_to_string(file).ok().and_then(|t| toml::from_str(&t).ok()).unwrap_or_default()
 }
 fn folders(dir: &Path) -> Vec<String> {
     table(&dir.join(super::folders::FILE)).into_iter().map(|(name, _)| name).collect()
 }
-fn named(file: &Path, list: &str, key: &str) -> Vec<String> {
+pub(super) fn named(file: &Path, list: &str, key: &str) -> Vec<String> {
     let all = table(file).remove(list);
     let all = all.as_ref().and_then(Value::as_array).into_iter().flatten();
     all.filter_map(|t| Some(t.get(key)?.as_str()?.to_string())).collect()
