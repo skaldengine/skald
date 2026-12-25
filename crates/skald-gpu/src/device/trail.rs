@@ -1,6 +1,3 @@
-//! Spur für die Fehlersuche: Die Karte schreibt vor jedem Schritt seine Nummer auf. Steigt sie aus, ist der Schuldige
-//! bekannt. Nur mit Prüfschicht und `SKALD_STEPS`: Dafür laufen alle Schritte streng nacheinander, und fehlende
-//! Barrieren fielen dann nicht mehr auf.
 use super::{Buffer, Gpu};
 use anyhow::{Result, anyhow};
 use ash::vk;
@@ -8,12 +5,10 @@ use gpu_allocator::MemoryLocation;
 use parking_lot::Mutex;
 use std::collections::{HashMap, HashSet, VecDeque};
 
-/// So viele Schritte zurück sind die Namen noch bekannt
 const KEEP: usize = 8192;
 
 pub(crate) struct Trail {
     at: Buffer,
-    /// Puffer der zweiten Warteschlange: Sie läuft nebenher und schreibt an einen eigenen Platz
     sides: Mutex<HashSet<vk::CommandBuffer>>,
     steps: Mutex<(u32, VecDeque<(u32, String)>)>,
     pipes: Mutex<HashMap<vk::Pipeline, &'static str>>,
@@ -42,7 +37,6 @@ impl Gpu {
             t.sides.lock().insert(c);
         }
     }
-    /// Ab hier läuft `name`
     pub(crate) fn step(&self, c: vk::CommandBuffer, name: &str) {
         let Some(t) = &self.trail else { return };
         let mut s = t.steps.lock();
@@ -64,7 +58,6 @@ impl Gpu {
             self.dev.cmd_pipeline_barrier2(c, &all);
         }
     }
-    /// Fehler der Karte in Worten
     pub(crate) fn told<T>(&self, r: Result<T, vk::Result>) -> Result<T> {
         r.map_err(|e| {
             if e != vk::Result::ERROR_DEVICE_LOST {

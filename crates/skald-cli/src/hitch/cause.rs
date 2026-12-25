@@ -1,12 +1,9 @@
-//! Warum brauchte ein Bild so lange? Vergleich mit den Bildern davor und mit dem, was nebenher lief.
 use super::log::{Frame, longer, median, slower, usual};
 use skald_gpu::Mark;
 use std::{collections::BTreeMap, time::Duration};
 
-/// Unter so vielen ms Unterschied lohnt keine Zeile
 const LEAST: f32 = 1.0;
 
-/// Sätze, der wichtigste zuerst. `before`: die Bilder davor, `marks`: was in der Nähe fertig wurde
 pub fn causes(f: &Frame, before: &[&Frame], marks: &[Mark]) -> Vec<String> {
     let mid = |g: fn(&Frame) -> f32| median(before.iter().map(|f| g(f)));
     let mut out: Vec<(f32, String)> = vec![];
@@ -41,7 +38,6 @@ pub fn causes(f: &Frame, before: &[&Frame], marks: &[Mark]) -> Vec<String> {
     }
     let known: f32 = out.iter().map(|o| o.0).sum();
     let late = f.real - mid(|f| f.real);
-    // Warten allein ist keine Ursache, aber manchmal die einzige Spur: Bildschirm, Treiber oder ein anderes Programm
     if known < late * 0.4 && f.wait - mid(|f| f.wait) > LEAST {
         let more = f.wait - mid(|f| f.wait);
         let text = "Waiting for the graphics card or the screen, although no pass was slower: \
@@ -52,20 +48,17 @@ pub fn causes(f: &Frame, before: &[&Frame], marks: &[Mark]) -> Vec<String> {
         out.push((0.0, "Nothing in the engine was slower: another program or the operating system".into()));
     }
     out.sort_by(|a, b| b.0.total_cmp(&a.0));
-    // Zuletzt, denn ein Thread daneben muss nicht schuld sein
     let mut near = beside(f, marks);
     near.sort_by(|a, b| b.0.total_cmp(&a.0));
     out.extend(near);
     out.into_iter().map(|o| o.1).collect()
 }
 
-/// Was während des Bildes lief, nach Art zusammengefasst
 fn beside(f: &Frame, marks: &[Mark]) -> Vec<(f32, String)> {
     let end = f.at + Duration::from_secs_f32(f.real / 1000.0);
     let mut kinds: BTreeMap<&str, (f32, u64, Vec<&str>)> = BTreeMap::new();
     for m in marks {
         let begin = m.end.checked_sub(Duration::from_secs_f32(m.ms / 1000.0)).unwrap_or(m.end);
-        // Nur der Teil zählt, der in dieses Bild fällt
         let both = end.min(m.end).saturating_duration_since(begin.max(f.at)).as_secs_f32() * 1000.0;
         if both > 0.0 || (m.end >= f.at && m.end <= end) {
             let k = kinds.entry(m.kind).or_default();

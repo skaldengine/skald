@@ -1,5 +1,3 @@
-//! Die eigene Figur: Sie geht sofort los. Kommt vom Server etwas anderes zurück, gilt es, und alle Eingaben, die noch
-//! unterwegs sind, werden von dort aus noch einmal gegangen. Ein Auto fährt genauso, und ein Läufer in 2D auch.
 mod feet;
 mod legs;
 mod wheels;
@@ -16,7 +14,6 @@ use skald_net::{
 };
 use std::collections::VecDeque;
 
-/// Stand der eigenen Figur beim Server
 #[derive(Clone, Debug)]
 pub struct Pin {
     body: Body,
@@ -69,7 +66,6 @@ impl Pin {
         let own = read_args(r, &kinds(stage, ent))?;
         Ok(Self { body, own })
     }
-    /// Geht sie nur je Eingabe und nur, wenn das Skript mit `net.move` sagt, wohin?
     pub fn needs_script(&self) -> bool {
         !matches!(self.body, Body::Legs(_))
     }
@@ -79,7 +75,6 @@ enum Then {
     Wheels(Box<wheels::Then>),
     Feet(feet::Pin),
 }
-/// Eine ausgeführte Eingabe und wie die Figur danach stand
 struct Step {
     press: Press,
     then: Then,
@@ -94,7 +89,6 @@ impl Step {
         };
         Some(Self { press, then, own: stage.live.get(&ent)?.own.clone() })
     }
-    /// Hätte es der Server genauso gerechnet?
     fn agrees(&self, p: &Pin) -> bool {
         self.own == p.own
             && match (&self.then, &p.body) {
@@ -104,7 +98,6 @@ impl Step {
                 _ => false,
             }
     }
-    /// So viele Meter lag sie daneben
     fn off(&self, p: &Pin) -> f32 {
         match (&self.then, &p.body) {
             (Then::Legs(a), Body::Legs(b)) => a.off(b),
@@ -120,25 +113,17 @@ impl Step {
 #[derive(Default)]
 pub struct Own {
     pub ent: Option<u32>,
-    /// Neuester Stand beim Server: Schritt, und was darüber kam, bis es jemand liest
     pub pin: Option<(u32, Option<Vec<u8>>)>,
     steps: VecDeque<Step>,
-    /// Alle Eingaben, die der Server noch nicht bestätigt hat
     pub open: VecDeque<Press>,
     pub last: u32,
-    /// Letzte vergebene Nummer
     pub count: u32,
-    /// Die zuletzt bestätigte Eingabe: Von ihr aus zählt, was neu gedrückt ist
     pub base: Option<Press>,
-    /// Berichtigungen und ihre Summe in Metern
     pub fixes: u32,
     pub off: f32,
-    /// So oft nacheinander stand sie beim Server schon am Boden, während sie hier noch hing
     hangs: u32,
 }
-/// So oft darf das vorkommen, bis sie auch hier loslässt
 const HANGS: u32 = 12;
-/// Mehr rechnet niemand noch einmal, dann springt die Figur eben
 const MOST: usize = 90;
 
 impl Own {
@@ -146,7 +131,6 @@ impl Own {
         (self.ent, self.steps, self.pin) = (None, VecDeque::new(), None);
         self.open.clear();
     }
-    /// Der Spieler hat jetzt diese Figur. Die alte gehört wieder ganz dem Server
     pub fn turn_to(&mut self, w: &mut World, figure: Option<u32>) {
         if let Some(old) = self.ent.take_if(|e| Some(*e) != figure) {
             w.car_back(old, true);
@@ -154,8 +138,6 @@ impl Own {
             self.steps.clear();
         }
     }
-    /// Der Server hat alles bis zur Eingabe `n` gerechnet und kam bei `p` an. Gibt zurück, was von dort aus
-    /// neu zu gehen ist, oder `None`, wenn alles stimmt
     pub fn settle(
         &mut self,
         w: &mut World,
@@ -184,7 +166,6 @@ impl Own {
         if off > 0.02 {
             (self.fixes, self.off) = (self.fixes + 1, self.off + off);
         }
-        // Ein Auto steht in der Welt schon so, wie es zu sehen ist
         let slip = |e: &Entity| e.char.as_ref().map_or(e.slip2().extend(0.0), |c| c.slip);
         let shown = |e: &Entity| (e.pos + slip(e), e.rot);
         let own = stage.live.get(&ent).map(|l| l.own.clone()).unwrap_or_default();
@@ -214,7 +195,6 @@ impl Own {
         let from = self.open.len().saturating_sub(MOST);
         Some((self.open.iter().skip(from).copied().collect(), was))
     }
-    /// Eine Eingabe wurde gegangen
     pub fn stepped(&mut self, press: Press, w: &World, stage: &Stage, ent: u32) {
         self.steps.extend(Step::of(press, w, ent, stage));
         if self.steps.len() > MOST * 2 {

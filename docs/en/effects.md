@@ -138,13 +138,13 @@ Colors in scripts are written as in the files: linear, above 1 it glows. `fx:pla
 For a puff of dust that a script decides about, `fx:burst` needs no file of its own. It takes the first emitter of an effect and gives it these numbers:
 
 ```lua
-fx:burst({ kind = "staub", pos = hero.pos, count = 12, vel = v3(0, 0.6, 0), spread = 0.8, size = 0.08, grow = 4, life = 1.2,
+fx:burst({ kind = "dust", pos = hero.pos, count = 12, vel = v3(0, 0.6, 0), spread = 0.8, size = 0.08, grow = 4, life = 1.2,
     color = { 0.45, 0.40, 0.33, 0.2 } })
 ```
 
 | Key | Default | |
 |---|---|---|
-| `kind` | `"staub"` | The effect whose look it has: `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` flames, `gischt` spray, or any other |
+| `kind` | `"dust"` | The effect whose look it has: `dust`, `cinders`, `chunks`, `sparks`, `flames`, `spray`, or any other |
 | `pos` | 0 | Where |
 | `count` | 10 | How many |
 | `area` | 0 | Half extents of the place where they start |
@@ -155,7 +155,7 @@ fx:burst({ kind = "staub", pos = hero.pos, count = 12, vel = v3(0, 0.6, 0), spre
 | `color` | white | Three or four numbers |
 | `rate` | 0 | Only for `fx:emitter`: particles per second |
 
-`fx:emitter({ kind = "glut", rate = 20 }, torch)` is the same as a source that goes on, at an entity if you name one. It returns an id for `fx:rate` and `fx:stop`.
+`fx:emitter({ kind = "cinders", rate = 20 }, torch)` is the same as a source that goes on, at an entity if you name one. It returns an id for `fx:rate` and `fx:stop`.
 
 What stretches between two places is a ribbon and not made of particles:
 
@@ -189,7 +189,7 @@ In a game over the network with `model = "rollback"`, moments that are computed 
 | Water | `splash` `splash_drop` `drip` `waterfall_mist` `ground_mist` |
 | Air | `dust_motes` `pollen` `leaves` `whirl` `flies` `fireflies` |
 | On a thing | `burning` `crumble` come off the surface of the entity in `follow` |
-| For `fx:burst` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray |
+| For `fx:burst` | `dust`, `cinders`, `chunks`, `sparks`, `flames`, `spray` |
 | Stains that drops leave | `blood_spot`, for `child` |
 
 Weapons, vehicles and games:

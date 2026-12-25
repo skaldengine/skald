@@ -1,5 +1,3 @@
-//! Ein Modell als Hindernis, das oft und in verschiedenen Größen dasteht: Seine Dreiecke und ihr Suchbaum liegen nur
-//! einmal im Speicher. Gefragt wird in der Größe des Modells: Statt des Steins wächst oder schrumpft die Frage.
 use super::V;
 use glam::Vec3;
 use rapier3d::{
@@ -15,13 +13,10 @@ use std::sync::{Arc, OnceLock};
 
 pub struct Stone {
     mesh: Arc<TriMesh>,
-    /// So viel größer als sein Modell
     size: f32,
-    /// Eigene Dreiecke in wirklicher Größe, nur für Fragen, die sich nicht umrechnen lassen
     own: OnceLock<TriMesh>,
 }
 impl Stone {
-    /// Form eines Modells in dieser Größe. Nur wer verzerrt ist, braucht eigene Dreiecke
     pub fn shape(mesh: &Arc<TriMesh>, scale: Vec3) -> SharedShape {
         let even = scale.x > 0.0 && scale.x == scale.y && scale.x == scale.z;
         if even {
@@ -48,13 +43,11 @@ impl Stone {
         let t = self.mesh.triangle(k);
         Triangle::new(t.a * self.size, t.b * self.size, t.c * self.size)
     }
-    /// Nummern der Dreiecke, deren Quader in diesen reichen
     pub fn near(&self, b: &Aabb) -> impl Iterator<Item = u32> {
         let k = 1.0 / self.size;
         let b = Aabb::new(b.mins * k, b.maxs * k);
         self.mesh.bvh().intersect_aabb(&b).collect::<Vec<_>>().into_iter()
     }
-    /// Die Form des anderen so viel kleiner, wie der Stein größer ist als sein Modell
     pub(super) fn shrunk<T>(&self, other: &dyn Shape, f: impl FnOnce(&dyn Shape) -> T) -> Option<T> {
         let k = 1.0 / self.size;
         if k == 1.0 {
@@ -81,7 +74,6 @@ impl Stone {
     }
 }
 
-// Entlang eines Strahls zählt die Zeit, und die bleibt gleich, wenn Anfang und Richtung zugleich schrumpfen
 impl RayCast for Stone {
     fn cast_local_ray(&self, r: &Ray, max: f32, solid: bool) -> Option<f32> {
         self.mesh.cast_local_ray(&self.ray(r), max, solid)
@@ -121,7 +113,6 @@ impl Shape for Stone {
     fn scale_dyn(&self, scale: V, _: u32) -> Option<Box<dyn Shape>> {
         Some(Box::new((*self.mesh).clone().scaled(scale * self.size)))
     }
-    /// Steht fest, wiegt also nichts
     fn mass_properties(&self, _: f32) -> MassProperties {
         MassProperties::default()
     }

@@ -1,4 +1,3 @@
-// Ein Teilchen bewegen: Schwere, Wind, Wirbel, Luftwiderstand, dann der Zusammenstoß mit der Welt.
 #pragma once
 #include "effect_force.slang"
 #include "effect_types.slang"
@@ -7,14 +6,12 @@
 #include "noise.slang"
 #include "rays.slang"
 
-/// Wirbel in der Luft, in m/s
 float3 swirl(FxKind* k, float3 p, float t) {
     float3 q = (p - pc.f->origin) * k->swirl_scale + float3(0, -t, t * .37) * k->swirl_speed;
     float3 a = float3(vnoise(q), vnoise(q + 31.7), vnoise(q + 67.3)) - .5;
     float3 b = float3(vnoise(q * 2.7 + 11), vnoise(q * 2.7 + 47.1), vnoise(q * 2.7 + 83.9)) - .5;
     return (a * 2.6 + b * 1.2) * k->swirl;
 }
-/// Füße, Leiber, Klingen und Druckwellen, die Luft vor sich herschieben
 float3 stirred(float3 p, float age) {
     float3 v = blown(p, age);
     for (uint i = 0; i < pc.f->treads_n; i++) {
@@ -25,7 +22,6 @@ float3 stirred(float3 p, float age) {
     }
     return v;
 }
-/// Fläche voraus suchen. Sie gilt für die nächsten Bilder, ein Strahl je Bild wäre zu teuer
 void look_ahead(inout Part p, float3 dir, float reach) {
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
@@ -54,7 +50,6 @@ void look_ahead(inout Part p, float3 dir, float reach) {
     p.plane_n = pack_n(n);
     p.plane_d = dot(n, r.Origin + dir * q.CommittedRayT());
 }
-/// Meldet einen Aufprall oder ein Ende: je Quelle des Folgeeffekts ein Eintrag
 void tell(Part p, FxKind* k, float3 n, uint i) {
     uint e;
     InterlockedAdd(pc.count->events, k->childs, e);
@@ -68,14 +63,12 @@ void tell(Part p, FxKind* k, float3 n, uint i) {
         pc.events[e + c] = v;
     }
 }
-/// Aufprall auf die gemerkte Fläche
 void meet(inout Part p, FxKind* k, float size, uint i) {
     if ((p.flags & P_PLANE) == 0) return;
     float3 n = unpack_n(p.plane_n);
     float off = k->look == L_SMOKE ? size * .3 : k->look == L_LEAF || k->look == L_COIN ? .006 : size * .5;
     float gap = dot(n, p.pos) - p.plane_d - off;
     if (gap > 0) return;
-    // Weit dahinter: Die Fläche war kleiner, als es schien
     if (gap < -.6) {
         p.flags &= ~P_PLANE;
         return;
@@ -101,7 +94,6 @@ void meet(inout Part p, FxKind* k, float size, uint i) {
     p.flags |= P_HIT;
     if (hit == HIT_DIE) p.age = p.life;
 }
-/// Wasser: untergehen, vergehen oder mit der Strömung treiben
 void wade(inout Part p, FxKind* k, float dt, uint i) {
     float y = water_at(pc.f, p.pos.xz);
     if (y < -9000 || p.pos.y > y + .01) return;
@@ -120,12 +112,10 @@ void wade(inout Part p, FxKind* k, float dt, uint i) {
     p.vel = lerp(p.vel, float3(v.x, 0, v.y), saturate(dt * 5));
     p.flags &= ~(P_REST | P_PLANE);
 }
-/// Ein Zeitschritt. now: Uhrzeit für die Wirbel, scan: jetzt nach Flächen sehen
 void live(inout Part p, FxKind* k, float dt, float now, bool scan, uint i) {
     p.age += dt;
     float size = p.size * size_over(k, p.age / p.life);
     if ((p.flags & P_REST) != 0) {
-        // Aufgewirbelt wird nur Leichtes
         if (k->wind > .2) {
             float3 v = stirred(p.pos, p.age);
             if (dot(v, v) > .5) {
@@ -148,7 +138,6 @@ void live(inout Part p, FxKind* k, float dt, float now, bool scan, uint i) {
     p.vel = lerp(air, p.vel, exp(-k->drag * dt));
     if ((k->flags & HIT) != 0) {
         float l = length(p.vel);
-        // Das Bild sieht jedes Teilchen jedes achte Mal nach, so weit muss der Blick reichen
         if (scan) look_ahead(p, l > .05 ? p.vel / l : float3(0, -1, 0), l * max(dt, .017) * 10 + size + .05);
     }
     p.pos += p.vel * dt;

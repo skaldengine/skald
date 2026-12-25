@@ -1,4 +1,3 @@
-//! Änderungen einspielen, mit dem Stand davor vergleichen und den Bericht für `change` schreiben.
 use super::{Dev, cook::Cooked, files::Kind};
 use crate::{
     engine::{
@@ -12,7 +11,6 @@ use anyhow::Result;
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, time::Instant};
 
-/// Bild, Zeit der Grafikkarte (ms) und Grafikspeicher zu einem Zeitpunkt
 struct Snapshot {
     img: Img,
     gpu: f32,
@@ -55,7 +53,6 @@ impl Dev {
         let gpu = measure(&mut s.e, &self.eye, 6)?.total;
         Ok(Snapshot { img, gpu, memory: s.e.gpu.memory().0 })
     }
-    /// Bilder speichern und den Bericht ergänzen. Rückgabe: kurze Zusammenfassung.
     fn compare(&self, s: &Session, a: &Snapshot, b: &Snapshot, good: bool, rep: &mut Value) -> Result<String> {
         let v = judge(&a.img, &b.img);
         let p = |n: &str| self.dir.join(n);

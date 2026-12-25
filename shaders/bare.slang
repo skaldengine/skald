@@ -1,7 +1,5 @@
-// Die Tiefe der Welt, bevor Bilder (cards.slang) hineinschreiben. Das nächste Bild fragt sie, wo sein Licht herkommt.
 #include "common.slang"
 
-/// Gegenstück: `Save` in crates/skald-render/src/frame/cards.rs
 struct Save {
     uint src, dst;
     uint2 size;

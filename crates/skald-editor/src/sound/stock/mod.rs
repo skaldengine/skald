@@ -1,5 +1,3 @@
-//! Fenster für Klänge vom Lager: Art, Härte, Größe und Raum aussuchen, den Rest macht `skald sound new`. Es bleibt
-//! offen: ändern, noch einmal machen, anhören, bis es passt.
 mod list;
 
 use crate::{
@@ -23,13 +21,11 @@ struct Stock {
     search: String,
     item: Item,
     name: String,
-    /// Wer selbst einen Namen tippt, behält ihn auch bei einer anderen Art
     named: bool,
     seed: u32,
     hard: f32,
     size: f32,
     room: f32,
-    /// Eigene Länge
     own: bool,
     secs: f32,
     versions: usize,
@@ -38,7 +34,6 @@ struct Stock {
 pub struct Desk {
     open: Option<Stock>,
     now: Option<(String, Sort, Job)>,
-    /// Gleich zu hören, sobald das Programm die neue Datei kennt
     play: Option<(Instant, String)>,
 }
 impl Desk {
@@ -66,7 +61,6 @@ impl Stock {
             self.name = free(game, item.base);
         }
     }
-    /// Der Auftrag, wie er in der Kommandozeile stünde
     fn args(&self) -> Vec<String> {
         let mut args: Vec<String> = ["sound", "new", &self.name, "--like", self.item.name].map(String::from).into();
         let mut add = |k: &str, v: String| args.extend([format!("--{k}"), v]);
@@ -91,7 +85,6 @@ impl Stock {
         ui.add_space(4.0);
         ui.add(field(&mut self.search).desired_width(f32::INFINITY).hint_text("Search: door, rain, music …"));
         ui.add_space(4.0);
-        // Die Knöpfe darunter müssen auch in einem niedrigen Fenster zu sehen sein
         let high = (ui.ctx().content_rect().height() - 320.0).clamp(120.0, 320.0);
         let word = self.search.trim().to_lowercase();
         ScrollArea::vertical().max_height(high).auto_shrink(false).show(ui, |ui| {
@@ -170,7 +163,6 @@ fn label(ui: &mut Ui, text: &str) {
 pub fn show(cx: &mut Cx) {
     cx.ed.sound.stock.open = Some(Stock::open(&cx.ed.root.game(&cx.ed.game)));
 }
-/// Einmal je Bild im Hauptfenster
 pub fn step(ctx: &Context, cx: &mut Cx) {
     window(ctx, cx);
     let desk = &mut cx.ed.sound.stock;
@@ -226,7 +218,6 @@ fn made(ctx: &Context, cx: &mut Cx, name: &str, sort: Sort, good: bool, out: &st
     cx.ed.library.again();
     let text = match sort {
         Sort::Sound => {
-            // Die Dateien liegen schon da, das Programm liest sie aber erst beim nächsten Blick in den Ordner
             let wait = Duration::from_millis(700);
             cx.ed.sound.stock.play = Some((Instant::now() + wait, name.into()));
             ctx.request_repaint_after(wait);

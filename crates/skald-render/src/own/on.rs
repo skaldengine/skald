@@ -1,25 +1,16 @@
-//! Worauf die Materialien eines Spiels jeden seiner Shader benutzen.
 use super::Shelf;
 use crate::MaterialDesc;
 
-/// Der große Schritt für Materialien ruft den Shader des Spiels an zwei Stellen: für Dinge, bevor Dreck und Schnee darauf
-/// kommen, und für Böden, nachdem sie gemischt sind. Der Treiber setzt an jeder Stelle alle Shader ein, die dort stehen,
-/// und übersetzt sie jedes Mal. Deshalb steht jeder nur dort, wo ein Material ihn braucht
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum On {
-    /// Nur auf Gelände
     Ground,
-    /// Auf beidem, oder kein Material nennt ihn
     #[default]
     Both,
-    /// Nur auf Dingen
     Things,
 }
 impl On {
-    /// `file`: Name der Datei, ihre Fassungen zählen zusammen
     pub fn of(file: &str, mats: &[(String, MaterialDesc)]) -> Self {
         let (mut ground, mut things) = (false, false);
-        // Aufkleber und die Böden einer Landschaft rechnen andere Schritte
         for m in mats.iter().map(|m| &m.1).filter(|m| m.decal.is_none() && !m.ground) {
             if m.shader.as_deref().is_some_and(|s| s.split(':').next() == Some(file)) {
                 *if m.special == "terrain" { &mut ground } else { &mut things } = true;
@@ -33,7 +24,6 @@ impl On {
     }
 }
 impl Shelf {
-    /// Steht jeder Shader dort, wo diese Materialien ihn brauchen?
     pub fn suits(&self, mats: &[(String, MaterialDesc)]) -> bool {
         self.shaders.iter().all(|s| s.on == On::of(s.parts().0, mats))
     }

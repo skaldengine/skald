@@ -1,4 +1,3 @@
-//! Zerbrochenes, Gefälltes und Gegrabenes, wie der Server es meldet. Was in einer Zone liegt, die hier fehlt, wartet auf sie.
 use super::super::{
     Net,
     letters::{Hurt, Soil},
@@ -34,13 +33,11 @@ impl Net {
                 w.break_like(id, &h.how, h.hit, h.late);
             }
             let whole = h.how.is_whole();
-            // Kommt das Ding später noch einmal, steht es gleich so da
             if !whole {
                 f.scars.insert(h.name, Hurt { hit: None, late: true, ..h });
             }
         }
     }
-    /// Alles aus dieser Zone noch einmal
     pub(super) fn mark_zone(&mut self, zone: usize) {
         let there = |n: Name| if let Name::Scene(k) = n { zone_of(k).is_some_and(|z| z.0 == zone) } else { false };
         if let Some(f) = self.role.follow() {
@@ -48,7 +45,6 @@ impl Net {
             f.hurts.splice(0..0, old);
         }
     }
-    /// Beim Server ist diese Zone neu und heil
     pub(super) fn heal_zone(&mut self, zone: usize) {
         if let Some(f) = self.role.follow() {
             let of = |n: &Name| if let Name::Scene(k) = n { zone_of(*k).map(|z| z.0) } else { None };
@@ -58,7 +54,6 @@ impl Net {
                 whole.extend((!stays).then(|| Hurt { name: *n, how: Broken::default(), hit: None, late: true }));
                 stays
             });
-            // Vor allem, was seitdem dort zerbrach
             f.hurts.splice(0..0, whole);
         }
     }

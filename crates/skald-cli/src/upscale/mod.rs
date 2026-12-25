@@ -1,5 +1,3 @@
-//! `skald upscale`: alle Verfahren zum Hochskalieren an derselben bewegten Szene messen und nebeneinander zeigen.
-//! Verglichen wird mit einem Bild, das bei voller Auflösung aus vielen Durchgängen gemittelt ist.
 mod between;
 mod score;
 mod sheet;
@@ -16,50 +14,51 @@ use tape::replay;
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Only list the upscalers, their modes and whether they work here
-    #[arg(long)]
+    #[arg(long, help = "Only list the upscalers, their modes and whether they work here")]
     list: bool,
-    /// Scene, default is the scene of the bot or the start scene of the game
-    #[arg(long)]
+    #[arg(long, help = "Scene, default is the scene of the bot or the start scene of the game")]
     scene: Option<String>,
-    /// Let a bot from bots/ play
-    #[arg(long)]
+    #[arg(long, help = "Let a bot from bots/ play")]
     bot: Option<String>,
-    /// Luau to run before the first frame. May be repeated
-    #[arg(long)]
+    #[arg(long, help = "Luau to run before the first frame. May be repeated")]
     eval: Vec<String>,
-    /// Second of game time at which the comparison begins
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Second of game time at which the comparison begins")]
     at: f32,
-    /// Check frame generation instead: frames in between, computed and really drawn. Uses the first method and mode
-    #[arg(long)]
+    #[arg(
+        long,
+        help = "Check frame generation instead: frames in between, computed and really drawn. Uses the first method and mode"
+    )]
     between: bool,
-    /// Frames per second. With --between, half of them are drawn and half are computed
-    #[arg(long)]
+    #[arg(long, help = "Frames per second. With --between, half of them are drawn and half are computed")]
     fps: Option<f32>,
-    /// Frames to compare. 30 more run before them so that every history is filled
-    #[arg(long, default_value_t = 24)]
+    #[arg(
+        long,
+        default_value_t = 24,
+        help = "Frames to compare. 30 more run before them so that every history is filled"
+    )]
     frames: usize,
-    /// Size of the output in pixels
-    #[arg(long, default_value = "2560x1440", value_parser = crate::cli::values::size)]
+    #[arg(long, default_value = "2560x1440", value_parser = crate::cli::values::size, help = "Size of the output in pixels")]
     size: [u32; 2],
-    /// Upscalers: skald, fsr, xess, dlss. Default: all that work here
-    #[arg(long, value_delimiter = ',')]
+    #[arg(long, value_delimiter = ',', help = "Upscalers: skald, fsr, xess, dlss. Default: all that work here")]
     methods: Vec<String>,
-    /// Modes: native, quality, balanced, performance, ultra
-    #[arg(long, value_delimiter = ',', default_value = "quality,performance")]
+    #[arg(
+        long,
+        value_delimiter = ',',
+        default_value = "quality,performance",
+        help = "Modes: native, quality, balanced, performance, ultra"
+    )]
     modes: Vec<String>,
-    /// Part of the picture for the sheet, not reduced: x,y,width,height in pixels
-    #[arg(long, value_delimiter = ',')]
+    #[arg(
+        long,
+        value_delimiter = ',',
+        help = "Part of the picture for the sheet, not reduced: x,y,width,height in pixels"
+    )]
     crop: Vec<u32>,
-    /// Moments on the sheet
-    #[arg(long, default_value_t = 4)]
+    #[arg(long, default_value_t = 4, help = "Moments on the sheet")]
     shown: usize,
-    /// Passes averaged for the reference picture
-    #[arg(long, default_value_t = 48)]
+    #[arg(long, default_value_t = 48, help = "Passes averaged for the reference picture")]
     passes: u32,
-    /// Folder for the pictures
-    #[arg(short, long, default_value = "cache/upscale")]
+    #[arg(short, long, default_value = "cache/upscale", help = "Folder for the pictures")]
     pub out: PathBuf,
 }
 
@@ -97,9 +96,7 @@ fn compare(e: &mut Engine, o: &Opts) -> Result<()> {
     Ok(())
 }
 
-/// Name der Stufe und Renderauflösung im Verhältnis zur Ausgabe
 type Mode = (String, f32);
-/// Gewünschte Paare aus Verfahren und Stufe
 fn runs(e: &Engine, o: &Opts) -> Result<Vec<(Method, Mode)>> {
     let all = &e.r.upscalers;
     let mut v = vec![];
@@ -125,17 +122,14 @@ fn runs(e: &Engine, o: &Opts) -> Result<Vec<(Method, Mode)>> {
     ensure!(!v.is_empty(), "Nothing to compare: name at least one of --methods and --modes");
     Ok(v)
 }
-/// Einmal durchspielen und die Eingaben festhalten. Rückgabe: Aufzeichnung und Bild, bei dem es losgeht
 fn record(e: &mut Engine, o: &Opts) -> Result<(Replay, usize)> {
     let fps = o.fps.unwrap_or(if o.between { 120.0 } else { 60.0 }).clamp(20.0, 480.0);
     let from = (o.at * fps).round().max(1.0) as usize;
     let act = tape::Act { bot: o.bot.as_deref(), eval: &o.eval, fps };
     Ok((tape::record(e, &act, from, o.frames)?, from))
 }
-/// Das Bild, wie es sein sollte: volle Auflösung, viele Durchgänge
 fn truth(e: &mut Engine, o: &Opts, tape: &Replay, from: usize) -> Result<Vec<Img>> {
     let old = (e.r.quality, e.r.upscaling.clone(), std::mem::replace(&mut e.r.reference, 2));
-    // Ohne Nachschärfen: Das gemittelte Bild ist so scharf, wie die Bildpunkte es erlauben
     (e.r.quality.scale, e.r.quality.sharpen) = (1.0, 0.0);
     e.r.upscaling.name = Method::Skald.id().into();
     let mut v = vec![];
@@ -152,7 +146,6 @@ fn truth(e: &mut Engine, o: &Opts, tape: &Replay, from: usize) -> Result<Vec<Img
     (e.r.quality, e.r.upscaling, e.r.reference) = old;
     r.map(|_| v)
 }
-/// Zeichnen, bis das eingestellte Verfahren wirklich arbeitet: Manche bauen sich neben dem Spiel auf
 fn wait(e: &mut Engine, m: Method) -> Result<()> {
     let start = std::time::Instant::now();
     loop {
@@ -166,7 +159,6 @@ fn wait(e: &mut Engine, m: Method) -> Result<()> {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }
-/// Ein Verfahren in einer Stufe: Bilder und Zahlen
 fn trial(
     e: &mut Engine,
     o: &Opts,

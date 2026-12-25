@@ -1,15 +1,12 @@
-//! Bilder für Lampen: Projektorbilder (PNG) und Lichtprofile echter Leuchten (IES, LM-63).
 use super::{Format, Texture, cook_single, volume};
 use anyhow::{Context, Result, bail, ensure};
 use half::f16;
 use std::path::Path;
 
 pub const LAMP_VERSION: u32 = 1;
-/// Winkel zur Achse (0 bis 180°) und darum herum (0 bis 360°)
 const W: usize = 256;
 const H: usize = 64;
 
-/// Aus einer `.ies` wird ein Profil (Rgba16f), aus allem anderen ein Farbbild
 pub fn cook_lamp(path: &Path) -> Result<Texture> {
     if path.extension().is_some_and(|x| x == "ies") {
         let text = String::from_utf8_lossy(&std::fs::read(path)?).into_owned();
@@ -25,11 +22,9 @@ pub fn cook_lamp(path: &Path) -> Result<Texture> {
     Ok(t)
 }
 
-/// Lichtstärke nach Richtung
 struct Profile {
     down: Vec<f32>,
     around: Vec<f32>,
-    /// Je Winkel um die Achse eine Reihe, das Größte ist 1
     cd: Vec<Vec<f32>>,
 }
 impl Profile {
@@ -54,7 +49,6 @@ impl Profile {
         cd.iter_mut().flatten().for_each(|c| *c = (*c / top).max(0.0));
         Ok(Self { down, around, cd })
     }
-    /// Stärke in Richtung `t` von der Achse weg, `a` um sie herum, in Grad. Fehlende Seiten sind Spiegelbilder
     fn at(&self, t: f32, a: f32) -> f32 {
         let last = *self.around.last().unwrap();
         let a = a.rem_euclid(360.0);
@@ -85,7 +79,6 @@ impl Profile {
         volume([W as u32, H as u32, 1], Format::Rgba16f, data)
     }
 }
-/// Platz in einer steigenden Liste und wie weit es zum nächsten ist
 fn find(v: &[f32], x: f32) -> (usize, f32) {
     let i = v.partition_point(|a| *a <= x).clamp(1, v.len().max(2) - 1) - 1;
     let (a, b) = (v[i], v[(i + 1).min(v.len() - 1)]);

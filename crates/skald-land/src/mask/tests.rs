@@ -31,7 +31,6 @@ fn polygons_and_circles() {
     assert_eq!((at(50.0, 50.0), at(-20.0, 50.0)), (1.0, 0.0));
     assert!((at(0.0, 50.0) - 0.5).abs() < 1e-3);
     assert!(Mask::new(&toml::from_str("near = { nothing = 3 }").unwrap(), &KNOWN, 1).is_err());
-    // Höhlen und Wände gibt es erst, wenn die Form steht
     assert!(Mask::new(&toml::from_str("near = { cliff = 3 }").unwrap(), &KNOWN, 1).is_err());
 }
 #[test]
@@ -45,7 +44,6 @@ fn a_ragged_edge_keeps_its_share() {
         let mean = all.iter().sum::<f32>() / all.len() as f32;
         let even = m.weight(Vec2::ZERO, &f, &NONE);
         assert!((mean - even).abs() < 0.12, "{slope}: {mean} {even}");
-        // Es sind Flecken und keine gleichmäßige Mischung
         let spread = all.iter().map(|v| (v - mean).abs()).sum::<f32>() / all.len() as f32;
         assert!(spread > 0.1, "{slope}: {spread}");
     }

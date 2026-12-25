@@ -1,23 +1,18 @@
-//! Ein loser Teil (Nadel, Halm, Blatt) wird zu einer Fläche mit wenigen Zahlen vereinfacht.
 use super::card::{Frame, card};
 use crate::mesh::{Mesh, Vertex, pack_normal, pack_tangent, unpack_normal};
 use glam::{Vec2, Vec3};
 
-/// Ein Halm als flaches Dreieck: breite Wurzel, spitzes Ende.
 #[derive(Clone, Copy)]
 pub(super) struct Blade {
     pub root: Vec3,
     pub tip: Vec3,
     pub side: Vec3,
     pub width: f32,
-    /// Abweichung vom ursprünglichen Halm.
     pub err: f32,
     pub normal: Vec3,
     pub ends: [u32; 2],
     pub color: [[f32; 4]; 2],
-    /// Mitte des Halms in der Textur. Ausgeschnittene Blätter sind dort sicher nicht durchsichtig
     pub uv: Option<Vec2>,
-    /// Blattkarte mit eigenem Texturausschnitt: bleibt ein Viereck, dessen Umriss die Textur ausschneidet
     pub card: Option<[Vec2; 4]>,
 }
 
@@ -26,7 +21,6 @@ pub(super) fn color(verts: &[Vertex], i: u32) -> [f32; 4] {
 }
 
 impl Blade {
-    /// `cards`: Das Material schneidet seinen Umriss aus der Textur aus
     pub fn of(part: &[u32], verts: &[Vertex], cards: bool) -> Self {
         let p = |i: u32| Vec3::from(verts[i as usize].pos);
         let far = |o: Vec3| {
@@ -62,10 +56,7 @@ impl Blade {
             root: p(r),
             tip: p(e),
             side: wide.try_normalize().unwrap_or_else(|| axis.any_orthonormal_vector()),
-            // Von allen Seiten betrachtet zeigt ein Halm im Mittel ein Viertel seiner Oberfläche,
-            // ein flaches Dreieck die Hälfte seiner Fläche.
             width: area / len,
-            // Beeren und andere Knubbel würden als ein einziges Dreieck viel zu breit.
             err: err.max((area / len * 0.5 - err) * 0.7),
             normal,
             ends: [r, e],
@@ -75,8 +66,6 @@ impl Blade {
         }
     }
 
-    /// Ein Haar ist ein flaches Band und liegt auf der Haut: seine Breite behält ihre Richtung, sonst stünden
-    /// die gröberen Haare hochkant und das Tier wäre von weitem kahl. u läuft von der Wurzel zur Spitze.
     pub fn hair(part: &[u32], verts: &[Vertex]) -> Self {
         let mut b = Self::of(part, verts, false);
         if verts[b.ends[0] as usize].uv[0] > verts[b.ends[1] as usize].uv[0] {
@@ -89,19 +78,16 @@ impl Blade {
         let axis = b.tip - b.root;
         b.side = flat.cross(axis).try_normalize().unwrap_or(b.side);
         b.width *= 2.0;
-        // Die Biegung fällt zwischen tausend anderen Haaren kaum auf
         b.err *= 0.2;
         b
     }
 
-    /// Ecken in der Reihenfolge, in der sie gezeichnet werden. Ein Halm hat nur die ersten drei
     pub fn corners(&self) -> [Vec3; 4] {
         let half = self.side * self.width * 0.5;
         let end = if self.card.is_some() { half } else { Vec3::ZERO };
         [self.root - half, self.root + half, self.tip + end, self.tip - end]
     }
 
-    /// Als neue Ecken an das Netz hängen: ein Dreieck, bei Karten ein Viereck. Seine Ecken kommen nach `idx`.
     pub fn draw(&self, out: &mut Mesh, idx: &mut Vec<u32>) {
         let n = out.vertices.len() as u32;
         let axis = (self.tip - self.root).normalize_or(Vec3::Y);

@@ -1,4 +1,3 @@
-//! Prüft jedes Bildformat an winzigen, im Speicher gebauten Dateien, auch an abgeschnittenen.
 use super::*;
 use image::{DynamicImage, Rgba};
 
@@ -12,18 +11,15 @@ fn dds(w: u32, h: u32, flags: u32, four: &[u8; 4], masks: [u32; 5], data: &[u8])
     b.extend(data);
     b
 }
-/// KTX2 mit einer Stufe. `kind` ist das Farbmodell der Beschreibung
 fn ktx(format: u32, w: u32, h: u32, pack: u32, kind: u8, data: &[u8], full: usize) -> Vec<u8> {
     let mut b = ktx::MAGIC.to_vec();
     let mut put = |x: &[u32]| b.extend(x.iter().flat_map(|x| x.to_le_bytes()));
     put(&[format, 1, w, h, 0, 0, 1, 1, pack, 104, 44, 0, 0, 0, 0, 0, 0]);
     put(&[148, 0, data.len() as u32, 0, full as u32, 0]);
-    // Beschreibung: Länge, Kopf, Farbmodell und sRGB, Blockmaß, Ebenen, erster Kanal mit Deckung
     put(&[44, 0, 2 | 40 << 16, kind as u32 | 1 << 8 | 2 << 16, 3 | 3 << 8, 16, 0, 127 << 16 | 3 << 24, 0, 0, u32::MAX]);
     b.extend(data);
     b
 }
-/// Rot und Schwarz, die obere Zeile rot
 const RED: [u8; 8] = [0x00, 0xF8, 0, 0, 0, 0x55, 0x55, 0x55];
 
 #[test]
@@ -47,7 +43,6 @@ fn ordinary_pictures() {
 }
 #[test]
 fn dds_blocks_and_masks() {
-    // Sechs mal vier: Der zweite Block ragt über den Rand
     let b = dds(6, 4, 4, b"DXT1", [0; 5], &[RED, RED].concat());
     let i = read(&b, "").unwrap();
     assert_eq!(i.dimensions(), (6, 4));
@@ -57,7 +52,6 @@ fn dds_blocks_and_masks() {
     for n in 0..b.len() {
         assert!(read(&b[..n], "").is_err(), "{n} bytes");
     }
-    // Eine gerade Normale: 128 und 128, die dritte Richtung zeigt nach außen
     let flat = [128, 128, 0, 0, 0, 0, 0, 0, 128, 128, 0, 0, 0, 0, 0, 0];
     assert_eq!(read(&dds(4, 4, 4, b"ATI2", [0; 5], &flat), "").unwrap().get_pixel(1, 1).0, [128, 128, 255, 255]);
     let masks = [32, 0xFF_0000, 0xFF00, 0xFF, 0xFF00_0000];
@@ -84,7 +78,6 @@ fn ktx_loose_packed_and_basis() {
     assert_eq!(read(&loose, "").unwrap().get_pixel(3, 0).0, [255, 0, 0, 255]);
     let small = zstd::bulk::compress(&RED, 3).unwrap();
     assert_eq!(read(&ktx(131, 4, 4, 2, 128, &small, 8), "").unwrap(), read(&loose, "").unwrap());
-    // UASTC mit einer einzigen Farbe: Kennung in fünf Bits, dann viermal acht Bits
     let one = 0x17 | 200u128 << 5 | 100 << 13 | 50 << 21 | 255 << 29;
     let b = ktx(0, 4, 4, 0, 166, &one.to_le_bytes(), 16);
     assert_eq!(read(&b, "").unwrap().get_pixel(2, 2).0, [200, 100, 50, 255]);

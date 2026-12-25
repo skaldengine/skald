@@ -1,5 +1,3 @@
--- Tasten und Knöpfe zeichnen: Tastenkappen, Maus, Controller wie bei Xbox oder PlayStation.
--- G.action("dodge", x, y, 34) zeichnet, womit man gerade ausweicht, und liefert die Breite. y ist die Mitte.
 local G = {}
 
 local XBOX = {
@@ -45,7 +43,6 @@ local function label(x, y, t, size, c, a)
     ui:text(x, y + size * 0.5, t, { size = size, align = 0.5, color = rgba(c, a), shadow = 0, weight = fat })
 end
 
--- Pfeilspitze in Richtung dx, dy
 function G.arrow(x, y, dx, dy, r, c, thick)
     local tx, ty = x + dx * r * 0.5, y + dy * r * 0.5
     local bx, by = x - dx * r * 0.5, y - dy * r * 0.5
@@ -53,7 +50,6 @@ function G.arrow(x, y, dx, dy, r, c, thick)
     ui:line(tx, ty, bx + dy * r, by - dx * r, thick or r * 0.36, c)
 end
 
--- Rund: die vier Knöpfe rechts
 local function face(name, x, y, h, a)
     local r = h * 0.5
     ui:rect(x, y - r, h, h, rgba(DARK, 0.92 * a), r)
@@ -150,7 +146,6 @@ local function cap(name, x, y, h, a)
     return w
 end
 
--- Eine Taste oder ein Knopf mit seinem Namen aus input.toml. Liefert die Breite
 function G.draw(name, x, y, h, a)
     a = a or 1
     if XBOX[name] then return face(name, x, y, h, a) end
@@ -168,7 +163,6 @@ function G.draw(name, x, y, h, a)
     return cap(name, x, y, h, a)
 end
 
--- Breite, ohne zu zeichnen
 function G.width(name, h)
     if MOUSE[name] then return h * 0.68 end
     if XBOX[name] or CROSS[name] or STICK[name] or ARROW[name] then return h end
@@ -181,8 +175,6 @@ function G.width(name, h)
     return math.max(h, ui:measure(text, h * (if #text > 2 then 0.39 else 0.46)) + h * 0.55)
 end
 
--- Belegung einer Handlung. `device`: "keys", "keys2", "pad" oder was `input:device` liefert, etwa `p.input` eines
--- Spielers. Ohne Angabe das Gerät, das gerade benutzt wird. nil, wenn sie dort keine Taste hat
 local cached, second, stamp = {}, {}, nil
 function G.of(action, device)
     if not stamp then
@@ -201,13 +193,11 @@ function G.of(action, device)
     local from = device or input
     if from.pad then return a.pad[1] end
     if from.id == "keys2" then return a.keys2[1] end
-    -- Wer die erste Hälfte der Tastatur hat, dem gehören die Tasten der zweiten nicht
     for _, k in a.keys do
         if not from.id or not second[k] then return k end
     end
     return nil
 end
--- Nach dem Umbelegen neu nachsehen
 function G.forget() stamp = nil end
 on("setting", G.forget)
 
@@ -216,7 +206,6 @@ function G.action(action, x, y, h, a, device)
     return if n then G.draw(n, x, y, h, a) else 0
 end
 
--- Zeile aus Symbol und Text, z. B. G.hint("use", "Öffnen", x, y). Liefert die Breite
 function G.hint(action, text, x, y, h, a, color, device)
     h = h or 34
     local w = G.action(action, x, y, h, a, device)

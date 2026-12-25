@@ -1,4 +1,3 @@
-//! Bilder und Ton an ffmpeg geben. Beides entsteht getrennt und kommt erst am Ende zusammen.
 use super::Film;
 use anyhow::{Context, Result, ensure};
 use skald_core::audio::RATE;
@@ -16,7 +15,6 @@ pub struct Video {
     sound: Option<Track>,
     out: PathBuf,
 }
-/// Tonspur als rohe Zahlen neben dem stummen Film
 struct Track {
     file: BufWriter<File>,
     raw: PathBuf,
@@ -65,7 +63,6 @@ impl Track {
         let silent = out.with_extension(format!("silent.{ext}"));
         Ok(Self { file: BufWriter::new(File::create(&raw)?), raw, silent, channels })
     }
-    /// Tonspur zum fertigen Bild, das Bild wird dabei nicht noch einmal komprimiert
     fn join(mut self, out: &Path) -> Result<()> {
         self.file.flush()?;
         drop(self.file);

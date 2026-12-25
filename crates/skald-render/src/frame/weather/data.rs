@@ -1,11 +1,8 @@
-//! Die Nummern der Bilder zu den Zuständen aus dem Spiel schreiben. Reihenfolge wie in shaders/air_types.slang
 use super::{Weather, clouds, roof};
 use crate::{AIR_SKY, AIR_SOIL, AirGpu, AirView};
 use glam::Vec3;
 
 impl Weather {
-    /// `cur`: Hälfte der Bilderpaare für dieses Bild, `cam`: Ort der Kamera, `sun`: Richtung des Lichts, `origin`: der
-    /// Punkt, an dem alle Muster hängen
     pub fn data(&self, v: &AirView, cur: usize, [cam, sun, origin]: [Vec3; 3]) -> AirGpu {
         let mut a = v.gpu;
         if let Some(l) = self.luts.img.as_ref().filter(|_| a.on & AIR_SKY != 0) {

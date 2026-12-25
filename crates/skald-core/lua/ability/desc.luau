@@ -1,4 +1,3 @@
--- Fähigkeiten und Zustände lesen: `abilities/<name>.toml`, `buffs.toml`. Unbekannte Schlüssel sind Fehler.
 local fill = require("skald/arms/desc").fill
 local M = { sheets = {}, states = {}, kinds = {} }
 
@@ -11,13 +10,11 @@ local BUFF = {
     title = "", icon = "", secs = 0, stacks = 1, add = {}, mul = {}, tags = {}, every = 0.5, effect = {}, shield = 0,
     resist = {}, last = {}, tint = {}, fx = {}, loop = "", sound = "",
 }
--- Was jeder Effekt haben darf, dazu die Schlüssel seiner Art
 local EVERY = { kind = "", at = "cast", on = "", area = {}, power = 1 }
 local AREA = { radius = 4, who = "enemy", most = 99, sight = true, edge = 1, offset = 0 }
 local TARGET = { "self", "ahead", "point", "enemy", "friend" }
 local AT = { "start", "cast", "tick", "end" }
 
--- Eine Art von Effekt anmelden: ihre Schlüssel mit Vorgaben
 function M.kind(name, keys) M.kinds[name] = keys end
 
 local effects
@@ -91,7 +88,6 @@ function M.define(name, raw)
     M.sheets[name] = M.make(name, raw, function(t) error(t, 0) end)
     return M.sheets[name]
 end
--- Zustand aus buffs.toml oder einer mit `define_buff` angemeldeten Tabelle
 function M.buff(name)
     if not M.states[name] then
         local raw = data("buffs")[name]

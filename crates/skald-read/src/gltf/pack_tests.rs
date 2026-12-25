@@ -1,14 +1,11 @@
-//! Prüft gepackte Netze: meshopt mit seinen Filtern und Draco. Gepackt wird im Test selbst.
 use super::{tests::doc, *};
 use draco_core::{DataType, EncoderOptions, GeometryAttributeType, Mesh, MeshEncoder, PointAttribute, PointIndex};
 use glam::Vec3;
 use serde_json::json;
 
-/// Ein Quadrat aus zwei Dreiecken
 const AT: [[f32; 3]; 4] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]];
 const CORNERS: [u32; 6] = [0, 1, 2, 0, 2, 3];
 
-/// Eine Datei, deren Abschnitte nur gepackt da sind: Daten, Art, Filter, Bytes je Eintrag, Anzahl
 fn squeezed(name: &str, parts: &[(&[u8], &str, &str, usize, usize)], accessors: Value) -> Result<Doc> {
     let (mut bin, mut views) = (vec![], vec![]);
     for (b, mode, filter, stride, count) in parts {
@@ -36,7 +33,6 @@ fn meshopt_points_and_corners() {
     for name in ["EXT_meshopt_compression", "KHR_meshopt_compression"] {
         let d = squeezed(name, &parts, fields.clone()).unwrap();
         assert_eq!(d.vecs::<3>(0).unwrap(), AT);
-        // Die Dreiecke dürfen sich drehen, nicht wenden
         let area = |i: usize| -> f32 {
             let v: Vec<Vec3> = d.read(i).unwrap().1.iter().map(|x| AT[*x as usize].into()).collect();
             v.chunks_exact(3).map(|t| (t[1] - t[0]).cross(t[2] - t[0]).z / 2.0).sum()
@@ -89,7 +85,6 @@ fn damaged_meshopt_reports_errors() {
     assert!(one(&at, "TRIANGLES", "NONE", 4, 3).contains("damaged"));
 }
 
-/// Das Quadrat mit Draco gepackt. Die UV sind x und y des Punkts
 fn draco() -> Vec<u8> {
     let field = |kind, width: usize| {
         let mut a = PointAttribute::new();
@@ -135,7 +130,6 @@ fn draco_becomes_an_ordinary_mesh() {
     assert!(format!("{:#}", packed(&bin, 7).err().unwrap()).contains("no TEXCOORD_0"));
     assert!(format!("{:#}", packed(b"DRACO", 1).err().unwrap()).contains("without compression"));
     for n in 0..bin.len() {
-        // Ein halbes Netz ist ein Fehler oder ein kleineres Netz, aber kein Absturz
         let _ = packed(&bin[..n], 1);
     }
 }

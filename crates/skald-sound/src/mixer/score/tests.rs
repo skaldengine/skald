@@ -4,7 +4,6 @@ use crate::{
     mixer::msg::{LayerDesc, PartDesc},
 };
 use std::sync::Arc;
-/// Ein Teil von einem Schlag, der einen anderen oder sich selbst nach sich zieht
 fn piece(bpm: f64, parts: usize) -> Score {
     let layers = vec![LayerDesc { gain: 1.0, fade: [0.0, 0.0, 2.0, 2.0] }];
     let parts = (0..parts).map(|next| PartDesc { bars: 1, next, layers: layers.clone() }).collect();
@@ -13,7 +12,6 @@ fn piece(bpm: f64, parts: usize) -> Score {
     s.tell(Tune::Go(0, Grid::Now, 0.0), &mut back);
     s
 }
-/// So viele Blöcke weiter. Der erste Teil liegt immer bereit
 fn go(s: &mut Score, blocks: usize, feed: impl Fn() -> Feed) -> f32 {
     let (mut back, mut missed, mut loud) = (rtrb::RingBuffer::new(8).0, 0, 0.0);
     for _ in 0..blocks {
@@ -30,7 +28,6 @@ fn go(s: &mut Score, blocks: usize, feed: impl Fn() -> Feed) -> f32 {
 fn the_music_goes_on_until_the_wanted_part_is_loaded() {
     let clip = Arc::new(Pcm { channels: 1, data: vec![8000; 480] });
     let feed = || Feed::Pcm { clip: clip.clone(), at: 0, looped: false };
-    // Ein Takt sind 480 Abtastungen
     let mut s = piece(6000.0, 2);
     go(&mut s, 2, feed);
     s.tell(Tune::Go(1, Grid::Bar, 0.0), &mut rtrb::RingBuffer::new(8).0);
@@ -41,7 +38,6 @@ fn the_music_goes_on_until_the_wanted_part_is_loaded() {
 }
 #[test]
 fn computed_tracks_do_not_pile_up() {
-    // Ein Takt ist eine Sekunde
     let mut s = piece(60.0, 1);
     go(&mut s, 1500, || Feed::Synth(crate::synth::make("wind", 1, crate::synth::START).unwrap()));
     assert!(s.place().is_some() && s.run.len() <= 2, "{}", s.run.len());

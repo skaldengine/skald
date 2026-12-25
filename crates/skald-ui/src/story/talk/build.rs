@@ -1,4 +1,3 @@
-//! Den Baum in eine flache Liste von Schritten übersetzen und dabei alle Sprungziele prüfen.
 use super::{
     Choice, Op, Talk,
     tree::{Answer, Item, Node, Way, What},
@@ -7,9 +6,7 @@ use anyhow::{Result, bail, ensure};
 
 struct Builder {
     ops: Vec<Op>,
-    /// Offene Sprünge: Schritt, Knoten, Zeile
     open: Vec<(usize, String, usize)>,
-    /// Laufende Nummer für Antworten und Wechselnde ohne eigene Kennung
     node: String,
     timer: Option<(f32, Option<String>, usize)>,
 }
@@ -35,7 +32,6 @@ pub fn build(file: &str, nodes: &[Node]) -> Result<Talk> {
     Ok(t)
 }
 impl Builder {
-    /// Nummer des nächsten Schritts
     fn next(&self) -> usize {
         self.ops.len() + 1
     }
@@ -91,7 +87,6 @@ impl Builder {
                 What::If(cases) => self.cases(cases)?,
                 What::Vary { mode, list } => self.vary(mode, list)?,
                 What::Choice(_) => {
-                    // Antworten direkt hintereinander gehören zusammen
                     let mut set = vec![];
                     i -= 1;
                     while let Some(Item { at, what: What::Choice(a) }) = l.get(i) {
@@ -104,7 +99,6 @@ impl Builder {
         }
         Ok(())
     }
-    /// `@timer 6 -> stille`
     fn set_timer(&mut self, args: &[String], at: usize) -> Result<()> {
         let secs = args.first().and_then(|a| a.parse().ok());
         let (Some(secs), true) = (secs, matches!(args.len(), 1 | 3)) else {
@@ -151,7 +145,6 @@ impl Builder {
         }
         let (mut out, mut ends): (Vec<Choice>, _) = (vec![], vec![]);
         for (at, a) in set {
-            // Die Kennung merkt sich, was schon gewählt wurde. Sie hängt am Text, nicht an der Stelle
             let id = format!("{}.{}", self.node, a.key);
             ensure!(!out.iter().any(|c| c.id == id), "line {at}: this choice stands here twice");
             out.push(Choice {

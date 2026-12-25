@@ -1,13 +1,8 @@
-//! Welchen Augenblick jemand sah, in 32 Bit: Sechzehntel eines Schritts im Regal. Nach dreizehn Tagen beginnt die Zahl
-//! von vorn, gemeint ist immer der Augenblick, der dem jetzigen am nächsten liegt.
-
 const PART: f64 = 16.0;
 
-/// 0 heißt: keiner
 pub fn moment(steps: f64) -> u32 {
     if steps > 0.0 { ((steps * PART) as u64 as u32).max(1) } else { 0 }
 }
-/// Gegenstück dazu, `now` in Schritten
 pub fn meant(at: u32, now: f64) -> Option<f64> {
     let n = (now.max(0.0) * PART) as u64;
     (at > 0).then(|| (n as i64 + at.wrapping_sub(n as u32) as i32 as i64) as f64 / PART)

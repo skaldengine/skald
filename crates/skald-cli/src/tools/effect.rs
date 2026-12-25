@@ -1,4 +1,3 @@
-//! `skald effect`: Effekte vom Lager der Engine aussuchen und, umgefärbt oder größer, als Datei ins Spiel schreiben.
 use crate::names::name_ok;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value, json};
@@ -12,38 +11,33 @@ use skald_packages::{Packages, moved};
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// List the effects in stock and those of the game, or those whose name or description contains a word
+    #[command(
+        about = "List the effects in stock and those of the game, or those whose name or description contains a word"
+    )]
     List { word: Option<String> },
-    /// Write one into the game as effects/<name>.toml, in another color, size or strength
+    #[command(about = "Write one into the game as effects/<name>.toml, in another color, size or strength")]
     New {
-        /// Name of the new effect: a–z, digits, _ and -
+        #[arg(help = "Name of the new effect: a–z, digits, _ and -")]
         name: String,
-        /// Effect to start from, one in stock or of the game, see: skald effect list
-        #[arg(long)]
+        #[arg(long, help = "Effect to start from, one in stock or of the game, see: skald effect list")]
         like: String,
         #[command(flatten)]
         look: Wish,
-        /// Sound of the game that plays when it starts
-        #[arg(long, value_name = "NAME")]
+        #[arg(long, value_name = "NAME", help = "Sound of the game that plays when it starts")]
         sound: Option<String>,
-        /// Write over an effect of this name that the game already has
-        #[arg(long)]
+        #[arg(long, help = "Write over an effect of this name that the game already has")]
         replace: bool,
     },
 }
 #[derive(clap::Args)]
 pub struct Wish {
-    /// Color of everything that glows: 1,0.2,0.1. Smoke, dust and stones keep theirs
-    #[arg(long, value_name = "R,G,B", value_parser = color)]
+    #[arg(long, value_name = "R,G,B", value_parser = color, help = "Color of everything that glows: 1,0.2,0.1. Smoke, dust and stones keep theirs")]
     color: Option<[f32; 3]>,
-    /// How large, 1 = as it is
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "How large, 1 = as it is")]
     size: f32,
-    /// How strong: number of particles, brightness, pressure. 1 = as it is
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "How strong: number of particles, brightness, pressure. 1 = as it is")]
     power: f32,
-    /// Another number, another one of the same kind. 0 = like the original
-    #[arg(long, default_value_t = 0)]
+    #[arg(long, default_value_t = 0, help = "Another number, another one of the same kind. 0 = like the original")]
     seed: u32,
 }
 fn color(s: &str) -> Result<[f32; 3], String> {
@@ -57,7 +51,6 @@ impl Wish {
     fn style(&self) -> Restyle {
         Restyle { color: self.color, size: self.size, power: self.power, seed: self.seed }
     }
-    /// So stünde es auf der Kommandozeile, ohne was nicht geändert wurde
     fn words(&self) -> String {
         let mut t = String::new();
         if let Some([r, g, b]) = self.color {
@@ -100,7 +93,6 @@ fn own(packs: &Packages) -> Vec<Own> {
     };
     packs.list("effects", "toml").into_iter().filter_map(read).collect()
 }
-/// Erste Zeile der Datei, wenn sie ein Kommentar ist
 fn about(text: &str) -> &str {
     text.lines().next().and_then(|l| l.strip_prefix('#')).unwrap_or("").trim()
 }
@@ -121,7 +113,6 @@ fn list(packs: &Packages, word: &str) -> Result<Value> {
         let d: EffectDesc = toml::from_str(t).with_context(|| format!("the engine's effects/{n}.toml"))?;
         hits.insert(n.to_string(), facts(t, &d));
     }
-    // Was das Spiel unter demselben Namen hat, geht vor
     for o in own(packs).into_iter().filter(|o| fits(&o.name, &o.text)) {
         let mut v = match toml::from_str(&o.text) {
             Ok(d) => facts(&o.text, &d),
@@ -158,7 +149,6 @@ fn create(packs: &Packages, name: &str, like: &str, w: &Wish, sound: Option<&str
         new = format!("{}\n[sound]\nname = {}\n", new.trim_end(), toml::Value::from(s));
         d = toml::from_str(&new)?;
     }
-    // Kinder aus dem Spiel gehören dazu, was darin sonst noch falsch ist, nicht
     let mut l = Library::plain();
     for e in d.emitter.iter().map(|e| &e.child).filter(|c| !c.is_empty()) {
         if let Some(Own { name, text, .. }) = own.iter().find(|o| o.name == *e) {

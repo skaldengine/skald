@@ -1,4 +1,3 @@
-//! Einer Suchtabelle folgen: den Weg voraussagen, im Takt suchen, springen, wenn es woanders deutlich besser passt.
 use super::{
     AHEAD, HIPS, Table, WIDTH,
     features::{Row, body, write_path},
@@ -8,9 +7,7 @@ use glam::Vec3;
 use skald_asset::motion::{BonePose, Spot};
 use std::sync::Arc;
 
-/// Weiterspielen ist so viel billiger als ein Sprung
 const STAY: f32 = 0.88;
-/// Unter diesem Unterschied lohnt kein Sprung
 const LEAST: f32 = 0.35;
 
 #[derive(Clone)]
@@ -24,20 +21,14 @@ pub struct Follow {
     face: f32,
     cut: Option<f32>,
     cost: f32,
-    /// Vorausgesagter Weg der letzten Suche
     path: [Spot; 3],
-    /// Zeit in der Aufnahme im letzten Bild
     was: f32,
-    /// Erlaubte Gruppen von Aufnahmen
     groups: u32,
-    /// Haltung, aus der sie kommt, bis zur ersten Suche
     from: Option<Row>,
-    /// Letzte Anfrage, zum Erklären
     asked: Row,
 }
 impl Follow {
     pub fn new(table: Arc<Table>) -> Self {
-        // Anfangen, wo jemand still steht: ruhige Hüfte, kein Weg
         let still = |i: &usize| {
             let r = &table.rows[*i];
             let mut q = [0.0; WIDTH];
@@ -66,12 +57,10 @@ impl Follow {
             asked: [0.0; WIDTH],
         }
     }
-    /// Wo die Figur in einer Drittelsekunde, in zwei Dritteln, in einer Sekunde sein wird, von ihr aus gesehen
     fn predict(&self, d: &Drive) -> [Spot; 3] {
         let gap = d.want - d.vel;
         let ramp = (gap.length() / d.accel.max(0.5)).max(1e-3);
         AHEAD.map(|t| {
-            // Gleichmäßig beschleunigen, danach geradeaus
             let a = t.min(ramp);
             let run = d.vel * a + gap * (0.5 * a * a / ramp) + d.want * (t - a);
             let yaw = d.face * (1.0 - (-t * 7.0).exp());
@@ -87,8 +76,6 @@ impl Follow {
         (q[HIPS], q[HIPS + 2]) = (d.vel.x, d.vel.z);
         let mut q = t.normal(&q);
         let from = self.from.take();
-        // Die Füße stehen schon fertig in der Tabelle. Das Tempo ist das wirkliche: Ist die Figur längst schneller
-        // als ihre Aufnahme, soll sie nicht aus Trägheit dabei bleiben
         let pose = from.as_ref().unwrap_or(&t.rows[here]);
         q[..HIPS].copy_from_slice(&pose[..HIPS]);
         q[HIPS + 1] = pose[HIPS + 1];
@@ -104,13 +91,11 @@ impl Follow {
             self.cut = Some(t.desc.fade);
         }
     }
-    /// Tempo der Aufnahme an das der Figur angleichen, damit die Schritte zum Weg passen
     fn pace(&mut self, d: &Drive) {
         let c = &self.table.clips[self.clip];
         let own = c.travel(self.t, self.t + 0.25).pos.length() / 0.25;
         let go = d.vel.length();
         let [lo, hi] = self.table.desc.rate;
-        // `rate` steht in einer Datei, `clamp` beendet das Spiel bei vertauschten Grenzen
         let want = if own > 0.6 && go > 0.6 { (go / own).max(lo).min(hi) } else { 1.0 };
         let want = want * (1.0 + d.brisk);
         self.rate += (want - self.rate) * (1.0 - (-8.0 * d.dt).exp());
@@ -122,7 +107,6 @@ impl PoseSource for Follow {
         self.timer -= d.dt;
         let c = &self.table.clips[self.clip].take;
         let ended = !c.looped && self.t + d.dt * 2.0 >= c.len();
-        // Neue Befehle warten nicht auf den Takt
         let new = (d.want - self.want).length() > 1.0 || (d.face - self.face).abs() > 0.7;
         if self.timer <= 0.0 || ended || new || self.from.is_some() {
             (self.timer, self.want, self.face) = (self.table.desc.every, d.want, d.face);

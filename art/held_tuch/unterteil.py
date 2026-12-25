@@ -1,5 +1,3 @@
-"""Hose, Wollrock und Schurz"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -42,7 +40,6 @@ def hose():
 
 
 def rock():
-    """Wollrock unter den Beintaschen: rundum in tiefe Falten gelegt"""
     n, m = 300, 90
     u, v = np.meshgrid(np.arange(n) / n, np.linspace(0, 1, m), indexing="ij")
     u = u.ravel()
@@ -77,7 +74,6 @@ def rock():
 
 
 def schurz():
-    """Brokatbahn vorn"""
     n, m = 60, 150
     u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, m), indexing="ij")
     u = u.ravel()

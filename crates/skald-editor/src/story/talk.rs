@@ -1,5 +1,3 @@
-//! Ein Gespräch als Graph. Gelesen wird nachsichtig, Zeile für Zeile: Auch mit einem Fehler im Text bleibt das Bild
-//! stehen. Ob das Spiel den Text annimmt, sagt [`check`].
 use crate::{
     graph::{Edge, Graph, Node, Row},
     theme::{self, icons},
@@ -7,20 +5,16 @@ use crate::{
 use skald_core::story::Talk;
 use skald_edit::Project;
 
-/// So viele gesprochene Zeilen zeigt ein Kasten
 const SPOKEN: usize = 5;
 
-/// Knoten eines Gesprächs: Name und Text
 pub fn nodes(p: &Project, file: &str) -> Vec<(String, String)> {
     let all = p.list(file).into_iter().filter(|i| !i.key.is_empty());
     all.map(|i| (i.key, p.source(i.id).unwrap_or_default())).collect()
 }
-/// Nimmt das Spiel diesen Text an? `cast` leer: noch unbekannt, dann wird nicht geprüft
 pub fn check(name: &str, text: &str, cast: &[String]) -> Option<String> {
     let e = Talk::parse(name, text, cast).err().filter(|_| !cast.is_empty())?;
     Some(e.chain().skip(1).map(|c| c.to_string()).collect::<Vec<_>>().join(": ")).filter(|t| !t.is_empty())
 }
-/// Ein Sprung: aus welcher Zeile, wohin
 type Way = (Option<usize>, String);
 
 pub fn graph(all: &[(String, String)]) -> Graph {
@@ -56,7 +50,6 @@ pub fn graph(all: &[(String, String)]) -> Graph {
 }
 fn scan(text: &str) -> (Vec<Row>, Vec<Way>) {
     let (mut rows, mut ways): (Vec<Row>, Vec<Way>) = (vec![], vec![]);
-    // Antwort oder Bedingung, unter der man gerade steht: Einrückung und Zeile
     let mut under: Vec<(usize, usize)> = vec![];
     let (mut spoken, mut more) = (0, 0);
     let mut last_spoken = 0;
@@ -129,9 +122,7 @@ fn scan(text: &str) -> (Vec<Row>, Vec<Way>) {
     }
     (rows, ways)
 }
-/// `…: -> knoten` in den Teil davor und das Ziel. Auch `-> knoten ->`, das zurückkommt
 fn jump(t: &str) -> (&str, Option<&str>) {
-    // In gesprochenem Text darf ein Pfeil vorkommen: Er zählt nur am Anfang, nach Antworten, Bedingungen und Befehlen
     let may = t.starts_with("->") || t.starts_with(['*', '+', '@', '-']) || condition(t);
     let Some(k) = t.find("->").filter(|_| may) else { return (t, None) };
     let to = t[k + 2..].trim().trim_end_matches("->").trim();
@@ -143,7 +134,6 @@ fn condition(t: &str) -> bool {
     let cases = ["random:", "cycle:", "sequence:", "else:"];
     (word("if ") || word("elif ")) && t.contains(':') || cases.iter().any(|c| word(c))
 }
-/// `{bedingung} Kurz | Lang #kennzeichen` → Bedingung und kurzer Text
 fn answer(t: &str) -> (String, String) {
     let t = t[1..].trim_start();
     let (cond, rest) = match t.strip_prefix('{').and_then(|r| r.split_once('}')) {
@@ -152,7 +142,6 @@ fn answer(t: &str) -> (String, String) {
     };
     (cond.into(), untagged(rest.split(" | ").next().unwrap_or(rest)).into())
 }
-/// Stimmung und Kennzeichen gehören zur Regie, gelesen wird der Satz
 fn speech(t: &str) -> String {
     let t = untagged(t);
     match t.split_once(": ") {
@@ -170,7 +159,6 @@ fn untagged(t: &str) -> &str {
     }
     t
 }
-/// Alle Sprünge auf `old` zeigen danach auf `new`, auch der Name des Knotens selbst
 pub fn rename(text: &str, old: &str, new: &str) -> String {
     let mut out = String::new();
     for l in text.split_inclusive('\n') {

@@ -1,5 +1,3 @@
-//! Gespräche im Netz: das Mikrofon des Spielers hier und die Stimmen der anderen. Was hereinkommt und hinausgeht,
-//! liegt in `Others::calls`, verschickt wird es von `net`.
 use super::{
     Audio,
     bus::plain,
@@ -10,38 +8,23 @@ use glam::Vec3;
 use skald_sound::talk::{Caller, Live, Mic, PAUSE, Packer, level};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Leiser ist kein Wort (-48 dB)
 const FAINT: f32 = 0.004;
-/// So lange darf jemand Luft holen, ohne dass es ein neuer Satz ist (s)
 const BREATH: f32 = 0.6;
-/// So lange bleibt das Gerät danach noch belegt, ohne aufzunehmen: Es aufzumachen dauert, und dann fehlte jedes Mal das
-/// erste Wort
 const OPEN: f32 = 20.0;
-/// So lange gilt ohne einen neuen Schritt des Spiels, dass er reden will
 const STALE: f32 = 0.25;
-/// So lange nach einem verlorenen Mikrofon der nächste Versuch, danach jedes Mal doppelt so lange, höchstens das Letzte
 const RETRY: [f32; 2] = [2.0, 60.0];
-/// So lange nach dem letzten Wort ist eine Stimme vergessen
 const GONE: f32 = 3.0;
-/// Name in `sound.toml`: `[sound.players]` stellt ein, wie alle Mitspieler klingen
 const NAME: &str = "players";
-/// Hier ist an einer Figur der Mund
 const MOUTH: Vec3 = Vec3::new(0.0, 1.6, 0.0);
 
 pub(super) struct Talk {
-    /// `off`, `auto` oder ein Gerät
     name: String,
     mic: Option<Mic>,
-    /// Sekunden, bis ein verlorenes wieder aufgemacht wird, und wie lange das beim letzten Mal war
     again: (f32, f32),
-    /// Bits je Sekunde, für die er gemacht ist
     packer: Option<(i32, Packer)>,
-    /// Nummer des nächsten Stücks
     n: u16,
-    /// Sekunden seit dem letzten Wort, und seit er nicht mehr reden will
     still: f32,
     idle: f32,
-    /// Je Platz seine Stimme und die Sekunden, seit etwas kam
     people: BTreeMap<usize, (Caller, f32)>,
 }
 impl Default for Talk {
@@ -54,14 +37,11 @@ impl Talk {
     pub fn line(&mut self, seat: usize) -> Option<Live> {
         self.people.get_mut(&seat).map(|p| p.0.line())
     }
-    /// Darf das Mikrofon in diesem Bild aufnehmen? Nur, wenn der Spieler eines gewählt hat und gerade reden will, in
-    /// einem Spiel mit `[voice]`, das verbunden ist und läuft. Sonst sagt `net` nichts davon. Zurück kommt die Datenrate
     fn may(&self, c: &mut Calls, dt: f32) -> Option<i32> {
         c.able = self.name != "off";
         c.since += dt;
         c.talk.filter(|_| c.able && c.since <= STALE + dt)
     }
-    /// Vom Mikrofon holen, was der Spieler sagt
     fn listen(&mut self, w: &mut World, dt: f32) {
         let c = &mut w.others.calls;
         self.again.0 -= dt;
@@ -110,7 +90,6 @@ impl Talk {
     }
 }
 impl Audio {
-    /// Mikrofon des Spielers: `off`, `auto` oder ein Name aus [`super::microphones`]. Es nimmt nur auf, während er redet
     pub fn microphone(&mut self, name: &str) {
         if self.talk.name != name {
             (self.talk.name, self.talk.mic, self.talk.again) = (name.into(), None, (0.0, 0.0));
@@ -143,7 +122,6 @@ impl Audio {
             self.stop(&Owner::Caller(k), 0.1);
         }
     }
-    /// Wo die Stimme herkommt
     fn give_voice(&mut self, c: &Call, w: &World) {
         let (owner, on) = (Owner::Caller(c.seat), c.from.filter(|id| w.get(*id).is_some()));
         let how = Ring { on, pos: on.map(|_| MOUTH), range: Some(c.range), priority: Some(90.0), ..Default::default() };
@@ -153,7 +131,6 @@ impl Audio {
         }
         let mut i = self.build(owner, NAME, Clip::Live(c.seat), &how, w);
         (i.level, i.goal, i.looped) = (1.0, 1.0, true);
-        // Schneller spielen hieße, dass der Vorrat ausgeht
         i.rule = Arc::new(super::book::SoundRule { doppler: 0.0, ..(*i.rule).clone() });
         self.items.push(i);
     }
@@ -172,7 +149,6 @@ mod tests {
         assert!(t.may(&mut c, 0.02).is_none(), "nobody wants to talk");
         (c.talk, c.since) = (Some(24_000), 0.0);
         assert!(t.may(&mut c, 0.02).is_some());
-        // Das Spiel hält an, während die Taste gedrückt ist
         assert!((0..60).filter(|_| t.may(&mut c, 0.02).is_some()).count() < 16);
     }
     #[test]
@@ -192,7 +168,6 @@ mod tests {
         }
         assert!(loud > 0.05, "{loud}");
         assert_eq!(a.items.len(), 1);
-        // Er schweigt: Bald ist von ihm nichts mehr übrig
         for _ in 0..200 {
             a.update(&mut w);
             a.record(0.02);

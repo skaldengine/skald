@@ -1,14 +1,11 @@
-//! Änderungen ins laufende Spiel bringen: Shader, Materialien, Klänge, Modelle, Texturen.
 use super::{Dev, cook::Cooked, files::Kind};
 use crate::session::Session;
 use anyhow::Result;
 use std::{collections::BTreeSet, sync::Arc};
 
-/// Was beim Einspielen herauskam
 #[derive(Default)]
 struct Outcome {
     errors: Vec<String>,
-    /// Die Welt muss neu aufgebaut werden
     world: bool,
 }
 impl Outcome {
@@ -20,7 +17,6 @@ impl Outcome {
 }
 
 impl Dev {
-    /// Rückgabe: Fehler, bei denen der alte Stand weiterläuft
     pub(super) fn install(&mut self, s: &mut Session, kinds: &BTreeSet<Kind>, cooked: Vec<Cooked>) -> Vec<String> {
         let mut o = Outcome::default();
         for k in kinds {
@@ -29,7 +25,6 @@ impl Dev {
         if !cooked.is_empty() {
             self.install_art(s, cooked, &mut o);
         }
-        // Skript stand mit Fehler: neue Animationen können ihn behoben haben
         o.world |= kinds.contains(&Kind::Anims) && s.error.is_some();
         if o.world {
             s.e.a.shelf.refresh();
@@ -39,10 +34,8 @@ impl Dev {
             }
             o.check(r);
         }
-        // Ein Shader, der seit dem Start kaputt ist, bleibt gemeldet, was immer sich sonst ändert
         let broken = s.e.r.res.own.shelf.sound().is_err();
         if broken || kinds.contains(&Kind::Shader) || kinds.contains(&Kind::Materials) {
-            // Erst jetzt: Oft ändern sich beide zusammen
             o.check(s.e.r.res.misfit());
         }
         o.errors
@@ -62,7 +55,6 @@ impl Dev {
                 }
                 o.check(s.e.a.speech().and_then(|l| s.e.game.world.borrow_mut().revoice(l)));
             }
-            // Wird die Welt ohnehin neu gebaut, ist die Simulation schon dabei
             Kind::Sim if o.world => {}
             Kind::Sim => o.check(self.sim(s)),
             Kind::Fabrics => (o.world, self.remade) = (true, true),
@@ -71,11 +63,9 @@ impl Dev {
     }
     fn install_art(&mut self, s: &mut Session, cooked: Vec<Cooked>, o: &mut Outcome) {
         let mut skinned = false;
-        // Die Straße führt der Editor selbst nach
         let road = s.e.game.world.borrow().scene.road.clone();
         for c in cooked {
             match c {
-                // Gehört zu einer anderen Szene, die gerade nicht geladen ist
                 Cooked::Set(n, Ok(_)) if s.e.r.res.partial && !s.e.r.res.sets.contains_key(&n) => {}
                 Cooked::Model(n, Ok(m)) if s.e.r.res.partial && !s.e.r.res.mesh_ids.contains_key(&n) => {
                     self.remade |= n != road;
@@ -102,7 +92,6 @@ impl Dev {
             }
         }
         if skinned {
-            // Verformbare Kopien gehören zum alten Netz
             s.e.gpu.wait_idle();
             s.e.slots = Default::default();
             s.e.r.res.drop_skinned();
@@ -112,7 +101,6 @@ impl Dev {
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;
         if let Err(e) = s.e.use_materials(&m) {
-            // Die alten können zu einem neuen Shader nicht mehr passen, zu beheben ist der erste Fehler
             let _ = s.e.use_materials(&self.mats);
             return Err(e);
         }

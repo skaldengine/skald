@@ -1,5 +1,3 @@
-//! Eine Textdatei von Godot mit allem, worauf sie zeigt: andere Dateien (`ext_resource`) und Dinge darin
-//! (`sub_resource`).
 use super::{
     Project,
     text::{Part, Value, parse},
@@ -15,16 +13,12 @@ use std::{
 pub struct File {
     pub path: PathBuf,
     pub parts: Vec<Part>,
-    /// Nummer → Datei. `None`: Sie liegt nicht im Projekt
     pub ext: HashMap<String, Option<PathBuf>>,
-    /// Nummer → Stelle in `parts`
     sub: HashMap<String, usize>,
 }
-/// Ein Ding in einer Datei
 pub struct Of {
     pub file: Rc<File>,
     pub part: usize,
-    /// Woran man es wiedererkennt
     pub key: (PathBuf, usize),
 }
 impl File {
@@ -53,18 +47,14 @@ impl File {
         }
         Ok(Self { path: path.into(), parts, ext, sub })
     }
-    /// Aus Godot 3?
     pub fn old(&self) -> bool {
         let format = self.parts.first().and_then(|p| p.head.get("format")).and_then(Value::number);
         format.is_some_and(|x| x < 3.0)
     }
-    /// Welche Art von Ding ein Abschnitt beschreibt
     pub fn kind(&self, part: usize) -> &str {
         let p = &self.parts[part];
-        // Eine Datei mit nur einem Ding sagt es in ihrer ersten Zeile
         if p.tag == "resource" { self.parts[0].name("type") } else { p.name("type") }
     }
-    /// Name eines Dings: seine Nummer, oder der Name der Datei, wenn es darin allein steht
     pub fn name_of(&self, p: &Part) -> String {
         match p.name("id") {
             "" => self.path.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
@@ -79,7 +69,6 @@ impl File {
     }
 }
 impl Project {
-    /// Eine Textdatei, nur einmal gelesen
     pub fn file(&mut self, p: &Path) -> Option<Rc<File>> {
         if let Some(f) = self.files.get(p) {
             return f.clone();
@@ -94,7 +83,6 @@ impl Project {
         self.files.insert(p.into(), new.clone());
         new
     }
-    /// Das Ding hinter einem Verweis, in derselben oder in einer eigenen Textdatei
     pub fn of(&mut self, f: &Rc<File>, v: &Value) -> Option<Of> {
         let (outside, id) = v.link()?;
         let (file, part) = if outside {
@@ -108,7 +96,6 @@ impl Project {
         let key = (file.path.clone(), part);
         Some(Of { file, part, key })
     }
-    /// Der Weg hinter einem Verweis auf eine eigene Datei
     pub fn way(f: &File, v: &Value) -> Option<PathBuf> {
         v.link().filter(|l| l.0).and_then(|l| f.ext.get(&l.1)?.clone())
     }

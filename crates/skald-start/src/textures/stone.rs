@@ -1,4 +1,3 @@
-//! Fels und behauener Stein.
 use glam::Vec3;
 use skald_asset::make::{Surface, Texel, Tile, mix, st};
 
@@ -6,7 +5,6 @@ pub fn rock() -> Surface {
     let v = Vec3::new;
     let t = Tile(5);
     Surface::new(1024, 4.0, 0.22, |p| {
-        // Bruchstufen: gequetschte, verzerrte Zellen, Risse nur hier und da
         let q = t.warp(t.warp(p, 3, 0.10, 0), 11, 0.025, 4);
         let (a, b, id) = t.cells(q, 6, 1);
         let (c, d, id2) = t.cells(q, 17, 2);
@@ -22,7 +20,6 @@ pub fn rock() -> Surface {
 }
 pub fn stone() -> Surface {
     let v = Vec3::new;
-    // Behauener Stein: körnig, mit Meißelspuren, Löchern und Flechten
     let t = Tile(7);
     Surface::new(1024, 1.2, 0.016, |p| {
         let (grain, _, id) = t.cells(p, 170, 1);

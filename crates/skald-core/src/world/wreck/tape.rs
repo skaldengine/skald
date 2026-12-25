@@ -1,13 +1,10 @@
-//! Trümmer von außen: was das Band von ihnen aufnimmt und wieder hinstellt, und Bilder zwischen zwei Schritten.
 use super::{Bind, Chip, Lump, NONE, Wreck, debris::FADE, hurt_of, levels};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::{ColliderHandle, RigidBodyHandle};
 use skald_asset::shatter::Shards;
 use std::sync::Arc;
 
-/// Lage eines Klumpens
 pub type Lie = (Vec3, Quat);
-/// Ein Klumpen, der sich im letzten Schritt bewegt hat: seine Nummer, wo er ist und wo er war
 #[derive(Clone, Copy)]
 pub struct Block {
     pub nr: u32,
@@ -16,22 +13,18 @@ pub struct Block {
 }
 
 impl Wreck {
-    /// Klumpen, zu dem jedes Stück gehört. `u32::MAX`: Es ist fort
     pub fn parts(&self) -> impl ExactSizeIterator<Item = u32> {
         self.chips.iter().map(|c| c.lump)
     }
-    /// Bindungen, die klaffen, und wie weit
     pub fn open(&self) -> impl Iterator<Item = (u32, u8)> + Clone {
         levels(self.bonds.iter().map(|b| (b.of, b.hurt)))
     }
     pub fn lumps(&self) -> usize {
         self.clumps.len()
     }
-    /// Alle Klumpen, `None` für aufgelöste. Dazu, vor wie vielen Sekunden einer zu verschwinden begann
     pub fn lies(&self) -> impl Iterator<Item = Option<(Lie, Option<f32>)>> {
         self.clumps.iter().map(|l| (!l.dead).then(|| (l.at, (l.fade > 0.0).then_some(l.fade * FADE))))
     }
-    /// Trümmer, wie sie einmal lagen, nur zum Zeichnen. `lies` wie oben, `was` das Bild davor
     pub fn once(
         shards: &Arc<Shards>,
         model: &str,
@@ -73,7 +66,6 @@ impl Wreck {
         let (truss, fall) = Default::default();
         Self { shards, model, scale, chips, bonds, clumps, kind, busy, slick, lift, creaked, truss, fall }
     }
-    /// Klumpen, die gerade unterwegs sind
     pub fn moving(&self) -> impl Iterator<Item = Block> {
         let on = (0u32..).zip(&self.clumps).filter(|(_, l)| !l.dead && l.at != l.prev);
         on.map(|(nr, l)| Block { nr, at: l.at, prev: l.prev })

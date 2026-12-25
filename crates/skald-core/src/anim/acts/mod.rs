@@ -1,6 +1,3 @@
-//! Einzelne Bewegungen aussuchen: Zu „ausweichen", „getroffen" oder „hinüberklettern" gibt es mehrere Aufnahmen. Gespielt
-//! wird die, die am besten zu Weg, Stoß, Höhe und zur jetzigen Haltung passt. Die Bewegungssuche fürs Gehen macht
-//! `motion/matching`, hier geht es um alles, was einen Anfang und ein Ende hat.
 mod beat;
 mod choose;
 mod now;
@@ -22,20 +19,14 @@ use glam::Vec3;
 use serde::Deserialize;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Kostet auch die beste mehr, passt keine: Dann ist besser, was die Engine selbst rechnet
 pub const FITS: f32 = 12.0;
 
-/// `[act.<name>]` in einer Figurendatei
 #[derive(Clone, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct ActDesc {
-    /// Namen aus `anims/`, `*` steht für beliebig viele Zeichen. Leer: alle, in deren Namen dieser vorkommt
     pub clips: Vec<String>,
-    /// Jede Aufnahme gibt es auch mit vertauschten Seiten
     pub mirror: bool,
-    /// Um so viel Grad dreht sich die Figur, wenn es keine Aufnahme für genau diese Richtung gibt
     pub swing: f32,
-    /// Sekunden, in denen sie von der alten Bewegung in die neue kommt
     pub fade: f32,
 }
 impl Default for ActDesc {
@@ -43,11 +34,9 @@ impl Default for ActDesc {
         Self { clips: vec![], mirror: false, swing: 30.0, fade: 0.12 }
     }
 }
-/// Alles, was eine Figur auf mehrere Arten kann
 #[derive(Clone, Debug, Default)]
 pub struct Acts(BTreeMap<String, (ActDesc, Vec<String>)>);
 
-/// Kommt `name` Wort für Wort in `clip` vor? Ziffern am Ende eines Worts zählen nicht: „hit" passt zu `heavy_hit2_l`
 fn says(clip: &str, name: &str) -> bool {
     let words = |s: &str| -> Vec<String> {
         s.to_lowercase()
@@ -59,7 +48,6 @@ fn says(clip: &str, name: &str) -> bool {
     let (all, own) = (words(clip), words(name));
     !own.is_empty() && all.windows(own.len()).any(|w| w == own)
 }
-/// Dieselbe Aufnahme mit vertauschten Seiten
 fn mirrored(c: &Clip, name: String) -> Clip {
     let bones = c.bones.clone().map(|mut b| {
         let other = Arc::new(b.skel.mirror());
@@ -73,7 +61,6 @@ fn mirrored(c: &Clip, name: String) -> Clip {
 }
 
 impl Acts {
-    /// Auflösen, was die Figurendatei nennt. Gespiegelte Aufnahmen kommen unter eigenem Namen zu den anderen
     pub fn load(all: &BTreeMap<String, ActDesc>, clips: &mut ClipSet, human: bool) -> Result<Self> {
         let mut out = BTreeMap::new();
         for (name, d) in all {
@@ -105,21 +92,17 @@ impl Acts {
                 found.sort();
                 found.dedup();
             }
-            // Jetzt ansehen, sonst stockt das erste Ausweichen
             found.iter().for_each(|n| drop(clips.0[n].shape(human)));
             out.insert(name.clone(), (d.clone(), found));
         }
         Ok(Self(out))
     }
-    /// Steht das in der Figurendatei? Nur dann spielt die Engine es von selbst
     pub fn has(&self, name: &str) -> bool {
         self.0.contains_key(name)
     }
-    /// Gehört diese Animation dazu?
     pub fn holds(&self, name: &str, clip: &str) -> bool {
         self.0.get(name).is_some_and(|a| a.1.iter().any(|c| c == clip))
     }
-    /// Woraus zu wählen ist. Ohne Eintrag in der Datei: alles, was so heißt
     pub fn pool(&self, clips: &ClipSet, name: &str) -> (ActDesc, Vec<Arc<Clip>>) {
         match self.0.get(name) {
             Some((d, all)) => (d.clone(), all.iter().filter_map(|n| clips.0.get(n).cloned()).collect()),

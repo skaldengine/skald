@@ -1,4 +1,3 @@
-//! Pflanzen eines Rechtecks ausrechnen.
 use super::{Flora, Kind};
 use crate::{
     land::Land,
@@ -9,43 +8,32 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plant {
-    /// Bleibt für immer dieselbe: Art und Platz im Raster
     pub id: u64,
     pub kind: u16,
-    /// Welches ihrer Modelle
     pub model: u16,
     pub pos: Vec3,
     pub yaw: f32,
     pub scale: f32,
-    /// Breite im Verhältnis zur Höhe
     pub girth: f32,
-    /// 0 bis 1: wo sie zwischen den Farben ihrer Art liegt
     pub hue: f32,
-    /// Wohin sie sich neigt, als x und z ihrer Senkrechten
     pub lean: Vec2,
 }
 impl Plant {
-    /// Größe in ihren eigenen Richtungen
     pub fn size(&self) -> Vec3 {
         Vec3::new(self.girth, 1.0, self.girth) * self.scale
     }
 }
-/// Ein Platz, an dem etwas stehen könnte
 #[derive(Clone, Copy)]
 struct Spot {
     p: Vec2,
     dice: u32,
     rank: u32,
     scale: f32,
-    /// Boden der Höhle, in der er liegt
     den: Option<f32>,
 }
-/// Gleich weit in beide Richtungen, passt in 27 Bit
 const HALF: i32 = 1 << 26;
-/// Damit fallen die Würfel für das Aussehen anders als die für den Platz
 const LOOKS: u32 = 0x5BD1_E995;
 
-/// Die dritte Zahl für das Aussehen, nach Modell und Drehung: ihre Größe. Die steht schon fest, wenn sie Platz sucht
 fn third(dice: u32) -> f32 {
     let mut h = dice ^ LOOKS;
     (next(&mut h), next(&mut h), next(&mut h)).2
@@ -56,11 +44,9 @@ pub fn id(kind: usize, i: i32, j: i32) -> u64 {
 }
 
 impl Flora {
-    /// Alles in `lo`..`hi`. `far`: nur Arten, die man von so weit noch sieht
     pub fn plants(&self, land: &Land, lo: Vec2, hi: Vec2, far: f32, cut: &HashSet<u64>) -> Vec<Plant> {
         self.some(land, lo, hi, &|k| k.desc.far >= far, cut)
     }
-    /// Alles in `lo`..`hi` von diesen Arten
     pub fn some(
         &self,
         land: &Land,
@@ -81,7 +67,6 @@ impl Flora {
         }
         out
     }
-    /// Eine Pflanze nach ihrer Nummer
     pub fn plant(&self, land: &Land, id: u64) -> Option<Plant> {
         let k = (id >> 56) as usize;
         let step = self.kinds.get(k)?.desc.spacing;
@@ -101,10 +86,8 @@ impl Flora {
         let g = if s.den.is_some() { Vec2::ZERO } else { land.setting().slope(s.p) * d.align };
         let tilt = Vec2::from_angle(dice() * std::f32::consts::TAU) * (d.tilt.to_radians().sin() * dice());
         let lean = (-g / (1.0 + g.length_squared()).sqrt() + tilt).clamp_length_max(0.95);
-        // Im Wald drängen sich die Kronen, am Rand und auf der Wiese wachsen sie in die Breite
         let free = if d.far >= super::TREE { 1.0 - smooth(0.25, 0.7, land.canopy(s.p)) } else { 0.0 };
         let girth = (d.girth[0] + (d.girth[1] - d.girth[0]) * dice()) * (1.0 + d.spread * free);
-        // Gruppen sind ähnlich gefärbt
         let hue = dice() * 0.5 + self.kinds[k].grove(s.p, 0xC01) * 0.5;
         let y = s.den.unwrap_or_else(|| land.height(s.p, land.desc.cell, crate::Use::Walk)) - d.sink * scale;
         Plant {
@@ -119,12 +102,10 @@ impl Flora {
             lean,
         }
     }
-    /// Überlebende Plätze einer Art in einem Rechteck
     fn kind(&self, land: &Land, k: usize, lo: Vec2, hi: Vec2) -> Vec<Spot> {
         let kind = &self.kinds[k];
         let step = kind.desc.spacing;
         let (a, b) = ((lo / step).floor().as_ivec2() - 1, (hi / step).floor().as_ivec2() + 1);
-        // Um welche Eltern herum, und wovon hält sie Abstand?
         let grow = |far: f32| (lo - step - far, hi + step + far);
         let parents = kind.of.map(|o| {
             let far = kind.desc.within[1] * self.kinds[o].desc.scale[1];
@@ -146,7 +127,6 @@ impl Flora {
                 if want >= kind.share || kind.area.place(p) * kind.mask.place(p) <= 0.0 {
                     return None;
                 }
-                // Um ihre Eltern drängen sie sich, weiter weg werden sie weniger und kleiner
                 let mut close = 1.0;
                 if let Some(o) = &parents {
                     let (d, [from, to]) = (o.nearest(p), kind.desc.within);
@@ -159,7 +139,6 @@ impl Flora {
                     return None;
                 }
                 let mut facts = land.quick(p);
-                // Vor dem Eingang fällt der Hang ab: Dort hinge der Boden der Höhle in der Luft
                 let den = kind.desc.inside.then(|| land.den(p)).flatten().filter(|y| *y < facts.height + 0.3);
                 if let Some(floor) = den {
                     (facts.height, facts.slope, facts.light) = (floor, 0.0, facts.light * 0.3);
@@ -178,7 +157,6 @@ impl Flora {
                 })
             })
             .collect();
-        // Stehen zwei zu dicht, weicht die mit der kleineren Zahl. Das hängt nur von den Nachbarn ab
         let gap = step * kind.close();
         let mut out = vec![];
         for (q, s) in all.iter().enumerate() {
@@ -200,7 +178,6 @@ impl Flora {
         out
     }
 }
-/// Schnell der nächste von vielen Plätzen, bis zu einer Weite
 struct Near {
     cells: HashMap<(i32, i32), Vec<Vec2>>,
     size: f32,

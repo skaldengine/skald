@@ -1,16 +1,12 @@
--- Was Fahrzeugen geschieht und was sie anrichten: Schüsse, Explosionen, Unfälle, Überfahren, Wrack und Rückkehr.
--- Entschieden wird nur, wo `shooter.decides` gilt. Alle anderen zeigen, was der Server sagt.
 return function(R, shooter)
     local WRECK = { 0.05, 0.045, 0.04, 0.85 }
 
-    -- Zu welcher Mannschaft es gerade gehört: die von irgendwem darin
     function R.crew(r)
         for _, s in r.seats do
             return s
         end
         return nil
     end
-    -- Verkohlt oder wieder in seinen Farben
     local function burn(r, on)
         if on == (r.colors ~= nil) then return end
         if on then
@@ -28,7 +24,6 @@ return function(R, shooter)
         end
         r.colors = nil
     end
-    -- Rauch am Motor, wenn es schlecht steht, und Feuer am Wrack
     local function look(r)
         if shooter.quiet then return end
         local want = if r.wreck > 0
@@ -45,7 +40,6 @@ return function(R, shooter)
         end
         burn(r, r.wreck > 0)
     end
-    -- Wieder heil dort, wo es am Anfang stand
     function R.home(r)
         for _, s in table.clone(r.seats) do
             R.leave(s, 0)
@@ -85,7 +79,6 @@ return function(R, shooter)
         end
         if not r.e.alive or r.wreck > 0 or n <= 0 then return end
         if not shooter.decides then
-            -- Der Treffer ist zu sehen, bevor der Server davon weiß
             if by then emit("ride_hurt", { ride = r, by = by, amount = n, weapon = weapon }) end
             return
         end
@@ -101,7 +94,6 @@ return function(R, shooter)
         emit("ride_hurt", { ride = r, by = by, amount = n, weapon = weapon })
         if r.hp <= 0 and r.e.alive then wreck(r) end
     end
-    -- Eine Kugel mit `n` Schaden trifft das Blech. Gibt zurück, wen sie dahinter noch erreicht
     function R.struck(r, s, h, dir, n, weapon)
         R.hurt(r, n * r.d.takes, s, weapon)
         if r.d.cover >= 1 or not R.crew(r) then return nil end
@@ -117,7 +109,6 @@ return function(R, shooter)
     end
     function R.blast(pos, b, by, weapon)
         for _, r in table.clone(R.list) do
-            -- Ein Spiel darf ein Wrack wegräumen, während noch andere davon hochgehen
             if not r.e.alive then continue end
             local way = r.e.pos + UP * 0.6 - pos
             local len, half = vector.magnitude(way), r.car.size.x * 0.5
@@ -127,7 +118,6 @@ return function(R, shooter)
             R.hurt(r, b.damage * lerp(1, b.edge or 0, d / b.radius) * r.d.blasts, by, weapon)
         end
     end
-    -- Wen es umfährt. Es zählt nur das Tempo des Fahrzeugs auf ihn zu, nicht das eigene
     on("bump", function(ev)
         local r = shooter.decides and R.of(ev.by)
         local t = r and shooter.of(ev.who)
@@ -144,10 +134,8 @@ return function(R, shooter)
         if r then R.hurt(r, (ev.speed - 3) * r.d.crash) end
     end)
 
-    -- Einmal je Schritt
     function R.fate(r, dt)
         if not shooter.decides then
-            -- Beim ersten Bild kennt die Leitung das Ding vielleicht noch nicht
             r.shared = r.shared or (pcall(function() return r.e.net.hp end))
             if not r.shared then return end
             local f = r.e.net
@@ -163,14 +151,12 @@ return function(R, shooter)
         local left = R.crew(r) == nil and dist(r.e.pos, r.home.pos) > 3
         r.idle = if left and r.wreck <= 0 then r.idle + dt else 0
         if r.wreck > 0 then r.wreck = math.max(r.wreck - dt, 0.01) end
-        -- Auf dem Dach: nach einer Weile dreht es sich um
         r.tipped = if r.car.up.y < 0.35 and r.wreck <= 0 then r.tipped + dt else 0
         if r.tipped > 2.5 then
             r.tipped = 0
             r.car:place(r.e.pos + UP * 0.7, r.e.yaw)
         end
         if r.wreck == 0.01 or r.idle >= r.d.back then
-            -- Nicht auf jemanden drauf
             local free = true
             for _, s in shooter.list do
                 free = free and (s:dead() or dist(s.e.pos, r.home.pos) > 3)

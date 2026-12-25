@@ -1,4 +1,3 @@
-//! DDS: Kopf mit alter Kennung (`DXT5`, `ATI2`, Masken) oder mit neuer Nummer (`DX10`), danach die Stufen.
 use super::blocks::{BGRA, BGRX, Code, GREY, RGBA, TWO};
 use super::{size, word};
 use anyhow::{Result, bail, ensure};
@@ -15,7 +14,6 @@ pub fn read(b: &[u8]) -> Result<RgbaImage> {
         if word(b, 80)? & 4 != 0 && four == b"DX10" { (new(word(b, 128)?)?, 148) } else { (old(b)?, 128) };
     code.unpack(w, h, b.get(start..).unwrap_or_default())
 }
-/// Nummer aus der Liste der Formate von DirectX
 fn new(n: u32) -> Result<Code> {
     Ok(match n {
         27..=29 => RGBA,
@@ -54,7 +52,6 @@ fn old(b: &[u8]) -> Result<Code> {
     let odd = "its DDS pixels are packed in an unusual way. Save it as PNG";
     ensure!(matches!(bits, 8 | 16 | 24 | 32), odd);
     let step = bits as usize / 8;
-    // Eine Maske gilt, wenn sie genau ein Byte des Bildpunkts trifft
     let byte = |at: usize| -> Result<Option<usize>> {
         let m = word(b, at)?;
         let i = (0..step).find(|i| m == 0xFFu32 << (8 * i));
@@ -64,7 +61,6 @@ fn old(b: &[u8]) -> Result<Code> {
     let alpha = if flags & 1 != 0 { byte(104)? } else { None };
     let red = byte(92)?;
     ensure!(red.is_some(), odd);
-    // Helligkeit: Ein Byte steht für alle drei Farben
     let from = if flags & 0x2_0000 != 0 { [red, red, red, alpha] } else { [red, byte(96)?, byte(100)?, alpha] };
     ensure!(from[1].is_some(), odd);
     Ok(if step == 1 { GREY } else { Code::Plain(step, from) })

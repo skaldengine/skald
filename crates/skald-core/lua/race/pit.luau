@@ -1,14 +1,9 @@
--- Boxenstopps: Wer mit abgefahrenen oder falschen Reifen, leerem Tank oder einem Platten fährt, holt sich neue. Fahrer
--- des Computers entscheiden selbst, Menschen fahren in die Gasse und halten dort an, wo sie wollen.
 local P = { rules = nil }
 local OPTIONS = { change = 2.6, flow = 12, mend = 9, rain = "rain", must = 0, worn = 0.7 }
--- Je Auto: Stand, eigene Reifen für trockene Straße, Halte bis jetzt und woran die Mannschaft gerade arbeitet
 local all = {}
--- Dieselben der Reihe nach: Über ein Netz muss jeder Rechner sie gleich durchgehen
 local list = {}
 local track = nil
 
--- Was die Mannschaft am vorigen Rennen geändert hat, das vielleicht noch läuft
 local function clear()
     for _, e in list do
         local s = all[e]
@@ -44,19 +39,16 @@ local function wetness(c)
     for _, w in c.wheels do sum += w.wet end
     return sum / 4
 end
--- Diese Reifen passen zum Wetter. Dazwischen bleibt jeder bei denen, die er hat
 local function right_tyres(c, s)
     local wet, now = wetness(c), c.tyres[1]
     if wet > 0.45 then return P.rules.rain end
     if wet < 0.15 then return s.dry end
     return now
 end
--- Benzin je Meter, seit zuletzt getankt wurde
 local function thirst(c, s)
     local way = c.total - s.at
     return if way > 400 then math.max(s.full - c.fuel, 0) / way else 0
 end
--- Warum es Zeit für einen Halt ist, oder nil. `left`: Runden mit dieser
 local function reason(c, s, left)
     local worn, flat = 0, 0
     for _, w in c.wheels do worn, flat = math.max(worn, w.wear), math.max(flat, w.flat) end
@@ -69,7 +61,6 @@ local function reason(c, s, left)
     return nil
 end
 
--- Was beim nächsten Halt geschieht. Ein Spiel darf es für einen Menschen ändern: race.pit.order(e).fuel = 40
 function P.order(e)
     local s = all[e]
     if not s then return nil end
@@ -88,7 +79,6 @@ local function begin(c, s, left)
     if mend then time += 1.5 + c.damage * r.mend end
     s.work = { left = time, time = time, tyres = new, from = c.fuel, fuel = fuel, mend = mend }
 end
--- true: fertig
 local function serve(e, s, dt, left)
     local c = e.car
     if not s.work then begin(c, s, left) end
@@ -107,7 +97,6 @@ local function serve(e, s, dt, left)
     return true
 end
 
--- Ein Bild weiter. `laps`: so viele hat das Rennen, `racing`: Danach fährt niemand mehr hinein
 function P.step(dt, laps, racing)
     if not P.rules then return end
     for _, e in list do
@@ -116,7 +105,6 @@ function P.step(dt, laps, racing)
         local left = laps - math.max(c.lap, 1) + 1
         if c.driver then
             if s.human then
-                -- Der Computer übernimmt: Er braucht keinen Begrenzer und fährt gleich weiter
                 c.limiter, s.human, s.work = nil, nil, nil
                 if racing then c.held = false end
             end
@@ -141,21 +129,18 @@ function P.step(dt, laps, racing)
                 s.wait -= dt
                 if s.wait <= 0 then s.wait, s.why = 0.5, reason(c, s, left) end
             elseif not s.served and (s.work or math.abs(c.speed) < 0.5) then
-                -- Bis die Mannschaft fertig ist, steht der Wagen auf den Hebern
                 c.held = true
                 if serve(e, s, dt, left) then c.held, s.served, s.why = false, true, nil end
             end
         end
     end
 end
--- Für Anzeigen: { why, left, inside, stops }
 function P.see(e)
     local s = P.rules and all[e]
     if not s then return nil end
     return { why = s.why, left = s.work and s.work.left, inside = e.car.in_pit, stops = s.stops }
 end
 
--- Ein harter Schlag neben einem Rad schlitzt den Reifen auf
 on("crash", function(e)
     if not (P.rules and all[e.who] and e.who.alive) or e.speed < 9 then return end
     for i, w in e.who.car.wheels do

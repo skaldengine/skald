@@ -92,7 +92,7 @@ net.move(function(e, input, dt)
 end)
 net.on("flach_catch", function(_, _, at)
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = at,
         count = 40,
         spread = 2.2,

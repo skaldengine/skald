@@ -17,5 +17,4 @@ bytemuck.workspace = true
 draco-core.workspace = true
 ufbx.workspace = true
 [dev-dependencies]
-# Der Packer, nur um im Test etwas zum Auspacken zu haben
 draco-core = { workspace = true, features = ["encoder"] }

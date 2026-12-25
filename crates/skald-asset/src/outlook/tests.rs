@@ -5,7 +5,6 @@ fn plain(color: [f32; 3], emissive: f32) -> Arc<Skin> {
     let a = Layer { swatch, size: 1.0, uv: false, tint: [1.0; 3], rough: 1.0, metal: 1.0 };
     Arc::new(Skin { a, b: None, emissive: [emissive, emissive * 0.5, 0.0], glow_mask: 0.0 })
 }
-/// Würfel mit der Kante `size` als Rohnetz
 fn cube(size: f32) -> RawMesh {
     let mut m = RawMesh { materials: vec!["wall".into()], ..Default::default() };
     for k in 0..6 {
@@ -26,7 +25,6 @@ fn cube(size: f32) -> RawMesh {
     }
     m
 }
-/// Seine Dreiecke an einem Ort
 pub(super) fn block(at: Vec3, size: f32, thing: u32) -> Vec<Tri> {
     let t = Thing {
         model: 0,
@@ -49,11 +47,9 @@ fn a_hamlet_becomes_one_mesh_with_its_own_colours() {
     let (red, blue) = (plain([0.8, 0.1, 0.1], 0.0), plain([0.1, 0.1, 0.8], 4.0));
     let all = [
         thing(at(0.0, 8.0), Look::Bake(red.clone())),
-        // Steckt ganz im ersten
         thing(at(0.0, 3.0), Look::Bake(blue.clone())),
         thing(at(30.0, 6.0), Look::Bake(blue)),
         thing(at(60.0, 5.0), Look::Keep("leaf".into())),
-        // Viel zu klein, um von weitem zu zählen
         thing(at(45.0, 0.02), Look::Bake(red)),
         thing(at(80.0, 9.0), Look::Gone),
     ];
@@ -61,8 +57,6 @@ fn a_hamlet_becomes_one_mesh_with_its_own_colours() {
     let o = outlook("far", &[cube(1.0)], &[vec![false]], &all, &fine).unwrap();
     assert_eq!(o.mesh.materials, ["leaf", "far"]);
     let of = |m: u32| o.mesh.tri_material.iter().filter(|t| **t == m).count();
-    // Zwei Würfel ohne Boden, und einer, den niemand bemalt
-    // Beim Verschweißen darf eine Kante ein Dreieck mehr brauchen
     assert!(of(0) == 12 && (20..=22).contains(&of(1)), "{} {}", of(0), of(1));
     assert_eq!(o.glow, [4.0, 2.0, 0.0]);
     let shine = |x: f32| o.mesh.vertices.iter().filter(|v| (v.pos[0] - x).abs() < 5.0).map(|v| v.color[2]).max();
@@ -70,10 +64,8 @@ fn a_hamlet_becomes_one_mesh_with_its_own_colours() {
     let uv = |v: &Vertex| v.uv.iter().all(|u| (0.0..=1.0).contains(u));
     assert!(o.mesh.vertices.iter().filter(|v| v.pos[0] < 40.0).all(uv));
     assert!(o.sets[0].size[0].is_power_of_two() && o.sets[0].size == o.sets[2].size);
-    // Rot und Blau halten sich ungefähr die Waage, Grün fehlt
     let mean = o.sets[0].mean;
     assert!(mean[0] > mean[1] * 1.5 && mean[2] > mean[1] * 1.5, "{mean:?}");
-    // Und es lässt sich aufbereiten wie jedes andere Modell
     let m = o.mesh.cook(&[], &[]).unwrap();
     assert_eq!(m.info.materials, ["leaf", "far"]);
 }

@@ -1,12 +1,8 @@
-// Spuren hinter Teilchen: Jedes merkt sich seine letzten Orte, ein Band verbindet sie. Sind alle Plätze vergeben, geht
-// der älteste an das neueste Teilchen über.
 #pragma once
 #include "effect_draw.slang"
 #include "effect_types.slang"
 
-/// Platz der Spur + 1, 0 = keine
 uint trail_of(Part p) { return p.flags >> 16; }
-/// Ein neues Teilchen bekommt eine Spur
 void trace_from(inout Part p, uint i) {
     uint k;
     InterlockedAdd(pc.count->trail_next, 1, k);
@@ -17,7 +13,6 @@ void trace_from(inout Part p, uint i) {
     for (uint n = 0; n < TRAIL; n++) t->at[n] = float4(p.pos, pc.f->time);
     p.flags = p.flags & 0xffff | (k + 1) << 16;
 }
-/// Ein Bild weiter: In gleichen Abständen wird der Ort gemerkt
 void trace_on(inout Part p, FxKind* k, uint i) {
     uint nr = trail_of(p);
     if (nr == 0) return;
@@ -41,13 +36,12 @@ void trace_on(inout Part p, FxKind* k, uint i) {
 
 struct Band {
     float4 pos: SV_Position;
-    [[vk::location(0)]] float2 uv: UV; // quer von -1 bis 1, längs das Alter von 0 bis 1
+    [[vk::location(0)]] float2 uv: UV;
     [[vk::location(1)]] float w: W;
-    [[vk::location(2)]] nointerpolation float4 color: COLOR; // a = 0 leuchtet nur
+    [[vk::location(2)]] nointerpolation float4 color: COLOR;
     [[vk::location(3)]] nointerpolation float4 fog: FOG;
-    [[vk::location(4)]] nointerpolation float2 k: KIND; // Deckkraft, Weichheit
+    [[vk::location(4)]] nointerpolation float2 k: KIND;
 };
-/// Ort Nummer n hinter dem Teilchen, 0 ist es selbst
 float4 trail_at(FxTrail* t, Part p, uint n) {
     return n == 0 ? float4(p.pos, pc.f->time) : t->at[(t->head + TRAIL + 1 - n) % TRAIL];
 }
@@ -61,24 +55,20 @@ Band fx_trail_vs(uint vi: SV_VertexID) {
     uint nr = trail_of(p);
     if (nr == 0 || k->trail <= 0) return o;
     FxTrail* t = pc.world->trails + (nr - 1);
-    // Ein neues Teilchen hat den Platz in diesem Bild übernommen
     if (t->owner != i) return o;
     float2 e = Q[vi % 6];
     uint n = seg + (e.y > 0 ? 1 : 0);
     float4 a = trail_at(t, p, n), b = trail_at(t, p, max(n, 1) - 1), c = trail_at(t, p, min(n + 1, TRAIL - 1));
-    // Das Ende gleitet zwischen zwei gemerkten Orten nach, statt zu springen
     float end = f->time - k->trail;
     if (a.w < end) a = lerp(a, b, saturate((end - a.w) / max(b.w - a.w, 1e-4)));
     float old = saturate((f->time - a.w) / k->trail);
     float3 v = f->cam - a.xyz, dir = b.xyz - c.xyz;
     float d = length(v), life = p.age / p.life;
     float3 side = cross(dir, v);
-    // Steht es still, hat das Band keine Breite
     side = dot(side, side) < 1e-12 ? float3(0) : normalize(side);
     float px = 1 / (pixel_size(f) * max(d, .05));
     float size = p.size * size_over(k, life) * k->trail_width * lerp(1, .15, old);
     float4 col = half4_of(p.tint) * color_over(k, life);
-    // Dünner als ein Bildpunkt: durchsichtiger statt schmaler
     float thin = min(size * px * 2 / 1.2, 1);
     size = max(size, .6 / px);
     o.pos = mul(f->vp, float4(a.xyz + side * e.x * size, 1));

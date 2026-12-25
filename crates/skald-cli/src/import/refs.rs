@@ -1,12 +1,9 @@
-//! Verweise eines Materials auf Bilder: welches Bild, welcher UV-Satz, wie verschoben, gedreht und gestreckt.
 use glam::{Affine2, Mat2, Vec2};
 use serde_json::Value;
 use skald_read::gltf::{float, floats, index};
 
-/// Wofür die fünf Bilder stehen
 pub const ROLES: [&str; 5] = ["colour", "normal", "roughness", "occlusion", "emission"];
 
-/// Texturverweise eines Materials in der Reihenfolge von [`ROLES`]
 pub fn textures(m: &Value) -> [&Value; 5] {
     let p = &m["pbrMetallicRoughness"];
     let base = if p["baseColorTexture"].is_null() {
@@ -17,7 +14,6 @@ pub fn textures(m: &Value) -> [&Value; 5] {
     [base, &m["normalTexture"], &p["metallicRoughnessTexture"], &m["occlusionTexture"], &m["emissiveTexture"]]
 }
 
-/// Von den UV der Datei zu denen eines Bilds
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Way {
     pub set: usize,
@@ -37,8 +33,6 @@ impl Way {
             ),
         }
     }
-    /// Von diesen UV zu denen von `to`. Nur wenn sich dabei jede Kachel auf ganze Kacheln legt, sonst entstünde
-    /// beim Umrechnen eines Bilds eine Naht
     fn onto(&self, to: &Way) -> Option<Affine2> {
         if self.set != to.set || self.by.matrix2.determinant().abs() < 1e-9 {
             return None;
@@ -49,8 +43,6 @@ impl Way {
     }
 }
 
-/// Die UV, nach denen sich das ganze Material richtet: der Satz des ersten Bilds, und darin die gröbste Teilung,
-/// denn feinere lassen sich in ein grobes Bild hineinrechnen
 pub fn lead(m: &Value) -> Way {
     let all: Vec<Way> = textures(m).into_iter().filter(|t| !t.is_null()).map(Way::of).collect();
     let Some(first) = all.first() else { return Way::PLAIN };
@@ -58,14 +50,11 @@ pub fn lead(m: &Value) -> Way {
     *all.iter().find(fits).unwrap_or(first)
 }
 
-/// Ein Bild und wie es in die Lage des Materials kommt
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Pick {
     pub tex: usize,
-    /// Von den UV des Materials zu denen des Bilds. `None`: beide sind gleich
     pub by: Option<Affine2>,
 }
-/// Bild hinter einem Verweis, passend zu den UV `lead`. `None`: es lässt sich nicht umrechnen
 pub fn pick(t: &Value, lead: &Way) -> Option<Pick> {
     let by = lead.onto(&Way::of(t))?;
     let turned = Vec2::new(by.matrix2.x_axis.distance(Vec2::X), by.matrix2.y_axis.distance(Vec2::Y));
@@ -74,7 +63,6 @@ pub fn pick(t: &Value, lead: &Way) -> Option<Pick> {
     Some(Pick { tex: index(&t["index"])?, by: (!same).then_some(by) })
 }
 
-/// Drehung und Spiegelung eines Bilds gegen das Material, ohne seine Teilung. `None`: es liegt gerade
 pub fn twist(by: &Affine2) -> Option<Mat2> {
     let (x, y) = (by.matrix2.x_axis, by.matrix2.y_axis);
     let straight = x.y.abs() < 1e-3 && y.x.abs() < 1e-3 && x.x > 0.0 && y.y > 0.0;

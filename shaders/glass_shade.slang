@@ -1,4 +1,3 @@
-// Durchsichtiges ins Bild setzen: Weg, Spiegelbilder und Nebel für jeden Bildpunkt der gefundenen Kacheln.
 #pragma once
 #include "air_compose.slang"
 #include "fog_beyond.slang"
@@ -6,7 +5,6 @@
 #include "glass_path.slang"
 #include "glass_share.slang"
 
-/// Nebel bis zum Glas, wie in composite.slang, sonst stünde Glas in der Ferne vor dem Dunst. t: Entfernung, z: Tiefe
 float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
     float4 c = fog_within(f, pc.s->fog, uv, px, z);
     if (t > f->fog_far) {
@@ -21,14 +19,11 @@ float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
     }
     return float4(c.rgb, max(c.a, .03));
 }
-/// Eine zufällige Richtung: ringsum in der Schwebe (n = 0), sonst über einer matten Fläche. Dorthin geht ein Strahl
-/// für das Licht der Umgebung. Der Himmel allein ließe Trübes im Dunkel einer Kapelle leuchten
 float3 around(float3 n, float2 u) {
     if (dot(n, n) > .5) return cosine_dir(n, u);
     float z = u.x * 2 - 1, r = sqrt(1 - z * z);
     return float3(r * cos(6.2832 * u.y), z, r * sin(6.2832 * u.y));
 }
-/// Ein Spiegelbild holen
 float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
     float3 d = m.d;
     if (m.rough > .02) {
@@ -38,16 +33,12 @@ float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
         d = normalize(d + (t * cos(w) + b * sin(w)) * a);
     }
     Hit h;
-    // Ein schwaches Spiegelbild braucht keine scharfen Schatten: Dort genügt der Lichtspeicher
     bool sharp = !m.dim && lum(m.w) > .15;
     float3 c = limit(trace_lit(f, m.o, d, 160, .003 + sq(m.rough) * .3, 1, sharp, s, h), f, m.dim ? 12 : 40);
     if (h.sky) c = m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
-    // Was nah im letzten Bild steht, zeigt schon das Glas davor. Bei einem schwachen Spiegelbild genügt das
     if (saves(f, T_GLASS_MIRROR) && (m.dim || lum(m.w) < .1) && !FRESH && !h.sky && h.t < 6) return m.w * c;
     return m.w * behind_glass(f, m.o, d, h.sky ? 160 : h.t, 1, c);
 }
-/// Der zweite Strahl: noch ein Spiegelbild oder das Licht ringsum für Trübes und Staub, dem hier auch Sonne und
-/// Lampen begegnen. Schwaches Trübes wird seltener gefragt und zählt dann mehr
 float3 second(Frame* f, Sight r, float2 u, inout uint s) {
     Ask a = r.ask;
     float3 c = 0;
@@ -61,13 +52,11 @@ float3 second(Frame* f, Sight r, float2 u, inout uint s) {
         m.w /= max(1 - turn, .5);
     return lum(m.w) > .0015 ? c + mirrored(f, m, u, s) : c;
 }
-/// Wohin die Fläche seit dem letzten Bild gewandert ist
 float2 motion_of(Frame* f, float2 uv, float3 prev) {
     float4 q = mul(f->vp_prev, float4(prev, 1));
     return (q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5;
 }
 
-/// Verrauschtes Licht aus den letzten Bildern, ohne seinen Anteil am Bild: So bleiben Scheiben scharf. n: wie viele
 struct Old {
     float3 c;
     float n;
@@ -92,19 +81,16 @@ Old recall(Frame* f, int2 px, float2 uv, float2 motion, float most) {
     return o;
 }
 
-/// Einen Punkt verfolgen. z: Tiefe der vordersten Fläche
 Cast look(Frame* f, int2 px, float z) {
     Cast o = {};
     float2 uv = (float2(px) + .5) * f->res_inv;
     float3 d = ray_dir(f, uv);
     float lo, hi, t = z / dot(d, ahead(f));
     if (!span(f, px, uv, d, lo, hi)) return o;
-    // Wo die erste Fläche steht, hat find schon gemessen
     lo = max(lo, t * .9999 - .0001);
     HAZE = fog_to(f, uv, px, d, z, t);
     uint s = seed_of(px, f->number, 11);
     float zap = blue2(f, px, 13).x;
-    // Was Farben trennt, wird für Rot und Blau noch einmal verfolgt, wenn sie sich nicht erst am Austritt trennen
     Sight r = {};
     [loop] for (uint k = 0; k < 3; k++) {
         Sight w = sight(f, uv, d, lo, t * 1.0001 + .0002, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
@@ -119,9 +105,6 @@ Cast look(Frame* f, int2 px, float z) {
     if (lum(r.mirror[0].w) > .0015) r.c += mirrored(f, r.mirror[0], u, s);
     float3 share = r.ask.all + r.mirror[1].w;
     if (lum(share) > 1e-4) {
-        // Alles Weitere mittelt sich über Bilder. Wer schon einige hat, fragt nur jedes zweite Mal, kachelweise:
-        // Einzelne Punkte auszulassen spart nichts, die Karte rechnet immer sechzehn zusammen. Hat es sich beruhigt,
-        // genügt jedes vierte Mal, und damit es nicht länger nachhängt als sonst, zählen dann weniger alte Bilder
         bool rare = saves(f, T_GLASS_REST);
         float most = lerp(9, 23, saturate(r.ask.sum / lum(share)));
         if (rare) most = max(most * .6, 6);
@@ -147,14 +130,12 @@ Cast look(Frame* f, int2 px, float z) {
     o.mask = r.first.g.kind == G_VEIL ? .8 : .5;
     return o;
 }
-/// Ins Bild damit. HAZE gilt für diesen Punkt
 void finish(Frame* f, int2 px, Cast o) {
     float3 c = o.c;
     if (any(o.keep > 0)) c += o.keep * behind(f, (float2(px) + .5) * f->res_inv + o.off, o.blur);
     c = c * HAZE.a + HAZE.rgb;
     RW[pc.s->hdr_out][px] = float4(select(isfinite(c), max(c, 0), float3(0)), 1);
     if (pc.behind == 0) RW[pc.s->glow_out][px] = o.glow;
-    // Wer mehr vom Glas sieht als vom Dahinter, folgt dem Glas
     float own = 1 - lum(o.keep), m = saturate(own * o.mask);
     if (own > .5) RW[pc.s->motion_out][px] = float4(o.way, 0, 0);
     RW[pc.s->mask_out][px] = m;
@@ -171,7 +152,6 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
     int2 base = int2(t & 0xffff, t >> 16) * 8, at = int2(k & 7, k >> 3), px = base + at;
     bool here = all(float2(px) < f->res), every2 = saves(f, T_GLASS_HALF), pack = saves(f, T_GLASS_PACK);
     float z = here ? T2[pc.s->near].Load(int3(px, 0)).x : 0;
-    // Was keinen Wert bekommt, vergisst sein Licht
     if (here && z <= 0 && pc.behind == 0) RW[pc.s->glow_out][px] = 0;
     NEAR[k] = z;
     CAST[k].kind = 0;

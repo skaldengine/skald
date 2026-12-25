@@ -1,5 +1,3 @@
-//! Eine Figur etwas tun lassen, ohne die Animation zu nennen: ausweichen, zuschlagen, getroffen werden. Welche Aufnahme es
-//! wird, entscheiden Weg, Stoß und Haltung (`anim/acts`), und ihr Weg wird so gebogen, dass sie genau ankommt.
 use super::Char;
 use crate::{
     anim::{
@@ -12,55 +10,40 @@ use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_asset::motion::Spot;
 
-/// Was die Bewegung leisten soll, in der Welt
 #[derive(Clone, Debug, Default)]
 pub struct Task {
-    /// So weit und dorthin, Meter
     pub way: Option<Vec3>,
-    /// Blickrichtung am Ende, Grad
     pub yaw: Option<f32>,
-    /// Stoß, der sie trifft, als Geschwindigkeit in m/s, und wo
     pub push: Option<Vec3>,
     pub at: Option<Vec3>,
-    /// So viel höher steht sie danach, Meter
     pub rise: Option<f32>,
-    /// Bis zu diesem Ereignis soll sie dort sein
     pub until: Option<String>,
-    /// In so vielen Sekunden
     pub within: Option<f32>,
-    /// So weit darf der Weg der Aufnahme höchstens gebogen werden, Meter
     pub most: Option<f32>,
     pub fade: Option<f32>,
     pub speed: Option<f32>,
     pub hold: bool,
 }
-/// Was sie zuletzt so gespielt hat und warum
 #[derive(Clone, Debug)]
 pub struct Chosen {
-    /// Was sie tun sollte
     pub what: String,
     pub clip: String,
     pub cost: f32,
-    /// Die nächstbeste
     pub next: Option<(String, f32)>,
 }
-/// Winkel am Boden, 0 = nach vorn
 fn heading(v: Vec3) -> f32 {
     (-v.x).atan2(-v.z)
 }
 impl Char {
-    /// Meter in der Welt je Meter in einer Aufnahme
     fn span(&self, scale: f32) -> f32 {
         if self.anim.rig.human() { self.anim.rig.unit() * scale } else { scale }
     }
-    /// Auf einem Knie nach einem Treffer
     pub fn kneels(&self) -> bool {
         self.anim.kneels() || self.anim.current().is_some_and(|c| self.acts.holds("knee", c.0))
     }
 }
 
 impl World {
-    /// Alle Animationen, die für `name` infrage kommen, die beste zuerst. Gespielt wird nichts
     pub fn acts(&self, id: u32, name: &str, t: &Task) -> Result<(ActDesc, Vec<Pick>)> {
         let e = self.get(id).filter(|e| e.char.is_some()).context("only characters can act")?;
         let c = e.char.as_ref().unwrap();
@@ -94,7 +77,6 @@ impl World {
         ensure!(!all.is_empty(), "No animation of '{}' for '{name}' has an event '{until}'.", c.name);
         Ok((d, all))
     }
-    /// Die beste davon spielen. Gibt ihren Namen und ihre Dauer zurück
     pub fn act(&mut self, id: u32, name: &str, t: &Task) -> Result<(String, f32)> {
         let (d, mut all) = self.acts(id, name, t)?;
         let next = all.get(1).map(|p| (p.clip.name.clone(), p.cost));
@@ -110,7 +92,6 @@ impl World {
             let own = clip.travel(start, until);
             let turn = Quat::from_rotation_y(c.yaw.to_radians());
             let way = t.way.unwrap_or_else(|| turn * own.pos * c.span(scale));
-            // Fehlt eine Aufnahme für genau diese Richtung, dreht sich die Figur ein Stück mit
             let off = match t.way {
                 Some(w) if own.pos.length() > 0.2 && w.with_y(0.0).length() > 0.1 => {
                     let most = d.swing.to_radians();

@@ -1,5 +1,3 @@
-//! Risse vor dem Bruch: Was angeschlagen ist, wird schon in seinen Stücken gezeichnet, und wo eine Bindung Schaden hat,
-//! klafft sie. So sieht man, wo etwas gleich nachgibt. Die Körper wissen davon nichts, sie halten noch wie vorher.
 use super::Wrecks;
 use crate::{assets::ShardNames, world::Entity};
 use glam::{Mat4, Quat, Vec3};
@@ -7,19 +5,13 @@ use skald_asset::shatter::{Shard, Shards};
 use skald_render::{Decal, Instance};
 use std::{collections::HashMap, sync::Arc};
 
-/// Ab diesem Schaden klafft eine Bindung
 pub(super) const OPEN: f32 = 0.3;
-/// So weit klafft sie kurz vor dem Bruch, m
 const GAP: f32 = 0.007;
-/// Höchstens dieser Anteil am kleineren der beiden Stücke
 const SHARE: f32 = 0.06;
-/// Stein bekommt offene Fugen, Glas nur einen Haarriss. Reihenfolge wie `Stuff`
 const WIDE: [f32; 5] = [1.0, 0.8, 0.6, 0.12, 0.3];
 
-/// So fein wird festgehalten, wie weit eine Bindung klafft
 const STEPS: f32 = 15.0;
 
-/// Wie ein Stück zwischen seinen Rissen sitzt
 #[derive(Clone, Copy, Default)]
 pub(super) struct Gape {
     shift: Vec3,
@@ -27,29 +19,23 @@ pub(super) struct Gape {
     shrink: f32,
 }
 impl Gape {
-    /// Von der Lage im heilen Ding dorthin, wo es jetzt sitzt
     pub fn at(&self) -> Mat4 {
         let turn = Quat::from_scaled_axis(self.turn.clamp_length_max(0.03));
         Mat4::from_scale_rotation_translation(Vec3::splat(1.0 - self.shrink), turn, self.shift.clamp_length_max(GAP))
     }
 }
-/// Wie weit es bei diesem Schaden klafft: 0 = gar nicht, 15 = kurz vor dem Bruch. So kommt es auf die Leitung und ins Band
 fn level(hurt: f32) -> u8 {
     if hurt > OPEN { ((hurt - OPEN) / (1.0 - OPEN) * STEPS).ceil().clamp(1.0, STEPS) as u8 } else { 0 }
 }
-/// Und zurück. Bleibt unter 1: Von allein bricht davon nichts
 pub fn hurt_of(level: u8) -> f32 {
     if level == 0 { 0.0 } else { OPEN + (1.0 - OPEN) * ((level as f32).min(STEPS) - 0.5) / STEPS }
 }
-/// Was von diesen Bindungen klafft und wie weit
 pub fn levels(hurt: impl Iterator<Item = (u32, f32)> + Clone) -> impl Iterator<Item = (u32, u8)> + Clone {
     hurt.map(|(of, h)| (of, level(h))).filter(|o| o.1 > 0)
 }
-/// Klafft es so viel weiter, dass es andere erfahren sollen? Das geschieht je Bindung höchstens zweimal
 pub(super) fn wider(was: f32, now: f32) -> bool {
     level(was).div_ceil(8) < level(now).div_ceil(8)
 }
-/// Alle Stücke eines Dings mit seinen Schäden. Leer: Nichts klafft
 pub(super) fn gapes(s: &Shards, hurt: impl Iterator<Item = (u32, f32)>) -> Vec<Gape> {
     let mut out = vec![];
     for (of, h) in hurt.filter(|h| h.1 > OPEN) {
@@ -71,7 +57,6 @@ pub(super) fn gapes(s: &Shards, hurt: impl Iterator<Item = (u32, f32)>) -> Vec<G
     }
     out
 }
-/// Was am ganzen Ding klebt, klebt auch an diesem Stück, wenn es bis dorthin reicht
 pub(super) fn stuck(all: &Option<Arc<Vec<Decal>>>, p: &Shard) -> Option<Arc<Vec<Decal>>> {
     let near = |d: &&Decal| {
         let reach = [d.at.x_axis, d.at.y_axis, d.at.z_axis].map(|a| a.truncate().length_squared()).iter().sum::<f32>();
@@ -83,23 +68,19 @@ pub(super) fn stuck(all: &Option<Arc<Vec<Decal>>>, p: &Shard) -> Option<Arc<Vec<
 }
 
 impl Wrecks {
-    /// Schäden eines Dings, das noch ganz ist, falls man sie sieht
     pub fn cracked(&self, e: &Entity) -> Option<&[f32]> {
         if self.dents.is_empty() {
             return None;
         }
         self.dents.get(&e.id).filter(|d| d.iter().any(|h| *h > OPEN)).map(|d| &d[..])
     }
-    /// Hat dieses Ding schon einmal Schaden genommen?
     pub fn touched(&self, id: u32) -> bool {
         self.list.contains_key(&id) || self.dents.contains_key(&id)
     }
-    /// Alles, was zerbrochen ist oder sichtbare Risse hat
     pub fn marked(&self) -> impl Iterator<Item = u32> {
         let seen = self.dents.iter().filter(|d| d.1.iter().any(|h| *h > OPEN));
         self.list.keys().copied().chain(seen.map(|d| *d.0))
     }
-    /// Ein ganzes Ding mit Rissen fürs Bild. `like`: wie es heil gezeichnet würde
     pub fn show_cracked(
         &self,
         model: &str,

@@ -1,6 +1,3 @@
--- Was ein Boss sagen darf: [[pattern]] = Folgen aus Schlägen und Pausen, [[phase]] = Abschnitte des Kampfs, [[react]] =
--- Antworten auf das, was der Gegner tut, [tell] = Ansagen. Prüft es und macht daraus, was `skald/ai/boss` braucht.
--- Die Vorgaben stehen auch in docs/en/bosses.md.
 local P = require("skald/parts")
 local blocks = require("skald/ai/blocks")
 local C = {}
@@ -30,14 +27,12 @@ local function each(list, keys, what, where, from)
         for _, p in { "pause", "after" } do
             if o[p] then blocks.pair(o[p], `{at}.{p}`) end
         end
-        -- Für Meldungen, und für `skald ai who`
         o.where, o.at = at, from and from[raw]
         out[k] = o
     end
     return out
 end
 
--- Jeder Eintrag für sich. `from`: wo er in einer Datei steht
 function C.items(o, where, from)
     for k, a in o.attacks or {} do
         for _, n in { "tell", "warn" } do
@@ -66,7 +61,6 @@ local function named(list, name)
     return nil
 end
 
--- Namen zu Schlägen machen, Zahlen bleiben Pausen
 local function moves(p, attacks)
     local first
     for k, m in p.moves do
@@ -111,7 +105,6 @@ local function phases(b, where)
     end
 end
 
--- Alles zusammen: Passen die Namen zueinander? Rückgabe: { attacks, patterns, phases, reacts, tell }
 function C.build(o, where, from)
     local b = C.items(o, where, from)
     b.attacks = o.attacks or {}
@@ -121,7 +114,6 @@ function C.build(o, where, from)
             error(`{where}.attacks[{k}]: two attacks are called '{n}'. Give each a name of its own`, 0)
         end
     end
-    -- Ohne [[pattern]] ist jeder Schlag eine Folge für sich
     if #b.patterns == 0 then
         for k, a in b.attacks do
             local at = `{where}.attacks[{k}]`

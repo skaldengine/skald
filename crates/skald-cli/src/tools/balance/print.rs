@@ -1,4 +1,3 @@
-//! Ergebnisse als Text für die Konsole.
 use super::{
     count::{Sum, share},
     plan::Plan,
@@ -67,7 +66,6 @@ fn matches(o: &mut String, s: &Sum) {
         let _ = writeln!(o, "  {n:<14}{kills:>9}{:>8}{:>8}{far:>10}", pc(w.hits / w.shots.max(1.0)), pc(w.head / k));
     }
 }
-/// `--table`: Sekunden und Treffer bis zum Sieg, wenn alles trifft
 pub fn table(v: &Value) -> String {
     let mut o =
         String::from("Seconds from the first to the last necessary shot if every shot hits the body, and hits\n  ");

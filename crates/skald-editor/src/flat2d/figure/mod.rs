@@ -1,5 +1,3 @@
-//! Bögen und Figuren in Bewegung: die Bühne, darunter die Bilder oder die Zeitachse, daneben alle Felder. Abgespielt
-//! wird mit den Bausteinen des Spiels, aber ohne es: Hier läuft alles, auch wenn keine Szene die Figur benutzt.
 mod bar;
 mod bones;
 mod cells;
@@ -49,29 +47,20 @@ const ACTIONS: &[Action] = &[Action::new("sprites.new", "New sprite …", "", |c
 })
 .icon(icons::PERSON_ARMS_SPREAD)
 .menu("Create")];
-/// So lange zählt es, wenn das Spiel ein Bild nicht lesen konnte. Jeder Versuch liest es ganz
 const AGAIN: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub struct Figs {
-    /// `cave/hero` für `sprites/cave/hero.toml`
     file: String,
-    /// Bewegung auf der Bühne, leer: die, mit der die Figur anfängt
     clip: String,
-    /// Stück, dessen Felder daneben stehen
     pick: Option<(Sort, String)>,
-    /// Gewähltes Bild der Bewegung
     frame: Option<usize>,
-    /// Bild des Bogens, das ohne Bewegung zu sehen ist
     cell: Option<u32>,
     view: View,
     run: run::Run,
-    /// Das vorige Bild scheint durch
     ghost: bool,
-    /// Ohne Knochen
     bare: bool,
     find: String,
-    /// Was der offene Name werden soll
     asked: Sort,
     read: Option<(u64, Result<Arc<Doc>, String>)>,
     fields: Option<(u64, ThingId, String, Arc<Vec<Field>>)>,
@@ -88,7 +77,6 @@ impl Figs {
     }
 }
 impl crate::Editor {
-    /// `sprites/hero.toml` hier zeigen, mit dieser Bewegung, diesem Knochen oder Teil. `false`: gehört nicht hierher
     pub fn open_figure(&mut self, file: &str, group: &str, name: &str) -> bool {
         let Some(n) = file.strip_prefix("sprites/").and_then(|f| f.strip_suffix(".toml")) else { return false };
         let figs = &mut self.flat.figs;
@@ -146,7 +134,6 @@ impl Panel for Panels {
             Ok(d) => d,
             Err(e) => return widgets::empty(ui, icons::WARNING, "This sprite cannot be read", &e),
         };
-        // Lässt es sich gerade nicht lesen, bleibt der letzte Stand auf der Bühne
         let (d, bad) = match drawn(cx) {
             Ok(d) => (Some(d), None),
             Err(e) => (cx.ed.flat.figs.run.last().cloned(), Some(e)),
@@ -177,14 +164,12 @@ impl Panel for Panels {
 fn part(ui: &mut Ui, r: Rect, f: impl FnOnce(&mut Ui)) {
     ui.scope_builder(UiBuilder::new().max_rect(r), f);
 }
-/// Bühne, Knöpfe und darunter bei gemalten die Bilder und der Bogen, bei Figuren die Zeitachse
 fn middle(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Arc<Drawn>, r: Rect) {
     let art = cx.ed.flat.arts.sheet(ui.ctx(), d);
     let dt = ui.input(|i| i.stable_dt).min(0.1);
     let figs = &mut cx.ed.flat.figs;
     let clip = figs.clip.clone();
     figs.run.step(d, &clip, dt);
-    // Ein einzelnes Bild ohne Ereignis steht still
     let still = figs.run.play.is_still(&d.sheet.clips) && d.sheet.puppet.is_none() && figs.run.said.is_empty();
     if figs.run.on && !still || !figs.run.said.is_empty() {
         ui.ctx().request_repaint();
@@ -209,7 +194,6 @@ fn middle(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Arc<Drawn>, r: Rect) {
     part(ui, film.shrink2(vec2(6.0, 0.0)), |ui| strip::ui(ui, cx, doc, &d.sheet, &art));
     part(ui, sheet.shrink2(vec2(6.0, 0.0)), |ui| cells::ui(ui, cx, doc, &d.sheet, &art));
 }
-/// Der Text, neu gelesen nach jeder Änderung
 fn doc(cx: &mut Cx) -> Result<Arc<Doc>, String> {
     let (at, p) = (cx.ed.docs.p.revision(), &cx.ed.docs.p);
     let f = &mut cx.ed.flat.figs;
@@ -218,7 +202,6 @@ fn doc(cx: &mut Cx) -> Result<Arc<Doc>, String> {
     }
     f.read.as_ref().unwrap().1.clone()
 }
-/// Der Bogen, wie ihn das Spiel zeichnet
 fn drawn(cx: &mut Cx) -> Result<Arc<Drawn>, String> {
     let (at, f) = (cx.ed.docs.p.revision(), &mut cx.ed.flat.figs);
     let Some(l) = &cx.live else { return Err("The game is still loading".into()) };

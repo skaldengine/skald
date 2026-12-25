@@ -1,4 +1,3 @@
-//! Kacheln in einer Datei ablegen und lesen.
 use crate::{Jump, JumpKind, Poly, Tile};
 use anyhow::{Result, bail};
 use bytemuck::Pod;
@@ -54,7 +53,6 @@ impl<'a> Reader<'a> {
         }
     }
 }
-/// Kacheln nach ihrem Inhalt, siehe `Key`
 pub fn read_tiles(b: &[u8]) -> Result<BTreeMap<u128, Arc<Tile>>> {
     let mut r = Reader(b);
     if r.take(8)? != MAGIC {

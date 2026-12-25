@@ -1,14 +1,10 @@
-//! Der Grund eines Beckens, abgetastet am Gelände und an allen festen Körpern. Je Zelle zählt der unterste freie Raum:
-//! sein Boden und was darüber hängt. So wird aus einem gehobenen Tor von selbst ein Spalt, durch den es schießt.
 use super::grid::{Grid, WALL};
 use crate::{assets::Height, phys::Phys};
 use glam::Vec2;
 use rayon::prelude::*;
 
-/// Niedrigere Hohlräume zählen als voll
 const SLIT: f32 = 0.04;
 
-/// Womit abgetastet wird
 pub struct Probe<'a> {
     pub phys: &'a Phys,
     pub height: Option<&'a Height>,
@@ -16,7 +12,6 @@ pub struct Probe<'a> {
     pub top: f32,
 }
 impl Probe<'_> {
-    /// Boden und Decke an einer Stelle
     fn look(&self, p: Vec2) -> (f32, f32) {
         let ground = self.height.map_or(if self.bottom < 0.0 { 0.0 } else { self.bottom }, |h| h.at(p.x, p.y));
         let mut solid = self.phys.column(p, self.bottom, self.top);
@@ -31,7 +26,6 @@ impl Probe<'_> {
         }
         if floor >= self.top - SLIT { (WALL, f32::MAX) } else { (floor, f32::MAX) }
     }
-    /// Alle Zellen dieser Zeilen abtasten
     pub fn rows(&self, g: &mut Grid, from: usize, to: usize) {
         let (nx, cell, corner) = (g.nx, g.cell, g.corner);
         let part = from * nx..to * nx;
@@ -43,7 +37,6 @@ impl Probe<'_> {
             }
         });
     }
-    /// Zellen im Rechteck neu abtasten. Wasser, das keinen Platz mehr hat, weicht in die Nachbarzellen aus.
     pub fn patch(&self, g: &mut Grid, lo: Vec2, hi: Vec2) -> bool {
         let mut changed = false;
         for (i, j) in g.cells(lo - g.cell, hi + g.cell) {

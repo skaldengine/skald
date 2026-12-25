@@ -1,5 +1,3 @@
-"""Gepflasterter Platz mit Bannkreis"""
-
 import os
 
 import numpy as np
@@ -10,13 +8,11 @@ from sdf import F, V, ln, noise, st
 from .gestein import hsh
 from .runen import rune, strich
 
-# ---------------- Platz: Steinplatten in Ringen, Fugen, Brüche, Bannkreis
 RINGE = np.array([0, 0.95, 1.75, 2.62, 3.45, 4.15, 4.95, 5.95, 6.9, 7.95, 8.9, 10.0, 11.0, 12.1, 13.1])
 ZAHL = np.array([1, 7, 11, 16, 22, 26, 30, 34, 40, 44, 50, 56, 60, 66])
 
 
 def kreis(x, z):
-    """Abstand zu den Linien des Bannkreises"""
     r = np.hypot(x, z)
     a = np.arctan2(z, x)
     e = np.minimum.reduce([np.abs(r - q) for q in (3.50, 4.10, 4.98, 5.10)])
@@ -30,7 +26,7 @@ def kreis(x, z):
             [np.where((i * 7 + np.floor(i / 3)) % 10 == g, rune(u, r - 3.8, g, 0.13, 0.19), 9.0) for g in range(10)]
         ),
     )
-    for k in range(7):  # siebenzackiger Stern
+    for k in range(7):
         t0, t1 = 2 * np.pi * k * 3 / 7 + 0.224, 2 * np.pi * (k + 1) * 3 / 7 + 0.224
         m = np.abs(strich(x, z, (3.5 * np.cos(t0), 3.5 * np.sin(t0), 3.5 * np.cos(t1), 3.5 * np.sin(t1))))
         e = np.minimum(e, m)
@@ -56,7 +52,6 @@ def platz_h(x, z, voll=True):
     k = hsh(i, j, 1)
     k2 = hsh(i, j, 2)
     k3 = hsh(i, j, 3)
-    # gebrochene Platten: eine Linie quer hindurch, beide Hälften leicht versetzt
     am = (j + 0.5) / n * 2 * np.pi
     rm = (RINGE[i] + RINGE[i + 1]) / 2
     lu = (a - j - 0.5) * 2 * np.pi * r / n
@@ -125,7 +120,6 @@ def platz(H=0.017, R=12.9):
     C[:, 2] = 0.25 + 0.5 * k
     parts = [skraw.Part("platte", P, N, T, None, C)]
     skraw.write(os.path.join(OUT, "platz.skraw"), parts)
-    # Leuchtende Füllung der Rillen: dasselbe Raster, nur wo die Linien laufen
     H2 = 0.011
     a = np.arange(-7.6, 7.6, H2)
     n = len(a)

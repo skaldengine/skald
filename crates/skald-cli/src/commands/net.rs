@@ -1,4 +1,3 @@
-//! `net`: die Verbindung des laufenden Spiels, auch als `skald net stats`.
 use super::{Command, args::Args};
 use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result};

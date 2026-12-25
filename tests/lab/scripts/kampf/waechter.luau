@@ -45,7 +45,7 @@ on("phase", function(ev)
             k.pos = p + (e:bone("hand_l") - p) * q + UP * 1.4 * math.sin(math.pi * q)
             k:rotate(70 + 540 * q, 0, -80 * (1 - q))
         end)
-        k:attach(e, "hand_links", v3(0.10, 0, 0))
+        k:attach(e, "hand_left", v3(0.10, 0, 0))
         S.zweihaendig = true
         audio:play("klirren", { pos = k.pos, vol = 0.9 })
         e:base("zwei")
@@ -65,7 +65,7 @@ on("clip:ruf", function(ev)
         end)
     end
 end)
-on("clip:frei", function(ev)
+on("clip:free", function(ev)
     local a = W.f and ev.f == W.f and W.f.act
     if a and a.folgt and dist(e.pos, S.held.pos) < 2.9 and rand() < 0.6 then W.f:attack(FOLGE) end
 end)
@@ -77,7 +77,7 @@ function W.tick(dt)
         e.vel = v3()
         return
     end
-    if not f:ready() or f.state ~= "frei" then return end
+    if not f:ready() or f.state ~= "free" then return end
     if S.phase == 1 and f.hp < f.max_hp / 2 then
         emit("phase", { n = 2 })
         return

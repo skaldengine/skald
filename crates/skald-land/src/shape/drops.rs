@@ -1,17 +1,12 @@
-//! Einzelne Tropfen: Jeder läuft bergab, nimmt Erde mit, wo er schnell ist, und lässt sie liegen, wo er langsam wird.
-//! Macht Rinnen an Hängen und Schuttfächer an ihrem Fuß. Läuft auf allen Kernen und kommt doch immer gleich heraus:
-//! Gleichzeitig arbeitet nur, was sich nicht berühren kann.
 use crate::{field::Field, noise};
 use glam::Vec2;
 use rayon::prelude::*;
 
-/// Kante eines Blocks und wie weit ein Tropfen ihn verlassen kann, in Punkten
 const BLOCK: usize = 64;
 const REACH: usize = 32;
 const STEPS: usize = 29;
 
 pub struct Drops<'a> {
-    /// Tropfen je Punkt des Rasters
     pub per_cell: f32,
     pub rock: f32,
     pub sea: f32,
@@ -45,7 +40,6 @@ impl Drops<'_> {
             }
         }
     }
-    /// Ein Block mit seinem Rand, bearbeitet
     fn block(&self, f: &Field, (x0, y0): (isize, isize), share: f32, salt: u32) -> Vec<f32> {
         const W: usize = BLOCK + REACH * 2;
         let (ox, oy) = (x0 - REACH as isize, y0 - REACH as isize);
@@ -79,7 +73,6 @@ impl Drops<'_> {
                 break;
             }
             let drop = read::<W>(h, q).0 - y;
-            // In Metern je Punkt gerechnet, damit es bei jedem Raster gleich aussieht
             let can = (-drop / step).max(0.012) * speed * water * step * 0.9;
             if drop > 0.0 || load > can {
                 let give = if drop > 0.0 { drop.min(load) } else { (load - can) * 0.32 };
@@ -115,7 +108,6 @@ fn add<const W: usize>(h: &mut [f32], p: Vec2, v: f32) {
     h[k + W] += v * (1.0 - t.x) * t.y;
     h[k + W + 1] += v * t.x * t.y;
 }
-/// Über neun Punkte verteilt graben, sonst entstehen Nadelstiche
 fn dig<const W: usize>(h: &mut [f32], p: Vec2, v: f32) {
     let (i, j) = (p.x.round() as usize, p.y.round() as usize);
     const K: [f32; 9] = [0.05, 0.11, 0.05, 0.11, 0.36, 0.11, 0.05, 0.11, 0.05];

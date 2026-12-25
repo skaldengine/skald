@@ -1,8 +1,4 @@
-"""Oberflächen des Helden: gekachelte Sätze (Eisen, Bronze, Leder, Wolle, Leinen, Borte, Brokat, Schnur, Haar, Schlamm),
-der Lamellenatlas und das Backen einmaliger Sätze für Maske, Brust und Tierköpfe. Aufruf: python art/held_tex.py [name
-…]"""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import sys
 

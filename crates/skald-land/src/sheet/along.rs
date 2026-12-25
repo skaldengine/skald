@@ -1,4 +1,3 @@
-//! Dinge in gleichen Abständen entlang einer Linie: Pfosten, Laternen, Bäume einer Allee.
 use crate::{
     desc::AlongDesc,
     land::{Land, Use, lean},
@@ -7,7 +6,6 @@ use crate::{
 };
 use glam::{Vec2, Vec3, Vec3Swizzles};
 
-/// Wie ein Ding steht, Winkel in Grad wie in einer Szene
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stand {
     pub pos: Vec3,
@@ -21,7 +19,6 @@ impl Land {
         let to = if d.to > 0.0 { d.to.min(long) } else { long + d.to };
         let every = d.every.max(0.2);
         let n = ((to - d.from) / every).max(0.0) as usize;
-        // Auf einem Rundkurs steht am Ende schon das erste
         let n = if l.way.closed() && d.from + n as f32 * every > long - every * 0.5 { n.max(1) - 1 } else { n };
         let seed = self.desc.seed ^ l.name.bytes().fold(7, |h: u32, b| h.wrapping_mul(31).wrapping_add(b as u32));
         (0..=n)
@@ -42,7 +39,6 @@ impl Land {
                 } else {
                     self.height(at, self.desc.cell, Use::Walk)
                 };
-                // Vorn ist −z, positives Gieren dreht nach links
                 let yaw = (-flat.x).atan2(-flat.y).to_degrees() + d.turn + luck() * 180.0 * d.jitter;
                 Stand {
                     pos: Vec3::new(at.x, y - d.sink * d.scale, at.y),

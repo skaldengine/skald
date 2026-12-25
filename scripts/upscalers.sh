@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Sagt, welche fremden Hochskalierer hier liegen und woher es die fehlenden gibt. Lädt nichts herunter.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "$(uname -s)" in

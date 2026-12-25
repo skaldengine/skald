@@ -1,5 +1,3 @@
-"""Klinge mit Hohlkehle und Scharten"""
-
 import numpy as np
 from lib import grid_faces, mesh_obj
 
@@ -8,7 +6,6 @@ from .werkstatt import CM, C
 
 
 def zprof(yy, w, T, fhw):
-    """Dicke der Klinge im Abstand yy von der Mitte: Grat, Schneide, Hohlkehle"""
     v = yy / w[:, None].clip(1e-4)
     Tn = T[:, None]
     z = np.where(
@@ -22,7 +19,6 @@ def zprof(yy, w, T, fhw):
 
 
 def klinge(stahl):
-    """Klinge als Gitter aus Querschnitten"""
     L = 92.0
     nx = 1700
     x = np.concatenate([np.linspace(0, 78, 1250, endpoint=False), np.linspace(78, L, nx - 1250)])

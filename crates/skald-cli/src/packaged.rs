@@ -1,4 +1,3 @@
-//! Start eines ausgelieferten Spiels: `skald.pack` nennt das Spiel, die Kommandozeile kennt nur `launch.rs`.
 use crate::{alert, boot, doctor, launch, window};
 use anyhow::Result;
 use skald_core::files::Workspace;
@@ -8,7 +7,6 @@ pub fn run() -> Result<()> {
     let mut words = std::env::args_os().map(|a| a.to_string_lossy().into_owned());
     let program = words.next().unwrap_or_default();
     let mut words = words.peekable();
-    // So ruft sich `--report` für jeden Durchlauf selbst auf
     if words.next_if(|w| w == "--shoot").is_some() {
         let dir = words.next().unwrap_or_default();
         let pictures = words.nth(1).and_then(|n| n.parse().ok()).unwrap_or(10);
@@ -22,8 +20,6 @@ pub fn run() -> Result<()> {
             print!("{}", launch::help(&name));
             return Ok(());
         }
-        // Wer Angaben macht, sitzt an einer Konsole oder ist ein Skript: kein Fenster, das jemand wegklicken müsste.
-        // Nur wer sie in eine Verknüpfung schrieb, sähe sonst nichts
         Err(e) => {
             let read = console();
             eprintln!("Error: {e}");
@@ -65,17 +61,13 @@ pub fn run() -> Result<()> {
         link: l.link,
     })
 }
-/// Läuft hier ein Server? Dann sitzt niemand davor, der ein Fenster mit einem Fehler schließen könnte
 pub fn serves() -> bool {
     std::env::args_os().any(|a| a == "--server")
 }
-/// Was `skald doctor` für dieses Spiel tut
 fn report(root: &Workspace, o: doctor::Opts) -> Result<()> {
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     doctor::run(root, &game, false, &o)
 }
-/// Unter Windows gehört das Spiel zu keiner Konsole. Für Hilfe und Fehler leiht es sich die des Aufrufers. Zurück
-/// kommt, ob dort oder in einer umgeleiteten Ausgabe ankommt, was es schreibt
 #[cfg(windows)]
 fn console() -> bool {
     const PARENT: u32 = u32::MAX;

@@ -1,5 +1,3 @@
-//! Bewuchs einer Landschaft: ein Feld, von dem ständig Stücke kommen und gehen. Alle liegen in einem Speicher auf der
-//! Karte, und wie bei anderen Feldern sucht nur sie heraus, was im Bild ist. Die CPU trägt nach, was neu ist.
 #[cfg(test)]
 mod tests;
 
@@ -12,18 +10,11 @@ use glam::Vec3;
 use skald_gpu::{Cmd, Gpu};
 use std::collections::{BTreeMap, VecDeque};
 
-/// Blöcke, die ein Bild höchstens nachträgt: Sie gehen durch den Speicher für ein Bild. Das zweite gilt unterwegs, damit
-/// kein Bild auf Pflanzen wartet
 const PORTION: [usize; 2] = [5000, 1200];
-/// So viele Sekunden braucht ein Stück, das zu spät kam, um aus dem Boden zu wachsen. Gegenstück: `GROW` in
-/// shaders/fields.slang
 const GROW: f32 = 0.6;
-/// So oft in der Sekunde dürfen gewachsene Stücke zu denen kommen, die Strahlen sehen: Jedes Mal wird neu gesucht
 const RIPE: f32 = 4.0;
-/// Halbmesser für Modelle, die noch nicht da sind
 const UNKNOWN: f32 = 4.0;
 
-/// Ein Modell einer Art: Worauf `Seed::kind` zeigt
 #[derive(Clone, Debug)]
 pub struct Sort {
     pub model: String,
@@ -31,29 +22,20 @@ pub struct Sort {
     pub detail: f32,
     pub wind: bool,
     pub rt: bool,
-    /// Steht nach außen hin dünner, und `Growth::amount` gilt dafür
     pub grass: bool,
-    /// So weit greift es um sich: So viel Abstand hält es zu Häusern
     pub reach: f32,
 }
-/// Pflanzen eines Stücks Land, nach Orten sortiert
 pub struct Bed {
     pub seeds: Vec<Seed>,
-    /// Kugel um je [`BLOCK`] davon, die größte darin und ihr Platz auf der Karte
     pub(super) balls: Vec<[f32; 4]>,
     pub(super) most: Vec<f32>,
-    /// Welche Modelle hier vorkommen
     pub(super) kinds: Vec<u16>,
     slots: Vec<u32>,
-    /// Kugel um alles
     pub mid: Vec3,
     pub radius: f32,
-    /// Etwas davon wirft einen Schatten
     pub rt: bool,
-    /// Seit wann es wächst, nach [`Soil::clock`], und ob es fertig ist: Erst dann sehen es Strahlen
     born: f32,
     pub(super) ripe: bool,
-    /// Eindeutig, so lange das Programm läuft
     pub version: u64,
 }
 impl Bed {
@@ -68,34 +50,23 @@ impl Bed {
 #[derive(Default)]
 pub struct Soil {
     beds: BTreeMap<u64, Bed>,
-    /// Halbmesser der Modelle um ihren Ursprung
     sizes: Vec<f32>,
-    /// Freie Plätze unterhalb von `top`
     free: Vec<u32>,
     pub(super) top: u32,
-    /// Plätze, die auf der Karte noch nicht stimmen, und was dort hingehört
     open: BTreeMap<u32, Option<(u64, u32)>>,
-    /// Die Modelle sind anders groß, alle Kugeln stimmen nicht mehr. Die Pflanzen selbst bleiben, wie sie sind
     round: bool,
-    /// Ändert sich mit jedem Stück, das kommt, geht oder anders wird
     age: u64,
-    /// Sichtweite der Arten, beim Gras negativ
     fars: Vec<f32>,
     pub(super) card: Option<Card>,
-    /// Sekunden, seit es ihn gibt
     pub(super) clock: f32,
-    /// Stücke, die noch wachsen, das älteste zuerst, und wann wieder nach ihnen gesehen wird
     young: VecDeque<u64>,
     look: f32,
-    /// Alles muss gleich auf die Karte
     hurry: bool,
 }
 impl Soil {
     pub fn new(sorts: &[Sort]) -> Self {
         Self { fars: sorts.iter().map(|s| if s.grass { -s.far } else { s.far }).collect(), ..Default::default() }
     }
-    /// Weiter weg ist von diesen Kopien nichts zu sehen. Negativ: Es ist Gras, für das eine eigene Grenze gilt. In einem
-    /// Stück steht nie beides
     fn far(&self, some: &[Seed]) -> f32 {
         let far = |s: &Seed| self.fars.get(s.kind as usize).copied().unwrap_or(f32::MAX);
         some.iter().map(far).max_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap_or(0.0)
@@ -109,11 +80,9 @@ impl Soil {
     pub fn count(&self) -> usize {
         self.beds.values().map(|b| b.seeds.len()).sum()
     }
-    /// Belegte Blöcke
     pub fn blocks(&self) -> usize {
         self.top as usize - self.free.len()
     }
-    /// Zeit vergeht: Was gewachsen ist, sehen ab jetzt auch Strahlen
     pub fn grow(&mut self, dt: f32) {
         self.clock += dt;
         if self.young.is_empty() || self.clock < self.look {
@@ -131,7 +100,6 @@ impl Soil {
             self.young.pop_front();
         }
     }
-    /// Halbmesser der Modelle um ihren Ursprung, `None`: noch nicht da
     pub fn resize(&mut self, sizes: impl Iterator<Item = Option<f32>>) {
         let new: Vec<f32> = sizes.map(|s| s.unwrap_or(UNKNOWN)).collect();
         if new == self.sizes {
@@ -141,7 +109,6 @@ impl Soil {
         self.beds.values_mut().for_each(|b| b.measure(&self.sizes));
         self.round = true;
     }
-    /// Kugeln aller Plätze. Was noch unterwegs ist, bleibt bis dahin unsichtbar
     fn rounds(&self) -> Vec<[f32; 4]> {
         let mut all = vec![NOTHING; self.top as usize];
         for b in self.beds.values() {
@@ -150,7 +117,6 @@ impl Soil {
         self.open.keys().for_each(|s| all[*s as usize] = NOTHING);
         all
     }
-    /// Ein Stück kommt dazu. `seeds`: nach Orten sortiert. `late`: Man könnte schon hinsehen, also wächst es heran
     pub fn put(&mut self, key: u64, seeds: Vec<Seed>, rt: bool, late: bool) {
         self.take(key);
         if seeds.is_empty() {
@@ -186,7 +152,6 @@ impl Soil {
             self.age = next();
         }
     }
-    /// In diesem Stück steht nur noch, wozu `grows` ja sagt. Verborgene haben eine negative Größe
     pub fn weed(&mut self, key: u64, grows: impl Fn(&Seed) -> bool) {
         let Some(b) = self.beds.get_mut(&key) else { return };
         let mut new = false;
@@ -207,7 +172,6 @@ impl Soil {
             self.age = b.version;
         }
     }
-    /// Auf die Karte bringen, was sich geändert hat
     pub(super) fn follow(&mut self, cmd: &Cmd, gpu: &Gpu) -> Result<()> {
         if self.card.as_ref().is_none_or(|c| c.room < self.top) {
             self.card = Some(Card::new(cmd, gpu, self.card.take(), self.top)?);

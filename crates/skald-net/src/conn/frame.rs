@@ -1,19 +1,14 @@
-//! Was in einem Paket steht: Stücke von Strömen, Sendungen, Teile großer Sendungen, Abschied.
 use super::{ROOM, STREAMS};
 use std::collections::{BTreeMap, VecDeque};
 
 pub(super) enum Frame<'a> {
     Stream(usize, u64, &'a [u8]),
     Card(&'a [u8]),
-    /// Sendung, Teil, Anzahl der Teile
     Part(u16, u8, u8, &'a [u8]),
     Bye(&'a [u8]),
-    /// Nur damit eine Bestätigung kommt
     Ping,
 }
-/// Kopf eines Stücks: Art und Strom, Stelle, Länge
 pub(super) const PIECE: usize = 1 + 6 + 2;
-/// Größte zerlegte Sendung
 const PARTS: usize = 32;
 
 pub(super) fn put(out: &mut Vec<u8>, f: &Frame) {
@@ -50,7 +45,6 @@ fn cut<'a>(b: &mut &'a [u8], n: usize) -> Option<&'a [u8]> {
     *b = rest;
     Some(a)
 }
-/// Nächstes Stück. `None`, wenn das Paket dort unverständlich ist
 pub(super) fn get<'a>(b: &mut &'a [u8]) -> Option<Frame<'a>> {
     let kind = cut(b, 1)?[0];
     let mut head = [0u8; 8];
@@ -72,15 +66,12 @@ pub(super) fn get<'a>(b: &mut &'a [u8]) -> Option<Frame<'a>> {
         _ => return None,
     })
 }
-/// Zerlegt große Sendungen und setzt sie wieder zusammen. Fehlt ein Teil, ist die ganze Sendung verloren
 #[derive(Default)]
 pub(super) struct Parts {
     next: u16,
     open: BTreeMap<u16, Vec<Option<Vec<u8>>>>,
-    /// Die ältesten zuerst
     order: VecDeque<u16>,
 }
-/// So viel steht in einem Teil
 const EACH: usize = ROOM - 8;
 impl Parts {
     pub fn split(&mut self, data: &[u8]) -> Vec<Vec<u8>> {

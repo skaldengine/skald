@@ -1,5 +1,3 @@
-//! Was die Karte noch nicht gesehen hat, und die Tabelle der Arten, auf die lebende Teilchen verweisen.
-//! Das Spiel kennt nur Anzahl und Lebensdauer. Wo ein Teilchen gerade fliegt, weiß allein die Karte.
 use super::{
     Fx,
     homes::Homes,
@@ -20,17 +18,12 @@ use std::{
     },
 };
 
-/// Mehr Arten zugleich wären ein Fehler im Skript, etwa eine zufällige Schwere bei jedem Aufruf
 const KINDS: usize = 2048;
 
-/// Was außerhalb der Effekte liegt und doch zählt
 pub struct Scenery<'a> {
-    /// Fern von allen Kameras entsteht nichts
     pub cams: &'a [Vec3],
-    /// So viel von dem, was in Massen fliegt
     pub share: f32,
     pub wind: Vec3,
-    /// Zeile + 1 eines Dings im Bild, 0 = nicht zu sehen
     pub row: &'a dyn Fn(u32) -> u32,
 }
 struct Due {
@@ -41,14 +34,12 @@ struct Due {
     always: bool,
     batch: EffectBatch,
 }
-/// Vorlagen eines Effekts, der aus anderen Teilchen entsteht
 struct Brood {
     effect: Arc<EffectDesc>,
     first: usize,
     n: usize,
 }
 pub(super) struct Stock {
-    /// Unterscheidet Welten. Nur für den Renderer, kein Zufall im Spiel hängt daran
     world: u64,
     pub now: f64,
     until: f64,
@@ -59,13 +50,9 @@ pub(super) struct Stock {
     due: Vec<Due>,
     homes: Homes,
     nr: u64,
-    /// Letzter Stoß, den der Renderer bekommen hat
     shown: AtomicU64,
-    /// Zahl der lebenden Teilchen, geschätzt: Ende in Hundertsteln einer Sekunde und wie viele dann vergehen
     alive: BTreeMap<u64, u64>,
-    /// Dass eine Zahl keine war, steht schon im Protokoll
     warned: bool,
-    /// Stöße bleiben bis zu ihrem Ende, statt nur bis die Karte sie kennt
     pub stays: bool,
 }
 impl Default for Stock {
@@ -102,14 +89,12 @@ impl Stock {
         let on = self.due.iter().filter(|d| self.stays && d.until > self.now);
         on.map(|d| (&d.batch, &self.kinds[d.batch.kind as usize].0, (self.now - d.born) as f32))
     }
-    /// Fliegt womöglich noch etwas?
     pub fn busy(&self) -> bool {
         self.until > self.now
     }
     pub fn count(&self) -> usize {
         self.alive.values().sum::<u64>() as usize
     }
-    /// Platz einer Art in der Tabelle. Sie bleibt dort, bis das letzte Teilchen vergangen ist
     fn kind(&mut self, k: EffectKind, until: f64) -> Result<u32> {
         let now = self.now;
         if let Some(i) = self.kinds.iter().position(|s| s.0 == k) {
@@ -127,15 +112,12 @@ impl Stock {
         self.kinds[i] = (k, until);
         Ok(i as u32)
     }
-    /// Platz für eine Quelle, 0 = keiner frei
     pub fn home(&mut self, id: u32, at: (Vec3, Quat, f32), life: f32) -> u32 {
         self.homes.take(id, at, self.now, self.now + life as f64 + 0.1)
     }
-    /// Die Quelle steht jetzt dort
     pub fn settle(&mut self, id: u32, pos: Vec3, rot: Quat) {
         self.homes.settle(id, pos, rot);
     }
-    /// Eine Zahl, die keine ist, etwa die Richtung eines Vektors ohne Länge, breitete sich über das ganze Bild aus
     fn accepts(&mut self, e: &EmitterDesc, b: &EffectBatch) -> bool {
         let rest = [b.spread, b.outward, e.gravity, e.drag, e.wind];
         let all: [&[f32]; 9] = [&b.pos, &b.step, &b.area, &b.vel, &b.rot, &b.tint, &b.life, &b.size, &rest];
@@ -148,7 +130,6 @@ impl Stock {
         }
         good
     }
-    /// Vorlagen für die Kinder eines Teilchens, das spätestens zur Zeit `until` vergeht
     fn brood(&mut self, l: &Library, name: &str, until: f64) -> Result<Option<(u32, u32)>> {
         if name.is_empty() {
             return Ok(None);
@@ -173,7 +154,6 @@ impl Stock {
         }
         Ok(Some((first as u32, n as u32)))
     }
-    /// Die neue Welt übernimmt alles, was in der alten noch flog
     pub fn inherit(&mut self, old: &mut Stock, by: Vec3) {
         *self = Self { stays: self.stays, ..std::mem::take(old) };
         self.looks.orphan();
@@ -182,7 +162,6 @@ impl Stock {
         }
         self.homes.orphan(by);
     }
-    /// Dinge, auf denen seit dem letzten Bild etwas entstand: jedes einmal, aufsteigend
     pub fn things(&self) -> Vec<u32> {
         let shown = self.shown.load(Ordering::Relaxed);
         let new = self.due.iter().filter(|d| d.nr > shown && d.batch.thing > 0);
@@ -191,7 +170,6 @@ impl Stock {
         all.dedup();
         all
     }
-    /// Ohne Druckwellen, die kommen von den Quellen
     pub fn view(&self, s: &Scenery) -> EffectsView {
         let shown = self.shown.swap(self.nr, Ordering::Relaxed);
         let seen = |d: &&Due| d.nr > shown && d.until > self.now;
@@ -231,8 +209,6 @@ impl Stock {
 }
 
 impl Fx {
-    /// `n` Teilchen einer Quelle entstehen jetzt oder entstanden vor `late` Sekunden. `who`: sie hat eigene Werte für
-    /// ihren Shader. `set` trägt Ort, Drehung und Farbe ein
     pub(super) fn release(
         &mut self,
         l: &Library,
@@ -255,7 +231,6 @@ impl Fx {
         if !s.accepts(e, &batch) {
             return Ok(());
         }
-        // Auf der Karte ist sie eine halbe Zahl, darüber wäre sie unendlich
         batch.tint = batch.tint.map(|v| v.clamp(0.0, 6e4));
         let until = s.now + e.life[1] as f64 + 0.1;
         s.until = s.until.max(until);

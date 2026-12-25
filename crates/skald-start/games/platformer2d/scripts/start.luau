@@ -23,7 +23,7 @@ local function again() world:load("start") end
 
 local function dust(at, count, spread)
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = at,
         count = count,
         area = v3(0.35, 0.05, 0),
@@ -36,7 +36,7 @@ local function dust(at, count, spread)
     })
 end
 local function sparks(at, count, color, speed)
-    fx:burst({ kind = "funke", pos = at, count = count, spread = speed or 4, size = 0.035, life = 0.8, gravity = 2,
+    fx:burst({ kind = "sparks", pos = at, count = count, spread = speed or 4, size = 0.035, life = 0.8, gravity = 2,
         drag = 2, color = color })
 end
 

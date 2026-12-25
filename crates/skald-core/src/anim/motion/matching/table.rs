@@ -1,5 +1,3 @@
-//! Die Suchtabelle: alle Augenblicke einer Auswahl von Aufnahmen, ihre Merkmale auf gleiche Größenordnung gebracht.
-//! Sie wird beim Aufbereiten gebaut und liegt neben den Modellen im Cache.
 use super::{
     BODY, WIDTH,
     features::{Row, rows},
@@ -13,33 +11,25 @@ use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::{collections::BTreeMap, io::Read, sync::Arc};
 
-/// `[match.<name>]` in `moves/`
 #[derive(Clone, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct MatchDesc {
-    /// Aufnahmen, `held/run*` nimmt alle, die so anfangen
     pub motions: Vec<String>,
-    /// Alles noch einmal mit vertauschten Seiten
     #[serde(default)]
     pub mirror: bool,
-    /// Wie wichtig die Haltung ist und wie wichtig der Weg
     #[serde(default = "one")]
     pub body: f32,
     #[serde(default = "one")]
     pub path: f32,
-    /// Sekunden zwischen zwei Suchen und Dauer der Übergänge
     #[serde(default = "every")]
     pub every: f32,
     #[serde(default = "fade")]
     pub fade: f32,
-    /// So weit darf das Tempo der Aufnahme an das der Figur angepasst werden
     #[serde(default = "rate")]
     pub rate: [f32; 2],
-    /// Aufnahmen für besondere Augenblicke
     #[serde(default)]
     pub only: Vec<OnlyDesc>,
 }
-/// Solange `when` gilt, wird nur unter diesen gesucht, sonst nie
 #[derive(Clone, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct OnlyDesc {
@@ -58,7 +48,6 @@ fn fade() -> f32 {
 fn rate() -> [f32; 2] {
     [0.85, 1.2]
 }
-/// Augenblick: Aufnahme und Zeitpunkt darin
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Moment {
     pub clip: u32,
@@ -67,10 +56,8 @@ pub struct Moment {
 pub struct Table {
     pub desc: MatchDesc,
     pub clips: Vec<BoneClip>,
-    /// Zu welchem `only` jede gehört, von 1 an, 0 = zu keinem
     pub group: Vec<u8>,
     pub only: Vec<When>,
-    /// Erste Zeile jeder Aufnahme
     pub first: Vec<usize>,
     pub at: Vec<Moment>,
     pub rows: Vec<Row>,
@@ -80,11 +67,9 @@ pub struct Table {
     pub scale: Row,
 }
 const VERSION: u32 = 1;
-/// Gewichte: Füße, Tempo der Füße, Tempo der Hüfte, Weg, Blickrichtung
 const WEIGHT: [(usize, usize, f32); 7] =
     [(0, 3, 0.75), (3, 6, 0.75), (6, 9, 1.0), (9, 12, 1.0), (12, 15, 1.0), (15, 21, 1.3), (21, 27, 1.5)];
 
-/// So kurz vor dem Ende einer einmaligen Aufnahme lohnt es nicht mehr, dorthin zu springen. Sekunden
 const TAIL: f32 = 0.45;
 
 impl Table {
@@ -100,7 +85,6 @@ impl Table {
         let out = files::place(&libs.cooked, &format!("{file}.{name}.skmm"));
         if t.read(&out, &key).is_err() {
             t.build();
-            // Ohne Schreibrecht geht es auch so, dann wird beim nächsten Mal neu gerechnet
             t.write(&out, &key).unwrap_or_else(|e| log::debug!("{}: {e:#}", out.display()));
         }
         t.small = search::bounds(&t.rows, search::SMALL);
@@ -117,7 +101,6 @@ impl Table {
     fn clips(libs: &Libs, d: &MatchDesc) -> Result<(Vec<BoneClip>, Vec<u8>)> {
         let (mut clips, mut group) = (vec![], vec![]);
         ensure!(d.only.len() < 31, "at most 30 entries in only");
-        // Was in `only` steht, gehört dorthin, auch wenn ein Muster in `motions` es mit einschließt
         let special = d.only.iter().map(|o| names(libs, &o.motions)).collect::<Result<Vec<_>>>()?.concat();
         let lists = std::iter::once(&d.motions).chain(d.only.iter().map(|o| &o.motions));
         for (g, m) in lists.enumerate().flat_map(|(g, l)| l.iter().map(move |m| (g, m))) {
@@ -163,7 +146,6 @@ impl Table {
         self.rows = self.clips.par_iter().map(rows).collect::<Vec<_>>().concat();
         let n = self.rows.len() as f32;
         for (a, b, w) in WEIGHT {
-            // Eine Gruppe teilt sich die Streuung, sonst zählt seitwärts mehr als vorwärts
             let mut var = 0.0;
             for k in a..b {
                 self.mean[k] = self.rows.iter().map(|r| r[k]).sum::<f32>() / n;
@@ -179,7 +161,6 @@ impl Table {
     pub fn normal(&self, r: &Row) -> Row {
         normal(r, &self.mean, &self.scale)
     }
-    /// Darf man an diese Stelle springen?
     fn open(&self, i: usize, groups: u32) -> bool {
         let (m, c) = (self.at[i], &self.clips[self.at[i].clip as usize].take);
         if groups >> self.group[m.clip as usize] & 1 == 0 {
@@ -188,18 +169,14 @@ impl Table {
         let last = c.frames - 1;
         if c.looped { (m.frame as usize) < last } else { (m.frame as f32) < last as f32 - TAIL * c.rate }
     }
-    /// Bester Augenblick für `q`, der besser ist als `best`. Nicht aus der Nähe von `not`, dort ist man schon
-    /// `groups`: erlaubte Gruppen, je ein Bit
     pub fn search(&self, q: &Row, best: f32, not: Option<usize>, groups: u32) -> Option<(usize, f32)> {
         let near = |i: usize| not.is_some_and(|n| self.at[n].clip == self.at[i].clip && n.abs_diff(i) < 10);
         search::nearest(&self.rows, &self.small, &self.large, q, best, |i| self.open(i, groups) && !near(i))
     }
-    /// Welche Gruppen gelten gerade?
     pub fn groups(&self, f: &Facts) -> u32 {
         let on = self.only.iter().enumerate().filter(|(_, w)| w.holds(f)).fold(0, |m, (k, _)| m | 2 << k);
         if on == 0 { 1 } else { on }
     }
-    /// Name einer Aufnahme, auch ob sie gespiegelt ist
     pub fn title(&self, clip: usize) -> String {
         let c = &self.clips[clip];
         format!("{}{}", c.take.name, if c.mirror.is_some() { " (mirrored)" } else { "" })
@@ -207,7 +184,6 @@ impl Table {
     pub fn names(&self) -> Vec<&str> {
         self.clips.iter().filter(|c| c.mirror.is_none()).map(|c| c.take.name.as_str()).collect()
     }
-    /// Die beste Stelle jeder Aufnahme, die besten zuerst. Zum Erklären, langsam
     pub fn ranking(&self, q: &Row, groups: u32) -> Vec<(usize, f32)> {
         let best = |c: usize| {
             let rows = self.first[c]..self.first.get(c + 1).copied().unwrap_or(self.rows.len());
@@ -218,7 +194,6 @@ impl Table {
         all.sort_by(|a, b| a.1.total_cmp(&b.1));
         all
     }
-    /// Zeile zur Zeit `t` einer Aufnahme
     pub fn row(&self, clip: usize, t: f32) -> usize {
         let c = &self.clips[clip].take;
         let t = if c.looped { t.rem_euclid(c.len()) } else { t.clamp(0.0, c.len()) };
@@ -252,7 +227,6 @@ impl Table {
         Ok(())
     }
 }
-/// Namen aller Aufnahmen zu diesen Mustern
 fn names(libs: &Libs, m: &[String]) -> Result<Vec<String>> {
     let all = m.iter().map(|m| libs.all(m)).collect::<Result<Vec<_>>>()?;
     Ok(all.into_iter().flatten().map(|c| c.take.name.clone()).collect())

@@ -810,7 +810,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | Option | Meaning |
 |---|---|
 | `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `held:head`. |
-| `--side` | `drei` (oblique, default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
+| `--side` | `oblique` (default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
@@ -857,7 +857,7 @@ skald look --at boss --side front --dist 1.5
 skald describe --only visible --budget 300
 skald inspect --only floats,z_fighting --radius 40
 skald variants env.fog 0.004,0.01,0.02
-skald strip --auto --code "world:find('held'):play('hieb1')" --at held
+skald strip --auto --code "world:find('hero'):play('slash')" --at hero
 ```
 
 ### Reading and changing
@@ -983,6 +983,6 @@ Everything else, sorted by what one sees: [Troubleshooting](troubleshooting.md).
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<id>/spielstand.json` | Save file in `play` and in finished games. `<id>` is the [`id` in `game.toml`](scene-format.md#gametoml), without one the name of the game folder. On Linux `$XDG_DATA_HOME/<id>/`, usually `~/.local/share/<id>/`. |
+| `%APPDATA%/<id>/save.json` | Save file in `play` and in finished games. `<id>` is the [`id` in `game.toml`](scene-format.md#gametoml), without one the name of the game folder. On Linux `$XDG_DATA_HOME/<id>/`, usually `~/.local/share/<id>/`. |
 | `cache/settings-<game>.toml` | [Settings of the player](settings.md#where-the-players-settings-are) in dev mode. In `play` and in finished games they are in `%APPDATA%/<id>/settings.toml` |
 | `%APPDATA%/<id>/pipelines.bin` | The driver's compiled pipelines in finished games |

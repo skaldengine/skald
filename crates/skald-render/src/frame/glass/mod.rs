@@ -1,5 +1,3 @@
-//! Durchsichtiges: Glas, Eis, Flüssigkeiten, Schleier. Gezeichnet wird es nicht, Strahlen finden es. Steht nichts davon
-//! in der Szene, läuft hier nichts.
 mod beams;
 mod scan;
 
@@ -12,19 +10,12 @@ use beams::Beams;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, Gpu, Image, ImageDesc, Pipe, PipeDesc, Pipelines, vk};
 
-/// Bilder in Renderauflösung, nur in Szenen mit Durchsichtigem
 pub struct Images {
-    /// Das Bild ohne Glas, nach unten immer unschärfer
     back: Image,
-    /// Abstand der vordersten Fläche, unter 0: nur hinter dem Wasserspiegel, 0: keine
     pub near: Image,
-    /// Wie wenig dem alten Bild zu trauen ist
     mask: Image,
-    /// Farbe des Sonnenlichts, dieses und letztes Bild
     tint: [Image; 2],
-    /// Licht in Trübem und auf Staub, über die Zeit gemittelt
     glow: [Image; 2],
-    /// Kacheln, in denen etwas steht: davor drei Zahlen für den Aufruf
     tiles: Buffer,
 }
 impl Images {
@@ -98,11 +89,8 @@ pub struct Glass {
     tint: Pipe,
     beams: Beams,
     seen: Seen,
-    /// `back` und `tint` stammen aus dem letzten Bild
     lasting: bool,
-    /// Irgendwo kleben Aufkleber
     stuck: bool,
-    /// `Seen::grid` dieses Bildes auf der Karte
     grid: u64,
 }
 impl Glass {
@@ -126,10 +114,8 @@ impl Glass {
         self.beams.forget();
     }
 
-    /// Vor allem anderen: Was steht wo?
     pub fn begin(&mut self, d: &mut FrameGpu, im: Option<&Images>, seen: Seen, cur: usize, stuck: bool) {
         (self.stuck, self.grid) = (stuck, 0);
-        // Auch eine neue Renderauflösung bringt leere Bilder mit
         self.lasting &= d.reset == 0;
         self.seen = seen;
         (d.glass_tint, d.glass_depth, d.glass_mask) = (u32::MAX, u32::MAX, u32::MAX);
@@ -145,25 +131,19 @@ impl Glass {
             (d.glass_depth, d.glass_mask) = (im.near.tex, im.mask.tex);
         }
     }
-    /// Gibt es Glas oder Aufkleber, die das Licht ändern?
     pub fn marks(&self) -> bool {
         self.stuck || self.seen.n > 0
     }
-    /// Das letzte Bild ohne Glas davor, für indirektes Licht
     pub fn clean<'a>(&self, x: &Ctx<'a>) -> Option<&'a Image> {
         x.t.glass.as_ref().filter(|_| self.lasting).map(|i| &i.back)
     }
-    /// Ist in diesem Bild etwas zu sehen?
     pub fn seen<'a>(&self, x: &Ctx<'a>) -> Option<&'a Images> {
         x.t.glass.as_ref().filter(|_| self.seen.lo.is_some())
     }
-    /// Für alles, was fliegt: vorderste Fläche und ob es dahinter (1) oder davor (2) sein soll. 0: kein Glas zu sehen.
-    /// Gegenstück: shaders/pane_side.slang
     pub fn side(&self, x: &Ctx, behind: bool) -> u32 {
         self.seen(x).map_or(0, |im| im.near.tex << 2 | if behind { 1 } else { 2 })
     }
 
-    /// Sonnenlicht hinter Glas einfärben. Vor dem Zusammensetzen
     pub fn tint(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages) {
         let Some(im) = x.t.glass.as_ref().filter(|_| self.seen.n > 0 && x.v.env.sun_strength > 0.0) else { return };
         cmd.scope("glass light", |cmd| {
@@ -173,7 +153,6 @@ impl Glass {
             cmd.sampled(&[&im.tint[x.cur]]);
         });
     }
-    /// Lichtbündel auf dem fertigen Bild, dann die vordersten Flächen für die Partikel
     pub fn prepare(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog) {
         let Some(im) = x.t.glass.as_ref().filter(|_| self.seen.n > 0) else { return };
         self.grid = cmd.data(&self.seen.grid);
@@ -187,14 +166,12 @@ impl Glass {
             });
         }
     }
-    /// Was unter dem Wasserspiegel liegt. Mitten im Wasser, bevor es sein Bild dahinter nimmt
     pub fn behind(&self, cmd: &Cmd, x: &Ctx, fog: &Fog, water: &Image) {
         if self.seen(x).is_some() {
             cmd.sampled(&[water]);
             self.draw(cmd, x, fog, Some(water), 1);
         }
     }
-    /// Alles vor dem Wasser und allem anderen
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, wet: bool) {
         let fresh = !std::mem::take(&mut self.lasting);
         if self.seen(x).is_none() {
@@ -205,7 +182,6 @@ impl Glass {
             im.glow.iter().for_each(|i| cmd.clear(i));
         }
         cmd.scope("glass", |cmd| self.draw(cmd, x, fog, water, 0));
-        // Partikel, Hochskalieren und Tiefenschärfe lesen beides
         cmd.sampled(&x.t.glass.iter().flat_map(|i| [&i.near, &i.mask]).collect::<Vec<_>>());
         self.lasting = true;
     }
@@ -215,7 +191,6 @@ impl Glass {
         let (t, hdr) = (x.t, &x.t.hdr[x.cur]);
         let s = cmd.data(&[self.set(x, im, water, Some(fog))]);
         let p = Push { f: x.f, s, behind, id: 1, ..Zeroable::zeroed() };
-        // Ohne Wasser davor gilt noch, was `prepare` gefunden hat
         if water.is_some() {
             self.find(cmd, x, im, p);
         }

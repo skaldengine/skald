@@ -1,13 +1,9 @@
-//! Autos in der Nähe bekommen ihre Dinge und geben sie wieder her.
 use super::{How, Streets, TAG, watch::far};
 use crate::{scene::EntityDesc, world::World};
 use glam::{EulerRot, Quat};
 
-/// So viel weiter weg muss es sein, bis es wieder einfacher wird, m
 const SLACK: f32 = 15.0;
-/// So viele wechseln höchstens in einem Bild
 const MANY: usize = 4;
-/// So schnell gleitet es zurück auf seine Spur, 1/s
 const EASE: f32 = 2.5;
 
 impl Streets {
@@ -33,7 +29,6 @@ impl Streets {
                 self.swap(w, i, want);
             }
             if self.seen[i].how != How::Away && !self.place(w, i) {
-                // Ein Skript hat es entfernt
                 self.elsewhere(i, eyes);
             }
         }
@@ -48,7 +43,6 @@ impl Streets {
         let a = &self.flow.agents[i];
         let sort = &self.sorts[a.kind as usize];
         let body = &sort.make.desc.model;
-        // Jedes behält seine Farben, egal wie oft es kommt und geht
         let luck = (i as u32).wrapping_mul(2_654_435_761) as usize >> 8;
         let paint = sort.paint.iter().enumerate();
         let paint = paint.map(|(k, (part, all))| (part.clone(), all[(luck + k * 7) % all.len()].clone()));
@@ -69,13 +63,11 @@ impl Streets {
             }
         }
         let vel = a.spot(&self.flow.net, 0.0).1 * a.v;
-        // Alle Modelle und Farben sind beim Laden geprüft. Geht es trotzdem nicht, bleibt es unsichtbar
         s.thing = w.spawn(&d).unwrap_or(0);
         if let Some(v) = w.car_mut(s.thing) {
             (v.led, v.car.s.vel) = (true, vel);
         }
     }
-    /// Das Ding dorthin stellen, wo das Auto auf seiner Spur ist. `false`: Es gibt das Ding nicht mehr
     fn place(&mut self, w: &mut World, i: usize) -> bool {
         let near = self.seen[i].how == How::Near;
         if self.seen[i].thing == 0 {
@@ -98,7 +90,6 @@ impl Streets {
         }
         true
     }
-    /// Einmal in der Sekunde nachsehen, ob es dunkel ist
     fn daylight(&mut self, w: &World) {
         if self.begun && self.flow.now.fract() >= w.dt as f64 {
             return;

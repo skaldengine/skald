@@ -1,4 +1,3 @@
-//! Zahlen zur Verbindung, für `net.stats()`, `skald net stats` und Berichte.
 use super::{Net, Role, roll::Way};
 use skald_net::{
     conn::{Conn, Tally},
@@ -6,7 +5,6 @@ use skald_net::{
 };
 
 impl Net {
-    /// Zahlen zur Verbindung: Ping ms, Verlust, kB/s hinein und hinaus, Berichtigungen, gezeigte Verspätung ms
     pub fn stats(&mut self) -> Vec<(&'static str, f64)> {
         let secs = self.now.max(1) as f64 / 1e6;
         let most = self.players.len();
@@ -15,7 +13,6 @@ impl Net {
             all.extend([("direct", direct as f64), ("relayed", relayed as f64)]);
         }
         if let Some(l) = &self.lasting {
-            // Auf dem Thread, der schreibt. Das Spiel wartet darauf nicht
             all.push(("save_ms", l.took() * 1e3));
         }
         let sums = |all: &mut Vec<_>, c: &Conn| {
@@ -66,8 +63,6 @@ impl Net {
         all.push(("seconds", secs));
         all
     }
-    /// Auf dem Server, was ihn der auf diesem Platz kostet und was er von ihm abweisen musste. Leer für alle, die an
-    /// keiner Leitung sitzen
     pub fn stats_of(&mut self, k: usize) -> Vec<(&'static str, f64)> {
         let Role::Serve(s) = &mut self.role else { return vec![] };
         let (Some(c), Some(seat)) = (s.door.conn(k), s.seats.get(k)) else { return vec![] };
@@ -77,17 +72,13 @@ impl Net {
             ("loss", c.pace.loss),
             ("sent_kb", c.tally.sent_bytes as f64 / 1e3),
             ("got_kb", c.tally.got_bytes as f64 / 1e3),
-            // Wie weit er gewöhnlich zurück ist, ms
             ("lag", seat.lag.unwrap_or(0.0) * 1e3),
             ("rays_per_step", s.veil.rays.get(k).copied().unwrap_or(0) as f64 / steps),
-            // Dinge, für die beim letzten Mal kein Platz war
             ("waiting", seat.view.as_ref().map_or(0, |v| v.starved) as f64),
-            // Eingaben, für die keine Zeit vergangen war, und Nachrichten, die zu schnell kamen
             ("denied", seat.queue.denied as f64),
             ("refused", seat.refused as f64),
         ]
     }
-    /// Die gemeinsamen Werte in einer Zeile, für Meldungen
     pub fn shared(&self) -> String {
         let word = |v: &Value| match v {
             Value::None => "none".to_string(),

@@ -1,4 +1,3 @@
-//! Texturen auf dem, was man sieht: zu grob für diese Nähe, viel gröber als ringsum, sichtbar wiederholt.
 use super::{Finding, Ground};
 use crate::see::scan::Scan;
 use glam::{Vec2, Vec3};
@@ -6,21 +5,15 @@ use skald_core::world::Entity;
 use skald_render::MaterialDesc;
 use std::collections::BTreeMap;
 
-/// Eine Stelle im Bild mit ihrer Textur
 struct Spot {
-    /// Ort in Kacheln der Textur
     at: Vec2,
-    /// Texturpunkte je Meter und Bildpunkte je Meter
     fine: f32,
     need: f32,
-    /// Helligkeit der Farbe ohne Licht, 0 bis 100
     light: f32,
     px: [u32; 2],
 }
-/// Material eines Dings und alle Stellen davon
 type Spots = BTreeMap<(u32, usize), (bool, Vec<Spot>)>;
 
-/// `size`: Kantenlänge eines Textursatzes in Punkten
 pub fn surface(
     g: &Ground,
     s: &Scan,
@@ -30,7 +23,6 @@ pub fn surface(
     let all = collect(g, s, mats, &mut size);
     let seen = s.seen.w * s.seen.h / (STEP * STEP);
     let mut out = vec![];
-    // Was im Bild üblich ist: Median über alle Dinge. Das Gelände ist immer gröber.
     let thing = |id: u32| g.space.body(id).is_some_and(|i| !g.space.bodies[i].land());
     let near = all.iter().filter(|(k, _)| thing(k.0));
     let mut common: Vec<f32> = near.flat_map(|v| &v.1.1).map(|p| p.fine).collect();
@@ -47,12 +39,10 @@ pub fn surface(
     }
     out
 }
-/// Jeder wievielte Bildpunkt je Richtung
 const STEP: u32 = 4;
 
 fn collect(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)], size: &mut impl FnMut(&str) -> u32) -> Spots {
     let mut out = Spots::new();
-    // Bildpunkte je Meter in einem Meter Entfernung
     let sharp = s.seen.ray(s.seen.w / 2, 0).angle_between(s.seen.ray(s.seen.w / 2, s.seen.h - 1));
     let sharp = s.img.h as f32 / (2.0 * (sharp * 0.5).tan());
     for y in (STEP / 2..s.seen.h).step_by(STEP as usize) {
@@ -60,7 +50,6 @@ fn collect(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)], size: &mut imp
             let id = s.owner_at(x, y);
             let Some(b) = g.space.body(id).map(|i| &g.space.bodies[i]) else { continue };
             let (d, way) = (s.seen.dist(x, y, s.ahead), s.seen.ray(x, y));
-            // Dieselbe Fläche auf der CPU: Sie verrät Material und Lage in der Textur
             let slack = 0.05 + b.shape.error * b.scale * 3.0;
             let Some((_, tri)) = b.ray(s.seen.cam, way, d + slack).filter(|h| (h.0 - d).abs() < slack) else {
                 continue;
@@ -117,7 +106,6 @@ fn median(v: impl Iterator<Item = f32>) -> f32 {
     v.sort_by(f32::total_cmp);
     v.get(v.len() / 2).copied().unwrap_or(0.0)
 }
-/// Bildpunkte je Texturpunkt. `detail`: Das Material legt aus der Nähe eine feinere Struktur darüber
 fn blurry(e: &Entity, mat: &str, detail: bool, spots: &[Spot]) -> Option<Finding> {
     let most = if detail { 12.0 } else { 4.0 };
     let v = median(spots.iter().map(|s| s.need / s.fine.max(1e-6)));
@@ -130,14 +118,12 @@ fn density(e: &Entity, mat: &str, spots: &[Spot], common: f32) -> Option<Finding
     const MOST: f32 = 8.0;
     let (fine, need) = (median(spots.iter().map(|s| s.fine)), median(spots.iter().map(|s| s.need)));
     let (k, word) = if fine < common { (common / fine.max(1e-6), "coarser") } else { (fine / common, "finer") };
-    // Feiner als ein Bildpunkt sieht niemand den Unterschied
     (k > MOST && fine.min(common) < need).then(|| {
         let text =
             format!("material {mat} has {fine:.0} texels per metre, {k:.0} times {word} than usual in this picture");
         Finding::new("density", e, k, MOST, text).fix("change 'size' of the material".into())
     })
 }
-/// Unterschied der Felder einer Kachel, der ins Auge fällt, in Stufen der Helligkeit
 const PATTERN: f32 = 2.2;
 
 fn repeats(e: &Entity, mat: &str, spots: &[Spot]) -> Option<Finding> {
@@ -146,10 +132,7 @@ fn repeats(e: &Entity, mat: &str, spots: &[Spot]) -> Option<Finding> {
     let fix = "break it up: 'detail' (without uv), a second layer 'b', 'wear', 'moss', or a larger 'size'".into();
     Some(Finding::new("repeats", e, same, PATTERN, text).fix(fix))
 }
-/// Dieselben hellen und dunklen Flecken in jeder Kachel: Mittel über alle Kacheln, je Feld einer Kachel.
-/// Rückgabe: wie stark und in wie vielen Kacheln
 fn pattern(spots: &[Spot]) -> Option<(f32, usize)> {
-    /// Felder je Kante einer Kachel. Feiner sieht das Auge aus der Ferne kein Muster
     const N: usize = 6;
     const TILES: usize = 12;
     let mut fields = vec![BTreeMap::<(i32, i32), (f32, u32)>::new(); N * N];
@@ -166,13 +149,11 @@ fn pattern(spots: &[Spot]) -> Option<(f32, usize)> {
     if tiles.len() < TILES {
         return None;
     }
-    // Je Feld: Wert jeder Kachel, dann Mittel und Streuung zwischen den Kacheln
     let (mut same, mut each, mut n) = (0.0f32, 0.0f32, 0.0f32);
     for f in fields.iter().filter(|f| f.len() >= 4) {
         let v: Vec<f32> = f.values().map(|c| c.0 / c.1 as f32).collect();
         let m = v.iter().sum::<f32>() / v.len() as f32;
         let var = v.iter().map(|x| (x - m) * (x - m)).sum::<f32>() / v.len() as f32;
-        // Der Zufall trägt zum Mittel bei, je mehr Kacheln, desto weniger
         (same, each, n) = (same + (m * m - var / v.len() as f32).max(0.0), each + var, n + 1.0);
     }
     if n < (N * N) as f32 * 0.6 {

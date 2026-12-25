@@ -1,4 +1,3 @@
-// Gischt zeichnen: Tropfen als Striche in Flugrichtung, Schwaden als weiche, drehende Flecken.
 #pragma once
 #include "ambient.slang"
 #include "mask.slang"
@@ -41,7 +40,6 @@ V spray_vs(uint vi: SV_VertexID) {
         a = .055 * smoothstep(0, .25, s.age) * smoothstep(0, .9, s.life) / (1 + s.age * .7) * smoothstep(.4, 2, d);
         o.color.rgb = ambient_foam(f, s.pos, normalize(f->cam - s.pos)) * .95 + f->sun_color * s.sun * (.10 + .30 * ph);
     } else {
-        // Kleiner als ein Bildpunkt: nicht kleiner zeichnen, sondern durchsichtiger
         float px = size / (pixel_size(f) * d);
         size *= min(1, 2.2 / px);
         px = min(px, 2.2);
@@ -65,7 +63,6 @@ V spray_vs(uint vi: SV_VertexID) {
     return o;
 }
 
-/// a: Tiefe des Bildes, b: siehe pane_side.slang
 [shader("fragment")]
 Over spray_fs(V v) {
     Frame* f = pc.f;

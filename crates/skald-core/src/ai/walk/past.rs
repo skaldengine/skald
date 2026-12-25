@@ -1,16 +1,11 @@
-//! Um einen herum, der steht: ein Schmied am Amboss, jemand am Brunnen. Ausweichen allein genügt dafür nicht, wenn auf
-//! der einen Seite eine Wand ist, denn auf die andere käme man nur mit einem Schritt vom Ziel weg.
 use super::{Mover, Phase, Walk, flat};
 use glam::{Vec2, Vec3};
 use skald_nav::Mesh;
 
-/// Näher als das fängt er an, im Bogen zu gehen, Meter über die beiden Körper hinaus
 const SOON: f32 = 1.1;
-/// So viel Luft bleibt zwischen ihnen
 const AIR: f32 = 0.1;
 
 impl Walk {
-    /// `me`: Nummer, Ort, Radius, Höhe. Rückgabe: `want`, wo nötig auf eine freie Stelle neben ihm gerichtet
     pub(super) fn past(&self, m: &Mover, me: (u32, Vec3, f32, f32), want: Vec2, net: &Mesh) -> Vec2 {
         let ((id, p, radius, height), top) = (me, want.length());
         let (Some(spot), true) = (m.spot, m.phase == Phase::Going && top > 0.25) else { return want };
@@ -26,7 +21,6 @@ impl Walk {
             let f = &self.figs[i];
             let (to, room) = (flat(f.at - p), radius + f.radius + AIR);
             let on = to.dot(dir);
-            // Im Weg ist nur, wer vor der nächsten Ecke steht
             let near = on > 0.0 && on < left + 0.2 && d < room + SOON && to.perp_dot(dir).abs() < room;
             if near && best.is_none_or(|b| d < b.0) && stands(i) {
                 best = Some((d, f.at, room));
@@ -43,7 +37,6 @@ impl Walk {
             });
             free.then(|| (q - flat(p)).normalize_or(dir) * top)
         };
-        // Zuerst die Seite, auf der er schon ist
         let s = if off >= 0.0 { 1.0 } else { -1.0 };
         side(s).or_else(|| side(-s)).unwrap_or(want)
     }

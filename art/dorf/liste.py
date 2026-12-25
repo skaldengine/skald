@@ -1,5 +1,3 @@
-"""Alle Modelle des Dorfs und der parallele Bau"""
-
 import os
 import sys
 import time

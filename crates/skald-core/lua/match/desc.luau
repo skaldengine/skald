@@ -1,4 +1,3 @@
--- Partien lesen: `matches/<name>.toml` mit Vorgaben, geprüft.
 local fill = require("skald/arms/desc").fill
 local items = require("skald/match/items")
 local D = {}
@@ -26,10 +25,8 @@ local PLACE = {
     site = { name = "A", pos = { 0, 0, 0 }, size = { 5, 3, 5 } },
     loot = items.PLACE,
 }
--- Ohne Angabe: so viele Punkte gewinnen
 D.score = { deathmatch = 30, elimination = 0, zone = 100, flag = 3, bomb = 0, survivor = 0 }
 
--- `like`: alles von einer anderen Partie, was hier nicht selbst steht
 local function whole(name, raw, bad)
     if raw.like == nil then return raw end
     local all = data(`matches/{raw.like}`)
@@ -119,7 +116,6 @@ function D.make(name, raw, bad)
     end
     return c
 end
--- `ground`: Höhen in der Datei zählen vom Gelände aus. Erst in der Szene steht fest, wie hoch das ist
 function D.settle(c)
     if not c.ground then return c end
     for k in PLACE do

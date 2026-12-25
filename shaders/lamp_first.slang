@@ -1,4 +1,3 @@
-// Erste Wahl der Lampen: Lose aus dem Lichtgitter, dazu die Wahl des letzten Bildes an derselben Stelle der Welt.
 #include "common.slang"
 #include "lamp_face.slang"
 #include "restir.slang"
@@ -8,13 +7,12 @@ struct Push {
     Frame* f;
     Reservoir* old;
     Reservoir* now;
-    uint2* visible; // Liste der gezeichneten Cluster, für die Lichtkanäle
+    uint2* visible;
     uint depth, normal, material, albedo, motion, vis, prev_depth, prev_normal;
-    uint plain; // 1 = ohne Wiederverwendung, für Vergleichsbilder
+    uint plain;
 };
 [[vk::push_constant]] Push pc;
 
-/// Wahl des letzten Bildes. Leer, wenn dort etwas anderes zu sehen war
 Reservoir before(Frame* f, int2 px, LampSurf s, float3 ng, inout uint seed) {
     Reservoir r = { NO_LAMP, 0, 0, 0xffffffff };
     if (f->reset != 0 || pc.plain != 0) return r;
@@ -68,7 +66,6 @@ void lamp_first(uint3 id: SV_DispatchThreadID) {
     }
     r.w = best > 0 ? sum / best : 0;
     uint m = 1;
-    // Wer alle Lampen geprüft hat, lernt von früher nur noch, welche verdeckt sind
     if (!d.all) {
         uint lamp = old.light & 0xffff, mo = min(old.light >> 16, LAMPS_MEMORY);
         float g = old.w > 0 ? worth(f, s, lamp, old.u) * dim(r.dark, lamp) : 0;

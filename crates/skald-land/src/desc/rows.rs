@@ -1,15 +1,10 @@
-//! Zeilen voller Zahlen in einer Zeichenkette, wie bei `[[place]]`: eine Sache je Zeile, `#` beginnt einen Kommentar.
 use anyhow::{Context, Result, bail, ensure};
 
-/// Welche Spalten es gibt und was fehlende bedeuten
 pub struct Columns<'a> {
-    /// Alle erlaubten Namen
     pub known: &'a [&'a str],
-    /// So viele davon muss jede Zeile haben
     pub least: usize,
 }
 
-/// Werte in der Reihenfolge von `known`, `None` = nicht angegeben. `columns`: wie die Datei sie anordnet
 pub fn parse(rows: &str, columns: &str, c: &Columns) -> Result<Vec<Vec<Option<f32>>>> {
     let order: Vec<usize> = columns
         .split_whitespace()

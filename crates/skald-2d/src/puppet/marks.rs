@@ -1,5 +1,3 @@
-//! Was ein Skript an einer Figur gedreht, wohin es sie greifen ließ und welche Teile es tauschte. Mit Namen statt
-//! Nummern, damit ein Spielstand auch zu einer Figur passt, die inzwischen einen Knochen mehr hat.
 use super::{Puppet, Rig};
 use crate::Clip;
 use glam::Vec2;
@@ -9,16 +7,12 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Marks {
-    /// Knochen und Grad
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub turn: BTreeMap<String, f32>,
-    /// `[reach.x]` und das Ziel in der Welt
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub reach: BTreeMap<String, [f32; 2]>,
-    /// Teil und das, dessen Bild statt seinem zu sehen ist, leer = keines
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub part: BTreeMap<String, String>,
-    /// Bewegung, die ohne Ende über der anderen liegt. Eine einmalige ist nach dem Laden vorbei
     #[serde(skip_serializing_if = "String::is_empty")]
     pub over: String,
 }
@@ -41,7 +35,6 @@ impl Rig {
             over: over.filter(|c| !c.once).map_or(String::new(), |c| c.name.clone()),
         }
     }
-    /// Genau so herrichten. Was es an dieser Figur nicht gibt, fällt weg
     pub fn set_marks(&mut self, p: &Puppet, clips: &[Clip], m: &Marks) {
         for (b, a) in p.bones.iter().zip(&mut self.add) {
             *a = m.turn.get(&b.name).map_or(0.0, |d| d.to_radians());

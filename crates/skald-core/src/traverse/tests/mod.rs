@@ -1,17 +1,15 @@
-//! Ganze Wege im echten Spielablauf: über Mauern, an Kanten, Fels und Leitern, und in jedem Bild nachgemessen.
 mod line;
 mod loss;
 mod ride;
 mod seed;
 
-use super::probe::{boxes, hilfe};
+use super::probe::{boxes, support};
 use glam::Vec3;
 
-/// Kasten: Mitte, halbe Kanten
-type Kasten = ([f32; 3], [f32; 3]);
+type Crate = ([f32; 3], [f32; 3]);
 
 struct Probe {
-    l: hilfe::Lauf,
+    l: support::Run,
     deep: (f32, String),
     slip: f32,
     miss: f32,
@@ -21,14 +19,12 @@ struct Probe {
     old: Option<[Vec3; 8]>,
 }
 impl Probe {
-    /// Steht bei z = 9 und blickt nach −z
-    fn new(name: &str, all: &[Kasten], setup: &str) -> Self {
+    fn new(name: &str, all: &[Crate], setup: &str) -> Self {
         let mut l = boxes(name, all);
         l.eval(&format!("held:traverse(); {setup}"));
         l.eval("told = {}; on('traverse', function(e) table.insert(told, e.what) end)");
         Self { l, deep: (0.0, String::new()), slip: 0.0, miss: 0.0, seen: vec![], jerk: 0.0, last: 0.0, old: None }
     }
-    /// `s` Sekunden lang so steuern. `once` gilt nur im ersten Bild
     fn run(&mut self, s: f32, held: &str, once: &str) -> Vec3 {
         let n = (s / self.l.dt).round() as usize;
         for k in 0..n {
@@ -43,7 +39,6 @@ impl Probe {
             let v: Vec<&str> = r.trim_matches('"').split(' ').collect();
             let num = |k: usize| v[k].parse::<f32>().unwrap();
             let mode = self.l.eval("return held:moving()").trim_matches('"').to_string();
-            // Ein einzelnes Bild darf einen Zentimeter streifen
             let deep = num(0).min(std::mem::replace(&mut self.last, num(0)) + 0.01);
             if deep > self.deep.0 {
                 self.deep = (deep, format!("{} in {mode}", v.get(3).unwrap_or(&"")));
@@ -59,7 +54,6 @@ impl Probe {
             drop(w);
             let far = self.old.map_or([0.0; 8], |o| std::array::from_fn(|k| now[k].distance(o[k])));
             let (t, most) = (self.l.film.len() as f32 * self.l.dt, far.iter().copied().fold(0.0, f32::max));
-            // Beim Start stellt sie sich erst hin
             if t > 0.3 {
                 self.jerk = self.jerk.max(most);
             }
@@ -71,7 +65,6 @@ impl Probe {
         }
         self.l.film.last().unwrap().pos
     }
-    /// So steuern, bis sie diesen Zustand erreicht, höchstens `s` Sekunden
     fn until(&mut self, s: f32, held: &str, once: &str, mode: &str) -> Vec3 {
         let n = (s / self.l.dt / 3.0) as usize;
         for k in 0..n {
@@ -82,7 +75,6 @@ impl Probe {
         }
         panic!("never '{mode}' within {s} s: {:?} at {}", self.seen, self.l.film.last().unwrap().pos);
     }
-    /// Nichts steckt im Stein, nichts rutscht, nichts springt
     fn clean(&self) {
         assert!(self.deep.0 < 0.03, "{} m deep: {}; {:?}", self.deep.0, self.deep.1, self.seen);
         assert!(self.slip < 0.012, "a grip slipped {} m; {:?}", self.slip, self.seen);
@@ -107,7 +99,7 @@ fn a_low_wall_is_vaulted_and_a_table_is_climbed() {
 }
 #[test]
 fn a_high_wall_is_mantled() {
-    let mut p = Probe::new("hoch", &[([0.0, 1.0, 4.0], [2.0, 1.0, 2.0])], "");
+    let mut p = Probe::new("high", &[([0.0, 1.0, 4.0], [2.0, 1.0, 2.0])], "");
     p.run(0.9, "y = 1,", "");
     let at = p.run(2.2, "", "jump = true,");
     p.saw("mantle");
@@ -116,8 +108,7 @@ fn a_high_wall_is_mantled() {
 }
 #[test]
 fn ledges_carry_around_corners_and_up() {
-    // Turm mit einer Kante in 2,9 m, dahinter flach
-    let mut p = Probe::new("turm", &[([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])], "");
+    let mut p = Probe::new("tower", &[([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])], "");
     p.run(0.55, "y = 1,", "");
     let at = p.run(1.4, "", "jump = true,");
     p.saw("hang");
@@ -130,7 +121,6 @@ fn ledges_carry_around_corners_and_up() {
 }
 #[test]
 fn a_narrow_shelf_is_a_step_on_the_way_up() {
-    // Kante in 2,9 m, darüber nur 28 cm Platz und dann die nächste
     let mut p =
         Probe::new("absatz", &[([0.0, 1.45, 4.72], [2.0, 1.45, 1.0]), ([0.0, 2.0, 4.44], [2.0, 2.05, 1.0])], "");
     p.run(0.6, "y = 1,", "");
@@ -143,7 +133,7 @@ fn a_narrow_shelf_is_a_step_on_the_way_up() {
 #[test]
 fn a_marked_wall_is_climbed_to_the_top() {
     let mark = "for _, e in world:all() do if e.pos.y > 1.9 then e.climb = true end end";
-    let mut p = Probe::new("wand", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
+    let mut p = Probe::new("wall", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
     p.run(1.2, "y = 1,", "");
     p.saw("climb");
     let at = p.run(1.6, "x = 1,", "");
@@ -163,7 +153,7 @@ fn a_gap_is_jumped_and_a_wide_one_caught() {
 }
 #[test]
 fn a_ladder_leads_up_and_down() {
-    let mut p = Probe::new("leiter", &[([0.0, 2.0, 4.0], [2.0, 2.0, 1.0])], "");
+    let mut p = Probe::new("ladder", &[([0.0, 2.0, 4.0], [2.0, 2.0, 1.0])], "");
     p.l.eval("world:spawn{ pos = v3(0, 0, 5.12), rot = {180, 0, 0}, ladder = { height = 4.2 } }");
     p.run(1.0, "y = 1,", "");
     p.saw("ladder");
@@ -177,7 +167,7 @@ fn a_ladder_leads_up_and_down() {
 #[test]
 fn a_narrow_gap_is_squeezed_through() {
     let all = [([-1.24, 1.5, 4.0], [1.0, 1.5, 2.0]), ([1.24, 1.5, 4.0], [1.0, 1.5, 2.0])];
-    let mut p = Probe::new("spalte", &all, "");
+    let mut p = Probe::new("crevice", &all, "");
     let at = p.run(9.0, "y = 1,", "");
     p.saw("squeeze");
     assert!(at.z < 1.5 && at.x.abs() < 0.3, "{at} {:?}", p.seen);
@@ -186,7 +176,7 @@ fn a_narrow_gap_is_squeezed_through() {
 #[test]
 fn a_beam_is_crossed_with_one_foot_before_the_other() {
     let all = [([0.0, 1.5, 9.5], [2.0, 1.5, 1.5]), ([0.05, 2.9, 5.0], [0.12, 0.1, 3.2])];
-    let mut p = Probe::new("balken", &all, "held:teleport(v3(0.02, 3, 9))");
+    let mut p = Probe::new("beam", &all, "held:teleport(v3(0.02, 3, 9))");
     let at = p.run(3.0, "y = 1,", "");
     assert!((at.y - 3.0).abs() < 0.03 && at.z < 5.5, "{at}");
     assert!((at.x - 0.05).abs() < 0.06, "stays in the middle: {at}");

@@ -1,4 +1,3 @@
-//! Tasche, Rezepte, Händler, Stufen, Hinweise, Erfolge und Karten eines Spiels: lesen, prüfen, was zu übersetzen ist.
 mod desc;
 
 pub use desc::{
@@ -21,7 +20,6 @@ pub struct Kits {
     pub feats: BTreeMap<String, FeatDesc>,
     pub maps: BTreeMap<String, MapDesc>,
 }
-/// Eine Bedingung oder Anweisung und die Datei, in der sie steht
 type Code<'a> = (String, &'a str);
 
 fn put<'a>(out: &mut Vec<Code<'a>>, at: String, all: &[&'a Option<String>]) {
@@ -41,7 +39,6 @@ impl Kits {
         k.check(items)?;
         Ok(k)
     }
-    /// Nennt jede Datei nur, was es gibt?
     pub fn check(&self, items: &BTreeMap<String, ItemDesc>) -> Result<()> {
         let have = |i: &str| -> Result<()> {
             ensure!(items.contains_key(i), "items.toml has no item '{i}'");
@@ -88,7 +85,6 @@ impl Kits {
         }
         Ok(())
     }
-    /// Bedingungen und Anweisungen, um sie zu prüfen
     pub fn code(&self) -> Vec<Code<'_>> {
         let mut out = vec![];
         for (n, c) in &self.bag.boxes {
@@ -112,7 +108,6 @@ impl Kits {
         }
         out
     }
-    /// Texte zum Übersetzen: Schlüssel, was es ist, Text
     pub fn texts(&self, put: &mut impl FnMut(String, &str, &str)) {
         for s in &self.bag.slots {
             put(format!("ui.slot_{s}"), "place for equipment", s);

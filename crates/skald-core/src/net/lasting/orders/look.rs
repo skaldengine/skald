@@ -1,4 +1,3 @@
-//! Befehle, die nur nachsehen: wer da ist, wer je da war, wer draußen bleibt.
 use super::{
     super::{
         super::{Net, Player},
