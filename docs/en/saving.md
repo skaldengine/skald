@@ -50,7 +50,7 @@ end
 
 Walk somewhere, press Escape, *Save*, walk on, press Escape, *Load*: the hero stands where the save was made, and `store.steps` has its value of that time. A small sign appears in the upper right corner whenever the game saves by itself.
 
-`store` holds numbers, texts, true, false and tables of them, see [`store`](scripting.md#store). A local variable of a script is not in the save. If something was forgotten after loading, it was a local variable.
+`store` holds numbers, texts, true, false and tables of them, at most 100 tables inside each other, see [`store`](scripting.md#store). A local variable of a script is not in the save. If something was forgotten after loading, it was a local variable.
 
 ## What is in a save
 
@@ -274,6 +274,7 @@ end
 | `the checksum does not match, the file is damaged` … `Using the version before it.` | The `.bak` was loaded. Whoever changes a save by hand gets the same message. Use `skald eval` and `skald save write` instead |
 | `written by a newer version of the engine` | The save was made with a newer Skald |
 | `store.run.hero is a userdata. A saved game holds numbers, texts, true, false and tables of them.` | An entity or a vector was put into `store`. Keep its name, or `{ pos.x, pos.y, pos.z }` |
+| `store.list is nested more than 100 tables deep` | Every entry holds the next one. Keep a list and let its entries name each other by number |
 | Something stands there twice after loading | `start()` makes it again. Leave early with `if world.restored then return end` |
 | Something is missing after loading | It came from `world:spawn` without `save = true`, or was a local variable |
 | The automatic save never comes | `save.hold(true)` without `false`, a conversation that does not end, or `world.fade` at 0.5 or below |
