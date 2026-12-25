@@ -9,7 +9,6 @@ use skald_core::{
 };
 use skald_edit::effect::{Restyle, restyle};
 use skald_packages::{Packages, moved};
-use std::path::Path;
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
