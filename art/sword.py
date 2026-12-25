@@ -1,6 +1,3 @@
-"""Baut das Schwert (Form, Gravur, Materialien) -> cache/blend/sword.blend
-Im Raum des Schwerts: +X = Klingenspitze, Y = Parierstange, Z = Fläche der Klinge. Gebaut in cm, abgelegt in m."""
-
 import sys, os
 
 sys.path.insert(0, os.path.dirname(__file__))

@@ -1,16 +1,8 @@
-//! Woraus die Dinge sind. Jedes Material nennt die Oberfläche vom Lager (`skald-matter`), aus der es entsteht. Die
-//! Namen sind dieselben wie in den Startspielen: Hat ein Spiel schon ein Material `timber`, nimmt jedes neue Ding das.
-
 pub struct Mat {
     pub name: &'static str,
-    /// Oberfläche vom Lager. Leer: kommt ohne eigene Bilder aus
     pub like: &'static str,
-    /// Hauptfarbe, linear
     pub color: Option<[f32; 3]>,
-    /// Zeilen der Tabelle. `{a}` wird zur Lage mit dem Textursatz, `{size}` zu ihrer Größe, `{name}` zum
-    /// Namen im Spiel
     pub text: &'static str,
-    /// Klang und Staub beim Aufprall, für `collider`
     pub sound: &'static str,
 }
 const fn m(name: &'static str, like: &'static str, sound: &'static str, text: &'static str) -> Mat {
@@ -21,7 +13,6 @@ impl Mat {
         Self { color: Some([r, g, b]), ..self }
     }
 }
-/// Blanke Kanten: dasselbe Holz, frisch abgerieben
 const WOOD: &str = "a = {a}
 b = { set = \"{name}\", size = {size}, tint = [1.55, 1.42, 1.22], rough = 0.85 }
 grain = true";
@@ -35,7 +26,6 @@ folds = 0.3
 fabric = { fuzz = 0.3, soft = 0.6, drape = 0.3 }";
 const FLAME: &str = "a = { set = \"\", tint = [1.0, 0.6, 0.2], rough = 1.0, metal = 0.0 }
 emissive = [26, 10, 2.4]";
-/// Grünes nimmt das Moos, das die Engine jedem Spiel mitgibt
 const LEAF: &str = "a = { set = \"moss\", size = 0.5, tint = [1.05, 1.30, 0.75], rough = 0.75 }
 sss = 0.35
 two_sided = true";
@@ -86,8 +76,6 @@ pub fn find(name: &str) -> Option<&'static Mat> {
     ALL.iter().find(|m| m.name == name)
 }
 impl Mat {
-    /// Tabelle für materials.toml. `name`: wie es im Spiel heißt, `size`: Kante der Kachel in Metern, `layer`: weitere
-    /// Schlüssel der Oberfläche
     pub fn table(&self, name: &str, size: f32, layer: &str) -> String {
         let a = format!("{{ set = \"{name}\", size = {size:?}{layer} }}");
         let text = self.text.replace("{a}", &a).replace("{size}", &format!("{size:?}")).replace("{name}", name);

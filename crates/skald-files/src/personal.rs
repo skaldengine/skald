@@ -1,11 +1,8 @@
-//! Ordner, die dem Benutzer gehören und zu keinem Spiel: seine Dokumente, seine Projekte, was sich ein Programm merkt.
 use crate::user;
 use std::path::PathBuf;
 
-/// So heißt der Ordner mit den Projekten in den Dokumenten, und der mit den Notizen des Editors
 const NAME: &str = "Skald";
 
-/// Was sich ein Programm für diesen Benutzer merkt: Spielstände, fertige Pipelines, zuletzt Geöffnetes
 pub fn user_dir(name: &str) -> Option<PathBuf> {
     if !user::has_folders() {
         return Some(name.replace(['/', '\\', ':'], "_").into());
@@ -15,16 +12,13 @@ pub fn user_dir(name: &str) -> Option<PathBuf> {
     let d = std::env::var_os("APPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).or_else(home)?;
     Some(PathBuf::from(d).join(name))
 }
-/// Notizen des Editors, die für alle Projekte gelten
 pub fn notes() -> PathBuf {
     user_dir(NAME).unwrap_or_else(|| std::env::temp_dir().join(NAME))
 }
-/// Hierher kommen neue Projekte, wenn niemand etwas anderes sagt: `Dokumente/Skald`
 pub fn projects() -> PathBuf {
     let home = || std::env::home_dir().unwrap_or_else(|| ".".into());
     documents().unwrap_or_else(|| home().join("Documents")).join(NAME)
 }
-/// Unter Windows kann er woanders liegen als üblich, etwa in einem Ordner, der sich mit einem Dienst abgleicht
 #[cfg(windows)]
 fn documents() -> Option<PathBuf> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt, ptr::null_mut};
@@ -41,7 +35,6 @@ fn documents() -> Option<PathBuf> {
         fn CoTaskMemFree(p: *mut u16);
     }
     let mut p: *mut u16 = null_mut();
-    // Der Text endet mit einer Null und wird auch nach einem Fehler freigegeben
     unsafe {
         let good = SHGetKnownFolderPath(&DOCUMENTS, 0, null_mut(), &mut p) == 0 && !p.is_null();
         let text = good.then(|| {
@@ -52,7 +45,6 @@ fn documents() -> Option<PathBuf> {
         text.map(PathBuf::from)
     }
 }
-/// Anderswo steht er, übersetzt, in einer Datei der Arbeitsfläche: `XDG_DOCUMENTS_DIR="$HOME/Dokumente"`
 #[cfg(not(windows))]
 fn documents() -> Option<PathBuf> {
     let home = std::env::home_dir()?;
@@ -62,8 +54,6 @@ fn documents() -> Option<PathBuf> {
     Some(at.strip_prefix("$HOME/").map_or_else(|| at.into(), |r| home.join(r)))
 }
 
-/// Laufwerke, unter anderen Systemen als Windows keine. Fragt keines davon, denn ein fehlendes im Netz antwortet erst
-/// nach Sekunden
 #[cfg(windows)]
 pub fn drives() -> Vec<PathBuf> {
     #[link(name = "kernel32")]

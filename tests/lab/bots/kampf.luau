@@ -54,14 +54,14 @@ return function(dt)
     if store.duel == "lost" then fail(`the hero lost after {math.floor(t)} s, the guard had {combat.of(guard).hp}`) end
     if S.ort == "stille" then
         if not H.bewaffnet and dist(held.pos, S.stein.pos) > 1.2 then return toward(S.stein.pos) end
-        return if H.f.state == "frei" then tap("use") else {}
+        return if H.f.state == "free" then tap("use") else {}
     end
     if S.ort == "ende" then return {} end
     if t < 12 then expect(H.traenke == 3, "taking the sword also drank a potion") end
     expect(not S.n.gespeichert, "the game was saved in the middle of the fight")
     local f, g = combat.of(held), combat.of(guard)
     local lands, at, d = LANDS[guard.clip], guard.clip_time, dist(held.pos, guard.pos)
-    if lands and g.state == "angriff" and d < 3.6 and at < lands + 0.2 then
+    if lands and g.state == "attack" and d < 3.6 and at < lands + 0.2 then
         -- The heavy blow is dodged, the others are parried
         if at > lands - 0.06 and f:ready() then return tap(if guard.clip == "schwer" then "dodge" else "block") end
         return {}
@@ -70,5 +70,5 @@ return function(dt)
     if guard.clip == "ruf" then return toward(v3(held.pos.z, 0, -held.pos.x)) end
     if f.hp < 60 and H.traenke > 0 and f:ready() then return tap("use") end
     if d > 1.9 then return toward(guard.pos) end
-    return if g.state == "taumeln" then tap("heavy") else tap("attack")
+    return if g.state == "stagger" then tap("heavy") else tap("attack")
 end

@@ -60,11 +60,11 @@ function M.tick(dt)
     end
     if input:pressed("attack") and f:ready() then
         if M.sneak then M.set_sneak(false) end
-        kette = if f.state == "angriff" then kette % #HIEBE + 1 else 1
+        kette = if f.state == "attack" then kette % #HIEBE + 1 else 1
         f:attack(HIEBE[kette])
         return
     end
-    if f.state ~= "frei" then return end
+    if f.state ~= "free" then return end
     if amount < 0.1 then
         h.vel = v3()
         return

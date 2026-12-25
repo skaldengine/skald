@@ -1,4 +1,3 @@
-//! Alle Pakete eines Spiels zusammen: Spätere gehen vor, und wer liest, merkt nichts von der Aufteilung.
 use crate::{
     Entry, Stream,
     layer::{File, Layer},
@@ -15,7 +14,6 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-/// So viele Blöcke auf einmal von der Platte. Große Stücke liest sie viel schneller als viele kleine
 const RUN: usize = 64;
 
 type Loaded = (Pack, Vec<Entry>);
@@ -37,8 +35,6 @@ pub struct Packs {
     waiting: Mutex<Vec<Loaded>>,
 }
 impl Packs {
-    /// Die Pakete des fertigen Spiels in diesem Ordner: erst die der Liste, dann `patch*.skp` nach Nummer.
-    /// `None`, wenn es aus losen Dateien besteht.
     pub fn of(root: &Path, m: &Manifest) -> Result<Option<Self>> {
         if m.packs.is_empty() {
             return Ok(None);
@@ -58,13 +54,11 @@ impl Packs {
         }
         Self::join(root, packs).map(Some)
     }
-    /// Das Paket, das im Programm selbst steckt
     pub fn single(exe: &Path) -> Result<Option<(Self, Manifest)>> {
         let Some((base, m)) = own_pack(exe)? else { return Ok(None) };
         let k = Pack::open_at(exe, base)?;
         Ok(Some((Self::join(exe.parent().unwrap_or(Path::new(".")), vec![k])?, m)))
     }
-    /// Spätere Pakete ersetzen Einträge der früheren. `root` ist der Ordner, für den sie stehen.
     pub fn join(root: &Path, list: Vec<Loaded>) -> Result<Self> {
         Ok(Self { root: root.into(), first: Layer::new(list)?, wanted: vec![], waiting: Default::default() })
     }
@@ -112,7 +106,6 @@ impl Packs {
         self.wanted.iter().filter(needs).all(|w| self.has(&w.id))
     }
 
-    /// Name in den Paketen, `None` für Pfade außerhalb des Spielordners
     pub(crate) fn name(&self, p: &Path) -> Option<String> {
         let mut v: Vec<std::borrow::Cow<str>> = vec![];
         for c in p.strip_prefix(&self.root).ok()?.components() {
@@ -142,11 +135,9 @@ impl Packs {
         let names: BTreeSet<&String> = all().map(|f| f.0).collect();
         names.into_iter().filter_map(|n| Some((n, self.get(n)?))).collect()
     }
-    /// Namen der Dateien direkt in diesem Ordner
     pub fn list(&self, dir: &str) -> impl Iterator<Item = &str> {
         self.below(dir).filter(|k| !k.contains('/'))
     }
-    /// Auch die in Unterordnern
     pub fn below(&self, dir: &str) -> impl Iterator<Item = &str> {
         let pre = if dir.is_empty() { String::new() } else { format!("{dir}/") };
         let all = self.under(&pre).into_iter();
@@ -174,7 +165,6 @@ impl Packs {
     pub fn stream(&self, n: &str) -> io::Result<Stream<'_>> {
         Ok(Stream::packed(self, self.find(n)?))
     }
-    /// Der Bereich muss in der Datei liegen
     pub(crate) fn range(&self, f: &File, offset: u64, out: &mut [u8]) -> io::Result<()> {
         let len = out.len();
         let b = f.block as usize;
@@ -185,7 +175,6 @@ impl Packs {
             self.piece(f, i, skip, head)?;
             i += 1;
         }
-        // Alles bis zum letzten ganzen Block am Stück, auch der kurze am Ende der Datei ist ein ganzer
         let whole = if offset + len as u64 == f.size { rest.len() } else { rest.len() / b * b };
         let (whole, tail) = rest.split_at_mut(whole);
         if !tail.is_empty() {
@@ -193,12 +182,10 @@ impl Packs {
         }
         whole.par_chunks_mut(RUN * b).enumerate().try_for_each(|(k, o)| self.run(f, i + k * RUN, o))
     }
-    /// Ganze Blöcke: einmal lesen, was in der Datei hintereinander steht, dann auf mehreren Threads auspacken
     fn run(&self, f: &File, first: usize, out: &mut [u8]) -> io::Result<()> {
         let b = f.block as usize;
         let v = &f.blocks[first..first + out.len().div_ceil(b)];
         if v.windows(2).any(|w| w[0].pack != w[1].pack) {
-            // Hier geht es in der nächsten Paketdatei weiter
             return out.chunks_mut(b).enumerate().try_for_each(|(k, o)| self.piece(f, first + k, 0, o));
         }
         let (p, start) = (&f.packs[v[0].pack as usize], v[0].offset);
@@ -214,7 +201,6 @@ impl Packs {
             p.unpack(&z[at..at + a.len as usize], a.sum, o)
         })
     }
-    /// Teil eines Blocks, ab `skip`
     fn piece(&self, f: &File, i: usize, skip: usize, out: &mut [u8]) -> io::Result<()> {
         let (a, mut b) = (&f.blocks[i], vec![0; f.len(i)]);
         let p = &f.packs[a.pack as usize];
@@ -237,7 +223,6 @@ fn group(file: &str) -> &str {
         _ => stem,
     }
 }
-/// `patch*.skp` im Ordner, kleine Nummern zuerst: `patch2` vor `patch10`, `patch1` vor `patch1.2`
 pub(crate) fn patches(root: &Path) -> Vec<PathBuf> {
     let mut v: Vec<_> = crate::on_disk(root)
         .into_iter()
@@ -246,7 +231,6 @@ pub(crate) fn patches(root: &Path) -> Vec<PathBuf> {
     v.sort_by_cached_key(|p| order(&p.file_stem().unwrap_or_default().to_string_lossy()));
     v
 }
-/// Zahlen im Namen zählen als Zahlen
 fn order(s: &str) -> Vec<(String, u64)> {
     let mut v = vec![(String::new(), 0u64)];
     for c in s.chars() {

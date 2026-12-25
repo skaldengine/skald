@@ -1,33 +1,22 @@
-//! `[sound]` und `[[pair]]`: Regeln für einzelne Klänge und für das, was beim Auftreffen klingt.
 use anyhow::{Result, ensure};
 use serde::Deserialize;
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SoundRule {
-    /// Dateien, zwischen denen gewechselt wird. Ohne Angabe die mit dem Namen dieses Klangs
     pub files: Vec<String>,
     pub volume: f32,
-    /// Zufällig so viele dB leiser oder lauter
     pub vary: f32,
     pub pitch: f32,
-    /// Zufällig um diesen Anteil höher oder tiefer, 0.05 = 5 %
     pub vary_pitch: f32,
     pub bus: Option<String>,
-    /// Größe der Quelle in Metern: Bis dahin bleibt sie gleich laut, danach halbiert jede Verdopplung den Pegel
     pub size: Option<f32>,
-    /// Ab hier ist nichts mehr zu hören
     pub range: Option<f32>,
-    /// 0 bis 100. Wer bei zu vielen Klängen bleibt
     pub priority: f32,
-    /// Höchstens so viele zugleich
     pub max: usize,
-    /// Mindestens so viele Sekunden zwischen zweien
     pub every: f32,
     pub doppler: f32,
-    /// Hört man Echos und Hall davon?
     pub space: f32,
-    /// Werte eines gerechneten Klangs
     pub values: [f32; 4],
     pub by: Vec<Follow>,
 }
@@ -61,7 +50,6 @@ impl SoundRule {
         Ok(())
     }
 }
-/// Ein Wert des Spiels (`audio:set`) verändert den Klang
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Follow {
@@ -85,16 +73,13 @@ impl Follow {
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Target {
-    /// In dB
     Volume,
     Pitch,
-    /// Werte eines gerechneten Klangs
     Power,
     Tone,
     Grain,
     Own,
 }
-/// Eine Schicht des Klangs, wenn zwei Dinge aufeinandertreffen
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pair {
@@ -103,7 +88,6 @@ pub struct Pair {
     pub volume: f32,
     #[serde(default = "one")]
     pub pitch: f32,
-    /// Nur bei dieser Wucht, 0..1
     #[serde(default = "whole")]
     pub force: [f32; 2],
 }

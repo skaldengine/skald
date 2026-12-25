@@ -1,21 +1,15 @@
-//! Kameras der Szene.
 use super::{Doc, Node, float, index};
 use glam::Vec3;
 
-/// Eine Kamera an ihrem Platz, in der Lage der Datei
 #[derive(Clone, Debug)]
 pub struct Camera {
     pub name: String,
-    /// Stelle in den Knoten der Szene
     pub node: usize,
     pub pos: Vec3,
-    /// Wohin sie schaut
     pub dir: Vec3,
-    /// Senkrechter Blickwinkel in Grad
     pub fov: f32,
 }
 impl Doc {
-    /// Nur solche mit Perspektive
     pub fn cameras(&self, nodes: &[Node]) -> Vec<Camera> {
         let camera = |(k, n): (usize, &Node)| {
             let c = self.list("cameras").get(index(&self.list("nodes")[n.index]["camera"])?)?;

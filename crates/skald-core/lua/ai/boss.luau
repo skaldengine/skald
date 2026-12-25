@@ -1,5 +1,3 @@
--- Boss: Folgen aus Schlägen und Pausen, Phasen nach seinem Leben, Antworten auf Heilen und Weglaufen, lesbare Ansagen.
--- Beschrieben wird er in `minds/<name>.toml`, siehe docs/en/bosses.md.
 local squad = require("skald/ai/squad")
 local parts = require("skald/ai/parts")
 local frame = require("skald/ai/frame")
@@ -10,7 +8,6 @@ local react = require("skald/ai/boss/react")
 local far_from = parts.foe_dist
 local function now(b) return b.phases[b.at] end
 
--- In welche Phase gehört er nach seinem Leben? nil: Er ist schon dort
 local function due(me)
     local b, left = me.boss, me.f.hp / me.f.max_hp
     local n = b.at
@@ -20,7 +17,6 @@ local function due(me)
     return if n > b.at then n else nil
 end
 
--- Von jetzt an gelten die Zahlen dieser Phase
 local function begin(me, n)
     local b, p = me.boss, me.boss.phases[n]
     b.at, me.data.phase, me.f.power = n, n, p.power
@@ -37,13 +33,11 @@ local function begin(me, n)
     end
 end
 
--- Muss eine Folge abbrechen, weil etwas Wichtigeres ansteht?
 local function called(me)
     local a = me.boss.answer
     return due(me) ~= nil or (a ~= nil and time.now >= a.at)
 end
 
--- Nachsetzen, bis der nächste Schlag ankommt. Rückgabe: ob er es tut
 local function chase(me, a, secs, speed)
     local e, foe, most = me.e, me.foe.who, a.reach[2]
     if dist(foe.pos, e.pos) > most then
@@ -58,13 +52,11 @@ local function pause(me, secs)
     local t = 0
     while t < secs and me.foe and me.foe.who.alive do
         t += wait(0)
-        -- In diesem Bild kann er ihn verloren haben
         if not me.foe or not me.foe.who.alive then break end
         turn(me.e, yaw_to(me.e.pos, me.foe.who.pos), 160, time.dt)
     end
 end
 
--- Eine Folge von Anfang bis Ende. Läuft in einem Ablauf
 local function perform(me, p, speed)
     local b, f = me.boss, me.f
     local phase = now(b)
@@ -79,9 +71,7 @@ local function perform(me, p, speed)
         if type(m) == "number" then
             pause(me, m * phase.pace)
         else
-            -- Beim Nachsetzen kann er vergessen haben, um wen es ging
             if not chase(me, m, p.chase, speed) or not me.foe then break end
-            -- Beim Hindrehen kann er ihn aus den Augen verlieren
             local foe = me.foe.who
             me:turn_to(foe.pos, 420)
             squad.struck(me, foe, "melee")
@@ -91,7 +81,6 @@ local function perform(me, p, speed)
     me.rest = time.now + rand(p.pause[1], p.pause[2]) * phase.pace
 end
 
--- Was jetzt möglich wäre
 local function open(me)
     local b, d, can = me.boss, far_from(me), {}
     for _, p in now(b).patterns do
@@ -99,7 +88,6 @@ local function open(me)
     end
     return can
 end
--- Eine davon, nach Gewicht, und nicht zweimal dieselbe, solange es eine andere gibt
 local function pick(b)
     local can, sum = {}, 0
     for _, p in b.can do
@@ -116,7 +104,6 @@ local function pick(b)
     return can[#can]
 end
 
--- Läuft zu Ende, was auch kommt. Solange nennt `skald ai who` die Zeile der Folge
 local function whole(self)
     self.lock = true
     self.exit = function(me)
@@ -164,7 +151,6 @@ local function answers(speed)
     return self
 end
 
--- Der Übergang in die nächste Phase
 local function changes()
     local self = whole({ name = "change phase" })
     function self.want(me)
@@ -185,7 +171,6 @@ local function changes()
         if p.clip then
             f:action("phase", p.clip, { fade = 0.15, invuln = if p.guarded then { 0, math.huge } else nil })
             wait_for(function() return f.state ~= "phase" end, 15)
-            -- Ein Clip, der nie endet, soll ihn nicht für immer festhalten
             if f.state == "phase" then f:reset() end
         end
         f.poise, b.answer = f.max_poise, nil
@@ -194,7 +179,6 @@ local function changes()
     return self
 end
 
--- Zu weit fort: nach Hause, und mit `resets` beginnt der Kampf von vorn
 local function goes_home(leash, resets, speed)
     local function away(me)
         return math.max(dist(me.home, me.e.pos), if me.foe then dist(me.home, me.foe.pos) else 0)
@@ -220,7 +204,6 @@ local function goes_home(leash, resets, speed)
     return self
 end
 
--- Für `skald ai who`
 local function report(me)
     local b, out, attacks = me.boss, {}, {}
     for _, p in now(b).patterns do
@@ -241,7 +224,6 @@ local function report(me)
     return { phase = now(b).name, doing = b.doing, answer = a and a.r.to, patterns = out, attacks = attacks }
 end
 
--- o: { attacks, pattern, phase, react, tell, rest, ring, speed, walk, stalk, leash, resets, route oder post, yaw, hp }
 return function(e, o)
     o = table.clone(o)
     o.hp = o.hp or 60
@@ -250,7 +232,6 @@ return function(e, o)
     for _, a in b.attacks do
         longest = math.max(longest, a.reach[2])
     end
-    -- `begin` setzt die Reichweite, je nachdem, welche Folgen die Phase hat
     b.press = { reach = longest, speed = speed, walk = o.stalk, walk_below = 6 }
     local press = parts.close_in(b.press)
     local want = press.want
@@ -268,7 +249,6 @@ return function(e, o)
     b.report = report
     me.boss = b
     me.each = function()
-        -- Erst jetzt steht fest, ob er aus einem Spielstand kommt und dort schon weiter war
         if not b.begun then
             b.begun = true
             begin(me, clamp(me.data.phase or 1, 1, #b.phases))

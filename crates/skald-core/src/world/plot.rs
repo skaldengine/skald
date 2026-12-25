@@ -1,4 +1,3 @@
-//! Eine Zone, wie sie neben dem Spiel entsteht, und wie sie Stück für Stück in die Welt kommt.
 use super::{Entity, Link, Tree, World, kind::Kind, tree::Stage};
 use crate::{
     assets::{Assets, Height, Needs},
@@ -14,25 +13,18 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-/// Fertige Zone, noch nicht in der Welt
 pub(super) struct Plot {
     things: VecDeque<(Entity, Option<Solid>)>,
     tree: Tree,
-    /// Nummern und Schlüssel der Dinge aus der Szenendatei
     born: Vec<(u32, String)>,
-    /// Alte und neue Nummern
     ids: HashMap<u32, u32>,
     meshes: HashMap<String, crate::phys::Faces>,
     pub scene: SceneDesc,
-    /// Eigene Höhenkarte, schon am richtigen Ort
     pub height: Option<Height>,
     by: Vec3,
-    /// Schon am richtigen Ort
     pub fields: Vec<Arc<Field>>,
 }
-/// Eine Zone im Bau
 pub(super) struct Job {
-    /// Steht fest, lange bevor die Zone fertig ist
     pub need: Arc<OnceLock<Needs>>,
     work: Aside<Result<Plot>>,
 }
@@ -67,7 +59,6 @@ impl Plot {
         let meshes = std::mem::take(&mut w.phys.meshes);
         Ok(Self { fields, things, tree, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
     }
-    /// Die nächsten `n` Dinge hinstellen. `true`, wenn alle stehen.
     pub fn settle(&mut self, w: &mut World, n: usize) -> Result<bool> {
         for (k, m) in self.meshes.drain() {
             w.phys.meshes.entry(k).or_default().fill(m);
@@ -87,7 +78,6 @@ impl Plot {
         if let Some(c) = &mut e.char {
             c.shift(self.by);
         }
-        // Orte in der Welt, an denen nichts hängt
         e.light.iter_mut().filter_map(|l| l.target.as_mut()).for_each(|t| *t += self.by);
         e.rope.iter_mut().for_each(|r| r.shift(self.by));
         if let Some(b) = &e.boat {
@@ -130,19 +120,16 @@ impl Plot {
         }
         Ok(())
     }
-    /// Dinge aus der Szenendatei mit ihrer neuen Nummer
     pub fn born(&mut self) -> Vec<(u32, String)> {
         let ids = &self.ids;
         std::mem::take(&mut self.born).into_iter().filter_map(|(id, k)| Some((*ids.get(&id)?, k))).collect()
     }
-    /// Neue und alte Nummern, nach den alten geordnet
     pub fn ids(self) -> Vec<(u32, u32)> {
         let mut all: Vec<_> = self.ids.into_iter().map(|(old, new)| (new, old)).collect();
         all.sort_unstable_by_key(|i| i.1);
         all
     }
 }
-/// Die Welt einer Zone, um ihren eigenen Nullpunkt. `land`: Boden der Szene, in der sie liegt
 pub(super) fn built(
     a: &Assets,
     z: &ZoneDesc,
@@ -163,7 +150,6 @@ trait Move {
     fn moved(&mut self, by: Vec3);
 }
 impl Move for SceneDesc {
-    /// Lichter, Wasser und Schwaden an einen anderen Ort
     fn moved(&mut self, by: Vec3) {
         for l in &mut self.light {
             l.pos += by;
@@ -180,7 +166,6 @@ impl Move for SceneDesc {
     }
 }
 impl World {
-    /// Viele Dinge auf einmal entfernen, samt dem, was an ihnen hängt
     pub(crate) fn remove_all(&mut self, ids: &[u32]) {
         let (all, gone) = self.with_hung(ids);
         self.tape_last(&all);
@@ -211,7 +196,6 @@ impl World {
             }
         }
     }
-    /// Diese Dinge, die Räder ihrer Wagen und alles, was an ihnen hängt: Auch das hat Körper und Effekte
     fn with_hung(&self, ids: &[u32]) -> (Vec<u32>, HashSet<u32>) {
         let (mut all, mut gone) = (vec![], HashSet::new());
         let wheels = |id: u32| self.yard.carts.iter().filter(move |c| c.id == id).flat_map(|c| &c.wheels).copied();
@@ -240,7 +224,6 @@ mod tests {
         let d = EntityDesc { collider: Some(solid), ..Default::default() };
         let before = w.phys.count();
         let ids: Vec<u32> = (0..3).map(|_| w.spawn(&d).unwrap()).collect();
-        // Eins hängt am anderen
         for k in [1, 2] {
             w.hang_below(ids[k], Some(ids[k - 1]), Place::default(), AttachTo::Root).unwrap();
         }

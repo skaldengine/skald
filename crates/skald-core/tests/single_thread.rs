@@ -1,12 +1,12 @@
-mod hilfe;
+mod support;
 
-use hilfe::{game, run};
 use skald_core::script::Game;
 use std::{
     fs,
     path::{Path, PathBuf},
     time::Duration,
 };
+use support::{game, run};
 
 const PLACES: &str = "work files packages 2d blocks body drive nav land sim net asset sound scene ui core";
 const BANNED: [&str; 8] = [

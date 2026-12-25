@@ -1,4 +1,3 @@
-// Der Shader eines Spiels auf Wasser. Nur in der Fassung mit OWN_WATER, siehe crates/skald-render/src/own.
 #pragma once
 #include "own_pool.slang"
 #include "water_dress.slang"
@@ -6,7 +5,6 @@
 #include "water_relief.slang"
 #include "water_spot.slang"
 
-/// fall: wie sehr es hier stürzt. Rückgabe: frischer und alter Schaum, bei stillem Wasser zählt nur der erste
 float2 own_water(Frame* f, Spot s, Water* w, Relief re, float fall, inout float3 n, inout Dress o) {
     float2 wash;
     if (s.live)

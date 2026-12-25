@@ -1,4 +1,3 @@
-//! Alle Beispiele einmal aufnehmen und messen. Braucht die Grafikkarte für sich allein.
 use super::{BASE, Cost, Kitchen, names};
 use crate::{
     engine::{Engine, measure as timing},
@@ -7,7 +6,6 @@ use crate::{
 use anyhow::{Result, ensure};
 use std::path::Path;
 
-/// `only`: nur dieses Beispiel
 pub fn measure(home: &Path, only: Option<&str>) -> Result<()> {
     let k = Kitchen::find(home)?;
     ensure!(
@@ -19,7 +17,6 @@ pub fn measure(home: &Path, only: Option<&str>) -> Result<()> {
     let views = views::load(&e.a)?;
     let dir = root.join("cache/recipes");
     for n in names(&e.a.game.clone())?.iter().filter(|n| only.is_none_or(|o| o == *n)) {
-        // Die erste feste Ansicht zeigt, worum es geht. Ohne sie: der Blick des Spiels nach einer Sekunde
         let own = Picture::plain(n, 1.0);
         let view = views.iter().find(|p| p.scene == *n).unwrap_or(&own);
         let (img, eye) = view.shoot(&mut e)?;

@@ -1,4 +1,3 @@
-//! Fehler suchen: jede Datei prüft ein Thema und meldet Befunde mit Ding, Zahl, Grenze und Abhilfe.
 pub mod accept;
 pub mod cross;
 pub mod feet;
@@ -18,7 +17,6 @@ use serde_json::{Value, json};
 use skald_core::world::{Entity, World};
 use std::collections::BTreeSet;
 
-/// Alle Arten mit einem Satz dazu, in der Reihenfolge ihrer Schwere
 pub const KINDS: [(&str, &str); 24] = [
     ("stuck", "a character stands inside something solid, or the camera is inside a thing"),
     ("unreachable", "no way on foot leads there from the hero"),
@@ -46,11 +44,9 @@ pub const KINDS: [(&str, &str); 24] = [
     ("buried", "completely inside something else, nobody ever sees it and it only costs memory"),
 ];
 
-/// Was ein Ding hat und wie man es behebt
 #[derive(Clone, Debug)]
 pub struct Finding {
     pub kind: &'static str,
-    /// Kennung, 0 = das Bild oder die Szene als Ganzes
     pub thing: u32,
     pub id: String,
     pub value: f32,
@@ -58,14 +54,12 @@ pub struct Finding {
     pub text: String,
     pub fix: String,
     pub pos: Option<Vec3>,
-    /// Stelle im Bild von `Scan::seen`: links, oben, rechts, unten
     pub rect: Option<[u32; 4]>,
 }
 impl Finding {
     pub fn new(kind: &'static str, e: &Entity, value: f32, limit: f32, text: String) -> Self {
         Self { thing: e.id, id: label(e), pos: Some(e.pos), ..Self::whole(kind, value, limit, text) }
     }
-    /// Betrifft kein einzelnes Ding
     pub fn whole(kind: &'static str, value: f32, limit: f32, text: String) -> Self {
         debug_assert!(KINDS.iter().any(|k| k.0 == kind));
         let id = String::new();
@@ -103,12 +97,10 @@ pub fn p3(p: Vec3) -> [f64; 3] {
     [r1(p.x), r1(p.y), r1(p.z)]
 }
 
-/// Die Welt, wie die Prüfungen sie sehen
 #[derive(Clone, Copy)]
 pub struct Ground<'a> {
     pub w: &'a World,
     pub space: &'a Space,
-    /// Dinge, die im letzten Bild des Spiels nicht stillstanden
     pub moving: &'a BTreeSet<u32>,
 }
 impl Ground<'_> {

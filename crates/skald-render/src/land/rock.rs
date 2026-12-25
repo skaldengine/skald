@@ -1,5 +1,3 @@
-//! Höhlen, Bögen und Überhänge: Netze, die wie der Boden daneben aussehen. Es sind wenige, sie liegen immer auf der
-//! Karte.
 use super::pack;
 use crate::{
     gpu_types::MeshGpu,
@@ -14,12 +12,9 @@ use skald_gpu::{BlasGeo, Gpu, Loader};
 use skald_land::{Land, Shell, tile::bunches};
 use std::sync::Arc;
 
-/// Kleiner als dieser Anteil ihrer Entfernung zeichnet sie niemand mehr. Dann sind sie rund zehn Bildpunkte breit: Mehr
-/// wäre zu sehen, wenn sie auf einmal kommen und gehen
 const SMALL: f32 = 0.004;
 
 pub struct Rocks {
-    /// Netz, Mitte und Halbmesser
     all: Vec<(u32, Vec3, f32)>,
 }
 impl Rocks {
@@ -79,7 +74,6 @@ impl Rocks {
         for (m, ..) in self.all.iter().filter(|a| a.2 / (a.1.distance(eye) - a.2).max(1.0) > SMALL) {
             let mut i = Instance::new(*m, Mat4::IDENTITY);
             i.flags = I_TERRAIN | I_LAND;
-            // Diese Netze haben nur eine Gestalt
             i.tint = [1e8, 2e8, 0.0, 0.0];
             out.push(i);
         }

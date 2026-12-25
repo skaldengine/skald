@@ -1,5 +1,3 @@
-//! Rauch, Brand und Explosion als Bilderfolgen von Volumen, siehe shaders/effect_volume.slang. Ein grobes Gitter je Volumen
-//! hält fest, wie viel Licht im Rauch ankommt, danach wandert der Blick hindurch. Ohne Volumen kostet es nichts.
 use super::{Ctx, pipes::veil};
 use crate::{Tread, VolumeTex, VolumeView};
 use anyhow::Result;
@@ -8,11 +6,9 @@ use glam::Vec3;
 use skald_gpu::{Cmd, Image, ImageDesc, Pipe, Pipelines, vk};
 use std::collections::HashMap;
 
-/// So viele zugleich, die nächsten zählen
 const MOST: usize = 8;
 const CELLS: [u32; 3] = [32, 40, 32];
 
-/// Gegenstück: `Vol` in shaders/effect_volume.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Vol {
@@ -32,17 +28,14 @@ struct Vol {
     body: [f32; 3],
     body_r: f32,
 }
-/// Wer in der Nähe steht, drängt den Rauch zur Seite: Ort von der Mitte aus in Koordinaten des Kastens, Reichweite
 fn body(v: &VolumeView, wide: f32, treads: &[Tread]) -> ([f32; 3], f32) {
     let half = v.height * 0.5;
     let into = |t: &Tread| {
-        // Höhe der Brust, und der Sog bleibt etwas zurück
         let d = Vec3::from(t.pos) + Vec3::Y * 0.9 - Vec3::from(t.vel) * 0.12 - v.pos;
         let (x, z) = (d.x - v.lean[0] * d.y, d.z - v.lean[1] * d.y);
         let (c, s) = (v.yaw.cos(), v.yaw.sin());
         Vec3::new(x * c - z * s, d.y - half, x * s + z * c)
     };
-    // Große Leiber sind dafür zu grob beschrieben
     let small = treads.iter().filter(|t| t.gust == 0.0 && t.radius < 2.0);
     let near = |(p, r): &(Vec3, f32)| p.x.abs() < wide + r && p.z.abs() < wide + r && p.y.abs() < half + 1.0;
     let first = small.map(|t| (into(t), t.radius * 0.7)).filter(near);
@@ -58,7 +51,6 @@ struct Push {
     depth: u32,
     cells_out: u32,
     cells: u32,
-    /// Siehe `Glass::side`
     pane: u32,
     pad: u32,
 }
@@ -74,7 +66,6 @@ impl Volumes {
         let draw = pl.add(veil("volumes", f, ["vol_vs", "vol_fs"]));
         Self { light: pl.compute(f, "vol_light"), draw, cells: None, now: vec![] }
     }
-    /// Aussuchen, von fern nach nah ordnen, Licht im Rauch ausrechnen
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, tex: &HashMap<String, VolumeTex>) -> Result<()> {
         self.now.clear();
         let mut all: Vec<_> = x.v.volumes.iter().filter_map(|v| Some((v, tex.get(&v.file)?))).collect();
@@ -89,7 +80,6 @@ impl Volumes {
             let wide = v.height * t.wide * 0.5;
             let (up, (body, body_r)) = (v.height * 0.5, body(v, wide, &x.v.treads));
             Vol {
-                // Geneigt um seinen Fuß, nicht um seine Mitte
                 pos: [v.pos.x + v.lean[0] * up, v.pos.y + up, v.pos.z + v.lean[1] * up],
                 frame: (v.part * last).clamp(0.0, last),
                 half: [wide, up, wide],
@@ -129,7 +119,6 @@ impl Volumes {
     pub fn any(&self) -> bool {
         !self.now.is_empty()
     }
-    /// Läuft mitten im Zeichnen der Partikel
     pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         if !self.now.is_empty() {
             c.bind(x.pl.get(self.draw), &Push { pane, ..self.push(c, x) });

@@ -1,4 +1,3 @@
-//! Eine geöffnete Paketdatei: Verzeichnis und einzelne Blöcke lesen.
 use crate::{
     disk::Disk,
     format::{Entry, HEAD, Head, Index, sum},
@@ -25,12 +24,10 @@ pub struct Pack {
     pub path: PathBuf,
     bytes: Arc<dyn Bytes>,
     pub(crate) help: &'static str,
-    /// Prüfsumme des Verzeichnisses. Darin stehen die Prüfsummen aller Blöcke, also gilt sie für alles.
     pub id: u64,
     pub block: u32,
 }
 impl Pack {
-    /// Rückgabe auch: seine Einträge
     pub fn open(p: &Path) -> Result<(Self, Vec<Entry>)> {
         Self::open_at(p, 0)
     }
@@ -52,11 +49,9 @@ impl Pack {
     pub(crate) fn id(&self) -> String {
         format!("{:016x}", self.id)
     }
-    /// Inhalt eines Blocks prüfen, der schon an seinem Platz steht
     pub(crate) fn check(&self, b: &[u8], check: u64) -> io::Result<()> {
         if sum(b) == check { Ok(()) } else { Err(self.damaged()) }
     }
-    /// Einen gelesenen Block prüfen und nach `out` auspacken. `out` ist genau so lang wie sein Inhalt.
     pub(crate) fn unpack(&self, b: &[u8], check: u64, out: &mut [u8]) -> io::Result<()> {
         self.check(b, check)?;
         if b.len() == out.len() {
@@ -66,7 +61,6 @@ impl Pack {
         }
         Ok(())
     }
-    /// So viele Bytes ab dieser Stelle, wie sie in der Datei stehen
     pub(crate) fn fetch(&self, at: u64, out: &mut [u8]) -> io::Result<()> {
         self.bytes.read_at(at, out).map_err(|e| match e.kind() {
             ErrorKind::UnexpectedEof => self.damaged(),
@@ -78,9 +72,7 @@ impl Pack {
         Error::new(ErrorKind::InvalidData, format!("{n} is damaged. {}", self.help))
     }
 }
-/// Rückgabe: Es kam genau so viel heraus, wie hineinpasst.
 fn unpack(b: &[u8], out: &mut [u8]) -> bool {
-    // Der Entpacker braucht Speicher, darum behält ihn jeder Thread
     thread_local!(static UNPACK: RefCell<Option<Decompressor<'static>>> = const { RefCell::new(None) });
     UNPACK.with_borrow_mut(|z| {
         if z.is_none() {

@@ -1,4 +1,3 @@
-//! Waffen für die Puppe. Alle liegen gleich in der Hand: die Faust um den Ursprung, die Spitze nach +x.
 use super::parts::{ring, slab, tube};
 use glam::Vec3;
 use skald_asset::RawMesh;
@@ -10,7 +9,6 @@ fn mesh(f: impl Fn(&mut RawMesh)) -> RawMesh {
     f(&mut m);
     m
 }
-/// Schwert, 1,15 m, mit Hohlkehle, Parierstange und Knauf
 pub fn sword() -> RawMesh {
     mesh(|m| {
         tube(m, "grip", V(-0.10, 0.0, 0.0), V(0.075, 0.0, 0.0), 0.014, 0.016, 18);
@@ -20,16 +18,13 @@ pub fn sword() -> RawMesh {
         tube(m, "iron", V(-0.10, 0.0, 0.0), V(-0.145, 0.0, 0.0), 0.020, 0.027, 24);
         slab(m, "iron", V(0.088, 0.0, 0.0), V(0.013, 0.105, 0.015), 0.006);
         slab(m, "steel", V(0.49, 0.0, 0.0), V(0.40, 0.026, 0.0045), 0.004);
-        // Die Rinne: ein dunkler Streifen auf beiden Seiten
         slab(m, "iron", V(0.36, 0.0, 0.0), V(0.24, 0.006, 0.0052), 0.002);
-        // Die Spitze wird in Stufen schmaler, so bleibt sie flach
         for (k, half) in [0.0225, 0.0175, 0.0115, 0.005].into_iter().enumerate() {
             let x = 0.905 + k as f32 * 0.028;
             slab(m, "steel", V(x, 0.0, 0.0), V(0.017, half, 0.004), 0.0035);
         }
     })
 }
-/// Stab, 1,75 m, oben ein leuchtender Kristall in einem Ring
 pub fn staff() -> RawMesh {
     mesh(|m| {
         tube(m, "grip", V(-0.92, 0.0, 0.0), V(0.70, 0.0, 0.0), 0.016, 0.021, 20);
@@ -40,7 +35,6 @@ pub fn staff() -> RawMesh {
         tube(m, "lit", V(0.795, 0.0, 0.0), V(0.870, 0.0, 0.0), 0.036, 0.006, 6);
     })
 }
-/// Keule, 0,85 m, mit zwei Reifen
 pub fn club() -> RawMesh {
     mesh(|m| {
         tube(m, "grip", V(-0.12, 0.0, 0.0), V(0.30, 0.0, 0.0), 0.018, 0.028, 20);

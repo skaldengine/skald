@@ -1,8 +1,6 @@
-//! Kleine Bilder zu den Schritten im Verlauf. Der Rahmen um den Editor fragt [`Album::wants`] und liefert sie.
 use egui::{ColorImage, Context, TextureHandle, TextureOptions};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// So viele Schritte behalten ihr Bild
 const KEEP: usize = 240;
 
 #[derive(Default)]
@@ -10,7 +8,6 @@ pub struct Album {
     have: BTreeMap<u64, (Arc<ColorImage>, Option<TextureHandle>)>,
 }
 impl Album {
-    /// Fehlt zu diesem Stand noch ein Bild?
     pub fn wants(&self, step: u64) -> bool {
         !self.have.contains_key(&step)
     }
@@ -24,7 +21,6 @@ impl Album {
         let (i, t) = self.have.get_mut(&step)?;
         Some(t.get_or_insert_with(|| ctx.load_texture("step", i.clone(), TextureOptions::LINEAR)).clone())
     }
-    /// Andere Szene, andere Bilder
     pub fn clear(&mut self) {
         self.have.clear();
     }

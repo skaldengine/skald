@@ -1,9 +1,7 @@
-//! Netze in zusammenhängende Teile zerlegen und diese messen.
 use super::{MAX_V, Vertex};
 use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 
-/// Halbmesser der zusammenhängenden Teile, nach Zahl der Dreiecke gemittelt
 pub(super) fn part_size(idx: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
     let (parts, mut sum) = (loose(idx, pos_id), 0.0);
     for p in &parts {
@@ -16,17 +14,13 @@ pub(super) fn part_size(idx: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
     sum / idx.len().max(1) as f32
 }
 
-/// Nadeln, Gras und Haare bestehen aus tausenden losen Halmen. Normale Vereinfachung löscht sie
-/// einfach, der Baum wäre in der Ferne kahl. Solche Netze werden in ihre Halme zerlegt.
 pub(super) fn tufts(idx: &[u32], pos_id: &[u32]) -> Option<Vec<Vec<u32>>> {
     let parts = loose(idx, pos_id);
-    // Ein Halm wird nie geteilt, er muss in einen Cluster passen. Kantige Klötze haben je Fläche eigene Ecken
     let fits = |p: &Vec<u32>| p.len() <= MAX_V || p.iter().collect::<HashSet<_>>().len() <= MAX_V;
     let small = parts.iter().all(|p| p.len() / 3 <= 60 && fits(p));
     (parts.len() > 200 && small).then_some(parts)
 }
 
-/// In zusammenhängende Teile zerlegen
 pub(super) fn loose(idx: &[u32], pos_id: &[u32]) -> Vec<Vec<u32>> {
     fn root(up: &mut [u32], mut i: u32) -> u32 {
         while up[i as usize] != i {
@@ -65,15 +59,11 @@ fn area(idx: &[u32], verts: &[Vertex]) -> f32 {
         .sum()
 }
 
-/// Schuppen, Federn, Ringe: Fallen kleine lose Teile beim Vereinfachen weg, meldet der Vereinfacher kaum Fehler, obwohl
-/// ein Loch bleibt. Hier zählt deshalb die verlorene Fläche als Fehler, gemessen an der Größe der Teile.
 pub(super) fn missing(from: &[u32], to: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
     let (a, b) = (area(from, verts), area(to, verts));
     if b > a * 0.85 { 0.0 } else { ((a - b) / count(from, pos_id) as f32).sqrt() * 0.5 }
 }
 
-/// Zahl der zusammenhängenden Teile. Anders als `loose` ohne Feld über alle Ecken, denn das läuft für
-/// jede kleine Gruppe
 fn count(idx: &[u32], pos_id: &[u32]) -> usize {
     fn root(up: &mut HashMap<u32, u32>, mut i: u32) -> u32 {
         while let Some(&n) = up.get(&i).filter(|n| **n != i) {

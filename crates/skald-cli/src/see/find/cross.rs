@@ -1,4 +1,3 @@
-//! Zwei Dinge am selben Ort: doppelt hingestellt oder tief ineinander geschoben.
 use super::{
     Finding, Ground,
     stand::{BURIED, REMOVE},
@@ -9,9 +8,7 @@ use crate::see::{
 };
 use rayon::prelude::*;
 
-/// Dasselbe Modell zweimal an derselben Stelle
 pub fn doubled(g: &Ground) -> Vec<Finding> {
-    /// Abstand als Anteil der Größe
     const NEAR: f32 = 0.02;
     let mut out = vec![];
     for (i, a) in g.space.bodies.iter().enumerate() {
@@ -28,8 +25,6 @@ pub fn doubled(g: &Ground) -> Vec<Finding> {
     }
     out
 }
-/// Dinge, die zum größten Teil in einem anderen aus fremdem Material stecken. Fels in Fels ist gewollt, ebenso
-/// Namenloses, das noch herausschaut: Steine, Wurzeln und Tropfsteine stecken in ihrer Wand.
 pub fn overlaps(g: &Ground) -> Vec<Finding> {
     const MOST: f32 = 0.7;
     let one = |a: &Body| {

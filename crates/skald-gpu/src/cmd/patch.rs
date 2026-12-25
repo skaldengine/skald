@@ -1,10 +1,8 @@
-//! Einen Teil eines Bildes ersetzen, etwa neue Buchstaben auf dem Schriftbogen.
 use super::Cmd;
 use crate::{Image, Use};
 use ash::vk;
 
 impl Cmd {
-    /// `at`: x, y, Breite, Höhe in der feinsten Stufe. `d` enthält genau diese Punkte, Zeile für Zeile.
     pub fn patch_image(&self, dst: &Image, at: [u32; 4], d: &[u8]) {
         let src = self.put(d);
         self.using(dst, Use::CopyDst);

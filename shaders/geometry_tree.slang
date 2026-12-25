@@ -1,5 +1,3 @@
-// Auswahl von oben nach unten: Dinge, dann die Knoten ihrer Bäume, dann Gruppen von Clustern. Was im letzten Bild
-// verdeckt war, kommt auf eine Liste und wird im zweiten Durchgang gegen die neue Tiefe geprüft.
 #pragma once
 #include "geometry_test.slang"
 #include "levels.slang"
@@ -16,17 +14,14 @@ void reset(uint3 id: SV_DispatchThreadID) {
 uint queue_index(uint3 g) { return g.y * WIDE + g.x; }
 bool second() { return (pc.phase & 1) != 0; }
 
-/// Was mit einem Knoten geschieht
 static const uint GONE = 0, DOWN = 1, DRAW = 2, LATER = 3;
 
-/// Was über eine Gruppe herauskam
 struct Found {
-    uint slot; // Platz ihrer Seite
-    uint ends; // von wo aus sie gilt, siehe levels.slang
-    float next; // Fehler der gröberen Stufe von der Kamera aus, in erlaubten Bildpunkten
+    uint slot;
+    uint ends;
+    float next;
 };
 
-/// Seite der Gruppe anfordern oder als benutzt melden. Liefert ihre Zeile in der Tabelle
 uint page_slot(Mesh* m, uint page, float need) {
     if (page == HERE) return HERE;
     Pages* p = pc.f->pages;
@@ -42,7 +37,6 @@ uint page_slot(Mesh* m, uint page, float need) {
     return p->table[id];
 }
 
-/// `known`: Der Knoten war schon an der Reihe, nur die Verdeckung ist noch offen
 uint judge(Instance* i, Mesh* m, Node* n, bool known, out Found x) {
     x.slot = HERE;
     x.ends = AT_BOTH;
@@ -54,8 +48,6 @@ uint judge(Instance* i, Mesh* m, Node* n, bool known, out Found x) {
     }
     float3 c = obj_center(i, n->sphere);
     float r = n->sphere.w * i->scale + slack(i, m);
-    // Eine Figur dreht und biegt sich, ihre Knoten liegen nicht dort, wo sie im Netz stehen: Der Kopf eines Wolfs, der
-    // aus dem Bild ins Bild läuft, fehlte sonst. Für sie gilt nur die Hülle des Ganzen, siehe cull_things
     if (!known && i->skinned == nullptr && !in_frustum(c, r)) return GONE;
     if (!second()) {
         if (was_hidden(i, n->sphere, r)) return LATER;
@@ -63,16 +55,12 @@ uint judge(Instance* i, Mesh* m, Node* n, bool known, out Found x) {
         return GONE;
     if ((n->count & GROUP) == 0) return DOWN;
     uint entry = page_slot(m, n->page, x.next);
-    // Fehlt die Seite, zeichnen sich die gröberen Cluster darüber
     if (entry == NONE) return GONE;
     x.ends &= page_ends(entry);
     x.slot = entry == HERE ? HERE : entry & PAGE_SLOT;
     return x.ends != 0 || x.next > 1 ? DRAW : GONE;
 }
 
-/// Urteil ausführen. `level`: Schlange für Knoten, die weiter hinab führen
-/// Bei Clustern stehen über dem Ding in zwei Bits die Enden, von denen aus die Gruppe gilt, darüber in neun der
-/// Kehrwert von `next`
 void follow(uint what, uint thing, uint node, Node* n, Found x, uint level) {
     if (what == DOWN) {
         uint at = append(Q_NODES + level, 1, 1);
@@ -90,7 +78,6 @@ void follow(uint what, uint thing, uint node, Node* n, Found x, uint level) {
     }
 }
 
-/// Ganze Dinge: Sie beginnen an der Wurzel ihres Baums
 [shader("compute")] [numthreads(64, 1, 1)]
 void cull_things(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g) * 64 + t;
@@ -115,7 +102,6 @@ void cull_things(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint t: SV_
     }
 }
 
-/// Kinder eines Knotens
 [shader("compute")] [numthreads(32, 1, 1)]
 void cull_nodes(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g);
@@ -132,7 +118,6 @@ void cull_nodes(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     follow(what, w.x, kid, c, x, pc.level + 1);
 }
 
-/// Im ersten Durchgang Verdecktes: gegen die neue Tiefe
 [shader("compute")] [numthreads(64, 1, 1)]
 void cull_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g) * 64 + t;
@@ -146,7 +131,6 @@ void cull_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     follow(what, w.x, w.y, n, x, 8);
 }
 
-/// Benötigte Seiten für die CPU zusammentragen und den Merkzettel leeren
 [shader("compute")] [numthreads(64, 1, 1)]
 void gather(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g) * 64 + t;

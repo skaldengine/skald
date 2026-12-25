@@ -1,4 +1,3 @@
-//! Gliederpuppe aus Holz, mit Umhang oder im Trikot. Vorne = −z, rechts = +x, 1,80 m groß.
 mod cape;
 mod limbs;
 mod skeleton;
@@ -17,7 +16,6 @@ pub fn puppet() -> RawMesh {
     m.bones = s.bones();
     m
 }
-/// Dieselbe Puppe als Fußballer: Trikot, Hose, Stutzen und Schuhe statt des Umhangs
 pub fn footballer() -> RawMesh {
     let k = Marks::new();
     let s = Skeleton::body(&k);

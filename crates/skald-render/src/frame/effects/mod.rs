@@ -1,6 +1,3 @@
-//! Teilchen auf der Karte: Plätze, Lebenslauf, Ordnen, Licht und Zeichnen. Das Spiel schickt nur, was neu entsteht,
-//! siehe `view/effects.rs`. Lebt keines, kostet das alles nichts. Auf einem geteilten Bildschirm sehen alle Kameras
-//! dieselben: Bewegt wird für die erste, geordnet, beleuchtet und gezeichnet für jede.
 pub mod haze;
 mod pool;
 mod sheet;
@@ -23,7 +20,6 @@ struct Push {
     count: u64,
     kinds: u64,
     batches: u64,
-    /// Siehe [`Pool::world`]
     world: u64,
     events: u64,
     depth: u32,
@@ -35,7 +31,6 @@ struct Push {
     dt: f32,
     at: u32,
     wind: [f32; 3],
-    /// Vorderste Fläche von Glas << 2, dazu ob gezeichnet wird, was dahinter (1) oder davor (2) liegt
     pane: u32,
     shift: [f32; 3],
     batches_n: u32,
@@ -59,27 +54,20 @@ struct Pipes {
 }
 pub struct Effects {
     pipes: Pipes,
-    /// Entsteht mit den ersten Teilchen
     pool: Option<Pool>,
     sheet: Sheet,
-    /// Welche Hälfte der Liste gerade gilt
     at: u32,
-    /// Welt und Uhr des letzten Bildes, danach lebt keines mehr
     world: u64,
     now: f64,
     until: f64,
-    /// Letzter Stoß, der schon fliegt: Wird ein Bild noch einmal gezeichnet, entsteht er nicht noch einmal
     nr: u64,
     homes: Homes,
     moved: Vec3,
-    /// Feuer und Rauch, die nicht aus Teilchen bestehen
     pub flow: Flow,
 }
 
-/// Netze, dazu Güte des strömenden Rauchs und ob gerade gespielt wird statt fotografiert
 type How<'a> = (&'a [GpuMesh], Level, bool);
 
-/// Die Arten auf der Karte. Wer einen Shader des Spiels hat, zeigt dort auf dessen Zeile
 fn kinds(cmd: &Cmd, x: &Ctx, e: &EffectsView) -> u64 {
     if e.kinds.is_empty() {
         return cmd.data(&[EffectKind::zeroed()]);
@@ -141,7 +129,6 @@ impl Effects {
         self.until > self.now
     }
 
-    /// Ein Bild weiter, für jede Kamera. Danach steht fest, was [`Self::draw`] zeichnet
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, water: &Water, how: How) -> Result<()> {
         let (meshes, smoke, live) = how;
         let e = &x.v.effects;
@@ -166,7 +153,6 @@ impl Effects {
             let homes = if lives { self.homes.table(&e.homes) } else { vec![] };
             let world = self.pool().world(cmd, e, &homes, self.flow.air());
             let base = Push { n, dt, world, ..self.push(cmd, x, e, &new, water) };
-            // Lebte vorher nichts mehr, beginnt auch die Verwaltung der Plätze neu
             if dead {
                 cmd.barrier();
                 cmd.dispatch(x.pl.get(self.pipes.reset), &base, [MOST.div_ceil(64), 1, 1]);
@@ -207,7 +193,6 @@ impl Effects {
             ..Zeroable::zeroed()
         }
     }
-    /// Bewegen, dann Neues und Kinder in die Welt setzen
     fn live(&self, cmd: &Cmd, x: &Ctx, base: Push, e: &EffectsView) {
         let (p, args) = (&self.pipes, &self.pool().count);
         let one = |pipe: Pipe, g: u32| {
@@ -245,7 +230,6 @@ impl Effects {
         cmd.dispatch_indirect(x.pl.get(p.light), base, args, CHILDREN);
         cmd.barrier();
     }
-    /// Läuft mitten im Zeichnen der übrigen Partikel
     pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         self.flow.draw(c, x, pane);
         if let Some(push) = self.look(c, x) {

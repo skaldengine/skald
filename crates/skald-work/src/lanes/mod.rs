@@ -1,5 +1,3 @@
-//! Welcher Thread rechnete wann auf welchem Kern woran. Anders als `scope` sieht das alle Threads zugleich, und nur für
-//! kurze Zeit: Jeder Abschnitt wird einzeln aufgeschrieben. Schaut niemand hin, kostet es einen Vergleich.
 mod sum;
 mod sys;
 
@@ -10,32 +8,25 @@ use std::sync::{
 };
 pub use sum::{Cores, Thread, flat, waits};
 
-/// Mehr schreibt kein Thread auf: rund zehn Sekunden eines vollen Bildes
 const MOST: usize = 200_000;
 
-/// Ein Stück Arbeit. Stücke eines Threads stecken ineinander oder folgen aufeinander
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Span {
     pub name: &'static str,
-    /// Nanosekunden, für alle Threads von demselben Augenblick an
     pub from: u64,
     pub to: u64,
-    /// Auf diesem Kern endete es
     pub core: u16,
 }
-/// Alles, was ein Thread aufgeschrieben hat
 #[derive(Clone, Debug)]
 pub struct Lane {
     pub name: String,
     pub spans: Vec<Span>,
 }
-/// Eine Aufnahme von `start` bis `stop`
 #[derive(Clone, Debug)]
 pub struct Lanes {
     pub from: u64,
     pub to: u64,
     pub all: Vec<Lane>,
-    /// Rechenzeit des ganzen Programms in dieser Zeit (ns), auch von Threads, die nichts aufschreiben
     pub burned: u64,
 }
 type Own = Arc<Mutex<Lane>>;
@@ -56,19 +47,16 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Wird gerade aufgeschrieben?
 #[inline]
 pub fn on() -> bool {
     ON.load(Relaxed)
 }
-/// Ab hier aufschreiben. Eine laufende Aufnahme beginnt von vorn
 pub fn start() {
     lock(&ALL).iter().for_each(|l| lock(l).spans.clear());
     BURNED.store(sys::burned(), Relaxed);
     BEGAN.store(Clock::Wall.now(), Relaxed);
     ON.store(true, Release);
 }
-/// Ende der Aufnahme. Threads ohne Arbeit fehlen
 pub fn stop() -> Lanes {
     ON.store(false, Release);
     let (from, to) = (BEGAN.load(Relaxed), Clock::Wall.now());
@@ -79,19 +67,15 @@ pub fn stop() -> Lanes {
         Lane { name: l.name.clone(), spans: std::mem::take(&mut l.spans) }
     };
     let mut out: Vec<Lane> = all.iter().map(take).collect();
-    // Wer inzwischen zu Ende ist, kommt nicht wieder
     all.retain(|l| Arc::strong_count(l) > 1);
     out.retain(|l| !l.spans.is_empty());
     Lanes { from, to, all: out, burned }
 }
-/// Dieser Thread hat von `from` bis `to` daran gerechnet, in der Zeit von `Clock::Wall`. Was begann, bevor jemand
-/// hinsah, zählt ab da
 pub fn note(name: &'static str, from: u64, to: u64) {
     if !on() {
         return;
     }
     let from = from.max(BEGAN.load(Relaxed));
-    // Beim Ende eines Threads gibt es seine Liste nicht mehr
     let _ = MINE.try_with(|l| {
         let mut l = lock(l);
         if to > from && l.spans.len() < MOST {
@@ -99,7 +83,6 @@ pub fn note(name: &'static str, from: u64, to: u64) {
         }
     });
 }
-/// Dasselbe für Arbeit, die gerade fertig ist
 pub fn note_since(name: &'static str, begin: Instant) {
     if on() {
         let to = Clock::Wall.now();
@@ -110,7 +93,6 @@ pub fn note_since(name: &'static str, begin: Instant) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Die einzige Prüfung, die aufnimmt: Es gibt nur eine Aufnahme für alle Threads
     #[test]
     fn every_thread_writes_its_own_lane() {
         note("before", 0, u64::MAX);

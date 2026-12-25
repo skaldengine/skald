@@ -1,29 +1,24 @@
-// Einstieg für die Schritte des Spiels über das ganze Bild. Nur in den Fassungen mit OWN.
 #pragma once
 #include "own_screen.slang"
 
-/// Gegenstück: `Push` in crates/skald-render/src/frame/screens/mod.rs
 struct Push {
     Frame* f;
-    float* expo; // gemessene Belichtung, 0 = das Bild ist schon fertig entwickelt
+    float* expo;
     uint2* visible;
     uint* things;
     uint image, dest, depth, normals, motion, albedo, material, vis;
     uint2 size;
     uint row;
     float strength;
-    uint count; // Dinge in der Liste
-    uint flags; // STEP_…
-    uint mine; // eigenes Bild nach dem letzten Durchgang, NONE = er schreibt auf den Schirm
-    uint sun, around, mirror; // Licht dieses Bildes, siehe composite_types.slang
+    uint count;
+    uint flags;
+    uint mine;
+    uint sun, around, mirror;
     uint turn, turns;
 };
 [[vk::push_constant]] Push pc;
-/// Sein Bild ist neu
 static const uint STEP_FIRST = 1;
-/// Er schreibt mit `draw` in ein eigenes Bild
 static const uint STEP_DRAW = 2;
-/// Dieses Bild fasst ganze 32 Bit
 static const uint STEP_WIDE = 4;
 
 void screen_step(uint2 id) {
@@ -58,7 +53,6 @@ void screen_step(uint2 id) {
     p.texel = 1 / p.size;
     p.uv = (float2(id) + .5) * p.texel;
     bool draws = (pc.flags & STEP_DRAW) != 0;
-    // Das eigene Bild hat oft eine andere Größe als das, was auf dem Schirm steht
     float4 was = draws ? T2[pc.image].SampleLevel(S_LINEAR, p.uv, 0) : T2[pc.image].Load(int3(p.id, 0));
     p.color = was.rgb;
     float z = p.depth_of(p.uv);
@@ -71,13 +65,11 @@ void screen_step(uint2 id) {
     p.time = f->time;
     if (draws) {
         float4 d = own_draw_of(f, uint(h.x), uint(h.y), p) * pc.strength;
-        // Was keine Zahl ist, bliebe mit `old` für immer darin
         if (!all(isfinite(d))) d = 0;
         RW[pc.dest][id] = (pc.flags & STEP_WIDE) != 0 ? d : clamp(d, -6e4, 6e4);
         return;
     }
     float3 c = own_screen_of(f, uint(h.x), uint(h.y), p);
     c = all(isfinite(c)) ? clamp(c, 0, 6e4) : p.color;
-    // Die Deckkraft sagt den Strahlen des nächsten Bildes, wo eine Lampe steht, siehe trace.slang
     RW[pc.dest][id] = float4(lerp(p.color, c, pc.strength), was.a);
 }

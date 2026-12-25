@@ -1,31 +1,20 @@
-//! Rahmen: verschieben, drehen, vergrößern, ausschneiden und ausblenden, was darin gezeichnet wird. Als Tafel steht ein
-//! Rahmen in der Welt, wird mit der Entfernung kleiner und verschwindet hinter Wänden.
 use crate::ui::Ui;
 use glam::{Mat3, Vec2, Vec3};
 use skald_render::{Camera, UiFrame, View};
 
-/// Eine Tafel in der Welt
 #[derive(Clone, Copy, Debug)]
 pub struct Panel {
     pub pos: Vec3,
     pub stands: Stands,
-    /// Weicher Rand an Dingen, die davorstehen, in Metern. 0 = immer sichtbar
     pub hide: f32,
-    /// Nur diese Kamera eines geteilten Bildschirms zeigt sie, ab 0
     pub only: Option<usize>,
 }
-/// Wie eine Tafel steht. `right` und `down` sind so lang wie ein Bildpunkt der Oberfläche
 #[derive(Clone, Copy, Debug)]
 pub enum Stands {
-    Fixed {
-        right: Vec3,
-        down: Vec3,
-    },
-    /// Schaut jede Kamera an. Ein Bildpunkt ist so viele Meter lang, ohne Angabe immer gleich groß auf dem Schirm
+    Fixed { right: Vec3, down: Vec3 },
     Facing(Option<f32>),
 }
 impl Panel {
-    /// Eine Achse nach rechts und eine nach unten, `far`: Punkte der Oberfläche, die einem Meter in 1 m Abstand gleichen
     fn axes(&self, c: &Camera, far: f32) -> [Vec3; 2] {
         match self.stands {
             Stands::Fixed { right, down } => [right, down],
@@ -38,13 +27,11 @@ impl Panel {
         }
     }
 }
-/// Offener Rahmen
 #[derive(Clone, Copy)]
 pub struct Frame {
     m: Mat3,
     alpha: f32,
     clip: [f32; 4],
-    /// Nummer der Tafel, auf der er liegt
     panel: Option<usize>,
 }
 const ALL: [f32; 4] = [-1e9, -1e9, 1e9, 1e9];
@@ -61,7 +48,6 @@ impl Frames {
     pub fn begin(&mut self, scale: f32) {
         (self.open, self.done, self.panels, self.scale) = (vec![], vec![], vec![], scale);
     }
-    /// Nummer des offenen Rahmens, 0 = keiner
     pub fn now(&self) -> u32 {
         self.open.last().map_or(0, |o| o.1)
     }
@@ -74,14 +60,12 @@ impl Frames {
     }
 }
 impl Ui {
-    /// Verschieben, um den Punkt `pivot` vergrößern und drehen (Grad), dazu Deckkraft
     pub fn push(&mut self, by: Vec2, pivot: Vec2, scale: Vec2, turn: f32, alpha: f32) {
         let f = self.frames.top();
         let m = Mat3::from_translation(by + pivot)
             * Mat3::from_angle(turn.to_radians())
             * Mat3::from_scale(scale)
             * Mat3::from_translation(-pivot);
-        // Der Ausschnitt gilt in den eigenen Maßen. Gedrehtes schneidet der äußere Rahmen nicht
         let clip = if turn == 0.0 && scale.min_element() > 1e-4 && f.clip != ALL {
             let i = m.inverse();
             let (a, b) = (Vec2::new(f.clip[0], f.clip[1]), Vec2::new(f.clip[2], f.clip[3]));
@@ -92,14 +76,12 @@ impl Ui {
         };
         self.frames.enter(Frame { m: f.m * m, alpha: f.alpha * alpha, clip, panel: f.panel });
     }
-    /// Nur zeigen, was in diesem Rechteck liegt
     pub fn clip(&mut self, x: f32, y: f32, w: f32, h: f32) {
         let mut f = self.frames.top();
         let c = f.clip;
         f.clip = [x.max(c[0]), y.max(c[1]), (x + w).min(c[2]), (y + h).min(c[3])];
         self.frames.enter(f);
     }
-    /// Auf eine Tafel in der Welt zeichnen, ihre Mitte ist 0, 0
     pub fn panel(&mut self, p: Panel) {
         self.frames.panels.push(p);
         let panel = Some(self.frames.panels.len() - 1);
@@ -108,19 +90,15 @@ impl Ui {
     pub fn pop(&mut self) {
         self.frames.open.pop();
     }
-    /// Offene Rahmen, zum Aufräumen nach Fehlern
     pub fn depth(&self) -> usize {
         self.frames.open.len()
     }
-    /// Rahmen für diese Kamera ausrechnen und mit den Bögen ins Bild geben
-    /// `pane`: Teil des Bildschirms, den diese Kamera füllt, `nr`: die wievielte sie ist
     pub fn hand_over(&self, v: &mut View, pane: [f32; 4], nr: usize) {
         let k = self.frames.scale;
         let half = Vec2::new(pane[2], pane[3]) * 0.5 * k;
         let mid = Vec2::new(pane[0], pane[1]) * k + half;
         let look = v.cam.view();
         let far = half.y / (v.cam.fov.to_radians() * 0.5).tan();
-        // Aus Sichtraum auf den Schirm: (x, y, z) → Bildpunkt mal Tiefe, Tiefe
         let lens =
             Mat3::from_cols(Vec3::new(far, 0.0, 0.0), Vec3::new(0.0, -far, 0.0), Vec3::new(-mid.x, -mid.y, -1.0));
         let place = |p: &Panel| {
@@ -133,7 +111,6 @@ impl Ui {
         v.sheets = self.sheets.clone();
     }
     fn placed(&self, f: &Frame, panels: &[Mat3], k: f32, nr: usize) -> UiFrame {
-        // Die Zeichen sind schon in Bildpunkte umgerechnet
         let shrink = Mat3::from_scale(Vec2::splat(1.0 / k));
         let m = match f.panel {
             Some(p) => panels[p] * f.m * shrink,
@@ -160,7 +137,6 @@ mod tests {
         let panel = |step| Panel { pos: Vec3::Y, stands: Stands::Facing(step), hide: 0.0, only: None };
         for at in [Vec3::new(0.0, 1.0, 4.0), Vec3::new(8.0, 1.0, 0.0)] {
             let c = Camera { pos: at, target: Vec3::Y, ..Default::default() };
-            // Ein Meter in 1 m Abstand sind hier 500 Punkte: Immer gleich groß heißt, doppelt so weit doppelt so groß
             let [right, down] = panel(None).axes(&c, 500.0);
             assert!((right.length() * 500.0 / at.distance(Vec3::Y) - 1.0).abs() < 1e-4, "{right}");
             assert!(right.dot(at - Vec3::Y).abs() < 1e-4 && down.y < 0.0);

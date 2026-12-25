@@ -1,4 +1,3 @@
-//! `ui`: Texte, Flächen und Ringe auf dem Bildschirm. Einheiten sind Pixel bei 1080 Zeilen.
 use super::{
     R,
     access::{Ink, V3, attempt, table_or, with},
@@ -42,7 +41,6 @@ pub(super) fn register(lua: &Lua) -> R<()> {
 pub(super) struct UiU;
 impl UserData for UiU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        // Bildbreite bei 1080 Zeilen Höhe
         f.add_field_method_get("width", |lua, _| with(lua, |w| w.ui.width));
         ui_kit::fields(f);
     }
@@ -52,7 +50,6 @@ impl UserData for UiU {
         ui_kit::methods(m);
         super::ui_lines::methods(m);
         super::ui_shader::methods(m);
-        // Weltpunkt auf den Bildschirm: x, y, sichtbar, vor der Kamera. Ohne Teilung sind die letzten beiden gleich
         m.add_method("project", |lua, _, (p, n): (V3, Option<usize>)| {
             attempt(lua, |w| {
                 let v = view_number(w, n)?;
@@ -70,7 +67,6 @@ impl UserData for UiU {
                 Ok((x + wide * 0.5 + dx, y + high * 0.5 - dy, seen, ahead))
             })
         });
-        // Wo auf dem Bildschirm das Bild einer Kamera liegt: x, y, Breite, Höhe
         m.add_method("view", |lua, _, n: Option<usize>| {
             attempt(lua, |w| {
                 let v = view_number(w, n)?;
@@ -78,7 +74,6 @@ impl UserData for UiU {
                 Ok((x, y, wide, high))
             })
         });
-        // Umgekehrt: der Strahl, der durch diese Stelle des Bildes geht. Ohne Nummer zählt das Bild, das dort liegt
         m.add_method("ray", |lua, _, (x, y, n): (f32, f32, Option<usize>)| {
             attempt(lua, |w| {
                 let v = if n.is_some() { view_number(w, n)? } else { w.pane_at(x, y) };
@@ -115,7 +110,6 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method("frame", |lua, _, (x, y, wide, high, th, c, r): (f32, f32, f32, f32, f32, Ink, Option<f32>)| {
         with(lua, |w| w.ui.frame([x, y, wide, high], th, c.0, r.unwrap_or(0.0)))
     });
-    // Das Spiel hinter einem Menü verschwimmen lassen, 0 bis 1
     m.add_method("backdrop", |lua, _, k: f32| with(lua, |w| w.desk.backdrop = k.clamp(0.0, 1.0)));
     m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, Ink)| {
         with(lua, |w| w.ui.ring(x, y, r, th, fill, c.0))

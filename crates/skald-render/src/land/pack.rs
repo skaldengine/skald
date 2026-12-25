@@ -1,17 +1,11 @@
-//! Eine Kachel so hinlegen, wie die Karte Netze liest. Dreiecke gehören allen gemeinsam, jede Kachel bringt nur ihre
-//! Ecken, die Hüllen ihrer Häufchen und den kleinen Baum darüber mit. Der Karte ist sie, was eine Figur ist: gemeinsame
-//! Ecken und Listen darüber.
 use glam::{Vec2, Vec3};
 use skald_asset::{FAN, FINEST, HERE, LEAF, Node, PageCluster as Cluster, Vertex, hull, tree};
 use skald_land::tile::{Corner, QUADS, SIDE, SKIRT, Tile, Topology, topology};
 
 pub const VERTS: usize = SIDE * SIDE + SKIRT;
-/// Dreiecke der gemeinsamen Liste für Strahlen: jedes zweite Feld genügt
 const HALF: usize = QUADS / 2;
-/// Häufchen je Gruppe: So viele wählt der Baum gemeinsam aus
 const GROUP: usize = 8;
 
-/// Beginn der Teile in einem Stück Speicher, alle auf 64 Bytes gerundet
 #[derive(Clone, Copy, Debug)]
 pub struct Shape {
     pub clusters: u64,
@@ -27,7 +21,6 @@ fn shape_of(verts: usize, clusters: usize) -> Shape {
     let k = c + up(clusters * size_of::<Cluster>());
     Shape { clusters: c, nodes: k, size: k + up(nodes(clusters) * size_of::<Node>()) }
 }
-/// So viele Knoten hat der Baum über so vielen Häufchen höchstens
 pub fn nodes(clusters: usize) -> usize {
     let mut row = clusters.div_ceil(GROUP);
     let mut all = row + 1;
@@ -38,7 +31,6 @@ pub fn nodes(clusters: usize) -> usize {
     all
 }
 
-/// Die Dreiecke: Ecken der Häufchen, ihre Dreiecke, dann die Liste für Strahlen samt Materialien
 pub struct Tris {
     pub data: Vec<u8>,
     pub off: [u64; 4],
@@ -48,7 +40,6 @@ pub fn tris(t: &Topology, holes: bool) -> Tris {
     let small: Vec<u32> = t.tris.iter().map(|c| c[0] as u32 | (c[1] as u32) << 8 | (c[2] as u32) << 16).collect();
     let mut rt = vec![];
     if holes {
-        // Am Eingang einer Höhle müssen Strahlen genau durch die Öffnung passen
         for c in &t.clusters[..t.ground] {
             for f in &t.tris[c[2] as usize..][..c[3] as usize] {
                 rt.extend(f.map(|i| t.verts[c[0] as usize + i as usize]));
@@ -74,7 +65,6 @@ pub fn tris(t: &Topology, holes: bool) -> Tris {
     }
     Tris { data, off, rt: n as u32 }
 }
-/// Dreiecke, die eine Kachel nicht mit den anderen teilt
 pub fn own(t: &Tile) -> Option<Topology> {
     (!t.holes.is_empty()).then(|| topology(&t.holes))
 }
@@ -82,7 +72,6 @@ pub fn own(t: &Tile) -> Option<Topology> {
 fn byte(x: f32) -> u32 {
     (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u32
 }
-/// Wie `oct_enc` in math.slang, von 0 bis 1
 fn oct(n: Vec3) -> Vec2 {
     let n = n / n.abs().element_sum();
     let e = if n.z >= 0.0 { n.truncate() } else { (1.0 - Vec2::new(n.y, n.x).abs()) * Vec2::new(sign(n.x), sign(n.y)) };
@@ -92,7 +81,6 @@ fn sign(x: f32) -> f32 {
     if x >= 0.0 { 1.0 } else { -1.0 }
 }
 
-/// Ein Punkt des Bodens als Ecke. `down`: so viel tiefer, für den Saum
 fn vertex(c: &Corner, x: f32, z: f32, down: f32) -> Vertex {
     let (n, m) = (oct(c.normal) * 65535.0, (oct(c.coarse_normal) * 4095.0).round());
     Vertex {
@@ -103,17 +91,14 @@ fn vertex(c: &Corner, x: f32, z: f32, down: f32) -> Vertex {
         color: c.ground.to_le_bytes(),
     }
 }
-/// Alles, was nur dieser Kachel gehört, in der Aufteilung von [`shape`]. Ecken stehen ab der Ecke der Kachel
 pub fn tile(t: &Tile, cell: f32, topo: &Topology) -> Vec<u8> {
     let step = t.key.cell(cell);
-    // Tiefer als jeder Spalt zum Nachbarn, während einer der beiden gerade seine Gestalt wechselt
     let skirt = t.error * 1.6 + step * 0.3;
     let at = |k: usize, down: f32| vertex(&t.v[k], (k % SIDE) as f32 * step, (k / SIDE) as f32 * step, down);
     let mut v: Vec<Vertex> = (0..SIDE * SIDE).map(|k| at(k, 0.0)).collect();
     v.extend((0..SKIRT).map(|k| at(skald_land::tile::rim(k / SIDE, k % SIDE), skirt)));
     bytes(&v, topo, shape(topo.clusters.len())).0
 }
-/// Ecken, Hüllen der Häufchen und der Baum. Rückgabe: alles, die Zahl der Knoten und seine Tiefe
 fn bytes(v: &[Vertex], topo: &Topology, s: Shape) -> (Vec<u8>, [u32; 2]) {
     let clusters: Vec<Cluster> = topo.clusters.iter().map(|c| cluster(c, topo, v)).collect();
     let groups = clusters.chunks(GROUP).enumerate().map(|(k, c)| group(k, c)).collect();
@@ -125,8 +110,6 @@ fn bytes(v: &[Vertex], topo: &Topology, s: Shape) -> (Vec<u8>, [u32; 2]) {
     put(s.nodes, bytemuck::cast_slice(&nodes));
     (out, [nodes.len() as u32, depth])
 }
-/// Netz einer Höhle: Ecken wie bei einer Kachel, dahinter ihre eigenen Dreiecke. Rückgabe: alles, seine Aufteilung,
-/// die Dreiecke und wo sie beginnen, Zahl der Knoten und Tiefe des Baums
 pub fn body(points: &[Vec3], skin: &[Corner], topo: &Topology) -> (Vec<u8>, Shape, Tris, [u32; 2]) {
     let v: Vec<Vertex> = points.iter().zip(skin).map(|(p, c)| vertex(c, p.x, p.z, 0.0)).collect();
     let s = shape_of(v.len(), topo.clusters.len());
@@ -136,7 +119,6 @@ pub fn body(points: &[Vec3], skin: &[Corner], topo: &Topology) -> (Vec<u8>, Shap
     data.append(&mut t.data);
     (data, s, t, tree)
 }
-/// Hülle eines Häufchens, in feiner und in grober Gestalt
 fn cluster(c: &[u32; 4], t: &Topology, v: &[Vertex]) -> Cluster {
     let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
     for i in &t.verts[c[0] as usize..][..c[1] as usize] {
@@ -161,7 +143,6 @@ fn cluster(c: &[u32; 4], t: &Topology, v: &[Vertex]) -> Cluster {
         ..Cluster::default()
     }
 }
-/// Eine Gruppe gilt aus jeder Entfernung: Wie fein der Boden ist, entscheidet die Wahl der Kacheln
 fn group(k: usize, c: &[Cluster]) -> Node {
     let sphere = hull(c.iter().map(|c| &c.sphere));
     let (first, count) = ((k * GROUP) as u32, LEAF | c.len() as u32);

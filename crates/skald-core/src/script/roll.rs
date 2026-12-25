@@ -1,5 +1,3 @@
-//! Ein Spiel im Modell `rollback`: feste Schritte, so viele wie nötig, und zurück, wenn eine angenommene Eingabe falsch
-//! war. `net/roll` weiß, wer was drückte, hier wird gerechnet.
 use super::{Game, SharedNet, fault::Faults, net::Heap};
 use crate::{
     assets::Assets,
@@ -11,12 +9,9 @@ use anyhow::{Result, bail};
 use skald_work::Instant;
 use std::{collections::VecDeque, time::Duration};
 
-/// Alle so viele Schritte wird ein Stand festgehalten, solange nicht alles feststeht
 const EVERY: u32 = 3;
-/// So lange darf ein Bild dauern, in dem jemand eine laufende Runde nachrechnet
 const HURRY: Duration = Duration::from_millis(40);
 
-/// Stand vor dem Schritt `at`
 struct Stand {
     at: u32,
     world: Kept,
@@ -26,18 +21,13 @@ struct Stand {
 #[derive(Default)]
 pub(super) struct Rolled {
     past: VecDeque<Stand>,
-    /// Eingabe dieses Bildschirms je Schritt, damit Kamera und Menü beim zweiten Mal dasselbe tun
     inputs: VecDeque<(u32, Input)>,
-    /// Was seit dem letzten Schritt gedrückt und gedreht wurde
     open: Input,
-    /// Klänge, die schon zu hören waren
     heard: VecDeque<(u32, String)>,
-    /// Gewünschter Szenenwechsel und sein Schritt. `true`: Er kam von außen, beim Nachrechnen wünscht ihn niemand mehr
     goto: Option<(u32, Goto, bool)>,
     before: Option<Moment>,
     shown: Option<Shown>,
 }
-/// Klänge, die beim zweiten Rechnen etwas anders klingen, sind trotzdem dieselben
 fn key(c: &AudioCmd) -> String {
     match c {
         AudioCmd::Play { name, .. } => format!("play {name}"),
@@ -51,7 +41,6 @@ impl Rolled {
         let o = &mut self.open;
         *o = Input { look: o.look + i.look, wheel: o.wheel + i.wheel, down: o.down | i.down, ..i };
     }
-    /// Eingabe für den nächsten Schritt. Gedreht wird nur einmal
     fn take(&mut self, now: &Input, t: u32) -> Input {
         let next = Input { look: Default::default(), wheel: 0.0, ..now.clone() };
         let i = std::mem::replace(&mut self.open, next);
@@ -63,26 +52,22 @@ impl Rolled {
     }
 }
 impl Game {
-    /// Ein Bild
     pub(super) fn roll(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         let n = self.net.clone().expect("only called with a net.toml");
         if let Some(s) = &mut self.rolled.shown {
             self.world.borrow_mut().settle_glide(s);
         }
         if self.world.borrow().base.is_none() {
-            // Auch was mit den Zonen kam, gehört zum Anfang der Runde
             n.borrow_mut().stage.adopt(&mut self.world.borrow_mut());
             self.world.borrow_mut().begin_round();
         }
         let dt = input.dt.clamp(0.0, 0.25);
         self.rolled.add(input.clone());
         n.borrow_mut().hear_round(&self.world.borrow());
-        // Was von außen kommt, gilt erst, wenn die Vergangenheit stimmt
         let told = std::mem::take(&mut n.borrow_mut().deeds);
         if let Some(g) = self.join_round(a, &n)? {
             return self.enter(a, g);
         }
-        // Auch ein Szenenwechsel, den jemand zwischen zwei Bildern wollte, gehört zum nächsten Schritt
         if let Some(g) = self.world.borrow_mut().goto.take() {
             let t = n.borrow_mut().round().map_or(0, |r| r.roll.tick);
             self.rolled.goto.get_or_insert((t, g, true));
@@ -99,7 +84,6 @@ impl Game {
         let (start, calm) = (Instant::now(), n.borrow().is_simulated());
         let mut marks = (vec![], vec![], false);
         for k in 0..count {
-            // Nur eine gerechnete Leitung braucht jedes Mal gleich viele Schritte
             if hurry && if calm { k >= 120 } else { start.elapsed() > HURRY } {
                 break;
             }
@@ -164,15 +148,12 @@ impl Game {
         }
         wrong.end()
     }
-    /// Stand festhalten, wenn der Schritt `t` mit etwas Angenommenem gerechnet wird
     fn keep(&mut self, n: &SharedNet, t: u32) -> Result<()> {
         let mut n = n.borrow_mut();
         let Some(r) = n.round() else { return Ok(()) };
-        // Was sich gerade als falsch herausstellt, braucht seinen Stand noch
         let sure = r.roll.sure().min(r.roll.doubt().unwrap_or(u32::MAX));
         let firm = r.roll.firm(t);
         let past = &mut self.rolled.past;
-        // Einer vor dem ersten unsicheren Schritt genügt
         while past.len() > 1 && past[1].at <= sure {
             past.pop_front();
         }
@@ -186,7 +167,6 @@ impl Game {
         }
         Ok(())
     }
-    /// Zurück zum ersten falschen Schritt und von dort neu rechnen
     fn correct(&mut self, a: &Assets, n: &SharedNet, out: [u32; 2]) -> Result<()> {
         let (wrong, tick) = {
             let mut n = n.borrow_mut();
@@ -237,7 +217,6 @@ impl Game {
         n.borrow_mut().replaying = false;
         let mut old = old;
         let mut w = self.world.borrow_mut();
-        // Nachholen, was beim ersten Mal nicht zu hören war
         let new = hush.new_sounds(&w).filter(|c| match old.iter().position(|o| *o == key(c)) {
             Some(k) => {
                 old.swap_remove(k);
@@ -253,7 +232,6 @@ impl Game {
         }
         wrong.end()
     }
-    /// Gast: Die Szene des Gastgebers entsteht nebenher, hier geht es so lange weiter
     fn join_round(&mut self, a: &Assets, n: &SharedNet) -> Result<Option<Goto>> {
         let n = n.borrow();
         let Some(c) = n.coming() else { return Ok(None) };
@@ -261,7 +239,6 @@ impl Game {
         let done = n.is_simulated() || self.is_prepared();
         Ok(done.then(|| Goto { scene: c.scene.clone(), seam: None, store: Some(c.store.clone()) }))
     }
-    /// Die Szene wechselt, sobald feststeht, dass wirklich alle das wollten. Gästen sagt es der Gastgeber
     fn leave_round(&mut self, n: &SharedNet) -> Option<Goto> {
         let mut n = n.borrow_mut();
         let r = n.round()?;

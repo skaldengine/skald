@@ -1,8 +1,5 @@
--- Fliegende Geschosse: Granaten, Bolzen, Wurfmesser. Abprallen, Zünder, Bremsen, Treffer auf Körper und Wände.
 local M = { list = {} }
 
--- o: { from, dir, desc = Tabelle [shot], by = Ding, skip = Dinge, speed, fuse, over(shell, hit), touch(shell, hit) }
--- `over` kommt einmal am Ende, `hit` fehlt, wenn der Zünder abgelaufen ist
 function M.throw(o)
     local d = o.desc
     local s = {
@@ -70,7 +67,6 @@ local function fly(s, dt)
                 finish(s, h)
                 return
             end
-            -- Von Körpern prallt es kaum ab
             s.vel = (s.vel - h.normal * (2 * vector.dot(s.vel, h.normal))) * 0.15
             break
         end
@@ -89,7 +85,6 @@ local function fly(s, dt)
         if s.touch then s.touch(s, h, -into) end
         left -= free / v
         if h.normal.y > 0.6 and math.abs(into) < 0.9 then
-            -- Liegt und rollt noch ein wenig aus
             s.vel = flat(along) * math.exp(-5 * dt)
             if vector.magnitude(s.vel) < 0.25 then
                 s.rest = s.fuse > 0
@@ -118,7 +113,6 @@ function M.clear()
     end
     M.list = {}
 end
--- Wohin ein Wurf fliegt, ohne ihn zu werfen: Punkte bis zum ersten Aufprall
 function M.path(from, dir, d, secs, by)
     local out, p, v = { from }, from, dir * d.speed
     for _ = 1, math.ceil((secs or 2) / 0.05) do

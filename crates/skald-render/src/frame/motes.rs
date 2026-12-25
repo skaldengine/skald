@@ -1,4 +1,3 @@
-//! Staub, der im Licht tanzt: `env.dust` und `dust` an einem Dunst.
 use super::{Ctx, fog::Fog, pipes::veil};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Cmd, Pipe, Pipelines};

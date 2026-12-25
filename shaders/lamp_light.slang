@@ -1,20 +1,17 @@
-// Licht der Lampen auf einem Bildpunkt: Wahl der Nachbarn einbeziehen, einen Schattenstrahl schicken, beleuchten.
 #pragma once
 #include "contact.slang"
 #include "glass_light.slang"
 #include "lamp_face.slang"
 #include "rays.slang"
 
-/// Zwischenbilder und Vorräte, vom Einstieg gesetzt
 struct Sheets {
     uint depth, normal, material, albedo, vis;
-    uint2* visible; // Liste der gezeichneten Cluster
+    uint2* visible;
     Reservoir* now;
     Reservoir* last;
     bool plain;
 };
 
-/// Zwei Nachbarn fragen. Jedes Los zählt so viel, wie es bei beiden zusammen wahrscheinlich war
 void ask_neighbours(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, inout Reservoir r, inout uint seed) {
     static const uint N = 2;
     float mc = float(r.light >> 16), pc_c = worth(f, s, r.light & 0xffff, r.u);
@@ -42,7 +39,6 @@ void ask_neighbours(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, inout Re
         Reservoir o = other[k];
         uint lamp = o.light & 0xffff;
         float mo = float(o.light >> 16);
-        // Sein Los hier und dort
         float here = o.w > 0 ? worth(f, s, lamp, o.u) : 0, home = o.w > 0 ? worth(f, there[k], lamp, o.u) : 0;
         if (here > 0 && home > 0) {
             float g = here * dim(r.dark, lamp);
@@ -53,7 +49,6 @@ void ask_neighbours(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, inout Re
                 won = g;
             }
         }
-        // Das eigene Los dort
         float mine = r.w > 0 ? worth(f, there[k], r.light & 0xffff, r.u) : 0;
         mis += pc_c > 0 ? (mc / asked * pc_c) / (mo * mine + mc / asked * pc_c) / asked : 0;
         total += uint(mo);
@@ -70,7 +65,6 @@ void ask_neighbours(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, inout Re
     r = best;
 }
 
-/// bl: blaues Rauschen für die Stelle auf der Lampe. o: angehobener Startpunkt
 void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 o, float2 bl, inout uint seed,
     inout float3 diff, inout float3 spec) {
     uint at = px.y * uint(f->res.x) + px.x;

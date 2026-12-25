@@ -93,7 +93,7 @@ local function press(lane)
     board.pop(at, WORDS[how], { color = c, size = if how == 1 then 30 else 24, secs = 0.6 })
     local bright = { c[1] * 6, c[2] * 6, c[3] * 6, 1 }
     fx:ring({ pos = at + UP * 0.05, from = 0.3, to = 0.9, width = 0.08, life = 0.3, color = bright })
-    fx:burst({ kind = "funke", pos = at + UP * 0.1, count = 26 // how, vel = UP * 3, spread = 1.6, size = 0.016,
+    fx:burst({ kind = "sparks", pos = at + UP * 0.1, count = 26 // how, vel = UP * 3, spread = 1.6, size = 0.016,
         life = 0.5, gravity = 7, color = bright })
     if pucks[note] then
         pucks[note]:remove()

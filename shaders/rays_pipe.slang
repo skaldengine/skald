@@ -1,10 +1,7 @@
-// Ein Strahl mit eigener Strahlen-Pipeline: Der Treffer wird in seinem eigenen Shader beleuchtet, und die Karte darf
-// Strahlen dafür umsortieren. Die Einstiege dazu stehen in rt_rays.slang. Schatten bleiben auch hier Abfragen: Auf der
-// Arc A750 war das so schnell wie eigene Schattenstrahlen, siehe docs/en/graphics-cards.md.
 #pragma once
 
 struct BounceRay {
-    float3 light; // hin: x = Öffnung des Strahls
+    float3 light;
     float t;
     uint seed;
 };

@@ -1,10 +1,8 @@
--- Anzeige vor und nach der Partie: Vorraum mit Karten und Bereitschaft, Ehrentafel.
 return function(B, tools)
     local L, text, plate, with = B.look, B.text, tools.plate, B.with
     local GOLD = { { 1, 0.82, 0.38, 1 }, { 0.82, 0.86, 0.90, 1 }, { 0.86, 0.58, 0.36, 1 } }
     local DARK = { 0.02, 0.025, 0.03, 0.78 }
 
-    -- Karten nebeneinander, mit den Stimmen
     local function maps(l, p, y)
         local n = #l.maps
         if n < 2 then return y end
@@ -28,7 +26,6 @@ return function(B, tools)
         end
         return y + 96 + 26
     end
-    -- Eine Spalte: Kopf, dann einer je Zeile
     local function column(l, x, y, w, title, color, all, machines)
         plate(x, y, w, 52 + (#all + (if machines > 0 then 1 else 0)) * 34 + 8, DARK, 4)
         ui:box(x, y, w, 3, { fill = color, radius = 1 })
@@ -67,11 +64,9 @@ return function(B, tools)
             then (if n < l.least then `{n} of {l.least} players are here` else "Waiting until most are ready")
             else `{ready} of {n} ready. The match begins in {tools.clock(s.clock)}`
         text(cx, 124, line, 21, if l.runs then L.good else L.dim, 0.5)
-        -- Den Vorraum gibt es nur mit skald/net
         local room = require("skald/net").room
         if room then text(cx, 153, `Others join with the code {room}`, 18, L.ink, 0.5) end
         local y = maps(l, p, if room then 188 else 176)
-        -- Je Mannschaft eine Spalte, ohne Mannschaften so viele wie nötig
         local rows = {}
         if #g.cfg.teams > 0 then
             for _, t in g.cfg.teams do
@@ -98,7 +93,6 @@ return function(B, tools)
             most = math.max(most, #r.all + 1)
         end
         local w = math.min(400, (B.w - 80) / #rows - 20)
-        -- Was nicht ins Bild passt, wird kleiner
         local k = math.min(1, (B.h - y - 110) / (most * 34 + 60))
         ui:push({ x = cx, y = y, scale = k, pivot = { 0, 0 } })
         local x = -(#rows * (w + 20) - 20) / 2
@@ -114,7 +108,6 @@ return function(B, tools)
         B.line(cx, B.h - 66, keys, 20)
     end
 
-    -- Aufschrift einer Auszeichnung und ihr Wert
     local WORDS = {
         kills = { "Most takedowns", "%d" }, goal = { "For the objective", "%d points" },
         damage = { "Most damage", "%d" }, run = { "Longest streak", "%d in a row" },
@@ -131,12 +124,10 @@ return function(B, tools)
         end
         return nil
     end
-    -- So viel Platz braucht sie unten im Bild
     function B.hall_room(g) return if g.s.phase == "over" and g.s.honours then 186 else 0 end
     function B.honours(g, p)
         local h = g.s.honours
         if g.s.phase ~= "over" or not h or p.eyes and p.eyes.film then return end
-        -- Eine nach der anderen
         B.hall_since = B.hall_since or time.now
         local age = time.now - B.hall_since
         local function row(y, all, w, high)

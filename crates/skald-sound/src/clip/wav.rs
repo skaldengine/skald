@@ -1,8 +1,6 @@
-//! WAV lesen und schreiben.
 use crate::RATE;
 use anyhow::{Context, Result, bail, ensure};
 
-/// Wo die Töne liegen und wie sie geschrieben sind
 pub struct Layout {
     pub channels: usize,
     pub rate: u32,
@@ -18,7 +16,6 @@ impl Layout {
     pub fn frames(&self) -> usize {
         self.len / self.frame()
     }
-    /// Eine Stelle, links und rechts. Aus Einkanal wird beides
     pub fn at(&self, b: &[u8], i: usize) -> [f32; 2] {
         let o = self.start + i * self.frame();
         [0, 1.min(self.channels - 1)].map(|c| {
@@ -66,12 +63,10 @@ pub fn parse(b: &[u8]) -> Result<Layout> {
     }
     bail!("the WAV file has no 'data' part")
 }
-/// 16 Bit, 48 kHz, einer oder zwei Kanäle
 pub fn write(x: &[[f32; 2]], channels: usize) -> Vec<u8> {
     let all: Vec<f32> = x.iter().flat_map(|x| x[..channels].to_vec()).collect();
     pack(&all, channels)
 }
-/// Beliebig viele Kanäle, immer abwechselnd, in eine Datei
 pub fn save(to: &std::path::Path, x: &[f32], channels: usize) -> Result<()> {
     std::fs::write(to, pack(x, channels)).with_context(|| to.display().to_string())
 }

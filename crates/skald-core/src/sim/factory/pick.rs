@@ -1,16 +1,11 @@
-//! Teile unter der Maus. Tausende Quader zu prüfen, wäre zu viel: Der Strahl geht über das Raster und fragt nur, was
-//! auf seinem Weg steht.
 use super::*;
 use glam::Vec2;
 use skald_sim::table::{X, Z};
 
-/// So weit reicht ein Klick, Meter
 const REACH: f32 = 600.0;
-/// Auch was flach ist, lässt sich treffen
 const FLAT: f32 = 0.15;
 
 impl Living {
-    /// Das erste Teil auf diesem Strahl. Wagen stehen über ihren Schienen
     pub(in crate::sim) fn pick_part(&self, w: &World, from: Vec3, dir: Vec3, only: Option<usize>) -> Option<u64> {
         let f = self.sim.factory.as_ref()?;
         let s = &self.sim.stage;
@@ -30,7 +25,6 @@ impl Living {
                 return None;
             }
             if over > most {
-                // Näher als das kann noch nichts sein
                 way += ((over - most) * 0.7).max(step);
                 continue;
             }
@@ -57,7 +51,6 @@ impl Living {
         let all = p.iter().take(3).flatten().map(|m| w.top_of(&self.plant.models[*m as usize]));
         all.fold(FLAT, f32::max)
     }
-    /// Für einen Rahmen auf dem Bildschirm: Maschinen, und alles andere nur, wenn danach gefragt wird
     pub(in crate::sim) fn parts_seen(&self, w: &World, only: Option<usize>, out: &mut Vec<(u64, Vec3, f32)>) {
         if self.sim.factory.is_none() {
             return;

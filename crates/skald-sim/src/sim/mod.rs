@@ -1,4 +1,3 @@
-//! Die ganze Simulation und die Reihenfolge eines Schrittes. Der Aufbau aus der Beschreibung steht in `setup.rs`.
 mod setup;
 
 use crate::{
@@ -19,7 +18,6 @@ use glam::Vec2;
 use skald_work::Instant;
 use std::sync::Arc;
 
-/// Eine eigene Art und wie sie sich bewegt
 #[derive(Clone, Debug)]
 pub struct Kind {
     pub table: usize,
@@ -32,7 +30,6 @@ struct Goal {
     ask: Option<Ask>,
     period: u32,
 }
-/// Nanosekunden je Teil des letzten Schrittes
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Spent {
     pub rules: u64,
@@ -51,24 +48,17 @@ pub struct Sim {
     pub rules: Vec<Rule>,
     goals: Vec<Goal>,
     pub orders: Vec<Option<Order>>,
-    /// Tempo je Zelle, siehe [`flow::open`]
     pub open: Vec<f32>,
-    /// Seit dem letzten Abholen geschehen
     pub events: Vec<Happening>,
     pub series: Series,
     asks: Vec<(String, Ask)>,
-    /// Richtung mal Stärke, von außen
     pub wind: Vec2,
     pub spent: Spent,
     pub town: Option<Town>,
     pub factory: Option<Factory>,
-    /// Regeln fragen, wo Menschen und Karren gerade sind: jeden Schritt nachsehen
     follow: bool,
-    /// Andere rechnen mit: Was befohlen wird, steht hier, bis sie es wissen
     pub(crate) past: Option<Past>,
-    /// Diese hier rechnet mit, was ein anderer befiehlt
     pub(crate) led: bool,
-    /// Was beim Laden eines älteren Spielstands keinen Platz mehr fand, je ein Satz
     pub lost: Vec<String>,
 }
 
@@ -98,7 +88,6 @@ impl Sim {
         new.aim_all();
         *self = new;
     }
-    /// Wo man gehen kann, hat sich geändert
     pub(crate) fn reopen(&mut self) {
         let c = &self.stage.tables[CELLS];
         self.open = flow::open(c.f(STEEP), c.f(WALK));
@@ -110,7 +99,6 @@ impl Sim {
         let g = self.stage.ground;
         Order { to, many, field: Arc::new(Field::new(&g, &self.open, &[g.at(to.x, to.y) as u32])) }
     }
-    /// Das Feld zu einem Ziel neu rechnen
     fn aim(&mut self, k: usize) {
         let g = self.stage.ground;
         let mut to: Vec<u32> = self.goals[k].desc.pos.iter().map(|p| g.at(p[0], p[2]) as u32).collect();
@@ -120,7 +108,6 @@ impl Sim {
         }
         self.stage.flows[k].field = Arc::new(Field::new(&g, &self.open, &to));
     }
-    /// Diese hier sollen dorthin gehen
     pub fn send(&mut self, table: usize, rows: &[usize], to: Vec2) -> Result<()> {
         let Some(k) = self.kinds.iter().find(|k| k.table == table && k.mover.is_some()) else {
             bail!("'{}' cannot be sent: it has no speed", self.stage.tables[table].name);
@@ -139,7 +126,6 @@ impl Sim {
         rows.iter().for_each(|r| self.stage.tables[table].u_mut(flow::ORDER)[*r] = slot as u32 + 1);
         Ok(())
     }
-    /// Wer unterwegs verschwand, folgt keinem Befehl mehr. Folgt ihm niemand, wird sein Platz wieder frei
     fn recount(&mut self) {
         let mut many = vec![0; self.orders.len()];
         for k in self.kinds.iter().filter(|k| k.mover.is_some()) {
@@ -164,13 +150,11 @@ impl Sim {
             }
         }
     }
-    /// Ein Bild weiter. Gibt die Zahl der Schritte zurück
     pub fn advance(&mut self, dt: f32) -> u32 {
         let n = self.clock.due(dt);
         (0..n).for_each(|_| self.step());
         n
     }
-    /// Ein Schritt
     pub fn step(&mut self) {
         self.clock.tick += 1;
         self.stage.now = self.clock.now();
@@ -186,7 +170,6 @@ impl Sim {
         let t = lap(&mut self.spent.layers, t);
         for k in 0..self.goals.len() {
             let p = self.goals[k].period;
-            // Nicht alle im selben Schritt
             if p > 0 && (tick + k as u32 * 7) % p == 0 {
                 self.aim(k);
             }
@@ -221,7 +204,6 @@ impl Sim {
         }
         self.check();
     }
-    /// Zahlen dieser Stunde festhalten
     fn note(&mut self) {
         let mut now: Vec<(String, f32)> =
             self.stage.tables[LAST_FIXED..].iter().map(|t| (t.name.clone(), t.count() as f32)).collect();
@@ -242,14 +224,12 @@ impl Sim {
         let t = self.stage.tables.iter().position(|t| t.name == name);
         t.with_context(|| format!("there is no kind '{name}'. Known: {}", have()))
     }
-    /// Etwas Neues, `None` = es gibt schon `most` davon
     pub fn spawn(&mut self, table: usize, at: Vec2, heading: f32) -> Option<Id> {
         let id = self.stage.tables[table].spawn()?;
         self.stage.tables[table].put(id.row(), at, heading);
         self.stage.first_values(table, &[id.row() as u32], &[]);
         Some(id)
     }
-    /// Summe über alles, um zwei Läufe zu vergleichen
     pub fn checksum(&self) -> u64 {
         let mut h = self.clock.tick as u64;
         for t in &self.stage.tables {
@@ -266,7 +246,6 @@ impl Sim {
         h
     }
 }
-/// Ab hier stehen Tabellen, deren Zeilen gezählt werden
 const LAST_FIXED: usize = 1;
 fn lap(to: &mut u64, from: Instant) -> Instant {
     let now = Instant::now();

@@ -1,5 +1,3 @@
-"""Schwung, Metall und Treffer"""
-
 import numpy as np
 
 from .werkzeug import R, add, bell, bp, curve, env, hall, hp, lp, n, noise, sat, save, sine, stereo, sweep, t
@@ -14,7 +12,6 @@ def swing(s, lo, hi, body=0.5, sharp=0.5):
         + sweep(noise(s), f * 0.42, 1.6) * e * body * 1.4
         + hp(noise(s), 5200) * bell(x, 0.40, 0.08) * sharp * 0.30
     )
-    # Klinge singt leise mit
     y += (
         sum(np.sin(2 * np.pi * f0 * t(s) + p) for f0, p in ((1870, 0), (3110, 1), (4730, 2)))
         * bell(x, 0.5, 0.2)

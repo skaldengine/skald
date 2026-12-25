@@ -1,5 +1,3 @@
-//! Beim Gast: lädt den Spielstand des Servers, holt nach, was seitdem geschah, und rechnet dann mit. Er geht nie über
-//! den Schritt hinaus, bis zu dem er alle Befehle kennt.
 use super::{DAMAGED, Head, LARGEST, MAGIC, Start, files, sums};
 use crate::{
     Sim,
@@ -11,42 +9,29 @@ use anyhow::{Context, Result, ensure};
 use skald_work::Instant;
 use std::{collections::VecDeque, time::Duration};
 
-/// So lange rechnet er in einem Bild höchstens nach
 const AT_ONCE: Duration = Duration::from_millis(8);
-/// Nach so vielen Sekunden Nachholen wird es weniger, oder er gibt auf
 const PATIENCE: f32 = 15.0;
-/// So oft darf etwas anderes herauskommen, bis er nicht mehr selbst rechnet
 const TRIES: u32 = 3;
-/// Danach gilt, was war, als verziehen
 const GOOD: u32 = 200;
-/// Mehr Schritte rechnet er nicht nach, wenn der Server weg ist
 const REST: u32 = 4096;
 
 #[derive(Default)]
 pub struct Mate {
-    /// Der Spielstand des Servers ist da
     pub started: bool,
-    /// Abgelehnte Bitten: worum es ging und warum nicht
     pub refused: Vec<(String, String)>,
-    /// Was geladen wird, und was davon schon da ist
     load: Option<(Start, Vec<u8>)>,
     deeds: VecDeque<(u32, Deed)>,
     sums: VecDeque<(u32, Vec<u32>)>,
     until: u32,
-    /// Schritt, bei dem der Server jetzt etwa ist, und wo diese Seite steht
     there: f64,
     here: f64,
-    /// Warum es so nicht weitergeht, und worum darum zu bitten ist
     trouble: Option<(String, Wish)>,
-    /// Gebeten ist schon. Was bis zur Antwort kommt, zählt nicht mehr
     asked: bool,
     misses: u32,
     good: u32,
-    /// So lange holt er schon nach, und wie viele Schritte am Anfang fehlten
     slow: (f32, f64),
 }
 impl Mate {
-    /// Ein Paket. [`Heard::Anew`]: Die Stadt des Servers steht jetzt da
     pub fn hear(&mut self, s: &mut Sim, b: &[u8]) -> Result<Heard> {
         let (piece, mut head) = open(b)?;
         self.refused.append(&mut head.refused);
@@ -87,7 +72,6 @@ impl Mate {
         }
         ensure!(head.speed.is_finite(), DAMAGED);
         (s.clock.speed, s.clock.paused) = (head.speed.clamp(0.0, 1000.0), head.paused);
-        // Pakete schwanken: Eine kleine Abweichung wird nur nach und nach geglaubt
         let off = head.tick as f64 - self.there;
         let far = first || head.paused || off.abs() > 8.0 + pace(s) * 2.0;
         self.there += off * if far { 1.0 } else { 0.2 };
@@ -98,16 +82,13 @@ impl Mate {
             (self.trouble, self.asked) = (Some((why.into(), wish)), true);
         }
     }
-    /// Einmal: warum es so nicht weitergeht und worum darum zu bitten ist
     pub fn trouble(&mut self) -> Option<(String, Wish)> {
         self.trouble.take()
     }
-    /// Wie viel vom Spielstand des Servers schon da ist, 0 bis 1
     pub fn loaded(&self) -> f32 {
         let part = |l: &(Start, Vec<u8>)| l.1.len() as f32 / l.0.size.max(1) as f32;
         if self.started { 1.0 } else { self.load.as_ref().map_or(0.0, part) }
     }
-    /// Ein Bild weiter. Gibt zurück, wie viele Schritte das waren
     pub fn advance(&mut self, s: &mut Sim, dt: f32) -> u32 {
         if !self.started {
             return 0;
@@ -118,7 +99,6 @@ impl Mate {
         self.here += if off.abs() > 4.0 + pace * 3.0 {
             off.max(0.0)
         } else if pace == 0.0 {
-            // Angehalten: den letzten Rest noch gehen
             off.clamp(0.0, sec * (4.0 + off.abs() * 2.0))
         } else {
             pace * sec * (1.0 + (off / (1.0 + pace)).clamp(-0.3, 0.3))
@@ -129,7 +109,6 @@ impl Mate {
         self.catch_up(s, |s| s.clock.tick < goal && start.elapsed() < AT_ONCE);
         let n = s.clock.tick - old;
         if goal - old > 40 + (pace * 2.0) as u32 {
-            // Was war, während er nachholte, ist keine Nachricht mehr
             s.events.clear();
         }
         if s.clock.tick < goal {
@@ -142,12 +121,10 @@ impl Mate {
         s.clock.restore(s.clock.tick, [s.clock.speed, s.clock.paused as u32 as f32, part * s.stage.tick]);
         n
     }
-    /// Befehle und Schritte in der Reihenfolge des Servers. Was nach einem Schritt befohlen wurde, geschieht sofort
     fn catch_up(&mut self, s: &mut Sim, mut more: impl FnMut(&Sim) -> bool) {
         loop {
             while self.deeds.front().is_some_and(|d| d.0 <= s.clock.tick) {
                 if let Some((_, d)) = self.deeds.pop_front() {
-                    // Was dort misslang, misslingt auch hier
                     let _ = s.act(&d);
                 }
             }
@@ -179,7 +156,6 @@ impl Mate {
         let what = format!("after step {now} the server has something else for {}", sums::name(s, k));
         self.ask(&what, if self.misses < TRIES { Wish::Again } else { Wish::News });
     }
-    /// Er kommt nicht hinterher. Wird es nicht weniger, rechnet besser nur der Server
     fn lag(&mut self, missing: u32, dt: f32) {
         let missing = missing as f64;
         if self.slow.0 == 0.0 {
@@ -193,7 +169,6 @@ impl Mate {
             self.slow = (0.0, 0.0);
         }
     }
-    /// Der Server ist weg: noch bis dahin, wohin er alle Befehle kennt, dann allein weiter
     pub fn take_over(mut self, s: &mut Sim) {
         if self.started {
             let end = self.until.min(s.clock.tick.saturating_add(REST));
@@ -201,17 +176,14 @@ impl Mate {
         }
         s.led = false;
     }
-    /// Ab jetzt sagt jemand anderes, wie es dort aussieht
     pub fn end(self, s: &mut Sim) -> Vec<(String, String)> {
         s.led = false;
         self.refused
     }
 }
-/// Schritte je Sekunde beim Server
 fn pace(s: &Sim) -> f64 {
     if s.clock.paused { 0.0 } else { s.clock.speed as f64 / s.stage.tick as f64 }
 }
-/// Das Stück Spielstand und was im Kopf steht
 fn open(b: &[u8]) -> Result<(&[u8], Head)> {
     ensure!(b.starts_with(MAGIC), DAMAGED);
     let n = u32::from_le_bytes(b.get(8..12).context(DAMAGED)?.try_into()?) as usize;

@@ -1,4 +1,3 @@
-//! Einige Threads, die nebenher ausrechnen, was als Nächstes fehlt. Was niemand mehr will, beginnen sie nicht.
 use anyhow::Result;
 pub(super) use skald_asset::humble;
 use std::{
@@ -12,7 +11,6 @@ use std::{
     time::Duration,
 };
 
-/// Ohne Wartezeit nur nachsehen: `recv_timeout` gäbe auch dann den Kern ab
 pub(super) fn fetch<T>(rx: &Receiver<T>, wait: Duration) -> Option<T> {
     if wait.is_zero() { rx.try_recv().ok() } else { rx.recv_timeout(wait).ok() }
 }
@@ -48,7 +46,6 @@ impl<K: Copy + Eq + Hash + Send + 'static, V: Send + 'static> Crew<K, V> {
         }
         Ok(Self { desk, rx, all })
     }
-    /// Alles, was jetzt fehlt, das Wichtigste zuerst. Ersetzt die letzte Liste
     pub fn wish(&self, want: impl Iterator<Item = K>) {
         let mut d = self.desk.0.lock().unwrap();
         d.open = want.filter(|k| !d.busy.contains(k)).collect();

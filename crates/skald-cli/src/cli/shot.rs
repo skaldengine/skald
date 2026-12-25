@@ -1,4 +1,3 @@
-//! `skald shot`: ein Bild oder einen Bogen aus mehreren Zeitpunkten aufnehmen, ohne Fenster und ohne Dev-Modus.
 use super::values::{size, vec3};
 use crate::engine::{Engine, Eye, Img, idle};
 use anyhow::Result;
@@ -8,63 +7,55 @@ use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Shot {
-    /// Scene, default is the start scene of the game
-    #[arg(long)]
+    #[arg(long, help = "Scene, default is the start scene of the game")]
     scene: Option<String>,
-    /// Camera position x,y,z
-    #[arg(long, value_parser = vec3, allow_hyphen_values = true)]
+    #[arg(long, value_parser = vec3, allow_hyphen_values = true, help = "Camera position x,y,z")]
     cam: Option<Vec3>,
-    /// Point to look at x,y,z
-    #[arg(long, value_parser = vec3, allow_hyphen_values = true)]
+    #[arg(long, value_parser = vec3, allow_hyphen_values = true, help = "Point to look at x,y,z")]
     target: Option<Vec3>,
-    /// Field of view in degrees
-    #[arg(long)]
+    #[arg(long, help = "Field of view in degrees")]
     fov: Option<f32>,
-    /// Size of the picture in pixels
-    #[arg(long, default_value = "1920x1080", value_parser = size)]
+    #[arg(long, default_value = "1920x1080", value_parser = size, help = "Size of the picture in pixels")]
     size: [u32; 2],
-    /// Frames before the picture, so that light and anti-aliasing settle. The game goes on meanwhile, 48 are 0.8 s:
-    /// for something short, such as sparks, use --strip 0.1
-    #[arg(long, default_value_t = 48)]
+    #[arg(
+        long,
+        default_value_t = 48,
+        help = "Frames before the picture, so that light and anti-aliasing settle. The game goes on meanwhile, 48 are 0.8 s: for something short, such as sparks, use --strip 0.1"
+    )]
     frames: u32,
-    /// Seconds of game time before the picture
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, help = "Seconds of game time before the picture")]
     at: f32,
-    /// Debug view 1 to 13, as in look
-    #[arg(long, default_value_t = 0)]
+    #[arg(long, default_value_t = 0, help = "Debug view 1 to 13, as in look")]
     debug: u32,
-    /// Internal resolution relative to the output
-    #[arg(long)]
+    #[arg(long, help = "Internal resolution relative to the output")]
     scale: Option<f32>,
-    /// Average the raw light of this many frames instead of denoising it: a noise-free picture to compare with
-    #[arg(long, default_value_t = 0)]
+    #[arg(
+        long,
+        default_value_t = 0,
+        help = "Average the raw light of this many frames instead of denoising it: a noise-free picture to compare with"
+    )]
     reference: u32,
-    /// Quality level: low, medium, high, ultra, cinematic
-    #[arg(long, default_value = "high")]
+    #[arg(long, default_value = "high", help = "Quality level: low, medium, high, ultra, cinematic")]
     quality: String,
-    /// Any option of the settings, for example picture.motion_blur=50
-    #[arg(long, value_name = "KEY=VALUE")]
+    #[arg(long, value_name = "KEY=VALUE", help = "Any option of the settings, for example picture.motion_blur=50")]
     set: Vec<String>,
-    /// Luau to run before the first frame, for example 'world:find("held"):play("hieb1")'
-    #[arg(long)]
+    #[arg(long, help = "Luau to run before the first frame, for example 'world:find(\"hero\"):play(\"slash\")'")]
     eval: Vec<String>,
-    /// Several moments on one sheet, for example 0.1,0.2,0.3
-    #[arg(long, value_delimiter = ',')]
+    #[arg(long, value_delimiter = ',', help = "Several moments on one sheet, for example 0.1,0.2,0.3")]
     strip: Vec<f32>,
-    /// Columns of the sheet
-    #[arg(long, default_value_t = 4)]
+    #[arg(long, default_value_t = 4, help = "Columns of the sheet")]
     cols: u32,
-    /// Reduce the pictures on the sheet by this factor
-    #[arg(long, default_value_t = 2)]
+    #[arg(long, default_value_t = 2, help = "Reduce the pictures on the sheet by this factor")]
     shrink: u32,
-    /// The loading screen instead of the game, with the bar at this share from 0 to 1 and every line it can have
-    #[arg(long, value_name = "SHARE")]
+    #[arg(
+        long,
+        value_name = "SHARE",
+        help = "The loading screen instead of the game, with the bar at this share from 0 to 1 and every line it can have"
+    )]
     loading: Option<f32>,
-    /// List graphics memory by name
-    #[arg(long)]
+    #[arg(long, help = "List graphics memory by name")]
     memory: bool,
-    /// Output file
-    #[arg(short, long, default_value = "cache/shot.png")]
+    #[arg(short, long, default_value = "cache/shot.png", help = "Output file")]
     pub out: PathBuf,
 }
 
@@ -90,11 +81,9 @@ pub fn run(root: &Workspace, game: &str, validate: bool, s: &Shot) -> Result<()>
     report(&e, s);
     Ok(())
 }
-/// Spiel laufen lassen und jeden Zeitpunkt aufnehmen
 fn shoot(e: &mut Engine, s: &Shot) -> Result<Vec<Img>> {
     let eye = Eye { pos: s.cam, target: s.target, fov: s.fov, debug: s.debug };
     let strip = !s.strip.is_empty();
-    // Ein Einzelbild bekommt Zeit, damit sich Licht und Kanten beruhigen. `lead`: so viele Bilder davor mitzeichnen
     let (at, extra, lead) =
         if strip { (s.strip.clone(), 0, s.frames.min(14)) } else { (vec![s.at], s.frames, s.frames.min(48)) };
     let (mut now, mut out) = (0, vec![]);
@@ -103,7 +92,6 @@ fn shoot(e: &mut Engine, s: &Shot) -> Result<Vec<Img>> {
         while now < goal || now == 0 {
             e.tick(idle())?;
             now += 1;
-            // Kurz vor der Aufnahme mitzeichnen, damit Spuren und Verlauf stimmen
             if now + lead >= goal {
                 if strip {
                     e.label(&format!("{t:.2} s"));
@@ -115,14 +103,12 @@ fn shoot(e: &mut Engine, s: &Shot) -> Result<Vec<Img>> {
     }
     Ok(out)
 }
-/// Denselben Moment so oft zeichnen, bis das Mittel des Lichts nicht mehr rauscht
 fn reference(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Img> {
     e.r.quality.reference = true;
     let img = e.settle(eye, frames, false);
     e.r.quality.reference = false;
     img
 }
-/// Eckdaten zum Bild, Zeiten je Abschnitt und auf Wunsch der Speicher
 fn report(e: &Engine, s: &Shot) {
     println!(
         "{} | {} entities, {} clusters, {} triangles",

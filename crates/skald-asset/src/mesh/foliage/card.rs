@@ -1,19 +1,14 @@
-//! Blätter und Halme mit Textur: ein Viereck um den ganzen Teil, die UV folgen der Fläche als lineare Abbildung.
 use super::blade::{Blade, color};
 use crate::mesh::Vertex;
 use glam::{Mat3, Vec2, Vec3};
 
-/// Lage eines Teils im Raum
 pub(super) struct Frame {
-    /// Das eine Ende
     pub start: Vec3,
     pub axis: Vec3,
     pub len: f32,
-    /// Weitester Abstand zur Achse
     pub wide: Vec3,
 }
 
-/// Lineare Abbildung von (längs, quer) auf die Textur
 struct UvMap {
     u: Vec3,
     v: Vec3,
@@ -24,7 +19,6 @@ impl UvMap {
     }
 }
 
-/// `ends`: Ecken an Wurzel und Spitze. Liefert nichts, wenn ein Viereck den Teil schlecht wiedergibt.
 pub(super) fn card(part: &[u32], verts: &[Vertex], f: &Frame, ends: [u32; 2], normal: Vec3) -> Option<Blade> {
     let side = f.wide.try_normalize()?;
     let pos = |i: u32| Vec3::from(verts[i as usize].pos);
@@ -36,7 +30,6 @@ pub(super) fn card(part: &[u32], verts: &[Vertex], f: &Frame, ends: [u32; 2], no
     let (mut lo, mut hi, mut flat) = (Vec2::MAX, Vec2::MIN, 0.0f32);
     let up = f.axis.cross(side);
     let place = |d: Vec3| Vec2::new(d.dot(f.axis) / f.len, d.dot(side) / f.len);
-    // Kleinste Quadrate: uv = c + s * längs + q * quer
     let (mut m, mut r) = (Mat3::ZERO, [Vec3::ZERO; 2]);
     for i in part {
         let d = pos(*i) - f.start;
@@ -51,8 +44,6 @@ pub(super) fn card(part: &[u32], verts: &[Vertex], f: &Frame, ends: [u32; 2], no
         return None;
     }
     let map = UvMap { u: m.inverse() * r[0], v: m.inverse() * r[1] };
-    // Gebogene Halme liegen gerade in der Textur. Ein Viereck darum zeigte fremde Stücke, sie bleiben ein schmales
-    // Dreieck
     let diag = map.at(lo.x, lo.y).distance(map.at(hi.x, hi.y)).max(1e-6);
     let off = part
         .iter()
@@ -65,7 +56,6 @@ pub(super) fn card(part: &[u32], verts: &[Vertex], f: &Frame, ends: [u32; 2], no
     if off > 0.10 || off > cross * 0.2 {
         return None;
     }
-    // `start` ist das eine Ende. Die Wurzel kann auch das andere sein, dann nur die Farben tauschen
     let base = f.start + side * (lo.y + hi.y) * 0.5 * f.len;
     let near = pos(ends[0]).distance_squared(f.start) < pos(ends[1]).distance_squared(f.start);
     let ends = if near { ends } else { [ends[1], ends[0]] };

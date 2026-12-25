@@ -1,5 +1,3 @@
-"""Maße am Kopf, Kurzformen in Zentimetern und der Lockenkranz"""
-
 import numpy as np
 
 from sdf import V, st
@@ -16,7 +14,6 @@ def cs(*p):
 
 
 def werkzeug(S, M):
-    """Kurzformen in Zentimetern um den Nullpunkt M"""
     P = lambda x, y, f: V(M[0] + x / 100, M[1] + y / 100, M[2] - f / 100)
 
     def E(x, y, f, a, b, d, k=0.0, R=None, **kw):
@@ -26,7 +23,6 @@ def werkzeug(S, M):
         S.kurve(np.array([P(*q) for q in p]), np.asarray(r) / 100, k / 100, **kw)
 
     def haft(p, heb=0.0, z=(0, -0.5, 0), glatt=0):
-        """Punkte strahlenförmig von außen auf die bisherige Fläche legen, dann um heb anheben"""
         p = np.asarray(p, float)
         z = np.asarray(z, float)
         d = p - z
@@ -62,8 +58,6 @@ def maehne(
     bart=1.0,
     bis=90,
 ):
-    """Lockenkranz: rand(a) = Punkt am Gesichtsrand für den Winkel a (−90 unten … 90 oben), flache Locken laufen
-    strahlenförmig nach außen und rollen sich am Ende"""
     g = np.random.RandomState(seed)
     haft.basis = S.stand()
     for lage in range(lagen - 1, -1, -1):

@@ -1,8 +1,6 @@
-//! Was in `tracks/<name>.toml` keine Straße ergibt, mit einem Satz dazu.
 use super::desc::{Knot, TrackDesc};
 use anyhow::{Result, ensure};
 
-/// Länger ist keine Straße: Das Gitter darüber und ihr Netz sprengen sonst den Speicher, m
 const LONG: f32 = 250_000.0;
 
 impl TrackDesc {

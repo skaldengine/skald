@@ -1,4 +1,3 @@
-//! [`Things`] lesen wie eine Liste. Wer eines zum Ändern nimmt, setzt dabei seine Marke.
 use super::{Entity, NOW, ROUND, Things, ties};
 use std::{
     ops::{Deref, Index, IndexMut},

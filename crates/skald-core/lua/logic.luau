@@ -1,5 +1,3 @@
--- Bedingungen und Anweisungen aus Textdateien (Gespräche, Aufgaben, Wissen). Sie sehen alle Tatsachen aus facts.toml
--- als einfache Namen, dazu has(), give(), quest(), seen() … und alles, was Skripte mit logic.add anmelden.
 local L = {}
 local extra, code = {}, {}
 local homes, soft = nil, {}
@@ -58,16 +56,13 @@ local function get(text, where)
     end
     return f
 end
--- Für `skald check`: gibt es diesen Namen auch ohne Tatsache?
 function L.knows(name)
     learn()
     return extra[name] ~= nil or homes[name] ~= nil or _G[name] ~= nil
 end
--- Wert eines Ausdrucks
 function L.value(text, where) return get(text, where)() end
 function L.check(text, where) return not not get(text, where)() end
 function L.run(text, where) get(text, where)() end
--- Wert für einen Platzhalter im Text: {wood}, {mara.trust}
 function L.lookup(name)
     local ok, v = pcall(get, name, "text")
     if not ok then return nil end

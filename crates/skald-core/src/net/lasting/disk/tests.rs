@@ -9,7 +9,6 @@ fn folder(name: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&d);
     d
 }
-/// Eine Sicherung, wie der Thread sie schreibt: Gold in der Truhe und in der Tasche
 fn keep(desk: &mut Desk, count: u64, chest: i32, bag: i32) -> Result<()> {
     let kept = json!({ "gold": bag });
     let place = Some(Spot { scene: "hall".into(), pos: [1.0, 0.0, 2.0], yaw: 90.0 });
@@ -20,7 +19,6 @@ fn keep(desk: &mut Desk, count: u64, chest: i32, bag: i32) -> Result<()> {
 fn desk(dir: &Path) -> Desk {
     Desk { dir: dir.into(), album: Album::default(), done: 0, torn: false }
 }
-/// Was zusammen auf der Platte liegt
 fn gold(dir: &Path) -> (i64, i64) {
     let (den, found) = Den::open(dir).unwrap();
     drop(den);
@@ -35,18 +33,15 @@ fn a_crash_never_leaves_the_world_and_its_people_apart() {
     keep(&mut k, 1, 10, 0).unwrap();
     keep(&mut k, 2, 6, 4).unwrap();
     assert_eq!(gold(&d), (6, 4));
-    // Mitten in der dritten: Ada steht schon da, die Welt noch nicht
     let old = fs::read_to_string(world(&d)).unwrap();
     keep(&mut k, 3, 0, 10).unwrap();
     fs::write(world(&d), &old).unwrap();
     fs::remove_file(backup(&world(&d))).unwrap();
     assert_eq!(gold(&d), (6, 4));
-    // Auch beim zweiten Öffnen, und danach geht es ganz normal weiter
     assert_eq!(gold(&d), (6, 4));
     let mut k = Desk { done: 2, ..desk(&d) };
     keep(&mut k, 3, 1, 9).unwrap();
     assert_eq!(gold(&d), (1, 9));
-    // Eine beschädigte Welt: die Fassung davor, und die Leute von damals
     fs::write(world(&d), "nonsense").unwrap();
     assert_eq!(gold(&d), (6, 4));
     let _ = fs::remove_dir_all(&d);
@@ -62,7 +57,6 @@ fn who_came_after_the_last_save_is_new_again() {
     keep(&mut k, 2, 0, 3).unwrap();
     fs::write(world(&d), old).unwrap();
     assert_eq!(gold(&d), (3, -1));
-    // Ohne Welt bleiben die Leute: eine neue Welt für alle, die man schon kennt
     keep(&mut Desk { done: 1, ..desk(&d) }, 2, 0, 3).unwrap();
     fs::remove_file(world(&d)).unwrap();
     let _ = fs::remove_file(backup(&world(&d)));

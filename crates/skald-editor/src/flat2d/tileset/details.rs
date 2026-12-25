@@ -1,5 +1,3 @@
-//! Rechts neben dem Bild: die gewählte Kachel mit ihrer Form, einem Stück Karte zum Ausprobieren und allen Feldern.
-//! Ohne gewählte Kachel stehen hier die Felder des ganzen Satzes.
 use super::{firm, laid, read::Set, trial};
 use crate::{
     data,
@@ -44,7 +42,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: Option<&Art>) {
         });
     });
 }
-/// Die Felder aus der Anleitung, neu nach jeder Änderung
 fn fields(cx: &mut Cx, id: skald_edit::ThingId, at: &str) -> Arc<Vec<Field>> {
     let (p, sets) = (&cx.ed.docs.p, &mut cx.ed.flat.sets);
     let now = p.revision();

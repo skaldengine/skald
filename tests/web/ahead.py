@@ -1,6 +1,3 @@
-"""Puts stand-ins where the crates of today stop, so that crates.py sees what lies behind. Only for a copy that is
-thrown away: python3 tests/web/ahead.py --really"""
-
 import sys
 from pathlib import Path
 

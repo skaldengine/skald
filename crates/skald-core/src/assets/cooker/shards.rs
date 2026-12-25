@@ -1,5 +1,3 @@
-//! Bruchstücke eines Modells aufbereiten. Jedes Stück ist ein eigenes Modell mit dem Namen `modell#nummer`, daneben
-//! liegt in `modell.shards`, wie die Stücke zusammenhängen.
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result};
@@ -10,15 +8,12 @@ use skald_asset::{
 use skald_work::Instant;
 use std::path::PathBuf;
 
-/// Name des ganzen Modells zu dem eines Bruchstücks
 pub(in crate::assets) fn whole(name: &str) -> Option<&str> {
     name.split_once('#').map(|n| n.0)
 }
-/// Name eines Bruchstücks
 pub fn shard_name(model: &str, k: usize) -> String {
     format!("{model}#{k}")
 }
-/// Namen vieler Bruchstücke nacheinander, ohne für jeden neuen Speicher zu holen
 pub struct ShardNames(String, usize);
 impl ShardNames {
     pub fn new(model: &str) -> Self {
@@ -33,7 +28,6 @@ impl ShardNames {
 }
 
 impl Cooker {
-    /// Bruchstücke von `name`. Entstehen, wenn das Modell oder seine Beschreibung sich geändert hat.
     pub fn shards(&self, name: &str, d: &BreakDesc) -> Result<Shards> {
         let out = self.beside(name, "shards");
         let read = || -> Result<Shards> { Ok(serde_json::from_str(&files::read_to_string(&out)?)?) };
@@ -67,7 +61,6 @@ impl Cooker {
         );
         Ok(info)
     }
-    /// Woraus die Bruchstücke von `name` entstanden, die gerade auf der Platte liegen. Leer im fertigen Spiel
     pub fn cut_from(&self, name: &str) -> String {
         std::fs::read_to_string(self.beside(name, "shards.key")).unwrap_or_default()
     }
@@ -77,7 +70,6 @@ impl Cooker {
     pub(super) fn shard_info(&self, name: &str) -> Result<MeshInfo> {
         Model::info(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
     }
-    /// Was neben einem aufbereiteten Modell liegt und mit ins fertige Spiel muss
     pub fn beside_mesh(&self, name: &str) -> Vec<(PathBuf, String)> {
         let all = ["shards", "girth", "weave", "look"].map(|e| (self.beside(name, e), format!("{name}.{e}")));
         all.into_iter().filter(|f| f.0.exists()).collect()

@@ -1,27 +1,19 @@
-//! Wem jeder Punkt eines 2D-Bildes gehört: dieselben Bilder in derselben Reihenfolge wie auf der Karte, nur gröber und
-//! auf der CPU. So weiß `describe`, was zu sehen ist und wer wen verdeckt.
 use glam::Vec2;
 use skald_render::{Brush, Camera, FlatView, Pick, Picked, S_ADD, S_DOT, S_MIRROR, S_PLAIN, S_REPEAT, Seen, SpriteGpu};
 use std::collections::BTreeMap;
 
-/// Breite des groben Bildes
 const WIDE: u32 = 480;
-/// Ab dieser Deckkraft verdeckt ein Punkt, was dahinter liegt
 const COVER: u8 = 110;
 
 #[derive(Default)]
 pub struct Owners {
     pub owner: Vec<u32>,
-    /// Höhe des Ausschnitts in Metern
     pub high: f32,
-    /// So viele Punkte hätte jedes Ding, wenn nichts davor wäre
     pub whole: BTreeMap<u32, u32>,
-    /// Wer die meisten Punkte eines Dings verdeckt
     pub over: BTreeMap<u32, BTreeMap<u32, u32>>,
 }
 
 impl Owners {
-    /// Anteil eines Dings, der verdeckt ist, wenn `px` davon zu sehen sind, und wer am meisten davor steht
     pub fn hidden(&self, id: u32, px: u32) -> Option<(f32, Option<u32>)> {
         let whole = *self.whole.get(&id)?;
         let by = self.over.get(&id).and_then(|o| o.iter().max_by_key(|o| o.1)).map(|o| *o.0);
@@ -48,7 +40,6 @@ pub fn owners(v: &FlatView, cam: &Camera) -> (Seen, Owners) {
     let seen = Seen::flat([w, h], size.into(), cam, o.owner.clone(), depth);
     (seen, o)
 }
-/// Was liegt in diesem Rechteck des fertigen Bildes, und was unter seinem ersten Punkt?
 pub fn pick(v: &FlatView, cam: &Camera, p: Pick, size: [u32; 2]) -> Picked {
     let (_, o) = owners(v, cam);
     let high = o.owner.len() / WIDE as usize;
@@ -81,7 +72,6 @@ fn draw(v: &FlatView, s: &SpriteGpu, who: u32, [w, h]: [u32; 2], step: f32, o: &
     for y in y0..y1 {
         for x in x0..x1 {
             let p = Vec2::new(x as f32 + 0.5 - mid.x, mid.y - y as f32 - 0.5) * step;
-            // Stelle im Bild, −1 bis 1
             let (a, b) = (p.perp_dot(ay) / det, ax.perp_dot(p) / det);
             if a.abs() > 1.0 || b.abs() > 1.0 {
                 continue;

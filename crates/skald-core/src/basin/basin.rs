@@ -1,4 +1,3 @@
-//! Ein Becken: Wasser, dessen Stand gerechnet wird.
 use super::{
     bed::Probe,
     flow::Work,
@@ -11,20 +10,15 @@ use glam::{Vec2, Vec3};
 use skald_render::{Cells, Edge, Sea, Swell, WaterDesc};
 use std::sync::Mutex;
 
-/// Mehr Teilschritte gibt es nicht, lieber läuft das Wasser einmal langsamer
 const MOST_STEPS: usize = 8;
-/// Nach so vielen ruhigen Bildern schläft das Becken
 const CALM: u32 = 90;
-/// Zeilen, die ein neues Becken je Bild abtastet, wenn es mitten im Spiel dazukommt
 const PORTION: usize = 48;
 
 pub struct Basin {
     pub g: Grid,
-    /// Nur zwischen diesen Höhen liegt sein Wasser
     pub bottom: f32,
     pub top: f32,
     pub springs: Vec<Spring>,
-    /// Ändert sich mit dem Grund, damit die Karte weiß, wann er neu hinauf muss
     pub bed: u32,
     edge: Edge,
     rough: f32,
@@ -32,23 +26,15 @@ pub struct Basin {
     start: f32,
     fill: Vec<Vec3>,
     work: Work,
-    /// Bis zu dieser Zeile ist der Grund abgetastet
     known: usize,
     calm: u32,
-    /// Die Dünung füllt das Becken von Anfang an und muss nicht erst vom Rand hereinlaufen
     rolling: bool,
-    /// Verdrängtes Wasser, für das im letzten Bild kein Platz war
     late: Vec<Push>,
-    /// Umgebung, die gerade gerechnet wird, in Zellen
     pub near: [(usize, usize); 2],
-    /// Zählt mit jeder Änderung am Wasser hoch
     pub(super) age: u64,
-    /// Was zuletzt für ein Bild zusammengestellt wurde, und wofür: Alter, ob es ruhte, erste Zelle
     pub(super) shown: Mutex<Option<((u64, bool, [usize; 2]), Cells)>>,
-    /// Listen davor, solange jemand sie noch hält
     pub(super) past: Mutex<Vec<std::sync::Arc<Vec<skald_render::Cell>>>>,
 }
-/// Eine Kraft auf das Wasser: Stoß in Newtonsekunden und verdrängte Kubikmeter
 #[derive(Clone, Copy, Debug)]
 pub struct Push {
     pub pos: Vec3,
@@ -98,11 +84,9 @@ impl Basin {
     pub fn covers(&self, p: Vec2) -> bool {
         self.g.cell_of(p).is_some()
     }
-    /// Zwischen Boden und Decke dieses Wassers, mit etwas Luft nach oben
     pub fn spans(&self, y: f32) -> bool {
         (self.bottom - 0.5..=self.top + 0.5).contains(&y)
     }
-    /// Grund abtasten: alles auf einmal oder ein Stück. Danach füllt sich das Becken bis zu seinem Anfangsstand.
     pub fn survey(&mut self, phys: &Phys, height: Option<&Height>, now: bool) {
         if self.is_ready() {
             return;
@@ -126,7 +110,6 @@ impl Basin {
         self.bed += 1;
         self.age += 1;
     }
-    /// Etwas Festes hat sich in diesem Quader bewegt
     pub fn touch(&mut self, phys: &Phys, height: Option<&Height>, lo: Vec3, hi: Vec3) {
         let (a, b) = (Vec2::new(lo.x, lo.z), Vec2::new(hi.x, hi.z));
         let far = self.g.corner + Vec2::new(self.g.nx as f32, self.g.nz as f32) * self.g.cell;
@@ -141,7 +124,6 @@ impl Basin {
             self.wake();
         }
     }
-    /// Ein Bild weiter. `level`: Stand des offenen Wassers draußen
     pub fn step(&mut self, dt: f32, level: f32, swell: Option<&Swell>, waves: Option<&Sea>, eye: Vec2) {
         if !self.is_ready() || dt <= 0.0 {
             return;
@@ -197,7 +179,6 @@ impl Basin {
     pub fn surface(&self, p: Vec2) -> Option<Surface> {
         self.is_ready().then(|| self.g.surface(p)).flatten()
     }
-    /// Stoß auf die Zellen im Umkreis verteilen
     pub fn push(&mut self, p: &Push) {
         let at = Vec2::new(p.pos.x, p.pos.z);
         if !self.is_ready() || !self.covers(at) {
@@ -226,7 +207,6 @@ impl Basin {
         for (k, w) in list {
             let w = w / sum;
             let dv = (p.kick * w / (1000.0 * g.h[k].max(0.1) * area)).clamp_length_max(limit.min(4.0));
-            // Je zur Hälfte auf die beiden Kanten der Zelle
             g.u[k] += dv.x * 0.5;
             g.u[k - 1] += dv.x * 0.5;
             g.w[k] += dv.y * 0.5;

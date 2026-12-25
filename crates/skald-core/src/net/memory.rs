@@ -1,5 +1,3 @@
-//! Plätze auf Servern, von denen sich dieses Programm nie verabschiedet hat. Mit ihrem Geheimnis findet es nach einem
-//! Absturz zurück. Jedes laufende Programm hält seine Datei verschlossen: Was offen liegt, gehört niemandem mehr.
 use crate::save::Saves;
 use skald_files::user::{self, Held, Which};
 use skald_net::secret::{Key, random, spell, unspell, unspell_key};
@@ -9,20 +7,15 @@ use std::{
     time::Duration,
 };
 
-/// Schlüssel des Servers und Geheimnis des Platzes
 pub type Place = (Key, [u8; 16]);
-/// Länger hält kein Server einen Platz frei
 const OLD: Duration = Duration::from_secs(24 * 3600);
 
 pub struct Memory {
     saves: Arc<Saves>,
     held: Option<(Place, PathBuf, Box<dyn Held>)>,
-    /// Woran Server mit einer bleibenden Welt diesen Menschen erkennen, und die Datei, in der es steht
     own: Option<(Key, Option<Box<dyn Held>>)>,
 }
-/// So viele Spiele an einem Rechner sind verschiedene Leute
 const WINDOWS: usize = 8;
-/// Der Schlüssel in dieser Datei, wenn sie nicht schon ein anderes Fenster benutzt. Fehlt er, entsteht er
 fn key(p: &Path) -> Option<(Key, Box<dyn Held>)> {
     let mut f = user::hold(p, Which::Any).ok()?;
     let t = String::from_utf8(f.read().ok()?).ok()?;
@@ -64,7 +57,6 @@ impl Memory {
     pub fn dir(&self) -> Option<PathBuf> {
         self.saves.dir()
     }
-    /// Der eigene Schlüssel. Er bleibt auf diesem Rechner: Ein Server bekommt nur zu sehen, was daraus für ihn wird
     pub fn own(&mut self) -> Key {
         if let Some((k, _)) = &self.own {
             return *k;
@@ -88,7 +80,6 @@ impl Memory {
     pub fn all(&self) -> Vec<Place> {
         self.left().into_iter().map(|l| l.1).collect()
     }
-    /// Hier sitzt dieses Programm jetzt, `None`: Es ist mit Absicht nirgends mehr
     pub fn hold(&mut self, place: Option<Place>) {
         if self.held.as_ref().map(|h| h.0) == place {
             return;
@@ -98,7 +89,6 @@ impl Memory {
             let _ = user::remove(p);
         }
         let (Some(place), Some(dir)) = (place, self.saves.dir()) else { return };
-        // Derselbe Platz, noch von vor dem Absturz
         self.left().into_iter().filter(|l| l.1 == place).for_each(|l| drop(user::remove(l.0)));
         let path = dir.join(format!("{}.seat", spell(&random::<8>())));
         let file = user::hold(&path, Which::New).and_then(|mut f| {
@@ -140,7 +130,6 @@ mod tests {
         a.hold(Some(([1; 32], [2; 16])));
         b.hold(Some(([1; 32], [3; 16])));
         assert!(a.all().is_empty() && b.all().is_empty());
-        // Abgestürzt: Die Datei bleibt, niemand hält sie mehr
         drop(a);
         assert_eq!(b.all(), [([1; 32], [2; 16])]);
         b.hold(Some(([1; 32], [2; 16])));

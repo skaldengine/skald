@@ -1,4 +1,3 @@
-//! Eine Datei der Reihe nach lesen, lose oder aus einem Paket.
 use crate::{layer::File, packs::Packs};
 use std::io::{Error, ErrorKind, Read, Result, Seek, SeekFrom};
 
@@ -10,11 +9,9 @@ pub struct Packed<'a> {
     packs: &'a Packs,
     file: &'a File,
     pos: u64,
-    /// Zuletzt gelesenes Stück und sein Beginn in der Datei
     buf: Vec<u8>,
     at: u64,
 }
-/// So weit liest er höchstens voraus
 const AHEAD: u64 = 2 << 20;
 
 impl<'a> Stream<'a> {
@@ -23,15 +20,12 @@ impl<'a> Stream<'a> {
     }
 }
 impl Packed<'_> {
-    /// Das Stück an der jetzigen Stelle holen. Geht es der Reihe nach weiter, wird es jedes Mal doppelt so groß:
-    /// Wer nur den Kopf will, liest nur einen Block.
     fn fill(&mut self) -> Result<()> {
         let b = self.file.block_size();
         let next = !self.buf.is_empty() && self.pos == self.at + self.buf.len() as u64;
         let n = if next { (self.buf.len() as u64 * 2).min(AHEAD) } else { b };
         self.at = self.pos / b * b;
         self.buf.resize(n.min(self.file.size - self.at) as usize, 0);
-        // Nach einem Fehler gilt nichts mehr davon
         self.packs.range(self.file, self.at, &mut self.buf).inspect_err(|_| self.buf.clear())
     }
 }

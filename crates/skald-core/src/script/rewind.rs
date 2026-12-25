@@ -1,4 +1,3 @@
-//! Nachspielen: Aufzeichnungen laufen lassen, zurückspulen und nach Änderungen denselben Stand neu ausrechnen.
 use super::Game;
 use crate::{assets::Assets, input::Replay, net::Trial, world::Goto};
 use anyhow::{Context, Result, ensure};
@@ -7,23 +6,18 @@ use skald_work::Instant;
 use std::time::Duration;
 
 impl Game {
-    /// Aufzeichnung abspielen: liefert ein Spiel im Zustand nach `frames` Bildern.
     pub fn play(a: &Assets, r: &Replay, frames: usize) -> Result<Self> {
         let mut g = Self::start(a, Replay { frames: vec![], evals: vec![], ..r.clone() })?;
         g.replay_to(a, r, frames, Duration::MAX)?;
         Ok(g)
     }
-    /// Die Aufzeichnung ab dem jetzigen Bild weiterspielen, bis zum Bild `to`. Nach `most` Rechenzeit ist erst einmal
-    /// Schluss, der nächste Aufruf macht dort weiter. Liefert, ob das Ziel erreicht ist. Bots müssen vorher weg sein.
     pub fn replay_to(&mut self, a: &Assets, r: &Replay, to: usize, most: Duration) -> Result<bool> {
         let (t, to) = (Instant::now(), to.min(r.frames.len()));
-        // Was damals gespeichert wurde, liegt schon auf der Platte
         let _hush = a.saves.quiet();
         for k in self.replay.frames.len()..=to {
             if t.elapsed() >= most {
                 return Ok(false);
             }
-            // Was schon eingespielt ist, steht in der eigenen Aufzeichnung
             let done = self.replay.evals.len();
             for e in r.evals.iter().skip(done).take_while(|e| e.0 <= k) {
                 if let Err(e) = self.script.eval(&e.1) {
@@ -39,8 +33,6 @@ impl Game {
         }
         Ok(true)
     }
-    /// Neu aufgebaut am letzten Anfang vor dem Bild `frames`: beim letzten Szenenwechsel, wenn das Ziel dahinter liegt,
-    /// sonst ganz vorn. [`Self::replay_to`] spielt von dort weiter.
     pub fn rebuilt_at(&self, a: &Assets, frames: usize) -> Result<Game> {
         if self.is_online() {
             anyhow::bail!("Others play along, so this game cannot go back in time. Call net.leave() first.");
@@ -72,13 +64,11 @@ impl Game {
         };
         Ok(g)
     }
-    /// Neu aufbauen und dieselben Eingaben noch einmal durchspielen, bis zum Bild `frames`. `limit`: höchste Rechenzeit.
     pub fn resimulate(&self, a: &Assets, frames: usize, limit: Duration) -> Result<Game> {
         let frames = frames.min(self.replay.frames.len());
         let mut g = self.rebuilt_at(a, frames)?;
         let done = g.replay_to(a, &self.replay, frames, limit)?;
         ensure!(done, "the replay takes longer than {:.0} s", limit.as_secs_f32());
-        // Bots sind Eingaben und stecken schon in der Aufzeichnung, danach spielen sie weiter
         g.set_bot(a, self.bot.as_deref())?;
         g.world.borrow_mut().cut = true;
         Ok(g)
@@ -86,9 +76,7 @@ impl Game {
     pub fn is_online(&self) -> bool {
         self.net.as_ref().is_some_and(|n| n.borrow().is_busy())
     }
-    /// Die Szene von vorn, aber mit derselben Verbindung. Wer mitspielt, bekommt sie auch von vorn
     pub fn again(&self, a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Game> {
-        // Erst allein: Ein Fehler im Skript soll die laufende Runde nicht stören
         let trial = self.is_online().then(Trial::begin);
         let mut g = Self::new(a, scene, store.clone())?;
         drop(trial);

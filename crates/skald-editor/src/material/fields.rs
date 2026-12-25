@@ -1,4 +1,3 @@
-//! Felder eines Materials. Was sie bedeuten, steht in der Anleitung unter „Materials“ und „Layers“.
 use crate::{
     asset::AssetKind,
     inspector::{
@@ -12,7 +11,6 @@ use skald_render::{BurnDesc, FabricDesc, GroomDesc, LayerDesc, MaterialDesc, Pai
 use std::sync::OnceLock;
 
 type Line = (&'static str, &'static str, &'static str, Hint);
-/// Schlüssel, Name, Abschnitt, Aussehen
 const OWN: &[Line] = &[
     ("special", "Kind of surface", "Look", Choice(SPECIAL)),
     ("blend", "Edge between base and second", "Look", Range(0.1, 20.0, "")),
@@ -121,7 +119,6 @@ const STACK: &[(&str, &str, Hint)] = &[
     ("lip", "Looks thick at its edge", Range(0.0, 1.0, "")),
     ("cloth", "Soft sheen", Auto),
 ];
-/// Tabellen für die Lagen: Name, Abschnitt. Nur die erste muss es geben
 const TABLES: [(&str, &str); 3] = [("a", "Base layer"), ("b", "Second layer"), ("c", "Rock on slopes, fine structure")];
 
 pub(super) fn plain<T: serde::Serialize>(v: T) -> Value {
@@ -140,7 +137,6 @@ fn field(kind: &str, at: &str, (key, title, section, hint): Line, all: &Value) -
         hint,
     }
 }
-/// Schlüssel ohne Vorgabe: was meistens gilt
 fn automatic(key: &str) -> Value {
     match key {
         "wear" => 0.6.into(),
@@ -152,7 +148,6 @@ fn automatic(key: &str) -> Value {
         _ => 0.into(),
     }
 }
-/// Alles außer den weiteren Lagen
 pub fn own() -> &'static [Field] {
     static ALL: OnceLock<Vec<Field>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -182,7 +177,6 @@ pub fn own() -> &'static [Field] {
         v
     })
 }
-/// Eine weitere Lage, `at` ist ihr Weg: `layers.2`
 pub fn layer(at: &str) -> Vec<Field> {
     static ALL: OnceLock<[Value; 2]> = OnceLock::new();
     let [one, all] = ALL.get_or_init(|| [plain(LayerDesc::default()), plain(StackDesc::default())]);
@@ -193,7 +187,6 @@ pub fn layer(at: &str) -> Vec<Field> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Kommt in der Engine ein Schlüssel dazu, fehlt er hier nicht lange
     #[test]
     fn every_key_of_the_engine_has_a_field() {
         let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
@@ -218,7 +211,6 @@ mod tests {
             assert!(have(format!("skin.{k}")), "{k} needs a line in SKIN");
         }
         for k in keys(plain(GroomDesc::default())) {
-            // Kugeln stehen als Liste im Text
             assert!(k == "spots" || have(format!("groom.{k}")), "{k} needs a line in GROOM");
         }
         for k in keys(plain(MaterialDesc::default())) {

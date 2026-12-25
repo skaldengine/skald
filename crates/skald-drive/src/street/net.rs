@@ -1,4 +1,3 @@
-//! Das Netz: Spuren zwischen Kreuzungen und die Wege über sie. Beides sind Glieder (`Link`), die aufeinander folgen.
 use super::{
     agent::NONE,
     cross::{Foe, foes},
@@ -9,27 +8,21 @@ use super::{
 };
 use glam::{Vec2, Vec3, Vec3Swizzles};
 
-/// Eine Straße, wie sie hereinkommt: die Mitte in Punkten alle paar Meter. Geschlossen: Der letzte ist der erste
 #[derive(Clone, Debug, Default)]
 pub struct Lay {
     pub name: String,
     pub points: Vec<Vec3>,
     pub closed: bool,
     pub width: f32,
-    /// m/s
     pub speed: f32,
-    /// Je Richtung
     pub lanes: u32,
     pub one_way: bool,
     pub priority: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LinkKind {
-    /// Straße, Spur von der Mitte aus
     Lane { road: u32, index: u32 },
-    /// Kreuzung, von welchem Arm zu welchem. Rechts −1, geradeaus 0, links 1, nach Verkehrsrichtung gespiegelt
     Turn { node: u32, from: u32, to: u32, way: i8 },
-    /// Am Ende einer Straße zurück
     Back,
 }
 #[derive(Clone, Debug)]
@@ -37,16 +30,11 @@ pub struct Link {
     pub path: Path,
     pub kind: LinkKind,
     pub next: Vec<u32>,
-    /// Breite der Spur
     pub width: f32,
-    /// Spuren, die daneben entgegenkommen
     pub facing: Vec<u32>,
-    /// An welcher Kreuzung und welchem Arm eine Spur endet, [`NONE`] = an keiner
     pub node: u32,
     pub arm: u32,
-    /// Wege, die diesen hier kreuzen
     pub foes: Vec<Foe>,
-    /// Hier führt es nicht weiter
     pub blind: bool,
 }
 impl Link {
@@ -58,18 +46,13 @@ impl Link {
         matches!(self.kind, LinkKind::Lane { .. })
     }
 }
-/// Eine Straße, die in eine Kreuzung mündet
 #[derive(Clone, Debug)]
 pub struct Arm {
     pub road: u32,
-    /// Von der Kreuzung weg
     pub dir: Vec2,
-    /// Wo man wartet, am Rand der Straße, und wohin man dabei schaut
     pub stop: Vec3,
     pub look: Vec3,
-    /// Größer hat Vorfahrt
     pub rank: f32,
-    /// Mit wem zusammen er Grün hat
     pub phase: u32,
     pub into: Vec<u32>,
     pub out: Vec<u32>,
@@ -90,12 +73,9 @@ pub struct Net {
     pub roads: Vec<String>,
     pub links: Vec<Link>,
     pub nodes: Vec<Node>,
-    /// Meter Spur zusammen
     pub length: f32,
-    /// 1 = Rechtsverkehr, −1 = Linksverkehr
     pub hand: f32,
 }
-/// Eine Angabe zu einer Kreuzung gilt der nächsten in dieser Entfernung
 const NEAR: f32 = 40.0;
 
 impl Net {
@@ -144,7 +124,6 @@ impl Net {
         }
         Ok(())
     }
-    /// Nächste Spur: Glied, Meter vom Anfang, Abstand. `dir`: In diese Richtung soll sie etwa führen
     pub fn nearest(&self, p: Vec3, dir: Option<Vec2>) -> Option<(u32, f32, f32)> {
         let lanes = self.links.iter().enumerate().filter(|(_, l)| l.lane());
         let found = lanes.filter_map(|(k, l)| {

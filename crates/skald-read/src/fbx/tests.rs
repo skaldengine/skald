@@ -1,4 +1,3 @@
-//! Kleine FBX-Dateien in ihrer lesbaren Form, in Zentimetern mit z nach oben, wie Maya und Max sie schreiben.
 use super::parse;
 use crate::gltf::{Doc, Node, index};
 use glam::{Mat4, Vec3};
@@ -22,7 +21,6 @@ GlobalSettings:  {
 	}
 }
 "#;
-/// Ein Brett von 2 × 1 m, das einen Meter hoch liegt und nach oben schaut
 const BOARD: &str = r#"	Geometry: 1, "Geometry::Board", "Mesh" {
 		Vertices: *12 {
 			a: 0,0,0,200,0,0,200,100,0,0,100,0
@@ -67,7 +65,6 @@ const BOARD: &str = r#"	Geometry: 1, "Geometry::Board", "Mesh" {
 		}
 	}
 "#;
-/// Ein Knochen einen Meter über dem Boden, an dem das Brett ganz hängt, ein Regler und eine Sekunde Bewegung
 const RIG: &str = r#"	Model: 10, "Model::Hips", "LimbNode" {
 		Version: 232
 		Properties70:  {
@@ -225,7 +222,6 @@ fn bones_carry_the_mesh() {
     let bone = nodes.iter().find(|b| Some(b.index) == index(&skin["joints"][0])).unwrap();
     assert_eq!(bone.name, "Hips");
     let bind = d.vecs::<16>(index(&skin["inverseBindMatrices"]).unwrap()).unwrap();
-    // In der Grundhaltung steht der Knochen einen Meter hoch, die Ecken des Bretts hängen genau an ihm
     let at = bone.global * Mat4::from_cols_array(&bind[0]);
     let pos: Vec<Vec3> = field::<3>(&d, "POSITION").into_iter().map(|p| at.transform_point3(p.into())).collect();
     assert!(pos.iter().any(|p| near(*p, [2.0, 1.0, -1.0])), "{pos:?}");
@@ -271,7 +267,6 @@ fn damaged_files_are_refused() {
         let e = parse(b, Path::new("."), "x").map(|_| ()).unwrap_err();
         assert!(format!("{e:#}").contains("FBX"), "{e:#}");
     }
-    // Abgeschnitten an jeder Stelle: ein Fehler oder ein Rest, aber nie ein Absturz
     let all = file(RIG, RIG_LINKS);
     (0..all.len()).step_by(97).for_each(|n| drop(parse(&all.as_bytes()[..n], Path::new("."), "x")));
 }

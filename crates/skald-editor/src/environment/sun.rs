@@ -1,4 +1,3 @@
-//! Der Himmel als Scheibe: Die Sonne wird an ihren Platz gezogen. Rand = Horizont, Mitte = Zenit.
 use crate::named::Named;
 use crate::{editor::Cx, theme};
 use egui::{Align2, Color32, FontId, Pos2, Sense, Stroke, Ui, Vec2, epaint::Mesh, pos2, vec2};
@@ -46,7 +45,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, env: Item) {
     }
     resp.on_hover_text("Drag the sun. The rim is the horizon, the centre is straight up");
 }
-/// Zenit in der Mitte, Horizont am Rand, Kreise bei 30 und 60 Grad
 fn sky(ui: &Ui, mid: Pos2, r: f32, top: [f32; 3], low: [f32; 3]) {
     let most = top.iter().chain(&low).copied().fold(1e-3, f32::max);
     let soft = |c: [f32; 3]| {
@@ -71,7 +69,6 @@ fn sky(ui: &Ui, mid: Pos2, r: f32, top: [f32; 3], low: [f32; 3]) {
         g.line_segment([mid - d, mid + d], line);
     }
     g.circle_stroke(mid, r, Stroke::new(1.5, theme::EDGE));
-    // Blick von oben, −z ist oben
     for (t, x, y) in [("−z", 0.0, -1.0), ("+x", 1.0, 0.0), ("+z", 0.0, 1.0), ("−x", -1.0, 0.0)] {
         let at = mid + vec2(x, y) * (r + 8.0);
         g.text(at, Align2::CENTER_CENTER, t, FontId::proportional(9.5), theme::FAINT);

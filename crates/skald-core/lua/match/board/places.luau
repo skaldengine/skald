@@ -1,7 +1,5 @@
--- Anzeige in der Welt: Ziele, Zeichen, Namen der eigenen Leute.
 return function(B, tools)
     local L, text, with, diamond = B.look, B.text, B.with, tools.diamond
-    -- Ziele in der Welt: Buchstabe, Ring für die Eroberung, Entfernung. Außerhalb des Bilds am Rand
     local function edge(pos)
         local cam, w = B.cam, B.w
         local x, y, _, ahead = B.project(pos)
@@ -23,7 +21,6 @@ return function(B, tools)
             local far = vector.magnitude(m.pos - cam.pos)
             local col = if m.side ~= "" then g:color(m.side) else L.ink
             local near = clamp((vector.magnitude(flat(m.pos - cam.pos)) - 2) / 4, 0.25, 1)
-            -- In der Mitte des Bilds stört nichts beim Zielen
             local mid = math.sqrt((x - B.w / 2) ^ 2 + (y - B.h / 2) ^ 2)
             local a = near * clamp(mid / 160, 0.35, 1)
             local fill = if m.side ~= "" then col else { 0.05, 0.06, 0.07, 1 }
@@ -43,7 +40,6 @@ return function(B, tools)
         go = { 0.55, 0.95, 0.60 }, danger = { 1, 0.6, 0.15 }, enemy = { 1, 0.26, 0.18 }, item = { 0.55, 0.78, 1 },
     }
     local hues = require("skald/match/hues")
-    -- Wer Farben schlecht unterscheidet, bekommt andere und dazu ein Zeichen
     local function ping(kind)
         if hues.mode() == "game" then return PING[kind] or PING.go, nil end
         if kind == "item" then return L.ink, nil end
@@ -63,14 +59,12 @@ return function(B, tools)
             if sign then text(x, y - 32, sign, 20, with(c, a), 0.5) end
             text(x, y + 16, `{math.floor(vector.magnitude(m.pos - cam.pos))} m`, 14, with(c, a), 0.5)
         end
-        -- Namen der eigenen Leute. Wer nicht mitspielt, liest alle
         for _, q in g.players do
             local own = g.viewer or p.team ~= "" and q.team == p.team
             if q ~= p and q.alive and q.e.alive and own then
                 local x, y, seen = B.project(q.e.smooth_pos + v3(0, 2.05, 0))
                 if seen then
                     local d = vector.magnitude(q.e.pos - cam.pos)
-                    -- Weit weg nur noch blass, bei vielen Leuten stünde sonst alles voll
                     local a = clamp(1.4 - d / 45, if d < 90 then 0.3 else 0.12, 0.9)
                     text(x, y - 18, q.name, 15, with(g:color(g:side(q)), a), 0.5)
                 end

@@ -1,5 +1,3 @@
-"""Hemd, Rock und Wams"""
-
 import numpy as np
 
 import skraw
@@ -23,7 +21,6 @@ def hemd():
 
 @part("w", "w_tunic")
 def rock():
-    # Schoß des Hemds: offene Bahn, vorne geschlitzt
     def pos(u, v):
         th = 0.16 + u * (2 * np.pi - 0.32) + (u - 0.5) * -0.55 * v
         s = noise(np.stack([np.sin(th), np.cos(th), v], 1), 1.6, 2, seed=3)
@@ -61,7 +58,6 @@ def wams():
         q = mirror(p)
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
         d = smin(TR(p, 0.016), ball(q, R.A + V(-0.022, -0.012, 0), 0.074), 0.035) + noise(p, 16, 2, seed=5) * 0.0016
-        # Steppnähte: senkrechte Bahnen und Rauten auf der Brust
         th = np.arctan2(x, -z)
         lin = np.abs(((th * 5.2 / np.pi + 0.5) % 1) - 0.5) * 0.105
         d = d + 0.0030 * np.exp(-((lin / 0.0022) ** 2)) * st(1.03, 1.06, y)

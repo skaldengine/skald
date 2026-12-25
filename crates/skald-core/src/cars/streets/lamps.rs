@@ -1,4 +1,3 @@
-//! Ampeln: an jedem Arm einer Kreuzung ein Mast und drei Lampen, von denen eine leuchtet.
 use super::{Streets, pose::facing};
 use crate::{
     scene::{ColliderDesc, EntityDesc},
@@ -12,14 +11,11 @@ use skald_drive::street::{Light, Net, Rule, TrafficDesc};
 pub(super) struct Lamp {
     node: usize,
     arm: usize,
-    /// Rot, Gelb, Grün
     things: [u32; 3],
     shows: Option<Light>,
 }
-/// Halbe Dicke und Höhe des Masts, m
 const POST: (f32, f32) = (0.1, 1.6);
 
-/// Sie gehören zur Szene, nicht zum Spiel: Alle haben dieselben Nummern dafür
 pub(super) fn plant(w: &mut World, net: &Net, d: &TrafficDesc) -> Result<Vec<Lamp>> {
     let l = &d.lamps;
     let mut out = vec![];
@@ -30,7 +26,6 @@ pub(super) fn plant(w: &mut World, net: &Net, d: &TrafficDesc) -> Result<Vec<Lam
         for (arm, a) in n.arms.iter().enumerate().filter(|(_, a)| !a.into.is_empty()) {
             let ground = w.ground(a.stop.x, a.stop.z);
             let y = if (ground - a.stop.y).abs() < 1.5 { ground } else { a.stop.y };
-            // Ihre Lampen schauen dorthin, woher die Autos kommen
             let look = Vec3::new(-a.look.x, 0.0, -a.look.z);
             let turn = facing(look, Vec3::Y).to_euler(EulerRot::YXZ).0.to_degrees();
             let mut put = |model: &str, solid: bool| -> Result<u32> {

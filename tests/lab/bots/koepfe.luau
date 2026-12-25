@@ -25,7 +25,7 @@ return function()
         for _, p in me.path do
             seen[p.o.name] = true
         end
-        if me.f and me.f.state == "angriff" and not me.f.free and me.foe then
+        if me.f and me.f.state == "attack" and not me.f.free and me.foe then
             local id = me.foe.who.id
             strikes[id] = (strikes[id] or 0) + 1
             if strikes[id] > 2 then fail(`{strikes[id]} strike {me.foe.who.name} at once, only two may`) end

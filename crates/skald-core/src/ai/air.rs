@@ -1,4 +1,3 @@
-//! Luftraum einer Szene: wo etwas Fliegendes hindurchpasst. Wird wie das Netz am Boden nebenher nachgezogen.
 use super::keep::Work;
 use crate::{
     assets::Height,
@@ -14,24 +13,19 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-/// Stücke im Bau, seit wie vielen Bildern und nach wie vielen sie gelten
 type Job = (Work<Vec<(usize, Arc<Chunk>)>>, u32, u32);
 
 pub struct Sky {
     pub air: Air,
     dirty: BTreeMap<usize, u32>,
     job: Option<Job>,
-    /// Abbild des Luftraums, wie er gerade ist, sobald jemand eins wollte
     shelf: OnceLock<Arc<Air>>,
 }
-/// Festgehaltener Stand
 pub(super) struct Mark {
     air: Arc<Air>,
     dirty: BTreeMap<usize, u32>,
     job: Option<Job>,
 }
-/// Alles Feste, das in diesem Luftraum zählt. Stämme und Felsen einer Landschaft sind nur um Figuren fest, `grove` kennt
-/// alle
 fn solid(d: AirDesc, w: &World, grove: Option<Grove>) -> impl Fn(usize) -> Chunk + Send + Sync + 'static {
     let mut rocks = w.phys.rocks();
     rocks.retain(|r| !is_plant(r.id) && w.get(r.id).is_none_or(|e| e.char.is_none()));

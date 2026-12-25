@@ -1,10 +1,7 @@
-// Was alle Durchgänge des Wassers teilen: Daten vom Programm und Maße der Wellenfelder.
 #pragma once
 #include "common.slang"
 #include "water_live.slang"
 
-/// edge: 1 = Rand des Wassers, der Vorhang eines Falls reicht darüber hinaus. drop: gefallene Meter. turb: Unruhe
-/// hinter einem Fall. half: halbe Breite
 struct WVert {
     float3 pos;
     float steep;
@@ -17,7 +14,7 @@ struct WVert {
 };
 struct Water {
     WVert* verts;
-    uint cols, rows; // Band eines Flusses, leer bei einem See
+    uint cols, rows;
     float3 pos;
     float waves;
     float2 size;
@@ -27,13 +24,13 @@ struct Water {
     float murk;
     float3 absorb;
     float speed;
-    float rain; // Tropfen, die darauf fallen
-    float bound; // 1: nur, wo die Karte des Wasserstands diesen See zeigt
+    float rain;
+    float bound;
 };
 struct Set {
     uint depth, normal, sun, hdr_in, hdr_out, motion_out, fog;
     uint wdepth, wflow, wnormal, wuv, prev_hdr, prev_depth;
-    uint3 wave_a, wave_b; // je Kaskade: Auslenkung, Steigung
+    uint3 wave_a, wave_b;
     uint ripple;
     float2 ripple_pos;
     float ripple_size;
@@ -42,11 +39,11 @@ struct Set {
     Fall* falls;
     uint falls_n;
     uint mask_out;
-    uint above; // Nummer des Wassers über der Kamera
-    uint own; // Zeile des ersten Gewässers in der Tabelle für Shader des Spiels, 0 = keins hat einen
-    Tide* tide; // bewegtes Wasser, sonst leer
-    uint lace; // Muster des Schaums
-    float eye_level; // Spiegel über oder knapp unter der Kamera, sonst weit unten
+    uint above;
+    uint own;
+    Tide* tide;
+    uint lace;
+    float eye_level;
 };
 struct Push {
     Frame* f;
@@ -60,5 +57,4 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 static const uint N = 256;
-/// Kantenlängen der drei Wellenfelder. Nicht ganzzahlig zueinander, damit sich nichts sichtbar wiederholt
 static const float3 PATCH = float3(61, 17.3, 4.7);

@@ -30,7 +30,7 @@ local function harvest(e, dir)
     score.add(kind, much[kind])
     board.pop(at + UP * 0.6, `+{much[kind]} {kind}`)
     audio:play("hit", { pos = at, vol = 0.5, pitch = if tree then rand(0.75, 0.85) else rand(1.2, 1.4) })
-    fx:burst({ kind = "brocken", pos = at, count = 9, vel = UP * 1.5 - dir * 2, spread = 2, size = 0.035, life = 0.7,
+    fx:burst({ kind = "chunks", pos = at, count = 9, vel = UP * 1.5 - dir * 2, spread = 2, size = 0.035, life = 0.7,
         color = if tree then { 0.45, 0.30, 0.18, 1 } else { 0.4, 0.4, 0.4, 1 } })
     if hits[e] <= 0 then fell(e, tree) end
 end

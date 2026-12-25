@@ -1,4 +1,3 @@
-//! Von Maschinen gemacht: Kohlefaser, Gummi, Verkleidungen, Platinen.
 use crate::{Look, grid::bond};
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, mix, rnd, st};
@@ -8,7 +7,6 @@ const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 pub fn carbon(l: &Look) -> Surface {
     let (t, tone) = (l.tile(91), l.tone(0.030, 0.031, 0.033));
     Surface::new(l.px, 0.16, 0.0004, |p| {
-        // Köper 2/2: Bündel, jedes aus vielen Fasern
         let q = p * 32.0;
         let (i, f) = (q.floor(), q - q.floor() - 0.5);
         let up = (i.x as i32 + i.y as i32).rem_euclid(4) < 2;
@@ -23,7 +21,6 @@ pub fn carbon(l: &Look) -> Surface {
 pub fn rubber(l: &Look) -> Surface {
     let (t, tone) = (l.tile(92), l.tone(0.022, 0.022, 0.023));
     Surface::new(l.px, 0.24, 0.0080, |p| {
-        // Laufrichtung ist y: zwei Rillen rundum, dazwischen schräge Blöcke
         let x = p.x * 3.0;
         let (rib, fx) = (x.floor(), x - x.floor());
         let lean = if rib as i32 & 1 == 0 { 1.0 } else { -1.0 };
@@ -47,13 +44,11 @@ pub fn plastic(l: &Look) -> Surface {
         Texel::new(c, grain * (1.0 - 0.6 * rub) + 0.1 * id - 0.05 * a, 0.52 - 0.22 * rub)
     })
 }
-/// Unterteilt eine Platte zufällig weiter, bis `most` Mal. Liefert Nummer und Abstand zum Rand in Metern
 fn split(p: Vec2, size: f32, seed: u32, most: u32) -> (u32, f32, Vec2) {
     let (mut lo, mut hi, mut id) = (Vec2::ZERO, Vec2::ONE, seed);
     for k in 0..most {
         let e = hi - lo;
         let r = rnd(id as i32, k as i32, 17);
-        // Lange Stücke quer teilen, manche früher in Ruhe lassen
         if k > 2 && r > 0.72 {
             break;
         }
@@ -77,7 +72,6 @@ pub fn panels(l: &Look) -> Surface {
         let r = |k: u32| rnd(id as i32 & 0xffff, k as i32, 23);
         let seam = st(0.006, 0.003, edge);
         let bevel = st(0.004, 0.018, edge);
-        // Schrauben in den Ecken, Lüftungsschlitze in manchen
         let bolt = st(0.0075, 0.0062, (far - 0.030).length()) * st(0.35, 0.36, r(1));
         let slots = if r(2) > 0.80 && edge > 0.035 { st(0.30, 0.42, ((p.y * 80.0).fract() - 0.5).abs()) } else { 1.0 };
         let (big, fine) = (t.fbm(p, [4; 2], 5, 0.6, 1), t.fbm(p, [130; 2], 3, 0.6, 2));
@@ -96,7 +90,6 @@ pub fn circuit(l: &Look) -> Surface {
     Surface::new(l.px, 0.24, 0.0012, |p| {
         let q = p * n as f32;
         let (i, f) = (q.floor().as_ivec2(), q - q.floor() - 0.5);
-        // Jede Kante des Gitters trägt vielleicht eine Leitung, meist läuft sie weiter wie die daneben
         let wire = |x: i32, y: i32, s: u32| {
             let (x, y) = (x.rem_euclid(n), y.rem_euclid(n));
             let run = if s == 1 { rnd(x / 6, y, l.seed + 31) } else { rnd(x, y / 6, l.seed + 32) };
@@ -110,7 +103,6 @@ pub fn circuit(l: &Look) -> Surface {
         let r = f.length();
         let pad = if ends == 1 { st(0.34, 0.30, r) } else { 0.0 };
         let hole = if ends == 1 { st(0.15, 0.12, r) } else { 0.0 };
-        // Bauteile
         let b = bond(p, [6, 6], 0.0, 0.24);
         let half = Vec2::new(0.10 + 0.22 * b.rnd(1), 0.08 + 0.20 * b.rnd(2));
         let d = (b.at - 0.5).abs() - half;

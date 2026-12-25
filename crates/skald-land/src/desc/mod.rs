@@ -1,4 +1,3 @@
-//! Was in `lands/<name>.toml` und `biomes/<name>.toml` steht.
 mod biome;
 mod ground;
 mod known;
@@ -26,7 +25,6 @@ pub struct LandDesc {
     pub grid: Option<f32>,
     pub cell: f32,
     pub sea: Option<f32>,
-    /// Schlüssel für das `[[water]]` des Meers. Diese Kiste kennt sie nicht
     pub sea_water: Option<toml::Table>,
     pub horizon: f32,
     pub layer: Vec<LayerDesc>,
@@ -57,7 +55,6 @@ impl Default for LandDesc {
     }
 }
 impl LandDesc {
-    /// Aus der Hauptdatei und den Dateien in ihrem Ordner, je Name und Inhalt. In diesen stehen nur Listen
     pub fn parse(files: &[(String, String)]) -> Result<Self> {
         let mut all: Option<Self> = None;
         for (name, text) in files {
@@ -129,7 +126,6 @@ impl LandDesc {
         );
         Ok(())
     }
-    /// Nummer eines Bodens, `None` bei leerem Namen
     pub fn ground_or_none(&self, name: &str) -> Result<Option<usize>> {
         if name.is_empty() {
             return Ok(None);
@@ -138,7 +134,6 @@ impl LandDesc {
         let at = self.ground.iter().position(|g| g.name == name);
         Ok(Some(at.with_context(|| format!("ground '{name}' does not exist. There are: {}", all()))?))
     }
-    /// Abstand der Punkte, auf denen Regen und Flüsse gerechnet werden
     pub fn grid(&self) -> f32 {
         self.grid.unwrap_or((self.size / 2048.0).max(1.0))
     }

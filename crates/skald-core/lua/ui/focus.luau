@@ -1,16 +1,10 @@
--- Auswahl mit Tasten und Controller: der nächste Knopf in der gedrückten Richtung, Bestätigen, Zurück, Rollen.
--- Ein Knopf kann außer `on` noch `more` (menu_more) und `other` (menu_reset) haben, eine Ebene `page(-1 | 1)` zum
--- Blättern. E blättert dann, bestätigt wird mit menu_ok oder der Maus.
 local M = require("skald/motion")
 local F = { ok = { "menu_ok", "use" }, back = { "menu_back", "pause" }, sound = nil }
 
--- Ebenen mit Tasten, die oberste zuletzt. Jede merkt sich ihre Auswahl
 local stack, chosen = {}, {}
--- Knöpfe des letzten und des jetzigen Bildes
 local spots, new, layer = {}, {}, nil
 local held, repeats = nil, 0
 local scrolls = {}
--- Wo das Gewählte zuletzt lag
 local where = {}
 
 function F.top() return stack[#stack] end
@@ -33,7 +27,6 @@ function F.finish()
     layer = nil
     local t = F.top()
     if not t then return end
-    -- Erste Auswahl, oder die alte gibt es nicht mehr
     local at, old = chosen[t.name], where[t.name]
     local first, given, close, far
     for _, s in spots do
@@ -44,7 +37,6 @@ function F.finish()
             end
             if s.node.first then given = given or s end
             first = first or s
-            -- Ein Fach mit `stay`, das leer wurde: weiter mit dem, was am nächsten liegt
             local d = old and old.key == at and old.node.stay and math.abs(s.x - old.x) + math.abs(s.y - old.y) * 1.5
             if d and (not far or d < far) then
                 close, far = s, d
@@ -55,7 +47,6 @@ function F.finish()
     chosen[t.name] = if s then s.key else nil
 end
 function F.layer(name) layer = name end
--- Wo der Baum auf dem Bildschirm liegt, der gerade gezeichnet wird. Nur der Mauszeiger braucht das
 local ox, oy, zoom = 0, 0, 1
 function F.origin(x, y, k)
     ox, oy, zoom = x, y, k
@@ -69,7 +60,6 @@ function F.is(key)
     local t = F.top()
     return t ~= nil and chosen[t.name] == key
 end
--- Auswahl setzen: id eines Bausteins in der obersten Ebene
 function F.set(id)
     local t = F.top()
     if t then chosen[t.name] = t.name .. "/" .. id end
@@ -83,7 +73,6 @@ function F.now()
     return nil
 end
 
--- Rollender Kasten: zeigt den gewählten Knopf. Gibt zurück, wie viele Rahmen offen sind
 function F.scroll(key, n, x, y, w, h)
     local over = math.max((n._inner or 0) - h, 0)
     local s = scrolls[key] or { to = 0 }
@@ -108,7 +97,6 @@ function F.scroll(key, n, x, y, w, h)
 end
 
 local WAY = { left = { -1, 0 }, right = { 1, 0 }, up = { 0, -1 }, down = { 0, 1 } }
--- Nächster Knopf in eine Richtung: wie weit voraus, dazu doppelt, wie weit daneben
 local function nearest(from, way)
     local best, cost
     local dx, dy = way[1], way[2]
@@ -131,7 +119,6 @@ local function nearest(from, way)
     end
     return best
 end
--- Vom letzten zum ersten und zurück
 local function around(from, way)
     local best, far
     for _, s in spots do
@@ -150,7 +137,6 @@ function F.move(name)
     local from = F.now()
     if not from then return end
     local n = from.node
-    -- Regler und Auswahllisten fangen links und rechts selbst ab
     if n.turned and (name == "left" or name == "right") then
         n.turned(if name == "left" then -1 else 1)
         return
@@ -179,7 +165,6 @@ local function any(list, without)
     return false
 end
 
--- Der Mauszeiger wählt, worauf er zeigt, aber nur, wenn er sich bewegt: sonst stritte er mit den Tasten
 local px, py, shown = nil, nil, false
 local function pointed(t)
     local x, y = input.pointer_x, input.pointer_y
@@ -227,14 +212,11 @@ function F.update(real, U)
     if page then by = (if input:pressed("menu_next") then 1 else 0) - (if input:pressed("menu_prev") then 1 else 0) end
     local n = if s and not s.node.disabled then s.node else {}
     local more, other = n.more and input:pressed("menu_more"), n.other and input:pressed("menu_reset")
-    -- „Benutzen“ bestätigt auch, außer seine Taste bedeutet hier schon etwas anderes
     local ok = any(F.ok, if by ~= 0 or more or other then "use" else nil) or over and input:pressed("menu_click")
     local back = any(F.back)
-    -- Die Taste, die die Ebene geöffnet hat, zählt nicht für sie
     if t.fresh then
         t.fresh, ok, back, more, other, by = false, false, false, false, false, 0
     end
-    -- Erst jetzt, damit das Spiel nichts davon sieht
     input:seize()
     if ok or more or other then
         local f = n[if ok then "on" elseif more then "more" else "other"]

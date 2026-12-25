@@ -1,4 +1,3 @@
-//! `tiles/<name>.toml`: ein Satz Kacheln.
 use super::{
     Auto, DecoDesc, Fill, Grid, GridKind, RuleDesc, Shape, Tile,
     press::{Press, glue},
@@ -16,22 +15,15 @@ pub struct SetDesc {
     pub normal: String,
     pub glow: String,
     pub relief: Option<Relief>,
-    /// Glanz wie bei Bildern, 0 bis 1
     pub gloss: f32,
-    /// Größe eines Bildes in Punkten: eine Kantenlänge oder Breite und Höhe
     #[serde(deserialize_with = "size")]
     pub size: [u32; 2],
     pub grid: GridKind,
-    /// Breite und Höhe der Zelle, auf der ein Bild steht. Höhere Bilder ragen über sie hinaus
     pub cell: Option<[u32; 2]>,
-    /// Sechsecke: Länge der senkrechten Seite, bei `hex_flat` der waagerechten
     pub side: Option<u32>,
-    /// So weit liegt das Bild neben seiner Zelle, nach rechts und oben
     pub offset: [i32; 2],
-    /// Punkte am Rand des Bogens und zwischen zwei Bildern
     pub margin: u32,
     pub spacing: u32,
-    /// Punkte je Meter, ohne Angabe wie die Szene
     pub texels: Option<f32>,
     pub tile: BTreeMap<String, TileDesc>,
 }
@@ -48,7 +40,6 @@ fn size<'de, D: Deserializer<'de>>(d: D) -> Result<[u32; 2], D::Error> {
     })
 }
 impl SetDesc {
-    /// Raster in Punkten
     pub fn grid(&self) -> Result<Grid> {
         let [w, h] = self.size;
         let cell = self.cell.unwrap_or(match self.grid {
@@ -66,27 +57,20 @@ impl SetDesc {
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct TileDesc {
-    /// Zeichen in den Zeilen einer Karte
     pub key: String,
-    /// Spalte und Reihe im Bogen, bei `auto` die linke obere Ecke des Blocks
     pub at: [u32; 2],
-    /// Weitere Bilder zur Auswahl, nur ohne `auto`
     pub or: Vec<[u32; 2]>,
     pub auto: Auto,
     pub fill: Option<Fill>,
     pub rule: Vec<RuleDesc>,
     pub deco: Vec<DecoDesc>,
-    /// Andere Kacheln, die beim Zusammenfügen als dieselbe zählen. "*" = jede
     pub joins: Vec<String>,
     pub solid: Shape,
-    /// Boden, durch den man von unten springen kann
     pub one_way: bool,
     pub shadow: Option<bool>,
-    /// Bilder einer Bewegung, jedes `step` Kacheln neben dem vorigen
     pub frames: u32,
     pub speed: f32,
     pub step: [u32; 2],
-    /// Aus Tiled: Spalte und Reihe jedes Bildes der Bewegung, statt `frames` und `step`
     #[serde(skip)]
     pub film: Vec<[u32; 2]>,
     pub tags: Vec<String>,
@@ -119,9 +103,7 @@ pub struct TileSet {
     pub name: String,
     pub atlas: Atlas,
     pub tiles: Vec<Tile>,
-    /// Größe eines Bildes in Punkten
     pub size: [u32; 2],
-    /// Raster in Punkten
     pub grid: Grid,
     pub offset: [i32; 2],
     pub texels: Option<f32>,
@@ -153,7 +135,6 @@ impl TileSet {
             let names = all.collect::<Vec<_>>().join(", ");
             format!("{file}: the picture is missing, one of {names}")
         })?;
-        // Aus Aseprite kommt alles zusammen, was daneben liegt, geht vor
         let own = aseprite::still(&b).unwrap_or_else(|| Ok([Some(Paper::read(&b)?), None, None]));
         let [color, n, g] = own.with_context(|| format!("{file}: {f}"))?;
         let src = [color, normal.or(n), glow.or(g)];
@@ -187,8 +168,6 @@ impl TileSet {
     pub fn find(&self, name: &str) -> Option<u16> {
         self.tiles.iter().position(|t| t.name == name).map(|i| i as u16)
     }
-    /// Nummer in einer Karte für das Bild an dieser Stelle des Satzes. Karten aus anderen Programmen nennen auch
-    /// Bilder, die es nicht mehr gibt, wenn der Bogen kleiner geworden ist
     pub fn number(&self, i: u32) -> Result<u16> {
         let (n, have) = (u16::try_from(i as u64 + 1).unwrap_or(0), self.tiles.len());
         ensure!(
@@ -213,7 +192,6 @@ mod tests {
         )
         .unwrap();
         let s = TileSet::build("a", &d, [Some(Paper::new(32, 24)), None, None]).unwrap();
-        // Zwei Bilder Lava, 47 Fälle und zwei zum Füllen
         assert_eq!(s.atlas.cells.len(), 2 + 47 + 2);
         let lava = &s.tiles[s.by_key('~').unwrap() as usize];
         assert_eq!([lava.cell(0, 0, 0, 0.5), lava.cell(0, 0, 0, 1.5)], [0, 1]);

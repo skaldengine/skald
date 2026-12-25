@@ -1,4 +1,3 @@
-//! Was der Server verschickt: Stände für jeden nach seinem Budget und die Nachrichten der Skripte.
 use super::super::{
     Net,
     letters::{Letter, SAY, STATE, mark, whole},
@@ -12,7 +11,6 @@ use skald_net::{
 };
 use skald_work::Instant;
 
-/// Sein Platz beim Server: bis zu welcher Eingabe gerechnet ist und wo seine Figur danach steht
 fn mine(done: u32, figure: Option<u32>, w: &World, stage: &Stage) -> Vec<u8> {
     let mut b = Writer::new();
     b.put(done, 32);
@@ -24,7 +22,6 @@ fn mine(done: u32, figure: Option<u32>, w: &World, stage: &Stage) -> Vec<u8> {
     b.done()
 }
 impl Net {
-    /// Nach dem Schritt: Stand festhalten und verschicken, was jeder braucht
     pub(in crate::net) fn serve(&mut self, w: &World) {
         let (now, secs, send) = (self.now, self.stage.secs, 1.0 / self.rules.desc.send as f64);
         let figures: Vec<(usize, u32)> = self.crowd().filter_map(|(k, p)| Some((k, p.eyes()?))).collect();
@@ -33,7 +30,6 @@ impl Net {
         let eye = |k| Eye { pos: self.eye_of(w, k).unwrap_or_default().0, look: look(k) };
         let eyes: Vec<_> = (0..self.players.len()).map(eye).collect();
         let Some(s) = self.role.serve() else { return };
-        // Wer neben jemandem sitzt, sieht durch dessen Leitung
         let beside: Vec<_> = (0..s.seats.len()).filter_map(|k| Some((s.seats[k].with?, k, eyes[k]))).collect();
         s.past.keep(w, &self.stage, self.rules.desc.rewind);
         let began = Instant::now();
@@ -81,7 +77,6 @@ impl Net {
                 let (epoch, Some(c)) = (s.epoch, s.door.conn(k)) else { continue };
                 let rate = c.pace.rate.min(self.rules.desc.budget as f64 * 1000.0) * send;
                 let budget = (rate as usize).saturating_sub(c.backlog() / 4);
-                // Was andere sagten, geht von dem ab, was die Leitung schafft
                 let budget = budget.saturating_sub(std::mem::take(&mut s.seats[k].phone.bytes)).max(300);
                 let Some(v) = &mut s.seats[k].view else { continue };
                 v.beside.clear();
@@ -107,7 +102,6 @@ impl Net {
                 }
             }
             if let Some(i) = &mut s.door.info {
-                // Wer sucht, will wissen, wie viele Menschen da sind: Testspieler machen Platz
                 let players = self.players.iter().take(self.rules.desc.players).flatten();
                 i.players = players.filter(|p| !p.bot).count() as u8;
                 i.scene.clone_from(&self.scene);
@@ -122,7 +116,6 @@ impl Net {
             self.tell_pings();
         }
     }
-    /// Alles andere an der Liste der Mitspieler ändert sich selten und geht dann ganz hinaus
     fn tell_pings(&mut self) {
         let all = self.crowd().map(|(k, p)| (k, whole(p.ping))).collect();
         let b = Letter::Pings(all).write(&self.rules);
@@ -133,8 +126,6 @@ impl Net {
             }
         }
     }
-    /// Nachricht an einen, oder an alle. Wer mit einem anderen vor einem Bildschirm sitzt, bekommt nur, was ihm allein
-    /// gilt: Alles andere kam schon beim ersten an
     pub fn tell(&mut self, to: Option<&[usize]>, message: usize, args: Vec<Value>) {
         let m = &self.rules.messages[message];
         let Some(s) = self.role.serve() else { return };

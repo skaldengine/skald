@@ -109,11 +109,11 @@ end
 local marks = {}
 local function lands(m)
     local clip = m.e.clip
-    if not clip or m.f.state ~= "angriff" or m.f.free then return nil end
+    if not clip or m.f.state ~= "attack" or m.f.free then return nil end
     if not marks[clip] then
         marks[clip] = -1
         for _, k in m.e:events(clip) do
-            if k.name == "an" then marks[clip] = k.t end
+            if k.name == "on" then marks[clip] = k.t end
         end
     end
     local left = (marks[clip] - m.e.clip_time) / math.max(m.e.clip_speed, 0.1)

@@ -1,5 +1,3 @@
-//! Durchsichtiges. glTF kennt dafür Deckkraft und Lichtdurchlass, Skald Ausschnitt, Glas und Schleier. Was von den
-//! dreien gemeint ist, sagen das Bild und die übrigen Werte.
 use super::{
     convert::Import,
     material::{Base, list, num},
@@ -12,22 +10,16 @@ use serde_json::Value;
 use skald_read::gltf::{Doc, float, floats, index};
 
 pub enum Clear {
-    /// Lässt nichts durch
     Solid,
-    /// Das Farbbild schneidet die Form aus, da ist etwas ab dieser Deckkraft im Bild
     Cut(f32),
     Glass(Glass),
-    /// Deckkraft
     Veil(f32),
 }
 pub struct Glass {
-    /// Was es von weißem Licht übrig lässt, und ohne die Grundfarbe, wenn die schon in einer Lage steckt
     pub color: Vec3,
     pub inner: Vec3,
-    /// Schlüssel und Werte außer der Farbe
     pub keys: String,
 }
-/// Dicke einer Scheibe, von der die Datei nur sagt, dass sie dünn ist, in Metern
 const SHEET: f32 = 0.004;
 
 pub fn clear(doc: &Doc, src: &Value, b: &Base, name: &str, i: &mut Import) -> Result<Clear> {
@@ -38,7 +30,6 @@ pub fn clear(doc: &Doc, src: &Value, b: &Base, name: &str, i: &mut Import) -> Re
     if mode != "MASK" && mode != "BLEND" {
         return Ok(Clear::Solid);
     }
-    // Ein kaputtes Bild zählt wie keines. Dass es fehlt, sagt `textures.rs`
     let img = index(&textures(src)[0]["index"]).and_then(|t| doc.image(t).ok());
     let seen = img.map_or(Seen::FULL, |i| Seen::of(&i));
     if mode == "MASK" {
@@ -52,7 +43,6 @@ pub fn clear(doc: &Doc, src: &Value, b: &Base, name: &str, i: &mut Import) -> Re
         let k = seen.high * b.alpha;
         return Ok(match k {
             k if k > 0.97 => Clear::Solid,
-            // Glatt und kein Metall: so bestellt man in anderen Programmen eine Scheibe
             k if b.metal < 0.5 && b.rough <= 0.4 => Clear::Glass(tinted(b, k)),
             k => Clear::Veil(k),
         });
@@ -66,13 +56,10 @@ pub fn clear(doc: &Doc, src: &Value, b: &Base, name: &str, i: &mut Import) -> Re
     Ok(Clear::Veil(seen.mean * b.alpha))
 }
 
-/// Was die Deckkraft eines Bilds verrät, alles 0..1
 struct Seen {
     low: f32,
     high: f32,
-    /// Mittel dort, wo überhaupt etwas ist
     mean: f32,
-    /// Anteil der Bildpunkte, die weder da noch weg sind, unter denen, wo etwas ist
     between: f32,
 }
 impl Seen {
@@ -81,7 +68,6 @@ impl Seen {
         let mut count = [0u64; 256];
         img.pixels().for_each(|p| count[p[3] as usize] += 1);
         let sum = |from: usize, to: usize| count[from..to].iter().sum::<u64>() as f32;
-        // Einzelne Ausreißer an Kanten zählen nicht
         let few = sum(0, 256) * 0.002;
         let rank = |mut it: Box<dyn Iterator<Item = usize>>| {
             let mut n = 0.0;
@@ -100,7 +86,6 @@ impl Seen {
     }
 }
 
-/// Farbige Scheibe aus einer Deckkraft: So viel, wie sie verdeckt, färbt sie auch
 fn tinted(b: &Base, k: f32) -> Glass {
     let mut keys = format!("thin = {SHEET}");
     if b.rough > 0.02 {
@@ -109,7 +94,6 @@ fn tinted(b: &Base, k: f32) -> Glass {
     Glass { color: Vec3::ONE.lerp(b.color, k), inner: Vec3::ONE, keys }
 }
 
-/// KHR_materials_transmission mit allem, was dazugehört
 fn transmission(doc: &Doc, src: &Value, b: &Base, scale: f32) -> Result<Option<Glass>> {
     let ext = &src["extensions"];
     let through = float(&ext["KHR_materials_transmission"]["transmissionFactor"], 0.0).clamp(0.0, 1.0);
@@ -122,7 +106,6 @@ fn transmission(doc: &Doc, src: &Value, b: &Base, scale: f32) -> Result<Option<G
     let mut keys = if thick > 1e-4 && thick < 1e4 {
         let far = float(&v["attenuationDistance"], f32::INFINITY) * scale;
         let left = Vec3::from(floats::<3>(&v["attenuationColor"], [1.0; 3])).clamp(Vec3::splat(1e-4), Vec3::ONE);
-        // Skald kennt eine Farbe nach einer Strecke. Als Strecke gilt die Dicke, dann passt auch die Oberfläche hinein
         inner = left.powf(if far > 0.0 { (thick / far).min(100.0) } else { 0.0 });
         format!("depth = {}", num(thick.max(1e-3)))
     } else {
@@ -130,7 +113,6 @@ fn transmission(doc: &Doc, src: &Value, b: &Base, scale: f32) -> Result<Option<G
     };
     let ior = float(&ext["KHR_materials_ior"]["ior"], 1.5);
     if (ior - 1.5).abs() > 1e-3 {
-        // 0 steht in glTF für unendlich
         keys += &format!(", ior = {}", num(if ior == 0.0 { 3.9 } else { ior.clamp(1.0, 3.9) }));
     }
     let rough = (b.rough * mean(doc, src)?.y).clamp(0.0, 1.0);
@@ -147,7 +129,6 @@ fn transmission(doc: &Doc, src: &Value, b: &Base, scale: f32) -> Result<Option<G
     Ok(Some(Glass { color: b.color * inner, inner, keys }))
 }
 
-/// Mittel des Bilds für Rauheit (y) und Metall (z), 1 ohne Bild
 pub fn mean(doc: &Doc, src: &Value) -> Result<Vec3> {
     let img = index(&textures(src)[2]["index"]).and_then(|t| doc.image(t).ok());
     let Some(img) = img else { return Ok(Vec3::ONE) };

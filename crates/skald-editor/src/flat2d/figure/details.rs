@@ -1,4 +1,3 @@
-//! Rechts: die Felder des gewählten Stücks, ohne eines die des ganzen Bogens.
 use super::read::{Doc, Sort};
 use crate::{
     data,
@@ -43,7 +42,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc) {
         });
     });
 }
-/// Aus Aseprite: Hier steht noch nichts dazu
 fn tag(ui: &mut Ui, cx: &mut Cx, sort: Sort, name: &str) {
     let t = "This comes from the file of Aseprite. Its text can add events, and what follows it.";
     ui.label(RichText::new(t).size(12.0).color(theme::WEAK));
@@ -53,7 +51,6 @@ fn tag(ui: &mut Ui, cx: &mut Cx, sort: Sort, name: &str) {
         cx.ed.edit(&format!("Add {key}"), |p| data::put(p, &file, &key, false, json!({})));
     }
 }
-/// Die Felder aus der Anleitung, neu nach jeder Änderung
 fn fields(cx: &mut Cx, id: ThingId, at: &str) -> Arc<Vec<Field>> {
     let (p, figs) = (&cx.ed.docs.p, &mut cx.ed.flat.figs);
     let now = p.revision();

@@ -1,4 +1,3 @@
-//! `skald pack`: in Paketdateien hineinsehen und ein fertiges Spiel prüfen, bevor es zu den Spielern geht.
 use super::build::kinds;
 use crate::client::pretty;
 use anyhow::{Context, Result, bail, ensure};
@@ -10,14 +9,16 @@ use std::path::{Path, PathBuf};
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// List what a pack file holds, with sizes
+    #[command(about = "List what a pack file holds, with sizes")]
     List {
-        /// A .skp file, or the program of a game built with --split single
+        #[arg(help = "A .skp file, or the program of a game built with --split single")]
         file: PathBuf,
     },
-    /// Read a finished game completely: checksums, missing files, and paths of your own computer that slipped in
+    #[command(
+        about = "Read a finished game completely: checksums, missing files, and paths of your own computer that slipped in"
+    )]
     Check {
-        /// Folder of the game, such as dist/<title>
+        #[arg(help = "Folder of the game, such as dist/<title>")]
         folder: PathBuf,
     },
 }
@@ -41,7 +42,6 @@ fn list(f: &Path) -> Result<Value> {
         .iter()
         .map(|e| match e {
             e if e.gone => json!({"path": e.path, "removed": true}),
-            // Der Anfang oder das Ende steht in einer anderen Datei
             e if e.blocks.len() as u64 != e.size.div_ceil(p.block as u64) => {
                 json!({"path": e.path, "size": e.size, "stored": e.stored(), "from": e.at, "partial": true})
             }
@@ -71,7 +71,6 @@ fn check(dir: &Path) -> Result<Value> {
     };
     let mut err: Vec<String> =
         m.files.iter().filter(|f| !dir.join(f).is_file()).map(|f| format!("{f} is missing")).collect();
-    // Lose liegt mindestens das Programm, bei manchen Spielen alles
     let mut disk = walk(dir);
     disk.retain(|p| p.extension().is_none_or(|x| x != "skp"));
     let loose = |p: &PathBuf| {
@@ -100,7 +99,6 @@ fn check(dir: &Path) -> Result<Value> {
         "errors": err,
     }))
 }
-/// Ein Spiel, das ganz in seinem Programm steckt
 fn single(dir: &Path) -> Result<(Option<Packs>, Manifest)> {
     for p in std::fs::read_dir(dir).with_context(|| format!("{} is missing", dir.display()))?.flatten() {
         if p.path().is_file()
@@ -112,15 +110,12 @@ fn single(dir: &Path) -> Result<(Option<Packs>, Manifest)> {
     bail!("{} holds no finished game. 'skald build' creates one.", dir.display())
 }
 
-/// Woran man den Ordner des Benutzers in einer Datei erkennt, in allen üblichen Schreibweisen
 fn secrets() -> Vec<String> {
     let home = std::env::home_dir().filter(|h| h.components().count() > 1).unwrap_or_default();
-    // Ohne Laufwerk: `/c/Users/…` und `C:\Users\…` enden gleich
     let h = home.to_string_lossy().replace('\\', "/");
     let h = h.split_once(':').map_or(h.as_str(), |x| x.1);
     if h.len() < 4 { vec![] } else { ["/", "\\", "\\\\"].map(|s| h.replace('/', s)).into() }
 }
-/// Fehler, wenn der Ordner des Benutzers darin steht. Sieht auch in Dateien, die selbst gepackt sind.
 fn leak(name: &str, b: &[u8], secret: &[String]) -> Result<(), String> {
     let open = b.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]).then(|| zstd::decode_all(b)).transpose();
     let open = open.map_err(|e| format!("{name} is damaged: {e}"))?;
@@ -138,7 +133,7 @@ mod tests {
     fn finds_own_paths() {
         let s = ["/Users/ich".to_string(), "\\Users\\ich".to_string()];
         assert!(leak("a", b"-- C:\\Users\\ich\\x", &s).unwrap_err().starts_with("a contains the path"));
-        let z = zstd::encode_all(&b"source=/c/Users/ich/bild.png"[..], 3).unwrap();
+        let z = zstd::encode_all(&b"source=/c/Users/ich/picture.png"[..], 3).unwrap();
         assert!(leak("a", &z, &s).is_err() && leak("a", b"Users", &s).is_ok());
         assert!(leak("a", &z[..z.len() - 3], &s).unwrap_err().contains("damaged"));
     }
