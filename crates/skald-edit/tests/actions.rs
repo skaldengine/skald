@@ -86,10 +86,15 @@ fn components_of_engine_and_game_are_one_list() {
         let all = p.act("component.list", &args(from)).unwrap().more["components"].clone();
         serde_json::from_value::<Vec<Component>>(all).unwrap()
     };
-    let (all, own) = (list(json!({})), list(json!({"from": "game"})));
+    let (all, own) = (list(json!({"full": true})), list(json!({"from": "game", "full": true})));
     assert_eq!((own.len(), own[0].name.as_str()), (1, "driver"));
-    assert_eq!(list(json!({"from": "engine"})).len() + 1, all.len());
+    assert_eq!(list(json!({"from": "engine", "full": true})).len() + 1, all.len());
     assert!(all.iter().any(|c| c.name == "light" && c.field("power").is_some()));
+    assert_eq!(list(json!({"name": "driver"})), own);
+    let short = p.act("component.list", &args(json!({"from": "game"}))).unwrap().more["components"].clone();
+    assert_eq!(short, json!([{"name": "driver", "from": "game", "help": own[0].help, "keys": "speed, lamps"}]));
+    let wrong = says(&mut p, "component.list", json!({"name": "ligt"}));
+    assert_eq!(wrong, "there is no component 'ligt', did you mean 'light'?");
 }
 
 #[test]

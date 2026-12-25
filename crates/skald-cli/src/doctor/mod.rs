@@ -19,6 +19,18 @@ pub struct Opts {
     /// Render the fixed views of the game and write everything into one HTML file that you can send to somebody
     #[cfg_attr(feature = "dev", arg(long))]
     pub report: bool,
+    #[cfg_attr(
+        feature = "dev",
+        arg(
+            long,
+            value_name = "FILE",
+            num_args = 0..=1,
+            default_missing_value = "skald-card.toml",
+            conflicts_with = "report",
+            help = "Write everything the graphics card can do into this file, default skald-card.toml. Needs no game"
+        )
+    )]
+    pub card: Option<PathBuf>,
     /// Where to write the report, default skald-report.html
     #[cfg_attr(feature = "dev", arg(short, long, requires = "report"))]
     pub out: Option<PathBuf>,
@@ -33,6 +45,9 @@ pub struct Opts {
 pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()> {
     if let Some(dir) = &o.shoot {
         return shoot::run(root, game, validate, dir, o.pictures);
+    }
+    if let Some(out) = &o.card {
+        return describe(out);
     }
     let mut v = facts(root)?;
     if !o.report {
@@ -51,6 +66,14 @@ pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()>
     std::fs::write(&out, page).with_context(|| format!("could not write {}", out.display()))?;
     println!("Written: {}", std::path::absolute(&out)?.display());
     println!("Nothing was sent. Open the file in a browser to see what is in it, then send it yourself.");
+    Ok(())
+}
+
+fn describe(out: &Path) -> Result<()> {
+    let text = scrub::scrub(&skald_gpu::card_file()?);
+    std::fs::write(out, text).with_context(|| format!("could not write {}", out.display()))?;
+    println!("Written: {}", std::path::absolute(out)?.display());
+    println!("Nothing was sent. The file only describes the graphics card.");
     Ok(())
 }
 

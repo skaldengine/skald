@@ -1,6 +1,12 @@
 //! MCP über Standard-Ein- und Ausgabe: eine JSON-Nachricht je Zeile.
+mod groups;
 mod picture;
 mod tools;
+
+#[cfg(test)]
+pub use groups::call as by_group;
+#[cfg(test)]
+pub use tools::list;
 
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -9,7 +15,9 @@ use std::io::{BufRead, Write};
 
 const INSTRUCTIONS: &str = "Skald is a game engine whose games are folders of text files. \
     Change a file of the game, then call 'change': it returns a comparison picture, errors and GPU cost. \
-    'look' shows the picture, 'docs' explains scripts and file formats.";
+    'look' shows the picture, 'docs' explains scripts and file formats. \
+    'object', 'component' and 'prefab' change scenes object by object: an address is a path such as car/lamp, car/*, \
+    car/**, tag:tree, model:lamp or has:light. With dry they only say what would change, 'edit' takes steps back.";
 
 pub fn serve(root: &Workspace, game: &str) -> Result<()> {
     let mut out = std::io::stdout();

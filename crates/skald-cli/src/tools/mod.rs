@@ -13,6 +13,7 @@ mod example;
 pub mod land;
 pub mod listen;
 pub mod material;
+pub mod merge;
 pub mod model;
 pub mod motions;
 pub mod pack;

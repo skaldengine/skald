@@ -26,34 +26,12 @@ impl Project {
             self.files.insert(file.into(), File { blocks: theirs.blocks.clone(), disk: Some(theirs) });
             return;
         }
-        let mut m = Merge { file, out: f.blocks, conflicts: vec![] };
-        let new = by_id(&theirs.blocks);
-        for b in base.iter().filter(|b| b.is_thing()) {
-            m.thing(b, new.get(&b.id).copied());
-        }
-        let old: BTreeSet<ThingId> = base.iter().map(|b| b.id).collect();
-        let notes: BTreeSet<String> = base.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
-        let mut before = None;
-        for b in &theirs.blocks {
-            let fresh = if b.is_thing() { !old.contains(&b.id) } else { !notes.contains(&b.to_text()) };
-            if fresh {
-                m.insert(before, b.clone());
-            }
-            if b.is_thing() {
-                before = Some(b.id);
-            }
-        }
-        // Hier gelöscht und dort weitergeschrieben: Jede Datei beginnt mit ihrer Wurzel
-        if m.out.first().is_some_and(|b| !b.is_thing() || !b.key.is_empty()) {
-            m.out.insert(0, theirs.blocks[0].clone());
-        }
-        let kept: BTreeSet<String> = theirs.blocks.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
-        m.out.retain(|b| b.is_thing() || kept.contains(&b.to_text()) || !notes.contains(&b.to_text()));
-        for c in m.conflicts {
+        let (out, conflicts) = joined(file, &base, f.blocks, &theirs.blocks);
+        for c in conflicts {
             self.conflicts.retain(|x| x.thing != c.thing);
             self.conflicts.push(c);
         }
-        self.files.insert(file.into(), File { blocks: m.out, disk: Some(theirs) });
+        self.files.insert(file.into(), File { blocks: out, disk: Some(theirs) });
     }
     /// Stücken von der Platte die Nummern der Dinge geben, die sie einmal waren
     pub(super) fn number(&mut self, base: &Blocks, new: &mut Blocks) {
@@ -95,6 +73,32 @@ impl Project {
             };
         }
     }
+}
+pub(super) fn joined(file: &str, base: &Blocks, mine: Blocks, theirs: &Blocks) -> (Blocks, Vec<Conflict>) {
+    let mut m = Merge { file, out: mine, conflicts: vec![] };
+    let new = by_id(theirs);
+    for b in base.iter().filter(|b| b.is_thing()) {
+        m.thing(b, new.get(&b.id).copied());
+    }
+    let old: BTreeSet<ThingId> = base.iter().map(|b| b.id).collect();
+    let notes: BTreeSet<String> = base.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
+    let mut before = None;
+    for b in theirs {
+        let fresh = if b.is_thing() { !old.contains(&b.id) } else { !notes.contains(&b.to_text()) };
+        if fresh {
+            m.insert(before, b.clone());
+        }
+        if b.is_thing() {
+            before = Some(b.id);
+        }
+    }
+    // Hier gelöscht und dort weitergeschrieben: Jede Datei beginnt mit ihrer Wurzel
+    if m.out.first().is_some_and(|b| !b.is_thing() || !b.key.is_empty()) {
+        m.out.insert(0, theirs[0].clone());
+    }
+    let kept: BTreeSet<String> = theirs.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
+    m.out.retain(|b| b.is_thing() || kept.contains(&b.to_text()) || !notes.contains(&b.to_text()));
+    (m.out, m.conflicts)
 }
 struct Merge<'a> {
     file: &'a str,
@@ -147,7 +151,7 @@ fn alike(a: &Block, b: &Block) -> bool {
 }
 /// Beide haben dieses Ding geändert. Rückgabe: der eigene Stand mit allem Fremden, das ihm nicht widerspricht, und die
 /// Schlüssel, bei denen es das tut
-fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {
+pub(super) fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {
     let (mut out, mut bad) = (mine.clone(), vec![]);
     if mine.is_plain() {
         return (out, vec!["the text".into()]);

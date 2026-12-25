@@ -23,6 +23,11 @@ pub fn connect(root: &Path) -> Option<(TcpStream, String)> {
     Some((s, j["token"].as_str()?.to_string()))
 }
 
+pub fn runs(root: &Path, game: &str) -> bool {
+    let info = std::fs::read(info(root)).ok().and_then(|text| serde_json::from_slice::<Value>(&text).ok());
+    info.is_some_and(|j| j["game"] == game) && connect(root).is_some()
+}
+
 /// Einen Befehl schicken und auf die Antwort warten.
 pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
     let (mut s, token) = connect(root)

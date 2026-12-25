@@ -37,7 +37,7 @@ pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
         let (e, near) = g.iter().min_by(|a, b| a.1.near.total_cmp(&b.1.near)).unwrap();
         let share = s.share(px);
         let row = json!({
-            "id": model, "count": g.len(), "percent": percent(share), "nearest": label(e), "at": near.at(s),
+            "id": model, "count": g.len(), "percent": percent(share), "nearest": label(w, e), "at": near.at(s),
             "dist": r1(near.near), "sun": lit(sum(&|t| t.sun), w), "brightness": sum(&|t| t.light()).round(),
         });
         rows.push((share, row));
@@ -49,7 +49,7 @@ pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
 fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value) {
     let share = s.share(t.px);
     let mut j = json!({
-        "id": label(e), "percent": percent(share), "at": t.at(s), "dist": r1(t.near), "sun": lit(t.sun, w),
+        "id": label(w, e), "percent": percent(share), "at": t.at(s), "dist": r1(t.near), "sun": lit(t.sun, w),
         "brightness": t.light().round(),
     });
     if named(e) && !look(e).is_empty() && look(e) != e.name {
@@ -64,11 +64,11 @@ fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value
         && let Some(h) = hidden(s, space, w, e).filter(|h| h.share > 0.1)
     {
         j["hidden_percent"] = percent(h.share).round().into();
-        j["hidden_by"] = h.by.and_then(|b| w.get(b)).map(label).into();
+        j["hidden_by"] = h.by.and_then(|b| w.get(b)).map(|b| label(w, b)).into();
     }
     if let Some((k, by)) = s.flat.as_ref().and_then(|f| f.hidden(e.id, t.px)).filter(|h| share > SMALL && h.0 > 0.1) {
         j["hidden_percent"] = percent(k).round().into();
-        j["hidden_by"] = by.and_then(|b| w.get(b)).map(label).into();
+        j["hidden_by"] = by.and_then(|b| w.get(b)).map(|b| label(w, b)).into();
     }
     let weight = if e.char.is_some() {
         8.0
@@ -150,7 +150,10 @@ pub fn covered(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
         .filter(unseen)
         .filter_map(|e| Some((e, hidden(s, space, w, e).filter(|h| h.share > 0.5)?)))
         .map(|(e, h)| {
-            (e.pos.distance(s.seen.cam), json!({"id": label(e), "by": h.by.and_then(|b| w.get(b)).map(label)}))
+            (
+                e.pos.distance(s.seen.cam),
+                json!({"id": label(w, e), "by": h.by.and_then(|b| w.get(b)).map(|b| label(w, b))}),
+            )
         })
         .collect();
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
