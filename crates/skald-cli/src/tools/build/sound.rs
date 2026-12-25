@@ -16,8 +16,13 @@ pub fn cook(a: &Assets) -> Result<Vec<(PathBuf, String)>> {
     std::fs::create_dir_all(&to).with_context(|| format!("The folder {} cannot be created", to.display()))?;
     let bits = Book::load(a)?.master.quality.clamp(16, 256) * 1000;
     // In derselben Reihenfolge wie beim Entwickeln, siehe `Assets::sounds`
-    let dirs = [a.cook.game.as_path()].into_iter().chain(a.packs.dirs()).chain([a.cook.art.as_path()]);
-    first(dirs.map(|d| list(d.join("sounds")))).par_iter().filter(|p| known(p)).map(|p| pack(p, &to, bits)).collect()
+    let [game, art] = [&a.cook.game, &a.cook.art].map(|d| list(d.join("sounds")));
+    let packs = a.packs.list.iter().map(|p| p.list("sounds"));
+    first([game].into_iter().chain(packs).chain([art]))
+        .par_iter()
+        .filter(|p| known(p))
+        .map(|p| pack(p, &to, bits))
+        .collect()
 }
 /// Gibt es einen Klang in mehreren Ordnern, zählt der erste mit allen seinen Fassungen
 fn first(dirs: impl Iterator<Item = Vec<PathBuf>>) -> Vec<PathBuf> {

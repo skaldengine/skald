@@ -10,14 +10,16 @@ use std::{collections::BTreeMap, path::PathBuf};
 /// `_parts()`: Bauteile des Spiels und seiner Pakete, Name → was `require` dafür bekommt
 pub(super) fn register(lua: &Lua, packs: &Packages) -> R<()> {
     let mut all: BTreeMap<String, String> = BTreeMap::new();
-    let names = |d: PathBuf| {
-        let own = files::list(d).into_iter().filter(|f| f.extension().is_some_and(|x| x == "luau"));
+    let names = |all: Vec<PathBuf>| {
+        let own = all.into_iter().filter(|f| f.extension().is_some_and(|x| x == "luau"));
         own.filter_map(|f| Some(f.file_stem()?.to_str()?.to_string())).collect::<Vec<_>>()
     };
     for p in packs.list.iter() {
-        all.extend(names(p.dir.join("parts")).into_iter().map(|n| (n.clone(), format!("{}/parts/{n}", p.info.name))));
+        all.extend(names(p.list("parts")).into_iter().map(|n| (n.clone(), format!("{}/parts/{n}", p.info.name))));
     }
-    all.extend(names(packs.game.join("scripts/parts")).into_iter().map(|n| (n.clone(), format!("parts/{n}"))));
+    all.extend(
+        names(files::list(packs.game.join("scripts/parts"))).into_iter().map(|n| (n.clone(), format!("parts/{n}"))),
+    );
     lua.globals().set("_parts", lua.create_function(move |lua, ()| lua.to_value(&all))?)
 }
 /// Bauteile aus der Tabelle für `world:spawn` herausnehmen: Sie dürfen Funktionen enthalten

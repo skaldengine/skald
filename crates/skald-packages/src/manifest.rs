@@ -64,7 +64,8 @@ impl Manifest {
     pub(crate) fn suits(&self) -> Result<()> {
         let (name, have) = (&self.name, self.engine());
         if let Some(w) = self.needs.get("skald") {
-            ensure!(w.takes(have), "the package '{name}' needs skald {w}, this is {have}");
+            let older = self.format >= 2 && w.floor() < have;
+            ensure!(older || w.takes(have), "the package '{name}' needs skald {w}, this is {have}");
         }
         for n in &self.native {
             let there = NATIVE.contains(&n.as_str());
