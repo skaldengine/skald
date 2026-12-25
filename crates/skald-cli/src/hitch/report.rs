@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{engine::measure::r2, session::Session};
 use serde_json::{Value, json};
-use skald_gpu::{Mark, marks_since};
+use skald_gpu::{Hold, Mark, marks_since};
 use std::time::Duration;
 
 pub fn report(s: &Session, log: &Log, k: usize, mid: f32) -> Value {
@@ -27,7 +27,8 @@ pub fn report(s: &Session, log: &Log, k: usize, mid: f32) -> Value {
         "causes": causes(f, before, &marks),
         "gpu": l.name, "driver": l.driver, "output": s.e.size, "scale": r2(f.scale),
         "passes_now_and_usual": passes,
-        "columns": ["at_ms", "ms", "step", "draw", "wait", "gpu"],
+        "low_latency": hold(&f.hold),
+        "columns": ["at_ms", "ms", "step", "draw", "wait", "gpu", "fetch", "overslept", "margin", "queue"],
         "frames": log.frames.iter().map(|x| row(x, f)).collect::<Vec<_>>(),
         "beside": marks.iter().map(|m| beside(m, f)).collect::<Vec<_>>(),
         "replay_frame": f.replay,
@@ -38,8 +39,16 @@ fn after(t: std::time::Instant, f: &Frame) -> f64 {
     let ms = |d: Duration| r2(d.as_secs_f32() * 1000.0);
     if t >= f.at { ms(t - f.at) } else { -ms(f.at - t) }
 }
+pub fn hold(h: &Hold) -> Value {
+    json!({
+        "nap_ms": r2(h.nap), "margin_ms": r2(h.margin), "overslept_ms": r2(h.overslept), "fetch_ms": r2(h.fetch),
+        "queue_ms": r2(h.queue), "ran_dry": h.ran_dry(), "paused": h.paused,
+    })
+}
 fn row(x: &Frame, f: &Frame) -> Value {
-    json!([after(x.at, f), r2(x.real), r2(x.step), r2(x.draw), r2(x.wait), r2(x.gpu)])
+    let h = &x.hold;
+    let own = [x.real, x.step, x.draw, x.wait, x.gpu, h.fetch, h.overslept, h.margin, h.queue].map(r2);
+    std::iter::once(after(x.at, f)).chain(own).collect::<Vec<_>>().into()
 }
 fn beside(m: &Mark, f: &Frame) -> Value {
     let end = after(m.end, f);

@@ -1,5 +1,5 @@
 //! Was jedes Bild in Arbeit für sich hat: Befehlspuffer, Datenring, Zeitmessung und Weggeworfenes.
-use super::{Buffer, Garbage, Gpu, nap};
+use super::{Buffer, Garbage, Gpu};
 use crate::cmd::Lanes;
 use anyhow::Result;
 use ash::vk;
@@ -61,21 +61,6 @@ impl FrameData {
 }
 
 impl Gpu {
-    /// Nach dem Abschicken und vor der nächsten Eingabe: warten, bis das nächste Bild anfangen darf. Hängt das Spiel
-    /// an der Karte, dann so lange, dass es genau rechtzeitig fertig wird, statt vor der Karte Schlange zu stehen.
-    /// `work`: So lange braucht der Prozessor von der Eingabe bis zum Abschicken.
-    pub fn rest(&self, work: Duration) -> Result<()> {
-        let t = Instant::now();
-        if self.turn()?.is_some() {
-            self.margin.fine();
-            let gpu = Duration::from_secs_f32(self.busy_ms() / 1000.0);
-            nap(gpu.saturating_sub(work + self.margin.now()).min(Duration::from_millis(50)));
-        } else {
-            self.margin.late();
-        }
-        self.rested.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
-        Ok(())
-    }
     /// Nach dem Abschicken warten, bis die Karte mit dem Bild davor fertig ist. Gibt an, wann das war: Gerade dann fängt
     /// sie das letzte an. `None`: Sie wartete schon, das Spiel war langsamer als sie.
     pub fn turn(&self) -> Result<Option<Instant>> {

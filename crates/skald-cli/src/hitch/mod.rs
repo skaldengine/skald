@@ -5,7 +5,7 @@ mod cause;
 mod folder;
 pub mod list;
 pub mod log;
-mod report;
+pub mod report;
 
 use crate::session::Session;
 use folder::Job;
