@@ -54,7 +54,9 @@ pub fn check_of(a: &Assets, p: &Package) -> Result<Option<Findings>> {
              {{ {{ \"name\", \"file that names it\" }} }}"
         )
     };
-    Findings::read(found.map_err(clean)?).with_context(shape).map(Some)
+    let found =
+        found.map_err(clean).map_err(|e| if e.to_string().contains(&name) { e } else { e.context(name.clone()) });
+    Findings::read(found?).with_context(shape).map(Some)
 }
 fn only_reads(lua: &Lua) -> R<()> {
     let refuse = |what: &'static str| lua.create_function(move |_, _: Variadic<Value>| bad::<()>(what));

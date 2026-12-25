@@ -99,3 +99,6 @@ pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     );
     Ok(v)
 }
+
+#[cfg(test)]
+mod tests;

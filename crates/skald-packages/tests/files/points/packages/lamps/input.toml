@@ -1,0 +1,9 @@
+[[group]]
+name = "lamps"
+label = { en = "Lamps", de = "Lampen" }
+
+[[action]]
+name = "lamp"
+label = { en = "Switch the lamp", de = "Lampe schalten" }
+group = "lamps"
+keys = ["KeyL"]
