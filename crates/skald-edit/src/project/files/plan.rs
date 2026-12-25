@@ -232,12 +232,10 @@ impl Project {
             }
             if t.shelf.dir == "shaders" {
                 let quoted = [format!("\"{}\"", t.name), format!("\"{}.slang\"", t.name)];
-                let all = skald_core::files::walk(self.game.join("shaders")).into_iter();
-                for f in all.filter(|f| f.extension().is_some_and(|x| x == "slang")) {
-                    let text = std::fs::read_to_string(&f).unwrap_or_default();
+                for f in self.every_file(t.shelf.dir).into_iter().filter(|f| f.ends_with(".slang")) {
+                    let text = std::fs::read_to_string(self.game.join(&f)).unwrap_or_default();
                     if quoted.iter().any(|q| text.contains(q)) {
-                        let name = f.file_name().unwrap_or_default().to_string_lossy();
-                        plan.notes.push(format!("shaders/{name} includes {}, change that line yourself", t.name));
+                        plan.notes.push(format!("{f} includes {}, change that line yourself", t.name));
                     }
                 }
             }

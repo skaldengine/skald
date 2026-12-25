@@ -68,7 +68,7 @@ window
     button "Perspective"
   bar "Find"
     button "Scroll tabs right"
-    button "Library"
+    button "Files"
     button "Close"
     button "Console"
     button "Close"
@@ -77,8 +77,6 @@ window
     button "Sequencer"
     button "Close"
     button "Story"
-    button "Close"
-    button "Files"
     button "Close"
     button "Scripts"
     button "Close"
@@ -89,8 +87,9 @@ window
     button "Tests"
     button "Close"
     button "Profiler"
+    button "Close"
+    button "Shaders"
     button "Close" hidden
-    button "Shaders" hidden
     button "Movement" hidden
     button "Animation" hidden
   panel "Find"

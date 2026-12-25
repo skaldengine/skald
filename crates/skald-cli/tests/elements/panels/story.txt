@@ -1,6 +1,6 @@
 bar "Story"
   button "Scroll tabs right"
-  button "Library"
+  button "Files"
   button "Close"
   button "Console"
   button "Close"
@@ -9,8 +9,6 @@ bar "Story"
   button "Sequencer"
   button "Close"
   button "Story" on
-  button "Close"
-  button "Files"
   button "Close"
   button "Scripts"
   button "Close"
@@ -21,8 +19,9 @@ bar "Story"
   button "Tests"
   button "Close"
   button "Profiler"
+  button "Close"
+  button "Shaders"
   button "Close" hidden
-  button "Shaders" hidden
   button "Movement" hidden
   button "Animation" hidden
 panel "Story"

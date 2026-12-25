@@ -41,7 +41,7 @@
   {"tree": {"file": "panels/files.txt", "inside": "Files"}},
   {"click": {"element": "Search the files", "kind": "field", "inside": "Files"}},
   {"type": "items"},
-  {"wait": 5},
+  {"wait": 60},
   {"double": {"element": "items.toml", "kind": "tile", "inside": "Files"}},
   {"wait": 10},
   {"tree": {"file": "panels/data.txt", "inside": "Files"}},

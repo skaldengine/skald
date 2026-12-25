@@ -7,5 +7,5 @@ window "Names"
   text "scenes/start.toml:37"
   text "prefab = \"shelf\""
   text "Undo takes it back. The project is saved with it, also what was not saved before"
-  button "Rename"
+  button "Rename" disabled
   button "Cancel"

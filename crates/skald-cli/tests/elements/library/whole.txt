@@ -1,6 +1,6 @@
-bar "Library"
+bar "Files"
   button "Scroll tabs right"
-  button "Library" on
+  button "Files" on
   button "Close"
   button "Console"
   button "Close"
@@ -9,8 +9,6 @@ bar "Library"
   button "Sequencer"
   button "Close"
   button "Story"
-  button "Close"
-  button "Files"
   button "Close"
   button "Scripts"
   button "Close"
@@ -21,11 +19,13 @@ bar "Library"
   button "Tests"
   button "Close"
   button "Profiler"
+  button "Close"
+  button "Shaders"
   button "Close" hidden
-  button "Shaders" hidden
   button "Movement" hidden
   button "Animation" hidden
-panel "Library"
+panel "Files"
+  section "Kinds" open
   row "Everything" = "148" on
   row "Models" = "2"
   row "Sprites" = "0"
@@ -36,7 +36,9 @@ panel "Library"
   row "Effects" = "140"
   row "Sounds" = "0"
   row "Skies" = "0"
-  field "Search the library" = ""
+  section "Folders" open hidden
+  field "Search the files" = ""
+  button "Make something new"
   slider "Size of the pictures" = "104"
   tile "cube"
   tile "plain"
