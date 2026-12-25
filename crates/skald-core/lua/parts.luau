@@ -1,10 +1,6 @@
 -- Bauteile an Dingen: `parts.door = { … }` in einer Szene, oder parts.add(e, "door", { … }) im Skript.
 -- Ein Bauteil steht in skald/parts/<name>, in scripts/parts/<name>.luau des Spiels oder in parts/ eines Pakets.
 local P = {}
-local BUILT_IN = {
-    "door", "switch", "use", "trigger", "pickup", "health", "hurt", "checkpoint", "spawn", "mover", "spin", "bounce",
-    "mind", "clip", "offer",
-}
 local kinds, by = {}, {} -- Art nach Name; Ding → Name → Bauteil
 local order, drawn = {}, {} -- was tick und was draw hat, in der Reihenfolge, in der es kam
 local signals, begun = {}, false
@@ -26,15 +22,8 @@ local function names(t)
     return table.concat(l, ", ")
 end
 function P.kinds()
-    local l = {}
-    for _, n in BUILT_IN do
-        l[n] = true
-    end
-    for n in _parts() do
-        l[n] = true
-    end
     local out = {}
-    for n in l do
+    for n in _parts() do
         table.insert(out, n)
     end
     table.sort(out)
@@ -42,12 +31,12 @@ function P.kinds()
 end
 local function kind(name, where)
     if kinds[name] then return kinds[name] end
-    local own = _parts()[name]
-    if not own and not table.find(BUILT_IN, name) then
+    local from = _parts()[name]
+    if not from then
         error(`{where}: there is no part '{name}'. There are: {table.concat(P.kinds(), ", ")}`, 0)
     end
-    local k = require(own or "skald/parts/" .. name)
-    if type(k) ~= "table" then error(`{own}.luau has to return a table, see building-blocks.md`, 0) end
+    local k = require(from)
+    if type(k) ~= "table" then error(`{from}.luau has to return a table, see building-blocks.md`, 0) end
     k.name, k.keys = name, k.keys or {}
     k.__index = k
     kinds[name] = k
