@@ -124,6 +124,41 @@ fn going_back_restores_the_tree() {
     assert_eq!((look(&w), w.tree.parent(ids[2])), (last, Some(ids[0])));
 }
 #[test]
+fn what_a_script_made_below_a_parent_hangs_there_again_after_going_back() {
+    let (mut w, ids) = chain(2);
+    let step = |w: &mut World| {
+        w.begin(Input { dt: 1.0 / 60.0, ..Default::default() });
+        w.step();
+    };
+    step(&mut w);
+    w.begin_round();
+    let start = w.keep();
+    let make = |w: &mut World| {
+        let [leaf, twig] = [0, 1].map(|_| w.spawn(&EntityDesc::default()).unwrap());
+        w.hang_below(leaf, Some(twig), Place::at(Vec3::X), AttachTo::Root).unwrap();
+        w.hang_below(twig, Some(ids[1]), Place::at(Vec3::Z), AttachTo::Root).unwrap();
+        step(w);
+        (leaf, twig)
+    };
+    let look = |w: &World| -> Vec<_> { w.entities.iter().map(|e| (e.id, e.world_place(), e.bond)).collect() };
+    let (leaf, twig) = make(&mut w);
+    let (made, then) = (w.keep(), look(&w));
+    assert_eq!(w.get(leaf).unwrap().pos, Vec3::new(1.0, 1.0, 1.0));
+    w.remove(twig);
+    w.get_mut(ids[0]).unwrap().pos += Vec3::X;
+    step(&mut w);
+    assert!(w.get(leaf).is_none());
+    w.go_back(&made);
+    assert_eq!((look(&w), w.tree.parent(leaf), w.tree.parent(twig)), (then.clone(), Some(twig), Some(ids[1])));
+    w.get_mut(ids[0]).unwrap().pos += Vec3::X;
+    step(&mut w);
+    assert_eq!(w.get(leaf).unwrap().pos, Vec3::new(2.0, 1.0, 1.0));
+    w.go_back(&start);
+    assert_eq!((w.entities.len(), w.tree.children(ids[1]).len()), (2, 0));
+    assert_eq!(make(&mut w), (leaf, twig));
+    assert_eq!(look(&w), then);
+}
+#[test]
 fn a_parent_without_size_leaves_no_broken_numbers_and_grows_back_with_its_children() {
     let (mut w, ids) = chain(3);
     let late = w.add("", "");
