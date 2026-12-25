@@ -84,3 +84,35 @@ jobs:
       - name: Shader
         run: scripts/check_shaders.sh
       # Gepackt und ausprobiert wird die Engine für Linux in linux.yml
+
+  release:
+    if: startsWith(github.ref, 'refs/heads/full-')
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
+      - name: slangc
+        shell: powershell
+        run: scripts/setup.ps1
+      - name: Pack the engine as it is handed out
+        run: python scripts/pack_engine.py "$RUNNER_TEMP/engine" --zip
+      - name: Make, check and play a game with the packed engine outside of the repository
+        run: python scripts/try_engine.py "$RUNNER_TEMP"/engine/skald-*.zip --no-gpu
+      - name: Checksum
+        run: |
+          mkdir out
+          mv "$RUNNER_TEMP"/engine/skald-*.zip out/
+          cd out
+          sha256sum -b skald-*.zip | tee SHA256SUMS
+          unzip -p skald-*.zip '*/COMMIT.txt'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: out/*
+          if-no-files-found: error
+          compression-level: 0
