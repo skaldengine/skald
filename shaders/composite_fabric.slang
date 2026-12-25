@@ -2,7 +2,7 @@
 // Flaum darauf leuchtet am Rand. Schein des Flaums nach Estevez und Kulla, Production Friendly Microfacet Sheen BRDF
 // (Imageworks 2017), Abschattung nach Ashikhmin und Premoze.
 #pragma once
-#include "composite_surface.slang"
+#include "surface_light.slang"
 #include "fabric_types.slang"
 
 /// Glanz auf langen, glatten Fäden längs t: Quer dazu ist jeder rund und streut weit, längs bleibt er schmal. at, ab:
@@ -13,15 +13,15 @@ float d_threads(float3 n, float3 h, float3 t, float at, float ab) {
 }
 
 /// sheen: Farbe und Stärke des Flaums, siehe fabric_done()
-float3 fabric(Frame* f, Pixel s, float3 sheen) {
+float3 fabric(Scene f, Pixel s, float3 sheen) {
     float soft = saturate((s.special - K_FABRIC) / (K_FABRIC_SOFT - K_FABRIC));
-    float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f->sun_dir);
+    float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f.sun_dir);
     // Was der Flaum fängt, kommt unten nicht mehr an
     float rim = pow(saturate(1 - nv), lerp(5, 3.5, soft)); // nv kann gerundet knapp über 1 liegen
     // Atlas: Was in den Faden dringt und wieder herauskommt, trägt seine Farbe. Dafür streut er weniger
     // Schwarze Wolle wird am Feuer nicht braun und unter blauem Himmel nicht blau, nur heller
     bool neutral = s.sss > .998, satin = s.sss > 0 && !neutral;
-    float3 light = f->sun_color;
+    float3 light = f.sun_color;
     if (neutral) s.diff = lum(s.diff), s.spec = lum(s.spec), light = lum(light);
     float3 below = (1 - sheen * rim * .6) * (satin ? .8 : 1);
     float3 c = s.albedo * s.diff * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)) * below;
@@ -36,7 +36,7 @@ float3 fabric(Frame* f, Pixel s, float3 sheen) {
     // Flacher als Lambert, im Mittel über alle Richtungen gleich hell
     float e = 1 - .45 * soft;
     c += s.albedo * (1 - s.metal) * sun * pow(nl, e) * (e + 1) * .5 / PI * below;
-    float3 h = normalize(s.v + f->sun_dir);
+    float3 h = normalize(s.v + f.sun_dir);
     float nh = saturate(dot(s.n, h)), r = lerp(7, 4.5, soft);
     float fluff = (2 + r) * pow(max(1 - nh * nh, 1e-4), r * .5) / (2 * PI) / (4 * (nl + nv - nl * nv));
     c += sun * nl * sheen * fluff;

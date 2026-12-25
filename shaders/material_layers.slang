@@ -11,9 +11,9 @@ static float AWAY = 0;
 /// Texturen einer Lage lesen. dx, dy: Zuwachs je Bildpunkt
 Surf fetch(Layer l, float2 uv, float2 dx, float2 dy) {
     Surf s;
-    float4 b = T2[NonUniformResourceIndex(l.base)].SampleGrad(S_ANISO, uv, dx, dy);
-    float2 e = T2[NonUniformResourceIndex(l.norm)].SampleGrad(S_ANISO, uv, dx, dy).xy * 2 - 1;
-    float4 o = T2[NonUniformResourceIndex(l.orm)].SampleGrad(S_ANISO, uv, dx, dy);
+    float4 b = image(l.base).SampleGrad(S_ANISO, uv, dx, dy);
+    float2 e = image(l.norm).SampleGrad(S_ANISO, uv, dx, dy).xy * 2 - 1;
+    float4 o = image(l.orm).SampleGrad(S_ANISO, uv, dx, dy);
     s.base = b.rgb * l.tint.rgb;
     s.height = b.a;
     if (l.bump_far > 0) e *= smoothstep(l.bump_far, l.bump_far * .25, AWAY);
@@ -36,7 +36,7 @@ float2 parallax(Layer l, float2 uv, float2 dx, float2 dy, float3 v, float dist) 
     float last = 1;
     float lod = max(0, .5 * log2(max(dot(dx, dx), dot(dy, dy)) * sq(tex_size(l.base))));
     for (int i = 0; i < n; i++) {
-        float t = T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, p, lod).a;
+        float t = image(l.base).SampleLevel(S_REPEAT, p, lod).a;
         if (t >= h) {
             float w = (t - h) / max((t - h) + (h + dh - last), 1e-4);
             return p - step * w;
@@ -146,8 +146,8 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         r = mul(F, r);
     }
     uint deep = 0;
-    if (RICH && l.pom > 0 && w.dist < 14 && w.i->skinned == nullptr) {
-        float3 e = w.view.x * w.i->m0.xyz + w.view.y * w.i->m1.xyz + w.view.z * w.i->m2.xyz;
+    if (RICH && l.pom > 0 && w.dist < 14 && !given(w.i.skinned)) {
+        float3 e = w.view.x * w.i.m0.xyz + w.view.y * w.i.m1.xyz + w.view.z * w.i.m2.xyz;
         if (grain) e = mul(F, e);
         SIGHT = float4(normalize(e), w.dist);
         deep = P_DEEP;
@@ -175,13 +175,13 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         s.n = mul(s.n, F);
         r = mul(r, F);
     }
-    if (w.i->skinned != nullptr) {
+    if (given(w.i.skinned)) {
         // Aus dem Ruhezustand in die Haltung drehen
         float3 rt = normalize(v.rest_t - r * dot(r, v.rest_t)), rb = cross(r, rt);
         float s3 = v.tangent.w;
         s.n = normalize(w.t * dot(s.n, rt) + w.b * s3 * dot(s.n, rb) + w.n * dot(s.n, r));
     } else
-        s.n = normalize(float3(dot(w.i->m0.xyz, s.n), dot(w.i->m1.xyz, s.n), dot(w.i->m2.xyz, s.n)));
+        s.n = normalize(float3(dot(w.i.m0.xyz, s.n), dot(w.i.m1.xyz, s.n), dot(w.i.m2.xyz, s.n)));
     return s;
 }
 
@@ -207,7 +207,7 @@ bool peeks(float ha, float t, float sharp) { return !SPARE_HIDDEN || height_blen
 
 /// Zweite, feine Struktur über einer gescannten Fläche. Farbe relativ zum Mittel der Textur: Der Scan behält seinen Ton
 void detail(inout Surf s, Layer l, float3 p, float3 n, float3 dx, float3 dy, float dist, float turn) {
-    float3 mean = max(T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, float2(.5), 12).rgb * l.tint.rgb, .01);
+    float3 mean = max(image(l.base).SampleLevel(S_REPEAT, float2(.5), 12).rgb * l.tint.rgb, .01);
     float3 add = 0;
     float k = smoothstep(38, 14, dist) * .85;
     if (k > .01) {

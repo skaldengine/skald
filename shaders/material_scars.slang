@@ -15,7 +15,7 @@ float strokes(float2 q, float seed, float much, float px) {
     return lerp(max(a, b * .8), .28 * much, far);
 }
 void scars(inout Work w, VOut v) {
-    uint s = w.i->scars;
+    uint s = w.i.scars;
     float4 side = float4(s & 63, (s >> 6) & 63, (s >> 12) & 63, (s >> 18) & 63) / 63;
     float3 p = v.local, n = normalize(v.rest);
     float px = length(w.lx) + length(w.ly);
@@ -42,7 +42,7 @@ void scars(inout Work w, VOut v) {
         float3 g = float3(vnoise(b + float3(e, 0, 0)), vnoise(b + float3(0, e, 0)), vnoise(b + float3(0, 0, e))) - d0;
         g = g / e * .20 * spot * much;
         g -= n * dot(g, n);
-        g = float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g));
-        w.s.n = normalize(w.s.n - g / max(w.i->scale, 1e-3));
+        g = float3(dot(w.i.m0.xyz, g), dot(w.i.m1.xyz, g), dot(w.i.m2.xyz, g));
+        w.s.n = normalize(w.s.n - g / max(w.i.scale, 1e-3));
     }
 }

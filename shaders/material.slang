@@ -1,7 +1,7 @@
 // Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
 #pragma once
 #include "decals.slang"
-#include "geometry_lists.slang"
+#include "geometry_shared.slang"
 #include "material_contact.slang"
 #include "material_crown.slang"
 #include "material_dirt.slang"
@@ -51,16 +51,16 @@ void object(inout Work w, VOut v) {
 #endif
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
-    if (w.i->scars != 0) scars(w, v);
+    if (w.i.scars != 0) scars(w, v);
     if (w.m.moss > 0 && w.dist < 160)
-        grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12,
+        grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i.snow > .05 ? .75 : .12,
             smoothstep(160, 110, w.dist));
     w.s.ao *= v.color.r;
     w.s.base *=
-        lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i->tint.rgb, w.i->tint.a) * varied(w);
+        lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i.tint.rgb, w.i.tint.a) * varied(w);
     if ((w.m.flags & M_RUNES) != 0) runes(w, v);
     if ((w.m.flags & M_EMBER) != 0) ember(w, v);
-    w.emissive += w.m.emissive * w.i->glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
+    w.emissive += w.m.emissive * w.i.glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
     snow_cover(w, v, schroff);
     if ((w.m.flags & M_GEM) != 0) gem(w, v);
 }
@@ -94,16 +94,16 @@ void stand(inout Work w, inout VOut v, bool soil) {
 
 /// Ein Bildpunkt, von der Fläche bis zu den Bildern für das Licht
 GOut shade(VOut v) {
-    Frame* f = pc.f;
+    Scene f = view(pc.f);
     Work w;
     w.f = f;
     spare(f);
-    v.place = v.world - f->origin;
-    w.i = f->instances + v.ids.x;
-    w.m = f->materials[v.ids.y];
+    v.place = v.world - f.origin;
+    w.i = view(f.instances, v.ids.x);
+    w.m = f.materials[v.ids.y];
     float3 ng = v.geo;
     w.n = normalize(v.normal);
-    w.view = f->cam - v.world;
+    w.view = f.cam - v.world;
     w.dist = length(w.view);
     if (w.m.relief > 0) {
         // Wo das Relief echt ist, braucht es keine Täuschung
@@ -118,7 +118,7 @@ GOut shade(VOut v) {
     if ((w.m.flags & M_TWO_SIDED) != 0 && !fur && dot(w.n, v.geo) < 0) w.n = -w.n;
     // Haare leuchten wie die Haut, auf der sie liegen
     if (fur) ng = w.n;
-    w.bias = exp2(f->mip_bias);
+    w.bias = exp2(f.mip_bias);
     AWAY = w.dist;
     DITHER = blue2(f, uint2(v.pixel), 5).x;
     w.wx = v.dwx * w.bias;
@@ -137,22 +137,22 @@ GOut shade(VOut v) {
     w.geo = ng;
     bool soil = (w.m.flags & M_TERRAIN) != 0;
     if (soil) {
-    } else if ((w.i->flags & I_WIND) != 0 && w.dist > 20 + 5 * DITHER
+    } else if ((w.i.flags & I_WIND) != 0 && w.dist > 20 + 5 * DITHER
         && (w.m.flags & (M_UV_A | M_LAYER_B | M_OWN)) == 0)
         foliage_far(w, v); // Der Wechsel ist gestreut, sonst liefe er als Kante durch jeden Busch
     else if ((w.m.flags & M_BODY) != 0)
         body(w, v);
     else
         object(w, v);
-    if ((w.i->flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
-    if (w.i->dirt != 0) dirty(w, v);
+    if ((w.i.flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
+    if (w.i.dirt != 0) dirty(w, v);
     stand(w, v, soil);
 #ifdef OWN
     if (soil) own_shade<Whose.GROUND>(w, v);
 #endif
-    if (STUCK && (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0)) decals(w, v);
-    if (w.i->wet.x >= 1) wet_body(w, v);
-    if (f->water_map != NONE) wet_shore(w, v);
+    if (STUCK && (f.decals_n != 0 || (w.i.flags >> 16 & 31) != 0)) decals(w, v);
+    if (w.i.wet.x >= 1) wet_body(w, v);
+    if (f.water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);
     if (RICH) {
@@ -173,14 +173,14 @@ GOut shade(VOut v) {
     if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
 
     GOut o;
-    o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
+    o.albedo = float4(f.debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
     // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .36 Scheibe, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
-    float2 ndc = v.pixel * f->res_inv * 2 - 1;
-    float4 pc0 = mul(f->vp_prev, float4(v.world + v.shift, 1));
-    o.motion = (pc0.xy / pc0.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
+    float2 ndc = v.pixel * f.res_inv * 2 - 1;
+    float4 pc0 = mul(f.vp_prev, float4(v.world + v.shift, 1));
+    o.motion = (pc0.xy / pc0.w - (ndc - f.jitter * 2 * f.res_inv)) * .5;
     o.emissive = float4(fur ? normalize(way) * .5 + .5 : w.emissive, 0);
     return o;
 }

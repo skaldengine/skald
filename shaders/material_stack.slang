@@ -23,21 +23,21 @@ struct StackLayer {
 float term_value(uint b, float size, Work w, VOut v, float height) {
     if (b == 4) {
         float foot = max(length(w.lx), length(w.ly)) * size;
-        return fbm_seen(v.local * size + w.i->variation * 37, 4, foot) / .94;
+        return fbm_seen(v.local * size + w.i.variation * 37, 4, foot) / .94;
     }
-    float x = w.i->variation;
+    float x = w.i.variation;
     if (b == 0) x = height;
     if (b == 1) x = lerp(w.n.y, w.s.n.y, .5);
     if (b == 2) x = 1 - v.color.r * w.s.ao;
-    if (b == 3) x = saturate(v.bend / w.i->scale * .02 / size);
+    if (b == 3) x = saturate(v.bend / w.i.scale * .02 / size);
     if (b == 7) x = v.color.b;
     if (b == 5) x = v.color.r;
     if (b == 6) x = v.color.g;
     if (b == 8) x = v.color.a;
     if (b == 9) x = w.s.mask;
     if (b == 10) x = w.s.height;
-    if (b == 11) x = max(w.f->air->wet, frac(w.i->wet.x));
-    if (b == 12) x = max(w.i->snow, saturate(w.f->air->snow_depth * 20));
+    if (b == 11) x = max(view(w.f.air).wet, frac(w.i.wet.x));
+    if (b == 12) x = max(w.i.snow, saturate(view(w.f.air).snow_depth * 20));
     return x;
 }
 /// Wie sehr eine Bedingung zutrifft
@@ -45,14 +45,14 @@ float term(Term t, Work w, VOut v, float height) {
     return saturate((term_value(t.by, t.size, w, v, height) - t.from) * t.scale);
 }
 void stack(inout Work w, VOut v) {
-    float height = v.local.y * length(float3(w.i->m0.y, w.i->m1.y, w.i->m2.y));
-    if (w.f->contact != nullptr && w.i->skinned == nullptr) {
+    float height = v.local.y * length(float3(w.i.m0.y, w.i.m1.y, w.i.m2.y));
+    if (given(w.f.contact) && !given(w.i.skinned)) {
         float2 h = contact_height(w.f, v.world.xz);
-        float k = contact_share(w.f, v.world.xz, w.f->contact->size.y);
+        float k = contact_share(w.f, v.world.xz, view(w.f.contact).size.y);
         if (h.x > NO_GROUND) height = lerp(height, v.world.y - h.x, k);
     }
     for (uint i = 0; i < w.m.stack_n; i++) {
-        StackLayer o = *(StackLayer*)(uint64_t(w.f->materials) + (w.m.stack + i) * sizeof(Material));
+        StackLayer o = row_as<StackLayer, Material>(w.f.materials, w.m.stack + i);
         float k = 1;
         if (o.terms > 0) k = term(o.t0, w, v, height);
         if (o.terms > 1) k *= term(o.t1, w, v, height);

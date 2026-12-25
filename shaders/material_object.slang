@@ -19,7 +19,7 @@ void object_base(inout Work w, VOut v) {
     }
     if (w.m.c.tile > 0 && w.dist < 38) {
         // Gescannte Flächen werden aus der Nähe unscharf: darüber liegt dann eine zweite, feine Struktur
-        if (w.i->skinned != nullptr)
+        if (given(w.i.skinned))
             detail(w.s, w.m.c, v.local, normalize(v.rest), w.lx, w.ly, w.dist, 0);
         else
             detail(w.s, w.m.c, v.place, w.n, w.wx, w.wy, w.dist, 1);

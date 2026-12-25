@@ -3,11 +3,11 @@
 #include "material_layers.slang"
 
 /// Moospolster aus der mitgelieferten Textur, von weitem durch Polster und Flecken gegliedert
-Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, float mid) {
+Surf moss_at(Scene f, float3 p, float3 n, float3 dx, float3 dy, float dist, float mid) {
     Layer l;
-    l.base = f->moss_base;
-    l.norm = f->moss_norm;
-    l.orm = f->moss_orm;
+    l.base = f.moss_base;
+    l.norm = f.moss_norm;
+    l.orm = f.moss_orm;
     // Überall dieselbe Größe. Gegen die Wiederholung hilft `hex`: Weit weg ein gröberes Muster machte aus Blättchen
     // Brocken
     l.tile = 1.9;
@@ -39,7 +39,7 @@ Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, flo
 
 /// Moos sitzt in Fugen und auf Absätzen, Flechten als Krusten auf offenen Flächen. seen: wie viel davon zu sehen ist.
 /// Wo der Aufrufer es enden lässt, soll es vorher verblassen
-void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist,
+void grow(Scene f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist,
     float braun, float seen) {
     float foot = max(length(dx), length(dy));
     float big = fbm_seen(p * .55 + 3, 3, foot * .55), mid = fbm_seen(p * 5.5 + 9, 3, foot * 5.5);

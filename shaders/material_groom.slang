@@ -8,7 +8,7 @@
 #include "noise.slang"
 
 /// Zwischen so vielen Bildpunkten Länge kommen die Haare. Gegenstück: `SHOWS` in frame/hair/plan.rs
-float groom_shows(Frame* f, float long_px) { return smoothstep(2, 6, long_px) * f->hair; }
+float groom_shows(Scene f, float long_px) { return smoothstep(2, 6, long_px) * f.hair; }
 
 /// Die Kugeln stehen in der Zeile, die sonst Glas beschreibt: Was Haare hat, ist keines
 float grows_at(Glass g, float3 p) {
@@ -30,7 +30,7 @@ bool groom_of(inout Work w, VOut v, inout float3 way) {
     grows *= grows_at(w.m.glass, v.local);
     // Wie groß die Figur ist, verrät der Zuwachs je Bildpunkt in der Welt und im Modell
     float size = length(v.dwx) / max(length(v.dlx), 1e-9);
-    float focal = length(float3(w.f->vp_clean[1].xyz)) * w.f->res.y * .5;
+    float focal = length(float3(w.f.vp_clean[1].xyz)) * w.f.res.y * .5;
     float there = groom_shows(w.f, g.metal * grows * size * focal / max(w.dist, .01));
     // Zwischen Haaren kommt wenig Licht an
     if ((w.m.flags & M_BODY) != 0) {

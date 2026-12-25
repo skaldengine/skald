@@ -18,17 +18,17 @@ void folds(inout Work w, VOut v) {
     // Auch Flecken und Saum verblassen, bevor sie niemand mehr rechnet
     float seen = smoothstep(26, 20, w.dist), str = w.m.folds * .55 * smoothstep(26, 12, w.dist), dye = seen;
     float3 rn = normalize(v.rest);
-    if (w.i->skinned == nullptr) {
+    if (!given(w.i.skinned)) {
         // Was auf einem Tisch liegt, wirft keine Falten. Und an Vorhang und Decke sind Falten Form, keine Flecken
         str *= smoothstep(.90, .50, abs(rn.y));
         dye *= .25;
     }
     g -= rn * dot(g, rn);
-    if (w.i->skinned != nullptr) {
+    if (given(w.i.skinned)) {
         float3 rt = normalize(v.rest_t - rn * dot(rn, v.rest_t)), rb = cross(rn, rt);
         g = w.t * dot(g, rt) + w.b * v.tangent.w * dot(g, rb);
     } else
-        g = float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g));
+        g = float3(dot(w.i.m0.xyz, g), dot(w.i.m1.xyz, g), dot(w.i.m2.xyz, g));
     // Knittern neigt Stoff höchstens um gut 30 Grad. Steiler stünden die Grate quer zum Blick, und ihr Rand leuchtete
     // wie nasses Plastik
     g *= str;
@@ -38,7 +38,7 @@ void folds(inout Work w, VOut v) {
     // Verblichen, geflickt, unten nass und schmutzig
     float fl = fbm_seen(v.local * 3.1 + 40, 4, foot_of(w.lx, w.ly) * 3.1);
     w.s.base *= lerp(float3(1), lerp(float3(.70, .68, .66), float3(1.16, 1.14, 1.10), fl), dye);
-    if (w.i->skinned != nullptr) {
+    if (given(w.i.skinned)) {
         float hem = smoothstep(.62, .12, v.local.y + (fl - .5) * .5) * seen;
         w.s.base = lerp(w.s.base, w.s.base * float3(.38, .34, .30), hem * .8);
         w.s.rough = lerp(w.s.rough, .55, hem * .5);
@@ -51,7 +51,7 @@ void wear(inout Work w, VOut v) {
     float w1 = fbm_seen(v.local * 1.9 + 11, 4, foot * 1.9), w2 = fbm_seen(v.local * 8.5 + 3, 3, foot * 8.5);
     float dirt = saturate((1 - v.color.r) * 1.7 + (w1 - .54) * 1.7) * w.m.wear;
     // Kanten nach der Krümmung des Netzes, mit Lücken: Gerieben wird, wo man hinkommt
-    float bend = saturate(v.bend / w.i->scale * .016 - .25) * smoothstep(.40, .62, w1 + (w2 - .5) * .6);
+    float bend = saturate(v.bend / w.i.scale * .016 - .25) * smoothstep(.40, .62, w1 + (w2 - .5) * .6);
     float edge = saturate(max((v.color.b - .66) * 2.6 + (w2 - .5) * .5, bend)) * w.m.wear;
     // Wasser läuft nur an Wänden
     float run = smoothstep(.5, .2, abs(w.n.y)) * w.m.wear;

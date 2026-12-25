@@ -2,11 +2,11 @@
 // trifft den Grundlack: Dessen weicher Schein kommt mit dem Streulicht (rt_parts.slang), die Sonne rechnet
 // diese Datei. Flocken sind kleine Spiegel mit eigener Neigung.
 #pragma once
-#include "composite_surface.slang"
+#include "surface_light.slang"
 
 /// e: Normale der Flocke, oktaedrisch in x und y, und wie deutlich sie sich abhebt, siehe paint_done()
-float3 paint(Frame* f, Pixel s, float3 e) {
-    float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f->sun_dir);
+float3 paint(Scene f, Pixel s, float3 e) {
+    float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f.sun_dir);
     float3 fn = oct_dec(e.xy * 2 - 1);
     float base_a = max(s.sss * s.sss, .02), coat_a = max(s.rough * s.rough, .010);
     // Der Klarlack nimmt beim Hinein und beim Hinaus etwas weg
@@ -18,8 +18,8 @@ float3 paint(Frame* f, Pixel s, float3 e) {
     float so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
     c += s.spec * env_brdf(float3(.04), s.rough, nv) * so;
     if (nl <= 0) return c;
-    float3 sun = f->sun_color * s.sun * nl * saturate(nl * 1.35 + 2.1 * s.ao * s.ao - 1);
-    float3 h = normalize(s.v + f->sun_dir);
+    float3 sun = f.sun_color * s.sun * nl * saturate(nl * 1.35 + 2.1 * s.ao * s.ao - 1);
+    float3 h = normalize(s.v + f.sun_dir);
     float nh = saturate(dot(s.n, h));
     float soft = d_ggx(nh, base_a), glint = min(d_ggx(saturate(dot(fn, h)), .07), 40);
     float metal = lerp(soft, glint, e.z) * v_smith(nv, nl, base_a);

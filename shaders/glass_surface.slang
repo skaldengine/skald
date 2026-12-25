@@ -1,6 +1,6 @@
 // Eine durchsichtige Fläche, so genau wie der Blick sie sieht: Normale mit Relief, Schmutz, Kratzer, Blei.
 #pragma once
-#include "decals.slang"
+#include "decals_flat.slang"
 #include "glass_light.slang"
 #include "glass_rain.slang"
 #include "glass_types.slang"

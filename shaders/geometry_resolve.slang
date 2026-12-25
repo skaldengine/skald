@@ -1,6 +1,7 @@
 // Je Bildpunkt genau einmal das Material ausrechnen, aus der Nummer des Dreiecks.
 #pragma once
 #include "geometry_corner.slang"
+#include "geometry_lists.slang"
 #include "material.slang"
 #include "relief.slang"
 #include "view.slang"

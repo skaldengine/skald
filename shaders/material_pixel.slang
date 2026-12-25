@@ -13,7 +13,7 @@ static bool STUCK = true;
 static bool SPARE_HIDDEN = false; // T_MATERIALS_HIDDEN
 static bool SPARE_SIDE = false; // T_MATERIALS_SIDE
 static bool SPARE_DRY = false; // T_MATERIALS_DRY
-void spare(Frame* f) {
+void spare(Scene f) {
     SPARE_HIDDEN = saves(f, T_MATERIALS_HIDDEN);
     SPARE_SIDE = saves(f, T_MATERIALS_SIDE);
     SPARE_DRY = saves(f, T_MATERIALS_DRY);
@@ -28,8 +28,8 @@ struct Surf {
 
 /// Arbeitsstand, den die Schritte eines Materials weiterreichen
 struct Work {
-    Frame* f;
-    Instance* i;
+    Scene f;
+    InstanceView i;
     Material m;
     float3 n, t, b; // Fläche: Normale und Tangenten
     float3 view; // zur Kamera
@@ -54,9 +54,9 @@ struct GOut {
 };
 
 /// Bis hierhin lohnt ein Relief dieser Höhe: Dann ist es im Bild noch zwei Pixel hoch
-float relief_end(Frame* f, float height) { return min(height * f->lod_px * .5, 45); }
+float relief_end(Scene f, float height) { return min(height * f.lod_px * .5, 45); }
 /// 1 = volles Relief, 0 = flach
-float relief_fade(Frame* f, float height, float dist) {
+float relief_fade(Scene f, float height, float dist) {
     float end = relief_end(f, height);
     return smoothstep(end, end * .55, dist);
 }

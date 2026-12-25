@@ -61,7 +61,10 @@ void composite(uint3 id: SV_DispatchThreadID) {
         else if (is_fabric(s.special))
             c = fabric(f, s, e);
         else
-            c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
+            c = (s.special > .01 && s.special < .08
+                        ? flesh(f, s, oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1), px)
+                        : surface(f, s))
+                + e;
 #ifdef OWN_LIGHT
         c = own_lit(f, s, e, c, px, t);
 #endif

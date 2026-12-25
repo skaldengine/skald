@@ -1,0 +1,58 @@
+#pragma once
+#include "decals.slang"
+
+/// Vereinfacht für Treffer von Strahlen und für Glas
+struct Flat {
+    float3 base, glow;
+    float rough, metal;
+    float cover;
+};
+void press(inout Flat s, Dab o, Decal d) {
+    s.base = lerp(s.base, o.s.base, o.a * d.color) * lerp(1, .5, o.a * d.wet);
+    s.rough = lerp(lerp(s.rough, o.s.rough, o.a * d.rough), .1, o.a * d.wet);
+    s.metal = lerp(s.metal, o.s.metal, o.a * d.metal);
+    s.glow = s.glow * (1 - o.a * d.color) + o.glow * o.a;
+    s.cover = lerp(s.cover, 1, o.a * d.color);
+}
+#ifdef OWN_DECALS
+/// Dasselbe wie in `stick`, so genau, wie es ein Strahl braucht. i: das Ding, an dem er haftet, oder null
+void under_ray(Scene f, Instance* i, Decal d, float3 p, float3 n, float px) {
+    if (d.own == 0) return;
+    float3 x = normalize(d.m0.xyz), y = normalize(d.m1.xyz), t, b;
+    if (i != nullptr) {
+        x = normalize(float3(dot(i.m0.xyz, x), dot(i.m1.xyz, x), dot(i.m2.xyz, x)));
+        y = normalize(float3(dot(i.m0.xyz, y), dot(i.m1.xyz, y), dot(i.m2.xyz, y)));
+    }
+    basis(n, t, b);
+    float3 eye = f.cam - p;
+    float dist = max(length(eye), 1e-4);
+    Under u = { p, n, eye / dist, x, y, t * px, b * px, dist, true };
+    UNDER = u;
+}
+#endif
+/// p, n: Welt, lp, ln: im Modell. px: Breite eines Bildpunkts an der Stelle
+void decals_flat(Scene f, Instance* i, float3 p, float3 n, float3 lp, float3 ln, float px, inout Flat s) {
+    Dab o;
+    float3 t, b;
+    uint own = i.flags >> 16 & 31;
+    if (own > 0) {
+        basis(ln, t, b);
+        float k = px / max(i.scale, 1e-4);
+        for (uint j = 0; j < own; j++) {
+#ifdef OWN_DECALS
+            under_ray(f, i, i.decals[j], p, n, px);
+#endif
+            if (dab(f, i.decals[j], lp, ln, t * k, b * k, o)) press(s, o, i.decals[j]);
+        }
+    }
+    if (f.decals_n == 0 || given(i.skinned)) return;
+    uint id[STACK], c = decals_at(f, p, id);
+    if (c == 0) return;
+    basis(n, t, b);
+    for (uint j = 0; j < c; j++) {
+#ifdef OWN_DECALS
+        under_ray(f, nullptr, f.decals[id[j]], p, n, px);
+#endif
+        if (dab(f, f.decals[id[j]], p, n, t * px, b * px, o)) press(s, o, f.decals[id[j]]);
+    }
+}

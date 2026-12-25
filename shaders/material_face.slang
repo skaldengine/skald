@@ -10,9 +10,9 @@ Surf fetch_uv(Layer l, VOut v, Work w) { return fetch(l, v.uv * l.tile, w.ux * l
 
 /// Falten, die nur unter Spannung entstehen. b und c: base = Masken von je vier Gruppen, norm und orm = die Falten.
 /// Liefert, wo sie liegen (x), wo Tränen laufen (y) und wo es rot wird (z)
-float3 fold_maps(inout Surf s, Work w, VOut v, Face* fc) {
+float3 fold_maps(inout Surf s, Work w, VOut v, View<Face> fc) {
     float r = smoothstep(.508, .492, v.uv.x); // Die linke Seite des Gesichts liegt rechts in der Textur
-    float4 a = fc->folds[0], b = fc->folds[1], c = fc->folds[2], d = fc->folds[3];
+    float4 a = fc.folds[0], b = fc.folds[1], c = fc.folds[2], d = fc.folds[3];
     float4 g0 = lerp(float4(a.xz, b.xz), float4(a.yw, b.yw), r);
     float4 g1 = lerp(float4(c.xz, d.xz), float4(c.yw, d.yw), r);
     Surf p = fetch_uv(w.m.b, v, w), q = fetch_uv(w.m.c, v, w);
@@ -47,7 +47,7 @@ void film(inout Surf s, VOut v, float wet, float dist) {
 
 void skin_kind(inout Work w, VOut v) {
     Surf s = fetch_uv(w.m.a, v, w);
-    Face* fc = w.i->face;
+    View<Face> fc = view(w.i.face);
     float wet = 0;
     if (RICH) {
         Skin k = skin_of(w.m.glass);
@@ -55,24 +55,24 @@ void skin_kind(inout Work w, VOut v) {
         wet = k.sweat;
     }
     float3 where = float3(0, 0, 1);
-    if (fc != nullptr) {
-        wet = max(wet, saturate(fc->wet));
+    if (given(w.i.face)) {
+        wet = max(wet, saturate(fc.wet));
         if ((w.m.flags & M_FOLD_MAPS) != 0) where = fold_maps(s, w, v, fc);
-        float f = fc->flush * where.z;
+        float f = fc.flush * where.z;
         s.base = f > 0 ? lerp(s.base, s.base * float3(1.10, .66, .64), saturate(f))
                        : lerp(s.base, lerp(s.base, float3(lum(s.base)), .5) * float3(1.04, 1.02, 1), saturate(-f));
     }
     if (wet > .01) film(s, v, wet, w.dist);
-    if (fc != nullptr) {
+    if (given(w.i.face)) {
         // Tränenspur: where.y läuft vom Lid (1) bis zum Bart (0)
-        float t = smoothstep(0, .05, where.y - (1 - fc->tears)) * step(.02, where.y);
+        float t = smoothstep(0, .05, where.y - (1 - fc.tears)) * step(.02, where.y);
         s.rough = lerp(s.rough, .05, t);
         s.base *= lerp(1, .93, t);
     }
     w.s = s;
     w.s.n = raised(w, s.n);
     w.s.ao *= v.color.r;
-    w.s.base *= lerp(float3(1), w.i->tint.rgb, w.i->tint.a);
+    w.s.base *= lerp(float3(1), w.i.tint.rgb, w.i.tint.a);
     w.s.metal = saturate(w.m.sss * .5);
     w.sss = (w.m.flags & M_TEETH) != 0 ? 0 : s.mask;
     w.special = K_SKIN * 4;
@@ -89,13 +89,13 @@ void eye_kind(inout Work w, VOut v) {
     float l = length(p), iris = smoothstep(LIMBUS + .15, LIMBUS - .55, l);
     float2 uv = v.uv;
     float3 nd = r;
-    Face* fc = w.i->face;
+    View<Face> fc = view(w.i.face);
     if (iris > 0) {
         float3 view = rt * dot(w.view, w.t) + rb * dot(w.view, w.b) + r * dot(w.view, w.n);
         float h = sqrt(sq(CORNEA) - sq(min(l, LIMBUS))) - sqrt(sq(CORNEA) - sq(LIMBUS)) + .22;
         float3 d = refract(-view, r, 1 / 1.336);
         float2 q = p + d.xy * h / max(d.z, .25);
-        float rq = length(q), g = clamp(fc != nullptr ? fc->pupil : 1, .5, 2) * PUPIL;
+        float rq = length(q), g = clamp(given(w.i.face) ? fc.pupil : 1, .5, 2) * PUPIL;
         float to = rq < g ? rq * PUPIL / g : lerp(PUPIL, LIMBUS, saturate((rq - g) / (LIMBUS - g)));
         q *= to / max(rq, 1e-4);
         uv = lerp(v.uv, .5 + q * float2(1, -1) / EYE_SIZE, iris);
@@ -103,9 +103,9 @@ void eye_kind(inout Work w, VOut v) {
     }
     w.s = fetch(w.m.a, uv, w.ux, w.uy);
     float3 e = w.s.n;
-    if (fc != nullptr) {
+    if (given(w.i.face)) {
         // Verweinte und wütende Augen röten sich
-        float red = saturate(fc->tears * .55 + max(fc->flush, 0) * .25) * (1 - iris);
+        float red = saturate(fc.tears * .55 + max(fc.flush, 0) * .25) * (1 - iris);
         w.s.base *= lerp(float3(1), float3(1.02, .72, .68), red);
     }
     float3x3 rest = float3x3(w.t, w.b, w.n);
@@ -128,7 +128,7 @@ void hair_kind(inout Work w, VOut v) {
     w.s.n = normalize(w.n + w.t * e * .5);
     w.geo = normalize(w.b + w.t * e * .12);
     w.s.ao *= v.color.r;
-    w.s.base *= lerp(.72, 1.22, v.color.b) * lerp(float3(1), w.i->tint.rgb, w.i->tint.a);
+    w.s.base *= lerp(.72, 1.22, v.color.b) * lerp(float3(1), w.i.tint.rgb, w.i.tint.a);
     w.s.metal = v.color.b;
     w.sss = .5;
     w.special = K_HAIR * 4;
