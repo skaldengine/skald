@@ -9,6 +9,7 @@ mod camera;
 mod car;
 mod character;
 mod chart;
+mod checks;
 mod code;
 mod cover;
 mod decals;
@@ -79,6 +80,7 @@ mod weather;
 mod world;
 
 pub use access::V3;
+pub use checks::{Findings, check_of};
 pub use entity::Ent;
 pub use files::all_std;
 pub use game::Game;
