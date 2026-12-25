@@ -163,11 +163,10 @@ function M.place(w)
 end
 
 function M.update(dt)
-    for i, w in M.list do
-        if not w.e.alive then
-            table.remove(M.list, i)
-            continue
-        end
+    for k = #M.list, 1, -1 do
+        if not M.list[k].e.alive then table.remove(M.list, k) end
+    end
+    for _, w in M.list do
         if w.t then w.t += dt end
         M.place(w)
     end

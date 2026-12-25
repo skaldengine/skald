@@ -156,6 +156,8 @@ fn data(lua: &Lua, n: &str, packs: &Packages, unsaved: &Unsaved, seen: &Read) ->
     let Some(s) = unsaved.text(&rel).map(|s| s.to_string()).or_else(|| code::read(&p).ok()) else {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
-    seen.borrow_mut().push(p);
+    if !seen.borrow().contains(&p) {
+        seen.borrow_mut().push(p);
+    }
     lua.to_value_with(&*code::table(n, &s)?, mlua::serde::SerializeOptions::new().set_array_metatable(false))
 }

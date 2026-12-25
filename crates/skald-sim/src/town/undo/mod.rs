@@ -66,14 +66,24 @@ impl Town {
     }
     pub fn undo(&mut self, s: &mut Stage) -> Result<bool> {
         let Some(st) = self.undo.done.pop_back() else { return Ok(false) };
-        let st = self.apply(s, st, true)?;
-        self.undo.undone.push(st);
+        match self.apply(s, st.clone(), true) {
+            Ok(st) => self.undo.undone.push(st),
+            Err(e) => {
+                self.undo.done.push_back(st);
+                return Err(e);
+            }
+        }
         Ok(true)
     }
     pub fn redo(&mut self, s: &mut Stage) -> Result<bool> {
         let Some(st) = self.undo.undone.pop() else { return Ok(false) };
-        let st = self.apply(s, st, false)?;
-        self.undo.done.push_back(st);
+        match self.apply(s, st.clone(), false) {
+            Ok(st) => self.undo.done.push_back(st),
+            Err(e) => {
+                self.undo.undone.push(st);
+                return Err(e);
+            }
+        }
         Ok(true)
     }
     /// Einen Schritt noch einmal oder rückwärts tun. Geld kommt zurück oder wird wieder fällig, wenn etwas gebaut war

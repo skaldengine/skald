@@ -22,7 +22,7 @@ fn quick() -> BurnDesc {
 fn run(w: &mut World, seconds: f32) {
     for _ in 0..(seconds * 60.0) as usize {
         w.dt = 1.0 / 60.0;
-        w.time += w.dt;
+        w.time += f64::from(w.dt);
         w.tend_fires();
     }
 }
