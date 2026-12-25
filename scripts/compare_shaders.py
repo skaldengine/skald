@@ -118,7 +118,8 @@ def verdict(old, new):
     kinds = [collections.Counter((c[0] & 0xFFFF, len(c)) for c in code) for code in (old, new)]
     moved = "instructions of the same kinds, in another order or with other operands"
     what = moved if kinds[0] == kinds[1] else "other instructions"
-    return f"{what}, {len(old)} before, {len(new)} now"
+    gone, more = ({k[0]: n for k, n in (x - y).items()} for x, y in (kinds, kinds[::-1]))
+    return f"{what}, {len(old)} before, {len(new)} now, gone {gone}, more {more}"
 
 
 def main():
