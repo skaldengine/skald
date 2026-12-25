@@ -69,6 +69,19 @@ fn file_round_trip() {
     assert_eq!(b.saved, s.saved);
 }
 #[test]
+fn a_file_with_lines_nobody_knows_is_kept_as_it_was() {
+    let d = std::env::temp_dir().join(format!("skald_settings_{}", std::process::id()));
+    let (p, text) = (d.join("settings.toml"), "[graphics]\npreset = 'low'\n[sound]\nfrom_a_newer_version = 3\n");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(&p, text).unwrap();
+    let mut s = Settings::builtin();
+    assert_eq!(s.read(&p).len(), 2);
+    s.write(&p).unwrap();
+    assert!(s.read(&p).is_empty());
+    assert_eq!(std::fs::read_to_string(d.join("settings.kept")).unwrap(), text);
+    std::fs::remove_dir_all(&d).unwrap();
+}
+#[test]
 fn the_first_start_is_over_once_and_for_all() {
     let mut d = Desk::default();
     d.settings = Settings::builtin();

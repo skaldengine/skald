@@ -1,5 +1,4 @@
-//! FLIP: Wie deutlich sieht ein Mensch den Unterschied, wenn er zwischen zwei Bildern hin und her schaltet?
-//! 0 = gar nicht, 1 = größtmöglich. Übertragen aus <https://github.com/NVlabs/flip> (Andersson et al., 2020).
+//! FLIP, translated from https://github.com/NVlabs/flip (Andersson et al., 2020).
 //!
 //! Copyright (c) 2020-2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 //!

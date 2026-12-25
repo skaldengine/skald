@@ -1,0 +1,73 @@
+# The frame
+
+Reasons behind `crates/skald-render` and `shaders/`. The order of the steps and what each does is in [Architecture](../architecture.md#a-frame).
+
+## Both sides have to agree
+
+These pairs compute the same thing twice. Change both or neither.
+
+| Rust | Slang | What breaks otherwise |
+|---|---|---|
+| `fields/far.rs` | `TALL` in `fields.slang` | Plants thin out at a different distance than they are drawn |
+| `frame/figures/need.rs` | `geometry.slang` | A figure is drawn with corners that were not deformed |
+| `frame/levels.rs` | `levels.slang` | The change of a level leaves holes |
+| `frame/trial.rs` | `T_…` in `common.slang` | `skald calm --without` switches off something else |
+| `res/stack.rs` | `material_stack.slang` | Layers of a material read the wrong row |
+| `view/air.rs` | `air_types.slang` | Vectors are aligned to 16 bytes there: one field too many silently moves everything behind it |
+| `frame/weather/clouds.rs` | `cloud_shade.slang` | The shadow of the clouds jumps |
+| `skald-gpu/src/device/bindless.rs` | Samplers in `common.slang` | Wrong sampler |
+| `land/look.rs` | `LandLook` in `land_types.slang` | It stands where other things have their list of materials, so it has to begin with the numbers of the materials |
+| `water/sea`, `water/swell.rs` | Same spectrum, same waves | A boat floats on another wave than the one that is drawn |
+
+## Levels of detail
+
+- **A group and what replaces it use the same sphere and the same error.** Only then both come to the same decision and the surface has no cracks. This holds for cooking, culling and the soft change between levels. `geometry_test.slang`, `levels.slang`
+- **Blades and leaves do not dissolve, they grow.** Dissolving thin things flickers. `cluster_grow.slang`
+- **Figures are culled as a whole**, not by the nodes of their mesh. They bend, and the head of a wolf that runs into the picture would be missing. `geometry_tree.slang`
+- **A cone of 127 means there is no common direction.** The axis would be 0, and the comparison with NaN differs between drivers. `geometry_cull.slang`
+- **The cone is tested in the space of the model.** A flattened stone turns its normals differently from its corners. `geometry_cull.slang`
+- **Limits move slowly** (plants in rays, mass of plants, hair, detail). Whatever jumps is seen. Hair goes down quickly and comes back slowly. `fields/near.rs`, `land/plants/edge.rs`, `frame/hair/limit.rs`
+- **When memory is short because of rays or other programs, geometry gets coarser only up to a limit.** The coarsest parts and the pool of pages always stay, so making everything coarser without end would free nothing. `res/stream/mod.rs`
+
+## Rays
+
+- **The ray mesh of terrain is lowered by its largest error**, distant mountains too. It never sticks out of the drawn surface and throws no false shadows into hollows. `frame/rays/parts.rs`
+- **Rays start a little higher than the error of the mesh** (`lift_at`), because the drawn surface deviates as well. `res/stream/rays.rs`, `rays.slang`
+- **Small things are left out of ray tracing**: they cost more there than one sees. `view/instance.rs`
+- **The remembered light is kept alive only by rays for the picture.** Otherwise the cache keeps itself awake and runs full. `cache_cell.slang`
+- **Work lies densely at the beginning of each group of 8 × 8**, so the card has no empty lanes. Leaving out single points saves nothing, it always computes sixteen together. `rt_sparse.slang`, `glass_shade.slang`
+
+## Denoising and stability
+
+- **The thread group of the filter stays below 4 KB** (seven words per point), so that the card runs many at once. `denoise_atrous.slang`
+- **Whether a neighbour lies in the same light is decided by the short mean, not by the single ray.** Many dark points would reject the few bright ones, and a room with a small window would become too dark. `denoise_atrous.slang`
+- **Light sinks as fast as it rises only when the mean of the last frames is compared.** One frame without a ray through the window does not mean that the light is gone. `denoise_temporal.slang`
+- **A NaN starts the exposure anew**, or it stays forever. `expose_meter.slang`
+- **What is smaller than a pixel gets paler, not smaller.** This holds for particles, hair, sparks, lines and noise, everything else flickers. `own_specks_step.slang`, `hair_draw.slang`, `flat_air.slang`, `noise.slang`
+- **Where the normal turns within a pixel, the surface counts as rougher.** Scales and rivets would flash in the distance. `geometry_resolve.slang`
+- **Grids are fixed in the world and wrap at their edge.** If they moved with the camera, light and shadows would crawl. The same for the grid of glow in 2D and the rays of its sun. `lamps/store.rs`, `cloud_shade.slang`, `frame/flat/mod.rs`, `flat_light.slang`
+- **When the world is moved, the table of lamps moves along.** Otherwise every lamp counts as moved and everything is noisy again. `lamps/store.rs`
+- **Time between two pictures is never exactly 0, except in one moment made of many passes.** Water would flow in it and leaves would have a motion they do not make. `frame/eye.rs`
+
+## Materials and cost
+
+- **Which version of the material step runs depends on what is in the scene**, not on what is in the game. `res/rich.rs`
+- **A list that stays the same moves to the card at the second time.** What changes in every frame costs nothing extra. `frame/kept.rs`
+- **Memory is handed from frame to frame.** Asking for a few MB anew costs more in page faults than filling them. `frame/instances.rs`
+- **Hexagonal tiling uses two cells of three** (after Mikkelsen, JCGT 2022): as expensive as two ordinary layers. `material_hex.slang`
+- **Roughness, metal and occlusion have half the size of the colour.** Memory is scarce, and one hardly sees it. `res/texture.rs`
+
+## Glass, water, smoke
+
+- **Entry and exit of a body come in any order**, so its length counts with a sign. `glass_light.slang`
+- **Haze behind a pane is drawn before the glass**, or the reflection on the pane wobbles too. `frame/effects/haze.rs`
+- **Neighbouring tiles of water differ by at most a factor of two**, or there are cracks. `frame/water/tiles.rs`
+- **Smoke that flows has a fixed amount of time per frame** and takes a step only when that suffices. Single pictures always compute all steps, so that they look the same every time. `frame/flow/budget.rs`
+- **The grid of a fire grows but does not shrink**, there is still smoke in it. The farthest source leaves when it no longer fits: two torches that move apart would stretch it without end. `crates/skald-core/src/fx/flow.rs`
+- **The sheltering map of rain uses the wind without gusts.** Otherwise it would have to be measured all the time. `crates/skald-core/src/weather/wind.rs`
+
+## Upscaling and shaders of the game
+
+- **A step of the game that takes too long gets a smaller picture, at most a few times.** A picture that keeps changing its size is worse than a slow one. `frame/screens/watch.rs`
+- **Broken shaders of a game are set aside, the engine draws in their place.** Whoever names one has made no mistake. `own/prove.rs`
+- **Errors in generated text are caught before the compiler sees them**, because it would report a line nobody knows. `own/parse.rs`
