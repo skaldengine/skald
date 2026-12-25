@@ -22,3 +22,4 @@ pub(super) fn inside() -> bool {
     false
 }
 pub(super) fn loaded(_: &Lua, _: &str, _: &Function) {}
+pub(super) fn told(_: &str) {}

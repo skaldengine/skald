@@ -108,6 +108,7 @@ const ALIAS: &[(&str, &str)] = &[
     ("debug", "debugging"),
     ("debugger", "debugging"),
     ("breakpoint", "debugging"),
+    ("vscode", "debugging"),
     ("formats", "scene-format"),
     ("graphics", "performance"),
     ("mcp", "agents"),

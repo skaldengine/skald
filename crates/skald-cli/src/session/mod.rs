@@ -165,7 +165,8 @@ impl Session {
     }
     pub fn live(&mut self) {
         let dt = self.last.elapsed().as_secs_f32();
-        if dt >= 1.0 / 60.0 && self.error.is_none() && self.e.game.is_online() {
+        let runs = !self.paused || self.e.game.is_online();
+        if dt >= 1.0 / 60.0 && self.error.is_none() && runs {
             self.last = Instant::now();
             self.step(Input { dt: dt.min(0.05), ..Default::default() });
             self.e.backlog.append(&mut self.e.game.world.borrow_mut().stamps);

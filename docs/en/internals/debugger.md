@@ -11,6 +11,12 @@ A script is called by `Game::tick`, deep inside the world step. To stop there an
 - While somebody holds the world or the network mutably (`Probe::is_free`) no stop is possible, because the main loop would run into the same `RefCell`.
 - A held tick that nobody needs any more is run to its end without stops, never thrown away: Lua and Rust frames alternate on its stack and cannot be unwound from outside.
 
+## The way to an editor
+
+`skald debug` (`crates/skald-cli/src/dap/`) translates between the Debug Adapter Protocol and the live command `debug` of the running game, which it asks 20 times a second. It holds no state of its own except which stop it has told about. `tests.rs` plays the whole conversation against a bare `Game`, without a window and without a graphics card.
+
+`addons/vscode/skald/` is the extension, plain JavaScript without a build step. VS Code only knows a debugger that an extension names, so a `launch.json` alone would not be enough. `skald vscode` packs it as a `.vsix` and hands it to the program `code`. A folder that is only copied to `~/.vscode/extensions` is not reliably found, because VS Code keeps a list beside it.
+
 ## Luau
 
 - Values of a stopped function are only complete with debug level 2 and optimisation 1, and native code calls no hooks. So a script state that began without the debugger cannot be debugged. Turning it on builds the world again and replays the input up to the same moment.

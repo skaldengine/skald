@@ -112,6 +112,10 @@ It prints lines, no JSON: one for the model, one for the materials, `Note:` line
 
 **Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
 
+### `skald vscode`
+
+Installs the [extension for VS Code](debugging.md#in-vs-code) into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
+
 ### `skald blender`
 
 Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.

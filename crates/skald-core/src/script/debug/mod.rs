@@ -18,5 +18,6 @@ pub use places::{name_of, path_of, text_of};
 pub use stack::{Course, Frame, courses, stack};
 pub use values::{Item, change, open, scopes};
 
+pub(super) use desk::told;
 pub(super) use fiber::inside;
 pub(super) use probe::{Probe, loaded};

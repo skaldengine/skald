@@ -40,6 +40,7 @@ pub fn text_of(name: &str) -> Option<&'static str> {
     let n = name.strip_suffix(".luau").unwrap_or(name);
     match n {
         "skald/prelude" => Some(include_str!("../../../lua/prelude.luau")),
+        "skald/debug" => Some(include_str!("shim.luau")),
         "skald/store" => Some(include_str!("../../../lua/store.luau")),
         _ => all_std().find(|(k, _)| *k == n).map(|(_, t)| *t),
     }

@@ -4,7 +4,7 @@ mod trial;
 pub mod values;
 mod win;
 
-use crate::{boot, calm, client, doctor, editor, film, import, net, new, place, tools, upscale};
+use crate::{boot, calm, client, dap, doctor, editor, film, import, net, new, place, tools, upscale};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use skald_core::{assets::Folder, files::Workspace};
@@ -48,6 +48,8 @@ enum Cmd {
     Import(import::Opts),
     #[command(about = "Write the add-on for Blender: every save there brings the model into the game")]
     Blender(tools::blender::Opts),
+    #[command(about = "Teach VS Code to stop scripts at a line and show their values: installs the extension")]
+    Vscode(tools::vscode::Opts),
     #[command(about = "List recorded motions, or draw them as a sheet")]
     Motions(tools::motions::Opts),
     #[command(subcommand, about = "List cars, measure them on a test field, compare them. No graphics card needed")]
@@ -230,6 +232,9 @@ pub fn run() -> Result<()> {
     if let Cmd::Blender(o) = &c.cmd {
         return tools::blender::run(o);
     }
+    if let Cmd::Vscode(o) = &c.cmd {
+        return tools::vscode::run(o);
+    }
     if let Cmd::Directory(o) = &c.cmd {
         return net::directory(o);
     }
@@ -271,6 +276,9 @@ pub fn run() -> Result<()> {
     if let Cmd::Live(w) = &c.cmd {
         if tools::sound::wants(w) {
             return tools::sound::run(&here, w);
+        }
+        if w.len() == 1 && w[0] == "debug" {
+            return dap::run(&root, here.game()?);
         }
         return client::call(&root, here.game().ok(), w);
     }

@@ -10,7 +10,7 @@ mod server;
 mod world;
 
 pub use headless::headless;
-pub use link::{ask, ensure};
+pub use link::{Line, ask, begin, ensure};
 pub use lock::By;
 
 use crate::{

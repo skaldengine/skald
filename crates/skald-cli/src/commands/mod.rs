@@ -4,7 +4,7 @@ mod args;
 mod bot;
 mod change;
 pub mod cost;
-mod debug;
+pub mod debug;
 mod describe;
 mod eval;
 mod help;

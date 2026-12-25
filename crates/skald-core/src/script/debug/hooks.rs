@@ -101,7 +101,7 @@ fn hit(p: &Rc<Probe>, l: *mut lua_State, file: &str, line: u32) -> Option<String
             Some(t) => {
                 let t = eval::fill(p, (l, 0), t);
                 log::info!("[script] {t}");
-                desk::with(|d| d.notes.borrow_mut().push(t));
+                desk::told(&t);
             }
             None => stops = stops.or(Some(String::new())),
         }

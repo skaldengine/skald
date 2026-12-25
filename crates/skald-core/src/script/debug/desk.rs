@@ -14,6 +14,8 @@ use std::{
     rc::{Rc, Weak},
 };
 
+const MANY: usize = 1000;
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Break {
@@ -118,7 +120,9 @@ pub fn attached() -> bool {
 }
 pub fn attach(on: bool) {
     with(|d| {
-        d.on.set(on);
+        if d.on.replace(on) && on {
+            return;
+        }
         d.uncaught.set(on);
         d.caught.set(false);
         d.asked.set(false);
@@ -146,6 +150,16 @@ pub fn pause() {
 }
 pub fn stopped() -> Option<Stop> {
     with(|d| d.halt.borrow().as_ref().map(|h| h.stop.clone()))
+}
+pub(in crate::script) fn told(text: &str) {
+    with(|d| {
+        if d.on.get() {
+            let mut all = d.notes.borrow_mut();
+            let more = (all.len() + 1).saturating_sub(MANY);
+            all.drain(..more);
+            all.push(text.into());
+        }
+    });
 }
 pub fn notes() -> Vec<String> {
     with(|d| d.notes.take())
