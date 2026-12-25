@@ -33,6 +33,9 @@ pub fn mix(a: &Key, b: &Key) -> Key {
     k[16..].copy_from_slice(&seal(a, b"mix right", &[b]));
     k
 }
+pub fn handed(secret: &[u8; 16], heir: &Key) -> [u8; 16] {
+    seal(heir, b"handed on", &[secret])
+}
 /// In immer gleicher Zeit vergleichen
 pub fn same(a: &[u8; 16], b: &[u8; 16]) -> bool {
     a.iter().zip(b).fold(0, |s, (a, b)| s | (a ^ b)) == 0

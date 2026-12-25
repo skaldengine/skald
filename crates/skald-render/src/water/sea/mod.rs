@@ -137,6 +137,9 @@ impl Sea {
         let (y, v) = self.field.quick(p);
         (y, v / self.start.beat.max(0.1))
     }
+    pub fn most(&self) -> f32 {
+        self.field.most()
+    }
     /// 1 und mehr: Hier bricht gerade ein Kamm
     pub fn breaks(&self, p: Vec2) -> f32 {
         self.field.squeeze(p) / self.start.limit

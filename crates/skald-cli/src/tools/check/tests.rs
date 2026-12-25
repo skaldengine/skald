@@ -1,0 +1,95 @@
+use super::*;
+use std::{fs, path::PathBuf};
+
+const HOME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+const POINTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../skald-packages/tests/files/points");
+
+struct Place(PathBuf);
+impl Place {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("skald-check-{name}-{}", std::process::id()));
+        fs::remove_dir_all(&dir).ok();
+        for from in files::walk(POINTS) {
+            let to = dir.join(from.strip_prefix(POINTS).unwrap());
+            fs::create_dir_all(to.parent().unwrap()).unwrap();
+            fs::copy(from, to).unwrap();
+        }
+        Self(dir)
+    }
+    fn put(&self, path: &str, text: &str) {
+        fs::write(self.0.join(path), text).unwrap();
+    }
+    fn mistakes(&self, game: &str) -> String {
+        check(&Workspace::shared(HOME, &self.0), game, true).unwrap().join("\n")
+    }
+    fn packages(&self, game: &str) -> String {
+        let a = Assets::open(&Workspace::shared(HOME, &self.0), game).unwrap();
+        let mut err = Errors::new();
+        arms::packages(&a, &Sounds::find(&a), &mut err);
+        Vec::from_iter(err).join("\n")
+    }
+}
+impl Drop for Place {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).ok();
+    }
+}
+
+#[test]
+fn a_game_with_a_package_at_every_point_is_fine() {
+    let place = Place::new("fine");
+    assert_eq!(place.mistakes("plain"), "");
+    assert_eq!(place.mistakes("own"), "");
+}
+#[test]
+fn planted_mistakes_are_found() {
+    let found = Place::new("wrong").mistakes("wrong");
+    for says in [
+        "lamps/cellar.toml: there is no key 'powr', did you mean 'power'?",
+        "lamps/cellar.toml: power = 400: possible are 0 to 100",
+        "lamps/cellar.toml: mood = \"hot\": possible are warm, cold",
+        "lamps/cellar.toml: 'place' is missing, it has to be a text in quotes",
+        "lamps/cellar.toml, [flicker]: speed = \"fast\" has to be a number",
+        "lamps/cellar.toml, [[step]] no. 1: 'at' is missing, it has to be a number",
+        "lamps/roof.toml: 'part' has to be written as a table with the heading [part.<name>]",
+        "lamps/roof.toml: power = 0 gives no light, write at least 1",
+        "lamps/roof.toml: there is no model 'no_such_lamp' in models/",
+        "lamps/roof.toml: there is no sound 'synth:no_such_hum'",
+        "lamps/roof.toml: There is no effect 'no_such_glow'",
+    ] {
+        assert!(found.lines().any(|l| l.starts_with(says)), "{says}\nis not in\n{found}");
+    }
+    assert_eq!(found.lines().count(), 11, "{found}");
+}
+#[test]
+fn two_packages_with_the_same_things_are_named() {
+    let place = Place::new("both");
+    let found = place.mistakes("both");
+    for what in ["rule file 'lamps'", "folder 'lamps'", "text 'lamp.on'", "action 'lamp'", "option 'lamps.glow'"] {
+        assert!(found.contains(&format!("'lamps' and 'lights' both bring the {what}")), "{what}\nis not in\n{found}");
+    }
+    assert!(found.contains("'lamps' and 'lights' both bring the effect 'lamp_glow'"), "{found}");
+    assert!(found.contains("with: the packages 'lamps' and 'lights' both bring net/lamps.toml"), "{found}");
+}
+#[test]
+fn check_luau_only_reads() {
+    let place = Place::new("reads");
+    let file = "packages/lamps/check.luau";
+    for (code, says) in [
+        ("require('skald/net') return {}", "check.luau cannot use the network"),
+        ("_saves.keep('lamps', 1) return {}", "check.luau only reads files, it cannot write or load a save"),
+        ("while true do end", "the script runs for more than 3 s"),
+        ("return folder('../../secret')", "does not name a file of the game"),
+        ("print('fine')", "packages/lamps/check.luau has to return a table"),
+        ("return { wrong = 'no' }", "packages/lamps/check.luau has to return a table"),
+        ("return { mistakes = { 'no' } }", "mistakes"),
+        ("return { models = { 'lamp' } }", "packages/lamps/check.luau has to return a table"),
+        ("local x = nil return x.y", "packages/lamps/check.luau:1"),
+    ] {
+        place.put(file, code);
+        let found = place.packages("plain");
+        assert!(found.contains(says), "{code}\ndoes not say\n{says}\nbut\n{found}");
+    }
+    place.put(file, "return {}");
+    assert_eq!(place.packages("plain"), "");
+}

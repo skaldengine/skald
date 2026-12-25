@@ -304,7 +304,7 @@ The same facts are in the file once more as JSON, in a `<script id="report">` at
 
 ## After a crash
 
-When the program dies in a window, or the graphics card stops answering, a folder stays behind in `cache/crash/`, for a finished game in `%APPDATA%/<game>/crash/` (Linux: `~/.local/share/<game>/crash/`):
+When the program dies in a window, or the graphics card stops answering, a folder stays behind in `cache/crash/`, for a finished game in `%APPDATA%/<id>/crash/` (Linux: `~/.local/share/<id>/crash/`):
 
 | File | |
 |---|---|

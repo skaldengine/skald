@@ -1,4 +1,5 @@
 //! `net.toml`: was geteilt wird. Hier wird daraus, welche Felder welche Sorte Ding auf der Leitung hat.
+mod parts;
 mod things;
 
 use super::{lasting::WorldDesc, voice::VoiceDesc};
@@ -6,6 +7,7 @@ use crate::{assets::Assets, files, world::Entity};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Deserialize;
 use skald_net::share::{Kind, Plan};
+use skald_packages::Packages;
 use std::collections::BTreeMap;
 use things::{Fit, Sort, ThingDesc};
 
@@ -89,8 +91,6 @@ impl Default for NetDesc {
     }
 }
 pub const PORT: u16 = 7461;
-const PARTS_OF_ENGINE: [(&str, &str); 2] =
-    [("match", include_str!("parts/match.toml")), ("goods", include_str!("parts/goods.toml"))];
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -130,6 +130,7 @@ pub struct Rules {
     pub plans: Vec<Plan>,
     pub sorts: Vec<Sort>,
     pub messages: Vec<Message>,
+    parts: String,
 }
 fn kind(t: &str, at: &str) -> Result<Kind> {
     Kind::parse(t).map_err(|e| anyhow!("{at}: {e}"))
@@ -141,27 +142,17 @@ impl Rules {
         if !files::exists(&p) {
             return Ok(None);
         }
-        Self::parse(&files::read_to_string(&p)?).map(Some).context("net.toml")
+        Self::with_packages(&files::read_to_string(&p)?, &a.packs).map(Some).context("net.toml")
     }
     pub fn parse(t: &str) -> Result<Self> {
+        Self::with_packages(t, &Packages::default())
+    }
+    pub fn with_packages(t: &str, packs: &Packages) -> Result<Self> {
         let mut desc: NetDesc = toml::from_str(t)?;
-        for name in std::mem::take(&mut desc.with) {
-            let Some((_, t)) = PARTS_OF_ENGINE.iter().find(|p| p.0 == name) else {
-                let all: Vec<_> = PARTS_OF_ENGINE.iter().map(|p| p.0).collect();
-                bail!("with: there is no part '{name}'. Possible: {}", all.join(", "));
-            };
-            let part: NetDesc = toml::from_str(t)?;
-            // Was das Spiel selbst schreibt, gilt
-            part.thing.into_iter().for_each(|(k, v)| {
-                desc.thing.entry(k).or_insert(v);
-            });
-            part.state.into_iter().for_each(|(k, v)| {
-                desc.state.entry(k).or_insert(v);
-            });
-            part.message.into_iter().for_each(|(k, v)| {
-                desc.message.entry(k).or_insert(v);
-            });
-        }
+        let parts = parts::add(&mut desc, packs)?;
+        Ok(Self { parts, ..Self::of(desc)? })
+    }
+    fn of(desc: NetDesc) -> Result<Self> {
         let most = if desc.model == Model::Rollback { 8 } else { 64 };
         ensure!((1..=most).contains(&desc.players), "players = {}: possible are 1 to {most}", desc.players);
         let seats = desc.players.saturating_add(desc.watchers);
@@ -223,7 +214,7 @@ impl Rules {
         if let Some(m) = messages.iter().find(|m| TAKEN.contains(&&m.name[..])) {
             anyhow::bail!("[message.{}]: '{0}' is already an event of the engine, choose another name", m.name);
         }
-        Ok(Self { desc, plans, sorts, messages })
+        Ok(Self { desc, plans, sorts, messages, parts: String::new() })
     }
     /// Plan der gemeinsamen Werte
     pub fn state(&self) -> &Plan {
@@ -242,6 +233,9 @@ impl Rules {
     /// Plätze für Mitspieler und dahinter für alle, die nur zusehen
     pub fn seats(&self) -> usize {
         self.desc.players + self.desc.watchers
+    }
+    pub fn edition(&self) -> String {
+        format!("{}{}", self.desc.version, self.parts)
     }
     pub fn roll(&self) -> bool {
         self.desc.model == Model::Rollback
