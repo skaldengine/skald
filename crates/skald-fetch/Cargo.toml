@@ -1,0 +1,23 @@
+[package]
+name = "skald-fetch"
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+[dependencies]
+anyhow.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+skald-files.workspace = true
+skald-packages.workspace = true
+ureq = { version = "3.6", default-features = false, features = [
+    "gzip",
+    "platform-verifier",
+    "rustls-no-provider",
+    "win-system-proxy",
+] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+[dev-dependencies]
+log.workspace = true
