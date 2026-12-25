@@ -97,3 +97,7 @@ fn a_component_of_the_game_gets_its_type() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+#[test]
+fn zz_dump() {
+    panic!("DUMPSTART\n{}DUMPEND", plain());
+}
