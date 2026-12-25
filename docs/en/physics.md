@@ -683,7 +683,7 @@ fx = [{ kind = "staub", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6
 | `fall`, `rest`, `rise` | `who` |
 | `drop` | `who, item` |
 
-`a_body` and `b_body` differ from `a` and `b` only for a collider that is a part of the body of a [parent](objects.md#physics-below-a-parent). They name the thing with that body.
+`a_body` and `b_body` differ from `a` and `b` only for a collider that lies below another thing with a body and has become a part of that body. They name the thing with that body.
 
 ## Thousands of bodies
 
