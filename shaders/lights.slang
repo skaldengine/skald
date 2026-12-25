@@ -20,31 +20,31 @@ struct Draw {
         u = r;
     }
     [mutating]
-    bool next(Lamps* g, out uint light, out float weight) {
+    bool next(LampsView g, out uint light, out float weight) {
         light = 0;
         weight = 0;
         if (k >= n) return false;
         if (all) {
-            Entry e = g->entries[at + k++];
+            Entry e = g.entries[at + k++];
             light = e.light & 0xffff;
             weight = e.weight;
             return true;
         }
         float want = (k++ + u) / n * 65535;
         while (i < most - 1) {
-            float end = float(g->entries[at + i].light >> 16);
+            float end = float(g.entries[at + i].light >> 16);
             if (end >= want) break;
             from = end;
             i++;
         }
-        Entry e = g->entries[at + i];
+        Entry e = g.entries[at + i];
         light = e.light & 0xffff;
         weight = e.weight * 65535 / (max(float(e.light >> 16) - from, 1) * n);
         return true;
     }
 };
 
-bool pick_light(Frame* f, float3 p, float3 n, inout uint s, out Light l, out float3 dir, out float dist, out float3 e,
+bool pick_light(Scene f, float3 p, float3 n, inout uint s, out Light l, out float3 dir, out float dist, out float3 e,
     float2 u, uint channels = 255) {
     l = {};
     dir = 0;
@@ -54,8 +54,8 @@ bool pick_light(Frame* f, float3 p, float3 n, inout uint s, out Light l, out flo
     float sum = 0, best = 0;
     uint id, won = 0;
     float w;
-    while (d.next(f->lamps, id, w)) {
-        Light c = f->lights[id];
+    while (d.next(lamps(f), id, w)) {
+        Light c = lamp(f, id);
         if ((c.flags & channels & 255) == 0) continue;
         Ray2Lamp r = to_lamp(c, p, u);
         float3 v = r.e * facing(c, p, n, r.dir);
@@ -71,7 +71,7 @@ bool pick_light(Frame* f, float3 p, float3 n, inout uint s, out Light l, out flo
         }
     }
     if (sum <= 0) return false;
-    l = f->lights[won];
+    l = lamp(f, won);
     e *= sum / best;
     return true;
 }
