@@ -47,12 +47,12 @@ mod tests {
     fn only_what_changed() {
         let d = std::env::temp_dir().join("skald_patch_test");
         std::fs::remove_dir_all(&d).ok();
-        let (old, new) = (d.join("alt"), d.join("neu"));
+        let (old, new) = (d.join("old"), d.join("fresh"));
         [&old, &new].iter().for_each(|d| std::fs::create_dir_all(d).unwrap());
         let mut w = Writer::new(&old, "base", None);
-        [("a", "1"), ("b", "2"), ("weg", "3")].iter().for_each(|(n, t)| w.add(n, t.as_bytes()).unwrap());
+        [("a", "1"), ("b", "2"), ("way", "3")].iter().for_each(|(n, t)| w.add(n, t.as_bytes()).unwrap());
         Manifest { packs: w.finish().unwrap(), ..Default::default() }.write(&old).unwrap();
-        let items = [("a", "1"), ("b", "zwei"), ("c", "4")].map(|(n, t)| {
+        let items = [("a", "1"), ("b", "two"), ("c", "4")].map(|(n, t)| {
             std::fs::write(d.join(n), t).unwrap();
             Item { path: n.into(), from: d.join(n) }
         });
@@ -62,7 +62,7 @@ mod tests {
         std::fs::copy(new.join("patch1.skp"), old.join("patch1.skp")).unwrap();
         let o = Old::open(&old).unwrap();
         assert_eq!(o.packs.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["a", "b", "c"]);
-        assert_eq!((o.next, o.packs.read("b").unwrap()), (2, b"zwei".to_vec()));
+        assert_eq!((o.next, o.packs.read("b").unwrap()), (2, b"two".to_vec()));
         assert_eq!(o.write(&new, None, &items).unwrap(), [0, 0]);
         assert_eq!((number("patch12.3.skp"), number("patch-x.skp"), number("base.2.skp")), (Some(12), None, None));
         std::fs::remove_dir_all(d).unwrap();

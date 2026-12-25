@@ -2,7 +2,7 @@ local S = {}
 
 function S.drops(p, n, up, wide, size)
     fx:burst({
-        kind = "gischt",
+        kind = "spray",
         pos = p,
         count = n,
         vel = UP * up,
@@ -18,7 +18,7 @@ end
 
 function S.dust(p, n)
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = p,
         count = n,
         vel = v3(0, 0.15, 0),
@@ -38,7 +38,7 @@ function S.tick(b, dt, m)
     if m == "dive" then
         b.cast = rand(0.25, 0.7)
         fx:burst({
-            kind = "gischt",
+            kind = "spray",
             pos = e:bone("head") + e.forward * 0.12,
             count = 5,
             vel = UP * 0.7,
@@ -63,7 +63,7 @@ function S.tick(b, dt, m)
         b.cast = 0.10 + (1 - e.wet) * 0.6
         local names = { "hand_l", "hand_r", "hips", "fore_l", "shin_r", "head" }
         fx:burst({
-            kind = "gischt",
+            kind = "spray",
             pos = e:bone(names[1 + math.floor(rand(0, #names - 0.001))]),
             count = 1,
             vel = v3(),

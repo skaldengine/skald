@@ -14,7 +14,7 @@ function D.read(raw, where) return P.options({ keys = KEYS }, raw, where .. ".do
 
 local function helpless(f)
     f.e:attack_end()
-    f.hp, f.invuln, f.state, f.act, f.free = 1, math.huge, "szene", nil, false
+    f.hp, f.invuln, f.state, f.act, f.free = 1, math.huge, "scene", nil, false
 end
 function D.fall(me, by)
     if me.down then return true end
@@ -52,7 +52,7 @@ local function die(me)
     local f, by = me.f, me.down.by
     lie(me, false)
     me.down, me.data.down = nil, nil
-    f.hp, f.invuln, f.state = 0, 0, "tot"
+    f.hp, f.invuln, f.state = 0, 0, "dead"
     emit("death", { f = f, by = if by and by.e.alive then by else nil })
 end
 local function rise(me)

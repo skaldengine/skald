@@ -25,8 +25,8 @@ float3 running(float2 q, float b, float amount, float t, float v) {
     float s = frac(t * (.12 + .2 * k) + k * 9);
     float at = len * (.62 + .30 * (smoothstep(0, .75, s) - smoothstep(.75, 1, s)));
     float2 p = float2(q.x - (x + .5) * b, q.y - y * len);
-    float weg = (vnoise(float3(p.y * 60 + h * 90, x, 1)) - .5) * b * .55 + (k - .5) * b * .3;
-    p.x -= weg;
+    float gone = (vnoise(float3(p.y * 60 + h * 90, x, 1)) - .5) * b * .55 + (k - .5) * b * .3;
+    p.x -= gone;
     float r = b * (.11 + .09 * k);
     float3 o = bead(float2(p.x, (p.y - at) * (p.y < at ? .6 : 1.05)) / r);
     float back = (at - p.y) / len;

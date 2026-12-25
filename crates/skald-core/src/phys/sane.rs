@@ -81,12 +81,12 @@ mod tests {
         let mut p = Phys::default();
         let c = |k: usize| Vec3::new((k & 1) as f32, (k >> 1 & 1) as f32, (k >> 2 & 1) as f32);
         let t: Vec<[Vec3; 3]> = (0..6).map(|k| [c(k), c(k + 1), c(k + 2)]).collect();
-        p.add_hull("stein", &t).unwrap();
-        p.add_mesh("stein", &t).unwrap();
+        p.add_hull("stone", &t).unwrap();
+        p.add_mesh("stone", &t).unwrap();
         for (id, shape) in [(1, "hull"), (2, "mesh")] {
             let d = ColliderDesc { shape: shape.into(), size: vec![], ..Default::default() };
-            p.fixed(id, &d, "stein", Vec3::ZERO, Quat::IDENTITY, Vec3::ONE).unwrap();
-            p.place(id, &d, "stein", Vec3::X * 9.0, Quat::IDENTITY, Vec3::ZERO);
+            p.fixed(id, &d, "stone", Vec3::ZERO, Quat::IDENTITY, Vec3::ONE).unwrap();
+            p.place(id, &d, "stone", Vec3::X * 9.0, Quat::IDENTITY, Vec3::ZERO);
         }
         p.step(1.0 / 60.0, |_, _, _| {});
         assert!(p.ray(Vec3::new(0.5, 5.0, 0.5), Vec3::NEG_Y, 9.0, None).is_none());

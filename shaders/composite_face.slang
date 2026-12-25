@@ -23,8 +23,8 @@ float3 skin_surface(Frame* f, Flesh s, int2 px) {
     c += sum * got * so;
     if (dot(s.g, f->sun_dir) > 0) c += f->sun_color * s.sun * so * skin_gloss(s.n, s.v, f->sun_dir, s.rough, .004, f0);
     c += s.diff * env_brdf(float3(f0), s.rough, nv) * so;
-    float rand = pow(1 - saturate(dot(s.g, s.v)), 4);
-    return c + (l * .35 + s.diff * .3) * rand * .22 * s.ao;
+    float rim = pow(1 - saturate(dot(s.g, s.v)), 4);
+    return c + (l * .35 + s.diff * .3) * rim * .22 * s.ao;
 }
 
 float3 hair_surface(Frame* f, Flesh s) {

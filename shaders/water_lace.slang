@@ -17,9 +17,9 @@ float2 lace_flow(float2 p, float2 flow, float t, float px) {
 }
 float grown(float2 l, float2 wash) {
     float a = saturate(wash.y * .95 + wash.x * .35);
-    float netz = smoothstep(1.02 - a, 1.20 - a * .72, l.x) * smoothstep(.02, .20, a);
-    float decke = smoothstep(.30, 1.15, wash.x + (l.y - .4) * .75 + (l.x - .45) * .55);
-    return saturate(max(netz * (.45 + .5 * a), decke));
+    float net = smoothstep(1.02 - a, 1.20 - a * .72, l.x) * smoothstep(.02, .20, a);
+    float blanket = smoothstep(.30, 1.15, wash.x + (l.y - .4) * .75 + (l.x - .45) * .55);
+    return saturate(max(net * (.45 + .5 * a), blanket));
 }
 Foam lace_foam(Spot s, float3 n, float2 wash, float amount, float t) {
     Foam o;

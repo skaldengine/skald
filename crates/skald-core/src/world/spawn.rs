@@ -178,7 +178,7 @@ impl World {
         if let Some(w) = &desc.weapon
             && !w.model.is_empty()
         {
-            let name = if d.name.is_empty() { String::new() } else { format!("{}_waffe", d.name) };
+            let name = if d.name.is_empty() { String::new() } else { format!("{}_weapon", d.name) };
             let model = w.model.clone();
             let item = self.spawn(&EntityDesc { name, model, glow: 1.0, snow: 0.0, ..Default::default() })?;
             self.wield(id, item);

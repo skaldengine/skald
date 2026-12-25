@@ -211,7 +211,7 @@ mod tests {
     use crate::traverse::probe::{boxes, with};
     #[test]
     fn ways_are_smooth_and_end_where_planned() {
-        with(&boxes("weg", &[]), |cx, me| {
+        with(&boxes("way", &[]), |cx, me| {
             let mut me = me.clone();
             me.vel = Vec3::NEG_Z * 3.0;
             let end = me.pos + Vec3::new(0.0, 1.0, -2.0);

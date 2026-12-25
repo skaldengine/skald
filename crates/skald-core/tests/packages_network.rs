@@ -1,8 +1,8 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::game;
 use skald_core::script::Game;
+use support::game;
 
 const GAME: &str = "title = \"t\"\nstart = \"s\"\n[packages]\nlamps = \"1\"\n";
 const HEAD: &str = "name = \"lamps\"\nversion = \"1.0.0\"\n";

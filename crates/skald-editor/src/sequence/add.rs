@@ -18,7 +18,7 @@ pub const TRACKS: &[(&str, &str, &str, &str)] = &[
     ("time", "Slow motion", icons::TIMER, r#"{"scale": 0.4}"#),
     ("sound", "Sound", icons::SPEAKER_HIGH, r#"{"name": ""}"#),
     ("music", "Music", icons::MUSIC_NOTES, r#"{"name": ""}"#),
-    ("fx", "Particles", icons::SPARKLE, r#"{"name": "funke", "pos": [0, 1, 0]}"#),
+    ("fx", "Particles", icons::SPARKLE, r#"{"name": "sparks", "pos": [0, 1, 0]}"#),
     ("line", "Spoken line", icons::CHAT_TEXT, r#"{"text": "…"}"#),
     ("event", "Event for scripts", icons::LIGHTNING, r#"{"name": "event"}"#),
 ];

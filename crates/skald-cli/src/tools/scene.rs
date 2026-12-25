@@ -8,7 +8,7 @@ use skald_core::files::Workspace;
 use skald_edit::{Item, LONG, Project, ThingId, ThingKind};
 
 #[derive(Subcommand, Deserialize, Debug)]
-#[command(about = "Kommandozeile und MCP lesen dieselbe Beschreibung")]
+#[command(about = "The command line and MCP read the same description")]
 #[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Cmd {
     #[command(about = "List the things of a scene with file and line, or its files if nothing is named")]

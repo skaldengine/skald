@@ -54,7 +54,7 @@ fn load(b: &[u8], o: &Opts) -> Result<Import> {
     convert(&Doc::parse(b, Path::new("."))?, o, Cut::All)
 }
 fn convert(doc: &Doc, o: &Opts, cut: Cut) -> Result<Import> {
-    Source::new(doc, "ding", o)?.convert(cut)
+    Source::new(doc, "thing", o)?.convert(cut)
 }
 const QUAD: [f32; 12] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];
 const FRONT: [f32; 12] = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0];

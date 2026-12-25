@@ -261,11 +261,11 @@ mod tests {
     use super::*;
     #[test]
     fn a_row_fits_the_columns() {
-        let set = Set { models: vec!["fern".into()], tilt: 0.0, lean: 1.0, sink: 0.0, ..Default::default() };
+        let set = Set { models: vec!["far".into()], tilt: 0.0, lean: 1.0, sink: 0.0, ..Default::default() };
         let on = surface::Hit { pos: Vec3::new(1.0, 2.0, 3.0), normal: Vec3::X, dist: 1.0 };
         let r = row(&mut Dice::new(1), &on, &set);
         assert_eq!(r.len(), COLUMNS.split(' ').count());
-        assert_eq!((r[0].as_str(), r[1].as_f64(), r[3].as_f64()), (Some("fern"), Some(1.0), Some(3.0)));
+        assert_eq!((r[0].as_str(), r[1].as_f64(), r[3].as_f64()), (Some("far"), Some(1.0), Some(3.0)));
         let a = |k: usize| (r[k].as_f64().unwrap() as f32).to_radians();
         let q = Quat::from_euler(glam::EulerRot::YXZ, a(4), a(5), a(6));
         assert!((q * Vec3::Y).distance(Vec3::X) < 0.01);

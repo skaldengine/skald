@@ -59,7 +59,7 @@ fn every_object_of_a_split_file_keeps_its_own_material() {
     let b = g.build(json!({"meshes": meshes, "materials": [{"name": "Oak"}, {"name": "Iron"}],
         "nodes": [{"mesh": 0}, {"mesh": 1}, {"mesh": 2}, {"mesh": 3}]}));
     let (doc, o) = (Doc::parse(&b, Path::new(".")).unwrap(), opts());
-    let mut file = Source::new(&doc, "ding", &o).unwrap();
+    let mut file = Source::new(&doc, "thing", &o).unwrap();
     let names: Vec<_> = (0..4).map(|k| file.convert(Cut::One(k)).unwrap().mesh.materials).collect();
-    assert_eq!(names, [["ding_oak"], ["ding_iron"], ["ding_iron_f1"], ["ding_iron"]]);
+    assert_eq!(names, [["thing_oak"], ["thing_iron"], ["thing_iron_f1"], ["thing_iron"]]);
 }

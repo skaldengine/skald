@@ -48,8 +48,8 @@ void ms_hair(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Wire
 }
 [shader("fragment")]
 uint fs_hair(Wire v): SV_Target0 {
-    bool weg = frac(blue2(pc.f, uint2(v.pos.xy), 7).x + v.salt) >= v.cover;
-    if (weg) discard;
+    bool gone = frac(blue2(pc.f, uint2(v.pos.xy), 7).x + v.salt) >= v.cover;
+    if (gone) discard;
     return v.id + 1 | pc.n << 24;
 }
 

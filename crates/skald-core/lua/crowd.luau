@@ -1,4 +1,4 @@
-local M = { list = {}, linse = 2.6 }
+local M = { list = {}, lens = 2.6 }
 
 local function curve(p, ring)
     local n, out = #p, {}
@@ -25,8 +25,8 @@ local function curve(p, ring)
 end
 
 function M.walk(e, o)
-    if not o.punkte or #o.punkte == 0 then error("crowd.walk needs `punkte` with at least one point", 2) end
-    local pts, marks = curve(o.punkte, o.ring)
+    if not o.points or #o.points == 0 then error("crowd.walk needs `points` with at least one point", 2) end
+    local pts, marks = curve(o.points, o.ring)
     local w = {
         e = e,
         pts = pts,
@@ -34,11 +34,11 @@ function M.walk(e, o)
         speed = o.speed or 1.3,
         ring = o.ring,
         dir = o.dir or 1,
-        halt = o.halt or {},
+        stops = o.stops or {},
         side = o.side or rand(-0.35, 0.35),
         wait = 0,
         now = 0,
-        ende = o.ende,
+        done = o.done,
     }
     w.i = clamp(math.floor((o.start or 0) * #pts) + 1, 1, #pts)
     table.insert(M.list, w)
@@ -73,17 +73,17 @@ function M.update(dt)
         for _ = 1, 4 do
             if dist(p, w.pts[w.i]) > 0.75 then break end
             local m = w.marks[w.i]
-            if m and w.halt[m] and w.last ~= m then
-                w.wait, w.last = w.halt[m].secs or 3, m
-                if w.halt[m].clip then e:play(w.halt[m].clip, { fade = 0.4 }) end
-                if w.halt[m].blick then e:look(w.halt[m].blick) end
+            if m and w.stops[m] and w.last ~= m then
+                w.wait, w.last = w.stops[m].secs or 3, m
+                if w.stops[m].clip then e:play(w.stops[m].clip, { fade = 0.4 }) end
+                if w.stops[m].look then e:look(w.stops[m].look) end
                 break
             end
             local n = w.i + w.dir
             if w.ring then
                 w.i = (n - 1) % #w.pts + 1
             elseif n < 1 or n > #w.pts then
-                if w.ende then w.ende(w) end
+                if w.done then w.done(w) end
                 if not e.alive then break end
                 w.dir, w.last = -w.dir, nil
             else
@@ -121,12 +121,12 @@ function M.update(dt)
                 end
             end
         end
-        if M.linse > 0 and math.abs(cam.pos.y - p.y - 1.4) < 2.2 then
+        if M.lens > 0 and math.abs(cam.pos.y - p.y - 1.4) < 2.2 then
             local d = flat(p - cam.pos)
             local l = vector.magnitude(d)
-            if l < M.linse * 1.8 and l > 0.01 then
+            if l < M.lens * 1.8 and l > 0.01 then
                 local s = if vector.dot(d, right) >= 0 then 1 else -1
-                way = vector.normalize(way + (right * s * 0.7 + d / l * 0.8) * clamp(1.8 - l / M.linse, 0, 1.2))
+                way = vector.normalize(way + (right * s * 0.7 + d / l * 0.8) * clamp(1.8 - l / M.lens, 0, 1.2))
             end
         end
         w.now = damp(w.now, speed, 3, dt)
