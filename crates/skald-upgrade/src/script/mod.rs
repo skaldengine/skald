@@ -3,7 +3,7 @@ mod own;
 mod parts;
 mod spawn;
 
-pub use lex::comments;
+pub use lex::{comments, strings};
 pub use own::moved;
 
 use crate::text::Page;

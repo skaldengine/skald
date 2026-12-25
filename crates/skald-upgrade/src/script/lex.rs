@@ -108,6 +108,12 @@ impl<'t> Code<'t> {
     }
 }
 
+pub fn strings(text: &str) -> Vec<String> {
+    let code = Code::read(text);
+    let looked_up = |i: usize| i > 1 && code.is(i - 2, &["find", "("]);
+    (0..code.len()).filter(|i| !looked_up(*i)).filter_map(|i| code.string(i)).map(Into::into).collect()
+}
+
 pub fn comments(text: &str) -> Vec<Span> {
     let mut all = vec![];
     walk(text, &mut |sort, at| {

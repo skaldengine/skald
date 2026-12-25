@@ -1,12 +1,15 @@
 [[entity]]
 name = "stove"
-model = "oven"
+model = "stove"
 [[entity]]
 name = "clock"
 model = "box"
 [[entity]]
 name = "torch"
 model = "stick"
+[[entity]]
+name = "drum"
+model = "drum"
 [[prefab]]
 prefab = "wall"
 [[entity]]
@@ -29,6 +32,9 @@ on = "tree"
 [[sound.emitter]]
 sound = "fire"
 on = "torch"
+[[sound.emitter]]
+sound = "boom"
+on = "drum"
 [[sound.emitter]]
 name = "brook"
 sound = "water"

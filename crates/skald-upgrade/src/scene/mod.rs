@@ -30,7 +30,7 @@ pub fn groups<'a>(files: impl Iterator<Item = &'a String>) -> BTreeMap<String, V
     all
 }
 
-pub fn convert(pages: &mut Pages) -> Result<Vec<(String, String)>> {
+pub fn convert(pages: &mut Pages, used: &[String]) -> Result<Vec<(String, String)>> {
     let groups = groups(pages.keys());
     let mut index = Index::default();
     for (name, files) in &groups {
@@ -41,7 +41,7 @@ pub fn convert(pages: &mut Pages) -> Result<Vec<(String, String)>> {
         };
     }
     let inside = pages.iter().filter(|(f, _)| f.starts_with("prefabs/"));
-    let many: Vec<String> = inside.flat_map(|(_, page)| join::words(page)).collect();
+    let many: Vec<String> = inside.flat_map(|(_, page)| join::words(page)).chain(used.iter().cloned()).collect();
     let mut vehicles = vec![];
     for (name, files) in &groups {
         let space = name.strip_prefix("prefabs/").map_or_else(|| &index.scenes[name], |p| &index.prefabs[p]);

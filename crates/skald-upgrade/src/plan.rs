@@ -94,7 +94,8 @@ fn everything(files: &Files) -> Result<Plan> {
     }
     plan.warn(files, &tables);
     let old = tables.clone();
-    let vehicles = scene::convert(&mut tables)?;
+    let used: Vec<String> = codes.values().flat_map(|page| script::strings(&page.text)).collect();
+    let vehicles = scene::convert(&mut tables, &used)?;
     for (file, page) in &tables {
         page.text.parse::<toml::Table>().map_err(|e| {
             anyhow!("The upgrade of {file} went wrong, nothing was changed. Please report this with the file: {e}")

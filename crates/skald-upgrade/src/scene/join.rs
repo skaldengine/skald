@@ -144,8 +144,9 @@ fn lone(sheets: &[Sheet], text: &str, t: &Table) -> Option<String> {
         tags.into_iter().any(|t| plain(&text[t]).as_deref() == Some(on.as_str()))
     };
     let all = objects(sheets);
-    let named = all.iter().filter(|(_, text, b)| word(text, b, "name").as_deref() == Some(on.as_str())).count();
-    let many = all.iter().any(|(_, text, b)| word(text, b, "model").as_deref() == Some(on.as_str()) || tagged(text, b));
+    let is = |text: &str, b: &Block, key: &str| word(text, b, key).as_deref() == Some(on.as_str());
+    let named = all.iter().filter(|(_, text, b)| is(text, b, "name")).count();
+    let many = all.iter().any(|(_, text, b)| tagged(text, b) || is(text, b, "model") && !is(text, b, "name"));
     let rows = sheets.iter().flat_map(|s| blocks(&s.tables).into_iter().map(move |b| (s.text.as_str(), b)));
     let rows = rows
         .filter(|(_, b)| b.word() == "place")
