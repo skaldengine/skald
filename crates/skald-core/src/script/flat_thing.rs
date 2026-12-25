@@ -20,13 +20,16 @@ fn sprite(e: &mut Entity) -> R<&mut Sprite> {
         None => bad(format!("'{}' has no sprite", e.name)),
     }
 }
+fn drawn(e: &Entity) -> R<&Sprite> {
+    e.sprite.as_deref().map_or_else(|| bad(format!("'{}' has no sprite", e.name)), Ok)
+}
 fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
     get: fn(&Sprite) -> T,
     set: fn(&mut Sprite, T),
 ) {
-    field(f, name, move |e| sprite(e).map(|s| get(s)), move |e, v| sprite(e).map(|s| set(s, v)));
+    field(f, name, move |e| drawn(e).map(get), move |e, v| sprite(e).map(|s| set(s, v)));
 }
 /// Läufer eines Dings in 2D
 pub(super) fn mover(e: &Entity) -> Option<&Mover> {
@@ -37,6 +40,9 @@ fn body(e: &mut Entity) -> R<&mut Body2> {
         Some(b) => Ok(b),
         None => bad(format!("'{}' has no body", e.name)),
     }
+}
+fn solid(e: &Entity) -> R<&Body2> {
+    e.body2.as_deref().map_or_else(|| bad(format!("'{}' has no body", e.name)), Ok)
 }
 /// Wert eines Läufers
 fn walker<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
@@ -52,7 +58,11 @@ fn walker<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
             None => bad(format!("the body of '{name}' is not a mover")),
         }
     }
-    field(f, name, move |e| of(e).map(|m| get(m)), move |e, v| of(e).map(|m| set(m, v)));
+    fn read(e: &Entity) -> R<&Mover> {
+        let none = || bad(format!("the body of '{}' is not a mover", e.name));
+        solid(e)?.mover.as_ref().map_or_else(none, Ok)
+    }
+    field(f, name, move |e| read(e).map(get), move |e, v| of(e).map(|m| set(m, v)));
 }
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "flip", |s| s.desc.flip, |s, v| s.desc.flip = v);
@@ -62,7 +72,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     // Vier Zahlen für den eigenen Shader
     value(f, "values", |s| s.desc.values, |s, v| s.desc.values = v);
     // Anteil unter Wasser, 0 bis 1
-    field(f, "water", |e| Ok(body(e)?.wet), |_, _: f32| Ok(()));
+    field(f, "water", |e| Ok(solid(e)?.wet), |_, _: f32| Ok(()));
     walker(f, "wall", |m| m.wall, |_, _| ());
     walker(f, "thin", |m| m.thin, |_, _| ());
     walker(f, "ceiling", |m| m.ceiling, |_, _| ());
@@ -75,11 +85,11 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     field(
         f,
         "size",
-        |e| body(e).map(|b| V3(Vec3::new(b.desc.size[0], b.desc.size[1], 0.0))),
+        |e| solid(e).map(|b| V3(Vec3::new(b.desc.size[0], b.desc.size[1], 0.0))),
         |e, v: V3| Ok(body(e)?.desc.size = [v.0.x.max(0.05), v.0.y.max(0.05)]),
     );
     // Drehung in der Bildebene, gegen den Uhrzeiger
-    let angle = |e: &mut Entity| Ok(e.rot.to_euler(EulerRot::YXZ).2.to_degrees());
+    let angle = |e: &Entity| Ok(e.rot.to_euler(EulerRot::YXZ).2.to_degrees());
     field(f, "angle", angle, |e, v: f32| {
         e.rot = Quat::from_rotation_z(v.to_radians());
         Ok(())

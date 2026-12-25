@@ -52,7 +52,10 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             ensure!(n == 0, "{n} finding{} must be fixed", if n == 1 { "" } else { "s" });
             Ok(())
         }
-        Cmd::Compare { name, accept } => {
+        Cmd::Compare { name, reference: Some(frames), .. } => {
+            tools::truth(root, game, frames, name.as_deref(), validate)
+        }
+        Cmd::Compare { name, accept, .. } => {
             let good = tools::compare(root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
@@ -81,6 +84,10 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
         }
         Cmd::Model(o) => {
             println!("{}", client::pretty(&tools::model::run(root, game, &o)?));
+            Ok(())
+        }
+        Cmd::Upgrade(o) => {
+            println!("{}", client::pretty(&tools::upgrade::run(root, game, &o)?));
             Ok(())
         }
         Cmd::Build(o) => tools::build(root, game, o),

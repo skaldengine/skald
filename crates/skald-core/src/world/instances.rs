@@ -3,7 +3,7 @@ use super::{Entity, World, lens::Gaze};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
-use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, MAX_INST};
+use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST};
 use skald_work::{each_with, gather, part};
 use std::collections::HashMap;
 
@@ -73,7 +73,7 @@ impl World {
             let away = |e: &Entity, k: f32| if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * k) } else { 0.0 };
             let gone = away(e, thin.1);
             // Was jemand trägt, geht mit ihm
-            let holder = e.attach.as_ref().and_then(|a| self.get(a.parent)).filter(|p| p.char.is_some());
+            let holder = e.parent().and_then(|p| self.get(p)).filter(|p| p.char.is_some());
             let holder = holder.map_or(0.0, |p| away(p, 1.0));
             if gone.max(holder) >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
                 continue;
@@ -143,11 +143,10 @@ impl World {
         all.retain(|i| far(i) < limit);
     }
     pub(crate) fn hidden(&self, e: &Entity) -> bool {
-        !e.visible
+        !e.is_drawn()
             || e.dissolve >= 1.0
             // Was vor einem Auge ist, sieht nur dieses
             || e.held.as_ref().is_some_and(|h| self.panes.now != h.view || self.veiled(h))
-            || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
     fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>, white: Option<f32>) -> Instance {
         // Die Ecken von Figuren liegen schon in Weltkoordinaten
@@ -164,14 +163,15 @@ impl World {
             i.flags |= I_UNSEEN;
         }
         i.skinned = skinned;
-        (i.channels, i.scars) = (e.channels, e.scars);
+        i.scars = e.scars;
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
         }
-        if self.panes.hides(e.id) || e.attach.as_ref().is_some_and(|a| self.panes.hides(a.parent)) {
+        if self.panes.hides(e.id) || e.parent().is_some_and(|p| self.panes.hides(p)) {
             i.flags |= I_UNSEEN;
         }
-        let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
+        let who = e.parent().and_then(|p| self.get(p)).unwrap_or(e);
+        i.channels = e.channels as u16 | if self.keys.meets(who) { KEYED } else { 0 };
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];
         // Was an jemandem hängt, ist mit ihm gemeint
         i.mark = if e.mark > 0 { e.mark } else { who.mark };

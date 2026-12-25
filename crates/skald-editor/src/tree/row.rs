@@ -5,6 +5,7 @@ use super::{
 };
 use crate::{
     editor::Cx,
+    named::Named,
     theme::{self, ROW, icons},
 };
 use egui::{Align2, Color32, DragAndDrop, FontId, Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -43,6 +44,13 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click_and_drag());
     let item = n.item();
     let on = item.is_some_and(|i| cx.ed.select.has(i));
+    resp.named(egui::Role::Row, &n.title).on(on).level(n.depth.into());
+    if !n.more.is_empty() {
+        resp.holds(&n.more);
+    }
+    if let Some(open) = n.open {
+        resp.unfolds(open);
+    }
     let mut act = None;
     let left = r.left() + 6.0 + n.depth as f32 * 14.0;
     let g = ui.painter();

@@ -168,6 +168,7 @@ fn one(ui: &mut Ui, cx: &mut Cx, id: ThingId, at: &str, t: &Value) {
         let title = k.map_or(by, |k| k.title);
         let c = ComboBox::from_id_salt("by").width(150.0).selected_text(title).icon(widgets::caret);
         let c = c.show_ui(ui, |ui| KINDS.iter().find(|k| ui.selectable_label(k.by == by, k.title).clicked()));
+        crate::named::Named::named(&c.response, egui::Role::ComboBox, "Condition");
         if let Some(k) = c.inner.flatten() {
             cx.ed.edit("Change a condition", |p| p.set(id, at, term(k)));
         }

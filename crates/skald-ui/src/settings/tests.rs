@@ -69,6 +69,20 @@ fn file_round_trip() {
     assert_eq!(b.saved, s.saved);
 }
 #[test]
+fn the_first_start_is_over_once_and_for_all() {
+    let mut d = Desk::default();
+    d.settings = Settings::builtin();
+    assert!(!d.fresh());
+    d.player = true;
+    assert!(d.fresh());
+    d.settings.saved.welcomed = true;
+    let mut b = Settings::builtin();
+    assert_eq!(b.take(&d.settings.text().unwrap()), Vec::<String>::new());
+    b.reset("");
+    d.settings = b;
+    assert!(!d.fresh());
+}
+#[test]
 fn a_broken_file_never_stops_the_start() {
     let mut s = Settings::builtin();
     let bad = s.take(

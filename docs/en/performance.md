@@ -49,7 +49,7 @@ Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under 
 
 "Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. The slowest frames are a known weakness of this version: now and then one takes twice as long as the others, although neither the processor nor the graphics card has more to do. Klamm needs 5.8 GB of graphics memory and is loaded after 3 seconds. All light is ray traced in every row.
 
-`skald --game weltenflug play --no-vsync --bench 88` repeats the second row on your machine.
+`skald play --no-vsync --bench 88` in the folder of [Weltenflug](https://github.com/skaldengine/weltenflug) repeats the second row on your machine.
 
 ## Reading `skald perf`
 

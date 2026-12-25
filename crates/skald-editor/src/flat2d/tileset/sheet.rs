@@ -3,6 +3,7 @@ use super::{
     firm,
     read::{Role, Set, blocks},
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     flat2d::Art,
@@ -17,6 +18,7 @@ const FINE: f32 = 7.0;
 pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
     let area = ui.available_rect_before_wrap();
     let r = ui.interact(area, ui.scope_id().with("sheet"), Sense::click_and_drag());
+    r.named(egui::Role::Canvas, "Tiles");
     let all = Rect::from_min_size(Pos2::ZERO, art.size);
     let v = cx.ed.flat.sets.view.run(ui, &r, all);
     let g = ui.painter_at(area);

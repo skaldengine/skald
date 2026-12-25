@@ -105,6 +105,7 @@ impl World {
         let f = format!("characters/{n}.toml");
         let d: CharDesc = a.toml(&f)?;
         ensure!((0.0..=89.0).contains(&d.slope), "{f}: slope is an angle from 0 to 89 degrees");
+        d.key_light.iter().try_for_each(|k| k.check()).with_context(|| f.clone())?;
         let mut clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
         let rig = d.rig(&f, m)?;

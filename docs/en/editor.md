@@ -167,7 +167,7 @@ The panel *Scripts* shows the scripts of the game: those of scenes, shared ones 
 
 A mistake in writing is marked in red a moment after you stop typing. What the game reports while it plays is marked too, until you change the text. Everything that names a line of a script leads here: the console, the message in the picture, *Find*, a failed test. Undo is the one of the editor, so a change in a script and one in the scene come back in order.
 
-What is not saved yet has a dot. The script of the open scene plays as you see it here. What it fetches with `require` or `data()` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
+What is not saved yet has a dot. The script of the open scene plays as you see it here. `data()` sees unsaved text as well. What it fetches with `require` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
 
 For longer work the arrow at the top right opens the file in your own text editor: Visual Studio Code if it is installed, otherwise the program your system uses for such files. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one. Both can be open, what is saved there appears here.
 
@@ -550,8 +550,44 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `see`, `miss` | this text must be visible, must not be visible |
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |
+| `await` | wait until this text is visible, at most 20 seconds |
+| `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, or `gone` if it must not be there |
+| `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
+| `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |
+| `rest` | nobody touches anything for this many seconds: how often is the editor drawn? Only with `--no-gpu` |
 
-A place is a visible text, `[x, y]` in points, `{"view": [0.5, 0.5]}` as a share of the picture of the game, or `{"world": [x, y, z]}`.
+A place is a visible text, `[x, y]` in points, `{"view": [0.5, 0.5]}` as a share of the picture of the game, `{"world": [x, y, z]}` or an element.
+
+### Elements
+
+The editor describes what it shows as a tree of elements, the one a screen reader would get. Each has a kind, a name, often a value, and says whether it is on, open, disabled or hidden, never where it is:
+
+```text
+panel "Outline"
+  field "Name, model, tag, kind:light …" = ""
+  row "Lights" = "2" open
+  row "lamp" level 1 on
+```
+
+`{"element": "lamp", "kind": "row", "inside": "Outline"}` finds one. `kind` and `inside` (a panel, bar, window or group) can be left out. If several fit, the last visible one counts, `nth` takes another, counted from 1: the three numbers of a position have the same name. `"by": [40, 0]` is a place so many points to the right of its left edge and below its middle. A name that is only part of one counts if there is no exact one. If a step fails, the whole tree is printed.
+
+The handles of the tools are elements too, for example `Move along x`. Not in the tree is what is painted into the picture of the game: symbols of lights, points of rivers, tiles.
+
+What a panel paints itself needs a name, otherwise neither a test nor a screen reader finds it: `resp.named(Role::Row, title).on(chosen)`, see `crates/skald-editor/src/named.rs`.
+
+### Without a graphics card
+
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card.
+
+### A test of the editor
+
+The tests of the editor are in `crates/skald-cli/tests/elements/`, one JSON file each, and run with `cargo test`. To write one:
+
+1. Write the steps into `elements/<name>.json`. Paths in `tree` and `file` begin at that folder. The game in `elements/game/` is small and full of comments, a copy of it is opened.
+2. Add a function to `crates/skald-cli/tests/elements.rs`: `Project::cellar("<name>").run("<name>.json", &[])`.
+3. Let the files it compares with be written: `SKALD_ACCEPT=1 cargo test -p skald-cli --test elements`. Read them before you commit them: they say what counts as right from now on.
+
+After an intended change the test fails and shows the lines that are different. Step 3 writes the new state. If the tests ran only on GitHub, `gh run view <run> --log | python scripts/accept_trees.py` takes it from there.
 
 ## A new panel
 
@@ -623,7 +659,7 @@ Add `pub mod census;` to `lib.rs` and `&crate::census::PANEL` to `PANELS`. Its c
 | `cx.ed.run("edit.undo")` | run a command |
 | `crate::code::go(cx, "scripts/a.luau:12")` | from a message to the place it names: script, thing of the open scene, or the panel for this file |
 | `cx.ed.toasts`, `cx.ed.prefs`, `cx.ed.keys`, `cx.ed.play` | short messages, preferences, shortcuts, state of playing |
-| `cx.live` | the running engine, `None` while the game loads: `a` files, `r` renderer, `game.world` |
+| `cx.live` | the running engine, `None` while the game loads: `a` files, `game.world`, and `r` the renderer, `None` without a graphics card |
 
 You never have to move a change into the picture yourself. The editor compares the texts with the world after every frame and updates what differs.
 

@@ -78,6 +78,9 @@ impl Texts {
         if !languages.contains(&source) {
             languages.insert(0, source.clone());
         }
+        for l in &languages {
+            files::within(&dir, &format!("{l}.toml")).context("game.toml, languages")?;
+        }
         let file = dir.join(format!("{source}.toml"));
         let base = if files::exists(&file) { read_table(file)? } else { Table::new() };
         let now = Default::default();

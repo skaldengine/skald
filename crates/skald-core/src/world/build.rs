@@ -228,6 +228,7 @@ impl World {
             figures: Default::default(),
             crowd: Default::default(),
             sim: None,
+            tree: Default::default(),
             speech: a.speech()?,
             grasps: a.grasps(),
             garage: None,
@@ -244,6 +245,7 @@ impl World {
             others: Default::default(),
             base: None,
             blind: false,
+            keys: Default::default(),
             seen: false,
             scene,
         })

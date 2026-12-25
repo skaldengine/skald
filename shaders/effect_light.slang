@@ -37,6 +37,7 @@ void light_up(inout Part p, float r, bool first, inout uint s) {
     float w;
     while (lot.next(f->lamps, id, w)) {
         Light l = f->lights[id];
+        if ((l.flags & LF_KEYED) != 0) continue;
         Ray2Lamp q = to_lamp(l, p.pos, any_centre(l));
         // Ein Ballen ist kein Punkt: Eine Lampe in seiner Nähe trifft nur einen Teil von ihm
         float d2 = sq(q.dist);

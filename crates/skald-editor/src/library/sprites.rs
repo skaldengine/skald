@@ -61,7 +61,8 @@ pub fn all(a: &Assets) -> BTreeMap<String, Found> {
 }
 /// Das Bild, mit dem es anfängt, oder die stehende Figur. `game`: Ordner des Spiels
 pub fn picture(game: &Path, name: &str) -> Result<ColorImage> {
-    let s = Sheet::load(name, |n| game.join(n).is_file(), |n| Ok(std::fs::read(game.join(n))?))?;
+    let at = |n: &str| skald_core::files::within(game, n);
+    let s = Sheet::load(name, |n| at(n).is_ok_and(|p| p.is_file()), |n| Ok(std::fs::read(at(n)?)?))?;
     if let Some(p) = &s.puppet {
         return Ok(stand(p, &s));
     }
@@ -124,7 +125,7 @@ mod tests {
     }
     #[test]
     fn a_figure_stands_on_its_picture() {
-        let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor");
+        let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         for n in ["cave/hero", "knochen/knight"] {
             let i = picture(&game, n).unwrap();
             let (size, px) = (i.resolution(), i.pixels());

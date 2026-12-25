@@ -120,7 +120,7 @@ SKALD_AS=hd620 skald doctor        # Intel HD Graphics 620, the chip in many lap
 SKALD_AS=gtx1060 skald play        # NVIDIA GeForce GTX 1060 with 6 GB
 ```
 
-The name of the card is then `Intel(R) HD Graphics 620 (played by …)`, so no measurement can be mistaken for one of the real card. A name Skald does not know ends the program and lists the known ones. Your own card can only lose something: where it has less than the old one, it keeps its own number.
+The name of the card is then `Intel(R) HD Graphics 620 (played by …)`, so no measurement can be mistaken for one of the real card. A name Skald does not know ends the program and lists the known ones. Your own card can only lose something: where it has less than the old one, it keeps its own number. Only `queues` and `heaps` in `skald doctor` are shown as the old card has them, even if yours has fewer.
 
 Until 3D runs without mesh shaders and rays, both cards show only 2D scenes.
 

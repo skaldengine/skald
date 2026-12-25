@@ -13,7 +13,7 @@ impl Cooker {
     pub fn lamp_files(&self, name: &str) -> (PathBuf, PathBuf) {
         let find = |x: &str| self.source(&format!("lights/{name}.{x}"));
         let raw = Some(find("ies")).filter(|p| files::exists(p)).unwrap_or_else(|| find("png"));
-        let out = self.target(&raw).join(format!("{name}{END}"));
+        let out = files::place(&self.target(&raw), &format!("{name}{END}"));
         (raw, out)
     }
     pub fn lamp(&self, name: &str) -> Result<Texture> {

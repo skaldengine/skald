@@ -116,6 +116,7 @@ impl Kit {
         let all = a.list("ui", "png").into_iter().chain(a.list("ui", "jpg"));
         for n in all.filter(|n| wanted(&k.desc, n)).collect::<Vec<_>>() {
             let p = ["png", "jpg"].map(|x| a.packs.path(&format!("ui/{n}.{x}")));
+            let p = p.into_iter().collect::<std::io::Result<Vec<_>>>()?;
             let p = p.iter().find(|p| files::exists(p)).context("no picture")?;
             let (size, px) = skald_asset::picture(&files::read(p)?).with_context(|| p.display().to_string())?;
             k.pictures.insert(n, Arc::new(Sheet::picture(size, px)));

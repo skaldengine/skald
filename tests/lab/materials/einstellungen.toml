@@ -1,0 +1,40 @@
+# Laborszene „einstellungen“. Texturen aus art/lab/einstellungen
+[einstellungen_stein]
+a = { set = "einstellungen_kalk", size = 1.6, bump = 1.0 }
+b = { set = "moss", size = 0.5 }
+wear = 0.7
+moss = 0.25
+[einstellungen_grund]
+a = { set = "einstellungen_kalk", size = 0.9, tint = [0.62, 0.80, 0.86], rough = 0.6 }
+b = { set = "einstellungen_kalk", size = 0.7, tint = [0.20, 0.36, 0.44], rough = 0.5 }
+wear = 0.2
+[einstellungen_messing]
+a = { set = "einstellungen_metall", size = 0.7, rough = 0.85 }
+b = { set = "einstellungen_metall", size = 0.35, tint = [0.62, 0.58, 0.52], rough = 1.25 }
+wear = 0.35
+[einstellungen_kohle]
+a = { set = "rock", size = 0.3, tint = [0.10, 0.09, 0.085], rough = 1.0 }
+emissive = [3.2, 0.62, 0.09]
+glow_mask = -1
+wear = 0
+[einstellungen_glut]
+special = "ember"
+a = { set = "rock", size = 0.5, tint = [0.10, 0.10, 0.11], rough = 0.55 }
+emissive = [2.6, 1.10, 0.30]
+
+# Kugelreihe: gleiches Metall, von spiegelnd bis matt, dazu Stein und Lack
+[einstellungen_kugel0]
+a = { set = "einstellungen_metall", size = 0.8, tint = [1.05, 1.16, 1.45], rough = 0.10, bump = 0.05 }
+wear = 0
+[einstellungen_kugel1]
+a = { set = "einstellungen_metall", size = 0.8, rough = 0.45, bump = 0.4 }
+wear = 0
+[einstellungen_kugel2]
+a = { set = "einstellungen_metall", size = 0.8, tint = [1.0, 0.72, 0.60], rough = 1.0 }
+wear = 0
+[einstellungen_kugel3]
+a = { set = "stone", size = 0.6, tint = [0.18, 0.30, 0.42], rough = 0.16, bump = 0.12 }
+wear = 0
+[einstellungen_kugel4]
+a = { set = "einstellungen_kalk", size = 0.6 }
+wear = 0.3

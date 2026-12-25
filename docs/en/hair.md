@@ -13,7 +13,7 @@ comb = [0, -0.5, 1]
 fall = 0.35
 ```
 
-See it: `skald recipe haar`, in the engine's repository `skald --game labor dev --scene haar`.
+See it: `skald recipe haar`, in the engine's repository `skald --game lab dev --scene haar`.
 
 Only figures grow hair, so things with a [character file](scene-format.md#characters) or a skeleton. The material is a plain one or one with `special = "skin"`. `groom` does not go together with `paint`, `fabric`, `cloth`, `fur`, `glass` or `veil`. For things without a skeleton and for hair that is part of the model, there are [`fur = true`](beasts.md#fur) and [`special = "hair"`](faces.md#hair).
 

@@ -160,7 +160,7 @@ values = { grown = 0.7 }
 | `glow` | Light it gives off, like `emissive` of a material |
 | `opacity` | Only with [`veil`](#shields-ghosts-and-light): 0 is not there, 1 hides what is behind |
 
-Helpers: `noise(p)` and `fbm(p, octaves)` 0 to 1, `random(p)` fixed for a place, `cells(p)` distances to the nearest and second nearest core, `edge(p, power)` 1 at the rim and 0 in the middle, `rotate(p, degrees)` for `float2`, and everything Slang brings, `lerp`, `smoothstep`, `saturate`, `sin` and so on. Shared functions go into a file without any of the functions above, and are used with `#include "tools.slang"`.
+Helpers: `noise(p)` and `fbm(p, octaves)` 0 to 1, `random(p)` fixed for a place, `cells(p)` distances to the nearest and second nearest core, `edge(p, power)` 1 at the rim and 0 in the middle, `rotate(p, degrees)` for `float2`, and everything Slang brings, `lerp`, `smoothstep`, `saturate`, `sin` and so on. Shared functions go into a file without any of the functions above, and are used with `#include "tools.slang"`. What is included has to be a file of the game or of the engine, see [Names of files](scripting.md#names-of-files).
 
 ### From a script
 

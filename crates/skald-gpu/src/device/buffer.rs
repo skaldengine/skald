@@ -12,7 +12,7 @@ pub struct Buffer {
     pub addr: u64,
     pub size: u64,
     pub(crate) alloc: Option<Allocation>,
-    pub(super) bin: Bin,
+    pub(crate) bin: Bin,
 }
 /// Fällt einer weg, etwa weil das Laden mittendrin scheitert, geht sein Speicher zurück, sobald kein Bild ihn mehr liest
 impl Drop for Buffer {

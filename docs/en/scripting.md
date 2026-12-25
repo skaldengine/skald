@@ -79,7 +79,7 @@ end)
 | `wait_for(f, max)` | Wait until `f()` is true, at most `max` seconds. Returns the value or nil. |
 | `tween(s, f)` | Call `f(k)` every frame while `k` runs smoothly from 0 to 1 |
 | `tween_real(s, f)` | The same in real time |
-| `freeze(on)` | Hold everything that runs so far, `wait_real` included. For menus. |
+| `freeze(on)` | Hold everything that runs so far, `wait_real` included. Meanwhile the functions of `on_tick` get 0 as the real time that passed. For menus. |
 
 `wait` and its relatives only work inside `go` or `start`.
 
@@ -158,13 +158,19 @@ off()                                               -- no more dust
 | `math.random(a, b)` | Whole number from `a` to `b`, with one value from 1 to it, without one 0…1 |
 | `v2(x, y)` | `v3(x, y, 0)`, for [2D](2d.md) |
 | `print(…)` | Shows up in `skald state` and in the log, which keeps the last 200 lines |
-| `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
+| `require(name)` | `scripts/<name>.luau`, a module of the engine (`"@skald/menu"` or `"skald/menu"`) or a script of a [package](packages.md#which-file-counts) (`"@lanterns"`, `"@lanterns/night"`) |
 | `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
 | `facts.name` | What is [true in the story](quests.md#facts) |
 | `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. `f` of `on_tick` gets `dt` and the real time that passed. Both return a function that ends it. |
 | `folder(name)` | Names of all TOML files in a folder of the game, sorted: `folder("weapons")` |
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
 | `pass(text)`, `fail(text)` | In [bots](#bots): the test is over and went well, or did not. The first verdict counts |
+
+### Names of files
+
+A game names its files from its own folder, with `/` between the folders on every system: `data("weapons/axe")`, `model = "props/barrel"`. Only files of the game and of its [packages](packages.md) can be named. A name with `..` in place of a folder, one that begins with `/`, one with a drive or a `\` is refused with a sentence that says so. The same holds for a file or folder in the game that is a link to somewhere else: copy what it points to into the game. This goes for scripts, scenes and every other file of a game, including the shaders one shader includes. Maps from Tiled and LDtk may write `../` as long as the way stays inside the game.
+
+Files from anywhere on the computer come in with [`skald import`](importing.md), which copies them into the game.
 
 `rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
 
@@ -399,6 +405,7 @@ Further fields of entities with a `character`:
 | `sinks` | Without `solid`: only the terrain carries it, everything else it falls through. For a leap through rocks or somebody who vanishes into the floor. False |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
+| `key_light` | Share of its [light like on a film set](picture.md#key_light-light-that-follows-a-figure), 1 = as in its file, 0 = off |
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
@@ -993,6 +1000,8 @@ In `skald dev` a changed script is read again as soon as the file is saved, and 
 | `'vel' cannot be read: the entity no longer exists` | A variable still holds something that was removed | Ask `e.alive` before |
 | `'crate' is not a character` | A field or method that only characters have, on a thing | Look at the table under [Entities](#entities) |
 | `require("x"): … is missing. Included modules: …` | A mistake in the name, or the file is not in `scripts/` | The list shows what there is |
+| `'…' does not name a file of the game: write its path from the folder of the game, …` | The name leads out of the game, has a drive or a `\` in it | See [Names of files](#names-of-files) |
+| `'…' is reached through a link that leads out of …` | A file or folder of the game is a link to another place | Copy the file into the game |
 | `world:shoot: unknown key 'power'. Allowed: from, dir, range, …` | Options are checked by name | Take one of the list |
 | `this scene has no [nav] table, so nobody can look for a way. Add [nav] to the scene file` | `nav:` or `e:go_to` without a mesh | Add `[nav]` |
 | An error with `attempt to yield` | `wait` in `tick`, `draw` or an event | Put it into `go(function() … end)` |

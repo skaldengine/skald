@@ -37,6 +37,9 @@ pub(super) fn figure(e: &mut Entity) -> R<&mut Char> {
         None => bad(format!("'{}' is not a character", e.name)),
     }
 }
+fn read(e: &Entity) -> R<&Char> {
+    e.char.as_deref().map_or_else(|| bad(format!("'{}' is not a character", e.name)), Ok)
+}
 /// Wert einer Figur. Bei anderen Dingen ein Fehler.
 fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
@@ -44,7 +47,7 @@ fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     get: fn(&Char) -> T,
     set: fn(&mut Char, T),
 ) {
-    field(f, name, move |e| figure(e).map(|c| get(c)), move |e, v| figure(e).map(|c| set(c, v)));
+    field(f, name, move |e| read(e).map(get), move |e, v| figure(e).map(|c| set(c, v)));
 }
 /// Etwas mit der Figur machen. Gibt es das Ding nicht mehr, passiert nichts.
 pub(super) fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Char) -> R<()>) -> R<()> {
@@ -86,9 +89,9 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     info(f, "base_clip", |e| char(e).map(|c| c.anim.base.name.clone()));
     // In 2D die Geschwindigkeit des Körpers
     f.add_field_method_get("vel", |lua, t| {
-        attempt(lua, |w| match (w.vel2(t.0), w.get_mut(t.0)) {
+        attempt(lua, |w| match (w.vel2(t.0), w.get(t.0)) {
             (Some(v), _) => Ok(V3(v.extend(0.0))),
-            (_, Some(e)) => figure(e).map(|c| V3(c.vel)),
+            (_, Some(e)) => read(e).map(|c| V3(c.vel)),
             _ => bad("'vel' cannot be read: the entity no longer exists"),
         })
     });
@@ -101,13 +104,15 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     });
     value(f, "jump", |c| c.vy, |c, v| (c.vy, c.grounded) = (v, false));
     // Gilt für Figuren und für Körper in 2D
-    fn weight(e: &mut Entity) -> R<&mut f32> {
-        match e.body2 {
-            Some(_) => Ok(&mut e.body2.as_mut().unwrap().desc.gravity),
-            None => figure(e).map(|c| &mut c.gravity),
-        }
-    }
-    field(f, "gravity", |e| weight(e).map(|g| *g), |e, v: f32| weight(e).map(|g| *g = v));
+    field(
+        f,
+        "gravity",
+        |e| e.body2.as_ref().map_or_else(|| read(e).map(|c| c.gravity), |b| Ok(b.desc.gravity)),
+        |e, v: f32| match &mut e.body2 {
+            Some(b) => Ok(b.desc.gravity = v),
+            None => figure(e).map(|c| c.gravity = v),
+        },
+    );
     // Fliegen: `vel` gilt auch senkrecht. Endet von selbst, wenn sie im Sinken den Boden oder das Wasser erreicht
     value(
         f,
@@ -131,6 +136,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "sinks", |c| c.sinks, |c, v| c.sinks = v);
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
+    value(f, "key_light", |c| c.key_light, |c, v| c.key_light = v.max(0.0));
     value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);
     face::fields(f);
     value(f, "clip_speed", |c| c.anim.speed(), |c, v| c.anim.set_speed(v));

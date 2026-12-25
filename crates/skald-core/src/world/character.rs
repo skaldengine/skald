@@ -7,6 +7,7 @@ use super::{HitDesc, Mount, Stance, Tie, Tied};
 use crate::{
     anim::{ActDesc, Acts, Animator, BeastDesc, ClipSet, LifeDesc, RagdollDesc, SeatDesc},
     face::Face,
+    scene::KeyLightDesc,
     traverse::{Marks, Travel},
 };
 use glam::Vec3;
@@ -94,6 +95,7 @@ pub struct CharDesc {
     /// Fußabdruck: Länge, Breite, Tiefe in Metern
     #[serde(default = "print")]
     pub print: [f32; 3],
+    pub key_light: Option<KeyLightDesc>,
 }
 /// Treffbare Stelle: von Knochen, bis Knochen, Radius, Name der Zone (leer: folgt aus dem zweiten Knochen)
 #[derive(Clone, Deserialize, Debug)]
@@ -227,6 +229,7 @@ pub struct Char {
     pub led: Option<crate::tick::Led>,
     /// So weit neben `pos` ist der Körper zu sehen, solange eine Berichtigung des Servers ausklingt
     pub slip: Vec3,
+    pub key_light: f32,
 }
 
 impl Char {

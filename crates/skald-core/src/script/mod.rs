@@ -37,11 +37,14 @@ mod mind;
 mod motion;
 mod nav;
 mod net;
+mod network;
 mod next;
+mod object;
 mod parts;
 mod physics;
 mod print;
 mod probe;
+mod require;
 mod rewind;
 mod roll;
 mod save;
@@ -80,6 +83,8 @@ pub use entity::Ent;
 pub use files::all_std;
 pub use game::Game;
 pub use net::SharedNet;
+pub use object::{Found, declared, gather};
+pub use require::aliases;
 pub use vm::{Script, compile, syntax};
 pub use watch::Hot;
 pub use weather::readings;
@@ -88,7 +93,7 @@ use mlua::Lua;
 
 type R<T> = mlua::Result<T>;
 
-/// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `files` dazu.
+/// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `require` dazu.
 const TOPICS: [fn(&Lua) -> R<()>; 19] = [
     entity::register,
     world::register,

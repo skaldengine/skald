@@ -2,7 +2,7 @@
 
 Skald is a game engine whose games are text files. You are in the repository of the engine. A game needs none of this: `skald new` works in any folder and writes a short `AGENTS.md` for the game (`crates/skald-cli/template/AGENTS.md`). Keep that one short and free of anything about the repository.
 
-A game is a folder with a `game.toml`. Those in this repository are in `games/<name>/` or `examples/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
+A game is a folder with a `game.toml`. The one in this repository is `tests/lab/`, new ones go to `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
 
 ## Build
 
@@ -12,7 +12,7 @@ cargo build --release            # target/release/skald
 cargo test --release --workspace # unit tests, no GPU needed
 ```
 
-`skald new mygame --kind <kind>` creates a playable game that needs nothing else, see `docs/en/kinds-of-games.md`. The demo games `winterwacht`, `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/demos.md`. If those are missing, work with a game from `skald new`. There is no default game: pass `--game NAME`, or stand in the folder of the game.
+`skald new mygame --kind <kind>` creates a playable game that needs nothing else, see `docs/en/kinds-of-games.md`. The only game in this repository is `lab`, a scene for every feature. It needs models, textures and sounds, see `tests/lab/README.md`. If those are missing, work with a game from `skald new`. The demo games have repositories of their own, see `docs/en/demos.md`. There is no default game: pass `--game NAME`, or stand in the folder of the game.
 
 ## The loop
 
@@ -21,7 +21,7 @@ skald dev --headless &                    # once, keep it running
 skald describe                            # what is visible and around, in words; cheaper than a picture
 skald inspect                             # what is wrong: floating, stuck, holes, flicker, … with a fix
 skald look --at boss --side front         # picture in cache/dev/look.png, view is remembered
-# edit a file in games/<name>/
+# edit a file of the game
 skald change                              # waits, then: before/after/difference picture, errors, GPU cost
 ```
 
@@ -67,7 +67,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
 | render a film | `skald film --to 10 -o cache/film.mp4` |
-| take a picture without dev mode | `skald shot --scene winterwacht --cam 0,2,6 --target 0,1,0 -o out.png` |
+| take a picture without dev mode | `skald shot --scene start --cam 0,2,6 --target 0,1,0 -o out.png` |
 
 Every command answers with JSON and exits with 1 on errors. `skald <command> --help` lists arguments. `skald --game <name or folder> …` selects the game, in its folder that is not needed. The same commands are available as MCP tools through `skald mcp`.
 
@@ -91,7 +91,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 
 | Path | |
 |---|---|
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `minds/`, `effects/`, `lands/`, `biomes/`, `sims/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml`, `calm.toml` |
+| `tests/lab/` | A game with a scene for every feature: `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `minds/`, `effects/`, `lands/`, `biomes/`, `sims/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml`, `calm.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
 | `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `mount`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, `fly`, `overview`, `builder`, `charts`, for 2D `platformer`, `topdown` |
 | `crates/skald-2d/`, `crates/skald-core/src/flat/`, `skald-render/src/frame/flat/` | 2D scenes (`[canvas]`): data and rules, world side, frame. `docs/en/2d.md`. Their pictures come from `scripts/flat_art/` |
@@ -113,7 +113,8 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files and `kind.toml`, `src/models`, `src/textures`, `src/art` the generators) and `skald import` |
 | `crates/skald-tones/` | Sounds and music from rules, without the engine: `skald sound new`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`, pieces are in `src/song/`. `docs/en/making-sounds.md` |
 | `crates/skald-read/` | Files of other programs: glTF, FBX, USD, OBJ, pictures. Everything comes out as `gltf::Doc`, `skald import` and *Import models* in the editor (`skald-editor/src/import/`) do the rest |
-| `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package` |
+| `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
+| `crates/skald-draw/`, `crates/skald-gpu/src/steps/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machine that carries them out. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |

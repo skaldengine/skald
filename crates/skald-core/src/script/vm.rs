@@ -4,9 +4,10 @@ use super::{
     access::Shared,
     code,
     error::{clean, err},
-    files::{self, Read},
     net::SharedNet,
-    parts, store,
+    parts,
+    require::{self, Read},
+    store,
     watch::Watch,
 };
 use crate::{assets::Assets, scene::SceneDesc};
@@ -55,7 +56,7 @@ impl Script {
         }
         TOPICS.iter().try_for_each(|register| register(&lua))?;
         let files = Read::default();
-        files::register(&lua, &a.packs, &files)?;
+        require::register(&lua, &a.packs, &a.unsaved, &files)?;
         parts::register(&lua, &a.packs)?;
         // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
         lua.globals().set_safeenv(true);
@@ -65,7 +66,7 @@ impl Script {
         let call = watch.call();
         code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
         store::wake(&lua)?;
-        files.borrow_mut().push(a.packs.path(file));
+        files.borrow_mut().extend(a.packs.path(file));
         // Schon beim Lesen des Skripts soll parts.of(…) etwas finden
         parts::wire(&lua, None)?;
         code::chunk(&lua, file, &src).exec()?;

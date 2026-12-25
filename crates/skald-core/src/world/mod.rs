@@ -16,6 +16,7 @@ mod flesh;
 mod glide;
 mod instances;
 mod keep;
+mod key_light;
 mod kind;
 mod lens;
 mod lights;
@@ -46,6 +47,7 @@ mod stand;
 mod steps;
 mod things;
 mod tie;
+mod tree;
 mod view;
 mod wet;
 mod wiper;
@@ -60,7 +62,7 @@ pub use decals::Thrown;
 pub use doll::{Doll, FallDesc, Fate, HitDesc, Reaction};
 pub use drape::Cloths;
 pub use edit::{Figure, Follow, Followed, Puppet};
-pub use entity::{Attach, AttachTo, Body, Entity};
+pub use entity::{AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
 pub use fires::{Blaze, Fires};
 pub use glide::{Moment, Shown};
@@ -81,8 +83,9 @@ pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
 pub use steps::Steps;
-pub use things::{BOAT, CHAR, CLIMB, DRAWN, FLAT, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
+pub use things::{BOAT, CHAR, CLIMB, DRAWN, FLAT, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
+pub use tree::{Bond, Link, Tree};
 pub use wreck::{Broken, Lie, Prop, Smash, Verdict, Wreck, Wrecks, judge};
 pub(crate) use wreck::{hurt_of, levels};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
@@ -113,6 +116,7 @@ use std::{
 
 pub struct World {
     pub entities: Things,
+    pub tree: Tree,
     /// Kopien ohne Festkörper aus `[[scatter]]`, auch die der Zonen
     pub fields: Vec<Arc<Field>>,
     pub scene: SceneDesc,
@@ -250,6 +254,7 @@ pub struct World {
     pub base: Option<Box<Base>>,
     /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
     pub blind: bool,
+    keys: key_light::Keys,
     /// Im Editor sieht doch jemand hin: Die Bühne wird fein gerechnet, die Oberfläche bleibt weg
     pub seen: bool,
 }

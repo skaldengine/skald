@@ -1,5 +1,6 @@
 //! Ein Farbverlauf aus `[Stelle, r, g, b, Deckung]`: Balken mit Marken zum Ziehen, darunter die gewählte Marke.
 use super::{form::Change, value::tidy};
+use crate::named::Named;
 use crate::theme::{self, ROW, icons, widgets};
 use egui::{
     Color32, DragValue, Mesh, PointerButton, Rect, Rgba, Sense, Shape, Stroke, StrokeKind, Ui, epaint::Vertex, pos2,
@@ -57,6 +58,7 @@ pub fn ui(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
 }
 fn bar(ui: &mut Ui, p: &mut Vec<Stop>, k: &mut usize) -> bool {
     let (all, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click_and_drag());
+    resp.named(egui::Role::Canvas, "Colors over the time").holds(&format!("{} stops", p.len()));
     let r = Rect::from_min_max(all.min + vec2(6.0, 2.0), all.max - vec2(6.0, 12.0));
     let time = |x: f32| ((x - r.left()) / r.width()).clamp(0.0, 1.0);
     let mut changed = false;

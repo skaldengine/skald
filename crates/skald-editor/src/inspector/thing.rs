@@ -14,7 +14,7 @@ pub fn name(ui: &mut Ui, cx: &mut Cx, now: &str, same: bool) -> Option<Change> {
         ui.spacing_mut().item_spacing.x = 3.0;
         let w = ui.available_width() - 25.0;
         ui.allocate_ui(vec2(w, ROW), |ui| out = text::line(ui, now, same).map(|t| Change::All(json!(t))));
-        ui.menu_button(RichText::new(icons::CROSSHAIR).size(12.5), |ui| {
+        let menu = ui.menu_button(RichText::new(icons::CROSSHAIR).size(12.5), |ui| {
             let list = cx.ed.docs.list();
             let chosen = cx.ed.select.primary().and_then(|i| list.iter().find(|x| x.id == i.thing));
             let mut names: Vec<&str> = list.iter().map(|i| i.name.as_str()).filter(|n| !n.is_empty()).collect();
@@ -34,9 +34,9 @@ pub fn name(ui: &mut Ui, cx: &mut Cx, now: &str, same: bool) -> Option<Change> {
                     }
                 }
             });
-        })
-        .response
-        .on_hover_text("Take a thing of the scene");
+        });
+        crate::named::Named::named(&menu.response, egui::Role::Button, "Take a thing of the scene");
+        menu.response.on_hover_text("Take a thing of the scene");
     });
     out
 }

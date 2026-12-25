@@ -41,7 +41,7 @@ impl World {
             let (id, color) = (EFFECT | id, Vec3::from(c) * power);
             lights.push(Lamp { id, pos, color, range, fog, ..Default::default() });
         }
-        for e in self.entities.of(SHINES).filter(|e| e.visible) {
+        for e in self.entities.of(SHINES).filter(|e| e.is_drawn()) {
             let Some(l) = e.light.as_ref().filter(|l| l.strength() > 0.0) else { continue };
             let mut a = lamp(l, e.pos + e.rot * l.pos, e.rot, t, e.id as f32, THING | e.id as u64);
             if l.kind == Kind::Mesh {
@@ -57,7 +57,7 @@ impl World {
     }
     /// Brennende Feuer in der Welt, jedes mit einer Zahl, damit nicht alle im Takt flackern
     fn fires(&self) -> impl Iterator<Item = (FireDesc, f32, u64)> {
-        let carried = self.entities.of(SHINES).filter(|e| e.visible).filter_map(|e| {
+        let carried = self.entities.of(SHINES).filter(|e| e.is_drawn()).filter_map(|e| {
             let f = e.fire.clone()?;
             // Ohne eigene Flamme flackert es im Takt mit dem Feuer der Szene
             let k = if f.heat() > 0.0 { e.id as f32 } else { 0.0 };
@@ -99,7 +99,7 @@ fn lamp(l: &LightDesc, pos: Vec3, rot: Quat, t: f32, k: f32, id: u64) -> Lamp {
         cone: l.cone(),
         size: l.size,
         picture: l.texture.clone(),
-        channels: l.mask(),
+        channels: l.mask() as u16,
         both: l.two_sided,
         shadow: l.shadow,
         visible: l.seen(),
@@ -127,7 +127,7 @@ fn glow(f: &FireDesc, t: f32, id: u64) -> Lamp {
         radius: 0.20 * f.scale * f.wide,
         range: f.range,
         fog: f.fog.max(0.0),
-        channels: f.mask(),
+        channels: f.mask() as u16,
         ..Default::default()
     }
 }

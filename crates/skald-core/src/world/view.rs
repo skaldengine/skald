@@ -11,10 +11,11 @@ impl World {
     /// Bild beschreiben. `slot` liefert zu Figuren die Nummer ihres verformbaren Netzes.
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
         let cam = self.shaken(self.panes.now);
-        let (lights, fires) = {
+        let (mut lights, fires) = {
             part!("lights");
             self.lights(mesh)
         };
+        self.key_lights(&mut lights);
         let (mut ribbons, bands) = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         self.guide_lines(&mut ribbons);
@@ -71,6 +72,7 @@ impl World {
             rubber: self.garage.as_ref().and_then(|g| g.marks.rubber.clone()),
             drying: self.garage.as_ref().and_then(|g| g.damp.as_ref()?.seen.clone()),
             backdrop: self.desk.backdrop,
+            probe: self.probe(),
             plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()
         };
@@ -123,7 +125,7 @@ impl World {
     /// Füße und Flügel, denen Pflanzen nachgeben
     fn treads(&self) -> Vec<Tread> {
         let mut out = vec![];
-        for e in self.entities.of(CHAR).filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| e.is_drawn()) {
             let Some(c) = &e.char else { continue };
             if c.anim.rig.free.is_none() {
                 out.push(Tread {

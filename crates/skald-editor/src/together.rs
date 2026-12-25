@@ -107,6 +107,7 @@ pub fn button(ui: &mut Ui, cx: &mut Cx) {
         // Hier stellt man mehreres auf einmal ein
         let stay = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
         let r = MenuButton::new(text).config(stay).ui(ui, |ui| choose(ui, cx)).0;
+        crate::named::Named::named(&r, egui::Role::Button, &format!("Players: {n}"));
         r.on_hover_text(if n > 1 { format!("{n} players") } else { "Players".into() });
     });
 }
@@ -195,6 +196,7 @@ pub fn seats(ui: &mut Ui, cx: &mut Cx, r: Rect) {
                         ui.close();
                     }
                 });
+                crate::named::Named::named(&more.response, egui::Role::Button, "The line of all players");
                 more.response.on_hover_text("The line of all players");
             });
         });

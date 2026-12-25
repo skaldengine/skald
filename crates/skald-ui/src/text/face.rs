@@ -67,7 +67,9 @@ impl Slots {
                 out.push(*i);
                 continue;
             }
-            let p = a.raw_or_cooked(&format!("fonts/{f}"));
+            let rel = format!("fonts/{f}");
+            a.packs.allows(&rel).context("ui.toml")?;
+            let p = a.raw_or_cooked(&rel);
             // Schriften sind nicht Teil der Versionsverwaltung. Ohne sie läuft das Spiel mit der eingebauten
             if !files::exists(&p) {
                 log::warn!("ui.toml: the font fonts/{f} is missing");

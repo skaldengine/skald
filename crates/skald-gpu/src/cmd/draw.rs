@@ -70,6 +70,9 @@ impl Cmd {
         unsafe { self.gpu.dev.cmd_set_viewport(self.raw, 0, &[v]) }
     }
     pub fn bind<P: bytemuck::NoUninit>(&self, pipe: vk::Pipeline, p: &P) {
+        self.bind_bytes(pipe, bytemuck::bytes_of(p));
+    }
+    pub(crate) fn bind_bytes(&self, pipe: vk::Pipeline, p: &[u8]) {
         self.push(p);
         unsafe { self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::GRAPHICS, pipe) }
     }

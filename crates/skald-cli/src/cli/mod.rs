@@ -103,6 +103,9 @@ enum Cmd {
         /// Accept the current pictures as correct
         #[arg(long)]
         accept: bool,
+        /// Compare with the average of so many frames instead, to see what the denoiser gets wrong. 1000 is a good start
+        #[arg(long, value_name = "FRAMES", conflicts_with = "accept", value_parser = clap::value_parser!(u32).range(1..))]
+        reference: Option<u32>,
     },
     /// Say what this computer can do, and write a report for somebody who looks for a mistake on it
     Doctor(doctor::Opts),
@@ -113,6 +116,8 @@ enum Cmd {
     /// Simulations without graphics: run years, try values, measure. Also asks the running dev mode
     #[command(subcommand)]
     Sim(tools::sim::Cmd),
+    /// Bring a game of an older Skald up to this one: scenes, prefabs and scripts. Keeps the old files in cache/upgrade/
+    Upgrade(tools::upgrade::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
