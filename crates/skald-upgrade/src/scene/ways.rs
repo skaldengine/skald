@@ -96,21 +96,15 @@ impl Ways<'_> {
     fn set(&self, prefab: &str, above: &str, old: &[String], raw: &str) -> To {
         let Some((child, rest)) = old.split_first() else { return To::Open };
         let Some(known) = self.index.prefabs.get(prefab) else {
-            return if rest.is_empty() { To::Open } else { To::Way(way(&["set", &join(above, child)], rest)) };
+            let path = join(above, child);
+            return if rest.is_empty() { To::Open } else { under(&path, thing(rest, raw, true, true)) };
         };
-        let Some(Thing { kind, new, prefab: inner, .. }) = found else {
+        let Some(Thing { kind, new, prefab: inner, .. }) = known.find(child) else {
             return To::Never(format!("the prefab '{prefab}' has nothing called '{child}'"));
         };
         let path = join(above, new);
         let Some(first) = rest.first() else { return To::Open };
-        let put = |to: To| {
-            let under = |w: Way| [vec!["set".to_string(), path.clone()], w].concat();
-            match to {
-                To::Way(w) => To::Way(under(w)),
-                To::Say(w, v) => To::Say(under(w), v),
-                other => other,
-            }
-        };
+        let put = |to: To| under(&path, to);
         match (kind, first.as_str()) {
             (Kind::Copy, "set") => self.set(inner.as_deref().unwrap_or_default(), &path, &rest[1..], raw),
             (Kind::Copy, "without") => To::Gone,
@@ -132,6 +126,14 @@ impl Ways<'_> {
     }
 }
 
+fn under(path: &str, to: To) -> To {
+    let set = |w: Way| way(&["set", path], &w);
+    match to {
+        To::Way(w) => To::Way(set(w)),
+        To::Say(w, v) => To::Say(set(w), v),
+        other => other,
+    }
+}
 fn thing(old: &[String], raw: &str, heavy: bool, set: bool) -> To {
     let words: Vec<&str> = old.iter().map(String::as_str).collect();
     let table = raw.starts_with('{');
