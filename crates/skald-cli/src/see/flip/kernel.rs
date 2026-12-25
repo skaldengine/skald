@@ -1,4 +1,4 @@
-//! Filter von FLIP: Empfindlichkeit des Auges, Kanten und Punkte. Lizenz siehe `mod.rs`.
+// Part of FLIP, Copyright (c) 2020-2025, NVIDIA CORPORATION & AFFILIATES, see docs/licences/flip.txt
 use rayon::prelude::*;
 use std::f32::consts::PI;
 
