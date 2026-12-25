@@ -10,6 +10,7 @@ pub use voices::silent;
 
 use crate::{Folder, files};
 use anyhow::{Context, Result, bail, ensure};
+use skald_packages::Packages;
 use std::{
     collections::{BTreeMap, HashSet},
     path::PathBuf,
@@ -25,6 +26,8 @@ pub struct Texts {
     /// Alle Sprachen, die das Spiel anbietet
     pub languages: Vec<String>,
     base: Table,
+    brought: Table,
+    packs: Packages,
     now: RwLock<Now>,
     /// Schon gemeldete Schlüssel ohne Text
     told: Mutex<HashSet<String>>,
@@ -37,9 +40,20 @@ struct Now {
 }
 /// Ein Text aus einer Sprachdatei: verschachtelte Tabellen werden zu Schlüsseln mit Punkten
 pub fn read_table(path: PathBuf) -> Result<Table> {
-    let t: toml::Table = toml::from_str(&files::read_to_string(&path)?).with_context(|| path.display().to_string())?;
+    parse(&files::read_to_string(&path)?).with_context(|| path.display().to_string())
+}
+fn parse(text: &str) -> Result<Table> {
     let mut out = Table::new();
-    flatten("", &t, &mut out).with_context(|| path.display().to_string())?;
+    flatten("", &toml::from_str(text)?, &mut out)?;
+    Ok(out)
+}
+fn brought(packs: &Packages, languages: &[&str]) -> Result<Table> {
+    let mut out = Table::new();
+    for lang in languages.iter().rev() {
+        for (at, text) in packs.layers(&format!("texts/{lang}.toml"))? {
+            out.extend(parse(&text).with_context(|| at.display().to_string())?);
+        }
+    }
     Ok(out)
 }
 fn flatten(at: &str, t: &toml::Table, out: &mut Table) -> Result<()> {
@@ -65,6 +79,8 @@ impl Default for Texts {
             source: "en".into(),
             languages: vec!["en".into()],
             base: Table::new(),
+            brought: Table::new(),
+            packs: Packages::default(),
             now: Default::default(),
             told: Default::default(),
         }
@@ -83,8 +99,10 @@ impl Texts {
         }
         let file = dir.join(format!("{source}.toml"));
         let base = if files::exists(&file) { read_table(file)? } else { Table::new() };
-        let now = Default::default();
-        Ok(Self { dir, source, languages, base, now, told: Default::default() })
+        let packs = a.packs.clone();
+        let brought = brought(&packs, &[source.as_str(), "en"])?;
+        let (now, told) = Default::default();
+        Ok(Self { dir, source, languages, base, brought, packs, now, told })
     }
     pub fn file(&self, lang: &str) -> PathBuf {
         self.dir.join(format!("{lang}.toml"))
@@ -96,6 +114,9 @@ impl Texts {
     pub fn base(&self) -> &Table {
         &self.base
     }
+    pub fn brought(&self) -> &Table {
+        &self.brought
+    }
     /// Sprache wechseln. Die Scheinsprachen `xx` und `xr` gibt es immer
     /// `talks`: Gespräche, zu denen es Aufnahmen geben kann
     pub fn select(&self, code: &str, talks: &[String]) -> Result<()> {
@@ -105,7 +126,14 @@ impl Texts {
             self.languages.join(", ")
         );
         let f = self.file(code);
-        let table = if code != self.source && files::exists(&f) { read_table(f)? } else { Table::new() };
+        let mut table = Table::new();
+        if code != self.source {
+            table = brought(&self.packs, &[code])?;
+            table.retain(|key, _| !self.base.contains_key(key));
+            if files::exists(&f) {
+                table.extend(read_table(f)?);
+            }
+        }
         let game = self.dir.parent().unwrap_or(&self.dir);
         let voices = voices::load(game, talks, code, &self.source);
         *self.now.write().unwrap() = Now { code: code.into(), table, voices };
@@ -118,7 +146,8 @@ impl Texts {
         if let Some(t) = now.table.get(key) {
             return Some(t.clone());
         }
-        let t = self.base.get(key).map(String::as_str).or(source)?;
+        let own = self.base.get(key).or_else(|| self.brought.get(key));
+        let t = own.map(String::as_str).or(source)?;
         Some(if pseudo::is(&now.code) { pseudo::make(&now.code, t) } else { t.into() })
     }
     /// Fertiger Text. Ein Schlüssel ohne Text kommt selbst zurück, damit er auffällt
@@ -143,7 +172,7 @@ impl Texts {
     /// Alle Texte der jetzigen Sprache, um ihre Buchstaben vorab zu zeichnen
     pub fn all(&self) -> Vec<String> {
         let now = self.now.read().unwrap();
-        self.base.values().chain(now.table.values()).cloned().collect()
+        self.base.values().chain(self.brought.values()).chain(now.table.values()).cloned().collect()
     }
 }
 /// Schlüssel einer Dialogzeile ohne eigene Kennung: bleibt gleich, solange sich der Text nicht ändert

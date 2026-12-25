@@ -1,5 +1,8 @@
 //! Was die Shader der Haare lesen. Gegenstück: shaders/hair_types.slang
-use crate::{frame::Ctx, gpu_types::GroomGpu};
+use crate::{
+    frame::{Ctx, RayImages},
+    gpu_types::GroomGpu,
+};
 use bytemuck::{Pod, Zeroable};
 
 /// Bytes je `Strand`, `Bend` und `Bead`
@@ -72,7 +75,7 @@ pub struct HairPush {
 }
 impl HairPush {
     /// `ids`: Bild der Haare, `sun_map`: Schattenbild
-    pub fn new(x: &Ctx, all: u64, ids: u32, sun_map: u32) -> Self {
+    pub fn new(x: &Ctx, g: &RayImages, all: u64, ids: u32, sun_map: u32) -> Self {
         let t = x.t;
         Self {
             f: x.f,
@@ -85,10 +88,10 @@ impl HairPush {
             hzb_mips: t.hzb.mips,
             ids,
             depth: t.depth[x.cur].tex,
-            material: t.material.tex,
+            material: g.material.tex,
             sun_map,
-            sun_light: t.work[1][2].rw[0],
-            dst: [t.albedo.rw[0], t.normal[x.cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]],
+            sun_light: g.work[1][2].rw[0],
+            dst: g.surface(&t.motion, x.cur).map(|i| i.rw[0]),
             pad: 0,
         }
     }
