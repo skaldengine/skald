@@ -28,22 +28,25 @@ const ASIDE: [&str; 10] = [
 /// Fingerabdruck aller Textdateien des Spiels. Zwei Seiten mit verschiedenen Dateien sähen verschiedene Spiele
 pub fn version(game: &Path, own: &str, brought: &[Pack]) -> u64 {
     let begin = number(&format!("{own} {}", env!("CARGO_PKG_VERSION")));
-    let sum = brought.iter().fold(files_of(game, begin), |sum, p| sum.rotate_left(7) ^ number(&p.mark()));
+    let sum = brought.iter().fold(files_of(game, begin, ""), |sum, p| sum.rotate_left(7) ^ number(&p.mark()));
     sum.max(1)
 }
 pub fn brought(packs: &Packages) -> Vec<Pack> {
-    let one = |p: &Package| Pack::new(&p.info.name, &p.info.version.to_string(), files_of(&p.dir, 1));
+    let one = |p: &Package| {
+        let sums = [files_of(&p.dir, 1, "scenes"), files_of(&p.dir.join("scenes"), 0, "")];
+        Pack::new(&p.info.name, &p.info.version.to_string(), sums)
+    };
     let mut all: Vec<Pack> = packs.list.iter().map(one).collect();
     all.sort_by(|a, b| a.name().cmp(b.name()));
     all
 }
-fn files_of(dir: &Path, begin: u64) -> u64 {
+fn files_of(dir: &Path, begin: u64, without: &str) -> u64 {
     let mut all = files::walk(dir);
     all.retain(|p| {
         let end = p.extension().and_then(|e| e.to_str()).unwrap_or("");
         let part = p.strip_prefix(dir).ok().and_then(|p| p.components().next());
         let part = part.map(|c| c.as_os_str().to_string_lossy().into_owned()).unwrap_or_default();
-        matches!(end, "toml" | "luau") && Workspace::is_source(dir, p) && !ASIDE.contains(&&part[..])
+        matches!(end, "toml" | "luau") && Workspace::is_source(dir, p) && !ASIDE.contains(&&part[..]) && part != without
     });
     all.sort();
     let mut sum = begin;
@@ -120,9 +123,10 @@ mod tests {
         assert_eq!((look(), game()), (first.clone(), all));
 
         let mut seen = vec![first];
-        for file in ["scripts/a.luau", "net/lamps.toml", "components/a.luau", "scenes/a.toml", "lamps/hall.toml"] {
+        for file in ["scenes/a.toml", "scripts/a.luau", "net/lamps.toml", "components/a.luau", "lamps/hall.toml"] {
             put(&format!("packages/lamps/{file}"), "a = 1");
-            assert!(!seen.contains(&look()) && game() != all, "{file}");
+            assert!(!seen.contains(&look()), "{file}");
+            assert_eq!(game() == all, file == "scenes/a.toml", "{file}");
             seen.push(look());
         }
         put("packages/lamps/package.toml", "name = \"lamps\"\nversion = \"1.1.0\"\n");

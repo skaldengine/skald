@@ -57,7 +57,7 @@ fn a_full_server_does_not_use_up_a_token() {
 }
 #[test]
 fn a_guest_reads_which_package_differs() {
-    let of = |all: &[(&str, &str, u64)]| all.iter().map(|p| Pack::new(p.0, p.1, p.2)).collect::<Vec<_>>();
+    let of = |all: &[(&str, &str, u64)]| all.iter().map(|p| Pack::new(p.0, p.1, [p.2, 0])).collect::<Vec<_>>();
     let there = of(&[("lamps", "1.1.0", 1), ("moths", "2.0.0", 2)]);
     let long = "l".repeat(60);
     let cut = format!("the package '{}' is 1000.1000.1000 here and missing on the server", &long[..48]);
@@ -89,9 +89,19 @@ fn a_guest_reads_which_package_differs() {
     assert_eq!(s.over(0), "the files of the game differ: both sides need the same version");
 }
 #[test]
+fn example_scenes_count_only_where_both_have_them() {
+    for (scenes, fine) in [(0, true), (5, true), (6, false)] {
+        let of = |scenes| vec![Pack::new("lamps", "1.0.0", [1, scenes])];
+        let guest = Wish { packs: of(scenes), ..wish("Ada") };
+        let mut s = Stage::new(Rules { packs: of(5), ..rules(4) }, vec![guest], Quality::default());
+        s.run(1.0);
+        assert_eq!(s.guests[0].0.phase == Phase::In(0), fine, "{:?}", s.guests[0].0.phase);
+    }
+}
+#[test]
 fn many_packages_and_a_long_token_fit_into_the_greeting() {
     let key = crate::secret::from_text("t", "k");
-    let packs: Vec<Pack> = (0..60).map(|k| Pack::new(&format!("{k:060}"), "1000.1000.1000", k)).collect();
+    let packs: Vec<Pack> = (0..60).map(|k| Pack::new(&format!("{k:060}"), "1000.1000.1000", [k, k])).collect();
     let token = stamp(&key, "Ada", &"n".repeat(120), u64::MAX);
     assert!(token.len() <= 600, "{}", token.len());
     let guest = Wish { token, packs: packs.clone(), own: Some([1; 32]), ..wish("Ada") };

@@ -108,9 +108,10 @@ impl Host {
             let watch = r.bit().map_err(odd)?;
             let own: Vec<u8> = r.blob(32).map_err(odd)?;
             let brought = packs::read(&mut r).map_err(odd)?;
-            if version != self.rules.version && self.rules.version != 0 {
+            let other = packs::differ(&brought, &self.rules.packs);
+            if self.rules.version != 0 && (version != self.rules.version || other.is_some()) {
                 let own = || "the files of the game differ: both sides need the same version".into();
-                return Err(packs::differ(&brought, &self.rules.packs).unwrap_or_else(own));
+                return Err(other.unwrap_or_else(own));
             }
             let ip = home(p.from.ip());
             let public = &self.rules.pair.public;

@@ -313,7 +313,7 @@ the package 'lanterns' is 1.0.0 here and 1.1.0 on the server: copy the game with
 
 *Here* is the side that wants to join. If a package was changed without a new version, the message says that the version is the same and the files are not. So raise `version` whenever you give a package away.
 
-A finished game does not contain the example scenes of its packages. If a package has some, a game from `skald build` and one that runs from its folder therefore count as different.
+A finished game does not contain the example scenes of its packages. So they are compared only if both sides have them, and a game that runs from its folder can join the one from `skald build`.
 
 ## Commands
 
