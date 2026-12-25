@@ -1,10 +1,8 @@
-//! Ein Bogen oder eine Figur, wie sie im Text steht: welche Tabellen es gibt und wo sie sind.
 use crate::{data::quoted, theme::icons};
 use anyhow::{Context, Result};
 use skald_core::scene::flat2d::SheetDesc;
 use skald_edit::{Project, ThingId};
 
-/// Was in der Datei einen Namen hat
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Sort {
     #[default]
@@ -16,7 +14,6 @@ pub enum Sort {
 }
 impl Sort {
     pub const ALL: [Self; 5] = [Self::Clip, Self::Motion, Self::Bone, Self::Part, Self::Reach];
-    /// `clip` in `[clip.run]`
     pub fn key(self) -> &'static str {
         match self {
             Self::Clip => "clip",
@@ -35,7 +32,6 @@ impl Sort {
             Self::Reach => icons::CROSSHAIR,
         }
     }
-    /// Läuft in der Zeit, statt nur da zu sein
     pub fn moves(self) -> bool {
         matches!(self, Self::Clip | Self::Motion)
     }
@@ -43,7 +39,6 @@ impl Sort {
 pub struct Piece {
     pub sort: Sort,
     pub name: String,
-    /// Stück im Text und der Weg darin: `run` in `[clip.run]`
     pub id: ThingId,
     pub at: String,
 }
@@ -53,7 +48,6 @@ impl Piece {
     }
 }
 pub struct Doc {
-    /// Schlüssel über den Tabellen
     pub root: ThingId,
     pub desc: SheetDesc,
     pub pieces: Vec<Piece>,
@@ -62,13 +56,11 @@ impl Doc {
     pub fn find(&self, sort: Sort, name: &str) -> Option<&Piece> {
         self.pieces.iter().find(|p| p.sort == sort && p.name == name)
     }
-    /// Was die Bewegung mit diesem Namen beschreibt, gemalt oder aus Knochen
     pub fn moving(&self, name: &str) -> Option<&Piece> {
         self.pieces.iter().find(|p| p.sort.moves() && p.name == name)
     }
 }
 
-/// `name`: `cave/hero` für `sprites/cave/hero.toml`
 pub fn read(p: &Project, name: &str) -> Result<Doc> {
     let file = format!("sprites/{name}.toml");
     let desc: SheetDesc = toml::from_str(&p.text(&file).context("the file is gone")?)?;

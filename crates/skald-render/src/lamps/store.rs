@@ -1,4 +1,3 @@
-//! Der Weg der Lampen auf die Karte: Plätze vergeben, Tabelle schreiben, Lichtgitter bauen.
 use super::{Lamp, LampsGpu, LightGpu, MAX_LAMPS, MAX_SHOWN, Shape, glow::Piece, gpu::PatchGpu, slots::Slots};
 use crate::res::Resources;
 use anyhow::Result;
@@ -7,12 +6,10 @@ use glam::Vec3;
 use skald_gpu::{Buffer, Cmd, Gpu, Pipe, Pipelines};
 use std::collections::HashMap;
 
-/// Wie in shaders/lamp_types.slang
 const CELLS: u64 = 16 * 16 * 16;
 const SIZES: [f32; 4] = [2.0, 8.0, 32.0, 128.0];
 const ENTRIES: u64 = CELLS * (32 + 64 + 96 + 128);
 
-/// Bilder und Profile aus `lights/`: Name → Nummer, und ob es ein Profil ist
 pub type Pictures = HashMap<String, (u32, bool)>;
 
 pub(crate) struct Store {
@@ -20,9 +17,7 @@ pub(crate) struct Store {
     cells: Buffer,
     entries: Buffer,
     slots: Slots,
-    /// Tabelle des letzten Bildes, um zu sehen, was sich geändert hat
     old: Vec<LightGpu>,
-    /// Die Tabellen dieses Bildes
     pub now: Placed,
 }
 #[derive(Clone, Copy, Default)]
@@ -30,7 +25,6 @@ pub(crate) struct Placed {
     pub lights: u64,
     pub lamps: u64,
     pub count: u32,
-    /// Lampen mit sichtbarer Fläche im Bild
     pub shown: u32,
 }
 #[repr(C)]
@@ -54,11 +48,9 @@ impl Store {
         })
     }
 
-    /// Die Welt liegt um `by` verschoben. Sonst hielte `LightGpu::since` jede Lampe für bewegt, und alles rauschte neu
     pub fn shift(&mut self, by: Vec3) {
         self.old.iter_mut().for_each(|l| l.pos = (Vec3::from(l.pos) + by).into());
     }
-    /// Lampen des Bildes `n` eintragen. Zuerst in der Liste steht, was das Spiel für die wichtigste hält.
     pub fn place(&mut self, cmd: &Cmd, lamps: &[Lamp], res: &Resources, pics: &Pictures, cam: Vec3, n: u64) {
         let far = |l: &Lamp| l.pos.distance(cam) - l.range;
         let mut order: Vec<&Lamp> = lamps.iter().filter(|l| l.color.max_element() > 0.0).collect();
@@ -92,7 +84,6 @@ impl Store {
         seen.push(0);
         balls.push([0.0; 4]);
         let head = LampsGpu {
-            // Die Ecke rastet auf ganze Zellen ein, sonst wanderte das Gitter mit der Kamera
             level: SIZES.map(|s| {
                 let c = ((cam / s).floor() - 8.0) * s;
                 [c.x, c.y, c.z, 1.0 / s]
@@ -112,7 +103,6 @@ impl Store {
         self.old = table;
     }
 
-    /// Lichtgitter von grob nach fein. Ohne Lampen gibt es nichts zu tun
     pub fn record(&self, cmd: &Cmd, pl: &Pipelines, n: u64) {
         if self.now.count == 0 {
             return;
@@ -126,14 +116,12 @@ impl Store {
     }
 }
 
-/// `None`: Das Netz ist noch nicht da oder leuchtet nicht
 fn entry(cmd: &Cmd, l: &Lamp, res: &Resources, pics: &Pictures) -> Option<LightGpu> {
     let mut g = LightGpu::new(l, pics.get(&l.picture).copied());
     if let Some((mesh, x)) = &l.mesh {
         let m = res.meshes.get(*mesh as usize)?;
         let glow = m.glow.as_ref()?;
         let scale = x.x_axis.truncate().length().max(x.y_axis.truncate().length()).max(x.z_axis.truncate().length());
-        // Ungleich gestreckt: Die Scheiben der Stücke dürfen nirgends über den Rand stehen
         let thin = x.x_axis.truncate().length().min(x.y_axis.truncate().length()).min(x.z_axis.truncate().length());
         let patch = |p: &Piece| {
             let n = x.transform_vector3(p.normal).normalize_or(Vec3::Y);

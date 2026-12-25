@@ -1,9 +1,7 @@
-//! Echte Höhen aus Dateien: PNG, `.r16`, `.r32`, SRTM `.hgt`, ESRI `.asc`.
 use crate::{desc::LayerDesc, field::Field};
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 
-/// Eine Karte an ihrem Platz
 #[derive(Clone)]
 pub struct Heights {
     f: Field,
@@ -27,7 +25,6 @@ impl Heights {
 struct Raw {
     n: usize,
     v: Vec<f32>,
-    /// Kante in Metern, wenn die Datei sie kennt
     span: Option<f32>,
     metres: bool,
 }
@@ -49,7 +46,6 @@ fn read(ext: &str, b: &[u8]) -> Result<Raw> {
         }
         "hgt" => {
             let v: Vec<f32> = b.chunks_exact(2).map(|b| i16::from_be_bytes([b[0], b[1]]) as f32).collect();
-            // Ein Grad, wie es in mittleren Breiten in Metern ist
             square(patched(v, |v| *v < -1000.0), true, Some(111_320.0))
         }
         "asc" => asc(std::str::from_utf8(b).context("is not text")?),
@@ -61,14 +57,12 @@ fn square(v: Vec<f32>, metres: bool, span: Option<f32>) -> Result<Raw> {
     ensure!(n > 1 && n * n == v.len(), "has {} values, which is no square", v.len());
     Ok(Raw { n, v, span, metres })
 }
-/// Das Quadrat aus der Mitte
 fn crop(v: Vec<f32>, w: usize, h: usize) -> Result<Vec<f32>> {
     let n = w.min(h);
     ensure!(n > 1 && v.len() == w * h, "is too small");
     let (x, y) = ((w - n) / 2, (h - n) / 2);
     Ok((0..n).flat_map(|j| v[(j + y) * w + x..][..n].to_vec()).collect())
 }
-/// Lücken in der Messung mit dem letzten bekannten Wert füllen. Was keine Zahl ist, ist immer eine
 fn patched(mut v: Vec<f32>, none: impl Fn(&f32) -> bool) -> Vec<f32> {
     let gap = |v: &f32| !v.is_finite() || none(v);
     let mut last = v.iter().copied().find(|v| !gap(v)).unwrap_or(0.0);

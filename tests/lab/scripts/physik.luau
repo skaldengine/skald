@@ -82,7 +82,7 @@ function blow_up(pos, power)
     audio:play("physik_knall", { pos = pos, vol = 1, range = 160 })
     cam:shake(0.9)
     fx:burst({
-        kind = "flamme",
+        kind = "flames",
         pos = pos,
         count = 60,
         spread = 5,
@@ -93,7 +93,7 @@ function blow_up(pos, power)
         color = { 6, 2.4, 0.7, 0.9 },
     })
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = pos,
         count = 160,
         spread = 11,
@@ -104,7 +104,7 @@ function blow_up(pos, power)
         color = { 7, 3, 0.8, 1 },
     })
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = pos,
         count = 70,
         spread = 5,

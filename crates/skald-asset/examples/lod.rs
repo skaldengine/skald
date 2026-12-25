@@ -1,4 +1,3 @@
-//! Prüft, ob gröbere Detailstufen irgendwo Fläche verlieren: `cargo run --release --example lod -- modell.skraw [achse]`
 use glam::Vec3;
 use std::collections::BTreeMap;
 fn main() -> anyhow::Result<()> {

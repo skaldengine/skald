@@ -1,4 +1,3 @@
-//! Aus der Beschreibung werden Tabellen, übersetzte Regeln und die ersten Bewohner.
 use super::{Goal, Kind, Sim, Spent};
 use crate::{
     chance::Dice,
@@ -17,7 +16,6 @@ use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 
 impl Sim {
-    /// Alles übersetzt, aber noch niemand da
     pub(crate) fn empty(desc: SimDesc, land: &dyn Land, seed: u64) -> Result<Self> {
         let (time, gd) = (desc.time(), desc.ground());
         let ground = Ground::new(gd.area, gd.cell);
@@ -58,7 +56,6 @@ impl Sim {
             params: desc.param.iter().map(|(n, v)| (n.clone(), *v)).collect(),
             goals: desc.goal.keys().cloned().collect(),
             inits: vec![Init::default(); count],
-            // Ohne Stadt leer, dann fangen die eigenen Arten gleich hinter den Zellen an
             kept: CELLS + 1..first,
             leaving: vec![],
             now: clock.now(),
@@ -158,7 +155,6 @@ impl Sim {
         }
         Ok(())
     }
-    /// Felder der Menschen und Häuser, dann die Stadt selbst, noch leer
     fn found(&mut self) -> Result<()> {
         let mine = self.desc.people.clone().unwrap_or_default().fields;
         let f = add_fields(&mut self.stage.tables, col::PEOPLE, &mine, "[people]")?;
@@ -176,7 +172,6 @@ impl Sim {
         self.town = Some(Town::new(&self.desc, &self.clock, &self.stage)?);
         Ok(())
     }
-    /// Alle Arten an ihre Orte
     pub(super) fn populate(&mut self) -> Result<()> {
         for k in self.kinds.clone() {
             let name = self.stage.tables[k.table].name.clone();
@@ -199,7 +194,6 @@ impl Sim {
             return Ok(());
         }
         let dice = Dice::new(self.stage.seed, 0, table as u32);
-        // Nachbarn bekommen benachbarte Zeilen: Was nah beieinander steht, wird zusammen gelesen, das ist viel schneller
         let mut all: Vec<(u32, u32)> = (0..d.start).map(|i| (cells[dice.pick(i, cells.len())], i)).collect();
         all.sort_unstable_by_key(|(c, i)| (curve(*c as usize % g.w, *c as usize / g.w), *i));
         let mut new = vec![];
@@ -227,12 +221,10 @@ impl Sim {
         Ok(())
     }
 }
-/// Nummer einer Zelle auf einer Kurve, die nah beieinander bleibt (Morton)
 fn curve(x: usize, z: usize) -> u64 {
     let wide = |v: usize| (0..24).fold(0u64, |a, b| a | ((v >> b & 1) as u64) << (2 * b));
     wide(x) | wide(z) << 1
 }
-/// Eigene Felder an eine Tabelle hängen. Zurück kommen die, deren erster Wert eine Formel ist
 fn add_fields(
     all: &mut [Table],
     table: usize,

@@ -1,14 +1,11 @@
-"""Räder, Scheiben und Sättel. Achse ist x, außen +x, Mitte des Rades im Ursprung."""
-
 import numpy as np
 from spline import A, through
 from koerper import box, join, loft, revolve, rounded, tube, turn
 
-RIM = 0.257  # Halbmesser der Felge an der Schulter, 20 Zoll
+RIM = 0.257
 
 
 def tyre(r, w):
-    """Reifen mit gewölbter Flanke, Felgenschutz, drei Rillen und Querkerben"""
     h = w / 2
     g = 0.0062
     out = [(-h * 0.80, RIM - 0.004), (-h * 0.90, RIM + 0.006), (-h * 0.965, RIM + 0.022), (-h, RIM + (r - RIM) * 0.52)]
@@ -19,9 +16,7 @@ def tyre(r, w):
         y = lambda x: r - 0.004 * (x / h) ** 2
         tread += [(c - 0.0058, y(c)), (c - 0.0046, y(c) - g), (c + 0.0046, y(c) - g), (c + 0.0058, y(c))]
     out += tread + [(-x, y) for x, y in reversed(out)]
-    # Zwischenpunkte, damit die Lauffläche rund bleibt
     m = [revolve(out, 144, uv=1.0)]
-    # Kerben an der Schulter: dunkle, flache Keile knapp über der Lauffläche
     dark = []
     for k in range(48):
         for s in (-1, 1):
@@ -41,7 +36,6 @@ def tyre(r, w):
             )
             pos[:, 2] += (np.abs(pos[:, 0]) / h - 0.76) * 0.05 * s
             dark.append(notch.moved(rot=turn("x", k * 7.5 + (3.75 if s > 0 else 0))))
-    # Schrift auf der Flanke: erhabene Balken als Andeutung zweier Schriftzüge
     text = []
     rng = np.random.default_rng(4)
     for start in (0, 180):
@@ -60,7 +54,6 @@ def tyre(r, w):
 
 
 def rim(w, deep):
-    """Zehn Doppelspeichen, konkav. `deep`: wie weit die Nabe hinter der Lippe liegt"""
     h = w / 2 - 0.012
     barrel = [(h, RIM - 0.002), (h + 0.006, RIM + 0.004), (h + 0.007, RIM - 0.006), (h - 0.002, RIM - 0.016)]
     barrel += [(h - 0.030, RIM - 0.024), (h - 0.055, RIM - 0.034), (-h + 0.04, RIM - 0.032), (-h, RIM - 0.012)]
@@ -80,7 +73,6 @@ def rim(w, deep):
             rings = []
             for t in np.linspace(0, 1, 9):
                 q = 0.045 + (RIM - 0.026 - 0.045) * t
-                # Zwei Beine laufen von der Nabe zum Rand auseinander
                 a = s * np.radians(2.0 + 5.2 * t**1.1) * (1.0 if t > 0 else 1.0)
                 wide, thick = 0.0125 - 0.0035 * np.sin(np.pi * t), 0.028 - 0.010 * t
                 x = float(face(q))
@@ -110,7 +102,6 @@ def rim(w, deep):
         (x - 0.02, 0.0),
     ]
     parts.append(revolve(hub, 60))
-    # Zentralverschluss mit sechs Flanken
     ring = lambda r, x: np.c_[
         np.full(24, x),
         r * np.cos(np.linspace(0, 2 * np.pi, 24, False)),
@@ -130,7 +121,6 @@ def rim(w, deep):
 
 
 def disc(x):
-    """Gelochte Scheibe mit Topf, dreht sich mit dem Rad"""
     r = 0.195
     ring = [
         (x + 0.017, 0.118),
@@ -155,7 +145,6 @@ def disc(x):
 
 
 def caliper(x, front=True):
-    """Sattel um die Scheibe, oben hinten. Dreht sich nicht"""
     r0, r1 = 0.120, 0.226
     half = 36 if front else 28
     rings = []

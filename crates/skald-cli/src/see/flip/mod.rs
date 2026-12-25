@@ -28,21 +28,18 @@ use kernel::{V, conv};
 use rayon::prelude::*;
 use std::f32::consts::PI;
 
-/// Bildpunkte je Grad Blickwinkel: 4K-Schirm, 70 cm breit, aus 70 cm Entfernung
 const PPD: f32 = 3840.0 * PI / 180.0;
 const QC: f32 = 0.7;
 const PC: f32 = 0.4;
 const PT: f32 = 0.95;
 const QF: f32 = 0.5;
 
-/// Unterschied je Bildpunkt, 0 bis 1
 pub struct Flip {
     pub w: usize,
     pub h: usize,
     pub map: Vec<f32>,
 }
 
-/// Beide Bilder müssen gleich groß sein.
 pub fn flip(a: &Img, b: &Img) -> Flip {
     let (w, h) = (a.w as usize, a.h as usize);
     let table: Vec<f32> = (0..256).map(|i| linear(i as f32 / 255.0)).collect();
@@ -55,7 +52,6 @@ pub fn flip(a: &Img, b: &Img) -> Flip {
     Flip { w, h, map }
 }
 
-/// Farbunterschied nach dem, was das Auge aus dieser Entfernung noch auflöst
 fn colors(a: &[C], b: &[C], w: usize) -> Vec<f32> {
     let k = kernel::eye(PPD);
     let seen = |v: &[C]| -> Vec<C> {
@@ -74,7 +70,6 @@ fn colors(a: &[C], b: &[C], w: usize) -> Vec<f32> {
     a.par_iter().zip(&b).map(one).collect()
 }
 
-/// Unterschied an Kanten und Punkten, die besonders auffallen
 fn features(a: &[C], b: &[C], w: usize) -> Vec<f32> {
     let (across, down) = kernel::edges(PPD);
     let find = |v: &[C]| -> Vec<[f32; 2]> {
@@ -91,7 +86,6 @@ fn features(a: &[C], b: &[C], w: usize) -> Vec<f32> {
 }
 
 impl Flip {
-    /// Mittel über das ganze Bild: die Zahl, die man vergleicht
     pub fn mean(&self) -> f32 {
         (self.map.iter().map(|v| *v as f64).sum::<f64>() / self.map.len().max(1) as f64) as f32
     }
@@ -117,7 +111,6 @@ mod tests {
         let f = flip(&a, &b);
         assert!(f.map[24 * 64 + 10] > 0.3 && f.map[24 * 64 + 50] < 1e-3);
     }
-    /// Bilder und Sollwert aus dem Repository von FLIP: `SKALD_FLIP=<Ordner mit reference.png und test.png>`
     #[test]
     fn matches_the_reference() {
         let Ok(d) = std::env::var("SKALD_FLIP") else { return };

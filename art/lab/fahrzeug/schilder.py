@@ -1,6 +1,3 @@
-"""Beschriftete Flächen der Strecke als ein Bild von 2048²: Bremstafeln, Banden, Nummern der Boxen. Alle Namen sind
-erfunden. `PLACE` nennt für umfeld.py, wo was steht (x, y, breit, hoch in Bildpunkten). Dazu der Beton."""
-
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -43,7 +40,6 @@ def signs():
     for i, (text, ink, back) in enumerate(BANDS):
         x, y, w, h = PLACE[f"band{i}"]
         d.rectangle((x, y, x + w, y + h), fill=back)
-        # Zweimal nebeneinander, dazwischen ein schräger Balken
         for k in range(2):
             fit(d, text, (x + k * w // 2, y, w // 2, h), ink)
         m = x + w // 2
@@ -66,16 +62,13 @@ def signs():
     for i in range(w // 32):
         for j in range(h // 32):
             d.rectangle((x + i * 32, y + j * 32, x + i * 32 + 31, y + j * 32 + 31), fill=INK if (i + j) % 2 else WHITE)
-    # Fenster des Kontrollraums, von innen schwach erhellt
     x, y, w, h = PLACE["panes"]
     d.rectangle((x, y, x + w, y + h), fill=(30, 36, 42))
-    # Rolltor
     x, y, w, h = PLACE["rent"]
     for k in range(0, h, 16):
         d.rectangle((x, y + k, x + w, y + k + 12), fill=(196, 198, 198))
         d.rectangle((x, y + k + 12, x + w, y + k + 16), fill=(120, 122, 124))
     a = np.asarray(im).astype(np.float32) / 255
-    # Wetter: Schmutz läuft herunter, die Farbe ist nicht überall gleich satt
     dirt = np.repeat(noise(N, 40, 3, 3).mean(0)[None], N, 0) * 0.5 + noise(N, 9, 5, 6) * 0.5
     a = a * (0.80 + 0.26 * dirt)[..., None]
     one = np.ones((N, N))
@@ -84,7 +77,6 @@ def signs():
 
 
 def concrete(n=2048):
-    """Schalungsbeton: feines Korn, wolkige Flecken, Wasserspuren, wenige Poren"""
     r = np.random.default_rng(4)
     big, fine = noise(n, 5, 11, 7), noise(n, 256, 12, 3)
     run = np.repeat(noise(n, 48, 13, 4).mean(0)[None], n, 0)
@@ -105,7 +97,6 @@ def one_metal(n):
 
 
 def numbers(n=512):
-    """Startnummern: runder weißer Grund, die Zahl fast so hoch wie er"""
     one = np.ones((n, n))
     for text in ("7", "22", "31", "46", "58", "93"):
         im = Image.new("RGB", (n, n), WHITE)

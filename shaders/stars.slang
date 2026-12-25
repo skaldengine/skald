@@ -1,10 +1,9 @@
-// Sterne als kleine Lichtpunkte: die hellsten am richtigen Platz, die übrigen nach echter Häufigkeit gestreut.
 #include "air.slang"
 #include "noise.slang"
 #include "view.slang"
 
 struct Star {
-    float3 dir; // im Netz der Sterne
+    float3 dir;
     float light;
     float3 color;
     float seed;
@@ -34,13 +33,11 @@ V stars_vs(uint vi: SV_VertexID) {
     o.pos = mul(f->vp, float4(f->cam + d * 1000, 1));
     float2 uv = o.pos.xy / o.pos.w * .5 + .5;
     float3 c = s.color * s.light * a->stars;
-    // Durch dicke Luft am Horizont flackern sie und verblassen
     c *= T2[a->trans].SampleLevel(S_LINEAR, trans_uv(eye_r(f), d.y), 0).rgb * smoothstep(-.02, .06, d.y);
-    float unruhe = lerp(.62, .12, saturate(d.y * 1.6));
-    c *= 1 + unruhe * sin(f->time * (5 + 9 * s.seed) + s.seed * 900) * sin(f->time * 3.7 + s.seed * 77);
+    float unrest = lerp(.62, .12, saturate(d.y * 1.6));
+    c *= 1 + unrest * sin(f->time * (5 + 9 * s.seed) + s.seed * 900) * sin(f->time * 3.7 + s.seed * 77);
     if ((a->on & AIR_CLOUDS) != 0) c *= T2[a->clouds].SampleLevel(S_LINEAR, uv, 0).a;
     if (dot(d, a->moon_dir) > cos(a->moon_size * 1.02)) c = 0;
-    // Helle Sterne sind größer, nicht nur heller: So bleiben sie nach der Tonkurve unterscheidbar
     float px = 1.15 + .85 * saturate(log2(1 + s.light * 5) * .4);
     o.color = c / (px * px);
     o.pos.xy += o.uv * px * 2 * f->res_inv * o.pos.w;

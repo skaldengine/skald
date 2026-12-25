@@ -1,5 +1,3 @@
-"""Kehlen von Drache, Wächter und Held"""
-
 import numpy as np
 from scipy.signal import resample_poly
 
@@ -7,7 +5,6 @@ from .werkzeug import SR, hall, lp, n, noise, sat, save, sweep, t
 
 
 def voice(s, f0, form, rough=0.5, breath=0.3, sub=0.5):
-    """Riesige Kehle: Stimmlippen mit Untertönen, geformt von wandernden Formanten"""
     x = t(s)
     jit = lp(noise(s), 26) * 9
     f = f0 * (1 + jit * 0.10 * rough)

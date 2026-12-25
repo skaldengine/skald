@@ -1,4 +1,3 @@
-//! Einen Vorschlag in die Dateien der Szene schreiben, mit `skald-edit`: Alles andere darin bleibt, wie es ist.
 use super::super::name::label;
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -6,7 +5,6 @@ use skald_core::world::{Entity, World};
 use skald_edit::{Item, Project, ThingKind, Value, json};
 use std::path::Path;
 
-/// Auf Millimeter, ganze Zahlen ohne Punkt
 fn n(v: f32) -> Value {
     let v = (v as f64 * 1000.0).round() / 1000.0;
     if v.fract() == 0.0 { json!(v as i64) } else { json!(v) }
@@ -14,7 +12,6 @@ fn n(v: f32) -> Value {
 pub fn list(v: Vec3) -> Value {
     json!(v.to_array().map(n))
 }
-/// Höhe über dem Gelände: So bleibt das Ding stehen, wenn sich das Gelände ändert
 fn above(w: &World, p: Vec3) -> Vec3 {
     p.with_y(p.y - w.ground(p.x, p.z))
 }
@@ -29,19 +26,15 @@ fn save(mut p: Project) -> Result<String> {
     Ok(s.files.join(", "))
 }
 
-/// Neues Ding einer Szene
 pub struct New<'a> {
     pub name: &'a str,
     pub model: &'a str,
     pub pos: Vec3,
     pub yaw: f32,
     pub scale: Vec3,
-    /// Steht auf dem Gelände: `pos.y` zählt dann ab dort
     pub ground: bool,
-    /// Halbe Kanten und Mitte eines Quaders als Festkörper, bei Größe 1
     pub solid: (Vec3, Vec3),
 }
-/// In die Hauptdatei der Szene. Rückgabe: Datei und neuer Text
 pub fn add(game: &Path, w: &World, new: &New) -> Result<(String, String)> {
     let mut p = open(game, &w.scene_name)?;
     let s = new.scale;
@@ -55,7 +48,6 @@ pub fn add(game: &Path, w: &World, new: &New) -> Result<(String, String)> {
     let text = p.source(id).unwrap_or_default().trim().to_string();
     Ok((save(p)?, text))
 }
-/// In 2D: ein Bild oder ein Prefab
 pub fn add2(game: &Path, w: &World, what: &str, prefab: bool, name: &str, pos: Vec3) -> Result<(String, String)> {
     ensure!(name.is_empty() || w.find(name).is_none(), "name: '{name}' is already used in this scene");
     let mut p = open(game, &w.scene_name)?;
@@ -66,7 +58,6 @@ pub fn add2(game: &Path, w: &World, what: &str, prefab: bool, name: &str, pos: V
     let text = p.source(id).unwrap_or_default().trim().to_string();
     Ok((save(p)?, text))
 }
-/// Ein Ding in 2D umsetzen, auch eine Zeile. Steht es allein in einem Prefab, wandert dieses
 pub fn shift2(game: &Path, w: &World, e: &Entity, pos: Vec3) -> Result<(String, String)> {
     let (who, from) = (label(w, e), e.origin.as_ref());
     let from = from.with_context(|| format!("'{who}' comes from a script, so write the position there"))?;
@@ -79,7 +70,6 @@ pub fn shift2(game: &Path, w: &World, e: &Entity, pos: Vec3) -> Result<(String, 
     let line = p.line(item).map_or(String::new(), |l| format!(":{l}"));
     Ok((save(p)? + &line, format!("pos = [{}, {}]", n(pos.x), n(pos.y))))
 }
-/// Ein Ding umsetzen, auch eine Zeile eines `[[place]]`. Neigung und Rollen bleiben
 pub fn shift(game: &Path, w: &World, e: &Entity, pos: Vec3, yaw: f32) -> Result<(String, String)> {
     let who = label(w, e);
     let from = e.origin.as_ref();
@@ -109,7 +99,6 @@ fn turn(p: &mut Project, item: Item, pos: Vec3, yaw: f32) -> Result<()> {
     })
 }
 
-/// Wo ein Ding im Text steht: `scenes/valley/rocks.toml:12`, bei Teilen eines Prefabs in dessen Datei
 pub struct Lines(Option<Project>);
 impl Lines {
     pub fn new(game: &Path, scene: &str) -> Self {

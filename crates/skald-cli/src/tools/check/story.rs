@@ -1,5 +1,3 @@
-//! Gespräche, Aufgaben, Gegenstände, Wissen: Namen in Bedingungen und Anweisungen, Verweise, Übersetzungen.
-//! Was falsch geschrieben ist, fällt hier auf und nicht erst, wenn jemand diese eine Antwort wählt.
 use super::{Errors, sounds::Sounds};
 use crate::{engine::idle, tools::text};
 use anyhow::Result;
@@ -15,7 +13,6 @@ use std::{collections::BTreeSet, path::PathBuf};
 const WORDS: &str = " and break continue do else elseif end false for function if in local nil not or repeat return \
                      then true until while ";
 
-/// Ein Name im Code samt allem, was mit Punkten daran hängt: `mara.trust`
 fn names(code: &str) -> Vec<String> {
     let c: Vec<char> = code.chars().collect();
     let (mut out, mut own) = (vec![], BTreeSet::new());
@@ -34,7 +31,6 @@ fn names(code: &str) -> Vec<String> {
             '{' => (deep, i) = (deep + 1, i + 1),
             '}' => (deep, i) = (deep - 1, i + 1),
             '.' | ':' => {
-                // Was hinter einem Aufruf hängt, gehört zu seinem Ergebnis
                 i += 1;
                 while i < c.len() && word(c[i]) {
                     i += 1;
@@ -68,7 +64,6 @@ fn names(code: &str) -> Vec<String> {
     out.retain(|n| !own.contains(n.split('.').next().unwrap_or(n)));
     out
 }
-/// Namen aus `logic.add("name", …)` und `stage.add("name", …)`
 fn added(lua: &[PathBuf]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for f in lua {
@@ -82,7 +77,6 @@ fn added(lua: &[PathBuf]) -> BTreeSet<String> {
     }
     out
 }
-/// Fragt ein laufendes Spiel, was es ohne eigene Skripte gibt
 struct Known {
     game: Game,
     added: BTreeSet<String>,
@@ -105,7 +99,6 @@ impl Known {
             }
             err.insert(format!("{at}: {}", s.facts.unknown(&n)));
         }
-        // Verweise mit festem Namen
         for (call, have) in [
             ("quest(", s.quests.keys().collect::<Vec<_>>()),
             ("begin(", s.quests.keys().collect()),
@@ -177,7 +170,6 @@ pub fn story(a: &Assets, lua: &[PathBuf], sounds: &Sounds, err: &mut Errors) -> 
     }
     translations(a, err)
 }
-/// Nur was falsch auf dem Schirm stünde. Lücken und zu Langes zeigt `skald text check`
 fn translations(a: &Assets, err: &mut Errors) -> Result<()> {
     let others: Vec<_> = a.texts.languages.iter().filter(|l| **l != a.texts.source).collect();
     if others.is_empty() {

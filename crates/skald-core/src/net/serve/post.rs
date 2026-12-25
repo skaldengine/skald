@@ -1,4 +1,3 @@
-//! Was Gäste schicken: Jeder kann sein Programm verändert haben, deshalb zählt nur, was erlaubt ist und nicht zu oft kommt.
 use super::{
     super::{
         Deed, Net, Player,
@@ -15,7 +14,6 @@ use skald_net::{
     share::{Value, View, read_presses},
 };
 
-/// Weiter draußen steht keine Kamera, Meter
 const FAR: i32 = 1_000_000;
 
 impl Net {
@@ -32,7 +30,6 @@ impl Net {
                 }
                 let Some(s) = self.role.serve() else { return };
                 let seat = &mut s.seats[k];
-                // Hat er sein Programm neu gestartet, zählt er seine Eingaben wieder von vorn
                 seat.queue.restart();
                 seat.ready = false;
                 self.begin(k);
@@ -41,21 +38,18 @@ impl Net {
                 s.seats[k].ready = false;
                 if let Some(p) = &mut self.players[k] {
                     p.here = false;
-                    // Losgelassen, sonst läuft er weiter
                     p.turn(Default::default());
                 }
                 self.deeds.extend(s.seats[k].met.then_some(Deed::Lost(k)));
                 s.changed = true;
             }
             News::Left { seat: k, why } => {
-                // Wer neben ihm saß, geht mit
                 let now = self.now;
                 for j in 0..s.seats.len() {
                     if s.seats[j].with.take_if(|m| *m == k).is_some() {
                         s.door.kick(j, &why, &mut *s.line, now);
                     }
                 }
-                // Einer von hier, den das Spiel hinauswarf
                 self.mates.list.retain(|_, m| m.seat != Some(k));
                 let met = std::mem::take(&mut s.seats[k]).met;
                 s.changed = true;
@@ -66,11 +60,9 @@ impl Net {
             }
             News::Letter { seat: k, stream: TALK, data } => match Letter::read(&data, &self.rules) {
                 Ok(Letter::Ready { epoch }) if epoch == s.epoch => {
-                    // Auch wer seine Welt neu aufgebaut hat, fängt von vorn an
                     self.ready(k);
                     self.strike(k, 2.0);
                 }
-                // Für die vorige Szene. Das kommt vor, aber nicht oft
                 Ok(Letter::Ready { .. }) => self.strike(k, 1.0),
                 Ok(Letter::Say { message, at, args }) => self.said(k, message, at, args),
                 Ok(Letter::Able(key)) if self.rules.desc.hand_over => {
@@ -97,11 +89,9 @@ impl Net {
             }
         }
     }
-    /// Er gehört zu dem mit diesem Geheimnis, und das kennt nur dessen Programm
     fn sit_beside(&mut self, k: usize, secret: &[u8; 16]) -> bool {
         let Some(s) = self.role.serve() else { return false };
         let Some(m) = s.door.holder(secret).filter(|m| *m != k && s.seats[*m].with.is_none()) else { return false };
-        // Sitzt schon jemand neben ihm, ist er selbst ein Erster
         let count = s.seats.iter().enumerate().filter(|(j, s)| *j != k && s.with == Some(m)).count();
         if count >= MATES || s.seats.iter().any(|s| s.with == Some(k)) {
             return false;
@@ -122,7 +112,6 @@ impl Net {
         let seat = &mut s.seats[k];
         let again = std::mem::replace(&mut seat.ready, true);
         (seat.kinds, seat.gone, seat.told, seat.heired) = (0, 0, false, false);
-        // War seine Leitung weg, haben sich vielleicht auch die anderen bewegt
         s.will.take_if(|_| s.heir.is_some_and(|h| h.seat == k));
         seat.view.get_or_insert_with(|| View::new(k)).reset();
         let first = !std::mem::replace(&mut seat.met, true);
@@ -135,7 +124,6 @@ impl Net {
             self.deeds.push(if first { Deed::Join(k) } else { Deed::Back(k) });
         }
     }
-    /// Nachricht eines Gastes: Sorte, Häufigkeit und Werte prüfen
     fn said(&mut self, k: usize, message: usize, at: u32, args: Vec<Value>) {
         let m = &self.rules.messages[message];
         let Some(s) = self.role.serve() else { return };
@@ -144,7 +132,6 @@ impl Net {
             return self.strike(k, 20.0);
         }
         if !seat.met || (k >= self.rules.desc.players && !m.watchers) {
-            // Noch aus der vorigen Szene, hier kennt ihn niemand. Oder er soll nur zusehen
             return;
         }
         let Some(purse) = seat.purse.get_mut(message).filter(|p| **p >= 1.0) else {
@@ -153,7 +140,6 @@ impl Net {
         };
         *purse -= 1.0;
         seat.saw(at, self.stage.secs, 0.0);
-        // Von etwas zu sprechen, das er nicht sehen darf, verriete dem Skript mehr, als er wissen kann
         let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| (t.who & !t.veiled) >> k & 1 == 1);
         let fit = |v: Value| match v {
             Value::Thing(n) if !seen(n) => Value::None,
@@ -166,12 +152,10 @@ impl Net {
     fn card(&mut self, k: usize, data: &[u8]) -> Option<()> {
         let (kind, data) = data.split_last()?;
         if kind & SORT == VOICE {
-            // Reden hängt an keiner Szene
             return self.spoken(k, data);
         }
         let Some(s) = self.role.serve() else { return Some(()) };
         if kind & 63 != s.epoch & 63 {
-            // Noch aus der vorigen Szene
             return Some(());
         }
         if kind & SORT == SAY {

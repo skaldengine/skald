@@ -1,4 +1,3 @@
-//! Aus einer ertasteten Kante einen Weg machen: überspringen, hinaufziehen, hinaufspringen, sich hinablassen.
 use super::{
     ctx::{Ctx, Me, level, yaw_of},
     ledge::{Lip, Shelf},
@@ -9,7 +8,6 @@ use crate::anim::Grip;
 use glam::Vec3;
 
 impl Ctx<'_> {
-    /// Tritt an einer Wand: von `at` aus gegen sie, der Ballen liegt an
     pub fn wall_foot(&self, at: Vec3, n: Vec3, reach: f32) -> Option<(Grip, u32)> {
         let h = self.feel.ray(at + n * 0.35 * self.s, -n, (0.35 + reach) * self.s)?;
         if h.dist < 0.02 * self.s || h.normal.y < -0.35 {
@@ -18,7 +16,6 @@ impl Ctx<'_> {
         let sole = (h.normal * 0.5 + Vec3::Y).normalize();
         Some((sole_grip(h.pos + n * 0.065 * self.s, sole, n), h.entity))
     }
-    /// Über eine niedrige Mauer, eine Hand stützt
     pub fn vault(&self, me: &Me, l: &Lip, sh: &Shelf) -> Option<Way> {
         let (s, into) = (self.s, -l.n);
         let high = l.p.y - me.pos.y;
@@ -49,14 +46,12 @@ impl Ctx<'_> {
         (w.rock, w.floor) = (Some(l.rock(sh.depth)), w.floor.min(land.y));
         (w.clear(self, t0) && self.fits(&me.build, land + Vec3::Y * 0.02)).then_some(w)
     }
-    /// Hinauf und oben stehen. Von einer niedrigen Kante aus mit einem Bein, von einer hohen mit Zug aus den Armen.
     pub fn mantle(&self, me: &Me, l: &Lip, room: Vec3, name: &'static str) -> Way {
         let (s, up) = (self.s, Vec3::Y);
         let (into, r) = (-l.n, l.right());
         let high = l.p.y - me.pos.y;
         let at = |out: f32, down: f32| l.p + l.n * out * s - up * down * s;
         let hangs = name == "climb_up";
-        // Vor einer nahen Wand bleibt der Kopf zurück
         let deep = self.behind(l);
         let bow = (deep / (0.8 * s)).clamp(0.1, 1.0);
         let mut w = Way::new(name, "tr_mantle", me, yaw_of(into), Then::Walk(Vec3::ZERO));
@@ -67,7 +62,6 @@ impl Ctx<'_> {
             edge_grip(&e)
         };
         if high > 1.3 * s {
-            // Erst an die Kante kommen, dann ziehen
             if !hangs {
                 let far = level(me.pos - l.p).length();
                 let rise = (high - 1.75 * s).max(0.0);
@@ -94,7 +88,6 @@ impl Ctx<'_> {
             let t = (w.len() - 0.08).max(0.0);
             w = w.grab(t, LEFT, palm(-0.21), l.id, 0.12).grab(t + 0.03, RIGHT, palm(0.21), l.id, 0.12);
         }
-        // Ein Knie hoch, Fuß auf die Kante, über ihm aufrichten
         let foot = |k: f32, d: f32| {
             let d = d.min(deep / s - 0.12).max(0.04);
             let q = l.p + into * d * s + r * k * s + up * 0.3 * s;
@@ -114,7 +107,6 @@ impl Ctx<'_> {
         );
         w.drop(lift + 0.40, LEFT, 0.2).drop(lift + 0.46, RIGHT, 0.2)
     }
-    /// Zu einer Kante springen und sich daran hängen
     pub fn leap(&self, me: &Me, l: &Lip, name: &'static str) -> Way {
         let s = self.s;
         let braced = self.braced(l);
@@ -124,7 +116,6 @@ impl Ctx<'_> {
         (w.on, w.rock) = (l.id, Some(l.rock(9.0)));
         let time = 0.24 + 0.13 * d.length() / s;
         if d.y > 0.15 * s {
-            // In die Knie, dann ab
             w = w.to(0.10, me.pos - Vec3::Y * 0.10 * s, 8.0);
         }
         let mid = me.pos + d * 0.55 + l.n * 0.07 * s + Vec3::Y * (0.10 * s + 0.08 * level(d).length());
@@ -139,7 +130,6 @@ impl Ctx<'_> {
         }
         w
     }
-    /// Im Flug eine Kante fassen: kurz, der Schwung geht in das Pendeln über
     pub fn catch(&self, me: &Me, l: &Lip) -> Way {
         let s = self.s;
         let to = self.hang_at(l, self.braced(l));
@@ -153,7 +143,6 @@ impl Ctx<'_> {
         }
         w
     }
-    /// Von oben an die Kante: umdrehen, hinknien, hinablassen
     pub fn let_down(&self, me: &Me, l: &Lip) -> Way {
         let (s, up, r) = (self.s, Vec3::Y, l.right());
         let to = self.hang_at(l, self.braced(l));
@@ -170,7 +159,6 @@ impl Ctx<'_> {
         }
         w
     }
-    /// Kante unter den Füßen, wenn es in Richtung `d` hinabgeht
     pub fn brink(&self, me: &Me, d: Vec3) -> Option<Lip> {
         let s = self.s;
         for k in 0..9 {
@@ -178,7 +166,6 @@ impl Ctx<'_> {
             if self.floor(q, 1.6 * s).is_some() {
                 continue;
             }
-            // Gewachsener Fels ist am Rand rund: tiefer tasten und weiter innen auflegen, bis es passt
             let out = me.pos + d * (0.1 * k as f32 + 0.2) * s;
             return [(0.08, 0.0), (0.08, 0.10), (0.20, 0.0), (0.20, 0.12), (0.35, 0.10)].into_iter().find_map(
                 |(low, deep)| {

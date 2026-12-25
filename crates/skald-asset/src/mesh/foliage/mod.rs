@@ -1,5 +1,3 @@
-//! Detailstufen für lose Halme, Nadeln und Blätter: jede Stufe hat halb so viele, dafür doppelt so breite Halme.
-//! Fläche, Farbe und Umriss bleiben dadurch gleich, die Zahl der Dreiecke sinkt.
 mod blade;
 mod card;
 mod coarse;
@@ -13,48 +11,36 @@ use glam::Vec3;
 use merge::Merger;
 use rayon::prelude::*;
 
-/// Halme und Karten je Cluster
 const PER: usize = MAX_V / 3;
 const PER_CARDS: usize = MAX_V / 4;
-/// So viele Cluster gehen gemeinsam in die nächste Stufe
 const GROUP: usize = 4;
-/// So wenige bleiben in der Ferne übrig
 const FEW: usize = 3;
 
-/// Ein geschriebener Cluster und die Halme darin
 struct Pack {
     slot: usize,
     blades: Vec<Blade>,
     sphere: [f32; 4],
     err: f32,
-    /// Seine Ecken sind die von [`Blade::draw`], nicht die ursprünglichen
     drawn: bool,
 }
 
-/// Was für Teile es sind
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Sort {
     Blades,
-    /// Die Textur schneidet den Umriss aus
     Cards,
-    /// Einzelne Haare eines Fells
     Hair,
 }
 
 pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, sort: Sort, out: &mut Mesh) {
     let mut level = finest(&parts, mat, sort, out);
     let mut merger = Merger { seed: 0x9e37_79b9, skinned: !out.skin.is_empty() };
-    // Haare verschmelzen gleich, das spart Ecken: von einem Tier vor der Kamera werden alle Stufen verformt
     let mut first = sort != Sort::Hair;
     let figure = !out.skin.is_empty();
     let count = |l: &[Pack]| l.iter().map(|p| p.blades.len()).sum::<usize>();
     while level.len() > 1 || !figure && count(&level) > FEW {
         let mut next = vec![];
-        // Große Blätter füllen allein einen Cluster. Als Karten passen viele zusammen
         let per = level.iter().map(|p| p.blades.len()).sum::<usize>().div_ceil(level.len());
         for g in level.chunks(if first { (MAX_V / per).clamp(GROUP, 16) } else { GROUP }) {
-            // Die erste Stufe macht nur flach, danach verschmelzen je zwei Nachbarn. Beide liegen im selben Cluster:
-            // Nur so kann der eine wachsen, während der andere schrumpft
             let mut made: Vec<Blade> = vec![];
             for p in g {
                 if first {
@@ -76,7 +62,6 @@ pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, sort: Sort, out: &mut Mesh
     }
 }
 
-/// Stufe 0: die unveränderten Halme, zu vollen Clustern gepackt.
 fn finest(parts: &[Vec<u32>], mat: u32, sort: Sort, out: &mut Mesh) -> Vec<Pack> {
     let blade = |p: &Vec<u32>| match sort {
         Sort::Hair => Blade::hair(p, &out.vertices),
@@ -114,7 +99,6 @@ fn finest(parts: &[Vec<u32>], mat: u32, sort: Sort, out: &mut Mesh) -> Vec<Pack>
     level
 }
 
-/// Reihenfolge, in der benachbarte Halme beieinander liegen (rekursive Halbierung).
 pub(super) fn by_place(ids: &mut [u32], at: &[Vec3]) {
     if ids.len() <= 8 {
         return;
@@ -138,8 +122,6 @@ pub(super) fn by_place(ids: &mut [u32], at: &[Vec3]) {
     rayon::join(|| by_place(l, at), || by_place(r, at));
 }
 
-/// Am Cluster vermerken, welche Halme bis zum Wechsel der Stufe schrumpfen und welche zu `made` wachsen. Gemischtes
-/// wechselt weiter auf einmal
 fn grows(p: &Pack, made: &[Blade], gone: u32, out: &mut Mesh) {
     let cards = p.blades.iter().filter(|b| b.card.is_some()).count();
     let mixed = cards > 0 && cards < p.blades.len();
@@ -148,13 +130,11 @@ fn grows(p: &Pack, made: &[Blade], gone: u32, out: &mut Mesh) {
     }
     let c = &mut out.clusters[p.slot];
     c.grow = gone | if cards > 0 { GROW_CARDS } else { GROW_BLADES };
-    // Die Hülle fasst auch die gewachsenen
     let [x, y, z, r] = c.sphere;
     let mid = Vec3::new(x, y, z);
     c.sphere[3] = made.iter().flat_map(Blade::corners).map(|q| q.distance(mid)).fold(r, f32::max);
 }
 
-/// Eine Gruppe von Clustern bekommt gröbere Eltern aus den verschmolzenen Halmen `made`
 fn coarser(group: &[Pack], made: &[Blade], mat: u32, out: &mut Mesh, next: &mut Vec<Pack>) {
     let mid = |p: &Pack| Vec3::new(p.sphere[0], p.sphere[1], p.sphere[2]);
     let mut c = Vec3::ZERO;
@@ -179,7 +159,6 @@ fn coarser(group: &[Pack], made: &[Blade], mat: u32, out: &mut Mesh, next: &mut 
     }
 }
 
-/// Dreiecke als Cluster anhängen. `lod`: Hülle und Fehler der Stufe, sonst die eigene Hülle ohne Fehler.
 fn put(out: &mut Mesh, idx: &[u32], mat: u32, lod: Option<([f32; 4], f32)>) -> usize {
     let mut v: Vec<u32> = vec![];
     let (vert_off, tri_off) = (out.cluster_verts.len() as u32, out.cluster_tris.len() as u32);
@@ -211,7 +190,6 @@ fn put(out: &mut Mesh, idx: &[u32], mat: u32, lod: Option<([f32; 4], f32)>) -> u
     out.clusters.len() - 1
 }
 
-/// Kugel um Punkte: Mitte und Halbmesser
 fn hull(points: &[Vec3]) -> [f32; 4] {
     let (lo, hi) = points.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
     let c = (lo + hi) * 0.5;

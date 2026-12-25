@@ -1,4 +1,3 @@
-//! Wo alles vor einem Augenblick war: Ein Schuss gilt dem, was der Schütze auf seinem Bildschirm sah.
 use super::stage::Stage;
 use crate::world::{CHAR, World};
 use glam::{Quat, Vec3};
@@ -17,7 +16,6 @@ impl Past {
     pub fn clear(&mut self) {
         self.0.clear();
     }
-    /// Den jetzigen Augenblick merken. `most`: so viele Millisekunden reicht das Gedächtnis
     pub fn keep(&mut self, w: &World, stage: &Stage, most: f32) {
         if most <= 0.0 {
             return;
@@ -25,7 +23,6 @@ impl Past {
         let old = stage.secs - most as f64 / 1000.0 - 0.05;
         let mut list = vec![];
         while self.0.len() > 1 && self.0[1].0 < old {
-            // Den Platz des ältesten gleich wieder benutzen
             list = self.0.pop_front().map(|p| p.1).unwrap_or_default();
         }
         let mut n = 0;
@@ -43,7 +40,6 @@ impl Past {
         list.truncate(n);
         self.0.push_back((stage.secs, list));
     }
-    /// Alles außer `without` dorthin stellen, wo es zur Sekunde `t` war. Gibt zurück, wo es jetzt ist und wohin es kam
     pub fn go(&self, w: &mut World, t: f64, without: Option<u32>) -> Vec<(Stand, Vec3)> {
         let k = self.0.partition_point(|p| p.0 <= t);
         let (Some(a), Some(b)) = (self.0.get(k.saturating_sub(1)), self.0.get(k).or(self.0.back())) else {
@@ -54,7 +50,6 @@ impl Past {
         for s in a.1.iter().filter(|s| Some(s.ent) != without) {
             let Some(e) = w.get_mut(s.ent) else { continue };
             let next = b.1.binary_search_by_key(&s.ent, |s| s.ent).map_or(s, |k| &b.1[k]);
-            // Dazwischen ist es gesprungen
             let next = if next.pos.distance(s.pos) > 3.0 { s } else { next };
             let mut old = Stand { ent: s.ent, pos: e.pos, rot: e.rot, bones: vec![] };
             (e.pos, e.rot) = (s.pos.lerp(next.pos, u), s.rot.slerp(next.rot, u));
@@ -69,7 +64,6 @@ impl Past {
         }
         now
     }
-    /// Zurück in die Gegenwart. Was inzwischen jemand versetzt hat, bleibt dort
     pub fn back(w: &mut World, now: Vec<(Stand, Vec3)>) {
         for (s, then) in now {
             let Some(e) = w.get_mut(s.ent) else { continue };
@@ -82,20 +76,15 @@ impl Past {
         }
     }
 }
-/// Was ein Schuss trifft
 pub struct Shot {
     pub pos: Vec3,
     pub normal: Vec3,
     pub dist: f32,
-    /// Fester Körper oder Figur, 0 = Gelände
     pub entity: u32,
-    /// Getroffene Stelle einer Figur, ab 0
     pub part: Option<usize>,
 }
-/// Das Nächste auf dem Strahl: Festes oder die treffbare Stelle einer Figur
 pub fn ray(w: &World, from: Vec3, dir: Vec3, max: f32, without: Option<u32>) -> Option<Shot> {
     let d = dir.try_normalize()?;
-    // `max` kommt aus dem Skript: ohne Länge trifft er nichts
     if max.is_nan() || max < 0.0 {
         return None;
     }
@@ -103,7 +92,6 @@ pub fn ray(w: &World, from: Vec3, dir: Vec3, max: f32, without: Option<u32>) -> 
     let mut best = solid.map(|h| Shot { pos: h.pos, normal: h.normal, dist: h.dist, entity: h.entity, part: None });
     let figures = w.entities.of(CHAR).filter(|e| Some(e.id) != without && e.visible);
     for (e, c) in figures.filter_map(|e| Some((e, e.char.as_ref().filter(|c| c.hurtable)?))) {
-        // Weit daneben
         let mid = e.pos + Vec3::Y * c.desc.height * e.scale.x * 0.5;
         let along = (mid - from).dot(d).clamp(0.0, max);
         if (from + d * along).distance(mid) > c.desc.height * e.scale.x + 1.0 {
@@ -126,7 +114,6 @@ pub fn ray(w: &World, from: Vec3, dir: Vec3, max: f32, without: Option<u32>) -> 
     }
     best
 }
-/// Wo der Strahl die Kapsel zuerst berührt
 fn capsule(o: Vec3, d: Vec3, a: Vec3, b: Vec3, r: f32) -> Option<f32> {
     let ball = |c: Vec3| {
         let (m, q) = ((o - c).dot(d), (o - c).length_squared() - r * r);

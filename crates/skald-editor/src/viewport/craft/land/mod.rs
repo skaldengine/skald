@@ -1,5 +1,3 @@
-//! Der Pinsel für Landschaften: heben, graben, ebnen, glätten, Boden malen, Bewuchs dichter und dünner machen. Solange
-//! gezogen wird, zeigt ein Netz, was daraus wird. Erst beim Loslassen stehen die Tupfer im Text, als ein Schritt.
 mod options;
 mod write;
 
@@ -18,7 +16,6 @@ use serde::{Deserialize, Serialize};
 use skald_core::world::World;
 use std::{f32::consts::TAU, time::Instant};
 
-/// Was der Pinsel tut
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Mode {
     #[default]
@@ -29,7 +26,6 @@ pub enum Mode {
     Plants,
 }
 impl Mode {
-    /// So heißt er in der Datei
     fn word(self) -> &'static str {
         match self {
             Self::Raise => "raise",
@@ -39,7 +35,6 @@ impl Mode {
             Self::Plants => "plants",
         }
     }
-    /// Ändert er die Form? Dann zählt, nach welchen Schichten er kommt
     fn shapes(self) -> bool {
         matches!(self, Self::Raise | Self::Flatten | Self::Smooth)
     }
@@ -49,12 +44,9 @@ impl Mode {
 pub struct Set {
     pub mode: Mode,
     pub radius: f32,
-    /// So viele Meter hebt ein Strich ungefähr
     pub height: f32,
-    /// Wie stark ebnen, glätten und malen, 0 bis 1
     pub power: f32,
     pub ground: String,
-    /// Womit der Bewuchs malgenommen wird, und nur dieser. Leer: jeder
     pub much: f32,
     pub kind: String,
 }
@@ -64,7 +56,6 @@ impl Default for Set {
         Self { mode: Mode::Raise, radius: 12.0, height: 2.0, power: 0.5, ground, much: 0.0, kind }
     }
 }
-/// Ein Tupfer, wie er in der Datei steht
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Dab {
     x: f32,
@@ -75,7 +66,6 @@ struct Dab {
 }
 struct Line {
     dabs: Vec<Dab>,
-    /// Höhe, auf die geebnet wird: die, bei der man anfing
     level: f32,
     when: Instant,
     net: Vec<Vec<Vec3>>,
@@ -84,17 +74,12 @@ struct Line {
 pub struct Sculpt {
     line: Option<Line>,
 }
-/// Tupfer überlappen sich: Einer hebt nur einen Teil dessen, was der ganze Strich heben soll
 const PART: f32 = 1.0 / 3.0;
-/// Abstand zweier Tupfer als Anteil des Radius
 const STEP: f32 = 0.35;
-/// Wer stehen bleibt, tupft so oft weiter
 const EVERY: f32 = 0.16;
-/// Mehr Tupfer auf einmal will niemand im Text haben
 const MOST: usize = 600;
 
 impl Sculpt {
-    /// Das Werkzeug wurde gewechselt
     pub fn end(&mut self) {
         self.line = None;
     }
@@ -106,7 +91,6 @@ impl Sculpt {
             surface::soil(cx, o, d)
         });
         if m.at.is_some() && m.mods.command {
-            // Mit Strg macht egui aus dem Rad einen Zoom
             let r = &mut cx.ed.look.craft.land.radius;
             *r = (*r * ui.input(|i| i.zoom_delta())).clamp(0.5, 400.0);
         }
@@ -135,7 +119,6 @@ impl Sculpt {
             && let Some(h) = hit.filter(|_| l.dabs.len() < MOST)
         {
             let far = l.dabs.last().is_none_or(|d| (d.x - h.x).hypot(d.z - h.z) > set.radius * STEP);
-            // Malen wird vom Warten nicht deckender
             if far || set.mode.shapes() && l.when.elapsed().as_secs_f32() > EVERY {
                 l.dabs.push(dab(&set, h, l.level, m.mods.shift));
                 l.when = Instant::now();
@@ -166,7 +149,6 @@ fn hint(m: Mode) -> &'static str {
         Mode::Plants => "Drag to change what grows   Shift brings back what was   Ctrl + wheel changes the size",
     }
 }
-/// `other`: das Gegenteil, mit Umschalt
 fn dab(s: &Set, at: Vec3, level: f32, other: bool) -> Dab {
     let sign = if other { -1.0 } else { 1.0 };
     let (amount, level) = match s.mode {
@@ -178,7 +160,6 @@ fn dab(s: &Set, at: Vec3, level: f32, other: bool) -> Dab {
     };
     Dab { x: at.x, z: at.z, radius: s.radius, amount, level }
 }
-/// Höhe an einer Stelle nach diesen Tupfern, wie `skald-land` sie rechnet
 fn after(mode: Mode, dabs: &[Dab], x: f32, z: f32, mut h: f32) -> f32 {
     for d in dabs {
         let t = 1.0 - ((d.x - x).powi(2) + (d.z - z).powi(2)) / (d.radius * d.radius);
@@ -193,7 +174,6 @@ fn after(mode: Mode, dabs: &[Dab], x: f32, z: f32, mut h: f32) -> f32 {
     }
     h
 }
-/// Netz über allem, was der Strich verändert
 fn net(w: &World, mode: Mode, dabs: &[Dab]) -> Vec<Vec<Vec3>> {
     if !matches!(mode, Mode::Raise | Mode::Flatten) {
         return vec![];
@@ -217,7 +197,6 @@ fn net(w: &World, mode: Mode, dabs: &[Dab]) -> Vec<Vec<Vec3>> {
     let along = (0..=nx).flat_map(|i| pieces(all.iter().map(move |r| r[i])));
     across.chain(along).collect()
 }
-/// Zusammenhängende Stücke einer Reihe mit Lücken
 fn pieces(row: impl Iterator<Item = Option<Vec3>>) -> Vec<Vec<Vec3>> {
     let mut out = vec![vec![]];
     for q in row {
@@ -244,7 +223,6 @@ fn show(g: &Painter, p: &Proj, w: &World, l: &Line, mode: Mode) {
         }
     }
 }
-/// Kreis auf dem Boden
 fn ring(wire: &Wire, w: &World, m: Vec3, r: f32) {
     wire.path((0..=48).map(|i| {
         let (s, c) = (i as f32 / 48.0 * TAU).sin_cos();

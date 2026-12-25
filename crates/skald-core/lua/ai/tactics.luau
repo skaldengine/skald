@@ -1,21 +1,14 @@
--- Absprache im Trupp. Zweimal in der Sekunde sieht jeder nach, wie es um seine Leute steht, und verteilt Aufgaben,
--- siehe `skald/ai/squad/roles`. Wer sucht, bekommt einen eigenen Bereich. Fallen zu viele, zieht sich der Rest zum
--- Sammelpunkt zurück.
--- Im Trupp: ai.squad("yard", { flankers = 1, morale = 0.4, rally = v3(…), regroup = 15, advance = 10, together = … })
 local mind = require("skald/ai/mind")
 local squad = require("skald/ai/squad")
 local roles = require("skald/ai/squad/roles")
 local T = { say = squad.say }
 
--- So oft wird geplant, und so weit weg von jedem Zuschauer genügt ein Drittel davon
 local EACH, FAR = 0.5, 60
--- So weit hören sie einander im Kampf
 local VOICE = 30
 
 local function by_id(a, b) return a.e.id < b.e.id end
 local function fit(m) return m.e.alive and not m.gone and not m.asleep end
 
--- Wie viele stehen noch? Unter `morale` weichen sie, bis sie sich gesammelt haben
 local function hearts(s, alive, fighting)
     if s.broken and time.now > s.broken then
         s.broken, s.had, s.plan = nil, alive, nil
@@ -29,7 +22,6 @@ local function hearts(s, alive, fighting)
     end
 end
 
--- Einer ist gefallen: Wer am nächsten steht, ruft es den anderen zu
 local function mourn(s, dead)
     dead.missed = true
     if not dead.e.alive then return end
@@ -43,7 +35,6 @@ local function mourn(s, dead)
     if best then T.say(best, "man down", { pos = dead.e.pos }) end
 end
 
--- Wer den Gegner verlor, während ein anderer ihn noch sieht, erfährt, wo er steht
 local function share(fighters, seekers)
     for _, m in seekers do
         for _, f in fighters do
@@ -57,7 +48,6 @@ end
 
 local function plan(s)
     local alive, fighters, seekers = 0, {}, {}
-    -- Wer etwas gerufen hört, darf dabei jemanden aus dem Trupp nehmen
     for _, m in table.clone(s.list) do
         if fit(m) then
             alive += 1
@@ -84,7 +74,6 @@ local function plan(s)
         for _, m in seekers do
             roles.give(m, nil, nil, "searches while the others still fight")
         end
-        -- Schützen in Deckung kämpfen weiter, auch wenn ihn keiner sieht. Wer da schon sucht, behält seinen Bereich
         if foe.seen then s.hunt[foe.who.id] = nil end
     elseif #seekers > 0 then
         s.state = "search"
@@ -106,7 +95,6 @@ function T.update()
     end
 end
 
--- Alle derselben Mannschaft im Umkreis erfahren, wo er ist. Rückgabe: wie viele es waren
 function T.alarm(me, radius)
     local foe, n = me.foe, 0
     if not foe then return 0 end

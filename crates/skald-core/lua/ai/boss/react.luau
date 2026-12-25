@@ -1,16 +1,11 @@
--- Antworten auf das, was der Gegner tut: "heal" (er heilt sich), "flee" (er läuft weg), "behind" (er steht im Rücken),
--- "hits" (er schlägt zu oft hintereinander) und alles, was ein Skript mit ai.notice(e, "reload") meldet.
 local mind = require("skald/ai/mind")
 local combat = require("skald/combat")
 local health = require("skald/health")
 local R = {}
 
--- Ab wann es zählt: Sekunden, bei "hits" Treffer in drei Sekunden
 local LEAST = { flee = 1, behind = 0.6, hits = 3 }
--- So lange nach ihrem Augenblick ist eine Antwort noch eine
 local LATE = 1.5
 
--- Etwas ist geschehen. Rückgabe: ob er darauf antwortet
 function R.on(me, what, amount)
     local b, foe, now = me.boss, me.foe, time.now
     if not foe or b.answer or me:dead() then return false end
@@ -29,7 +24,6 @@ function R.on(me, what, amount)
     return false
 end
 
--- Von außen: Alle, die mit ihm kämpfen, haben es gesehen
 function R.notice(e, what)
     for _, me in mind.list do
         if me.boss and me.foe and me.foe.who == e then R.on(me, what) end
@@ -44,7 +38,6 @@ local function life(e)
     return nil, 1
 end
 
--- Bei jedem Nachdenken, auch mitten in einem Schlag
 function R.watch(me)
     local b, foe, now = me.boss, me.foe, time.now
     local dt = math.min(now - b.looked, 1)
@@ -60,7 +53,6 @@ function R.watch(me)
     if b.foe ~= who then
         b.foe, b.foe_hp, b.away, b.back = who, hp, 0, 0
     end
-    -- Was von selbst langsam nachwächst, ist kein Trank
     if hp and b.foe_hp and hp - b.foe_hp > most * 0.04 then R.on(me, "heal") end
     b.foe_hp = hp
     local to = flat(foe.pos - e.pos)

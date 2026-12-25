@@ -1,5 +1,3 @@
-//! Sprache: Lippenbewegungen aus einem Klang, wahlweise mit seinem Text, und eine einfache eigene Stimme.
-//! Alles läuft vorab beim Aufbereiten und ohne Netz.
 mod align;
 mod dsp;
 mod english;
@@ -20,7 +18,6 @@ pub use silent::lips_of;
 pub use text::{Lang, guess, parse, spell};
 pub use voice::{Voice, speak};
 
-/// Lippen zu einem Klang. `x`: Mono mit `rate` Hz. Passt der Text nicht zum Klang, zählt nur der Klang.
 pub fn lips(x: &[f32], rate: f32, text: Option<(&str, Option<Lang>)>) -> Lips {
     let f = dsp::frames(&dsp::resample(x, rate, dsp::RATE));
     if f.len() < 8 {

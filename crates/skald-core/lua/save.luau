@@ -1,10 +1,6 @@
--- Speichern: Plätze, automatische Spielstände, Rückkehrpunkte. Was in der Welt bewegt, zerbrochen oder geöffnet wurde,
--- schreibt die Engine selbst auf. on("saving", f): vorher noch etwas in store ablegen.
 local S = { played = store._played or 0, holds = 0, every = 0, notice = 0 }
--- Spielzeit beim letzten Speichern. Sie gilt über Szenen hinweg, sonst speicherte jede neue Szene sofort
 S.last = store._saved_at or S.played
 local rules = _saves.rules()
--- Was auf eine ruhige Stelle wartet: von selbst, und der Rückkehrpunkt. Einer verdrängt den anderen nicht
 local waiting = {}
 
 local function put(slot, o)
@@ -20,17 +16,13 @@ local function put(slot, o)
     S.last = S.played
     emit("saved", { slot = slot, auto = o.auto == true })
 end
--- save.write("slot1", { name = "Am Feuer" })
 function S.write(slot, o) put(slot, o or {}) end
 
--- Automatisch, reihum auf mehreren Plätzen. Wartet, bis keine Zwischenszene und kein Gespräch mehr läuft
 function S.auto(name) waiting.auto = { name = name } end
--- Ab hier geht es nach einer Niederlage weiter: save.retry()
 function S.checkpoint(name) waiting.point = { name = name, slot = "checkpoint" } end
 function S.retry()
     if S.exists("checkpoint") then S.load("checkpoint") else world:load(world.scene) end
 end
--- Während etwas läuft, das man nicht halb speichern kann: save.hold(true) … save.hold(false)
 function S.hold(on) S.holds = math.max(S.holds + (if on then 1 else -1), 0) end
 
 function S.list() return _saves.list() end
@@ -40,17 +32,12 @@ function S.exists(slot)
     end
     return false
 end
--- Plätze, deren Datei sich nicht mehr lesen lässt. In save.list() fehlen sie
 function S.damaged() return _saves.damaged() end
--- Kam der letzte Spielstand nicht auf die Platte?
 function S.failed() return _saves.failed() end
--- Name des Bilds für ui:image, nil = keins
 function S.picture(slot) return if _saves.picture(slot) then "save:" .. slot else nil end
 function S.delete(slot) return _saves.delete(slot) end
--- Der neueste, für „Fortsetzen“
 function S.latest() return S.list()[1] end
 
--- Ältere Fassungen Schritt für Schritt anheben: scripts/migrate.luau gibt { [2] = function(store) … end } zurück
 function S.load(slot)
     local head, data = _saves.read(slot)
     if head.version > rules.version then
@@ -75,10 +62,7 @@ local function wipe(names)
         store[n] = nil
     end
 end
--- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, was in Szenen und Zonen geschah, dazu, was das
--- Spiel selbst nennt, und lädt die Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
 function S.fresh(scene, more)
-    -- Nur, was die Bausteine selbst ablegen: Was das Spiel nach diesem Aufruf in store schreibt, soll bleiben
     wiped = { "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
     for _, n in {
         "_saved_at", "_minds", "_parts", "_wanted", "_others", "_level", "_recipes", "_shops", "_maps", "_status",
@@ -112,7 +96,6 @@ on("_leaving", function()
     store._played, store._saved_at = S.played, S.last
 end)
 on_tick(function(_, real)
-    -- Bis die neue Szene da ist, legen Aufgaben und Tasche der alten ihren Stand noch einmal ab
     if wiped then return wipe(wiped) end
     if time.scale > 0 then S.played += real end
     S.notice = math.max(S.notice - real, 0)
@@ -124,7 +107,6 @@ on_tick(function(_, real)
         put(a.slot or next_auto(), { name = a.name, auto = true })
     end
 end, 90)
--- Kleines Zeichen oben rechts, während gespeichert wird
 on_draw(function()
     if S.notice > 0 then
         local a = math.min(S.notice / 0.4, (2.4 - S.notice) / 0.3, 1)

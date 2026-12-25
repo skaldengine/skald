@@ -1,4 +1,3 @@
-//! Kleine Schrift aus Punkten für Karten, 5 × 7 je Zeichen, Bytes sind Spalten von links, Bit 0 ist oben.
 use image::{Rgb, RgbImage};
 
 #[rustfmt::skip]
@@ -18,11 +17,9 @@ const FONT: [[u8; 5]; 59] = [
     [0x3F,0x40,0x38,0x40,0x3F],[0x63,0x14,8,0x14,0x63],[3,4,0x78,4,3],[0x61,0x59,0x49,0x4D,0x43],
 ];
 
-/// Breite eines Textes in Punkten
 pub fn width(text: &str, big: i32) -> i32 {
     text.chars().count() as i32 * 6 * big
 }
-/// Mit dunklem Rand, damit er überall zu lesen ist. `x`, `y`: links oben
 pub fn write(i: &mut RgbImage, x: i32, y: i32, text: &str, color: [u8; 3], big: i32) {
     for (dx, dy, c) in
         [(-1, 0, [20, 22, 24]), (1, 0, [20, 22, 24]), (0, -1, [20, 22, 24]), (0, 1, [20, 22, 24]), (0, 0, color)]
@@ -49,7 +46,6 @@ pub fn dot(i: &mut RgbImage, x: i32, y: i32, c: [u8; 3]) {
         i.put_pixel(x as u32, y as u32, Rgb(c));
     }
 }
-/// Gerade Linie dieser Dicke
 pub fn stroke(i: &mut RgbImage, a: glam::Vec2, b: glam::Vec2, wide: f32, c: [u8; 3]) {
     let n = (a.distance(b).ceil() as i32).max(1);
     let r = (wide * 0.5).max(0.0);

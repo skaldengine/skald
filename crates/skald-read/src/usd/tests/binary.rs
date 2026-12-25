@@ -1,4 +1,3 @@
-//! Eine binäre Datei von Hand gebaut: sechs Dreiecke, Zahlen gepackt wie in echten Dateien.
 use super::super::{read, squeeze::tests::pack, squeeze::tests::pack_numbers};
 use super::folder;
 
@@ -19,7 +18,6 @@ const WORDS: [&str; 15] = [
     "defaultPrim",
     "metersPerUnit",
 ];
-/// Verweis mit dem Wert darin
 fn within(kind: u64, v: u64) -> u64 {
     1 << 62 | kind << 48 | v
 }

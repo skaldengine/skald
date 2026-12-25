@@ -1,4 +1,3 @@
-//! Aus einem Ausschnitt eine Aufnahme machen: übertragen, Weg und Schritte finden, Runden schließen, Tempo anpassen.
 use super::{
     fit::{Fit, Placed},
     guess,
@@ -19,44 +18,31 @@ pub struct TakeDesc {
     pub name: String,
     #[serde(default)]
     pub source: String,
-    /// Ausschnitt in Sekunden oder in Bildern der Datei
     pub range: Option<[f32; 2]>,
     pub frames: Option<[f32; 2]>,
-    /// Eine nahtlose Runde suchen, `lap`: kürzeste und längste Dauer in Sekunden
     #[serde(default, rename = "loop")]
     pub looped: bool,
     pub lap: Option<[f32; 2]>,
     #[serde(default)]
     pub mirror: bool,
-    /// Bilder je Sekunde
     #[serde(default = "thirty")]
     pub rate: f32,
-    /// Schneller oder langsamer abspielen, bis dieses Tempo erreicht ist, m/s
     pub speed: Option<f32>,
-    /// Oder um diesen Faktor
     pub tempo: Option<f32>,
-    /// Richtung, in die eine Runde geht: 0 vorwärts, 90 nach links, −90 nach rechts, 180 rückwärts
     pub heading: Option<f32>,
     #[serde(default)]
     pub face: Face,
-    /// Knochen der Datei, der sagt, wo die Figur steht und wohin sie schaut, wie in Spielanimationen mit eigenem Weg
     pub root: Option<String>,
-    /// Die Figur bleibt auf der Stelle
     #[serde(default)]
     pub still: bool,
-    /// Die Aufnahme läuft auf der Stelle, der Weg ergibt sich aus den Füßen am Boden
     #[serde(default)]
     pub treadmill: bool,
-    /// Glättung des Wegs, Sekunden
     #[serde(default = "soft")]
     pub soft: f32,
-    /// Name → Sekunde nach dem Anfang
     #[serde(default)]
     pub marks: BTreeMap<String, f32>,
-    /// Größter Fehler durch das Packen, Millimeter
     #[serde(default = "half")]
     pub error: f32,
-    /// Ohne Rezept: an der Aufnahme erkennen, ob sie auf der Stelle läuft, eine Runde ist und wohin sie schaut
     #[serde(skip)]
     pub guess: bool,
 }
@@ -81,7 +67,6 @@ impl TakeDesc {
         Ok([a, b.min(s.len())])
     }
 }
-/// Rand vor und hinter dem Ausschnitt, damit Weg und Schritte dort nicht abgeschnitten sind. Sekunden
 const EDGE: f32 = 0.5;
 
 pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTake> {
@@ -110,7 +95,6 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
         d.still |= guess::stands(&d.name) && (b - a).with_y(0.0).length() < 0.1;
     }
     let d = &d;
-    // Weg nur über den Ausschnitt, wenn er stillsteht oder seine Enden zählen
     let own = d.still || d.face != Face::Body;
     let w = if root.is_some() && !d.still {
         spots(&placed)
@@ -156,7 +140,6 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
     }
     Ok(t)
 }
-/// Der Weg eines eigenen Knochens, die Richtung ohne Sprünge
 fn spots(p: &[Placed]) -> Vec<Spot> {
     let mut last = 0.0;
     p.iter()
@@ -167,7 +150,6 @@ fn spots(p: &[Placed]) -> Vec<Spot> {
         })
         .collect()
 }
-/// Der tiefere Fuß steht auf einem Laufband. Sein mittleres Tempo, rückwärts genommen, ist das der Figur
 fn belt(p: &[Placed], rate: f32) -> Vec3 {
     let mut v: Vec<(f32, Vec3)> = vec![];
     for w in p.windows(2) {
@@ -176,8 +158,6 @@ fn belt(p: &[Placed], rate: f32) -> Vec3 {
             (a.y + b.y, (a - b).with_y(0.0) * rate)
         }));
     }
-    // Unten geht es nach hinten, oben nach vorn. Beim Abrollen und Aufsetzen ist der Knöchel langsamer als das Band,
-    // also zählen die schnellsten Augenblicke der tieferen Hälfte
     v.sort_by(|a, b| a.0.total_cmp(&b.0));
     v.truncate((v.len() / 2).max(1));
     let ahead = v.iter().map(|v| v.1).sum::<Vec3>().normalize_or_zero();
@@ -185,7 +165,6 @@ fn belt(p: &[Placed], rate: f32) -> Vec3 {
     fast.sort_by(f32::total_cmp);
     fast.get(fast.len() * 7 / 8).map_or(Vec3::ZERO, |v| ahead * *v)
 }
-/// Die Figur geht wirklich, `go`: Meter je Bild
 fn carry(p: &mut [Placed], go: Vec3) {
     for (i, p) in p.iter_mut().enumerate() {
         let by = go * i as f32;
@@ -193,7 +172,6 @@ fn carry(p: &mut [Placed], go: Vec3) {
         p.ankle.iter_mut().for_each(|a| *a += by);
     }
 }
-/// Mittleres Tempo über Grund, m/s
 pub fn speed(t: &RawTake) -> f32 {
     let far: f32 = t.way.windows(2).map(|w| w[0].pos.distance(w[1].pos)).sum();
     far * t.rate / (t.way.len() - 1) as f32
@@ -217,7 +195,6 @@ fn feet(fit: &Fit, poses: &[BonePose], way: &[Spot], rate: f32) -> Vec<[bool; 2]
     let speed: Vec<f32> = (0..n).map(go).collect();
     steps(&ball, &heel, rate, &speed, false)
 }
-/// Auf eine Runde kürzen und die Naht schließen
 fn ring(t: &mut RawTake, fit: &Fit, d: &TakeDesc) -> Result<()> {
     let m = Moving { skel: &fit.skel, rate: t.rate, poses: &t.poses, way: &t.way, down: &t.down };
     let [lo, hi] = d.lap.unwrap_or(if d.still { [2.0, 8.0] } else { [0.4, 2.2] });
@@ -227,14 +204,12 @@ fn ring(t: &mut RawTake, fit: &Fit, d: &TakeDesc) -> Result<()> {
     t.down = t.down[a..=b].to_vec();
     seal(t, d.heading)
 }
-/// Die Naht einer Runde schließen. `heading`: Richtung, in die sie genau gehen soll
 fn seal(t: &mut RawTake, heading: Option<f32>) -> Result<()> {
     close(&mut t.poses);
     *t.down.last_mut().unwrap() = t.down[0];
     let n = t.way.len() - 1;
     let lap = t.way[0].to(t.way[n]);
     let Some(h) = heading else { return Ok(()) };
-    // Genau geradeaus: Drehung über die Runde herausnehmen, dann den Weg in die Richtung legen
     let first = t.way[0];
     let mean = t.way[..n].iter().map(|w| w.yaw - first.yaw).sum::<f32>() / n as f32;
     let mut at = Vec3::ZERO;
@@ -249,7 +224,6 @@ fn seal(t: &mut RawTake, heading: Option<f32>) -> Result<()> {
     let off = wrap(h.to_radians() - is);
     ensure!(off.abs() < 0.7, "'{}' goes {:.0}° instead of {h}°", t.name, is.to_degrees());
     let q = Quat::from_rotation_y(off);
-    // Die Drehung des Körpers gegen den Weg bleibt klein: Er schaut im Mittel geradeaus
     for (i, w) in t.way.iter_mut().enumerate() {
         let own = w.yaw - first.yaw - mean - lap.yaw * (i as f32 / n as f32 - 0.5);
         let turn = Quat::from_rotation_y(own);
@@ -262,7 +236,6 @@ fn seal(t: &mut RawTake, heading: Option<f32>) -> Result<()> {
     *t.poses.last_mut().unwrap() = a;
     Ok(())
 }
-/// Der Weg beginnt im Ursprung und schaut nach −z
 fn settle(t: &mut RawTake) {
     let first = t.way[0];
     t.way.iter_mut().for_each(|w| *w = first.to(*w));

@@ -1,4 +1,3 @@
-//! Die eingebaute Anleitung: Themen ausgeben und durchsuchen. Neue Seiten kommen in `DOCS`.
 use crate::{
     acts,
     commands::{COMMANDS, help},
@@ -7,7 +6,6 @@ use anyhow::{Result, bail, ensure};
 use skald_packages::docs::Page;
 
 macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../../../../docs/en/", $n, ".md")))),*] } }
-/// Die englische Anleitung aus `docs/en`, fest eingebaut
 pub const DOCS: &[(&str, &str)] = pages!(
     "getting-started",
     "first-place",
@@ -88,9 +86,9 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "graphics-cards",
     "demos",
     "architecture",
-    "limitations"
+    "limitations",
+    "changed-names"
 );
-/// Kurze und frühere Namen
 const ALIAS: &[(&str, &str)] = &[
     ("particles", "effects"),
     ("inventory", "quests"),
@@ -112,10 +110,6 @@ const ALIAS: &[(&str, &str)] = &[
     ("formats", "scene-format"),
     ("graphics", "performance"),
     ("mcp", "agents"),
-    ("skripte", "scripting"),
-    ("formate", "scene-format"),
-    ("grafik", "performance"),
-    ("befehle", "commands"),
     ("packs", "shipping"),
     ("doctor", "graphics-cards"),
     ("mocap", "motion"),
@@ -137,7 +131,6 @@ const ALIAS: &[(&str, &str)] = &[
     ("fsr", "upscaling"),
     ("dlss", "upscaling"),
     ("xess", "upscaling"),
-    ("hochrechnen", "upscaling"),
     ("flicker", "calm"),
     ("groom", "hair"),
     ("fur", "hair"),
@@ -162,7 +155,6 @@ fn topics(own: &[Page]) -> String {
         "commands"
     )
 }
-/// Ein Thema ausgeben oder, wenn es keins ist, alle Zeilen mit diesen Wörtern
 pub fn docs(topic: Option<&str>, own: &[Page]) -> Result<String> {
     let t = topic.unwrap_or("getting-started").trim().to_lowercase();
     let name = ALIAS.iter().find(|a| a.0 == t).map_or(t.as_str(), |a| a.1);
@@ -204,7 +196,6 @@ fn brought<'a>(t: &str, own: &'a [Page]) -> Result<Option<&'a Page>> {
     }
     Ok(same.first().copied())
 }
-/// Alle Zeilen, in denen jedes der Wörter vorkommt, nach Seite und Abschnitt
 fn search(t: &str, own: &[Page]) -> Result<String> {
     let words: Vec<&str> = t.split_whitespace().collect();
     let (mut out, mut n) = (String::new(), 0);
@@ -242,7 +233,6 @@ mod tests {
     #[test]
     fn docs_by_topic_and_word() {
         assert!(docs(None, &[]).unwrap().starts_with("# Getting started"));
-        assert_eq!(docs(Some("skripte"), &[]).unwrap(), docs(Some("scripting"), &[]).unwrap());
         assert!(docs(Some("commands"), &[]).unwrap().contains("skald variants"));
         assert!(docs(Some("sun_angle"), &[]).unwrap().contains("scene-format: "));
         assert!(docs(Some("nosuchword"), &[]).is_err());

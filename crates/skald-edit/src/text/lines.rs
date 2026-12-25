@@ -212,7 +212,7 @@ mod tests {
 
     const T: &str = concat!(
         "# Mühle\n[[object]] # hier\n\tname = \"mühle\"\n\tlight.power = 3 # warm\n\n",
-        "\t# Ort\n\tpos=[1,2,\n\t\t3] # tief\n\tlight.range = 7\n",
+        "\t# Ort\n\tpos=[1,2,\n\t\t3] # deep\n\tlight.range = 7\n",
     );
 
     fn done(text: &str, path: &str, value: Option<Value>, dotted: bool) -> String {
@@ -227,13 +227,13 @@ mod tests {
         assert_eq!(done(T, "pos.1", Some(json!(5)), false), to("[1,2,", "[1,5,"));
         assert_eq!(done(T, "light.range", None, false), to("\tlight.range = 7\n", ""));
         assert_eq!(done(T, "light.kind", Some(json!("spot")), false), format!("{T}\tlight.kind = \"spot\"\n"));
-        assert_eq!(done(T, "rot", Some(json!(9)), false), to("3] # tief\n", "3] # tief\n\trot = 9\n"));
+        assert_eq!(done(T, "rot", Some(json!(9)), false), to("3] # deep\n", "3] # deep\n\trot = 9\n"));
         assert_eq!(done(T, "nothing.here", None, false), T);
     }
     #[test]
     fn a_whole_component_replaces_its_lines() {
         let new = done(T, "light", Some(json!({"power": 1, "kind": "spot"})), false);
-        assert!(new.ends_with("3] # tief\n\tlight = { kind = \"spot\", power = 1 }\n"), "{new}");
+        assert!(new.ends_with("3] # deep\n\tlight = { kind = \"spot\", power = 1 }\n"), "{new}");
         assert!(!done(T, "light", None, false).contains("light"));
     }
     #[test]

@@ -1,8 +1,3 @@
-//! Der Reifen: Kraft aus Schlupf und Schräglauf zusammen, nach Last, Belag, Nässe, Wärme und Abrieb.
-//!
-//! Beide Schlupfe werden auf ihren besten Wert bezogen und zu einer Größe `rho` verbunden (Pacejkas
-//! Ähnlichkeitsverfahren). Eine Magic Formula gibt dazu den Anteil der Haftung: steil bis `rho` = 1, danach fällt er bis
-//! `slide`. Die Verformung des Reifens baut sich erst mit dem Weg auf, deshalb hält er auch im Stand ein Auto am Hang.
 mod heat;
 
 pub use heat::{Heat, Work};
@@ -11,7 +6,6 @@ use crate::{desc::TyreDesc, surface::Surface};
 use glam::Vec2;
 use std::f32::consts::{FRAC_2_PI, FRAC_PI_2};
 
-/// Verlauf der Haftung über `rho`, größter Wert 1 bei 1
 #[derive(Clone, Copy, Debug)]
 struct Curve {
     b: f32,
@@ -31,41 +25,30 @@ impl Curve {
     }
 }
 
-/// Ein Reifen in seiner Größe, bereit zum Rechnen
 #[derive(Clone, Debug)]
 pub struct Tyre {
     pub desc: TyreDesc,
     hard: Curve,
     soft: Curve,
-    /// Übliche Last, N
     load: f32,
-    /// Weg, über den er sich verformt: längs, quer
     pub relax: Vec2,
     peak: Vec2,
 }
-/// Woran die Haftung gerade hängt
 #[derive(Clone, Copy, Debug)]
 pub struct Patch<'a> {
     pub load: f32,
     pub surface: &'a Surface,
     pub wet: f32,
-    /// Sturz zum Boden im Bogenmaß, positiv: oben nach rechts geneigt
     pub camber: f32,
     pub speed: f32,
-    /// Hilfen, Wärme, Abrieb
     pub extra: f32,
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Force {
-    /// Nach vorn und nach rechts, N
     pub f: Vec2,
-    /// Schlupf bezogen auf den besten: ab 1 rutscht er
     pub rho: f32,
-    /// Größte Kraft an dieser Stelle
     pub most: f32,
-    /// Rückstellmoment um die Hochachse, Nm
     pub align: f32,
-    /// Kraft je Schlupf längs, für die Kopplung mit dem Rad
     pub stiff: f32,
 }
 
@@ -80,11 +63,9 @@ impl Tyre {
             desc: desc.clone(),
         }
     }
-    /// Bester Schlupf und Schräglauf (Tangens) auf diesem Belag
     pub fn best(&self, s: &Surface) -> Vec2 {
         self.peak * (1.0 + 1.1 * s.loose)
     }
-    /// Reibung ohne Rücksicht auf die Richtung
     pub fn grip(&self, p: &Patch) -> f32 {
         let (d, s) = (&self.desc, p.surface);
         let heavy =
@@ -95,8 +76,6 @@ impl Tyre {
         let float = 1.0 - self.float(p.wet, p.speed);
         d.grip * heavy.max(0.4) * base * wet * float * p.extra
     }
-    /// Aufschwimmen: stehendes Wasser trägt den Reifen, je schneller und je breiter, desto früher. Anteil der Haftung,
-    /// der dabei fehlt
     pub fn float(&self, wet: f32, speed: f32) -> f32 {
         let deep = (wet - 1.0).max(0.0);
         if deep <= 0.0 {
@@ -104,13 +83,11 @@ impl Tyre {
         }
         0.85 * crate::smooth(17.0, 38.0, speed * (deep * 0.35).min(1.2) * (1.35 - self.desc.wet * 0.7))
     }
-    /// `slip`: (Rad schneller als die Straße, Tangens des Winkels), positiv heißt Kraft nach vorn und nach rechts
     pub fn force(&self, slip: Vec2, p: &Patch) -> Force {
         if p.load <= 0.0 {
             return Force::default();
         }
         let best = self.best(p.surface);
-        // Sturz schiebt den Reifen zur Seite, in die er sich neigt; zu viel davon kostet Aufstandsfläche
         let lean = p.camber.clamp(-0.35, 0.35) * (1.0 - self.desc.round);
         let q = Vec2::new(slip.x, slip.y + lean * 0.16) / best;
         let rho = q.length();
@@ -120,9 +97,7 @@ impl Tyre {
             let l = p.surface.loose;
             if l <= 0.0 { self.hard.at(x) } else { self.hard.at(x) * (1.0 - l) + self.soft.at(x) * l }
         };
-        // Bei kleinem Schlupf ist die Kraft proportional, ohne durch 0 zu teilen
         let k = if rho > 1e-3 { share(rho) / rho } else { self.hard.b * self.hard.c };
-        // Der Rand auf der falschen Seite trägt zu viel: dieser Sturz kostet
         let wrong = lean + q.y.clamp(-1.0, 1.0) * -0.045;
         let flat = 1.0 - (wrong * wrong * 9.0).min(0.25) * (1.0 - self.desc.round);
         let f = Vec2::new(q.x, q.y * 0.98 * flat) * (k * most);

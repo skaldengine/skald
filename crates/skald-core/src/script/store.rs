@@ -1,5 +1,3 @@
-//! `store`: der Spielstand, eine Tabelle, die Szenenwechsel und Neustarts übersteht. Hier lesen und schreiben, was in der
-//! Welt liegt. `lua/store.luau` macht daraus lebende Tabellen und sagt am Ende eines Bildes, was neu ist.
 use super::{
     R, Script,
     access::with,
@@ -19,12 +17,10 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     t.set("put", lua.create_function(put)?)?;
     lua.globals().set("_store", t)
 }
-/// Das Skript dazu, sobald es übersetzt werden kann
 pub(super) fn wake(lua: &Lua) -> R<()> {
     code::chunk(lua, "skald/store.luau", LIVE).exec()
 }
 fn get(lua: &Lua, k: String) -> R<Value> {
-    // Listen ohne Kennzeichen, damit table.clone mit ihnen geht. Leeres kommt als nil an
     let plain =
         SerializeOptions::new().set_array_metatable(false).serialize_none_to_null(false).serialize_unit_to_null(false);
     with(lua, |w| w.store.get(&k).map_or(Ok(Value::Nil), |v| lua.to_value_with(v, plain)))?
@@ -67,16 +63,13 @@ fn put(lua: &Lua, (k, v, checked): (String, Value, Option<bool>)) -> R<()> {
 fn call(lua: &Lua, what: &str) -> R<()> {
     lua.globals().get::<Table>("_store")?.get::<Function>(what)?.call(())
 }
-/// Alles, was Skripte an Tabellen aus `store` geändert haben, steht danach in der Welt
 pub(super) fn settle(lua: &Lua) -> R<()> {
     call(lua, "settle")
 }
-/// Dasselbe am Ende eines Bildes, große Tabellen reihum
 pub(super) fn turn(lua: &Lua) -> R<()> {
     call(lua, "turn")
 }
 impl Script {
-    /// Vor allem, was `World::store` als Ganzes nimmt
     pub fn settle(&self) -> Result<()> {
         let _call = self.watch.call();
         settle(&self.lua).map_err(clean)

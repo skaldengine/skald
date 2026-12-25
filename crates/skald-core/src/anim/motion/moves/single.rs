@@ -1,4 +1,3 @@
-//! Eine einzelne Aufnahme als Grundbewegung: sitzen, lehnen, aufstehen.
 use super::round::Round;
 use crate::anim::motion::{BoneClip, Drive, Playing, PoseSource, Report, SoleState};
 use skald_asset::motion::{BonePose, Spot};
@@ -49,7 +48,6 @@ impl PoseSource for Single {
         Report { take: self.clip.take.name.clone(), t: self.t, ..Default::default() }
     }
 }
-/// Nichts Aufgenommenes: Die Figur steht in ihrer Grundhaltung
 #[derive(Clone)]
 pub struct Rest;
 impl PoseSource for Rest {

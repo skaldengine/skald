@@ -1,4 +1,3 @@
-//! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
     AcceptDesc, CamDesc, FireDesc, FlatDesc, KeyLightDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound,
     ThingKind,
@@ -24,7 +23,6 @@ use skald_ui::Folder;
 use std::collections::BTreeMap;
 use toml::{Spanned, de::DeTable};
 
-/// Was nur in der Hauptdatei steht
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Head {
@@ -89,7 +87,6 @@ pub const HEAD: [&str; 28] = [
 ];
 
 impl SceneDesc {
-    /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
     pub fn files(a: &Folder, name: &str) -> Vec<String> {
         let mut v = vec![format!("scenes/{name}.toml")];
         v.extend(a.below(&format!("scenes/{name}"), "toml"));
@@ -103,7 +100,6 @@ impl SceneDesc {
         s.check_zones(a, name)?;
         Ok(s)
     }
-    /// Nur die Hauptdatei ohne ihre Dinge: Licht, Kamera, Boden
     pub fn head(a: &Folder, name: &str) -> Result<Self> {
         let file = format!("scenes/{name}.toml");
         let text = a.text(&file)?;
@@ -114,7 +110,6 @@ impl SceneDesc {
         s.set_head(&f, t)?;
         Ok(s)
     }
-    /// Ohne zu prüfen, ob alles zusammenpasst
     pub(super) fn read(a: &Folder, name: &str) -> Result<Self> {
         let (mut s, mut pre, mut sheets) = (Self::default(), Prefabs::new(a), vec![]);
         s.warnings.clone_from(&pre.known.failed);
@@ -151,7 +146,6 @@ impl SceneDesc {
         if !sheets.is_empty() {
             object::scene(&mut pre, sheets, &mut s)?;
         }
-        // Was nur das Skript hinstellt
         for n in s.preload.iter().chain(&a.info.preload) {
             if a.has(&format!("prefabs/{n}.toml")) {
                 pre.plain(n)?;
@@ -206,7 +200,6 @@ impl SceneDesc {
             if let Some(c) = w.complaint() {
                 bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
             }
-            // Ohne Höhenkarte liegt überall Boden auf Höhe 0, darauf stünde das Meer still
             let flat = self.land.is_none() && self.height.as_ref().is_none_or(|h| h.is_empty());
             ensure!(
                 w.sea.is_none() || !flat || w.pos.y > 1.0,
@@ -239,7 +232,6 @@ impl SceneDesc {
                     || e.sprite.is_some()
                     || e.body.is_some()
                     || !e.parts.is_empty()
-                    // Nur ein Ort, nach dem Skripte und Bauteile fragen
                     || e.has_own_name()
                     || !e.tags.is_empty(),
                 "{at}: an [[entity]] needs model, character, car, sprite, body, light, fire, effect, collider, ladder \

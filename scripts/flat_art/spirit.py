@@ -1,5 +1,3 @@
-"""Gemalte Heldin: ein kleiner Geist im hellen Umhang mit Blattohren, dunklem Gesicht und einem leuchtenden Band."""
-
 import numpy as np
 
 from brush import Sheet, area, limb, melt, oval, stroke
@@ -26,8 +24,6 @@ def pose(
     tuck=0.0,
     turn=0.0,
 ):
-    """Maße in Punkten. lean: Kopf nach vorn, legs: Füße neben ihrer Ruhestelle, wind: wie weit das Band nach hinten
-    weht, ears: Ohren nach hinten gelegt, turn: der ganze Körper gedreht, im Bogenmaß"""
     s = Sheet(W, H, 2)
     x, y = s.x, s.y
     if turn:
@@ -38,7 +34,6 @@ def pose(
     neck = np.array([FOOT[0] + lean * 0.7, base - 47 + squash + bob])
     head = np.array([FOOT[0] + lean + 2, neck[1] - 24 + squash * 0.3])
     mx = FOOT[0]
-    # Band hinter allem: zwei Enden, die im Wind schlagen
     for k, (long, width, part) in enumerate(((66, 6.0, 0.0), (50, 4.6, 1.3))):
         pts = []
         for i in range(6):
@@ -54,7 +49,6 @@ def pose(
             glow=0.9 if k == 0 else 0.5,
             dry=0.05,
         )
-    # Beine
     for i, (fx, fy) in enumerate(legs):
         hip = (mx - 8 + i * 15, base - 6)
         foot = (mx - 9 + i * 17 + fx, FOOT[1] - 5 - fy - tuck)
@@ -62,7 +56,6 @@ def pose(
         d = stroke(x, y, [hip, knee, foot], [6, 5, 4.4], 6)
         d = np.minimum(d, limb(x, y, (foot[0] - 1, foot[1] + 0.5), (foot[0] + 7, foot[1] + 1.5), 4.6, 3.4))
         s.lay(d, "4a4676 2c2a50" if i else "38355e 201e3e", 4)
-    # Umhang mit wehendem Saum
     side = 27 + squash * 0.6
     h = [np.sin(phase * 2 * np.pi + k * 1.9) * (2.5 + abs(hem) * 0.25) for k in range(5)]
     cloak = [
@@ -78,7 +71,6 @@ def pose(
     ]
     d = area(x, y, cloak, 8)
     s.lay(d, CLOTH, 13, 2, rim="fffaf0", rim_width=3)
-    # Falten
     for k in (-0.55, -0.1, 0.4):
         a = (neck[0] + k * 14, neck[1] + 12)
         b = (mx + k * side - hem * 0.8, base + 2)
@@ -92,7 +84,6 @@ def pose(
             flat=True,
             soft=1.6,
         )
-    # Knoten des Bands am Hals
     s.lay(
         limb(x, y, (neck[0] - 12, neck[1] - 1), (neck[0] + 13, neck[1] + 1), 5.4, 5.0),
         "ffc060 e88434",
@@ -101,7 +92,6 @@ def pose(
         glow=0.75,
         dry=0.05,
     )
-    # Ohren wie Blätter
     for i, k in enumerate((-1, 1)):
         root = head + (k * 13 - 3, -14)
         tip = root + (k * 9 - 12 - ears * 22, -40 + ears * 26 + (3 if k > 0 else 0))
@@ -109,22 +99,18 @@ def pose(
         ear = stroke(x, y, [root, mid, tip], [7, 9.5, 6.5, 0.6], 10)
         s.lay(ear, "e9dcd4 b7a9c4" if i else "b5a6c2 8a80ac", 6, 1, rim="fff6ea" if i else None)
         s.lay(ear + 5, "d98d7c 8a5a80", 3, 0, alpha=0.75, soft=1.2, dry=0)
-    # Kapuze und dunkles Gesicht
     hood = melt(oval(x, y, head[0], head[1], 27, 25), oval(x, y, head[0] - 9, head[1] + 7, 21, 19), 8)
     s.lay(hood, "fbf3e4 e6d8d6 a79dc0", 17, 5, rim="ffffff", rim_width=3.5)
     face = oval(x, y, head[0] + 7, head[1] + 4, 17.5, 15.5)
     s.lay(np.maximum(face, hood + 3), "1d1838 0c0a1c", 5, 2, dry=0, soft=0.7)
-    # Augen
     for k in (-1, 1):
         e = oval(x, y, head[0] + 9 + k * 7.2, head[1] + 4.5, 3.7, 5.6 * (1 - blink) + 0.5)
         s.lay(e, "fff2c0 ffc861", 2, 1, glow=1.0, dry=0)
-    # Unten kühler und dunkler, damit er auf dem Boden steht
     s.tint("4b4a86", smooth(base - 26, FOOT[1] + 4, s.y) * 0.45 * (s.light.sum(-1) < 0.1))
     return s.out(1.0)
 
 
 def frames():
-    """Alle Bilder in der Reihenfolge des Bogens"""
     out = []
     for i in range(8):
         t = i / 8
@@ -144,25 +130,20 @@ def frames():
                 ears=0.55 + 0.1 * np.sin(2 * t),
             )
         )
-    # 18–19 hoch, 20–21 hinunter
     for i in range(2):
         out.append(pose(bob=-3, lean=5, legs=((-9, 7), (4, 15)), wind=0.55, phase=i * 0.4, hem=3, ears=0.7, tuck=3))
     for i in range(2):
         out.append(
             pose(bob=1, lean=2, legs=((-10, 4), (8, 9)), wind=0.35, phase=i * 0.4 + 0.2, hem=-6, ears=-0.25, tuck=2)
         )
-    # 22–24 gelandet
     for q in (12, 7, 3):
         out.append(pose(bob=q * 0.7, lean=4, legs=((-6, 0), (6, 0)), wind=0.2, squash=q, phase=q / 12, ears=-0.1))
-    # 25–26 Wand
     for i in range(2):
         out.append(pose(lean=-5, legs=((12, 9), (4, 2)), wind=0.15, phase=0.3 + i * 0.4, hem=5, ears=0.2))
-    # 27–28 Stoß
     for i in range(2):
         out.append(
             pose(lean=15, legs=((-26, 13), (-20, 17)), wind=1.0, phase=i * 0.5, hem=22, ears=1.0, tuck=4, turn=0.25)
         )
-    # 29–34 schwimmen
     for i in range(6):
         t = i / 6 * 2 * np.pi
         out.append(

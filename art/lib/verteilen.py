@@ -1,11 +1,8 @@
-"""Kopien verteilen und Sammlungen anlegen"""
-
 import bpy
 import numpy as np
 
 
 def scatter(name, pos, rot, scale, coll_src, idx=None, coll=None):
-    """instances children of coll_src (sorted by name) at points"""
     pos = np.asarray(pos, np.float32)
     n = len(pos)
     me = bpy.data.meshes.new(name)

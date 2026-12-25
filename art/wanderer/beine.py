@@ -1,5 +1,3 @@
-"""Hose und Stiefel"""
-
 import numpy as np
 
 from figure import mirror, part, plate, solid

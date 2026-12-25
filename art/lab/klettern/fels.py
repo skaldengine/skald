@@ -1,5 +1,3 @@
-"""Fels, Mauer, Leiter, Balken und Seil des Parcours. python art/lab/klettern/fels.py [GROB]"""
-
 import glob, os, sys
 
 import numpy as np
@@ -16,7 +14,6 @@ GROB = float(sys.argv[1]) if len(sys.argv) > 1 else 1.0
 
 
 def stuecke(T, m):
-    """Höchstens 13 200 Dreiecke und 8,3 m Radius je Stück, dann nimmt die Engine es unverändert als Strahlennetz"""
     weit = np.linalg.norm(np.ptp(m, 0)) / 2
     if len(T) <= 13200 and weit < 8.3:
         yield T
@@ -44,7 +41,6 @@ def boden_bei(p):
 
 
 def netz():
-    """Fein, wo geklettert wird, gröber an der Rückwand. An der Naht überlappen sich die beiden."""
     fein = mesh(fels, (-24, -5.2, -17.0), (26.5, 19.5, 38), 0.085 * GROB, B=10, grow=2.6)
     grob = mesh(fels, (-24, -5.2, -28.6), (26.5, 19.5, -15.8), 0.16 * GROB, B=10, grow=2.6)
     P, N, T = [], [], []
@@ -62,7 +58,6 @@ def felsen():
     m = P[T].mean(1)
     g = boden_bei(m)
     weg = (m[:, 1] < g - 0.5) | (m[:, 2] < -27.5) | (m[:, 1] < -5)
-    # Die Rückseite des Berges und tiefer Fels unter Wasser: sieht niemand
     n = N[T].mean(1)
     weg |= (m[:, 2] < -18.5) & (n[:, 2] < 0.1) & (n[:, 1] < 0.8)
     weg |= (m[:, 2] < -14.5) & (np.abs(m[:, 0] - 1) > 21) & (n[:, 2] < 0.1)
@@ -74,7 +69,6 @@ def felsen():
     ao = np.ones(len(P), F)
     for R in (0.12, 0.4, 1.1, 2.6):
         ao *= 0.55 + 0.45 * np.clip(ev(fels, P + N * R) / R, 0, 1) ** 0.8
-    # Maske: Moos auf ebenen, feuchten Lagen und in Mulden, nah am Wasser mehr
     moos = st(0.55, 0.9, N[:, 1]) * st(-0.25, 0.35, noise(P, 0.6, 4, 0.55, 81))
     moos = np.maximum(moos, st(0.8, 0.3, ao) * 0.5 * st(0, 0.4, noise(P, 0.9, 3, 0.5, 83)))
     C = np.stack([ao.clip(0.15, 1), 0 * ao, 0.5 + 0.5 * noise(P, 0.5, 3, 0.5, 85), moos.clip(0, 1)], 1)
@@ -83,7 +77,6 @@ def felsen():
     for k, (lo, hi) in enumerate(WAND):
         wand &= (m[:, k] > lo) & (m[:, k] < hi)
     wand &= N[T].mean(1)[:, 2] > 0.35
-    # Spuren vom Klettern: heller Kalk an den Griffen, statt Moos
     CW = C.copy()
     kalk = st(0.10, 0.35, noise(P, (1.3, 2.6, 1.3), 2, 0.5, 51)) * st(-0.1, 0.3, noise(P, 2.2, 2, 0.5, 87))
     CW[:, 3] = kalk * 0.9
@@ -95,7 +88,6 @@ def felsen():
 
 
 def szene(a, b):
-    """Die Liste der Stücke steht für sich in scenes/klettern/rock.toml"""
     sys.path.insert(0, ROOT + "/art")
     import szenen
 

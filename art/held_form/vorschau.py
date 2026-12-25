@@ -1,5 +1,3 @@
-"""Schnelles Bild ohne Grafikkarte"""
-
 import numpy as np
 
 from sdf import F, V, ln
@@ -21,7 +19,6 @@ FARBE = np.array(
 
 
 def zeig(P, N, T, datei, kam, ziel, fov=30, B=900, H=900, farbe=None, ao=10, licht=(-0.55, 0.75, -0.6)):
-    """Schnelles Bild ohne Grafikkarte: Sonne mit Schatten, Himmel mit Verdeckung, Glanz. farbe je Ecke (N,3)"""
     from PIL import Image
 
     S = Strahl(P, T)
@@ -67,7 +64,6 @@ def zeig(P, N, T, datei, kam, ziel, fov=30, B=900, H=900, farbe=None, ao=10, lic
 
 
 def blatt(namen, datei):
-    """Vorschaubilder nebeneinander"""
     from PIL import Image
 
     B = [Image.open(n) for n in namen]

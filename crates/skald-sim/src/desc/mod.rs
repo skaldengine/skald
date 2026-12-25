@@ -1,4 +1,3 @@
-//! Eine Simulation als Text: `sims/<name>.toml` und alles in `sims/<name>/`. Jede Datei darf jede Tabelle enthalten.
 mod factory;
 mod house;
 mod kind;
@@ -29,16 +28,11 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TimeDesc {
-    /// Sekunden je Schritt
     pub tick: f32,
-    /// Sekunden je Tag
     pub day: f32,
-    /// Tage je Jahr
     pub year: f32,
-    /// Stunde, zu der es losgeht
     pub hour: f32,
     pub speeds: Vec<f32>,
-    /// Höchstens so viele Schritte je Bild
     pub most: u32,
 }
 impl Default for TimeDesc {
@@ -91,7 +85,6 @@ pub struct SimDesc {
     pub start: StartDesc,
 }
 impl SimDesc {
-    /// Aus mehreren Dateien: Name und Inhalt. `changes`: Pfade wie `param.rain` mit neuen Werten, für Versuche
     pub fn read(files: &[(String, String)], changes: &[(String, String)]) -> Result<Self> {
         let mut all = Self::default();
         let mut open: Vec<bool> = vec![false; changes.len()];
@@ -152,7 +145,6 @@ impl SimDesc {
         self.rule.extend(o.rule);
         self.start.join(o.start)
     }
-    /// Passen die Namen zusammen?
     fn check(&self) -> Result<()> {
         let t = self.time();
         ensure!(t.tick > 0.0 && t.day > t.tick * 24.0, "[time]: a day has to be longer than 24 ticks");
@@ -238,19 +230,15 @@ impl SimDesc {
         self.ground.clone().unwrap_or_default()
     }
     pub fn share(&self) -> ShareDesc {
-        // Auf Bändern bewegt sich immer alles: Dort ist Mitrechnen viel billiger als Zuhören
         let way = if self.has_factory() { ShareWay::Together } else { ShareWay::Changes };
         self.share.clone().unwrap_or(ShareDesc { way, ..ShareDesc::default() })
     }
-    /// Rechnet im Netz nur der Server?
     pub fn is_shared(&self) -> bool {
         self.share.as_ref().is_none_or(|s| s.on)
     }
-    /// Gibt es Menschen und Häuser?
     pub fn has_town(&self) -> bool {
         !self.building.is_empty()
     }
-    /// Alle Materialien für den Boden, ohne Wiederholungen
     pub fn materials(&self) -> Vec<String> {
         let all = self.road.values().map(|r| &r.look).chain(self.building.values().map(|b| &b.yard));
         let all = all.chain(self.layer.values().map(|l| &l.look));
@@ -259,11 +247,9 @@ impl SimDesc {
         v.dedup();
         v
     }
-    /// Alle Materialien, die ein Aussehen statt der eigenen tragen kann
     pub fn paints(&self) -> impl Iterator<Item = &String> {
         self.look.values().flat_map(|l| &l.paints).flat_map(|p| p.values())
     }
-    /// Alle Modelle, die gebraucht werden. `#` steht für die Nummern gebackener Posen
     pub fn models(&self) -> Vec<String> {
         let looks = self.look.values().flat_map(|l| [&l.model, &l.walk, &l.idle, &l.load]).cloned();
         let decks = self.road.values().flat_map(|r| [r.deck.clone(), r.pier.clone()]);
@@ -275,7 +261,6 @@ impl SimDesc {
         v
     }
 }
-/// Einen Wert an einem Pfad ersetzen. `false`: Den Pfad gibt es in dieser Datei nicht
 fn replace(t: &mut toml::Table, key: &str, v: &str) -> Result<bool> {
     let mut parts: Vec<&str> = key.split('.').collect();
     let last = parts.pop().context("an empty key")?;
@@ -289,7 +274,6 @@ fn replace(t: &mut toml::Table, key: &str, v: &str) -> Result<bool> {
     let new = toml::from_str::<toml::Table>(&format!("v = {v}"))
         .or_else(|_| toml::from_str(&format!("v = \"{v}\"")))
         .with_context(|| format!("'{v}' is no value for {key}"))?;
-    // Neue Schlüssel in vorhandenen Tabellen sind erlaubt: Vorgaben stehen ja nicht in der Datei
     at.insert(last.into(), new["v"].clone());
     Ok(true)
 }

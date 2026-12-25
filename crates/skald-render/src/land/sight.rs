@@ -1,11 +1,8 @@
-//! Was eine Kamera vom Land sieht. Auf der Karte liegt jede Kachel nur einmal, welche davon sie braucht und wie weit
-//! deren Übergang ist, weiß jede Kamera für sich.
 use super::ahead::Ahead;
 use glam::Vec3;
 use skald_land::tile::{Key, Known, Pick, Tree};
 use std::collections::{HashMap, HashSet};
 
-/// So lange braucht eine neue Kachel von der groben zu ihrer eigenen Gestalt
 const GROW: f32 = 0.45;
 
 #[derive(Default)]
@@ -20,20 +17,16 @@ impl Sight {
         tree.select(eye, known, &mut self.draw, &mut self.want);
     }
 }
-/// Kacheln dieses und des letzten Bildes, 1 = noch ganz in der Gestalt der gröberen
 #[derive(Default)]
 pub struct Ages {
     now: HashMap<Key, f32>,
     old: HashMap<Key, f32>,
 }
 impl Ages {
-    /// Einmal je Bild, vor dem ersten [`Self::young`]
     pub fn turn(&mut self) {
         std::mem::swap(&mut self.now, &mut self.old);
         self.now.clear();
     }
-    /// Wie weit eine Kachel noch die Gestalt der gröberen hat. Stand an ihrer Stelle bisher diese, beginnt sie dort.
-    /// `dt`: Sekunden seit dem letzten Bild, `None` nach einem Schnitt
     pub fn young(&mut self, k: Key, dt: Option<f32>) -> f32 {
         let y = match (dt, self.old.get(&k)) {
             (None, _) => 0.0,
@@ -44,7 +37,6 @@ impl Ages {
         y * y * (3.0 - 2.0 * y)
     }
 }
-/// Was allen zusammen fehlt: reihum das Wichtigste jeder Kamera, jedes nur einmal
 pub fn wishes(all: &[Sight], out: &mut Vec<Key>) {
     out.clear();
     if let [one] = all {

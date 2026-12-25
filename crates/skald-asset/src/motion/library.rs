@@ -1,4 +1,3 @@
-//! Bibliotheken (`motions/<name>.skmo`): viele Aufnahmen für ein Skelett in einer Datei.
 use super::{Skeleton, Take};
 use crate::packed;
 use anyhow::{Context, Result, ensure};
@@ -17,7 +16,6 @@ struct Head {
     version: u32,
     skeleton: Skeleton,
     takes: Vec<Take>,
-    /// Je Aufnahme die Zahl der Blöcke und Bytes
     sizes: Vec<[usize; 2]>,
 }
 
@@ -73,7 +71,6 @@ impl Library {
         }
         Ok(Self { skeleton: Arc::new(h.skeleton), takes })
     }
-    /// Eine Aufnahme, Fehler nennen ähnliche
     pub fn take(&self, n: &str) -> Result<Arc<Take>> {
         self.takes.get(n).cloned().with_context(|| {
             let all: Vec<&String> = self.takes.keys().collect();

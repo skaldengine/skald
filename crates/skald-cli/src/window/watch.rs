@@ -1,5 +1,3 @@
-//! Misst für `--bench`, wie lange es von der Eingabe bis zum fertigen Bild dauert. Ein eigener Thread wartet auf die
-//! Karte, damit das Messen nichts aufhält. Was der Bildschirm danach noch braucht, sieht kein Programm.
 use skald_gpu::Gpu;
 use std::{
     sync::{
@@ -12,7 +10,6 @@ use std::{
 pub struct Watch {
     gpu: Arc<Gpu>,
     tx: Sender<(u64, Instant)>,
-    /// Summe in Sekunden und Anzahl
     sum: Arc<Mutex<(f64, u32)>>,
 }
 impl Watch {

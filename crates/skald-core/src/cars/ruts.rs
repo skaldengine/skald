@@ -1,5 +1,3 @@
-//! Räder drücken Rillen in Schnee, Schlamm und Sand. Die bleiben, auch wenn die Kamera weiterfährt, siehe
-//! `world/marks.rs`. Weit weg von ihr zählt niemand sie.
 use super::{
     Garage,
     soil::{Names, for_cars, snow},
@@ -8,17 +6,13 @@ use crate::world::World;
 use glam::{Vec2, Vec3Swizzles};
 use skald_render::Stamp;
 
-/// Weiter von jeder Kamera weg entstehen keine
 const FAR: f32 = 80.0;
-/// So viele kommen höchstens in einem Bild dazu
 const MOST: usize = 32;
-/// Nach so vielen Metern kommt der nächste Abdruck, nach mehr als `GAP` fängt eine neue Rille an
 const STEP: f32 = 0.2;
 const GAP: f32 = 3.0;
 
 impl Garage {
     pub(super) fn press(&mut self, w: &mut World) {
-        // Beim Nachrechnen eines Netzspiels sind die Rillen schon da
         if w.fx.muted {
             return;
         }
@@ -46,7 +40,6 @@ impl Garage {
                     continue;
                 }
                 v.ruts[i] = p;
-                // Am Anfang steht dort noch gar kein Ort
                 if gone.is_nan() || gone > GAP {
                     continue;
                 }

@@ -1,4 +1,3 @@
-//! `change`: auf die letzte Dateiänderung warten und ihren Bericht zeigen.
 use super::{Command, args::Args};
 use crate::{dev::Dev, session::Session};
 use anyhow::Result;

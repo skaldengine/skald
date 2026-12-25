@@ -1,5 +1,3 @@
-//! `--watch`: Quellen im Auge behalten und nach jedem Speichern noch einmal holen. Das neue Modell zeigt die laufende
-//! Engine von selbst, denn sie beobachtet den Ordner des Spiels.
 use super::{ALL, Opts, folder::walk, order, record, safe};
 use anyhow::{Error, Result};
 use skald_core::files::Workspace;
@@ -9,25 +7,18 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-/// So oft wird nachgesehen
 const EVERY: Duration = Duration::from_millis(300);
-/// So lange muss eine Datei gleich bleiben, dann ist sie fertig geschrieben
 const QUIET: Duration = Duration::from_millis(400);
 
-/// Woran man sieht, dass eine Datei neu ist: Zeit und Größe
 type Stamp = (SystemTime, u64);
-/// Datei → wem sie gehört: Name eines Imports, bei einem Ordner der Weg des Modells darin
 type Files = BTreeMap<PathBuf, BTreeSet<String>>;
 
-/// Was beobachtet wird
 enum What {
-    /// Alles, was in `imports.toml` steht
     All,
     Folder,
     File,
 }
 struct State {
-    /// Stand, der schon im Spiel ist
     done: Option<Stamp>,
     now: Stamp,
     since: Instant,
@@ -36,7 +27,6 @@ struct State {
 struct Seen(BTreeMap<PathBuf, State>);
 
 impl Seen {
-    /// Welche Dateien sind neu und fertig geschrieben? `new`: Auch eine, die eben erst auftaucht, zählt
     fn changed(
         &mut self,
         files: &Files,
@@ -47,7 +37,6 @@ impl Seen {
         self.0.retain(|p, _| files.contains_key(p));
         let mut out = BTreeSet::new();
         for (p, owners) in files {
-            // Manche Programme löschen die alte Datei, bevor sie die neue schreiben
             let Some(now) = stamp(p) else { continue };
             let first = State { done: (!new).then_some(now), now, since: t };
             let s = self.0.entry(p.clone()).or_insert(first);
@@ -66,7 +55,6 @@ fn stamp(p: &Path) -> Option<Stamp> {
     let m = std::fs::metadata(p).ok()?;
     Some((m.modified().ok()?, m.len()))
 }
-/// Dateien, die zu einer anderen gehören und sich ohne sie ändern
 fn beside(p: &Path) -> Option<PathBuf> {
     let end = p.extension()?.to_string_lossy().to_lowercase();
     let with = [("obj", "mtl"), ("gltf", "bin")].into_iter().find(|w| w.0 == end)?;
@@ -80,7 +68,6 @@ fn list(dir: &Path, what: &What, file: &Path) -> Result<Files> {
         }
     };
     match what {
-        // Zu einer Datei auf einem anderen Laufwerk steht dort kein Weg
         What::All => record::load(dir)?
             .into_iter()
             .filter(|(_, r)| r.place.is_empty())
@@ -114,7 +101,6 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     };
     let mut files = list(dir, &what, &o.file)?;
     let mut seen = Seen::default();
-    // Was jetzt daliegt, holt der erste Durchgang. Was sich währenddessen ändert, fällt danach auf
     seen.changed(&files, false, stamp, Instant::now());
     if !matches!(what, What::All)
         && let Err(e) = safe(|| order(root, dir, &o, None))
@@ -126,7 +112,6 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     }
     let mut said = usize::MAX;
     loop {
-        // Schreibt gerade jemand an `imports.toml`, gilt die Liste von vorhin
         files = list(dir, &what, &o.file).unwrap_or(files);
         let there = files.keys().filter(|p| p.exists()).count();
         if there != said {
@@ -167,13 +152,11 @@ mod tests {
         let size = |n: u64| move |_: &Path| (n > 0).then_some((SystemTime::UNIX_EPOCH, n));
         let a = files(&["a"]);
         assert!(s.changed(&a, false, size(5), at(0)).is_empty() && s.changed(&a, false, size(5), at(900)).is_empty());
-        // Sie wächst noch, ist einen Moment lang weg und liegt dann ruhig da
         assert!(s.changed(&a, false, size(7), at(1000)).is_empty());
         assert!(s.changed(&a, false, size(9), at(1300)).is_empty());
         assert!(s.changed(&a, false, size(0), at(1500)).is_empty());
         assert_eq!(s.changed(&a, false, size(9), at(1800)).len(), 1);
         assert!(s.changed(&a, false, size(9), at(2900)).is_empty(), "once is enough");
-        // In einem Ordner zählt auch, was dazukommt
         let b = files(&["a", "b"]);
         assert!(s.changed(&b, true, size(9), at(3000)).is_empty());
         assert_eq!(s.changed(&b, true, size(9), at(3500)), BTreeSet::from(["b".to_string()]));

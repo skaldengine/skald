@@ -1,4 +1,3 @@
-//! Übersichten: eine Farbe je Zelle, je Straße und je Haus, dazu Umrisse von Ausgewähltem und Geplantem.
 use super::{Living, report::ramp};
 use glam::Vec2;
 use skald_render::{Colors, Plan, PlanLine, rgba};
@@ -9,16 +8,13 @@ use skald_sim::{
 };
 use std::sync::Arc;
 
-/// Der Boden tritt zurück, damit die Farben der Häuser zählen
 const DIM: [f32; 3] = [0.30, 0.31, 0.33];
 
 impl Living {
-    /// Was in diesem Bild auf dem Boden zu sehen ist
     pub(crate) fn ground_plan(&self) -> Option<Plan> {
         let mut p = match &self.paint {
             Some(p) => p.plan.clone(),
             None if self.has_nothing_drawn() => return None,
-            // Ohne Stadt ist nichts gemalt. Farben und Linien brauchen trotzdem einen Plan, auf dem sie liegen
             None => {
                 Plan { per_m: 1.0, w: 2, h: 2, grid: Arc::new(vec![Plan::point(99.0, 0); 4]), ..Default::default() }
             }
@@ -28,12 +24,10 @@ impl Living {
         self.outlines(&mut p.lines);
         Some(p)
     }
-    /// Ohne Stadt und ohne Striche braucht der Boden keinen Plan
     fn has_nothing_drawn(&self) -> bool {
         let hand = self.sim.factory.is_some() && !(self.ghosts.is_empty() && self.marked.is_empty());
         self.colors.is_none() && self.lines.is_empty() && self.ghost_lines.is_empty() && !hand
     }
-    /// Farbkarte neu, höchstens viermal je Sekunde
     pub(super) fn recolor(&mut self, now: f32) {
         let Some(show) = self.show.clone() else {
             if self.colors.take().is_some() {
@@ -64,7 +58,6 @@ impl Living {
                 Some((k, d)) => {
                     let v = self.sim.stage.tables[CELLS].f(self.sim.layers[k].col);
                     let most = v.iter().fold(d.min, |a, b| a.max(*b));
-                    // Bleibt alles weit unter der Grenze, zeigt die Karte den Bereich, den es gibt
                     let top = if d.max < 1e6 && most > d.max * 0.25 { d.max } else { most.max(d.min + 1e-3) };
                     let one = |v: &f32| {
                         let k = ((v - d.min) / (top - d.min)).clamp(0.0, 1.0);
@@ -76,7 +69,6 @@ impl Living {
             },
         }
     }
-    /// Straßen nach Verkehr
     fn streets(&mut self, show: Option<&str>) {
         let (Some(p), Some(t)) = (&mut self.paint, &self.sim.town) else { return };
         for (k, _) in t.roads.live() {
@@ -88,7 +80,6 @@ impl Living {
             };
         }
     }
-    /// Ausgewählte Häuser und das geplante
     fn outlines(&self, out: &mut Vec<PlanLine>) {
         out.extend_from_slice(&self.ghost_lines);
         self.part_outlines(out);
@@ -103,7 +94,6 @@ impl Living {
                 frame(t.plan_of(&self.sim.stage, r).corners(), rgba([1.0, 0.82, 0.35], 1.0));
             }
         }
-        // Viele zugleich zeigen ihre Farbe selbst, und jeder Strich kostet an jedem Bildpunkt
         if let [g] = &self.ghosts[..] {
             let size = t.list.works.get(g.kind).map_or(Vec2::ZERO, |w| w.size());
             let p = skald_sim::town::Plan::new(g.at, size, g.yaw);
@@ -114,7 +104,6 @@ impl Living {
 fn layer<'a>(d: &'a SimDesc, name: &str) -> Option<(usize, &'a skald_sim::LayerDesc)> {
     d.layer.iter().enumerate().find(|l| l.1.0 == name).map(|(k, (_, d))| (k, d))
 }
-/// Zwischen zwei bis fünf Farben
 fn scale(c: &[[f32; 3]], k: f32) -> [f32; 3] {
     if c.is_empty() {
         return ramp(1.0 - k);
@@ -124,7 +113,6 @@ fn scale(c: &[[f32; 3]], k: f32) -> [f32; 3] {
     let (a, b) = (c[i], c[(i + 1).min(c.len() - 1)]);
     std::array::from_fn(|n| a[n] + (b[n] - a[n]) * (q - i as f32).clamp(0.0, 1.0))
 }
-/// Wie viel hier fährt und wie lange man wartet, 1 = Stau
 fn jam(t: &Town, seg: u32) -> f32 {
     let (a, b) = (seg as usize * 2, seg as usize * 2 + 1);
     let most = |v: &[f32]| v.get(a).copied().unwrap_or(0.0).max(v.get(b).copied().unwrap_or(0.0));

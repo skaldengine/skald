@@ -1,4 +1,3 @@
-//! Animationen von Wesen, die keine Menschen sind: Ihr eigenes Skelett bleibt, nur die Bindung wird zur Ruhelage.
 use super::{Library, Take, animal, curve, gltf, names, shelf, source::Source};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
@@ -9,12 +8,9 @@ use std::{
     path::Path,
 };
 
-/// Hat die Aufnahme ein menschliches Skelett?
 pub fn human(s: &Source) -> bool {
     super::bones::find(s, &BTreeMap::new()).is_ok()
 }
-/// Knoten, die in einer Haut Gelenke sind, mit Eltern vor Kindern. Eine Datei nur mit Bewegungen hat keine Haut: dort
-/// zählt, was sich bewegt
 fn joints(d: &Doc) -> Vec<usize> {
     let used: HashSet<usize> = d
         .list("skins")
@@ -29,7 +25,6 @@ fn joints(d: &Doc) -> Vec<usize> {
     let nodes = d.nodes();
     (0..nodes.len()).filter(|i| used.contains(&nodes[*i].index)).collect()
 }
-/// `name`: so heißen Bewegungen, denen die Datei keinen brauchbaren Namen gibt
 pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Result<()> {
     let used = joints(d);
     ensure!(!used.is_empty(), "the file has no skeleton");
@@ -49,7 +44,6 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
         let t = Take::pack(&raw, &skel, 0.0005)?;
         super::report(&t, t.travel(0.0, t.len()).pos.length() / t.len());
         if to.is_none() {
-            // Liegen Bewegungen desselben Skeletts da, kommen die neuen dazu
             let found = shelf(dir, library, name, &skel)?;
             before = found.1.takes.keys().cloned().collect();
             to = Some(found);
@@ -60,10 +54,8 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
     }
     let (own, lib) = to.context("no motion could be read")?;
     super::save(dir, &own, &lib)?;
-    // Auch eine eigene Bibliothek für andere Knochen gehört zu der Figur, die gemeint war
     animal::write(dir, library, &own, &lib, &before)
 }
-/// glTF schaut nach +z, Skald nach −z
 fn back() -> Quat {
     Quat::from_rotation_y(std::f32::consts::PI)
 }
@@ -90,8 +82,6 @@ fn skeleton(s: &Source, used: &[usize]) -> Skeleton {
     }
     out
 }
-/// Weg vom obersten Gelenk zu dem, das den Leib trägt, meistens das Becken. In vielen Dateien steht das oberste still,
-/// und erst darunter sinkt und wippt das Tier. Die Haltung kennt aber nur einen Ort: Er muss für den Leib stimmen
 fn carrier(skel: &Skeleton) -> Vec<usize> {
     let n = skel.len();
     let mut size = vec![1usize; n];
@@ -107,8 +97,6 @@ fn carrier(skel: &Skeleton) -> Vec<usize> {
     }
     way
 }
-/// Den Weg am Boden aus den Haltungen nehmen: gleichmäßig vom ersten zum letzten Bild. Was davon abweicht, bleibt in der
-/// Haltung. Wer auf der Stelle bleibt, bekommt keinen
 fn walk_off(poses: &mut [BonePose], skel: &Skeleton) -> Vec<Spot> {
     let rest = skel.rest();
     let (low, high) = rest.iter().fold((f32::MAX, f32::MIN), |a, p| (a.0.min(p.y), a.1.max(p.y)));
@@ -143,7 +131,6 @@ fn take(s: &Source, used: &[usize], skel: &Skeleton) -> RawTake {
         })
         .collect();
     let n = poses.len();
-    // Endet sie, wie sie beginnt, ist sie eine Runde
     let way = walk_off(&mut poses, skel);
     let far = (0..used.len()).map(|k| poses[0].rot[k].angle_between(poses[n - 1].rot[k])).fold(0.0, f32::max);
     RawTake { rate: s.rate, looped: far < 0.03, way, down: vec![[true; 2]; n], poses, ..Default::default() }
@@ -152,7 +139,6 @@ fn take(s: &Source, used: &[usize], skel: &Skeleton) -> RawTake {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Oberstes Gelenk steht, darunter wandert das Becken nach vorne und sinkt. Dazu Beine, Rücken und Kopf
     fn horse() -> (Source, Vec<usize>) {
         let at =
             [[0.0, 0.0, 0.0], [0.0, 1.0, -0.5], [0.1, 0.5, -0.5], [-0.1, 0.5, -0.5], [0.0, 1.0, 0.5], [0.0, 1.5, 1.0]];
@@ -179,7 +165,6 @@ mod tests {
         assert!(t.way[10].pos.distance(Vec3::NEG_Z) < 1e-4, "{:?}", t.way[10]);
         let mut places = vec![];
         skel.places(&t.poses[10], &mut places);
-        // Das Becken sank um 20 cm und steht vom Weg aus dort, wo es begann
         assert!(places[1].1.distance(Vec3::new(0.0, 0.8, 0.5)) < 1e-4, "{}", places[1].1);
     }
 }

@@ -1,8 +1,6 @@
-//! Striche, Flächen und kleine Schrift in ein fertiges Bild malen: für Befunde und Zeitleisten.
 use crate::engine::Img;
 
 pub type Color = [u8; 3];
-/// Drei mal fünf Punkte je Zeichen, zeilenweise von oben links: 0–9, A–Z
 const FONT: [u16; 36] = [
     0x7b6f, 0x2c97, 0x73e7, 0x73cf, 0x5bc9, 0x79cf, 0x79ef, 0x7249, 0x7bef, 0x7bcf, 0x2bed, 0x6bae, 0x3923, 0x6b6e,
     0x79a7, 0x79a4, 0x396b, 0x5bed, 0x7497, 0x126a, 0x5bad, 0x4927, 0x5fed, 0x6b6d, 0x2b6a, 0x6ba4, 0x2b73, 0x6bad,
@@ -17,17 +15,14 @@ pub fn rect(i: &mut Img, [x0, y0, x1, y1]: [i32; 4], c: Color) {
         }
     }
 }
-/// Rahmen, zwei Punkte breit
 pub fn frame(i: &mut Img, [x0, y0, x1, y1]: [i32; 4], c: Color) {
     for r in [[x0, y0, x1, y0 + 1], [x0, y1 - 1, x1, y1], [x0, y0, x0 + 1, y1], [x1 - 1, y0, x1, y1]] {
         rect(i, r, c);
     }
 }
-/// Breite eines Textes, dessen Punkte `s` groß sind
 pub fn width(t: &str, s: i32) -> i32 {
     t.chars().map(|c| if c == '.' { 2 } else { 4 }).sum::<i32>() * s - s
 }
-/// Ziffern, Buchstaben, Punkt, Strich. Kleines wird groß, alles andere bleibt Lücke
 pub fn text(i: &mut Img, x: i32, y: i32, s: i32, t: &str, c: Color) {
     let mut x = x;
     for ch in t.to_uppercase().chars() {
@@ -50,7 +45,6 @@ pub fn text(i: &mut Img, x: i32, y: i32, s: i32, t: &str, c: Color) {
         x += 4 * s;
     }
 }
-/// Text auf dunklem Kasten
 pub fn tag(i: &mut Img, x: i32, y: i32, s: i32, t: &str, c: Color) {
     rect(i, [x, y, x + width(t, s) + 2 * s - 1, y + 7 * s - 1], [10, 10, 12]);
     text(i, x + s, y + s, s, t, c);

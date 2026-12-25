@@ -1,6 +1,3 @@
-"""Straßen, Plätze, Zonen und die Stadtmauer.  python art/lab/simulation/stadt.py
-Schreibt tests/lab/sims/simulation/plan.toml und tests/lab/scenes/simulation/mauer.toml"""
-
 import os
 import numpy as np
 from form import P, ZIEL, rausche
@@ -15,7 +12,6 @@ WEIT = 800.0
 
 
 def ort(R, w):
-    """Punkt auf dem Ring R beim Winkel w (Grad). Kein Ring ist rund"""
     a = np.radians(w)
     k = 1 + 0.055 * np.sin(2 * a + 0.6) + 0.03 * np.sin(3 * a + 2.1)
     x, y = np.cos(a), np.sin(a)
@@ -24,12 +20,10 @@ def ort(R, w):
 
 
 def dist(p):
-    """Abstand von der Mitte des Flusses, mit Vorzeichen: südlich ist positiv"""
     return (p[1] - fluss(p[0])) * 0.94
 
 
 def ohne_fluss(p):
-    """In Stücke schneiden, die am Kai enden"""
     p = np.asarray(p)
     d = np.array([abs(dist(q)) - KAI for q in p])
     teile, jetzt = [], []
@@ -55,7 +49,6 @@ def laenge(p):
 
 
 def lichte(p, alle=22):
-    """Weniger Punkte, Enden bleiben"""
     p = np.asarray(p)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
     q = np.linspace(0, s[-1], max(round(s[-1] / alle), 1) + 1)
@@ -63,18 +56,16 @@ def lichte(p, alle=22):
 
 
 strassen, zonen, haeuser, mauer = [], [], [], []
-belegt = []  # Punkte aller Straßen, dicht
+belegt = []
 
 
 def strasse(art, p, alle=22):
-    """Aufnehmen, was nicht schon auf einer früheren Straße liegt"""
     p = lichte(p, 3)
     dicht = np.concatenate(belegt) if belegt else []
     nah = np.array([len(dicht) > 0 and np.abs(dicht - (q[0] + 1j * q[1])).min() < 7 for q in p])
     grenze = np.flatnonzero(np.diff(np.concatenate([[False], nah, [False]]).astype(int)))
     doppelt = np.zeros(len(p), bool)
     for a, b in zip(grenze[::2], grenze[1::2]):
-        # Eine Kreuzung ist kurz, erst was länger nebeneinander läuft, fällt weg. Die Enden bleiben als Anschluss
         if b - a > 6:
             doppelt[a + 1 : b - 1] = True
     grenze = np.flatnonzero(np.diff(np.concatenate([[True], doppelt, [True]]).astype(int)))
@@ -85,29 +76,24 @@ def strasse(art, p, alle=22):
 
 
 def neu(pfad, zeilen):
-    """Erst daneben schreiben, dann tauschen: Die alte Datei kann noch woanders hängen"""
     with open(pfad + ".neu", "w", encoding="utf8", newline="\n") as f:
         f.write("\n".join(zeilen) + "\n")
     os.replace(pfad + ".neu", pfad)
 
 
 def speiche(w, von, bis, bruecke=False):
-    """Straße nach außen, leicht gewunden"""
     r = np.arange(von, bis + 0.1, 3.0)
     p = np.array([ort(q, w + 3.0 * np.sin(q / 95 + w)) for q in r])
     return [p] if bruecke else ohne_fluss(p)
 
 
 def plan():
-    # Hauptstraßen zuerst: Sie tragen den Verkehr
     haupt = [2, 47, 90, 133, 181, 226, 270, 315]
     for w in haupt:
         for i, t in enumerate(speiche(w, RINGE[0], WEIT if w != 90 else 640, w == 90)):
             strasse("street", t)
-    # Über den Platz, zwischen Kirche und Markt hindurch
     quer = [ort(RINGE[0], 90), MITTE + [-1.8, 14], MITTE + [-1.8, -20], ort(RINGE[0], 270)]
     strassen.append(("alley", np.array(quer)))
-    # Kai auf beiden Seiten, so weit die Mauer reicht
     for s in (-1, 1):
         x = np.arange(-352, 353, 4.0)
         q = np.array([[a, fluss(a) + s * KAI / 0.94] for a in x])
@@ -119,7 +105,6 @@ def plan():
         p[-1] = p[0]
         for t in ohne_fluss(p):
             strasse("street" if k in (0, 5) else "lane", t, 20)
-    # Dazwischen Gassen, je weiter außen, desto mehr
     for i, w in enumerate(haupt):
         n = haupt[(i + 1) % 8] + (360 if i == 7 else 0)
         for t in speiche((w + n) / 2, RINGE[2], RINGE[-1]):
@@ -149,7 +134,6 @@ def plan():
 
 
 def stelle_mauer():
-    """Mauerstücke, Türme und Tore auf dem Ring, wo Straßen durchgehen"""
     w = np.arange(0, 360, 0.25)
     p = np.array([ort(MAUER, a) for a in w])
     tore = []

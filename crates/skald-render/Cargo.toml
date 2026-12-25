@@ -5,7 +5,6 @@ license.workspace = true
 repository.workspace = true
 edition.workspace = true
 [features]
-# Umrisse, Raster und Auswahl per Pixel für den Editor
 editor = []
 [dependencies]
 skald-draw.workspace = true

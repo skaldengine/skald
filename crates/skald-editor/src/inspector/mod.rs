@@ -1,4 +1,3 @@
-//! Eigenschaften der Auswahl. Die Felder kommen aus den Typen der Engine, neue Schlüssel erscheinen von selbst.
 mod colors;
 mod curve;
 mod fits;
@@ -48,7 +47,6 @@ pub const PANEL: PanelInfo = PanelInfo {
 #[derive(Default)]
 struct Inspector {
     filter: String,
-    /// Felder aus der Anleitung, neu nach jeder Änderung
     manual: Option<(ThingId, u64, Arc<Vec<schema::Field>>)>,
     kinds: kinds::Kinds,
     objects: objects::Form,
@@ -67,7 +65,6 @@ impl Inspector {
     }
 }
 impl Inspector {
-    /// Was Dinge verschiedener Art gemeinsam haben
     fn shared(&mut self, ui: &mut Ui, cx: &mut Cx, all: &[kinds::Group]) {
         let items: Vec<Item> = all.iter().flat_map(|g| g.items.iter().copied()).collect();
         let fields = kinds::common(all);
@@ -211,7 +208,6 @@ fn kind_name(i: &Info) -> &'static str {
         },
     }
 }
-/// Was keine Felder hat, lässt sich als Text ändern
 fn source(ui: &mut Ui, cx: &mut Cx, i: Item) {
     let id = ui.scope_id().with(("source", i.thing.0));
     let now = cx.ed.docs.p.source(i.thing).unwrap_or_default();
@@ -226,7 +222,6 @@ fn source(ui: &mut Ui, cx: &mut Cx, i: Item) {
         }
     }
 }
-/// Für Bereiche, die nur eine Tabelle zeigen, z. B. die Umgebung
 pub fn table(docs: &Docs, key: &str) -> Option<Item> {
     let main = docs.main();
     docs.p.table(&main, key).map(Item::from)

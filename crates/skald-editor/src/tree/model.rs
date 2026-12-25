@@ -1,4 +1,3 @@
-//! Aus der Liste der Dinge die Zeilen des Baums machen. Gerechnet wird nur, wenn sich etwas geändert hat.
 use super::{
     filter::{Filter, Seen},
     nodes::{node, row_node},
@@ -19,29 +18,21 @@ pub enum Sort {
 #[derive(Clone, Debug, PartialEq)]
 pub enum What {
     Folder,
-    /// Ding und ob es eine Zeile eines `[[place]]` ist
     Thing(Item, bool),
 }
-/// Eine Zeile
 #[derive(Clone, Debug)]
 pub struct Node {
     pub what: What,
     pub depth: u16,
     pub title: String,
-    /// Klein dahinter: Modell, Anzahl
     pub more: String,
     pub icon: &'static str,
-    /// Farbe des Zeichens, z. B. die eines Lichts
     pub tint: Option<Color32>,
-    /// Ordner: sein Weg. Sonst der Schlüssel, unter dem Zeilen aufklappen
     pub path: String,
-    /// `None`: lässt sich nicht aufklappen
     pub open: Option<bool>,
 }
-/// Ordner für die Teildateien der Szene, anfangs zu
 const FILES: &str = "Files";
 
-/// Stand des Textes, Suche, Ordnung, Klicks, Szene und, wenn danach gefragt ist, der der Auswahl
 type Key = (u64, String, Sort, usize, String, u64);
 
 #[derive(Default)]
@@ -49,17 +40,13 @@ pub struct Model {
     pub nodes: Vec<Node>,
     pub search: String,
     pub open: BTreeSet<String>,
-    /// Zugeklappte Ordner. Anders als Dinge mit Zeilen stehen Ordner anfangs offen
     pub shut: BTreeSet<String>,
     pub sort: Sort,
     key: Option<Key>,
     touched: usize,
-    /// Alles, auch Zugeklapptes: Weg des Ordners und Ding
     all: Vec<(String, Item)>,
-    /// Alle Ordner der Szene, auch die in zugeklappten
     folders: BTreeSet<String>,
 }
-/// Ab so vielen Zeilen wartet der Baum, bis die Maus loslässt
 const LARGE: usize = 2000;
 
 #[derive(Default)]
@@ -78,7 +65,6 @@ impl Model {
         let scene = cx.ed.docs.scene.clone();
         let filter = Filter::read(&self.search);
         let s = &cx.ed.select;
-        // Nur wer nach Auswahl oder Auge fragt, muss bei jedem Klick neu suchen
         let state = if filter.of_state() {
             s.revision() * 1_000_003 + (s.hidden.len() * 1009 + s.locked.len() * 31 + cx.ed.review.list.len()) as u64
         } else {
@@ -88,7 +74,6 @@ impl Model {
         if self.key.as_ref() == Some(&key) {
             return;
         }
-        // Beim Ziehen ändert jedes Bild den Text, aber kaum je eine Zeile hier
         let same = |k: &Key| (&k.1, k.2, k.3, &k.4, k.5) == (&key.1, key.2, key.3, &key.4, key.5);
         if cx.ed.docs.p.is_open() && self.nodes.len() > LARGE && self.key.as_ref().is_some_and(same) {
             return;
@@ -126,7 +111,6 @@ impl Model {
             (Sort::Files, _) => i.file.clone(),
             _ if beside::is(i) => beside::folder(i).unwrap_or_default().into(),
             (_, Kind::Table) if i.key == "layer" => "Layers".into(),
-            // Eine große Szene hat Dutzende Teildateien, sie sollen nicht im Weg stehen
             (_, Kind::Root) if i.file.matches('/').count() > 1 => FILES.into(),
             (_, Kind::Root | Kind::Table) => String::new(),
             (Sort::Groups, _) => i.group.clone(),
@@ -134,7 +118,6 @@ impl Model {
         }
     }
     fn walk(&mut self, cx: &Cx, list: &[Info], f: &Folder, path: &str, depth: u16) {
-        // Was für die ganze Szene gilt, steht über den Ordnern
         let (head, rest): (Vec<usize>, Vec<usize>) =
             f.things.iter().copied().partition(|k| !matches!(list[*k].kind, Kind::Thing(_)));
         head.into_iter().for_each(|k| self.thing(cx, &list[k], depth));
@@ -172,7 +155,6 @@ impl Model {
     pub fn all_shut(&self) -> bool {
         !self.folders.is_empty() && self.folders.iter().all(|f| !self.unfolded(f))
     }
-    /// Alle Ordner zu (und die Zeilen in ihnen), oder alle auf
     pub fn fold_all(&mut self, shut: bool) {
         self.open.clear();
         let (closed, others): (BTreeSet<_>, BTreeSet<_>) = self.folders.iter().cloned().partition(|f| late(f));
@@ -189,7 +171,6 @@ impl Model {
         }
         self.touched += 1;
     }
-    /// Alles in einem Ordner, auch in seinen Unterordnern
     pub fn inside(&self, path: &str) -> Vec<Item> {
         let deep = format!("{path}/");
         self.all.iter().filter(|(p, _)| p == path || p.starts_with(&deep)).map(|(_, i)| *i).collect()
@@ -197,7 +178,6 @@ impl Model {
     pub fn position(&self, i: Item) -> Option<usize> {
         self.nodes.iter().position(|n| n.item() == Some(i))
     }
-    /// Alles zwischen zwei Zeilen
     pub fn between(&self, a: Item, b: Item) -> Option<Vec<Item>> {
         let (a, b) = (self.position(a)?, self.position(b)?);
         let mut v: Vec<Item> = self.nodes[a.min(b)..=a.max(b)].iter().filter_map(|n| n.item()).collect();
@@ -213,7 +193,6 @@ impl Model {
         let to = now.map_or(0, |n| (n as i32 + by).clamp(0, things.len() as i32 - 1));
         things.get(to as usize).map(|t| t.1)
     }
-    /// Ordner so weit aufklappen, dass man das Ding sieht. Rückgabe: seine Zeile
     pub fn reveal(&mut self, cx: &mut Cx, i: Item) -> Option<usize> {
         if let Some(k) = self.position(i) {
             return Some(k);
@@ -239,7 +218,6 @@ fn folders(things: &[(String, Item)], sort: Sort) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     let mut last = "";
     for (path, _) in things {
-        // Nachbarn liegen meist im selben Ordner
         if path == last {
             continue;
         }
@@ -252,11 +230,9 @@ fn folders(things: &[(String, Item)], sort: Sort) -> BTreeSet<String> {
     }
     all
 }
-/// Anfangs zu
 fn late(path: &str) -> bool {
     path == FILES || beside::late(path)
 }
-/// Eine Datei ist eine Stufe, nicht mehrere
 fn split(path: &str, s: Sort) -> Vec<&str> {
     match s {
         _ if path.is_empty() => vec![],

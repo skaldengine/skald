@@ -1,4 +1,3 @@
-//! `e:act`: etwas tun, ohne die Animation zu nennen. Die Engine sucht die passende Aufnahme.
 use super::{
     R,
     access::{attempt, table_or},
@@ -41,12 +40,10 @@ fn task(lua: &Lua, t: &Ent, o: Option<Table>) -> R<Task> {
 }
 
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
-    // Gibt die Dauer und den Namen der Animation zurück
     m.add_method("act", |lua, t, (n, o): (String, Option<Table>)| {
         let task = task(lua, t, o)?;
         attempt(lua, |w| w.act(t.0, &n, &task).map(|(clip, secs)| (secs, clip)).map_err(err))
     });
-    // Was sie dafür zur Auswahl hätte, das Beste zuerst: zum Nachsehen, warum es diese wurde
     m.add_method("acts", |lua, t, (n, o): (String, Option<Table>)| {
         let task = task(lua, t, o)?;
         let all = attempt(lua, |w| w.acts(t.0, &n, &task).map(|a| a.1).map_err(err))?;
@@ -58,7 +55,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         }
         Ok(out)
     });
-    // Hat sie überhaupt etwas dafür?
     m.add_method("can", |lua, t, n: String| {
         attempt(lua, |w| {
             let c = w.get(t.0).and_then(|e| e.char.as_ref());

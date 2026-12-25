@@ -1,5 +1,3 @@
-"""Blaues Rauschen (Void-and-Cluster) und die eigene Schrift „Skald“ als Abstandsfeld.  python art/tables.py"""
-
 import numpy as np, json, os
 from PIL import Image
 
@@ -46,7 +44,6 @@ def blue(seed, n=128, s=1.9):
     return (r.reshape(n, n) + 0.5) / N
 
 
-# Eigene Schrift: Striche und Bögen mit wechselnder Stärke und gemeißelten Enden. Kleinbuchstaben sind Kapitälchen.
 L = lambda *p: ("L", p)
 A = lambda cx, cy, rx, ry, a0, a1: ("A", (cx, cy, rx, ry, a0, a1))
 G = {
@@ -188,7 +185,7 @@ def font(S=72, W=1024):
             hw = THIN + (THICK - THIN) * np.abs(d[:, 1] / l) ** 1.2
             if ln < 0.05:
                 hw[:] = 0.072
-            elif k == "L" or abs(p[5] - p[4]) < 359:  # Enden laufen wie gemeißelt breiter aus
+            elif k == "L" or abs(p[5] - p[4]) < 359:
                 s = np.linspace(0, ln, len(P))
                 e = np.minimum(s, ln - s)
                 hw = hw + 0.024 * np.exp(-((e / 0.05) ** 2))

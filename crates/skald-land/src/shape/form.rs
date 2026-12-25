@@ -1,5 +1,3 @@
-//! Schichten, die an jeder Stelle für sich gelten. Sie werden für jeden Punkt des Bodens gerechnet, bis hinunter zu
-//! 25 cm, und auch außerhalb des Landes bis zum Horizont.
 use super::Strokes;
 use crate::{
     desc::{Blend, Knot, LayerDesc, LayerKind, SplineDesc},
@@ -17,27 +15,13 @@ enum Kind {
     Mountains,
     Rough,
     Crags,
-    /// Richtung des Gefälles durch die Größe des Landes
-    Tilt {
-        along: Vec2,
-    },
-    Peak {
-        at: Vec2,
-        radius: f32,
-    },
-    /// Zielhöhe und Lage
-    Plateau {
-        level: f32,
-        at: Vec2,
-        radius: f32,
-    },
+    Tilt { along: Vec2 },
+    Peak { at: Vec2, radius: f32 },
+    Plateau { level: f32, at: Vec2, radius: f32 },
     Valley(Way),
     Terraces,
     Cliff(Way),
-    SeaFloor {
-        half: f32,
-        sea: f32,
-    },
+    SeaFloor { half: f32, sea: f32 },
     Image(Heights),
     Strokes(Strokes),
 }
@@ -47,11 +31,9 @@ pub(crate) struct Form {
     seed: u32,
     kind: Kind,
 }
-/// Was eine Schicht zum Entstehen braucht
 pub(crate) struct Ground<'a> {
     pub size: f32,
     pub sea: Option<f32>,
-    /// Höhe vor dieser Schicht
     pub height: &'a dyn Fn(Vec2) -> f32,
     pub image: &'a dyn Fn(&LayerDesc) -> Result<Heights>,
 }
@@ -92,15 +74,12 @@ impl Form {
         };
         Ok(Self { d: d.clone(), mask, seed, kind })
     }
-    /// Höhe, die sie vom Boden davor übernahm: Eine Ebene ohne eigene Höhe liegt so hoch wie das, worauf sie entstand
     pub fn level(&self) -> f32 {
         if let Kind::Plateau { level, .. } = &self.kind { *level } else { 0.0 }
     }
-    /// Verändert sie die Höhe? Pinsel für Boden und Pflanzen tun es nicht
     pub fn shapes(&self) -> bool {
         !matches!(&self.kind, Kind::Strokes(s) if !s.shapes())
     }
-    /// Höhe nach dieser Schicht. `least`: Kleiner als das (in Metern) bleibt weg, so grob ist das Gitter dort
     pub fn apply(&self, p: Vec2, h: f32, least: f32, s: &Setting) -> f32 {
         let k = if self.mask.everywhere() {
             1.0
@@ -113,7 +92,6 @@ impl Form {
         if k == 0.0 {
             return h;
         }
-        // Diese Arten wissen selbst, was aus der Höhe wird
         let direct = |new: f32| h + (new - h) * k;
         let d = &self.d;
         let v = match &self.kind {
@@ -130,7 +108,6 @@ impl Form {
                     Vec2::new(fbm(q, self.seed ^ 0xA1, 3, 0.5, 0.0), fbm(q + 31.7, self.seed ^ 0xB2, 3, 0.5, 0.0));
                 let q = (p + off * bend * 0.7) / size;
                 let r = ridges(q, self.seed, d.octaves.unwrap_or(7), d.sharp.unwrap_or(1.0), least / size);
-                // Unten weit und sanft gewellt, oben steil
                 let t = ((r - 0.16) / 0.68).max(0.0);
                 let floor = fbm(p / (size * 0.16), self.seed ^ 0xC3, 4, 0.5, least / (size * 0.16)) * 0.035;
                 d.tall(500.0) * (t * t.min(1.0).sqrt() + floor)
@@ -141,7 +118,6 @@ impl Form {
             }
             Kind::Crags => {
                 let (size, tall) = (d.size.unwrap_or(16.0).max(0.1), d.tall(4.0));
-                // Dem Hang folgen, nicht jeder Rinne, die der Regen schon hineingrub
                 let g = s.fall(p, size * 0.6);
                 let from = d.angle.unwrap_or(34.0);
                 let steep = smooth(from - 7.0, from + 9.0, g.length().atan().to_degrees());
@@ -149,7 +125,6 @@ impl Form {
                     return h;
                 }
                 let v = ribs(p / size, g * size, tall, self.seed, d.octaves.unwrap_or(3), least / size);
-                // Scharf: breite Rippen mit engen Rinnen dazwischen
                 let sharp = d.sharp.unwrap_or(0.6).clamp(0.0, 1.0);
                 let v = v + (1.0 - (1.0 - v) * (1.0 - v) * 0.5 - v) * sharp;
                 let uneven = 0.6 + 0.8 * fbm(p / (size * 6.0), self.seed ^ 0x77, 2, 0.5, 0.0);
@@ -166,7 +141,6 @@ impl Form {
                 let t = t.powf(1.0 + sharp * 0.7) * smooth(0.0, 0.25, t);
                 d.tall(400.0) * t * (1.0 + (r - 0.62) * 1.5 * side.min(1.0))
             }
-            // Weit draußen hört das Gefälle auf, sonst läge der Horizont im Boden oder in den Wolken
             Kind::Tilt { along } => {
                 let t = p.dot(*along);
                 -d.tall(50.0) * t / (1.0 + (t * 0.9).powi(4)).powf(0.25)
@@ -186,7 +160,6 @@ impl Form {
                 let step = d.step.unwrap_or(12.0).max(0.1);
                 let broken = d.broken.unwrap_or(0.5).clamp(0.0, 1.0);
                 let raw = h / step + fbm(p / (step * 9.0), self.seed, 3, 0.5, 0.0) * (0.6 + broken * 1.4);
-                // Bänke sind verschieden hoch, und keine läuft um den ganzen Berg
                 let t = raw + (raw * 2.3).sin() * 0.3 * broken;
                 let wide = 1.0 + (raw * 2.3).cos() * 0.69 * broken;
                 let (n, f) = (t.floor(), t - t.floor());
@@ -207,7 +180,6 @@ impl Form {
                 let soft = d.soft.unwrap_or(4.0).max(0.2);
                 let end = 1.0 - smooth(0.0, tall.abs() * 3.0 + 1.0, (n.away - n.side.abs()).max(0.0));
                 let end = end * (1.0 - smooth(far * 0.3, far, n.away));
-                // Abseits der Kante ist es oben oder unten, egal wie sie genau läuft
                 if n.side.abs() > tall.abs() * 0.6 + soft * 6.0 {
                     let v = if n.side > 0.0 { -tall * end } else { 0.0 };
                     return self.blend(h, v, k);
@@ -238,8 +210,6 @@ impl Form {
             Blend::Min => direct(h.min(v)),
         }
     }
-    /// Wie weit eine Wand an dieser Stelle schon gefallen ist, 0 bis 1. Sie fällt in Absätzen, die vor- und
-    /// zurückspringen, zusammenlaufen und wieder aufhören
     fn ledges(&self, p: Vec2, side: f32, soft: f32, tall: f32) -> f32 {
         let broken = self.d.broken.unwrap_or(0.5).clamp(0.0, 1.0);
         let count = if broken > 0.0 { (tall / 8.0).round().clamp(1.0, 5.0) } else { 1.0 };
@@ -260,7 +230,6 @@ impl Form {
         }
     }
 }
-/// Mittlere Höhe um eine Stelle, zu der ein glättender Pinsel zieht
 fn calm(f: Option<&Field>, p: Vec2, h: f32) -> f32 {
     let Some(f) = f else { return h };
     let r = f.step * 3.0;

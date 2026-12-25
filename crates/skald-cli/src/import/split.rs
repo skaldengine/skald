@@ -1,4 +1,3 @@
-//! `--split`: jeder Gegenstand der Datei wird ein eigenes Modell auf seinem eigenen Ursprung.
 use super::{
     Job,
     convert::{Cut, has_faces},
@@ -15,7 +14,6 @@ use glam::Vec3;
 use skald_asset::RawMesh;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// So viele Modelle aus einer Datei will niemand mehr einzeln haben
 const MOST: usize = 5000;
 
 pub fn run(j: &Job) -> Result<()> {
@@ -72,18 +70,15 @@ pub fn run(j: &Job) -> Result<()> {
     println!("Done: {}", names.join(", "));
     Ok(())
 }
-/// Name der Sammlung und des Gegenstands, namenlose bekommen ihre Nummer
 pub fn own_name(name: &str, node: &str, number: usize) -> String {
     let own = slug(node.trim_end_matches("_LOD0"));
     let own = own.strip_prefix(&format!("{name}_")).unwrap_or(&own);
     if own.is_empty() || own == name { format!("{name}_{number}") } else { format!("{name}_{own}") }
 }
-/// Mitte über den Ursprung, Unterkante auf den Boden. Rückgabe: wo diese Stelle vorher war, und die Größe
 pub fn center(m: &mut RawMesh) -> (Vec3, Vec3) {
     let (lo, hi) = bounds(m);
     let mid = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
     m.vertices.iter_mut().for_each(|v| v.pos = (Vec3::from(v.pos) - mid).into());
-    // Das Skelett kommt mit, alle anderen Knochen zählen von ihren Eltern aus
     m.bones.iter_mut().filter(|b| b.parent < 0).for_each(|b| b.pos -= mid);
     (mid, hi - lo)
 }

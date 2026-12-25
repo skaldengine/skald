@@ -1,14 +1,10 @@
-//! Seile, Gelenke, Wagen, Räume und Stoffe eines Prefabs, das ein Skript hinstellt. In einer Szene hängt an der Welt,
-//! was kein Ding nennt, hier an dem leeren Ding, das alles Feste trägt: Es zieht mit ihm um und geht mit ihm.
 use crate::{phys::End, scene::SceneDesc, world::World};
 use anyhow::{Context, Result};
 use glam::Vec3;
 
 impl World {
-    /// `things`: Nummern der Dinge aus `s.entity`, `root`: das leere Ding
     pub(in crate::world) fn furnish_prefab_yard(&mut self, s: &SceneDesc, things: &[u32], root: u32) -> Result<()> {
         let (o, q) = self.end_at(End { id: root, bone: None }).context("the prefab is gone")?;
-        // Ohne eigenen Namen heißt in jedem dieser Prefabs alles gleich. Gemeint sind die Dinge von diesem
         let own = |n: &str| s.entity.iter().position(|e| !n.is_empty() && e.name == n).map(|i| things[i]);
         let of = |n: &str| {
             if n.is_empty() {
@@ -28,7 +24,6 @@ impl World {
             let mut j = j.clone();
             j.to = j.to.map(|t| local(&j.b, t));
             j.b = of(&j.b);
-            // Bleibt es leer, sagt `join`, was fehlt
             if !j.a.is_empty() {
                 j.a = of(&j.a);
             }
@@ -50,7 +45,6 @@ impl World {
             let mut c = c.clone();
             c.pin.iter_mut().for_each(|p| p.to = of(&p.to));
             let id = self.hang(&c).with_context(|| format!("cloth '{}'", c.name))?;
-            // Ein Tuch ohne Halt und ein weicher Körper sind frei wie jeder lose Körper
             let solid = self.cloths.list.get(&id).is_none_or(|c| c.weave.desc.solid);
             if !solid && !c.pin.is_empty() {
                 self.hang_as_one(id, root)?;

@@ -1,5 +1,3 @@
--- Begleiter: folgt jemandem, kämpft an seiner Seite, wartet, wenn man es ihm sagt, geht aus dem Weg und lässt sich
--- heilen. Befehle stehen in `companion/orders`, was passiert, wenn er fällt, in `companion/down`.
 local frame = require("skald/ai/frame")
 local tactics = require("skald/ai/tactics")
 local orders = require("skald/ai/companion/orders")
@@ -7,9 +5,7 @@ local down = require("skald/ai/companion/down")
 local arms = require("skald/ai/companion/arms")
 local who = require("skald/who")
 
--- Steht der Anführer, genügt es, so nah zu sein. Erst weiter weg als LOOSE geht er ihm nach
 local CLOSE, LOOSE = 3.2, 5.5
--- So lange findet er keinen Weg, bevor er hinter dem Anführer auftaucht
 local CUT_OFF = 5
 
 local function pace(e) return vector.magnitude(orders.vel(e)) end
@@ -18,7 +14,6 @@ local function lead_of(me)
     return if l and l.alive then l else nil
 end
 
--- Sieht gerade ein Spieler dorthin? Gemeint ist seine Kamera, die hinter ihm steht
 local function unseen(p)
     for _, w in who.all() do
         local eye = w.e.pos + UP * 1.6
@@ -30,7 +25,6 @@ local function unseen(p)
     end
     return true
 end
--- Zu weit zurück: Dort auftauchen, wo niemand hinsieht
 local function catch_up(me, lead)
     local e, w = me.e, who.of(lead)
     if not unseen(e.pos) then return false end
@@ -46,7 +40,6 @@ local function catch_up(me, lead)
     end
     return false
 end
--- Im Stehen: hinsehen, wenn etwas auffällt, sonst ab und zu zum Anführer
 local function idle(me)
     local k, e = me.foe, me.e
     if k then
@@ -57,7 +50,6 @@ local function idle(me)
     end
 end
 
--- Jeder hat seinen Platz schräg hinter dem Anführer, in Reihen zu zweit
 local function slot(me)
     local k = 0
     for _, m in orders.list do
@@ -96,7 +88,6 @@ local function follow()
                 else
                     if still then e:look(nil) end
                     local right, back = slot(me)
-                    -- Wer nur zurückhängt, geht von selbst schneller, `speed` ist die Grenze
                     e:go_to({ lead, right = right, back = back }, { speed = c.speed, near = 0.5 })
                 end
                 local stuck = not rests and d > 10 and (e.going == "blocked" or e.going == "stuck")
@@ -113,7 +104,6 @@ local function follow()
     }
 end
 
--- An einem Ort bleiben. Macht er dort Platz oder kämpft er, geht er danach zurück
 local function stay()
     return {
         name = "wait",
@@ -130,7 +120,6 @@ local function stay()
                     e:look(nil)
                     local fast = if off > 4 then c.speed else c.walk
                     if not me:reach(at, { speed = fast, near = 0.3 }, 30) then
-                        -- Weiter kommt er nicht: Dann eben hier
                         orders.put(me, e.pos)
                         wait(1)
                     end
@@ -147,7 +136,6 @@ local function stay()
     }
 end
 
--- Läuft der Anführer gleich in ihn hinein? Rückgabe: dessen Richtung, wie weit er neben der Linie steht, das Tempo
 local function in_the_way(me)
     local lead, e = lead_of(me), me.e
     if not lead then return nil end
@@ -174,20 +162,17 @@ local function step_aside()
             local best, room = nil, 0.5
             for _, k in { 1, -1 } do
                 local p = nav:walk(e.pos, e.pos + left * k * 1.3)
-                -- Lieber dorthin, wo er schon halb steht
                 local r = dist(p, e.pos) + (if vector.dot(side, left) * k > 0.05 then 0.3 else 0)
                 if r > room then
                     best, room = p, r
                 end
             end
-            -- In einem engen Gang geht er vor ihm her, bis Platz ist
             if not best then best = nav:walk(e.pos, e.pos + way * 4) end
             me:reach(best, { speed = math.max(2.4, speed + 0.6), near = 0.15, accel = 9 }, 1)
         end,
     }
 end
 
--- Verletzt, ruhig, und der Anführer steht bei ihm: stillhalten, damit man ihn versorgen kann
 local function hold_still()
     return {
         name = "hold still",
@@ -209,14 +194,12 @@ local function hold_still()
     }
 end
 
--- Bei jedem Nachdenken: Zu wem gehört er, was tut ihm weh?
 local function think(me)
     local c, f = me.company, me.f
     orders.lead(me)
     orders.watch(me)
     local dt = time.now - (c.last or time.now)
     c.last = time.now
-    -- Aus einem Spielstand, der noch ein [down] kannte
     if not f.dying then me.data.down = nil end
     if me.data.down then return end
     if c.mends > 0 and me.level == "calm" then f:heal(c.mends * dt) end
@@ -226,7 +209,6 @@ local function think(me)
     end
 end
 
--- o: { of, attacks, bow, arrow, cover, speed, walk, guard, stance, order, catch_up, begs, mends, down }
 return function(e, o)
     local where = o.where or "ai.companion"
     orders.check(o, where)

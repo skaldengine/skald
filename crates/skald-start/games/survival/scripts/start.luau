@@ -48,7 +48,7 @@ parts.add(fire, "use", {
         score.add("wood", -B.fire.wood)
         health.heal(fire, B.fire.gives)
         audio:play("click", { pos = fire.pos, vol = 0.5, pitch = 0.7 })
-        fx:burst({ kind = "funke", pos = fire.pos + UP * 0.6, count = 40, vel = UP * 3, spread = 1.4, size = 0.014,
+        fx:burst({ kind = "sparks", pos = fire.pos + UP * 0.6, count = 40, vel = UP * 3, spread = 1.4, size = 0.014,
             life = 1.2, color = { 9, 4, 1, 1 } })
     end,
 })

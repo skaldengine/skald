@@ -1,7 +1,3 @@
-//! Verzeichnis offener Spiele. Server tragen sich ein, Suchende bekommen die Liste, und wer beitreten will, lässt den
-//! Server bitten, ihm zu winken: Danach lassen beide Router die Pakete durch. Gemerkt wird nichts außer der Liste.
-//!
-//! Auch hier beweist jeder erst mit einem Keks, dass seine Adresse stimmt. Die Liste selbst ist öffentlich.
 use crate::{
     bits::{Bad, Got, Reader, Writer},
     door::{
@@ -24,16 +20,12 @@ const FOUND: u8 = 0x23;
 const MEET: u8 = 0x24;
 const COME: u8 = 0x25;
 const GONE: u8 = 0x26;
-/// Fragen sind aufgefüllt, damit keine Antwort ohne Keks länger ist
 const PADDED: usize = 600;
-/// So lange gilt ein Eintrag ohne Lebenszeichen
 const STAY: Time = 30 * SEC;
-/// Einträge insgesamt und je Adresse
 const MOST: usize = 5000;
 const EACH: usize = 8;
 
 pub fn write_addr(w: &mut Writer, a: SocketAddr) {
-    // Alles hier spricht IPv4
     let ip = if let IpAddr::V4(i) = a.ip() { i } else { Ipv4Addr::UNSPECIFIED };
     w.put(ip.to_bits(), 32);
     w.put(a.port() as u32, 16);
@@ -46,7 +38,6 @@ pub fn read_addr(r: &mut Reader) -> Got<SocketAddr> {
     }
     Ok(SocketAddr::from((ip, port)))
 }
-/// `nonce` kommt in jeder Antwort zurück: Wer nur so tut, als sei er das Verzeichnis, kennt sie nicht
 fn question(kind: u8, nonce: u64, cookie: &[u8; 16], f: impl FnOnce(&mut Writer)) -> Vec<u8> {
     let mut w = head(kind, nonce);
     w.bytes(cookie);
@@ -55,7 +46,6 @@ fn question(kind: u8, nonce: u64, cookie: &[u8; 16], f: impl FnOnce(&mut Writer)
     b.resize(b.len().max(PADDED), 0);
     b
 }
-/// Art und Rest einer Antwort auf eine Frage mit dieser Nummer
 fn reply(data: &[u8], nonce: u64) -> Got<(u8, Reader<'_>)> {
     let (kind, v, n, r) = read_head(data)?;
     if v == VERSION && n == nonce { Ok((kind, r)) } else { Err(Bad("answer")) }
@@ -71,17 +61,13 @@ struct Entry {
     game: u64,
     info: Info,
     seen: Time,
-    /// Woran der Server erkennt, dass eine Bitte von hier kommt
     nonce: u64,
 }
-/// Das Verzeichnis selbst
 pub struct Directory {
     key: Key,
     list: BTreeMap<SocketAddr, Entry>,
-    /// Fragen ohne und mit bewiesener Adresse
     asks: Gate,
     proven: Gate,
-    /// Nummern der Spiele, die sich eintragen dürfen. Leer: alle
     pub only: Vec<u64>,
 }
 impl Default for Directory {
@@ -96,7 +82,6 @@ impl Directory {
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }
-    /// Alle Einträge: Adresse, Nummer des Spiels und was es über sich sagt
     pub fn games(&self) -> impl Iterator<Item = (SocketAddr, u64, &Info)> {
         self.list.iter().map(|(at, e)| (*at, e.game, &e.info))
     }
@@ -122,7 +107,6 @@ impl Directory {
         let cookie: [u8; 16] = r.bytes(16)?.try_into().map_err(|_| Bad("cookie"))?;
         let turn = now / (60 * SEC);
         let known = [turn, turn.saturating_sub(1)].iter().any(|t| same(&cookie, &self.cookie(from, *t)));
-        // Fragen unter fremden Adressen nehmen denen nichts weg, die ihre schon bewiesen haben
         let gate = if known { &mut self.proven } else { &mut self.asks };
         if !gate.pass(from, now, 30, if known { 2000 } else { 20_000 }) {
             return Ok(());
@@ -172,7 +156,6 @@ impl Directory {
         Ok(())
     }
 }
-/// Eintrag eines Servers, wird über dessen eigenen Anschluss gepflegt
 pub struct Listing {
     pub at: SocketAddr,
     nonce: u64,
@@ -183,7 +166,6 @@ impl Listing {
     pub fn new(at: SocketAddr) -> Self {
         Self { at, nonce: number(), cookie: [0; 16], next: 0 }
     }
-    /// Post vom Verzeichnis. Gibt jemanden zurück, dem zu winken ist
     pub fn take(&mut self, data: &[u8]) -> Option<SocketAddr> {
         let (kind, mut r) = reply(data, self.nonce).ok()?;
         match kind {
@@ -197,7 +179,6 @@ impl Listing {
     }
     pub fn flush(&mut self, game: u64, info: &Info, line: &mut dyn Line, now: Time) {
         if now >= self.next {
-            // Oft genug, dass auch der Router die Verbindung offen hält
             self.next = now + 10 * SEC;
             let b = question(ENTER, self.nonce, &self.cookie, |w| {
                 w.long(game);
@@ -210,7 +191,6 @@ impl Listing {
         line.send(self.at, &question(GONE, self.nonce, &self.cookie, |_| {}));
     }
 }
-/// Bitte eines Gastes an das Verzeichnis
 pub struct Meeting {
     nonce: u64,
     cookie: [u8; 16],
@@ -230,7 +210,6 @@ impl Meeting {
         question(MEET, self.nonce, &self.cookie, |w| write_addr(w, server))
     }
 }
-/// Frage nach allen Spielen dieser Nummer
 pub fn seek(nonce: u64, cookie: &[u8; 16], game: u64) -> Vec<u8> {
     question(SEEK, nonce, cookie, |w| w.long(game))
 }
@@ -238,7 +217,6 @@ pub enum Answer {
     Cookie([u8; 16]),
     Games(Vec<(SocketAddr, Info)>),
 }
-/// `nonce`: die der letzten Frage
 pub fn answer(data: &[u8], nonce: u64) -> Got<Answer> {
     let (kind, mut r) = reply(data, nonce)?;
     match kind {

@@ -1,19 +1,16 @@
--- Spur einer Figur oder eines Dings: Weg, Drehung, Aufnahmen mit Überblendung, Blick, Gesicht, Hände.
 local ease = require("skald/cutscene/ease")
 local rigs = require("skald/cutscene/rigs")
 local shots = require("skald/cutscene/shots")
 local voice = require("skald/voice")
 local A = {}
-local HANDS = "cutscene" -- Name der Ebene, auf der Gesten liegen
+local HANDS = "cutscene"
 
 local function vec(p) return v3(p[1], p[2], p[3]) end
--- Eine Stelle, ein Ding oder nichts mehr
 local function goal(v)
     if v == "" then return nil end
     return if type(v) == "table" then vec(v) else shots.thing(v)
 end
 
--- Weg über die Zeit: An jedem Schlüssel ist er zu dessen Zeit, dazwischen ohne Ruck im Tempo (monotone Kurve)
 local function pace(keys, far)
     local n = #keys
     local slope, d = {}, {}
@@ -38,7 +35,6 @@ local function pace(keys, far)
             + far[i + 1] * (3 - 2 * k) * k * k - slope[i + 1] * h * k * k * q
     end
 end
--- Abschnitte des Wegs. `jump = true` beginnt einen neuen: Dort steht sie sofort
 local function ways(tr, e)
     local out, now = {}, nil
     for _, k in tr.key do
@@ -50,7 +46,6 @@ local function ways(tr, e)
         table.insert(now.keys, k)
     end
     local first = out[1]
-    -- Vom Platz in der Szene aus dorthin
     if first and not first.jump and first.keys[1].t > 0 then
         table.insert(first.keys, 1, { t = 0, pos = { e.pos.x, e.pos.y, e.pos.z } })
     end
@@ -86,16 +81,14 @@ end
 
 function A.start(tr)
     local e = shots.thing(tr.who)
-    -- Figuren laufen, damit die Beine stimmen, alles andere wird gesetzt
     local walks = pcall(function() return e.vel end)
     local list, turns, tilts, sizes = ways(tr, e), has(tr, "yaw"), has(tr, "rot"), has(tr, "size")
     local was = {
         pos = e.pos, yaw = e.yaw, visible = e.visible, size = e.scale, base = e.base_clip,
         held = false, gesture = false, face = false, hung = false, hands = {},
     }
-    local seen = nil -- der Abschnitt, in dem sie gerade ist
+    local seen = nil
     local r = {}
-    -- snap: hierher wurde vorgespult, also steht sie schon dort
     function r.step(t, snap)
         if not e.alive then return end
         local w, busy = on_way(list, t), false
@@ -106,11 +99,9 @@ function A.start(tr)
             if not walks then
                 e.pos = want
             elseif snap or (seen ~= w and (w.jump or far > 1.5)) then
-                -- Sie blickt, wohin sie zuletzt ging
                 local d = flat(want - w.at(math.max(t - 0.3, w.from)))
                 e:teleport(want, if vector.magnitude(d) > 0.02 then yaw_to(v3(), d) else nil)
             else
-                -- Der Weg hält seine Zeiten auch in Zeitlupe ein, eine Geschwindigkeit zählt in Sekunden des Spiels
                 local speed = math.min(far * 6, 7) / math.max(time.scale, 0.05)
                 e.vel = if t >= w.to or far < 0.02 then v3() else off / far * speed
                 busy = far > 0.05 and t < w.to
@@ -130,7 +121,6 @@ function A.start(tr)
         end
         if sizes then e.scale = ease.value(tr.key, "size", t, was.size) or e.scale end
     end
-    -- age: So lange ist der Schlüssel schon vorbei, weil vorgespult wurde. nil: Er kommt gerade
     function r.hit(k, age)
         if not e.alive then return end
         local fade = if age then 0 else k.fade
@@ -171,14 +161,12 @@ function A.start(tr)
             was.hung = true
         end
     end
-    -- Was der Rest der Spur nach dem Überspringen noch bewirkt
     function r.lasting(k)
         return k.base or k.look or k.visible ~= nil or k.hold or k.on or k.face or k.clip == "" or k.mood == ""
     end
     function r.finish()
         if e.alive and walks and seen then e.vel = v3() end
     end
-    -- Alles wie vor der Szene
     function r.undo()
         if not e.alive then return end
         if was.hung then e:detach() end

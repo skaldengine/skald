@@ -1,4 +1,3 @@
-//! Farben in Beschreibungen von Effekten: `{ r, g, b }` oder `{ r, g, b, a }`.
 use serde::{Deserialize, Deserializer, de::Error};
 
 pub(super) fn rgba<'de, D: Deserializer<'de>>(d: D) -> Result<[f32; 4], D::Error> {

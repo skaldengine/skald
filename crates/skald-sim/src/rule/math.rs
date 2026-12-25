@@ -1,11 +1,9 @@
-//! Rechnen mit Blöcken von 256 Zeilen. Die Schleifen sind so geschrieben, dass der Compiler die Vektoreinheit nimmt.
 use super::parse::Bin;
 use crate::exact;
 use bytemuck::{Pod, Zeroable};
 
 pub const N: usize = 256;
 
-/// Werte einer Formel für bis zu 256 Zeilen. Bezüge stehen darin mit denselben Bits
 #[repr(C, align(64))]
 #[derive(Clone, Copy, Zeroable, Pod)]
 pub struct Lane(pub [f32; N]);
@@ -32,7 +30,6 @@ pub enum One {
     Exp,
     Log,
     Sign,
-    /// Grad zu den Teilen einer Richtung: x und z
     DirX,
     DirZ,
 }
@@ -61,7 +58,6 @@ fn each2(d: &mut Lane, a: &Lane, b: &Lane, f: impl Fn(f32, f32) -> f32) {
     }
 }
 impl One {
-    /// Für feste Werte schon beim Übersetzen
     pub fn one(self, a: f32) -> f32 {
         let (mut d, mut l) = (Lane::zeroed(), Lane::zeroed());
         l.0[0] = a;
@@ -110,7 +106,6 @@ impl Two {
                 Bin::Add => each2(d, a, b, |a, b| a + b),
                 Bin::Sub => each2(d, a, b, |a, b| a - b),
                 Bin::Mul => each2(d, a, b, |a, b| a * b),
-                // Durch null gibt null: Eine Formel soll keine Welt mit NaN vergiften
                 Bin::Div => each2(d, a, b, |a, b| if b == 0.0 { 0.0 } else { a / b }),
                 Bin::Mod => each2(d, a, b, |a, b| if b == 0.0 { 0.0 } else { a - (a / b).floor() * b }),
                 Bin::Pow => each2(d, a, b, |a, b| if b == 2.0 { a * a } else { exact::pow(a.max(0.0), b) }),
@@ -118,13 +113,11 @@ impl Two {
         }
     }
 }
-/// Je Zeile `a`, wo `c` gilt, sonst `b`
 pub fn select(d: &mut Lane, c: &Lane, a: &Lane, b: &Lane) {
     for (((d, c), a), b) in d.0.iter_mut().zip(&c.0).zip(&a.0).zip(&b.0) {
         *d = if *c != 0.0 { *a } else { *b };
     }
 }
-/// Für Bezüge: Vergleich der Bits, nicht der Zahlen
 pub fn select_bits(d: &mut Lane, c: &Lane, a: &Lane, b: &Lane) {
     for (((d, c), a), b) in d.bits_mut().iter_mut().zip(&c.0).zip(a.bits()).zip(b.bits()) {
         *d = if *c != 0.0 { *a } else { *b };

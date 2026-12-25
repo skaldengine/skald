@@ -1,4 +1,3 @@
-//! Seile ohne Welt: Länge, Ruhe, und wer an ihnen hängt.
 use super::*;
 use crate::phys::Phys;
 #[test]
@@ -36,7 +35,6 @@ fn a_rope_is_straight_from_one_climber_to_the_next() {
     let at = Vec3::Y * 9.0;
     let mut c = Cord::new(RopeDesc { length: 8.0, ..Default::default() }, at, 0.0);
     let (a, b) = (Vec3::new(1.2, 7.4, 0.0), Vec3::new(1.2, 5.4, 0.0));
-    // Der untere kam zuerst
     c.hang(Load { who: 2, s: 4.0, hand: b, foot: None, throw: None });
     c.hang(Load { who: 1, s: 2.0, hand: a, foot: Some(a - Vec3::Y * 1.36), throw: None });
     for _ in 0..30 {
@@ -47,7 +45,6 @@ fn a_rope_is_straight_from_one_climber_to_the_next() {
     let who = |b: [Option<Load>; 2]| b.map(|l| l.map(|l| l.who));
     assert_eq!(who(c.beside(1, 2.0)), [None, Some(2)]);
     assert_eq!(who(c.beside(2, 4.0)), [Some(1), None]);
-    // Gleich hoch: nie beide über oder beide unter dem anderen
     assert_eq!(who(c.beside(1, 4.0)), [None, Some(2)]);
 }
 #[test]

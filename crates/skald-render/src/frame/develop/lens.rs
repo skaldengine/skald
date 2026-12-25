@@ -1,4 +1,3 @@
-//! Tiefenschärfe in halber Auflösung, hinten und vorn getrennt. Siehe shaders/dof_gather.slang
 use super::{FILE, Push, size};
 use crate::{
     View,
@@ -8,7 +7,6 @@ use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 use std::sync::Arc;
 
-/// Kante einer Kachel in halber Auflösung, wie `TILE` in shaders/dof_types.slang
 const TILE: u32 = 8;
 const LEVELS: u32 = 4;
 
@@ -24,7 +22,6 @@ pub struct Lens {
     coming: Later<Room>,
     on: bool,
 }
-/// Halbes Bild mit Unschärfekreis und Stufen, Kacheln, je zwei Bilder für hinten und vorn
 struct Room {
     out: [u32; 2],
     half: Image,
@@ -32,7 +29,6 @@ struct Room {
     back: [Image; 2],
     front: [Image; 2],
 }
-/// Ist in diesem Bild etwas unscharf?
 pub fn wanted(v: &View) -> bool {
     let c = &v.cam;
     c.lens.blur(c.aperture, c.fov, c.focus)[0] > 0.0002
@@ -53,7 +49,6 @@ impl Lens {
             on: false,
         }
     }
-    /// Der Platz entsteht mit dem ersten unscharfen Bild und bleibt dann. Bis er da ist, bleibt alles scharf
     pub fn fit(&mut self, gpu: &Arc<Gpu>, out: [u32; 2], on: bool, live: bool) -> Result<()> {
         self.on = on;
         if let Some(r) = self.room.take_if(|r| r.out != out) {
@@ -68,7 +63,6 @@ impl Lens {
         }
         Ok(())
     }
-    /// `to`: Platz in voller Auflösung
     pub fn record<'a>(&self, cmd: &mut Cmd, x: &Ctx, base: &Push, src: &'a Image, to: &'a Image) -> &'a Image {
         let Some(r) = self.room.as_ref().filter(|_| self.on) else { return src };
         cmd.scope("lens", |cmd| self.steps(cmd, x, base, r, src, to));
@@ -93,7 +87,6 @@ impl Lens {
         cmd.storage(&[a, b]);
         run(self.tiles, Push { src: h.rw[0], dst: a.rw[0], src_size: size(h), ..*base }, a);
         cmd.barrier();
-        // So viele Kacheln weit reicht der größte Kreis
         let c = &x.v.cam;
         let most = c.lens.blur(c.aperture, c.fov, c.focus)[1] * h.h() as f32;
         let mode = (most / TILE as f32).ceil().clamp(1.0, 6.0) as u32;

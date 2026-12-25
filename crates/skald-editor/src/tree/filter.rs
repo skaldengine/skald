@@ -1,11 +1,8 @@
-//! Die Suche im Baum: `lamp kind:light -is:hidden`. Das Menü daneben schreibt nur dieselben Wörter in das Feld,
-//! man lernt sie also nebenbei.
 use super::words::text;
 use crate::{beside, editor::Cx, fuzzy, theme::icons};
 use egui::Ui;
 use skald_edit::{Info, Kind, ThingKind, Value};
 
-/// Arten in der Reihenfolge des Menüs: Wort, Anzeige
 pub const KINDS: &[(&str, &str)] = &[
     ("model", "Models"),
     ("character", "Characters"),
@@ -35,7 +32,6 @@ pub const KINDS: &[(&str, &str)] = &[
     ("compute", "Steps with a memory"),
     ("screen", "Steps over the picture"),
 ];
-/// Zustände: Wort, Anzeige
 const STATES: &[(&str, &str)] = &[
     ("selected", "Selected"),
     ("hidden", "Hidden"),
@@ -45,14 +41,10 @@ const STATES: &[(&str, &str)] = &[
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Filter {
-    /// Freie Wörter, alle müssen vorkommen
     words: Vec<String>,
-    /// `art:wert`. Gleiche Arten gelten als „oder“, verschiedene als „und“
     keys: Vec<(String, String)>,
-    /// Mit einem Minus davor
     not: Vec<(String, String)>,
 }
-/// Was der Filter über ein Ding wissen muss
 pub struct Seen<'v> {
     pub info: &'v Info,
     pub values: Option<&'v Value>,
@@ -68,7 +60,6 @@ impl Filter {
         for w in q.to_lowercase().split_whitespace() {
             let (minus, w) = w.strip_prefix('-').filter(|w| !w.is_empty()).map_or((false, w), |w| (true, w));
             match w.split_once(':') {
-                // Halb getippt: `kind:` filtert noch nichts
                 Some((_, "")) => {}
                 Some((k, v)) if minus => f.not.push((k.into(), v.into())),
                 Some((k, v)) => f.keys.push((k.into(), v.into())),
@@ -78,7 +69,6 @@ impl Filter {
         }
         f
     }
-    /// Hängt das Ergebnis an Auswahl, Auge oder Schloss?
     pub fn of_state(&self) -> bool {
         self.keys.iter().chain(&self.not).any(|k| k.0 == "is")
     }
@@ -115,7 +105,6 @@ fn one(s: &Seen, hay: &str, key: &str, word: &str) -> bool {
         "file" => part(&s.info.file),
         "group" => part(&s.info.group),
         "name" => part(&s.info.name),
-        // Trägt es diesen Schlüssel überhaupt?
         "has" => word.split('.').try_fold(v, |v, k| Some(v?.get(k))).flatten().is_some(),
         "is" => match word {
             "selected" => s.selected,
@@ -141,7 +130,6 @@ fn kind(i: &Info, v: Option<&Value>, word: &str) -> bool {
         w => k.key() == w,
     }
 }
-/// Ein Wort in die Suche setzen oder herausnehmen
 fn toggle(q: &mut String, word: &str) {
     let had = has(q, word);
     let mut all: Vec<&str> = q.split_whitespace().filter(|w| !w.eq_ignore_ascii_case(word)).collect();
@@ -153,7 +141,6 @@ fn toggle(q: &mut String, word: &str) {
 fn has(q: &str, word: &str) -> bool {
     q.split_whitespace().any(|w| w.eq_ignore_ascii_case(word))
 }
-/// Das Menü mit dem Trichter
 pub fn menu(ui: &mut Ui, cx: &mut Cx, q: &mut String) {
     let icon = crate::theme::icon(icons::FUNNEL);
     let on = q.split_whitespace().any(|w| w.contains(':'));

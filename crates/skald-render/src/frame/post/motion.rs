@@ -1,5 +1,3 @@
-//! Bewegungsunschärfe: Kacheln mit der schnellsten Bewegung, dann Proben entlang des Wegs. Der Platz dafür entsteht
-//! erst, wenn sie jemand einschaltet.
 use super::PostPush;
 use crate::{
     Level,
@@ -9,12 +7,10 @@ use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 use std::sync::Arc;
 
-/// Verwischtes Bild, Bewegung je Kachel und die der Nachbarschaft
 struct Room {
     out: [u32; 2],
     blurred: Image,
     tiles: [Image; 2],
-    /// Kante einer Kachel in Bildpunkten, zugleich der weiteste Weg
     edge: u32,
 }
 pub struct Motion {
@@ -35,7 +31,6 @@ impl Motion {
             coming: Later::default(),
         }
     }
-    /// Platz anlegen oder abgeben. `live`: Er darf ein paar Bilder später kommen
     pub fn fit(&mut self, gpu: &Arc<Gpu>, out: [u32; 2], on: bool, live: bool) -> Result<()> {
         if let Some(r) = self.room.take_if(|r| !on || r.out != out) {
             r.free(gpu);
@@ -49,7 +44,6 @@ impl Motion {
         }
         Ok(())
     }
-    /// Rückgabe: das verwischte Bild, oder `src`, wenn es nichts zu tun gibt
     pub fn record<'a>(&'a self, cmd: &Cmd, x: &Ctx<'a>, src: &'a Image, base: &PostPush, level: Level) -> &'a Image {
         let Some(r) = &self.room else { return src };
         let [ow, oh] = r.out;

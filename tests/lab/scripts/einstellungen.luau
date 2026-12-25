@@ -72,7 +72,7 @@ function tick(dt)
         cam:shake(0.5)
         input:rumble(0.7, 0.4, 0.2)
         fx:burst({
-            kind = "funke",
+            kind = "sparks",
             pos = core.pos,
             count = 260,
             vel = UP * 1.2,

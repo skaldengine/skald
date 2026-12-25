@@ -1,4 +1,3 @@
-//! Effekte im Studio: wie weit sie reichen, wann man sie am besten sieht, und wie ihre Zeit vergeht.
 use super::stage::Size;
 use anyhow::Result;
 use glam::Vec3;
@@ -10,10 +9,8 @@ use skald_core::{
 use skald_editor::{asset::AssetKind, preview::Want};
 use std::{sync::Arc, time::Instant};
 
-/// Pause, bevor beginnt, was von selbst endet. So lange wartet es höchstens auf die letzten Teilchen
 const REST: [f32; 2] = [0.5, 3.0];
 
-/// Ein Kasten um das, was fliegt, geschätzt: Wo ein Teilchen wirklich ist, weiß nur die Karte
 pub fn size(d: &EffectDesc) -> Size {
     let (mut min, mut max, mut fall) = (Vec3::INFINITY, Vec3::NEG_INFINITY, 0.0f32);
     let mut add = |mid: Vec3, half: Vec3| (min, max) = (min.min(mid - half), max.max(mid + half));
@@ -26,7 +23,6 @@ pub fn size(d: &EffectDesc) -> Size {
         let wide = Vec3::splat((e.spread * 0.6 + e.outward) * air + e.size[1] * grown);
         add(e.at, e.area + Vec3::splat(e.size[1]));
         add(e.at + way, e.area + wide);
-        // Was tropft und rieselt, braucht Luft unter sich. Was hochspringt, darf auf den Boden zurückfallen
         if e.gravity > 0.5 && e.vel.y + e.spread + e.outward < 0.5 {
             fall = fall.max((-way.y - e.at.y).min(1.5));
         }
@@ -44,17 +40,13 @@ pub fn size(d: &EffectDesc) -> Size {
     let low = -fall.max(0.0);
     let min = min.max(Vec3::new(f32::MIN, low, f32::MIN));
     let max = max.max(min);
-    // Weiter weg als `range` entsteht nichts
     let r = ((max - min).length() / 2.0).clamp(0.12, 6.0).min(d.range * 0.2);
     Size { mid: (min + max) / 2.0, r: r.max(0.05), low }
 }
-/// Halbmesser der Kugel, von der abfällt, was von Oberflächen kommt
 pub const THING: f32 = 0.5;
-/// Kommt etwas von der Oberfläche eines Dings? Dann braucht die Bühne eines
 fn on_a_thing(d: &EffectDesc) -> bool {
     d.emitter.iter().any(|e| e.shape == Shape::Surface)
 }
-/// Der Effekt, den das Studio zeigen soll. Was sich nicht lesen lässt, meldet später die Welt
 pub fn wanted(a: &Assets, w: &Want) -> Option<Arc<EffectDesc>> {
     let l = Library::load(a).ok().filter(|_| w.asset.kind == AssetKind::Effect)?;
     l.get(&w.asset.name).ok().cloned()
@@ -62,19 +54,16 @@ pub fn wanted(a: &Assets, w: &Want) -> Option<Arc<EffectDesc>> {
 pub fn needs_thing(a: &Assets, w: &Want) -> bool {
     wanted(a, w).is_some_and(|d| on_a_thing(&d))
 }
-/// Kann die Bühne, die schon steht, auch diese Fassung zeigen? Sonst fehlt ihr ein Modell oder die Kugel
 pub fn fits(stage: &Assets, w: &World, new: &EffectDesc) -> bool {
     let known = |m: &String| m.is_empty() || stage.models.contains_key(m);
     let thing = w.entities.iter().any(|e| e.effect.is_some() && !e.model.is_empty());
     new.emitter.iter().all(|e| known(&e.model)) && (thing || !on_a_thing(new))
 }
-/// Weg eines Teilchens, bis es blass wird, und wie weit es ein Tempo von 1 m/s dabei trägt
 fn flight(e: &EmitterDesc) -> (Vec3, f32) {
     let (t, drag) = (((e.life[0] + e.life[1]) * 0.5).min(4.0) * 0.8, e.drag.max(0.01));
     let air = (1.0 - (-drag * t).exp()) / drag;
     (e.vel * air - Vec3::Y * e.gravity * (t - air) / drag, air)
 }
-/// Nach so vielen Sekunden zeigt ein einzelnes Bild am meisten
 fn moment(d: &EffectDesc) -> f32 {
     let life = |e: &EmitterDesc| (e.life[0] + e.life[1]) * 0.5;
     let runs = |e: &&EmitterDesc| e.rate > 0.0 || e.per_metre > 0.0;
@@ -86,7 +75,6 @@ fn moment(d: &EffectDesc) -> f32 {
     let smoke = d.volume.iter().map(|v| v.delay + v.seconds * 0.35);
     first.chain(smoke).reduce(f32::max).unwrap_or(0.1).clamp(0.05, 1.2)
 }
-/// Nur eine Quelle, wenn jemand sie für sich sehen will
 pub fn alone(w: &mut World, want: &Want) -> Result<()> {
     let Some(k) = want.run.only.filter(|_| want.asset.kind == AssetKind::Effect) else { return Ok(()) };
     let d = w.effects.get(&want.asset.name)?.clone();
@@ -94,15 +82,12 @@ pub fn alone(w: &mut World, want: &Want) -> Result<()> {
     w.effects.put(&want.asset.name, EffectDesc { range: d.range, emitter: vec![e.clone()], ..Default::default() })
 }
 
-/// Zeit eines Effekts auf der Bühne
 #[derive(Default)]
 pub struct Pace {
     last: Option<Instant>,
-    /// So lange stößt schon nichts mehr
     idle: f32,
     age: f32,
     moment: f32,
-    /// Spuren entstehen nur, wo sich etwas bewegt: So weit fährt die Quelle hin und her, Meter
     path: f32,
 }
 impl Pace {
@@ -112,7 +97,6 @@ impl Pace {
         let path = if d.emitter.iter().any(|e| e.per_metre > 0.0) { 1.2 } else { 0.0 };
         Self { moment: moment(d), path, ..Default::default() }
     }
-    /// Ein Bild weiter. `fixed`: Nach so vielen Bildern soll der beste Augenblick da sein, sonst gilt die Uhr
     pub fn pass(&mut self, w: &mut World, want: &Want, fixed: Option<u32>) {
         let real = self.last.replace(Instant::now()).map_or(1.0 / 60.0, |t| t.elapsed().as_secs_f32().min(0.05));
         if want.asset.kind != AssetKind::Effect {
@@ -126,7 +110,6 @@ impl Pace {
             e.pos.x = (self.age * 1.6).sin() * self.path;
         }
         w.run_effects();
-        // Hier hört niemand zu
         w.audio.clear();
         if fixed.is_some() || dt == 0.0 || !w.fx.sources.is_empty() {
             return;

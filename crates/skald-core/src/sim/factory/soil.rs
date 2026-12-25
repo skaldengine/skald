@@ -1,4 +1,3 @@
-//! Der Boden einer Fabrik: Erz liegt offen da, bis es abgebaut ist, und wo etwas steht, wächst nichts.
 use crate::sim::paint::{Canvas, OVER, Paint, Rect, changes, cut, meets};
 use glam::Vec2;
 use skald_render::Plan;
@@ -10,22 +9,16 @@ use skald_sim::{
 };
 use std::{collections::HashMap, sync::Arc};
 
-/// Alle so viele Schritte nachsehen, ob irgendwo etwas zu Ende ging
 const EVERY: u32 = 40;
-/// Unter diesem Anteil von `max` ist nichts mehr zu sehen
 const BARE: f32 = 0.05;
 
-/// Schichten mit `look`
 #[derive(Default)]
 pub(in crate::sim) struct Veins {
-    /// Spalte der Zellen, Streifen mit dem Material, größter Wert
     layers: Vec<(usize, u32, f32)>,
-    /// Was beim letzten Mal in jeder Zelle zu sehen war, je Schicht hintereinander
     old: Vec<bool>,
     looked: u32,
 }
 impl Veins {
-    /// `looks`: Materialien in der Reihenfolge der Streifen, der erste Streifen ist leer
     pub fn new(s: &Sim, looks: &[String]) -> Self {
         let one = |l: &skald_sim::Layer| {
             let k = looks.iter().position(|n| *n == l.desc.look)?;
@@ -33,7 +26,6 @@ impl Veins {
         };
         Self { layers: s.layers.iter().filter_map(one).collect(), ..Self::default() }
     }
-    /// Zellen, die seit dem letzten Mal leer oder voll wurden, als ein Rechteck
     fn turned(&mut self, s: &Sim) -> Option<Rect> {
         let due = self.old.is_empty() || s.clock.tick.wrapping_sub(self.looked) >= EVERY;
         if self.layers.is_empty() || !due {
@@ -52,7 +44,6 @@ impl Veins {
         let all = new.map(|(k, _)| g.mid(k % g.cells())).fold((Vec2::MAX, Vec2::MIN), |a, p| (a.0.min(p), a.1.max(p)));
         (all.0.x <= all.1.x).then(|| (all.0 - pad, all.1 + pad))
     }
-    /// Was hier ohne jedes Teil zu sehen ist
     fn point(&self, s: &Sim, p: Vec2) -> u32 {
         let (g, t) = (s.stage.ground, &s.stage.tables[CELLS]);
         let q = ((p - g.from) / g.cell - 0.5).clamp(Vec2::ZERO, Vec2::new(g.w as f32 - 1.0, g.h as f32 - 1.0));
@@ -65,7 +56,6 @@ impl Veins {
             let row = |z: usize| v[z * g.w + x] * (1.0 - part.x) + v[z * g.w + x1] * part.x;
             let much = (row(z) * (1.0 - part.y) + row(z1) * part.y) / max.max(1e-6);
             if much > 0.0 {
-                // Am Rand eines Feldes nimmt es etwa ein Zehntel je Meter ab
                 let new = Plan::point(((BARE - much) * 10.0).max(-2.0), *strip);
                 if new & 4095 < best & 4095 {
                     best = new;
@@ -76,7 +66,6 @@ impl Veins {
     }
 }
 impl Paint {
-    /// Nachziehen, was gebaut wurde und was der Boden nicht mehr hergibt. Zurück kommen die neu gemalten Rechtecke
     pub(in crate::sim) fn fit_plant(&mut self, s: &Sim) -> Vec<Rect> {
         let Some(f) = &s.factory else { return vec![] };
         let mut open: Vec<Rect> = self.veins.turned(s).into_iter().collect();
@@ -101,7 +90,6 @@ impl Paint {
         if open.is_empty() {
             return open;
         }
-        // Eine lange Linie ist ein Rechteck, nicht hundert
         if open.len() > 8 {
             open = vec![open.iter().fold((Vec2::MAX, Vec2::MIN), |a, b| (a.0.min(b.0), a.1.max(b.1)))];
         }
@@ -116,7 +104,6 @@ impl Paint {
                 let (table, r) = ((k >> 28) as usize, (k & ((1 << 28) - 1)) as usize);
                 let (half, at) = (half(f, s, table, r), (y.1.0 + y.1.1) * 0.5);
                 c.each(cut(y.1, *area), |q, v| {
-                    // Unter einer Maschine auf Erz liegt weiter Erz, und darauf wächst ohnehin nichts
                     if *v >> 12 != 0 && Plan::distance(*v) < 0.4 {
                         return;
                     }

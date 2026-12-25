@@ -1,11 +1,8 @@
--- Arme und Waffe in der Ich-Ansicht: Lage, Zielen, Nachschwingen, Schritte, Rückstoß, Nachladen, bewegte Teile.
--- Alles kommt aus `[view]` der Waffe. Das Zeichnen vor dem Auge macht `e:view`.
 local arms = require("skald/arms")
 local H = {}
 H.__index = H
--- `fill`: Aufhellung über der linken Schulter, die nur Arme und Waffe trifft. Wo es dunkel ist, wird sie schwächer
 local M = { sway = 1, fill = 1, tone = { 1.0, 0.96, 0.90 } }
-local OWN = 8 -- Lichtkanal
+local OWN = 8
 
 local function vec(t) return if t then v3(table.unpack(t)) else v3() end
 
@@ -30,7 +27,6 @@ local function piece(h, model, on)
     table.insert(h.all, e)
     return e
 end
--- Waffe wechseln: die alten Teile weg, die neuen von unten herein
 function H:draw()
     local w = arms.now(self.s.arms)
     self:remove()
@@ -63,14 +59,12 @@ function H:shine(dt)
     self.lamp.pos = cam.pos + vector.cross(dir, UP) * -0.35 + UP * 0.40 - dir * 0.05
     self.lamp.power = M.fill * (0.12 + 0.88 * self.bright)
 end
--- Mündung und Auswurf dort, wo man sie sieht
 function H:muzzle() return self.gun:spot(vec(self.v.muzzle or self.w.hold.muzzle)) end
 function H:port()
     local p = self.w.hold.eject
     return if self.gun and p then self.gun:spot(vec(p)) else self.s:eye()
 end
 
--- Schlüsselbilder { t, pos, rot, left, … }: Werte zu einer Zeit, weich dazwischen. Was fehlt, ist 0
 local function sample(keys, t, what)
     local a, b
     for _, k in keys do
@@ -86,7 +80,6 @@ local function sample(keys, t, what)
     return va + (vb - va) * smooth((t - t0) / math.max(b.t - t0, 1e-3))
 end
 
--- Schuss oder Hieb
 function H:kick(w, ev)
     self.cycle = 0
     if w.kind == "blade" then
@@ -95,12 +88,10 @@ function H:kick(w, ev)
         return
     end
     local k, q = vec(self.v.kick), lerp(1, 0.55, self.s.arms.aim)
-    -- Anfangstempo einer Feder, die nach etwa 50 ms umkehrt
     self.backv += v3(rand(-0.3, 0.3) * k.x + k.x, k.y * 0.4, k.z) * (52 * q)
     self.tiltv += v3(k.y * 1500 * q, rand(-1, 1) * k.z * 260 * q, rand(-1, 1) * k.z * 520 * q)
 end
 function H:reload(secs) self.blow = nil end
--- Die Klinge hat etwas getroffen: Sie bleibt kurz stecken
 function H:struck(hit)
     if hit and self.blow then
         self.stick = 0.05
@@ -113,7 +104,6 @@ function H:place(pos, rot)
     self.gun:view({ pos = pos, rot = rot, fov = v.fov })
 end
 local function spring(x, v, stiff, soft, dt)
-    -- In kleinen Schritten, sonst schwingt eine harte Feder bei wenig Bildern auf
     local n = math.max(1, math.ceil(dt / 0.006))
     local h = dt / n
     for _ = 1, n do
@@ -123,7 +113,6 @@ local function spring(x, v, stiff, soft, dt)
     return x, v
 end
 
--- turned: um wie viele Grad der Blick in diesem Bild gedreht wurde
 function H:update(dt, turned)
     local s, w = self.s, arms.now(self.s.arms)
     if (w and w.name) ~= self.name then self:draw() end
@@ -132,12 +121,10 @@ function H:update(dt, turned)
     local a, v, k = s.arms, self.v, self.v.weight * M.sway
     local q = smooth(a.aim)
     local free = lerp(1, 0.14, q)
-    -- Dem Blick hinterher
     self.lag = damp(self.lag, v3(), 11, dt)
     self.lag += v3(clamp(turned[1], -9, 9), clamp(turned[2], -9, 9), 0) * 0.55
     local far = vector.magnitude(self.lag)
     if far > 7 then self.lag = self.lag * (7 / far) end
-    -- Gehen, Laufen, Springen, Hocken
     local pace = if s.e.grounded then s:tempo() else 0
     self.phase += pace * dt * math.pi / 0.85
     local go = clamp(pace / 4.5, 0, 1.3) * free
@@ -150,17 +137,14 @@ function H:update(dt, turned)
     self.duck = damp(self.duck, s.s.duck, 9, dt)
     local step = self.phase
     local breath = time.now * 1.5
-    -- Vor einer Wand wird die Waffe an den Körper genommen
     local h = world:ray(s:eye(), s:aim(), 0.75)
     self.near = damp(self.near, if h and w.kind ~= "blade" then 1 - clamp((h.dist - 0.25) / 0.5, 0, 1) else 0, 10, dt)
-    -- Rückstoß
     self.back, self.backv = spring(self.back, self.backv, 420, 34, dt)
     self.tilt, self.tiltv = spring(self.tilt, self.tiltv, 300, 26, dt)
     self.cycle += dt
 
     local pos = vec(v.pos) + (vec(v.aim) - vec(v.pos)) * q
     local rot = vec(v.rot) + (vec(v.aim_rot) - vec(v.rot)) * q
-    -- Zwischen Hüfte und Auge ein kleiner Bogen
     local arc = math.sin(q * math.pi)
     pos += v3(0, -0.012 * arc, 0.01 * arc)
     rot += v3(0, 0, 5 * arc)
@@ -183,12 +167,10 @@ function H:update(dt, turned)
     rot += v3(-14, 32, 10) * r
     pos += v3(0.0, -0.05, 0.10) * self.near
     rot += v3(34, 14, 8) * self.near * (1 - q * 0.5)
-    -- Ziehen
     local e = if w.equip > 0 then smooth(clamp(a.equip / w.equip, 0, 1)) else 0
     pos += v3(0.02, -0.26, 0.06) * e
     rot += v3(-38, 0, 14) * e
     local hand = v3()
-    -- Nachladen
     local keys, t = v.reload, nil
     if a.reload > 0 and a.whole > 0 then t = 1 - a.reload / a.whole end
     if t and #keys > 0 then
@@ -200,7 +182,6 @@ function H:update(dt, turned)
         pos += v3(-0.02, -0.09, 0.03) * d
         rot += v3(18, 12, -16) * d
     end
-    -- Hieb
     if self.blow then
         if (self.stick or 0) > 0 then
             self.stick -= dt
@@ -223,21 +204,18 @@ function H:update(dt, turned)
         self.left:view({ on = self.gun, pos = hand, rot = turn, fov = v.fov })
     end
 end
--- Bewegte Teile: Verschluss, Magazin, Trommel. Gibt zurück, wie weit ein Teil mit `hand` die linke Hand mitnimmt
 function H:mechanics(a, w, keys, t)
     local along = v3()
     for name, x in self.parts do
         local p = x.p
         local at, turn = vec(p.pos), vec(p.rot)
         if p.fire then
-            -- Zurück in einem Fünftel der Zeit, dann wieder vor
             local c = self.cycle / math.min(p.secs or 0.09, 60 / w.rate)
             local k = if c < 0.2 then c / 0.2 elseif c < 1 then 1 - (c - 0.2) / 0.8 else 0
             if p.lock and w.magazine > 0 and a.mags[a.at] <= 0 and not a.loaded then k = 1 end
             at += vec(p.fire) * k
         end
         if p.spin then
-            -- Trommel: ein Teilstück je Schuss
             local c = smooth(clamp(self.cycle / 0.12, 0, 1))
             turn += vec(p.spin) * (a.shots - 1 + c)
         end

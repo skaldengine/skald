@@ -1,37 +1,27 @@
-//! Wege über Kacheln: von oben gesehen zu jedem Nachbarn, von der Seite zu Fuß mit Fallen und Springen.
 use super::{Shape, TileMap};
 use glam::Vec2;
 use std::{cmp::Reverse, collections::BinaryHeap};
 
-/// Wie jemand vorankommt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Walk {
-    /// Von oben gesehen
     Free,
-    /// Von der Seite: so hoch und so weit springt er, in Kacheln
     Side { up: i32, far: i32 },
 }
-/// So viele Stellen werden höchstens angesehen
 const LIMIT: usize = 60_000;
 
-/// So viele Schritte Umweg ist ein Ding wert, das dasteht. Sperren darf es nicht: Zu dem, der in einer Tür steht, soll man
-/// noch finden
 const AROUND: f32 = 8.0;
 
 struct Board<'a> {
     maps: &'a [&'a TileMap],
     w: i32,
     h: i32,
-    /// Hier steht etwas
     taken: Vec<bool>,
 }
 impl Board<'_> {
-    /// Nachbarn von oben gesehen und was der Schritt kostet
     fn round(&self, x: i32, y: i32, mut put: impl FnMut((i32, i32), f32)) {
         let (n, count) = self.maps[0].grid.around(x, y, self.h);
         let shut = |i: usize| self.blocked(n[i % count].0, n[i % count].1);
         for i in (0..count).filter(|i| self.inside(n[*i].0, n[*i].1) && !shut(*i)) {
-            // Bei acht Nachbarn liegt jeder zweite über Eck: Dort muss auf beiden Seiten Platz sein
             let corner = count == 8 && i % 2 == 1;
             if !corner || !shut(i + 7) && !shut(i + 1) {
                 let more = if self.taken(n[i].0, n[i].1) { AROUND } else { 0.0 };
@@ -39,7 +29,6 @@ impl Board<'_> {
             }
         }
     }
-    /// So viele Meter kommt er für Kosten von 1 höchstens voran
     fn pace(&self) -> f32 {
         let m = self.maps[0];
         let (n, count) = m.grid.around(0, 0, self.h);
@@ -52,7 +41,6 @@ impl Board<'_> {
     fn taken(&self, x: i32, y: i32) -> bool {
         self.inside(x, y) && self.taken.get((y * self.w + x) as usize).is_some_and(|t| *t)
     }
-    /// Kacheln, deren Mitte so nah an einem dieser Rechtecke liegt, dass man dort nicht durchkommt
     fn lay(&mut self, things: &[(Vec2, Vec2)]) {
         let m = self.maps[0];
         let room = m.grid.cell.min_element() * 0.25;
@@ -70,7 +58,6 @@ impl Board<'_> {
     fn blocked(&self, x: i32, y: i32) -> bool {
         self.maps.iter().any(|m| matches!(m.solid(x, y), Some((s, false)) if s == Shape::Full))
     }
-    /// Kann hier jemand stehen? Auf Festem, auf einem durchlässigen Boden oder in einer Schräge
     fn stands(&self, x: i32, y: i32) -> bool {
         let slope = |y| self.maps.iter().any(|m| matches!(m.solid(x, y), Some((Shape::Slope(..), _))));
         !self.blocked(x, y) && (slope(y) || self.maps.iter().any(|m| m.solid(x, y - 1).is_some()))
@@ -78,7 +65,6 @@ impl Board<'_> {
     fn inside(&self, x: i32, y: i32) -> bool {
         x >= 0 && y >= 0 && x < self.w && y < self.h
     }
-    /// Ist der Bogen frei: hinauf, hinüber, hinunter?
     fn arc(&self, a: (i32, i32), b: (i32, i32), top: i32) -> bool {
         let dir = (b.0 - a.0).signum();
         let column = |x: i32, lo: i32, hi: i32| (lo..=hi).all(|y| !self.blocked(x, y));
@@ -95,7 +81,6 @@ impl Board<'_> {
             Walk::Free => self.round(x, y, put),
             Walk::Side { up, far } => {
                 for dx in [-1, 1] {
-                    // Gehen, auch eine Schräge hinauf und hinunter, und über die Kante fallen
                     for dy in [0, 1, -1] {
                         if self.inside(x + dx, y + dy)
                             && self.stands(x + dx, y + dy)
@@ -111,9 +96,7 @@ impl Board<'_> {
                         }
                     }
                 }
-                // Weiter, als die Karte reicht, sieht niemand nach
                 for dy in -3..=up.min(self.h - 1 - y) {
-                    // Höher heißt kürzer
                     let reach = far - dy.max(0) * far / (up * 2).max(1);
                     let across = -reach.min(x)..=reach.min(self.w - 1 - x);
                     for dx in across.filter(|d| d.abs() > 1 || (dy > 0 && *d != 0) || dy > 1) {
@@ -128,11 +111,8 @@ impl Board<'_> {
         }
     }
 }
-/// Weg von `from` nach `to` in Metern, Punkte auf der Unterkante (von der Seite) oder in der Mitte der Kacheln.
-/// `things`: Ecken dessen, was dasteht. Von oben gesehen führt der Weg darum herum, wenn es geht
 pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2, things: &[(Vec2, Vec2)]) -> Option<Vec<Vec2>> {
     let m = maps.first()?;
-    // Von der Seite gibt es nur Quadrate und Rechtecke
     let walk = if m.grid.is_square() { walk } else { Walk::Free };
     let mut b = Board { maps, w: m.w as i32, h: m.h as i32, taken: vec![] };
     if walk == Walk::Free {
@@ -141,7 +121,6 @@ pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2, things: &[(Vec2,
     let up = if walk == Walk::Free { 0.0 } else { 0.1 };
     let (mut a, mut z) = (m.find(from + Vec2::Y * up), m.find(to + Vec2::Y * up));
     if let Walk::Side { .. } = walk {
-        // Wer gerade springt, zählt dort, wo er landet
         for p in [&mut a, &mut z] {
             while p.1 > 0 && !b.stands(p.0, p.1) {
                 p.1 -= 1;
@@ -198,7 +177,6 @@ pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2, things: &[(Vec2,
     }
     Some(out)
 }
-/// Punkte weglassen, an denen man gerade vorbeigehen kann
 fn straighten(b: &Board, m: &TileMap, p: &mut Vec<Vec2>) {
     let least = m.grid.cell.min_element();
     let free = |a: Vec2, c: Vec2| {
@@ -246,7 +224,6 @@ mod tests {
     #[test]
     fn around_a_wall_on_every_grid() {
         for grid in ["square", "iso", "stagger", "hex", "hex_flat"] {
-            // Über der Mauer zwei Reihen: Bei `stagger` berühren sich die Rauten einer Reihe nur mit den Spitzen
             let m = on(grid, "......\n......\n.####.\n......\n......");
             let (a, b) = (m.middle(3, 3), m.middle(3, 1));
             let p = way(&[&m], Walk::Free, a, b, &[]).unwrap_or_else(|| panic!("{grid}"));
@@ -267,15 +244,12 @@ mod tests {
         for s in p.windows(2) {
             assert!((0..=20).all(|i| m.find(s[0].lerp(s[1], i as f32 / 20.0)) != (2, 1)), "{p:?}");
         }
-        // Zur Laterne selbst findet man
         assert_eq!(*go(Vec2::new(2.5, 1.5)).last().unwrap(), Vec2::new(2.5, 1.5));
     }
     #[test]
     fn nobody_slips_past_the_tip_of_a_rhombus() {
-        // Unter der oberen Reihe liegt überall Mauer: Zur Seite ginge es nur durch die Spitzen
         let m = on("stagger", "......\n.####.\n......\n......");
         assert!(way(&[&m], Walk::Free, m.middle(3, 3), m.middle(3, 1), &[]).is_none());
-        // Ganz außen endet sie, dort kommt man hinunter
         assert!(way(&[&m], Walk::Free, m.middle(5, 3), m.middle(3, 1), &[]).is_some());
     }
     #[test]
@@ -286,11 +260,9 @@ mod tests {
         assert!(p.iter().all(|p| p.y == 1.0) && p.last().unwrap().x == 7.5, "{p:?}");
         let m = map("..............\n..............\n##.........###");
         assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(12.5, 1.0), &[]).is_none());
-        // Hinauf auf eine Plattform und wieder hinunter
         let m = map("........\n........\n..##....\n........\n########");
         assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0), &[]).is_some());
         assert!(way(&[&m], side, Vec2::new(2.5, 3.0), Vec2::new(7.5, 1.0), &[]).is_some());
-        // Wer beliebig weit springt, braucht dafür nicht beliebig lange
         let side = Walk::Side { up: 10_000, far: 10_000 };
         assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0), &[]).is_some());
     }

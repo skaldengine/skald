@@ -1,4 +1,3 @@
-//! 2D-Szenen im Editor: Leinwand, Ebenen, Karten, Wasser und Gelenke folgen dem Text, ohne dass die Welt neu entsteht.
 use super::{super::World, follow::Follow, plan::hash};
 use crate::{
     flat::{Eye2, Guest, Placed},
@@ -10,15 +9,11 @@ use crate::{
 use anyhow::{Error, Result};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-/// Eine Karte, wie sie zuletzt gelegt wurde
 struct Map {
-    /// Inhalt ihrer Beschreibung, 0: Sie passte nicht
     key: u64,
-    /// Aus Tiled werden mehrere
     count: usize,
     guests: Vec<Guest>,
 }
-/// Was die Welt gerade zeigt
 #[derive(Default)]
 pub(super) struct Flat {
     canvas: u64,
@@ -26,16 +21,12 @@ pub(super) struct Flat {
     water: u64,
     joints: u64,
     all_maps: u64,
-    /// Leer, bis sich zum ersten Mal eine ändert
     maps: Vec<Map>,
-    /// Kacheln, ihre Größe oder Ebenen sind andere: Alle Karten neu legen
     again: bool,
-    /// Dinge aus den Karten, und woraus sie entstanden
     guests: Vec<u32>,
     from: u64,
 }
 impl Flat {
-    /// `own`: alles, was nicht aus einer Karte kommt
     pub fn adopt(w: &World, own: &HashSet<u32>) -> Self {
         let Some(d) = &w.scene.flat else { return Self::default() };
         Self {
@@ -49,13 +40,11 @@ impl Flat {
         }
     }
 }
-/// Inhalt aller Karten und der Prefabs, die in ihnen stehen
 fn maps(s: &SceneDesc, all: &[MapDesc]) -> u64 {
     let names = all.iter().flat_map(|m| m.things.values());
     hash(&(all, names.map(|n| s.prefabs.get(n)).collect::<Vec<_>>()))
 }
 impl World {
-    /// Diese Dateien aus `tiles/` haben einen neuen Text. Das nächste [`World::adapt`] legt die Karten damit neu
     pub fn retile(&mut self, f: &mut Follow, files: &BTreeSet<String>) -> Result<()> {
         if files.is_empty() {
             return Ok(());
@@ -64,7 +53,6 @@ impl World {
         f.flat.again |= new;
         done
     }
-    /// Vor den Dingen: Bilder nennen Ebenen
     pub(super) fn follow_canvas(&mut self, f: &mut Flat) {
         let (Some(d), Some(p)) = (&self.scene.flat, &mut self.flat) else { return };
         let canvas = hash(&d.canvas);
@@ -93,7 +81,6 @@ impl World {
             p.pools = d.pools.iter().map(Pool::new).collect();
         }
     }
-    /// Nach den Dingen, `self.scene` ist die neue: Gelenke brauchen ihre Körper
     pub(super) fn follow_maps(&mut self, f: &mut Flat, bad: &mut Option<Error>) {
         let Some(d) = self.scene.flat.clone().filter(|_| self.flat.is_some()) else { return };
         let maps = maps(&self.scene, &d.maps);
@@ -104,7 +91,6 @@ impl World {
         self.follow_guests(f, bad);
         let joints = hash(&d.joints);
         let Some(p) = &mut self.flat else { return };
-        // Mit einem Körper, der neu entstand, sind auch seine Gelenke weg
         if joints != f.joints || p.space.joined() != d.joints.len() {
             f.joints = joints;
             p.desc.joints = d.joints.clone();
@@ -116,7 +102,6 @@ impl World {
             }
         }
     }
-    /// Nur was anders ist, wird neu gelesen
     fn lay_again(&mut self, f: &mut Flat, new: &[MapDesc], bad: &mut Option<Error>) {
         let Some(p) = &mut self.flat else { return };
         p.desc.maps = new.to_vec();
@@ -144,9 +129,7 @@ impl World {
         p.stage.forget();
         p.renew();
     }
-    /// Münzen und anderes, was als Zeichen in einer Karte steht
     fn follow_guests(&mut self, f: &mut Flat, bad: &mut Option<Error>) {
-        // Solange keine Karte neu gelegt wurde, stehen die vom Anfang da
         if f.maps.is_empty() && !f.guests.is_empty() && self.scene.flat.as_ref().is_some_and(|d| !d.maps.is_empty()) {
             return;
         }

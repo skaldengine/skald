@@ -49,7 +49,6 @@ material = { set = "gravel" }
 pub(crate) fn valley() -> Land {
     make(VALLEY, None)
 }
-/// Ein Fach im Speicher
 #[derive(Default)]
 pub(crate) struct Shelf(std::sync::Mutex<std::collections::HashMap<String, Vec<u8>>>);
 impl Keep for Shelf {
@@ -69,7 +68,6 @@ fn make(t: &str, keep: Option<&dyn Keep>) -> Land {
 fn a_whole_valley() {
     let l = valley();
     let brook = &l.line("brook").unwrap().way;
-    // Wasser fließt nie bergauf, und sein Bett liegt darunter
     let run: Vec<_> = brook.points().collect();
     assert!(run.windows(2).all(|w| w[1].pos.y <= w[0].pos.y + 1e-3));
     for s in run.iter().step_by(20) {
@@ -80,7 +78,6 @@ fn a_whole_valley() {
     assert!(lake.deepest > 3.0 && lake.area > 2000.0, "{lake:?}");
     let mid = (lake.lo + lake.hi) * 0.5;
     assert_eq!(l.water(mid), Some(lake.level));
-    // Auf der Straße steht man auf der Straße, und sie ist nirgends zu steil
     let road = l.line("road").unwrap();
     for s in road.way.points().step_by(40) {
         assert!(s.grade.abs() < 0.13, "{}", s.grade);
@@ -103,7 +100,6 @@ fn the_edge_is_continuous_and_the_horizon_is_there() {
         let z = k as f32 * 20.0 - 400.0;
         let row: Vec<f32> = [508.0, 510.0, 511.0, 511.9, 512.1, 513.0, 514.0, 516.0].map(|x| far(x, z)).into();
         println!("{z} {row:.2?} {:?}", l.line("brook").unwrap().way.nearest(Vec2::new(512.0, z)));
-        // Nicht steiler als innen ein paar Meter weiter
         let step = (row[3] - row[4]).abs();
         assert!(step < 0.5 + (row[2] - row[3]).abs().max((row[4] - row[5]).abs()), "{z} {row:?}");
     }
@@ -126,7 +122,6 @@ fn a_stored_land_is_the_same() {
 }
 #[test]
 fn a_stored_land_is_the_same_outside_too() {
-    // Die Ebene liegt so hoch wie der Boden vor dem See, und zu den Hügeln gab es den Fluss noch nicht
     let text = r#"
 size = 512
 base = 40
@@ -160,7 +155,6 @@ to = [230, -180]
 }
 #[test]
 fn a_brook_ends_in_the_river_it_meets() {
-    // Quer über den Bach hinweg, falls ihn niemand aufhält
     let river = |name: &str, from: &str, to: &str, width: &str| {
         format!("[[layer]]\nkind = \"river\"\nname = \"{name}\"\nfrom = {from}\nto = {to}\nwidth = {width}\n")
     };
@@ -179,7 +173,6 @@ fn a_brook_ends_in_the_river_it_meets() {
 fn a_lake_on_a_slope_has_banks() {
     let lake = "[[layer]]\nkind = \"lake\"\nname = \"tarn\"\nat = [0, 0]\nradius = 70\ndepth = 8\n";
     let stones = "[[layer]]\nkind = \"rough\"\nheight = 3\nsize = 30\n";
-    // Ein Hang mit einem halben Meter auf den Meter
     let slope = "[[layer]]\nkind = \"tilt\"\nangle = 180\nheight = 500\n";
     let l = make(&format!("size = 1024\nbase = 40\n{slope}{lake}{stones}"), None);
     let level = l.lakes[0].level;
@@ -190,7 +183,6 @@ fn a_lake_on_a_slope_has_banks() {
             let (a, b) = (dir * m as f32, dir * (m + 1) as f32);
             let (y, up) = (l.height(a, 1.0, Use::Walk), l.height(b, 1.0, Use::Walk));
             assert!((up - y).abs() < 1.9, "a wall at {a}: {y} {up}");
-            // Bergab, hinter dem Damm, darf der Boden wieder tiefer liegen
             let far = l.shore.as_ref().unwrap().linear(a) > 5.0;
             assert!(far || l.water(a).is_some() || y > level - 0.35, "dry ground below the water at {a}: {y} {level}");
         }
@@ -201,7 +193,6 @@ fn rain_falls_beyond_the_edge_too() {
     let l = valley();
     let f = l.far.as_ref().expect("the valley has erosion");
     assert!(f.covers(Vec2::splat(l.desc.size * 0.5 + l.desc.horizon)));
-    // Der Regen macht aus Nadeln Berge
     let steep = (0..f.v.len()).filter(|i| f.slope(f.place(i % f.n, i / f.n)).length() > 1.2).count();
     assert!((steep as f32) < f.v.len() as f32 * 0.02, "{steep} of {}", f.v.len());
 }

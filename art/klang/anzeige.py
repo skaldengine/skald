@@ -1,5 +1,3 @@
-"""Klänge der Oberfläche: Auswahl, Heilen, Auftrag, Herzschlag, Name des Gegners"""
-
 import numpy as np
 
 from .instrumente import drum, horn

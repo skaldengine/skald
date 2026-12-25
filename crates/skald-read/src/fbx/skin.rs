@@ -1,9 +1,7 @@
-//! Haut: Knochen mit ihrer Grundhaltung und die Gewichte der Ecken.
 use super::{Build, name};
 use serde_json::{Value, json};
 use ufbx::{Matrix, Mesh, SkinDeformer};
 
-/// Gewichte je Ecke, in Gruppen zu vier
 const MOST: usize = 8;
 
 fn columns(m: &Matrix) -> [f32; 16] {
@@ -26,7 +24,6 @@ impl Build<'_> {
         let bind = self.doc.add_floats(16, &bind);
         Some(self.doc.add("skins", json!({"joints": joints, "inverseBindMatrices": bind})))
     }
-    /// Gewichte zu den Ecken eines Teils. Das Erste in jedem Schlüssel ist der Punkt
     pub fn weights<const N: usize>(&mut self, m: &Mesh, keys: &[[u32; N]], to: &mut Value) {
         let Some(s) = deformer(m) else { return };
         let sets = s.max_weights_per_vertex.clamp(1, MOST).div_ceil(4);
@@ -34,13 +31,11 @@ impl Build<'_> {
             let (mut joints, mut weights) = (Vec::with_capacity(keys.len() * 4), Vec::with_capacity(keys.len() * 4));
             for k in keys {
                 let v = s.vertices.get(k[0] as usize);
-                // Sortiert nach Gewicht, das größte zuerst
                 let own = v.and_then(|v| s.weights.get(v.weight_begin as usize..)).unwrap_or_default();
                 let own = &own[..own.len().min(v.map_or(0, |v| v.num_weights as usize))];
                 for i in set * 4..set * 4 + 4 {
                     let w = own.get(i).filter(|w| (w.cluster_index as usize) < s.clusters.count);
                     joints.push(w.map_or(0, |w| w.cluster_index));
-                    // Ein Punkt ohne Gewicht geht mit dem ersten Knochen, statt stehen zu bleiben
                     weights.push(w.map_or(if own.is_empty() && i == 0 { 1.0 } else { 0.0 }, |w| w.weight as f32));
                 }
             }

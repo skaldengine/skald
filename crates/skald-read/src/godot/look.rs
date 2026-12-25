@@ -1,5 +1,3 @@
-//! Materialien aus Godot als die von glTF. Beide meinen fast dasselbe, nur stehen Rauheit und Metall in Godot meistens
-//! in eigenen Bildern, und jedes Bild darf seinen Kanal wählen.
 use super::{
     Project,
     file::{File, Of},
@@ -9,7 +7,6 @@ use crate::{gltf::Channel, project::linear};
 use serde_json::{Value as Json, json};
 use std::rc::Rc;
 
-/// Was unter dem Material steht, mit den Vorgaben von Godot
 struct Keys<'a>(&'a Part);
 impl Keys<'_> {
     fn number(&self, names: &[&str], or: f32) -> f32 {
@@ -18,7 +15,6 @@ impl Keys<'_> {
     fn on(&self, names: &[&str]) -> bool {
         names.iter().any(|n| self.0.body.get(*n) == Some(&Value::Flag(true)))
     }
-    /// Farbe als Lichtmenge, mit Deckkraft
     fn color(&self, name: &str, or: [f32; 4]) -> [f32; 4] {
         let [r, g, b, a] = self.0.body.get(name).and_then(Value::numbers).unwrap_or(or);
         [linear(r), linear(g), linear(b), a.clamp(0.0, 1.0)]
@@ -26,7 +22,6 @@ impl Keys<'_> {
 }
 
 impl Project {
-    /// Nummer des Materials hinter einem Verweis
     pub fn look(&mut self, f: &Rc<File>, v: &Value) -> Option<usize> {
         let Of { file, part, key } = self.of(f, v)?;
         if let Some(i) = self.looks.get(&key) {
@@ -67,14 +62,12 @@ impl Project {
         if let Some(t) = self.picture(f, p, "albedo_texture") {
             pbr["baseColorTexture"] = link(self.whole(t));
         }
-        // 4 heißt grau: In so einem Bild sind Rot, Grün und Blau gleich, die Deckkraft wäre überall voll
         let channel = |n: &str| Some(k.number(&[n], 0.0) as usize).filter(|c| *c < 4).unwrap_or(0);
         let one = |image: Option<usize>, from: usize| Some(Channel { image: image?, from, by: 1.0, flip: false });
         if kind == "ORMMaterial3D" {
             if let Some(t) = self.picture(f, p, "orm_texture") {
                 let t = self.whole(t);
                 (pbr["metallicRoughnessTexture"], m["occlusionTexture"]) = (link(t), link(t));
-                // Die Zahlen daneben gelten bei dieser Art nicht
                 (pbr["roughnessFactor"], pbr["metallicFactor"]) = (json!(1.0), json!(1.0));
             }
         } else {
@@ -102,7 +95,6 @@ impl Project {
             m["emissiveFactor"] = json!([r, g, b]);
             if let Some(t) = self.picture(f, p, "emission_texture") {
                 m["emissiveTexture"] = link(self.whole(t));
-                // Godot zählt Farbe und Bild zusammen, glTF nimmt sie mal. Meistens ist die Farbe dann schwarz
                 if r.max(g).max(b) < 1e-3 {
                     m["emissiveFactor"] = json!([1.0, 1.0, 1.0]);
                 }
@@ -110,7 +102,6 @@ impl Project {
             let power = k.number(&["emission_energy_multiplier", "emission_energy"], 1.0);
             m["extensions"]["KHR_materials_emissive_strength"] = json!({"emissiveStrength": power});
         }
-        // Aus, gemischt, ab einem Wert, gestreut, gemischt mit Tiefe
         let clear = k.number(&["transparency"], 0.0) as i32;
         if matches!(clear, 2 | 3) || k.on(&["params_use_alpha_scissor"]) {
             m["alphaMode"] = json!("MASK");
@@ -130,11 +121,9 @@ impl Project {
         }
         m
     }
-    /// Ein Bild ganz, wie es ist, als Textur
     fn whole(&mut self, image: usize) -> usize {
         self.stage.texture(image)
     }
-    /// Nummer des Bilds, das unter `key` steht
     fn picture(&mut self, f: &Rc<File>, p: &Part, key: &str) -> Option<usize> {
         let (outside, id) = p.body.get(key)?.link()?;
         if !outside {

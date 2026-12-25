@@ -1,5 +1,3 @@
-"""Gurte und Beschläge"""
-
 import numpy as np
 
 from figure import part, plate, solid
@@ -31,7 +29,6 @@ def gurte():
                     0.0026,
                 ),
             )
-        # Taschen
         for c, h, r in (
             ((0.158, 0.955, 0.045), (0.036, 0.046, 0.024), 82),
             ((-0.150, 0.945, 0.070), (0.030, 0.040, 0.022), -66),
@@ -80,7 +77,6 @@ def beschlag():
                 box(L, (0, 0, 0), (0.027, 0.017, 0.005), 0.005), -box(L, (0, 0, 0), (0.0195, 0.010, 0.02), 0.003), 0.002
             ),
         )
-        # Schließe des Umhangs: zwei Scheiben mit Wirbel
         for s in (-1, 1):
             e = p - V(s * 0.088, 1.432, -0.088)
             E = loc(e, (0, 0, 0), look(V(s * 0.45, 0.25, -0.9)))

@@ -1,4 +1,3 @@
-//! Die Pipelines ferner Bäume. Gebaut werden sie erst, wenn eine Szene welche hat.
 use crate::frame::pipes::solid;
 use anyhow::Result;
 use skald_gpu::{Pipe, PipeDesc, Pipelines, vk};
@@ -19,7 +18,6 @@ impl Pipes {
             resolve: pl.later(PipeDesc::compute(file, "resolve_portrait")),
         }
     }
-    /// Gleich kommen ferne Bäume ins Bild
     pub fn want(&self, pl: &mut Pipelines) -> Result<()> {
         pl.wake([self.bake, self.draw, self.resolve].into_iter())
     }

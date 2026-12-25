@@ -1,11 +1,9 @@
-//! Abzüge eines Knotens (EXT_mesh_gpu_instancing): dasselbe Netz an vielen Stellen.
 use super::{Doc, index};
 use anyhow::{Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
 
 impl Doc {
-    /// Lagen der Abzüge, vom Knoten aus gesehen. `None`: das Netz steht einmal da, am Knoten selbst
     pub fn instances(&self, node: usize) -> Result<Option<Vec<Mat4>>> {
         let a = &self.at("nodes", node)?["extensions"]["EXT_mesh_gpu_instancing"]["attributes"];
         let moved = self.instance_field::<3>(a, "TRANSLATION")?;

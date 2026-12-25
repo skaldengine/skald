@@ -1,11 +1,6 @@
-//! Von den Meldungen des Übersetzers zu den Zeilen, die sie meinen. Es gibt drei Schreibweisen: `rock.slang(12): error
-//! 30015: …` von älteren, `--> rock.slang:12:5` unter der Meldung von neueren, und `rock.slang: line 12: …` von der Engine.
-
-/// Alles, was `texts` über diese Datei sagt, nach Zeilen sortiert und jede Stelle nur einmal
 pub fn marks<'a>(file: &str, texts: impl Iterator<Item = &'a str>) -> Vec<(u32, String)> {
     let mut out: Vec<(u32, String)> = vec![];
     for t in texts {
-        // Steht die Stelle unter der Meldung, ist es diese
         let mut said = "";
         for l in t.lines() {
             let l = l.trim();
@@ -17,7 +12,6 @@ pub fn marks<'a>(file: &str, texts: impl Iterator<Item = &'a str>) -> Vec<(u32, 
             };
             let below = l.starts_with("-->");
             let text = if below { std::mem::take(&mut said) } else { rest };
-            // Hinweise auf andere Stellen sind selbst keine Fehler
             if text.is_empty() || !below && (rest.starts_with("note") || rest.starts_with("warning")) {
                 continue;
             }
@@ -30,7 +24,6 @@ pub fn marks<'a>(file: &str, texts: impl Iterator<Item = &'a str>) -> Vec<(u32, 
     out.sort_by_key(|m| m.0);
     out
 }
-/// Eine Zeile für alles, was keine Stelle nennt
 pub fn first(t: &str) -> &str {
     let mut all = t.lines().map(str::trim).filter(|l| !l.is_empty());
     let plain_line = all.clone().find(|l| grave(l));
@@ -39,10 +32,8 @@ pub fn first(t: &str) -> &str {
 fn grave(l: &str) -> bool {
     l.starts_with("error") || l.starts_with("fatal error") || l.starts_with("internal error")
 }
-/// Zeile in dieser Datei, und was dahinter steht
 fn place<'a>(l: &'a str, file: &str) -> Option<(u32, &'a str)> {
     let at = l.match_indices(file).map(|m| m.0).find(|i| {
-        // `frost.slang` steckt auch in `permafrost.slang`
         let before = l[..*i].chars().next_back();
         before.is_none_or(|c| ['/', '\\', ' ', '\'', '"'].contains(&c))
     })?;
@@ -55,11 +46,9 @@ fn place<'a>(l: &'a str, file: &str) -> Option<(u32, &'a str)> {
         t if t.starts_with(' ') => number(t.trim_start().strip_prefix("line ")?)?,
         t => number(t)?,
     };
-    // Dahinter kommt noch die Spalte, eine Klammer und ein Doppelpunkt
     let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit() || [',', '-', ')', ':', ' '].contains(&c));
     Some((n.max(1), rest))
 }
-/// Ohne `error 30015:` und `error[E30015]:` davor
 fn plain(t: &str) -> &str {
     let known = t.trim_start_matches("fatal ").trim_start_matches("internal ").strip_prefix("error");
     let Some(rest) = known else { return t };

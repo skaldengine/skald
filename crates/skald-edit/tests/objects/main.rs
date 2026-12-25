@@ -1,14 +1,13 @@
-#[path = "../hilfe/mod.rs"]
-mod hilfe;
 mod merge;
 mod order;
 mod prefabs;
 mod rest;
+#[path = "../support/mod.rs"]
+mod support;
 mod trips;
 mod values;
 mod view;
 
-use hilfe::Place;
 use serde_json::{Value, json};
 use skald_core::{
     scene::object::{Owner, read},
@@ -16,6 +15,7 @@ use skald_core::{
 };
 use skald_edit::{Project, actions::Answer};
 use std::{collections::BTreeMap, path::PathBuf};
+use support::Place;
 
 pub const DRIVER: &str = include_str!("../../../skald-scene/tests/objects/game/scripts/components/driver.luau");
 

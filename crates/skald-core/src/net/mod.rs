@@ -1,7 +1,3 @@
-//! Zusammen spielen: verbindet `skald-net` mit der Welt. Ohne `net.toml` gibt es nichts davon.
-//!
-//! Ein Bild: Post lesen und Figuren bewegen (`before`), dann das Skript und der Schritt der Welt wie immer, danach der
-//! Stand für alle (`after`). Skripte ruft `script/net.rs` auf, hier entsteht nur die Liste, was zu melden ist.
 mod address;
 mod alone;
 mod cells;
@@ -60,7 +56,6 @@ pub enum Role {
     Alone,
     Serve(Box<Serve>),
     Follow(Box<Follow>),
-    /// Alle rechnen alles, auch wer allein ist
     Roll(Box<Round>),
 }
 impl Role {
@@ -74,72 +69,50 @@ impl Role {
         if let Role::Roll(r) = self { Some(r) } else { None }
     }
 }
-/// Der Server ging, seine Dinge brauchen einen neuen Herrn
 struct Orphan {
-    /// Seine Beschreibungen
     kinds: Vec<Option<EntityDesc>>,
-    /// Hier geht es für alle weiter, nicht nur für den Spieler an diesem Rechner
     heir: bool,
 }
-/// Woher die Zeit der Leitung kommt
 enum Watch {
     Real(Instant),
-    /// Eine gerechnete Leitung stellt sie selbst
     Set,
 }
 pub struct Net {
     pub rules: Arc<Rules>,
-    /// Ordner des Spiels. An seinem Namen erkennen sich gleiche Spiele
     pub dir: PathBuf,
     pub game: String,
     pub version: u64,
     pub scene: String,
     pub stage: Stage,
     pub players: Vec<Option<Player>>,
-    /// In diesem Bild gegangen, für die Skripte noch zu sehen
     pub parted: Vec<(usize, Player)>,
-    /// Platz des Spielers an diesem Bildschirm
     pub me: Option<usize>,
-    /// Womit er spielt, und wer noch vor diesem Bildschirm sitzt
     pub mates: Mates,
     pub role: Role,
-    /// Warum die letzte Verbindung endete
     pub(super) ended: Option<String>,
     pub deeds: Vec<Deed>,
-    /// Mikrosekunden
     pub now: Time,
     watch: Watch,
     todo: VecDeque<walk::Todo>,
     hush: Option<walk::Hush>,
-    /// Dinge der Szene, die der Server entfernt hat, und die davon, deren Zone hier noch fehlt
     lost: Vec<u32>,
     dead: HashSet<u32>,
     orphan: Option<Orphan>,
-    /// Das Skript hat ein `net.move`
     pub moves: bool,
-    /// Läuft gerade `net.move` für diese Figur?
     pub moving: Option<u32>,
     pub lobby: Lobby,
-    /// Plätze, die nach einem Absturz noch auf dieses Programm warten
     memory: Memory,
-    /// Das Skript will zusammen spielen, oder es gibt eine Verbindung. Sonst geschieht hier in keinem Bild etwas
     pub awake: bool,
-    /// Der Spieler hier will reden, wer jemanden hört, und was gerade gesagt wurde
     pub talks: bool,
     pub speak_to: To,
     pieces: Vec<voice::Piece>,
-    /// Ein Schritt, den es schon gab, wird noch einmal gerechnet
     pub replaying: bool,
-    /// Die Welt bleibt, auch wenn dieses Programm endet
     pub lasting: Option<Box<Lasting>>,
-    /// Fassung der Spielstände und des Spiels
     edition: (u32, String),
-    /// Der Server soll aufhören, und ob ein Befehl das verlangen darf
     pub halt: Option<Halt>,
     pub can_halt: bool,
 }
 impl Net {
-    /// Für eine Welt, deren Skript noch nicht lief. Der Spieler hier ist allein auf seinem eigenen Server
     pub fn new(rules: Arc<Rules>, dir: &Path, w: &mut World) -> Self {
         let mut n = Self {
             stage: Stage::new(&rules, w, true),
@@ -177,7 +150,6 @@ impl Net {
             rules,
         };
         if n.rules.roll() {
-            // Der Spieler hier kommt mit seiner ersten Eingabe, wie jeder andere auch
             n.role = Role::Roll(Box::new(Round::new(n.players.len(), n.rules.desc.window)));
             n.enter_round(w);
         } else {
@@ -185,7 +157,6 @@ impl Net {
         }
         n
     }
-    /// Entscheidet dieses Programm?
     pub fn leads(&self) -> bool {
         !matches!(&self.role, Role::Follow(f) if f.here.is_some())
     }
@@ -197,18 +168,15 @@ impl Net {
             Role::Roll(r) => r.online(),
         }
     }
-    /// Zeit einer gerechneten Leitung
     pub fn set_time(&mut self, now: Time) {
         (self.watch, self.now) = (Watch::Set, now);
     }
-    /// Die nächste Szene steht, ihr Skript beginnt gleich
     pub fn enter(&mut self, w: &mut World) {
         self.keep_all(w);
         if self.rules.roll() {
             return self.enter_round(w);
         }
         self.scene = w.scene_name.clone();
-        // Reden zu wollen gilt für das Skript, das es sagte
         (self.talks, self.moves) = (false, false);
         self.arrive();
         let lead = self.leads();
@@ -219,14 +187,12 @@ impl Net {
         self.dead.clear();
         self.players.iter_mut().flatten().for_each(|p| (p.figure, p.watching) = (None, None));
         if lead {
-            // Wer schon da war, braucht auch hier eine Figur
             let here = self.seats().filter(|(k, p)| self.is_local(*k) || p.bot).map(|p| Deed::Join(p.0));
             self.deeds = here.collect();
         }
         match &mut self.role {
             Role::Serve(s) => {
                 s.fresh();
-                // Bis ihre Szene steht, sind Gäste nicht da
                 let here = self.locals();
                 let guests = self.players.iter_mut().enumerate().filter(|(k, _)| here.iter().all(|l| l.0 != *k));
                 guests.filter_map(|p| p.1.as_mut()).filter(|p| !p.bot).for_each(|p| p.here = false);
@@ -247,14 +213,12 @@ impl Net {
             self.now = t.elapsed().as_micros() as u64 + 1_000_000;
         }
     }
-    /// Wo auf dem Server die Figuren der Spieler stehen
     fn guests(&self, w: &World) -> Vec<glam::Vec3> {
         if !matches!(self.role, Role::Serve(_)) {
             return vec![];
         }
         self.players.iter().flatten().filter_map(|p| w.get(p.figure?)).map(|e| e.pos).collect()
     }
-    /// Beginn eines Bildes, nach `World::begin`
     pub fn before(&mut self, w: &mut World) {
         self.clock();
         w.blind = self.me.is_none() && self.mates.list.is_empty() && matches!(self.role, Role::Serve(_));
@@ -276,7 +240,6 @@ impl Net {
         self.inherit(w);
         self.plan(w);
     }
-    /// Ende eines Bildes
     pub fn after(&mut self, w: &mut World) {
         if self.leads() {
             self.stage.adopt(w);

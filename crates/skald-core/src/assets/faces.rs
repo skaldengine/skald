@@ -1,5 +1,3 @@
-//! Grobe Dreiecke der Modelle, für Bewuchs und als Hindernis. Alle Welten eines Programms teilen sie sich, und sobald
-//! keine sie mehr braucht, geht ihr Speicher zurück.
 use super::{Assets, cooker::stamp};
 use crate::phys::solid_mesh;
 use anyhow::{Context, Result};
@@ -10,12 +8,10 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
 };
 
-/// Dreiecke der Oberfläche eines Modells
 pub type Surface = Arc<Vec<[Vec3; 3]>>;
 
 #[derive(Default)]
 struct Kept {
-    /// Stand der Datei
     key: String,
     surface: Weak<Vec<[Vec3; 3]>>,
     solid: Weak<TriMesh>,
@@ -26,7 +22,6 @@ impl Faces {
     fn all(&self) -> MutexGuard<'_, HashMap<String, Kept>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    /// Was von diesem Stand der Datei noch da ist
     fn find(&self, name: &str, key: &str) -> (Option<Surface>, Option<Arc<TriMesh>>) {
         let all = self.all();
         let k = all.get(name).filter(|k| k.key == key);
@@ -40,12 +35,10 @@ impl Faces {
         }
         f(k);
     }
-    /// Zahl und Bytes dessen, was gerade jemand hält
     pub fn held(&self) -> (usize, u64) {
         let all = self.all();
         let size = |k: &Kept| {
             let surface = k.surface.upgrade().map_or(0, |s| s.len() * size_of::<[Vec3; 3]>());
-            // Je Dreieck drei Nummern, ein Knoten im Suchbaum und seine Verweise
             let solid = k.solid.upgrade().map_or(0, |m| m.vertices().len() * 12 + m.indices().len() * (12 + 64 + 8));
             (surface + solid) as u64
         };
@@ -57,7 +50,6 @@ impl Assets {
     fn face_key(&self, name: &str) -> String {
         stamp(&self.cook.mesh_files(name).0).unwrap_or_default() + &self.cook.open_model(name)
     }
-    /// Oberfläche eines Modells als Dreiecke, für Bewuchs
     pub fn surface(&self, name: &str) -> Result<Surface> {
         let key = self.face_key(name);
         let s = match self.faces.find(name, &key) {
@@ -70,7 +62,6 @@ impl Assets {
         self.faces.keep(name, key, |k| k.surface = Arc::downgrade(&s));
         Ok(s)
     }
-    /// Dieselben Dreiecke als Hindernis
     pub fn solid(&self, name: &str) -> Result<Arc<TriMesh>> {
         let key = self.face_key(name);
         if let (_, Some(m)) = self.faces.find(name, &key) {

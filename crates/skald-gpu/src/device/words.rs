@@ -1,6 +1,3 @@
-//! Was einer Karte fehlt, in Worten, die auch versteht, wer Vulkan nicht kennt.
-
-/// Fähigkeiten und Erweiterungen, die Leute unter einem Namen kennen
 const WORDS: [(&str, &str); 15] = [
     ("Vulkan 1.3", "Vulkan 1.3"),
     ("VK_EXT_mesh_shader", "mesh shaders"),
@@ -19,8 +16,6 @@ const WORDS: [(&str, &str); 15] = [
     ("sampler_filter_minmax", "sampling the smallest value of a texture"),
 ];
 
-/// Was fehlt, als Aufzählung ohne Doppeltes: "mesh shaders, ray queries and ray tracing". Was niemand unter einem Namen
-/// kennt, behält den aus Vulkan
 pub fn missing_words<S: AsRef<str>>(lacks: &[S]) -> String {
     let mut out: Vec<String> = vec![];
     for l in lacks.iter().map(AsRef::as_ref) {

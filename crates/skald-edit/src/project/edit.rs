@@ -1,4 +1,3 @@
-//! Einzelne Werte ändern. Im Text ändert sich nur der Wert selbst.
 use super::{Project, query::kind};
 use crate::{
     Item, Kind, RowId, ThingId, Value, schema,
@@ -7,7 +6,6 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use std::sync::Arc;
 
-/// Wer einen Ort mit zwei Zahlen geschrieben hat oder eine Drehung mit einer, soll sie so wiederfinden
 fn like(old: Option<&Value>, v: Value) -> Value {
     let zero = |v: &Value| v.as_f64() == Some(0.0);
     match (old, v.as_array().map(Vec::as_slice)) {
@@ -28,8 +26,6 @@ impl Project {
         );
         Ok(())
     }
-    /// Einen Wert setzen. Ist es die Vorgabe der Engine, verschwindet der Schlüssel stattdessen aus dem Text.
-    /// Fehlende Tabellen auf dem Weg entstehen: `set(id, "light.power", json!(3))` gibt dem Ding ein Licht.
     pub fn set(&mut self, i: impl Into<Item>, path: &str, v: Value) -> Result<()> {
         let i = i.into();
         self.by_value(i.thing)?;
@@ -56,26 +52,21 @@ impl Project {
             p.change(i.thing, |b| b.set(&known, if inherited && whole { None } else { Some(&v) }))
         })
     }
-    /// Einen Eintrag in eine Liste einfügen: `insert_item(shot, "key", 2, …)`. Ihre Form im Text bleibt
     pub fn insert_item(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
         self.by_value(i)?;
         self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert(&Path::parse(path)?, nr, &v)))
     }
-    /// Einen Eintrag als eigene Tabelle einsetzen, auch wenn es noch keinen gibt: `insert_table(gold, "layers", 0, …)`
     pub fn insert_table(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
-        // Steht die Liste schon in einer Zeile, bleibt sie dort
         if self.get(i, path).is_some() {
             return self.insert_item(i, path, nr, v);
         }
         self.by_value(i)?;
         self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert_table(&Path::parse(path)?, nr, &v)))
     }
-    /// Einen Eintrag einer Liste verschieben, mit seinen Kommentaren
     pub fn move_item(&mut self, i: ThingId, path: &str, from: usize, to: usize) -> Result<()> {
         self.by_value(i)?;
         self.edit(&format!("Move in {path}"), |p| p.change(i, |b| b.shift(&Path::parse(path)?, from, to)))
     }
-    /// Schlüssel aus dem Text nehmen, es gilt wieder die Vorgabe
     pub fn unset(&mut self, i: impl Into<Item>, path: &str) -> Result<()> {
         let i = i.into();
         self.by_value(i.thing)?;
@@ -87,17 +78,14 @@ impl Project {
             None => p.change(i.thing, |b| b.set(&Path::parse(path)?, None)),
         })
     }
-    /// Denselben Wert für viele, ein Schritt
     pub fn set_all(&mut self, items: &[Item], path: &str, v: Value) -> Result<()> {
         self.edit(&format!("Set {path} of {} things", items.len()), |p| {
             items.iter().try_for_each(|i| p.set(*i, path, v.clone()))
         })
     }
-    /// Text eines Dings mitsamt seinen Kommentaren
     pub fn source(&self, id: ThingId) -> Option<String> {
         self.block(id).map(|b| b.to_text())
     }
-    /// Dasselbe für ein `[[place]]`, aber nur mit diesen Zeilen
     pub fn source_rows(&self, id: ThingId, rows: &[RowId]) -> Option<String> {
         let mut b = Block::clone(self.block(id)?);
         let mut all = b.rows()?.clone();
@@ -105,12 +93,10 @@ impl Project {
         b.set_rows(all);
         Some(b.to_text())
     }
-    /// Text eines Dings ersetzen, für ein Textfeld im Editor. Er muss genau eine Tabelle desselben Namens enthalten.
     pub fn set_source(&mut self, id: ThingId, text: &str) -> Result<()> {
         self.edit("Edit text", |p| {
             let b = p.block(id).context("the thing does not exist any more")?;
             if b.is_plain() {
-                // Aus einem Knoten dürfen mehrere werden
                 let (file, i) = p.need(id)?;
                 let all = p.files[&file].blocks.iter().enumerate();
                 let mut new = String::new();
@@ -149,7 +135,6 @@ impl Project {
             })
         })
     }
-    /// Eine ganze Datei neu schreiben, Dinge darin behalten ihre Nummern. Auch für Gespräche und Skripte
     pub fn set_text(&mut self, file: &str, text: &str) -> Result<()> {
         self.edit(&format!("Edit {file}"), |p| {
             let mut new = super::file::Disk::read(file, text, || ThingId(u32::MAX))?.blocks;
@@ -163,7 +148,6 @@ impl Project {
             Ok(())
         })
     }
-    /// Ein Stück ändern. Bleibt der Text gleich, geschieht nichts.
     pub(super) fn change(&mut self, id: ThingId, f: impl FnOnce(&mut Block) -> Result<()>) -> Result<()> {
         let (file, i) = self.need(id)?;
         let old = self.files[&file].blocks[i].clone();
