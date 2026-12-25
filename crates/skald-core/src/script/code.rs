@@ -40,7 +40,7 @@ fn compiler(text: &str) -> Compiler {
     Compiler::new().set_optimization_level(2).set_type_info_level(1).set_mutable_globals(words)
 }
 pub(super) fn slow(text: &str) -> Compiler {
-    compiler(text).set_optimization_level(1).set_debug_level(2)
+    compiler(text).set_optimization_level(0).set_debug_level(2)
 }
 pub(super) fn plain() -> Compiler {
     Compiler::new().set_optimization_level(0)

@@ -1,5 +1,7 @@
 mod block;
+mod exact;
 mod format;
+mod lines;
 mod list;
 mod parts;
 mod path;
@@ -11,6 +13,7 @@ mod words;
 
 pub(crate) use block::Block;
 pub(crate) use format::{key, write_value};
+pub(crate) use lines::Style;
 pub(crate) use path::Path;
 pub(crate) use plain::{is_toml, sections};
 pub(crate) use rows::{Line, Rows};
