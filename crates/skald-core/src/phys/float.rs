@@ -1,12 +1,15 @@
 //! Lose Teile und Boote im Wasser: Auftrieb Zelle für Zelle, Widerstand gegen die Strömung, Antrieb und Ruder. Was das
 //! Wasser dabei abbekommt, geht als Stoß an es zurück.
+mod idle;
+
 use super::{
     Phys, g,
     hull::{BoatDesc, Helm, Hull},
     v,
 };
-use crate::basin::{Push, Surface};
+use crate::basin::{Push, Reach, Surface};
 use glam::{Quat, Vec2, Vec3};
+use idle::{idle, near};
 use rapier3d::prelude::{RigidBody, RigidBodyHandle};
 use skald_drive::smooth;
 
@@ -43,20 +46,21 @@ struct Sum {
 }
 
 impl Phys {
-    pub fn float(&mut self, dt: f32, water: &Water, out: &mut Wake) {
+    pub fn float(&mut self, dt: f32, reach: &mut Reach, water: &Water, out: &mut Wake) {
         let Self { w, bodies, hulls, adrift, joined, .. } = self;
+        reach.trim(w.bodies.len());
         for (id, h) in &*bodies {
             // Wer einen Körper zum Ändern holt, lässt rapier ihn neu einordnen. Deshalb erst nachsehen, ob es nötig ist
             let Some(b) = w.bodies.get(*h) else { continue };
             let Some(c) = b.colliders().first().and_then(|c| w.colliders.get(*c)) else { continue };
-            if !hulls.contains_key(id) && !near(b, water) {
+            if !hulls.contains_key(id) && !near(*h, b, reach, water) {
                 continue;
             }
             let hull = hulls.entry(*id).or_insert_with(|| match joined.is_bare(*id) {
                 true => Hull::of_parts(b.colliders().iter().filter_map(|c| w.colliders.get(*c))),
                 false => Hull::new(c),
             });
-            if !idle(b, hull, water)
+            if !idle(*h, b, hull, reach, water)
                 && let Some(b) = w.bodies.get_mut(*h)
             {
                 bob(*id, b, hull, dt, water, out);
@@ -70,13 +74,17 @@ impl Phys {
         let mut wet = vec![];
         for (h, b) in w.bodies.iter().filter(|(_, b)| b.is_dynamic()) {
             let (id, key) = (b.user_data as u32, h.into_raw_parts());
-            if bodies.get(&id) == Some(&h) || !(adrift.contains_key(&key) || near(b, water)) {
+            let known = adrift.contains_key(&key);
+            if !known && !reach.spans(g(b.translation())) || bodies.get(&id) == Some(&h) {
+                continue;
+            }
+            if !known && !near(h, b, reach, water) {
                 continue;
             }
             let hull = adrift
                 .entry(key)
                 .or_insert_with(|| Hull::of_parts(b.colliders().iter().filter_map(|c| w.colliders.get(*c))));
-            if !idle(b, hull, water) {
+            if !idle(h, b, hull, reach, water) {
                 wet.push((id, h));
             }
         }
@@ -86,33 +94,6 @@ impl Phys {
             }
         }
     }
-}
-/// Weit über jedem Wasser gibt es nichts zu tun
-fn near(b: &RigidBody, water: &Water) -> bool {
-    let p = g(b.translation());
-    water(p).is_some_and(|w| w.y >= p.y - 4.0)
-}
-/// Gibt es hier nichts zu rechnen? Das Teil ist weit über dem Wasser und trocken, oder es schläft, und das Wasser um es
-/// herum steht noch so wie beim letzten Mal. Sonst merkt es sich, wie es jetzt steht
-fn idle(b: &RigidBody, hull: &mut Hull, water: &Water) -> bool {
-    if hull.fresh || hull.boat.is_some() {
-        return false;
-    }
-    let p = g(b.translation());
-    let now = water(p).map(|w| (w.y, w.flow));
-    if hull.lift == 0.0 && now.is_none_or(|w| w.0 < p.y - 4.0) {
-        return true;
-    }
-    let same = match (now, hull.calm) {
-        (Some(a), Some(b)) => (a.0 - b.0).abs() < 1e-3 && a.1.distance_squared(b.1) < 1e-4,
-        (None, None) => true,
-        _ => false,
-    };
-    if b.is_sleeping() && same {
-        return true;
-    }
-    hull.calm = now;
-    false
 }
 /// Ein Teil einen Schritt lang schwimmen lassen
 fn bob(id: u32, b: &mut RigidBody, hull: &mut Hull, dt: f32, water: &Water, out: &mut Wake) {

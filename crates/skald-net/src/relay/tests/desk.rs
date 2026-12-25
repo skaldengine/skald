@@ -147,6 +147,34 @@ fn a_room_carries_only_so_much() {
     assert!((45..=50).contains(&n) && d.relay.dropped > 150_000, "{n}");
 }
 #[test]
+fn many_busy_rooms_of_one_leave_room_for_others() {
+    let mut d = Desk::new(Limits { room_rate: 100_000.0, rate: 400_000.0, ..Default::default() });
+    let room = |k: u32, me, lead| Sit { room: 20 + k, ..sit(me, lead) };
+    let mut busy = vec![];
+    for k in 0..8u32 {
+        let mut s = d.someone(SocketAddr::from(([12, 0, 0, 1], 2000 + k as u16)));
+        d.chair(&mut s, room(k, 1, true));
+        let mut t = d.someone(far(2, k as u8));
+        let to = d.chair(&mut t, room(k, 2, false));
+        busy.push((s, t, to));
+    }
+    let (mut a, mut b) = (d.someone(far(3, 1)), d.someone(far(3, 2)));
+    let (_, to) = (d.chair(&mut a, room(9, 1, true)), d.chair(&mut b, room(9, 2, false)));
+    b.mail();
+    let mut got = 0;
+    for _ in 0..200 {
+        d.now += SEC / 50;
+        for (s, _, to) in &mut busy {
+            (0..3).for_each(|_| s.pass(*to, &[7; 1000]));
+        }
+        a.pass(to, &[7; 500]);
+        d.turn();
+        got += b.mail().len();
+    }
+    assert_eq!(got, 200);
+    assert!(d.relay.dropped > 1_000_000, "{}", d.relay.dropped);
+}
+#[test]
 fn only_two_who_want_it_are_introduced() {
     let mut d = Desk::new(Limits::default());
     let (mut a, mut b) = (d.someone(far(0, 1)), d.someone(far(0, 2)));

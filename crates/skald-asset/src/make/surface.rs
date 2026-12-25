@@ -1,5 +1,5 @@
 //! Kachelnde Oberflächen: aus Farbe, Höhe und Rauheit je Bildpunkt entsteht ein ganzer Satz Texturen.
-use super::{file::save_png, noise::rnd};
+use super::{file::save_signed, noise::rnd};
 use crate::color::srgb;
 use anyhow::Result;
 use glam::{Vec2, Vec3};
@@ -78,7 +78,7 @@ impl Surface {
         let to8 = |x: f32| (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
         let rgb = |k: &str, f: &(dyn Fn(usize) -> [u8; 3] + Sync)| -> Result<()> {
             let v: Vec<u8> = (0..n * n).into_par_iter().flat_map_iter(f).collect();
-            save_png(&dir.join(format!("{name}_{k}.png")), n as u32, n as u32, 3, &v)
+            save_signed(&dir.join(format!("{name}_{k}.png")), n as u32, n as u32, 3, &v)
         };
         // Leichtes Rauschen gegen Farbstufen
         let base = |i: usize| (self.px[i].col + (rnd(i as i32, 0, 1) - 0.5) / 512.0).to_array().map(|c| to8(srgb(c)));
@@ -95,7 +95,7 @@ impl Surface {
         };
         let orm = |i: usize| [to8((1.0 - occ[i] * 0.6).max(0.12)), to8(self.px[i].rough), to8(self.px[i].metal)];
         let grey = |k: &str, f: &(dyn Fn(usize) -> u8 + Sync)| {
-            save_png(
+            save_signed(
                 &dir.join(format!("{name}_{k}.png")),
                 n as u32,
                 n as u32,

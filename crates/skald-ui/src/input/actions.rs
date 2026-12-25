@@ -3,6 +3,7 @@ use super::Bits;
 use crate::{Folder, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
+use skald_packages::Packages;
 use std::collections::BTreeSet;
 
 /// So viele Handlungen passen in eine Eingabe
@@ -89,13 +90,19 @@ impl Default for LookSpeed {
         Self { mouse: 0.075, pad: [190.0, 133.0] }
     }
 }
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct LookChange {
+    mouse: Option<f32>,
+    pad: Option<[f32; 2]>,
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
     /// Welche eingebauten Handlungen das Spiel hat. Ohne Angabe alle
     only: Option<Vec<String>>,
     #[serde(default)]
-    look: LookSpeed,
+    look: LookChange,
     #[serde(default)]
     group: Vec<Group>,
     #[serde(default)]
@@ -118,7 +125,27 @@ impl Actions {
     /// Die eingebauten und die des Spiels
     pub fn of(a: &Folder) -> Result<Self> {
         let text = if a.has("input.toml") { a.text("input.toml")? } else { String::new() };
-        Self::with(&text).with_context(|| format!("error in {}", a.game.join("input.toml").display()))
+        let mut all = Self::under(&a.packs)?;
+        all.add(&text).with_context(|| format!("error in {}", a.game.join("input.toml").display()))?;
+        Ok(all)
+    }
+    pub(crate) fn under(packs: &Packages) -> Result<Self> {
+        let mut all = Self::builtin();
+        for (at, text) in packs.layers("input.toml")? {
+            all.add_package(&text).with_context(|| format!("error in {}", at.display()))?;
+        }
+        Ok(all)
+    }
+    fn add_package(&mut self, text: &str) -> Result<()> {
+        let f: File = toml::from_str(text)?;
+        ensure!(f.only.is_none(), "a package cannot say only, that is for input.toml of the game. Leave it out");
+        let fixed = f.action.iter().find(|c| c.fixed.is_some());
+        ensure!(
+            fixed.is_none(),
+            "Action '{}': a package cannot say fixed, the player may always change its keys. Leave it out",
+            fixed.map_or("", |c| c.name.as_str())
+        );
+        self.add(text)
     }
     /// Die eingebauten und die aus diesem Text
     pub fn with(text: &str) -> Result<Self> {
@@ -126,9 +153,10 @@ impl Actions {
         all.add(text)?;
         Ok(all)
     }
-    fn add(&mut self, text: &str) -> Result<()> {
+    pub(crate) fn add(&mut self, text: &str) -> Result<()> {
         let f: File = toml::from_str(text)?;
-        self.look = f.look;
+        self.look =
+            LookSpeed { mouse: f.look.mouse.unwrap_or(self.look.mouse), pad: f.look.pad.unwrap_or(self.look.pad) };
         for g in f.group {
             match self.groups.iter_mut().find(|h| h.name == g.name) {
                 Some(h) => *h = Group { alone: g.alone || h.alone, ..g },
@@ -138,7 +166,13 @@ impl Actions {
         if let Some(only) = f.only {
             only.iter().try_for_each(|n| self.bit(n).map(|_| ()))?;
             let named = |n: &String| only.contains(n) || f.action.iter().any(|c| c.name == *n);
-            for a in self.list.iter_mut().filter(|a| !a.fixed && !ALWAYS.contains(&&a.name[..]) && !named(&a.name)) {
+            let builtin = Self::builtin().list.len();
+            for a in self
+                .list
+                .iter_mut()
+                .take(builtin)
+                .filter(|a| !a.fixed && !ALWAYS.contains(&&a.name[..]) && !named(&a.name))
+            {
                 (a.keys, a.pad, a.off) = (vec![], vec![], true);
             }
         }

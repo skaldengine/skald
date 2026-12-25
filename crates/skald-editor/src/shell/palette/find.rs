@@ -9,7 +9,7 @@ use crate::{
     tree,
 };
 use egui::Color32;
-use skald_core::files::Workspace;
+use skald_core::{assets::Folder, files::Workspace};
 use skald_edit::{Item, Kind as Sort};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -70,7 +70,9 @@ pub struct Sources {
 }
 impl Sources {
     pub fn read(root: &Workspace, game: &str) -> Self {
-        Self { files: crate::find::list(&root.game(game)), pages: crate::manual::headings(&root.engine("docs/en")) }
+        let brought = Folder::open(root, game).map(|f| f.packs.pages()).unwrap_or_default();
+        let pages = crate::manual::headings(&root.engine("docs/en"), brought);
+        Self { files: crate::find::list(&root.game(game)), pages }
     }
 }
 struct Bag<'q> {
