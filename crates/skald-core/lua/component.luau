@@ -94,11 +94,13 @@ local function close(e, name)
     if next(all) == nil and objects[e] == all then objects[e] = nil end
 end
 
-function M.check(e, all)
+function M.check(e, all, partly)
     for name, raw in all do
         try(e, function()
             local kind = known(name)
-            if not kind.engine then F.all(nil, kind, F.table(kind, raw, kind.word), kind.word) end
+            if not kind.engine and raw ~= false then
+                F.all(nil, kind, F.table(kind, raw, kind.word), kind.word, partly)
+            end
         end)
     end
 end
@@ -106,6 +108,7 @@ function M.wire(list)
     local made = {}
     for _, one in list do
         local e, all = one[1], one[2]
+        if one[3] then M.merged(e, all, one[3]) end
         for _, name in names(all) do
             if all[name] == false then continue end
             local ok, text = pcall(function()

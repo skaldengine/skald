@@ -126,11 +126,19 @@ pub(in crate::script) fn spawn(lua: &Lua, t: Table) -> R<Value> {
     }
     if let Some(own) = &o.own {
         let who = rest.get::<Option<String>>("name")?.or(rest.get::<Option<String>>("model").unwrap_or_default());
-        component::call::<()>(lua, "check", (who.unwrap_or_else(|| "world:spawn".into()), own))?;
+        component::call::<()>(
+            lua,
+            "check",
+            (who.unwrap_or_else(|| "world:spawn".into()), own, rest.contains_key("prefab")?),
+        )?;
     }
     let id = if rest.contains_key("prefab")? { prefab(lua, rest, &o)? } else { one(lua, rest, &o)? };
     for (name, v) in std::mem::take(&mut o.engine) {
-        if let Err(e) = component::give(lua, id, &name, v) {
+        let done = match v {
+            Value::Boolean(false) => component::lose(lua, id, &name).map(drop),
+            v => component::give(lua, id, &name, v),
+        };
+        if let Err(e) = done {
             component::remove(lua, id)?;
             return Err(e);
         }

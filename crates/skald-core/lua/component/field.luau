@@ -71,13 +71,13 @@ function F.default(e, field, where)
     return field.call
 end
 
-function F.all(e, kind, raw, at)
+function F.all(e, kind, raw, at, partly)
     local out = {}
     for name, field in kind.fields do
         local v = raw[name]
         if v ~= nil then
             out[name] = F.read(e, field, copied(v), `{at}.{name}`)
-        elseif field.must then
+        elseif field.must and not partly then
             error(`{at} needs '{name}'`, 0)
         else
             out[name] = F.default(e, field, `{at}.{name}`)

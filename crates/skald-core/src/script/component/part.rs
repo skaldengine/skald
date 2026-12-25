@@ -136,6 +136,9 @@ pub(in crate::script) fn give(lua: &Lua, id: u32, name: &str, raw: Value) -> R<(
         switch(w, id, &kind.name, on).map_err(|e| told(w, id, e))
     })
 }
+pub(in crate::script) fn lose(lua: &Lua, id: u32, name: &str) -> R<bool> {
+    attempt(lua, |w| take(w, id, name).map_err(|e| told(w, id, e)))
+}
 pub(super) fn register(lua: &Lua, t: &Table) -> R<()> {
     let engine = |lua: &Lua, (e, name): (Ent, String)| {
         if !with(lua, |w| has(w, e.0, &name))? {
@@ -149,6 +152,5 @@ pub(super) fn register(lua: &Lua, t: &Table) -> R<()> {
     };
     t.set("engine", lua.create_function(engine)?)?;
     t.set("give", lua.create_function(|lua, (e, name, raw): (Ent, String, Value)| give(lua, e.0, &name, raw))?)?;
-    let away = |lua: &Lua, (e, name): (Ent, String)| attempt(lua, |w| take(w, e.0, &name).map_err(|x| told(w, e.0, x)));
-    t.set("take", lua.create_function(away)?)
+    t.set("take", lua.create_function(|lua, (e, name): (Ent, String)| lose(lua, e.0, &name))?)
 }

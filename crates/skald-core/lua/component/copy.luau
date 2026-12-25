@@ -16,20 +16,23 @@ return function(M, try, known)
         end
         return out
     end
-    local function merged(root, all, more)
+    function M.merged(root, all, more)
         for name, raw in more do
             local kind = try(root, known, name)
             if kind.engine then
                 if raw == false then _objects.take(root, kind.name) else _objects.give(root, kind.name, raw) end
-            elseif raw == false then
-                all[kind.long] = nil
-            else
-                local old = all[kind.long] or {}
-                for key, v in try(root, F.table, kind, raw, kind.word) do
-                    old[key] = v
-                end
-                all[kind.long] = old
+                continue
             end
+            local old = {}
+            for _, word in { name, kind.word, kind.long } do
+                if all[word] then old = table.clone(try(root, F.table, kind, all[word], kind.word)) end
+                all[word] = nil
+            end
+            if raw == false then continue end
+            for key, v in try(root, F.table, kind, raw, kind.word) do
+                old[key] = v
+            end
+            all[kind.long] = old
         end
     end
     function M.copied(list, map, root, more)
@@ -46,7 +49,7 @@ return function(M, try, known)
                     end
                 end
             end
-            if one[1] == root then merged(root, one[2], more) end
+            if one[1] == root then M.merged(root, one[2], more) end
         end
         M.wire(list)
     end

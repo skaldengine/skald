@@ -20,7 +20,7 @@ use skald_packages::Packages;
 
 pub(super) use fault::plain;
 pub(super) use known::{BUILT, is_own};
-pub(super) use part::give;
+pub(super) use part::{give, lose};
 
 const MODULE: &str = "skald/component";
 
@@ -98,13 +98,11 @@ pub(super) fn wire(lua: &Lua, new: Vec<u32>, own: Option<(u32, Table)>) -> R<()>
             Some(all) => known::plain(lua, &all)?,
             None => lua.create_table()?,
         };
+        let one = lua.create_sequence_from([handle(lua, id)?, Value::Table(all)])?;
         if let Some((_, own)) = own.as_ref().filter(|o| o.0 == id) {
-            for pair in own.pairs::<Value, Value>() {
-                let (name, value) = pair?;
-                all.set(name, value)?;
-            }
+            one.push(own)?;
         }
-        list.push(lua.create_sequence_from([handle(lua, id)?, Value::Table(all)])?)?;
+        list.push(one)?;
     }
     if list.raw_len() == 0 { Ok(()) } else { call(lua, "wire", list) }
 }
