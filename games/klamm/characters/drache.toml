@@ -1,5 +1,0 @@
-model = "drache"
-body = "spine"
-hair = ["whisker_l", "whisker_r", "mane", "plume"]
-radius = 1.4
-height = 2.6

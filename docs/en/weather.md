@@ -26,7 +26,7 @@ world.weather:set("storm", 40)     -- a storm rises, in 40 seconds it is here
 world.sky.time = 6                 -- or straight to the morning
 ```
 
-The game `labor` shows everything in one scene, a day in a minute: `skald --game labor play --scene himmel`.
+The game `lab` shows everything in one scene, a day in a minute: `skald --game lab play --scene himmel`.
 
 ## A day with a shower
 
@@ -280,7 +280,7 @@ local rough = world.weather:cloud(plane.pos)   -- 0 to 1
 cam:shake(rough * 0.05)
 ```
 
-`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `labor` follows a flying serpent from above the clouds down to the valley and back.
+`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `lab` follows a flying serpent from above the clouds down to the valley and back.
 
 ## In scripts
 

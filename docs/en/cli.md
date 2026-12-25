@@ -57,7 +57,7 @@ A game is a folder with a `game.toml`, anywhere on the disk. Inside this folder,
 
 From outside, `--game` takes the path: `skald --game path/to/mygame check`. If the current folder holds exactly one game, it is used without being named. With several games Skald asks which one and lists them.
 
-**Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/` or `examples/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
+**Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/`, `examples/` or `tests/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
 
 **The engine.** Skald finds its own files (`shaders/`, `assets/`, `tools/` and so on) beside the program or in a folder above it, and never writes there. The environment variable `SKALD_HOME` names another folder.
 

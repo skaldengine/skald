@@ -1,5 +1,5 @@
 # Twenty fixed tasks to measure what `describe`, `inspect`, `place` and the perceptual comparison are worth.
-# python scripts/eyes/run.py runs them. Every task starts from a fresh copy of games/labor with the scene `start`.
+# python scripts/eyes/run.py runs them. Every task starts from a fresh copy of tests/lab with the scene `start`.
 #
 # kind    place, light or repair
 # prompt  what the agent reads

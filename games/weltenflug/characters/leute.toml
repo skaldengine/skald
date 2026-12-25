@@ -1,9 +1,0 @@
-model = "wanderer"
-anims = "leute"
-idle = "stand"
-radius = 0.32
-height = 1.8
-weight = 85
-accel = 9
-print = [0.155, 0.062, 0.05]
-hurt = [["hips", "chest", 0.20], ["chest", "head", 0.17], ["leg_l", "foot_l", 0.10], ["leg_r", "foot_r", 0.10]]

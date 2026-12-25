@@ -1,8 +1,0 @@
-# Halm am ersten Stein. Bewegungen nur für den Leib, das Gesicht geht von selbst: skald docs faces
-model = "gesichter_moench"
-anims = "halm"
-idle = "sleeves"
-face = "halm"
-radius = 0.32
-height = 1.78
-print = [0, 0, 0]

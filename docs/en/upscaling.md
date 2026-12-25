@@ -106,7 +106,7 @@ What they cost at the same size. Other programs used the card at the same time, 
 
 ```sh
 skald upscale --scene hochrechnen --at 2 --modes quality,performance
-skald --game klamm upscale --bot weg --at 40 --crop 900,400,640,400
+skald upscale --bot weg --at 40 --crop 900,400,640,400     # a bot of your game
 ```
 
 It starts measuring once the method really works, and ends with an error if the method gives up. It writes `strip.png`, one row per method and one column per moment, at full size, and one line of JSON per method:

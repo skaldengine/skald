@@ -165,7 +165,7 @@ Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under 
 
 "Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. The slowest frames are a known weakness of this version: now and then one takes twice as long as the others, although neither the processor nor the graphics card has more to do. Klamm needs 5.8 GB of graphics memory and is loaded after 3 seconds. All light is ray traced in every row.
 
-`skald --game weltenflug play --no-vsync --bench 88` repeats the second row on your machine.
+`skald play --no-vsync --bench 88` in the folder of [Weltenflug](https://github.com/skaldengine/weltenflug) repeats the second row on your machine.
 <!-- /PERF -->
 
 `skald perf` shows the time of every render pass on your own machine, and the [performance guide](docs/en/performance.md) explains the numbers.
@@ -189,9 +189,9 @@ All pages are on the [website](https://skaldengine.github.io/skald/docs/getting-
 | `shaders/` | Slang shaders |
 | `docs/en/` | Documentation |
 | `site/`, `scripts/` | Website, setup and small tools |
-| `games/`, `art/` | Example games and the scripts that generate their models, textures and sounds. The engine does not need them |
+| `tests/lab`, `art/` | The laboratory with a small scene for every feature, and the scripts that generate its models, textures and sounds. The recipes and tests of the engine come from it |
 
-The examples *Winterwacht*, *Weltenflug* and *Klamm* are there to look at and to learn from. [The demo games](docs/en/demos.md) says how to play them and where their files are.
+The examples [Winterwacht](https://github.com/skaldengine/winterwacht), [Weltenflug](https://github.com/skaldengine/weltenflug) and [Klamm](https://github.com/skaldengine/klamm) have repositories of their own. [The demo games](docs/en/demos.md) says what they show.
 
 ## Try it and tell us
 
@@ -200,7 +200,7 @@ Reports from other computers help most right now, above all from NVIDIA and AMD 
 ## License
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Archivo, Grenze and Source Sans 3 under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the laboratory and the scripts in `art/` with the models, textures and sounds they generate. The repositories of the demo games name their own sources. The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Archivo, Grenze and Source Sans 3 under the SIL Open Font License.
 
 If you make a game with Skald, we would be glad to find “Made with Skald” in its credits. This is a request, not a condition.
 <!-- /LICENSE -->

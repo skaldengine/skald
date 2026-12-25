@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EVERYTHING = ("Cargo.toml", "Cargo.lock", ".cargo/", ".config/", "scripts/ci/", ".github/workflows/fast.yml")
 SHADERS = ("shaders/", "scripts/check_shaders.sh", "scripts/setup.sh", ".github/workflows/fast.yml")
-DATA = ("addons", "assets", "docs", "examples.toml", "games", "shaders", "skald.toml")
+DATA = ("addons", "assets", "docs", "examples.toml", "games", "shaders", "skald.toml", "tests")
 WHOLE = re.compile(r'"(?:/?\.\./\.\.|(?:\.\./){2,})"')
 OUTSIDE = re.compile(r"(?:\.\./)+(" + "|".join(map(re.escape, DATA)) + r")(?=[/\"])")
 

@@ -1,0 +1,204 @@
+# A knight made of parts on bones. The pictures of the parts are painted with code, each into its rect here:
+# python scripts/flat_art/knight.py tests/lab
+normal = "knight_n"
+glow = "knight_g"
+texels = 110
+
+# Points from the foot of the standing figure, y up. _r is near the camera, _l far from it
+[bone.body]
+at = [0, 90]
+to = [2, 138]
+[bone.head]
+on = "body"
+at = [4, 142]
+to = [6, 186]
+[bone.plume]
+on = "head"
+at = [-6, 186]
+to = [-44, 172]
+loose = 0.7
+[bone.cape]
+on = "body"
+at = [-6, 138]
+to = [-26, 50]
+loose = 0.45
+[bone.arm_r]
+on = "body"
+at = [-4, 130]
+to = [-8, 104]
+[bone.hand_r]
+on = "arm_r"
+at = [-8, 104]
+to = [2, 78]
+[bone.sword]
+on = "hand_r"
+at = [2, 78]
+to = [70, 50]
+[bone.arm_l]
+on = "body"
+at = [8, 130]
+to = [14, 106]
+[bone.hand_l]
+on = "arm_l"
+at = [14, 106]
+to = [24, 82]
+[bone.lantern]
+on = "hand_l"
+at = [24, 82]
+to = [24, 50]
+loose = 0.35
+[bone.thigh_r]
+on = "body"
+at = [-4, 90]
+to = [-4, 50]
+[bone.shin_r]
+on = "thigh_r"
+at = [-4, 50]
+to = [-6, 10]
+[bone.foot_r]
+on = "shin_r"
+at = [-6, 10]
+to = [10, 4]
+[bone.thigh_l]
+on = "body"
+at = [6, 90]
+to = [8, 50]
+[bone.shin_l]
+on = "thigh_l"
+at = [8, 50]
+to = [6, 10]
+[bone.foot_l]
+on = "shin_l"
+at = [6, 10]
+to = [22, 4]
+
+[part.cape]
+rect = [172, 2, 64, 110]
+pin = [50, 8]
+order = 0
+[part.plume]
+rect = [2, 62, 56, 46]
+pin = [50, 20]
+order = 1
+[part.arm_l]
+rect = [266, 2, 28, 44]
+pin = [12, 10]
+order = 2
+[part.lantern]
+rect = [296, 2, 32, 44]
+pin = [16, 6]
+order = 3
+[part.hand_l]
+rect = [238, 48, 32, 46]
+pin = [10, 10]
+order = 4
+[part.thigh_l]
+rect = [156, 114, 28, 60]
+pin = [14, 10]
+order = 5
+[part.foot_l]
+rect = [272, 70, 36, 20]
+pin = [12, 8]
+order = 6
+[part.shin_l]
+rect = [186, 114, 28, 56]
+pin = [16, 10]
+order = 7
+[part.thigh_r]
+rect = [96, 114, 28, 60]
+pin = [14, 10]
+order = 8
+[part.foot_r]
+rect = [272, 48, 36, 20]
+pin = [12, 8]
+order = 9
+[part.shin_r]
+rect = [126, 114, 28, 56]
+pin = [16, 10]
+order = 10
+[part.body]
+rect = [118, 2, 52, 72]
+pin = [26, 58]
+order = 11
+[part.head]
+rect = [2, 2, 56, 58]
+pin = [28, 52]
+order = 12
+[part.sword]
+rect = [2, 114, 92, 52]
+pin = [16, 16]
+order = 13
+[part.hand_r]
+rect = [60, 62, 34, 46]
+pin = [12, 10]
+order = 14
+[part.arm_r]
+rect = [238, 2, 26, 44]
+pin = [14, 10]
+order = 15
+# Only there to be shown in place of others
+[part.visor]
+bone = "head"
+rect = [60, 2, 56, 58]
+pin = [28, 52]
+hidden = true
+[part.shield]
+bone = "hand_l"
+rect = [310, 48, 44, 64]
+pin = [14, 10]
+order = 4.5
+hidden = true
+
+[reach.arm_l]
+bones = ["arm_l", "hand_l"]
+bend = "back"
+[reach.leg_r]
+bones = ["thigh_r", "shin_r"]
+
+[motion.idle]
+secs = 2.6
+blend = 0.18
+grow.body = [[0, 1, 1], [1.3, 1.012, 0.985]]
+turn.body = [[0, 0], [1.3, -1.5]]
+turn.head = [[0, 0], [1.3, 2]]
+turn.arm_r = [[0, 4], [1.3, 0]]
+turn.hand_r = [[0, 10], [1.3, 14]]
+turn.arm_l = [[0, 10], [1.3, 14]]
+turn.hand_l = [[0, 28], [1.3, 24]]
+
+[motion.walk]
+secs = 0.84
+blend = 0.14
+# The body sinks when the legs are apart
+move.body = [[0, 0, -5], [0.21, 0, 0], [0.42, 0, -5], [0.63, 0, 0]]
+turn.body = [[0, -5], [0.42, -4]]
+turn.head = [[0, 4], [0.21, 2], [0.42, 4], [0.63, 2]]
+turn.thigh_r = [[0, 27], [0.42, -25], [0.63, 14]]
+turn.shin_r = [[0, -6], [0.12, -14], [0.3, -4], [0.42, -20], [0.6, -58], [0.76, -16]]
+turn.foot_r = [[0, 10], [0.14, 2], [0.42, -12], [0.6, -4]]
+turn.thigh_l = [[0, -25], [0.21, 14], [0.42, 27]]
+turn.shin_l = [[0, -20], [0.18, -58], [0.34, -16], [0.42, -6], [0.54, -14], [0.72, -4]]
+turn.foot_l = [[0, -12], [0.18, -4], [0.42, 10], [0.56, 2]]
+turn.arm_r = [[0, -24], [0.42, 18]]
+turn.hand_r = [[0, 12], [0.42, 26]]
+turn.arm_l = [[0, 20], [0.42, 6]]
+turn.hand_l = [[0, 36], [0.42, 28]]
+events = [[0.02, "step"], [0.44, "step"]]
+
+[motion.slash]
+over = true
+once = true
+secs = 0.46
+blend = 0.08
+turn.body = [[0, 0], [0.12, 14], [0.22, -14], [0.46, -4]]
+turn.arm_r = [[0, 0], [0.12, 150], [0.23, 40], [0.46, 8]]
+turn.hand_r = [[0, 10], [0.12, 50], [0.23, 12], [0.46, 14]]
+turn.sword = [[0, 0], [0.12, 40], [0.23, 10], [0.46, 0]]
+events = [[0.2, "swish"]]
+
+[motion.breathe]
+over = true
+secs = 1.1
+blend = 0.3
+grow.head = [[0, 1, 1], [0.55, 1.03, 0.98]]
+move.arm_r = [[0, 0, 0], [0.55, -1, -2]]

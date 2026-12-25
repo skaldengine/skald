@@ -403,7 +403,7 @@ The engine began in German and some names in the file formats and scripting API 
 | `punkte`, `halt`, `blick`, `ende`, `linse` | `skald/crowd` | points, stops, look target, end callback, camera clearance |
 | `frei`, `angriff`, `tot`, `taumeln`, `szene` | `state` of a fighter in `skald/combat` | free, attacking, dead, staggering, cutscene |
 | `<name>_waffe` | entity name of a character's weapon | weapon |
-| `held`, `boss` | entity names in the demo game Winterwacht | hero, boss |
+| `held`, `boss` | entity names in the demo games | hero, boss |
 
 Every other special word of the engine is in the [glossary](glossary.md).
 
