@@ -90,7 +90,7 @@ mod tests {
         let bad = checked();
         let parts = [
             "screens/broken.toml, line 14: ",
-            "screens/names.toml, line 10: ui.toml has no style 'headline'. Available: body, ",
+            "screens/names.toml, line 10: ui.toml has no style 'headline'. Available: b, body, ",
             "screens/names.toml, line 11: ui.toml has no color 'pink'",
             "screens/names.toml, line 16: there is no action 'fly_away'",
             "screens/names.toml, line 4: ui/ has no picture 'wood'",
