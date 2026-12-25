@@ -135,7 +135,7 @@ impl World {
             let tears: Vec<Tear> = torn.iter().map(tear).collect();
             let open: Vec<Tear> = open.iter().map(tear).collect();
             // Es knackt, bevor es fällt
-            let creaks = tears.is_empty() && !open.is_empty() && self.time >= w.creaked + CREAK;
+            let creaks = tears.is_empty() && !open.is_empty() && self.time >= w.creaked + f64::from(CREAK);
             if creaks {
                 w.creaked = self.time;
             }

@@ -127,7 +127,7 @@ impl Plot {
             }
         }
         if !own.active {
-            w.tree.switch(id, false);
+            w.activate(id, false)?;
         }
         Ok(())
     }

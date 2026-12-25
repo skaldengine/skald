@@ -155,7 +155,7 @@ Do not give the figure of a player `save = true`: it would stand there without i
 every = 30            # seconds between two saves, 1 to 3600
 ```
 
-The game does not wait for the disk. At the end of a step the engine only notes what is different, another thread makes text of it and writes it. `net.stats().save_ms` tells how long that took. What lies in scenes and zones that nobody is near, and did not change since the last time, is not looked at again. A large [simulation](simulation.md) is the exception: all of it is noted in one step.
+The game does not wait for the disk. If saving fails, because the disk is full for example, the server says so and tries again with the next save. If the last save fails when it stops, `skald host` ends with the error and exit code 1. At the end of a step the engine only notes what is different, another thread makes text of it and writes it. `net.stats().save_ms` tells how long that took. What lies in scenes and zones that nobody is near, and did not change since the last time, is not looked at again. A large [simulation](simulation.md) is the exception: all of it is noted in one step.
 
 The server also saves when it ends: after `quit`, after the command `stop` or `restart`, after Ctrl+C, when a service is stopped or the computer shuts down. If it crashes, or the power fails, what happened since the last save is lost, at most `every` seconds.
 
@@ -303,7 +303,7 @@ One server can hold up to 64 people. What matters then:
 - **`range`** for everything in `net.toml`. People at different ends of the world then cost each other nothing.
 - **Zones.** They are loaded on the server around every figure. 60 people in 60 places keep that many zones in memory, 60 people in one village only one.
 - **The steps.** `tick = 30` halves the work of the server. Characters of players are computed again for every input, so people cost more than animals or things that lie around.
-- **A relay** passes on 1500 kB per second for each room by default. For 60 people through a [room](networking.md#rooms) raise `--room-rate`, or give the server an address that everybody reaches.
+- **A relay** passes on 1500 kB per second for each room by default. When the relay as a whole is close to its limit, all rooms opened from one address together get at most a quarter of it. For 60 people through a [room](networking.md#rooms) raise `--room-rate`, or give the server an address that everybody reaches.
 - `per_address = 8` lets in eight people from one house. For a school or a club write 0.
 
 `skald net sim --players 60 --seconds 30` plays it on your computer, with a bot from `bots/` in every client and without graphics, and prints the slowest step and the bytes per person. `players` in `net.toml` has to allow that many. Do that early, with your own scene. Nobody has tried 60 real people yet.

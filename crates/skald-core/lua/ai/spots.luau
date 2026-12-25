@@ -166,9 +166,9 @@ function M.use(me, s, o)
     -- Wer unterwegs aufgehalten wurde, geht danach weiter dorthin
     me.at_spot, me.last_spot = s, s
     emit("ai:spot", { me = me, who = me.e, spot = s, on = true })
-    for _ = 1, 90 do
-        if math.abs(wrap(yaw - me.e.yaw)) < 6 then break end
-        wait(0)
+    local left = 1.5
+    while left > 0 and math.abs(wrap(yaw - me.e.yaw)) >= 6 do
+        left -= wait(0)
     end
     body.begin(me, s, there)
     local use = o.use or s.use

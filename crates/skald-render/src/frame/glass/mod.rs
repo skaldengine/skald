@@ -5,7 +5,7 @@ mod scan;
 
 pub use scan::{Seen, scan};
 
-use super::{Ctx, fog::Fog, mips::mips, pipes::F16};
+use super::{Ctx, RayImages, fog::Fog, mips::mips, pipes::F16};
 use crate::gpu_types::FrameGpu;
 use anyhow::Result;
 use beams::Beams;
@@ -164,10 +164,10 @@ impl Glass {
     }
 
     /// Sonnenlicht hinter Glas einfärben. Vor dem Zusammensetzen
-    pub fn tint(&self, cmd: &mut Cmd, x: &Ctx) {
+    pub fn tint(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages) {
         let Some(im) = x.t.glass.as_ref().filter(|_| self.seen.n > 0 && x.v.env.sun_strength > 0.0) else { return };
         cmd.scope("glass light", |cmd| {
-            cmd.sampled(&[&x.t.work[1][2], &im.tint[x.old]]).storage(&[&im.tint[x.cur]]);
+            cmd.sampled(&[&g.work[1][2], &im.tint[x.old]]).storage(&[&im.tint[x.cur]]);
             let p = Push { f: x.f, s: cmd.data(&[self.set(x, im, None, None)]), ..Zeroable::zeroed() };
             cmd.dispatch_px(x.pl.get(self.tint), &p, x.t.res[0], x.t.res[1]);
             cmd.sampled(&[&im.tint[x.cur]]);
@@ -236,12 +236,12 @@ impl Glass {
     }
 
     fn set(&self, x: &Ctx, im: &Images, water: Option<&Image>, fog: Option<&Fog>) -> Set {
-        let (t, cur, old) = (x.t, x.cur, x.old);
+        let (t, cur, old, g) = (x.t, x.cur, x.old, x.t.read(x.cur));
         Set {
             depth: t.depth[cur].tex,
-            normal: t.normal[cur].tex,
-            albedo: t.albedo.tex,
-            material: t.material.tex,
+            normal: g.normal,
+            albedo: g.albedo,
+            material: g.material,
             motion_out: t.motion.rw[0],
             hdr_out: t.hdr[cur].rw[0],
             back: im.back.tex,
@@ -256,7 +256,7 @@ impl Glass {
             tint_out: im.tint[cur].rw[0],
             tint_old: im.tint[old].tex,
             motion: t.motion.tex,
-            sun: t.work[1][2].tex,
+            sun: g.sun,
             react_out: t.mask.rw[0],
             glow_out: im.glow[cur].rw[0],
             glow_old: im.glow[old].tex,

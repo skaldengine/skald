@@ -1,0 +1,6 @@
+format = 2
+name = "lamps"
+version = "1.0.0"
+about = "Lamps as text files, one for every point where a package adds something"
+licence = "MIT"
+uses = ["network"]

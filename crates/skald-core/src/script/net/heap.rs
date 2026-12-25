@@ -65,12 +65,15 @@ unsafe fn meet(l: *mut lua_State, seen: &mut Seen, count: &mut c_int) -> bool {
 }
 impl Heap {
     /// `roots`: Tabelle mit allem, von wo aus das Skript etwas erreicht. `None`: Ein Ablauf wartet noch
+    #[allow(
+        unsafe_code,
+        reason = "every branch leaves the stack as high as it found it, and nothing alive here needs dropping"
+    )]
     pub fn take(lua: &Lua, roots: &Table) -> R<Option<Self>> {
         let (list, copies, ups) = (lua.create_table()?, lua.create_table()?, lua.create_table()?);
         let none = lua.create_table()?;
         let (mut items, mut seen, mut asleep) = (Vec::with_capacity(4096), Seen::default(), false);
         let all = (&mut items, &mut seen, &mut asleep);
-        // SAFETY: Jeder Zweig lässt den Stapel so hoch, wie er ihn fand. Was hier lebt, braucht kein Aufräumen
         unsafe {
             lua.exec_raw::<()>((&list, &copies, &ups, &none, roots), move |l| {
                 let (items, seen, asleep) = all;
@@ -122,9 +125,12 @@ impl Heap {
         Ok((!asleep).then_some(Self { items, list, copies, ups, none }))
     }
     /// Alles wieder so, wie es war. Geht mehrmals
+    #[allow(
+        unsafe_code,
+        reason = "every branch leaves the stack as high as it found it, and nothing alive here needs dropping"
+    )]
     pub fn put(&self, lua: &Lua) -> R<()> {
         let items = &self.items;
-        // SAFETY: wie oben
         unsafe {
             lua.exec_raw::<()>((&self.list, &self.copies, &self.ups, &self.none), move |l| {
                 ffi::lua_checkstack(l, 12);
