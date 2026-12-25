@@ -7,6 +7,7 @@ pub enum Shaders {
     OnlyCorners,
     OnlyColors,
     Compute,
+    NothingAhead,
 }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Store {
@@ -65,11 +66,13 @@ pub const FIRST: [Way; 6] = [
     Way { name: "editor ui, types in order", sorted: true, ..NIGHTLY },
     Way { name: "editor ui, types in order, like Skald now", sorted: true, store: Store::Empty, ..NIGHTLY },
 ];
+pub const ALONE: usize = 1;
 pub const OLD: usize = 3;
 pub const NEW: usize = 5;
 
-pub const EACH: [Way; 14] = [
+pub const EACH: [Way; 15] = [
     Way { name: "corner shader alone", shaders: Shaders::OnlyCorners, ..NIGHTLY },
+    Way { name: "a corner shader without types named ahead", shaders: Shaders::NothingAhead, ..NIGHTLY },
     Way { name: "color shader alone", shaders: Shaders::OnlyColors, ..NIGHTLY },
     Way { name: "addresses computed as numbers", numbers: true, ..NIGHTLY },
     Way { name: "SPIR-V 1.5", older: true, ..NIGHTLY },

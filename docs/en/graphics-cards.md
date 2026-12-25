@@ -326,6 +326,8 @@ skald doctor --try
 
 It makes the same small pipeline in several ways, then one picture, then every shader of 2D and of the editor. Each step is a program of its own, so one that dies ends only itself. After about a minute everything is in `skald-try.txt`, beside `skald-try.exe` or in the folder you stand in: which steps died, in which file of the driver, and which change helps. No folders and no names are in it, and nothing is sent. Add it to your [report](../../CONTRIBUTING.md).
 
+After a driver died while it made a pipeline, the next start is a careful one: one pipeline after the other, without optimization and without the stored ones. Skald says so in one sentence. It tries the usual way again when the driver or Skald has a new version, or when you delete the file `*.careful` it names. This works on Windows.
+
 ### When the card stops answering
 
 A driver gives up when one step takes too long or reads where it must not. The game then ends with this message:

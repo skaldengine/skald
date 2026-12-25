@@ -26,6 +26,9 @@ pub fn run(words: &str, folder: &Path, validate: bool) -> Result<()> {
             let (major, minor) = (vk::api_version_major(version), vk::api_version_minor(version));
             let patch = vk::api_version_patch(version);
             println!("card {}, driver {}, Vulkan {major}.{minor}.{patch}", gpu.limits.name, gpu.limits.driver);
+            for l in unsafe { gpu.entry.enumerate_instance_layer_properties() }.unwrap_or_default() {
+                println!("layer {}", l.layer_name_as_c_str().unwrap_or_default().to_string_lossy());
+            }
         }
         "first" => one(&gpu, FIRST[nr(1)], folder)?,
         "old" => one(&gpu, EACH[nr(1)], folder)?,
@@ -54,6 +57,7 @@ fn one(gpu: &Gpu, way: Way, folder: &Path) -> Result<()> {
         Shaders::Bare => vec![bare(S::VERTEX), bare(S::FRAGMENT)],
         Shaders::OnlyCorners => vec![ours("editor_ui_vs")?, bare(S::FRAGMENT)],
         Shaders::OnlyColors => vec![bare(S::VERTEX), ours("editor_ui_fs")?],
+        Shaders::NothingAhead => vec![ours("editor_pass_vs")?, bare(S::FRAGMENT)],
         Shaders::Compute => vec![bare(S::COMPUTE)],
     };
     Bench::new(gpu, way)?.build(&parts, &[way.format])?;

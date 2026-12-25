@@ -14,7 +14,7 @@ use std::{
     process::{Command, ExitStatus, Stdio},
     time::{Duration, Instant},
 };
-use ways::{EACH, FIRST, NEW, OLD, RESCUES};
+use ways::{ALONE, EACH, FIRST, NEW, OLD, RESCUES};
 
 const LONGEST: Duration = Duration::from_secs(20);
 const LIST: Duration = Duration::from_secs(60);
@@ -115,6 +115,8 @@ pub fn all(call: &dyn Fn(&str) -> Command, out: &Path) -> Result<()> {
     );
     let card = child(call("card"))?;
     r.line(&format!("Skald {} on {}", env!("CARGO_PKG_VERSION"), card.tagged("card").first().unwrap_or(&"no card")));
+    let layers = card.tagged("layer");
+    r.line(&format!("Layers of Vulkan: {}", if layers.is_empty() { "none".into() } else { layers.join(", ") }));
     r.step("the device of Skald", &card);
     if card.how != How::Fine {
         return r.finish();
@@ -125,6 +127,14 @@ pub fn all(call: &dyn Fn(&str) -> Command, out: &Path) -> Result<()> {
         r.begin(w.name);
         let e = child(call(&format!("first {i}")))?;
         fine.push(r.step(w.name, &e));
+    }
+    for (i, name) in
+        [(ALONE, "bare triangle, without layers of other programs"), (OLD, "nightly, without layers of others")]
+    {
+        r.begin(name);
+        let mut c = call(&format!("first {i}"));
+        c.env("VK_LOADER_LAYERS_DISABLE", "~implicit~");
+        r.step(name, &child(c)?);
     }
     r.title("The picture and all shaders of 2D and of the editor, like Skald now");
     r.begin("a picture");

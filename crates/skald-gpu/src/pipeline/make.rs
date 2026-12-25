@@ -16,6 +16,7 @@ pub(super) struct Maker {
     pub gpu: Arc<Gpu>,
     pub paths: ShaderPaths,
     pub cache: Arc<Cache>,
+    pub careful: bool,
 }
 pub(super) struct Cache {
     gpu: Arc<Gpu>,
@@ -32,8 +33,8 @@ impl Cache {
     pub fn none(gpu: &Arc<Gpu>) -> Self {
         Self { gpu: gpu.clone(), raw: vk::PipelineCache::null(), stored: AtomicUsize::new(0), busy: RwLock::new(()) }
     }
-    pub fn read(gpu: &Arc<Gpu>, paths: &ShaderPaths) -> Result<Self> {
-        let blob = if cold::forgets() { vec![] } else { std::fs::read(&paths.driver).unwrap_or_default() };
+    pub fn read(gpu: &Arc<Gpu>, paths: &ShaderPaths, forget: bool) -> Result<Self> {
+        let blob = if forget || cold::forgets() { vec![] } else { std::fs::read(&paths.driver).unwrap_or_default() };
         let mut ci = vk::PipelineCacheCreateInfo::default();
         if !blob.is_empty() {
             ci = ci.initial_data(&blob);

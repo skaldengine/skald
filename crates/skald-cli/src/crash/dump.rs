@@ -38,6 +38,7 @@ pub fn watch() {
     unsafe { SetUnhandledExceptionFilter(died) };
 }
 unsafe extern "system" fn died(p: *const Pointers) -> i32 {
+    skald_gpu::remember_death();
     if let Some(dir) = super::record(&format!("The program died with {}", describe(unsafe { &*p })))
         && let Err(e) = unsafe { write(p, &dir.join("crash.dmp")) }
         && let Ok(mut f) = OpenOptions::new().append(true).open(dir.join("crash.txt"))
