@@ -22,6 +22,7 @@ mod stays;
 #[path = "../support/mod.rs"]
 mod support;
 mod town;
+mod tree;
 mod voice;
 mod wall;
 mod wire;

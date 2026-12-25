@@ -178,6 +178,7 @@ max_compute_shared_memory_size = 49152
 max_sampler_anisotropy = 16
 max_memory_allocation_size = 4292870144
 max_buffer_size = 1099511627776
+max_per_set_descriptors = 4294967295
 
 [formats]
 A1R5G5B5_UNORM_PACK16 = "SLCB"
