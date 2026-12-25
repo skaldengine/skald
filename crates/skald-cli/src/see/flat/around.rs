@@ -17,7 +17,10 @@ pub fn around(w: &World, me: Option<&Entity>, at: Vec2) -> Map<String, Value> {
     let own = me.map_or(0, |e| e.id);
     out.insert(
         "of".into(),
-        me.map_or_else(|| json!([r1(at.x), r1(at.y)]), |e| json!({"id": label(e), "pos": [r1(e.pos.x), r1(e.pos.y)]})),
+        me.map_or_else(
+            || json!([r1(at.x), r1(at.y)]),
+            |e| json!({"id": label(w, e), "pos": [r1(e.pos.x), r1(e.pos.y)]}),
+        ),
     );
     let mid = me.and_then(middle).map_or(at + Vec2::new(0.0, 0.5), |b| b.0);
     let half = me.and_then(middle).map_or(Vec2::new(0.3, 0.5), |b| b.1);
@@ -31,7 +34,7 @@ pub fn around(w: &World, me: Option<&Entity>, at: Vec2) -> Map<String, Value> {
     let gravity = w.flat.as_ref().map_or(0.0, |p| p.desc.canvas.gravity);
     if gravity > 0.0 {
         let ground = ray(mid, Vec2::NEG_Y);
-        let on = ground.map_or("nothing below".to_string(), |h| w.get(h.3).map_or("map".to_string(), label));
+        let on = ground.map_or("nothing below".to_string(), |h| w.get(h.3).map_or("map".to_string(), |e| label(w, e)));
         out.insert("ground".into(), json!({"on": on, "tile": tile(w, mid, half)}));
         if let Some(g) = ground {
             let y = g.0.y;
@@ -109,5 +112,5 @@ fn near(w: &World, own: u32, at: Vec2) -> Vec<Value> {
         .filter(|(d, _)| d.length() < FAR)
         .collect();
     all.sort_by(|a, b| a.0.length_squared().total_cmp(&b.0.length_squared()));
-    all.iter().take(12).map(|(d, e)| json!({"id": label(e), "side": side(*d), "dist": r1(d.length())})).collect()
+    all.iter().take(12).map(|(d, e)| json!({"id": label(w, e), "side": side(*d), "dist": r1(d.length())})).collect()
 }

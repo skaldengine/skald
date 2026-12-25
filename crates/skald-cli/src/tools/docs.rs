@@ -1,5 +1,8 @@
 //! Die eingebaute Anleitung: Themen ausgeben und durchsuchen. Neue Seiten kommen in `DOCS`.
-use crate::commands::{COMMANDS, help};
+use crate::{
+    acts,
+    commands::{COMMANDS, help},
+};
 use anyhow::Result;
 
 macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../../../../docs/en/", $n, ".md")))),*] } }
@@ -164,8 +167,9 @@ pub fn docs(topic: Option<&str>) -> Result<String> {
     }
     if name == "commands" {
         return Ok(format!(
-            "# Commands for the running dev mode\n\n```\n{}```\n",
-            COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n")
+            "# Commands for the running dev mode\n\n```\n{}```\n\n# Commands for objects, also without it\n\n```\n{}```\n",
+            COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n"),
+            skald_edit::actions::ALL.iter().map(acts::help::action).collect::<Vec<_>>().join("\n")
         ));
     }
     if let Some(d) = DOCS.iter().find(|d| d.0 == name) {

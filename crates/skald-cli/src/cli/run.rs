@@ -69,6 +69,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::scene::run(root, game, o)?));
             Ok(())
         }
+        Cmd::MergeFile(_) => tools::merge::install(&root.game(game)),
         Cmd::Land(o) => {
             println!("{}", client::pretty(&tools::land::run(root, game, o)?));
             Ok(())

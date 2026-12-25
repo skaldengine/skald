@@ -72,6 +72,8 @@ Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which
 skald new duel --kind arena
 ```
 
+`skald new --list` answers with all kinds as JSON: `default`, and `kinds` with `name`, `title` and `about` of each.
+
 What it prints and which files it writes: [What `skald new` writes](kinds-of-games.md#what-skald-new-writes).
 
 ### `skald import FILE`
@@ -776,6 +778,42 @@ If several fit, it names them: `Several recipes use 'rate': …`. If none does: 
 
 Lists the [demo games](demos.md), how large they are and where to get them. They are not part of the engine.
 
+### `skald object`, `component`, `prefab`, `edit`
+
+Change a scene made of [objects](objects.md) one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
+
+| Group | Commands |
+|---|---|
+| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `group`, `delete`, `keep` |
+| `skald component` | `list`, `add`, `remove`, `new` |
+| `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
+| `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
+| `skald scene` | `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
+
+```sh
+skald object list "car/*"
+skald object set car/lamp light.power=90 pos=1;0;2
+skald object move flag --to taxi --dry
+skald component list light
+skald edit undo
+```
+
+What is needed stands by its place, everything else is `--name value` or `--name=value`, in any order. A yes/no option alone means yes. `KEY=VALUE` may be repeated. A value is written as in a scene file, a list of numbers also as `1;2;3`, and `+0.5` or `*2` counts from the value of now. After `--` nothing is an option any more. In most shells `*`, `;` and spaces need quotes. Every command that changes something knows `--dry`, and `--scene` names a scene other than the start scene.
+
+If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now.
+
+The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
+
+### `skald merge-file`
+
+Lets git merge scenes and prefabs object by object instead of line by line. Two people may then add an object at the same place, or one renames a car while the other gives it a lamp.
+
+```sh
+skald merge-file --install      # once in every clone, in the folder of the game
+```
+
+This writes the program into the configuration of this clone and two lines into `.gitattributes` of the game, which you commit. From then on `git merge`, `rebase` and `cherry-pick` use it. If both sides changed the same key of the same object, or one deleted what the other changed, the objects stand whole between `<<<<<<< ours` and `>>>>>>> theirs`, and git asks as usual. A file that cannot be read is merged line by line. Git itself calls `skald merge-file BASE OURS THEIRS PATH`; it writes the result into OURS and exits with 1 if something is left to decide.
+
 ### `skald mcp`
 
 Offers all commands to an agent over the Model Context Protocol. See [MCP server](agents.md#mcp-server).
@@ -857,7 +895,7 @@ skald strip --auto --code "world:find('held'):play('hieb1')" --at held
 | `net` | The [connection](networking.md#commands) of the running game: players, ping, loss, bytes, corrections |
 | `sound` | What can be [heard](sound.md#hearing-by-looking): buses, loudness, voices, space, music. `--seconds 4` runs on and records a WAV file with a picture (without a window), `--output`, `--voices` (12), `--reset`, `--out` |
 | `state` | Scene, time, pause, errors, frame rate, warnings, last `print` output |
-| `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. Filters by name, model or tag. |
+| `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. An object below another one also has its `path`, `car/lamp`, and every command finds it by that. Filters by name, path, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
 | `ai [WHAT] [NAME]` | What characters are doing and [why](ai.md#asking-why): `list`, `who NAME`, `show paths,senses`, `mesh` |

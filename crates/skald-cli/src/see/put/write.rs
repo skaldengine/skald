@@ -68,7 +68,7 @@ pub fn add2(game: &Path, w: &World, what: &str, prefab: bool, name: &str, pos: V
 }
 /// Ein Ding in 2D umsetzen, auch eine Zeile. Steht es allein in einem Prefab, wandert dieses
 pub fn shift2(game: &Path, w: &World, e: &Entity, pos: Vec3) -> Result<(String, String)> {
-    let (who, from) = (label(e), e.origin.as_ref());
+    let (who, from) = (label(w, e), e.origin.as_ref());
     let from = from.with_context(|| format!("'{who}' comes from a script, so write the position there"))?;
     let mut p = open(game, &w.scene_name)?;
     let (item, part) = p.hit(e).with_context(|| format!("'{who}' is not in {from} any more, wait for the reload"))?;
@@ -81,7 +81,7 @@ pub fn shift2(game: &Path, w: &World, e: &Entity, pos: Vec3) -> Result<(String, 
 }
 /// Ein Ding umsetzen, auch eine Zeile eines `[[place]]`. Neigung und Rollen bleiben
 pub fn shift(game: &Path, w: &World, e: &Entity, pos: Vec3, yaw: f32) -> Result<(String, String)> {
-    let who = label(e);
+    let who = label(w, e);
     let from = e.origin.as_ref();
     let from = from.with_context(|| format!("'{who}' comes from a script, so write the position there"))?;
     ensure!(

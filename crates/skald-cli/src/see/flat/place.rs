@@ -138,7 +138,7 @@ fn spots(w: &World, a: &Args, t: &Thing, gravity: bool, most: usize) -> Result<V
                         continue;
                     }
                     score += 1.0 - (x.abs() - d).abs();
-                    why.push(format!("{:.1} m beside {}", x.abs() - d + gap, label(b)));
+                    why.push(format!("{:.1} m beside {}", x.abs() - d + gap, label(w, b)));
                 }
                 if gravity {
                     let edge = |x: f32| w.ray2(Vec2::new(p.x + x, p.y + 0.2), Vec2::NEG_Y, 0.4, own);
@@ -153,7 +153,7 @@ fn spots(w: &World, a: &Args, t: &Thing, gravity: bool, most: usize) -> Result<V
                 if w.within(mid - half, mid + half, None).iter().any(|i| *i != own) {
                     (score, _) = (score - 0.5, why.push("overlaps something".into()));
                 }
-                let on = w.get(under).map_or(if gravity { "map".into() } else { "floor".into() }, label);
+                let on = w.get(under).map_or(if gravity { "map".into() } else { "floor".into() }, |e| label(w, e));
                 out.push(Spot { pos: p, on, score, why });
             }
         }

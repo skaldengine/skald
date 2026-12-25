@@ -187,4 +187,6 @@ A figure and a thing with `body` move by themselves. As children they are switch
 
 ## Commands
 
-The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. An address is a path, `car/*` (children), `car/**` (everything below), `tag:tree`, `model:lamp`, `has:light` or `file.toml:12`. Every command that changes something knows `--dry`, which only says what would change, and can be taken back with `skald edit undo`.
+The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. An address is a path, `car/*` (children), `car/**` (everything below), `tag:tree`, `model:lamp`, `has:light` or `file.toml:12`. Every command that changes something knows `--dry`, which only says what would change. While the editor or `skald dev` runs, `skald edit undo` takes it back. `skald object` lists the commands, `skald object move --help` explains one, and agents find the same under the tools `object`, `component`, `prefab` and `edit`.
+
+`skald merge-file --install` lets git merge scenes object by object, see [Command line](cli.md#skald-merge-file).

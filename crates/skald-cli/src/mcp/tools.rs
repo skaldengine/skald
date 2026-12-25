@@ -1,6 +1,7 @@
 //! Die Werkzeuge, die ein Agent sieht: alle Live-Befehle, dazu `check`, `test`, `docs` und `recipe`.
-use super::picture::jpeg;
+use super::{groups, picture::jpeg};
 use crate::{
+    acts,
     client::pretty,
     commands::{Arg, COMMANDS, Command, Kind},
     dev, tools,
@@ -34,7 +35,7 @@ pub fn list() -> Vec<Value> {
             "vary": {"type": "string", "description": "NAME=VALUES from [vary] in playtest.toml, e.g. boss.hp=0.8,1,1.2"},
         }),
     ));
-    v.push(scene());
+    v.extend(groups::list());
     v.push(land());
     v.push(simulate());
     let pages = tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", ");
@@ -51,40 +52,10 @@ pub fn list() -> Vec<Value> {
     ));
     v
 }
-fn tool(name: &str, help: &str, args: Value) -> Value {
+pub(super) fn tool(name: &str, help: &str, args: Value) -> Value {
     json!({"name": name, "description": help, "inputSchema": {"type": "object", "properties": args}})
 }
-/// `skald scene`, alle Unterbefehle in einem Werkzeug
-fn scene() -> Value {
-    let text = |t: &str| json!({"type": "string", "description": t});
-    let all = ["list", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
-    let mut t = tool(
-        "scene",
-        "Edit the text files of a scene thing by thing and keep comments, order and formatting. list without a thing \
-         shows the files. get and set work with keys like pos or light.power. A running dev mode reloads the result.",
-        json!({
-            "do": {"type": "string", "enum": all},
-            "scene": text("Default: the start scene"),
-            "thing": text("Name, file.toml:line, tag:x, model:x, kind:light, group:x, file:x, prefab:x, *, or several \
-                           with commas. Also: env, camera, top"),
-            "key": text("For get and set: pos, light.power, path.0"),
-            "value": {"description": "For set. null removes the key"},
-            "kind": text("For add: entity, place, prefab, scatter, light, water, mist, zone"),
-            "values": {"type": "object", "description": "For add: the table of the new thing"},
-            "rows": text("For add place: one row per line, x y z yaw pitch roll scale"),
-            "file": text("For add and move: file in the folder of the scene, created if missing"),
-            "after": text("For add and move: behind this thing"),
-            "group": text("For move: folder in the scene tree"),
-            "name": text("For prefab: name of the new file in prefabs/"),
-            "max": {"type": "integer", "description": "For split: longest file in lines"},
-            "limit": {"type": "integer", "description": "For list"},
-            "dry": {"type": "boolean", "description": "Only say what would change"},
-        }),
-    );
-    t["inputSchema"]["required"] = json!(["do"]);
-    t
-}
-/// `skald land`, ebenso
+/// `skald land`, alle Unterbefehle in einem Werkzeug
 fn land() -> Value {
     let text = |t: &str| json!({"type": "string", "description": t});
     let number = |t: &str| json!({"type": "number", "description": t});
@@ -179,9 +150,9 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
         "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), jobs: None }, |_| ())
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
-        "scene" => tools::scene::call(root, game, args),
         "land" => tools::land::call(root, game, args),
         "simulate" => tools::sim::call(root, game, args),
+        _ if acts::GROUPS.contains(&name) => groups::call(root, game, name, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };
     match r {

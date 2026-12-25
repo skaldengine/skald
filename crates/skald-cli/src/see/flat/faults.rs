@@ -34,7 +34,7 @@ fn stuck(w: &World, e: &Entity) -> Option<Finding> {
     let (mid, half) = middle(e)?;
     let half = half - DEEP;
     let hit = w.flat.as_ref()?.stage.solids.hit(mid - half, mid + half, e.id).filter(|s| !s.one_way)?;
-    let by = w.get(hit.owner).map_or("the map".to_string(), label);
+    let by = w.get(hit.owner).map_or("the map".to_string(), |e| label(w, e));
     let deep = (hit.max - mid + half).min(mid + half - hit.min).min_element() + DEEP;
     let text = format!("its body is {deep:.2} m inside {by}");
     let up = hit.max.y - (mid.y - half.y - DEEP);
@@ -97,7 +97,7 @@ fn twice(w: &World) -> Vec<Finding> {
         let Some(s) = &e.sprite else { continue };
         let at = [e.pos.x, e.pos.y].map(|v| (v * 50.0).round() as i32);
         if let Some(o) = seen.insert((s.desc.image.clone(), s.layer, at), e) {
-            let text = format!("the same picture as {} in the same place", label(o));
+            let text = format!("the same picture as {} in the same place", label(w, o));
             out.push(Finding::new("doubled", e, 1.0, 0.0, text).fix("delete one of them".into()));
         }
     }

@@ -12,7 +12,7 @@ pub mod stand;
 pub mod surface;
 pub mod void;
 
-use super::{name::label, space::Space, tell::r1};
+use super::{name::short, space::Space, tell::r1};
 use glam::Vec3;
 use serde_json::{Value, json};
 use skald_core::world::{Entity, World};
@@ -63,7 +63,7 @@ pub struct Finding {
 }
 impl Finding {
     pub fn new(kind: &'static str, e: &Entity, value: f32, limit: f32, text: String) -> Self {
-        Self { thing: e.id, id: label(e), pos: Some(e.pos), ..Self::whole(kind, value, limit, text) }
+        Self { thing: e.id, id: short(e), pos: Some(e.pos), ..Self::whole(kind, value, limit, text) }
     }
     /// Betrifft kein einzelnes Ding
     pub fn whole(kind: &'static str, value: f32, limit: f32, text: String) -> Self {

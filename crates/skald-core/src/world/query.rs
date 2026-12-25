@@ -39,12 +39,19 @@ impl World {
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         all.into_iter().map(|d| d.1).collect()
     }
+    pub fn path_of(&self, e: &Entity) -> String {
+        let up = if e.name.is_empty() || e.name.contains('/') { None } else { self.tree.parent(e.id) };
+        match up.and_then(|p| self.get(p)).map(|p| self.path_of(p)).filter(|p| !p.is_empty()) {
+            Some(path) => format!("{path}/{}", e.name),
+            None => e.name.clone(),
+        }
+    }
     /// Zustand als JSON. `filter`: Teil des Namens oder Modells, oder ein Tag.
     pub fn query(&self, filter: &str) -> Value {
         let wanted = |e: &&Entity| {
             !e.name.is_empty()
                 && (filter.is_empty()
-                    || e.name.contains(filter)
+                    || self.path_of(e).contains(filter)
                     || e.model.contains(filter)
                     || e.tags.iter().any(|t| t == filter))
         };
@@ -88,6 +95,10 @@ impl World {
             "visible": e.visible,
             "distance": (e.pos.distance(self.cam.pos) as f64 * 100.0).round() / 100.0,
         });
+        let path = self.path_of(e);
+        if path != e.name {
+            j["path"] = path.into();
+        }
         if let Some(f) = self.whence(e) {
             j["file"] = f.into();
         }

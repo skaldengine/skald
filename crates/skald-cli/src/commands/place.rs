@@ -164,7 +164,7 @@ fn search(
 }
 fn row(s: &Session, p: &Spot, shape: &Shape, scale: Vec3) -> Value {
     let w = s.e.game.world.borrow();
-    let on = w.get(p.on).map_or_else(|| "ground".into(), label);
+    let on = w.get(p.on).map_or_else(|| "ground".into(), |e| label(&w, e));
     let size = ((shape.max - shape.min) * scale).to_array().map(r1);
     json!({"pos": write::list(p.pos), "yaw": p.yaw.round(), "on": on, "size": size, "score": r1(p.score * 10.0) / 10.0,
            "why": p.why.join(", ")})
