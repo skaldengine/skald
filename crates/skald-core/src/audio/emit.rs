@@ -21,6 +21,7 @@ const CELLS: [f32; 4] = [20.0, 80.0, 320.0, 1280.0];
 const LOOK: f32 = 0.2;
 /// So oft höchstens werden die Dinge neu durchgesehen, an denen Quellen hängen (s)
 const RENEW: f32 = 0.5;
+const OWN: u32 = u32::MAX;
 
 struct Spot {
     pos: Vec3,
@@ -37,6 +38,7 @@ struct Emitter {
 #[derive(Default)]
 pub(super) struct Field {
     all: Vec<Emitter>,
+    own: HashMap<u32, Emitter>,
     spots: Vec<Spot>,
     grid: [HashMap<(i32, i32), Vec<u32>>; 4],
     /// Reicht weiter als die größten Zellen, etwa ein langer Fluss: Nach ihr wird immer gesehen
@@ -89,6 +91,14 @@ impl Field {
                 self.spots.push(Spot { pos: x.pos + e.d.pos, reach: e.reach, emitter, entity: x.id });
             }
         }
+        self.own.clear();
+        for x in w.entities.iter() {
+            let Some(d) = &x.sound else { continue };
+            let reach = reach(d);
+            self.own.insert(x.id, Emitter { d: (**d).clone(), reach, shape: None });
+            self.moving.push(self.spots.len() as u32);
+            self.spots.push(Spot { pos: x.pos + d.pos, reach, emitter: OWN, entity: x.id });
+        }
         self.sort();
     }
     /// Jede mit festem Ort in ihr Gitter
@@ -116,8 +126,9 @@ impl Field {
         }
         for k in &self.moving {
             let s = &self.spots[*k as usize];
-            let off = self.all[s.emitter as usize].d.pos;
-            if w.get(s.entity).is_some_and(|e| (e.pos + off).distance(ear) < s.reach) {
+            let Some(off) = of(&self.all, &self.own, (s.emitter, s.entity)).map(|e| e.d.pos) else { continue };
+            let is_near = w.get(s.entity).is_some_and(|e| (e.pos + off).distance(ear) < s.reach);
+            if is_near && w.tree.is_active(s.entity) {
                 v.push(*k);
             }
         }
@@ -125,6 +136,9 @@ impl Field {
         v.dedup();
         v
     }
+}
+fn of<'a>(all: &'a [Emitter], own: &'a HashMap<u32, Emitter>, k: (u32, u32)) -> Option<&'a Emitter> {
+    if k.0 == OWN { own.get(&k.1) } else { all.get(k.0 as usize) }
 }
 fn cell(p: Vec3, size: f32) -> (i32, i32) {
     ((p.x / size).floor() as i32, (p.z / size).floor() as i32)
@@ -142,7 +156,8 @@ impl Audio {
         let mut f = std::mem::take(&mut self.emit);
         let fresh = f.key == Default::default();
         if fresh || (key != f.key && self.clock - f.renewed > RENEW) {
-            if fresh || key.0 != f.key.0 || f.all.iter().any(|e| !e.d.on.is_empty()) {
+            let sounds = !f.own.is_empty() || w.entities.iter().any(|e| e.sound.is_some());
+            if fresh || sounds || key.0 != f.key.0 || f.all.iter().any(|e| !e.d.on.is_empty()) {
                 f.renew(w, |d| self.reach(&d.sound, d.range, d.size));
             }
             // Kommt oder geht eine Zone, haben die Quellen andere Nummern. Wer noch da ist, nennt sich gleich wieder
@@ -178,7 +193,7 @@ impl Audio {
         // Einzelne Klänge in zufälligen Abständen
         let ready: Vec<_> = f.live.iter().filter(|(_, t)| **t < self.clock).map(|(k, _)| *k).collect();
         for k in ready {
-            let Some(e) = f.all.get(k.0 as usize) else { continue };
+            let Some(e) = of(&f.all, &f.own, k) else { continue };
             let Some([a, b]) = e.d.every else { continue };
             f.live.insert(k, self.clock + self.rng.range(a, b.max(a)).max(0.05));
             if self.values.hold_for_any(&e.d.when) {
@@ -188,7 +203,7 @@ impl Audio {
         }
     }
     fn emit_one(&mut self, f: &mut Field, k: (u32, u32), w: &World) {
-        let e = &f.all[k.0 as usize];
+        let Some(e) = of(&f.all, &f.own, k) else { return };
         if let Some([_, b]) = e.d.every {
             let first = self.clock + self.rng.f() * b;
             f.live.entry(k).or_insert(first);
@@ -257,5 +272,18 @@ mod tests {
         w.get_mut(id).unwrap().pos = Vec3::X * 500.0;
         assert!(f.near(Vec3::ZERO, &w).is_empty());
         assert_eq!(f.near(Vec3::X * 495.0, &w), [0]);
+    }
+    #[test]
+    fn a_sound_is_heard_where_its_object_is_until_it_is_switched_off() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        let sound = EmitterDesc { sound: "synth:wind".into(), ..Default::default() };
+        let d = crate::scene::EntityDesc { pos: Vec3::X * 500.0, sound: Some(Box::new(sound)), ..Default::default() };
+        let id = w.spawn(&d).unwrap();
+        let mut f = Field::default();
+        f.renew(&w, |_| 20.0);
+        assert!(f.near(Vec3::ZERO, &w).is_empty());
+        assert_eq!(f.near(Vec3::X * 495.0, &w), [0]);
+        w.tree.switch(id, false);
+        assert!(f.near(Vec3::X * 495.0, &w).is_empty());
     }
 }

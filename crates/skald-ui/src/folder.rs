@@ -5,8 +5,10 @@ use anyhow::{Context, Result, anyhow};
 use skald_packages::Packages;
 use skald_render::ShaderFile;
 use std::{
+    any::Any,
     collections::BTreeSet,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 #[derive(Clone)]
@@ -22,6 +24,7 @@ pub struct Folder {
     pub unsaved: Unsaved,
     /// Szenen, die es für `skald build` nicht gibt
     pub left_out: Vec<String>,
+    pub known: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -48,7 +51,8 @@ impl Folder {
     pub fn with(root: &Workspace, dir: &Path, info: GameInfo) -> Self {
         let packs = Packages { game: dir.into(), ..Default::default() };
         let art = root.join("cache/art");
-        Self { root: root.clone(), game: dir.into(), art, info, packs, unsaved: Default::default(), left_out: vec![] }
+        let (root, game) = (root.clone(), dir.into());
+        Self { root, game, art, info, packs, unsaved: Default::default(), left_out: vec![], known: None }
     }
 
     /// Eine Quelldatei: im Spiel, in seinen Paketen, in `cache/art`, in `assets`. Im fertigen Spiel liegt sie bei

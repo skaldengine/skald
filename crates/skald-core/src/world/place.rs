@@ -102,7 +102,7 @@ impl World {
         let to_root = self.get(root).unwrap().xform().inverse();
         let free = |e: &Entity| {
             let loose = e.is_free2() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-            e.attach.is_some() || e.char.is_some() || e.parts.is_some() || loose
+            self.tree.parent(e.id).is_some() || e.attach.is_some() || e.char.is_some() || e.parts.is_some() || loose
         };
         for i in self.entities.partition_point(|e| e.id < first)..self.entities.len() {
             if !free(&self.entities[i]) {
@@ -122,6 +122,7 @@ impl World {
     fn furnish_prefab(&mut self, s: &SceneDesc) -> Result<Vec<u32>> {
         let one = |e: &EntityDesc| self.spawn(e).with_context(|| format!("entity '{}'", e.name));
         let things: Vec<u32> = s.entity.iter().map(one).collect::<Result<_>>()?;
+        self.hang_objects(&s.entity, &things.iter().copied().map(Some).collect::<Vec<_>>())?;
         for p in &s.place {
             self.place(p)?;
         }

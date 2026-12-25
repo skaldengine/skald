@@ -138,7 +138,7 @@ impl World {
             let (name, key) = (d.name.clone(), called("vehicle", &d.name, &[&d.body]));
             self.vehicle(d).with_context(|| format!("{file}, vehicle '{name}'"))?;
             // Gehen mit ihrer Zone
-            let wheels = self.yard.carts.last().map_or(vec![], |c| c.wheels.clone());
+            let wheels = self.yard.carts.last().map_or(vec![], Cart::made);
             new.extend(&wheels);
             self.know_line(&place, key, 0..0, wheels);
         }

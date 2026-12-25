@@ -8,6 +8,7 @@ mod grasp;
 mod held;
 mod needs;
 mod outlook;
+mod parts;
 mod rare;
 mod shipped;
 mod speech;
@@ -80,6 +81,7 @@ pub struct Assets {
     /// Bekommen Zonen ihre Fernsicht?
     pub far: Far,
     outlook: outlook::Outlooks,
+    components: Vec<(Option<String>, PathBuf)>,
 }
 
 impl Deref for Assets {
@@ -129,6 +131,7 @@ impl Assets {
             lands: Default::default(),
             far: Far::Never,
             outlook: Default::default(),
+            components: vec![],
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
@@ -140,6 +143,7 @@ impl Assets {
     }
     /// Texte neu lesen, Schriften und Bilder der Oberfläche nur, wenn sich daran etwas geändert hat
     pub fn refresh_words(&mut self) -> Result<()> {
+        self.learn_components();
         self.texts = Arc::new(Texts::load(self)?);
         let stamp = Kit::stamp(self);
         if self.kit.stamp != stamp {
@@ -178,6 +182,7 @@ impl Assets {
             lands: Default::default(),
             far: Far::Never,
             outlook: Default::default(),
+            components: vec![],
         }
     }
     /// Eigene Höhenkarte einer Szene
