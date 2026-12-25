@@ -1,4 +1,3 @@
-//! Vulkan starten und die Meldungen seiner Prüfschicht einsammeln.
 use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
 use parking_lot::Mutex;
@@ -7,7 +6,6 @@ use std::{
     sync::Arc,
 };
 
-/// Aufrufbar aus dem Dev-Modus: gesammelte Meldungen der Vulkan-Prüfschicht.
 #[derive(Default)]
 pub struct Messages(pub Mutex<Vec<String>>);
 
@@ -29,7 +27,6 @@ unsafe extern "system" fn debug_cb(
     vk::FALSE
 }
 
-/// Ist die Prüfschicht installiert? `more`: Ordner, in dem außerdem gesucht wird
 pub fn has_validation(more: &std::path::Path) -> bool {
     let known = |e: ash::Entry| unsafe { e.enumerate_instance_layer_properties() };
     more.join("VkLayer_khronos_validation.json").exists()
@@ -40,7 +37,6 @@ pub fn has_validation(more: &std::path::Path) -> bool {
 }
 const LAYER: &CStr = c"VK_LAYER_KHRONOS_validation";
 
-/// `validation`: mit Prüfschicht, falls sie installiert ist.
 pub(super) fn open(
     display: Option<raw_window_handle::RawDisplayHandle>,
     validation: bool,
@@ -63,12 +59,10 @@ pub(super) fn open(
         };
         let known = entry.enumerate_instance_extension_properties(None)?;
         let has = |n: &CStr| known.iter().any(|k| k.extension_name_as_c_str() == Ok(n));
-        // Farbräume für HDR, falls der Treiber sie kennt
         let space = ext::swapchain_colorspace::NAME;
         if display.is_some() && has(space) {
             exts.push(space.as_ptr());
         }
-        // Auf einem Mac setzt MoltenVK auf Metal auf. Solche Treiber nennt Vulkan nur, wenn man danach fragt
         let mut flags = vk::InstanceCreateFlags::empty();
         if cfg!(target_os = "macos") && has(khr::portability_enumeration::NAME) {
             exts.push(khr::portability_enumeration::NAME.as_ptr());
@@ -100,7 +94,6 @@ pub(super) fn open(
                 .enabled_layer_names(&layers),
             None,
         );
-        // So endet es auch, wenn gar kein Treiber da ist: auf einem frischen Rechner oder über eine Fernverbindung
         let instance = instance.context("Vulkan could not be started. Install or update the graphics driver")?;
         if have_layer {
             listen(&entry, &instance, &messages)?;
@@ -109,7 +102,6 @@ pub(super) fn open(
     }
 }
 
-/// Warnungen und Fehler der Prüfschicht landen ab jetzt in `messages`.
 unsafe fn listen(entry: &ash::Entry, instance: &ash::Instance, messages: &Arc<Messages>) -> Result<()> {
     let du = ext::debug_utils::Instance::new(entry, instance);
     unsafe {

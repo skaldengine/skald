@@ -1,4 +1,3 @@
-//! Das logische Gerät mit genau den Fähigkeiten, die Skald benutzt: erst die Pflicht, dann was die Karte dazu kann.
 use super::{
     card::{Card, NEED},
     extras::{Extra, Extras},
@@ -9,12 +8,9 @@ use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
 use std::ffi::{CString, c_char};
 
-/// Eine Gruppe von Pflicht-Fähigkeiten: `on` schaltet sie ein, `lacks` nennt, was davon fehlt. Die zweite Klammer
-/// zählt nur für 3D: Ein 2D-Spiel läuft auch ohne sie.
 macro_rules! must {
     ($name:ident, $type:ty, [$($flat:ident),* $(,)?], [$($solid:ident),* $(,)?]) => {
         struct $name;
-        // `solid` bleibt ungenutzt, wo die zweite Klammer leer ist
         #[allow(unused_variables)]
         impl $name {
             fn on(solid: bool) -> $type { <$type>::default()$(.$flat(true))*$(.$solid(solid))* }
@@ -34,13 +30,10 @@ must!(
         sampler_anisotropy,
         independent_blend,
         texture_compression_bc,
-        // Auch eine Nummer, die für alle dieselbe ist, zählt als berechnet, sobald sie nicht im Shader steht
         shader_sampled_image_array_dynamic_indexing,
         shader_storage_image_array_dynamic_indexing,
-        // Die Oberfläche rechnet mit 64 Bit
         shader_int64,
     ],
-    // Die Nummer des Dreiecks im Fragment-Shader verlangt `geometry_shader`
     [shader_int16, multi_draw_indirect, geometry_shader]
 );
 must!(V11, vk::PhysicalDeviceVulkan11Features<'static>, [shader_draw_parameters], [storage_buffer16_bit_access]);
@@ -86,7 +79,6 @@ must!(
 );
 must!(Query, vk::PhysicalDeviceRayQueryFeaturesKHR<'static>, [], [ray_query]);
 
-/// Welche Pflicht-Fähigkeiten fehlen dieser Karte? Sie muss Vulkan 1.3 haben und für 3D (`solid`) alles aus `NEED`.
 pub(super) fn lacks(instance: &ash::Instance, phys: vk::PhysicalDevice, solid: bool) -> Vec<&'static str> {
     let (mut v11, mut v12, mut v13) = Default::default();
     let (mut ms, mut asf, mut rq) = Default::default();
@@ -107,7 +99,6 @@ pub(super) fn lacks(instance: &ash::Instance, phys: vk::PhysicalDevice, solid: b
     out
 }
 
-/// `window`: Das Gerät soll auch Fensterbilder anzeigen. Scheitert es mit den Gästen, geht es ohne sie weiter.
 pub(super) fn device(
     instance: &ash::Instance,
     card: &Card,
@@ -144,7 +135,6 @@ fn open(
     if extras.has(Extra::MemoryBudget) {
         exts.push(ext::memory_budget::NAME.as_ptr());
     }
-    // Ein Treiber wie MoltenVK besteht darauf, dass man ihn als einen solchen anspricht
     if cfg!(target_os = "macos") {
         let subset = khr::portability_subset::NAME;
         let have = unsafe { instance.enumerate_device_extension_properties(card.phys) }?;
@@ -165,7 +155,6 @@ fn open(
     let (core, mut v11, mut v12, mut v13) = (Core::on(solid), V11::on(solid), V12::on(solid), V13::on(solid));
     let (mut ms, mut asf, mut rq) = (Mesh::on(solid), Accel::on(solid), Query::on(solid));
     let mut rp = vk::PhysicalDeviceRayTracingPipelineFeaturesKHR::default().ray_tracing_pipeline(true);
-    // Das Laden darf warten, das Bild nicht
     let prio = [1.0, 0.0, 1.0];
     let family =
         |f, n: u32| vk::DeviceQueueCreateInfo::default().queue_family_index(f).queue_priorities(&prio[..n as usize]);

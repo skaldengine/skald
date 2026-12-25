@@ -1,4 +1,3 @@
-//! `anim`: Warum bewegt sich diese Figur so? Zustände, Aufnahmen, Ebenen und wie sehr ihre Füße rutschen.
 use super::{
     Command,
     args::{Args, Kind::*, may},

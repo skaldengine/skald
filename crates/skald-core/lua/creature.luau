@@ -1,9 +1,3 @@
--- Wesen mit langem Körper (Drachen, Schlangen, Fische): folgen einer Bahn, der Leib zieht durch dieselbe Kurve nach und
--- schlängelt sich.
--- local w = creature.fly(wesen, { keys = { { 0, v3(…) }, { 4, v3(…) }, … }, wave = 1.6, length = 46 })
--- keys: { Sekunde, Ort des Kopfes }. Vor dem ersten Schlüssel wird gerade verlängert. w.t ist die Zeit auf der Bahn
--- (frei setzbar), w.s der Weg des Kopfes in Metern: M.at(w, w.s - 60) liegt sechzig Meter hinter ihm.
--- Ohne feste Bahn: local w = creature.trail(wesen, { length = 46 }), dann in jedem Bild creature.pull(w, kopf)
 local M = { list = {} }
 
 local function curve(keys)
@@ -53,7 +47,6 @@ local function find(list, x)
     return a
 end
 
--- Ort bei Bahnlänge s, vor dem Anfang und hinter dem Ende geradeaus
 function M.at(w, s)
     local i = find(w.S, s)
     return lerp(w.P[i], w.P[i + 1], (s - w.S[i]) / math.max(w.S[i + 1] - w.S[i], 1e-4))
@@ -82,7 +75,6 @@ function M.fly(e, o)
     return w
 end
 
--- Es liegt gerade hinter seinem Kopf und folgt ihm von da an überallhin. o: wie oben, dazu pos und yaw
 function M.trail(e, o)
     o = o or {}
     local w = body(e, o)
@@ -97,20 +89,17 @@ function M.trail(e, o)
     M.place(w)
     return w
 end
--- Der Kopf ist jetzt hier
 function M.pull(w, head)
     local P, S = w.P, w.S
     local n = #P
     local last = vector.magnitude(head - P[n])
     if last < 1e-4 then return end
-    -- Der letzte Punkt wandert mit, bis er weit genug vom vorletzten liegt
     if S[n] - S[n - 1] < 0.8 then
         P[n], S[n] = head, S[n - 1] + math.max(vector.magnitude(head - P[n - 1]), 1e-3)
     else
         table.insert(P, head)
         table.insert(S, S[n] + last)
     end
-    -- Was weit hinter dem Schwanz liegt, braucht niemand mehr
     while #P > 8 and S[#S] - S[2] > w.length * 1.4 do
         table.remove(P, 1)
         table.remove(S, 1)
@@ -143,12 +132,10 @@ function M.place(w)
         local d = vector.normalize(q - r)
         local side = vector.normalize(vector.cross(d, UP) + v3(1e-4, 0, 0))
         local top = vector.cross(side, d)
-        -- Welle läuft vom Hals zum Schwanz durch, vorne ruhig, hinten weit
         local x = clamp(j / n, 0, 1)
         local a = w.wave * (0.18 + 0.82 * smooth(x * 2.4)) * (1 - 0.35 * x)
         local ph = s * k + time.now * w.beat
         table.insert(pts, p + side * (math.sin(ph) * a) + top * (math.cos(ph * 0.5 + 0.7) * a * 0.75))
-        -- In Kurven legt sich der Leib hinein
         local bend = (q + r - p * 2) / 6.25
         table.insert(ups, vector.normalize(UP + flat(bend) * (9 * w.bank) + side * (math.cos(ph) * a * 0.12)))
     end

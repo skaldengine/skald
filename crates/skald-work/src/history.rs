@@ -1,4 +1,3 @@
-//! Alle Messungen eines Spiels, eine Zeile JSON je Messung. So fällt auf, was langsam wird, auch innerhalb der Grenzen.
 use crate::Measured;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -7,22 +6,16 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// So viele Zeilen bleiben, die ältesten gehen
 const KEEP: usize = 5000;
-/// Mit so vielen früheren wird verglichen
 const LOOK: usize = 7;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
-    /// Sekunden seit 1970
     pub when: u64,
-    /// Womit gemessen wurde: `test`, `bench`, `perf`
     pub kind: String,
     pub scene: String,
-    /// Testspieler, Bildgröße, Qualität: Nur Messungen unter gleichen Umständen lassen sich vergleichen
     pub setup: String,
     pub machine: String,
-    /// Stand des Quelltexts, falls bekannt
     #[serde(default)]
     pub commit: String,
     #[serde(flatten)]
@@ -38,7 +31,6 @@ pub struct History {
     pub all: Vec<Entry>,
 }
 impl History {
-    /// Zeilen, die niemand mehr lesen kann, fallen weg
     pub fn open(path: &Path) -> Self {
         let text = std::fs::read_to_string(path).unwrap_or_default();
         Self { path: path.into(), all: text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect() }
@@ -58,11 +50,9 @@ impl History {
         let mut f = std::fs::File::options().create(true).append(true).open(&self.path).with_context(what)?;
         Ok(writeln!(f, "{line}")?)
     }
-    /// Frühere Messungen unter denselben Umständen, die jüngste zuletzt
     pub fn before(&self, e: &Entry) -> Vec<&Entry> {
         self.all.iter().filter(|o| o.same(e) && o.when < e.when).collect()
     }
-    /// Üblicher Wert: der mittlere der letzten Messungen. `None`, solange es zu wenige sind
     pub fn usual(&self, e: &Entry, key: &str) -> Option<f32> {
         let old = self.before(e);
         let mut v: Vec<f32> = old.iter().rev().filter_map(|o| o.got.values.get(key).copied()).take(LOOK).collect();

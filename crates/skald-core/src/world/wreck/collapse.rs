@@ -1,5 +1,3 @@
-//! Einsturz: Löst sich viel auf einmal von einem Bauwerk, hören es alle, Stücke rutschen aneinander ab, und wo sie
-//! aufschlagen, steigt Staub auf. Was darunter noch steht, bekommt den Schlag zu spüren.
 use super::{Smash, Wreck, stuff_name};
 use crate::{
     fx::FxDesc,
@@ -8,27 +6,19 @@ use crate::{
 };
 use glam::Vec3;
 
-/// So viel muss sich auf einmal lösen, kg, und dieser Teil von allem
 const LEAST: f32 = 400.0;
 const SHARE: f32 = 0.02;
-/// So lange nach dem letzten Stück ist ein Einsturz vorbei, s
 const OVER: f32 = 1.5;
-/// So lange und mit so wenig Reibung rutschen die Stücke danach
 const SLIDE: (f32, f32) = (1.2, 0.3);
-/// Schwächer trifft ein Stück das, was noch steht, nicht: m/s und Ns. Und mehr Schläge zählt ein Bild nicht
 const BLOW: (f32, f32) = (2.0, 120.0);
 const BLOWS: usize = 6;
-/// Ab diesem Stoß rechnet ein Haus nach, was es nun trägt, Ns. So viele Bilder später liegt es still
 const LOAD: f32 = 250.0;
 const SETTLE: u32 = 30;
-/// So viele Staubwolken eines Bildes
 const CLOUDS: usize = 8;
 
-/// Was sich gerade löst
 #[derive(Clone, Copy, Default)]
 pub(super) struct Fall {
     kg: f32,
-    /// Orte mal Masse
     at: Vec3,
     age: f32,
     told: bool,
@@ -47,7 +37,6 @@ impl Wreck {
 }
 
 impl World {
-    /// Einmal je Bild: Ist gerade so viel gefallen, dass es ein Einsturz ist?
     pub(super) fn tell_falls(&mut self) {
         let mut news = vec![];
         for (id, w) in self.wrecks.list.iter_mut().filter(|w| w.1.fall.kg > 0.0) {
@@ -74,7 +63,6 @@ impl World {
             self.events.push(Event::Stir(Stir::Collapse { who, pos, mass, left }));
         }
     }
-    /// Stücke von Bauwerken, die in diesem Schritt aufschlugen, die heftigsten zuerst
     pub(super) fn feel_falls(&mut self, touches: &[Contact]) {
         let (mut blows, mut clouds) = (0, 0);
         for t in touches.iter().filter(|t| t.impulse >= BLOW.1.min(LOAD)) {
@@ -93,7 +81,6 @@ impl World {
                     w.busy = w.busy.max(SETTLE + 2);
                     w.truss.stir(SETTLE);
                 }
-                // Anderes, das ein Haus trifft, spürt schon `feel_wrecks`
                 if same && fixed && t.speed >= BLOW.0 && t.impulse >= BLOW.1 && blows < BLOWS {
                     blows += 1;
                     let (at, impulse, felt) = (t.pos, -t.normal * t.impulse, Some(t.a.part));
@@ -105,7 +92,6 @@ impl World {
             }
         }
     }
-    /// Staub, wo ein schweres Stück aufschlägt
     fn raise_dust(&mut self, t: &Contact) -> bool {
         let table = self.yard.impacts.clone();
         let Some(c) = table.fall(self.phys.rules.kind_name(t.a.kind), "").filter(|c| !c.fx.is_empty()) else {

@@ -1,7 +1,6 @@
 use super::*;
 use crate::{Vertex, pack_normal};
 
-/// Tuch in der xy-Ebene, `n` × `n` Felder, Vorder- und Rückseite 4 mm auseinander
 fn sheet(n: u32, size: f32) -> RawMesh {
     let mut m = RawMesh { materials: vec!["cloth".into()], ..Default::default() };
     for side in 0..2 {

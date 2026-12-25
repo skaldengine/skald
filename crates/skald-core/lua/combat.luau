@@ -1,14 +1,9 @@
--- Kampfbaukasten: Leben, Haltung, Angriffe mit Zeitfenstern, Ausweichen, Kombos, Treffergefühl.
--- Zeitfenster stehen als Ereignisse in der Animation: "an" (Schaden an), "aus" (Schaden aus),
--- "frei" (ab hier darf die nächste Aktion beginnen), "drehen_aus" (Ziel nicht mehr verfolgen).
 local M = { list = {} }
--- Kämpfer nach Ding, und für welche Liste das gilt: In einer Schlacht wird tausendmal je Sekunde gefragt
 local by, known, count = {}, nil, -1
 local F = {}
 F.__index = F
-require("skald/who").combat = M -- skald/health verletzt Kämpfer nach ihren eigenen Regeln
+require("skald/who").combat = M
 
--- o: { hp, poise (Standfestigkeit), poise_regen, team }
 function M.fighter(e, o)
     local f = setmetatable({
         e = e,
@@ -25,11 +20,9 @@ function M.fighter(e, o)
         hits = {},
         free = true,
     }, F)
-    -- Wen es nicht mehr gibt, der muss nicht mehr gefunden werden
     for i = #M.list, 1, -1 do
         if not M.list[i].e.alive then table.remove(M.list, i) end
     end
-    -- Nur wenn seit dem letzten Mal niemand die Liste änderte, sonst zählt `of` neu
     local same = known == M.list and count == #M.list
     table.insert(M.list, f)
     if same then
@@ -53,9 +46,6 @@ end
 
 function M.clear() M.list = {} end
 
--- Angriff: a = { clip=, damage=, poise=, speed=, stop=, shake=, turn=, swing= (Klang beim Schwung), pitch=, sound=
--- (Klang beim Treffer), knock=, bone= (Knochen statt Waffe, bei Tieren "jaw" oder "paw_l"), radius= }
--- Statt clip auch act = "slash": Dann sucht die Engine den Hieb aus, der bei `to` ankommt
 function F:attack(a)
     self.state, self.act, self.free, self.queued, self.turning = "angriff", a, false, nil, a.turn or 0
     self.t = 0
@@ -67,7 +57,6 @@ function F:attack(a)
     end
 end
 
--- Beliebige Aktion ohne Schaden. name = Zustand, o = { speed, fade, invuln = {von, bis}, hold }
 function F:action(name, clip, o)
     o = o or {}
     self.state, self.act, self.free, self.t, self.turning = name, o, false, 0, o.turn or 0
@@ -76,8 +65,6 @@ function F:action(name, clip, o)
     self.e:play(clip, { fade = o.fade or 0.1, speed = o.speed or 1, hold = o.hold })
 end
 
--- Dasselbe, aber die Engine sucht die Animation: what = "dodge", o dazu { way, to, yaw, push, at, within, most }.
--- Gibt ihre Dauer und ihren Namen zurück
 function F:choose(name, what, o)
     o = o or {}
     self.state, self.act, self.free, self.t, self.turning = name, o, false, 0, o.turn or 0
@@ -94,9 +81,7 @@ function F:reset()
     self.e:attack_end()
 end
 
--- Auch wer aus der Szene verschwand, kämpft nicht mehr
 function F:dead() return self.hp <= 0 or not self.e.alive end
--- Darf jetzt etwas Neues beginnen?
 function F:ready() return self.free and not self:dead() and self.state ~= "taumeln" end
 function F:heal(n) self.hp = math.min(self.max_hp, self.hp + n) end
 
@@ -139,7 +124,6 @@ on("done", function(ev)
     if f and not f:dead() and f.state ~= "szene" then f:reset() end
 end)
 
--- Schaden zufügen. Meldet emit("damage", { f=, by=, amount=, pos=, dir=, act= }) und emit("dodged", …)
 function M.damage(f, by, act, pos, dir)
     if f:dead() then return end
     if f.invuln > 0 then
@@ -149,7 +133,6 @@ function M.damage(f, by, act, pos, dir)
     local amount = act.damage * (by and by.power or 1)
     f.hp = math.max(0, f.hp - amount)
     f.poise -= act.poise or act.damage
-    -- Der Angreifer kann inzwischen weg sein, seine Granate fliegt noch
     local push = flat(f.e.pos - (by and by.e.alive and by.e.pos or pos))
     push = if vector.magnitude(push) > 0.01 then vector.normalize(push) else v3()
     f.e:flinch((push * 2 + dir) * 1.6 * (act.knock or 1), pos)
@@ -157,10 +140,8 @@ function M.damage(f, by, act, pos, dir)
     cam:shake(act.shake or 0.3)
     if act.sound then audio:play(act.sound, { pos = pos }) end
     emit("damage", { f = f, by = by, amount = amount, pos = pos, dir = dir, act = act })
-    -- `f.dying(f, by)` gibt true zurück, wenn er davon nicht stirbt
     if f.hp <= 0 and f.dying and f.dying(f, by) then return end
     if f.hp <= 0 then
-        -- Wer auf "damage" hört, kann ihn schon weggeräumt haben
         if f.e.alive then f.e:attack_end() end
         f.state, f.free = "tot", false
         emit("death", { f = f, by = by })

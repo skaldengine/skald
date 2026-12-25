@@ -1,5 +1,3 @@
-//! Ein Stück Karte zum Ausprobieren: Hier zeigt sich, ob Ränder, Füllung und Schmuck einer Kachel zusammenpassen.
-//! Es steht nirgends, nur im Editor.
 use super::read::{One, Set};
 use crate::{
     editor::Cx,
@@ -12,14 +10,11 @@ use std::{collections::BTreeSet, sync::Arc};
 
 const WIDE: i32 = 12;
 const HIGH: i32 = 7;
-/// Kanten, Ecken, eine schmale Stelle und eine einzelne, oberste Reihe zuerst
 const FIRST: [&str; HIGH as usize] =
     ["............", "..##....#...", ".####.......", ".#########..", ".###.#####..", "...######...", "............"];
 
-/// Belegte Stellen, unterste Reihe ist 0
 pub struct Trial {
     on: BTreeSet<(i32, i32)>,
-    /// Ein Strich setzt, oder nimmt weg
     put: bool,
 }
 impl Default for Trial {
@@ -31,12 +26,10 @@ impl Default for Trial {
         Self { on: FIRST.iter().enumerate().flat_map(row).collect(), put: true }
     }
 }
-/// `laid`: der Satz, wie ihn das Spiel zuletzt lesen konnte
 pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
     if laid.find(&t.name).is_none() {
         return;
     }
-    // Eine Einheit ist ein Punkt des Bildes
     let mut m = TileMap::empty("", laid.clone(), [WIDE as u32, HIGH as u32], Point::ZERO, laid.grid, 1.0);
     for (x, y) in &cx.ed.flat.sets.trial.on {
         if let Err(e) = m.set(*x, *y, Some(&t.name)) {
@@ -44,7 +37,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
         }
     }
     let (all, high) = (m.high(), (m.look[0].y * 2.0 - laid.grid.cell.y).max(0.0));
-    // Hohe Bilder ragen oben hinaus
     let size = vec2(all.x, all.y + high);
     let k = ((ui.available_width() - 4.0) / size.x).min(170.0 / size.y).max(0.01);
     ui.horizontal(|ui| {
@@ -60,7 +52,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
     let art = cx.ed.flat.arts.tiles(ui.ctx(), laid);
     let time = if t.d.frames > 1 { ui.input(|i| i.time) as f32 } else { 0.0 };
     let tile = laid.find(&t.name).map(|i| &laid.tiles[i as usize]);
-    // Von oben nach unten: Was tiefer steht, liegt davor
     let (mut back, mut front) = (Mesh::with_texture(art.tex.id()), Mesh::with_texture(art.tex.id()));
     let [half, lift] = m.look;
     let put = |to: &mut Mesh, mid: Point, cell: u32| {
@@ -91,7 +82,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
     let trial = &mut cx.ed.flat.sets.trial;
     let now = resp.interact_pointer_pos().map(|q| place(q - r.min)).filter(inside);
     if let Some(c) = now {
-        // Der erste Druck entscheidet: Auf einer Kachel nimmt der Strich weg
         if ui.input(|i| i.pointer.button_pressed(PointerButton::Primary)) {
             trial.put = !trial.on.contains(&c);
         }

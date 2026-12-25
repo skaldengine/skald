@@ -1,4 +1,3 @@
-//! `query`: Zustand der Welt als JSON.
 use super::{
     Command,
     args::{Args, Kind::*, may},

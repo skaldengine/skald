@@ -1,19 +1,14 @@
--- Kreis, der schrumpft: Er steht eine Weile, zieht sich zum nächsten zusammen, und wer draußen ist, nimmt Schaden.
--- `[[ring]]` in der Partie-Datei, eine Zeile je Stufe, für jede Spielart. Der erste umschließt `[bounds] area`.
--- Stand in `game.s.ring`: { i, closing, left, from, r0, to, r1 } = Stufe, zieht er sich zusammen, Sekunden bis zum
--- nächsten Abschnitt, Mitte und Radius jetzt und danach. Beschreibung in docs/en/matches.md#a-circle-that-shrinks
 local shooter = require("skald/shooter")
 local bounds = require("skald/match/bounds")
 local R = {}
-local BEAT = 0.5 -- Sekunden zwischen zwei Verletzungen
-R.weapon = "outside the circle" -- steht in der Liste der Besiegten statt einer Waffe
+local BEAT = 0.5
+R.weapon = "outside the circle"
 R.KEYS = { wait = 60, close = 30, radius = 0, damage = 5 }
 
 local function whole(c)
     local a = c.bounds.area
     return v3((a[1] + a[3]) / 2, 0, (a[2] + a[4]) / 2), math.sqrt((a[3] - a[1]) ^ 2 + (a[4] - a[2]) ^ 2) / 2
 end
--- Fehler in der Partie-Datei, nach `bounds.check`
 function R.check(c, at, bad)
     if #c.ring == 0 then return end
     if #c.bounds.area == 0 then
@@ -34,13 +29,11 @@ function R.check(c, at, bad)
     end
 end
 
--- Wo er gerade ist: Mitte und Radius
 function R.now(s)
     if not s.closing or s.close <= 0 then return s.from, s.r0 end
     local k = clamp(1 - s.left / s.close, 0, 1)
     return lerp(s.from, s.to, k), lerp(s.r0, s.r1, k)
 end
--- Meter jenseits des Kreises, nil = drinnen oder es gibt keinen
 function R.past(g, pos)
     local s = g.s.ring
     if not s then return nil end
@@ -49,7 +42,6 @@ function R.past(g, pos)
     return if d > 0 then d else nil
 end
 
--- Eine Stelle, zu der man von den Ankunftsorten aus kommt, nil = dort ist keine
 function R.stand(g, pos)
     if not nav.ready then return pos end
     local home = g.cfg.spawn[1].pos
@@ -60,7 +52,6 @@ function R.stand(g, pos)
     return nil
 end
 local stand = R.stand
--- Der nächste liegt ganz in dem davor, seine Mitte nie im Berg oder jenseits des Rands
 local function next_mid(g, from, r0, r1)
     for _ = 1, 16 do
         local pos = from + dir_of(rand(0, 360)) * ((r0 - r1) * math.sqrt(rand()))
@@ -72,7 +63,6 @@ end
 local function stage(g, i, from, r0)
     local x = g.cfg.ring[i]
     if not x then
-        -- Nach dem letzten bleibt er, wie er ist
         return { i = i, closing = false, left = math.huge, close = 0, from = from, r0 = r0, to = from, r1 = r0 }
     end
     return {
@@ -80,7 +70,6 @@ local function stage(g, i, from, r0)
         to = next_mid(g, from, r0, x.radius), r1 = x.radius,
     }
 end
--- Mit jeder Runde neu
 function R.begin(g)
     g.s.ring = nil
     if #g.cfg.ring == 0 then return end
@@ -101,7 +90,6 @@ local function burn(g, dt)
         p.s:hurt(x.damage * BEAT, { weapon = R.weapon, armour = 1, pos = p.s:eye(), dir = UP })
     end
 end
--- Jeden Schritt. Ein Mitspieler zählt nur die Zeit mit, alles andere sagt der Server
 function R.step(g, dt)
     local s = g.s.ring
     if not s or dt <= 0 or g.s.phase ~= "live" then return end
@@ -119,8 +107,6 @@ function R.step(g, dt)
     burn(g, dt)
 end
 
--- Testspieler ---------------------------------------------------------------
--- Wohin jemand geht, damit er im nächsten Kreis steht: hinein, aber nicht alle in die Mitte
 local function haven(g, p, s)
     local h = p.haven
     if h and h.i == s.i and h.to == s.to then return h.pos end
@@ -136,13 +122,11 @@ local function haven(g, p, s)
     p.haven = { i = s.i, to = s.to, pos = pos }
     return pos
 end
--- Das Ziel eines Testspielers, damit er rechtzeitig drinnen ist und nichts draußen sucht
 function R.keep(g, p, goal)
     local s = g.s.ring
     if not s or g.s.phase ~= "live" then return goal end
     local pos = p.e.pos
     local out = R.past(g, pos)
-    -- Umwege eingerechnet geht es mit etwa 3 m/s voran
     local need = math.max(0, dist(pos, s.to) - s.r1) / 3
     local soon = s.closing or s.left < need + 6
     if out or need > 0 and soon then
@@ -156,7 +140,6 @@ function R.keep(g, p, goal)
     if soon then mid, r = s.to, s.r1 end
     local far = dist(goal.pos, mid)
     if far <= r then return goal end
-    -- Was er wollte, liegt draußen: bis kurz vor den Rand
     goal = table.clone(goal)
     local at = mid + flat(goal.pos - mid) * (math.max(r - 3, r * 0.5) / far)
     goal.pos = stand(g, at) or haven(g, p, s)

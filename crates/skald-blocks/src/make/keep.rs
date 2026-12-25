@@ -1,4 +1,3 @@
-//! Was zuletzt gerechnet wurde, bleibt eine Weile liegen: Nachbarn, Netze, Strahlen und Figuren fragen oft dasselbe.
 use super::{Body, Column, Sheet};
 use crate::cell::Key;
 use glam::IVec2;
@@ -8,7 +7,6 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-/// So viele Stücke, Blätter und einzelne Stellen, bevor die Hälfte geht, nach der am längsten niemand fragte
 const BODIES: usize = 3000;
 const SHEETS: usize = 1500;
 const COLUMNS: usize = 60_000;
@@ -54,7 +52,6 @@ impl Default for Keep {
         }
     }
 }
-/// Gerechnet wird ohne das Schloss. Fragen zwei zugleich, rechnen beide dasselbe
 fn ask<K: Copy + Eq + Hash, V: Clone>(s: &Mutex<Shelf<K, V>>, k: K, make: impl FnOnce() -> V) -> V {
     if let Some(v) = s.lock().unwrap_or_else(PoisonError::into_inner).get(&k) {
         return v;

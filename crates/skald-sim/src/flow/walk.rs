@@ -1,4 +1,3 @@
-//! Gehen in Massen: wohin die Regel oder der Befehl will, Abstand zu den anderen, nie durch Wände.
 use super::{GO_X, GO_Z, ORDER, Order, PACE, WAS_X, WAS_Z};
 use crate::{
     ground::Ground,
@@ -8,15 +7,12 @@ use crate::{
 use glam::Vec2;
 use skald_work::{chunks, each_with, gather};
 
-/// Wie sich eine Art bewegt
 #[derive(Clone, Copy, Debug)]
 pub struct Mover {
     pub speed: f32,
-    /// Grad je Sekunde
     pub turn: f32,
     pub radius: f32,
     pub apart: bool,
-    /// Bleibt auf begehbarem Boden
     pub ground: bool,
 }
 struct Step {
@@ -25,11 +21,9 @@ struct Step {
     pace: f32,
     there: bool,
 }
-/// Ein Schritt für alle. `open`: Tempo je Zelle, siehe [`super::open`]
 pub fn walk(t: &mut Table, m: &Mover, g: &Ground, open: &[f32], s: &Spots, orders: &mut [Option<Order>], dt: f32) {
     let one = |r: usize| step(t, m, g, open, s, orders, dt, r);
     let all: Vec<Option<Step>> = gather(t.rows(), 512, |r, out| out.extend(r.map(one)));
-    // Die neuen Orte kommen in die Spalten von vorhin, dann sind es die jetzigen: Nichts wird zweimal kopiert
     let mut take = |c: usize| std::mem::take(t.f_vec(c));
     let (was, mut now) = ((take(X), take(Z)), (take(WAS_X), take(WAS_Z)));
     let (mut heading, mut pace) = (take(HEADING), take(PACE));
@@ -77,7 +71,6 @@ fn step(
     let mut there = false;
     if let Some(o) = order {
         let d = p.distance(o.to);
-        // Einer steht am Punkt, tausend stehen als Kreis darum
         there = d < (m.radius * 1.2).max((o.many as f32).sqrt() * m.radius * 1.15);
         want = if d < g.cell * 1.5 { (o.to - p).normalize_or_zero() } else { o.field.dir(p) };
     }
@@ -89,7 +82,6 @@ fn step(
                 return;
             }
             let d = d2.sqrt();
-            // Genau aufeinander: jeder in seine Richtung
             let away = if d > 1e-3 { (p - q) / d } else { crate::exact::dir(r as f32 * 2.4) };
             push += away * (1.0 - d / reach) * if d < m.radius * 2.0 { 2.2 } else { 0.7 };
         });
@@ -104,7 +96,6 @@ fn step(
         let most = (m.turn * dt).max(0.0);
         heading += off.clamp(-most, most);
         heading = (heading + 180.0).rem_euclid(360.0) - 180.0;
-        // Wer sich erst umdrehen muss, läuft noch nicht
         speed *= (1.0 - (off.abs() - most).max(0.0) / 120.0).clamp(0.1, 1.0);
     } else {
         speed = 0.0;
@@ -116,7 +107,6 @@ fn step(
     let q = [p + go, p + Vec2::new(go.x, 0.0), p + Vec2::new(0.0, go.y)].into_iter().find(|q| free(*q)).unwrap_or(p);
     Some(Step { at: q, heading, pace: t.f(PACE)[r] + p.distance(q), there })
 }
-/// Alle werden älter
 pub fn age(t: &mut Table, dt: f32) {
     chunks(t.f_mut(AGE), 16384, 2, |_, v| v.iter_mut().for_each(|a| *a += dt));
 }

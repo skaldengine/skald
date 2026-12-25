@@ -1,5 +1,3 @@
-"""Für die Höfe des Dorfes: Holzstoß mit Dach, Hackklotz, Heumännchen. python art/lab/gelaende/hof.py"""
-
 import os
 import sys
 
@@ -13,7 +11,6 @@ HOLZ, SCHEIT, HEU = "gelaende_wood", "gelaende_split", "gelaende_hay"
 
 
 def scheit(z, x, y, r, tief):
-    """Ein Scheit liegt längs z: ganz rund, halb oder ein Viertel, mit unregelmäßigem Rand"""
     art = z.choice([2 * np.pi, np.pi, np.pi * 0.55], p=[0.25, 0.4, 0.35])
     n, w0 = 9, z.uniform(0, 2 * np.pi)
     w = np.linspace(0, art, n, endpoint=art < 6)
@@ -48,7 +45,7 @@ def holzstoss():
             teile.append(balken(HOLZ, (x, -0.4, t), (x + 0.01, h, t), 0.075, 0.075))
     for t in (-0.16, 0.16):
         teile.append(balken(HOLZ, (-breit / 2 - 0.1, 0.05, t), (breit / 2 + 0.1, 0.06, t), 0.09, 0.09))
-    for i in range(5):  # Bretter übereinander wie Schindeln
+    for i in range(5):
         t = -0.42 + i * 0.2
         h = 1.665 + (t + 0.2) * 0.575 + 0.028
         a, b = -breit / 2 - 0.24 + z.normal(0, 0.02), breit / 2 + 0.24 + z.normal(0, 0.02)
@@ -73,7 +70,6 @@ def hackklotz():
 
 
 def heu():
-    """Heu um eine Stange. Der Kern ist ein Körper, außen liegen lose Halme wie Dachstroh"""
     z = np.random.default_rng(12)
     umriss = np.array([(0.9, -0.05), (1.0, 0.15), (0.94, 0.5), (0.76, 1.0), (0.5, 1.5),
                        (0.27, 1.9), (0.1, 2.12), (0.02, 2.18)])

@@ -1,10 +1,7 @@
-"""Katapult, Ketten, Brücke, Glocke und Lampe"""
-
 from formen import *
 
 
 def glied():
-    """Kettenglied, 17 cm lang in x"""
     w = np.arange(32) / 32 * 2 * np.pi
     x = 0.042 * np.sign(np.cos(w)) * np.abs(np.cos(w)) ** 0.8
     z = 0.072 * np.sign(np.sin(w)) * np.abs(np.sin(w)) ** 0.7
@@ -12,7 +9,6 @@ def glied():
 
 
 def brett(n):
-    """Trittbrett der Hängebrücke: 1,5 m in z, mit Stricken. Die Brücke läuft in x"""
     o = [balken((0, 0, -0.75), (0, 0, 0.75), 0.27, 0.05, 400 + n)]
     for x in (-0.6, 0.6):
         w = np.arange(24) / 24 * 2 * np.pi
@@ -22,7 +18,6 @@ def brett(n):
 
 
 def tau():
-    """Stück Seil, 26 cm in x, gedreht"""
     o = []
     z = np.linspace(-0.13, 0.13, 26)
     for k in range(3):
@@ -50,7 +45,6 @@ def rad(x, y, z):
 
 
 def katapult():
-    """Gestell ohne Wurfarm. Achse des Arms bei y 1,35, z 0. Wirft nach −z"""
     o = []
     for i, x in enumerate((-0.8, 0.8)):
         o.append(balken((x, 0.42, -1.75), (x, 0.42, 1.95), 0.19, 0.24, 500 + i))
@@ -60,7 +54,6 @@ def katapult():
     for i, z in enumerate((-1.6, 0.95, 1.8)):
         o.append(balken((-0.95, 0.42, z), (0.95, 0.42, z), 0.17, 0.17, 540 + i))
     o.append(balken((-1.0, 2.36, -0.13), (1.0, 2.36, -0.13), 0.24, 0.24, 550))
-    # Polster am Anschlag
     w = np.linspace(0, 16 * np.pi, 260)
     o.append(
         schlauch(
@@ -71,7 +64,6 @@ def katapult():
             SEIL,
         )
     )
-    # Spannbündel um die Achse
     for s in (-1, 1):
         w = np.linspace(0, 14 * np.pi, 240)
         o.append(
@@ -86,7 +78,6 @@ def katapult():
         p, t = gedreht([(0, 0), (0.17, 0), (0.18, 0.02), (0.18, 0.05), (0.16, 0.07), (0, 0.07)], 40)
         o.append(teil(EISEN, drehen(p, (0, 0, -90 * s)) + [s * 0.9, 1.35, 0], t))
     o.append(stab((-0.98, 1.35, 0), (0.98, 1.35, 0), 0.06, 7, EISEN))
-    # Winde
     o.append(stab((-0.98, 0.75, 1.62), (0.98, 0.75, 1.62), 0.085, 9))
     for s in (-1, 1):
         o.append(balken((s * 0.8, 0.5, 1.62), (s * 0.8, 0.95, 1.62), 0.09, 0.2, 560 + s))
@@ -100,7 +91,6 @@ def katapult():
 
 
 def arm():
-    """Wurfarm: Achse im Ursprung, der Löffel bei z +2,3, liegt waagrecht gespannt nach hinten"""
     o = [stab((0, 0, -0.35), (0, 0, 2.05), 0.085, 5, spitz=0.72, rund=24, lang=24)]
     p, t = gedreht(
         np.concatenate(
@@ -146,7 +136,6 @@ def glocke():
 
 
 def galgen():
-    """Glockenstuhl: zwei Böcke und ein Joch bei y 2,6"""
     o = []
     for i, x in enumerate((-0.75, 0.75)):
         for k, z in enumerate((-0.6, 0.6)):
@@ -157,7 +146,6 @@ def galgen():
 
 
 def lampe():
-    """Hängelaterne, Öse im Ursprung"""
     o = []
     w = np.arange(20) / 20 * 2 * np.pi
     o.append(schlauch(np.stack([0.022 * np.cos(w), -0.022 + 0.022 * np.sin(w), 0 * w], 1), 0.005, 8))

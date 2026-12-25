@@ -1,5 +1,3 @@
-//! Das Symbol des Programms: aus einer .ico-Datei die Ressourcen machen, die der Binder unter Windows anhängt.
-//! Es ist das von Skald. `skald build` schreibt das eines Spiels später in die fertige Datei.
 use std::{env, fs, path::PathBuf};
 
 const ICON: u16 = 3;
@@ -17,12 +15,10 @@ fn main() {
     fs::write(&out, resources(&b)).unwrap();
     println!("cargo:rustc-link-arg-bins={}", out.display());
 }
-/// Jede Größe ist eine Ressource für sich, dazu das Verzeichnis aller Größen unter der Nummer 1
 fn resources(ico: &[u8]) -> Vec<u8> {
     let u16_at = |i: usize| u16::from_le_bytes([ico[i], ico[i + 1]]);
     let u32_at = |i: usize| u32::from_le_bytes(ico[i..i + 4].try_into().unwrap()) as usize;
     let mut out = vec![];
-    // Der leere Eintrag am Anfang sagt, dass es 32 Bit sind
     add(&mut out, 0, 0, &[]);
     let mut group = ico[..6].to_vec();
     for k in 0..u16_at(4) {
@@ -43,7 +39,6 @@ fn add(out: &mut Vec<u8>, kind: u16, name: u16, data: &[u8]) {
         n(&u16::MAX.to_le_bytes());
         n(&id.to_le_bytes());
     }
-    // Fassung, Speicher, Sprache, Fassung, Merkmale
     n(&[0; 16]);
     n(data);
     out.resize(out.len().next_multiple_of(4), 0);

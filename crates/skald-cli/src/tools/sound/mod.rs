@@ -1,5 +1,3 @@
-//! `skald sound list` und `skald sound new`: Klänge und Musik vom Lager (`skald-tones`) aussuchen und ins Spiel
-//! schreiben. Alles andere hinter `skald sound` beantwortet der laufende Dev-Modus (`commands/sound.rs`).
 mod music;
 mod rules;
 mod write;
@@ -23,47 +21,42 @@ struct Opts {
 }
 #[derive(clap::Subcommand)]
 enum Cmd {
-    /// List the sounds and pieces in stock, or those whose name or description contains a word
+    #[command(about = "List the sounds and pieces in stock, or those whose name or description contains a word")]
     List { word: Option<String> },
-    /// Write one of them into the game: files in sounds/ and their rules in sound/<name>.toml or music/<name>.toml.
-    /// Repeat it with other values to replace the files
+    #[command(
+        about = "Write one of them into the game: files in sounds/ and their rules in sound/<name>.toml or music/<name>.toml. Repeat it with other values to replace the files"
+    )]
     New(New),
 }
 #[derive(clap::Args)]
 struct New {
-    /// Name of the sound: a–z, digits, _ and -
+    #[arg(help = "Name of the sound: a–z, digits, _ and -")]
     name: String,
-    /// Sound or piece to start from, see: skald sound list
-    #[arg(long)]
+    #[arg(long, help = "Sound or piece to start from, see: skald sound list")]
     like: String,
-    /// Another number, another recording of the same thing
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, help = "Another number, another recording of the same thing")]
     seed: u32,
-    /// Length in seconds, default is the usual one. Music takes whole groups of four bars
-    #[arg(long)]
+    #[arg(long, help = "Length in seconds, default is the usual one. Music takes whole groups of four bars")]
     secs: Option<f32>,
-    /// 0 = soft and muffled, 1 = hard and bright
-    #[arg(long, default_value_t = 0.5)]
+    #[arg(long, default_value_t = 0.5, help = "0 = soft and muffled, 1 = hard and bright")]
     hard: f32,
-    /// 2 = twice as large: deeper and longer. 0.25 to 4
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "2 = twice as large: deeper and longer. 0.25 to 4")]
     size: f32,
-    /// Reverberation in the file: 0 = dry, 0.3 = chamber, 0.6 = hall, 1 = cave. Leave it out where the scene has
-    /// space = true
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(
+        long,
+        default_value_t = 0.0,
+        help = "Reverberation in the file: 0 = dry, 0.3 = chamber, 0.6 = hall, 1 = cave. Leave it out where the scene has space = true"
+    )]
     room: f32,
-    /// How many versions take turns, 1 to 20
-    #[arg(long)]
+    #[arg(long, help = "How many versions take turns, 1 to 20")]
     versions: Option<usize>,
-    /// Always WAV. Otherwise everything longer than 6 seconds becomes Opus, a tenth of the size
-    #[arg(long)]
+    #[arg(long, help = "Always WAV. Otherwise everything longer than 6 seconds becomes Opus, a tenth of the size")]
     wav: bool,
 }
 impl New {
     fn want(&self) -> Want {
         Want { seed: self.seed, secs: self.secs, hard: self.hard, size: self.size, room: self.room }
     }
-    /// Derselbe Befehl noch einmal, nur mit dem, was abweicht
     fn again(&self, name: &str, like: &str) -> String {
         let mut t = format!("skald sound new {name} --like {like} --seed {}", self.seed);
         let mut add = |k: &str, v: Option<String>| t += &v.map_or(String::new(), |v| format!(" --{k} {v}"));
@@ -79,7 +72,6 @@ impl New {
         t
     }
 }
-/// Gehören diese Wörter hierher und nicht an den Dev-Modus?
 pub fn wants(words: &[String]) -> bool {
     words[0] == "sound" && words.get(1).is_some_and(|w| ["list", "new", "help"].contains(&w.as_str()))
 }
@@ -115,7 +107,6 @@ fn create(dir: &std::path::Path, n: &New) -> Result<Value> {
     let name = n.name.as_str();
     ensure!(crate::names::name_ok(name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
     if let Some((front, nr)) = name.rsplit_once('_') {
-        // `name_2` hieße: zweite Fassung von `name`
         let digits = !nr.is_empty() && nr.chars().all(|c| c.is_ascii_digit());
         ensure!(!digits, "'{name}' would count as version {nr} of '{front}'. Choose a name that does not end in _{nr}");
     }
@@ -126,7 +117,6 @@ fn create(dir: &std::path::Path, n: &New) -> Result<Value> {
     }
     if let Some(all) = skald_tones::set(&n.like) {
         let named: Vec<_> = all.into_iter().map(|(end, k)| (format!("{name}_{end}"), k)).collect();
-        // Erst alle prüfen, dann schreiben: Eine halbe Sammlung hilft niemandem
         for (own, _) in &named {
             write::free(dir, own)?;
         }
@@ -148,7 +138,6 @@ mod tests {
     use skald_core::audio::book::Book;
     use std::path::PathBuf;
 
-    /// Ein leerer Ordner, der mit dem Test verschwindet
     struct Game(PathBuf);
     impl Game {
         fn new(name: &str) -> Self {
@@ -183,7 +172,6 @@ mod tests {
         let b = g.book();
         assert!(b.sound["boot_mud"].volume < 0.0 && b.pair["boot/mud"][0].sound == "boot_mud");
         assert!(b.surfaces.index("mud").is_some());
-        // Noch einmal mit weniger Fassungen: Die alten verschwinden, eigene Regeln bleiben
         let f = g.0.join("sound/boot_mud.toml");
         let t = std::fs::read_to_string(&f).unwrap().replace("vary = ", "every = 0.1\nvary = ");
         std::fs::write(&f, t).unwrap();
@@ -191,7 +179,6 @@ mod tests {
         assert!(g.has("sounds/boot_mud_2.wav") && !g.has("sounds/boot_mud_3.wav"));
         assert_eq!(g.book().sound["boot_mud"].every, 0.1);
         assert!(std::fs::read_to_string(&f).unwrap().contains("--seed 4 --versions 2"));
-        // Der zweite Klang für denselben Boden schreibt das Paar nicht noch einmal
         g.run("new other --like step_mud").unwrap();
         assert_eq!(g.book().pair["boot/mud"].len(), 1);
     }
@@ -217,7 +204,6 @@ mod tests {
         let named: Vec<_> = m.part.values().flat_map(|p| &p.track).map(|t| t.sound.clone()).collect();
         assert!(named.len() > 6 && named.iter().all(|n| g.has(&format!("sounds/{n}.opus"))), "{named:?}");
         assert!(m.sting.contains_key("win") && m.sting.contains_key("lose"));
-        // Ein anderer Stil räumt die alten Spuren weg
         g.run("new theme --like calm --secs 8").unwrap();
         assert!(!g.has("sounds/theme_calm_drone.opus") && g.has("sounds/theme_calm_keys.opus"));
     }

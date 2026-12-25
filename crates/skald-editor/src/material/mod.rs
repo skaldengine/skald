@@ -1,5 +1,3 @@
-//! Materialien: Vorschau an der Kugel, Texturen, Glanz und Alter, und was alles daraus gemacht ist.
-//! Alles steht in `materials.toml` und in `materials/*.toml`, das Spiel im Bild zeigt jede Änderung sofort.
 mod clear;
 mod fields;
 mod stack;
@@ -48,18 +46,15 @@ const ACTIONS: &[Action] = &[
 
 #[derive(Default)]
 pub struct Open {
-    /// Leer: keines
     pub name: String,
     thing: Option<ThingId>,
 }
 impl crate::Editor {
-    /// Dieses Material zeigen
     pub fn open_material(&mut self, name: &str) {
         self.material = Open { name: name.into(), thing: None };
         self.show.push("material".into());
     }
 }
-/// Tabelle dieses Materials. Es darf in jeder der Dateien stehen
 pub(crate) fn find(p: &mut Project, name: &str) -> Option<ThingId> {
     let _ = p.open("materials.toml");
     let more = p.open_folder("materials").unwrap_or_default();
@@ -75,7 +70,6 @@ fn create(cx: &mut Cx, name: &str, copy: bool) {
         return cx.ed.open_material(&name);
     }
     let old = cx.ed.material.thing.filter(|_| copy);
-    // Irgendeine Textur, die es sicher gibt
     let set = cx.ed.library.names(AssetKind::Texture).find(|n| *n == "rock").map(String::from);
     let set = set.or_else(|| cx.ed.library.names(AssetKind::Texture).next().map(String::from));
     let new = json!({ "a": { "set": set.unwrap_or("snow_packed".into()) } });
@@ -89,7 +83,6 @@ fn create(cx: &mut Cx, name: &str, copy: bool) {
         cx.ed.open_material(&name);
     }
 }
-/// Materialien der ausgewählten Dinge
 fn worn(cx: &Cx) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     let Some(l) = &cx.live else { return out };
@@ -125,7 +118,6 @@ impl Panel for Sheet {
             return widgets::empty(ui, icons::PALETTE, "No material is open", more);
         };
         let asset = Asset { kind: AssetKind::Material, name: name.clone() };
-        // Breit: Vorschau daneben, sonst darüber
         let all = ui.available_rect_before_wrap();
         let wide = all.width() > 620.0;
         let side =
@@ -144,7 +136,6 @@ impl Panel for Sheet {
         });
     }
 }
-/// Auswahl, und was die angeklickten Dinge tragen
 fn head(ui: &mut Ui, cx: &mut Cx) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
@@ -179,7 +170,6 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
     }
     ui.add_space(4.0);
 }
-/// Eine Zeile: wie viele Dinge der Szene so aussehen
 fn used(ui: &mut Ui, cx: &mut Cx, a: &Asset) {
     let n = cx.live.as_ref().map_or(0, |l| {
         let w = l.game.world.borrow();

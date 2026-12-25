@@ -1,5 +1,3 @@
-"""Schindeln und der Schnee darauf"""
-
 import numpy as np
 from sdf import F, noise, smax, st
 from werkstoff import hsh
@@ -9,8 +7,6 @@ from .umriss import Umriss
 
 
 class Daecher(Umriss):
-    """Schindeln und der Schnee darauf"""
-
     def schindeln(s, p):
         x, y, z = X(p)
         a, t = s.dach(p)
@@ -35,7 +31,6 @@ class Daecher(Umriss):
         ) + maser(p, 1, s.s + 2, 0.003)
 
     def laubendach(s, p):
-        """Vordach der Laube: gleiche Schindeln, flacher"""
         x0, x1, tief = s.laube
         x, y, z = X(p)
         m = 0.42

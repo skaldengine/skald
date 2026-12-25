@@ -1,4 +1,3 @@
-//! Aussehen im Spielstand, das nicht aus einer Zahl besteht: getauschte Materialien und Lampen mit allen ihren Werten.
 use crate::{
     scene::LightDesc,
     world::{Entity, World},
@@ -8,7 +7,6 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
-/// Eine Lampe ohne ihre Stärke, die einen eigenen Wert hat: Sie ändert sich am häufigsten
 pub(super) fn lamp(e: &Entity) -> Option<Value> {
     let mut v = serde_json::to_value(e.light.as_ref()?).ok()?;
     v.as_object_mut()?.remove("power");

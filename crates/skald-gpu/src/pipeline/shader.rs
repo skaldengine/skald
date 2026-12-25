@@ -1,4 +1,3 @@
-//! Slang-Shader übersetzen. Das Ergebnis liegt unter dem Fingerabdruck seines Quelltexts im Cache.
 use super::{OWN, PipeDesc, Pipelines, ShaderPaths};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
@@ -13,18 +12,14 @@ use std::{
 };
 
 impl Pipelines {
-    /// Quelltext eines Shaders
     pub fn text(&self, file: &str) -> Result<String> {
         self.make.paths.text(file)
     }
-    /// Übersetzte Shader zum jetzigen Stand, zum Ausliefern
     pub fn files(&self) -> Result<Vec<PathBuf>> {
         self.make.paths.ship(&self.descs)
     }
 }
 impl ShaderPaths {
-    /// Alles, was diese Pipelines lesen werden, auch die noch nie gebauten. Was fehlt, wird hier übersetzt: Wo das
-    /// fertige Spiel läuft, kann das niemand mehr
     pub(super) fn ship(&self, all: &[PipeDesc]) -> Result<Vec<PathBuf>> {
         let mut v = BTreeSet::new();
         for d in all.iter().filter(|d| !self.gone(d.file)) {
@@ -39,7 +34,6 @@ impl ShaderPaths {
         }
         Ok(v.into_iter().collect())
     }
-    /// Eine Datei des Spiels heißt `own/…`, siehe `own.rs`
     fn find(&self, file: &str) -> PathBuf {
         match file.strip_prefix(OWN) {
             Some(n) => self.own.files.get(n).cloned().unwrap_or_else(|| self.src.join(n)),
@@ -53,7 +47,6 @@ impl ShaderPaths {
         let name = file.strip_prefix(OWN).unwrap_or(file);
         skald_files::read_to_string(self.find(file)).with_context(|| format!("shaders/{name} is missing"))
     }
-    /// Alle Shader übersetzen, ohne Grafikkarte. Rückgabe: wie viele es sind
     pub fn compile_all(&self) -> Result<usize> {
         let all: Vec<PathBuf> =
             skald_files::list(&self.src).into_iter().filter(|f| f.extension().is_some_and(|e| e == "slang")).collect();
@@ -82,7 +75,6 @@ impl ShaderPaths {
                 }
                 if let Some(r) = l.trim().strip_prefix("#include \"") {
                     let r = r.trim_end_matches('"');
-                    // Eine Datei des Spiels bindet zuerst andere des Spiels ein, dann die der Engine
                     let mine = f.starts_with(OWN) && self.own.files.contains_key(r);
                     stack.push(if mine { format!("{OWN}{r}") } else { r.to_string() });
                 }
@@ -91,14 +83,11 @@ impl ShaderPaths {
         Ok(h.finish() | 1)
     }
 
-    /// Ein mitgelieferter Shader, sonst der Ort im Cache
     pub(super) fn spv(&self, file: &str, entry: &str, hash: u64) -> PathBuf {
         let name = format!("{}_{entry}_{hash:016x}.spv", file.trim_end_matches(".slang").replace('/', "_"));
         let ready = self.ready.join(&name);
         if skald_files::exists(&ready) { ready } else { self.spirv.join(name) }
     }
-    /// Woran sich ablesen lässt, wie lange diese Pipeline ungefähr dauert: die Länge ihrer übersetzten Shader. Fehlt einer,
-    /// muss er erst durch den Übersetzer, und das dauert am längsten
     pub(super) fn weight(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> u64 {
         let one = |(e, _): &(&str, vk::ShaderStageFlags)| {
             let file = self.real(d.file, e);
@@ -106,7 +95,6 @@ impl ShaderPaths {
         };
         d.entries.iter().map(one).sum()
     }
-    /// Übersetzter Shader, aus dem Cache oder frisch.
     pub(super) fn code(&self, file: &str, entry: &str, stage: vk::ShaderStageFlags, hash: u64) -> Result<Vec<u32>> {
         let out = self.spv(file, entry, hash);
         if !skald_files::exists(&out) {
@@ -121,7 +109,6 @@ impl ShaderPaths {
         );
         let st = STAGES.iter().find(|s| s.1 == stage).map_or("fragment", |s| s.0);
         std::fs::create_dir_all(&self.spirv)?;
-        // Zwei Pipelines können denselben Eintrag gleichzeitig übersetzen, jede schreibt in ihre eigene Datei
         static NR: AtomicU32 = AtomicU32::new(0);
         let tmp = out.with_extension(format!("{}-{}.tmp", std::process::id(), NR.fetch_add(1, Ordering::Relaxed)));
         let made = self.own.made.contains_key(file).then(|| self.unpack()).transpose()?;
@@ -168,10 +155,8 @@ fn included(line: &str) -> Option<&str> {
     let end = if rest.starts_with('<') { '>' } else { '"' };
     rest.strip_prefix(['"', '<'])?.split(end).next()
 }
-/// Was in einem Shader mit `[shader("…")]` beginnt: Stufe und Name
 pub(super) fn entries(src: &str) -> Vec<(vk::ShaderStageFlags, String)> {
     let name = |t: &str| {
-        // Der Name steht vor der ersten Klammer, die nicht zu einem Attribut gehört
         let mut rest = t;
         while let Some(r) = rest.trim_start().strip_prefix('[') {
             rest = r.split_once(']')?.1;

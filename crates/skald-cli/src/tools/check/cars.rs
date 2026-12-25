@@ -1,9 +1,7 @@
-//! Autos, die fahren, aber niemand sieht: Vorlagen bringen kein Modell mit.
 use skald_core::{assets::Assets, cars::Make, scene::SceneDesc};
 use std::collections::BTreeMap;
 
 pub fn hints(a: &Assets) -> Vec<String> {
-    // Auto → erste Szene, in der es so steht
     let mut bare: BTreeMap<String, String> = BTreeMap::new();
     for s in a.list("scenes", "toml") {
         let Ok(d) = SceneDesc::load(a, &s) else { continue };

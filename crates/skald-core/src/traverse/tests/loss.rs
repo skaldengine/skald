@@ -1,9 +1,7 @@
-//! Was hält, verschwindet, oder ein Skript setzt sie woandershin.
 use super::Probe;
 
 const TOWER: [super::Kasten; 1] = [([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])];
 
-/// Hängt an der Kante des Turms, `tower` ist er
 fn hanging(name: &str) -> Probe {
     let find = "for _, e in world:all() do if e.pos.y > 1.4 then tower = e end end";
     let mut p = Probe::new(name, &TOWER, find);

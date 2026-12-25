@@ -1,8 +1,5 @@
-"""Rauschen, Zellen und weiche Übergänge"""
-
 import numpy as np
 
-# ---------------------------------------------------------------- noise
 _rs = np.random.RandomState(7)
 _P = _rs.permutation(256).astype(np.int32)
 _P = np.concatenate([_P, _P, _P])
@@ -11,7 +8,6 @@ _G /= np.linalg.norm(_G, axis=1)[:, None]
 
 
 def perlin(p):
-    """3D gradient noise, p (...,3) -> approx [-1,1]"""
     p = np.asarray(p, np.float32)
     sh = p.shape[:-1]
     p = p.reshape(-1, 3)
@@ -66,12 +62,10 @@ def smin(a, b, k):
     return b * (1 - h) + a * h - k * h * (1 - h)
 
 
-# ---------------------------------------------------------------- cellular noise + natural objects
 _J = np.random.RandomState(99).rand(256, 4).astype(np.float32)
 
 
 def worley(p, jitter=1.0):
-    """returns F1, F2, random value of the nearest cell"""
     p = np.asarray(p, np.float32)
     sh = p.shape[:-1]
     p = p.reshape(-1, 3)

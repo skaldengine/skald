@@ -1,4 +1,3 @@
-//! Kamerafahrten vom Set, gerechnet wie in `skald/cutscene/rigs`.
 use super::{
     eval::{num, vec},
     set::ahead,
@@ -7,7 +6,6 @@ use crate::pose;
 use glam::Vec3;
 use skald_edit::Value;
 
-/// Eine Zahl oder Anfang und Ende
 fn two(r: &Value, key: &str, or: f32) -> (f32, f32) {
     match r.get(key) {
         Some(Value::Array(a)) => {
@@ -17,7 +15,6 @@ fn two(r: &Value, key: &str, or: f32) -> (f32, f32) {
         _ => num(r, key).map_or((or, or), |v| (v, v)),
     }
 }
-/// `at`: das Ziel, `yaw`: wohin es blickt, `k`: 0 bis 1. Rückgabe: Ort, Blickziel und eigener Bildwinkel
 pub fn at(r: &Value, at: Vec3, yaw: f32, k: f32) -> Option<(Vec3, Vec3, Option<f32>)> {
     let mix = |v: (f32, f32)| v.0 + (v.1 - v.0) * k;
     let round = |d: f32, h: f32, y: f32| at + ahead(y) * d + Vec3::Y * h;
@@ -46,9 +43,7 @@ pub fn at(r: &Value, at: Vec3, yaw: f32, k: f32) -> Option<(Vec3, Vec3, Option<f
         _ => return None,
     })
 }
-/// Glatte Kurve durch Punkte in gleichmäßigem Tempo (Catmull-Rom, nach Länge abgetastet)
 pub struct Rail {
-    /// Weg bis hierher und Stelle, sechzehn je Abschnitt
     steps: Vec<(f32, Vec3)>,
 }
 impl Rail {
@@ -77,11 +72,9 @@ impl Rail {
     pub fn long(&self) -> f32 {
         self.steps.last().map_or(0.0, |s| s.0)
     }
-    /// Weg bis zum Punkt `i`
     pub fn mark(&self, i: usize) -> f32 {
         self.steps[(i * 16).min(self.steps.len() - 1)].0
     }
-    /// `k`: Anteil des ganzen Wegs
     pub fn at(&self, k: f32) -> Vec3 {
         let steps = &self.steps;
         if steps.len() < 2 {

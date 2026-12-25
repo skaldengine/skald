@@ -1,9 +1,3 @@
--- Anzeigen, die zu jedem Spiel passen. Wer nichts über den Ort sagt, bekommt einen: Was in derselben Ecke steht,
--- rückt untereinander.
---   function draw()
---       board.bar(hero_k, { at = "bottom left", text = "Health" })
---       board.count(score.get("coins"), { at = "top right", icon = "star" })
---   end
 local M = require("skald/motion")
 local panes = require("skald/panes")
 local B = {}
@@ -21,7 +15,6 @@ local used, stamp = {}, -1
 local banner, notes, pops = {}, {}, {}
 
 local function fade(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
--- Linke obere Ecke für etwas mit dieser Größe
 local function place(o, w, h, at)
     if stamp ~= M.now then
         stamp = M.now
@@ -29,7 +22,6 @@ local function place(o, w, h, at)
     end
     if o.x and o.y then return o.x, o.y end
     at = o.at or at
-    -- Ohne `view` gilt das ganze Bild, auch wenn es geteilt ist
     local pane = o.view or 0
     local x, y, wide, high = 0, 0, ui.width, 1080
     if pane > 0 then
@@ -51,7 +43,6 @@ local function text(x, y, t, size, align, color, a)
     ui:text(x, y + size * 0.36, t, { size = size, align = align, color = fade(color, a or 1), shadow = 0.7 })
 end
 
--- Balken, k = 0 bis 1. Was verloren geht, bleibt kurz hell stehen
 function B.bar(k, o)
     o = o or {}
     local w, h = o.w or 320, o.h or 14
@@ -74,7 +65,6 @@ function B.bar(k, o)
         ui:rect(x + h * 0.3, y + h * 0.18, math.max(w * k - h * 0.6, 0), h * 0.22, { 1, 1, 1, 0.28 }, h * 0.11)
     end
 end
--- Zahl mit Zeichen. Sie hüpft, wenn sie sich ändert
 local last = {}
 function B.count(n, o)
     o = o or {}
@@ -110,7 +100,6 @@ function B.hearts(n, most, o)
         ui:icon("heart", px + (size - s) / 2, y + (size - s) / 2, s, fade(o.color or B.style.bad, full))
     end
 end
--- Große Uhr. Unter `low` Sekunden wird sie rot und klopft. bare: nur volle Sekunden, zum Herunterzählen
 function B.clock(secs, o)
     o = o or {}
     local low = secs < (o.low or 10) and o.low ~= false
@@ -118,7 +107,6 @@ function B.clock(secs, o)
     local t = if o.bare
         then tostring(math.ceil(secs))
         else require("skald/score").time(secs, o.digits or (if low then 1 else 0))
-    -- Feste Breite, sonst wackelt die Zeit
     local w = ui:measure(t:gsub("%d", "0"), size)
     local x, y = place(o, w, size, "top")
     local beat = if low then 1 + 0.08 * math.max(1 - (1 - secs % 1) * 4, 0) else 1
@@ -126,7 +114,6 @@ function B.clock(secs, o)
     text(x, y + size / 2, t, size, 0, if low then B.style.bad else B.style.color)
     ui:pop()
 end
--- Fadenkreuz. spread: Öffnung in Punkten, hit: kurz nach einem Treffer true
 function B.cross(o)
     o = o or {}
     local x, y, w, h = ui:view(o.view or 1)
@@ -146,7 +133,6 @@ function B.cross(o)
         end
     end
 end
--- Zeilen { name, value, color }, für Ranglisten und Ergebnisse
 function B.list(rows, o)
     o = o or {}
     local w, line, s = o.w or 420, 40, B.style
@@ -163,20 +149,15 @@ function B.list(rows, o)
         text(x + w - 22, my, tostring(r[2] or ""), 21, 1, s.color)
     end
 end
--- Was die Tasten tun, und die eine, auf die es gerade ankommt: skald/board/keys
 function B.keys(list, o) return require("skald/board/keys").row(list, o) end
 function B.press(what, t, o) require("skald/board/keys").press(what, t, o) end
--- Große Schrift in der Mitte. Ohne `secs` 2 Sekunden
 function B.banner(t, secs, o)
     o = o or {}
     banner[o.view or 0] = { text = t, small = o.small, color = o.color, t = 0, secs = secs or 2, view = o.view }
 end
--- Kurze Mitteilung unten in der Mitte. Auf einem geteilten Bildschirm in jedem Bild oder nur in `view`
 function B.note(t, secs, view) notes[view or 0] = { text = t, t = 0, secs = secs or 3, view = view } end
--- Zahl oder Wort, das von einem Ort der Welt aufsteigt: Schaden, Punkte, was jemand bekommt. o: color, size, secs
 function B.pop(pos, t, o)
     o = o or {}
-    -- Was zugleich am selben Ort steht, rückt höher
     local over = 0
     for _, p in pops do
         if p.t < 0.3 and vector.magnitude(p.pos - pos) < 0.4 then over += 1 end
@@ -203,7 +184,6 @@ end
 
 local function show_banner(key, b)
     b.t += M.dt
-    -- Auch vorbei, wenn sein Bild weg ist, weil jemand ging
     if b.t > b.secs or (b.view or 1) > cam.views then
         banner[key] = nil
         return
@@ -233,7 +213,6 @@ on_draw(function()
         if n.t > n.secs then notes[key] = nil end
     end
     panes.each(function(v)
-        -- Was nur einen angeht, steht vor dem, was alle lesen
         local n = notes[v.n] or notes[0]
         if not n then return end
         local k = smooth(math.min(n.t / 0.2, (n.secs - n.t) / 0.4))

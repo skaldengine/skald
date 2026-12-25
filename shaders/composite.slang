@@ -1,4 +1,3 @@
-// Zusammenführen: Licht × Material, Himmel, Feuer, Nebel. Himmelskarte und Volumennebel sind eigene Teile.
 #include "air_compose.slang"
 #include "composite_debug.slang"
 #include "composite_fabric.slang"
@@ -17,7 +16,6 @@
 #include "own_light_step.slang"
 #endif
 
-/// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
     if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity * f->sky_look;
     float3 c = sky_full(f, d, true) * f->sky_look;
@@ -30,7 +28,6 @@ float3 backdrop(Frame* f, float3 d) {
     return c;
 }
 
-/// Bewegung dieses Bildpunkts, wenn er zeigt, was im letzten Bild an der Stelle old lag
 void moved(Frame* f, int2 px, float2 uv, float3 old) {
     float4 q = mul(f->vp_prev, float4(old, 1));
     if (q.w > 0) RW[pc.motion][px] = float4((q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
@@ -75,13 +72,11 @@ void composite(uint3 id: SV_DispatchThreadID) {
         vz = -dot(d, float3(f->view[2].xyz)) * t;
         moved(f, px, uv, f->cam + d * t);
     }
-    // Eine Wolke zieht anders durchs Bild als der Himmel oder der Berg hinter ihr
     float2 cloud = through_air(f, uv, d, t, c);
     float reach = z <= 0 ? 9000 : t;
     if (cloud.y > 0) {
         float3 way = float3(f->air->cloud_move.x, 0, f->air->cloud_move.y) * f->dt;
         if (cloud.y > .5) moved(f, px, uv, f->cam + d * cloud.x - way);
-        // Nebel nur bis zur Wolke, was dahinter liegt, verdeckt sie
         reach = lerp(reach, min(reach, cloud.x), cloud.y);
         vz = lerp(vz, min(vz, -dot(d, float3(f->view[2].xyz)) * cloud.x), cloud.y);
     }
@@ -89,17 +84,13 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float2 j = blue2(f, id.xy, 6);
     float3 plain = c;
     for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
-    // Die Strahlen durch das Feuer beginnen in jedem Bild anderswo. Zählte hier fast nur das neue Bild, bliebe das als
-    // Körnung stehen
     RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), 0, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
-    // In der Ferne zeigt der Nebel den Himmel, vor dem die Berge stehen
     float fade = z > 0 && f->fog_fade > 0 ? smoothstep(.15, 1, t / f->fog_fade) : 0;
     float3 sky = fade > 0 ? sky_full(f, normalize(float3(d.x, max(d.y, .01), d.z)), false) * f->sky_look : float3(0);
     fg.rgb = lerp(fg.rgb, sky * (1 - fg.a), fade);
     c = lerp(c, c * fg.a + fg.rgb, z <= 0 && !lamp ? f->fog_sky : 1);
-    // Jenseits des Volumens: Luftperspektive
     float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-haze_depth(f, d, t));
     float3 air = sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8 * f->sky_look;
     c = lerp(c, lerp(lerp(air, f->fog_color, f->fog_own), sky, fade), k);

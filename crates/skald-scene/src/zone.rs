@@ -1,5 +1,3 @@
-//! `[[zone]]`: ein Stück einer großen Welt. Es steht als eigene Szene in einer Datei und ist nur da, wenn die Kamera in
-//! seine Nähe kommt.
 use super::SceneDesc;
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
@@ -10,31 +8,24 @@ use std::collections::BTreeMap;
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ZoneDesc {
-    /// Datei in `scenes/`
     pub scene: String,
-    /// Wohin ihr Nullpunkt kommt
     #[serde(default)]
     pub pos: Vec3,
-    /// Kanten in x und z, um `pos` herum
     pub size: [f32; 2],
-    /// So nah muss die Kamera dem Rand kommen, in Metern
     #[serde(default = "near")]
     pub near: f32,
-    /// Grobes Modell, das aus der Ferne für sie dasteht. `auto`: Die Engine macht es aus der Zone
     #[serde(default)]
     pub stand_in: String,
 }
 fn near() -> f32 {
     150.0
 }
-/// Als `stand_in`: eine Fernsicht, die die Engine selbst macht
 pub const AUTO: &str = "auto";
 
 impl ZoneDesc {
     pub fn is_auto(&self) -> bool {
         self.stand_in == AUTO
     }
-    /// Abstand zum Rand in der Ebene, 0 = darin
     pub fn distance(&self, p: Vec3) -> f32 {
         let d = (Vec2::new(p.x - self.pos.x, p.z - self.pos.z).abs() - Vec2::from(self.size) * 0.5).max(Vec2::ZERO);
         d.length()
@@ -42,12 +33,10 @@ impl ZoneDesc {
 }
 
 impl SceneDesc {
-    /// Gehört diese Szene als Zone zu einer anderen?
     pub fn is_zone(a: &Folder, name: &str) -> bool {
         let of = |s: &String| Self::read(a, s).is_ok_and(|d| d.zone.iter().any(|z| z.scene == name));
         a.list("scenes", "toml").iter().any(of)
     }
-    /// Passen die Zonen zusammen? Namen müssen in der ganzen Welt eindeutig sein.
     pub(super) fn check_zones(&self, a: &Folder, name: &str) -> Result<()> {
         let named = |d: &Self| d.entity.iter().filter(|e| e.has_own_name()).map(|e| e.name.clone()).collect::<Vec<_>>();
         let mut owner: BTreeMap<String, String> = if self.zone.is_empty() {

@@ -1,15 +1,12 @@
-//! Um welches Spiel geht es, und wo wird gearbeitet? Entscheidet das einmal am Anfang jedes Befehls.
 use anyhow::{Context, Result, bail};
 use skald_core::files::{Workspace, children, games, is_game};
 use std::path::{Path, PathBuf};
 
 pub struct Place {
     pub root: Workspace,
-    /// `None`: Es gibt mehrere, und keines ist genannt
     game: Option<String>,
 }
 impl Place {
-    /// `at`: Ordner, in dem der Befehl steht. `named`: Name oder Ordner aus `--game`
     pub fn find(home: PathBuf, at: &Path, named: Option<&str>) -> Result<Self> {
         let open = |dir: &Path| {
             let (root, name) = Workspace::of(&home, dir);
@@ -17,7 +14,6 @@ impl Place {
         };
         let inside = at.ancestors().find(|d| is_game(d));
         let shared = Workspace::above(at);
-        // Steht man weder in einem Spiel noch in einem Arbeitsordner, zählt, was in diesem Ordner liegt
         let near = || {
             let own = children(at).into_iter().map(|n| at.join(n));
             own.chain(games(at).into_iter().map(|n| Workspace::shared(&home, at).game(&n))).collect::<Vec<_>>()
@@ -25,7 +21,6 @@ impl Place {
         if let Some(n) = named {
             let dir = at.join(n);
             if is_game(&dir) {
-                // Auch `.` und `..` sollen einen Namen haben
                 return Ok(open(&std::fs::canonicalize(&dir).map(plain).unwrap_or(dir)));
             }
             let all: Vec<PathBuf> = match (inside, shared) {
@@ -55,11 +50,9 @@ impl Place {
             all => bail!("Which game? {}", list(all)),
         }
     }
-    /// Für Befehle, die zur Not ganz ohne Spiel auskommen
     pub fn or_none(home: PathBuf, at: &Path, named: Option<&str>) -> Workspace {
         Self::find(home.clone(), at, named).map_or_else(|_| Workspace::shared(home, at), |p| p.root)
     }
-    /// Für Befehle, die ein bestimmtes Spiel brauchen
     pub fn game(&self) -> Result<&str> {
         let w = &self.root;
         self.game.as_deref().with_context(|| match &w.games()[..] {
@@ -68,12 +61,10 @@ impl Place {
         })
     }
 }
-/// Windows schreibt vor vollständige Pfade `\\?\`, damit kommen andere Programme nicht zurecht
 fn plain(p: PathBuf) -> PathBuf {
     let short = p.to_str().and_then(|t| t.strip_prefix(r"\\?\")).filter(|t| !t.starts_with("UNC")).map(PathBuf::from);
     short.unwrap_or(p)
 }
-/// Was es gibt, und wie man eines davon nennt
 fn list(all: &[PathBuf]) -> String {
     let names: Vec<_> = all.iter().filter_map(|p| p.file_name()).map(|n| n.to_string_lossy()).collect();
     match &names[..] {
@@ -85,7 +76,6 @@ fn list(all: &[PathBuf]) -> String {
         }
     }
 }
-/// Fast jeder Befehl legt etwas in `cache/` ab. Darf er das nicht, sagt das System nur, dass es nicht geht
 pub fn hint(e: &anyhow::Error) {
     let denied = |e: &std::io::Error| {
         use std::io::ErrorKind::*;
@@ -98,7 +88,6 @@ pub fn hint(e: &anyhow::Error) {
         );
     }
 }
-/// Ausgaben unter `cache/` gehören in den Cache des Spiels, auch wenn der Befehl in einem anderen Ordner steht
 pub fn output(root: &Path, p: PathBuf) -> PathBuf {
     let here = std::env::current_dir().is_ok_and(|d| d == root);
     if here || !p.starts_with("cache") { p } else { root.join(p) }
@@ -114,7 +103,6 @@ mod tests {
             let d = std::env::temp_dir().join(format!("skald-place-{name}-{}", std::process::id()));
             std::fs::remove_dir_all(&d).ok();
             std::fs::create_dir_all(&d).unwrap();
-            // Kurznamen wie RUNNER~1 stören die Vergleiche
             let t = Self(plain(std::fs::canonicalize(d).unwrap()));
             for f in files {
                 std::fs::create_dir_all(t.0.join(f).parent().unwrap()).unwrap();
@@ -122,7 +110,6 @@ mod tests {
             }
             t
         }
-        /// Name des Spiels und sein Arbeitsordner, oder was daran nicht geht
         fn ask(&self, at: &str, named: Option<&str>) -> Result<(String, PathBuf), String> {
             let p = Place::find("engine".into(), &self.0.join(at), named).map_err(|e| e.to_string())?;
             Ok((p.game().map_err(|e| e.to_string())?.into(), p.root.dir.clone()))

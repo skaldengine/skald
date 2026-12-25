@@ -1,4 +1,3 @@
-//! Weitere Lagen übereinander, jede mit ihren Bedingungen: Moos vom Fuß herauf, Putz in Flecken, Schmutz in Fugen.
 use super::fields;
 use crate::{
     editor::Cx,
@@ -9,7 +8,6 @@ use egui::{Align, ComboBox, DragValue, Layout, RichText, Ui};
 use skald_edit::{ThingId, Value, json};
 use skald_render::MOST_LAYERS;
 
-/// Bedingung: Name im Text, Name hier, von, bis, Einheit, was der Wert ist
 struct Kind {
     by: &'static str,
     title: &'static str,
@@ -51,7 +49,6 @@ const KINDS: &[Kind] = &[
 ];
 const MOST_TERMS: usize = 4;
 
-/// Was jemand mit einer Lage vorhat
 enum Do {
     Move(usize, usize),
     Drop(usize),
@@ -76,7 +73,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, id: ThingId) {
         ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
     }
     let mut what = None;
-    // Oben liegt, was zuletzt gezeichnet wird, also steht es auch hier oben
     for (i, l) in all.iter().enumerate().rev() {
         ui.push_id(("layer", i), |ui| what = layer(ui, cx, id, i, all.len(), l).or(what.take()));
     }
@@ -158,7 +154,6 @@ fn add(ui: &mut Ui, cx: &mut Cx, id: ThingId, at: &str, n: usize) {
         }
     });
 }
-/// Eine Bedingung in einer Zeile
 fn one(ui: &mut Ui, cx: &mut Cx, id: ThingId, at: &str, t: &Value) {
     let by = t["by"].as_str().unwrap_or_default();
     let k = KINDS.iter().find(|k| k.by == by);

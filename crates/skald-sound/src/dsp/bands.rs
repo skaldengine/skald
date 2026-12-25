@@ -1,14 +1,11 @@
-//! Drei Bänder mit eigener Lautstärke. Luft, Wände und Umwege dämpfen hoch stärker als tief.
 use crate::RATE;
 
-/// Grenzen der Bänder in Hz
 pub const LOW: f32 = 400.0;
 pub const HIGH: f32 = 3500.0;
 
 fn pole(hz: f32) -> f32 {
     1.0 - (-std::f32::consts::TAU * hz / RATE as f32).exp()
 }
-/// Zerlegt mit zwei einpoligen Filtern: Stehen alle Bänder auf 1, kommt genau das Eingangssignal heraus.
 #[derive(Clone, Copy, Default)]
 pub struct Bands {
     low: f32,
@@ -17,7 +14,6 @@ pub struct Bands {
     set: bool,
 }
 impl Bands {
-    /// Mit weichem Übergang zu den Faktoren `to` am Ende des Blocks
     pub fn run(&mut self, x: &mut [f32], to: [f32; 3]) {
         if !self.set {
             (self.now, self.set) = (to, true);

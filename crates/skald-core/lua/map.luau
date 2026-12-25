@@ -1,6 +1,3 @@
--- Karte einer Szene aus maps/<szene>.toml: gemalt von der Engine oder ein eigenes Bild, mit Nebel, Orten, die man
--- entdeckt, und einem Wegpunkt. map.open() zeigt sie groß, map.mini.on = true klein in der Ecke.
--- Stand in store._maps[szene] = { fog = { zeilen }, found = { [ort] = true }, way = { x, y, z } }
 local logic = require("skald/logic")
 local who = require("skald/who")
 local Q = require("skald/quests")
@@ -11,7 +8,6 @@ local scene = world.scene
 local d = _story("map", scene)
 local kept = (store._maps or {})[scene] or {}
 local found = kept.found or {}
--- Nebel: je Zeile Zahlen von 0 bis 15, jede für vier Felder
 local fog, wide, high, seen, stale = nil, 0, 0, 0, true
 local BITS = { 8, 4, 2, 1 }
 
@@ -25,7 +21,6 @@ local function setup()
     wide = math.max(math.floor(sx / cell / 4 + 0.5), 1) * 4
     high = math.max(math.floor(sz / cell + 0.5), 1)
     fog = {}
-    -- Die Karte kann seit dem Spielstand größer geworden sein, dann beginnt der Nebel von vorn
     local old = kept.fog
     local same = old and #old == high and #old[1] * 4 == wide
     for y = 1, high do
@@ -37,7 +32,6 @@ local function setup()
         fog[y] = row
     end
 end
--- Ohne Datei: map.define({ picture = "map_camp", from = { x, z }, to = { x, z }, fog = 20, place = { … } })
 local PLAIN = { title = "", cut = 2.2, contour = 0, walls = true, size = 768, fog = 0 }
 function X.define(raw)
     d = table.clone(raw)
@@ -52,7 +46,6 @@ function X.desc() return d end
 function X.has() return d ~= nil end
 function X.title() return if d then tr("map." .. scene, nil, d.title) else "" end
 
--- Anteil von links und von oben
 function X.uv(p)
     local sx, sz = size()
     return (p.x - d.from[1]) / sx, (p.z - d.from[2]) / sz
@@ -61,10 +54,8 @@ function X.pos(u, v)
     local sx, sz = size()
     local x, z = d.from[1] + u * sx, d.from[2] + v * sz
     local y = d.floor or world:ground(x, z)
-    -- Ohne Gelände liegt der Boden unendlich tief
     return v3(x, if y < -1e4 then 0 else y, z)
 end
--- Name des Bilds für ui:image. Gemalt wird beim ersten Mal, map.redraw() malt nach einem Umbau neu
 local drawn = false
 function X.redraw() drawn = false end
 function X.image()
@@ -91,7 +82,6 @@ local function rows()
     end
     return out
 end
--- Bild des Nebels, nil = es gibt keinen
 function X.veil()
     if not fog then return nil end
     if stale then
@@ -100,7 +90,6 @@ function X.veil()
     end
     return "chart:" .. scene .. ":fog"
 end
--- Aufdecken: rund um eine Stelle. map.reveal() ohne alles deckt die ganze Karte auf
 function X.reveal(p, metres)
     if not fog then return end
     local sx, sz = size()
@@ -123,9 +112,7 @@ function X.reveal(p, metres)
         end
     end
 end
--- Wie viel man gesehen hat, 0 bis 1
 function X.explored() return if fog then seen / (wide * high) else 1 end
--- Kennt man diese Stelle?
 function X.known(p)
     if not fog then return true end
     local u, v = X.uv(p)
@@ -134,7 +121,6 @@ function X.known(p)
     return (fog[y + 1][x // 4 + 1] // BITS[x % 4 + 1]) % 2 == 1
 end
 
--- Orte ------------------------------------------------------------------------
 local function spot(at)
     if type(at) == "string" then
         local e = world:find(at)
@@ -156,7 +142,6 @@ function X.discover(id)
     emit("place", { id = id, name = tr(`map.{scene}.{id}`, nil, p.name), scene = scene })
     return true
 end
--- Alle bekannten: { id, name, text, pos, icon }
 function X.places()
     local out = {}
     for _, p in if d then d.place else {} do
@@ -169,7 +154,6 @@ function X.places()
     end
     return out
 end
--- Wegpunkt, auch am Kompass. nil nimmt ihn weg
 function X.mark(p)
     Q.way = p
     emit("waypoint", { pos = p })

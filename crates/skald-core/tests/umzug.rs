@@ -1,5 +1,3 @@
-//! Dieselbe Szene in zwei Schreibweisen: Steht am Ende dieselbe Welt da? Für Umbauten an den Dateien großer Szenen.
-//! SKALD_OLD=<Ordner mit games/…/scenes/… von früher> cargo test --release -p skald-core --test umzug -- --ignored --nocapture
 use skald_core::{assets::Assets, scene::SceneDesc, world::World};
 use std::{collections::BTreeMap, path::Path, time::Instant};
 
@@ -14,7 +12,6 @@ fn the_world_is_the_same_as_before() {
         let mut a = Assets::open(&root, game).unwrap();
         a.load_infos(&a.all_models().unwrap()).unwrap();
         let new = build(&a, scene);
-        // Alte Hauptdatei darüber, die Dateien im Ordner leer
         let main = format!("scenes/{scene}.toml");
         let text = std::fs::read_to_string(Path::new(&old).join("games").join(game).join(&main)).unwrap();
         let mut over: BTreeMap<_, std::sync::Arc<str>> =
@@ -29,7 +26,6 @@ fn the_world_is_the_same_as_before() {
     }
     assert!(bad.is_empty(), "different: {bad:?}");
 }
-/// Spiel und Name aller Szenen im Ordner mit den früheren Dateien
 fn scenes(old: &Path) -> Vec<(String, String)> {
     let mut all = vec![];
     for g in std::fs::read_dir(old.join("games")).unwrap().flatten() {
@@ -42,7 +38,6 @@ fn scenes(old: &Path) -> Vec<(String, String)> {
     all.sort();
     all
 }
-/// Alles, was in der Welt steht, als sortierte Zeilen. Bewuchs ist dabei, sein Ort hängt an der Reihenfolge des Bodens.
 fn build(a: &Assets, scene: &str) -> Vec<String> {
     let mut best = f32::MAX;
     for _ in 0..5 {
@@ -55,7 +50,6 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
         format!("{:?} {:?} {:?} {:?} {:?}", s.env, s.camera, s.zone.len(), s.sky, s.weather),
         format!("{:?} {:?} {:?} {:?} {:?}", s.fire, s.script, s.height, s.preload, s.remember),
     ];
-    // Gewässer überlappen sich hier nirgends, dann ist auch ihre Reihenfolge gleich
     rest.extend(s.water.iter().map(|w| format!("{w:?}")));
     rest.extend(s.light.iter().map(|l| format!("{l:?}")).chain(s.mist.iter().map(|m| format!("{m:?}"))));
     let t = Instant::now();
@@ -94,7 +88,6 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
         })
         .collect();
     v.extend(rest);
-    // −0 und 0 sind derselbe Ort
     v.iter_mut().for_each(|l| *l = l.replace("-0.0,", "0.0,").replace("-0.0)", "0.0)"));
     v.sort();
     v

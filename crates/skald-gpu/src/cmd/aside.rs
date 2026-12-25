@@ -1,27 +1,17 @@
-//! Rechnen neben dem Zeichnen: Ein Abschnitt läuft auf der zweiten Warteschlange, während die erste weitermacht.
-//!
-//! Aus einem Befehlspuffer werden dafür drei oder mehr: davor, daneben, dahinter. `aside` beginnt den Abschnitt
-//! nebenher, `join` wartet auf ihn, bevor jemand sein Ergebnis liest. Dazwischen darf niemand anfassen, was der
-//! Abschnitt benutzt. Ohne zweite Warteschlange laufen dieselben Befehle an Ort und Stelle nacheinander.
 use super::Cmd;
 use crate::{Extra, Gpu};
 use anyhow::Result;
 use ash::vk;
 
-/// So oft darf ein Bild etwas nebenher rechnen
 pub(crate) const ASIDES: usize = 3;
-/// Zeichenpuffer je Bild: einer vor jedem Abschnitt nebenher, einer dahinter, einer nach dem Warten
 pub(crate) const PARTS: usize = 1 + 2 * ASIDES;
 
-/// Fertig aufgezeichneter Teil eines Bildes
 pub(crate) struct Part {
     pub raw: vk::CommandBuffer,
     pub side: bool,
-    /// Wartet auf so viele Abschnitte der anderen Warteschlange
     pub after: u64,
 }
 
-/// Was ein Bild für die zweite Warteschlange braucht
 pub(crate) struct Lanes {
     pub main: Vec<vk::CommandBuffer>,
     pub side_pool: vk::CommandPool,
@@ -45,14 +35,11 @@ impl Lanes {
 }
 
 impl Cmd {
-    /// Diesen Abschnitt neben dem rechnen, was danach kommt, bis zum nächsten [`Self::join`].
-    /// Er darf nur rechnen, kopieren und Raytracing-Netze bauen.
     pub fn aside<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> Result<R> {
         let k = self.sides as usize;
         if self.gpu.side.is_none() || !self.gpu.extras.on(Extra::AsyncCompute) || k == ASIDES {
             return Ok(f(self));
         }
-        // Zwei Abschnitte nebenher überholen sich nicht, brauchen untereinander also keine weitere Absprache
         self.cut(false)?;
         self.sides += 1;
         let (main, side) = {
@@ -71,7 +58,6 @@ impl Cmd {
         self.parts_main += 1;
         Ok(r)
     }
-    /// Ab hier liegt vor, was nebenher gerechnet wurde.
     pub fn join(&mut self) -> Result<()> {
         if self.joined == self.sides {
             return Ok(());
@@ -84,35 +70,28 @@ impl Cmd {
         self.parts_main += 1;
         Ok(())
     }
-    /// Den laufenden Befehlspuffer abschließen und weglegen
     pub(crate) fn cut(&mut self, side: bool) -> Result<()> {
         self.settle();
         let raw = std::mem::replace(&mut self.raw, vk::CommandBuffer::null());
         unsafe { self.gpu.dev.end_command_buffer(raw)? };
-        // Ein Teil nebenher wartet auf alles, was vor ihm gezeichnet wurde
         self.parts.push(Part { raw, side, after: if side { 1 } else { self.joined as u64 } });
         Ok(())
     }
 }
 
-/// Eine Sendung an eine der beiden Warteschlangen
 #[derive(Debug, PartialEq)]
 pub(crate) struct Send {
     pub side: bool,
     pub part: usize,
-    /// Auf diesen Stand der anderen Warteschlange warten, 0 = auf nichts
     pub wait: u64,
-    /// Danach diesen Stand melden, 0 = keinen
     pub tell: u64,
 }
-/// Aus den Teilen eines Bildes die Sendungen machen. `base`: Stand beider Warteschlangen vor diesem Bild
 pub(crate) fn plan(parts: &[(bool, u64)], base: u64) -> Vec<Send> {
     let mut out: Vec<Send> = vec![];
     let (mut told, mut sides) = (0, 0);
     for (i, &(side, after)) in parts.iter().enumerate() {
         if side {
             sides += 1;
-            // Das Gezeichnete davor meldet sich, damit dieser Teil beginnen darf
             if let Some(m) = out.last_mut().filter(|m| !m.side && m.tell == 0) {
                 told += 1;
                 m.tell = base + told;
@@ -126,7 +105,6 @@ pub(crate) fn plan(parts: &[(bool, u64)], base: u64) -> Vec<Send> {
 }
 
 impl Gpu {
-    /// Befehlspuffer beginnen und das gemeinsame Set einhängen
     pub(crate) fn open(&self, raw: vk::CommandBuffer, side: bool) -> Result<()> {
         use vk::PipelineBindPoint as P;
         let once = vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
@@ -156,7 +134,6 @@ mod tests {
     }
     #[test]
     fn beside_and_joined() {
-        // davor, nebenher, gleichzeitig, danach
         let p = plan(&[(false, 0), (true, 1), (false, 0), (false, 1)], 40);
         let want = [send(false, 0, 0, 41), send(true, 1, 41, 41), send(false, 2, 0, 0), send(false, 3, 41, 0)];
         assert_eq!(p, want);

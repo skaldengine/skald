@@ -1,4 +1,3 @@
-//! Angaben zu einem Klang der Szene, oder zum Raum, wenn keiner gewählt ist.
 use super::{LISTS, holder, looked_at, things};
 use crate::{
     editor::Cx,
@@ -100,7 +99,6 @@ fn fields(l: &str) -> Vec<Row> {
         ],
     }
 }
-/// Vögel, Knacken: was hin und wieder irgendwo zu hören ist
 fn details(ui: &mut Ui, cx: &mut Cx, i: ThingId, at: &str) {
     let path = format!("{at}.detail");
     let n = cx.ed.docs.p.get(i, &path).and_then(|v| v.as_array().map(Vec::len)).unwrap_or(0);

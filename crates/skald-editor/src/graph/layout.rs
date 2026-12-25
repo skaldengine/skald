@@ -1,4 +1,3 @@
-//! Kästen in Spalten stellen: Jeder steht rechts von allen, die zu ihm führen, und möglichst auf deren Höhe.
 use super::Edge;
 use egui::{Pos2, Vec2, pos2};
 
@@ -15,7 +14,6 @@ pub fn place(size: &[Vec2], edges: &[Edge]) -> Vec<Pos2> {
     for c in &order {
         stack(c, size, &mut y, |_| None);
     }
-    // Ein paar Mal hin und her: Jeder rückt auf die mittlere Höhe seiner Nachbarn
     for round in 0..8 {
         let down = round % 2 == 0;
         let cols: Vec<usize> = if down { (0..=last).collect() } else { (0..=last).rev().collect() };
@@ -38,7 +36,6 @@ pub fn place(size: &[Vec2], edges: &[Edge]) -> Vec<Pos2> {
     let width = size.iter().map(|s| s.x).fold(0.0, f32::max) + ACROSS;
     (0..n).map(|i| pos2(col[i] as f32 * width, y[i])).collect()
 }
-/// Untereinander ohne Überschneidung, jeder so nah wie möglich an seiner Wunschhöhe
 fn stack(col: &[usize], size: &[Vec2], y: &mut [f32], want: impl Fn(usize) -> Option<f32>) {
     let top = |i: usize, y: &[f32]| want(i).map_or(y[i], |m| m - size[i].y / 2.0);
     let wish: Vec<f32> = col.iter().map(|i| top(*i, y)).collect();
@@ -47,11 +44,9 @@ fn stack(col: &[usize], size: &[Vec2], y: &mut [f32], want: impl Fn(usize) -> Op
         y[*i] = wish[k].max(low);
         low = y[*i] + size[*i].y + DOWN;
     }
-    // Was dabei nach unten gedrängt wurde, verteilt sich auf alle
     let off: f32 = col.iter().zip(&wish).map(|(i, w)| y[*i] - w).sum::<f32>() / col.len().max(1) as f32;
     col.iter().for_each(|i| y[*i] -= off);
 }
-/// Linien ohne die, die im Kreis zurückführen
 fn forward(n: usize, edges: &[Edge]) -> Vec<(usize, usize)> {
     let mut next: Vec<Vec<usize>> = vec![vec![]; n];
     for e in edges.iter().filter(|e| e.from != e.to) {
@@ -60,7 +55,6 @@ fn forward(n: usize, edges: &[Edge]) -> Vec<(usize, usize)> {
         }
     }
     let mut out = vec![];
-    // 0 neu, 1 auf dem Weg hierher, 2 fertig
     let mut state = vec![0u8; n];
     let entered = |i: usize| next.iter().any(|v| v.contains(&i));
     let mut roots: Vec<usize> = (0..n).filter(|i| !entered(*i)).collect();
@@ -87,7 +81,6 @@ fn forward(n: usize, edges: &[Edge]) -> Vec<(usize, usize)> {
     }
     out
 }
-/// Längster Weg bis hierher
 fn columns(n: usize, ways: &[(usize, usize)]) -> Vec<usize> {
     let mut col = vec![0; n];
     for _ in 0..n {
@@ -114,7 +107,6 @@ mod tests {
     }
     #[test]
     fn nothing_overlaps_and_all_goes_right() {
-        // Anfang, drei Antworten, zurück im Kreis, ein Ende
         let e = [way(0, 1), way(1, 2), way(1, 3), way(1, 4), way(2, 1), way(3, 1), way(4, 5), way(5, 5)];
         let size: Vec<_> = (0..6).map(|i| vec2(230.0, 40.0 + i as f32 * 30.0)).collect();
         let p = place(&size, &e);

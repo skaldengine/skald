@@ -1,4 +1,3 @@
-//! Ereignisse des Betriebssystems: Tasten, Maus, Fokus, Schließen.
 use super::app::{App, State};
 use winit::{
     application::ApplicationHandler,
@@ -12,7 +11,6 @@ impl App {
     fn running(&self) -> bool {
         matches!(self.state, Some(State::Running(_)))
     }
-    /// Maus einfangen oder freigeben
     pub(super) fn grab(&mut self, on: bool) {
         let Some(w) = &self.window else { return };
         if on == self.grabbed {
@@ -28,7 +26,6 @@ impl App {
     }
     fn focus(&mut self, on: bool) {
         self.focused = on;
-        // Das Spiel darf etwas dazu tun, etwa seine Pause öffnen
         if let Some(s) = self.session() {
             let _ = s.e.game.eval(&format!("emit('focus', {{ on = {on} }})"));
         }
@@ -36,18 +33,15 @@ impl App {
             self.keys.clear();
             self.grab(false);
         } else {
-            // Unterdessen kann die Tastatur gewechselt oder ein Kopfhörer eingesteckt worden sein
             self.survey = true;
             self.ask_for_outputs();
         }
     }
-    /// Tasten, die nicht dem Spiel gehören: Vollbild, Maus frei, Anzeige, Pause
     fn hotkey(&mut self, k: KeyCode) {
         match (k, &mut self.state) {
             (KeyCode::F11, _) => {
                 let full = self.window.as_ref().is_some_and(|w| w.fullscreen().is_some());
                 let mode = if full { "window" } else { "borderless" };
-                // Über das Skript, damit es gespeichert wird und im Menü steht
                 if let Some(s) = self.session() {
                     let _ = s.e.game.eval(&format!("settings:set('display.mode', '{mode}')"));
                 }
@@ -76,7 +70,6 @@ impl ApplicationHandler for App {
             WindowEvent::Focused(f) => self.focus(f),
             WindowEvent::MouseInput { state, button, .. } => {
                 let down = state == ElementState::Pressed;
-                // Der erste Klick fängt nur die Maus ein
                 let cursor = self.session().is_some_and(|s| s.e.game.world.borrow().desk.cursor);
                 if down && !self.grabbed && !cursor && self.running() {
                     self.grab(true);

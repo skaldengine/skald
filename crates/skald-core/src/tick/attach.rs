@@ -1,4 +1,3 @@
-//! Angehängtes: Waffen in der Hand, Dinge an Knochen. Folgt in jedem Bild seinem Träger.
 use crate::{
     anim::Grasp,
     scene::quat_deg,
@@ -7,11 +6,9 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{Mat3, Mat4, Quat, Vec3};
 
-/// Griff und Klinge auf dem Rücken, von der Brust aus: schräg über die rechte Schulter
 const BACK: (Vec3, Vec3) = (Vec3::new(0.17, 0.26, 0.185), Vec3::new(-0.52, -0.85, 0.03));
 
 impl Char {
-    /// Waffe auf dem Weg zwischen Hand und Rücken
     fn stowed(&self) -> Mat4 {
         let k = self.stow * self.stow * (3.0 - 2.0 * self.stow);
         let Some(b) = self.anim.rig.bone("chest") else { return self.anim.weapon[1] };
@@ -19,14 +16,12 @@ impl Char {
         let (x, y) = (BACK.1.normalize(), Vec3::Z);
         let rot = q * Quat::from_mat3(&Mat3::from_cols(x, y, x.cross(y)));
         let (_, hand, at) = self.anim.weapon[1].to_scale_rotation_translation();
-        // Über die Schulter, nicht durch den Kopf
         let over = q * Vec3::new(0.30, 0.10, 0.0) * (k * (1.0 - k) * 4.0) * u;
         Mat4::from_rotation_translation(hand.slerp(rot, k), at.lerp(p + q * BACK.0 * u, k) + over)
     }
 }
 
 impl World {
-    /// Gegenstand in die rechte Hand geben.
     pub fn wield(&mut self, who: u32, item: u32) {
         let Some(w) = self.get(who).and_then(|e| e.char.as_ref()).and_then(|c| c.desc.weapon.clone()) else { return };
         let local = Mat4::from_scale_rotation_translation(Vec3::splat(w.scale), quat_deg(w.rot), w.offset);
@@ -34,8 +29,6 @@ impl World {
             e.attach = Some(Attach { parent: who, to: AttachTo::Hand(1), local });
         }
     }
-    /// `item` an `parent` hängen, an einen Knochen, `hand`, `hand_links` oder als `weapon`, mit Versatz und Drehung in
-    /// Grad
     pub fn hang_on(&mut self, item: u32, parent: u32, bone: Option<&str>, off: Vec3, rot: Vec3) -> Result<()> {
         ensure!(item != parent, "e:attach: an entity cannot hang on itself, name another one");
         let to = match bone {
@@ -57,8 +50,6 @@ impl World {
         }
         Ok(())
     }
-    /// Angehängtes folgt seinem Träger. Steht beides still, etwa ein Haus aus vielen Teilen, kostet es nur den Blick auf
-    /// die Marken und gilt auch nicht als angefasst
     pub fn follow(&mut self) {
         let all = self.entities.following();
         let mut k = 0;
@@ -67,7 +58,6 @@ impl World {
             let Some(a) = &self.entities[i].attach else { continue };
             let Some(at) = self.entities.at(a.parent) else { continue };
             let p = &self.entities[at];
-            // Eine Haltung ändert sich auch, ohne dass jemand die Figur versetzt
             if !all && p.char.is_none() && !self.entities.is_touched(i) && !self.entities.is_touched(at) {
                 continue;
             }
@@ -76,7 +66,6 @@ impl World {
             let base = match (&p.char, a.to) {
                 (Some(c), AttachTo::Hand(1)) if c.stow > 0.0 => c.stowed() * s,
                 (Some(c), AttachTo::Hand(k)) => c.anim.weapon[k] * s,
-                // Die Nummer kann aus einem alten Spielstand oder von einem anderen Rechner kommen
                 (Some(c), AttachTo::Bone(b)) => match c.anim.global.get(b) {
                     Some((q, at)) => Mat4::from_rotation_translation(*q, *at) * s,
                     None => p.xform(),
@@ -94,7 +83,6 @@ impl World {
             }
         }
     }
-    /// Um den Griff des Dings `i` in Hand `k` schließen sich die Finger
     fn close_hand(&mut self, i: usize, a: &Attach, k: usize) {
         let Some(c) = self.get(a.parent).and_then(|p| p.char.as_ref()) else { return };
         if k == 1 && c.stow >= 0.5 {
@@ -104,7 +92,6 @@ impl World {
         let mut new = None;
         let what = match c.desc.weapon.as_ref().and_then(|w| w.fist) {
             Some(much) => Grasp::Fist(much),
-            // Wer keine einzelnen Finger hat, für den misst niemand
             None if !c.anim.rig.has_fingers() => Grasp::Fist(0.85),
             None => {
                 let round = if old.0 == *model && old.1.is_some() {

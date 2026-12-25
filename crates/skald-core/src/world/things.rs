@@ -1,51 +1,28 @@
-//! Alle Dinge der Welt, geordnet nach ihrer Nummer. Die meisten stehen nur da: Gras, Steine, Mauern. Zu jedem steht
-//! daneben in zwei Bytes, was es ist und ob es gerade jemand angefasst hat. Wer nur Figuren sucht oder nur wissen will,
-//! was sich bewegt hat, sieht diese Bytes durch statt zehntausender Dinge. Auch die Nummern stehen dicht beieinander.
 mod list;
 mod words;
 
 use super::Entity;
 use words::Words;
 
-/// Was ein Ding ist. Mehreres zugleich geht: `CHAR | LOOSE`
 pub type What = u16;
-/// Figur
 pub const CHAR: What = 1;
-/// Hängt an einem anderen
 pub const HANGS: What = 2;
-/// Loser Körper
 pub const LOOSE: What = 4;
-/// Trägt eine Lampe oder brennt
 pub const SHINES: What = 8;
-/// Hat einen Namen
 pub const NAMED: What = 16;
-/// Seil oder Leiter
 pub const CLIMB: What = 32;
-/// Vor das Auge gehalten, siehe `lens.rs`
 pub const HELD: What = 64;
-/// Trägt Aufkleber
 pub const STUCK: What = 128;
-/// Boot
 pub const BOAT: What = 256;
-/// Flugzeug
 pub const PLANE: What = 512;
-/// Steht fest und fällt, sobald es nichts mehr trägt, siehe `stand.rs`
 pub const FALLS: What = 1024;
-/// Hat ein Bild aus `sprites/`
 pub const DRAWN: What = 2048;
-/// Hat einen Körper in 2D
 pub const FLAT: What = 4096;
-/// Angefasst seit Beginn dieses Bildes
 const NOW: What = 1 << 13;
-/// Angefasst im Bild davor
 const BEFORE: What = 1 << 14;
-/// Angefasst seit Beginn der Runde, siehe `keep.rs`
 const ROUND: What = 1 << 15;
-/// So viele Marken prüft der Prozessor auf einmal. Als feste Größe, sonst geht er sie einzeln durch: Jedes Bild fragt
-/// Dutzende Male nach einer Art, und jede Frage läuft über alle Dinge
 const STRIDE: usize = 32;
 
-/// Sagt diese Marke, dass ihr Ding in der Runde schon angefasst wurde?
 pub(super) fn touched(m: What) -> bool {
     m & ROUND != 0
 }
@@ -66,29 +43,24 @@ fn what(e: &Entity) -> What {
         | bit(e.body2.is_some(), FLAT)
 }
 
-/// Lesen geht wie bei einer Liste. Wer eines ändern will, nimmt `things[i]` oder `iter_mut`: Beides setzt die Marke.
 #[derive(Default)]
 pub struct Things {
     all: Vec<Entity>,
     mark: Vec<What>,
     ids: Vec<u32>,
     words: Words,
-    /// Seit dem letzten Bildbeginn zog mit, was an anderem hängt / davor fiel das einmal aus, siehe [`Self::following`]
     followed: bool,
     missed: bool,
 }
 impl Things {
-    /// Stelle des Dings mit dieser Nummer
     #[inline]
     pub fn at(&self, id: u32) -> Option<usize> {
-        // Fehlt keine Nummer davor, steht es genau so weit hinter dem ersten wie seine Nummer. Weiter hinten nie
         let far = id.checked_sub(*self.ids.first()?)? as usize;
         match self.ids.get(far) {
             Some(i) if *i == id => Some(far),
             _ => self.ids[..far.min(self.ids.len())].binary_search(&id).ok(),
         }
     }
-    /// Nummern von … bis …, die es gibt
     pub(super) fn runs(&self) -> Vec<(u32, u32)> {
         let mut runs: Vec<(u32, u32)> = vec![];
         for id in &self.ids {
@@ -99,7 +71,6 @@ impl Things {
         }
         runs
     }
-    /// Beginn eines Bildes. Was seit dem letzten angefasst wurde, war bis eben in Bewegung
     pub(crate) fn begin(&mut self) {
         self.rest();
         self.missed |= !std::mem::take(&mut self.followed);
@@ -117,7 +88,6 @@ impl Things {
             k = i + 1;
         }
     }
-    /// Alles steht: Was sich in diesem Bild bewegte, hat keinen Weg mehr hinter sich
     pub fn rest(&mut self) {
         let mut k = 0;
         while let Some(i) = self.scan(k, NOW) {
@@ -126,7 +96,6 @@ impl Things {
             k = i + 1;
         }
     }
-    /// Das erste ab `from`, an dem eine dieser Marken steht
     #[inline]
     fn scan(&self, from: usize, marks: What) -> Option<usize> {
         let rest = self.mark.get(from..)?;
@@ -135,12 +104,9 @@ impl Things {
         let block = hit.unwrap_or(blocks.len()) * STRIDE;
         rest[block..].iter().position(|m| m & marks != 0).map(|i| from + block + i)
     }
-    /// Das nächste dieser Art ab `from`. Für Schleifen, die dabei die Welt ändern:
-    /// `while let Some(i) = things.next(k, CHAR) { k = i + 1; … }`
     #[inline]
     pub fn next(&self, mut from: usize, kind: What) -> Option<usize> {
         loop {
-            // Was gerade erst angefasst wurde, kann inzwischen etwas anderes sein
             let i = self.scan(from, kind | NOW)?;
             let m = self.mark[i];
             if (if m & NOW != 0 { what(&self.all[i]) } else { m }) & kind != 0 {
@@ -149,7 +115,6 @@ impl Things {
             from = i + 1;
         }
     }
-    /// Alle dieser Art
     pub fn of(&self, kind: What) -> impl Iterator<Item = &Entity> {
         self.places(kind).map(|i| &self.all[i])
     }
@@ -161,27 +126,21 @@ impl Things {
             Some(i)
         })
     }
-    /// Das nächste ab `from`, das in diesem oder dem letzten Bild jemand angefasst hat
     #[inline]
     pub(crate) fn next_touched(&self, from: usize) -> Option<usize> {
         self.scan(from, NOW | BEFORE)
     }
-    /// Hat es in diesem oder dem letzten Bild jemand angefasst?
     #[inline]
     pub(crate) fn is_touched(&self, i: usize) -> bool {
         self.mark[i] & (NOW | BEFORE) != 0
     }
-    /// Jetzt zieht mit, was an anderem hängt. Gibt zurück, ob dabei jedes zählt: Die Marken sagen es nur, solange kein
-    /// Bild ausfiel
     pub(crate) fn following(&mut self) -> bool {
         self.followed = true;
         std::mem::take(&mut self.missed)
     }
-    /// Ab hier zählt, wer angefasst wird
     pub(super) fn begin_round(&mut self) {
         self.mark.iter_mut().for_each(|m| *m &= !ROUND);
     }
-    /// Das nächste ab `from`, das sich in der Runde bewegt haben kann. Was sich von selbst bewegt, zählt immer
     pub(super) fn next_in_round(&self, from: usize) -> Option<usize> {
         self.scan(from, ROUND | NOW | CHAR | HANGS | LOOSE | CLIMB | BOAT)
     }
@@ -195,7 +154,6 @@ impl Things {
         self.ids.push(e.id);
         self.all.push(e);
     }
-    /// Eines, das schon so dastand, mit seiner alten Marke
     pub(super) fn push_as(&mut self, e: Entity, mark: What) {
         self.mark.push(mark);
         self.words.push(&e);
@@ -234,7 +192,6 @@ impl Things {
         *self.mark.last_mut()? |= NOW | ROUND;
         self.all.last_mut()
     }
-    /// Diese zugleich, zum Ändern auf mehreren Kernen. `places` steigt auf
     pub(crate) fn pick(&mut self, places: impl Iterator<Item = usize>) -> Vec<&mut Entity> {
         let (mut rest, mut from) = (&mut self.all[..], 0);
         let mut out = vec![];
@@ -249,12 +206,10 @@ impl Things {
         }
         out
     }
-    /// Alle, zum Ändern. Danach gelten alle als angefasst: in jedem Bild also besser `next`
     pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, Entity> {
         self.mark.iter_mut().for_each(|m| *m |= NOW | ROUND);
         self.all.iter_mut()
     }
-    /// Alle geliehen, ohne dass es jemand merkt: nur für den, der sie danach wieder genauso hinstellt
     pub(crate) fn lent(&mut self) -> &mut [Entity] {
         &mut self.all
     }
@@ -264,7 +219,6 @@ impl Things {
         self.ids.truncate(n);
         self.words.truncate(n);
     }
-    /// Alle mit ihren Marken herausnehmen
     pub(super) fn take(&mut self) -> impl Iterator<Item = (Entity, What)> + use<> {
         self.ids.clear();
         self.words.truncate(0);

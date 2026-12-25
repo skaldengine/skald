@@ -1,4 +1,3 @@
-//! Regen, Hagel, Flocken und Sand zeichnen. Die Teile entstehen im Shader, hier steht nur, wie viele es sind.
 use super::super::{Ctx, pipes::veil};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Pipe, Pipelines};
@@ -15,7 +14,6 @@ struct Push {
     depth: u32,
     kind: u32,
     count: u32,
-    /// Siehe `Glass::side`
     pane: u32,
 }
 impl Rain {
@@ -23,7 +21,6 @@ impl Rain {
         let mut add = |name, vs| pl.add(veil(name, "rain.slang", [vs, "fall_fs"]));
         Self { fall: add("rain", "fall_vs"), splash: add("splashes", "splash_vs"), drip: add("drips", "drip_vs") }
     }
-    /// `most`: Teile bei voller Stärke
     pub fn draw(&self, c: &Cmd, x: &Ctx, fine: f32, pane: u32) {
         let a = &x.v.air.gpu;
         let run = |pipe: Pipe, kind: u32, k: f32, most: f32| {

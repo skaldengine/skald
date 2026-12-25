@@ -1,5 +1,3 @@
-//! Geschichte: Gespräche und Aufgaben als Graph, Tatsachen als Tabelle, und im laufenden Spiel, wo man gerade steht.
-//! Alles sind Texte in `dialogue/`, `quests/` und `facts.toml`, hier ändert man dieselben.
 mod facts;
 mod ink;
 mod live;
@@ -65,12 +63,10 @@ pub struct Story {
     pub page: Page,
     pub talk: Sheet,
     pub quest: Sheet,
-    /// Suche in den Tatsachen
     pub find: String,
     pub now: live::Now,
 }
 impl crate::Editor {
-    /// `dialogue/halm.talk`, `quests/brot.toml` oder `facts.toml` hier zeigen. `false`: gehört nicht hierher
     pub fn open_story(&mut self, file: &str) -> bool {
         let of = |a: &str, b: &str| file.strip_prefix(a).and_then(|f| f.strip_suffix(b)).map(String::from);
         let s = &mut self.story;
@@ -113,7 +109,6 @@ impl Panel for Panels {
         }
     }
 }
-/// Leiste oben: was für Texte, dann was die Seite dazu braucht
 fn bar(ui: &mut Ui, cx: &mut Cx, more: impl FnOnce(&mut Ui, &mut Cx)) {
     ui.add_space(3.0);
     ui.horizontal(|ui| {

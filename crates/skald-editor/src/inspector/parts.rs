@@ -1,4 +1,3 @@
-//! Teile eines Prefabs: ansehen, für alle Exemplare ändern oder nur für dieses eine, auch in Prefabs in Prefabs.
 use super::{
     form,
     schema::{self, Field},
@@ -10,14 +9,10 @@ use crate::{
 use egui::{Align2, FontId, RichText, Sense, Ui, vec2};
 use skald_edit::{Item, ThingId, ThingKind};
 
-/// Welches Teil gerade offen ist
 #[derive(Default)]
 pub struct Parts {
-    /// Exemplar in der Szene
     of: Option<ThingId>,
-    /// Vom Exemplar bis zum Teil, siehe [`skald_edit::Project::part_path`]
     chain: Vec<ThingId>,
-    /// Änderungen gelten für jedes Exemplar
     all: bool,
 }
 impl Parts {
@@ -29,14 +24,12 @@ impl Parts {
     }
 }
 impl Editor {
-    /// Klick auf etwas, das schon ausgewählt ist: das Teil darunter, sonst wieder das Ganze
     pub fn part_clicked(&mut self, item: Option<Item>, id: Option<u32>) {
         let again = item.filter(|i| self.select.primary() == Some(*i));
         let part = again.and_then(|i| Some((i.thing, self.docs.map.part.get(&id?)?.clone())));
         let (of, chain) = part.map_or((None, vec![]), |(t, c)| (Some(t), c));
         (self.parts.of, self.parts.chain) = (of, chain);
     }
-    /// Dinge der Welt, die zum offenen Teil gehören
     pub fn part_ids(&self) -> Vec<u32> {
         let Some(of) = self.parts.of.filter(|o| self.select.primary() == Some((*o).into())) else { return vec![] };
         let (c, m) = (&self.parts.chain, &self.docs.map);
@@ -45,11 +38,9 @@ impl Editor {
     }
 }
 
-/// Unter dem Kopf des Inspektors. Rückgabe: Ein Teil ist offen, die Felder des Ganzen bleiben weg
 pub fn ui(ui: &mut Ui, cx: &mut Cx, of: ThingId, filter: &str) -> bool {
     let p = &cx.ed.docs.p;
     let chain = cx.ed.parts.chain(of).to_vec();
-    // Das Teil kann inzwischen gelöscht sein
     let chain = if chain.iter().all(|t| p.exists(*t)) { chain } else { vec![] };
     cx.ed.parts.open(of, chain.clone());
     if chain.is_empty() {
@@ -89,12 +80,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, of: ThingId, filter: &str) -> bool {
     }
     true
 }
-/// Dieselben Felder, aber geschrieben wird `set.<teil>.<feld>` am Exemplar. Vorgabe ist, was im Prefab steht
 fn own(cx: &Cx, chain: &[ThingId], fields: &[Field]) -> Option<Vec<Field>> {
     let p = &cx.ed.docs.p;
     let last = *chain.last()?;
     p.part_path(chain, "")?;
-    // Name und Ordner gehören dem Prefab, und eine ganze Tabelle lässt sich nur dort anlegen
     let fits = |f: &&Field| {
         !["name", "group"].contains(&&*f.path) && f.part.as_ref().is_none_or(|t| p.get(last, t.as_str()).is_some())
     };
@@ -105,7 +94,6 @@ fn own(cx: &Cx, chain: &[ThingId], fields: &[Field]) -> Option<Vec<Field>> {
     };
     fields.iter().filter(fits).map(one).collect()
 }
-/// Vom Exemplar bis hierher, jede Stufe führt zurück
 fn path(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
@@ -125,7 +113,6 @@ fn path(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
         }
     });
 }
-/// Nur hier oder überall?
 fn scope(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
     let n = copies(cx, of, chain);
     ui.horizontal(|ui| {
@@ -151,14 +138,12 @@ fn scope(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
         }
     });
 }
-/// Exemplare des Prefabs, in dessen Datei das Teil steht, in allem, was offen ist
 fn copies(cx: &Cx, of: ThingId, chain: &[ThingId]) -> usize {
     let p = &cx.ed.docs.p;
     let holder = chain.len().checked_sub(2).map_or(of, |k| chain[k]);
     let name = p.get(holder, "prefab").and_then(|v| Some(v.as_str()?.to_string()));
     name.map_or(1, |n| p.instances(&n).len().max(1))
 }
-/// Teile des Exemplars oder des offenen Prefabs darin
 fn list(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
     let parts = cx.ed.docs.p.parts(*chain.last().unwrap_or(&of));
     if parts.is_empty() {

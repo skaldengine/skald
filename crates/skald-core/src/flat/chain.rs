@@ -1,11 +1,9 @@
-//! Gelenke mit einem Bild: Es wiederholt sich zwischen beiden Enden, etwa eine Kette oder ein Seil.
 use super::view::{BLANK, Easel};
 use skald_render::{Brush, S_REPEAT, SpriteGpu};
 
 pub(super) fn paint(e: &mut Easel) {
     let p = e.plane;
     for (d, a, b) in p.space.lines() {
-        // Beim Anlegen geprüft
         let (Ok(s), Ok(layer)) = (p.shelf.get(&d.sprite), p.desc.layer(&d.layer)) else { continue };
         let Some(c) = s.sheet.atlas.cells.first().map(|c| c.map(|v| v as f32)) else { continue };
         let texels = s.sheet.texels.unwrap_or(p.desc.canvas.texels);

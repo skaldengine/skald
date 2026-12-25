@@ -1,4 +1,3 @@
-//! Eine Seite und eine Datei über HTTP, mehr nicht. Verschlüsseln lässt man einen Webserver davor.
 use anyhow::{Context, Result};
 use std::{
     io::{Read, Write},
@@ -11,15 +10,12 @@ use std::{
 };
 
 const PAGE: &str = include_str!("page.html");
-/// So viele Leitungen zugleich. Wer langsam fragt, hält sonst alle anderen auf
 const MOST: usize = 64;
-/// So lange hat jemand Zeit für seine Frage, und so lang darf sie sein
 const PATIENCE: Duration = Duration::from_secs(5);
 const LONG: usize = 8 << 10;
 
 struct Shown {
     page: String,
-    /// Die Liste als JSON
     list: Mutex<Arc<str>>,
     busy: AtomicUsize,
 }
@@ -28,7 +24,6 @@ pub struct Web {
     shown: Arc<Shown>,
 }
 impl Web {
-    /// `at`: ein Anschluss wie `8080` oder eine Adresse wie `127.0.0.1:8080`
     pub fn open(at: &str, local: bool, title: &str) -> Result<Self> {
         let own = if local { Ipv4Addr::LOCALHOST } else { Ipv4Addr::UNSPECIFIED };
         let to = match at.parse::<u16>() {
@@ -53,7 +48,6 @@ impl Web {
 fn serve(l: &TcpListener, all: &Arc<Shown>) {
     for s in l.incoming() {
         let Ok(s) = s else {
-            // Etwa keine freie Nummer für Dateien mehr: nicht im Kreis rasen
             std::thread::sleep(Duration::from_millis(50));
             continue;
         };
@@ -85,14 +79,12 @@ fn answer(mut s: TcpStream, all: &Shown) -> std::io::Result<()> {
     let list = || all.list.lock().unwrap_or_else(PoisonError::into_inner).clone();
     s.write_all(&reply(&String::from_utf8_lossy(&text), &all.page, list))
 }
-/// Die ganze Antwort auf eine Frage
 fn reply(asked: &str, page: &str, list: impl Fn() -> Arc<str>) -> Vec<u8> {
     let mut words = asked.lines().next().unwrap_or_default().split(' ');
     let (how, what) = (words.next().unwrap_or_default(), words.next().unwrap_or_default());
     let what = what.split('?').next().unwrap_or_default();
     let (state, kind, body): (_, _, Arc<str>) = match (how, what) {
         ("GET" | "HEAD", "/" | "/index.html") => ("200 OK", "text/html", page.into()),
-        // Auch die Seite eines Spiels anderswo darf sie zeigen
         ("GET" | "HEAD", "/games.json") => ("200 OK", "application/json", list()),
         ("GET" | "HEAD", _) => ("404 Not Found", "text/plain", "There is only / and /games.json here.\n".into()),
         _ => ("405 Method Not Allowed", "text/plain", "Only GET works here.\n".into()),

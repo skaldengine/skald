@@ -1,5 +1,3 @@
--- Wie ein Schütze von außen aussieht: Waffe in der Hand, Haltungen des Oberkörpers, Mündung, Einschläge, Fallen.
--- Ohne Bild (`shooter.quiet`) entfällt alles davon, das Spiel ist dasselbe.
 local arms = require("skald/arms")
 local carry = require("skald/shooter/carry")
 local impact = require("skald/shooter/impact")
@@ -10,7 +8,6 @@ local shooter
 
 function V.setup(m) shooter = m end
 
--- Hat die Figur diese Animation? Gemerkt je Modell
 local known = {}
 local function has(e, clip)
     local k = known[e.model]
@@ -35,7 +32,6 @@ end
 function V.changed(s)
     if s.look then carry.take(s) end
 end
--- Mündung in der Welt. In der Ich-Ansicht dort, wo man sie sieht
 function V.muzzle(s)
     if s.hands and s.hands.gun then return s.hands:muzzle() end
     local l = s.look
@@ -43,7 +39,6 @@ function V.muzzle(s)
     return s:eye() + s:aim() * 0.5
 end
 
--- Eine Hülse verlässt die Waffe: gleich beim Schuss, oder wenn die Hand den Verschluss öffnet
 local function case(s, w)
     local h = w.hold.eject
     if not h or w.flash.shells <= 0 then return end
@@ -60,7 +55,6 @@ local function case(s, w)
     noise.case(w, at)
 end
 
--- Oberkörper: halten, zielen, neigen --------------------------------------
 local function lay(s, slot, clip, weight, o)
     local l = s.look.lay
     local had = l[slot]
@@ -69,14 +63,12 @@ local function lay(s, slot, clip, weight, o)
         l[slot] = nil
         return
     end
-    -- Nur neu anlegen, wenn sich etwas geändert hat
     if had and had.clip == clip and math.abs(had.weight - weight) < 0.02 then return end
     s.e:overlay(slot, clip, { fade = if had and had.clip == clip then 0.03 else (o or 0.14), weight = weight })
     l[slot] = { clip = clip, weight = weight }
 end
 local function pose(s, dt)
     local a, w, l = s.arms, s.look.w, s.look
-    -- Geduckt: `low` in den Bewegungen der Figur, falls es dort steht
     local low = if s.s.duck > 0.4 then 1 else 0
     if l.low ~= low and not l.stiff then
         l.low = low
@@ -130,7 +122,6 @@ function V.tick(s, dt)
     carry.kick(s, dt)
 end
 
--- Ereignisse --------------------------------------------------------------
 local shots = 0
 local function tracers(s, w, ev, at)
     shots += 1
@@ -171,7 +162,6 @@ function V.fire(s, ev)
     tracers(s, w, ev, at)
     noise.shot(s, w, ev.from, at)
     noise.pass(s, w, ev)
-    -- Bei Schrot reicht es, wenn man ein paar davon hört
     for i, hits in ev.hits do
         for _, x in hits do
             impact.hit(x, ev.dirs[i], clamp(w.damage / 30, 0.4, 2))
@@ -220,7 +210,6 @@ function V.slash(s, w, hit, wall)
     if s.hands then s.hands:struck(hit or wall ~= nil) end
 end
 
--- Fallen und wiederkommen --------------------------------------------------
 V.falls = { "die", "death", "sterben" }
 function V.fallen(s, dir, o)
     local e, l = s.e, s.look
@@ -234,12 +223,10 @@ function V.fallen(s, dir, o)
     e:grip(nil)
     for _, c in V.falls do
         if has(e, c) then
-            -- Beim Mitspieler kommt diese Bewegung vom Server
             if shooter.decides then e:play(c, { fade = 0.08, hold = true }) end
             break
         end
     end
-    -- Die Waffe fällt aus der Hand
     if l.gun then
         l.gun:detach()
         l.gun:remove()

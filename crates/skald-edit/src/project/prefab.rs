@@ -1,4 +1,3 @@
-//! Prefabs: aus einer Auswahl machen, einzelne Exemplare abändern, wieder auflösen.
 use super::{
     Project,
     carry::{Spot, short, vec3},
@@ -9,9 +8,6 @@ use anyhow::{Context, Result, ensure};
 use glam::DVec3;
 
 impl Project {
-    /// Aus Dingen einer Szene das Prefab `name` machen (`prefabs/<name>.toml`) und an ihre Stelle ein `[[prefab]]` setzen.
-    /// `pivot` ist sein Nullpunkt in der Welt, ohne Angabe die Mitte der Dinge auf Höhe des untersten.
-    /// Namen bleiben gültig: Das Exemplar bekommt selbst keinen.
     pub fn make_prefab(&mut self, ids: &[ThingId], name: &str, pivot: Option<[f64; 3]>) -> Result<ThingId> {
         let file = format!("prefabs/{name}.toml");
         let first = *ids.first().context("select something first")?;
@@ -31,7 +27,6 @@ impl Project {
             p.add(&scene, ThingKind::Prefab, json!({"prefab": name, "pos": short(mid)}), before)
         })
     }
-    /// Ein `[[prefab]]` durch seine Dinge ersetzen. Eigene Abweichungen (`set`, `without`) gelten dabei weiter.
     pub fn unpack(&mut self, instance: ThingId) -> Result<Vec<ThingId>> {
         self.edit("Unpack prefab", |p| {
             let b = p.block(instance).context("the thing does not exist any more")?;
@@ -64,16 +59,13 @@ impl Project {
             Ok(out)
         })
     }
-    /// Einen Wert nur an diesem Exemplar ändern. `part` ist der Name des Teils im Prefab, siehe [`Self::part_name`].
     pub fn set_part(&mut self, instance: ThingId, part: &str, path: &str, v: Value) -> Result<()> {
         ensure!(!part.is_empty(), "a part needs a name before one instance can differ from the others");
         self.set(instance, &format!("set.{}.{path}", key(part)), v)
     }
-    /// Abweichung dieses Exemplars, `None`: Es gilt, was im Prefab steht
     pub fn part(&self, instance: ThingId, part: &str, path: &str) -> Option<Value> {
         self.get(instance, &format!("set.{}.{path}", key(part)))
     }
-    /// Zurück zu dem, was im Prefab steht. Ohne `path` alle Abweichungen des Teils
     pub fn reset_part(&mut self, instance: ThingId, part: &str, path: Option<&str>) -> Result<()> {
         self.edit("Reset part", |p| {
             let whole = format!("set.{}", key(part));
@@ -86,7 +78,6 @@ impl Project {
             Ok(())
         })
     }
-    /// Name eines Teils in der Datei seines Prefabs. Hat es noch keinen, bekommt es dort einen.
     pub fn part_name(&mut self, part: ThingId) -> Result<String> {
         let i = self.info(part).context("the thing does not exist any more")?;
         if !i.name.is_empty() {
@@ -98,14 +89,12 @@ impl Project {
         self.set(part, "name", json!(name))?;
         Ok(name)
     }
-    /// Tabelle Schlüssel für Schlüssel darüberlegen
     fn lay(&mut self, id: ThingId, path: &str, v: &Value) -> Result<()> {
         match v.as_object().filter(|_| self.get(id, path).is_some_and(|o| o.is_object())) {
             Some(o) => o.iter().try_for_each(|(k, v)| self.lay(id, &format!("{path}.{}", key(k)), v)),
             None => self.set(id, path, v.clone()),
         }
     }
-    /// Mitte in der Ebene, unterster Punkt in der Höhe
     fn middle(&self, ids: &[ThingId]) -> DVec3 {
         let mut all: Vec<DVec3> = vec![];
         for id in ids {

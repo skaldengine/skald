@@ -1,5 +1,3 @@
-//! Der Raum um den Hörer. Ändert er sich stark, übernimmt ein frischer Hall, und der alte klingt in Ruhe aus:
-//! Wer aus der Höhle tritt, hört sie hinter sich noch einen Moment.
 use super::{SpaceSet, speakers::Speakers};
 use crate::{
     BLOCK, RATE,
@@ -7,14 +5,11 @@ use crate::{
 };
 use glam::Vec3;
 
-/// So viele Klänge haben zugleich einzelne Echos
 const LINES: usize = 12;
-/// Ab diesem Verhältnis der Größen ist es ein anderer Raum
 const OTHER: f32 = 1.55;
 
 pub struct Space {
     halls: [Fdn; 3],
-    /// Wer gerade gespeist wird, und wie stark jeder
     active: usize,
     feed: [f32; 3],
     since: f32,
@@ -40,7 +35,6 @@ impl Space {
         }
     }
     pub fn set(&mut self, s: &SpaceSet) {
-        // Was keine Zahl ist, liefe in den Leitungen für immer im Kreis
         let h = &s.hall;
         if !(h.path + h.level + h.rt.iter().chain(&h.sides).sum::<f32>()).is_finite() {
             return;
@@ -49,7 +43,6 @@ impl Space {
             (self.begun, self.active) = (true, 0);
             self.feed = [1.0, 0.0, 0.0];
             self.halls[0].begin(s.hall);
-            // Auch was in den anderen noch nachklingt, gehört zu dem Ort davor
             self.halls[1..].iter_mut().filter(|h| h.rings()).for_each(|h| h.begin(h.hall()));
             return;
         }
@@ -57,7 +50,6 @@ impl Space {
         if (1.0 / OTHER..OTHER).contains(&k) || self.since < 0.35 {
             return self.halls[self.active].set(s.hall);
         }
-        // Der leiseste der beiden anderen wird der neue
         let (a, b) = ((self.active + 1) % 3, (self.active + 2) % 3);
         let next = if !self.halls[a].rings() || self.feed[a] <= self.feed[b] { a } else { b };
         self.halls[next].begin(s.hall);
@@ -67,7 +59,6 @@ impl Space {
     pub fn ringing(&self) -> usize {
         self.halls.iter().filter(|h| h.rings()).count()
     }
-    /// `x` in den Hall, dann alles aus acht Richtungen auf die Lautsprecher
     pub fn run(&mut self, x: &[f32], s: Speakers, out: &mut [[f32; BLOCK]]) {
         let n = x.len();
         self.since += n as f32 / RATE as f32;

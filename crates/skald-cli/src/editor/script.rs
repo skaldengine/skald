@@ -1,4 +1,3 @@
-//! Schritte für `skald edit --script`: klicken, ziehen, tippen, warten, prüfen. Beschreibung in docs/en/editor.md
 use super::headless::Stage;
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -10,20 +9,13 @@ use skald_editor::{
 };
 use std::path::PathBuf;
 
-/// Ein Ort: Punkte im Fenster, Anteil am Bildbereich oder ein sichtbarer Text
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(untagged)]
 pub enum Spot {
     At([f32; 2]),
     Text(String),
-    /// `{"view": [0.5, 0.5]}` ist die Mitte des Spielbildes
-    View {
-        view: [f32; 2],
-    },
-    /// `{"world": [0, 1, 0]}` ist ein Ort in der Szene
-    World {
-        world: [f32; 3],
-    },
+    View { view: [f32; 2] },
+    World { world: [f32; 3] },
 }
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default)]
 #[serde(rename_all = "lowercase")]
@@ -36,9 +28,7 @@ pub enum Button {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum Step {
-    /// Bilder warten
     Wait(u32),
-    /// Warten, bis alles geladen und jedes Vorschaubild gezeichnet ist, höchstens so viele Sekunden
     Settle(f32),
     Click(Spot),
     Double(Spot),
@@ -49,10 +39,8 @@ pub enum Step {
         to: Spot,
         #[serde(default)]
         button: Button,
-        /// Gehaltene Tasten, z. B. `Alt` oder `Ctrl+Shift`
         #[serde(default)]
         keys: String,
-        /// Zwischenschritte
         #[serde(default = "twelve")]
         steps: u32,
     },
@@ -60,28 +48,19 @@ pub enum Step {
         at: Spot,
         by: f32,
     },
-    /// `Ctrl+P`, `Delete`
     Key(String),
     Type(String),
-    /// Kennung eines Befehls
     Run(String),
-    /// Diese Szene öffnen
     Scene(String),
-    /// Das Projekt in diesem Ordner öffnen, aus dem Startfenster wie aus dem Editor
     Project(PathBuf),
-    /// Bereich nach vorn holen: `sound`, `story`, …
     Panel(String),
-    /// Kamera: Ort und Ziel
     Camera {
         pos: [f32; 3],
         target: [f32; 3],
     },
     Shot(PathBuf),
-    /// Dieser Text muss zu sehen sein
     See(String),
-    /// Dieser Text darf nicht zu sehen sein
     Miss(String),
-    /// Luau in der Welt, die gerade zu sehen ist, muss `is` ergeben
     Eval {
         code: String,
         is: Value,

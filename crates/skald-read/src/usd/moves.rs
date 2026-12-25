@@ -1,5 +1,3 @@
-//! Animationen: Dinge, deren Lage sich mit der Zeit ändert, und die Bewegung der Knochen. Eine Datei hat eine einzige
-//! Zeitleiste, also kommt eine Animation heraus.
 use super::{
     Prim, Prop,
     nodes::{Build, Thing},
@@ -8,12 +6,9 @@ use super::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-/// Längste Aufnahme in Sekunden
 const LONGEST: f64 = 3600.0;
-/// Schlüssel einer Datei insgesamt
 const MOST: usize = 50_000_000;
 
-/// Eine Angabe eines Knotens über die Zeit
 struct Track {
     node: usize,
     path: &'static str,
@@ -24,7 +19,6 @@ struct Track {
 #[derive(Default)]
 struct Take {
     tracks: Vec<Track>,
-    /// Bewegt sich überhaupt etwas?
     alive: bool,
 }
 impl Take {
@@ -63,11 +57,9 @@ impl<'a> Build<'a> {
             t.add(x.node, "rotation", near(keys.iter().map(|k| (k.0, k.1.1)).collect()), rest.1);
             t.add(x.node, "scale", keys.iter().map(|k| (k.0, k.1.2)).collect(), rest.2);
         }
-        // In einer Datei ohne Modell ist auch ein einziger Schlüssel gemeint: eine Haltung
         if t.tracks.is_empty() || !(t.alive || self.out.doc.list("meshes").is_empty()) {
             return;
         }
-        // Was still steht, sagt nichts über Anfang und Ende
         let all =
             || t.tracks.iter().filter(|k| k.times.len() > 1).flat_map(|k| [k.times[0], k.times[k.times.len() - 1]]);
         let (from, to) = (all().fold(f64::MAX, f64::min), all().fold(f64::MIN, f64::max));
@@ -82,11 +74,9 @@ impl<'a> Build<'a> {
             channels.push(json!({"sampler": samplers.len(), "target": {"node": k.node, "path": k.path}}));
             samplers.push(json!({"input": input, "output": output}));
         }
-        // Nur wenn sich genau eine Figur bewegt, gehört ihr der Name
         let name = names.pop_first().filter(|_| names.is_empty()).unwrap_or_else(|| stem.into());
         self.out.doc.add("animations", json!({"name": name, "channels": channels, "samplers": samplers}));
     }
-    /// Bewegung der Knochen eines Skeletts. Zurück kommt ihr Name
     fn figure(&mut self, path: &str, t: &mut Take) -> Option<String> {
         let source = self.above(path).find_map(|(_, p)| p.link("skel:animationSource"))?;
         let p: &'a Prim = self.all.get(source).copied()?;
@@ -107,7 +97,6 @@ impl<'a> Build<'a> {
         Some(p.name.clone())
     }
 }
-/// Werte des Knochens `k` zu allen Zeiten. Ohne Bewegung ist es ein einziger
 fn keys<const N: usize>(p: Option<&Prop>, k: usize, n: usize) -> Vec<(f64, [f32; N])> {
     let Some(p) = p else { return vec![] };
     let one = |v: &super::Val| -> Option<[f32; N]> {
@@ -119,7 +108,6 @@ fn keys<const N: usize>(p: Option<&Prop>, k: usize, n: usize) -> Vec<(f64, [f32;
     }
     p.samples.iter().filter_map(|(t, v)| Some((*t, one(v)?))).collect()
 }
-/// Eine Drehung und ihr Gegenteil bedeuten dasselbe. Zum Mischen zählt die nähere
 fn near(mut keys: Vec<(f64, [f32; 4])>) -> Vec<(f64, [f32; 4])> {
     for k in 1..keys.len() {
         let (a, b) = (keys[k - 1].1, keys[k].1);

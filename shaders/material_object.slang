@@ -1,8 +1,6 @@
-// Gegenstände, Figuren und Berge: Grundlage, feine Struktur aus der Nähe und die zweite Lage.
 #pragma once
 #include "material_moss.slang"
 
-/// Grundlage: über UV oder als Projektion
 void object_base(inout Work w, VOut v) {
     if ((w.m.flags & M_UV_A) != 0) {
         float3 vt = float3(dot(w.view, w.t), dot(w.view, w.b), dot(w.view, w.n));
@@ -18,15 +16,12 @@ void object_base(inout Work w, VOut v) {
         w.s = project(w.m.a, w.m.flags, v, w);
     }
     if (w.m.c.tile > 0 && w.dist < 38) {
-        // Gescannte Flächen werden aus der Nähe unscharf: darüber liegt dann eine zweite, feine Struktur
         if (w.i->skinned != nullptr)
             detail(w.s, w.m.c, v.local, normalize(v.rest), w.lx, w.ly, w.dist, 0);
         else
             detail(w.s, w.m.c, v.place, w.n, w.wx, w.wy, w.dist, 1);
     }
 }
-/// Berge aus der Nähe: derselbe Fels noch einmal kleiner, Rippen und Blöcke stechen durch den Schnee.
-/// Liefert, wie schroff die Stelle ist
 float mountain(inout Work w, VOut v) {
     Layer l = w.m.a;
     float nah = smoothstep(900, 260, w.dist);
@@ -42,7 +37,6 @@ float mountain(inout Work w, VOut v) {
         smoothstep(420, 300, w.dist));
     return schroff;
 }
-/// Zweite Lage, nach der Höhe verzahnt
 void object_second(inout Work w, VOut v) {
     if (!peeks(w.s.height, v.color.a, w.m.blend_sharp)) return;
     Surf q;

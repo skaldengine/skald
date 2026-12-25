@@ -1,12 +1,9 @@
-//! Fassungen aus drei Zahlen und die Frage, ob eine zu dem passt, was jemand verlangt.
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use std::fmt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Version(pub [u32; 3]);
 
-/// Was verlangt wird: eine bis drei Zahlen. Die erste muss gleich sein, der Rest mindestens so groß. Solange die
-/// erste 0 ist, zählt die zweite wie sie
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Wish(Vec<u32>);
 
@@ -25,7 +22,6 @@ impl Wish {
     }
     pub fn takes(&self, v: Version) -> bool {
         let w: Vec<u32> = self.0.iter().copied().chain([0; 3]).take(3).collect();
-        // "0" allein nimmt alles vor 1.0
         let fixed = if w[0] == 0 && self.0.len() > 1 { 2 } else { 1 };
         w[..fixed] == v.0[..fixed] && v.0[..] >= w[..]
     }

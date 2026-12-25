@@ -1,8 +1,3 @@
-//! `skald test`: Testspieler ohne Bild, mehrere gleichzeitig.
-//! Kopfzeilen im Skript: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`. Mit `-- sound: true` wird der
-//! Ton mitgerechnet, und der Testspieler kann ihn ausmessen (`audio:measure`). Mit `-- net: players=4 loss=5` spielt er
-//! bei jedem von mehreren Mitspielern an einer gerechneten schlechten Leitung.
-//! Jeder Schritt wird gemessen und mit `budget.toml` verglichen.
 mod cost;
 
 use super::crew::{self, Seat};
@@ -26,7 +21,6 @@ pub struct TestResult {
     pub text: String,
     pub game_secs: f32,
     pub secs: f32,
-    /// Was ein Schritt kostete, je Szene
     spent: Vec<Spent>,
 }
 impl TestResult {
@@ -44,14 +38,11 @@ impl TestResult {
         )
     }
 }
-/// Welche Testspieler, wie viele zugleich
 #[derive(Default)]
 pub struct TestOpts<'a> {
     pub bot: Option<&'a str>,
-    /// Höchstens so viele gleichzeitig, sonst so viele, wie der Prozessor Kerne und der Rechner Speicher hat
     pub jobs: Option<usize>,
 }
-/// `said` erfährt jedes Urteil, sobald es feststeht
 pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult) + Sync) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
     let table = limits(&a)?;
@@ -67,7 +58,6 @@ pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult
     );
     let a = &a;
     let jobs = o.jobs.unwrap_or_else(crew::usual);
-    // Wer über einer Grenze liegt, bekommt sein Urteil erst, wenn er allein gelaufen ist
     let slow = |r: &TestResult| r.ok && !too_much(&table, &r.spent).is_empty();
     let all = crew::all(&bots, jobs, |b, seat| {
         let r = play(root, a, b, seat)?;
@@ -94,13 +84,11 @@ pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult
     cost::remember(root, game, all.iter().map(|r| (&r.bot[..], &r.spent[..])));
     Ok(all)
 }
-/// Ein Testspieler bis zu seinem Urteil. Wer scheitert, hinterlässt eine Aufzeichnung.
 fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<TestResult> {
     let t = Instant::now();
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
     let limit: f32 = head(&src, "time").or_else(|| head(&src, "zeit")).and_then(|t| t.parse().ok()).unwrap_or(120.0);
-    // Jeder mit eigenen Spielständen, sonst setzt einer das Spiel des anderen fort
     let mut a = a.clone();
     a.saves = Default::default();
     let a = &a;
@@ -112,7 +100,6 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
     let mut g = Game::new(a, &scene, Default::default())?;
     g.set_bot(a, Some(bot))?;
     seat.loaded();
-    // Auf einem Kern und in Rechenzeit: So sagt die Zahl auch auf einem vollen Rechner etwas aus
     skald_work::serial(true);
     g.world.borrow_mut().figures.clock = skald_work::Clock::Cpu;
     let sound = head(&src, "sound").is_some_and(|s| s == "true");
@@ -155,7 +142,6 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
     }
     Ok(TestResult { bot: bot.into(), ok, text, game_secs: secs, secs: t.elapsed().as_secs_f32(), spent: cost.spent() })
 }
-/// Mehrere spielen miteinander. Bestanden ist es, wenn alle bestanden haben
 fn together(
     a: &Assets,
     bot: &str,
@@ -199,22 +185,18 @@ fn together(
         }
     }
 }
-/// Szene, in der ein Testspieler anfangen will
 pub fn scene(src: &str) -> Option<String> {
     head(src, "scene").or_else(|| head(src, "szene"))
 }
-/// Dasselbe für einen Testspieler des Spiels
 pub fn bot_scene(root: &Workspace, game: &str, bot: &str) -> Option<String> {
     scene(&std::fs::read_to_string(root.game(game).join(format!("bots/{bot}.luau"))).ok()?)
 }
-/// Angabe aus den ersten Kommentarzeilen
 fn head(src: &str, key: &str) -> Option<String> {
     src.lines().take(8).find_map(|l| {
         let v = l.trim().strip_prefix("--")?.trim().strip_prefix(key)?.trim().strip_prefix(':')?;
         Some(v.trim().to_string())
     })
 }
-/// Zustand aller Figuren, damit man sieht, woran es hing
 fn figures(w: &World) -> String {
     let all = w.query("");
     let e = all["entities"].as_array().map_or(&[][..], |e| e);

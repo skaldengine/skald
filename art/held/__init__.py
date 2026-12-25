@@ -1,6 +1,4 @@
-"""Der Held: gepanzerter Wächter mit Affenmaske."""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 from .knochen import CC, CR, DIR, SC, SR, am, fest, glatt_w, rock_w, schoss, schoss_r, schurz_w, skelett, starr, tuch
 from .stueck import beide, gussteil, spiegel, teil, trennen

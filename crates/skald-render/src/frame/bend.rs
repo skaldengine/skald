@@ -1,5 +1,3 @@
-//! Strahlennetze von Dingen, deren Ecken ein Shader des Spiels verschiebt: die nächsten bekommen jedes Bild ein eigenes,
-//! alle übrigen werfen den Schatten ihrer ruhenden Form. Ohne solche Dinge gibt es hier nichts, auch keinen Speicher.
 use super::{Ctx, eye::Eye, rays::Rays};
 use crate::{gpu_types::rows, res::Resources};
 use anyhow::Result;
@@ -8,26 +6,19 @@ use glam::{Mat4, Vec3};
 use skald_gpu::{Accel, BlasGeo, Buffer, Cmd, Gpu, Pipe, Pipelines};
 use std::collections::HashMap;
 
-/// So viele Teile, so viele Dreiecke und bis zu dieser Entfernung in Metern
 const PARTS: usize = 48;
 const TRIS: u32 = 200_000;
 const NEAR: f32 = 40.0;
-/// Neun Zahlen für die Orte und drei Nummern
 const BYTES: u64 = 48;
-/// Nach so vielen Bildern ohne Gebrauch fällt ein Netz weg
 const KEEP: u64 = 120;
 
-/// Ein Eintrag der Raytracing-Welt, dessen Ecken sich verschieben
 pub struct Movable {
-    /// Platz in [`Rays::all`]
     pub at: usize,
     pub row: u32,
-    /// Ding, Netz und Teil davon
     pub who: u32,
     pub mesh: u32,
     pub part: u32,
     pub tris: u32,
-    /// Die Ecken werden von hier aus gemessen, und dorthin kommt das Netz
     pub anchor: Vec3,
     pub place: Vec3,
 }
@@ -42,7 +33,6 @@ struct Push {
     tris: u32,
     pad: u32,
 }
-/// Netz, Teil, und das wievielte davon im Bild
 type Key = (u32, u32, u32);
 struct Bent {
     accel: Accel,
@@ -55,7 +45,6 @@ struct Job {
     key: Key,
     row: u32,
     anchor: Vec3,
-    /// Erstes Dreieck im gemeinsamen Speicher
     first: u32,
     opaque: bool,
 }
@@ -87,7 +76,6 @@ impl Bend {
     pub fn new(pl: &mut Pipelines) -> Self {
         Self { pipe: pipe(pl), pool: None, scratch: None, all: HashMap::new(), now: vec![] }
     }
-    /// Das Spiel hat inzwischen einen Shader bekommen, der Ecken verschiebt
     pub fn want(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.pipe.is_none() {
             self.pipe = pipe(pl);
@@ -97,7 +85,6 @@ impl Bend {
         }
         Ok(())
     }
-    /// Die nächsten auswählen und ihre Einträge auf die eigenen Netze zeigen lassen. `n`: Nummer des Bildes
     pub fn choose(&mut self, gpu: &Gpu, res: &Resources, eye: &Eye, rays: &mut Rays, n: u64) -> Result<()> {
         self.now.clear();
         self.all.retain(|_, b| n.saturating_sub(b.used) < KEEP);
@@ -126,7 +113,6 @@ impl Bend {
                 self.all.insert(key, Bent { accel, tris: m.tris, who: m.who, built: false, used: n });
             }
             let b = self.all.get_mut(&key).unwrap();
-            // Ein anderes Ding hat eine andere Lage, anpassen wäre dann zu ungenau
             (b.built, b.who, b.used) = (b.built && b.who == m.who, m.who, n);
             let entry = &mut rays.all[m.at];
             entry.xform = bytemuck::cast(rows(&Mat4::from_translation(m.place)));
@@ -141,7 +127,6 @@ impl Bend {
         }
         Ok(())
     }
-    /// Ecken verschieben und die Netze darüber bauen. Kommt nach den Figuren und vor der Raytracing-Welt
     pub fn record(&mut self, cmd: &Cmd, x: &Ctx, n: u64) {
         let (Some(p), Some(pool), Some(scratch)) = (self.pipe, &self.pool, &self.scratch) else { return };
         if self.now.is_empty() {

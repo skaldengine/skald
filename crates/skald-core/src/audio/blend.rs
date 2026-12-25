@@ -1,4 +1,3 @@
-//! Stellungen des Mischpults: `[snapshot]` aus Skripten, Zeitlupe, unter Wasser und die Regler des Spielers.
 use super::{Audio, book::Book};
 use crate::world::World;
 use skald_sound::{
@@ -10,13 +9,11 @@ use std::collections::BTreeMap;
 struct Active {
     now: f32,
     goal: f32,
-    /// Änderung je Sekunde
     rate: f32,
 }
 #[derive(Default)]
 pub(super) struct Blend {
     on: BTreeMap<String, Active>,
-    /// Regler des Spielers je Bus
     own: BTreeMap<&'static str, f32>,
     sent: Vec<BusSet>,
 }
@@ -40,20 +37,17 @@ impl Blend {
             (a.goal, a.rate) = (goal, (goal - a.now).abs() / fade.unwrap_or(*usual).max(0.01));
         }
     }
-    /// Alle Stellungen zurück, jede in ihrer üblichen Zeit
     pub fn rest(&mut self, b: &Book) {
         for (n, a) in &mut self.on {
             let usual = b.desk.snapshots.get(n).map_or(1.0, |s| s.0);
             (a.goal, a.rate) = (0.0, a.now / usual.max(0.01));
         }
     }
-    /// Alle aktiven Stellungen übereinander, je Bus
     fn mix(&self, b: &Book, bus: usize) -> BusSet {
         let (mut db, mut cutoff) = (0.0, 20000.0f32);
         for (n, a) in self.on.iter().filter(|a| a.1.now > 0.0) {
             for (_, s) in b.desk.snapshots[n].1.iter().filter(|s| s.0 == bus) {
                 db += s.volume * a.now;
-                // Tonhöhen wandern im Verhältnis
                 cutoff = cutoff.min(20000.0 * (s.cutoff / 20000.0).powf(a.now));
             }
         }
@@ -67,7 +61,6 @@ impl Audio {
     pub(super) fn run_blend(&mut self, w: &World, dt: f32) {
         let slow = w.time_scale < 0.6 && w.time_scale > 0.0;
         self.blend.want(&self.book, "slow", slow as u8 as f32, None);
-        // Taucht nur einer von zweien, klingt es zur Hälfte wie unter Wasser
         self.blend.want(&self.book, "water", self.values.under(), None);
         for a in self.blend.on.values_mut() {
             let step = a.rate * dt;

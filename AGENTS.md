@@ -2,7 +2,7 @@
 
 Skald is a game engine whose games are text files. You are in the repository of the engine. A game needs none of this: `skald new` works in any folder and writes a short `AGENTS.md` for the game (`crates/skald-cli/template/AGENTS.md`). Keep that one short and free of anything about the repository.
 
-A game is a folder with a `game.toml`. The one in this repository is `tests/lab/`, new ones go to `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
+A game is a folder with a `game.toml`. The one in this repository is `tests/lab/`, new ones go to `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, and so is the code. It has no comments.
 
 ## Build
 

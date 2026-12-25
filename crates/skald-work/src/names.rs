@@ -1,5 +1,3 @@
-//! Namen, die erst im Lauf entstehen (Skript und Zeile), als `&'static str`. Es gibt davon nur so viele wie Stellen im
-//! Text, deshalb dürfen sie für immer bleiben.
 use std::{
     collections::HashSet,
     sync::{Mutex, PoisonError},
@@ -7,7 +5,6 @@ use std::{
 
 static NAMES: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
-/// Derselbe Text ergibt immer dieselbe Adresse
 pub fn name(text: &str) -> &'static str {
     let mut all = NAMES.lock().unwrap_or_else(PoisonError::into_inner);
     let all = all.get_or_insert_default();

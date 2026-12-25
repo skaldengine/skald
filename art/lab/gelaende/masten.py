@@ -1,5 +1,3 @@
-"""Leitungsmast, Leitpfosten und Wegweiser der Landschaft. python art/lab/gelaende/masten.py"""
-
 import os
 import sys
 
@@ -12,7 +10,6 @@ HOLZ, EISEN, STEIN = "gelaende_wood", "gelaende_iron", "gelaende_stone"
 
 
 def balken(mat, a, b, dick, hoch):
-    """Vierkantholz von a nach b mit gebrochenen Kanten und Stirnflächen"""
     a, b = np.asarray(a, float), np.asarray(b, float)
     t = (b - a) / np.linalg.norm(b - a)
     s = np.cross(t, [0, 1, 0]) if abs(t[1]) < 0.9 else np.array([1.0, 0, 0])
@@ -44,7 +41,6 @@ def mast():
 
 
 def pfosten():
-    """Leitpfosten aus Stein, oben schräg"""
     r = np.array([(-0.085, -0.075), (0.085, -0.075), (0.085, 0.075), (-0.085, 0.075)])
     f = 0.018
     ring = []

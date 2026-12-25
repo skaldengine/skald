@@ -1,31 +1,27 @@
--- Rudel: Tiere jagen gemeinsam. Sie schleichen sich an, kreisen die Beute ein, greifen von der Seite und von hinten an,
--- weichen zurück, setzen einer fliehenden Beute nach, heulen und geben auf, wenn es zu teuer wird.
--- Jedes Tier ist ein Kämpfer aus skald/combat. Alles Zufällige kommt aus rand().
 local combat, beast = require("skald/combat"), require("skald/beast")
 local M = { list = {} }
 local P = {}
 P.__index = P
 
 local DEFAULT = {
-    sight = 26, -- ab hier bemerken sie die Beute
-    ring = 5.2, -- Abstand beim Einkreisen
-    attackers = 2, -- so viele greifen zugleich an
-    pause = { 1.2, 3.0 }, -- Sekunden zwischen zwei Angriffen
+    sight = 26,
+    ring = 5.2,
+    attackers = 2,
+    pause = { 1.2, 3.0 },
     walk = 1.1,
     trot = 2.9,
     run = 9.0,
-    turn = 150, -- Grad je Sekunde im Trab, schneller läuft es sich in weiteren Bögen
-    leap = 3.4, -- aus dieser Entfernung springen sie zu
-    brave = 0.3, -- unter diesem Anteil Leben zieht sich ein Tier zurück
-    moral = 0.5, -- fällt so ein Anteil des Rudels, flieht der Rest
-    keep = false, -- keep(to, w) = wohin statt `to`, damit kein Tier in einen Bach oder gegen eine Wand rennt
-    howl = 0, -- Sekunden bis zum nächsten Heulen beim Umherziehen, 0 = nur zu Beginn der Jagd
+    turn = 150,
+    leap = 3.4,
+    brave = 0.3,
+    moral = 0.5,
+    keep = false,
+    howl = 0,
     bite = { clip = "bite", damage = 9, bone = "jaw", radius = 0.2, turn = 220, knock = 1 },
     lunge = { clip = "lunge", damage = 16, bone = "jaw", radius = 0.24, turn = 120, knock = 1.6 },
     clips = { howl = "howl", growl = "growl", hurt = "hurt", die = "die", rest = "rest" },
 }
 
--- wolves: Liste von Kämpfern, die erste führt. o: Werte aus DEFAULT, dazu home = Mitte des Reviers und roam = Umkreis
 function M.new(wolves, o)
     if #wolves == 0 then error("pack.new needs at least one fighter", 2) end
     local p = setmetatable({ all = {}, prey = nil, mood = "roam", next = 1.5, t = 0, spin = 1, last = 0 }, P)
@@ -72,7 +68,6 @@ local function living(p)
     return out
 end
 
--- Der Reihe nach einstimmen, das Leittier beginnt
 function P:sing()
     for i, w in living(self) do
         w.sing = if i == 1 then 0.01 else rand(0.6, 2.2) + i * 0.35
@@ -80,7 +75,6 @@ function P:sing()
 end
 
 local function play(w, name, o) return if name then w.e:play(name, o) else 0 end
--- Plätze im Ring: nach der Richtung sortiert verteilen, so kreuzt niemand den Weg eines anderen
 function P:slots(list, dt)
     local prey = self.prey
     if self.t > self.last + 6 then
@@ -94,14 +88,12 @@ function P:slots(list, dt)
     table.sort(list, function(a, b) return if a.bear == b.bear then a.nr < b.nr else a.bear < b.bear end)
     for i, w in list do
         local a = self.angle + (i - 0.5) * 360 / #list + w.bias * 14
-        -- Vor dem Gesicht der Beute halten sie mehr Abstand als in ihrem Rücken
         local front = math.max(0, vector.dot(dir_of(a), dir_of(prey.yaw)))
         local r = self.ring * (0.82 + 0.38 * front + 0.07 * math.sin(self.t * 0.7 + w.nr * 2.1))
         w.slot, w.front = prey.pos + dir_of(a) * r, front
     end
 end
 
--- Wer greift an? Am liebsten, wer nah und außerhalb des Blickfelds ist
 function P:choose(list, dt)
     self.next -= dt
     local busy = 0
@@ -121,7 +113,6 @@ function P:choose(list, dt)
     end
     if best then
         change(best, "close")
-        -- Manchmal nur ein Scheinangriff, der die Beute herumdreht
         best.feint = rand() < 0.28
         self.next = if best.feint then rand(0.3, 0.8) else rand(self.pause[1], self.pause[2])
     end
@@ -132,14 +123,13 @@ function P:fight(w, dt)
     local d = dist(e.pos, prey.pos)
     local room = d - (w.room or 0)
     if w.does == "stalk" then
-        -- Geduckt heran, von verschiedenen Seiten
         local a = yaw_to(prey.pos, e.pos) + (w.nr - (self.count + 1) / 2) * 9
         self:steer(w, prey.pos + dir_of(a) * self.ring, if d > self.ring * 2.4 then self.trot else self.walk, dt)
         if d < self.ring * 1.35 or self.t > 9 then self.mood = "circle" end
         if self.mood ~= "stalk" then change(w, "circle") end
     elseif w.does == "circle" then
         w.wait -= dt
-        w.slot = w.slot or e.pos -- noch keinen Platz hat, wer erst in diesem Bild dazukommt
+        w.slot = w.slot or e.pos
         local off = dist(e.pos, w.slot)
         if off < 0.8 and w.wait > 0.6 then
             beast.halt(w, dt)
@@ -149,7 +139,6 @@ function P:fight(w, dt)
                 emit("pack_growl", { pack = self, who = e })
             end
         else
-            -- Nie durch die Beute hindurch: außen herum
             local to = w.slot
             local side = wrap(yaw_to(prey.pos, w.slot) - yaw_to(prey.pos, e.pos))
             if math.abs(side) > 40 then
@@ -174,7 +163,6 @@ function P:fight(w, dt)
         w.speed = vector.magnitude(e.vel)
         change(w, "back")
     elseif w.does == "back" then
-        -- Im Bogen wieder hinaus, nicht rückwärts
         local out = yaw_to(prey.pos, e.pos) + (if w.bias >= 0 then 50 else -50)
         self:steer(w, prey.pos + dir_of(out) * self.ring * 1.25, self.trot * 1.5, dt)
         if d > self.ring * 0.95 or w.t > 3 then
@@ -184,7 +172,6 @@ function P:fight(w, dt)
     end
 end
 
--- Die Beute läuft davon: zwei schneiden ihr den Weg ab, die anderen bleiben ihr an den Hinterläufen
 function P:chase(w, i, dt)
     local prey, e = self.prey, w.e
     local d = dist(e.pos, prey.pos)
@@ -270,7 +257,6 @@ function M.update(dt)
     end
 end
 
--- Treffer und Tod
 local function member(f)
     for _, p in M.list do
         for _, w in p.all do

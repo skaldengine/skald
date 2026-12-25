@@ -1,4 +1,3 @@
-//! Aus Knoten wird Slang: je Knoten höchstens eine Zeile, in der Reihenfolge, in der sie einander brauchen.
 use super::{
     super::defaults::short,
     kinds::{Base, In, Kind, Ty, find},
@@ -11,10 +10,8 @@ pub struct Node {
     pub id: ThingId,
     pub name: String,
     pub kind: &'static Kind,
-    /// Seine Tabelle in der Datei: Zahlen, oder Namen anderer Knoten
     pub v: Map<String, Value>,
 }
-/// Alle Knoten einer Datei, oder was an ihr nicht stimmt
 pub fn read(p: &Project, file: &str) -> Result<Vec<Node>, String> {
     let mut out: Vec<Node> = vec![];
     for i in p.list(file).into_iter().filter(|i| i.key == "node") {
@@ -39,7 +36,6 @@ pub fn good(name: &str) -> bool {
     let first = name.chars().next().is_some_and(|c| c.is_ascii_alphabetic());
     first && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
-/// `wood.height`: Knoten und Ausgang
 pub fn link(v: &Value) -> Option<(&str, &str)> {
     let t = v.as_str()?;
     Some(t.split_once('.').unwrap_or((t, "")))
@@ -47,14 +43,11 @@ pub fn link(v: &Value) -> Option<(&str, &str)> {
 
 struct Pen<'a> {
     all: &'a [Node],
-    /// Knoten, deren Zeile schon steht, und die Art eines [`Ty::Any`]
     done: BTreeMap<usize, Ty>,
-    /// Auf dem Weg hierher. Wer noch einmal vorkommt, steht in einem Kreis
     open: Vec<usize>,
     lines: Vec<String>,
 }
 impl Pen<'_> {
-    /// Was an diesem Eingang ankommt, in der Art, die er haben will. `None`: Das Material entscheidet
     fn arg(&mut self, k: usize, i: &In) -> Result<Option<(String, Ty)>, String> {
         let n = &self.all[k];
         let got = match n.v.get(i.key) {
@@ -114,7 +107,6 @@ impl Pen<'_> {
         let ins = self.all[k].kind.ins;
         ins.iter().filter_map(|i| self.arg(k, i).transpose()).collect()
     }
-    /// Die Zeile eines Knotens, und vorher alle, die er braucht
     fn node(&mut self, k: usize) -> Result<(), String> {
         if self.done.contains_key(&k) {
             return Ok(());
@@ -167,7 +159,6 @@ impl Pen<'_> {
                     }
                 }
             }
-            // Sie haben keine Zeile, ihr Ausgang sagt alles
             _ => String::new(),
         };
         if !code.is_empty() {
@@ -180,12 +171,10 @@ impl Pen<'_> {
 fn turned((code, from): (String, Ty), to: Ty) -> String {
     match (from, to) {
         (Ty::One, Ty::Three) => format!("float3({code})"),
-        // So hell, wie das Auge sie sieht
         (Ty::Three, Ty::One) => format!("dot({code}, float3(.3, .6, .1))"),
         _ => code,
     }
 }
-/// Aus zwei ganzen Zahlen rechnet Slang wieder eine ganze: 1 / 2 wäre 0, und `pow` nimmt sie gar nicht
 fn real(code: String) -> String {
     if code.chars().all(|c| c.is_ascii_digit() || c == '-') { code + ".0" } else { code }
 }
@@ -193,7 +182,6 @@ fn three(a: &[Value]) -> String {
     let all: Vec<String> = a.iter().take(3).map(|x| short(x.as_f64().unwrap_or_default())).collect();
     format!("float3({})", all.join(", "))
 }
-/// Der ganze Text von `shaders/<name>.slang`
 pub fn write(all: &[Node], name: &str) -> Result<String, String> {
     let ends: Vec<usize> = (0..all.len()).filter(|k| all[*k].kind.is_end()).collect();
     let [end] = ends[..] else {
@@ -242,7 +230,6 @@ pub fn write(all: &[Node], name: &str) -> Result<String, String> {
     }
     Ok(out)
 }
-/// `struct Values`: jeder Knoten, den jemand einstellen kann
 fn values(all: &[Node]) -> String {
     let mut out = String::new();
     for n in all {
@@ -257,7 +244,6 @@ fn values(all: &[Node]) -> String {
             }
             "color" => {
                 let v = get("value").and_then(|v| v.as_array()).filter(|a| a.len() >= 3);
-                // Daran erkennt der Editor, dass die drei Zahlen eine Farbe sind
                 let said = format!("{} {note}", n.name).to_lowercase();
                 let more = if ["color", "colour", "tint"].iter().any(|w| said.contains(w)) { "" } else { "a colour" };
                 (format!("float3 {} = {};", n.name, v.map_or("float3(1, 1, 1)".into(), |v| three(v))), more.into())

@@ -1,5 +1,3 @@
-"""Boot, Schlitten und Fischgestell"""
-
 import numpy as np
 from dorf import N9, X, ab, fuge, maser, tl, varia
 from sdf import V, box, cone, noise, poly, rot, seg, smax, smin, st
@@ -7,8 +5,6 @@ from werkstoff import schnee
 
 
 def boot():
-    """Ruderboot, im Eis festgefroren, voller Schnee. Bug zeigt nach +x"""
-
     def huelle(p, dick=0.0):
         x, y, z = X(p)
         t = np.clip(x / 2.3, -1, 1)

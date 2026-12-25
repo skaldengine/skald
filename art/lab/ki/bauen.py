@@ -1,12 +1,10 @@
-"""Alles für die Szene ki der Reihe nach.  python art/lab/ki/bauen.py [mauern|holz|waffen|boden|leihen|koerper] …"""
-
 import os
 import sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 sys.path[:0] = [ROOT + "/art", HIER]
-import figure  # zuerst: stellt ein, wie viel gerechnet wird
+import figure
 import holz
 import mauern
 import skraw

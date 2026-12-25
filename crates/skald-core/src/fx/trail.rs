@@ -1,23 +1,17 @@
-//! `fx:trail`: leuchtende Spur hinter einer Klinge.
 use super::ribbon::{Glow, Kind, Quad, Ribbon, hue};
 use glam::Vec3;
 use serde::Deserialize;
 use skald_render::Shade;
 
-/// Leuchtende Spur hinter einer Klinge
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct TrailDesc {
     #[serde(deserialize_with = "super::hue::rgba")]
     pub color: [f32; 4],
     pub life: f32,
-    /// Ab welchem Teil der Klinge, 0 = am Heft
     pub from: f32,
-    /// So viele Meter steigt sie, bis sie vergeht. Heiße Luft steigt, kalte bleibt, wo der Schnitt war
     pub rise: f32,
-    /// Faktor für das Licht, das sie wirft
     pub light: f32,
-    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
     pub shader: String,
     pub values: Shade,
 }
@@ -34,25 +28,20 @@ impl Default for TrailDesc {
         }
     }
 }
-/// Lage der Klinge in einem Bild
 #[derive(Clone, Copy)]
 struct Edge {
     hilt: Vec3,
     tip: Vec3,
     age: f32,
-    /// Tempo der Spitze, m/s
     speed: f32,
 }
 pub(super) struct Trail {
     pub id: u32,
     pub who: u32,
     d: TrailDesc,
-    /// Das neueste zuletzt
     at: Vec<Edge>,
     pub on: bool,
-    /// Zurückgelegter Weg, damit das Muster an der Luft haftet
     way: f32,
-    /// Werte aus `fx:shade`
     values: Shade,
 }
 impl Trail {
@@ -63,7 +52,6 @@ impl Trail {
     pub fn shader(&self) -> &String {
         &self.d.shader
     }
-    /// Leer = zurück zu den Werten vom Anfang
     pub fn shade(&mut self, new: &Shade) {
         if new.is_empty() {
             self.values.clone_from(&self.d.values);
@@ -76,14 +64,12 @@ impl Trail {
             None => self.on = false,
         }
     }
-    /// Luft, die die Klinge vor sich herschiebt: Ort, Reichweite, Tempo
     pub fn stir(&self) -> Option<(Vec3, f32, Vec3)> {
         let [.., a, b] = &self.at[..] else { return None };
         let way = b.hilt.lerp(b.tip, 0.6) - a.hilt.lerp(a.tip, 0.6);
         self.on
             .then(|| (b.hilt.lerp(b.tip, 0.6), b.hilt.distance(b.tip) * 0.6, way.normalize_or_zero() * b.speed * 0.6))
     }
-    /// Altern lassen. `false`, wenn nichts mehr zu sehen ist
     pub fn step(&mut self, dt: f32) -> bool {
         if let [.., a, b] = &mut self.at[..]
             && b.age == 0.0
@@ -128,7 +114,6 @@ impl Trail {
             way += step;
         }
     }
-    /// Zwischen der zweiten und dritten von vier Lagen, `k` von 0 bis 1. Alter danach als Anteil der Lebenszeit
     fn between(&self, [z, a, b, c]: &[Edge; 4], k: f32) -> Edge {
         let age = (a.age + (b.age - a.age) * k) / self.d.life;
         let rise = Vec3::Y * age * age * self.d.rise;
@@ -139,14 +124,12 @@ impl Trail {
             speed: a.speed + (b.speed - a.speed) * k,
         }
     }
-    /// Eine langsame Klinge leuchtet nicht
     fn color(&self, e: &Edge) -> [f32; 4] {
         let mut c = self.d.color;
         c[3] *= ((e.speed - 3.0) / 9.0).clamp(0.0, 1.0);
         c
     }
 }
-/// Weiche Kurve durch vier Punkte, zwischen dem zweiten und dritten
 fn curve([p, q, r, s]: [Vec3; 4], k: f32) -> Vec3 {
     0.5 * (2.0 * q + (r - p) * k + (2.0 * p - 5.0 * q + 4.0 * r - s) * k * k + (3.0 * q - p - 3.0 * r + s) * k * k * k)
 }

@@ -1,5 +1,3 @@
-//! Was im Spielstand an keinem Ding hängt: Kamera, Stimmung, Himmel, Feuer und Wetter der Szene. Auch davon steht
-//! nur da, was anders ist als am Anfang.
 use super::tune::Tunes;
 use crate::world::{World, region};
 use glam::Vec2;
@@ -7,7 +5,6 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Geänderte Werte eintragen. Passen sie nicht mehr zu dieser Fassung des Spiels, gilt die Szene
 pub(super) fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what: &str) {
     let (Some(Value::Object(new)), Ok(Value::Object(mut all))) = (new, serde_json::to_value(&*to)) else { return };
     all.extend(new.iter().map(|(k, v)| (k.clone(), v.clone())));
@@ -21,7 +18,6 @@ fn nums<const N: usize>(v: Option<&Value>) -> Option<[f32; N]> {
 }
 
 impl World {
-    /// Was Skripte und die Uhr an der Szene selbst ändern
     pub(super) fn setting(&self) -> Value {
         let (s, w) = (&self.scene, &self.weather);
         let [canvas, layers, airs] = self.canvas_now();
@@ -31,7 +27,6 @@ impl World {
         json!({"env": s.env, "sky": s.sky, "fire": s.fire, "weather": s.weather.as_ref().map(|_| ground),
             "rules": {"gravity": self.phys.rules.gravity.to_array()}, "canvas": canvas, "layers": layers, "airs": airs})
     }
-    /// Die Szene in diesem Augenblick. `was`: wie sie anfing
     pub(super) fn here(&self, was: &Value) -> Value {
         let c = &self.cam;
         let mut out = json!({
@@ -95,7 +90,6 @@ impl World {
         if let Some(t) = h.get("music").and_then(|t| Tunes::deserialize(t).ok()) {
             self.memory.tunes = t;
         }
-        // Was nicht mehr zu einem Shader passt, überliest der Renderer
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
             self.shades.all = Arc::new(s);
         }
@@ -120,7 +114,6 @@ impl World {
         {
             log::warn!("the saved weather does not fit this version of the game: {e:#}");
         }
-        // Das Wetter einer Gegend hat niemand gewählt. Nach ihr kommt, was vorher galt
         let wish = w.get("wish").and_then(Value::as_str).map(String::from);
         if wish.is_some() || self.weather.name.starts_with(&region::state("")) {
             self.weather.wish = wish;

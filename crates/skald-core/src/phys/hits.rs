@@ -1,27 +1,20 @@
-//! Zusammenstöße: wo, wie schnell und wie heftig zwei Körper aufeinandertreffen.
 use super::{Phys, Tag, g, layer};
 use glam::Vec3;
 use rapier3d::prelude::*;
 use std::sync::Mutex;
 
-/// Langsamer ist kein Aufprall, sondern Liegen und Rollen
 const SLOW: f32 = 0.35;
 
-/// Ein Aufprall
 #[derive(Clone, Copy, Debug)]
 pub struct Contact {
     pub a: Tag,
     pub b: Tag,
     pub pos: Vec3,
-    /// Von `a` nach `b`
     pub normal: Vec3,
-    /// Geschwindigkeit aufeinander zu, m/s
     pub speed: f32,
-    /// Ns
     pub impulse: f32,
 }
 impl Contact {
-    /// Dieselbe Berührung aus der Sicht von `b`
     pub fn flip(self) -> Self {
         Self { a: self.b, b: self.a, normal: -self.normal, ..self }
     }
@@ -44,7 +37,6 @@ impl EventHandler for Ear {
         let normal = g(m.data.normal);
         let body = |c: &Collider| c.parent().and_then(|h| bodies.get(h));
         let vel = |c: &Collider| body(c).map_or(Vec3::ZERO, |b| g(b.velocity_at_point(super::v(pos))));
-        // Masse, wie sie der Stoßpunkt spürt: 0 = unbeweglich
         let light = |c: &Collider| {
             body(c).filter(|b| b.is_dynamic()).map_or(0.0, |b| {
                 let r = pos - g(b.center_of_mass());
@@ -70,14 +62,12 @@ impl Ear {
     }
 }
 impl Phys {
-    /// Aufpralle des letzten Bildes, die heftigsten zuerst
     pub fn touches(&self) -> &[Contact] {
         &self.heard
     }
     pub(super) fn hear(&mut self) {
         self.heard = self.ear.take();
         self.heard.retain(|t| t.a.id != t.b.id || t.a.id == 0 || t.a.kind != layer::FLESH);
-        // Wer zuerst meldet, hängt von den Threads ab, die Reihenfolge danach nicht mehr
         let key = |t: &Contact| (t.a.id, t.a.part, t.b.id, t.b.part);
         self.heard.sort_by(|x, y| y.impulse.total_cmp(&x.impulse).then_with(|| key(x).cmp(&key(y))));
     }

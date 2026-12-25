@@ -1,21 +1,15 @@
-//! Trümmer, die zur Ruhe kamen: Für das Netz der Wege sind sie Fels wie jeder andere, und was auf einem Bauwerk liegt,
-//! lastet auf ihm.
 use super::{Phys, Tag, g, pose, rock::Rock};
 use glam::{Quat, Vec3};
 use rapier3d::{parry::bounding_volume::BoundingVolume, prelude::*};
 use std::collections::BTreeMap;
 
-/// Steiler als so liegt nichts mehr auf etwas, es lehnt nur daran. Anteil der Richtung nach oben
 const UPON: f32 = 0.35;
-/// Mehr Trümmer übereinander zählt niemand
 const MOST: usize = 500;
 
 type Key = (u32, u32);
-/// Ding eines liegenden Klumpens und der Quader, in dem er liegt
 pub(super) type Heap = (u32, Vec3, Vec3);
 
 impl Phys {
-    /// Dieser lose Klumpen von `id` liegt still. Wege führen ab jetzt um ihn herum oder über ihn hinweg
     pub fn lay_down(&mut self, h: RigidBodyHandle, id: u32) {
         let key = h.into_raw_parts();
         let Some(b) = self.w.bodies.get(h).filter(|_| !self.heaps.contains_key(&key)) else { return };
@@ -26,7 +20,6 @@ impl Phys {
             self.mark(id, low, high);
         }
     }
-    /// Er bewegt sich wieder oder verschwindet: Wo er lag, ist frei
     pub fn pick_up(&mut self, h: RigidBodyHandle) {
         if let Some((id, low, high)) = self.heaps.remove(&h.into_raw_parts()) {
             self.mark(id, low, high);
@@ -39,7 +32,6 @@ impl Phys {
             own.unwrap_or_default().iter().filter_map(move |c| Some(Rock::of(id, self.w.colliders.get(*c)?)))
         })
     }
-    /// Einen Klumpen genau so hinlegen, ohne Schwung
     pub fn put_clump(&mut self, h: RigidBodyHandle, (p, q): (Vec3, Quat)) {
         let Some(b) = self.w.bodies.get_mut(h).filter(|_| p.is_finite() && q.is_normalized()) else { return };
         b.set_position(pose(p, q), true);
@@ -52,12 +44,9 @@ impl Phys {
             }
         }
     }
-    /// Wie viel kg an Losem auf jedem stehenden Stück dieses Dings liegen, mit allem, was darauf liegt. Stücke zählen
-    /// von 1 an
     pub(crate) fn laid_on(&self, id: u32) -> BTreeMap<u32, f32> {
         let mut out = BTreeMap::new();
         let Some(ruin) = self.ruins.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return out };
-        // Lose Körper direkt darauf und die Stücke, die sie berühren
         let mut first: BTreeMap<Key, Vec<u32>> = BTreeMap::new();
         for c in ruin.colliders() {
             let Some(part) = self.w.colliders.get(*c).map(|c| Tag::of(c.user_data).part) else { continue };
@@ -79,7 +68,6 @@ impl Phys {
         }
         out
     }
-    /// Lose Körper, die auf dieser Form liegen, geordnet
     fn upon(&self, c: ColliderHandle) -> Vec<Key> {
         let pairs = self.w.narrow_phase.contact_pairs_with(c).filter(|p| p.has_any_active_contact());
         let mut out: Vec<Key> = pairs

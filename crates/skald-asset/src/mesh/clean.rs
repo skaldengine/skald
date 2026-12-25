@@ -1,4 +1,3 @@
-//! Rohnetze säubern: doppelte Ecken verschmelzen, kaputte Dreiecke entfernen, Tangenten berechnen.
 use super::{RawMesh, STILL, Skin, Vertex, pack_tangent, unpack_normal};
 use glam::{Vec2, Vec3};
 
@@ -12,7 +11,6 @@ impl RawMesh {
         }
     }
 
-    /// Ecken verschmelzen, die in allen Werten gleich sind. Unbenutzte fallen weg.
     fn weld(&mut self) {
         let (count, remap) = if self.skin.is_empty() {
             meshopt::generate_vertex_remap(&self.vertices, Some(&self.indices))
@@ -37,7 +35,6 @@ impl RawMesh {
         (self.vertices, self.skin, self.morphs.of) = (nv, ns, nm);
     }
 
-    /// Ecke, Knochengewichte und Platz der Formziele als ein Block, damit alle beim Vergleich zählen
     fn with_skin(&self) -> Vec<[u32; 11]> {
         self.vertices
             .iter()
@@ -52,7 +49,6 @@ impl RawMesh {
             .collect()
     }
 
-    /// Dreiecke ohne Fläche entfernen
     fn drop_flat(&mut self) {
         let mut idx = Vec::with_capacity(self.indices.len());
         let mut mat = Vec::with_capacity(self.tri_material.len());
@@ -67,7 +63,6 @@ impl RawMesh {
         (self.indices, self.tri_material) = (idx, mat);
     }
 
-    /// Tangenten aus den UV
     fn make_tangents(&mut self) {
         let mut tan = vec![Vec3::ZERO; self.vertices.len()];
         let mut bit = vec![Vec3::ZERO; self.vertices.len()];
@@ -79,7 +74,6 @@ impl RawMesh {
             let det = d1.x * d2.y - d2.x * d1.y;
             if det.abs() > 1e-16 {
                 let (a, b) = ((e1 * d2.y - e2 * d1.y) / det, (e2 * d1.x - e1 * d2.x) / det);
-                // Nach Dreiecksfläche gewichtet, Richtung zählt, nicht die UV-Größe.
                 let area = e1.cross(e2).length();
                 for &k in t {
                     tan[k as usize] += a.normalize_or_zero() * area;

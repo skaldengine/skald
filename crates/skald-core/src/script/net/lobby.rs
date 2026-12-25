@@ -1,4 +1,3 @@
-//! Spiele öffnen, finden und ihnen beitreten.
 use super::{
     super::{
         R,
@@ -16,27 +15,18 @@ use skald_net::secret::spell;
 #[serde(default, deny_unknown_fields)]
 struct Hosting {
     name: String,
-    /// Freier Text für alle, die suchen
     tags: String,
     password: String,
     port: Option<u16>,
     players: Option<usize>,
-    /// Ins Verzeichnis eintragen
     public: bool,
-    /// Nicht einmal im eigenen Netz zu finden
     hidden: bool,
-    /// Einen Raum mit einem Code öffnen
     room: bool,
-    /// Vermittler dafür, sonst der aus `net.toml`
     relay: Option<String>,
-    /// `false`: Die anderen erfahren die eigene Adresse nicht
     direct: Option<bool>,
-    /// Name des Spielers hier
     player: String,
-    /// Die Welt bleibt, unter diesem Namen
     world: Option<String>,
 }
-/// Was sich daran im Spiel noch ändern lässt
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Described {
@@ -51,11 +41,8 @@ struct Joining {
     password: String,
     token: String,
     player: String,
-    /// Nur zusehen
     watch: bool,
-    /// Weitermachen, wenn der Server geht. Ohne Angabe: ja, wenn das Spiel es vorsieht
     take_over: Option<bool>,
-    /// Wie beim Öffnen
     relay: Option<String>,
     direct: Option<bool>,
 }
@@ -94,7 +81,6 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     m.add_method("leave", |lua, _, ()| {
         net(lua, |n| {
             if n.lasting.is_some() {
-                // Erst am Ende dieses Schrittes, dann ist alles gesichert
                 n.halt = Some(Halt::Stop);
             } else if !n.replaying {
                 n.leave();
@@ -110,7 +96,6 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     });
     m.add_method("find", |lua, _, on: bool| net(lua, |n| n.find(on).map_err(err)));
 }
-/// Liste für `net.find`, das nächste zuerst
 pub(super) fn games(lua: &Lua, n: &Net) -> R<Table> {
     let all = lua.create_table()?;
     let mut list: Vec<_> = n.lobby.finder.iter().flat_map(|f| &f.games).collect();
@@ -124,7 +109,6 @@ pub(super) fn games(lua: &Lua, n: &Net) -> R<Table> {
         t.set("players", g.info.players)?;
         t.set("most", g.info.most)?;
         t.set("locked", g.info.locked)?;
-        // Mit dem Schlüssel: Wer sich dazwischensetzt, fällt auf
         t.set("address", format!("{at}#{}", spell(&g.info.key)))?;
         t.set("fits", g.info.version == n.version || n.version == 0)?;
         all.push(t)?;

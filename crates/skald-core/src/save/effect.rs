@@ -1,5 +1,3 @@
-//! Der Effekt, den ein Ding aus seiner Beschreibung mitbringt: zu Ende, gebremst oder umgefärbt. Was ein Skript selbst
-//! beginnt, gehört ihm und steht nicht im Spielstand.
 use crate::{
     fx::Source,
     world::{AudioCmd, World},
@@ -17,12 +15,10 @@ struct Now {
     values: Shade,
 }
 impl World {
-    /// Seine Quelle, solange sie läuft
     pub(crate) fn own_effect(&self, id: u32) -> Option<&Source> {
         let name = &self.get(id)?.effect.as_ref()?.name;
         self.fx.sources.iter().find(|s| s.follow == Some(id) && s.name == *name)
     }
-    /// `false`: angehalten oder von selbst zu Ende, sonst seine Werte, wenn ein Skript sie geändert hat
     pub(super) fn note_effect(&self, id: u32, m: &mut Map<String, Value>) {
         let Some(d) = self.get(id).and_then(|e| e.effect.as_ref()) else { return };
         let Some(s) = self.own_effect(id) else {
@@ -34,7 +30,6 @@ impl World {
             m.insert(KEY.into(), json!(now));
         }
     }
-    /// Beim Aufbau der Szene hat er begonnen. Was vorbei war, ist auch nicht zu hören
     pub(super) fn resume_effect(&mut self, id: u32, m: &Map<String, Value>) {
         let (Some(v), Some(s)) = (m.get(KEY), self.own_effect(id)) else { return };
         if *v == json!(false) {

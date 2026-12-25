@@ -1,4 +1,3 @@
-//! Texte als Nummern, damit ein Zustand nur aus ganzen Zahlen besteht. Jede Seite hat ihre eigene Liste.
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -9,14 +8,11 @@ pub struct Texts {
     list: Vec<Option<Arc<str>>>,
     map: HashMap<Arc<str>, i32>,
     free: Vec<i32>,
-    /// So viele waren nach dem letzten Aufräumen noch da
     rest: usize,
 }
-/// Vorher lohnt sich Aufräumen nicht
 const FEW: usize = 256;
 
 impl Texts {
-    /// 0 ist der leere Text
     pub fn id(&mut self, t: &str) -> i32 {
         if t.is_empty() {
             return 0;
@@ -42,11 +38,9 @@ impl Texts {
     pub fn is_empty(&self) -> bool {
         self.map.is_empty()
     }
-    /// Wird es Zeit, nach Texten zu sehen, die niemand mehr hat?
     pub(super) fn is_crowded(&self) -> bool {
         self.map.len() > FEW + self.rest * 2
     }
-    /// Alle bis auf diese vergessen, ihre Nummern werden wieder frei
     pub(super) fn retain(&mut self, used: &HashSet<i32>) {
         for (k, t) in self.list.iter_mut().enumerate().filter(|(k, _)| !used.contains(&(*k as i32 + 1))) {
             if let Some(t) = t.take() {
@@ -61,7 +55,6 @@ impl Texts {
 #[cfg(test)]
 mod tests {
     use super::super::*;
-    /// Ein Wert, der jede Sekunde ein anderer Text ist, füllt den Speicher auch nach Tagen nicht
     #[test]
     fn texts_nobody_has_any_more_are_forgotten() {
         let mut p = Plan::new("a");

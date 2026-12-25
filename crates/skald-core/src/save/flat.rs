@@ -1,4 +1,3 @@
-//! Was ein Skript an einer 2D-Szene selbst ändert: Leinwand, Ebenen und Luft, Kacheln und gelöste Gelenke.
 use super::here::patch;
 use crate::{
     flat::{Placed, Plane},
@@ -6,12 +5,10 @@ use crate::{
 };
 use serde_json::{Map, Value, json};
 
-/// Hier stehen die Kacheln zwischen den Dingen einer Szene, und hier ihre gelösten `[[link]]`
 pub(super) const MAPS: &str = "[[map]]";
 pub(super) const LINKS: &str = "[[link]]";
 
 impl World {
-    /// Leinwand, Ebenen und Luft als Tabellen. In den Spielstand kommt davon nur, was anders ist
     pub(super) fn canvas_now(&self) -> [Value; 3] {
         let Some(p) = &self.flat else { return Default::default() };
         let d = &p.desc;
@@ -31,7 +28,6 @@ impl World {
             patch(a, one("airs", &i.to_string()), "air");
         }
     }
-    /// Gelenke der Szene, die nicht mehr halten: Nummer und Namen
     pub(super) fn note_links(&self) -> Option<Value> {
         let p = self.flat.as_ref()?;
         let gone = p.desc.joints.iter().enumerate().filter(|(_, d)| !p.space.holds(d));
@@ -43,13 +39,11 @@ impl World {
         let gone: Vec<(usize, String, String)> = serde_json::from_value(gone.clone()).unwrap_or_default();
         let Plane { desc, space, .. } = &mut **p;
         for (i, a, b) in gone {
-            // Steht dort jetzt ein anderes, ist das Spiel neuer als der Spielstand
             if let Some(d) = desc.joints.get(i).filter(|d| d.a == a && d.b == b) {
                 space.release(d);
             }
         }
     }
-    /// Geänderte Kacheln aller Karten: Spalte, Reihe und Name, ohne Namen leer
     pub(super) fn note_maps(&self) -> Option<Value> {
         let p = self.flat.as_ref()?;
         let mut all = Map::new();
@@ -74,7 +68,6 @@ impl World {
         }
     }
 }
-/// Name einer Karte, sonst ihre Stelle in der Szene
 fn key(i: usize, m: &Placed) -> String {
     if m.map.name.is_empty() { format!("no. {}", i + 1) } else { m.map.name.clone() }
 }

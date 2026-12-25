@@ -1,10 +1,8 @@
-//! Pinselstriche in die Datei des Landes schreiben: ans Ende einer passenden Schicht `strokes`, sonst in eine neue.
 use super::{Dab, Mode, Set};
 use crate::{beside, editor::Cx, viewport::short};
 use anyhow::{Result, ensure};
 use skald_edit::{Info, Item, Project, Value, json};
 
-/// Kann mit dieser Einstellung überhaupt gemalt werden?
 pub fn ready(cx: &Cx, s: &Set) -> Result<()> {
     ensure!(!cx.ed.docs.beside_files("land").is_empty(), "This scene has no landscape to shape");
     ensure!(s.mode != Mode::Paint || !s.ground.is_empty(), "Choose the ground first, on the left of the picture");
@@ -43,7 +41,6 @@ fn title(m: Mode) -> &'static str {
         Mode::Plants => "Change the growth",
     }
 }
-/// Die letzte Schicht, die dasselbe tut. Nach ihr darf nichts kommen, was sich mit ihr überdeckt: Die Reihenfolge zählt
 fn home(p: &Project, layers: &[Info], s: &Set) -> Option<Item> {
     for i in layers.iter().rev() {
         let v = p.values(i.id)?;
@@ -61,7 +58,6 @@ fn home(p: &Project, layers: &[Info], s: &Set) -> Option<Item> {
                 return Some(i.id.into());
             }
         }
-        // Eine andere Form, ein anderer Boden: Was danach gemalt wird, gehört darüber
         let shapes = !painted || matches!(mode, "raise" | "flatten" | "smooth");
         if s.mode.shapes() && shapes || s.mode == Mode::Paint && painted && mode == "paint" {
             return None;
@@ -76,7 +72,6 @@ fn ended(old: &str) -> String {
     let old = old.trim_end();
     if old.is_empty() { String::new() } else { format!("{old}\n") }
 }
-/// x z Radius Stärke Höhe, in Spalten
 fn rows(dabs: &[Dab]) -> String {
     let one = |d: &Dab| {
         let tenth = |v: f32| short((v * 10.0).round() / 10.0);

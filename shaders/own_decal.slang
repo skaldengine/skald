@@ -1,17 +1,14 @@
-// Der Shader eines Spiels zeichnet einen Aufkleber. Nur in den Fassungen mit OWN_DECALS, siehe own/text.rs.
 #pragma once
 #include "material_pixel.slang"
 #include "own_api.slang"
 
-/// Was ein Aufkleber über die Stelle weiß, auf der er liegt, alles in der Welt
 struct Under {
     float3 world, n, view;
-    float3 x, y; // nach rechts und nach oben im Bild des Aufklebers
-    float3 wx, wy; // Zuwachs je Bildpunkt
+    float3 x, y;
+    float3 wx, wy;
     float dist;
     bool ray;
 };
-/// q: Ort im Quader. n, dx, dy wie bei `dab`. a: Deckkraft, in der Form und Ausblenden schon stecken
 void own_dab(Frame* f, Decal d, Under u, float3 q, float3 n, float3 dx, float3 dy, inout Surf s, inout float3 glow,
     inout float a) {
     float4 h = f->own[d.material];
@@ -56,7 +53,6 @@ void own_dab(Frame* f, Decal d, Under u, float3 q, float3 n, float3 dx, float3 d
     s.rough = saturate(o.rough);
     s.metal = saturate(o.metal);
     s.ao = saturate(o.ao);
-    // Zurück in die Steigung, mit der `stick` weiterrechnet. Keine Zahl oder null: flach
     float3 r = o.normal / max(dot(o.normal, u.n), .2) - u.n;
     float2 e = float2(dot(r, u.x), -dot(r, u.y));
     s.n.xy = dot(e, e) < 1e6 ? clamp(e, -4, 4) : float2(0);

@@ -1,4 +1,3 @@
-//! Ein Mensch ohne Netz in einer Welt aus Quadern, dazu ein Protokoll jedes Bildes.
 use glam::Vec3;
 use skald_asset::{Bone, MeshInfo};
 use skald_core::{assets::Assets, input::Input, script::Game};
@@ -40,18 +39,15 @@ pub fn bones() -> Vec<Bone> {
         .collect()
 }
 
-/// Quader der Szene
 pub struct Quader {
     pub name: String,
     pub at: Vec3,
     pub half: Vec3,
-    /// Gieren, Nicken, Rollen in Grad
     pub rot: [f32; 3],
 }
 pub fn quader(at: [f32; 3], half: [f32; 3]) -> Quader {
     Quader { name: String::new(), at: at.into(), half: half.into(), rot: [0.0; 3] }
 }
-/// Treppe entlang −z: `n` Stufen, die erste beginnt bei z = 0
 pub fn stairs(n: usize, high: f32, deep: f32) -> Vec<Quader> {
     (0..n)
         .map(|k| {
@@ -61,11 +57,9 @@ pub fn stairs(n: usize, high: f32, deep: f32) -> Vec<Quader> {
         .collect()
 }
 
-/// Ein Bild aus dem Leben des Helden
 #[derive(Clone, Debug, PartialEq)]
 pub struct Bild {
     pub pos: Vec3,
-    /// Höhe des sichtbaren Körpers
     pub smooth: f32,
     pub grounded: bool,
     pub feet: [Vec3; 2],
@@ -105,7 +99,6 @@ impl Lauf {
         for (f, t) in files {
             let p = root.join(f);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            // Ein anderer Test liest vielleicht gerade: Gleiches nicht noch einmal schreiben
             if std::fs::read(&p).ok().as_deref() != Some(t.as_bytes()) {
                 std::fs::write(&p, t).unwrap();
             }
@@ -138,7 +131,6 @@ impl Lauf {
         self.film.push(b.clone());
         b
     }
-    /// `s` Sekunden mit dieser Geschwindigkeit laufen, den Blick voraus
     pub fn walk(&mut self, x: f32, z: f32, s: f32) -> Bild {
         let yaw = (-x).atan2(-z).to_degrees();
         let turn = if x == 0.0 && z == 0.0 { String::new() } else { format!("; held.yaw = {yaw}") };

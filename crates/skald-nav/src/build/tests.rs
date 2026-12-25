@@ -1,4 +1,3 @@
-//! Kleine Welten aus Quadern: Kommt man hinüber, hinauf, darunter durch, und ist alles dicht?
 use super::*;
 use crate::{Filter, Mesh, NONE, Path, Scratch, Spot, tile::GATE};
 use std::sync::Arc;
@@ -29,7 +28,6 @@ fn spot(m: &Mesh, x: f32, y: f32, z: f32) -> Spot {
 fn way(m: &Mesh, a: Spot, b: Spot) -> Path {
     m.path(&mut Scratch::default(), a, b, &Filter::default()).unwrap()
 }
-/// Jede Kante hat einen Nachbarn, der sie auch kennt, und alle Vielecke sind konvex
 fn sound(m: &Mesh) {
     for t in (0..m.slots.len()).filter_map(|s| m.tile(s)) {
         for (p, k, n) in t.edges() {
@@ -95,7 +93,6 @@ fn a_locked_door_is_a_wall_until_it_is_gone() {
 }
 #[test]
 fn bridge_and_below() {
-    // Rampe aus Stufen auf eine Brücke, darunter führt ein Weg hindurch
     let stair = |i: usize| {
         let x = -10.0 + i as f32 * 0.5;
         cube([x, 0.0, -1.5], [x + 0.5, 0.3 * (i + 1) as f32, 1.5])
@@ -131,7 +128,6 @@ fn a_far_jump_finds_its_end_again() {
     let mut m = world(&[], &b);
     let (from, to) = (Vec3::new(-30.0, 0.0, -30.0), Vec3::new(30.0, 0.0, 30.0));
     m.give(vec![crate::Jump { kind: crate::JumpKind::Given, from, to, poly: 0 }]);
-    // Drei Kacheln weiter entsteht ein Hof, dort zählen die Vielecke danach anders
     let yard = [cube([18.0, 0.0, 18.0], [22.0, 2.0, 28.0]), cube([24.0, 0.0, 20.0], [28.0, 2.0, 27.0])];
     let site =
         Site { shapes: &yard, land: &|_, _| Some((0.0, 1.0)), hollow: &|_| false, water: &|_, _| None, marks: &[] };
@@ -152,8 +148,6 @@ fn wild_costs_end_the_search() {
         assert!(!m.path(&mut Scratch::default(), a, b, &f).unwrap().whole, "ground that costs {cost}");
     }
 }
-/// Nach einem Umbau tragen Vielecke andere Nummern. Reste der Suche davor dürfen nicht in das Feld geraten, sonst führen
-/// seine Schritte im Kreis und ein Weg hört nie auf
 #[test]
 fn a_field_forgets_the_search_before() {
     let yard = |many: i32| -> Vec<Shape> {
@@ -212,7 +206,6 @@ fn ways(m: &Mesh, r: &mut dyn FnMut(f32, f32) -> f32) {
         let Some(a) = from.replace(b) else { continue };
         let p = m.path(&mut s, a, b, &Filter::default()).unwrap();
         assert_eq!(p.whole, m.joined(a, b), "{} -> {}", a.at, b.at);
-        // Von Ecke zu Ecke ist wirklich frei
         let mut last = a;
         for c in m.corners(&p, 0, a.at, 200, true) {
             let hit = m.ray(last, c.at);
@@ -222,7 +215,6 @@ fn ways(m: &Mesh, r: &mut dyn FnMut(f32, f32) -> f32) {
         }
     }
 }
-/// Messen: cargo test --release -p skald-nav how_fast -- --ignored --nocapture
 #[test]
 #[ignore]
 fn how_fast() {

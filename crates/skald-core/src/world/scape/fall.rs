@@ -1,4 +1,3 @@
-//! Bäume, die umfallen: Aus einer Pflanze des Landes wird ein loses Ding, das kippt, liegen bleibt und später verschwindet.
 use super::trunks::is_plant;
 use crate::{
     scene::{ColliderDesc, EntityDesc, Scale},
@@ -6,20 +5,13 @@ use crate::{
 };
 use glam::Vec3;
 
-/// So viel Schwung hält ein Stamm von 1 m Radius, Ns. Die Biegung wächst mit der dritten Potenz der Dicke: 10 cm Stamm
-/// bricht ein Auto mit 20 km/h, an 30 cm bleibt jedes stehen
 const STRONG: f32 = 4.6e7;
-/// kg je m³ Stamm, mit seinen Ästen
 const DENSE: f32 = 1100.0;
-/// So lange bleibt er liegen, s, und so lange verschwindet er
 const LIE: f32 = 40.0;
 const FADE: f32 = 2.0;
-/// Mehr liegen nicht herum
 const MOST: usize = 16;
 
 impl World {
-    /// Etwas prallt mit `impulse` Ns gegen den Körper einer Pflanze. Bricht sie, kommt zurück, welchen Teil davon sie noch
-    /// aufgehalten hat
     pub(crate) fn break_plant(&mut self, body: u32, vel: Vec3, impulse: f32) -> Option<f32> {
         if !is_plant(body) || self.others.follows() {
             return None;
@@ -34,7 +26,6 @@ impl World {
         }
         Some((need / impulse).min(1.0))
     }
-    /// Einen Baum umwerfen, in die Richtung von `vel` und so schnell. `false`: Dort steht keiner mit dieser Nummer
     pub fn topple(&mut self, id: u64, vel: Vec3) -> bool {
         let Some(s) = &self.scape else { return false };
         let Some(p) = s.country.flora.plant(&s.country.land, id) else { return false };
@@ -43,7 +34,6 @@ impl World {
         if !self.cut_plant(id) {
             return false;
         }
-        // Auf einem Gerät, das einem Server folgt, steht er noch, bis der es sagt
         if self.others.follows() {
             return true;
         }
@@ -65,7 +55,6 @@ impl World {
             }),
             ..Default::default()
         };
-        // Ohne Körper verschwindet er einfach
         let Ok(thing) = self.spawn(&d) else { return true };
         let dir = vel.with_y(0.0).normalize_or(Vec3::X);
         let fast = vel.length().clamp(1.0, 30.0);
@@ -76,7 +65,6 @@ impl World {
         s.fallen.iter_mut().take(old).for_each(|f| f.1 = f.1.max(LIE));
         true
     }
-    /// Einmal je Bild: Was lange genug lag, verschwindet
     pub(super) fn tend_fallen(&mut self) {
         let Some(mut s) = self.scape.take_if(|s| !s.fallen.is_empty()) else { return };
         s.fallen.retain_mut(|(thing, t)| {

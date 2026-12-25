@@ -1,4 +1,3 @@
-//! Boden: Erde mit Steinchen und Moos.
 use glam::Vec3;
 use skald_asset::make::{Surface, Texel, Tile, mix, st};
 

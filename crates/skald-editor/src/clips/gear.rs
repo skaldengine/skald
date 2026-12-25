@@ -1,4 +1,3 @@
-//! Was die Figur trägt und wo man sie trifft: `[weapon]` und `hurt` aus `characters/<name>.toml`, an der Figur zu ziehen.
 use super::{
     doll,
     grips::{Grip, handle},
@@ -21,7 +20,6 @@ use skald_edit::ThingId;
 const WEAPON: Color32 = theme::BAD;
 const BODY: Color32 = theme::GOOD;
 
-/// Wo in der Datei etwas steht: das Ding und der Weg davor
 struct Place {
     root: ThingId,
     weapon: Option<(ThingId, &'static str)>,
@@ -80,7 +78,6 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, t: f32) {
     for (g2, none) in all.into_iter().zip(shown) {
         let path = format!("{before}{}", g2.key);
         let now = cx.ed.docs.p.get(id, &path).unwrap_or(none);
-        // Die Schneide misst in der Größe der Waffe, die zweite Hand in der des Körpers
         let u = match &*g2.key {
             "blade" => size * w.scale,
             "second" => p.unit(),
@@ -94,7 +91,6 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, t: f32) {
 fn grip(key: &'static str, name: &'static str, at: Vec3, act: Act, ink: Color32) -> Grip {
     Grip { key: key.into(), name, at, act, ink }
 }
-/// Rechts daneben als Zahlen
 pub fn fields(ui: &mut Ui, cx: &mut Cx, p: Option<&Puppet>) {
     let who = cx.ed.clips.who.clone();
     let Some((file, at)) = place(cx) else {

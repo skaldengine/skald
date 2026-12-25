@@ -1,4 +1,3 @@
-// Zellen des Lichtspeichers beleuchten: je Zelle ein Strahl zur Sonne, einer zu einer Lampe, einer in die Umgebung.
 #include "cache_light.slang"
 
 struct Push {

@@ -1,4 +1,3 @@
-//! Das Gelände als Kollisionsfläche für lose Teile: Kacheln, die unter ihnen entstehen, egal wie groß die Welt ist.
 use super::{Phys, Tag, V, g, layer::*, sane};
 use crate::assets::Height;
 use glam::{Vec2, Vec3};
@@ -11,14 +10,10 @@ use rapier3d::{
 };
 use std::collections::BTreeSet;
 
-/// Kante einer Kachel in Metern und ihre Felder je Kante
 const SIZE: f32 = 30.0;
 const CELLS: usize = 32;
-/// Mehr Kacheln bleiben nicht liegen, wenn niemand sie braucht
 const KEEP: usize = 64;
-/// Weiter voraus liegt kein Boden bereit, auch nicht unter einem Geschoss
 const FAST: f32 = 90.0;
-/// So weit ragt etwas Großes über seine Mitte hinaus
 const AROUND: f32 = 3.0;
 
 fn tile(x: f32) -> i32 {
@@ -26,13 +21,11 @@ fn tile(x: f32) -> i32 {
 }
 
 impl Phys {
-    /// Das Gelände hat sich geändert: Kacheln entstehen beim nächsten Bild neu.
     pub fn renew_soil(&mut self) {
         for k in std::mem::take(&mut self.soil).into_values() {
             self.w.remove_collider(k);
         }
     }
-    /// Nur in diesem Rechteck hat es sich geändert. Wer dort schläft, liegt vielleicht gleich in der Luft
     pub fn renew_soil_in(&mut self, lo: Vec2, hi: Vec2) {
         let (a, b) = ((tile(lo.x), tile(lo.y)), (tile(hi.x), tile(hi.y)));
         let near = |k: &&(i32, i32)| k.0 >= a.0 && k.0 <= b.0 && k.1 >= a.1 && k.1 <= b.1;
@@ -48,20 +41,16 @@ impl Phys {
         asleep.into_iter().for_each(|h| self.w.bodies[h].wake_up(true));
         self.mark(0, Vec3::new(lo.x, -1e5, lo.y), Vec3::new(hi.x, 1e5, hi.y));
     }
-    /// Kacheln unter allen losen Teilen und dort, wo sie in den nächsten Bildern sein werden.
     pub fn tiles(&mut self, h: &Height, dt: f32) {
         let mut want = BTreeSet::new();
-        // Was schläft, hat seine Kacheln längst. Nur wer aufräumt, muss auch danach fragen
         let all = self.soil.is_empty() || self.soil.len() > KEEP;
         let mut last = None;
-        // Autos spüren den Boden selbst, siehe `car.rs`
         let car = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(CAR);
         let rolls = |b: &RigidBody| b.colliders().first().is_some_and(car);
         for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic() && (all || !b.1.is_sleeping()) && !rolls(b.1)) {
             let p = g(b.translation());
             let r = 3.0 + sane::near(b.linvel() * dt * 4.0, FAST);
             let area = [tile(p.x - r), tile(p.x + r), tile(p.z - r), tile(p.z + r)];
-            // Tausend Kisten eines Haufens brauchen dieselben Kacheln
             if last.replace(area) != Some(area) {
                 (area[0]..=area[1]).for_each(|x| want.extend((area[2]..=area[3]).map(|z| (x, z))));
             }
@@ -78,7 +67,6 @@ impl Phys {
     }
 }
 impl Phys {
-    /// Kacheln sofort anlegen, für jemanden, der dort gleich danach tastet
     pub(super) fn lay(&mut self, h: &Height, lo: Vec3, hi: Vec3) {
         for x in tile(lo.x)..=tile(hi.x) {
             for k in (tile(lo.z)..=tile(hi.z)).map(|z| (x, z)) {
@@ -99,14 +87,12 @@ fn build(h: &Height, (kx, kz): (i32, i32)) -> ColliderBuilder {
     let mut a = Array2::zeros(n, n);
     for i in 0..n {
         for j in 0..n {
-            // Zeilen laufen entlang z, Spalten entlang x
             a[(i, j)] = h.wide(x0 + j as f32 * step, z0 + i as f32 * step);
         }
     }
     let mid = Vec3::new(x0 + SIZE * 0.5, 0.0, z0 + SIZE * 0.5);
     let mut field = HeightField::new(a, V::new(SIZE, 1.0, SIZE));
     if h.is_land() {
-        // Wo eine Höhle den Boden öffnet, fällt man hinein
         let open = |i: usize, j: usize| h.open(x0 + (j as f32 + 0.5) * step, z0 + (i as f32 + 0.5) * step);
         for k in (0..CELLS * CELLS).filter(|k| open(k / CELLS, k % CELLS)) {
             field.set_cell_status(k / CELLS, k % CELLS, HeightFieldCellStatus::CELL_REMOVED);
@@ -128,7 +114,6 @@ mod tests {
         let n = 1025;
         Height::new(n, -512.0, 1.0, (0..n * n).map(|k| (k / n) as f32 * 0.05).collect())
     }
-    /// Kugel fallen lassen, gibt ihren Ort nach `n` Bildern zurück
     fn drop(p: &mut Phys, h: &Height, at: Vec3, n: usize) -> Vec3 {
         let d = ColliderDesc { shape: "sphere".into(), size: vec![0.2], ..Default::default() };
         p.dynamic(5, &d, "", at + Vec3::Y * (h.at(at.x, at.z) + 1.0), Quat::IDENTITY, Vec3::ONE, 1.0).unwrap();

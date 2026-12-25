@@ -1,9 +1,7 @@
-//! Wie die Dinge einer Simulation aussehen: Modelle und gebackene Posen je Art, einmal nachgeschlagen.
 use anyhow::{Result, ensure};
 use skald_sim::{Sim, desc::LookDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Material des Modells → Material, das jemand stattdessen trägt
 pub type Paint = Arc<BTreeMap<String, String>>;
 
 #[derive(Clone, Debug, Default)]
@@ -17,14 +15,11 @@ pub(super) struct Look {
 }
 #[derive(Clone, Debug, Default)]
 pub(super) struct Looks {
-    /// Je Art der Simulation in ihrer Reihenfolge
     pub kinds: Vec<Option<Look>>,
     pub people: Vec<Look>,
     pub children: Vec<Look>,
     pub cart: Option<Look>,
 }
-/// `figur_#` steht für figur_0, figur_1 … so weit es sie gibt. Gibt es keine, kommt figur_0 zurück, damit jemand
-/// sagen kann, dass sie fehlt
 pub(super) fn poses(name: &str, has: &dyn Fn(&str) -> bool) -> Vec<String> {
     if name.is_empty() {
         return vec![];
@@ -37,30 +32,24 @@ pub(super) fn poses(name: &str, has: &dyn Fn(&str) -> bool) -> Vec<String> {
     (0..n).map(one).collect()
 }
 impl Look {
-    /// So groß ist in dieser Entfernung noch, wer sonst ganz groß wäre: Vor der Grenze `far` wird er kleiner
     pub fn left(&self, d: f32) -> f32 {
         if self.desc.far > 0.0 { ((1.0 - d / self.desc.far) * 8.0).clamp(0.0, 1.0) } else { 1.0 }
     }
-    /// Farbe für jemanden mit diesem Zufall
     pub fn tint(&self, luck: u32) -> Option<[f32; 3]> {
         let t = &self.desc.tints;
         (!t.is_empty()).then(|| t[pick(luck, t.len())])
     }
-    /// Welche seiner Kleider jemand mit diesem Zufall trägt
     pub fn dress(&self, luck: u32) -> Option<usize> {
         (!self.paints.is_empty()).then(|| pick(luck.rotate_left(9), self.paints.len()))
     }
 }
-/// Unabhängig davon, welches Aussehen derselbe Zufall gewählt hat
 fn pick(luck: u32, n: usize) -> usize {
     (luck.wrapping_mul(0x9E37_79B1) >> 16) as usize % n
 }
 impl Looks {
-    /// Erwachsene, dahinter Kinder
     pub fn figure(&self, k: usize) -> &Look {
         self.people.get(k).unwrap_or_else(|| &self.children[k - self.people.len()])
     }
-    /// `parts`: Materialien eines Modells, `None` = das Modell gibt es nicht
     pub fn new<'a>(s: &Sim, parts: &dyn Fn(&str) -> Option<&'a [String]>) -> Result<Self> {
         let has = |n: &str| parts(n).is_some();
         let all: BTreeMap<&String, Look> = s.desc.look.iter().map(|(n, d)| (n, look(d, &has))).collect();

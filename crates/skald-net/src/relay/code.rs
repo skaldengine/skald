@@ -1,9 +1,6 @@
-//! Der Code eines Raums: zwölf Zeichen, die man vorlesen kann.
 use crate::secret::{Key, LETTERS, from_text, random, seal};
 use std::fmt;
 
-/// `room` kennt auch der Vermittler. `secret` kennt nur, wer den Code hat: Es steckt im Handschlag, deshalb kann sich
-/// niemand als der Gastgeber ausgeben und auch der Vermittler nicht mitlesen
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Code {
     pub room: u32,
@@ -11,7 +8,6 @@ pub struct Code {
 }
 const ROOM: u32 = 25;
 const SECRET: u32 = 30;
-/// Zeichen: Raum, Geheimnis und eines, an dem sich ein Tippfehler verrät
 const LONG: usize = 12;
 
 impl Code {
@@ -25,11 +21,9 @@ impl Code {
     fn check(n: u64) -> u64 {
         seal(&[0; 32], b"code", &[&n.to_le_bytes()])[0] as u64 & 31
     }
-    /// `None`: kein Code. `Some(None)`: Es sollte einer sein, aber ein Zeichen stimmt nicht
     pub fn read(t: &str) -> Option<Option<Self>> {
         let t = t.trim();
         let parts: Vec<_> = t.split(['-', ' ']).collect();
-        // Mit Strichen genau so, wie er angezeigt wird. Sonst wäre auch der Name mancher Rechner einer
         let shape = match &parts[..] {
             [all] => all.len() == LONG,
             all => all.len() == 3 && all.iter().all(|p| p.len() == 4),
@@ -38,12 +32,10 @@ impl Code {
         if !shape || !all.bytes().all(|c| c.is_ascii_alphanumeric()) {
             return None;
         }
-        // Ohne Striche könnte es auch ein Rechner sein, der so heißt
         let wrong = (parts.len() > 1).then_some(None);
         let mut n = 0u64;
         for c in all.bytes() {
             let c = match c.to_ascii_lowercase() {
-                // So liest sich ein großes I
                 b'l' | b'1' => b'i',
                 c => c,
             };
@@ -56,7 +48,6 @@ impl Code {
         let c = Self { room: (whole >> SECRET) as u32, secret: whole as u32 & ((1 << SECRET) - 1) };
         if Self::check(whole) == n & 31 { Some(Some(c)) } else { wrong }
     }
-    /// Kommt mit in den Handschlag. Dauert absichtlich einige Millisekunden, damit Durchprobieren teuer ist
     pub fn key(self) -> Key {
         from_text("skald room", &self.whole().to_string())
     }
@@ -66,7 +57,6 @@ impl Default for Code {
         Self::new()
     }
 }
-/// Daran erkennt der Vermittler, dass jemand den ganzen Code kennt, ohne ihn selbst zu erfahren
 pub(super) fn gate(key: &Key) -> [u8; 16] {
     seal(key, b"gate", &[])
 }
@@ -105,7 +95,6 @@ mod tests {
             b[*k] = if b[*k] == b'A' { b'B' } else { b'A' };
             Code::read(std::str::from_utf8(&b).unwrap()) != Some(None)
         });
-        // Eines von 32 Zeichen passt zufällig auch zu einem falschen Code
         assert!(wrong.count() <= 3);
         for t in [
             "",

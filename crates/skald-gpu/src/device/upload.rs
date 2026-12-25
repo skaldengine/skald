@@ -1,11 +1,9 @@
-//! Daten beim Laden auf die Karte bringen: Einmal-Befehle, auf die der Aufrufer wartet.
 use super::{Buffer, Gpu, Image, Use, gpu_location_transit};
 use crate::cmd::transition;
 use anyhow::Result;
 use ash::vk;
 
 impl Gpu {
-    /// GPU-Buffer mit Startinhalt.
     pub fn buffer_with<T: bytemuck::NoUninit>(&self, name: &str, data: &[T]) -> Result<Buffer> {
         let bytes: &[u8] = bytemuck::cast_slice(data);
         let b = self.gpu_buffer(name, bytes.len() as u64)?;
@@ -26,7 +24,6 @@ impl Gpu {
         Ok(b)
     }
 
-    /// Bild mit fertigen Mip-Daten füllen (auch BC-komprimiert). `regions`: (Mip, Offset in `data`).
     pub fn fill_image(&self, img: &Image, data: &[u8], offsets: &[u64]) -> Result<()> {
         let mut s = self.buffer("staging", data.len() as u64, gpu_location_transit())?;
         s.mapped()[..data.len()].copy_from_slice(data);
@@ -58,7 +55,6 @@ impl Gpu {
         Ok(())
     }
 
-    /// Einmal-Befehle sofort ausführen und warten. Nur zum Laden gedacht.
     pub fn immediate(&self, f: impl FnOnce(&ash::Device, vk::CommandBuffer)) -> Result<()> {
         let begin = std::time::Instant::now();
         let pool = self.imm_pool.lock();
@@ -77,7 +73,6 @@ impl Gpu {
             let mb = [vk::MemoryBarrier2::default()
                 .src_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)
                 .src_access_mask(vk::AccessFlags2::MEMORY_WRITE)
-                // Auch die CPU liest danach mit. `ALL_COMMANDS` meint sie nicht mit
                 .dst_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS | vk::PipelineStageFlags2::HOST)
                 .dst_access_mask(vk::AccessFlags2::MEMORY_READ | vk::AccessFlags2::MEMORY_WRITE)];
             d.cmd_pipeline_barrier2(c, &vk::DependencyInfo::default().memory_barriers(&mb));

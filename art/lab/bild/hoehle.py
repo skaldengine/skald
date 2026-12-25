@@ -1,6 +1,3 @@
-"""Höhle der Laborszene `bild`: ein Gang, der sich nach vorn zur Felswand weitet, und sein Boden.
-Aufruf im Projektordner: python art/lab/bild/hoehle.py"""
-
 import os, struct, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +8,7 @@ import skraw
 from rauschen import noise
 
 ZIEL = os.path.join(HIER, "..", "..", "..", "tests", "lab")
-MUND = np.array([-1.9, 0.0, 33.0])  # Mitte der Öffnung, sie schaut nach −z
+MUND = np.array([-1.9, 0.0, 33.0])
 
 
 def st(a, b, x):
@@ -23,7 +20,7 @@ class Gelaende:
     def __init__(s):
         b = open(os.path.join(ZIEL, "terrain.hgt"), "rb").read()
         s.n, s.start, s.weite = struct.unpack("<Iff", b[4:16])
-        s.h = np.frombuffer(b, "<f4", s.n * s.n, 16).reshape(s.n, s.n)  # [z][x]
+        s.h = np.frombuffer(b, "<f4", s.n * s.n, 16).reshape(s.n, s.n)
 
     def __call__(s, x, z):
         u, v = [np.clip((k - s.start) / s.weite, 0, s.n - 1.001) for k in (x, z)]
@@ -34,7 +31,6 @@ class Gelaende:
 
 
 def achse(s):
-    """Mitte des Gangs nach s Metern: erst gerade, dann ein Bogen nach rechts, damit es hinten dunkel ist"""
     x = MUND[0] + 7.0 * st(7, 24, s) + 0.5 * np.sin(s * 0.45) * st(3, 8, s)
     return np.stack([x, np.zeros_like(s), MUND[2] + s - 2.2 * st(9, 26, s)], -1)
 
@@ -54,7 +50,6 @@ def normalen(p, tris):
 
 
 def gang(g):
-    # Vorn weitet sich der Gang zur Wand: t < 0 läuft auf der Stelle nach außen
     s = np.concatenate([np.linspace(-1, 0, 190)[:-1], np.linspace(0, 27, 520)])
     t = np.linspace(0, 2 * np.pi, 460)
     S, T = np.meshgrid(s, t, indexing="ij")
@@ -67,7 +62,6 @@ def gang(g):
     weit = weit * ende + 15.0 * vorn**1.35
     hoehe = (2.7 + 0.5 * np.sin(tief * 0.52) + 1.5 * st(15, 21, tief)) * ende + 13.0 * vorn**1.35
     p = m.copy()
-    # Unten flacher, wie ausgespült
     p[..., 0] += seite * weit
     p[..., 1] = 0.5 + np.where(hoch > 0, hoch * (hoehe - 0.5), hoch * 1.3)
     p[..., 2] -= 1.6 * st(0, 0.35, vorn) * (1 - 0.5 * hoch)
@@ -75,7 +69,6 @@ def gang(g):
     q = p.reshape(-1, 3)
     tris = netz(*S.shape)
     n = normalen(q, tris)
-    # Schichten und Brocken
     lage = q @ np.array([0.18, 1.0, 0.12])
     verzug = noise(q, 0.35, 3, seed=1)
     stufe = lage * 1.7 + 1.4 * verzug
@@ -85,10 +78,8 @@ def gang(g):
     fein = noise(q, 3.1, 4, 0.55, seed=4)
     weg = 0.62 * grob + 0.24 * block + 0.16 * (st(0.0, 0.55, kante) - 0.6) + 0.085 * fein
     q = q + n * weg[:, None] * (1 + 0.5 * vorn.ravel()[:, None])
-    # Draußen große Vorsprünge statt gleichmäßiger Wellen
     v = st(0.12, 0.5, vorn.ravel())[:, None]
     q = q + n * v * (2.6 * noise(q, 0.11, 3, seed=11) + 1.1 * noise(q, (0.3, 0.12, 0.3), 2, seed=12))[:, None]
-    # Der Weg bleibt frei: keine Nase ragt in den Raum, in dem jemand geht
     mm = m.reshape(-1, 3)
     unten = g(q[:, 0], q[:, 2])
     quer, ueber = q[:, 0] - mm[:, 0], q[:, 1] - unten
@@ -126,7 +117,6 @@ def boden(g):
 
 g = Gelaende()
 teil = gang(g)
-# Innen ist vorn: die Flächen schauen zur Mitte des Gangs
 mitte = achse(np.full(1, 12.0))[0] + [0, 1.4, 0]
 nah = np.linalg.norm(teil.pos - mitte, axis=1) < 4
 if ((mitte - teil.pos[nah]) * teil.nrm[nah]).sum(1).mean() < 0:

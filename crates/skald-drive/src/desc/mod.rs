@@ -1,4 +1,3 @@
-//! `cars/<name>.toml`: ein Auto in den Einheiten eines Datenblatts. Was fehlt, kommt aus einer Vorlage.
 mod axle;
 mod belts;
 mod cabin;
@@ -24,7 +23,6 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// Ein Teil der Karosserie, das bei einem Aufprall abgehen kann
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct PartDesc {
@@ -32,10 +30,8 @@ pub struct PartDesc {
     pub model: String,
     pub at: Vec3,
     pub side: Side,
-    /// Ab diesem Tempo des Aufpralls (m/s) reißt es ab
     pub holds: f32,
     pub mass: f32,
-    /// Halbe Kanten des Festkörpers, sobald es lose ist, und seine Mitte
     pub half: Vec3,
     pub middle: Vec3,
 }
@@ -63,7 +59,6 @@ pub enum Side {
     Top,
 }
 impl Side {
-    /// Von welcher Seite kam ein Stoß an der Stelle `p`, in den Achsen des Autos? `half`: halbe Maße
     pub fn of(p: Vec3, half: Vec3) -> Self {
         let q = p / half.max(Vec3::splat(0.1));
         let a = q.abs();
@@ -82,7 +77,6 @@ impl Side {
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CarDesc {
-    /// Vorlage, schon eingerechnet
     #[serde(default)]
     pub preset: String,
     #[serde(default)]
@@ -93,7 +87,6 @@ pub struct CarDesc {
     pub size: [f32; 3],
     pub clearance: f32,
     pub wheelbase: f32,
-    /// Liter Benzin, 0 = geht nie aus
     #[serde(default)]
     pub tank: f32,
     #[serde(default)]
@@ -104,10 +97,8 @@ pub struct CarDesc {
     pub paint: BTreeMap<String, String>,
     #[serde(default)]
     pub eyes: Option<Vec3>,
-    /// Nur für Motorräder und Roller
     #[serde(default)]
     pub lean: Option<LeanDesc>,
-    /// Nur für Kettenfahrzeuge
     #[serde(default)]
     pub belts: Option<BeltsDesc>,
     pub front: AxleDesc,
@@ -130,7 +121,6 @@ pub struct CarDesc {
     pub tyre: BTreeMap<String, toml::Table>,
 }
 
-/// `nan` und `inf` sind gültiges TOML, aber keine Maße
 pub(crate) fn finite(t: &toml::Table) -> Result<()> {
     fn bad(v: &toml::Value) -> bool {
         match v {
@@ -145,19 +135,16 @@ pub(crate) fn finite(t: &toml::Table) -> Result<()> {
     Ok(())
 }
 impl CarDesc {
-    /// Augen des Fahrers im Auto
     pub fn eyes(&self) -> Vec3 {
         self.eyes.unwrap_or(Vec3::new(-self.size[1] * 0.19, self.size[2] * 0.84, self.wheelbase * 0.07))
     }
 
-    /// Aus dem Text einer Datei. `tyres` liefert Reifen des Spiels nach Namen
     pub fn parse(text: &str, tyres: &dyn Fn(&str) -> Option<toml::Table>) -> Result<(Self, [TyreDesc; 2])> {
         let own: toml::Table = text.parse()?;
         let base = own.get("preset").map(|p| p.as_str().context("preset has to be a text")).transpose()?;
         let mut all = preset::table(base.unwrap_or("hatchback"))?;
         preset::merge(&mut all, own);
         finite(&all)?;
-        // Über Text gehen die Zeilen in Meldungen verloren, der Schlüssel steht aber darin
         let d: Self = toml::Value::Table(all).try_into()?;
         d.check()?;
         let get = |n: &str| d.tyre.get(n).cloned().or_else(|| tyres(n));
@@ -204,27 +191,22 @@ impl CarDesc {
     pub fn axle(&self, wheel: usize) -> &AxleDesc {
         if wheel < 2 { &self.front } else { &self.rear }
     }
-    /// Schwerpunkt vom Ursprung aus: Er liegt am Boden, mittig zwischen den Achsen
     pub fn middle(&self) -> Vec3 {
         Vec3::new(0.0, self.centre, self.wheelbase * (0.5 - self.balance))
     }
-    /// Mitte des Rads im Stand, vom Ursprung aus. 0 vorn links, 1 vorn rechts, 2 hinten links, 3 hinten rechts
     pub fn hub(&self, wheel: usize) -> Vec3 {
         let a = self.axle(wheel);
         let side = if wheel.is_multiple_of(2) { -0.5 } else { 0.5 };
         let end = if wheel < 2 { -0.5 } else { 0.5 };
         Vec3::new(side * a.track, a.radius, end * self.wheelbase)
     }
-    /// Trägheit um x, y, z
     pub fn turning(&self) -> Vec3 {
         self.inertia.unwrap_or_else(|| {
             let [l, b, h] = self.size;
-            // Ein voller Quader wäre zu träge um die Längsachse: Blech außen, aber Motor und Fahrer innen
             let m = self.mass / 12.0;
             Vec3::new(m * (l * l * 0.86 + h * h), m * (l * l * 0.92 + b * b), m * (b * b * 1.05 + h * h * 0.9))
         })
     }
-    /// So breit ist der Streifen, den es auf der Straße braucht. Ein Motorrad in Schräglage hält Abstand von Kerbs
     pub fn lane(&self) -> f32 {
         self.size[1] + if self.lean.is_some() { 1.0 } else { 0.0 }
     }

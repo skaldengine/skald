@@ -1,7 +1,5 @@
-//! Viele Körper: gleiches Ergebnis auf jeder Zahl von Kernen, Schlaf
 use super::hilfe::Yard;
 
-/// Ein Berg aus `n` Kisten fällt auf einen Haufen
 fn heap(n: usize, threads: usize) -> Yard {
     let mut y = Yard::new(&format!("heap{n}_{threads}"), "");
     y.g.world.borrow_mut().phys.threads = threads;
@@ -12,7 +10,6 @@ fn heap(n: usize, threads: usize) -> Yard {
     ));
     y
 }
-/// Wie viele Kisten noch wach sind
 const AWAKE: &str =
     "(function() local n = 0; for _, b in world:all('box') do n += b.asleep and 0 or 1 end return n end)()";
 const SUM: &str = "local s = v3(); for _, b in world:all('box') do s += b.pos * (1 + b.id % 13) end; \
@@ -28,7 +25,6 @@ fn threads_do_not_change_the_result() {
     let one = of(1);
     assert_eq!(one, of(2));
     assert_eq!(one, of(4));
-    // Auch nicht, wenn sie mittendrin wechselt, wie es die Physik auf einem beschäftigten Rechner tut
     let mut y = heap(300, 9);
     for k in 0..12 {
         y.g.world.borrow_mut().phys.threads = [3, 1, 2][k % 3];

@@ -1,4 +1,3 @@
-//! Eine geöffnete Paketdatei: Verzeichnis und einzelne Blöcke lesen.
 use crate::format::{Entry, HEAD, Head, Index, sum};
 use anyhow::{Result, anyhow, ensure};
 use std::{
@@ -13,23 +12,18 @@ use std::{
 };
 use zstd::bulk::Decompressor;
 
-/// Windows lässt je geöffneter Datei nur einen Leser zugleich zu, darum ist jede mehrfach offen. Ein Thread bleibt
-/// bei seiner: nur wer an derselben der Reihe nach liest, für den liest Windows voraus.
 const HANDLES: usize = 16;
 static THREADS: AtomicUsize = AtomicUsize::new(0);
 thread_local!(static MINE: usize = THREADS.fetch_add(1, Ordering::Relaxed) % HANDLES);
 
 pub struct Pack {
     pub path: PathBuf,
-    /// Beginn in der Datei, größer 0 bei einem Paket, das im Programm steckt
     base: u64,
     handles: [OnceLock<File>; HANDLES],
-    /// Prüfsumme des Verzeichnisses. Darin stehen die Prüfsummen aller Blöcke, also gilt sie für alles.
     pub id: u64,
     pub block: u32,
 }
 impl Pack {
-    /// Rückgabe auch: seine Einträge
     pub fn open(p: &Path) -> Result<(Self, Vec<Entry>)> {
         Self::open_at(p, 0)
     }
@@ -50,15 +44,12 @@ impl Pack {
         if let Some(f) = h.get() {
             return Ok(f);
         }
-        // Zwei Threads können hier zugleich öffnen, dann bleibt eine der beiden übrig
         let f = File::open(&self.path)?;
         Ok(h.get_or_init(|| f))
     }
-    /// Inhalt eines Blocks prüfen, der schon an seinem Platz steht
     pub(crate) fn check(&self, b: &[u8], check: u64) -> io::Result<()> {
         if sum(b) == check { Ok(()) } else { Err(self.damaged()) }
     }
-    /// Einen gelesenen Block prüfen und nach `out` auspacken. `out` ist genau so lang wie sein Inhalt.
     pub(crate) fn unpack(&self, b: &[u8], check: u64, out: &mut [u8]) -> io::Result<()> {
         self.check(b, check)?;
         if b.len() == out.len() {
@@ -68,7 +59,6 @@ impl Pack {
         }
         Ok(())
     }
-    /// So viele Bytes ab dieser Stelle, wie sie in der Datei stehen
     pub(crate) fn fetch(&self, at: u64, out: &mut [u8]) -> io::Result<()> {
         read_at(self.handle()?, out, self.base + at).map_err(|e| match e.kind() {
             ErrorKind::UnexpectedEof => self.damaged(),
@@ -80,9 +70,7 @@ impl Pack {
         Error::new(ErrorKind::InvalidData, format!("{n} is damaged. Copy all files of the game again."))
     }
 }
-/// Rückgabe: Es kam genau so viel heraus, wie hineinpasst.
 fn unpack(b: &[u8], out: &mut [u8]) -> bool {
-    // Der Entpacker braucht Speicher, darum behält ihn jeder Thread
     thread_local!(static UNPACK: RefCell<Option<Decompressor<'static>>> = const { RefCell::new(None) });
     UNPACK.with_borrow_mut(|z| {
         if z.is_none() {
@@ -108,7 +96,6 @@ pub(crate) fn file_name(p: &Path) -> std::borrow::Cow<'_, str> {
     p.file_name().unwrap_or(p.as_os_str()).to_string_lossy()
 }
 
-/// Ab einer Stelle lesen, ohne eine gemeinsame Leseposition
 pub(crate) fn read_at(f: &File, mut b: &mut [u8], mut at: u64) -> io::Result<()> {
     while !b.is_empty() {
         #[cfg(windows)]
