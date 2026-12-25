@@ -93,12 +93,15 @@ impl World {
         self.pools.step(&self.water, &mut self.phys, self.height.as_deref(), self.dt, time, eye);
         self.weigh_down();
         let mut out = Wake::default();
+        let eyes = self.scape.as_ref().map_or(&[][..], |s| s.eyes());
+        let mut reach = self.pools.take_reach(self.height.as_ref(), eyes, self.base.is_some());
         {
             let Self { phys, pools, water, height, scape, base, .. } = self;
             let moving = pools.moving();
             let level = Level { pools, set: water, scape: scape.as_deref(), common: base.is_some() };
             phys.float(
                 self.dt,
+                &mut reach,
                 &|p| {
                     let mut s = level.at(p)?.0;
                     if s.depth == f32::MAX {
@@ -113,6 +116,7 @@ impl World {
                 &mut out,
             );
         }
+        self.pools.give_reach(reach);
         let (wind, dt) = (self.wind(), self.dt);
         let Self { phys, yard, .. } = self;
         phys.blow_boats(dt, &|p| yard.air(wind, p));

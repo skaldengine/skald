@@ -65,6 +65,9 @@ impl Scape {
     pub(super) fn is_far(&self, p: Vec2) -> bool {
         self.centers.iter().all(|c| (p - *c).abs().max_element() > REACH)
     }
+    pub(super) fn eyes(&self) -> &[Vec2] {
+        &self.centers
+    }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
         Some(Box::new(Self {
