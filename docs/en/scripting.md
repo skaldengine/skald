@@ -399,6 +399,7 @@ Further fields of entities with a `character`:
 | `sinks` | Without `solid`: only the terrain carries it, everything else it falls through. For a leap through rocks or somebody who vanishes into the floor. False |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
+| `key_light` | Share of its [light like on a film set](picture.md#key_light-light-that-follows-a-figure), 1 = as in its file, 0 = off |
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |

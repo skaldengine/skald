@@ -244,6 +244,7 @@ impl World {
             others: Default::default(),
             base: None,
             blind: false,
+            keys: Default::default(),
             seen: false,
             scene,
         })

@@ -116,6 +116,7 @@ Tables in single brackets exist once, tables in double brackets as often as you 
 | `[sky]`, `[weather]` | Time of day, clouds, rain, snow | [Sky and weather](weather.md) |
 | `[camera]` | The view at the start | [Below](#camera) |
 | `[fire]` | A fire | [Below](#fire) |
+| `[key_light]` | What the light that follows the figures does differently here | [Exposure, colour, lens](picture.md#key_light-light-that-follows-a-figure) |
 | `[physics]` | Gravity, layers, rubble | [Physics](physics.md#loose-bodies) |
 | `[nav]` | Ways for characters | [Characters that think](ai.md#nav-in-the-scene-file) |
 | `[sound]` | Reverberation, sources, ambience | [Sound](sound.md#sound-in-a-scene) |
@@ -857,6 +858,8 @@ height = 1.8
 | `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
 | `breath` | 1 | How deeply it gasps after running, and bends over when it then stands still. 0 = does not breathe: machines, statues, the dead. `e.effort` reads and sets how much it is out of breath |
 | `detail` | 1 | 2 = keeps its [full pose](moves.md#many-characters) twice as far from the camera |
+
+`[key_light]` gives the character light like on a film set, which only it can see: [Light that follows a figure](picture.md#key_light-light-that-follows-a-figure).
 
 `[cloth.<name>]` says how a cape, a skirt or hair made of bones falls: [Capes, coats and hair](moves.md#capes-coats-and-hair).
 

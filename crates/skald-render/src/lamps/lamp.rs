@@ -16,6 +16,8 @@ pub enum Shape {
     Mesh,
 }
 
+pub const KEYED: u16 = 1 << 11;
+
 #[derive(Clone, Debug)]
 pub struct Lamp {
     /// Bleibt von Bild zu Bild gleich: Daran erkennt der Renderer sie wieder
@@ -36,7 +38,7 @@ pub struct Lamp {
     /// Name eines Bildes oder Profils aus `lights/`, leer = keins
     pub picture: String,
     /// Welche Dinge sie beleuchtet, ein Bit je Kanal
-    pub channels: u8,
+    pub channels: u16,
     pub both: bool,
     pub shadow: bool,
     pub visible: bool,
@@ -61,7 +63,7 @@ impl Default for Lamp {
             cone: None,
             size: [1.0; 2],
             picture: String::new(),
-            channels: u8::MAX,
+            channels: u8::MAX as u16,
             both: false,
             shadow: true,
             visible: false,

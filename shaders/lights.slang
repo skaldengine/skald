@@ -61,7 +61,7 @@ bool pick_light(Frame* f, float3 p, float3 n, inout uint s, out Light l, out flo
     float w;
     while (d.next(f->lamps, id, w)) {
         Light c = f->lights[id];
-        if ((c.flags & channels) == 0) continue;
+        if ((c.flags & channels & 255) == 0) continue;
         Ray2Lamp r = to_lamp(c, p, u);
         float3 v = r.e * facing(c, p, n, r.dir);
         float g = lum(v) * w;

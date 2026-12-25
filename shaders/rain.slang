@@ -45,6 +45,7 @@ float3 lit(Frame* f, float3 p, float3 d, float durch, float weiss = 1.05) {
     for (uint k = 0; k < min(near.n, 6u); k++) {
         Entry e = f->lamps->entries[near.at + k];
         Light a = f->lights[e.light & 0xffff];
+        if ((a.flags & LF_KEYED) != 0) continue;
         float3 q = p - a.pos;
         float d2 = dot(q, q);
         float3 weg = q / sqrt(max(d2, 1e-6));

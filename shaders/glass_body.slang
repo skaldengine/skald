@@ -16,6 +16,7 @@ bool pick_lamp(Frame* f, float3 p, inout uint s, out float3 dir, out float dist,
     uint id;
     while (lots.next(f->lamps, id, w)) {
         Light l = f->lights[id];
+        if ((l.flags & LF_KEYED) != 0) continue;
         Ray2Lamp r = to_lamp(l, p, float2(rnd(s), rnd(s)));
         float g = lum(r.e) * w;
         if (g <= 0) continue;

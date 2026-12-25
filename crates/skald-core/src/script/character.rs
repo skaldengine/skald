@@ -131,6 +131,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "sinks", |c| c.sinks, |c, v| c.sinks = v);
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
+    value(f, "key_light", |c| c.key_light, |c, v| c.key_light = v.max(0.0));
     value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);
     face::fields(f);
     value(f, "clip_speed", |c| c.anim.speed(), |c, v| c.anim.set_speed(v));

@@ -34,6 +34,7 @@ float3 lamps_on(FlowGrid g, float3 at, float3 p, inout uint s) {
     uint id;
     while (lots.next(f->lamps, id, w)) {
         Light l = f->lights[id];
+        if ((l.flags & LF_KEYED) != 0) continue;
         Ray2Lamp r = to_lamp(l, at, float2(rnd(s), rnd(s)));
         // Ein Würfel ist kein Punkt: Eine Lampe in seiner Nähe trifft nur einen Teil von ihm
         float d2 = sq(r.dist);
