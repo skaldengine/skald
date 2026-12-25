@@ -209,7 +209,7 @@ impl Sheet {
             let w = (ui.available_width() - 60.0).clamp(80.0, 320.0);
             let new = ui.scope(|ui| {
                 ui.set_width(w);
-                pick::one(ui, cx, AssetKind::Effect, &now, true)
+                ui.name_inputs("Effect", |ui| pick::one(ui, cx, AssetKind::Effect, &now, true))
             });
             if let Some(name) = new.inner {
                 cx.ed.effects = Open { name, ..Default::default() };

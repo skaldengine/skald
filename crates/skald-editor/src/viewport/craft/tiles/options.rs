@@ -5,6 +5,7 @@ use super::{
     grid::EMPTY,
     layers,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, icons, widgets},
@@ -81,7 +82,7 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
     ui.horizontal(|ui| {
         let shown = all.iter().find(|i| Some(i.id) == now).map_or("No map yet".into(), |i| name(cx, i));
         let b = ComboBox::from_id_salt("tile_map").width(ui.available_width() - 40.0).selected_text(shown);
-        b.icon(widgets::caret).show_ui(ui, |ui| {
+        let list = b.icon(widgets::caret).show_ui(ui, |ui| {
             for i in &all {
                 if ui.selectable_label(Some(i.id) == now, name(cx, i)).clicked() {
                     cx.ed.look.craft.tiles.map = Some(i.id);
@@ -89,7 +90,8 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
                 }
             }
         });
-        ui.menu_button(icons::PLUS, |ui| {
+        list.response.named(egui::Role::ComboBox, "Tile map");
+        let menu = ui.menu_button(icons::PLUS, |ui| {
             let sets = crate::data::tile_sets(&cx.ed.docs.p);
             if sets.is_empty() {
                 ui.label("There is no file in tiles/ yet, see: skald docs 2d");
@@ -100,9 +102,9 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
                     ui.close();
                 }
             }
-        })
-        .response
-        .on_hover_text("New map");
+        });
+        crate::named::Named::named(&menu.response, egui::Role::Button, "New map");
+        menu.response.on_hover_text("New map");
     });
     ui.add_space(4.0);
 }
@@ -146,6 +148,7 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
             ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
             let mut field = |ui: &mut Ui, sign: char, tip: String, draw: &dyn Fn(&Ui, Rect)| {
                 let (r, a) = ui.allocate_exact_size(vec2(FIELD, FIELD), Sense::click());
+                a.named(egui::Role::Cell, &tip).on(now == Some(sign));
                 ui.painter().rect_filled(r, 4.0, theme::WELL);
                 draw(ui, r.shrink(3.0));
                 let edge = match (now == Some(sign), a.hovered()) {

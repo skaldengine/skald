@@ -158,7 +158,7 @@ off()                                               -- no more dust
 | `math.random(a, b)` | Whole number from `a` to `b`, with one value from 1 to it, without one 0…1 |
 | `v2(x, y)` | `v3(x, y, 0)`, for [2D](2d.md) |
 | `print(…)` | Shows up in `skald state` and in the log, which keeps the last 200 lines |
-| `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
+| `require(name)` | `scripts/<name>.luau`, a module of the engine (`"@skald/menu"` or `"skald/menu"`) or a script of a [package](packages.md#which-file-counts) (`"@lanterns"`, `"@lanterns/night"`) |
 | `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
 | `facts.name` | What is [true in the story](quests.md#facts) |
 | `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. `f` of `on_tick` gets `dt` and the real time that passed. Both return a function that ends it. |

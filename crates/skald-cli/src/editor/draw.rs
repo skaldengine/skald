@@ -1,5 +1,5 @@
 //! Ein Bild des Editors: das Spiel mit der Oberfläche darüber, oder nur die Oberfläche.
-use super::desk::Desk;
+use super::{desk::Desk, pace::moves, play::pose};
 use crate::{engine::Eye, see::flat::owner};
 use anyhow::Result;
 use skald_core::input::Input;
@@ -36,18 +36,8 @@ pub(super) fn show_ui(
 impl Desk {
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
     fn moves(&mut self) -> bool {
-        let l = &self.shell.ed.look;
-        let shows = l.film.is_some() || l.stage.is_some();
-        let film = if shows { self.shell.ed.sequence.time.to_bits() } else { 0 };
-        let now = Some((l.view(), l.size, l.debug, film));
-        if self.seen != now || l.pick.is_some() {
-            self.busy = self.busy.max(40);
-            self.seen = now;
-        }
         let picking = self.game.as_ref().is_some_and(|s| s.e.r.picking());
-        let run = self.busy > 0 || picking || self.shell.ed.prefs.realtime || self.shell.ed.play.on();
-        self.busy = self.busy.saturating_sub(1);
-        run
+        moves(&self.shell.ed, &mut self.busy, &mut self.seen, picking)
     }
     pub(super) fn draw(
         &mut self,
@@ -85,17 +75,7 @@ impl Desk {
                 self.busy = self.busy.max(20);
             }
             let c = ed.look.view();
-            {
-                let mut w = s.e.game.world.borrow_mut();
-                // Zwischenszene: Bis das Bild gezeichnet ist, stehen alle auf ihren Plätzen darin
-                let r = ed.look.stage.take().unwrap_or_default();
-                self.stage.set(&mut w, r.fresh, &r.steps);
-                ed.sequence.staged = (!r.steps.is_empty()).then(|| (ed.sequence.time, ed.docs.p.revision()));
-                w.breathe(if ed.prefs.realtime { keys.dt } else { 0.0 });
-                w.run_effects();
-                // Was mit der Entfernung verschwindet, richtet sich nach dem Drehpunkt, nicht nach dem fernen Auge
-                (w.cam.pos, w.cam.target) = (ed.look.cam.pos, ed.look.cam.pivot());
-            }
+            pose(ed, &mut self.stage, &mut s.e.game.world.borrow_mut(), keys.dt);
             let target = Some(c.pos + c.forward() * c.dist);
             let eye = Eye { pos: Some(c.pos), target, fov: Some(c.fov), debug: ed.look.debug };
             let done = s.e.draw_with(swap, &eye, Some(&mut top));

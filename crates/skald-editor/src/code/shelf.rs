@@ -93,13 +93,14 @@ impl Shelf {
         let shown = if now.is_empty() { "Choose a script" } else { &now };
         let mut open = None;
         let b = ComboBox::from_id_salt("script").width(ui.available_width() - 8.0).selected_text(shown);
-        b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
+        let list = b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
             for (_, f) in &self.all {
                 if ui.selectable_label(*f == now, f.as_str()).clicked() {
                     open = Some(f.clone());
                 }
             }
         });
+        crate::named::Named::named(&list.response, egui::Role::ComboBox, "Script");
         if let Some(f) = open {
             cx.ed.open_script(&f, None);
         }

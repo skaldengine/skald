@@ -47,7 +47,8 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             let was = e.held.unwrap_or(Held { pos, rot: Quat::IDENTITY, scale: e.scale, fov: 50.0, on, view: 0 });
             let (fov, view) = (fov.unwrap_or(was.fov), view.unwrap_or(was.view));
             e.held = Some(Held { rot: quat_deg([rot.y, rot.x, rot.z]), pos, fov, on, view, ..was });
-            (e.attach, e.rt) = (None, false);
+            e.rt = false;
+            w.let_go(id);
             if new {
                 w.fresh_held(id);
             }

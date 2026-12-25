@@ -7,6 +7,7 @@ use skald_render::ShaderFile;
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
+    sync::Once,
 };
 
 #[derive(Clone)]
@@ -38,6 +39,8 @@ impl Folder {
         let dir = root.game(game);
         let mut f = Self::with(root, &dir, game_info(root, &dir)?);
         f.packs = Packages::load(root, &dir, &f.info.packages)?;
+        static TOLD: Once = Once::new();
+        f.info.newer().into_iter().for_each(|why| TOLD.call_once(|| log::warn!("{why}")));
         Ok(f)
     }
     pub fn id(root: &Workspace, game: &str) -> String {

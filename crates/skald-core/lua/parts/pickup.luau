@@ -15,10 +15,7 @@ local function give(self, by)
         local got = h.heal(by, o.heal)
         if got == 0 and o.score == "" and o.item == "" then return false end
     end
-    if o.item ~= "" then
-        local whose = require("skald/whose")
-        if whose.as(whose.of(by), require("skald/bag").give, o.item, o.count) == 0 then return false end
-    end
+    if o.item ~= "" and require("skald/carry").give(by, o.item, o.count) == 0 then return false end
     if o.score ~= "" then require("skald/score").add(o.score, o.worth, by) end
     return true
 end

@@ -1,10 +1,6 @@
 //! Seile, Gelenke, Wagen, Räume und Stoffe eines Prefabs, das ein Skript hinstellt. In einer Szene hängt an der Welt,
 //! was kein Ding nennt, hier an dem leeren Ding, das alles Feste trägt: Es zieht mit ihm um und geht mit ihm.
-use crate::{
-    phys::End,
-    scene::SceneDesc,
-    world::{Attach, AttachTo, World},
-};
+use crate::{phys::End, scene::SceneDesc, world::World};
 use anyhow::{Context, Result};
 use glam::Vec3;
 
@@ -55,9 +51,8 @@ impl World {
             let id = self.hang(&c).with_context(|| format!("cloth '{}'", c.name))?;
             // Ein Tuch ohne Halt und ein weicher Körper sind frei wie jeder lose Körper
             let solid = self.cloths.list.get(&id).is_none_or(|c| c.weave.desc.solid);
-            let to_root = self.get(root).unwrap().xform().inverse();
-            if let Some(e) = self.get_mut(id).filter(|_| !solid && !c.pin.is_empty()) {
-                e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
+            if !solid && !c.pin.is_empty() {
+                self.hang_in_place(id, Some(root))?;
             }
         }
         Ok(())

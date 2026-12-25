@@ -1,5 +1,6 @@
 //! Der Text eines Skripts oder Shaders mit Zeilennummern, Suche und den Stellen, an denen etwas nicht stimmt.
 use super::{errors::Errors, ink::Ink};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, icons, widgets},
@@ -19,7 +20,6 @@ const STEP: &str = "    ";
 struct Go {
     from: usize,
     to: usize,
-    /// Dort weiterschreiben
     write: bool,
 }
 #[derive(Default)]
@@ -84,6 +84,7 @@ impl Sheet {
             let name = if dirty { format!("{file}  ●") } else { file.to_string() };
             let t = widgets::cut(ui, &name, 13.0, theme::BRIGHT, room);
             let (r, resp) = ui.allocate_exact_size(vec2(t.size().x + 6.0, 26.0), Sense::hover());
+            resp.says(file);
             ui.painter().galley(r.left_center() + vec2(2.0, -t.size().y / 2.0), t, theme::BRIGHT);
             if dirty {
                 let more = if self.ink.slang { "The picture shows it already" } else { "The game reads scripts then" };

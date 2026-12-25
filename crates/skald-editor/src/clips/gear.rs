@@ -154,6 +154,7 @@ fn spot(ui: &mut Ui, cx: &mut Cx, p: Option<&Puppet>, root: ThingId, i: usize, s
             let names = p.map_or(&[] as &[String], |p| p.rig().names.as_slice());
             let c = ComboBox::from_id_salt(k).width(74.0).selected_text(now).icon(widgets::caret);
             let new = c.show_ui(ui, |ui| names.iter().find(|n| ui.selectable_label(*n == now, *n).clicked()));
+            crate::named::Named::named(&new.response, egui::Role::ComboBox, "Part of the body");
             if let Some(n) = new.inner.flatten() {
                 cx.ed.edit("Change where it can be hit", |p| p.set(root, &format!("hurt.{i}.{k}"), json!(n)));
             }
