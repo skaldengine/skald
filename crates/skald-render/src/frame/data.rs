@@ -88,10 +88,16 @@ fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
     treads.sort_by(|a, b| far(a).total_cmp(&far(b)));
     treads.truncate(8);
     d.treads_n = treads.len() as u32;
-    if treads.is_empty() {
-        treads.push(Tread::zeroed());
-    }
+    treads.push(around(&treads, v.dt));
     d.treads = cmd.data(&treads);
+}
+/// Ein Kreis um alle Tritte, hinter dem letzten: Wer draußen steht, muss keinen einzelnen fragen. Weit genug auch für
+/// das vorige Bild
+fn around(all: &[Tread], dt: f32) -> Tread {
+    let at = all.iter().map(|t| Vec3::from(t.pos)).sum::<Vec3>() / all.len().max(1) as f32;
+    let reach =
+        |t: &Tread| (Vec3::from(t.pos) - at).with_y(0.0).length() + t.radius + Vec3::from(t.vel).length() * dt + 0.01;
+    Tread { pos: at.into(), radius: all.iter().map(reach).fold(0.0, f32::max), ..Tread::zeroed() }
 }
 
 /// Sonne, Himmel, Nebel und Wetter. `photo`: Nummer und mittleres Licht des Himmelsbildes
@@ -149,4 +155,22 @@ fn look(d: &mut FrameGpu, v: &View) {
     d.contrast = e.contrast;
     d.vignette = e.vignette;
     d.fade = v.fade;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_circle_around_all_treads_holds_each_of_them_now_and_a_frame_ago() {
+        let t = |x: f32, z: f32, radius, vel| Tread { pos: [x, x, z], radius, vel, ..Tread::zeroed() };
+        let all = [t(0.0, 0.0, 0.5, [0.0; 3]), t(4.0, 1.0, 0.3, [9.0, 0.0, 0.0]), t(-2.0, 7.0, 2.0, [0.0, 0.0, -3.0])];
+        let (c, dt) = (around(&all, 0.1), 0.1);
+        for a in &all {
+            for back in [0.0, dt] {
+                let d = Vec3::from(a.pos) - Vec3::from(a.vel) * back - Vec3::from(c.pos);
+                assert!(d.with_y(0.0).length() + a.radius <= c.radius, "{:?}", a.pos);
+            }
+        }
+        assert_eq!(around(&[], dt).radius, 0.0);
+    }
 }
