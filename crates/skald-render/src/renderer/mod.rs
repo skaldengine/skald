@@ -184,14 +184,16 @@ impl Renderer {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
-        self.passes.contact.prepare(&self.gpu, &v.env)?;
+        if let Some(r) = &mut self.passes.rays {
+            r.contact.prepare(&self.gpu, &v.env)?;
+        }
         let clear = self.res.any_clear(v);
         self.resize(out, [self.passes.water.is_wet(), clear], live)?;
         self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };
         self.passes.fit(&self.gpu, v, &wish, self.n, live)?;
-        if let Some(t) = &self.t {
-            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), live)?;
+        if let (Some(t), Some(r)) = (&self.t, &mut self.passes.rays) {
+            r.skin.prepare(&self.gpu, t, self.res.any_skin(), live)?;
         }
         drop(ready);
         let mut cmd = {

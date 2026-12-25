@@ -3,6 +3,7 @@ use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
+const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
 
 pub static ALL: &[Action] = &[
@@ -73,7 +74,7 @@ pub static ALL: &[Action] = &[
         name: "object.move",
         help: "Put objects below another one, to another position or into another file",
         args: &[
-            WHAT,
+            SOME,
             Arg::flag("to", Kind::Address, "The new parent"),
             Arg::flag("root", Kind::YesNo, "Take it out of its parent"),
             Arg::flag("before", Kind::Address, "Directly before this sibling"),
@@ -88,7 +89,7 @@ pub static ALL: &[Action] = &[
         name: "object.copy",
         help: "Copy objects with everything below them",
         args: &[
-            WHAT,
+            SOME,
             Arg::flag("count", Kind::Number, "How many copies"),
             Arg::flag("step", Kind::Vector, "From one copy to the next, in metres"),
             Arg::flag("to", Kind::Address, "The parent of the copies"),
@@ -109,14 +110,14 @@ pub static ALL: &[Action] = &[
     Action {
         name: "object.delete",
         help: "Delete objects with everything below them",
-        args: &[WHAT],
+        args: &[SOME],
         effect: Changes,
         run: Some(object::delete),
     },
     Action {
         name: "object.keep",
         help: "Write values of the running game into the file",
-        args: &[WHAT, Arg::may("with", Kind::Pairs, "The running values, filled in by the editor and the dev mode")],
+        args: &[SOME, Arg::may("with", Kind::Pairs, "The running values, filled in by the editor and the dev mode")],
         effect: Changes,
         run: Some(object::keep),
     },

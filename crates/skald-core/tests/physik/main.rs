@@ -6,6 +6,7 @@ mod gelenke;
 mod gleich;
 mod hilfe;
 mod menge;
+mod spare;
 mod steady;
 mod still;
 mod stuecke;
