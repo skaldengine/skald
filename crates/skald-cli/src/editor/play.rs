@@ -153,6 +153,7 @@ impl Desk {
     /// Nur im laufenden Spiel, nie in der stillen Szene
     pub(super) fn code(&mut self, code: &str) {
         if let Some(s) = self.game.as_mut().filter(|_| self.shell.ed.play.on()) {
+            s.e.a.unsaved.replace(self.shell.ed.docs.p.unsaved());
             let r = s.e.game.eval(code).map(drop);
             self.tell(r);
         }

@@ -6,6 +6,7 @@ use anyhow::Result;
 use std::{path::Path, sync::OnceLock};
 use toml::{Table, Value};
 
+const WELCOMED: &str = "game.welcomed";
 const HEAD: &str = "# Settings of this game. Delete a line to get its default back, delete the file to start over.\n";
 
 impl Settings {
@@ -40,6 +41,7 @@ impl Settings {
                 let key = format!("{group}.{name}");
                 match (device, Val::of(v)) {
                     _ if key == super::PRESET => {}
+                    (None, Some(Val::Bool(on))) if key == WELCOMED => self.saved.welcomed = on,
                     (Some(d), _) => bad.extend(self.take_bind(d, name, v)),
                     _ if self.catalog.get(&key).is_none() => bad.push(format!("Unknown option '{key}'")),
                     (_, Some(v)) => bad.extend(self.set(&key, v).err()),
@@ -81,6 +83,9 @@ impl Settings {
         };
         if !self.saved.preset.is_empty() {
             put(super::PRESET, self.saved.preset.clone().into());
+        }
+        if self.saved.welcomed {
+            put(WELCOMED, true.into());
         }
         self.saved.values.iter().for_each(|(k, v)| put(k, v.toml()));
         self.saved.binds.iter().for_each(|(k, v)| put(k, v.clone().into()));

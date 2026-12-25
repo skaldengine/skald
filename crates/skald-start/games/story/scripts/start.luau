@@ -71,21 +71,22 @@ function start()
     go(function() fade_to(1, 1.6) end)
 end
 
-local function pause()
+-- The pause key, also while somebody talks or the cutscene runs. Then there is nothing to save or to load
+menu.on_pause(function()
+    if dialogue.active or story.active then return { note = CREDIT } end
     local latest = save.latest()
     local items = { { "Resume", "back" }, { "Save", function() save.write("slot1") end } }
     if latest then table.insert(items, { "Load the last save", function() save.load(latest.slot) end }) end
     table.insert(items, { "Start again", function() save.fresh("start") end })
     table.insert(items, { "Settings", "settings" })
     table.insert(items, { "Quit", "quit" })
-    menu.pause({ items = items, note = CREDIT })
-end
+    return { items = items, note = CREDIT }
+end)
 
 local k = if facts.stone.lit then 1 else 0
 function tick(dt)
     story.update(time.real_dt)
     me.active = not (dialogue.active or story.active)
-    if me.active and input:pressed("pause") then pause() end
     if me.active and input:pressed("journal") then journal.open() end
     -- Wren looks up when somebody comes near
     wren:look(if dist(hero.pos, wren.pos) < 7 then hero else if facts.stone.lit then crystal else nil)

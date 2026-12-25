@@ -211,6 +211,31 @@ cam.lens = { blades = 7, squeeze = 1.6 }
 
 A table given to `cam.lens` changes only the keys that are in it. On a [split screen](building-blocks.md#skaldplayers) `focus_on` belongs to the first picture; for the others set `focus` in metres.
 
+## `[key_light]`: light that follows a figure
+
+On a film set every shot is lit for the actor. A character with this table gets three lamps that light nothing but the figure and what it carries: a key light from the side of the strongest real light, a rim light on its edge, and a fill light that opens the shadows. Direction, strength and colour come from the light that reaches the figure: sun, sky, fires and lamps. The engine also measures how far the figure stands out from what is behind it, and turns the rim or the fill up or down until it does.
+
+```toml
+# characters/hero.toml
+[key_light]
+rim = 1.2
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `key` | 0.35 | Light from the side, as a share of the light that is already there |
+| `rim` | 0.9 | Light from behind on the edge, as a share too |
+| `fill` | 0.12 | Light from the camera into the shadows, as a share too |
+| `key_color`, `rim_color`, `fill_color` | from the surroundings | For example `[0.5, 0.8, 1.0]` for a cold edge |
+| `contrast` | 0.9 | By how many stops the figure should differ from its background |
+| `adapt` | 1.5 | How many stops are added or taken away for that at most |
+| `floor` | 0.02 | At least so much light is assumed in the dark |
+| `far` | 22 | Metres from the camera at which it has faded out |
+
+The same table in a scene changes single values for every character that has one, and gives none to the others. In a script `hero.key_light = 0` turns it off, and values in between dim it. The four figures nearest to the camera get it. Reflections, bounced light, fog, smoke and rain do not see these lamps, and they need none of the [light channels](lights.md#channels).
+
+The light is a help and no replacement: a figure that nobody can see needs a lamp in the scene first.
+
 ## Moods
 
 A mood is a file `moods/<name>.toml` that names only the `[env]` values it changes:

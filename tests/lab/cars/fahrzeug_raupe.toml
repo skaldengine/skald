@@ -1,0 +1,11 @@
+# A bulldozer on belts, built by art/lab/fahrzeug/raupe.py
+preset = "tank"
+title = "Bulldozer"
+model = "fahrzeug_raupe"
+mass = 18500
+[belts]
+roller = "fahrzeug_raupe_rolle"
+link = "fahrzeug_raupe_glied"
+links = 60
+front = { at = [-2.65, 0.80], radius = 0.33, model = "fahrzeug_raupe_vorn" }
+rear = { at = [2.60, 0.76], radius = 0.31, model = "fahrzeug_raupe_hinten" }

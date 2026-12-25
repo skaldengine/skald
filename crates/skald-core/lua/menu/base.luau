@@ -1,5 +1,6 @@
 -- Unterbau aller Menüs: Aussehen, Texte, Eingabe mit Wiederholung, Mausflächen, ein Stapel aus Seiten.
 -- Eine Seite ist { update = function(nav, dt), draw = function(a), leave = function()?, live = bool? }.
+local focus = require("skald/ui/focus")
 local B = { stack = {}, a = 0, t = 0 }
 
 -- Aussehen. `menu.style { accent = … }` ändert es, Klänge sind Namen aus dem Ordner sounds/ des Spiels
@@ -121,7 +122,7 @@ local function mouse(n)
     n.moved = math.abs(x - (B.px or x)) + math.abs(y - (B.py or y)) > 0.5
     B.px, B.py = x, y
     if grip then
-        if asks("down", "menu_click") then
+        if n.held then
             grip.drag(x, y)
             return
         end
@@ -173,6 +174,7 @@ local function read(dt)
     for _, k in { "ok", "back", "prev", "next", "reset", "more", "click" } do
         n[k] = asks("pressed", "menu_" .. k)
     end
+    n.held = asks("down", "menu_click")
     -- Die Pausentaste schließt auch, liegt aber meist auf derselben Taste wie „zurück“
     n.pause = asks("pressed", "pause")
     n.wheel = if B.device() == "pad" then 0 else input.wheel
@@ -181,7 +183,6 @@ end
 
 -- Stapel -----------------------------------------------------------------------
 local was = nil -- was beim Öffnen galt. Die unterste Seite entscheidet, ob das Spiel dahinter weiterläuft
-local turn = 0 -- das wievielte Mal ein Menü offen ist
 
 local function begin(live)
     was = { scale = time.scale, live = live }
@@ -198,47 +199,44 @@ local function finish()
         time.scale = was.scale
     end
     was = nil
-    input:cursor(false)
+    input:cursor(focus.top() ~= nil)
     ui:backdrop(0)
     emit("menu", { open = false })
 end
 
--- Schließt ein Eintrag das letzte Menü und öffnet gleich ein neues, hat das seinen eigenen Lauf, und dieser hört auf
-local function loop(mine)
-    while #B.stack > 0 do
-        local dt = wait_real(0)
-        if mine ~= turn then return end
-        B.t += dt
-        local top = B.stack[#B.stack]
-        if not top then break end
-        local n = read(dt)
-        -- Beim Warten auf eine Taste gehört alles der Seite, die wartet
-        if not top.raw then mouse(n) end
-        if top == B.stack[#B.stack] then top.update(n, dt) end
-        input:seize()
-        local goal = 0
-        for _, p in B.stack do
-            p.a = damp(p.a, 1, 14, dt)
-            goal = math.max(goal, p.blur or 0)
-        end
-        B.a = damp(B.a, goal, 12, dt)
-        ui:backdrop(B.a)
-        if mine ~= turn then return end
+local function step()
+    local dt = time.real_dt
+    B.t += dt
+    local top = B.stack[#B.stack]
+    local n = read(dt)
+    input:seize()
+    if not top.raw then mouse(n) end
+    if top == B.stack[#B.stack] then top.update(n, dt) end
+    if #B.stack == 0 then
+        if was then finish() end
+        return
     end
-    if was then finish() end
+    local goal = 0
+    for _, p in B.stack do
+        p.a = damp(p.a, 1, 14, dt)
+        goal = math.max(goal, p.blur or 0)
+    end
+    B.a = damp(B.a, goal, 12, dt)
+    ui:backdrop(B.a)
 end
+on_tick(function()
+    if #B.stack > 0 then go(step) elseif was then finish() end
+end, -1000)
 
 function B.push(page)
     page.a = 0
     table.insert(B.stack, page)
     if #B.stack == 1 then
         if was then finish() end
-        turn += 1
         B.a, held, spots = 0, {}, {}
         from = page.by and page.by.input
         begin(page.live)
         input:seize()
-        go(loop, turn)
         emit("menu", { open = true })
     end
     return page
@@ -246,8 +244,11 @@ end
 
 function B.pop(page)
     local i = if page then table.find(B.stack, page) else #B.stack
-    while i and #B.stack >= i and i > 0 do
-        local p = table.remove(B.stack)
+    local gone = {}
+    while i and i > 0 and #B.stack >= i do
+        table.insert(gone, table.remove(B.stack))
+    end
+    for _, p in gone do
         if p.leave then p.leave() end
     end
 end

@@ -14,7 +14,8 @@ float3 lamp(Frame* f, uint at, float3 p, out float3 d, out float wide) {
     Light l = f->lights[e.light & 0xffff];
     d = 0;
     wide = 0;
-    if ((l.flags & 1) == 0) return 0; // Haut und Haar hören auf den ersten Lichtkanal
+    if ((l.flags & (1 | LF_KEYED)) == 0) return 0; // Haut und Haar hören auf den ersten Lichtkanal
+    if ((l.flags & LF_KEYED) != 0 && distance(p, l.side) > distance(l.pos, l.side) - l.gap) return 0;
     Ray2Lamp r = to_lamp(l, p, any_centre(l));
     d = r.dir;
     wide = (l.kind == L_RECT || l.kind == L_DISC ? l.size.x * .8 : l.radius) / max(r.dist, .05);

@@ -58,7 +58,7 @@ A game is a folder with a `game.toml`, anywhere on the disk. Inside this folder,
 
 From outside, `--game` takes the path: `skald --game path/to/mygame check`. If the current folder holds exactly one game, it is used without being named. With several games Skald asks which one and lists them.
 
-**Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/` or `examples/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
+**Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/`, `examples/` or `tests/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
 
 **The engine.** Skald finds its own files (`shaders/`, `assets/`, `tools/` and so on) beside the program or in a folder above it, and never writes there. The environment variable `SKALD_HOME` names another folder.
 
@@ -528,16 +528,17 @@ Says what this computer can do and what it lacks. With `--report` it renders the
 
 **Answer.** `skald` (version), `system`, `threads`, `card`, `cards` with driver, Vulkan version, `memory_mb`, `missing` and `missing_for_2d`, `features` with `state`, `for` and `without_it`, `validation_layer`, `shader_compiler` and `warnings`. If `warnings` is empty, everything Skald needs is there.
 
-### `skald compare [name] [--accept]`
+### `skald compare [name] [--accept] [--reference FRAMES]`
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
 
 ```sh
 skald compare                 # all views of pictures.toml
 skald compare gate --accept   # the new picture of one view becomes the stored one
+skald compare gate --reference 1000   # against the average of 1000 frames: what does the denoiser get wrong?
 ```
 
-**Answer.** One line per view: `OK`, `NEW` or `FAILED`, its name, how large the difference is, on how much of the picture one can see it, and the time of the frame.
+**Answer.** One line per view: `OK`, `NEW` or `FAILED`, its name, how large the difference is, on how much of the picture one can see it, and the time of the frame. With `--reference` a table instead, see [Checking the denoiser](testing.md#checking-the-denoiser).
 
 ### `skald car`
 

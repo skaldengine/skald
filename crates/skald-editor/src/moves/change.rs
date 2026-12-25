@@ -62,7 +62,7 @@ mod tests {
     use super::{super::read::read, *};
     const FILE: &str = "moves/animation_held.toml";
     fn lab() -> Project {
-        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor");
+        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
         p.open(FILE).unwrap();
         p

@@ -11,7 +11,7 @@ for f in crates/skald-cli/tests/editor/*.json; do
   # flat_….json bedient eine 2D-Szene
   scene=editor
   [[ $n == flat_* ]] && scene=flach_pixel
-  where=(--game labor edit --scene "$scene")
+  where=(--game lab edit --scene "$scene")
   # project.json beginnt im Startfenster. Was es anlegt, liegt in einem eigenen Ordner und ist danach weg
   [[ $n == project ]] && where=(edit --projects)
   if out=$("$skald" "${where[@]}" --mute --script "$f" 2>&1); then

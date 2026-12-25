@@ -1,0 +1,72 @@
+# Proving ground: bullets on six materials, grenades, and a car that slides over tar and drifts over dry ground.
+# scripts/effekte_schau.luau plays it. `store.want = "tyre"` holds one part. Models: art/lab/effekte/gelaende.py
+height = ""
+[env]
+sun_angle = 118
+sun_height = 21
+sun_color = [1.0, 0.86, 0.70]
+sun_strength = 7.0
+moon = false
+sky = 1.0
+clouds = 0.35
+zenith = [0.10, 0.19, 0.38]
+horizon = [0.50, 0.50, 0.48]
+fog = 0.0015
+fog_height = 20
+exposure = 0.9
+contrast = 1.1
+wind = 0.5
+snow_cover = 0
+snowfall = 0
+
+[sound]
+ground = "gravel"
+
+[camera]
+pos = [0, 1.7, 5.2]
+target = [0, 0.9, -4]
+fov = 55
+
+[[entity]]
+name = "ground"
+model = "effekte_platz"
+collider = { shape = "mesh" }
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [-9, 0, 2]
+[[entity]]
+name = "concrete"
+model = "effekte_ziel_stein"
+pos = [-6.2, 0, -4]
+tags = ["target", "stone"]
+collider = { shape = "box", size = [2, 1.7, 0.32], offset = [0, 0.85, 0] }
+[[entity]]
+name = "planks"
+model = "effekte_ziel_holz"
+pos = [-3.7, 0, -4]
+tags = ["target", "wood"]
+collider = { shape = "box", size = [2, 1.7, 0.06], offset = [0, 0.85, 0] }
+[[entity]]
+name = "steel"
+model = "effekte_ziel_stahl"
+pos = [-1.2, 0, -4]
+tags = ["target", "metal"]
+collider = { shape = "box", size = [1.9, 1.6, 0.03], offset = [0, 0.92, 0] }
+[[entity]]
+name = "pane"
+model = "effekte_ziel_glas"
+pos = [1.3, 0, -4]
+tags = ["target", "glass"]
+collider = { shape = "box", size = [1.9, 1.7, 0.02], offset = [0, 0.93, 0] }
+[[entity]]
+name = "sacks"
+model = "effekte_ziel_erde"
+pos = [3.8, 0, -4]
+tags = ["target", "earth"]
+collider = { shape = "box", size = [2, 1.1, 0.4], offset = [0, 0.55, 0] }
+[[entity]]
+name = "car"
+model = "effekte_wagen"
+pos = [-30, 0, 3]
+rot = [-90, 0, 0]

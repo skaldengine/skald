@@ -9,6 +9,7 @@ B.words = table.clone(require("skald/menu/words"))
 local D = require("skald/menu/dialog")
 local G = require("skald/glyphs")
 local S = require("skald/menu/page")
+local focus = require("skald/ui/focus")
 local M = { words = B.words, glyphs = G, look = B.look }
 
 function M.style(o)
@@ -42,6 +43,17 @@ end
 
 -- o: { tab = "graphics", tabs = { "graphics", "sound" }, live = bool, closed = f }, alles freiwillig
 function M.settings(o) return S.open(o) end
+local FIRST = { "game.language", "picture.brightness", "access.subtitles", "access.subtitle_size" }
+function M.welcome(o)
+    o = o or {}
+    local keys = o.only or FIRST
+    local function done()
+        settings.fresh = false
+        if o.closed then o.closed() end
+    end
+    if not (settings.fresh or o.always) or #S.pick(keys) == 0 then return done() end
+    return S.open({ only = keys, title = o.title, live = o.live ~= false, by = o.by, closed = done })
+end
 -- Frage mit Knöpfen: { title, text, choices = { { "Ja", f }, { "Nein" } }, back = f, time = s }
 function M.ask(o) return D.ask(o) end
 -- Eine Liste zum Auswählen: { title, values = { { value, label, missing = Grund? }, … }, value, pick = f(value),
@@ -146,6 +158,22 @@ function M.pause(o)
     end
     return B.push(p)
 end
+
+local auto = nil
+function M.on_pause(o)
+    if o and o ~= true and type(o) ~= "table" and type(o) ~= "function" then
+        error("menu.on_pause takes true, the options of menu.pause, or a function that returns them", 2)
+    end
+    auto = o
+end
+on_tick(function()
+    if not auto or M.is_open() or not input:pressed("pause") then return end
+    local top = focus.top()
+    if top and top.l.o.back ~= false then return end
+    local o = auto
+    if type(o) == "function" then o = o() end
+    if o then M.pause(if type(o) == "table" then o else nil) end
+end, -900)
 
 -- Titel. o: { title, sub, items, note, size }
 function M.title(o)

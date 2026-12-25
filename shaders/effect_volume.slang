@@ -113,6 +113,7 @@ float3 lamps_at(Vol v, float3 p, inout uint s) {
     float w;
     while (lot.next(pc.f->lamps, id, w)) {
         Light l = pc.f->lights[id];
+        if ((l.flags & LF_KEYED) != 0) continue;
         Ray2Lamp r = to_lamp(l, p, any_centre(l));
         float d2 = sq(r.dist);
         sum += r.e * w * d2 / (d2 + sq(v.half.x) * .5);

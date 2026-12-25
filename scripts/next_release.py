@@ -4,8 +4,8 @@ python scripts/next_release.py [LIST] --check   only see whether every text it w
 python scripts/next_release.py [LIST]           replace them, and name lines that may be out of date now
 python scripts/next_release.py LIST NAME=value  fills in a word of [words]. A - means no address: links to it go
 
-LIST is next_release.toml for the next release, or demos/apart/list.toml for the day the demo games have repositories of
-their own. Afterwards the entries that were used are gone from the list. Nothing is committed."""
+LIST is next_release.toml if none is named. Afterwards the entries that were used are gone from the
+list. Nothing is committed."""
 
 import re, subprocess, sys, tomllib
 from pathlib import Path
@@ -70,7 +70,7 @@ def main():
     known = subprocess.run(["git", "ls-files", "*.md", "site", "examples.toml", "Cargo.toml"], cwd=ROOT, check=True,
                            capture_output=True, encoding="utf8").stdout.splitlines()
     for f in known:
-        if f.startswith(("games/", "examples/", "art/")) or not (ROOT / f).is_file():
+        if f.startswith(("games/", "examples/", "tests/", "art/")) or not (ROOT / f).is_file():
             continue
         try:
             lines = read(ROOT / f)[0].splitlines()

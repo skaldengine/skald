@@ -152,7 +152,7 @@ pub fn wrong(when: &str, params: &[(String, f64)]) -> Option<String> {
 mod tests {
     use super::*;
     fn lab() -> Machine {
-        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor");
+        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
         p.open("moves/animation_held.toml").unwrap();
         read(&p, "moves/animation_held.toml")
