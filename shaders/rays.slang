@@ -3,6 +3,8 @@
 #include "cluster.slang"
 #include "common.slang"
 #include "noise.slang"
+#include "scene_rays.slang"
+#include "scene_rays.slang"
 #ifdef OWN
 #include "own_rays.slang"
 #endif

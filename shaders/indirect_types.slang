@@ -1,5 +1,6 @@
 // Licht aus der Umgebung: Speicherlayout. Gegenstück: crates/skald-render/src/frame/indirect/data.rs
 #pragma once
+#include "scene_ref.slang"
 
 /// Innenraum: Kasten, um die Hochachse gedreht
 struct Room {
@@ -24,16 +25,16 @@ struct CacheCount {
 };
 static const uint VOL_LEVELS = 5;
 struct Indirect {
-    Room* rooms;
+    Ref<Room> rooms;
     uint rooms_n;
     float indoor; // gilt überall
     // Lichtspeicher, siehe cache_cell.slang. Alles 0: Es gibt keinen
-    uint* keys; // 0 = frei
-    uint* seen; // Bild, in dem zuletzt jemand fragte
-    Spot3* cells;
-    CacheCount* now;
-    CacheCount* last;
-    uint* list;
+    Ref<uint> keys; // 0 = frei
+    Ref<uint> seen; // Bild, in dem zuletzt jemand fragte
+    Ref<Spot3> cells;
+    Ref<CacheCount> now;
+    Ref<CacheCount> last;
+    Ref<uint> list;
     // Lichtfeld, siehe volume.slang: je Würfel seine Mitte in Zellen und die Kante einer Zelle
     float4 vol[5];
     uint2 vol_tex[5]; // Licht, Richtung

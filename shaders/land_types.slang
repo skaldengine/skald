@@ -19,14 +19,14 @@ struct LandLook {
 
 /// Wie weit eine Ecke schon die Gestalt der gröberen Kachel hat. `tint`: Anfang und Ende in Metern, und wie jung die
 /// Kachel ist
-float land_morph(Instance* i, float d) {
-    return max(saturate((d - i->tint.x) / (i->tint.y - i->tint.x)), i->tint.z);
+float land_morph(InstanceView i, float d) {
+    return max(saturate((d - i.tint.x) / (i.tint.y - i.tint.x)), i.tint.z);
 }
 /// `coarse`: Höhe der Ecke in der gröberen Gestalt
-void land_corner(Frame* f, Instance* i, float coarse, inout float3 p, inout float3 pp) {
-    float3 now = float3(i->m0.w, i->m1.w, i->m2.w) + p, old = float3(i->p0.w, i->p1.w, i->p2.w) + pp;
-    p.y = lerp(p.y, coarse, land_morph(i, distance(now, f->cam)));
-    pp.y = lerp(pp.y, coarse, land_morph(i, distance(old, f->cam_prev)));
+void land_corner(Scene f, InstanceView i, float coarse, inout float3 p, inout float3 pp) {
+    float3 now = float3(i.m0.w, i.m1.w, i.m2.w) + p, old = float3(i.p0.w, i.p1.w, i.p2.w) + pp;
+    p.y = lerp(p.y, coarse, land_morph(i, distance(now, f.cam)));
+    pp.y = lerp(pp.y, coarse, land_morph(i, distance(old, f.cam_prev)));
 }
 /// Ecken je Kante einer Kachel, siehe `SIDE` in crates/skald-land/src/tile
 static const uint LAND_SIDE = 57;

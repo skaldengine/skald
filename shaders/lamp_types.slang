@@ -1,5 +1,6 @@
 // Lampen: Speicherlayout und das Lichtgitter. Gegenstück: crates/skald-render/src/lamps/gpu.rs
 #pragma once
+#include "scene_ref.slang"
 
 /// Kleines Stück einer leuchtenden Fläche (Lampe der Art L_MESH), alle Stücke einer Lampe sind gleich stark
 struct Patch {
@@ -19,7 +20,7 @@ struct Light {
     float2 size; // halbe Kanten der Fläche. Röhre: halbe Länge
     uint kind;
     uint tex; // Projektorbild, Bild auf der Fläche oder Profil einer echten Leuchte
-    Patch* patches;
+    Ref<Patch> patches;
     uint patches_n;
     uint flags;
     float gap; // so nah an der Quelle wirft nichts Schatten
@@ -53,14 +54,14 @@ struct Entry {
 };
 struct Lamps {
     float4 level[4]; // Ecke des Würfels, 1 / Kante einer Zelle
-    uint* cells; // Zahl der Einträge je Zelle
-    Entry* entries;
-    uint* shown; // Plätze der Lampen mit sichtbarer Fläche
+    Ref<uint> cells; // Zahl der Einträge je Zelle
+    Ref<Entry> entries;
+    Ref<uint> shown; // Plätze der Lampen mit sichtbarer Fläche
     uint slots; // Plätze, auch leere
     uint count; // brennende Lampen
     uint shown_n;
     uint channels; // 1 = manche Lampe meint nicht alles
     uint first; // Platz der hellsten Lampe
     uint pad;
-    float4* balls; // Kugel um jede sichtbare Fläche, in der Reihenfolge von shown
+    Ref<float4> balls; // Kugel um jede sichtbare Fläche, in der Reihenfolge von shown
 };
