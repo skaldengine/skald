@@ -45,7 +45,7 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     }
     err.extend(a.packs.clashes());
     err.extend(gather(&a.packs).failed);
-    for f in a.packs.dirs().filter(|d| !d.starts_with(&a.game)).flat_map(files::walk) {
+    for f in a.packs.list.iter().filter(|p| !p.dir.starts_with(&a.game)).flat_map(|p| p.walk("")) {
         if f.extension().is_some_and(|x| x == "luau")
             && let Err(e) = compile(&f)
         {
