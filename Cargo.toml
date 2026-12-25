@@ -91,6 +91,7 @@ ogg = "0.9"
 rtrb = "0.4"
 gilrs = "0.11"
 log = { version = "0.4", features = ["std"] }
+naga = { version = "31.0.1", features = ["wgsl-in"] }
 
 # Abhängigkeiten auch im Dev-Build optimiert, damit der Dev-Modus flüssig läuft.
 [profile.dev]

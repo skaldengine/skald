@@ -68,9 +68,9 @@ The price: a small function is not inlined into another module on its own. Write
 
 ## The GPU layer
 
-There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
+There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. A card without mesh shaders or rays gets a set no larger than its `maxPerSetDescriptors`: 5,118 sampled images and 511 storage images on an HD 620, which allows 6,160 in all. A scene that needs more ends with a sentence that says so (`crates/skald-gpu/src/device/bindless.rs`). Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
 
-Shaders only write to storage images: `RW[image][point] = value`. Older cards, among them Intel's HD 620, cannot read a storage image whose format the shader does not state, and here one array holds images of all formats. To read an image that is in the state `Use::Storage`, call `rw_load(image, point)` from `shaders/image_access.slang` with the same number. Behind the 16,384 sampled images the descriptor set has a second place for every storage image, through which the shader samples it without a change of layout. Within one dispatch, read only points that no other invocation writes. A shader that reads the other way does not compile, and `scripts/check_shaders.sh` names every compiled shader that needs the feature `StorageImageReadWithoutFormat`.
+Shaders only write to storage images: `RW[image][point] = value`. Older cards, among them Intel's HD 620, cannot read a storage image whose format the shader does not state, and here one array holds images of all formats. To read an image that is in the state `Use::Storage`, call `rw_load(image, point)` from `shaders/image_access.slang` with the same number. Under a binding of its own the descriptor set has a second place for every storage image, through which the shader samples it without a change of layout. Within one dispatch, read only points that no other invocation writes. A shader that reads the other way does not compile, and `scripts/check_shaders.sh` names every compiled shader that needs the feature `StorageImageReadWithoutFormat`. Both refuse 16 bit floats in the same way, the feature `Float16`, because a GTX 1060 lacks them.
 
 Some rules exist because drivers misread correct shaders. All of them were found on Intel Arc, driver 101.9150, and cost nothing on other cards:
 
@@ -136,6 +136,32 @@ A step cannot read an image that it changes: a browser forbids it, and the Intel
 The description does not see what only the shader knows: shared memory of a group (16 KB in a browser), the textures of materials that a shader reaches through the one descriptor set, and buffers larger than 128 MB. Steps have no single levels of an image yet, so a depth pyramid keeps its own code until it needs them.
 
 **For the machine with `wgpu`:** it reads the same `Pass` and takes the same jobs. It makes a pipeline and a bind group layout for each step from `reads`, `writes` and the formats. The block goes into a uniform buffer, with the place of a table where Vulkan has its address. A storage buffer for it would count as one of the eight. It needs no barriers, `wgpu` finds them itself.
+
+### Shaders that also run in a browser
+
+A second, lighter way of drawing is being built. It needs neither mesh shaders nor rays, and it is meant to run in browsers too. WebGPU knows no addresses of buffers and no bindless images. So the shaders both ways share do not touch either directly, they ask one place. Whoever needs everything includes `common.slang`, as before.
+
+| File | What it holds |
+|---|---|
+| `scene_types.slang`, `mesh_types.slang`, `lamp_types.slang`, … | The structures. A field that points somewhere is a `Ref<T>`, into the memory of meshes a `MeshRef<T>` |
+| `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in two tables, the scene and the meshes. The values of a pass come from a uniform buffer of 128 bytes |
+| `scene_access.slang` | `scene(pc.f)`, `instance(f, i)`, `mesh(f, i)`, `material(f, i)`, `vertex(m, i)`, `lamp(f, i)`, `air(f)`, `lamps(f)`, `pages(f)` |
+| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `noise_volume()`, the samplers |
+| `scene_rays.slang` | The structure for rays. Only shaders that trace include it |
+
+Rules for a shader both ways use:
+
+- Take a `Scene`, an `InstanceView`, a `MeshView`. For Vulkan these are pointers, in a browser copies. So write `i.mesh`, not `i->mesh`, and never write through them.
+- Ask `given(i.skinned)` instead of comparing with `nullptr`.
+- Declare the values of a pass with `PASS(Push);` instead of a push constant. In a browser they are read from a uniform buffer, at the same places. So they do not count as one of the eight storage buffers a browser allows.
+- No 64 bit or 16 bit numbers, no wave functions, no `T2[…]`, no `RW[…]`. An image a pass writes gets a binding and a format of its own.
+- Do not index a list inside a copy with a number that changes. The browser would load the whole list first. `pages(f)` shows how to avoid it.
+
+A structure needs the same places in both. A browser reads a reference as two 32 bit numbers, so everything in front of it must fill up 8 bytes. A test in `skald-render/src/gpu_layout` checks that.
+
+`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
+
+`python scripts/compare_shaders.py [COMMIT]` tells whether every shader still compiles to the same SPIR-V, also with a shader of a game built in. Use it after a change that only moves things. A branch named `ci-…-shaders` runs it on GitHub. `slangc` gives the same result for the same shaders every time, so each difference comes from a change. A function with a pointer as argument already changes the order of instructions: `view(f->instances, c.x)` keeps the order of `f->instances + c.x`, `instance(f, c.x)` does not.
 
 ## A frame in 2D
 

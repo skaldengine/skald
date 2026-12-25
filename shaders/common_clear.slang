@@ -1,5 +1,6 @@
 // Speicherlayouts für Durchsichtiges und Aufkleber. Gegenstück: GlassGpu und DecalGpu in gpu_types.rs
 #pragma once
+#include "scene_ref.slang"
 
 /// Ob dieser Shader Glas und Aufkleber kennt. Das Licht gibt es in zwei Fassungen, siehe rt_clear.slang
 #ifdef NO_CLEAR
@@ -51,5 +52,5 @@ static const uint WIPER = 0xffffffff; // Decal.material: ein Scheibenwischer, si
 // Bilder oder NONE: Farbe der Sonne hinter Glas, Abstand der vordersten Glasfläche; Aufkleber;
 // wie viel ein Bildpunkt vom Glas statt vom Dahinter zeigt, gilt mit glass_depth;
 // Welten für Strahlen: nur Durchsichtiges, nur Aufkleber
-#define CLEAR_FRAME uint glass_n, glass_tint, glass_depth, decals_n; Decal* decals; uint glass_mask, tests_b; \
-    uint64_t clear_world, decal_world;
+#define CLEAR_FRAME uint glass_n, glass_tint, glass_depth, decals_n; Ref<Decal> decals; uint glass_mask, tests_b; \
+    Address clear_world, decal_world;

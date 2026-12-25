@@ -120,7 +120,7 @@ pub const EXTRAS: [ExtraInfo; 9] = [
     row(
         Rays,
         "rays",
-        "VK_KHR_ray_query, VK_KHR_acceleration_structure and 16 bit numbers in shaders",
+        "VK_KHR_ray_query and VK_KHR_acceleration_structure",
         "light, shadows and reflections of every 3D scene",
         "only 2D scenes run",
         On,

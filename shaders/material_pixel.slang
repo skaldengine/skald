@@ -1,6 +1,7 @@
 // Was ein Material über seinen Bildpunkt weiß, was es daraus macht, und der Arbeitsstand dazwischen.
 #pragma once
 #include "common.slang"
+#include "geometry_triangle.slang"
 
 /// Ob dieser Durchgang Lack, `fabric` und weitere Lagen kennt. Fest je Einstieg (geometry_resolve.slang): Allein dass
 /// der Code dasteht, kostete 0,2 ms, auch wo ihn kein Material braucht
@@ -17,22 +18,6 @@ void spare(Frame* f) {
     SPARE_SIDE = saves(f, T_MATERIALS_SIDE);
     SPARE_DRY = saves(f, T_MATERIALS_DRY);
 }
-/// Alles, was ein Material über seinen Pixel wissen muss
-struct VOut {
-    float2 pixel;
-    float3 world, dwx, dwy; // Ort und sein Zuwachs je Pixel
-    float3 place; // Ort für Texturen und Rauschen, siehe Frame.origin
-    float3 local, dlx, dly; // dasselbe im Modell
-    float2 uv, dux, duy;
-    float3 geo, normal;
-    float4 tangent;
-    float4 color;
-    float bend; // Krümmung im Modell, 1/m: groß an Kanten, unter 0 in Kehlen
-    float3 shift; // Weg seit dem letzten Bild
-    float3 rest, rest_t; // Normale im Ruhezustand: wählt bei Figuren die Projektionsachsen
-    uint2 ids;
-};
-
 /// Oberfläche an einer Stelle: Farbe, Höhe im Relief, Normale, Verdeckung, Rauheit, Metall und freie Maske
 struct Surf {
     float3 base;

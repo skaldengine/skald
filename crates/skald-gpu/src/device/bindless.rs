@@ -3,18 +3,48 @@ use super::{Gpu, Image};
 use anyhow::{Result, ensure};
 use ash::vk;
 
-pub(super) const MAX_SAMPLED: u32 = 16384;
-pub(super) const MAX_STORAGE: u32 = 4096;
+const SAMPLERS: u32 = 16;
+const WORLDS: u32 = 4;
+const PROMISED: u32 = 1024;
+const SHARE_OF_PICTURES: u32 = 12;
+const WRITTEN: u32 = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Room {
+    pub textures: u32,
+    pub pictures: u32,
+}
+impl Room {
+    pub const FULL: Self = Self { textures: 16384, pictures: 4096 };
+    pub fn within(places: u32) -> Self {
+        let left = places.max(PROMISED) - SAMPLERS - WORLDS;
+        let pictures = (left / SHARE_OF_PICTURES).min(Self::FULL.pictures);
+        Self { textures: (left - 2 * pictures).min(Self::FULL.textures), pictures }
+    }
+    pub fn slots(self, card: &str) -> [Slots; 2] {
+        let Self { textures, pictures } = self;
+        let scene = format!(
+            "This scene shows more textures at once than the {textures} that {card} can reach. Use fewer materials and \
+             models in one scene, or let several of them share a set of textures."
+        );
+        let own = format!(
+            "The renderer needs more pictures at once than the {pictures} that {card} can reach. Show fewer views and \
+             screens at the same time."
+        );
+        [Slots::from(1, textures, scene), Slots::from(0, pictures, own)]
+    }
+}
 
 /// Freie Nummern in einem der beiden Bilder-Felder
 pub(super) struct Slots {
     pub free: Vec<u32>,
     next: u32,
     most: u32,
+    full: String,
 }
 impl Slots {
-    pub fn from(next: u32, most: u32) -> Self {
-        Self { free: vec![], next, most }
+    pub fn from(next: u32, most: u32, full: String) -> Self {
+        Self { free: vec![], next, most, full }
     }
     pub fn get(&mut self) -> Result<u32> {
         match self.free.pop() {
@@ -24,11 +54,7 @@ impl Slots {
     }
     /// So viele hintereinander
     fn row(&mut self, n: u32) -> Result<u32> {
-        ensure!(
-            n <= self.most - self.next,
-            "there are too many textures at once: at most {} fit on the graphics card",
-            self.most
-        );
+        ensure!(n <= self.most - self.next, "{}", self.full);
         self.next += n;
         Ok(self.next - n)
     }
@@ -41,21 +67,22 @@ pub(super) struct Bindless {
 }
 impl Bindless {
     /// `world`: mit Platz für die Raytracing-Welt
-    pub fn new(dev: &ash::Device, world: bool) -> Result<Self> {
+    pub fn new(dev: &ash::Device, room: Room, world: bool) -> Result<Self> {
         let all = vk::ShaderStageFlags::ALL;
         let mut bindings = vec![
-            (vk::DescriptorType::SAMPLED_IMAGE, MAX_SAMPLED + MAX_STORAGE),
-            (vk::DescriptorType::STORAGE_IMAGE, MAX_STORAGE),
-            (vk::DescriptorType::SAMPLER, 16),
-            (vk::DescriptorType::ACCELERATION_STRUCTURE_KHR, 4),
+            (0, vk::DescriptorType::SAMPLED_IMAGE, room.textures),
+            (1, vk::DescriptorType::STORAGE_IMAGE, room.pictures),
+            (2, vk::DescriptorType::SAMPLER, SAMPLERS),
+            (WRITTEN, vk::DescriptorType::SAMPLED_IMAGE, room.pictures),
         ];
-        bindings.truncate(if world { 4 } else { 3 });
+        if world {
+            bindings.push((3, vk::DescriptorType::ACCELERATION_STRUCTURE_KHR, WORLDS));
+        }
         let lb: Vec<_> = bindings
             .iter()
-            .enumerate()
-            .map(|(i, (t, n))| {
+            .map(|(i, t, n)| {
                 vk::DescriptorSetLayoutBinding::default()
-                    .binding(i as u32)
+                    .binding(*i)
                     .descriptor_type(*t)
                     .descriptor_count(*n)
                     .stage_flags(all)
@@ -64,7 +91,7 @@ impl Bindless {
         let uab = vk::DescriptorBindingFlags::PARTIALLY_BOUND
             | vk::DescriptorBindingFlags::UPDATE_AFTER_BIND
             | vk::DescriptorBindingFlags::UPDATE_UNUSED_WHILE_PENDING;
-        let fl = [uab, uab, vk::DescriptorBindingFlags::PARTIALLY_BOUND, uab];
+        let fl = [uab, uab, vk::DescriptorBindingFlags::PARTIALLY_BOUND, uab, uab];
         let mut bf = vk::DescriptorSetLayoutBindingFlagsCreateInfo::default().binding_flags(&fl[..bindings.len()]);
         unsafe {
             let set_layout = dev.create_descriptor_set_layout(
@@ -75,7 +102,7 @@ impl Bindless {
                 None,
             )?;
             let sizes: Vec<_> =
-                bindings.iter().map(|(t, n)| vk::DescriptorPoolSize { ty: *t, descriptor_count: *n }).collect();
+                bindings.iter().map(|(_, t, n)| vk::DescriptorPoolSize { ty: *t, descriptor_count: *n }).collect();
             let pool = dev.create_descriptor_pool(
                 &vk::DescriptorPoolCreateInfo::default()
                     .flags(vk::DescriptorPoolCreateFlags::UPDATE_AFTER_BIND)
@@ -160,7 +187,7 @@ impl Gpu {
     pub(super) fn write_storage(&self, slot: u32, view: vk::ImageView) {
         let layout = vk::ImageLayout::GENERAL;
         self.write_image(1, slot, vk::DescriptorType::STORAGE_IMAGE, view, layout);
-        self.write_image(0, MAX_SAMPLED + slot, vk::DescriptorType::SAMPLED_IMAGE, view, layout);
+        self.write_image(WRITTEN, slot, vk::DescriptorType::SAMPLED_IMAGE, view, layout);
     }
     pub(super) fn write_image(
         &self,
@@ -190,15 +217,28 @@ mod tests {
     use super::*;
     #[test]
     fn a_full_table_is_an_error() {
-        let mut s = Slots::from(1, 4);
+        let mut s = Slots::from(1, 4, "full".into());
         assert_eq!((s.get().unwrap(), s.row(2).unwrap()), (1, 2));
-        assert!(s.get().is_err() && s.row(1).is_err());
+        assert_eq!((s.get().unwrap_err().to_string(), s.row(1).is_err()), ("full".into(), true));
         s.free.push(3);
         assert_eq!(s.get().unwrap(), 3);
     }
     #[test]
     fn shaders_know_where_storage_images_are_read() {
         let text = include_str!("../../../../shaders/image_access.slang");
-        assert!(text.contains(&format!("RW_READS = {MAX_SAMPLED};")));
+        assert!(text.contains(&format!("[[vk::binding({WRITTEN}, 0)]]")));
+    }
+    #[test]
+    fn a_small_card_gets_tables_of_its_size() {
+        for places in [0, 1024, 6160, 24_612, 100_000, u32::MAX] {
+            let Room { textures, pictures } = Room::within(places);
+            assert!(textures + 2 * pictures + SAMPLERS + WORLDS <= places.max(PROMISED), "{places}");
+            assert!(textures >= 800 && pictures >= 80, "{places}");
+        }
+        assert_eq!(Room::within(6160), Room { textures: 5118, pictures: 511 });
+        assert_eq!(Room::within(u32::MAX), Room::FULL);
+        let [mut textures, _] = Room::within(6160).slots("Intel HD 620");
+        let e = textures.row(5118).unwrap_err().to_string();
+        assert!(e.starts_with("This scene shows more textures at once than the 5118 that Intel HD 620 can reach."));
     }
 }

@@ -67,12 +67,9 @@ mod tests {
     }
     #[test]
     fn a_player_reads_one_sentence_that_helps() {
-        let lacks = ["VK_KHR_ray_query", "shader_float16"].map(String::from);
+        let lacks = ["VK_KHR_ray_query", "VK_KHR_acceleration_structure"].map(String::from);
         let s = no_3d("GTX 1060", &lacks, &["mesh", "rays"]);
-        assert!(
-            s.contains("GTX 1060 cannot draw it because it lacks ray queries and 16 bit numbers in shaders:"),
-            "{s}"
-        );
+        assert!(s.contains("GTX 1060 cannot draw it because it lacks ray queries and ray tracing:"), "{s}");
         assert!(s.contains("update the graphics driver") && !s.contains("SKALD_WITHOUT"), "{s}");
         let s = no_3d("RTX 4060", &[], &["mesh", "rays"]);
         assert!(s.contains("SKALD_WITHOUT turns off mesh and rays: change"), "{s}");

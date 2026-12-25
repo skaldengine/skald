@@ -8,25 +8,25 @@ struct Cell {
     uint n;
 };
 /// edge: Was außerhalb liegt, gehört zur nächsten Zelle am Rand
-bool cell_in(Lamps* g, float3 p, uint level, out Cell c, bool edge = false) {
+bool cell_in(LampsView g, float3 p, uint level, out Cell c, bool edge = false) {
     c.at = 0;
     c.n = 0;
-    float4 lv = g->level[level];
+    float4 lv = g.level[level];
     float3 q = floor((p - lv.xyz) * lv.w);
     if (edge) q = clamp(q, 0, GRID - 1);
     if (any(q < 0) || any(q >= GRID)) return false;
     uint3 i = uint3(q);
     uint k = i.x + (i.y + i.z * GRID) * GRID;
     c.at = grid_first(level) + k * grid_cap(level);
-    c.n = g->cells[level * GRID_CELLS + k];
+    c.n = g.cells[level * GRID_CELLS + k];
     return true;
 }
 /// Die feinste Zelle um einen Ort. Mehr als einen Kilometer von der Kamera entfernt gilt die am Rand
-Cell cell_at(Frame* f, float3 p) {
+Cell cell_at(Scene f, float3 p) {
     Cell c = { 0, 0 };
-    if (f->lamps->count > 0)
+    if (lamps(f).count > 0)
         for (uint k = 0; k < GRID_LEVELS; k++)
-            if (cell_in(f->lamps, p, k, c, k == GRID_LEVELS - 1)) break;
+            if (cell_in(lamps(f), p, k, c, k == GRID_LEVELS - 1)) break;
     return c;
 }
 /// Größte Lichtstärke, die eine Zelle (Mitte, Kante) ungefähr erreicht. 0 = sicher dunkel

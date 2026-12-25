@@ -21,13 +21,13 @@ float3 projected(Light l, float3 d, float blur) {
     float c = dot(d, l.dir);
     if ((l.flags & LF_PROFILE) != 0) {
         float2 uv = float2(acos(clamp(c, -1, 1)) / PI, atan2(dot(d, up), dot(d, l.side)) / (2 * PI) + .5);
-        return T2[NonUniformResourceIndex(l.tex)].SampleLevel(S_REPEAT, clamp(uv, .004, .996), 0).rgb;
+        return image(l.tex).SampleLevel(S_REPEAT, clamp(uv, .004, .996), 0).rgb;
     }
     if (c <= .01) return 0;
     float k = sqrt(max(1 - l.cone * l.cone, 1e-4)) / max(l.cone, .05); // Tangens des halben Winkels
     float2 uv = float2(dot(d, l.side), -dot(d, up)) / (c * k) * .5 + .5;
     float level = tex_level(l.tex, max(2 * k / max(blur, 1e-3), 4));
-    return T2[NonUniformResourceIndex(l.tex)].SampleLevel(S_LINEAR, uv, level).rgb;
+    return image(l.tex).SampleLevel(S_LINEAR, uv, level).rgb;
 }
 /// Bündelung und Bild. d: Richtung von der Lampe weg, blur: Größe der Quelle im Verhältnis zur Entfernung
 float3 beam(Light l, float3 d, float blur) {
@@ -64,7 +64,7 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
         q += l.side * (u.x * 2 - 1) * l.size.x + up * (u.y * 2 - 1) * l.size.y;
         // Das Bild steht aufrecht und seitenrichtig für den, der es ansieht
         if (l.tex != NONE && (l.flags & LF_PROFILE) == 0)
-            tint = T2[NonUniformResourceIndex(l.tex)].SampleLevel(S_LINEAR, float2(u.x, 1 - u.y), 2).rgb;
+            tint = image(l.tex).SampleLevel(S_LINEAR, float2(u.x, 1 - u.y), 2).rgb;
         soft = l.size.x * l.size.y * .02;
         break;
     case L_DISC: {
@@ -160,6 +160,6 @@ float3 lamp_face(Light l, float3 o, float3 d, out float t) {
     }
     float3 c = l.color * l.shine * (l.cone > -1.5 ? beam(l, -d, .1) : float3(1));
     if (l.tex != NONE && (l.flags & LF_PROFILE) == 0 && l.kind == L_RECT)
-        c *= T2[NonUniformResourceIndex(l.tex)].SampleLevel(S_LINEAR, float2(uv.x, -uv.y) * .5 + .5, 0).rgb;
+        c *= image(l.tex).SampleLevel(S_LINEAR, float2(uv.x, -uv.y) * .5 + .5, 0).rgb;
     return c;
 }

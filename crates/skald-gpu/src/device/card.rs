@@ -20,6 +20,7 @@ pub struct Limits {
     pub ray_handle: [u64; 3],
     /// Rechnet auf Wunsch immer acht Punkte nebeneinander, siehe [`crate::pipeline`]
     pub eight: bool,
+    pub places: u32,
 }
 
 /// Warteschlangen, die rechnen, aber nicht zeichnen
@@ -94,7 +95,9 @@ impl Card {
         let mut drv = vk::PhysicalDeviceDriverProperties::default();
         let mut rp = vk::PhysicalDeviceRayTracingPipelinePropertiesKHR::default();
         let mut wide = vk::PhysicalDeviceSubgroupSizeControlProperties::default();
-        let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv).push_next(&mut wide);
+        let mut v11 = vk::PhysicalDeviceVulkan11Properties::default();
+        let mut p2 =
+            vk::PhysicalDeviceProperties2::default().push_next(&mut drv).push_next(&mut wide).push_next(&mut v11);
         let has = |n: &CStr| self.exts.iter().any(|e| e.as_c_str() == n);
         if has(khr::acceleration_structure::NAME) {
             p2 = p2.push_next(&mut asp);
@@ -117,6 +120,9 @@ impl Card {
                 rp.shader_group_handle_alignment as u64,
                 rp.shader_group_base_alignment as u64,
             ],
+            places: role
+                .map_or(u64::MAX, |r| r.limit("max_per_set_descriptors"))
+                .min(v11.max_per_set_descriptors as u64) as u32,
             eight: role.is_none_or(|r| r.subgroup[0] == 8)
                 && wide.min_subgroup_size == 8
                 && wide.required_subgroup_size_stages.contains(vk::ShaderStageFlags::COMPUTE),
