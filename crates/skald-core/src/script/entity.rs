@@ -45,6 +45,12 @@ pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
     Ok(Value::UserData(u))
 }
 
+pub(super) fn count(lua: &Lua) -> R<usize> {
+    lua.gc_collect()?;
+    lua.gc_collect()?;
+    let t = lua.app_data_ref::<Handles>().unwrap().0.clone();
+    Ok(t.pairs::<u32, Value>().count())
+}
 pub(super) fn handles(lua: &Lua, ids: Vec<u32>) -> R<Vec<Value>> {
     ids.into_iter().map(|id| handle(lua, id)).collect()
 }

@@ -38,9 +38,6 @@ impl Known {
     pub(super) fn forget(&self) {
         self.found.take();
     }
-    pub(super) fn used(&self) -> Vec<PathBuf> {
-        self.used.borrow().clone()
-    }
     fn text(&self, c: &Component) -> R<String> {
         let path = match &c.from {
             Owner::Engine => {

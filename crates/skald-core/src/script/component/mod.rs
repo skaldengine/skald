@@ -7,7 +7,7 @@ mod part;
 use super::{
     R, Script,
     access::with,
-    entity::{handle, handles},
+    entity::{count, handle, handles},
     error::clean,
     require::Read,
 };
@@ -156,7 +156,7 @@ impl Script {
         }
         tell(&self.lua, "renew", ()).map_err(clean)
     }
-    pub fn component_files(&self) -> Vec<std::path::PathBuf> {
-        self.lua.app_data_ref::<Known>().map(|k| k.used()).unwrap_or_default()
+    pub fn handles(&self) -> usize {
+        count(&self.lua).unwrap_or(usize::MAX)
     }
 }

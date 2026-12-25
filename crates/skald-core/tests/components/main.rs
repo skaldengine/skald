@@ -1,9 +1,13 @@
 #[path = "../hilfe/mod.rs"]
 mod hilfe;
 
+mod built;
+mod drive;
 mod faults;
 mod keep;
 mod life;
+mod objects;
+mod old;
 mod reload;
 
 use hilfe::{game, run};
