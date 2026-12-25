@@ -64,7 +64,7 @@ def main():
     ask = argparse.ArgumentParser(description="Says in short what step.py saw. Exit code 1 if something failed")
     ask.add_argument("--quiet", action="store_true", help="say nothing as long as all is fine")
     args = ask.parse_args()
-    rows, details, wrong = [], [], False
+    rows, details, slow, wrong = [], [], [], False
     for file in sorted(folder().glob("*.json"), key=lambda f: f.stat().st_mtime):
         step = json.loads(file.read_text("utf8"))
         lines = COLOR.sub("", file.with_suffix(".log").read_text("utf8", "replace")).splitlines()
@@ -73,6 +73,7 @@ def main():
         passed = sum(int(n) for n in re.findall(r"^test result: .*? (\d+) passed", "\n".join(lines), re.M))
         note = f", {passed} tests passed" if passed else ""
         note += "".join(f", {re.sub(r' +', ' ', line)}" for line in lines if line.startswith("SKIPPED "))
+        slow += [f"- {line[5:]}" for line in lines if line.startswith("SLOW ")]
         rows.append(f"| {file.stem} | {'ok' if ok else 'FAILED'}{note} | {step['seconds']} s |")
         if ok:
             continue
@@ -86,6 +87,8 @@ def main():
             if len(errors) > MOST:
                 details += [f"… and {len(errors) - MOST} more errors", ""]
         details += [f"Command: `{step['command'][:400]}`", ""]
+    if slow:
+        details += ["<details><summary>The slowest tests</summary>", "", *slow, "", "</details>", ""]
     if args.quiet and not wrong:
         return
     title = "FAILED" if wrong else "Everything is fine"

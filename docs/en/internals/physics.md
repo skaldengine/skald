@@ -1,0 +1,52 @@
+# Physics and figures
+
+`crates/skald-core/src/phys`, `src/anim`, `src/world`, `crates/skald-body`. What a game can do with it is in [Physics](../physics.md) and [Motion](../motion.md).
+
+## Working with rapier
+
+- **Fetching a body to change it makes rapier sort it in anew.** Look first whether a change is needed. `phys/float.rs`
+- **When the faces of a pair have other numbers from step to step, rapier has to be told.** Otherwise its solver remembers the number of a face that is gone, computes with a wrong one or aborts. `phys/ask.rs`
+- **`as_composite_shape` creates triangles for a stone.** Ask for the kind of shape first. `phys/ask.rs`
+- **Bodies whose place or speed is no longer a number are held**, and it is said once with the name of the thing. `phys/sane.rs`
+- **Speed has an upper limit.** Something faster makes the ground of whole countries when the land is streamed. `phys/sane.rs`
+- **Long frames are computed in pieces.** Stacks slide and chains tear otherwise. `phys/step.rs`
+- **A figure that is stuck comes out at most 10 cm per frame.** `phys/capsule.rs`
+- **Several cores are used from a number of awake bodies on.** A thousand cost one core 1 ms. On a busy computer the cores hold each other up, then one alone is up to a hundred times faster. `phys/many.rs` measures that and waits longer before each new try.
+- **Games that run beside each other, as in `skald test`, have one core each.** All would wait for the same one otherwise. `phys/many.rs`
+
+## Breaking things
+
+- **Hulls of neighbours that were connected a moment ago overlap a little.** Deeper than 8 mm does not count, or the solver throws whole pieces of wall into the air. `phys/joint/apart.rs`
+- **What a bullet knocks out must not stop the bullet**, and what it knocked out would get stuck in the hole. Both ignore each other for a moment. `phys/joint/apart.rs`
+- **Mass and centre of a lump are computed once after all cracks.** For each single one, a wall of a hundred stones cost five thousand computations. `phys/chips.rs`
+- **The lever of a splinter is limited**, or it spins like a top. `phys/chips.rs`
+- **A body that breaks a wall keeps the momentum the wall would have cost it.** `phys/chips.rs`
+- **Panes without a back get a thickness for breaking.** Only the broken edge of it is drawn, or a ray would hit each shard twice. `crates/skald-asset/src/shatter/sheet.rs`
+- **Points of a cut are rounded, and the winding number uses the rounded ones as well.** Hair-thin triangles land on the wrong side otherwise. `crates/skald-asset/src/shatter/cut.rs`
+
+## Water
+
+- A part is not lifted by the water it pushed up itself, or both rock each other higher and higher. `phys/hull.rs`
+- Damping in the air does not hold in water. Everything would lag behind the current. `phys/float.rs`
+- A sleeping body stays asleep while the water around it is as it was. `phys/float.rs`
+- Computed basins never take more partial steps than allowed. The water runs slower for once instead. `src/basin/basin.rs`
+
+## Figures
+
+- **A foot that cannot reach its place hangs a little higher above it.** If the leg pulled it towards the hip, it would slide over the ground. `anim/motion/feet.rs`
+- **The heel lifts when the leg is too short**, uphill and on stairs at the back foot, downstairs at the front one. How far the hip sinks is decided before that, or it would stay up. `anim/motion/heel.rs`
+- **Steps get shorter on stairs.** The hip hangs between three steps otherwise. `anim/gait.rs`
+- **At walls, on ropes and in water the poses come from keys, not from recordings.** Only the keys know holds for hands and feet and a body that is not upright. `anim/motion/hang.rs`
+- **Distant figures get a new pose less often and glide in between**, always from the shown pose on. They are staggered, so that not all are due in the same frame. `anim/far.rs`
+- **A muscle must not pull to where the shoulder cannot go.** It would turn the trunk. `anim/doll/catch.rs`
+- **When a recording is chosen, the way and the push count more than the pose.** Who jumps from standing always has another speed in the first frame. `anim/acts/choose.rs`
+- **Shoulders and hips on a wall come from the place of the body alone.** Several steps in one frame would all see the same old pose, and on the server another one. `traverse/apply.rs`
+- **Looped recordings are compressed around the beginning.** The error grows with every round otherwise. `crates/skald-asset/src/motion/take.rs`
+- **Cloth uses bundles of four threads that share no loose point**, in the order of the threads, so the pull of a seam still reaches the hem in one round. `crates/skald-body/src/cloth/quad.rs`
+- **Wind never pushes cloth faster than the wind itself**, or small steps make light cloth swing up. `crates/skald-body/src/cloth/air.rs`
+
+## Walking
+
+- After a tile of the navigation mesh was rebuilt, polygons have other numbers. Remains of an older search lead a path in circles. `crates/skald-nav/src/build`
+- A freed place gets another tile only after a number of changes. Until then everybody has noticed that the path is gone. `crates/skald-nav/src/lay.rs`
+- A line that runs almost parallel to an edge does not count as crossing it. It would end at the wall beside it. `crates/skald-nav/src/find/ray.rs`
