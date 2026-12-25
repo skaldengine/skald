@@ -1,6 +1,3 @@
-"""Läuft in Blender ohne Fenster: rechnet den Fall eines Stoffs über den Körper. Aufruf durch simulation.py mit
--- eingabe.npz ausgabe.npz"""
-
 import sys
 
 import bpy
@@ -32,7 +29,6 @@ def lauf(ein, aus):
         k.collision.use_culling = False
 
     def fall(P, n, selbst):
-        """n Bilder ohne Eingriff rechnen: jede Änderung unterwegs setzt Blenders Stoff auf Anfang zurück"""
         o = ding("stoff", P, D["Q"])
         o.shape_key_add(name="Basis")
         r = o.shape_key_add(name="schnitt")

@@ -1,4 +1,3 @@
-//! Ein Stück Fabrik kopieren und einfügen, in Vierteldrehungen.
 use super::*;
 use crate::{
     deed::named,
@@ -11,7 +10,6 @@ use glam::Vec2;
 use std::collections::HashSet;
 
 impl Factory {
-    /// Alles in dieser Fläche, um eine Mitte, die auf dem Raster liegt
     pub fn copy(&self, s: &Stage, area: &[Vec2]) -> Piece {
         let mut out = Piece::default();
         if area.len() < 3 {
@@ -29,7 +27,6 @@ impl Factory {
         if all.is_empty() {
             return out;
         }
-        // Auf einem ganzen Feld: Nach jeder Vierteldrehung liegt alles wieder auf Feldern
         let mid = (lo + hi) * 0.5;
         let mid = self.grid.g.mid(self.grid.g.at(mid.x, mid.y));
         for (table, r) in all {
@@ -50,12 +47,10 @@ impl Factory {
     pub fn try_paste(&self, s: &Stage, p: &Piece, at: Vec2, yaw: f32) -> Result<Trial> {
         ensure!(at.is_finite() && yaw.is_finite(), "this is no place: something was divided by zero");
         p.check()?;
-        // Die Mitte einer Kopie liegt in der Mitte eines Feldes
         let at = at.clamp(self.grid.g.from, self.grid.g.to() - self.grid.g.cell * 0.5);
         let at = self.grid.g.mid(self.grid.g.at(at.x, at.y));
         self.try_parts(s, &p.turned(at, yaw_of(turn_of(yaw))).parts)
     }
-    /// Diese Teile genau dort, wo sie stehen sollen. Schienen kommen vor den Wagen, die darauf stehen
     pub(super) fn try_parts(&self, s: &Stage, all: &[StartPart]) -> Result<Trial> {
         let mut parts: Vec<(usize, &StartPart)> = vec![];
         for b in all {
@@ -98,7 +93,6 @@ impl Factory {
         self.add_up(&mut t);
         Ok(t)
     }
-    /// Alles einfügen, was passt, als ein einziger Schritt zum Zurücknehmen. Gibt zurück, wie vieles es war
     pub fn paste(&mut self, s: &mut Stage, p: &Piece, at: Vec2, yaw: f32) -> Result<usize> {
         self.fresh(s);
         let t = self.try_paste(s, p, at, yaw)?;
@@ -106,7 +100,6 @@ impl Factory {
         Ok(self.put_all(s, t.parts.into_iter().filter(Fit::ok).collect()))
     }
 }
-/// Der wievielte so heißt, plus eins. 0 = keiner
 fn number<'a>(mut all: impl Iterator<Item = &'a String>, n: &str) -> u32 {
     all.position(|x| x == n).map_or(0, |k| k as u32 + 1)
 }

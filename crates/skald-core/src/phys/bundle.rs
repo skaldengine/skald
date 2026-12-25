@@ -1,13 +1,10 @@
-//! Viele Sehstrahlen auf einmal, auf mehreren Kernen: Fühler eines Schwarms, Deckung hinter hundert Punkten, ein Radar.
 use super::{Hit, Phys, Sight, cast::hit_ground};
 use crate::{assets::Height, scene::ColliderDesc};
 use glam::{Quat, Vec3};
 use skald_work::each_with;
 
-/// Ein Kern nimmt mindestens so viele, darunter lohnt sich das Verteilen nicht
 const LEAST: usize = 24;
 
-/// Ein Strahl: woher, wohin (Länge 1), wie weit
 #[derive(Clone, Copy, Debug)]
 pub struct Beam {
     pub from: Vec3,
@@ -15,14 +12,12 @@ pub struct Beam {
     pub max: f32,
 }
 impl Phys {
-    /// Erstes Hindernis jedes Strahls, in ihrer Reihenfolge. Mit `radius` sind es Kugeln, den Boden spürt ihre Mitte
     pub fn looks(&self, all: &[Beam], radius: f32, h: Option<&Height>, s: &Sight) -> Vec<Option<Hit>> {
         let ball = ColliderDesc { shape: "sphere".into(), size: vec![radius], ..Default::default() };
         let one = |b: &Beam| {
             if radius <= 0.0 || b.dir == Vec3::ZERO || !b.from.is_finite() {
                 return self.look(b.from, b.dir, b.max, h, s);
             }
-            // Eine Kugel hat immer eine Form, das geht nie schief
             let solid = self.cast(&ball, b.from, Quat::IDENTITY, b.dir, b.max, s).ok().flatten();
             let limit = solid.as_ref().map_or(b.max, |h| h.dist);
             h.and_then(|h| hit_ground(b.from, b.dir, limit, h)).or(solid)
@@ -56,7 +51,6 @@ mod tests {
             assert_eq!(h.as_ref().map(|h| (h.entity, h.dist)), one.map(|h| (h.entity, h.dist)));
         }
         let hits = |v: &[Option<Hit>]| v.iter().flatten().count();
-        // Dicke Strahlen bleiben früher und öfter hängen
         let thick = p.looks(&all, 0.3, None, &Sight::default());
         assert!(hits(&many) > 100 && hits(&thick) > hits(&many));
     }

@@ -1,8 +1,3 @@
-//! Spuren im Schnee: eine Karte um die Kamera, in die Füße und Körper drücken und die langsam zuschneit.
-//!
-//! Die Karte liegt wie eine endlose Kachel in der Welt: Geht die Kamera weiter, bleibt stehen, was schon da ist, nur am
-//! Rand kommt Neues dazu, und die früheren Abdrücke kehren aus dem Gedächtnis zurück, siehe `marks/`. Gerechnet wird je
-//! Bild in den wenigen Kacheln, in denen sich etwas ändert.
 mod map;
 
 use super::Ctx;

@@ -1,7 +1,3 @@
-"""Kutte: Rock, Umhang, Schulterkragen und zusammengefallene Kapuze fallen als Stoff auf den Körper aus leib.py.
-Eigene Stoffrechnung (XPBD, viele kleine Schritte): Bahnen, die im Netz nichts als Ringe sind, rechnet sie in Sekunden.
-python platz.py cpu -- python art/lab/gesichter/kutte.py  →  cache/gesichter/kutte.npz"""
-
 import os, sys, time
 import numpy as np
 from numba import njit
@@ -20,7 +16,6 @@ def gitter():
 
 
 def darueber(D, g, p):
-    """Die nächste Lage liegt auch auf dieser: Abstand zu beiden"""
     d, _ = cKDTree(p.reshape(-1, 3)).query(g.reshape(-1, 3), distance_upper_bound=0.08, workers=4)
     return np.minimum(D, np.minimum(d, 0.08).reshape(D.shape))
 
@@ -40,7 +35,6 @@ def tiefe(D, x, y, z):
 
 @njit(cache=True)
 def zug(p, w, r, a, s, b, t, ruhe, weich):
-    """Abstand zweier Ecken auf `ruhe` ziehen"""
     d0, d1, d2 = p[a, s, 0] - p[b, t, 0], p[a, s, 1] - p[b, t, 1], p[a, s, 2] - p[b, t, 2]
     l = (d0 * d0 + d1 * d1 + d2 * d2) ** 0.5 + 1e-12
     g = w[a] + w[b]
@@ -66,7 +60,6 @@ def rechnen(p, w, paare, ruhe, D, dick, schritte, dt, reib):
                     p[i, j] += v[i, j] * dt
         for q in range(len(paare)):
             di, dj, weich = int(paare[q, 0]), int(paare[q, 1]), paare[q, 2] / (dt * dt)
-            # Jeden zweiten Schritt von hinten, sonst wandert der Stoff in eine Richtung
             for m in range((R - di) * n):
                 if schritt % 2:
                     m = (R - di) * n - 1 - m
@@ -95,7 +88,6 @@ def rechnen(p, w, paare, ruhe, D, dick, schritte, dt, reib):
 
 
 def fallen(D, p, weiter, dick, sek, biege, schraeg=2e-7, fest=1):
-    """p: Startform (Reihen, n, 3). weiter: Der Zuschnitt ist um so viel weiter als die Startform"""
     ruhe, paare = [], []
     for di, dj, weich in (
         (0, 1, 0),
@@ -125,7 +117,6 @@ def wogen(a, seed, arten):
 
 
 def glocke(a, t, innen, aussen, fall, weit, hoch, amp, seed):
-    """Erst flach über die Schultern, dann glockig nach unten"""
     lang = aussen - innen + fall
     flach = np.clip(t * lang / (aussen - innen), 0, 1)
     tief = np.clip((t * lang - (aussen - innen)) / fall, 0, 1)
@@ -140,7 +131,6 @@ def rock(a, t):
 
 
 def kapuze(a, t):
-    """Rolle um den Hals: innen hoch, oben umgeschlagen, außen wieder herunter. Hinten hängt sie als Beutel tiefer"""
     h = (0.5 + 0.5 * np.sin(a)) ** 1.5
     x = np.interp(t, [0, 0.22, 0.36, 0.5, 0.8, 1], [0, 0.006, 0.03, 0.06, 0.085, 0.080])
     y = np.interp(t, [0, 0.22, 0.36, 0.5, 0.8, 1], [0, 0.055, 0.072, 0.055, -0.005, -0.03])

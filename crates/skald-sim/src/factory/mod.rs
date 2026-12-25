@@ -1,7 +1,3 @@
-//! Eine Fabrik auf einem Raster: Bänder, Greifer, Maschinen, Lager, Strom, Rohre und Wagen auf Schienen.
-//!
-//! Was man sieht und was gespeichert wird, steht in fünf Tabellen, siehe `col.rs`. Alles andere hier (wohin ein Band
-//! führt, welcher Mast wen versorgt) folgt daraus und wird neu gerechnet, wenn gebaut wurde.
 mod arms;
 mod belts;
 mod books;
@@ -72,20 +68,14 @@ pub struct Factory {
     ways: Ways,
     pipes: Pipes,
     rails: Rails,
-    /// Je Greifer, was er hinten und vorn erreicht
     hands: Vec<[arms::End; 2]>,
-    /// Je Maschine die Zellen des Bodens unter ihr
     under: Vec<Vec<u32>>,
-    /// Steiler darf der Boden unter einem Teil nicht sein, und so viel vom Preis kommt zurück
     slope: f32,
     refund: f32,
     stale: u8,
     pub derived: Derived,
-    /// Zählt hoch, wenn etwas entsteht oder verschwindet
     pub changed: u32,
-    /// Schritte zwischen zwei Zählungen
     every: u32,
-    /// Nanosekunden: Bänder, Greifer, Maschinen und Rohre, Wagen
     pub spent: [u64; 4],
 }
 impl Factory {
@@ -112,7 +102,6 @@ impl Factory {
             list,
         }
     }
-    /// Ein Schritt. Die Reihenfolge steht fest, darum ist das Ergebnis immer dasselbe
     pub fn step(&mut self, s: &mut Stage) {
         self.fresh(s);
         let mut at = std::time::Instant::now();
@@ -131,11 +120,9 @@ impl Factory {
         self.drive(s);
         lap(3, &mut self.spent);
     }
-    /// Beim nächsten Mal alles neu ableiten
     pub fn spoil(&mut self) {
         self.stale = EVERYTHING;
     }
-    /// Alles, was aus den Tabellen folgt. Es ändert nichts, wenn man es zweimal tut
     pub fn fresh(&mut self, s: &mut Stage) {
         let stale = std::mem::take(&mut self.stale);
         if stale == 0 {
@@ -170,7 +157,6 @@ impl Factory {
         }
         self.share_power(s);
     }
-    /// Wer wo steht
     fn map(&mut self, s: &Stage) {
         self.grid.clear();
         for table in [BELTS, ARMS, MACHINES, LINKS] {
@@ -183,7 +169,6 @@ impl Factory {
             }
         }
     }
-    /// Zellen des Bodens unter einer Maschine, die gräbt
     fn beneath(&self, s: &Stage, r: usize) -> Vec<u32> {
         let t = &s.tables[MACHINES];
         if !t.is_live(r) {
@@ -205,7 +190,6 @@ impl Factory {
     pub fn part(&self, s: &Stage, table: usize, row: usize) -> &Part {
         &self.list.parts[s.tables[table].u(KIND)[row] as usize]
     }
-    /// Eine Zahl von einem anderen Rechner: Was auf nichts zeigt, wird 0
     pub(crate) fn sound(&self, s: &Stage, table: usize, c: usize, v: u32) -> u32 {
         let goods = self.list.goods.len() as u32;
         let ok = match (&s.tables[table].cols[c].kind, table, c) {
@@ -218,7 +202,6 @@ impl Factory {
         };
         if ok { v } else { 0 }
     }
-    /// Für die Zeitreihen: Geld, Auslastung, Strom und je Ware die Menge in der Minute
     pub fn numbers(&self, s: &Stage) -> Vec<(String, f32)> {
         let t = &s.tables[MACHINES];
         let (sum, n) = t.each().filter(|r| t.u(RECIPE)[*r] > 0).fold((0.0, 0), |a, r| (a.0 + t.f(BUSY)[r], a.1 + 1));

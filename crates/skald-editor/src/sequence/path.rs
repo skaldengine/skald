@@ -1,4 +1,3 @@
-//! Der Weg der Kamera im Bild: Linie, Schlüssel, und wo sie gerade steht.
 use super::{cut::Pick, eval, film, set::Set};
 use crate::{
     editor::Cx,
@@ -8,7 +7,6 @@ use crate::{
 use egui::{Painter, Stroke};
 use glam::Vec3;
 
-/// So fein ist die Linie durch eine Einstellung
 const STEPS: usize = 48;
 
 pub fn draw(g: &Painter, cx: &mut Cx, p: &Proj) {
@@ -55,7 +53,6 @@ pub fn draw(g: &Painter, cx: &mut Cx, p: &Proj) {
         body(g, p, &f.cam);
     }
 }
-/// Kamera als Pyramide
 fn body(g: &Painter, p: &Proj, c: &Cam) {
     let far = (p.metre(c.pos) * 60.0).clamp(0.15, 3.0);
     let h = far * (c.fov.to_radians() * 0.5).tan();

@@ -1,4 +1,3 @@
--- Tut weh: Stacheln, Lava, Säge, Feuer
 local P = require("skald/parts")
 local who = require("skald/who")
 local Hurt = {
@@ -30,7 +29,6 @@ function Hurt:tick(dt)
     local at = self.home + o.offset
     if vector.magnitude(o.move) == 0 then at = e.pos + o.offset end
     for _, t in who.within(o.who, at, if o.radius > 0 then o.radius else vector.magnitude(o.size)) do
-        -- Ein Tod kann andere mitnehmen, auch die Falle selbst
         if not e.alive then return end
         if not t.alive or t == e or not health.of(t) and not who.of(t) then continue end
         if self.hot[t] or not who.touches(t, at, o.radius, o.size, e.yaw) then continue end

@@ -1,14 +1,11 @@
-//! Die Textform (`.usda`).
 use super::{DEEP, Layer, MOST, Prim, Prop, Ref, Spec, Val, place::moves, token::Token, token::Tokens};
 use anyhow::{Context, Result, bail, ensure};
 use std::rc::Rc;
 
-/// Wie eine Angabe eine schwächere ergänzt. Bis auf das Streichen läuft alles auf dasselbe hinaus
 const HOW: [&str; 6] = ["prepend", "append", "add", "delete", "reorder", "explicit"];
 
 struct Text<'a> {
     t: Tokens<'a>,
-    /// Dinge bisher
     count: usize,
 }
 
@@ -28,7 +25,6 @@ impl Text<'_> {
         self.body(&mut l.root, 0)?;
         Ok(l)
     }
-    /// Name der nächsten Angabe und ob sie etwas streicht. `None` am Ende der Klammer
     fn key(&mut self) -> Result<Option<(String, bool)>> {
         loop {
             match self.t.next()? {
@@ -45,7 +41,6 @@ impl Text<'_> {
         }
     }
     fn head(&mut self, l: &mut Layer) -> Result<()> {
-        // Eine Bemerkung ohne Namen steht immer am Anfang
         if let Token::Text(s) = self.t.peek()? {
             l.about = s.clone();
         }
@@ -63,7 +58,6 @@ impl Text<'_> {
         }
         Ok(())
     }
-    /// Inhalt eines Dings bis zur Klammer, ganz außen bis zum Ende der Datei
     fn body(&mut self, p: &mut Prim, deep: usize) -> Result<()> {
         ensure!(deep <= DEEP, "more than {DEEP} things are inside each other");
         loop {
@@ -96,7 +90,6 @@ impl Text<'_> {
         up.children.push(p);
         Ok(())
     }
-    /// Angaben in runden Klammern, dann der Inhalt in geschweiften
     fn inside(&mut self, p: &mut Prim, deep: usize) -> Result<()> {
         if self.t.take(b'(')? {
             self.about(p)?;
@@ -127,7 +120,6 @@ impl Text<'_> {
                 "variants" => {
                     self.t.need(b'{')?;
                     while !self.t.take(b'}')? {
-                        // Art, Name der Gruppe, Wahl
                         self.t.word()?;
                         let set = match self.t.next()? {
                             Token::Word(w) => w.to_string(),
@@ -144,7 +136,6 @@ impl Text<'_> {
         }
         Ok(())
     }
-    /// Verweise auf Dinge, einzeln oder als Liste
     fn refs(&mut self) -> Result<Vec<Ref>> {
         let (many, mut out) = (self.t.take(b'[')?, vec![]);
         loop {
@@ -162,7 +153,6 @@ impl Text<'_> {
                 Token::Sign(b']') if many => return Ok(out),
                 t => bail!("a file or a path is missing before {t:?}"),
             }
-            // Verschiebung der Zeit und Bemerkungen
             if self.t.take(b'(')? {
                 while self.key()?.is_some() {
                     self.value()?;
@@ -180,7 +170,6 @@ impl Text<'_> {
             gone |= kind == "delete" || kind == "reorder";
             kind = self.t.word()?.into();
         }
-        // `reorder nameChildren = […]`: Die Reihenfolge ist egal
         if self.t.take(b'=')? {
             return self.value().map(drop);
         }
@@ -216,7 +205,6 @@ impl Text<'_> {
         }
         Ok(())
     }
-    /// Werte zu Zeiten. Ohne `all` genügt der erste
     fn samples(&mut self, all: bool) -> Result<Vec<(f64, Val)>> {
         let mut out: Vec<(f64, Val)> = vec![];
         self.t.need(b'{')?;
@@ -238,7 +226,6 @@ impl Text<'_> {
             }
         }
     }
-    /// Irgendein Wert: Zahl, Text, Klammern voller Zahlen, eine Liste davon. Ein Wörterbuch bleibt leer
     fn value(&mut self) -> Result<Val> {
         let (mut v, mut deep, mut items) = (Val::default(), 0, 0);
         let list = *self.t.peek()? == Token::Sign(b'[');
@@ -269,7 +256,6 @@ impl Text<'_> {
         v.wide = if list { v.nums.len() / items.max(1) } else { v.nums.len() };
         Ok(v)
     }
-    /// Alles bis zur schließenden Klammer
     fn skip(&mut self) -> Result<()> {
         let mut deep = 1;
         while deep > 0 {

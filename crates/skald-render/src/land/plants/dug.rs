@@ -1,4 +1,3 @@
-//! Wo jemand gräbt oder aufschüttet, verschwindet das Gras. Größere Pflanzen haben Nummern, die nennt das Spiel selbst.
 use super::Plants;
 use glam::Vec2;
 use skald_land::{
@@ -7,7 +6,6 @@ use skald_land::{
 };
 use std::sync::Arc;
 
-/// So weit darf sich der Boden heben und senken, bis ein Halm sichtbar schwebt oder versinkt, in Metern
 const SHIFT: f32 = 0.05;
 
 impl Plants {
@@ -18,7 +16,6 @@ impl Plants {
             self.weed(&mut soil, *k);
         }
     }
-    /// Ist der Boden hier noch, wie er war?
     pub(super) fn whole(&self, p: [f32; 3]) -> bool {
         let p = Vec2::new(p[0], p[2]);
         self.dug.as_ref().is_none_or(|d| d.at(p).abs() < SHIFT && d.bare(p) < BARE)

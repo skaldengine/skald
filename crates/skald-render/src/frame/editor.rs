@@ -1,4 +1,3 @@
-//! Zusätze des Editors im Bild: Umrisse der Auswahl, Raster, und welches Ding wo liegt. Kostet ohne Editor nichts.
 use super::{
     Ctx,
     pipes::{ids, overlay},
@@ -12,7 +11,6 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use skald_gpu::{Attach, Buffer, Cmd, FRAMES, Gpu, Image, ImageDesc, Pipe, Pipelines, gpu_location_readback, vk};
 
-/// Kopf der Antwort, danach ein Bit je Ding
 const HEAD: usize = 16;
 const SIZE: u64 = (HEAD as u64 + crate::MAX_INST as u64 / 32) * 4;
 const FORMAT: vk::Format = vk::Format::R8G8B8A8_UNORM;
@@ -32,7 +30,6 @@ struct TopPush {
 }
 struct Asked {
     pick: Pick,
-    /// Ding zu jeder Nummer in der Tabelle dieses Bildes
     ids: Vec<u32>,
 }
 
@@ -44,7 +41,6 @@ pub struct Editor {
     back: [Buffer; FRAMES],
     asked: [Option<Asked>; FRAMES],
     masks: Option<[Image; 2]>,
-    /// Blick des letzten Bildes: Solange er steht, beruhigen sich die Umrisse
     seen: Mat4,
     pub answer: Option<Picked>,
 }
@@ -63,12 +59,10 @@ impl Editor {
             answer: None,
         })
     }
-    /// Wartet noch eine Frage auf ihre Antwort?
     pub fn busy(&self) -> bool {
         self.asked.iter().any(|a| a.is_some())
     }
 
-    /// `visible`: Liste der Cluster, auf die das Bild der Dreiecke zeigt. `vp`: Blick ohne Versatz
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, things: &[Instance], visible: u64, vp: Mat4, n: u64) {
         let slot = (n % FRAMES as u64) as usize;
         if let Some(a) = self.asked[slot].take() {
@@ -116,7 +110,6 @@ impl Editor {
         cmd.barrier();
         cmd.copy_buffer(&self.bits, 0, &self.back[slot], 0, SIZE);
     }
-    /// Deckung der markierten Dinge je Pixel der Ausgabe, über mehrere Bilder gemittelt
     fn outline(&mut self, cmd: &Cmd, x: &Ctx, e: &EditView, things: &[Instance], visible: u64, vp: Mat4) {
         let [w, h] = x.t.out;
         if self.masks.as_ref().is_none_or(|m| [m[0].w(), m[0].h()] != x.t.out) {

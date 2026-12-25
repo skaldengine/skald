@@ -1,7 +1,3 @@
-"""Ein Dorf aus dem Lager für die Szene `szenen`: gleiche Netze, Stoffe mit eigenem Namen (szenen_…), damit sich die
-Themen des Labors nicht in die Quere kommen. Die Stoffe stehen in materials/szenen.toml.
-python art/lab/szenen/modelle.py      vorher: python art/lab/lager.py"""
-
 import os
 import sys
 

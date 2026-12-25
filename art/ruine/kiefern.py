@@ -1,5 +1,3 @@
-"""Kiefern: Stamm und Äste als Schläuche, Nadeln als Büschel"""
-
 import numpy as np
 import skraw
 from figure import fur
@@ -51,7 +49,6 @@ def kiefer(seed, H, lush):
                 1,
             ).astype(F)
             BP.append((P, 0.012 + 0.013 * L * (1 - s) ** 0.8))
-            # Seitenzweige mit Nadeln
             m_ = int(7 + L * 13)
             for i in range(m_):
                 u = 0.14 + 0.86 * (i + r.rand() * 0.6) / m_

@@ -1,24 +1,16 @@
-//! Ein kopiertes Stück Stadt einfügen. Vorher lässt sich fragen, was davon passt und was es kostet: Beides rechnet
-//! dieselbe Funktion, darum stimmt die Vorschau.
 use super::{place::FRONT, street::Way, undo::Step, *};
 use crate::{deed::named, roads::Curve};
 use anyhow::{bail, ensure};
 use std::collections::BTreeMap;
 
-/// Näher als das an einer vorhandenen Straße: Sie liegt schon da, Meter
 const SAME: f32 = 2.0;
-/// Weiter ist kein Haus von seiner Straße weg, Meter hinter der Hauswand
 const REACH: f32 = 40.0;
 
-/// Was geschähe, wenn man es hier einfügt
 #[derive(Clone, Debug, Default)]
 pub struct Trial {
-    /// Leer = es geht. Was im Weg steht, bleibt weg und steht bei den einzelnen
     pub why: String,
-    /// Kosten von allem, was passt
     pub money: f32,
     pub goods: Vec<(usize, f32)>,
-    /// Geld am Tag
     pub upkeep: f32,
     pub roads: Vec<(usize, Way)>,
     pub zones: Vec<(usize, Vec<Vec2>)>,
@@ -28,7 +20,6 @@ impl Trial {
     pub fn ok(&self) -> bool {
         self.why.is_empty()
     }
-    /// So viele Straßen und Häuser passen, und so viele sind es
     pub fn fits(&self) -> (usize, usize) {
         (self.reasons().filter(|w| w.is_empty()).count(), self.reasons().count())
     }
@@ -36,7 +27,6 @@ impl Trial {
         self.roads.iter().map(|r| &r.1.why).chain(self.houses.iter().map(|h| &h.why))
     }
 }
-/// Eine Straße, die mit eingefügt wird
 struct New<'a> {
     curve: &'a Curve,
     half: f32,
@@ -59,7 +49,6 @@ impl Town {
             let k = named(self.roads.names.iter(), "road", &r.kind)?;
             let mut w = self.way(s, k, &line(&r.points));
             if w.why.starts_with("costs") {
-                // Geld zählt unten für alles zusammen
                 w.why.clear();
             }
             let there = |p: &[f32; 2]| self.roads.nearest((*p).into(), SAME).is_some();
@@ -114,7 +103,6 @@ impl Town {
         }
         Ok(out)
     }
-    /// Was alles zusammen kostet, und ob die Stadt es hat
     fn add_up(&self, s: &Stage, t: &mut Trial) {
         t.money = t.roads.iter().filter(|r| r.1.why.is_empty()).map(|r| r.1.money).sum();
         let mut goods = BTreeMap::new();
@@ -134,7 +122,6 @@ impl Town {
             t.why = t.goods.iter().find_map(|(g, n)| self.too_few(s, *g, *n)).unwrap_or_default();
         }
     }
-    /// Alles einfügen, was passt, als ein einziger Schritt zum Zurücknehmen. Gibt zurück, wie vieles es war
     pub fn paste(&mut self, s: &mut Stage, p: &Piece, at: Vec2, yaw: f32) -> Result<usize> {
         self.fresh(s);
         let t = self.try_paste(s, p, at, yaw)?;
@@ -154,7 +141,6 @@ impl Town {
         for mut f in t.houses.into_iter().filter(Fit::ok) {
             let reach = self.list.works[f.kind].size().y * 0.5 + REACH;
             f.spot = self.roads.nearest(f.at, reach).map(|h| h.spot);
-            // Die Tabelle ist voll
             let Some(h) = self.put_up(s, &f) else { break };
             self.bill(s, f.kind, 1.0);
             let id = s.tables[HOUSES].id(h);

@@ -1,7 +1,5 @@
--- Effekte ausführen: wen sie treffen, wie stark, in welcher Reihenfolge. `skald/ability` sagt, wer zu wem gehört.
 local buffs = require("skald/ability/buffs")
 local kinds = require("skald/ability/kinds")
--- M: das Modul `skald/ability`, by_id: Nummer des Dings → was es kann
 return function(M, by_id)
     local function foe(a, b)
         if a == b then return false end
@@ -31,10 +29,8 @@ return function(M, by_id)
         return len < 0.3 or not world:ray(a, d, len - 0.2)
     end
 
-    -- Eine Liste von Effekten ausführen. o: { pos, dir, on, from, power, name, at, all, hit }
     function M.run(list, u, o)
         for _, e in list do
-            -- Ein Effekt davor kann den Ausführenden oder das Ziel entfernt haben
             if o.at and e.at ~= o.at then continue end
             local by = u and u.e
             local function one(on, k)
@@ -64,7 +60,6 @@ return function(M, by_id)
                 end
             elseif o.all then
                 for _, x in o.all do
-                    -- Schaden trifft Gegner, Hilfe Freunde
                     local who = if e.kind == "heal" or e.kind == "restore" then "friend" else "enemy"
                     if fits(if e.on ~= "target" and e.on ~= "" then e.on else who, by, x) then one(x) end
                 end

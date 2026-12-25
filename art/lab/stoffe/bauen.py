@@ -1,6 +1,3 @@
-"""Die Laborszene `stoffe`: eine verfallene Mauer im Wald. Boden, Höhenkarte und Mauerwerk aus einzelnen Steinen.
-python art/lab/stoffe/bauen.py schreibt nach tests/lab/ (Modelle unversioniert)"""
-
 import os
 import struct
 import sys
@@ -30,9 +27,7 @@ def hoehe(x, z):
     p = np.stack([x, np.zeros_like(x), z], -1)
     y = 0.22 * fbm(p, 0.13) + 0.05 * fbm(p, 0.8)
     y = y + st(13, 44, np.hypot(x, z)) * (3.2 + 2.4 * fbm(p, 0.05))
-    # Vor der Mauer liegt eine flache Mulde, darin steht bei Regen das Wasser
     y = y - 0.30 * np.exp(-(((x + 0.6) / 2.6) ** 2 + ((z - 3.4) / 1.5) ** 2))
-    # Schutt und Erde haben sich an die Mauer gelegt
     return y + 0.26 * np.exp(-((z / 0.8) ** 2)) * st(6.5, 4.5, np.abs(x))
 
 
@@ -50,7 +45,6 @@ def boden():
     q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     tris = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     r = np.stack([p[:, 0], 0 * p[:, 0], p[:, 2]], -1)
-    # Kahle Erde auf dem Pfad durch die Lücke, Moos im Schatten der Mauer
     pfad = st(1.5, 0.5, np.abs(p[:, 0] - 1.9 - 0.5 * np.sin(p[:, 2] * 0.35)) + 0.5 * fbm(r, 0.9))
     moos = np.clip(0.55 * st(7, 1, np.abs(p[:, 2] + 1.5)) + 0.7 * fbm(r, 0.35), 0, 1)
     col = np.stack([np.ones(len(p)), pfad, moos * (1 - pfad), np.zeros(len(p))], -1)
@@ -58,7 +52,6 @@ def boden():
 
 
 def quader(m=7):
-    """Gitter auf einem Würfel -1..1, je Seite eigene Ecken"""
     a = np.linspace(-1, 1, m)
     u, v = [k.ravel() for k in np.meshgrid(a, a, indexing="ij")]
     i = np.arange(m * m).reshape(m, m)
@@ -78,7 +71,6 @@ WUERFEL = quader()
 
 
 def stein(mitte, halb, dreh, nr, rund=0.2):
-    """Behauener Stein: Kanten gebrochen, Flächen uneben. Farbe: R Verdeckung, B Kante"""
     w, tris = WUERFEL
     halb = np.asarray(halb, float)
     r = min(halb) * rund
@@ -103,7 +95,6 @@ def stein(mitte, halb, dreh, nr, rund=0.2):
 
 
 def krone(s):
-    """Höhe der verfallenen Mauer an der Stelle s in Metern vom linken Ende"""
     p = np.array([[s * 1.0, 0.0, 3.3]])
     h = 2.5 + 0.9 * float(fbm(p, 0.35)[0]) - 0.085 * abs(s - 3.4) ** 1.35
     luecke = float(st(0.55, 1.25, np.float64(abs(s - 7.9))))
@@ -111,7 +102,6 @@ def krone(s):
 
 
 def reihe(teile, ab, richtung, laenge, dicke=0.56, hoch=krone):
-    """Mauer aus Lagen, Fugen versetzt. `richtung`: Winkel um die Hochachse"""
     c, s = np.cos(richtung), np.sin(richtung)
     y, lage = -0.35, 0
     while y < 3.4:
@@ -139,7 +129,6 @@ def netz(teile, name, mat):
         p.append(a), n.append(b), t.append(d + ab), c.append(e)
         ab += len(a)
     p, c = np.concatenate(p), np.concatenate(c)
-    # Verdeckung: in den Fugen und unten dunkler
     c[:, 0] = np.clip(1 - 0.55 * (c[:, 2] > 0.80) * 0.7, 0, 1)
     write(os.path.join(ZIEL, "models", name + ".skraw"), [Part(mat, p, np.concatenate(n), np.concatenate(t), col=c)])
 

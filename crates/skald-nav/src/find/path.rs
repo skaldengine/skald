@@ -1,4 +1,3 @@
-//! Ein Weg: die Vielecke, durch die er führt, und die Ecken, an denen er abbiegt.
 use super::{Filter, Scratch, search::Order};
 use crate::{
     mesh::{Mesh, NONE, Ref, Spot},
@@ -7,11 +6,9 @@ use crate::{
 };
 use glam::Vec3;
 
-/// Wie ein Weg ein Vieleck betritt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Via {
     Start,
-    /// Durch die Öffnung a–b. Das vorige Vieleck liegt links von a → b.
     Walk(Vec3, Vec3),
     Jump(Jump),
 }
@@ -24,30 +21,23 @@ pub struct Leg {
 pub struct Path {
     pub legs: Vec<Leg>,
     pub end: Vec3,
-    /// Führt bis ans Ziel, sonst nur so nah wie möglich
     pub whole: bool,
     pub cost: f32,
 }
-/// Ort, auf den man geradewegs zugeht
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Corner {
     pub at: Vec3,
-    /// Nummer des Vielecks im Weg, in dem oder an dessen Rand er liegt
     pub leg: usize,
-    /// Hier beginnt ein Sprung
     pub jump: Option<Jump>,
 }
 
-/// Mehr Vielecke öffnet eine Suche nicht
 const MOST: usize = 6000;
 
 impl Mesh {
-    /// Weg von `from` nach `to`, `None` nur, wenn er schon am Anfang nicht losgehen kann
     pub fn path(&self, s: &mut Scratch, from: Spot, to: Spot, f: &Filter) -> Option<Path> {
         self.get(from.poly)?;
         self.get(to.poly)?;
         let joined = self.parts[self.isle(from.poly)] == self.parts[self.isle(to.poly)];
-        // Ohne Verbindung lohnt keine lange Suche
         let mut o = Order { goal: Some(to), far: f32::MAX, most: if joined { MOST } else { 400 }, narrow: false };
         let far = from.at.distance(to.at) > self.raster.size() * 4.0;
         o.narrow = joined && far && self.route(s, from, to);
@@ -58,7 +48,6 @@ impl Mesh {
         }
         Some(self.trail(s, last, to))
     }
-    /// Weg aus der letzten Suche ablesen
     fn trail(&self, s: &Scratch, last: Ref, to: Spot) -> Path {
         let mut legs = vec![];
         let mut r = last;
@@ -81,8 +70,6 @@ impl Mesh {
         };
         Path { legs, end, whole, cost: s.known(self, last).map_or(0.0, |n| n.cost) }
     }
-    /// Die nächsten `most` Ecken des straff gezogenen Wegs, wenn man bei `at` im Vieleck Nummer `leg` steht. Nach
-    /// einem Sprung ist Schluss, mit `on` geht es dahinter weiter.
     pub fn corners(&self, p: &Path, leg: usize, at: Vec3, most: usize, on: bool) -> Vec<Corner> {
         let mut out: Vec<Corner> = vec![];
         let (mut apex, mut from) = (at, leg);
@@ -113,14 +100,12 @@ impl Mesh {
         }
         out
     }
-    /// Länge des straff gezogenen Wegs
     pub fn length(&self, p: &Path, at: Vec3) -> f32 {
         let c = self.corners(p, 0, at, 256, true);
         let mut last = at;
         c.iter().map(|c| std::mem::replace(&mut last, c.at).distance(c.at)).sum()
     }
 }
-/// Trichter: links und rechts so eng ziehen, bis sich die Seiten kreuzen. Dort liegt eine Ecke.
 fn pull(legs: &[Leg], from: usize, at: Vec3, goal: Vec3, most: usize, out: &mut Vec<Corner>) {
     let (mut apex, mut left, mut right) = (at, at, at);
     let (mut li, mut ri) = (from, from);

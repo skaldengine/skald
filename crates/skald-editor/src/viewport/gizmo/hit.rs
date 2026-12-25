@@ -1,10 +1,8 @@
-//! Welcher Griff liegt unter der Maus?
 use super::{Frame, Handle};
 use crate::viewport::{Proj, Tool};
 use egui::Pos2;
 use glam::Vec3;
 
-/// So nah muss die Maus einem Strich kommen
 const NEAR: f32 = 7.0;
 
 pub fn find(p: &Proj, f: &Frame, m: Pos2) -> Option<Handle> {
@@ -60,17 +58,14 @@ fn turning(p: &Proj, f: &Frame, m: Pos2, mid: Pos2) -> Option<Handle> {
     (out < NEAR).then_some(Handle::Roll)
 }
 
-/// Ecken der kleinen Fläche zwischen zwei Achsen
 pub fn corners(f: &Frame, i: usize) -> [Vec3; 4] {
     let (a, b) = f.plane(i);
     let (lo, hi) = (f.size * 0.26, f.size * 0.46);
     [(lo, lo), (hi, lo), (hi, hi), (lo, hi)].map(|(x, y)| f.at + a * x + b * y)
 }
-/// Eine Ebene, auf deren Kante man blickt, lässt sich nicht greifen
 pub fn shown(p: &Proj, f: &Frame, i: usize) -> bool {
     (f.at - p.cam.pos).normalize_or_zero().dot(f.axis(i)).abs() > 0.12
 }
-/// Halbkreis auf der Seite des Auges
 pub fn arc(p: &Proj, f: &Frame, i: usize) -> Vec<Pos2> {
     const N: usize = 48;
     let (u, v) = f.arc(p, i);
@@ -80,7 +75,6 @@ pub fn arc(p: &Proj, f: &Frame, i: usize) -> Vec<Pos2> {
     };
     (0..=N).filter_map(at).collect()
 }
-/// Abstand eines Punktes zu einer Strecke
 pub fn segment(m: Pos2, a: Pos2, b: Pos2) -> f32 {
     let d = b - a;
     let t = ((m - a).dot(d) / d.length_sq().max(1e-6)).clamp(0.0, 1.0);
@@ -120,7 +114,6 @@ mod tests {
         assert_eq!(find(&p, &f, pos2(20.0, 20.0)), None);
         let (p, f) = scene(Tool::Rotate);
         for i in 0..3 {
-            // Dort, wo kein anderer Kreis kreuzt
             let a = arc(&p, &f, i);
             assert_eq!(find(&p, &f, a[a.len() / 2 + 7]), Some(Handle::Turn(i)), "{i}");
         }

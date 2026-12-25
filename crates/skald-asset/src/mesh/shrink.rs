@@ -1,8 +1,5 @@
-//! Fertige Netze kleiner machen: unsichtbar feine Stufen weglassen, Ecken von Figuren nach Bedarf ordnen.
 use super::Mesh;
 
-/// Stufen weglassen, deren gröberer Ersatz höchstens `eps` Meter abweicht. Das sieht man auch aus 20 cm nicht,
-/// spart bei Millionen-Netzen aber den größten Teil des Speichers.
 pub(super) fn prune(out: &mut Mesh, eps: f32) {
     let old = std::mem::take(&mut out.clusters);
     let (verts, tris) = (std::mem::take(&mut out.cluster_verts), std::mem::take(&mut out.cluster_tris));
@@ -34,8 +31,6 @@ pub(super) fn prune(out: &mut Mesh, eps: f32) {
     (out.vertices, out.skin, out.morph_of) = (nv, ns, nm);
 }
 
-/// Ecken so ordnen, dass jede gröbere Stufe mit einem kürzeren Anfang auskommt. Ganz vorne steht das grobe
-/// Raytracing-Netz, bei Fell (`fur`) gleich danach das nahe, denn dazwischen lägen sonst alle Haare. Eine ferne Figur verformt dadurch ein paar tausend Ecken statt aller.
 pub(super) fn sort_by_need(out: &mut Mesh, far: usize, fur: bool) -> Vec<(f32, u32)> {
     let mut need = vec![0f32; out.vertices.len()];
     for c in &out.clusters {
@@ -59,7 +54,6 @@ pub(super) fn sort_by_need(out: &mut Mesh, far: usize, fur: bool) -> Vec<(f32, u
         out.morph_of = order.iter().map(|o| out.morph_of[*o as usize]).collect();
     }
     out.cluster_verts.iter_mut().chain(&mut out.rt_indices).for_each(|v| *v = at[*v as usize]);
-    // Stützstellen: 40 Fehlergrenzen von fein nach grob
     let mut table = vec![(0.0, order.len() as u32)];
     for k in 0..40 {
         let e = 2e-5 * 1.35f32.powi(k);

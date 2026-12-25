@@ -35,9 +35,8 @@ parts.add(crystal, "use", {
         cam:shake(0.15)
         if not found then board.banner("It answers", 3, { small = "Your own game begins here" }) end
         found = true
-        -- "funke" is the particle kind for sparks
         fx:burst({
-            kind = "funke",
+            kind = "sparks",
             pos = crystal.pos,
             count = 60,
             vel = UP * 1.5,

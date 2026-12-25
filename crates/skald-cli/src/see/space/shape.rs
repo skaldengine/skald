@@ -1,23 +1,18 @@
-//! Die Oberfläche eines Modells auf der CPU: Strahlen treffen sie, Abstände lassen sich messen.
 use super::bvh::{Bvh, enter};
 use anyhow::Result;
 use glam::{Vec2, Vec3};
 use skald_asset::Model;
 use std::cell::Cell;
 
-/// Die Dreiecke, die auch die Strahlen des Renderers sehen: etwas vereinfacht
 pub struct Shape {
     pub tris: Vec<[Vec3; 3]>,
-    /// Material je Dreieck, Platz in `materials`
     pub mat: Vec<u16>,
     pub uv: Vec<[Vec2; 3]>,
     pub materials: Vec<String>,
     bvh: Bvh,
-    /// So weit weicht sie vom gezeichneten Modell ab, in Metern
     pub error: f32,
     pub min: Vec3,
     pub max: Vec3,
-    /// Laub und Halme aus Karten
     pub cards: bool,
 }
 impl Shape {
@@ -38,7 +33,6 @@ impl Shape {
             cards: m.info.cards,
         })
     }
-    /// Nächster Treffer in Vielfachen von `d`, dazu das Dreieck
     pub fn ray(&self, o: Vec3, d: Vec3, max: f32) -> Option<(f32, u32)> {
         let (best, tri) = (Cell::new(max), Cell::new(None));
         let back = d.recip();
@@ -53,7 +47,6 @@ impl Shape {
         );
         tri.get().map(|i| (best.get(), i))
     }
-    /// Wie oft ein Strahl die Oberfläche durchstößt. Ungerade heißt: Er beginnt innen, falls sie geschlossen ist
     pub fn crossings(&self, o: Vec3, d: Vec3) -> u32 {
         let (n, back) = (Cell::new(0), d.recip());
         self.bvh.visit(
@@ -62,7 +55,6 @@ impl Shape {
         );
         n.get()
     }
-    /// Abstand zur Oberfläche, falls er kleiner als `max` ist
     pub fn distance(&self, p: Vec3, max: f32) -> Option<f32> {
         let best = Cell::new(max * max);
         self.bvh.visit(
@@ -72,7 +64,6 @@ impl Shape {
         (best.get() < max * max).then(|| best.get().sqrt())
     }
 }
-/// Möller–Trumbore, beide Seiten zählen
 fn hit(o: Vec3, d: Vec3, [a, b, c]: &[Vec3; 3]) -> Option<f32> {
     let (e, f) = (*b - *a, *c - *a);
     let p = d.cross(f);
@@ -87,7 +78,6 @@ fn hit(o: Vec3, d: Vec3, [a, b, c]: &[Vec3; 3]) -> Option<f32> {
     let t = f.dot(q) / det;
     (u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > 0.0).then_some(t)
 }
-/// Nächster Punkt eines Dreiecks (Ericson, Real-Time Collision Detection)
 fn nearest(p: Vec3, [a, b, c]: &[Vec3; 3]) -> Vec3 {
     let (ab, ac, ap) = (*b - *a, *c - *a, p - *a);
     let (d1, d2) = (ab.dot(ap), ac.dot(ap));
@@ -123,7 +113,6 @@ fn nearest(p: Vec3, [a, b, c]: &[Vec3; 3]) -> Vec3 {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
-    /// Würfel mit halber Kante `h`
     pub fn cube(h: f32) -> Shape {
         let p = |i: usize| Vec3::new([-h, h][i & 1], [-h, h][i >> 1 & 1], [-h, h][i >> 2]);
         let f = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];

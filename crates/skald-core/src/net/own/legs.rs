@@ -1,4 +1,3 @@
-//! Eine Figur auf Beinen: ihr Stand beim Server und wie sie hier nach derselben Eingabe stand.
 use super::super::stage::{Name, Stage};
 use crate::{
     anim::Kept,
@@ -8,10 +7,8 @@ use crate::{
 use glam::Vec3;
 use skald_net::bits::{Bad, Got, Reader, Writer};
 
-/// Weiter weg ist niemand, Meter, und schneller auch nicht, m/s
 const WILD: [f32; 2] = [2e6, 2e3];
 
-/// Stand beim Server, ungerundet
 #[derive(Clone, Debug)]
 pub struct Pin {
     pos: Vec3,
@@ -20,15 +17,12 @@ pub struct Pin {
     vy: f32,
     yaw: f32,
     grounded: bool,
-    /// Ein Tier, das schwimmt, und wer fliegt
     lift: [bool; 2],
     root_scale: f32,
     clip: Option<(String, f32, f32, bool)>,
     base: String,
-    /// Woran sie hängt, klettert oder schwimmt, und wie das Ding dazu auf der Leitung heißt
     travel: Option<(Seed, Option<Name>)>,
 }
-/// Zustand ihrer Fortbewegung, 0 = auf eigenen Füßen
 fn tag(c: &Char) -> u8 {
     if c.marks.far != 0 { c.marks.far } else { c.travel.as_ref().map_or(0, |t| t.tag()) }
 }
@@ -111,7 +105,6 @@ fn seed(r: &mut Reader) -> Got<(Seed, Option<Name>)> {
     let name = if r.bit()? { Some(Name::read(r)?) } else { None };
     Ok((Seed { tag, on: 0, at }, name))
 }
-/// Wie sie nach einer Eingabe hier stand
 pub struct Then {
     pos: Vec3,
     vel: Vec3,
@@ -146,18 +139,15 @@ impl Then {
     pub fn off(&self, p: &Pin) -> f32 {
         self.pos.distance(p.pos)
     }
-    /// Hing sie hier noch, während sie beim Server schon am Boden stand?
     pub fn hangs(&self, p: &Pin) -> bool {
         !self.grounded && p.grounded
     }
-    /// Hätte es der Server genauso gerechnet?
     pub fn agrees(&self, p: &Pin) -> bool {
         let clip = match (self.kept.running(), &p.clip) {
             (Some((a, t)), Some((b, u, ..))) => a == b && (t - u).abs() < 0.1,
             (None, None) => true,
             _ => false,
         };
-        // Im Wasser trägt die Welle jeden ein wenig anders
         let wet = p.lift[0] || self.travel.as_ref().is_some_and(|t| t.afloat());
         let near = if wet { 0.08 } else { 0.02 };
         clip && self.kept.base() == p.base
@@ -169,7 +159,6 @@ impl Then {
             && ((self.yaw - p.yaw + 180.0).rem_euclid(360.0) - 180.0).abs() < 1.0
     }
 }
-/// Die Figur so hinstellen, wie der Server sie hatte
 pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>, stage: &Stage) {
     let seed = p.travel.as_ref().map(|(s, name)| {
         let on = name.and_then(|n| stage.find(w, n)).unwrap_or(0);
@@ -186,7 +175,6 @@ pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>, stage: &Stage)
             c.want = s.want;
             c.root_scale = s.root_scale;
             c.anim.restore(&s.kept);
-            // Schaltet das Skript das Klettern erst jetzt ein oder aus, bleibt es dabei
             if let (Some(t), Some(old)) = (&mut c.travel, &s.travel) {
                 let opts = t.opts;
                 t.clone_from(old);

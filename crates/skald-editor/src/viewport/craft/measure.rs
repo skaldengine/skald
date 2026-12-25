@@ -1,4 +1,3 @@
-//! Messen: Punkte anklicken, Strecken, Höhenunterschied und Winkel stehen daneben. Ecken in der Nähe ziehen an.
 use super::{Mouse, under};
 use crate::{
     editor::Cx,
@@ -8,7 +7,6 @@ use crate::{
 use egui::{Key, Modifiers, Painter, Stroke, Ui, vec2};
 use glam::Vec3;
 
-/// So nah in Punkten muss die Maus an einer Ecke sein
 const PULL: f32 = 11.0;
 
 #[derive(Default)]
@@ -33,7 +31,6 @@ impl Measure {
             if m.mods.shift
                 && let Some(last) = self.pts.last()
             {
-                // Umschalt zeigt vom letzten Punkt nur die Strecke auf dem Boden und die Höhe
                 let foot = Vec3::new(at.x, last.y, at.z);
                 line(g, p, *last, foot);
                 line(g, p, foot, at);
@@ -46,7 +43,6 @@ impl Measure {
         for w in all.windows(3) {
             let a = angle(w[0], w[1], w[2]);
             if let Some(s) = p.at(w[1]) {
-                // Außen an der Ecke, die Längen stehen an den Schenkeln
                 let out = [w[0], w[2]].into_iter().filter_map(|q| Some((p.at(q)? - s).normalized()));
                 let d = -out.fold(egui::Vec2::ZERO, |a, b| a + b).normalized();
                 let d = if d.length() < 0.5 { vec2(0.0, 1.0) } else { d };
@@ -78,7 +74,6 @@ fn line(g: &Painter, p: &Proj, a: Vec3, b: Vec3) {
     Wire { g, p, stroke: Stroke::new(3.5, theme::shade(140)) }.line(a, b);
     Wire { g, p, stroke: Stroke::new(1.6, theme::ACCENT) }.line(a, b);
     let Some(s) = p.at((a + b) * 0.5) else { return };
-    // Auch in einem vergrößerten Prefab zählen Meter der Welt
     let d = (b - a) * p.unit;
     let flat = d.x.hypot(d.z);
     let more = if d.y.abs() > 0.005 && flat > 0.005 {
@@ -88,11 +83,9 @@ fn line(g: &Painter, p: &Proj, a: Vec3, b: Vec3) {
     };
     label(g, s + vec2(8.0, -26.0), &format!("{}{more}", length(d.length())));
 }
-/// Unter einem Meter in Zentimetern
 pub fn length(m: f32) -> String {
     if m.abs() < 1.0 { format!("{:.1} cm", m * 100.0) } else { format!("{m:.2} m") }
 }
-/// Winkel bei `b` in Grad
 fn angle(a: Vec3, b: Vec3, c: Vec3) -> f32 {
     let (u, v) = (a - b, c - b);
     if u.length() < 1e-4 || v.length() < 1e-4 { 0.0 } else { u.angle_between(v).to_degrees() }

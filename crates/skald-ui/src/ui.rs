@@ -1,4 +1,3 @@
-//! Schrift und Flächen für Spieloberfläche und Dev-Anzeige. Einheiten: Pixel bei 1080 Zeilen, danach skaliert.
 use crate::text::{Frames, Kit};
 use bytemuck::Zeroable;
 use serde::Deserialize;
@@ -16,7 +15,6 @@ pub struct Font {
     x0: f32,
     y0: f32,
     h: f32,
-    /// Breite des Leerzeichens
     #[serde(default = "space")]
     space: f32,
     glyphs: HashMap<char, Glyph>,
@@ -24,7 +22,6 @@ pub struct Font {
 fn space() -> f32 {
     0.34
 }
-/// Hat die Schrift keine Kleinbuchstaben, erscheinen sie als Kapitälchen in dieser Größe.
 const SMALL: f32 = 0.78;
 
 impl Font {
@@ -38,11 +35,9 @@ impl Font {
         let u = c.to_uppercase().next()?;
         self.glyphs.get(&u).map(|g| (g, SMALL))
     }
-    /// Vorschub eines Zeichens
     pub fn advance(&self, c: char, size: f32) -> f32 {
         self.width(c.encode_utf8(&mut [0; 4]), size, 0.0)
     }
-    /// Breite bei Schriftgröße `size` (Höhe der Großbuchstaben)
     pub fn width(&self, t: &str, size: f32, spacing: f32) -> f32 {
         let one = |c| match c {
             ' ' => self.space * size,
@@ -72,11 +67,9 @@ impl Font {
 pub struct Text {
     pub size: f32,
     pub color: [f32; 4],
-    /// 0 links, 0.5 Mitte, 1 rechts
     pub align: f32,
     pub spacing: f32,
     pub shadow: f32,
-    /// Dicker machen: 0.1 rettet dünne Striche kleiner Schrift
     pub weight: f32,
 }
 impl Default for Text {
@@ -88,12 +81,9 @@ impl Default for Text {
 pub struct Ui {
     pub font: Font,
     pub items: Vec<UiItem>,
-    /// Shader des Spiels, auf die Stücke davon zeigen
     pub looks: Vec<OwnLook>,
-    /// Breite bei 1080 Zeilen
     pub width: f32,
     pub k: f32,
-    /// Schriften, Stile und Bilder des Spiels
     pub kit: Arc<Kit>,
     pub(crate) sheets: Vec<Arc<Sheet>>,
     pub(crate) frames: Frames,
@@ -104,11 +94,9 @@ impl Ui {
         let (sheets, frames) = Default::default();
         Self { font, items: vec![], looks: vec![], width: 1920.0, k: 1.0, kit, sheets, frames }
     }
-    /// Bogen, auf den [`UiItem::sheet`] zeigt
     pub fn sheet_of(&self, i: &UiItem) -> Option<&Arc<Sheet>> {
         self.sheets.get((i.sheet as usize).checked_sub(1)?)
     }
-    /// Größe des Bildschirms in Punkten
     pub fn size(&self) -> [u32; 2] {
         [self.width * self.k, 1080.0 * self.k].map(|v| v.round() as u32)
     }
@@ -145,7 +133,6 @@ impl Ui {
     pub fn gradient(&mut self, x: f32, y: f32, w: f32, h: f32, a: [f32; 4], b: [f32; 4], down: bool) {
         self.item([x, y, w, h], a, if down { 2 } else { 0 }).color2 = b;
     }
-    /// Ein Rechteck, das ein Shader des Spiels zeichnet, auf Wunsch mit einem Bild
     pub fn shader(&mut self, r: [f32; 4], shader: &str, values: Shade, color: [f32; 4], picture: Option<&Arc<Sheet>>) {
         let (k, own) = (self.k, self.looks.len() as u32);
         self.looks.push(OwnLook { shader: shader.into(), values });
@@ -153,27 +140,22 @@ impl Ui {
         let i = self.item(r, color, 8);
         (i.edge, i.own, i.sheet) = (k, own, sheet);
     }
-    /// Ring mit Füllstand 0..1
     pub fn ring(&mut self, x: f32, y: f32, r: f32, thick: f32, fill: f32, color: [f32; 4]) {
         let k = self.k;
         let i = self.item([x - r, y - r, r * 2.0, r * 2.0], color, 3);
         (i.radius, i.param) = ((r - thick) * k, fill);
     }
-    /// Strich mit runden Enden
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, color: [f32; 4]) {
         self.stroke(a, b, thick, color, color, 0.0);
     }
-    /// Rahmen, `thick` nach innen
     pub fn frame(&mut self, rect: [f32; 4], thick: f32, color: [f32; 4], radius: f32) {
         let k = self.k;
         let i = self.item(rect, [color[0], color[1], color[2], 0.0], 7);
         (i.radius, i.edge, i.color2) = (radius * k, thick * k, color);
     }
-    /// `y` ist die Grundlinie. Gibt die Breite zurück.
     pub fn text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {
         if self.kit.has_fonts() { self.kit_text(x, y, t, s) } else { self.old_text(x, y, t, s) }
     }
-    /// Mit der eingebauten Schrift
     pub(crate) fn old_text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {
         let w = self.font.width(t, s.size, s.spacing);
         let mut at = x - w * s.align;

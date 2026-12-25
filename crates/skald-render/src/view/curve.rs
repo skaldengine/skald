@@ -1,8 +1,5 @@
-//! Kurven durch wenige Punkte, ohne Überschwingen (Fritsch und Carlson 1980).
-
 pub const CURVE: usize = 64;
 
-/// Werte an [`CURVE`] gleichmäßigen Stellen von 0 bis 1. Ohne Punkte: gerade
 pub fn curve(points: &[[f32; 2]]) -> [f32; CURVE] {
     let mut p = points.to_vec();
     p.sort_by(|a, b| a[0].total_cmp(&b[0]));
@@ -16,7 +13,6 @@ pub fn curve(points: &[[f32; 2]]) -> [f32; CURVE] {
     let slope: Vec<f32> = p.windows(2).map(|w| (w[1][1] - w[0][1]) / (w[1][0] - w[0][0])).collect();
     let tangent = |i: usize| match (i.checked_sub(1).map(|k| slope[k]), slope.get(i)) {
         (Some(a), Some(b)) if a * b <= 0.0 => 0.0,
-        // Das harmonische Mittel hält die Kurve zwischen ihren Punkten
         (Some(a), Some(b)) => 2.0 * a * b / (a + b),
         (Some(a), None) => a,
         (None, b) => *b.unwrap_or(&1.0),

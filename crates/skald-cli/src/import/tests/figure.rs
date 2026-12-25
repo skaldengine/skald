@@ -1,10 +1,7 @@
-//! Eine Figur ohne Hals und Schlüsselbeine bekommt ein Skelett, mit dem die Engine arbeiten kann.
 use super::*;
 use glam::Mat4;
 
-/// `stand`: Lage der ganzen Figur, ein Knoten über ihrem Skelett
 fn human(stand: Option<Value>) -> Vec<u8> {
-    // T-Haltung ohne Hals und Schlüsselbeine, Figur schaut nach +z, links ist +x
     let j: [(&str, i32, [f32; 3]); 16] = [
         ("Hips", -1, [0.0, 1.0, 0.0]),
         ("Spine", 0, [0.0, 0.1, 0.0]),
@@ -32,7 +29,6 @@ fn human(stand: Option<Value>) -> Vec<u8> {
     }
     nodes.push(json!({"mesh": 0, "skin": 0, "translation": [9, 9, 9]}));
     let mut g = Glb::default();
-    // Ein Dreieck je Gelenk, in Gelenklage gebaut, und eines auf dem Boden
     let (mut pos, mut jn, mut wt) = (vec![], vec![], vec![]);
     for (i, p) in at.iter().enumerate() {
         for d in [Vec3::ZERO, Vec3::X * 0.05, Vec3::Y * 0.05] {
@@ -71,7 +67,6 @@ fn humans_get_a_working_rig() {
         p("foot_r")
     );
     assert!(p("neck").y > p("chest").y && p("neck").y < p("head").y && p("clav_l").x < 0.0);
-    // Ecken hängen am richtigen Knochen, auch nach dem Umsortieren
     for (k, v) in i.mesh.vertices.iter().enumerate().filter(|(k, _)| k / 3 != 12) {
         let s = i.mesh.skin[k];
         assert!(
@@ -99,7 +94,6 @@ fn a_figure_stands_in_the_scene_where_it_was() {
     let s = skald_core::scene::SceneDesc::load(&folder, "hall").unwrap();
     let e = &s.entity[0];
     assert_eq!((s.entity.len(), e.name.as_str(), e.character.as_deref()), (1, "house_anna", Some("house_anna")));
-    // glTF schaut nach +z, Skald nach −z: Der Ort dreht sich um, der Blick zur Seite bleibt
     assert!(near(e.pos, Vec3::new(-5.0, 0.5, -3.0)) && (e.rot[0] - 30.0).abs() < 0.05, "{} {:?}", e.pos, e.rot);
     assert!(game.join("characters/house_anna.toml").exists() && game.join("models/house_anna.skraw").exists());
     std::fs::remove_dir_all(&*root).ok();

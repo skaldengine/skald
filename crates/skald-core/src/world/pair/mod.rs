@@ -1,4 +1,3 @@
-//! Zwei Figuren tun etwas zusammen: packen, niederstrecken, aufsitzen, die Hand geben. Beschrieben in `pairs/`.
 mod desc;
 mod run;
 
@@ -13,43 +12,34 @@ use desc::{Lead, Moment};
 use skald_asset::motion::Spot;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Alle Paare des Spiels und die gerade laufenden
 #[derive(Default)]
 pub struct Pairs {
     all: BTreeMap<String, Arc<PairDesc>>,
     pub(super) now: Vec<Pair>,
 }
-/// Wie ein Paar läuft
 #[derive(Clone, Copy, Debug)]
 pub struct PairHow {
     pub speed: f32,
     pub fade: f32,
-    /// Am Ende bleibt die letzte Haltung von a, von b
     pub hold: [bool; 2],
 }
 #[derive(Clone)]
 struct Side {
     id: u32,
     clip: Option<Arc<Clip>>,
-    /// Zeit in der Animation, zuletzt gesehen
     t: f32,
     over: bool,
-    /// Beginnt, wenn a so weit ist
     waits: Option<f32>,
-    /// Hier in ihrer eigenen Animation stehen beide richtig
     meet: f32,
 }
 #[derive(Clone)]
 pub(super) struct Pair {
     name: String,
     desc: Arc<PairDesc>,
-    /// a und b
     side: [Side; 2],
     how: PairHow,
     met: bool,
-    /// Platz von b, gesehen von a, in diesem Augenblick. Meter
     rel: Spot,
-    /// Je Griff: von, bis und ob er gerade gilt
     grab: Vec<(f32, f32, bool)>,
 }
 
@@ -65,7 +55,6 @@ impl Pairs {
         }
         Ok(Self { all, now: vec![] })
     }
-    /// Neu gelesene Beschreibungen. Was läuft, läuft wie begonnen zu Ende
     pub fn renew(&mut self, new: Self) {
         self.all = new.all;
     }
@@ -79,25 +68,21 @@ fn moment(m: &Moment, c: &Clip) -> Result<f32> {
         }
     }
 }
-/// Weg der Animation in Metern der Welt
 fn travel(c: Option<&Arc<Clip>>, from: f32, to: f32, scale: f32) -> Spot {
     let s = c.map_or_else(Spot::default, |c| c.travel(from, to));
     Spot { pos: (s.pos * scale).with_y(0.0), ..s }
 }
-/// Dieselbe Stelle anders herum: wo a steht, gesehen von b
 fn back(s: Spot) -> Spot {
     s.to(Spot::default())
 }
 
 impl World {
-    /// Platz einer Figur und wie viele Meter ein Meter ihrer Animation ist
     fn spot_of(&self, id: u32) -> Option<(Spot, f32)> {
         let e = self.get(id)?;
         let c = e.char.as_ref()?;
         let at = Spot { pos: e.pos, yaw: c.yaw.to_radians() };
         Some((at, c.anim.rig.unit() * e.scale.x * c.root_scale))
     }
-    /// Zwei Figuren zusammen beginnen lassen. `None`: Sie stehen zu weit auseinander
     pub fn pair(&mut self, name: &str, a: u32, b: u32, how: PairHow) -> Result<Option<f32>> {
         let d = self.pairs.all.get(name).cloned().with_context(|| {
             format!("there is no pair '{name}' in pairs/. Available: {:?}", self.pairs.all.keys().collect::<Vec<_>>())
@@ -120,7 +105,6 @@ impl World {
             grab.push((from, g.to.as_ref().map_or(Ok(ca.len), |m| moment(m, &ca))?, false));
         }
         let rel = Spot { pos: d.at * ua / self.root_scale(a), yaw: d.yaw.to_radians() };
-        // Wo jede von selbst ankäme und wo sie ankommen soll
         let own = [sa.then(travel(Some(&ca), 0.0, meet, ua)), sb.then(travel(cb.as_ref(), 0.0, meets[1], ub))];
         let goal = goals(d.lead, own, rel);
         let far: f32 = own.iter().zip(&goal).map(|(o, g)| (g.pos - o.pos).with_y(0.0).length()).sum();
@@ -161,7 +145,6 @@ impl World {
         self.get(id).and_then(|e| e.char.as_ref()).map_or(1.0, |c| c.root_scale.max(0.01))
     }
 }
-/// Wo a und b beim Treffen stehen sollen. `own`: wo ihre Animationen sie allein hinbrächten
 fn goals(lead: Lead, own: [Spot; 2], rel: Spot) -> [Spot; 2] {
     let by_b = own[1].then(back(rel));
     let a = match lead {

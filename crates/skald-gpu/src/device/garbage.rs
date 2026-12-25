@@ -1,11 +1,9 @@
-//! Weggeworfenes: Freigegeben wird erst, wenn kein Bild auf der Karte es mehr braucht.
 use super::{Buffer, Gpu, Image, turns::Held};
 use ash::vk;
 use gpu_allocator::vulkan::Allocation;
 use parking_lot::Mutex;
 use std::sync::Arc;
 
-/// Hier landet alles, was wegfällt, egal auf welchem Thread
 pub(crate) type Bin = Arc<Mutex<Vec<Garbage>>>;
 
 pub(crate) enum Garbage {
@@ -16,11 +14,9 @@ pub(crate) enum Garbage {
 }
 
 impl Gpu {
-    /// Dasselbe wie fallenlassen, nur deutlicher
     pub fn destroy_buffer(&self, b: Buffer) {
         drop(b);
     }
-    /// Sofort freigeben: nur für Buffer, die kein Bild mehr benutzt
     pub(crate) fn free_buffer(&self, mut b: Buffer) {
         if let Some(a) = b.alloc.take() {
             self.collect(vec![Garbage::Buffer(b.raw, a)]);
@@ -33,7 +29,6 @@ impl Gpu {
         self.garbage.lock().push(Garbage::Pipeline(p));
     }
 
-    /// Alles Weggeworfene sofort freigeben. Nur zwischen zwei Bildern aufrufen.
     pub fn flush(&self) {
         self.wait_idle();
         let g = std::mem::take(&mut *self.garbage.lock());

@@ -1,4 +1,3 @@
-//! Ein Rad: Feder, Dämpfer, Anschläge, Stabilisator und die Kraft des Reifens.
 use super::Car;
 use crate::{
     G, belt,
@@ -8,7 +7,6 @@ use crate::{
 };
 use glam::{Mat3, Vec2, Vec3};
 
-/// Ein Rad mitten im Schritt
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Roll {
     pub touch: Option<Contact>,
@@ -16,16 +14,13 @@ pub(super) struct Roll {
     pub axis: Vec3,
     pub fwd: Vec3,
     pub side: Vec3,
-    /// Tempo der Nabe und der Aufstandsfläche gegen den Boden, längs und quer
     pub flow: Vec2,
     pub slip: Vec2,
     pub load: f32,
-    /// Längs und quer, N
     pub f: Vec2,
     pub most: f32,
     pub rho: f32,
     pub align: f32,
-    /// N je rad/s mehr am Rad, und wie viel davon in die Verformung geht
     pub grab: f32,
     pub store: f32,
     pub drag: f32,
@@ -33,9 +28,7 @@ pub(super) struct Roll {
 }
 
 impl Car {
-    /// Kraft der Feder samt Anschlägen auf den Wagen und ihre Steigung
     fn coil(&self, i: usize) -> (f32, f32) {
-        // Beim Lenken drückt der Nachlauf das innere Vorderrad nach unten und hebt das äußere
         let lift = |i: usize| {
             let turn = &self.desc.steering;
             let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
@@ -47,7 +40,6 @@ impl Car {
         let mut slope = if f > 0.0 { k } else { 0.0 };
         let deep = x - a.travel[0] * 0.72;
         if deep > 0.0 {
-            // Gummi: wird immer härter
             f += k * (2.0 * deep + 60.0 * deep * deep / a.travel[0].max(0.02));
             slope += k * (2.0 + 120.0 * deep / a.travel[0].max(0.02));
         }
@@ -60,7 +52,6 @@ impl Car {
         let bar = a.bar * 500.0;
         (f + bar * (x - other), slope + bar)
     }
-    /// Dämpfer: ab einem Knick bei schnellen Stößen weicher
     fn damper(&self, i: usize, rate: f32) -> (f32, f32) {
         const KNEE: f32 = 0.13;
         const FAST: f32 = 0.42;
@@ -69,7 +60,6 @@ impl Car {
         let f = c * (v.min(KNEE) + FAST * (v - KNEE).max(0.0)) * rate.signum();
         (f, if v < KNEE { c } else { c * FAST })
     }
-    /// Reifen auf dem Boden: Last, Schlupf und Kraft bei der jetzigen Drehzahl
     pub(super) fn touch(&mut self, i: usize, b: &Mat3, g: &dyn Ground, all: &Surfaces, h: f32) -> Roll {
         let w = self.s.wheels[i];
         let a = i / 2;
@@ -88,7 +78,6 @@ impl Car {
             self.s.wheels[i].bend *= (-h * 30.0f32).exp();
             return r;
         };
-        // Geradeaus rollt das Hinterrad durch die Spur, die das Vorderrad schon vom Wasser befreit hat
         if i >= 2 && c.spot.wet > 1.0 && self.out.wheels[i - 2].touching && self.s.steer.abs() < 0.12 {
             c.spot.wet = 1.0 + (c.spot.wet - 1.0) * 0.55;
         }
@@ -98,7 +87,6 @@ impl Car {
         let vel = self.s.vel + self.s.spin.cross(c.at - self.s.pos.as_vec3()) + up * w.rate - c.spot.vel;
         let tyre = &self.tyres[a];
         let k = tyre.desc.spring * 1000.0;
-        // Gummi dämpft wenig
         let damp = 0.10 * (k * self.desc.axle(i).wheel_mass).sqrt();
         r.load = (k * c.depth - damp * vel.dot(n)).clamp(0.0, k * free * 0.5);
         r.radius = (free - c.depth.min(free * 0.4) * 0.45).max(0.02);
@@ -106,7 +94,6 @@ impl Car {
         let roll = w.spin * r.radius;
         let slide = Vec2::new(roll - r.flow.x, -r.flow.y);
         let v = (r.flow.x.abs().max(roll.abs()).powi(2) + r.flow.y * r.flow.y).sqrt();
-        // Verformung: folgt dem Schlupf über den Rollweg, im Stand ist sie eine Feder
         let mut bend = w.bend;
         for (u, s, l) in [(&mut bend.x, slide.x, tyre.relax.x), (&mut bend.y, slide.y, tyre.relax.y)] {
             let e = (v / l * h).max(1e-6);
@@ -119,7 +106,6 @@ impl Car {
         let patch = Patch { load: r.load, surface, wet: c.spot.wet, camber, speed: v, extra: heat };
         r.slip = bend / tyre.relax;
         let f = tyre.force(r.slip, &patch);
-        // Fast im Stand schwingt sonst das Auto auf seinen Reifen
         let slow = (-v * 0.8).exp();
         let soft = 0.9 * (f.stiff / tyre.relax.x * self.desc.mass * 0.25).sqrt() * slow;
         r.f = f.f + slide * soft;
@@ -131,20 +117,16 @@ impl Car {
         r.grab = f.stiff / tyre.relax.x * r.store + soft * r.radius;
         (r.most, r.rho, r.align, r.touch) = (f.most, f.rho, f.align, Some(c));
         let deep = (c.spot.wet - 1.0).clamp(0.0, 3.0) * 0.0009 * v;
-        // Eine Kette verteilt ihr Gewicht und sinkt kaum ein
         let sinks = if self.desc.belts.is_some() { 0.35 } else { 1.0 };
         r.drag = tyre.desc.roll * (1.0 + (v / 70.0).powi(2)) + surface.drag * sinks + deep + 0.045 * w.flat;
         self.s.wheels[i].bend = bend;
         r
     }
-    /// Das Rad bewegt sich gegen den Wagen. Zurück kommt, was Feder und Lenker auf den Wagen drücken, und die neue
-    /// Geschwindigkeit der Nabe nach oben
     pub(super) fn bounce(&self, i: usize, r: &Roll, push: Vec3, b: &Mat3, h: f32) -> (f32, f32) {
         let (d, w) = (&self.desc, &self.s.wheels[i]);
         let (a, up) = (d.axle(i), b.y_axis);
         let (coil, k) = self.coil(i);
         let (damp, c) = self.damper(i, w.rate);
-        // Lenker leiten einen Teil von Längs- und Querkraft unmittelbar weiter: Nick- und Wankzentrum
         let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
         let end = if i < 2 { -1.0 } else { 1.0 };
         let (fx, fy) = (-push.dot(b.z_axis), push.dot(b.x_axis));

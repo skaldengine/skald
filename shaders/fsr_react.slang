@@ -10,14 +10,12 @@
 #define KEPT T2[pc.src[4]]
 #define LUMA T2[pc.src[5]]
 
-/// Kachel und ihr Rand, einmal für alle gelesen: Durchscheinendes und Helligkeit
 groupshared float2 DOTS[RIM * RIM];
 float2 dot_at(int2 q) {
     int3 p = int3(clamp_px(q, int2(render())), 0);
     return float2(MASK.Load(p).x, LUMA.Load(p).x);
 }
 
-/// 1 = hier stand im letzten Bild etwas davor
 float uncovered(float2 uv, float2 mv, float d) {
     Four b = four(uv + steady(mv, d), render());
     float sum = 0, ws = 0;
@@ -32,14 +30,12 @@ float uncovered(float2 uv, float2 mv, float d) {
     }
     return ws > 0 ? saturate(1 - sum / ws) : 0;
 }
-/// Bewegt sich, was dort lag, anders als dieser Punkt?
 float diverging(float2 uv, float2 mv, float z) {
     int2 q = clamp_px(int2((uv + mv) * render()), int2(render()));
     float own = speed4k(mv), other = speed4k(MOTION.Load(int3(q, 0)).xy);
     if (own <= 0) return 0;
     return (1 - saturate(other / own)) * ratio(meters(DEPTH.Load(int3(q, 0)).x), meters(z), 0) * saturate(own / 10);
 }
-/// Dünne Linie: hebt sich von den Nachbarn ab und ist nirgends zwei Punkte breit
 float thin(int2 px, int2 own, bool pooled) {
     static const int2 O[9] = { int2(0, 0), int2(-1, -1), int2(0, -1), int2(1, -1), int2(-1, 0), int2(1, 0), int2(-1, 1),
         int2(0, 1), int2(1, 1) };
@@ -66,7 +62,6 @@ float thin(int2 px, int2 own, bool pooled) {
     return 1 - lo / hi;
 }
 
-/// Ausgaben: Masken (Mischstärke, aufgedeckt, neues Licht, Vertrauen), Vertrauen für das nächste Bild, neue Linien
 [shader("compute")] [numthreads(8, 8, 1)]
 void fsr_react(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 own: SV_GroupThreadID,
     uint index: SV_GroupIndex) {

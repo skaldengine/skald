@@ -1,4 +1,3 @@
-//! Prüft den Leser an kleinen, im Speicher gebauten Dateien, auch an kaputten.
 use super::*;
 use glam::Vec3;
 use serde_json::json;
@@ -50,13 +49,13 @@ fn nodes_inherit_and_survive_loops() {
     let d = doc(
         json!({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [1]}], "nodes": [
             {"name": "kind", "translation": [0, 1, 0], "children": [1]},
-            {"name": "wurzel", "scale": [2, 2, 2], "translation": [5, 0, 0], "children": [0]},
-            {"name": "fremd"}]}),
+            {"name": "root", "scale": [2, 2, 2], "translation": [5, 0, 0], "children": [0]},
+            {"name": "foreign"}]}),
         &[],
     )
     .unwrap();
     let n = d.nodes();
-    assert_eq!(n.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), ["wurzel", "kind"]);
+    assert_eq!(n.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), ["root", "kind"]);
     assert_eq!((n[1].parent, place(&n[1].global)), (Some(0), Vec3::new(5.0, 2.0, 0.0)));
 }
 #[test]

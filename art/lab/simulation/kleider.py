@@ -1,11 +1,7 @@
-"""Was die Leute über Rock und Kittel tragen: Gürtel, Tasche, Schurz, Umhang, Mantel, Bart. Jedes Stück liegt einen
-Finger breit über dem darunter, damit man die Kante sieht."""
-
 import numpy as np
 
 
 def band(f, mat, mitte, weit, breit):
-    """Schmaler Ring um den Leib, mit einer Kante oben und unten"""
     from figur import schlauch
 
     a, b = weit
@@ -21,7 +17,6 @@ def band(f, mat, mitte, weit, breit):
 
 
 def guertel(f, p, weit, tasche):
-    """Leder mit Schnalle, das Ende hängt herab. Wer eine Tasche trägt, hat sie rechts"""
     m = p.taille - [0, 0.022, 0]
     band(f, "leder", m, weit, 0.024)
     f.kasten("eisen", m + [0.02, 0, -weit[1] - 0.006], (0.022, 0.024, 0.006))
@@ -33,7 +28,6 @@ def guertel(f, p, weit, tasche):
 
 
 def schurz(f, p, dick):
-    """Lederschurz der Handwerker: Latz auf der Brust, unten fast bis zum Knie"""
     from figur import VORN, schlauch
 
     h, tief = p.huefte, abs(p.bein[0][1][2] - p.bein[1][1][2]) / 2
@@ -43,14 +37,12 @@ def schurz(f, p, dick):
     for teil, bogen, var in ((unten, VORN, 0.5), (oben, (58, 122), 0.55)):
         weit = dick([r for _, r in teil])
         schlauch(f, "leder", [q for q, _ in teil], weit, 7, zu=(False, False), bogen=bogen, var=var)
-    # Der Riemen um den Hals
     for s in (-1, 1):
         a, b = p.brust + [s * 0.085, 0, -0.135], p.hals + [s * 0.06, -0.01, -0.02]
         schlauch(f, "leder", [a, (a + b) / 2 + [s * 0.012, 0.012, -0.012], b], [(0.012, 0.005)] * 3, 4, var=0.4)
 
 
 def umhang(f, p, mat, dick):
-    """Schultertuch, vorn übereinandergelegt"""
     from figur import schlauch
 
     b, h = p.brust, p.hals
@@ -64,7 +56,6 @@ def umhang(f, p, mat, dick):
 
 
 def mantel(f, p, dick):
-    """Halber Mantel über dem Rücken, vorn offen. Das Material hat zwei Seiten"""
     from figur import schlauch
 
     h, b = p.huefte, p.brust
@@ -85,7 +76,6 @@ def bart(f, d):
 
 
 def dazu(f, p, kopf, stuecke, mat, dick):
-    """Alles, was in `stuecke` steht und nicht schon mit dem Kleid entstanden ist"""
     if "schurz" in stuecke:
         schurz(f, p, dick)
     if "umhang" in stuecke:

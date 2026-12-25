@@ -1,5 +1,3 @@
-"""Rauschen und Zellen, mit numba übersetzt"""
-
 import numba as nb
 import numpy as np
 
@@ -56,7 +54,6 @@ def _nz(P, f, o, g, s):
 
 
 def nz(P, f=1.0, o=3, g=0.5, s=0):
-    """Rauschen −1..1, f Wellen je Meter (Zahl oder drei), beliebige Form (…,3)"""
     P = np.asarray(P, F)
     q = P.reshape(-1, 3)
     return _nz(q, np.broadcast_to(np.asarray(f, np.float64), 3).copy(), o, g, s).reshape(P.shape[:-1])

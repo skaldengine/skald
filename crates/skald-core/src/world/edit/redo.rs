@@ -1,12 +1,9 @@
-//! Ein einzelnes Ding nach geänderter Beschreibung, ohne dass es neu entsteht: Wer es kennt, kennt es weiter.
 use super::super::{Body, World, spawn::check_plane};
 use crate::scene::{ColliderDesc, EntityDesc};
 use anyhow::{Context, Result};
 use std::sync::Arc;
 
 impl World {
-    /// Lässt sich dieses Ding so ändern? Ein anderes Modell, eine andere Figur, andere Bauteile, Seile und Autos
-    /// entstehen neu
     pub fn can_redo(&self, id: u32, d: &EntityDesc) -> bool {
         let Some(e) = self.get(id) else { return false };
         let same = match (&e.char, &d.character) {
@@ -17,7 +14,6 @@ impl World {
         let same = same && e.parts.as_deref().map_or(d.parts.is_empty(), |p| *p == d.parts);
         same && e.rope.is_none() && d.rope.is_none() && self.car(id).is_none() && d.car.is_none()
     }
-    /// Ein Ding an Ort und Stelle nach neuer Beschreibung
     pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         self.check_paint(d)?;
         self.check_light(d)?;

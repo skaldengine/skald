@@ -36,7 +36,6 @@ fn a_condition_fits_on_one_line() {
     let Op::Test { code, .. } = &t.ops[1] else { panic!("{:?}", t.ops[1]) };
     assert_eq!(code, "quest(\"a\") == \"x\"");
     assert!(t.ops.iter().any(|o| matches!(o, Op::Run { code, .. } if code == "c = 1")));
-    // Groß und klein geschrieben ist derselbe Sprecher
     let big = Talk::parse("x", "== start\nMARA: Hi.", &["Mara".to_string()]).unwrap();
     assert!(matches!(&big.ops[1], Op::Line(l) if l.who == "Mara"));
 }
@@ -64,13 +63,10 @@ fn a_conversation_becomes_steps() {
     let say = list[0].say.as_ref().unwrap();
     assert_eq!((&say.who[..], &say.text[..]), ("hero", "Here. It held."));
     assert_eq!(list[0].cond.as_deref(), Some("has(\"rope\")"));
-    // Die Antwort ohne Folge geht hinter der Auswahl weiter
     assert!(matches!(t.ops[list[2].to - 1], Op::Jump { to } if to == after));
     assert!(matches!(t.ops[after - 1], Op::Vary { .. }));
-    // Ein Doppelpunkt mitten im Satz bleibt Text
     assert!(t.texts().iter().any(|x| x.2 == "Good knot: the old one."));
     assert_eq!(t.away(), [("other", "start")]);
-    // Kein Sprung zeigt ins Leere
     for o in &t.ops {
         if let Op::Jump { to } | Op::Test { to, .. } = o {
             assert!(*to > 0 && *to <= t.ops.len());

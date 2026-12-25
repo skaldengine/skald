@@ -1,4 +1,3 @@
-//! Für Figuren aus Teilen: jede oberste Ebene oder Gruppe des ersten Bildes als eigenes Stück.
 use super::{
     Ase,
     file::read,
@@ -10,7 +9,6 @@ use std::ops::Range;
 
 pub fn pieces(b: &[u8]) -> Result<Painted> {
     let mut f = read(b)?;
-    // Seine Ebenen, sein Name, und ob es in Aseprite gerade nicht zu sehen ist
     let mut all: Vec<(Range<usize>, String, bool)> = vec![];
     for (i, l) in f.layers.iter_mut().enumerate() {
         if l.level > 0 {

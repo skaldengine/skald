@@ -1,17 +1,12 @@
-//! Die binäre Form (`.usdc`): sechs Tabellen, die aufeinander zeigen. Texte, Felder, Gruppen von Feldern, Pfade, und
-//! welche Gruppe zu welchem Pfad gehört. Kleine Werte stecken im Verweis selbst, große irgendwo in der Datei.
 use super::{DEEP, Layer, MOST, Prim, Prop, Ref, Spec, squeeze::numbers, squeeze::unpack};
 use anyhow::{Context, Result, ensure};
 use std::{collections::HashMap, rc::Rc};
 
 mod value;
 
-/// Ende einer Gruppe
 const END: i64 = -1;
-/// Pfade einer Datei, Dinge und Eigenschaften zusammen
 const PATHS: usize = 20 * MOST;
 
-/// Stelle in der Datei, an der gerade gelesen wird
 #[derive(Clone, Copy)]
 struct In<'a> {
     b: &'a [u8],
@@ -30,7 +25,6 @@ impl<'a> In<'a> {
     fn eight(&mut self) -> Result<u64> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into()?))
     }
-    /// Eine Anzahl. Mehr als `most` gibt es nicht
     fn count(&mut self, most: usize) -> Result<usize> {
         let n = self.eight()?;
         ensure!(n <= most as u64, "a list in the file claims to have {n} entries, more than {most} are not possible");
@@ -43,7 +37,6 @@ impl<'a> In<'a> {
     fn numbers(&mut self, n: usize) -> Result<Vec<i64>> {
         numbers(self.packed()?, n, 4)
     }
-    /// Weiter an einer Stelle, die von hier aus gezählt ist
     fn jump(self) -> Result<Self> {
         let mut i = self;
         let way = i.eight()? as i64;
@@ -56,7 +49,6 @@ enum Kind {
     Root,
     Prim,
     Prop,
-    /// `{farbe=rot}`
     Variant,
 }
 #[derive(Clone, Copy)]
@@ -68,15 +60,12 @@ struct Way {
 }
 struct Crate<'a> {
     b: &'a [u8],
-    /// Fassung, die zweite Zahl. Die erste ist immer 0
     age: u8,
     tokens: Vec<&'a str>,
     strings: Vec<u32>,
-    /// Name und Verweis auf den Wert
     fields: Vec<(usize, u64)>,
     groups: Vec<i64>,
     ways: Vec<Option<Way>>,
-    /// Pfade so, dass Eltern vor Kindern stehen
     order: Vec<usize>,
 }
 
@@ -136,8 +125,6 @@ impl Crate<'_> {
                 let slot = self.ways.get_mut(at).filter(|s| s.is_none()).context(broken)?;
                 *slot = Some(Way { up: up.unwrap_or(at), token: token.unsigned_abs() as usize, kind, deep });
                 self.order.push(at);
-                // Über 0: So weit weg steht das nächste Geschwister, dazwischen die Kinder. −1: nur Kinder. 0: nur
-                // ein Geschwister gleich danach. −2: nichts davon
                 if jump > 0 {
                     todo.push((k.saturating_add(jump as usize), up));
                 }
@@ -157,7 +144,6 @@ impl Crate<'_> {
     fn string(&self, k: usize) -> &str {
         self.strings.get(k).map_or("", |k| self.token(*k as usize))
     }
-    /// Ganzer Pfad als Text
     fn path(&self, mut k: usize) -> String {
         let mut parts = vec![];
         while let Some(w) = self.ways.get(k).copied().flatten().filter(|w| w.kind != Kind::Root) {
@@ -171,7 +157,6 @@ impl Crate<'_> {
         }
         if parts.is_empty() { "/".into() } else { parts.into_iter().rev().collect() }
     }
-    /// Felder eines Eintrags: Name und Verweis auf den Wert
     fn group(&self, at: i64) -> Vec<(&str, u64)> {
         let own = usize::try_from(at).ok().and_then(|a| self.groups.get(a..)).unwrap_or_default();
         let own = own.iter().take_while(|g| **g != END);
@@ -183,7 +168,6 @@ impl Crate<'_> {
         let (paths, groups) = (i.numbers(n)?, i.numbers(n)?);
         let group: HashMap<usize, i64> = paths.iter().map(|p| *p as usize).zip(groups).collect();
         let mut l = Layer::default();
-        // Kinder vor ihren Eltern, dann ist jedes fertig, wenn es hineinkommt
         let mut open: HashMap<usize, Prim> = HashMap::new();
         for at in self.order.iter().rev() {
             let Some(w) = self.ways[*at] else { continue };
@@ -217,7 +201,6 @@ impl Crate<'_> {
                 }
                 _ => {
                     p.name = name.into();
-                    // Ein Pfad ohne Eintrag ist nur das Ziel eines Verweises
                     if g.is_some() {
                         open.entry(w.up).or_default().children.push(p);
                     }
@@ -226,7 +209,6 @@ impl Crate<'_> {
         }
         Ok(l)
     }
-    /// Was für die ganze Datei gilt
     fn head(&self, l: &mut Layer, g: i64) -> Result<()> {
         for (n, r) in self.group(g) {
             match n {
@@ -279,7 +261,6 @@ impl Crate<'_> {
         }
         Ok(p)
     }
-    /// Stelle hinter einem Verweis
     fn at(&self, rep: u64) -> In<'_> {
         In { b: self.b, at: (rep & ((1 << 48) - 1)) as usize }
     }

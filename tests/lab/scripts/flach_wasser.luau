@@ -1,7 +1,7 @@
 -- 2D: Kisten schwimmen im Wasser, Funken steigen aus der Lava, was hineinfällt, spritzt.
 on("splash", function(e)
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = e.pos,
         count = math.floor(6 + e.speed * 3),
         area = v3(0.4, 0, 0),
@@ -17,7 +17,7 @@ end)
 
 function start()
     fx:emitter({
-        kind = "funke",
+        kind = "sparks",
         pos = v2(30, 3.7),
         area = v3(2.6, 0, 0),
         rate = 9,

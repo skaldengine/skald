@@ -1,4 +1,3 @@
-//! Netze des Geländes: begehbarer Boden und ferne Berge.
 use super::mesh::{grid, vert};
 use crate::terrain::{height, slope, way};
 use glam::Vec3;
@@ -11,7 +10,6 @@ use std::f32::consts::TAU;
 
 pub fn terrain() -> RawMesh {
     let mut m = RawMesh::default();
-    // Innen alle 20 cm eine Ecke, am Rand alle 1,5 m
     let warp = |t: f32| {
         let s = t * 2.0 - 1.0;
         120.0 * s * (0.28 + 0.72 * s * s)
@@ -36,7 +34,6 @@ pub fn mountains() -> RawMesh {
             * st(150.0, 70.0, y + 25.0 * fbm(x * 0.01, z * 0.01, 3, 22));
         vert(Vec3::new(x, y, z), n, [1.0, 0.0, 0.5, green])
     });
-    // Ansicht von oben: linksherum in x/z läuft hier andersherum
     if m.vertices.iter().map(|v| unpack_normal(v.normal).y).sum::<f32>() > 0.0 {
         let t = [m.indices[0], m.indices[1], m.indices[2]].map(|i| Vec3::from(m.vertices[i as usize].pos));
         if (t[1] - t[0]).cross(t[2] - t[0]).y < 0.0 {

@@ -1,7 +1,5 @@
-//! Womit eine neue Quelle von Teilchen anfängt.
 use crate::theme::icons;
 
-/// Name, Zeichen und Text einer neuen Quelle. Zahlen, mit denen sie sofort nach etwas aussieht
 pub const PRESETS: &[(&str, &str, &str)] = &[
     (
         "Smoke",

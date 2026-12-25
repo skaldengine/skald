@@ -1,4 +1,3 @@
-//! `[kind.<name>]` und `[look.<name>]`.
 use crate::rule::Formula;
 use serde::{Deserialize, Deserializer, de::Error};
 use std::collections::BTreeMap;
@@ -33,12 +32,10 @@ impl Default for KindDesc {
         }
     }
 }
-/// Ein eigenes Feld: erster Wert, Bezug oder Auswahl
 #[derive(Clone, Debug, PartialEq)]
 pub enum FieldDesc {
     Number(Formula),
     Ref(String),
-    /// Der erste gilt am Anfang
     Choice(Vec<String>),
 }
 impl<'de> Deserialize<'de> for FieldDesc {
@@ -57,11 +54,9 @@ impl<'de> Deserialize<'de> for FieldDesc {
         }
     }
 }
-/// Wie etwas aussieht. `#` in einem Namen steht für die Nummern gebackener Posen
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LookDesc {
-    /// Unbewegt
     pub model: String,
     pub walk: String,
     pub stride: f32,
@@ -69,13 +64,9 @@ pub struct LookDesc {
     pub idle_time: f32,
     pub load: String,
     pub tints: Vec<[f32; 3]>,
-    /// Kleider zum Wechseln: Material des Modells → anderes Material. Jeder trägt eins davon, immer dasselbe
     pub paints: Vec<BTreeMap<String, String>>,
     pub size: Option<[f32; 2]>,
-    /// Weiter weg nicht gezeichnet, 0 = immer
     pub far: f32,
-    /// Höher als der Boden, für Vögel und Fische
     pub height: f32,
-    /// Drehung des Modells in Grad
     pub turn: f32,
 }

@@ -1,4 +1,3 @@
-//! Reifen, Benzin und Boxenstopps eines Autos.
 use super::{
     super::{
         R,
@@ -11,7 +10,6 @@ use crate::world::World;
 use mlua::{Lua, Table, UserDataFields, UserDataMethods, Value};
 use skald_drive::pilot::Stop;
 
-/// 0 bis `most`, auch wenn aus dem Skript keine Zahl kommt
 fn amount(x: f32, most: f32) -> f32 {
     if x.is_nan() { 0.0 } else { x.clamp(0.0, most) }
 }
@@ -26,13 +24,11 @@ pub(super) fn fields<F: UserDataFields<CarRef>>(f: &mut F) {
         |v, x: Option<f32>| v.car.cap = x.map_or(f32::MAX, |x| x.max(1.0)),
     );
     info(f, "rider", |v| V3(v.car.rider()));
-    // Tempo der Ketten links und rechts, nil bei Rädern
     info(f, "belts", |v| {
         let r = v.make.desc.front.radius;
         v.make.desc.belts.as_ref().map(|_| [0, 1].map(|i| v.car.s.wheels[i].spin * r).to_vec())
     });
     info(f, "tyres", |v| v.tyres.to_vec());
-    // Die, mit denen das Auto gebaut wird
     info(f, "make_tyres", |v| vec![v.make.desc.front.tyre.clone(), v.make.desc.rear.tyre.clone()]);
     f.add_field_method_get("in_pit", |lua, t| {
         attempt(lua, |w| {
@@ -41,7 +37,6 @@ pub(super) fn fields<F: UserDataFields<CarRef>>(f: &mut F) {
             Ok(g.road().zip(v.place).is_some_and(|(r, p)| r.in_pit(p)))
         })
     });
-    // Was der Fahrer an der Box gerade tut
     info(f, "stopping", |v| {
         let s = v.driver.as_ref()?.pilot.stop?;
         Some(if s.go {
@@ -61,7 +56,6 @@ pub(super) fn methods<M: UserDataMethods<CarRef>>(m: &mut M) {
         }
         change(lua, t, |v| v.car.puncture(wheel - 1, seconds.unwrap_or(1.0)))
     });
-    // Fahrer an den Stand `k` schicken, 1 = der erste
     m.add_method("pit", |lua, t, k: u32| {
         attempt(lua, |w: &mut World| {
             if !w.garage.as_ref().and_then(|g| g.road()).is_some_and(|r| r.desc.pit.is_some()) {
@@ -82,7 +76,6 @@ pub(super) fn methods<M: UserDataMethods<CarRef>>(m: &mut M) {
         })
     });
 }
-/// Neue Reifen: ein Name für alle vier, `{ front = …, rear = … }`, oder nichts für dieselben noch einmal
 fn fit(lua: &Lua, t: &CarRef, x: Value) -> R<()> {
     let now = see(lua, t, |v| v.tyres.clone())?;
     let names: [Option<String>; 2] = match x {

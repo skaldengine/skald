@@ -1,4 +1,3 @@
-//! Straßen und Böden.
 use crate::{
     Look,
     grid::{bond, hexagons},
@@ -12,7 +11,6 @@ fn road(t: Tile, p: Vec2, l: &Look, tone: Vec3) -> Texel {
     let (a, b, id) = t.cells(p, 190, 51);
     let (c, d, id2) = t.cells(p, 90, 52);
     let (big, fine) = (t.fbm(p, [3; 2], 6, 0.6, 53), t.fbm(p, [200; 2], 2, 0.6, 54));
-    // Steine liegen im Bitumen, der Verkehr schleift ihre Köpfe blank
     let small = st(0.06, 0.30, b - a) * st(0.25, 0.45, id);
     let large = st(0.05, 0.25, d - c) * st(0.55, 0.62, id2);
     let on = small.max(large);
@@ -33,10 +31,8 @@ pub fn asphalt_cracked(l: &Look) -> Surface {
         let q = t.warp(t.warp(p, 4, 0.05, 1), 26, 0.008, 2);
         let (a, b, _) = t.cells(q, 9, 3);
         let (c, d, _) = t.cells(q, 25, 4);
-        // Netzrisse nur dort, wo der Grund nachgibt
         let weak = st(0.12 - 0.3 * l.wear, 0.32, t.fbm(p, [3; 2], 4, 0.55, 5));
         let crack = st(0.030, 0.008, b - a).max(st(0.045, 0.012, d - c) * weak) * st(0.0, 0.3, l.wear + 0.1 * weak);
-        // Ein geflickter Streifen aus frischem Bitumen
         let patch = st(0.012, 0.008, (t.fbm(t.warp(p, 5, 0.03, 6), [2; 2], 2, 0.4, 7) - 0.02).abs()) * weak;
         let c = mix(r.col * (1.0 - 0.25 * weak), V(0.013, 0.013, 0.014), (crack * 0.9).max(patch * 0.85));
         Texel::new(c, r.h * 0.4 + 0.45 - 0.75 * crack + 0.10 * patch - 0.12 * weak, r.rough - 0.35 * patch)
@@ -63,7 +59,6 @@ pub fn cobbles(l: &Look) -> Surface {
         let b = bond(t.warp(p, 6, 0.018, 1), [15, 18], 0.5, 1.8);
         let q = (b.at - 0.5) * 2.0;
         let (fine, big) = (t.fbm(p, [60; 2], 4, 0.6, 2), t.fbm(p, [4; 2], 4, 0.6, 3));
-        // Kissen mit runden Ecken
         let r = (q.x.abs().powf(3.4) + q.y.abs().powf(3.4)).powf(1.0 / 3.4) + 0.05 * fine + 0.10 * (b.rnd(1) - 0.5);
         let top = (1.0 - (r / 0.93).min(1.0).powi(4)).max(0.0).sqrt();
         let on = st(0.0, 0.30, top);

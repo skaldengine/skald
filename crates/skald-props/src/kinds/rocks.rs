@@ -1,4 +1,3 @@
-//! Felsen in jeder Größe: ein Findling, eine Gruppe, eine Klippe.
 use crate::kit::{Kit, Solid};
 use glam::{Quat, Vec3};
 use skald_asset::{Vertex, make::st};
@@ -7,7 +6,6 @@ use std::f32::consts::TAU;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Findling, der die bestellten Maße genau füllt. `sunk`: so viel seiner Höhe steckt im Boden
 fn boulder(k: &mut Kit, at: Vec3, size: Vec3, n: usize, sunk: f32) {
     let seed = k.seed().wrapping_mul(31).wrapping_add((k.r() * 1000.0) as u32);
     let mut m = stones::rock(seed, size * 0.5, n);
@@ -18,7 +16,6 @@ fn boulder(k: &mut Kit, at: Vec3, size: Vec3, n: usize, sunk: f32) {
     for v in &mut m.vertices {
         let q = (Vec3::from(v.pos) - lo) / (hi - lo) - V(0.5, 0.0, 0.5);
         let q = at + turn * (V(q.x, q.y * (1.0 + sunk) - sunk, q.z) * size);
-        // Moos gehört zum Alter, der Fuß liegt im Schatten
         v.color[3] = (v.color[3] as f32 * (0.15 + 0.85 * k.wear)) as u8;
         v.color[0] = (v.color[0] as f32 * (1.0 - 0.25 * st(0.25, 0.0, q.y))) as u8;
         v.pos = q.into();
@@ -32,7 +29,6 @@ pub fn rock(k: &mut Kit) {
     boulder(k, Vec3::ZERO, size, n, 0.16);
     k.solid(Solid::Mesh);
 }
-/// Mehrere Felsen, die aneinander lehnen
 pub fn rocks(k: &mut Kit) {
     let s = k.size;
     boulder(k, V(-s.x * 0.16, 0.0, 0.0), V(s.x * 0.62, s.y, s.z * 0.78), 48, 0.2);
@@ -45,7 +41,6 @@ pub fn rocks(k: &mut Kit) {
     }
     k.solid(Solid::Mesh);
 }
-/// Felswand aus gestapelten Klippen, die Rückseite darf im Hang stecken
 pub fn cliff(k: &mut Kit) {
     let s = k.size;
     let n = (s.x / s.y * 2.2).ceil().clamp(2.0, 9.0) as usize;

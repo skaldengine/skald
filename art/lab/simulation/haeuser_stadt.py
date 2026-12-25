@@ -1,5 +1,3 @@
-"""Häuser mit Aufgabe in der Stadt: Bäcker, Brauer, Weber, Markt, Wirt, Schule, Heiler, Wache, Kirche."""
-
 import numpy as np
 from bauteile import fass, korn, schild, zaun
 from fachwerk import dach, haus, schornstein, wand
@@ -41,7 +39,6 @@ def weber(seed):
 
 
 def markt(seed):
-    """Marktplatz 20 × 16: Buden mit gestreiften Dächern"""
     f = Form(seed)
     r = np.random.default_rng(seed)
     farben = ["tuch_rot", "tuch_blau", "tuch_gold", "tuch_rot", "tuch_gruen", "tuch_blau"]
@@ -89,7 +86,6 @@ def brunnen(seed):
 
 
 def wirtshaus(seed):
-    """Gasthaus 14 × 12 mit Tischen davor"""
     f = Form(seed)
     alt = f.stelle(0, 0, 1.4)
     haus(
@@ -136,7 +132,6 @@ def heiler(seed):
 
 
 def wache(seed):
-    """Wachturm 9 × 9"""
     f = Form(seed)
     f.kasten("mauer", (0, 4.6, 0), (2.9, 5.6, 2.9), ohne="yY")
     f.kasten("mauer", (0, 10.0, 0), (3.2, 0.2, 3.2))
@@ -158,7 +153,6 @@ def wache(seed):
 
 
 def kirche(seed):
-    """Kirche 18 × 32, Turm zur Straße"""
     f = Form(seed)
     f.kasten("mauer", (0, 3.4, 4.5), (6.2, 4.6, 10.5), ohne="yY")
     dach(f, -6.2, 6.2, -6, 15, 8.0, 52, "schiefer", (0.5, 0.3), "z", "mauer")
@@ -193,7 +187,6 @@ def kirche(seed):
 
 
 def bogenfenster(f, x, y, b, h, mat):
-    """Spitzbogen vor einer Wand, die nach −z schaut"""
     for m, k, o in (("stein", 1.25, 0.05), (mat, 1.0, 0.09)):
         w, q = b * k, h * (1 + (k - 1) * 0.4)
         e = [(x + w, y, -o), (x - w, y, -o), (x - w, y + q * 0.68, -o), (x - w * 0.62, y + q * 0.88, -o),

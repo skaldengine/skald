@@ -1,5 +1,3 @@
-//! Aufnahmen eines Tiers seiner Figur geben: jede wird ein Clip in `anims/`. Stehen und Gangarten bekommen dabei die
-//! Namen, unter denen die Engine sie sucht. Was schon da ist, bleibt, wie es ist.
 use anyhow::{Context, Result};
 use skald_asset::motion::Library;
 use std::{
@@ -9,7 +7,6 @@ use std::{
 };
 
 const GAITS: [&str; 5] = ["walk", "trot", "canter", "run", "gallop"];
-/// Damit ist es kein gleichmäßiges Geradeaus mehr, oder kein ruhiges Stehen
 const OTHER: [&str; 26] = [
     "left",
     "right",
@@ -39,7 +36,6 @@ const OTHER: [&str; 26] = [
     "l",
 ];
 
-/// `who`: die Figur, `library`: wo die Aufnahmen liegen, `old`: welche dort schon vorher waren
 pub fn write(dir: &Path, who: &str, library: &str, lib: &Library, old: &BTreeSet<String>) -> Result<()> {
     let (figure, file) = (dir.join("characters"), dir.join("anims"));
     let (figure, file) = (figure.join(format!("{who}.toml")), file.join(format!("{who}.toml")));
@@ -59,7 +55,6 @@ pub fn write(dir: &Path, who: &str, library: &str, lib: &Library, old: &BTreeSet
     let gap = if text.ends_with('\n') { "" } else { "\n" };
     skald_edit::write(&file, &format!("{text}{gap}{more}"))?;
     println!("  Clips      anims/{who}.toml: {}", names(&more).join(", "));
-    // Solange dort noch die Haltung vom ersten Import steht
     if let Some(s) = stand
         && old_figure.contains("\nidle = \"rest\"\n")
     {
@@ -71,10 +66,8 @@ pub fn write(dir: &Path, who: &str, library: &str, lib: &Library, old: &BTreeSet
 fn names(text: &str) -> Vec<&str> {
     text.lines().filter_map(|l| l.strip_prefix('[')?.strip_suffix(']')).collect()
 }
-/// Text der neuen Clips und der zum Stehen. `new`: Name und ob sie im Kreis läuft
 fn clips(library: &str, new: &[(&str, bool)], have: &toml::Table) -> (String, Option<String>) {
     let plain = |n: &str| !n.split('_').any(|w| OTHER.contains(&w));
-    // Der kürzeste Name meint das Gewöhnliche: „walk“ vor „walk_slow“
     let best = |word: &dyn Fn(&str) -> bool| {
         let all = new.iter().map(|n| n.0).filter(|n| plain(n) && n.split('_').any(word));
         all.min_by_key(|n| (n.len(), *n))
@@ -95,7 +88,6 @@ fn clips(library: &str, new: &[(&str, bool)], have: &toml::Table) -> (String, Op
             continue;
         }
         let round = if !round && (gait.is_some() || stand == Some(*n)) { "loop = true\n" } else { "" };
-        // Ein String nimmt immer
         let _ = write!(out, "\n[{name}]\nmotion = \"{library}/{n}\"\n{round}");
     }
     (out, stand.filter(|n| !have.contains_key(*n)).map(String::from))

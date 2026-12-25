@@ -1,10 +1,8 @@
-//! Zustände anlegen, umbenennen und löschen. Wer auf sie zeigt, wird mit geändert.
 use super::read::{Machine, at};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use skald_edit::{Project, ThingId};
 
-/// Jeder Weg mit diesem Ziel: Ding, Weg im Text, Nummer
 fn ways_to<'m>(m: &'m Machine, root: ThingId, to: &'m str) -> Vec<(ThingId, String, usize)> {
     let hit =
         |all: &[Value]| -> Vec<usize> { all.iter().enumerate().filter(|w| w.1["state"] == to).map(|w| w.0).collect() };
@@ -20,7 +18,6 @@ pub fn add(p: &mut Project, file: &str, m: &Machine, name: &str, motion: &str) -
     match m.states.last() {
         Some(s) => {
             let old = p.source(s.thing).context("the state does not exist any more")?;
-            // Die Leerzeile davor und dahinter bleibt
             p.set_source(s.thing, &format!("{}\n\n{new}\n", old.trim_end()))
         }
         None => p.insert(file, None, &new).map(|_| ()),
@@ -29,7 +26,6 @@ pub fn add(p: &mut Project, file: &str, m: &Machine, name: &str, motion: &str) -
 pub fn remove(p: &mut Project, file: &str, m: &Machine, name: &str) -> Result<()> {
     let root = p.root(file).context("the file is gone")?;
     let s = m.states.iter().find(|s| s.name == name).context("the state is gone")?;
-    // Von hinten, damit die Nummern davor gelten
     for (id, way, i) in ways_to(m, root, name).into_iter().rev().filter(|w| w.1 != s.at("to")) {
         p.unset(id, &format!("{way}.{i}"))?;
     }

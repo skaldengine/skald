@@ -1,4 +1,3 @@
-//! Waren, Rezepte, Karren, Handel, Feuer.
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -6,12 +5,9 @@ use std::collections::BTreeMap;
 #[serde(default, deny_unknown_fields)]
 pub struct GoodsDesc {
     pub price: f32,
-    /// Anteil je Tag, der in den Lagern verdirbt
     pub spoils: f32,
     pub color: [f32; 3],
-    /// Fließt durch Rohre statt auf Bändern zu liegen
     pub flows: bool,
-    /// Wie ein Stück auf dem Band aussieht
     pub model: String,
 }
 impl Default for GoodsDesc {
@@ -25,7 +21,6 @@ pub struct RecipeDesc {
     pub from: BTreeMap<String, f32>,
     pub makes: BTreeMap<String, f32>,
     pub hours: f32,
-    /// Genauer als `hours`, für Maschinen
     pub seconds: Option<f32>,
 }
 impl Default for RecipeDesc {
@@ -52,7 +47,6 @@ pub struct TradeDesc {
     pub at: String,
     pub buys: BTreeMap<String, f32>,
     pub sells: BTreeMap<String, f32>,
-    /// Einheiten je Ware und Tag
     pub most: f32,
 }
 impl Default for TradeDesc {

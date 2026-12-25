@@ -1,11 +1,9 @@
-//! Wo die Maus auf dem Griff ist, und was daneben steht.
 use super::{Drag, Handle};
 use crate::viewport::{Proj, gizmo::SIZE};
 use egui::Pos2;
 use glam::Vec3;
 
 impl Drag {
-    /// Stelle unter der Maus auf diesem Griff und ihr Maß: Meter, Winkel oder Verhältnis
     pub(super) fn measure(&self, p: &Proj, m: Pos2) -> Option<(Vec3, f32)> {
         let f = &self.frame;
         let (o, d) = p.ray(m);
@@ -23,7 +21,6 @@ impl Drag {
             Handle::Turn(i) => {
                 let n = f.axis(i);
                 if d.dot(n).abs() < 0.17 {
-                    // Fast von der Seite: Der Weg auf dem Bildschirm entlang des Kreises zählt
                     let (u, v) = f.arc(p, i);
                     let (a, b) = (p.at(f.at + u * f.size)?, p.at(f.at + u * f.size + v * f.size * 0.2)?);
                     return Some((f.at, (m - self.mouse).dot((b - a).normalized()) / SIZE));
@@ -39,7 +36,6 @@ impl Drag {
             Handle::Grow => (f.at, ((m - self.mouse).x - (m - self.mouse).y) / 140.0),
         })
     }
-    /// Maß neben der Maus
     pub fn text(&self) -> String {
         let c = &self.change;
         match self.handle {
@@ -57,7 +53,6 @@ impl Drag {
         }
     }
 }
-/// Stelle auf der Achse, die dem Sehstrahl am nächsten kommt
 fn along(o: Vec3, d: Vec3, at: Vec3, axis: Vec3) -> f32 {
     let (b, r) = (d.dot(axis), at - o);
     let k = 1.0 - b * b;

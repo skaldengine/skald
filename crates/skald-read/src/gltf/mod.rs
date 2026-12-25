@@ -1,5 +1,3 @@
-//! Kleiner Leser für glTF 2.0 (`.gltf` und `.glb`): JSON, Puffer, Zahlenfelder, Bilder und die Knoten der Szene.
-//! Was daraus im Spiel wird, entscheidet `skald import`.
 mod accessor;
 mod beside;
 mod build;
@@ -39,17 +37,12 @@ pub struct Doc {
     pub j: Value,
     buffers: Vec<Arc<Vec<u8>>>,
     dir: PathBuf,
-    /// Gewählte Szene, sonst gilt die Startszene
     scene: Option<usize>,
-    /// Bilder, die beim Übersetzen aus einem anderen Format entstanden: `{"made": 0}` in `images`
     pub(crate) made: Vec<Arc<RgbaImage>>,
-    /// Ordner anderer Dateien, die hier aufgenommen sind: `{"folder": 0}` in `images`
     folders: Vec<PathBuf>,
-    /// Was dabei verloren ging, ein Satz je Sache
     pub notes: BTreeSet<String>,
 }
 
-/// Nötige Erweiterungen, mit denen der Import etwas anfangen kann
 const KNOWN: [&str; 12] = [
     "KHR_mesh_quantization",
     "KHR_texture_transform",
@@ -76,7 +69,6 @@ pub fn floats<const N: usize>(v: &Value, or: [f32; N]) -> [f32; N] {
     o
 }
 pub fn float(v: &Value, or: f32) -> f32 {
-    // 1e39 ist eine gültige Zahl in der Datei, aber keine für die Grafikkarte
     v.as_f64().map(|x| x as f32).filter(|x| x.is_finite()).unwrap_or(or)
 }
 
@@ -111,7 +103,6 @@ impl Doc {
             let v = match x["uri"].as_str() {
                 Some(u) => d.uri(dir, u)?,
                 None if i == 0 && bin.is_some() => bin.take().unwrap_or_default().to_vec(),
-                // Ein leerer Puffer steht für das, was es nur gepackt gibt
                 None if squeeze::hollow(x) => {
                     d.buffers.push(Arc::default());
                     continue;
@@ -119,7 +110,6 @@ impl Doc {
                 None => bail!("buffer {i} has no data"),
             };
             ensure!(v.len() >= index(&x["byteLength"]).unwrap_or(0), "buffer {i} is too short");
-            // Tausend Einträge dürfen dieselbe große Datei nennen
             all += v.len();
             ensure!(all <= crate::LARGEST as usize, "its data has more than 4 GB. Split the file");
             d.buffers.push(v.into());
@@ -132,16 +122,13 @@ impl Doc {
     fn new(j: Value, dir: &Path) -> Self {
         Self { j, buffers: vec![], dir: dir.into(), scene: None, made: vec![], folders: vec![], notes: BTreeSet::new() }
     }
-    /// Namen aller Szenen. Namenlose heißen nach ihrer Nummer
     pub fn scenes(&self) -> Vec<String> {
         let name = |(i, s): (usize, &Value)| s["name"].as_str().map_or(format!("scene_{i}"), String::from);
         self.list("scenes").iter().enumerate().map(name).collect()
     }
-    /// Welche Szene gilt
     pub fn scene(&self) -> usize {
         self.scene.or(index(&self.j["scene"])).unwrap_or(0)
     }
-    /// Eine andere als die Startszene nehmen
     pub fn choose(&mut self, name: &str) -> Result<()> {
         let all = self.scenes();
         let i = all.iter().position(|n| n == name);
@@ -154,7 +141,6 @@ impl Doc {
     fn at(&self, k: &str, i: usize) -> Result<&Value> {
         self.list(k).get(i).with_context(|| format!("{k}[{i}] does not exist"))
     }
-    /// Eingebettete Daten oder eine Datei neben dem Modell
     fn uri(&self, dir: &Path, u: &str) -> Result<Vec<u8>> {
         if let Some(d) = u.strip_prefix("data:") {
             return base64(d.split_once(";base64,").context("embedded data is not base64")?.1);

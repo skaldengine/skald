@@ -1,12 +1,3 @@
-"""Die Laborszene `stoffe_lager`: Mustertafeln für die Oberflächen ohne Download.
-python art/lab/stoffe/lager.py schreibt nach tests/lab/models/ (unversioniert), Boden und Halle: lack.py
-Texturen, ebenso unversioniert, in der Bash:
-for k in clinker sandstone tiles_metro roof_plain shakes adobe basalt silver_tarnished brocade flagstones pebbles \\
-  forest_floor lawn terracotta tiles_pattern floorboards magma brick; do
-  skald --game lab material new stoffe_$k --like $k; done
-for k in concrete_stained clapboard wood_painted metal_worn enamel plaster_cracked rust_flaking; do
-  skald --game lab material new stoffe_$k --like $k --wear 0.6; done"""
-
 import os
 import sys
 

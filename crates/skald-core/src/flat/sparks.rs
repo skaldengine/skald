@@ -1,19 +1,13 @@
-//! Teilchen in 2D. Dieselben Effekte wie in 3D, aber wo ein Teilchen gerade ist, folgt aus seinem Stoß, seiner Nummer
-//! und der Zeit, siehe shaders/flat_spark.slang. Hier entsteht nur die Liste der Stöße. Vom Festen kennen sie den Boden
-//! unter ihrem Ursprung, Wasser und Wände nicht, und aus ihnen entstehen keine weiteren.
 use super::view::Easel;
 use crate::world::World;
 use glam::{Vec2, Vec3};
 use skald_render::{Brush, LOOK_ARC, SparkBurst, SparkKind, SparkView};
 use std::collections::HashMap;
 
-/// Mehr zeigt ein Bild nicht
 const MOST: u32 = 60_000;
-/// So tief darunter wird nach Boden gesucht, in Metern
 const DEEP: f32 = 12.0;
 
 impl World {
-    /// Weiche Scheiben, im Pixelstil Punkte, über allem auf der Ebene des Spiels
     pub(super) fn sparks(&self, e: &mut Easel) -> SparkView {
         let layer = e.plane.desc.layer("").unwrap_or(0);
         let mut v = SparkView { layer: layer as u32, ..Default::default() };

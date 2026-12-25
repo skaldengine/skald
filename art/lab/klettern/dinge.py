@@ -1,5 +1,3 @@
-"""Seile, Leiter, Balken, Mauer und Haken. python art/lab/klettern/dinge.py"""
-
 import os, sys
 
 import numpy as np
@@ -24,14 +22,12 @@ def farbe(P, N, f, var=2.0, maske=None, weit=(0.02, 0.07, 0.25)):
 
 
 def seil(name, lang, r, glied, dreh):
-    """Gedrehtes Seil aus drei Litzen, hängt von 0 nach unten, eine Kette von Knochen je `glied` Meter"""
     ring, schritt = 15, 0.016
     n = int(round(lang / schritt)) + 1
     y = np.linspace(0, lang, n)
     a = np.arange(ring + 1) / ring * 2 * np.pi
     A, Y = np.meshgrid(a, y)
     w = 3 * (A - Y * 2 * np.pi / dreh)
-    # Drei runde Litzen, unten ein Knoten und ein offenes Ende
     R = r * (0.80 + 0.26 * np.abs(np.cos(w / 2)) ** 0.7)
     knoten = np.exp(-(((Y - lang + 0.16) / 0.035) ** 4))
     R = R * (1 + 1.5 * knoten) + 0.3 * r * st(lang - 0.09, lang, Y) * (0.5 + 0.5 * np.sin(A * 5))
@@ -63,7 +59,6 @@ def seil(name, lang, r, glied, dreh):
 
 
 def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30, ziel=M + "klettern_leiter"):
-    """Zwei gewachsene Stangen, Sprossen darin verkeilt und mit Schnur umwickelt. Rücken an der Wand (z +)"""
     n = int((hoch - 0.25 - erste) / schritt) + 1
     ys = [erste + schritt * i for i in range(n)]
     b = breit / 2 + 0.035
@@ -103,8 +98,6 @@ def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30, ziel=M + "klettern_le
 
 
 def balken(lang=8.4, r=0.17):
-    """Umgestürzter, entrindeter Stamm entlang x, Oberkante auf y = 0"""
-
     def f(p):
         t = p[:, 0] / lang + 0.5
         rad = r * (1.12 - 0.22 * t)
@@ -114,7 +107,6 @@ def balken(lang=8.4, r=0.17):
         d = np.hypot(y, z) - rad
         q = np.stack([p[:, 0] * 0.6, np.cos(a) * 1.4, np.sin(a) * 1.4], 1)
         d = d + 0.010 * noise(q, (1.2, 5, 5), 3, 0.5, 3) + 0.006 * np.abs(noise(q, (0.8, 14, 14), 2, 0.5, 4))
-        # Aststummel und oben etwas abgetreten
         for x, w in ((-2.6, 1.9), (-0.7, -2.0), (1.5, 2.4), (3.0, -1.5)):
             c = np.array([x, -r, 0], F)
             v = np.array([0.35, np.cos(w), np.sin(w)], F)
@@ -128,7 +120,6 @@ def balken(lang=8.4, r=0.17):
 
 
 def mauer(breit=5.2, hoch=0.90, dick=0.46):
-    """Rest einer Mauer aus behauenen Steinen, die Deckplatten liegen genau auf `hoch`"""
     R = np.random.RandomState(5)
     steine = []
     y = -0.35
@@ -169,7 +160,6 @@ def mauer(breit=5.2, hoch=0.90, dick=0.46):
 
 
 def haken():
-    """Geschmiedeter Ring an einem Bolzen, der Ring liegt am Ursprung"""
     from sdf import rot
 
     def f(p):

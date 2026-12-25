@@ -1,4 +1,3 @@
-//! `variants`: mehrere Werte für einen Schlüssel ausprobieren und nebeneinander zeigen.
 use super::{
     Command,
     args::{Args, Kind::*, may, must},
@@ -41,7 +40,6 @@ fn variants(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         }
         pics.push(labelled(s, &eye, &format!("{key} = {v}"))?);
     }
-    // Der alte Wert kommt auch nach einem Fehler zurück
     set(d, s, key, Some(old.clone()))?;
     s.e.game.replay.evals = evals;
     if let Some(e) = fail {
@@ -53,7 +51,6 @@ fn variants(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     Img::sheet(&pics.iter().map(|i| i.half(2)).collect::<Vec<_>>(), cols).save(&p)?;
     Ok(json!({"images": [p], "key": key, "restored": old}))
 }
-/// Bild nur mit der Beschriftung, die Oberfläche des Spiels bleibt unberührt
 fn labelled(s: &mut Session, eye: &Eye, text: &str) -> Result<Img> {
     let keep = std::mem::take(&mut s.e.game.world.borrow_mut().ui.items);
     s.e.label(text);

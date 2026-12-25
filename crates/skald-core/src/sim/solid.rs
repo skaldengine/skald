@@ -1,5 +1,3 @@
-//! Häuser und Brücken als feste Körper, damit Figuren, das Netz der Wege und Blicke sie kennen. Leute und Karren der
-//! Simulation gehen auf ihren Straßen und brauchen das nicht: Ohne Figuren in der Szene gibt es deshalb keine Körper.
 use super::{Living, bridge::Bridges, code};
 use crate::{
     phys::NOBODY,
@@ -16,26 +14,19 @@ use skald_sim::{
 };
 use std::collections::BTreeMap;
 
-/// Nummern der Körper: hinter denen aller Dinge, vor denen der Pflanzen
 const COUNT: u32 = 0x2000_0000;
-/// Was niedriger ist, ist ein Beet und kein Haus
 const LOW: f32 = 0.4;
-/// So tief steckt ein Haus im Boden, damit am Hang niemand darunter durchsieht
 const DEEP: f32 = 1.5;
-/// Dicke einer Fahrbahn
 const DECK: f32 = 0.4;
 
 #[derive(Default)]
 pub(super) struct Solids {
-    /// Haus und sein Körper
     houses: BTreeMap<u32, u32>,
     decks: Vec<u32>,
-    /// Straßen und Häuser, für die das gilt
     seen: Option<(u32, u32)>,
     next: u32,
 }
 impl Solids {
-    /// Nach jeder Änderung der Stadt. Kostet nichts, solange sich nichts ändert
     pub fn fit(&mut self, s: &Sim, b: &Bridges, w: &mut World) {
         if let Some(f) = &s.factory {
             return self.machines(s, f, w);
@@ -75,7 +66,6 @@ impl Solids {
             }
         }
     }
-    /// Maschinen und Lager einer Fabrik als Quader. Über Bänder, Rohre und Schienen steigt jeder hinweg
     fn machines(&mut self, s: &Sim, f: &Factory, w: &mut World) {
         let now = Some((0, f.changed));
         if self.seen == now || (w.scene.nav.is_none() && w.entities.of(CHAR).next().is_none()) {
@@ -114,7 +104,6 @@ impl Solids {
             }
         }
     }
-    /// Alles wegnehmen, das nächste `fit` stellt es neu hin
     pub fn clear(&mut self, w: &mut World) {
         std::mem::take(&mut self.houses).into_values().chain(self.decks.drain(..)).for_each(|k| w.phys.remove(k));
         self.seen = None;
@@ -126,7 +115,6 @@ impl Solids {
 fn block(half: [f32; 3], offset: Vec3) -> ColliderDesc {
     ColliderDesc { shape: "box".into(), size: half.into(), offset, ..Default::default() }
 }
-/// Körper eines Hauses. Ein Quader ist so groß wie das Modell, höchstens aber wie sein Platz: Dächer stehen über
 fn shape(k: &Works, model: &str, w: &World) -> Option<ColliderDesc> {
     let m = w.models.get(model)?;
     if m.max.y < LOW {
@@ -145,7 +133,6 @@ fn shape(k: &Works, model: &str, w: &World) -> Option<ColliderDesc> {
     }
 }
 impl Living {
-    /// Modelle, deren Dreiecke jemand als Wand braucht
     pub(super) fn walls(&self) -> Vec<String> {
         let all = self.sim.desc.building.values().filter(|b| b.solid == Solid::Model);
         let mut all: Vec<String> = all.flat_map(|b| b.looks.iter().cloned()).collect();
@@ -153,7 +140,6 @@ impl Living {
         all.dedup();
         all
     }
-    /// Kennung des Hauses, zu dem dieser Körper gehört
     pub fn house_of(&self, body: u32) -> Option<u64> {
         let table = if self.sim.factory.is_some() { part::MACHINES } else { HOUSES };
         Some(code(table, skald_sim::Id(self.solid.house(body)?)))

@@ -1,9 +1,3 @@
-//! Der Ordner einer Welt: `world.save`, je Mensch eine Datei in `players/`, der Schlüssel des Servers. Geschrieben wird
-//! auf einem eigenen Thread.
-//!
-//! Die Welt und die Leute darin gehören zusammen: Hat jemand etwas aus einer Truhe genommen, darf es nach einem Absturz
-//! nicht in beiden liegen und nicht in keinem. Darum trägt jede Datei die Nummer der Sicherung, die Leute kommen zuerst
-//! und die Welt zuletzt. Was eine höhere Nummer hat als die Welt, wurde nicht mehr fertig, und seine Fassung davor gilt.
 use super::people::Person;
 use crate::save::{Album, Head, Shot, Slot, backup, pack, pack_raw, read, unpack, write};
 use anyhow::{Context, Result, anyhow, ensure};
@@ -24,7 +18,6 @@ use std::{
     time::Duration,
 };
 
-/// Eine Sicherung
 pub struct Parcel {
     pub head: Head,
     pub shot: Shot,
@@ -33,24 +26,19 @@ pub struct Parcel {
 #[derive(Default)]
 struct Told {
     busy: bool,
-    /// Die letzte Sicherung ging schief, und wer darin war
     failed: Option<(String, Vec<Who>)>,
-    /// Dauer der letzten in Sekunden, für `net.stats()`
     took: f64,
 }
 pub struct Den {
     dir: PathBuf,
-    /// Solange es sie gibt, öffnet kein zweites Programm diese Welt
     _lock: File,
     to: Option<Sender<Parcel>>,
     thread: Option<JoinHandle<()>>,
     told: Arc<Mutex<Told>>,
 }
-/// Was beim Öffnen da ist
 pub struct Found {
     pub world: Option<Slot>,
     pub people: BTreeMap<Who, Person>,
-    /// Höchste Nummer einer Sicherung
     pub count: u64,
     pub pair: Pair,
 }
@@ -69,7 +57,6 @@ impl Den {
         ensure!(lock.try_lock().is_ok(), "the world in {} already runs in another program, close that first", at());
         let p = world(dir);
         let old = if p.exists() || backup(&p).exists() { Some(read(&p)?) } else { None };
-        // Ohne Welt gelten alle: Wer `world.save` löscht, will eine neue Welt mit denselben Leuten
         let limit = old.as_ref().map_or(u64::MAX, |w| w.head.count);
         let (people, most) = load(dir, limit)?;
         let count = old.as_ref().map_or(most, |w| w.head.count);
@@ -105,7 +92,6 @@ impl Den {
     pub fn took(&self) -> f64 {
         self.told().took
     }
-    /// Wessen Dateien noch einmal geschrieben werden müssen
     pub fn failed(&self) -> Option<(String, Vec<Who>)> {
         self.told().failed.take()
     }
@@ -122,7 +108,6 @@ impl Den {
         ensure!(!self.is_busy(), "the thread that writes has stopped");
         self.failed().map_or(Ok(()), |f| Err(anyhow!(f.0)))
     }
-    /// Warten, bis alles auf der Platte ist
     pub fn wait(&self) {
         while self.is_busy() && self.thread.as_ref().is_some_and(|t| !t.is_finished()) {
             std::thread::sleep(Duration::from_millis(5));
@@ -137,18 +122,14 @@ impl Drop for Den {
         }
     }
 }
-/// Am anderen Ende
 struct Desk {
     dir: PathBuf,
     album: Album,
-    /// Nummer der letzten vollständigen Sicherung
     done: u64,
-    /// Die letzte blieb auf halbem Weg stehen
     torn: bool,
 }
 impl Desk {
     fn keep(&mut self, p: Parcel) -> Result<()> {
-        // Erst die Texte: Geht dabei etwas schief, ist auf der Platte noch nichts geschehen
         let count = p.head.count;
         let all = self.album.write(p.shot)?;
         let one = |(who, person): &(Who, Person)| -> Result<_> {
@@ -186,8 +167,6 @@ impl Desk {
         Ok(())
     }
 }
-/// Alle Leute, und was nach der Sicherung `limit` begonnen und nicht fertig wurde, rückgängig gemacht. Dazu die höchste
-/// Nummer
 fn load(dir: &Path, limit: u64) -> Result<(BTreeMap<Who, Person>, u64)> {
     let (mut all, mut most) = (BTreeMap::new(), 0);
     let files = fs::read_dir(players(dir))?.flatten().map(|e| e.path());
@@ -210,7 +189,6 @@ fn load(dir: &Path, limit: u64) -> Result<(BTreeMap<Who, Person>, u64)> {
                 if old.is_some() {
                     skald_files::replace(&backup(&p), &p)?;
                 } else if main.is_some() {
-                    // Zum ersten Mal da, als es geschah: Diese Welt kennt ihn noch nicht
                     fs::remove_file(&p)?;
                 } else {
                     log::warn!("{} is damaged and there is no good copy, this player starts anew", p.display());
@@ -227,7 +205,6 @@ fn load(dir: &Path, limit: u64) -> Result<(BTreeMap<Who, Person>, u64)> {
     }
     Ok((all, most))
 }
-/// Das Schlüsselpaar des Servers. Bleibt es dasselbe, gelten Einladungen weiter, und jeder ist wiederzuerkennen
 fn pair(p: &Path) -> Result<Pair> {
     let hint = || format!("{} cannot be read. With another key the server would know nobody any more", p.display());
     if p.exists() {

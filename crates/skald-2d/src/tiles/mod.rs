@@ -1,5 +1,3 @@
-//! Kacheln: ein Satz aus `tiles/<name>.toml`, Karten aus Text, aus Tiled oder LDtk, Übergänge nach Regeln, und was
-//! an ihnen fest ist.
 mod auto;
 mod cells;
 mod drawn;

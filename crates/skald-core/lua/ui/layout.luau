@@ -1,8 +1,5 @@
--- Kästen, die sich selbst anordnen. Ein Baustein ist eine Tabelle: `kind`, Werte und die Kinder als Liste.
--- measure() rechnet von innen nach außen, wie groß jeder sein will, place() verteilt von außen nach innen den Platz.
 local L = {}
 
--- 12 | {senkrecht, waagerecht} | {links, oben, rechts, unten}
 local function edges(p)
     if not p then return 0, 0, 0, 0 end
     if type(p) == "number" then return p, p, p, p end
@@ -49,7 +46,6 @@ local function leaf(n, room)
     local kind = n.kind
     if kind == "text" then
         local w, h = label(n, fixed(n.w, room) or math.min(room, n.max_w or room))
-        -- Unterlängen gehören zur letzten Zeile dazu
         return w, h + (if n.tight then 0 else (n.size or size_of(n.style or "")) * 0.32)
     elseif kind == "icon" then
         return n.size or 24, n.size or 24
@@ -65,7 +61,6 @@ local function leaf(n, room)
     return 0, 0
 end
 
--- Wunschgröße in n._w und n._h. room: höchstens so breit
 function measure(n, room)
     local own = fixed(n.w, room)
     if not BOX[n.kind] then
@@ -133,7 +128,6 @@ L.measure = measure
 local SHIFT = { start = 0, center = 0.5, ["end"] = 1 }
 local function shift(a, room) return (SHIFT[a or "start"] or 0) * room end
 
--- Kinder in den Kasten setzen: f(kind, x, y, w, h) für jedes. Von rechts gelesene Sprachen spiegeln Zeilen
 function L.place(n, x, y, w, h, f)
     local l, t, r, b = edges(n.pad)
     local flip = ui.rtl and not n.ltr
@@ -190,14 +184,12 @@ function L.place(n, x, y, w, h, f)
         for _, c in ipairs(n) do
             local cw = if grows(c.w) then w else c._w
             local ch = if grows(c.h) then h else c._h
-            -- `left` und `top`: fester Abstand von der Ecke, sonst nach `at` und `valign`
             local cx = if c.left then (if flip then w - c.left - cw else c.left) else shift(c.at or n.align, w - cw)
             f(c, x + cx, y + (c.top or shift(c.valign or n.justify, h - ch)), cw, ch)
         end
     end
 end
 
--- Ecke eines Kastens auf dem Schirm: "center", "top", "bottom right" …
 function L.anchor(name, w, h, margin)
     name = name or "center"
     local m = margin or 0

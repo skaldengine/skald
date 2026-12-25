@@ -1,5 +1,3 @@
-"""assets/icon.svg als icon.ico in allen Größen, die Windows zeigt. Aufruf im Projektordner: python art/logo/ico.py"""
-
 import io
 import re
 import struct
@@ -10,7 +8,6 @@ FINE = 8
 
 
 def loops(d):
-    """Der Pfad besteht nur aus M, L und Z"""
     for part in d.split("Z"):
         n = [float(x) for x in re.findall(r"-?\d+\.?\d*", part)]
         if n:
@@ -18,7 +15,6 @@ def loops(d):
 
 
 def raven(d, size, share):
-    """Weiß auf Schwarz, gerade und ungerade: Ein Ring im Ring ist ein Loch"""
     big = size * FINE
     out = Image.new("1", (big, big))
     k = big / 256 * share
@@ -37,7 +33,6 @@ def picture(d, size):
     plate = plate.resize((size, size), Image.BOX)
     img = Image.new("RGBA", (size, size), (0x0F, 0x12, 0x17, 0))
     img.putalpha(plate)
-    # Klein füllt der Rabe mehr von der Fläche, sonst bleibt von ihm nichts übrig
     share = 0.98 if size < 32 else 0.92 if size < 64 else 0.86
     gold = Image.new("RGBA", (size, size), (0xF2, 0xA5, 0x41, 255))
     return Image.composite(gold, img, raven(d, size, share))

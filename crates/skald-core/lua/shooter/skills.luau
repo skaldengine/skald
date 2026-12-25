@@ -1,9 +1,7 @@
--- Was Fähigkeiten mit Schützen tun: Sie verletzen nach deren Regeln, alle anderen wie bisher.
 local ability = require("skald/ability")
 local walk = require("skald/shooter/walk")
 local fire = require("skald/shooter/fire")
 
--- Taste einer Fähigkeit: Richtung, Ort oder Ziel dazu, dann los
 local function use(s, c)
     local n = c.ability
     if n and n ~= s.key then
@@ -40,7 +38,6 @@ return function(M)
     function ability.heal(e, amount)
         if M.decides then mend(e, amount) end
     end
-    -- Zustände von anderen sagt der Server, eigene gelten sofort
     function ability.kinds.buff(x)
         if M.decides or x.on == x.by then state(x) end
     end
