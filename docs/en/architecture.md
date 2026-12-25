@@ -221,6 +221,32 @@ Three groups of images lie in the same memory, because no two are needed at the 
 
 `Passes::rays` and `Inner::rays` are empty when nothing traces rays, and then none of it is allocated. `solid` in `sides.rs` decides which steps a renderer gets. A step that cannot work without the images of the rays takes them as an argument. One that only reads them if they are there asks `Inner::read`, which gives zeros otherwise.
 
+### From triangles to a picture without rays
+
+A card without mesh shaders or rays gets its picture from two halves in `frame/raster/`. The first one decides which triangle every pixel sees, the second one turns that into light. Between them lies this and nothing else:
+
+| What | Form | Meaning |
+|---|---|---|
+| `Inner::vis` | `R32_UINT` | 0 = sky. Otherwise one more than `slot << 7 \| triangle` |
+| `visible` | a buffer with two numbers for each slot | `thing_of(v)` is the row in the instance table, `level_of(v)` the level, `v.y` the cluster |
+| `Inner::depth` | `D32_SFLOAT` | Larger is nearer, 0 = infinitely far |
+
+`surface_seen` in `raster_surface.slang` makes a surface out of the two numbers, with place, texture coordinates, how fast they change from pixel to pixel, and movement. A new kind of thing gets slots of its own there, the second half does not notice.
+
+The second half has three passes, all described with `skald-draw`:
+
+| Pass | File | What happens |
+|---|---|---|
+| `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog |
+| `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky and fog in one step. There is no G-buffer |
+| `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
+
+`raster shade` writes the colour, the movement and `Inner::surface`: normal and roughness, for later passes. Movement has the format `Rgba16F` here because a browser cannot write `Rg16F` from a compute shader. `put_motion` in `raster_pixels.slang` is the only place that knows.
+
+The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
+
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: shadows of the sun, lamps, stickers, remembered light, computed air, clouds, wet ground. Without a shadow, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
+
 ### The list of a frame
 
 The tests in `crates/skald-render/src/paper/` run the whole renderer without a graphics card. In place of the driver stands a card made of paper that only writes down what it is told: every pass, the images it draws into and every barrier, in order. `crates/skald-render/tests/frames/` holds the lists of a few frames, and a test fails when a frame asks for something else.

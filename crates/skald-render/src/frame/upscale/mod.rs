@@ -27,7 +27,7 @@ pub trait Upscaler {
 }
 
 pub struct Upscale {
-    own: own::Own,
+    own: Box<dyn Upscaler + Send + Sync>,
     fsr: fsr::Fsr,
     xess: Option<xess::Xess>,
     dlss: Option<dlss::Dlss>,
@@ -42,9 +42,12 @@ pub struct Upscale {
 }
 impl Upscale {
     pub fn new(pl: &mut Pipelines, gpu: &Arc<Gpu>) -> Self {
-        let (own, fsr) = (own::Own::new(pl), fsr::Fsr::new(pl));
+        let (own, fsr) = (Box::new(own::Own::new(pl)), fsr::Fsr::new(pl));
         let (xess, dlss) = (xess::Xess::new(gpu), dlss::Dlss::new(gpu));
         Self { own, fsr, xess, dlss, last: Method::Skald, anew: false, lost: Default::default(), news: false }
+    }
+    pub fn smooth_with(&mut self, own: impl Upscaler + Send + Sync + 'static) {
+        self.own = Box::new(own);
     }
     pub fn forget(&mut self) {
         self.anew = true;
@@ -72,7 +75,7 @@ impl Upscale {
     }
     fn get(&mut self, m: Method) -> Option<&mut dyn Upscaler> {
         match m {
-            Method::Skald => Some(&mut self.own),
+            Method::Skald => Some(&mut *self.own),
             Method::Fsr => Some(&mut self.fsr),
             Method::Xess => self.xess.as_mut().map(|x| x as &mut dyn Upscaler),
             Method::Dlss => self.dlss.as_mut().map(|x| x as &mut dyn Upscaler),
