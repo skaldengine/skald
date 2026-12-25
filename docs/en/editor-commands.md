@@ -57,7 +57,7 @@ Paths are seen from the folder of the game, with `/` between folders. A name doe
 |---|---|
 | `file list` | The files below a folder |
 | `file uses` | Every place that names a file |
-| `file move` | Moves or renames files and folders, and changes every place that names them |
+| `file move` | Moves or renames files and folders (there is no `file rename`, the error says so), and changes every place that names them |
 | `file copy` | Copies files and folders with what belongs to them. A copied scene brings its parts and its script, and the copy names itself |
 | `file delete` | Moves files to the trash, `trash` in the answer says where. `--instead NAME` puts something else in their place |
 | `file folder` | Makes a folder |
