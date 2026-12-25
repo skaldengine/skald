@@ -9,6 +9,7 @@ mod menge;
 mod steady;
 mod still;
 mod stuecke;
+mod tree;
 mod waffe;
 mod wege;
 mod zeit;

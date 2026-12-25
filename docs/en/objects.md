@@ -183,7 +183,27 @@ car:remove()                  -- with everything below
 - `car:send("hurt", 10)` calls `hurt` of every component of the car that has it, `car:send_down("hurt", 10)` also below.
 - `self:listen("won", f)` in a component hears `emit("won")` and ends by itself with the component.
 
-A figure and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it.
+A figure and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
+
+## Physics below a parent
+
+| An object | What happens |
+|---|---|
+| with `collider`, no `body` above it | It is fixed and moves with its parent. Who stands on it rides along |
+| with `collider` below an object with `body` | Its shape becomes a part of that body, also when objects without a collider lie between them |
+| with `body` below any parent | It is a body of its own and moves freely |
+| with `character` below any parent | It walks by itself. If it stands on something that moves, it rides along |
+| with `wheel` below an object with `vehicle` | The vehicle places it. Its collider is not used while the vehicle has it |
+
+- `mass` of a body is the weight of the whole. It lies in the collider next to `body`, the shapes below add none. If the object with `body` has the collider shape `none`, the weight is spread over the shapes below it. `center` moves the middle by hand.
+- A shape that is a part of a body cannot be a `mesh`. Use `hull`, `box`, `sphere`, `capsule` or `cylinder`.
+- A child can be moved, turned and scaled at any time, its shape follows. A push against the child pushes the body.
+- If the body loses its collider or breaks, the shapes below it become fixed colliders again.
+- What breaks below a body, a figure or a boat breaks loose and does not hang on it any more. Below objects that only group things it breaks as it does at the top: what stands on its foot stays standing.
+- `touched` is called on the object whose shape was met and on the object with the body.
+- A joint takes the path of an object: `b = "car/hook"` holds the body of `car` at the place of the hook.
+- `active = false` takes colliders and bodies out of the simulation. Switched on again they are where they were, at rest. Joints of a body that was switched off are gone, a figure that was lying stands again, and pieces of something broken stay where they are.
+- A boat takes no shapes from below: a collider below it stays a fixed one and moves along.
 
 ## From the old form
 

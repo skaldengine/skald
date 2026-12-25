@@ -1,5 +1,5 @@
 //! Der Rechenschritt eines Bildes.
-use super::{Moved, Phys, g, layer::FIRM, v};
+use super::{Moved, Phys, Tag, g, layer::FIRM, v};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 use std::time::Instant;
@@ -44,14 +44,14 @@ impl Phys {
             let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
             // Worauf Figuren stehen können, trägt sie im nächsten Bild mit
             let firm = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.intersects(FIRM);
-            if !b.is_sleeping()
-                && b.colliders().first().is_some_and(firm)
-                && self.hulls.get(id).is_none_or(|h| h.boat.is_none())
+            if !b.is_sleeping() && b.colliders().iter().any(firm) && self.hulls.get(id).is_none_or(|h| h.boat.is_none())
             {
                 let dt = self.w.integration_parameters.dt * n as f32;
                 let turn = Quat::from_scaled_axis(g(b.angvel()) * dt);
                 let from = (p - g(b.velocity_at_point(v(p))) * dt, turn.inverse() * q);
-                self.rolled.extend(b.colliders().first().map(|c| Moved { handle: *c, id: *id, from, to: (p, q) }));
+                let who = |c: &ColliderHandle| Tag::of(self.w.colliders[*c].user_data).id;
+                let on = b.colliders().iter().filter(|c| firm(*c));
+                self.rolled.extend(on.map(|c| Moved { handle: *c, id: who(c), from, to: (p, q) }));
             }
             f(*id, p, q);
         }

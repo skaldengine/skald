@@ -162,7 +162,7 @@ impl World {
                 self.entities.put(to, place);
             }
             if !link.active {
-                self.tree.switch(to, false);
+                let _ = self.activate(to, false);
             }
             let Some(e) = self.get_mut(to) else { continue };
             if let Some(c) = &mut e.char
