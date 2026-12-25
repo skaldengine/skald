@@ -140,6 +140,7 @@ impl Table {
             Ask::Stop => self.stop(),
             Ask::Code(c) => {
                 if self.shell.ed.play.on() {
+                    self.a.unsaved.replace(self.shell.ed.docs.p.unsaved());
                     let r = self.game.eval(&c).map(drop);
                     self.tell(r);
                 }
