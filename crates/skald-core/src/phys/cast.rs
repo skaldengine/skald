@@ -32,7 +32,7 @@ const FAR: f32 = 24.0;
 pub(super) const END: f32 = 1e5;
 
 /// Boden: in Schritten entlanggehen, dann verfeinern
-pub(super) fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
+pub fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
     // Ohne Richtung käme der Strahl nie von der Stelle, und bei großer Reichweite endete die Suche nicht
     if d == Vec3::ZERO || !from.is_finite() || !d.is_finite() {
         return None;

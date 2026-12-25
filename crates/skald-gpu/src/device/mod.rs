@@ -3,8 +3,10 @@ mod able;
 mod bindless;
 mod buffer;
 mod card;
+mod demands;
 mod extras;
 mod features;
+mod formats;
 mod frames;
 mod garbage;
 mod guest;
@@ -13,6 +15,7 @@ mod instance;
 mod loader;
 mod memory;
 mod rest;
+mod role;
 mod side;
 mod survey;
 mod trail;
@@ -23,6 +26,8 @@ mod words;
 
 pub use buffer::{Buffer, gpu_location_readback, gpu_location_transit};
 pub use card::Limits;
+pub(crate) use demands::is_off;
+pub use demands::{Lacks, Parts};
 pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
 pub use frames::{FRAMES, FrameData, SPARE};
 pub(crate) use garbage::{Bin, Garbage};
@@ -38,7 +43,7 @@ pub use usage::Use;
 pub(crate) use usage::{building, shaders};
 pub use words::missing_words;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
 use bindless::{Bindless, MAX_SAMPLED, MAX_STORAGE, Slots};
 use card::Card;
@@ -47,6 +52,7 @@ use gpu_allocator::{
     vulkan::{Allocator, AllocatorCreateDesc},
 };
 use parking_lot::Mutex;
+use role::Role;
 use std::{
     ffi::CString,
     sync::{Arc, atomic::AtomicU64},
@@ -68,13 +74,14 @@ pub struct Gpu {
     pub(crate) side: Option<Side>,
     /// Mit den Fensterfunktionen eines Gastes, falls er sie sehen will
     pub(crate) hooked: ash::Instance,
-    pub mesh: ext::mesh_shader::Device,
-    pub accel: khr::acceleration_structure::Device,
+    pub(crate) mesh: Option<ext::mesh_shader::Device>,
+    accel: Option<khr::acceleration_structure::Device>,
     /// Nur mit [`Extra::RayPipeline`]
     pub rays: Option<khr::ray_tracing_pipeline::Device>,
     /// Was die Karte über die Pflicht hinaus kann
     pub extras: Extras,
     pub limits: Limits,
+    pub(crate) role: Option<Role>,
     pub messages: Arc<Messages>,
     pub set_layout: vk::DescriptorSetLayout,
     pub layout: vk::PipelineLayout,
@@ -145,16 +152,16 @@ impl Gpu {
             // Kleinere Blöcke: Weniger liegt brach, und einer lässt sich ohne Ruck anlegen und freigeben
             allocation_sizes: AllocationSizes::new(64 << 20, 16 << 20),
         })?;
-        let all = Bindless::new(&dev, extras.has(Extra::World))?;
-        all.samplers(&dev, extras.has(Extra::World))?;
+        let all = Bindless::new(&dev, extras.has(Extra::Rays))?;
+        all.samplers(&dev, extras.parts().solid)?;
         let mut gpu = Self {
             timeline: timeline(&dev)?,
             world: Mutex::new(None),
             meshes_built: AtomicU64::new(0),
             world_at: AtomicU64::new(0),
             imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),
-            mesh: ext::mesh_shader::Device::new(&instance, &dev),
-            accel: khr::acceleration_structure::Device::new(&instance, &dev),
+            mesh: extras.has(Extra::Mesh).then(|| ext::mesh_shader::Device::new(&instance, &dev)),
+            accel: extras.has(Extra::Rays).then(|| khr::acceleration_structure::Device::new(&instance, &dev)),
             rays: extras.has(Extra::RayPipeline).then(|| khr::ray_tracing_pipeline::Device::new(&instance, &dev)),
             extras,
             entry,
@@ -167,6 +174,7 @@ impl Gpu {
             family: card.family,
             side,
             limits,
+            role: card.role,
             messages,
             set_layout: all.set_layout,
             layout: all.layout,
@@ -205,6 +213,9 @@ impl Gpu {
     /// Gibt es eine Warteschlange, die anzeigen kann, während die erste zeichnet? Ohne sie keine Zwischenbilder
     pub fn shows_beside(&self) -> bool {
         self.side.is_some()
+    }
+    pub(crate) fn rt(&self) -> Result<&khr::acceleration_structure::Device> {
+        self.accel.as_ref().with_context(|| format!("{} was started without ray tracing.", self.limits.name))
     }
     pub fn wait_idle(&self) {
         unsafe {

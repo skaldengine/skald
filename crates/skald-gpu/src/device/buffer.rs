@@ -1,6 +1,6 @@
 //! Buffer: Speicher auf der Grafikkarte, angesprochen über seine Adresse.
 use super::{Bin, Extra, Garbage, Gpu};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ash::vk;
 use gpu_allocator::{
     MemoryLocation,
@@ -46,9 +46,13 @@ impl Gpu {
     ) -> Result<Buffer> {
         use vk::BufferUsageFlags as U;
         let size = size.max(16).next_multiple_of(16);
+        if let Some(r) = &self.role {
+            let most = r.limit("max_buffer_size").min(r.limit("max_memory_allocation_size"));
+            ensure!(size <= most, "'{name}' with {} MB is larger than {} allows.", size >> 20, self.limits.name);
+        }
         unsafe {
             let both = self.families();
-            let rays = if self.extras.has(Extra::World) {
+            let rays = if self.extras.has(Extra::Rays) {
                 U::ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_KHR | U::ACCELERATION_STRUCTURE_STORAGE_KHR
             } else {
                 U::empty()

@@ -1,5 +1,5 @@
 //! Der Rechenschritt eines Bildes.
-use super::{Moved, Phys, g, layer::FIRM, v};
+use super::{Moved, Phys, Tag, g, layer::FIRM, v};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 use std::time::Instant;
@@ -15,10 +15,10 @@ impl Phys {
             return;
         }
         // Lange Bilder in Stücken rechnen, sonst rutschen Stapel und Ketten reißen
-        let n = self.rules.steps * (dt * 60.0 / 1.25).ceil().clamp(1.0, 4.0) as u32;
+        let n = if dt > 0.0 { self.rules.steps * (dt * 60.0 / 1.25).ceil().clamp(1.0, 4.0) as u32 } else { 1 };
         self.w.gravity = v(self.rules.gravity);
         self.w.integration_parameters.num_solver_iterations = self.rules.iterations;
-        self.w.integration_parameters.dt = (dt / n as f32).max(1e-4);
+        self.w.integration_parameters.dt = if dt > 0.0 { (dt / n as f32).max(1e-4) } else { 0.0 };
         let awake = self.share_out();
         self.forget_order();
         let t = Instant::now();
@@ -44,14 +44,14 @@ impl Phys {
             let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
             // Worauf Figuren stehen können, trägt sie im nächsten Bild mit
             let firm = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.intersects(FIRM);
-            if !b.is_sleeping()
-                && b.colliders().first().is_some_and(firm)
-                && self.hulls.get(id).is_none_or(|h| h.boat.is_none())
+            if !b.is_sleeping() && b.colliders().iter().any(firm) && self.hulls.get(id).is_none_or(|h| h.boat.is_none())
             {
                 let dt = self.w.integration_parameters.dt * n as f32;
                 let turn = Quat::from_scaled_axis(g(b.angvel()) * dt);
                 let from = (p - g(b.velocity_at_point(v(p))) * dt, turn.inverse() * q);
-                self.rolled.extend(b.colliders().first().map(|c| Moved { handle: *c, id: *id, from, to: (p, q) }));
+                let who = |c: &ColliderHandle| Tag::of(self.w.colliders[*c].user_data).id;
+                let on = b.colliders().iter().filter(|c| firm(*c));
+                self.rolled.extend(on.map(|c| Moved { handle: *c, id: who(c), from, to: (p, q) }));
             }
             f(*id, p, q);
         }

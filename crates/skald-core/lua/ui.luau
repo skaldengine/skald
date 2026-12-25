@@ -286,4 +286,6 @@ on_draw(function()
     F.finish()
 end, 50)
 
+function U.screen(name, parts) return require("skald/ui/screen").open(name, parts) end
+
 return U
