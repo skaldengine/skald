@@ -1,13 +1,32 @@
 #include "flat_lit.slang"
 
 struct Push {
-    Flat* f;
-    Sprite* sprites;
-    Layer* layers;
-    float4* values;
+    Ref<Flat> f;
+    Ref<Sprite> sprites;
+    Ref<Layer> layers;
+    Ref<float4> values;
     uint behind;
 };
-[[vk::push_constant]] Push pc;
+PASS(Push);
+
+#ifdef WEB
+[[vk::binding(4, 2)]] Texture2D<float4> BEHIND;
+[[vk::binding(0, 3)]] Texture2D<float4> COLOR_SHEET;
+[[vk::binding(1, 3)]] Texture2D<float4> NORMAL_SHEET;
+[[vk::binding(2, 3)]] Texture2D<float4> GLOW_SHEET;
+typealias SheetOf = Texture2D<float4>;
+#define SHEET(t) t
+#define COLOR_OF(s) COLOR_SHEET
+#define NORMAL_OF(s) NORMAL_SHEET
+#define GLOW_OF(s) GLOW_SHEET
+#else
+typealias SheetOf = uint;
+#define BEHIND T2[pc.behind]
+#define SHEET(t) T2[NonUniformResourceIndex(t)]
+#define COLOR_OF(s) s.color
+#define NORMAL_OF(s) s.normal
+#define GLOW_OF(s) s.glow
+#endif
 
 struct V {
     float4 pos: SV_Position;
@@ -31,7 +50,7 @@ B back_vs(uint vi: SV_VertexID) {
 float4 back_fs(B b): SV_Target {
     float t = saturate(b.y) * 3;
     uint i = min(uint(t), 2);
-    float3 c = lerp(pc.f->back[i].rgb, pc.f->back[i + 1].rgb, smoothstep(0, 1, t - i));
+    float3 c = lerp(FLAT.back[i].rgb, FLAT.back[i + 1].rgb, smoothstep(0, 1, t - i));
     return float4(c + (hash12(b.pos.xy) - .5) * .004 * c, 1);
 }
 
@@ -52,11 +71,11 @@ V vs(uint vi: SV_VertexID) {
     }
     float2 p = s.pos + s.ax * c.x + s.ay * c.y;
     if (s.sway != 0) {
-        float t = pc.f->time, w = sin(t * 1.7 + s.seed) * .6 + sin(t * 3.1 + s.seed * 2.3) * .3;
+        float t = FLAT.time, w = sin(t * 1.7 + s.seed) * .6 + sin(t * 3.1 + s.seed * 2.3) * .3;
         p.x += s.sway * w * saturate(1 - q.y);
     }
     V o;
-    o.pos = float4((p + pc.f->nudge) / pc.f->half_size * float2(1, -1), 0, 1);
+    o.pos = float4((p + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1);
     o.uv = uv;
     o.id = id;
     return o;
@@ -67,24 +86,24 @@ float level(Sprite s, float2 uv) {
     float l = .5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8));
     float blur = pc.layers[s.layer].blur;
     if (blur > 0) {
-        float per = length(dx) * pc.f->texels;
+        float per = length(dx) * FLAT.texels;
         l = max(l, log2(max(blur * per, 1)));
     }
     return max(l, 0);
 }
-float4 read(uint tex, Sprite s, float2 uv, float lod) {
+float4 read(SheetOf tex, Sprite s, float2 uv, float lod) {
     float2 size = tex_size(tex);
     if (s.flags & S_REPEAT) {
         uv = s.cell.xy + frac((uv - s.cell.xy) / (s.cell.zw - s.cell.xy)) * (s.cell.zw - s.cell.xy);
     } else {
         uv = clamp(uv, s.cell.xy - 3.5, s.cell.zw + 3.5);
     }
-    if (pc.f->pixel) return T2[NonUniformResourceIndex(tex)].SampleLevel(S_POINT, (floor(uv) + .5) / size, 0);
-    return T2[NonUniformResourceIndex(tex)].SampleLevel(S_LINEAR, uv / size, lod);
+    if (FLAT.pixel) return SHEET(tex).SampleLevel(S_POINT, (floor(uv) + .5) / size, 0);
+    return SHEET(tex).SampleLevel(S_LINEAR, uv / size, lod);
 }
-float2 tex_size(uint id) {
+float2 tex_size(SheetOf id) {
     uint w, h;
-    T2[NonUniformResourceIndex(id)].GetDimensions(w, h);
+    SHEET(id).GetDimensions(w, h);
     return float2(w, h);
 }
 
@@ -93,17 +112,17 @@ float4 surface(Sprite s, float2 uv, float lod) {
     if (s.flags & S_DOT) {
         float2 q = (uv - s.uv.xy) / (s.uv.zw - s.uv.xy) * 2 - 1;
         float a = saturate(1 - length(q));
-        a = pc.f->pixel ? (a > .25 ? 1 : 0) : a * a * (3 - 2 * a);
+        a = FLAT.pixel ? (a > .25 ? 1 : 0) : a * a * (3 - 2 * a);
         a *= s.tint.a;
         return float4(s.tint.rgb * a, a);
     }
-    float4 c = read(s.color, s, uv, lod);
+    float4 c = read(COLOR_OF(s), s, uv, lod);
     if (s.outline >> 24) {
         float4 o = rgba8(s.outline);
         float w = s.outline_width, m = 0;
         for (int i = 0; i < 8; i++) {
             float a = i * PI / 4;
-            m = max(m, read(s.color, s, uv + float2(cos(a), sin(a)) * w, lod).a);
+            m = max(m, read(COLOR_OF(s), s, uv + float2(cos(a), sin(a)) * w, lod).a);
         }
         float3 l = pow(o.rgb, 2.2);
         c += float4(l, 1) * (o.a * m * (1 - c.a));
@@ -112,7 +131,7 @@ float4 surface(Sprite s, float2 uv, float lod) {
 }
 float4 facing(Sprite s, float2 uv, float lod) {
     if (s.normal == NONE || (s.flags & (S_PLAIN | S_DOT))) return float4(0, 0, 1, 1);
-    float4 map = read(s.normal, s, uv, lod);
+    float4 map = read(NORMAL_OF(s), s, uv, lod);
     float3 n = map.xyz * 2 - 1;
     float2 x = normalize(s.ax + 1e-9), y = normalize(s.ay + 1e-9);
     if (s.uv.z < s.uv.x) x = -x;
@@ -121,24 +140,24 @@ float4 facing(Sprite s, float2 uv, float lod) {
 }
 float ripple(Sprite s, float y) {
     if ((s.flags & S_MIRROR) == 0) return 0;
-    float m = (y + pc.f->origin.y) / pc.f->texels, t = pc.f->time;
-    float by = (sin(m * 9 + t * 2.1) * .6 + sin(m * 21 - t * 3.3) * .4) * pc.layers[s.layer].ripple * pc.f->texels;
-    return pc.f->pixel ? round(by) : by;
+    float m = (y + FLAT.origin.y) / FLAT.texels, t = FLAT.time;
+    float by = (sin(m * 9 + t * 2.1) * .6 + sin(m * 21 - t * 3.3) * .4) * pc.layers[s.layer].ripple * FLAT.texels;
+    return FLAT.pixel ? round(by) : by;
 }
 float4 finish(Sprite s, V v, float4 c, float3 light, float3 shine, float lod) {
     Layer l = pc.layers[s.layer];
     c.rgb = c.rgb * light + shine * c.a;
-    if (s.glow != NONE) c.rgb += read(s.glow, s, v.uv, lod).rgb * s.glow_power * s.tint.a * step(.001, c.a);
+    if (s.glow != NONE) c.rgb += read(GLOW_OF(s), s, v.uv, lod).rgb * s.glow_power * s.tint.a * step(.001, c.a);
     float4 flash = rgba8(s.flash);
     c.rgb = lerp(c.rgb, pow(flash.rgb, 2.2) * 1.4 * c.a, flash.a);
     if (s.dissolve > 0) {
-        float2 g = pc.f->pixel ? floor(v.uv) : v.uv;
+        float2 g = FLAT.pixel ? floor(v.uv) : v.uv;
         float n = value2(g * .22 + s.seed) * .65 + value2(g * .7) * .35, d = n - s.dissolve * 1.05;
         c = d < 0 ? 0 : c;
         c.rgb += c.a * float3(3, 1.1, .3) * saturate(1 - d / .09) * saturate(s.dissolve * 8);
     }
     c *= float4(l.tint.rgb * l.tint.a, l.tint.a);
-    c.rgb = lerp(c.rgb, pc.f->haze * c.a, l.haze);
+    c.rgb = lerp(c.rgb, FLAT.haze * c.a, l.haze);
     if (s.flags & S_ADD) c.a = 0;
     return c;
 }
@@ -160,7 +179,7 @@ struct Point {
         return surface(sprite, lerp(sprite.uv.xy, sprite.uv.zw, at), 0);
     }
     float3 behind(float2 by) {
-        return T2[pc.behind].SampleLevel(S_LINEAR, clamp(screen + by, .001, .999), 0).rgb;
+        return BEHIND.SampleLevel(S_LINEAR, clamp(screen + by, .001, .999), 0).rgb;
     }
 };
 #endif
@@ -176,13 +195,13 @@ float4 fs(V v): SV_Target {
 #ifdef EFFECT
     Point p;
     p.uv = (v.uv - s.uv.xy) / (s.uv.zw - s.uv.xy);
-    p.screen = v.pos.xy / pc.f->size;
+    p.screen = v.pos.xy / FLAT.size;
     p.size = abs(s.uv.zw - s.uv.xy);
     p.color = c;
     p.glow = 0;
     p.normal = n;
     p.gloss = gloss;
-    p.time = pc.f->time;
+    p.time = FLAT.time;
     p.seed = s.seed;
     p.values = pc.values[s.flags >> 8];
     p.sprite = s;
@@ -193,9 +212,9 @@ float4 fs(V v): SV_Target {
 #endif
     if (c.a < .002) discard;
     float3 light = 1, shine = 0;
-    if (pc.f->lit && s.lit > 0) {
-        light = lerp(1, received(pc.f, v.pos.xy, n), s.lit);
-        if (gloss > 0) shine = gleam(pc.f, v.pos.xy, n, gloss) * s.lit;
+    if (FLAT.lit && s.lit > 0) {
+        light = lerp(1, received(FLAT, v.pos.xy, n), s.lit);
+        if (gloss > 0) shine = gleam(FLAT, v.pos.xy, n, gloss) * s.lit;
     }
     float4 o = finish(s, v, c, light, shine, lod);
 #ifdef EFFECT
@@ -212,10 +231,10 @@ float4 emit_fs(V v): SV_Target {
     Layer l = pc.layers[s.layer];
     if (s.flags & S_ADD) return float4(c.rgb * l.ground, 0);
     float3 e = 0;
-    if (s.glow != NONE) e = read(s.glow, s, v.uv, lod).rgb * s.glow_power * s.tint.a;
-    float2 uv = v.pos.xy / pc.f->halo + pc.f->slide;
-    if (T2[pc.f->mask].SampleLevel(S_LINEAR, uv, 0).x > .5 && s.lit > 0)
-        e += c.rgb * received(pc.f, uv * pc.f->size, facing(s, v.uv, lod).xyz) * pc.f->bounce * s.lit;
+    if (s.glow != NONE) e = read(GLOW_OF(s), s, v.uv, lod).rgb * s.glow_power * s.tint.a;
+    float2 uv = v.pos.xy / FLAT.halo + FLAT.slide;
+    if (HARD_OF(FLAT).SampleLevel(S_LINEAR, uv, 0).x > .5 && s.lit > 0)
+        e += c.rgb * received(FLAT, uv * FLAT.size, facing(s, v.uv, lod).xyz) * FLAT.bounce * s.lit;
     return float4(e, c.a) * l.ground;
 }
 [shader("fragment")]

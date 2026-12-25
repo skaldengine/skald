@@ -31,6 +31,8 @@ T view<T>(MeshRef<T> r, uint i) { return r[i]; }
 float4 after<T>(Ref<T> r, uint n) { return SCENE_TABLE.Load<float4>(r.at + n * uint(sizeof(T))); }
 
 #define PASS(T) static T pc = reinterpret<T>(PASS_BLOCK.words)
+#define ONE(r) r[0]
+#define NTH(r, i) r[i]
 #else
 typealias Ref<T> = T*;
 typealias MeshRef<T> = T*;
@@ -43,4 +45,6 @@ typealias Address = uint64_t;
 [ForceInline] float4 after<T>(T* r, uint n) { return *(float4*)(r + n); }
 
 #define PASS(T) [[vk::push_constant]] T pc
+#define ONE(r) r
+#define NTH(r, i) (r + i)
 #endif

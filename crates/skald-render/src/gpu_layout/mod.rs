@@ -138,7 +138,7 @@ fn flags_mean_the_same_on_both_sides() {
     }
 }
 
-const IN_A_BROWSER: [(&str, &str); 14] = [
+const IN_A_BROWSER: [(&str, &str); 15] = [
     ("scene_types.slang", "Frame"),
     ("scene_types.slang", "Instance"),
     ("scene_types.slang", "Tread"),
@@ -153,6 +153,7 @@ const IN_A_BROWSER: [(&str, &str); 14] = [
     ("lamp_types.slang", "Patch"),
     ("air_types.slang", "Air"),
     ("plan_types.slang", "Plan"),
+    ("flat_pool.slang", "Pool"),
 ];
 #[test]
 fn a_browser_reads_the_same_places_without_64_bit_numbers() {
