@@ -1,60 +1,66 @@
-name: Pictures without a card
+name: Pictures
 on:
   workflow_dispatch:
-  push:
-    branches: [ci-actions]
-    paths: [.github/workflows/pictures.yml]
+    inputs:
+      kinds:
+        description: "Kinds of games to photograph, as in skald new --kind"
+        default: "topdown2d empty thirdperson"
+      size:
+        description: "Size of the pictures. 3D takes about four times as long at 1920x1080"
+        default: "960x540"
 permissions:
-  actions: read
   contents: read
 concurrency:
   group: pictures-${{ github.ref }}
   cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
 jobs:
   lavapipe:
+    name: Drawn by the processor
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
-      - name: Engine
-        run: |
-          gh run download 51765910601 -R "$GITHUB_REPOSITORY" -n skald-linux-x86_64 -D pack
-          mkdir engine && tar -xzf pack/*.tar.gz -C engine --strip-components 1
-          echo "$PWD/engine" >> "$GITHUB_PATH"
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v7
+      - id: tools
+        uses: ./.github/actions/setup
       - name: Mesa
         run: |
           sudo add-apt-repository -y ppa:kisak/kisak-mesa
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 vulkan-tools libasound2t64 libudev1
-          export VK_DRIVER_FILES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json)
-          echo "VK_DRIVER_FILES=$VK_DRIVER_FILES" >> "$GITHUB_ENV"
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1
           dpkg -s mesa-vulkan-drivers | grep Version
-          vulkaninfo --summary
-          vulkaninfo | grep -E 'mesh_shader|ray_query|acceleration_structure|ray_tracing_pipeline' | sort -u | head -20
-      - name: Doctor
-        run: skald doctor
-      - name: 2D
-        if: always()
-        timeout-minutes: 12
+          echo "VK_DRIVER_FILES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json)" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+      - run: python3 scripts/ci/stamp.py restore
+      - run: cargo build --locked --profile fast --workspace --bins
+      - run: target/fast/skald doctor
+      - name: Pictures
         run: |
-          skald new flat --kind topdown2d && cd flat
-          time skald shot -o ../pictures/flat.png
-      - name: 3D, one cube
-        if: always()
-        timeout-minutes: 12
-        run: |
-          skald new cube --kind empty && cd cube
-          time skald shot -o ../pictures/cube.png
-      - name: 3D, a landscape
-        if: always()
-        timeout-minutes: 15
-        run: |
-          skald new land --kind thirdperson && cd land
-          time skald shot -o ../pictures/land.png
+          skald=$PWD/target/fast/skald out=$PWD/pictures failed=
+          mkdir "$out" "$RUNNER_TEMP/games"
+          for kind in $KINDS; do
+            cd "$RUNNER_TEMP/games"
+            "$skald" new "$kind" --kind "$kind" > /dev/null
+            cd "$kind"
+            start=$SECONDS
+            timeout 1200 "$skald" shot --size "$SIZE" -o "$out/$kind.png" && result=ok || { result=FAILED; failed=1; }
+            echo "- $kind: $result, $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          [ -z "$failed" ]
+        env:
+          KINDS: ${{ inputs.kinds || 'topdown2d empty thirdperson' }}
+          SIZE: ${{ inputs.size || '960x540' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pictures
           path: pictures
-          if-no-files-found: warn
+          if-no-files-found: error
