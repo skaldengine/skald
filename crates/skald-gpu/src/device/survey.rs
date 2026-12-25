@@ -43,7 +43,8 @@ pub(super) fn card(
     role: Option<&Role>,
 ) -> Result<CardInfo> {
     let mut drv = vk::PhysicalDeviceDriverProperties::default();
-    let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv);
+    let mut v11 = vk::PhysicalDeviceVulkan11Properties::default();
+    let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv).push_next(&mut v11);
     unsafe { instance.get_physical_device_properties2(phys, &mut p2) };
     let p = p2.properties;
     let text = |s: Result<&std::ffi::CStr, _>| s.map(|s: &std::ffi::CStr| s.to_string_lossy().to_string());
@@ -77,7 +78,7 @@ pub(super) fn card(
         heaps: heaps(instance, phys),
         formats: formats::list(instance, phys, role),
         extensions,
-        limits: limits(&p.limits),
+        limits: limits(&p.limits, v11.max_per_set_descriptors),
         queues: queues(instance, phys),
     };
     Ok(match role {
@@ -113,7 +114,7 @@ fn heaps(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Vec<(u64, bool)>
     let own = |h: &vk::MemoryHeap| h.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL);
     mem.memory_heaps_as_slice().iter().map(|h| (h.size, own(h))).collect()
 }
-fn limits(l: &vk::PhysicalDeviceLimits) -> Vec<(&'static str, u64)> {
+fn limits(l: &vk::PhysicalDeviceLimits, places: u32) -> Vec<(&'static str, u64)> {
     vec![
         ("max_push_constants_size", l.max_push_constants_size as u64),
         ("max_image_dimension_2d", l.max_image_dimension2_d as u64),
@@ -122,6 +123,7 @@ fn limits(l: &vk::PhysicalDeviceLimits) -> Vec<(&'static str, u64)> {
         ("max_compute_work_group_invocations", l.max_compute_work_group_invocations as u64),
         ("max_compute_shared_memory_size", l.max_compute_shared_memory_size as u64),
         ("max_sampler_anisotropy", l.max_sampler_anisotropy as u64),
+        ("max_per_set_descriptors", places as u64),
         ("timestamp_period_ps", (l.timestamp_period * 1000.0) as u64),
     ]
 }
@@ -152,12 +154,15 @@ mod tests {
             heaps: vec![],
             formats: vec![],
             extensions: vec![],
-            limits: limits(&vk::PhysicalDeviceLimits {
-                max_image_dimension2_d: 32768,
-                max_compute_shared_memory_size: 1024,
-                timestamp_period: 1.0,
-                ..Default::default()
-            }),
+            limits: limits(
+                &vk::PhysicalDeviceLimits {
+                    max_image_dimension2_d: 32768,
+                    max_compute_shared_memory_size: 1024,
+                    timestamp_period: 1.0,
+                    ..Default::default()
+                },
+                1 << 20,
+            ),
             queues: vec![],
         };
         let i = real.played(&Role::named("hd620").unwrap());
@@ -166,6 +171,7 @@ mod tests {
         let limit = |n| i.limits.iter().find(|l| l.0 == n).unwrap().1;
         assert_eq!(limit("max_image_dimension_2d"), 16384);
         assert_eq!((limit("max_compute_shared_memory_size"), limit("timestamp_period_ps")), (1024, 1000));
+        assert_eq!(limit("max_per_set_descriptors"), 6160);
         assert!(i.plays.unwrap().contains("54417"));
     }
 }

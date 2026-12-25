@@ -12,7 +12,7 @@ on:
         description: "Kind of game to photograph the editor with, in its three layouts at three sizes. none: no pictures of it"
         default: "none"
       as:
-        description: "Old card to play, as in SKALD_AS: hd620 or gtx1060"
+        description: "Old card to play, as in SKALD_AS: hd620, gtx1060 or uhd"
         default: ""
       validate:
         description: "Draw with the validation layer and list its messages"
