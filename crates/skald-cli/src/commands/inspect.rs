@@ -12,7 +12,7 @@ use crate::{
         find::{surface, void},
         flat::{faults, tiles},
         hero::hero,
-        name::{look, named},
+        name::{label, look, named},
         put::write::Lines,
         scan::Scan,
         space::Space,
@@ -69,6 +69,7 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         all.extend(noise::noise(&Ground { w: &w, space: &space, moving: &s.e.moving.1 }, &scan, &calm));
         all.extend(feet.iter().flat_map(|f| f.findings(&w)));
     }
+    name_by_path(&s.e.game.world.borrow(), &mut all);
     all.retain(|f| only.is_empty() || only.iter().any(|k| k == f.kind));
     all.sort_by(|a, b| {
         a.rank().cmp(&b.rank()).then((b.value / b.limit.max(1e-6)).total_cmp(&(a.value / a.limit.max(1e-6))))
@@ -128,8 +129,15 @@ fn search(d: &mut Dev, e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding
     all.extend(light::light(&g, scan, hero));
     all.extend(void::holes(&g, scan, &d.mats));
     all.extend(surface::surface(&g, scan, &d.mats, |set| d.shelf.edge(&e.a, set)));
-    let hero = hero.map(crate::see::name::label);
+    let hero = hero.map(|h| label(&w, h));
     Ok((all, json!({"things": space.bodies.len(), "visible": scan.things.len(), "hero": hero, "walkable_m2": area})))
+}
+fn name_by_path(w: &World, all: &mut [Finding]) {
+    for f in all {
+        if let Some(e) = w.get(f.thing) {
+            f.id = label(w, e);
+        }
+    }
 }
 fn plane2(e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding>, Value)> {
     let w = e.game.world.borrow();
@@ -143,7 +151,7 @@ fn plane2(e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding>, Value)> {
         f.fix = f.fix.replace("ambient light or exposure in [env]", "ambient in [canvas]");
         f.fix = f.fix.replace("'sky' or exposure in [env]", "ambient or look.exposure in [canvas]");
     }
-    let hero = hero.map(crate::see::name::label);
+    let hero = hero.map(|h| label(&w, h));
     let maps = w.flat.as_ref().map_or(0, |f| f.stage.maps.len());
     Ok((all, json!({"things": w.entities.len(), "maps": maps, "visible": scan.things.len(), "hero": hero})))
 }
