@@ -4,7 +4,7 @@ use skald_edit::actions::{Action, Arg, Kind};
 fn word(kind: Kind) -> String {
     match kind {
         Kind::Address | Kind::Addresses => "OBJECT".into(),
-        Kind::Text => "TEXT".into(),
+        Kind::Text | Kind::Texts => "TEXT".into(),
         Kind::Number => "NUMBER".into(),
         Kind::YesNo => "yes|no".into(),
         Kind::Vector => "X;Y;Z".into(),
@@ -18,7 +18,7 @@ fn shown(arg: &Arg) -> String {
         (true, Kind::YesNo) => format!("--{}", arg.name),
         (true, kind) => format!("--{} {}", arg.name, word(kind)),
         (false, Kind::Pairs) => "KEY=VALUE …".into(),
-        (false, Kind::Addresses) => format!("{} …", arg.name.to_uppercase()),
+        (false, Kind::Addresses | Kind::Texts) => format!("{} …", arg.name.to_uppercase()),
         (false, _) => arg.name.to_uppercase(),
     }
 }
