@@ -34,6 +34,9 @@ jobs:
     name: Full
     needs: plan
     if: needs.plan.outputs.build == 'true' && needs.plan.outputs.tested != 'true' && !inputs.tag
+    permissions:
+      actions: write
+      contents: read
     uses: ./.github/workflows/full.yml
   server:
     name: Server for ${{ matrix.system }}

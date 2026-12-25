@@ -1,10 +1,8 @@
 import argparse, json, os, re, sys
-import xml.etree.ElementTree as xml
 from pathlib import Path
 
 from step import folder
 
-ROOT = Path(__file__).resolve().parents[2]
 COLOR = re.compile(r"\x1b\[[0-9;]*m")
 ERROR = re.compile(r"^error(\[E\d+\])?:")
 MOST = 12
@@ -16,21 +14,22 @@ def cut(lines, first, last):
     return [*lines[:first], f"… {len(lines) - first - last} lines left out …", *lines[-last:]]
 
 
-def tests(junit):
-    if not junit.is_file():
-        return [], None
-    root, bad = xml.parse(junit).getroot(), []
-    for suite in root.iter("testsuite"):
-        for case in suite.iter("testcase"):
-            fail = next((c for c in case if c.tag in ("failure", "error")), None)
-            if fail is None:
-                continue
-            text = "\n".join(t for t in (case.findtext("system-out"), case.findtext("system-err")) if t)
-            lines = [l for l in COLOR.sub("", text or fail.text or "").splitlines() if l.strip()]
-            start = next((i for i, l in enumerate(lines) if "panicked at" in l), 0)
-            crate = suite.get("name").split("::")[0]
-            bad.append((crate, case.get("name"), cut(lines[start:], 20, 6)))
-    return bad, int(root.get("tests", 0))
+def tests(lines):
+    targets, texts, name, start = [], {}, None, 0
+    for i, line in enumerate(lines):
+        if head := re.fullmatch(r"---- (.+) stdout ----", line):
+            name = head[1]
+            texts[name] = []
+        elif line == "failures:":
+            name = None
+        elif hint := re.match(r"error: test failed, to rerun pass `(.+)`", line):
+            if not texts:
+                texts = {"(the program itself)": lines[max(start, i - 30) : i + 6]}
+            targets.append((hint[1], texts))
+            texts, name, start = {}, None, i + 1
+        elif name and line.strip():
+            texts[name].append(line)
+    return targets
 
 
 def compiler(lines):
@@ -51,32 +50,33 @@ def block(lines):
     return ["```text", *lines, "```", ""]
 
 
-def failed_tests(bad):
-    out = [f"{len(bad)} failed:", "", *(f"- `{crate}` `{name}`" for crate, name, _ in bad), ""]
-    for crate, name, lines in bad[:MOST]:
-        repeat = f"cargo nextest run --cargo-profile fast -p {crate} -E 'test(={name})'"
-        out += [f"**{crate}: {name}**", "", *block(lines), f"Only this one: `{repeat}`", ""]
+def failed_tests(targets):
+    bad = [(target, name, lines) for target, texts in targets for name, lines in texts.items()]
+    out = [f"{len(bad)} failed:", "", *(f"- `{target}` `{name}`" for target, name, _ in bad), ""]
+    for target, name, lines in bad[:MOST]:
+        only = "" if name.startswith("(") else f" {name} -- --exact"
+        out += [f"**{name}**", "", *block(cut(lines, 20, 6))]
+        out += [f"Only this one: `cargo test --release {target}{only}`", ""]
     return out
 
 
 def main():
     ask = argparse.ArgumentParser(description="Says in short what step.py saw. Exit code 1 if something failed")
-    ask.add_argument("--junit", default="target/nextest/ci/junit.xml")
     ask.add_argument("--quiet", action="store_true", help="say nothing as long as all is fine")
     args = ask.parse_args()
     rows, details, wrong = [], [], False
-    bad, count = tests(ROOT / args.junit)
     for file in sorted(folder().glob("*.json"), key=lambda f: f.stat().st_mtime):
         step = json.loads(file.read_text("utf8"))
         lines = COLOR.sub("", file.with_suffix(".log").read_text("utf8", "replace")).splitlines()
-        ok, testing = step["code"] == 0, "nextest" in step["command"]
+        ok, bad = step["code"] == 0, tests(lines)
         wrong |= not ok
-        note = f", {count} tests" if testing and count else ""
+        passed = sum(int(n) for n in re.findall(r"^test result: .*? (\d+) passed", "\n".join(lines), re.M))
+        note = f", {passed} tests passed" if passed else ""
         rows.append(f"| {file.stem} | {'ok' if ok else 'FAILED'}{note} | {step['seconds']} s |")
         if ok:
             continue
         details += [f"### {file.stem}", ""]
-        if testing and bad:
+        if bad:
             details += failed_tests(bad)
         else:
             errors = compiler(lines)

@@ -29,6 +29,8 @@ def main():
         code = run.wait()
     result = {"command": " ".join(command), "code": code, "seconds": round(time.monotonic() - start)}
     log.with_suffix(".json").write_text(json.dumps(result), "utf8")
+    if out := os.environ.get("GITHUB_OUTPUT"):
+        Path(out).open("a", encoding="utf8").write(f"ok={str(code == 0).lower()}\n")
     print(f"{args.name}: exit code {code} after {result['seconds']} s")
 
 

@@ -2,9 +2,9 @@ import argparse, json, os, re, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EVERYTHING = ("Cargo.toml", "Cargo.lock", ".cargo/", ".config/", "scripts/ci/", ".github/workflows/fast.yml")
+EVERYTHING = ("Cargo.toml", "Cargo.lock", ".cargo/", "scripts/ci/", ".github/workflows/fast.yml")
 SHADERS = ("shaders/", "scripts/check_shaders.sh", "scripts/setup.sh", ".github/workflows/fast.yml")
-DATA = ("addons", "assets", "docs", "examples.toml", "games", "shaders", "skald.toml")
+DATA = ("addons", "assets", "docs", "examples.toml", "games", "shaders", "skald.toml", "tests")
 WHOLE = re.compile(r'"(?:/?\.\./\.\.|(?:\.\./){2,})"')
 OUTSIDE = re.compile(r"(?:\.\./)+(" + "|".join(map(re.escape, DATA)) + r")(?=[/\"])")
 
@@ -69,7 +69,7 @@ def main():
     names = sorted(affected(files, folders, needs))
     answer = {
         "crates": " ".join(names),
-        "filter": " + ".join(f"package({n})" for n in names),
+        "packages": " ".join(f"-p {n}" for n in names),
         "shaders": str(any(f.startswith(SHADERS) for f in files)).lower(),
     }
     lines = "".join(f"{k}={v}\n" for k, v in answer.items())

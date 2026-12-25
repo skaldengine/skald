@@ -34,7 +34,6 @@ jobs:
         if: steps.affected.outputs.crates != '' || steps.affected.outputs.shaders == 'true'
         uses: ./.github/actions/setup
         with:
-          tests: "true"
           sound: ${{ steps.affected.outputs.crates != '' }}
       - name: Shaders
         if: steps.affected.outputs.shaders == 'true'
@@ -46,22 +45,23 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
-            fast-${{ steps.tools.outputs.rust }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
       - name: Compile
         if: steps.affected.outputs.crates != ''
         run: |
           python3 scripts/ci/stamp.py restore
-          python3 scripts/ci/step.py Compile -- \
-            cargo nextest run --no-run --locked --cargo-profile fast --workspace
+          python3 scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast $PACKAGES
+        env:
+          PACKAGES: ${{ steps.affected.outputs.packages }}
       - name: Tests
         if: steps.affected.outputs.crates != ''
         run: |
           python3 scripts/ci/step.py Tests --after Compile -- \
-            cargo nextest run --locked --cargo-profile fast --profile ci --workspace -E "$FILTER"
+            cargo test --locked --profile fast --no-fail-fast $PACKAGES
         env:
-          FILTER: ${{ steps.affected.outputs.filter }}
+          PACKAGES: ${{ steps.affected.outputs.packages }}
       - name: Result
         run: python3 scripts/ci/summary.py
