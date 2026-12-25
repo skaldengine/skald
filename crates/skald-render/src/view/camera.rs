@@ -14,6 +14,8 @@ pub struct Camera {
     pub aperture: f32,
     /// Bis zu diesem Abstand wird Unbewegtes in der Bildmitte durchsichtig, 0 = aus
     pub see_through: f32,
+    /// Dasselbe nur für Pflanzen: alles, was sich im Wind wiegt
+    pub see_plants: f32,
     pub lens: Lens,
     /// Wackeln einer Handkamera, 0 = Stativ
     pub sway: f32,
@@ -38,6 +40,7 @@ impl Default for Camera {
             focus: 4.0,
             aperture: 0.0,
             see_through: 0.0,
+            see_plants: 0.0,
             lens: Lens::default(),
             sway: 0.0,
         }

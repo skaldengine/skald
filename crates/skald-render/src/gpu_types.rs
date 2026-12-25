@@ -143,7 +143,7 @@ gpu! { pub struct FrameGpu {
     own: u64, grids: u64,
     level_a: [f32; 3], level_mix: f32, level_b: [f32; 3], level_min: f32, level_px: [f32; 2], level_time: [f32; 2],
     lifts: u32, thin: u32, hair: f32, sun_disc: f32,
-    fog_own: f32, sky_look: f32, fog_sky: f32, fog_fade: f32, fog_back: f32, fog_pad: f32,
+    fog_own: f32, sky_look: f32, fog_sky: f32, fog_fade: f32, fog_back: f32, see_plants: f32,
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,

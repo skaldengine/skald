@@ -85,7 +85,7 @@ impl Path {
         let w = self.walk.unwrap_or_default() * t;
         let pos = b.pos + flat.cross(Vec3::Y) * w.x + Vec3::Y * w.y + flat * w.z;
         (c.pos, c.target, c.fov) = (pos, pos + ahead(dir) * 10.0, b.fov);
-        (c.roll, c.sway, c.see_through, c.aperture) = (0.0, 0.0, 0.0, 0.0);
+        (c.roll, c.sway, c.see_through, c.see_plants, c.aperture) = (0.0, 0.0, 0.0, 0.0, 0.0);
     }
 }
 

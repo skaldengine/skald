@@ -139,7 +139,7 @@ fn quality(d: &mut FrameGpu, q: &Quality) {
 /// Kamera als Gerät und die Entwicklung des Bildes
 fn look(d: &mut FrameGpu, v: &View) {
     let (c, e) = (&v.cam, &v.env);
-    d.see_through = c.see_through;
+    (d.see_through, d.see_plants) = (c.see_through, c.see_plants);
     d.focus = c.focus;
     d.aperture = c.aperture;
     d.squeeze = c.lens.squeeze.max(1.0);

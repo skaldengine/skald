@@ -285,8 +285,12 @@ struct Frame {
     float fog_sky; // so sehr liegt der Nebel auch vor dem Himmel
     float fog_fade; // ab hier (m) hat der Nebel die Farbe des Himmels dahinter, 0 = nie
     float fog_back; // so viel Sonne streut der Nebel zur Seite und nach hinten, siehe sun_in_fog()
-    float fog_pad;
+    float see_plants; // wie see_through, für alles, was sich im Wind wiegt
 };
+/// Bis zu dieser Entfernung löst sich so ein Ding in der Bildmitte auf, 0 = nie
+float seen_through(Frame* f, uint flags) {
+    return (flags & I_WIND) != 0 ? max(f->see_through, f->see_plants) : f->see_through;
+}
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }
 /// Wird an dieser Stelle gespart? Eines der Bits über Frame, ausgeschaltet von `skald perf savings`

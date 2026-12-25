@@ -90,6 +90,7 @@ impl UserData for CamU {
         value(f, "sway", |c| c.sway, |c, v| c.sway = v);
         value(f, "squeeze", |c| c.lens.squeeze, |c, v| c.lens.squeeze = v.clamp(1.0, 2.5));
         value(f, "see_through", |c| c.see_through, |c, v| c.see_through = v);
+        value(f, "see_plants", |c| c.see_plants, |c, v| c.see_plants = v);
         // Wie viele Bilder der Bildschirm gerade zeigt
         f.add_field_method_get("views", |lua, _| with(lua, |w| w.panes.shown()));
     }

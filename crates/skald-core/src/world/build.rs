@@ -276,6 +276,7 @@ fn camera(c: &CamDesc) -> Camera {
         focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) },
         aperture: c.aperture,
         see_through: 0.0,
+        see_plants: 0.0,
         lens: c.lens,
         sway: 0.0,
     }
