@@ -2,7 +2,7 @@
 
 For each guide a new game is made in FOLDER, outside of the repository, with the commands and the files of the page, in
 their order. Then `skald check` and `skald test` run in it. No graphics card is needed. At the end there is one line per
-guide, OK or FAILED with the reason. Exit code 1 if one of them failed.
+guide, OK, SKIPPED or FAILED with the reason. Exit code 1 if one of them failed.
 
 FOLDER       default: a new temporary folder, which is deleted if every guide is right
 --skald      default: target/release/skald, then the PATH
@@ -42,6 +42,10 @@ LIMIT = 1200  # seconds for one command
 
 
 class Wrong(Exception):
+    pass
+
+
+class Elsewhere(Exception):
     pass
 
 
@@ -154,7 +158,7 @@ class Reader:
         elif kind == "powershell":
             shell = shutil.which("powershell") if EXE else None
             if not shell:
-                raise Wrong("this block needs Windows")
+                raise Elsewhere("this block needs Windows")
             text = "$ErrorActionPreference = 'Stop'\n" + "\n".join(lines)
             call([shell, "-NoProfile", "-NonInteractive", "-Command", text], self.at)
         elif kind in MARK:
@@ -174,8 +178,8 @@ def follow(guide, skald, base):
     for line, kind, lines in blocks(page, first, last):
         try:
             reader.block(kind, lines)
-        except Wrong as e:
-            raise Wrong(f"line {line}: {e}") from None
+        except (Wrong, Elsewhere) as e:
+            raise type(e)(f"line {line}: {e}") from None
     for each in "check", "test":
         if [each] not in reader.done:
             reader.command(f"skald {each}")
@@ -215,6 +219,8 @@ def main():
         print(f"\n===== {g[0]}", flush=True)
         try:
             state, text = "OK", follow(g, skald, base)
+        except Elsewhere as e:
+            state, text = "SKIPPED", f"the rest from {e}"
         except Wrong as e:
             state, text, bad = "FAILED", str(e), True
         result.append(f"{state:<7} {g[0]:<22} {text}, {time.monotonic() - t:.0f} s")
