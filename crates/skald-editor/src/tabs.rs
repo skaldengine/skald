@@ -1,6 +1,6 @@
 //! Mehrere offene Szenen: Reiter über dem Bild. Jede behält Auswahl, Kamera und Ungespeichertes, auch wenn man sie
 //! verlässt, denn alle Texte liegen im selben Projekt.
-use crate::named::Named;
+use crate::named::Named as _;
 use crate::{
     action::Action,
     editor::{Ask, Cx, Editor},
