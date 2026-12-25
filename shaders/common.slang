@@ -14,8 +14,8 @@
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
 [[vk::binding(0, 0)]] Texture2D<uint> TU[];
-[[vk::binding(1, 0)]] RWTexture2D<float4> RW[];
-[[vk::binding(1, 0)]] RWTexture3D<float4> RW3[];
+[[vk::binding(1, 0)]] WTexture2D<float4> RW[];
+[[vk::binding(1, 0)]] WTexture3D<float4> RW3[];
 [[vk::binding(2, 0)]] SamplerState SMP[];
 [[vk::binding(3, 0)]] RaytracingAccelerationStructure TLAS[];
 
@@ -36,6 +36,7 @@ float tex_size(uint id) {
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
 #include "common_clear.slang"
+#include "image_access.slang"
 
 struct Instance {
     float4 m0, m1, m2; // Objekt → Welt, zeilenweise

@@ -42,7 +42,7 @@ void trails(uint3 id: SV_DispatchThreadID) {
     // Von der Ecke aus gezählt. Was eben erst in die Karte kam, ist noch leer
     int2 cell = (px - pc.at) & int(TRAIL_N - 1), old = cell + pc.way;
     bool known = all(old >= 0) && all(old < int(TRAIL_N));
-    float2 v = known ? RW[pc.img][uint2(px)].xy : float2(0);
+    float2 v = known ? rw_load(pc.img, px).xy : float2(0);
     v = max(v - float2(t.heal, t.heal * .5), 0);
     float2 p = pc.center + ((float2(cell) + .5) / float(TRAIL_N) - .5) * pc.size;
     for (uint k = t.from; k < t.to; k++) {
