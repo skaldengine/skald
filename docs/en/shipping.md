@@ -104,9 +104,18 @@ If a pack file is missing, damaged or comes from another build, the game says so
 
 A shader reaches the player half finished: `skald build` translates it into SPIR-V, which every card understands, and the driver of the card makes its own program from that. No other computer can do this step in advance, because the result fits only one card and one version of its driver. It costs up to several seconds for the largest shaders, so it must not happen while somebody plays.
 
-Therefore a finished game does all of it behind the progress bar of its first start: for 3D and for 2D, if it has scenes of both kinds, for landscapes, if any scene has one, and for [its own shaders](shaders.md). Nothing has to be set for that. The result is kept in `pipelines.bin` in the folder of the player, and the next start reads it. It is written once everything is built. Who closes the game before that still loses little, because most drivers keep a store of their own. After an update of the driver, or of the game if its shaders changed, the driver does its part once more.
+Therefore a finished game does what it needs behind the progress bar of its first start: for 3D and for 2D, if it has scenes of both kinds, for landscapes, water, glass, decals and layered materials, if any scene or material has them, and for [its own shaders](shaders.md). What a game does not have costs nothing. The light for lower quality levels follows while the game already runs, on two threads that leave the way to everything else; until it is there, a level chosen in the menu uses the full light. Nothing has to be set for that. The [loading screen](ui.md#the-loading-screen) tells the player that only the first start takes this long. The result is kept in `pipelines.bin` in the folder of the player, and the next start reads it. It is written once everything is built, and again after the rest that followed. Who closes the game before that still loses little, because most drivers keep a store of their own. After an update of the driver, or of the game if its shaders changed, the driver does its part once more.
 
-To see what a player sees at the first start, delete `pipelines.bin` in `%APPDATA%/<game>/` and start the finished game. Drivers keep a store of their own as well. To empty that too, use the settings of the driver or the *DirectX Shader Cache* entry of the Windows disk cleanup, depending on the card.
+To see what a player sees at the first start, set the environment variable `SKALD_COLD` to `1` and start the finished game. It then reads and writes no `pipelines.bin`, and every shader carries a number that exists only in this run. So the store that every driver keeps for itself does not know it either, and nothing on your computer has to be emptied. The log names every pipeline that takes the driver longer than a second:
+
+```powershell
+$env:SKALD_COLD = "1"
+& "./dist/My Game/My Game.exe"
+```
+
+`SKALD_COLD=own_resolve,water` does it only for shader files whose name begins like this. It works in `skald shot` and `skald dev` as well.
+
+If the first start takes too long, it is nearly always one of your own shaders for materials, see [How it works, and its limits](shaders.md#how-it-works-and-its-limits). A game with a dozen of them went from 170 to 21 seconds on an Intel Arc A750 without looking different: its eleven variants of one shader became one shader with a number, and its noise in three dimensions a picture that a `[[screen]]` draws once.
 
 ## A server by itself
 

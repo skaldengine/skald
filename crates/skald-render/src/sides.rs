@@ -1,7 +1,7 @@
 //! Die zwei Seiten des Renderers: die Schritte für 3D und die für 2D. Jede entsteht erst, wenn eine Szene sie braucht.
 //! Ein reines 2D-Spiel übersetzt so keinen einzigen Shader für 3D und braucht auch keine Karte, die ihn ausführen kann.
 use crate::{
-    Overlay, Part, Renderer, View,
+    Overlay, Part, Quality, Rare, Renderer, View,
     frame::{
         Effects, Passes,
         flat::{Flat, Set},
@@ -29,6 +29,10 @@ pub struct Side {
     pub both: bool,
     /// Irgendeine Szene zeigt eine Landschaft. Zählt nur in einem fertigen Spiel
     pub land: bool,
+    /// Große Schritte, die Szenen und Materialien brauchen
+    pub rare: Rare,
+    /// Womit gezeichnet wird
+    pub quality: Quality,
 }
 
 /// Schritte für 3D. Vor [`Renderer::ready_3d`] gibt es sie nicht
@@ -93,6 +97,7 @@ impl Renderer {
         if !side.flat || side.both && self.gpu.extras.has(Extra::World) {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(Effects::new(&self.gpu, pl)?);
+            pl.soon(p.rare(side.rare).chain(p.lighting.wanted(&side.quality, side.rare.decals || side.rare.clear)));
             if skald_files::finished() {
                 pl.soon(p.geometry.sleepers(side.land));
             }

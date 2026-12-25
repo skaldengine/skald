@@ -109,8 +109,10 @@ impl Geometry {
             geo_cut,
             dice: pl.compute(file, "dice"),
             geo_patch,
-            resolve: [["resolve", "resolve_marked"], ["resolve_rich", "resolve_rich_marked"]]
-                .map(|r| r.map(|e| pl.compute(file, e))),
+            resolve: [
+                [pl.compute(file, "resolve"), pl.later(PipeDesc::compute(file, "resolve_marked"))],
+                ["resolve_rich", "resolve_rich_marked"].map(|e| pl.later(PipeDesc::compute(file, e))),
+            ],
             land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
             land_own: land_own(pl),
             soil: 0,
@@ -137,6 +139,11 @@ impl Geometry {
         pl.wake(all.into_iter().flatten())
     }
 
+    /// Der große Durchgang für Materialien, und beide mit Aufklebern
+    pub fn rare(&self, marked: bool, rich: bool) -> impl Iterator<Item = Pipe> + use<> {
+        let [[_, stuck], [large, both]] = self.resolve;
+        [(marked, stuck), (rich, large), (marked && rich, both)].into_iter().filter(|p| p.0).map(|p| p.1)
+    }
     /// Was sonst erst gebaut wird, wenn es zu sehen ist: Aufkleber mit einem Shader des Spiels, und mit `land` alle
     /// Böden von Landschaften
     pub fn sleepers(&self, land: bool) -> impl Iterator<Item = Pipe> + use<> {

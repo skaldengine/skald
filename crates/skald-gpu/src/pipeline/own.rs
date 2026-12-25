@@ -35,18 +35,18 @@ impl Own {
 impl Pipelines {
     /// Ab jetzt gelten diese Shader des Spiels. Rückgabe: die bisherigen, falls die neuen nicht taugen
     pub fn set_own(&mut self, own: Own) -> Arc<Own> {
-        std::mem::replace(&mut self.paths.own, Arc::new(own))
+        std::mem::replace(&mut self.make.paths.own, Arc::new(own))
     }
     /// Zurück zu den Shadern aus [`Self::set_own`]
     pub fn restore_own(&mut self, own: Arc<Own>) {
-        self.paths.own = own;
+        self.make.paths.own = own;
     }
     pub fn own(&self) -> &Own {
-        &self.paths.own
+        &self.make.paths.own
     }
     /// Ordner und Übersetzer, um eigene Shader zu prüfen, bevor sie gelten
     pub fn paths(&self) -> &ShaderPaths {
-        &self.paths
+        &self.make.paths
     }
 }
 impl ShaderPaths {

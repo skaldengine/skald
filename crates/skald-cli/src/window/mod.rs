@@ -11,15 +11,27 @@ mod pace;
 mod screen;
 mod watch;
 
-use crate::{boot, crash};
-use anyhow::Result;
+use crate::{boot, crash, engine::Img};
+use anyhow::{Context, Result};
 use app::{App, State};
-use skald_core::files::Workspace;
+use screen::{Progress, Screen};
+use skald_core::{assets::Assets, files::Workspace, settings::Val};
 use std::path::{Path, PathBuf};
 use winit::{
     event_loop::{ControlFlow, EventLoop},
     window::WindowAttributes,
 };
+
+/// Ein Bild des Ladebildschirms, ohne Karte
+pub fn loading_screen(root: &Workspace, game: &str, size: [u32; 2], share: f32, set: &[String]) -> Result<Img> {
+    let mut a = Assets::open(root, game)?;
+    for t in set {
+        let (k, v) = t.split_once('=').with_context(|| format!("--set {t}: expected key=value"))?;
+        a.desk.settings.set(k, Val::parse(v)).map_err(anyhow::Error::msg)?;
+    }
+    let stage = (share.clamp(0.0, 1.0) * 5.0) as usize;
+    Screen::new(&a)?.picture(size, &Progress { bar: share, fade: 1.0, time: 0.7, stage, first: true, error: None })
+}
 
 /// Dem Fenster das Symbol des Programms geben, siehe `build.rs`
 pub fn dress(w: WindowAttributes) -> WindowAttributes {

@@ -72,7 +72,7 @@ In dev mode the file is read again as soon as it is saved.
 
 A finished game starts in the language of the player's computer if the game has it. `language:set` and the [settings menu](settings.md) change the same option, `game.language`, and `on("language", function(e) … end)` reports it. Bots, `skald dev` and pictures use the first language until something else is chosen. The menus have their own words, see [`menu.words`](settings.md#skaldmenu).
 
-The words of the engine's own modules (journal, messages, compass) are English. A game written in another language puts its own into `texts/<first language>.toml`, `skald text export` lists the keys (`ui.quest_new`, `ui.back`, …). That file can also hold the texts of your scripts, then `tr("menu.resume")` is enough.
+The words of the engine's own modules (journal, messages, compass) and of the [loading screen](ui.md#the-loading-screen) are English. A game written in another language puts its own into `texts/<first language>.toml`, `skald text export` lists the keys (`ui.quest_new`, `ui.back`, …). That file can also hold the texts of your scripts, then `tr("menu.resume")` is enough.
 
 ### Where the texts come from
 

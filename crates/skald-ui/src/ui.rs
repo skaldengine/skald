@@ -104,6 +104,10 @@ impl Ui {
         let (sheets, frames) = Default::default();
         Self { font, items: vec![], looks: vec![], width: 1920.0, k: 1.0, kit, sheets, frames }
     }
+    /// Bogen, auf den [`UiItem::sheet`] zeigt
+    pub fn sheet_of(&self, i: &UiItem) -> Option<&Arc<Sheet>> {
+        self.sheets.get((i.sheet as usize).checked_sub(1)?)
+    }
     /// Größe des Bildschirms in Punkten
     pub fn size(&self) -> [u32; 2] {
         [self.width * self.k, 1080.0 * self.k].map(|v| v.round() as u32)

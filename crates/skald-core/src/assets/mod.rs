@@ -8,6 +8,7 @@ mod grasp;
 mod held;
 mod needs;
 mod outlook;
+mod rare;
 mod shipped;
 mod speech;
 mod tables;

@@ -1,5 +1,5 @@
 //! Aus Beschreibung und übersetzten Shadern die Vulkan-Pipeline bauen.
-use super::{Blend, Kind, PipeDesc, Pipelines, Rays};
+use super::{Blend, Kind, PipeDesc, Rays, cold, make::Maker};
 use anyhow::{Context, Result, anyhow};
 use ash::vk;
 use std::{collections::HashMap, time::Instant};
@@ -13,7 +13,13 @@ pub(super) enum Built {
     Skipped,
 }
 
-impl Pipelines {
+/// Ab so vielen Wörtern gilt ein Rechenschritt als groß. Der Treiber von Intel übersetzt jeden für 8, 16 und 32 Punkte
+/// nebeneinander und nimmt dann doch die 8, weil bei den breiten die Register nicht reichen (Arc A750: mit 16 dauert das
+/// Bild doppelt so lange). Gleich die 8 zu verlangen spart ein Drittel der Zeit. Kleine rechnen breit oft schneller, da
+/// entscheidet er weiter selbst
+const LARGE: usize = 64 << 10;
+
+impl Maker {
     /// `hash`: Fingerabdruck jeder Datei, die hier vorkommen kann
     pub(super) fn build(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Built> {
         unsafe {
@@ -24,6 +30,7 @@ impl Pipelines {
             };
             let mut mods = vec![];
             let mut names = vec![];
+            let mut long = 0;
             if matches!(d.kind, Kind::Rays { .. }) && self.gpu.rays.is_none() {
                 for (e, s) in &d.entries {
                     code(e, *s)?;
@@ -31,12 +38,19 @@ impl Pipelines {
                 return Ok(Built::Skipped);
             }
             for (e, s) in &d.entries {
-                let code = code(e, *s)?;
+                let mut code = code(e, *s)?;
+                if let Some(nr) = cold::number(self.paths.real(d.file, e)) {
+                    cold::stamp(&mut code, nr);
+                }
+                long += code.len();
                 mods.push(dev.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?);
                 names.push(std::ffi::CString::new(*e)?);
             }
             log::debug!("building {} [{}]", d.file, d.name);
             let _slow = Slow(d, Instant::now());
+            let _busy = self.cache.busy.read();
+            let narrow = self.gpu.limits.eight && long > LARGE;
+            let mut eight = vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo::default().required_subgroup_size(8);
             let stages: Vec<_> = d
                 .entries
                 .iter()
@@ -52,8 +66,10 @@ impl Pipelines {
                     return Ok(Built::Rays(r.with_context(|| format!("{} [{}]", d.file, d.name))?));
                 }
                 Kind::Compute => dev.create_compute_pipelines(
-                    self.vk_cache,
-                    &[vk::ComputePipelineCreateInfo::default().stage(stages[0]).layout(self.gpu.layout)],
+                    self.cache.raw,
+                    &[vk::ComputePipelineCreateInfo::default()
+                        .stage(if narrow { stages[0].push_next(&mut eight) } else { stages[0] })
+                        .layout(self.gpu.layout)],
                     None,
                 ),
                 Kind::Graphics { colors, blend, depth, depth_write, depth_test, cull } => {
@@ -106,7 +122,7 @@ impl Pipelines {
             .dynamic_state(&dy)
             .layout(self.gpu.layout)
             .push_next(ri);
-        unsafe { self.gpu.dev.create_graphics_pipelines(self.vk_cache, &[ci], None) }
+        unsafe { self.gpu.dev.create_graphics_pipelines(self.cache.raw, &[ci], None) }
     }
 }
 
@@ -137,8 +153,8 @@ struct Slow<'a>(&'a PipeDesc, Instant);
 impl Drop for Slow<'_> {
     fn drop(&mut self) {
         let s = self.1.elapsed().as_secs_f32();
-        if s > 5.0 {
-            log::info!("The graphics driver needed {s:.0} s for {} [{}]", self.0.file, self.0.name);
+        if s > if cold::measuring() { 1.0 } else { 5.0 } {
+            log::info!("The graphics driver needed {s:.1} s for {} [{}]", self.0.file, self.0.name);
         }
     }
 }

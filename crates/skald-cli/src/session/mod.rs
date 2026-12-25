@@ -22,10 +22,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Abschnitte beim Laden, passend zu `LOAD`
-pub const STAGES: [&str; 5] =
-    ["Graphics card", "Preparing shaders", "Loading models", "Loading textures", "Building the world"];
-
 pub struct Session {
     pub e: Engine,
     pub meter: Meter,

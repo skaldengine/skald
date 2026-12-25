@@ -74,7 +74,7 @@ must!(
 must!(
     V13,
     vk::PhysicalDeviceVulkan13Features<'static>,
-    [dynamic_rendering, synchronization2, maintenance4, shader_demote_to_helper_invocation],
+    [dynamic_rendering, synchronization2, maintenance4, shader_demote_to_helper_invocation, subgroup_size_control],
     []
 );
 must!(Mesh, vk::PhysicalDeviceMeshShaderFeaturesEXT<'static>, [], [mesh_shader, task_shader]);

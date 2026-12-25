@@ -123,6 +123,10 @@ impl Water {
     fn wet(&self) -> Option<&Lake> {
         self.lake.as_ref().filter(|w| !w.counts.is_empty())
     }
+    /// Den großen Schritt braucht nur, wer Wasser hat
+    pub fn rare(&self) -> impl Iterator<Item = skald_gpu::Pipe> + use<> {
+        std::iter::once(self.surface.shade)
+    }
     pub fn is_wet(&self) -> bool {
         self.wet().is_some()
     }

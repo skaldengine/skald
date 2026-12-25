@@ -65,7 +65,13 @@ fn files(p: &Project) -> Vec<ShaderFile> {
     all.dedup();
     let one = |name: String| {
         let label = format!("shaders/{name}.slang");
-        ShaderFile { path: p.game().join(&label), text: p.text(&label).map(Into::into), name, label }
+        ShaderFile {
+            path: p.game().join(&label),
+            text: p.text(&label).map(Into::into),
+            name,
+            label,
+            on: Default::default(),
+        }
     };
     all.into_iter().filter(|n| p.has(&format!("shaders/{n}.slang"))).map(one).collect()
 }

@@ -34,7 +34,9 @@ use skald_core::{
     script::Game,
 };
 use skald_gpu::Gpu;
-use skald_render::{MaterialDesc, Renderer, Stamp};
+#[cfg(feature = "dev")]
+use skald_render::MaterialDesc;
+use skald_render::{Renderer, Stamp};
 use skald_work::{Lent, part};
 use std::{
     sync::Arc,
@@ -243,6 +245,7 @@ impl Engine {
         std::mem::replace(&mut self.gentle, on)
     }
     /// Andere Materialien benutzen und holen, was sie an Texturen brauchen.
+    #[cfg(feature = "dev")]
     pub fn use_materials(&mut self, m: &[(String, MaterialDesc)]) -> Result<()> {
         let shelf = self.a.shelf_for(m);
         for (n, d) in m {
@@ -258,6 +261,9 @@ impl Engine {
         }
         self.renew_needs(need);
         self.stock.fill_missing(&mut self.r)?;
+        if !self.r.res.own.shelf.suits(m) {
+            self.renew_shaders()?;
+        }
         self.r.res.commit()
     }
     pub fn timings(&self) -> Vec<(String, f32)> {

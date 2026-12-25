@@ -31,7 +31,7 @@ struct Slot {
     used: bool,
 }
 pub struct Beams {
-    trace: Pipe,
+    pub(super) trace: Pipe,
     draw: Pipe,
     /// Entsteht mit dem ersten Glas
     buf: Option<Buffer>,
@@ -49,7 +49,7 @@ struct Want {
 impl Beams {
     pub fn new(pl: &mut Pipelines) -> Self {
         Self {
-            trace: pl.compute("glass.slang", "trace_beams"),
+            trace: pl.later(skald_gpu::PipeDesc::compute("glass.slang", "trace_beams")),
             draw: pl.add(overlay("beams", "glass_net.slang", ["beams_vs", "beams_fs"], F16)),
             buf: None,
             slots: [None; SLOTS],

@@ -17,6 +17,7 @@ fn accepted(text: &str) -> Shelf {
         path: "x.slang".into(),
         label: "shaders/x.slang".into(),
         text: Some(text.into()),
+        on: Default::default(),
     };
     let s = Shelf::load(&[f]);
     assert_eq!(s.faults().next(), None, "{text}");

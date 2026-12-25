@@ -1,5 +1,5 @@
 //! Der Text aller Shader des Spiels, jeder in seinem Namensraum, und dahinter die Schalter über sie alle.
-use super::super::{Does, Kind, OwnShader, Shelf, variant};
+use super::super::{Does, Kind, On, OwnShader, Shelf, variant};
 use anyhow::{Result, ensure};
 use std::collections::BTreeSet;
 
@@ -97,9 +97,14 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
-    out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
-        s.does.surface.then(|| format!("own::{0}::surface(s, p, own::{0}::load_values(f, at)); break;", s.space()))
-    });
+    // Überall, nur auf Böden, nur auf Dingen
+    for (name, not) in [("surface", None), ("ground", Some(On::Things)), ("thing", Some(On::Ground))] {
+        let head = format!("void own_{name}_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)");
+        out += &switch(shelf, &head, |s| {
+            (s.does.surface && Some(s.on) != not)
+                .then(|| format!("own::{0}::surface(s, p, own::{0}::load_values(f, at)); break;", s.space()))
+        });
+    }
     out += &switch(shelf, "void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
         s.does.decal.then(|| format!("own::{0}::decal(s, p, own::{0}::load_values(f, at)); break;", s.space()))
     });

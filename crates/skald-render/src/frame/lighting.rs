@@ -43,18 +43,32 @@ impl Lighting {
             first: pl.compute("lamp_first.slang", "lamp_first"),
             pipe: pl.compute("rt.slang", "lighting"),
             clear: [
-                pl.compute("rt_clear.slang", "lighting_clear"),
-                pl.compute("rt_sparse_clear.slang", "lighting_sparse_clear"),
+                pl.later(PipeDesc::compute("rt_clear.slang", "lighting_clear")),
+                pl.later(PipeDesc::compute("rt_sparse_clear.slang", "lighting_sparse_clear")),
             ],
             lamps: Store::new(gpu, pl)?,
-            sparse: pl.compute("rt_sparse.slang", "lighting_sparse"),
+            sparse: pl.later(PipeDesc::compute("rt_sparse.slang", "lighting_sparse")),
             many: [("rt_many.slang", "lighting_many"), ("rt_many_clear.slang", "lighting_many_clear")]
                 .map(|(file, entry)| pl.later(PipeDesc::compute(file, entry))),
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         })
     }
-    pub fn want(&self, pl: &mut Pipelines, q: &Quality) -> Result<()> {
-        pl.wake(self.many.into_iter().filter(|_| q.samples > 1))
+    /// Welche Fassung zu diesen Einstellungen gehört. `clear`: Glas oder Aufkleber ändern das Licht
+    fn fit(&self, q: &Quality, clear: bool) -> Pipe {
+        match clear {
+            clear if q.samples > 1 => self.many[clear as usize],
+            true => self.clear[q.sparse() as usize],
+            false if q.sparse() => self.sparse,
+            false => self.pipe,
+        }
+    }
+    /// Alles, was mit diesen Einstellungen drankommen kann
+    pub fn wanted(&self, q: &Quality, clear: bool) -> impl Iterator<Item = Pipe> + use<> {
+        [Some(self.fit(q, false)), clear.then(|| self.fit(q, true))].into_iter().flatten()
+    }
+    /// Was für die übrigen Einstellungen einspringt, solange ihre Fassung noch entsteht
+    pub fn rare(&self) -> impl Iterator<Item = Pipe> + use<> {
+        std::iter::once(self.clear[0])
     }
     /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt. `was`: Tiefe des
     /// letzten Bildes ohne Bilder, die in der Welt stehen
@@ -116,12 +130,9 @@ impl Lighting {
                 t.hist[old][2].tex,
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
-            let pipe = match glass.marks() {
-                clear if q.samples > 1 => self.many[clear as usize],
-                true => self.clear[q.sparse() as usize],
-                false if q.sparse() => self.sparse,
-                false => self.pipe,
-            };
+            let clear = glass.marks();
+            let full = if clear { self.clear[0] } else { self.pipe };
+            let pipe = Some(self.fit(q, clear)).filter(|p| x.pl.made(*p)).unwrap_or(full);
             let whole = pipe == self.pipe;
             match x.pl.rays(self.rays).filter(|_| whole && cmd.gpu.extras.on(Extra::RayPipeline)) {
                 Some(r) => cmd.trace(r, &p, t.res[0], t.res[1]),

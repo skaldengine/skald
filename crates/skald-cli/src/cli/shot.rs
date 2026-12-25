@@ -57,6 +57,9 @@ pub struct Shot {
     /// Reduce the pictures on the sheet by this factor
     #[arg(long, default_value_t = 2)]
     shrink: u32,
+    /// The loading screen instead of the game, with the bar at this share from 0 to 1 and every line it can have
+    #[arg(long, value_name = "SHARE")]
+    loading: Option<f32>,
     /// List graphics memory by name
     #[arg(long)]
     memory: bool,
@@ -66,6 +69,9 @@ pub struct Shot {
 }
 
 pub fn run(root: &Workspace, game: &str, validate: bool, s: &Shot) -> Result<()> {
+    if let Some(share) = s.loading {
+        return crate::window::loading_screen(root, game, s.size, share, &s.set)?.save(&s.out);
+    }
     let mut e = Engine::headless(root, game, s.scene.as_deref(), s.size, validate)?;
     e.wear(&s.quality, &s.set)?;
     if let Some(k) = s.scale {

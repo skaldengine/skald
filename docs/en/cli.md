@@ -46,6 +46,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_VRAM` | Pretend the graphics card has only so many MB, for example `SKALD_VRAM=6000`, at least 1024: to try a large scene as a small card sees it |
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
+| `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |
 | `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step |
 | `SKALD_NET` | `local`: nothing leaves this computer, for [tests of online games](networking.md#commands) |
 | `SKALD_LUA` | Folder with the Luau modules of the engine, for work on the engine: they are read from there and reloaded while running |
@@ -196,6 +197,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--frames N` | 48 | Frames for light and anti-aliasing to settle |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
 | `--strip 0.1,0.2,0.3` | – | Several moments on one sheet |
+| `--loading 0.4` | – | The [loading screen](ui.md#the-loading-screen) instead of the game, with its bar at this share. It has every line a player can see there. Needs no graphics card |
 | `--cols`, `--shrink` | 4, 2 | Columns and reduction factor of the sheet |
 | `--debug N` | 0 | [Debug view](#views) |
 | `--quality` | `high` | [Quality](settings.md#quality), from `low` to `cinematic` |

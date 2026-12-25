@@ -1,6 +1,6 @@
 //! Was zwischen Skript und Programm hin- und hergeht: Einstellungen, Zeiger, Vibration, Warten auf eine Taste.
 use super::{Machine, Settings};
-use crate::input::Device;
+use crate::{input::Device, texts::Texts};
 use std::sync::Arc;
 
 /// Vibration: starker und schwacher Motor, 0 bis 1, und wie lange (s)
@@ -60,6 +60,13 @@ impl Desk {
         (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
         self.flows = old.flows;
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
+    }
+    /// Sprache, in der es spricht: die Wahl des Spielers, die seines Rechners, die des Spiels
+    pub fn language(&self, t: &Texts) -> String {
+        let s = &self.settings;
+        let known = |l: &&str| t.languages.iter().any(|x| x == l);
+        let own = (self.player || s.chosen("game.language")).then(|| s.language()).filter(known);
+        own.unwrap_or(&t.source).into()
     }
     /// Öffnungswinkel samt Wunsch des Spielers. Teleaufnahmen bleiben, wie sie gedacht sind
     pub fn fov(&self, fov: f32) -> f32 {

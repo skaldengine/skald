@@ -7,6 +7,7 @@
 mod given;
 mod look;
 mod note;
+mod on;
 mod parse;
 mod picture;
 mod prove;
@@ -21,6 +22,7 @@ mod variant;
 pub(crate) use given::names;
 pub use given::{Given, Shade};
 pub use look::{Hook, OwnLook};
+pub use on::On;
 pub use parse::{Does, Kind, OwnValue};
 pub(crate) use picture::row_name;
 pub use picture::{PictureDesc, PictureFormat, PictureSize, check_pictures};
@@ -45,6 +47,7 @@ pub struct ShaderFile {
     pub label: String,
     /// So steht er im Editor, noch nicht gespeichert
     pub text: Option<Arc<str>>,
+    pub on: On,
 }
 /// Ein Shader für 3D
 #[derive(Clone, Debug, PartialEq)]
@@ -54,11 +57,12 @@ pub struct OwnShader {
     pub label: String,
     pub values: Vec<OwnValue>,
     pub does: Does,
+    pub(crate) on: On,
     text: String,
     /// Schalter seiner Fassung mit ihrem Wert
     switches: Vec<(String, String)>,
 }
-/// Alle Shader eines Spiels: erst die für Materialien, Gewässer und Aufkleber, dann alle anderen, jeweils nach Namen. Ihre
+/// Alle Shader eines Spiels: erst die für Materialien, Gewässer und Aufkleber, dann alle anderen, jeweils nach Ort und Namen. Ihre
 /// Nummer auf der Karte ist ihr Platz plus eins. So ändert ein neuer Shader für Teilchen nichts an den großen Schritten,
 /// und deren Nummern haben keine Lücken: Manche Treiber rechnen an einer Auswahl mit Lücken minutenlang
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -103,7 +107,7 @@ impl OwnShader {
             let fine = f.name.chars().all(plain);
             ensure!(fine, "rename the file, the name of a shader may only have letters, digits and _");
             let name = v.name.as_ref().map_or_else(|| f.name.clone(), |n| format!("{}:{n}", f.name));
-            out.push(Self { name, label: f.label.clone(), values, does, text, switches: v.switches.clone() });
+            out.push(Self { name, label: f.label.clone(), values, does, on: f.on, text, switches: v.switches.clone() });
         }
         ensure!(
             all.len() == 1 || !out.is_empty(),
@@ -116,8 +120,8 @@ impl OwnShader {
         self.name.split_once(':').map_or((self.name.as_str(), None), |(f, v)| (f, Some(v)))
     }
     /// Wonach die Shader eines Spiels sortiert sind
-    fn place(&self) -> (bool, &str) {
-        (!(self.does.things() || self.does.water || self.does.decal), &self.name)
+    fn place(&self) -> (bool, On, &str) {
+        (!(self.does.things() || self.does.water || self.does.decal), self.on, &self.name)
     }
     /// Sein Namensraum. Die Länge vorn hält `a__b` und die Fassung `b` von `a_` auseinander
     fn space(&self) -> String {
