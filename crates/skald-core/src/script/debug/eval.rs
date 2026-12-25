@@ -6,7 +6,7 @@ use super::{
     values::{self, Item},
 };
 use anyhow::{Context, Result, bail};
-use mlua::{Function, Lua, MultiValue, Table, ThreadStatus, Value, chunk::Compiler};
+use mlua::{Function, Lua, MultiValue, Table, Value, chunk::Compiler, thread::ThreadStatus};
 
 const NAME: &str = "=watch";
 
