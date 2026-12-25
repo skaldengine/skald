@@ -392,7 +392,7 @@ Settings are part of a recording, so a replay runs with the settings of that tim
 
 A finished game stores `settings.toml` in the user folder of the game, next to the [saved state](shipping.md). `skald dev` with a window uses `cache/settings-<game>.toml`. Without a window nothing is read or stored, so that pictures and tests are the same everywhere.
 
-Only what differs from the default is stored. A better default in an update therefore reaches every player who never touched the option. If the file is damaged, the readable lines count. Unknown or impossible values are skipped with a warning. The game always starts.
+Only what differs from the default is stored. A better default in an update therefore reaches every player who never touched the option. If the file is damaged, the readable lines count. Unknown or impossible values are skipped with a warning, and the file as it was is kept as `settings.kept`. The game always starts.
 
 `skald shot` and `skald film` take `--quality low` and `--set picture.motion_blur=0`, `skald play` takes `--set`. In dev mode, `skald settings graphics.preset low` switches the running game.
 

@@ -3,7 +3,7 @@ use crate::names::name_ok;
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
 use serde_json::{Value, json};
-use skald_asset::make::save_png;
+use skald_asset::make::{is_signed, save_png};
 use skald_core::files::Workspace;
 use skald_matter::{ALL, Look, Preset, find, sheet};
 use std::path::{Path, PathBuf};
@@ -25,6 +25,9 @@ pub enum Cmd {
         /// Edge of the pictures in pixels: 256, 512, 1024, 2048 or 4096
         #[arg(long, default_value_t = 1024)]
         px: usize,
+        /// Write over pictures of this name that did not come from here
+        #[arg(long)]
+        replace: bool,
     },
     /// Draw surfaces side by side into one picture, to choose from. No graphics card needed
     Sheet {
@@ -65,9 +68,9 @@ impl Wish {
 pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
     match c {
         Cmd::List { word } => list(word.as_deref()),
-        Cmd::New { name, like, look, px } => {
+        Cmd::New { name, like, look, px, replace } => {
             let dir = root.game(game);
-            create(&dir, name, stock(like)?, &look.look(*px)?)
+            create(&dir, name, stock(like)?, &look.look(*px)?, *replace)
         }
         Cmd::Sheet { names, look, out } => draw(names, &look.look(1024)?, &root.join(out)),
     }
@@ -105,10 +108,21 @@ pub(super) fn known(dir: &Path, name: &str) -> Result<Option<PathBuf>> {
     }
     Ok(None)
 }
-fn create(dir: &Path, name: &str, p: &Preset, l: &Look) -> Result<Value> {
+fn foreign(dir: &Path, name: &str) -> Option<PathBuf> {
+    let all = std::fs::read_dir(dir.join("textures")).into_iter().flatten().flatten().map(|f| f.path());
+    let ours = |p: &PathBuf| {
+        let stem = p.file_stem().and_then(|s| s.to_str()).and_then(|s| s.strip_prefix(name)).unwrap_or_default();
+        ["_base", "_norm", "_orm", "_height", "_mask"].contains(&stem)
+    };
+    all.filter(ours).find(|p| !is_signed(p))
+}
+fn create(dir: &Path, name: &str, p: &Preset, l: &Look, replace: bool) -> Result<Value> {
     ensure!(name_ok(name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
     if ![256, 512, 1024, 2048, 4096].contains(&l.px) {
         bail!("--px must be 256, 512, 1024, 2048 or 4096, it is {}", l.px);
+    }
+    if let Some(f) = foreign(dir, name).filter(|_| !replace) {
+        bail!("{} is not from this command, --replace writes over it. Or take another name", f.display());
     }
     let old = known(dir, name)?;
     let s = p.surface(l);
@@ -163,7 +177,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("skald_material_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let l = Look { px: 256, ..Default::default() };
-        let r = create(&dir, "wall", find("brick").unwrap(), &l).unwrap();
+        let r = create(&dir, "wall", find("brick").unwrap(), &l, false).unwrap();
         assert_eq!(r["table_written"], true);
         let text = std::fs::read_to_string(dir.join("materials/wall.toml")).unwrap();
         let t: toml::Table = text.parse().unwrap();
@@ -171,9 +185,22 @@ mod tests {
         assert_eq!((m.a.set.as_str(), m.a.size), ("wall", 1.5));
         // Beim zweiten Mal bleiben die Zeilen des Menschen stehen
         std::fs::write(dir.join("materials/wall.toml"), text + "moss = 0.5\n").unwrap();
-        let r = create(&dir, "wall", find("concrete").unwrap(), &l).unwrap();
+        let r = create(&dir, "wall", find("concrete").unwrap(), &l, false).unwrap();
         assert_eq!(r["table_written"], false);
         assert!(std::fs::read_to_string(dir.join("materials/wall.toml")).unwrap().contains("moss"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    #[test]
+    fn pictures_from_elsewhere_stay_unless_asked() {
+        let dir = std::env::temp_dir().join(format!("skald_material_own_{}", std::process::id()));
+        let (own, l) = (dir.join("textures/wall_base.png"), Look { px: 256, ..Default::default() });
+        std::fs::create_dir_all(dir.join("textures")).unwrap();
+        std::fs::write(&own, "painted").unwrap();
+        let e = create(&dir, "wall", find("brick").unwrap(), &l, false).unwrap_err();
+        assert!(e.to_string().contains("--replace"), "{e}");
+        assert_eq!(std::fs::read(&own).unwrap(), b"painted");
+        create(&dir, "wall", find("brick").unwrap(), &l, true).unwrap();
+        create(&dir, "wall", find("brick").unwrap(), &l, false).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
     #[test]
