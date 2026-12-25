@@ -60,7 +60,7 @@ impl Renderer {
         d.blue_noise = self.blue_noise;
         (d.fire_first, d.fire_count) = self.fire_tex.map_or((0, 0), |t| (t.first, t.frames));
         let p = &self.passes;
-        let l = p.lighting.lamps.now;
+        let l = p.lamps.now;
         (d.lights, d.lamps, d.light_count) = (l.lights, l.lamps, l.count);
         d.sky_tex = p.sky.img.tex;
         d.fog_tex = p.fog.sum().tex;

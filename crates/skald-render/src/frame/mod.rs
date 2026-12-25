@@ -165,7 +165,7 @@ impl Renderer {
         if own.shown() || fields.own {
             self.passes.geometry.sieve.allow_own(&self.gpu, t.res)?;
         }
-        self.passes.lighting.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
+        self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
         let mut data = self.data(cmd, v, &eye, table, reset);
         let seen = match rays.clear.is_empty() {
@@ -230,7 +230,7 @@ impl Renderer {
             if !first {
                 world(cmd);
             }
-            p.lighting.lamps.record(cmd, x.pl, self.n);
+            p.lamps.record(cmd, x.pl, self.n);
             p.indirect.record(cmd, &x, self.n);
         })?;
         figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
@@ -241,7 +241,8 @@ impl Renderer {
         cmd.join()?;
         p.hair.record(cmd, &self.gpu, &x)?;
         let was = p.cards.behind(&x);
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.clusters().addr, &p.glass, was);
+        let (visible, lamps) = (p.geometry.clusters().addr, p.lamps.now.count);
+        p.lighting.record(cmd, &x, lighting::How { q: &self.quality, visible, lamps, glass: &p.glass, was });
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise, was);
         }

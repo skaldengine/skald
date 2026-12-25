@@ -221,7 +221,7 @@ impl Renderer {
     }
     /// Brennende Lampen und davon die mit gezeichneter Fläche
     pub fn lamp_counts(&self) -> [u32; 2] {
-        let l = self.passes.0.as_ref().map(|p| &p.lighting.lamps.now);
+        let l = self.passes.0.as_ref().map(|p| &p.lamps.now);
         l.map_or([0; 2], |l| [l.count, l.shown])
     }
     /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus

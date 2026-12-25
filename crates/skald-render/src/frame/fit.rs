@@ -30,6 +30,6 @@ impl Passes {
         self.glass.shift();
         self.weather.shift(Vec2::new(by.x, by.z));
         self.contact.shift();
-        self.lighting.lamps.shift(by);
+        self.lamps.shift(by);
     }
 }

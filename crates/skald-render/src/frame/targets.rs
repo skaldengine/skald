@@ -145,22 +145,22 @@ impl Inner {
                 g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
             ],
             vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
-            albedo: col("albedo", 0)?,
-            normal: [col("normal", 1)?, col("normal", 1)?],
-            material: col("material", 2)?,
             motion: col("motion", 3)?,
-            emissive: col("emissive", 4)?,
             hzb: g.image(&ImageDesc::d2("hzb", vk::Format::R32_SFLOAT, hw, hh).mips(mips).storage())?,
-            noisy: exact(noisy),
-            work: [exact(first), trio("work b")?],
-            hist: [trio("hist a")?, trio("hist b")?],
-            len: [sto("len", vk::Format::R8G8B8A8_UNORM)?, sto("len", vk::Format::R8G8B8A8_UNORM)?],
             hdr: [
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
-            pool: [pool()?, pool()?],
             mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
+            albedo: col("albedo", 0)?,
+            normal: [col("normal", 1)?, col("normal", 1)?],
+            material: col("material", 2)?,
+            emissive: col("emissive", 4)?,
+            noisy: exact(noisy),
+            work: [exact(first), trio("work b")?],
+            hist: [trio("hist a")?, trio("hist b")?],
+            len: [sto("len", vk::Format::R8G8B8A8_UNORM)?, sto("len", vk::Format::R8G8B8A8_UNORM)?],
+            pool: [pool()?, pool()?],
             fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
             water: want.wet.then(|| exact(water)),
             glass: if want.glass { Some(glass::Images::new(g, w, h)?) } else { None },
@@ -178,15 +178,16 @@ impl Inner {
 
     pub fn free(self, g: &Gpu) {
         self.pool.into_iter().for_each(|b| g.destroy_buffer(b));
-        self.fsr.into_iter().for_each(|f| f.free(g));
-        let [d0, d1] = self.depth;
-        let [n0, n1] = self.normal;
-        let mut all = vec![d0, d1, n0, n1, self.vis, self.albedo, self.material, self.motion, self.emissive, self.hzb];
-        all.push(self.mask);
+        let mut all = vec![self.albedo, self.material, self.emissive];
+        all.extend(self.normal);
         all.extend(self.noisy);
         all.extend(self.work.into_iter().flatten());
         all.extend(self.hist.into_iter().flatten());
         all.extend(self.len);
+        all.into_iter().for_each(|i| g.destroy_image(i));
+        self.fsr.into_iter().for_each(|f| f.free(g));
+        let mut all = vec![self.vis, self.motion, self.hzb, self.mask];
+        all.extend(self.depth);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
         self.glass.into_iter().for_each(|i| i.free(g));

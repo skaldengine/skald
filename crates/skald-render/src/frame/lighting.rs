@@ -1,23 +1,28 @@
 //! Licht mit Strahlen: Lichtgitter, erste Wahl der Lampen, dann Sonne, Lampen, Umgebung und Spiegelungen, noch
 //! verrauscht.
 use super::{Ctx, glass::Glass};
-use crate::{Quality, lamps::Store};
-use anyhow::Result;
+use crate::Quality;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Extra, Gpu, Image, Kind, Pipe, PipeDesc, Pipelines, vk};
+use skald_gpu::{Cmd, Extra, Image, Kind, Pipe, PipeDesc, Pipelines, vk};
 
 pub struct Lighting {
     first: Pipe,
     pipe: Pipe,
     /// `pipe` und `sparse` mit allem, was Glas und Aufkleber an Strahlen ändern. Ohne sie zahlt niemand dafür
     clear: [Pipe; 2],
-    pub(crate) lamps: Store,
     /// Weniger als ein Strahl je Punkt
     sparse: Pipe,
     /// Mehrere, ohne und mit Glas. Gebaut wird das erst, wenn es jemand einstellt
     many: [Pipe; 2],
     /// Dasselbe Licht wie `pipe` mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
     rays: Pipe,
+}
+pub struct How<'a> {
+    pub q: &'a Quality,
+    pub visible: u64,
+    pub lamps: u32,
+    pub glass: &'a Glass,
+    pub was: &'a Image,
 }
 /// Adressen und Nummern, wie `Push` in lamp_first.slang und rt.slang sie erwartet
 #[repr(C)]
@@ -30,7 +35,7 @@ struct Push {
 }
 
 impl Lighting {
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+    pub fn new(pl: &mut Pipelines) -> Self {
         use vk::ShaderStageFlags as S;
         let entries = vec![
             ("lighting_rays", S::RAYGEN_KHR),
@@ -39,19 +44,18 @@ impl Lighting {
             ("leaf", S::ANY_HIT_KHR),
         ];
         let file = "rt_rays.slang";
-        Ok(Self {
+        Self {
             first: pl.compute("lamp_first.slang", "lamp_first"),
             pipe: pl.compute("rt.slang", "lighting"),
             clear: [
                 pl.later(PipeDesc::compute("rt_clear.slang", "lighting_clear")),
                 pl.later(PipeDesc::compute("rt_sparse_clear.slang", "lighting_sparse_clear")),
             ],
-            lamps: Store::new(gpu, pl)?,
             sparse: pl.later(PipeDesc::compute("rt_sparse.slang", "lighting_sparse")),
             many: [("rt_many.slang", "lighting_many"), ("rt_many_clear.slang", "lighting_many_clear")]
                 .map(|(file, entry)| pl.later(PipeDesc::compute(file, entry))),
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
-        })
+        }
     }
     /// Welche Fassung zu diesen Einstellungen gehört. `clear`: Glas oder Aufkleber ändern das Licht
     fn fit(&self, q: &Quality, clear: bool) -> Pipe {
@@ -70,9 +74,8 @@ impl Lighting {
     pub fn rare(&self) -> impl Iterator<Item = Pipe> + use<> {
         std::iter::once(self.clear[0])
     }
-    /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt. `was`: Tiefe des
-    /// letzten Bildes ohne Bilder, die in der Welt stehen
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, glass: &Glass, was: &Image) {
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, how: How) {
+        let How { q, visible, lamps, glass, was } = how;
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
         let g = [
@@ -93,7 +96,7 @@ impl Lighting {
         let [now, last] = [t.pool[0].addr, t.pool[1].addr];
         let plain = q.reference as u32;
         cmd.anew(&t.noisy.each_ref()).sampled(&g).storage(&t.noisy.each_ref());
-        if self.lamps.now.count > 0 {
+        if lamps > 0 {
             cmd.scope("lamps", |cmd| {
                 let mut v = [0; 14];
                 v[..9].copy_from_slice(&[

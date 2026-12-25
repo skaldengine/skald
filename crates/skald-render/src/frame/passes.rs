@@ -1,5 +1,6 @@
 //! Alle Schritte eines Bildes und was sie sich merken.
 use super::*;
+use crate::lamps::Store;
 use skald_gpu::{Gpu, Pipelines};
 use std::sync::Arc;
 
@@ -7,19 +8,12 @@ use std::sync::Arc;
 pub struct Passes {
     pub(crate) geometry: geometry::Geometry,
     pub(super) figures: figures::Figures,
-    pub(super) hair: hair::Hair,
-    pub(crate) indirect: indirect::Indirect,
-    pub(crate) lighting: lighting::Lighting,
-    pub(super) denoise: denoise::Denoise,
-    pub(super) reference: reference::Reference,
-    pub skin: skin::Skin,
+    pub(crate) lamps: Store,
     pub(super) sky: sky::Sky,
     pub(super) fog: fog::Fog,
-    pub(super) composite: composite::Composite,
     pub(super) cards: cards::Cards,
     pub(super) haze: effects::haze::Haze,
     pub(super) volumes: volumes::Volumes,
-    pub contact: contact::Contact,
     pub(super) particles: particles::Particles,
     pub(super) motes: motes::Motes,
     pub(super) tracks: tracks::Tracks,
@@ -36,9 +30,17 @@ pub struct Passes {
     #[cfg(feature = "editor")]
     pub editor: editor::Editor,
     pub snap: snap::Snap,
-    pub(super) bend: bend::Bend,
     pub(super) compute: compute::Compute,
     pub(super) screens: screens::Screens,
+    pub(super) hair: hair::Hair,
+    pub(crate) indirect: indirect::Indirect,
+    pub(crate) lighting: lighting::Lighting,
+    pub(super) denoise: denoise::Denoise,
+    pub(super) reference: reference::Reference,
+    pub skin: skin::Skin,
+    pub(super) composite: composite::Composite,
+    pub contact: contact::Contact,
+    pub(super) bend: bend::Bend,
     pub(super) world: world::World,
 }
 impl Passes {
@@ -47,19 +49,12 @@ impl Passes {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
-            hair: hair::Hair::new(pl),
-            indirect: indirect::Indirect::new(pl),
-            lighting: lighting::Lighting::new(gpu, pl)?,
-            denoise: denoise::Denoise::new(pl),
-            reference: reference::Reference::new(pl),
-            skin: skin::Skin::new(pl),
+            lamps: Store::new(gpu, pl)?,
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
-            composite: composite::Composite::new(pl),
             cards: cards::Cards::new(pl),
             haze: effects::haze::Haze::new(pl),
             volumes: volumes::Volumes::new(pl),
-            contact: contact::Contact::new(pl),
             particles: particles::Particles::new(pl),
             motes: motes::Motes::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
@@ -76,9 +71,17 @@ impl Passes {
             #[cfg(feature = "editor")]
             editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),
-            bend: bend::Bend::new(pl),
             compute: compute::Compute::new(pl),
             screens: screens::Screens::new(pl),
+            hair: hair::Hair::new(pl),
+            indirect: indirect::Indirect::new(pl),
+            lighting: lighting::Lighting::new(pl),
+            denoise: denoise::Denoise::new(pl),
+            reference: reference::Reference::new(pl),
+            skin: skin::Skin::new(pl),
+            composite: composite::Composite::new(pl),
+            contact: contact::Contact::new(pl),
+            bend: bend::Bend::new(pl),
             world: world::World::new(gpu)?,
         })
     }
