@@ -72,6 +72,7 @@ def main():
         wrong |= not ok
         passed = sum(int(n) for n in re.findall(r"^test result: .*? (\d+) passed", "\n".join(lines), re.M))
         note = f", {passed} tests passed" if passed else ""
+        note += "".join(f", {re.sub(r' +', ' ', line)}" for line in lines if line.startswith("SKIPPED "))
         rows.append(f"| {file.stem} | {'ok' if ok else 'FAILED'}{note} | {step['seconds']} s |")
         if ok:
             continue

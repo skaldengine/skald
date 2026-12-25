@@ -64,7 +64,9 @@ impl Use {
                 (L::DEPTH_READ_ONLY_OPTIMAL, ds | shaders, A::DEPTH_STENCIL_ATTACHMENT_READ | A::SHADER_SAMPLED_READ)
             }
             Use::Sampled => (L::SHADER_READ_ONLY_OPTIMAL, shaders, A::SHADER_SAMPLED_READ),
-            Use::Storage => (L::GENERAL, shaders, A::SHADER_STORAGE_READ | A::SHADER_STORAGE_WRITE),
+            Use::Storage => {
+                (L::GENERAL, shaders, A::SHADER_SAMPLED_READ | A::SHADER_STORAGE_READ | A::SHADER_STORAGE_WRITE)
+            }
             Use::CopySrc => (L::TRANSFER_SRC_OPTIMAL, S::ALL_TRANSFER, A::TRANSFER_READ),
             Use::CopyDst => (L::TRANSFER_DST_OPTIMAL, S::ALL_TRANSFER, A::TRANSFER_WRITE),
             Use::Present => (L::PRESENT_SRC_KHR, S::ALL_COMMANDS, A::NONE),

@@ -1,5 +1,5 @@
 //! Slang-Shader übersetzen. Das Ergebnis liegt unter dem Fingerabdruck seines Quelltexts im Cache.
-use super::{OWN, PipeDesc, Pipelines, ShaderPaths};
+use super::{OWN, PipeDesc, Pipelines, ShaderPaths, needs::reads_without_format};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
@@ -149,6 +149,13 @@ impl ShaderPaths {
                 "{file} [{entry}]\n{}{}",
                 String::from_utf8_lossy(&r.stdout),
                 String::from_utf8_lossy(&r.stderr)
+            ));
+        }
+        if reads_without_format(&std::fs::read(&tmp)?) {
+            std::fs::remove_file(&tmp).ok();
+            return Err(anyhow!(
+                "{file} [{entry}]\nIt reads a storage image without stating its format, which older graphics cards \
+                 cannot do. Declare the image as WTexture2D and read it with rw_load()."
             ));
         }
         if let Err(e) = std::fs::rename(&tmp, out) {
