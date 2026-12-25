@@ -54,7 +54,7 @@ If the script has a mistake, the picture says so, and the panel *Console* at the
 
 ### 5. Build the game
 
-*File* › *Build the game* checks everything and packs the game with its program into the folder `dist` of the project. *Open its folder* shows it. Start the program in there: this folder is what you give to others, they need nothing else. [Shipping a game](shipping.md) has the rest.
+*File* › *Build the game* opens the panel *Build*, checks everything and packs the game with its program into the folder `dist` of the project. *Play it* starts the finished game, *Open its folder* shows it: this folder is what you give to others, they need nothing else. If something is wrong, the panel lists it, and a click opens the file. [Shipping a game](shipping.md) has the rest.
 
 ## Projects
 
@@ -75,7 +75,7 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 | Kind of game | what follows from the files: flat or not, for one computer or for several. Below are the parts a game can have, such as several players, a story or options of its own. A click opens a part the game has, and for the others the page of the manual that adds it. The kind chosen under *New project* is only a beginning, every part works in every game |
 | Icon | a square PNG or JPG of at least 256×256 pixels next to `game.toml`, see [name, version and icon](shipping.md#name-version-and-icon) |
 | Window | whether the game begins in a window or on the whole screen, and how large. Both go to `[defaults]` in [`settings.toml`](settings.md#a-games-own-options-settingstoml), players can change them in the menu |
-| Finished game | *Build the game* runs [`skald build`](shipping.md) beside the editor, shows how far it is, and a button opens the folder with the result. If something is wrong with the game, the reason stands there |
+| Finished game | *Build the game* opens the panel [*Build*](#building-the-finished-game) and begins |
 
 ## Working beside others
 
@@ -530,6 +530,21 @@ It refuses to go back if that would overwrite a file that no version holds, beca
 
 Versions stay on this computer. The panel uploads nothing and never asks for a password. To keep a copy elsewhere or to work with others use a Git program such as GitHub Desktop.
 
+## Building the finished game
+
+The panel *Build* makes what others get. *File* › *Build the game* opens it and begins at once, *File* › *Check the game* only looks for mistakes. Both run beside the editor, so you can work on. They read the files, so the editor asks first if something is not saved.
+
+| | |
+|---|---|
+| Result | the game for computers with the same system as yours, or a [server](shipping.md#a-server-by-itself) for Linux, for Linux on ARM or for Windows. A server needs a [`net.toml`](networking.md) and no graphics card |
+| Files, Textures | how the game is divided into files, and the longest side of its textures. Both go to [`[build]`](shipping.md#ways-to-split) in `game.toml` and count for `skald build` too. A server does not need them |
+| Program of the server | empty for the one that comes with Skald, or a file of your own. A path begins in the folder of the game |
+| *Only check* | does what [`skald check`](cli.md) does: reads every file and runs every scene for three seconds |
+
+While it builds, the bar shows the three steps: checking, preparing, writing. *Stop* ends it. *Build the server*, also in the search with Ctrl+P, makes the kind of server chosen last. Afterwards the panel shows the folder, its size and what is inside, *Open its folder* and, for a game, *Play it*. If something is wrong, every mistake has a line of its own, and a click opens the place.
+
+Nothing is uploaded. What you do with the folder is up to you, see [Shipping a game](shipping.md).
+
 ## Windows
 
 Drag a tab to dock its panel somewhere else. Right click a tab to open it in a window of its own, for example on a second monitor. Close that window and its panels return. *Window → Default layout* starts over.
@@ -565,7 +580,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `see`, `miss` | this text must be visible, must not be visible |
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |
-| `await` | wait until this text is visible, at most 20 seconds |
+| `await` | wait until this text is visible, at most 60 seconds |
 | `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |

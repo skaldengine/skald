@@ -94,7 +94,7 @@ fn native(path: &str) -> String {
     if cfg!(windows) { path.replace('/', "\\") } else { path.into() }
 }
 /// Unter Windows heißen viele Programme in Wahrheit `.cmd`
-fn start(program: &str, args: Vec<String>) -> Option<()> {
+pub fn start(program: &str, args: Vec<String>) -> Option<()> {
     let names = if cfg!(windows) { vec![format!("{program}.cmd"), program.into()] } else { vec![program.to_string()] };
     let mut child = names.iter().find_map(|n| Command::new(n).args(&args).spawn().ok())?;
     // Unter Linux bleibt ein beendetes Programm in der Liste, bis jemand nach ihm fragt

@@ -3,10 +3,10 @@
 mod kind;
 mod scenes;
 
-use super::build;
 use crate::named::Named;
 use crate::{
     action::Action,
+    build,
     editor::Cx,
     inspector::{
         form::{self, Change},
@@ -20,7 +20,7 @@ use crate::{
 };
 use anyhow::Result;
 use egui::{CornerRadius, Label, RichText, ScrollArea, Sense, Ui, vec2};
-use serde_json::json;
+use serde_json::{Value, json};
 use skald_edit::{Project, ThingId};
 use std::{
     path::Path,
@@ -42,6 +42,7 @@ pub const ACTIONS: &[Action] = &[
         .icon(icons::BRIEFCASE)
         .menu("File")
         .gap(),
+    build::CHECK,
     build::BUILD,
     Action::new("project.folder", "Show the project folder", "", |cx| {
         let dir = cx.ed.root.game(&cx.ed.game);
@@ -50,7 +51,7 @@ pub const ACTIONS: &[Action] = &[
     .icon(icons::FOLDER_OPEN)
     .menu("File"),
 ];
-const FILE: &str = "game.toml";
+pub const FILE: &str = "game.toml";
 /// So klein darf ein Symbol sein, wie bei `skald build`
 const EDGE: u32 = 256;
 const MODES: [&str; 3] = ["borderless", "exclusive", "window"];
@@ -90,7 +91,7 @@ impl Panel for Settings {
             head(ui, "Window");
             window(ui, cx);
             head(ui, "Finished game");
-            build::ui(ui, cx);
+            build::short(ui, cx);
             ui.add_space(14.0);
             if ui.link(format!("{}  Everything else in game.toml", icons::FILE_TEXT)).clicked() {
                 cx.ed.open_data(FILE);
@@ -201,24 +202,27 @@ fn window(ui: &mut Ui, cx: &mut Cx) {
     }
     note(ui, theme::WEAK, "Players can change both in the menu of the game. While you develop it stays a window");
 }
-fn set_icon(p: &mut Project, name: &str) -> Result<()> {
-    match p.table(FILE, "build") {
-        Some(t) if name.is_empty() => p.unset(t, "icon"),
-        Some(t) => p.set(t, "icon", json!(name)),
-        None if name.is_empty() => Ok(()),
-        None => p.add_table(FILE, "build", false, json!({ "icon": name })).map(drop),
+pub fn set_build(p: &mut Project, key: &str, value: Option<Value>) -> Result<()> {
+    match (p.table(FILE, "build"), value) {
+        (Some(t), Some(v)) => p.set(t, key, v),
+        (Some(t), None) => p.unset(t, key),
+        (None, Some(v)) => p.add_table(FILE, "build", false, json!({ key: v })).map(drop),
+        (None, None) => Ok(()),
     }
 }
-fn head(ui: &mut Ui, t: &str) {
+fn set_icon(p: &mut Project, name: &str) -> Result<()> {
+    set_build(p, "icon", Some(name).filter(|n| !n.is_empty()).map(|n| json!(n)))
+}
+pub fn head(ui: &mut Ui, t: &str) {
     ui.add_space(10.0);
     ui.label(strong(t).size(13.5).color(theme::BRIGHT));
     ui.add_space(3.0);
 }
-fn note(ui: &mut Ui, ink: egui::Color32, t: &str) {
+pub fn note(ui: &mut Ui, ink: egui::Color32, t: &str) {
     ui.add(Label::new(RichText::new(t).size(11.5).color(ink)).wrap());
 }
 /// Zeile wie im Inspektor, mit einer Auswahl. Rückgabe: was jemand gewählt hat
-fn choice<'a>(ui: &mut Ui, title: &str, help: &str, all: &[&'a str], now: &str) -> Option<&'a str> {
+pub fn choice<'a>(ui: &mut Ui, title: &str, help: &str, all: &[&'a str], now: &str) -> Option<&'a str> {
     let left = (ui.available_width() * form::LEFT).clamp(76.0, 190.0);
     let hit = ui.push_id(title, |ui| {
         ui.horizontal(|ui| {
@@ -264,6 +268,11 @@ mod tests {
         assert_eq!(info.build.icon, "icon.png");
         set_icon(&mut p, "").unwrap();
         assert!(!p.text(FILE).unwrap().contains("icon"));
+        set_build(&mut p, "split", None).unwrap();
+        set_build(&mut p, "split", Some(json!("kinds"))).unwrap();
+        set_build(&mut p, "textures", Some(json!(2048))).unwrap();
+        let info: skald_core::assets::GameInfo = toml::from_str(&p.text(FILE).unwrap()).unwrap();
+        assert_eq!((info.build.split, info.build.textures.0), (skald_core::assets::Split::Kinds, Some(2048)));
         player::choose(&mut p, "display.mode", None).unwrap();
         player::choose(&mut p, "display.mode", Some(json!("window"))).unwrap();
         player::choose(&mut p, "display.resolution", Some(json!("1280x720"))).unwrap();

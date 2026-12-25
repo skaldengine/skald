@@ -7,11 +7,12 @@ use crate::{
     buttons::Button,
     editor::Cx,
     panel::{Home, Panel, PanelInfo},
+    projects::settings::{head, note},
     question::Question,
     start::main_button,
-    theme::{self, icons, strong},
+    theme::{self, icons, widgets},
 };
-use egui::{Event, Key, Label, RichText, ScrollArea, TextEdit, Ui};
+use egui::{Event, Label, RichText, ScrollArea, Ui};
 use serde_json::json;
 use skald_edit::git::Version;
 use std::mem::take;
@@ -50,20 +51,6 @@ impl Panel for Window {
         cx.ed.projects.versions = versions;
     }
 }
-fn note(ui: &mut Ui, text: &str) {
-    ui.add(Label::new(RichText::new(text).size(11.5).color(theme::WEAK)).wrap());
-}
-fn head(ui: &mut Ui, text: &str) {
-    ui.add_space(8.0);
-    ui.label(strong(text).size(13.5).color(theme::BRIGHT));
-    ui.add_space(3.0);
-}
-fn line(ui: &mut Ui, title: &str, text: &mut String, hint: &str) -> bool {
-    let label = ui.label(RichText::new(title).size(12.0).color(theme::WEAK)).id;
-    let field = TextEdit::singleline(text).hint_text(hint).desired_width(f32::INFINITY).margin(egui::vec2(8.0, 5.0));
-    let field = ui.add(field).labelled_by(label);
-    field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))
-}
 
 impl Versions {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
@@ -90,7 +77,7 @@ impl Versions {
     fn page(&mut self, ui: &mut Ui, cx: &mut Cx, seen: &Seen) {
         if !seen.state.installed {
             head(ui, "Git is not installed");
-            note(ui, "Versions are kept by Git, a free program. Install it, then start Skald again.");
+            note(ui, theme::WEAK, "Versions are kept by Git, a free program. Install it, then start Skald again.");
             if ui.button(format!("{}  Get Git", icons::DOWNLOAD_SIMPLE)).on_hover_text(HOME).clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(HOME));
             }
@@ -100,7 +87,7 @@ impl Versions {
             return self.begin_page(ui, seen);
         }
         if seen.state.by.is_none() {
-            note(ui, "Every version says who made it, and Git does not know your name yet.");
+            note(ui, theme::WEAK, "Every version says who made it, and Git does not know your name yet.");
             self.name_line(ui);
             let named = !self.name.trim().is_empty() && !self.is_busy();
             if ui.add_enabled(named, egui::Button::new("Use this name")).clicked() {
@@ -113,12 +100,13 @@ impl Versions {
         self.history(ui, cx, seen);
     }
     fn name_line(&mut self, ui: &mut Ui) {
-        line(ui, "Your name", &mut self.name, "Everybody who gets the project can read it");
+        widgets::line(ui, "Your name", &mut self.name, "Everybody who gets the project can read it");
     }
     fn begin_page(&mut self, ui: &mut Ui, seen: &Seen) {
         head(ui, "This game keeps no versions yet");
         note(
             ui,
+            theme::WEAK,
             "A version is the whole game at one moment. You can look at every version later and go back to it, and \
              nothing is ever lost on the way. Versions stay on this computer.",
         );
@@ -146,14 +134,18 @@ impl Versions {
     fn changed(&mut self, ui: &mut Ui, seen: &Seen) {
         head(ui, "Since the last version");
         if seen.files.is_empty() {
-            note(ui, "Nothing has changed");
+            note(ui, theme::WEAK, "Nothing has changed");
             return self.working(ui);
         }
         let count = seen.files.len();
-        note(ui, &if count == 1 { "1 file changed".into() } else { format!("{count} files changed") });
+        note(
+            ui,
+            theme::WEAK,
+            &if count == 1 { String::from("1 file changed") } else { format!("{count} files changed") },
+        );
         rows::files(ui, self, None, &seen.files);
         ui.add_space(4.0);
-        let enter = line(ui, "What did you change?", &mut self.text, "The lamps are warmer");
+        let enter = widgets::line(ui, "What did you change?", &mut self.text, "The lamps are warmer");
         ui.add_space(2.0);
         let ready = seen.state.hindered.is_none() && !self.is_busy() && !self.text.trim().is_empty();
         let keep = ui.add_enabled_ui(ready, |ui| main_button(ui, icons::GIT_COMMIT, "Keep this version", true)).inner;
@@ -165,7 +157,7 @@ impl Versions {
     fn history(&mut self, ui: &mut Ui, cx: &mut Cx, seen: &Seen) {
         head(ui, "All versions");
         if seen.versions.is_empty() {
-            return note(ui, "There is none yet");
+            return note(ui, theme::WEAK, "There is none yet");
         }
         for (i, version) in seen.versions.iter().enumerate() {
             let open = self.open.version.as_ref() == Some(&version.version);
@@ -193,7 +185,7 @@ impl Versions {
                     self.within = Some(Ok(files));
                 }
                 Some(Err(e)) => {
-                    note(ui, &e);
+                    note(ui, theme::WEAK, &e);
                     self.within = Some(Err(e));
                 }
                 None => {}
