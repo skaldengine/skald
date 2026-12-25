@@ -9,7 +9,7 @@ use ash::vk;
 use std::{collections::BTreeMap, fmt::Debug};
 
 pub fn card_file() -> Result<String> {
-    let (_entry, instance, _) = instance::open(None, false, &[])?;
+    let (_entry, instance, _) = instance::open(instance::load()?, None, false, &[])?;
     let text = chosen(&instance).and_then(|phys| described(&instance, phys));
     unsafe { instance.destroy_instance(None) };
     text
