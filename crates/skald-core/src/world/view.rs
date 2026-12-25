@@ -61,6 +61,7 @@ impl World {
             marks: Some(self.marks(snowfall)),
             decals: self.decals.all.clone(),
             ui: self.ui.items.clone(),
+            ui_looks: self.ui.looks.clone(),
             water: self.water.clone(),
             tide: self.tide(self.seen_from.unwrap_or(cam.pos)),
             drops: self.drops.clone(),

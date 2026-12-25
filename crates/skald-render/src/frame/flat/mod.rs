@@ -47,6 +47,8 @@ const NONE: u32 = u32::MAX;
 /// Was nicht zur Szene gehört: Schrift, Nummer des Bildes, Geschmack des Spielers, Farbraum des Bildschirms
 pub struct Set<'a> {
     pub font: u32,
+    /// Siehe [`super::ui::alone`]
+    pub ui: u64,
     pub n: u64,
     pub look: &'a Look,
     pub hdr: Option<HdrSpace>,
@@ -136,7 +138,7 @@ impl Flat {
         self.snap.record(cmd, on, s.n)?;
         cmd.scope("ui", |cmd| {
             self.ui.renew(cmd, v)?;
-            self.ui.over(cmd, pl, v, s.font, on, wide);
+            self.ui.over(cmd, pl, v, (s.font, s.ui), on, wide);
             self.finish.display(cmd, pl, s, on);
             anyhow::Ok(())
         })

@@ -33,6 +33,10 @@ pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
     let water = "    own::Water w = {};\n    own_water_of(pc.f, id.x, id.y, w, p);\n    \
                  m += w.color + w.normal + w.glow + w.foam_color * w.foam * w.mirror * w.clear;\n";
     let water = if any(|d| d.water) { water } else { "" };
+    let ui = "struct Shown { float4 pos: SV_Position; [[vk::location(0)]] nointerpolation uint2 id: ID; };\n\
+              [shader(\"fragment\")]\nfloat4 own_shown(Shown i): SV_Target {\n    own::Ui u = {};\n    \
+              u.uv = u.at = u.size = i.pos.xy;\n    return own_ui_of(pc.f, i.id.x, i.id.y, u);\n}\n";
+    let ui = if any(|d| d.ui) { ui } else { "" };
     format!(
         "#define OWN\n#include \"own_api.slang\"\n#include \"{GAME}\"\nstruct Push {{ Frame* f; }};\n\
          [[vk::push_constant]] Push pc;\n[shader(\"compute\")] [numthreads(1, 1, 1)]\n\
@@ -41,7 +45,7 @@ pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
          own_decal_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
          bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{speck}{screen}{light}{water}    \
-         RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
+         RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{ui}{}",
         if any(|d| d.particle || d.ribbon) { drawn } else { "" }
     )
 }

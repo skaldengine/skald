@@ -2,6 +2,9 @@
 #include "common.slang"
 #include "math.slang"
 #include "ui_shapes.slang"
+#ifdef OWN
+#include "own_ui.slang"
+#endif
 
 [[vk::push_constant]] Push pc;
 
@@ -18,7 +21,7 @@ V vs(uint vi: SV_VertexID) {
     static const float2 Q[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
     Item i = pc.items[vi / 6];
     float2 q = Q[vi % 6];
-    bool whole = i.kind == 1 || i.kind == 4;
+    bool whole = i.kind == 1 || i.kind == 4 || i.kind == 8;
     float pad = whole ? 0 : i.soft + 1;
     float2 p = i.rect.xy - pad + q * (i.rect.zw + pad * 2);
     V o;
@@ -48,6 +51,22 @@ float framed(V v, uint frame) {
     return a;
 }
 
+#ifdef OWN
+/// Ein Shader des Spiels, siehe crates/skald-render/src/own. `edge`: Bildpunkte je Einheit, q: 0 bis 1
+float4 own_item(Item i, float2 q) {
+    own::Ui u;
+    u.uv = q;
+    u.size = i.rect.zw / i.edge;
+    u.at = q * u.size;
+    u.color = i.color;
+    u.time = pc.f->time;
+    u.pixel = max(max(fwidth(u.at.x), fwidth(u.at.y)), 1e-6);
+    u.sheet = i.sheet;
+    float4 h = pc.f->own[i.own];
+    return own_clean(own_ui_of(pc.f, uint(h.x), uint(h.y), u));
+}
+#endif
+
 [shader("fragment")]
 float4 fs(V v): SV_Target {
     Item i = pc.items[v.id];
@@ -66,6 +85,13 @@ float4 fs(V v): SV_Target {
     if (i.kind == 5) return picture(i, v.q) * framed(v, i.frame);
     if (i.kind == 6) return stroke(i, v.q) * framed(v, i.frame);
     if (i.kind == 7) return box(i, v.q) * framed(v, i.frame);
+    if (i.kind == 8) {
+#ifdef OWN
+        return own_item(i, v.q) * framed(v, i.frame);
+#else
+        return 0; // sein Shader ist gerade kaputt
+#endif
+    }
     float2 h = i.rect.zw * .5, p = abs(v.q - h) - h + i.radius;
     float d = length(max(p, 0)) + min(max(p.x, p.y), 0) - i.radius;
     float a = 1 - smoothstep(-.7, max(i.soft, .7), d);

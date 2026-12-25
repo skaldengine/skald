@@ -24,6 +24,8 @@ pub enum Role {
     Ribbon,
     /// Ein Schritt mit Speicher, mit oder ohne Teilchen
     Cell,
+    /// Ein Stück der Oberfläche
+    Panel,
 }
 use Role::*;
 /// Alles, wofür er taugt, das Wichtigste zuerst
@@ -38,6 +40,7 @@ pub fn roles(d: Does) -> Vec<Role> {
         (d.particle && !d.cell, Particle),
         (d.ribbon, Ribbon),
         (d.cell, Cell),
+        (d.ui, Panel),
     ];
     all.into_iter().filter(|r| r.0).map(|r| r.1).collect()
 }
@@ -53,16 +56,16 @@ impl Role {
             Particle => (icons::SPARKLE, "Particles"),
             Ribbon => (icons::LINE_SEGMENTS, "Trails"),
             Cell => (icons::GRID_FOUR, "With a memory"),
+            Panel => (icons::APP_WINDOW, "The interface"),
         }
     }
     /// Warum es hier kein Bild gibt
     pub fn unseen(self) -> Option<&'static str> {
         match self {
-            Ribbon => {
-                Some("Trails are drawn by scripts. Play the scene to see it, and change the values here meanwhile")
-            }
+            Ribbon => Some("Scripts draw trails. Play the scene to see it, and change the values here meanwhile"),
             Draw => Some("It draws a picture that other shaders read. Add both to the scene to see it"),
             Cell => Some("It computes a memory that other shaders read. Add it to the scene, and the picture shows it"),
+            Panel => Some("Scripts draw it with `ui:shader`. Play the scene to see it"),
             _ => None,
         }
     }
@@ -224,7 +227,7 @@ pub fn stage(
             t.scene = format!("[[entity]]\nname = \"it\"\neffect = \"{TRIAL}\"\n");
             return Some((AssetKind::Effect, t));
         }
-        Ribbon | Cell | Draw => return None,
+        Ribbon | Cell | Draw | Panel => return None,
     }
     // Bilder und Speicher, aus denen er liest, stehen vor ihm
     let before: String = helpers(text, "").iter().map(|(k, t)| format!("[[{k}]]\n{}\n", lines(t))).collect();

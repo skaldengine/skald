@@ -3,7 +3,7 @@ use super::{
     Ctx,
     pipes::{F16, overlay},
 };
-use crate::{Sheet, UiFrame, UiItem, View};
+use crate::{Sheet, UiFrame, UiItem, View, gpu_types::FrameGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Cmd, Image, ImageDesc, Pipe, Pipelines, vk};
@@ -55,7 +55,7 @@ impl Ui {
             cmd.sampled(&[depth]);
         }
         let up = UiPush {
-            items: self.items(cmd, x.v),
+            items: self.items(cmd, x.v, x.looks[5]),
             frames: if x.v.frames.is_empty() { 0 } else { cmd.data(&x.v.frames) },
             f: x.f,
             size: x.v.part.map_or(x.t.out, |p| p.whole).map(|v| v as f32),
@@ -71,15 +71,15 @@ impl Ui {
         });
     }
     /// Dasselbe ohne Welt dahinter, für 2D: Nichts kann eine Anzeige verdecken
-    pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, font: u32, on: &Image, wide: bool) {
+    pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, (font, f): (u32, u64), on: &Image, wide: bool) {
         if v.ui.is_empty() {
             return;
         }
         let frames: Vec<_> = v.frames.iter().map(|f| UiFrame { hide: 0.0, ..*f }).collect();
         let up = UiPush {
-            items: self.items(cmd, v),
+            items: self.items(cmd, v, 0),
             frames: if frames.is_empty() { 0 } else { cmd.data(&frames) },
-            f: 0,
+            f,
             size: [on.w() as f32, on.h() as f32],
             font,
             depth: 0,
@@ -130,13 +130,23 @@ impl Ui {
             }
         }
     }
-    /// Aus der Stelle in `View::sheets` wird die Nummer des Bildes auf der Karte
-    fn items(&self, cmd: &Cmd, v: &View) -> u64 {
+    /// Aus der Stelle in `View::sheets` wird die Nummer des Bildes auf der Karte, aus der in `View::ui_looks` eine Zeile
+    /// der Tabelle, in der sie bei `own` beginnen
+    fn items(&self, cmd: &Cmd, v: &View, own: u32) -> u64 {
         let ids: Vec<u32> = v.sheets.iter().map(|s| self.sheets.get(&s.id).map_or(0, |i| i.tex)).collect();
-        if ids.is_empty() {
+        if ids.is_empty() && v.ui_looks.is_empty() {
             return cmd.data(&v.ui);
         }
-        let put = |i: &UiItem| UiItem { sheet: if i.sheet == 0 { 0 } else { ids[i.sheet as usize - 1] }, ..*i };
+        let sheet = |i: &UiItem| if i.sheet == 0 { 0 } else { ids[i.sheet as usize - 1] };
+        let put = |i: &UiItem| UiItem { sheet: sheet(i), own: own + i.own, ..*i };
         cmd.data(&v.ui.iter().map(put).collect::<Vec<_>>())
     }
+}
+/// Rahmendaten für 2D, in denen nur steht, was ein Shader des Spiels in der Oberfläche liest. 0: Keiner ist zu sehen
+pub(crate) fn alone(cmd: &Cmd, res: &Resources, v: &View) -> u64 {
+    if v.ui_looks.is_empty() {
+        return 0;
+    }
+    let own = cmd.data(&res.only_ui(v));
+    cmd.data(&[FrameGpu { own, time: v.time, ..Zeroable::zeroed() }])
 }

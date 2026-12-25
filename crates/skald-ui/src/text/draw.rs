@@ -130,7 +130,7 @@ impl Ui {
         }
     }
     /// Nummer eines Bogens in diesem Bild
-    fn sheet(&mut self, s: &Arc<Sheet>) -> u32 {
+    pub(crate) fn sheet(&mut self, s: &Arc<Sheet>) -> u32 {
         let k = self.sheets.iter().position(|o| o.id == s.id).unwrap_or_else(|| {
             self.sheets.push(s.clone());
             self.sheets.len() - 1

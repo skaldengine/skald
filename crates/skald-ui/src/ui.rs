@@ -2,7 +2,7 @@
 use crate::text::{Frames, Kit};
 use bytemuck::Zeroable;
 use serde::Deserialize;
-use skald_render::{Sheet, UiItem};
+use skald_render::{OwnLook, Shade, Sheet, UiItem};
 use std::{collections::HashMap, sync::Arc};
 
 #[derive(Deserialize, Clone)]
@@ -88,6 +88,8 @@ impl Default for Text {
 pub struct Ui {
     pub font: Font,
     pub items: Vec<UiItem>,
+    /// Shader des Spiels, auf die Stücke davon zeigen
+    pub looks: Vec<OwnLook>,
     /// Breite bei 1080 Zeilen
     pub width: f32,
     pub k: f32,
@@ -100,7 +102,7 @@ impl Ui {
     pub fn new(kit: Arc<Kit>) -> Self {
         let font = kit.built_in().clone();
         let (sheets, frames) = Default::default();
-        Self { font, items: vec![], width: 1920.0, k: 1.0, kit, sheets, frames }
+        Self { font, items: vec![], looks: vec![], width: 1920.0, k: 1.0, kit, sheets, frames }
     }
     /// Größe des Bildschirms in Punkten
     pub fn size(&self) -> [u32; 2] {
@@ -108,6 +110,7 @@ impl Ui {
     }
     pub fn begin(&mut self, out: [u32; 2]) {
         self.items.clear();
+        self.looks.clear();
         self.k = out[1] as f32 / 1080.0;
         self.width = out[0] as f32 / self.k;
         self.sheets.clear();
@@ -137,6 +140,14 @@ impl Ui {
     }
     pub fn gradient(&mut self, x: f32, y: f32, w: f32, h: f32, a: [f32; 4], b: [f32; 4], down: bool) {
         self.item([x, y, w, h], a, if down { 2 } else { 0 }).color2 = b;
+    }
+    /// Ein Rechteck, das ein Shader des Spiels zeichnet, auf Wunsch mit einem Bild
+    pub fn shader(&mut self, r: [f32; 4], shader: &str, values: Shade, color: [f32; 4], picture: Option<&Arc<Sheet>>) {
+        let (k, own) = (self.k, self.looks.len() as u32);
+        self.looks.push(OwnLook { shader: shader.into(), values });
+        let sheet = picture.map_or(0, |p| self.sheet(p));
+        let i = self.item(r, color, 8);
+        (i.edge, i.own, i.sheet) = (k, own, sheet);
     }
     /// Ring mit Füllstand 0..1
     pub fn ring(&mut self, x: f32, y: f32, r: f32, thick: f32, fill: f32, color: [f32; 4]) {

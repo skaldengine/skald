@@ -88,6 +88,10 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     if light {
         top.insert("own_light.slang".into());
     }
+    let ui = shelf.shaders.iter().any(|s| s.does.ui);
+    if ui {
+        top.insert("own_ui.slang".into());
+    }
     if shelf.shaders.iter().any(|s| s.does.water) {
         top.insert("own_pool.slang".into());
     }
@@ -137,6 +141,9 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
             s.does.screen.then(|| format!("return own::{0}::screen(p, own::{0}::load_values(f, at));", s.space()))
         });
         out += &drawn(|d| d.draw, "Pixel", "draw");
+    }
+    if ui {
+        out += &drawn(|d| d.ui, "Ui", "ui");
     }
     if light {
         out += &switch(shelf, "float3 own_light_of(Frame* f, uint nr, uint at, own::Lit p)", |s| {

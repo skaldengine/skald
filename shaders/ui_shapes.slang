@@ -2,7 +2,8 @@
 #pragma once
 #include "common.slang"
 
-/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten
+/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten,
+/// 8 Shader des Spiels
 struct Item {
     float4 rect;
     float4 uv;
@@ -15,7 +16,7 @@ struct Item {
     uint sheet;
     uint frame;
     float edge;
-    float pad;
+    uint own;
 };
 struct UiFrame {
     float3 m0;

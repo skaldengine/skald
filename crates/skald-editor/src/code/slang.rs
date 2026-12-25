@@ -31,10 +31,10 @@ const WORDS: [&str; 26] = [
     "uniform",
 ];
 /// Arten von Slang und die der Engine
-const KINDS: [&str; 34] = [
+const KINDS: [&str; 35] = [
     "void", "float", "float2", "float3", "float4", "float3x3", "float4x4", "half", "half2", "half3", "half4", "int",
     "int2", "int3", "int4", "uint", "uint2", "uint3", "uint4", "bool", "bool2", "bool3", "bool4", "Values", "Image",
-    "Grid", "Surface", "Point", "Particle", "Ribbon", "Cell", "Speck", "Pixel", "Water",
+    "Grid", "Surface", "Point", "Particle", "Ribbon", "Cell", "Speck", "Pixel", "Water", "Ui",
 ];
 
 fn letter(c: char) -> bool {
