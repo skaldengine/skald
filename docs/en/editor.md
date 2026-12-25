@@ -531,6 +531,22 @@ It refuses to go back if that would overwrite a file that no version holds, beca
 
 Versions stay on this computer. The panel uploads nothing and never asks for a password. To keep a copy elsewhere or to work with others use a Git program such as GitHub Desktop.
 
+## Packages
+
+A [package](packages.md) brings finished parts, models, materials or scenes that several games can use. *Window* › *Packages* shows those of the game and does what [`skald package`](packages.md#taking-a-package-from-somebody-else) does. What is not saved yet is saved before.
+
+| | |
+|---|---|
+| *In this game* | A click on a package shows where it comes from, who needs it and whether there is a new version. *How to use it* opens the text it brings. *Make it mine to change* copies it into `packages/` of the game. *Remove* takes it out, together with what only it needed. If the game still uses it, the panel lists the places instead, and a click opens each |
+| *In your folders* | Packages in `packages/` that this game does not use. *Check it* looks at the files and lets its bots play the examples |
+| *Find a package* | Looks through the list of Skald and your [own lists](packages.md#a-list-of-your-own). Nothing typed shows everything |
+| *From somewhere else* | A package from Git with the name of its version, or from a folder. The path begins in the folder of the game |
+| *A package of your own* | Creates `packages/<name>`, a small one that works |
+
+Before something from somebody else comes into the game, the panel shows a card: who made it, where it is from, what it brings, whether it uses the network, and its licence. Only *Yes, take it* changes the game.
+
+While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
+
 ## Building the finished game
 
 The panel *Build* makes what others get. *File* › *Build the game* opens it and begins at once, *File* › *Check the game* only looks for mistakes. Both run beside the editor, so you can work on. They read the files, so the editor asks first if something is not saved.

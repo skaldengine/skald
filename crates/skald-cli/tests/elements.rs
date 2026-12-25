@@ -105,6 +105,14 @@ fn what_the_check_finds_leads_to_the_file() {
     game.run("wrong.json", &[]);
 }
 #[test]
+fn a_package_is_made_taken_into_the_game_and_out_again() {
+    let game = Project::cellar("packages");
+    let script = game.0.join("scripts/attic.luau");
+    let text = std::fs::read_to_string(&script).unwrap();
+    std::fs::write(script, text + "\n-- \"lanterns/post\"\n").unwrap();
+    game.run("packages.json", &[]);
+}
+#[test]
 fn everything_is_found() {
     Project::cellar("search").run("search.json", &[]);
 }

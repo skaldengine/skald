@@ -1,5 +1,5 @@
 //! Die Anleitung im Editor: alle Seiten, Suche darin, Verweise führen weiter. F1 zeigt, was zur Auswahl gehört.
-mod page;
+pub mod page;
 pub mod parse;
 
 use crate::named::Named;

@@ -28,6 +28,7 @@ pub struct Menu {
     pub shelf: Shelf,
     pub build: crate::build::Builds,
     pub versions: crate::versions::Versions,
+    pub packages: crate::packages::Packages,
     form: Option<Form>,
     pick: Option<Pick>,
     /// Für das Menü, wann gelesen
@@ -89,6 +90,7 @@ pub fn recent(ui: &mut Ui, cx: &mut Cx) {
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     crate::build::step(ctx, cx);
     crate::versions::step(ctx, cx);
+    crate::packages::step(ctx, cx);
     if let Some(p) = folder::ui(ctx, &mut cx.ed.projects.pick) {
         // Der neue Prozess fände dieses noch offen
         if p == cx.ed.root.game(&cx.ed.game) {
