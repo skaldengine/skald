@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>A 2D scene of Skald in the browser</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0c10; color: #c8c8d0; font: 15px/1.5 system-ui, sans-serif }
+  body { display: grid; place-items: center }
+  canvas { max-width: 100vw; max-height: 100vh }
+  p { max-width: 34em; padding: 1em }
+  [hidden] { display: none }
+</style>
+<canvas id="canvas" hidden></canvas>
+<p id="note">Loading …</p>
+<script type="importmap">{ "imports": { "wasi_snapshot_preview1": "./wasi.js" } }</script>
+<script type="module" src="./start.js"></script>
+</html>

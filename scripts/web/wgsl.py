@@ -1,7 +1,7 @@
 """Translates the shaders of a 2D scene for a browser: python scripts/web/wgsl.py FOLDER
-Writes FILE_ENTRY.wgsl for every entry point. Needs slangc, no graphics card."""
+Writes FILE_ENTRY.wgsl for every entry point and all of them into shaders.json. Needs slangc, no graphics card."""
 
-import os, re, subprocess, sys
+import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -41,6 +41,8 @@ def main():
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         wrong = [w for w in pool.map(lambda job: translate(slangc, to, *job), jobs) if w]
     print("\n\n".join(wrong))
+    done = [(f.stem, f.read_text("utf8")) for f in sorted(to.glob("*.wgsl"))]
+    (to / "shaders.json").write_text(json.dumps(done), "utf8")
     print(f"{len(jobs) - len(wrong)} of {len(jobs)} entry points are translated")
     sys.exit(bool(wrong))
 
