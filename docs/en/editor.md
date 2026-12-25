@@ -587,7 +587,7 @@ The tests of the editor are in `crates/skald-cli/tests/elements/`, one JSON file
 2. Add a function to `crates/skald-cli/tests/elements.rs`: `Project::cellar("<name>").run("<name>.json", &[])`.
 3. Let the files it compares with be written: `SKALD_ACCEPT=1 cargo test -p skald-cli --test elements`. Read them before you commit them: they say what counts as right from now on.
 
-After an intended change the test fails and shows the lines that are different. Step 3 writes the new state. If the tests ran only on GitHub, `gh run view <run> --log-failed | python scripts/accept_trees.py` takes it from there.
+After an intended change the test fails and shows the lines that are different. Step 3 writes the new state. If the tests ran only on GitHub, `gh run view <run> --log | python scripts/accept_trees.py` takes it from there.
 
 ## A new panel
 
