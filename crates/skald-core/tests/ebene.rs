@@ -5,6 +5,7 @@ use hilfe::{game, puppe, run};
 use skald_core::{
     scene::SceneDesc,
     script::Game,
+    tally,
     world::{Follow, World},
 };
 
@@ -195,6 +196,34 @@ fn a_map_shows_the_tiles_of_the_editor() {
     // Falscher Text: Die Karte bleibt, wie sie war
     assert_eq!(change("size = \"big\""), (false, "moss".into()));
     assert_eq!(change(text), (true, "rock".into()));
+}
+#[test]
+fn a_changed_tile_makes_only_its_own_map_solid_again() {
+    let map = |name: &str, x: i32| {
+        format!("[[map]]\nname = \"{name}\"\ntiles = \"doll\"\npos = [{x}, 0]\nrows = \"\"\"\n##\n##\n\"\"\"\n")
+    };
+    let scene = format!("[canvas]\n{}{}{}", map("left", 0), map("mid", 20), map("right", 40));
+    let text = "size = 4\n[tile.rock]\nkey = \"#\"\nsolid = true\n";
+    let a = game("ebene_umriss", &[("scenes/s.toml", &scene), ("scripts/s.luau", ""), ("tiles/doll.toml", text)]);
+    puppe::doll(&a);
+    std::fs::copy(a.game.join("sprites/doll.png"), a.game.join("tiles/doll.png")).unwrap();
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 2);
+    let solid = |g: &Game| {
+        let w = g.world.borrow();
+        let s = &w.flat.as_ref().unwrap().stage;
+        format!("{:?} {:?} {:?}", s.solids.still(), s.edges, s.mass)
+    };
+    let first = solid(&g);
+    let mut turn = |tile: &str| {
+        g.eval(&format!("canvas:map('mid'):set(canvas:map('mid').low + v3(0.1, 0.1, 0), {tile})")).unwrap();
+        let made = tally::count("tile map made solid", || run(&mut g, &a, 2));
+        (made, solid(&g))
+    };
+    let (made, open) = turn("nil");
+    assert_eq!(made, 1);
+    assert_ne!(open, first);
+    assert_eq!(turn("'rock'"), (1, first));
 }
 /// Ein Gespräch zwischen zwei Bildern: Sie wenden sich einander zu, die Kamera bleibt beim Spiel
 #[test]

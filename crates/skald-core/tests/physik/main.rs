@@ -7,6 +7,7 @@ mod gleich;
 mod hilfe;
 mod menge;
 mod off;
+mod spare;
 mod steady;
 mod still;
 mod stuecke;
