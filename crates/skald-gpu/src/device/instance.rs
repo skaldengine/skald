@@ -40,19 +40,20 @@ pub fn has_validation(more: &std::path::Path) -> bool {
 }
 const LAYER: &CStr = c"VK_LAYER_KHRONOS_validation";
 
+pub(super) fn load() -> Result<ash::Entry> {
+    unsafe { ash::Entry::load() }.context(match std::env::consts::OS {
+        "linux" => "Vulkan is not installed. It needs a graphics driver and libvulkan.so.1, often a package libvulkan1",
+        _ => "Vulkan is not installed. Update the graphics driver",
+    })
+}
 /// `validation`: mit Prüfschicht, falls sie installiert ist.
 pub(super) fn open(
+    entry: ash::Entry,
     display: Option<raw_window_handle::RawDisplayHandle>,
     validation: bool,
     guests: &[CString],
 ) -> Result<(ash::Entry, ash::Instance, Arc<Messages>)> {
     unsafe {
-        let entry = ash::Entry::load().context(match std::env::consts::OS {
-            "linux" => {
-                "Vulkan is not installed. It needs a graphics driver and libvulkan.so.1, often a package libvulkan1"
-            }
-            _ => "Vulkan is not installed. Update the graphics driver",
-        })?;
         let app = vk::ApplicationInfo::default()
             .api_version(vk::API_VERSION_1_3)
             .engine_name(c"Skald")

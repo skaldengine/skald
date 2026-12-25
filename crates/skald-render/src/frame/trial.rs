@@ -33,7 +33,7 @@ impl crate::Renderer {
     pub(super) fn start_afresh(&mut self) {
         if self.tests & T_FRESH != 0 {
             self.fields.forget();
-            self.passes.world.forget();
+            self.passes.rays.iter_mut().for_each(|r| r.world.forget());
         }
     }
 }

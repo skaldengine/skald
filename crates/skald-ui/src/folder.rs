@@ -35,6 +35,7 @@ fn game_info(root: &Workspace, dir: &Path) -> Result<GameInfo> {
     let (format, name) = (info.format, f.display());
     let newer = "was written by a newer Skald, get the newest one to open this game";
     ensure!(format <= GameInfo::FORMAT, "{name}: format = {format} {newer}");
+    info.check().with_context(|| f.display().to_string())?;
     Ok(info)
 }
 
@@ -47,9 +48,14 @@ impl Folder {
         f.info.newer().into_iter().for_each(|why| TOLD.call_once(|| log::warn!("{why}")));
         Ok(f)
     }
+    pub fn id(root: &Workspace, game: &str) -> String {
+        game_info(root, &root.game(game)).map_or_else(|_| game.into(), |i| i.own(game))
+    }
     /// `game.toml` neu lesen, samt den Paketen, die sie nennt
     pub fn reread(&mut self) -> Result<()> {
-        self.info = self.toml("game.toml")?;
+        let info: GameInfo = self.toml("game.toml")?;
+        info.check().context("game.toml")?;
+        self.info = info;
         self.packs = Packages::load(&self.root, &self.game, &self.info.packages)?;
         Ok(())
     }
@@ -124,5 +130,28 @@ impl Folder {
         let done = if self.art.exists() { vec![] } else { files::list(self.root.join("cache/cooked")) }.into_iter();
         let done = done.filter_map(|p| Some(p.file_name()?.to_str()?.strip_suffix(".lamp.skt")?.to_string()));
         raw.chain(done).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_game_with_an_id_keeps_its_saves_under_it() {
+        let d = std::env::temp_dir().join(format!("skald_id_{}", std::process::id()));
+        let root = Workspace::shared("engine", &d);
+        let of = |name: &str, id: &str| {
+            let dir = d.join("games").join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("game.toml"), format!("title = \"T\"\nstart = \"s\"\n{id}")).unwrap();
+            Folder::id(&root, name)
+        };
+        assert_eq!(of("old", ""), "old");
+        assert_eq!(of("new", "id = \"new-k3x9wq2a\""), "new-k3x9wq2a");
+        of("wrong", "id = \"../else\"");
+        let e = format!("{:#}", Folder::open(&root, "wrong").err().unwrap());
+        assert!(e.contains("game.toml") && e.contains("names a folder"), "{e}");
+        std::fs::remove_dir_all(d).unwrap();
     }
 }

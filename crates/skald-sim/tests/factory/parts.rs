@@ -98,9 +98,8 @@ pos = [2.5, 0.5]
     assert!(sold(&s, "b") > 20 && sold(&s, "a") > 20, "{} {}\n{text}", sold(&s, "a"), sold(&s, "b"));
     assert!(text.contains("a goes straight on, everything else to the sides"), "{text}");
 }
-#[test]
-fn pipes_carry_what_flows() {
-    let text = line(
+pub fn water() -> String {
+    line(
         r#"
 [goods.water]
 flows = true
@@ -136,16 +135,18 @@ yaw = 270
 kind = "shop"
 pos = [2.5, 5.5]
 "#,
-    );
-    let mut s = sim(&text);
+    )
+}
+#[test]
+fn pipes_carry_what_flows() {
+    let mut s = sim(&water());
     seconds(&mut s, 120.0);
     books(&s);
     let all = [explain(&s, MACHINES), explain(&s, LINKS)].concat().join("\n");
     assert!((50..=60).contains(&sold(&s, "b")), "{}\n{all}", sold(&s, "b"));
 }
-#[test]
-fn wagons_bring_goods_from_stop_to_stop() {
-    let text = line(
+pub fn wagons() -> String {
+    line(
         r#"
 [part.rail]
 is = "rail"
@@ -188,8 +189,11 @@ points = [[4.5, 8.5], [4.5, 9.5]]
 kind = "shop"
 pos = [4.5, 10.5]
 "#,
-    );
-    let mut s = sim(&text);
+    )
+}
+#[test]
+fn wagons_bring_goods_from_stop_to_stop() {
+    let mut s = sim(&wagons());
     seconds(&mut s, 240.0);
     books(&s);
     let all = [explain(&s, WAGONS), explain(&s, MACHINES), explain(&s, LINKS)].concat().join("\n");

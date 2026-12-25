@@ -146,7 +146,7 @@ impl World {
         Ok(born)
     }
     /// Die Welt vor dem ersten Ding
-    pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+    pub(crate) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
         let height = a.soil_of(name, &scene)?;
         let book = Arc::new(Book::load(a)?);

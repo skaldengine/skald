@@ -1,4 +1,4 @@
-# Prüfstrecke: lange Gerade, Schikane, Haarnadel, Kuppe, schnelle Bögen
+# A track for the tests: a long straight, a chicane, a hairpin, a crest, fast bends
 width = 11
 columns = "x z y width bank"
 points = """
