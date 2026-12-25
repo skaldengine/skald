@@ -93,3 +93,13 @@ fn check_luau_only_reads() {
     place.put(file, "return {}");
     assert_eq!(place.packages("plain"), "");
 }
+#[test]
+fn what_an_object_cannot_do_yet_is_a_hint() {
+    let place = Place::new("idle");
+    let hints = || scenes::hints(&Assets::open(&Workspace::shared(HOME, &place.0), "plain").unwrap());
+    assert_eq!(hints(), Vec::<String>::new());
+    place.put("games/plain/scenes/start.toml", "[[object]]\nname = \"eye\"\ncamera = true\n");
+    let says = "Hint: scenes/start.toml:1: a camera on an object does nothing yet, so set the view with [camera]";
+    assert!(hints().len() == 1 && hints()[0].starts_with(says), "{:?}", hints());
+    assert_eq!(place.mistakes("plain"), "");
+}

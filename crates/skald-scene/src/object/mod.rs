@@ -8,6 +8,7 @@ mod fault;
 mod field;
 mod finish;
 mod form;
+mod idle;
 mod known;
 mod order;
 mod path;
@@ -28,6 +29,7 @@ pub use read::read;
 
 pub(crate) use build::{full, prefab, scene, sheet};
 pub(crate) use form::{Form, form};
+pub(crate) use idle::idle;
 use sheet::Sheet;
 
 use glam::Vec3;

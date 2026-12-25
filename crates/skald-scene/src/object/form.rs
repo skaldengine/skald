@@ -45,7 +45,7 @@ pub(crate) fn form(file: &File, table: &DeTable) -> Result<Form, Fault> {
     match (first(table, |k| NEW.contains(&k)), old) {
         (Some(_), Some((key, start))) => At { file: file.name.clone(), line: file.line(start) }.fail(format!(
             "[[{key}]] is the old form and cannot stand beside [[object]] in one file. Write it as an [[object]], \
-             or run: skald upgrade"
+             or move one of them into a file of its own"
         )),
         (Some(_), None) => Ok(Form::New),
         (None, Some(_)) => Ok(Form::Old),

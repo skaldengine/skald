@@ -27,7 +27,7 @@ pub fn read(files: &[&str], text: Text, known: &Components) -> Result<Vec<Object
         let file = File::new(name, &text);
         let mut table = table_in(&file, &text)?;
         if form(&file, &table)? == Form::Old {
-            return At::new(name, 1).fail("this file is still in the old form. Run: skald upgrade");
+            return At::new(name, 1).fail("this file is still in the old form. Write its things as [[object]]");
         }
         let sheet = Sheet::take(&file, &mut table, known)?;
         check_rest(&file, &table, false)?;
@@ -202,7 +202,7 @@ impl<'a> Reader<'a> {
         let model = self.prefab(&name, &said)?;
         if let Some(at) = set.first().map(|s| &s.1).or(without.first().map(|w| &w.1)).filter(|_| model.old) {
             return at.fail(format!(
-                "'{name}' is still in the old form, so set and without cannot reach into it. Run: skald upgrade"
+                "'{name}' is still in the old form, so set and without cannot reach into it. Write it with [root]"
             ));
         }
         let mut nodes = model.nodes.clone();
