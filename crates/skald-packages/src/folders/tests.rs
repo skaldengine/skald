@@ -1,5 +1,5 @@
 use super::*;
-use crate::scratch::Scratch;
+use crate::{Wish, scratch::Scratch, source::Asked};
 
 const LAMPS: &str = r#"
 [lamps]
@@ -21,7 +21,8 @@ fn package(name: &str) -> String {
     format!("name = \"{name}\"\nversion = \"1.0.0\"\n")
 }
 fn load(place: &Scratch, names: &[&str]) -> Packages {
-    let wanted = names.iter().map(|n| (n.to_string(), crate::Wish::of("1").unwrap())).collect();
+    let asked = Asked::Listed { version: Wish::of("1").unwrap(), from: None };
+    let wanted = names.iter().map(|n| (n.to_string(), asked.clone())).collect();
     Packages::load(&place.0, &place.0.join("game"), &wanted).unwrap()
 }
 fn wrong(text: &str) -> String {

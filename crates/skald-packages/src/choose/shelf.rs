@@ -22,6 +22,31 @@ pub enum Standing<'a> {
     TooNew(&'a Wish),
     Lacks(&'a str),
 }
+type Wants<'a> = (&'a BTreeMap<String, Wish>, &'a [String], &'a [Wish]);
+
+impl<'a> Standing<'a> {
+    pub fn of((needs, native, works): Wants<'a>, engine: Version, skald: Version, there: &[&str]) -> Self {
+        if let Some(part) = native.iter().find(|n| !there.contains(&n.as_str())) {
+            return Self::Lacks(part);
+        }
+        match needs.get(SKALD) {
+            Some(w) if w.takes(engine) || works.iter().any(|w| w.takes(skald)) => Self::Fits,
+            Some(w) if w.floor() > engine => Self::TooNew(w),
+            Some(w) => Self::Untested(w),
+            None => Self::Fits,
+        }
+    }
+    pub fn problem(self, skald: Version) -> Option<String> {
+        match self {
+            Self::Fits => None,
+            Self::TooNew(w) => Some(format!("needs Skald {w}")),
+            Self::Lacks(part) => {
+                Some(format!("switches on '{}', which Skald {skald} does not have", words::plain(part)))
+            }
+            Self::Untested(_) => Some(format!("nobody has tried it with Skald {skald} yet")),
+        }
+    }
+}
 pub struct Shelf<'a> {
     pub question: &'a Question<'a>,
     lists: BTreeMap<&'a str, BTreeMap<&'a str, &'a Listed>>,
@@ -78,7 +103,7 @@ impl<'a> Shelf<'a> {
                 commit: None,
                 withdrawn: p.withdrawn.as_deref(),
                 blocked: p.blocked.as_deref(),
-                standing: self.standing(self.question.skald, &p.needs, &p.native, &p.works),
+                standing: self.standing(self.question.skald, (&p.needs, &p.native, &p.works)),
                 locked: here.is_some(),
             });
         }
@@ -108,27 +133,12 @@ impl<'a> Shelf<'a> {
             commit,
             withdrawn: None,
             blocked: None,
-            standing: self.standing(engine, &m.needs, &m.native, &[]),
+            standing: self.standing(engine, (&m.needs, &m.native, &[])),
             locked: here.is_some(),
         }])
     }
-    fn standing(
-        &self,
-        engine: Version,
-        needs: &'a BTreeMap<String, Wish>,
-        native: &'a [String],
-        works: &[Wish],
-    ) -> Standing<'a> {
-        let there = |part: &&String| self.question.native.contains(&part.as_str());
-        if let Some(part) = native.iter().find(|n| !there(n)) {
-            return Standing::Lacks(part);
-        }
-        match needs.get(SKALD) {
-            Some(w) if w.takes(engine) || works.iter().any(|w| w.takes(self.question.skald)) => Standing::Fits,
-            Some(w) if w.floor() > engine => Standing::TooNew(w),
-            Some(w) => Standing::Untested(w),
-            None => Standing::Fits,
-        }
+    fn standing(&self, engine: Version, wants: Wants<'a>) -> Standing<'a> {
+        Standing::of(wants, engine, self.question.skald, self.question.native)
     }
     pub fn barred(&self, name: &str, c: &Candidate) -> bool {
         let allowed = |a: &Allowed| a.name == name && a.version == c.version;

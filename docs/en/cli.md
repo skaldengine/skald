@@ -524,11 +524,13 @@ Players of five styles play the game. Reports crashes, holes, dead ends, unreach
 
 **Answer.** Lines while it runs, then the findings and the path of `report.html`. `report.json` beside it has `findings`, `gone` (no longer there since last time), `runs`, `balance`, `deaths`, `coverage` and `maps`.
 
-### `skald doctor [--report]`
+### `skald doctor [--report] [--card [FILE]]`
 
 Says what this computer can do and what it lacks. With `--report` it renders the fixed views of the game and writes everything into one HTML file for somebody who looks for a mistake on a card they do not own. Nothing is sent. See [Graphics cards and reports](graphics-cards.md).
 
 `-o FILE` puts the report somewhere else (`skald-report.html` in the folder you stand in), `--pictures N` changes the number of views (10). Both need `--report`.
+
+`--card` writes everything the graphics card can do into one file, `skald-card.toml` unless you name another. It needs no game and draws nothing. See [Describe your own card](graphics-cards.md#describe-your-own-card).
 
 **Answer.** `skald` (version), `system`, `threads`, `card`, `cards` with driver, Vulkan version, `memory_mb`, `missing` and `missing_for_2d`, `features` with `state`, `for` and `without_it`, `validation_layer`, `shader_compiler` and `warnings`. If `warnings` is empty, everything Skald needs is there.
 
@@ -721,9 +723,11 @@ The finished executable starts in full screen, or as the player has set it. It k
 
 **Answer.** `list`: `file`, `id`, `count`, `size`, `stored` (bytes after compression), `kinds`, and `files` with `path`, `size` and `stored`. `check`: `game`, `packs`, `files`, `size`, `stored` and `errors`, with exit code 1 if there are any.
 
-### `skald package list|new|add|check`
+### `skald package search|show|list|add|remove|update|why|own|fetch|clean|new|check`
 
-[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
+[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add WHAT` takes one into the game, from the list of Skald, from Git or from a folder, and `remove`, `update` and `own` change what is there. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them. All of them are described under [Commands](packages.md#commands).
+
+**Answer.** `changed`: a list of `file`, `key`, `old` and `new`. `undo`: the name of the step. `installed`: each new package with `name`, `version`, `from`, `by`, `official`, `brings`, `bytes`, `uses`, `licence`, and `because` if another one needs it. `read`: the text of the package. `removed`, `newer`, `warnings`. If the user has to agree first, there is only `ask` with the same facts, nothing is changed, and `--yes` does it. With `--dry`, `dry` is true and `would_ask` names what would have to be asked. Errors have exit code 1.
 
 ### `skald text export|import|check|ids`
 
