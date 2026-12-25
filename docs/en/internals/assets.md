@@ -1,0 +1,49 @@
+# Meshes, textures, motion
+
+`crates/skald-asset`, `crates/skald-files`, `crates/skald-read`. The formats are in [Architecture](../architecture.md#assets-and-formats).
+
+## Simplifying meshes
+
+The simplifier is good at closed surfaces and bad at everything else. Each of these rules exists because something disappeared, tore or grew spikes.
+
+| Rule | Without it | Where |
+|---|---|---|
+| Corners at borders of materials are locked on all levels | Cracks | `mesh/cook.rs` |
+| Each bone counts as a direction of its own in the error | A long straight body becomes triangles across many vertebrae, which stick out in every curve | `mesh/cook.rs` |
+| Cloth gets an invisible wave as an attribute | Flat cloth becomes a few triangles and cannot fold | `mesh/cook.rs` |
+| The normal weighs little for plants, but only for plants | Twigs keep too much. Icicles on a roof vanish on the street in front of it | `mesh/cook.rs` |
+| Thin parts move outward until surface or volume are the same again | A round rod becomes a flat band inside of itself | `mesh/fill.rs` |
+| Lost area of small loose parts counts as error | Scales, feathers and rings leave holes, and the simplifier reports hardly any error | `mesh/parts.rs` |
+| Hull and error only grow towards coarser levels | The cut is ambiguous, clusters overlap | `mesh/hierarchy.rs` |
+| Hair keeps the direction of its width | Coarse hair stands on edge and the animal looks bald from afar | `mesh/foliage/blade.rs` |
+| Fur and skin have separate budgets in ray meshes | Ten thousands of hairs take all triangles, nose and collar throw false shadows | `mesh/ray.rs` |
+| Cut-out textures keep their share of opaque points on every level | Trees get bald with distance | `texture/set.rs` |
+
+`mesh/fill.rs` always computes from the original corners, never from the previous level, so nothing can grow from level to level. Three limits hold: no place gets thicker than 1.5 times, no part leaves the sphere around its original, nothing leaves the box of the mesh.
+
+**Positions are rounded on one grid for the whole mesh**, and equal places give equal numbers in every cluster. That is what keeps seams closed. `mesh/paged/quant.rs`
+
+**A page lists every page that holds something simplified from it.** Otherwise nobody there knows that something finer exists. `mesh/paged/build.rs`
+
+## Memory while cooking
+
+- A large picture needs ten times its finished size while it is cooked. On eight threads at once that was 10 GB. Who needs much waits in `room.rs` until others are done.
+- That work runs on threads of its own. A thread of the shared pool that waits for parts of its work takes the next job meanwhile, and that one waits for the room the thread itself occupies: a deadlock.
+- One map of 4096 × 4096 takes 270 MB while computing, so colour, normal and ORM come one after the other. `texture/set.rs`
+- 98 % of the packing time of a 4096 texture is in the levels above 512, so the small levels are made first and shown first. `texture/set.rs`
+- Subdividing cloth has an upper limit. A model in centimetres instead of metres filled the whole memory. `weave/knots.rs`
+
+## Reading files of others
+
+- Nothing in a file is trusted. Numbers, references and materials are checked in `mesh/raw.rs`, or the cooking crashes much later.
+- Blender writes lamps in watts, a multiple of lumens. Others write per cent of something. `crates/skald-read`
+- A take in which the figure really jumps must not be named `jump`: `skald/move` lifts the figure itself, and it would jump twice as high. `crates/skald-cli/src/import/motion/graph/mod.rs`
+- Two imports at once, from Blender and the editor, would lose entries in `materials.toml`. The second waits. `crates/skald-cli/src/import/mod.rs`
+
+## Files
+
+- **Windows lets one reader at a time into an open file**, so a pack is opened several times. A thread stays with its handle, because Windows reads ahead only for somebody who reads in order. `crates/skald-files/src/pack.rs`
+- **A virus scanner holds a file that was just written.** Renaming over it is tried again for up to a third of a second. `crates/skald-files/src/replace.rs`
+- **Temporary names are unique.** With a fixed name two games that cook the same thing take the file away from each other. `crates/skald-files/src/lib.rs`
+- **The mark of a build is written first, the table of contents last.** A build that was interrupted is recognised by the next one and cannot be read by mistake. `crates/skald-files/src/write.rs`
+- **Asking for all drives must not touch them.** A missing network drive answers after seconds. `crates/skald-files/src/personal.rs`
