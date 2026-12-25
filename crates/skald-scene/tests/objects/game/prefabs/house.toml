@@ -1,0 +1,15 @@
+[[object]]
+model = "walls"
+collider = "mesh"
+
+[[object]]
+name = "light"
+prefab = "lantern"
+pos = [2, 0, 0]
+set."arm/lamp".light.range = 9
+
+[[object]]
+name = "oven"
+model = "oven"
+pos = [-2, 0, 1]
+glow = 3

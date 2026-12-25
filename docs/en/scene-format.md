@@ -116,6 +116,7 @@ Tables in single brackets exist once, tables in double brackets as often as you 
 | `[sky]`, `[weather]` | Time of day, clouds, rain, snow | [Sky and weather](weather.md) |
 | `[camera]` | The view at the start | [Below](#camera) |
 | `[fire]` | A fire | [Below](#fire) |
+| `[key_light]` | What the light that follows the figures does differently here | [Exposure, colour, lens](picture.md#key_light-light-that-follows-a-figure) |
 | `[physics]` | Gravity, layers, rubble | [Physics](physics.md#loose-bodies) |
 | `[nav]` | Ways for characters | [Characters that think](ai.md#nav-in-the-scene-file) |
 | `[sound]` | Reverberation, sources, ambience | [Sound](sound.md#sound-in-a-scene) |
@@ -858,6 +859,8 @@ height = 1.8
 | `breath` | 1 | How deeply it gasps after running, and bends over when it then stands still. 0 = does not breathe: machines, statues, the dead. `e.effort` reads and sets how much it is out of breath |
 | `detail` | 1 | 2 = keeps its [full pose](moves.md#many-characters) twice as far from the camera |
 
+`[key_light]` gives the character light like on a film set, which only it can see: [Light that follows a figure](picture.md#key_light-light-that-follows-a-figure).
+
 `[cloth.<name>]` says how a cape, a skirt or hair made of bones falls: [Capes, coats and hair](moves.md#capes-coats-and-hair).
 
 `[spring.<name>]`: bones that swing after the body, such as strands of hair, pouches, tails, ears and straps. Any skeleton can have them, see [Characters of your own](own-characters.md#hair-pouches-and-tails).
@@ -935,7 +938,7 @@ loop = true
 
 Without a line the creature stays where its position is, and a clip that is not a loop takes it along. With a line the spine follows the line, and the recording moves everything else.
 
-`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `labor`, `skald recipe creature.fly` finds it.
+`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `lab`, `skald recipe creature.fly` finds it.
 
 `[seat]` lets somebody ride on it, with [`skald/mount`](riding.md#flying):
 

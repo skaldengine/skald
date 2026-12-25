@@ -1,0 +1,190 @@
+# Objects
+
+> **Being built, not usable yet.** This page describes how games will be written after the change to objects. No released version of Skald reads these files, and details may still change. Until then, [the scene format](scene-format.md) is what counts.
+
+Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
+
+## A car
+
+`prefabs/car.toml`:
+
+```toml
+[root]
+model = "car_body"
+body = { mass = 1200 }
+collider = { shape = "box", size = [0.9, 0.6, 2.1], offset = [0, 0.7, 0] }
+vehicle = { power = 900, brake = 1500 }
+driver = { speed = 22 }
+
+[[object]]
+name = "wheel_fl"
+model = "wheel"
+pos = [-0.8, 0.35, -1.3]
+wheel = { radius = 0.35, steer = true }
+
+[[object]]
+name = "lamp_l"
+pos = [-0.62, 0.66, -2.05]
+light = { kind = "spot", dir = [0, -0.075, -1], power = 160, range = 70 }
+
+[[object]]
+name = "driver_cam"
+pos = [-0.36, 1.21, 0.3]
+camera = { fov = 58 }
+```
+
+`scenes/street.toml` says only where the car is and what is different about it:
+
+```toml
+[[object]]
+name = "taxi"
+prefab = "car"
+pos = [4, 0, -12]
+set."lamp_l".light.power = 90
+
+[[object]]
+name = "taxi/flag"
+model = "flag"
+pos = [0, 1.4, 0]
+```
+
+## Names are paths
+
+- `taxi/flag` is the object `flag` below `taxi`. Its place, turn and scale count from its parent, so the flag drives along.
+- `taxi` has to exist. A folder is an object with only a name: write it down as well.
+- Names below the same parent are different. Every character is allowed except `/`. At most 64 levels.
+- An object at the top may have no name. It cannot have children, and a script cannot find it by name.
+- The order of the blocks is the order of the siblings in the tree. A child may stand before its parent or in another file of the scene.
+- `[root]` in a prefab is the prefab itself.
+
+## Keys of every object
+
+| Key | Meaning |
+|---|---|
+| `name` | The path |
+| `prefab` | The prefab it is made from |
+| `pos` `rot` `scale` | Place in metres, turn in degrees, scale, all from the parent |
+| `at` | Hangs it on a hand or a bone of the figure above: `hand_r`, `hand_l`, `weapon` or the name of a bone |
+| `ground` | The height counts from the terrain |
+| `active` | `false`: it and everything below is switched off. No picture, no light, no sound, no collider, no script |
+| `visible` | `false`: only not drawn |
+| `tags` | Words by which scripts and commands find it |
+| `save` | Whether it belongs into a saved game |
+| `glow` `snow` `tint` `dirt` `dirt_color` `paint` `shade` `wind` `far` `rt` `rt_detail` `channels` `mark` | Its looks |
+
+## Components
+
+A component is a table with its name: `light = { power = 20 }` or `light.power = 20`. What is not written has its default.
+
+- **Short form.** A component with one main value may be written short: `model = "wheel"`, `character = "wanderer"`, `breaks = true`.
+- `driver = true` is the component with all its defaults.
+- `active = false` inside a component switches off only that one.
+- An object has each component at most once. Two lamps are two objects.
+- Numbers may lie outside the range of a slider. The range only says where the slider ends.
+
+If a package and the game both have a component `door`, write which one you mean: `"cars:door" = { … }` or `"game:door" = { … }`.
+
+A key can name another object: `needs = "lever"`. It is looked up from the nearest: below the own object, then below each parent, then in the scene. `/car` counts from the top.
+
+## Prefabs
+
+| | Written as |
+|---|---|
+| A copy | `prefab = "car"` |
+| Another value of the copy itself | `driver.speed = 30` |
+| Another value of a child | `set."lamp_l".light.power = 90` |
+| Of a child of a prefab inside the prefab | `set."light/lamp".light.power = 12` |
+| Take away a component of a child | `set."lamp_l".light = false` |
+| Leave out a child and what is below it | `without = ["driver_cam"]` |
+| An additional child | an ordinary object: `name = "taxi/flag"` |
+| A variant | a prefab whose `[root]` has a `prefab` |
+
+Tables are merged key by key. Lists such as `tags` are replaced as a whole. `set` changes values only, it cannot change `name`, `prefab` or `without`.
+
+## Your own components
+
+`scripts/components/driver.luau`. The name of the file is the name of the component.
+
+```lua
+-- Drives a car with the keys
+local Driver = component({
+    speed = slider(22, 0, 60, "m/s"),    -- top speed
+    lamps = objects("lamp_l", "lamp_r"), -- lamps that it switches
+})
+
+function Driver:start()
+    self.car = self.object:get("vehicle")
+end
+
+function Driver:tick(dt)
+    self.car.drive = if self.car.speed < self.speed then input.y else 0
+    self.car.steer = input.x
+end
+
+return Driver
+```
+
+### Keys
+
+| Written as | In the inspector |
+|---|---|
+| `22`, `"text"`, `true`, `v3(0, 1, 0)`, `{ "a", "b" }` | A field for this kind of value |
+| `slider(22, 0, 60, "m/s")` | A slider from 0 to 60 |
+| `one_of("iron", "wood")` | A menu. The first word is the default |
+| `object("lever")`, `objects("a", "b")` | Fields for objects |
+| `model("wheel")`, `sound("horn")` | A field for a file |
+| `need("color")` | Has to be given, else the scene is an error |
+| `may("object")` | May be missing, then it is `nil` |
+
+`need` and `may` take `any number text yes_no vector color list table object objects function` and the files `model sound picture material effect character anim prefab`.
+
+The comment behind a key is its help, the comment above `component` is the help of the component. A file that should not depend on comments writes the same as a table: `Driver.help = { "Drives a car with the keys", speed = "Top speed" }`. `Driver.main = "speed"` allows the short form `driver = 30`.
+
+The keys are read without the game running. Their values have to be fixed ones: `world.time` is not known there. The names `object`, `active`, `listen` and those of the calls below are taken.
+
+### Calls
+
+| Call | When |
+|---|---|
+| `start()` | Once, when it is first switched on. All objects of the scene, or of the `spawn`, exist |
+| `enable()` | Switched on, also right after `start` |
+| `tick(dt)` | Every step while it is on |
+| `draw()` | Every picture while it is on, for displays |
+| `touched(other, hit)` | A collider of the object met something |
+| `disable()` | Switched off, also right before `removed` |
+| `removed()` | The object or the component goes |
+
+- A scene starts from parents to children, and what goes away goes from children to parents.
+- `tick` runs in the order in which the objects came into the world, before `tick` of the scene script. The order is the same on every run.
+- An error switches off the one component in which it happened and is reported with object, file and line. The game goes on.
+
+## Objects in scripts
+
+```lua
+local car = world:spawn({ prefab = "car", name = "taxi", pos = v3(4, 0, -12) })
+car:find("lamp_l")            -- below the car, nil if there is none
+car:get("light")              -- a component of the car, nil if it has none
+car:add("driver", { speed = 30 })
+car:drop("driver")            -- take a component away
+car:copy({ pos = v3(8, 0, 0) })
+car.active = false
+car:remove()                  -- with everything below
+```
+
+| | In the world | Below the parent |
+|---|---|---|
+| Place | `e.pos` | `e.local_pos` |
+| Turn | `e.yaw`, `e:rotate(…)` | `e.local_yaw`, `e:rotate_local(…)` |
+| Scale | `e.world_scale`, only to read | `e.scale` |
+
+- `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well.
+- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`.
+- `e.name` is the last part of the path, `e.path` the whole.
+- `car:send("hurt", 10)` calls `hurt` of every component of the car that has it, `car:send_down("hurt", 10)` also below.
+- `self:listen("won", f)` in a component hears `emit("won")` and ends by itself with the component.
+
+A figure and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it.
+
+## Commands
+
+The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. An address is a path, `car/*` (children), `car/**` (everything below), `tag:tree`, `model:lamp`, `has:light` or `file.toml:12`. Every command that changes something knows `--dry`, which only says what would change, and can be taken back with `skald edit undo`.

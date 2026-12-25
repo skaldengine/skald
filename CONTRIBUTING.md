@@ -85,7 +85,7 @@ cargo test --release --workspace # needs no graphics card
 
 Always build with `--release`. The program finds `shaders/` in the folders above it, so it can be called from anywhere as long as it stays in `target/release`.
 
-The demo games need [files that are not in the repository](docs/en/demos.md#assets). To try a change you do not need them: `skald new trial --kind thirdperson` makes a game that has everything, and `skald --game trial dev` runs it.
+The game `lab` in `tests/` needs [files that are not in the repository](docs/en/demos.md#the-laboratory). To try a change you do not need them: `skald new trial --kind thirdperson` makes a game that has everything, and `skald --game trial dev` runs it.
 
 While you work:
 
@@ -134,7 +134,7 @@ Three more, if you have a card and your change is about them:
 |---|---|
 | The picture | `skald --game trial compare` before the change stores the views, afterwards it shows the differences. Put a picture from before and after into the pull request |
 | Speed | `skald perf` before and after, at the same place and with nothing else running |
-| The editor | `scripts/check_editor.sh` clicks through it without hands. It needs the game `labor` with its files |
+| The editor | `scripts/check_editor.sh` clicks through it without hands. It needs the game `lab` with its files |
 
 A good pull request does one thing. In its text say what was wrong or missing, what it does now, and how you tried it, with card and system if it is about the picture. If you could not test something, say so.
 

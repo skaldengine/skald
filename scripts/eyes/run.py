@@ -48,7 +48,7 @@ def prepare(t, blind):
     """Frische Kopie der Laborwelt, nur mit der Szene `start`"""
     if os.path.exists(GAME):
         shutil.rmtree(GAME)
-    lab = os.path.join(ROOT, "games", "labor")
+    lab = os.path.join(ROOT, "tests", "lab")
     keep = shutil.ignore_patterns("augen_*", "pictures")
     for d in ("models", "textures", "characters", "anims"):
         shutil.copytree(os.path.join(lab, d), os.path.join(GAME, d), ignore=keep)

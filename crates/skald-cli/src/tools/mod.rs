@@ -26,6 +26,7 @@ mod speech;
 pub mod test;
 pub mod text;
 pub mod track;
+mod truth;
 
 pub use build::{Opts as BuildOpts, build};
 pub use check::{check, hints};
@@ -35,3 +36,4 @@ pub use example::example;
 pub use listen::{Listen, listen};
 pub use speech::{VoiceOpts, lips, voice};
 pub use test::{TestOpts, bot_scene, test};
+pub use truth::truth;

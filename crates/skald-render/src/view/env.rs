@@ -62,6 +62,12 @@ pub struct Env {
     pub grade: Grade,
     pub glare: Glare,
 }
+impl Env {
+    pub fn sun_dir(&self) -> glam::Vec3 {
+        let (a, h) = (self.sun_angle.to_radians(), self.sun_height.to_radians());
+        glam::Vec3::new(a.cos() * h.cos(), h.sin(), a.sin() * h.cos())
+    }
+}
 impl Default for Env {
     fn default() -> Self {
         Self {

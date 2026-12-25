@@ -238,7 +238,7 @@ skald save delete test
 
 `skald save show slot1` prints `head` and the whole `store`. Everything the engine keeps itself begins with `_`, `_world` is what has changed in the scenes.
 
-A bot can save and load too: `save.write("bot"); save.load("bot")`, see `games/labor/bots/story.luau`. Recordings and `skald rewind` never read or write the slots of the player.
+A bot can save and load too: `save.write("bot"); save.load("bot")`, see `tests/lab/bots/story.luau`. Recordings and `skald rewind` never read or write the slots of the player.
 
 The pattern for a bot: `store` survives loading, local variables do not, so the bot keeps in `store` how far it is.
 

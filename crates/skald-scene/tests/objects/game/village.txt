@@ -1,0 +1,12 @@
+village | | 100 0 0 | | scenes/village.toml:1
+village/baker | house | 100 0 10 | | scenes/village.toml:5
+village/baker/walls#1 | | 100 0 10 | collider model | prefabs/house.toml:1
+village/baker/light | lantern | 100 0 6 | model | prefabs/house.toml:5
+village/baker/light/arm | | 100 4 6 | | prefabs/lantern.toml:4
+village/baker/light/arm/lamp | | 100 4 5 | light | prefabs/lantern.toml:8
+village/baker/light/arm/moth | | 100 4.4 6 | | scenes/village.toml:14
+village/baker/oven | | 102 0 14 | model | prefabs/house.toml:11
+village/smith | house | 120 0 0 | | scenes/village.toml:18
+village/smith/walls#1 | | 120 0 0 | collider model | prefabs/house.toml:1
+village/smith/light | lantern | 122 0 0 | model | prefabs/house.toml:5
+village/smith/oven | | 118 0 1 | model | prefabs/house.toml:11

@@ -3,7 +3,7 @@ use super::{Entity, World, lens::Gaze};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
-use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, MAX_INST};
+use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST};
 use skald_work::{each_with, gather, part};
 use std::collections::HashMap;
 
@@ -164,7 +164,7 @@ impl World {
             i.flags |= I_UNSEEN;
         }
         i.skinned = skinned;
-        (i.channels, i.scars) = (e.channels, e.scars);
+        i.scars = e.scars;
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
         }
@@ -172,6 +172,7 @@ impl World {
             i.flags |= I_UNSEEN;
         }
         let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
+        i.channels = e.channels as u16 | if self.keys.meets(who) { KEYED } else { 0 };
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];
         // Was an jemandem hängt, ist mit ihm gemeint
         i.mark = if e.mark > 0 { e.mark } else { who.mark };

@@ -99,7 +99,7 @@ fn lamp(l: &LightDesc, pos: Vec3, rot: Quat, t: f32, k: f32, id: u64) -> Lamp {
         cone: l.cone(),
         size: l.size,
         picture: l.texture.clone(),
-        channels: l.mask(),
+        channels: l.mask() as u16,
         both: l.two_sided,
         shadow: l.shadow,
         visible: l.seen(),
@@ -127,7 +127,7 @@ fn glow(f: &FireDesc, t: f32, id: u64) -> Lamp {
         radius: 0.20 * f.scale * f.wide,
         range: f.range,
         fog: f.fog.max(0.0),
-        channels: f.mask(),
+        channels: f.mask() as u16,
         ..Default::default()
     }
 }

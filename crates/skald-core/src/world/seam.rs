@@ -54,6 +54,7 @@ impl World {
         self.tie(old, &ids);
         ids.iter().for_each(|i| self.arrived(old, *i));
         ids.iter().for_each(|i| self.fires.inherit(&mut old.fires, i.0, i.1));
+        self.keys.inherit(&mut old.keys, &ids);
         (self.cam, self.cut, self.fade) = (old.cam, false, old.fade);
         self.cam.pos += s.shift;
         self.cam.target += s.shift;

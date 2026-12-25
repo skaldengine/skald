@@ -15,21 +15,21 @@ VIEWS = [
 
 
 def skald(*args):
-    r = subprocess.run([SKALD, "--game", "labor", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf8")
+    r = subprocess.run([SKALD, "--game", "lab", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf8")
     if r.returncode:
         sys.exit(f"skald {' '.join(args)}: {r.stdout}{r.stderr}")
     return json.loads(r.stdout)
 
 
 def expected():
-    with open(os.path.join(ROOT, "games/labor/scripts/augen.luau"), encoding="utf8") as f:
+    with open(os.path.join(ROOT, "tests/lab/scripts/augen.luau"), encoding="utf8") as f:
         table = re.search(r"EXPECTED = \{(.*?)\n\}", f.read(), re.S)[1]
     return set(re.findall(r'(\w+) = "(\w+)"', table))
 
 
 def main():
     dev = subprocess.Popen(
-        [SKALD, "--game", "labor", "dev", "--headless", "--mute", "--scene", "augen"],
+        [SKALD, "--game", "lab", "dev", "--headless", "--mute", "--scene", "augen"],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     found = {}

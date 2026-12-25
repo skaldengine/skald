@@ -186,7 +186,8 @@ float3 trace_lit(Frame* f, float3 o, float3 d, float tmax, float cone, float own
     if (k.t < 0) return 0;
     float3 c;
     bool lamp = own < 1 && (f->instances[k.thing].flags & I_LAMP) != 0;
-    if (!lamp && last_seen(f, o + d * k.t, c)) {
+    bool keyed = (f->instances[k.thing].channels & LF_KEYED) != 0;
+    if (!lamp && !keyed && last_seen(f, o + d * k.t, c)) {
         h.sky = false;
         h.t = k.t;
         h.pos = o + d * k.t;
@@ -202,7 +203,8 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
     float3 c;
-    if (!asked && !(h.lamp && own < 1) && last_seen(f, h.pos, c)) return c;
+    bool keyed = (h.channels & LF_KEYED) != 0;
+    if (!asked && !(h.lamp && own < 1) && !keyed && last_seen(f, h.pos, c)) return c;
     float3 body = lerp(h.albedo, h.albedo * .6, h.metal), glow = h.emissive * (h.lamp ? own : 1);
     body *= pane_side(h, s);
     if (!sharp && h.t > .25 && h.pane <= 0 && cache_read(f, h.pos, h.n, s, c)) return c * body + glow;
