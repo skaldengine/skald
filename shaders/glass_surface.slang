@@ -3,6 +3,7 @@
 #include "glass_light.slang"
 #include "glass_rain.slang"
 #include "glass_types.slang"
+#include "scene_rays.slang"
 
 struct Next {
     bool any, clear;
