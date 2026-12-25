@@ -1,10 +1,15 @@
 //! Spielen im Editor: starten, anhalten, einzeln weiter, zurück zum Stand davor.
 use crate::{
     action::Action,
+    buttons::Button,
     editor::{Ask, Cx},
+    panel::PanelInfo,
     theme::icons,
     toast::Tone,
 };
+
+pub const PANELS: &[&PanelInfo] = &[];
+pub const BUTTONS: &[Button] = &[];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Start {

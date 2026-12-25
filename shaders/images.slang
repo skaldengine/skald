@@ -46,8 +46,8 @@ float tex_size(uint id) { return float(512u << (id >> 16)); }
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
 [[vk::binding(0, 0)]] Texture2D<uint> TU[];
-[[vk::binding(1, 0)]] RWTexture2D<float4> RW[];
-[[vk::binding(1, 0)]] RWTexture3D<float4> RW3[];
+[[vk::binding(1, 0)]] WTexture2D<float4> RW[];
+[[vk::binding(1, 0)]] WTexture3D<float4> RW3[];
 [[vk::binding(2, 0)]] SamplerState SMP[];
 
 #define S_ANISO SMP[0]
@@ -65,6 +65,7 @@ float tex_size(uint id) {
     T2[NonUniformResourceIndex(id)].GetDimensions(w, h);
     return float(max(w, h));
 }
+#include "image_access.slang"
 #endif
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }

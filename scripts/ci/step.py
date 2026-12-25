@@ -1,4 +1,4 @@
-import argparse, json, os, subprocess, sys, time
+import argparse, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 
@@ -21,7 +21,8 @@ def main():
     start = time.monotonic()
     log = folder() / f"{args.name}.log"
     with log.open("wb") as out:
-        run = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        program = shutil.which(command[0]) or command[0]
+        run = subprocess.Popen([program, *command[1:]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         for line in run.stdout:
             out.write(line)
             sys.stdout.buffer.write(line)

@@ -158,7 +158,7 @@ void finish(Frame* f, int2 px, Cast o) {
     float own = 1 - lum(o.keep), m = saturate(own * o.mask);
     if (own > .5) RW[pc.s->motion_out][px] = float4(o.way, 0, 0);
     RW[pc.s->mask_out][px] = m;
-    float4 k = RW[pc.s->react_out][px];
+    float4 k = rw_load(pc.s->react_out, px);
     RW[pc.s->react_out][px] = float4(max(k.x, m), k.yzw);
 }
 
