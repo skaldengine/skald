@@ -1,13 +1,14 @@
 //! `surfaces.toml` und `tracks/<name>.toml` lesen, Ideallinien je Breite eines Autos.
-use crate::assets::Assets;
+use crate::{assets::Assets, tally};
 use anyhow::{Context, Result, ensure};
+use rapier3d::prelude::TriMesh;
 use skald_drive::{
     Surfaces,
     track::{Line, Road, TrackDesc, line},
 };
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 pub struct Track {
@@ -31,9 +32,31 @@ impl Track {
         l
     }
 }
+struct Last {
+    from: [String; 2],
+    track: Arc<Track>,
+    solid: Option<Arc<TriMesh>>,
+}
+#[derive(Clone, Default)]
+pub struct LastTrack(Arc<Mutex<Option<Last>>>);
+impl LastTrack {
+    fn get(&self) -> MutexGuard<'_, Option<Last>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 impl Assets {
+    fn surfaces_text(&self) -> Result<String> {
+        if self.has("surfaces.toml") { self.text("surfaces.toml") } else { Ok(String::new()) }
+    }
     pub fn surfaces_of_cars(&self) -> Result<Surfaces> {
-        Surfaces::parse(&if self.has("surfaces.toml") { self.text("surfaces.toml")? } else { String::new() })
+        Surfaces::parse(&self.surfaces_text()?)
+    }
+    pub(super) fn solid_track(&self, track: &Arc<Track>, model: &str) -> Result<Arc<TriMesh>> {
+        let solid = self.solid(model)?;
+        if let Some(l) = self.last_track.get().as_mut().filter(|l| Arc::ptr_eq(&l.track, track)) {
+            drop(l.solid.replace(solid.clone()));
+        }
+        Ok(solid)
     }
     pub fn track_desc(&self, name: &str) -> Result<TrackDesc> {
         let file = format!("tracks/{name}.toml");
@@ -44,13 +67,22 @@ impl Assets {
         )
         .with_context(|| file)
     }
-    pub fn track(&self, name: &str) -> Result<Track> {
-        let (mut d, all) = (self.track_desc(name)?, self.surfaces_of_cars()?);
+    pub fn track(&self, name: &str) -> Result<Arc<Track>> {
+        let (mut d, text) = (self.track_desc(name)?, self.surfaces_text()?);
+        let all = Surfaces::parse(&text)?;
         if d.on_land() {
             self.follow_land(&mut d, &all).with_context(|| format!("tracks/{name}.toml"))?;
         }
+        let from = [text, self.cook.track_ground_key(&d)];
+        let same = |l: &&Last| l.track.name == name && l.from == from && l.track.road.desc == d;
+        if let Some(l) = self.last_track.get().as_ref().filter(same) {
+            return Ok(l.track.clone());
+        }
+        tally::add("track laid out", 1);
         let (road, _) = self.cook.road(&d, &all).with_context(|| format!("tracks/{name}.toml"))?;
-        Ok(Track::new(name, road))
+        let track = Arc::new(Track::new(name, road));
+        *self.last_track.get() = Some(Last { from, track: track.clone(), solid: None });
+        Ok(track)
     }
     /// Den Verlauf einer Straße des Landes übernehmen: alle paar Meter ein Punkt mit Höhe, Breite und Neigung
     fn follow_land(&self, d: &mut TrackDesc, all: &Surfaces) -> Result<()> {

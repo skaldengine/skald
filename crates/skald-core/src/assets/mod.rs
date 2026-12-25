@@ -70,6 +70,7 @@ pub struct Assets {
     pub saves: Arc<Saves>,
     /// Grobe Dreiecke der Modelle, auf denen etwas wächst oder an denen man anstößt
     faces: faces::Faces,
+    pub(crate) last_track: crate::cars::LastTrack,
     /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
     speech: speech::Cache,
@@ -124,6 +125,7 @@ impl Assets {
             saves: Default::default(),
             desk: Desk::default(),
             faces: Default::default(),
+            last_track: Default::default(),
             libs,
             speech: Default::default(),
             lands: Default::default(),
@@ -175,6 +177,7 @@ impl Assets {
             desk: Desk::default(),
             speech: Default::default(),
             faces: Default::default(),
+            last_track: Default::default(),
             lands: Default::default(),
             far: Far::Never,
             outlook: Default::default(),

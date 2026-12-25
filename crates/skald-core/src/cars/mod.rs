@@ -32,7 +32,7 @@ mod wounds;
 pub use back::put_back;
 pub use guide::Guide;
 pub use keep::Kept;
-pub use load::Track;
+pub use load::{LastTrack, Track};
 pub use parts::Part;
 pub use scars::Scars;
 pub use skald_scene::cars::{Assist, Make, model_of};
