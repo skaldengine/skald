@@ -7,7 +7,8 @@ FOLDER = Path(sys.argv[1]).resolve()
 OUT = Path("cache/web")
 DRIVER = "http://127.0.0.1:9515"
 WANTED = [51, 153, 255]
-ALSOFT = ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--use-webgpu-adapter=swiftshader"]
+ALWAYS = ["--headless=new", "--no-sandbox", "--window-size=640,480", "--force-color-profile=srgb"]
+SOFT = ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--use-webgpu-adapter=swiftshader"]
 VULKAN = ["--enable-features=Vulkan", "--use-vulkan=swiftshader"]
 WAYS = [
     [*SOFT, *VULKAN, "--use-angle=vulkan", "--disable-vulkan-surface"],

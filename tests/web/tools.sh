@@ -18,6 +18,7 @@ if [ "${2:-}" = bindgen ]; then
 fi
 bin=$to/$sdk/bin
 lib=$to/$sdk/share/wasi-sysroot/lib/wasm32-wasip1
+caught="-fexceptions -fwasm-exceptions -mllvm -wasm-use-legacy-eh=${LEGACY:-false}"
 math=$to/$sdk/share/wasi-sysroot/include/wasm32-wasip1/math.h
 flags="-Ctarget-feature=+simd128 -Lnative=$lib/eh -Lnative=$lib -lstatic=c++abi -lstatic=unwind"
 flags="$flags -lstatic=wasi-emulated-process-clocks -lstatic=c"
@@ -29,5 +30,5 @@ CFLAGS_wasm32_unknown_unknown=--target=wasm32-wasip1 -msimd128 -DNDEBUG -include
 CXXFLAGS_wasm32_unknown_unknown=--target=wasm32-wasip1 -msimd128 -DNDEBUG -include $math
 CXXSTDLIB_wasm32_unknown_unknown=c++
 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=$flags
-WEB_LUAU_CXXFLAGS=--target=wasm32-wasip1 -msimd128 -fexceptions -fwasm-exceptions -mllvm -wasm-use-legacy-eh=${LEGACY:-false}
+WEB_LUAU_CXXFLAGS=--target=wasm32-wasip1 -msimd128 $caught
 END
