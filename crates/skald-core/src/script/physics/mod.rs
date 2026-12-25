@@ -21,8 +21,7 @@ use crate::{
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
 use serde::Deserialize;
-pub(super) use things::VehicleU;
-use things::{JointU, VolumeU};
+pub(super) use things::{JointU, VehicleU, VolumeU};
 
 /// Frage nach allem, was eine Form berührt, mit `dir` und `max` unterwegs
 #[derive(Deserialize)]

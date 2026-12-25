@@ -19,7 +19,7 @@ macro_rules! set {
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("settings", SettingsU)
 }
-struct SettingsU;
+pub(super) struct SettingsU;
 impl UserData for SettingsU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("language", |lua, _| with(lua, |w| w.desk.settings.language().to_string()));

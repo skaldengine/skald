@@ -28,7 +28,10 @@ impl FromLua for Ent {
     }
 }
 pub(super) fn register(lua: &Lua) -> R<()> {
-    lua.set_app_data(Handles(lua.create_table()?));
+    let (all, weak) = (lua.create_table()?, lua.create_table()?);
+    weak.set("__mode", "v")?;
+    all.set_metatable(Some(weak))?;
+    lua.set_app_data(Handles(all));
     Ok(())
 }
 pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {

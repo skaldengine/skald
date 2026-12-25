@@ -12,7 +12,7 @@ use crate::{input::Bits, net::Player};
 use mlua::{FromLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
 
 #[derive(Clone, Copy)]
-pub(super) struct PlayerU {
+pub(in crate::script) struct PlayerU {
     pub seat: usize,
     pub serial: u32,
 }
@@ -160,7 +160,7 @@ impl UserData for PlayerU {
     }
 }
 /// `p.input`: wie `input`, aber von diesem Spieler
-struct InputOf(PlayerU);
+pub(in crate::script) struct InputOf(PlayerU);
 impl InputOf {
     fn bit(lua: &Lua, n: &str) -> R<Bits> {
         with(lua, |w| w.desk.settings.actions.bit(n))?.or_else(|e| bad(e.to_string()))

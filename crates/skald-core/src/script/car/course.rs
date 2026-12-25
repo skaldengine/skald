@@ -46,7 +46,7 @@ impl Default for Opts {
         Self { level: 0.5, mistakes: 0.0, pace: 100.0, width: None, surface: "gravel".into(), agent: None }
     }
 }
-struct Course {
+pub(in crate::script) struct Course {
     car: u32,
     o: Opts,
     corners: Vec<Vec3>,

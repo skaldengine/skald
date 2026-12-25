@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("nav", NavU)
 }
-struct NavU;
+pub(super) struct NavU;
 
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]

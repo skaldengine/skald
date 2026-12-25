@@ -79,7 +79,7 @@ fn see_from(lua: &Lua, k: usize, e: Option<Ent>) -> R<()> {
 }
 /// Kamera eines Bildes, ab 0. Endet die Teilung, meldet sie das, statt still die erste zu bewegen.
 /// Das zweite: `cam` selbst steht auch für alle zusammen, `cam:view(1)` nur für das erste Bild
-struct CamU(usize, bool);
+pub(super) struct CamU(usize, bool);
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]

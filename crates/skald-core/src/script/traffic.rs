@@ -9,7 +9,7 @@ use crate::{cars::Streets, world::World};
 use mlua::{Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
 use skald_drive::street::Rule;
 
-struct TrafficU;
+pub(super) struct TrafficU;
 
 /// nil in einer Szene ohne Verkehr
 pub(super) fn traffic(lua: &Lua) -> R<Value> {

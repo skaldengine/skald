@@ -20,7 +20,7 @@ fn v3(p: Vec2) -> V3 {
 }
 
 /// `canvas:map("name")`. Alle Stellen in Metern, wie überall
-struct MapU(usize);
+pub(super) struct MapU(usize);
 impl MapU {
     fn with<T>(&self, lua: &Lua, f: impl FnOnce(&mut TileMap) -> R<T>) -> R<T> {
         attempt(lua, |w| match plane(w)?.stage.maps.get_mut(self.0) {

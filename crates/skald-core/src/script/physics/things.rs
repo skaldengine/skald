@@ -24,7 +24,7 @@ struct DriveOpts {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct JointU(pub u32);
+pub(in crate::script) struct JointU(pub u32);
 impl UserData for JointU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("alive", |lua, t| with(lua, |w| w.phys.joint(t.0).is_some()));
@@ -63,7 +63,7 @@ fn state(w: &World, id: u32) -> (f32, f32) {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct VolumeU(pub u32);
+pub(in crate::script) struct VolumeU(pub u32);
 fn volume<T>(lua: &Lua, id: u32, f: impl FnOnce(&mut VolumeDesc) -> T) -> R<T> {
     attempt(lua, |w| match w.yard.volumes.iter_mut().find(|v| v.id == id) {
         Some(v) => Ok(f(&mut v.desc)),

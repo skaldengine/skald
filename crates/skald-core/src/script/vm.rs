@@ -15,7 +15,7 @@ use anyhow::Result;
 use mlua::{Function, Lua, LuaSerdeExt, MultiValue};
 use std::path::Path;
 
-const PRELUDE: &str = include_str!("../../lua/prelude.luau");
+pub(super) const PRELUDE: &str = include_str!("../../lua/prelude.luau");
 
 pub struct Script {
     pub lua: Lua,

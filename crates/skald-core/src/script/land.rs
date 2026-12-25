@@ -12,7 +12,7 @@ use skald_land::Line;
 use std::sync::Arc;
 
 /// Eine Linie des Landes, gefunden über ihren Namen
-struct SplineU {
+pub(super) struct SplineU {
     country: Arc<Country>,
     at: usize,
 }

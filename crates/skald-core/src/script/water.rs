@@ -12,7 +12,7 @@ use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 
 /// Ein Gewässer der Szene, gefunden über seinen Namen
-struct PoolU(String);
+pub(super) struct PoolU(String);
 
 pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     // Mit Höhe das Wasser, das dort zählt, wenn mehrere übereinander liegen

@@ -18,7 +18,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("sim", SimU)
 }
 pub(super) struct SimU;
-struct ParamU;
+pub(super) struct ParamU;
 
 /// Etwas mit der Simulation und der Welt tun
 pub(super) fn living<T>(lua: &Lua, f: impl FnOnce(&mut Living, &World) -> R<T>) -> R<T> {

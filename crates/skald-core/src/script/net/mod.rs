@@ -6,10 +6,10 @@ mod lasting;
 mod lift;
 mod lobby;
 mod persons;
-mod player;
+pub(super) mod player;
 mod sight;
 mod sim;
-mod value;
+pub(super) mod value;
 mod voice;
 
 pub use heap::Heap;
@@ -132,7 +132,7 @@ fn send(lua: &Lua, name: &str, by: Option<usize>, to: Option<Vec<usize>>, args: 
         Ok(())
     })
 }
-struct NetU;
+pub(super) struct NetU;
 impl UserData for NetU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("server", |lua, _| net(lua, |n| Ok(n.leads())));

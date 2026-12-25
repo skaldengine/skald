@@ -16,7 +16,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("input", InputU(None))
 }
 /// Alle Geräte zusammen oder der Platz eines einzelnen
-struct InputU(Option<usize>);
+pub(super) struct InputU(Option<usize>);
 impl InputU {
     fn seat(&self, w: &World) -> Seat {
         match (self.0, &w.input.seats) {

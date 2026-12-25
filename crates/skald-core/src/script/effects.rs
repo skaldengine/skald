@@ -43,7 +43,7 @@ impl StampOpts {
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("fx", FxU)
 }
-struct FxU;
+pub(super) struct FxU;
 impl UserData for FxU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         particles(m);
