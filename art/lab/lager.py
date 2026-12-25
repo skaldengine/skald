@@ -78,10 +78,12 @@ def modell(name):
 
 
 def leihen(modelle, vorsatz, saetze=()):
+    fehlt = []
     for alt, neu in modelle.items():
         quelle = LAGER / "models" / f"{alt}.skraw"
         if not quelle.exists():
-            sys.exit(f"{quelle} fehlt. Zuerst: python art/lab/lager.py")
+            fehlt.append(alt)
+            continue
         stoffe = umbenannt(quelle, LABOR / "models" / f"{vorsatz}{neu}.skraw", lambda m: vorsatz + m)
         print(neu, *stoffe, flush=True)
     genannt = saetze_im_labor()
@@ -89,6 +91,8 @@ def leihen(modelle, vorsatz, saetze=()):
         for p in (LAGER / "textures").glob(f"{s}_*.png"):
             if re.fullmatch(rf"{s}_({TEILE})\.png", p.name):
                 verknuepfen(p, LABOR / "textures" / (vorsatz + p.name))
+    if fehlt:
+        sys.exit(f"{', '.join(fehlt)} fehlt in {LAGER / 'models'}. Zuerst: python art/lab/lager.py --scans")
 
 
 HOLEN = {

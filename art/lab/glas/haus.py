@@ -200,6 +200,6 @@ def pflanzen():
 
 def alle():
     haus()
-    pflanzen()
     drinnen()
     scheinwerfer()
+    pflanzen()
