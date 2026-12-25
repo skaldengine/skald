@@ -8,8 +8,10 @@ use crate::{
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::Arc,
+    sync::{Arc, LazyLock},
 };
+
+static NOTHING: LazyLock<Value> = LazyLock::new(|| Value::Object(Default::default()));
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -211,7 +213,9 @@ fn walk<'v>(path: &str, [was, old, new]: [Option<&'v Value>; 3], out: &mut Vec<(
     if fits(old, new) || fits(was, new) {
         return;
     }
-    let (Some(Value::Object(a)), Some(Value::Object(b))) = (old, new) else {
+    let is_part = path == "set" || path.starts_with("set.");
+    let from_nothing = is_part && new.and_then(|n| n.as_object()).is_some_and(|n| !n.is_empty());
+    let (Some(Value::Object(a)), Some(Value::Object(b))) = (old.or(from_nothing.then_some(&*NOTHING)), new) else {
         if Path::parse(path).is_ok() {
             out.push((path.into(), [was, old, new]));
         }

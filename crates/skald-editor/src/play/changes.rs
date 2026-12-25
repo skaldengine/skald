@@ -12,6 +12,7 @@ const WRITE: Duration = Duration::from_secs(1);
 pub struct Changes {
     played: Option<Played>,
     ticked: Vec<bool>,
+    spread: Vec<bool>,
     base: u64,
     kept: Option<u64>,
     closed: Option<u64>,
@@ -23,6 +24,9 @@ pub struct Changes {
 impl Changes {
     pub(super) fn list(&self, plays: bool) -> &[PlayChange] {
         if plays { &self.live } else { self.played.as_ref().map(|p| p.changes.as_slice()).unwrap_or_default() }
+    }
+    pub(super) fn is_spread(&self, nr: usize) -> bool {
+        self.spread.get(nr).is_some_and(|on| *on)
     }
     pub(super) fn reopen(&mut self) {
         self.closed = None;
@@ -78,6 +82,14 @@ impl Editor {
         let c = &self.play.changes;
         !self.play.on() && c.played.is_some() && c.closed == Some(self.docs.p.step_id())
     }
+    pub(super) fn spread(&mut self, nr: usize) {
+        let Some(mut ticked) = self.ticked().filter(|_| !self.docs.p.is_open()) else { return };
+        let c = &mut self.play.changes;
+        c.spread.resize(ticked.len(), false);
+        c.spread[nr] ^= true;
+        ticked[nr] = true;
+        self.tick(ticked);
+    }
     pub(super) fn tick(&mut self, ticked: Vec<bool>) {
         if self.docs.p.is_open() {
             return;
@@ -86,7 +98,11 @@ impl Editor {
         if self.play.changes.kept == Some(self.docs.p.step_id()) {
             self.docs.p.undo();
         }
-        let done = if ticked.contains(&true) { self.docs.p.keep_played(&played, &ticked).map(drop) } else { Ok(()) };
+        let done = if ticked.contains(&true) {
+            self.docs.p.keep_played_spread(&played, &ticked, &self.play.changes.spread).map(drop)
+        } else {
+            Ok(())
+        };
         let now = self.docs.p.step_id();
         let c = &mut self.play.changes;
         c.kept = Some(now).filter(|now| *now != c.base);

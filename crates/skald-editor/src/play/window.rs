@@ -87,17 +87,23 @@ impl Panel for Window {
             return widgets::empty(ui, icons::LIST_CHECKS, title, more);
         }
         head(ui, cx, ticked.as_deref());
-        let mut new = ticked.clone();
+        let (mut new, mut spread) = (ticked.clone(), None);
         ui.spacing_mut().item_spacing.y = 0.0;
         ScrollArea::vertical().auto_shrink(false).show_rows(ui, HIGH, list.len(), |ui, range| {
             for nr in range {
                 let on = new.as_mut().map(|t| &mut t[nr]);
-                if row(ui, nr, &list[nr], on) && cx.ed.docs.list().iter().any(|i| i.id == list[nr].thing) {
+                let to = on.as_ref().and_then(|_| cx.ed.docs.p.spread(&list[nr]));
+                let to = to.map(|s| scope(cx.ed.play.changes.is_spread(nr), s.copies));
+                let [clicked, turned] = row(ui, nr, &list[nr], on, to);
+                spread = spread.or(turned.then_some(nr));
+                if clicked && cx.ed.docs.list().iter().any(|i| i.id == list[nr].thing) {
                     cx.ed.select.only(list[nr].thing);
                 }
             }
         });
-        if let Some(new) = new.filter(|new| Some(new) != ticked.as_ref()) {
+        if let Some(nr) = spread {
+            cx.ed.spread(nr);
+        } else if let Some(new) = new.filter(|new| Some(new) != ticked.as_ref()) {
             cx.ed.tick(new);
         }
     }
@@ -145,7 +151,14 @@ fn lost(ui: &mut Ui, cx: &mut Cx) {
         });
     });
 }
-fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>) -> bool {
+fn scope(all: bool, copies: usize) -> String {
+    match (all, copies) {
+        (false, _) => "Only this copy".into(),
+        (true, 1) => "The prefab".into(),
+        (true, n) => format!("All {n} copies"),
+    }
+}
+fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>, to: Option<String>) -> [bool; 2] {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let fill = match (resp.hovered(), nr % 2) {
         (true, _) => theme::HOVER,
@@ -163,7 +176,7 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>) -> bool {
     }
     let wide = r.width();
     let columns = [38.0, 38.0 + wide * 0.18, 38.0 + wide * 0.32].map(|x| r.left() + x);
-    let end = r.right() - 10.0;
+    let mut end = r.right() - 10.0;
     let ink = if stays { theme::BRIGHT } else { theme::FAINT };
     let cell = |k: usize, text: &str, color: Color32| {
         let to = columns.get(k + 1).copied().unwrap_or(end);
@@ -183,13 +196,22 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>) -> bool {
             at.x = value(ui, pos2(arrow.right() + 6.0, at.y), &key, &l.new, ink);
         }
     }
+    let mut turned = false;
+    if let Some(to) = to {
+        let place = Rect::from_min_max(pos2(end - 106.0, r.top() + 3.0), pos2(end, r.bottom() - 3.0));
+        let button = ui.place(place, Button::new(RichText::new(&to).size(11.5)));
+        button.named(Role::Button, &format!("Where {title} goes")).holds(&to);
+        let tip = "Whether the change stays in this copy or goes into the prefab, so that every copy follows";
+        turned = button.on_hover_text(tip).clicked();
+        end = place.left() - 8.0;
+    }
     if let Some(other) = &l.meanwhile {
         let text = meanwhile(l, other);
         let text = widgets::cut(ui, &text, 12.0, theme::WARN, end - at.x - 20.0);
         let to = pos2(end - text.size().x, r.center().y - text.size().y / 2.0);
         ui.painter().galley(to, text, theme::WARN);
     }
-    resp.on_hover_text(l.file.as_str()).clicked()
+    [resp.on_hover_text(l.file.as_str()).clicked(), turned]
 }
 fn words(l: &PlayChange) -> (String, Option<String>) {
     let says = |t: &str| (String::new(), Some(t.to_string()));

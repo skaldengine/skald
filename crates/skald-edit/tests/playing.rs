@@ -191,6 +191,31 @@ fn a_crash_while_playing_loses_nothing() {
     assert!(played.changes.is_empty() && missed.len() == 1 && missed[0].contains("changed since then"));
 }
 #[test]
+fn a_change_at_a_part_goes_into_this_copy_or_into_the_prefab() {
+    let hut = "[[entity]]\nname = \"lamp\"\nmodel = \"lamp\"\nlight = { power = 3 }\n";
+    let scene = "[[prefab]]\nname = \"a\"\nprefab = \"hut\"\npos = [0, 0, 0]\n\n[[prefab]]\nname = \"b\"\nprefab = \"hut\"\npos = [9, 0, 0]\n";
+    let g = Place::new("play_spread", &[(FILE, scene), ("prefabs/hut.toml", hut)]);
+    let mut p = Project::new(g.game());
+    p.open_scene("tal").unwrap();
+    let a = find(&p, "a");
+    p.begin_trial();
+    p.set_part(a, "lamp", "light.power", json!(9)).unwrap();
+    p.set(a, "pos", json!([1, 0, 0])).unwrap();
+    let played = p.end_trial().unwrap();
+    assert_eq!(played.changes.iter().map(key).collect::<Vec<_>>(), ["pos", "set.lamp.light.power"]);
+    assert_eq!(p.spread(&played.changes[1]).unwrap().copies, 2);
+    assert!(p.spread(&played.changes[0]).is_none());
+
+    assert_eq!(p.keep_played_spread(&played, &[true; 2], &[false, true]).unwrap(), 2);
+    assert_eq!(p.text("prefabs/hut.toml").unwrap(), hut.replace("power = 3", "power = 9"));
+    assert_eq!(text(&p), scene.replace("[0, 0, 0]", "[1, 0, 0]"));
+    p.undo();
+    assert_eq!((p.text("prefabs/hut.toml").unwrap().as_str(), text(&p).as_str()), (hut, scene));
+    p.keep_played(&played, &[true; 2]).unwrap();
+    assert_eq!(p.part(a, "lamp", "light.power"), Some(json!(9)));
+    assert_eq!(p.text("prefabs/hut.toml").unwrap(), hut);
+}
+#[test]
 fn a_change_taken_back_by_hand_is_no_line() {
     let (_g, mut p) = open("twice");
     let lamp = find(&p, "lamp");

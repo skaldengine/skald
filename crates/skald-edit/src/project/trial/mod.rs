@@ -1,8 +1,10 @@
 mod choose;
 mod compare;
 mod side;
+mod spread;
 
 pub use compare::{PlayChange, What};
+pub use spread::Spread;
 
 use super::{
     Conflict, Project,

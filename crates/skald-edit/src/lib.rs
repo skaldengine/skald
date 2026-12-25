@@ -44,7 +44,7 @@ mod text;
 
 pub use project::{
     Changes, Conflict, Foreign, Info, KeyChange, LONG, Named, PlayChange, Played, Project, Refresh, Saved, Sort, Split,
-    Spot, Use, Uses, What, write,
+    Spot, Spread, Use, Uses, What, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};

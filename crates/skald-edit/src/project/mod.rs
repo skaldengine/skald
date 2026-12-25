@@ -27,7 +27,7 @@ pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
-pub use trial::{PlayChange, Played, What};
+pub use trial::{PlayChange, Played, Spread, What};
 
 use crate::{ThingId, text::Block};
 use anyhow::{Context, Result, ensure};

@@ -521,7 +521,7 @@ What you change while the game runs is listed in the panel *Play changes*, one l
 
 The files of the scene stay untouched until you stop. Then the scene stands as before, plus every line that is ticked: a tick shows the change in the scene at once, without it the old value is back. *Keep* closes the list, and all kept changes together are one step that Ctrl+Z takes back. *Discard all* takes them all away, Ctrl+Z brings them back. Nothing has to be answered: whoever goes on working keeps what is ticked.
 
-If somebody else changed the same value in a file in the meantime, the line says so and is not ticked, so that nobody's work is lost by accident. The arrow at the top right of the panel changes the habit: *Tick nothing by itself* starts with an empty list of ticks, *Always keep without asking* keeps everything that nobody else has touched.
+If somebody else changed the same value in a file in the meantime, the line says so and is not ticked, so that nobody's work is lost by accident. A change at a part of a [prefab](#building-by-hand) has a button at the end of its line: *Only this copy* writes it into this `[[prefab]]`, a click turns it into *All 6 copies*, and then it goes into the file of the prefab and every copy follows. The arrow at the top right of the panel changes the habit: *Tick nothing by itself* starts with an empty list of ticks, *Always keep without asking* keeps everything that nobody else has touched.
 
 Scripts and texts are saved while the game runs, Ctrl+S writes them at once. A scene can be saved after stopping. If the editor ends while a game runs, the changes lie in `cache/editor/<game>/played.json`, and the panel offers them at the next start.
 

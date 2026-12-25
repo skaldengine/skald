@@ -26,9 +26,18 @@ struct Choice<'a> {
 
 impl Project {
     pub fn keep_played(&mut self, played: &Played, ticked: &[bool]) -> Result<usize> {
+        self.keep_played_spread(played, ticked, &[])
+    }
+    pub fn keep_played_spread(&mut self, played: &Played, ticked: &[bool], spread: &[bool]) -> Result<usize> {
         let count = played.changes.iter().zip(ticked).filter(|(_, on)| **on).count();
         let title = if count == 1 { "change" } else { "changes" };
-        self.edit(&format!("Keep {count} {title} from playing"), |p| p.choose(played, ticked))?;
+        let is_spread = |k: usize| spread.get(k).is_some_and(|on| *on);
+        let own: Vec<bool> = ticked.iter().enumerate().map(|(k, on)| *on && !is_spread(k)).collect();
+        self.edit(&format!("Keep {count} {title} from playing"), |p| {
+            p.choose(played, &own)?;
+            let mut lines = played.changes.iter().enumerate().filter(|(k, _)| is_spread(*k) && ticked[*k]);
+            lines.try_for_each(|(_, l)| p.put_spread(l))
+        })?;
         Ok(count)
     }
     pub fn drop_played(&mut self, played: &Played) -> Result<()> {
