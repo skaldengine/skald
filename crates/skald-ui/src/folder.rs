@@ -90,7 +90,7 @@ impl Folder {
             let path = self.packs.path(&rel);
             let pack = self.packs.list.iter().find(|p| path.starts_with(&p.dir));
             let label = pack.map_or(rel.clone(), |p| format!("packages/{}/{rel}", p.info.name));
-            ShaderFile { name, path, label, text: self.unsaved.text(&rel) }
+            ShaderFile { name, path, label, text: self.unsaved.text(&rel), on: Default::default() }
         };
         self.list("shaders", "slang").into_iter().map(one).collect()
     }

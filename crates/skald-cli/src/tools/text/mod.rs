@@ -77,6 +77,9 @@ pub fn sources(a: &Assets) -> Result<Vec<Source>> {
     for (k, t) in a.texts.base() {
         put(k.clone(), "text".into(), t.clone());
     }
+    for (key, note, text) in a.kit.desc.loading.texts() {
+        put(key, note, text);
+    }
     let story = skald_core::story::Story::load(a)?;
     for (key, note, text) in story.texts() {
         put(key, note, text);

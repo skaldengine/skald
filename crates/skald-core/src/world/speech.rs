@@ -14,14 +14,12 @@ pub struct Heard {
 impl World {
     /// Was gelten soll: eine Scheinsprache zum Testen, die Wahl des Spielers, die seines Rechners, die des Spiels
     fn wanted(&self) -> String {
-        let s = &self.desk.settings;
         let known = |l: &str| self.texts.languages.iter().any(|x| x == l);
         let test = self.store.get("_lang").and_then(|l| l.as_str());
         if let Some(l) = test.filter(|l| pseudo::is(l) || known(l)) {
             return l.into();
         }
-        let own = (self.desk.player || s.chosen("game.language")).then(|| s.language()).filter(|l| known(l));
-        own.unwrap_or(&self.texts.source).into()
+        self.desk.language(&self.texts)
     }
     /// `None`: die Sprache aus den Einstellungen
     pub fn speak(&mut self, code: Option<&str>) -> Result<()> {

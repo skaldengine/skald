@@ -41,7 +41,7 @@ pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_render::{ComputeDesc, Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc, check_pictures};
+    use skald_render::{ComputeDesc, Hook, MaterialDesc, On, ScreenDesc, ShaderFile, Shelf, WaterDesc, check_pictures};
     use skald_start::shaders::tables;
 
     fn shelf() -> Shelf {
@@ -51,6 +51,7 @@ mod tests {
             path: dir.join(format!("{n}.slang")),
             label: format!("shaders/{n}.slang"),
             text: None,
+            on: On::Both,
         };
         Shelf::load(&SHADERS.iter().map(|s| file(s.0)).collect::<Vec<_>>())
     }

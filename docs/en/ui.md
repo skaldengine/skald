@@ -233,6 +233,39 @@ A color of your own stands in the same table and is read as `U.color.name`.
 
 `U.themed("card", { … })` gives a block of your own the values of a box, except those it has itself. `U.faded(color, 0.5)` returns a color with half the opacity.
 
+## The loading screen
+
+It stands before there is a scene, a script or a shader, so `[loading]` in `ui.toml` describes it. Without that table it shows the title of the game over mountains that the engine paints.
+
+```toml
+# ui.toml
+[icon]
+star = "M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"
+[loading]
+title = ""                      # none
+text = "Into the hills"         # one sentence, whatever is being loaded
+back = [0, 0, 0]
+place = "corner"
+icon = "star"
+[style.loading]
+font = "title"
+size = 22
+```
+
+| Key of `[loading]` | Default | Meaning |
+|---|---|---|
+| `title` | the one from `game.toml` | Large text, `""` = none. May have [markup](#text) |
+| `text` | – | A sentence instead of the steps (Loading models, Loading textures, …) |
+| `back` | painted mountains | A color `[r, g, b]`, or the name of a picture from `ui/`. It fills the window, what sticks out at the sides is cut off |
+| `place` | `"middle"` | `"corner"`: at the lower left |
+| `edge` | `[96, 96]` | With `"corner"`: distance of the text from the left and from the lower edge |
+| `icon` | – | A sign from `[icon]` that breathes above the text, in the corner in front of it |
+| `bar` | `true` | The progress bar, in the colors `accent` and `faint` |
+
+Fonts, sizes and colors come from the styles `loading_title`, `loading`, `loading_note` (the line at the first start) and `loading_icon`, which you change like any [style](#text). The languages work as everywhere: `skald text export` lists `ui.loading_title`, `ui.loading_text`, the steps `ui.loading_card` to `ui.loading_ready`, and `ui.loading_first`, the line that explains why only [the first start](shipping.md#the-first-start-on-another-computer) takes so long. A finished game already speaks the language of the player here.
+
+`skald shot --loading 0.4 -o cache/loading.png` shows it with its bar at 40 %, `--set game.language=de` in another language.
+
 ## Finished pieces
 
 The pages of the engine are made of `skald/ui/pieces`. Pages of your own look like them if they use the same pieces:

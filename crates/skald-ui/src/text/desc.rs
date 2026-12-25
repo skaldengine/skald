@@ -1,4 +1,5 @@
 //! `ui.toml`: Schriften, Stile, Zeichen und Tastenbeschriftungen eines Spiels.
+use super::LoadingDesc;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -19,6 +20,7 @@ pub struct KitDesc {
     /// Aussehen ihrer Kästen
     #[serde(rename = "box")]
     pub boxes: BTreeMap<String, BoxDesc>,
+    pub loading: LoadingDesc,
 }
 impl KitDesc {
     /// Was jedes Spiel schon hat, darüber das Eigene
@@ -34,7 +36,7 @@ impl KitDesc {
         }
         s.icon.extend(self.icon);
         s.color.extend(self.color);
-        Self { font: self.font, key: self.key, ..s }
+        Self { font: self.font, key: self.key, loading: self.loading, ..s }
     }
 }
 #[derive(Clone, Deserialize, Default, Debug)]

@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     engine::{Ahead, Engine, Loaded},
-    session::{STAGES, Session},
+    session::Session,
 };
 use anyhow::Result;
 use skald_core::{assets::Assets, audio::Audio, settings::Desk};
@@ -25,6 +25,7 @@ pub struct Loading {
     /// Balken, 0..1
     shown: f32,
     fade: f32,
+    time: f32,
     desk: Desk,
     /// So lange hat die letzte Ausgabe gedauert (s)
     pub wait: f32,
@@ -33,7 +34,17 @@ impl Loading {
     pub fn new(gpu: &Arc<Gpu>, a: &Assets, ahead: Ahead, o: &Opts) -> Result<Self> {
         let screen = Screen::new(a)?;
         let job = Some(start(gpu, o, || Ok(ahead)));
-        Ok(Self { desk: a.desk.clone(), job, ready: None, error: None, screen, shown: 0.0, fade: 0.0, wait: 0.0 })
+        Ok(Self {
+            desk: a.desk.clone(),
+            job,
+            ready: None,
+            error: None,
+            screen,
+            shown: 0.0,
+            fade: 0.0,
+            time: 0.0,
+            wait: 0.0,
+        })
     }
     /// Noch einmal von vorn, der Fehler ist vermutlich behoben
     pub fn retry(&mut self, gpu: &Arc<Gpu>, o: &Opts) {
@@ -61,13 +72,15 @@ impl Loading {
         let stage = self.advance(dt);
         let Some(swap) = swap else { return Ok(false) };
         let t = Instant::now();
-        let p = Progress { bar: self.shown, fade: self.fade, stage, error: self.error.as_deref() };
+        let (bar, fade, time) = (self.shown, self.fade, self.time);
+        let p = Progress { bar, fade, time, stage, first: LOAD.first(), error: self.error.as_deref() };
         let stale = self.screen.draw(gpu, swap, &p)?;
         self.wait = t.elapsed().as_secs_f32().min(0.5);
         Ok(stale)
     }
-    /// Balken und Blende weiterbewegen. Rückwärts läuft er nie
-    fn advance(&mut self, dt: f32) -> &'static str {
+    /// Balken und Blende weiterbewegen. Rückwärts läuft er nie. Rückgabe: Nummer in `skald_core::text::LOADING`
+    fn advance(&mut self, dt: f32) -> usize {
+        self.time += dt;
         let (stage, share) = LOAD.get();
         let ready = self.ready.is_some();
         let goal = if ready { 1.0 } else { share * 0.97 };
@@ -76,7 +89,7 @@ impl Loading {
         self.shown = self.shown.max(self.shown + (goal - self.shown) * (1.0 - (-speed * dt).exp()));
         let step = if self.leaving() { -dt / 0.12 } else { dt / 0.5 };
         self.fade = (self.fade + step).clamp(0.0, 1.0);
-        if ready { "Ready" } else { STAGES[stage as usize] }
+        if ready { 5 } else { stage as usize }
     }
     fn leaving(&self) -> bool {
         self.ready.is_some() && self.shown > 0.985

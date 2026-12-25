@@ -7,6 +7,7 @@ mod face;
 mod flow;
 mod frame;
 mod layout;
+mod loading;
 pub mod markup;
 mod outline;
 mod plain;
@@ -16,6 +17,7 @@ mod svg;
 pub use desc::{BoxDesc, Color, KitDesc, Style, StyleDesc};
 pub use frame::{Frames, Panel, Stands};
 pub use layout::{Flow, Layout};
+pub use loading::{Back, LOADING, LoadingDesc, Place};
 pub use markup::plain as without_markup;
 
 use crate::{Folder, files, ui::Font};
@@ -72,6 +74,31 @@ impl Kit {
         }
     }
     pub fn load(a: &Folder, old: Font) -> Result<Self> {
+        let k = Self::load_with(a, old, |_, _| true)?;
+        let known = |p: &&String| !k.pictures.contains_key(*p);
+        for (n, b) in &k.desc.boxes {
+            if let Some(p) = b.back.as_ref().filter(known) {
+                bail!("ui.toml: [box.{n}] back: the folder ui/ has no picture '{p}'");
+            }
+        }
+        let l = &k.desc.loading;
+        if let Some(Back::Picture(p)) = &l.back
+            && known(&p)
+        {
+            bail!("ui.toml: [loading] back: the folder ui/ has no picture '{p}'");
+        }
+        ensure!(
+            l.icon.is_empty() || k.desc.icon.contains_key(&l.icon),
+            "ui.toml: [loading] icon: there is no [icon] '{}'",
+            l.icon
+        );
+        Ok(k)
+    }
+    /// Für den Ladebildschirm, mit eigener Sprache und nur dem Bild, das er zeigt
+    pub fn for_loading(a: &Folder, old: Font) -> Result<Self> {
+        Self::load_with(a, old, |d, n| matches!(&d.loading.back, Some(Back::Picture(p)) if p == n))
+    }
+    fn load_with(a: &Folder, old: Font, wanted: impl Fn(&KitDesc, &str) -> bool) -> Result<Self> {
         let desc: KitDesc = if files::exists(a.game.join("ui.toml")) { a.toml("ui.toml")? } else { Default::default() };
         let mut k = Self { desc: desc.on_standard(), ..Self::bare(old) };
         k.load_fonts(a)?;
@@ -86,16 +113,12 @@ impl Kit {
                  {{ d = \"…\", size = 512 }}"
             );
         }
-        for n in a.list("ui", "png").into_iter().chain(a.list("ui", "jpg")) {
+        let all = a.list("ui", "png").into_iter().chain(a.list("ui", "jpg"));
+        for n in all.filter(|n| wanted(&k.desc, n)).collect::<Vec<_>>() {
             let p = ["png", "jpg"].map(|x| a.packs.path(&format!("ui/{n}.{x}")));
             let p = p.iter().find(|p| files::exists(p)).context("no picture")?;
             let (size, px) = skald_asset::picture(&files::read(p)?).with_context(|| p.display().to_string())?;
             k.pictures.insert(n, Arc::new(Sheet::picture(size, px)));
-        }
-        for (n, b) in &k.desc.boxes {
-            if let Some(p) = b.back.as_ref().filter(|p| !k.pictures.contains_key(*p)) {
-                bail!("ui.toml: [box.{n}] back: the folder ui/ has no picture '{p}'");
-            }
         }
         Ok(k)
     }
