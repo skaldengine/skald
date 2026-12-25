@@ -1,4 +1,3 @@
-//! Ogg Vorbis, dazu FLAC und MP3 am Stück, über `symphonia`.
 use anyhow::{Context, Result, anyhow, ensure};
 use std::{
     io::{Cursor, Read, Seek, SeekFrom},
@@ -12,7 +11,6 @@ use symphonia::core::{
     units::Timestamp,
 };
 
-/// Kanäle, Rate und Länge aus der ersten und der letzten Seite
 pub fn head(b: &[u8]) -> Result<(usize, u32, usize)> {
     let i = b.windows(7).position(|w| w == b"\x01vorbis").context("no Vorbis header")? + 11;
     let h = b.get(i..i + 5).context("the Vorbis header is cut off")?;
@@ -22,7 +20,6 @@ pub fn head(b: &[u8]) -> Result<(usize, u32, usize)> {
     Ok((h[0] as usize, rate, u64::from_le_bytes(end.try_into().unwrap()) as usize))
 }
 
-/// Bytes, die mehreren gehören, als Datei
 struct Bytes(Arc<super::Coded>);
 impl AsRef<[u8]> for Bytes {
     fn as_ref(&self) -> &[u8] {
@@ -107,7 +104,6 @@ impl Decoder {
         Ok(true)
     }
 }
-/// Ganze Datei: Kanäle, Rate, Töne
 pub fn all(b: Vec<u8>) -> Result<(usize, u32, Vec<[f32; 2]>)> {
     let mut d = Decoder::open(Box::new(Cursor::new(b)))?;
     let mut out = vec![];

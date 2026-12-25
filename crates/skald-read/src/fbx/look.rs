@@ -1,5 +1,3 @@
-//! Materialien als glTF. Jedes Programm schreibt andere Werte in eine FBX-Datei, `ufbx` ordnet sie nach Bedeutung, und
-//! hier wird daraus Farbe, Rauheit, Metall, Deckkraft und Leuchten.
 use super::{
     Build,
     mix::{is_grey, opaque, orm, relief},
@@ -10,10 +8,8 @@ use anyhow::Result;
 use serde_json::{Value, json};
 use ufbx::{Material, MaterialMap, ShaderType, Texture};
 
-/// Bild in der Ausgabe und seine Lage in der Eingabe
 type Look<'m> = (usize, &'m Texture);
 
-/// Ein Wert, wenn die Datei ihn nennt
 fn value(m: &MaterialMap) -> Option<f64> {
     Some(m.value_vec4.x).filter(|x| m.has_value && x.is_finite())
 }
@@ -25,7 +21,6 @@ fn rgb(m: &MaterialMap, factor: f64) -> [f64; 3] {
 fn one(x: f64) -> f64 {
     x.clamp(0.0, 1.0)
 }
-/// Beleuchtung aus der Zeit vor Metall und Rauheit
 fn old(m: &Material) -> bool {
     matches!(m.shader_type, ShaderType::FbxLambert | ShaderType::FbxPhong | ShaderType::Unknown)
 }
@@ -34,7 +29,6 @@ impl Build<'_> {
     pub fn looks(&mut self) -> Result<()> {
         let scene = self.scene;
         for (id, uvs) in std::mem::take(&mut self.looks) {
-            // Die Nummer stammt aus der Datei selbst, trotzdem lieber ein leeres Material als ein Absturz
             let j = scene.materials.get(id as usize).map_or(json!({}), |m| self.look(m, &uvs));
             self.doc.add("materials", j);
         }
@@ -45,7 +39,6 @@ impl Build<'_> {
         let p = &m.pbr;
         let mut j = json!({"name": own, "extensions": {}});
         let base = of(&p.base_color).and_then(|t| Some((self.picture(t)?, t)));
-        // Mit Bild gilt das Bild. Die Farbe daneben ist ein Rest aus der Zeit davor
         let factor = value(&p.base_factor).unwrap_or(1.0);
         let color = match base {
             Some(_) => [1.0; 3],
@@ -97,7 +90,6 @@ impl Build<'_> {
         if !(top > 1e-4 && top < 1e6) {
             return;
         }
-        // Über 1 steht die Stärke in einer eigenen Erweiterung
         let over = top.max(1.0);
         j["emissiveFactor"] = json!(color.map(|x| x / over));
         if over > 1.0 {
@@ -107,7 +99,6 @@ impl Build<'_> {
             j["emissiveTexture"] = link(i, t, uvs);
         }
     }
-    /// Deckkraft, und das Farbbild mit ihr darin
     fn opacity<'m>(&mut self, m: &'m Material, base: Option<Look<'m>>, j: &mut Value) -> (f64, Option<Look<'m>>) {
         let (p, f) = (&m.pbr.opacity, &m.fbx);
         let past = || [&f.transparency_color, &f.transparency_factor].into_iter().find_map(of).filter(|_| old(m));
@@ -125,7 +116,6 @@ impl Build<'_> {
         let through = &f.transparency_color;
         let alpha = match value(p) {
             Some(x) => one(x),
-            // Durchsichtig ist, was Farbe und Stärke zusammen sagen. Eines allein ist nur eine Voreinstellung
             None if old(m) && through.has_value => {
                 let k = value(&f.transparency_factor).unwrap_or(1.0);
                 1.0 - one(rgb(through, k).iter().sum::<f64>() / 3.0)
@@ -141,7 +131,6 @@ impl Build<'_> {
         }
         (alpha, base)
     }
-    /// Rauheit, Metall und das Bild für beide
     fn rough(&mut self, m: &Material, uvs: &[String]) -> (f64, f64, Option<Value>) {
         let p = &m.pbr;
         let gloss = p.glossiness.has_value || of(&p.glossiness).is_some();
@@ -152,7 +141,6 @@ impl Build<'_> {
         let mut get = |x| of(x).and_then(|t| Some((self.picture(t)?, t)));
         let (a, b) = (get(r), get(&p.metalness));
         let Some((_, t)) = a.or(b) else { return (rough, metal, None) };
-        // Früher stand in dem Bild der Glanz, hell war glatt
         let flip = gloss || old(m);
         let i = match (a, b) {
             (Some(a), Some(b)) if a.0 == b.0 && !flip => a.0,
@@ -166,14 +154,12 @@ impl Build<'_> {
         (rough, metal, Some(link(i, t, uvs)))
     }
 }
-/// Durchlass, Lack und Flor, wo die Datei sie eigens nennt
 fn coats(m: &Material, j: &mut Value) {
     let p = &m.pbr;
     if m.features.unlit.enabled {
         j["extensions"]["KHR_materials_unlit"] = json!({});
     }
     let has = |x: &MaterialMap| value(x).map(one).filter(|x| *x > 0.01);
-    // Die Alten haben dafür nur Voreinstellungen, die niemand meint
     let modern = !old(m) && !matches!(m.shader_type, ShaderType::BlenderPhong | ShaderType::WavefrontMtl);
     if let Some(k) = has(&p.transmission_factor).filter(|_| modern) {
         j["extensions"]["KHR_materials_transmission"] = json!({"transmissionFactor": k});

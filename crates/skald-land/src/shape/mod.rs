@@ -1,5 +1,3 @@
-//! Die Schichten der Form. [`form`]: was an jeder Stelle für sich berechnet werden kann. Der Rest braucht das ganze
-//! Land: Regen, Rutschen, Glätten, Flüsse, Seen.
 mod bed;
 mod drops;
 mod form;

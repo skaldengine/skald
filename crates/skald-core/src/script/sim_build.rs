@@ -1,4 +1,3 @@
-//! `sim` für eine Stadt: Geld, Preise, bauen, abreißen, zurücknehmen, Übersichten, Erklärungen.
 use super::{
     R,
     access::V3,
@@ -21,7 +20,6 @@ pub(super) fn town<T>(l: &mut Living, f: impl FnOnce(&mut Town, &mut Stage) -> R
         None => bad("this simulation has no town: it needs at least one [building.…]"),
     }
 }
-/// Dem Befehl folgen: ob es ging, und wenn etwas im Weg steht, was
 fn went(l: &mut Living, w: Wish) -> (bool, Option<String>) {
     let done = l.sim.obey(Deed::Wish(w));
     done.map_or_else(|e| (false, Some(e.to_string())), |d| (d != Done::No, None))
@@ -108,14 +106,12 @@ fn numbers<M: UserDataMethods<SimU>>(m: &mut M) {
         living(lua, |l, _| town(l, |t, _| Ok(t.books.prices[good(t, &n)?])))
     });
     m.add_method("stock", move |lua, _, n: String| living(lua, |l, _| town(l, |t, _| Ok(t.books.stock[good(t, &n)?]))));
-    // Geld von und nach draußen, seit Beginn
     m.add_method("flows", |lua, _, ()| {
         let v = living(lua, |l, _| {
             town(l, |t, _| Ok(t.books.today.iter().map(|(n, v)| (n.clone(), *v)).collect::<Vec<_>>()))
         })?;
         lua.to_value(&v)
     });
-    // Was der Stadt an Häusern fehlt
     m.add_method("shortage", |lua, _, people: Option<f32>| {
         let v = living(lua, |l, _| {
             town(l, |t, s| {
@@ -128,9 +124,7 @@ fn numbers<M: UserDataMethods<SimU>>(m: &mut M) {
         v.into_iter().try_for_each(|(n, x)| t.set(n, x))?;
         Ok(t)
     });
-    // Woran es hakt, in einem Satz
     m.add_method("stuck", |lua, _, ()| living(lua, |l, _| Ok(skald_sim::trial::stuck(&l.sim))));
-    // Beschreibung einer Hausart, für Menüs
     m.add_method("about", |lua, _, n: String| {
         if let Some(t) = sim_factory::about(lua, &n)? {
             return Ok(t);
@@ -158,7 +152,6 @@ fn houses<M: UserDataMethods<SimU>>(m: &mut M) {
         Ok(t)
     });
     m.add_method("build", |lua, _, (kind, p, yaw): (String, V3, Option<f32>)| {
-        // Was schon hier nicht geht, muss niemand fragen
         let no = living(lua, |l, w| {
             if !l.follows(w) {
                 return Ok(None);
@@ -180,7 +173,6 @@ fn houses<M: UserDataMethods<SimU>>(m: &mut M) {
             })
         })
     });
-    // Striche und Ringe auf dem Boden, bis zum nächsten Aufruf
     m.add_method("draw", |lua, _, all: Option<Vec<Table>>| {
         let mut out = vec![];
         for t in all.unwrap_or_default() {
@@ -257,7 +249,6 @@ fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
         let wish = Wish::DemolishRoad { at: flat(p).into() };
         living(lua, |l, _| obey(l, Deed::Wish(wish)).map(|d| d != Done::No))
     });
-    // Nächste Stelle auf einer Straße: Ort, Richtung, Abstand
     m.add_method("nearest_road", |lua, _, (p, r): (V3, Option<f32>)| {
         let hit = living(lua, |l, w| {
             let h = town(l, |t, _| Ok(t.roads.nearest(flat(p), r.unwrap_or(30.0))))?;

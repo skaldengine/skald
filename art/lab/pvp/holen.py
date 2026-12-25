@@ -1,6 +1,3 @@
-"""Lädt die offenen Scans des Depots nach cache/pvp_quellen/<name>/.  python -I art/lab/pvp/holen.py [name …]
-Poly Haven, alles CC0: Modelle als glTF, Oberflächen als einzelne Bilder."""
-
 import hashlib
 import json
 import os
@@ -31,7 +28,6 @@ def hole(u):
 
 
 def lade(datei, ziel):
-    """Eine Datei mit Prüfsumme, nur wenn sie noch fehlt"""
     if os.path.exists(ziel):
         return
     d = hole(datei["url"])

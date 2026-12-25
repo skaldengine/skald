@@ -1,4 +1,3 @@
-//! Der Bewuchs einer Landschaft als Feld für die Shader, für jede Kamera mit ihren eigenen Grenzen.
 use super::{
     BLOCK, Soil, Sort,
     kinds::{bare, widest},
@@ -10,29 +9,24 @@ use bytemuck::Zeroable;
 use skald_gpu::Cmd;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-/// Der Bewuchs, wie ihn eine Kamera sieht
 #[derive(Clone)]
 pub struct Growth {
     pub soil: Arc<Mutex<Soil>>,
     pub sorts: Arc<Vec<Sort>>,
-    /// Bis zu welchem Teil ihrer Sichtweite etwas steht: Gras, alles andere, und alles andere für Strahlen
     pub limit: [f32; 3],
     pub snow: f32,
-    /// Anteil des Grases
     pub amount: f32,
 }
 impl Growth {
     pub fn soil(&self) -> MutexGuard<'_, Soil> {
         self.soil.lock().unwrap()
     }
-    /// Lässt etwas davon Licht durch?
     pub(crate) fn is_clear(&self, res: &Resources) -> bool {
         let mut known = self.sorts.iter().filter_map(|s| res.mesh_ids.get(&s.model));
         known.any(|i| res.meshes[*i as usize].clear.kinds != 0)
     }
     fn kind(&self, res: &Resources, s: &Sort, sheet: &dyn Fn(u32) -> u32) -> KindGpu {
         let k = bare(res, &s.model);
-        // Dünne Blätter verschwinden in groben Stufen, und große Lappen statt Laub sieht man weit
         let cards = k.mesh != u32::MAX && res.meshes[k.mesh as usize].info.cards;
         KindGpu {
             flags: k.flags | if s.wind { I_WIND } else { 0 },
@@ -44,7 +38,6 @@ impl Growth {
             ..k
         }
     }
-    /// Das Feld für die Shader. `sheet`: Bogen mit den Bildern eines Netzes
     pub(super) fn field(
         &self,
         cmd: &Cmd,

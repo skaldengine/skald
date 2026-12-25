@@ -1,5 +1,3 @@
-//! Eine Simulation, die mehrere sehen: Beim Server hängt hier, wer was schon weiß, beim Gast, was er davon hört und
-//! worum er bittet. Wie die Pakete reisen, steht in `net/serve/sim.rs` und `net/follow/sim.rs`.
 use super::Living;
 use crate::world::{Event, World};
 use anyhow::{Result, bail};
@@ -15,36 +13,26 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
 };
 
-/// Sekunden, bis ein Gast noch einmal um alles bittet
 const AGAIN: f32 = 5.0;
-/// Sekunden, bis er dieselbe Geschwindigkeit noch einmal verlangt: Skripte setzen sie gern in jedem Bild
 const HUSH: f32 = 1.0;
 
-/// Sekunden ohne eine Runde Pakete, bis der Server aufhört mitzuschreiben
 const QUIET: f32 = 5.0;
 
 #[derive(Default)]
 pub(crate) struct Share {
     host: Option<Host>,
-    /// Beim Server für die, die mitrechnen
     book: Book,
-    /// Wer von ihnen nicht mitkommt und lieber nur zusieht
     news: BTreeSet<usize>,
     quiet: f32,
     guest: Option<Guest>,
-    /// Beim Gast, wenn er selbst mitrechnet
     mate: Option<Mate>,
-    /// Bitten, die noch zum Server müssen
     asks: Vec<Wish>,
     wait: f32,
-    /// Vor Kurzem verlangt, von jeder Sorte das Letzte
     hushed: Vec<(Wish, f32)>,
-    /// Beim Gast: was er hier selbst gespielt hat, wie es im Spielstand stand. Die Stadt des Servers ersetzt es nicht
     pub(super) own: Option<String>,
     broke: bool,
 }
 impl Share {
-    /// Ein Bild weiter: selbst gerechnet, oder dem Server nach
     pub(super) fn advance(&mut self, s: &mut Sim, follows: bool, dt: f32) {
         if !follows {
             if let Some(g) = self.guest.take() {
@@ -53,7 +41,6 @@ impl Share {
             if let Some(m) = self.mate.take() {
                 self.safely(s, |_, s| m.take_over(s));
             }
-            // Ab jetzt ist es seine
             self.own = None;
             self.quiet += dt;
             if self.quiet > QUIET && !self.book.is_empty() {
@@ -91,7 +78,6 @@ impl Share {
     pub(super) fn broke(&mut self) -> bool {
         take(&mut self.broke)
     }
-    /// Der Gast rechnet mit, und so geht es nicht weiter
     fn trouble(&mut self) {
         let Some((why, wish)) = self.mate.as_mut().and_then(Mate::trouble) else { return };
         let then = if wish == Wish::News { "from now on only the server calculates it" } else { "loading it again" };
@@ -103,13 +89,11 @@ impl Share {
             h.note(all);
         }
     }
-    /// Was der Server ablehnte, erfährt das Skript
     pub(super) fn refused(&mut self) -> impl Iterator<Item = Event> + use<> {
         let mut all = self.guest.as_mut().map(|g| std::mem::take(&mut g.refused)).unwrap_or_default();
         all.extend(self.mate.iter_mut().flat_map(|m| std::mem::take(&mut m.refused)));
         all.into_iter().map(|(what, why)| Event::Refused { what, why })
     }
-    /// Eine Bitte, die gar nicht erst hinausging
     pub fn deny(&mut self, w: &Wish, why: String) {
         let to = match (&mut self.mate, &mut self.guest) {
             (Some(m), _) => &mut m.refused,
@@ -118,7 +102,6 @@ impl Share {
         };
         to.push((w.what().into(), why));
     }
-    /// `true`: Alles, was vorher galt, ist vorbei
     fn hear(&mut self, s: &mut Sim, b: &[u8]) -> bool {
         let heard = self.safely(s, |me, s| {
             if is_together(b) {
@@ -144,20 +127,16 @@ impl Share {
         }
         false
     }
-    /// Weiß der Gast schon, wie es beim Server aussieht?
     fn started(&self) -> bool {
         self.guest.as_ref().is_some_and(|g| g.started) || self.mate.as_ref().is_some_and(|m| m.started)
     }
-    /// Wie viel davon schon da ist, 0 bis 1
     pub fn loaded(&self) -> f32 {
         self.mate.as_ref().map_or(self.started() as u32 as f32, Mate::loaded)
     }
-    /// Beim Server: Niemand sieht mehr zu
     pub fn end(&mut self, s: &mut Sim) {
         (self.host, self.book, self.news) = (None, Book::default(), BTreeSet::new());
         self.book.look(s);
     }
-    /// Beim Server: einmal, bevor er für diese Runde packt
     pub fn look(&mut self, s: &mut Sim, d: &ShareDesc, who: Changed) {
         for k in who.gone.iter().chain(&who.anew).chain(&who.news) {
             self.book.forget(*k);
@@ -181,32 +160,25 @@ impl Share {
             None => bail!("nobody looked at the simulation yet"),
         }
     }
-    /// Beim Gast: Bitten, die noch zum Server müssen
     pub fn asks(&mut self) -> Vec<Wish> {
         std::mem::take(&mut self.asks)
     }
 }
-/// Plätze, bei denen sich seit der letzten Runde etwas geändert hat
 #[derive(Default)]
 pub(crate) struct Changed {
     pub gone: Vec<usize>,
-    /// Sie brauchen alles noch einmal
     pub anew: Vec<usize>,
-    /// Sie wollen nicht mehr mitrechnen
     pub news: Vec<usize>,
 }
 impl Living {
-    /// Rechnet sie jemand anderes?
     pub fn follows(&self, w: &World) -> bool {
         w.panes.follows && self.sim.desc.is_shared()
     }
-    /// Den Server bitten. `false`: Hier wird selbst entschieden, und niemand ist zu fragen
     pub fn ask(&mut self, w: &World, wish: impl FnOnce() -> Wish) -> bool {
         if !self.follows(w) {
             return false;
         }
         let (wish, c, s) = (wish(), &self.sim.clock, &mut self.share);
-        // Bevor der Stand des Servers da ist, richtet das Skript erst ein, was dort längst steht
         if !s.started() {
             return true;
         }
@@ -224,7 +196,6 @@ impl Living {
             s.hushed.retain(|h| !same(h));
             s.hushed.push((wish.clone(), HUSH));
         }
-        // Einem Zeiger nach: Nur der letzte Ort zählt noch
         let last = (&wish, s.asks.last());
         if matches!(last, (Wish::Send { ids, .. }, Some(Wish::Send { ids: old, .. })) if ids == old) {
             s.asks.pop();
@@ -232,7 +203,6 @@ impl Living {
         s.asks.push(wish);
         true
     }
-    /// Beim Server: tun, worum der Gast auf Platz `seat` bat. `no`: Das Skript ist dagegen
     pub fn grant(&mut self, seat: usize, wish: &Wish, no: Option<String>) {
         let what = wish.what();
         let open = self.sim.desc.share.as_ref().is_none_or(|s| s.ask.iter().any(|a| a == what));
@@ -244,7 +214,6 @@ impl Living {
     }
 }
 impl World {
-    /// Beim Gast: was der Server schickte, der Reihe nach
     pub(crate) fn hear_sim(&mut self, all: &[Vec<u8>]) {
         let Some(mut l) = self.sim.take() else { return };
         let mut anew = false;

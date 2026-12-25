@@ -1,5 +1,3 @@
-//! Was neben einem glTF liegt: Puffer und Bilder. Wo gesucht wird, entscheidet nicht die Datei. Führt ein Pfad aus dem
-//! Ordner des Modells hinaus, zählt nur noch sein letzter Teil.
 use super::{Doc, container::unescape, index};
 use crate::project::inside;
 use anyhow::{Result, bail, ensure};
@@ -7,14 +5,12 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// Die genannte Datei, sonst eine mit diesem Namen neben dem Modell
 pub(super) fn find(dir: &Path, u: &str) -> Result<PathBuf> {
     let shown = |u: &str| u.replace(char::is_control, " ");
     ensure!(!u.contains("://"), "'{}' is a web address. Save the file next to the model", shown(u));
     let plain = unescape(u);
     let name = plain.rsplit(['/', '\\']).next().unwrap_or_default();
     let own = inside(dir, &plain);
-    // Manche Programme schreiben den Namen, wie er ist, auch mit einem % darin
     let all = [own.clone(), inside(dir, u), inside(dir, name)];
     if let Some(p) = all.into_iter().flatten().find(|p| p.is_file()) {
         return Ok(p);
@@ -25,7 +21,6 @@ pub(super) fn find(dir: &Path, u: &str) -> Result<PathBuf> {
 }
 
 impl Doc {
-    /// Ein fehlendes Bild hält das Modell nicht auf: Es kommt aus den Materialien heraus und steht in den Hinweisen
     pub(super) fn leave_missing(&mut self) {
         let (mut lost, mut why) = (BTreeSet::new(), BTreeSet::new());
         for (i, t) in self.list("textures").iter().enumerate() {
@@ -43,7 +38,6 @@ impl Doc {
         self.j["materials"].as_array_mut().into_iter().flatten().for_each(|m| unlink(m, &lost));
     }
 }
-/// Verweise auf diese Texturen herausnehmen, auch aus Erweiterungen. Sie stehen unter Namen wie `normalTexture`
 fn unlink(v: &mut Value, lost: &BTreeSet<usize>) {
     let Some(o) = v.as_object_mut() else { return };
     o.retain(|k, x| !(k.ends_with("Texture") && index(&x["index"]).is_some_and(|i| lost.contains(&i))));
@@ -57,9 +51,9 @@ mod tests {
     #[test]
     fn a_path_never_leaves_the_folder_of_the_model() {
         let top = std::env::temp_dir().join(format!("skald_beside_{}", std::process::id()));
-        let dir = top.join("mein Stück");
+        let dir = top.join("my Stück");
         std::fs::create_dir_all(dir.join("tex")).unwrap();
-        for f in ["secret.png", "mein Stück/größe 1.png", "mein Stück/tex/50%20.png", "mein Stück/tex/a.png"] {
+        for f in ["secret.png", "my Stück/größe 1.png", "my Stück/tex/50%20.png", "my Stück/tex/a.png"] {
             std::fs::write(top.join(f), "x").unwrap();
         }
         for (u, want) in [

@@ -1,4 +1,3 @@
-//! Gesicht nach der Haltung: Augen drehen, Mimik weiterrechnen. Weit weg von der Kamera ruht es.
 use crate::{
     anim::FWD,
     face::See,
@@ -6,7 +5,6 @@ use crate::{
 };
 use glam::{Quat, Vec3};
 
-/// Bis zu dieser Entfernung lebt ein Gesicht, Meter bei Größe 1
 const NEAR: f32 = 40.0;
 
 impl World {
@@ -20,7 +18,6 @@ impl World {
             return;
         }
         let Some(head) = anim.rig.bone("head").map(|b| anim.global[b]) else { return };
-        // Ohne Augenknochen: wo Augen ungefähr sitzen
         let side = |k: usize| Vec3::new(if k == 0 { -0.032 } else { 0.032 }, 0.09, -0.08) * scale;
         let eyes = [0, 1].map(|k| f.bones[k].map_or_else(|| head.1 + head.0 * side(k), |b| anim.global[b].1));
         let body = Quat::from_rotation_y(yaw.to_radians());
@@ -31,7 +28,6 @@ impl World {
                 anim.turn_bone(b, q, scale);
             }
         }
-        // Wirkt auf die nächste Haltung
         (anim.nod, anim.share) = (f.head, f.kind.desc.eyes.head);
     }
 }

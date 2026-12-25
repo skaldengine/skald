@@ -1,4 +1,3 @@
-//! Aus dem Baum der Datei werden Knoten mit ihrer Lage. Was an ihnen hängt, folgt danach, wenn alle da sind.
 use super::{
     DEEP, MOST, Prim, below,
     compose::Whole,
@@ -15,19 +14,16 @@ use anyhow::{Result, ensure};
 use glam::{Mat4, Quat, Vec2, Vec3};
 use std::{collections::HashMap, f32::consts::FRAC_PI_2, iter::successors, rc::Rc};
 
-/// Etwas aus der Datei an seinem Knoten
 pub struct Thing<'a> {
     pub path: String,
     pub prim: &'a Prim,
     pub node: usize,
-    /// Es oder etwas darüber ist ausgeblendet
     dark: bool,
 }
 pub struct Build<'a> {
     pub files: Files,
     pub out: Stage,
     pub all: HashMap<String, &'a Prim>,
-    /// Pfad → Knoten, bei Kopien der erste
     pub nodes: HashMap<String, usize>,
     root: usize,
     things: Vec<Thing<'a>>,
@@ -36,11 +32,9 @@ pub struct Build<'a> {
     pub meshes: HashMap<mesh::Which, Option<mesh::Made>>,
     pub looks: HashMap<Which, Look>,
     pub bones: HashMap<String, Option<Rc<Bones>>>,
-    /// Ecken aller Netze bisher
     pub corners: usize,
 }
 
-/// Sie gehören zu etwas anderem und stehen nicht in der Szene
 fn idle(p: &Prim) -> bool {
     match p.kind.as_str() {
         "Material"
@@ -105,12 +99,10 @@ impl<'a> Build<'a> {
     pub fn note(&mut self, n: impl Into<String>) {
         self.out.doc.notes.insert(n.into());
     }
-    /// Das Ding an diesem Pfad und alle darüber
     pub fn above<'p>(&self, path: &'p str) -> impl Iterator<Item = (&'p str, &'a Prim)> {
         let up = |p: &&'p str| p.rfind('/').filter(|i| *i > 0).map(|i| &p[..i]);
         successors(Some(path), up).filter_map(move |p| Some((p, *self.all.get(p)?)))
     }
-    /// Ein Knoten für ein Ding und alle darunter
     fn grow(&mut self, p: &'a Prim, path: String, up: usize, dark: bool, deep: usize) -> Result<()> {
         ensure!(deep <= DEEP, "more than {DEEP} things hang below each other. Does something contain itself?");
         ensure!(self.things.len() < MOST, "more than {MOST} things stand in the scene. Split it");
@@ -136,7 +128,6 @@ impl<'a> Build<'a> {
         self.things.push(Thing { path, prim: p, node, dark });
         Ok(())
     }
-    /// Dasselbe an vielen Orten
     fn swarm(&mut self, p: &'a Prim, node: usize, dark: bool, deep: usize) -> Result<()> {
         let kinds: &'a [String] = p.props.get("prototypes").map_or(&[], |k| &k.links);
         let ids = |n: &str| p.value(n).map(|v| v.ids()).unwrap_or_default();
@@ -164,10 +155,8 @@ impl<'a> Build<'a> {
         }
         Ok(())
     }
-    /// Was an einem Knoten hängt
     fn fill(&mut self, t: &Thing<'a>) -> Result<()> {
         let kind = t.prim.kind.as_str();
-        // Knochen braucht auch, wer sie nicht sieht
         if kind == "Skeleton" {
             self.bones(&t.path);
         }
@@ -206,21 +195,17 @@ impl<'a> Build<'a> {
             self.out.lose("These cameras have no perspective and are left out", &t.prim.name);
             return;
         }
-        // Höhe des Films und Brennweite in derselben Einheit
         let get = |n: &str, or: f64| t.prim.num(n).filter(|x| *x > 0.0).unwrap_or(or);
         let half = (get("verticalAperture", 15.2908) / (2.0 * get("focalLength", 50.0))).atan();
         self.out.camera(t.node, 2.0 * half.to_degrees() as f32);
     }
-    /// Pfad des Materials an einem Ding, auch wenn es weiter oben steht
     pub fn binding(&self, path: &str) -> Option<String> {
         self.above(path).find_map(|(_, p)| bound(p)).map(String::from)
     }
 }
-/// Material, das ein Ding selbst nennt
 pub fn bound(p: &Prim) -> Option<&str> {
     ["material:binding", "material:binding:preview", "material:binding:full"].iter().find_map(|n| p.link(n))
 }
-/// Formen, die nur mit ihren Maßen in der Datei stehen
 fn shape(p: &Prim) -> Option<shapes::Shape> {
     let get = |n: &str, or: f32| p.num(n).map_or(or, |x| x.clamp(0.0, 1e6) as f32);
     let (r, h) = (get("radius", if p.kind == "Capsule" { 0.5 } else { 1.0 }), get("height", 2.0));
@@ -234,7 +219,6 @@ fn shape(p: &Prim) -> Option<shapes::Shape> {
         "Plane" => shapes::plane(Vec2::new(get("width", 2.0), get("length", 2.0))),
         _ => return None,
     };
-    // Gebaut sind sie um y, hier stehen sie ohne Angabe um z
     let turn = match p.text("axis") {
         Some("Y") => return Some(s),
         Some("X") => Quat::from_rotation_z(-FRAC_PI_2),

@@ -1,5 +1,3 @@
-//! Körper eines Landes als fertige Modelle in `cache/cooked`. Ihr Name enthält die Prüfsumme des Inhalts: Gibt es die
-//! Datei, stimmt sie.
 use super::material;
 use crate::{assets::Cooker, files};
 use anyhow::{Context, Result, ensure};
@@ -17,17 +15,13 @@ use std::{
     time::Duration,
 };
 
-/// Ein Körper und wo er steht
 #[derive(Clone, Debug)]
 pub struct Part {
     pub model: String,
     pub at: Vec3,
-    /// Hält auf und trägt
     pub solid: bool,
-    /// Nur zum Anstoßen da: Gezeichnet wird er mit dem Boden oder als einzelne Steine
     pub hidden: bool,
 }
-/// Alte Stände bleiben noch so lange liegen, damit ein laufendes Spiel sie findet
 const AGE: Duration = Duration::from_secs(2 * 24 * 3600);
 
 struct Body<'a> {
@@ -37,7 +31,6 @@ struct Body<'a> {
     material: String,
 }
 
-/// `lands`: alle Länder des Spiels
 pub(super) fn write(c: &Cooker, name: &str, lands: &[String], land: &Land, shells: &[Shell]) -> Result<Vec<Part>> {
     let sheets = land.sheets();
     let g = &land.desc.ground;
@@ -73,7 +66,6 @@ pub(super) fn write(c: &Cooker, name: &str, lands: &[String], land: &Land, shell
     Ok(parts)
 }
 impl Body<'_> {
-    /// Rückgabe: Die Datei gab es noch nicht
     fn save(&mut self, c: &Cooker, land: &str, packed: &[String]) -> Result<bool> {
         let mut h = DefaultHasher::new();
         (MESH_VERSION, &self.material, self.tris).hash(&mut h);
@@ -89,7 +81,6 @@ impl Body<'_> {
         if c.has_mesh(&self.part.model) {
             return Ok(false);
         }
-        // Ein anderer Prozessor rundet Winkel anders, die Prüfsumme passt dann nicht. Im Paket liegt nur ein Stand
         if let Some(m) = packed.iter().find(|m| m.strip_prefix(&first).is_some_and(|r| r.len() == 8)) {
             self.part.model = m.clone();
             return Ok(false);
@@ -123,7 +114,6 @@ impl Body<'_> {
         Ok(true)
     }
 }
-/// Modelle dieses Landes, die ein fertiges Spiel mitbringt
 fn packed(c: &Cooker, land: &str) -> Vec<String> {
     let dir = c.mesh_files(&format!("land_{land}")).1;
     let (Some(dir), true) = (dir.parent(), files::finished()) else { return vec![] };
@@ -136,7 +126,6 @@ fn tidy(c: &Cooker, land: &str, lands: &[String], now: &[Part]) {
     let Some(dir) = dir.parent().and_then(|d| fs::read_dir(d).ok()) else { return };
     let used: HashSet<&str> = now.iter().map(|p| p.model.as_str()).collect();
     let first = format!("land_{land}_");
-    // "valley" räumt nicht bei "valley_north" auf
     let longer: Vec<String> = lands.iter().map(|l| format!("land_{l}_")).filter(|l| l.len() > first.len()).collect();
     let mine = |stem: &str| stem.starts_with(&first) && !longer.iter().any(|l| stem.starts_with(l));
     for f in dir.flatten() {

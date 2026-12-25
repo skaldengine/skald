@@ -52,7 +52,6 @@ fn what_lies_in_a_plane_hits_nothing() {
     assert!(l.put("x", d("[light]\ndelay = -1")).is_err());
     l.put("x", d("[[emitter]]\nlook = 'arc'\nburst = 1\nsweep = -120")).unwrap();
 }
-/// Jeder Zauber hat Anlauf, Flug und Einschlag, und die drei dauern, was sie versprechen
 #[test]
 fn every_spell_has_three_parts() {
     let l = Library::plain();

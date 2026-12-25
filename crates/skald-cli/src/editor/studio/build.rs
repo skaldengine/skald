@@ -1,4 +1,3 @@
-//! Eine Bühne bauen, neben dem Editor: erst messen, dann ausleuchten.
 use super::{
     Built, air,
     renew::dress,
@@ -15,7 +14,6 @@ pub(super) fn build(from: &Assets, w: &Want, lent: &Lent) -> Built {
     let thrown = air::wanted(&a, w).into_iter().flat_map(|d| d.emitter.clone()).map(|e| e.model);
     need.extend(thrown.filter(|m| !m.is_empty()));
     a.ready(&need)?;
-    // Was das Spiel davon weiß, kann von einer älteren Fassung sein
     a.models.retain(|n, _| !need.contains(n));
     a.load_infos(&need)?;
     stage::lend(&mut a, lent)?;

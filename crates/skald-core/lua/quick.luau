@@ -1,13 +1,9 @@
--- Schnellauswahl: Taste halten, ein Ring mit acht Fächern erscheint, die Zeit läuft langsam, loslassen benutzt oder
--- legt an, worauf der Stock oder die Maus zeigt. Belegt wird in der Tasche mit menu_reset, sonst von selbst.
--- Das Spiel meldet eine Taste an ([[action]] name = "quick" in input.toml) und ruft quick.start("quick").
 local bag = require("skald/bag")
 local act = require("skald/act")
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local M = require("skald/motion")
 local C = U.color
--- slow: Tempo der Zeit, solange er offen ist. slots: Zahl der Fächer
 local W = { slots = 8, slow = 0.15, radius = 210, open = false }
 local set = store._quick or {}
 local action, at, turn, was, shut = nil, nil, v3(), 1, false
@@ -18,7 +14,6 @@ local function usable(id)
     local d = bag.item(id)
     return d.use ~= nil or d.slot ~= nil
 end
--- Was in den Fächern liegt: das Gewählte, die leeren füllt, was man bei sich hat
 function W.list()
     local out, used = {}, {}
     for i = 1, W.slots do
@@ -46,7 +41,6 @@ function W.put(i, id)
     set[tostring(i)] = id
     store._quick = set
 end
--- In der Tasche: das nächste freie Fach, noch einmal nimmt es wieder heraus
 bag.quick = function(id)
     if not usable(id) then return end
     for k, v in set do
@@ -70,7 +64,6 @@ end
 
 local function show()
     W.open, at, turn = true, nil, v3()
-    -- Mit anderen zusammen läuft die Zeit weiter
     if act.send == nil and not slowed then
         was = time.scale
         slowed = was * W.slow
@@ -93,22 +86,18 @@ function W.start(name)
 end
 on_tick(function()
     if not action then return end
-    -- Hält inzwischen eine Seite das Spiel an, geht es erst danach wieder in vollem Tempo weiter
     if slowed and not W.open and math.abs(time.scale - slowed) < 1e-4 then
         time.scale, slowed = was, nil
     end
     if not W.open then
         local down = input:down(action)
-        -- Abgebrochen: erst loslassen, dann wieder
         shut = shut and down
         if down and not shut and not U.busy() and #bag.mine:list() > 0 then show() end
         return
     end
-    -- Grad je Bild, von Maus und rechtem Stock gleich: Ihr Weg zählt wie ein Stock, der stehen bleibt
     turn += v3(input.look_x, input.look_y, 0) * 0.05
     local far = vector.magnitude(turn)
     if far > 1 then turn /= far end
-    -- Der linke Stock und die Lauftasten zeigen selbst
     local s = v3(input.x, -input.y, 0)
     if vector.magnitude(s) > 0.5 then turn = vector.normalize(s) end
     if vector.magnitude(turn) > 0.35 then

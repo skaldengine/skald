@@ -8,7 +8,6 @@ use std::net::SocketAddr;
 pub(crate) fn addr(n: u8) -> SocketAddr {
     SocketAddr::from(([10, 0, 0, n], 1000))
 }
-/// Zwei Seiten, die sich schon kennen
 fn pair(most: f64) -> [Conn; 2] {
     let (k, p) = ([0; 32], Pair::new());
     let (mut a, mut b) = (begin(b"x", &k, None).unwrap(), begin(b"x", &k, Some(&p)).unwrap());
@@ -134,7 +133,6 @@ fn foreign_and_repeated_packets_do_nothing() {
     }
     assert_eq!(b.cards, vec![vec![1]]);
 }
-/// Auch wer den Schlüssel hat, kann mit Unsinn nichts zum Absturz bringen
 #[test]
 fn nonsense_from_a_real_peer_is_harmless() {
     let [a, mut b] = pair(1e6);

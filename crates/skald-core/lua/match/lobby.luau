@@ -1,21 +1,14 @@
--- Vorraum: Vor der ersten Partie und zwischen zweien sagen alle, ob sie bereit sind, und stimmen ab, was als Nächstes
--- gespielt wird. Der Stand liegt in `game.s.lobby`: { ready, votes, maps, least, runs }, damit ihn jeder sieht.
--- Entschieden wird nur auf dem Server. Beschreibung in docs/en/matches.md#a-waiting-room
 local net = require("skald/net")
 local match = require("skald/match")
 local keys = require("skald/shooter/keys")
 local L = {}
 local DEFAULT = {
-    -- Sekunden, sobald mehr als die Hälfte bereit ist, und wenn alle es sind
     secs = 20, all = 3,
-    -- So viele Menschen braucht es. Länger als `wait` wartet niemand auf die anderen, 0 = doch
     least = 1, wait = 90,
-    -- Partien auf anderen Karten: { scene, match, title }
     maps = {},
 }
 keys.names.ready = { "ready", "menu_ok" }
 local game, opts, run, want
--- Was zur Wahl steht: { at } = Partie aus der Reihe, { scene, match } = andere Szene
 local list = {}
 
 local function known(what, all, x)
@@ -23,7 +16,6 @@ local function known(what, all, x)
         if all[k] == nil then error(`online.new: lobby{what} has no key '{k}'`, 0) end
     end
 end
--- Titel und Spielart einer Partie, so weit sie sich lesen lassen
 local function label(what)
     local ok, c = true, what
     if type(what) == "string" then
@@ -48,14 +40,12 @@ function L.setup(g, o, turns, go)
     for _, x in opts.maps do
         known(".maps", { scene = "", match = "", title = "" }, x)
         if not x.scene then error("online.new: every entry of lobby.maps needs a scene", 0) end
-        -- Die eigene Szene steht schon in der Reihe
         if x.scene == world.scene then continue end
         local title, note = x.scene, ""
         if x.match then title, note = label(x.match) end
         table.insert(list, { scene = x.scene, match = x.match, title = x.title or title, note = note })
     end
 end
--- Alle hinein. `at`: Was gespielt wird, wenn niemand abstimmt
 function L.open(at)
     local maps = {}
     for i, x in list do
@@ -68,7 +58,6 @@ end
 
 local function person(p) return not (p.bot or p.machine) end
 L.person = person
--- Wer da ist und zählt: Menschen, deren Leitung steht
 function L.people(g)
     local out = {}
     for _, p in g.players do
@@ -94,14 +83,12 @@ local function leave()
     game.s.lobby = nil
     if x.scene then
         store.match_next = { scene = x.scene, match = x.match }
-        -- Bis die neue Szene steht, bleibt hier alles, wie es ist
         want = "gone"
         world:load(x.scene)
         return
     end
     run(x.at)
 end
--- Nach `game:update`, wo entschieden wird
 function L.step()
     local s = game and game.s
     local l = s and s.lobby
@@ -123,11 +110,9 @@ function L.step()
         if ready * 2 > #all then now = math.min(now, opts.secs) end
         if ready == #all then now = math.min(now, opts.all) end
     elseif #all == 0 and game.viewer then
-        -- Hier sieht nur jemand zu
         now = opts.secs
     end
     if now ~= want then
-        -- Kürzer: gleich. Länger, weil jemand zurücknimmt: von vorn
         s.clock = if want and now < want then math.min(s.clock, now) else now
         want = now
     end
@@ -135,7 +120,6 @@ function L.step()
     if s.clock <= 0 then leave() end
 end
 
--- Was jemand will -------------------------------------------------------------
 function L.ready(p, on)
     local l = game and game.s.lobby
     if l and p then l.ready[p.key] = if on then true else nil end
@@ -155,7 +139,6 @@ end
 net.on("match_ready", from(L.ready))
 net.on("match_vote", from(L.vote))
 
--- Tasten aller, die hier sitzen, auf jeder Maschine
 local opened
 function L.hands(g)
     local l = g.s.lobby
@@ -163,7 +146,6 @@ function L.hands(g)
         opened = nil
         return
     end
-    -- Die Taste, mit der jemand im Menü eine Partie eröffnet hat, sagt noch nicht, dass er bereit ist
     opened = opened or time.now
     if time.now - opened < 0.4 then return end
     for _, p in g.locals do

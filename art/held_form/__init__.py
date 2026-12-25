@@ -1,7 +1,3 @@
-"""Bildhauerei für den Helden: Formen als Folge von Schritten (Ellipsoid, Kurve, Quader, Rumpf …), weich verschmolzen,
-von numba auf wenigen Kernen ausgewertet. Dazu Blech- und Seilbausteine, Verdeckung mit Strahlen und eine schnelle
-Vorschau."""
-
 import os
 
 os.environ.setdefault("LAUT", "1")

@@ -6,16 +6,13 @@ fn dig(dug: &Dug, d: Dig) -> Done {
 }
 #[test]
 fn a_hole_is_as_deep_as_asked_and_round_about_nothing_moves() {
-    // Mitten auf der Ecke von vier Stücken
     let d = Dig::new(Vec2::new(8.0, -8.0), 3.0, 1.0);
     let one = dig(&Dug::default(), d);
     assert!((one.dug.at(d.at) + 1.0).abs() < 0.01, "{}", one.dug.at(d.at));
     assert_eq!(one.dug.len(), 4);
     assert_eq!(one.dug.at(d.at + Vec2::X * (d.reach() + STEP)), 0.0);
     assert!(one.dug.bare(d.at) == 1.0 && one.dug.bare(d.at + 9.0) == 0.0);
-    // Eine solche Mulde fasst ein Drittel ihres Zylinders
     assert!((one.volume - 9.42).abs() < 1.5, "{}", one.volume);
-    // Zu beiden Seiten einer Naht liegt dasselbe
     for k in -20..20 {
         let p = Vec2::new(8.0, -8.0 + k as f32 * 0.13);
         assert!((one.dug.at(p - Vec2::X * 1e-3) - one.dug.at(p + Vec2::X * 1e-3)).abs() < 0.01, "{k}");

@@ -1,12 +1,9 @@
-//! Eine Zwischenszene als Zeitachse: wann welche Einstellung beginnt, wo die Schlüssel ihrer Spuren liegen.
 use skald_core::scene::ShotDesc;
 use skald_edit::{Project, ThingId, Value};
 
-/// Was auf der Zeitachse gewählt ist: eine Einstellung, eine Spur oder ein Eintrag in einer ihrer Listen
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct Pick {
     pub thing: ThingId,
-    /// `key`, `line`, `sound`, …, leer = das Ganze
     pub list: &'static str,
     pub nr: usize,
 }
@@ -15,7 +12,6 @@ impl Pick {
         Self { thing, list: "", nr: 0 }
     }
 }
-/// Listen in einer Einstellung, die eine eigene Zeile bekommen
 pub const LISTS: [(&str, &str); 4] =
     [("line", "Lines"), ("sound", "Sounds"), ("face", "Faces"), ("focus_pull", "Focus")];
 
@@ -24,7 +20,6 @@ pub struct Shot {
     pub name: String,
     pub start: f32,
     pub secs: f32,
-    /// Schwarzblende danach, in der das Bild steht
     pub tail: f32,
     pub desc: Result<ShotDesc, String>,
     pub values: Value,
@@ -39,7 +34,6 @@ impl Shot {
     pub fn flies(&self) -> bool {
         !self.list("key").is_empty()
     }
-    /// Fliegt vom Bild davor aus los, statt dort zu schneiden
     pub fn glides(&self) -> bool {
         let soft = self.values.get("blend").is_some() || self.values.get("cut").is_some_and(|c| c == false);
         soft && self.values.get("on").is_none() && self.list("key").first().is_some_and(|k| t(k) > 0.0)
@@ -49,7 +43,6 @@ pub struct Track {
     pub id: ThingId,
     pub kind: String,
     pub who: String,
-    /// Beginnt mit dieser Einstellung
     pub shot: Option<String>,
     pub start: f32,
     pub keys: Vec<Value>,
@@ -75,7 +68,6 @@ impl Cut {
             let v = p.values(i.id).cloned().unwrap_or_default();
             let n = |k: &str| v.get(k).and_then(|x| x.as_f64()).map(|x| x as f32);
             let last = v.get("key").and_then(|k| k.as_array()).and_then(|k| k.last()).map(t);
-            // Bei Flügen endet die Einstellung mit dem letzten Punkt
             let secs = last.or(n("time")).unwrap_or(0.0).max(0.0);
             let desc = p.typed::<ShotDesc>(i.id).map_err(|e| format!("{e:#}"));
             let name = text(&v, "name").to_string();
@@ -102,7 +94,6 @@ impl Cut {
         c.secs = at;
         c
     }
-    /// Einstellung zur Zeit `t`, die letzte bleibt stehen
     pub fn at(&self, t: f32) -> Option<usize> {
         self.shots.iter().rposition(|s| s.start <= t).or(if self.shots.is_empty() { None } else { Some(0) })
     }
@@ -112,7 +103,6 @@ impl Cut {
     pub fn track(&self, id: ThingId) -> Option<&Track> {
         self.tracks.iter().find(|s| s.id == id)
     }
-    /// Beginn des Dings auf der ganzen Achse und die Zeiten einer seiner Listen
     pub fn times(&self, thing: ThingId, list: &str) -> (f32, Vec<f32>) {
         if let Some(s) = self.shot(thing) {
             return (s.start, s.list(list).iter().map(t).collect());
@@ -132,7 +122,6 @@ pub mod tests {
         p.open("cutscenes/a.toml").unwrap();
         (d, p)
     }
-    /// Eigener Ordner für einen Test, der danach verschwindet
     pub mod tempdir {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);

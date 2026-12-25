@@ -1,4 +1,3 @@
-// Die Tabellen der Atmosphäre füllen. Die ersten beiden ändern sich nur mit dem Dunst, die anderen in jedem Bild.
 #include "air.slang"
 #include "cloud_shade.slang"
 #include "view.slang"
@@ -7,7 +6,7 @@ struct Push {
     Frame* f;
     uint dst;
     uint3 size;
-    float reach; // Ferne der letzten Schicht in km
+    float reach;
 };
 [[vk::push_constant]] Push pc;
 
@@ -24,7 +23,6 @@ void air_trans(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst][id.xy] = float4(exp(-sum), 1);
 }
 
-/// Alles Licht, das öfter als einmal gestreut wurde: Reihe aus dem Anteil je Runde (Hillaire, Gleichung 10)
 [shader("compute")] [numthreads(8, 8, 1)]
 void air_multi(uint3 id: SV_DispatchThreadID) {
     Air* a = pc.f->air;
@@ -57,7 +55,6 @@ void air_multi(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst][id.xy] = float4(first / (1 - part), 1);
 }
 
-/// Einmal ringsum: der wolkenlose Himmel mit Sonne und Mond als Quellen
 [shader("compute")] [numthreads(8, 8, 1)]
 void air_view(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
@@ -87,13 +84,10 @@ void air_view(uint3 id: SV_DispatchThreadID) {
         float h = a->key_y < .01 ? a->key_y : dot(n0, f->sun_dir);
         l += tr * a->key_light * light_through(a, GROUND_R + .001, h) * saturate(h) * .12 / PI;
     } else
-        // Eigenlicht der Nacht, am Horizont stärker, weil der Weg durch die Schicht länger ist
         l += lerp(lum(tr), tr, .15) * a->glow * float3(.42, .66, 1) * lerp(1, 2.4, pow(1 - saturate(d.y), 5));
     RW[pc.dst][id.xy] = float4(l, 1);
 }
 
-/// Luft zwischen Kamera und Ferne, je Schicht. Wolken werfen Schatten hinein: Strahlen bis zum Horizont. Den Nebel aus
-/// [env] rechnet fog_beyond.slang, hier zählte er sonst doppelt
 [shader("compute")] [numthreads(8, 8, 1)]
 void air_far(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
@@ -101,7 +95,6 @@ void air_far(uint3 id: SV_DispatchThreadID) {
     float3 d = ray_dir(f, (float2(id.xy) + .5) / float2(pc.size.xy));
     float r = eye_r(f), last = 0, tr = 1;
     float3 l = 0;
-    // In der Dämmerung leuchten beide, sonst nur einer. So springt nichts, wenn der Mond die Sonne ablöst
     float dusk = smoothstep(.1, 0, a->sun_dir.y), open = min(f->sky_intensity, 1);
     float3 sun = a->sun_light * open, moon = a->moon_light * (open * dusk);
     bool day = a->sun_dir.y > -.22, night = dusk > 0 && a->moon_dir.y > -.1;

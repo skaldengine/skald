@@ -1,5 +1,3 @@
-"""Simuliert das Lagerfeuer mit Mantaflow -> cache/fire_<tag>/"""
-
 import sys, os
 
 sys.path.insert(0, os.path.dirname(__file__))

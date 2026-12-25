@@ -1,6 +1,3 @@
--- Wo jemand beginnt, wohin er zurückkommt, und wie viele auf einmal erscheinen.
---   spawn.floor = -20
---   on("died", function(ev) spawn.back(ev.who, 1.5) end)
 local P = require("skald/parts")
 local who = require("skald/who")
 local health = require("skald/health")
@@ -28,7 +25,6 @@ function S.at(e, where, yaw)
         p.view:cut()
     end
 end
--- Mit Ort: merken. Ohne: fragen
 function S.home(e, pos, yaw)
     if pos then
         pos, yaw = place(pos, yaw)
@@ -53,7 +49,6 @@ function S.back(e, secs)
         emit("back", { who = e })
     end)
 end
--- Platz mit dem größten Abstand zu allen in `away`
 function S.best(team, o)
     local best, far = nil, -1
     local away = o and o.away or {}
@@ -64,7 +59,7 @@ function S.best(team, o)
             if not e.alive then continue end
             near = math.min(near, dist(e.pos, p.e.pos))
         end
-        near += rand() * 2 -- unter gleich guten wechselt es
+        near += rand() * 2
         if near > far then
             best, far = p.e, near
         end
@@ -73,7 +68,6 @@ function S.best(team, o)
     return best
 end
 
--- Viele auf einmal ------------------------------------------------------------
 local WAVE = {
     what = false, count = 5, every = 0.8, at = false, radius = 0, together = 0, ground = true,
 }
@@ -104,14 +98,12 @@ function S.wave(opts)
     local w = setmetatable({ left = o.count, alive = 0, done = false, list = {}, n = 0 }, Wave)
     local points = if type(o.at) == "string" then world:all(o.at) else { o.at or v3() }
     if #points == 0 then error(`spawn.wave: nothing in this scene has the tag '{o.at}'`, 2) end
-    -- Verschwindet ein solcher Ort, zählt, wo er zuletzt war
     local spots = {}
     for i, p in points do
         spots[i] = if type(p) == "vector" then p else p.pos
     end
     go(function()
         while w.left > 0 do
-            -- Nicht mehr als `together` zugleich
             while o.together > 0 and w.alive >= o.together do
                 wait(0)
             end
@@ -136,7 +128,7 @@ function S.wave(opts)
                 table.insert(w.list, e)
                 w.alive = #w.list
             end
-            w.left = math.max(w.left - 1, 0) -- `what` kann die Welle selbst beenden
+            w.left = math.max(w.left - 1, 0)
             if o.every > 0 then wait(o.every) end
         end
     end)

@@ -1,5 +1,3 @@
-//! Haltung eines Tiers in einer Animation: Abweichungen von dem, was Gang und Boden vorgeben. Alles null = nichts
-//! geändert, deshalb passt jede Animation zu jeder Gangart und jedem Tier.
 use super::plan::Plan;
 use crate::anim::{
     clip::{Clip, ClipSet, EventDesc, Key},
@@ -12,13 +10,10 @@ use glam::Vec3;
 use serde::Deserialize;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Winkel in Grad als [drehen, heben, rollen], Längen in Hüfthöhen
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BeastPose {
-    /// Ganzer Körper
     pub shift: Vec3,
     pub turn: Vec3,
-    /// Hinterhand und Vorhand: Verschiebung und Drehung
     pub hips: Vec3,
     pub hips_rot: Vec3,
     pub chest: Vec3,
@@ -26,15 +21,10 @@ pub struct BeastPose {
     pub neck: Vec3,
     pub head: Vec3,
     pub jaw: f32,
-    /// −1 angelegt, 0 entspannt, 1 gespitzt
     pub ears: f32,
-    /// [drehen, heben]
     pub tail: Vec3,
-    /// Füße gegenüber ihrer Ruhelage: vorne links, vorne rechts, hinten links, hinten rechts
     pub feet: [Vec3; 4],
-    /// 1 = Füße hängen am Körper statt am Boden zu stehen: aufbäumen, liegen, springen
     pub loose: f32,
-    /// 1 = Füße folgen `feet` sofort, statt zu treten. Zum Scharren, Zuschlagen mit der Pfote
     pub exact: f32,
 }
 impl BeastPose {
@@ -57,7 +47,6 @@ impl BeastPose {
             exact: f(self.exact, b.exact),
         }
     }
-    /// Verschiebung für ein Bein: bei mehr als vier folgt die erste Reihe den vorderen, der Rest den hinteren
     pub fn foot(&self, p: &Plan, k: usize) -> Vec3 {
         self.feet[(p.legs[k].row > 0) as usize * 2 + p.legs[k].right as usize]
     }
@@ -92,19 +81,14 @@ struct BeastKey {
 struct BeastClip {
     #[serde(default)]
     r#loop: bool,
-    /// Ausgangspose, Standard: neutral
     base: Option<String>,
-    /// Das Tier läuft dabei weiter: heulen im Gehen, im Lauf zuschnappen
     #[serde(default)]
     upper: bool,
     #[serde(default)]
     key: Vec<BeastKey>,
-    /// Statt der Haltungen eine Aufnahme für genau dieses Skelett: "bibliothek/name"
     motion: Option<String>,
-    /// Ausschnitt der Aufnahme in Sekunden
     from: Option<f32>,
     to: Option<f32>,
-    /// Als Gangart: m/s, falls die Füße es nicht verraten
     speed: Option<f32>,
     #[serde(default)]
     event: Vec<EventDesc>,
@@ -136,7 +120,6 @@ impl BeastKey {
     }
 }
 impl BeastClip {
-    /// Ein Stück einer Aufnahme
     fn cut(&self, name: &str, motion: &str, libs: &Libs) -> Result<Clip> {
         ensure!(self.key.is_empty() && self.base.is_none(), "has a motion, so it cannot have keys or a base");
         ensure!(self.speed.is_none_or(|v| v > 0.0), "speed is in m/s and must be higher than 0");
@@ -182,7 +165,6 @@ impl BeastClip {
     }
 }
 
-/// Animationen für Tiere lesen. Gleiches Format wie für Menschen, mit anderen Schlüsseln
 pub fn parse(text: &str, file: &str, libs: &Libs) -> Result<ClipSet> {
     let all: BTreeMap<String, BeastClip> = toml::from_str(text).with_context(|| format!("error in {file}"))?;
     let mut out = BTreeMap::new();
@@ -192,7 +174,6 @@ pub fn parse(text: &str, file: &str, libs: &Libs) -> Result<ClipSet> {
             out.insert(name.clone(), Arc::new(c.cut(name, m, libs).with_context(what)?));
             continue;
         }
-        // Die erste Haltung der Kette von Ausgangsposen, höchstens so lang, wie es Animationen gibt
         let (mut chain, mut at) = (vec![], c);
         while let Some(b) = &at.base {
             at = all.get(b).with_context(|| format!("{}: base '{b}' is missing", what()))?;

@@ -1,4 +1,3 @@
-//! `place`: ein Ding nach Beziehungen hinstellen statt nach Koordinaten. Mehrere Vorschläge, einer lässt sich schreiben.
 use super::{
     Command,
     args::{Args, Kind::*, may, must},
@@ -86,7 +85,6 @@ fn place(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     }
     Ok(out)
 }
-/// Beziehungen in Dinge übersetzen und suchen
 fn search(
     d: &mut Dev,
     s: &Session,
@@ -169,7 +167,6 @@ fn row(s: &Session, p: &Spot, shape: &Shape, scale: Vec3) -> Value {
     json!({"pos": write::list(p.pos), "yaw": p.yaw.round(), "on": on, "size": size, "score": r1(p.score * 10.0) / 10.0,
            "why": p.why.join(", ")})
 }
-/// Rückgabe: Datei und was darin steht
 fn written(s: &Session, a: &Args, own: u32, model: &str, p: &Spot, size: (&Shape, Vec3)) -> Result<(String, String)> {
     let w = s.e.game.world.borrow();
     let game = &s.e.a.game;
@@ -183,7 +180,6 @@ fn written(s: &Session, a: &Args, own: u32, model: &str, p: &Spot, size: (&Shape
     let ground = p.on == 0 && w.height.is_some();
     write::add(game, &w, &write::New { name, model, pos: p.pos, yaw: p.yaw.round(), scale, ground, solid })
 }
-/// Jeden Vorschlag zeigen: aus der gemerkten Ansicht, sonst aus der Nähe. Danach ist alles wie vorher.
 fn photos(
     s: &mut Session,
     space: &Space,

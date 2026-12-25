@@ -1,28 +1,22 @@
-//! Strahlennetze auf der Karte: jedes Teil hat seine Struktur und die Daten, die ein Treffer nachliest. Grobe Stufen
-//! sind immer da, feine nur dort, wo die Kamera nah ist.
 use crate::{gpu_types::RayPartGpu, res::GpuMesh};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use skald_asset::Model;
 use skald_gpu::{Accel, BlasGeo, Buffer, Loader};
 
-/// Ein Teil auf der Karte
 pub struct RayGpu {
     pub blas: Accel,
-    /// [`RayPartGpu`], dahinter Ecken und Dreiecke
     pub data: Buffer,
 }
 impl RayGpu {
     pub fn bytes(&self) -> u64 {
         self.blas.buf.size + self.data.size
     }
-    /// `once`: Glas ist daran, siehe [`BlasGeo::once`]
     pub fn build(l: &mut Loader, m: &Model, parts: &[u32], once: bool) -> Result<Vec<Self>> {
         if parts.is_empty() {
             return Ok(vec![]);
         }
         let all: Vec<_> = parts.iter().map(|p| m.part(*p as usize)).collect::<Result<_>>()?;
-        // Der Bau braucht ausgepackte Orte und Nummern, danach nichts mehr davon
         let (mut raw, mut at) = (vec![], vec![]);
         for p in &all {
             let from = raw.len();
@@ -57,12 +51,10 @@ impl RayGpu {
     }
 }
 
-/// So weit weicht dieser Teil höchstens vom Netz ab, in Metern
 pub fn error_of(m: &Model, part: u32) -> f32 {
     m.levels.iter().rev().find(|l| l.first <= part).map_or(0.0, |l| l.error)
 }
 
-/// Teil eines Netzes: da, bestellt oder keins von beiden
 #[derive(Default)]
 pub struct Slot {
     pub ray: Option<RayGpu>,
@@ -70,14 +62,10 @@ pub struct Slot {
     pub used: u64,
 }
 
-/// Erlaubter Fehler in Metern. rays.slang hebt seine Strahlen etwas mehr an (`lift_at`), denn auch die gezeichnete
-/// Fläche weicht vom Modell ab: Beides zusammen soll keinen Schatten auf sich selbst werfen
 fn allowed(d: f32) -> f32 {
     0.0025 + 0.0007 * d.max(0.0)
 }
 
-/// Welche Teile eines Dings in diesem Bild gelten: `use_` für vorhandene, `want` für bessere mit ihrer Dringlichkeit.
-/// `scale`: größte Streckung, `rough`: um so viel gröber als nötig, wenn der Speicher knapp ist
 pub fn choose(
     g: &GpuMesh,
     x: &Mat4,
@@ -93,7 +81,6 @@ pub fn choose(
         return;
     }
     let here = x.inverse().transform_point3(cam);
-    // Feinste Stufe, die hier nötig ist
     let level = |min: Vec3, max: Vec3| {
         let d = here.distance(here.clamp(min, max)) * scale;
         let e = allowed(d) * rough;
@@ -102,7 +89,6 @@ pub fn choose(
     let split = levels.iter().take_while(|l| l.count > 1).count().max(1);
     let (whole, d) = level(g.min, g.max);
     if whole >= split || levels[0].count == 1 {
-        // Ein Teil genügt für alles. Fehlt es, tut es das nächste gröbere, und das gröbste ist immer da
         let near = (whole..levels.len()).find(|l| g.rays[levels[*l].first as usize].ray.is_some());
         if near != Some(whole) {
             want(levels[whole].first, 1.0 / (1.0 + d));
@@ -126,13 +112,11 @@ pub fn choose(
     }
 }
 
-/// Teile, die immer da sind: die gröbste Stufe und die gröbste in Zellen
 pub fn fixed(m: &Model) -> Vec<u32> {
     let split = m.levels.iter().take_while(|l| l.count > 1).count();
     let last = m.levels.len().saturating_sub(1);
     let mut all: Vec<u32> = vec![];
     for (k, l) in m.levels.iter().enumerate() {
-        // Kleine Netze kommen ganz: Nachladen würde mehr kosten, als es spart
         if k == last || k + 1 == split || split == 0 && l.tris <= 2_000 {
             all.extend((l.first..l.first + l.count).filter(|p| m.parts[*p as usize].tris > 0));
         }

@@ -1,7 +1,6 @@
 use super::*;
 use crate::{Paper, Player, Sheet, SheetDesc};
 
-/// Ein Rumpf mit einem Bein aus zwei Teilen und einem Zopf
 const TEXT: &str = r#"
 [bone.body]
 at = [0, 20]
@@ -62,7 +61,6 @@ fn standing_still_everything_lies_as_written() {
     let (r, all) = (Rig::new(p), Player::new(s.start));
     let at = r.places(p, &all, &s.clips);
     assert!(p.bones.iter().zip(&at).all(|(b, a)| near(b.at, a.at)));
-    // Hinten zuerst, und ein Knochen weiß ohne ein Wort, wo er endet
     assert_eq!(p.parts.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["boot", "shin", "body"]);
     assert_eq!(p.bones[p.bone("thigh").unwrap()].to, Vec2::new(0.0, 10.0));
 }
@@ -93,7 +91,6 @@ fn a_leg_reaches_its_goal_and_bends_forward() {
         assert!(near(foot, end.unwrap_or(goal)), "{foot} instead of {goal}");
         assert!(end.is_some() || all[shin].at.x > 2.0, "the knee points forward: {}", all[shin].at);
     }
-    // Gespiegelt und halb so groß geht es an dieselbe Stelle der Welt
     r.targets[0] = Some(Vec2::new(-2.0, 3.0));
     r.step(p, &now, &s.clips, [Vec2::ZERO, Vec2::X * -0.5, Vec2::Y * 0.5], 0.1, |_, _| {});
     assert!(near(p.end(shin, &r.places(p, &now, &s.clips)), Vec2::new(4.0, 6.0)));
@@ -164,7 +161,6 @@ fn what_a_script_changed_has_names() {
     new.worn[0] = Some(None);
     new.set_marks(p, &s.clips, &serde_json::from_str(&text).unwrap());
     assert_eq!(new.marks(p, &s.clips), m, "{text}");
-    // Was es nicht mehr gibt, fällt weg
     new.set_marks(p, &s.clips, &serde_json::from_str(r#"{"turn":{"tail":3},"part":{"shin":"hoof"}}"#).unwrap());
     assert!(new.marks(p, &s.clips).is_empty());
 }

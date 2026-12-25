@@ -1,4 +1,3 @@
-//! Die Zeile der Kamera: Einstellungen als Blöcke, darin die Schlüssel der Flüge.
 use super::{
     cut::{Cut, Pick, t},
     edit,
@@ -12,7 +11,6 @@ use crate::{
 use egui::{Align2, Color32, CursorIcon, FontId, Id, Rect, Sense, Stroke, Ui, vec2};
 use skald_edit::ThingId;
 
-/// Alle Einstellungen in einer Zeile, darin die Schlüssel der Flüge
 pub fn shots(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis) {
     let (_, r) = ui.allocate_space(vec2(ui.available_width(), 40.0));
     name(ui, r, icons::VIDEO_CAMERA, "Camera", false);
@@ -70,7 +68,6 @@ fn shot_menu(ui: &mut Ui, cx: &mut Cx, c: &Cut, i: usize) {
     }
     if ui.add_enabled(i > 0, egui::Button::new(format!("{}   Earlier", icons::ARROW_LEFT))).clicked() {
         let before = c.shots[i - 1].id;
-        // Hinter die davor heißt: Die davor kommt hinter diese
         cx.ed.edit("Move the shot", |p| p.move_to(&[before], &file, Some(id)));
         ui.close();
     }
@@ -87,7 +84,6 @@ fn shot_menu(ui: &mut Ui, cx: &mut Cx, c: &Cut, i: usize) {
         ui.close();
     }
 }
-/// Rechter Rand einer Einstellung: ihre Länge
 fn edge(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis, base: Id, id: ThingId, b: Rect) {
     let r = Rect::from_x_y_ranges(b.right() - 4.0..=b.right() + 3.0, b.y_range()).intersect(ax.rect);
     if r.width() <= 0.0 {

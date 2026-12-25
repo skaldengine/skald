@@ -1,5 +1,3 @@
-//! Straßen mit `find = true`: Zwischen den Punkten der Datei suchen sie sich ihren Weg. Das dauert je Straße bis zu einer
-//! Sekunde, deshalb wird er aufgehoben.
 use super::{Land, Sources, Use, cache};
 use crate::{
     desc::{Knot, SplineDesc},
@@ -9,21 +7,17 @@ use anyhow::{Context, Result};
 use glam::Vec2;
 use twox_hash::XxHash3_64;
 
-/// Ändert sich, wenn sich die Suche ändert
 const VERSION: u32 = 2;
 
-/// Je Strecke zwischen zwei Punkten der Datei die Punkte dazwischen
 pub(super) type Runs = Vec<Vec<Vec2>>;
 
 impl Land {
-    /// Alle Punkte, durch die sie führt. Die Straßen vor ihr liegen schon da
     pub(super) fn trail(&mut self, d: &SplineDesc, from: &Sources) -> Result<Vec<Knot>> {
         let knots = d.knots()?;
         if !d.find {
             return Ok(knots);
         }
         if let Some(runs) = self.runs.get(&d.name) {
-            // Nach dieser hat sich schon der Boden gerichtet
             return Ok(join(d, &knots, runs));
         }
         let name = self.trail_file(d, from)?;
@@ -50,7 +44,6 @@ impl Land {
         let at = |i: usize| Vec2::new(knots[i % knots.len()].x, knots[i % knots.len()].z);
         (0..legs(d, knots)).map(|i| s.leg(at(i), at(i + 1), &mut dir)).collect()
     }
-    /// Hängt von allem ab, was vor ihr den Boden formt
     fn trail_file(&self, d: &SplineDesc, from: &Sources) -> Result<String> {
         let mut own = crate::LandDesc { layer: self.desc.layer.clone(), ..Default::default() };
         own.layer.iter_mut().for_each(|l| l.water = None);
@@ -64,7 +57,6 @@ impl Land {
 pub(super) fn legs(d: &SplineDesc, knots: &[Knot]) -> usize {
     if d.closed { knots.len() } else { knots.len() - 1 }
 }
-/// Die gefundenen Punkte zwischen die der Datei. Deren Breite geht von einem zum nächsten über
 pub(super) fn join(d: &SplineDesc, knots: &[Knot], runs: &[Vec<Vec2>]) -> Vec<Knot> {
     let mut out = vec![];
     for (i, a) in knots.iter().enumerate() {
@@ -115,7 +107,6 @@ rows = """
         };
         let (a, b) = (make(HILL), make(HILL));
         let way = &a.line("pass").unwrap().way;
-        // 30 Prozent über 350 m sind hundert Meter Höhe, und die brauchen bei zehn Prozent einen Kilometer
         assert!(way.length() > 850.0, "{}", way.length());
         assert_eq!(way.length(), b.line("pass").unwrap().way.length());
         assert!(a.kept.len() == 1 && shelf.get(&a.kept[0]).is_some());
@@ -125,7 +116,6 @@ rows = """
         };
         let worst = way.points().step_by(20).map(|s| deep(s.pos.xz())).fold(0.0, f32::max);
         assert!(worst < 14.0, "{worst}");
-        // Andere Punkte, anderer Weg
         assert_ne!(make(&HILL.replace("-150 40", "-150 60")).kept, a.kept);
     }
     #[test]

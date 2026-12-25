@@ -1,4 +1,3 @@
-//! Sprache packen und entpacken, mit Opus.
 use super::{FRAME, LARGEST};
 use crate::RATE;
 use anyhow::{Result, ensure};
@@ -17,7 +16,6 @@ impl Drop for Packer {
     }
 }
 impl Packer {
-    /// `rate`: Bits je Sekunde
     pub fn new(rate: i32) -> Result<Self> {
         let mut err = 0;
         #[allow(unsafe_code, reason = "called as the manual of libopus says")]
@@ -52,13 +50,11 @@ impl Unpacker {
         ensure!(err == 0 && !d.is_null(), "the Opus decoder did not start ({err})");
         Ok(Self(d))
     }
-    /// `None`: Dieses Stück ging verloren, dann rät er aus den vorigen. Unsinn gibt nichts
     pub fn unpack(&mut self, b: Option<&[u8]>) -> Option<[f32; FRAME]> {
         let mut x = [0f32; FRAME];
         let (p, n) = b.map_or((std::ptr::null(), 0), |b| (b.as_ptr(), b.len() as i32));
         #[allow(unsafe_code, reason = "it writes at most FRAME values and refuses longer packets")]
         let n = unsafe { lib::opus_decode_float(self.0, p, n, x.as_mut_ptr(), FRAME as i32, 0) };
-        // Von einem Fremden kann alles kommen
         x.iter_mut().for_each(|x| *x = if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 });
         (n == FRAME as i32).then_some(x)
     }

@@ -1,25 +1,17 @@
-//! Punkte, die als Zeilen in einer Zeichenkette stehen: `points` einer Strecke, `rows` einer Straße oder Höhle. Beim
-//! Ziehen ändern sich nur die Zahlen eines Punkts, alles andere im Text bleibt, auch Abstände und Kommentare.
 use crate::beside;
 use glam::Vec3;
 use skald_edit::{Info, Kind, Value};
 
-/// Wo ein Text mit Punkten steht und was seine Spalten bedeuten
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rows {
     pub key: &'static str,
     columns: Vec<String>,
-    /// Steht für „nicht angegeben“
     gap: &'static str,
-    /// Ein Punkt der Liste, wie er heißt
     pub name: &'static str,
-    /// y zählt ab dem Boden
     pub above: bool,
 }
-/// Eine Zeile mit einem Punkt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Point {
-    /// Nummer der Zeile im Text
     pub line: usize,
     pub x: f32,
     pub y: Option<f32>,
@@ -27,7 +19,6 @@ pub struct Point {
 }
 
 impl Rows {
-    /// `None`: Diese Tabelle hat keine Punkte als Text
     pub fn of(i: &Info, v: &Value) -> Option<Self> {
         let word = |k: &str| v[k].as_str().filter(|t| !t.trim().is_empty());
         let make = |key, columns: &str, gap, name| {
@@ -52,11 +43,9 @@ impl Rows {
     fn column(&self, name: &str) -> Option<usize> {
         self.columns.iter().position(|c| c == name)
     }
-    /// Lässt sich eine Höhe angeben?
     pub fn tall(&self) -> bool {
         self.column("y").is_some()
     }
-    /// Alle Zeilen mit x und z, `None` für eine Zahl, die fehlt oder keine ist
     pub fn points(&self, text: &str) -> Vec<Point> {
         let (Some(x), Some(z)) = (self.column("x"), self.column("z")) else { return vec![] };
         let y = self.column("y");
@@ -67,21 +56,16 @@ impl Rows {
         };
         text.lines().enumerate().filter_map(one).collect()
     }
-    /// Eine Zahl einer Zeile
     pub fn number(&self, text: &str, line: usize, column: &str) -> Option<f32> {
         split(text.lines().nth(line)?).0.split_whitespace().nth(self.column(column)?)?.parse().ok()
     }
-    /// Einen Punkt verschieben, `y: None` lässt seine Höhe, wie sie ist
     pub fn put(&self, text: &str, line: usize, to: Vec3, y: bool) -> String {
         self.change(text, line, &self.new(to, y))
     }
-    /// Ein neuer Punkt hinter einer Zeile, mit deren übrigen Zahlen
     pub fn add(&self, text: &str, line: usize, to: Vec3, y: bool) -> String {
         let mut all: Vec<String> = text.split('\n').map(String::from).collect();
-        // Der Kommentar gehört zum alten
         let Some(bare) = all.get(line).map(|l| split(l).0.trim_end().to_string()) else { return text.into() };
         let mut new = self.new(to, y);
-        // Seine Höhe gilt nicht für den neuen
         if let Some(k) = self.column("y").filter(|k| !y && bare.split_whitespace().count() > *k) {
             new.push((k, self.gap.into()));
         }
@@ -104,7 +88,6 @@ impl Rows {
         }
         all.join("\n")
     }
-    /// Wörter einer Zeile ersetzen. Was rechts davon steht, bleibt möglichst in seiner Spalte
     fn line(&self, old: &str, new: &[(usize, String)]) -> String {
         let (body, rest) = split(old);
         let mut words: Vec<(&str, String)> = vec![];
@@ -122,7 +105,6 @@ impl Rows {
         for (k, (space, word)) in words.iter().enumerate() {
             let now = new.iter().find(|n| n.0 == k).map_or(word, |n| &n.1);
             let (was, is) = (word.chars().count() as i32, now.chars().count() as i32);
-            // Rechtsbündig: Ein längeres Wort nimmt sich den Platz davor, eines bleibt zwischen zweien
             let have = space.chars().count() as i32;
             let least = if k == 0 { 0 } else { 1 };
             let want = have - over - (is - was);
@@ -138,12 +120,10 @@ impl Rows {
         out + left + rest
     }
 }
-/// Zahlen und der Kommentar dahinter
 fn split(line: &str) -> (&str, &str) {
     let at = line.find('#').unwrap_or_else(|| line.trim_end_matches('\r').len());
     line.split_at(at)
 }
-/// Zentimeter reichen
 pub fn short(v: f32) -> String {
     let t = format!("{:.2}", v as f64);
     let t = t.trim_end_matches('0').trim_end_matches('.');

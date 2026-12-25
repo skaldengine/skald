@@ -1,8 +1,3 @@
--- Zuschauen: Wer gefallen ist, sieht aus der Aufzeichnung noch einmal, wie es kam, danach den anderen zu. Am Ende einer
--- Partie sehen alle den letzten Treffer. Die Aufzeichnung zeigt die ganze Welt von damals, auf einem geteilten
--- Bildschirm also in jedem Bild: Dort gibt es nur den letzten Treffer, nicht den eigenen Tod.
--- Beim eigenen Tod fehlen alle, von denen er sonst nichts wüsste: Zu sehen sind nur der Schütze und die eigenen Leute.
--- `p.eyes` ist der Stand jedes Spielers hier: { busy, film, label, sub, who, way, last, death }
 local shooter = require("skald/shooter")
 local past = require("skald/shooter/past")
 local net = require("skald/net")
@@ -10,17 +5,14 @@ local aims = require("skald/match/aims")
 local keys = require("skald/shooter/keys")
 local watch = require("skald/match/watch")
 local veil = require("skald/match/veil")
--- `view`: "eyes", "shoulder" oder "off" für alle, sonst entscheidet jeder in den Einstellungen
 local R = { keep = 10, secs = 4.2, wait = 1.3, on = true, final = true, view = nil }
 local g_now
--- Was gerade läuft { d, who }, der letzte Treffer der Partie, und ob er noch gezeigt wird { t, phase, shown }
 local reel, last, ending
 
 local function eyes(p)
     p.eyes = p.eyes or {}
     return p.eyes
 end
--- Einschalten: die letzten Sekunden behalten
 function R.start(g, o)
     o = o or {}
     if reel then R.stop() end
@@ -33,7 +25,6 @@ function R.start(g, o)
 end
 local function close_up(p, on)
     local e, seat = eyes(p), p.s.seat
-    -- Wer mitten im Film aufsteht, hat kein Bild mehr
     if seat then watch.hide(e, seat.cam, on) else e.last = nil end
 end
 local function others(g, p)
@@ -45,8 +36,6 @@ local function others(g, p)
 end
 
 local function view() return R.view or settings:get("display.death_cam") or "eyes" end
--- Wen das Opfer in seiner Wiederholung nicht sehen darf: Gegner, die anderswo waren. Sonst wüsste nachher seine ganze
--- Mannschaft, wo sie stehen
 local function secret(g, d)
     local out, ids = {}, {}
     for _, q in g.players do
@@ -56,10 +45,7 @@ local function secret(g, d)
     end
     return out, ids
 end
--- Ein Treffer noch einmal, mit den Augen dessen, der geschossen hat, oder über seine Schulter. Am Ende langsamer
--- `secs` davon, der Treffer kommt 0,6 Sekunden vor dem Schluss. `o`: { eyes, hide, ids, slow }
 local function film(d, who, secs, label, sub, o)
-    -- Nicht weiter zurück, als hier bekannt war, wo die beiden standen
     secs = math.min(secs, d.t - d.unseen + 0.5)
     if secs < 1.4 then return false end
     local ago = time.now - d.t + secs - 0.6
@@ -108,7 +94,6 @@ local function show_film()
         end
     end
     if over then return stop() end
-    -- Mit seinen Augen, solange bekannt ist, wohin er schaute
     local at, toward, zoom
     if reel.eyes then
         at, toward, zoom = aims.read(d.by, ago)
@@ -130,7 +115,6 @@ local function show_film()
     local way = to - from
     local dir = if vector.magnitude(way) > 0.5 then vector.normalize(way) else dir_of(a.yaw)
     local right = vector.normalize(vector.cross(dir, UP))
-    -- Aus einem Fahrzeug heraus über dessen Dach, sonst über die Schulter
     if d.ride then from += UP * 0.9 end
     local eye = from - dir * (if d.ride then 5 else 1.5) + right * 0.42 + UP * 0.12
     local wall = world:ray(from, eye - from, vector.magnitude(eye - from) + 0.15)
@@ -144,16 +128,12 @@ local function show_film()
     end
 end
 
--- Den anderen zusehen, siehe `skald/match/watch`
 local function follow(g, p, dt)
     local e, seat = eyes(p), p.s.seat
-    -- Eine freie Kamera darf den eigenen Leuten nichts verraten: Wo Gegner verborgen sind, zeigt sie nur, was die
-    -- ohnehin wissen, außer beim Gastgeber, der weiß alles. Allein ist es gleich
     local open = p.team == "" or not net.online or g.cfg.hidden and not net.server
     local ways = if open then watch.ways else watch.close
     local q = watch.step(e, others(g, p), seat.cam, seat.input, dt, ways)
     if e.told ~= q then
-        -- Erst wenn der Server davon weiß, kommt hier an, was der andere sieht
         if g.ask and q then g.ask("watch", q.net) end
         e.told = q
     end
@@ -179,7 +159,6 @@ local function one(g, p, dt)
         return
     end
     local d = e.death
-    -- Wer gleich zurückkommt, sieht es früher, kürzer und weniger verlangsamt, damit der Treffer noch drankommt
     local quick = p.back < 5
     if d and not d.shown and R.on and tape.on and d.by and time.now - d.t > (if quick then 0.8 else R.wait) then
         d.shown = true
@@ -195,7 +174,6 @@ local function one(g, p, dt)
 end
 function R.update(g, dt)
     if tape.on then aims.note(g.players) end
-    -- Das Ende einer Partie unterbricht den eigenen Tod, der Anfang der nächsten den letzten Treffer
     if ending and g.s.phase ~= ending.phase then
         if reel and reel.d == last then stop() end
         ending, last = nil, nil
@@ -206,7 +184,6 @@ function R.update(g, dt)
         for _, p in g.locals do
             if p.s.seat then table.insert(who, p) end
         end
-        -- Er soll fertig sein, bevor es weitergeht
         local secs = math.min(R.secs, g.s.clock - 2)
         if last and tape.on and #who > 0 and secs > 1.8 then
             if reel then stop() end

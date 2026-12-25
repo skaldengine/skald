@@ -1,4 +1,3 @@
-//! Bewuchs ausstreuen: als Feld auf der Karte, oder als feste Dinge, an denen man hängen bleibt.
 use super::{Body, Entity, World};
 use crate::{
     assets::{Assets, Height},
@@ -14,17 +13,13 @@ use std::{
     sync::Arc,
 };
 
-/// Boden für Bewuchs und die Dinge, aus denen er besteht
 pub(super) struct Soil {
-    /// Dinge, und Platz eines Feldes mit dem der Kopie darin
     ids: (Vec<u32>, Vec<(usize, usize)>),
     slope: f32,
     surface: Surface,
 }
 
 impl World {
-    /// `kept` ist der Boden des letzten Bewuchses. Gras, Farn und Steine wachsen meist auf demselben. Zurück kommt das
-    /// Feld, wenn eines daraus wurde
     pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<Option<u64>> {
         let body = (s.collide > 0.0).then(|| {
             Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], ..Default::default() })
@@ -36,7 +31,6 @@ impl World {
         let height: Option<Arc<Height>> = self.height.clone();
         let track = self.garage.as_ref().and_then(|g| g.track.clone());
         let all = s.place(height.as_deref(), soil, track.as_ref().map(|t| &t.road));
-        // Was nichts aufhält, muss kein Ding sein: Als Feld kostet es das Spiel nichts
         let Some(body) = body else {
             return Ok(self.sow(s, &all));
         };
@@ -45,11 +39,9 @@ impl World {
         }
         Ok(None)
     }
-    /// Halbmesser eines Modells um seinen Ursprung
     pub(crate) fn reach_of(&self, model: &str) -> f32 {
         self.models.get(model).map_or(1.0, |m| m.radius + m.center.length())
     }
-    /// So hoch reicht ein Modell
     pub(crate) fn top_of(&self, model: &str) -> f32 {
         self.models.get(model).map_or(1.0, |m| m.max.y)
     }
@@ -65,7 +57,6 @@ impl World {
         self.fields.push(Arc::new(field));
         Some(key)
     }
-    /// Oberfläche der Dinge, auf denen dieser Bewuchs steht
     fn soil(&self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<()> {
         let on = |e: &&Entity| {
             !e.model.is_empty()
@@ -73,7 +64,6 @@ impl World {
                 && s.on.iter().any(|n| *n == e.name || *n == e.model || e.tags.contains(n))
         };
         let things: Vec<_> = self.entities.iter().filter(on).collect();
-        // Auch auf Bewuchs, der selbst nur ein Feld ist, kann etwas wachsen
         let mut grown = vec![];
         for (f, x) in self.fields.iter().enumerate() {
             let on = |q: &Seed| s.on.contains(&x.looks.models[q.kind as usize]);
@@ -102,7 +92,6 @@ impl World {
         e.far = s.far * (0.4 + 0.6 * p.variation);
         (e.wind, e.variation, e.rt) = (s.wind, p.variation, s.rt);
         e.prev = e.xform();
-        // Steht senkrecht, auch wenn das Ding geneigt ist
         e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
         self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))
     }

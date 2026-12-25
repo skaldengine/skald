@@ -1,4 +1,3 @@
-//! Fensterbilder holen. Wer sie vor der Eingabe holt, wartet nicht mehr zwischen Eingabe und Bild.
 use super::Swapchain;
 use anyhow::Result;
 use ash::vk;
@@ -7,7 +6,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Ein geholtes Fensterbild, bis es angezeigt wird
 #[derive(Clone, Copy)]
 pub struct Shot {
     pub image: u32,
@@ -15,9 +13,7 @@ pub struct Shot {
 }
 
 impl Swapchain {
-    /// Schon jetzt auf das nächste Bild warten, damit es [`Self::acquire`] später liegen hat
     pub fn early(&self) -> Result<()> {
-        // Zu zweit gezeigte Bilder holt sich das Zeichnen selbst: Ihr Takt gehört dem anderen Thread
         if self.pacer.is_none() && self.early.lock().is_none() {
             let begin = Instant::now();
             let shot = self.next()?;
@@ -26,7 +22,6 @@ impl Swapchain {
         }
         Ok(())
     }
-    /// Nächstes Fensterbild. `None`: Fenster neu anlegen
     pub fn acquire(&self) -> Result<Option<Shot>> {
         if let Some(s) = self.early.lock().take() {
             return Ok(Some(s));
@@ -38,7 +33,6 @@ impl Swapchain {
     }
     fn next(&self) -> Result<Option<Shot>> {
         let Some(sem) = in_turn(&self.turn, &self.sems) else { return Ok(None) };
-        // Der andere Thread zeigt an, während wir hier warten: nie die Sperre dabei halten
         let patience = if self.pacer.is_some() { 0 } else { u64::MAX };
         loop {
             let r = {

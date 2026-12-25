@@ -1,5 +1,3 @@
-// Welches Aussehen zeichnet welche Funktion? Nur hier wird das entschieden: Ein neues braucht eine Zahl `L_…` in
-// effect_types.slang, eine Funktion, die ein `Look` in eine Farbe verwandelt, und eine Zeile in `seen_as`.
 #pragma once
 #include "effect_look.slang"
 #include "effect_look_magic.slang"
@@ -9,7 +7,6 @@
 #include "own_spark.slang"
 #endif
 
-/// Farbe mit Deckkraft malgenommen, a = 0 leuchtet nur
 float4 seen_as(Look v) {
 #ifdef OWN
     if (v.own != 0) {

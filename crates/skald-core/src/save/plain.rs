@@ -1,12 +1,9 @@
-//! Bytes als Text, denn ein Spielstand ist JSON.
 use anyhow::{Result, bail};
 use skald_work::gather;
 
 const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-/// So viele Bytes schreibt ein Kern am Stück, ein Vielfaches von 3
 const PART: usize = 3 << 15;
 
-/// Je drei Bytes vier Zeichen, ohne Füllzeichen am Ende
 pub(crate) fn text(b: &[u8]) -> String {
     let out = gather(b.len().div_ceil(PART), 1, |some, out: &mut Vec<u8>| {
         for c in b[some.start * PART..b.len().min(some.end * PART)].chunks(3) {

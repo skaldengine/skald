@@ -1,4 +1,3 @@
-//! `sprite = …` an einem Ding: welches Bild und wie es gezeichnet wird.
 use anyhow::{Result, ensure};
 use serde::{
     Deserialize, Deserializer, Serialize,
@@ -10,57 +9,39 @@ use serde::{
 pub enum Blend {
     #[default]
     Normal,
-    /// Licht: kommt zum Hintergrund dazu
     Add,
-    /// Farbiges Glas und Schatten: verdunkelt den Hintergrund
     Multiply,
 }
 
-/// Wohin ein Bild in einer 3D-Szene schaut
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Facing {
-    /// Steht aufrecht und dreht sich zur Kamera
     #[default]
     Upright,
-    /// Liegt immer in der Bildebene
     Camera,
-    /// Bleibt, wie das Ding steht
     Fixed,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SpriteDesc {
-    /// `sprites/<image>.toml`, oder ohne eine solche Datei das Bild `sprites/<image>.png`
     pub image: String,
     pub clip: String,
     pub layer: String,
     pub order: f32,
-    /// Nur in 3D
     pub facing: Facing,
-    /// Spiegeln: links und rechts, oben und unten
     pub flip: bool,
     pub flop: bool,
-    /// Größe in Metern statt der des Bildes. Mit `nine` wächst nur die Mitte
     pub size: Option<[f32; 2]>,
-    /// Das Bild wiederholen, statt es auf `size` zu strecken
     pub repeat: bool,
     pub blend: Blend,
-    /// Wie stark Lampen wirken, 0 = so hell wie gemalt. Ohne Angabe wie die Ebene
     pub lit: Option<f32>,
-    /// Stärke des Leuchtbilds
     pub glow: f32,
-    /// Deckkraft
     pub alpha: f32,
-    /// Rand um das Bild: Farbe und Breite in Punkten
     pub outline: Option<[f32; 4]>,
     pub outline_width: f32,
-    /// So weit biegt der Wind den oberen Rand, in Metern
     pub sway: f32,
-    /// Eigener Shader aus `shaders/<effect>.slang` des Spiels
     pub effect: String,
-    /// Vier Zahlen für ihn, in Slang `p.values`
     pub values: [f32; 4],
 }
 impl Default for SpriteDesc {
@@ -87,7 +68,6 @@ impl Default for SpriteDesc {
         }
     }
 }
-/// Für ein Feld `sprite`: Es genügt der Name, `sprite = "hero"`
 pub fn named<'de, D: Deserializer<'de>>(d: D) -> Result<Option<SpriteDesc>, D::Error> {
     struct Either;
     impl<'de> Visitor<'de> for Either {

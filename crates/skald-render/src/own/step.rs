@@ -1,5 +1,3 @@
-//! `[[compute]]`: Schritte eines Spiels mit eigenem Speicher, den alle seine Shader lesen können. `[[screen]]`: Schritte
-//! über das ganze Bild.
 use super::{Hook, OwnLook, PictureDesc, Shade, Shelf};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -8,48 +6,33 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-/// So viele Zellen hat ein Schritt höchstens, und alle einer Szene zusammen. Ihre Nummern stehen als `f32` in der
-/// Tabelle der Werte, das geht genau bis 2^24
 const MOST: u64 = 1 << 21;
 const TOTAL: u64 = 1 << 22;
 
-/// Nach so vielen Zellen darf ein Skript gleichzeitig fragen
 pub const MOST_ASKED: usize = 256;
 
-/// So oft läuft ein Schritt über das Bild höchstens hintereinander
 const TURNS: u32 = 32;
-/// Millisekunden, mehr braucht kein ganzes Bild
 const LONGEST: f32 = 100.0;
 
-/// Was in einer Zelle stand, nach der jemand gefragt hat
 #[derive(Clone, Debug, PartialEq)]
 pub struct CellAnswer {
-    /// Name des Schritts
     pub step: String,
     pub cell: u32,
     pub value: [f32; 4],
 }
-/// Hier legt der Renderer die neuesten Antworten ab. So muss niemand auf ihn warten, der sie abholt
 pub type CellAnswers = Arc<Mutex<Vec<CellAnswer>>>;
 
-/// Wo der Speicher eines Schritts liegt, nach Namen: jetzt und im letzten Bild
 pub(crate) type Grids = HashMap<String, [[f32; 4]; 2]>;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ComputeDesc {
-    /// So heißt er in den Shadern: `Grid ripples;`
     pub name: String,
     pub shader: String,
-    /// Zellen in x, y und z. Was fehlt, ist 1
     pub size: Vec<u32>,
-    /// Schritte je Sekunde
     pub rate: f32,
-    /// Hinter dem Rand geht es auf der anderen Seite weiter
     pub wrap: bool,
-    /// So viele Teilchen zeichnet er, jedes aus einer Spalte: `speck` in seinem Shader
     pub specks: u32,
-    /// So viele Millisekunden darf er auf der Karte brauchen, sonst gibt es eine Warnung. 0 = egal
     pub limit: f32,
     pub values: Shade,
 }
@@ -99,12 +82,10 @@ impl ComputeDesc {
         );
         Ok(())
     }
-    /// Passt sein Shader zu ihm?
     pub fn fits(&self, shelf: &Shelf) -> Result<()> {
         shelf.fits(Hook::Cell, &self.shader, &self.values)?;
         if self.specks > 0 { shelf.fits(Hook::Speck, &self.shader, &self.values) } else { Ok(()) }
     }
-    /// Alle Schritte einer Szene
     pub fn check_all(all: &[Self]) -> Result<()> {
         for (k, d) in all.iter().enumerate() {
             d.check()?;
@@ -116,22 +97,16 @@ impl ComputeDesc {
     }
 }
 
-/// Wo im Bild ein Schritt läuft
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ScreenAt {
-    /// An der Stelle der Beleuchtung der Engine, mit der Funktion `light`
     Light,
-    /// Auf allem Festen, vor Wasser, Glas und Teilchen: Die liegen dann unverändert darüber
     Solid,
-    /// Vor dem Hochrechnen, im Licht der Szene: Was hell ist, strahlt danach über
     Before,
-    /// Zuletzt, in fertigen Farben und voller Größe
     #[default]
     After,
 }
 impl ScreenAt {
-    /// Welche Funktion dort gefragt ist
     pub fn hook(self) -> Hook {
         if self == Self::Light { Hook::Light } else { Hook::Screen }
     }
@@ -139,17 +114,12 @@ impl ScreenAt {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ScreenDesc {
-    /// So heißt er in Skripten. Ohne Namen: wie sein Shader
     pub name: String,
     pub shader: String,
     pub at: ScreenAt,
-    /// Anteil am Bild, 0 = aus
     pub strength: f32,
-    /// Schreibt mit `draw` in ein eigenes Bild statt auf den Schirm
     pub picture: Option<PictureDesc>,
-    /// So oft hintereinander, jeder Durchgang liest den davor
     pub repeat: u32,
-    /// Wie bei [`ComputeDesc::limit`]. Ein eigenes Bild wird dann kleiner
     pub limit: f32,
     pub values: Shade,
 }
@@ -164,11 +134,9 @@ impl ScreenDesc {
     pub fn key(&self) -> &str {
         if self.name.is_empty() { &self.shader } else { &self.name }
     }
-    /// Welche Funktion er braucht
     pub fn hook(&self) -> Hook {
         if self.picture.is_some() { Hook::Draw } else { self.at.hook() }
     }
-    /// Alle einer Szene
     pub fn check_all(all: &[Self]) -> Result<()> {
         for (k, d) in all.iter().enumerate() {
             let (key, light) = (d.key(), d.at == ScreenAt::Light);
@@ -192,10 +160,8 @@ impl ScreenDesc {
         Ok(())
     }
 }
-/// Einer davon in diesem Bild. In der Liste stehen die mit [`ScreenAt::Light`] vorn
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ScreenView {
-    /// Siehe [`ScreenDesc::key`]
     pub name: String,
     pub look: OwnLook,
     pub strength: f32,

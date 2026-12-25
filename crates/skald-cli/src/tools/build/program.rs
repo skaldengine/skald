@@ -1,4 +1,3 @@
-//! Die Programme ohne Dev-Teile: Sie kommen mit der Engine. Nur wer sie selbst übersetzt, übersetzt auch diese.
 use super::system::System;
 use anyhow::{Context, Result, bail, ensure};
 use memchr::memmem::find;
@@ -11,7 +10,6 @@ use std::{
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SITE: &str = env!("CARGO_PKG_REPOSITORY");
 
-/// Rückgabe: fertige Programmdatei des Spiels. `root`: Ordner der Engine
 pub fn player(root: &Path) -> Result<PathBuf> {
     let own = root.join("player").join(format!("skald-player{EXE_SUFFIX}"));
     if own.is_file() {
@@ -21,7 +19,6 @@ pub fn player(root: &Path) -> Result<PathBuf> {
     println!("Compiling the player from the sources of the engine …");
     compile(root, "skald", &["skald-cli", "--no-default-features"])
 }
-/// Dasselbe für einen Server, auch für ein anderes System als dieses. `given`: Datei, die jemand selbst nennt
 pub fn server(root: &Path, on: System, given: Option<&Path>) -> Result<PathBuf> {
     let own = root.join("player").join(on.server());
     let exe = match given {
@@ -42,7 +39,6 @@ pub fn server(root: &Path, on: System, given: Option<&Path>) -> Result<PathBuf> 
     fits(&b, on).with_context(|| format!("{} cannot be used", exe.display()))?;
     Ok(exe)
 }
-/// Eine Datei von irgendwoher: das richtige Programm, für dieses System, aus dieser Fassung?
 fn fits(exe: &[u8], on: System) -> Result<()> {
     let is = System::of(exe).context("it is not a program for a server")?;
     ensure!(is == on, "it is for {is}, and this server is for {on}. Choose with --server, for example --server linux");
@@ -56,11 +52,8 @@ fn fits(exe: &[u8], on: System) -> Result<()> {
     );
     Ok(())
 }
-/// `what`: Paket und seine Merkmale. Rückgabe: das Programm `name` daraus
 fn compile(root: &Path, name: &str, what: &[&str]) -> Result<PathBuf> {
-    let target = root.join("target/spiel");
-    // Meldungen im Programm nennen Quelldateien. Der Name des Benutzers und seine Ordner gehen Spieler nichts an.
-    // Bei mehreren Treffern gilt der letzte
+    let target = root.join("target/game");
     let home = std::env::home_dir().unwrap_or_default();
     let remap: Vec<_> = [(home.as_path(), "~"), (root, "skald")]
         .iter()

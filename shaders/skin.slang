@@ -1,4 +1,3 @@
-// Skelett-Verformung: Ecken einer Figur mit ihren Knochen bewegen, für dieses und das letzte Bild.
 #include "common.slang"
 #include "math.slang"
 
@@ -6,7 +5,6 @@ struct Skin {
     uint joints;
     uint weights;
 };
-/// Was Haare wehen lässt: Wind in m/s, Zeit jetzt und im letzten Bild, dazwischen `dt` Sekunden
 struct Fur {
     float3 wind;
     float now;
@@ -19,21 +17,18 @@ struct SkinPush {
     float4* bones;
     float4* prev;
     SkinnedVertex* dst;
-    Fur* fur; // 0 = nichts weht
+    Fur* fur;
     Face* face;
     uint count;
     uint first;
 };
 [[vk::push_constant]] SkinPush sk;
 
-/// Je Knochen: Drehung, dualer Teil (Verschiebung), Größe. Anders als gemischte Matrizen verlieren gedrehte Gelenke
-/// damit kein Volumen.
 struct Dq {
     float4 r;
     float4 d;
     float s;
 };
-/// Bis zu vier Knochen nach Gewicht mischen
 Dq mix_bones(float4* b, uint joints, float4 w) {
     Dq o;
     o.r = 0;
@@ -58,8 +53,6 @@ float3 move(Dq q, float3 v) {
     return turn(q.r, v * q.s) + 2 * (q.r.w * q.d.xyz - q.d.w * q.r.xyz + cross(q.r.xyz, q.d.xyz));
 }
 
-/// Haarspitzen folgen Wind und Fahrtwind, Böen laufen als Wellen über das Fell. p: Ort, v: sein Tempo,
-/// a: 1 = Spitze eines 10 cm langen Haars
 float3 blow(float3 wind, float t, float3 p, float3 v, float a) {
     float g = sin(dot(p, float3(7.1, 3.3, 5.7)) - t * 5.3) + .6 * sin(dot(p, float3(-13, 9, 17)) - t * 8.9);
     float3 side = float3(sin(p.z * 31 + t * 7.7), .5 * sin(p.x * 27 + t * 6.1), sin(p.y * 29 + t * 9.3));

@@ -1,9 +1,6 @@
--- Reittiere: Schreck und Vertrauen, Sturz des Reiters, Kampf aus dem Sattel und wen es niedertrampelt.
--- Gehört zu skald/mount.
 local who = require("skald/who")
 local N = {}
 
--- Den Reiter abwerfen. o = { vel (m/s zum Schwung des Tiers dazu), rise (Sekunden bis er aufsteht), limp }
 function N.throw(h, o)
     local r = h.e.rider
     if not r then return false end
@@ -13,14 +10,12 @@ function N.throw(h, o)
     h:tell("throw", { rider = r })
     return true
 end
--- Steigen, wenn es das kann. Solange hört es auf niemanden
 function N.rear(h)
     if h.wild > 0 or h.e.swimming or not h.e.grounded or h.free then return end
     h.wild = h:show("rear") or 0.8
     h.s.speed = 0
     h:tell("rear")
 end
--- Erschrecken. `k`: 1 lässt ein Tier ohne Vertrauen steigen und durchgehen. `from`: Ort, von dem es flieht
 function N.scare(h, k, from)
     if not h.e.alive or h.down then return end
     h.fear = math.min(h.fear + k * (1.2 - h.trust), 2)
@@ -34,12 +29,10 @@ function N.scare(h, k, from)
         if h.e.rider and h.trust < 0.35 then N.throw(h) end
     end
 end
--- Beruhigen: streicheln, füttern, gut zureden
 function N.calm(h, k)
     h.fear, h.bolt = 0, 0
     h.trust = clamp(h.trust + (k or 0.02), 0, 1)
 end
--- Durchgehen: Es rennt, und niemand hat etwas zu sagen
 function N.bolting(h, dt)
     if h.bolt <= 0 then return nil end
     h.bolt -= dt
@@ -55,8 +48,6 @@ function N.crash(h, speed)
     h:show("hurt")
 end
 
--- Aus dem Sattel zuschlagen: `f` ist der Kämpfer des Reiters aus skald/combat, `a` ein Angriff wie dort. Je schneller
--- das Tier, desto härter. Die linke Hand bleibt am Zügel
 function N.strike(h, f, a)
     if not f:ready() or f.e.mounted ~= h.e or f.e.seated < 1 then return false end
     local act = table.clone(a)
@@ -66,7 +57,6 @@ function N.strike(h, f, a)
     h.blow = f
     return true
 end
--- Nach dem Schlag gehören beide Hände wieder den Zügeln
 function N.rest(h)
     local f = h.blow
     if f and (f.free or not f.e.alive) then
@@ -75,7 +65,6 @@ function N.rest(h)
     end
 end
 
--- Wer im Galopp vor die Hufe kommt
 function N.trample(h, dt)
     local o, e = h.o.trample, h.e
     for v, t in h.hit do
@@ -102,7 +91,6 @@ function N.trample(h, dt)
     end
 end
 
--- Kämpfer von skald/combat: Taumelt ein Reiter, fällt er, stürzt sein Tier, stürzt er mit
 function N.listen(of)
     on("stagger", function(ev)
         local h = of(ev.f.e)
@@ -121,7 +109,6 @@ function N.listen(of)
     end)
 end
 
--- Ein Spieler aus skald/player lenkt sich selbst nicht, solange er sitzt
 function N.hold(r, on)
     local p = r and who.of(r)
     if not p then return end

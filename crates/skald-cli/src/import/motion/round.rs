@@ -1,4 +1,3 @@
-//! Runden: Anfang und Ende so wählen, dass die Bewegung nahtlos von vorne beginnt, und den Rest verteilen.
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, Skeleton, Spot};
@@ -11,7 +10,6 @@ pub struct Moving<'a> {
     pub down: &'a [[bool; 2]],
 }
 impl Moving<'_> {
-    /// Abstand zweier Augenblicke: Orte der Knochen und ihr Tempo, dazu das Tempo der Figur
     fn far(&self, a: usize, b: usize) -> f32 {
         let place = |i: usize| {
             let mut v = vec![];
@@ -31,11 +29,9 @@ impl Moving<'_> {
         };
         d / a0.len() as f32 + 0.15 * go(a).distance(go(b))
     }
-    /// Setzt der linke Fuß in diesem Bild auf?
     fn lands(&self, i: usize) -> bool {
         i > 0 && self.down[i][0] && !self.down[i - 1][0]
     }
-    /// Beste Runde, `len`: erlaubte Dauer in Sekunden. Geht die Figur, beginnt sie mit dem linken Fuß
     pub fn find(&self, len: [f32; 2]) -> Result<(usize, usize)> {
         let n = self.poses.len();
         let land: Vec<usize> = (0..n).filter(|i| self.lands(*i)).collect();
@@ -59,14 +55,12 @@ impl Moving<'_> {
         Ok((a, b))
     }
 }
-/// Das letzte Bild soll dem ersten gleichen: Der Unterschied verteilt sich auf die ganze Runde
 pub fn close(p: &mut [BonePose]) {
     let last = p.len() - 1;
     let (first, end) = (p[0].clone(), p[last].clone());
     let root = first.root - end.root;
     let turn: Vec<Quat> = first.rot.iter().zip(&end.rot).map(|(a, b)| (b.inverse() * *a).normalize()).collect();
     for (i, p) in p.iter_mut().enumerate() {
-        // Weich um die Naht herum: davor und danach je die Hälfte
         let u = i as f32 / last as f32;
         let w = u - 0.5;
         p.root += root * w;
@@ -76,7 +70,6 @@ pub fn close(p: &mut [BonePose]) {
             *q = (*q * t).normalize();
         }
     }
-    // Finger springen nicht, sie gleiten im letzten Stück zur ersten Haltung hin
     let n = (last / 5).max(1);
     for i in 0..n {
         p[last - i].hands.blend(&first.hands, [1.0 - i as f32 / n as f32; 2]);

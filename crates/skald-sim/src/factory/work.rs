@@ -1,4 +1,3 @@
-//! Maschinen: ein Rezept nach dem anderen, solange Zutaten, Platz und Strom da sind.
 use super::{Factory, List, Part, Recipe, books::Books, col::*, yard::buffer};
 use crate::{
     desc::PartIs,
@@ -6,10 +5,8 @@ use crate::{
     table::Table,
 };
 
-/// Mehr Läufe schafft keine in einem Schritt
 const RUNS: u32 = 64;
 
-/// Warum ein Lauf nicht beginnen kann: Zustand und fehlende Ware plus eins
 type No = (u32, u32);
 
 impl Factory {
@@ -36,7 +33,6 @@ impl Factory {
             };
             t.f_mut(POWERED)[r] = pace;
             let Some(c) = (t.u(RECIPE)[r] as usize).checked_sub(1).map(|c| &self.list.recipes[c]) else {
-                // Sonne und Wind brauchen kein Rezept
                 let on = p.recipes.is_empty() && self.power.nets.get(net.wrapping_sub(1) as usize).is_some();
                 t.u_mut(STATE)[r] = if on { WORKS } else { IDLE };
                 continue;
@@ -68,7 +64,6 @@ impl Factory {
                 t.u_mut(MADE)[r] = t.u(MADE)[r].wrapping_add(1);
                 if let Err((why, good)) = begin(&self.list, t, r, c, &mut dig, &mut self.books, pace) {
                     done = -1.0;
-                    // Der Lauf selbst hat noch gearbeitet: Was fehlt, zeigt erst der nächste Schritt
                     t.u_mut(MISSING)[r] = if why == WAITS { good } else { 0 };
                     break;
                 }
@@ -80,10 +75,8 @@ impl Factory {
             self.sample(s);
         }
     }
-    /// Alle paar Sekunden: Anteile und Mengen je Minute nachführen
     fn sample(&mut self, s: &mut Stage) {
         let minutes = self.every as f32 * s.tick / 60.0;
-        // Etwa die letzte Minute zählt
         let k = (minutes * 1.5).min(1.0);
         let t = &mut s.tables[MACHINES];
         for r in 0..t.rows() {
@@ -105,10 +98,8 @@ impl Factory {
         self.books.sample(minutes, k);
     }
 }
-/// Was unter einer Maschine im Boden liegt
 struct Dig<'a> {
     cells: &'a mut Table,
-    /// Zellen des Bodens unter ihr
     ground: &'a [u32],
     part: &'a Part,
 }
@@ -129,9 +120,7 @@ impl Dig<'_> {
         }
     }
 }
-/// Zutaten für einen Lauf verbrauchen, wenn alles da ist
 fn begin(l: &List, t: &mut Table, r: usize, c: &Recipe, dig: &mut Dig, books: &mut Books, pace: f32) -> Result<(), No> {
-    // Zwei Läufe dürfen liegen bleiben, bis jemand sie holt
     let most = |g: usize, n: u32| n * if l.flows[g] { 4 } else { 2 };
     if let Some((g, _)) = c.makes.iter().find(|(g, n)| t.u(STOCK + g)[r] + n > most(*g, *n)) {
         let own = c.from.iter().find(|f| f.0 == *g).map_or(0, |f| buffer(f.1));

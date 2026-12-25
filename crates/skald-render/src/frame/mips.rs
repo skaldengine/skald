@@ -1,7 +1,5 @@
-//! Mip-Ketten für Bilder, die sich jedes Mal ändern.
 use skald_gpu::{Cmd, Image, Use, vk};
 
-/// Mip-Kette durch wiederholtes Verkleinern.
 pub fn mips(cmd: &Cmd, img: &Image) {
     use vk::{AccessFlags2 as A, ImageLayout as L, PipelineStageFlags2 as S};
     cmd.using(img, Use::CopyDst);
@@ -26,7 +24,6 @@ pub fn mips(cmd: &Cmd, img: &Image) {
     let put = |b: &[vk::ImageMemoryBarrier2]| unsafe {
         d.cmd_pipeline_barrier2(cmd.raw(), &vk::DependencyInfo::default().image_memory_barriers(b))
     };
-    // Die gelesene Stufe geht mit der nächsten zusammen zurück: ein Befehl je Stufe statt zwei
     let mut back = None;
     for m in 1..img.mips {
         let read = bar(m - 1, L::TRANSFER_DST_OPTIMAL, L::TRANSFER_SRC_OPTIMAL, A::TRANSFER_WRITE, A::TRANSFER_READ);

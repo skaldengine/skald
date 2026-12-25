@@ -1,4 +1,3 @@
-//! Intel XeSS als Verfahren. Bibliothek: libxess.dll, siehe dll.rs. Läuft auf allen Karten, auf Intel mit XMX schneller.
 use super::{
     super::{Ctx, Targets},
     Upscaler, dll,
@@ -22,7 +21,6 @@ fn check(what: &str, code: i32) -> Result<()> {
     ensure!(code >= 0, "XeSS cannot {what}: {}.", text(code));
     Ok(())
 }
-/// Namen aus einer Liste, die der Bibliothek gehört
 unsafe fn names(n: u32, p: *const *const c_char) -> Vec<CString> {
     let all = if p.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(p, n as usize) } };
     all.iter().map(|p| unsafe { CStr::from_ptr(*p) }.to_owned()).collect()
@@ -61,7 +59,6 @@ impl Guest for XessLib {
     }
 }
 
-/// Der Zusammenhang gehört der Bibliothek und wandert einmal vom Ladefaden herüber
 struct Context(Handle);
 unsafe impl Send for Context {}
 
@@ -70,7 +67,6 @@ pub struct Xess {
     lib: &'static XessLib,
     coming: Option<mpsc::Receiver<Result<Context>>>,
     ctx: Option<Context>,
-    /// Ausgabegröße, Stufe und die Renderauflösungen, mit denen sie umgehen kann
     set: Option<([u32; 2], i32, [[u32; 2]; 2])>,
 }
 impl Xess {
@@ -78,7 +74,6 @@ impl Xess {
         let lib = dll::kept()?.xess.as_ref().ok().filter(|l| l.refused.is_none())?;
         Some(Self { gpu: gpu.clone(), lib, coming: None, ctx: None, set: None })
     }
-    /// Zusammenhang und Pipelines entstehen neben dem Spiel. Bis dahin arbeitet ein anderes Verfahren
     fn begin(&mut self) -> Result<bool> {
         if self.ctx.is_some() {
             return Ok(true);
@@ -107,7 +102,6 @@ impl Xess {
         }
         Ok(true)
     }
-    /// Die schärfste Stufe, die diese Renderauflösung annimmt. Wechselt nur, wenn die jetzige nicht mehr passt
     fn fit(&mut self, res: [u32; 2], out: [u32; 2]) -> Result<Handle> {
         let h = self.ctx.as_ref().map(|c| c.0).unwrap_or_default();
         let inside = |[lo, hi]: [[u32; 2]; 2]| (0..2).all(|i| (lo[i]..=hi[i] + 8).contains(&res[i]));
@@ -119,7 +113,6 @@ impl Xess {
             if unsafe { (self.lib.api.range)(h, &out, q, &mut best, &mut lo, &mut hi) } < 0 || !inside([lo, hi]) {
                 continue;
             }
-            // Kein Bild darf mehr mit dem alten Speicher rechnen
             self.gpu.wait_submitted()?;
             let p = InitParams { out, quality: q, flags: FLAGS, nodes: [1, 1], ..Default::default() };
             check("change its size", unsafe { (self.lib.api.init)(h, &p) })?;
@@ -161,7 +154,6 @@ impl Upscaler for Xess {
 }
 impl Drop for Xess {
     fn drop(&mut self) {
-        // Der Ladefaden darf sein Ergebnis noch abliefern
         let late = self.coming.take().and_then(|r| r.recv().ok()).and_then(|r| r.ok());
         for c in self.ctx.take().into_iter().chain(late) {
             self.gpu.wait_idle();

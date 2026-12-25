@@ -1,7 +1,3 @@
-"""Die Arena: ein verlassenes Ausbesserungswerk für Loks. Gespiegelt an x = 0, damit keine Seite einen Vorteil hat.
-Schreibt pvp_halle.skraw und die unsichtbare Hülle pvp_halle_<art>.skraw. Maße in Metern, siehe PLAN unten.
-python art/lab/pvp/halle.py [--blick]"""
-
 import sys
 
 import numpy as np
@@ -18,7 +14,6 @@ def boden(b):
     def farbe(P, a, c):
         k = np.zeros((len(P), 4), F)
         k[:, 0] = 1
-        # Rot bleibt Verdeckung, Alpha: wo Wasser steht. Unter den Löchern im Dach und längs der Schienen
         w = noise(P.astype(F), 0.30, 3, seed=21) + 0.35 * np.exp(-(((P[:, 2] - 1.2) / 2.2) ** 2)) - 0.12
         k[:, 3] = np.clip(w * 2.2 + 0.1, 0, 1)
         k[:, 2] = 0.45 + 0.3 * noise(P.astype(F), 1.1, 3, seed=22)
@@ -29,7 +24,6 @@ def boden(b):
              [(gx0 + X, ZA - gz1, gx1 + X, ZA - gz0)], farbe, tief)  # fmt: skip
     for lo, hi in (((-X, ZR), (X, gz0)), ((-X, gz1), (X, ZA)), ((-X, gz0), (gx0, gz1)), ((gx1, gz0), (X, gz1))):
         b.fest("stein", (lo[0], -1.6, lo[1]), (hi[0], 0, hi[1]))
-    # Grube: Wände, Boden, Stufen
     b.gitter("pvp_beton", (gx0, -t, gz0), (gx1 - gx0, 0, 0), (0, t, 0), (0, 0, 1), 0.3)
     b.gitter("pvp_beton", (gx1, -t, gz1), (gx0 - gx1, 0, 0), (0, t, 0), (0, 0, -1), 0.3)
     b.beides("pvp_beton", "stein", (gx0, -t - 0.4, gz0 - 0.3), (gx1, -t, gz1 + 0.3), 0.01)
@@ -41,26 +35,22 @@ def boden(b):
         b.gitter(
             "pvp_beton", (m * gx1, -t, gz0 if m < 0 else gz1), (0, 0, (gz1 - gz0) * -m), (0, t, 0), (-m, 0, 0), 0.3
         )
-    # Schienen neben der Grube und bis zu den Toren, Winkel an der Kante
     for z in (gz0 - 0.10, gz1 + 0.10):
         b.kasten("pvp_schiene", (-X, -0.05, z - 0.036), (X, 0.022, z + 0.036), 0.008)
         for s in (-1, 1):
             b.kasten("pvp_spalt", (-X, -0.03, z + s * 0.055 - 0.016), (X, 0.004, z + s * 0.055 + 0.016), 0.002)
     for z in (gz0, gz1):
         b.kasten("pvp_gelb", (gx0, -0.09, z - 0.028), (gx1, 0.007, z + 0.008), 0.003)
-    # zweites Gleis unter der Galerieseite
     for z in (-8.9, -7.46):
         b.kasten("pvp_schiene", (-X, -0.05, z - 0.036), (X, 0.020, z + 0.036), 0.008)
 
 
 def waende(b):
-    # Rückwand mit hohen Fenstern
     auf = [(x + 1.15 + X, 5.0, x + 4.35 + X, 8.3) for x in ACHSEN[:-1]] + [(1.2, 5.0, 4.4, 8.3), (39.6, 5.0, 42.8, 8.3)]
     b.gitter("pvp_ziegel", (-X, 0, ZR), (2 * X, 0, 0), (0, TRAUFE, 0), (0, 0, 1), 0.22, auf, putzmaske(2.6, 3))
     for i, a in enumerate(auf):
         fenster(b, (a[0] - X, a[1], ZR - 0.1), (1, 0, 0), (0, 0, 1), 3.2, 3.3, 8, 7, 0.70, 30 + i)
     b.fest("ziegel", (-X, -1, ZR - 0.5), (X, 12, ZR))
-    # Obergaden über dem Seitenschiff: hier kommt die Sonne herein
     auf = [(X - x - 4.35, 0.5, X - x - 1.15, 3.8) for x in ACHSEN[:-1]] + [(1.2, 0.5, 4.4, 3.8), (39.6, 0.5, 42.8, 3.8)]
     b.gitter("pvp_ziegel", (X, 4.7, ZS), (-2 * X, 0, 0), (0, TRAUFE - 4.7, 0), (0, 0, -1), 0.3, auf, putzmaske(-3, 5))
     b.gitter("pvp_ziegel", (-X, 4.7, ZS + 0.4), (2 * X, 0, 0), (0, TRAUFE - 4.7, 0), (0, 0, 1), 1.0,
@@ -71,13 +61,11 @@ def waende(b):
             b.kasten("pvp_ziegel", (X - s - 0.01, 5.2, ZS), (X - s + 0.01, 8.5, ZS + 0.4), 0.002)
     b.kasten("pvp_stahl", (-X, 4.35, ZS - 0.12), (X, 4.75, ZS + 0.42), 0.01)
     b.fest("ziegel", (-X, 4.35, ZS), (X, 12, ZS + 0.4))
-    # Außenwand des Seitenschiffs mit niedrigen Fenstern
     auf = [(X - x - 4.1, 1.5, X - x - 1.4, 3.0) for x in ACHSEN[:-1]]
     b.gitter("pvp_ziegel", (X, 0, ZA), (-2 * X, 0, 0), (0, 3.9, 0), (0, 0, -1), 0.22, auf, putzmaske(1.5, 9))
     for i, a in enumerate(auf):
         fenster(b, (X - a[0], 1.5, ZA + 0.1), (-1, 0, 0), (0, 0, -1), 2.7, 1.5, 6, 3, 0.80, 70 + i)
     b.fest("ziegel", (-X, -1, ZA), (X, 5, ZA + 0.5))
-    # Stirnwände mit Rolltor und einem Fensterband darüber
     for m in (-1, 1):
         u = (0, 0, (ZA - ZR) * m)
         o = (m * X, 0, ZR if m > 0 else ZA)
@@ -88,7 +76,6 @@ def waende(b):
             p = np.array(o, float) + np.array([m * 0.1, 5.6, m * a[0]])
             fenster(b, p, (0, 0, m), (-m, 0, 0), 3.2, 2.7, 8, 6, 0.75, 90 + i + 10 * m)
         b.fest("ziegel", (m * X, -1, ZR), (m * (X + 0.5), 12.5, ZA))
-        # Tor: waagerechte Lamellen
         for i in range(38):
             y = i * 0.115
             b.kasten(
@@ -101,7 +88,6 @@ def waende(b):
         for z in (-0.32, 5.0):
             b.kasten("pvp_stahl", (m * (X - 0.2), 0, z), (m * X, 4.6, z + 0.12), 0.006)
         b.kasten("pvp_stahl", (m * (X - 0.55), 4.35, -0.4), (m * X, 5.0, 5.2), 0.02)
-        # Trennwand vor dem Startraum
         tuer = [(1.1, 0, 3.1, 2.6), (11.7, 0, 14.7, 2.8), (22.4, 0, 24.9, 2.6)]
         glas = [(4.2, 3.0, 7.4, 4.6), (8.0, 3.0, 11.2, 4.6), (15.2, 3.0, 18.4, 4.6)]
         for s in (0, 1):
@@ -144,7 +130,6 @@ def waende(b):
 
 def tragwerk(b):
     for i, x in enumerate(ACHSEN):
-        # Stützen: hinten vor der Wand, vorn frei auf einem Sockel
         for z in (ZR + 0.22, ZS + 0.15):
             b.traeger("pvp_stahl", (x, 0, z), (x, TRAUFE, z), 0.26, 0.34, 0.02, (0, 0, 1))
             for y in np.arange(0.6, TRAUFE, 0.55):
@@ -155,7 +140,6 @@ def tragwerk(b):
             b.kasten("pvp_gelb", (x - 0.343, y - 0.06, z - 0.343), (x + 0.343, y + 0.06, z + 0.343), 0.025)
         b.fest("metall", (x - 0.13, 0, z - 0.17), (x + 0.13, 4.4, z + 0.17))
         b.fest("metall", (x - 0.13, 0, ZR), (x + 0.13, TRAUFE, ZR + 0.4))
-        # Binder: Obergurt, Untergurt, Pfosten, Streben
         zm = (ZR + ZS) / 2
         links, rechts, spitze = (
             np.array([x, TRAUFE, ZR]),
@@ -178,7 +162,6 @@ def tragwerk(b):
                 b.kasten("pvp_stahl", u - [0.07, 0.10, 0.12], u + [0.07, 0.12, 0.12], 0.003)
             b.balken("pvp_stahl", a + (fuss - a) * (n - 1) / n, c, 0.05, 0.05, 0.003)
         b.balken("pvp_stahl", (x, TRAUFE, zm), spitze, 0.07, 0.07, 0.003)
-        # Kranbahn
         for z in (ZR + 0.75, ZS - 0.55):
             b.kasten(
                 "pvp_stahl",
@@ -186,7 +169,6 @@ def tragwerk(b):
                 (x + 0.12, 7.25, max(z, z + np.sign(z) * 0.5)),
                 0.005,
             )
-        # Sparren des Seitenschiffs
         b.traeger("pvp_stahl", (x, 4.45, ZS + 0.3), (x, 3.75, ZA), 0.12, 0.22, 0.012)
     for z in (ZR + 0.75, ZS - 0.55):
         b.traeger("pvp_stahl", (-X, 7.45, z), (X, 7.45, z), 0.22, 0.40, 0.02)
@@ -216,7 +198,6 @@ def dach(b):
                 b.blech("pvp_licht" if licht else "pvp_dach", q, (0.93, kipp, 0), v / reihen * 1.05, n, 0.13, 0.03, 2,
                         0.2 + 0.6 * rng.random(), 0.02, i * 7 + j)  # fmt: skip
     b.kasten("pvp_dach", (-X - 0.3, FIRST - 0.02, zm - 0.3), (X + 0.3, FIRST + 0.05, zm + 0.3), 0.02)
-    # Seitenschiff
     o = np.array([-X, 3.95, ZA + 0.3])
     v = np.array([0, 4.72, ZS + 0.4]) - np.array([0, 3.95, ZA + 0.3])
     n = np.array([0, abs(v[2]), v[1]]) / np.linalg.norm(v)

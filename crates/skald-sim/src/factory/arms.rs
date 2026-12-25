@@ -1,4 +1,3 @@
-//! Greifer: nehmen hinten ein Stück und legen es vorn ab. Einer nimmt nur, was vorn gebraucht wird.
 use super::{
     Factory, Yard,
     belts::{give, on, take},
@@ -6,14 +5,11 @@ use super::{
 };
 use crate::rule::Stage;
 
-/// Was ein Greifer erreicht: Tabelle und Zeile, Tabelle 0 = nichts
 pub type End = (usize, usize);
 
-/// Von welchem Platz eines Bandes er zuerst nimmt, und auf welchen er zuerst legt
 const FROM_SLOT: [u32; 4] = [2, 1, 3, 0];
 const TO_SLOT: [u32; 4] = [1, 2, 0, 3];
 
-/// Bänder, solange Greifer daran arbeiten
 struct Belt {
     load: Vec<u32>,
     moved: Vec<u32>,
@@ -40,7 +36,6 @@ impl Belt {
     }
 }
 impl Factory {
-    /// Was hinten und vorn an jedem Greifer steht
     pub(super) fn reach_out(&mut self, s: &Stage) {
         let t = &s.tables[ARMS];
         self.hands = vec![[(0, 0); 2]; t.rows()];
@@ -69,7 +64,6 @@ impl Factory {
             let mut state = t.u(STATE)[r];
             let p = &self.list.parts[t.u(KIND)[r] as usize];
             let part = if p.desc.power > 0.0 { self.power.share(self.power.arms[r]) } else { 1.0 };
-            // Mit halbem Strom halb so schnell
             let long = |part: f32| (p.period as f32 / part.max(0.05)).ceil() as u32;
             if state == CARRIES || state == HOLDS {
                 let hand = t.u(HAND)[r];

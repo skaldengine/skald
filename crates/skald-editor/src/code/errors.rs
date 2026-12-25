@@ -1,5 +1,3 @@
-//! Was an dem offenen Skript nicht stimmt: Schreibfehler, sobald man kurz innehält, und was das Spiel seit der letzten
-//! Änderung darüber gemeldet hat.
 use super::place;
 use crate::{editor::Cx, log::Level};
 use egui::Ui;
@@ -7,18 +5,14 @@ use skald_core::script;
 use std::time::{Duration, Instant, SystemTime};
 
 const REST: Duration = Duration::from_millis(250);
-/// So viele der letzten Zeilen der Konsole zählen
 const BACK: usize = 400;
 
 #[derive(Default)]
 pub struct Errors {
-    /// Zeile und Meldung, höchstens eine je Zeile, nach Zeilen sortiert
     pub all: Vec<(u32, String)>,
-    /// Zuletzt gesehen: Datei und Text, und seit wann
     seen: (String, String),
     rest: Option<Instant>,
     wrong: Option<(u32, String)>,
-    /// Stand von Konsole und Text, zu dem `all` gehört
     of: Option<(u64, u64)>,
     turn: u64,
 }
@@ -50,7 +44,6 @@ impl Errors {
         self.all = self.wrong.clone().into_iter().collect();
         let lines = cx.ed.log.lines.iter().rev().take(BACK);
         for l in lines.filter(|l| l.level == Level::Error && l.at > since) {
-            // Die erste Zeile nennt die Stelle, darunter steht, wer sie rief
             let Some((f, n, t)) = place::split(l.text.lines().next().unwrap_or_default()) else { continue };
             if f.ends_with(file) && !self.all.iter().any(|a| a.0 == n) {
                 self.all.push((n, t.to_string()));

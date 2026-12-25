@@ -1,4 +1,3 @@
-//! Welche Punkte die Dinge einer Szene haben.
 use super::{Dot, MOST, Means, beside};
 use crate::{inside::View, pose};
 use glam::{Affine3A, Quat, Vec3};
@@ -6,7 +5,6 @@ use skald_drive::track::Road;
 use skald_edit::{Item, Kind, Project, ThingKind, Value};
 use std::sync::Arc;
 
-/// Wo etwas ohne eigenen Ort steht: ein Gelenk an seinem Drehpunkt, ein Wagen an seinem Kasten
 pub fn middle(w: &View, p: &Project, i: Item, kind: ThingKind) -> Option<Vec3> {
     let word = |k: &str| p.get(i, k).and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
     let point = |k: &str| p.value(i, k).as_ref().and_then(pose::vec3).unwrap_or_default();
@@ -25,13 +23,11 @@ pub fn middle(w: &View, p: &Project, i: Item, kind: ThingKind) -> Option<Vec3> {
         _ => None,
     }
 }
-/// Drei Zahlen, auch wenn dahinter noch eine Breite steht
 fn read(v: &Value) -> Option<Vec3> {
     let n = |i: usize| v[i].as_f64().map(|v| v as f32);
     Some(Vec3::new(n(0)?, n(1)?, n(2)?))
 }
 
-/// Alle Punkte dieses Dings. `road`: die Strecke der Szene, wenn eine ihrer Tabellen gewählt ist
 pub fn of(w: &View, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot> {
     let Some(info) = p.info(i.thing) else { return vec![] };
     if crate::beside::is(&info) {
@@ -92,7 +88,6 @@ pub fn of(w: &View, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot> 
         Kind::Thing(ThingKind::Light | ThingKind::Decal)
             if info.key == "decal" || shines_one_way(&word("kind")) && !w.is_flat() =>
         {
-            // Der Punkt sitzt an der Spitze der Richtung, gemessen ab dem Ding
             let from = p.value(i, "pos").as_ref().and_then(pose::vec3).map(Affine3A::from_translation);
             let name = if info.key == "decal" { "Thrown towards" } else { "Shines towards" };
             put("dir".into(), name.into(), from, p.value(i, "dir").as_ref().and_then(pose::vec3), false, false);
@@ -107,11 +102,9 @@ pub fn of(w: &View, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot> 
     out
 }
 
-/// Lampen, die nicht in alle Richtungen leuchten
 fn shines_one_way(kind: &str) -> bool {
     matches!(kind, "spot" | "rect" | "disc" | "tube")
 }
-/// Achse eines Gelenks und seine zwei Richtungen quer dazu
 pub fn across(axis: Vec3) -> (Vec3, Vec3) {
     let q = Quat::from_rotation_arc(Vec3::Y, axis.normalize_or(Vec3::Y));
     (q * Vec3::X, q * Vec3::Z)

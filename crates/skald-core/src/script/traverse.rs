@@ -1,4 +1,3 @@
-//! Klettern, springen, schwimmen für Figuren: einschalten, steuern, nachfragen. `skald/traverse` macht daraus eine Steuerung.
 use super::{
     R,
     access::{V3, attempt, table_or, with},
@@ -16,7 +15,6 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct OptsU {
-    /// "marked", "soil" oder "none"
     climb: String,
     auto: bool,
     swim: bool,
@@ -53,19 +51,16 @@ struct AskU {
     sink: bool,
 }
 
-/// Ein Stick geht von −1 bis 1. Was keine Zahl ist, kommt nirgends an
 fn stick(v: f32) -> f32 {
     if v.is_nan() { 0.0 } else { v.clamp(-1.0, 1.0) }
 }
 
-/// Die Fortbewegung einer Figur, die sie eingeschaltet hat
 fn travel<T>(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Travel) -> T) -> R<T> {
     attempt(lua, |w| match w.get_mut(t.0).and_then(|e| e.char.as_mut()).and_then(|c| c.travel.as_mut()) {
         Some(t) => Ok(f(t)),
         None => bad("this character has no traversal yet. Call hero:traverse() once first"),
     })
 }
-/// Den nächsten Zustand von außen setzen, wenn es ihn hier gibt
 fn enter(lua: &Lua, t: &Ent, f: impl FnOnce(&Me, &Ctx) -> Option<Go>) -> R<bool> {
     with(lua, |w: &mut World| {
         let Some(me) = w.get(t.0).filter(|e| e.char.is_some()).map(Me::read) else { return false };
@@ -114,7 +109,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         travel(lua, t, |_| ())?;
         with(lua, |w| w.get_mut(t.0).and_then(|e| e.char.as_mut()).map_or((), |c| c.unhand(true)))
     });
-    // Haken an ein Seil werfen, dessen Anfang in Reichweite ist
     m.add_method("grapple", |lua, t, rope: Ent| enter(lua, t, |me, cx| Go::grapple(me, rope.0, cx)));
     m.add_method("moving", |lua, t, ()| {
         with(lua, |w| {
@@ -122,9 +116,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             c.and_then(|c| Some(c.travel.as_ref()?.doing(c.marks.far))).unwrap_or("off")
         })
     });
-    // So oft sprang sie bisher ab oder zum nächsten Halt
     m.add_method("leaps", |lua, t, ()| travel(lua, t, |t| t.leaps));
-    // Nachmessen: steckt etwas im Fels, rutscht ein Griff?
     m.add_method("grips", |lua, t, ()| {
         let r = with(lua, |w| {
             let c = w.get_mut(t.0).and_then(|e| e.char.as_mut())?;
@@ -151,10 +143,8 @@ impl Default for LedgeOpts {
         Self { low: 0.3, high: 3.2, reach: 1.2 }
     }
 }
-/// `world:ledge(from, dir, { low, high, reach })`: die nächste Kante vor einer Stelle am Boden
 pub(super) fn ledge(lua: &Lua, (from, dir, o): (V3, V3, Option<Table>)) -> R<Option<Table>> {
     let o: LedgeOpts = table_or(lua, o)?;
-    // Unendlich weit tastet niemand
     let (low, high, reach) = (o.low.clamp(0.0, 50.0), o.high.clamp(0.0, 50.0), o.reach.clamp(0.0, 50.0));
     let found = with(lua, |w| {
         let me = w.entities.of(CHAR).find(|e| e.char.as_ref().is_some_and(|c| c.travel.is_some())).map(Me::read)?;

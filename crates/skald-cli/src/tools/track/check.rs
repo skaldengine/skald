@@ -1,4 +1,3 @@
-//! `skald track check`: was an einer Strecke nicht stimmt, wo es ist und was hilft.
 use crate::tools::car::usual;
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -16,10 +15,8 @@ use skald_drive::{
     },
 };
 
-/// Befunde. Benachbarte derselben Art zählen als einer
 struct Found<'a> {
     r: &'a Road,
-    /// Punkte der Datei, auf einem Land gibt es keine
     knots: Vec<[f32; 2]>,
     all: Vec<Value>,
 }
@@ -72,7 +69,6 @@ pub fn check(a: &Assets, name: &str, car: Option<&str>) -> Result<Value> {
     }
     Ok(v)
 }
-/// Enge, Knicke, Steigung und Kuppen der Mittellinie
 fn line(f: &mut Found) {
     let r = f.r;
     let n = r.list.len();
@@ -94,13 +90,11 @@ fn line(f: &mut Found) {
             let fix = "raise the points beside it or leave it as a jump";
             f.say("crest that throws cars into the air", s, fix.into());
         }
-        // Enge Kurven fährt man langsam: Dort darf sich die Krümmung schneller ändern
         if (next.k - c.k).abs() / r.step > 0.012f32.max(0.2 * c.k.abs().max(next.k.abs())) {
             f.say("kink", s, "the corner begins at once: give it one more point before it".into());
         }
     }
 }
-/// Zwei Teile der Straße auf gleicher Höhe, die sich kreuzen oder berühren: Runden und Fahrer kommen dort durcheinander
 fn itself(f: &mut Found) {
     let r = f.r;
     let each = r.list.len().div_ceil(3000);
@@ -122,7 +116,6 @@ fn itself(f: &mut Found) {
         }
     }
 }
-/// Passt das Feld vor die Linie, und stehen die Autos nicht ineinander?
 fn grid(f: &mut Found, d: &CarDesc, car: &str) {
     let r = f.r;
     let g = &r.desc.grid;
@@ -147,7 +140,6 @@ fn grid(f: &mut Found, d: &CarDesc, car: &str) {
         f.say("the cars stand in each other on the grid", r.start, fix);
     }
 }
-/// Was neben der Straße steht: verkehrte Meter, und Wände auf einem anderen Teil der Straße
 fn pieces(f: &mut Found) {
     let r = f.r;
     let d = &r.desc;
@@ -174,7 +166,6 @@ fn pieces(f: &mut Found) {
         }
     }
 }
-/// Die Gasse braucht festen Boden und freien Weg
 fn pit(f: &mut Found) {
     let r = f.r;
     let (Some(d), Some(p)) = (&r.desc.pit, r.pit()) else { return };
@@ -204,11 +195,9 @@ fn pit(f: &mut Found) {
         }
     }
 }
-/// Gelände, das durch die Straße sieht
 fn ground(f: &mut Found, a: &Assets, t: &Track, name: &str) -> Result<()> {
     let r = &t.road;
     let map = r.desc.height.as_deref().map(|h| a.height_map(h)).transpose()?.or(a.height.clone());
-    // Auf einem Land liegt die Straße nicht über dem Boden, sie ist der Boden
     let Some(h) = map.filter(|_| !r.desc.on_land()) else { return Ok(()) };
     for i in 0..r.list.len() {
         let (c, s) = (&r.list[i], i as f32 * r.step);

@@ -1,4 +1,3 @@
-//! Schlaffe Figuren: aus dem Skelett werden Körper mit Gelenken, und ihre Lage wird wieder zur Haltung.
 mod catch;
 mod desc;
 mod find;
@@ -16,7 +15,6 @@ use super::{
 use glam::{Mat4, Quat, Vec3};
 use std::sync::{Arc, OnceLock};
 
-/// Eingebautes Aufstehen: vom Rücken und vom Bauch
 pub fn get_up(back: bool) -> Arc<Clip> {
     const FILE: &str = include_str!("getup.toml");
     static SET: OnceLock<ClipSet> = OnceLock::new();
@@ -25,25 +23,20 @@ pub fn get_up(back: bool) -> Arc<Clip> {
 }
 
 impl Animator {
-    /// Haltung für `moving` merken, wenn in diesem Bild keine Animation gerechnet wurde
     pub fn remember(&mut self) {
         self.past.clone_from(&self.global);
     }
-    /// Geschwindigkeit und Drehung eines Knochens seit dem letzten Bild
     pub fn moving(&self, bone: usize, dt: f32) -> (Vec3, Vec3) {
         let (Some((q0, p0)), (q1, p1)) = (self.past.get(bone).copied(), self.global[bone]) else {
             return Default::default();
         };
         let v = (p1 - p0) / dt;
-        // Nach einem Ortswechsel sagt der Unterschied nichts
         if v.length() > 40.0 {
             return Default::default();
         }
         let q = q1 * q0.inverse();
         (v, (if q.w < 0.0 { -q } else { q }).to_scaled_axis() / dt)
     }
-    /// Haltung übernehmen, die nicht aus einer Animation kommt. `parts`: Knochen mit neuer Lage, Eltern zuerst.
-    /// Alle anderen Knochen behalten ihre Lage zum Elternteil aus `base`. Danach fallen Stoff und Haut.
     pub fn wear(
         &mut self,
         parts: &[(usize, Quat, Vec3)],
@@ -81,7 +74,6 @@ impl Animator {
         self.swing(&f);
         self.write_skin(i.scale);
     }
-    /// Hüfte in der Haltung dieser Animation zur Zeit 0, in den Achsen der Figur, Meter bei Größe 1
     pub fn hips_at_start(&self, c: &Clip) -> Vec3 {
         let p = c.sample(0.0).0.hips * self.rig.unit();
         Vec3::new(p.x, 0.0, p.z)

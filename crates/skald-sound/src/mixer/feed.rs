@@ -1,4 +1,3 @@
-//! Woher ein Klang seine Töne hat: Speicher, gepackte Datei, gerechnet oder von einem Menschen am anderen Ende.
 use crate::{
     BLOCK,
     clip::{Pcm, Stream},
@@ -21,7 +20,6 @@ impl Feed {
             _ => true,
         }
     }
-    /// Zwei Kanäle, die sich unterscheiden?
     pub fn stereo(&self) -> bool {
         match self {
             Self::Pcm { clip, .. } => clip.channels == 2,
@@ -29,7 +27,6 @@ impl Feed {
             Self::Synth(_) | Self::Live(_) => false,
         }
     }
-    /// Füllt `out` ganz, notfalls mit Stille. `false`: Der Klang ist zu Ende
     pub fn pull(&mut self, out: &mut [[f32; 2]], missed: &mut u32) -> bool {
         match self {
             Self::Pcm { clip, at, looped } => {
@@ -59,10 +56,8 @@ impl Feed {
         }
     }
 }
-/// Schnellste Wiedergabe
 pub const FASTEST: f32 = 4.0;
 
-/// Spielt eine Quelle schneller oder langsamer ab
 #[derive(Default)]
 pub struct Vary {
     hist: [[f32; 2]; 4],
@@ -70,7 +65,6 @@ pub struct Vary {
     used: bool,
 }
 impl Vary {
-    /// Das Tempo wandert im Block von `a` nach `b`
     pub fn pull(&mut self, f: &mut Feed, out: &mut [[f32; 2]], a: f32, b: f32, missed: &mut u32) -> bool {
         let n = out.len();
         if !self.used && (a - 1.0).abs() < 1e-5 && (b - 1.0).abs() < 1e-5 {
@@ -83,7 +77,6 @@ impl Vary {
         self.used = true;
         let (a, b) = (a.clamp(0.05, FASTEST), b.clamp(0.05, FASTEST));
         let step = |i: usize| a + (b - a) * (i + 1) as f32 / n as f32;
-        // Erst zählen, wie viel gebraucht wird, dann genau das holen
         let mut t = self.t;
         let need: usize = (0..n)
             .map(|i| {

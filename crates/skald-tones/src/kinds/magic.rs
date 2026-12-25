@@ -1,16 +1,12 @@
-//! Zauber: Glitzern, Aufladen, Schilde, Sprünge durch den Raum.
 use crate::{
     buf::{Buf, bump, hit, hold},
     kit::Kit,
 };
 use skald_sound::dsp::Shape;
 
-/// Eigentöne einer Glocke
 const BELL: &[f32] = &[1.0, 2.0, 2.99, 4.2, 5.4, 6.8];
-/// Fünf Töne, die immer zusammenpassen
 const FIVE: [f32; 5] = [1.0, 1.122, 1.26, 1.498, 1.682];
 
-/// Viele kleine Glocken zwischen `from` und `from + secs`
 fn glitter(k: &mut Kit, n: usize, secs: f32, base: f32, when: impl Fn(f32) -> f32) -> Buf {
     let mut o = k.still(secs);
     for _ in 0..n {
@@ -22,7 +18,6 @@ fn glitter(k: &mut Kit, n: usize, secs: f32, base: f32, when: impl Fn(f32) -> f3
     }
     o
 }
-/// Klangfläche aus reinen Tönen, `step(t)` verschiebt alle zugleich
 fn choir(k: &mut Kit, secs: f32, base: f32, parts: &[f32], step: impl Fn(f32) -> f32) -> Buf {
     let mut o = k.still(secs);
     for p in parts {
@@ -80,7 +75,6 @@ pub fn shield(k: &mut Kit) -> Buf {
 }
 pub fn teleport(k: &mut Kit) -> Buf {
     let mut o = k.still(1.2);
-    // Erst saugt es an, dann ist man weg, dann schließt sich die Luft
     let suck = k.noise(0.5).sweep(Shape::Bandpass, 2.0, |t| 300.0 + 6000.0 * (t / 0.45).powi(3));
     o.lay(0.0, 0.8, suck.env(|t| (t / 0.45).min(1.0).powi(2) * hold(t, 0.01, 0.03, 0.47)));
     let hz = k.near(180.0, 0.05);
@@ -113,7 +107,6 @@ pub fn lightning(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.7, k.thump(90.0, 0.05));
     o
 }
-/// Etwas lädt sich auf
 pub fn charge(k: &mut Kit) -> Buf {
     let d = 1.4;
     let mut o = k.still(d);

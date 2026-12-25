@@ -1,26 +1,19 @@
-//! Klänge, deren Datei noch lädt oder nie laden wird.
 use super::{
     Audio,
     item::{Clip, Item, Owner},
 };
 use skald_sound::synth;
 
-/// Lädt die Datei so lange, beginnt der Klang trotzdem von vorn. Danach käme er zu spät, und seine Zeit läuft (s)
 const PATIENT: f32 = 0.5;
-/// Sprache darf später beginnen, denn niemand sonst sagt, was darin steht (s)
 const SPEECH: f32 = 10.0;
-/// Ist die Länge dann immer noch nicht bekannt, wartet niemand mehr auf ihn (s)
 const LOST: f32 = 10.0;
-/// So lange darf ein Schlag auf einen freien Platz warten (s)
 const STRUCK: f32 = 1.0;
-/// So lange nach einem Abbruch beginnt ein Dauerklang wieder (s)
 const AGAIN: f32 = 1.0;
 
 pub(super) fn unreadable(name: &str) -> String {
     format!("Sound '{name}' stays silent, because its file cannot be read")
 }
 impl Audio {
-    /// Wie lang ein Klang ist, steht erst fest, wenn seine Datei geladen ist. Kommt sie nie, geht er
     pub(super) fn see_files(&mut self) {
         let mut lost = vec![];
         for i in self.items.iter_mut().filter(|i| i.length == f32::INFINITY && !i.leaving) {
@@ -34,10 +27,8 @@ impl Audio {
         }
         lost.into_iter().for_each(|m| self.tell(m));
     }
-    /// Diese Stimme ist im Mischer zu Ende, ohne dass jemand sie angehalten hat
     pub(super) fn ended(&mut self, voice: u32) {
         self.items.retain(|i| i.looped || i.voice != Some(voice));
-        // Ein Dauerklang endet nie von selbst: Seine Datei brach ab, oder der Mischer war voll. Bald noch einmal
         let once = |i: &Item| matches!(&i.clip, Clip::Synth { kind, .. } if synth::ends(kind));
         for i in self.items.iter_mut().filter(|i| i.voice == Some(voice) && !i.leaving && !once(i)) {
             (i.voice, i.wait) = (None, AGAIN);
@@ -45,7 +36,6 @@ impl Audio {
     }
 }
 impl Item {
-    /// So lange klingt er höchstens noch, auch wenn ihn gerade niemand hört
     pub fn last(&self) -> f32 {
         match self.clip {
             _ if self.length.is_finite() => self.length,
@@ -54,7 +44,6 @@ impl Item {
             _ => f32::INFINITY,
         }
     }
-    /// Seine Datei fehlt noch: Kommt sie gleich, beginnt er dann von vorn
     pub fn hold(&mut self) {
         self.held += self.clock;
         if !self.looped && self.held < if self.owner == Owner::Voice { SPEECH } else { PATIENT } {

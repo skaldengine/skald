@@ -1,4 +1,3 @@
-//! `--host` und `--join`: das Spiel im Fenster gleich mit anderen verbinden.
 use anyhow::{Context, Result};
 use skald_core::{
     net::{HostOpts, JoinOpts},
@@ -8,48 +7,52 @@ use skald_server::invitation;
 
 #[derive(clap::Args, Clone, Debug, Default, PartialEq)]
 pub struct Link {
-    /// Join a game: address, address:port or an invitation
-    #[arg(long, value_name = "ADDRESS", conflicts_with = "host")]
+    #[arg(
+        long,
+        value_name = "ADDRESS",
+        conflicts_with = "host",
+        help = "Join a game: address, address:port or an invitation"
+    )]
     pub join: Option<String>,
-    /// Only watch the game to join
-    #[arg(long, requires = "join")]
+    #[arg(long, requires = "join", help = "Only watch the game to join")]
     pub watch: bool,
-    /// Do not go on as the server if the host of the game to join leaves
-    #[arg(long, requires = "join")]
+    #[arg(long, requires = "join", help = "Do not go on as the server if the host of the game to join leaves")]
     pub no_take_over: bool,
-    /// Others can join this game
-    #[arg(long)]
+    #[arg(long, help = "Others can join this game")]
     pub host: bool,
-    /// Name of the player
-    #[arg(long, value_name = "NAME", default_value = "")]
+    #[arg(long, value_name = "NAME", default_value = "", help = "Name of the player")]
     pub name: String,
-    /// Password of the game to join or to host
-    #[arg(long, value_name = "TEXT", default_value = "")]
+    #[arg(long, value_name = "TEXT", default_value = "", help = "Password of the game to join or to host")]
     pub password: String,
-    /// Ticket from 'skald net token'
-    #[arg(long, value_name = "TEXT", default_value = "")]
+    #[arg(long, value_name = "TEXT", default_value = "", help = "Ticket from 'skald net token'")]
     pub token: String,
-    /// UDP port for --host, default is the one in net.toml
-    #[arg(long)]
+    #[arg(long, help = "UDP port for --host, default is the one in net.toml")]
     pub port: Option<u16>,
-    /// Speak only with programs on this computer
-    #[arg(long)]
+    #[arg(long, help = "Speak only with programs on this computer")]
     pub local: bool,
-    /// With --host: open a room at the relay, others join with its code instead of an address
-    #[arg(long, requires = "host")]
+    #[arg(
+        long,
+        requires = "host",
+        help = "With --host: open a room at the relay, others join with its code instead of an address"
+    )]
     pub room: bool,
-    /// Relay for the room to open or to join, default is the one in net.toml
-    #[arg(long, value_name = "ADDRESS")]
+    #[arg(
+        long,
+        value_name = "ADDRESS",
+        help = "Relay for the room to open or to join, default is the one in net.toml"
+    )]
     pub relay: Option<String>,
-    /// In a room: tell nobody the address of this computer, everything goes through the relay
-    #[arg(long)]
+    #[arg(long, help = "In a room: tell nobody the address of this computer, everything goes through the relay")]
     pub relay_only: bool,
-    /// With --host: keep the world and everybody in it under this name, and go on in it next time
-    #[arg(long, value_name = "NAME", requires = "host")]
+    #[arg(
+        long,
+        value_name = "NAME",
+        requires = "host",
+        help = "With --host: keep the world and everybody in it under this name, and go on in it next time"
+    )]
     pub world: Option<String>,
 }
 impl Link {
-    /// Gleich nach dem Laden, vor dem ersten Bild
     pub fn apply(&self, g: &Game) -> Result<()> {
         if self.join.is_none() && !self.host {
             return Ok(());

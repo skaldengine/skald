@@ -1,5 +1,3 @@
-"""Schnelles Vorschaubild eines Netzes ohne Blender und ohne Engine: Tiefenbild mit zwei Lichtern"""
-
 import numba as nb
 import numpy as np
 
@@ -15,7 +13,6 @@ def normals(p, t):
 
 @nb.njit(cache=True)
 def draw(xy, z, a, t, w, h):
-    """Eigenschaften a (N,K) mit Tiefentest über das Bild legen"""
     out = np.zeros((h, w, a.shape[1]))
     zb = np.full((h, w), -1e9)
     for k in range(len(t)):
@@ -40,7 +37,6 @@ def draw(xy, z, a, t, w, h):
 
 
 def shot(p, t, yaw=0, size=(300, 380), scale=14, mid=(0, 0.5, 0), col=None, nrm=None):
-    """p in Zentimetern, Gesicht nach +z"""
     n = normals(p, t) if nrm is None else nrm
     a = np.radians(yaw)
     r = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])

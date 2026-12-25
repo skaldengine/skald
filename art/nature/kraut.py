@@ -1,5 +1,3 @@
-"""Kahle Sträucher und Gras"""
-
 import bpy
 import numpy as np
 
@@ -8,7 +6,6 @@ from .fels import blobs
 
 
 def shrub(name, seed, coll, mats, H=0.30, snow=0.5):
-    """leafless spiky shrub"""
     rn = np.random.RandomState(seed)
     parts = []
     SP = []

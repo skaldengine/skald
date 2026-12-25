@@ -1,5 +1,3 @@
-//! Mehrere offene Szenen: Reiter über dem Bild. Jede behält Auswahl, Kamera und Ungespeichertes, auch wenn man sie
-//! verlässt, denn alle Texte liegen im selben Projekt.
 use crate::named::Named as _;
 use crate::{
     action::Action,
@@ -15,9 +13,7 @@ use std::collections::HashMap;
 pub struct Tabs {
     pub open: Vec<String>,
     now: String,
-    /// Auswahl der anderen
     kept: HashMap<String, Vec<Item>>,
-    /// Skripte und Tests lassen die Reiter des Benutzers in Ruhe
     pub apart: bool,
 }
 pub const ACTIONS: &[Action] = &[
@@ -43,7 +39,6 @@ fn step(cx: &mut Cx, by: usize) {
     let to = t[(at + by) % t.len()].clone();
     cx.ed.ask(Ask::Scene(to));
 }
-/// Reiter schließen. Ungespeichertes bleibt im Projekt und wird weiter mitgespeichert
 fn close(cx: &mut Cx, name: &str) {
     let t = &mut cx.ed.tabs;
     let Some(at) = t.open.iter().position(|s| s == name).filter(|_| t.open.len() > 1) else { return };
@@ -56,7 +51,6 @@ fn close(cx: &mut Cx, name: &str) {
     cx.ed.store_tabs();
 }
 impl Tabs {
-    /// Dieselbe Szene unter anderem Namen, an ihrem Platz und mit ihrer Auswahl
     pub(crate) fn renamed(&mut self, from: &str, to: &str) {
         self.open.retain(|s| s != to);
         self.open.iter_mut().chain([&mut self.now]).filter(|s| s.as_str() == from).for_each(|s| *s = to.into());
@@ -66,7 +60,6 @@ impl Tabs {
     }
 }
 impl Editor {
-    /// Einmal je Bild: Hat jemand die Szene gewechselt?
     pub fn watch_tabs(&mut self) {
         if self.tabs.now == self.docs.scene {
             return;
@@ -81,7 +74,6 @@ impl Editor {
         let now = self.docs.scene.clone();
         let old = std::mem::replace(&mut self.tabs.now, now.clone());
         if !old.is_empty() {
-            // Was in einem offenen Prefab gewählt war, gehört nicht zur Szene
             let part = |i: &Item| self.docs.p.info(i.thing).is_some_and(|x| x.file.starts_with("prefabs/"));
             let items = self.select.items().iter().copied().filter(|i| !part(i)).collect();
             self.tabs.kept.insert(old.clone(), items);
@@ -89,7 +81,6 @@ impl Editor {
         let back = self.tabs.kept.remove(&now).unwrap_or_default();
         self.select.set(back.into_iter().filter(|i| self.docs.p.exists(*i)).collect::<Vec<_>>());
         if !self.tabs.open.contains(&now) {
-            // Neues öffnet neben dem, woher man kam
             let at = self.tabs.open.iter().position(|s| *s == old).map_or(self.tabs.open.len(), |i| i + 1);
             self.tabs.open.insert(at, now);
         }
@@ -104,7 +95,6 @@ impl Editor {
         }
     }
 }
-/// Rechts neben den Reitern des Bildbereichs, von rechts nach links
 pub fn bar(ui: &mut Ui, cx: &mut Cx) {
     if crate::theme::widgets::mini(ui, icons::PLUS, "Open another scene").clicked() {
         cx.ed.palette = Some(crate::shell::Palette::scenes());

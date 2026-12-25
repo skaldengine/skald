@@ -1,5 +1,3 @@
-//! `sprites/<name>.toml`: ein Bogen mit Bildern, ihre Bewegungen, Normalen und Leuchtendes. Ohne diese Datei gilt das
-//! Bild `sprites/<name>.png` als ein einziges, stehendes Bild.
 use crate::{
     Atlas, Clip, ClipDesc, Paper, Relief, aseprite,
     puppet::{BoneDesc, MotionDesc, PartDesc, Puppet, ReachDesc, figure},
@@ -11,62 +9,44 @@ use std::collections::BTreeMap;
 #[derive(Clone, Deserialize, Debug, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct SheetDesc {
-    /// PNG neben dieser Datei, ohne Endung. Ohne Angabe heißt es wie sie
     pub image: String,
     pub normal: String,
     pub glow: String,
-    /// Normalen aus dem Bild selbst rechnen, wenn es keine gemalten gibt
     pub relief: Option<Relief>,
-    /// Glanz, 0 matt bis 1 wie poliert. Die Deckkraft des Normalenbilds sagt, wo es glänzt
     pub gloss: f32,
-    /// Größe eines Bildes im Bogen in Punkten, ohne Angabe das ganze
     pub cell: Option<[u32; 2]>,
-    /// Der Punkt im Bild, der am Ort des Dings steht, von oben links gezählt. Ohne Angabe unten in der Mitte
     pub foot: Option<[f32; 2]>,
-    /// Punkte je Meter, wenn dieses Bild gröber oder feiner gemalt ist als die Szene
     pub texels: Option<f32>,
-    /// Ränder, die beim Vergrößern bleiben, wie sie sind: links, oben, rechts, unten
     pub nine: Option<[u32; 4]>,
-    /// Datei aus Aseprite oder das JSON, das es neben einen Bogen schreibt: Bilder und Bewegungen kommen von dort
     pub aseprite: String,
-    /// Bewegung am Anfang. Ohne Angabe `idle`, sonst die erste
     pub start: String,
     pub clip: BTreeMap<String, ClipDesc>,
-    /// Figur aus Teilen an Knochen, statt fertiger Bilder
     pub bone: BTreeMap<String, BoneDesc>,
     pub part: BTreeMap<String, PartDesc>,
     pub reach: BTreeMap<String, ReachDesc>,
     pub motion: BTreeMap<String, MotionDesc>,
 }
 
-/// Fertig zum Zeichnen
 #[derive(Clone, Debug, Default)]
 pub struct Sheet {
     pub name: String,
     pub atlas: Atlas,
-    /// Verschiebung je Zelle in Punkten: Aseprite schneidet leere Ränder ab
     pub shift: Vec<[f32; 2]>,
-    /// Bilder in einer Zeile des Bogens, damit zählt `row` in `[clip.x]`
     pub columns: u32,
     pub clips: Vec<Clip>,
     pub start: usize,
-    /// Größe eines ganzen Bildes und der Punkt, an dem es steht
     pub size: [f32; 2],
     pub foot: [f32; 2],
     pub texels: Option<f32>,
     pub gloss: f32,
     pub nine: Option<[u32; 4]>,
     pub puppet: Option<Puppet>,
-    /// Alle gelesenen Dateien
     pub files: Vec<String>,
 }
-/// Rand um jedes Bild in Punkten. Er trägt Umrisse und die weichen Stufen beim Verkleinern
 const PAD: u32 = 4;
-/// Bilder, die ohne eine Datei mit Text gelten. Alle nach der ersten kommen aus Aseprite
 pub const ENDINGS: &[&str] = &["png", "aseprite", "ase"];
 
 impl Sheet {
-    /// `read` liefert eine Datei aus dem Ordner des Spiels
     pub fn load(name: &str, has: impl Fn(&str) -> bool, read: impl Fn(&str) -> Result<Vec<u8>>) -> Result<Self> {
         let file = format!("sprites/{name}.toml");
         let dir = name.rsplit_once('/').map_or("sprites".to_string(), |(d, _)| format!("sprites/{d}"));
@@ -79,7 +59,6 @@ impl Sheet {
             SheetDesc::default()
         };
         let own = name.rsplit('/').next().unwrap_or(name).to_string();
-        // Ohne eigenes Wort: das Bild mit demselben Namen, als PNG oder aus Aseprite
         let mut source = d.aseprite.clone();
         if source.is_empty() && d.image.is_empty() && !has(&format!("{dir}/{own}.png")) {
             let of = |end: &&&str| has(&format!("{dir}/{own}.{end}"));
@@ -125,7 +104,6 @@ impl Sheet {
         s.files = files;
         Ok(s)
     }
-    /// Aus schon gelesenen Bildern: Farbe, Normalen, Leuchten
     pub fn build(name: &str, d: &SheetDesc, mut p: [Option<Paper>; 3], ase: Option<aseprite::Ase>) -> Result<Self> {
         let color = p[0].as_ref().context("the picture is missing")?;
         for (o, what) in p[1..].iter().zip(["normal", "glow"]) {
@@ -166,7 +144,6 @@ impl Sheet {
         };
         for (n, c) in &d.clip {
             if let (None, Some(o)) = (&c.frames, clips.iter_mut().find(|o| o.name == *n)) {
-                // Ein Tag mit Zusätzen
                 o.follow(c)?;
                 continue;
             }
@@ -199,7 +176,6 @@ impl Sheet {
         {
             p[1] = Some(r.normal(p[0].as_ref().unwrap(), &cells));
         }
-        // Wiederholte Bilder und solche mit festen Rändern grenzen an sich selbst
         let atlas = Atlas::pack([&p[0], &p[1], &p[2]], &cells, PAD, d.nine.is_some());
         Ok(Self {
             name: name.into(),

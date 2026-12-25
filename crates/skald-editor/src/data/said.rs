@@ -1,8 +1,6 @@
-//! Kommentare der Textdateien: was neben oder über einem Schlüssel steht, erklärt ihn auch im Editor.
 use super::list;
 use std::collections::HashMap;
 
-/// Kommentar hinter oder über einem Schlüssel. Über einer Tabelle: unter ihrem Weg im Stück, leer für das Stück selbst
 pub fn comments(text: &str) -> HashMap<String, String> {
     let (mut out, mut above) = (HashMap::new(), String::new());
     let mut at = String::new();
@@ -29,7 +27,6 @@ pub fn comments(text: &str) -> HashMap<String, String> {
     }
     out
 }
-/// `[bus.music]   # leise`: der Weg darin. Zeilen einer Liste fangen auch mit einer Klammer an, haben aber Kommas
 pub fn header(l: &str) -> Option<&str> {
     let l = l.trim();
     let end = l.find(']')?;
@@ -38,7 +35,6 @@ pub fn header(l: &str) -> Option<&str> {
     let good = !path.is_empty() && !path.contains([',', '=', '[', '{']) && (rest.is_empty() || rest.starts_with('#'));
     (good && path.parse::<f64>().is_err()).then_some(path)
 }
-/// Was in einer Zeile hinter `#` steht, wenn es nicht in einem Text steckt
 fn tail(v: &str) -> Option<&str> {
     let (mut quote, mut skip) = (None, false);
     for (i, c) in v.char_indices() {

@@ -1,4 +1,3 @@
-//! Woran sich gleiche Spiele erkennen, und was jemand eintippt, um eines zu finden.
 use super::PORT;
 use crate::files;
 use anyhow::{Context, Result};
@@ -11,7 +10,6 @@ use std::{
     path::Path,
 };
 
-/// Fingerabdruck aller Textdateien des Spiels. Zwei Seiten mit verschiedenen Dateien sähen verschiedene Spiele
 pub fn version(game: &Path, own: &str) -> u64 {
     let mut all = files::walk(game);
     all.retain(|p| {
@@ -25,13 +23,11 @@ pub fn version(game: &Path, own: &str) -> u64 {
     let mut sum = number(&format!("{own} {}", env!("CARGO_PKG_VERSION")));
     for p in all {
         let name = p.strip_prefix(game).unwrap_or(&p).to_string_lossy().replace('\\', "/");
-        // Zeilenenden dürfen verschieden sein
         let text = files::read_to_string(&p).unwrap_or_default().replace('\r', "");
         sum = sum.rotate_left(7) ^ number(&name) ^ number(&text).rotate_left(23);
     }
     sum.max(1)
 }
-/// Adresse aus dem, was jemand eintippt: `name`, `name:port` oder eine Einladung `name:port#schlüssel`
 pub fn address(t: &str) -> Result<(SocketAddr, Option<Key>)> {
     let t = t.trim();
     let (at, key) = t.split_once('#').map_or((t, None), |(a, k)| (a, Some(k)));
@@ -44,7 +40,6 @@ pub fn address(t: &str) -> Result<(SocketAddr, Option<Key>)> {
         format!("{at}:{}", PORT)
     };
     let mut all = full.to_socket_addrs().with_context(|| format!("'{at}' is not an address that can be found"))?;
-    // Der Anschluss spricht IPv4
     let v4 = all.find(SocketAddr::is_ipv4).with_context(|| format!("'{at}' has no IPv4 address"))?;
     Ok((v4, key))
 }

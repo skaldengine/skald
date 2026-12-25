@@ -1,4 +1,3 @@
-//! Stoffe und weiche Körper im Band: die Lage ihrer Punkte in 6 Byte je Punkt, nur wenn sich etwas rührt.
 use super::RATE;
 use crate::soft::{Cloth, Dq};
 use glam::Vec3;
@@ -6,7 +5,6 @@ use std::collections::{BTreeMap, VecDeque};
 
 const FINE: f32 = 65535.0;
 
-/// Punkte in Schritten eines 65535stels ihres Kastens
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Fold {
     lo: Vec3,
@@ -23,7 +21,6 @@ impl Fold {
     fn at(&self, k: usize) -> Vec3 {
         self.lo + Vec3::from(self.p[k].map(f32::from)) / FINE * self.span
     }
-    /// Zwischen zwei Lagen. Wer versetzt wurde, fliegt nicht quer durch die Szene
     pub fn mix(&self, b: &Self, u: f32) -> Vec<Vec3> {
         let far = self.p.len() != b.p.len() || self.lo.distance(b.lo) > 4.0;
         let u = if far { 0.0 } else { u };
@@ -40,7 +37,6 @@ impl Sheet {
         let k = self.keys.partition_point(|f| f.0 <= t);
         let a = self.keys.get(k.saturating_sub(1))?;
         let b = self.keys.get(k).filter(|_| k > 0).unwrap_or(a);
-        // Hing es lange still, begann es sich erst im letzten Abschnitt zu rühren
         let from = a.0.max(b.0 - 1.5 / RATE);
         let u = ((t - from) / (b.0 - from).max(1e-5)).clamp(0.0, 1.0);
         let k = self.torn.partition_point(|f| f.0 <= t);
@@ -48,7 +44,6 @@ impl Sheet {
         Some((a.1.mix(&b.1, u), torn))
     }
 }
-/// Was in der Gegenwart hängt, solange die Aufnahme an seiner Stelle ist
 pub(super) type Hung = Vec<(u32, Vec<Vec3>, Vec<Dq>, Vec<u32>)>;
 
 #[derive(Default)]
@@ -78,7 +73,6 @@ impl Sheets {
     pub fn knows(&self, id: u32) -> bool {
         self.0.contains_key(&id)
     }
-    /// Alle Stoffe so hinhängen, wie sie zur Zeit `t` hingen
     pub fn hang(&self, t: f32, list: &mut BTreeMap<u32, Cloth>) -> Hung {
         let mut out = vec![];
         for (id, s) in &self.0 {

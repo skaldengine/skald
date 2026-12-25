@@ -1,4 +1,3 @@
-//! Modelle und Texturen nebenher aufbereiten, das Spiel läuft so lange weiter.
 use super::files::Art;
 use anyhow::Result;
 use skald_asset::{Model, Texture};
@@ -51,7 +50,6 @@ impl Kitchen {
     pub fn is_idle(&self) -> bool {
         self.busy == 0
     }
-    /// Alles abholen, was inzwischen fertig ist
     pub fn take(&mut self) -> Vec<Cooked> {
         let done: Vec<Cooked> = self.rx.try_iter().collect();
         self.busy -= done.len();

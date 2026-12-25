@@ -1,5 +1,3 @@
-//! `sim` für eine Fabrik: Teile, Linien, Rezepte und Mengen je Minute. Bauen, kopieren und zurücknehmen heißen wie in
-//! einer Stadt, siehe `sim_build` und `sim_plan`.
 use super::{
     R,
     access::V3,
@@ -15,7 +13,6 @@ use skald_sim::{Deed, Done, Factory, factory::Trial, rule::Stage, share::Wish, t
 
 const NONE: &str = "this simulation has no factory: it needs at least one [part.…]";
 
-/// `None` = die Simulation ist keine Fabrik
 pub(super) fn plant<T>(l: &mut Living, f: impl FnOnce(&mut Factory, &mut Stage) -> R<T>) -> R<Option<T>> {
     let s = &mut l.sim;
     s.factory.as_mut().map(|p| f(p, &mut s.stage)).transpose()
@@ -26,11 +23,9 @@ fn need<T>(l: &mut Living, f: impl FnOnce(&mut Factory, &mut Stage) -> R<T>) -> 
 pub(super) fn kind(f: &Factory, n: &str) -> R<usize> {
     named(f.list.parts.iter().map(|p| &p.name), n, "part")
 }
-/// Lässt sich hier überhaupt bauen und zurücknehmen?
 pub(super) fn builds(l: &mut Living) -> R<()> {
     if l.sim.factory.is_some() { Ok(()) } else { town(l, |_, _| Ok(())) }
 }
-/// Antwort auf `fits`, für Häuser wie für Teile
 pub(super) struct Fitted {
     pub why: String,
     pub at: Vec2,
@@ -61,7 +56,6 @@ pub(super) fn fields<F: UserDataFields<SimU>>(f: &mut F) {
     f.add_field_method_get("cell", |lua, _| living(lua, |l, _| need(l, |f, _| Ok(f.grid.g.cell))));
 }
 pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
-    // Bänder, Rohre, Schienen, Masten: eine Linie durch diese Punkte
     m.add_method("run", |lua, _, (n, points, o): (String, Vec<V3>, Option<Table>)| {
         let on = |n: &str| -> R<bool> {
             Ok(o.as_ref().map(|o| o.get::<Option<bool>>(n)).transpose()?.flatten().unwrap_or(false))
@@ -90,7 +84,6 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
         })?;
         told(lua, &t, why, done)
     });
-    // Alles in dieser Fläche abreißen
     m.add_method("clear", |lua, _, points: Vec<V3>| {
         let area = spots(&list(points));
         if ask(lua, || Wish::Zone { kind: None, area: area.clone() })? {
@@ -102,7 +95,6 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
             Ok(if let Done::Many(n) = done { n } else { 0 })
         })
     });
-    // Was auf diesem Feld steht
     m.add_method("at", |lua, _, p: V3| {
         living(lua, |l, _| {
             need(l, |f, s| {
@@ -111,7 +103,6 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
             })
         })
     });
-    // Rezept und Ware einstellen: { recipe = "gear" }, { only = "iron" }, "" nimmt es weg
     m.add_method("tune", |lua, _, (id, o): (u64, Table)| {
         let (recipe, only): (Option<String>, Option<String>) = (o.get("recipe")?, o.get("only")?);
         let wish = Wish::Tune { id, recipe, only };
@@ -124,7 +115,6 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
             Ok(done.map_or_else(|e| (false, Some(e.to_string())), |_| (true, None)))
         })
     });
-    // Je Ware: was in der Minute entsteht und verbraucht wird, was ginge und was gebraucht würde
     m.add_method("rates", |lua, _, ()| {
         let all = living(lua, |l, _| {
             need(l, |f, s| {
@@ -145,7 +135,6 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
         Ok(out)
     });
 }
-/// Beschreibung einer Art, für Menüs. `None`: keine Fabrik
 pub(super) fn about(lua: &Lua, n: &str) -> R<Option<Table>> {
     let part = living(lua, |l, _| plant(l, |f, _| Ok(f.list.parts[kind(f, n)?].desc.clone())))?;
     let Some(d) = part else { return Ok(None) };
@@ -160,13 +149,11 @@ pub(super) fn about(lua: &Lua, n: &str) -> R<Option<Table>> {
     t.set("color", d.color.to_vec())?;
     Ok(Some(t))
 }
-/// Welches Teil ist das? `None`: keines einer Fabrik
 pub(super) fn name(l: &Living, id: u64) -> Option<String> {
     let (t, r) = row(l, id)?;
     let f = l.sim.factory.as_ref()?;
     (1..=skald_sim::factory::NAMES.len()).contains(&t).then(|| f.part(&l.sim.stage, t, r).name.clone())
 }
-/// Einfügen in eine Fabrik: erst zeigen, dann tun
 pub(super) fn paste(lua: &Lua, piece: Piece, (at, yaw): (Vec2, f32), (only, show): (bool, bool)) -> R<Table> {
     let (t, why, done) = living(lua, |l, w| {
         let t = need(l, |f, s| {
@@ -198,7 +185,6 @@ fn told(lua: &Lua, t: &Trial, why: String, done: bool) -> R<Table> {
     (out.set("fits", fits.0)?, out.set("all", fits.1)?);
     Ok(out)
 }
-/// Alles durchsichtig: grün, was passt, und rot, wenn es so nicht geht
 fn preview(l: &mut Living, t: &Trial) {
     let one = |f: &skald_sim::factory::Fit| Ghost { kind: f.kind, at: f.at, yaw: f.yaw, ok: t.ok() && f.ok() };
     (l.ghosts, l.ghost_lines) = (t.parts.iter().map(one).collect(), vec![]);

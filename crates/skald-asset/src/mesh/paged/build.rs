@@ -1,4 +1,3 @@
-//! Aus dem fertigen Netz werden ein Block, der immer auf der Karte liegt, und Seiten, die nach Bedarf kommen.
 use super::{
     Blob, Corner, FINEST, GROW_BLADES, GROW_CARDS, Grid, HERE, Node, PAGE, PageCluster, cluster_size,
     groups::{Group, Groups, groups},
@@ -9,25 +8,19 @@ use super::{
 use crate::mesh::{Cluster, Mesh};
 use rayon::prelude::*;
 
-/// Netze bis zu dieser Größe kommen am Stück
 const SMALL: usize = 256 << 10;
-/// So viel Grobes liegt von großen Netzen immer auf der Karte
 const COARSE: usize = 128 << 10;
-/// Eine Seite muss jeden Cluster mit 8 Bit benennen können
 const CROWD: usize = 255;
 
-/// Was aus einem Netz wird, siehe [`super::Model`]
 pub struct Parts {
     pub grid: Grid,
     pub nodes: Vec<Node>,
     pub depth: u32,
     pub root: Blob,
     pub pages: Vec<Blob>,
-    /// Zu jeder Seite die gröberen, ohne die sie nicht gezeichnet werden darf
     pub needs: Vec<Vec<u32>>,
 }
 
-/// Figuren verformen gemeinsame Ecken, deshalb bleiben ihre Listen ganz. Nur die Reihenfolge der Cluster ändert sich.
 pub fn whole(m: &Mesh) -> (Vec<Node>, u32, Vec<PageCluster>) {
     let g = groups(&m.clusters);
     let (mut out, mut place) = (vec![], vec![]);
@@ -47,7 +40,6 @@ pub fn build(m: &Mesh) -> Parts {
     let grid = Grid::new(m.info.min, m.info.max);
     let g = groups(&m.clusters);
     let (pages, first) = share(m, &g.all);
-    // Seite und Platz jeder Gruppe
     let mut place = vec![(0u32, HERE); g.all.len()];
     let mut n = 0;
     for (k, x) in g.all[..first].iter().enumerate() {
@@ -69,7 +61,6 @@ pub fn build(m: &Mesh) -> Parts {
     Parts { grid, nodes, depth, root, needs, pages: pages.into_par_iter().map(make).collect() }
 }
 
-/// Gruppen auf Seiten verteilen. Liefert die Seiten und wie viele Gruppen vorn immer da sind
 fn share(m: &Mesh, all: &[Group]) -> (Vec<std::ops::Range<usize>>, usize) {
     let size = |g: &Group| -> usize {
         g.members.iter().map(|c| &m.clusters[*c as usize]).map(|c| cluster_size(c.verts(), c.tris())).sum()
@@ -122,7 +113,6 @@ fn blob(m: &Mesh, g: &Groups, some: &[Group], grid: &Grid, place: &[(u32, u32)],
             .iter()
             .flat_map(|t| [*t as u8, (t >> 8) as u8, (t >> 16) as u8])
             .collect();
-        // Was wächst, findet die Ecken seines Nachbarn an ihrer Nummer
         if c.grow & (GROW_BLADES | GROW_CARDS) == 0 {
             meshopt::optimize_meshlet_level(&mut v, &mut t, 3);
         }
@@ -146,7 +136,6 @@ fn nodes(m: &Mesh, g: &Groups, place: &[(u32, u32)]) -> (Vec<Node>, u32) {
     let mut levels: Vec<Vec<Node>> = vec![];
     for (x, (first, page)) in g.all.iter().zip(place) {
         let own = hull(x.members.iter().map(|c| &m.clusters[*c as usize].sphere));
-        // Wurzeln ersetzt nichts: Ihr Fehler ist nie klein genug
         let root = x.error == f32::MAX;
         let node = Node {
             sphere: own,
@@ -163,7 +152,6 @@ fn nodes(m: &Mesh, g: &Groups, place: &[(u32, u32)]) -> (Vec<Node>, u32) {
     tree(levels)
 }
 
-/// Eine Seite braucht jede, in der etwas aus ihr Vereinfachtes liegt: Sonst wüsste dort niemand, dass es Feineres gibt.
 fn needs(g: &Groups, place: &[(u32, u32)], pages: usize) -> Vec<Vec<u32>> {
     let mut out = vec![vec![]; pages];
     for (c, k) in g.child.iter().enumerate() {

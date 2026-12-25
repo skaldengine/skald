@@ -1,4 +1,3 @@
-//! Speicherlayouts der Lampen. Gegenstück: shaders/lamp_types.slang
 use super::{Glow, Lamp, Shape};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -61,7 +60,6 @@ const BARE: u32 = 512;
 const PROFILE: u32 = 1024;
 
 impl LightGpu {
-    /// `picture`: Nummer des Bildes und ob es ein Profil ist
     pub fn new(l: &Lamp, picture: Option<(u32, bool)>) -> Self {
         let [w, h] = l.size.map(|s| (s * 0.5).max(1e-3));
         let (size, area) = match l.shape {
@@ -96,7 +94,6 @@ impl LightGpu {
             fresh: 0.0,
         }
     }
-    /// Wie sehr sie sich gegenüber dem letzten Bild geändert hat: Dort zählt Gemerktes weniger
     pub fn since(&mut self, old: Option<&Self>) {
         let Some(o) = old.filter(|o| o.range > 0.0) else { return self.fresh = 1.0 };
         let (a, b) = (Vec3::from(self.color), Vec3::from(o.color));
@@ -105,12 +102,10 @@ impl LightGpu {
         let turned = Vec3::from(self.dir).distance(o.dir.into()) * 12.0;
         self.fresh = (bright * 1.5 + moved + turned).min(1.0);
     }
-    /// Kugel, in der ihre leuchtende Fläche ganz liegt: Mitte und Halbmesser
     pub fn ball(&self) -> [f32; 4] {
         let [x, y, z] = self.pos;
         [x, y, z, (self.size[0].hypot(self.size[1]) + self.radius) * 1.001 + 0.001]
     }
-    /// Zur Lampe aus Teilen eines Netzes machen. `shine`: Leuchtdichte, `patches`: Adresse der Stücke, `scale`: Größe des Dings
     pub fn mesh(&mut self, g: &Glow, shine: [f32; 3], patches: u64, scale: f32) {
         let area = g.area * scale * scale;
         (0..3).for_each(|i| self.color[i] *= shine[i] * area);
@@ -137,7 +132,6 @@ mod tests {
         assert!(fresh(Lamp { dir: Vec3::X, ..l.clone() }) == 1.0);
         assert!(old.cone < old.inner && old.flags & BARE == 0);
     }
-    /// Was außerhalb der Kugel liegt, wird nie gefragt: Kein Eckpunkt der Fläche darf fehlen
     #[test]
     fn the_ball_holds_the_whole_lamp() {
         for shape in [Shape::Point, Shape::Spot, Shape::Rect, Shape::Disc, Shape::Tube] {

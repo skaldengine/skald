@@ -1,5 +1,3 @@
-//! Liest `.aseprite` und `.ase`: Ebenen, Bilder, Farben, Tags und Slices, wie sie in der Datei stehen. Der Aufbau ist
-//! im Quelltext von Aseprite beschrieben, `docs/ase-file-specs.md`.
 use super::Tag;
 use anyhow::{Context, Result, bail, ensure};
 use std::io::Read;
@@ -9,38 +7,28 @@ pub struct Layer {
     pub name: String,
     pub visible: bool,
     pub group: bool,
-    /// Tiefe in Gruppen
     pub level: u16,
     pub blend: u16,
-    /// 0 bis 255
     pub opacity: u8,
-    /// Nur zum Abzeichnen
     pub reference: bool,
-    /// Hintergrund: überall gedeckt
     pub back: bool,
 }
-/// Ein Stück gemaltes Bild auf einer Ebene
 pub struct Cel {
     pub layer: usize,
     pub at: [i32; 2],
     pub opacity: u8,
-    /// Verschiebt es in diesem einen Bild vor oder hinter andere Ebenen
     pub z: i32,
     pub art: Art,
 }
 pub enum Art {
-    /// Breite, Höhe, Punkte in der Farbtiefe der Datei
     Points([u32; 2], Vec<u8>),
-    /// Dasselbe wie auf dieser Ebene in einem früheren Bild
     Same(usize),
 }
 #[derive(Default)]
 pub struct Frame {
-    /// Sekunden
     pub time: f32,
     pub cels: Vec<Cel>,
 }
-/// Ein benannter Bereich: Ort im Bild, Mitte zum Strecken, Ankerpunkt
 #[derive(Clone)]
 pub struct Slice {
     pub rect: [i32; 4],
@@ -50,9 +38,7 @@ pub struct Slice {
 #[derive(Default)]
 pub struct File {
     pub size: [u32; 2],
-    /// Bytes je Punkt: 4 Farbe, 2 Grau, 1 Nummer in der Palette
     pub depth: usize,
-    /// Diese Nummer ist durchsichtig, außer auf dem Hintergrund
     pub clear: u8,
     pub palette: Vec<[u8; 4]>,
     pub layers: Vec<Layer>,
@@ -97,7 +83,6 @@ impl<'a> Bytes<'a> {
         v
     }
 }
-/// Ist das eine Datei aus Aseprite?
 pub fn is_own(b: &[u8]) -> bool {
     b.get(4..6) == Some(&[0xE0, 0xA5][..])
 }
@@ -109,7 +94,6 @@ pub fn read(b: &[u8]) -> Result<File> {
     let bits = r.u16()?;
     ensure!(matches!(bits, 8 | 16 | 32), "a colour depth of {bits} bits is unknown");
     ensure!(size[0] > 0 && size[1] > 0 && size[0].max(size[1]) <= 16384, "the picture has an unusable size");
-    // Alte Dateien schreiben eine Deckkraft, die nichts bedeutet
     let fades = r.u32()? & 1 != 0;
     r.at = 28;
     let mut f = File { size, depth: bits as usize / 8, clear: r.u8()?, ..Default::default() };
@@ -149,7 +133,6 @@ impl File {
                     group: kind == 1,
                     level,
                     blend,
-                    // Gruppen haben eine Deckkraft erst in neuen Dateien, und selten eine andere als die volle
                     opacity: if fades && kind != 1 { opacity } else { 255 },
                     reference: flags & 64 != 0,
                     back: flags & 8 != 0,
@@ -194,7 +177,6 @@ impl File {
                     }
                 }
             }
-            // Die alte Palette steht aus Rücksicht auf alte Programme noch daneben
             0x0004 | 0x0011 if self.palette.is_empty() => {
                 let mut i = 0;
                 for _ in 0..r.u16()? {
@@ -223,7 +205,6 @@ impl File {
                 let (n, flags) = (r.u32()?, r.u32()?);
                 r.take(4)?;
                 r.text()?;
-                // Slices dürfen wandern, hier zählt ihr erster Ort
                 if n > 0 {
                     r.take(4)?;
                     let rect = [r.i32()?, r.i32()?, r.i32()?, r.i32()?];
@@ -236,7 +217,6 @@ impl File {
         }
         Ok(())
     }
-    /// Farbe eines Punktes. `solid`: Auf dem Hintergrund ist keine Nummer durchsichtig
     pub fn color(&self, px: &[u8], i: usize, solid: bool) -> [u8; 4] {
         match self.depth {
             4 => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2], px[i * 4 + 3]],

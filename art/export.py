@@ -1,6 +1,3 @@
-"""Blender-Modelle -> cache/art/models/*.skraw.   blender -b --python art/export.py --
-sword|logs|rocks|plants|engraving"""
-
 import bpy, sys, os, numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,7 +11,6 @@ ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 
 
 def soup(ob):
-    """Eckendaten eines Objekts: jede Ecke mit eigener Normale und UV, doppelte zusammengefasst"""
     me = ob.data
     me.calc_loop_triangles()
     nt = len(me.loop_triangles)
@@ -60,7 +56,6 @@ def soup(ob):
 
 
 def outward(d):
-    """Objekte mit negativem Volumen nach außen drehen"""
     t = d["tri"]
     p = d["co"] - d["co"].mean(0)
     vol = np.einsum("ij,ij->i", np.cross(p[t[:, 0]], p[t[:, 1]]), p[t[:, 2]]).sum()
@@ -72,7 +67,6 @@ def outward(d):
 
 
 def take(d, m):
-    """nur die Dreiecke m behalten"""
     t = d["tri"][m]
     u, inv = np.unique(t, return_inverse=True)
     return dict(
@@ -85,7 +79,6 @@ def cols(n, ao=1.0, snow=0.0, var=0.5, mask=0.0):
 
 
 def parts_of(ob, conv, world=True):
-    """conv(d, material) -> Liste (Name, Daten, Farben, UV)"""
     d = outward(soup(ob))
     M = np.array(ob.matrix_world) if world else np.eye(4)
     R = np.linalg.inv(M[:3, :3]).T
@@ -105,7 +98,6 @@ def finish(name, L, axis=to_engine):
 
 
 def split(d, masks):
-    """Dreiecke nach der stärksten Maske aufteilen: masks = [(Name, Eckenmaske)], Rest = letzter"""
     rest = np.ones(len(d["tri"]), bool)
     o = []
     for name, m in masks:
@@ -139,8 +131,6 @@ def conv_log(R0):
         R = R0 * 2 * np.pi
         k = max(1, round(R / 0.7))
         out = []
-        # UV: x rundherum, y entlang des Stammes (Rinde und Fasern laufen in der Textur senkrecht); die Naht wird an der
-        # Ecke verdoppelt
         th = np.arctan2(p[:, 2], p[:, 1]) / (2 * np.pi) + 0.5
         t = d["tri"]
         T = th[t]
@@ -211,7 +201,6 @@ if what != "engraving":
     bpy.ops.wm.open_mainfile(filepath=ROOT + "/cache/blend/%s.blend" % {"sword": "sword"}.get(what, "assets_" + what))
 O = bpy.data.objects
 if what == "sword":
-    # Klinge zeigt nach +X, flache Seite nach oben, Ursprung an der Parierstange
     finish("sword", sum([parts_of(o, conv_sword) for o in bpy.data.collections["SWORD"].objects], []))
 elif what == "logs":
 

@@ -1,11 +1,3 @@
-//! Dünnes bleibt auf groben Stufen so dick, wie es war. Der Vereinfacher lässt Ecken weg und nimmt keine neuen: Aus einem
-//! runden Stab wird ein Dreieck, das ganz in ihm liegt, und am Ende ein flaches Band. Hier rücken die übrigen Ecken nach
-//! außen, bis Oberfläche oder Rauminhalt des losen Teils wieder so groß sind wie auf Stufe 0.
-//!
-//! Gerechnet wird immer von den ursprünglichen Ecken aus, nie von der vorigen Stufe. So kann nichts von Stufe zu Stufe
-//! weiterwachsen. Welche Dreiecke bleiben und welcher Fehler gilt, ändert sich nicht. Drei Schranken gelten jederzeit:
-//! Keine Stelle wird dicker als das 1,5-Fache, kein Teil verlässt die Kugel um sein Urbild (Halme werden also nicht
-//! länger), und nichts verlässt den Quader um das Netz.
 use super::{Vertex, hierarchy::Surface, parts::loose};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -14,9 +6,7 @@ use std::{
     sync::OnceLock,
 };
 
-/// Teile mit mehr Dreiecken sind nicht dünn
 const LARGE: usize = 200_000;
-/// Fehlt weniger, lohnt es nicht
 const ENOUGH: f32 = 0.985;
 const NONE: u32 = u32::MAX;
 
@@ -24,22 +14,17 @@ pub(super) struct Fill<'a> {
     verts: &'a [Vertex],
     pos_id: &'a [u32],
     parts: Vec<Part>,
-    /// Zu jedem Ort die Nummer seines Teils
     of: Vec<u32>,
-    /// Quader um das Netz
     lo: Vec3,
     hi: Vec3,
 }
 
-/// Geschlossenes loses Teil, wie es auf Stufe 0 ist
 struct Part {
     idx: Vec<u32>,
     size: Size,
     mid: Vec3,
     reach: f32,
-    /// Mittlere Dicke: bei einem Brett seine Stärke, bei einem Stab der halbe Durchmesser
     deep: f32,
-    /// Zu jedem Ort, den der Vereinfacher übrig ließ, wie weit und wohin er höchstens rückt
     ways: OnceLock<HashMap<u32, Vec3>>,
 }
 
@@ -47,7 +32,6 @@ struct Part {
 struct Size {
     area: f32,
     volume: f32,
-    /// Summe der Flächen als Vektoren, bei geschlossenen null
     open: Vec3,
 }
 impl Size {
@@ -61,7 +45,6 @@ impl Size {
 }
 
 impl Part {
-    /// Nichts bei offenen Häuten wie Boden, Stoff, Blättern und Halmen aus einer Lage: Die haben keine Dicke
     fn of(idx: Vec<u32>, s: &Surface) -> Option<Self> {
         let at = |i: &u32| Vec3::from(s.verts[*i as usize].pos);
         let (lo, hi) = idx.iter().map(at).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
@@ -72,8 +55,6 @@ impl Part {
         let solid = size.open.length() < size.area * 0.01 && deep > reach * 1e-4;
         (solid && closed(&idx, s.pos_id)).then(|| Self { idx, size, mid, reach, deep, ways: OnceLock::new() })
     }
-    /// Zu jedem dieser Orte: nach außen, höchstens ein Viertel der Dicke dort. Von beiden Seiten zusammen ist das die
-    /// Hälfte mehr. Eine Kugel, die an der Ecke anliegt und gegenüber anstößt, ist mindestens halb so groß wie dick
     fn ways(&self, places: &[u32], s: &Fill) -> HashMap<u32, Vec3> {
         let mut out: HashMap<u32, Vec3> = places.iter().map(|p| (*p, Vec3::ZERO)).collect();
         let tris: Vec<([Vec3; 3], Vec3)> =
@@ -96,14 +77,12 @@ impl Part {
 }
 
 impl<'a> Fill<'a> {
-    /// `on`: aus bei Figuren, die sich verformen, und bei Pflanzen, deren Zweige im Laub stecken
     pub fn new(idx: &[u32], s: &Surface<'a>, on: bool) -> Self {
         let mut out =
             Self { verts: s.verts, pos_id: s.pos_id, parts: vec![], of: vec![], lo: Vec3::MAX, hi: Vec3::MIN };
         if !on {
             return out;
         }
-        // Wo ein anderes Material anschließt, darf nichts rücken
         let free = |p: &Vec<u32>| p.len() <= LARGE * 3 && !p.iter().any(|i| s.fixed[s.pos_id[*i as usize] as usize]);
         let parts = loose(idx, s.pos_id).into_par_iter().filter(free);
         out.parts = parts.filter_map(|p| Part::of(p, s)).collect();
@@ -120,7 +99,6 @@ impl<'a> Fill<'a> {
         out
     }
 
-    /// Dreiecke je Teil
     pub fn count<'b>(&self, level: impl Iterator<Item = &'b [u32]>) -> Vec<u32> {
         let mut n = vec![0; self.parts.len()];
         if n.is_empty() {
@@ -137,8 +115,6 @@ impl<'a> Fill<'a> {
         self.of[self.pos_id[t[0] as usize] as usize]
     }
 
-    /// Neue Orte für Ecken einer Gruppe, die von `from` auf `to` vergröbert wurde. `all`: Dreiecke je Teil auf der
-    /// ganzen Stufe. Nur Teile, die ganz in der Gruppe liegen, rücken: Sonst entstünden Risse zu den Nachbarn
     pub fn group(&self, from: &[u32], to: &[u32], all: &[u32], err: f32) -> Vec<(u32, Vec3)> {
         if self.parts.is_empty() {
             return vec![];
@@ -162,12 +138,10 @@ impl<'a> Fill<'a> {
         if plain.area > p.size.area * ENOUGH || plain.volume > p.size.volume * ENOUGH {
             return still();
         }
-        // Spätere Stufen behalten nur Ecken, die es hier schon gibt
         let ways = p.ways.get_or_init(|| {
             let places: BTreeSet<u32> = mine.iter().map(|i| self.pos_id[*i as usize]).collect();
             p.ways(&places.into_iter().collect::<Vec<_>>(), self)
         });
-        // Niemand rückt weiter, als die Stufe ohnehin abweichen darf
         let at = |i: u32, share: f32| {
             let way = ways.get(&self.pos_id[i as usize]).copied().unwrap_or(Vec3::ZERO);
             let q = Vec3::from(self.verts[i as usize].pos) + way.clamp_length_max(err) * share;
@@ -193,7 +167,6 @@ fn corners(idx: &[u32], verts: &[Vertex]) -> impl Iterator<Item = [Vec3; 3]> {
     idx.chunks_exact(3).map(|t| [0, 1, 2].map(|k| verts[t[k] as usize].pos.into()))
 }
 
-/// Läuft an jeder Kante gleich oft ein Dreieck hin wie zurück?
 fn closed(idx: &[u32], pos_id: &[u32]) -> bool {
     let mut turns: HashMap<(u32, u32), i32> = HashMap::new();
     for t in idx.chunks_exact(3) {
@@ -205,11 +178,9 @@ fn closed(idx: &[u32], pos_id: &[u32]) -> bool {
     turns.values().all(|n| *n == 0)
 }
 
-/// Halbmesser der größten Kugel bis `most`, die innen an `p` anliegt und keine Fläche gegenüber schneidet
 fn ball(p: Vec3, n: Vec3, most: f32, tris: &[([Vec3; 3], Vec3)]) -> f32 {
     let mut r = most;
     for (t, _) in tris.iter().filter(|(_, m)| m.dot(n) < -0.2) {
-        // Der nächste Punkt gehört zur größeren Kugel, deshalb ein paar Schritte
         for _ in 0..4 {
             let mid = p - n * r;
             let q = closest(mid, t);
@@ -223,7 +194,6 @@ fn ball(p: Vec3, n: Vec3, most: f32, tris: &[([Vec3; 3], Vec3)]) -> f32 {
     r
 }
 
-/// Punkt des Dreiecks, der `p` am nächsten liegt (Ericson, Real-Time Collision Detection)
 fn closest(p: Vec3, [a, b, c]: &[Vec3; 3]) -> Vec3 {
     let (ab, ac) = (b - a, c - a);
     let on = |q: &Vec3| (ab.dot(p - q), ac.dot(p - q));

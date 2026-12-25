@@ -1,5 +1,3 @@
-//! Laute im Klang finden. Jeder Laut hat aus der Tabelle eine Vorlage seines Spektrums. Mit Text wird die bekannte
-//! Folge an den Klang gelegt, ohne Text die wahrscheinlichste gesucht. Beides ist dieselbe Suche über Dauern.
 use super::{
     dsp::{BANDS, Frame, STEP},
     model::{Model, Part, Row, Sound, State, model, parts},
@@ -7,17 +5,14 @@ use super::{
     text::{Word, silence},
 };
 
-/// Ein Laut mit Anfang und Ende in Sekunden
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Seg {
     pub phone: u8,
     pub from: f32,
     pub to: f32,
-    /// Trägt die Betonung seines Wortes: 0, 0.5 leicht, 1
     pub stress: f32,
 }
 
-/// Folge von Zuständen an den Klang legen. Liefert Anfang und Ende je Zustand in Fenstern.
 fn fit(rows: &[Row], st: &[State]) -> Vec<(usize, usize)> {
     let (n, t) = (rows.len(), rows[0].sum.len());
     let mut best = vec![f32::MAX; (n + 1) * t];
@@ -25,7 +20,6 @@ fn fit(rows: &[Row], st: &[State]) -> Vec<(usize, usize)> {
     best[0] = 0.0;
     for s in 0..n {
         let pause = get(st[s].phone).kind == Kind::Pause;
-        // Vorgänger: der davor und, wenn der fehlen darf, auch der vorletzte
         let prev: &[usize] = if s > 0 && st[s - 1].skip { &[s, s - 1] } else { &[s] };
         for e in 1..t {
             let (mut b, mut o) = (f32::MAX, (0, 0));
@@ -89,7 +83,6 @@ fn segments(st: &[State], at: &[(usize, usize)]) -> Vec<Seg> {
     out
 }
 
-/// Laute des Texts im Klang. Leer, wenn der Text nicht hineinpasst.
 pub fn with_text(f: &[Frame], words: &[Word]) -> Vec<Seg> {
     let mut s = Sound::new(f);
     let st = states(words);
@@ -113,11 +106,9 @@ pub fn with_text(f: &[Frame], words: &[Word]) -> Vec<Seg> {
         all.into_iter().filter(|r| !r.0.0.is_empty()).min_by(|a, b| a.0.1.total_cmp(&b.0.1))
     };
     let Some(((mut at, _), _)) = pick(&s) else { return vec![] };
-    // Klangfarbe lernen, dann noch einmal die beste Rachenlänge suchen
     s.bias = bias(&s, &st, &at, 1.0);
     let Some(((next, _), warp)) = pick(&s) else { return vec![] };
     at = next;
-    // Jeder Laut nähert sich dem an, wie diese Stimme ihn spricht
     for _ in 0..2 {
         let own = learn(&s, &st, &at, warp);
         let (next, _) = run(&s, warp, &own);
@@ -128,7 +119,6 @@ pub fn with_text(f: &[Frame], words: &[Word]) -> Vec<Seg> {
     }
     segments(&st, &at)
 }
-/// Mittlere Abweichung der stimmhaften Laute von ihrer Vorlage
 fn bias(s: &Sound, st: &[State], at: &[(usize, usize)], warp: f32) -> [f32; BANDS] {
     let (mut sum, mut n) = ([0.0; BANDS], 0.0f32);
     for (x, (a, b)) in st.iter().zip(at) {
@@ -142,12 +132,10 @@ fn bias(s: &Sound, st: &[State], at: &[(usize, usize)], warp: f32) -> [f32; BAND
     }
     sum.map(|v| (v / (n + 10.0)).clamp(-12.0, 12.0))
 }
-/// Vorlagen aus den gefundenen Stellen. Seltene Laute bleiben nah an der Tabelle.
 fn learn(s: &Sound, st: &[State], at: &[(usize, usize)], warp: f32) -> Vec<Option<Model>> {
     let mut all: Vec<Option<(Model, f32)>> = vec![None; PHONES.len() * 3];
     for (x, (a, b)) in st.iter().zip(at).filter(|(_, (a, b))| b > a) {
         let slot = &mut all[x.phone as usize * 3 + x.part as usize];
-        // Die Tabelle zählt so viel wie acht Fenster
         let (m, n) = slot.get_or_insert_with(|| {
             let mut m = model(get(x.phone), x.part, warp);
             m.band.iter_mut().for_each(|v| *v *= 8.0);
@@ -170,10 +158,8 @@ fn learn(s: &Sound, st: &[State], at: &[(usize, usize)], warp: f32) -> Vec<Optio
     all.into_iter().map(|s| s.map(mean)).collect()
 }
 
-/// Ohne Text: die Folge von Lauten, die am besten klingt. Ungenauer, aber Öffnung und Rundung stimmen.
 pub fn without_text(f: &[Frame]) -> Vec<Seg> {
     let mut s = Sound::new(f);
-    // Laute, die sich an den Lippen nicht unterscheiden, stehen einmal für alle
     let set = "_ a a: E e: I i: O o: U u: y: 2: @ l r j w m n f v s z S C x h p b t d k g";
     let st: Vec<State> = set
         .split(' ')
@@ -195,10 +181,8 @@ pub fn without_text(f: &[Frame]) -> Vec<Seg> {
     let (here, at): (Vec<State>, Vec<(usize, usize)>) = path.iter().map(|(k, a, b)| (st[*k], (*a, *b))).unzip();
     segments(&here, &at)
 }
-/// Kürzester Weg durch beliebige Folgen. Ein Knall folgt nur auf seinen Verschluss.
 fn search(rows: &[Row], st: &[State]) -> (Vec<(usize, usize, usize)>, f32) {
     let (n, t) = (rows.len(), rows[0].sum.len());
-    /// Jeder neue Laut kostet, sonst zerfällt der Klang in Splitter
     const NEW: f32 = 4.0;
     let mut end = vec![(f32::MAX, 0usize, 0usize); t];
     let mut shut = vec![(f32::MAX, 0usize); n * t];
