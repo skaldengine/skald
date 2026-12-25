@@ -1,11 +1,9 @@
-//! `fx:ring`: leuchtender Ring, der über den Boden läuft, oder ein Warnkreis, der sich füllt.
 use super::ribbon::{Glow, Kind, Quad, Ribbon, hue};
 use glam::Vec3;
 use serde::Deserialize;
 use skald_render::Shade;
 use std::f32::consts::TAU;
 
-/// Leuchtender Ring am Boden. `from == to` ergibt einen Warnkreis, der sich in `life` Sekunden füllt
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct RingDesc {
@@ -16,7 +14,6 @@ pub struct RingDesc {
     pub life: f32,
     #[serde(deserialize_with = "super::hue::rgba")]
     pub color: [f32; 4],
-    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
     pub shader: String,
     pub values: Shade,
 }
@@ -37,10 +34,8 @@ impl Default for RingDesc {
 pub(super) struct Ring {
     d: RingDesc,
     t: f32,
-    /// Höhe des festen Körpers, auf dem er liegt
     floor: f32,
 }
-/// Stück des Kreises zwischen zwei Winkeln
 type Arc = (f32, f32);
 
 impl Ring {
@@ -55,7 +50,6 @@ impl Ring {
     fn is_mark(&self) -> bool {
         self.d.from == self.d.to
     }
-    /// Warnkreise leuchten, beleuchten aber nichts
     pub fn light(&self) -> Option<Glow> {
         let d = &self.d;
         (!self.is_mark()).then(|| {
@@ -67,7 +61,6 @@ impl Ring {
         let d = &self.d;
         out.wear(&d.shader, &d.values);
         let q = (self.t / d.life).clamp(0.0, 1.0);
-        // Punkt am Boden: Winkel, Radius, Höhe darüber
         let on = |a: f32, r: f32, h: f32| {
             let (x, z) = (d.pos.x + a.cos() * r, d.pos.z + a.sin() * r);
             Vec3::new(x, ground(x, z).max(self.floor) + 0.05 + h, z)
@@ -86,7 +79,6 @@ impl Ring {
             }
         }
     }
-    /// Laufender Ring: Band am Boden, dazu eine stehende Kante
     fn wave(&self, out: &mut Ribbon, on: &impl Fn(f32, f32, f32) -> Vec3, (a, b): Arc, r: f32, q: f32, c: [f32; 4]) {
         let wide = self.d.width;
         let (i, h) = ((r - wide).max(0.0), wide * (0.35 + 0.65 * (1.0 - q)));
@@ -98,7 +90,6 @@ impl Ring {
         out.quad(Kind::Edge, Quad { at: edge, uv, seed, color });
     }
 }
-/// Warnkreis: volle Scheibe aus fünf Bändern, damit sie dem Boden folgt
 fn disc(out: &mut Ribbon, on: &impl Fn(f32, f32, f32) -> Vec3, (a, b): Arc, r: f32, q: f32, c: [f32; 4]) {
     for k in 0..5 {
         let (u, v) = (k as f32 / 5.0, (k + 1) as f32 / 5.0);

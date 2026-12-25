@@ -1,5 +1,3 @@
-"""Atlas mit sechzehn verschiedenen Lamellen"""
-
 import numpy as np
 
 from textures import Tile, lerp, rng01, st
@@ -7,8 +5,6 @@ from .saetze import platt
 
 
 def h_lamelle():
-    """Atlas mit 4 × 4 verschiedenen Lamellen: schwarzer Lack auf Eisen, an Kanten blank, um die Löcher Rost, unter der
-    Schnur dunkel. Jede Zelle eine Platte, v = 0 oben"""
     n = 2048
     T = Tile(n, 114)
     g = 4

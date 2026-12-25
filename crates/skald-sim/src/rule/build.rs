@@ -1,11 +1,9 @@
-//! Aus der Beschreibung einer Regel wird ein Programm.
 use super::{CELLS, Compiler, Formula, Remove, Rule, RuleDesc, Stage, act::Happening, program::Val};
 use crate::{flow, table::Table};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::BTreeMap;
 
 impl Rule {
-    /// `nr`: Stelle in der Datei, für Zufall und Meldungen
     pub fn new(s: &Stage, d: &RuleDesc, nr: usize) -> Result<Self> {
         let name = if d.name.is_empty() { format!("rule {} for {}", nr + 1, d.r#for) } else { d.name.clone() };
         Self::compile(s, d, nr, &name).with_context(|| format!("[[rule]] '{name}'"))
@@ -95,7 +93,6 @@ fn layers(b: &mut Compiler, cells: &Table, add: &BTreeMap<String, Formula>) -> R
     };
     add.iter().map(one).collect()
 }
-/// Eine Meldung ohne Ding und Ort
 pub fn said(name: &str, count: f32) -> Happening {
     Happening { name: name.into(), table: 0, id: crate::table::Id::NONE, x: 0.0, z: 0.0, count }
 }

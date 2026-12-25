@@ -1,5 +1,3 @@
-//! Boden, den das Spiel ändert: Über dem Land liegt, was gegraben und aufgeschüttet wurde. Karten von Zonen ändern sich
-//! nicht, dort gilt die Karte.
 use super::{Height, Source};
 use glam::{Vec2, Vec3};
 use skald_land::{
@@ -8,24 +6,18 @@ use skald_land::{
 };
 use std::sync::Arc;
 
-/// Der Boden nach dem Graben
 pub struct Changed {
     pub height: Height,
-    /// Darin ist er anders, in Weltkoordinaten
     pub area: Area,
-    /// Kubikmeter, die fehlen. Negativ: die dazukamen
     pub volume: f32,
 }
 impl Height {
-    /// Was gegraben wurde, gezählt ab der Mitte des Landes
     pub fn dug(&self) -> Option<&Arc<Dug>> {
         self.dug.as_ref()
     }
-    /// Derselbe Boden mit anderem Gegrabenem
     pub fn with_dug(&self, dug: Option<Arc<Dug>>) -> Self {
         Self { dug: dug.filter(|d| self.is_land() && !d.is_empty()), ..self.clone() }
     }
-    /// `rooms`: was das Land dazu sagt. `None`: Hier liegt kein Land, oder es gibt nichts zu ändern
     pub fn dig(&self, d: Dig, rooms: impl FnOnce(&Dig) -> Rooms) -> Option<Changed> {
         let Source::Land(c, o) = self.source(d.at.x, d.at.y) else { return None };
         let by = Vec2::new(o.x, o.z);
@@ -35,12 +27,10 @@ impl Height {
         let height = Self { dug: Some(Arc::new(done.dug)), ..self.clone() };
         Some(Changed { height, area: (done.area.0 + by, done.area.1 + by), volume: done.volume })
     }
-    /// So viel höher als das Land liegt der Boden an einer Stelle, die ab dessen Mitte zählt
     #[inline]
     pub(super) fn up(&self, p: Vec2) -> f32 {
         self.dug.as_ref().map_or(0.0, |d| d.at(p))
     }
-    /// `n`: Normale des Landes dort
     pub(super) fn tilt(&self, p: Vec2, n: Vec3) -> Vec3 {
         let Some(d) = &self.dug else { return n };
         let g = |e: Vec2| (d.at(p + e) - d.at(p - e)) / (2.0 * STEP);
@@ -48,11 +38,9 @@ impl Height {
         if g == Vec2::ZERO {
             return n;
         }
-        // Gefälle zählen sich zusammen, Normalen nicht
         let y = n.y.max(1e-3);
         Vec3::new(n.x / y - g.x, 1.0, n.z / y - g.y).normalize()
     }
-    /// Rechtecke, in denen anders gegraben ist
     pub(super) fn redug(&self, other: &Self) -> Vec<Area> {
         let all = match (&self.dug, &other.dug) {
             (None, None) => return vec![],
@@ -69,7 +57,6 @@ impl Height {
 mod tests {
     use super::*;
     use crate::height::Soil;
-    /// Ein Hang, der nach +x ansteigt
     struct Slope;
     impl Soil for Slope {
         fn at(&self, p: Vec2) -> f32 {
@@ -99,7 +86,6 @@ mod tests {
         assert!((h.at(14.0, 0.0) - 4.0).abs() < 1e-4 && (c.height.at(14.0, 0.0) - 3.0).abs() < 0.01);
         assert_eq!(c.height.wide(14.0, 0.0), c.height.at(14.0, 0.0));
         assert!(c.area.0.x > 11.0 && c.area.1.x < 17.0 && c.volume > 0.0);
-        // In der Mitte ist der Grund so geneigt wie der Hang, an der Wand steiler
         assert!(c.height.normal(14.0, 0.0).distance(h.normal(14.0, 0.0)) < 0.02);
         assert!(c.height.normal(15.5, 0.0).y < h.normal(15.5, 0.0).y - 0.05);
         let all = h.changes(&c.height).unwrap();

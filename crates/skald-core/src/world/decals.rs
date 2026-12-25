@@ -1,4 +1,3 @@
-//! Aufkleber der Welt: die der Szenen, die der Skripte und die, die an einem Ding haften.
 use super::{Entity, STUCK, World};
 use crate::scene::DecalDesc;
 use anyhow::{Result, ensure};
@@ -6,23 +5,18 @@ use glam::{Mat4, Quat};
 use skald_render::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING};
 use std::sync::Arc;
 
-/// Billig festzuhalten: Kopiert wird erst, wenn sich danach etwas ändert
 pub type Thrown = Arc<Vec<(u32, Decal)>>;
 
 #[derive(Default)]
 pub struct Decals {
-    /// Aus der Szene und ihren Zonen
     fixed: Vec<Decal>,
-    /// Von Skripten, mit ihren Nummern, die ältesten zuerst
     thrown: Thrown,
-    /// Beides zusammen, wie der Renderer es bekommt. Nur neu, wenn sich etwas geändert hat
     pub all: Arc<Vec<Decal>>,
     dirty: bool,
     pub(super) wipers: Vec<super::wiper::Wiper>,
 }
 
 impl Decals {
-    /// Was Skripte bis jetzt aufklebten
     pub fn keep(&self) -> Thrown {
         self.thrown.clone()
     }
@@ -33,7 +27,6 @@ impl Decals {
     }
 }
 impl World {
-    /// Die Aufkleber der Szene und ihrer Zonen neu sammeln
     pub(super) fn collect_decals(&mut self) {
         let list = self.places().flat_map(|s| &s.decal).map(|d| d.build(0.0)).collect();
         (self.decals.fixed, self.decals.dirty) = (list, true);
@@ -48,11 +41,9 @@ impl World {
         );
         Ok(())
     }
-    /// Materialien, die sich aufkleben lassen
     pub fn decal_materials(&self) -> impl Iterator<Item = &String> {
         self.decal_materials.iter()
     }
-    /// Aufkleber werfen. Mit `on` haftet er an diesem Ding und wandert mit ihm
     pub fn decal(&mut self, d: &DecalDesc, on: Option<u32>) -> Result<u32> {
         self.check_decal(d)?;
         let (mut new, id) = (d.build(self.clock()), self.new_id());
@@ -60,7 +51,6 @@ impl World {
             new.at = e.rest_space(&new.at) * new.at;
             let list = Arc::make_mut(&mut e.decals);
             list.push(new);
-            // Der älteste weicht, Wischer nie
             if list.len() > MAX_ON_THING
                 && let Some(k) = list.iter().position(|d| d.wipe.is_none())
             {
@@ -76,7 +66,6 @@ impl World {
         }
         Ok(id)
     }
-    /// Aufkleber vergehen lassen, ohne Nummer alle von Skripten geworfenen
     pub fn fade_decals(&mut self, id: Option<u32>, seconds: f32) {
         let ends = self.clock() + seconds.max(1e-3);
         for (_, d) in Arc::make_mut(&mut self.decals.thrown).iter_mut().filter(|(n, _)| id.is_none_or(|i| i == *n)) {
@@ -84,7 +73,6 @@ impl World {
         }
         self.decals.dirty = true;
     }
-    /// Alles, was an diesem Ding klebt, vergeht. Wischer bleiben
     pub fn wash(&mut self, id: u32, seconds: f32) {
         let (ends, fade) = (self.clock() + seconds.max(1e-3), seconds.max(1e-3));
         let Some(e) = self.get_mut(id).filter(|e| e.decals.iter().any(|d| d.wipe.is_none())) else { return };
@@ -92,7 +80,6 @@ impl World {
             (d.ends, d.fade) = (d.ends.min(ends), fade);
         }
     }
-    /// Einmal je Bild: Vergangenes weglegen, Geändertes weiterreichen
     pub(crate) fn tend_decals(&mut self) {
         self.swing_wipers();
         let now = self.clock();
@@ -111,7 +98,6 @@ impl World {
         }
         self.hand_on_decals();
     }
-    /// Geändertes an den Renderer geben, ohne dass Zeit vergeht
     pub(super) fn hand_on_decals(&mut self) {
         let all = &mut self.decals;
         if all.dirty {
@@ -125,11 +111,9 @@ impl World {
     }
 }
 impl Entity {
-    /// Von der Welt in das ruhende Modell. Bei Figuren zählt der Knochen, der dem Aufkleber am nächsten ist
     fn rest_space(&self, at: &Mat4) -> Mat4 {
         let Some(c) = &self.char else { return self.xform().inverse() };
         let (p, a) = (at.w_axis.truncate(), &c.anim);
-        // Näher am Ende eines Knochens als am Anfang des nächsten: der Mittelpunkt entscheidet
         let mid = |b: usize| {
             let kids = (0..a.rig.parent.len()).filter(|k| a.rig.parent[*k] == b as i32);
             let (sum, n) = kids.fold((a.global[b].1, 1.0), |(s, n), k| (s + a.global[k].1, n + 1.0));

@@ -1,4 +1,3 @@
-//! Ein Klang im Mischer: Quelle, Tonhöhe, Dämpfung, Richtung, Echos.
 use super::{
     bus::Bus,
     feed::{Feed, Vary},
@@ -10,13 +9,10 @@ use crate::{
     dsp::{Bands, Binaural, Delay},
 };
 
-/// Längstes Echo in Abtastungen (1,3 s, eine Wand in 220 m)
 pub const LONGEST: usize = 62000;
 
-/// Was alle Klänge gemeinsam benutzen
 pub(super) struct Desk<'a> {
     pub buses: &'a mut [Bus],
-    /// Echos und Hall aus acht Richtungen
     pub bed: &'a mut [[f32; BLOCK]; 8],
     pub corners: &'a [glam::Vec3; 8],
     pub lines: &'a mut Vec<Box<Delay>>,
@@ -26,7 +22,6 @@ pub(super) struct Desk<'a> {
 pub struct Voice {
     pub id: u32,
     pub bus: usize,
-    /// Hat einen Ort. Sonst kommt er so aus den Lautsprechern, wie er aufgenommen ist
     pub placed: bool,
     feed: Feed,
     vary: Vary,
@@ -39,10 +34,8 @@ pub struct Voice {
     was_fine: bool,
     pan: [f32; CHANNELS],
     env: f32,
-    /// Änderung von `env` je Abtastung
     fade: f32,
     leaving: bool,
-    /// Beginnt nach so vielen Abtastungen
     wait: usize,
     line: Option<Box<Delay>>,
     wants_line: bool,
@@ -50,7 +43,6 @@ pub struct Voice {
     fresh: bool,
 }
 impl Voice {
-    /// `wait` und `fade` in Sekunden. `echo`: braucht einzelne Echos
     pub fn new(id: u32, bus: usize, feed: Feed, placed: bool, p: Params, wait: f32, fade: f32, echo: bool) -> Self {
         let p = if p.whole() { p } else { Params { gain: 0.0, ..Default::default() } };
         Self {
@@ -89,12 +81,10 @@ impl Voice {
     }
     pub fn stop(&mut self, secs: f32) {
         (self.leaving, self.fade) = (true, -1.0 / (secs.max(0.004) * RATE as f32));
-        // Noch nicht begonnen: gar nicht erst anfangen
         if self.wait > 0 {
             (self.env, self.wait) = (0.0, 0);
         }
     }
-    /// Ein Stück weiter. `false`: fertig
     pub(super) fn run(&mut self, n: usize, d: &mut Desk) -> bool {
         let mut from = 0;
         if self.wait > 0 {
@@ -119,13 +109,11 @@ impl Voice {
         self.now.approach(&self.goal, k);
         if self.tail.is_none() {
             let go = self.vary.pull(&mut self.feed, &mut x[from..n], old.pitch, self.now.pitch, &mut d.missed);
-            // Auch aus einer kaputten Datei oder einem Motor ohne Drehzahl darf nur Zahlen kommen
             if !x[from..n].iter().map(|x| x[0] + x[1]).sum::<f32>().is_finite() {
                 x = [[0.0; 2]; BLOCK];
             }
             self.swell(&mut x[from..n]);
             if !go || (self.leaving && self.env <= 0.0) {
-                // Zu Ende sein kann er erst am Ende dieses Blocks. Danach klingen noch die Filter der Ohren
                 self.tail = Some(n + self.longest() + 160);
             }
         }
@@ -156,7 +144,6 @@ impl Voice {
         }
         for x in x {
             self.env = (self.env + self.fade).clamp(0.0, 1.0);
-            // Unten sanfter: So klingt eine Blende gleichmäßig
             let g = self.env * (2.0 - self.env) * 0.5 + self.env * 0.5;
             *x = x.map(|x| x * g);
         }
@@ -194,7 +181,6 @@ impl Voice {
         let fine = ears && self.now.fine;
         let out = &mut d.buses[self.bus].buf;
         let goal = d.speakers.pan(self.now.dir, self.now.spread);
-        // Beim Wechsel zwischen beiden Verfahren einen Block lang überblenden
         let (a, b) = match (self.was_fine, fine) {
             (true, true) => (1.0, 1.0),
             (false, true) => (0.0, 1.0),
@@ -228,7 +214,6 @@ impl Voice {
         }
         self.pan = goal;
     }
-    /// Einzelne Echos von Wänden, verteilt auf die acht Richtungen
     fn echo(&mut self, m: &[f32], old: &Params, d: &mut Desk) {
         let Some(line) = &mut self.line else { return };
         let n = m.len();
@@ -254,7 +239,6 @@ impl Voice {
         }
     }
 }
-/// Anteile der acht Ecken für eine Richtung, Energie 1
 pub fn corners(dir: glam::Vec3, c: &[glam::Vec3; 8]) -> [f32; 8] {
     let w = c.map(|c| c.dot(dir).max(0.0).powi(3));
     let e = w.iter().map(|w| w * w).sum::<f32>().sqrt().max(1e-6);
@@ -271,7 +255,6 @@ impl Params {
         self.dir = self.dir.lerp(g.dir, k * 1.5).normalize_or(g.dir);
         self.fine = g.fine;
         for (a, b) in self.taps.iter_mut().zip(&g.taps) {
-            // Springt eine Wand, wird ihr Echo leise, zieht um und wird wieder laut
             let jump = (a.delay - b.delay).abs() > 400.0;
             if jump && a.gain > 1e-3 {
                 a.gain *= 0.5;

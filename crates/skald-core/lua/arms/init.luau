@@ -1,5 +1,3 @@
--- Waffen als Daten: lesen, halten, Schritt für Schritt schießen. Wer sie hält, weiß dieses Modul nicht.
--- Figuren damit gibt es in `skald/shooter`. Beschreibung in docs/en/weapons.md
 local desc = require("skald/arms/desc")
 local gun = require("skald/arms/gun")
 

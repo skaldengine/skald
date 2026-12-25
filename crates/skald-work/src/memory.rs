@@ -1,19 +1,12 @@
-//! Speicher des ganzen Programms, wie ihn das Betriebssystem sieht: auch was C++, Treiber und Threads halten.
-
-/// Alles in Bytes. 0, wenn das System es nicht verrät
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Ram {
-    /// Was nur diesem Programm gehört. Ist das bei allen zusammen aufgebraucht, stürzen Programme ab
     pub private: u64,
-    /// Was davon und von gemeinsamen Dateien gerade wirklich im Speicher liegt
     pub resident: u64,
-    /// Das meiste, das je im Speicher lag
     pub peak: u64,
 }
 
 #[cfg(windows)]
 pub fn ram() -> Ram {
-    /// PROCESS_MEMORY_COUNTERS_EX
     #[repr(C)]
     #[derive(Default)]
     struct Counters {
@@ -33,7 +26,6 @@ pub fn ram() -> Ram {
     }
     let size = std::mem::size_of::<Counters>() as u32;
     let mut c = Counters { size, ..Default::default() };
-    // Schreibt höchstens `size` Bytes in `c`
     unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, size) };
     Ram { private: c.private as u64, resident: c.resident as u64, peak: c.peak as u64 }
 }
@@ -47,11 +39,8 @@ pub fn ram() -> Ram {
     Ram { private: kb("VmData"), resident: kb("VmRSS"), peak: kb("VmHWM") }
 }
 
-/// Was der ganze Rechner noch hergibt, in Bytes. Auf Windows zählt auch, was Programme nur versprochen bekamen: Ist
-/// das aufgebraucht, scheitert jede Anforderung, obwohl noch Speicher frei ist
 #[cfg(windows)]
 pub fn free() -> u64 {
-    /// MEMORYSTATUSEX
     #[repr(C)]
     #[derive(Default)]
     struct Status {
@@ -84,7 +73,6 @@ pub fn free() -> u64 {
 pub mod tests {
     use super::*;
     use std::sync::{Mutex, PoisonError};
-    /// Wer den Speicher des ganzen Prozesses misst, tut das allein
     pub static ALONE: Mutex<()> = Mutex::new(());
     #[test]
     fn a_large_block_shows_up() {

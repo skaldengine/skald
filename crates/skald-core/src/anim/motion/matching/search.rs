@@ -1,17 +1,13 @@
-//! Die nächste Zeile finden. Hüllquader über 16 und 64 Zeilen sparen fast alles: Ist schon der Quader weiter weg als das
-//! Beste bisher, muss man seine Zeilen nicht ansehen. Das Ergebnis ist dasselbe wie beim Vergleich mit allen.
 use super::{WIDTH, features::Row};
 
 pub const SMALL: usize = 16;
 pub const LARGE: usize = 64;
 
-/// Kleinster und größter Wert je Merkmal
 #[derive(Clone, Copy, Debug)]
 pub struct Bounds {
     lo: Row,
     hi: Row,
 }
-/// Quader über je `n` Zeilen
 pub fn bounds(rows: &[Row], n: usize) -> Vec<Bounds> {
     rows.chunks(n)
         .map(|c| {
@@ -25,7 +21,6 @@ pub fn bounds(rows: &[Row], n: usize) -> Vec<Bounds> {
         })
         .collect()
 }
-/// Abstand im Quadrat. Summiert in acht festen Bahnen, damit es überall dasselbe ergibt und trotzdem schnell ist
 pub fn distance(a: &Row, b: &Row) -> f32 {
     let mut s = [0.0f32; 8];
     for (a, b) in a.chunks_exact(8).zip(b.chunks_exact(8)) {
@@ -47,7 +42,6 @@ fn outside(q: &Row, b: &Bounds) -> f32 {
     }
     s.iter().sum()
 }
-/// Beste Zeile, die besser ist als `best`. `open`: Darf man an diese Stelle springen?
 pub fn nearest(
     rows: &[Row],
     small: &[Bounds],

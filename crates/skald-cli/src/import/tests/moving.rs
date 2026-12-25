@@ -1,9 +1,7 @@
-//! Was sich in der Datei ohne Skelett bewegt, bewegt sich auch in der Szene.
 use super::*;
 use crate::import::run;
 use skald_core::{assets::Folder, files::Workspace, scene::SceneDesc};
 
-/// Mühle mit Rad, Tür mit Klinke, zwei Pfosten, von denen einer fährt, und eine Kamera, die sich nähert
 fn mill() -> Vec<u8> {
     let mut g = Glb::default();
     let p = quad(&mut g, false);
@@ -48,7 +46,6 @@ fn what_moves_in_the_file_moves_in_the_scene() {
     assert_eq!((&of("mill_wheel")["play"], &of("mill_wheel")["use"]), (&Value::Null, &Value::Null));
     assert_eq!((&of("mill_door")["use"], &of("mill_door")["play"]), (&json!("Open"), &json!("once")));
     assert_eq!(of("mill_handle")["needs"], json!(["mill_door"]));
-    // Alle benutzen dasselbe Netz, der stehende Pfosten auch dasselbe Modell wie ein anderes Ding
     assert!(s.entity.iter().any(|e| e.parts.is_empty() && near(e.pos, Vec3::new(-6.0, 0.0, 0.0))));
 
     let read = |p: &str| std::fs::read_to_string(game.join(p)).unwrap();
@@ -70,7 +67,6 @@ fn what_moves_in_the_file_moves_in_the_scene() {
     let turn = last(&track("mill_door")["turn"], 5);
     assert!((turn[2].abs() - 0.7071).abs() < 1e-3 && (turn[4].abs() - 0.7071).abs() < 1e-3, "{turn:?}");
     let way = |n: &str| last(&track(n)["pos"], 4);
-    // Skald schaut nach −z, und der Pfosten fährt in der Datei nach +z
     let post = t["track"].as_array().unwrap().iter().find(|t| t["clip"].as_str() == Some("drive")).unwrap();
     let post = last(&post["pos"], 4);
     assert!((post[3] + 6.0).abs() < 1e-3, "{post:?}");

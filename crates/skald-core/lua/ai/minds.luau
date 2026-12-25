@@ -1,5 +1,3 @@
--- Verhalten als Textdatei: `minds/<name>.toml` nennt mit `like` ein Vorbild und ändert daran, was es will.
---   ai.make(e, "captain", { route = { … } })          oder in der Szene: parts.mind = { is = "captain" }
 local P = require("skald/parts")
 local kinds = require("skald/ai/kinds")
 local blocks = require("skald/ai/blocks")
@@ -13,7 +11,6 @@ local M = {}
 
 local may = P.may
 local N, S, L, T, Y, A = may("number"), may("string"), may("list"), may("table"), may("boolean"), may("any")
--- Für jede Art
 local EVERY = {
     like = S, team = S, friends = L, squad = S, hp = N, poise = N, poise_regen = N, senses = T, search = N,
     lose = N, every = N, data = T, home = A, tactics = T, drop = L, help = S, clips = T,
@@ -71,7 +68,6 @@ local function join(a, b)
     end
     return out
 end
--- `more` geht vor. Tabellen werden gemischt, Listen ersetzt, nur [[do]] und drop kommen dazu
 local function merge(base, more)
     local out = table.clone(base)
     for k, v in more do
@@ -87,7 +83,6 @@ local function merge(base, more)
     return out
 end
 
--- Wo ein Eintrag steht: "minds/captain.toml:12". Nur für die aus Dateien
 local from = setmetatable({}, { __mode = "k" })
 local function mark(list, file, lines)
     for k, b in list or {} do
@@ -95,7 +90,6 @@ local function mark(list, file, lines)
     end
 end
 
--- Was in `kind` stehen darf. Fehler nennen Datei oder Ding
 local function check(kind, raw, where)
     local keys = table.clone(EVERY)
     for k, v in KEYS[kind] do
@@ -129,7 +123,6 @@ local function check(kind, raw, where)
     return o
 end
 
--- Eine Datei mit ihren Vorbildern. Rückgabe: Art und Angaben
 local files, checked = {}, false
 local function read(name, trail)
     if files[name] then return files[name].kind, files[name].o end
@@ -140,7 +133,6 @@ local function read(name, trail)
     local like = if raw.like == nil then "mind" else raw.like
     if type(like) ~= "string" then error(`{file}: like has to be a name`, 0) end
     local kind, base = like, {}
-    -- Eine Datei geht vor. Nur wer so heißt wie sein Vorbild, meint das eingebaute
     if like ~= name and table.find(folder("minds"), like) then
         kind, base = read(like, trail)
     elseif not KEYS[like] then
@@ -151,14 +143,12 @@ local function read(name, trail)
         if type(raw[list]) == "table" then mark(raw[list], file, _lines("minds/" .. name, list)) end
     end
     local o = merge(base, check(kind, raw, file))
-    -- Namen können aus dem Vorbild kommen, also erst jetzt. Einem Vorbild darf noch etwas fehlen
     if kind == "boss" and o.attacks then boss.build(o, file, from) end
     o.like = nil
     files[name] = { kind = kind, o = o }
     return kind, o
 end
 
--- Wie heißt sie, und was gilt für sie? Beim ersten Mal werden alle Dateien geprüft, auch die gerade niemand braucht
 function M.read(name)
     local all = folder("minds")
     if not checked then
@@ -172,12 +162,10 @@ function M.read(name)
     if KEYS[name] then return name, {} end
     error(`there is no mind '{name}'. There are: {table.concat(join(M.kinds(), all), ", ")}`, 0)
 end
--- Dasselbe mit eigenen Angaben darüber
 function M.merged(name, more, where)
     local kind, base = M.read(name)
     local own = check(kind, more or {}, where)
     local o = merge(base, own)
-    -- Ein Begleiter darf auch nur mitkommen
     if KEYS[kind].attacks and not o.attacks and kind ~= "companion" then
         error(`{where}: a {kind} needs attacks, a list with clip, damage and reach = [from, to] for each`, 0)
     end
@@ -186,7 +174,6 @@ function M.merged(name, more, where)
     return kind, o
 end
 
--- Orte: drei Zahlen, ein Ding oder ein Ort aus [[nav.spot]]
 local function place(v, where)
     if type(v) == "vector" then return v end
     if type(v) == "table" and #v == 3 then return v3(v[1], v[2], v[3]) end
@@ -201,7 +188,6 @@ local function place(v, where)
 end
 
 local used = false
--- Einer Figur ein Verhalten geben. more: wie in der Datei, geht vor
 function M.make(e, name, more)
     if type(e) == "string" then e = world:find(e) end
     if not e then error(`ai.make("{name}") needs a character, got nil`, 2) end
@@ -229,7 +215,6 @@ function M.make(e, name, more)
         opt.at = from[b]
         table.insert(if fight then o.fight else o.options, opt)
     end
-    -- Wer kämpft, braucht ein Leben, das man ihm nehmen kann
     if not o.hp and (o.attacks or o.bow or #o.fight > 0) then o.hp = 60 end
     used = true
     local me = kinds[kind](e, o)
@@ -239,7 +224,6 @@ function M.make(e, name, more)
     return me
 end
 
--- Spieler ohne Mannschaft gehören zu "player", sonst sähe sie niemand
 local next_look = 0
 function M.update()
     if not used or time.now < next_look then return end

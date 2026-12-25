@@ -163,7 +163,7 @@ function M.act(u, t)
         health.heal(to, u.d.heal)
         audio:play("point", { pos = to.pos })
         fx:ring({ pos = to.pos + UP * 0.05, from = 0.2, to = 0.9, width = 0.1, life = 0.5, color = GREEN })
-        fx:burst({ kind = "funke", pos = high, count = 24, vel = UP * 1.4, spread = 1, size = 0.02, life = 0.9,
+        fx:burst({ kind = "sparks", pos = high, count = 24, vel = UP * 1.4, spread = 1, size = 0.02, life = 0.9,
             gravity = -1, color = GREEN })
     else
         local dir = vector.normalize(flat(to.pos - from.pos))
@@ -176,7 +176,7 @@ function M.act(u, t)
             audio:play("hit", { pos = to.pos })
             cam:shake(0.12)
         end
-        fx:burst({ kind = "funke", pos = high, count = 14, vel = dir * 2, spread = 3, size = 0.014, life = 0.35,
+        fx:burst({ kind = "sparks", pos = high, count = 14, vel = dir * 2, spread = 3, size = 0.014, life = 0.35,
             gravity = 9, color = GOLD })
         health.hurt(to, u.d.damage, { by = from, pos = high, dir = dir })
     end

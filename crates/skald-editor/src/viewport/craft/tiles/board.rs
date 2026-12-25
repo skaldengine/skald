@@ -1,4 +1,3 @@
-//! Welche Karte gerade bemalt wird, und was dafür nötig ist.
 use super::{
     field::Field,
     grid::{EMPTY, Grid},
@@ -13,13 +12,10 @@ use std::{collections::BTreeMap, sync::Arc};
 pub struct Board {
     pub map: ThingId,
     pub laid: Arc<Laid>,
-    /// Zeichen, die für ein Prefab stehen
     pub things: BTreeMap<String, String>,
     pub grid: Grid,
     pub field: Field,
-    /// Punkte ihrer Bilder je Meter
     pub texels: f32,
-    /// `parallax` ihrer Ebene
     pub pace: Vec2,
 }
 impl Board {
@@ -30,16 +26,13 @@ impl Board {
         self.laid.set.tiles.iter().find_map(|t| t.key)
     }
 }
-/// Alle Tabellen einer Art in dieser 2D-Szene
 pub fn all(cx: &mut Cx, key: &str) -> Vec<Info> {
     cx.ed.docs.list().iter().filter(|i| beside::flat(i) && i.key == key).cloned().collect()
 }
-/// Ebene, auf der eine Karte liegt
 pub fn layer_of(cx: &Cx, map: ThingId) -> String {
     let l = cx.ed.docs.p.get(map, "layer").and_then(|l| l.as_str().map(String::from));
     l.filter(|l| !l.is_empty()).unwrap_or_else(|| "main".into())
 }
-/// Die eingestellte, sonst die gewählte, sonst die auf der Spielebene
 pub fn map(cx: &mut Cx) -> Option<ThingId> {
     let all: Vec<ThingId> = all(cx, "map").iter().map(|i| i.id).collect();
     let set = cx.ed.look.craft.tiles.map;

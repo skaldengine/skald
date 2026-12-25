@@ -1,5 +1,3 @@
-"""Gewachsenes: Kristallgruppen, Bernstein mit Einschluss, Jade, Eiswand."""
-
 import numpy as np
 from formen import huelle, kanten, schreiben, bewegt, drehung
 import sdf
@@ -7,7 +5,6 @@ from rauschen import noise
 
 
 def saeule(mat, rng, laenge, dick):
-    """Quarz: sechs Flächen, ungleich breit, schiefe Spitze"""
     a = np.arange(6) * np.pi / 3 + rng.uniform(-0.12, 0.12, 6)
     r = dick * rng.uniform(0.82, 1.12, 6)
     f = np.stack([np.cos(a), np.sin(a)], 1)
@@ -33,7 +30,6 @@ def gruppe(name, mat, seed, n, gross, streu, fuss):
         d = streu * (0 if k == 0 else rng.uniform(0.3, 1))
         ort = np.array([np.sin(np.radians(w)) * d, 0.0, np.cos(np.radians(w)) * d])
         teile.append(bewegt(saeule(mat, rng, g, g * rng.uniform(0.115, 0.19)), ort, R))
-    # Muttergestein darunter
     r = streu * 1.55
 
     def fels(p):
@@ -65,8 +61,6 @@ def klumpen(name, mat, seed, halb, rau, h, dazu=()):
 
 
 def kaefer():
-    """Einschluss im Bernstein: ein Käfer aus drei Eiern und sechs Beinen"""
-
     def f(p):
         x = p.copy()
         x[:, 0] = np.abs(x[:, 0])
@@ -96,7 +90,6 @@ def kaefer():
 
 
 def eiswand():
-    """Geschmolzener Block: gewellte Vorderseite, Zapfen am oberen Rand. Grob genug für das volle Strahlennetz"""
     zapf = np.random.RandomState(5)
     z = [(zapf.uniform(-2.0, 2.0), zapf.uniform(0.25, 0.9), zapf.uniform(0.05, 0.11)) for _ in range(17)]
 

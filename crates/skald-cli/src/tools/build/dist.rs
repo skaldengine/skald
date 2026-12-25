@@ -1,4 +1,3 @@
-//! Der Ordner des fertigen Spiels: alten Stand entfernen, neuen vorstellen.
 use super::kinds;
 use anyhow::{Context, Result, ensure};
 use skald_core::files::{MANIFEST, Manifest, is_pack, list, own_pack, walk};
@@ -7,7 +6,6 @@ use std::{
     time::Instant,
 };
 
-/// Alten Stand löschen, aber nie eine fremde Datei. Einen Ordner, der kein Bau ist, rührt er nicht an.
 pub fn clear(dist: &Path, program: &str) -> Result<()> {
     if !dist.exists() {
         return Ok(());
@@ -22,7 +20,6 @@ pub fn clear(dist: &Path, program: &str) -> Result<()> {
     };
     for f in old.iter().filter(|f| f.exists()) {
         std::fs::remove_file(f).with_context(|| format!("could not delete {}. Is the game running?", f.display()))?;
-        // Leere Ordner gehen mit, volle bleiben stehen
         for d in f.ancestors().skip(1).take_while(|d| *d != dist) {
             if std::fs::remove_dir(d).is_err() {
                 break;
@@ -31,14 +28,11 @@ pub fn clear(dist: &Path, program: &str) -> Result<()> {
     }
     Ok(())
 }
-/// Was ein früherer Bau hier hingelegt hat, `None` für einen fremden Ordner
 fn ours(dist: &Path, program: &str) -> Result<Option<Vec<PathBuf>>> {
     let (exe, mut v) = (dist.join(program), list(dist));
     if let Some(m) = Manifest::read(dist)? {
-        // Von einem abgebrochenen Bau bleibt auch eine halbe Paketdatei liegen
         v.retain(|p| is_pack(p) || m.building && p.extension().is_some_and(|x| x == "skp"));
         if m.building || m.files.is_empty() {
-            // Abgebrochen oder aus der Zeit, als die Liste noch fehlte
             v.push(exe);
             ["games", "shaders", "cache"].iter().for_each(|d| v.extend(walk(dist.join(d))));
         }
@@ -47,17 +41,14 @@ fn ours(dist: &Path, program: &str) -> Result<Option<Vec<PathBuf>>> {
             ensure!(p.components().all(|c| matches!(c, Component::Normal(_))), "{MANIFEST} names a strange file: {f}");
             v.push(dist.join(p));
         }
-        // Zuletzt, damit ein halb gelöschter Ordner noch als eigener zu erkennen ist
         v.push(dist.join(MANIFEST));
         return Ok(Some(v));
     }
-    // Ein Flicken oder ein einzelnes Programm: nichts anderes darf hier liegen
     let single = exe.is_file() && own_pack(&exe)?.is_some();
     let own = (single || v.iter().any(|p| is_pack(p))) && v.iter().all(|p| *p == exe || is_pack(p));
     Ok(own.then_some(v))
 }
 
-/// Größe des Ordners und seine größten Dateien ausgeben
 pub fn report(dist: &Path, t: Instant) {
     let mut v: Vec<_> = walk(dist).into_iter().map(|p| (std::fs::metadata(&p).map_or(0, |m| m.len()), p)).collect();
     v.sort();
@@ -103,34 +94,33 @@ mod tests {
     }
     #[test]
     fn deletes_only_its_own() {
-        let d = folder("own", &["S.exe", "shaders/a.slang", "shaders/meins.txt", "notiz.txt", "fremd.skp"]);
+        let d = folder("own", &["S.exe", "shaders/a.slang", "shaders/mine.txt", "note.txt", "foreign.skp"]);
         pack(&d, "base");
         pack(&d, "patch1");
         let files = ["S.exe", "shaders/a.slang"].map(String::from).into();
         Manifest { files, ..Default::default() }.write(&d).unwrap();
         clear(&d, "S.exe").unwrap();
-        assert_eq!(left(&d), ["fremd.skp", "notiz.txt", "shaders/meins.txt"]);
+        assert_eq!(left(&d), ["foreign.skp", "note.txt", "shaders/mine.txt"]);
         assert!(clear(&d, "S.exe").unwrap_err().to_string().contains("contains other files"));
         assert_eq!(left(&d).len(), 3);
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]
     fn old_and_broken_builds() {
-        let d = folder("old", &["S.exe", "games/x/game.toml", "cache/cooked/a.skm", "bild.png"]);
+        let d = folder("old", &["S.exe", "games/x/game.toml", "cache/cooked/a.skm", "picture.png"]);
         std::fs::write(d.join(MANIFEST), r#"{"game":"x"}"#).unwrap();
         clear(&d, "S.exe").unwrap();
-        assert_eq!(left(&d), ["bild.png"]);
+        assert_eq!(left(&d), ["picture.png"]);
         assert!(!d.join("games").exists() && !d.join("cache").exists());
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]
     fn an_interrupted_build_is_in_nobodys_way() {
-        let d = folder("half", &["S.exe", "base.skp", "bild.png"]);
+        let d = folder("half", &["S.exe", "base.skp", "picture.png"]);
         Manifest { building: true, files: vec!["S.exe".into()], ..Default::default() }.write(&d).unwrap();
         clear(&d, "S.exe").unwrap();
-        assert_eq!(left(&d), ["bild.png"]);
-        std::fs::remove_file(d.join("bild.png")).unwrap();
-        // Ein Flicken hat kein skald.pack, er muss sich selbst zu erkennen geben
+        assert_eq!(left(&d), ["picture.png"]);
+        std::fs::remove_file(d.join("picture.png")).unwrap();
         let mut w = Writer::new(&d, "patch1", None);
         w.add("a", b"a").unwrap();
         drop(w);

@@ -1,14 +1,10 @@
-//! Ein Auto, das woanders fährt: Von hier kommen nur Ort und Drehung. Räder, Lenkung, Gang, Motor und Bremslicht werden
-//! aus der Bewegung geraten, damit es aussieht und klingt wie das echte.
 use super::{Car, RPM, WheelOut};
 use crate::G;
 use glam::{Quat, Vec3};
 
-/// Weiter kommt kein Auto in einer Sekunde. Was mehr ist, war ein Sprung
 const FAST: f32 = 130.0;
 
 impl Car {
-    /// `dt` Sekunden später steht es dort
     pub fn follow(&mut self, origin: Vec3, rot: Quat, dt: f32) {
         let way = origin - self.origin();
         if dt <= 0.0 || way.length() > FAST * dt + 1.0 {
@@ -19,7 +15,6 @@ impl Car {
         self.shift_to(origin, rot);
         self.s.vel += (way / dt - self.s.vel) * ease;
         let (speed, pull) = (self.speed(), (self.speed() - before) / dt);
-        // Aus dem Bogen folgt der Einschlag
         let turning = old.cross(self.forward()).y / dt;
         let base = self.fixed.hub[2].z - self.fixed.hub[0].z;
         let lock = self.desc.steering.lock.to_radians();
@@ -32,7 +27,6 @@ impl Car {
         for i in 0..4 {
             let r = self.desc.axle(i).radius;
             let steer = if i < 2 { self.s.steer } else { 0.0 };
-            // Eine Kette lenkt nicht, sie läuft außen schneller
             let (steer, speed) = match self.desc.belts {
                 Some(_) => (0.0, speed + turning * self.fixed.hub[i].x),
                 None => (steer, speed),
@@ -50,7 +44,6 @@ impl Car {
         }
         let turn = self.gearbox_speed().abs().max(self.desc.engine.idle * RPM);
         self.s.engine += (turn - self.s.engine) * (1.0 - (-dt / 0.05).exp());
-        // Gegen Luft und Rollen braucht es auch ohne Beschleunigung Gas
         let gas = (pull / 6.0 + speed.abs() / 90.0).clamp(0.0, 1.0);
         self.out.load = load + (gas - load) * ease;
         self.pedals.throttle += (gas - self.pedals.throttle) * ease;
@@ -78,7 +71,6 @@ mod tests {
     use crate::CarDesc;
     use std::sync::Arc;
 
-    /// Eine Linkskurve mit 20 m/s auf 40 m Radius: Räder rollen mit, gelenkt wird nach links
     #[test]
     fn a_led_car_looks_as_if_it_drove() {
         let (d, t) = CarDesc::preset("gt").unwrap();

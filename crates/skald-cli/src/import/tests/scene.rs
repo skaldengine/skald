@@ -1,4 +1,3 @@
-//! Mehrere Szenen, Abzüge und Lampen.
 use super::*;
 use crate::import::run;
 
@@ -43,7 +42,6 @@ fn lamps_come_as_a_prefab() {
     let mut lamp = t["light"][0].as_table().unwrap().clone();
     assert_eq!((t["light"].as_array().unwrap().len(), lamp.remove("name")), (1, Some("head_light".into())));
     let l: skald_core::scene::LightDesc = toml::Value::Table(lamp).try_into().unwrap();
-    // glTF schaut nach +z, Skald nach −z
     assert!(near(l.pos, Vec3::new(-1.0, 2.0, -3.0)) && near(l.dir, Vec3::Z), "{} {}", l.pos, l.dir);
     assert!((l.outer - 40.1).abs() < 0.1 && l.power == Some(300.0));
     std::fs::remove_dir_all(&*root).ok();
@@ -61,7 +59,7 @@ fn every_object_of_a_split_file_keeps_its_own_material() {
     let b = g.build(json!({"meshes": meshes, "materials": [{"name": "Oak"}, {"name": "Iron"}],
         "nodes": [{"mesh": 0}, {"mesh": 1}, {"mesh": 2}, {"mesh": 3}]}));
     let (doc, o) = (Doc::parse(&b, Path::new(".")).unwrap(), opts());
-    let mut file = Source::new(&doc, "ding", &o).unwrap();
+    let mut file = Source::new(&doc, "thing", &o).unwrap();
     let names: Vec<_> = (0..4).map(|k| file.convert(Cut::One(k)).unwrap().mesh.materials).collect();
-    assert_eq!(names, [["ding_oak"], ["ding_iron"], ["ding_iron_f1"], ["ding_iron"]]);
+    assert_eq!(names, [["thing_oak"], ["thing_iron"], ["thing_iron_f1"], ["thing_iron"]]);
 }

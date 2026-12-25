@@ -1,8 +1,3 @@
--- Meisterschaften aus `championships/<name>.toml`: Runden in mehreren Szenen, eine Klasse, Gegner, die in sie passen,
--- Preisgeld. Welche gerade läuft, steht im Spielstand und übersteht den Wechsel der Szene.
---   local series = require("skald/race/series")
---   series.begin("autumn")                       -- im Menü: merken und zur ersten Runde
---   series.race({ player = player })             -- in jeder Szene statt race.start
 local S = {}
 local race = require("skald/race")
 local cup = require("skald/race/cup")
@@ -22,7 +17,6 @@ local function known(name, t, list, what)
         end
     end
 end
--- Eine Meisterschaft, so wie sie in der Datei steht
 function S.get(name)
     local d = read[name]
     if d then return d end
@@ -43,12 +37,10 @@ local function book(d)
     for i, r in d.rounds do scenes[i] = r.scene end
     return cup({ name = "series/" .. d.name, rounds = scenes, points = d.points })
 end
--- Bester Platz am Ende, nil: noch nie zu Ende gefahren
 function S.won(name)
     local w = store[WON]
     return w and w[name]
 end
--- Alle: { name, title, about, class, rounds, round, won, locked }. `locked`: Welche vorher unter die ersten drei muss
 function S.list()
     local out = {}
     for _, name in folder("championships") do
@@ -61,7 +53,6 @@ function S.list()
     end
     return out
 end
--- Darf dieses Auto mit? Zu schnell für die Klasse: nein, und warum
 function S.allows(name, make)
     local d = S.get(name)
     if not d.class then return true end
@@ -71,14 +62,12 @@ function S.allows(name, make)
     return false, `{r.points} points are too many for class {d.class}, at most {shop.limit(d.class)}`
 end
 function S.now() return store[NOW] end
--- Merken, dass sie läuft, ohne die Szene zu wechseln: für eine Szene, in der die erste Runde schon ist
 function S.enter(name, again)
     local b = book(S.get(name))
     if again or b.done() then b.reset() end
     store[NOW] = name
     return b
 end
--- Anfangen oder weitermachen, wo sie stehen blieb
 function S.begin(name, again) S.enter(name, again).next() end
 function S.leave() store[NOW] = nil end
 function S.standings(name)
@@ -91,7 +80,6 @@ local function pay(d, list, place)
     if n and n > 0 then require("skald/race/workshop").earn(n) end
     return n or 0
 end
--- Was dieses Rennen einbrachte: { place, points, money, over, final }
 S.result = nil
 local function finish(d, b, results, who, then_)
     local place = 0
@@ -115,7 +103,6 @@ local function finish(d, b, results, who, then_)
     if then_ then then_(results, out) end
 end
 
--- Die Runde, die in dieser Szene dran ist. `o` wie bei race.start, was dort steht, gilt vor der Datei
 function S.race(o)
     o = table.clone(o or {})
     local name = S.now()
@@ -135,7 +122,6 @@ function S.race(o)
     o.on_finish = function(results) finish(d, b, results, who, after) end
     S.result = nil
     race.start(o)
-    -- Jeder Gegner bekommt Teile, bis er knapp in die Klasse passt, und fährt so gut, wie es in der Datei steht
     for i, r in d.drivers or {} do
         local e = world:find(names[i])
         if not e or not e.car then continue end
@@ -151,7 +137,6 @@ function S.race(o)
         if r.livery then require("skald/race/livery").apply(e, r.livery, { number = i + 1 }) end
     end
 end
--- Zur nächsten Runde, oder false: Sie ist zu Ende
 function S.next()
     local name = S.now()
     if not name then return false end

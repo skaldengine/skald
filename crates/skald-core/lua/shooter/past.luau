@@ -1,6 +1,4 @@
--- Schüsse und Explosionen in der Aufzeichnung: merken, was man davon sah, und es beim Vorführen noch einmal zeigen
 local impact = require("skald/shooter/impact")
--- `P.hide`: von diesen Figuren zeigt es keine Schüsse, nach ihrer Nummer
 local P = { hide = {} }
 
 local function flat(p) return { p.x, p.y, p.z } end

@@ -3,7 +3,6 @@ use glam::Vec3;
 use image::{Rgba, RgbaImage};
 use std::path::PathBuf;
 
-/// Ein kleines Projekt auf der Platte. Jede Datei bekommt eine Kennung nach ihrem Platz in der Liste
 struct Game(PathBuf);
 impl Game {
     fn new(name: &str, files: &[(&str, &str)]) -> Self {
@@ -28,7 +27,6 @@ impl Drop for Game {
     }
 }
 const HEAD: &str = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
-/// g0: ein Würfel mit Körper, darüber eine Lampe
 const CRATE: &str = "--- !u!1 &10\nGameObject:\n  m_Name: Crate\n  m_IsActive: 1\n--- !u!4 &11\nTransform:\n  \
     m_GameObject: {fileID: 10}\n  m_LocalPosition: {x: 9, y: 9, z: 9}\n  m_Father: {fileID: 0}\n\
     --- !u!33 &12\nMeshFilter:\n  m_GameObject: {fileID: 10}\n  m_Mesh: {fileID: 10202, guid: \
@@ -38,7 +36,6 @@ const CRATE: &str = "--- !u!1 &10\nGameObject:\n  m_Name: Crate\n  m_IsActive: 1
     --- !u!1 &20\nGameObject:\n  m_Name: Lamp\n  m_IsActive: 1\n--- !u!4 &21\nTransform:\n  m_GameObject: \
     {fileID: 20}\n  m_LocalPosition: {x: 1, y: 2, z: 0}\n  m_Father: {fileID: 11}\n--- !u!108 &22\nLight:\n  \
     m_GameObject: {fileID: 20}\n  m_Enabled: 1\n  m_Type: 0\n  m_Intensity: 2\n  m_Range: 6\n  m_SpotAngle: 60\n";
-/// g1: zwei Kisten, eine ohne Bild, eine Kamera an der ersten, ein Modell
 const LEVEL: &str = "--- !u!1001 &100\nPrefabInstance:\n  m_Modification:\n    m_TransformParent: {fileID: 0}\n    \
     m_Modifications:\n    - target: {fileID: 11, guid: g0, type: 3}\n      propertyPath: m_LocalPosition.x\n      \
     value: 5\n      objectReference: {fileID: 0}\n    - target: {fileID: 11, guid: g0, type: 3}\n      \
@@ -55,7 +52,6 @@ const LEVEL: &str = "--- !u!1001 &100\nPrefabInstance:\n  m_Modification:\n    m
     g4, type: 3}\n--- !u!1001 &300\nPrefabInstance:\n  m_Modification:\n    m_TransformParent: {fileID: 0}\n    \
     m_Modifications:\n    - target: {fileID: 5555, guid: g3, type: 3}\n      propertyPath: m_LocalPosition.x\n      \
     value: 8\n      objectReference: {fileID: 0}\n  m_SourcePrefab: {fileID: 100100000, guid: g3, type: 3}\n";
-/// g2: Glätte in der Deckkraft des Bilds für Metall
 const WOOD: &str = "--- !u!21 &2100000\nMaterial:\n  m_Name: Wood\n  m_ShaderKeywords: _EMISSION _METALLICGLOSSMAP\n  \
     m_SavedProperties:\n    m_TexEnvs:\n    - _MainTex:\n        m_Texture: {fileID: 0}\n        m_Scale: {x: 2, y: \
     4}\n        m_Offset: {x: 0, y: 0.5}\n    - _MetallicGlossMap:\n        m_Texture: {fileID: 2800000, guid: g5, \

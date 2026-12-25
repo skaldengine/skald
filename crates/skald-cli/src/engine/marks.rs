@@ -1,4 +1,3 @@
-//! Ansicht 8: Skelette, stehende Füße und Wege aller Figuren über dem fertigen Bild.
 use glam::Vec3;
 use skald_core::{
     text::Kit,

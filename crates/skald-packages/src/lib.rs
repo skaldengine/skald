@@ -1,5 +1,3 @@
-//! Pakete: Ordner mit Bauteilen, Skripten, Modellen und Szenen, die mehrere Spiele benutzen. `game.toml` nennt sie
-//! unter `[packages]`. Hier steht, welche es sind und in welchem Ordner eine Datei wirklich liegt.
 pub mod choose;
 mod clash;
 pub mod contents;
@@ -29,9 +27,7 @@ use std::{
 };
 use sum::Sum;
 
-/// Fassung der Schnittstelle, gegen die `needs.skald` geprüft wird, solange `package.toml` kein `format = 2` hat
 pub const ENGINE: Version = Version([0, 1, 0]);
-/// In diesen Ordnern steht der Name des Pakets vor dem der Datei: `prefab = "lanterns/post"`
 const NAMED: [&str; 3] = ["scripts", "prefabs", "scenes"];
 
 #[derive(Clone, Debug)]
@@ -40,7 +36,6 @@ pub struct Package {
     pub dir: PathBuf,
     pub locked: Option<Locked>,
 }
-/// Ein Spiel mit seinen Paketen, in der Reihenfolge, in der gesucht wird
 #[derive(Clone, Debug, Default)]
 pub struct Packages {
     pub game: PathBuf,
@@ -96,7 +91,6 @@ impl Package {
 pub fn is_hidden(path: &Path) -> bool {
     path.components().any(|c| c.as_os_str().to_string_lossy().starts_with('.') && c.as_os_str() != ".")
 }
-/// Alle Pakete eines Ordners
 pub fn all_in(home: &Path) -> Vec<Result<Package>> {
     let Ok(dirs) = std::fs::read_dir(home) else { return vec![] };
     let mut dirs: Vec<PathBuf> = dirs.flatten().map(|d| d.path()).collect();
@@ -114,7 +108,6 @@ impl Packages {
     pub fn dirs(&self) -> impl Iterator<Item = &Path> {
         self.list.iter().map(|p| p.dir.as_path())
     }
-    /// Wo eine Datei liegt: im Spiel, sonst im ersten Paket, das sie hat. Gibt es sie nirgends, der Ort im Spiel
     pub fn path(&self, rel: &str) -> std::io::Result<PathBuf> {
         let own = files::within(&self.game, rel)?;
         if self.is_empty() || files::exists(&own) {
@@ -127,7 +120,6 @@ impl Packages {
         if NAMED.contains(&top) {
             let Some((name, rest)) = rest.split_once('/') else { return Ok(None) };
             let Some(p) = self.list.iter().find(|p| p.info.name == name) else { return Ok(None) };
-            // Auch der Ordner mit den Teilen einer Szene
             let p = files::within(&p.dir, &format!("{top}/{rest}"))?;
             return Ok((files::exists(&p) || p.is_dir()).then_some(p));
         }
@@ -146,9 +138,6 @@ impl Packages {
     pub fn places(&self) -> impl Iterator<Item = &Path> {
         std::iter::once(self.game.as_path()).chain(self.dirs())
     }
-    /// Namen der Dateien mit dieser Endung direkt in `dir`, so wie man sie anspricht. Sortiert, jeder einmal.
-    /// Szenen und Testspieler eines Pakets sind Beispiele: Man lädt sie mit ihrem Namen, das Spiel zählt sie nicht
-    /// zu seinen
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
         let names = |all: Vec<PathBuf>| {
             let all = all.into_iter().filter(|p| p.extension().is_some_and(|x| x == ext));

@@ -1,6 +1,3 @@
-//! Befehle: alles, was von außen an einer Simulation geändert wird. Schritte und Befehle in derselben Reihenfolge
-//! ergeben überall dasselbe, darum gibt es keinen anderen Weg hinein. Rechnen mehrere Programme dieselbe Stadt,
-//! schreibt [`crate::together::Past`] sie mit.
 mod grant;
 mod parts;
 mod real;
@@ -16,20 +13,16 @@ use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 
-/// Zahlen stehen hier als ihre Bits: So kommt auch an, was keine Zahl ist
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Deed {
-    /// Was auch ein Gast erbitten darf
     Wish(Wish),
-    /// Ein Wert eines Dings
     Set {
         table: u32,
         row: u32,
         col: u32,
         v: u32,
     },
-    /// Eine ganze Spalte. Die Werte reisen neben dem Text
     Write {
         table: u32,
         col: u32,
@@ -47,7 +40,6 @@ pub enum Deed {
         table: u32,
         row: u32,
     },
-    /// Eine Schicht des Bodens in einem Kreis
     Paint {
         col: u32,
         at: [u32; 2],
@@ -61,18 +53,13 @@ pub enum Deed {
     Money(u64),
     Ignite(u32),
     Wind([u32; 2]),
-    /// Alles, was erst beim nächsten Mal neu gerechnet würde, jetzt: So steht es bei jedem wie nach dem Laden
     Level,
 }
-/// Was daraus wurde
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Done {
     Yes,
-    /// Es gab nichts zu tun
     No,
-    /// Dieses Ding ist neu
     New(usize, Id),
-    /// So viele Zellen oder Häuser
     Many(usize),
 }
 pub(crate) fn bits(p: Vec2) -> [u32; 2] {
@@ -81,28 +68,23 @@ pub(crate) fn bits(p: Vec2) -> [u32; 2] {
 fn spot(b: [u32; 2]) -> Vec2 {
     Vec2::new(f32::from_bits(b[0]), f32::from_bits(b[1]))
 }
-/// Der wievielte so heißt. Der Name kommt von draußen und kann lang sein
 pub(crate) fn named<'a>(mut all: impl Iterator<Item = &'a String>, what: &str, name: &str) -> Result<usize> {
     let k = all.position(|a| a == name);
     k.with_context(|| format!("there is no [{what}.{}]", name.chars().take(40).collect::<String>()))
 }
 impl Sim {
-    /// Einen Befehl ausführen. Der Fehler sagt, warum es nicht geht
     pub fn obey(&mut self, d: Deed) -> Result<Done> {
         if self.same(&d) {
             return Ok(Done::Yes);
         }
         self.real(&d)?;
         let done = self.act(&d);
-        // Auch was misslang: Beim Nachmachen misslingt es genauso, und manches geschah schon davor
-        // Das Tempo ändert nichts daran, was geschieht, nur wann
         let counts = !matches!(d, Deed::Wish(Wish::Speed(_) | Wish::Pause(_)));
         if let Some(p) = self.past.as_mut().filter(|_| counts) {
             p.add(self.clock.tick, d);
         }
         done
     }
-    /// Der Wind der Welt, in jedem Bild neu. Rechnen andere mit, zählt er erst, wenn er sich merklich ändert
     pub fn blow(&mut self, v: Vec2) {
         if self.led || !v.is_finite() {
             return;
@@ -113,7 +95,6 @@ impl Sim {
             let _ = self.obey(Deed::Wind(bits(v)));
         }
     }
-    /// Ist es längst so? Skripte setzen dasselbe gern in jedem Bild
     fn same(&self, d: &Deed) -> bool {
         match d {
             Deed::Wish(Wish::Speed(v)) => *v == self.clock.speed,
@@ -141,7 +122,6 @@ impl Sim {
             Deed::Spawn { table, at, yaw, vals } => {
                 ensure!(self.kinds.iter().any(|k| k.table == *table as usize), NONE);
                 if self.past.is_some() || self.led {
-                    // Wer eben gefragt hat, wo alle stehen, hat das Gitter schon, und die anderen nicht
                     self.stage.spotted.fill(u32::MAX);
                 }
                 let Some(id) = self.spawn(*table as usize, spot(*at), f32::from_bits(*yaw)) else {
@@ -167,7 +147,6 @@ impl Sim {
             }
             Deed::Money(v) => {
                 if let Some(f) = &mut self.factory {
-                    // Eine Fabrik, in der nichts etwas kostet, fängt damit an zu rechnen
                     f.books.money = Some(f64::from_bits(*v));
                     return Ok(Done::Yes);
                 }

@@ -1,4 +1,3 @@
-//! Wofür ein Shader taugt, was sein Kopf vorschlägt, und die Bühne, auf der man ihn sieht: Text für das Studio, der sonst nirgends steht.
 use crate::{
     asset::AssetKind,
     preview::{BALL, CUBE, GROUND, TRIAL, Trial},
@@ -12,23 +11,18 @@ pub type Table = Map<String, Value>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
-    /// Ein Material, auch eines mit `veil`
     Thing,
     Decal,
     Water,
     Screen,
-    /// In ein eigenes Bild
     Draw,
     Light,
     Particle,
     Ribbon,
-    /// Ein Schritt mit Speicher, mit oder ohne Teilchen
     Cell,
-    /// Ein Stück der Oberfläche
     Panel,
 }
 use Role::*;
-/// Alles, wofür er taugt, das Wichtigste zuerst
 pub fn roles(d: Does) -> Vec<Role> {
     let all = [
         (d.things(), Thing),
@@ -59,7 +53,6 @@ impl Role {
             Panel => (icons::APP_WINDOW, "The interface"),
         }
     }
-    /// Warum es hier kein Bild gibt
     pub fn unseen(self) -> Option<&'static str> {
         match self {
             Ribbon => Some("Scripts draw trails. Play the scene to see it, and change the values here meanwhile"),
@@ -70,32 +63,26 @@ impl Role {
         }
     }
 }
-/// Woran ein Material gezeigt wird
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Shape {
     #[default]
     Ball,
     Cube,
     Ground,
-    /// Das ausgewählte Ding der Szene
     Chosen,
 }
-/// Modell eines Dings der Szene und die Materialien, die es trägt: Name im Modell und Tabelle
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Model {
     pub name: String,
     pub worn: Vec<(String, Table)>,
 }
 
-/// Eine Tabelle, die der Kopf dieses Shaders zeigt, siehe [`skald_start::shaders`]. `key`: `screen`, `draw`, `water`,
-/// `compute`, `emitter`, leer: ein Material
 pub fn said(name: &str, text: &str, key: &str) -> Table {
     let base = |n: &str| n.split(':').next().unwrap_or_default().to_string();
     let fits = |t: &toml::Table| t.get("shader").and_then(|s| s.as_str()).is_some_and(|s| base(s) == base(name));
     let own = usage(text).into_iter().find(|(k, t)| kind(k, t) == key && fits(t));
     own.and_then(|o| serde_json::to_value(o.1).ok()?.as_object().cloned()).unwrap_or_default()
 }
-/// Art so einer Tabelle, wie [`said`] sie nennt
 fn kind(k: &str, t: &toml::Table) -> &'static str {
     match k {
         "screen" if t.contains_key("picture") => "draw",
@@ -106,7 +93,6 @@ fn kind(k: &str, t: &toml::Table) -> &'static str {
         _ => "",
     }
 }
-/// Schritte im Kopf, die ein anderer Teil des Shaders liest: Rechenschritte und eigene Bilder. `key`: ohne diesen Teil
 pub fn helpers(text: &str, key: &str) -> Vec<(&'static str, Table)> {
     let all = usage(text).into_iter().filter_map(|(k, t)| {
         let table = match kind(&k, &t) {
@@ -119,17 +105,13 @@ pub fn helpers(text: &str, key: &str) -> Vec<(&'static str, Table)> {
     });
     all.collect()
 }
-/// Werte, mit denen sein Kopf ihn zeigt
 pub fn values(name: &str, text: &str) -> Table {
     let all = ["", "screen", "draw", "water", "compute", "emitter"].map(|k| said(name, text, k));
     all.iter().find_map(|t| t.get("values")?.as_object().cloned()).unwrap_or_default()
 }
-/// Was außer Namen und Werten in das Material eines Shaders gehört. Sein Kopf darf es vorschlagen, den Rest verlangen seine
-/// Funktionen. `known`: Diesen Textursatz gibt es
 pub fn table(name: &str, text: &str, d: Does, known: impl Fn(&str) -> bool) -> Table {
     let mut out = said(name, text, "");
     out.retain(|k, _| k != "shader" && k != "values");
-    // Der Kopf nennt nur ein Beispiel, seine Textur hat nicht jedes Spiel
     for k in ["a", "b", "c"] {
         if out.get(k).and_then(|l| l["set"].as_str()).is_some_and(|s| !known(s)) {
             out.remove(k);
@@ -148,7 +130,6 @@ pub fn table(name: &str, text: &str, d: Does, known: impl Fn(&str) -> bool) -> T
     }
     out
 }
-/// Dasselbe Material mit diesem Shader und diesen Werten
 pub fn with(mut t: Table, name: &str, values: &Table) -> Table {
     t.insert("shader".into(), name.into());
     t.remove("values");
@@ -157,14 +138,12 @@ pub fn with(mut t: Table, name: &str, values: &Table) -> Table {
     }
     t
 }
-/// `mat`: das ganze Material. `chosen`: nur für [`Shape::Chosen`]. `None`: Das kann das Studio nicht zeigen
 pub fn stage(
     role: Role,
     (name, text): (&str, &str),
     (mat, values): (&Table, &Table),
     (shape, chosen): (Shape, Option<&Model>),
 ) -> Option<(AssetKind, Trial)> {
-    // Was sich nie ändert, muss auch nicht neu gezeichnet werden
     let alive = [".time", ".age"].iter().any(|w| text.contains(w)) || role == Water;
     let mut t = Trial { alive, ..Default::default() };
     let on = |m: &str| format!("[[entity]]\nmodel = \"{m}\"\npaint = {{ {m} = \"{TRIAL}\" }}\n");
@@ -184,7 +163,6 @@ pub fn stage(
                 let mut paint = Table::new();
                 for (k, (slot, worn)) in m.worn.iter().enumerate() {
                     let own = format!("{TRIAL}_{k}");
-                    // Seine Texturen bleiben, der Shader kommt dazu
                     let mut all = worn.clone();
                     all.extend(mat.iter().filter(|(k, _)| *k != "a").map(|(k, v)| (k.clone(), v.clone())));
                     if !mat.contains_key("values") {
@@ -229,7 +207,6 @@ pub fn stage(
         }
         Ribbon | Cell | Draw | Panel => return None,
     }
-    // Bilder und Speicher, aus denen er liest, stehen vor ihm
     let before: String = helpers(text, "").iter().map(|(k, t)| format!("[[{k}]]\n{}\n", lines(t))).collect();
     t.scene = before + &t.scene;
     if t.materials.is_empty() && [Thing, Decal].contains(&role) {
@@ -237,11 +214,9 @@ pub fn stage(
     }
     Some((AssetKind::Material, t))
 }
-/// Je Schlüssel eine Zeile TOML
 fn lines(t: &Table) -> String {
     t.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| format!("{} = {}\n", quote(k), inline(v))).collect()
 }
-/// Worte von JSON sind auch welche von TOML
 fn quote(t: &str) -> String {
     Value::from(t).to_string()
 }

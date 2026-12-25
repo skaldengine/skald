@@ -1,4 +1,3 @@
-//! Die Seite, die rechnet: merkt sich, was sich wann geändert hat und wer es schon weiß.
 use super::{
     Head, Start,
     news::Watch,
@@ -14,53 +13,39 @@ use glam::Vec2;
 use skald_work::{chunks, gather};
 use std::collections::BTreeMap;
 
-/// Mehr Ereignisse holt niemand nach
 const EVENTS: usize = 256;
-/// Länger als so viele Pakete zu warten macht nicht noch dringender
 const PATIENCE: u32 = 60;
-/// So viel mehr darf es sein, bis jemand einmal alles hatte
 const LEVEL: f32 = 4.0;
 
-/// Wer etwas wissen will
 #[derive(Clone, Copy, Debug)]
 pub struct Viewer {
     pub seat: usize,
-    /// Wo er hinsieht. `None`: überall gleich
     pub eye: Option<Vec2>,
-    /// So viel darf dieses Paket etwa wiegen
     pub bytes: usize,
 }
-/// Zu jeder Zeile: Fingerabdruck und das Paket, seit dem er gilt
 type Marks = Vec<(u32, u32)>;
 
 pub struct Host {
     parts: Vec<Part>,
-    /// Der Teil, der sagt, ob es die Zeilen von diesem gibt
     lead: Vec<Option<usize>>,
     marks: Vec<Marks>,
-    /// Belegung jeder Zeile und seit wann, nur für die vorderen Teile
     born: Vec<Marks>,
     frame: u32,
     town: Watch,
     params: (Vec<f32>, u32),
     views: BTreeMap<usize, View>,
-    /// Ab diesem Abstand zählt etwas nur noch halb
     near: f32,
 }
 #[derive(Default)]
 struct View {
-    /// Je Teil und Zeile: das Paket, in dem sie zuletzt vorkam, 0 = nie
     sent: Vec<Vec<u32>>,
     last: u32,
     series: Option<(u32, usize)>,
     events: Vec<Happening>,
     refused: Vec<(String, String)>,
-    /// Wie viel schwerer als geschätzt die Zeilen sind
     heavy: f32,
-    /// Er hatte schon einmal alles
     level: bool,
 }
-/// Eine Zeile, die mitwill: wie dringend, welcher Teil, welche
 type Want = (f32, u32, u32);
 
 impl Host {
@@ -79,13 +64,11 @@ impl Host {
             parts,
         }
     }
-    /// Einmal vor den Paketen dieser Runde: Was ist anders als vorhin?
     pub fn look(&mut self, s: &Sim) {
         self.frame += 1;
         let f = self.frame;
         for (k, p) in self.parts.iter().enumerate() {
             let (n, m) = (p.rows(s), &mut self.marks[k]);
-            // Nicht alles jedes Mal, aber nie etwas, das noch keinen Fingerabdruck hat
             if (f + k as u32) % p.every != 0 && m.len() == n {
                 continue;
             }
@@ -117,9 +100,7 @@ impl Host {
             self.params = (now().collect(), f);
         }
     }
-    /// Was geschah, erfahren alle, die schon dabei sind
     pub fn note(&mut self, all: &[Happening]) {
-        // Was keine Zahl ist, stünde als null im Paket, und das könnte drüben niemand lesen
         let real = |v: f32| if v.is_finite() { v } else { 0.0 };
         let sound = |h: &Happening| Happening { x: real(h.x), z: real(h.z), count: real(h.count), ..h.clone() };
         for v in self.views.values_mut() {
@@ -127,17 +108,14 @@ impl Host {
             v.events.extend(all.iter().take(room).map(sound));
         }
     }
-    /// Eine Bitte dieses Gastes ging nicht
     pub fn refuse(&mut self, seat: usize, what: &str, why: String) {
         if let Some(v) = self.views.get_mut(&seat).filter(|v| v.refused.len() < 32) {
             v.refused.push((what.into(), why));
         }
     }
-    /// Er ist weg oder fängt von vorn an
     pub fn forget(&mut self, seat: usize) {
         self.views.remove(&seat);
     }
-    /// Alles, was dieser jetzt erfahren soll
     pub fn pack(&mut self, s: &Sim, to: Viewer) -> Result<Vec<u8>> {
         let f = self.frame;
         let mut v = self.views.remove(&to.seat).unwrap_or_else(|| View { heavy: 1.0, ..View::default() });
@@ -150,7 +128,6 @@ impl Host {
             paused: s.clock.paused,
             start,
             town: s.town.as_ref().and_then(|t| self.town.news(t, v.last)),
-            // In den Büchern ändert sich immer etwas, aber niemand liest sie jedes Mal
             factory: s.factory.as_ref().filter(|_| v.last == 0 || f % 5 == 0).map(|f| f.books.clone()),
             params: (self.params.1 > v.last).then(|| self.params.0.clone()),
             series: tail,
@@ -185,7 +162,6 @@ impl Host {
         let b = pack(&all)?;
         let guess: f32 = rows.iter().map(|r| self.parts[r.0 as usize].cost()).sum();
         if guess > 500.0 {
-            // Der Kopf ist Text und schrumpft auf etwa ein Viertel
             let real = (b.len().saturating_sub(head.len() / 4) as f32 / guess).clamp(0.05, 4.0);
             v.heavy += (real - v.heavy) * 0.3;
         }
@@ -193,7 +169,6 @@ impl Host {
         self.views.insert(to.seat, v);
         Ok(b)
     }
-    /// Teil und Zeile des Dringendsten, bis es schwer genug ist. `true`: Mehr war nicht
     fn choose(&self, s: &Sim, v: &View, to: &Viewer) -> (Vec<(u32, u32)>, bool) {
         let mut all: Vec<Want> = vec![];
         for (k, p) in self.parts.iter().enumerate() {
@@ -205,7 +180,6 @@ impl Host {
                 }
                 let there = p.is_live(s, row);
                 let good = match lead {
-                    // Solange er nicht weiß, dass es sie gibt: Damit kommt dann auch alles andere
                     Some((born, known)) => there && known[row] >= born[row].1,
                     None => there || sent[row] > 0,
                 };
@@ -216,7 +190,6 @@ impl Host {
             all.extend(gather(marks.len(), 4096, |some, out| out.extend(some.filter_map(&one))));
         }
         let bytes = to.bytes as f32 * if v.level { 1.0 } else { LEVEL };
-        // So viele passten auch von den leichtesten nicht hinein: Der Rest muss nicht sortiert werden
         let most = bytes as usize / 2 + 64;
         let by = |a: &Want, b: &Want| b.0.total_cmp(&a.0).then((a.1, a.2).cmp(&(b.1, b.2)));
         let whole = all.len() <= most;

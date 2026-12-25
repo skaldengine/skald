@@ -1,5 +1,3 @@
-"""Straße zur Fahrt im Regen: Häuser mit Zimmern hinter den Scheiben, Ladenfenster, Laterne, Fahrbahn."""
-
 import numpy as np
 from formen import bewegt, bogen, drehen, drehung, quader, schreiben
 from haus import scheibe as tafel
@@ -10,7 +8,6 @@ BREIT, GESCHOSS, ERD = 12.0, 3.3, 4.2
 
 
 def fenster(t, rng, x, y, w, h, licht, sprossen=True):
-    """Loch in der Wand bei z = 0 (vorn ist +z), Zimmer dahinter. licht: Material der Lampe oder None"""
     e = "glas_rahmen"
     for s in (-1, 1):
         t.append(quader("glas_putz", (x + s * (w / 2 + 0.02), y + h / 2, -0.12), (0.02, h / 2, 0.12)))
@@ -31,7 +28,6 @@ def fenster(t, rng, x, y, w, h, licht, sprossen=True):
             p = tafel(k + [(x + m - b / 2, y + o, -0.15)], (0, 0, 1), 0.5)
             p.mat = "glas_stadt"
             t.append(p)
-    # Zimmer: Decke, Boden, Wände, Vorhang, Schrank, Lampe
     T, B, H = 3.0, w / 2 + 0.5, h + 0.75
     wand = "glas_zimmer" if licht else "glas_dunkel"
     u = y - 0.55
@@ -66,7 +62,6 @@ def fenster(t, rng, x, y, w, h, licht, sprossen=True):
 
 
 def wand(t, loecher, x0, x1, y0, y1, mat):
-    """Mauer mit Löchern (x, y, w, h): Raster aus allen Kanten"""
     xs = sorted({x0, x1} | {q for x, y, w, h in loecher for q in (x - w / 2, x + w / 2)})
     ys = sorted({y0, y1} | {q for x, y, w, h in loecher for q in (y, y + h) if y0 < q < y1})
     for a, b in zip(xs[:-1], xs[1:]):
@@ -100,7 +95,6 @@ def fassade(nummer, seed, stock, mat, laden):
     lo.append((0.0, 0.0, 1.5, 2.9))
     hoch = ERD + stock * GESCHOSS + 0.3
     wand(t, lo, -BREIT / 2, BREIT / 2, 0, hoch, mat)
-    # Tür mit Oberlicht
     t.append(quader("glas_holz", (0, 1.1, -0.2), (0.72, 1.1, 0.03), 0.01))
     for s in (-1, 1):
         for y, h in ((0.5, 0.35), (1.5, 0.5)):
@@ -110,7 +104,6 @@ def fassade(nummer, seed, stock, mat, laden):
     t.append(k)
     t.append(quader("glas_zimmer", (0, 2.55, -0.9), (0.9, 0.5, 0.02)))
     t.append(quader("glas_stein", (0, 0.06, 0.18), (1.0, 0.06, 0.34), 0.012))
-    # Gesimse, Sockel, Fallrohr
     for y, h, d in ((0.3, 0.3, 0.05), (ERD - 0.05, 0.10, 0.10), (hoch, 0.16, 0.26), (hoch - 0.25, 0.07, 0.14)):
         if y > 1:
             t.append(quader("glas_stein", (0, y, d / 2), (BREIT / 2, h, d / 2 + 0.02), 0.012))
@@ -123,7 +116,6 @@ def fassade(nummer, seed, stock, mat, laden):
 
 
 def laterne():
-    """Peitschenmast mit gewölbtem Lampenglas"""
     m = [(0, y, 0) for y in np.linspace(0, 6.6, 12)]
     a = np.linspace(0, np.pi / 2, 12)[1:]
     m += [(0, 6.6 + 0.9 * np.sin(q), 1.5 * (1 - np.cos(q))) for q in a]
@@ -148,7 +140,6 @@ def laterne():
 
 
 def bahn():
-    """20 m Straße: gewölbte Fahrbahn, Rinnstein, Bordstein, Gehweg"""
     L = 20.0
     x = np.r_[np.linspace(-3.6, 3.6, 25)]
     y = 0.075 * (1 - (x / 3.6) ** 2)

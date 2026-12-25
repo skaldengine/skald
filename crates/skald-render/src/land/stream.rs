@@ -1,4 +1,3 @@
-//! Welche Kacheln gerade im Bild sind. Fehlende kommen neben dem Spiel, bis dahin bleibt die gröbere stehen.
 use super::{
     dug::Soil,
     hands::{Done, Hands},
@@ -26,22 +25,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So viele Bilder bleibt eine Kachel, die niemand zeichnet: das zweite, sobald mehr als [`MOST`] auf der Karte liegen
 const KEEP: [u64; 2] = [240, 8];
-/// Kacheln für die erste Kamera und für jede weitere
 const MOST: [usize; 2] = [1536, 512];
-/// So viele gehen höchstens auf einmal, damit auch das kein Bild aufhält
 const LEAVE: [usize; 2] = [64, 256];
-/// So viele Bilder nach dem letzten Blick darauf darf wieder gesucht werden, was fehlt
 const LOOK: u64 = 4;
-/// Kürzer ist kein Bild: Das Spiel steht
 const STILL: f32 = 2e-4;
 
 pub(super) struct Tile {
     mesh: u32,
     slot: usize,
     y: [f32; 2],
-    /// Bild, in dem sie zuletzt zu sehen war
     seen: u64,
 }
 pub struct LandStream {
@@ -55,19 +48,14 @@ pub struct LandStream {
     pub(super) have: HashMap<Key, Tile>,
     pub(super) soil: Soil,
     known: Known,
-    /// Je Kamera
     sights: Vec<Sight>,
     pub(super) want: Vec<Key>,
-    /// Wo die Kameras gleich sind
     soon: Vec<Vec3>,
-    /// Wann das letzte Bild war: Steht das Spiel, wächst trotzdem fertig, was noch wächst
     last: Instant,
-    /// Das Spiel läuft in einem Fenster und wartet auf nichts. Sonst steht in jedem Bild schon alles da
     gentle: bool,
     n: u64,
 }
 impl LandStream {
-    /// `quality`: 1 = vier Kacheln der feinsten Stufe in jede Richtung
     pub fn new(
         gpu: &Arc<Gpu>,
         res: &mut Resources,
@@ -98,24 +86,20 @@ impl LandStream {
             n: 0,
         })
     }
-    /// Sparsam, solange ein Fenster läuft
     pub fn calm(&mut self, on: bool) {
         self.gentle = on;
         self.hands.calm(on);
         self.plants.iter_mut().for_each(|p| p.late = on);
     }
-    /// Kacheln und Stücke mit Pflanzen, die für diese Blicke noch fehlen
     pub fn missing(&self) -> usize {
         self.want.len() + self.soil.stale.len() + self.plants.as_ref().map_or(0, Plants::missing)
     }
-    /// Kacheln auf der Karte, davon im Bild, Pflanzen im Umkreis, und Bytes ohne die Netze für Strahlen
     pub fn count(&self) -> (usize, usize, usize, u64) {
         let plants = self.plants.as_ref().map_or(0, Plants::count);
         let drawn = self.sights.iter().map(|s| s.draw.len()).sum();
         (self.have.len(), drawn, plants, self.slots.bytes())
     }
 
-    /// Bis alles für diese Blicke da ist, höchstens so lange. Rückgabe: ob nichts mehr fehlt
     pub fn arrive(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
         let t = Instant::now();
         let grown = self.plants.as_mut().is_none_or(|p| p.arrive(res, eyes, limit));
@@ -131,17 +115,14 @@ impl LandStream {
             }
         }
     }
-    /// Einmal je Bild: Fertiges einhängen, Neues bestellen, Altes abgeben und jeder Kamera hinstellen, was sie sieht
     pub fn frame(&mut self, res: &mut Resources, views: &mut [View], s: &Shown) -> Result<()> {
         self.n += 1;
         self.slots.tidy(self.n);
-        // Danach kommt und geht keine Kachel mehr, bis alle Kameras ihre Liste haben. Ein Bündel je Bild genügt
         if let Some(d) = self.hands.take(Duration::ZERO) {
             self.put(res, d?);
         }
         let real = std::mem::replace(&mut self.last, Instant::now()).elapsed().as_secs_f32().min(0.1);
         let dt = views.iter().map(|v| v.dt).fold(0.0, f32::max);
-        // Ein Film hängt nie davon ab, wie schnell er gerechnet wird
         let dt = if dt > STILL || !self.gentle { dt } else { real };
         let eyes: Vec<Vec3> = views.iter().map(|v| v.cam.pos).collect();
         self.select(&eyes);
@@ -152,7 +133,6 @@ impl LandStream {
             self.expect();
         }
         if let Some(p) = &mut self.plants {
-            // Alle Kameras sehen dieselbe Stadt
             p.begin((&eyes[..], &self.soon[..]), dt, s, res, views.first().and_then(|v| v.plan.as_ref()));
         }
         for (k, v) in views.iter_mut().enumerate() {
@@ -184,7 +164,6 @@ impl LandStream {
         }
         wishes(&self.sights, &mut self.want);
     }
-    /// Bestellen, was fehlt, und danach, was gleich fehlen wird
     fn expect(&mut self) {
         self.soon.clear();
         if self.gentle {
@@ -223,7 +202,6 @@ impl LandStream {
         let gone: Vec<Key> =
             self.have.iter().filter(|(k, t)| old(k, t)).map(|(k, _)| *k).take(LEAVE[full as usize]).collect();
         for k in gone {
-            // Fehlt eines von vier Geschwistern, wird keines mehr gezeichnet: das ist hier schon seit Langem so
             let t = self.have.remove(&k).unwrap();
             self.known.remove(&k);
             self.soil.stale.remove(&k);
@@ -231,7 +209,6 @@ impl LandStream {
             self.slots.give(t.slot, n);
         }
     }
-    /// Alles von der Karte nehmen
     pub fn free(mut self, res: &mut Resources) {
         self.have.drain().for_each(|(_, t)| res.drop_bare(t.mesh));
         self.rocks.free(res);

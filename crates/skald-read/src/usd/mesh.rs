@@ -1,4 +1,3 @@
-//! Netze: Vielecke in Dreiecke zerlegen, nach Material teilen und gleiche Ecken zusammenlegen.
 use super::{
     Prim,
     cut::cut,
@@ -12,47 +11,35 @@ use glam::Vec3;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Mehr UV-Sätze nimmt der Import nicht mit
 const SETS: usize = 4;
-/// Ecken aller Netze zusammen
 const MOST: usize = 150_000_000;
-/// Eine Ecke: Punkt, Normale, UV, Farbe. Gleich ist, was in allen Bits gleich ist
 type Key = [u32; 4 + 2 * SETS + 4];
-/// Woran man dasselbe Netz erkennt: wo seine Werte liegen, seine Materialien und seine Knochen
 #[derive(PartialEq, Eq, Hash)]
 pub struct Which {
     values: Vec<usize>,
     looks: Vec<Option<String>>,
     bones: Option<String>,
 }
-/// Nummern in der Ausgabe
 #[derive(Clone, Copy)]
 pub struct Made {
     pub mesh: usize,
     pub skin: Option<usize>,
 }
-/// Verschiebungen je Punkt des Netzes
 struct Target {
     name: String,
     pos: Vec<[f32; 3]>,
     normal: Vec<[f32; 3]>,
 }
-/// Ein Netz, wie es in der Datei steht
 struct Mesh<'a> {
     p: &'a Prim,
     points: Vec<[f32; 3]>,
-    /// Punkt jeder Ecke
     ids: Vec<usize>,
-    /// Anfang und Zahl der Ecken jeder Fläche
     faces: Vec<(usize, usize)>,
-    /// Umlauf im Uhrzeigersinn
     left: bool,
 }
 fn bits(x: f32) -> u32 {
-    // −0 und 0 sind dieselbe Ecke, und Unzahlen sollen nicht bis ins Spiel kommen
     if x.is_finite() && x != 0.0 { x.to_bits() } else { 0 }
 }
-/// Orte aller Werte, von denen das Netz abhängt
 fn values(p: &Prim) -> Vec<usize> {
     let own = p.children.iter().filter(|c| c.kind == "GeomSubset").flat_map(|c| &c.props);
     let all = p.props.iter().chain(own).filter(|(n, _)| !n.starts_with("xformOp"));
@@ -70,20 +57,17 @@ impl<'a> Mesh<'a> {
         };
         let faces: Vec<(usize, usize)> = p.value("faceVertexCounts")?.ids().into_iter().map(face).collect();
         let left = p.text("orientation") == Some("leftHanded");
-        // Eine Fläche, die über die Liste hinausgeht, gibt es nur in kaputten Dateien
         (!points.is_empty() && at <= ids.len()).then_some(Self { p, points, ids, faces, left })
     }
     fn size(&self) -> [usize; 3] {
         [self.faces.len(), self.points.len(), self.ids.len()]
     }
-    /// Werte einer Eigenschaft, mit den Nummern, die neben ihr stehen
     fn field<const N: usize>(&self, name: &str) -> Option<Field<N>> {
         Field::new(self.p.props.get(name)?, self.p.props.get(&format!("{name}:indices")), self.size())
     }
     fn place(&self, point: usize) -> Vec3 {
         self.points.get(point).copied().unwrap_or_default().into()
     }
-    /// UV-Sätze, der übliche zuerst
     fn uvs(&self) -> Vec<String> {
         let flat = |k: &str| k.starts_with("texCoord2") || k.starts_with("float2") || k.starts_with("half2");
         let all = self.p.props.iter().filter(|(_, a)| flat(&a.kind) && a.now().is_some());
@@ -92,7 +76,6 @@ impl<'a> Mesh<'a> {
         all.truncate(SETS);
         all
     }
-    /// Dreiecke aus Stellen, nach Material getrennt. 0 ist das Material des Netzes, danach kommen die Teile
     fn triangles(&self, slots: &[usize]) -> BTreeMap<usize, Vec<Spot>> {
         let holes = self.p.value("holeIndices").map(|v| v.ids()).unwrap_or_default();
         let holes: HashSet<usize> = holes.into_iter().collect();
@@ -115,7 +98,6 @@ impl<'a> Mesh<'a> {
         }
         out
     }
-    /// Runde Normalen, wenn die Datei keine nennt: Jede Fläche zieht nach ihrer Größe
     fn round(&self, parts: &BTreeMap<usize, Vec<Spot>>) -> Vec<[f32; 3]> {
         let mut out = vec![Vec3::ZERO; self.points.len()];
         for t in parts.values().flat_map(|p| p.chunks_exact(3)) {
@@ -127,11 +109,9 @@ impl<'a> Mesh<'a> {
     }
 }
 impl<'a> Build<'a> {
-    /// Ein Netz an einem Knoten. Steht dasselbe öfter da, entsteht es nur einmal
     pub fn mesh(&mut self, t: &Thing<'a>) -> Result<Option<Made>> {
         let own = self.binding(&t.path);
         let subs: Vec<&'a Prim> = t.prim.children.iter().filter(|c| c.kind == "GeomSubset").collect();
-        // Teile gibt es auch für anderes als Materialien
         let subs: Vec<&Prim> = subs.into_iter().filter(|c| bound(c).is_some()).collect();
         let looks = [own.clone()].into_iter().chain(subs.iter().map(|s| bound(s).map(String::from))).collect();
         let hold = self.hold(t);
@@ -173,7 +153,6 @@ impl<'a> Build<'a> {
         let (shapes, mut out) = (self.shapes(m), vec![]);
         for (slot, spots) in &parts {
             let look = looks.get(*slot).cloned().flatten().map(|l| self.look(&l, &uvs, both));
-            // Farben gelten, wenn das Material nach ihnen fragt oder wenn es keines gibt
             let tint = look.as_ref().map_or(Some("displayColor"), |l| l.tint.as_deref());
             let tint = tint.and_then(|n| m.field::<3>(&format!("primvars:{n}")));
             let alpha = m.field::<1>("primvars:displayOpacity").filter(|_| tint.is_some());
@@ -184,7 +163,6 @@ impl<'a> Build<'a> {
                 let n = normal.as_ref().map(|n| n.at(*s)).or(round.get(s.point as usize).copied());
                 k[1..4].copy_from_slice(&n.unwrap_or_default().map(bits));
                 for (i, u) in sets.iter().enumerate() {
-                    // Hier zählt v von unten, in glTF von oben
                     let [x, y] = u.at(*s);
                     k[4 + 2 * i..6 + 2 * i].copy_from_slice(&[x, 1.0 - y].map(bits));
                 }
@@ -219,7 +197,6 @@ impl<'a> Build<'a> {
         let skin = h.map(|h| self.skin(h));
         Ok(Some(Made { mesh: self.out.doc.add("meshes", j), skin }))
     }
-    /// Zahlenfelder der Ecken. `has`: Gibt es Normalen, wie viele UV-Sätze, gibt es Farben?
     fn fields(&mut self, m: &Mesh, keys: &[Key], has: (bool, usize, bool)) -> Value {
         let part = |from: usize, n: usize| -> Vec<f32> {
             keys.iter().flat_map(|k| k[from..from + n].iter().map(|b| f32::from_bits(*b))).collect()
@@ -238,7 +215,6 @@ impl<'a> Build<'a> {
         }
         a
     }
-    /// Formziele des Netzes. Ihre Punkte stehen in eigenen Dingen
     fn shapes(&mut self, m: &Mesh) -> Vec<Target> {
         let names = m.p.value("skel:blendShapes").map_or(&[][..], |v| &v.texts);
         let links = m.p.props.get("skel:blendShapeTargets").map_or(&[][..], |a| &a.links);
@@ -266,7 +242,6 @@ impl<'a> Build<'a> {
         }
         out
     }
-    /// Ein Ziel für die Ecken eines Teils
     fn target(&mut self, t: &Target, keys: &[Key]) -> Value {
         let of = |v: &[[f32; 3]]| -> Vec<f32> {
             keys.iter().flat_map(|k| v.get(k[0] as usize).copied().unwrap_or_default()).collect()

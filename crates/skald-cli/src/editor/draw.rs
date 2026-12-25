@@ -1,4 +1,3 @@
-//! Ein Bild des Editors: das Spiel mit der Oberfläche darüber, oder nur die Oberfläche.
 use super::{desk::Desk, pace::moves, play::pose};
 use crate::{engine::Eye, see::flat::owner};
 use anyhow::Result;
@@ -14,7 +13,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Die Oberfläche in ihr Bild zeichnen und das ins Fenster bringen. Rückgabe: Das Fenster braucht neue Bilder
 pub(super) fn show_ui(
     gpu: &Arc<Gpu>,
     painter: &Painter,
@@ -34,7 +32,6 @@ pub(super) fn show_ui(
     gpu.submit(cmd, Some((s, &[shot])))
 }
 impl Desk {
-    /// Muss das Spiel in diesem Bild neu gezeichnet werden?
     fn moves(&mut self) -> bool {
         let picking = self.game.as_ref().is_some_and(|s| s.e.r.picking());
         moves(&self.shell.ed, &mut self.busy, &mut self.seen, picking)
@@ -55,7 +52,6 @@ impl Desk {
         s.e.size = ed.look.size;
         let playing = ed.play.on();
         let mut edit = if playing { None } else { Some(ed.edit_view()) };
-        // In 2D weiß die Grafikkarte nicht, wem ein Punkt gehört. Die Antwort kommt vom Prozessor, siehe unten
         let ask = edit.as_mut().filter(|_| ed.look.flat).and_then(|e| e.pick.take());
         let film = ed.look.film.clone().filter(|_| !playing);
         let clear_air = ed.look.side.is_some() && film.is_none() && !playing;
@@ -70,7 +66,6 @@ impl Desk {
             if !s.e.arrive(Duration::from_millis(8))? {
                 self.busy = self.busy.max(40);
             }
-            // Texturen hängt nur ein neues Bild ein. Danach braucht es noch einige, bis Licht und Kanten ruhig sind
             if s.e.arriving() {
                 self.busy = self.busy.max(20);
             }
@@ -86,21 +81,17 @@ impl Desk {
         if let Some(p) = flat.map(|(p, (cam, v))| owner::pick(v, cam, p, s.e.size)).or_else(|| s.e.r.picked()) {
             ed.picked(p, &s.e.game.world.borrow());
         }
-        // Verlauf und Startseite bekommen ihr Bild, sobald Licht und Kanten ruhig sind
         self.snap.step(ed, s.e.r.picture(), self.busy == 0 && !playing)?;
-        // Warten auf Karte und Bildschirm ist keine Arbeit
         ed.stats.wait_ms = self.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
         ed.stats.cpu_ms = (t.elapsed().as_secs_f32() * 1000.0 - ed.stats.wait_ms).max(0.0);
         self.profile();
         self.measure();
         Ok(stale)
     }
-    /// Nur die Oberfläche neu, das Bild des Spiels steht
     pub(super) fn only_ui(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>) -> Result<bool> {
         let pictures = [self.game.as_ref().and_then(|s| s.e.r.picture()), self.studio.picture()];
         show_ui(&self.gpu, &self.painter, d, canvas, swap, pictures)
     }
-    /// Für den Profiler jedes Bild, nur solange er zu sehen ist
     fn profile(&mut self) {
         let (ed, Some(s)) = (&mut self.shell.ed, &self.game) else { return };
         let ms = self.last.elapsed().as_secs_f32() * 1000.0;
@@ -131,7 +122,6 @@ impl Desk {
         let st = &mut self.shell.ed.stats;
         st.fps = self.frames.0 as f32 / t;
         self.frames = (0, Instant::now());
-        // Zeiten des Studios gehören nicht hierher
         if !self.drawing {
             (st.gpu_ms, st.scopes) = (s.e.gpu_ms(), s.e.timings());
         }

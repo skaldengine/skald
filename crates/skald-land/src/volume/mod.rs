@@ -1,5 +1,3 @@
-//! Höhlen, Bögen, Überhänge: wo eine Höhe je Stelle nicht reicht. Der Körper ist eine Funktion „wie tief im Fels“, aus
-//! der ein Netz wird. Sie enthält den Boden selbst, darum gehen beide ineinander über.
 mod mouth;
 mod nets;
 mod skin;
@@ -25,7 +23,6 @@ pub struct Volume {
     seed: u32,
     mouth: Mouth,
 }
-/// So weit reicht das Netz einer Höhle über ihren Rand auf den Boden hinaus
 const RIM: f32 = 1.6;
 
 impl Volume {
@@ -54,7 +51,6 @@ impl Volume {
     pub fn hollow(&self) -> bool {
         self.desc.kind == VolumeKind::Cave
     }
-    /// Abstand zur Oberfläche des Rohrs oder Klumpens, innen negativ
     fn tube(&self, p: Vec3) -> f32 {
         let tall = self.desc.tall.max(0.2);
         let flat = |v: Vec3| Vec3::new(v.x, v.y / tall, v.z);
@@ -77,23 +73,19 @@ impl Volume {
         }
         let r = self.points[0][3].max(0.1);
         let k = self.desc.rough * r;
-        // Weit weg zählt nur, dass es weit ist
         if d > k + self.desc.soft + RIM {
             return d;
         }
         d += (fbm3(p / (r * 1.1), self.seed) * 0.5 + fbm3(p / (r * 0.3), self.seed ^ 77) * 0.16) * k;
         if self.hollow() && self.desc.floor < 1.0 {
-            // Unter dem Boden der Höhle ist wieder Fels, nur ein wenig uneben, damit man darin gehen kann
             let up = p.y - floor - fbm3(Vec3::new(p.x, 0.0, p.z) / 2.6, self.seed ^ 5) * 0.12 * self.desc.rough;
             d = -soft_min(-d, up, 0.8);
         }
         d
     }
-    /// Waagrechter Abstand zur Öffnung einer Höhle, darin 0. Weit weg unendlich
     pub fn away(&self, p: Vec2) -> f32 {
         if self.hollow() { self.mouth.away(p) } else { f32::MAX }
     }
-    /// Boden der Höhle an einer Stelle, wo darüber Platz zum Stehen ist
     pub fn floor(&self, p: Vec2) -> Option<f32> {
         if !self.hollow() || p.cmplt(self.lo.xz()).any() || p.cmpgt(self.hi.xz()).any() {
             return None;
@@ -109,7 +101,6 @@ impl Volume {
         }
         air(b + 0.8).then_some(b)
     }
-    /// Boden und Decke der Höhle an einer Stelle
     pub fn room(&self, p: Vec2) -> Option<[f32; 2]> {
         let inside = |y: &f32| self.tube(Vec3::new(p.x, *y, p.y)) < 0.0;
         let all = || (0..).map(|k| self.lo.y + k as f32 * 0.05).take_while(|y| *y < self.hi.y);
@@ -117,11 +108,9 @@ impl Volume {
         let floor = all().find(inside).filter(|_| over && self.hollow())?;
         Some([floor, all().filter(inside).last()?])
     }
-    /// Öffnet die Höhle hier die Oberfläche?
     pub fn opens(&self, p: Vec3) -> bool {
         self.hollow() && p.cmpge(self.lo).all() && p.cmple(self.hi).all() && self.tube(p) < -0.05
     }
-    /// Fels positiv, Luft negativ. `ground`: wie tief unter dem Boden
     fn solid(&self, p: Vec3, ground: f32) -> f32 {
         let t = self.tube(p);
         if self.hollow() { soft_min(ground, t, self.desc.soft * 0.5) } else { -soft_min(-ground, t, self.desc.soft) }
@@ -151,11 +140,9 @@ fn fbm3(p: Vec3, seed: u32) -> f32 {
 }
 
 impl Land {
-    /// Boden der Höhle unter oder an dieser Stelle
     pub fn den(&self, p: Vec2) -> Option<f32> {
         self.volumes.iter().find_map(|v| v.floor(p))
     }
-    /// Öffnet hier eine Höhle den Boden? Dann steht man auf ihrem Netz
     pub fn open(&self, p: Vec2) -> bool {
         let near = |v: &&Volume| p.cmpge(v.lo.xz()).all() && p.cmple(v.hi.xz()).all() && v.hollow();
         let mut all = self.volumes.iter().filter(near).peekable();
@@ -166,7 +153,6 @@ impl Land {
         all.any(|v| v.opens(Vec3::new(p.x, h, p.y)))
     }
     pub(crate) fn holes(&self, lo: Vec2, cell: f32) -> Vec<u32> {
-        // Aus der Ferne ist ein Loch kleiner als ein Feld
         if cell > 2.5 {
             return vec![];
         }
@@ -190,11 +176,9 @@ impl Land {
             .map(|f| f as u32)
             .collect()
     }
-    /// Das Netz eines Körpers, in Weltkoordinaten
     pub fn shell(&self, v: &Volume) -> Shell {
         let cell = v.desc.cell.clamp(0.15, 4.0);
         let size = ((v.hi - v.lo) / cell).ceil().as_ivec3() + 3;
-        // Höhen einmal je Spalte
         let (nx, nz) = (size.x as usize, size.z as usize);
         let at = |i: usize, k: usize| v.lo.xz() + (Vec2::new(i as f32, k as f32) - 1.0) * cell;
         let h: Vec<f32> = (0..nx * nz).map(|q| self.height(at(q % nx, q / nx), cell, Use::Walk)).collect();
@@ -216,14 +200,12 @@ impl Land {
         };
         let grid = [size.x as usize, size.y as usize, size.z as usize];
         let mut shell = nets::shell(grid, v.lo - cell, cell, solid);
-        // Übrig bleibt, was der Körper verändert, dazu ein Rand auf dem Boden
         let keep: Vec<bool> = shell
             .points
             .iter()
             .map(|p| {
                 let far = v.tube(*p);
                 if v.hollow() {
-                    // Der Boden über der Höhle bleibt der Kachel, nur um die Öffnung gehört er zum Netz
                     let h = self.height(p.xz(), cell, Use::Walk);
                     let ground = far > 0.05 && (h - p.y).abs() * flat(p.xz()) < cell * 0.6;
                     return if ground { v.mouth.away(p.xz()) < OUTER } else { far < RIM };
@@ -232,7 +214,6 @@ impl Land {
             })
             .collect();
         shell.retain(&keep);
-        // Der Rand verschwindet knapp unter dem Boden, statt mit ihm zu flimmern
         for (p, n) in shell.points.iter_mut().zip(&shell.normals).filter(|_| v.hollow()) {
             let edge = smooth(INNER - 0.5, OUTER - 0.4, v.mouth.away(p.xz()));
             if v.tube(*p) > 0.05 {
@@ -269,25 +250,20 @@ mod tests {
         let v = &l.volumes[0];
         let s = l.shell(v);
         assert!(s.points.len() > 500, "{}", s.points.len());
-        // Drinnen ist Luft: Boden unter den Füßen und eine Decke
         let under = s.points.iter().any(|p| p.xz().distance(Vec2::new(0.0, 12.0)) < 1.0 && p.y < 24.0);
         let above = s.points.iter().any(|p| p.xz().distance(Vec2::new(0.0, 12.0)) < 1.0 && p.y > 26.0);
         assert!(under && above);
-        // Der Boden, auf dem etwas liegen kann, ist der des Netzes
         let floor = l.den(Vec2::new(0.0, 12.0)).unwrap();
         assert!(
             (v.room(Vec2::new(0.0, 12.0)).unwrap()[0] - floor).abs() < 0.1 && l.den(Vec2::new(30.0, 12.0)).is_none()
         );
-        // Am Eingang ist der Boden offen, über der Kammer nicht
         assert!((50..90).any(|z| l.open(Vec2::new(0.0, z as f32))));
         assert!(!l.open(Vec2::new(0.0, 10.0)) && !l.open(Vec2::new(40.0, 60.0)));
-        // Normalen zeigen in die Luft
         let wrong = |t: &&[u32; 3]| {
             let [a, b, c] = t.map(|i| s.points[i as usize]);
             let n = (b - a).cross(c - a);
             n.length() > 1e-6 && n.normalize().dot(s.normals[t[0] as usize]) < -0.2
         };
-        // Nur an der Lippe des Eingangs, wo zwei Flächen in einem Würfel liegen, darf es anders sein
         assert!(s.tris.iter().filter(wrong).count() * 200 < s.tris.len());
     }
     #[test]

@@ -1,9 +1,6 @@
--- Bewegte Werte für Oberflächen, nach Schlüsseln gemerkt: spring("knopf", 1) nähert sich 1, sooft man danach fragt.
--- Läuft in echter Zeit, auch wenn das Spiel steht. Wonach keiner mehr fragt, wird vergessen.
 local M = { now = 0, dt = 0 }
 local springs, since = {}, {}
 
--- Weich zum Ziel, ohne Überschwingen. rate: wie schnell, from: Anfangswert (ohne ihn beginnt es am Ziel)
 function M.spring(key, target, rate, from)
     local s = springs[key]
     if not s then
@@ -11,7 +8,6 @@ function M.spring(key, target, rate, from)
         springs[key] = s
     end
     if s.at ~= M.now then
-        -- Kritisch gedämpfte Feder, genau gelöst: unabhängig von der Bildrate
         local w, dt = (rate or 14), math.min(M.dt, 0.1)
         local x = s.v - target
         local k = s.d + w * x
@@ -26,7 +22,6 @@ function M.spring(key, target, rate, from)
     return s.v
 end
 
--- Sekunden, seit nach diesem Schlüssel zum ersten Mal gefragt wurde
 function M.age(key)
     local s = since[key]
     if not s then
@@ -41,7 +36,6 @@ function M.forget(key)
     springs[key], since[key] = nil, nil
 end
 
--- 0 bis 1 in `secs` Sekunden, `delay` später, am Ende sanft
 function M.ease(key, secs, delay)
     local k = clamp((M.age(key) - (delay or 0)) / math.max(secs or 0.3, 1e-3), 0, 1)
     return 1 - (1 - k) ^ 3

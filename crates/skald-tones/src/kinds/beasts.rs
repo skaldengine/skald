@@ -1,10 +1,8 @@
-//! Tiere: Vögel, Grillen, Frösche, Eule, Wolf und was brüllt. Stimmen sind ein Sägezahn mit Formanten.
 use crate::{
     buf::{Buf, bump, hit, hold},
     kit::{Kit, times},
 };
 
-/// Stimme: `mid` Hz mal `way(t)`, `form`: Formanten mit Höhe und Stärke, `breath`: Luft dazu
 fn voice(k: &mut Kit, secs: f32, mid: f32, form: &[[f32; 2]], breath: f32, way: impl Fn(f32) -> f32) -> Buf {
     let mut raw = k.rough(secs, mid, |t| mid * way(t));
     raw.lay(0.0, breath, k.noise(secs));
@@ -14,7 +12,6 @@ fn voice(k: &mut Kit, secs: f32, mid: f32, form: &[[f32; 2]], breath: f32, way: 
     }
     o
 }
-/// Eine Silbe: von `a` nach `b` Hz, mit Triller
 fn chirp(k: &mut Kit, secs: f32, a: f32, b: f32, trill: [f32; 2]) -> Buf {
     let way = move |t: f32| {
         let u = (t / secs).min(1.0);
@@ -24,7 +21,6 @@ fn chirp(k: &mut Kit, secs: f32, a: f32, b: f32, trill: [f32; 2]) -> Buf {
     o.lay(0.0, 0.08, k.tone(secs, move |t| 2.0 * way(t)));
     o.env(move |t| hold(t, secs * 0.2, secs * 0.45, secs))
 }
-/// Eine Strophe: ein bis drei Motive, mehrfach wiederholt
 pub fn bird(k: &mut Kit) -> Buf {
     let (base, n) = (k.rnd(2600.0, 4800.0), k.rnd(2.0, 4.99) as usize);
     let parts: Vec<[f32; 5]> = (0..n)
@@ -46,7 +42,6 @@ pub fn bird(k: &mut Kit) -> Buf {
     }
     o
 }
-/// Viele Vögel, nahe und ferne
 pub fn birds(k: &mut Kit) -> Buf {
     let mut o = k.still(k.all());
     let n = (k.secs * 0.9).max(2.0) as usize;
@@ -81,7 +76,6 @@ pub fn owl(k: &mut Kit) -> Buf {
     }
     o
 }
-/// Zirpen: Jede Grille hat ihren Takt, und er geht in der Schleife auf
 pub fn crickets(k: &mut Kit) -> Buf {
     let secs = k.all();
     let mut o = k.still(secs);
@@ -89,7 +83,6 @@ pub fn crickets(k: &mut Kit) -> Buf {
         let (hz, beat) = (k.rnd(3900.0, 5200.0), k.rnd(1.3, 2.6));
         let (hz, beat, rasp) = (k.even(hz), k.even(beat), k.near(33.0, 0.12));
         let (at, on) = (k.rnd(0.0, 1.0), k.rnd(0.28, 0.45));
-        // Drei, vier Schläge der Flügel, dann Pause
         let gate = k.wave(
             secs,
             |_| beat,
@@ -172,7 +165,6 @@ pub fn dog(k: &mut Kit) -> Buf {
     }
     o
 }
-/// Ein großes Tier brüllt
 pub fn roar(k: &mut Kit) -> Buf {
     let d = 2.1;
     let hz = k.near(82.0, 0.08);
@@ -196,7 +188,6 @@ pub fn growl(k: &mut Kit) -> Buf {
     let teeth = k.wave(d, |_| beat, |p| 0.35 + (-p * 3.5).exp());
     times(o, &teeth).drive(1.8).env(move |t| hold(t, 0.2, 0.6, d))
 }
-/// Schleimiges, das hüpft oder stirbt
 pub fn slime(k: &mut Kit) -> Buf {
     let mut o = k.still(0.6);
     let hz = k.near(210.0, 0.15);

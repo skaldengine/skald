@@ -1,12 +1,9 @@
-"""Aus Stein: Zollhaus am Tor, Stadtmauer, Turm, Brücke."""
-
 import numpy as np
 from fachwerk import dach
 from form import Form
 
 
 def tor(seed):
-    """Stadttor 12 × 8: zwei Türme und ein Bogen, Durchfahrt entlang z"""
     f = Form(seed)
     for s in (-1, 1):
         f.dreher("mauer", [(2.05, -1), (1.95, 0.8), (1.85, 9.6), (2.1, 9.8), (2.1, 11.2)], 16, (s * 4.4, 0, 0))
@@ -35,7 +32,6 @@ def tor(seed):
 
 
 def stadtmauer():
-    """Ein Stück Mauer, 9 m entlang x, außen ist −z, innen ein Wehrgang aus Holz"""
     f = Form(8)
     f.kasten("mauer", (0, 2.2, 0), (4.55, 3.7, 0.65), ohne="yxX")
     for i in range(4):
@@ -68,7 +64,6 @@ def stadtturm():
 
 
 def bruecke():
-    """Ein Stück Brücke, 4 m lang entlang z, 7 m breit, Oberkante bei 0"""
     f = Form(5)
     f.kasten("pflaster", (0, -0.25, 0), (3.5, 0.25, 2.0), ohne="yzZ")
     for s in (-1, 1):
@@ -79,7 +74,6 @@ def bruecke():
 
 
 def pfeiler():
-    """Pfeiler unter der Brücke, 8 m tief"""
     f = Form(6)
     f.kasten("mauer", (0, -5.2, 0), (4.1, 4.0, 0.95), ohne="y")
     for s in (-1, 1):

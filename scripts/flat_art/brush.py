@@ -1,6 +1,3 @@
-"""Gemalte Bilder aus Formen: Jede Form ist ein Abstand zu ihrem Rand in Punkten, innen negativ. Daraus entstehen
-glatte Kanten, eine Wölbung für die Normalen und Licht am Rand."""
-
 import numpy as np
 
 from core import fbm, noise, normals, rgb, smooth
@@ -19,14 +16,12 @@ def oval(x, y, cx, cy, a, b, turn=0.0):
 
 
 def limb(x, y, p, q, r0, r1):
-    """Glied von p nach q, an den Enden so dick"""
     px, py = q[0] - p[0], q[1] - p[1]
     t = np.clip(((x - p[0]) * px + (y - p[1]) * py) / max(px * px + py * py, 1e-6), 0, 1)
     return np.hypot(x - p[0] - px * t, y - p[1] - py * t) - (r0 + (r1 - r0) * t)
 
 
 def curve(pts, n=14):
-    """Punkte einer glatten Linie durch alle Stützen (Catmull-Rom)"""
     p = [np.array(q, float) for q in pts]
     p = [2 * p[0] - p[1], *p, 2 * p[-1] - p[-2]]
     out = []
@@ -40,10 +35,8 @@ def curve(pts, n=14):
 
 
 def stroke(x, y, pts, widths, n=14):
-    """Pinselstrich durch Punkte. `widths`: halbe Breite an gleichmäßig verteilten Stellen"""
     line = curve(pts, n)
     w = np.interp(np.linspace(0, 1, len(line)), np.linspace(0, 1, len(widths)), widths)
-    # Erst grob, dann genau nur dort, wo der Strich überhaupt hinkommt
     near = np.full(np.shape(x), 60.0, np.float32)
     k = 8
     rough_ = np.min(
@@ -62,7 +55,6 @@ def stroke(x, y, pts, widths, n=14):
 
 
 def area(x, y, pts, n=0):
-    """Vieleck, mit `n` durch glatte Linien verbunden und geschlossen"""
     p = [np.array(q, float) for q in pts]
     if n:
         k = len(p)
@@ -82,19 +74,15 @@ def area(x, y, pts, n=0):
 
 
 def melt(a, b, k):
-    """Zwei Formen weich verbinden"""
     h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1)
     return b + (a - b) * h - k * h * (1 - h)
 
 
 def rough(x, y, d, by, size, seed=0):
-    """Rand unruhig wie gemalt"""
     return d + (fbm(x / size, y / size, 3, 0, seed) - 0.5) * 2 * by
 
 
 class Sheet:
-    """Leinwand in `ss`-facher Größe. Farben sind die des Bildschirms, 0 bis 1"""
-
     def __init__(self, w, h, ss=3):
         self.w, self.h, self.ss = w, h, ss
         y, x = np.mgrid[0 : h * ss, 0 : w * ss]
@@ -119,8 +107,6 @@ class Sheet:
         seed=0,
         flat=False,
     ):
-        """Form auftragen. `color`: ein Ton oder zwei von oben nach unten, `bulge`: Wölbung in Punkten, `rim`: Farbe
-        am oberen Rand, `dry`: Unruhe des Pinsels"""
         a = smooth(soft, -soft, d) * alpha
         if a.max() <= 0:
             return self
@@ -158,7 +144,6 @@ class Sheet:
         return both[i] * (1 - f) + both[i + 1] * f
 
     def tint(self, color, amount):
-        """Alles Gemalte einfärben, `amount` ist ein Feld von 0 bis 1"""
         k = np.clip(amount, 0, 1)[..., None]
         self.color = self.color + (rgb(color) - self.color) * k
         return self
@@ -168,9 +153,7 @@ class Sheet:
         return v.reshape(self.h, s, self.w, s, *v.shape[2:]).mean((1, 3))
 
     def out(self, strength=1.0, detail=0.0):
-        """Farbe, Normalen und Leuchten, jedes als Bild mit vier Kanälen. Leuchten fehlt, wenn nichts leuchtet"""
         a = self.small(self.alpha)
-        # Nach außen fortgesetzt, damit an den Kanten nichts Schwarzes hineinläuft
         c = self.small(self.color * self.alpha[..., None]) / np.maximum(a, 1e-4)[..., None]
         high = self.small(self.high)
         if detail:

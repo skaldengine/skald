@@ -1,7 +1,3 @@
-"""Was auf den Straßen von `lands/fahrzeug_land.toml` fährt und steht: Lieferwagen, Lastwagen, Motorrad, Fahrrad,
-Raupe, Ampel und Mittelstrich. Vorn ist -z, der Boden liegt bei 0, die Mitte zwischen den Achsen. Braucht nur numpy.
-"""
-
 import numpy as np
 
 from bau import Bau, turn
@@ -9,7 +5,6 @@ from raupe import raupe
 
 
 def grid(b, mat, p, closed=False):
-    """Fläche aus einem Raster von Punkten (n, m, 3), glatt schattiert"""
     p = np.asarray(p, float)
     du = np.gradient(p, axis=0)
     dv = (np.roll(p, -1, 1) - np.roll(p, 1, 1)) if closed else np.gradient(p, axis=1)
@@ -23,7 +18,6 @@ def grid(b, mat, p, closed=False):
 
 
 def hull(b, mat, rows, e=5.0, n=40):
-    """Karosserie aus Querschnitten (z, halbe Breite, unten, oben), von vorn nach hinten. `e`: wie kantig"""
     t = np.linspace(0, 2 * np.pi, n, endpoint=False)
     c, s = np.cos(t), np.sin(t)
     x, y = np.sign(c) * abs(c) ** (2 / e), np.sign(s) * abs(s) ** (2 / e)
@@ -39,7 +33,6 @@ def hull(b, mat, rows, e=5.0, n=40):
 
 
 def torus(b, mat, x, R, r, n=48, m=12):
-    """Reifen um die x-Achse"""
     u, v = np.linspace(0, 2 * np.pi, n + 1), np.linspace(0, 2 * np.pi, m, endpoint=False)
     ring = R + r * np.cos(v)
     p = np.stack([np.tile(x + r * np.sin(v), (n + 1, 1)), np.outer(np.cos(u), ring), np.outer(np.sin(u), ring)], -1)
@@ -52,7 +45,6 @@ def pipe(b, mat, pts, r, n=8):
 
 
 def tyre(b, r, wide, rim, at=(0, 0, 0), side=1):
-    """Rad: Achse längs x, außen ist +x"""
     x, y, z = at
     for a, c in ((-1, 1), (1, -1)):
         b.tube("fahrzeug_tyre", (x + a * wide / 2, y, z), (x + c * wide / 2, y, z), r, 40)
@@ -66,7 +58,6 @@ def tyre(b, r, wide, rim, at=(0, 0, 0), side=1):
 
 
 def dressed(name, body, wheels, r, wide, rim):
-    """Der Wagen ohne Räder, sein Rad, und alles in einem Stück für die Ferne"""
     b = Bau()
     body(b), b.save(name)
     for x, z in wheels:
@@ -89,7 +80,6 @@ def lieferwagen(b):
     rows += [(-1.25, w, 0.25, 2.34), (-0.95, w, 0.25, 2.48), (2.75, w, 0.25, 2.50), (2.92, 0.93, 0.30, 2.38)]
     hull(b, "fahrzeug_lack", rows, 9)
     b.box("fahrzeug_glasdunkel", (-0.84, -0.03, -0.60), (0.84, 0.0, 0.60), 0.01, turn("x", 48))
-    # Frontscheibe an ihren Platz: das eben gelegte Stück verschieben
     shift(b, "fahrzeug_glasdunkel", (0, 1.93, -1.71))
     for g in (-1, 1):
         b.box("fahrzeug_glasdunkel", (g * 0.95, 1.42, -1.42), (g * 0.992, 2.02, -0.55), 0.01)
@@ -130,7 +120,6 @@ def lastwagen(b):
     for k in range(4):
         b.box("fahrzeug_schwarz", (-0.75, 1.12 + k * 0.14, -3.80), (0.75, 1.21 + k * 0.14, -3.66), 0.012)
     b.box("fahrzeug_trim", (-1.22, 0.38, -3.84), (1.22, 0.74, -3.5), 0.06)
-    # Koffer mit Leisten
     b.box("fahrzeug_weiss", (-w, 1.02, -1.5), (w, 3.55, 4.6), 0.03)
     for g in (-1, 1):
         for z in np.arange(-1.45, 4.7, 1.0):
@@ -142,7 +131,6 @@ def lastwagen(b):
 
 
 def shift(b, mat, by, last=18):
-    """Die zuletzt gelegten Flächen verschieben: ein Quader hat 6 + 12"""
     v = b.v[mat]
     for k in range(len(v) - last, len(v)):
         v[k] = (v[k][0] + np.asarray(by, float), v[k][1], v[k][2])
@@ -174,7 +162,6 @@ def motorrad():
         x = g * 0.10
         pipe(b, "fahrzeug_schwarz", [(g * 0.04, 0.98, -0.50), (g * 0.15, 0.72, -0.10), (g * 0.14, 0.45, 0.22)], 0.018)
         pipe(b, "fahrzeug_schwarz", [(g * 0.12, 0.74, 0.12), (g * 0.08, 0.84, 0.74)], 0.014)
-        # Gabel, Lenker, Schwinge, Rasten
         pipe(b, "fahrzeug_chrome", [(x, 0.30, -0.72), (x, 0.66, -0.58)], 0.022, 12)
         pipe(b, "fahrzeug_caliper", [(x, 0.66, -0.58), (x, 1.00, -0.46)], 0.028, 12)
         pipe(b, "fahrzeug_schwarz", [(0, 1.04, -0.46), (g * 0.18, 1.08, -0.44), (g * 0.30, 1.07, -0.34)], 0.012)
@@ -240,7 +227,6 @@ def fahrrad():
         [(0.18, 0.02, 0.96, 0.99), (0.30, 0.04, 0.95, 1.0), (0.42, 0.075, 0.95, 1.01), (0.46, 0.05, 0.96, 1.0)],
         3,
     )
-    # Kette
     for h, d in ((0.375, 0.045), (0.185, -0.045)):
         pipe(b, "fahrzeug_nut", [(0.045, h, 0.10), (0.045, y + d, 0.51)], 0.004, 5)
     b.save("fahrrad")
@@ -266,7 +252,6 @@ def fahrrad():
 
 
 def ampel():
-    """Mast mit Ausleger-losem Kasten. Die Lampen schauen nach -z, alle haben den Ursprung des Masts"""
     b = Bau()
     b.tube("fahrzeug_stahl", (0, -0.4, 0), (0, 3.35, 0), 0.055, 16)
     b.box("fahrzeug_beton", (-0.16, -0.4, -0.16), (0.16, 0.06, 0.16), 0.02)

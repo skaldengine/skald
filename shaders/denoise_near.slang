@@ -1,4 +1,3 @@
-// Erste Runde des Glättens: Alle Nachbarn liegen in der Kachel und ringsum, deshalb liest sie jeden nur einmal.
 #define POOLED
 #include "denoise_atrous.slang"
 

@@ -1,4 +1,3 @@
-//! Bewuchs im Editor: Wer seine Beschreibung ändert oder auf etwas wächst, das sich bewegt hat, wird neu gestreut.
 use super::{
     follow::{Follow, Followed},
     plan::{Own, Was, hash, pair},
@@ -6,7 +5,6 @@ use super::{
 use crate::{assets::Assets, scene::ScatterDesc, world::World};
 
 impl World {
-    /// `moved`: Womöglich hat sich verschoben, worauf etwas wächst
     pub(super) fn follow_scatter(
         &mut self,
         a: &Assets,
@@ -20,7 +18,6 @@ impl World {
         let mut plan = pair(std::mem::take(&mut f.scatter), &keys);
         self.remove_all(&plan.gone());
         self.grown.clear();
-        // Erst weg mit den alten Feldern: Auf ihnen soll nichts Neues wachsen
         let mut left = keys.clone();
         let (mut had, stale): (Vec<_>, Vec<_>) = std::mem::take(&mut f.fields)
             .into_iter()

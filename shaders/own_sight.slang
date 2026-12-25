@@ -1,22 +1,18 @@
-// Strahlen, die ein Shader des Spiels selbst losschickt, siehe „Rays of your own“ in docs/en/shaders.md. Nur in
-// Schritten über das Bild und in Rechenschritten: Materialien ruft schon jeder Strahl, dort käme keiner ans Ende.
 #pragma once
 #include "cluster.slang"
 #include "land_types.slang"
 #include "rays.slang"
 
 namespace own {
-/// Was ein Strahl trifft
 struct Hit {
-    bool any; // false: Der Weg ist frei
-    float distance; // in Metern. Ohne Treffer so weit, wie der Strahl reichte
+    bool any;
+    float distance;
     float3 world;
-    float3 normal; // der Fläche, zeigt gegen den Strahl
-    float3 color; // im Mittel, ohne Licht
+    float3 normal;
+    float3 color;
 };
 }
 
-/// Taugt das als Strahl? Mit etwas, das keine Zahl ist, darf die Karte tun, was sie will
 bool own_aimed(float3 from, inout float3 dir, inout float far) {
     float l = length(dir);
     far = min(far, 2000);
@@ -67,15 +63,12 @@ own::Hit own_look(Frame* f, float3 from, float3 dir, float far) {
     h.color = land ? c : lerp(c, c * i->tint.rgb, i->tint.a);
     return h;
 }
-/// Steht nichts dazwischen?
 bool own_free(Frame* f, float3 from, float3 to) {
     float3 d = to - from;
     float far = length(d);
     if (!own_aimed(from, d, far)) return true;
     return !shadowed(f, from, d, .0005, far - .001, 1);
 }
-/// Für Rechenschritte: Sie laufen vor dem neuen Bild und fühlen die Welt des letzten, deren Dinge heute eine andere
-/// Nummer haben können. Deshalb zählt nur der Abstand, und Laub gilt als voll. -1: nichts getroffen
 float own_feel(float3 from, float3 dir, float far) {
     if (!own_aimed(from, dir, far)) return -1;
     RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;

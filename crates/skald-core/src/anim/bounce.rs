@@ -1,22 +1,16 @@
-//! Was ein Reiter von seinem Tier spürt und wie sein Körper nachgibt: Tritt, Bremsen, Bögen, Sprünge, Wasser und Luft.
 use super::{
     beast::Tact,
     math::{damp, mix},
     wheel::Hands,
 };
 
-/// Welche Hände die Zügel halten, während eine Bewegung den Oberkörper führt
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Reins {
-    /// Beide, aber die Bewegung geht vor
     #[default]
     Both,
-    /// Die linke bleibt daran, die rechte ist frei für die Waffe
     Left,
-    /// Sie liegen auf dem Hals: beide Hände sind frei, etwa für einen Bogen
     None,
 }
-/// Nachfedern: Höhe über dem Sattel und ihr Tempo, dazu geglättet, was das Tier tut
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Bounce {
     pub y: f32,
@@ -24,7 +18,6 @@ pub(super) struct Bounce {
     pub ready: bool,
     pub trot: f32,
     pub gallop: f32,
-    /// Beschleunigung, Bogen in m/s² nach links, Sprung, Schwimmen und Fliegen 0..1
     pub pull: f32,
     pub arc: f32,
     pub leap: f32,
@@ -47,7 +40,6 @@ impl Bounce {
             *x += (to - *x) * damp(rate, dt);
         }
     }
-    /// Wie weit er sich vorbeugt, Grad: im Anreiten vor, beim Bremsen zurück, im Sprung erst vor und dann zurück
     pub fn fold(&self, rise: f32) -> f32 {
         let leap = mix(-15.0, 26.0, ((rise + 2.0) / 4.5).clamp(0.0, 1.0)) * self.leap;
         let ride = 9.0 + 7.0 * self.trot + 22.0 * self.gallop + (self.pull * 2.0).clamp(-17.0, 8.0);

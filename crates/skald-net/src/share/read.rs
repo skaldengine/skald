@@ -1,14 +1,10 @@
-//! Ein Paket des Servers in den Spiegel übernehmen.
 use super::{Birth, Copy, Mirror, shelf::texts_in};
 use crate::bits::{Bad, Got, Reader};
 use std::collections::VecDeque;
 
-/// Weiter zählt kein Server: Bei 240 Schritten je Sekunde sind das über 200 Tage in derselben Szene
 const LAST: u32 = u32::MAX - (1 << 20);
 
 impl Mirror {
-    /// Gibt den Schritt des Pakets zurück und den Teil, der nur diesem Mitspieler gilt. Nach einem Fehler passt der
-    /// Spiegel nicht mehr zum Regal, dann hilft nur [`Mirror::reset`] und eine Bitte an den Server
     pub fn read(&mut self, data: &[u8]) -> Got<(u32, Option<Vec<u8>>)> {
         let mut r = Reader::new(data);
         let tick = r.get(32)?;
@@ -21,13 +17,11 @@ impl Mirror {
         }
         if tick > self.newest {
             self.newest = tick;
-            // Grabsteine und Vergangenheit, die niemand mehr braucht
             self.things.retain(|_, c| c.gone.is_none_or(|g| g + 600 > tick));
             while self.before.front().is_some_and(|b| b.0 + 600 < tick) {
                 self.before.pop_front();
             }
         }
-        // Auch wenn die Zeit stehen bleibt, sammelt sich nichts an
         self.before.drain(..self.before.len().saturating_sub(4096));
         if self.texts.is_crowded() {
             let old = self.before.iter().map(|b| (b.2.plan, &b.2.past));
@@ -56,7 +50,6 @@ impl Mirror {
     }
     fn update(&mut self, r: &mut Reader, tick: u32, id: u16) -> Got<()> {
         let c = self.things.get_mut(&id).ok_or(Bad("an unknown entity"))?;
-        // Ein verspätetes Paket meint vielleicht das vorige Leben dieser Nummer. Zu lesen ist es trotzdem
         let old = self.before.iter_mut().rev().find(|b| b.1 == id && b.2.born <= tick).filter(|_| tick < c.born);
         let c = old.map_or(c, |b| &mut b.2);
         let plan = &self.plans[c.plan];
@@ -70,19 +63,16 @@ impl Mirror {
         if c.gone.is_some_and(|g| g >= tick) {
             return Ok(());
         }
-        // Älteres als die Grundlage benutzt der Server nie wieder. Etwas davon braucht noch das Bild
         let old_enough = base.saturating_sub((self.rate * 0.5) as u32);
         while c.past.len() > 2 && c.past[1].0 < old_enough {
             c.past.pop_front();
         }
-        // Bis dahin stand es still: Die Bewegung beginnt erst einen Schritt vor der Änderung
         if let Some(t) = rest.map(|t| t.saturating_sub(2)).filter(|t| *t > c.newest()) {
             c.keep(t, old);
         }
         c.keep(tick, new);
         Ok(())
     }
-    /// `veiled`: Es ist verborgen, hier steht nur, was trotzdem jeder erfährt
     fn full(&mut self, r: &mut Reader, tick: u32, id: u16, veiled: bool) -> Got<()> {
         let p = r.get(9)? as usize;
         let plan = self.plans.get(p).ok_or(Bad("kind of entity"))?;
@@ -100,13 +90,11 @@ impl Mirror {
         }
         let old = self.things.get_mut(&id);
         if let Some(c) = old {
-            // Die Sorte zählt mit: Zu einem anderen Plan passen die Zellen nicht
             let same = (c.plan, c.birth) == (p, birth);
             if c.gone.is_some_and(|g| g > tick) || (!same && c.newest() > tick) {
                 return Ok(());
             }
             if c.gone.is_none() && same {
-                // Ein Verschwinden von davor kommt vielleicht noch, es gilt nicht mehr
                 c.born = c.born.max(tick);
                 if let Some(old) = c.past.iter().rev().find(|p| p.0 <= tick).filter(|_| veiled && c.plan == p) {
                     plan.keep(&mut new, &old.1);
@@ -137,7 +125,6 @@ fn cells(r: &mut Reader, plan: &super::Plan, old: &[i32], texts: &mut super::Tex
 #[cfg(test)]
 mod tests {
     use super::super::*;
-    /// Ein Server, der sich über die Sorte eines Dings widerspricht, bringt niemanden zum Absturz
     #[test]
     fn a_thing_may_come_back_as_another_kind() {
         let (mut a, mut b) = (Plan::new("a"), Plan::new("b"));

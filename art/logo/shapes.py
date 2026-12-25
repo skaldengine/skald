@@ -38,7 +38,6 @@ def glatt(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-# --- Rabe: ein S, oben Schnabel, unten Schwungfedern
 def rabe():
     r = 43
     o = bogen(128, 85, r, -8, -270, 160)
@@ -50,7 +49,6 @@ def rabe():
     w = 20 + 18 * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.8 + 6 * glatt(t, 0.6, 0.95)
     k = band(p, w)
     kopf = Point(140, 60).buffer(31, 128)
-    # Schnabel: zwei Bögen, die sich in einer Spitze treffen
     ob = [(150, 31.5), (176, 33), (203, 48), (221, 84)]
 
     def bez(a, b, c, d, n=60):
@@ -93,7 +91,6 @@ def rabe2():
         b = 13.2 * np.where(s < 0.62, 1, np.sqrt(np.clip(1 - ((s - 0.62) / 0.38) ** 2, 0, 1)))
         federn.append(band(a, np.maximum(b, 0.05)))
     k = unary_union([k, *federn])
-    # Rückenlinie zum Kopf glätten
     k = k.buffer(1.2, 32).buffer(-1.2, 32)
     auge = Point(150, 57).buffer(6.2, 64)
     lid = LineString([(138, 51), (163, 57)]).buffer(1.4)
@@ -101,7 +98,6 @@ def rabe2():
 
 
 def feder():
-    # Klinge, Schreibfeder und Flamme in einem: spitze Linse, von einer S-Linie geteilt
     R = 150
     h = math.sqrt(R * R - (R - 54) ** 2)
     L = Point(128 - (R - 54), 128).buffer(R, 256).intersection(Point(128 + (R - 54), 128).buffer(R, 256))
@@ -119,7 +115,6 @@ def feder():
 
 
 def falte():
-    # Ein gefaltetes Band, das ein S ergibt: jede Fläche ein eigener Ton
     P = lambda *q: Polygon(q)
     return [
         (P((188, 44), (214, 82), (112, 82), (76, 44)), 0),

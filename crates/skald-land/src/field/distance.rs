@@ -1,13 +1,9 @@
-//! Abstand jedes Punkts zum nächsten markierten, genau (Felzenszwalb und Huttenlocher 2012): je Spalte eine Hülle aus
-//! Parabeln, dann je Zeile.
 use super::Field;
 use rayon::prelude::*;
 
-/// In Metern. Ohne Markierung überall 1e9
 pub fn distance(like: &Field, mark: impl Fn(usize) -> bool + Sync) -> Field {
     let n = like.n;
     const FAR: f32 = 1e12;
-    // Spalten: Wege von oben und unten genügen
     let mut col: Vec<f32> = vec![0.0; n * n];
     col.par_chunks_mut(n).enumerate().for_each(|(i, c)| {
         let mut d = FAR.sqrt();

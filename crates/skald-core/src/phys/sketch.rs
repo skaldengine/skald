@@ -1,4 +1,3 @@
-//! Körper und Gelenke als Linien, zum Suchen von Fehlern: `world.show_physics = true`.
 use super::{Phys, Stone, g};
 use glam::Vec3;
 use rapier3d::pipeline::{
@@ -6,7 +5,6 @@ use rapier3d::pipeline::{
 };
 use rapier3d::prelude::*;
 
-/// Netze mit mehr Dreiecken sind im Bild ohnehin zu sehen
 const FINE: usize = 1500;
 const STILL: [f32; 4] = [0.30, 0.62, 1.0, 0.55];
 const LOOSE: [f32; 4] = [1.0, 0.62, 0.12, 0.8];
@@ -47,7 +45,6 @@ impl<F: FnMut(Vec3, Vec3, [f32; 4])> DebugRenderBackend for Pen<'_, F> {
 }
 
 impl Phys {
-    /// Alles im Umkreis `far` um `eye` als Striche
     pub fn sketch(&self, eye: Vec3, far: f32, line: impl FnMut(Vec3, Vec3, [f32; 4])) {
         let style = DebugRenderStyle { subdivisions: 12, border_subdivisions: 2, ..Default::default() };
         let what = DebugRenderMode::COLLIDER_SHAPES | DebugRenderMode::IMPULSE_JOINTS;

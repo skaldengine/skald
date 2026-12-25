@@ -1,4 +1,3 @@
-//! Was andere geändert haben, ein Agent oder ein Texteditor: Ding für Ding ansehen, behalten oder zurücknehmen.
 use crate::{
     action::Action,
     editor::Cx,
@@ -29,7 +28,6 @@ pub const PANEL: PanelInfo = PanelInfo {
     make: || Box::new(Review),
 };
 
-/// Noch nicht Durchgesehenes, das Älteste zuerst
 #[derive(Default)]
 pub struct Pending {
     pub list: Vec<Foreign>,
@@ -42,7 +40,6 @@ impl Pending {
     pub fn has(&self, t: ThingId) -> bool {
         self.ids.contains(&t)
     }
-    /// Neues dazunehmen. Wer dasselbe Ding zweimal ändert, steht nur einmal da
     pub fn add(&mut self, new: Vec<Foreign>) {
         let mut at: HashMap<ThingId, usize> = self.list.iter().enumerate().map(|(k, f)| (f.thing, k)).collect();
         for f in new {
@@ -64,14 +61,12 @@ impl Pending {
 }
 
 fn back(cx: &mut Cx, all: &[Foreign]) {
-    // Rückwärts: Was zuletzt kam, geht zuerst
     let label = if all.len() == 1 { "Take back a change".into() } else { format!("Take back {} changes", all.len()) };
     if cx.ed.edit(&label, |p| all.iter().rev().try_for_each(|f| p.take_back(f))).is_some() {
         all.iter().for_each(|f| cx.ed.review.done(f.thing));
     }
 }
 
-/// So viele Karten auf einmal: Ein Agent kann Tausende Dinge ändern
 const SHOWN: usize = 100;
 
 struct Review;
@@ -169,7 +164,6 @@ fn card(ui: &mut Ui, cx: &mut Cx, f: &Foreign) {
         }
     });
 }
-/// Ein Wert auf einer halben Zeile
 fn short(v: &Option<Value>) -> String {
     let t = match v {
         None => return "–".into(),

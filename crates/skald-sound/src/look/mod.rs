@@ -1,4 +1,3 @@
-//! Klang ansehen und ausmessen: Bilder, Lautheit, Nachhallzeit. So „hört“ auch, wer keine Ohren hat.
 mod decay;
 mod picture;
 mod text;
@@ -9,35 +8,25 @@ pub use picture::picture;
 use crate::{RATE, clip::Pcm, db, dsp::Loudness};
 use serde::Serialize;
 
-/// Kennzahlen einer Aufnahme
 #[derive(Clone, Debug, Serialize)]
 pub struct Facts {
     pub seconds: f32,
     pub channels: usize,
-    /// LUFS über alles, Pausen zählen nicht
     pub loudness: f32,
-    /// Lauteste 0,4 s
     pub loudest: f32,
-    /// dB, 0 = Vollausschlag
     pub peak: f32,
     pub rms: f32,
-    /// Anteil der Zeit unter -60 dB
     pub silence: f32,
-    /// Abtastungen am Anschlag
     pub clipped: usize,
-    /// Schwerpunkt der Höhen in Hz: dumpf unter 500, hell über 3000
     pub centre: f32,
-    /// Nachhallzeit nach dem lautesten Augenblick, falls es danach ausklingt
     #[serde(skip_serializing_if = "Option::is_none")]
     pub decay: Option<f32>,
 }
-/// Alle Kanäle zu einem
 pub fn mono(x: &[f32], channels: usize) -> Vec<f32> {
     x.chunks_exact(channels).map(|f| f.iter().sum::<f32>() / channels as f32).collect()
 }
 pub fn facts(x: &[f32], channels: usize) -> Facts {
     let n = x.len() / channels;
-    // Der Basskanal zählt nicht mit
     let used: Vec<Vec<f32>> = (0..channels)
         .filter(|c| channels < 6 || *c != 3)
         .map(|c| x.iter().skip(c).step_by(channels).copied().collect())
@@ -79,7 +68,6 @@ fn centre(m: &[f32]) -> f32 {
     }
     if b > 0.0 { (a / b) as f32 } else { 0.0 }
 }
-/// Ganze Datei als Kette von Abtastungen
 pub fn facts_of(p: &Pcm) -> Facts {
     let x: Vec<f32> = p.data.iter().map(|v| *v as f32 / 32768.0).collect();
     facts(&x, p.channels)

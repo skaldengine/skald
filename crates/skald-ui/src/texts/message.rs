@@ -1,6 +1,3 @@
-//! Texte mit Platzhaltern, eine Auswahl aus ICU MessageFormat: `{name}`, `{n, number}`,
-//! `{n, plural, =0 {none} one {# wolf} other {# wolves}}`, `{who, select, she {her} other {them}}`.
-//! Geschweifte Klammern selbst schreibt man doppelt: `{{`.
 use super::plural::{cardinal, number, ordinal, plain};
 use anyhow::{Result, bail, ensure};
 
@@ -9,13 +6,7 @@ pub enum Part {
     Text(String),
     Arg(String),
     Number(String),
-    /// Zahl oder Auswahl mit Fällen
-    Choose {
-        arg: String,
-        kind: Kind,
-        cases: Vec<(String, Vec<Part>)>,
-    },
-    /// `#`: die Zahl des Falls
+    Choose { arg: String, kind: Kind, cases: Vec<(String, Vec<Part>)> },
     Count,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,7 +44,6 @@ impl Parser<'_> {
     fn peek(&self) -> Option<char> {
         self.c.get(self.at).copied()
     }
-    /// Bis zur schließenden Klammer. `deep`: in wie vielen Fällen, dort zählt `#`
     fn parts(&mut self, deep: u32) -> Result<Vec<Part>> {
         let (mut out, mut text) = (vec![], String::new());
         let flush = |text: &mut String, out: &mut Vec<Part>| {
@@ -147,7 +137,6 @@ impl Parser<'_> {
     }
 }
 
-/// Einsetzen. Was fehlt, bleibt als `{name}` sichtbar
 pub fn fill(parts: &[Part], lang: &str, args: &dyn Fn(&str) -> Option<Arg>) -> String {
     let mut out = String::new();
     put(parts, lang, args, None, &mut out);
@@ -185,7 +174,6 @@ fn put(parts: &[Part], lang: &str, args: &dyn Fn(&str) -> Option<Arg>, count: Op
         }
     }
 }
-/// Namen aller Platzhalter
 pub fn names(parts: &[Part]) -> Vec<String> {
     let mut out = vec![];
     for p in parts {
@@ -202,7 +190,6 @@ pub fn names(parts: &[Part]) -> Vec<String> {
     out.dedup();
     out
 }
-/// Fälle jeder Mehrzahl, um zu prüfen, ob eine Sprache alle hat
 pub fn plurals(parts: &[Part]) -> Vec<Vec<String>> {
     let mut out = vec![];
     for p in parts {

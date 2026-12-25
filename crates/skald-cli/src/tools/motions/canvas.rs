@@ -1,4 +1,3 @@
-//! Eine kleine Leinwand ohne Grafikkarte: weiche Striche, Punkte, winzige Schrift.
 use anyhow::{Context, Result};
 use image::{Rgb, RgbImage};
 use std::path::Path;
@@ -6,7 +5,6 @@ use std::path::Path;
 pub type Color = [u8; 3];
 pub struct Canvas(pub RgbImage);
 
-/// Ziffern und Buchstaben in 3 × 5 Punkten, zeilenweise von oben links
 const FONT: [(char, u16); 43] = [
     ('0', 0o75557),
     ('1', 0o26227),
@@ -66,7 +64,6 @@ impl Canvas {
             *o = (*o as f32 + (c as f32 - *o as f32) * a.clamp(0.0, 1.0)) as u8;
         }
     }
-    /// Strich mit runden Enden, `r`: halbe Breite
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], r: f32, c: Color) {
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
         let l = (dx * dx + dy * dy).max(1e-6);

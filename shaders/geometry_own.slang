@@ -1,7 +1,3 @@
-// Bildpunkte, deren Material ein Shader des Spiels ausrechnet, auf einer Liste. Äste mit Schnee liegen zwischen Nadeln
-// ohne: Ginge resolve_own über die Fläche, wäre in jeder Kachel nur ein Teil der Rechenbahnen beschäftigt, und die
-// Karte rechnete so lange, als wären es alle. In jeder Kachel steht Gleiches beieinander, damit wenige Bahnen auf den
-// Shader eines anderen Materials warten.
 #pragma once
 #include "geometry_resolve.slang"
 #include "geometry_tree.slang"
@@ -9,7 +5,6 @@
 groupshared uint MINE[64];
 groupshared uint START;
 
-/// Sein Material, um 1 höher. 0 = das macht ein anderer Durchgang
 uint own_key(uint2 px) {
     if (any(px >= pc.size)) return 0;
     uint n = TU[pc.vis].Load(int3(px, 0)), at = (n - 1) >> 7;
@@ -51,7 +46,6 @@ void own_gather(uint3 id: SV_DispatchThreadID, uint t: SV_GroupIndex) {
     }
     pc.w->own_px[START + before] = id.x | id.y << 16;
 }
-/// Der `t`-te Bildpunkt der Gruppe `g` aus der Liste
 void own_pixel(uint3 g, uint t) {
     uint k = queue_index(g) * 64 + t;
     if (k >= pc.w->l->q[Q_OWN].n) return;

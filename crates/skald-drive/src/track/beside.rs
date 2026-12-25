@@ -1,4 +1,3 @@
-//! Was neben der Fahrbahn liegt: Kerbs, Streifen, Kurven und wie breit der eigene Boden der Straße ist.
 use super::{
     desc::{From, PatchDesc, Side},
     road::{Kerb, Patch, Road},
@@ -8,7 +7,6 @@ use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 
 impl Road {
-    /// Kerbs, Streifen und wie breit der eigene Boden ist
     pub(super) fn beside(&mut self, all: &Surfaces) -> Result<()> {
         let d = self.desc.clone();
         let turn = |from: f32, to: f32, side: Side| {
@@ -26,7 +24,6 @@ impl Road {
                     for (from, to, side) in self.corners() {
                         let l = to - from;
                         let mut add = |from: f32, to: f32, side| kerbs.push(Kerb { from, to, side, desc: k.clone() });
-                        // Innen am Scheitel, außen am Ausgang und kurz vor dem Eingang
                         add(from + l * 0.12, to - l * 0.08, side);
                         add(to - (l * 0.3).min(25.0), to + 14.0, 1 - side);
                         add(from - 12.0, from + (l * 0.15).min(12.0), 1 - side);
@@ -51,7 +48,6 @@ impl Road {
                 for p in self.patches.iter().filter(|p| p.side == side && self.within(s, p.from, p.to)) {
                     out = out.max(p.gap + p.width + 1.0);
                 }
-                // Wände stehen auf dem Boden der Straße, nicht im gröberen Gelände daneben
                 let walls = d.wall.iter().map(|w| (w.gap, turn(w.from, w.to, w.side)));
                 for (gap, (from, to, sides)) in walls {
                     if gap <= 25.0 && sides.has(side) && self.within(s, from, to) {
@@ -62,7 +58,6 @@ impl Road {
                 self.list[i].out[side] = out;
             }
         }
-        // Breite nur allmählich ändern: höchstens 0.4 m je Meter
         let most = 0.4 * self.step;
         for side in 0..2 {
             for k in 0..n * 2 {
@@ -91,13 +86,10 @@ impl Road {
         self.kerbs = kerbs;
         Ok(())
     }
-    /// Bankett: `share` 0 bis 1 entlang, `side` −1 bis 1 quer, `band` Meter neben dem Asphalt. Liefert die Stelle und,
-    /// solange sie auf dem eigenen Boden der Straße liegt, dessen Höhe und Normale. Nichts auf Kerbs und in Ausläufen
     pub fn bank(&self, share: f32, side: f32, band: [f32; 2]) -> Option<(Vec2, Option<(f32, Vec3)>)> {
         let c = self.at(self.wrap(share * self.len));
         let t = side.signum() * (c.half + band[0] + side.abs() * (band[1] - band[0]));
         let q = Vec2::new(c.p.x, c.p.z) + c.right() * t;
-        // In engen Kurven kann die Stelle auf einem anderen Stück der Straße liegen
         let near = self.places(q.x, q.y).iter().map(|p| p.t.abs() - self.at(p.s).half).fold(f32::MAX, f32::min);
         if near < band[0] - 0.1 {
             return None;
@@ -107,7 +99,6 @@ impl Road {
             None => Some((q, None)),
         }
     }
-    /// Kurven: (von, bis, Innenseite)
     pub fn corners(&self) -> Vec<(f32, f32, usize)> {
         const TIGHT: f32 = 1.0 / 240.0;
         let (n, mut out) = (self.list.len(), vec![]);
@@ -121,7 +112,6 @@ impl Road {
                 0
             }
         };
-        // Hinter einer Geraden anfangen, damit keine Kurve am Anfang zerschnitten wird
         let first = if self.desc.closed { (0..n).find(|i| sharp(*i) == 0).unwrap_or(0) } else { 0 };
         let mut open: Option<(usize, i32)> = None;
         for i in first..first + n + 1 {

@@ -1,4 +1,3 @@
-//! Shader des Spiels: welcher es ist, und seine Werte aus `struct Values`, jeder mit dem Feld, das zu ihm passt.
 use super::{form::Change, hints::Hint, schema::Field, strict, value};
 use crate::{asset::AssetKind, editor::Cx, theme};
 use egui::{RichText, Ui};
@@ -8,7 +7,6 @@ use skald_render::{Does, Given, Hook, OwnKind, OwnValue};
 fn note(ui: &mut Ui, t: &str) {
     ui.label(RichText::new(t).size(12.0).color(theme::FAINT));
 }
-/// `[[compute]]`, `[[screen]]` oder `[[water]]` einer Szene, `[[emitter]]` eines Effekts. Ein Material darf genauso heißen
 fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
     let i = items.first().and_then(|i| cx.ed.docs.p.info(i.thing))?;
     match (i.file.split('/').next()?, i.key.as_str()) {
@@ -30,7 +28,6 @@ fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
         _ => None,
     }
 }
-/// Einer der Shader des Spiels, die hier passen, oder keiner
 pub fn name(ui: &mut Ui, cx: &mut Cx, items: &[Item], now: &str, same: bool) -> Option<Change> {
     let hook = step(cx, items);
     let fits = |d: Does| hook.map_or(d.things() || d.decal, |h| h.has(d));
@@ -43,11 +40,9 @@ pub fn name(ui: &mut Ui, cx: &mut Cx, items: &[Item], now: &str, same: bool) -> 
     let names: Vec<&str> = std::iter::once("").chain(all.iter().map(|s| s.as_str())).collect();
     value::choice(ui, &names, now, same)
 }
-/// Der Speicher eines `[[compute]]` findet sich nach seinem Namen, den stellt niemand ein
 fn set(v: &&OwnValue) -> bool {
     v.kind != OwnKind::Grid
 }
-/// Werte eines Materials oder eines Schritts
 pub fn of_material(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Change> {
     let name = cx.ed.docs.p.info(items[0].thing).map(|i| i.key.clone()).unwrap_or_default();
     let own = step(cx, items).map(|_| cx.ed.docs.p.get(items[0], "shader").unwrap_or_default());
@@ -67,7 +62,6 @@ pub fn of_material(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Optio
         }
     }
 }
-/// Werte nur für dieses Ding. Was es nicht selbst sagt, kommt vom Material. `sparks`: für die Teilchen seines Effekts
 pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, sparks: bool) -> Option<Change> {
     let id = items.first().and_then(|i| cx.ed.part_ids().into_iter().chain(cx.ed.docs.map.ids(*i)).next());
     let mut all: Vec<(OwnValue, Given)> = vec![];
@@ -93,7 +87,6 @@ pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, sparks: boo
     }
     rows(ui, cx, items, v, &all)
 }
-/// Je Wert sein Name und darunter das Feld. Ein Klick auf den Namen gibt die Vorgabe zurück. `items` darf leer sein
 pub fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValue, Given)]) -> Option<Change> {
     let mut now = v.as_object().cloned().unwrap_or_default();
     let mut changed = false;
@@ -111,7 +104,6 @@ pub fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValu
             }
             let shown = now.get(&o.name).cloned().unwrap_or_else(|| json!(base));
             let f = Field {
-                // Ein Wert namens `scale` ist nicht die Größe des Dings
                 path: format!("={}", o.name),
                 title: o.name.clone(),
                 section: "",
@@ -138,7 +130,6 @@ fn hint(o: &OwnValue) -> Hint {
         (OwnKind::Image, _) => Hint::Asset(AssetKind::Texture),
         (OwnKind::Float(3), _) if o.is_color() => Hint::Color,
         (OwnKind::Float(4), _) if o.is_color() => Hint::Tint,
-        // Grenzen nennt der Kommentar: `// 0 to 1`
         (_, Some([a, b])) => Hint::Range(a, b, ""),
         (OwnKind::Int, None) => Hint::Step(0.05, ""),
         _ => Hint::Step(0.01, ""),

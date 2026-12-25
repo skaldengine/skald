@@ -1,6 +1,3 @@
--- Spielarten. Jede ist eine Tabelle: setup, begin (Runde), tick, kill, drop, left (jemand geht), time, goal, marks.
--- Eigene dürfen dazu.
--- once: niemand steht in der Runde wieder auf. needs: Liste der Partie, ohne die es nicht geht.
 local modes = {}
 
 local function other(g, team)
@@ -16,19 +13,15 @@ function modes.inside(x, pos)
 end
 local inside = modes.inside
 
--- Wer die meisten besiegt
 modes.deathmatch = { title = "Deathmatch", hint = "Defeat the others" }
 function modes.deathmatch.kill(g, p, by, ev)
     if by and g:side(by) ~= g:side(p) then return g:award(by, 1, "kill") end
-    -- Die Granate von jemandem, der inzwischen ging: Dafür kann das Opfer nichts
     if not by and ev and ev.by and ev.by.gone then return end
     g:award(p, -1, "own fault")
 end
 
--- Wer übrig bleibt
 modes.elimination = { title = "Elimination", hint = "Be the last ones standing", once = true }
 local function last_one(g)
-    -- Einmal durch alle, nicht je Seite: Ohne Mannschaften ist jeder eine
     local left, n = nil, 0
     for _, p in g.players do
         local side = if p.alive then g:side(p) else left
@@ -43,7 +36,6 @@ function modes.elimination.tick(g)
     local n, left = last_one(g)
     if n <= 1 then g:win(left, "eliminated") end
 end
--- Zeit um: mehr Leute, dann mehr Leben
 function modes.elimination.time(g)
     local best, score, tie
     for _, side in g:sides() do
@@ -60,7 +52,6 @@ function modes.elimination.time(g)
     return if tie then nil else best
 end
 
--- Zonen halten --------------------------------------------------------------
 modes.zone = { title = "Zone control", hint = "Take the zone and hold it", needs = "zone" }
 function modes.zone.begin(g)
     local m = g.s.mode
@@ -69,7 +60,6 @@ function modes.zone.begin(g)
         m.zones[i] = { owner = "", by = "", k = 0, busy = false }
     end
 end
--- Ohne Mannschaften gehörte die Zone sonst für immer jemandem, den es nicht mehr gibt
 function modes.zone.left(g, p)
     if #g.cfg.teams > 0 then return end
     for _, z in g.s.mode.zones or {} do
@@ -107,7 +97,6 @@ function modes.zone.tick(g, dt)
         z.busy = sides > 1
         local alone = if sides == 1 then (next(here)) else nil
         if alone and alone ~= z.owner then
-            -- Zu mehreren geht es schneller, aber nicht beliebig
             local speed = dt / g.cfg.take * (1 + 0.35 * math.min(#here[alone] - 1, 2))
             if z.by ~= alone then
                 z.k -= speed * 1.5
@@ -137,7 +126,6 @@ end
 function modes.zone.kill(g, p, by)
     if by and g:side(by) ~= g:side(p) then by.points += 1 end
 end
--- Wie weit es von einer Zone zur nächsten ist. Mit nur einer: 0
 local function apart(g, i)
     local near
     for k, x in g.cfg.zone do
@@ -146,8 +134,6 @@ local function apart(g, i)
     end
     return near or 0
 end
--- Zu zweit in die Zone, die anderen davor. Wem sie nicht gehört, der geht ganz hinein. Bei mehreren hütet jeder Vierte
--- seine, die anderen ziehen weiter, auch wenn der Weg auf einer großen Karte weit ist
 function modes.zone.goal(g, p)
     local best, score
     local rank = g:rank(p)

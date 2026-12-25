@@ -2,7 +2,7 @@
 
 Skald is a game engine whose games are text files. You are in the repository of the engine. A game needs none of this: `skald new` works in any folder and writes a short `AGENTS.md` for the game (`crates/skald-cli/template/AGENTS.md`). Keep that one short and free of anything about the repository.
 
-A game is a folder with a `game.toml`. The one in this repository is `tests/lab/`, new ones go to `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
+A game is a folder with a `game.toml`. The one in this repository is `tests/lab/`, new ones go to `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, and so is the code. It has no comments.
 
 ## Build
 
@@ -147,4 +147,4 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 - Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
 - The modules in `crates/skald-core/lua/` are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment the dev mode reads them from there and reloads them while running.
-- German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `staub`, `glut`, `brocken`, `funke` (particles). Glossary in `docs/en/getting-started.md`.
+- A game from before 0.3.0 uses German words such as `ease = "weich"`. `docs/en/changed-names.md` has the new ones.

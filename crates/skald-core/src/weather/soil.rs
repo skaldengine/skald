@@ -1,9 +1,7 @@
-//! Karte der Mulden: Stellen, die tiefer liegen als ihre Umgebung und flach genug sind, dass Wasser stehen bleibt.
 use crate::{assets::Height, land::Country};
 use glam::Vec2;
 use skald_render::Soil;
 
-/// Feiner wird die Karte nicht
 const MOST: usize = 768;
 
 pub fn soil(h: &Height) -> Soil {
@@ -13,7 +11,6 @@ pub fn soil(h: &Height) -> Soil {
     let land = h.soil::<Country>();
     let at = |i: usize, j: usize| {
         let p = corner + Vec2::new(i as f32 + 0.5, j as f32 + 0.5) * step;
-        // Ein Land kennt sein Raster schon, das reicht für Mulden
         land.as_ref().map_or_else(|| h.at(p.x, p.y), |c| c.land.field.linear(p))
     };
     let y: Vec<f32> = (0..n * n).map(|k| at(k % n, k / n)).collect();
@@ -29,7 +26,6 @@ pub fn soil(h: &Height) -> Soil {
         .collect();
     Soil { n: n as u32, corner, step, cells }
 }
-/// Mittel über ein Quadrat mit dem halben Maß `r`, erst längs, dann quer
 fn blur(y: &[f32], n: usize, r: usize) -> Vec<f32> {
     let line = |src: &[f32], at: fn(usize, usize, usize) -> usize| {
         let (mut out, mut sum) = (vec![0.0; n * n], vec![0.0f64; n + 1]);

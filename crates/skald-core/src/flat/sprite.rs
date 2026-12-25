@@ -1,4 +1,3 @@
-//! Das Bild eines Dings: welches, in welcher Bewegung, und was gerade mit ihm geschieht.
 use super::{
     Drawn,
     puppet::{place, stand},
@@ -18,14 +17,10 @@ pub struct Sprite {
     pub drawn: Arc<Drawn>,
     pub layer: usize,
     pub play: Player,
-    /// Aufblitzen in dieser Farbe, der letzte Wert klingt ab
     pub flash: [f32; 4],
-    /// Sekunden, bis das Aufblitzen vorbei ist
     pub fade: f32,
     pub alpha: f32,
-    /// Stauchen und Strecken um den Fußpunkt, geht von selbst auf 1 zurück
     pub squash: [f32; 2],
-    /// Zustand einer Figur aus Teilen
     pub rig: Option<Box<Rig>>,
 }
 impl Sprite {
@@ -44,8 +39,6 @@ impl Sprite {
             squash: [1.0; 2],
         })
     }
-    /// Bewegung wechseln. Läuft sie schon, bleibt sie, wo sie ist, außer mit `again`. Eine Figur aus Teilen geht weich
-    /// hinüber, und manche Bewegungen legen sich nur über die, die gerade läuft
     pub fn go(&mut self, name: &str, speed: Option<f32>, again: bool) -> Result<f32> {
         let c = clip(&self.drawn, name)?;
         let sheet = &self.drawn.sheet;
@@ -66,19 +59,16 @@ impl Sprite {
         self.play.play(c, again);
         Ok(self.drawn.sheet.clips[c].len() / self.play.speed.max(0.01))
     }
-    /// Nach einer Berichtigung vom Server: Ist es dieselbe Bewegung wie in `old`, läuft sie weiter, wo sie war
     pub(crate) fn resume(&mut self, old: Self) {
         self.squash = old.squash;
         if Arc::ptr_eq(&self.drawn, &old.drawn) && self.play.clip == old.play.clip {
             (self.play, self.rig) = (old.play, old.rig);
         }
     }
-    /// Ändert sich an ihm von selbst gerade nichts?
     fn is_still(&self) -> bool {
         let calm = self.rig.is_none() && self.flash[3] <= 0.0 && self.squash == [1.0; 2];
         calm && self.play.is_still(&self.drawn.sheet.clips)
     }
-    /// Was ein Skript an den Knochen geändert hat
     pub fn bones(&self) -> Marks {
         let of = self.rig.as_deref().zip(self.drawn.sheet.puppet.as_ref());
         of.map(|(r, p)| r.marks(p, &self.drawn.sheet.clips)).unwrap_or_default()
@@ -95,7 +85,6 @@ fn clip(d: &Drawn, name: &str) -> Result<usize> {
 }
 
 impl World {
-    /// Bewegungen weiterspielen. Ihre Ereignisse heißen im Skript wie die von Figuren: `anim` und `done`
     pub(crate) fn play_sprites(&mut self) {
         let dt = self.dt;
         let (texels, flat) = (self.texels2(), self.is_flat());
@@ -103,7 +92,6 @@ impl World {
         let mut k = 0;
         while let Some(i) = self.entities.next(k, DRAWN) {
             k = i + 1;
-            // Ein Baum mit einem einzigen Bild steht nur da. Wer angefasst wird, gilt als bewegt
             if self.entities[i].sprite.as_ref().is_none_or(|s| s.is_still()) {
                 continue;
             }
@@ -125,14 +113,12 @@ impl World {
             s.play.step(clips, dt, &mut tell);
             if let (Some(rig), Some(p), Some(at), Some(old)) = (&mut s.rig, &s.drawn.sheet.puppet, at, old) {
                 if old.clip != s.play.clip {
-                    // Mit `next` von selbst weitergegangen
                     rig.turn_over(p, &old, clips, s.play.clip);
                 }
                 rig.step(p, &s.play, clips, at, dt, &mut tell);
             }
             s.flash[3] = (s.flash[3] - dt / s.fade.max(0.01)).max(0.0);
             let back = 1.0 - (-dt * 14.0f32).exp();
-            // Zuletzt genau 1: Nur dann liegt ein Bild wieder auf dem Punktraster
             s.squash = s.squash.map(|q| if (1.0 - q).abs() < 1e-3 { 1.0 } else { q + (1.0 - q) * back });
         }
     }
