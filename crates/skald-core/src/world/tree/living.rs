@@ -123,3 +123,22 @@ fn going_back_restores_the_tree() {
     w.go_back(&end);
     assert_eq!((look(&w), w.tree.parent(ids[2])), (last, Some(ids[0])));
 }
+#[test]
+fn a_parent_without_size_leaves_no_broken_numbers_and_grows_back_with_its_children() {
+    let (mut w, ids) = chain(3);
+    let late = w.add("", "");
+    let before: Vec<Place> = ids.iter().map(|id| w.get(*id).unwrap().world_place()).collect();
+    w.get_mut(ids[0]).unwrap().scale = Vec3::ZERO;
+    w.settle();
+    w.hang_in_place(late, Some(ids[1])).unwrap();
+    w.place_object(late, Place::at(Vec3::X));
+    w.settle();
+    for e in w.entities.iter() {
+        assert!(e.pos.is_finite() && e.rot.is_normalized() && e.scale.is_finite(), "{:?}", e.world_place());
+    }
+    assert_eq!(w.get(ids[2]).unwrap().scale, Vec3::ZERO);
+    w.get_mut(ids[0]).unwrap().scale = Vec3::ONE;
+    w.settle();
+    let after: Vec<Place> = ids.iter().map(|id| w.get(*id).unwrap().world_place()).collect();
+    assert_eq!(after, before);
+}

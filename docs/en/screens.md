@@ -1,8 +1,6 @@
 # Screens as files
 
-**This is being built and cannot be used in a game yet.** The format, its reader and its tests are there (`crates/skald-screen`). What is missing is the line that gives scripts `U.screen`, and the editor. Until then menus and displays are written as in [Interface](ui.md).
-
-A menu, a window or a display that stands still can be a file in `screens/`. It has the blocks, the keys and the layout of [`skald/ui`](ui.md), because the same code arranges it. What has to be computed stays in Luau, and both can be mixed.
+A menu, a window or a display that stands still can be a file in `screens/`. It has the blocks, the keys and the layout of [`skald/ui`](ui.md), because the same code arranges it. What has to be computed stays in Luau, and both can be mixed. An editor for menus does not exist yet, the files are written by hand.
 
 ```toml
 # screens/stall.toml
@@ -73,6 +71,8 @@ U.show("stall", U.screen("stall", {
 `name` is the path of a block: `stall/buy` stands in `stall`, and `stall` has to stand above it in the file. The order in the file is the order on the screen. There is exactly one outermost block, for several corners of the screen take a `stack` with `w = "grow"` and `h = "grow"`. The path is also the `id`, so the choice survives when blocks come and go: `U.focus.set("stall/buy")`.
 
 If there is a `[preview]`, every name in braces has to be in it. That finds misspelled names before the game runs.
+
+A saved file is reloaded while the game runs, like a scene or a script. `skald check` reads every file in `screens/` and looks up the styles, fonts, icons, pictures, boxes, colors and actions it names. It cannot see whether the script has the functions: `U.screen` says that when the screen opens.
 
 ### Options of the screen
 
@@ -216,7 +216,7 @@ A `hint` shows the key or button that the player has for an `action` on the devi
 
 ## Languages
 
-Every `text` is translated. Its key in `texts/<language>.toml` is made of file and path: `screen.stall.stall.buy`. Two blocks with the same words share a translation if both have `key = "menu.back"`. A text that is only a name, such as `"{title}"`, is not looked up: translate it where it comes from.
+Every `text` is translated, and `skald text export` collects them. Its key in `texts/<language>.toml` is made of file and path: `screen.stall.stall.buy`. Two blocks with the same words share a translation if both have `key = "menu.back"`. A text that is only a name, such as `"{title}"`, is not looked up: translate it where it comes from.
 
 Rows and lists turn around in languages that run from right to left. `ltr = true` prevents that.
 
@@ -268,5 +268,6 @@ Every mistake is one sentence with file and line, and all mistakes of a file com
 | `'a/b' takes 'coin' from values, and [preview] has only coins` | Correct the name, or add it to `[preview]` |
 | `screens/stall.toml calls 'buy', but U.screen("stall", …) has no function of this name` | Add it to the table in the script |
 | `ui.toml has no color 'pink'` | A name from `[color]`, or four numbers |
+| `screens/stall.toml is a screen, its values are not set one by one here` | A program that edits files of a game uses `skald_screen::change` and hands the new text to `Project::set_text` |
 
 Next: [Interface](ui.md), [Texts and languages](texts.md).

@@ -94,6 +94,7 @@ impl Case {
                     "git" => Origin::Git(GIT.into()),
                     _ => from.to_string().try_into().unwrap(),
                 },
+                tag: None,
                 commit: (from == "git").then(commit),
                 sum: (from != "folder").then(|| sum(from, words[0], words[1])),
             });

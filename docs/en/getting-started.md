@@ -293,6 +293,7 @@ mygame/
   characters/*.toml    model, size, weapon, hittable areas
   anims/*.toml         movements as timed poses
   cutscenes/*.toml     camera, dialogue, sound
+  screens/*.toml       menus and displays
   bots/*.luau          test players
   settings.toml        optional: options of the game, languages, other defaults
   input.toml           optional: own actions and other keys
