@@ -83,7 +83,7 @@ jobs:
       - name: Tests
         run: |
           python scripts/ci/step.py Tests --after Compile -- \
-            cargo test --locked --profile fast --workspace --no-fail-fast
+            python scripts/ci/tests.py -- cargo test --locked --profile fast --workspace
       - name: The guides do what they say
         if: runner.os == 'Linux'
         run: |
