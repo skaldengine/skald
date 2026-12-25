@@ -105,7 +105,10 @@ impl Dev {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": format!("{e:#}")}),
             };
-            log::info!("Command {} {} ({:.0} ms)", r.cmd, Value::Object(r.args), t.elapsed().as_secs_f32() * 1000.0);
+            if r.cmd != "debug" || r.args.get("do") != Some(&json!("where")) {
+                let ms = t.elapsed().as_secs_f32() * 1000.0;
+                log::info!("Command {} {} ({ms:.0} ms)", r.cmd, Value::Object(r.args));
+            }
             r.reply.send(v).ok();
         }
         Ok(self.quit)

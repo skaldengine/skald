@@ -26,6 +26,7 @@ pub struct Hot {
     pub function: &'static str,
     pub share: f32,
 }
+#[derive(Clone)]
 pub struct Watch(Arc<Inner>);
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -53,6 +54,12 @@ impl Watch {
         self.0.on.store(true, Relaxed);
         KNOCKER.wake();
         Call(&self.0)
+    }
+    #[cfg(feature = "debug")]
+    pub(super) fn fresh(&self) {
+        self.0.hits.store(0, Relaxed);
+        self.0.on.store(true, Relaxed);
+        KNOCKER.wake();
     }
     pub fn hot(&self) -> (Vec<Hot>, u32) {
         let seen = lock(&self.0.seen);

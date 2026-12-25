@@ -4,6 +4,9 @@ version.workspace = true
 license.workspace = true
 repository.workspace = true
 edition.workspace = true
+[features]
+default = ["debug"]
+debug = ["dep:corosensei"]
 [dependencies]
 skald-scene.workspace = true
 skald-ui.workspace = true
@@ -25,6 +28,7 @@ rayon.workspace = true
 anyhow.workspace = true
 glam.workspace = true
 mlua.workspace = true
+corosensei = { workspace = true, optional = true }
 harfrust.workspace = true
 skrifa.workspace = true
 unicode-bidi.workspace = true

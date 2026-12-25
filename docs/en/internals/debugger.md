@@ -1,0 +1,21 @@
+# Stopping scripts
+
+`crates/skald-core/src/script/debug/`, feature `debug` of `skald-core`, on in the program for developers, off in a finished game (`nodebug.rs` is the empty stand-in). [Stopping a script](../debugging.md) describes the use.
+
+## How a game stands still in the middle of a script
+
+A script is called by `Game::tick`, deep inside the world step. To stop there and still draw the window, the whole tick runs on a stack of its own (`fiber.rs`, crate `corosensei`, 16 MB, kept for the next tick). A stop suspends that stack and returns to the main loop. The real `Game` lies on the suspended stack. In its place the engine holds an echo: the same world and the same script state, without permission to run anything (`Script::awake`). It is enough for drawing, `skald describe`, `skald query` and the editor.
+
+- Only a tick that `debug::turn` started can stop. A replay, `skald eval` and the tools call `Game::tick` directly.
+- `Session::step` uses `Engine::play`, which can stop. `Engine::tick` cannot. A command that needs a tick to be over when it returns uses `Engine::tick`.
+- While somebody holds the world or the network mutably (`Probe::is_free`) no stop is possible, because the main loop would run into the same `RefCell`.
+- A held tick that nobody needs any more is run to its end without stops, never thrown away: Lua and Rust frames alternate on its stack and cannot be unwound from outside.
+
+## Luau
+
+- Values of a stopped function are only complete with debug level 2 and optimisation 1, and native code calls no hooks. So a script state that began without the debugger cannot be debugged. Turning it on builds the world again and replays the input up to the same moment.
+- `lua_singlestep` is only read on entry into the interpreter. It is therefore always on in such a state, and stepping only hangs the callback `debugstep` in and out. That takes effect with the next instruction.
+- `lua_breakpoint` writes into the prototype of a function and answers with the line it really took. A breakpoint keeps the line that was asked for, and each load of the file finds the real one again (`Probe::learn`).
+- `debugprotectederror` does not come for errors on the main thread. Errors are caught by the handler of an `xpcall` around everything the engine calls (`shim.luau`, `kit.guard`) and by `_fault` in the prelude. Inside the handler the stack of the mistake still exists.
+- `getfenv` in the shim would switch off the fast access to globals for the whole state. The table of globals is handed over from Rust instead.
+- The file of a scene and its `start` run in the first tick instead of in `Game::new` when the debugger is on. Otherwise no stop would be possible there.

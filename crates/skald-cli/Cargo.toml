@@ -12,6 +12,7 @@ default = ["dev"]
 dev = [
     "dep:notify", "dep:skald-editor", "dep:skald-edit", "dep:skald-matter", "dep:skald-props", "dep:skald-tones",
     "dep:skald-read", "dep:skald-screen", "dep:skald-start", "dep:skald-upgrade", "dep:skald-fetch",
+    "skald-core/debug",
 ]
 [dependencies]
 skald-work.workspace = true

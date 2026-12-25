@@ -101,6 +101,7 @@ impl Game {
         Ok(r)
     }
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
+        self.open(a)?;
         let cells = input.cells.clone();
         let mut input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
         input.cells = cells;
@@ -160,6 +161,14 @@ impl Game {
             wrong.note(self.enter(a, g));
         }
         wrong.end()
+    }
+    fn open(&mut self, a: &Assets) -> Result<()> {
+        if !self.script.is_closed() {
+            return self.script.awake();
+        }
+        self.script.ready()?;
+        self.world.borrow_mut().tend_zones(a, true)?;
+        self.script.wire()
     }
     fn awake(&self, n: &SharedNet) -> bool {
         let on = n.borrow().awake;

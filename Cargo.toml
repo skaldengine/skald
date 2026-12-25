@@ -19,7 +19,7 @@ skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
 skald-ui = { path = "crates/skald-ui" }
 skald-scene = { path = "crates/skald-scene" }
-skald-core = { path = "crates/skald-core" }
+skald-core = { path = "crates/skald-core", default-features = false }
 skald-nav = { path = "crates/skald-nav" }
 skald-body = { path = "crates/skald-body" }
 skald-drive = { path = "crates/skald-drive" }
@@ -78,6 +78,7 @@ unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
 mlua = { version = "0.12", features = ["luau", "luau-jit", "vendored", "serde"] }
+corosensei = "0.3"
 rapier2d = "0.36"
 rapier3d = { version = "0.36", features = ["parallel", "debug-render"] }
 spade = "2.15"

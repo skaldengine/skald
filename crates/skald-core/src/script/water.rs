@@ -10,7 +10,7 @@ use crate::{basin::Pool, world::World};
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 
-struct PoolU(String);
+pub(super) struct PoolU(String);
 
 pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("water", |lua, _, (x, z, y): (f32, f32, Option<f32>)| {

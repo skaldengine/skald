@@ -1,7 +1,7 @@
-use super::{R, files::all_std};
+use super::{R, debug, files::all_std};
 use crate::files;
 use mlua::{
-    Lua,
+    FromLuaMulti, Function, Lua,
     chunk::{Chunk, ChunkMode, Compiler},
 };
 use skald_packages::Packages;
@@ -18,6 +18,7 @@ struct Kept<T> {
 }
 type Store<T> = LazyLock<Mutex<HashMap<String, Kept<T>>>>;
 static CODE: Store<Vec<u8>> = LazyLock::new(Default::default);
+static SLOW: Store<Vec<u8>> = LazyLock::new(Default::default);
 static DATA: Store<toml::Table> = LazyLock::new(Default::default);
 
 fn keep<T, E>(store: &Store<T>, name: &str, text: &str, make: impl FnOnce() -> Result<T, E>) -> Result<Arc<T>, E> {
@@ -38,16 +39,31 @@ fn compiler(text: &str) -> Compiler {
     let words: BTreeSet<&str> = words.collect();
     Compiler::new().set_optimization_level(2).set_type_info_level(1).set_mutable_globals(words)
 }
+pub(super) fn slow(text: &str) -> Compiler {
+    compiler(text).set_optimization_level(1).set_debug_level(2)
+}
 pub(super) fn plain() -> Compiler {
     Compiler::new().set_optimization_level(0)
 }
 pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
-    let made = keep(&CODE, name, text, || compiler(text).compile(text));
+    let made = if debug::attached() {
+        keep(&SLOW, name, text, || slow(text).compile(text))
+    } else {
+        keep(&CODE, name, text, || compiler(text).compile(text))
+    };
     match made {
         Ok(b) => lua.load(b.to_vec()).set_mode(ChunkMode::Binary),
         Err(_) => lua.load(text),
     }
     .set_name(format!("={name}"))
+}
+pub(super) fn load(lua: &Lua, name: &str, text: &str) -> R<Function> {
+    let f = chunk(lua, name, text).into_function()?;
+    debug::loaded(lua, name, &f);
+    Ok(f)
+}
+pub(super) fn run<T: FromLuaMulti>(lua: &Lua, name: &str, text: &str) -> R<T> {
+    load(lua, name, text)?.call(())
 }
 pub(super) fn table(name: &str, text: &str) -> R<Arc<toml::Table>> {
     keep(&DATA, name, text, || text.parse())
