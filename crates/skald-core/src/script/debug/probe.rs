@@ -56,7 +56,8 @@ impl Probe {
         Ok(Some(p))
     }
     pub fn ready(&self) {
-        let names = self.lua.globals().pairs::<Value, Value>().flatten();
+        let g = self.lua.globals();
+        let names = g.pairs::<Value, Value>().flatten();
         self.known.borrow_mut().extend(names.filter_map(|(k, _)| Some(k.as_string()?.to_string_lossy())));
     }
     pub(super) fn is_own(&self, global: &str) -> bool {

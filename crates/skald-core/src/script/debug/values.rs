@@ -146,7 +146,8 @@ fn children(p: &Probe, inside: u32) -> Result<Named> {
         Kept::Locals(at) => stack::locals(p, at).map_err(clean),
         Kept::Captured(at) => stack::captured(p, at).map_err(clean),
         Kept::Globals(_) => {
-            let all = p.lua.globals().pairs::<Value, Value>().flatten();
+            let g = p.lua.globals();
+            let all = g.pairs::<Value, Value>().flatten();
             let named = all.filter_map(|(k, v)| Some((k.as_string()?.to_string_lossy(), v)));
             let mut own: Named = named.filter(|(k, _)| p.is_own(k)).collect();
             own.sort_by(|a, b| a.0.cmp(&b.0));
