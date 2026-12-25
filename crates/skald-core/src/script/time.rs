@@ -1,5 +1,5 @@
 //! `time`: Spielzeit, Zeitlupe und das kurze Stocken bei Treffern.
-use super::{R, access::with, bad};
+use super::{R, access::with, error::bad};
 use mlua::{Lua, UserData, UserDataFields, UserDataMethods};
 
 pub(super) fn register(lua: &Lua) -> R<()> {
