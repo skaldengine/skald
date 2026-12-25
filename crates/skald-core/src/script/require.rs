@@ -1,7 +1,7 @@
 use super::{R, code, error::bad, files::all_std, network};
 use crate::{assets::Unsaved, files};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
-use skald_packages::{Package, Packages};
+use skald_packages::{Package, Packages, moved};
 use std::{
     borrow::Cow,
     cell::RefCell,
@@ -58,6 +58,9 @@ fn address<'a>(n: &'a str, packs: &Packages) -> Result<Cow<'a, str>, String> {
     Ok(file.map_or_else(|| format!("{name}/init").into(), |_| whole.into()))
 }
 fn missing(asked: &str, n: &str, p: &Path, packs: &Packages) -> String {
+    if let Some(now) = moved::module(n) {
+        return now;
+    }
     let of = n.split_once('/').filter(|_| asked.starts_with('@'));
     let of = of.and_then(|(name, file)| Some((packs.list.iter().find(|p| p.info.name == name)?, file)));
     if let Some((p, file)) = of {

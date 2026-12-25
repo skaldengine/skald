@@ -157,7 +157,7 @@ enum Cmd {
     /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
     #[command(subcommand)]
     Material(tools::material::Cmd),
-    /// Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size
+    /// Effects in stock: explosions, fire, water, dust, … Write one into the game in another color or size
     #[command(subcommand)]
     Effect(tools::effect::Cmd),
     /// Models in stock, made from rules: crate, fence, arch, tree, hut, … Write one into the game with a body to

@@ -173,6 +173,9 @@ pub fn docs(topic: Option<&str>) -> Result<String> {
         let text: String = d.1.lines().filter(|l| !l.starts_with("<!--")).flat_map(|l| [l, "\n"]).collect();
         return Ok(if topic.is_none() { format!("{text}\n{}", topics()) } else { text });
     }
+    if let Some(now) = skald_packages::moved::page(name) {
+        return Ok(now);
+    }
     search(&t)
 }
 /// Alle Zeilen, in denen jedes der Wörter vorkommt, nach Seite und Abschnitt

@@ -15,8 +15,8 @@ skald play
 | `firstperson` | Halls with switches, doors, beams, walls to run along, a clock | `skald/player` first, parts |
 | `arena` | A walled yard for two teams of three, three guns, three kinds of match. At once with bots, over the network by *Host* and *Join* in its menu, or up to four people at one screen | [`skald/match`](matches.md), [weapons](weapons.md), [`net.toml`](networking.md) |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
-| `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
-| `metroidvania` | One connected cave in pixels: strike in four directions, find three relics that open new ways, rest at statues, a map that draws itself, a guardian before the way out | [`canvas`](2d.md), `skald/platformer`, [saving](saving.md) |
+| `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), package [`platformer`](2d.md#the-package-platformer) |
+| `metroidvania` | One connected cave in pixels: strike in four directions, find three relics that open new ways, rest at statues, a map that draws itself, a guardian before the way out | [`canvas`](2d.md), package [`platformer`](2d.md#the-package-platformer), [saving](saving.md) |
 | `topdown` | A yard at night, enemies in five waves, a gun, barrels that explode | `skald/player` top, `skald/health`, `spawn.wave` |
 | `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
 | `rpg2d` | A small role-playing game in pixels, seen from above: a village that has lost its light, a vault below the hill, talks with portraits, three quests, a bag, a shop, chests, levels, a tax collector to argue with and a goose | [`canvas`](2d.md), `skald/topdown`, [dialogue](dialogue.md), [quests](quests.md), [bag](quests.md#belongings), [saving](saving.md) |
@@ -299,7 +299,7 @@ area = [0, 48, 20, 60]      # left, bottom, right, top in tiles
 ambient = [0.24, 0.30, 0.50]
 ```
 
-A relic is an entry in `W.relics` that sets values of [`skald/platformer`](2d.md#skaldplatformer), such as `{ jumps = 2 }`.
+A relic is an entry in `W.relics` that sets values of the package [`platformer`](2d.md#the-package-platformer), such as `{ jumps = 2 }`.
 
 **Test.** One bot finds the three relics, loads a saved game before the last hall, beats the warden and leaves through the gate. A second one fetches hearts beside the main way.
 
@@ -361,7 +361,7 @@ local hero = platformer.new(who, { jumps = 2, dashes = 1, height = 2.7, speed = 
 
 **Test.** The bot runs through the whole forest, collects lights and opens the gate.
 
-**Read on.** [2D games](2d.md), [`skald/platformer`](2d.md#skaldplatformer), [your pictures and maps in a ready game](2d.md#your-pictures-and-maps-in-a-ready-game).
+**Read on.** [2D games](2d.md), the package [`platformer`](2d.md#the-package-platformer), [your pictures and maps in a ready game](2d.md#your-pictures-and-maps-in-a-ready-game).
 
 ### puzzle
 

@@ -398,7 +398,7 @@ skald material new wall --like brick --color 0.3,0.1,0.06 --wear 0.7
 
 ### `skald effect list|new`
 
-Effects in stock: slashes, blows, spells, shields, explosions, fire, water and more. `skald effect list slash` finds them and says how many particles live at once and for how long, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
+Effects in stock and those of the packages of the game: explosions, fire, water, dust, muzzle flashes and more. `skald effect list fire` finds them and says how many particles live at once and for how long, `skald effect new cold_blast --like explosion --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
 
 | `effect new NAME` | Default | |
 |---|---|---|

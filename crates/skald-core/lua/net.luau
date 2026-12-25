@@ -106,7 +106,7 @@ function net.move(f)
     raw:moves(f ~= nil)
 end
 -- Was sich das Skript zu dieser Figur merkt, in einer Tabelle: Wird sie berichtigt, gilt wieder, was darin stand.
--- Ein Held aus skald/platformer oder skald/topdown nennt in `kept` selbst, was davon zählt
+-- Ein Held aus dem Paket platformer oder skald/topdown nennt in `kept` selbst, was davon zählt
 function net.keep(e, t)
     -- Von Figuren, die es nicht mehr gibt, muss sich niemand etwas merken
     for old in kept do

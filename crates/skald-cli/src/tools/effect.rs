@@ -3,10 +3,12 @@ use crate::names::name_ok;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value, json};
 use skald_core::{
+    assets::Folder,
     effects::{EffectDesc, Library, built_in_texts},
     files::Workspace,
 };
 use skald_edit::effect::{Restyle, restyle};
+use skald_packages::{Packages, moved};
 use std::path::Path;
 
 #[derive(clap::Subcommand)]
@@ -76,19 +78,28 @@ impl Wish {
 
 pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
     let dir = root.game(game);
+    let packs = match dir.join("game.toml").exists() {
+        true => Folder::open(root, game)?.packs,
+        false => Packages { game: dir, ..Default::default() },
+    };
     match c {
-        Cmd::List { word } => list(&dir, word.as_deref().unwrap_or("")),
-        Cmd::New { name, like, look, sound, replace } => create(&dir, name, like, look, sound.as_deref(), *replace),
+        Cmd::List { word } => list(&packs, word.as_deref().unwrap_or("")),
+        Cmd::New { name, like, look, sound, replace } => create(&packs, name, like, look, sound.as_deref(), *replace),
     }
 }
-/// Namen und Texte der Effekte des Spiels
-fn own(dir: &Path) -> Vec<(String, String)> {
-    let all = std::fs::read_dir(dir.join("effects")).into_iter().flatten().flatten().map(|f| f.path());
-    let toml = all.filter(|p| p.extension().is_some_and(|e| e == "toml"));
-    let mut all: Vec<_> =
-        toml.filter_map(|p| Some((p.file_stem()?.to_str()?.to_string(), std::fs::read_to_string(&p).ok()?))).collect();
-    all.sort();
-    all
+struct Own {
+    name: String,
+    text: String,
+    from: String,
+}
+fn own(packs: &Packages) -> Vec<Own> {
+    let read = |name: String| {
+        let file = packs.path(&format!("effects/{name}.toml")).ok()?;
+        let of = packs.list.iter().find(|p| file.starts_with(&p.dir));
+        let from = of.map_or("this game".into(), |p| format!("package {}", p.info.name));
+        Some(Own { text: std::fs::read_to_string(file).ok()?, name, from })
+    };
+    packs.list("effects", "toml").into_iter().filter_map(read).collect()
 }
 /// Erste Zeile der Datei, wenn sie ein Kommentar ist
 fn about(text: &str) -> &str {
@@ -103,7 +114,7 @@ fn facts(text: &str, d: &EffectDesc) -> Value {
     }
     v
 }
-fn list(dir: &Path, word: &str) -> Result<Value> {
+fn list(packs: &Packages, word: &str) -> Result<Value> {
     let w = word.to_lowercase();
     let fits = |n: &str, t: &str| n.contains(&w) || about(t).to_lowercase().contains(&w);
     let mut hits = Map::new();
@@ -112,25 +123,29 @@ fn list(dir: &Path, word: &str) -> Result<Value> {
         hits.insert(n.to_string(), facts(t, &d));
     }
     // Was das Spiel unter demselben Namen hat, geht vor
-    for (n, t) in own(dir).iter().filter(|(n, t)| fits(n, t)) {
-        let mut v = match toml::from_str(t) {
-            Ok(d) => facts(t, &d),
-            Err(e) => json!({ "about": about(t), "error": e.to_string() }),
+    for o in own(packs).into_iter().filter(|o| fits(&o.name, &o.text)) {
+        let mut v = match toml::from_str(&o.text) {
+            Ok(d) => facts(&o.text, &d),
+            Err(e) => json!({ "about": about(&o.text), "error": e.to_string() }),
         };
-        v["from"] = json!("this game");
-        hits.insert(n.clone(), v);
+        v["from"] = json!(o.from);
+        hits.insert(o.name, v);
     }
     ensure!(!hits.is_empty(), "No effect matches '{word}'. All of them: skald effect list");
     Ok(Value::Object(hits))
 }
 
-fn create(dir: &Path, name: &str, like: &str, w: &Wish, sound: Option<&str>, replace: bool) -> Result<Value> {
+fn create(packs: &Packages, name: &str, like: &str, w: &Wish, sound: Option<&str>, replace: bool) -> Result<Value> {
+    let dir = &packs.game;
     ensure!(name_ok(name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
     let file = dir.join("effects").join(format!("{name}.toml"));
     ensure!(replace || !file.exists(), "{} already exists, --replace writes over it", file.display());
-    let own = own(dir);
+    let own = own(packs);
     let stock = built_in_texts().iter().find(|e| e.0 == like).map(|e| e.1);
-    let text = own.iter().find(|e| e.0 == like).map(|e| e.1.as_str()).or(stock).with_context(|| {
+    let text = own.iter().find(|o| o.name == like).map(|o| o.text.as_str()).or(stock).with_context(|| {
+        if let Some(now) = moved::effect(like) {
+            return now;
+        }
         let all: Vec<_> = built_in_texts().iter().map(|e| e.0).collect();
         format!("There is no effect '{like}'. In stock: {}", all.join(", "))
     })?;
@@ -147,8 +162,8 @@ fn create(dir: &Path, name: &str, like: &str, w: &Wish, sound: Option<&str>, rep
     // Kinder aus dem Spiel gehören dazu, was darin sonst noch falsch ist, nicht
     let mut l = Library::plain();
     for e in d.emitter.iter().map(|e| &e.child).filter(|c| !c.is_empty()) {
-        if let Some((n, t)) = own.iter().find(|o| o.0 == *e) {
-            l.put(n, toml::from_str(t).with_context(|| format!("effects/{n}.toml"))?)?;
+        if let Some(Own { name, text, .. }) = own.iter().find(|o| o.name == *e) {
+            l.put(name, toml::from_str(text).with_context(|| format!("effects/{name}.toml"))?)?;
         }
     }
     l.put(name, d.clone())?;
@@ -172,27 +187,30 @@ mod tests {
     #[test]
     fn a_new_effect_can_be_made_from_stock_and_from_the_game() {
         let dir = std::env::temp_dir().join(format!("skald_effect_{}", std::process::id()));
-        let r = create(&dir, "cold_cut", "slash_sword", &wish(), Some("swish"), false).unwrap();
-        assert_eq!((r["effect"].as_str(), r["like"].as_str()), (Some("cold_cut"), Some("slash_sword")));
+        let packs = Packages { game: dir.clone(), ..Default::default() };
+        let r = create(&packs, "cold_cut", "explosion", &wish(), Some("swish"), false).unwrap();
+        assert_eq!((r["effect"].as_str(), r["like"].as_str()), (Some("cold_cut"), Some("explosion")));
         let text = std::fs::read_to_string(dir.join("effects/cold_cut.toml")).unwrap();
-        let made = "# Made with: skald effect new cold_cut --like slash_sword --color 0.1,0.3,1 --size 2 --seed 3";
+        let made = "# Made with: skald effect new cold_cut --like explosion --color 0.1,0.3,1 --size 2 --seed 3";
         assert_eq!(text.lines().nth(1), Some(made));
         assert_eq!(toml::from_str::<EffectDesc>(&text).unwrap().sound.unwrap().name, "swish");
-        let e = create(&dir, "cold_cut", "slash_sword", &wish(), None, false).unwrap_err();
+        let e = create(&packs, "cold_cut", "explosion", &wish(), None, false).unwrap_err();
         assert!(e.to_string().contains("--replace"), "{e}");
-        create(&dir, "colder", "cold_cut", &wish(), None, false).unwrap();
-        let l = list(&dir, "cold").unwrap();
+        create(&packs, "colder", "cold_cut", &wish(), None, false).unwrap();
+        let l = list(&packs, "cold").unwrap();
         assert_eq!(l["colder"]["from"], "this game");
-        assert!(create(&dir, "x", "nothing", &wish(), None, false).unwrap_err().to_string().contains("slash_sword"));
+        let none = |like| create(&packs, "x", like, &wish(), None, false).unwrap_err().to_string();
+        assert!(none("nothing").contains("explosion"));
+        assert!(none("slash_sword").contains("skald package add effects"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
     #[test]
     fn the_list_can_be_searched() {
-        let none = Path::new("no such folder");
+        let none = &Packages { game: "no such folder".into(), ..Default::default() };
         let all = list(none, "").unwrap();
         assert_eq!(all.as_object().unwrap().len(), built_in_texts().len());
-        assert_eq!(all["shield"]["seconds"], "until stopped");
-        assert!(list(none, "portal").unwrap().as_object().unwrap().len() < 9);
+        assert_eq!(all["campfire"]["seconds"], "until stopped");
+        assert!(list(none, "firework").unwrap().as_object().unwrap().len() < 9);
         assert!(list(none, "zzz").is_err());
         assert_eq!(color("1, 0.5;0"), Ok([1.0, 0.5, 0.0]));
         assert!(color("0,0,0").is_err() && color("red").is_err());

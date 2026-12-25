@@ -6,6 +6,7 @@ pub mod contents;
 pub mod index;
 pub mod lock;
 pub mod manifest;
+pub mod moved;
 pub mod source;
 pub mod sum;
 mod tree;

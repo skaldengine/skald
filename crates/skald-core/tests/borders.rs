@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-static PACKAGES: [(&str, &str, &[&str]); 16] = [
+static PACKAGES: [(&str, &str, &[&str]); 15] = [
     (
         "core",
         "board camera carry combat component glyphs grid health logic menu motion move net panes parts phase player \
@@ -25,7 +25,6 @@ static PACKAGES: [(&str, &str, &[&str]); 16] = [
     ),
     ("climbing", "traverse", &[]),
     ("simulation", "builder charts lines overview", &[]),
-    ("platformer", "platformer", &[]),
     ("cards", "deck hand", &[]),
     ("rhythm", "beat", &[]),
     ("dropped", "goods", &["rpg", "story", "matches", "weapons", "ai"]),

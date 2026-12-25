@@ -1,0 +1,18 @@
+[module]
+"skald/platformer" = "@platformer"
+"skald/platformer/leap" = "@platformer/leap"
+
+[page]
+platformer = "platformer"
+fight = "effects"
+
+[effect]
+effects = [
+    "acid_spot", "aura", "blink_in", "blink_out", "burn_away", "charge", "dissolve", "fire_bolt",
+    "fire_burst", "fire_cast", "heal", "heal_circle", "ice_bolt", "ice_burst", "ice_cast", "light_bolt",
+    "light_burst", "light_cast", "lightning_bolt", "lightning_burst", "lightning_cast", "magic",
+    "poison_bolt", "poison_burst", "poison_cast", "portal", "power_up", "shield", "shield_break",
+    "shield_hit", "shockwave", "slash_claws", "slash_dagger", "slash_heavy", "slash_spear", "slash_staff",
+    "slash_sword", "strike", "strike_flesh", "strike_metal", "strike_stone", "strike_wood", "summon",
+    "teleport",
+]
