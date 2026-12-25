@@ -1,0 +1,6 @@
+[[object]]
+name = "kitchen"
+
+[[object]]
+name = "kitchen/oven"
+model = "oven"

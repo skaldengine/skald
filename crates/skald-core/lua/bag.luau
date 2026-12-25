@@ -247,5 +247,6 @@ end
 for _, k in { "has", "count", "give", "take", "worn" } do
     logic.add(k, B[k])
 end
+require("skald/carry").pack = B
 
 return B

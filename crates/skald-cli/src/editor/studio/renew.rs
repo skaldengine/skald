@@ -83,8 +83,8 @@ impl Studio {
         let r = e.game.world.borrow_mut().renew_anims(&e.a);
         // Eine Waffe kann jetzt anders in der Hand liegen
         let mut w = e.game.world.borrow_mut();
-        let all = w.entities.iter().filter_map(|e| Some((e.attach.as_ref()?, e.id)));
-        let held = all.filter(|(a, _)| matches!(a.to, AttachTo::Hand(1))).map(|(a, id)| (a.parent, id));
+        let all = w.entities.iter().filter_map(|e| Some((e.parent()?, e.id)));
+        let held = all.filter(|(_, id)| w.tree.link(*id).socket == AttachTo::Hand(1));
         for (who, item) in held.collect::<Vec<_>>() {
             w.wield(who, item);
         }

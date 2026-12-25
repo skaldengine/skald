@@ -115,7 +115,7 @@ impl World {
             sprite: None,
             body2: None,
             char: None,
-            attach: None,
+            bond: Default::default(),
             body: None,
             decals: Default::default(),
             breaks: true,

@@ -85,11 +85,12 @@ impl World {
             {
                 m.insert("rides".into(), json!(by));
             }
-            if let Some(a) = &e.attach
-                && let Some(by) = keys.get(&a.parent).copied().or_else(|| Some(&self.base(a.parent)?.1.1[..]))
+            if let Some(l) = self.hung(e.id)
+                && let Some(on) = l.parent
+                && let Some(by) = keys.get(&on).copied().or_else(|| Some(&self.base(on)?.1.1[..]))
             {
                 m.retain(|k, _| k != "pos" && k != "rot");
-                m.insert("held".into(), hold(a, by));
+                m.insert("held".into(), hold(&l, by));
             }
         };
         let Noted { mut out, made: mut new } = Noted::default();

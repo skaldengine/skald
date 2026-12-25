@@ -113,7 +113,7 @@ impl World {
             (lo, hi) = (lo.min(f.at - r), hi.max(f.at + r));
         }
         let carried = |e: &crate::world::Entity| {
-            let by = e.attach.as_ref().and_then(|a| self.get(a.parent));
+            let by = e.parent().and_then(|p| self.get(p));
             e.held.is_some() || by.is_some_and(|p| p.char.is_some())
         };
         // Ding, wie heiß es wird, wo und woran

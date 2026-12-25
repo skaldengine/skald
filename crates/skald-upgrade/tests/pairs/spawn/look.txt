@@ -1,0 +1,1 @@
+scripts/start.luau:23: write the parts in here as components of the object, one key for each

@@ -1,0 +1,39 @@
+# The cellar everybody begins in.
+
+[env]
+sun_angle = 140             # compass direction in degrees
+sun_height = 34
+sky = 1.0
+fog = 0.006                 # thin, the walls stay clear
+
+[camera]
+pos = [5, 4, 8]
+target = [0, 0.6, 0]
+fov = 42
+
+[[entity]]
+name = "plain"
+model = "plain"
+
+# ---------------- Things to carry
+[[entity]]
+name = "crate"              # the script asks for it by this name
+model = "cube"
+pos = [1.5, 0.4, 0]           # it floats a little
+
+# ---------------- Things to carry
+[[entity]]
+name = "crate_2"              # the script asks for it by this name
+model = "cube"
+pos = [1.5, 0.4, 0]           # it floats a little
+
+# ---------------- Light
+[[light]]
+name = "lamp"
+pos = [2.0, 2.6, 1.0]
+color = [1.0, 0.72, 0.42]   # warm
+power = 6
+[[prefab]]
+prefab = "shelf"
+name = "north"
+pos = [0, 0, -3]
