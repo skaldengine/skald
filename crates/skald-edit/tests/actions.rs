@@ -49,7 +49,7 @@ fn wrong_arguments_are_named() {
             json!({"what": "car", "root": true, "kep": "world"}),
             "object.move has no argument 'kep', did you mean 'keep'?",
         ),
-        (json!({"what": 3}), "object.move: what has to be the address of an object"),
+        (json!({"what": 3}), "object.move: what has to be one or more addresses of objects"),
         (json!({"what": "car", "keep": "both"}), "object.move: keep has to be one of world, local"),
         (
             json!({"what": "car", "to": "bus", "dry": true}),
