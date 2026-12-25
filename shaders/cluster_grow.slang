@@ -12,11 +12,11 @@ uint grown_color(uint a, uint b, float t) {
     uint3 q = uint3(lerp(unpack_u8(a).rgb, unpack_u8(b).rgb, t * .5) * 255 + .5);
     return q.x | q.y << 8 | q.z << 16 | (a & 0xff000000);
 }
-void grow(Mesh* m, Slab s, uint k, inout float3 p, inout uint color, inout float3 normal) {
+void grow(MeshView m, Slab s, uint k, inout float3 p, inout uint color, inout float3 normal) {
     bool card = (s.c.grow & GROW_CARDS) != 0;
     uint per = card ? 4 : 3, me = k / per, at = me * per, mate = (me ^ 1) * per;
     if (mate + per > (s.c.counts & 0xff)) return;
-    uint* d = s.data;
+    MeshRef<uint> d = s.data;
     uint v = s.c.vert_off;
     float t = s.grown, both = 1 - sq(1 - t);
     float3 a = corner_pos(m, corner_at(d, v, at).pos), b = corner_pos(m, corner_at(d, v, at + 1).pos);
@@ -43,12 +43,12 @@ void grow(Mesh* m, Slab s, uint k, inout float3 p, inout uint color, inout float
     color = grown_color(color, o.color, t);
 }
 
-float3 drawn_pos(Mesh* m, Slab s, uint k, out uint color) {
+float3 drawn_pos(MeshView m, Slab s, uint k, out uint color) {
     float3 p = slab_pos(m, s, k, color), n = float3(0, 1, 0);
     if (s.grown > 0) grow(m, s, k, p, color, n);
     return p;
 }
-Point drawn_point(Mesh* m, Slab s, uint k) {
+Point drawn_point(MeshView m, Slab s, uint k) {
     Point p = slab_point(m, s, k);
     if (s.grown > 0) grow(m, s, k, p.pos, p.color, p.normal);
     return p;
