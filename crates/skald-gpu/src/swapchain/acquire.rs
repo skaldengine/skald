@@ -3,7 +3,7 @@ use super::Swapchain;
 use anyhow::Result;
 use ash::vk;
 use std::{
-    sync::atomic::Ordering,
+    sync::atomic::{AtomicU32, Ordering},
     time::{Duration, Instant},
 };
 
@@ -37,7 +37,7 @@ impl Swapchain {
         r
     }
     fn next(&self) -> Result<Option<Shot>> {
-        let sem = self.sems[self.turn.fetch_add(1, Ordering::Relaxed) as usize % self.sems.len()];
+        let Some(sem) = in_turn(&self.turn, &self.sems) else { return Ok(None) };
         // Der andere Thread zeigt an, während wir hier warten: nie die Sperre dabei halten
         let patience = if self.pacer.is_some() { 0 } else { u64::MAX };
         loop {
@@ -55,5 +55,23 @@ impl Swapchain {
                 Err(e) => self.gpu.told(Err(e)),
             };
         }
+    }
+}
+fn in_turn(turn: &AtomicU32, sems: &[vk::Semaphore]) -> Option<vk::Semaphore> {
+    let k = turn.fetch_add(1, Ordering::Relaxed) as usize;
+    sems.get(k.checked_rem(sems.len())?).copied()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ash::vk::Handle;
+
+    #[test]
+    fn a_window_that_began_minimised_has_no_picture_to_fetch() {
+        let sems = [1, 2].map(vk::Semaphore::from_raw);
+        assert_eq!(in_turn(&AtomicU32::new(0), &[]), None);
+        let turn = AtomicU32::new(0);
+        assert_eq!([(); 3].map(|_| in_turn(&turn, &sems)), [Some(sems[0]), Some(sems[1]), Some(sems[0])]);
     }
 }
