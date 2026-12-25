@@ -1,0 +1,16 @@
+local hand = world:find("hand")
+sword:attach(hero, "bone:hand_r", v3(0, 0, 0)) -- the wrist
+bow:attach(hero, 'bone:hand_l')
+cup:attach(world:find("hand"), "hand_r")
+bag:attach(hero, if side == "hand_r" then "bone:hand_r" elseif left then "bone:hand_l" else nil)
+hat:attach(hero, (big and "head" or "hand_l"))
+crate:attach(car)
+crate:attach(hero, "weapon")
+tool:attach(hero, spot.bone or "hand_r")
+flag:attach(hero, "hand_" .. side)
+flag:attach(hero, where)
+pcall(flag.attach, flag, hero, "hand_r")
+hero:reach("hand_r", lever)
+hero:attack({ clip = "jab", bone = "hand_r" })
+spots.add({ kind = "work", pos = v3(), tool = "saw", bone = "bone:hand_r" })
+function crate:attach(who, bone) end
