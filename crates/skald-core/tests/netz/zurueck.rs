@@ -35,6 +35,7 @@ end)
 net.on("leave", function(p, why) table.insert(log, "leave " .. p.name) end)
 net.on("closed", function(why) table.insert(log, "closed " .. why) end)
 net.on("wish", function(p, text) table.insert(log, p.name .. ": " .. text) end)
+net.on("cheer", function() table.insert(log, "cheer") end)
 net.move(function(e, input, dt, p)
     e.vel = v3(input.x, 0, -input.y) * 5
     if input:pressed("jump") and e.grounded then e.jump = 6 end
@@ -113,6 +114,22 @@ fn everybody_computes_the_same_game() {
     run(&mut p, &a, 1.0);
     for g in &mut p.guests {
         assert_eq!(say(g, "return log[#log]"), "Player 2: more");
+    }
+}
+#[test]
+fn a_player_says_only_what_players_may_say() {
+    let a = world("roll_says");
+    let mut p = Party::new(&a, &opts(2, 0.0, 30, false)).unwrap();
+    let text = |s: &str| vec![skald_net::share::Value::Text(s.into())];
+    {
+        let mut n = p.guests[1].game.net.as_ref().unwrap().borrow_mut();
+        let of = |name: &str| n.rules.messages.iter().position(|m| m.name == name).unwrap();
+        let (cheer, wish) = (of("cheer"), of("wish"));
+        assert!(n.say_all(cheer, text("go")) && n.say_all(wish, text("a\u{202e}b")));
+    }
+    run(&mut p, &a, 1.0);
+    for g in p.guests.iter_mut().chain([&mut p.host]) {
+        assert_eq!(say(g, "return log[#log], table.find(log, 'cheer')"), "Player 2: ab nil");
     }
 }
 #[test]
