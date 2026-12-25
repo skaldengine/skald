@@ -74,7 +74,7 @@ impl Net {
         // Der Raum und sein Code bleiben
         line.room().into_iter().for_each(Bridge::lead);
         let (d, wish) = (&self.rules.desc, door.wish);
-        let (locked, key) = (wish.password != [0; 32], pair.public);
+        let (locked, key) = (!wish.password.is_empty(), pair.public);
         let mut door = Host::new(House {
             game: wish.game,
             version: wish.version,

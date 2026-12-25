@@ -1,4 +1,5 @@
 //! Was ein Gast will: wohin, als wer, und was er dafür vorzeigt.
+use super::Password;
 use crate::{line::Time, secret::Key};
 use std::net::SocketAddr;
 
@@ -8,7 +9,7 @@ pub struct Wish {
     pub to: SocketAddr,
     /// Schlüssel des Servers, falls man ihn kennt. Sonst gilt der, der sich zuerst meldet
     pub key: Option<Key>,
-    pub password: Key,
+    pub password: Password,
     pub game: u64,
     pub version: u64,
     pub name: String,

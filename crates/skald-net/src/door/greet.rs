@@ -16,7 +16,7 @@ pub const TELL: u8 = 0x15;
 pub const WAVE: u8 = 0x16;
 const MAGIC: [u8; 4] = *b"SKLD";
 /// Fassung dieser Pakete und aller danach
-pub const VERSION: u8 = 7;
+pub const VERSION: u8 = 8;
 /// Eine Frage ist nie kürzer als ihre Antwort
 const PADDED: usize = 600;
 
@@ -157,6 +157,13 @@ pub(super) enum No {
     Crowd = 5,
 }
 impl No {
+    pub fn told(code: u32, theirs: u8) -> &'static str {
+        match code {
+            3 if theirs < VERSION => "that server runs an older version of the engine and has to be updated",
+            3 if theirs > VERSION => "that server runs a newer version of the engine, update this game",
+            _ => Self::text(code),
+        }
+    }
     pub fn text(code: u32) -> &'static str {
         match code {
             1 => "the game is full",

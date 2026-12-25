@@ -1,5 +1,6 @@
 mod folk;
 mod gate;
+mod locked;
 mod moves;
 
 use super::*;
@@ -213,10 +214,9 @@ fn a_flood_does_not_close_the_door() {
 #[test]
 fn silent_strangers_make_way_for_others() {
     let mut s = Stage::new(rules(4), vec![], Quality::default());
-    let key = password("elk");
     let mut pair = |ip: u32, port: u16| {
         let from = SocketAddr::from((ip.to_be_bytes(), port));
-        let mut n = crate::secret::begin(&7u64.to_le_bytes(), &key, None).unwrap();
+        let mut n = crate::secret::begin(&7u64.to_le_bytes(), &[0; 32], None).unwrap();
         let mut b = [0; 256];
         let len = n.write_message(&[], &mut b).unwrap();
         let (h, w) = &mut s.host;

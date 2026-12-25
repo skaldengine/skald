@@ -26,8 +26,7 @@ pub struct Rules {
     pub watchers: Range<usize>,
     /// Plätze für eine Adresse, 0 = beliebig viele. Der eigene Rechner zählt nicht
     pub per_address: usize,
-    /// Aus [`super::password`]
-    pub password: Key,
+    pub password: Password,
     /// Nur mit Karten, die dieser Schlüssel gestempelt hat
     pub tokens: Option<Key>,
     /// Bytes je Sekunde und Verbindung
@@ -70,6 +69,7 @@ pub(super) struct Pending {
 }
 pub struct Host {
     pub rules: Rules,
+    password: Key,
     /// Was Suchende erfahren. Ohne antwortet der Server ihnen nicht
     pub info: Option<Info>,
     cookies: Key,
@@ -104,8 +104,10 @@ const SHY: u64 = 128;
 impl Host {
     pub fn new(rules: Rules) -> Self {
         let seats = (0..rules.players.max(rules.watchers.end)).map(|_| None).collect();
+        let password = rules.password.key(&rules.pair.public);
         Self {
             rules,
+            password,
             info: None,
             cookies: random(),
             seats,

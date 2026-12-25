@@ -7,6 +7,7 @@ pub(crate) mod greet;
 mod guest;
 mod host;
 mod pass;
+mod password;
 mod seat;
 #[cfg(test)]
 mod tests;
@@ -17,15 +18,10 @@ pub use greet::{Info, TAGS, ask, is_wave, read_ask, read_tell, tell, wave};
 pub use guest::{Guest, Phase};
 pub use host::{Host, News, Rules};
 pub use pass::{Pass, stamp};
+pub use password::{Password, password};
 pub(crate) use seat::Gate;
 pub use wish::Wish;
 
-use crate::secret::Key;
-
-/// Meistens ist kein Passwort gesetzt, dann rechnen beide mit Nullen
-pub fn password(text: &str) -> Key {
-    if text.is_empty() { [0; 32] } else { crate::secret::from_text("skald password", text) }
-}
 /// Nummer aus einem Namen, zum Beispiel dem des Spiels
 pub fn number(text: &str) -> u64 {
     let s = crate::secret::seal(&[0; 32], b"number", &[text.as_bytes()]);

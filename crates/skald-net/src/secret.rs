@@ -1,5 +1,6 @@
 //! Schlüssel und alles, was mit ihnen gerechnet wird. Die Verfahren kommen aus geprüften Bibliotheken: Noise aus
 //! `snow`, BLAKE2s aus RustCrypto. Hier steht nur, wofür wir sie benutzen.
+use argon2::{Algorithm, Argon2, Params, Version};
 use blake2::{
     Blake2sMac,
     digest::{KeyInit, Mac, consts::U16},
@@ -49,6 +50,16 @@ pub fn from_text(what: &str, text: &str) -> Key {
     let mut k = zero;
     k[..16].copy_from_slice(&a);
     k[16..].copy_from_slice(&b);
+    k
+}
+const MEMORY: u32 = 64 << 10;
+const PASSES: u32 = 3;
+pub fn from_password(text: &str, server: &Key) -> Key {
+    let cost = Params::new(MEMORY, PASSES, 1, Some(32)).expect("the numbers are within the limits of Argon2");
+    let mut k = [0; 32];
+    Argon2::new(Algorithm::Argon2id, Version::V0x13, cost)
+        .hash_password_into(text.as_bytes(), server, &mut k)
+        .expect("there is not enough memory for the password");
     k
 }
 /// Schlüsselpaar eines Servers

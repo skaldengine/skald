@@ -4,6 +4,7 @@ use super::{
     folk::shown,
     greet::{ACCEPT, COOKIE, KNOCK, Knock, No, REFUSE, VERSION, knock, read_head},
     host::News,
+    password::with_room,
     tidy,
 };
 use crate::{
@@ -12,7 +13,7 @@ use crate::{
     directory::Meeting,
     line::{Line, MS, SEC, Time},
     relay::HOST,
-    secret::{Key, begin, mix, random},
+    secret::{Key, begin, random},
 };
 use std::net::SocketAddr;
 
@@ -30,8 +31,8 @@ pub struct Guest {
     pub wish: Wish,
     pub phase: Phase,
     nonce: u64,
-    /// Vom Server und von seinem Nachfolger
-    cookies: [[u8; 16]; 2],
+    /// Vom Server und von seinem Nachfolger, mit ihren Schlüsseln
+    cookies: [([u8; 16], Key); 2],
     noise: Option<snow::HandshakeState>,
     first: Vec<u8>,
     conn: Option<Conn>,
@@ -53,6 +54,7 @@ pub struct Guest {
 }
 /// So lange klopft man, ohne je drin gewesen zu sein
 const PATIENCE: Time = 8 * SEC;
+const OTHER_KEY: &str = "the server has another key than expected";
 
 impl Guest {
     pub fn new(wish: Wish, now: Time) -> Self {
@@ -60,7 +62,7 @@ impl Guest {
             wish,
             phase: Phase::Knocking,
             nonce: 0,
-            cookies: [[0; 16]; 2],
+            cookies: Default::default(),
             noise: None,
             first: vec![],
             conn: None,
@@ -80,12 +82,11 @@ impl Guest {
     }
     /// Von vorn anklopfen
     fn again(&mut self) {
-        (self.nonce, self.cookies) = (u64::from_le_bytes(random()), [[0; 16]; 2]);
+        (self.nonce, self.cookies) = (u64::from_le_bytes(random()), Default::default());
         (self.next, self.tries, self.conn, self.called) = (0, 0, None, false);
         self.phase = Phase::Knocking;
         let mut b = [0; 256];
-        let psk = self.wish.room.map_or(self.wish.password, |r| mix(&self.wish.password, &r));
-        self.noise = begin(&self.wish.game.to_le_bytes(), &psk, None).ok();
+        self.noise = begin(&self.wish.game.to_le_bytes(), &[0; 32], None).ok();
         let n = self.noise.as_mut().and_then(|h| h.write_message(&[], &mut b).ok()).unwrap_or(0);
         self.first = b[..n].to_vec();
     }
@@ -128,21 +129,27 @@ impl Guest {
         self.wish.heir.filter(|_| self.seat.is_some() && self.conn.is_none())
     }
     fn answer(&mut self, data: &[u8], from: SocketAddr, now: Time) -> Option<()> {
-        let (kind, _, nonce, mut r) = read_head(data).ok()?;
+        let (kind, version, nonce, mut r) = read_head(data).ok()?;
         if nonce != self.nonce {
             return None;
         }
+        let who = (from != self.wish.to) as usize;
         match kind {
             COOKIE => {
-                self.cookies[(from != self.wish.to) as usize] = r.bytes(16).ok()?.try_into().ok()?;
+                self.cookies[who] = (r.bytes(16).ok()?.try_into().ok()?, r.bytes(32).ok()?.try_into().ok()?);
+                if who == 0 && self.wish.key.is_some_and(|k| k != self.cookies[0].1) {
+                    self.phase = Phase::Over(OTHER_KEY.into());
+                }
                 self.next = 0;
             }
             // Er ist noch nicht so weit, oder er will nicht
             REFUSE if from != self.wish.to => {}
-            REFUSE => self.phase = Phase::Over(No::text(r.get(8).ok()?).into()),
+            REFUSE => self.phase = Phase::Over(No::told(r.get(8).ok()?, version).into()),
             _ => {
                 let m = r.blob(300).ok()?;
                 let mut h = self.noise.take()?;
+                let password = self.wish.password.key(&self.cookies[who].1);
+                h.set_psk(2, &with_room(password, self.wish.room)).ok()?;
                 let mut said = [0; 256];
                 let Ok(len) = h.read_message(&m, &mut said) else {
                     // Nach einem Fehler ist der Handschlag verdorben, es braucht einen neuen
@@ -163,7 +170,7 @@ impl Guest {
                     (self.wish.to, self.wish.key, self.wish.heir) = (to, Some(k), None);
                 }
                 if self.wish.key.is_some_and(|k| k != key) {
-                    self.phase = Phase::Over("the server has another key than expected".into());
+                    self.phase = Phase::Over(OTHER_KEY.into());
                     return None;
                 }
                 self.wish.key = Some(key);
@@ -251,12 +258,12 @@ impl Guest {
                 version: VERSION,
                 game: self.wish.game,
                 nonce: self.nonce,
-                cookie: self.cookies[0],
+                cookie: self.cookies[0].0,
                 noise: self.first.clone(),
             };
             line.send(self.wish.to, &knock(&k));
             if let Some((to, _)) = self.heir() {
-                line.send(to, &knock(&Knock { cookie: self.cookies[1], ..k }));
+                line.send(to, &knock(&Knock { cookie: self.cookies[1].0, ..k }));
             }
             if let Some(m) = self.wish.meet.filter(|_| self.tries > 0) {
                 line.send(m, &self.meeting.ask(self.wish.to));
