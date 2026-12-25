@@ -1,8 +1,9 @@
-import argparse, json, math, os, re, struct, subprocess, sys, time, tomllib, zlib
+import argparse, itertools, json, math, os, re, struct, subprocess, sys, time, tomllib, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+BOX = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]
 SET = re.compile(r'\b(?:set|[a-z_]*texture|[a-z_]*set) = "([^"]+)"')
 
 
@@ -25,7 +26,7 @@ def cross(a, b):
 def corners(d):
     if d.get("points"):
         return d["points"], []
-    points = [d["min"], d["max"], [d["max"][0], d["min"][1], d["max"][2]]]
+    points = [[d[side][k] for k, side in enumerate(s)] for s in itertools.product(("min", "max"), repeat=3)]
     joints, at, bones = [], [], d.get("bones", [])
     for _, parent, pos, _, _ in bones:
         above = at[parent] if parent >= 0 else (0, 0, 0)
@@ -47,7 +48,9 @@ def corners(d):
 def model(path, d):
     points, joints = corners(d)
     bones = [{"name": b[0], "parent": b[1], "pos": b[2], "rot": b[3]} for b in d.get("bones", [])]
-    faces = list(range(len(points) // 3 * 3))
+    faces = BOX * math.ceil(len(d["materials"]) / 12) + list(range(8, 8 + len(joints)))
+    if d.get("points"):
+        faces = [i % len(points) for i in range(math.ceil(len(points) / 3) * 3)]
     more = [i % len(d["materials"]) for i in range(len(faces) // 3)]
     head = {"verts": len(points), "tris": len(more), "materials": d["materials"], "bones": bones}
     text = json.dumps(head | {"skinned": bool(bones), "tangents": False}).encode()
@@ -56,8 +59,8 @@ def model(path, d):
     data += b"".join(struct.pack("<3f", *p) for p in points)
     data += struct.pack("<3f", 0, 1, 0) * len(points) + bytes(8 * len(points)) + b"\xff\0\x80\0" * len(points)
     if bones:
-        data += bytes(12) + b"".join(bytes([j, 0, 0, 0]) for j in joints)
-        data += b"\x80\x7f\0\0" * 3 + b"\xff\0\0\0" * len(joints)
+        data += bytes(32) + b"".join(bytes([j, 0, 0, 0]) for j in joints)
+        data += b"\x80\x7f\0\0" * 8 + b"\xff\0\0\0" * len(joints)
     path.write_bytes(data + struct.pack(f"<{len(faces)}I", *faces) + struct.pack(f"<{len(more)}I", *more))
 
 
