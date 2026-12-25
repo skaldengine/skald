@@ -81,6 +81,7 @@ def shapes(node, found):
     if isinstance(node, dict):
         form = node.get("collider", {})
         form = form.get("shape") if isinstance(form, dict) else None
+        form = "mesh" if node.get("breaks") else form
         if form in ("mesh", "hull"):
             names = node.get("models", []) if isinstance(node.get("models"), list) else []
             found |= {(m, form) for m in [node.get("model"), *names] if isinstance(m, str)}

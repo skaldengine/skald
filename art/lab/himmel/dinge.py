@@ -14,6 +14,7 @@ MODELLE = {
     "kiefer0": "kiefer0",
     "kiefer3": "kiefer1",
     "boot": "boot",
+    "haus1": "haus",
     "boulder_01": "findling",
     **{f"rock_moss_set_01_rock0{k + 1}": f"stein{k}" for k in range(6)},
 }

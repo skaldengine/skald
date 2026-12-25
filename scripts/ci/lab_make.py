@@ -22,13 +22,13 @@ def basics(skald):
                     shutil.copy(file, to)
 
 
-def one(name, command, logs, limit):
+def one(name, command, skald, logs, limit):
     start = time.time()
+    words = command.split()
+    words = words if words[0] == skald else [sys.executable, *words]
     with (logs / f"{name}.log").open("wb") as out:
         try:
-            run = subprocess.run(
-                [sys.executable, *command.split()], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=limit
-            )
+            run = subprocess.run(words, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=limit)
             code = run.returncode
         except subprocess.TimeoutExpired:
             code = "too slow"
@@ -53,7 +53,8 @@ def main():
         while left or running:
             ready = [n for n, d in left.items() if not (set(d.get("after", [])) & (set(left) | set(running.values())))]
             for name in ready[: args.jobs - len(running)]:
-                running[pool.submit(one, name, left.pop(name)["run"].replace("SKALD", args.skald), args.logs, args.limit)] = name
+                command = left.pop(name)["run"].replace("SKALD", args.skald)
+                running[pool.submit(one, name, command, args.skald, args.logs, args.limit)] = name
             for job in wait(running, return_when=FIRST_COMPLETED).done:
                 name = running.pop(job)
                 done[name] = job.result()

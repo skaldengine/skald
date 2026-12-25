@@ -19,21 +19,6 @@ jobs:
         with:
           shaders: "false"
       - run: pip install --break-system-packages numpy scipy pillow numba
-      - name: Models
-        run: python3 scripts/ci/lab_make.py --limit 1200
-      - name: What was made
-        if: always()
-        run: |
-          mkdir -p out
-          for d in tests/lab cache/art cache/lager; do [ -d $d ] && find $d -type f -newer scripts/ci/lab.toml -printf '%s %p\n'; done | sort -k2 > out/files.txt || true
-          cp -r target/lab out/logs || true
-          git status --short | head -50 > out/changed.txt
-          df -h / > out/disk.txt
-      - uses: actions/upload-artifact@v7
-        with:
-          name: made
-          path: out
-          retention-days: 7
       - uses: actions/cache/restore@v6
         with:
           path: |
@@ -58,6 +43,21 @@ jobs:
           df -h /
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Models
+        run: python3 scripts/ci/lab_make.py --skald programs/new/skald --limit 1200
+      - name: What was made
+        if: always()
+        run: |
+          mkdir -p out
+          for d in tests/lab cache/art cache/lager; do [ -d $d ] && find $d -type f -newer scripts/ci/lab.toml -printf '%s %p\n'; done | sort -k2 > out/files.txt || true
+          cp -r target/lab out/logs || true
+          git status --short | head -50 > out/changed.txt
+          df -h / > out/disk.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: made
+          path: out
+          retention-days: 7
       - name: Bots before the tree
         if: always()
         run: |
@@ -65,6 +65,9 @@ jobs:
           xargs -d '\n' cp -l --parents -n -t ../old < made.txt
           wc -l made.txt
           git -C ../old status --short | head
+          python3 -c "import sys; sys.path.insert(0, 'scripts/ci'); import lab_test, pathlib; lab_test.fill(pathlib.Path('tests/lab'))"
+          SKALD_HOME=$PWD programs/new/skald --game tests/lab check --all > out/check.txt 2>&1 || true
+          head -c 6000 out/check.txt
           python3 scripts/ci/lab_test.py --skald programs/old/skald --root ../old --out out/old.json --limit 600 || true
       - name: Bots now
         if: always()

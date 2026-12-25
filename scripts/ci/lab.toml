@@ -1,75 +1,40 @@
-# Who makes the models of the laboratory without Blender, scans and downloads. after = has to be finished before
+# Who makes the models whose real shape counts and the height maps, without Blender, scans and downloads.
+# Everything else is a stand-in with the size and the bones of the real model. after = has to be finished before
 [make]
-dorf = { run = "art/dorf.py brunnen buendel fass handlaterne haus0 haus1 karren kiste laterne sitzstamm zaun0 zaun1" }
-deko = { run = "art/deko.py boot muehle" }
-arena = { run = "art/arena.py banner0 schale schild0" }
-ruine = { run = "art/ruine.py" }
-pflanzen = { run = "art/pflanzen.py birke0 birke1 birke2" }
-wanderer = { run = "art/wanderer.py" }
-terrain = { run = "art/terrain.py" }
-held_cloth = { run = "art/held_tuch.py" }
-held_textures = { run = "art/held_tex.py", after = ["held_cloth"] }
-held = { run = "art/held.py", after = ["held_textures"] }
-lager = { run = "art/lab/lager.py", after = ["dorf", "deko", "arena", "ruine", "pflanzen", "wanderer", "terrain"] }
+dorf = { run = "art/dorf.py haus0 haus1" }
+lager = { run = "art/lab/lager.py", after = ["dorf"] }
 animation = { run = "art/lab/animation/platz.py" }
 augen = { run = "art/lab/augen/teile.py" }
 bild = { run = "art/lab/bild/hoehle.py" }
 effekte = { run = "art/lab/effekte/bauen.py" }
-effekte_schau = { run = "art/lab/effekte/gelaende.py" }
 einstellungen = { run = "art/lab/einstellungen/bauen.py" }
 fahrzeug = { run = "art/lab/fahrzeug/bauen.py" }
 fahrzeug_umfeld = { run = "art/lab/fahrzeug/umfeld.py boxen" }
-fahrzeug_verkehr = { run = "art/lab/fahrzeug/verkehr.py" }
-fahrzeug_lager = { run = "art/lab/fahrzeug/lager.py" }
-fahrzeug_gras = { run = "art/lab/fahrzeug/gras.py" }
 fahrzeug_grund = { run = "art/lab/fahrzeug/strecke.py grund" }
-gelaende_hof = { run = "art/lab/gelaende/hof.py" }
-gelaende_masten = { run = "art/lab/gelaende/masten.py" }
+fahrzeug_ring = { run = "SKALD --game lab track heights fahrzeug_ring --from fahrzeug_grund.hgt --to fahrzeug.hgt", after = ["fahrzeug_grund"] }
+fahrzeug_netze = { run = "art/lab/fahrzeug/strecke.py netze", after = ["fahrzeug_ring"] }
 geometrie = { run = "art/lab/geometrie/tal.py" }
 glas = { run = "art/lab/glas.py gefaesse steine kristalle scheiben bau haus" }
 glas_strasse = { run = "art/lab/glas.py strasse" }
+himmel_dinge = { run = "art/lab/himmel/dinge.py", after = ["lager"] }
 himmel_huette = { run = "art/lab/himmel/huette.py" }
 himmel_tal = { run = "art/lab/himmel/tal.py" }
-himmel_schlange = { run = "art/lab/himmel/schlange.py" }
 hochrechnen = { run = "art/lab/hochrechnen/modelle.py" }
-ki = { run = "art/lab/ki/bauen.py", after = ["lager"] }
+ki = { run = "art/lab/ki/bauen.py treppe steg boden koerper" }
+ki_houses = { run = "art/lab/ki/leihen.py haus0 haus1", after = ["lager"] }
 klang = { run = "art/lab/klang/welt.py" }
-klang_sounds = { run = "art/lab/klang/klaenge.py" }
-klang_music = { run = "art/lab/klang/musik.py" }
-klang_places = { run = "art/lab/klang/orte.py" }
 klettern_dinge = { run = "art/lab/klettern/dinge.py" }
 klettern_fels = { run = "art/lab/klettern/fels.py" }
 klettern_boden = { run = "art/lab/klettern/gelaende.py", after = ["klettern_fels"] }
-licht = { run = "art/lab/licht/dinge.py" }
 licht_halle = { run = "art/lab/licht/halle.py" }
-licht_bilder = { run = "art/lab/licht/bilder.py" }
 modelle = { run = "art/lab/modelle/vorrat.py SKALD", after = ["stoffe_lack"] }
 physik = { run = "art/lab/physik/bau.py" }
-pvp_halle = { run = "art/lab/pvp/halle.py" }
-pvp_haende = { run = "art/lab/pvp/haende.py" }
-pvp_loecher = { run = "art/lab/pvp/loecher.py" }
-pvp_mitte = { run = "art/lab/pvp/mitte.py" }
-pvp_stahl = { run = "art/lab/pvp/stahl.py" }
-simulation_trees = { run = "art/lab/simulation/baeume.py" }
-simulation_houses = { run = "art/lab/simulation/haeuser.py" }
 simulation_land = { run = "art/lab/simulation/land.py" }
-simulation_people = { run = "art/lab/simulation/leute.py" }
-simulation_plants = { run = "art/lab/simulation/pflanzen.py" }
-simulation_town = { run = "art/lab/simulation/stadt.py" }
 spieltest = { run = "art/lab/spieltest/bauen.py" }
 stoffe = { run = "art/lab/stoffe/bauen.py" }
 stoffe_lack = { run = "art/lab/stoffe/lack.py" }
-stoffe_abrieb = { run = "art/lab/stoffe/abrieb.py", after = ["stoffe_lack"] }
-stoffe_lager = { run = "art/lab/stoffe/lager.py", after = ["stoffe_lack"] }
-stoffe_tuch = { run = "art/lab/stoffe/tuch.py", after = ["stoffe_lack"] }
-story = { run = "art/lab/story/models.py", after = ["lager"] }
-szenen = { run = "art/lab/szenen/modelle.py", after = ["lager"] }
 umlicht = { run = "art/lab/umlicht/haus.py" }
-vierbeiner = { run = "art/lab/vierbeiner/landschaft.py", after = ["lager"] }
-vierbeiner_pferd = { run = "art/lab/vierbeiner/pferd.py" }
-vierbeiner_wolf = { run = "art/lab/vierbeiner/wolf.py" }
-vierbeiner_wiese = { run = "art/lab/vierbeiner/wiese.py", after = ["vierbeiner"] }
-wasser_boot = { run = "art/lab/wasser/boot.py" }
+vierbeiner = { run = "art/lab/vierbeiner/landschaft.py" }
 wasser_kueste = { run = "art/lab/wasser/kueste.py" }
 wasser_schleuse = { run = "art/lab/wasser/schleuse.py" }
 
