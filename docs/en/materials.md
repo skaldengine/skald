@@ -13,7 +13,7 @@ skald material new shed_wall --like corrugated --wear 0.7
 skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 ```
 
-`new` writes `textures/shed_wall_*.png` and, the first time, the table `[shed_wall]` in `materials/shed_wall.toml`. Repeated, it only changes the pictures, and a running dev mode shows them at once.
+`new` writes `textures/shed_wall_*.png` and, the first time, the table `[shed_wall]` in `materials/shed_wall.toml`. Repeated, it only changes the pictures, and a running dev mode shows them at once. Pictures of this name that are your own, or that you have painted over, stay unless you add `--replace`.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -22,6 +22,7 @@ skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 | `--wear` | 0.4 | 0 = new, 1 = worn out. Depends on the material: rust, missing mortar, cracks, faded cloth, chipped paint |
 | `--seed` | 1 | Another number gives another piece of the same material |
 | `--px` | 1024 | Edge of the pictures in pixels, 256 to 4096 |
+| `--replace` | off | Write over your own pictures too |
 
 | Kind | Names |
 |---|---|

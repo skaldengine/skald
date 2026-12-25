@@ -176,7 +176,7 @@ skald film --from 10 --to 20 -o cache/flight.mp4
 
 ### `skald material list|new|sheet`
 
-Surfaces made from rules: brick, asphalt, rust, leather and more. `skald material new wall --like brick` writes textures and a material into the game, `list` names what there is, `sheet` draws them side by side. See [Surfaces in stock](materials.md#surfaces-in-stock).
+Surfaces made from rules: brick, asphalt, rust, leather and more. `skald material new wall --like brick` writes textures and a material into the game, `list` names what there is, `sheet` draws them side by side. `new` leaves pictures of this name alone that it did not make, or that you have changed, unless you say `--replace`. See [Surfaces in stock](materials.md#surfaces-in-stock).
 
 ### `skald effect list|new`
 
@@ -356,6 +356,7 @@ Speaks a text with a synthetic voice and writes `speech/<name>.wav` and `.txt` i
 | `--size` | 1 | Below 1 a large person, above 1 a small one |
 | `--breath`, `--rough` | 0.25, 0.2 | 0 to 1 |
 | `-o`, `--out` | – | Write to this file instead |
+| `--replace` | off | Write over a recording or text of this name. Without it the command stops if there is one, except for `placeholder` |
 
 ### `skald lips NAME`
 
