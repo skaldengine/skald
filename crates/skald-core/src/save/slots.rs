@@ -4,7 +4,7 @@ use super::file::{Head, Slot, Store, pack, read, write};
 use anyhow::{Context, Result, ensure};
 use skald_render::Sheet;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
@@ -18,7 +18,11 @@ use std::{
 pub struct Saves {
     dir: Mutex<Option<PathBuf>>,
     all: Mutex<BTreeMap<String, Slot>>,
+    /// Plätze, deren Datei sich nicht mehr lesen lässt, auch nicht die Fassung davor
+    broken: Mutex<BTreeSet<String>>,
     writer: Mutex<Option<Sender<Job>>>,
+    /// Der letzte Spielstand kam nicht auf die Platte: voll oder schreibgeschützt
+    failed: Arc<AtomicBool>,
     /// Kleine Bilder für die Auswahl
     pictures: Mutex<BTreeMap<String, Arc<Sheet>>>,
     /// Was der Spieler über alle Spielstände hinweg behält, siehe `profile`
@@ -55,7 +59,7 @@ impl Saves {
     }
     /// Ordner öffnen und alle Spielstände lesen
     pub fn open(&self, dir: &Path) {
-        let mut all = BTreeMap::new();
+        let (mut all, mut broken) = (BTreeMap::new(), BTreeSet::new());
         for p in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
             let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
             // Auch wenn nur der Rückhalt übrig ist
@@ -67,7 +71,10 @@ impl Saves {
                         s.head.slot.clone_from(&stem);
                         all.insert(stem, s);
                     }
-                    Err(e) => log::warn!("{e:#}"),
+                    Err(e) => {
+                        log::warn!("{e:#}");
+                        broken.insert(stem);
+                    }
                 }
             }
         }
@@ -77,6 +84,7 @@ impl Saves {
         };
         *self.pictures.lock().unwrap() = all.keys().filter_map(picture).collect();
         *self.all.lock().unwrap() = all;
+        *self.broken.lock().unwrap() = broken;
         self.open_profile(dir);
         *self.dir.lock().unwrap() = Some(dir.into());
     }
@@ -98,6 +106,14 @@ impl Saves {
         let mut v: Vec<Head> = self.all.lock().unwrap().values().map(|s| s.head.clone()).collect();
         v.sort_by_key(|h| std::cmp::Reverse((h.when, h.count)));
         v
+    }
+    /// Plätze mit einer Datei, die sich nicht lesen lässt
+    pub fn damaged(&self) -> Vec<String> {
+        self.broken.lock().unwrap().iter().cloned().collect()
+    }
+    /// Ging das letzte Schreiben schief? Das Spiel läuft weiter, der Spieler sollte es wissen
+    pub fn failed(&self) -> bool {
+        self.failed.load(Ordering::Relaxed)
     }
     pub fn load(&self, slot: &str) -> Result<(Head, Store)> {
         let all = self.all.lock().unwrap();
@@ -124,13 +140,14 @@ impl Saves {
             self.send(Job::Write(d.join(format!("{slot}.save")), t));
         }
         all.insert(slot.into(), s);
+        self.broken.lock().unwrap().remove(slot);
         Ok(())
     }
     pub fn delete(&self, slot: &str) -> bool {
         if self.hush.load(Ordering::Relaxed) {
             return false;
         }
-        let had = self.all.lock().unwrap().remove(slot).is_some();
+        let had = self.broken.lock().unwrap().remove(slot) | self.all.lock().unwrap().remove(slot).is_some();
         self.pictures.lock().unwrap().remove(slot);
         if let Some(d) = self.dir().filter(|_| had) {
             self.send(Job::Delete(["save", "bak", "png"].map(|x| d.join(format!("{slot}.{x}"))).to_vec()));
@@ -148,7 +165,8 @@ impl Saves {
         let mut w = self.writer.lock().unwrap();
         let tx = w.get_or_insert_with(|| {
             let (tx, rx) = channel::<Job>();
-            let work = move || rx.into_iter().for_each(run);
+            let failed = self.failed.clone();
+            let work = move || rx.into_iter().for_each(|j| run(j, &failed));
             if let Err(e) = std::thread::Builder::new().name("saves".into()).spawn(work) {
                 log::error!("saving: {e}");
             }
@@ -159,10 +177,11 @@ impl Saves {
         }
     }
 }
-fn run(j: Job) {
+fn run(j: Job, failed: &AtomicBool) {
     match j {
         Job::Write(p, t) => {
             let r = p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| write(&p, &t));
+            failed.store(r.is_err(), Ordering::Relaxed);
             if let Err(e) = r {
                 log::error!("The save file {} could not be written: {e}", p.display());
             }
@@ -205,10 +224,24 @@ mod tests {
         again(1);
         std::fs::write(&p, &t[..t.len() / 2]).unwrap();
         again(1);
+        // Gar nicht mehr zu lesen: Das Spiel kann es sagen, statt den Platz für leer zu halten
+        std::fs::write(d.join("two.save"), "nothing").unwrap();
+        let other = Saves::default();
+        other.open(&d);
+        assert_eq!(other.damaged(), ["two"]);
+        assert!(other.load("two").is_err() && other.list().len() == 1);
+        assert!(other.delete("two") && other.damaged().is_empty());
+        other.finish();
         // Weg ist weg
         s.delete("one");
         s.finish();
         assert!(std::fs::read_dir(&d).unwrap().next().is_none());
+        assert!(!s.failed());
+        // Wo ein Ordner liegt, geht keine Datei hin
+        std::fs::create_dir(d.join("one.tmp")).unwrap();
+        s.write("one", Head::default(), store(3)).unwrap();
+        s.finish();
+        assert!(s.failed());
         assert!(s.write("../x", Head::default(), store(1)).is_err());
         let _ = std::fs::remove_dir_all(&d);
     }

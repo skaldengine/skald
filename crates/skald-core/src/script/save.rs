@@ -24,6 +24,8 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     let t = lua.create_table()?;
     t.set("write", lua.create_function(write)?)?;
     t.set("list", lua.create_function(|lua, ()| with(lua, |w| lua.to_value_with(&w.saves.list(), plain()))?)?)?;
+    t.set("damaged", lua.create_function(|lua, ()| with(lua, |w| w.saves.damaged()))?)?;
+    t.set("failed", lua.create_function(|lua, ()| with(lua, |w| w.saves.failed()))?)?;
     t.set("delete", lua.create_function(|lua, n: String| with(lua, |w| w.saves.delete(&n)))?)?;
     t.set("picture", lua.create_function(|lua, n: String| with(lua, |w| w.saves.picture(&n).is_some()))?)?;
     t.set("forget", lua.create_function(|lua, ()| with(lua, |w| w.forget_all()))?)?;

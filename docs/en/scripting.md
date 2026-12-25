@@ -117,6 +117,7 @@ end)
 | `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
 | `refused` | `what, why` | With [several players](simulation.md#several-players): the server did not do what this one wanted to change in the simulation |
 | `setting` | `key` | The player changed an [option](settings.md) |
+| `focus` | `on` | The window has come to the front, or left it. A game can open its pause here. Not in tests and in games without a window |
 | `language` | `now` | The [language](texts.md) of the texts has changed |
 | `menu` | `open` | A [menu](settings.md#skaldmenu) opened or everything is closed again |
 | `saving`, `saved` | `slot`, with `saved` also `auto` | Right before and after a [save](saving.md) |

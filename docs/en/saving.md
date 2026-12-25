@@ -102,7 +102,9 @@ end
 | `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, what happened in scenes and zones (`remember`), and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |
 | `save.exists(slot)`, `save.delete(slot)` | |
+| `save.damaged()` | Names of slots whose file can no longer be read, nor the version before it. They are missing from `save.list()`, so a menu of your own can say *damaged* instead of *empty*. Writing to such a slot or deleting it ends that |
 | `save.slots`, `save.version` | From `[save]` in `game.toml`, read only. Your menu decides how many slots it shows |
+| `save.failed()` | True if the last save did not reach the disk because it is full or write-protected. The file is written beside the game, so ask a moment later or whenever your menu is drawn |
 | `save.every = 300` | Automatic save every five minutes |
 | `save.hold(true)`, `save.hold(false)` | No automatic save meanwhile. Calls are counted: two times true needs two times false. Conversations and cutscenes do this by themselves |
 | `save.place = function() return "Camp" end` | Name of saves that have none |
