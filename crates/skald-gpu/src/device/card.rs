@@ -1,16 +1,12 @@
 //! Die beste eingebaute Grafikkarte finden und ihre Eckdaten lesen.
-use super::{able, features, words::missing_words};
+use super::{
+    demands::{self, Lacks},
+    role::Role,
+    words::{missing_words, old_driver},
+};
 use anyhow::{Context, Result, bail, ensure};
-use ash::{ext, khr, vk};
+use ash::{khr, vk};
 use std::ffi::{CStr, CString};
-
-/// Ohne diese Erweiterungen gibt es kein 3D, nur Spiele aus 2D-Szenen.
-pub(super) const NEED: [&CStr; 4] = [
-    ext::mesh_shader::NAME,
-    khr::ray_query::NAME,
-    khr::acceleration_structure::NAME,
-    khr::deferred_host_operations::NAME,
-];
 
 #[derive(Clone, Debug, Default)]
 pub struct Limits {
@@ -40,8 +36,8 @@ pub(super) struct Card {
     /// Zweite Warteschlange, die nur rechnet
     pub side: Option<SideFamily>,
     pub exts: Vec<CString>,
-    /// Kann sie 3D? Sonst fehlt ihr dafür das hier
-    pub lacks: Vec<String>,
+    pub lacks: Lacks,
+    pub role: Option<Role>,
     name: String,
     vram: u64,
     props: vk::PhysicalDeviceProperties,
@@ -52,30 +48,30 @@ impl Card {
     pub fn best(instance: &ash::Instance) -> Result<Self> {
         let mut best: Option<(Rank, Self)> = None;
         let mut missing = vec![];
+        let role = Role::wanted()?;
         for (phys, name) in asked(instance)? {
             let props = unsafe { instance.get_physical_device_properties(phys) };
-            let have = match unsafe { instance.enumerate_device_extension_properties(phys) } {
-                Ok(h) => h,
+            let exts = match extensions(instance, phys, role.as_ref()) {
+                Ok(e) => e,
                 Err(e) => {
                     missing.push(format!("{name} does not answer: {e}."));
                     continue;
                 }
             };
             if props.api_version < vk::API_VERSION_1_3 {
-                missing.push(format!("{name} lacks Vulkan 1.3, a newer driver may bring it."));
+                missing.push(old_driver(&name, props.vendor_id));
                 continue;
             }
-            let lacks = features::lacks(instance, phys, false);
-            if !lacks.is_empty() {
-                missing.push(format!("{name} lacks {}.", missing_words(&lacks)));
+            let lacks = demands::lacks(instance, phys, &exts, role.as_ref());
+            if !lacks.base.is_empty() {
+                missing.push(format!("{name} lacks {}.", missing_words(&lacks.base)));
                 continue;
             }
-            let lacks = solid(instance, phys, &have);
             let vram = vram(instance, phys);
-            let score = rank(props.device_type, borrowed(instance, phys), lacks.is_empty(), vram);
+            let score = rank(props.device_type, borrowed(instance, phys), way(&lacks), vram);
             if best.as_ref().is_none_or(|(s, _)| *s < score) {
-                let exts = have.iter().filter_map(|h| Some(h.extension_name_as_c_str().ok()?.to_owned())).collect();
-                best = Some((score, Self { phys, family: 0, side: None, exts, lacks, name, vram, props }));
+                let role = role.clone();
+                best = Some((score, Self { phys, family: 0, side: None, exts, lacks, role, name, vram, props }));
             }
         }
         let Some((_, card)) = best else {
@@ -89,7 +85,8 @@ impl Card {
                 }
             )
         };
-        Ok(Self { family: family(instance, card.phys)?, side: side(instance, card.phys), ..card })
+        let most = card.role.as_ref().map_or(u32::MAX, Role::side_queues);
+        Ok(Self { family: family(instance, card.phys)?, side: side(instance, card.phys, most), ..card })
     }
 
     pub fn limits(&self, instance: &ash::Instance) -> Result<Limits> {
@@ -98,18 +95,21 @@ impl Card {
         let mut rp = vk::PhysicalDeviceRayTracingPipelinePropertiesKHR::default();
         let mut wide = vk::PhysicalDeviceSubgroupSizeControlProperties::default();
         let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv).push_next(&mut wide);
-        if self.lacks.is_empty() {
+        let has = |n: &CStr| self.exts.iter().any(|e| e.as_c_str() == n);
+        if has(khr::acceleration_structure::NAME) {
             p2 = p2.push_next(&mut asp);
         }
-        if self.exts.iter().any(|e| e.as_c_str() == khr::ray_tracing_pipeline::NAME) {
+        if has(khr::ray_tracing_pipeline::NAME) {
             p2 = p2.push_next(&mut rp);
         }
         unsafe { instance.get_physical_device_properties2(self.phys, &mut p2) };
+        let role = self.role.as_ref();
+        let vram = role.map_or(self.vram, |r| self.vram.min(r.vram()));
         Ok(Limits {
-            name: self.name.clone(),
-            vendor: self.props.vendor_id,
+            name: role.map_or_else(|| self.name.clone(), |r| r.title(&self.name)),
+            vendor: role.map_or(self.props.vendor_id, |r| r.vendor),
             driver: drv.driver_info_as_c_str()?.to_string_lossy().to_string(),
-            vram: less(self.vram, std::env::var("SKALD_VRAM").ok().as_deref()),
+            vram: less(vram, std::env::var("SKALD_VRAM").ok().as_deref()),
             scratch_align: asp.min_acceleration_structure_scratch_offset_alignment.max(1) as u64,
             timestamp_ns: self.props.limits.timestamp_period as f64,
             ray_handle: [
@@ -117,28 +117,28 @@ impl Card {
                 rp.shader_group_handle_alignment as u64,
                 rp.shader_group_base_alignment as u64,
             ],
-            eight: wide.min_subgroup_size == 8
+            eight: role.is_none_or(|r| r.subgroup[0] == 8)
+                && wide.min_subgroup_size == 8
                 && wide.required_subgroup_size_stages.contains(vk::ShaderStageFlags::COMPUTE),
         })
     }
 }
 
-/// Was dieser Karte für 3D fehlt. Eine Erweiterung zu haben heißt noch nicht, alles daraus zu können
-pub(super) fn solid(
+pub(super) fn extensions(
     instance: &ash::Instance,
     phys: vk::PhysicalDevice,
-    have: &[vk::ExtensionProperties],
-) -> Vec<String> {
-    let has = |n: &CStr| have.iter().any(|h| h.extension_name_as_c_str() == Ok(n));
-    let lacks: Vec<_> = NEED.iter().filter(|n| !has(n)).map(|n| n.to_string_lossy().to_string()).collect();
-    if !lacks.is_empty() {
-        return lacks;
+    role: Option<&Role>,
+) -> Result<Vec<CString>, vk::Result> {
+    let have = unsafe { instance.enumerate_device_extension_properties(phys) }?;
+    let names = have.iter().filter_map(|h| Some(h.extension_name_as_c_str().ok()?.to_owned()));
+    Ok(names.filter(|n| role.is_none_or(|r| r.knows(n))).collect())
+}
+fn way(lacks: &Lacks) -> u8 {
+    match (lacks.solid.is_empty(), lacks.mesh.is_empty() && lacks.rays.is_empty()) {
+        (true, true) => 2,
+        (true, false) => 1,
+        _ => 0,
     }
-    let mut lacks = features::lacks(instance, phys, true);
-    if !able::finds_least(instance, phys) && !lacks.contains(&"sampler_filter_minmax") {
-        lacks.push("sampler_filter_minmax");
-    }
-    lacks.iter().map(|s| s.to_string()).collect()
 }
 
 /// `SKALD_VRAM=6000`: so tun, als hätte die Karte nur so viele MB, um kleine Karten auf einer großen zu prüfen
@@ -179,17 +179,17 @@ fn borrowed(instance: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
 }
 
 /// Rechnet eine echte Karte mit eigenem Treiber, kann sie 3D, ist sie eine eigene, und wie viel Speicher hat sie?
-type Rank = (bool, bool, u8, u64);
+type Rank = (bool, u8, u8, u64);
 /// Laptops haben zwei Karten, und unter Linux bietet sich auch der Prozessor als eine an, mit dem ganzen Arbeitsspeicher
 /// als Grafikspeicher. Er kommt nur dran, wenn es sonst nichts gibt
-fn rank(kind: vk::PhysicalDeviceType, borrowed: bool, solid: bool, vram: u64) -> Rank {
+fn rank(kind: vk::PhysicalDeviceType, borrowed: bool, way: u8, vram: u64) -> Rank {
     use vk::PhysicalDeviceType as T;
     let own = match kind {
         T::DISCRETE_GPU => 2,
         T::INTEGRATED_GPU => 1,
         _ => 0,
     };
-    (kind != T::CPU && !borrowed, solid, own, vram)
+    (kind != T::CPU && !borrowed, way, own, vram)
 }
 
 /// Größter eigener Speicher der Karte in Bytes
@@ -212,11 +212,11 @@ fn family(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<u32> {
 
 /// Warteschlangen, die neben der ersten herlaufen: eine zum Rechnen und, wenn möglich, je
 /// eine zum Laden und zum Anzeigen
-fn side(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Option<SideFamily> {
+fn side(instance: &ash::Instance, phys: vk::PhysicalDevice, most: u32) -> Option<SideFamily> {
     let all = unsafe { instance.get_physical_device_queue_family_properties(phys) };
     let fits = |f: vk::QueueFlags| f.contains(vk::QueueFlags::COMPUTE) && !f.contains(vk::QueueFlags::GRAPHICS);
     let i = all.iter().position(|q| fits(q.queue_flags) && q.timestamp_valid_bits > 0)?;
-    Some(SideFamily { family: i as u32, queues: all[i].queue_count.min(3) })
+    Some(SideFamily { family: i as u32, queues: all[i].queue_count.min(3).min(most) }).filter(|s| s.queues > 0)
 }
 
 #[cfg(test)]
@@ -226,12 +226,24 @@ mod tests {
     #[test]
     fn a_laptop_takes_its_own_card_and_never_the_processor() {
         let gb = 1 << 30;
-        let inner = rank(T::INTEGRATED_GPU, false, true, 32 * gb);
-        assert!(rank(T::DISCRETE_GPU, false, true, 6 * gb) > inner);
+        let inner = rank(T::INTEGRATED_GPU, false, 2, 32 * gb);
+        assert!(rank(T::DISCRETE_GPU, false, 2, 6 * gb) > inner);
         // Eine alte eigene Karte verliert gegen eine eingebaute, die 3D kann
-        assert!(rank(T::DISCRETE_GPU, false, false, 8 * gb) < inner);
-        assert!(rank(T::CPU, false, true, 64 * gb) < rank(T::INTEGRATED_GPU, false, false, gb));
-        assert!(rank(T::DISCRETE_GPU, true, true, 8 * gb) < rank(T::DISCRETE_GPU, false, true, 8 * gb));
+        assert!(rank(T::DISCRETE_GPU, false, 1, 8 * gb) < inner);
+        assert!(rank(T::DISCRETE_GPU, false, 1, 6 * gb) > rank(T::INTEGRATED_GPU, false, 1, 8 * gb));
+        assert!(rank(T::CPU, false, 2, 64 * gb) < rank(T::INTEGRATED_GPU, false, 0, gb));
+        assert!(rank(T::DISCRETE_GPU, true, 2, 8 * gb) < rank(T::DISCRETE_GPU, false, 2, 8 * gb));
+    }
+    #[test]
+    fn one_half_of_the_way_with_rays_is_no_better_than_none() {
+        let lacks = |mesh: &[&str], rays: &[&str]| Lacks {
+            mesh: mesh.iter().map(|s| s.to_string()).collect(),
+            rays: rays.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        assert_eq!(way(&lacks(&[], &[])), 2);
+        assert_eq!((way(&lacks(&["x"], &[])), way(&lacks(&[], &["x"])), way(&lacks(&["x"], &["x"]))), (1, 1, 1));
+        assert_eq!(way(&Lacks { solid: vec!["x".into()], ..Default::default() }), 0);
     }
     #[test]
     fn a_card_is_named_by_a_part_or_a_number() {

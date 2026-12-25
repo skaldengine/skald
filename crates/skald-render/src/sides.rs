@@ -10,8 +10,8 @@ use crate::{
     own::{ShaderFile, Shelf},
     show,
 };
-use anyhow::{Context, Result, ensure};
-use skald_gpu::{Extra, Gpu, Image, Pipelines, Swapchain};
+use anyhow::{Context, Result};
+use skald_gpu::{Gpu, Image, Pipelines, Swapchain};
 use std::{
     ops::{Deref, DerefMut},
     sync::Arc,
@@ -58,12 +58,7 @@ impl DerefMut for Solid {
 }
 
 fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
-    ensure!(
-        gpu.extras.has(Extra::World),
-        "This scene is 3D, and {} cannot draw it: that needs mesh shaders and ray queries (RTX 20, RX 6000, \
-         Arc A or newer). 2D scenes run. `skald doctor` lists what is missing.",
-        gpu.limits.name
-    );
+    gpu.draws_3d()?;
     Passes::new(gpu, pl)
 }
 
@@ -101,7 +96,7 @@ impl Renderer {
             self.flat = Some(Box::new(f));
         }
         // Kann die Karte kein 3D, laufen die flachen Szenen trotzdem, und erst die andere sagt, woran es liegt
-        if !side.flat || side.both && self.gpu.extras.has(Extra::World) {
+        if !side.flat || side.both && self.gpu.draws_3d().is_ok() {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(Effects::new(&self.gpu, pl)?);
             pl.soon(p.rare(side.rare).chain(p.lighting.wanted(&side.quality, side.rare.decals || side.rare.clear)));

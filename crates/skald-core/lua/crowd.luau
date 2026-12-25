@@ -68,12 +68,12 @@ function M.drop(e)
 end
 
 function M.update(dt)
-    for k, w in M.list do
+    for k = #M.list, 1, -1 do
+        if not M.list[k].e.alive then table.remove(M.list, k) end
+    end
+    for _, w in M.list do
         local e = w.e
-        if not e.alive then
-            table.remove(M.list, k)
-            continue
-        end
+        if not e.alive then continue end
         local p = e.pos
         -- Weiterrücken, sobald der nächste Punkt erreicht ist
         for _ = 1, 4 do

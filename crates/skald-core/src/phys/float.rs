@@ -44,7 +44,7 @@ struct Sum {
 
 impl Phys {
     pub fn float(&mut self, dt: f32, water: &Water, out: &mut Wake) {
-        let Self { w, bodies, hulls, adrift, .. } = self;
+        let Self { w, bodies, hulls, adrift, joined, .. } = self;
         for (id, h) in &*bodies {
             // Wer einen Körper zum Ändern holt, lässt rapier ihn neu einordnen. Deshalb erst nachsehen, ob es nötig ist
             let Some(b) = w.bodies.get(*h) else { continue };
@@ -52,7 +52,10 @@ impl Phys {
             if !hulls.contains_key(id) && !near(b, water) {
                 continue;
             }
-            let hull = hulls.entry(*id).or_insert_with(|| Hull::new(c));
+            let hull = hulls.entry(*id).or_insert_with(|| match joined.is_bare(*id) {
+                true => Hull::of_parts(b.colliders().iter().filter_map(|c| w.colliders.get(*c))),
+                false => Hull::new(c),
+            });
             if !idle(b, hull, water)
                 && let Some(b) = w.bodies.get_mut(*h)
             {

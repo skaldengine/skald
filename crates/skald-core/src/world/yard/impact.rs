@@ -150,14 +150,14 @@ impl World {
         if table.impact.is_empty() || touches.is_empty() {
             return;
         }
-        self.yard.rang.resize(table.impact.len(), f32::MIN);
+        self.yard.rang.resize(table.impact.len(), f64::MIN);
         let mut loud = 0;
         for t in touches {
             let (a, b) = (self.phys.rules.kind_name(t.a.kind), self.phys.rules.kind_name(t.b.kind));
             for k in table.of(a, b) {
                 let r = &table.impact[k];
                 let s = ((t.speed - r.min) / (r.full - r.min)).min(1.0);
-                if s <= 0.0 || self.time < self.yard.rang[k] + r.every {
+                if s <= 0.0 || self.time < self.yard.rang[k] + f64::from(r.every) {
                     continue;
                 }
                 self.yard.rang[k] = self.time;

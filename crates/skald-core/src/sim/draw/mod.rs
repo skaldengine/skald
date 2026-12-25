@@ -148,7 +148,7 @@ impl Living {
             let luck = luck(r);
             let walked = moves.then(|| t.f(PACE)[r] - was.distance(now) * (1.0 - part));
             let runs = moves && was.distance_squared(now) > 1e-5;
-            let mesh = p.at(walked.filter(|_| runs), w.time + (luck >> 20) as f32 * 0.01, false)?;
+            let mesh = p.at(walked.filter(|_| runs), w.time as f32 + (luck >> 20) as f32 * 0.01, false)?;
             let id = super::code(table, t.id(r));
             let size = Self::size(&p.look.desc, luck) * left;
             let (now, was) = ((high(was.lerp(now, part)), yaw[r]), (high(was.lerp(now, back)), yaw[r]));

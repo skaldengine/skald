@@ -2,6 +2,7 @@
 use super::{
     R,
     access::{V3, attempt, table_or, with},
+    clips,
     entity::{Ent, field, handle, info},
     error::{bad, err},
     face, flat_puppet, flat_thing,
@@ -41,7 +42,7 @@ fn read(e: &Entity) -> R<&Char> {
     e.char.as_deref().map_or_else(|| bad(format!("'{}' is not a character", e.name)), Ok)
 }
 /// Wert einer Figur. Bei anderen Dingen ein Fehler.
-fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
+pub(super) fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
     get: fn(&Char) -> T,
@@ -76,17 +77,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
             id => handle(lua, id),
         }
     });
-    // Aktuelle Animation: Name, Zeit
-    info(f, "clip", |e| match e.and_then(|e| e.sprite.as_ref()) {
-        Some(s) => Some(s.clip().to_string()),
-        None => char(e).and_then(|c| c.anim.current()).map(|x| x.0.to_string()),
-    });
-    info(f, "clip_time", |e| match e.and_then(|e| e.sprite.as_ref()) {
-        Some(s) => s.play.time(&s.drawn.sheet.clips),
-        None => char(e).and_then(|c| c.anim.current()).map_or(0.0, |x| x.1),
-    });
-    // Name der Grundhaltung, die `e:base` gesetzt hat
-    info(f, "base_clip", |e| char(e).map(|c| c.anim.base.name.clone()));
     // In 2D die Geschwindigkeit des Körpers
     f.add_field_method_get("vel", |lua, t| {
         attempt(lua, |w| match (w.vel2(t.0), w.get(t.0)) {
@@ -139,7 +129,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "key_light", |c| c.key_light, |c, v| c.key_light = v.max(0.0));
     value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);
     face::fields(f);
-    value(f, "clip_speed", |c| c.anim.speed(), |c, v| c.anim.set_speed(v));
+    clips::fields(f);
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     animation(m);

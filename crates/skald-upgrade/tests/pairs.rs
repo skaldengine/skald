@@ -52,6 +52,14 @@ fn without_objects_only_the_version_changes() {
 }
 
 #[test]
+fn a_hand_in_the_new_form_keeps_its_meaning() {
+    let mut game = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pairs/hands/before"));
+    game.insert("game.toml".into(), format!("engine = \"{ENGINE}\"\nformat = 2\n{GAME}").into());
+    let done = plan(&game, ENGINE, true).unwrap();
+    assert!(done.changes.is_empty() && done.look_at.is_empty(), "{done:?}");
+}
+
+#[test]
 fn line_ends_and_the_mark_of_windows_stay() {
     let scene = "\u{feff}# Hall\r\n[[entity]]\r\nmodel = \"a\"\r\nmass = 2\r\n";
     let before = Files::from([("game.toml".into(), GAME.into()), ("scenes/start.toml".into(), scene.into())]);

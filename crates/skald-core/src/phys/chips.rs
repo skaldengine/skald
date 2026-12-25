@@ -188,7 +188,7 @@ impl Phys {
     }
     /// Einem Körper den Schwung lassen, den ihn das brechende Ding `wall` sonst gekostet hätte
     pub fn go_on(&mut self, t: Tag, wall: u32, way: Vec3, speed: f32) {
-        let h = if t.part == 0 { self.bodies.get(&t.id).copied() } else { None };
+        let h = if t.part == 0 { self.trunk(t.id) } else { None };
         if let Some(b) = h.and_then(|h| self.w.bodies.get_mut(h)) {
             let now = g(b.linvel());
             b.set_linvel(v(now + way * (speed - now.dot(way)).max(0.0)), true);
