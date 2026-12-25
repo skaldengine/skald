@@ -44,7 +44,7 @@ impl Phys {
             let near = |p: Vec3| at.map_or(1.0, |a| 3.0 * (-(p.distance_squared(a)) / 0.09).exp());
             return self.shove_flesh(id, |p| j / m * near(p));
         }
-        let Some(h) = self.bodies.get(&id).copied() else { return };
+        let Some(h) = self.trunk(id) else { return };
         self.free_far(h);
         if let Some(b) = self.w.bodies.get_mut(h) {
             let at = at.map_or(b.center_of_mass(), v);

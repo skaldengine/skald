@@ -25,6 +25,7 @@ pub struct Pedals {
 impl Phys {
     /// Dem losen Körper `id` Räder geben
     pub fn add_cart(&mut self, id: u32, d: &VehicleDesc, scale: f32) -> bool {
+        self.sweep_carts();
         let Some(h) = self.bodies.get(&id) else { return false };
         let mut ctl = DynamicRayCastVehicleController::new(*h);
         ctl.index_forward_axis = 2;

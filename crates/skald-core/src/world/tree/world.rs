@@ -49,7 +49,7 @@ impl World {
         let place = parent.map_or(local, |p| self.entities.socket(p, socket).below(local));
         self.entities.put(id, place);
         self.settle();
-        Ok(())
+        self.seat_below(id)
     }
     pub fn hang_in_place(&mut self, id: u32, parent: Option<u32>) -> Result<()> {
         let own = Stage::place(&self.entities, id);

@@ -1,4 +1,6 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
+mod seat;
+
 use super::{Body, World};
 use crate::{assets::Height, phys::tell, scene::ColliderDesc};
 use anyhow::{Result, bail, ensure};
@@ -33,11 +35,15 @@ impl World {
         match on {
             false if e.boat.is_some() => self.phys.strip_deck(id),
             false => self.phys.clear(id),
-            true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
-            true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
+            true => {
+                let seat = self.seat_of(id);
+                self.enter(i, seat, None)?;
+            }
         }
+        let e = &mut self.entities[i];
+        let Some(b) = &mut e.body else { return Ok(()) };
         (b.on, b.at, b.rode) = (on, (e.pos, e.rot, e.scale), (e.pos, e.rot));
-        Ok(())
+        if b.mass > 0.0 && !self.tree.children(id).is_empty() { self.seat_below(id) } else { Ok(()) }
     }
     /// Eigenheiten eines Festkörpers ändern: Schwere, Bremsen, Sperren, Schwerpunkt, Förderband
     pub fn change_nature(&mut self, id: u32, f: impl FnOnce(&mut ColliderDesc)) -> Result<()> {
@@ -64,6 +70,9 @@ impl World {
         e.attach = None;
         let vel = (e.pos - e.prev.w_axis.truncate()) / dt;
         e.body = Some(Body { desc: Arc::new(desc), mass, on: false, at: Default::default(), rode: Default::default() });
+        if self.tree.parent(id).is_some() {
+            self.hang_in_place(id, None)?;
+        }
         self.collider(id, true)?;
         self.phys.impulse(id, vel.clamp_length_max(12.0), Vec3::ZERO);
         Ok(())
@@ -121,6 +130,8 @@ impl World {
         if e.body.as_ref().is_none_or(|b| !b.on || b.at == at) {
             return;
         }
+        let host = self.phys.core(e.id);
+        let rel = (host != e.id).then(|| self.place_in(host, e.id));
         let e = &mut self.entities[i];
         if let Some(b) = &mut e.body {
             // Ein Skript hat durch 0 geteilt: Das Ding bleibt, wo es zuletzt war
@@ -132,6 +143,9 @@ impl World {
             }
             let same = b.at.2 == at.2;
             b.at = at;
+            if let Some(rel) = rel {
+                return self.phys.fit_shape(e.id, &b.desc, &e.model, (rel.pos, rel.rot), rel.scale, same);
+            }
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen
                 true => self.phys.put(e.id, at.0, at.1, false),

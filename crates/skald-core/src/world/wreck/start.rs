@@ -27,10 +27,11 @@ impl World {
         let Some(shards) = self.breakable(id).cloned() else { return false };
         let dt = self.dt.max(1e-3);
         let i = self.index(id).unwrap();
-        let motion = self.phys.motion(id);
+        let host = self.phys.core(id);
+        let motion = self.phys.motion(host);
         let e = &mut self.entities[i];
         // Ein Boot hat keinen Fuß, auf dem es stehen bliebe
-        let free = e.attach.is_some() || e.boat.is_some();
+        let free = e.attach.is_some() || e.boat.is_some() || host != id;
         let loose = free || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
         let vel = motion.map_or((e.pos - e.prev.w_axis.truncate()) / dt, |m| m.0).clamp_length_max(20.0);
         let spin = motion.map_or(Vec3::ZERO, |m| m.1);
@@ -92,6 +93,7 @@ impl World {
         let (busy, slick) = (0, 0.0);
         let w = Wreck { shards, model, scale, chips, bonds, clumps, kind, busy, slick, lift, creaked, truss, fall };
         self.wrecks.list.insert(id, w);
+        let _ = self.seat_below(id);
         true
     }
     /// Trümmer eines Dings wegräumen

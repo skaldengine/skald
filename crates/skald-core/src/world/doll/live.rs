@@ -117,7 +117,9 @@ impl World {
         let mut k = 0;
         while let Some(i) = self.entities.next(k, CHAR) {
             k = i + 1;
-            if self.entities[i].char.as_ref().is_none_or(|c| c.doll.is_none()) && !self.go_slack(i) {
+            if !self.tree.is_active(self.entities[i].id)
+                || self.entities[i].char.as_ref().is_none_or(|c| c.doll.is_none()) && !self.go_slack(i)
+            {
                 continue;
             }
             let Self { entities, phys, height, dt, .. } = self;

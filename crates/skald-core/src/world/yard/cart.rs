@@ -1,7 +1,7 @@
 //! Karren der Welt (`[[vehicle]]`): Räder sind eigene Dinge, die ihrem Wagen folgen.
 use crate::{
     phys::Pedals,
-    scene::{ColliderDesc, EntityDesc, Scale, VehicleDesc},
+    scene::{ColliderDesc, EntityDesc, Scale, VehicleDesc, WheelDesc, object::Place},
     world::World,
 };
 use anyhow::{Context, Result, ensure};
@@ -12,6 +12,7 @@ pub struct Cart {
     pub id: u32,
     pub desc: VehicleDesc,
     pub wheels: Vec<u32>,
+    pub rest: Vec<Quat>,
     pub pedals: Pedals,
     /// Nach vorne, m/s
     pub speed: f32,
@@ -34,8 +35,35 @@ impl World {
                 ..Default::default()
             })?);
         }
-        self.yard.carts.push(Cart { id, desc, wheels, pedals: Pedals::default(), speed: 0.0 });
+        let rest = desc.wheel.iter().map(|w| Quat::from_rotation_y(w.turn.to_radians())).collect();
+        self.yard.carts.push(Cart { id, desc, wheels, rest, pedals: Pedals::default(), speed: 0.0 });
         Ok(id)
+    }
+    pub fn vehicle_below(&mut self, id: u32, mut desc: VehicleDesc, wheels: &[(u32, WheelDesc)]) -> Result<()> {
+        let e = self.get(id).context("this object no longer exists")?;
+        let (name, scale) = (e.called().to_string(), e.scale.x);
+        let ways: Vec<Place> = wheels.iter().map(|w| self.way_down(id, w.0)).collect();
+        desc.wheel = wheels.iter().zip(&ways).map(|(w, way)| WheelDesc { at: way.pos, ..w.1.clone() }).collect();
+        (desc.name, desc.body) = (name.clone(), format!("#{id}"));
+        desc.check()?;
+        let ready = !self.tree.is_active(id) || self.phys.add_cart(id, &desc, scale);
+        ensure!(ready, "'{name}' has a vehicle, but it needs a body and a collider to drive");
+        let (wheels, rest) = wheels.iter().zip(ways).map(|(w, way)| (w.0, way.rot)).unzip();
+        self.yard.carts.push(Cart { id, desc, wheels, rest, pedals: Pedals::default(), speed: 0.0 });
+        self.seat_below(id)
+    }
+    pub(in crate::world) fn is_wheel(&self, id: u32) -> bool {
+        self.tree.parent(id).is_some() && self.yard.carts.iter().any(|c| c.wheels.contains(&id))
+    }
+    pub(in crate::world) fn start_carts(&mut self) {
+        for c in &self.yard.carts {
+            if let Some(i) = self.entities.at(c.id)
+                && self.tree.is_active(c.id)
+                && self.phys.cart(c.id).is_none()
+            {
+                self.phys.add_cart(c.id, &c.desc, self.entities[i].scale.x);
+            }
+        }
     }
     pub(super) fn drive_carts(&mut self) {
         let dt = self.dt.max(1e-4);
@@ -45,26 +73,37 @@ impl World {
     }
     /// Räder an ihren Platz. Von einem zerbrochenen Wagen rollen sie davon.
     pub(super) fn place_wheels(&mut self) {
+        if self.yard.carts.iter().any(|c| c.wheels.iter().any(|w| self.tree.parent(*w).is_some())) {
+            self.settle();
+        }
         let mut lost = vec![];
-        for c in &mut self.yard.carts {
+        let mut carts = std::mem::take(&mut self.yard.carts);
+        for c in &mut carts {
+            if !self.tree.is_active(c.id) {
+                continue;
+            }
             let Some((at, speed)) = self.phys.cart(c.id) else {
                 lost.push(c.id);
                 continue;
             };
             c.speed = speed;
-            for ((w, (p, q)), d) in c.wheels.iter().zip(at).zip(&c.desc.wheel) {
-                if let Some(i) = self.entities.at(*w) {
-                    let e = &mut self.entities[i];
-                    (e.pos, e.rot) = (p, q * Quat::from_rotation_y(d.turn.to_radians()));
+            for ((w, (pos, q)), rest) in c.wheels.iter().zip(at).zip(&c.rest) {
+                let Some(e) = self.get_mut(*w) else { continue };
+                let place = Place { pos, rot: q * *rest, scale: e.scale };
+                (e.pos, e.rot) = (place.pos, place.rot);
+                if self.tree.parent(*w).is_some() {
+                    self.place_object(*w, place);
                 }
             }
         }
+        self.yard.carts = carts;
         for id in lost {
             let k = self.yard.carts.iter().position(|c| c.id == id).unwrap();
             let c = self.yard.carts.remove(k);
             for (w, d) in c.wheels.iter().zip(&c.desc.wheel) {
                 // Nach dem Laden liegen sie schon irgendwo
-                if self.get(*w).is_none_or(|e| e.body.is_some()) {
+                let hangs = self.tree.parent(*w).is_some();
+                if self.get(*w).is_none_or(|e| e.body.is_some() && !hangs) {
                     continue;
                 }
                 let ball = ColliderDesc { shape: "sphere".into(), size: vec![d.radius * 0.9], ..Default::default() };
