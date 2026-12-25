@@ -20,7 +20,7 @@
   {"eval": {"code": "return world:find('crate').pos.x", "is": 0}},
   {"key": "F5"},
   {"wait": 10},
-  {"click": {"element": "barrel", "kind": "row", "inside": "Outline"}},
+  {"click": {"element": "barrel", "kind": "row", "inside": "Hierarchy"}},
   {"run": "edit.delete"},
   {"wait": 10},
   {"eval": {"code": "return world:find('barrel') == nil", "is": true}},
@@ -29,6 +29,6 @@
   {"click": "Discard"},
   {"wait": 10},
   {"eval": {"code": "return world:find('barrel') ~= nil", "is": true}},
-  {"check": {"element": "start", "kind": "tab", "inside": "Viewport", "value": "saved"}},
+  {"check": {"element": "start", "kind": "tab", "inside": "Scene", "value": "saved"}},
   {"file": {"path": "scenes/start.toml", "is": "game/scenes/start.toml"}}
 ]
