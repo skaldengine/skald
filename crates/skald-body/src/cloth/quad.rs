@@ -3,8 +3,6 @@
 use super::net::{Thread, Tie};
 use glam::Vec3A;
 
-/// Seitlich darf Stoff auf diesen Anteil zusammenrücken
-const FOLD: f32 = 0.5;
 /// So viele angefangene Bündel zurück darf ein Faden noch einsteigen
 const BACK: usize = 6;
 type Four = [f32; 4];
@@ -48,9 +46,9 @@ pub(super) fn bundle(threads: &[Thread]) -> Vec<Quad> {
     out.into_iter().map(|q| q.0).collect()
 }
 /// Vier Fäden auf ihre Länge bringen. `soft`: Nachgiebigkeit durch das Quadrat der Schrittlänge, bei Bahnen und
-/// Querfäden je Meter Faden
+/// Querfäden je Meter Faden. `wide`: So viel ihrer Länge behalten Querfäden, wenn sie zusammengeschoben werden
 #[inline(always)]
-pub(super) fn pull(p: &mut [Vec3A], q: &Quad, scale: f32, soft: f32) {
+pub(super) fn pull(p: &mut [Vec3A], q: &Quad, scale: f32, soft: f32, wide: f32) {
     let d = [0, 1, 2, 3].map(|k| p[q.b[k] as usize] - p[q.a[k] as usize]);
     let mut l = [0.0; 4];
     // Kleine Schleifen über vier Zahlen: Daraus macht der Übersetzer je einen Befehl
@@ -65,7 +63,7 @@ pub(super) fn pull(p: &mut [Vec3A], q: &Quad, scale: f32, soft: f32) {
     }
     match q.tie {
         Tie::Warp => {}
-        Tie::Weft => (0..4).for_each(|k| want[k] = more(less(l[k], want[k]), want[k] * FOLD)),
+        Tie::Weft => (0..4).for_each(|k| want[k] = more(less(l[k], want[k]), want[k] * wide)),
         // Knicken heißt, dass zwei Punkte über den mittleren hinweg näher rücken
         Tie::Bend => (0..4).for_each(|k| want[k] = more(l[k], want[k])),
     }

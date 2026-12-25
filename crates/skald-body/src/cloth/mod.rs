@@ -34,9 +34,24 @@ pub struct ClothDesc {
     pub rub: f32,
     /// So weit darf ein Punkt von seiner Ruhelage weg, als Anteil der Länge darüber
     pub room: f32,
+    /// So viel seiner Breite behält er mindestens, wenn ihn etwas zusammenschiebt
+    pub wide: f32,
+    /// So weit geht, was auf einem Oberarm liegt, mit ihm: 0 = gar nicht, 1 = wie angenäht
+    pub arms: f32,
 }
 impl Default for ClothDesc {
     fn default() -> Self {
-        Self { weight: 0.5, stiff: 0.1, stretch: 0.0, air: 1.0, follow: 0.3, thick: 0.015, rub: 0.3, room: 0.9 }
+        Self {
+            weight: 0.5,
+            stiff: 0.1,
+            stretch: 0.0,
+            air: 1.0,
+            follow: 0.3,
+            thick: 0.015,
+            rub: 0.3,
+            room: 0.9,
+            wide: 0.5,
+            arms: 0.0,
+        }
     }
 }

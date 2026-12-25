@@ -309,6 +309,8 @@ When a raised knee throws a skirt up to the hip, lower `room`: weight and stiffn
 | `thick` | 0.015 | Distance to body and ground in metres |
 | `rub` | 0.3 | Friction on body and ground |
 | `room` | 0.9 | How far a point may get away from its resting place, as a share of the length above it |
+| `wide` | 0.5 | How much of its width it keeps at least when something pushes it together. The rest becomes folds. A garment whose folds are modelled wants 0.9: pushed together further, they turn inside out and show dark spots |
+| `arms` | 0 | For a cape that lies on the shoulders: how much of it goes along where it rests on an upper arm. 0 = it only slides over the arm, 1 = as if sewn on. 0.9 keeps the sleeves below a short collar from poking through |
 
 Arms hang outside a `skirt`: they press it towards the hips and never carry it. After kneeling or reaching through a coat it falls back below the arm. Many narrow columns follow a knee better than a few wide ones: 12 to 16 for a long coat.
 

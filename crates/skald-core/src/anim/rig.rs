@@ -29,8 +29,10 @@ pub(super) struct Sheet {
     pub bones: Vec<usize>,
     pub closed: bool,
     pub net: Arc<Net>,
-    /// Anteil der Dicke jedes Körperteils, der unter diesem Stoff Platz hat
-    pub slim: [f32; 10],
+    /// Luft zwischen jedem Körperteil und diesem Stoff in Ruhe, negativ, wo er enger anliegt als der Teil dick ist
+    pub snug: [f32; 10],
+    /// Wie sehr jeder Punkt in Ruhe auf dem linken oder rechten Oberarm liegt. Leer, wo keiner es tut
+    pub on_arm: Vec<[f32; 2]>,
 }
 #[derive(Clone, Debug)]
 pub struct Rig {
@@ -119,7 +121,7 @@ impl Bones {
             let parent = self.parent[i].max(0) as usize;
             let net = Arc::new(Net::new(vec![Vec3::ZERO; 2], 1, 2, false));
             let (name, closed) = (base.to_string(), base.starts_with("skirt"));
-            sheets.push(Sheet { name, parent, cols, rows, bones, closed, net, slim: [1.0; 10] });
+            sheets.push(Sheet { name, parent, cols, rows, bones, closed, net, snug: [1.0; 10], on_arm: vec![] });
         }
         Ok(sheets)
     }
