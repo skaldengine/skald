@@ -1,16 +1,12 @@
-//! Rückspiegel: eine Kamera mehr, deren Bild seitenverkehrt über den anderen liegt. Ohne ihn kostet das hier nichts, mit
-//! ihm so viel wie ein weiterer kleiner Teil eines geteilten Bildschirms.
 use super::{MOST, Panes, World};
 
 impl Panes {
-    /// Bilder ohne den Spiegel
     pub fn shown(&self) -> usize {
         self.count() - usize::from(self.mirror.is_some())
     }
     pub fn is_mirror(&self, k: usize) -> bool {
         self.mirror.is_some() && k + 1 == self.count()
     }
-    /// Lage aller Bilder, wie `render_split` sie will: Der Spiegel hat eine negative Breite
     pub fn rects(&self) -> Vec<[f32; 4]> {
         let mut all = self.layout.rects(self.shown());
         all.extend(self.mirror.map(|[x, y, w, h]| [x, y, -w, h]));
@@ -18,7 +14,6 @@ impl Panes {
     }
 }
 impl World {
-    /// Spiegel aufhängen, verschieben oder abnehmen. Zurück kommt die Nummer seines Bildes, None: kein Platz mehr
     pub fn hang_mirror(&mut self, at: Option<[f32; 4]>) -> Option<usize> {
         match (at, self.panes.mirror) {
             (None, Some(_)) => {

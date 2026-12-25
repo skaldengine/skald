@@ -1,4 +1,3 @@
-//! `e:shade{ melt = 0.4 }` und `world:shade("ice", { melt = 0.4 })`: Werte für Shader des Spiels, siehe docs/en/shaders.md.
 use super::{
     R,
     access::{attempt, with},
@@ -29,9 +28,7 @@ pub(super) fn world<M: UserDataMethods<WorldU>>(m: &mut M) {
         now.map_or(Ok(Value::Nil), |s| lua.to_value(&s))
     });
 }
-/// `world:compute("ripples", { at = v3(1, 0, 2) })`: Werte für einen Schritt mit eigenem Speicher
 fn compute<M: UserDataMethods<WorldU>>(m: &mut M) {
-    // `world:cell("life", 10, 20)`: vier Zahlen, oder viermal nil, solange die Karte noch nicht geantwortet hat
     m.add_method("cell", |lua, _, (name, x, y, z): (String, f64, Option<f64>, Option<f64>)| {
         let at = [x, y.unwrap_or(0.0), z.unwrap_or(0.0)];
         let v = attempt(lua, |w| w.cell(&name, at).map_err(|e| err(e.context("world:cell"))))?;
@@ -46,7 +43,6 @@ fn compute<M: UserDataMethods<WorldU>>(m: &mut M) {
         lua.to_value(&now)
     });
 }
-/// `world:screen("hurt", 0.8, 0.2)`: in 0.2 Sekunden auf diese Stärke. `world:screen("hurt", { color = … })`: Werte
 fn screen<M: UserDataMethods<WorldU>>(m: &mut M) {
     let at = |e: anyhow::Error| err(e.context("world:screen"));
     m.add_method("screen", move |lua, _, (name, v, secs): (String, Option<Value>, Option<f32>)| {
@@ -64,7 +60,6 @@ fn screen<M: UserDataMethods<WorldU>>(m: &mut M) {
         attempt(lua, |w| w.screen_strength(&name).map_err(at))
     });
 }
-/// `None`: Es war nur eine Frage
 pub(super) fn values(lua: &Lua, who: &str, v: Option<Value>) -> R<Option<Shade>> {
     let v = match v {
         None | Some(Value::Nil) => return Ok(None),

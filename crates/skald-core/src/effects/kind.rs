@@ -1,8 +1,6 @@
-//! Aus der Beschreibung einer Quelle wird, was die Karte liest: Verläufe an festen Stellen, Kräfte, ein Muster-Stoß.
 use super::desc::{EmitterDesc, Hit, InFlow, InWater, LookName, When};
 use skald_render::{self as r, EffectBatch, EffectKind, STEPS, Shade};
 
-/// Zwischen den Stützstellen einer Kurve, davor und dahinter gilt die nächste
 fn along<const N: usize>(keys: &[[f32; N]], q: f32) -> [f32; N] {
     let Some(b) = keys.iter().position(|k| k[0] >= q) else { return keys[keys.len() - 1] };
     if b == 0 {
@@ -14,7 +12,6 @@ fn along<const N: usize>(keys: &[[f32; N]], q: f32) -> [f32; N] {
 }
 pub(super) fn half(v: f32) -> u32 {
     let f = v.clamp(-60000.0, 60000.0);
-    // Auf halbe Genauigkeit runden, ohne Sonderfälle: Kleineres als 2^-14 wird null
     let b = f.to_bits();
     let (sign, exp, man) = (b >> 31 << 15, (b >> 23 & 255) as i32 - 112, b >> 13 & 1023);
     if exp <= 0 { sign } else { sign | (exp as u32) << 10 | man }
@@ -24,24 +21,20 @@ fn two(a: f32, b: f32) -> u32 {
 }
 
 impl EmitterDesc {
-    /// Leuchtet es selbst, oder braucht es Licht?
     pub fn is_lit(&self) -> f32 {
         use LookName::*;
         let own = !matches!(self.look, Smoke | Chunk | Drop | Leaf | Mote | Shard | Paper | Bubble | Coin | Stain);
         self.lit.unwrap_or(if own { 0.0 } else { 1.0 })
     }
-    /// Was sie tut, solange der Rauch ihres Effekts gerechnet wird
     pub fn beside_flow(&self) -> InFlow {
         let puffs = self.model.is_empty() && matches!(self.look, LookName::Smoke | LookName::Flame);
         self.in_flow.unwrap_or(if puffs { InFlow::Hide } else { InFlow::Keep })
     }
-    /// Mit anderen Werten für seinen Shader
     pub fn shaded(&self, more: &Shade) -> Self {
         let mut e = self.clone();
         e.values.extend(more.clone());
         e
     }
-    /// Richten sich seine Teilchen nach ihrer Quelle, solange sie leben?
     pub fn is_tied(&self) -> bool {
         self.follow != 0.0 || self.pull != 0.0 || self.orbit != 0.0
     }
@@ -50,7 +43,6 @@ impl EmitterDesc {
         let down = if self.fade[1] > 0.0 { ((1.0 - q) / self.fade[1]).min(1.0) } else { 1.0 };
         up * down.powf(1.4)
     }
-    /// `child`: Platz der Vorlage und Anzahl
     pub fn kind(&self, child: Option<(u32, u32)>) -> EffectKind {
         let at = |i: usize| i as f32 / (STEPS - 1) as f32;
         let color = std::array::from_fn(|i| {
@@ -135,12 +127,10 @@ impl EmitterDesc {
             pull_range: self.pull_range,
             trail: self.trail,
             trail_width: self.trail_width,
-            // Trägt `fx/looks.rs` ein
             own: 0,
             sweep: self.sweep.to_radians(),
         }
     }
-    /// Stoß am Nullpunkt mit dem, was in der Datei steht. Die Farbe steckt schon in der Art
     pub fn batch(&self, kind: u32) -> EffectBatch {
         EffectBatch {
             pos: [0.0; 3],

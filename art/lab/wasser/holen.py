@@ -1,6 +1,3 @@
-"""Texturen und Scans der Wasserszenen: Poly Haven (CC0) aus dem Lager, auf 2048 Punkte verkleinert.
-python art/lab/wasser/holen.py      vorher: python art/lab/lager.py"""
-
 import os
 import sys
 

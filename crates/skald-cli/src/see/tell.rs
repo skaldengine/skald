@@ -1,4 +1,3 @@
-//! Den Inhalt eines Bildes in Worte fassen: was zu sehen ist, das Größte zuerst, wo es liegt, wie es beleuchtet ist.
 use super::{
     hidden::hidden,
     name::{label, look, named},
@@ -9,7 +8,6 @@ use serde_json::{Map, Value, json};
 use skald_core::world::{Entity, World};
 use std::collections::BTreeMap;
 
-/// Kleiner als dieser Anteil des Bildes zählt ein Ding nur noch in der Summe
 const SMALL: f32 = 0.0005;
 
 pub fn r1(v: f32) -> f64 {
@@ -19,7 +17,6 @@ pub fn percent(v: f32) -> f64 {
     r1(v * 100.0)
 }
 
-/// Dinge im Bild als Zeilen, wichtigste zuerst. Namenlose mit demselben Modell stehen zusammen.
 pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
     let mut groups: BTreeMap<&str, Vec<(&Entity, &Thing)>> = BTreeMap::new();
     let mut rows: Vec<(f32, Value)> = vec![];
@@ -42,7 +39,6 @@ pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
         });
         rows.push((share, row));
     }
-    // Figuren und Benanntes sind wichtiger, als ihre Größe im Bild sagt
     rows.sort_by(|a, b| b.0.total_cmp(&a.0));
     rows.into_iter().filter(|r| r.0 > SMALL).map(|r| r.1).collect()
 }
@@ -79,7 +75,6 @@ fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value
     };
     (share * weight, j)
 }
-/// Eine Zeile als kurzer Satz: `hero: 3.1 % center, 7.2 m, bright 34, contrast 21, sun partly, 30 % hidden by rock`
 pub fn short(row: &Value) -> Value {
     let Some(r) = row.as_object() else { return row.clone() };
     let word =
@@ -107,7 +102,6 @@ pub fn short(row: &Value) -> Value {
     say("strength", &|v| format!(", strength {v}"));
     out.trim().into()
 }
-/// Alle Listen der Antwort in kurze Zeilen fassen
 pub fn shorten(out: &mut Map<String, Value>) {
     for v in out.values_mut() {
         match v {
@@ -117,7 +111,6 @@ pub fn shorten(out: &mut Map<String, Value>) {
         }
     }
 }
-/// Ganze Zahlen ohne `.0`
 pub fn whole(v: &mut Value) {
     match v {
         Value::Object(o) => o.values_mut().for_each(whole),
@@ -130,7 +123,6 @@ pub fn whole(v: &mut Value) {
         _ => {}
     }
 }
-/// Sonnenlicht in einem Wort. Ohne Sonne bleibt das Feld leer.
 fn lit(sun: f32, w: &World) -> Value {
     match sun {
         _ if w.is_flat() || w.scene.env.sun_strength <= 0.0 => Value::Null,
@@ -139,7 +131,6 @@ fn lit(sun: f32, w: &World) -> Value {
         _ => "shade".into(),
     }
 }
-/// Benanntes, das vor der Kamera liegt und doch nicht zu sehen ist
 pub fn covered(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
     let wanted = |e: &&Entity| (named(e) || e.char.is_some()) && e.visible && !e.model.is_empty();
     let unseen = |e: &&Entity| s.things.get(&e.id).is_none_or(|t| s.share(t.px) <= SMALL);
@@ -156,7 +147,6 @@ pub fn covered(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
     rows.into_iter().map(|r| r.1).collect()
 }
-/// Helligkeit des ganzen Bildes: Mittel und die Anteile, in denen nichts mehr zu erkennen ist
 pub fn tone(s: &Scan) -> Value {
     let (mut sum, mut dark, mut burnt, mut n) = (0.0f64, 0u32, 0u32, 0u32);
     for y in (0..s.seen.h).step_by(2) {

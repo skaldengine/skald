@@ -1,8 +1,6 @@
-// Was alle Schritte der Entwicklung teilen: Daten vom Programm.
 #pragma once
 #include "develop_data.slang"
 
-/// Figur, die sich vom Hintergrund abheben soll. Gegenstück: frame/develop/probe.rs
 struct Probe {
     float3 foot;
     float radius;
@@ -16,7 +14,7 @@ struct Push {
     float* expo;
     uint src, dst, aux, extra;
     float2 size, src_size;
-    float2 texel; // Schrittweite in uv
+    float2 texel;
     float amount;
     uint mode;
     uint dst2, depth;

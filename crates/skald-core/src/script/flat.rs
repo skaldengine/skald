@@ -1,4 +1,3 @@
-//! 2D: `canvas` mit Kamera, Licht und Ebenen, dazu `v2(x, y)`.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -25,16 +24,13 @@ pub(super) fn plane(w: &mut World) -> R<&mut Plane> {
         None => bad("canvas only exists in 2D scenes, those with a [canvas] table"),
     }
 }
-/// Nur ändern, was in der Tabelle steht
 pub(super) fn change<T: Serialize + DeserializeOwned>(lua: &Lua, old: &T, v: Value, what: &str) -> R<T> {
     let mut j = serde_json::to_value(old).map_err(mlua::Error::external)?;
     merge(&mut j, lua.from_value(v)?);
     serde_json::from_value(j).map_err(|e| mlua::Error::runtime(format!("{what}: {e}")))
 }
 
-/// Leinwand, gesehen durch die Kamera eines Bildes, ab 0. Alles außer der Kamera gilt für alle Bilder
 pub(super) struct CanvasU(usize);
-/// Kamera lesen
 fn eye<T>(w: &mut World, k: usize, f: impl FnOnce(&Eye2) -> T) -> R<T> {
     plane(w)?;
     view_number(w, Some(k + 1))?;
@@ -43,7 +39,6 @@ fn eye<T>(w: &mut World, k: usize, f: impl FnOnce(&Eye2) -> T) -> R<T> {
         None => bad(format!("canvas: there is no camera {}, see cam:split", k + 1)),
     }
 }
-/// Kamera ändern
 fn turn(lua: &Lua, k: usize, f: impl FnOnce(&mut Eye2)) -> R<()> {
     attempt(lua, |w| {
         let mut e = eye(w, k, Eye2::clone)?;
@@ -52,7 +47,6 @@ fn turn(lua: &Lua, k: usize, f: impl FnOnce(&mut Eye2)) -> R<()> {
         Ok(())
     })
 }
-/// Wem eine Kamera folgen soll: Dinge oder der Name von einem
 fn whom(v: &Value) -> R<(Vec<u32>, String)> {
     Ok(match v {
         Value::Nil => (vec![], String::new()),
@@ -67,7 +61,6 @@ fn whom(v: &Value) -> R<(Vec<u32>, String)> {
 }
 impl UserData for CanvasU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        // Ist die Szene flach? Alles andere hier ist sonst ein Fehler
         f.add_field_method_get("active", |lua, _| with(lua, |w| w.is_flat()));
         f.add_field_method_get("at", |lua, c| attempt(lua, |w| eye(w, c.0, |e| V3(e.at.extend(0.0)))));
         f.add_field_method_set("at", |lua, c, v: V3| turn(lua, c.0, |e| e.at = v.0.truncate()));
@@ -79,12 +72,10 @@ impl UserData for CanvasU {
             turn(lua, c.0, |e| e.zoom = v.clamp(0.05, 20.0))
         });
         f.add_field_method_get("gravity", |lua, _| attempt(lua, |w| Ok(plane(w)?.desc.canvas.gravity)));
-        // Wem die Kamera folgt: Ding, mehrere, Name oder nil
         f.add_field_method_set("follow", |lua, c, v: Value| {
             let (mut who, name) = whom(&v)?;
             attempt(lua, |w| {
                 if c.0 > 0 && !name.is_empty() {
-                    // Der Name in [canvas.follow] gehört dem ersten Bild
                     let Some(id) = w.find(&name) else {
                         return bad(format!("canvas.follow: there is nothing called '{name}'"));
                     };
@@ -116,7 +107,6 @@ impl UserData for CanvasU {
         });
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
-        // Alles aus [canvas] der Szene: canvas:set{ ambient = {…}, haze = {…} }
         m.add_method("set", |lua, _, v: Value| {
             let old = attempt(lua, |w| Ok(plane(w)?.desc.canvas.clone()))?;
             let new = change(lua, &old, v, "canvas:set")?;
@@ -139,9 +129,7 @@ impl UserData for CanvasU {
                 Ok(())
             })
         });
-        // Beim nächsten Bild ohne Fahrt beim Verfolgten sein
         m.add_method("jump", |lua, c, ()| turn(lua, c.0, |e| e.follow.jump()));
-        // Leinwand mit der Kamera des Bildes n, ab 1, siehe cam:split
         m.add_method("camera", |lua, _, n: usize| {
             attempt(lua, |w| {
                 plane(w)?;
@@ -149,7 +137,6 @@ impl UserData for CanvasU {
             })
         });
         super::flat_map::methods(m);
-        // Luft ändern: Nummer wie in der Szene ab 1
         m.add_method("air", |lua, _, (n, v): (usize, Value)| {
             let old = attempt(lua, |w| match plane(w)?.desc.airs.get(n.wrapping_sub(1)) {
                 Some(a) => Ok(a.clone()),
@@ -162,7 +149,6 @@ impl UserData for CanvasU {
                 Ok(())
             })
         });
-        // Wellen schlagen: Stelle, Breite, Tempo nach oben
         m.add_method("splash", |lua, _, (at, wide, vel): (V3, f32, f32)| {
             attempt(lua, |w| {
                 for p in &mut plane(w)?.pools {
@@ -173,7 +159,6 @@ impl UserData for CanvasU {
                 Ok(())
             })
         });
-        // Druckwelle im Bild: canvas:shock(pos, { strength = 1, size = 5, secs = 0.5 })
         m.add_method("shock", |lua, _, (at, v): (V3, Option<Value>)| {
             let s = v.map_or(Ok(Shock::default()), |v| change(lua, &Shock::default(), v, "canvas:shock"))?;
             attempt(lua, |w| {
@@ -181,7 +166,6 @@ impl UserData for CanvasU {
                 Ok(())
             })
         });
-        // Sichtbarer Ausschnitt: links, unten, rechts, oben
         m.add_method("view", |lua, t, ()| {
             attempt(lua, |w| {
                 let eye = eye(w, t.0, Eye2::clone)?;

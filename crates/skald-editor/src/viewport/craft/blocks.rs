@@ -1,4 +1,3 @@
-//! Körper aufziehen: Grundfläche ziehen, loslassen, Höhe mit der Maus, klicken. So steht ein Raum in einer Minute.
 use super::{Mouse, forms, measure::length, under};
 use crate::{
     editor::Cx,
@@ -15,7 +14,6 @@ use skald_edit::{ThingId, ThingKind, json};
 #[serde(default)]
 pub struct Set {
     pub form: String,
-    /// Höhe des letzten Körpers, die nächste beginnt damit
     pub height: f32,
     pub solid: bool,
 }
@@ -26,9 +24,7 @@ impl Default for Set {
 }
 #[derive(Default)]
 pub struct Draft {
-    /// Zwei Ecken der Grundfläche
     base: Option<[Vec3; 2]>,
-    /// Die Grundfläche steht, jetzt kommt die Höhe
     up: Option<f32>,
 }
 impl Draft {
@@ -66,12 +62,10 @@ impl Draft {
                 }
                 self.base = Some([a, b]);
                 if !m.down {
-                    // Nur geklickt: ein Meter im Quadrat
                     let small = (b - a).abs().x.max((b - a).abs().z) < 0.05;
                     if small {
                         self.base = Some([a - Vec3::new(0.5, 0.0, 0.5), a + Vec3::new(0.5, 0.0, 0.5)]);
                     } else if (b - a).abs().x.min((b - a).abs().z) < 0.05 {
-                        // Eine Linie wird zur Wand
                         let thin = if (b - a).x.abs() < 0.05 { Vec3::X } else { Vec3::Z } * 0.1;
                         self.base = Some([a - thin, b + thin]);
                     }
@@ -124,7 +118,6 @@ impl Draft {
 fn make(cx: &mut Cx, f: &forms::Form, set: &Set, at: Vec3, turn: f32, scale: Vec3) -> Result<ThingId> {
     let game = cx.ed.docs.p.game().to_path_buf();
     forms::supply(&game, f)?;
-    // Erst das Material, sonst fehlt es dem Modell einen Augenblick lang
     let p = &mut cx.ed.docs.p;
     p.open_or_create("materials.toml")?;
     let (file, after) = cx.ed.docs.target(cx.ed.select.primary());
@@ -148,7 +141,6 @@ fn make(cx: &mut Cx, f: &forms::Form, set: &Set, at: Vec3, turn: f32, scale: Vec
         p.add(&file, ThingKind::Entity, v, after)
     })
 }
-/// Aus Grundfläche und Höhe: Ort, Drehung um y in Grad, Größe. Was ansteigt, tut das in Zugrichtung
 fn place([a, b]: [Vec3; 2], h: f32, rises: bool) -> (Vec3, f32, Vec3) {
     let at = Vec3::new((a.x + b.x) * 0.5, a.y + h.min(0.0), (a.z + b.z) * 0.5);
     let d = b - a;
@@ -156,7 +148,6 @@ fn place([a, b]: [Vec3; 2], h: f32, rises: bool) -> (Vec3, f32, Vec3) {
     if !rises {
         return (at, 0.0, size);
     }
-    // Ohne Drehung geht es nach −z hinauf
     if d.x.abs() > d.z.abs() {
         (at, if d.x > 0.0 { -90.0 } else { 90.0 }, Vec3::new(size.z, size.y, size.x))
     } else {
@@ -166,12 +157,10 @@ fn place([a, b]: [Vec3; 2], h: f32, rises: bool) -> (Vec3, f32, Vec3) {
 fn tidy(v: f32) -> f32 {
     (v * 1000.0).round() / 1000.0
 }
-/// Strahl und waagrechte Ebene
 fn flat((o, d): (Vec3, Vec3), y: f32) -> Option<Vec3> {
     let k = (y - o.y) / d.y;
     (k.is_finite() && k > 0.0 && k < 2000.0).then(|| o + d * k)
 }
-/// Höhe über `b`, an der der Strahl der Senkrechten durch `b` am nächsten kommt
 fn rise((o, d): (Vec3, Vec3), b: Vec3) -> f32 {
     let w = o - b;
     let (k, dw, yw) = (d.y, d.dot(w), w.y);

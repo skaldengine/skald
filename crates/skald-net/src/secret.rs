@@ -1,5 +1,3 @@
-//! Schlüssel und alles, was mit ihnen gerechnet wird. Die Verfahren kommen aus geprüften Bibliotheken: Noise aus
-//! `snow`, BLAKE2s aus RustCrypto. Hier steht nur, wofür wir sie benutzen.
 use argon2::{Algorithm, Argon2, Params, Version};
 use blake2::{
     Blake2sMac,
@@ -7,18 +5,14 @@ use blake2::{
 };
 
 pub type Key = [u8; 32];
-/// Server zeigt seinen Schlüssel, das Passwort steckt mit drin
 pub const PATTERN: &str = "Noise_NXpsk2_25519_ChaChaPoly_BLAKE2s";
-/// Kennzeichen am Ende jedes verschlüsselten Pakets
 pub const TAG: usize = 16;
 
 pub fn random<const N: usize>() -> [u8; N] {
     let mut b = [0; N];
-    // Ohne Zufall des Betriebssystems gibt es keine sichere Verbindung, dann lieber gar keine
     getrandom::fill(&mut b).expect("the operating system has no random numbers");
     b
 }
-/// Prüfwert, den nur berechnen kann, wer `key` kennt. `what` trennt die Anwendungen
 pub fn seal(key: &Key, what: &[u8], parts: &[&[u8]]) -> [u8; 16] {
     let mut m = <Blake2sMac<U16> as KeyInit>::new_from_slice(key).expect("32 bytes are a valid key");
     for p in [what].iter().chain(parts) {
@@ -27,7 +21,6 @@ pub fn seal(key: &Key, what: &[u8], parts: &[&[u8]]) -> [u8; 16] {
     }
     m.finalize().into_bytes().into()
 }
-/// Aus zweien einen, den nur berechnen kann, wer beide kennt
 pub fn mix(a: &Key, b: &Key) -> Key {
     let mut k = [0; 32];
     k[..16].copy_from_slice(&seal(a, b"mix left", &[b]));
@@ -37,15 +30,12 @@ pub fn mix(a: &Key, b: &Key) -> Key {
 pub fn handed(secret: &[u8; 16], heir: &Key) -> [u8; 16] {
     seal(heir, b"handed on", &[secret])
 }
-/// In immer gleicher Zeit vergleichen
 pub fn same(a: &[u8; 16], b: &[u8; 16]) -> bool {
     a.iter().zip(b).fold(0, |s, (a, b)| s | (a ^ b)) == 0
 }
-/// Aus einem Text einen Schlüssel machen. Ein kurzes Passwort bleibt dabei ein kurzes Passwort
 pub fn from_text(what: &str, text: &str) -> Key {
     let zero = [0; 32];
     let (mut a, mut b) = (seal(&zero, b"left", &[what.as_bytes(), text.as_bytes()]), [0; 16]);
-    // Viele Runden, damit Durchprobieren teuer wird
     for _ in 0..20_000 {
         b = seal(&zero, &a, &[&b, text.as_bytes()]);
         a = seal(&zero, &b, &[&a, what.as_bytes()]);
@@ -65,7 +55,6 @@ pub fn from_password(text: &str, server: &Key) -> Key {
         .expect("there is not enough memory for the password");
     k
 }
-/// Schlüsselpaar eines Servers
 #[derive(Clone)]
 pub struct Pair {
     pub private: Key,
@@ -88,7 +77,6 @@ impl Default for Pair {
 fn builder(_: &[u8]) -> snow::Builder<'static> {
     snow::Builder::new(PATTERN.parse().expect("the pattern is written correctly"))
 }
-/// Beide Seiten müssen dasselbe `about` kennen, sonst kommt keine Verbindung zustande
 pub fn begin(about: &[u8], psk: &Key, own: Option<&Pair>) -> Result<snow::HandshakeState, snow::Error> {
     let b = builder(about).prologue(about)?.psk(2, psk)?;
     match own {
@@ -97,7 +85,6 @@ pub fn begin(about: &[u8], psk: &Key, own: Option<&Pair>) -> Result<snow::Handsh
     }
 }
 pub(crate) const LETTERS: &[u8; 32] = b"abcdefghijkmnpqrstuvwxyz23456789";
-/// Schlüssel als Text zum Weitergeben, ohne Zeichen, die man verwechselt
 pub fn spell(k: &[u8]) -> String {
     let (mut out, mut acc, mut n) = (String::new(), 0u32, 0);
     for b in k {

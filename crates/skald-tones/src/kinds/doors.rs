@@ -1,10 +1,8 @@
-//! Türen, Truhen, Schlösser, Hebel, dazu Fässer und Kisten, die man schiebt.
 use crate::{
     buf::{Buf, bump, hit, hold},
     kit::{Kit, times},
 };
 
-/// Knarren: Die Angel ruckt, jeder Ruck regt das Holz an. `hz` Rucke je Sekunde am Anfang und am Ende
 fn creak(k: &mut Kit, secs: f32, hz: [f32; 2], body: f32) -> Buf {
     let mut o = k.still(secs);
     let mut t = 0.0;
@@ -17,7 +15,6 @@ fn creak(k: &mut Kit, secs: f32, hz: [f32; 2], body: f32) -> Buf {
     }
     k.ring(o, body, 0.014, 0.4, &[1.0, 1.58, 2.24, 3.1, 4.3, 5.9])
 }
-/// Falle des Schlosses: zwei Klicke
 fn latch(k: &mut Kit, o: &mut Buf, at: f32, gain: f32) {
     for (d, hz, g) in [(0.0, 2300.0, 0.7), (0.045, 1500.0, 1.0)] {
         o.lay(at + d, g * gain, k.slap(hz, 0.9, 0.005));
@@ -41,7 +38,6 @@ pub fn close(k: &mut Kit) -> Buf {
     latch(k, &mut o, 0.37, 0.5);
     o
 }
-/// Stahltür: Riegel, dann fällt sie ins Schloss
 pub fn metal(k: &mut Kit) -> Buf {
     let mut o = k.still(1.8);
     o.lay(0.0, 0.35, k.noise(0.3).band(1500.0, 1.0).env(|t| bump(t, 0.14, 0.09)));
@@ -51,7 +47,6 @@ pub fn metal(k: &mut Kit) -> Buf {
     latch(k, &mut o, 0.46, 0.6);
     o
 }
-/// Schiebetür mit Motor
 pub fn slide(k: &mut Kit) -> Buf {
     let mut o = k.still(1.0);
     let hz = k.near(150.0, 0.08);
@@ -62,7 +57,6 @@ pub fn slide(k: &mut Kit) -> Buf {
     o.lay(0.78, 0.5, k.slap(2200.0, 0.8, 0.008));
     o
 }
-/// Steinernes Tor, das über den Boden schleift
 pub fn gate(k: &mut Kit) -> Buf {
     let mut o = k.still(3.4);
     let jerk = k.drift(2.9, 16.0);
@@ -84,7 +78,6 @@ pub fn chest(k: &mut Kit) -> Buf {
     o.lay(0.8, 0.4, k.thump(120.0, 0.03));
     o
 }
-/// Schlüssel dreht sich, der Riegel springt
 pub fn lock(k: &mut Kit) -> Buf {
     let mut o = k.still(0.75);
     for i in 0..5 {
@@ -104,7 +97,6 @@ pub fn lever(k: &mut Kit) -> Buf {
     o.lay(0.33, 0.5, k.slap(1800.0, 0.8, 0.007));
     o
 }
-/// Etwas Schweres wird geschoben: endlos
 pub fn drag(k: &mut Kit) -> Buf {
     let secs = k.all();
     let jerk = k.drift(secs, 11.0);

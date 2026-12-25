@@ -1,6 +1,3 @@
-//! Kurz vor einem Stoß wird ein geführtes Auto frei: Dann rechnet es die Physik wie jedes andere, mit seinem Tempo und
-//! getretener Bremse. Ist nichts geschehen, fährt es gleich weiter. Sonst steht es erst eine Weile da, und wenn es noch
-//! fahren kann, gleitet es zurück auf seine Spur. Ein Wrack bleibt liegen, bis alle weit weg sind.
 use super::{How, Seen, Streets, watch::far};
 use crate::world::World;
 use glam::{Quat, Vec3};
@@ -9,16 +6,11 @@ use skald_drive::{
     street::{Kind, Thing},
 };
 
-/// So nah muss etwas kommen, m, und so viele Sekunden vorher zählt es schon
 const CLOSE: (f32, f32) = (0.15, 0.06);
-/// So lange erholt sich der Fahrer von einem Stoß, s
 const SHOCK: f32 = 4.0;
-/// So schwer beschädigt fährt keins mehr
 const WRECK: f32 = 0.35;
-/// Weiter weg räumt jemand ein Wrack fort, m
 const TIDY: f32 = 250.0;
 
-/// Trifft ein Auto dort im nächsten Augenblick dieses Ding?
 fn touches(pos: Vec3, dir: Vec3, vel: Vec3, k: Kind, t: &Thing) -> bool {
     let d = t.pos - pos;
     if d.y.abs() > 2.5 || d.length_squared() > (k.long + t.long + 8.0).powi(2) {
@@ -29,7 +21,6 @@ fn touches(pos: Vec3, dir: Vec3, vel: Vec3, k: Kind, t: &Thing) -> bool {
     let rush = t.vel - vel;
     let gap = |axis: Vec3, own: f32, other: f32| {
         let at = d.dot(axis);
-        // Nur was näher kommt, zählt schon vorher
         let closing = (-rush.dot(axis) * at.signum()).max(0.0);
         at.abs() - own - other - CLOSE.0 - closing * CLOSE.1
     };
@@ -64,7 +55,6 @@ impl Streets {
             }
             let s = &mut self.seen[i];
             if s.how != How::Near {
-                // Es wartet auf einen Platz
                 s.still += w.dt;
                 if s.still > 1.0 {
                     self.elsewhere(i, eyes);
@@ -76,7 +66,6 @@ impl Streets {
                 continue;
             };
             let speed = v.car.s.vel.length();
-            // Im Stand gebremst legte die Automatik den Rückwärtsgang ein
             let (brake, hand) = if speed > 0.8 { (0.9, 0.0) } else { (0.0, 1.0) };
             v.car.pedals = Pedals { brake, hand, ..Default::default() };
             let (pos, rot) = (v.car.origin(), v.car.s.rot);
@@ -98,14 +87,12 @@ impl Streets {
                 continue;
             }
             let s = &mut self.seen[i];
-            // Später noch einmal
             s.still = 0.0;
             if !s.hit {
                 s.loose = 0.0;
             }
         }
     }
-    /// Zurück auf die Spur, wenn dort niemand im Weg ist
     fn back(&mut self, w: &mut World, i: usize, at: (Vec3, Quat), speed: f32, things: &[Thing]) -> bool {
         let dir = at.1 * Vec3::NEG_Z;
         let k = self.flow.kinds[self.flow.agents[i].kind as usize];
@@ -139,14 +126,10 @@ mod tests {
         let k = Kind { long: 2.2, half: 0.9, pull: 2.0 };
         let hits = |t: Thing| touches(Vec3::ZERO, Vec3::NEG_Z, Vec3::NEG_Z * 10.0, k, &t);
         let same = Vec3::NEG_Z * 10.0;
-        // Zwei Meter dahinter und ebenso schnell, und in der Spur daneben mit dem dreifachen Tempo
         assert!(!hits(thing(0.0, 6.4, same)));
         assert!(!hits(thing(3.2, 1.0, same * 3.0)));
-        // Von hinten mit 20 m/s mehr
         assert!(hits(thing(0.3, 5.4, same * 3.0)));
-        // Dasselbe, aber es fährt weg
         assert!(!hits(thing(0.3, -5.4, same * 3.0)));
-        // Schon daneben, und es zieht herüber
         assert!(hits(thing(2.2, 0.0, same + Vec3::NEG_X * 6.0)));
     }
 }

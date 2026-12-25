@@ -1,5 +1,3 @@
-"""Lichterkette, Hackklotz und Schafe"""
-
 import numpy as np
 import skraw
 from dorf import N9, X, ab, maser, tl, varia
@@ -8,7 +6,6 @@ from werkstoff import hsh, schnee, tube
 
 
 def lichter(s, L=11.0, n=9):
-    """Lichterkette entlang x, Enden bei (±L/2, 0, 0), hängt durch"""
     r = np.random.RandomState(s)
     sag = 0.75
     Y = lambda x: -sag * (1 - (2 * x / L) ** 2)
@@ -50,7 +47,6 @@ def lichter(s, L=11.0, n=9):
 
 
 def stumpf():
-    """Hackklotz mit Axt, drumherum Scheite"""
     f = lambda p: (
         smax(
             np.hypot(p[:, 0], p[:, 2])

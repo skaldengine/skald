@@ -1,28 +1,22 @@
-//! Die Zeilen der behaarten Flächen: wie viele Haare jede bekommt, und dieselben noch einmal für die Sonne.
 use super::{
     gpu::HairGpu,
     plan::{self, Share},
     shade::TILES,
 };
 
-/// Rechenschritte der Bewegung: Bei wenigen Bildern in der Sekunde mehr davon
 pub fn steps(dt: f32) -> u32 {
     if dt > 0.0 { ((dt * 90.0).ceil() as u32).clamp(1, 3) } else { 0 }
 }
-/// Wie viele Haare eine Fläche in diesem Bild bekommt
 pub fn give(r: &mut HairGpu, s: &Share) {
-    // Solange ein Fell noch wächst, sind die da sind breiter
     let there = r.count.min(s.count);
     r.wider = s.wider * (s.count as f32 / there.max(1) as f32).clamp(1.0, 4.0);
     (r.count, r.segs) = (there, s.segs);
     r.room = Share { count: there, ..*s }.room();
 }
-/// Die nächsten Flächen noch einmal von der Sonne aus: weniger Haare, die zusammen genauso viel Licht schlucken
 pub fn shadows(rows: &mut Vec<HairGpu>, shares: &[(Share, f32)], most: u32) {
     let near = rows.iter().zip(shares).filter(|(r, s)| r.count > 0 && s.0.count > 0).map(|(r, _)| *r);
     let mut suns: Vec<_> = near.take(if most > 0 { TILES } else { 0 }).collect();
     for (k, r) in suns.iter_mut().enumerate() {
-        // Haare, die im Bild gerade ausgeblendet werden, werfen auch keinen Schatten mehr
         r.count = r.count.min(most);
         r.room = r.count;
         r.wider = (r.grown as f32 / r.count as f32).min(r.grown as f32 / most as f32 * 2.0).max(1.0);

@@ -1,12 +1,9 @@
-"""Turns Markdown into HTML with anchors, tables and coloured code. Only for scripts/site.py"""
-
 import html
 import re
 import struct
 
 esc = html.escape
 
-# ---- Syntax highlighting: one regular expression per language, first match wins
 STR = r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\''
 NUM = r"(?<![\w.])-?\d+(?:\.\d+)?(?:e-?\d+)?(?![\w.])"
 LANG = {
@@ -63,14 +60,12 @@ def jpeg_size(p):
     raise ValueError(p)
 
 
-# ---- Markdown: headings, paragraphs, lists, tables, fenced code, inline code, bold, links, pictures
 def plain(s):
     s = re.sub(r"!?\[((?:`[^`]*`|[^\]])*)\]\([^)]*\)", r"\1", s)
     return re.sub(r"\*\*|(?<!\w)\*|\*(?!\w)|`", "", s).replace("\\|", "|")
 
 
 def slug(s):
-    """The same anchors as on GitHub."""
     return re.sub(r"[^\w\- ]", "", plain(s).lower()).replace(" ", "-")
 
 
@@ -99,7 +94,6 @@ def cells(row):
 
 
 def markdown(text, link=lambda u: u):
-    """HTML and the headings as (level, anchor, text, plain text of the section)."""
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     L, out, heads, used, i = text.split("\n"), [], [], {}, 0
 

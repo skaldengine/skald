@@ -1,4 +1,3 @@
-//! Einen gezogenen Punkt in den Text schreiben, so wie er dort steht.
 use super::{Dot, Means, beside};
 use crate::{
     pose,
@@ -8,16 +7,12 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_edit::{Project, Value, json};
 
-/// Wie gezogen wurde
 #[derive(Clone, Copy, Debug)]
 pub struct How {
-    /// Ein neuer Punkt dahinter
     pub new: bool,
-    /// Ein Punkt auf dem Boden wurde angehoben und bekommt eine eigene Höhe
     pub lift: bool,
 }
 
-/// `ground`: Höhe des Bodens in der Welt
 pub fn write(p: &mut Project, d: &Dot, to: Vec3, how: How, ground: &dyn Fn(f32, f32) -> f32) -> Result<()> {
     match &d.means {
         Means::Point => point(p, d, to, how.new),
@@ -36,7 +31,6 @@ pub fn write(p: &mut Project, d: &Dot, to: Vec3, how: How, ground: &dyn Fn(f32, 
             let Some(at) = road.place(to) else { return Ok(()) };
             let mut s = beside::turned(road, at.s);
             let from = p.get(d.item, "from").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-            // Über Start und Ziel hinweg zählt es weiter
             if d.path == "to" && s < from && road.desc.closed {
                 s += road.len;
             }
@@ -44,7 +38,6 @@ pub fn write(p: &mut Project, d: &Dot, to: Vec3, how: How, ground: &dyn Fn(f32, 
         }
     }
 }
-/// Aus seiner Liste nehmen
 pub fn remove(p: &mut Project, d: &Dot) -> Result<()> {
     match &d.means {
         Means::Row(r, line) => {
@@ -57,7 +50,6 @@ pub fn remove(p: &mut Project, d: &Dot) -> Result<()> {
 fn text(p: &Project, d: &Dot, r: &Rows) -> String {
     p.get(d.item, r.key).and_then(|v| v.as_str().map(String::from)).unwrap_or_default()
 }
-/// Nicht mehr Stellen als nötig, `12.0` bleibt eine Zahl mit Komma
 fn number(v: f32) -> Value {
     json!(short(v).parse::<f64>().unwrap_or(v as f64))
 }

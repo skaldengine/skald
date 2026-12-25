@@ -1,16 +1,3 @@
-# Twenty fixed tasks to measure what `describe`, `inspect`, `place` and the perceptual comparison are worth.
-# python scripts/eyes/run.py runs them. Every task starts from a fresh copy of tests/lab with the scene `start`.
-#
-# kind    place, light or repair
-# prompt  what the agent reads
-# break   what is wrong at the start: [text in scenes/start.toml, replacement]
-# add     text appended to the scene
-# solve   one command that solves it, for `run.py verify`. The other tasks are solved by undoing `break` and `add`
-# check   Luau, true when solved. near(a, b, d) = distance of two things in the plane is below d
-# clean   findings of `skald inspect` that must be gone: "kind:thing"
-# bright  [thing, side, least, most] brightness of the thing in `skald describe`
-
-# ---------------- Place
 [[task]]
 id = "place_beside"
 kind = "place"
@@ -61,7 +48,6 @@ solve = ["place", "pedestal", "--near", "4.4;0;3.2", "--far", "1", "--name", "se
 check = "local s = world:find('secret') if not s then return false end local a = world:find('hero').pos + UP * 1.6 local b = s.pos + UP * 0.6 local hit = world:ray(a, b - a, dist(a, b) - 0.6) return hit ~= nil and vector.magnitude(flat(s.pos)) < 9"
 clean = ["floats:secret", "overlaps:secret"]
 
-# ---------------- Light
 [[task]]
 id = "light_gate"
 kind = "light"
@@ -105,7 +91,6 @@ break = [["sun_angle = 118", "sun_angle = 268"]]
 check = "return true"
 sunny = ["column_left", "lintel"]
 
-# ---------------- Repair
 [[task]]
 id = "repair_float"
 kind = "repair"

@@ -1,5 +1,3 @@
-"""Materialien: Schnee, Rinde, Fels, Nadeln, Zweige, Gras"""
-
 from lib import Sh
 
 
@@ -70,7 +68,6 @@ def snow_mat(ground=False):
 
 
 def bark_mat():
-    """object space: X along the log. attrs: fis (0 fissure..1 plate top), bare (no bark), char, endr (end face)"""
     s = Sh("Bark")
     o = s.obj()
     fis = s.attr("fis")
@@ -90,7 +87,6 @@ def bark_mat():
     gbig = s.noise(s.map(o, (0.05, 1, 1)), 90, 4, 0.6, 0.8)
     wood = s.mix(s.ramp(grain, 0.3, 0.7), (0.20, 0.115, 0.058), (0.46, 0.31, 0.18))
     wood = s.mix(s.ramp(gbig, 0.5, 0.75), wood, (0.16, 0.10, 0.06))
-    # end grain: rings, rays, cracks
     yz = s.n("SeparateXYZ", _0=o)
     x = s.N.new("ShaderNodeSeparateXYZ")
     s.L.new(o, x.inputs[0])
@@ -109,7 +105,6 @@ def bark_mat():
     ew = s.mix(s.ramp(s.noise(o, 70, 6, 0.7), 0.5, 0.75, 0, 0.6), ew, (0.10, 0.07, 0.05))
     col = s.mix(bare, bark, wood)
     col = s.mix(end, col, ew)
-    # charcoal: crackled alligator pattern with ember glow in the cracks
     cw = s.m("ADD", char, s.m("MULTIPLY", s.m("SUBTRACT", s.noise(o, 40, 5, 0.65), 0.5), 0.6))
     ck = s.ramp(cw, 0.35, 0.6)
     crack = s.voro(s.map(o, (0.6, 1, 1)), 85, "DISTANCE_TO_EDGE")

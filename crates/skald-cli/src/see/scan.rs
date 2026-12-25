@@ -1,4 +1,3 @@
-//! Ein Bild durchzählen: welches Ding wie viel davon einnimmt, wo es liegt, wie weit weg und wie hell es ist.
 use crate::{
     engine::{Engine, Eye, Img},
     see::{
@@ -16,29 +15,21 @@ use std::collections::BTreeMap;
 pub struct Scan {
     pub seen: Seen,
     pub img: Img,
-    /// Kennung des Dings je Bildpunkt von `seen`, 0 = Himmel
     pub owner: Vec<u32>,
     pub things: BTreeMap<u32, Thing>,
-    /// Blickrichtung der Bildmitte
     pub ahead: Vec3,
-    /// In 2D: wer wen verdeckt
     pub flat: Option<Owners>,
 }
-/// Ein Ding im Bild
 #[derive(Clone, Debug)]
 pub struct Thing {
     pub px: u32,
-    /// Links, oben, rechts, unten in Bildpunkten von `seen`
     pub rect: [u32; 4],
     mid: [f64; 2],
-    /// Nächste Stelle in Metern
     pub near: f32,
     lab: [f64; 3],
-    /// Anteil der Stellen in der Sonne
     pub sun: f32,
 }
 impl Thing {
-    /// Helligkeit im fertigen Bild, 0 = schwarz, 100 = weiß
     pub fn light(&self) -> f32 {
         (self.lab[0] / self.px as f64) as f32
     }
@@ -52,12 +43,10 @@ impl Thing {
 }
 
 impl Scan {
-    /// `frames`: so lange beruhigt sich das Bild
     pub fn new(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Self> {
         let img = bare(e, |e| e.settle(eye, frames, true))?;
         Self::of(e, img)
     }
-    /// Das zuletzt gezeichnete Bild
     pub fn of(e: &Engine, img: Img) -> Result<Self> {
         if let Some((cam, v)) = &e.flat {
             let (seen, o) = owners(v, cam);
@@ -102,28 +91,24 @@ impl Scan {
         all.values_mut().for_each(|t| t.sun /= t.px as f32);
         self.things = all;
     }
-    /// Farbe des fertigen Bildes an einer Stelle von `seen`, als CIELab
     pub fn lab(&self, x: u32, y: u32) -> [f32; 3] {
         let (i, s) = (&self.img, &self.seen);
         let (x, y) = ((x * i.w + i.w / 2) / s.w, (y * i.h + i.h / 2) / s.h);
         let p = &i.px[((y.min(i.h - 1) * i.w + x.min(i.w - 1)) * 4) as usize..][..3];
         color::lab([0, 1, 2].map(|k| color::linear(p[k] as f32 / 255.0)))
     }
-    /// So viele Meter hoch ist der Ausschnitt einer 2D-Szene
     pub fn high(&self) -> f32 {
         self.flat.as_ref().map_or(0.0, |f| f.high)
     }
     pub fn owner_at(&self, x: u32, y: u32) -> u32 {
         self.owner[(y * self.seen.w + x) as usize]
     }
-    /// Anteil des Bildes, 0 bis 1
     pub fn share(&self, px: u32) -> f32 {
         px as f32 / self.owner.len() as f32
     }
     pub fn sky(&self) -> f32 {
         self.share(self.owner.iter().filter(|o| **o == 0).count() as u32)
     }
-    /// Farbabstand eines Dings zu dem, was im Bild direkt daneben liegt. Unter 8 verschwimmt es mit dem Hintergrund
     pub fn contrast(&self, id: u32) -> Option<f32> {
         let t = self.things.get(&id)?;
         let [w, h] = [self.seen.w as i32, self.seen.h as i32];
@@ -146,7 +131,6 @@ impl Scan {
         (n > 0.0).then(|| color::hyab(t.lab(), around.map(|v| (v / n) as f32)))
     }
 }
-/// Ohne Anzeigen und ohne Blende: Es geht um die Szene
 pub fn bare<T>(e: &mut Engine, f: impl FnOnce(&mut Engine) -> T) -> T {
     let (ui, fade) = {
         let mut w = e.game.world.borrow_mut();
@@ -158,7 +142,6 @@ pub fn bare<T>(e: &mut Engine, f: impl FnOnce(&mut Engine) -> T) -> T {
     drop(w);
     out
 }
-/// Kennungen der Dinge in der Reihenfolge, in der sie der Renderer zuletzt bekam
 pub fn drawn(e: &Engine) -> Vec<u32> {
     let w: std::cell::Ref<World> = e.game.world.borrow();
     w.view(&e.r.res.mesh_ids, &e.slots.map).instances.iter().map(|i| i.id).collect()

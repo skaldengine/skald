@@ -1,11 +1,7 @@
--- Worauf die Maus zeigt, oder der Stick eines Gamepads.
---   pointer.show(true)
---   local at = pointer.ground(0)
 local M = { x = 960, y = 540, on = false, click = false, drag = nil, speed = 1100 }
 M.key = "attack"
 local start, done = nil, nil
 
--- Strahl durch einen Punkt des Bildschirms. ui:project kennt die Öffnung, die gerade wirklich gilt
 function M.ray(x, y, c, pane)
     c = c or cam
     x, y = x or M.x, y or M.y
@@ -22,13 +18,11 @@ function M.hit(max)
     local from, dir = M.ray()
     return world:ray(from, dir, max or 200)
 end
--- Punkt auf einer waagrechten Ebene, nil über dem Horizont
 function M.ground(level, x, y, c, pane)
     local from, dir = M.ray(x, y, c, pane)
     if dir.y > -0.01 then return nil end
     return from + dir * ((from.y - (level or 0)) / -dir.y)
 end
--- Das Ding mit diesem Tag, das dem Zeiger am nächsten ist, höchstens `reach` Punkte entfernt
 function M.over(tag, reach)
     local best, far = nil, reach or 60
     for _, e in world:all(tag) do
@@ -42,7 +36,6 @@ function M.over(tag, reach)
     end
     return best
 end
--- Dinge im Rahmen, sobald er losgelassen wird, sonst nil
 function M.box(tag)
     if not done then return nil end
     local out = {}
@@ -62,7 +55,6 @@ local function step(_, real)
     elseif input.pointer_x and input.look_x == 0 and input.look_y == 0 and not M.pad then
         M.x, M.y = input.pointer_x, input.pointer_y
     elseif input.pad then
-        -- Der rechte Stick schiebt einen eigenen Zeiger
         M.pad = true
         local k = M.speed / 220
         M.x = clamp(M.x + input.look_x * k, 0, ui.width)

@@ -1,5 +1,3 @@
-//! Stoff: aus den Dreiecken eines Modells ein gröberes, gleichmäßiges Netz zum Rechnen und dazu, welche Ecke des
-//! Modells an welchen seiner Punkte hängt.
 mod bind;
 mod knots;
 #[cfg(test)]
@@ -15,46 +13,27 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::{io::Read, path::Path};
 
-/// Erhöhen, wenn dieselbe Beschreibung ein anderes Netz ergibt
 pub const WEAVE_VERSION: u32 = 1;
 
-/// Ein Eintrag in `fabrics.toml`
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct FabricDesc {
-    /// Nur diese Materialien sind Stoff, leer = das ganze Modell
     pub materials: Vec<String>,
-    /// Abstand der Rechenpunkte in m
     pub spacing: f32,
-    /// kg/m²
     pub weight: f32,
-    /// 0 = fällt wie Seide, 1 = steif wie Leder
     pub stiff: f32,
-    /// Wie sehr er sich dehnt: 0 = gar nicht, 0.1 = gut 10 % unter seinem eigenen Gewicht
     pub stretch: f32,
-    /// Wie viel Wind er fängt, 1 = dicht gewebt
     pub sail: f32,
-    /// Bremst das Schwingen, 1/s
     pub damping: f32,
-    /// Reißt bei dieser Dehnung (0.3 = 30 %), 0 = nie
     pub tear: f32,
-    /// Abstand zu Körpern in m
     pub thick: f32,
-    /// Reibung an Körpern
     pub grip: f32,
-    /// Figuren: Punkte, die überwiegend an diesen Knochen hängen, bleiben daran. Leer = der obere Rand
     pub pins: Vec<String>,
-    /// So breit ist der festgenähte obere Rand in m
     pub hem: f32,
-    /// Durch und durch weich statt nur eine Haut: Kissen, Reifen, Gallert
     pub solid: bool,
-    /// Nur `solid`: kg/m³
     pub density: f32,
-    /// Nur `solid`: Festigkeit in kPa. 5 = Gallert, 20 = Kissen, 300 = Autoreifen
     pub firm: f32,
-    /// Nur `solid`: Ab dieser Verformung bleibt eine Beule (0.02 = 2 %), 0 = springt immer zurück
     pub dent: f32,
-    /// Stoff für Klang und Staub, siehe `impacts.toml`
     pub material: String,
 }
 impl Default for FabricDesc {
@@ -93,7 +72,6 @@ impl FabricDesc {
     }
 }
 
-/// Punkt des Rechennetzes
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug, Default, PartialEq)]
 pub struct Knot {
@@ -101,12 +79,10 @@ pub struct Knot {
     pub joints: [u8; 4],
     pub weights: [u8; 4],
 }
-/// Eine Ecke des Modells und die drei Punkte, an denen sie hängt
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug, Default, PartialEq)]
 pub struct Thread {
     pub vertex: u32,
-    /// Drei Punkte, danach die Nummer ihres Dreiecks
     pub knots: [u16; 4],
     pub weights: [u8; 4],
 }
@@ -115,7 +91,6 @@ pub struct Weave {
     pub desc: FabricDesc,
     pub knots: Vec<Knot>,
     pub tris: Vec<[u32; 3]>,
-    /// Aufsteigend nach Ecke
     pub threads: Vec<Thread>,
 }
 #[derive(Serialize, Deserialize)]
@@ -125,7 +100,6 @@ struct Head {
 }
 
 impl Weave {
-    /// `raw` gibt das Netz zum Rechnen, `m` die Ecken, die gezeichnet werden
     pub fn new(raw: &RawMesh, m: &Model, d: &FabricDesc) -> Result<Self> {
         for n in &d.materials {
             ensure!(raw.materials.contains(n), "there is no material '{n}'. Available: {:?}", raw.materials);
@@ -168,8 +142,6 @@ impl Weave {
     }
 }
 impl RawMesh {
-    /// Als Stoff aufbereiten. Ein starres Modell bekommt einen Knochen, damit seine Ecken in jedem Bild woanders
-    /// liegen dürfen
     pub fn soften(&mut self, d: &FabricDesc) {
         self.cloth = if d.materials.is_empty() { self.materials.clone() } else { d.materials.clone() };
         if self.bones.is_empty() {

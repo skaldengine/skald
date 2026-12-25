@@ -1,12 +1,9 @@
-//! Beim Server: was befohlen wurde und was dabei herauskam, bis alle Gäste es wissen.
 use super::{CHECK, sums::sums};
 use crate::{Sim, deed::Deed, share::Wish};
 use std::collections::VecDeque;
 
-/// Mehr Bytes wartet niemand nach. Wer so weit zurückliegt, bekommt einen neuen Spielstand
 const MOST: usize = 32 << 20;
 
-/// Eine Reihe, die hinten wächst und vorn vergessen wird. Jeder Eintrag behält seine Nummer
 #[derive(Debug)]
 pub(super) struct Row<T> {
     all: VecDeque<T>,
@@ -18,11 +15,9 @@ impl<T> Default for Row<T> {
     }
 }
 impl<T> Row<T> {
-    /// Nummer des nächsten, der kommt
     pub fn end(&self) -> u64 {
         self.first + self.all.len() as u64
     }
-    /// `None`: Der Anfang ist schon vergessen
     pub fn since(&self, n: u64) -> Option<impl Iterator<Item = &T>> {
         let k = n.checked_sub(self.first)? as usize;
         Some(self.all.iter().skip(k))
@@ -47,13 +42,11 @@ impl Past {
             self.forget(self.deeds.first + 1, 0);
         }
     }
-    /// Das alles weiß jeder
     pub(super) fn forget(&mut self, deeds: u64, sums: u64) {
         self.weight -= self.deeds.forget(deeds).map(|d| weight(&d.1)).sum::<usize>();
         self.sums.forget(sums).for_each(drop);
     }
 }
-/// Bytes, etwa
 pub(super) fn weight(d: &Deed) -> usize {
     64 + match d {
         Deed::Write { vals, .. } => vals.len() * 4,
@@ -66,7 +59,6 @@ pub(super) fn weight(d: &Deed) -> usize {
     }
 }
 impl Sim {
-    /// Nach jedem Schritt: Ist eine Prüfsumme fällig?
     pub(crate) fn check(&mut self) {
         let tick = self.clock.tick;
         if self.past.is_some() && tick % CHECK == 0 {
@@ -90,7 +82,6 @@ mod tests {
         assert!(p.deeds.since(2).is_none());
         assert_eq!(p.deeds.since(4).unwrap().map(|d| d.0).collect::<Vec<_>>(), [4]);
         assert_eq!(p.deeds.since(5).unwrap().count(), 0);
-        // Zu viel auf einmal: Das Älteste geht
         p.add(9, Deed::Write { table: 0, col: 0, rows: 0, vals: vec![0; MOST / 4 - 20] });
         assert_eq!(p.deeds.first, 5);
     }

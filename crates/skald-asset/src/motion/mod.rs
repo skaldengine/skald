@@ -1,5 +1,3 @@
-//! Knochenbewegungen: ein gemeinsames Skelett, eine Haltung aus Drehungen und die gepackten Bibliotheken (`.skmo`).
-//! Woher sie kommen (BVH, glTF), weiß `skald import`. Wie sie im Spiel gemischt werden, steht in `skald-core`.
 mod bits;
 mod hands;
 mod library;

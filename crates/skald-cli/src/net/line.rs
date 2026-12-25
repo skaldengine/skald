@@ -1,32 +1,27 @@
-//! Eine schlechte Leitung in Worten: als Schalter und als Kopfzeile eines Testspielers.
 use anyhow::{Context, Result, bail};
 use skald_net::line::{MS, Quality};
 
 #[derive(clap::Args, Clone, Debug, PartialEq)]
 pub struct Weather {
-    /// How many play
-    #[arg(long, default_value_t = 4)]
+    #[arg(long, default_value_t = 4, help = "How many play")]
     pub players: usize,
-    /// Lost packets in percent
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, help = "Lost packets in percent")]
     pub loss: f64,
-    /// Milliseconds there and back
-    #[arg(long, default_value_t = 60.0)]
+    #[arg(long, default_value_t = 60.0, help = "Milliseconds there and back")]
     pub delay: f64,
-    /// Additional delay that changes from packet to packet, milliseconds on average
-    #[arg(long, default_value_t = 5.0)]
+    #[arg(
+        long,
+        default_value_t = 5.0,
+        help = "Additional delay that changes from packet to packet, milliseconds on average"
+    )]
     pub jitter: f64,
-    /// Packets that overtake others, percent
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, help = "Packets that overtake others, percent")]
     pub reorder: f64,
-    /// Packets that arrive twice, percent
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, help = "Packets that arrive twice, percent")]
     pub duplicate: f64,
-    /// Most kB per second in each direction, 0: no limit
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, help = "Most kB per second in each direction, 0: no limit")]
     pub limit: f64,
-    /// Another number: other packets get lost
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, help = "Another number: other packets get lost")]
     pub seed: u64,
 }
 impl Default for Weather {
@@ -47,7 +42,6 @@ impl Weather {
             limit: self.limit.max(0.0) * 1000.0,
         }
     }
-    /// `players=4 loss=5 delay=80`
     pub fn parse(t: &str) -> Result<Self> {
         let mut w = Self::default();
         for p in t.split([' ', ',']).filter(|p| !p.is_empty()) {

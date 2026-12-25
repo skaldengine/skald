@@ -1,20 +1,14 @@
-//! `[canvas]` und `[[layer]]`: Was eine Szene zur 2D-Szene macht, wie groß sie zu sehen ist und wie tief sie gestaffelt
-//! ist.
 use crate::{FollowDesc, LookDesc};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-/// Wie Bilder auf den Bildschirm kommen
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Style {
-    /// In der Auflösung der Bilder gezeichnet und in ganzen Zahlen vergrößert: jeder Punkt bleibt ein Quadrat
     #[default]
     Pixel,
-    /// In der Auflösung des Bildschirms, mit geglätteten Bildern
     Smooth,
 }
-/// Hintergrund: eine Farbe oder ein Verlauf von oben nach unten
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum Back {
@@ -22,7 +16,6 @@ pub enum Back {
     Fade(Vec<[f32; 3]>),
 }
 impl Back {
-    /// Vier Farben von oben nach unten
     pub fn four(&self) -> [[f32; 3]; 4] {
         match self {
             Back::One(c) => [*c; 4],
@@ -40,34 +33,21 @@ impl Back {
 #[serde(default, deny_unknown_fields)]
 pub struct CanvasDesc {
     pub style: Style,
-    /// So viele Meter sind vom unteren zum oberen Bildrand zu sehen
     pub height: f32,
-    /// Bildpunkte je Meter
     pub texels: f32,
-    /// Bildmitte am Anfang
     pub at: [f32; 2],
     pub zoom: f32,
-    /// Weiter als bis hier zeigt die Kamera nichts: links, unten, rechts, oben
     pub bounds: Option<[f32; 4]>,
     pub follow: Option<FollowDesc>,
-    /// Schwere in m/s², nach unten. 0 für Spiele von oben
     pub gravity: f32,
     pub back: Back,
-    /// Licht, das überall ist
     pub ambient: [f32; 3],
-    /// Mit `false` leuchten alle Bilder so, wie sie gemalt sind, und Lampen gibt es nicht
     pub lit: bool,
-    /// Licht in so vielen Stufen statt fließend, 0 = fließend
     pub light_steps: u32,
-    /// Wie weit Licht in feste Dinge eindringt, in Metern
     pub soak: f32,
-    /// Wie viel Licht beleuchtete Dinge an ihre Umgebung weitergeben
     pub bounce: f32,
-    /// Farbe der Luft, in der hintere Ebenen verschwinden
     pub haze: [f32; 3],
-    /// Wie hell Staub und Feuchte in der Luft im Licht der Lampen leuchten
     pub air: f32,
-    /// Licht von sehr weit weg: Sonne oder Mond
     pub sun: Option<SunDesc>,
     pub look: LookDesc,
 }
@@ -114,20 +94,15 @@ impl CanvasDesc {
     }
 }
 
-/// `[canvas.sun]`
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SunDesc {
-    /// Wohin die Strahlen gehen
     pub dir: [f32; 2],
-    /// Wie sehr sie von vorn kommen: 0 streift die Bilder nur, 2 leuchtet sie flach aus
     pub front: f32,
     pub color: [f32; 3],
     pub power: f32,
-    /// Weichheit der Schatten in Metern
     pub radius: f32,
     pub shadow: bool,
-    /// Strahlen in der Luft
     pub fog: f32,
 }
 impl Default for SunDesc {
@@ -137,38 +112,27 @@ impl Default for SunDesc {
     }
 }
 
-/// Reihenfolge innerhalb einer Ebene
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Sort {
-    /// Nach `order`, bei Gleichstand nach der Reihenfolge im Text
     #[default]
     Order,
-    /// Was weiter unten steht, liegt vorn: für den Blick von schräg oben
     Y,
 }
-/// `[[layer]]`: hinten zuerst
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct LayerDesc {
     pub name: String,
-    /// 1 zieht mit der Kamera mit wie die Spielebene, 0 steht still, über 1 liegt davor. Eine Zahl oder zwei
     pub parallax: Parallax,
     pub sort: Sort,
-    /// Wie stark Lampen wirken, 0 = so hell wie gemalt
     pub lit: f32,
-    /// Anteil der Luftfarbe, 0 bis 1
     pub haze: f32,
-    /// Unschärfe in Metern
     pub blur: f32,
     #[serde(deserialize_with = "crate::de::color")]
     pub tint: [f32; 4],
     pub visible: bool,
-    /// Zeigt statt eigener Bilder das Spiegelbild dieser Ebene, unter allem, was dort steht
     pub mirror: String,
-    /// Höhe des Spiegels in der Welt. Ohne Angabe spiegelt sich jedes Ding an seinem Fußpunkt, für den Blick von oben
     pub mirror_at: Option<f32>,
-    /// So weit schwankt das Spiegelbild, in Metern
     pub ripple: f32,
 }
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
@@ -185,7 +149,6 @@ impl Parallax {
         }
     }
 }
-/// Ebene, auf der alles steht, was keine nennt
 pub const MAIN: &str = "main";
 impl Default for LayerDesc {
     fn default() -> Self {
@@ -205,7 +168,6 @@ impl Default for LayerDesc {
     }
 }
 impl LayerDesc {
-    /// Alle Ebenen einer Szene. `main` kommt vor die erste mit `parallax` über 1, wenn der Text sie nicht nennt
     pub fn complete(mut list: Vec<LayerDesc>) -> Result<Vec<LayerDesc>> {
         for (i, l) in list.iter().enumerate() {
             ensure!(!l.name.is_empty(), "[[layer]] no. {} needs a name", i + 1);

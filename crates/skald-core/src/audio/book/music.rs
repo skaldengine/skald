@@ -1,4 +1,3 @@
-//! `music/<name>.toml`: ein Musikstück aus Teilen, Spuren und kurzen Motiven.
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_sound::{
@@ -15,7 +14,6 @@ pub struct Music {
     pub beats: u32,
     #[serde(default)]
     pub volume: f32,
-    /// Teil, mit dem es beginnt
     pub start: String,
     pub part: BTreeMap<String, PartToml>,
     #[serde(default)]
@@ -28,21 +26,17 @@ fn four() -> u32 {
 #[serde(deny_unknown_fields)]
 pub struct PartToml {
     pub bars: u32,
-    /// Was danach kommt. Ohne Angabe er selbst
     pub next: Option<String>,
     pub track: Vec<Track>,
 }
-/// Eine Spur. Sie ist zu hören, solange die Spannung zwischen ihren vier Werten liegt
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Track {
     pub sound: String,
     #[serde(default)]
     pub volume: f32,
-    /// Kommt zwischen diesen beiden
     #[serde(default = "always")]
     pub rise: [f32; 2],
-    /// Geht zwischen diesen beiden
     #[serde(default = "never")]
     pub fall: [f32; 2],
 }

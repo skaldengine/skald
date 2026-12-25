@@ -1,4 +1,3 @@
-//! Was einen trägt und was in der Nähe ist, und der Zustand als JSON für `skald query` und Tests.
 use super::{CHAR, Entity, LOOSE, World, lights::aim};
 use crate::{input::Bits, phys::Ground, scene::LightDesc};
 use glam::{Mat4, Vec3};
@@ -10,11 +9,9 @@ impl World {
         let road = self.garage.as_ref().and_then(|_| self.on_road(x, z, 1e4));
         road.unwrap_or_else(|| self.height.as_ref().map_or(0.0, |h| h.at(x, z)))
     }
-    /// Was in Höhe `y` oder darunter trägt: Gelände oder ein fester Körper
     pub fn below(&self, x: f32, z: f32, y: f32) -> Ground {
         self.phys.footing(self.height.as_deref(), 0).top(x, z, y + 0.01, 1e4)
     }
-    /// Stelle auf einem festen Körper bis 3 m unter `p`, `None` über dem Gelände
     pub fn deck(&self, p: Vec3) -> Option<Vec3> {
         let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.3, 3.3);
         (g.entity != 0).then_some(Vec3::new(p.x, g.y, p.z))
@@ -22,7 +19,6 @@ impl World {
     pub fn pressed(&self, bit: Bits) -> bool {
         self.input.down & bit != 0 && self.last_down & bit == 0
     }
-    /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
     pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
         let mut all: Vec<(f32, u32)> = vec![];
         let mut add = |e: &Entity| {
@@ -42,7 +38,6 @@ impl World {
     pub fn seconds(&self) -> f64 {
         (self.time * 1e3).round() / 1e3
     }
-    /// Zustand als JSON. `filter`: Teil des Namens oder Modells, oder ein Tag.
     pub fn query(&self, filter: &str) -> Value {
         let wanted = |e: &&Entity| {
             !e.name.is_empty()
@@ -72,7 +67,6 @@ impl World {
         }
         j
     }
-    /// Wie viele gestreute Kopien es gibt, auf Wunsch nur von einem Modell und um einen Ort
     pub fn copies(&self, model: Option<&str>, at: Option<Vec3>, radius: f32) -> usize {
         let near = |p: [f32; 3]| at.is_none_or(|a| a.distance(p.into()) <= radius);
         let one = |f: &skald_render::Field| {
@@ -81,7 +75,6 @@ impl World {
         };
         self.fields.iter().map(|f| one(f)).sum()
     }
-    /// Ein Ding mit allem, was man beim Prüfen wissen will
     fn describe(&self, e: &Entity) -> Value {
         let mut j = json!({
             "id": e.id,
@@ -101,7 +94,6 @@ impl World {
             j["animation"] = clip.unwrap_or("idle".into());
             j["grounded"] = c.grounded.into();
             if let Some(g) = self.get(c.stance.on) {
-                // Gelände und Luft bleiben weg
                 j["ground"] = if g.name.is_empty() { g.model.as_str() } else { g.name.as_str() }.into();
             }
             j["attacking"] = c.attack.is_some().into();
@@ -115,7 +107,6 @@ impl World {
         j
     }
 }
-/// Umriss einer Lampe: Kegel, Fläche oder Kugel, mit Reichweite
 fn shape(l: &LightDesc, x: &Mat4) -> Value {
     let (pos, dir) = aim(l, x);
     let mut j = json!({ "kind": l.kind, "pos": round(pos), "range": l.range, "power": l.strength(), "unit": l.unit });

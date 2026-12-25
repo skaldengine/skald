@@ -1,11 +1,9 @@
-//! Formeln lesen: Text → Baum. Die Schreibweise ist die von Luau, nur ohne Anweisungen.
 use anyhow::{Result, bail};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Ex {
     Num(f32),
     Name(String),
-    /// `home.warmth`
     Field(Box<Node>, String),
     Call(String, Vec<Node>),
     Not(Box<Node>),
@@ -13,7 +11,6 @@ pub enum Ex {
     Bin(Bin, Box<Node>, Box<Node>),
     If(Box<Node>, Box<Node>, Box<Node>),
 }
-/// Mit der Stelle im Text, für Fehlermeldungen
 #[derive(Clone, Debug, PartialEq)]
 pub struct Node {
     pub ex: Ex,
@@ -37,7 +34,6 @@ pub enum Bin {
     Pow,
 }
 impl Bin {
-    /// Bindung, stärker = größer
     fn rank(self) -> u8 {
         match self {
             Bin::Or => 1,
@@ -160,7 +156,6 @@ impl Reader<'_> {
         while let Some(o) = self.operator().filter(|o| o.rank() > least) {
             let at = self.at();
             self.i += 1;
-            // Hoch bindet nach rechts, alles andere nach links
             let b = self.expr(if o == Bin::Pow { o.rank() - 1 } else { o.rank() })?;
             a = Node { ex: Ex::Bin(o, Box::new(a), Box::new(b)), at };
         }
@@ -169,7 +164,6 @@ impl Reader<'_> {
     }
     fn unary(&mut self) -> Result<Node> {
         let at = self.at();
-        // Stärker als mal, schwächer als hoch
         if self.take("-") {
             return Ok(match self.expr(6)? {
                 Node { ex: Ex::Num(v), .. } => Node { ex: Ex::Num(-v), at },

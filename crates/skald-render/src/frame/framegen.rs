@@ -1,5 +1,3 @@
-//! Zwischenbilder: aus den letzten beiden gezeichneten Bildern das, was dazwischen gewesen wäre.
-//! Die Anzeigen des Spiels kommen erst danach darüber und bleiben dadurch scharf. Shader: framegen.slang
 use super::Ctx;
 use crate::Renderer;
 use anyhow::{Context, Result};
@@ -23,17 +21,13 @@ struct Push {
     pad: u32,
 }
 
-/// Was dafür im Grafikspeicher liegt, alles in Ausgabegröße oder kleiner
 pub struct Between {
-    /// Die letzten beiden Bilder ohne Anzeigen
     clean: [Image; 2],
     pub mid: Image,
-    /// Bewegung und Tiefe auf halbem Weg, nach unten immer gröber
     pyramid: Image,
     field: Buffer,
 }
 impl Between {
-    /// `like`: das fertige Bild, aus dem sie entstehen
     fn new(g: &Gpu, like: &Image) -> Result<Self> {
         let (w, h) = (like.w(), like.h());
         let full = ImageDesc::d2("framegen picture", like.format, w, h);
@@ -55,9 +49,7 @@ pub struct FrameGen {
     scatter: Pipe,
     fill: Pipe,
     blend: Pipe,
-    /// `clean` enthält das vorige Bild
     ready: bool,
-    /// Zum letzten Bild gehört ein Zwischenbild
     pub made: bool,
 }
 impl FrameGen {
@@ -66,7 +58,6 @@ impl FrameGen {
         let [scatter, fill, blend] = ["fg_scatter", "fg_fill", "fg_blend"].map(|e| pl.compute(file, e));
         Self { scatter, fill, blend, ready: false, made: false }
     }
-    /// Rückgabe: das Zwischenbild, falls es eines gibt. Nach einem Schnitt gibt es keines
     pub fn record<'a>(&mut self, cmd: &mut Cmd, x: &Ctx<'a>) -> Option<&'a Image> {
         let Some(b) = &x.t.full.between else {
             (self.ready, self.made) = (false, false);
@@ -118,7 +109,6 @@ impl FrameGen {
 }
 
 impl Renderer {
-    /// Speicher dafür holen oder zurückgeben
     pub(crate) fn generate(&mut self, on: bool) -> Result<()> {
         let t = self.t.as_mut().context("there are no render targets")?;
         if on && t.full.between.is_none() {
@@ -129,7 +119,6 @@ impl Renderer {
         }
         Ok(())
     }
-    /// Zwischenbild zum letzten Bild als RGBA8. `None`: Es gab keines
     pub fn capture_between(&self) -> Result<Option<(u32, u32, Vec<u8>)>> {
         let mid = self.t.as_ref().and_then(|t| t.full.between.as_ref()).filter(|_| self.passes.framegen.made);
         let wide = self.hdr.is_some();

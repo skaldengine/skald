@@ -1,5 +1,3 @@
-//! Wasser: Blasen, die unter der Oberfläche klingen (nach van den Doel, „Physically based models for liquid
-//! sounds“), dazu das Rauschen vieler kleiner Tropfen.
 use super::{Moving, PART, Synth, Values};
 use crate::{
     RATE,
@@ -26,11 +24,9 @@ impl Swarm {
     fn new() -> Self {
         Self { all: [Bubble::default(); BUBBLES], next: 0 }
     }
-    /// Blase mit dem Halbmesser `r` in mm
     fn add(&mut self, r: f32, loud: f32, noise: &mut Noise) {
         let r = r.max(0.3) * 0.001;
         let (hz, damp) = (3.0 / r, 0.13 / r + 0.0072 * r.powf(-1.5));
-        // Steigt sie auf, wird ihr Ton höher. Das macht den Klang erst nass
         let rise = damp * noise.range(0.0, 0.12) * if noise.unit() < 0.4 { 1.0 } else { 0.1 };
         self.all[self.next] = Bubble {
             phase: 0.0,
@@ -60,7 +56,6 @@ impl Swarm {
         y
     }
 }
-/// Bach: Kraft, Tonhöhe, Blasen, Tiefe
 pub struct Brook {
     v: Values,
     r: Noise,
@@ -103,7 +98,6 @@ impl Synth for Brook {
         true
     }
 }
-/// Wasserfall: Kraft, Tonhöhe, Gischt, Größe
 pub struct Fall {
     v: Values,
     r: Noise,
@@ -160,7 +154,6 @@ impl Synth for Fall {
         true
     }
 }
-/// Regen: Stärke, Tonhöhe, Tropfen, Untergrund (0 = weich, 1 = hart)
 pub struct Rain {
     v: Values,
     r: Noise,

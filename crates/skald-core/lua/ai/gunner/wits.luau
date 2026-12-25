@@ -1,4 +1,3 @@
--- Verstand eines Testspielers: Wen angreifen, wohin gehen, welche Waffe, wann nachladen, wann in Deckung.
 local arms = require("skald/arms")
 local aim = require("skald/ai/gunner/aim")
 local cover = require("skald/ai/gunner/cover")
@@ -7,7 +6,6 @@ local wheels = require("skald/ai/gunner/ride")
 local shooter = require("skald/shooter")
 local W = {}
 
--- Entfernung, auf der eine Waffe am besten ist
 local best_at = {}
 local function best(w)
     if not best_at[w.name] then
@@ -23,13 +21,11 @@ local function best(w)
     end
     return best_at[w.name]
 end
--- Wie gut passt sie auf diese Entfernung? Sekunden bis zum Sieg, kleiner ist besser
 local function worth(a, i, d)
     local w = arms.load(a.list[i])
     if w.kind == "none" then return math.huge end
     local need = 0
     if w.kind == "blade" then
-        -- Hinlaufen kostet Zeit
         need = math.max(0, d - w.blade.reach) / 4.5
         d = math.min(d, w.blade.reach)
     elseif a.mags[i] <= 0 then
@@ -44,7 +40,6 @@ local function worth(a, i, d)
 end
 local function choose(b, d)
     local a = b.s.arms
-    -- Wer nur Fähigkeiten hat, hat nichts zu wählen
     if #a.list == 0 then return nil end
     if a.reload > 0 and a.mags[a.at] > 0 then return nil end
     local pick, score = a.at, worth(a, a.at, d) * (if a.mags[a.at] > 0 then 0.55 else 1)
@@ -58,7 +53,6 @@ local function choose(b, d)
     return if pick ~= a.at then arms.load(a.list[pick]).slot else nil
 end
 
--- In Ruhe gehört die Hauptwaffe in die Hand, solange es für sie noch etwas zu laden gibt
 local function main(b)
     local a = b.s.arms
     if a.reload > 0 then return nil end
@@ -71,7 +65,6 @@ local function main(b)
     return nil
 end
 
--- Wen er gerade am ehesten bekämpft: gesehen vor gehört, nah vor fern, angeschlagen vor frisch
 local function enemy(b)
     local pick, score, know
     for _, k in b.e:known() do
@@ -90,7 +83,6 @@ local function enemy(b)
     return pick, know
 end
 
--- Auf den Weg zum Ziel, falsch wenn er schon da ist
 local function to_goal(b)
     local r, d = b.goal.radius or 1.2, dist(b.goal.pos, b.e.pos)
     if d <= r and not (b.goal.exact and d > 0.6) then return false end
@@ -118,12 +110,10 @@ function W.think(b, M)
             b.switch = choose(b, d)
         end
         if s.ride then return wheels.think(b) end
-        -- Wer nur noch heim will, verlässt dafür auch seine Deckung
         if b.goal and b.goal.run and to_goal(b) then
             b.mode, b.why = "goal", b.goal.why
             return
         end
-        -- Leer oder angeschlagen: weg aus der Sicht, wenn er vorsichtig ist
         local weak = hurt < 0.35 or (a.reload > 0.5 and d > 5)
         if b.mode == "hide" and not legs.there(b) then
             b.why = "running for cover"
@@ -141,7 +131,6 @@ function W.think(b, M)
             legs.go(b, foe.e.pos, { near = 0.9 })
             return
         end
-        -- Ein dringendes Ziel geht vor: Er schießt im Laufen
         if b.goal and b.goal.urgent and to_goal(b) then
             b.mode, b.why = "goal", b.goal.why
             return
@@ -153,15 +142,12 @@ function W.think(b, M)
         b.mode, b.why = "fight", `sees {foe.name}`
         return
     end
-    -- Wer im Gefecht zur Pistole griff, nimmt danach wieder die Hauptwaffe und lädt sie
     if b.calm > 1 then b.switch = main(b) end
     if s.ride then return wheels.think(b) end
     if b.goal and b.goal.run and (b.mode == "cover" or b.mode == "hide") then b.mode = "goal" end
-    -- Aus der Deckung sieht er seinen Gegner nur, wenn er herausschaut
     if b.mode == "cover" and cover.holds(b) then return end
     if b.mode == "hide" and not legs.there(b) then return end
     if b.mode == "hide" and (a.reload > 0 or b.calm < 1.2) then return end
-    -- Zuletzt gesehen: nachsehen, wenn es nicht vom Ziel ablenkt
     if foe and k.since < 5 and not s.carries and (not b.goal or not b.goal.urgent) and hurt > 0.3 then
         b.mode, b.why = "hunt", `looks for {foe.name}`
         b.watch = k.pos + v3(0, 1.3, 0)
@@ -180,7 +166,6 @@ function W.think(b, M)
         elseif b.goal.use then
             legs.halt(b)
         elseif legs.there(b) and nav.ready and rand() < 0.12 then
-            -- Beim Bewachen nicht stehen wie eine Säule
             local p = nav:random(b.goal.pos, r)
             if p then legs.go(b, p, { run = false }) end
         end
@@ -193,7 +178,6 @@ function W.think(b, M)
     end
 end
 
--- Fähigkeiten: Wozu eine gut ist, verrät die Art ihres ersten Effekts
 local function trick(b, c)
     local s = b.s
     b.trick = rand(0.7, 1.8)
@@ -226,7 +210,6 @@ local function trick(b, c)
     end
 end
 
--- Abzug, Magazin, Tasten
 function W.act(b, c, dt)
     local s, a = b.s, b.s.arms
     local w = arms.now(a)
@@ -248,10 +231,8 @@ function W.act(b, c, dt)
         if w.kind == "blade" then
             ok = far < w.blade.reach + 0.35 and b.error < 30
         else
-            -- Schrot streut zwar weit, voll trifft es nur, wenn die Mitte sitzt
             local cone = shooter.arms.spread(a) * (if w.pellets > 1 then 0.1 else 0.6)
             ok = b.error < (b.size + cone) * b.l.slack + 0.4 and far < w.range
-            -- Ein einzelner Schuss will ruhig stehen: Er hält an und wartet, bis die Waffe steht
             if w.mode == "single" and w.pellets == 1 and far > 5 and w.spread.move > 1.5 then
                 if b.pause < 0.3 then c.x, c.y = 0, 0 end
                 ok = ok and cone < b.size * 1.2
@@ -261,14 +242,12 @@ function W.act(b, c, dt)
         if ok and b.pause <= 0 then
             if w.mode == "auto" then
                 c.fire = true
-                -- Auf Entfernung in kurzen Stößen
                 b.series = (b.series or 0) + dt
                 local most = if far > 26 then 0.28 elseif far > 14 then 0.55 else 2
                 if b.series > most * (1.5 - b.l.recoil * 0.5) then
                     b.series, b.pause = 0, rand(0.16, 0.34)
                 end
             else
-                -- Einzeln: drücken, loslassen
                 c.fire = not a.held
                 if c.fire then b.pause = 60 / w.rate * rand(0.95, 1.25) + (1 - b.l.recoil) * 0.08 end
             end

@@ -1,33 +1,24 @@
-//! Der Zustandsautomat einer Figur: Bedingungen prüfen, wechseln, Oberkörper und Ebenen darüberlegen, Marken melden.
 use super::{Moves, events, layer::Live, when::Facts};
 use crate::anim::motion::{Drive, Playing, PoseSource, Report, SoleState};
 use skald_asset::motion::{BonePose, Spot};
 use std::sync::Arc;
 
-/// Weg in den jetzigen Zustand
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Came {
     Start,
     Script,
-    /// Aus diesem Zustand über den wievielten Ausweg, `None`: einer, der überall gilt
-    Edge {
-        from: Option<usize>,
-        edge: usize,
-    },
+    Edge { from: Option<usize>, edge: usize },
 }
 #[derive(Clone)]
 pub struct Machine {
     pub(super) moves: Arc<Moves>,
     pub(super) now: usize,
     pub(super) source: Box<dyn PoseSource>,
-    /// Sekunden in diesem Zustand
     pub(super) time: f32,
     pub(super) own: Vec<f32>,
     pub(super) came: Came,
     pub(super) layers: Vec<Live>,
-    /// Zahlen des letzten Bildes, zum Erklären
     pub(super) last: Drive,
-    /// Von einem Skript gewünschter Zustand
     ask: Option<usize>,
     cut: Option<f32>,
     fired: Vec<String>,
@@ -64,7 +55,6 @@ impl Machine {
             return (to != self.now).then_some((to, 0.3, Came::Script));
         }
         let all = &self.moves.always;
-        // Ein Ausweg, der überall gilt, führt nicht in den Zustand, in dem sie schon ist
         if let Some(k) = all.iter().position(|e| e.to != self.now && e.when.holds(f)) {
             return Some((all[k].to, all[k].fade, Came::Edge { from: None, edge: k }));
         }
@@ -80,7 +70,6 @@ impl Machine {
                 new.set_phase(p);
             }
         } else if !self.source.resting() {
-            // Die alte Bewegung noch ein Bild weiter: So weiß die neue auch, wie schnell sich alles bewegt
             let (mut a, mut b) = (BonePose::default(), BonePose::default());
             self.source.pose(&mut a);
             let way = self.source.step(d);

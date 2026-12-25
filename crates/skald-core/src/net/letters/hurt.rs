@@ -1,14 +1,11 @@
-//! Zerbrochenes auf der Leitung.
 use crate::{net::stage::Name, world::Broken};
 use glam::Vec3;
 use skald_net::bits::{Bad, Got, Reader, Writer};
 
-/// Etwas ist zerbrochen oder wieder ganz. `late`: schon vor einer Weile
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hurt {
     pub name: Name,
     pub how: Broken,
-    /// Ort und Stoß
     pub hit: Option<(Vec3, Vec3)>,
     pub late: bool,
 }
@@ -46,7 +43,6 @@ impl Hurt {
         Ok(Self { name, how, hit, late })
     }
 }
-/// Eine aufsteigende Liste, von der nur die Abstände geschickt wurden
 fn rising<T>(r: &mut Reader, one: impl Fn(&mut Reader, u32) -> Got<T>) -> Got<Vec<T>> {
     let (mut all, mut next) = (vec![], 0u32);
     for _ in 0..r.small()? {

@@ -1,4 +1,3 @@
-//! Symbole für alles, was man im Bild sonst nicht sieht: Lichter, Feuer, Dunst, Zonen, Bewuchs, unsichtbare Wände.
 use super::Proj;
 use crate::{
     editor::Cx,
@@ -11,7 +10,6 @@ use glam::Vec3;
 use skald_edit::{Item, Kind, Project, ThingKind, Value};
 use std::collections::HashSet;
 
-/// Ein Symbol in der Welt
 #[derive(Clone, Copy, Debug)]
 pub struct Sign {
     pub item: Item,
@@ -25,12 +23,9 @@ pub struct Signs {
     seen: Option<(u64, u64)>,
 }
 const HALF: f32 = 13.0;
-/// Was zu einem Land gehört
 const SOIL: Color32 = Color32::from_rgb(196, 178, 132);
 
 impl Signs {
-    /// Nach jeder Änderung am Text neu sammeln, und noch einmal, wenn sie in der Welt ankommt: Der Boden kann jetzt
-    /// anderswo liegen
     pub fn refresh(&mut self, cx: &mut Cx) {
         let r = cx.ed.stand();
         if self.seen == Some(r) || cx.live.is_none() {
@@ -66,7 +61,6 @@ impl Signs {
             self.all.push(Sign { item: i.id.into(), at: q.pos, icon, color });
         }
     }
-    /// Symbol unter der Maus, das nächste gewinnt
     pub fn find(&self, cx: &Cx, p: &Proj, m: Pos2) -> Option<Item> {
         let sel = &cx.ed.select;
         let near = |s: &&Sign| p.at(s.at).is_some_and(|a| (a - m).abs().max_elem() < HALF && small(p, s) > 0.35);
@@ -99,7 +93,6 @@ impl Signs {
         }
     }
 }
-/// Ferne Symbole schrumpfen, damit eine große Szene nicht zuwächst
 fn small(p: &Proj, s: &Sign) -> f32 {
     let px = 1.0 / p.metre(s.at);
     (px / 16.0).clamp(0.0, 1.0).sqrt()
@@ -136,7 +129,6 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
         _ => return None,
     })
 }
-/// Lichtfarbe, so hell wie möglich
 fn tint(v: Option<&Value>) -> Color32 {
     crate::tree::bright(v.and_then(pose::vec3).unwrap_or(Vec3::ONE))
 }

@@ -4,7 +4,7 @@ local home = hero.who.pos
 
 local function dust(what, count)
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = hero.who.pos + v2(0, 0.1),
         count = count,
         area = v3(0.3, 0.05, 0),
@@ -22,7 +22,7 @@ hero:on("dash", function() cam:shake(0.12) end)
 
 on("touch", function(e)
     if not e.who.alive or not table.find(e.who.tags, "ember") then return end
-    fx:burst({ kind = "funke", pos = e.who.pos, count = 26, spread = 4, size = 0.05, life = 0.5,
+    fx:burst({ kind = "sparks", pos = e.who.pos, count = 26, spread = 4, size = 0.05, life = 0.5,
         gravity = 3, color = { 4, 2, 0.6, 1 } })
     store.embers = (store.embers or 0) + 1
     e.who:remove()
@@ -31,7 +31,7 @@ end)
 function start()
     -- Schwebeteilchen, die im Licht der Lampen aufleuchten
     fx:emitter({
-        kind = "staub",
+        kind = "dust",
         pos = v2(24, 8),
         area = v3(26, 8, 0),
         rate = 40,

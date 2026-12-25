@@ -1,4 +1,3 @@
-//! Lichtbündel hinter Gläsern und Kristallen. Jedes Ding behält sein Gitter, erneuert werden in jedem Bild nur wenige.
 use super::{
     Push,
     scan::{Caster, lamp},
@@ -10,35 +9,28 @@ use crate::frame::{
 use glam::Vec3;
 use skald_gpu::{Attach, Buffer, Cmd, Pipe, Pipelines};
 
-/// Strahlen je Kante, wie in glass_beams.slang
 const EDGE: u32 = 97;
 const SIZE: u64 = (EDGE * EDGE) as u64 * 32;
-/// Gitter auf einmal, und wie viele davon ein Bild erneuert
 const SLOTS: usize = 16;
 const TURNS: usize = 3;
 
-/// Ein Gitter: von welchem Ding, von welchem Licht, und wie alles stand, als es entstand
 #[derive(Clone, Copy)]
 struct Slot {
     mesh: u32,
-    /// Lampe oder Sonne
     lamp: bool,
     mid: Vec3,
     from: Vec3,
     size: f32,
-    /// Bild, in dem es zuletzt entstand. None: noch nie
     at: Option<u64>,
     used: bool,
 }
 pub struct Beams {
     pub(super) trace: Pipe,
     draw: Pipe,
-    /// Entsteht mit dem ersten Glas
     buf: Option<Buffer>,
     slots: [Option<Slot>; SLOTS],
     n: u64,
 }
-/// Was ein Gitter in diesem Bild braucht
 struct Want {
     slot: usize,
     id: u32,
@@ -82,7 +74,6 @@ impl Beams {
                 light: w.light.into(),
                 ..*base
             };
-            // Neues zuerst, dann was sich am weitesten bewegt hat, dann das Älteste
             let age =
                 |s: &Self, w: &Want| s.slots[w.slot].unwrap().at.map_or(f32::MAX, |a| w.moved * 1e4 + (s.n - a) as f32);
             all.sort_by(|a, b| age(self, b).total_cmp(&age(self, a)));
@@ -105,7 +96,6 @@ impl Beams {
         });
     }
 
-    /// Die nächsten Dinge mit Sonne und hellster Lampe auf die Gitter verteilen
     fn wants(&mut self, x: &Ctx, casters: &[Caster]) -> Vec<Want> {
         let v = x.v;
         let (sa, sh) = (v.env.sun_angle.to_radians(), v.env.sun_height.to_radians());
@@ -125,7 +115,6 @@ impl Beams {
         }
         out
     }
-    /// Das bisherige Gitter dieses Dings, sonst ein freies. Dazu, wie weit es sich bewegt hat
     fn place(&mut self, new: Slot) -> Option<(usize, f32)> {
         let same = |s: &Slot| !s.used && s.mesh == new.mesh && s.lamp == new.lamp && s.mid.distance(new.mid) < 0.6;
         let far = |k: &usize| self.slots[*k].map_or(f32::MAX, |s| s.mid.distance(new.mid));

@@ -1,5 +1,3 @@
-//! Menschen reden miteinander: ein Mikrofon, seine Töne gepackt in Stücken von 20 ms, und drüben wieder ausgepackt.
-//! Wie die Stücke von hier nach dort kommen, ist Sache des Spiels. Nummern sagen, was fehlt.
 mod coder;
 mod far;
 #[cfg(feature = "device")]
@@ -12,14 +10,10 @@ pub use coder::{Packer, Unpacker};
 pub use far::{Caller, Live};
 pub use mic::{Mic, names};
 
-/// 20 ms
 pub const FRAME: usize = 960;
-/// Größer ist ein gepacktes Stück nie
 pub const LARGEST: usize = 400;
-/// So viele Nummern überspringt, wer nach einer Pause wieder redet. Daran erkennt man drüben den neuen Anfang
 pub const PAUSE: u16 = 100;
 
-/// Wie laut ein Stück ist, 0..1
 pub fn level(x: &[f32]) -> f32 {
     (x.iter().map(|x| x * x).sum::<f32>() / x.len().max(1) as f32).sqrt()
 }
@@ -30,7 +24,6 @@ mod tests {
     fn tone(k: usize) -> [f32; FRAME] {
         std::array::from_fn(|i| 0.3 * ((k * FRAME + i) as f32 * 300.0 * std::f32::consts::TAU / 48000.0).sin())
     }
-    /// Lautstärke je Stück, während immer eines kommt und eines gespielt wird
     fn hear(order: &[usize]) -> Vec<f32> {
         let mut p = Packer::new(24_000).unwrap();
         let most = order.iter().max().unwrap() + 1;
@@ -48,11 +41,9 @@ mod tests {
     }
     #[test]
     fn a_voice_arrives_and_survives_what_a_line_does_to_it() {
-        // Der Vorrat füllt sich erst, dann klingt es durch, auch über die letzte Nummer hinweg
         let all: Vec<usize> = (0..60).collect();
         let v = hear(&all);
         assert!(v[0] == 0.0 && v[8..].iter().all(|v| (0.1..0.35).contains(v)), "{v:?}");
-        // Eines fehlt, zwei kommen vertauscht
         let v = hear(&[&all[..20], &[21, 22, 24, 23], &all[25..]].concat());
         assert!(v[8..].iter().all(|v| *v > 0.05), "{v:?}");
     }

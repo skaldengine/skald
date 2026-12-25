@@ -1,5 +1,3 @@
-//! Einen Platz finden statt Koordinaten raten: `on`, `against`, `beside`, `facing`, `reachable from`.
-//! Vorschläge entstehen auf echten Flächen, dann zählt, wie eben, frei, erreichbar und sichtbar sie sind.
 mod guess;
 mod judge;
 pub mod write;
@@ -13,19 +11,16 @@ use skald_core::world::World;
 use skald_render::Camera;
 use std::sync::Arc;
 
-/// Was gewünscht ist. Dinge sind Kennungen in der Welt.
 pub struct Wish<'a> {
     pub w: &'a World,
     pub space: &'a Space,
     pub shape: Arc<Shape>,
     pub scale: Vec3,
-    /// Das Ding selbst, falls es schon dasteht: Es ist sich nicht im Weg
     pub own: u32,
     pub on: On,
     pub against: Option<u32>,
     pub beside: Option<(u32, Side)>,
     pub facing: Facing,
-    /// Abstand zu `beside` in Metern
     pub gap: f32,
     pub walk: Option<Walk>,
     pub near: Vec3,
@@ -34,7 +29,6 @@ pub struct Wish<'a> {
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum On {
-    /// Gelände oder was sonst Boden ist
     Ground,
     Thing(u32),
 }
@@ -48,17 +42,14 @@ pub enum Side {
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Facing {
-    /// Von der Wand weg, sonst zur Kamera
     Free,
     Camera,
     Point(Vec3),
     Yaw(f32),
 }
-/// Ein Vorschlag
 #[derive(Clone, Debug)]
 pub struct Spot {
     pub pos: Vec3,
-    /// Grad, wie in der Szene
     pub yaw: f32,
     pub on: u32,
     pub score: f32,
@@ -69,7 +60,6 @@ impl Spot {
         Mat4::from_scale_rotation_translation(scale, Quat::from_rotation_y(self.yaw.to_radians()), self.pos)
     }
 }
-/// Die besten `n`, weit genug auseinander. Sonst: woran es am häufigsten scheiterte
 pub fn spots(q: &Wish, n: usize) -> Result<Vec<Spot>, String> {
     let mut fails = std::collections::BTreeMap::<String, usize>::new();
     let mut good: Vec<Spot> = vec![];

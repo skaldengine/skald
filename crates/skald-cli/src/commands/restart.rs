@@ -1,4 +1,3 @@
-//! `restart`: Szene von vorn beginnen oder in eine andere wechseln.
 use super::{
     Command,
     args::{Args, Kind::*, may},

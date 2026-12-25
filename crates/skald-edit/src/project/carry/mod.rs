@@ -1,5 +1,3 @@
-//! Dinge in ein anderes Koordinatensystem bringen, so wie die Engine es mit denen eines Prefabs tut: hinein, heraus und
-//! von einem ins andere.
 mod water;
 
 use super::Project;
@@ -8,12 +6,10 @@ use anyhow::Result;
 use glam::{DQuat, DVec3, EulerRot, Vec3};
 use skald_core::scene::{DecalDesc, PinDesc, WheelDesc};
 
-/// Lage, in der ein Prefab steht: Was darin bei `p` liegt, liegt in der Welt bei `pos + rot * p * scale`
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Spot {
     pub pos: DVec3,
     pub rot: DQuat,
-    /// Dieselbe Drehung in Grad, um y, x und z. Nur um y gedreht bleibt jede Zahl genau, wie sie im Text steht
     deg: [f64; 3],
     pub scale: f64,
 }
@@ -26,7 +22,6 @@ impl Spot {
     pub fn new(pos: DVec3, deg: [f64; 3], scale: f64) -> Self {
         Self { pos, rot: turn(deg), deg, scale }
     }
-    /// Aus den Werten eines `[[prefab]]`. `get` liest einen Schlüssel
     pub fn of(get: impl Fn(&str) -> Option<Value>) -> Self {
         let pos = get("pos").as_ref().and_then(vec3).unwrap_or_default();
         let deg = get("rot").as_ref().and_then(angles).unwrap_or_default().to_array();
@@ -36,7 +31,6 @@ impl Spot {
     pub fn point(&self, p: DVec3) -> DVec3 {
         self.pos + self.rot * (p * self.scale)
     }
-    /// Erst `inner`, dann dieses: Lage eines Prefabs, das in einem anderen steht
     pub fn then(&self, inner: &Spot) -> Self {
         let deg = if self.upright() && inner.upright() {
             [self.deg[0] + inner.deg[0], 0.0, 0.0]
@@ -45,7 +39,6 @@ impl Spot {
         };
         Self::new(self.point(inner.pos), deg, self.scale * inner.scale)
     }
-    /// Aus der Welt hinein
     pub fn inverse(&self) -> Self {
         let deg = if self.upright() { [-self.deg[0], 0.0, 0.0] } else { degrees(self.rot.inverse()) };
         Self::new(self.rot.inverse() * -self.pos / self.scale, deg, 1.0 / self.scale)
@@ -53,14 +46,12 @@ impl Spot {
     pub fn is_still(&self) -> bool {
         *self == Self::default()
     }
-    /// Nur um die Hochachse gedreht
     fn upright(&self) -> bool {
         self.deg[1] == 0.0 && self.deg[2] == 0.0
     }
     fn turns(&self) -> bool {
         self.rot != DQuat::IDENTITY
     }
-    /// Eine Richtung in den Achsen der Welt: Was nach unten zieht, zieht auch in einem gekippten Prefab nach unten
     fn level(&self, v: DVec3) -> DVec3 {
         DQuat::from_rotation_y(self.deg[0].to_radians()) * v
     }
@@ -70,7 +61,6 @@ impl Spot {
         }
         json!(degrees(self.rot * turn(r)).map(round))
     }
-    /// `[x, z]` oder `[x, z, radius]`, auch in Listen
     fn flat(&self, v: &Value) -> Value {
         let Some(a) = v.as_array() else { return v.clone() };
         if a.iter().any(|x| x.is_array()) || a.len() < 2 {
@@ -85,8 +75,6 @@ impl Spot {
 }
 
 impl Project {
-    /// Ein Ding dorthin bringen, wo es stünde, wenn ein Prefab in dieser Lage es enthielte. Was an einem anderen Ding
-    /// hängt, bleibt daran
     pub fn carry(&mut self, id: ThingId, s: &Spot) -> Result<()> {
         if s.is_still() {
             return Ok(());
@@ -97,7 +85,6 @@ impl Project {
                 let rows: Vec<Item> = p.rows(id).into_iter().map(|r| Item::row(id, r)).collect();
                 let all = if key == "place" || !rows.is_empty() { rows } else { vec![id.into()] };
                 all.into_iter().try_for_each(|i| p.carry_body(i, s, "scale"))?;
-                // Orte in der Welt, die das Ding nur nennt
                 ["light.target", "rope.end"].into_iter().try_for_each(|k| p.carry_known(id, k, s))
             }
             "cloth" => {
@@ -138,7 +125,6 @@ impl Project {
         let p = self.value(i, key).as_ref().and_then(vec3).unwrap_or_default();
         self.set(i, key, short(s.point(p)))
     }
-    /// Ein Ort, der nur manchmal dasteht
     fn carry_known(&mut self, id: ThingId, key: &str, s: &Spot) -> Result<()> {
         if self.get(id, key).is_some() { self.carry_point(id.into(), key, s) } else { Ok(()) }
     }
@@ -150,7 +136,6 @@ impl Project {
         }
         self.grow(i, &[size], s)
     }
-    /// Zahlen vergrößern. Was die Engine selbst wählt, bleibt weg
     fn grow(&mut self, i: Item, keys: &[&str], s: &Spot) -> Result<()> {
         for k in keys.iter().filter(|_| s.scale != 1.0) {
             let one = if *k == "scale" { Some(json!(1)) } else { None };
@@ -160,7 +145,6 @@ impl Project {
         }
         Ok(())
     }
-    /// Dasselbe in jeder Tabelle einer Liste. Zu jedem Schlüssel gehört, was ohne ihn gilt
     fn grow_each(&mut self, id: ThingId, list: &str, keys: &[(&str, f32)], s: &Spot) -> Result<()> {
         let n = self.get(id, list).and_then(|v| Some(v.as_array()?.len())).unwrap_or(0);
         let all = (0..n).filter(|_| s.scale != 1.0).flat_map(|n| keys.iter().map(move |(k, usual)| (n, k, *usual)));
@@ -175,7 +159,6 @@ impl Project {
     fn carry_light(&mut self, id: ThingId, s: &Spot) -> Result<()> {
         self.carry_point(id.into(), "pos", s)?;
         self.carry_known(id, "target", s)?;
-        // Eine Lampe nach allen Seiten hat keine Richtung
         let round_lamp = self.value(id, "kind").is_none_or(|k| k == "point" || k == "mesh");
         if s.turns() && (self.get(id, "dir").is_some() || !round_lamp) {
             let d = self.value(id, "dir").as_ref().and_then(vec3).unwrap_or(DVec3::NEG_Y);
@@ -195,7 +178,6 @@ impl Project {
         }
         self.grow(id.into(), &["size"], s)
     }
-    /// Freie Enden stehen in der Welt, die an einem Ding zählen in dessen Achsen
     fn carry_link(&mut self, id: ThingId, s: &Spot, joint: bool) -> Result<()> {
         for (of, key) in if joint { [("a", "at"), ("b", "to")] } else { [("a", "from"), ("b", "to")] } {
             let held = self.get(id, of).is_some_and(|v| v.as_str().is_some_and(|n| !n.is_empty()));
@@ -238,12 +220,10 @@ fn degrees(q: DQuat) -> [f64; 3] {
     let (y, x, z) = q.to_euler(EulerRot::YXZ);
     [y, x, z].map(f64::to_degrees)
 }
-/// Ein Ort. In 2D stehen dort nur zwei Zahlen
 pub(super) fn vec3(v: &Value) -> Option<DVec3> {
     let n = |i: usize| v.get(i)?.as_f64();
     Some(DVec3::new(n(0)?, n(1)?, n(2).unwrap_or(0.0)))
 }
-/// Drei Winkel, oder wie in 2D eine Zahl allein: um z
 fn angles(v: &Value) -> Option<DVec3> {
     v.as_f64().map(|z| DVec3::new(0.0, 0.0, z)).or_else(|| vec3(v))
 }

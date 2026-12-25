@@ -1,4 +1,3 @@
-//! Der Server: lässt herein, hält Plätze frei, verteilt die Post.
 mod knock;
 mod seats;
 
@@ -16,51 +15,26 @@ use crate::{
 };
 use std::{collections::HashMap, net::SocketAddr, ops::Range};
 
-/// Wer hereindarf
 pub struct Rules {
-    /// Nummer des Spiels
     pub game: u64,
-    /// Fassung seiner Dateien, 0 = egal
     pub version: u64,
     pub players: usize,
-    /// Plätze zum Zusehen, hinter denen der Mitspieler
     pub watchers: Range<usize>,
-    /// Plätze für eine Adresse, 0 = beliebig viele. Der eigene Rechner zählt nicht
     pub per_address: usize,
     pub password: Password,
-    /// Nur mit Karten, die dieser Schlüssel gestempelt hat
     pub tokens: Option<Key>,
-    /// Bytes je Sekunde und Verbindung
     pub rate: f64,
-    /// So lange bleibt ein Platz frei
     pub grace: Time,
     pub pair: Pair,
 }
 #[derive(Debug, PartialEq)]
 pub enum News {
-    /// `again`: zurück auf seinem alten Platz
-    Joined {
-        seat: usize,
-        again: bool,
-    },
-    Lost {
-        seat: usize,
-    },
-    Left {
-        seat: usize,
-        why: String,
-    },
-    Letter {
-        seat: usize,
-        stream: usize,
-        data: Vec<u8>,
-    },
-    Card {
-        seat: usize,
-        data: Vec<u8>,
-    },
+    Joined { seat: usize, again: bool },
+    Lost { seat: usize },
+    Left { seat: usize, why: String },
+    Letter { seat: usize, stream: usize, data: Vec<u8> },
+    Card { seat: usize, data: Vec<u8> },
 }
-/// Hat die Schlüssel getauscht, aber noch nichts gesagt
 pub(super) struct Pending {
     from: SocketAddr,
     nonce: u64,
@@ -71,35 +45,26 @@ pub(super) struct Pending {
 pub struct Host {
     pub rules: Rules,
     password: Key,
-    /// Was Suchende erfahren. Ohne antwortet der Server ihnen nicht
     pub info: Option<Info>,
     cookies: Key,
     seats: Vec<Option<Seat>>,
     pub(super) at: HashMap<SocketAddr, usize>,
     pub(super) pending: Vec<Pending>,
     knocks: Gate,
-    /// Dasselbe für alle, deren Adresse stimmt
     proven: Gate,
     bans: Bans,
-    /// Hören noch, warum es zu Ende ist
     leaving: Vec<(SocketAddr, Conn)>,
     asks: Gate,
     used: HashMap<u64, u64>,
     pub news: Vec<News>,
-    /// Eintrag im Verzeichnis
     pub listing: Option<Listing>,
-    /// Leute, die gleich hierher umziehen: Ihnen wird gewinkt, damit der eigene Router ihre Pakete durchlässt
     pub expected: Vec<SocketAddr>,
     waved: Time,
-    /// Aus dem Code des Raums, durch den man auch hereinkommt
     pub(super) inside: Option<Key>,
-    /// Wen er wiedererkennt und wer draußen bleibt. Ohne kennt er niemanden
     pub folk: Option<Folk>,
 }
-/// Nachrichten eines Mitspielers sind kurz
 const LETTER: usize = 16 << 10;
 const PENDING: usize = 48;
-/// So viele Pakete darf jemand schicken, ehe er sagt, wer er ist. Sein Gruß passt in das erste
 const SHY: u64 = 128;
 
 impl Host {
@@ -128,7 +93,6 @@ impl Host {
             folk: None,
         }
     }
-    /// Alles lesen, was da ist
     pub fn pump(&mut self, line: &mut dyn Line, now: Time) {
         line.tend(now);
         self.inside = line.room().map(|r| r.key());
@@ -156,7 +120,6 @@ impl Host {
                     && let Some(guest) = l.take(data)
                     && self.asks.pass(guest, now, 5, 200)
                 {
-                    // Damit der eigene Router seine Pakete durchlässt
                     line.send(guest, &super::wave());
                 }
             }
@@ -167,7 +130,6 @@ impl Host {
         if seat.is_some_and(|s| s.receive(data, now)) {
             return;
         }
-        // Jemand, der sich gerade anmeldet
         if let Some(k) = self.pending.iter_mut().position(|p| p.from == from && p.conn.receive(data, now)) {
             let c = &mut self.pending[k].conn;
             let fine = c.read(1024) && c.tally.got <= SHY;
@@ -176,12 +138,10 @@ impl Host {
                 p.conn.letters.clear();
                 self.enter(p, &m, now);
             } else if !fine {
-                // Er redet drauflos, ohne zu grüßen: Das füllte nur den Speicher
                 self.pending.swap_remove(k);
             }
         }
     }
-    /// Post auspacken und Stille bemerken
     pub fn tend(&mut self, now: Time) {
         self.pending.retain(|p| p.since == 0 || now.saturating_sub(p.since) < 5 * SEC);
         for k in 0..self.seats.len() {
@@ -244,24 +204,20 @@ impl Host {
         }
         self.clear(k, why.into());
     }
-    /// Von der Adresse dieses Platzes kommt so lange niemand mehr herein. Hinausgeworfen ist damit noch keiner
     pub fn ban(&mut self, k: usize, long: Time, now: Time) {
         if let Some(ip) = self.seats.get(k).and_then(Option::as_ref).and_then(|s| s.home) {
             self.bans.add(ip, now.saturating_add(long));
         }
     }
-    /// Alle dürfen wieder
     pub fn pardon(&mut self) {
         self.bans.lift();
     }
-    /// Verstoß melden. Bei vielen in kurzer Zeit ist Schluss
     pub fn strike(&mut self, k: usize, weight: f32) -> bool {
         self.seats.get_mut(k).and_then(Option::as_mut).is_some_and(|s| {
             s.strikes += weight;
             s.strikes > 100.0
         })
     }
-    /// Alle verabschieden
     pub fn close(&mut self, why: &str, line: &mut dyn Line, now: Time) {
         (0..self.seats.len()).for_each(|k| self.kick(k, why, line, now));
         if let Some(l) = self.listing.take() {

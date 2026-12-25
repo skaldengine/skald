@@ -1,8 +1,4 @@
-//! Ein Haufen für Zahlen, die nie kleiner werden als die zuletzt geholte (Radix Heap nach Ahuja u. a. 1990). So kommt
-//! das Wasser beim Fluten: Dafür ist er mehrmals so schnell wie `BinaryHeap` und gibt dieselbe Reihenfolge.
-
 pub(super) struct Heap {
-    /// Nach dem höchsten Bit, in dem sich eine Zahl von `last` unterscheidet
     piles: [Vec<u64>; 65],
     last: u64,
     count: usize,
@@ -33,7 +29,6 @@ impl Heap {
             for k in all.drain(..) {
                 self.piles[Self::pile(k, self.last)].push(k);
             }
-            // Den Platz behalten
             self.piles[i] = all;
         }
         self.piles[0].pop()

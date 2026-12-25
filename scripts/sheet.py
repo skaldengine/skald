@@ -1,5 +1,3 @@
-"""Bilder nebeneinander legen: python scripts/sheet.py aus.png Spalten Breite bild1 bild2 …"""
-
 import sys
 from PIL import Image
 

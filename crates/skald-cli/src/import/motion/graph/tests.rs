@@ -2,7 +2,6 @@ use super::*;
 use glam::Vec3;
 use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot, Take};
 
-/// Eine Sekunde: `v` in Meter je Sekunde nach rechts und nach vorn, `turn` in Grad
 fn take(name: &str, looped: bool, [side, ahead]: [f32; 2], turn: f32) -> Take {
     let s = Skeleton::human();
     let at = |i: usize| {

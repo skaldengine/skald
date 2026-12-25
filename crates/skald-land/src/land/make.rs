@@ -1,4 +1,3 @@
-//! Ein Land ausrechnen.
 use super::{
     Land, Sources, Use, cache,
     grid::{form, grid, split},
@@ -22,11 +21,9 @@ impl Land {
         let found = scout(&desc, from)?;
         Self::build(desc, from, found)
     }
-    /// `found`: Straßen, deren Weg schon feststeht
     pub(super) fn build(desc: LandDesc, from: &Sources, found: Found) -> Result<Self> {
         let on: Vec<(usize, &LayerDesc)> = desc.layer.iter().enumerate().filter(|l| !l.1.off).collect();
         let split = split(&on);
-        // Linien liegen zuerst flach da: Für Abstände genügt das
         let mut lines = vec![];
         for s in desc.spline.iter().filter(|s| !s.off) {
             let knots = s.knots()?;
@@ -42,7 +39,6 @@ impl Land {
         let mut early = vec![];
         let whole = match from.keep.and_then(|c| cache::load(c, hash)) {
             Some(w) => {
-                // Die Formen vor dem Raster braucht noch, was außerhalb liegt. Sie kennen nur, was es damals schon gab
                 let ahead = on[..split].iter().filter(|l| !l.1.kind.whole());
                 for ((i, d), level) in ahead.zip(&w.levels) {
                     let rivers = w.rivers.iter().filter(|r| r.river.is_some_and(|r| r.layer < *i));
@@ -102,11 +98,9 @@ impl Land {
         }
         Ok(land)
     }
-    /// Jetzt steht der Boden: Straßen bekommen ihre Höhe, jede kennt die vor ihr
     fn lay_lines(&mut self, from: &Sources) -> Result<()> {
         let count = self.lines.iter().filter(|l| l.river.is_none()).count();
         let ready: Vec<Line> = self.lines[..count].to_vec();
-        // Bis sie an der Reihe ist, formt eine den Boden nicht. Ihr Platz bleibt, denn Ebenen merken sich seine Nummer
         self.lines[..count].iter_mut().for_each(|l| l.desc.shape = Some(0.0));
         for (i, l) in ready.into_iter().enumerate() {
             let knots = self.trail(&l.desc, from)?;
@@ -115,7 +109,6 @@ impl Land {
                 let p = Vec2::new(x, z);
                 let h = self.height(p, 0.5, Use::Walk);
                 match over(p) {
-                    // Brücken bleiben über dem Wasser
                     Some(w) if l.desc.shape() > 0.0 => h.max(w + 1.4),
                     _ => h,
                 }
@@ -130,12 +123,10 @@ impl Land {
         }
         Ok(())
     }
-    /// Wasser knapp neben einer Stelle: Brücken reichen etwas weiter als der Fluss
     fn water_beside(&self, p: Vec2) -> Option<f32> {
         [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y].iter().find_map(|d| self.water(p + *d * 1.5))
     }
 }
-/// Strecken über Wasser, an beiden Enden etwas länger
 fn bridges(way: &Way, wet: impl Fn(Vec2) -> bool) -> Vec<[f32; 2]> {
     let mut out: Vec<[f32; 2]> = vec![];
     let count = (way.length() / 1.0) as usize;

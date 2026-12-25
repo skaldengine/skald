@@ -1,4 +1,3 @@
-//! Klänge als Dateien: alle Fassungen, und was von früheren übrig ist, kommt weg.
 use super::{New, rules};
 use anyhow::{Result, ensure};
 use rayon::prelude::*;
@@ -7,7 +6,6 @@ use skald_sound::clip::KINDS;
 use skald_tones::{Clip, Kind, level};
 use std::path::{Path, PathBuf};
 
-/// Dateien in `sounds/`, die zu diesem Klang gehören, auch als Fassung
 fn files(dir: &Path, name: &str) -> Vec<PathBuf> {
     let fits = |p: &PathBuf| {
         let kind = p.extension().is_some_and(|x| KINDS.iter().any(|k| x == *k));
@@ -18,7 +16,6 @@ fn files(dir: &Path, name: &str) -> Vec<PathBuf> {
     let all = std::fs::read_dir(dir.join("sounds")).into_iter().flatten().flatten().map(|f| f.path());
     all.filter(fits).collect()
 }
-/// Der Name ist frei, oder der Klang stammt von diesem Befehl
 pub fn free(dir: &Path, name: &str) -> Result<()> {
     let f = rules::file(dir, name);
     ensure!(
@@ -34,9 +31,7 @@ pub fn free(dir: &Path, name: &str) -> Result<()> {
     );
     Ok(())
 }
-/// Bis zu dieser Länge liegt ein Klang ausgepackt im Speicher, so groß darf auch die Datei sein
 const SHORT: f32 = 6.0;
-/// Schreibt einen Klang und nennt seine Datei
 pub fn save(dir: &Path, name: &str, c: &Clip, wav: bool) -> Result<PathBuf> {
     let (end, bytes) = if wav || c.secs() <= SHORT { ("wav", c.wav()) } else { ("opus", c.opus()?) };
     let f = dir.join("sounds").join(format!("{name}.{end}"));
@@ -44,7 +39,6 @@ pub fn save(dir: &Path, name: &str, c: &Clip, wav: bool) -> Result<PathBuf> {
     std::fs::write(&f, bytes)?;
     Ok(f)
 }
-/// Löscht, was von `old` nicht noch einmal geschrieben wurde
 pub fn clear(old: Vec<PathBuf>, new: &[PathBuf]) -> Result<()> {
     for f in old.iter().filter(|f| !new.contains(f)) {
         std::fs::remove_file(f)?;
@@ -55,7 +49,6 @@ pub fn sound(dir: &Path, name: &str, k: &Kind, n: &New) -> Result<Value> {
     let (want, versions) = (n.want(), n.versions.unwrap_or(k.versions));
     let names = skald_tones::files(name, versions);
     let clips = (0..versions).into_par_iter().map(|i| k.make(&want, i)).collect::<Result<Vec<_>>>()?;
-    // Erst die Regeln: Bricht danach etwas ab, erkennt der Befehl seine Dateien trotzdem wieder
     let rules = rules::write(dir, name, k, versions, &n.again(name, k.name))?;
     let old = files(dir, name);
     let new = names.iter().zip(&clips).map(|(f, c)| save(dir, f, c, n.wav)).collect::<Result<Vec<_>>>()?;

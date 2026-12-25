@@ -1,6 +1,3 @@
-//! Hintergrund des Ladebildschirms, aus Rechenregeln gemalt.
-
-/// Dunkler Himmel mit Bergkämmen in mehreren Schichten.
 pub fn backdrop(w: u32, h: u32) -> Vec<u8> {
     let ridge = |x: f32, s: f32| {
         (0..5)
@@ -28,7 +25,6 @@ pub fn backdrop(w: u32, h: u32) -> Vec<u8> {
                 let t = ((v - l[i]) * h as f32 + 0.5).clamp(0.0, 1.0);
                 (0..3).for_each(|j| c[j] += ([0.026, 0.034, 0.05][j] * k - c[j]) * t);
             }
-            // Leichtes Korn gegen Streifen im Verlauf
             let n = ((x.wrapping_mul(374761393) ^ y.wrapping_mul(668265263)).wrapping_mul(1274126177) >> 24) as f32
                 / 255.0
                 - 0.5;

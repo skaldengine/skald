@@ -1,4 +1,3 @@
-//! Farben im Text eines Skripts oder Shaders.
 use super::slang;
 use crate::theme;
 use egui::{Color32, FontId, TextFormat, Ui, text::LayoutJob};
@@ -9,10 +8,8 @@ const WORDS: [&str; 22] = [
     "not", "or", "repeat", "return", "then", "true", "until", "while",
 ];
 
-/// Gefärbt wird nur, wenn sich der Text geändert hat
 #[derive(Default)]
 pub struct Ink {
-    /// Es ist ein Shader
     pub slang: bool,
     of: String,
     job: LayoutJob,
@@ -31,7 +28,6 @@ impl Ink {
         ui.fonts_mut(|f| f.layout_job(job))
     }
 }
-/// Den Text in gleichfarbige Stücke teilen, lückenlos
 fn pieces(t: &str, put: &mut impl FnMut(&str, Color32)) {
     let b = t.as_bytes();
     let (mut from, mut i) = (0, 0);
@@ -75,7 +71,6 @@ fn run(b: &[u8], from: usize, fits: impl Fn(u8) -> bool) -> usize {
 fn line_end(t: &str, from: usize) -> usize {
     t[from..].find('\n').map_or(t.len(), |n| from + n)
 }
-/// Hinter dem schließenden Zeichen, sonst am Ende der Zeile. Ein `` ` `` darf über mehrere gehen
 fn string_end(b: &[u8], from: usize) -> usize {
     let mut i = from + 1;
     while i < b.len() {
@@ -88,7 +83,6 @@ fn string_end(b: &[u8], from: usize) -> usize {
     }
     b.len()
 }
-/// `[[…]]` und `[==[…]==]`
 fn long(t: &str, from: usize) -> Option<usize> {
     let rest = t.get(from..)?.strip_prefix('[')?;
     let n = rest.bytes().take_while(|c| *c == b'=').count();
@@ -106,15 +100,14 @@ mod tests {
         pieces(t, &mut |t, c| out.push((t.to_string(), c)));
         out
     }
-    /// Es darf kein Zeichen verloren gehen, sonst springt die Schreibmarke
     #[test]
     fn every_letter_stays() {
         for t in [
             "local a = \"hä\\\"?\" -- so\nif a then b:c(1.5e3) end\n",
-            "x = [[ zwei\nZeilen ]] y = [==[ ]] ]==] --[[ und\nmehr ]] z",
-            "\"offen\nüber = `a {b}\n c`",
+            "x = [[ two\nZeilen ]] y = [==[ ]] ]==] --[[ und\nmehr ]] z",
+            "\"open\nüber = `a {b}\n c`",
             "'\\",
-            "--[=[ offen ö",
+            "--[=[ open ö",
             "",
         ] {
             assert_eq!(all(t).into_iter().map(|p| p.0).collect::<String>(), t);

@@ -1,4 +1,3 @@
-//! Dasselbe wie `mic.rs` für ein Programm ohne das Merkmal `device`: Es gibt nie ein Mikrofon.
 use super::FRAME;
 use anyhow::{Result, bail};
 use std::convert::Infallible;

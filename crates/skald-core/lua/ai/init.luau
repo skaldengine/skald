@@ -1,4 +1,3 @@
--- Verhalten von Figuren. In tick(dt): ai.update(dt). Beschreibung in docs/en/ai.md, Fragen beantwortet `skald ai who`.
 local mind = require("skald/ai/mind")
 local squad = require("skald/ai/squad")
 local tactics = require("skald/ai/tactics")
@@ -20,7 +19,6 @@ local combat = require("skald/combat")
 local health = require("skald/health")
 require("skald/ai/looks")
 require("skald/ai/memory/watch")
--- Zuletzt, damit beim Anknüpfen an einen Spielstand alles andere steht
 require("skald/ai/keep")
 
 local M = {
@@ -60,7 +58,6 @@ local M = {
     shot = shot,
     parts = parts,
 }
--- Was hält dieser von ihm? −1 bis 1. Beide als Figur
 function M.opinion(e, who)
     local me = mind.of(e)
     return if me then memory.opinion(me, who) else 0
@@ -69,7 +66,6 @@ for _, name in minds.kinds() do
     if name ~= "mind" then M[name] = kinds[name] end
 end
 
--- Tote und wer am Boden liegt, sieht niemand mehr als Gegner
 mind.dead = function(e)
     local me = mind.of(e)
     if me and me.f then return me.down ~= nil or me.f:dead() end
@@ -78,16 +74,13 @@ mind.dead = function(e)
     local h = health.of(e)
     return h ~= nil and h.dead
 end
--- Wer kein Kämpfer ist, kann trotzdem ein Leben haben
 table.insert(mind.begun, 1, function(me) me.life = health.of(me.e) end)
 
--- Verschwindet das Ding, geht auch sein Kämpfer
 table.insert(mind.left, function(me)
     local i = me.f and not me.e.alive and table.find(combat.list, me.f)
     if i then table.remove(combat.list, i) end
 end)
 
--- Einmal je Bild, auch wenn es Skript und Bauteile verlangen
 local done = -1
 function M.update(dt)
     if dt <= 0 or done == time.now then return end
@@ -104,18 +97,14 @@ function M.update(dt)
     shot.update(dt)
 end
 
--- Wer getroffen wird, weiß, von wem, und seine Leute auch
 local function blame(e, by)
     local me = mind.of(e)
-    -- Die eigenen Leute und der, dem er folgt, meinten es nicht so
     if not me or not by or not by.alive or by == me.lead or by.team ~= "" and by.team == me.team then return end
-    -- Wer getroffen wird, wartet nicht länger auf die Flanke
     if me.squad then me.squad.wait = nil end
     e:tell(by, by.pos, 1)
 end
 on("damage", function(ev) blame(ev.f.e, ev.by and ev.by.e) end)
 on("hurt", function(ev) blame(ev.who, ev.by) end)
--- skald/combat kennt nur Kämpfer. Wer sein Leben im Bauteil `health` hat, wird hier getroffen
 on("hit", function(ev)
     local me = mind.of(ev.who)
     if not me or not me.f or combat.of(ev.target) then return end

@@ -1,4 +1,3 @@
-//! Die Uhr: feste Schritte, Tage, Jahre, Tempo. Schneller heißt mehr Schritte, nie längere.
 use crate::{desc::TimeDesc, rule::Now};
 
 #[derive(Clone, Debug)]
@@ -7,9 +6,7 @@ pub struct Clock {
     pub tick: u32,
     pub speed: f32,
     pub paused: bool,
-    /// Spielzeit, die noch keinen ganzen Schritt ergibt
     left: f32,
-    /// Das letzte Bild wollte mehr Schritte, als erlaubt sind
     pub behind: bool,
 }
 impl Clock {
@@ -25,7 +22,6 @@ impl Clock {
     pub fn ticks(&self, hours: f32) -> u32 {
         (hours * self.per_hour()).round() as u32
     }
-    /// Schritte seit Mitternacht des ersten Tages
     fn total(&self, tick: u32) -> u64 {
         tick as u64 + (self.desc.hour * self.per_hour()).round() as u64
     }
@@ -36,7 +32,6 @@ impl Clock {
     pub fn hour(&self) -> f32 {
         self.hour_at(self.tick)
     }
-    /// Mit Bruchteil, der erste Tag ist 0
     pub fn day(&self) -> f32 {
         (self.total(self.tick) as f64 / self.per_day() as f64) as f32
     }
@@ -51,7 +46,6 @@ impl Clock {
             year: (day / self.desc.year).floor(),
         }
     }
-    /// So viele Schritte gehören in ein Bild von `dt` Sekunden
     pub fn due(&mut self, dt: f32) -> u32 {
         if self.paused {
             self.behind = false;
@@ -63,7 +57,6 @@ impl Clock {
         self.behind = n > self.desc.most as f32;
         (n as u32).min(self.desc.most)
     }
-    /// Anteil am nächsten Schritt, 0 bis 1: So weit ist das Bild zwischen zwei Schritten
     #[inline]
     pub fn part(&self) -> f32 {
         (self.left / self.desc.tick).clamp(0.0, 1.0)

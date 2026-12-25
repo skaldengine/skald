@@ -1,5 +1,3 @@
-//! Hände am Lenkrad: Sie halten den Kranz, drehen mit und fassen nach, bevor sich der Arm verknotet, eine nach der
-//! anderen. Wer beim Lenken eine Waffe hält oder den Arm für etwas anderes braucht, lässt los.
 use super::{
     hold::{Grip, Hold},
     math::{damp, smooth},
@@ -7,33 +5,23 @@ use super::{
 use glam::{Quat, Vec3};
 use std::f32::consts::{PI, TAU};
 
-/// Hier liegen die Hände auf dem Kranz, Bogenmaß von rechts nach oben: links, rechts
 const REST: [f32; 2] = [PI - 0.15, 0.15];
-/// Weiter dreht eine Hand nicht mit, und so weit geht sie, wenn die andere gerade nicht halten kann
 const FAR: f32 = 1.2;
 const MOST: f32 = 2.0;
-/// Beim Nachfassen greift sie so weit vor
 const MORE: f32 = 0.5;
-/// So lange dauert das, Sekunden
 const TIME: f32 = 0.26;
 
-/// Ein Lenkrad in der Welt
 #[derive(Clone, Copy, Debug)]
 pub struct Rim {
     pub at: Vec3,
-    /// Lage ohne die Lenkung: x rechts, y oben, z zum Fahrer
     pub q: Quat,
-    /// Radius bis zur Mitte des Kranzes und der des Kranzes selbst
     pub radius: f32,
     pub round: f32,
-    /// Lenkung nach rechts, Bogenmaß
     pub turn: f32,
 }
 #[derive(Clone, Copy, Debug)]
 struct Hand {
-    /// Stelle auf dem Kranz, dreht sich mit ihm
     on: f32,
-    /// Winkel im Raum, bei dem das Nachfassen begann, und 0..1 der Weg
     from: f32,
     t: f32,
 }
@@ -46,10 +34,8 @@ fn wrap(a: f32) -> f32 {
     (a + PI).rem_euclid(TAU) - PI
 }
 impl Rim {
-    /// Griff bei Winkel `a` im Raum, `off` Meter vor dem Kranz
     fn grip(&self, a: f32, off: f32, w: f32) -> Grip {
         let (out, back) = (self.q * Vec3::new(a.cos(), a.sin(), 0.0), self.q * Vec3::Z);
-        // Von außen um den Kranz, der Handrücken etwas zum Fahrer
         let side = (out + back * 0.45).normalize();
         let at = self.at + out * self.radius + side * self.round + back * off;
         let round = if off > 0.012 { 0.0 } else { self.round };
@@ -60,7 +46,6 @@ impl Hands {
     pub fn drop(&mut self) {
         *self = Self::default();
     }
-    /// Ein Bild weiter. `w`: wie sehr die Hände gerade am Lenkrad sein sollen
     pub fn steer(&mut self, r: &Rim, w: f32, u: f32, dt: f32) -> Option<Hold> {
         self.w += (w - self.w) * damp(9.0, dt);
         if self.w < 0.01 {
@@ -82,7 +67,6 @@ impl Hands {
         }
         let place = |k: usize| {
             let h = &hands[k];
-            // Den kurzen Weg, und immer an der eigenen Seite entlang
             let (a, b) = (h.from - REST[k], wrap(h.on - r.turn - REST[k]));
             let a = REST[k] + a + (b - a) * smooth(h.t);
             let off = if h.t < 1.0 { (h.t * PI).sin() * 0.055 * u } else { 0.0 };
@@ -114,9 +98,7 @@ mod tests {
             h.steer(&rim(0.0), 1.0, 1.0, 1.0 / 60.0);
         }
         let g = h.steer(&rim(0.0), 1.0, 1.0, 1.0 / 60.0).unwrap().hand;
-        // Links und rechts, die Finger zeigen vom Fahrer weg
         assert!(g[0].at.x < -0.17 && g[1].at.x > 0.17 && g[0].up.z < -0.9, "{g:?}");
-        // Eine Umdrehung nach rechts in drei Sekunden
         let mut last = g.map(|g| g.at);
         for k in 1..=180 {
             let turn = k as f32 / 180.0 * TAU;
@@ -128,7 +110,6 @@ mod tests {
                 *b = a.at;
             }
         }
-        // Losgelassen kommt nichts mehr
         for _ in 0..90 {
             h.steer(&rim(0.0), 0.0, 1.0, 1.0 / 60.0);
         }

@@ -204,7 +204,7 @@ The errors that only scripts have are listed in [Scripting](scripting.md#when-so
 | `Music: the track '…' stays silent: …` | The rest of the line says why |
 | `There is no snapshot '…' in sound.toml. Available: …` | A typing mistake in a [position of the mixer](sound.md#snapshotname-positions-of-the-mixer) |
 | It is too far away | A sound with a `pos` gets quieter with distance and through walls. `skald sound` without options lists what is playing and what is hidden |
-| A blow makes no sound | `Hint: skald/combat plays the sound 'hieb' where a script names no other, and there is none. Put hieb.wav into sounds/, or several versions as hieb_1.wav, hieb_2.wav` |
+| A blow makes no sound | `Hint: skald/combat plays the sound 'swing' where a script names no other, and there is none. Put swing.wav into sounds/, or several versions as swing_1.wav, swing_2.wav` |
 
 More in [Making sounds](making-sounds.md#when-something-is-wrong) and [Hearing by looking](sound.md#hearing-by-looking).
 

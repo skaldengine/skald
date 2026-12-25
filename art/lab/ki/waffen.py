@@ -1,5 +1,3 @@
-"""Was die Wachen tragen. Griff im Ursprung, Klinge entlang +x, wie beim Schwert des Wanderers"""
-
 import numpy as np
 from sdf import V, ball, box, cone, cyl, ell, noise, rot, smin, torus
 from werkstoff import ab, bx, maser, tl, varia
@@ -51,8 +49,6 @@ def schwert():
 
 
 def bogen():
-    """Bogen in der Hand, Arme entlang y, Sehne bei +z (zum Schützen)"""
-
     def h(p):
         x, y, z = X(p)
         t = np.clip(ab(y) / 0.72, 0, 1)
@@ -72,8 +68,6 @@ def bogen():
 
 
 def pfeil():
-    """Pfeil, Spitze nach -z (vorn), Mitte im Ursprung"""
-
     def h(p):
         return cyl(p, (0, 0, -0.36), (0, 0, 0.38), 0.0045)
 
@@ -98,8 +92,6 @@ def pfeil():
 
 
 def helm():
-    """Eisenhut, sitzt auf der Kapuze. Ursprung = Kopfknochen"""
-
     def f(p):
         q = p - V(0, 0.135, 0.005)
         x, y, z = X(q)

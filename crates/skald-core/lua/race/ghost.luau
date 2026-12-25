@@ -1,16 +1,13 @@
--- Geister: die beste Runde als Reihe von Orten. Kein zweites Auto rechnet mit, es fährt nur ein Bild davon.
 local G = { step = 0.05 }
 local kept = {}
 
 local function key(name)
     return "ghost/" .. name
 end
--- Was `ghost/` heißt, baut `store` bei jedem Lesen neu, also nur einmal lesen
 local function best(name)
     if kept[name] == nil then kept[name] = store[key(name)] or false end
     return kept[name]
 end
--- Jede Runde mitschreiben, nur für Autos, die jemand beobachtet. `t` ist die laufende Runde
 local function note(car, t)
     local lap = car.lap
     if not t or t.lap ~= lap then
@@ -24,10 +21,8 @@ local function note(car, t)
     end
     return t
 end
--- Die beste Runde dieses Autos unter `name` behalten
 function G.save(name, who)
     name = name or "best"
-    -- Zwei Fahrer dürfen unter demselben Namen schreiben, jeder seine Runde
     local t = nil
     on_tick(function()
         local e = who or world:find("player")
@@ -43,7 +38,6 @@ function G.save(name, who)
         end
     end)
 end
--- Ein Bild des Autos mit allem, was daran hängt, so wie es gerade steht
 local function build(own)
     local function copy(e, name)
         local g = world:spawn({ model = e.model, name = name, rt = false })
@@ -59,7 +53,6 @@ local function build(own)
     end
     return body
 end
--- Den gemerkten Geist neben diesem Auto fahren lassen. `models`: Karosserie und Räder kommen vom Auto selbst
 function G.show(name, who)
     name = name or "best"
     local shown = nil
@@ -81,7 +74,6 @@ function G.show(name, who)
         shown:turn_to(lerp(a[4], b[4], k), lerp(a[5], b[5], k), lerp(a[6], b[6], k), lerp(a[7], b[7], k))
     end)
 end
--- Wie viele Sekunden dieses Auto gerade hinter der besten Runde liegt, unter 0: davor. nil, solange es keine gibt
 local ahead = {}
 function G.delta(name, who)
     local e, rec = who or world:find("player"), best(name or "best")
@@ -97,7 +89,6 @@ function G.delta(name, who)
         local q = list[i]
         return if q then (q[1] - p.x) ^ 2 + (q[2] - p.y) ^ 2 + (q[3] - p.z) ^ 2 else math.huge
     end
-    -- Vorwärts zur nächsten Stelle. Ein paar Plätze weit, damit eine Kehre nebenan nichts überspringt
     for _ = 1, 40 do
         local next = nil
         for k = 1, 6 do
@@ -106,7 +97,6 @@ function G.delta(name, who)
         if not next then break end
         a.i = next
     end
-    -- Nach einem Ausritt: einmal in der Sekunde nachsehen, wo die alte Spur wieder am nächsten ist
     if off(a.i) > 900 and time.now > (a.look or 0) then
         a.look = time.now + 1
         for i = a.i + 1, #list do
@@ -120,7 +110,6 @@ function G.delta(name, who)
         local long = vector.dot(way, way)
         if long > 1e-4 then part = clamp(vector.dot(p - v3(q[1], q[2], q[3]), way) / long, -1, 1) end
     end
-    -- Weit neben der alten Spur sagt der Vergleich nichts
     if off(a.i) > 900 then return nil end
     return car.lap_time - (a.i - 1 + part) * rec.step
 end

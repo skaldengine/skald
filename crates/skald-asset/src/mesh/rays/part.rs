@@ -1,4 +1,3 @@
-//! Ein Teil des Strahlennetzes: seine Ecken im Format der Cluster, dazu Dreiecke mit Nummern in 16 Bit.
 use super::cells::Tri;
 use crate::mesh::{
     Vertex,
@@ -9,7 +8,6 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use std::collections::HashMap;
 
-/// Ecken und Material. Gegenstück: `RayTri` in shaders/common.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, Debug, PartialEq)]
 pub struct RayTri {
@@ -23,7 +21,6 @@ pub struct RayPart {
     pub uv: [f32; 4],
     pub min: Vec3,
     pub max: Vec3,
-    /// Hat Löcher, die der Strahl nachsehen muss
     pub holes: bool,
 }
 
@@ -55,11 +52,9 @@ impl RayPart {
         );
         p
     }
-    /// Orte der Ecken, wie der Bau der Strahlenstruktur sie braucht
     pub fn places(&self, g: &Grid) -> Vec<Vec3> {
         self.corners.iter().map(|c| g.place(c.cell())).collect()
     }
-    /// Für die Karte: Ecken, dann Dreiecke
     pub fn bytes(&self) -> Vec<u8> {
         let mut b = bytemuck::cast_slice(&self.corners).to_vec();
         b.extend_from_slice(bytemuck::cast_slice(&self.tris));
@@ -72,7 +67,6 @@ impl RayPart {
             out.extend((n as u32).to_le_bytes());
         }
         out.extend(v);
-        // Nach Spalten und als Abstand zum Vorgänger, das packt sich viel besser
         let mut col = [vec![], vec![]];
         let mut last = [0u16; 4];
         for t in &self.tris {
@@ -89,7 +83,6 @@ impl RayPart {
         out.extend(col.concat());
         Ok(zstd::bulk::compress(&out, 9)?)
     }
-    /// `info`: Was in den Kopfdaten steht, siehe [`Self::uv`] und die übrigen Felder
     pub fn decode(data: &[u8], uv: [f32; 4], min: Vec3, max: Vec3, holes: bool) -> Result<Self> {
         const BAD: &str = "a ray tracing part of a model is damaged";
         let b = zstd::bulk::decompress(data, 65536 * 24 * 2).context(BAD)?;

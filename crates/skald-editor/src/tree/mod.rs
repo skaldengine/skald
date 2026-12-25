@@ -1,4 +1,3 @@
-//! Der Szenenbaum: alle Dinge der Szene in Ordnern, mit Suche, Mehrfachauswahl, Auge und Schloss.
 mod filter;
 mod model;
 mod row;
@@ -32,12 +31,9 @@ pub const PANEL: PanelInfo = PanelInfo {
 #[derive(Default)]
 struct Tree {
     model: Model,
-    /// Hier begann die Auswahl mit Umschalt
     anchor: Option<Item>,
-    /// Auswahl, zu der schon gescrollt wurde
     seen: u64,
 }
-/// Was beim Ziehen an der Maus hängt
 #[derive(Clone)]
 pub struct Dragged(pub Vec<ThingId>);
 
@@ -98,7 +94,6 @@ impl Tree {
         b.response.named(egui::Role::Button, "How the outline is ordered");
         b.response.on_hover_text("How the outline is ordered");
     }
-    /// Alles zuklappen. Ist schon alles zu, alles auf
     fn folding(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let shut = self.model.all_shut();
         let (icon, text) = if shut {
@@ -139,7 +134,6 @@ impl Tree {
         if let Some((k, a)) = act {
             self.act(ui, cx, k, a);
         }
-        // Leere Fläche darunter: Auswahl aufheben
         let used = out.inner_rect.with_max_y(out.inner_rect.top() + n as f32 * ROW - top);
         let rest = out.inner_rect.with_min_y(used.bottom().min(out.inner_rect.bottom()));
         if rest.height() > 1.0 {
@@ -195,7 +189,6 @@ impl Tree {
         cx.ed.select.click(Some(i), m.command);
         self.anchor = Some(i);
     }
-    /// Mit den Pfeilen durch die Liste, solange die Maus darüber steht
     fn keys(&mut self, ui: &Ui, cx: &mut Cx) {
         if !ui.ui_contains_pointer() || ui.ctx().egui_wants_keyboard_input() {
             return;
@@ -214,7 +207,6 @@ impl Tree {
         }
     }
 }
-/// Einige Befehle als Kontextmenü
 pub fn actions(ui: &mut Ui, cx: &mut Cx, ids: &[&str]) {
     ui.set_min_width(220.0);
     for id in ids {

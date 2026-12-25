@@ -1,5 +1,3 @@
-"""Macht aus Punkten und Formen fertige Teile, spiegelt und trennt sie nach Werkstoff"""
-
 import numpy as np
 
 import skraw
@@ -19,7 +17,6 @@ def teil(mat, P, N, T, w, uv=None, B=None, A=None, G=None):
 
 
 def spiegel(p):
-    """linke Seite aus der rechten"""
     q = skraw.Part(
         p.mat,
         p.pos * V(-1, 1, 1),
@@ -44,8 +41,6 @@ def beide(L):
 
 
 def trennen(S, P, N, T, mats, w, uv=None, B=None):
-    """Netz nach Marken auf Werkstoffe verteilen (um Hundertstelmillimeter versetzt: gemeinsame Ecken dürfte der Packer
-    nie vereinfachen, das Strahlennetz bliebe riesig); Kanten außen heller (B), Mulden bekommen Belag (A)"""
     m = S.marke(P)
     k = woelbung(P, N, T, 3)
     M = m[T]

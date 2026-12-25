@@ -1,36 +1,26 @@
-//! Was fest ist: Kästen, Schrägen und die Zellen von Karten aus Rauten und Sechsecken. Was sich nicht
-//! bewegt, liegt in einem Raster, damit auch riesige Karten nichts kosten.
 use glam::Vec2;
 use std::{collections::HashMap, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Form {
     Box,
-    /// Boden schräg: Höhe über `min.y` am linken und am rechten Rand. Darunter ist alles fest
     Slope(f32, f32),
-    /// An jeder Ecke fehlt ein Dreieck dieser Breite und Höhe: Raute oder Sechseck. Die Bits sagen, nach welchen Seiten
-    /// es weggeht, rechts beginnend gegen den Uhrzeiger. Auf den anderen schließt etwas Festes an
     Cut(Vec2, u8),
 }
-/// Halbebenen, die eine Form begrenzen: Richtung nach außen und Abstand vom Ursprung
 type Planes = ([(Vec2, f32); 8], usize);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Solid {
     pub min: Vec2,
     pub max: Vec2,
     pub form: Form,
-    /// Trägt nur, wer von oben kommt
     pub one_way: bool,
-    /// Ding, dem es gehört. 0 = die Karte
     pub owner: u32,
-    /// So weit bewegt es sich in diesem Schritt
     pub drift: Vec2,
 }
 impl Solid {
     pub fn rect(min: Vec2, max: Vec2) -> Self {
         Self { min, max, form: Form::Box, one_way: false, owner: 0, drift: Vec2::ZERO }
     }
-    /// Höhe des Bodens bei `x`. An den Rändern gilt ihr letzter Wert
     pub fn top(&self, x: f32) -> f32 {
         match self.form {
             Form::Box => self.max.y,
@@ -47,7 +37,6 @@ impl Solid {
     pub fn is_slope(&self) -> bool {
         matches!(self.form, Form::Slope(..))
     }
-    /// Gehört es zu einer Karte aus Rauten oder Sechsecken?
     pub fn is_cell(&self) -> bool {
         matches!(self.form, Form::Cut(..))
     }
@@ -75,7 +64,6 @@ impl Solid {
         all[..4].copy_from_slice(&p);
         (all, 4)
     }
-    /// Wohin und wie weit ein Kasten hinausmuss, auf dem kürzesten freien Weg. `None`: Er steckt nicht darin
     pub fn push(&self, mid: Vec2, half: Vec2) -> Option<(Vec2, f32)> {
         let open = if let Form::Cut(_, o) = self.form { o } else { 255 };
         let (p, n) = self.planes();
@@ -91,7 +79,6 @@ impl Solid {
         }
         best
     }
-    /// Ecken, gegen den Uhrzeiger
     pub fn corners(&self) -> Vec<Vec2> {
         let (a, b) = (self.min, self.max);
         match self.form {
@@ -103,7 +90,6 @@ impl Solid {
             }
         }
     }
-    /// Überdecken sich die Flächen? Berühren zählt nicht
     pub fn meets(&self, min: Vec2, max: Vec2) -> bool {
         const E: f32 = 1e-4;
         let apart = self.min.x >= max.x - E || self.max.x <= min.x + E;
@@ -119,16 +105,12 @@ impl Solid {
     }
 }
 
-/// Kantenlänge eines Fachs in Metern
 const CELL: f32 = 4.0;
 #[derive(Clone, Debug, Default)]
 pub struct Solids {
-    /// Fest an ihrem Platz. Kopien teilen es sich
     still: Arc<Vec<Solid>>,
     cells: Arc<HashMap<(i32, i32), Vec<u32>>>,
-    /// Erstes und letztes Fach, in dem etwas liegt
     span: [(i32, i32); 2],
-    /// Bewegt sich, jedes Bild neu
     pub live: Vec<Solid>,
 }
 fn cell(p: Vec2) -> (i32, i32) {
@@ -154,9 +136,7 @@ impl Solids {
     pub fn still(&self) -> &[Solid] {
         &self.still
     }
-    /// Alles, was in der Nähe dieser Fläche liegt, jedes einmal und immer in derselben Reihenfolge
     pub fn near(&self, min: Vec2, max: Vec2) -> Vec<Solid> {
-        // Wer bis ans Ende der Welt schaut, soll nicht jedes leere Fach auf dem Weg dorthin durchsuchen
         let (a, b, [lo, hi]) = (cell(min), cell(max), self.span);
         let (a, b) = ((a.0.max(lo.0), a.1.max(lo.1)), (b.0.min(hi.0), b.1.min(hi.1)));
         let mut ids: Vec<u32> = vec![];
@@ -170,12 +150,9 @@ impl Solids {
         let near = |s: &&Solid| s.min.x <= max.x && s.max.x >= min.x && s.min.y <= max.y && s.max.y >= min.y;
         ids.iter().map(|i| &self.still[*i as usize]).chain(&self.live).filter(near).copied().collect()
     }
-    /// Steckt diese Fläche in etwas Festem? Durchlässige Böden zählen nicht
     pub fn hit(&self, min: Vec2, max: Vec2, but: u32) -> Option<Solid> {
         self.near(min, max).into_iter().find(|s| !s.one_way && (s.owner == 0 || s.owner != but) && s.meets(min, max))
     }
-    /// Erstes Hindernis auf dem Weg von `from` um `by`: Anteil des Weges und Richtung der getroffenen Fläche. Was dem
-    /// Ding `but` gehört, zählt nicht
     pub fn ray(&self, from: Vec2, by: Vec2, one_way: bool, but: u32) -> Option<(f32, Vec2, u32)> {
         let to = from + by;
         let mut best: Option<(f32, Vec2, u32)> = None;
@@ -200,7 +177,6 @@ impl Solids {
         best
     }
 }
-/// Strahl gegen eine Form: Schnitt der Halbebenen
 fn cut(s: &Solid, from: Vec2, by: Vec2) -> Option<(f32, Vec2)> {
     let (planes, count) = s.planes();
     let (mut t0, mut t1, mut n0) = (0.0f32, 1.0f32, Vec2::ZERO);
@@ -238,12 +214,9 @@ mod tests {
         let (t, n, _) = s.ray(v(0.0, 1.0), v(20.0, 0.0), true, 0).unwrap();
         assert!((t * 20.0 - 7.0).abs() < 1e-4 && n.x < 0.0 && n.y > 0.0, "{t} {n}");
         assert!(s.ray(v(0.0, 5.0), v(40.0, 0.0), true, 0).is_none());
-        // Auch wer sehr weit schaut, bekommt sofort eine Antwort
         assert!(s.ray(v(0.0, 1.0), v(-1e5, 1e5), true, 0).is_none());
         assert_eq!(s.near(v(-1e9, -1e9), v(1e9, 1e9)).len(), 2);
-        // Aus dem Inneren trifft er sofort
         assert_eq!(s.ray(v(20.0, 1.0), v(1.0, 0.0), true, 0).unwrap().0, 0.0);
-        // Wer selbst fest ist, sieht durch sich hindurch, aber nicht durch die Wand dahinter
         s.live.push(Solid { owner: 7, ..Solid::rect(v(0.0, 0.0), v(2.0, 2.0)) });
         assert_eq!(s.ray(v(1.0, 0.5), v(20.0, 0.0), true, 0).unwrap().2, 7);
         let (t, _, id) = s.ray(v(1.0, 0.5), v(20.0, 0.0), true, 7).unwrap();

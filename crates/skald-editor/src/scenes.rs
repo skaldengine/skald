@@ -1,4 +1,3 @@
-//! Befehle für die offene Szene, und neue anlegen: eine Datei mit Boden und Licht, dazu das Skript, das jede braucht.
 use crate::{
     action::Action,
     editor::{Ask, Cx},
@@ -65,14 +64,12 @@ function tick(dt)
 end
 "#;
 
-/// Aus der Frage nach dem Namen
 pub fn create(cx: &mut Cx, name: &str) {
     match write(cx, name.trim()) {
         Ok(()) => cx.ed.ask(Ask::Scene(name.trim().into())),
         Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
     }
 }
-/// Ordner des Spiels, wenn dort noch eine Szene dieses Namens Platz hat
 fn free(cx: &Cx, name: &str) -> Result<PathBuf> {
     let fits = !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
     ensure!(fits, "A scene name has only small letters, digits and _, it is also its file name");

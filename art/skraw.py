@@ -1,6 +1,3 @@
-"""Schreibt .skraw (Rohnetz der Engine). Nur numpy, läuft in Blender und außerhalb.
-Engine-Koordinaten: Y zeigt nach oben, rechtshändig, Meter. blender(x,y,z) -> engine(x,z,-y)"""
-
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,9 +11,6 @@ def to_engine(v):
 
 
 class Part:
-    """pos (N,3), nrm (N,3), tris (T,3); optional uv (N,2), col (N,4) 0..1 = AO, Schnee, Variation, Maske/Wind;
-    joints/weights (N,4)"""
-
     def __init__(s, mat, pos, nrm, tris, uv=None, col=None, joints=None, weights=None):
         n = len(pos)
         s.mat = mat
@@ -32,7 +26,6 @@ class Part:
 
 
 def write(path, parts, bones=None):
-    """bones: Liste von dict(name, parent, pos, rot) relativ zum Elternknochen, rot = Quaternion xyzw"""
     parts = [p for p in parts if len(p.tris)]
     if not bones:
         import maserung

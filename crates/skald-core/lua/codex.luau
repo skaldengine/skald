@@ -1,4 +1,3 @@
--- Wissen aus codex/*.toml. Einträge entdeckt ein Skript mit learn("…") oder ihre Bedingung `unlock`.
 local logic = require("skald/logic")
 local X = {}
 local ids = _story("codex")
@@ -26,7 +25,6 @@ function X.read(id)
         store.codex = known
     end
 end
--- Bekannte Einträge nach Gruppe: { id, title, text, group, picture, new }
 function X.list()
     local out = {}
     for id, k in known do
@@ -60,7 +58,6 @@ on("fact", look)
 on("item", look)
 on("quest", look)
 on("talk_end", look)
--- Das Tagebuch lädt diesen Baustein erst, wenn jemand es aufschlägt: Was bis dahin wahr wurde, gilt auch
 look()
 
 return X

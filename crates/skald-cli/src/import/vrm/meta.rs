@@ -1,14 +1,11 @@
-//! Wer eine VRM-Figur gemacht hat und was er nicht erlaubt. Das steht in jeder dieser Dateien.
 use super::list;
 use serde_json::Value;
 use skald_read::gltf::Doc;
 
-/// Zwei Sätze: wer es war, und was in einem Spiel zu beachten ist
 pub struct Terms {
     pub by: String,
     pub limits: String,
 }
-/// Fremder Text für eine Zeile: keine Umbrüche, nicht endlos
 fn line(v: &Value) -> Option<String> {
     let s: String = v.as_str()?.chars().take(160).map(|c| if c.is_control() { ' ' } else { c }).collect();
     Some(s.trim().to_string()).filter(|s| !s.is_empty())
@@ -40,7 +37,6 @@ pub fn terms(d: &Doc) -> Option<Terms> {
     put(is("violentUssageName", &["Disallow"]) || no("allowExcessivelyViolentUsage"), "violent games");
     put(is("modification", &["prohibited"]), "changing the figure");
     put(is("licenseName", &["Redistribution_Prohibited"]) || no("allowRedistribution"), "passing the file on");
-    // Ohne Angabe gilt in Fassung 1 das Strengste
     put(new.is_object() && m["avatarPermission"].is_null(), "use by others without asking the author");
     let makers: Vec<String> = match line(&m["author"]) {
         Some(a) => vec![a],

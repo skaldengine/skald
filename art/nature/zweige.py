@@ -1,5 +1,3 @@
-"""Nadelzweige"""
-
 import numpy as np
 
 from lib import fbm, merge, mesh_obj, tube
@@ -14,7 +12,6 @@ def orient(dirs, up=(0, 0, 1.0)):
 
 
 def needles(P, D, L, W, rn):
-    """many thin 3 sided bent needles"""
     d, a, b = orient(D)
     n = len(P)
     st = np.array([0, 0.35, 0.75, 1.0])
@@ -33,7 +30,6 @@ def needles(P, D, L, W, rn):
 
 
 def sprig(name, seed, coll, mats, L=0.34, snow=0.55, dens=1.0, side=1.0):
-    """conifer branch lying along +X"""
     rn = np.random.RandomState(seed)
     stems = []
     t = np.linspace(0, 1, 40)

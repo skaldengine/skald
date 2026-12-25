@@ -1,16 +1,12 @@
-//! Ob die Höhenkarten da sind. Fehlt eine, wäre der Boden ohne ein Wort flach.
 use skald_core::{assets::Assets, scene::SceneDesc};
 
-/// So heißt sie, wenn `game.toml` nichts sagt. Viele Spiele brauchen keine
 const USUAL: &str = "terrain.hgt";
 
-/// Eine, die `game.toml` nennt und die es nicht gibt. Die der Szenen meldet deren Start.
 pub fn missing(a: &Assets) -> Option<String> {
     let n = &a.info.height;
     (a.height.is_none() && !n.is_empty() && n != USUAL)
         .then(|| format!("game.toml, height: the height map {n} is missing in {}", a.game.display()))
 }
-/// Szenen, die etwas auf den Boden stellen, obwohl das Spiel keine Höhenkarte hat
 pub fn hints(a: &Assets) -> Vec<String> {
     if a.height.is_some() || a.info.height != USUAL {
         return vec![];

@@ -1,16 +1,12 @@
-//! Eine Fläche, auf der ein Bild liegt: verschieben, vergrößern und umrechnen zwischen Bild und Fenster.
 use egui::{Pos2, Rect, Response, Ui, Vec2, pos2};
 
 const ZOOM: [f32; 2] = [0.05, 64.0];
 
-/// Vorgabe: Alles passt hinein, auch wenn der Bereich größer oder kleiner wird
 #[derive(Clone, Copy, Default)]
 pub struct View {
     zoom: f32,
-    /// Was links oben in der Ecke liegt
     pan: Vec2,
 }
-/// Umrechnung für dieses Bild
 #[derive(Clone, Copy)]
 pub struct Screen {
     pub area: Rect,
@@ -18,7 +14,6 @@ pub struct Screen {
     pan: Vec2,
 }
 impl View {
-    /// Ziehen verschiebt, das Mausrad vergrößert. `all`: was auf der Fläche liegt, `r`: die Fläche
     pub fn run(&mut self, ui: &Ui, r: &Response, all: Rect) -> Screen {
         let area = r.rect;
         let own = self.zoom > 0.0;

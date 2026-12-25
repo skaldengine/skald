@@ -1,6 +1,3 @@
-"""Bauten an der Strecke: Startbrücke, Boxen, Tribüne, Bremstafeln, Banden, Streckenposten, Pylone.
-Vorn ist -z (zur Strecke), x läuft an ihr entlang, der Boden liegt bei 0; Fundamente reichen darunter."""
-
 import sys
 
 import numpy as np
@@ -8,7 +5,6 @@ from bau import Bau, front, turn
 
 
 def truss(b, mat, a, c, wide, high, step=1.0):
-    """Gitterträger längs x"""
     corner = [(y, z) for y in (0, high) for z in (-wide / 2, wide / 2)]
     for y, z in corner:
         b.tube(mat, (a[0], a[1] + y, a[2] + z), (c[0], c[1] + y, c[2] + z), 0.045, 8)
@@ -31,7 +27,6 @@ def truss(b, mat, a, c, wide, high, step=1.0):
 
 
 def tor():
-    """Startbrücke: 27 m weit, die Ampel hängt vorn"""
     b, W, H = Bau(), 13.5, 6.2
     for g in (-1, 1):
         for x, z in [(-0.45, -0.45), (0.45, -0.45), (0.45, 0.45), (-0.45, 0.45)]:
@@ -59,7 +54,6 @@ def tor():
             ]
         b.sign("title", p)
         b.sign("check", q)
-    # Fünf Paare roter Lampen; die Scheiben leuchten über das Material, die Anzeige des Rennens zeigt den Ablauf
     for z in (0.75,):
         b.box("fahrzeug_schwarz", (-1.9, H - 1.15, z - 0.12), (1.9, H - 0.2, z + 0.12), 0.03)
         for k in range(5):
@@ -71,7 +65,6 @@ def tor():
 
 
 def boxen(n=8, wide=6.4):
-    """Boxengebäude: Tore unten, darüber verglaster Gang mit auskragendem Dach"""
     b, L, D = Bau(), n * wide, 11.0
     b.box("fahrzeug_beton", (-L / 2 - 0.6, -1.6, -1.2), (L / 2 + 0.6, 0.06, D + 0.6), 0.02)
     b.box("fahrzeug_weiss", (-L / 2, 3.9, 0), (L / 2, 4.75, D), 0.02)
@@ -88,7 +81,6 @@ def boxen(n=8, wide=6.4):
             b.sign("rent", front(x, x + w, y, 3.5, 0.28))
             b.box("fahrzeug_schwarz", (x, y - 0.08, 0.24), (x + w, y, 0.34))
         b.box("fahrzeug_schwarz", (x, 3.5, 0.1), (x + w, 3.9, 0.5))
-        # Innen: Regal, Werkbank, Reifenstapel
         b.box("fahrzeug_beton", (x, 0.0, 0.3), (x + w, 0.07, D - 0.3), 0.005)
         b.box("fahrzeug_schwarz", (x + 0.4, 0.07, D - 1.1), (x + w - 0.4, 1.0, D - 0.5))
         for k in range(4):
@@ -102,14 +94,12 @@ def boxen(n=8, wide=6.4):
                 )
         b.sign(f"box{i}", front(x + w / 2 - 0.36, x + w / 2 + 0.36, 3.97, 4.68, -0.012))
         b.sign(f"band{(i * 2 + 1) % 6}", front(x + 0.1, x + w / 2 - 0.6, 4.05, 4.6, -0.012), 0.5)
-    # Obergeschoss
     b.box("fahrzeug_putz", (-L / 2, 4.75, 3.2), (L / 2, 5.6, D), 0.01)
     b.box("fahrzeug_glasdunkel", (-L / 2 + 0.1, 5.6, 3.35), (L / 2 - 0.1, 7.5, D - 0.1), 0.01)
     for i in range(int(L / 1.6) + 1):
         x = -L / 2 + 0.1 + (L - 0.2) * i / int(L / 1.6)
         b.box("fahrzeug_schwarz", (x - 0.035, 5.6, 3.28), (x + 0.035, 7.5, 3.4), 0.006)
     b.box("fahrzeug_weiss", (-L / 2 - 1.2, 7.5, 0.6), (L / 2 + 1.2, 7.86, D + 0.6), 0.05)
-    # Geländer der Terrasse
     for i in range(int(L / 1.6) + 1):
         x = -L / 2 + 0.05 + (L - 0.1) * i / int(L / 1.6)
         b.tube("fahrzeug_stahl", (x, 4.7, 0.12), (x, 5.8, 0.12), 0.022, 6)
@@ -135,7 +125,6 @@ def tribuene(L=44.0, rows=11):
             b.box("fahrzeug_beton", (g - 0.6, y, z + 0.5), (g + 0.6, y + 0.21, z + 0.92), 0.008)
     top, back = 1.1 + (rows - 1) * 0.42, rows * 0.82
     b.box("fahrzeug_beton", (-L / 2, -1.6, back + 0.1), (L / 2, top + 1.0, back + 0.35), 0.02)
-    # Vorn: Bande unter den Plätzen, Geländer
     for i in range(int(L / 7.3)):
         x = -L / 2 + 0.1 + i * L / int(L / 7.3)
         b.sign(f"band{i % 6}", front(x, x + L / int(L / 7.3) - 0.2, 0.15, 1.02, -0.02))
@@ -149,7 +138,6 @@ def tribuene(L=44.0, rows=11):
             0.022,
             6,
         )
-    # Dach: Stützen hinten, Träger kragen nach vorn aus
     H = top + 4.6
     for i in range(7):
         x = -L / 2 + 0.4 + i * (L - 0.8) / 6

@@ -1,6 +1,3 @@
-//! Punkte im Text, die man im Bild zieht: Enden eines Seils, Drehpunkt eines Gelenks, Räder, Lauf eines Flusses,
-//! Ziel einer Lampe, Punkte einer Straße. Ziehen bewegt waagrecht, mit Umschalt senkrecht, mit V an Ecken. Alt
-//! verlängert einen Weg.
 mod beside;
 mod find;
 mod write;
@@ -22,60 +19,44 @@ use skald_edit::Item;
 use std::sync::Arc;
 use write::How;
 
-/// Ein Punkt der Auswahl
 #[derive(Clone, Debug)]
 pub struct Dot {
     pub item: Item,
-    /// `from`, `path.2`, `wheel.0.at`
     pub path: String,
     pub name: String,
-    /// Seine Zahlen gelten in diesen Achsen
     pub axes: Affine3A,
     pub at: Vec3,
-    /// Nur x und z, er liegt auf dem Boden
     flat: bool,
-    /// Steht in einer Liste, die länger und kürzer werden darf
     list: bool,
     means: Means,
 }
-/// Was der Text an seiner Stelle sagt
 #[derive(Clone, Debug)]
 enum Means {
-    /// Zahlen in Klammern
     Point,
-    /// Eine Zeile in einem Text voller Zahlen
     Row(Rows, usize),
-    /// Abstand von diesem Ort
     Reach(Vec3),
-    /// Meter an der Strecke entlang
     Along(Arc<Road>),
 }
 const NEAR: f32 = 9.0;
-/// Mehr als das wird zu einem Teppich aus Punkten
 const MOST: usize = 160;
 
-/// Ein Punkt, an dem gerade gezogen wird
 struct Held {
     dot: Dot,
-    /// Von hier aus zählt der Zug. Wechselt er zwischen waagrecht und senkrecht, beginnt er neu
     at: Vec3,
     last: Vec3,
     up: bool,
-    /// Wo gegriffen wurde, gemessen am Punkt
     off: Vec3,
     how: How,
 }
 #[derive(Default)]
 pub struct Dots {
     held: Option<Held>,
-    /// Umrisse von Strecke und Land. Die Punkte an der Strecke brauchen ihre Straße
     pub ways: Ways,
 }
 impl Dots {
     pub fn busy(&self) -> bool {
         self.held.is_some()
     }
-    /// Rückgabe: Die Maus gehört einem Punkt
     pub fn ui(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>, free: bool) -> bool {
         let all = {
             let Some(l) = &cx.live else { return false };
@@ -110,7 +91,6 @@ impl Dots {
         let Some(h) = &mut self.held else { return false };
         let (up, esc, mods, corner) =
             ui.input(|i| (!i.pointer.primary_down(), i.key_pressed(Key::Escape), i.modifiers, i.key_down(Key::V)));
-        // Der zweite Klick zählt erst beim Loslassen, da hält die Maus den Punkt schon
         let twice = !esc && ui.input(|i| i.pointer.button_double_clicked(PointerButton::Primary));
         cx.ed.look.busy = true;
         ui.ctx().request_repaint();
@@ -129,7 +109,6 @@ impl Dots {
         let Some(m) = mouse else { return true };
         let from = h.dot.at;
         let up = mods.shift && h.dot.can_rise();
-        // Auf dem Boden folgt der Punkt der Fläche unter der Maus, bis er eine eigene Höhe hat
         let low = h.dot.flat && !h.how.lift;
         if up != h.up {
             (h.up, h.at) = (up, h.last);
@@ -142,7 +121,6 @@ impl Dots {
             let s = cx.ed.prefs.snap_move;
             to = if up { to.with_y(step(to.y, s)) } else { Vec3::new(step(to.x, s), to.y, step(to.z, s)) };
         }
-        // Ein Zittern der Hand ist noch kein Zug
         if ui.input(|i| i.pointer.press_origin()).is_some_and(|o| o.distance(m) < 3.0) {
             return true;
         }
@@ -167,7 +145,6 @@ impl Dots {
     }
 }
 impl Dot {
-    /// Hat er eine Höhe, die im Text stehen kann?
     fn can_rise(&self) -> bool {
         match &self.means {
             Means::Row(r, _) => r.tall(),
@@ -175,7 +152,6 @@ impl Dot {
         }
     }
 }
-/// Ort unter der Maus: auf dem Boden, wenn der Punkt dort liegt, sonst auf einer Ebene durch `at`
 fn under(cx: &Cx, p: &Proj, m: Pos2, at: Vec3, up: bool, low: bool) -> Option<Vec3> {
     let soil = || {
         let (o, d) = p.ray(m);
@@ -183,13 +159,11 @@ fn under(cx: &Cx, p: &Proj, m: Pos2, at: Vec3, up: bool, low: bool) -> Option<Ve
     };
     (low && !up).then(soil).flatten().or_else(|| plane(p, m, at, up))
 }
-/// Unter der Maus auf der waagrechten Ebene durch `at`, oder senkrecht darüber
 fn plane(p: &Proj, m: Pos2, at: Vec3, up: bool) -> Option<Vec3> {
     let (o, d) = p.ray(m);
     let n = if up { (p.cam.pos - at).with_y(0.0).normalize_or(Vec3::Z) } else { Vec3::Y };
     let k = d.dot(n);
     let t = (at - o).dot(n) / k;
-    // Fast entlang der Ebene liefe der Punkt bis an den Horizont
     (k.abs() > 0.02 && t > 0.0 && t < 3000.0).then(|| o + d * t).map(|q| if up { at.with_y(q.y) } else { q })
 }
 fn draw(g: &Painter, p: &Proj, d: &Dot, over: bool) {

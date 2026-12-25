@@ -1,5 +1,3 @@
-//! Was die Kamera zu einem Zeitpunkt zeigt, ohne das Spiel laufen zu lassen. Rechnet wie `skald/cutscene`, nur wackelt
-//! eine Handkamera nicht, und Verzweigungen (`when`, `go`) gelten nicht: Hier folgt jede Einstellung auf die davor.
 use super::{
     camera::{Before, shot},
     curve::{pull, smooth, value},
@@ -11,7 +9,6 @@ use glam::Vec3;
 use skald_edit::{Value, json};
 use skald_render::{Lens, View};
 
-/// Ein Bild der Zwischenszene
 #[derive(Clone, PartialEq, Debug)]
 pub struct Film {
     pub cam: Cam,
@@ -43,7 +40,6 @@ pub fn num(v: &Value, key: &str) -> Option<f32> {
 pub fn vec(v: &Value, key: &str) -> Option<Vec3> {
     v.get(key).and_then(pose::vec3)
 }
-/// Zwei Bilder ineinander. Der Blick schwenkt gleichmäßig, auch wenn die Ziele verschieden weit weg sind
 fn mix(a: &Film, b: Film, q: f32) -> Film {
     let (c, d) = (&a.cam, &b.cam);
     let (aim, to) = (c.pos + c.forward() * d.dist, d.pivot());
@@ -56,19 +52,15 @@ fn mix(a: &Film, b: Film, q: f32) -> Film {
         ..b
     }
 }
-/// Bildwinkel, als solcher oder als Brennweite angegeben
 pub fn fov(v: &Value, fov: &str, mm: &str) -> Option<f32> {
     num(v, fov).or(num(v, mm).map(lens))
 }
-/// Brennweite eines Vollformats in Millimetern als senkrechter Bildwinkel
 pub fn lens(mm: f32) -> f32 {
     2.0 * (12.0 / mm.max(1.0)).atan().to_degrees()
 }
-/// Sekunden, in denen eine Einstellung weich aus der davor kommt
 fn blend(s: &Shot) -> Option<f32> {
     num(&s.values, "blend").filter(|b| *b > 0.0)
 }
-/// `fov`: Bildwinkel der Kamera, bevor die Szene beginnt
 pub fn film(c: &Cut, w: &Set, time: f32, fov: f32) -> Option<Film> {
     let i = c.at(time)?;
     let s = &c.shots[i];
@@ -76,7 +68,6 @@ pub fn film(c: &Cut, w: &Set, time: f32, fov: f32) -> Option<Film> {
     let (mut before, mut old) = (Before { fov, pic: None }, None);
     for (n, s) in c.shots[..i].iter().enumerate() {
         if n + 1 == i && blend(&c.shots[i]).is_some_and(|b| local < b) {
-            // Die vorige Kamera fährt dabei weiter
             old = shot(s, w, s.secs + local, &before);
         }
         let pic = shot(s, w, s.secs, &before);
@@ -95,7 +86,6 @@ pub fn film(c: &Cut, w: &Set, time: f32, fov: f32) -> Option<Film> {
     for k in c.tracks.iter().filter(|k| k.start <= time) {
         let x = time - k.start;
         match k.kind.as_str() {
-            // Gehört sie zu einer Einstellung, endet sie mit ihr
             "camera" if k.shot.as_ref().is_none_or(|n| *n == s.name) => over(k, w, x, &mut f),
             "fade" => {
                 f.fade = value(&k.keys, "value", x, Some(&json!(1))).and_then(|v| v.as_f64()).unwrap_or(1.0) as f32
@@ -113,9 +103,7 @@ pub fn film(c: &Cut, w: &Set, time: f32, fov: f32) -> Option<Film> {
     }
     Some(f)
 }
-/// Spur der Kamera: Was über dem Bild der Einstellung liegt, wie in `skald/cutscene/lens`
 fn over(k: &Track, w: &Set, x: f32, f: &mut Film) {
-    // Brennweiten werden als Winkel überblendet
     let mut keys = k.keys.clone();
     for v in &mut keys {
         if let Some(a) = num(v, "lens").map(lens) {
@@ -144,7 +132,6 @@ fn over(k: &Track, w: &Set, x: f32, f: &mut Film) {
         _ => f.focus,
     };
 }
-/// Alle Werte, die in Schlüsseln einer Spur vorkommen
 pub fn names(keys: &[Value]) -> Vec<String> {
     let mut v: Vec<String> = keys.iter().filter_map(|k| k.as_object()).flat_map(|o| o.keys().cloned()).collect();
     v.retain(|n| n != "t" && n != "ease");
@@ -152,7 +139,6 @@ pub fn names(keys: &[Value]) -> Vec<String> {
     v.dedup();
     v
 }
-/// Weg der Kamera durch eine Einstellung, für die Linie im Bild
 pub fn path(s: &Shot, w: &Set, n: usize) -> Vec<Vec3> {
     let before = Before { fov: 50.0, pic: None };
     let at = |i: usize| shot(s, w, s.secs * i as f32 / n as f32, &before).map(|f| f.cam.pos);

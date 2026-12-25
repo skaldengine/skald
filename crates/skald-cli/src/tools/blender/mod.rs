@@ -1,5 +1,3 @@
-//! `skald blender`: die Erweiterung für Blender als Zip, fertig zum Hineinziehen. Ihre Dateien liegen in
-//! `addons/blender/skald/` und sind eingebaut, damit sie immer zu diesem Programm passt.
 mod zip;
 
 use anyhow::{Context, Result};
@@ -13,12 +11,10 @@ const FILES: [(&str, &str); 6] =
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Where to write the add-on
-    #[arg(short, long, default_value = "skald-blender.zip")]
+    #[arg(short, long, default_value = "skald-blender.zip", help = "Where to write the add-on")]
     out: PathBuf,
 }
 
-/// `exe`: dieses Programm. Die Erweiterung ruft es auf, wenn niemand ein anderes wählt
 fn pack(exe: &Path) -> Vec<u8> {
     let version = format!("version = \"{}\"", env!("CARGO_PKG_VERSION"));
     let mut all: Vec<(String, Vec<u8>)> = FILES

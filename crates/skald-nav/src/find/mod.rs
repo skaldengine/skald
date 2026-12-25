@@ -1,4 +1,3 @@
-//! Suchen auf dem Netz: Wege, Entfernungen, gerade Linien.
 mod coarse;
 mod field;
 mod filter;

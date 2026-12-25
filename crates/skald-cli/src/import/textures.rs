@@ -1,4 +1,3 @@
-//! Bilder eines Materials in Skalds Aufteilung schreiben: Farbe, Normale, Rauheit, Höhe, Ausschnitt, Leuchten.
 use super::refs::{Pick, twist};
 use anyhow::Result;
 use glam::{Affine2, Mat2, Vec2, Vec3};
@@ -7,18 +6,13 @@ use skald_asset::make::{linear, save_png};
 use skald_read::gltf::Doc;
 use std::path::Path;
 
-/// Ein Textursatz, aus dem mehrere Materialien schöpfen dürfen
 #[derive(Clone)]
 pub struct Set {
     pub name: String,
-    /// Texturen in der Datei: Farbe, Normale, Rauheit und Metall, Verdeckung, Leuchten
     pub tex: [Option<Pick>; 5],
     pub occlusion: f32,
-    /// Farbbild schneidet die Form aus: ab dieser Deckkraft ist etwas da
     pub cut: Option<f32>,
 }
-/// Leuchtbild: gemeinsame Farbe (heller Punkt = volle Stärke) und größter Wert.
-/// Die Engine kennt nur eine Maske je Bild.
 pub fn shine(img: &RgbaImage) -> (Vec3, f32) {
     let (mut sum, mut top) = (Vec3::ZERO, 0.0f32);
     for p in img.pixels() {
@@ -32,7 +26,6 @@ fn glowing(p: &image::Rgba<u8>) -> Vec3 {
     Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32).to_array().map(|c| linear(c / 255.0)).into()
 }
 
-/// Rückgabe: Größe der Bilder für die Ausgabe
 pub fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
     if s.name == "plain_white"
         && ["base", "norm", "orm", "height"].iter().all(|k| dir.join(format!("plain_white_{k}.png")).exists())
@@ -50,7 +43,6 @@ pub fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
         fill(&mut base, i);
         save("alpha", 1, i.pixels().map(|p| around(p[3], limit)).collect())?;
     } else {
-        // Rest eines früheren Imports
         drop(std::fs::remove_file(file("alpha")));
     }
     save("base", 3, base.concat())?;
@@ -67,15 +59,11 @@ pub fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
     }
     Ok(format!("{w}×{h}"))
 }
-/// Skald schneidet bei der Hälfte ab, die Datei bei `limit`
 fn around(a: u8, limit: f32) -> u8 {
     let (a, l) = (a as f32 / 255.0, limit.clamp(0.004, 0.996));
     let v = if a < l { a / l * 0.5 } else { 0.5 + (a - l) / (1.0 - l) * 0.5 };
-    // Was gerade noch da ist, darf beim Runden nicht verschwinden
     if a < l { (v * 255.0).floor() as u8 } else { (v * 255.0).ceil().max(128.0) as u8 }
 }
-/// Wo nichts ist, steht in vielen Bildern Schwarz. In kleinen Stufen liefe es als Rand in die Blätter hinein, also
-/// kommt dort das Mittel von dem hin, was man sieht
 fn fill(base: &mut [[u8; 3]], img: &RgbaImage) {
     let (mut sum, mut n) = ([0u64; 3], 0u64);
     for p in img.pixels().filter(|p| p[3] > 127) {
@@ -87,7 +75,6 @@ fn fill(base: &mut [[u8; 3]], img: &RgbaImage) {
         base.iter_mut().zip(img.pixels()).filter(|(_, p)| p[3] < 8).for_each(|(b, _)| *b = mean);
     }
 }
-/// Bild in die Lage des Materials umrechnen: An jeder Stelle steht, was `by` dort aus dem Bild holt
 fn lay(img: &RgbaImage, by: Affine2, (w, h): (u32, u32)) -> RgbaImage {
     let size = Vec2::new(img.width() as f32, img.height() as f32);
     let near = |v: f32, n: u32| v.rem_euclid(n as f32) as u32 % n;
@@ -104,24 +91,20 @@ fn lay(img: &RgbaImage, by: Affine2, (w, h): (u32, u32)) -> RgbaImage {
         }))
     })
 }
-/// Die Richtungen einer Normalmap gelten in der Lage ihres Bilds. Liegt es im Material gedreht, drehen sie sich zurück
 fn turn(mut img: RgbaImage, by: Option<Mat2>) -> RgbaImage {
     let Some(back) = by.map(|m| m.transpose()) else { return img };
     for p in img.pixels_mut() {
-        // Grün zählt nach oben, das Bild nach unten
         let v = back * Vec2::new(p[0] as f32 - 128.0, 128.0 - p[1] as f32);
         let of = |x: f32| (128.0 + x).round().clamp(0.0, 255.0) as u8;
         (p[0], p[1]) = (of(v.x), of(-v.y));
     }
     img
 }
-/// Mehr als 4096 legt kein Satz ab. Fünf Bilder in voller Größe belegten sonst mehrere Gigabyte zugleich
 fn small(i: RgbaImage) -> RgbaImage {
     let (w, h) = i.dimensions();
     let k = w.max(h).div_ceil(4096);
     if k < 2 { i } else { imageops::thumbnail(&i, (w / k).max(1), (h / k).max(1)) }
 }
-/// Bilder laden und auf eine gemeinsame Zweierpotenz bringen
 fn images(doc: &Doc, s: &Set) -> Result<(u32, u32, [Option<RgbaImage>; 5])> {
     let mut img = [const { None }; 5];
     let mut size = Vec2::ONE;
@@ -134,7 +117,6 @@ fn images(doc: &Doc, s: &Set) -> Result<(u32, u32, [Option<RgbaImage>; 5])> {
                 continue;
             }
         };
-        // Ein Bild mit feinerer Teilung braucht mehr Platz, sonst verschwimmt es
         let finer = t.by.map_or(Vec2::ONE, |b| Vec2::new(b.matrix2.x_axis.length(), b.matrix2.y_axis.length()));
         size = size.max(Vec2::new(i.width() as f32, i.height() as f32) * finer.max(Vec2::ONE));
         *o = Some(small(i));
@@ -173,7 +155,6 @@ mod tests {
     }
     #[test]
     fn a_turned_normal_map_still_points_the_same_way() {
-        // Nach rechts im Bild ist im Material nach unten
         let by = Affine2::from_mat2(Mat2::from_cols(Vec2::new(0.0, -2.0), Vec2::new(2.0, 0.0)));
         let img = |r, g| RgbaImage::from_pixel(1, 1, image::Rgba([r, g, 128, 255]));
         assert_eq!(turn(img(255, 128), twist(&by)), img(128, 1));

@@ -1,4 +1,3 @@
-//! Der Gast: klopft an, meldet sich, kommt nach einer Unterbrechung von selbst zurück.
 mod kept;
 
 use super::{
@@ -21,11 +20,8 @@ use std::net::SocketAddr;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Phase {
-    /// Noch niemand hat geantwortet
     Knocking,
-    /// Verbunden, wartet auf einen Platz
     Entering,
-    /// Mitspieler auf diesem Platz
     In(usize),
     Over(String),
 }
@@ -33,28 +29,21 @@ pub struct Guest {
     pub wish: Wish,
     pub phase: Phase,
     nonce: u64,
-    /// Vom Server und von seinem Nachfolger, mit ihren Schlüsseln
     cookies: [([u8; 16], Key); 2],
     noise: Option<snow::HandshakeState>,
     first: Vec<u8>,
     conn: Option<Conn>,
-    /// Geheimnis des Platzes, um ihn wiederzubekommen
     back: Vec<u8>,
     seat: Option<usize>,
-    /// Seit wann er ohne Platz ist
     begun: Time,
     next: Time,
     tries: u32,
-    /// Antworten, die sich nicht entschlüsseln ließen
     odd: u32,
     pub news: Vec<News>,
     meeting: Meeting,
-    /// Adressen der anderen, wenn dieser hier der Nachfolger ist
     pub peers: Vec<SocketAddr>,
-    /// Einer davon sucht den Nachfolger, und auch von hier ist der Server nicht zu erreichen
     pub called: bool,
 }
-/// So lange klopft man, ohne je drin gewesen zu sein
 const PATIENCE: Time = 8 * SEC;
 const OTHER_KEY: &str = "the server has another key than expected";
 
@@ -82,7 +71,6 @@ impl Guest {
         g.again();
         g
     }
-    /// Von vorn anklopfen
     fn again(&mut self) {
         (self.nonce, self.cookies) = (u64::from_le_bytes(random()), Default::default());
         (self.next, self.tries, self.conn, self.called) = (0, 0, None, false);
@@ -140,7 +128,6 @@ impl Guest {
                 }
                 self.next = 0;
             }
-            // Er ist noch nicht so weit, oder er will nicht
             REFUSE if from != self.wish.to => {}
             REFUSE => self.phase = Phase::Over(No::told(r.get(8).ok()?, version).into()),
             _ => {
@@ -150,7 +137,6 @@ impl Guest {
                 h.set_psk(2, &with_room(password, self.wish.room)).ok()?;
                 let mut said = [0; 256];
                 let Ok(len) = h.read_message(&m, &mut said) else {
-                    // Nach einem Fehler ist der Handschlag verdorben, es braucht einen neuen
                     self.odd += 1;
                     self.again();
                     if self.odd >= 3 {
@@ -164,7 +150,6 @@ impl Guest {
                         self.again();
                         return None;
                     }
-                    // Ab jetzt ist er der Server
                     self.wish.heir = None;
                     self.follow(to, k);
                 }
@@ -183,7 +168,6 @@ impl Guest {
                 w.text(&self.wish.token);
                 w.blob(&self.back);
                 w.bit(self.wish.watch);
-                // Nur wer Leute wiedererkennen will, erfährt etwas, und nur dieser eine Server kann es wiedererkennen
                 let asks = said[..len].first() == Some(&1);
                 let own = self.wish.own.filter(|_| asks).map(|own| shown(&own, &key));
                 w.blob(own.as_ref().map_or(&[][..], |k| &k[..]));
@@ -223,7 +207,6 @@ impl Guest {
         self.news.extend(c.cards.drain(..).map(|data| News::Card { seat: 0, data }));
         if let Some(why) = c.closed.take() {
             if why == RESTART && self.seat.is_some() {
-                // Gleich ist er wieder da
                 self.begun = now;
                 self.news.push(News::Lost { seat: self.seat.unwrap_or(0) });
                 return self.again();
@@ -232,7 +215,6 @@ impl Guest {
                 self.phase = Phase::Over(why);
                 return;
             };
-            // Er hat sich verabschiedet, es geht beim Nachfolger weiter
             self.follow(to, key);
             self.begun = now;
             self.news.push(News::Lost { seat: self.seat.unwrap_or(0) });
@@ -247,7 +229,6 @@ impl Guest {
     }
     pub fn flush(&mut self, line: &mut dyn Line, now: Time) {
         if self.phase == Phase::Knocking && now >= self.next {
-            // Solange es einen Nachfolger gibt, ist der Gastgeber noch der von vorhin
             if self.wish.to == HOST
                 && self.wish.heir.is_none()
                 && let Some(r) = line.room()

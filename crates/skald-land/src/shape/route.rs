@@ -1,4 +1,3 @@
-//! Flüsse suchen sich ihren Weg: bergab, durch Täler, und wo ein Rücken im Weg ist, an der billigsten Stelle hindurch.
 use super::steps::Steps;
 use crate::{
     desc::LayerDesc,
@@ -11,18 +10,13 @@ use anyhow::{Context, Result, ensure};
 use glam::Vec2;
 use std::{cmp::Reverse, collections::BinaryHeap};
 
-/// Wohin er laufen darf
 pub(crate) struct Ends<'a> {
     pub sea: Option<f32>,
-    /// Abstand zum nächsten See, innen negativ
     pub shore: Option<&'a Field>,
-    /// Höhe des Sees an einer Stelle
     pub level: &'a dyn Fn(Vec2) -> Option<f32>,
-    /// Flüsse, die es schon gibt: In den ersten, den er trifft, mündet er
     pub rivers: &'a [Line],
 }
 
-/// Der fertige Lauf auf Höhe der Wasserfläche
 pub(crate) fn route(f: &Field, d: &LayerDesc, e: &Ends, seed: u32) -> Result<Way> {
     let g = if f.n > 1025 { f.resized((f.n - 1) / (f.n - 1).div_ceil(1024) + 1) } else { f.clone() };
     let flow = flood(&g, |i| e.sea.is_some_and(|s| g.v[i] < s));
@@ -67,7 +61,6 @@ pub(crate) fn route(f: &Field, d: &LayerDesc, e: &Ends, seed: u32) -> Result<Way
     let steps = Steps { amount: d.steps.unwrap_or(0.6).clamp(0.0, 1.0), seed };
     Ok(level(f, &plan, [w0, w1], e, mouth.map(|m| m.1), &steps))
 }
-/// Wasserhöhe des Flusses, in dem die Stelle liegt
 fn joins(rivers: &[Line], p: Vec2) -> Option<f32> {
     rivers.iter().find_map(|l| {
         let n = l.way.within(p, l.widest * 0.5)?;
@@ -75,7 +68,6 @@ fn joins(rivers: &[Line], p: Vec2) -> Option<f32> {
         (n.away < s.width * 0.42).then_some(s.pos.y)
     })
 }
-/// Dijkstra: Bergauf ist teuer, denn dort muss er sich eingraben
 fn search(g: &Field, full: &[f32], cost: &[f32], from: usize, end: impl Fn(usize) -> bool) -> Option<Vec<usize>> {
     let n = g.n as isize;
     let mut best = vec![f32::MAX; full.len()];
@@ -112,7 +104,6 @@ fn search(g: &Field, full: &[f32], cost: &[f32], from: usize, end: impl Fn(usize
     }
     None
 }
-/// Aus den Punkten des Rasters eine weiche Linie, die im Flachen Schleifen zieht
 fn bend(g: &Field, cells: &[usize], width: f32, wind: f32, seed: u32) -> Vec<Vec2> {
     let n = g.n;
     let every = ((width * 2.2 / g.step).ceil() as usize).max(2);
@@ -143,7 +134,6 @@ fn bend(g: &Field, cells: &[usize], width: f32, wind: f32, seed: u32) -> Vec<Vec
     }
     crate::way::curve(&knots)
 }
-/// Die Wasserfläche: nie bergauf, knapp unter dem Boden daneben
 fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends, mouth: Option<f32>, steps: &Steps) -> Way {
     let line: Vec<Vec2> = plan.iter().step_by(4).copied().chain(plan.last().copied()).collect();
     let last = line.len() - 1;
@@ -168,7 +158,6 @@ fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends, mouth: Option<f
     let end = line[last];
     let half = f.hi();
     if sink.is_none() && end.abs().max_element() > half - f.step * 3.0 {
-        // Am Rand des Landes hört er nicht auf, er verschwindet zwischen den Bergen dahinter
         let out = if end.x.abs() > end.y.abs() { Vec2::X * end.x.signum() } else { Vec2::Y * end.y.signum() };
         for k in 1..=60 {
             let p = end + out * k as f32 * 10.0;
