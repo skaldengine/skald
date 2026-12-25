@@ -1,10 +1,20 @@
 //! Ein Bild der Bibliothek: ziehen, doppelt klicken, Angaben.
-use super::{Entry, cards::Card, carry, deed, menu};
+use super::{
+    Entry,
+    cards::{Card, last},
+    carry, deed, menu,
+};
 use crate::named::Named;
-use crate::{asset::AssetKind, drag, editor::Cx, files::size_text, theme, viewport};
+use crate::{
+    asset::AssetKind,
+    drag::{self, Load},
+    editor::Cx,
+    files::size_text,
+    theme, viewport,
+};
 use egui::{
-    Align2, Area, Color32, CornerRadius, FontId, Id, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2, pos2,
-    vec2,
+    Align2, Area, Color32, CornerRadius, FontId, Id, LayerId, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
+    Vec2, pos2, vec2,
 };
 use skald_edit::Shelf;
 
@@ -143,8 +153,18 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
 }
 /// Was gezogen wird, hängt klein an der Maus, solange es nicht schon im Bild steht
 pub fn ghost(ui: &Ui, cx: &mut Cx) {
-    let Some(a) = drag::asset(ui.ctx()) else { return };
     let Some(m) = ui.ctx().pointer_latest_pos() else { return };
+    let many = match drag::held(ui.ctx()) {
+        Some(Load::Files(all)) if all.len() == 1 => last(&all[0]).to_string(),
+        Some(Load::Files(all)) => format!("{} files", all.len()),
+        Some(Load::Assets(all)) if all.len() > 1 => format!("{} things", all.len()),
+        _ => String::new(),
+    };
+    if !many.is_empty() {
+        let g = ui.ctx().layer_painter(LayerId::new(Order::Tooltip, Id::unique("dragged files")));
+        return viewport::label(&g, m + vec2(18.0, 6.0), &many);
+    }
+    let Some(a) = drag::asset(ui.ctx()) else { return };
     if cx.ed.look.rect.contains(m) && !ui.max_rect().contains(m) {
         return;
     }

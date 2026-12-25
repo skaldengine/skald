@@ -7,7 +7,6 @@ pub use window::{Window, ui};
 pub(crate) use window::{note, place};
 
 use crate::{
-    asset::{Asset, AssetKind},
     editor::{Ask, Cx},
     library::deed,
     theme::icons,
@@ -68,14 +67,6 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, what: Named, name: &str) {
             open(cx, what, name, way);
             ui.close();
         }
-    }
-}
-/// Als was sich ein Eintrag der Bibliothek umbenennen lässt
-pub fn of(a: &Asset) -> Option<Named> {
-    match a.kind {
-        AssetKind::Material => Some(Named::Material),
-        AssetKind::Prefab => Some(Named::Prefab),
-        _ => None,
     }
 }
 /// `n` Schritte zurück oder vor. Was danach anders heißt, bleibt offen. Rückgabe: Name des letzten Schritts
