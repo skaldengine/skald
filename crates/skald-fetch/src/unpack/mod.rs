@@ -1,14 +1,13 @@
 mod name;
 
-pub use name::allowed;
-
 use crate::{
     disk::{Mode, Open, folder_of},
     fail::{At, Code, Fail, Result, clean},
     watch::{Stage, Watch, tell},
 };
-use name::{Names, is_hidden, safe};
+use name::{bends, is_hidden, safe};
 use skald_files as files;
+use skald_packages::contents::{self, LARGEST};
 use std::{
     fmt::Display,
     fs::{self, File},
@@ -18,7 +17,8 @@ use std::{
 use zip::ZipArchive;
 
 const MOST_FILES: usize = 20_000;
-const LARGEST: u64 = 512 << 20;
+const MOST_RULES: u64 = 256 << 10;
+const SHOWN: usize = 3;
 const KIND: u32 = 0o170_000;
 const USUAL: [u32; 3] = [0, 0o100_000, 0o040_000];
 
@@ -80,10 +80,10 @@ impl Order<'_> {
         if zip.len() > MOST_FILES {
             return Err(broken(format!("it has {} files, {MOST_FILES} are allowed", zip.len())));
         }
-        let (mut plan, mut names, mut top) = (vec![], Names::default(), None);
+        let (mut plan, mut top) = (vec![], None);
         for index in 0..zip.len() {
             tell(self.watch, Stage::Checking, index as u64, zip.len() as u64)?;
-            let entry = zip.by_index(index).map_err(broken)?;
+            let mut entry = zip.by_index(index).map_err(broken)?;
             let full = entry.name().map_err(broken)?.into_owned();
             if !safe(&full) {
                 return Err(refused(&full, "this name could leave the folder or does not work on every system"));
@@ -91,6 +91,15 @@ impl Order<'_> {
             let name = if self.from == From::GitHub { inside(&full, &mut top)? } else { full.as_str() };
             if is_hidden(name) && self.from == From::List {
                 return Err(refused(name, "a name that begins with a dot is not covered by the checksum"));
+            }
+            if self.from == From::GitHub && name.rsplit('/').next() == Some(".gitattributes") {
+                let mut rules = String::new();
+                let read = entry.by_ref().take(MOST_RULES + 1).read_to_string(&mut rules);
+                if read.is_err() || rules.len() as u64 > MOST_RULES || bends(&rules) {
+                    let text = "its .gitattributes changes files, so it can only be loaded with the program Git. \
+                                Install it first";
+                    return Err(Fail::new(Code::NoGit, text));
+                }
             }
             if name.is_empty() || is_hidden(name) {
                 continue;
@@ -101,15 +110,21 @@ impl Order<'_> {
             if entry.is_dir() || name.ends_with('/') {
                 continue;
             }
-            if !names.add(name) {
-                return Err(refused(name, "another name differs from it only in upper and lower case"));
-            }
-            if !allowed(name) {
-                return Err(refused(name, "a package does not bring files of this kind"));
-            }
             plan.push(Planned { index, name: name.into(), size: entry.size() });
         }
+        let problems = contents::problems(plan.iter().map(|p| (p.name.as_str(), p.size)));
+        if !problems.is_empty() {
+            return Err(Fail::new(Code::Unsafe, self.unfit(&problems)));
+        }
         Ok(plan)
+    }
+    fn unfit(&self, problems: &[String]) -> String {
+        let more = problems.len().saturating_sub(SHOWN);
+        let shown: Vec<_> = problems.iter().take(SHOWN).map(clean).collect();
+        let more = if more > 0 { format!("; and {more} more") } else { String::new() };
+        let dot = "In a repository, what games do not need can lie in a folder whose name begins with a dot. ";
+        let advice = if self.from == From::List { "" } else { dot };
+        format!("the package was refused: {}{more}. {advice}Nothing was installed", shown.join("; "))
     }
     pub(crate) fn write(&self, from: &mut dyn Read, file: &Planned, done: &mut u64, total: u64) -> Result<()> {
         let path = files::within(self.to, &file.name).map_err(|e| refused(&file.name, &clean(e)))?;

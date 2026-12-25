@@ -1,14 +1,13 @@
 use super::{
     Bench, failed, package,
     server::Server,
-    sum,
     zips::{Item, zip},
 };
 use crate::{
     Code, Git,
     github::{Repo, find},
 };
-use skald_packages::source::At;
+use skald_packages::{source::At, sum::Sum};
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";
@@ -48,7 +47,10 @@ fn a_public_address_works_without_git() {
     server.lead(&format!("/mira/lanterns/archive/{TWO}.zip"), "/code.zip");
     server.put("/code.zip", zip(&items));
     let (dir, locked) = bench.loader().from_git("lanterns", &address, &At::Tag("v1".into())).unwrap();
-    assert_eq!((locked.commit.as_ref().unwrap().to_string().as_str(), locked.sum.clone()), (TWO, sum(&dir).ok()));
+    assert_eq!(
+        (locked.commit.as_ref().unwrap().to_string().as_str(), locked.sum.clone()),
+        (TWO, Sum::of_folder(&dir).ok())
+    );
     assert!(dir.join("package.toml").exists() && !dir.join(".gitignore").exists());
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(bench.loader().from_lock(&locked).unwrap(), dir);

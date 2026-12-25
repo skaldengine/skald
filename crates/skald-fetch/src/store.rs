@@ -1,7 +1,6 @@
 use crate::{
     disk::{self, Held, Open},
     fail::{At, Code, Fail, Result, clean},
-    loader::SumOf,
     watch::Watch,
 };
 use skald_files as files;
@@ -60,10 +59,10 @@ impl Store {
     pub fn root(&self) -> &Path {
         &self.root
     }
-    pub fn find(&self, locked: &Locked, sum: SumOf) -> Result<Option<PathBuf>> {
-        self.have(&Slot::of(locked)?, sum)
+    pub fn find(&self, locked: &Locked) -> Result<Option<PathBuf>> {
+        self.have(&Slot::of(locked)?)
     }
-    pub(crate) fn have(&self, slot: &Slot, sum: SumOf) -> Result<Option<PathBuf>> {
+    pub(crate) fn have(&self, slot: &Slot) -> Result<Option<PathBuf>> {
         let dir = self.within(&slot.folder)?;
         if !fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
             return Ok(None);
@@ -72,7 +71,7 @@ impl Store {
         if fs::read_to_string(&note).is_ok_and(|text| text == wanted) {
             return Ok(Some(dir));
         }
-        if sum_of(sum, &dir)? != *slot.sum {
+        if sum_of(&dir)? != *slot.sum {
             let dir = dir.display();
             let text = format!("{dir} does not hold what belongs there. Delete this folder and try again");
             return Err(Fail::new(Code::Content, text));
@@ -89,14 +88,14 @@ impl Store {
     pub(crate) fn list(&self, name: &str) -> Result<PathBuf> {
         self.within(&format!("{LISTS}/{name}.json"))
     }
-    pub(crate) fn settle(&self, staged: &Path, slot: &Slot, sum: SumOf) -> Result<PathBuf> {
-        if let Some(dir) = self.have(slot, sum)? {
+    pub(crate) fn settle(&self, staged: &Path, slot: &Slot) -> Result<PathBuf> {
+        if let Some(dir) = self.have(slot)? {
             disk::remove(staged)?;
             return Ok(dir);
         }
         let dir = self.within(&slot.folder)?;
         if let Err(e) = disk::patient(|| fs::rename(staged, &dir)) {
-            let there = self.have(slot, sum)?;
+            let there = self.have(slot)?;
             disk::remove(staged)?;
             return there.ok_or_else(|| Fail::file(&e, &dir));
         }
@@ -109,8 +108,8 @@ impl Store {
     }
 }
 
-pub(crate) fn sum_of(sum: SumOf, dir: &Path) -> Result<Sum> {
-    sum(dir).map_err(|e| {
+pub(crate) fn sum_of(dir: &Path) -> Result<Sum> {
+    Sum::of_folder(dir).map_err(|e| {
         let text = format!("the checksum of {} cannot be computed: {}", dir.display(), clean(format!("{e:#}")));
         Fail::new(Code::Content, text)
     })

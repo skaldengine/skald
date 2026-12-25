@@ -1,4 +1,5 @@
 mod archives;
+mod content;
 mod downloads;
 mod git;
 mod github;
@@ -9,9 +10,13 @@ mod store;
 mod tree;
 mod zips;
 
-use crate::{Code, Git, Loader, Net, Progress, Registry, Store, disk::hex, fail::Fail};
-use sha2::{Digest, Sha256};
-use skald_packages::{Locked, Version, index::Archive, source::Origin, sum::Sum};
+use crate::{Code, Git, Loader, Net, Progress, Registry, Store, fail::Fail};
+use skald_packages::{
+    Locked, Version,
+    index::Archive,
+    source::Origin,
+    sum::{Sha256, Sum},
+};
 use std::{
     fs,
     ops::ControlFlow,
@@ -58,16 +63,8 @@ fn gather(root: &Path, dir: &Path, all: &mut Vec<(String, Vec<u8>)>) {
 }
 
 fn sum_of(files: &[(String, Vec<u8>)]) -> Sum {
-    let mut files = files.to_vec();
-    files.sort();
-    let list: String = files.iter().map(|(name, data)| format!("{}  {name}\n", hex(&Sha256::digest(data)))).collect();
-    Sum::try_from(format!("h1:{}", hex(&Sha256::digest(list.as_bytes())))).unwrap()
-}
-
-pub fn sum(dir: &Path) -> anyhow::Result<Sum> {
-    let mut all = vec![];
-    gather(dir, dir, &mut all);
-    Ok(sum_of(&all))
+    let files: Vec<_> = files.iter().map(|(name, data)| (name.as_str(), Sha256::of(data))).collect();
+    Sum::of_files(files.iter().map(|(name, digest)| (*name, digest))).unwrap()
 }
 
 pub fn calm(_: Progress) -> ControlFlow<()> {
@@ -87,12 +84,11 @@ pub fn package(name: &str, version: &str) -> Vec<Item> {
 pub fn locked(name: &str, version: &str, from: Origin, items: &[Item]) -> Locked {
     let files: Vec<_> = items.iter().map(|i| (i.name.clone(), i.data.clone())).collect();
     let version = Version::of(version).unwrap();
-    Locked { name: name.into(), version, from, commit: None, sum: Some(sum_of(&files)) }
+    Locked { name: name.into(), version, from, tag: None, commit: None, sum: Some(sum_of(&files)) }
 }
 
 pub fn archive(url: &str, bytes: &[u8]) -> Archive {
-    let sha256 = hex(&Sha256::digest(bytes)).try_into().unwrap();
-    Archive { url: url.into(), size: bytes.len() as u64, sha256 }
+    Archive { url: url.into(), size: bytes.len() as u64, sha256: Sha256::of(bytes) }
 }
 
 pub struct Bench {
@@ -110,7 +106,7 @@ impl Bench {
         Self { place, store, net, git: Git::build("git", "file:http:https:ssh", "https://github.com") }
     }
     pub fn loader(&self) -> Loader<'_> {
-        Loader { store: &self.store, net: Some(&self.net), git: &self.git, sum: &sum, watch: &calm }
+        Loader { store: &self.store, net: Some(&self.net), git: &self.git, watch: &calm }
     }
     pub fn offline(&self) -> Loader<'_> {
         Loader { net: None, ..self.loader() }

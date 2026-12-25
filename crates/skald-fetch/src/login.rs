@@ -64,7 +64,3 @@ impl fmt::Debug for Login {
         f.debug_struct("Login").field("host", &self.host).finish_non_exhaustive()
     }
 }
-
-pub(crate) fn variable(list: &str) -> String {
-    format!("SKALD_TOKEN_{}", list.to_ascii_uppercase())
-}

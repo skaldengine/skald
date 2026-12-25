@@ -1,14 +1,14 @@
 use crate::{
     disk,
     fail::{Code, Fail, Result, clean},
-    login::{Host, Login, variable},
+    login::{Host, Login},
     net::Net,
     store::Store,
 };
 use serde::{Deserialize, Serialize};
 use skald_packages::{
     Index,
-    source::{Origin, valid_registry},
+    source::{Origin, Registries, valid_registry},
 };
 use std::{ffi::OsString, fmt, fs, path::Path};
 
@@ -19,6 +19,7 @@ pub struct Registry {
     name: String,
     address: String,
     pub(crate) login: Option<Login>,
+    warning: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -43,17 +44,39 @@ impl fmt::Debug for Registry {
 
 impl Registry {
     pub fn skald() -> Self {
-        Self { name: SKALD.into(), address: crate::INDEX.into(), login: None }
+        Self { name: SKALD.into(), address: crate::INDEX.into(), login: None, warning: None }
     }
-    pub fn private(name: &str, address: &str) -> Result<Self> {
-        Self::with(name, address, std::env::var_os(variable(name)))
+    pub fn find(name: &str, user: &Registries, project: &Registries) -> Result<Self> {
+        if name == SKALD {
+            return Ok(Self::skald());
+        }
+        Self::among(name, user, project, std::env::var_os(Registries::token(name)))
     }
-    pub fn with(name: &str, address: &str, token: Option<OsString>) -> Result<Self> {
+    pub(crate) fn among(name: &str, user: &Registries, project: &Registries, token: Option<OsString>) -> Result<Self> {
+        let address = project.get(name).or(user.get(name)).ok_or_else(|| {
+            let name = clean(name);
+            let text = format!("the list '{name}' has no address. Write it under [registries] into your settings");
+            Fail::new(Code::Address, text)
+        })?;
+        if user.get(name) == Some(address) {
+            return Self::with(name, address, token);
+        }
+        let mut found = Self::with(name, address, None)?;
+        if token.is_some_and(|t| !t.is_empty()) {
+            let (variable, address) = (Registries::token(name), clean(address));
+            found.warning = Some(format!(
+                "the login in {variable} is not sent, because {address} is not the address of the list '{name}' in \
+                 your settings. If you trust it, write it there under [registries]"
+            ));
+        }
+        Ok(found)
+    }
+    pub(crate) fn with(name: &str, address: &str, token: Option<OsString>) -> Result<Self> {
         if !valid_registry(name) {
             let text = format!("'{}' cannot be the name of a list, it has only a-z, 0-9 and _", clean(name));
             return Err(Fail::new(Code::Address, text));
         }
-        let variable = variable(name);
+        let variable = Registries::token(name);
         let host = Host::of(address).ok_or_else(|| {
             let text = format!(
                 "the address of the list '{name}' does not work. It begins with https:// and holds no login, that \
@@ -62,7 +85,10 @@ impl Registry {
             Fail::new(Code::Address, text)
         })?;
         let login = Login::new(&variable, host, token)?;
-        Ok(Self { name: name.into(), address: address.into(), login })
+        Ok(Self { name: name.into(), address: address.into(), login, warning: None })
+    }
+    pub fn warning(&self) -> Option<&str> {
+        self.warning.as_deref()
     }
     pub fn name(&self) -> &str {
         &self.name
@@ -82,8 +108,11 @@ impl Registry {
         if e.code != Code::Login || self.name == SKALD {
             return e;
         }
+        if let Some(warning) = &self.warning {
+            return Fail::new(Code::Login, format!("{}. {}", e.text, sentence(warning)));
+        }
         let what = if self.login.is_some() { "holds a login that is not accepted" } else { "is not set" };
-        Fail::new(Code::Login, format!("{}. The environment variable {} {what}", e.text, variable(&self.name)))
+        Fail::new(Code::Login, format!("{}. The environment variable {} {what}", e.text, Registries::token(&self.name)))
     }
     pub(crate) fn load(&self, store: &Store, net: Option<&Net>) -> Result<List> {
         let file = store.list(&self.name)?;
@@ -129,6 +158,11 @@ impl Registry {
         }
         Ok(Some(index))
     }
+}
+
+fn sentence(text: &str) -> String {
+    let mut rest = text.chars();
+    rest.next().map(|c| c.to_uppercase().chain(rest).collect()).unwrap_or_default()
 }
 
 fn read(file: &Path, mark: &str) -> Option<(Index, Option<String>)> {

@@ -24,6 +24,7 @@ const FOREIGN: [&str; 9] = [
     "GIT_CONFIG",
     "SSH_ASKPASS",
 ];
+const RAW: &str = "* -text !eol !crlf !ident !filter !working-tree-encoding !export-ignore !export-subst\n";
 const SSH: &str = "ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15";
 
 pub(crate) struct Work<'a> {
@@ -51,6 +52,9 @@ impl Work<'_> {
         };
         let commit = whole(&commit)
             .ok_or_else(|| Fail::new(Code::Git, format!("Git finds no commit in {}", clean(self.address))))?;
+        let rules = repo.join("info");
+        fs::create_dir_all(&rules).at(&rules)?;
+        fs::write(rules.join("attributes"), RAW).at(&rules)?;
         let to = format!("--output={}", zip.display());
         self.run(&["archive", "--format=zip", &to, &commit.to_string()], true)?;
         Ok(commit)

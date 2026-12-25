@@ -1,10 +1,9 @@
 use super::{
     Bench, TOKEN, failed,
     server::{Server, Trick},
-    sum,
 };
 use crate::{Code, Git, Loader, Progress, Result};
-use skald_packages::{Locked, Version, source::At};
+use skald_packages::{Locked, Version, source::At, sum::Sum};
 use std::{
     fs,
     ops::ControlFlow,
@@ -12,14 +11,14 @@ use std::{
     process::Command,
 };
 
-struct Repo {
-    bench: Bench,
-    dir: PathBuf,
+pub struct Repo {
+    pub bench: Bench,
+    pub dir: PathBuf,
     address: String,
 }
 
 impl Repo {
-    fn new(name: &str) -> Self {
+    pub fn new(name: &str) -> Self {
         let mut bench = Bench::new(name);
         let dir = bench.place.0.join("repo");
         fs::create_dir_all(&dir).unwrap();
@@ -34,7 +33,7 @@ impl Repo {
         repo.git(&["init", "--quiet", "--initial-branch=main"]);
         repo
     }
-    fn git(&self, args: &[&str]) -> String {
+    pub fn git(&self, args: &[&str]) -> String {
         let mut ask = Command::new("git");
         ask.args(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false"]).args(args);
         ask.envs(self.bench.git.extra.iter().map(|(k, v)| (k, v))).env("GIT_CONFIG_GLOBAL", "none");
@@ -42,12 +41,12 @@ impl Repo {
         assert!(answer.status.success(), "{args:?} {}", String::from_utf8_lossy(&answer.stderr));
         String::from_utf8(answer.stdout).unwrap().trim().into()
     }
-    fn write(&self, name: &str, text: &str) {
+    pub fn write(&self, name: &str, text: &str) {
         let file = self.dir.join(name);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, text).unwrap();
     }
-    fn commit(&self, version: &str) -> String {
+    pub fn commit(&self, version: &str) -> String {
         self.write("package.toml", &format!("format = 2\nname = \"lanterns\"\nversion = \"{version}\"\n"));
         self.write("scripts/init.luau", "return {}\r\n-- two kinds of line ends\n");
         self.write(".gitignore", "*.tmp\n");
@@ -55,20 +54,20 @@ impl Repo {
         self.git(&["commit", "--quiet", "--message", version]);
         self.git(&["rev-parse", "HEAD"])
     }
-    fn link(&self, mode: &str, object: &str, name: &str) {
+    pub fn link(&self, mode: &str, object: &str, name: &str) {
         self.git(&["update-index", "--add", "--cacheinfo", &format!("{mode},{object},{name}")]);
         self.git(&["commit", "--quiet", "--message", "link"]);
     }
-    fn config(&self, text: &str) {
+    pub fn config(&self, text: &str) {
         fs::write(self.bench.place.0.join("config"), text).unwrap();
     }
-    fn tag(&self, name: &str) -> Result<(PathBuf, Locked)> {
+    pub fn tag(&self, name: &str) -> Result<(PathBuf, Locked)> {
         self.bench.loader().from_git("lanterns", &self.address, &At::Tag(name.into()))
     }
-    fn rev(&self, name: &str) -> Result<(PathBuf, Locked)> {
+    pub fn rev(&self, name: &str) -> Result<(PathBuf, Locked)> {
         self.bench.loader().from_git("lanterns", &self.address, &At::Rev(name.into()))
     }
-    fn nothing(&self) {
+    pub fn nothing(&self) {
         assert_eq!((self.bench.installed(), self.bench.leftovers()), (vec![], vec![]));
     }
 }
@@ -86,11 +85,18 @@ fn a_tag_becomes_a_commit_and_a_folder() {
     repo.commit("1.3.0");
     let (dir, locked) = repo.tag("v1.2.0").unwrap();
     assert_eq!((commit_of(&locked), locked.version), (commit.clone(), Version([1, 2, 0])));
-    assert_eq!((locked.from.to_string(), locked.sum.clone()), (format!("git {}", repo.address), sum(&dir).ok()));
+    assert_eq!(
+        (locked.from.to_string(), locked.sum.clone()),
+        (format!("git {}", repo.address), Sum::of_folder(&dir).ok())
+    );
     assert_eq!(dir, repo.bench.store.root().join(locked.folder().unwrap()));
     assert!(!dir.join(".gitignore").exists() && !dir.join(".git").exists());
     assert_eq!(repo.bench.leftovers(), [""; 0]);
-    assert_eq!(commit_of(&repo.tag("signed").unwrap().1), commit);
+    let signed = repo.tag("signed").unwrap().1;
+    assert_eq!(
+        (commit_of(&signed), signed.tag.as_deref(), locked.tag.as_deref()),
+        (commit, Some("signed"), Some("v1.2.0"))
+    );
 }
 
 #[test]
@@ -101,6 +107,7 @@ fn a_commit_is_found_whole_or_short() {
     for rev in [&commit[..], &commit[..10]] {
         let (_, locked) = repo.rev(rev).unwrap();
         assert_eq!((commit_of(&locked), locked.version), (commit.clone(), Version([1, 2, 0])));
+        assert!(locked.tag.is_none());
     }
     assert_eq!(failed(repo.rev("0123456789")).0, Code::Gone);
     assert_eq!(failed(repo.tag("v9")).0, Code::Gone);
@@ -118,64 +125,12 @@ fn the_lock_gives_the_same_package_after_the_tag_moved() {
     fs::remove_dir_all(&dir).unwrap();
     assert_eq!(failed(repo.bench.offline().from_lock(&locked)).0, Code::Missing);
     assert_eq!(repo.bench.loader().from_lock(&locked).unwrap(), dir);
-    assert_eq!(sum(&dir).ok(), locked.sum);
+    assert_eq!(Sum::of_folder(&dir).ok(), locked.sum);
     fs::remove_dir_all(&dir).unwrap();
     let other = Locked { sum: repo.tag("v1").unwrap().1.sum, ..locked };
     fs::remove_dir_all(repo.bench.store.root()).unwrap();
     assert_eq!(failed(repo.bench.loader().from_lock(&other)).0, Code::Content);
     repo.nothing();
-}
-
-#[test]
-fn the_settings_of_the_user_do_not_change_the_content() {
-    let repo = Repo::new("line-ends");
-    repo.commit("1.2.0");
-    repo.git(&["tag", "v1"]);
-    let first = repo.tag("v1").unwrap();
-    fs::remove_dir_all(repo.bench.store.root()).unwrap();
-    repo.write("../attributes", "*.luau text eol=crlf\n");
-    let attributes = repo.bench.place.0.join("attributes").display().to_string().replace('\\', "/");
-    repo.config(&format!("[core]\nautocrlf = true\neol = crlf\nattributesFile = {attributes}\n"));
-    assert_eq!(repo.tag("v1").unwrap(), first);
-    let text = fs::read_to_string(first.0.join("scripts/init.luau")).unwrap();
-    assert_eq!(text, "return {}\r\n-- two kinds of line ends\n");
-}
-
-#[test]
-fn a_link_in_a_repository_is_refused() {
-    let repo = Repo::new("git-link");
-    repo.commit("1.2.0");
-    repo.write("target", "../../../secret");
-    let target = repo.git(&["hash-object", "-w", "target"]);
-    repo.link("120000", &target, "scripts/link.luau");
-    repo.git(&["tag", "v1"]);
-    assert_eq!(failed(repo.tag("v1")).0, Code::Unsafe);
-    repo.nothing();
-}
-
-#[test]
-fn a_submodule_is_not_loaded() {
-    let repo = Repo::new("submodule");
-    let commit = repo.commit("1.2.0");
-    repo.write(".gitmodules", "[submodule \"more\"]\npath = more\nurl = ../repo\n");
-    repo.git(&["add", ".gitmodules"]);
-    repo.link("160000", &commit, "more");
-    repo.git(&["tag", "v1"]);
-    repo.config("[submodule]\nrecurse = true\n[fetch]\nrecurseSubmodules = true\n");
-    assert!(!repo.tag("v1").unwrap().0.join("more").exists());
-}
-
-#[test]
-fn a_repository_with_a_program_is_refused_until_it_is_left_out() {
-    let repo = Repo::new("program");
-    repo.write("tools/build.py", "print()");
-    repo.commit("1.2.0");
-    repo.git(&["tag", "v1"]);
-    assert_eq!(failed(repo.tag("v1")).0, Code::Unsafe);
-    repo.write(".gitattributes", "tools export-ignore\n");
-    repo.commit("1.2.1");
-    repo.git(&["tag", "v2"]);
-    assert!(!repo.tag("v2").unwrap().0.join("tools").exists());
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use crate::{Wish, valid_name};
 use serde::{Deserialize, Serialize};
-use std::fmt;
+use std::{collections::BTreeMap, fmt};
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(try_from = "toml::Value")]
@@ -22,6 +22,10 @@ pub enum Origin {
     Git(String),
     Folder,
 }
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(try_from = "BTreeMap<String, String>")]
+pub struct Registries(BTreeMap<String, String>);
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Table {
@@ -35,6 +39,49 @@ struct Table {
 
 pub fn valid_registry(name: &str) -> bool {
     valid_name(name) && !["folder", "git"].contains(&name)
+}
+impl Registries {
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.0.get(name).map(String::as_str)
+    }
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.keys().map(String::as_str)
+    }
+    pub fn token(name: &str) -> String {
+        format!("SKALD_TOKEN_{}", name.to_ascii_uppercase())
+    }
+}
+impl At {
+    pub fn tag(&self) -> Option<&str> {
+        match self {
+            Self::Tag(tag) => Some(tag),
+            Self::Rev(_) => None,
+        }
+    }
+}
+impl TryFrom<BTreeMap<String, String>> for Registries {
+    type Error = String;
+    fn try_from(lists: BTreeMap<String, String>) -> Result<Self, String> {
+        for (name, address) in &lists {
+            if !valid_registry(name) {
+                return Err(format!(
+                    "'{name}' cannot be the name of a list, it has only a-z, 0-9 and _, and is not skald, folder or git"
+                ));
+            }
+            let host = address.strip_prefix("https://").and_then(|t| t.split('/').next()).unwrap_or_default();
+            if host.contains('@') {
+                let token = Self::token(name);
+                return Err(format!(
+                    "the address of the list '{name}' has a login in it. Take it out and put it into the environment \
+                     variable {token}"
+                ));
+            }
+            if host.is_empty() || address.contains(char::is_whitespace) {
+                return Err(format!("the address of the list '{name}' begins with https:// and has no spaces"));
+            }
+        }
+        Ok(Self(lists))
+    }
 }
 fn git_address(text: &str) -> Result<String, String> {
     let host = text.strip_prefix("https://").and_then(|t| t.split('/').next()).unwrap_or_default();

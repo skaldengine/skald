@@ -14,7 +14,7 @@ use skald_packages::{
     Locked, Manifest, Version,
     index::Archive,
     source::{At, Origin},
-    sum::{Commit, Sum},
+    sum::Commit,
 };
 use std::{
     fs,
@@ -23,13 +23,10 @@ use std::{
 
 const MOST_LOOSE: u64 = 512 << 20;
 
-pub type SumOf<'a> = &'a dyn Fn(&Path) -> anyhow::Result<Sum>;
-
 pub struct Loader<'a> {
     pub store: &'a Store,
     pub net: Option<&'a Net>,
     pub git: &'a Git,
-    pub sum: SumOf<'a>,
     pub watch: Watch<'a>,
 }
 
@@ -44,12 +41,12 @@ impl Loader<'_> {
             let text = format!("the package '{name}' comes from '{from}', it is not taken from the list '{list}'");
             return Err(Fail::new(Code::Content, text));
         }
-        if let Some(dir) = self.store.have(&slot, self.sum)? {
+        if let Some(dir) = self.store.have(&slot)? {
             return Ok(dir);
         }
         let net = self.online(&locked.name)?;
         let _held = self.store.hold(&slot.folder, self.watch)?;
-        if let Some(dir) = self.store.have(&slot, self.sum)? {
+        if let Some(dir) = self.store.have(&slot)? {
             return Ok(dir);
         }
         let zip = self.store.work(&format!("{}.zip", slot.folder))?;
@@ -66,7 +63,7 @@ impl Loader<'_> {
     }
     pub fn from_lock(&self, locked: &Locked) -> Result<PathBuf> {
         let slot = Slot::of(locked)?;
-        if let Some(dir) = self.store.have(&slot, self.sum)? {
+        if let Some(dir) = self.store.have(&slot)? {
             return Ok(dir);
         }
         let (Origin::Git(address), Some(commit)) = (&locked.from, &locked.commit) else {
@@ -109,14 +106,15 @@ impl Loader<'_> {
             }
             None => {
                 let version = version_of(&staged, name)?;
-                let sum = sum_of(self.sum, &staged)?;
+                let sum = sum_of(&staged)?;
                 let from = Origin::Git(address.into());
-                Locked { name: name.into(), version, from, commit: Some(commit), sum: Some(sum) }
+                let tag = at.tag().map(Into::into);
+                Locked { name: name.into(), version, from, tag, commit: Some(commit), sum: Some(sum) }
             }
         };
         let slot = Slot::of(&locked)?;
         let _held = self.store.hold(&slot.folder, self.watch)?;
-        let dir = self.store.settle(&staged, &slot, self.sum)?;
+        let dir = self.store.settle(&staged, &slot)?;
         Ok((dir, locked))
     }
     fn get(&self, work: &Path, net: &Net, address: &str, at: &At, zip: &Path) -> Result<(Commit, From)> {
@@ -148,7 +146,7 @@ impl Loader<'_> {
     fn check(&self, dir: &Path, locked: &Locked) -> Result<()> {
         tell(self.watch, Stage::Checking, 0, 0)?;
         let (name, version) = (&locked.name, locked.version);
-        if Some(sum_of(self.sum, dir)?) != locked.sum {
+        if Some(sum_of(dir)?) != locked.sum {
             let text = format!("{name} {version} does not hold what it should, its checksum is a different one");
             return Err(Fail::new(Code::Content, text));
         }
@@ -160,7 +158,7 @@ impl Loader<'_> {
         Ok(())
     }
     fn finish(&self, ready: Result<()>, staged: &Path, slot: &Slot) -> Result<PathBuf> {
-        let end = ready.and_then(|()| self.store.settle(staged, slot, self.sum));
+        let end = ready.and_then(|()| self.store.settle(staged, slot));
         if end.is_err() {
             disk::remove(staged).ok();
         }

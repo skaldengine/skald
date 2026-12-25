@@ -6,11 +6,13 @@ use super::{
 };
 use crate::{
     Code, Net, Registry,
+    fail::Fail,
     fail::clean,
     login::{Host, Login},
     net::Ask,
 };
-use std::sync::Mutex;
+use skald_packages::source::Registries;
+use std::{collections::BTreeMap, sync::Mutex};
 
 const LIST: &str = r#"{"format": 1, "packages": []}"#;
 const PATH: &str = "/index.json";
@@ -151,6 +153,37 @@ fn a_login_in_an_address_is_refused_and_not_repeated() {
     }
     let shown = clean(format!("no answer from 'https://mira:{TOKEN}@studio.example/x?key={TOKEN}' \u{1b}[2J\u{202e}"));
     assert_eq!(shown, "no answer from 'https://studio.example/x ?[2J?");
+}
+
+fn lists(address: &str) -> Registries {
+    BTreeMap::from([("studio".to_string(), address.to_string())]).try_into().unwrap()
+}
+
+fn find(user: &Registries, project: &Registries, token: Option<&str>) -> Registry {
+    Registry::among("studio", user, project, token.map(Into::into)).unwrap()
+}
+
+#[test]
+fn a_login_goes_only_to_an_address_from_the_settings_of_the_user() {
+    let (none, own) = (Registries::default(), lists("https://studio.example/index.json"));
+    for project in [&none, &own] {
+        let registry = find(&own, project, Some(TOKEN));
+        assert!(registry.login.is_some() && registry.warning().is_none());
+    }
+    for address in ["https://evil.example/index.json", "https://studio.example/other.json"] {
+        for user in [&none, &own] {
+            let registry = find(user, &lists(address), Some(TOKEN));
+            let text = registry.warning().unwrap();
+            assert!(registry.login.is_none() && format!("{registry:?}").contains(address));
+            assert!(text.contains(address) && text.contains("SKALD_TOKEN_STUDIO") && !text.contains(TOKEN), "{text}");
+            let said = registry.explain(Fail::new(Code::Login, "it is closed")).text;
+            assert!(said.starts_with("it is closed. The login in SKALD_TOKEN_STUDIO is not sent"), "{said}");
+            assert!(find(user, &lists(address), None).warning().is_none());
+        }
+    }
+    let (code, text) = failed(Registry::among("studio", &none, &none, Some(TOKEN.into())));
+    assert_eq!((code, text.contains("[registries]")), (Code::Address, true), "{text}");
+    assert_eq!(Registry::find("skald", &none, &own).unwrap().name(), "skald");
 }
 
 #[test]

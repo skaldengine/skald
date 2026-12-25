@@ -1,7 +1,7 @@
 use super::{
     Bench, archive, calm, failed, from_studio, locked, package,
     server::{Server, Trick},
-    studio, sum,
+    studio,
     zips::zip,
 };
 use crate::{
@@ -9,7 +9,7 @@ use crate::{
     disk::{self, Mode, Sink},
     download::range_start,
 };
-use skald_packages::{Locked, index::Archive};
+use skald_packages::{Locked, index::Archive, sum::Sum};
 use std::{
     fs,
     io::{self, Write},
@@ -43,7 +43,7 @@ impl Case {
     }
     fn good(&self, dir: &Path) {
         assert_eq!(dir, self.bench.store.root().join(self.locked.folder().unwrap()));
-        assert_eq!(Some(sum(dir).unwrap()), self.locked.sum);
+        assert_eq!(Sum::of_folder(dir).ok(), self.locked.sum);
         assert_eq!(self.bench.leftovers(), [""; 0]);
     }
     fn nothing(&self) {
@@ -60,7 +60,7 @@ fn a_package_is_loaded_once_and_then_found() {
     case.good(&case.load().unwrap());
     case.good(&case.load().unwrap());
     case.good(&case.load_with(&case.bench.offline()).unwrap());
-    case.good(&case.bench.store.find(&case.locked, &sum).unwrap().unwrap());
+    case.good(&case.bench.store.find(&case.locked).unwrap().unwrap());
     assert_eq!(case.server.asked(PATH), 1);
 }
 
