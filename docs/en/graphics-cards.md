@@ -55,7 +55,7 @@ Look at three things first: `card`, `warnings`, and the `state` of `mesh` and `r
 | `cards[].heaps` | Every memory the card can reach, and whether it is its own |
 | `cards[].formats` | The picture formats Skald uses and what the card can do with each: `read`, `smooth` (mix neighbouring points), `write` from a compute shader, `atomic`, `draw` into it, `blend`, `depth`. `nothing` means the format is missing |
 | `cards[].queues` | How many queues of each kind. A line without `graphics` but with `compute` is what [work beside drawing](#work-beside-drawing) needs |
-| `cards[].limits` | The limits that matter to Skald: size of push constants, pictures, buffers and compute groups, number of allocations, anisotropy, and the length of a tick of its clock in picoseconds |
+| `cards[].limits` | The limits that matter to Skald: size of push constants, pictures, buffers and compute groups, number of allocations, anisotropy, places in the table of pictures, and the length of a tick of its clock in picoseconds |
 | `cards[].extensions` | Only how many there are |
 | `features` | The table of [optional features](#optional-features) for the card in use |
 | `validation_layer` | Whether `--validate` has something to work with. It comes with the Vulkan SDK |
@@ -143,6 +143,7 @@ The numbers come from two reports that owners of these cards sent to [vulkan.gpu
 | Largest buffer | 4,225,878,016 bytes | 4,292,870,144 bytes | the smaller one of `maxBufferSize` and `maxMemoryAllocationSize` |
 | Compute group | 1,024 × 1,024 × 64, together 1,024 | 1,536 × 1,024 × 64, together 1,536 | `maxComputeWorkGroupSize`, `maxComputeWorkGroupInvocations` |
 | Shared memory of a group | 32,768 bytes | 49,152 bytes | `maxComputeSharedMemorySize` |
+| Places in the table of pictures | 6,160 | 4,294,967,295 | `maxPerSetDescriptors` |
 | Points computed side by side | 8 to 32 | 32 | `minSubgroupSize`, `maxSubgroupSize` |
 | Extensions, features, formats | 109, 169, 126 | 186, 273, 111 | *Extensions*, *Features*, *Formats* |
 
@@ -155,7 +156,6 @@ What `SKALD_AS` cannot show:
 - **How many points it computes side by side.** The numbers are used where Skald asks for a width, but your card still runs shaders with its own.
 - **Memory shared with the computer.** The amount is limited, but the memory is still that of your card.
 - **Alignments, the tick of the clock, and the formats of the window**, HDR among them. Those stay those of your card.
-- **The number of textures a shader can reach.** Skald reserves about 24,600 places in one descriptor set. The report of the HD 620 gives 6,160 for `maxPerSetDescriptors`. Vulkan allows more than that number if the driver agrees when asked, and only the real card can answer.
 - **XeSS and DLSS** are off, because these libraries would see the real card.
 
 To add a card, take a report from vulkan.gpuinfo.org with a current driver and let `scripts/card_from_report.py` write the file. Its first lines show the call. Then add a line to `CARDS` in `crates/skald-gpu/src/device/role.rs` and a column to this table.
