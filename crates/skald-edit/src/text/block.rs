@@ -1,5 +1,7 @@
 use super::{
-    Path, Rows, list, parts,
+    Path, Rows,
+    heading::without_heading,
+    list, parts,
     put::{parsed, put, step},
     scan::value_end,
 };
@@ -42,6 +44,11 @@ impl Block {
     }
     pub fn with_id(&self, id: ThingId) -> Self {
         Self { id, ..self.clone() }
+    }
+    pub fn twin(&self, id: ThingId) -> Self {
+        let mut new = self.with_id(id);
+        new.renew(without_heading(&self.to_text()));
+        new
     }
     pub fn push_text(&self, out: &mut String) {
         match &self.rows {

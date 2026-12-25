@@ -4,7 +4,7 @@ use super::{
 };
 use crate::{
     Item, Kind, RowId, ThingId, ThingKind, Value, json, schema,
-    text::{Block, Path, key, sections, without_heading, write_value},
+    text::{Block, Path, key, sections, write_value},
 };
 use anyhow::{Context, Result, bail, ensure};
 use skald_core::scene::Column;
@@ -55,10 +55,8 @@ impl Project {
                 let b = p.block(i.thing).unwrap().clone();
                 ensure!(b.list, "[{}] can exist only once", b.key);
                 let id = fresh(&mut p.next);
-                let mut copy = b.with_id(id);
-                copy.renew(without_heading(&b.to_text()));
                 let name = p.free_name(&file, text(&b, "name"));
-                p.put(&file, Some(i.thing), vec![Arc::new(copy)])?;
+                p.put(&file, Some(i.thing), vec![Arc::new(b.twin(id))])?;
                 if !name.is_empty() {
                     p.set(id, "name", json!(name))?;
                 }
