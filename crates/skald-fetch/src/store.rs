@@ -29,7 +29,7 @@ impl<'a> Slot<'a> {
     pub(crate) fn of(locked: &'a Locked) -> Result<Self> {
         let name = clean(&locked.name);
         if !valid_name(&locked.name) {
-            let text = format!("'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
+            let text = format!("'{name}' cannot be a package. {}", skald_packages::NAMES);
             return Err(Fail::new(Code::Content, text));
         }
         let both = locked.folder().zip(locked.sum.as_ref()).filter(|_| locked.from != Origin::Folder);
