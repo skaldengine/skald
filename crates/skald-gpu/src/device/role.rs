@@ -1,13 +1,13 @@
 use super::formats::flags;
 use anyhow::{Context, Result};
 use ash::vk;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, ffi::CStr};
 
 const CARDS: [(&str, &str); 2] =
     [("hd620", include_str!("../../cards/hd620.toml")), ("gtx1060", include_str!("../../cards/gtx1060.toml"))];
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Role {
     pub source: String,
@@ -19,14 +19,14 @@ pub(crate) struct Role {
     pub vulkan: String,
     pub heaps: Vec<(u64, bool)>,
     pub queues: Vec<(u32, String)>,
-    present: Vec<String>,
+    pub present: Vec<String>,
     pub subgroup: [u32; 2],
     pub least: bool,
     pub group: [u32; 3],
-    extensions: Vec<String>,
-    features: Vec<String>,
-    limits: BTreeMap<String, u64>,
-    formats: BTreeMap<String, String>,
+    pub extensions: Vec<String>,
+    pub features: Vec<String>,
+    pub limits: BTreeMap<String, u64>,
+    pub formats: BTreeMap<String, String>,
 }
 impl Role {
     pub fn wanted() -> Result<Option<Self>> {
