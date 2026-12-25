@@ -6,6 +6,7 @@ pub mod lock;
 pub mod manifest;
 pub mod source;
 pub mod sum;
+mod tree;
 mod version;
 
 pub use index::Index;
@@ -162,5 +163,7 @@ impl Packages {
     }
 }
 
+#[cfg(test)]
+mod scratch;
 #[cfg(test)]
 mod tests;
