@@ -7,7 +7,7 @@ edition.workspace = true
 
 [dependencies]
 skald-core.workspace = true
-skald-net.workspace = true
+skald-net = { workspace = true, features = ["udp"] }
 anyhow.workspace = true
 log.workspace = true
 serde.workspace = true

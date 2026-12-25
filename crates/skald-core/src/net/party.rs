@@ -237,7 +237,8 @@ impl Member {
         for (id, l) in n.stage.live.iter().filter(|l| !own.contains(l.0)) {
             let (Some(p), Some(q), Some(e)) = (a.1.get(&l.net), b.1.get(&l.net), w.get(*id)) else { continue };
             let rides = e.char.as_ref().is_some_and(|c| c.mount.is_some());
-            if !e.visible || e.is_child() || rides || p.distance(*q) > 1.0 {
+            let along = w.is_carried(*id) || w.tree.above(*id).any(|up| own.contains(&up));
+            if !e.visible || along || rides || p.distance(*q) > 1.0 {
                 continue;
             }
             let d = p.lerp(*q, u).distance(e.pos);

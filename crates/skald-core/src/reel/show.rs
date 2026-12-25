@@ -1,6 +1,7 @@
 use super::{keys::Track, sheet::Hung};
 use crate::{
     fx::Fx,
+    scene::object::DEPTH,
     world::{Bond, World, Wreck},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -49,6 +50,11 @@ impl Play {
         self.at < self.end.min(now)
     }
 }
+fn ways_up<'a>(r: &'a super::Reel, t: &Track) -> impl Iterator<Item = u32> + use<'a> {
+    let up = |on: u32| (on != 0).then_some(on);
+    std::iter::successors(up(t.on), move |on| r.things.get(on).filter(|t| t.gone.is_some()).and_then(|t| up(t.on)))
+        .take(DEPTH)
+}
 
 impl World {
     pub fn reel_in(&mut self) {
@@ -60,9 +66,9 @@ impl World {
             let veil = self.veil(&p.hide);
             for (i, e) in self.entities.lent().iter_mut().enumerate() {
                 o.look.push((e.visible, e.unseen, e.shown, e.bond));
+                let stands = e.is_drawn() && e.held.is_none();
                 (e.bond.off, e.bond.veiled) = (false, false);
                 e.unseen = false;
-                e.visible &= e.held.is_none();
                 if let Some(c) = &mut e.char {
                     o.lay.push((i, e.pos, e.rot, e.scale, e.prev));
                     match r.fig(e.id, p.at) {
@@ -82,15 +88,17 @@ impl World {
                     e.prev = p.was.get(&e.id).copied().unwrap_or_else(|| e.xform());
                     e.shown = true;
                     p.was.insert(e.id, e.xform());
+                } else {
+                    e.visible = stands;
                 }
                 e.visible &= !veil.contains(&e.id);
             }
-            self.veil_children();
+            self.veil_lens();
             let ruins = r.ruins.at(p.at, &p.ruins);
             o.wrecks = std::mem::replace(&mut self.wrecks.list, ruins);
             o.dents = std::mem::replace(&mut self.wrecks.dents, r.cracks.at(p.at));
             o.cloths = r.sheets.hang(p.at, &mut self.cloths.list);
-            self.ghosts(&r, &mut p);
+            self.ghosts(&r, &mut p, &veil);
             std::mem::swap(&mut self.fx, &mut p.fx);
             p.out = Some(o);
             r.show = Some(p);
@@ -98,22 +106,25 @@ impl World {
         self.reel = Some(r);
     }
     fn veil(&self, hide: &[u32]) -> BTreeSet<u32> {
-        hide.iter().flat_map(|id| self.tree.stretch(*id)).collect()
+        hide.iter().flat_map(|id| self.tree.stretch(*id).into_iter().chain([*id])).collect()
     }
-    fn veil_children(&mut self) {
+    fn veil_lens(&mut self) {
         let mut dark = vec![];
-        for e in self.entities.iter().filter(|e| !e.visible && e.bond.linked) {
+        for e in self.entities.iter().filter(|e| e.held.is_some() && e.bond.linked) {
             dark.extend(self.tree.stretch(e.id).into_iter().skip(1));
         }
         for i in dark.into_iter().filter_map(|id| self.entities.at(id)).collect::<Vec<_>>() {
             self.entities.lent()[i].bond.veiled = true;
         }
     }
-    fn ghosts(&mut self, r: &super::Reel, p: &mut Play) {
+    fn ghosts(&mut self, r: &super::Reel, p: &mut Play, veil: &BTreeSet<u32>) {
         let now = p.at;
-        let seen = |(id, t): &(&u32, &Track)| t.gone.is_some() && t.there(now) && !r.sheets.knows(**id);
+        let dark = |t: &Track| ways_up(r, t).any(|up| veil.contains(&up));
+        let seen = |(id, t): &(&u32, &Track)| {
+            t.gone.is_some() && t.there(now) && !r.sheets.knows(**id) && !veil.contains(*id) && !dark(t)
+        };
         for (id, t) in r.things.iter().filter(seen) {
-            let Some(l) = t.keys.at(p.at).filter(|l| l.visible && !p.hide.contains(&t.on)) else { continue };
+            let Some(l) = t.keys.at(p.at).filter(|l| l.visible) else { continue };
             let new = self.add("", &t.model);
             if let Some(w) = self.wrecks.list.remove(id) {
                 self.wrecks.list.insert(new, w);
