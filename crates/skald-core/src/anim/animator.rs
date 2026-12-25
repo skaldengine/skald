@@ -131,6 +131,7 @@ pub struct Animator {
     pub falls: Vec<Footfall>,
     pub fired: Vec<EventDesc>,
     pub finished: Option<String>,
+    pub mirrored: bool,
 }
 
 impl Animator {
@@ -188,6 +189,7 @@ impl Animator {
             falls: vec![],
             fired: vec![],
             finished: None,
+            mirrored: false,
         }
     }
     /// Treffer: Oberkörper federt in Schlagrichtung (Welt) weg.
