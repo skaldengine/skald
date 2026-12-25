@@ -13,6 +13,7 @@ use crate::{
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 use serde::{Serialize, de::DeserializeOwned};
+use skald_scene::flat2d::LayerDesc;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("v2", lua.create_function(|_, (x, y): (f32, f32)| Ok(V3(Vec3::new(x, y, 0.0))))?)?;
@@ -133,7 +134,8 @@ impl UserData for CanvasU {
             })?;
             let new = change(lua, &old, v, "canvas:layer")?;
             attempt(lua, |w| {
-                plane(w)?.desc.layers[i] = new;
+                let d = &mut plane(w)?.desc;
+                d.layers = LayerDesc::swap(&d.layers, i, new).map_err(|e| err(e.context("canvas:layer")))?;
                 Ok(())
             })
         });
