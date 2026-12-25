@@ -32,10 +32,22 @@ fn keep<T, E>(store: &Store<T>, name: &str, text: &str, make: impl FnOnce() -> R
 }
 const FIXED: [&str; 8] = ["math", "string", "table", "vector", "coroutine", "bit32", "buffer", "utf8"];
 
+fn is_own_word(text: &str, word: &str) -> bool {
+    let part = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices(word).any(|(at, _)| {
+        let before = &text[..at];
+        let member = before.ends_with(['.', ':']) && !before.ends_with("..");
+        !member && !before.ends_with(part) && !text[at + word.len()..].starts_with(part)
+    })
+}
 fn compiler(text: &str) -> Compiler {
+    let own_lerp = is_own_word(text, "lerp");
+    let slow: &[&str] = if own_lerp && text.contains(".lerp") { &["math", "vector"] } else { &[] };
     let words = text
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-        .filter(|w| w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !FIXED.contains(w) && w.len() < 60);
+        .filter(|w| w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !FIXED.contains(w) && w.len() < 60)
+        .filter(|w| own_lerp || *w != "lerp")
+        .chain(slow.iter().copied());
     let words: BTreeSet<&str> = words.collect();
     Compiler::new()
         .set_optimization_level(2)

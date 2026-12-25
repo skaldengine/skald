@@ -88,6 +88,7 @@ fn make_native(lua: &Lua, f: Function) -> R<()> {
 mod tests {
     use super::*;
     use crate::script::{code, watch::Watch};
+    use std::collections::BTreeSet;
 
     const MATHS: &str = r#"
 local function mix(n)
@@ -96,7 +97,7 @@ local function mix(n)
         seed = (seed * 1103515245 + 12345) % 2147483648
         return a + (b - a) * (seed / 2147483648)
     end
-    local function put(x) table.insert(out, if x == x then string.pack("<d", x) else "nan") end
+    local function put(x) table.insert(out, if x == x then string.pack("<d", x) else "not a no") end
     local function each(v) put(v.x) put(v.y) put(v.z) end
     for _ = 1, n do
         local a, b, t = rand(-900, 900), rand(-3, 3), rand(0, 1)
@@ -118,20 +119,25 @@ return mix
 
     #[test]
     fn machine_code_reckons_the_same_to_the_last_bit() {
-        let run = |native: bool| {
+        let run = |text: &str, native: bool| {
             let lua = Lua::new();
             lua.globals().set_safeenv(true);
             lua.enable_jit(false);
-            let mix: Function = code::chunk(&lua, "test/maths.luau", MATHS).eval().unwrap();
+            let mix: Function = code::chunk(&lua, "test/maths.luau", text).eval().unwrap();
             if native && is_supported() {
                 make_native(&lua, mix.clone()).unwrap();
             }
             mix.call::<mlua::LuaString>(2000).unwrap().as_bytes().to_vec()
         };
-        let (slow, fast) = (run(false), run(true));
-        assert_eq!(slow.len(), fast.len());
-        let other = slow.iter().zip(&fast).position(|(a, b)| a != b);
-        assert_eq!(other, None, "the first byte that differs");
+        let named = MATHS.replace("math.lerp(", "lerp(");
+        let named = format!("local lerp = math.lerp{named}");
+        for text in [MATHS, named.as_str()] {
+            let (slow, fast) = (run(text, false), run(text, true));
+            assert_eq!((slow.len(), fast.len()), (2000 * 62 * 8, 2000 * 62 * 8));
+            let pairs = slow.chunks(8).zip(fast.chunks(8)).enumerate();
+            let other: BTreeSet<usize> = pairs.filter(|(_, (a, b))| a != b).map(|(k, _)| k % 62).collect();
+            assert!(other.is_empty(), "these of the 62 values differ: {other:?}");
+        }
     }
 
     #[test]
