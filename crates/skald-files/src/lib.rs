@@ -18,7 +18,7 @@ pub use format::{BLOCK, Entry, is_pack};
 pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
 pub use pack::Pack;
 pub use packs::{File, Packs};
-pub use replace::replace;
+pub use replace::{replace, save};
 pub use stream::Stream;
 pub use workspace::{MARK, Workspace, children, games, is_game};
 pub use write::{Item, Writer, hash};
