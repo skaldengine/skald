@@ -26,11 +26,14 @@ struct Clash {
     theirs: Option<String>,
     about: String,
 }
+const BOM: char = '\u{feff}';
 type Clashes = HashMap<ThingId, Clash>;
 
 pub fn merge_texts(file: &str, base: &str, ours: &str, theirs: &str) -> Result<Merged> {
     let mut next = 1;
-    let mut read = |text: &str| Disk::read(file, text, || fresh(&mut next));
+    let bare = |text: &str| text.strip_prefix(BOM).unwrap_or(text).to_string();
+    let bom = ours.starts_with(BOM);
+    let mut read = |text: &str| Disk::read(file, &bare(text), || fresh(&mut next));
     let (base, ours, mut theirs) = (read(base)?.blocks, read(ours)?, read(theirs)?.blocks);
     let (crlf, mut ours) = (ours.crlf, ours.blocks);
     let is_loose = text(&ours).ends_with("\n\n");
@@ -72,7 +75,8 @@ pub fn merge_texts(file: &str, base: &str, ours: &str, theirs: &str) -> Result<M
     }
     let told = |b: &Arc<Block>| clashes.get(&b.id).map(|c| format!("{}: {}", spoken(b), c.about));
     let conflicts = out.iter().filter(|b| b.is_thing()).filter_map(told).collect();
-    Ok(Merged { text: if crlf { text.replace('\n', "\r\n") } else { text }, conflicts })
+    let text = if crlf { text.replace('\n', "\r\n") } else { text };
+    Ok(Merged { text: if bom { format!("{BOM}{text}") } else { text }, conflicts })
 }
 fn spoken(b: &Block) -> String {
     let name = super::query::text(b, "name");

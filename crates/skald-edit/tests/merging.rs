@@ -73,6 +73,7 @@ fn both_changes_to_one_object_are_kept() {
     assert_eq!(m, Merged { text: expected.into(), conflicts: vec![] });
     let windows = |t: &str| t.replace('\n', "\r\n");
     assert_eq!(merged(&windows(base), &windows(&ours), &windows(&theirs)).text, windows(expected));
+    assert_eq!(merged(base, &format!("\u{feff}{ours}"), &theirs).text, format!("\u{feff}{expected}"));
 }
 #[test]
 fn a_conflict_shows_whole_objects() {

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use skald_core::{assets::Folder, scene::object::closest, script::gather};
 use skald_edit::{
     Project,
-    actions::{ALL, Action, Answer, Args, Effect, find},
+    actions::{ALL, Action, Answer, Args, Effect, Kind, find},
 };
 
 const MOST: usize = 20;
@@ -15,7 +15,7 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
     let found = gather(&folder.packs);
     p.components = found.all;
     let mut args = args.clone();
-    if let Some(key) = scene_key(action) {
+    if let Some(key) = scene_key(action).filter(|key| *key == "name" || !names_a_file(action, &args)) {
         let scene = args.text(key).or(shown).unwrap_or(&folder.info.start).to_string();
         open(p, folder, &scene)?;
         args.0.insert(key.into(), json!(scene));
@@ -60,6 +60,16 @@ fn scene_key(action: &Action) -> Option<&'static str> {
     }
     action.all_args().find(|a| a.name == "scene").map(|_| "scene")
 }
+fn names_a_file(action: &Action, args: &Args) -> bool {
+    if let Some(scene) = args.text("scene") {
+        return scene.contains('/') || scene.ends_with(".toml");
+    }
+    let addresses = action.all_args().filter(|a| matches!(a.kind, Kind::Address | Kind::Addresses));
+    addresses.filter_map(|a| args.get(a.name)).any(|v| {
+        let one = |v: &Value| v.as_str().is_some_and(|text| text.contains(".toml:"));
+        one(v) || v.as_array().is_some_and(|all| all.iter().any(one))
+    })
+}
 fn open(p: &mut Project, folder: &Folder, scene: &str) -> Result<()> {
     let all = folder.packs.list("scenes", "toml");
     if !all.iter().any(|s| s == scene) && !p.has(&format!("scenes/{scene}.toml")) {
@@ -81,4 +91,14 @@ fn only_own_steps(p: &Project, action: &Action, args: &Args) -> Result<()> {
         "one of these steps is a change that somebody made to the files by hand. Take it back there, or with git"
     );
     Ok(())
+}
+
+#[test]
+fn a_file_in_an_address_says_where_it_is() {
+    let of = |name: &str, args: Value| names_a_file(find(ALL, name).unwrap(), &args.into());
+    assert!(of("object.get", json!({"what": "prefabs/lamp.toml:3"})));
+    assert!(of("object.move", json!({"what": ["car", "scenes/s/more.toml:12"], "root": true})));
+    assert!(of("object.list", json!({"scene": "prefabs/lamp"})));
+    assert!(!of("object.get", json!({"what": "car/lamp"})));
+    assert!(!of("object.get", json!({"what": "scenes/s.toml:3", "scene": "s"})));
 }

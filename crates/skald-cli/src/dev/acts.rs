@@ -124,6 +124,8 @@ mod tests {
             ("component.list", json!({"from": "game", "full": true})),
             ("component.list", json!({"name": "ligt"})),
             ("object.list", json!({})),
+            ("object.list", json!({"scene": "scenes/s.toml"})),
+            ("object.get", json!({"what": "scenes/s.toml:1"})),
             ("object.get", json!({"what": "lamp"})),
             ("object.set", json!({"what": "lamp", "key": "pos", "value": [2, 0, 0], "dry": true})),
             ("object.set", json!({"what": "lamp", "key": "pos", "value": [2, 0, 0]})),
@@ -133,6 +135,9 @@ mod tests {
         ];
         for (i, (name, args)) in commands.iter().enumerate() {
             let (alone, served) = (Place::new(&format!("alone{i}")), Place::new(&format!("served{i}")));
+            for place in [&alone, &served] {
+                fs::write(place.0.join("scenes/s.toml"), SCENE.replace("[[entity]]", "[[object]]")).unwrap();
+            }
             let (root, game) = served.open();
             let mut d = Dev::start(&root, &game, By::Dev).unwrap();
             let (one, two) = (direct(&alone, name, args), through(&mut d, &served, name, args));
