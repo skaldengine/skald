@@ -78,8 +78,8 @@ fn a_name_or_version_that_is_not_there() {
     case("cars = '1.4'", list)
         .says("game.toml asks for cars 1.4, but the list of Skald has none that suits, the newest is 2.0.0");
     case("'../cars' = '1'", list).says(
-        "'../cars' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald' or a word that \
-               Windows keeps, such as 'con'",
+        "'../cars' cannot be a package. A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a \
+         word that Windows keeps, such as 'con'",
     );
 }
 #[test]

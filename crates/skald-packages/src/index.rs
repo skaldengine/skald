@@ -128,7 +128,7 @@ impl Record {
     }
 }
 fn check(name: &str, versions: impl Iterator<Item = Version>) -> Result<()> {
-    ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
+    ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     let mut seen = HashSet::new();
     for v in versions {
         ensure!(seen.insert(v.0), "{name} {v} is there twice");

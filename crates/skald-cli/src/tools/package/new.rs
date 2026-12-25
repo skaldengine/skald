@@ -23,7 +23,7 @@ const FILES: [(&str, &str); 8] = first![
 
 pub fn new(shop: &mut Shop, args: &Args) -> Result<Answer> {
     let name = args.text("name").unwrap_or_default();
-    ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
+    ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     let dir = shop.root.join("packages").join(name);
     ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
     (shop.say)(&format!("Creating {} …", dir.display()));

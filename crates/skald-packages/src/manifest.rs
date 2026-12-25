@@ -58,7 +58,7 @@ impl Manifest {
         let kind = head.kind;
         ensure!(kind == Kind::Package, "this Skald does not know packages of the kind '{kind}', take a newer Skald");
         let m: Self = toml::from_str(text)?;
-        ensure!(valid_name(&m.name), "'{}' cannot be a package, {NAMES}", m.name);
+        ensure!(valid_name(&m.name), "'{}' cannot be a package. {NAMES}", m.name);
         if let Some(u) = m.uses.iter().find(|u| !USES.contains(&u.as_str())) {
             bail!("this Skald does not know uses = [\"{u}\"], only {}", USES.join(", "));
         }

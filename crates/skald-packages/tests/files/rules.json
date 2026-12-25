@@ -194,6 +194,8 @@
     ],
     "refused": [
       "skald",
+      "engine",
+      "game",
       "con",
       "nul",
       "aux",

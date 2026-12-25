@@ -29,7 +29,7 @@ pub trait Source {
 pub struct Online {
     store: Store,
     net: Net,
-    git: Git,
+    pub git: Git,
     user: Registries,
     project: Registries,
 }

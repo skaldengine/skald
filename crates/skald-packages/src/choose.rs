@@ -80,7 +80,7 @@ pub enum Change {
 
 pub fn choose(question: &Question) -> Result<Choice> {
     for name in question.packages.keys() {
-        ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
+        ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     }
     for (name, found) in question.found {
         let own = &found.manifest.name;

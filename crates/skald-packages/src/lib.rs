@@ -24,6 +24,7 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
+use sum::Sum;
 
 /// Fassung der Schnittstelle, gegen die `needs.skald` geprüft wird, solange `package.toml` kein `format = 2` hat
 pub const ENGINE: Version = Version([0, 1, 0]);
@@ -43,11 +44,11 @@ pub struct Packages {
     pub list: Arc<Vec<Package>>,
 }
 
-pub const NAMES: &str =
-    "a name has only a-z, 0-9 and _, and is not 'skald' or a word that Windows keeps, such as 'con'";
+pub const NAMES: &str = "A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that \
+                         Windows keeps, such as 'con'";
 pub fn valid_name(n: &str) -> bool {
     let known = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
-    !n.is_empty() && n != "skald" && !contents::is_device(n) && n.bytes().all(known)
+    !n.is_empty() && !["skald", "engine", "game"].contains(&n) && !contents::is_device(n) && n.bytes().all(known)
 }
 impl Package {
     pub fn read(dir: &Path) -> Result<Self> {
@@ -71,6 +72,19 @@ impl Package {
     pub fn file(&self, rel: &str) -> Option<PathBuf> {
         files::within(&self.dir, rel).ok().filter(|p| !is_hidden(Path::new(rel)) && files::exists(p))
     }
+    pub fn change(&self) -> Option<String> {
+        let sum = self.locked.as_ref()?.sum.as_ref()?;
+        let what: String = match Sum::of_folder(&self.dir) {
+            Ok(have) if have == *sum => return None,
+            Ok(_) => "is not as it was loaded".into(),
+            Err(e) => format!("cannot be read: {e:#}"),
+        };
+        let (name, dir) = (&self.info.name, self.dir.display());
+        Some(format!(
+            "{dir} {what}. Delete this folder and run 'skald package fetch'. To change a package, run 'skald package \
+             own {name}' first"
+        ))
+    }
     fn seen(&self, mut all: Vec<PathBuf>) -> Vec<PathBuf> {
         all.retain(|p| p.strip_prefix(&self.dir).is_ok_and(|p| !is_hidden(p)));
         all
@@ -90,6 +104,9 @@ pub fn all_in(home: &Path) -> Vec<Result<Package>> {
 impl Packages {
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
+    }
+    pub fn changes(&self) -> Vec<String> {
+        self.list.iter().filter_map(Package::change).collect()
     }
     pub fn dirs(&self) -> impl Iterator<Item = &Path> {
         self.list.iter().map(|p| p.dir.as_path())

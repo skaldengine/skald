@@ -31,6 +31,7 @@ pub fn settle(shop: &mut Shop, state: &State, deal: Deal, args: &Args) -> Result
     if !asking.is_empty() && !yes && !dry {
         let mut answer = Answer::with("ask", json!(cards));
         answer.more.insert("how".into(), json!("Nothing was changed. Show this to the user, then try again with yes"));
+        answer.warnings = stock.warnings.clone();
         return Ok((answer, None));
     }
     let mut answer = Answer { changed: changed(state, &packages, &choice.lock), ..Answer::default() };

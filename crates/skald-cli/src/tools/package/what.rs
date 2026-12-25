@@ -28,7 +28,7 @@ pub fn read(shop: &Shop, what: &str, args: &Args) -> Result<Wanted> {
         return folder(shop, what);
     }
     let (name, version) = what.split_once('@').map_or((what, None), |(name, version)| (name, Some(version)));
-    ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
+    ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     let bad = |v: &str| format!("'{v}' is not a version, write one to three numbers: {name}@1.2");
     let version = version.map(|v| Wish::of(v).with_context(|| bad(v))).transpose()?;
     let list = args.text("from").filter(|l| *l != SKALD).map(String::from);
@@ -56,7 +56,7 @@ fn git(address: &str, args: &Args) -> Result<Wanted> {
     );
     let asked = Asked::try_from(toml::Value::Table(table)).map_err(|e| anyhow!("{e}"))?;
     let name = args.text("name").map_or_else(|| guess(address), String::from);
-    ensure!(valid_name(&name), "say what the package is called: --name NAME. '{name}' is not possible, {NAMES}");
+    ensure!(valid_name(&name), "say what the package is called: --name NAME. '{name}' is not possible. {NAMES}");
     Ok(Wanted { name, asked: Some(asked), list: None, exact: true })
 }
 fn guess(address: &str) -> String {

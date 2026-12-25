@@ -113,7 +113,7 @@ Skald looks in this order:
 1. `packages/<name>/` of the game.
 2. In a [workspace](cli.md#which-game), a folder with several games, `packages/<name>/` beside `games/`, which all of them share.
 3. The folder that `path` names.
-4. The shared folder of this computer, for everything that was loaded: `%LOCALAPPDATA%\Skald\packages` on Windows, on Linux `$XDG_CACHE_HOME/skald/packages` or `~/.cache/skald/packages`. Change nothing in there, it would not be noticed. Deleting it is allowed, `skald package fetch` loads again what is missing.
+4. The shared folder of this computer, for everything that was loaded: `%LOCALAPPDATA%\Skald\packages` on Windows, on Linux `$XDG_CACHE_HOME/skald/packages` or `~/.cache/skald/packages`. Change nothing in there: a game starts without looking, but `skald build` and `skald package check` compare the checksum of every package with `packages.lock` and refuse one that was changed. Deleting it is allowed, also a single folder, `skald package fetch` loads again what is missing.
 
 So you can still install a package by copying its folder into `packages/`, and take it away again by deleting the folder and its line in `game.toml`.
 
@@ -280,7 +280,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `…: the name is '…', but the folder is '…'` | Both have to be the same |
 | `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
-| `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald' or a word that Windows keeps, such as 'con'` | No capital letters and no hyphen, in `package.toml`, `[packages]` and `[needs]`. A name counts exactly like the one of the folder |
+| `'…' cannot be a package. A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that Windows keeps, such as 'con'` | No capital letters and no hyphen, in `package.toml`, `[packages]` and `[needs]`. A name counts exactly like the one of the folder |
 | `game.toml already names '…'. 'skald package update …' takes a newer version` | Another version or place: write it out, `skald package add racing@2` |
 | `there is no package '…' in the list of Skald, did you mean '…'?` | Look at the name, or search for it: `skald package search` |
 | `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
@@ -299,7 +299,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 
 ## A list of your own
 
-A private list has a name and an address. The name has `a-z 0-9 _` and is not `skald`, `folder` or `git`. A login does not belong into the address but into an environment variable, here `SKALD_TOKEN_STUDIO`:
+A private list has a name and an address. The name has `a-z 0-9 _` and is not `skald`, `engine`, `game`, `folder` or `git`. A login does not belong into the address but into an environment variable, here `SKALD_TOKEN_STUDIO`:
 
 ```toml
 [registries]
@@ -318,7 +318,7 @@ Files and folders whose names begin with a dot are not part of a package. An arc
 
 - **Whole or not at all:** size and checksum of the archive are checked before it is unpacked, the checksum of the content before the folder gets its name. What was loaded once works without a connection, and so does the last good list.
 - **A private list** gets its login from the environment variable `SKALD_TOKEN_` and its name in capitals, `SKALD_TOKEN_STUDIO` for `studio`. It is sent as `Authorization: Bearer …`, only to the host of that list and never on to another one. It is sent only if the address of the list stands in your own settings. If a project names another address for `studio`, it is loaded without the login, and a sentence says so.
-- **Git** uses the installed program with the login it already has. It asks for nothing: if a login is missing, the message says so. Hooks, submodules and Git LFS are left out. The files come as they are in the repository: neither `.gitattributes` nor your own settings change the ends of lines or leave something out. A public address of GitHub also works without Git, unless a `.gitattributes` there changes files.
+- **Git** uses the installed program with the login it already has. It asks for nothing: if a login is missing, the message says so. Hooks do not run. A repository with a submodule, or with files that lie in Git LFS, is refused, because half of the package would be missing. The files come as they are in the repository: neither `.gitattributes` nor your own settings change the ends of lines or leave something out. A public address of GitHub also works without Git, unless a `.gitattributes` there changes files.
 - `tag` is the name of a tag, `rev` a commit with 7 to 64 digits. The lock holds the whole commit, so a tag that moves later changes nothing. It holds the tag as well.
 
 An archive is refused as a whole if it has one of these:

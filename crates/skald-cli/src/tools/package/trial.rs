@@ -7,12 +7,12 @@ use skald_edit::{
     actions::{Answer, Args},
     json,
 };
-use skald_packages::{NAMES, Package, contents::Contents, lock, valid_name};
+use skald_packages::{NAMES, Package, Packages, contents::Contents, lock, valid_name};
 use std::{fs, mem, path::Path};
 
 pub fn check(shop: &mut Shop, args: &Args) -> Result<Answer> {
     let name = args.text("name").unwrap_or_default();
-    ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
+    ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     let from = shop.root.join("packages").join(name);
     ensure!(from.join("package.toml").exists(), "there is no packages/{name}/package.toml");
     let package = Package::read(&from)?;
@@ -32,7 +32,8 @@ pub fn check(shop: &mut Shop, args: &Args) -> Result<Answer> {
     if package.info.format < 2 { &mut warnings } else { &mut bad }.extend(contents.problems.iter().cloned());
     let dir = shop.root.join("cache/package").join(name);
     lay_out(&from, &dir, &package)?;
-    let answer = fetched(shop, &dir, args).with_context(|| format!("what {name} needs is missing"))?;
+    let (answer, changes) = fetched(shop, &dir, args).with_context(|| format!("what {name} needs is missing"))?;
+    ensure!(changes.is_empty(), "{}", changes.join("\n"));
     if answer.more.contains_key("ask") {
         return Ok(answer);
     }
@@ -82,10 +83,17 @@ fn lay_out(from: &Path, dir: &Path, package: &Package) -> Result<()> {
     }
     Ok(())
 }
-fn fetched(shop: &mut Shop, dir: &Path, args: &Args) -> Result<Answer> {
+fn fetched(shop: &mut Shop, dir: &Path, args: &Args) -> Result<(Answer, Vec<String>)> {
     let before = mem::replace(&mut shop.game, Ok(Project::new(dir)));
     let answer = fetch::fetch(shop, &Args(args.0.iter().filter(|a| a.0 == "yes").map(own).collect()));
-    let answer = answer.and_then(|answer| shop.save().map(|()| answer));
+    let answer = answer.and_then(|answer| {
+        shop.save()?;
+        if answer.more.contains_key("ask") {
+            return Ok((answer, vec![]));
+        }
+        let state = shop.state()?;
+        Ok((answer, Packages::take(&shop.places()?, &state.packages, &state.lock)?.changes()))
+    });
     shop.game = before;
     answer
 }

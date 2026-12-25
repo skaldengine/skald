@@ -1,6 +1,7 @@
 use super::{
     add::told,
     shop::{Shop, State, changed},
+    source::Got,
     stock::{list_of, place},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -82,14 +83,14 @@ fn back(shop: &mut Shop, state: &State, name: &str, args: &Args) -> Result<Answe
         bail!("{} was not published with {name} and would be lost. Move it somewhere else first", told(&file));
     }
     let sum = Sum::of_folder(&dir)?;
-    let locked = published(shop, state, &packs, p, &sum)?;
+    let (locked, warnings) = published(shop, state, &packs, p, &sum)?;
     ensure!(
         locked.sum.as_ref() == Some(&sum),
         "packages/{name} is not as it was published, going back would lose your changes. Move the folder somewhere \
          else, then 'skald package fetch' takes the published one"
     );
     let lock = with(&state.lock, locked);
-    let mut answer = Answer { changed: changed(state, &state.packages, &lock), ..Answer::default() };
+    let mut answer = Answer { changed: changed(state, &state.packages, &lock), warnings, ..Answer::default() };
     answer.more.insert("deleted".into(), json!(told(&dir)));
     if args.yes("dry") {
         answer.more.insert("dry".into(), json!(true));
@@ -102,10 +103,10 @@ fn back(shop: &mut Shop, state: &State, name: &str, args: &Args) -> Result<Answe
     fs::remove_dir_all(&gone).with_context(|| format!("{} is left over, delete it", told(&gone)))?;
     Ok(answer)
 }
-fn published(shop: &Shop, state: &State, packs: &Packages, p: &Package, sum: &Sum) -> Result<Locked> {
+fn published(shop: &Shop, state: &State, packs: &Packages, p: &Package, sum: &Sum) -> Result<(Locked, Vec<String>)> {
     let (name, version) = (&p.info.name, p.info.version);
     let from = match state.packages.get(name) {
-        Some(Asked::Git { address, at }) => return Ok(shop.source.from_git(name, address, at)?.1),
+        Some(Asked::Git { address, at }) => return Ok((shop.source.from_git(name, address, at)?.1, vec![])),
         Some(Asked::Folder(path)) => bail!("game.toml names the folder {path} for {name}, there is no published one"),
         Some(Asked::Listed { from: Some(list), .. }) => Origin::Registry(list.clone()),
         Some(Asked::Listed { from: None, .. }) => Origin::Skald,
@@ -115,7 +116,7 @@ fn published(shop: &Shop, state: &State, packs: &Packages, p: &Package, sum: &Su
         }
     };
     let list = list_of(&from).unwrap_or(SKALD);
-    let index = shop.source.list(list)?.index;
+    let Got { index, warnings } = shop.source.list(list)?;
     let there = index.get(name).and_then(|l| l.versions.iter().find(|v| v.version == version));
     let there =
         there.with_context(|| format!("{} does not have {name} {version}, so it cannot go back", place(list)))?;
@@ -130,5 +131,5 @@ fn published(shop: &Shop, state: &State, packs: &Packages, p: &Package, sum: &Su
     if there.sum == *sum {
         shop.source.from_list(list, &locked, &there.archive)?;
     }
-    Ok(locked)
+    Ok((locked, warnings))
 }

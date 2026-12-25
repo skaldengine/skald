@@ -44,6 +44,7 @@ fn as_locked(shop: &Shop, places: &Places, state: &State, dry: bool) -> Result<O
     if dry && !names.is_empty() {
         let mut answer = Answer::with("would_load", json!(names));
         answer.more.insert("dry".into(), json!(true));
+        answer.warnings = stock.warnings;
         return Ok(Some(answer));
     }
     stock.load(shop, places, &lock)?;

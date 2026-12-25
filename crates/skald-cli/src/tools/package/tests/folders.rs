@@ -85,5 +85,20 @@ fn a_new_package_is_there_and_can_be_added() {
     assert!(v["created"].as_str().unwrap().ends_with("work/packages/posts"), "{v}");
     assert_eq!(b.run("package.add", json!({"what": "posts"}))["changed"][0]["new"], json!("1.0"));
     assert!(b.says("package.new", json!({"name": "posts"})).contains("already exists"));
-    assert!(b.says("package.new", json!({"name": "con"})).contains("cannot be a package"));
+    for name in ["con", "skald", "engine", "game"] {
+        for command in ["package.new", "package.check"] {
+            assert!(b.says(command, json!({ "name": name })).contains("cannot be a package"), "{command} {name}");
+        }
+    }
+}
+#[test]
+fn a_check_notices_what_was_changed_in_the_shared_folder() {
+    let b = racing("spoiled-check");
+    b.folder("work/packages/house", "house 1.0.0 cars@1", &[("scenes/house.toml", "")]);
+    b.run("package.add", json!({"what": "cars"}));
+    let mut all = fs::read_dir(b.dir.join("store")).unwrap().flatten().map(|e| e.path());
+    let cars = all.find(|p| p.join("parts/cars_part.luau").exists()).unwrap();
+    fs::write(cars.join("parts/cars_part.luau"), "return 1").unwrap();
+    let said = b.says("package.check", json!({"name": "house"}));
+    assert!(said.contains("is not as it was loaded. Delete this folder"), "{said}");
 }

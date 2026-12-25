@@ -64,7 +64,7 @@ impl Places {
         Package::open(&dir, name)
     }
     fn find(&self, name: &str, asked: Option<&Asked>, lock: &Lock) -> Result<Package> {
-        ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
+        ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
         if let Some(dir) = self.own(name) {
             return Package::read(&dir);
         }
