@@ -145,10 +145,11 @@ fn particles<M: UserDataMethods<FxU>>(m: &mut M) {
 fn ribbons<M: UserDataMethods<FxU>>(m: &mut M) {
     // Leuchtende Spur hinter einer Klinge
     m.add_method("trail", |lua, _, t: Table| {
-        let who: Ent = t.get("who")?;
+        let thing: Value = t.get("who")?;
+        let who = Ent::from_lua(thing.clone(), lua)?;
         t.set("who", Value::Nil)?;
         let d = lua.from_value(Value::Table(t.clone()));
-        t.set("who", who)?;
+        t.set("who", thing)?;
         let d: TrailDesc = d?;
         attempt(lua, |w| {
             w.check_ribbon(&d.shader, &d.values).map_err(|e| err(e.context("fx:trail")))?;
