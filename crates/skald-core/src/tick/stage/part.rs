@@ -1,7 +1,7 @@
 //! Wie etwas in einer Zwischenszene dasteht, und was dafür ein Bild lang anders ist.
 use crate::{
     scene::{FireDesc, LightDesc},
-    world::{Attach, Entity, Look},
+    world::{Entity, Link, Look, World},
 };
 use glam::{Quat, Vec3};
 use serde_json::{Value, json};
@@ -66,11 +66,11 @@ pub(super) struct Was {
     dissolve: f32,
     light: Option<LightDesc>,
     fire: Option<FireDesc>,
-    attach: Option<Attach>,
+    link: Link,
     look: Look,
 }
 impl Was {
-    pub fn of(e: &Entity) -> Self {
+    pub fn of(e: &Entity, link: Link) -> Self {
         Self {
             id: e.id,
             at: (e.pos, e.rot, e.scale),
@@ -84,8 +84,21 @@ impl Was {
             dissolve: e.dissolve,
             light: e.light.clone(),
             fire: e.fire.clone(),
-            attach: e.attach.clone(),
+            link,
             look: e.char.as_ref().map_or(Look::None, |c| c.look.clone()),
+        }
+    }
+    pub fn rehang(&self, w: &mut World) {
+        if w.tree.link(self.id) == self.link {
+            return;
+        }
+        match self.link.parent {
+            None => w.let_go(self.id),
+            up => {
+                if let Err(e) = w.hang_below(self.id, up, self.link.local, self.link.socket) {
+                    log::debug!("{e:#}");
+                }
+            }
         }
     }
     pub fn back(self, e: &mut Entity) {
@@ -94,7 +107,7 @@ impl Was {
             (self.visible, self.glow, self.snow, self.tint, self.dissolve);
         (e.wet, e.soak) = self.wet;
         (e.dirt, e.dirt_color) = self.dirt;
-        (e.light, e.fire, e.attach) = (self.light, self.fire, self.attach);
+        (e.light, e.fire) = (self.light, self.fire);
         if let Some(c) = &mut e.char {
             (c.yaw, c.look, c.want, c.vel) = (self.yaw, self.look, Vec3::ZERO, Vec3::ZERO);
         }

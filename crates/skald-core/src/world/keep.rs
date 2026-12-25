@@ -2,7 +2,7 @@
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser
 //! und nachgeladene Zonen bleiben, wie sie sind.
 use super::{
-    CHAR, Entity, Sight, World, Yard,
+    CHAR, Entity, Sight, Tree, World, Yard,
     decals::Thrown,
     fires::Blaze,
     pair::Pair,
@@ -31,11 +31,12 @@ use std::collections::BTreeMap;
 pub struct Base {
     all: Vec<Entity>,
     next: u32,
+    tree: Tree,
 }
 impl Base {
     /// Wer sich von selbst bewegt oder seit Beginn der Runde angefasst wurde
     fn moves(&self, e: &Entity, touched: bool) -> bool {
-        let busy = e.char.is_some() || e.attach.is_some() || e.rope.is_some() || e.boat.is_some();
+        let busy = e.char.is_some() || e.rope.is_some() || e.boat.is_some();
         busy || touched || e.id >= self.next || e.body.as_ref().is_some_and(|b| b.mass > 0.0)
     }
     fn find(&self, id: u32) -> Option<&Entity> {
@@ -91,6 +92,7 @@ plain! {
 pub struct Kept {
     /// Nummern von … bis …, die es gab
     runs: Vec<(u32, u32)>,
+    tree: Option<Tree>,
     things: Later<Vec<Entity>>,
     plain: Plain,
     phys: phys::Kept,
@@ -122,7 +124,7 @@ impl World {
         self.settle_nav();
         self.entities.begin_round();
         self.phys.begin_round();
-        self.base = Some(Box::new(Base { all: self.entities.to_vec(), next: self.next }));
+        self.base = Some(Box::new(Base { all: self.entities.to_vec(), next: self.next, tree: self.tree.clone() }));
         if self.ai.nav.as_ref().is_some_and(|n| n.travels()) {
             log::warn!(
                 "the navigation mesh cannot travel in a game that rolls back: it stays where the figures began. Give \
@@ -150,6 +152,9 @@ impl World {
             None => self.cam.pos,
         }
     }
+    fn tree_since(&self, base: Option<&Base>) -> Option<&Tree> {
+        Some(&self.tree).filter(|t| base.is_none_or(|b| b.tree.changes() != t.changes()))
+    }
     pub fn keep(&self) -> Kept {
         let (all, base, p) = (&self.entities, self.base.as_deref(), &self.phys);
         let many = all.len() > CROWD;
@@ -157,6 +162,7 @@ impl World {
         let (things, phys) = both(many, things, || p.keep());
         Kept {
             runs: all.runs(),
+            tree: self.tree_since(base).cloned(),
             things: Later::new(many, things),
             plain: Plain::of(self),
             phys,
@@ -196,12 +202,12 @@ impl World {
             }
             for (i, id) in lost {
                 if let Some(e) = self.base.as_ref().and_then(|b| b.find(id)) {
-                    self.entities[i] = e.clone();
+                    self.entities.restore(i, e.clone());
                 }
             }
             for e in things {
                 if let Some(i) = self.entities.at(e.id) {
-                    gone.push(std::mem::replace(&mut self.entities[i], e));
+                    gone.push(self.entities.restore(i, e));
                 }
             }
             return;
@@ -232,6 +238,11 @@ impl World {
         let things = || copy(many, &k.things.iter().collect::<Vec<_>>());
         let (things, ()) = both(many, things, || p.go_back(&k.phys));
         self.put_things(k, things, many);
+        if let Some(t) = &k.tree {
+            self.tree.clone_from(t);
+        } else if let Some(b) = self.base.as_ref().filter(|b| b.tree.changes() != self.tree.changes()) {
+            self.tree.clone_from(&b.tree);
+        }
         self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
         k.plain.put(self);
         self.decals.go_back(&k.decals);

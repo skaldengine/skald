@@ -14,12 +14,12 @@ use super::{
     R,
     access::{V3, attempt, with},
     entity::{Ent, handle},
-    error::bad,
+    error::{bad, err},
 };
 use crate::{
     cars::{Driver, Guide, Vehicle, put_back},
     scene::quat_deg,
-    world::{Attach, AttachTo, World},
+    world::{AttachTo, World},
 };
 use glam::{EulerRot, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -257,11 +257,11 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("attach_like", |lua, t, (body, like, own): (Ent, Ent, Ent)| {
         attempt(lua, |w| {
             let (Some(a), Some(b)) = (w.get(like.0), w.get(own.0)) else { return bad("the entity no longer exists") };
-            let local = b.xform().inverse() * a.xform();
-            if let Some(e) = w.get_mut(t.0) {
-                e.attach = Some(Attach { parent: body.0, to: AttachTo::Root, local });
+            let local = a.world_place().seen_from(b.world_place());
+            if w.get(t.0).is_none() || w.get(body.0).is_none() {
+                return Ok(());
             }
-            Ok(())
+            w.hang_below(t.0, Some(body.0), local, AttachTo::Fixed).map_err(err)
         })
     });
     // Drehung als Quaternion, wie `car.turn` sie liefert. Für Geister
