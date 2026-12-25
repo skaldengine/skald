@@ -47,20 +47,20 @@ panel "Files"
   tile "ground"
   tile "paint"
   tile "steel"
-  tile "acid_spot"
   tile "ash"
   tile "aura"
-  tile "backfire"
-  tile "blast_wave"
-  tile "blink_in"
-  tile "blink_out"
   tile "blood"
-  tile "blood_spot"
-  tile "boat_spray" hidden
-  tile "brazier" hidden
-  tile "bubbles" hidden
-  tile "building_dust" hidden
-  tile "bullet" hidden
-  tile "bullet_earth" hidden
-  tile "bullet_glass" hidden
-  tile "bullet_metal" hidden
+  tile "brazier"
+  tile "bubbles"
+  tile "bullet"
+  tile "burning"
+  tile "candle"
+  tile "casing"
+  tile "charge" hidden
+  tile "chimney" hidden
+  tile "chunks" hidden
+  tile "cinders" hidden
+  tile "crash" hidden
+  tile "crumble" hidden
+  tile "drip" hidden
+  tile "dust" hidden
