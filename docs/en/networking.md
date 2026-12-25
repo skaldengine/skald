@@ -516,7 +516,7 @@ end)
 
 - What a script of the old server kept in variables, in `p.data` or in running `wait()` is gone. Things that only another player or another team was allowed to see begin as in the scene file, and so do zones in which the successor was not.
 - The players learn the address of the successor, and the successor those of all players. Tell people that before you switch it on. Who does not want to be it joins with `net.join(address, { take_over = false })` or `--no-take-over`.
-- The successor could change its program and so cheat, as every player who hosts can. For ranked matches use a server of your own.
+- The successor could change its program and so cheat, as every player who hosts can. It gets a value of its own for each seat, which is good for nothing at the server that is still there. For ranked matches use a server of your own.
 - With `--tokens` nobody new can come in after the change, because only you can check a token.
 - The game is no longer in the lists. `net.describe({ name = "Friday", hidden = false, public = true })` puts it there again.
 - Behind routers that give every connection a new port the others do not find the successor, except in a [room](#rooms).

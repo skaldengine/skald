@@ -5,7 +5,7 @@ use crate::{
     conn::{BULK, TALK},
     door::{Guest, Host, LEFT, News, Phase, Rules, Wish, password},
     line::{Air, Line, MS, Quality, SEC, Time, Wire},
-    secret::Pair,
+    secret::{Pair, handed},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -231,7 +231,8 @@ fn the_room_stays_when_the_host_leaves() {
         let (heir, seat, pair) = (s.seat(a), s.seat(b), Pair::new());
         let all: Vec<_> = s.host.0.guests().collect();
         let of = |k| *all.iter().find(|g| g.0 == k).unwrap();
-        s.guests[b].0.wish.heir = Some((of(heir).2, pair.public));
+        let key = pair.public;
+        s.guests[b].0.wish.heir = Some((of(heir).2, key));
         s.guests[a].0.peers = vec![of(seat).2];
         if polite {
             let (h, l) = &mut s.host;
@@ -244,7 +245,7 @@ fn the_room_stays_when_the_host_leaves() {
             assert!(s.guests[a].0.called);
         }
         let mut h = Host::new(rules(pair));
-        h.reserve(seat, "Bo", of(seat).1, s.now);
+        h.reserve(seat, "Bo", handed(&of(seat).1, &key), s.now);
         h.expected = vec![of(seat).2];
         let mut line = s.guests.remove(0).1;
         line.lead();
