@@ -1,7 +1,9 @@
 name: Full
 on:
+  schedule:
+    - cron: "41 * * * *"
   push:
-    branches: [main, "full-*"]
+    branches: ["full-*"]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -15,7 +17,28 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: never
 jobs:
+  plan:
+    name: Has main changed?
+    if: github.event_name == 'schedule' && github.workflow == 'Full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.plan.outputs.skip }}
+    steps:
+      - id: plan
+        run: |
+          done=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/full.yml/runs?head_sha=$GITHUB_SHA&per_page=50" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")] | length')
+          if [ "$done" -gt 0 ]; then
+            echo "$GITHUB_SHA was tested to the end, this run has nothing to do and ends as cancelled"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
   test:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' }}
     name: Tests on ${{ matrix.system }}
     strategy:
       fail-fast: false
@@ -97,6 +120,8 @@ jobs:
       - name: Result
         run: python scripts/ci/summary.py
   engine:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' }}
     name: Engine on Windows
     runs-on: windows-latest
     timeout-minutes: 90
