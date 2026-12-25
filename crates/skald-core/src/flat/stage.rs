@@ -1,13 +1,13 @@
 //! Karten einer 2D-Szene und alles Feste: Kacheln laden, Umrisse bilden und beides erneuern, wenn ein Skript an der
 //! Karte ändert.
 use super::{Plane, shelf::Laid};
-use crate::world::World;
+use crate::{tally, world::World};
 use anyhow::{Context, Result};
 use glam::Vec2;
 use skald_scene::{
     EntityDesc, PrefabDesc, SceneDesc,
     flat2d::{
-        solid::Solids,
+        solid::{Solid, Solids},
         tiles::{Edge, MapDesc, TileMap, edges, is_drawn, open, solids, triangles},
     },
 };
@@ -33,6 +33,26 @@ pub struct Stage {
     pub mass: Arc<Vec<Vec2>>,
     /// Summe der Stände aller Karten, für die das hier gilt
     built: Option<u32>,
+    firm: Vec<Option<Firm>>,
+}
+#[derive(Clone)]
+struct Firm {
+    version: u32,
+    solids: Arc<Vec<Solid>>,
+    edges: Arc<Vec<Edge>>,
+    mass: Arc<Vec<Vec2>>,
+}
+impl Firm {
+    fn of(m: &TileMap) -> Self {
+        tally::add("tile map made solid", 1);
+        let dark = m.shades(24);
+        Self {
+            version: m.version,
+            solids: Arc::new(solids(m)),
+            edges: Arc::new(edges(&dark)),
+            mass: Arc::new(triangles(&dark)),
+        }
+    }
 }
 /// Was in einer Karte steht: Name eines Prefabs, Stelle, eigener Name
 pub(crate) type Guest = (String, Vec2, String);
@@ -41,6 +61,7 @@ impl Stage {
     /// Karten kamen oder gingen: Beim nächsten Mal alles Feste neu bilden
     pub(crate) fn forget(&mut self) {
         self.built = None;
+        self.firm.clear();
     }
 }
 impl Plane {
@@ -85,16 +106,20 @@ impl Plane {
         }
         self.stage.built = Some(now);
         self.stage.solids.clear();
+        self.stage.firm.resize_with(self.stage.maps.len(), || None);
         let (mut lines, mut mass) = (vec![], vec![]);
         for i in 0..self.stage.maps.len() {
             if !self.is_ground(self.stage.maps[i].layer) {
                 continue;
             }
-            let m = &self.stage.maps[i].map;
-            let all = solids(m);
-            let dark = m.shades(24);
-            (lines.extend(edges(&dark)), mass.extend(triangles(&dark)));
-            all.into_iter().for_each(|s| self.stage.solids.add(s));
+            let Stage { maps, solids, firm, .. } = &mut self.stage;
+            let (m, old) = (&maps[i].map, &mut firm[i]);
+            if old.as_ref().is_none_or(|f| f.version != m.version) {
+                *old = None;
+            }
+            let f = old.get_or_insert_with(|| Firm::of(m));
+            (lines.extend_from_slice(&f.edges), mass.extend_from_slice(&f.mass));
+            f.solids.iter().for_each(|s| solids.add(*s));
         }
         (self.stage.edges, self.stage.mass) = (Arc::new(lines), Arc::new(mass));
         self.space.set_ground(self.stage.solids.still());

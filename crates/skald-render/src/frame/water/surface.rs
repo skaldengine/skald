@@ -108,12 +108,12 @@ fn images(x: &Ctx, lake: &Lake, [wd, wf, wn, wu, dry]: &[Image; 5], fog: &Fog, m
         _ => lake.set.at(x.v.cam.pos.x, x.v.cam.pos.z).map(|l| (lake.set.who_at(x.v.cam.pos), l.y)),
     };
     let eye = eye.filter(|e| x.v.cam.pos.y < e.1 + 0.4);
-    let (t, cur, old) = (x.t, x.cur, x.old);
+    let (t, cur, old, g) = (x.t, x.cur, x.old, x.t.read(x.cur));
     let ids = |k: usize| [0, 1, 2].map(|c: usize| lake.maps[c][k].tex);
     WaterSetGpu {
         depth: t.depth[cur].tex,
-        normal: t.normal[cur].tex,
-        sun: t.work[1][2].tex,
+        normal: g.normal,
+        sun: g.sun,
         hdr_in: dry.tex,
         hdr_out: t.hdr[cur].rw[0],
         motion_out: t.motion.rw[0],

@@ -1,6 +1,7 @@
 //! Eine Fabrik: Bänder, Greifer, Weichen, Tunnel, Rohre, Schienen, Strom, Bauen und Speichern.
 mod help;
 mod parts;
+mod spare;
 
 use help::*;
 use skald_sim::{Done, Flat, Sim, SimDesc, factory::col::*, share::Wish, trial::stuck};

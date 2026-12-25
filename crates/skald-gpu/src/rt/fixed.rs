@@ -48,7 +48,7 @@ impl Gpu {
         scratch: &Buffer,
         run: Run,
     ) -> Result<Vec<u64>> {
-        let al = self.limits.scratch_align;
+        let (rt, al) = (self.rt()?, self.limits.scratch_align);
         let q = unsafe {
             self.dev.create_query_pool(
                 &vk::QueryPoolCreateInfo::default()
@@ -75,11 +75,11 @@ impl Gpu {
                     .dst_acceleration_structure(a.raw)
                     .scratch_data(vk::DeviceOrHostAddressKHR { device_address: scratch.addr.next_multiple_of(al) });
                 let r = [vk::AccelerationStructureBuildRangeInfoKHR::default().primitive_count(g.tris)];
-                self.accel.cmd_build_acceleration_structures(c, &[info], &[&r]);
+                rt.cmd_build_acceleration_structures(c, &[info], &[&r]);
                 d.cmd_pipeline_barrier2(c, &vk::DependencyInfo::default().memory_barriers(&mb));
             }
             let raws: Vec<_> = fresh.iter().map(|a| a.raw).collect();
-            self.accel.cmd_write_acceleration_structures_properties(
+            rt.cmd_write_acceleration_structures_properties(
                 c,
                 &raws,
                 vk::QueryType::ACCELERATION_STRUCTURE_COMPACTED_SIZE_KHR,
@@ -102,15 +102,16 @@ impl Gpu {
 
     /// Verdichtete Fassungen anlegen und füllen.
     fn compact(&self, fresh: &[Accel], sizes: &[u64], run: Run) -> Result<Vec<Accel>> {
+        let rt = self.rt()?;
         let small: Vec<Accel> = sizes
             .iter()
             .map(|s| unsafe {
                 let buf = self.gpu_buffer("blas", *s)?;
-                let raw = self.accel.create_acceleration_structure(
+                let raw = rt.create_acceleration_structure(
                     &vk::AccelerationStructureCreateInfoKHR::default().buffer(buf.raw).size(*s).ty(KIND),
                     None,
                 )?;
-                let addr = self.accel.get_acceleration_structure_device_address(
+                let addr = rt.get_acceleration_structure_device_address(
                     &vk::AccelerationStructureDeviceAddressInfoKHR::default().acceleration_structure(raw),
                 );
                 self.new_mesh();
@@ -127,7 +128,7 @@ impl Gpu {
             .collect::<Result<_>>()?;
         run(&|_, c| unsafe {
             for (a, b) in fresh.iter().zip(&small) {
-                self.accel.cmd_copy_acceleration_structure(
+                rt.cmd_copy_acceleration_structure(
                     c,
                     &vk::CopyAccelerationStructureInfoKHR::default()
                         .src(a.raw)

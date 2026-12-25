@@ -1,6 +1,6 @@
 //! Wege suchen: der Reihe nach und nur so viel je Bild, wie ein fester Vorrat erlaubt. Gezählt werden Vielecke, keine
 //! Zeit, damit jeder Lauf gleich verläuft.
-use super::{Goal, Mover, Phase, Walk};
+use super::{Goal, Mover, NEW, Phase, Walk};
 use crate::{ai::Nav, world::World};
 use glam::Vec3;
 use skald_nav::{Danger, Field, Mesh, Path};
@@ -15,6 +15,12 @@ const AGAIN: u32 = 300;
 /// So oft wird ein Zwischenziel gesucht, das näher liegt, wenn man zum ersten nicht kommt
 const SHORTER: u32 = 3;
 
+fn since(asks: &mut Option<u32>, frame: u32) -> Option<u32> {
+    if *asks == Some(NEW) {
+        *asks = Some(frame);
+    }
+    *asks
+}
 impl Mover {
     /// Kacheln kamen oder gingen. Das geht nur den an, dessen Weg dort entlangführte oder noch nicht am Ziel endet
     fn outgrown(&mut self, mesh: &Mesh) -> bool {
@@ -54,7 +60,7 @@ impl Walk {
             if m.asks.is_none() && (moved || old || stale && m.phase != Phase::There) {
                 m.asks = Some(frame);
             }
-            queue.extend(m.asks.map(|since| (since, *id)));
+            queue.extend(since(&mut m.asks, frame).map(|since| (since, *id)));
         }
         queue.sort_unstable();
         let mut left = BUDGET;
@@ -156,11 +162,12 @@ impl Walk {
         if queue.len() < MANY {
             return;
         }
+        let one_way = nav.desc.link.iter().any(|l| !l.both);
         let mut count: BTreeMap<(usize, u32), (usize, skald_nav::Spot)> = BTreeMap::new();
         for (_, id) in queue {
             let m = &self.list[id];
             // Wo es Sprünge nur in eine Richtung gibt, stimmt der Rückweg nicht
-            if !m.order.costs.is_empty() || nav.nets[m.net].desc.drop > 0.0 {
+            if one_way || !m.order.costs.is_empty() || nav.nets[m.net].desc.drop > 0.0 {
                 continue;
             }
             let Some(s) = self.target(m, w).and_then(|p| nav.spot(m.net, p)) else { continue };
@@ -179,5 +186,27 @@ impl Walk {
             nav.scratch = scratch;
             self.fields.insert(k, (frame, field));
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whoever_asks_again_in_every_frame_does_not_push_ahead() {
+        const ROOM: usize = 2;
+        let mut asks: BTreeMap<u32, Option<u32>> = (1..=9).map(|id| (id, Some(NEW))).collect();
+        let mut served: BTreeMap<u32, u32> = BTreeMap::new();
+        for frame in 1..=90 {
+            (1..=3).for_each(|id| _ = asks.get_mut(&id).unwrap().get_or_insert(NEW));
+            let mut queue: Vec<_> = asks.iter_mut().filter_map(|(id, a)| Some((since(a, frame)?, *id))).collect();
+            queue.sort_unstable();
+            for (_, id) in queue.into_iter().take(ROOM) {
+                asks.insert(id, None);
+                *served.entry(id).or_default() += 1;
+            }
+        }
+        assert!((4..=9).all(|id| served.get(&id) == Some(&1)), "somebody waits forever: {served:?}");
+        assert!((1..=3).all(|id| served[&id] > 40), "those who ask often get less than their share: {served:?}");
     }
 }

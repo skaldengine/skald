@@ -95,7 +95,7 @@ fn halt(w: &mut World, id: u32) {
     ai.walk.halt(w, id);
     w.ai = ai;
 }
-fn track(lua: &Lua, of: u32, t: &Track, now: f32) -> R<Table> {
+fn track(lua: &Lua, of: u32, t: &Track, now: f64) -> R<Table> {
     let r = lua.create_table()?;
     (r.set("who", handle(lua, of)?)?, r.set("aware", t.aware)?, r.set("seen", t.seen)?);
     (r.set("pos", V3(t.at))?, r.set("vel", V3(t.vel))?, r.set("since", now - t.time)?);
@@ -173,7 +173,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             let Some(p) = at.map(|p| p.0).or_else(|| w.get(of.0).map(|e| e.pos)) else { return };
             let now = w.time;
             let aware = aware.unwrap_or(1.0);
-            w.ai.senses.learn(t.0, of.0, aware, p, "told", now - ago.unwrap_or(0.0));
+            w.ai.senses.learn(t.0, of.0, aware, p, "told", now - f64::from(ago.unwrap_or(0.0)));
             if ago.is_some() {
                 w.ai.senses.settle(t.0, of.0);
             }

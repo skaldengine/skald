@@ -355,7 +355,7 @@ Read only:
 | `e:wiper(pane, { reach = {0.1, 0.56}, swing = {0, 105} })` | This entity wipes the [rain](transparency.md#rain-on-glass) off a pane from now on, `e:wiper()` ends it |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
-`where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
+`where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand_r"` or `"hand_l"` (the grip of the right or left hand, which closes around the thing), or nil for the entity's origin. `"hand"` and `"hand_links"` are older words for the two hands. `"bone:hand_r"` means the bone itself, at the wrist.
 
 A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It [carries characters](scene-format.md#what-characters-walk-on) that stand on it and pushes others aside. The position of a loose body belongs to the physics, so move one with `e:push`. A thing without a body that should stop at walls, glide along them and climb steps, such as a drone or a player of your own, moves with [`e:slide`](physics.md#moving-things-by-hand).
 
@@ -407,7 +407,8 @@ Further fields of entities with a `character`:
 | `frozen` | Stop all movement and animation |
 | `key_light` | Share of its [light like on a film set](picture.md#key_light-light-that-follows-a-figure), 1 = as in its file, 0 = off |
 | `root_scale` | Scales the distance clips travel |
-| `clip`, `clip_time` | Current clip and its time, read only |
+| `clip`, `clip_time` | Current clip and its time. `clip_time` of a character can be set, see [animation](animation.md#playing-clips) |
+| `mirrored` | Left and right are exchanged in all poses from `anims/`, see [animation](animation.md#playing-clips) |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
 | `gravity` | How hard it is pulled down, m/s², default 19 |
 | `accel` | How fast it reaches the velocity it wants, m/s², from its [file](scene-format.md#characters) |
@@ -614,7 +615,7 @@ For anything that lasts, collides or has a course of colors write an [effect](ef
 
 ## `store`
 
-`store.name = value` keeps numbers, texts, true, false and tables of them across scenes, deaths and restarts of the program. Assigning nil deletes the entry.
+`store.name = value` keeps numbers, texts, true, false and tables of them, at most 100 inside each other, across scenes, deaths and restarts of the program. Assigning nil deletes the entry.
 
 ```lua
 store.run = store.run or { number = 1, cards = {} }
@@ -991,6 +992,8 @@ $ skald test                                  # lets the bots play
 ```
 
 In `skald dev` a changed script is read again as soon as the file is saved, and the scene begins anew. An error keeps the last picture on the screen with the file and the line. Correct the file, there is no need to start anything again.
+
+A mistake ends only what made it: the `go` it happened in, or this one call of a function given to `on` or `on_tick`. Everything else of the same step still runs, also the physics, and what players sent arrives. A server started with `skald host` writes the message down and goes on.
 
 ### When something is wrong
 

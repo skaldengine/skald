@@ -79,7 +79,7 @@ impl Shelf {
         if n.ends_with(".toml") {
             return Ok(self.folder.text(n)?.as_bytes().to_vec());
         }
-        let p = skald_files::within(&self.folder.game, n)?;
+        let p = self.folder.packs.path(n)?;
         skald_files::read(p).with_context(|| format!("{n} is missing"))
     }
     pub fn get(&self, name: &str) -> Result<Arc<Drawn>> {
@@ -94,7 +94,8 @@ impl Shelf {
         Ok(d)
     }
     fn aged(&self, all: &[String]) -> Files {
-        all.iter().map(|n| self.folder.game.join(n)).map(|p| (p.clone(), age(&p))).collect()
+        let place = |n: &String| self.folder.packs.path(n).unwrap_or_else(|_| self.folder.game.join(n));
+        all.iter().map(place).map(|p| (p.clone(), age(&p))).collect()
     }
     /// Satz aus `tiles/<name>.toml`
     pub fn tiles(&self, name: &str) -> Result<Arc<Laid>> {

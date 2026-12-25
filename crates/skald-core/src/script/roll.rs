@@ -1,6 +1,6 @@
 //! Ein Spiel im Modell `rollback`: feste Schritte, so viele wie nötig, und zurück, wenn eine angenommene Eingabe falsch
 //! war. `net/roll` weiß, wer was drückte, hier wird gerechnet.
-use super::{Game, SharedNet, net::Heap};
+use super::{Game, SharedNet, fault::Faults, net::Heap};
 use crate::{
     assets::Assets,
     input::Input,
@@ -89,9 +89,10 @@ impl Game {
             let t = n.borrow_mut().round().map_or(0, |r| r.roll.tick);
             self.rolled.goto.get_or_insert((t, g, true));
         }
-        self.correct(a, &n, out)?;
+        let mut wrong = Faults::default();
+        wrong.note(self.correct(a, &n, out));
         n.borrow_mut().deeds = told;
-        self.script.net_end(&n)?;
+        wrong.note(self.script.net_end(&n));
         let (count, hurry) = {
             let mut n = n.borrow_mut();
             let (now, rate) = (n.now, n.rules.desc.tick as f64);
@@ -112,13 +113,13 @@ impl Game {
                 self.rolled.before = Some(self.world.borrow().moment());
             }
             let sounds = self.world.borrow().audio.len();
-            self.roll_step(a, &n, t, i, out)?;
+            wrong.note(self.roll_step(a, &n, t, i, out));
             let mut w = self.world.borrow_mut();
             self.rolled.heard.extend(w.audio[sounds..].iter().map(|c| (t, key(c))));
             marks.0.append(&mut w.stamps);
             marks.1.append(&mut w.drops);
             marks.2 |= w.cut;
-            w.tend_zones(a, false)?;
+            wrong.note(w.tend_zones(a, false));
             if let Some(r) = n.borrow_mut().round() {
                 r.roll.decide();
             }
@@ -129,14 +130,15 @@ impl Game {
         }
         n.borrow_mut().send_round();
         if let Some(g) = self.leave_round(&n) {
-            return self.enter(a, g);
+            wrong.note(self.enter(a, g));
+            return wrong.end();
         }
         let part = n.borrow_mut().round().map_or(1.0, |r| r.part());
         if let Some(from) = &self.rolled.before {
             let s = self.world.borrow_mut().glide(from, part, self.rolled.shown.as_ref());
             self.rolled.shown = Some(s);
         }
-        Ok(())
+        wrong.end()
     }
     fn roll_step(&mut self, a: &Assets, n: &SharedNet, t: u32, input: Input, out: [u32; 2]) -> Result<()> {
         let dt = 1.0 / n.borrow().rules.desc.tick as f32;
@@ -147,11 +149,12 @@ impl Game {
             w.ui.begin(out);
             w.pane_lines();
         }
-        self.script.net_turn(n, &self.world, t)?;
-        self.script.tick(&self.world)?;
-        self.script.net_end(n)?;
+        let mut wrong = Faults::default();
+        wrong.note(self.script.net_turn(n, &self.world, t));
+        wrong.note(self.script.tick(&self.world));
+        wrong.note(self.script.net_end(n));
         self.world.borrow_mut().step();
-        self.script.after(&self.world)?;
+        wrong.note(self.script.after(&self.world));
         let mut w = self.world.borrow_mut();
         n.borrow_mut().stage.adopt(&mut w);
         if let Some(g) = w.goto.take() {
@@ -159,9 +162,9 @@ impl Game {
         }
         if let Some(scene) = w.prepare.take() {
             drop(w);
-            self.prepare(a, &scene, self.replay.seed)?;
+            wrong.note(self.prepare(a, &scene, self.replay.seed));
         }
-        Ok(())
+        wrong.end()
     }
     /// Stand festhalten, wenn der Schritt `t` mit etwas Angenommenem gerechnet wird
     fn keep(&mut self, n: &SharedNet, t: u32) -> Result<()> {
@@ -219,20 +222,20 @@ impl Game {
             let k = self.rolled.heard.partition_point(|h| h.0 < from);
             self.rolled.heard.drain(k..).map(|h| h.1).collect()
         };
-        let done = (from..tick).try_for_each(|t| {
+        let mut wrong = Faults::default();
+        for t in from..tick {
             if t > from {
-                self.keep(n, t)?;
+                wrong.note(self.keep(n, t));
             }
             let i = self.rolled.inputs.iter().find(|i| i.0 == t).map_or(Input::default(), |i| i.1.clone());
             if t + 1 == tick {
                 self.rolled.before = Some(self.world.borrow().moment());
             }
             let sounds = self.world.borrow().audio.len();
-            self.roll_step(a, n, t, i, out)?;
+            wrong.note(self.roll_step(a, n, t, i, out));
             let w = self.world.borrow();
             self.rolled.heard.extend(w.audio[sounds..].iter().map(|c| (t, key(c))));
-            Ok(())
-        });
+        }
         n.borrow_mut().replaying = false;
         let mut old = old;
         let mut w = self.world.borrow_mut();
@@ -250,7 +253,7 @@ impl Game {
         while self.rolled.heard.len() > 4096 {
             self.rolled.heard.pop_front();
         }
-        done
+        wrong.end()
     }
     /// Gast: Die Szene des Gastgebers entsteht nebenher, hier geht es so lange weiter
     fn join_round(&mut self, a: &Assets, n: &SharedNet) -> Result<Option<Goto>> {

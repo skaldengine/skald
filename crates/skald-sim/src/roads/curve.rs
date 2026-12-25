@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// Ungefährer Abstand zweier Punkte
 const STEP: f32 = 2.0;
+const MOST: usize = 1 << 17;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Curve {
@@ -47,8 +48,9 @@ impl Curve {
     }
     /// Eine Linie in gleiche Schritte teilen
     pub fn along(line: &[Vec2]) -> Self {
+        let line: &[Vec2] = if line.is_empty() { &[Vec2::ZERO] } else { line };
         let total: f32 = line.windows(2).map(|w| w[0].distance(w[1])).sum();
-        let n = ((total / STEP).round() as usize).max(1);
+        let n = ((total / STEP).round() as usize).clamp(1, MOST);
         let step = (total / n as f32).max(1e-4);
         let mut pts = Vec::with_capacity(n + 1);
         let (mut done, mut k) = (0.0, 0);
@@ -66,6 +68,9 @@ impl Curve {
     }
     pub fn len(&self) -> f32 {
         self.step * (self.pts.len() - 1) as f32
+    }
+    pub(crate) fn is_sound(&self) -> bool {
+        self.pts.len() > 1 && self.step > 0.0 && self.pts.iter().flatten().all(|v| v.is_finite())
     }
     pub fn is_empty(&self) -> bool {
         self.pts.len() < 2
@@ -163,5 +168,12 @@ mod tests {
         let o = Curve::along(&[Vec2::new(60.0, 0.0), Vec2::new(60.0, 80.0)]);
         let x = c.crossings(&o);
         assert!(x.len() == 1 && c.at(x[0].0).distance(o.at(x[0].1)) < 0.05);
+    }
+    #[test]
+    fn every_line_has_two_ends() {
+        for p in [vec![], vec![Vec2::ONE], vec![Vec2::ONE; 9], vec![Vec2::MIN, Vec2::MAX], vec![Vec2::NAN; 4]] {
+            let c = Curve::through(&p);
+            assert!((2..=MOST + 1).contains(&c.pts.len()), "{p:?}");
+        }
     }
 }

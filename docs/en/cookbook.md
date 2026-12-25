@@ -362,10 +362,10 @@ local lantern = world:spawn({
     model = "lantern", pos = hero.pos, glow = 1,
     light = { color = { 1, 0.7, 0.35 }, power = 6, range = 9 },
 })
-lantern:attach(hero, "hand")
+lantern:attach(hero, "hand_r")
 ```
 
-`"hand"` is the right hand, `"hand_links"` the left one, and the name of a bone works too. The lamp goes along with the thing. `lantern:detach()` lets go.
+`"hand_r"` is the right hand, `"hand_l"` the left one, and the name of a bone works too. The lamp goes along with the thing. `lantern:detach()` lets go.
 
 ## Triggers, doors and platforms
 

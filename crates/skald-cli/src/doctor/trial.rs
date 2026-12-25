@@ -34,7 +34,11 @@ pub fn all(root: &Workspace, to: &Path, game: &str, n: usize, layer: bool) -> Re
     let p = Plan { root, to, game, n };
     let mut out = vec![p.trial("normal", false, &[])?];
     // Sieht es nur mit den Zusätzen falsch aus, liegt es an ihnen
-    out.push(p.trial("without optional features", false, &[("SKALD_WITHOUT", names(|e| e.id != Extra::World))])?);
+    out.push(p.trial(
+        "without optional features",
+        false,
+        &[("SKALD_WITHOUT", names(|e| !matches!(e.id, Extra::Mesh | Extra::Rays)))],
+    )?);
     // Was hier langsamer war, kann auf anderen Karten schneller sein
     let off = |e: &ExtraInfo| e.state == Usual::Off;
     if survey_extras().is_ok_and(|x| EXTRAS.iter().any(|e| off(e) && x.can(e.id))) {

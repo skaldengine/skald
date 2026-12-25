@@ -3754,6 +3754,7 @@ dependencies = [
  "skald-files",
  "skald-gpu",
  "skald-land",
+ "skald-packages",
  "skald-props",
  "skald-read",
  "skald-render",
@@ -3804,9 +3805,11 @@ dependencies = [
  "parking_lot",
  "raw-window-handle",
  "rayon",
+ "serde",
  "skald-draw",
  "skald-files",
  "skald-work",
+ "toml",
 ]
 
 [[package]]
