@@ -1,14 +1,13 @@
 mod drawn;
+mod hang;
 mod seat;
 
 pub use drawn::Art;
+pub use hang::{Tie, Way};
 pub use seat::Seat;
 
 use super::rules::Make;
-use crate::{
-    scene::object::Place,
-    world::{AttachTo, Entity, Link, Look},
-};
+use crate::world::{Entity, Look};
 use glam::{EulerRot, Quat, Vec3};
 use skald_net::share::{Copy, Kind, Mirror, Span, Value};
 
@@ -64,10 +63,11 @@ impl F {
             F::Tint => Kind::Grid(0.01),
             F::Scale => Kind::Grid(0.001),
             F::Leap => Kind::Whole(0, 15),
-            F::On | F::LookOn | F::Horse => Kind::Thing,
+            F::On => Kind::Whole(i32::MIN, i32::MAX),
+            F::LookOn | F::Horse => Kind::Thing,
             F::Sat => Kind::Step(0.0, 0.02, 50),
             F::Way => Kind::Whole(0, 15),
-            F::Spot => Kind::Whole(0, 1023),
+            F::Spot => Kind::Whole(0, (1 << 14) - 1),
             F::Twist | F::Lean => Kind::Turn,
             F::Turn => {
                 if m == Make::Figure {
@@ -100,13 +100,12 @@ pub struct Playing {
 pub fn value(
     f: F,
     e: &Entity,
-    link: Option<Link>,
+    tie: &Tie,
     (vel, leap): (Vec3, u8),
     now: f64,
     net: &dyn Fn(u32) -> Option<u16>,
 ) -> Option<Value> {
     let c = e.char.as_deref();
-    let on = link.filter(|l| l.parent.and_then(net).is_some());
     let thing = |id: Option<u32>| id.and_then(net).map_or(Value::None, Value::Thing);
     let clip = || c.and_then(|c| c.anim.running());
     if c.is_none()
@@ -116,18 +115,16 @@ pub fn value(
         return drawn::value(f, s, now);
     }
     Some(match f {
-        F::Pos | F::Vel if on.is_some() => return None,
+        F::Pos if tie.follows() => return None,
+        F::Vel if tie.follows() => Value::Vector(Vec3::ZERO),
         F::Pos => Value::Vector(e.pos),
         F::Vel => Value::Vector(vel),
         F::Leap => Value::Number(leap as f64),
-        F::On => thing(on.and_then(|l| l.parent)),
-        F::Spot => Value::Number(match on?.socket {
-            AttachTo::Root | AttachTo::Fixed => 0.0,
-            AttachTo::Hand(k) => 1.0 + k as f64,
-            AttachTo::Bone(k) => 3.0 + k as f64,
-        }),
-        F::Off => Value::Vector(on?.local.pos),
-        F::Twist => Value::Turn(on?.local.rot),
+        F::On => tie.on(),
+        F::Spot => tie.spot(),
+        F::Off => Value::Vector(tie.local()?.pos),
+        F::Twist => Value::Turn(tie.local()?.rot),
+        F::Turn if c.is_none() && tie.follows() => return None,
         F::Turn => match c {
             Some(c) => Value::Number(c.yaw as f64),
             None => Value::Turn(e.rot),
@@ -153,6 +150,7 @@ pub fn value(
         }),
         F::Shown => Value::Bool(e.visible),
         F::Fade => Value::Number(e.dissolve as f64),
+        F::Scale if tie.follows() => Value::Vector(tie.local()?.scale),
         F::Scale => Value::Vector(e.scale),
         F::Glow => Value::Number(e.glow as f64),
         F::Tint => {
@@ -238,19 +236,6 @@ impl Seen<'_> {
         let a = (v.x / 10.0).floor().max(0.0);
         let c = v - a * 10.0;
         Some([c.x, c.y, c.z, a / 100.0])
-    }
-    pub fn attach(&self, parent: u32, scale: Vec3) -> Option<Link> {
-        let socket = match self.number(F::Spot)? as usize {
-            0 => AttachTo::Fixed,
-            k @ (1 | 2) => AttachTo::Hand(k - 1),
-            k => AttachTo::Bone(k - 3),
-        };
-        let rot = match self.get(F::Twist)? {
-            Value::Turn(q) => q,
-            _ => Quat::IDENTITY,
-        };
-        let local = Place { pos: self.vector(F::Off)?, rot, scale };
-        Some(Link { parent: Some(parent), local, socket, active: true })
     }
     pub fn look(&self, ent: impl Fn(u16) -> Option<u32>) -> Option<Look> {
         if let Some(id) = self.thing(F::LookOn)?.and_then(ent) {

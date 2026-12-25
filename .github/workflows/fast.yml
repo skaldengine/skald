@@ -60,5 +60,8 @@ jobs:
             python3 scripts/ci/tests.py -- cargo test --locked --profile fast $PACKAGES
         env:
           PACKAGES: ${{ steps.affected.outputs.packages }}
+      - name: Everything a game needs compiles for a browser
+        if: steps.affected.outputs.browser == 'true'
+        run: python3 scripts/ci/step.py Browser -- bash scripts/web/check.sh
       - name: Result
         run: python3 scripts/ci/summary.py
