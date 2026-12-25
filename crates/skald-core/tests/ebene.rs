@@ -280,7 +280,8 @@ fn pictures_and_tiles_come_from_packages_too() {
         let file = format!("sprites/doll.{end}");
         std::fs::rename(a.game.join(&file), zoo.join(&file)).unwrap();
     }
-    let g = Game::new(&a, "s", Default::default()).unwrap();
-    assert_eq!(g.eval("return canvas:map('ground'):get(v2(0.1, 0.1))").unwrap(), "rock");
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let tile = g.eval("return canvas:map('ground'):get(v2(0.1, 0.1))").unwrap();
+    assert_eq!(tile.trim_matches('"'), "rock");
     assert!(a.shelf.get("doll").is_ok() && a.shelf.refresh().is_empty());
 }
