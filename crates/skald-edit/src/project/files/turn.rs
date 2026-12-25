@@ -19,7 +19,7 @@ pub(in crate::project) enum Shift {
 }
 
 impl Project {
-    pub fn carry_out(&mut self, plan: &Plan) -> Result<()> {
+    pub fn carry_out(&mut self, plan: &Plan) -> Result<Option<PathBuf>> {
         ensure!(plan.refusals.is_empty(), "{}", plan.refusals.join(". "));
         ensure!(!plan.moves.is_empty(), "There is nothing to move");
         let saved = self.save()?;
@@ -29,6 +29,9 @@ impl Project {
                 Some(to) => self.may_be(to).and_then(|_| self.has_room(from, to))?,
                 None => ensure!(self.is_there(from), "There is no {from} any more"),
             }
+        }
+        if plan.copy {
+            return self.copy_out(plan).map(|_| None);
         }
         let on = plan.places.iter().filter(|p| p.on && !p.new.is_empty());
         let at = on.map(|p| (&p.found, p.new.clone())).collect();
@@ -49,7 +52,15 @@ impl Project {
         self.play(&step, false);
         self.turn(&mut step, true)?;
         self.keep(step);
-        Ok(())
+        Ok(Some(bin).filter(|_| plan.moves.iter().any(|m| m.1.is_none())))
+    }
+    pub fn keep_text(&self, file: &str, text: &str) -> Result<PathBuf> {
+        let bin = self.trash.join(stamp());
+        let path = within(&bin, file)?;
+        let what = || format!("{} cannot be written, so nothing was deleted", path.display());
+        fs::create_dir_all(path.parent().unwrap_or(&bin)).with_context(what)?;
+        fs::write(&path, text).with_context(what)?;
+        Ok(bin)
     }
     pub fn may_make(&self, path: &str) -> Result<()> {
         self.may_be(path)?;
@@ -185,7 +196,7 @@ impl Project {
         self.revision += 1;
     }
 }
-fn stamp() -> String {
+pub(super) fn stamp() -> String {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
     now.as_micros().to_string()
 }
@@ -219,17 +230,17 @@ fn carry(from: &Path, to: &Path) -> Result<()> {
     }
     last.with_context(what)
 }
-fn across(from: &Path, to: &Path) -> std::io::Result<()> {
-    fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
-        if !from.is_dir() {
-            return fs::copy(from, to).map(drop);
-        }
-        fs::create_dir_all(to)?;
-        fs::read_dir(from)?.try_for_each(|e| {
-            let e = e?;
-            copy(&e.path(), &to.join(e.file_name()))
-        })
+pub(super) fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+    if !from.is_dir() {
+        return fs::copy(from, to).map(drop);
     }
+    fs::create_dir_all(to)?;
+    fs::read_dir(from)?.try_for_each(|e| {
+        let e = e?;
+        copy(&e.path(), &to.join(e.file_name()))
+    })
+}
+fn across(from: &Path, to: &Path) -> std::io::Result<()> {
     let remove = |p: &Path| if p.is_dir() { fs::remove_dir_all(p) } else { fs::remove_file(p) };
     copy(from, to).inspect_err(|_| drop(remove(to)))?;
     remove(from)

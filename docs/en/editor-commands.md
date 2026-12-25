@@ -51,17 +51,18 @@ It answers only while the editor is open.
 
 ### The group `file`
 
-Paths are seen from the folder of the game, with `/` between folders.
+Paths are seen from the folder of the game, with `/` between folders. A name does as well, with what it is in front: `scene:mill`, `model:rock`, `prefab:yard/cart`, `sound:wind`, `material:moss`. The new name then needs neither folder nor ending: `file move scene:mill barn`. A material stands inside a file, so it only has a name; with a file as the goal it moves there: `file move material:moss materials/plants.toml`.
 
 | Command | |
 |---|---|
 | `file list` | The files below a folder |
 | `file uses` | Every place that names a file |
 | `file move` | Moves or renames files and folders, and changes every place that names them |
-| `file delete` | Moves files to the trash, on wish with something else in their place |
+| `file copy` | Copies files and folders with what belongs to them. A copied scene brings its parts and its script, and the copy names itself |
+| `file delete` | Moves files to the trash, `trash` in the answer says where. `--instead NAME` puts something else in their place |
 | `file folder` | Makes a folder |
 
-`--dry` answers with what would change and does nothing. `warnings` names every place the command leaves alone: the same word that may mean something else, and scripts that put a name together. Either everything changes or nothing, as one step of the history. A name stays inside the folder where the engine looks for it, and what belongs together moves together, see [Files](editor.md#files).
+`--dry` answers with what would change and does nothing. `warnings` names every place the command leaves alone: the same word that may mean something else, and scripts that put a name together. After deleting, the first one says how many places still name what is gone. Of a material the trash keeps the text. A material that a model carries inside its file can be copied, but neither renamed nor deleted. Either everything changes or nothing, as one step of the history. A name stays inside the folder where the engine looks for it, and what belongs together moves together, see [Files](editor.md#files).
 
 ## Who did it
 

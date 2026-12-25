@@ -6,7 +6,7 @@ mod text;
 
 pub use project::{
     Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Named, Place, Plan, Project, Refresh, SHELVES, Saved,
-    Shelf, Sort, Split, Spot, Use, Uses, write,
+    Shelf, Sort, Split, Spot, Use, Uses, What, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};

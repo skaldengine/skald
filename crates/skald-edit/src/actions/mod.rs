@@ -5,6 +5,7 @@ mod author;
 mod files;
 mod history;
 mod known;
+mod materials;
 mod table;
 
 pub use action::{Action, Effect, act, find};

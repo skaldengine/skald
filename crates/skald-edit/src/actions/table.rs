@@ -3,8 +3,10 @@ use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
-const FILE: Arg = Arg::must("file", Kind::Text, "Path from the folder of the game, for example models/rock.glb");
+const FILE: Arg =
+    Arg::must("file", Kind::Text, "models/rock.glb, or by its name: model:rock, scene:mill, material:moss");
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
+const TO: Arg = Arg::must("to", Kind::Text, "The new path or name. With a / at the end the name stays");
 
 pub static ALL: &[Action] = &[
     Action {
@@ -256,13 +258,20 @@ pub static ALL: &[Action] = &[
     Action {
         name: "file.move",
         help: "Move or rename a file or a folder and change every place that names it",
-        args: &[FILE, Arg::must("to", Kind::Text, "The new path. With a / at the end the name stays")],
+        args: &[FILE, TO],
         effect: Changes,
         run: Some(files::go),
     },
     Action {
+        name: "file.copy",
+        help: "Copy a file or a folder with everything that belongs to it, a scene with its script",
+        args: &[FILE, TO],
+        effect: Changes,
+        run: Some(files::copy),
+    },
+    Action {
         name: "file.delete",
-        help: "Put a file or a folder into the trash of the engine",
+        help: "Put a file or a folder into the trash and say what still names it",
         args: &[FILE, Arg::flag("instead", Kind::Text, "What the places that name it shall name from now on")],
         effect: Changes,
         run: Some(files::delete),

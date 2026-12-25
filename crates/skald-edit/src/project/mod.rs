@@ -22,7 +22,7 @@ mod structure;
 pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
-pub use files::{Guess, Place, Plan, SHELVES, Shelf};
+pub use files::{Guess, Place, Plan, SHELVES, Shelf, What};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub use query::{Info, Sort};
