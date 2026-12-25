@@ -8,14 +8,14 @@ use std::{collections::BTreeMap, path::PathBuf};
 pub(super) fn register(lua: &Lua, packs: &Packages) -> R<()> {
     let engine = all_std().filter_map(|(n, _)| Some((n.strip_prefix("skald/parts/")?.to_string(), n.to_string())));
     let mut all: BTreeMap<String, String> = engine.collect();
-    let names = |d: PathBuf| {
-        let own = files::list(d).into_iter().filter(|f| f.extension().is_some_and(|x| x == "luau"));
+    let names = |all: Vec<PathBuf>| {
+        let own = all.into_iter().filter(|f| f.extension().is_some_and(|x| x == "luau"));
         own.filter_map(|f| Some(f.file_stem()?.to_str()?.to_string())).collect::<Vec<_>>()
     };
-    let own = names(packs.game.join("scripts/parts"));
+    let own = names(files::list(packs.game.join("scripts/parts")));
     for p in packs.list.iter() {
         let by = &p.info.name;
-        for n in names(p.dir.join("parts")) {
+        for n in names(p.list("parts")) {
             if !own.contains(&n) && all.get(&n).is_some_and(|m| m.starts_with("skald/")) {
                 packs.may_replace("parts", &n, by).map_err(err)?;
             }

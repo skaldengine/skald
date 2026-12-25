@@ -40,7 +40,6 @@ fn who_holds_a_zone_comes_back_there() {
         assert(z(red) == 0 and z(blue) == 200)
         zones[2].owner = "red"
         assert(z(red) == 100 and z(blue) == 200)
-        -- Umkämpft: lieber von zu Hause
         zones[2].busy = true
         assert(z(red) == 0)
         assert(math.abs(g.cfg.spawn[1].pos.y - world:ground(0, 0) - 1) < 0.001)

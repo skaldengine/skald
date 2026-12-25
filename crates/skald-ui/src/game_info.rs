@@ -1,7 +1,7 @@
 use crate::{BuildInfo, SaveInfo};
 use anyhow::{Result, ensure};
 use serde::Deserialize;
-use skald_packages::{Version, Wish};
+use skald_packages::{Version, choose::Allowed, source::Asked};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Deserialize, Debug)]
@@ -32,7 +32,9 @@ pub struct GameInfo {
     #[serde(default)]
     pub save: SaveInfo,
     #[serde(default)]
-    pub packages: BTreeMap<String, Wish>,
+    pub packages: BTreeMap<String, Asked>,
+    #[serde(default)]
+    pub allow_blocked: Vec<Allowed>,
     #[serde(default)]
     pub replaces: BTreeMap<String, String>,
     #[serde(default)]

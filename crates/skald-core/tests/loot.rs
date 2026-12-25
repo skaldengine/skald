@@ -91,7 +91,6 @@ fn ammunition_in_the_bag_is_the_reserve() {
         assert(a.mags[2] == 3 and a.stock[2] == 0 and p.s.asked == 1)
         bag.take(g, p, "shot", 12)
         assert(a.stock[2] == 12)
-        -- Nachgeladen: sieben fehlen im Vorrat, also auch im Rucksack
         a.mags[2], a.stock[2] = 10, 5
         bag.step(g, p, 0.1)
         assert(bag.count(p, "shot") == 5)

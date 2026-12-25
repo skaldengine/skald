@@ -161,6 +161,9 @@ fn sort(files: &[PathBuf]) -> BTreeMap<String, Vec<PathBuf>> {
     for p in files {
         let kind = p.extension().and_then(|x| KINDS.iter().position(|k| x.eq_ignore_ascii_case(k)));
         let (Some(kind), Some(stem)) = (kind, p.file_stem().and_then(|s| s.to_str())) else { continue };
+        if stem.starts_with('.') {
+            continue;
+        }
         let n = if is_speech(p) { stem } else { base(stem) };
         let k = stem.rsplit_once('_').and_then(|(_, k)| k.parse().ok()).unwrap_or(0);
         let e = all.entry((n.into(), k, stem.into())).or_insert((kind, p.clone()));
