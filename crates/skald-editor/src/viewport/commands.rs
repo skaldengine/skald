@@ -14,11 +14,15 @@ const fn view(id: &'static str, title: &'static str, keys: &'static str, run: fn
     Action::new(id, title, keys, run).menu("View")
 }
 
+pub const LIGHT: u32 = 4;
 pub const ACTIONS: &[Action] = &[
+    tool("tool.hand", "Hand", "", icons::HAND, |cx| cx.ed.look.tool = Tool::Hand),
     tool("tool.select", "Select", "Q", icons::CURSOR, |cx| cx.ed.look.tool = Tool::Select),
     tool("tool.move", "Move", "W", icons::ARROWS_OUT_CARDINAL, |cx| cx.ed.look.tool = Tool::Move),
     tool("tool.rotate", "Rotate", "E", icons::ARROWS_CLOCKWISE, |cx| cx.ed.look.tool = Tool::Rotate),
     tool("tool.scale", "Scale", "R", icons::RESIZE, |cx| cx.ed.look.tool = Tool::Scale),
+    tool("tool.rect", "Rectangle", "", icons::BOUNDING_BOX, |cx| cx.ed.look.tool = Tool::Rect),
+    tool("tool.all", "Move, rotate and scale in one", "", icons::GPS, |cx| cx.ed.look.tool = Tool::All),
     tool("tool.space", "World or local axes", "X", icons::GLOBE, |cx| {
         let s = &mut cx.ed.look.space;
         *s = if *s == Space::World { Space::Local } else { Space::World };
@@ -53,6 +57,10 @@ pub const ACTIONS: &[Action] = &[
         .toggle(|cx| cx.ed.look.side == Some(Side::Front)),
     view("view.right", "Right", "Alt+K", |cx| fly::side(&mut cx.ed.look, Some(Side::Right)))
         .toggle(|cx| cx.ed.look.side == Some(Side::Right)),
+    view("view.light", "Light only", "", |cx| cx.ed.look.debug = if cx.ed.look.debug == LIGHT { 0 } else { LIGHT })
+        .icon(icons::LIGHTBULB)
+        .when(|cx| !cx.ed.look.flat)
+        .toggle(|cx| cx.ed.look.debug == LIGHT),
     view("view.grid", "Grid", "Alt+R", |cx| cx.ed.look.show.grid ^= true)
         .icon(icons::GRID_FOUR)
         .toggle(|cx| cx.ed.look.show.grid)
@@ -69,10 +77,20 @@ pub const ACTIONS: &[Action] = &[
     keep("view.keep2", "Remember camera 2", "Ctrl+2", |cx| mark(cx, 1)),
     keep("view.keep3", "Remember camera 3", "Ctrl+3", |cx| mark(cx, 2)),
     keep("view.keep4", "Remember camera 4", "Ctrl+4", |cx| mark(cx, 3)),
+    keep("view.keep5", "Remember camera 5", "", |cx| mark(cx, 4)),
+    keep("view.keep6", "Remember camera 6", "", |cx| mark(cx, 5)),
+    keep("view.keep7", "Remember camera 7", "", |cx| mark(cx, 6)),
+    keep("view.keep8", "Remember camera 8", "", |cx| mark(cx, 7)),
+    keep("view.keep9", "Remember camera 9", "", |cx| mark(cx, 8)),
     keep("view.go1", "Go to camera 1", "1", |cx| go(cx, 0)).gap(),
     keep("view.go2", "Go to camera 2", "2", |cx| go(cx, 1)),
     keep("view.go3", "Go to camera 3", "3", |cx| go(cx, 2)),
     keep("view.go4", "Go to camera 4", "4", |cx| go(cx, 3)),
+    keep("view.go5", "Go to camera 5", "5", |cx| go(cx, 4)),
+    keep("view.go6", "Go to camera 6", "6", |cx| go(cx, 5)),
+    keep("view.go7", "Go to camera 7", "7", |cx| go(cx, 6)),
+    keep("view.go8", "Go to camera 8", "8", |cx| go(cx, 7)),
+    keep("view.go9", "Go to camera 9", "9", |cx| go(cx, 8)),
 ];
 const fn keep(id: &'static str, title: &'static str, keys: &'static str, run: fn(&mut Cx)) -> Action {
     Action::new(id, title, keys, run).icon(icons::BOOKMARK_SIMPLE).menu("View/Cameras")

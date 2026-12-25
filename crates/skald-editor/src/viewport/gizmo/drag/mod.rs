@@ -3,6 +3,7 @@ mod measure;
 use super::{
     Frame, Handle,
     settle::settle,
+    sheet,
     sides::{PULL, Sides},
     snap,
 };
@@ -87,7 +88,7 @@ impl Drag {
             _ if self.copy => "Copy",
             Handle::Move(_) | Handle::Plane(_) | Handle::Surface => "Move",
             Handle::Turn(_) | Handle::Roll => "Rotate",
-            Handle::Scale(_) | Handle::Grow => "Scale",
+            Handle::Scale(_) | Handle::Grow | Handle::Edge(_) => "Scale",
         };
         match &self.items[..] {
             [(i, _)] => format!("{verb} {}", cx.ed.docs.name(*i)),
@@ -113,7 +114,7 @@ impl Drag {
                 self.sides.iter_mut().for_each(|s| s.clear());
                 if corner && let Some(to) = surface::vertex(cx, p, m, |id| !self.own.contains(&id), 40.0) {
                     self.onto = Some(to);
-                    let by = to - self.corner.unwrap_or(f.at);
+                    let by = to - self.corner.unwrap_or(f.foot);
                     c.shift = match self.handle {
                         Handle::Move(i) => f.axis(i) * by.dot(f.axis(i)),
                         Handle::Plane(i) => by - f.axis(i) * by.dot(f.axis(i)),
@@ -141,6 +142,9 @@ impl Drag {
                 c.turn = Quat::from_axis_angle(-p.cam.forward(), snap(self.angle, turns));
             }
             Handle::Scale(i) => c.scale[i] = positive(snap(value / self.value.max(f.size * 0.05), scales), scales),
+            Handle::Edge(e) => {
+                c = sheet::change(&f, e, q - self.point, mods.shift, |v| snap(v, moves)).unwrap_or(c);
+            }
             Handle::Grow => c.scale = Vec3::splat(positive(snap(value.exp(), scales), scales)),
         }
         self.change = c;
@@ -154,7 +158,7 @@ impl Drag {
     fn on_grid(&self, by: Vec3, s: f32) -> Vec3 {
         let f = &self.frame;
         let own = f.axes.inverse() * by;
-        let from = if self.straight() { f.at } else { Vec3::ZERO };
+        let from = if self.straight() { f.foot } else { Vec3::ZERO };
         f.axes * snap::grid(from, own, self.free(), s)
     }
     fn straight(&self) -> bool {
