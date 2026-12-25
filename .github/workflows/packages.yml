@@ -1,0 +1,192 @@
+name: Packages
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release that gets the server programs, for example v0.2.0. Empty: attach them to this run"
+        default: ""
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: packages-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
+jobs:
+  plan:
+    name: Has something changed?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      tested: ${{ steps.plan.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        run: python3 scripts/ci/nightly.py plan ${{ github.event_name == 'schedule' && '--daily' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+  full:
+    name: Full
+    needs: plan
+    if: needs.plan.outputs.build == 'true' && needs.plan.outputs.tested != 'true' && !inputs.tag
+    permissions:
+      actions: write
+      contents: read
+    uses: ./.github/workflows/full.yml
+  server:
+    name: Server for ${{ matrix.system }}
+    needs: [plan, full]
+    if: >
+      !cancelled() && needs.plan.outputs.build == 'true'
+      && (needs.full.result == 'success' || needs.full.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, system: linux-x86_64 }
+          - { runner: ubuntu-22.04-arm, system: linux-aarch64 }
+          - { runner: windows-latest, system: windows-x86_64, end: .exe }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - id: tools
+        uses: ./.github/actions/setup
+        with:
+          sound: "false"
+          shaders: "false"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: server-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}
+      - name: Tests
+        run: cargo test --release --locked -p skald-server
+      - name: Build
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=$HOME=~ --remap-path-prefix=$PWD=skald"
+          cargo build --locked --profile dist -p skald-server
+          mkdir -p out
+          cp "target/dist/skald-server${{ matrix.end }}" "out/skald-server-${{ matrix.system }}${{ matrix.end }}"
+          "out/skald-server-${{ matrix.system }}${{ matrix.end }}" --version
+      - name: It needs only what every system has
+        if: runner.os == 'Linux'
+        run: |
+          ldd out/skald-server-*
+          if ldd out/skald-server-* | grep -E 'asound|udev|vulkan|X11|wayland|not found'; then exit 1; fi
+          cargo tree --locked -p skald-server -e normal > tree.txt
+          if grep -E ' (winit|cpal|gilrs|alsa|notify) v' tree.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skald-server-${{ matrix.system }}
+          path: out/*
+          if-no-files-found: error
+      - run: python3 scripts/ci/trim.py release && python3 scripts/ci/trim.py dist
+  engine:
+    name: Engine for ${{ matrix.system }}
+    needs: server
+    if: ${{ !cancelled() && needs.server.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, system: linux-x86_64 }
+          - { runner: windows-latest, system: windows-x86_64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - id: tools
+        uses: ./.github/actions/setup
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target/spiel
+          key: engine-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: skald-server-*
+          path: servers
+      - name: Pack
+        run: python scripts/pack_engine.py "$RUNNER_TEMP/engine" --zip --servers=servers
+      - name: Make, check and play a game with it outside of the repository
+        run: |
+          pack=$(ls "$RUNNER_TEMP"/engine/*.tar.gz "$RUNNER_TEMP"/engine/*.zip 2>/dev/null || true)
+          python scripts/try_engine.py "$pack" --no-gpu
+      - name: Run its server as a service and in a container
+        if: runner.os == 'Linux'
+        run: |
+          home=$(ls -d "$RUNNER_TEMP"/engine/skald-*/)
+          mkdir "$RUNNER_TEMP/games" && cd "$RUNNER_TEMP/games"
+          "$home/skald" new arena --kind arena
+          cd arena
+          "$home/skald" build --server linux --out server
+          "$GITHUB_WORKSPACE/scripts/server/try.sh" server
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skald-${{ matrix.system }}
+          path: |
+            ${{ runner.temp }}/engine/*.tar.gz
+            ${{ runner.temp }}/engine/*.zip
+          if-no-files-found: error
+          compression-level: 0
+      - run: python scripts/ci/trim.py dist --target target/spiel
+  nightly:
+    name: Nightly
+    needs: [plan, full, server, engine]
+    if: >
+      !cancelled() && github.ref == 'refs/heads/main' && !inputs.tag
+      && needs.server.result == 'success' && needs.engine.result == 'success'
+      && (needs.full.result == 'success' || needs.plan.outputs.tested == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: skald-*
+          path: out/files
+          merge-multiple: true
+      - run: python3 scripts/ci/nightly.py publish --files out/files
+        env:
+          GH_TOKEN: ${{ github.token }}
+  attach:
+    name: Servers for ${{ inputs.tag }}
+    needs: server
+    if: ${{ !cancelled() && inputs.tag && needs.server.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: skald-server-*
+          path: out
+          merge-multiple: true
+      - name: They have to belong to this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          for f in out/*; do grep -qaF "skald-server version ${TAG#v} for skald" "$f"; done
+          gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY"

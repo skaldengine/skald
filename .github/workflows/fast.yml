@@ -1,0 +1,67 @@
+name: Fast
+on:
+  push:
+    branches: ["ci-*"]
+permissions:
+  contents: read
+concurrency:
+  group: fast-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 1
+  CARGO_TERM_COLOR: never
+jobs:
+  fast:
+    name: What this branch changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: affected
+        run: python3 scripts/ci/affected.py
+      - name: Format, sizes, texts
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt && rustup default stable
+          python3 scripts/ci/step.py Format -- cargo fmt --all --check
+          python3 scripts/ci/step.py Sizes -- python3 scripts/check_size.py
+          python3 scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+      - name: Result of the first look
+        run: python3 scripts/ci/summary.py --quiet
+      - id: tools
+        if: steps.affected.outputs.crates != '' || steps.affected.outputs.shaders == 'true'
+        uses: ./.github/actions/setup
+        with:
+          sound: ${{ steps.affected.outputs.crates != '' }}
+      - name: Shaders
+        if: steps.affected.outputs.shaders == 'true'
+        run: python3 scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
+      - uses: actions/cache/restore@v6
+        if: steps.affected.outputs.crates != ''
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
+      - name: Compile
+        if: steps.affected.outputs.crates != ''
+        run: |
+          python3 scripts/ci/stamp.py restore
+          python3 scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast $PACKAGES
+        env:
+          PACKAGES: ${{ steps.affected.outputs.packages }}
+      - name: Tests
+        if: steps.affected.outputs.crates != ''
+        run: |
+          python3 scripts/ci/step.py Tests --after Compile -- \
+            cargo test --locked --profile fast --no-fail-fast $PACKAGES
+        env:
+          PACKAGES: ${{ steps.affected.outputs.packages }}
+      - name: Result
+        run: python3 scripts/ci/summary.py

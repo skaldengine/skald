@@ -27,6 +27,18 @@ pub fn causes(f: &Frame, before: &[&Frame], marks: &[Mark]) -> Vec<String> {
         let which: Vec<_> = slow.iter().take(4).map(|(n, t)| format!("{n} +{t:.1} ms")).collect();
         out.push((gpu, format!("Graphics card: {:.1} ms more than usual ({})", gpu, which.join(", "))));
     }
+    let mut held = |now: f32, was: f32, text: &str| {
+        if now - was > LEAST {
+            out.push((now - was, format!("{text}: {now:.1} ms instead of {was:.1} ms")));
+        }
+    };
+    held(f.hold.fetch, mid(|f| f.hold.fetch), "The screen or the desktop gave back a picture of the window late");
+    held(f.hold.overslept, mid(|f| f.hold.overslept), "The operating system woke the game later than planned");
+    held(f.hold.queue, mid(|f| f.hold.queue), "Another thread held the queue of the graphics card");
+    if f.hold.ran_dry() {
+        let margin = f.hold.margin;
+        out.push((0.0, format!("The graphics card ran out of work, low latency left a margin of {margin:.1} ms")));
+    }
     let known: f32 = out.iter().map(|o| o.0).sum();
     let late = f.real - mid(|f| f.real);
     // Warten allein ist keine Ursache, aber manchmal die einzige Spur: Bildschirm, Treiber oder ein anderes Programm
@@ -76,6 +88,7 @@ fn beside(f: &Frame, marks: &[Mark]) -> Vec<(f32, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use skald_gpu::Hold;
     use std::time::Instant;
     fn frame(at: Instant, real: f32, step: f32, passes: &[(&str, f32)]) -> Frame {
         let passes: Vec<_> = passes.iter().map(|(n, t)| (n.to_string(), *t)).collect();
@@ -88,6 +101,7 @@ mod tests {
             draw,
             wait,
             gpu,
+            hold: Hold::default(),
             scale,
             time,
             scene,
@@ -115,6 +129,16 @@ mod tests {
         let c = causes(&bad, &usual.iter().collect::<Vec<_>>(), &[m]);
         assert!(c[0].starts_with("Script") && c[0].ends_with("(physics +43.0 ms)"), "{c:?}");
         assert!(c[1].contains("loading: oak (10.0 ms, 1.0 MB)"), "{c:?}");
+    }
+    #[test]
+    fn the_wait_for_the_window_and_a_late_awakening_are_named() {
+        let t = Instant::now();
+        let usual: Vec<_> = (0..20).map(|_| frame(t, 16.0, 2.0, &[])).collect();
+        let hold = Hold { nap: 6.0, margin: 1.5, overslept: 3.0, fetch: 9.0, dry: true, ..Hold::default() };
+        let bad = Frame { hold, wait: 18.0, ..frame(t, 30.0, 2.0, &[]) };
+        let c = causes(&bad, &usual.iter().collect::<Vec<_>>(), &[]);
+        assert!(c[0].starts_with("The screen or the desktop") && c[1].starts_with("The operating system"), "{c:?}");
+        assert!(c[2].contains("margin of 1.5 ms") && c.len() == 3, "{c:?}");
     }
     #[test]
     fn nothing_slower_blames_nobody() {

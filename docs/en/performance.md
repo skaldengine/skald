@@ -37,7 +37,6 @@ Ten more values exist only for trying things out, through `skald set`. They last
 
 ## Measured frame rates
 
-<!-- PERF -->
 Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a window without vertical sync, with version 0.2.0 on 24 December 2026.
 
 | Scene | Output | Frames per second | Slowest 1 % | GPU per frame | Drawn at |
@@ -51,7 +50,6 @@ Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under 
 "Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. The slowest frames are a known weakness of this version: now and then one takes twice as long as the others, although neither the processor nor the graphics card has more to do. Klamm needs 5.8 GB of graphics memory and is loaded after 3 seconds. All light is ray traced in every row.
 
 `skald --game weltenflug play --no-vsync --bench 88` repeats the second row on your machine.
-<!-- /PERF -->
 
 ## Reading `skald perf`
 
@@ -315,9 +313,22 @@ skald perf hitches 3     # one of them with every frame and everything that ran 
 
 Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<game>/hitches/`.
 
+With [low latency](upscaling.md#latency) on, the engine sleeps before each frame, and a hitch can come from there. `low_latency` in `hitch.json`, and with every frame under `slowest` in `--bench`, says what happened in the wait that belongs to this frame:
+
+| | |
+|---|---|
+| `nap_ms`, `margin_ms` | How long it meant to sleep, and how much earlier than necessary the frame was to be ready |
+| `overslept_ms` | How much later than planned the operating system woke it |
+| `fetch_ms` | How long the screen or the desktop kept the next picture of the window |
+| `queue_ms` | How long another thread, one that loads for example, held the queue of the graphics card |
+| `ran_dry` | The graphics card was already done when the frame after this sleep arrived |
+| `paused` | Low latency had stepped aside |
+
+`causes` names `overslept_ms`, `fetch_ms` and `queue_ms` when they were longer than usual. In `frames`, the last four columns show them for every frame. `--bench` adds a summary under `low_latency`: the `rule` (`new`, `old` or `off`), the number of `naps` and how many of them let the card run dry, the average margin, the share of frames in which low latency was paused, and the longest of each wait. When the picture is [drawn beside the game](#drawing-beside-the-game), `ran_dry` and `queue_ms` can belong to the frame before.
+
 A finished game builds every pipeline that one of its scenes needs before the first frame, with a progress bar, and stores the driver's result on disk, see [The first start](shipping.md#the-first-start-on-another-computer). So none can cause a hitch later. While you develop, only those of the first scene are built at the start: the first landscape, the first water, and the first 3D scene after a 2D one, make the picture stop once. A changed shader file does too.
 
-`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual, `longest_parts` what the processor did in that frame. `parts` lists the average of all frames, `start_s` is the time from starting the program to the first picture of the game, `over_budget` what broke a [limit](#limits-for-a-scene). A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
+`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, sleep for low latency included, `slower_passes` what took longer there than usual, `longest_parts` what the processor did in that frame. `parts` lists the average of all frames, `start_s` is the time from starting the program to the first picture of the game, `over_budget` what broke a [limit](#limits-for-a-scene). A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
 ## Land
 
