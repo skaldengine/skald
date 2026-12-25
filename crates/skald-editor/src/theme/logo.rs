@@ -1,4 +1,5 @@
 //! Der Rabe von Skald, aus der SVG-Datei in genau der Größe gerechnet, in der er zu sehen ist.
+use crate::named::Named;
 use egui::{
     Color32, ColorImage, Context, Id, Pos2, Rect, Response, Sense, TextureHandle, TextureOptions, Ui, pos2, vec2,
 };
@@ -14,6 +15,7 @@ const FINE: usize = 8;
 /// Quadrat mit dem Raben. Rückgabe wie bei einem Knopf
 pub fn show(ui: &mut Ui, size: f32) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
+    resp.named(egui::Role::Button, "Skald");
     paint(ui, r);
     resp
 }

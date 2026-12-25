@@ -17,7 +17,7 @@ type Tris = Arc<Vec<[Vec3; 3]>>;
 const MOST: usize = 24;
 
 /// Dinge, deren Kugel der Strahl trifft: Abstand, Lage, Dreiecke
-fn near(cx: &Cx, o: Vec3, d: Vec3, extra: f32, want: impl Fn(u32) -> bool) -> Vec<(f32, Mat4, Tris)> {
+pub(super) fn near(cx: &Cx, o: Vec3, d: Vec3, extra: f32, want: impl Fn(u32) -> bool) -> Vec<(f32, Mat4, Tris)> {
     let Some(l) = &cx.live else { return vec![] };
     let (a, w): (&Assets, _) = (l.a, l.game.world.borrow());
     let mut all: Vec<(f32, Mat4, &str)> = vec![];
@@ -108,7 +108,7 @@ fn fall(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
     None
 }
 /// Strahl und Dreiecke im Raum des Modells. `d` ist nicht normiert, das Ergebnis gilt deshalb auch in der Welt
-fn cast(tris: &[[Vec3; 3]], o: Vec3, d: Vec3) -> Option<(f32, Vec3)> {
+pub(super) fn cast(tris: &[[Vec3; 3]], o: Vec3, d: Vec3) -> Option<(f32, Vec3)> {
     let mut best: Option<(f32, Vec3)> = None;
     for [a, b, c] in tris {
         let (e, f) = (*b - *a, *c - *a);

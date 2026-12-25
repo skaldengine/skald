@@ -1,0 +1,45 @@
+bar "Story"
+  button "Scroll tabs right"
+  button "Library"
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find"
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story" on
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options"
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close" hidden
+  button "Shaders" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Story"
+  button "Conversations" on
+  button "Quests"
+  button "Facts"
+  choice "Choose a conversation" = "wren"
+  button "New conversation"
+  button "New node"
+  button "Show everything"
+  button "Open the file"
+  picture "Graph"
+  mark "start. if wren.thanked. if stone.lit. if quest(\"stone\") == \"active\". if seen(\"meet\")"
+  mark "meet. Wren: Don't step on the grass inside the stones.. Hero: Why not?. Wren: No reason. I've said i…" hidden
+  mark "again. Wren: You're still here. Good." hidden
+  mark "ask. What was it for?. stone.heard = true. Wren: It hums. Up there in the fog you see nothing and he…"
+  mark "promise. Wren: One came down at the gate, I heard it ring. One where the flat stones lie. One in the…" hidden
+  mark "waiting. if count(\"splinter\") == 3. Wren: You have them all. I can hear it from here, they're arguin…"
+  mark "lit. if wren.name. Wren: Listen.. wait 1.2. Hero: I don't hear anything.. Wren: Goats.. wait 0.6. Wr…"
+  mark "after. random. ends the conversation" hidden

@@ -1,5 +1,6 @@
 //! Mehrere offene Szenen: Reiter über dem Bild. Jede behält Auswahl, Kamera und Ungespeichertes, auch wenn man sie
 //! verlässt, denn alle Texte liegen im selben Projekt.
+use crate::named::Named as _;
 use crate::{
     action::Action,
     editor::{Ask, Cx, Editor},
@@ -120,6 +121,7 @@ fn chip(ui: &mut Ui, cx: &mut Cx, name: &str, dirty: bool) {
     let ink = if on { theme::BRIGHT } else { theme::WEAK };
     let text = ui.painter().layout_no_wrap(name.into(), FontId::proportional(12.0), ink);
     let (r, resp) = ui.allocate_exact_size(vec2(text.size().x + 34.0, 22.0), Sense::click());
+    resp.named(egui::Role::Tab, name).on(on).holds(if dirty { "unsaved" } else { "saved" });
     let g = ui.painter();
     let fill = if on { theme::SELECT } else { theme::RAISED };
     let line = if resp.hovered() { theme::EDGE } else { theme::LINE };

@@ -1,5 +1,6 @@
 //! Was in dieser Szene zu hören ist: Quellen, Grundgeräusche und Türen, `[sound]` in der Szene.
 use super::{list, within};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, ROW, icons, widgets},
@@ -97,6 +98,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, l: &'static str, k: usize, v: &Value) {
     }
     let t = |k: &str| v[k].as_str().filter(|t| !t.is_empty());
     let name = t("name").or(t("sound")).unwrap_or("?");
+    resp.named(egui::Role::Row, name).on(on);
     let more = match (t("on"), &v["path"], t("name")) {
         (Some(on), ..) => format!("at every {on}"),
         (_, Value::Array(p), _) if !p.is_empty() => format!("along {} points", p.len()),
