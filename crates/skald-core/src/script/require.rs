@@ -121,8 +121,8 @@ fn found(packs: &Packages, n: &str) -> std::io::Result<PathBuf> {
         return Ok(p);
     }
     let part = n.split_once("/parts/").and_then(|(name, part)| {
-        let dir = &packs.list.iter().find(|p| p.info.name == name)?.dir;
-        files::within(dir, &format!("parts/{part}.luau")).ok().filter(|p| files::exists(p))
+        let pack = packs.list.iter().find(|p| p.info.name == name)?;
+        pack.file(&format!("parts/{part}.luau"))
     });
     Ok(part.unwrap_or(p))
 }
@@ -141,12 +141,11 @@ fn fresh(n: &str, seen: &Read) -> Option<String> {
 }
 fn folder(n: &str, packs: &Packages) -> R<Vec<String>> {
     let mut names = BTreeSet::new();
-    for d in packs.places() {
-        let d = match files::within(d, n) {
-            Ok(d) => d,
-            Err(e) => return bad(format!("folder(\"{n}\"): {e}")),
-        };
-        let all = files::list(d).into_iter().filter(|p| p.extension().is_some_and(|x| x == "toml"));
+    if let Err(e) = packs.allows(n) {
+        return bad(format!("folder(\"{n}\"): {e}"));
+    }
+    for all in [files::list(packs.game.join(n))].into_iter().chain(packs.list.iter().map(|p| p.list(n))) {
+        let all = all.into_iter().filter(|p| p.extension().is_some_and(|x| x == "toml"));
         names.extend(all.filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned())));
     }
     Ok(Vec::from_iter(names))

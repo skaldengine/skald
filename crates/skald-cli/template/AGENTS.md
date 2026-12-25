@@ -32,6 +32,7 @@ Commands for the running dev mode answer with JSON, all commands exit with 1 on 
 | read state | `skald state`, `skald query NAME`, `skald eval "return store"` |
 | find what goes wrong when people play | `skald playtest --runs 10` |
 | find what costs time | `skald perf` |
+| get a whole system from somebody else, such as racing or dialogue | `skald package search racing`, `skald package show racing`, `skald package add racing`, then read the file named in `read` |
 | get a surface or a model | `skald material list`, `skald material new wall --like brick`, `skald model list`, `skald model new box --like crate`, `skald import chair.glb` |
 | get an effect: explosions, fire, dust, slashes and spells with the package `effects` | `skald effect list`, `skald effect new cold_blast --like explosion --color 0.1,0.3,1` |
 | get a sound or music | `skald sound list`, `skald sound new step --like steps`, `skald sound new theme --like calm` |
@@ -62,11 +63,12 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `characters/`, `anims/` | Figures and their movements |
 | `bots/`, `pictures.toml` | Test players, fixed views |
 | `models/`, `textures/`, `sounds/` | Assets |
-| `packages/` | Folders from others, named under `[packages]` in `game.toml` |
+| `packages/`, `packages.lock` | Folders from others, named under `[packages]` in `game.toml`, and their exact versions. Only Skald writes `packages.lock` |
 | `cache/`, `dist/` | Made by Skald, not in version control |
 
 ## Conventions and pitfalls
 
+- Before you write a system of your own, `skald package search`. If an answer has `ask`, show it to the user and call again with `--yes` only when they agree.
 - Metres, seconds, degrees. y is up, forward is −z, right is +x.
 - Numbers belong in TOML, logic in scripts. Unknown TOML keys are errors.
 - Randomness and time come from the engine (`rand`, `time.now`, `wait`), so that recordings stay valid.
