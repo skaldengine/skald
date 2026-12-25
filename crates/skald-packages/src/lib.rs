@@ -1,11 +1,14 @@
 //! Pakete: Ordner mit Bauteilen, Skripten, Modellen und Szenen, die mehrere Spiele benutzen. `game.toml` nennt sie
 //! unter `[packages]`. Hier steht, welche es sind und in welchem Ordner eine Datei wirklich liegt.
+pub mod choose;
 mod clash;
+pub mod contents;
 pub mod index;
 pub mod lock;
 pub mod manifest;
 pub mod source;
 pub mod sum;
+mod tree;
 mod version;
 
 pub use index::Index;
@@ -162,5 +165,7 @@ impl Packages {
     }
 }
 
+#[cfg(test)]
+mod scratch;
 #[cfg(test)]
 mod tests;
