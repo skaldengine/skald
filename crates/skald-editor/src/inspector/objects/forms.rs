@@ -205,7 +205,7 @@ mod tests {
             fields.iter().find(|l| l.path == format!("{component}.{key}")).unwrap().field.hint
         };
         assert_eq!(hint("body", "mass"), Hint::Step(0.5, " kg"));
-        assert_eq!(hint("light", "power"), Hint::Log(0.0, 1000.0, ""));
+        assert_eq!(hint("light", "range"), Hint::Log(0.0, 200.0, " m"));
         assert_eq!(hint("light", "kind"), Hint::Choice(&["point", "spot", "rect", "disc", "tube", "mesh"]));
         assert_eq!(hint("camera", "lens.fstop"), Hint::Range(0.0, 22.0, ""));
         assert_eq!(hint("model", "name"), Hint::Asset(AssetKind::Model));

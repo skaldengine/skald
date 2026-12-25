@@ -66,10 +66,13 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, draft: &mut Option<Draft>) {
         *draft = begin(cx, sheet, &name);
     }
     let button = button.on_hover_text("Give the object one more ability, or drop a script of a component here");
+    let id = button.id.with("search");
+    if button.clicked() {
+        ui.data_mut(|d| d.remove::<String>(id));
+    }
     let mut chosen = None;
     let mut fresh = false;
     Popup::menu(&button).width(300.0).show(|ui| {
-        let id = ui.scope_id().with("search");
         let old: Option<String> = ui.data(|d| d.get_temp(id));
         let mut search = old.clone().unwrap_or_default();
         let field = widgets::field(ui, &mut search, "Search the components");

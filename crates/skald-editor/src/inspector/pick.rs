@@ -6,7 +6,7 @@ use crate::{
     fuzzy,
     theme::{self, icons},
 };
-use egui::{Align2, Button, DragAndDrop, FontId, Popup, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use egui::{Align2, Button, DragAndDrop, FontId, Id, Popup, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
 use skald_core::scene::AUTO;
 use skald_edit::{Item, Value, json};
 
@@ -65,7 +65,11 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
             }
         });
     }
-    Popup::menu(&resp).width(280.0).show(|ui| out = list(ui, cx, k, now));
+    let search = resp.id.with("search");
+    if resp.clicked() {
+        ui.data_mut(|d| d.remove::<String>(search));
+    }
+    Popup::menu(&resp).width(280.0).show(|ui| out = list(ui, cx, k, now, search));
     out
 }
 /// Was für eine Zone aus der Ferne dasteht: von der Engine gemacht oder ein eigenes Modell
@@ -81,16 +85,15 @@ pub fn stand_in(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -
     ui.vertical(field).inner
 }
 /// Suchbare Liste. Rückgabe: Name, leer heißt keiner
-fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {
-    let id = ui.scope_id().with("search");
-    let mut q: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
-    let fresh = q.is_empty() && !ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, id: Id) -> Option<String> {
+    let old: Option<String> = ui.data(|d| d.get_temp(id));
+    let fresh = old.is_none();
+    let mut q = old.unwrap_or_default();
     let r = ui.add(
         egui::TextEdit::singleline(&mut q).hint_text("Search").desired_width(f32::INFINITY).margin(vec2(8.0, 5.0)),
     );
     if fresh {
         r.request_focus();
-        ui.data_mut(|d| d.insert_temp(id, true));
     }
     let mut hits: Vec<(i32, String)> =
         cx.ed.library.names(k).filter_map(|n| fuzzy::score(&q, n).map(|s| (s, n.to_string()))).collect();

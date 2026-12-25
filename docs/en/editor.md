@@ -139,6 +139,51 @@ The tabs above the picture are the open scenes. The plus opens another one, *Fil
 
 A right click on a tab renames, copies or deletes the scene.
 
+## Objects
+
+A scene made of [objects](objects.md) shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade` has brought them up to date.
+
+### The tree
+
+| Do | With |
+|---|---|
+| make an empty object, an empty child | Ctrl+Shift+N, Alt+Shift+N |
+| put the selection below a new object | Ctrl+G |
+| give it another parent | drag it onto the parent. It stays where it stands, with Alt it keeps its numbers instead |
+| change the order | drag it between two rows |
+| copy with everything below, delete, rename | Ctrl+D, Delete, F2 |
+| switch it off | the check mark at the right end of the row: not drawn, no light, no sound, no script, the same for everything below |
+| hide or lock it only in the editor | the eye and the lock, on objects that stand in this file themselves |
+| make a prefab | *Make a prefab …* in its menu, a copy of the new prefab takes its place |
+| put something from the library below an object | drag it onto the row |
+| fold | the arrow in front, or the left and right arrow keys |
+
+A diamond and a name behind an object say which prefab it is made from. Its parts stand below it, and a click selects one: what you change there belongs only to this copy. A dot marks what is other than in the prefab. In the picture a click takes the whole copy, a double click goes one level deeper, and P opens the prefab itself.
+
+While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes place, turn, scale and model of one of them into the scene.
+
+The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`. A minus in front turns it around. What fits is shown with everything above it.
+
+### The inspector
+
+At the top are the check mark, the name and what the object belongs to, `in taxi (car)`. *Place* counts from the parent, the button next to it switches to the numbers in the world. Then every component has a section with all its fields, those of the engine and those of your scripts alike: the kind of a field, its range and its help come from the component itself. The check mark in the title switches one component off, the bin removes it.
+
+| In a row | |
+|---|---|
+| bright title | the value stands in the file, a grey one is the default |
+| bar on the left, value in brackets | other than the prefab, which says what is in the brackets |
+| arrow on the right | back to the prefab or to the default |
+| right click | apply this value to the prefab, copy it, paste what you copied elsewhere |
+| *not set* | there is no value, a click gives one |
+
+A field for an object takes one that you drag there from the tree, the crosshairs next to it open a list. With several objects selected you see the components they share. A dash means different values, a number you drag moves all of them by the same amount, and `+1` or `*2` in a field reckons with each.
+
+*Component* at the bottom lists what an object can have, with a search. Some need something first, a model its file, and ask for it. *New script …* there writes a script for a component of your own, adds it and opens it. A script dragged from the files onto an object does the same as choosing it in the list.
+
+A copy of a prefab that differs from it has one more line at the very bottom: *3 differences* lists them, each can be applied to the prefab or taken back. *Apply all* gives them to the prefab and with it to every copy, *Take all back* makes this copy like the prefab again.
+
+All of it goes through the commands of [`skald object`](objects.md), and the history shows them in those words. Each is one step for Ctrl+Z, also one that you dragged for a while.
+
 ## Names
 
 Scenes, scripts, materials and prefabs are used by their name: a door names the scene behind it, a wall its material, a script another one. *Rename*, *Make a copy* and *Delete* change the files and everything that names them in one step:
