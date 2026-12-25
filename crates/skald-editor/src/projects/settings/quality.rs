@@ -100,7 +100,7 @@ fn a_quality_is_written_where_the_engine_reads_it() {
     set(&mut p, "high", fog, Some(json!("low"))).unwrap();
     set(&mut p, "high", "graphics.texture_memory", Some(json!(60))).unwrap();
     let text = p.text(OPTIONS).unwrap();
-    let all = Settings::of_text("", &text).unwrap().catalog.list;
+    let all = Settings::of_text("", &text).unwrap().catalog.list.clone();
     let at = |key: &str, level: usize| all.iter().find(|o| o.key == key).unwrap().presets[level].to_string();
     assert_eq!([at(light, 2), at(fog, 0), at(fog, 2)], ["medium", "medium", "low"], "{text}");
     assert_eq!(at("graphics.texture_memory", 2), "60");
