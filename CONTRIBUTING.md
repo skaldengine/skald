@@ -164,6 +164,8 @@ python scripts/site.py --serve   # the same, and shows it at http://127.0.0.1:80
 
 Needs only Python. It stops if a link, an anchor or a page in the list is wrong.
 
+The pictures of the landing page are in `docs/media/site`. Its films are too large for Git: they come from `site-films.zip` beside release v0.0.1 and belong into `docs/media/films`. Without them the page shows the pictures.
+
 The guides, *Your first 3D game* and its neighbours, are followed to the letter by `scripts/check_guides.py`. The first line of every block of code there says into which file it belongs. If you change one, run the script.
 
 Some sentences are waiting to be replaced at the next release. `scripts/next_release.toml` lists them, and the automatic build stops if one of them has changed. Then change it there as well.
