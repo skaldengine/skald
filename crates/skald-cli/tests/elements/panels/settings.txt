@@ -55,8 +55,8 @@ panel "Settings"
   button "Usual keys of Build the game"
   row "Show the project folder"
   button "Usual keys of Show the project folder"
-  row "Next open scene" = "Ctrl+Tab"
-  button "Usual keys of Next open scene"
+  row "Next open scene" = "Ctrl+Tab" hidden
+  button "Usual keys of Next open scene" hidden
   row "Close this scene" = "Ctrl+W" hidden
   button "Usual keys of Close this scene" hidden
   row "Quit" = "Ctrl+Q" hidden
