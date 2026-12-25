@@ -64,10 +64,11 @@ impl TryFrom<toml::Value> for Asked {
         let t: Table = value.try_into().map_err(|e: toml::de::Error| e.message().to_string())?;
         match (t.version, t.from, t.git, t.tag, t.rev, t.path) {
             (Some(version), from, None, None, None, None) => {
+                let from = from.filter(|n| n != "skald");
                 if let Some(name) = from.as_ref().filter(|n| !valid_registry(n)) {
                     return Err(format!("from = '{name}' cannot be the name of a list, it has only a-z, 0-9 and _"));
                 }
-                Ok(Self::Listed { version, from: from.filter(|n| n != "skald") })
+                Ok(Self::Listed { version, from })
             }
             (None, None, Some(git), Some(tag), None, None) => {
                 Ok(Self::Git { address: git_address(&git)?, at: At::Tag(point(tag)?) })
