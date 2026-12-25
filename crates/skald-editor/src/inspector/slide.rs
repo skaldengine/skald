@@ -74,7 +74,7 @@ impl Slide<'_> {
         g.rect_filled(r, 4.0, theme::WELL);
         if mixed {
             for v in vals.iter().take(200) {
-                let x = place(*v).clamp(r.left() + 1.0, r.right() - 1.0);
+                let x = place(*v).min(r.right() - 1.0).max(r.left() + 1.0);
                 g.vline(x, r.shrink(4.0).y_range(), Stroke::new(1.5, theme::ACCENT.gamma_multiply(0.7)));
             }
         } else {
@@ -148,5 +148,14 @@ mod tests {
         let s = Slide { log: true, ..s };
         assert_eq!([1.0, 3.0].map(|v| s.follow(v, 1.0, 2.0)), [2.0, 6.0]);
         assert_eq!((trim(7.0), trim(0.0045), trim(-0.00001)), ("7".into(), "0.0045".into(), "0".into()));
+    }
+    #[test]
+    fn different_values_are_drawn_in_a_panel_without_room() {
+        let s = Slide { lo: 0.0, hi: 1.0, log: false, unit: "" };
+        for wide in [0.0, 1.0, 40.0] {
+            let _ = egui::Context::default().run_ui(egui::RawInput::default(), |ui| {
+                s.paint(ui, Rect::from_min_size(pos2(0.0, 0.0), vec2(wide, ROW)), &[0.2, 0.8], false);
+            });
+        }
     }
 }
