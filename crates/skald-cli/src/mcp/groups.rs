@@ -64,7 +64,7 @@ fn properties(group: &str, names: &[&str]) -> Map<String, Value> {
     out
 }
 fn schema(kinds: &[Kind]) -> Value {
-    if kinds.contains(&Kind::Addresses) {
+    if kinds.iter().any(|k| matches!(k, Kind::Addresses | Kind::Texts)) {
         return json!({"type": ["string", "array"], "items": {"type": "string"}});
     }
     let is_text = |k: &Kind| matches!(k, Kind::Address | Kind::Text);
