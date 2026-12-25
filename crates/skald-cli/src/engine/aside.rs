@@ -40,6 +40,7 @@ pub struct Aside {
     /// Davon Arbeit, ohne das Warten auf die Karte, eher zu viel als zu wenig (ms)
     work: f32,
     turn: Option<Instant>,
+    napped: [bool; 2],
     /// Wann die Eingabe dieses Bildes gelesen wurde
     pub since: Option<Instant>,
     /// Erfährt nach jedem Abschicken, wann dessen Eingabe gelesen wurde
@@ -59,6 +60,11 @@ impl Aside {
             _ => 0.0,
         };
         Duration::from_secs_f32(left.clamp(0.0, 50.0) / 1000.0)
+    }
+    pub fn began_too_late(&mut self, napped: bool) -> bool {
+        let before = self.napped[1];
+        self.napped = [napped && self.turn.is_some(), self.napped[0]];
+        before && self.turn.is_none()
     }
     fn take(&self) -> Option<Drawn> {
         self.drawn.lock().unwrap_or_else(|e| e.into_inner()).take()
@@ -197,5 +203,13 @@ mod tests {
         // Wer schon zu spät ist, wartet gar nicht
         assert!(before_card(14.0, gpu, lead, work) < 0.0);
         assert!(Aside::default().slack([5.0, 1.0], 13.0).is_zero());
+    }
+    #[test]
+    fn a_nap_is_blamed_two_pictures_later() {
+        let mut a = Aside { turn: Some(Instant::now()), ..Aside::default() };
+        assert!(!a.began_too_late(true) && !a.began_too_late(false));
+        a.turn = None;
+        assert!(a.began_too_late(true));
+        assert!((0..3).all(|_| !a.began_too_late(true)));
     }
 }

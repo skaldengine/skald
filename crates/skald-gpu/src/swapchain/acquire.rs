@@ -19,7 +19,9 @@ impl Swapchain {
     pub fn early(&self) -> Result<()> {
         // Zu zweit gezeigte Bilder holt sich das Zeichnen selbst: Ihr Takt gehört dem anderen Thread
         if self.pacer.is_none() && self.early.lock().is_none() {
+            let begin = Instant::now();
             let shot = self.next()?;
+            self.gpu.rest.fetched(begin.elapsed());
             *self.early.lock() = shot;
         }
         Ok(())
