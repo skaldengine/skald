@@ -20,6 +20,9 @@ pub struct Cart {
 impl World {
     pub fn vehicle(&mut self, desc: VehicleDesc) -> Result<u32> {
         desc.check()?;
+        if desc.wheel.iter().any(|w| !w.on.is_empty()) {
+            return self.vehicle_of_objects(desc);
+        }
         let id = self.end(&desc.body)?.id;
         let e = self.get(id).context("the entity no longer exists")?;
         let (scale, at) = (e.scale.x, e.xform());

@@ -128,9 +128,12 @@ impl World {
             let (pos, rot) = (at.extend(0.0), [0.0; 3]);
             let d = PrefabDesc { prefab: name.clone(), name: own, pos, rot, scale: 1.0, ground: false };
             s.put(&prefab, &d, None);
+            let mut ids = vec![];
             for e in &s.entity {
-                born(self.spawn(e).with_context(put)?, e);
+                let id = self.spawn(e).with_context(put)?;
+                (ids.push(Some(id)), born(id, e));
             }
+            self.hang_objects(&s.entity, &ids)?;
             for p in &s.place {
                 let first = self.entities.len();
                 self.place(p).with_context(put)?;

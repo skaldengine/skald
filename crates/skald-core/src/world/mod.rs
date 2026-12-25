@@ -24,6 +24,7 @@ mod mire;
 mod mirror;
 mod mood;
 mod mount;
+mod objects;
 mod others;
 mod outlook;
 mod pair;

@@ -2,7 +2,7 @@
 use super::{Char, tree::Bond};
 use crate::{
     phys::{BoatDesc, Flight},
-    scene::{ColliderDesc, EffectAt, FireDesc, LightDesc, Origin},
+    scene::{ColliderDesc, EffectAt, EmitterDesc, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -76,6 +76,7 @@ pub struct Entity {
     /// Darf hier geklettert werden? `None`: Kanten ja, freie Flächen nein
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
+    pub sound: Option<Box<EmitterDesc>>,
     pub rope: Option<Box<Cord>>,
     /// Nass aus dem Wasser: 0..1 und bis zu welcher Höhe über den Füßen, Meter
     pub soak: [f32; 2],

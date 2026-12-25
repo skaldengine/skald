@@ -2,6 +2,7 @@
 use super::{
     EntityDesc, Lift, Origin, PlaceDesc, Scale, SceneDesc,
     file::{Changes, File, things},
+    object::{self, Form, Known, full},
     physics::Move,
     prefab_spot::Spot,
 };
@@ -37,7 +38,8 @@ fn one() -> f32 {
 
 /// Gelesene Prefabs einer Szene
 pub(super) struct Prefabs<'a> {
-    a: &'a Folder,
+    pub a: &'a Folder,
+    pub known: Arc<Known>,
     /// Unveränderte, jedes nur einmal gelesen
     pub done: BTreeMap<String, Arc<SceneDesc>>,
     /// Was gerade gelesen wird, damit sich keins selbst enthält
@@ -45,7 +47,7 @@ pub(super) struct Prefabs<'a> {
 }
 impl<'a> Prefabs<'a> {
     pub fn new(a: &'a Folder) -> Self {
-        Self { a, done: BTreeMap::new(), open: vec![] }
+        Self { a, known: Known::of(a), done: BTreeMap::new(), open: vec![] }
     }
     /// Ein Prefab in seinen eigenen Koordinaten
     pub fn plain(&mut self, name: &str) -> Result<Arc<SceneDesc>> {
@@ -64,6 +66,15 @@ impl<'a> Prefabs<'a> {
         let mut out = SceneDesc::default();
         let f = File::new(&file, &text);
         let mut t = f.table()?;
+        if object::form(&f, &t)? == Form::New {
+            ensure!(
+                c.is_empty(),
+                "{file} is in the new form, so set and without of a [[prefab]] cannot reach into it. Run: skald upgrade"
+            );
+            let out = object::prefab(self, name)?;
+            self.open.pop();
+            return Ok(out);
+        }
         things(&f, &mut t, &mut out, c, self)?;
         self.open.pop();
         if let Some(k) = t.keys().next() {
@@ -109,7 +120,16 @@ impl<'a> Prefabs<'a> {
         Ok(())
     }
 }
+fn placed(origin: &Option<Arc<Origin>>, by: Option<&Arc<Origin>>) -> Option<Arc<Origin>> {
+    match (origin, by) {
+        (Some(o), Some(by)) => Some(Arc::new(o.inside(by))),
+        (o, _) => o.clone(),
+    }
+}
 impl SceneDesc {
+    pub(super) fn is_bare(&self) -> bool {
+        self.counts() == [0; 11] && self.scatter.is_empty() && self.vehicle.is_empty()
+    }
     /// In der Reihenfolge von `Lift::of`
     fn counts(&self) -> [usize; 11] {
         let [e, p, l] = [self.entity.len(), self.place.len(), self.light.len()];
@@ -118,23 +138,41 @@ impl SceneDesc {
     }
     /// Alles aus `p` verschoben, gedreht und vergrößert anhängen. `by` hat es hingestellt.
     pub fn put(&mut self, p: &SceneDesc, d: &PrefabDesc, by: Option<&Arc<Origin>>) {
-        let s = Spot::new(d);
-        let full = |n: &str| if d.name.is_empty() || n.is_empty() { n.into() } else { format!("{}/{n}", d.name) };
-        let of = |e: &EntityDesc| match (&e.origin, by) {
-            (Some(o), Some(by)) => Some(Arc::new(o.inside(by))),
-            (o, _) => o.clone(),
-        };
-        let start = self.counts();
+        self.put_at(p, d, by, d.ground.then(|| d.pos.xz()));
+    }
+    pub(super) fn put_at(&mut self, p: &SceneDesc, d: &PrefabDesc, by: Option<&Arc<Origin>>, soil: Option<Vec2>) {
+        let (s, start) = (Spot::new(d), self.entity.len());
+        let drives = p.vehicle.iter().any(|v| v.body.is_empty());
+        let root = if d.name.is_empty() && drives { format!("{}#{}", d.prefab, start + 1) } else { d.name.clone() };
         for e in &p.entity {
-            let (origin, name) = (of(e), full(&e.name));
+            let is_root = e.hang.as_ref().is_some_and(|h| h.is_root);
+            let name = if is_root { root.clone() } else { full(&d.name, &e.name) };
             let (pos, rot, scale) = (s.point(e.pos), s.turn(e.rot), s.size(e.scale));
-            let mut e = EntityDesc { name, origin, pos, rot, scale, ..e.clone() };
+            let mut e = EntityDesc { name, origin: placed(&e.origin, by), pos, rot, scale, ..e.clone() };
             e.aims().for_each(|p| *p = s.point(*p));
+            if let Some(h) = &mut e.hang {
+                (h.parent, h.is_root) = (h.parent.map(|p| p + start), false);
+            }
             self.entity.push(e);
         }
+        let inside = |n: &str| p.entity.iter().any(|e| !e.name.is_empty() && e.name == n);
+        self.put_rest(p, &PrefabDesc { name: root, ..d.clone() }, by, &inside, soil);
+    }
+    pub(super) fn put_rest(
+        &mut self,
+        p: &SceneDesc,
+        d: &PrefabDesc,
+        by: Option<&Arc<Origin>>,
+        inside: &dyn Fn(&str) -> bool,
+        soil: Option<Vec2>,
+    ) {
+        let (s, count) = (Spot::new(d), p.counts());
+        let mut start = self.counts();
+        start[0] -= count[0];
+        let full = |n: &str| full(&d.name, n);
         for q in &p.place {
             let mut q = q.clone();
-            q.base.origin = of(&q.base);
+            q.base.origin = placed(&q.base.origin, by);
             q.base.aims().for_each(|p| *p = s.point(*p));
             for r in &mut q.rows {
                 (r.pos, r.rot, r.scale) = (s.point(r.pos), s.turn(r.rot), r.scale * s.scale);
@@ -161,10 +199,9 @@ impl SceneDesc {
             ..*r
         }));
         self.water.extend(p.water.iter().map(|w| WaterDesc { name: full(&w.name), ..s.water(w) }));
-        let inner = |n: &String| p.entity.iter().any(|e| !n.is_empty() && e.name == *n);
         for c in &p.scatter {
             let mut c = c.clone();
-            c.on.iter_mut().filter(|n| inner(n)).for_each(|n| *n = full(n));
+            c.on.iter_mut().filter(|n| inside(n)).for_each(|n| *n = full(n));
             // Auf Dingen heißt eine Mitte bei 0: überall
             if c.on.is_empty() || c.center != Vec2::ZERO {
                 c.center = s.flat(c.center);
@@ -184,17 +221,17 @@ impl SceneDesc {
             self.scatter.push(c);
         }
         let (point, turn) = (|p| s.point(p), |r| s.turn(r));
-        self.put_yard(p, &Move { point: &point, turn: &turn, name: &full, by, scale: s.scale });
+        let (name, scale, root) = (&full, s.scale, &d.name);
+        self.put_yard(p, &Move { point: &point, turn: &turn, name, by, inside, root, scale });
         self.lift.extend(p.lift.iter().map(|l| Lift {
             at: s.flat(l.at),
             of: std::array::from_fn(|k| l.of[k].iter().map(|i| i + start[k]).collect()),
         }));
-        if d.ground {
+        if let Some(at) = soil {
             // Wer darin schon an seinem eigenen Fleck Boden hängt, wird nicht noch einmal gehoben
-            let count = p.counts();
             let own = |k: usize, i: usize| p.lift.iter().any(|l| l.of[k].contains(&i));
             let of = |k: usize| (0..count[k]).filter(|i| !own(k, *i)).map(|i| i + start[k]).collect();
-            self.lift.push(Lift { at: d.pos.xz(), of: std::array::from_fn(of) });
+            self.lift.push(Lift { at, of: std::array::from_fn(of) });
         }
     }
     /// Was auf dem Boden steht, auf ihn heben. Einmal, bevor die Dinge entstehen. `true`: auch Wasser wurde bewegt.

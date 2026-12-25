@@ -6,10 +6,14 @@ mod things;
 
 use help::{ENGINE, after, root};
 use skald_files::Workspace;
-use skald_scene::SceneDesc;
+use skald_scene::{EntityDesc, SceneDesc, object::Place};
 use skald_ui::Folder;
-use skald_upgrade::{Files, OBJECTS, files, plan};
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+use skald_upgrade::{Files, files, plan};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::PathBuf,
+    sync::Arc,
+};
 
 fn games() -> Vec<PathBuf> {
     let kinds = std::fs::read_dir(root().join("crates/skald-start/games")).unwrap().map(|d| d.unwrap().path());
@@ -90,20 +94,17 @@ fn every_scene_is_the_same_world_after_the_upgrade() {
 
 #[test]
 fn the_engine_reads_every_upgraded_scene_as_the_same_world() {
-    if !OBJECTS {
-        let folder = folder(&root().join("tests/lab"));
-        let hall = "[[object]]\nname = \"a\"\n";
-        folder.unsaved.replace(BTreeMap::from([("scenes/hall.toml".to_string(), Arc::from(hall))]));
-        let reads = SceneDesc::load(&folder, "hall").is_ok();
-        assert!(!reads, "The engine reads objects now: set OBJECTS to true in crates/skald-upgrade/src/lib.rs");
-        return;
-    }
     every_scene(|folder, files, scene| {
         let load = |form: &str| SceneDesc::load(folder, scene).map_err(|e| format!("the {form} form: {e:#}"));
         overlay(folder, &Files::new());
         let old = things::old(&mut load("old")?);
         overlay(folder, files);
-        let new = things::old(&mut load("new")?);
+        let mut scene = load("new")?;
+        let wheels = scene.vehicle.iter().flat_map(|v| v.wheel.iter().map(|w| w.on.clone()));
+        let wheels: BTreeSet<String> = wheels.filter(|on| !on.is_empty()).collect();
+        let empty = things::thing(EntityDesc::default(), String::new(), Place::default()).value;
+        let mut new = things::old(&mut scene);
+        new.iter_mut().for_each(|t| t.more = t.value == empty || wheels.contains(&t.name));
         things::compare(&old, &new).map(|()| old.len())
     });
 }

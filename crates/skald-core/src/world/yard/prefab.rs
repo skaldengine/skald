@@ -39,6 +39,7 @@ impl World {
             if !v.body.is_empty() {
                 v.body = of(&v.body);
             }
+            v.wheel.iter_mut().filter(|w| !w.on.is_empty()).for_each(|w| w.on = of(&w.on));
             self.vehicle(v.clone()).with_context(|| format!("vehicle '{}'", v.name))?;
         }
         for v in &s.volume {

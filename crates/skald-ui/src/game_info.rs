@@ -14,6 +14,8 @@ pub struct GameInfo {
     pub version: String,
     #[serde(default)]
     pub engine: String,
+    #[serde(default = "first")]
+    pub format: u32,
     /// Szene beim Start
     pub start: String,
     #[serde(default = "sixty")]
@@ -47,6 +49,8 @@ pub struct GameInfo {
     pub build: BuildInfo,
 }
 impl GameInfo {
+    pub const FORMAT: u32 = 2;
+
     pub fn newer(&self) -> Option<String> {
         let own = env!("CARGO_PKG_VERSION");
         (Version::of(&self.engine) > Version::of(own)).then(|| {
@@ -73,6 +77,9 @@ fn terrain() -> String {
 fn sixty() -> u32 {
     60
 }
+fn first() -> u32 {
+    1
+}
 
 #[cfg(test)]
 mod tests {
@@ -84,7 +91,7 @@ mod tests {
             let text = format!("{engine}title = 'T'\nstart = 'a'\n");
             toml::from_str::<GameInfo>(&text).unwrap().newer().is_some()
         };
-        assert!(told("engine = '999.0.0'\n"));
+        assert!(told("engine = '999.0.0'\nformat = 2\n"));
         let own = format!("engine = '{}'\n", env!("CARGO_PKG_VERSION"));
         assert!(!told("") && !told("engine = '0.1.0'\n") && !told("engine = 'nightly'\n") && !told(&own));
     }

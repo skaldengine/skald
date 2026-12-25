@@ -1,5 +1,5 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
-use super::{EffectRef, FireDesc, LightDesc, Origin};
+use super::{EffectRef, EmitterDesc, FireDesc, Hang, LightDesc, Origin};
 use crate::{BoatDesc, LadderDesc, PlaneDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -136,6 +136,10 @@ pub struct EntityDesc {
     /// Zeile im Text, `None` für Dinge aus Skripten
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
+    #[serde(skip)]
+    pub hang: Option<Box<Hang>>,
+    #[serde(skip)]
+    pub sound: Option<Box<EmitterDesc>>,
     /// true: Figuren klettern frei daran. false: sie halten sich nirgends daran fest
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
@@ -147,6 +151,8 @@ pub struct EntityDesc {
     pub body: Option<BodyDesc>,
     /// Bauteile mit ihren Angaben, siehe lua/parts.luau: `parts.door = { move = [0, 3, 0] }`
     pub parts: serde_json::Map<String, serde_json::Value>,
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    pub components: serde_json::Map<String, serde_json::Value>,
     /// Für `world:spawn`: gehört zum Spielstand. Was in der Szene steht, merkt sich die Engine ohnehin
     pub save: bool,
 }
@@ -186,12 +192,15 @@ impl Default for EntityDesc {
             fire: None,
             effect: None,
             origin: None,
+            hang: None,
+            sound: None,
             climb: None,
             ladder: None,
             rope: None,
             sprite: None,
             body: None,
             parts: Default::default(),
+            components: Default::default(),
             save: false,
         }
     }

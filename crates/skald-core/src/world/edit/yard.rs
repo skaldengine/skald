@@ -2,7 +2,10 @@
 use super::plan::{Own, Was, pair};
 use crate::{
     scene::{ChainDesc, ClothDesc, Origin, SceneDesc, VehicleDesc, VolumeDesc},
-    world::{World, yard::Volume},
+    world::{
+        World,
+        yard::{Cart, Volume},
+    },
 };
 use anyhow::{Context, Result};
 use std::{
@@ -34,7 +37,7 @@ impl Yarn {
         Self {
             rope: s.rope.iter().map(|d| own(&d.origin, w.tied(&bare(d), &[&d.a, &d.b]))).collect(),
             cloth: s.cloth.iter().map(|d| own(&d.origin, w.tied(&bare(d), &ends(d)))).collect(),
-            vehicle: s.vehicle.iter().map(|d| own(&d.origin, w.tied(&bare(d), &[&d.body]))).collect(),
+            vehicle: s.vehicle.iter().map(|d| own(&d.origin, w.tied(&bare(d), &parts(d)))).collect(),
             volume: Own {
                 key: print(&s.volume),
                 ids: w.yard.volumes.iter().take(s.volume.len()).map(|v| v.id).collect(),
@@ -44,6 +47,10 @@ impl Yarn {
 }
 fn ends(d: &ClothDesc) -> Vec<&String> {
     d.pin.iter().map(|p| &p.to).collect()
+}
+fn parts(d: &VehicleDesc) -> Vec<&String> {
+    let wheels = d.wheel.iter().map(|w| &w.on).filter(|on| !on.is_empty());
+    std::iter::once(&d.body).chain(wheels).collect()
 }
 /// Ohne Herkunft: Zeilennummern verschieben sich, ohne dass sich etwas ändert
 trait Bare: Clone {
@@ -93,14 +100,15 @@ impl World {
             d.settle = d.settle.min(SETTLE);
             Ok(vec![w.hang(&d).with_context(|| format!("[[cloth]] '{}'", d.name))?])
         });
-        let keys: Vec<_> = s.vehicle.iter().map(|d| (self.tied(&bare(d), &[&d.body]), &d.origin)).collect();
+        let keys: Vec<_> = s.vehicle.iter().map(|d| (self.tied(&bare(d), &parts(d)), &d.origin)).collect();
         n += self.redo_some(&mut y.vehicle, &keys, bad, |w, i| {
             let d = s.vehicle[i].clone();
             let body = w.end(&d.body)?.id;
             w.yard.carts.retain(|v| v.id != body);
             w.vehicle(d).with_context(|| format!("[[vehicle]] '{}'", s.vehicle[i].name))?;
-            Ok(w.yard.carts.last().map(|v| v.wheels.clone()).unwrap_or_default())
+            Ok(w.yard.carts.last().map(Cart::made).unwrap_or_default())
         });
+        self.drop_vehicles(s);
         let key = print(&s.volume);
         if key != y.volume.key {
             self.yard.volumes.retain(|v| !y.volume.ids.contains(&v.id));

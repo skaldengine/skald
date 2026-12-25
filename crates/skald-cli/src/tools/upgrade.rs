@@ -61,10 +61,13 @@ mod tests {
         std::fs::write(dir.join("scenes/start.toml"), "[[entity]]\nname = \"a\"\nmodel = \"a\"\n").unwrap();
         let (root, game) = Workspace::of(&dir, &dir);
         let text = || std::fs::read_to_string(dir.join("game.toml")).unwrap();
-        assert_eq!(run(&root, &game, &Opts { dry: true }).unwrap()["changed"][0], "game.toml");
+        let dry = run(&root, &game, &Opts { dry: true }).unwrap();
+        assert_eq!(dry["changed"], json!(["scenes/start.toml", "game.toml"]));
         assert_eq!(text(), head);
         let told = run(&root, &game, &Opts { dry: false }).unwrap();
-        assert!(text().starts_with(&format!("engine = \"{ENGINE}\"\n")) && text().ends_with(head));
+        assert_eq!(text(), format!("engine = \"{ENGINE}\"\nformat = 2\n{head}"));
+        let scene = std::fs::read_to_string(dir.join("scenes/start.toml")).unwrap();
+        assert_eq!(scene, "[[object]]\nname = \"a\"\nmodel = \"a\"\n");
         let kept = std::path::PathBuf::from(told["old_files"].as_str().unwrap());
         assert_eq!(std::fs::read_to_string(kept.join("game.toml")).unwrap(), head);
         assert_eq!(run(&root, &game, &Opts { dry: false }).unwrap(), json!({ "changed": [], "look_at": [] }));

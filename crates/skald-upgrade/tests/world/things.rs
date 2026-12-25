@@ -24,6 +24,11 @@ pub fn thing(mut e: EntityDesc, name: String, at: Place) -> Thing {
     for key in ["name", "pos", "rot", "scale", "ground"] {
         all.remove(key);
     }
+    let new = all.remove("components");
+    let new =
+        new.iter().filter_map(Value::as_object).flatten().filter(|c| !["camera", "wheel"].contains(&c.0.as_str()));
+    let new = new.map(|(name, v)| (name.strip_prefix("part_").unwrap_or(name).to_string(), v.clone()));
+    all["parts"].as_object_mut().unwrap().extend(new);
     let plain = serde_json::to_value(EntityDesc::default()).unwrap();
     let shines = e.light.is_some() && all.iter().all(|(k, v)| k == "light" || *v == plain[k]);
     Thing { name, at, value, shines, more: false }
