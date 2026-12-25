@@ -166,12 +166,13 @@ fn a_script_places_a_prefab_of_objects() {
     let d: PrefabDesc = toml::from_str("prefab = \"post\"\nname = \"p\"\npos = [4, 0, 0]").unwrap();
     let root = w.spawn_prefab(&d).unwrap();
     let lamp = id(&w, "p/lamp");
-    let body = w.tree.parent(lamp).unwrap();
-    assert_eq!((&*w.get(body).unwrap().model, w.get(lamp).unwrap().pos.x), ("wurm", 4.0));
+    assert_eq!((w.tree.parent(lamp), w.tree.parent(root), w.find("p")), (Some(root), None, Some(root)));
+    assert_eq!((&*w.get(root).unwrap().model, w.get(lamp).unwrap().pos.x), ("wurm", 4.0));
     w.get_mut(root).unwrap().pos.x = 9.0;
-    w.follow();
     w.settle();
-    assert_eq!((w.get(body).unwrap().pos.x, w.get(lamp).unwrap().pos.x), (9.0, 9.0));
+    assert_eq!(w.get(lamp).unwrap().pos.x, 9.0);
+    w.remove(root);
+    assert!(w.get(lamp).is_none());
 }
 
 #[test]
@@ -187,7 +188,7 @@ fn a_component_of_the_game_is_known_to_its_scenes() {
     };
     let a = game("objects_known", &files("[[object]]\nname = \"gate\"\ndoor.speed = 3\n"));
     let s = SceneDesc::load(&a, "s").unwrap();
-    assert_eq!(s.entity[0].parts["door"]["speed"], 3);
+    assert_eq!(s.entity[0].components["door"]["speed"], 3);
     assert!(s.warnings.len() == 1 && s.warnings[0].contains("broken.luau"), "{:?}", s.warnings);
     let a = game("objects_unknown", &files("[[object]]\nname = \"gate\"\ndoor.sped = 3\n"));
     let e = format!("{:#}", SceneDesc::load(&a, "s").unwrap_err());

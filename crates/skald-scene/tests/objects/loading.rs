@@ -1,5 +1,6 @@
 use crate::{folder, known};
 use glam::Vec3;
+use serde_json::{Value, json};
 use skald_scene::{
     SceneDesc, ThingKind,
     object::{Components, Known},
@@ -92,6 +93,21 @@ fn a_sound_sits_on_its_object() {
 fn a_component_that_is_switched_off_is_not_there() {
     let s = x("[[object]]\nmodel = \"lamp\"\nlight = { power = 3, active = false }\n");
     assert!(s.entity[0].light.is_none() && s.entity[0].model == "lamp");
+    assert_eq!(Value::Object(s.entity[0].components.clone()), json!({ "light": { "power": 3, "active": false } }));
+}
+
+#[test]
+fn what_scripts_need_of_an_object_arrives_as_it_was_written() {
+    let s = x("[[object]]\nname = \"car\"\nbody = 9\ncollider.shape = \"box\"\nvehicle = true\n\
+               door = { near = 2, active = false }\npart_light.on = true\nspin = 3\n\
+               [[object]]\nname = \"car/wheel\"\nwheel.radius = 0.5\n\
+               [[object]]\nname = \"car/view\"\ncamera.fov = 58\n");
+    let told = |i: usize| Value::Object(s.entity[i].components.clone());
+    let own = json!({ "door": { "near": 2, "active": false }, "part_light": { "on": true }, "spin": 3 });
+    assert_eq!(told(0), own);
+    assert_eq!(told(1), json!({ "wheel": { "radius": 0.5 } }));
+    assert_eq!(told(2), json!({ "camera": { "fov": 58 } }));
+    assert!(s.entity.iter().all(|e| e.parts.is_empty()) && s.vehicle[0].wheel[0].on == "car/wheel");
 }
 
 #[test]
@@ -118,7 +134,7 @@ fn a_component_that_does_not_load_is_a_warning_of_the_scene() {
     Known { all: known(), failed: failed.clone() }.tell(&mut a);
     let s = SceneDesc::load(&a, "x").unwrap();
     assert_eq!(s.warnings, failed);
-    assert!(s.entity[0].parts.contains_key("driver"));
+    assert!(s.entity[0].components.contains_key("driver"));
     Known { all: Components::engine(), failed }.tell(&mut a);
     let e = format!("{:#}", SceneDesc::load(&a, "x").unwrap_err());
     assert!(e.contains("an object has no key 'driver'") && e.contains("do not load: scripts/components/door"), "{e}");

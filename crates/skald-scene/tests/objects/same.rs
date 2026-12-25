@@ -17,6 +17,11 @@ fn bare(e: &EntityDesc) -> Value {
     let mut value = serde_json::to_value(e).unwrap();
     let all = value.as_object_mut().unwrap();
     ["name", "pos", "rot", "scale", "ground"].iter().for_each(|key| drop(all.remove(*key)));
+    let new = all.remove("components");
+    let new =
+        new.iter().filter_map(Value::as_object).flatten().filter(|c| !["camera", "wheel"].contains(&c.0.as_str()));
+    let new = new.map(|(name, v)| (name.strip_prefix("part_").unwrap_or(name).to_string(), v.clone()));
+    all["parts"].as_object_mut().unwrap().extend(new);
     value
 }
 fn thing(mut e: EntityDesc) -> Option<Thing> {

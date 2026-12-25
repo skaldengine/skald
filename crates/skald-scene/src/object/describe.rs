@@ -5,11 +5,15 @@ use serde_json::{Map, Value, json};
 
 const MOVES: [&str; 6] = ["fast", "gravity", "drag", "spin_drag", "lock", "center"];
 const SAME: [&str; 7] = ["sprite", "fire", "ladder", "rope", "boat", "plane", "collider"];
-const ELSEWHERE: [&str; 4] = ["vehicle", "wheel", "camera", "sound"];
+const KEPT: [&str; 2] = ["wheel", "camera"];
+const ELSEWHERE: [&str; 2] = ["vehicle", "sound"];
 
 pub(super) fn stated<'a>(o: &'a Object, name: &str) -> Option<&'a Values> {
     let is_on = |all: &&Values| all.get("active").is_none_or(|s| s.value != json!(false));
     o.components.get(name).filter(is_on)
+}
+fn whole(all: &Values) -> Map<String, Value> {
+    all.iter().map(|(k, s)| (k.clone(), s.value.clone())).collect()
 }
 fn plain(all: &Values) -> Map<String, Value> {
     all.iter().filter(|(k, _)| *k != "active").map(|(k, s)| (k.clone(), s.value.clone())).collect()
@@ -25,9 +29,15 @@ pub(super) fn describe(o: &Object) -> Result<EntityDesc, Fault> {
     all.insert("tags".into(), json!(o.tags));
     all.insert("visible".into(), json!(o.visible));
     all.insert("save".into(), json!(o.save));
-    let (mut parts, mut moves) = (Map::new(), Map::new());
-    for name in o.components.keys().filter(|n| !ELSEWHERE.contains(&n.as_str())) {
-        let Some(values) = stated(o, name) else { continue };
+    let (mut components, mut moves) = (Map::new(), Map::new());
+    for (name, values) in &o.components {
+        if stated(o, name).is_none() || KEPT.contains(&name.as_str()) {
+            components.insert(name.clone(), Value::Object(whole(values)));
+            continue;
+        }
+        if ELSEWHERE.contains(&name.as_str()) {
+            continue;
+        }
         let mut own = plain(values);
         let mut take = |key: &str| own.remove(key);
         match name.as_str() {
@@ -51,15 +61,14 @@ pub(super) fn describe(o: &Object) -> Result<EntityDesc, Fault> {
             same if SAME.contains(&same) => drop(all.insert(name.clone(), Value::Object(own))),
             _ => {
                 let bare = if own.len() == 1 { own.remove(BARE) } else { None };
-                let part = name.strip_prefix("part_").unwrap_or(name).to_string();
-                parts.insert(part, bare.unwrap_or(Value::Object(own)));
+                components.insert(name.clone(), bare.unwrap_or_else(|| Value::Object(whole(values))));
             }
         }
     }
     if let Some(collider) = all.get_mut("collider").and_then(Value::as_object_mut) {
         collider.extend(moves);
     }
-    all.insert("parts".into(), Value::Object(parts));
+    all.insert("components".into(), Value::Object(components));
     let read = serde_json::from_value::<EntityDesc>(Value::Object(all));
     let mut e = read.map_err(|e| o.at.fault(format!("'{}': {e}", o.path)))?;
     e.sound = stated(o, "sound").map(|s| typed::<EmitterDesc>(o, "sound", s).map(Box::new)).transpose()?;
