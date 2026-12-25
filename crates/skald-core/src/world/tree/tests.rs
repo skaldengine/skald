@@ -107,9 +107,9 @@ fn a_new_parent_leaves_the_child_where_it_is() {
     w.hang_below(lamp, Some(car), at(0.0, 1.0, 0.0), AttachTo::Root).unwrap();
     assert_eq!(pos(&w, lamp), Vec3::new(10.0, 2.0, 0.0));
     w.hang_in_place(lamp, Some(house)).unwrap();
-    assert_eq!((pos(&w, lamp), w.link(lamp).local.pos), (Vec3::new(10.0, 2.0, 0.0), Vec3::new(10.0, 2.0, 0.0)));
+    assert_eq!((pos(&w, lamp), w.tree.link(lamp).local.pos), (Vec3::new(10.0, 2.0, 0.0), Vec3::new(10.0, 2.0, 0.0)));
     w.hang_in_place(lamp, None).unwrap();
-    assert_eq!((pos(&w, lamp), w.link(lamp).parent), (Vec3::new(10.0, 2.0, 0.0), None));
+    assert_eq!((pos(&w, lamp), w.tree.link(lamp).parent), (Vec3::new(10.0, 2.0, 0.0), None));
     assert!(w.hang_in_place(lamp, Some(9999)).is_err());
 }
 
@@ -123,7 +123,7 @@ fn a_step_of_the_world_takes_the_children_along() {
     assert_eq!(pos(&w, lamp), Vec3::new(5.0, 1.0, 0.0));
     w.place_object(lamp, at(5.0, 4.0, 0.0));
     step(&mut w);
-    assert_eq!((pos(&w, lamp).y, w.link(lamp).local.pos.y), (4.0, 4.0));
+    assert_eq!((pos(&w, lamp).y, w.tree.link(lamp).local.pos.y), (4.0, 4.0));
     w.place_locally(lamp, at(0.0, 2.0, 0.0));
     assert_eq!(pos(&w, lamp), Vec3::new(5.0, 2.0, 0.0));
 }

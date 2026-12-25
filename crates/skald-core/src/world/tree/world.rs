@@ -1,4 +1,4 @@
-use super::{Link, Stage, Tree};
+use super::{Stage, Tree};
 use crate::{
     scene::object::Place,
     world::{AttachTo, Entity, Things, World},
@@ -12,16 +12,16 @@ impl AttachTo {
     }
 }
 impl Entity {
-    pub fn place(&self) -> Place {
+    pub fn world_place(&self) -> Place {
         Place { pos: self.pos, rot: self.rot, scale: self.scale }
     }
 }
 impl Stage for Things {
     fn place(&self, id: u32) -> Place {
-        self.at(id).map_or_else(Place::default, |i| self[i].place())
+        self.at(id).map_or_else(Place::default, |i| self[i].world_place())
     }
     fn put(&mut self, id: u32, place: Place) {
-        let Some(i) = self.at(id).filter(|i| self[*i].place() != place) else { return };
+        let Some(i) = self.at(id).filter(|i| self[*i].world_place() != place) else { return };
         let e = &mut self[i];
         (e.pos, e.rot, e.scale) = (place.pos, place.rot, place.scale);
     }
@@ -38,13 +38,10 @@ impl Stage for Things {
             AttachTo::Hand(k) => c.anim.weapon.get(k).map(|m| m.to_scale_rotation_translation()),
             AttachTo::Bone(b) => c.anim.global.get(b).map(|(rot, pos)| (Vec3::ONE, *rot, *pos)),
         });
-        held.map_or(e.place(), |(size, rot, pos)| Place { pos, rot, scale: size * e.scale })
+        held.map_or(e.world_place(), |(size, rot, pos)| Place { pos, rot, scale: size * e.scale })
     }
 }
 impl World {
-    pub fn link(&self, id: u32) -> Link {
-        self.tree.link(id)
-    }
     pub fn hang_below(&mut self, id: u32, parent: Option<u32>, local: Place, socket: AttachTo) -> Result<()> {
         let known = self.get(id).is_some() && parent.is_none_or(|p| self.get(p).is_some());
         ensure!(known, "this object no longer exists");
@@ -60,13 +57,13 @@ impl World {
         self.hang_below(id, parent, local, AttachTo::Root)
     }
     pub fn place_object(&mut self, id: u32, place: Place) {
-        let link = self.link(id);
+        let link = self.tree.link(id);
         let local = link.parent.map_or(place, |p| place.seen_from(self.entities.socket(p, link.socket)));
         self.tree.set_local(id, local);
         self.entities.put(id, place);
     }
     pub fn place_locally(&mut self, id: u32, local: Place) {
-        let link = self.link(id);
+        let link = self.tree.link(id);
         let place = link.parent.map_or(local, |p| self.entities.socket(p, link.socket).below(local));
         self.tree.set_local(id, local);
         self.entities.put(id, place);
