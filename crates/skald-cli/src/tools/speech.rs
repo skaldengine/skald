@@ -1,19 +1,20 @@
 //! Sprache auf der Kommandozeile: eine Platzhalterstimme erzeugen und nachsehen, welche Laute erkannt wurden.
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use skald_asset::speech::{Lang, Voice, guess, speak};
 use skald_core::assets::Assets;
 use skald_core::files::Workspace;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Hz der Aufnahmen, siehe `voice.rs`
 const RATE: u32 = 32_000;
+const DEFAULT: &str = "placeholder";
 
 #[derive(clap::Args)]
 pub struct VoiceOpts {
     /// What to say. German or English
     text: String,
     /// Name of the recording: writes speech/<name>.wav and speech/<name>.txt into the game
-    #[arg(long, default_value = "placeholder")]
+    #[arg(long, default_value = DEFAULT)]
     name: String,
     /// de or en, recognised from the text if left out
     #[arg(long, value_parser = ["de", "en"])]
@@ -39,6 +40,9 @@ pub struct VoiceOpts {
     /// Write to this file instead
     #[arg(short, long)]
     out: Option<PathBuf>,
+    /// Write over a recording of this name
+    #[arg(long)]
+    replace: bool,
 }
 
 pub fn voice(root: &Workspace, game: &str, o: &VoiceOpts) -> Result<()> {
@@ -53,12 +57,23 @@ pub fn voice(root: &Workspace, game: &str, o: &VoiceOpts) -> Result<()> {
     ensure!(!x.is_empty(), "there is nothing to say in '{}'", o.text);
     let out = o.out.clone().unwrap_or_else(|| root.game(game).join("speech").join(&o.name));
     let out = out.with_extension("wav");
+    if !o.replace && (o.out.is_some() || o.name != DEFAULT) {
+        free(&out)?;
+    }
     std::fs::create_dir_all(out.parent().context("the file needs a folder")?)?;
     std::fs::write(&out, wav(&x, RATE))?;
     let tag = if matches!(lang, Lang::De) { "de" } else { "en" };
     std::fs::write(out.with_extension("txt"), format!("[{tag}] {}\n", o.text))?;
     println!("{} ({:.1} s)", out.display(), x.len() as f32 / RATE as f32);
     Ok(())
+}
+
+fn free(out: &Path) -> Result<()> {
+    let there = ["wav", "ogg", "txt"].map(|e| out.with_extension(e)).into_iter().find(|p| p.exists());
+    match there {
+        Some(p) => bail!("{} already exists, --replace writes over it. Or take another --name", p.display()),
+        None => Ok(()),
+    }
 }
 
 /// Laute einer Aufnahme mit ihren Zeiten ausgeben
@@ -90,4 +105,24 @@ fn wav(x: &[f32], rate: u32) -> Vec<u8> {
     b.extend(n.to_le_bytes());
     b.extend(x.iter().flat_map(|v| ((v.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()));
     b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recording_is_not_written_over() {
+        let d = std::env::temp_dir().join(format!("skald_voice_{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let out = d.join("guard.wav");
+        assert!(free(&out).is_ok());
+        for e in ["wav", "ogg", "txt"] {
+            let p = out.with_extension(e);
+            std::fs::write(&p, "own").unwrap();
+            assert!(free(&out).unwrap_err().to_string().contains("--replace"), "{e}");
+            std::fs::remove_file(p).unwrap();
+        }
+        std::fs::remove_dir_all(d).unwrap();
+    }
 }

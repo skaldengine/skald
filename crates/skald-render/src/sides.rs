@@ -54,7 +54,7 @@ impl DerefMut for Solid {
 
 fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
     gpu.draws_3d()?;
-    Passes::new(gpu, pl)
+    Passes::new(gpu, pl, true)
 }
 
 impl Renderer {
@@ -92,7 +92,7 @@ impl Renderer {
         if !side.flat || side.both && self.gpu.draws_3d().is_ok() {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(Effects::new(&self.gpu, pl)?);
-            pl.soon(p.rare(side.rare).chain(p.lighting.wanted(&side.quality, side.rare.decals || side.rare.clear)));
+            pl.soon(p.rare(side.rare).chain(p.light(&side.quality, side.rare.decals || side.rare.clear)));
             if skald_files::finished() {
                 pl.soon(p.geometry.sleepers(side.land, side.rare));
             }
@@ -216,7 +216,7 @@ impl Renderer {
     }
     /// Brennende Lampen und davon die mit gezeichneter Fläche
     pub fn lamp_counts(&self) -> [u32; 2] {
-        let l = self.passes.0.as_ref().map(|p| &p.lighting.lamps.now);
+        let l = self.passes.0.as_ref().map(|p| &p.lamps.now);
         l.map_or([0; 2], |l| [l.count, l.shown])
     }
     /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus

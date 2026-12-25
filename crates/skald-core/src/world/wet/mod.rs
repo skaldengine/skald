@@ -93,12 +93,15 @@ impl World {
         self.pools.step(&self.water, &mut self.phys, self.height.as_deref(), self.dt, time, eye);
         self.weigh_down();
         let mut out = Wake::default();
+        let eyes = self.scape.as_ref().map_or(&[][..], |s| s.eyes());
+        let mut reach = self.pools.take_reach(self.height.as_ref(), eyes, self.base.is_some());
         {
             let Self { phys, pools, water, height, scape, base, .. } = self;
             let moving = pools.moving();
             let level = Level { pools, set: water, scape: scape.as_deref(), common: base.is_some() };
             phys.float(
                 self.dt,
+                &mut reach,
                 &|p| {
                     let mut s = level.at(p)?.0;
                     if s.depth == f32::MAX {
@@ -113,6 +116,7 @@ impl World {
                 &mut out,
             );
         }
+        self.pools.give_reach(reach);
         let (wind, dt) = (self.wind(), self.dt);
         let Self { phys, yard, .. } = self;
         phys.blow_boats(dt, &|p| yard.air(wind, p));
@@ -174,5 +178,52 @@ fn spout(pos: Vec3, speed: f32, size: f32) -> FxDesc {
         gravity: 9.0,
         color: [1.0, 1.0, 1.0, 0.6],
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        assets::Assets,
+        input::Input,
+        scene::{ColliderDesc, EntityDesc, SceneDesc},
+    };
+    use std::sync::Arc;
+
+    fn run(w: &mut World, seconds: usize) {
+        for _ in 0..seconds * 60 {
+            w.begin(Input { dt: 1.0 / 60.0, ..Default::default() });
+            w.step();
+        }
+    }
+    #[test]
+    fn what_sleeps_in_a_folder_beside_a_lake_floats_once_the_folder_is_taken_into_it() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+        let lake = WaterDesc { name: "lake".into(), pos: Vec3::Y, size: [20.0, 20.0], ..Default::default() };
+        w.water = Arc::new(WaterSet::new(&[lake]));
+        let mut spawn = |name: &str, z: f32| {
+            let collider = Some(ColliderDesc { shape: "box".into(), size: vec![0.25; 3], ..Default::default() });
+            let pos = Vec3::new(12.0, 0.3, z);
+            w.spawn(&EntityDesc { name: name.into(), pos, mass: 40.0, collider, ..Default::default() }).unwrap()
+        };
+        let (free, inside) = (spawn("free", -3.0), spawn("inside", 3.0));
+        let folder = w.add("folder", "");
+        w.hang_in_place(inside, Some(folder)).unwrap();
+        run(&mut w, 5);
+        let high = |w: &World| [free, inside].map(|id| w.get(id).unwrap().pos.y);
+        assert!(high(&w).iter().all(|y| (y - 0.25).abs() < 0.03), "{:?}", high(&w));
+        for id in [free, folder] {
+            w.teleport(id, |e, below| {
+                e.pos = below.unwrap_or(e.pos - Vec3::X * 8.0);
+                e.prev = e.xform();
+            });
+        }
+        run(&mut w, 8);
+        let y = high(&w);
+        assert!((y[0] - y[1]).abs() < 0.05 && y.iter().all(|y| (0.95..1.25).contains(y)), "{y:?}");
+        w.pools.find("lake").unwrap().tide(2.0, 1.0);
+        run(&mut w, 8);
+        assert!(high(&w).iter().all(|y| (1.95..2.25).contains(y)), "{:?}", high(&w));
     }
 }

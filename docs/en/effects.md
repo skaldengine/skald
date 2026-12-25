@@ -285,7 +285,7 @@ For a color that changes while playing, `color` of `fx:play` is enough: it multi
 
 ### Change one everywhere
 
-Put a file of the same name into `effects/` of the game. It replaces the one of the library, also where the engine starts it. The originals are in `crates/skald-core/effects/`.
+Put a file of the same name into `effects/` of the game. It replaces the one of the library or of a [package](packages.md#texts-keys-options-and-effects), also where the engine starts it. The originals are in `crates/skald-core/effects/`.
 
 ## Write one
 

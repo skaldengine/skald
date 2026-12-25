@@ -71,7 +71,7 @@ fn most(cx: &mut Cx) -> usize {
         return n;
     }
     let Some(l) = &cx.live else { return 0 };
-    let rules = l.a.text("net.toml").and_then(|t| Rules::parse(&t));
+    let rules = l.a.text("net.toml").and_then(|t| Rules::with_packages(&t, &l.a.packs));
     let n = rules.map_or(0, |r| r.desc.players.min(MOST));
     cx.ed.together.most = Some((r, n));
     n

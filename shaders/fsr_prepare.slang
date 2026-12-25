@@ -1,5 +1,5 @@
-// FSR 3.1: vorderste Tiefe und deren Bewegung je Nachbarschaft, und wo die Dinge im letzten Bild lagen.
-// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, siehe fsr_types.slang
+// AMD FidelityFX Super Resolution 3.1.4, translated to Slang for Skald.
+// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT License, see docs/licences/fidelityfx.txt
 #pragma once
 #include "fsr_types.slang"
 

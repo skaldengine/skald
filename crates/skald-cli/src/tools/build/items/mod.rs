@@ -68,7 +68,8 @@ impl Items {
         }
         // Benutzte Pakete liegen im fertigen Spiel immer beim Spiel. Ihre Beispiele bleiben draußen
         for p in a.packs.list.iter() {
-            for f in shipped(&p.dir).into_iter().filter(|f| !f.starts_with(p.dir.join("scenes"))) {
+            let stays = ["scenes", "check.luau", "folders.toml"].map(|n| p.dir.join(n));
+            for f in shipped(&p.dir).into_iter().filter(|f| !stays.iter().any(|s| f.starts_with(s))) {
                 let rel = f.strip_prefix(&p.dir)?.to_string_lossy().replace('\\', "/");
                 self.add(f, format!("games/{game}/packages/{}/{rel}", p.info.name));
             }
