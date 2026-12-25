@@ -57,7 +57,11 @@ impl Gpu {
                         self.storage.lock().free.extend(rw);
                     }
                     Garbage::Pipeline(p) => self.dev.destroy_pipeline(p, None),
-                    Garbage::Accel(a) => self.accel.destroy_acceleration_structure(a, None),
+                    Garbage::Accel(a) => {
+                        if let Ok(rt) = self.rt() {
+                            rt.destroy_acceleration_structure(a, None);
+                        }
+                    }
                 }
             }
         }

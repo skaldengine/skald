@@ -4,6 +4,7 @@ use super::{
     film::{self, Film, Shot},
     read::Doc,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     flat2d::Art,
@@ -33,6 +34,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {
             for (i, shot) in f.shots.iter().enumerate() {
                 let wide = (HIGH * 0.8 * shot.secs / shortest).clamp(HIGH * 0.8, HIGH * 3.0);
                 let (r, a) = ui.allocate_exact_size(vec2(wide, HIGH), Sense::click_and_drag());
+                a.named(egui::Role::Cell, &format!("Picture {}", i + 1)).holds(&format!("{} s", shot.secs));
                 one(ui, cx, s, art, (i, shot), r, a.hovered());
                 if a.clicked() || a.drag_started() || a.secondary_clicked() {
                     let start = f.shots[..i].iter().map(|s| s.secs).sum::<f32>();

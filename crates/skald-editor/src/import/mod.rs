@@ -78,6 +78,7 @@ fn short(p: &str) -> String {
 fn window<T>(ctx: &Context, id: &'static str, add: impl FnOnce(&mut Ui) -> T) -> T {
     let area = egui::Area::new(Id::unique(id)).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 90.0));
     area.show(ctx, |ui| {
+        crate::named::Named::named(&*ui, egui::Role::Dialog, id);
         let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(14)).show(ui, add).inner
     })

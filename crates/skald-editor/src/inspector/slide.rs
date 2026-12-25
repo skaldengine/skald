@@ -1,6 +1,7 @@
 //! Regler und Zahl in einem: Ziehen ändert den Wert, ein Klick lässt ihn eintippen. Umschalt zieht feiner. Mehrere
 //! Dinge mit verschiedenen Werten behalten beim Ziehen ihre Unterschiede.
 use super::sum;
+use crate::named::Named;
 use crate::theme::{self, ROW};
 use egui::{Align2, CursorIcon, FontId, Id, Rect, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2};
 use std::sync::Arc;
@@ -50,6 +51,8 @@ impl Slide<'_> {
             return self.typed(ui, id, t, vals);
         }
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click_and_drag());
+        let shown = if mixed { "—".to_string() } else { format!("{}{}", trim(v), self.unit) };
+        resp.named(egui::Role::Slider, "").holds(&shown);
         let r = r.shrink2(vec2(0.0, 1.5));
         let held = id.with("drag");
         let mut out = None;

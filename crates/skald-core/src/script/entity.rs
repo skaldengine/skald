@@ -54,11 +54,11 @@ pub(super) fn info<F: UserDataFields<Ent>, T: IntoLua + 'static>(
 pub(super) fn field<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
-    get: impl Fn(&mut Entity) -> R<T> + 'static,
+    get: impl Fn(&Entity) -> R<T> + 'static,
     set: impl Fn(&mut Entity, T) -> R<()> + 'static,
 ) {
     f.add_field_method_get(name, move |lua, t| {
-        attempt(lua, |w| match w.get_mut(t.0) {
+        attempt(lua, |w| match w.get(t.0) {
             Some(e) => get(e),
             None => bad(format!("'{name}' cannot be read: the entity no longer exists")),
         })
@@ -152,7 +152,11 @@ impl UserData for Ent {
             let rot = quat_deg([y, x.unwrap_or(0.0), z.unwrap_or(0.0)]);
             edit(lua, t, |e| e.rot = rot)
         });
-        m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| edit(lua, t, |e| teleport(e, p.0, yaw)));
+        m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| {
+            with(lua, |w| {
+                w.teleport(t.0, |e, below| teleport(e, below.unwrap_or(p.0), yaw.filter(|_| below.is_none())))
+            })
+        });
         // Losen Körper anstoßen: Geschwindigkeit, Drehung
         m.add_method("push", |lua, t, (v, s): (V3, Option<V3>)| {
             let s = s.map_or(Vec3::ZERO, |s| s.0);
@@ -173,11 +177,16 @@ impl UserData for Ent {
             attempt(lua, |w| w.hang_on(t.0, p.0, bone.as_deref(), off, rot).map_err(err))
         });
         // Materialien tauschen, eine leere Tabelle gibt die alten zurück
-        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| attempt(lua, |w| w.repaint(t.0, p).map_err(err)));
+        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| {
+            attempt(lua, |w| {
+                w.garage.iter_mut().for_each(|g| g.repainted(t.0));
+                w.repaint(t.0, p).map_err(err)
+            })
+        });
         super::shade::thing(m);
         lamp::methods(m);
         super::decals::wiper(m);
-        m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
+        m.add_method("detach", |lua, t, ()| with(lua, |w| w.let_go(t.0)));
         super::water::boat(m);
         flat_thing::methods(m);
         flat_puppet::methods(m);

@@ -49,6 +49,16 @@ fn a_manifest_from_later_says_so() {
     assert!(said(Manifest::parse("name = 'A-b'\nversion = '1.0.0'")).contains("only a-z, 0-9 and _"));
 }
 #[test]
+fn a_package_says_that_it_uses_the_network() {
+    let base = "name = 'a'\nversion = '1.0.0'\n";
+    let read = |head: &str| Manifest::parse(&format!("{head}\n{base}"));
+    assert!(read("").unwrap().may_use_network() && !read("format = 2").unwrap().may_use_network());
+    let m = read("format = 2\nuses = ['network']").unwrap();
+    assert!(m.may_use_network());
+    assert_eq!(Manifest::parse(&toml::to_string(&m).unwrap()).unwrap(), m);
+    assert!(said(read("format = 2\nuses = ['camera']")).contains("does not know uses = [\"camera\"], only network"));
+}
+#[test]
 fn a_game_names_packages_from_five_places() {
     #[derive(serde::Deserialize)]
     struct Game {
@@ -86,7 +96,9 @@ fn a_lock_is_written_the_same_every_time() {
     let mut lock = Lock::parse(LOCK).unwrap();
     assert_eq!(lock.get("kit").unwrap().from, Origin::Registry("studio".into()));
     assert_eq!(lock.get("lanterns").unwrap().from, Origin::Git("https://github.com/mira/lanterns".into()));
+    assert_eq!(lock.get("lanterns").unwrap().tag.as_deref(), Some("v0.4.0"));
     assert_eq!(lock.get("tools").unwrap().folder(), None);
+    assert!(Lock::parse(&LOCK.replace("tag = \"v0.4.0\"", "")).unwrap().get("lanterns").unwrap().tag.is_none());
     let folder = lock.get("cars").unwrap().folder().unwrap();
     assert!(folder.starts_with("cars-1.2.3-") && folder.len() == "cars-1.2.3-".len() + 8, "{folder}");
     lock.package.reverse();
@@ -107,6 +119,7 @@ fn a_broken_lock_is_refused() {
         (one("from = 'skald'"), "needs a sum"),
         (one("from = 'skald'\nsum = 'h1:12'"), "is not a sum"),
         (one(&format!("from = 'git https://a.b/c'\nsum = '{sum}'")), "needs a commit"),
+        (one(&format!("from = 'skald'\ntag = 'v1'\nsum = '{sum}'")), "only one from Git"),
         (one("from = '/home/a'"), "is no place for a package"),
         (one("from = 'folder'\nextra = 1"), "extra"),
     ] {

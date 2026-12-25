@@ -64,3 +64,27 @@ fn everybody_begins_with_a_finished_mesh() {
     y.g.world.borrow_mut().begin_round();
     assert!(version(&y) > old && !y.g.world.borrow().ai.nav.as_ref().unwrap().busy());
 }
+#[test]
+fn a_crowd_does_not_climb_what_only_leads_down() {
+    let people: String = (0..6)
+        .map(|k| format!("[[entity]]\nname = \"p{k}\"\ncharacter = \"mensch\"\npos = [{}, 0, 5]\n", k * 2 - 5))
+        .collect();
+    let scene = format!(
+        "[nav]\narea = [-10, -10, 10, 10]\n\
+         [[nav.link]]\nfrom = [0, 2, -4.6]\nto = [0, 0, -3]\nkind = \"jump\"\nboth = false\n\
+         [[entity]]\npos = [0, 1, -6]\ncollider = {{ shape = \"box\", size = [2, 1, 2] }}\n\
+         [[entity]]\nname = \"top\"\ncharacter = \"mensch\"\npos = [0, 2, -6.5]\n{people}"
+    );
+    let mut y = Yard::new("way_down", &scene);
+    y.run(0.2);
+    y.eval("for k = 0, 5 do world:find('p' .. k):go_to(v3(0, 2, -6), { speed = 4 }) end");
+    y.run(6.0);
+    let one = |k: usize| format!("world:find('p{k}').pos.y");
+    let all = (0..6).map(one).collect::<Vec<_>>().join(", ");
+    let high = y.num(&format!("math.max({all})"));
+    assert!(high < 1.0, "somebody jumped up the way down: {high}");
+    y.eval("world:find('top'):go_to(v3(4, 0, 4), { speed = 4 })");
+    y.run(6.0);
+    let low = y.num("world:find('top').pos.y");
+    assert!(low < 0.5, "the way down is closed: {low}");
+}

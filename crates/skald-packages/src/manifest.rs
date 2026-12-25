@@ -1,10 +1,11 @@
 use crate::{ENGINE, Version, Wish, valid_name};
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fmt};
 
 pub const FORMAT: u32 = 2;
 pub const NATIVE: &[&str] = &[];
+pub const USES: &[&str] = &["network"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,6 +30,8 @@ pub struct Manifest {
     pub home: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub native: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub uses: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub needs: BTreeMap<String, Wish>,
 }
@@ -56,10 +59,16 @@ impl Manifest {
         ensure!(kind == Kind::Package, "this Skald does not know packages of the kind '{kind}', take a newer Skald");
         let m: Self = toml::from_str(text)?;
         ensure!(valid_name(&m.name), "a package name has only a-z, 0-9 and _, and is not 'skald'");
+        if let Some(u) = m.uses.iter().find(|u| !USES.contains(&u.as_str())) {
+            bail!("this Skald does not know uses = [\"{u}\"], only {}", USES.join(", "));
+        }
         Ok(m)
     }
     pub fn engine(&self) -> Version {
         if self.format < 2 { ENGINE } else { skald() }
+    }
+    pub fn may_use_network(&self) -> bool {
+        self.format < 2 || self.uses.iter().any(|u| u == "network")
     }
     pub(crate) fn suits(&self) -> Result<()> {
         let (name, have) = (&self.name, self.engine());

@@ -1,5 +1,5 @@
 //! [`Things`] lesen wie eine Liste. Wer eines zum Ändern nimmt, setzt dabei seine Marke.
-use super::{Entity, NOW, ROUND, Things};
+use super::{Entity, NOW, ROUND, Things, ties};
 use std::{
     ops::{Deref, Index, IndexMut},
     slice::SliceIndex,
@@ -23,6 +23,7 @@ impl IndexMut<usize> for Things {
     #[inline]
     fn index_mut(&mut self, i: usize) -> &mut Entity {
         self.mark[i] |= NOW | ROUND;
+        ties::spoil(&mut self.ties[i]);
         &mut self.all[i]
     }
 }

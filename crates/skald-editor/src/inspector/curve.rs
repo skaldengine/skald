@@ -1,5 +1,6 @@
 //! Eine Kurve durch Punkte `[x, y]` zum Ziehen: Farbkurven, Größe über das Leben, Kennlinien. Darunter die Zahlen.
 use super::{form::Change, points, value::tidy};
+use crate::named::Named;
 use crate::theme;
 use egui::{Align2, FontId, PointerButton, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use skald_edit::{Value, json};
@@ -75,6 +76,7 @@ pub fn ui(
 }
 fn canvas(ui: &mut Ui, p: &mut Vec<[f64; 2]>, names: &[&str]) -> Option<Change> {
     let (all, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click_and_drag());
+    resp.named(egui::Role::Canvas, "Curve").holds(&format!("{} points", p.len()));
     let r = all.shrink2(vec2(8.0, 8.0));
     let id = resp.id.with("held");
     let held = ui.data(|d| d.get_temp::<Held>(id));

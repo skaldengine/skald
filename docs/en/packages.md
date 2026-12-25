@@ -75,7 +75,9 @@ packages/lanterns/
   package.toml          name, version, what it needs
   README.md             what it is for
   parts/lantern.luau    parts.lantern = { … } in scenes
-  scripts/night.luau    require("lanterns/night")
+  scripts/init.luau     require("@lanterns")
+  scripts/night.luau    require("@lanterns/night")
+  scripts/words.luau    words for conditions in texts
   prefabs/post.toml     prefab = "lanterns/post"
   materials.toml        materials
   models/, textures/, sounds/
@@ -98,10 +100,11 @@ weather_tools = "2"
 |---|---|
 | `name` | Same as the folder: letters a–z, digits, `_` |
 | `version` | Three numbers. The first one goes up when something no longer works as before |
-| `format` | `2` for a new package. Without it the file has the first format, which goes on working. The only difference is what `skald` under `[needs]` means |
+| `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
 | `title`, `tags`, `home` | The name for people, words to search for, the address of its page. Nothing shows them yet, they are for the list under [What is planned](#what-is-planned) |
 | `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.1 has none of them, so every entry is an error |
+| `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
 
 `name` and `version` are required. Other keys are errors.
@@ -128,12 +131,15 @@ Two packages with the same model, material or part are an error that names both.
 
 This holds for everything that is addressed without the name of the package: models, textures, sounds, parts, characters, clips, materials, moods and lights. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
 
-Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("lanterns/night")`.
+Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
+
+A script of a package is required with `@` and the name of the package. `require("@lanterns")` alone loads `scripts/init.luau`, the entry of the package. `@` always means a package, so a scene of the game may have the same name: `require("lanterns")` is `scripts/lanterns.luau` of the game. Without `@`, `require("lanterns/night")` goes on working and gives the same table. The modules of the engine have the name `skald`: `require("@skald/menu")` is `require("skald/menu")`.
 
 | In the package | In the game |
 |---|---|
 | `parts/lanterns_glow.luau` | `parts.lanterns_glow = {}` |
-| `scripts/night.luau` | `require("lanterns/night")` |
+| `scripts/init.luau` | `require("@lanterns")` |
+| `scripts/night.luau` | `require("@lanterns/night")` |
 | `prefabs/post.toml` | `prefab = "lanterns/post"` |
 | `scenes/demo.toml` | `skald dev --scene lanterns/demo`, `world:load("lanterns/demo")` |
 | `models/lanterns_lantern.skraw` | `model = "lanterns_lantern"` |
@@ -142,6 +148,39 @@ Scripts, prefabs and scenes carry the name of the package in front. Inside a pac
 The names of files stay inside the game and its packages, see [Names of files](scripting.md#names-of-files).
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
+
+## Words for texts
+
+Conditions in dialogues, quests and other text files know words such as `has("coin")`. A package brings its own with `scripts/words.luau`:
+
+```lua
+return {
+    words = { lit = "@lanterns/night", glow = "@lanterns/night" },
+    soft = { "glow" },
+}
+```
+
+`words` says which script brings the word. It is loaded only when a text of the game uses the word, and adds it with `require("skald/logic").add("lit", f)`. `skald check` knows the words without loading the script. If the game has a [fact](quests.md#facts) called `lit` as well, the word of the package counts. With words listed under `soft` the fact counts.
+
+Two packages with the same word are an error that names both.
+
+## A package that uses the network
+
+Whoever installs a package wants to know whether it talks to other computers. So a package with `format = 2` says it, above `[needs]`:
+
+```toml
+uses = ["network"]
+```
+
+Without this line its scripts do not get at the network. `require("skald/net")` fails, and so does every module that brings it: `skald/match` and most of what is below it, `skald/race/online`, `skald/goods`. It does not matter how the name was put together or whether the game has loaded the module before. The message names the package, the file and the line that is missing:
+
+```text
+require("skald/match"): the package 'lamps' uses the network without saying so. Write uses = ["network"] above [needs] in …/package.toml
+```
+
+The scripts of the game are not limited, also not one that replaces a script of the package. A package without `format = 2` runs as before. Modules that only ask whether a game is played together, such as `skald/players` and `skald/mount`, need no line.
+
+This is there so that nobody forgets the line. It is no wall against a package that wants to hide something: all scripts share one memory. What the game hands over, for example the table `net` in a global or as an argument, the package can use. The same goes for the values under `e.net`, and for text that a script compiles under the name of another file. Only install packages from people you trust.
 
 ## Commands
 
@@ -170,7 +209,7 @@ The usual way to a package leads through a game that already has it.
 
 1. `skald package new doors`, and delete what you do not need of the example.
 2. Move the files over: the script into `scripts/`, the part into `parts/`, model and textures too. Give models, parts and materials the name of the package in front.
-3. Change the names where they are used: `require("doors/slide")`, `prefab = "doors/gate"`.
+3. Change the names where they are used: `require("@doors/slide")`, `prefab = "doors/gate"`.
 4. Take out what belongs to the one game: names of its scenes, keys of its `store`, texts. What a game should decide becomes an option of the [part](building-blocks.md#a-part-of-your-own) with a default.
 5. Put one of each thing into `scenes/demo.toml` and let a [bot](testing.md#bots) use them.
 6. `skald package check doors`, then `skald package add doors` in the game, `skald check` and `skald test`.
@@ -193,8 +232,14 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
 | `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'` | A mistake in `[packages]` or `[needs]`. Write the name of the folder |
+| `….luau and ….luau both bring the word '…'. Use only one of these packages` | See [Words for texts](#words-for-texts) |
+| `….luau has to return a table with words = { … }, see packages.md` | See [Words for texts](#words-for-texts) |
 | `… already names '…'` | It is in `game.toml` already |
 | `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
+| `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
+| `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
+| `…: the package '…' uses the network without saying so. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
+| `this Skald does not know uses = ["…"], only network` | A mistake in the word, or the package was made for a newer Skald |
 | `… mistakes in the package …` | The lines above it name them |
 
 ## What is planned
@@ -233,7 +278,32 @@ studio = "https://packages.example.com/index.json"
 
 The checksum covers the names and the bytes of all files, exactly as they lie there. A script with CRLF at the ends of its lines has another checksum than the same one with LF, so Git should not change them: `* -text` in `.gitattributes` of the package. Links are refused.
 
-Files and folders whose names begin with a dot are not part of a package. An archive may not have any. In a folder, Skald names those that it could read, for example `parts/.old.luau`. In an archive, names have only `a-z A-Z 0-9 _ - .`, none that Windows keeps for itself like `con`, no two that differ only in capitals, and only the endings of files that Skald uses.
+Files and folders whose names begin with a dot are not part of a package. An archive may not have any. In a folder, Skald names those that it could read, for example `parts/.old.luau`. What an archive may not have is listed under [How packages will be loaded](#how-packages-will-be-loaded).
+
+### How packages will be loaded
+
+The part that loads is there (`crates/skald-fetch`), but no command uses it yet.
+
+- **Where they stay:** once for all games in `%LOCALAPPDATA%\Skald\packages`, on Linux in `$XDG_CACHE_HOME/skald/packages` or `~/.cache/skald/packages`. Change nothing in there, it would not be noticed. Deleting it is allowed, Skald loads again what is missing.
+- **Whole or not at all:** size and checksum of the archive are checked before it is unpacked, the checksum of the content before the folder gets its name. What was loaded once works without a connection, and so does the last good list.
+- **A private list** gets its login from the environment variable `SKALD_TOKEN_` and its name in capitals, `SKALD_TOKEN_STUDIO` for `studio`. It is sent as `Authorization: Bearer …`, only to the host of that list and never on to another one. It is sent only if the address of the list stands in your own settings. If a project names another address for `studio`, it is loaded without the login, and a sentence says so.
+- **Git** uses the installed program with the login it already has. It asks for nothing: if a login is missing, the message says so. Hooks, submodules and Git LFS are left out. The files come as they are in the repository: neither `.gitattributes` nor your own settings change the ends of lines or leave something out. A public address of GitHub also works without Git, unless a `.gitattributes` there changes files.
+- `tag` is the name of a tag, `rev` a commit with 7 to 64 digits. The lock holds the whole commit, so a tag that moves later changes nothing. It holds the tag as well.
+
+An archive is refused as a whole if it has one of these:
+
+| In the archive | |
+|---|---|
+| Names with `..`, a drive, `\`, a leading `/` or signs like `:` and `*` | They could lead out of the folder |
+| Names with other signs than `a-z A-Z 0-9 _ - .`, and those that Windows keeps, such as `con` or `nul.txt` | |
+| Links, and anything else that is neither file nor folder | |
+| Two names that differ only in capital letters | On Windows they are the same file |
+| Names that begin with a dot | The checksum does not cover them. In a repository they are allowed and left out |
+| Endings of files that Skald does not use | `.exe`, `.dll`, `.py`, `.bat` and the like. Without an ending only `LICENSE` is allowed |
+| No `package.toml` at the top | |
+| More than 20,000 files, more than 512 MB unpacked, or far more than its size suggests | |
+
+The same holds for a repository. If yours has tools that a game does not need, put them into a folder whose name begins with a dot, such as `.tools`.
 
 ## What it costs
 

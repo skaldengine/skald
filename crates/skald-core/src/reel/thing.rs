@@ -10,7 +10,7 @@ use crate::world::{Entity, Things, World};
 const MANY: usize = 256;
 
 fn lay(e: &Entity) -> Lay {
-    Lay { pos: e.pos, rot: e.rot, scale: e.scale, visible: e.visible && e.dissolve < 1.0 }
+    Lay { pos: e.pos, rot: e.rot, scale: e.scale, visible: e.is_drawn() && e.dissolve < 1.0 }
 }
 fn track(e: &Entity, now: f32, born: bool, keys: Keys) -> Track {
     Track {
@@ -20,7 +20,7 @@ fn track(e: &Entity, now: f32, born: bool, keys: Keys) -> Track {
         born: born.then_some(now),
         gone: None,
         since: now,
-        on: e.attach.as_ref().map_or(0, |a| a.parent),
+        on: e.parent().unwrap_or(0),
         keys,
     }
 }
@@ -70,8 +70,9 @@ impl World {
     /// Diese Dinge werden gleich entfernt
     pub(crate) fn tape_last(&mut self, ids: &[u32]) {
         let Some(r) = self.reel.as_mut().filter(|r| r.last > f32::MIN && ids.len() <= MANY) else { return };
+        let now = r.clock(self.time);
         for i in ids.iter().filter_map(|id| self.entities.at(*id)) {
-            r.farewell(self.time, &self.entities[i]);
+            r.farewell(now, &self.entities[i]);
         }
     }
 }

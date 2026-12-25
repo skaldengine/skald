@@ -24,6 +24,7 @@ impl World {
     pub fn begin(&mut self, i: Input) {
         // Scheiterte das letzte Bild mitten in einer Vorführung, steht hier noch die Aufnahme statt der Gegenwart
         self.reel_out();
+        self.settle();
         // Noch mit dem Blick des letzten Bildes
         self.entities.begin();
         self.remember_held();
@@ -44,7 +45,7 @@ impl World {
             1.0
         };
         self.dt = real * self.time_scale * k;
-        self.time += self.dt;
+        self.time += f64::from(self.dt);
         // Was zwischen zwei Bildern geschah, hat das Skript noch nicht gemeldet bekommen
         self.events.retain(|e| matches!(e, Event::Zone { .. } | Event::Setting { .. } | Event::Language { .. }));
         self.listen();
@@ -71,7 +72,8 @@ impl World {
             self.weather_step();
             self.wind()
         };
-        let chars: Vec<usize> = self.entities.places(CHAR).collect();
+        let here = |i: &usize| !self.entities[*i].is_off();
+        let chars: Vec<usize> = self.entities.places(CHAR).filter(here).collect();
         self.named("ways", Self::walk_ai);
         self.named("characters", |w| {
             w.ride();
@@ -83,8 +85,7 @@ impl World {
         self.named("cars", Self::driven);
         self.named("characters", |w| w.seat_riders(&chars, wind, true));
         self.named("attached", |w| {
-            w.follow();
-            w.settle();
+            w.carry();
             w.hold_up();
         });
         self.named("hits", |w| w.attacks(&chars));
@@ -120,8 +121,7 @@ impl World {
         self.move_chars(&chars, wind);
         self.ropes(&chars, wind);
         self.seat_riders(&chars, wind, true);
-        self.follow();
-        self.settle();
+        self.carry();
         self.dt = dt;
         for (i, (pos, rot)) in chars.into_iter().zip(was) {
             let e = &mut self.entities[i];
@@ -138,7 +138,7 @@ impl World {
         self.push_matter();
         self.sink_in();
         let ents = &mut self.entities;
-        self.phys.step(self.dt.max(1e-4), |id, p, q| {
+        self.phys.step(self.dt, |id, p, q| {
             let Some(i) = ents.at(id) else { return };
             let e = &ents[i];
             // Was schläft, liegt noch genauso da und gilt nicht als angefasst

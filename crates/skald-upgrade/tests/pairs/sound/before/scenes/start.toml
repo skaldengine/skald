@@ -1,0 +1,41 @@
+[[entity]]
+name = "stove"
+model = "stove"
+[[entity]]
+name = "clock"
+model = "box"
+[[entity]]
+name = "torch"
+model = "stick"
+[[entity]]
+name = "drum"
+model = "drum"
+[[prefab]]
+prefab = "wall"
+[[entity]]
+name = "tree"
+model = "tree"
+tags = ["tree"]
+[sound]
+space = true
+# It crackles
+[[sound.emitter]]
+sound = "fire"
+on = "stove"
+vol = 0.5
+[[sound.emitter]]
+on = "clock"
+sound = "tick"
+[[sound.emitter]]
+sound = "wind"
+on = "tree"
+[[sound.emitter]]
+sound = "fire"
+on = "torch"
+[[sound.emitter]]
+sound = "boom"
+on = "drum"
+[[sound.emitter]]
+name = "brook"
+sound = "water"
+pos = [1, 2, 3]

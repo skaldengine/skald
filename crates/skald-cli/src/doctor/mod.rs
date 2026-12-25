@@ -89,14 +89,21 @@ pub fn facts(root: &Workspace) -> Result<Value> {
 }
 fn card(c: &CardInfo) -> Value {
     let limits: serde_json::Map<String, Value> = c.limits.iter().map(|(n, v)| (n.to_string(), json!(v))).collect();
+    let formats: serde_json::Map<String, Value> = c.formats.iter().map(|(n, v)| (n.clone(), json!(v))).collect();
     json!({
         "name": c.name, "used": c.used, "kind": c.kind,
         "vendor": format!("{:#06x}", c.vendor), "device": format!("{:#06x}", c.device),
-        "driver": c.driver, "vulkan": c.vulkan, "memory_mb": c.vram >> 20, "missing": c.lacks,
-        "missing_for_2d": c.lacks_2d,
+        "driver": c.driver, "vulkan": c.vulkan, "memory_mb": c.vram >> 20, "missing": c.lacks.all(),
+        "missing_for_2d": c.lacks.base,
+        "missing_by_part": { "solid": c.lacks.solid, "mesh": c.lacks.mesh, "rays": c.lacks.rays },
+        "played_from": c.plays,
+        "heaps": c.heaps.iter().map(heap).collect::<Vec<_>>(),
         "queues": c.queues.iter().map(|(n, t)| format!("{n} × {t}")).collect::<Vec<_>>(),
-        "limits": limits, "extensions": c.extensions.len(),
+        "limits": limits, "extensions": c.extensions.len(), "formats": formats,
     })
+}
+fn heap((size, own): &(u64, bool)) -> String {
+    format!("{} MB of the {}", size >> 20, if *own { "card" } else { "computer" })
 }
 /// Die Tabelle der Möglichkeiten, die nicht jede Karte hat
 fn features() -> Result<Value> {

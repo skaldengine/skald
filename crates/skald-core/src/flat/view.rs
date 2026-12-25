@@ -130,10 +130,10 @@ impl World {
             who: 0,
         };
         for m in &p.stage.maps {
-            tiles::paint(&mut e, m, self.time);
+            tiles::paint(&mut e, m, self.clock());
         }
         chain::paint(&mut e);
-        for t in self.entities.of(DRAWN).filter(|t| t.visible && !self.hidden_here(t)) {
+        for t in self.entities.of(DRAWN).filter(|t| t.is_drawn() && !self.hidden_here(t)) {
             if let Some(s) = &t.sprite {
                 e.who = t.id;
                 paint(&mut e, t, s);
@@ -182,7 +182,7 @@ impl World {
     /// `cam:shake` verschiebt das Bild
     fn shake_flat(&self, c: &CanvasDesc) -> Vec2 {
         let s = self.shake * self.desk.settings.shake().sqrt();
-        let t = self.time * 34.0;
+        let t = self.clock() * 34.0;
         let n = |k: f32| (t * k).sin() * 0.6 + (t * k * 1.73 + k).sin() * 0.4;
         Vec2::new(n(1.0), n(1.31)) * s * s * c.height * 0.022
     }
@@ -218,7 +218,7 @@ fn layers(p: &Plane) -> Vec<LayerGpu> {
 impl World {
     /// Zeigt das Bild, um das es gerade geht, dieses Ding nicht? Siehe `cam:hide`
     pub(super) fn hidden_here(&self, e: &Entity) -> bool {
-        self.panes.hides(e.id) || e.attach.as_ref().is_some_and(|a| self.panes.hides(a.parent))
+        self.panes.hides(e.id) || e.parent().is_some_and(|p| self.panes.hides(p))
     }
 }
 impl Eye2 {

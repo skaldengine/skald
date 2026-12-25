@@ -22,7 +22,7 @@ impl World {
         let Some((low, high)) = self.phys.bounds_of(id, None) else { return out };
         let (low, high) = (low - Vec3::new(BESIDE, 0.0, BESIDE), (high + BESIDE).with_y(f32::MAX));
         let mut upon: Vec<(u32, f32, f32)> = vec![];
-        for e in self.entities.of(FALLS).filter(|e| e.id != id && e.attach.is_none()) {
+        for e in self.entities.of(FALLS).filter(|e| e.id != id && !self.is_carried(e.id)) {
             let Some((a, b)) = self.phys.bounds_of(e.id, None) else { continue };
             if a.cmple(high).all() && b.cmpge(low).all() && upon.len() < MOST {
                 upon.push((e.id, a.y, e.falls * self.wrecks.of(e).map_or(1.0, |w| w.standing())));

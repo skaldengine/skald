@@ -33,10 +33,11 @@ impl World {
     /// Ein Bild für den Editor. Wind, Wolken und Wasser laufen weiter, Figuren und lose Teile bleiben stehen
     pub fn breathe(&mut self, dt: f32) {
         self.dt = dt;
-        self.time += dt;
+        self.time += dt as f64;
         self.cut = false;
         self.waft(dt);
         self.hold_still();
+        self.settle();
         self.stamps.clear();
         self.drops.clear();
         self.events.clear();

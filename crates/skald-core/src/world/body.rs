@@ -1,4 +1,6 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
+mod seat;
+
 use super::{Body, World};
 use crate::{assets::Height, phys::tell, scene::ColliderDesc};
 use anyhow::{Result, bail, ensure};
@@ -30,14 +32,22 @@ impl World {
             "'{}' has falls, but a mesh cannot fall: give its collider the shape hull, box, sphere, capsule or cylinder",
             if e.name.is_empty() { &e.model } else { &e.name }
         );
+        if on && b.mass > 0.0 {
+            self.may_carry(id)?;
+        }
+        let e = &self.entities[i];
         match on {
             false if e.boat.is_some() => self.phys.strip_deck(id),
             false => self.phys.clear(id),
-            true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
-            true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
+            true => {
+                let seat = self.seat_of(id);
+                self.enter(i, seat, None)?;
+            }
         }
+        let e = &mut self.entities[i];
+        let Some(b) = &mut e.body else { return Ok(()) };
         (b.on, b.at, b.rode) = (on, (e.pos, e.rot, e.scale), (e.pos, e.rot));
-        Ok(())
+        if b.mass > 0.0 && !self.tree.children(id).is_empty() { self.seat_below(id) } else { Ok(()) }
     }
     /// Eigenheiten eines Festkörpers ändern: Schwere, Bremsen, Sperren, Schwerpunkt, Förderband
     pub fn change_nature(&mut self, id: u32, f: impl FnOnce(&mut ColliderDesc)) -> Result<()> {
@@ -57,11 +67,12 @@ impl World {
     /// Ein Ding, das irgendwo hing, wird ein loser Körper und behält seinen Schwung.
     pub fn loosen(&mut self, id: u32, desc: ColliderDesc, mass: f32) -> Result<()> {
         ensure!(mass > 0.0, "a loose thing needs a mass in kg");
+        self.may_carry(id)?;
         let dt = self.dt.max(1e-3);
         let Some(i) = self.index(id) else { return Ok(()) };
+        self.let_go(id);
         self.phys.remove(id);
         let e = &mut self.entities[i];
-        e.attach = None;
         let vel = (e.pos - e.prev.w_axis.truncate()) / dt;
         e.body = Some(Body { desc: Arc::new(desc), mass, on: false, at: Default::default(), rode: Default::default() });
         self.collider(id, true)?;
@@ -121,6 +132,8 @@ impl World {
         if e.body.as_ref().is_none_or(|b| !b.on || b.at == at) {
             return;
         }
+        let host = self.phys.core(e.id);
+        let rel = (host != e.id).then(|| self.place_in(host, e.id));
         let e = &mut self.entities[i];
         if let Some(b) = &mut e.body {
             // Ein Skript hat durch 0 geteilt: Das Ding bleibt, wo es zuletzt war
@@ -132,6 +145,9 @@ impl World {
             }
             let same = b.at.2 == at.2;
             b.at = at;
+            if let Some(rel) = rel {
+                return self.phys.fit_shape(e.id, &b.desc, &e.model, (rel.pos, rel.rot), rel.scale, same);
+            }
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen
                 true => self.phys.put(e.id, at.0, at.1, false),

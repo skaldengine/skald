@@ -135,12 +135,13 @@ fn part(ui: &mut Ui, cx: &mut Cx, c: &Channel, key: &str, title: &str, new: Valu
 /// Einen anderen Kanal wählen
 fn other(ui: &mut Ui, salt: &str, c: &Channel, now: &str) -> Option<String> {
     let mut out = None;
-    ComboBox::from_id_salt(salt).width(130.0).selected_text(now).icon(widgets::caret).show_ui(ui, |ui| {
+    let list = ComboBox::from_id_salt(salt).width(130.0).selected_text(now).icon(widgets::caret).show_ui(ui, |ui| {
         for b in c.all.iter().filter(|b| *b != c.name) {
             if ui.selectable_label(b == now, b).clicked() {
                 out = Some(b.clone());
             }
         }
     });
+    crate::named::Named::named(&list.response, egui::Role::ComboBox, "Another channel");
     out
 }

@@ -1,0 +1,212 @@
+use super::super::{
+    desk::last_scene,
+    pace::{Seen, moves},
+    play::{begun, opened, paused, playing, pose, stopped},
+};
+use anyhow::{Result, anyhow};
+use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game, tick::Stage};
+use skald_editor::{
+    Ask, Cx, Editor, Live, Shell,
+    egui::RawInput,
+    play::{Mode, Start},
+    toast::Tone,
+    viewport::aim,
+};
+use std::{
+    mem::{replace, take},
+    path::PathBuf,
+    time::{Duration, Instant},
+};
+
+const PATIENCE: Duration = Duration::from_secs(3);
+
+pub struct Table {
+    pub shell: Shell,
+    a: Assets,
+    pub game: Game,
+    parked: Option<Game>,
+    missed: bool,
+    steps: u32,
+    stage: Stage,
+    pub busy: u32,
+    seen: Seen,
+    pub next: Option<Option<PathBuf>>,
+}
+fn live<'a>(a: &'a mut Assets, game: &'a mut Game) -> Live<'a> {
+    Live { a, r: None, gpu: None, game }
+}
+fn still(a: &mut Assets, scene: &str) -> Result<Game> {
+    know(a, scene)?;
+    let w = Game::world(a, scene)?;
+    Game::still(a, w)
+}
+fn know(a: &mut Assets, scene: &str) -> Result<()> {
+    let need = a.needs(Some(scene))?;
+    a.recut();
+    a.load_infos(&need.models)
+}
+
+impl Table {
+    pub fn new(root: &Workspace, game: &str, scene: Option<&str>) -> Result<Self> {
+        let mut ed = Editor::new(root.clone(), game);
+        let scene = scene.map_or_else(|| last_scene(&ed, root, game), |s| Ok(s.into()))?;
+        ed.docs.apart();
+        ed.tabs.apart = true;
+        ed.docs.open(&scene)?;
+        let mut a = Assets::open(root, game)?;
+        let models = a.all_models()?;
+        a.ready(&models)?;
+        a.load_infos(&models)?;
+        let game = still(&mut a, &scene)?;
+        ed.docs.p.publish(&a);
+        ed.enter_world(&game.world.borrow());
+        ed.catch_up();
+        ed.look.enter(&scene, &game.world.borrow());
+        Ok(Self {
+            shell: Shell::new(ed, true),
+            a,
+            game,
+            parked: None,
+            missed: false,
+            steps: 0,
+            stage: Stage::default(),
+            busy: 90,
+            seen: None,
+            next: None,
+        })
+    }
+    pub fn frame(&mut self, raw: RawInput, size: [u32; 2], keys: Input) -> (Duration, bool) {
+        self.shell.ed.library.thumbs.forget_seen();
+        self.shell.ed.profile.rest();
+        let shown = self.shell.frame(0, raw, size, Some(live(&mut self.a, &mut self.game)));
+        if self.follow() {
+            self.busy = self.busy.max(40);
+        }
+        self.shell.ed.back_up();
+        let scene = self.shell.ed.look.size != [0; 2] && moves(&self.shell.ed, &mut self.busy, &mut self.seen, false);
+        if scene && self.shell.ed.play.on() {
+            self.tick(keys);
+        } else if scene {
+            self.look(keys.dt);
+        }
+        (shown.again, scene)
+    }
+    fn follow(&mut self) -> bool {
+        let changed = self.shell.ed.sync(&mut live(&mut self.a, &mut self.game));
+        self.shell.ed.asked().into_iter().for_each(|a| self.answer(a));
+        changed
+    }
+    pub fn catch_up(&mut self) {
+        let end = Instant::now() + PATIENCE;
+        while !self.shell.ed.docs.p.is_open() && self.follow() && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    fn look(&mut self, dt: f32) {
+        let ed = &mut self.shell.ed;
+        pose(ed, &mut self.stage, &mut self.game.world.borrow_mut(), dt);
+        if let Some(p) = ed.look.pick.take() {
+            let p = aim(&Cx { ed, live: Some(live(&mut self.a, &mut self.game)) }, p);
+            self.shell.ed.picked(p, &self.game.world.borrow());
+        }
+        self.stage.strike(&mut self.game.world.borrow_mut());
+    }
+    fn tick(&mut self, keys: Input) {
+        let step = self.steps > 0;
+        self.steps = self.steps.saturating_sub(1);
+        let p = &mut self.shell.ed.play;
+        if p.error.is_some() || p.mode == Mode::Paused && !step {
+            return;
+        }
+        if let Err(e) = self.game.tick(&self.a, keys, self.shell.ed.look.size) {
+            log::error!("{e:#}");
+            (p.captured, p.error) = (false, Some(format!("{e:#}")));
+        }
+        let mut w = self.game.world.borrow_mut();
+        w.audio.clear();
+        p.time = w.time as f32;
+    }
+    fn answer(&mut self, a: Ask) {
+        self.busy = 60;
+        match a {
+            Ask::Quit => {}
+            Ask::Project(p) => self.next = Some(p),
+            Ask::NewWindow(id) => self.shell.detach(&id),
+            Ask::Scene(s) => self.open(&s),
+            Ask::Rebuild => self.rebuild(),
+            Ask::Play(from) => self.play(from),
+            Ask::Pause(on) => paused(&mut self.shell.ed, on),
+            Ask::Step(n) => self.steps += n,
+            Ask::Stop => self.stop(),
+            Ask::Code(c) => {
+                if self.shell.ed.play.on() {
+                    self.a.unsaved.replace(self.shell.ed.docs.p.unsaved());
+                    let r = self.game.eval(&c).map(drop);
+                    self.tell(r);
+                }
+            }
+            Ask::Rewind(_) | Ask::Again => {
+                self.tell(Err(anyhow!("Going back in time needs a graphics card")));
+            }
+            Ask::Stock | Ask::Materials | Ask::Shaders | Ask::Cook(_) | Ask::Listen(_) => {}
+        }
+    }
+    fn tell(&mut self, r: Result<()>) -> bool {
+        if let Err(e) = &r {
+            log::error!("{e:#}");
+            self.shell.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+        }
+        r.is_ok()
+    }
+    fn renew(&mut self, scene: &str) -> Result<()> {
+        self.shell.ed.docs.p.publish(&self.a);
+        self.game = still(&mut self.a, scene)?;
+        Ok(())
+    }
+    fn open(&mut self, scene: &str) {
+        self.missed = false;
+        self.stop();
+        let old = self.shell.ed.docs.scene.clone();
+        let r = self.shell.ed.docs.open(scene).and_then(|_| self.renew(scene));
+        if self.tell(r) {
+            opened(&mut self.shell.ed, &self.game.world.borrow());
+        } else if self.shell.ed.docs.scene != old {
+            let r = self.shell.ed.docs.open(&old);
+            self.tell(r);
+        }
+    }
+    fn rebuild(&mut self) {
+        self.missed = self.shell.ed.play.on();
+        if self.missed {
+            return;
+        }
+        let r = self.renew(&self.shell.ed.docs.scene.clone());
+        if self.tell(r) {
+            self.shell.ed.enter_world(&self.game.world.borrow());
+            self.shell.ed.problem = None;
+        }
+    }
+    fn play(&mut self, from: Start) {
+        if self.parked.is_some() {
+            return;
+        }
+        let ed = &mut self.shell.ed;
+        ed.docs.p.publish(&self.a);
+        ed.before_play(&self.game.world.borrow());
+        let own = self.a.desk.settings.again(&self.a).map(|n| self.a.desk.settings = n);
+        let new = own.and_then(|_| know(&mut self.a, &ed.docs.scene)).and_then(|_| begun(ed, &self.a, from));
+        let r = new.map(|g| self.parked = Some(replace(&mut self.game, g)));
+        if self.tell(r) {
+            playing(&mut self.shell.ed, &self.game.world.borrow(), from);
+        }
+    }
+    fn stop(&mut self) {
+        let Some(old) = self.parked.take() else { return };
+        self.game = old;
+        self.steps = 0;
+        stopped(&mut self.shell.ed, &self.game.world.borrow());
+        if take(&mut self.missed) {
+            self.rebuild();
+        }
+    }
+}

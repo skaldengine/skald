@@ -94,7 +94,7 @@ impl World {
         let all = (self.shake + self.panes.shake.get(k).copied().unwrap_or(0.0)).min(1.4);
         let shake = all * self.desk.settings.shake().sqrt();
         if shake > 0.0 {
-            let (t, a) = (self.time * 31.0 + all * 9.0, shake * shake);
+            let (t, a) = (self.clock() * 31.0 + all * 9.0, shake * shake);
             let n = |k: f32| (t * k).sin() * 0.6 + (t * k * 1.73 + k).sin() * 0.4;
             cam.target += Vec3::new(n(1.0), n(1.31), n(0.83)) * a * 0.10;
             cam.pos += Vec3::new(n(0.7), n(1.17), n(1.05)) * a * 0.035;
@@ -125,7 +125,7 @@ impl World {
     /// Füße und Flügel, denen Pflanzen nachgeben
     fn treads(&self) -> Vec<Tread> {
         let mut out = vec![];
-        for e in self.entities.of(CHAR).filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| e.is_drawn()) {
             let Some(c) = &e.char else { continue };
             if c.anim.rig.free.is_none() {
                 out.push(Tread {

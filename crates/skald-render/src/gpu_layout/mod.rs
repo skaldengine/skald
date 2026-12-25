@@ -1,7 +1,7 @@
 //! Prüft, dass Rust und Slang dasselbe Speicherlayout meinen. Gelesen werden die Quelltexte: So geht es ohne
 //! Grafikkarte und auch für Strukturen, die nur ihr eigenes Modul kennt. Die Shader rechnen mit skalarer Ausrichtung,
 //! jedes Feld liegt also dort, wo es auch bei `repr(C)` liegt.
-mod read;
+pub(crate) mod read;
 
 use crate::gpu_types::{FrameGpu, InstanceGpu, MaterialGpu};
 use read::{Cell, Code};
@@ -60,7 +60,6 @@ frame/figures/mod.rs MorphPush morph.slang MorphPush
 frame/flow/mod.rs Push flow_types.slang Push
 frame/flow/slot.rs GridGpu flow_grid.slang FlowGrid
 frame/flat/mod.rs FlatGpu flat_types.slang Flat
-frame/flat/light.rs LightPush flat_light.slang Push
 frame/flat/finish.rs FinishPush flat_post.slang Push
 frame/glass/mod.rs Set glass_types.slang Set
 frame/hair/gpu.rs HairGpu hair_types.slang Hair

@@ -36,16 +36,18 @@ pub fn choose(ui: &mut Ui, cx: &Cx, dir: &str, ext: &str, now: &str, none: &str)
     let all = cx.live.as_ref().map_or_else(|| on_disk(cx, dir, ext), |l| l.a.list(dir, ext));
     let mut out = None;
     let shown = if now.is_empty() { none } else { now };
-    egui::ComboBox::from_id_salt(dir).width(150.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
-        for n in &all {
-            if ui.selectable_label(*n == now, n).clicked() {
-                out = Some(n.clone());
+    let list =
+        egui::ComboBox::from_id_salt(dir).width(150.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
+            for n in &all {
+                if ui.selectable_label(*n == now, n).clicked() {
+                    out = Some(n.clone());
+                }
             }
-        }
-        if all.is_empty() {
-            ui.weak("This game has none yet");
-        }
-    });
+            if all.is_empty() {
+                ui.weak("This game has none yet");
+            }
+        });
+    crate::named::Named::named(&list.response, egui::Role::ComboBox, none);
     // Gibt es nur einen, muss niemand wählen
     out.or_else(|| all.first().filter(|_| now.is_empty()).cloned())
 }

@@ -44,6 +44,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_SLANGC` | Path of the shader compiler `slangc`. Otherwise `tools/slang/bin` of the engine, then the `PATH` |
 | `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |
 | `SKALD_VRAM` | Pretend the graphics card has only so many MB, for example `SKALD_VRAM=6000`, at least 1024: to try a large scene as a small card sees it |
+| `SKALD_AS` | `hd620` or `gtx1060`: hide everything this [old card](graphics-cards.md#play-an-old-card) does not have, to see what a game does there |
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |
@@ -302,6 +303,8 @@ Opens the [editor](editor.md) on the game chosen with `--game`: the running game
 | `--mute` | off | No sound while playing |
 | `--script FILE` | | No window: run the [steps](editor.md#without-hands) in this JSON file and exit with 1 if one fails |
 | `--shot FILE` | | No window: picture of the whole editor at the end |
+| `--no-gpu` | off | With `--script`: [without a graphics card](editor.md#without-a-graphics-card) too |
+| `--accept` | off | With `--script`: write the files that `tree` and `file` compare with instead of comparing |
 | `--size WxH`, `--scale N` | 1920x1080, 1 | Without a window: size of the picture and scale of the interface |
 
 ```sh
@@ -657,6 +660,12 @@ skald scene split                                 # divide long files
 | `prefab` | `file`, `things`, `instance` |
 
 `add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
+
+### `skald upgrade [--dry]`
+
+Brings a game of an older Skald up to this one and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+
+The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
 ### `skald build`
 

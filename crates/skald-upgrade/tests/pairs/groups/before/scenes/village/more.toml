@@ -1,0 +1,12 @@
+[[entity]]
+group = "houses"
+model = "well"
+[[entity]]
+name = "houses"
+model = "sign"
+[[light]]
+name = "houses"
+pos = [0, 3, 0]
+[[joint]]
+a = "baker/oven"
+b = "houses"
