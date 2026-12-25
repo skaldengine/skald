@@ -154,7 +154,7 @@ impl fmt::Display for Locked {
         self.tag.iter().try_for_each(|tag| write!(f, " with the tag {tag}"))
     }
 }
-fn straight(path: &Path) -> PathBuf {
+pub fn straight(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in path.components() {
         match part {

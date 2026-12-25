@@ -15,7 +15,7 @@ mod version;
 pub use index::Index;
 pub use lock::{Lock, Locked};
 pub use manifest::Manifest;
-pub use places::{Places, shared};
+pub use places::{Places, shared, straight};
 pub use version::{Version, Wish};
 
 use anyhow::{Context, Result, ensure};
@@ -43,7 +43,7 @@ pub struct Packages {
     pub list: Arc<Vec<Package>>,
 }
 
-pub(crate) const NAMES: &str =
+pub const NAMES: &str =
     "a name has only a-z, 0-9 and _, and is not 'skald' or a word that Windows keeps, such as 'con'";
 pub fn valid_name(n: &str) -> bool {
     let known = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
