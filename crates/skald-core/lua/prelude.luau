@@ -1,5 +1,3 @@
--- Grundausstattung für alle Skripte: Abläufe (go/wait), Übergänge, Ereignisse, Rechenhilfen.
--- Zufall und Zeit kommen aus der Welt, damit Aufzeichnungen immer gleich ablaufen.
 math.random = function(a, b)
     if a == nil then return world:random(0, 1) end
     if b == nil then
@@ -24,10 +22,8 @@ function smooth(t)
     return t * t * (3 - 2 * t)
 end
 
--- Gleichmäßig annähern, unabhängig von der Bildrate
 function damp(a, b, rate, dt) return a + (b - a) * (1 - math.exp(-rate * dt)) end
 function wrap(a) return (a + 180) % 360 - 180 end
--- Blickrichtung (Grad) von a nach b. Vorne ist -z.
 function yaw_to(a, b) return math.deg(math.atan2(-(b.x - a.x), -(b.z - a.z))) end
 
 function dir_of(yaw)
@@ -40,10 +36,8 @@ function turn(e, yaw, rate, dt)
     e.yaw = e.yaw + clamp(wrap(yaw - e.yaw), -rate * dt, rate * dt)
 end
 
--- Abläufe -----------------------------------------------------------------
--- go(f) startet f nebenher. Darin: wait(sekunden), wait_real(sekunden), wait_for(bedingung, höchstens)
 local running = {}
-local current = {} -- was `_advance` gerade durchgeht
+local current = {}
 local frozen = false
 local now = { of = nil, guard = nil, failed = nil }
 _now = now
@@ -70,7 +64,6 @@ local function resume(t, ...)
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
     now.of = before
     if not ok then
-        -- Wer einen Ablauf beginnt, darf sagen, dass sein Scheitern gerade nichts bedeutet: `t.excuse(t)`
         t.dead = true
         if t.excuse and t.excuse(t) then return nil end
         local text = debug.traceback(t.co, tostring(kind))
@@ -83,7 +76,6 @@ local function resume(t, ...)
     return nil
 end
 
--- Trifft die Bedingung von `wait_for` zu? Wie oben darf ihr Scheitern nichts bedeuten, dann endet der Ablauf
 local function holds(t)
     local ok, value = xpcall(t.arg, trace)
     if ok then return value, nil end
@@ -106,7 +98,6 @@ function stop(t)
     if t then t.dead = true end
 end
 
--- Alle laufenden Abläufe anhalten, auch die in echter Zeit: für Menüs. Was danach beginnt, läuft
 function freeze(on)
     if on == frozen then return end
     frozen = on
@@ -122,7 +113,6 @@ function wait(s) return coroutine.yield("time", s or 0) end
 function wait_real(s) return coroutine.yield("real", s or 0) end
 function wait_for(f, max) return coroutine.yield("cond", f, max) end
 
--- Wert über Zeit ändern: tween(0.5, function(k) world.fade = k end)
 function tween(s, f)
     if s <= 0 then f(1) end
     local t = 0
@@ -141,8 +131,6 @@ function tween_real(s, f)
     end
 end
 
--- In jedem Bild ------------------------------------------------------------
--- on_tick(f) läuft vor tick() des Skripts und bekommt (dt, echte Zeit), on_draw(f) nach draw(). Kleines `order` zuerst
 local ticks, draws = {}, {}
 
 local function add(list, f, order)
@@ -173,7 +161,6 @@ function _paint()
 end
 
 local function go_on(t, dt, real)
-    -- Der Ablauf eines Dings (`who`) endet mit ihm
     if t.who and not t.who.alive then t.dead = true end
     local c = t.of and t.of._
     if c and c.over then t.dead = true end
@@ -200,7 +187,6 @@ function _advance(dt, real)
     now.of = nil
     local wrong = nil
     for _, e in table.clone(ticks) do
-        -- Ein anderer kann es gerade eben beendet haben
         if not e.over then wrong = try(wrong, e.f, dt, if frozen then 0 else real) end
         if wrong and late() then break end
     end
@@ -221,8 +207,6 @@ function _advance(dt, real)
     raise(wrong)
 end
 
--- Ereignisse --------------------------------------------------------------
--- on("hit", f), on("anim", f), on("done", f), on("step", f) oder eigene Namen mit emit("name", daten)
 local listeners = {}
 
 function on(kind, f)
@@ -264,13 +248,10 @@ function require(name)
 end
 function signal(name, on) file("skald/component").signal(name, on) end
 
--- Für Testspieler in bots/: Ergebnis melden, beendet `skald test`
--- Das erste Urteil gilt: Ein pass() nach einem fail() im selben Bild macht den Fehler nicht ungeschehen
 local function verdict(ok, text) store._test = store._test or { ok = ok, text = text or "" } end
 function pass(text) verdict(true, text) end
 function fail(text) verdict(false, text) end
 
--- Szene wechseln mit Blende
 function fade_to(v, s)
     local a = world.fade
     tween_real(s, function(k) world.fade = lerp(a, v, k) end)

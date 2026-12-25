@@ -1,4 +1,3 @@
-//! Stand der Geschichte im laufenden Spiel, ein paar Mal je Sekunde nachgesehen.
 use crate::editor::{Ask, Cx};
 use serde_json::Value;
 use std::{
@@ -9,10 +8,8 @@ use std::{
 #[derive(Default)]
 pub struct Now {
     at: Option<Instant>,
-    /// Laufendes Gespräch und sein Knoten
     pub talk: String,
     pub node: String,
-    /// `camp/gate`: schon besucht
     pub seen: BTreeSet<String>,
     pub quests: Value,
     pub facts: BTreeMap<String, Value>,
@@ -46,7 +43,6 @@ pub fn watch(cx: &mut Cx) {
     let all = w.story.facts.0.keys();
     now.facts = all.filter_map(|k| Some((k.clone(), w.story.facts.get(&w.store, k)?.clone()))).collect();
 }
-/// Im laufenden Spiel ausführen, oder es dafür erst starten
 pub fn run(cx: &mut Cx, code: String) {
     if !cx.ed.play.on() {
         cx.ed.ask(Ask::Play(cx.ed.play.start));
@@ -57,7 +53,6 @@ pub fn run(cx: &mut Cx, code: String) {
 pub fn play(cx: &mut Cx, talk: &str, node: &str) {
     run(cx, format!("go(function() require('skald/dialogue').play('{talk}/{node}') end)"));
 }
-/// Eine Tatsache im laufenden Spiel ändern, wie `facts.x = …` in einem Skript
 pub fn set(cx: &mut Cx, name: &str, v: &Value) {
     let v = if v.is_string() { format!("{v}") } else { v.to_string() };
     run(cx, format!("facts.{name} = {v}"));

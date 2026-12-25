@@ -1,4 +1,3 @@
-//! Was am Anfang steht, umsonst und ohne dass es sich zurücknehmen ließe.
 use super::*;
 use crate::deed::named;
 use anyhow::{Result, bail};
@@ -14,7 +13,6 @@ impl Factory {
             let line: Vec<Vec2> = r.points.iter().map(|p| Vec2::from(*p)).collect();
             self.run(s, k, &line).map_err(|e| e.context(format!("[[start.run]] {} at {:?}", r.kind, r.points[0])))?;
         }
-        // Alle zugleich: Nach jedem einzelnen alles neu zu ordnen, dauerte bei Tausenden zu lange
         if !d.start.part.is_empty() {
             let t = self.try_parts(s, &d.start.part)?;
             for f in t.parts.iter().filter(|f| !f.ok()) {

@@ -1,5 +1,3 @@
-"""Ranken- und Wolkenmuster: Borte und Brokat"""
-
 import numpy as np
 
 from held_form import spirale, spline
@@ -9,7 +7,6 @@ from .saetze import platt
 
 
 def muster(n, wieder, seed=0):
-    """Ranken- und Wolkenmuster als Abstandsfeld in [0,1]², kachelt in u; wieder = Höhe/Breite"""
     a, b = np.meshgrid((np.arange(n) + 0.5) / n, (np.arange(int(n * wieder)) + 0.5) / n)
     D = np.full(a.shape, 9.0, F)
 
@@ -36,7 +33,6 @@ def muster(n, wieder, seed=0):
 
 
 def h_borte():
-    """Brokatborte: 24 cm Rapport, 12 cm breit; Goldfaden auf dunklem Grund, abgewetzt. v = 0 innen, 1 außen am Saum"""
     n = 2048
     zug, fertig = muster(n, 0.5)
     W = 0.5
@@ -111,7 +107,6 @@ def h_borte():
 
 
 def h_brokat():
-    """Brokat für den Schurz: Wolkenrauten in stumpfem Ocker auf dunklem Rot, kachelt in beiden Richtungen"""
     n = 2048
     zug, fertig = muster(n, 1.0)
     for cx, cy in ((0.25, 0.25), (0.75, 0.75)):

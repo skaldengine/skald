@@ -1,4 +1,3 @@
-//! Werkzeuge ohne laufenden Dev-Modus: prüfen, testen, Bilder vergleichen, ausliefern, nachschlagen.
 pub mod balance;
 pub mod blender;
 pub mod breaks;

@@ -30,7 +30,7 @@ function tick(dt)
     hero.vel = to
     hero:steer({ x = 0, y = if moves then 1 else 0, view = dir, jump = input:pressed("jump") })
     if input:pressed("dodge") then hero:act("dodge", { way = dir * if moves then 2.4 else -2.4 }) end
-    if input:pressed("attack") then hero:act("slash", { to = hero.pos + ahead() * 1.6, ["until"] = "an" }) end
+    if input:pressed("attack") then hero:act("slash", { to = hero.pos + ahead() * 1.6, ["until"] = "on" }) end
     if input:pressed("heavy") then blow(70, -ahead()) end
     if input:pressed("block") then blow(70, ahead()) end
     cam.pos, cam.target = hero.pos + eye, hero.pos + UP * 0.9

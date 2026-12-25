@@ -1,19 +1,15 @@
-//! Räume (`[[volume]]`) im Spielstand: was ein Skript an ihnen geändert oder welche es entfernt hat.
 use super::here::patch;
 use crate::world::World;
 use serde_json::{Map, Value, json};
 
-/// Hier stehen sie zwischen den Dingen einer Szene
 pub(super) const VOLUMES: &str = "[[volume]]";
 
-/// Nummer, Schlüssel und Beschreibung, wie die Szene sie nennt
 pub struct Space {
     id: u32,
     key: String,
     first: Value,
 }
 impl World {
-    /// Eben angelegt, als `n`. in seiner Datei
     pub(crate) fn know_volume(&mut self, place: &str, n: usize, id: u32) {
         let Some(v) = self.yard.volumes.iter().find(|v| v.id == id) else { return };
         let all = self.memory.spaces.entry(place.into()).or_default();

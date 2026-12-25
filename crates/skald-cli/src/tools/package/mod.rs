@@ -1,4 +1,3 @@
-//! `skald package`: Pakete auflisten, anlegen, in ein Spiel aufnehmen und für sich allein prüfen.
 mod new;
 mod trial;
 
@@ -11,13 +10,13 @@ use std::path::{Path, PathBuf};
 
 #[derive(Subcommand)]
 pub enum Cmd {
-    /// Packages of this workspace and the games that use them
+    #[command(about = "Packages of this workspace and the games that use them")]
     List,
-    /// Create packages/<name>: a small package that works, to begin from
+    #[command(about = "Create packages/<name>: a small package that works, to begin from")]
     New { name: String },
-    /// Write a package into game.toml of the game, with its present version
+    #[command(about = "Write a package into game.toml of the game, with its present version")]
     Add { name: String },
-    /// Check a package alone: files, example scenes, and the bots that play them
+    #[command(about = "Check a package alone: files, example scenes, and the bots that play them")]
     Check { name: String },
 }
 
@@ -33,7 +32,6 @@ pub fn run(here: &Place, c: &Cmd) -> Result<()> {
 fn name(d: &Path) -> String {
     d.file_name().unwrap_or_default().to_string_lossy().into_owned()
 }
-/// Namen der Pakete, die `game.toml` nennt
 fn wanted(game: &Path) -> Result<Vec<String>> {
     let f = game.join("game.toml");
     let t: toml::Table = std::fs::read_to_string(&f)?.parse().with_context(|| format!("error in {}", f.display()))?;
@@ -43,7 +41,6 @@ fn list(root: &Workspace) -> Result<()> {
     let games: Vec<PathBuf> = root.games().iter().map(|g| root.game(g)).collect();
     let used: Vec<(String, Vec<String>)> = games.iter().map(|g| Ok((name(g), wanted(g)?))).collect::<Result<_>>()?;
     let mut any = false;
-    // Steht ein Spiel für sich allein, gibt es nur seine eigenen
     let shared = (!root.is_single()).then(|| (root.join("packages"), None));
     for (home, own) in shared.into_iter().chain(games.iter().map(|g| (g.join("packages"), Some(name(g))))) {
         for p in all_in(&home) {
@@ -68,7 +65,6 @@ fn list(root: &Workspace) -> Result<()> {
     }
     Ok(())
 }
-/// Eine Zeile in `[packages]`, alles andere bleibt, wie es ist
 fn add(root: &Workspace, game: &str, name: &str) -> Result<()> {
     let dir = root.game(game);
     let f = dir.join("game.toml");
@@ -83,7 +79,6 @@ fn add(root: &Workspace, game: &str, name: &str) -> Result<()> {
     let packages = new.parse::<toml::Table>().ok().and_then(|t| t.get("packages")?.clone().try_into().ok());
     let packages =
         packages.with_context(|| format!("[packages] in {} cannot be extended, do it by hand", f.display()))?;
-    // Erst schreiben, wenn auch alles da ist, was das Paket selbst braucht
     Packages::load(root, &dir, &packages)?;
     skald_edit::write(&f, &new)?;
     println!("{game} now uses {name} {v}. What it brings: {}", home.join(name).join("README.md").display());

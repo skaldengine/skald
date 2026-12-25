@@ -1,5 +1,3 @@
-"""Kürzt eine Schrift auf das, was der Editor schreibt: ohne den Bereich für eigene Zeichen, dort liegen die Symbole.
-python crates/skald-editor/assets/fonts.py <original.ttf> <ziel.ttf>"""
 import sys
 from fontTools import subset
 from fontTools.ttLib import TTFont

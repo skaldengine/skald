@@ -1,5 +1,3 @@
-//! Bilder für 2D-Szenen: Farbe, Normalen und Leuchtendes eines Bogens mit allen kleineren Stufen. Auf die Karte kommen
-//! sie, sobald ein Bild sie zeigt.
 use std::sync::{
     LazyLock,
     atomic::{AtomicU64, Ordering},
@@ -8,7 +6,6 @@ use std::sync::{
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
 pub struct Art {
-    /// Unverwechselbar, solange das Programm läuft
     pub id: u64,
     pub name: String,
     pub size: [u32; 2],
@@ -16,7 +13,6 @@ pub struct Art {
     pub normal: Option<Levels>,
     pub glow: Option<Levels>,
 }
-/// Alle Stufen hintereinander, die feinste zuerst
 pub struct Levels {
     pub px: Vec<u8>,
     pub offsets: Vec<u64>,
@@ -27,21 +23,18 @@ impl std::fmt::Debug for Art {
     }
 }
 
-/// sRGB in 8 Bit nach linear
 static LINEAR: LazyLock<[f32; 256]> = LazyLock::new(|| {
     std::array::from_fn(|i| {
         let c = i as f32 / 255.0;
         if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
     })
 });
-/// Linear von 0 bis 1 in 4096 Schritten nach sRGB in 8 Bit
 static CODED: LazyLock<Vec<u8>> = LazyLock::new(|| {
     let one = |c: f32| if c <= 0.0031308 { c * 12.92 } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 };
     (0..=4096).map(|i| (one(i as f32 / 4096.0) * 255.0).round() as u8).collect()
 });
 
 impl Art {
-    /// Farbe und Leuchtendes als sRGB mit Deckkraft, alle gleich groß
     pub fn new(name: &str, size: [u32; 2], color: &[u8], normal: Option<&[u8]>, glow: Option<&[u8]>) -> Self {
         let (id, name) = (NEXT.fetch_add(1, Ordering::Relaxed), name.to_string());
         let (color, glow) = (Levels::colors(size, color), glow.map(|g| Levels::colors(size, g)));
@@ -49,7 +42,6 @@ impl Art {
     }
 }
 impl Levels {
-    /// Farbe mal Deckkraft, in linearem Licht gemittelt
     fn colors(size: [u32; 2], px: &[u8]) -> Self {
         let first: Vec<[f32; 4]> = px
             .chunks_exact(4)
@@ -99,7 +91,6 @@ mod tests {
     fn clear_points_do_not_darken_the_edge() {
         let a = Art::new("a", [2, 1], &[200, 100, 0, 255, 9, 9, 255, 0], None, None);
         assert_eq!(a.color.px[..4], [200, 100, 0, 255]);
-        // Halb so viel Licht bei halber Deckkraft
         let (small, full) = (LINEAR[a.color.px[8] as usize], LINEAR[200]);
         assert!((small - full * 0.5).abs() < 0.01 && a.color.px[11] == 128);
     }

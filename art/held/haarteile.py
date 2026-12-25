@@ -1,5 +1,3 @@
-"""Pelzkragen und Rosshaar"""
-
 import numpy as np
 
 from held_form import Form, duenner, netz, spline
@@ -13,8 +11,6 @@ from .verzeichnis import baue
 
 
 def haare(p, d, n_, L, W, seed, k=5, fall=0.5, kraus=0.16, bueschel=None, spitze=0.12):
-    """Strähnen: jede folgt zur Spitze hin der Mitte ihres Büschels, dünn auslaufend. Liefert Punkte (n, k+1, 3) und
-    Dicken"""
     g = np.random.RandomState(seed)
     n = len(p)
     t = np.linspace(0, 1, k + 1)
@@ -50,7 +46,6 @@ def zonen(P, N, T, n, seed, keep=None):
 
 @baue
 def kragen():
-    """Pelzkragen: Haut, dichte Unterwolle, längere Grannen in Büscheln"""
     S = Form()
     S.ring((0, 1.462, 0.034), (0, 1, 0.17), 0.150, 0.030, sp=False, sq=(1.10, 0.98))
     S.ell((0.150, 1.472, 0.030), (0.060, 0.026, 0.070), 0.04, rot("z", -14))
@@ -72,7 +67,6 @@ def kragen():
 
 @baue
 def schweif():
-    """Rosshaar aus der Helmtülle, lose Strähnen über dem Nacken"""
     g = np.random.RandomState(5)
     n = 900
     a = g.uniform(0, 2 * np.pi, n)

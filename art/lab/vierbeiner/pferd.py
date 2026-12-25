@@ -1,7 +1,3 @@
-"""Das Pferd: Haarkleid, Hufe, Augen, Mähne, Schweif, dazu Sattel und Zaum.
-LAUT=1 python art/lab/vierbeiner/pferd.py [bilder]      schreibt vierbeiner_pferd und vierbeiner_pferd_sattel (.skraw)
-"""
-
 import os
 import sys
 
@@ -26,7 +22,6 @@ def kopfort(p):
 
 
 def strich_uv(p, j, w):
-    """u läuft mit dem Strich des Haars, v quer dazu: gibt dem Glanz seine Richtung. Eine Kachel = 12 cm"""
     a, s = np.zeros((len(SK.name), 3), F), np.tile(V(0, 0, 1), (len(SK.name), 1))
     for g in reversed(SK.glieder):
         a[g[0]], s[g[0]] = g[1], g[5]
@@ -45,7 +40,6 @@ def netz(f, lo, hi, h, stoff, nur=None, nicht=(), weite=0.03):
 
 
 def schwarz(p, kopf):
-    """Abzeichen des Braunen: Beine, Maul, Ohrränder schwarz. 0..1"""
     y = p[:, 1] + 0.05 * noise(p, 6, 3, 0.6, 9)
     m = st(0.74, 0.50, y)
     if kopf:
@@ -63,7 +57,6 @@ def sticken(t, kopf):
 
 
 def kurzes(leib, kopf, ls, ks):
-    """Fesselhaar, Stern auf der Stirn, Haarsaum im Ohr, Tasthaare am Maul"""
     y, n = leib.pos[:, 1], leib.nrm
     d = st(0.115, 0.135, y) * st(0.215, 0.18, y) * st(0.2, 0.7, n[:, 2])
     out = [
@@ -137,7 +130,6 @@ def kurzes(leib, kopf, ls, ks):
 
 
 def zuegel():
-    """Zwei Riemen vom Gebiss über den Hals bis vor den Sattel"""
     P = [
         np.array(W.am_kopf((0.072, -0.080, 0.45)), F),
         V(0.150, 1.50, -1.13),
@@ -161,7 +153,6 @@ def zuegel():
     pos, nrm = (W_[:, None] + ring).reshape(-1, 3), einheit(ring.reshape(-1, 3) * 1.0)
     T = [[i * m + a, i * m + (a + 1) % m, (i + 1) * m + a] for i in range(n - 1) for a in range(m)]
     T += [[i * m + (a + 1) % m, (i + 1) * m + (a + 1) % m, (i + 1) * m + a] for i in range(n - 1) for a in range(m)]
-    # Vom Gebiss gleitend zur Hand des Reiters, das letzte Stück hängt zwischen beiden Händen
     weit = np.concatenate([[0], np.cumsum(S.ln(np.diff(W_, axis=0)))])
     hand = weit / np.interp(4, k, weit)
     f = np.repeat(np.minimum(hand, 1), m)
@@ -210,7 +201,6 @@ def bau():
     sticken(leib, False), sticken(kopf, True)
     kiefer.col[:, 3] = st(0.38, 0.52, kopfort(kiefer.pos)[:, 2])
     q = kopfort(kopf.pos)
-    # Tief in den Nüstern und im Ohr ist es dunkel
     kopf.col[:, 0] *= 1 - 0.85 * st(0.020, 0.008, S.ln(q - V(0.055, -0.004, 0.564)))
     teile = [leib, kopf, kiefer, hufe]
     for v in (-1, 1):

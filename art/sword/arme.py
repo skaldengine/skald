@@ -1,5 +1,3 @@
-"""Arme der Parierstange: Drachenschuppen, Ringe, gedrehte Knospe und Filigran"""
-
 import numpy as np
 from lib import beads, frames, grid_faces, merge, rope, sstep, tube
 
@@ -7,7 +5,6 @@ from .werkstatt import add, blur
 
 
 def kontur(S, SS, TH, nt):
-    """Halbmesser des Arms: Schuppen, Ringe, Kehlung, Knospe"""
     base = np.interp(S, [0, 0.9, 1.0, 6.0, 6.1, 7.0, 7.6, 8.0], [0.85, 0.92, 0.95, 0.60, 0.60, 0.50, 0.46, 0.60])
     base = np.where(
         S > 8.35,
@@ -21,7 +18,6 @@ def kontur(S, SS, TH, nt):
     def ring(c, wd, hh):
         return hh * np.sqrt(np.clip(1 - ((S - c) / wd) ** 2, 0, 1))[:, None]
 
-    # dragon scales
     rows = (SS - 1.15) / 0.50
     nsc = 9
     best = np.zeros_like(r)
@@ -48,7 +44,6 @@ def kontur(S, SS, TH, nt):
         r = np.maximum(
             r, base[:, None] * 0 + np.interp(c, S, base) * (np.abs(S - c) < wd)[:, None] * 1 + ring(c, wd, hh) * 1
         )
-    # fluted neck and twisted bud
     r += 0.035 * np.cos(TH * 10) * (sstep(6.85, 7.0, S) * sstep(7.8, 7.6, S))[:, None]
     tw = sstep(8.45, 8.9, S) * sstep(11.6, 10.6, S)
     r *= 1 + (0.17 * (np.abs(np.cos(TH * 3 + SS * 1.15)) - 0.55) * tw[:, None])
@@ -59,7 +54,6 @@ def kontur(S, SS, TH, nt):
 
 
 def quillon(sg, gold):
-    """Ein Arm der Parierstange, sg = Seite. Gibt Weglänge und Mittellinie zurück"""
     ns, nt = 1150, 290
     t = np.linspace(0, 1, ns)
     Lq = 11.6
@@ -89,7 +83,6 @@ def quillon(sg, gold):
 
 
 def filigran(sg, gold, S, xx, y):
-    """Streben, Perlen und Spiralen zwischen Arm und Block"""
     at = lambda s0: np.array([np.interp(s0, S, xx), np.interp(s0, S, y), 0])
     parts = []
     tris = [
@@ -114,7 +107,6 @@ def filigran(sg, gold, S, xx, y):
             beads([b + [0.30 * m, 0.1, 0]], 0.15, 3),
             beads([b + [0.46 * m, 0.16, 0]], 0.08, 2),
         ]
-        # scroll inside of the triangle
         cen, rend = (np.array([2.15, 4.35, 0]), 1.75) if si == 0 else (np.array([-1.72, 4.45, 0]), 0.80)
         u = np.linspace(0, 1, 260)
         ph = np.pi + (u - 1) * 2.4 * 2 * np.pi

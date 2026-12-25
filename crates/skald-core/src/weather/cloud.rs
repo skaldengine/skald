@@ -1,11 +1,8 @@
-//! Wie dicht die Wolken an einem Ort sind, für Skripte: Turbulenz, Verstecken, Klang. Rechnet dieselben Wolken wie
-//! shaders/cloud_density.slang und cloud_noise.slang, nur ohne die feinsten Fransen.
 use crate::world::World;
 use anyhow::Result;
 use glam::{IVec3, Vec2, Vec3, Vec3Swizzles, Vec4};
 use skald_render::AirGpu;
 
-/// Kantenlängen in Metern, wie im Shader
 const PLAN: f32 = 26_000.0;
 const BIG: f32 = 4600.0;
 
@@ -75,7 +72,6 @@ fn profile(h: f32, art: f32) -> f32 {
     if art < 0.5 { mix(layer, heap, art * 2.0) } else { mix(heap, tower, art * 2.0 - 1.0) }
 }
 
-/// 0 klare Luft bis 1 dichte Wolke. `p`: Ort, gemessen vom Ursprung des Wetters
 fn density(a: &AirGpu, p: Vec3) -> f32 {
     let h = (p.y - a.cloud_low) / (a.cloud_high - a.cloud_low);
     if !(0.0..1.0).contains(&h) {
@@ -107,12 +103,10 @@ fn density(a: &AirGpu, p: Vec3) -> f32 {
     let full = (room * mix(0.62, 1.05, w.x.min(1.0))).clamp(0.0, 1.0);
     let d = mix(d, 0.5 + 0.5 * d, (w.x * 2.2 - 1.2).clamp(0.0, 1.0) * (1.0 - art * 0.55));
     let form = remap(d * prof, 1.0 - full, 1.0) * full;
-    // Die Fransen im Mittel
     (remap(form, 0.32 * (1.0 - form * 0.45), 1.0) * 3.0).min(1.0)
 }
 
 impl World {
-    /// Dichte der Wolken an einem Ort, 0 bis 1
     pub fn cloud_at(&self, p: Vec3) -> Result<f32> {
         self.weather_desc()?;
         let o = self.weather.origin;
@@ -135,7 +129,6 @@ mod tests {
             ..AirGpu::default()
         }
     }
-    /// Anteil der Orte in Wolken und größte Dichte in der Höhe y
     fn share(a: &AirGpu, y: f32) -> (f32, f32) {
         let all: Vec<f32> =
             (0..900).map(|i| density(a, Vec3::new((i % 30) as f32 * 430.0, y, (i / 30) as f32 * 430.0))).collect();

@@ -1,5 +1,3 @@
-"""Musik am Lagerfeuer, am Ende und beim Erwachen"""
-
 import numpy as np
 
 from .instrumente import MIDI, choir, drum, horn, level, pan, pluck, strings
@@ -7,7 +5,6 @@ from .werkzeug import R, add, addw, hall, n, save, t
 
 
 def musik_ruhe():
-    """Lagerfeuer: Leier über weitem Bordun, d-Moll, 72 Schläge"""
     b = 60 / 72
     bars = 20
     L = bars * 4 * b
@@ -103,7 +100,6 @@ def musik_ende():
 
 
 def musik_erwachen():
-    """Unter der Zwischenszene: tiefes Beben, anschwellender Chor"""
     L = 26.0
     y = np.zeros((n(L), 2))
     x = t(L)

@@ -1,4 +1,3 @@
-//! Rohnetze aus Blender oder dem Import (`.skraw`) lesen und prüfen. Das Schreiben steht in `make`.
 use super::{Bone, RawMorph, RawMorphs, Skin, Vertex, pack_normal, pack_tangent};
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
@@ -20,14 +19,12 @@ struct RawHead {
     morphs: Vec<MorphHead>,
 }
 
-/// Name eines Formziels und wie viele Plätze es bewegt
 #[derive(Deserialize)]
 struct MorphHead {
     name: String,
     count: usize,
 }
 
-/// Unverarbeitetes, indiziertes Netz.
 #[derive(Default, Clone)]
 pub struct RawMesh {
     pub vertices: Vec<Vertex>,
@@ -36,14 +33,11 @@ pub struct RawMesh {
     pub tri_material: Vec<u32>,
     pub materials: Vec<String>,
     pub bones: Vec<Bone>,
-    /// Tangenten stehen schon fest (Import), sonst entstehen sie aus den UV
     pub tangents: bool,
-    /// Materialien, die als Stoff rechnen und sich deshalb überall biegen
     pub cloth: Vec<String>,
     pub morphs: RawMorphs,
 }
 
-/// Liest die Datenfelder nacheinander und merkt sich, wo es weitergeht
 struct Fields<'a> {
     bytes: &'a [u8],
     at: usize,
@@ -55,14 +49,12 @@ impl<'a> Fields<'a> {
         self.at += n;
         Ok(&self.bytes[self.at - n..self.at])
     }
-    /// Vier Bytes je Eintrag
     fn quads(&mut self, n: usize) -> Result<Vec<[u8; 4]>> {
         Ok(self.bytes(n * 4)?.chunks_exact(4).map(|c| c.try_into().unwrap()).collect())
     }
     fn uints(&mut self, n: usize) -> Result<Vec<u32>> {
         Ok(self.quads(n)?.into_iter().map(u32::from_le_bytes).collect())
     }
-    /// `N` Kommazahlen je Eintrag
     fn floats<const N: usize>(&mut self, n: usize) -> Result<Vec<[f32; N]>> {
         let b = self.bytes(n * N * 4)?;
         let one = |c: &[u8]| std::array::from_fn(|k| f32::from_le_bytes(c[k * 4..k * 4 + 4].try_into().unwrap()));
@@ -71,7 +63,6 @@ impl<'a> Fields<'a> {
 }
 
 impl RawMesh {
-    /// Datei aus `art/export.py`: "SKRW", Länge, JSON-Kopf, dann die Datenfelder.
     pub fn load(path: &Path) -> Result<Self> {
         let b = std::fs::read(path).with_context(|| format!("{} is missing", path.display()))?;
         ensure!(b.len() > 8 && &b[..4] == b"SKRW", "{}: not a .skraw file", path.display());
@@ -114,7 +105,6 @@ impl RawMesh {
         Ok(Self { vertices, skin, indices, tri_material, materials, bones, tangents, morphs, cloth: vec![] })
     }
 
-    /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen, und ob es eine Figur mit Knochen ist
     pub fn head(path: &Path) -> Result<(Vec<String>, bool)> {
         let mut f = std::fs::File::open(path)?;
         let mut n = [0; 8];
@@ -126,13 +116,10 @@ impl RawMesh {
     }
 }
 
-/// Zahlen, Verweise und Materialien müssen gültig sein, sonst stürzt erst das Aufbereiten ab
-/// Weiter weg liegt in keinem Modell etwas
 const FAR: f32 = 1e6;
 
 fn check(path: &Path, h: &RawHead, pos: &[[f32; 3]], indices: &[u32], tri_material: &[u32]) -> Result<()> {
     ensure!(pos.iter().flatten().all(|v| v.is_finite()), "{}: invalid positions (NaN)", path.display());
-    // Ein einziger verirrter Punkt macht das Raster aller Orte so grob, dass vom Rest nichts übrig bleibt
     if let Some(p) = pos.iter().find(|p| p.iter().any(|v| v.abs() > FAR)) {
         bail!(
             "{}: a point lies at {p:?}, more than 1000 km away. The program that made this model went wrong",

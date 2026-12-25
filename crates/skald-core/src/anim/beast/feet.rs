@@ -1,5 +1,3 @@
-//! Füße: Ein aufgesetzter Fuß bleibt in der Welt genau stehen, bis er abhebt. In der Luft zielt er dorthin, wo ihn der
-//! Körper beim Aufsetzen braucht, und sucht sich dort festen, ebenen Grund.
 use super::{gait::Beat, plan::Plan};
 use crate::{
     anim::{
@@ -11,18 +9,13 @@ use crate::{
 use glam::{Quat, Vec3};
 use std::f32::consts::PI;
 
-/// Fuß unterwegs
 #[derive(Clone, Copy, Debug)]
 pub struct Air {
     from: Vec3,
     pub to: Vec3,
-    /// 0..1
     pub q: f32,
-    /// Sekunden bis zum Aufsetzen
     pub left: f32,
-    /// Führt ihn der Takt? Sonst tritt er einmal schnell nach
     led: bool,
-    /// Zuletzt ertastete Stelle und wann sie wieder geprüft wird
     felt: Vec3,
     ground: Ground,
     again: f32,
@@ -30,31 +23,22 @@ pub struct Air {
 impl Air {
     pub fn carry(&mut self, carry: &dyn Fn(Vec3) -> Vec3) {
         (self.from, self.to) = (carry(self.from), carry(self.to));
-        // Gleich neu ertasten
         self.again = 0.0;
     }
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Foot {
-    /// Berührpunkt der Sohle
     pub at: Vec3,
     pub yaw: f32,
     pub normal: Vec3,
     pub entity: u32,
     pub air: Option<Air>,
-    /// Höhe über der Linie von Tritt zu Tritt
     pub lift: f32,
-    /// Höhe des Bodens, der gerade für ihn gilt
     pub level: f32,
-    /// Gewicht auf ihm, 0..1
     pub load: f32,
-    /// Wie weit er vor (+) seiner Ruhelage steht, in Beinlängen
     pub ahead: f32,
-    /// Im Sprung: Ort im Körper statt in der Welt
     pub loose: f32,
-    /// So viel fehlte dem gestreckten Bein im letzten Bild bis hierher, in Hüfthöhen. Dann muss er loslassen
     pub short: f32,
-    /// Eine Animation bewegt ihn von seiner Stelle weg
     pub posed: bool,
 }
 impl Default for Foot {
@@ -76,17 +60,13 @@ impl Default for Foot {
         }
     }
 }
-/// Bewegung des Körpers in diesem Bild
 #[derive(Clone, Copy)]
 pub struct Drive {
     pub vel: Vec3,
-    /// Drehung in Grad je Sekunde
     pub spin: f32,
-    /// Eine Animation führt die Füße: sie treten nicht von selbst
     pub quiet: bool,
 }
 
-/// Boden an einer Stelle: ertastet, wenn feste Körper in der Nähe sind, sonst aus der Höhenkarte
 fn feel(f: &Frame, at: Vec3) -> Ground {
     match f.probe {
         Some(p) => p(at.x, at.z, Vec3::new(at.x - f.i.pos.x, 0.0, at.z - f.i.pos.z).length()),
@@ -96,7 +76,6 @@ fn feel(f: &Frame, at: Vec3) -> Ground {
         }
     }
 }
-/// Stelle neben einer Wand statt in ihr: zur Mitte des Leibs hin, so weit der Weg frei ist
 fn beside(f: &Frame, at: Vec3, h: f32) -> (Vec3, Ground) {
     let g = feel(f, at);
     if g.free >= 1.0 {
@@ -108,7 +87,6 @@ fn beside(f: &Frame, at: Vec3, h: f32) -> (Vec3, Ground) {
     let at = mid.lerp(at, (g.free - room).max(0.0));
     (at, feel(f, at))
 }
-/// Guter Tritt in der Nähe von `at`: eben und nicht auf einer Kante. Nur zwischen festen Körpern wird gesucht.
 fn foothold(f: &Frame, at: Vec3, h: f32) -> (Vec3, Ground) {
     let (at, g) = beside(f, at, h);
     if f.probe.is_none() {
@@ -136,17 +114,14 @@ fn foothold(f: &Frame, at: Vec3, h: f32) -> (Vec3, Ground) {
     (best.1, best.2)
 }
 
-/// Alle Füße einen Schritt weiter
 pub fn walk(feet: &mut [Foot], p: &Plan, f: &Frame, b: &Beat, d: Drive, falls: &mut Vec<Footfall>) {
     let s = f.i.scale;
     let h = p.h * s;
-    // Je schneller, desto näher an der Mittellinie treten sie auf
     let slim = mix(1.0, 0.55, b.run) * if p.legs.len() > 4 { 1.0 / mix(1.0, 0.55, b.run) } else { 1.0 };
     let spin = d.spin.to_radians();
     let homes: Vec<Vec3> = p.legs.iter().map(|l| f.ry * (l.home * Vec3::new(slim, 1.0, 1.0) * s)).collect();
     let flying = feet.iter().filter(|x| x.air.is_some()).count();
     let mut free = (p.legs.len() / 4).max(1).saturating_sub(flying);
-    // Wer im Stand am weitesten weg ist, tritt zuerst
     let far = |k: usize, x: &Foot| (x.at - f.i.pos - homes[k]).with_y(0.0).length() / h;
     let worst = (0..feet.len()).max_by(|a, b| far(*a, &feet[*a]).total_cmp(&far(*b, &feet[*b])));
     for (k, leg) in p.legs.iter().enumerate() {
@@ -178,7 +153,6 @@ pub fn walk(feet: &mut [Foot], p: &Plan, f: &Frame, b: &Beat, d: Drive, falls: &
         };
         a.left = if a.led && b.goes && beat > b.duty { (1.0 - beat) * b.cycle } else { a.left - f.dt };
         let left = a.left.max(0.0);
-        // Dort landen, wo der Körper dann ist, und um den halben Standweg voraus
         let turn = Quat::from_rotation_y(spin * left);
         let home = turn * homes[k];
         let way = turn * d.vel + Vec3::new(home.z, 0.0, -home.x) * spin;
@@ -211,13 +185,11 @@ pub fn walk(feet: &mut [Foot], p: &Plan, f: &Frame, b: &Beat, d: Drive, falls: &
         x.ahead = -(f.ry.inverse() * (x.at - f.i.pos - homes[k])).z / h;
     }
 }
-/// Lage auf dem Weg durch die Luft
 fn fly(x: &mut Foot, a: &Air, p: &Plan, f: &Frame, b: &Beat, row: usize) {
     let h = p.h * f.i.scale;
     let q = a.q;
     let w = mix(smooth(q), q, 0.25);
     let mut at = a.from.lerp(a.to, w);
-    // Hinauf früh, hinunter spät, damit er keine Kante streift
     let d = a.to.y - a.from.y;
     let rise = smooth(if d > 0.0 { q * 1.5 } else { q * 1.6 - 0.6 }.clamp(0.0, 1.0));
     let line = a.from.y + d * rise;
@@ -228,14 +200,12 @@ fn fly(x: &mut Foot, a: &Air, p: &Plan, f: &Frame, b: &Beat, row: usize) {
     x.level = line;
     let mut y = line + up;
     if f.probe.is_some() {
-        // Über allem bleiben, was jetzt und gleich unter ihm liegt, aber nicht höher als nötig
         let ahead = (a.to - at).with_y(0.0).clamp_length_max(0.12 * h);
         let here = beside(f, at, h);
         at = here.0;
         let top = here.1.y.max(feel(f, at + ahead).y).min(a.from.y.max(a.to.y) + 0.35 * h);
         y = y.max(top + 0.03 * h * (q * PI).sin());
     } else {
-        // Auch über eine Kuppe zwischen zwei Tritten
         y = y.max((f.ground)(at.x, at.z).0 + 0.02 * h * (q * PI).sin());
     }
     x.lift = y - line;
@@ -245,12 +215,10 @@ fn fly(x: &mut Foot, a: &Air, p: &Plan, f: &Frame, b: &Beat, row: usize) {
     x.normal = x.normal.lerp(a.ground.normal, 0.15).normalize_or(Vec3::Y);
 }
 
-/// Im Sprung: Füße hängen am Körper. `tuck`: 1 = steigt noch, 0 = streckt sich zur Landung
 pub fn hang(feet: &mut [Foot], p: &Plan, f: &Frame, tilt: Quat, tuck: f32) {
     let s = f.i.scale;
     for (x, leg) in feet.iter_mut().zip(&p.legs) {
         let front = p.place(leg.home.z) > 0.0;
-        // Vorne angezogen, dann weit voraus, hinten erst gestreckt, dann unter den Bauch
         let (z, y) = match front {
             true => (mix(-0.38, -0.02, tuck), mix(0.10, 0.42, tuck)),
             false => (mix(-0.18, 0.42, tuck), mix(0.30, 0.14, tuck)),
@@ -260,23 +228,19 @@ pub fn hang(feet: &mut [Foot], p: &Plan, f: &Frame, tilt: Quat, tuck: f32) {
         carried(x, want, front, p, f);
     }
 }
-/// Ein Fuß ohne Boden: folgt der Stelle `want` am Körper und ist bereit, gleich aufzusetzen
 pub(super) fn carried(x: &mut Foot, want: Vec3, front: bool, p: &Plan, f: &Frame) {
     let h = p.h * f.i.scale;
     x.loose += (1.0 - x.loose) * (1.0 - (-14.0 * f.dt).exp());
     x.at = x.at.lerp(want, x.loose.max(0.15)) + f.i.vel * f.dt * (1.0 - x.loose);
-    // Über eine Kuppe hinweg nicht durch sie hindurch
     x.at.y = x.at.y.max((f.ground)(x.at.x, x.at.z).0 + 0.02 * h);
     x.level = want.y;
     (x.yaw, x.load, x.lift, x.entity) = (f.i.yaw, 0.0, 0.0, 0);
     x.normal = x.normal.lerp(Vec3::Y, 0.2).normalize_or(Vec3::Y);
     let ground = Ground { y: x.at.y, normal: Vec3::Y, entity: 0, free: 1.0 };
-    // Gelandet wird mit einem kurzen Schritt: vorne zuerst
     let left = if front { 0.05 } else { 0.13 } * h.sqrt();
     x.air = Some(Air { from: x.at, to: x.at, q: 0.0, left, led: false, felt: Vec3::MAX, ground, again: 0.0 });
 }
 
-/// Neu hinstellen, ohne Weg: nach einem Ortswechsel
 pub fn plant(feet: &mut Vec<Foot>, p: &Plan, f: &Frame) {
     feet.clear();
     for leg in &p.legs {

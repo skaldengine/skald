@@ -1,4 +1,3 @@
-//! `[people]`, `[need.<name>]`, `[plan.<name>]`, `[sickness.<name>]`.
 use super::FieldDesc;
 use serde::{Deserialize, Deserializer};
 use std::collections::BTreeMap;
@@ -13,19 +12,14 @@ pub struct PeopleDesc {
     pub arrive: f32,
     pub leave: f32,
     pub wage: f32,
-    /// Anteil der Löhne und Gewinne, der an die Stadt geht
     pub tax: f32,
-    /// Anteil des Lohns, den bekommt, wer keinen verdient
     pub help: f32,
-    /// Geld, das jeder mitbringt
     pub purse: f32,
     pub fields: BTreeMap<String, FieldDesc>,
     #[serde(deserialize_with = "one_or_more")]
     pub look: Vec<String>,
-    /// Aussehen der Kinder, sonst wie die Großen, nur kleiner
     #[serde(deserialize_with = "one_or_more")]
     pub child: Vec<String>,
-    /// Wohin es Leute in freien Stunden zieht: Kennwörter von Häusern und Plätzen
     pub likes: Vec<String>,
 }
 impl Default for PeopleDesc {
@@ -63,10 +57,8 @@ fn one_or_more<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error>
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct NeedDesc {
-    /// Tage, bis ein gestilltes Bedürfnis leer ist
     pub lasts: f32,
     pub goods: Vec<String>,
-    /// Einheiten je Tag
     pub amount: f32,
     pub at: String,
     pub hours: f32,
@@ -97,11 +89,8 @@ impl Default for NeedDesc {
 pub struct PlanDesc {
     pub age: [f32; 2],
     pub sleep: [f32; 2],
-    /// Leer: keine Arbeit
     pub work: Option<[f32; 2]>,
-    /// Statt einer Stelle ein Haus mit diesem Kennwort: Schule
     pub at: String,
-    /// So viele in diesem Alter leben danach. Die übrigen nehmen den nächsten Plan
     pub share: f32,
 }
 impl Default for PlanDesc {
@@ -113,11 +102,9 @@ impl Default for PlanDesc {
 #[serde(default, deny_unknown_fields)]
 pub struct SicknessDesc {
     pub per_year: f32,
-    /// Gefahr je Stunde in einem Raum mit einem Kranken
     pub catch: f32,
     pub days: f32,
     pub deadly: f32,
-    /// Tage
     pub immune: f32,
     pub at: String,
 }

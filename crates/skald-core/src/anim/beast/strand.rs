@@ -1,4 +1,3 @@
-//! Schwanz und Haarsträhnen als träge Ketten: Ziel ist die Ruhelage am Körper, Schwung und Luft ziehen daran.
 use super::{Beast, desc::Kind, plan::Plan, pose::BeastPose};
 use crate::{
     anim::{animator::Frame, cloth::SheetSim, math::mix, rig::Rig},
@@ -33,17 +32,14 @@ impl Beast {
     }
 }
 
-/// `stiff`: 1 = Schwanz mit Muskeln, 0 = loses Haar
 struct Strand<'a> {
     rig: &'a Rig,
     bones: &'a [usize],
     scale: f32,
-    /// Lage der Wurzel
     at: (Quat, Vec3),
     stiff: f32,
 }
 impl Strand<'_> {
-    /// Ein Punkt mehr als Knochen
     fn rest(&self, r: usize) -> Vec3 {
         let bind = |r: usize| self.rig.bind[self.bones[r]];
         if r < self.bones.len() { bind(r) } else { bind(r - 1) * 2.0 - bind(r - 2) }
@@ -57,7 +53,6 @@ impl Strand<'_> {
             sim.p = (0..n).map(|r| self.goal(r)).collect();
             (sim.old, sim.at) = (sim.p.clone(), self.at);
         }
-        // Der Körper nimmt die Kette mit, nur der Rest wird Schwung. Haar im Fahrtwind darf mehr nachhängen
         let turn = Quat::IDENTITY.slerp(self.at.0 * sim.at.0.inverse(), 0.6);
         let go = self.at.1 - sim.at.1;
         for q in sim.p.iter_mut().chain(&mut sim.old) {
@@ -86,7 +81,6 @@ impl Strand<'_> {
             global[*b] = (q, sim.p[r]);
         }
     }
-    /// Schwung, Rückstellkraft, Wind und Gewicht für einen Punkt
     fn push(&self, sim: &mut SheetSim, r: usize, breeze: Vec3, time: f32, dh: f32) {
         let x = r as f32 / (sim.p.len() - 1) as f32;
         let v = (sim.p[r] - sim.old[r]) * (1.0 - mix(2.6, 7.0, self.stiff) * dh);
@@ -98,7 +92,6 @@ impl Strand<'_> {
         sim.old[r] = sim.p[r];
         sim.p[r] = next;
     }
-    /// Haar, das seitlich herabhängt, bleibt außen am Hals statt hindurchzuschwingen
     fn lie_on(&self, p: &mut [Vec3]) {
         let side = |r: usize| (self.rest(r) - self.rest(0)).x;
         for (r, p) in p.iter_mut().enumerate().skip(1).filter(|(r, _)| side(*r).abs() > 0.02) {
@@ -110,7 +103,6 @@ impl Strand<'_> {
             }
         }
     }
-    /// Abstände der Punkte halten
     fn tie(&self, p: &mut [Vec3]) {
         for r in 1..p.len() {
             let d = p[r] - p[r - 1];

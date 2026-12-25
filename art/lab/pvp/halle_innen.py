@@ -1,5 +1,3 @@
-"""Was in der Arena fest eingebaut ist: Galerie mit Treppen, Leitungen, Container"""
-
 import numpy as np
 
 from bauklotz import Bau, dreh_y
@@ -41,7 +39,6 @@ def galerie(b):
             b.beides("pvp_blech", "metall", (m * x0, y + 0.10, z1 - 0.045), (m * x1, y + 1.0, z1 - 0.030), 0.003)
         gelaender((m * xe, y, -10.9), (m * xe, y, z1))
         b.fest("metall", (m * xe - 0.03, y, -10.9), (m * xe + 0.03, y + 1.1, z1))
-        # Treppe
         n, x0, x1, za, zb = 18, 10.4, 15.6, -12.5, -11.0
         for i in range(n):
             h = y * (i + 1) / (n + 0)
@@ -71,7 +68,6 @@ def leitungen(b):
         b.rohr("pvp_rohr", [(x, 0.0, ZR + 0.2), (x, 2.0, ZR + 0.2), (x, 4.8, ZR + 0.2), (x, 8.5, ZR + 0.2)], 0.06, 14)
         for y in (0.9, 2.3, 4.2, 6.4):
             b.kasten("pvp_stahl", (x - 0.09, y, ZR), (x + 0.09, y + 0.05, ZR + 0.28), 0.006)
-    # Kabel hängen durch
     for k in range(9):
         x0, x1 = sorted(r.choice(ACHSEN, 2, replace=False))
         z = -11 + 18 * r.random()
@@ -85,7 +81,6 @@ def leitungen(b):
 
 
 def container(name, farbe):
-    """Seecontainer zum Durchgehen, beide Türen offen. Mitte unten im Ursprung, Länge entlang x"""
     b = Bau()
     L, B, H = 3.03, 1.22, 2.59
     for x in (-1, 1):
@@ -103,7 +98,6 @@ def container(name, farbe):
     for z in (-1, 1):
         b.kasten(farbe, (-L, H - 0.07, z * (B - 0.06)), (L, H, z * B), 0.008)
         b.kasten(farbe, (-L, 0, z * (B - 0.05)), (L, 0.16, z * B), 0.008)
-        # Trapezblech
         n = 22
         for i in range(n):
             xa = -L + 0.09 + (2 * L - 0.18) * i / n
@@ -126,7 +120,6 @@ def container(name, farbe):
     b.gitter(farbe, (-L, H - 0.06, -B), (2 * L, 0, 0), (0, 0, 2 * B), (0, -1, 0), 0.5)
     b.fest("holz", (-L, 0, -B), (L, 0.13, B))
     b.fest("metall", (-L, H - 0.08, -B), (L, H, B))
-    # Türflügel, ganz aufgeschlagen an die Seiten
     for x in (-1, 1):
         for z, w in ((-1, 8), (1, 14)):
             R = dreh_y(x * z * w)

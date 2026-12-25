@@ -1,7 +1,3 @@
--- Strategie: wie weit Benzin und Reifen noch reichen, wie viele Halte bis zum Ende nötig sind, und was beim nächsten
--- geschieht. Gemessen wird Runde für Runde an dem, was das Auto wirklich verbraucht.
---   local plan = race.strategy.see(player)     -- plan.fuel, plan.tyres: Runden, plan.stops, plan.within
---   race.strategy.menu(player)                 -- Reifen, Benzin und Reparatur für den nächsten Halt aussuchen
 local pit = require("skald/race/pit")
 local T = {}
 local all = setmetatable({}, { __mode = "k" })
@@ -11,7 +7,6 @@ local function worn(c)
     for _, x in c.wheels do w = math.max(w, x.wear) end
     return w
 end
--- Verbrauch der laufenden Strecke, seit dem letzten Halt. Zwei Drittel zählen davor: Eine langsame Runde kippt nichts
 local function measure(e)
     local c, s = e.car, all[e]
     local fuel, wear = c.fuel, worn(c)
@@ -21,7 +16,6 @@ local function measure(e)
         return s
     end
     local way = (c.total - s.at) / world:track().length
-    -- Eine viertel Runde, bevor eine Zahl etwas taugt
     if way > 0.25 then
         local burn, rub = (s.fuel - fuel) / way, (wear - s.wear) / way
         s.burn = if s.burn then lerp(burn, s.burn, 0.66) else burn
@@ -30,8 +24,6 @@ local function measure(e)
     end
     return s
 end
--- { left, fuel, tyres, within, stops, need }: Runden bis zum Ziel, Reichweite in Runden (nil: reicht immer oder noch
--- unbekannt), in wie vielen Runden der nächste Halt sein muss, wie viele noch kommen, und Liter bis ins Ziel
 function T.see(e)
     local race = require("skald/race")
     if race.state == "none" or not (e and e.alive) or not world:track() then return nil end
@@ -47,7 +39,6 @@ function T.see(e)
     local reach = math.min(out.fuel or math.huge, out.tyres or math.huge)
     if reach < left then
         out.within = reach
-        -- So weit kommt ein voller Tank mit neuen Reifen
         local full = math.min(
             if out.fuel then c.tank / s.burn else math.huge,
             if out.tyres then limit / s.rub else math.huge
@@ -58,7 +49,6 @@ function T.see(e)
 end
 
 local function laps(n) return string.format("%.1f laps", n) end
--- o: { tyres = { "road", "rain" }, back = f }. Ohne `tyres`: die, mit denen es gebaut ist, und die für Regen
 function T.menu(e, o)
     o = o or {}
     local menu = require("skald/menu")
@@ -100,7 +90,6 @@ function T.menu(e, o)
     return true
 end
 
--- Zwei Zeilen für die Anzeige: Reichweite, und was am Himmel kommt
 function T.lines(e)
     local p, out = T.see(e), {}
     if not p then return out end

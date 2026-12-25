@@ -1,4 +1,3 @@
-//! Wiesenstück: Grasbüschel und Blumen.
 use super::mesh::vert;
 use glam::Vec3;
 use skald_asset::{
@@ -7,9 +6,7 @@ use skald_asset::{
 };
 use std::f32::consts::TAU;
 
-/// So weit wandert eine Halmspitze im Wind (m)
 const SWAY: f32 = 0.09;
-/// Halm aus drei Stücken, der sich zur Spitze neigt
 #[allow(clippy::too_many_arguments)]
 fn blade(m: &mut RawMesh, mat: u32, root: Vec3, lean: Vec3, len: f32, w: f32, tone: f32, up: f32) {
     let side = lean.cross(Vec3::Y).normalize_or(Vec3::X) * w * 0.5;
@@ -33,7 +30,6 @@ pub fn meadow(seed: u32, flowers: usize) -> RawMesh {
     for k in 0..330 {
         let (a, d) = (r(k, 0) * TAU, r(k, 1).sqrt());
         let root = Vec3::new(a.cos(), 0.0, a.sin()) * d * 0.95 - Vec3::Y * 0.02;
-        // Wächst in Büscheln, am Rand kürzer
         let tuft = 0.55 + 0.9 * fbm3(root * 3.1 + seed as f32, 2, seed).max(-0.3);
         let b = r(k, 2) * TAU;
         blade(

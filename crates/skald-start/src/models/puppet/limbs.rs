@@ -1,4 +1,3 @@
-//! Glieder der Puppe: gedrechselte Ellipsoide, jedes an einem Knochen.
 use super::{
     super::mesh::{close, grid, vert},
     skeleton::{Marks, Skeleton},
@@ -7,7 +6,6 @@ use glam::{Vec2, Vec3};
 use skald_asset::{RawMesh, Vertex, oct_encode};
 use std::f32::consts::TAU;
 
-/// `kit`: in Trikot, Hose, Stutzen und Schuhen, sonst überall Holz
 pub fn body(m: &mut RawMesh, s: &Skeleton, k: &Marks, kit: bool) {
     Limbs { m, s, end: "", flip: Vec3::ONE, kit }.trunk();
     for (end, x) in [("_l", -1.0), ("_r", 1.0)] {
@@ -16,17 +14,13 @@ pub fn body(m: &mut RawMesh, s: &Skeleton, k: &Marks, kit: bool) {
         side.leg(k);
     }
 }
-/// Baut die Glieder einer Körperseite oder des Rumpfs
 struct Limbs<'a> {
     m: &'a mut RawMesh,
     s: &'a Skeleton,
-    /// Endung der Knochennamen
     end: &'a str,
-    /// Spiegelt die Seite
     flip: Vec3,
     kit: bool,
 }
-/// Was über diesem Glied getragen wird
 fn worn(bone: &str) -> Option<&'static str> {
     Some(match bone {
         "spine" | "chest" | "arm" => "shirt",
@@ -37,10 +31,8 @@ fn worn(bone: &str) -> Option<&'static str> {
     })
 }
 impl Limbs<'_> {
-    /// Ellipsoid zwischen zwei Punkten, `bulge` verschiebt die dickste Stelle
     fn add(&mut self, mat: &str, bone: &str, a: Vec3, b: Vec3, wide: Vec2, bulge: f32) {
         let cloth = if self.kit { worn(bone) } else { None };
-        // Stoff trägt ein wenig auf
         let (mat, wide) = cloth.map_or((mat, wide), |c| (c, wide * 1.09 + 0.004));
         let (a, b) = (a * self.flip, b * self.flip);
         let (axis, mid) = ((b - a).normalize(), (a + b) * 0.5);
@@ -48,7 +40,6 @@ impl Limbs<'_> {
         let (front, half) = (axis.cross(side), a.distance(b) * 0.5);
         let from = grid(self.m, mat, 28, 22, true, |u, t| {
             let ((s, c), (sp, cp)) = ((u * TAU).sin_cos(), ((t - 0.5) * TAU * 0.5).sin_cos());
-            // Etwas voller als eine Ellipse, damit es gedrechselt aussieht
             let r = cp.max(0.0).powf(0.72) * (1.0 + bulge * sp);
             let p = mid + axis * sp * half + (side * c * wide.x + front * s * wide.y) * r;
             Vertex { uv: (oct_encode(axis) + 3.0).to_array(), ..vert(p, axis, [1.0, 0.0, 0.5, 0.0]) }

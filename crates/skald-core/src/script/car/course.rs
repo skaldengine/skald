@@ -1,5 +1,3 @@
-//! `car:course(points)`: der Fahrer aus `skald-drive` auf einem eigenen Weg statt auf der Strecke der Szene. Der Weg
-//! ist eine Reihe von Ecken, etwa aus `nav:path`. Fängt er hinter ihm an, wendet er zuerst.
 mod near;
 mod turn;
 mod way;
@@ -22,11 +20,8 @@ use skald_drive::Pedals;
 use turn::Turn;
 use way::Way;
 
-/// Womit er vor dem Ende bremst, m/s²
 const CALM: f32 = 3.0;
-/// Weiter führt kein Weg, m
 const FAR: f32 = 100_000.0;
-/// So lange darf ihn jemand aufhalten, bevor es heißt, er stecke fest
 const PATIENCE: f32 = 5.0;
 
 #[derive(Deserialize)]
@@ -34,11 +29,9 @@ const PATIENCE: f32 = 5.0;
 struct Opts {
     level: f32,
     mistakes: f32,
-    /// Höchstens so schnell, m/s
     pace: f32,
     width: Option<f32>,
     surface: String,
-    /// Das Netz, aus dem der Weg stammt. Daraus weiß er, wie viel Platz neben ihm ist
     agent: Option<String>,
 }
 impl Default for Opts {
@@ -51,16 +44,12 @@ pub(in crate::script) struct Course {
     o: Opts,
     corners: Vec<Vec3>,
     net: Option<usize>,
-    /// Solange er wendet, gibt es noch keine Straße
     turn: Option<Turn>,
     way: Option<Way>,
-    /// Wen er nicht anfahren soll
     mind: Vec<u32>,
     length: f32,
-    /// Meter bis zum Ende und neben der Mitte
     left: f32,
     off: f32,
-    /// Sekunden, in denen er steht, obwohl er fahren will
     still: f32,
 }
 
@@ -79,7 +68,6 @@ fn build(w: &mut World, id: u32, corners: Vec<Vec3>, o: Opts) -> R<Course> {
 }
 
 impl Course {
-    /// Ein Schritt. Rückgabe: Meter bis zum Ende
     fn drive(&mut self, w: &mut World, dt: f32) -> R<f32> {
         if w.car(self.car).is_none() {
             return Ok(0.0);
@@ -90,7 +78,6 @@ impl Course {
                 return Ok(self.left);
             }
             self.turn = None;
-            // Liegt das Ziel jetzt direkt neben ihm, ist er da
             self.way = way::build(w, self.car, &self.corners, &self.o, self.net).ok();
             (self.length, self.left) = self.way.as_ref().map_or((0.0, 0.0), |y| (y.road.len, y.road.len));
         }
@@ -101,7 +88,6 @@ impl Course {
         let place = y.road.place(v.car.origin());
         match place {
             Some(p) => (self.left, self.off) = (y.road.len - p.s, p.t),
-            // Hinter dem Ende
             None if self.left < 4.0 => self.left = 0.0,
             None => {}
         }
@@ -130,7 +116,6 @@ impl Course {
             v.car.pedals = p;
         }
     }
-    /// Sekunden, seit denen er nicht mehr weiterkommt
     fn lost(&self) -> f32 {
         if self.turn.as_ref().is_some_and(|t| t.failed) {
             return 99.0;
@@ -153,12 +138,10 @@ impl UserData for Course {
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method_mut("drive", |lua, c, dt: f32| attempt(lua, |w| c.drive(w, dt)));
-        // Wen er nicht anfahren soll, statt der bisherigen
         m.add_method_mut("mind", |_, c, who: Vec<Ent>| {
             c.mind = who.into_iter().map(|e| e.0).collect();
             Ok(())
         });
-        // Wo der Weg nach `s` Metern ist. Solange er wendet, das Ziel
         m.add_method("at", |_, c, s: f32| {
             let end = c.corners.last().copied().unwrap_or_default();
             Ok(V3(c.way.as_ref().map_or(end, |y| y.road.at(s).p)))

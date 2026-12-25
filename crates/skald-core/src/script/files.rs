@@ -1,6 +1,3 @@
-//! Die mitgelieferten Bausteine. Wie ein Skript an sie und an seine Dateien kommt, steht in `require`.
-
-/// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
 pub const STD: &[(&str, &str)] = &[
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
@@ -188,7 +185,6 @@ pub const STD: &[(&str, &str)] = &[
     ("skald/charts", include_str!("../../lua/charts.luau")),
 ];
 
-/// Alle mitgelieferten Bausteine
 pub fn all_std() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
     STD.iter().chain(super::kit::KIT).chain(super::object::OWN)
 }

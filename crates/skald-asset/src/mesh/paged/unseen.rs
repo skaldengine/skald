@@ -1,12 +1,9 @@
-//! Ein Netz für Rechner, die es nie zeichnen: Was daraus ein Hindernis macht und was seine Maße sind, bleibt, die Seiten
-//! und die übrigen Stufen fallen weg. Eine solche Datei liest sich wie jede andere, nur ist nichts darauf zu sehen.
 use super::{Figure, Model};
 use crate::mesh::rays::RayLevel;
 use anyhow::Result;
 use std::path::Path;
 
 impl Model {
-    /// Nach `to` schreiben, was [`Self::info`] und [`Self::faces`] brauchen. Beide sagen danach dasselbe wie vorher
     pub fn unseen(&self, to: &Path) -> Result<Self> {
         let mut m = Self { info: self.info.clone(), grid: self.grid, ..Default::default() };
         let f = &self.figure;

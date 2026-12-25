@@ -1,39 +1,28 @@
-//! Naht zwischen zwei Szenen: Figuren, Teilchen und Kamera wandern ohne Schnitt in die nächste Welt hinüber.
 use super::{AudioCmd, Body, Entity, Mount, World, tree::Stage};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use std::sync::Arc;
 
-/// Szenenwechsel, den ein Skript angefordert hat
 #[derive(Clone, Debug)]
 pub struct Goto {
     pub scene: String,
-    /// Ohne Schnitt, siehe [`Seam`]
     pub seam: Option<Seam>,
-    /// Geladener Spielstand statt des jetzigen
     pub store: Option<serde_json::Map<String, serde_json::Value>>,
 }
-/// Nahtloser Wechsel: Was an der Stelle `p` steht, steht danach bei `p + shift`
 #[derive(Clone, Debug)]
 pub struct Seam {
     pub shift: Vec3,
-    /// Namen der Dinge, die mitkommen
     pub carry: Vec<String>,
-    /// Was das Skript der nächsten Szene als `world.arrival` bekommt
     pub data: serde_json::Value,
 }
-/// Was der Renderer nach einem nahtlosen Wechsel nachziehen muss
 #[derive(Clone, Debug)]
 pub struct Moved {
     pub shift: Vec3,
-    /// Alte und neue Nummer der Figuren
     pub ids: Vec<(u32, u32)>,
 }
 
 impl World {
-    /// Aus der alten Welt übernehmen, was der nahtlose Wechsel verlangt. Sie ist danach nicht mehr zu gebrauchen.
     pub fn take_over(&mut self, old: &mut World, s: &Seam) -> Result<()> {
-        // Zuerst alle Namen: Stimmt einer nicht, ist die alte Welt noch heil
         let mut ids = vec![];
         for n in &s.carry {
             let from = old.find(n).with_context(|| format!("carry: there is nothing called '{n}' in this scene"))?;
@@ -86,7 +75,6 @@ impl World {
         self.moved = Some(Moved { shift: s.shift, ids });
         Ok(())
     }
-    /// Zustand eines Dings auf sein Gegenstück übertragen
     fn inherit(&mut self, old: &mut World, from: u32, to: u32, shift: Vec3) {
         let (Some(a), Some(b)) = (old.get_mut(from), self.get_mut(to)) else { return };
         std::mem::swap(&mut b.char, &mut a.char);
@@ -98,8 +86,6 @@ impl World {
         b.dress(a);
         b.place(a, shift);
     }
-    /// Was am Ding hängt, und was daran wieder hängt: Gleichnamiges übernehmen, Zusätzliches mitbringen, Abgelegtes
-    /// weglassen. `ids`: alles, was schon da ist
     fn hand_over(&mut self, old: &World, (from, to): (u32, u32), shift: Vec3, ids: &mut Vec<(u32, u32)>) {
         let mut mine = self.tree.children(to).to_vec();
         mine.sort_unstable();
@@ -126,7 +112,6 @@ impl World {
         }
         mine.into_iter().for_each(|id| self.remove(id));
     }
-    /// Einem Ding, das es hier noch nicht gab und schon an seinem Platz steht, alles Weitere geben
     fn unpack(&mut self, old: &World, a: &Entity, id: u32, shift: Vec3) {
         if let Some(p) = &a.sprite
             && let Err(e) = self.set_sprite(id, &p.desc)
@@ -148,7 +133,6 @@ impl World {
             self.fx.sources.push(s);
         }
     }
-    /// Dieselben Träger und Reittiere wie vorher, unter ihren neuen Nummern. Was nicht mitkam, trägt niemanden mehr
     fn tie(&mut self, old: &World, ids: &[(u32, u32)]) {
         let new = |id: u32| ids.iter().find(|i| i.0 == id).map(|i| i.1);
         for &(from, to) in ids {
@@ -177,7 +161,6 @@ impl World {
     }
 }
 impl Entity {
-    /// In 2D: Bild und Schwung. Die Ebene bestimmt die neue Szene
     fn go_on(&mut self, a: &mut Entity) {
         if let (Some(s), Some(o)) = (&mut self.sprite, &mut a.sprite) {
             (o.layer, o.desc.order) = (s.layer, s.desc.order);
@@ -189,21 +172,18 @@ impl Entity {
             (m.vel, m.ground, m.drop) = (o.vel, o.ground, o.drop);
         }
     }
-    /// Aussehen eines anderen Dings übernehmen
     fn dress(&mut self, a: &Entity) {
         (self.wet, self.soak, self.dirt, self.dirt_color) = (a.wet, a.soak, a.dirt, a.dirt_color);
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.far) = (a.dissolve, a.visible, a.wind, a.far);
         (self.rt, self.rt_detail) = (a.rt, a.rt_detail);
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire.clone(), a.paint.clone());
-        // Wischer meldet das neue Skript selbst wieder an
         self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
         (self.channels, self.mark, self.shade, self.unseen) = (a.channels, a.mark, a.shade.clone(), a.unseen);
     }
     fn place(&mut self, a: &Entity, shift: Vec3) {
         (self.pos, self.rot, self.scale) = (a.pos + shift, a.rot, a.scale);
         (self.prev, self.shown) = (glam::Mat4::from_translation(shift) * a.prev, a.shown);
-        // Auf diese Stelle der Welt zeigt seine Lampe
         self.light.iter_mut().filter_map(|l| l.target.as_mut()).for_each(|t| *t += shift);
     }
 }

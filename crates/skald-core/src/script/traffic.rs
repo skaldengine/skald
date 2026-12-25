@@ -1,4 +1,3 @@
-//! `world:traffic()`: der Verkehr einer Szene mit `[traffic]`. Wege durch das Netz, Spuren, Ampeln und die Autos selbst.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -11,14 +10,12 @@ use skald_drive::street::Rule;
 
 pub(super) struct TrafficU;
 
-/// nil in einer Szene ohne Verkehr
 pub(super) fn traffic(lua: &Lua) -> R<Value> {
     if with(lua, |w| w.garage.as_ref().is_some_and(|g| g.streets.is_some()))? {
         return Ok(Value::UserData(lua.create_userdata(TrafficU)?));
     }
     Ok(Value::Nil)
 }
-/// Die Szene kann inzwischen eine andere sein
 fn on<T>(lua: &Lua, f: impl FnOnce(&mut Streets, &mut World) -> T) -> R<T> {
     attempt(lua, |w| match w.on_streets(f) {
         Some(x) => Ok(x),
@@ -35,7 +32,6 @@ impl UserData for TrafficU {
         f.add_field_method_get("roads", |lua, _| on(lua, |s, _| s.flow.net.roads.clone()));
         f.add_field_method_get("running", |lua, _| on(lua, |s, _| s.runs));
         f.add_field_method_set("running", |lua, _, v: bool| on(lua, |s, _| s.runs = v));
-        // Uhr der Ampeln, zum Teilen über das Netz
         f.add_field_method_get("clock", |lua, _| on(lua, |s, _| s.flow.now));
         f.add_field_method_set("clock", |lua, _, v: f64| {
             if !v.is_finite() {
@@ -61,7 +57,6 @@ impl UserData for TrafficU {
         });
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
-        // Punkte für `car:course`, nil, wenn keine Straße dorthin führt
         m.add_method("route", |lua, _, (from, to, dir): (V3, V3, Option<V3>)| {
             let way = on(lua, |s, _| s.flow.net.route(from.0, to.0, heading(dir)))?;
             Ok(way.map(|w| w.into_iter().map(V3).collect::<Vec<_>>()))
@@ -74,7 +69,6 @@ impl UserData for TrafficU {
             t.set("yaw", (-l.dir.x).atan2(-l.dir.z).to_degrees())?;
             Ok(Some(t))
         });
-        // Farbe und Meter bis dorthin, nil, wo keine Ampel gilt
         m.add_method("light", |lua, _, (p, dir): (V3, Option<V3>)| {
             let l = on(lua, |s, _| s.signal(p.0, heading(dir)))?;
             Ok((l.map(|l| l.0.word()), l.map(|l| l.1)))

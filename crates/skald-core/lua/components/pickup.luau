@@ -60,7 +60,7 @@ function Pickup:sparkle()
     local pos, c = self.object.pos, self.color
     if self.sound ~= "" then audio:play(self.sound, { pos = pos }) end
     fx:burst({
-        kind = "funke", pos = pos, count = 22, vel = UP * 1.6, spread = 2.4, size = 0.012, life = 0.5, gravity = 5,
+        kind = "sparks", pos = pos, count = 22, vel = UP * 1.6, spread = 2.4, size = 0.012, life = 0.5, gravity = 5,
         color = { c[1] * 6, c[2] * 6, c[3] * 6, 1 },
     })
 end

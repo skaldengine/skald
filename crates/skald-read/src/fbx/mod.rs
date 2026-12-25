@@ -1,7 +1,3 @@
-//! FBX und OBJ lesen und als glTF im Speicher ausgeben. Das Entziffern besorgt `ufbx`, das alle Fassungen seit den Neunzigern
-//! kennt, und rechnet dabei Einheit und Achsen um: Meter, y nach oben, nach vorn +z wie in glTF.
-//!
-//! Danach weiß niemand mehr, woher die Datei kam. Was der Import aus Modellen macht, steht nur einmal da.
 mod look;
 mod mesh;
 pub(crate) mod mix;
@@ -20,23 +16,16 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use ufbx::{AllocatorOpts, FileFormat, LoadOpts, Scene};
 
-/// So viele Bytes darf eine Datei ausgepackt belegen
 const MOST: usize = 4 << 30;
 
-/// Eine Datei, die gerade zu glTF wird
 struct Build<'a> {
     scene: &'a Scene,
     doc: Doc,
-    /// Ordner der Datei und ihr Name ohne Endung, darin werden Bilder gesucht
     dir: PathBuf,
     stem: String,
-    /// Benutzte Materialien der Datei in der Reihenfolge der Ausgabe, mit den Namen ihrer UV-Sätze
     looks: Vec<(u32, Vec<String>)>,
-    /// Netz und seine Materialien → Netz und Haut in der Ausgabe
     done: HashMap<(u32, Vec<u32>), Option<mesh::Made>>,
-    /// Woher ein Bild stammt → Textur in der Ausgabe
     pictures: HashMap<String, Option<usize>>,
-    /// Ecken aller Netze bisher
     corners: usize,
 }
 
@@ -45,7 +34,6 @@ pub fn open(path: &Path) -> Result<Doc> {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     parse(&b, path.parent().unwrap_or(Path::new(".")), &stem).with_context(|| path.display().to_string())
 }
-/// `dir` und `stem`: wo die Bilder liegen könnten
 pub fn parse(b: &[u8], dir: &Path, stem: &str) -> Result<Doc> {
     build(b, dir, stem, LoadOpts { file_format: FileFormat::Fbx, ..options() })
         .context("the FBX file cannot be read. Export it again as binary FBX 2014 or newer")
@@ -63,7 +51,6 @@ fn options<'a>() -> LoadOpts<'a> {
         generate_missing_normals: true,
         normalize_normals: true,
         node_depth_limit: 1000,
-        // Alles, was glTF nicht kennt, steckt danach in den Ecken oder in gewöhnlichen Knoten
         geometry_transform_handling: ufbx::GeometryTransformHandling::ModifyGeometry,
         inherit_mode_handling: ufbx::InheritModeHandling::Compensate,
         space_conversion: ufbx::SpaceConversion::ModifyGeometry,
@@ -84,7 +71,6 @@ fn build(b: &[u8], dir: &Path, stem: &str, o: LoadOpts) -> Result<Doc> {
         pictures: HashMap::new(),
         corners: 0,
     };
-    // Wer die Lage aus einem anderen Programm kennt, muss wissen, wie die Datei vorher lag
     if scene.settings.original_axis_up == ufbx::CoordinateAxis::PositiveZ {
         x.doc.j["asset"]["extras"] = serde_json::json!({"up": "z"});
     }
@@ -99,7 +85,6 @@ impl Build<'_> {
     fn note(&mut self, n: impl Into<String>) {
         self.doc.notes.insert(n.into());
     }
-    /// Was die Datei enthält und kein glTF daraus wird
     fn losses(&mut self) {
         let s = self.scene;
         if s.nurbs_surfaces.count > 0 || s.nurbs_curves.count > 0 || s.procedural_geometries.count > 0 {
@@ -115,7 +100,6 @@ impl Build<'_> {
         }
     }
 }
-/// Name eines Dings in der Datei
 fn name(e: &ufbx::Element) -> String {
     e.name.to_string()
 }

@@ -1,4 +1,3 @@
-//! Eine Einstellung der Kamera: Fahrt, Flug durch viele Punkte oder Fahrt vom Set.
 use super::{CutAnim, CutFace, CutLine, CutSound};
 use anyhow::{Result, ensure};
 use serde::Deserialize;
@@ -7,11 +6,9 @@ use std::collections::BTreeMap;
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub enum Point {
-    /// "name" oder "name:knochen"
     Thing(String),
     At([f32; 3]),
 }
-/// Worauf scharf gestellt ist: Meter oder ein Ziel
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub enum Focus {
@@ -21,12 +18,10 @@ pub enum Focus {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShotDesc {
-    /// Ohne Angabe bei Flügen: Zeit des letzten Punkts
     pub time: Option<f32>,
     pub from: Option<[f32; 3]>,
     pub to: Option<[f32; 3]>,
     pub look: Option<Point>,
-    /// Flug durch viele Punkte statt from/to/look
     #[serde(default)]
     pub key: Vec<FlyKey>,
     pub look_off: Option<[f32; 3]>,
@@ -34,33 +29,23 @@ pub struct ShotDesc {
     pub look_to_off: Option<[f32; 3]>,
     pub fov: Option<f32>,
     pub fov_to: Option<f32>,
-    /// Brennweite in Millimetern statt fov
     pub lens: Option<f32>,
     pub lens_to: Option<f32>,
     pub handheld: Option<f32>,
-    /// Kamerafahrt um ein Ziel statt from/to/look
     pub rig: Option<RigDesc>,
-    /// Schärfe nacheinander auf mehrere Ziele
     #[serde(default)]
     pub focus_pull: Vec<PullKey>,
-    /// Name, zu dem `go` springt und mit dem Spuren beginnen
     pub name: Option<String>,
-    /// Nur zeigen, wenn das stimmt (gleiche Bedingungen wie in Gesprächen)
     pub when: Option<String>,
-    /// Danach dort weiter, "end" = Schluss
     pub go: Option<String>,
     pub roll: Option<f32>,
     pub aperture: Option<f32>,
     pub focus: Option<Point>,
-    /// Stimmung aus `moods/` ab dieser Einstellung, `""` = die der Szene. Danach gilt wieder die alte
     pub mood: Option<String>,
     pub mood_time: Option<f32>,
-    /// Form der Unschärfe, wie `[camera.lens]`
     pub blur: Option<skald_render::Lens>,
     pub cut: Option<bool>,
-    /// So viele Sekunden geht die Kamera weich aus der Einstellung davor hierher über, statt zu schneiden
     pub blend: Option<f32>,
-    /// Ding, mit dem die Kamera fährt: Punkte zählen dann in seinen Achsen, rechts, hoch, zurück
     pub on: Option<String>,
     pub linear: Option<bool>,
     pub clear: Option<bool>,
@@ -76,15 +61,12 @@ pub struct ShotDesc {
     #[serde(default)]
     pub face: Vec<CutFace>,
 }
-/// Punkt eines Kameraflugs. Nur `t` ist Pflicht (und mindestens zwei Punkte mit `pos`), alles andere läuft weich
-/// zwischen den Punkten, die es nennen.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FlyKey {
     pub t: f32,
     pub pos: Option<[f32; 3]>,
     pub look: Option<Point>,
-    /// Versatz zu einem benannten Ding in `look`
     pub look_off: Option<[f32; 3]>,
     pub fov: Option<f32>,
     pub lens: Option<f32>,
@@ -92,16 +74,13 @@ pub struct FlyKey {
     pub aperture: Option<f32>,
     pub focus: Option<Focus>,
     pub handheld: Option<f32>,
-    /// Einmal erschüttern
     pub shake: Option<f32>,
     pub event: Option<String>,
     pub mood: Option<String>,
     pub mood_time: Option<f32>,
-    /// Stimmung ab hier, z. B. `{ fog = 0.01 }`
     #[serde(default)]
     pub env: BTreeMap<String, toml::Value>,
 }
-/// Eine Zahl oder Anfang und Ende
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub enum Span {
@@ -118,7 +97,6 @@ pub enum RigKind {
     Vertigo,
     Rail,
 }
-/// Kamerafahrt vom Set, Maße um das Ziel `at`
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RigDesc {
@@ -127,13 +105,9 @@ pub struct RigDesc {
     pub off: Option<[f32; 3]>,
     pub dist: Option<Span>,
     pub height: Option<Span>,
-    /// Kompass um das Ziel
     pub yaw: Option<Span>,
-    /// follow: rechts, hoch, zurück
     pub offset: Option<[f32; 3]>,
-    /// vertigo: Höhe des Bildausschnitts am Ziel in Metern
     pub size: Option<f32>,
-    /// rail: Punkte der Schiene
     pub points: Option<Vec<[f32; 3]>>,
 }
 #[derive(Deserialize)]
@@ -141,7 +115,6 @@ pub struct RigDesc {
 pub struct PullKey {
     pub t: f32,
     pub at: Point,
-    /// So lange dreht der Schärfering
     pub time: Option<f32>,
 }
 impl ShotDesc {

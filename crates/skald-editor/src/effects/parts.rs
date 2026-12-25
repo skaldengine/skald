@@ -1,4 +1,3 @@
-//! Die Teile eines Effekts untereinander: Quellen, Rauch, Druckwelle, Licht und Klang.
 use super::{Sheet, presets::PRESETS};
 use crate::named::Named;
 use crate::{
@@ -10,11 +9,9 @@ use crate::{
 use egui::{Align, Align2, Color32, FontId, Layout, Rgba, Sense, Ui, UiBuilder, vec2};
 use skald_edit::{ThingId, Value, json};
 
-/// Ein Teil. `id` fehlt bei Effekten, die nicht im Spiel liegen
 pub struct Part {
     pub kind: String,
     pub id: Option<ThingId>,
-    /// Bei Quellen: die wievielte
     pub nr: Option<usize>,
     v: Value,
 }
@@ -61,7 +58,6 @@ impl Part {
             _ => icons::DOTS_NINE,
         }
     }
-    /// So hell, wie es der Bildschirm zeigen kann
     fn ink(&self) -> Option<Color32> {
         let key =
             if ["emitter", "light", "volume", "flow"].contains(&self.kind.as_str()) { "color" } else { return None };
@@ -70,7 +66,6 @@ impl Part {
         Some(Rgba::from_rgb(c[0] / top, c[1] / top, c[2] / top).into())
     }
 }
-/// Teile des offenen Effekts in der Reihenfolge der Datei. `text`: wenn er nicht im Spiel liegt
 pub fn all(cx: &Cx, file: &str, text: &str) -> Vec<Part> {
     let mut nr = 0;
     let mut part = |kind: &str, id: Option<ThingId>, v: Value| {
@@ -99,7 +94,6 @@ pub fn all(cx: &Cx, file: &str, text: &str) -> Vec<Part> {
     out
 }
 
-/// Was jemand mit einem Teil vorhat
 enum Do {
     Pick,
     Only,
@@ -169,7 +163,6 @@ fn row(ui: &mut Ui, sheet: &Sheet, p: &Part) -> Option<Do> {
     out
 }
 
-/// Knopf mit der Liste dessen, was dazukommen kann
 pub(super) fn add(ui: &mut Ui, cx: &mut Cx, sheet: &mut Sheet, file: &str, all: &[Part]) {
     let mut new = None;
     ui.menu_button(format!("{}  Add", icons::PLUS), |ui| {

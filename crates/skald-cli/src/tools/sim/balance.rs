@@ -1,4 +1,3 @@
-//! `skald sim balance`: viele Läufe nebeneinander, einer je Kombination von Werten.
 use super::{Time, World, run::words, table};
 use anyhow::{Context, Result, ensure};
 use clap::Args;
@@ -10,7 +9,6 @@ use skald_sim::{
     trial::{Outcome, Try, balance, combine},
 };
 
-/// Mehr Läufe auf einmal will niemand lesen
 const MOST: usize = 2000;
 
 #[derive(Args, Deserialize, Default)]
@@ -22,20 +20,22 @@ pub struct Opts {
     #[command(flatten)]
     #[serde(flatten)]
     time: Time,
-    /// Values to try: param.rain=0.1,0.2,0.4. May be repeated, then every combination runs
-    #[arg(long = "try", value_name = "KEY=A,B,C")]
+    #[arg(
+        long = "try",
+        value_name = "KEY=A,B,C",
+        help = "Values to try: param.rain=0.1,0.2,0.4. May be repeated, then every combination runs"
+    )]
     r#try: Vec<String>,
-    /// Runs per combination with other random numbers
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, help = "Runs per combination with other random numbers")]
     seeds: u64,
-    /// What should hold, for example "people > 500". The answer says for how much of the time it did
-    #[arg(long)]
+    #[arg(
+        long,
+        help = "What should hold, for example \"people > 500\". The answer says for how much of the time it did"
+    )]
     goal: Option<String>,
-    /// Numbers to print at the end of each run
-    #[arg(long, value_delimiter = ',')]
+    #[arg(long, value_delimiter = ',', help = "Numbers to print at the end of each run")]
     show: Vec<String>,
-    /// The result as JSON
-    #[arg(long)]
+    #[arg(long, help = "The result as JSON")]
     json: bool,
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
@@ -50,14 +50,12 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let days = o.time.steps(&desc, 10.0) as f32 * t.tick / t.day;
     let show = if o.show.is_empty() { usual(&desc) } else { o.show.clone() };
     let mut all = balance(&r.files, &r.sets, &tries, &seeds, days, o.goal.as_deref(), &show, &*r.land)?;
-    // Das Beste zuerst: hält am längsten, dann erfüllt am öftesten das Ziel
     let rank = |a: &Outcome| (a.error.is_none(), a.tip.as_ref().map_or(f32::MAX, |t| t.day), a.good);
     all.sort_by(|a, b| rank(b).partial_cmp(&rank(a)).unwrap_or(std::cmp::Ordering::Equal));
     Ok(if o.json { as_json(&all, &show) } else { as_table(&all, &show, o, days) })
 }
 fn tried(t: &str) -> Result<Try> {
     let (k, v) = super::pair(t).with_context(|| "--try")?;
-    // Kommas in Klammern gehören zum Wert
     let (mut deep, mut values) = (0, vec![String::new()]);
     for c in v.chars() {
         match c {
@@ -77,7 +75,6 @@ fn usual(d: &SimDesc) -> Vec<String> {
     } else {
         vec![]
     };
-    // Eine Fabrik misst sich an dem, was sie verkauft. Verkauft sie nichts, an allem, was sie macht
     let sold = |g: &&String| d.part.values().any(|p| p.sells.contains_key(*g));
     let made = |g: &&String| d.recipe.values().any(|r| r.makes.contains_key(*g));
     let any = d.goods.keys().any(|g| sold(&g));

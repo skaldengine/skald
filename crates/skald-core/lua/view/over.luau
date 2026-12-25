@@ -1,4 +1,3 @@
--- Über allem, ohne Figur: für Strategie und Aufbau. Bewegt sich mit den Tasten, am Rand des Bildes und mit dem Rad.
 local V = {
     keys = {
         at = v3(), dist = 40, pitch = 55, zoom = { 8, 90 }, speed = 1, edge = 14, area = false, turn = true, fov = 36,
@@ -7,7 +6,6 @@ local V = {
 function V:start()
     self.at, self.want = self.o.at, self.dist
 end
--- Zu einem Ort oder Ding, mit `now` ohne Fahrt
 function V:go(to, now)
     self.to = if type(to) == "vector" then to else to.pos
     if now then
@@ -23,7 +21,6 @@ local function steer(self, input, dt)
         if py < o.edge then y += 1 elseif py > 1080 - o.edge then y -= 1 end
     end
     if x ~= 0 or y ~= 0 then self.to = nil end
-    -- Weiter oben geht es schneller
     self.at += self:way(x, y) * self.dist * 0.95 * o.speed * dt
     self.want = self:zooms(input, self.want, 0.86)
     if o.turn then self.yaw -= input.look_x end
@@ -38,7 +35,6 @@ function V:tick(dt, input)
     if a then self.at = v3(clamp(self.at.x, a[1], a[3]), self.at.y, clamp(self.at.z, a[2], a[4])) end
     self.dist = damp(self.dist, self.want, 9, dt)
     local s = self:ease(v3(self.at.x, world:ground(self.at.x, self.at.z), self.at.z), 14, 5, dt)
-    -- Nah am Boden flacher, das zeigt mehr
     local high = clamp((self.dist - o.zoom[1]) / math.max(o.zoom[2] - o.zoom[1], 1), 0, 1)
     self:put(s - self.aim(self.yaw, self.pitch - (1 - high) * 10) * self.dist, s, o.fov, 0, dt)
     if self.cam then self.cam.focus = self.dist end

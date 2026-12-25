@@ -253,7 +253,7 @@ A figure and a thing with `body` move by themselves. As children they are switch
 | `[[sound.emitter]]` with `on` = one object | `sound` on this object |
 | `parts.of(e, "x")`, `parts.add`, `parts.remove` | `e:get("x")`, `e:add`, `e:drop` |
 | `scripts/parts/x.luau` | `scripts/components/x.luau`, runs through `old_part` |
-| `"hand"`, `"hand_links"` in `e:attach`, in the `bone` of a `[[nav.spot]]` and in `on` of a cutscene | `"hand_r"`, `"hand_l"`: the grip of the hand |
+| `"hand"`, `"hand_left"` in `e:attach`, in the `bone` of a `[[nav.spot]]` and in `on` of a cutscene | `"hand_r"`, `"hand_l"`: the grip of the hand |
 | `"hand_r"`, `"hand_l"` at the same places | `"bone:hand_r"`, `"bone:hand_l"`: still the bone at the wrist |
 
 Three keys have a new name, because `start` and `play` are now functions: `start` of `mover` and of `clip` is `begin`, `play` of `clip` is `mode`, `"loop"` or `"once"`.

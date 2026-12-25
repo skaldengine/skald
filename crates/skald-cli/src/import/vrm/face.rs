@@ -1,4 +1,3 @@
-//! Aus den Ausdrücken einer VRM-Datei `faces/<name>.toml` machen: Lidschlag, Lippen, Blick und Stimmungen.
 use super::moods::{self, Mood, Shape};
 use crate::{
     import::{looks::free, material::num},
@@ -18,7 +17,6 @@ pub struct Face {
     pub text: String,
     pub notes: Vec<String>,
 }
-/// Formen, die Figuren aus VRoid Studio neben ihren Ausdrücken haben. Damit können sie auch, was Skald eingebaut hat
 const VROID: [(&str, &str, f32); 8] = [
     ("browDown", "Fcl_BRW_Angry", 1.0),
     ("browInnerUp", "Fcl_BRW_Sorrow", 1.0),
@@ -29,17 +27,14 @@ const VROID: [(&str, &str, f32); 8] = [
     ("mouthFrown", "Fcl_MTH_Angry", 0.8),
     ("mouthClose", "Fcl_MTH_Close", 1.0),
 ];
-/// Laute von VRM und der Regler, der ihnen am nächsten kommt
 const SOUNDS: [(&str, &str); 5] =
     [("aa", "jawOpen"), ("ih", "mouthStretch"), ("ou", "mouthPucker"), ("oh", "mouthFunnel"), ("ee", "mouthLowerDown")];
-/// Blicke von VRM und was dabei jedes Auge tut
 const LOOKS: [(&str, &[&str]); 4] = [
     ("lookUp", &["eyeLookUp"]),
     ("lookDown", &["eyeLookDown"]),
     ("lookLeft", &["eyeLookOutLeft", "eyeLookInRight"]),
     ("lookRight", &["eyeLookInLeft", "eyeLookOutRight"]),
 ];
-/// Eingebaute Ausdrücke, aus denen der Datei gemischt. Nur für Gesichter, die nichts Feineres haben
 const MIXED: [(&str, &[(&str, f32)]); 6] = [
     ("warm", &[("relaxed", 0.6)]),
     ("afraid", &[("surprised", 0.5), ("sad", 0.5)]),
@@ -49,10 +44,8 @@ const MIXED: [(&str, &[(&str, f32)]); 6] = [
     ("mournful", &[("sad", 1.0)]),
 ];
 
-/// Alle Formziele, die etwas bewegen
 type Moves<'a> = BTreeMap<&'a str, &'a RawMorph>;
 
-/// `bone`: Name des Knochens zu einem Knoten der Datei
 pub fn face(d: &Doc, mesh: &RawMesh, bone: impl Fn(usize) -> Option<String>) -> Option<Face> {
     let moves: Moves =
         mesh.morphs.targets.iter().filter(|t| !t.slots.is_empty()).map(|t| (t.name.as_str(), t)).collect();
@@ -67,7 +60,6 @@ pub fn face(d: &Doc, mesh: &RawMesh, bone: impl Fn(usize) -> Option<String>) -> 
     all.iter_mut().for_each(|m| m.shape.retain(|n, _| moves.contains_key(n.as_str())));
     all.retain(|m| !m.shape.is_empty());
     let mut l = Links { own: moves.keys().map(|n| plain(n)).collect(), shapes: BTreeMap::new() };
-    // Gesichter für die Aufnahme mit dem Telefon haben die 52 Formen von ARKit als eigene Ausdrücke
     let arkit = Controls::new(std::iter::empty::<&str>());
     all.retain(|m| {
         let Some(n) = arkit.names().iter().find(|n| n.eq_ignore_ascii_case(&m.name)) else { return true };
@@ -100,7 +92,6 @@ pub fn face(d: &Doc, mesh: &RawMesh, bone: impl Fn(usize) -> Option<String>) -> 
     }
     let mut text = eyes(d, by_shape, bone);
     if lips {
-        // Diese Laute sind fertige Münder, keine Teile davon
         text += "\n[speech]\njaw = { jawOpen = 0.95 }\nwide = { mouthStretch = 0.85 }\n\
                  round = { mouthPucker = 0.8, mouthFunnel = 0.2 }\nshow = { mouthLowerDown = 0.25 }\n";
     }
@@ -118,7 +109,6 @@ pub fn face(d: &Doc, mesh: &RawMesh, bone: impl Fn(usize) -> Option<String>) -> 
         let own = Some(slug(name)).filter(|n| !n.is_empty()).unwrap_or_else(|| name.into());
         let n = free(own, &mut taken);
         write!(text, "\n[expressions.{}]\nshape = {}\n", key(&n), table(s)).unwrap();
-        // Haltung des Kopfes und Farbe wie beim eingebauten
         if let Some(u) = usual.get(if n == "relaxed" { "warm" } else { n.as_str() }) {
             let mut line = |k: &str, v: &[f32]| {
                 if v.iter().any(|x| *x != 0.0) {
@@ -161,14 +151,11 @@ pub fn face(d: &Doc, mesh: &RawMesh, bone: impl Fn(usize) -> Option<String>) -> 
     Some(Face { text: text.trim_start().into(), notes })
 }
 
-/// Welche Regler was bewegen
 struct Links {
-    /// Formziele des Modells mit ausgeschriebener Seite
     own: BTreeSet<String>,
     shapes: BTreeMap<String, Shape>,
 }
 impl Links {
-    /// Bewegt dieser Regler schon etwas? Ohne Seite genügt eine
     fn has(&self, n: &str) -> bool {
         let there = |n: &str| self.own.contains(n) || self.shapes.contains_key(n);
         let whole = n.strip_suffix("Left").or(n.strip_suffix("Right"));
@@ -180,7 +167,6 @@ impl Links {
         }
     }
 }
-/// `browDown_L` und `browDownLeft` meinen dasselbe, wie in `skald_core::face`
 fn plain(n: &str) -> String {
     match (n.strip_suffix("_L"), n.strip_suffix("_R")) {
         (Some(n), _) => format!("{n}Left"),
@@ -188,7 +174,6 @@ fn plain(n: &str) -> String {
         _ => n.into(),
     }
 }
-/// Wie viel von der Bewegung `b` steckt schon in `a`? 1 = alles
 fn share(moves: &Moves, a: &Shape, b: &Shape) -> f32 {
     let way = |s: &Shape| {
         let mut m: BTreeMap<u32, Vec3> = BTreeMap::new();
@@ -202,7 +187,6 @@ fn share(moves: &Moves, a: &Shape, b: &Shape) -> f32 {
     let both: f32 = b.iter().filter_map(|(k, v)| Some(a.get(k)?.dot(*v))).sum();
     if all > 0.0 { both / all } else { 0.0 }
 }
-/// Schlüssel für TOML
 fn key(n: &str) -> String {
     let bare = !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
     if bare { n.into() } else { Value::from(n).to_string() }
@@ -211,13 +195,11 @@ fn table(s: &Shape) -> String {
     let all: Vec<String> = s.iter().map(|(n, w)| format!("{} = {}", key(n), num(*w))).collect();
     format!("{{ {} }}", all.join(", "))
 }
-/// Bewegen Formen den Blick statt der Knochen?
 fn by_shape(d: &Doc) -> bool {
     let x = &d.j["extensions"];
     let kind = x["VRM"]["firstPerson"]["lookAtTypeName"].as_str().or(x["VRMC_vrm"]["lookAt"]["type"].as_str());
     kind.is_some_and(|k| ["blendshape", "expression"].iter().any(|s| k.eq_ignore_ascii_case(s)))
 }
-/// `[eyes]`: gezeichnete Augen drehen sich nur wenige Grad, sonst kommt ihr Rand hervor
 fn eyes(d: &Doc, by_shape: bool, bone: impl Fn(usize) -> Option<String>) -> String {
     if by_shape {
         return "[eyes]\nbones = [\"\", \"\"]         # shapes move the gaze, not bones\n".into();

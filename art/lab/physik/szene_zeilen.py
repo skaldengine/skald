@@ -1,5 +1,3 @@
-"""Zeilen einer Szene: Tabellen, Überschriften, lose Dinge."""
-
 o = []
 
 

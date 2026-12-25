@@ -1,5 +1,3 @@
-//! Ideallinie als Anzeige: ein Band auf der Straße vor dem eigenen Auto. Grün heißt Gas, gelb genau richtig, rot dort
-//! schneller, als die Kurve es zulässt. Gerechnet wird sie nur für Autos, für die sie jemand eingeschaltet hat.
 use super::{Vehicle, pace::Going};
 use crate::{fx::lane, world::World};
 use glam::Vec3;
@@ -7,17 +5,13 @@ use skald_drive::{smooth, track::Pace};
 use skald_render::RibbonVert;
 use std::sync::Arc;
 
-/// So gut fährt, wer ihr folgt. Etwas Reserve, damit auch Menschen es schaffen
 const LEVEL: f32 = 0.93;
-/// So weit reicht sie: mindestens, höchstens, und Sekunden Fahrt, m
 const REACH: (f32, f32, f32) = (70.0, 260.0, 3.6);
 const HALF: f32 = 0.34;
 
 #[derive(Clone)]
 pub struct Guide {
-    /// Nur dort zeigen, wo gebremst werden muss
     pub brakes: bool,
-    /// Bild eines geteilten Bildschirms, in dem sie zu sehen ist
     pub pane: usize,
     pace: Arc<Pace>,
     basis: [f32; 4],
@@ -27,7 +21,6 @@ impl Guide {
         Self { brakes, pane, pace: Default::default(), basis: [f32::INFINITY; 4] }
     }
 }
-/// `much`: eigenes Tempo gegen das erlaubte
 fn tone(much: f32) -> [f32; 3] {
     let (late, slow) = (smooth(0.98, 1.09, much), smooth(0.86, 0.98, much));
     let mix = |a: f32, b: f32, k: f32| a + (b - a) * k;
@@ -64,7 +57,6 @@ impl Vehicle {
             let right = ahead.cross(Vec3::Y).normalize_or(Vec3::X) - Vec3::Y * l.bank[i];
             let away = k as f32 * l.step - at.s;
             let much = speed / g.pace.v[i].max(1.0);
-            // Vorn aus dem Nichts, hinten ins Nichts
             let mut a = smooth(start - 1.0, start + 5.0, away) * smooth(start + far, start + far * 0.6, away);
             if g.brakes {
                 a *= smooth(0.93, 1.0, much);
@@ -90,7 +82,6 @@ impl World {
         if g.plays() {
             return;
         }
-        // Eine Straße, die sich selbst trägt, liegt genau. Der Boden eines Landes weicht ein wenig ab
         let lift = if g.own_road().is_some() { 0.04 } else { 0.12 };
         let bright = 0.75 / self.scene.env.exposure.max(0.05);
         for v in g.cars.values() {

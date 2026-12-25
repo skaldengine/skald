@@ -1,5 +1,3 @@
-//! Bauteile an Dingen (`parts.door = …`): Was in der Szene steht, bekommt das Skript mit lua/parts.luau. Ohne Bauteile
-//! wird der Baustein nie geladen.
 use super::{R, access::with, entity::handle, files::all_std};
 use crate::files;
 use mlua::{Function, Lua, LuaSerdeExt, Table, Value, serde::DeserializeOptions};
@@ -7,7 +5,6 @@ use serde_json::Map;
 use skald_packages::Packages;
 use std::{collections::BTreeMap, path::PathBuf};
 
-/// `_parts()`: Bauteile der Engine, des Spiels und seiner Pakete, Name → was `require` dafür bekommt
 pub(super) fn register(lua: &Lua, packs: &Packages) -> R<()> {
     let engine = all_std().filter_map(|(n, _)| Some((n.strip_prefix("skald/parts/")?.to_string(), n.to_string())));
     let mut all: BTreeMap<String, String> = engine.collect();
@@ -21,7 +18,6 @@ pub(super) fn register(lua: &Lua, packs: &Packages) -> R<()> {
     all.extend(names(packs.game.join("scripts/parts")).into_iter().map(|n| (n.clone(), format!("parts/{n}"))));
     lua.globals().set("_parts", lua.create_function(move |lua, ()| lua.to_value(&all))?)
 }
-/// Was davon in einen Spielstand passt
 pub(super) fn plain(lua: &Lua, parts: Option<&Table>) -> R<Map<String, serde_json::Value>> {
     let Some(t) = parts else { return Ok(Map::new()) };
     let all = DeserializeOptions::new().deny_unsupported_types(false);
@@ -32,13 +28,11 @@ pub(super) fn plain(lua: &Lua, parts: Option<&Table>) -> R<Map<String, serde_jso
         if let Some(p) = p.as_object_mut() {
             p.retain(|_, v| !v.is_null());
         } else if empty(p) {
-            // Eine leere Tabelle aus Luau ist hier ein Bauteil ohne Angaben
             *p = serde_json::json!({});
         }
     }
     Ok(std::mem::take(m))
 }
-/// Neuen Dingen ihre Bauteile geben. `own`: Angaben eines einzelnen Dings, so wie sie im Skript standen
 type Own = Option<(u32, Table)>;
 pub(super) fn wire(lua: &Lua, own: Own, components: Own) -> R<()> {
     let new = with(lua, |w| std::mem::take(&mut w.unwired))?;

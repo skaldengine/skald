@@ -1,4 +1,3 @@
-//! Modelle und Materialien prüfen und jede Szene kurz laufen lassen.
 use super::{Errors, places::places, sounds::Sounds};
 use crate::{
     engine::idle,
@@ -7,7 +6,6 @@ use crate::{
 use anyhow::{Result, ensure};
 use skald_core::{assets::Assets, script::Game, world::AudioCmd};
 
-/// Materialien und Modelle laden. `all`: jede fehlende Datei einzeln nennen. Rückgabe: Szenen lassen sich starten.
 pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
     let mats = match a.materials() {
         Ok(m) => m,
@@ -38,7 +36,6 @@ pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
     }
     true
 }
-/// Jede Szene drei Sekunden laufen lassen, mehrere gleichzeitig
 pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
     let all = a.list("scenes", "toml");
     for s in &all {
@@ -60,12 +57,9 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
         played.iter().for_each(|n| sounds.check(n, "Script", err));
     }
 }
-/// Hat der Name in `sound.toml` eigene Dateien? Die prüft `Sounds::book`
 fn is_defined(g: &Game, name: &str) -> bool {
     g.world.borrow().book.sound.get(name).is_some_and(|r| !r.files.is_empty())
 }
-/// `played` sammelt die Namen der Klänge, auch wenn die Szene mit einem Fehler endet. Rückgabe: Plätze, an denen
-/// niemand stehen kann
 fn play(a: &Assets, scene: &str, seat: &mut Seat, played: &mut Vec<String>) -> Result<Vec<String>> {
     let mut g = Game::new(a, scene, Default::default())?;
     seat.loaded();

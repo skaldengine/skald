@@ -1,5 +1,3 @@
-//! Scheinsprachen zum Testen: `xx` macht jeden Text länger und setzt Akzente, `xr` läuft von rechts nach links.
-//! Was im Bild noch normal aussieht, steht fest im Skript und lässt sich nicht übersetzen.
 use super::message::{Part, parse};
 
 pub fn is(lang: &str) -> bool {
@@ -30,7 +28,6 @@ fn write(parts: &[Part], right: bool) -> String {
     }
     out
 }
-/// Buchstaben tauschen, Auszeichnungen in spitzen Klammern bleiben
 fn dress(t: &str, right: bool) -> String {
     let (mut out, mut tag, mut word) = (String::new(), false, false);
     for c in t.chars() {
@@ -47,7 +44,6 @@ fn dress(t: &str, right: bool) -> String {
             continue;
         }
         if right {
-            // Jedes Wort bekommt die umgekehrte Richtung aufgezwungen
             match (c.is_whitespace(), word) {
                 (false, false) => out.push('\u{202e}'),
                 (true, true) => out.push('\u{202c}'),

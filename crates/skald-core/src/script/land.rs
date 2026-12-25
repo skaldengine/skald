@@ -1,4 +1,3 @@
-//! Landschaft im Skript: Straßen und Flüsse als Linien, Böden, Gegenden, Pflanzen.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -11,7 +10,6 @@ use mlua::{Lua, Table, UserData, UserDataFields, UserDataMethods};
 use skald_land::Line;
 use std::sync::Arc;
 
-/// Eine Linie des Landes, gefunden über ihren Namen
 pub(super) struct SplineU {
     country: Arc<Country>,
     at: usize,
@@ -57,7 +55,6 @@ pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         all.sort_by(|a, b| a.pos.xz().distance(p).total_cmp(&b.pos.xz().distance(p)).then(a.id.cmp(&b.id)));
         let one = |q: skald_land::Plant| {
             let t = lua.create_table()?;
-            // Als Text: Eine Zahl in Luau ist zu klein für alle Stellen
             (t.set("id", q.id.to_string())?, t.set("pos", V3(q.pos))?, t.set("scale", q.scale)?);
             t.set("name", c.flora.kinds[q.kind as usize].desc.name.as_str())?;
             Ok(t)
@@ -69,7 +66,6 @@ pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         with(lua, |w| w.cut_plant(id))
     });
 }
-/// `world:fell_plant(id, push)`: umwerfen statt wegnehmen
 pub(super) fn fell<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("fell_plant", |lua, _, (id, push): (String, Option<V3>)| {
         let Ok(id) = id.parse() else { return bad("world:fell_plant wants the id from world:plants") };
@@ -91,7 +87,6 @@ impl UserData for SplineU {
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("at", |lua, s, at: f32| spot(lua, s.line().way.at(at)));
-        // Mit der letzten Stelle bleibt die Suche auf derselben Strecke. Dritter Wert: Abstand von der Mitte
         m.add_method("nearest", |_, s, (p, last): (V3, Option<f32>)| {
             let (way, p) = (&s.line().way, p.0.xz());
             let n = last.map_or_else(|| way.nearest(p), |l| way.follow(p, l));

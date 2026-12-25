@@ -1,5 +1,5 @@
-#[path = "../hilfe/mod.rs"]
-mod hilfe;
+#[path = "../support/mod.rs"]
+mod support;
 
 mod built;
 mod drive;
@@ -10,8 +10,8 @@ mod objects;
 mod old;
 mod reload;
 
-use hilfe::{game, run};
 use skald_core::{assets::Assets, script::Game};
+use support::{game, run};
 
 pub struct Play {
     pub a: Assets,

@@ -1,4 +1,3 @@
-//! `settings`: Einstellungen des Spielers lesen, ändern, auflisten, Tasten umbelegen.
 use super::{
     R,
     access::{attempt, with},
@@ -11,7 +10,6 @@ use crate::{
 };
 use mlua::{IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 
-/// Mehrere Felder einer Tabelle
 macro_rules! set {
     ($t:ident, $($k:literal => $v:expr),+ $(,)?) => { $($t.set($k, $v)?;)+ };
 }
@@ -63,7 +61,6 @@ fn values<M: UserDataMethods<SettingsU>>(m: &mut M) {
         with(lua, |w| w.desk.settings.reset(&what))?;
         told(lua, what)
     });
-    // Alles merken und wieder herstellen, z. B. bis der Spieler eine Auflösung bestätigt
     m.add_method("save_point", |lua, _, ()| {
         let s = with(lua, |w| w.desk.settings.saved.clone())?;
         serde_json::to_string(&s).map_err(mlua::Error::external)
@@ -112,7 +109,6 @@ fn lists<M: UserDataMethods<SettingsU>>(m: &mut M) {
             .collect::<R<Vec<_>>>()
     });
 }
-/// Eine Option so, wie ein Menü sie braucht
 fn option(lua: &Lua, d: &Desk, o: &Opt) -> R<Table> {
     let (t, s) = (lua.create_table()?, &d.settings);
     let l = s.language();
@@ -144,7 +140,6 @@ fn choices(d: &Desk, o: &Opt) -> Vec<Pick> {
     if !o.source.is_empty() {
         return d.machine.list(&o.source, &d.settings.catalog.languages);
     }
-    // Namen, die viele Optionen teilen, stehen bei der Qualität
     let shared = d.settings.catalog.get("graphics.preset").map(|p| &p.names);
     let off = Pick::both("off", "Off", "Aus").label;
     let name = |v: &String| match o.names.get(v).or_else(|| shared?.get(v)) {
@@ -166,7 +161,6 @@ fn device(n: &str) -> R<Device> {
     Device::of(n).map_or_else(|| bad(format!("Unknown device '{n}'. Allowed: keys, pad")), Ok)
 }
 fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
-    // Alle Handlungen mit ihren Tasten
     m.add_method("actions", |lua, _, ()| {
         let d = with(lua, |w| w.desk.clone())?;
         let (s, l) = (&d.settings, d.settings.language());
@@ -180,7 +174,6 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
                 set!(t, "name" => &a.name[..], "label" => a.label.get(l), "fixed" => a.fixed);
                 set!(t, "group" => &a.group[..], "group_label" => group(&a.group), "hold" => a.hold);
                 Device::ALL.iter().try_for_each(|v| t.set(v.name(), s.bound(a, *v).to_vec()))?;
-                // Die zweite Hälfte der Tastatur, wenn zwei an ihr sitzen
                 t.set("keys2", a.keys2.clone())?;
                 Ok(t)
             })
@@ -198,7 +191,6 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
         let d = device(&d)?;
         with(lua, |w| w.desk.settings.reset_binds(&a, d))
     });
-    // Wer benutzt diese Taste schon? { { action, slot }, … }
     m.add_method("clashes", |lua, _, (a, d, key): (String, String, String)| {
         let d = device(&d)?;
         let l = with(lua, |w| w.desk.settings.clashes(&a, d, &key))?;
@@ -214,12 +206,10 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
         let d = device(d.as_deref().unwrap_or("keys"))?;
         with(lua, |w| w.desk.machine.key_name(d, &key, w.desk.playstation(), w.desk.settings.language()))
     });
-    // Die nächste Taste abfangen, `nil` hört auf zu warten. `heard` liefert sie einmal
     m.add_method("listen", |lua, _, d: Option<String>| {
         let d = d.as_deref().map(device).transpose()?;
         with(lua, |w| (w.desk.listen, w.desk.heard) = (d, None))
     });
     m.add_method("heard", |lua, _, ()| with(lua, |w| w.desk.heard.take()));
-    // Vom Fenster: diese Taste wurde gedrückt. Steht als eval in der Aufzeichnung
     m.add_method("_hear", |lua, _, key: String| with(lua, |w| (w.desk.listen, w.desk.heard) = (None, Some(key))));
 }

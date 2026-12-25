@@ -1,5 +1,3 @@
-"""Alle Modelle der Arena mit ihren Maßen"""
-
 import os
 import time
 

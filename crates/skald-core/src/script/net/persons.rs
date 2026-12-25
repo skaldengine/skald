@@ -1,4 +1,3 @@
-//! Mehrere Leute vor einem Bildschirm in einem Spiel über das Netz.
 use super::{
     super::{
         R,
@@ -18,14 +17,11 @@ use serde::Deserialize;
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Sitting {
-    /// Name wie bei `input:device`
     device: Option<String>,
-    /// Sein Bild, ab 1. Ohne Angabe das mit seiner Nummer
     view: Option<usize>,
     name: String,
     token: String,
 }
-/// Der wievielte vor diesem Schirm, im Skript ab 1
 fn number(n: usize) -> R<usize> {
     match n {
         1..=MOST => Ok(n - 1),
@@ -51,7 +47,6 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
         let p = net(lua, |n| Ok(n.seat_of(k).and_then(|k| seat(n, k))))?;
         someone(lua, p)
     });
-    // Wer hier schon sitzt, für die nächste Szene: Nummer, Gerät und Bild
     m.add_method("hands", |lua, _, ()| {
         let t = lua.create_table()?;
         for (k, h) in net(lua, |n| Ok(n.mates.hands()))? {

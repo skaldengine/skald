@@ -80,7 +80,7 @@ local function land(from, to, n)
         board.pop(above(to), "guarded", { color = BLUE, size = 28 })
         audio:play("click", { pos = high, vol = 0.8, pitch = 0.5 })
     end
-    fx:burst({ kind = "funke", pos = high, count = 16, vel = dir * 2, spread = 3, size = 0.014, life = 0.35,
+    fx:burst({ kind = "sparks", pos = high, count = 16, vel = dir * 2, spread = 3, size = 0.014, life = 0.35,
         gravity = 9, color = { 7, 4.2, 1.2, 1 } })
 end
 -- Yields
@@ -107,7 +107,7 @@ local function glow(s, text, color, sound)
     local c = { color[1] * 5, color[2] * 5, color[3] * 5, 1 }
     board.pop(above(s), text, { color = color, size = 30 })
     fx:ring({ pos = s.e.pos + UP * 0.05, from = 0.2, to = 1.0, width = 0.1, life = 0.5, color = c })
-    fx:burst({ kind = "funke", pos = s.e.pos + UP, count = 20, vel = UP * 1.4, spread = 1, size = 0.018, life = 0.9,
+    fx:burst({ kind = "sparks", pos = s.e.pos + UP, count = 20, vel = UP * 1.4, spread = 1, size = 0.018, life = 0.9,
         gravity = -1, color = c })
     audio:play(sound or "point", { pos = s.e.pos, vol = 0.5 })
     wait(0.28)
@@ -191,7 +191,7 @@ on("died", function(ev)
     audio:play("hurt", { pos = s.e.pos })
     if s ~= M.foe then return end
     -- What somebody holds is a thing of its own, and the engine gives it this name
-    local gone = { s.e, world:find("foe_waffe") }
+    local gone = { s.e, world:find("foe_weapon") }
     go(function()
         wait(1.2)
         tween(0.9, function(k)

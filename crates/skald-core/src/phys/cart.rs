@@ -1,5 +1,3 @@
-//! Karren (`[[vehicle]]`): Räder als Sehstrahlen unter einem losen Körper. Autos mit Reifen, Motor und Getriebe sind
-//! etwas anderes, siehe `car.rs`.
 use super::{Phys, g, layer::*, v};
 use crate::scene::VehicleDesc;
 use glam::{Quat, Vec3};
@@ -14,7 +12,6 @@ pub(super) struct Cart {
     id: u32,
     pub(super) ctl: DynamicRayCastVehicleController,
 }
-/// Was der Fahrer will: Gas −1 bis 1, Lenkung −1 (links) bis 1, Bremse 0 bis 1
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Pedals {
     pub drive: f32,
@@ -23,7 +20,6 @@ pub struct Pedals {
 }
 
 impl Phys {
-    /// Dem losen Körper `id` Räder geben
     pub fn add_cart(&mut self, id: u32, d: &VehicleDesc, scale: f32) -> bool {
         self.sweep_carts();
         let Some(h) = self.bodies.get(&id) else { return false };
@@ -40,7 +36,6 @@ impl Phys {
             max_suspension_force: 1e6,
         };
         for w in &d.wheel {
-            // `at` gilt für den stehenden Wagen, dessen Gewicht die Federn schon ein Stück zusammendrückt
             let sag = 9.81 / (d.stiffness * d.wheel.len() as f32);
             let top = w.at * scale + Vec3::Y * d.travel * scale;
             let rest = d.travel * scale + sag;
@@ -49,7 +44,6 @@ impl Phys {
         self.carts.push(Cart { id, ctl });
         true
     }
-    /// Vor dem Rechenschritt: Federn und Reibung wirken lassen
     pub fn drive_cart(&mut self, id: u32, d: &VehicleDesc, p: Pedals, dt: f32) {
         let Some(c) = self.carts.iter_mut().find(|c| c.id == id) else { return };
         let driven = d.wheel.iter().filter(|w| w.drive).count().max(1) as f32;
@@ -59,7 +53,6 @@ impl Phys {
             w.engine_force = if m.drive { p.drive.clamp(-1.0, 1.0) * d.power / driven } else { 0.0 };
             w.brake = (p.brake.clamp(0.0, 1.0) * d.brake + d.roll * weight) / d.wheel.len() as f32 * dt;
         }
-        // Räder rollen über alles, was Figuren trägt, aber nicht über den eigenen Wagen und nicht über Splitter
         let on = InteractionGroups::new(RAY, FIXED | SOIL | LOOSE | CAR, InteractionTestMode::And);
         let not = QueryFilter::default().exclude_rigid_body(c.ctl.chassis).groups(on);
         let w = &mut self.w;
@@ -68,14 +61,12 @@ impl Phys {
         {
             b.wake_up(true);
         }
-        // Federn stießen auch einen Schlafenden an, und niemand hielte dagegen
         if w.bodies.get(c.ctl.chassis).is_none_or(|b| b.is_sleeping()) {
             return;
         }
         let q = w.narrow_phase.query_dispatcher();
         c.ctl.update_vehicle(dt, w.broad_phase.as_query_pipeline_mut(q, &mut w.bodies, &mut w.colliders, not));
     }
-    /// Lage jedes Rads in der Welt, dazu die Geschwindigkeit nach vorne. `None`: Den Wagen gibt es nicht mehr
     pub fn cart(&self, id: u32) -> Option<(Vec<(Vec3, Quat)>, f32)> {
         let c = self.carts.iter().find(|c| c.id == id)?;
         let b = self.w.bodies.get(c.ctl.chassis)?;

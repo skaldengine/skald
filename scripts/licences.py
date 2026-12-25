@@ -1,6 +1,3 @@
-"""The licence texts of all Rust crates in the engine, for scripts/pack_engine.py.
-Print them: python scripts/licences.py"""
-
 import json, re, subprocess, sys
 from pathlib import Path
 
@@ -21,7 +18,6 @@ def crates(root):
         if i in seen:
             continue
         seen.add(i)
-        # Tests are not in the program. Build scripts may bring foreign sources along, so they stay in
         todo += [d["pkg"] for d in nodes[i]["deps"] if any(k["kind"] != "dev" for k in d["dep_kinds"])]
     foreign = sorted((by_id[i] for i in seen if by_id[i]["source"]), key=lambda p: (p["name"], p["version"]))
     texts, rows = {}, []

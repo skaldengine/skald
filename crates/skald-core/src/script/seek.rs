@@ -1,4 +1,3 @@
-//! `nav:seek`: gute Plätze suchen, die Prüfungen stehen in einer Tabelle.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -10,7 +9,6 @@ use crate::ai::{Found, Seek, Test};
 use glam::Vec3;
 use mlua::{Lua, Table, Value};
 
-/// `nav:seek{ at=, radius=, step=, from=, points=, count=, range={ziel, von, bis, gewicht}, cover={ziel, gewicht} … }`
 pub(super) fn seek(lua: &Lua, t: Table) -> R<Vec<Table>> {
     let opt = |k: &str| t.get::<Option<V3>>(k);
     let Some(center) = opt("at")? else { return bad("nav:seek needs `at`, the place to look around") };
@@ -45,7 +43,6 @@ pub(super) fn seek(lua: &Lua, t: Table) -> R<Vec<Table>> {
     };
     found.into_iter().map(one).collect()
 }
-/// Prüfungen aus der Tabelle. Zahlen am Ende sind Gewichte
 fn tests(lua: &Lua, t: &Table) -> R<Vec<(String, f32, Test)>> {
     const REST: [&str; 8] = ["at", "radius", "step", "from", "points", "count", "agent", "keep"];
     let mut keys: Vec<String> = t.clone().pairs::<String, Value>().map(|p| p.map(|p| p.0)).collect::<R<_>>()?;

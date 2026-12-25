@@ -1,4 +1,3 @@
-//! `skald package new`: ein kleines Paket, das schon etwas tut. Lampen, die angehen, wenn jemand kommt.
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 use skald_packages::{NAMES, valid_name};
@@ -6,7 +5,6 @@ use skald_packages::{NAMES, valid_name};
 macro_rules! first {
     ($($to:literal = $f:literal),+ $(,)?) => { [$(($to, include_str!(concat!("first/", $f)))),+] };
 }
-/// `NAME` steht in den Texten für den Namen des Pakets, auch im Namen der Datei
 const FILES: [(&str, &str); 8] = first![
     "package.toml" = "package.toml",
     "README.md" = "README.md",
@@ -29,7 +27,6 @@ pub fn create(root: &Workspace, name: &str) -> Result<()> {
         std::fs::write(p, text.replace("\r\n", "\n").replace("NAME", name))?;
     }
     skald_start::models::write(&dir.join("models"), &["lantern", "plain"])?;
-    // Eigene Namen, damit sich zwei Pakete nicht in die Quere kommen
     for m in ["lantern", "plain"] {
         std::fs::rename(dir.join(format!("models/{m}.skraw")), dir.join(format!("models/{name}_{m}.skraw")))?;
     }

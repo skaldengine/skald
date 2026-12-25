@@ -36,7 +36,7 @@ on("ride", function(ev)
     if ev.what == "refuse" or ev.what == "rear" or ev.what == "appear" then cry("wiehern", ev.who, 0.9) end
     if ev.what == "land" or ev.what == "tired" or ev.what == "here" then cry("schnauben", ev.who, 0.7) end
     if ev.what == "land" then
-        local dust = { kind = "staub", count = 14, vel = UP * 0.6, spread = 1.4, size = 0.12, life = 0.9 }
+        local dust = { kind = "dust", count = 14, vel = UP * 0.6, spread = 1.4, size = 0.12, life = 0.9 }
         dust.pos = ev.who.pos
         fx:burst(dust)
         cam:shake(0.15)

@@ -1,4 +1,3 @@
-//! `[[spline]]`: Straßen, Wege, Zäune, Mauern, Seile. Die Art gibt nur Vorgaben für die übrigen Schlüssel.
 use super::rows::{Columns, parse};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -13,11 +12,9 @@ pub enum SplineKind {
     Fence,
     Wall,
     Cable,
-    /// Legt der Fluss selbst an, siehe `[[layer]] kind = "river"`
     River,
 }
 impl SplineKind {
-    /// So heißt sie in der Datei
     pub fn word(self) -> &'static str {
         match self {
             Self::Line => "line",
@@ -38,46 +35,30 @@ pub struct SplineDesc {
     pub off: bool,
     pub rows: String,
     pub columns: String,
-    /// Das Ende trifft den Anfang
     pub closed: bool,
-    /// Zwischen den Punkten sucht sie sich ihren Weg selbst
     pub find: bool,
     pub width: Option<f32>,
-    /// Ebener Boden daneben
     pub shoulder: Option<f32>,
-    /// Auf dieser Strecke wird der Boden wieder, wie er war
     pub blend: f32,
-    /// Wie sehr der Boden der Linie folgt
     pub shape: Option<f32>,
-    /// Größte Steigung in Prozent
     pub grade: Option<f32>,
-    /// Größte Neigung in Kurven, in Grad
     pub camber: f32,
-    /// km/h, für die sie reicht. 0: allein nach der Enge der Kurve
     pub speed: f32,
-    /// Die Mitte liegt höher, in Prozent
     pub crown: Option<f32>,
     pub lift: f32,
-    /// Boden auf den Schultern
     pub paint: String,
-    /// Material eines eigenen Bandes
     pub surface: String,
     pub tile: f32,
     pub kerb: Option<KerbDesc>,
-    /// Querschnitt, der die Linie entlang gezogen wird
     pub profile: Vec<[f32; 2]>,
     pub material: String,
-    /// Eine Mauer aus einzelnen Steinen, so lang etwa in Metern. 0 = ein glatter Körper
     #[serde(skip_serializing_if = "smooth")]
     pub stones: f32,
-    /// Material der Brücken, leer = wie die Fläche
     pub bridge: String,
     pub sag: f32,
-    /// Pflanzen bleiben so weit weg
     pub clear: f32,
     pub place: Vec<AlongDesc>,
 }
-/// Wer keine Steine will, dessen Prüfsumme bleibt, wie sie war
 fn smooth(stones: &f32) -> bool {
     *stones <= 0.0
 }
@@ -114,14 +95,12 @@ impl Default for SplineDesc {
         }
     }
 }
-/// Randstein in engen Kurven
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct KerbDesc {
     pub width: f32,
     pub height: f32,
     pub material: String,
-    /// Nur in Kurven, die enger sind
     pub radius: f32,
     pub inside: bool,
     pub outside: bool,
@@ -131,38 +110,29 @@ impl Default for KerbDesc {
         Self { width: 0.8, height: 0.05, material: "kerb".into(), radius: 200.0, inside: true, outside: false }
     }
 }
-/// Dinge entlang der Linie
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct AlongDesc {
     pub model: String,
     pub every: f32,
-    /// Meter rechts der Mitte
     pub side: f32,
     pub turn: f32,
-    /// Dem Gefälle folgen
     pub pitch: bool,
     pub from: f32,
-    /// 0 = bis zum Ende, negativ = vom Ende gezählt
     pub to: f32,
     pub scale: f32,
     pub sink: f32,
-    /// Zufällig versetzt und gedreht, 0 bis 1
     pub jitter: f32,
-    /// "", "mesh" oder "box"
     pub collider: String,
     pub far: f32,
     pub wires: Option<WireDesc>,
 }
-/// Leitungen vom einen zum nächsten
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct WireDesc {
-    /// Wo sie am Modell hängen, x y z
     pub at: Vec<[f32; 3]>,
     pub material: String,
     pub sag: f32,
-    /// Dicke
     pub width: f32,
 }
 impl Default for WireDesc {
@@ -189,7 +159,6 @@ impl Default for AlongDesc {
         }
     }
 }
-/// Ein Punkt der Linie, wie er in der Datei steht
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Knot {
     pub x: f32,
@@ -217,7 +186,6 @@ impl SplineDesc {
     pub fn is_road(&self) -> bool {
         self.kind == SplineKind::Road
     }
-    /// Fahrbar oder begehbar: Es gibt eine Fläche
     fn paved(&self) -> bool {
         matches!(self.kind, SplineKind::Road | SplineKind::Path)
     }
@@ -238,7 +206,6 @@ impl SplineDesc {
     pub fn shape(&self) -> f32 {
         self.shape.unwrap_or(if self.paved() { 1.0 } else { 0.0 })
     }
-    /// Steigung als Anteil, unendlich = folgt dem Boden
     pub fn grade(&self) -> f32 {
         self.grade.map_or(
             match self.kind {

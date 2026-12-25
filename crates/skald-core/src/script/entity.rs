@@ -1,4 +1,3 @@
-//! Was ein Skript mit einem Ding machen kann: `e.pos`, `e.glow`, `e:attach(…)`. Figuren können mehr, siehe `character`.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -14,7 +13,6 @@ use glam::Vec3;
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use std::collections::BTreeMap;
 
-/// Baut die Handles, damit dasselbe Ding in Luau immer derselbe Wert ist.
 struct Handles(Table);
 
 #[derive(Clone, Copy)]
@@ -55,7 +53,6 @@ pub(super) fn handles(lua: &Lua, ids: Vec<u32>) -> R<Vec<Value>> {
     ids.into_iter().map(|id| handle(lua, id)).collect()
 }
 
-/// Feld nur zum Lesen. Entfernte Dinge kommen als `None` an.
 pub(super) fn info<F: UserDataFields<Ent>, T: IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
@@ -63,7 +60,6 @@ pub(super) fn info<F: UserDataFields<Ent>, T: IntoLua + 'static>(
 ) {
     f.add_field_method_get(name, move |lua, t| with(lua, |w| get(w.get(t.0))));
 }
-/// Feld zum Lesen und Schreiben. Bei entfernten Dingen ein Fehler.
 pub(super) fn field<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
@@ -83,7 +79,6 @@ pub(super) fn field<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
         })
     });
 }
-/// Wie `field`, für Werte, die jedes Ding hat
 fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
@@ -119,7 +114,6 @@ impl UserData for Ent {
         f.add_field_method_set("pos", |lua, t, v: V3| {
             object::alive(lua, t, "pos", |w| Ok(w.change_place(t.0, |p| p.pos = v.0)))
         });
-        // Ort ohne die Rucke von Stufen, für Kameras
         info(f, "smooth_pos", |e| V3(e.map_or(Vec3::ZERO, smooth_pos)));
         value(f, "visible", |e| e.visible, |e, v| e.visible = v);
         value(f, "glow", |e| e.glow, |e, v| e.glow = v);
@@ -168,7 +162,6 @@ impl UserData for Ent {
             })
         });
         object::methods(m);
-        // Drehung in Grad: drehen, neigen, rollen
         m.add_method("rotate", |lua, t, (y, x, z): (f32, Option<f32>, Option<f32>)| {
             let rot = quat_deg([y, x.unwrap_or(0.0), z.unwrap_or(0.0)]);
             with(lua, |w| {
@@ -182,7 +175,6 @@ impl UserData for Ent {
                 w.teleport(t.0, |e, below| teleport(e, below.unwrap_or(p.0), yaw.filter(|_| below.is_none())))
             })
         });
-        // Losen Körper anstoßen: Geschwindigkeit, Drehung
         m.add_method("push", |lua, t, (v, s): (V3, Option<V3>)| {
             let s = s.map_or(Vec3::ZERO, |s| s.0);
             with(lua, |w| match w.is_flat() {
@@ -196,12 +188,10 @@ impl UserData for Ent {
                 false => w.collider(t.0, on).map_err(err),
             })
         });
-        // An ein anderes Ding hängen: Knochen oder "hand"
         m.add_method("attach", |lua, t, (p, bone, off, rot): (Ent, Option<String>, Option<V3>, Option<V3>)| {
             let (off, rot) = (off.map_or(Vec3::ZERO, |o| o.0), rot.map_or(Vec3::ZERO, |r| r.0));
             attempt(lua, |w| w.hang_on(t.0, p.0, bone.as_deref(), off, rot).map_err(err))
         });
-        // Materialien tauschen, eine leere Tabelle gibt die alten zurück
         m.add_method("paint", |lua, t, p: BTreeMap<String, String>| {
             attempt(lua, |w| {
                 w.garage.iter_mut().for_each(|g| g.repainted(t.0));
@@ -261,12 +251,10 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);
         c.stance = Stance { rope: to, last: to, ..Default::default() };
-        // Wer hing oder fiel, tut es am neuen Ort nicht mehr
         c.unhand(false);
         if let Some(t) = &mut c.travel {
             t.moved_away();
         }
-        // Aus einem Fahrzeug heraus. Ein Reiter bleibt auf seinem Tier
         if c.mount.is_some_and(|m| m.chair.is_some()) {
             (c.mount, c.anim.saddle) = (None, None);
         }

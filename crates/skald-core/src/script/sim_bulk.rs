@@ -1,4 +1,3 @@
-//! `sim` für viele auf einmal: ganze Spalten als Puffer und die Schichten des Bodens.
 use super::{
     R,
     access::V3,

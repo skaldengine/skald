@@ -1,4 +1,3 @@
-//! Was über eine Runde zu sagen ist, für Menschen und Agenten.
 use super::Party;
 use crate::net::Role;
 use serde_json::{Value, json};
@@ -6,12 +5,10 @@ use skald_net::line::SEC;
 use std::collections::BTreeMap;
 
 impl Party {
-    /// Zahlen für Menschen und Agenten
     pub fn report(&mut self) -> Value {
         let secs = (self.now - SEC) as f64 / SEC as f64;
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
         let mut players = vec![];
-        // Was der Server über jeden sagt. Bei `rollback` und nach seinem Ende nichts
         let of = |k: usize| -> BTreeMap<_, _> {
             let n = self.host.game.net.as_ref();
             n.map(|n| n.borrow_mut().stats_of(k).into_iter().collect()).unwrap_or_default()

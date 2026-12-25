@@ -1,4 +1,3 @@
-//! Bilder: Beschreibung, Speicher, Sichten und ihr Platz im Descriptor-Set.
 use super::{Bin, Garbage, Gpu, Use, turns::Held};
 use anyhow::{Context, Result};
 use ash::vk;
@@ -30,7 +29,6 @@ impl<'a> ImageDesc<'a> {
     pub fn d3(name: &'a str, format: vk::Format, w: u32, h: u32, d: u32) -> Self {
         Self { size: [w, h, d], ..Self::d2(name, format, w, h) }
     }
-    /// So viele Stufen, oder weniger, wenn ein kleines Bild vorher bei einem Punkt ankommt
     pub fn mips(mut self, m: u32) -> Self {
         let edge = self.size.iter().fold(1, |a, s| a.max(*s));
         self.mips = m.min(edge.ilog2() + 1);
@@ -59,15 +57,12 @@ pub struct Image {
     pub size: [u32; 3],
     pub mips: u32,
     pub aspect: vk::ImageAspectFlags,
-    /// Index in das bindless Textur-Array.
     pub tex: u32,
-    /// Indizes in das bindless Storage-Array, einer pro Mip.
     pub rw: Vec<u32>,
     pub(crate) state: AtomicU32,
     pub(crate) alloc: Option<Held>,
     pub(crate) bin: Bin,
 }
-/// Wie bei Buffern. Bilder eines Fensters haben keinen eigenen Speicher und gehen mit ihm
 impl Drop for Image {
     fn drop(&mut self) {
         if let Some(a) = self.alloc.take() {
@@ -86,7 +81,6 @@ impl Image {
     }
 }
 
-/// Speicherbilder kennen kein sRGB: geschrieben wird durch eine lineare Sicht, gelesen wie gewohnt
 fn stored(d: &ImageDesc) -> vk::Format {
     if d.usage.contains(vk::ImageUsageFlags::STORAGE) && d.format == vk::Format::R8G8B8A8_SRGB {
         vk::Format::R8G8B8A8_UNORM
@@ -114,7 +108,6 @@ impl Gpu {
         }
     }
 
-    /// Sichten und Plätze im Descriptor-Set für ein Bild, das seinen Speicher schon hat
     pub(super) fn dressed(&self, d: &ImageDesc, raw: vk::Image, alloc: Held) -> Result<Image> {
         let store = stored(d);
         let aspect = if d.usage.contains(vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT) {
@@ -167,16 +160,12 @@ impl Gpu {
         })
     }
 
-    /// Bild noch ohne Speicher
     pub(super) fn bare_image(&self, d: &ImageDesc) -> Result<vk::Image> {
-        // Bekommt es Sichten in zwei Formaten?
         let flags = if stored(d) != d.format {
             vk::ImageCreateFlags::MUTABLE_FORMAT | vk::ImageCreateFlags::EXTENDED_USAGE
         } else {
             Default::default()
         };
-        // Geladenes und Speicherbilder lesen beide Warteschlangen. Nur Zeichenflächen gehören der ersten allein:
-        // Geteilt könnten manche Karten sie nicht mehr verdichten
         let drawn = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
         let both = if d.usage.intersects(drawn) { vec![] } else { self.families() };
         let ty = if d.size[2] > 1 { vk::ImageType::TYPE_3D } else { vk::ImageType::TYPE_2D };

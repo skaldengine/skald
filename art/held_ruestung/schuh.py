@@ -1,5 +1,3 @@
-"""Rechter Stiefel"""
-
 import numpy as np
 
 from held_form import Form, spirale
@@ -9,8 +7,6 @@ from .zierrat import R
 
 
 def stiefel():
-    """Rechter Stiefel: genähtes Leder mit aufgebogener Spitze, geschichtete Sohle, Riemen am Knöchel, geschobene Bleche
-    über Spann und Zehen. Marken: 5 Leder, 0 Eisen, 1 Bronze, 7 Sohle"""
     S = Form(False)
     x0 = R.F[0]
     Z = lambda x, y, z: V(x0 + x - (z + 0.02) * -0.10, y, z)
@@ -40,7 +36,6 @@ def stiefel():
 
     for y, a in ((0.150, 0.0024), (0.137, 0.0030), (0.124, 0.0024)):
         S.kurve(quer(y, -0.12, 0), 0.1, amp=a, breit=0.0045)
-    # Sohle: zwei Lagen, Rahmennaht
     hw = lambda z: np.interp(
         z, [-0.160, -0.10, -0.04, 0.02, 0.06, 0.088], [0.0385, 0.0465, 0.043, 0.0375, 0.036, 0.026]
     )
@@ -56,7 +51,6 @@ def stiefel():
         )
         S.quader((x0, y, -0.05), (0.12, r, 0.28), 0.003, 0.003, mode=2)
         S.zu(0.0012)
-    # Spannbleche: von der Zehenkappe zum Rist, jedes unter das nächste geschoben
     G = ((-0.30, -0.135), (-0.146, -0.105), (-0.116, -0.075), (-0.086, -0.046), (-0.057, -0.020))
     for j, (z0, z1) in enumerate(G):
         off = 0.0042 + 0.0021 * j
@@ -93,7 +87,6 @@ def stiefel():
         up=(0, 1, 0),
         form=1.6,
     )
-    # Riemen: über Kreuz um Knöchel und Ferse, dazu Schnalle außen
     for y, ne, off in ((0.098, 0.30, 0.0012), (0.098, -0.42, 0.0030), (0.112, 0.02, 0.0040)):
         S.kurve(quer(y, ne, off), 0.0082, 0.0003, tag=5, flach=0.30, form=3.0)
     q = quer(0.112, 0.02, 0.0062)[36]
@@ -106,7 +99,6 @@ def stiefel():
     S.quader(q, (0.0055, 0.0085, 0.02), 0.001, 0.0005, M, mode=1, tag=1)
     S.zu(0.0002)
     S.kurve([q - x * 0.008 + n * 0.001, q + x * 0.009 + n * 0.0025], 0.0015, 0.0003, tag=1)
-    # Fersennaht
     S.kurve(
         B.treffer(
             np.array([Z(0, y, 0.16) for y in np.linspace(0.03, 0.16, 14)], F),

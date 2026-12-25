@@ -1,4 +1,3 @@
-//! `nav`: Wege, Plätze, Türen, Geräusche, Licht. Was eine einzelne Figur damit macht, steht in `mind`.
 use super::{
     R,
     access::{V3, attempt, table_or, with},
@@ -51,7 +50,6 @@ fn points(p: Vec<Vec3>) -> Vec<V3> {
 impl UserData for NavU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("ready", |lua, _| with(lua, |w| w.ai.nav.is_some()));
-        // Für wen es Netze gibt: { name, radius, height }
         f.add_field_method_get("agents", |lua, _| {
             let all = with(lua, |w| {
                 let nets = w.ai.nav.iter().flat_map(|n| &n.nets);
@@ -64,7 +62,6 @@ impl UserData for NavU {
             };
             all.into_iter().map(table).collect::<R<Vec<Table>>>()
         });
-        // Womit die Uhr der Szene anfängt: { hour, day }, siehe `skald/ai/spots/clock`
         f.add_field_method_get("clock", |lua, _| {
             let (hour, day) = with(lua, |w| w.scene.nav.as_ref().map_or((None, 0.0), |n| (n.hour, n.day)))?;
             let t = lua.create_table()?;
@@ -110,7 +107,6 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
             })
         })
     });
-    // Grob, auch wo ein wanderndes Netz gerade nicht ist: Punkte oder nil
     m.add_method("outline", |lua, _, (a, b, name): (V3, V3, Option<String>)| {
         let line = attempt(lua, |w| mesh(w, |n, _| Ok(n.outline(agent(n, name.as_deref())?, a.0, b.0))))?;
         Ok(line.map(points))
@@ -136,26 +132,22 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
         (t.set("points", points(line))?, t.set("length", length)?, t.set("whole", whole)?);
         Ok(Some(t))
     });
-    // Kommt man irgendwie von hier nach dort?
     m.add_method("reach", |lua, _, (a, b): (V3, V3)| {
         attempt(lua, |w| {
             mesh(w, |n, _| Ok(n.spot(0, a.0).zip(n.spot(0, b.0)).is_some_and(|(a, b)| n.nets[0].mesh.joined(a, b))))
         })
     });
-    // Geradeaus laufen: wie weit, und war etwas im Weg?
     m.add_method("walk", |lua, _, (a, b): (V3, V3)| {
         attempt(lua, |w| {
             mesh(w, |n, _| {
                 let Some(s) = n.spot(0, a.0) else { return Ok((a, true)) };
                 let (net, f) = (&n.nets[0].mesh, n.filter(&BTreeMap::new()));
-                // Wer schon steht, wo niemand hindurch soll, etwa im tiefen Wasser, kommt überall hin
                 let free = |p: u32| f.per_metre(net.area(p)).is_some();
                 let r = net.ray_over(s, b.0, |p| free(p) || !free(s.poly));
                 Ok((V3(r.at.at), r.wall.is_some()))
             })
         })
     });
-    // Nächster Ort auf dem Weg dorthin, für alle, die sich selbst bewegen. nil = kein Netz unter ihm
     m.add_method("next", |lua, _, (a, b, name): (V3, V3, Option<String>)| {
         attempt(lua, |w| {
             mesh(w, |n, _| {
@@ -163,7 +155,6 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
                 let (Some(from), Some(to)) = (n.spot(k, a.0), n.spot(k, b.0)) else { return Ok(None) };
                 let mut s = std::mem::take(&mut n.scratch);
                 let (net, f) = (&n.nets[k].mesh, n.filter(&BTreeMap::new()));
-                // Geradeaus nur, wo es unterwegs nicht teurer wird als hier: Sonst ist außen herum vielleicht besser
                 let rate = |p: u32| f.per_metre(net.area(p));
                 let easy = |p: u32| rate(from.poly).is_none_or(|here| rate(p).is_some_and(|c| c <= here));
                 let to = if net.ray_over(from, to.at, easy).wall.is_none() {
@@ -177,7 +168,6 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
             })
         })
     });
-    // Zufälliger erreichbarer Ort im Umkreis
     m.add_method("random", |lua, _, (p, radius): (V3, f32)| {
         attempt(lua, |w| {
             for _ in 0..12 {
@@ -217,7 +207,6 @@ fn doors<M: UserDataMethods<NavU>>(m: &mut M) {
         }
         Ok(t)
     });
-    // Alle, die nach der Uhr auf und zu sind: { name, hours }
     m.add_method("timed_doors", |lua, _, ()| {
         let all = with(lua, |w| {
             let doors = w.scene.nav.iter().flat_map(|n| &n.door);

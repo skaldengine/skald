@@ -1,14 +1,10 @@
-//! In welchem Zustand die Figur gerade ist und womit es weitergeht.
 use super::{Ctx, Lip, Me, hang::Hang, rope::Swing, rungs::Rungs, squeeze::Squeeze, swim::Swim, wall::Wall, way::Way};
 use crate::anim::Rock;
 use glam::Vec3;
 
-/// Womit es weitergeht
 pub enum Go {
-    /// Auf eigenen Füßen, mit dieser Geschwindigkeit
     Walk(Vec3),
     Fall(Vec3),
-    /// Abspringen: wie Fallen, aber mit Absicht
     Jump(Vec3),
     Way(Box<Way>),
     Hang(Lip),
@@ -19,7 +15,6 @@ pub enum Go {
     Squeeze(Squeeze),
 }
 impl Go {
-    /// Haken an den Anfang des Seils `rope` werfen
     pub fn grapple(me: &Me, rope: u32, cx: &Ctx) -> Option<Self> {
         Swing::grapple(me, rope, cx).map(Go::Rope)
     }
@@ -36,7 +31,6 @@ pub enum Mode {
     Squeeze(Squeeze),
 }
 impl Mode {
-    /// Schwung von dem, woran sie gerade hängt. Wer dort abspringt, behält ihn
     pub fn ride(&self, at: Vec3, cx: &Ctx) -> Vec3 {
         match self {
             Mode::Way(w) => cx.ride(w.on, at),
@@ -46,7 +40,6 @@ impl Mode {
             _ => Vec3::ZERO,
         }
     }
-    /// Das Ding, das sie trägt, 0 = Gelände oder keines
     pub fn on(&self) -> u32 {
         match self {
             Mode::Way(w) => w.on,
@@ -62,11 +55,9 @@ impl Mode {
             _ => f32::MIN,
         }
     }
-    /// Fels vor der Figur, in dem Knie und Ellenbogen nicht stecken dürfen, links und rechts
     pub fn rock(&self) -> Sides {
         let one = match self {
             Mode::Way(w) => w.rock,
-            // An einer Ecke hat jede Hand ihre eigene Wand
             Mode::Hang(h) => return Sides(h.side.map(|l| Some(l.rock(9.0))), false),
             Mode::Wall(w) => Some(Rock { p: w.plane.p, n: w.plane.n, top: 1e9, deep: 9.0 }),
             Mode::Rope(r) => r.rock(),
@@ -91,10 +82,8 @@ impl Mode {
         }
     }
 }
-/// Fels links und rechts, und ob es eine enge Spalte ist
 pub struct Sides([Option<Rock>; 2], bool);
 impl Sides {
-    /// Für jeden Ellenbogen und jedes Knie: Wo der Fels vor ihm wirklich ist, mit allen Buckeln
     pub fn near(self, me: &Me, cx: &Ctx) -> [Option<Rock>; 4] {
         std::array::from_fn(|k| {
             let r = self.0[k % 2]?;
@@ -102,7 +91,6 @@ impl Sides {
             if r.deep < 2.0 || at.y > r.top {
                 return Some(r);
             }
-            // In einer Spalte beginnt der Strahl in der Mitte des Leibs, sonst im Fels gegenüber
             let out = if self.1 { (me.pos - at).dot(r.n).max(0.0) } else { 0.32 * me.s };
             let feel = |at: Vec3| {
                 let h = cx.feel.ray(at + r.n * out, -r.n, 0.6 * me.s);
@@ -110,7 +98,6 @@ impl Sides {
             };
             let mut more = feel(at);
             if self.1 {
-                // Am Eingang kommt die Wand erst noch: ein Stück voraus fühlen
                 more = more.max(feel(at + me.vel * 0.12)).max(feel(at + me.vel * 0.25));
             }
             Some(Rock { p: r.p + r.n * more, ..r })

@@ -1,5 +1,3 @@
-//! Kleines Bild des Augenblicks für Spielstände: das fertige Bild ohne Anzeigen, verkleinert und in den Hauptspeicher
-//! kopiert. Kostet unter 0.1 ms, niemand wartet darauf: Es liegt ein paar Bilder später bereit.
 use anyhow::Result;
 use skald_gpu::{Buffer, Cmd, FRAMES, Image, ImageDesc, gpu_location_readback, vk};
 
@@ -7,12 +5,10 @@ pub const SNAP: [u32; 2] = [480, 270];
 #[derive(Default)]
 pub struct Snap {
     made: Option<Made>,
-    /// In welchem Bild die Kopie entsteht
     asked: bool,
     at: Option<u64>,
 }
 struct Made {
-    /// Zwischengröße, damit nichts flimmert
     half: Image,
     small: Image,
     buf: Buffer,
@@ -38,7 +34,6 @@ impl Snap {
         self.at = Some(n);
         Ok(())
     }
-    /// RGBA, sobald die Karte damit fertig ist
     pub fn take(&mut self, n: u64) -> Option<Vec<u8>> {
         self.at.take_if(|at| n > *at + FRAMES as u64)?;
         let mut px = self.made.as_ref()?.buf.read()[..(SNAP[0] * SNAP[1] * 4) as usize].to_vec();

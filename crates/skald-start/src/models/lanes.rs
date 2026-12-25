@@ -1,5 +1,3 @@
-//! Fabrik, was in Linien steht und was darauf liegt: Bänder, Greifer, Schienen, Rohre, Masten, Wagen und Waren. Ein
-//! Feld ist 1 m groß, vorn ist −z. Biegungen führen von links nach vorn.
 use super::{
     mesh::{grid, vert},
     parts::{ring, slab, tube, turned, wind},
@@ -10,7 +8,6 @@ use skald_asset::{RawMesh, make::fbm3};
 use std::f32::consts::FRAC_PI_2;
 
 pub const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
-/// Oberkante eines Bandes
 const TOP: f32 = 0.30;
 
 pub fn mesh(f: impl Fn(&mut RawMesh)) -> RawMesh {
@@ -18,7 +15,6 @@ pub fn mesh(f: impl Fn(&mut RawMesh)) -> RawMesh {
     f(&mut m);
     m
 }
-/// Zwei gelbe Striche, die nach vorn zeigen
 fn arrow(m: &mut RawMesh, at: Vec3, turn: f32) {
     let all = Mat3::from_rotation_y(turn);
     for s in [-1.0, 1.0] {
@@ -46,12 +42,10 @@ pub fn belt() -> RawMesh {
         legs(m);
     })
 }
-/// Punkt auf einem Viertelbogen um die linke vordere Ecke: `t` von 0 (links) bis 1 (vorn)
 fn bow(r: f32, t: f32, y: f32) -> Vec3 {
     let (s, c) = (t * FRAC_PI_2).sin_cos();
     V(-0.5 + s * r, y, -0.5 + c * r)
 }
-/// Leiste auf demselben Bogen aus kurzen Stücken
 fn bent(m: &mut RawMesh, mat: &str, r: f32, y: f32, half: (f32, f32), n: usize) {
     for k in 0..n {
         let t = (k as f32 + 0.5) / n as f32;
@@ -74,7 +68,6 @@ pub fn belt_curve() -> RawMesh {
         slab(m, "steel", bow(0.10, 0.5, 0.11), V(0.03, 0.11, 0.03), 0.006);
     })
 }
-/// Weiche: eine Drehscheibe unter einem Bügel
 pub fn splitter() -> RawMesh {
     mesh(|m| {
         slab(m, "paint", V(0.0, 0.13, 0.0), V(0.49, 0.13, 0.49), 0.02);
@@ -93,7 +86,6 @@ pub fn splitter() -> RawMesh {
         }
     })
 }
-/// Einfahrt eines Tunnels: hinten Band, vorn eine Haube
 pub fn tunnel() -> RawMesh {
     mesh(|m| {
         let down = Mat3::from_rotation_x(0.42);
@@ -115,7 +107,6 @@ pub fn grabber_base() -> RawMesh {
         ring(m, "seam", V(0.0, 0.40, 0.0), Vec3::Y, 0.15, 0.02, 20);
     })
 }
-/// Was sich auf dem Sockel dreht, ein Meter weit nach vorn
 pub fn grabber() -> RawMesh {
     mesh(|m| {
         tube(m, "yellow", V(0.0, 0.41, 0.0), V(0.0, 0.54, 0.0), 0.17, 0.15, 20);
@@ -159,7 +150,6 @@ pub fn railway_curve() -> RawMesh {
         bent(m, "steel", 0.79, 0.135, (0.022, 0.035), 8);
     })
 }
-/// Offener Wagen. Seine Ladung liegt auf 0,42 m
 pub fn wagon() -> RawMesh {
     mesh(|m| {
         slab(m, "steel", V(0.0, 0.32, 0.0), V(0.30, 0.04, 0.46), 0.012);
@@ -184,14 +174,12 @@ pub fn conduit() -> RawMesh {
         slab(m, "steel", V(0.0, 0.065, 0.0), V(0.09, 0.065, 0.09), 0.01);
     })
 }
-/// Stutzen bis zum Rand des Feldes
 pub fn conduit_arm() -> RawMesh {
     mesh(|m| {
         tube(m, "pipe", V(0.0, 0.30, -0.10), V(0.0, 0.30, -0.50), 0.115, 0.115, 18);
         ring(m, "steel", V(0.0, 0.30, -0.47), Vec3::Z, 0.125, 0.026, 18);
     })
 }
-/// Leitungsmast, die Leitung hängt auf 3,6 m
 pub fn pylon() -> RawMesh {
     mesh(|m| {
         slab(m, "concrete", V(0.0, 0.06, 0.0), V(0.17, 0.10, 0.17), 0.02);
@@ -203,12 +191,10 @@ pub fn pylon() -> RawMesh {
         }
     })
 }
-/// Ein Meter Leitung nach vorn
 pub fn cord() -> RawMesh {
     mesh(|m| tube(m, "seam", V(0.0, 0.0, 0.0), V(0.0, 0.0, -1.0), 0.012, 0.012, 6))
 }
 
-/// Ein Brocken, 18 cm groß, liegt auf 0
 fn lump(mat: &str, seed: u32) -> RawMesh {
     mesh(|m| {
         cube(m, mat, 3, |c| {

@@ -1,4 +1,3 @@
-//! Ein Mitspieler im Skript: Name, Figur, Eingabe und eine Tabelle für alles Eigene.
 use super::{
     super::{
         R,
@@ -24,7 +23,6 @@ impl FromLua for PlayerU {
         }
     }
 }
-/// Derselbe Mitspieler ist in Luau immer derselbe Wert. Dazu seine Tabelle `data`
 #[derive(Clone)]
 struct Known {
     people: Table,
@@ -48,11 +46,9 @@ pub(super) fn who(lua: &Lua, seat: usize, serial: u32) -> R<Value> {
     t.raw_set(serial, &u)?;
     Ok(Value::UserData(u))
 }
-/// Was Skripte sich zu Mitspielern merken
 pub(super) fn data(lua: &Lua) -> R<Table> {
     known(lua).map(|k| k.data)
 }
-/// Er kommt nicht wieder
 pub(super) fn forget(lua: &Lua, serial: u32) -> R<()> {
     let k = known(lua)?;
     k.people.raw_set(serial, Value::Nil)?;
@@ -63,7 +59,6 @@ impl PlayerU {
     fn read<T: Default>(&self, lua: &Lua, f: impl FnOnce(&Player) -> T) -> R<T> {
         net(lua, |n| Ok(n.known(self.seat, self.serial).map(f).unwrap_or_default()))
     }
-    /// Sitzt er noch auf seinem Platz, und nicht schon der Nächste?
     pub fn stays(&self, n: &crate::net::Net) -> bool {
         n.players[self.seat].as_ref().is_some_and(|q| q.serial == self.serial)
     }
@@ -76,7 +71,6 @@ impl UserData for PlayerU {
         f.add_field_method_get("here", |lua, p| {
             net(lua, |n| Ok(p.stays(n) && n.players[p.seat].as_ref().is_some_and(|q| q.here)))
         });
-        // Wer nicht über eine Leitung zusieht, sieht die Gegenwart
         f.add_field_method_get("ago", |lua, p| {
             net(lua, |n| {
                 let now = n.stage.secs;
@@ -119,9 +113,7 @@ impl UserData for PlayerU {
                 Ok(())
             })
         });
-        // Was er hier darf: "player", "helper" oder "host"
         f.add_field_method_get("rank", |lua, p| p.read(lua, |p| p.rank.name()));
-        // Nur in einer Welt, die bleibt: woran sie ihn wiedererkennt, wo er zuletzt war, was von ihm bleibt
         f.add_field_method_get("key", |lua, p| p.read(lua, crate::net::Net::key_of));
         f.add_field_method_get("last", |lua, p| lasting::last(lua, p));
         f.add_field_method_get("kept", |lua, p| lasting::kept(lua, p));
@@ -137,7 +129,6 @@ impl UserData for PlayerU {
                 if p.stays(n) {
                     return with(lua, |w| n.embody(w, p.seat, e))?.or_else(|e| bad(format!("p.figure: {e}")));
                 }
-                // Er geht gerade: Seine Figur bleibt hier, wenn das Skript sie ihm abnimmt
                 n.parted.iter_mut().filter(|q| q.1.serial == p.serial).for_each(|q| q.1.figure = e);
                 Ok(())
             })
@@ -159,7 +150,6 @@ impl UserData for PlayerU {
         });
     }
 }
-/// `p.input`: wie `input`, aber von diesem Spieler
 pub(in crate::script) struct InputOf(PlayerU);
 impl InputOf {
     fn bit(lua: &Lua, n: &str) -> R<Bits> {
@@ -174,7 +164,6 @@ impl UserData for InputOf {
         f.add_field_method_get("look_y", |lua, i| i.0.read(lua, |p| p.look()[1]));
         f.add_field_method_get("yaw", |lua, i| i.0.read(lua, Player::yaw));
         f.add_field_method_get("dir", |lua, i| i.0.read(lua, Player::dir).map(V3));
-        // Nummer der Eingabe bei einem Mitspieler, bei einer Wiederholung dieselbe wie beim ersten Mal
         f.add_field_method_get("n", |lua, i| i.0.read(lua, |p| p.now.n));
         f.add_field_method_get("wheel", |lua, i| i.0.read(lua, |p| p.now.wheel as f32 / 8.0));
         f.add_field_method_get("pad", |lua, i| i.0.read(lua, |p| p.now.pad));

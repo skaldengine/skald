@@ -1,5 +1,3 @@
-//! Die geteilten Dinge einer Welt: welche es sind, wem sie gehören und welche eigenen Werte sie tragen. Gilt mit und
-//! ohne Verbindung, nur schickt ohne eine niemand etwas davon weg.
 mod collect;
 mod heir;
 mod zones;
@@ -20,29 +18,23 @@ use std::{
 pub use super::follow::plain;
 pub use zones::{Name, thing_of, zone_of};
 
-/// Schritte des Regals je Sekunde. Feiner als jedes Bild, damit auch ungleich lange Bilder ihren Platz haben
 pub const FINE: f64 = 240.0;
 
 #[derive(Clone)]
 pub struct Live {
     pub sort: usize,
     pub net: u16,
-    /// Eigene Werte aus `fields`
     pub own: Vec<Value>,
     pub owner: Option<usize>,
     pub figure: bool,
     pub birth: Birth,
-    /// Zählt Sprünge an einen anderen Ort, damit niemand dazwischen etwas gleiten sieht
     leap: u8,
     last: Vec3,
     rest: Rest,
-    /// Beim Mitspieler: Der Server sagt gerade nicht, wo es ist
     pub veiled: bool,
-    /// Im letzten Bild stand es dort, wo es vermutlich ist, weil der nächste Stand auf sich warten ließ
     pub guess: bool,
     pub heft: Heft,
 }
-/// Was ein Ding beim Mitspieler wog, und ob es fallen konnte, bevor es hier nur noch folgte
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Heft {
     pub mass: f32,
@@ -51,33 +43,23 @@ pub struct Heft {
 #[derive(Clone)]
 pub struct Stage {
     pub rules: Arc<Rules>,
-    /// Nach Nummer in der Welt
     pub live: BTreeMap<u32, Live>,
     pub nets: HashMap<u16, u32>,
     pub shelf: Shelf,
     pub state: Vec<Value>,
     state_id: u16,
-    /// Beschreibungen erzeugter Dinge als JSON, jede nur einmal
     pub kinds: Vec<String>,
     known: HashMap<String, u32>,
-    /// Dinge der Szene und ihrer Zonen, die es nicht mehr gibt, mit ihrem Namen auf der Leitung
     pub gone: Vec<u32>,
-    /// Nummern davor stehen in der Szene, bei allen dieselben
     first: u32,
-    /// Bei einem Mitspieler: zu weit weg und deshalb unsichtbar, und wie es davor war
     hidden: BTreeMap<u32, bool>,
-    /// Dasselbe für das, was sie wogen. Sie stehen hier still, bis sie wiederkommen oder niemand mehr entscheidet
     pub far: BTreeMap<u32, Heft>,
-    /// Sekunden seit dem Beginn dieser Welt
     pub secs: f64,
-    /// Zeitpunkt des letzten Stands
     taken: f64,
 }
-/// Weiter kommt in einem Stand niemand von selbst, Meter je Sekunde
 const JUMP: f32 = 60.0;
 
 impl Stage {
-    /// Für eine frische Welt, bevor ihr Skript läuft. `lead`: Hier wird entschieden
     pub fn new(rules: &Arc<Rules>, w: &mut World, lead: bool) -> Self {
         let mut shelf = Shelf::new(rules.plans.clone(), FINE);
         let state_id = shelf.add(rules.plans.len() - 1, Birth::State).unwrap_or(0);
@@ -108,10 +90,8 @@ impl Stage {
         }
         s
     }
-    /// Alles aufnehmen, was mit der Szene und ihren Zonen kam und hier noch fehlt
     fn track_scene(&mut self, w: &World) {
         let names = zones::names(w);
-        // Was erst im Spiel entstand, hat sonst niemand
         let all = w.entities.iter().filter(|e| e.id < self.first || names.contains_key(&e.id));
         let all = all.filter(|e| !self.live.contains_key(&e.id));
         let fit: Vec<_> = all.filter_map(|e| Some((e.id, self.rules.sort_of(e)?))).collect();
@@ -130,13 +110,11 @@ impl Stage {
         let l =
             Live { sort, net, own, owner, figure, birth, leap: 0, last, rest, veiled, guess, heft: Heft::default() };
         self.hidden.remove(&ent);
-        // Es kann bis eben anders geheißen haben
         if let Some(old) = self.live.insert(ent, l) {
             self.nets.remove(&old.net);
         }
         self.nets.insert(net, ent);
     }
-    /// Kann es jemandem verborgen sein?
     pub fn can_hide(&self, l: &Live) -> bool {
         self.rules.plans[l.sort].veil.is_some()
     }
@@ -145,12 +123,10 @@ impl Stage {
         self.nets.remove(&l.net);
         Some(l)
     }
-    /// Neue Dinge aufnehmen, verschwundene streichen
     pub fn adopt(&mut self, w: &mut World) {
         self.tend_zones(w);
         for (id, d) in w.others.births.as_mut().map(std::mem::take).unwrap_or_default() {
             if let Some(sort) = w.get(id).and_then(|e| self.rules.sort_of(e)) {
-                // Rechnen alle selbst, braucht niemand eine Beschreibung
                 let n = if self.rules.roll() { 0 } else { self.kind(*d) };
                 self.track(w, id, sort, Birth::Made(n));
             }
@@ -163,12 +139,10 @@ impl Stage {
             }
         }
     }
-    /// Ein Ding, das der vorige Server erzeugt hat
     pub fn take_over(&mut self, w: &World, ent: u32, sort: usize, d: EntityDesc) {
         let n = self.kind(d);
         self.track(w, ent, sort, Birth::Made(n));
     }
-    /// Beschreibung ohne das, was ohnehin geteilt wird
     fn kind(&mut self, mut d: EntityDesc) -> u32 {
         (d.pos, d.rot, d.ground, d.save) = (Vec3::ZERO, [0.0; 3], false, false);
         let t = serde_json::to_string(&d).unwrap_or_default();
@@ -177,14 +151,12 @@ impl Stage {
             self.kinds.len() as u32 - 1
         })
     }
-    /// Ein Ding, das gerade erst entstand, sofort aufnehmen: Ein Skript will ihm einen Wert geben
     pub fn meet(&mut self, w: &mut World, ent: u32) -> Option<&mut Live> {
         if !self.live.contains_key(&ent) && w.others.births.as_ref().is_some_and(|b| b.iter().any(|b| b.0 == ent)) {
             self.adopt(w);
         }
         self.live.get_mut(&ent)
     }
-    /// Wert runden und merken. `Ok(true)`: Er ist neu
     pub fn put(&mut self, ent: u32, field: usize, v: &Value, deeds: &mut Vec<Deed>) -> Result<bool, String> {
         let Some(l) = self.live.get_mut(&ent) else { return Ok(false) };
         let f = &self.rules.plans[l.sort].fields[self.rules.sorts[l.sort].own + field];
@@ -210,7 +182,6 @@ impl Stage {
         let own = self.rules.sorts[l.sort].own;
         self.rules.plans[l.sort].fields[own..].iter().position(|f| f.name == name)
     }
-    /// Eigenes Feld einer Sorte: seine Stelle und der Wert, mit dem es beginnt
     pub fn start(&self, sort: usize, name: &str) -> Option<(usize, Value)> {
         let own = &self.rules.plans[sort].fields[self.rules.sorts[sort].own..];
         let k = own.iter().position(|f| f.name == name)?;
@@ -220,7 +191,6 @@ impl Stage {
         self.live.get(&ent).map_or("", |l| &self.rules.plans[l.sort].fields[self.rules.sorts[l.sort].own + k].name)
     }
 }
-/// Werte, mit denen alles beginnt
 fn blank(fields: &[skald_net::share::Field], texts: &Texts) -> Vec<Value> {
     let one = |f: &skald_net::share::Field| {
         let mut c = vec![0; f.kind.cells()];
@@ -229,7 +199,6 @@ fn blank(fields: &[skald_net::share::Field], texts: &Texts) -> Vec<Value> {
     };
     fields.iter().map(one).collect()
 }
-/// So, wie er auf der anderen Seite ankommt
 pub fn round(k: &skald_net::share::Kind, v: &Value) -> Result<Value, String> {
     let (mut c, mut texts) = (vec![0; k.cells()], Texts::default());
     k.pack(v, &mut texts, &mut c)?;
@@ -246,15 +215,11 @@ fn plain_all(v: &serde_json::Value) -> bool {
         _ => true,
     }
 }
-/// Darf ein Server das nennen? Was zu einer Datei führt, bleibt im Ordner des Spiels. Namen, Marken und die Angaben der
-/// Bauteile sind freier Text: `team:red` und `Press E …` sind erlaubt
 fn allowed(d: &serde_json::Value) -> bool {
     let free = |k: &str| matches!(k, "name" | "tags" | "parts");
     d.as_object().is_some_and(|o| o.iter().all(|(k, v)| free(k) || plain_all(v)))
 }
-/// Beschreibung beim Mitspieler
 pub fn led(t: &str) -> Option<EntityDesc> {
-    // Der Server darf nur nennen, was es hier im Spiel gibt
     if !allowed(&serde_json::from_str(t).ok()?) {
         return None;
     }

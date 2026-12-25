@@ -1,6 +1,3 @@
-//! Die zwei Orte, mit denen die Engine arbeitet. `home`: ihre eigenen Dateien, nur zum Lesen. `dir`: der Ordner des
-//! Benutzers mit seinen Spielen und allem, was dabei entsteht. Wer einen davon braucht, bekommt ihn von hier und rät
-//! nicht selbst.
 use crate::exists;
 use std::{
     collections::BTreeSet,
@@ -8,19 +5,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Liegt diese Datei in einem Ordner, teilen sich die Spiele darunter Cache, Pakete und Vorrat.
 pub const MARK: &str = "skald.toml";
-/// In diesen Ordnern stehen die Spiele eines Arbeitsordners
 const SHELVES: [&str; 3] = ["games", "examples", "tests"];
 
-/// Wie ein Pfad benutzbar: `root.join("cache/dev")` liegt immer beim Benutzer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Workspace {
-    /// Dateien der Engine: `shaders/`, `assets/`, `tools/`
     pub home: PathBuf,
-    /// Ordner des Benutzers. Hier entstehen `cache/` und `dist/`
     pub dir: PathBuf,
-    /// Das Spiel, das `dir` selbst ist. `None`: Ordner mit mehreren Spielen
     own: Option<String>,
 }
 
@@ -37,16 +28,13 @@ impl AsRef<Path> for Workspace {
 }
 
 impl Workspace {
-    /// Alles an einem Ort: ein fertiges Spiel, kleine Spiele in Tests
     pub fn flat(dir: impl Into<PathBuf>) -> Self {
         let dir = dir.into();
         Self { home: dir.clone(), dir, own: None }
     }
-    /// Ein Ordner mit mehreren Spielen
     pub fn shared(home: impl Into<PathBuf>, dir: impl Into<PathBuf>) -> Self {
         Self { home: home.into(), dir: dir.into(), own: None }
     }
-    /// Zu einem Spielordner sein Arbeitsordner und sein Name darin. Ohne [`MARK`] darüber gehört das Spiel sich selbst.
     pub fn of(home: impl Into<PathBuf>, game: &Path) -> (Self, String) {
         let name = game.file_name().map_or("game".into(), |n| n.to_string_lossy().into_owned());
         let shelf = game.parent().filter(|p| SHELVES.iter().any(|s| p.ends_with(s)));
@@ -55,21 +43,17 @@ impl Workspace {
         }
         (Self { home: home.into(), dir: game.into(), own: Some(name.clone()) }, name)
     }
-    /// Der nächste Ordner mit [`MARK`], von hier aus nach oben
     pub fn above(from: &Path) -> Option<&Path> {
         from.ancestors().find(|d| exists(d.join(MARK)))
     }
 
-    /// Eine Datei der Engine
     pub fn engine(&self, rel: &str) -> PathBuf {
         self.home.join(rel)
     }
-    /// Ordner eines Spiels, auch wenn es ihn noch nicht gibt
     pub fn game(&self, name: &str) -> PathBuf {
         if self.own.as_deref() == Some(name) {
             return self.dir.clone();
         }
-        // Ein Spiel neben `games/`, etwa das zum Prüfen eines Pakets
         if let Some(rel) = name.strip_prefix("../") {
             return self.dir.join(rel);
         }
@@ -77,19 +61,15 @@ impl Workspace {
         let first = &all[0];
         all.iter().find(|d| is_game(d)).unwrap_or(first).clone()
     }
-    /// Namen aller Spiele
     pub fn games(&self) -> Vec<String> {
         match &self.own {
             Some(n) => vec![n.clone()],
             None => games(&self.dir),
         }
     }
-    /// Steht das Spiel für sich allein?
     pub fn is_single(&self) -> bool {
         self.own.is_some()
     }
-    /// Gehört dieser Pfad zum Spiel, das in `game` liegt? Bei einem einzelnen Spiel stehen Cache und fertiger Bau im
-    /// selben Ordner, die Versionsverwaltung ohnehin. In `art` hat es die Programme, die seine Modelle machen.
     pub fn is_source(game: &Path, p: &Path) -> bool {
         let is_types = p.file_name().is_some_and(|n| n.to_string_lossy().ends_with(".d.luau"));
         let first = p.strip_prefix(game).ok().and_then(|r| r.components().next());
@@ -100,16 +80,13 @@ impl Workspace {
     }
 }
 
-/// Liegt hier ein Spiel?
 pub fn is_game(dir: &Path) -> bool {
     exists(dir.join("game.toml"))
 }
-/// Spiele in [`SHELVES`] unter diesem Ordner, sortiert
 pub fn games(dir: &Path) -> Vec<String> {
     let all: BTreeSet<String> = SHELVES.iter().flat_map(|s| children(&dir.join(s))).collect();
     all.into_iter().collect()
 }
-/// Spiele direkt in diesem Ordner, sortiert
 pub fn children(dir: &Path) -> Vec<String> {
     let all = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path());
     let mut v: Vec<String> =

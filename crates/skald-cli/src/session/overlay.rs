@@ -1,4 +1,3 @@
-//! Anzeige über dem Spiel: Messwerte, Pause, Fehler und kurze Hinweise des Dev-Modus.
 use super::Session;
 use skald_core::ui::{Text, Ui};
 
@@ -31,7 +30,6 @@ impl Session {
             self.show_note(ui);
         }
     }
-    /// Bildrate, Rechenzeiten, Auflösung und Speicher
     fn show_speed(&self, ui: &mut Ui) {
         let m = self.meter.avg(60);
         let color = if m[2] > self.budget() { [1.0, 0.45, 0.3, 1.0] } else { [0.55, 1.0, 0.65, 1.0] };
@@ -42,7 +40,6 @@ impl Session {
         let (used, total) = (used as f32 / 1e9, total as f32 / 1e9);
         line(ui, 24.0, 70.0, &format!("{w}×{h} → {ow}×{oh}   {used:.1} OF {total:.1} GB"), WHITE, 14.0);
     }
-    /// Die teuersten Abschnitte auf der Grafikkarte
     fn show_passes(&self, ui: &mut Ui) {
         let mut t = self.e.timings();
         t.retain(|x| x.1 > 0.15);
@@ -60,7 +57,6 @@ impl Session {
         };
         show(ui, title, e);
     }
-    /// Hinweis oben rechts, der nach fünf Sekunden verschwindet
     fn show_note(&mut self, ui: &mut Ui) {
         let Some((n, t)) = &self.note else { return };
         let a = (5.0 - t.elapsed().as_secs_f32()).clamp(0.0, 1.0);

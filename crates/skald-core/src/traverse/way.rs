@@ -1,5 +1,3 @@
-//! Ein geplanter Weg über ein Hindernis: Orte zu Zeiten, dazu wann welche Hand und welcher Fuß wo hält.
-//! Der Plan entsteht aus der ertasteten Geometrie, die Animation liefert nur die Haltung dazwischen.
 use super::{
     Go,
     ctx::{Ctx, Me, dir_of, stand, wrap},
@@ -19,31 +17,23 @@ use glam::{Quat, Vec3};
 pub struct Stop {
     pub t: f32,
     pub pos: Vec3,
-    /// Grad nach vorn geneigt
     pub lean: f32,
 }
-/// Ein Glied greift zu (`Some`) oder lässt los
 #[derive(Clone, Copy, Debug)]
 pub struct Reach {
     pub t: f32,
     pub limb: usize,
     pub to: Option<(Grip, u32)>,
     pub time: f32,
-    /// So weit schwingt es dabei nach außen
     pub hop: f32,
-    /// Hat begonnen oder ist überholt
     pub done: bool,
 }
-/// Womit es danach weitergeht
 #[derive(Clone, Debug)]
 pub enum Then {
-    /// Steht auf dem Boden und läuft mit dieser Geschwindigkeit weiter
     Walk(Vec3),
     Fall(Vec3),
     Hang(Lip),
-    /// An dieser Leiter, so hoch
     Ladder(u32, f32),
-    /// An diesem Seil, so viele Meter unter seinem Anfang
     Rope(u32, f32),
 }
 #[derive(Clone, Debug)]
@@ -55,19 +45,12 @@ pub struct Way {
     pub yaw: [f32; 2],
     pub then: Then,
     pub t: f32,
-    /// Beginnt mit dieser Geschwindigkeit
     pub start: Vec3,
-    /// Bewegliches Ding, über das der Weg führt
     pub on: u32,
-    /// Fels, in dem unterwegs kein Knie steckt
     pub rock: Option<Rock>,
-    /// Ab dieser Zeit ist es dieser
     pub next: Option<(f32, Rock)>,
-    /// Boden, unter den kein Fuß gerät
     pub floor: f32,
-    /// Größe der Figur, die ihn geht
     pub size: f32,
-    /// Statt der eingebauten Haltungen
     pub take: Option<Take>,
 }
 impl Way {
@@ -90,7 +73,6 @@ impl Way {
             take: None,
         }
     }
-    /// Nach `dt` weiteren Sekunden hier sein
     pub fn to(mut self, dt: f32, pos: Vec3, lean: f32) -> Self {
         self.stops.push(Stop { t: self.len() + dt.max(0.03), pos, lean });
         self
@@ -99,7 +81,6 @@ impl Way {
         self.reaches.push(Reach { t, limb, to: Some((to, on)), time, hop: 0.03, done: false });
         self
     }
-    /// Ein Fuß tritt auf die Kante und schwingt um sie herum statt hindurch
     pub fn tread(mut self, t: f32, limb: usize, to: Grip, on: u32, time: f32) -> Self {
         self.reaches.push(Reach { t, limb, to: Some((to, on)), time, hop: 0.26, done: false });
         self
@@ -108,7 +89,6 @@ impl Way {
         self.reaches.push(Reach { t, limb, to: None, time, hop: 0.0, done: false });
         self
     }
-    /// `k`-mal so lange brauchen
     pub fn stretch(&mut self, k: f32) {
         self.stops.iter_mut().for_each(|s| s.t *= k);
         self.reaches.iter_mut().for_each(|r| (r.t, r.time) = (r.t * k, r.time * k));
@@ -117,7 +97,6 @@ impl Way {
     pub fn len(&self) -> f32 {
         self.stops.last().unwrap().t
     }
-    /// Tempo am Punkt `k`: Mittel der beiden Strecken daran, so knickt der Weg nirgends
     fn tempo(&self, k: usize) -> Vec3 {
         let s = &self.stops;
         let v = |a: usize| (s[a + 1].pos - s[a].pos) / (s[a + 1].t - s[a].t);
@@ -134,7 +113,6 @@ impl Way {
             }
         }
     }
-    /// Ort und Neigung zur Zeit `t` (kubischer Hermite-Spline)
     pub fn at(&self, t: f32) -> (Vec3, f32) {
         let s = &self.stops;
         let k = s.iter().rposition(|s| s.t <= t).unwrap_or(0).min(s.len() - 2);
@@ -147,7 +125,6 @@ impl Way {
             + (self.tempo(k) * (x3 - 2.0 * x2 + x) + self.tempo(k + 1) * (x3 - x2)) * len;
         (pos, a.lean + (b.lean - a.lean) * super::ctx::smooth(x))
     }
-    /// Das Ding, über das der Weg führt, ist umgezogen
     fn ride(&mut self, m: &Moved) {
         self.stops.iter_mut().for_each(|s| s.pos = m.carry(s.pos));
         self.reaches.iter_mut().for_each(|r| r.to = r.to.map(|(g, id)| (moved(&g, m), id)));
@@ -160,7 +137,6 @@ impl Way {
             *l = l.moved(m);
         }
     }
-    /// Ein Bild weiter. `Some`, wenn der Weg zu Ende ist
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, cx: &Ctx) -> (Quat, Option<Then>) {
         if let Some(m) = cx.carry(self.on) {
             self.ride(&m);
@@ -184,7 +160,6 @@ impl Way {
         let body = stand(dir_of(me.yaw), Vec3::Y) * Quat::from_rotation_x(-lean.to_radians());
         (body, done.then(|| self.then.clone()))
     }
-    /// Was an der Reihe ist, greift zu, sobald es heranreicht, und lässt los, bevor es zu weit wird
     fn grip(&mut self, me: &Me, limbs: &mut Limbs, cx: &Ctx) {
         for k in 0..self.reaches.len() {
             let r = self.reaches[k];
@@ -201,7 +176,6 @@ impl Way {
             self.reaches[k].done = true;
         }
     }
-    /// Kommt der Rumpf unterwegs durch? Geprüft mit einer schlanken Kugel in Hüfthöhe über dem Weg.
     pub fn clear(&self, cx: &Ctx, from: f32) -> bool {
         let n = ((self.len() - from) / 0.06).ceil() as usize;
         (0..=n).all(|k| {
@@ -210,15 +184,12 @@ impl Way {
         })
     }
 }
-/// Hände auf einer Kante: Finger oben, Handfläche an der Wand
 pub fn edge_grip(l: &Lip) -> Grip {
     Grip { at: l.p - Vec3::Y * 0.004, out: l.n, up: Vec3::Y, bend: 84.0, round: 0.0, w: 1.0 }
 }
-/// Hand flach auf einer Fläche, `ahead` = wohin die Finger zeigen
 pub fn flat_grip(p: Vec3, normal: Vec3, ahead: Vec3) -> Grip {
     Grip { at: p, out: normal, up: ahead, bend: 6.0, round: 0.0, w: 1.0 }
 }
-/// Fuß auf einer Trittfläche, Zehen gegen `-out`
 pub fn sole_grip(p: Vec3, normal: Vec3, out: Vec3) -> Grip {
     Grip { at: p, out, up: normal, bend: 0.0, round: 0.0, w: 1.0 }
 }
@@ -240,7 +211,7 @@ mod tests {
     use crate::traverse::probe::{boxes, with};
     #[test]
     fn ways_are_smooth_and_end_where_planned() {
-        with(&boxes("weg", &[]), |cx, me| {
+        with(&boxes("way", &[]), |cx, me| {
             let mut me = me.clone();
             me.vel = Vec3::NEG_Z * 3.0;
             let end = me.pos + Vec3::new(0.0, 1.0, -2.0);

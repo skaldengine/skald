@@ -1,4 +1,3 @@
-//! `skald sim bake`: eine Figur in ein paar stehende Modelle verwandeln, einen Schritt oder eine Animation lang.
 use anyhow::{Context, Result, ensure};
 use clap::Args;
 use glam::{Quat, Vec3};
@@ -12,36 +11,31 @@ use skald_core::{
 };
 use std::{collections::BTreeSet, sync::Arc};
 
-/// Bilder je Sekunde, in denen die Bewegung gerechnet wird
 const RATE: f32 = 120.0;
-/// So lange läuft sie sich ein
 const SETTLE: usize = 240;
 
 #[derive(Args)]
 pub struct Opts {
-    /// Name of a file in characters/ without its ending
+    #[arg(help = "Name of a file in characters/ without its ending")]
     figure: String,
-    /// Name of the models: NAME_0, NAME_1 … Default: the figure and what it does
-    #[arg(long)]
+    #[arg(long, help = "Name of the models: NAME_0, NAME_1 … Default: the figure and what it does")]
     name: Option<String>,
-    /// Walk at this speed in metres per second. This is what happens without --clip
-    #[arg(long, default_value_t = 1.5)]
+    #[arg(
+        long,
+        default_value_t = 1.5,
+        help = "Walk at this speed in metres per second. This is what happens without --clip"
+    )]
     walk: f32,
-    /// Bake this animation of the figure instead
-    #[arg(long)]
+    #[arg(long, help = "Bake this animation of the figure instead")]
     clip: Option<String>,
-    /// Number of poses
-    #[arg(long, default_value_t = 8)]
+    #[arg(long, default_value_t = 8, help = "Number of poses")]
     poses: usize,
-    /// Triangles of each model. 0 keeps all of the figure
-    #[arg(long, default_value_t = 6000)]
+    #[arg(long, default_value_t = 6000, help = "Triangles of each model. 0 keeps all of the figure")]
     triangles: usize,
-    /// Scene in which the figure can exist. Default: the first of the game
-    #[arg(long)]
+    #[arg(long, help = "Scene in which the figure can exist. Default: the first of the game")]
     scene: Option<String>,
 }
 type Skin = Vec<[[f32; 4]; 3]>;
-/// Ein Augenblick: wo die Figur steht, ihre Knochen dazu und für die Karte
 struct Shot {
     at: Vec3,
     bones: Vec<Vec3>,
@@ -73,7 +67,6 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let mut raw = RawMesh::load(&a.cook.source(&format!("models/{model}.skraw")))?;
     ensure!(!raw.skin.is_empty(), "the model {model} has no bones");
     if o.triangles > 0 {
-        // Einmal für alle: So hat jede Haltung dieselben Dreiecke, und nichts zittert beim Gehen
         raw.thin(o.triangles)?;
     }
     let what = o.clip.as_deref().unwrap_or("walk");
@@ -96,7 +89,6 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
         o.figure
     ))
 }
-/// Laufen oder die Animation abspielen. Dazu, nach wie vielen Bildern sich alles wiederholt
 fn film(a: &mut Animator, clip: Option<Arc<Clip>>, speed: f32, scale: f32) -> Result<(Vec<Shot>, usize)> {
     let long = clip.as_ref().map(|c| ((c.len * RATE).round() as usize).max(1));
     let extra = long.unwrap_or(4 * RATE as usize);
@@ -124,7 +116,6 @@ fn film(a: &mut Animator, clip: Option<Arc<Clip>>, speed: f32, scale: f32) -> Re
     };
     Ok((shots, n))
 }
-/// Nach so vielen Bildern steht die Figur wieder wie am Anfang
 fn period(all: &[Shot]) -> Option<usize> {
     let off = |k: usize| -> f32 { all[k].bones.iter().zip(&all[0].bones).map(|(a, b)| a.distance_squared(*b)).sum() };
     let far: Vec<f32> = (0..all.len()).map(off).collect();
@@ -132,7 +123,6 @@ fn period(all: &[Shot]) -> Option<usize> {
     let from = (0.25 * RATE) as usize;
     (from..far.len() - 1).find(|k| far[*k] < most * 0.04 && far[*k] <= far[k - 1] && far[*k] <= far[k + 1])
 }
-/// Das Netz in dieser Haltung, ohne Knochen
 fn still(raw: &RawMesh, s: &Shot, scale: f32) -> RawMesh {
     let mut m = raw.clone();
     for (v, w) in m.vertices.iter_mut().zip(&raw.skin) {
@@ -140,7 +130,6 @@ fn still(raw: &RawMesh, s: &Shot, scale: f32) -> RawMesh {
         let (mut q, mut d) = ([0.0f32; 4], [0.0f32; 4]);
         for (j, k) in w.joints.iter().zip(&w.weights) {
             let b = &s.skin[*j as usize];
-            // Beide Vorzeichen meinen dieselbe Drehung, gemischt wird die kürzere
             let k = *k as f32 * if first.dot(Quat::from_array(b[0])) < 0.0 { -1.0 } else { 1.0 };
             (0..4).for_each(|n| (q[n] += b[0][n] * k, d[n] += b[1][n] * k).0);
         }

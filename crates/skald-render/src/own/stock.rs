@@ -1,32 +1,23 @@
-//! Welche Materialien einen Shader des Spiels benutzen, und ob sie zu ihm passen.
 use super::{OwnShader, Shade, Shelf, parse::DECAL};
 use crate::MaterialDesc;
 use anyhow::{Context, Result, ensure};
 use std::sync::Arc;
 
-/// So weit darf ein Shader Ecken höchstens verschieben, in Metern. Mehr würde die Auswahl des Sichtbaren wertlos machen
 const FAR: f32 = 20.0;
 
-/// Ein Material mit eigenem Shader
 #[derive(Clone, Debug)]
 pub(crate) struct OwnMat {
-    /// Nummer des Shaders auf der Karte
     pub nr: u32,
     pub reach: f32,
     pub holes: bool,
-    /// Ein Schleier: Ihn zeichnet glass.slang, nicht der Schritt für Materialien
     pub veil: bool,
-    /// Ein Boden einer Landschaft: Ihn zeichnet land.slang
     pub ground: bool,
-    /// Ein Aufkleber: Ihn zeichnet, wer die Fläche darunter zeichnet
     pub sticker: bool,
     pub values: Shade,
 }
-/// Was an den Materialien eines Dings eigen ist
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Owned {
     pub any: bool,
-    /// Auch ein Schleier
     pub veil: bool,
     pub reach: f32,
     pub holes: bool,
@@ -34,9 +25,7 @@ pub(crate) struct Owned {
 #[derive(Default)]
 pub struct Stock {
     pub shelf: Arc<Shelf>,
-    /// Zu jeder Nummer eines Materials
     mats: Vec<Option<OwnMat>>,
-    /// Was seit neuen Shadern nicht mehr zusammenpasst
     pub(crate) wrong: Vec<String>,
 }
 impl Stock {
@@ -50,19 +39,15 @@ impl Stock {
         self.wrong.clear();
         self.mats = if mats.iter().any(Option::is_some) { mats } else { vec![] };
     }
-    /// Hat der Boden einer Landschaft einen eigenen Shader?
     pub(crate) fn grounds(&self) -> bool {
         self.mats.iter().flatten().any(|m| m.ground)
     }
-    /// Hat ein Aufkleber einen eigenen Shader?
     pub(crate) fn stickers(&self) -> bool {
         self.mats.iter().flatten().any(|m| m.sticker)
     }
-    /// Benutzt ein Material einen eigenen Shader?
     pub(crate) fn any(&self) -> bool {
         !self.mats.is_empty()
     }
-    /// Andere Shader, dieselben Materialien. Was nicht mehr passt, gilt nicht, bis es jemand behebt: `wrong` sagt es
     pub(crate) fn renew(&mut self, shelf: Shelf, descs: &[(String, MaterialDesc)]) {
         self.shelf = Arc::new(shelf);
         let mut wrong = vec![];
@@ -90,12 +75,9 @@ impl OwnMat {
         Self { nr, reach, holes: s.does.holes && !sticker, veil: d.veil.is_some(), ground: d.ground, sticker, values }
     }
 }
-/// Hat der Shader die Funktion, die dieses Material braucht?
 fn serves(s: &OwnShader, d: &MaterialDesc) -> bool {
     if d.decal.is_some() { s.does.decal } else { s.does.things() }
 }
-/// Was an diesem Material keinen Shader des Spiels verträgt, und was stattdessen geht. Diese Flächen rechnet die Engine
-/// in einem anderen Schritt, oder ihre Kanäle bedeuten dort etwas anderes
 fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
     if d.decal.is_some() {
         let clear = d.glass.is_some() || d.veil.is_some();
@@ -144,11 +126,9 @@ fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
 }
 
 impl Shelf {
-    /// Alle Materialien gegen ihre Shader halten
     pub(crate) fn fit_all(&self, descs: &[(String, MaterialDesc)]) -> Result<Vec<Option<OwnMat>>> {
         descs.iter().map(|(n, d)| self.fit(n, d)).collect()
     }
-    /// Dasselbe für `skald check`
     pub fn check(&self, descs: &[(String, MaterialDesc)]) -> Result<()> {
         self.fit_all(descs).map(drop)
     }
@@ -161,7 +141,6 @@ impl Shelf {
             return Ok(None);
         };
         if self.is_broken(shader) {
-            // Bis die Datei behoben ist, gilt die Fläche ohne ihn
             return Ok(None);
         }
         let (nr, s) = self.get(shader).with_context(|| format!("Material '{name}'"))?;

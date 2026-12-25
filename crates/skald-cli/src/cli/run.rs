@@ -1,4 +1,3 @@
-//! Befehle, die ein bestimmtes Spiel brauchen
 use super::{Cmd, shot, trial, win::open};
 use crate::{calm, client, dev, doctor, film, import, mcp, net, place, tools, upscale};
 use anyhow::{Result, ensure};
@@ -98,7 +97,6 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
         Cmd::Text(t) => tools::text::run(root, game, &t),
         Cmd::Host(o) => net::host(root, game, o),
         Cmd::Net(c) => net::run(root, game, c),
-        // Kamen oben schon dran
         Cmd::New { .. } | Cmd::Edit(_) | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
         Cmd::Recipe { topic, .. } => {
             print!("{}", tools::recipe::save(root, game, &topic.unwrap_or_default())?);

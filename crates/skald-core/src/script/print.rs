@@ -1,8 +1,6 @@
-//! `print`: Ausgabe ins Protokoll und in die Dev-Anzeige.
 use super::{R, access::with};
 use mlua::{Function, Lua, MultiValue};
 
-/// So viele Zeilen bleiben für die Dev-Anzeige stehen
 const LINES: usize = 200;
 
 pub(super) fn register(lua: &Lua) -> R<()> {

@@ -1,10 +1,8 @@
-//! Ein senkrechter Schnitt durch das Land.
 use super::letters::{dot, stroke, write};
 use crate::land::{Land, Use};
 use glam::Vec2;
 use image::RgbImage;
 
-/// Bild und Zahlen: je Zeile Meter, Höhe, Wasser (oder `None`)
 pub fn section(l: &Land, a: Vec2, b: Vec2, pixels: u32) -> (RgbImage, Vec<(f32, f32, Option<f32>)>) {
     let (w, h) = (pixels.clamp(200, 4096), (pixels / 3).clamp(120, 1200));
     let length = a.distance(b).max(1.0);

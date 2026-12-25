@@ -1,4 +1,3 @@
--- Auskunft über Köpfe: Was tut er, und warum gerade das?
 local mind = require("skald/ai/mind")
 local squad = require("skald/ai/squad")
 local hunt = require("skald/ai/squad/hunt")
@@ -15,7 +14,6 @@ end
 local function rated(me)
     local options = {}
     for _, s in me.scores do
-        -- Was beim letzten Nachdenken niemand fragte, gehört zu etwas, das er gerade nicht tut
         if s.turn == me.turn then
             table.insert(options, { name = s.name, depth = s.depth, score = s.score, why = s.why, at = s.at })
         end
@@ -28,7 +26,6 @@ local function rated(me)
     return options
 end
 
--- An welchem Ort, oder wohin unterwegs, und was heute dran ist
 local function day(me)
     if not me.plan and not me.claim then return nil end
     local t, c = me.trip, me.claim
@@ -42,7 +39,6 @@ local function day(me)
         hour = spots.hour, date = spots.date,
     }
 end
--- Was er sich gemerkt hat, das Wichtigste zuerst
 local function memories(me)
     if not me.memory or #me.memory == 0 then return nil end
     local out = {}
@@ -56,7 +52,6 @@ local function memories(me)
     return out
 end
 
--- Für `skald ai`: warum tut er das?
 function R.who(name)
     local me = find(name)
     if not me then return nil end
@@ -65,7 +60,6 @@ function R.who(name)
         table.insert(history, { ago = time.now - h.t, kind = h.kind, name = h.name, why = h.why, score = h.score })
     end
     local top, f = me.path[1], me.foe
-    -- Die innerste Regel, die gerade gilt und in einer Textdatei steht
     local at
     for _, p in me.path do
         at = p.o.at or at
@@ -97,7 +91,6 @@ function R.who(name)
     }
 end
 
--- Alle mit einer Zeile, für `skald ai list`
 function R.all()
     local out = {}
     for _, me in mind.list do
@@ -120,7 +113,6 @@ function R.all()
     return out
 end
 
--- In Sätzen --------------------------------------------------------------------
 local function areas(h)
     local done, all = hunt.count(h)
     return `{done} of {all} areas are clear`
@@ -169,7 +161,6 @@ local function memory_says(me, say)
     end
 end
 
--- Dasselbe wie `who`, aber als Antwort in ein paar Sätzen, für `skald ai why`
 function R.why(name)
     local me = find(name)
     if not me then return nil end
@@ -203,7 +194,6 @@ function R.why(name)
         local at = if p then string.format(" It looks at the one near %.0f %.0f %.0f.", p.x, p.y, p.z) else ""
         say(`It searches: {areas(me.hunting)}.{at}`)
     end
-    -- Was auf derselben Ebene auch möglich gewesen wäre
     local depth, n = math.max(#me.path, 1), 0
     for _, o in rated(me) do
         if n < 3 and o.depth == depth and o.why ~= "" and not (last and last.o.name == o.name) then
@@ -217,7 +207,6 @@ function R.why(name)
     return out
 end
 
--- Alle Trupps, für `skald ai squads`
 function R.squads()
     local out = {}
     for _, name in squad.order do
@@ -241,7 +230,6 @@ function R.squads()
     return out
 end
 
--- Wen die Leute wie finden, für `skald ai opinions`. name: die Figur, um die es geht
 function R.opinions(name)
     local e = world:find(name)
     if not e then return nil end
@@ -258,10 +246,8 @@ function R.opinions(name)
     return { standing = teams, people = out }
 end
 
--- Wie viel gedacht wird, für `skald ai load`: in der letzten ganzen Sekunde
 function R.load()
     local l, far, away = mind.load, 0, 0
-    -- Seither dachte niemand mehr
     if time.now - l.at > 2.5 then l = { thinks = 0, seeks = 0, waits = 0 } end
     for _, me in mind.list do
         if me.slow > 1 then far += 1 end

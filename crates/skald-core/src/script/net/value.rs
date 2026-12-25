@@ -1,4 +1,3 @@
-//! Werte zwischen Luau und der Leitung, dazu `net.state` und `e.net`.
 use super::{
     super::{
         R,
@@ -15,7 +14,6 @@ use glam::Vec3;
 use mlua::{IntoLua, Lua, MetaMethod, UserData, UserDataMethods, Value};
 use skald_net::share::Value as V;
 
-/// Ein Wert fürs Skript
 pub(super) fn give(lua: &Lua, n: &Net, v: &V) -> R<Value> {
     Ok(match v {
         V::None => Value::Nil,
@@ -28,7 +26,6 @@ pub(super) fn give(lua: &Lua, n: &Net, v: &V) -> R<Value> {
         V::Player(k) => return someone(lua, seat(n, (*k as usize).wrapping_sub(1))),
     })
 }
-/// Ein Wert aus dem Skript
 pub(super) fn take(lua: &Lua, n: &Net, v: &Value) -> R<V> {
     Ok(match v {
         Value::Nil => V::None,
@@ -39,7 +36,6 @@ pub(super) fn take(lua: &Lua, n: &Net, v: &Value) -> R<V> {
         Value::Vector(v) => V::Vector(Vec3::new(v.x(), v.y(), v.z())),
         Value::UserData(u) if u.is::<PlayerU>() => {
             let p = *u.borrow::<PlayerU>()?;
-            // Wer schon ging, ist niemand mehr
             let here = seat(n, p.seat).is_some_and(|s| s.1 == p.serial);
             if here { V::Player(p.seat as u8 + 1) } else { V::None }
         }
@@ -55,22 +51,18 @@ pub(super) fn take(lua: &Lua, n: &Net, v: &Value) -> R<V> {
         v => return bad(format!("a {} cannot be shared", v.type_name())),
     })
 }
-/// Die Sorte eines Dings, das ein Mitspieler nur aus der Szene kennt: Der Server sagte noch nichts darüber, oder nichts
-/// mehr, weil es zu weit weg ist
 fn unheard(lua: &Lua, n: &Net, id: u32) -> R<Option<usize>> {
     if n.leads() {
         return Ok(None);
     }
     with(lua, |w| w.get(id).and_then(|e| n.rules.sort_of(e)))
 }
-/// Was im selben Bild entstand, bekommt hier seine Nummer
 fn known(lua: &Lua, n: &mut Net, v: &Value) -> R<V> {
     if n.leads() && v.is_userdata() {
         with(lua, |w| n.stage.adopt(w))?;
     }
     take(lua, n, v)
 }
-/// `net.state`
 pub(in crate::script) struct StateU;
 
 fn shared_value(n: &Net, k: &str) -> R<usize> {
@@ -94,7 +86,6 @@ impl UserData for StateU {
         m.add_meta_method(MetaMethod::NewIndex, |lua, _, (name, v): (String, Value)| {
             net(lua, |n| {
                 let k = shared_value(n, &name)?;
-                // Beim Mitspieler gilt, was der Server schreibt
                 if !n.leads() {
                     return Ok(());
                 }
@@ -104,11 +95,9 @@ impl UserData for StateU {
         });
     }
 }
-/// `e.net`
 pub(in super::super) struct EntNet(pub u32);
 
 impl EntNet {
-    /// Stelle eines eigenen Feldes, dazu sein Anfangswert, solange hier noch niemand einen anderen nannte
     fn find(&self, lua: &Lua, n: &mut Net, k: &str) -> R<(usize, Option<V>)> {
         let id = self.0;
         let unknown = || bad(format!("e.net.{k}: the fields of this entity in net.toml have no '{k}'"));
@@ -148,7 +137,6 @@ impl UserData for EntNet {
                     return own(lua, n, e.0, &v);
                 }
                 let (k, _) = e.find(lua, n, &name)?;
-                // Ein Mitspieler ändert nur seine eigene Figur, und auch die nur, während sie geht
                 if !n.leads() && n.moving != Some(e.0) {
                     return Ok(());
                 }
@@ -158,7 +146,6 @@ impl UserData for EntNet {
         });
     }
 }
-/// `e.net.owner = p`: für `for = "owner"`, und damit jeder weiß, wem etwas gehört
 fn own(lua: &Lua, n: &mut Net, e: u32, v: &Value) -> R<()> {
     let seat = match take(lua, n, v)? {
         V::Player(k) => Some(k as usize - 1),

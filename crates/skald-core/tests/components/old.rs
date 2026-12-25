@@ -1,7 +1,6 @@
 use super::Play;
 
-const DRUM: &str = "-- Beats when somebody comes near\nlocal Drum = {}\n\
-Drum.keys = { near = 2, sound = need(\"text\"), once = may(\"yes_no\"), tags = {} }\n\
+const DRUM: &str = "Drum.keys = { near = 2, sound = need(\"text\"), once = may(\"yes_no\"), tags = {} }\n\
 function Drum.new(e, o) return { beats = o.near, count = #o.tags } end\n\
 function Drum:tick(dt) self.beats += 1 end\n\
 function Drum:hit() return `{self.where} {self.o.sound} {self.name} {self.e.name}` end\n\

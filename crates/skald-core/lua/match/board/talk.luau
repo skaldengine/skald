@@ -1,8 +1,6 @@
--- Anzeige der Partie: Punkte, Uhr, Liste der Besiegten, große Worte, Tafel der Spieler.
 return function(B, tools)
     local L, text, plate, with, style = B.look, B.text, tools.plate, B.with, tools.style
     local clock = tools.clock
-    -- Punkte und Uhr oben in der Mitte
     function B.score(g, p)
         local cx, y = B.w / 2, 26
         local s, c = g.s, g.cfg
@@ -51,7 +49,6 @@ return function(B, tools)
         end
     end
 
-    -- Wer wen besiegt hat, oben rechts
     function B.kills(g, p)
         local y = 30
         for i = #B.feed, 1, -1 do
@@ -77,13 +74,11 @@ return function(B, tools)
         end
     end
 
-    -- Große Worte: Aufwärmen, Start, Ergebnis, Auferstehen
     local WHY = {
         score = "Score reached", time = "Time is up", overtime = "Decided in overtime",
         eliminated = "Nobody left standing", last = "The last one standing",
         defused = "Charge defused", exploded = "Charge detonated",
     }
-    -- Eine Zeile auf dunklem Grund, damit sie auch vor hellem Himmel zu lesen ist. y ist die obere Kante der Schrift
     function B.line(cx, y, t, size, color, a)
         a = a or 1
         local w = ui:size(t, { style = style(L.style), size = size })
@@ -128,19 +123,16 @@ return function(B, tools)
         B.caption(p.eyes)
     end
 
-    -- Tafel aller Spieler, solange `scores` gehalten wird und nach dem Ende
     function B.table(g, p)
         local i = p.s.seat and p.s.seat.input or input
         local ok, held = pcall(i.down, i, "scores")
         if not (B.open or ok and held) and (g.s.phase ~= "over" or p.eyes and p.eyes.film) then return end
         local sides = if #g.cfg.teams > 0 then g:sides() else { "" }
-        -- Mit Rangliste eine Spalte mehr
         local rated = false
         for _, q in g.players do
             rated = rated or q.rating ~= nil
         end
         local w, row = if rated then 734 else 620, 34
-        -- Ohne Mannschaften bei vielen Leuten zwei Spalten, die Besten links
         local wide = #g.cfg.teams == 0 and #g.players > 20
         local rows = if wide then math.ceil(#g.players / 2) else math.huge
         if wide then sides = { "", "" } end
@@ -148,7 +140,6 @@ return function(B, tools)
         for _, side in sides do
             most = math.max(most, if side == "" then math.min(#g.players, rows) else g:size(side))
         end
-        -- Was nicht ins Bild passt, wird kleiner. Am Ende steht darunter die Ehrentafel
         local room = B.hall_room(g)
         local k = math.min(1, (B.w - 30) / all, (B.h - 150 - room) / (most * row + 70))
         local x0, y0 = -all / 2, 0
@@ -161,7 +152,6 @@ return function(B, tools)
                 if side == "" or q.team == side then table.insert(list, q) end
             end
             table.sort(list, function(a, b)
-                -- Wer länger stand, steht weiter oben
                 if g.mode.placed then
                     local x, y = g.mode.placed(g, g:side(a)) or 0, g.mode.placed(g, g:side(b)) or 0
                     if x ~= y then return x < y end
@@ -186,7 +176,6 @@ return function(B, tools)
                 if q == p then ui:box(x + 6, y, w - 12, row - 3, { fill = { 1, 1, 1, 0.09 }, radius = 2 }) end
                 local c = if q.alive then L.ink else with(L.ink, 0.45)
                 text(x + 18, y + 7, q.name, 18, c)
-                -- Seine Leitung ist weg, sein Platz wartet eine Weile auf ihn
                 if q.net and not (q.bot or q.machine) and not q.net.here then
                     local w0 = ui:size(q.name, { style = style(L.style), size = 18 })
                     text(x + 26 + w0, y + 11, "cut off", 13, L.bad)
