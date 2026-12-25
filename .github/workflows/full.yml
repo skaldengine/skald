@@ -14,22 +14,6 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: never
 jobs:
-  look:
-    name: Format, sizes, shaders
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          components: rustfmt
-          sound: "false"
-      - run: python3 scripts/ci/step.py Format -- cargo fmt --all --check
-      - run: python3 scripts/ci/step.py Sizes -- python3 scripts/check_size.py
-      - run: python3 scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
-      - run: python3 scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
-      - name: Result
-        run: python3 scripts/ci/summary.py
   test:
     name: Tests on ${{ matrix.system }}
     strategy:
@@ -48,7 +32,15 @@ jobs:
       - id: tools
         uses: ./.github/actions/setup
         with:
+          components: rustfmt
           tests: "true"
+      - name: Format, sizes, texts, shaders
+        if: runner.os == 'Linux'
+        run: |
+          python scripts/ci/step.py Format -- cargo fmt --all --check
+          python scripts/ci/step.py Sizes -- python scripts/check_size.py
+          python scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+          python scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
       - uses: actions/cache@v6
         with:
           path: |

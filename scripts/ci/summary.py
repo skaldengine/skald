@@ -62,6 +62,7 @@ def failed_tests(bad):
 def main():
     ask = argparse.ArgumentParser(description="Says in short what step.py saw. Exit code 1 if something failed")
     ask.add_argument("--junit", default="target/nextest/ci/junit.xml")
+    ask.add_argument("--quiet", action="store_true", help="say nothing as long as all is fine")
     args = ask.parse_args()
     rows, details, wrong = [], [], False
     bad, count = tests(ROOT / args.junit)
@@ -84,6 +85,8 @@ def main():
             if len(errors) > MOST:
                 details += [f"… and {len(errors) - MOST} more errors", ""]
         details += [f"Command: `{step['command'][:400]}`", ""]
+    if args.quiet and not wrong:
+        return
     title = "FAILED" if wrong else "Everything is fine"
     text = "\n".join([f"## {title}", "", "| Step | Result | Time |", "|---|---|---|", *rows, "", *details]) + "\n"
     print(text)
