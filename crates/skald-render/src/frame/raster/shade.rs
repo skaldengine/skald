@@ -1,4 +1,4 @@
-use super::super::Ctx;
+use crate::{View, frame::Ctx};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Format, Go, Pass, Plan, Step};
@@ -25,6 +25,9 @@ pub struct Kinds {
     pub land: bool,
 }
 impl Kinds {
+    pub fn of(v: &View, rich: bool) -> Self {
+        Self { rich, marked: v.plan.is_some(), land: v.land.is_some() }
+    }
     fn used(self) -> [bool; ENTRIES.len()] {
         let Self { rich, marked, land } = self;
         [!marked, marked, rich && !marked, rich && marked, land]
@@ -44,10 +47,8 @@ impl Shade {
     pub fn record(&self, cmd: &Cmd, x: &Ctx, visible: &Buffer, k: Kinds) -> Result<()> {
         let t = x.t;
         let surface = t.surface.as_ref().context("the way without rays has no image for its surfaces")?;
-        let bound = Bound {
-            buffers: &[x.f.into(), visible.into()],
-            images: &[&t.vis, &t.hdr[x.cur], &t.motion, surface],
-        };
+        let bound =
+            Bound { buffers: &[x.f.into(), visible.into()], images: &[&t.vis, &t.hdr[x.cur], &t.motion, surface] };
         self.0.record(cmd, x.pl, &bound, &jobs(k, t.res));
         Ok(())
     }

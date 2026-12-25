@@ -5,7 +5,11 @@ mod rays;
 pub use common::Common;
 pub use rays::RayPasses;
 
-use super::{Counts, geometry::Geometry, raster::Raster};
+use super::{
+    Counts,
+    geometry::Geometry,
+    raster::{Raster, Smooth},
+};
 use crate::{Quality, Resources, View};
 use anyhow::Result;
 use skald_gpu::{Buffer, Gpu, Pipe, Pipelines};
@@ -34,13 +38,14 @@ impl Passes {
     /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines, rays: bool) -> Result<Self> {
         if !rays {
-            let common = pl.resting(rests, |pl| Common::new(gpu, pl))?;
+            let mut common = pl.resting(rests, |pl| Common::new(gpu, pl))?;
+            common.upscale.smooth_with(Smooth::new(pl)?);
             return Ok(Self { common, rays: None, raster: Some(Raster::new(gpu, pl)?) });
         }
         let geometry = Geometry::new(gpu, pl)?;
         let common = Common::new(gpu, pl)?;
         let rays = Some(RayPasses::new(gpu, pl, geometry)?);
-        pl.resting(|_| true, |pl| Raster::steps(pl).map(drop))?;
+        pl.resting(|_| true, |pl| Raster::steps(pl).and(Smooth::new(pl)).map(drop))?;
         Ok(Self { common, rays, raster: None })
     }
     pub(crate) fn enlist(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<()> {
@@ -97,7 +102,7 @@ impl Passes {
     }
 }
 
-const LIGHT: [&str; 12] = [
+const LIGHT: [&str; 11] = [
     "cloth.slang",
     "develop.slang",
     "editor_pass.slang",
@@ -108,7 +113,6 @@ const LIGHT: [&str; 12] = [
     "post.slang",
     "post_debug.slang",
     "skin.slang",
-    "taa.slang",
     "ui.slang",
 ];
 pub(crate) fn rests(file: &str) -> bool {

@@ -1,4 +1,4 @@
-use super::super::{Ctx, Targets, upscale::Upscaler};
+use crate::frame::{Ctx, Targets, upscale::Upscaler};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Format, Go, Pass, Plan, Step};

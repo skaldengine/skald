@@ -1,4 +1,4 @@
-use super::super::{Ctx, mips::mips};
+use crate::frame::{Ctx, mips::mips};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Format, Go, Pass, Plan, Step};
