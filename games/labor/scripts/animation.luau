@@ -45,7 +45,7 @@ local function strike()
     local o = { fade = 0.16 }
     if post then
         local away = vector.normalize(flat(hero.pos - post.pos))
-        o.to, o.yaw, o["until"] = post.pos + away * REACH, yaw_to(hero.pos, post.pos), "an"
+        o.to, o.yaw, o["until"] = post.pos + away * REACH, yaw_to(hero.pos, post.pos), "on"
         S.target, S.goal = post, o.to
     else
         S.target, S.goal = nil, nil
@@ -55,13 +55,13 @@ end
 
 on("anim", function(ev)
     if ev.who ~= hero then return end
-    if ev.name == "frei" then S.free = true end
-    if ev.name == "an" and S.target then
+    if ev.name == "free" then S.free = true end
+    if ev.name == "on" and S.target then
         -- Measured by the bot: did the hero arrive where the strike was meant to be made?
         S.miss = dist(hero.pos, S.goal)
         S.hits += 1
         fx:burst({
-            kind = "brocken",
+            kind = "chunks",
             pos = S.target.pos + UP * 1.35 + vector.normalize(flat(hero.pos - S.target.pos)) * 0.1,
             count = 14,
             vel = UP * 1.2,

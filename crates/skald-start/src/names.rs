@@ -50,18 +50,18 @@ mod tests {
     use super::*;
     #[test]
     fn names() {
-        assert!(name_ok("mein_spiel-2") && name_ok("common") && name_ok("com10"));
+        assert!(name_ok("my_game-2") && name_ok("common") && name_ok("com10"));
         for n in ["", "..", "a/b", "a b", "-x", "ä", "CON", "com1"] {
             assert!(!name_ok(n), "{n}");
         }
-        assert_eq!(slug(" Übles Tal (2) "), "uebles_tal_2");
+        assert_eq!(slug(" Übles Tal (2) "), "uebles_valley_2");
     }
     #[test]
     fn a_wrong_name_gets_a_better_one() {
         let why = |n: &str| check(n).unwrap_err().to_string();
         assert!(check("my_game").is_ok());
         assert!(why("My Game").ends_with("Take 'my_game', for example"));
-        assert!(why("Übung").contains("'uebung'"));
+        assert!(why("Übung").contains("'practice'"));
         assert!(why("games/a").contains("it is a path") && why(r"C:\a").contains("it is a path"));
         assert!(why("CON").contains("Windows"));
         assert!(why("").contains("Allowed"));

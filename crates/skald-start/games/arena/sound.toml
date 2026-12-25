@@ -2,5 +2,5 @@
 [sound.blast]
 volume = 4
 vary_pitch = 0.05
-[sound.hieb]
+[sound.swing]
 volume = -4

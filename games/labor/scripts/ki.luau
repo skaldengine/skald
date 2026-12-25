@@ -31,7 +31,7 @@ local function take()
         anzeige.say(if store.unseen then "Taken, and nobody knows." else "Taken.")
         go(function()
             wait(0.7)
-            siegel:attach(held, "hand_links", v3(0, 0, 0))
+            siegel:attach(held, "hand_left", v3(0, 0, 0))
         end)
     end
 end
@@ -54,12 +54,12 @@ on("spotted", function(ev)
     end
 end)
 on("ai:hm", function(ev) audio:play("held_laut", { pos = ev.who.pos, vol = 0.5, pitch = 0.85 }) end)
-on("ai:loose", function(ev) audio:play("hieb", { pos = ev.pos, vol = 0.7, pitch = 1.6 }) end)
+on("ai:loose", function(ev) audio:play("swing", { pos = ev.pos, vol = 0.7, pitch = 1.6 }) end)
 on("ai:shot", function(ev) audio:play("klirren", { pos = ev.pos, vol = 0.3, pitch = 1.8, range = 18 }) end)
 on("door", function(ev) audio:play("stampfer", { pos = ev.pos, vol = 0.25, pitch = 0.7, range = 26 }) end)
 on("damage", function(ev)
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = ev.pos,
         count = 16,
         vel = ev.dir * 1.5 + UP,
@@ -70,10 +70,10 @@ on("damage", function(ev)
         color = { 4, 2.2, 0.9, 1 },
     })
 end)
-on("stagger", function(ev) ev.f:action("taumeln", "treffer", { fade = 0.05 }) end)
+on("stagger", function(ev) ev.f:action("stagger", "treffer", { fade = 0.05 }) end)
 on("death", function(ev)
-    ev.f:action("tot", "tod", { hold = true, fade = 0.08 })
-    ev.f.state, ev.f.free = "tot", false
+    ev.f:action("dead", "tod", { hold = true, fade = 0.08 })
+    ev.f.state, ev.f.free = "dead", false
     ev.f.e.solid, ev.f.e.hurtable = false, false
     if ev.f == spieler.f then
         store.died = true

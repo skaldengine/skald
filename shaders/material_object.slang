@@ -24,18 +24,18 @@ void object_base(inout Work w, VOut v) {
 }
 float mountain(inout Work w, VOut v) {
     Layer l = w.m.a;
-    float nah = smoothstep(900, 260, w.dist);
+    float near = smoothstep(900, 260, w.dist);
     l.tile = w.m.a.tile * 4.6;
     Surf q = biplanar(l, v.local + 11, w.n, w.lx, w.ly);
-    w.s.n = normalize(w.s.n + (q.n - w.n) * 1.5 * nah);
-    w.s.base *= lerp(1, .60 + .8 * q.height, nah);
-    w.s.ao *= lerp(1, q.ao, nah);
-    w.s.height = lerp(w.s.height, saturate(w.s.height * .45 + q.height * .55), nah);
+    w.s.n = normalize(w.s.n + (q.n - w.n) * 1.5 * near);
+    w.s.base *= lerp(1, .60 + .8 * q.height, near);
+    w.s.ao *= lerp(1, q.ao, near);
+    w.s.height = lerp(w.s.height, saturate(w.s.height * .45 + q.height * .55), near);
     float z = fbm3(v.local * .045 + 7, 4), y = fbm3(v.local * float3(.21, .09, .21), 3);
-    float schroff = nah * (smoothstep(.50, .68, z) * .55 + smoothstep(.55, .70, y) * .35 + (q.height - .5) * .55);
+    float crag = near * (smoothstep(.50, .68, z) * .55 + smoothstep(.55, .70, y) * .35 + (q.height - .5) * .55);
     if (w.dist < 420) grow(w.f, w.s, v.place, w.n, w.wx, w.wy, .8, w.m.moss > 0 ? .35 : 0, w.dist, .75,
         smoothstep(420, 300, w.dist));
-    return schroff;
+    return crag;
 }
 void object_second(inout Work w, VOut v) {
     if (!peeks(w.s.height, v.color.a, w.m.blend_sharp)) return;

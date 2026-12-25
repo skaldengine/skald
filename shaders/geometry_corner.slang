@@ -50,8 +50,8 @@ float3 yield(Frame* f, float3 w, float amount, float t, float back) {
 
 float snow_lift(Frame* f, float3 w, float d) {
     float2 q = w.xz - f->origin.xz;
-    float weh = vnoise(float3(q * .35, 5)) * .6 + vnoise(float3(q * 1.3, 8)) * .3 + .45;
-    return min(f->air->snow_depth, .4) * weh * saturate(1 - d * 14);
+    float waft = vnoise(float3(q * .35, 5)) * .6 + vnoise(float3(q * 1.3, 8)) * .3 + .45;
+    return min(f->air->snow_depth, .4) * waft * saturate(1 - d * 14);
 }
 
 void place(Frame* f, Instance* i, float3 p, float3 pp, uint color, out float3 w, out float3 wp) {

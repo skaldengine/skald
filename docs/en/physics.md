@@ -374,8 +374,8 @@ Dust and chips come from a new file `impacts.toml`, [sounds](#sounds-and-dust) a
 [[break]]
 kind = "stone"
 fx = [
-    { kind = "staub", count = 4, spread = 1.8, size = 0.17, grow = 7, life = 3, drag = 2, color = [0.6, 0.6, 0.6, 0.13] },
-    { kind = "brocken", count = 12, spread = 3, size = 0.022, life = 1.8, gravity = 9.8, color = [0.5, 0.5, 0.5, 1] },
+    { kind = "dust", count = 4, spread = 1.8, size = 0.17, grow = 7, life = 3, drag = 2, color = [0.6, 0.6, 0.6, 0.13] },
+    { kind = "chunks", count = 12, spread = 3, size = 0.022, life = 1.8, gravity = 9.8, color = [0.5, 0.5, 0.5, 1] },
 ]
 ```
 
@@ -609,7 +609,7 @@ On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: 
 a = "stone"
 b = "metal"             # leave it out for "whatever it hits"
 sound = "clang"
-fx = [{ kind = "funke", count = 20, spread = 3, size = 0.006 }]
+fx = [{ kind = "sparks", count = 20, spread = 3, size = 0.006 }]
 [[break]]
 kind = "wood"           # material of the collider, or kind from breakables.toml
 sound = "crack"
@@ -617,7 +617,7 @@ heavy_sound = "splinter"
 heavy = 0.2             # from this many m² of broken surface on
 [[collapse]]            # a building comes down
 sound = "rumble"
-fx = [{ kind = "staub", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6, drag = 2, color = [0.6, 0.6, 0.6, 0.2] }]
+fx = [{ kind = "dust", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6, drag = 2, color = [0.6, 0.6, 0.6, 0.2] }]
 ```
 
 | Key | `[[impact]]` | `[[break]]` | |
@@ -698,7 +698,7 @@ Measured with boxes that fall onto each other in ten layers, on an Intel i5-1260
 - `fast = true`, `shape = "hull"` and `"mesh"` cost more than boxes and spheres. A model of a crate does not need its own shape.
 - With [`model = "rollback"`](networking.md#rollback) all of it is saved every few steps: 1.1 ms and 4 MB for 1,000 boxes, 7 ms and 22 MB for 5,000. For such games stay below about 1,000.
 
-`cargo test --release -p skald-core --test physik -- --ignored --nocapture --test-threads 1 time_of` measures this on your computer.
+`cargo test --release -p skald-core --test physics -- --ignored --nocapture --test-threads 1 time_of` measures this on your computer.
 
 ## Moving things by hand
 

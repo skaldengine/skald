@@ -23,7 +23,7 @@ end
 
 local function burst(s, count)
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = s.e.pos + v2(0, 0.4),
         count = count,
         spread = 4,

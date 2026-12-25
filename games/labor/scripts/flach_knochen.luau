@@ -39,7 +39,7 @@ on("anim", function(e)
     if e.name == "swish" then
         store.swings += 1
         fx:burst({
-            kind = "funke",
+            kind = "sparks",
             pos = who:bone("sword") + v2(0.5 * hero.face, 0.1),
             count = 8,
             spread = 1.4,

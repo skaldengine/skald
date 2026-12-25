@@ -38,7 +38,7 @@ mod tests {
     fn a_title_becomes_a_name_for_the_system() {
         for (t, want) in [
             ("The Quiet Mill", "the-quiet-mill-server"),
-            ("Die Höhle!", "die-hoehle-server"),
+            ("Die Höhle!", "die-cave-server"),
             ("2048", "game-server"),
             ("7 Days", "days-server"),
             ("A very long title that never seems to end", "a-very-long-title-that-n-server"),

@@ -16,22 +16,22 @@ float ray_down(float3 o, float t, uint mask) {
 }
 
 float bed(float3 w, float y) {
-    float von = y + 2.6;
-    int innen = 0;
+    float from = y + 2.6;
+    int inner = 0;
     for (int k = 0; k < 6; k++) {
         RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
         RayDesc r;
-        r.Origin = float3(w.x, von, w.z);
+        r.Origin = float3(w.x, from, w.z);
         r.Direction = float3(0, -1, 0);
         r.TMin = 0;
-        r.TMax = von - y + 3.4;
+        r.TMax = from - y + 3.4;
         q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 8, r);
         WALK(q, pc.f)
-        if (q.CommittedStatus() == COMMITTED_NOTHING) return innen > 0 ? 0 : 3.4;
-        float tief = y - (von - q.CommittedRayT());
-        if (tief > -.02) return innen > 0 ? 0 : max(tief, 0);
-        innen = max(innen + (q.CommittedTriangleFrontFace() ? 1 : -1), 0);
-        von = y - tief - .004;
+        if (q.CommittedStatus() == COMMITTED_NOTHING) return inner > 0 ? 0 : 3.4;
+        float deep = y - (from - q.CommittedRayT());
+        if (deep > -.02) return inner > 0 ? 0 : max(deep, 0);
+        inner = max(inner + (q.CommittedTriangleFrontFace() ? 1 : -1), 0);
+        from = y - deep - .004;
     }
     return 0;
 }
@@ -40,8 +40,8 @@ float bed(float3 w, float y) {
 void ground(uint3 id: SV_DispatchThreadID) {
     int2 p = int2(id.xy);
     int2 o = p + int2(round(pc.shift));
-    bool neu = pc.fresh != 0 || any(o < 0) || any(o >= R);
-    if (!neu && (((p.x & 1) + (p.y & 1) * 2) != int(pc.turn & 3))) {
+    bool anew = pc.fresh != 0 || any(o < 0) || any(o >= R);
+    if (!anew && (((p.x & 1) + (p.y & 1) * 2) != int(pc.turn & 3))) {
         RW[pc.b][p] = LOADT(pc.a, o);
         return;
     }

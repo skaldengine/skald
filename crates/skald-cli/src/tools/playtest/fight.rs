@@ -6,8 +6,8 @@ use skald_core::{
 };
 use std::collections::BTreeSet;
 
-const STRIKE: &str = "an";
-const OVER: &str = "aus";
+const STRIKE: &str = "on";
+const OVER: &str = "off";
 const TOUCH: f32 = 0.4;
 const NEAR: f32 = 16.0;
 

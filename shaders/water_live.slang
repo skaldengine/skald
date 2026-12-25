@@ -171,9 +171,9 @@ bool in_hull(Tide* t, float3 p) {
         if (dot(d, d) > h.len * h.len + h.high * h.high + h.wide * h.wide) continue;
         float3 a = -h.turn.xyz, q = 2 * cross(a, d);
         d = d + h.turn.w * q + cross(a, q);
-        float z = abs(d.z) / h.len, kiel = .35 * pow(z, 4), up = d.y / (2 * h.high) + .5;
-        if (z >= 1 || up <= kiel || up >= 1) continue;
-        float b = h.wide * (1 - pow(z, h.bow)) * (.6 + .4 * sqrt((up - kiel) / (1 - kiel)));
+        float z = abs(d.z) / h.len, keel = .35 * pow(z, 4), up = d.y / (2 * h.high) + .5;
+        if (z >= 1 || up <= keel || up >= 1) continue;
+        float b = h.wide * (1 - pow(z, h.bow)) * (.6 + .4 * sqrt((up - keel) / (1 - keel)));
         if (abs(d.x) < b * .985) return true;
     }
     return false;

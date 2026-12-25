@@ -2,6 +2,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "plain"))
+
+import guard  # noqa: E402
+
 LINES, WIDTH = 300, 120
 KINDS = {".rs", ".slang", ".luau", ".py", ".sh", ".ps1"}
 
@@ -30,7 +34,7 @@ def main():
             print(f"{name}:{wide[0]} is wider than {WIDTH} characters, {len(wide)} such lines. Wrap them.")
             bad += 1
     print("Every file is small enough." if not bad else f"{bad} findings.")
-    sys.exit(bool(bad))
+    sys.exit(bool(bad) | bool(guard.main()))
 
 
 main()
