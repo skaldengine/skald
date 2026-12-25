@@ -199,6 +199,7 @@ A figure and a thing with `body` move by themselves. As children they are switch
 - A shape that is a part of a body cannot be a `mesh`. Use `hull`, `box`, `sphere`, `capsule` or `cylinder`.
 - A child can be moved, turned and scaled at any time, its shape follows. A push against the child pushes the body.
 - If the body loses its collider or breaks, the shapes below it become fixed colliders again.
+- What breaks below a body, a figure or a boat breaks loose and does not hang on it any more. Below objects that only group things it breaks as it does at the top: what stands on its foot stays standing.
 - `touched` is called on the object whose shape was met and on the object with the body.
 - A joint takes the path of an object: `b = "car/hook"` holds the body of `car` at the place of the hook.
 - `active = false` takes colliders and bodies out of the simulation. Switched on again they are where they were, at rest. Joints of a body that was switched off are gone, a figure that was lying stands again, and pieces of something broken stay where they are.

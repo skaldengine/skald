@@ -164,6 +164,20 @@ fn without_its_collider_the_body_gives_its_shapes_back() {
     assert!(pos(&w, car).y < 2.9 && pos(&w, hand).y == 3.0);
 }
 #[test]
+fn only_what_moves_carries() {
+    let mut w = world();
+    let folder = thing(&mut w, "folder", Vec3::ZERO, 0.0, None);
+    let wall = cube(&mut w, "wall", Vec3::ZERO, 0.0);
+    hang(&mut w, wall, folder, Vec3::X * 5.0);
+    assert!(!w.is_carried(wall) && !w.is_carried(folder));
+    let car = cube(&mut w, "car", Vec3::Y * 3.0, 100.0);
+    hang(&mut w, folder, car, Vec3::ZERO);
+    assert!(w.is_carried(wall) && w.is_carried(folder) && !w.is_carried(car));
+    w.let_go(folder);
+    w.hang_on(wall, folder, None, Vec3::X, Vec3::ZERO).unwrap();
+    assert!(w.is_carried(wall) && !w.is_carried(folder));
+}
+#[test]
 fn a_mesh_below_a_body_says_what_to_do() {
     let mut w = world();
     let car = cube(&mut w, "car", Vec3::Y * 3.0, 100.0);

@@ -137,6 +137,16 @@ impl World {
             link = self.tree.link(up);
         }
     }
+    pub fn is_carried(&self, id: u32) -> bool {
+        let mut link = self.tree.link(id);
+        while let Some(up) = link.parent {
+            if !link.socket.is_root() || self.entities.is_free(up) || self.carries(up) {
+                return true;
+            }
+            link = self.tree.link(up);
+        }
+        false
+    }
     fn carries(&self, id: u32) -> bool {
         let Some(e) = self.get(id).filter(|e| e.boat.is_none()) else { return false };
         self.phys.is_loose(id) || e.is_bare() && self.tree.is_active(id) && !self.wrecks.list.contains_key(&id)
