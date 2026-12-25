@@ -72,7 +72,6 @@ pub const BUTTONS: &[Button] = &[
     Button::new("files.delete", "Delete …").icon(icons::TRASH).keys(&[(Context::Files, "Delete")]),
 ];
 pub const LIKE: &str = "like:";
-const WIDE: f32 = 176.0;
 const NARROW: f32 = 720.0;
 
 type Of = (u64, u64, u64, u64, String, Spot);
@@ -116,11 +115,12 @@ impl Panel for Files {
         self.arrive(cx);
         let mut area = ui.available_rect_before_wrap();
         let reads = !cx.ed.data.file.is_empty();
+        let wide = (area.width() * 0.2).clamp(190.0, 280.0);
         if !reads {
             self.preview(ui, cx, &mut area);
         }
         if !reads || area.width() > NARROW {
-            let side = area.with_max_x(area.left() + WIDE);
+            let side = area.with_max_x(area.left() + wide);
             ui.scope_builder(UiBuilder::new().max_rect(side), |ui| self.side(ui, cx));
             ui.painter().vline(side.right(), side.y_range(), egui::Stroke::new(1.0, theme::LINE));
             area.set_left(side.right() + 1.0);
