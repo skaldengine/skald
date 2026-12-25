@@ -3,7 +3,7 @@ use skald_net::{
     bits::{Reader, Writer},
     conn::{Conn, TALK},
     door::{Guest, News, Phase, Wish},
-    line::{Dice, Line, Time},
+    line::{Dice, Line, Quality, Time},
 };
 use std::net::SocketAddr;
 
@@ -152,9 +152,11 @@ fn messages_count_only_once_the_seat_is_ready() {
     run(&mut p, &a, 1.0);
     let epoch = p.host.game.net.as_ref().unwrap().borrow_mut().role.serve().unwrap().epoch;
     let (mut c, mut told) = (Caller::new(&p, 1), false);
+    p.air.set(SocketAddr::from(([10, 0, 2, 1], 5000)), Quality::default());
     for _ in 0..120 {
         c.hear(p.now);
         if c.door.phase == Phase::Entering && !std::mem::replace(&mut told, true) {
+            c.flush(p.now);
             let hi = hi(&p);
             c.send(true, hi.clone());
             c.send(true, ready(epoch));

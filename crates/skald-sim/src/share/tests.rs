@@ -12,7 +12,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 const HERD: &str = "[ground]\narea = [-60, -60, 60, 60]\ncell = 4\n[param]\nluck = 0.02\n[layer.grass]\nstart = 0.5\n\
                     grow = 0.1\nspread = 2\n[goal.home]\npos = [10, 0, 10]\n[kind.hare]\nstart = 200\nspeed = 3\n\
-                    fields = { food = 1, mood = [\"calm\", \"wild\"] }\n[[rule]]\nfor = \"hare\"\ngo = \"wander()\"\n\
+                    fields = { food = 1, mood = { choice = [\"calm\", \"wild\"] } }\n\
+                    [[rule]]\nfor = \"hare\"\ngo = \"wander()\"\n\
                     [[rule]]\nfor = \"hare\"\nevery = 1\nset = { food = \"food * 0.9\" }";
 const TOWN: &str = include_str!("../../tests/hamlet.toml");
 const WORKS: &str = include_str!("../../tests/works.toml");
