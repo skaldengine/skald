@@ -45,7 +45,6 @@ end
 local U = require("skald/ui")
 local F = U.focus
 local show, set_layer, set_origin = U.show, F.layer, F.origin
-function U.screen(name, parts) return require("skald/ui/screen").open(name, parts) end
 function U.show(name, build, o)
     return show(name, function()
         local tree = build()

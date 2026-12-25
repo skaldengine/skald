@@ -85,6 +85,7 @@ The words of the engine's own modules (journal, messages, compass) and of the [l
 | `cutscene.<name>.…` | Subtitles and titles of [cutscenes](cutscenes.md) |
 | `quest.<id>.…` | Title, text, steps, hints and notes of [quests](quests.md) |
 | `item.<id>.name`, `item.<id>.text` | Belongings, in the same way `skill.…`, `codex.…`, `recipe.…`, `shop.…`, `box.…`, `hint.…`, `feat.…`, `level.…`, `map.…` |
+| `screen.<file>.<block>` | Texts of [screens](screens.md). With `key` in the block, that key |
 | `ui.…` | Words of the engine's modules that the game loads |
 | the key you gave | `tr` in `scripts/` |
 

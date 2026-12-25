@@ -68,6 +68,7 @@ Hints come first, then one line for each error, then the number of them.
 | Sounds | That a file or a [`synth:` sound](sound.md#computed-sounds) of this name exists |
 | Cutscenes, conversations, quests | Speakers, nodes, facts, commands, clips and the functions that a cutscene calls |
 | Weapons, abilities, matches, cars, tracks, lands, simulations | That the files fit together: a weapon names a clip that exists, a race a track |
+| [Screens](screens.md) | Styles, fonts, icons, pictures, boxes, colors and actions. Not the functions of the script |
 | Packages | That versions fit and no two bring the same thing |
 | `budget.toml` | That it can be read. The limits themselves are for `skald test` |
 
