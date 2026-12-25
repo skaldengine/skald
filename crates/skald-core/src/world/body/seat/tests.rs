@@ -34,7 +34,7 @@ pub fn pos(w: &World, id: u32) -> Vec3 {
 pub fn above(w: &World, x: f32) -> Option<u32> {
     w.phys.ray(Vec3::new(x, 30.0, 0.0), Vec3::NEG_Y, 29.9, None).map(|h| h.entity)
 }
-fn speed(w: &World, id: u32) -> Vec3 {
+pub fn speed(w: &World, id: u32) -> Vec3 {
     w.phys.motion(id).unwrap().0
 }
 
