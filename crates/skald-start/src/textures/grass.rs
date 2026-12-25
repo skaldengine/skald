@@ -20,7 +20,7 @@ pub fn grass() -> Surface {
             green
         };
         let len = (0.012 + 0.030 * r(2)) * N as f32;
-        let halm = Blade {
+        let blade = Blade {
             at: at * N as f32,
             len,
             wide: 0.8 + 0.9 * r(3),
@@ -29,7 +29,7 @@ pub fn grass() -> Surface {
             top: 0.25 + 0.75 * r(6),
             col,
         };
-        halm.paint(&mut s.px, N);
+        blade.paint(&mut s.px, N);
     }
     s
 }

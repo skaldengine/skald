@@ -47,7 +47,7 @@ function M.walk(e, input, dt, throw)
     if input:pressed("attack") and f.cooldown == 0 then
         f.cooldown = M.WAIT
         e:play("werfen", { fade = 0.05 })
-        audio:play("hieb", { pos = e.pos, vol = 0.5, pitch = 1.2 })
+        audio:play("swing", { pos = e.pos, vol = 0.5, pitch = 1.2 })
         if net.server then throw(e, M.aim(input.dir)) end
     end
     local aims = f.cooldown > M.WAIT - 0.45

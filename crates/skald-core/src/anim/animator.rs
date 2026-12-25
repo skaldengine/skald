@@ -190,8 +190,8 @@ impl Animator {
             own = Some(Input { hold: Some(h), ..i.clone() });
         }
         let i = own.as_ref().unwrap_or(i);
-        let leib = i.hold.filter(|h| !h.walks);
-        let ry = leib.map_or_else(|| Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
+        let held = i.hold.filter(|h| !h.walks);
+        let ry = held.map_or_else(|| Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
         if let Some(plan) = rig.beast.as_deref() {
             return self.solve_beast(&f, plan);
@@ -223,14 +223,14 @@ impl Animator {
         }
         let stands = [0, 1].map(|k| gait.w < 0.5 || gait.swing(k).way().is_none());
         self.live_keys(&f, &mut mix.pose, stands);
-        let mut feet = match &leib {
+        let mut feet = match &held {
             Some(h) => self.hold_feet(&f, &mix.pose, h),
             None => self.plan_feet(&f, &mix.pose, &gait),
         };
         for (k, foot) in feet.iter_mut().enumerate() {
-            let firm = leib.map_or(0.0, |h| h.foot[k].w);
+            let firm = held.map_or(0.0, |h| h.foot[k].w);
             (foot.rot, foot.ankle) = self.settle.ease(FOOT + k, (foot.rot, foot.ankle), firm);
-            let rock = leib.and_then(|h| h.rock[2 + k]);
+            let rock = held.and_then(|h| h.rock[2 + k]);
             let out = rock.map_or(Vec3::ZERO, |r| r.before(foot.ankle, 0.06 * f.u) - foot.ankle);
             let push = &mut self.push[2 + k];
             *push = push.lerp(out, damp(28.0, dt));

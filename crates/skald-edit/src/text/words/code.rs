@@ -146,6 +146,6 @@ mod tests {
             [("wall", "e:paint #"), ("gold", "e:paint wall"), ("moss wall", "e:paint"), ("gold", "e:paint moss wall")];
         assert_eq!(v, want);
         assert_eq!(one("{ parts = { door = { secs = 1 } } }"), "parts #");
-        assert_eq!(one("local ä = \"offen\nworld:load('mill') -- schön"), "world:load");
+        assert_eq!(one("local ä = \"open\nworld:load('mill') -- schön"), "world:load");
     }
 }

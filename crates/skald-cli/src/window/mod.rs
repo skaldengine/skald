@@ -94,9 +94,16 @@ pub fn saves_dir(root: &Workspace, game: &str, dev: bool) -> PathBuf {
 }
 pub fn save_path(root: &Workspace, game: &str, dev: bool) -> PathBuf {
     match boot::own_dir(root, game).filter(|_| !dev) {
-        Some(d) => d.join("spielstand.json"),
+        Some(d) => carried(&d),
         None => root.join("cache").join(format!("save-{game}.json")),
     }
+}
+fn carried(dir: &Path) -> PathBuf {
+    let (new, old) = (dir.join("save.json"), dir.join("spielstand.json"));
+    if !new.exists() && old.exists() && std::fs::rename(&old, &new).is_err() {
+        return old;
+    }
+    new
 }
 pub fn prefs_path(root: &Workspace, game: &str, dev: bool) -> PathBuf {
     match boot::own_dir(root, game).filter(|_| !dev) {

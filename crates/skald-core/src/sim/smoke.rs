@@ -128,7 +128,7 @@ impl Living {
         some(
             70.0 * f,
             FxDesc {
-                kind: "flamme".into(),
+                kind: "flames".into(),
                 color: [5.0, 1.5, 0.28, 0.9],
                 vel: Vec3::Y * 3.2,
                 spread: 0.7,
@@ -142,7 +142,7 @@ impl Living {
         some(
             9.0 * f,
             FxDesc {
-                kind: "glut".into(),
+                kind: "cinders".into(),
                 vel: Vec3::Y * 5.0,
                 spread: 2.0,
                 wind: 0.8,
@@ -186,7 +186,7 @@ fn fall(w: &mut World, at: Vec3) {
     };
     w.puff(&dust, 40);
     let sparks = FxDesc {
-        kind: "glut".into(),
+        kind: "cinders".into(),
         vel: Vec3::Y * 7.0,
         spread: 4.0,
         life: 3.5,

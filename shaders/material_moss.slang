@@ -34,7 +34,7 @@ Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, flo
 }
 
 void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist,
-    float braun, float seen) {
+    float brown, float seen) {
     float foot = max(length(dx), length(dy));
     float big = fbm_seen(p * .55 + 3, 3, foot * .55), mid = fbm_seen(p * 5.5 + 9, 3, foot * 5.5);
     float k = (big - .52) * 3.4 + (1 - ao) * 1.0 + (1 - s.ao) * .6 + (s.n.y - .1) * .55 + (mid - .5) * 1.5
@@ -42,7 +42,7 @@ void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, floa
     float sharp = lerp(7, 2, smoothstep(.015, .06, foot));
     if (k > .02 && peeks(s.height, saturate(k), sharp)) {
         Surf q = moss_at(f, p, n, dx, dy, dist, mid);
-        q.base *= lerp(float3(1), float3(1.5, .85, .8), braun * smoothstep(.55, .75, vnoise(p * 1.7 + 31)));
+        q.base *= lerp(float3(1), float3(1.5, .85, .8), brown * smoothstep(.55, .75, vnoise(p * 1.7 + 31)));
         k = height_blend(s.height, q.height, saturate(k), sharp) * seen;
         s.base = lerp(s.base, q.base, k * .96);
         s.rough = lerp(s.rough, q.rough, k);
@@ -64,10 +64,10 @@ void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, floa
     float cr = smoothstep(.578 - soft, .578 + soft, c0) * wo;
     if (wt > .01) cr = max(cr, smoothstep(.70, .74, vnoise(p * 23 + 5) + fr * 2) * wt * .8);
     if (cr > .01) {
-        float w = vnoise(p * 1.1 + 5), korn = 1;
-        if (fine > 0) korn += .56 * (vnoise(p * 85) - .5) * fine;
+        float w = vnoise(p * 1.1 + 5), grain = 1;
+        if (fine > 0) grain += .56 * (vnoise(p * 85) - .5) * fine;
         float3 c = w > .62 ? float3(.36, .235, .045) : w > .3 ? float3(.33, .35, .29) : float3(.17, .20, .10);
-        s.base = lerp(s.base, c * korn * lerp(1.15, .85, smoothstep(.59, .66, c0)), cr * .78);
+        s.base = lerp(s.base, c * grain * lerp(1.15, .85, smoothstep(.59, .66, c0)), cr * .78);
         s.rough = lerp(s.rough, .92, cr);
         if (dist < 14)
             s.n = normalize(s.n

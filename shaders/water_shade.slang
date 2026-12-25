@@ -18,13 +18,13 @@ float3 haze(Frame* f, Spot s, float3 c) {
     float4 fg = fog_within(f, pc.s->fog, s.uv, uint2(s.px), f->near / s.z);
     c = c * fg.a + fg.rgb;
     if ((f->air->on & AIR_SKY) != 0) return c;
-    float3 himmel = sky_base(f, normalize(float3(s.d.x, max(s.d.y, .02), s.d.z))) * .8;
-    return lerp(c, himmel, 1 - exp(-haze_depth(f, s.d, s.dist)));
+    float3 heaven = sky_base(f, normalize(float3(s.d.x, max(s.d.y, .02), s.d.z))) * .8;
+    return lerp(c, heaven, 1 - exp(-haze_depth(f, s.d, s.dist)));
 }
 
 float2 motion_of(Frame* f, Spot s, float foam, float fall) {
-    float3 lauf = fall > .5 ? float3(0, -s.speed * .9, 0) : float3(s.flow.x, 0, s.flow.y) * saturate(foam * 1.5);
-    float4 q = mul(f->vp_prev, float4(s.p - lauf * f->dt, 1));
+    float3 run = fall > .5 ? float3(0, -s.speed * .9, 0) : float3(s.flow.x, 0, s.flow.y) * saturate(foam * 1.5);
+    float4 q = mul(f->vp_prev, float4(s.p - run * f->dt, 1));
     float2 ndc = s.uv * 2 - 1;
     return (q.xy / q.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
 }
@@ -86,8 +86,8 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
         foam = foam_at(s, n, wash.x, f->time);
 #else
     if (s.live) {
-        float2 kamm = float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest);
-        foam = lace_foam(s, n, s.wash + kamm + re.wash, w->foam, f->time);
+        float2 tops = float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest);
+        foam = lace_foam(s, n, s.wash + tops + re.wash, w->foam, f->time);
     } else {
         foam = foam_at(s, n, foam_amount(s, re, w->foam, f->time), f->time);
     }
@@ -114,10 +114,10 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     else
         c = lerp(c, ambient_mean(f, s.p), F);
     if (fall < 1 && !back) {
-        float breit = .045 + .10 * smoothstep(5, 120, s.dist);
-        if (re.rough > 0) breit = max(breit * .5, ocean_glint(re.rough));
-        float glanz = ggx_sun(n, v, f->sun_dir, breit);
-        c += shiny(look, (1 - fall) * limit(sun * glanz, f, 45) * (1 - foam.cover));
+        float wide = .045 + .10 * smoothstep(5, 120, s.dist);
+        if (re.rough > 0) wide = max(wide * .5, ocean_glint(re.rough));
+        float gloss = ggx_sun(n, v, f->sun_dir, wide);
+        c += shiny(look, (1 - fall) * limit(sun * gloss, f, 45) * (1 - foam.cover));
     }
     c = aglow(look, c, 1);
     if (foam.cover > .003)

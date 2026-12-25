@@ -91,12 +91,12 @@ impl KeyDesc {
 }
 pub(super) fn easing(name: Option<&str>) -> Result<Ease> {
     Ok(match name {
-        None | Some("weich") => Ease::Smooth,
-        Some("rein") => Ease::In,
-        Some("raus") => Ease::Out,
+        None | Some("smooth") => Ease::Smooth,
+        Some("in") => Ease::In,
+        Some("out") => Ease::Out,
         Some("linear") => Ease::Linear,
-        Some("halt") => Ease::Hold,
-        Some(x) => bail!("unknown ease '{x}'. Allowed: weich, rein, raus, linear, halt"),
+        Some("hold") => Ease::Hold,
+        Some(x) => bail!("unknown ease '{x}'. Allowed: smooth, in, out, linear, hold"),
     })
 }
 

@@ -44,7 +44,7 @@ function M.build(at)
     list[e] = { head = head, wait = 0.6, yaw = 0 }
     audio:play("build", { pos = at })
     local brown = { 0.5, 0.42, 0.3, 0.5 }
-    fx:burst({ kind = "staub", pos = at, count = 26, spread = 2.4, size = 0.25, grow = 2, life = 0.9, color = brown })
+    fx:burst({ kind = "dust", pos = at, count = 26, spread = 2.4, size = 0.25, grow = 2, life = 0.9, color = brown })
     go(function()
         tween(0.35, function(k)
             if e.alive then e.scale, head.scale = 0.6 + 0.4 * k, 0.6 + 0.4 * k end
@@ -58,7 +58,7 @@ function M.fell(e)
     list[e] = nil
     audio:play("boom", { pos = e.pos, vol = 0.7 })
     local up = UP * 3
-    fx:burst({ kind = "brocken", pos = e.pos + UP, count = 40, vel = up, spread = 4, size = 0.08, life = 1 })
+    fx:burst({ kind = "chunks", pos = e.pos + UP, count = 40, vel = up, spread = 4, size = 0.08, life = 1 })
     t.head:remove()
     e:remove()
     return true
@@ -88,7 +88,8 @@ function M.tick(dt)
         local from, to = t.head.pos + UP * 0.18 + dir * 1.05, best.pos + UP * 1.1
         health.hurt(best, B.damage, { by = e, pos = to, dir = dir, push = 1 })
         fx:bolt({ from = from, to = to, color = { 1.6, 4.5, 7, 1 }, width = 0.03, life = 0.08, jag = 0, light = 4 })
-        fx:burst({ kind = "funke", pos = to, count = 8, spread = 3, size = 0.012, life = 0.3, color = { 3, 7, 10, 1 } })
+        fx:burst({ kind = "sparks", pos = to, count = 8, spread = 3,
+            size = 0.012, life = 0.3, color = { 3, 7, 10, 1 } })
         audio:play("shot", { pos = from, vol = 0.35, pitch = rand(1.2, 1.35) })
     end
 end

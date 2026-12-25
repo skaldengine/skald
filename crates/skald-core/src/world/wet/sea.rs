@@ -53,7 +53,7 @@ impl World {
 }
 fn drops(at: Vec3, wind: Vec2) -> FxDesc {
     FxDesc {
-        kind: "gischt".into(),
+        kind: "spray".into(),
         pos: at,
         area: Vec3::new(1.1, 0.12, 1.1),
         vel: Vec3::new(wind.x * 0.45, 1.6, wind.y * 0.45),

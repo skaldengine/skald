@@ -117,7 +117,7 @@ fn puff(k: usize, at: Vec3, vel: Vec3, back: Vec3, flow: Vec3, up: Vec3, color: 
             ..base
         },
         _ => FxDesc {
-            kind: "gischt".into(),
+            kind: "spray".into(),
             vel: vel * 0.45 + back * 2.0 + up * 2.2,
             spread: 1.3,
             size: 0.10,
@@ -132,7 +132,7 @@ fn puff(k: usize, at: Vec3, vel: Vec3, back: Vec3, flow: Vec3, up: Vec3, color: 
 }
 fn stones(at: Vec3, flow: Vec3, up: Vec3, color: [f32; 3]) -> FxDesc {
     FxDesc {
-        kind: "brocken".into(),
+        kind: "chunks".into(),
         pos: at + up * 0.05,
         vel: flow * 0.7 + up * 2.6,
         spread: 1.8,

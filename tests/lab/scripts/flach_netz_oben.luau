@@ -48,7 +48,7 @@ end)
 net.on("flach_wake", function(_, p, at)
     local c = color(if p then p.id else 1)
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = at + v2(0, 0.4),
         count = 24,
         spread = 3,

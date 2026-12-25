@@ -96,16 +96,9 @@ mod tests {
             Code::read(std::str::from_utf8(&b).unwrap()) != Some(None)
         });
         assert!(wrong.count() <= 3);
-        for t in [
-            "",
-            "localhost",
-            "127.0.0.1",
-            "10.0.0.2:7461",
-            "mein-rechner",
-            "192.168.1.10",
-            "my.server.org",
-            "abcd-efgh",
-        ] {
+        for t in
+            ["", "localhost", "127.0.0.1", "10.0.0.2:7461", "my-rechner", "192.168.1.10", "my.server.org", "abcd-efgh"]
+        {
             assert_eq!(Code::read(t), None, "{t}");
         }
         assert_eq!(Code::read("ABCD-EFGH-IJK0"), Some(None));

@@ -54,7 +54,7 @@ pub fn neutral(key: &str) -> Value {
     match key {
         "jaw" | "ears" | "loose" | "exact" => json!(0),
         "tail" | "move" => json!([0, 0]),
-        "ease" => json!("weich"),
+        "ease" => json!("smooth"),
         _ => json!([0, 0, 0]),
     }
 }

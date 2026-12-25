@@ -51,10 +51,10 @@ mod tests {
 
     #[test]
     fn finds_the_sounds_a_module_plays_by_itself() {
-        let t = "audio:play(f.act.swing or \"hieb\", { pos = p })\naudio:play(k.name, { vol = 1, bus = \"ui\" })";
-        assert_eq!(played(t), ["hieb"]);
+        let t = "audio:play(f.act.swing or \"swing\", { pos = p })\naudio:play(k.name, { vol = 1, bus = \"ui\" })";
+        assert_eq!(played(t), ["swing"]);
         let combat = all_std().find(|m| m.0 == "skald/combat").unwrap().1;
-        assert!(played(combat).contains(&"hieb"));
+        assert!(played(combat).contains(&"swing"));
     }
     #[test]
     fn follows_what_a_module_brings_along() {

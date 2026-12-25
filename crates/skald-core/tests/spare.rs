@@ -1,10 +1,10 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::{game, run};
 use skald_asset::MeshInfo;
 use skald_core::{script::Game, tally};
 use std::sync::Arc;
+use support::{game, run};
 
 const LAND: &str = "size = 256\nseed = 1\nbase = 5\n[[biome]]\nfile = \"wood\"\n";
 const WOOD: &str = "[[plant]]\nname = \"pine\"\nmodels = [\"pine\"]\nspacing = 9\ncollide = 0.2\n";

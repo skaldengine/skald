@@ -39,7 +39,7 @@ pub struct Shot {
     quality: String,
     #[arg(long, value_name = "KEY=VALUE", help = "Any option of the settings, for example picture.motion_blur=50")]
     set: Vec<String>,
-    #[arg(long, help = "Luau to run before the first frame, for example 'world:find(\"held\"):play(\"hieb1\")'")]
+    #[arg(long, help = "Luau to run before the first frame, for example 'world:find(\"hero\"):play(\"slash\")'")]
     eval: Vec<String>,
     #[arg(long, value_delimiter = ',', help = "Several moments on one sheet, for example 0.1,0.2,0.3")]
     strip: Vec<f32>,

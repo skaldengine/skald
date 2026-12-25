@@ -26,7 +26,7 @@ pub struct Yard {
     pub carts: Vec<Cart>,
     pub(super) holds: Vec<Hold>,
     pub(super) impacts: Arc<Impacts>,
-    pub(super) rang: Vec<f64>,
+    pub(super) rank: Vec<f64>,
     pub sketch: bool,
 }
 

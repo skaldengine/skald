@@ -129,17 +129,17 @@ impl World {
         if table.impact.is_empty() || touches.is_empty() {
             return;
         }
-        self.yard.rang.resize(table.impact.len(), f64::MIN);
+        self.yard.rank.resize(table.impact.len(), f64::MIN);
         let mut loud = 0;
         for t in touches {
             let (a, b) = (self.phys.rules.kind_name(t.a.kind), self.phys.rules.kind_name(t.b.kind));
             for k in table.of(a, b) {
                 let r = &table.impact[k];
                 let s = ((t.speed - r.min) / (r.full - r.min)).min(1.0);
-                if s <= 0.0 || self.time < self.yard.rang[k] + f64::from(r.every) {
+                if s <= 0.0 || self.time < self.yard.rank[k] + f64::from(r.every) {
                     continue;
                 }
-                self.yard.rang[k] = self.time;
+                self.yard.rank[k] = self.time;
                 let big = !r.heavy_sound.is_empty() && t.impulse >= r.heavy;
                 let name = if big { &r.heavy_sound } else { &r.sound };
                 let share = t.impulse / r.heavy.max(1.0);

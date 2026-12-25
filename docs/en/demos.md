@@ -21,7 +21,7 @@ python art/assets.py
 skald dev
 ```
 
-Everything on these pages applies to it like to a game of your own. The scripts and file names of the demos are German, the [table of German words](getting-started.md#german-words-you-will-meet) helps with the ones that return often.
+Everything on these pages applies to it like to a game of your own. The scripts and file names of the demos are German, the pages about them say what they mean.
 
 ### When a file is missing
 

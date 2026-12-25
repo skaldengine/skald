@@ -51,7 +51,7 @@ local function calm(me, whom)
         if me.target == x then me.target = nil end
         if me.foe and me.foe.who == x then
             me.foe, me.next = nil, 0
-            if me.f and me.f.state == "angriff" then
+            if me.f and me.f.state == "attack" then
                 me.f:reset()
                 me.e:stop(0.3)
             end

@@ -3,13 +3,13 @@ mod loss;
 mod ride;
 mod seed;
 
-use super::probe::{boxes, hilfe};
+use super::probe::{boxes, support};
 use glam::Vec3;
 
-type Kasten = ([f32; 3], [f32; 3]);
+type Crate = ([f32; 3], [f32; 3]);
 
 struct Probe {
-    l: hilfe::Lauf,
+    l: support::Run,
     deep: (f32, String),
     slip: f32,
     miss: f32,
@@ -19,7 +19,7 @@ struct Probe {
     old: Option<[Vec3; 8]>,
 }
 impl Probe {
-    fn new(name: &str, all: &[Kasten], setup: &str) -> Self {
+    fn new(name: &str, all: &[Crate], setup: &str) -> Self {
         let mut l = boxes(name, all);
         l.eval(&format!("held:traverse(); {setup}"));
         l.eval("told = {}; on('traverse', function(e) table.insert(told, e.what) end)");
@@ -99,7 +99,7 @@ fn a_low_wall_is_vaulted_and_a_table_is_climbed() {
 }
 #[test]
 fn a_high_wall_is_mantled() {
-    let mut p = Probe::new("hoch", &[([0.0, 1.0, 4.0], [2.0, 1.0, 2.0])], "");
+    let mut p = Probe::new("high", &[([0.0, 1.0, 4.0], [2.0, 1.0, 2.0])], "");
     p.run(0.9, "y = 1,", "");
     let at = p.run(2.2, "", "jump = true,");
     p.saw("mantle");
@@ -108,7 +108,7 @@ fn a_high_wall_is_mantled() {
 }
 #[test]
 fn ledges_carry_around_corners_and_up() {
-    let mut p = Probe::new("turm", &[([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])], "");
+    let mut p = Probe::new("tower", &[([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])], "");
     p.run(0.55, "y = 1,", "");
     let at = p.run(1.4, "", "jump = true,");
     p.saw("hang");
@@ -133,7 +133,7 @@ fn a_narrow_shelf_is_a_step_on_the_way_up() {
 #[test]
 fn a_marked_wall_is_climbed_to_the_top() {
     let mark = "for _, e in world:all() do if e.pos.y > 1.9 then e.climb = true end end";
-    let mut p = Probe::new("wand", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
+    let mut p = Probe::new("wall", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
     p.run(1.2, "y = 1,", "");
     p.saw("climb");
     let at = p.run(1.6, "x = 1,", "");
@@ -153,7 +153,7 @@ fn a_gap_is_jumped_and_a_wide_one_caught() {
 }
 #[test]
 fn a_ladder_leads_up_and_down() {
-    let mut p = Probe::new("leiter", &[([0.0, 2.0, 4.0], [2.0, 2.0, 1.0])], "");
+    let mut p = Probe::new("ladder", &[([0.0, 2.0, 4.0], [2.0, 2.0, 1.0])], "");
     p.l.eval("world:spawn{ pos = v3(0, 0, 5.12), rot = {180, 0, 0}, ladder = { height = 4.2 } }");
     p.run(1.0, "y = 1,", "");
     p.saw("ladder");
@@ -167,7 +167,7 @@ fn a_ladder_leads_up_and_down() {
 #[test]
 fn a_narrow_gap_is_squeezed_through() {
     let all = [([-1.24, 1.5, 4.0], [1.0, 1.5, 2.0]), ([1.24, 1.5, 4.0], [1.0, 1.5, 2.0])];
-    let mut p = Probe::new("spalte", &all, "");
+    let mut p = Probe::new("crevice", &all, "");
     let at = p.run(9.0, "y = 1,", "");
     p.saw("squeeze");
     assert!(at.z < 1.5 && at.x.abs() < 0.3, "{at} {:?}", p.seen);
@@ -176,7 +176,7 @@ fn a_narrow_gap_is_squeezed_through() {
 #[test]
 fn a_beam_is_crossed_with_one_foot_before_the_other() {
     let all = [([0.0, 1.5, 9.5], [2.0, 1.5, 1.5]), ([0.05, 2.9, 5.0], [0.12, 0.1, 3.2])];
-    let mut p = Probe::new("balken", &all, "held:teleport(v3(0.02, 3, 9))");
+    let mut p = Probe::new("beam", &all, "held:teleport(v3(0.02, 3, 9))");
     let at = p.run(3.0, "y = 1,", "");
     assert!((at.y - 3.0).abs() < 0.03 && at.z < 5.5, "{at}");
     assert!((at.x - 0.05).abs() < 0.06, "stays in the middle: {at}");

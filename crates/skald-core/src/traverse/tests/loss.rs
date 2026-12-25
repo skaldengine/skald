@@ -1,6 +1,6 @@
 use super::Probe;
 
-const TOWER: [super::Kasten; 1] = [([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])];
+const TOWER: [super::Crate; 1] = [([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])];
 
 fn hanging(name: &str) -> Probe {
     let find = "for _, e in world:all() do if e.pos.y > 1.4 then tower = e end end";
@@ -22,7 +22,7 @@ fn nobody_hangs_on_an_edge_that_is_gone() {
 #[test]
 fn nobody_climbs_a_wall_that_is_gone() {
     let mark = "for _, e in world:all() do if e.pos.y > 1.9 then e.climb = true; rock = e end end";
-    let mut p = Probe::new("wand_fort", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
+    let mut p = Probe::new("wall_fort", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
     p.until(3.0, "y = 1,", "", "climb");
     p.run(1.5, "y = 1,", "");
     p.run(0.4, "", "");

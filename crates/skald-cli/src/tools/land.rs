@@ -11,7 +11,7 @@ mod sketch;
 mod start;
 
 #[derive(Subcommand, Deserialize, Debug)]
-#[command(about = "Kommandozeile und MCP lesen dieselbe Beschreibung")]
+#[command(about = "The command line and MCP read the same description")]
 #[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Cmd {
     #[command(about = "Heights, rivers, lakes, roads, ground and plants in numbers, and everything that looks wrong")]
