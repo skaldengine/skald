@@ -723,9 +723,11 @@ The finished executable starts in full screen, or as the player has set it. It k
 
 **Answer.** `list`: `file`, `id`, `count`, `size`, `stored` (bytes after compression), `kinds`, and `files` with `path`, `size` and `stored`. `check`: `game`, `packs`, `files`, `size`, `stored` and `errors`, with exit code 1 if there are any.
 
-### `skald package list|new|add|check`
+### `skald package search|show|list|add|remove|update|why|own|fetch|clean|new|check`
 
-[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
+[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add WHAT` takes one into the game, from the list of Skald, from Git or from a folder, and `remove`, `update` and `own` change what is there. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them. All of them are described under [Commands](packages.md#commands).
+
+**Answer.** `changed`: a list of `file`, `key`, `old` and `new`. `undo`: the name of the step. `installed`: each new package with `name`, `version`, `from`, `by`, `official`, `brings`, `bytes`, `uses`, `licence`, and `because` if another one needs it. `read`: the text of the package. `removed`, `newer`, `warnings`. If the user has to agree first, there is only `ask` with the same facts, nothing is changed, and `--yes` does it. With `--dry`, `dry` is true and `would_ask` names what would have to be asked. Errors have exit code 1.
 
 ### `skald text export|import|check|ids`
 

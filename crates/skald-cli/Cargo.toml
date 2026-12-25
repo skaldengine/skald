@@ -54,3 +54,5 @@ log.workspace = true
 rayon.workspace = true
 memchr.workspace = true
 zstd.workspace = true
+[dev-dependencies]
+skald-fetch = { workspace = true, features = ["trial"] }
