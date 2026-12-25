@@ -167,7 +167,7 @@ The panel *Scripts* shows the scripts of the game: those of scenes, shared ones 
 
 A mistake in writing is marked in red a moment after you stop typing. What the game reports while it plays is marked too, until you change the text. Everything that names a line of a script leads here: the console, the message in the picture, *Find*, a failed test. Undo is the one of the editor, so a change in a script and one in the scene come back in order.
 
-What is not saved yet has a dot. The script of the open scene plays as you see it here. What it fetches with `require` or `data()` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
+What is not saved yet has a dot. The script of the open scene plays as you see it here. `data()` sees unsaved text as well. What it fetches with `require` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
 
 For longer work the arrow at the top right opens the file in your own text editor: Visual Studio Code if it is installed, otherwise the program your system uses for such files. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one. Both can be open, what is saved there appears here.
 

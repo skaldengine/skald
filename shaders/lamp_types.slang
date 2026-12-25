@@ -37,6 +37,7 @@ static const uint L_MESH = 5;
 static const uint LF_BOTH = 256; // leuchtet nach beiden Seiten
 static const uint LF_BARE = 512; // wirft keinen Schatten
 static const uint LF_PROFILE = 1024; // tex ist ein Profil: Winkel zur Achse, Winkel darum
+static const uint LF_KEYED = 2048;
 
 /// Vier Würfel aus 16³ Zellen um die Kamera, jeder viermal so groß wie der vorige
 static const uint GRID = 16;

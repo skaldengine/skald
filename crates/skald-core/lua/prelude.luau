@@ -149,7 +149,7 @@ end
 function _advance(dt, real)
     for _, e in table.clone(ticks) do
         -- Ein anderer kann es gerade eben beendet haben
-        if not e.over then e.f(dt, real) end
+        if not e.over then e.f(dt, if frozen then 0 else real) end
     end
     local list = running
     running, current = {}, list

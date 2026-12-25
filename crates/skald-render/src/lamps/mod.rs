@@ -7,7 +7,7 @@ mod store;
 
 pub use glow::Glow;
 pub(crate) use gpu::{LampsGpu, LightGpu};
-pub use lamp::{Lamp, Shape};
+pub use lamp::{KEYED, Lamp, Shape};
 pub use store::Pictures;
 pub(crate) use store::Store;
 

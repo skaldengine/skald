@@ -102,8 +102,7 @@ fn around(all: &[Tread], dt: f32) -> Tread {
 
 /// Sonne, Himmel, Nebel und Wetter. `photo`: Nummer und mittleres Licht des Himmelsbildes
 fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
-    let (sa, sh) = (e.sun_angle.to_radians(), e.sun_height.to_radians());
-    d.sun_dir = [sa.cos() * sh.cos(), sh.sin(), sa.sin() * sh.cos()];
+    d.sun_dir = e.sun_dir().into();
     d.sun_radius = (e.sun_size * 0.5).to_radians().tan();
     d.sun_color = (Vec3::from(e.sun_color) * e.sun_strength).into();
     d.moon = e.moon as u32;

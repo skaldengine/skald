@@ -71,6 +71,7 @@ fn look(i: &Info, v: Option<&Value>) -> (String, &'static str) {
             "env" => ("Environment".into(), icons::of_kind("env")),
             "camera" => ("Start camera".into(), icons::of_kind("camera")),
             "fire" => ("Fire".into(), icons::of_kind("fire")),
+            "key_light" => ("Light of the figures".into(), icons::of_kind("light")),
             "traffic" => ("Traffic".into(), icons::of_kind("traffic")),
             k @ ("compute" | "screen") => {
                 let shader = at(v, "shader").and_then(|s| s.as_str()).unwrap_or(k);
