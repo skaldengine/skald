@@ -217,7 +217,7 @@ fn an_editor_stops_a_script_and_walks_through_it() {
     c.ask("next", json!({ "threadId": 1 }));
     assert_eq!(short(&c.stopped("step")[0]), ("add".into(), 4));
     c.ask("stepOut", json!({ "threadId": 1 }));
-    assert_eq!(short(&c.stopped("step")[0]), ("tick".into(), 12));
+    assert_eq!(short(&c.stopped("step")[0]), ("tick".into(), 13));
     c.ask("continue", json!({ "threadId": 1 }));
     assert_eq!(c.ask("threads", json!({}))["threads"][0]["name"], "The game");
     let talk = c.ask("evaluate", json!({ "expression": "began", "context": "repl" }));

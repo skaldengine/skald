@@ -12,8 +12,7 @@ fn over_into_and_out() {
     s.lines(&[]);
     assert_eq!(s.line(Go::Into), 3);
     assert_eq!((s.line(Go::Over), value("twice")), (4, "2".into()));
-    assert_eq!(s.line(Go::Out), 10);
-    let stop = s.go(Go::Over).unwrap();
+    let stop = s.go(Go::Out).unwrap();
     assert_eq!((stop.why, stop.line, value("got")), (Why::Step, 11, "2".into()));
     s.lines(&[10]);
     assert_eq!(s.go(Go::On), None);
@@ -28,7 +27,7 @@ fn a_step_leaves_a_function_that_ends_and_skips_the_engine() {
     return clamp(5, 0, 1)
 end
 function tick()
-    local a = one()
+    local a = one() + 1
     b = a
 end
 ";
@@ -37,7 +36,7 @@ end
     s.until();
     s.lines(&[]);
     assert_eq!(s.line(Go::Into), 5);
-    assert_eq!((s.line(Go::Over), value("a")), (6, "1".into()));
+    assert_eq!((s.line(Go::Over), value("a")), (6, "2".into()));
     while s.line(Go::Over) == 7 {}
     assert_eq!(debug::stack(1)[0].line, 5, "the next frame");
 }

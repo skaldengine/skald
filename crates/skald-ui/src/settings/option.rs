@@ -1,8 +1,9 @@
+mod brought;
+
 use super::{Pick, Val};
 use crate::{Folder, input::Actions, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
-use skald_packages::Packages;
 use skald_render::PRESETS;
 use std::collections::BTreeMap;
 
@@ -168,20 +169,6 @@ impl Catalog {
             c.add(&a.text("settings.toml")?).with_context(at)?;
         }
         Ok(c)
-    }
-    pub(super) fn add_packages(&mut self, packs: &Packages) -> Result<()> {
-        for (at, text) in packs.layers("settings.toml")? {
-            self.add_package(&text).with_context(|| format!("error in {}", at.display()))?;
-        }
-        Ok(())
-    }
-    fn add_package(&mut self, text: &str) -> Result<()> {
-        let f: File = toml::from_str(text)?;
-        ensure!(f.languages.is_empty(), "a package cannot set languages, that is for game.toml. Leave it out");
-        self.add(text)?;
-        self.brought.groups.extend(f.group.into_iter().map(|g| g.name));
-        self.brought.options.extend(f.option.into_iter().map(|o| o.key));
-        Ok(())
     }
     pub(super) fn add(&mut self, text: &str) -> Result<()> {
         let f: File = toml::from_str(text)?;

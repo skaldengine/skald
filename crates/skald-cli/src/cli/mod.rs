@@ -1,24 +1,31 @@
+mod alone;
+#[cfg(test)]
+mod names;
+mod pages;
 mod run;
 mod shot;
 mod trial;
 pub mod values;
 mod win;
 
-use crate::{boot, calm, client, dap, doctor, editor, film, import, net, new, place, tools, upscale};
+use crate::{acts, boot, calm, client, dap, doctor, editor, film, import, net, new, place, tools, upscale};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use skald_core::{assets::Folder, files::Workspace};
-use skald_packages::docs::Page;
+use skald_core::files::Workspace;
 use win::Win;
+
+#[cfg(test)]
+pub use names::names;
 
 #[derive(Parser)]
 #[command(
     name = "skald",
     version,
     about = "Skald: a game engine for 3D and 2D games of every kind, controlled entirely through text",
-    after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
+    after_help = format!("Objects of a scene, 'skald object' explains the first of them:\n{}\n\
+                  Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
                   step, strip, rewind, …): skald docs commands\n\
-                  Sounds and music from stock: skald sound list, skald sound new"
+                  Sounds and music from stock: skald sound list, skald sound new", acts::help::overview())
 )]
 struct Cli {
     #[arg(
@@ -37,10 +44,12 @@ struct Cli {
 enum Cmd {
     #[command(after_help = format!("Kinds of games:\n{}", new::list()), about = "Create a new game in the folder <name>: small, playable, with a bot that plays it. See skald docs kinds-of-games")]
     New {
-        #[arg(help = "Name of the new game and its folder: a–z, digits, _ and -")]
-        name: String,
+        #[arg(required_unless_present = "list", help = "Name of the new game and its folder: a–z, digits, _ and -")]
+        name: Option<String>,
         #[arg(long, default_value = skald_start::DEFAULT, help = "Which kind of game, see the list below")]
         kind: String,
+        #[arg(long, help = "List the kinds of games as JSON")]
+        list: bool,
     },
     #[command(
         about = "Bring a model (.glb, .gltf, .vrm, .fbx, .usdz, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)"
@@ -70,6 +79,7 @@ enum Cmd {
         headless: bool,
     },
     #[command(
+        after_help = "Steps of a running editor or dev mode: skald edit undo, skald edit redo",
         about = "Open the editor: the game in the middle, panels around it, writes the same text files. Outside of a game it begins with a window to create a project or to open one"
     )]
     Edit(editor::Opts),
@@ -116,9 +126,13 @@ enum Cmd {
     #[command(about = "Say what this computer can do, and write a report for somebody who looks for a mistake on it")]
     Doctor(doctor::Opts),
     #[command(
+        after_help = "Everything made of [[object]] is changed with 'skald object'. Files of one scene: \
+                            skald scene list NAME, skald scene format NAME, skald scene split NAME",
         about = "Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON"
     )]
     Scene(tools::scene::Opts),
+    #[command(about = "Merge two versions of a scene object by object, for git: skald merge-file --install")]
+    MergeFile(tools::merge::Opts),
     #[command(
         about = "Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch"
     )]
@@ -212,42 +226,29 @@ enum Cmd {
     Live(Vec<String>),
 }
 
-fn brought_pages(named: Option<&str>) -> Vec<Page> {
-    let pages = || {
-        let here = place::Place::find(boot::home()?, &std::env::current_dir()?, named)?;
-        anyhow::Ok(Folder::open(&here.root, here.game()?)?.packs.pages())
-    };
-    pages().unwrap_or_default()
-}
-
 pub fn run() -> Result<()> {
     if editor::double_clicked() {
         return editor::start(None, &[]);
     }
+    if let Some(done) = acts::from_line() {
+        return done;
+    }
     let c = Cli::parse();
     if let Cmd::Docs { topic } = &c.cmd {
         let topic = Some(topic.join(" ")).filter(|t| !t.is_empty());
-        print!("{}", tools::docs(topic.as_deref(), &brought_pages(c.game.as_deref()))?);
+        print!("{}", tools::docs(topic.as_deref(), &pages::brought(c.game.as_deref()))?);
         return Ok(());
     }
-    if let Cmd::Pack(p) = &c.cmd {
-        return tools::pack::run(p);
-    }
-    if let Cmd::Blender(o) = &c.cmd {
-        return tools::blender::run(o);
-    }
-    if let Cmd::Vscode(o) = &c.cmd {
-        return tools::vscode::run(o);
-    }
-    if let Cmd::Directory(o) = &c.cmd {
-        return net::directory(o);
-    }
-    if let Cmd::Net(net::Cmd::Relay(o)) = &c.cmd {
-        return net::relay(o);
+    if let Some(done) = alone::run(&c.cmd) {
+        return done;
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
-    if let Cmd::New { name, kind } = &c.cmd {
-        return new::create(&home, &at, name, kind);
+    if let Cmd::New { name, kind, list } = &c.cmd {
+        if let Some(name) = name.as_deref().filter(|_| !list) {
+            return new::create(&home, &at, name, kind);
+        }
+        println!("{}", client::pretty(&new::kinds()));
+        return Ok(());
     }
     let named = c.game.as_deref();
     match &c.cmd {

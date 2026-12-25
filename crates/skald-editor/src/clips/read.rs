@@ -66,7 +66,7 @@ impl Clip {
         match self.motion() {
             Some(_) => {
                 let whole = whole.unwrap_or(1.0);
-                n("to").unwrap_or(whole).min(whole) - n("from").unwrap_or(0.0)
+                (n("to").unwrap_or(whole).min(whole) - n("from").unwrap_or(0.0)).max(0.0)
             }
             None => self.keys().last().map_or(0.0, time),
         }
@@ -153,6 +153,13 @@ mod tests {
         assert_eq!((c.at(1.001), c.at(0.5)), (Some(1), None));
         assert_eq!((c.value(1.0, "elbow_r"), c.value(0.5, "hand_r")), (json!(40), json!([0.5, 0, 0])));
         assert_eq!((c.value(2.0, "hand_r"), c.value(0.0, "two")), (json!([1, 0, 0]), json!(0)));
+    }
+    #[test]
+    fn a_recording_that_begins_behind_its_end_lasts_no_time() {
+        let of = |v: Value| Clip { v, ..clip() };
+        assert_eq!(of(json!({ "motion": "run", "from": 0.5 })).secs(Some(2.0)), 1.5);
+        assert_eq!(of(json!({ "motion": "run", "from": 3.0 })).secs(Some(2.0)), 0.0);
+        assert_eq!(of(json!({ "motion": "run", "from": 1.5, "to": 1.0 })).secs(Some(2.0)), 0.0);
     }
     #[test]
     fn every_pose_key_belongs_to_a_part() {

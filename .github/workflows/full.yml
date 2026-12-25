@@ -85,29 +85,9 @@ jobs:
           key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
       - name: Compile
-        id: compile
         run: |
-          bash scripts/ci/trim.sh
           python scripts/ci/stamp.py restore
           python scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast --workspace
-          python scripts/ci/stamp.py save
-      - uses: actions/cache/save@v6
-        if: runner.os == 'Linux' && github.ref == 'refs/heads/main' && steps.compile.outputs.ok == 'true'
-        continue-on-error: true
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            target
-          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-      - name: One cache is enough
-        if: runner.os == 'Linux' && github.ref == 'refs/heads/main' && steps.compile.outputs.ok == 'true'
-        continue-on-error: true
-        run: |
-          gh cache list --ref "$GITHUB_REF" --key tests-Linux- --sort created_at --json id --jq '.[1:][].id' |
-            xargs -r -n 1 gh cache delete
-        env:
-          GH_TOKEN: ${{ github.token }}
       - name: Tests
         run: |
           python scripts/ci/step.py Tests --after Compile -- \
