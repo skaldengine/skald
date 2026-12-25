@@ -196,12 +196,12 @@ panel "Settings"
   button "Usual keys of Size each at random" hidden
   row "Select everything of the same kind" hidden
   button "Usual keys of Select everything of the same kind" hidden
-  row "Play from the start" = "F5" hidden
-  button "Usual keys of Play from the start" hidden
+  row "Play, and stop" = "F5" hidden
+  button "Usual keys of Play, and stop" hidden
   row "Play from the camera" = "Alt+F5" hidden
   button "Usual keys of Play from the camera" hidden
-  row "Pause" = "F6" hidden
-  button "Usual keys of Pause" hidden
+  row "Pause, and go on" = "F6" hidden
+  button "Usual keys of Pause, and go on" hidden
   row "Next frame" = "F7" hidden
   button "Usual keys of Next frame" hidden
   row "Previous frame" = "Shift+F7" hidden
@@ -284,6 +284,16 @@ panel "Settings"
   button "Usual keys of Go to camera 3" hidden
   row "Go to camera 4" = "4" hidden
   button "Usual keys of Go to camera 4" hidden
+  row "Shortcuts of the editor work while playing" hidden
+  button "Usual keys of Shortcuts of the editor work while playing" hidden
+  row "Keep the ticked changes from playing" hidden
+  button "Usual keys of Keep the ticked changes from playing" hidden
+  row "Discard all changes from playing" hidden
+  button "Usual keys of Discard all changes from playing" hidden
+  row "Tick no change from playing by itself" hidden
+  button "Usual keys of Tick no change from playing by itself" hidden
+  row "Always keep changes from playing without asking" hidden
+  button "Usual keys of Always keep changes from playing without asking" hidden
   row "Find in all files" = "Ctrl+Shift+F" hidden
   button "Usual keys of Find in all files" hidden
   row "Find where its name is used" hidden

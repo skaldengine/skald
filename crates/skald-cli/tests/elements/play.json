@@ -39,7 +39,7 @@
   {"wait": 10},
   {"click": {"element": "barrel", "kind": "row", "inside": "Outline"}},
   {"run": "edit.delete"},
-  {"wait": 10},
+  {"await": "deleted"},
   {"check": {"element": "barrel deleted", "kind": "row", "inside": "Play changes"}},
   {"file": {"path": "scenes/start.toml", "is": "game/scenes/start.toml"}},
   {"key": "F5"},

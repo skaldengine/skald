@@ -1,5 +1,8 @@
 bar "Tests"
   button "Scroll tabs right"
+  button "Scroll tabs left"
+  button "Play changes"
+  button "Close"
   button "Library"
   button "Close"
   button "Console"

@@ -1,6 +1,7 @@
 bar "Profiler"
   button "Scroll tabs right"
   button "Scroll tabs left"
+  button "Play changes" hidden
   button "Library"
   button "Close"
   button "Console"

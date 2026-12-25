@@ -1,6 +1,7 @@
 bar "Shaders"
   button "Scroll tabs right"
   button "Scroll tabs left"
+  button "Play changes" hidden
   button "Library" hidden
   button "Console"
   button "Close"

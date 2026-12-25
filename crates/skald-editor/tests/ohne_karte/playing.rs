@@ -1,5 +1,5 @@
 use super::Hand;
-use skald_edit::Item;
+use skald_edit::{Item, ThingKind, json};
 use skald_editor::{
     egui::{PointerButton, pos2},
     play::Mode,
@@ -66,6 +66,34 @@ fn whoever_goes_on_working_keeps_what_is_ticked() {
     h.frames(4);
     h.at("Nothing to decide");
     assert_eq!((glow(&h, it), h.named("pedestal")), (5.0, None));
+}
+#[test]
+fn one_click_brings_a_change_at_a_part_to_every_copy() {
+    let mut h = Hand::new();
+    let file = "prefabs/editor_test_played.toml";
+    let made = h.shell.ed.edit("Build", |p| {
+        p.create(file)?;
+        let lamp = json!({ "name": "lamp", "model": "pedestal", "light": { "power": 3 } });
+        p.add(file, ThingKind::Entity, lamp, None)?;
+        let two = |x: f32| json!({ "prefab": "editor_test_played", "pos": [x, 0, 0] });
+        let mut copy = |x| p.add("scenes/editor.toml", ThingKind::Prefab, two(x), None);
+        Ok([copy(0.0)?, copy(3.0)?])
+    });
+    let [a, _] = made.unwrap();
+    let lamp = h.shell.ed.docs.p.parts(a)[0];
+    play(&mut h, |h| h.shell.ed.docs.p.set_part(a, "lamp", "light.power", json!(9)).unwrap());
+    let powers = |h: &Hand| {
+        let p = &h.shell.ed.docs.p;
+        [p.get(lamp, "light.power"), p.part(a, "lamp", "light.power")]
+    };
+    assert_eq!(powers(&h), [Some(json!(3)), Some(json!(9))]);
+    h.click("Only this copy");
+    h.frames(4);
+    h.picture("play_spread");
+    assert_eq!(powers(&h), [Some(json!(9)), None]);
+    h.click("All 2 copies");
+    h.frames(4);
+    assert_eq!(powers(&h), [Some(json!(3)), Some(json!(9))]);
 }
 #[test]
 fn nothing_is_ticked_by_itself_on_wish() {

@@ -1,5 +1,7 @@
 bar "Files"
   button "Scroll tabs right"
+  button "Play changes"
+  button "Close"
   button "Library"
   button "Close"
   button "Console"
@@ -19,9 +21,8 @@ bar "Files"
   button "Keys and options"
   button "Close"
   button "Tests"
-  button "Close"
-  button "Profiler"
   button "Close" hidden
+  button "Profiler" hidden
   button "Shaders" hidden
   button "Movement" hidden
   button "Animation" hidden
