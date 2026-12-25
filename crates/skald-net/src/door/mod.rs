@@ -20,6 +20,7 @@ pub use host::{Host, News, Rules};
 pub use pass::{Pass, stamp};
 pub use password::{Password, password};
 pub(crate) use seat::Gate;
+pub use seat::home;
 pub use wish::Wish;
 
 /// Nummer aus einem Namen, zum Beispiel dem des Spiels

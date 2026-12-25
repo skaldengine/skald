@@ -1,4 +1,6 @@
 //! Der Gast: klopft an, meldet sich, kommt nach einer Unterbrechung von selbst zurück.
+mod kept;
+
 use super::{
     LEFT, RESTART, Wish,
     folk::shown,
@@ -124,10 +126,6 @@ impl Guest {
             _ => {}
         }
     }
-    /// Der Nachfolger, solange er gefragt ist: Es gab einen Platz, und die Leitung ist weg
-    fn heir(&self) -> Option<(SocketAddr, Key)> {
-        self.wish.heir.filter(|_| self.seat.is_some() && self.conn.is_none())
-    }
     fn answer(&mut self, data: &[u8], from: SocketAddr, now: Time) -> Option<()> {
         let (kind, version, nonce, mut r) = read_head(data).ok()?;
         if nonce != self.nonce {
@@ -167,7 +165,8 @@ impl Guest {
                         return None;
                     }
                     // Ab jetzt ist er der Server
-                    (self.wish.to, self.wish.key, self.wish.heir) = (to, Some(k), None);
+                    self.wish.heir = None;
+                    self.follow(to, k);
                 }
                 if self.wish.key.is_some_and(|k| k != key) {
                     self.phase = Phase::Over(OTHER_KEY.into());
@@ -234,7 +233,8 @@ impl Guest {
                 return;
             };
             // Er hat sich verabschiedet, es geht beim Nachfolger weiter
-            (self.wish.to, self.wish.key, self.begun) = (to, Some(key), now);
+            self.follow(to, key);
+            self.begun = now;
             self.news.push(News::Lost { seat: self.seat.unwrap_or(0) });
             self.again();
         } else if c.is_dead(now, SILENCE / 2) && !matches!(self.phase, Phase::Over(_)) {
@@ -275,10 +275,6 @@ impl Guest {
             c.flush(line, self.wish.to, now);
         }
     }
-    /// Unter dieser Nummer kennt ihn ein Server mit einer bleibenden Welt
-    pub fn who(&self) -> Option<[u8; 16]> {
-        Some(super::folk::person(&self.wish.own?, &self.wish.key?))
-    }
     pub fn leave(&mut self, line: &mut dyn Line, now: Time) {
         if let Some(c) = &mut self.conn {
             c.close("left");
@@ -286,10 +282,6 @@ impl Guest {
         }
         self.phase = Phase::Over("left".into());
         self.conn = None;
-    }
-    /// Schlüssel des Servers und Geheimnis des Platzes, für [`Wish::known`]
-    pub fn memory(&self) -> Option<(Key, [u8; 16])> {
-        Some((self.wish.key.filter(|_| self.seat.is_some())?, self.back[..].try_into().ok()?))
     }
     pub fn conn(&mut self) -> Option<&mut Conn> {
         self.conn.as_mut()

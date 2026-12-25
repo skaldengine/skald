@@ -69,3 +69,38 @@ fn an_endless_loop_takes_nobody_along() {
     assert!(all.len() == 1 && all[0].contains("more than 3 s"), "{all:?}");
     assert_eq!(g.eval("return count").unwrap(), "3");
 }
+
+#[test]
+fn a_table_for_a_trail_can_be_used_again_after_a_mistake() {
+    let a =
+        game("mistake_trail", &[("scenes/s.toml", "[canvas]\n[[entity]]\nname = \"hero\"\n"), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let said = g.eval(
+        "local t = { who = world:find('hero'), life = 'long' }
+        local ok = pcall(function() fx:trail(t) end)
+        local kept = t.who == world:find('hero')
+        t.life = 0.2
+        return ok, kept, fx:trail(t) ~= nil",
+    );
+    assert_eq!(said.unwrap(), "false true true");
+}
+
+#[test]
+fn a_script_cannot_give_a_layer_what_the_scene_file_refuses() {
+    let layers = "[canvas]\n[[layer]]\nname = \"sky\"\n[[layer]]\nname = \"lake\"\n";
+    let a = game("mistake_layer", &[("scenes/s.toml", layers), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("canvas:layer('lake', { mirror = 'sky', haze = 0.5 })").unwrap();
+    for (what, why) in [
+        ("canvas:layer('lake', { name = 'sky' })", "keeps its name"),
+        ("canvas:layer('lake', { mirror = 'sea' })", "no such layer"),
+        ("canvas:layer('sky', { mirror = 'lake' })", "a mirror itself"),
+    ] {
+        let said = format!("{:#}", g.eval(what).unwrap_err());
+        assert!(said.contains(why), "{what}: {said}");
+    }
+    let w = g.world.borrow();
+    let all = &w.flat.as_ref().unwrap().desc.layers;
+    let of = |n: &str| all.iter().find(|l| l.name == n).unwrap().mirror.clone();
+    assert_eq!((all.len(), of("sky"), of("lake")), (3, String::new(), "sky".into()));
+}

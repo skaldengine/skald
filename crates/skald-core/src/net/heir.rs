@@ -11,7 +11,7 @@ use super::{
 use skald_net::{
     door::{Host, LEFT, Phase, Rules as House},
     relay::{Bridge, is_inside},
-    secret::random,
+    secret::{handed, random},
 };
 use std::net::{IpAddr, SocketAddr};
 
@@ -60,7 +60,7 @@ impl Net {
         }
         let Some(h) = heir else { return };
         let rest = all.into_iter().filter(|g| g.0 != h.seat);
-        let will: Vec<_> = rest.map(|(seat, secret, at)| Peer { seat, secret, at }).collect();
+        let will: Vec<_> = rest.map(|(seat, s, at)| Peer { seat, secret: handed(&s, &h.key), at }).collect();
         if s.will.as_ref() != Some(&will) {
             s.write(h.seat, &Letter::Will(will.clone()).write(&self.rules));
             s.will = Some(will);

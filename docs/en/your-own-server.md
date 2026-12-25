@@ -239,7 +239,7 @@ So that players find your server without an address, run the list of open games.
 | | |
 |---|---|
 | UDP 7460 | Servers sign in here, and games ask here. `--port` chooses another one |
-| `--web 8080` | The same list as a page for browsers, over TCP: names, tags, how many play, and a button that copies the address. Without it there is no page. `--web 127.0.0.1:8080` shows it only to this computer |
+| `--web 8080` | The same list as a page for browsers, over TCP: names, tags, how many play, and a button that copies the address. Without it there is no page. `--web 127.0.0.1:8080` shows it only to this computer. One address gets at most 8 connections at a time, all together 64 |
 | `--only NAME=TITLE` | Only this game may sign in. NAME is the name of its folder, TITLE what the page calls it. May come several times. Without it every game may, and the page cannot say which one it is |
 | `--title TEXT` | Headline of the page |
 
