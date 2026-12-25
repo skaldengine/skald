@@ -1,13 +1,10 @@
 const HEADER_WORDS: usize = 5;
 const OP_CAPABILITY: u32 = 17;
-const REFUSED: [(u32, &str); 2] = [
-    (
-        55,
-        "It reads a storage image without stating its format, which older graphics cards cannot do. Declare the image \
+const REFUSED: [(u32, &str); 1] = [(
+    55,
+    "It reads a storage image without stating its format, which older graphics cards cannot do. Declare the image \
          as WTexture2D and read it with rw_load().",
-    ),
-    (9, "It computes with 16 bit floats, which a GTX 1060 cannot do. Use float instead of half and float16_t."),
-];
+)];
 
 pub(super) fn refused(code: &[u8]) -> Option<&'static str> {
     let word = |i: usize| Some(u32::from_le_bytes(code.get(i * 4..i * 4 + 4)?.try_into().ok()?));
@@ -34,7 +31,6 @@ mod tests {
     #[test]
     fn finds_the_capability_among_others() {
         assert!(refused(&module(&[1, 56, 55])).unwrap().contains("rw_load()"));
-        assert!(refused(&module(&[1, 9, 56])).unwrap().contains("16 bit floats"));
         assert_eq!(refused(&module(&[1, 56])), None);
         assert_eq!(refused(&module(&[])), None);
         assert_eq!(refused(&[3, 2, 0x23, 7]), None);

@@ -211,7 +211,16 @@ fn shaders_of_the_light_path_run_in_a_browser() {
 }
 #[test]
 fn shaders_of_the_light_path_run_on_an_old_card() {
-    let files = slang_files("shaders", "raster_");
+    let shared = std::fs::read_to_string(root().join("crates/skald-render/src/frame/passes/mod.rs")).unwrap();
+    let shared = shared.split_once("const LIGHT").unwrap().1.split_once("];").unwrap().0;
+    let shared = shared
+        .split('"')
+        .filter(|n| n.ends_with(".slang"))
+        .map(|n| root().join("shaders").join(n))
+        .filter(|f| f.is_file());
+    let mut files: Vec<PathBuf> = shared.collect();
+    assert!(files.len() > 5, "the list LIGHT is not read");
+    files.extend(["raster_", "flat_"].iter().flat_map(|start| slang_files("shaders", start)));
     nothing_wrong(&files.iter().flat_map(|f| entries(f, &[])).collect::<Vec<_>>(), on_an_old_card);
 }
 fn nothing_wrong(all: &[Entry], check: Check) {
