@@ -46,15 +46,10 @@ figcaption button.stopped::before { background: currentColor; clip-path: polygon
 .agents { display: grid; gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: center; }
 .agents h2 + p { margin: 1.25rem 0 1.75rem; }
 
-.facts { display: grid; gap: 3rem clamp(2rem, 5vw, 5rem); margin-top: 3rem; }
-.facts > div { min-width: 0; }
-.facts table { font-size: 1rem; line-height: 1.4; }
-.facts :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
-.facts :is(th, td):last-child { padding-right: 0; }
-.facts th { white-space: normal !important; vertical-align: bottom; }
+.facts { display: grid; gap: .5rem clamp(2rem, 5vw, 5rem); margin-top: 3rem; }
 .facts dl { display: grid; grid-template-columns: auto 1fr; margin: 0; font-size: 1rem; line-height: 1.5; }
 .facts :is(dt, dd) { margin: 0; padding: .6rem 0; border-bottom: 1px solid var(--line); }
-.facts dt { padding-right: 1.5rem; font-weight: 600; }
+.facts dt { padding-right: 2rem; font-weight: 600; }
 .facts .note { margin-top: 1.1rem; }
 
 .box { display: grid; gap: 2rem clamp(2rem, 5vw, 5rem); }
@@ -73,11 +68,11 @@ footer details p { max-width: 60rem; margin-top: .9rem; }
 
 @media (min-width: 60rem) {
   .home .hero { grid-template-columns: 7fr 5fr; }
-  .head, .box, .end { grid-template-columns: 5fr 7fr; }
+  .head, .facts, .box, .end { grid-template-columns: 5fr 7fr; }
   .head p { max-width: 38rem; }
   .head p, .end > div { padding-top: .4rem; }
   .agents { grid-template-columns: 5fr 7fr; }
-  .facts { grid-template-columns: 7fr 5fr; }
+  .facts h3 { padding-top: .7rem; }
 }
 @media (min-width: 48rem) {
   .grid, .pair { grid-template-columns: 1fr 1fr; }
