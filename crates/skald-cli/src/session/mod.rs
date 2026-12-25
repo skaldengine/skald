@@ -3,6 +3,7 @@ mod detect;
 mod disk;
 mod meter;
 mod overlay;
+mod prefs;
 mod regulate;
 #[cfg(feature = "dev")]
 mod warnings;
@@ -14,7 +15,8 @@ use crate::engine::{Engine, Eye};
 use anyhow::Result;
 use disk::Disk;
 use meter::Meter;
-use skald_core::{input::Input, net::Halt, settings::Saved};
+use prefs::Prefs;
+use skald_core::{input::Input, net::Halt};
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
 use skald_work::{Clock, Recent, part};
@@ -48,8 +50,7 @@ pub struct Session {
     pub save: Option<PathBuf>,
     /// Datei der Einstellungen und was darin steht
     pub prefs: Option<PathBuf>,
-    kept: Saved,
-    wrote: Instant,
+    kept: Prefs,
     pub note: Option<(String, Instant)>,
     saved: Instant,
     disk: Disk,
@@ -72,7 +73,7 @@ fn lean(mean: &mut f32, now: f32) {
 }
 impl Session {
     pub fn new(e: Engine) -> Self {
-        let kept = e.a.desk.settings.saved.clone();
+        let kept = Prefs::new(&e.a.desk.settings);
         // Beim Entwickeln beginnt das Spiel auch ohne einen kaputten Shader
         let banner = e.r.res.misfit().err().map(|e| format!("{e:#}"));
         banner.iter().for_each(|b| log::error!("{b}"));
@@ -92,7 +93,6 @@ impl Session {
             save: None,
             prefs: None,
             kept,
-            wrote: Instant::now(),
             note: None,
             saved: Instant::now(),
             disk: Disk::default(),
@@ -257,15 +257,7 @@ impl Session {
     /// Geänderte Einstellungen sichern, höchstens einmal pro Sekunde: wer an einem Regler zieht, ändert sie dauernd
     pub fn keep_prefs(&mut self, now: bool) {
         let Some(p) = &self.prefs else { return };
-        let s = &self.e.a.desk.settings;
-        if s.saved == self.kept || (!now && self.wrote.elapsed() < Duration::from_secs(1)) {
-            return;
-        }
-        self.wrote = Instant::now();
-        self.kept = s.saved.clone();
-        if let Err(e) = s.write(p) {
-            log::warn!("The settings could not be saved: {e:#}");
-        }
+        self.kept.keep(&self.e.a.desk.settings, p, now);
     }
     pub fn load_store(p: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {
         let read = std::fs::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));
