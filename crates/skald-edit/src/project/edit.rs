@@ -32,7 +32,8 @@ impl Project {
             let v = like(p.get(i, path).as_ref(), v);
             let b = p.block(i.thing).context("the thing does not exist any more")?;
             let (k, key) = (kind(b), b.key.clone());
-            let inherited = schema::default(k, &key, path).filter(|d| schema::equal(d, &v)).is_some();
+            let keeps = matches!(key.as_str(), "object" | "root");
+            let inherited = !keeps && schema::default(k, &key, path).filter(|d| schema::equal(d, &v)).is_some();
             let whole = path.split('.').next_back().is_some_and(|l| l.parse::<usize>().is_err());
             let known = Path::parse(path)?;
             if matches!(k, Kind::Thing(crate::ThingKind::Place | crate::ThingKind::Prefab)) {

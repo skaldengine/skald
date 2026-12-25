@@ -90,9 +90,9 @@ pub struct History {
     /// Schritte seit dem Öffnen, auch verworfene
     count: u64,
     /// Offener Vorgang: Tiefe, Name und die Dateien, wie sie davor waren
-    depth: u32,
-    label: String,
-    before: BTreeMap<String, Option<Blocks>>,
+    pub(super) depth: u32,
+    pub(super) label: String,
+    pub(super) before: BTreeMap<String, Option<Blocks>>,
     pub news: Changes,
 }
 
@@ -104,7 +104,13 @@ impl Project {
             self.history.label = label.into();
             self.history.before.clear();
         }
+        self.call(label);
         self.history.depth += 1;
+    }
+    pub(super) fn call(&mut self, label: &str) {
+        if self.history.label.is_empty() {
+            self.history.label = label.into();
+        }
     }
     /// Vorgang abschließen. Hat sich nichts geändert, entsteht kein Schritt.
     pub fn commit(&mut self) {

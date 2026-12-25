@@ -1,4 +1,4 @@
-use super::{Action, Arg, Effect, Kind, history, known};
+use super::{Action, Arg, Effect, Kind, history, known, object};
 use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
@@ -13,9 +13,10 @@ pub static ALL: &[Action] = &[
             Arg::may("what", Kind::Address, ADDRESS),
             Arg::flag("depth", Kind::Number, "How many levels deep"),
             Arg::flag("limit", Kind::Number, "At most this many"),
+            Arg::flag("full", Kind::YesNo, "Also the parts of prefabs"),
         ],
         effect: Reads,
-        run: None,
+        run: Some(object::list),
     },
     Action {
         name: "object.get",
@@ -26,7 +27,7 @@ pub static ALL: &[Action] = &[
             Arg::flag("world", Kind::YesNo, "Places in the world instead of below the parent"),
         ],
         effect: Reads,
-        run: None,
+        run: Some(object::get),
     },
     Action {
         name: "object.add",
@@ -40,7 +41,7 @@ pub static ALL: &[Action] = &[
             Arg::flag("after", Kind::Address, "Directly after this sibling"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::add),
     },
     Action {
         name: "object.set",
@@ -52,7 +53,7 @@ pub static ALL: &[Action] = &[
             WITH,
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::set),
     },
     Action {
         name: "object.unset",
@@ -81,7 +82,7 @@ pub static ALL: &[Action] = &[
             Arg::flag("file", Kind::Text, "Another file of the same scene"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::shift),
     },
     Action {
         name: "object.copy",

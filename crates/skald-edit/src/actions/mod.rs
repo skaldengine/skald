@@ -4,6 +4,7 @@ mod args;
 mod author;
 mod history;
 mod known;
+mod object;
 mod table;
 
 pub use action::{Action, Effect, act, find};
@@ -17,6 +18,11 @@ use anyhow::Result;
 
 impl Project {
     pub fn act(&mut self, name: &str, args: &Args) -> Result<Answer> {
+        let action = find(ALL, name)?;
+        if action.effect == Effect::Changes && action.group() != "edit" {
+            action.check(args)?;
+            return self.attempt(args.yes("dry"), |p| act(ALL, p, name, args));
+        }
         act(ALL, self, name, args)
     }
 }

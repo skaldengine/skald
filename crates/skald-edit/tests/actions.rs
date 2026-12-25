@@ -50,7 +50,10 @@ fn wrong_arguments_are_named() {
         ),
         (json!({"what": 3}), "object.move: what has to be the address of an object"),
         (json!({"what": "car", "keep": "both"}), "object.move: keep has to be one of world, local"),
-        (json!({"what": "car", "to": "bus", "dry": true}), "'object.move' is not built yet"),
+        (
+            json!({"what": "car", "to": "bus", "dry": true}),
+            "say which scene you mean with scene, game.toml names no start",
+        ),
     ];
     for (with, expected) in wrong {
         assert_eq!(says(&mut p, "object.move", with), expected);
