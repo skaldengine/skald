@@ -69,9 +69,23 @@ fn git_and_folder_need_no_version() {
     let game = format!("lanterns = {{ git = '{GIT}', tag = 'v0.4.0' }}\ntools = {{ path = '../tools' }}");
     let c = case(&game, "fog 1.0.0").git("lanterns 0.4.0 fog@1 tools@2").folder("tools 2.1.0");
     let c = c.gets(&format!("fog 1.0.0\nlanterns 0.4.0 git {GIT}\ntools 2.1.0 folder"));
-    assert_eq!(c.lock.get("lanterns").unwrap().commit, Some(commit()));
+    let lanterns = c.lock.get("lanterns").unwrap();
+    assert_eq!((&lanterns.commit, lanterns.tag.as_deref()), (&Some(commit()), Some("v0.4.0")));
     assert_eq!(c.of("lanterns").reason(), "new, game.toml names git https://github.com/mira/lanterns");
     assert_eq!(c.of("tools").reason(), "new, game.toml names its folder, lanterns needs tools 2");
+}
+#[test]
+fn another_tag_for_the_same_commit_changes_only_the_lock() {
+    let mut c = case(&format!("lanterns = {{ git = '{GIT}', tag = 'v0.4.0' }}"), "").git("lanterns 0.4.0");
+    c.lock = c.choose().unwrap().lock;
+    for (at, tag) in [("tag = 'stable'", Some("stable")), ("rev = '4be1c07f'", None)] {
+        c.game = toml::from_str(&format!("lanterns = {{ git = '{GIT}', {at} }}")).unwrap();
+        let choice = c.choose().unwrap();
+        assert_eq!(
+            (choice.lock.get("lanterns").unwrap().tag.as_deref(), choice.of("lanterns").change),
+            (tag, Change::Same)
+        );
+    }
 }
 #[test]
 fn git_and_folder_have_to_be_there() {
