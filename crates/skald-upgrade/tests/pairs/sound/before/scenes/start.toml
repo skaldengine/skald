@@ -1,0 +1,27 @@
+[[entity]]
+name = "stove"
+model = "stove"
+[[entity]]
+name = "clock"
+model = "clock"
+[[entity]]
+name = "tree"
+model = "tree"
+tags = ["tree"]
+[sound]
+space = true
+# It crackles
+[[sound.emitter]]
+sound = "fire"
+on = "stove"
+vol = 0.5
+[[sound.emitter]]
+on = "clock"
+sound = "tick"
+[[sound.emitter]]
+sound = "wind"
+on = "tree"
+[[sound.emitter]]
+name = "brook"
+sound = "water"
+pos = [1, 2, 3]

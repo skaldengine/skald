@@ -1,0 +1,11 @@
+[[place]]
+group = "yard"
+model = "fence"
+rows = "0 0 0"
+
+# The baker
+[[prefab]]
+prefab = "house"
+name = "baker"
+group = "houses/old" # on the hill
+pos = [4, 0, 0]

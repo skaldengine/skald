@@ -1,0 +1,17 @@
+[[object]]
+prefab = "house"
+name = "home"
+set."kitchen/oven".glow = 2 # hot
+set."kitchen/oven".body.mass = 5
+set.crate.body = false
+set.shine.light.power = 9
+set.shine.pos = [0, 4, 0]
+set."lantern/lamp".light.power = 12
+set.door.door.near = 3
+without = ["lantern/hook", "crate"]
+[[object]]
+prefab = "house"
+# set.fence.model = "wall"
+set."kitchen/oven".glow = 1
+set."kitchen/oven".use = { text = "Bake" }
+set.door.tint = [1, 0, 0]

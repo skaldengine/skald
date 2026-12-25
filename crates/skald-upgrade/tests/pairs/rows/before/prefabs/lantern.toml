@@ -1,0 +1,4 @@
+[[entity]]
+name = "lamp"
+group = "top"
+light = { pos = [0, 0, 0] }

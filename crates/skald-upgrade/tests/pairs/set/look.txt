@@ -1,0 +1,1 @@
+scenes/start.toml:14: 'fence' in the prefab 'house' is no object, a copy cannot change it
