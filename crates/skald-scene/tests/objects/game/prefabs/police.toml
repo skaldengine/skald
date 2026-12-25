@@ -1,0 +1,10 @@
+[root]
+prefab = "car"
+driver.speed = 40
+set."lamp_l".light.color = [0.8, 0.9, 1]
+without = ["driver_cam"]
+
+[[object]]
+name = "siren"
+pos = [0, 1.5, 0]
+light = { color = [0, 0.2, 1], power = 30, flicker = 0.5 }

@@ -58,8 +58,10 @@ impl World {
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
+        self.named("tree", Self::settle);
         if self.is_flat() {
             self.named("2D", Self::step_flat);
+            self.named("tree", Self::settle);
             self.named("particles", Self::move_fx);
             return self.named("replay", Self::turn_reel);
         }
@@ -82,6 +84,7 @@ impl World {
         self.named("characters", |w| w.seat_riders(&chars, wind, true));
         self.named("attached", |w| {
             w.follow();
+            w.settle();
             w.hold_up();
         });
         self.named("hits", |w| w.attacks(&chars));
@@ -118,6 +121,7 @@ impl World {
         self.ropes(&chars, wind);
         self.seat_riders(&chars, wind, true);
         self.follow();
+        self.settle();
         self.dt = dt;
         for (i, (pos, rot)) in chars.into_iter().zip(was) {
             let e = &mut self.entities[i];

@@ -47,6 +47,7 @@ mod stand;
 mod steps;
 mod things;
 mod tie;
+mod tree;
 mod view;
 mod wet;
 mod wiper;
@@ -84,6 +85,7 @@ pub use stance::Stance;
 pub use steps::Steps;
 pub use things::{BOAT, CHAR, CLIMB, DRAWN, FLAT, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
+pub use tree::{Link, Tree};
 pub use wreck::{Broken, Lie, Prop, Smash, Verdict, Wreck, Wrecks, judge};
 pub(crate) use wreck::{hurt_of, levels};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
@@ -114,6 +116,7 @@ use std::{
 
 pub struct World {
     pub entities: Things,
+    pub tree: Tree,
     /// Kopien ohne Festkörper aus `[[scatter]]`, auch die der Zonen
     pub fields: Vec<Arc<Field>>,
     pub scene: SceneDesc,
