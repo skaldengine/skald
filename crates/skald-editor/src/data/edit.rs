@@ -31,7 +31,7 @@ pub fn create(cx: &mut Cx, name: &str) {
     }
     let file = format!("{name}.toml");
     if cx.ed.edit(&format!("New file {file}"), |p| p.create(&file)).is_some() {
-        cx.ed.data.files = None;
+        cx.ed.library.again();
         cx.ed.open_data(&file);
     }
 }

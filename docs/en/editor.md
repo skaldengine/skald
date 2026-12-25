@@ -1,6 +1,6 @@
 # Editor
 
-`skald edit` opens an editor around the running game: the picture in full graphics in the middle, the outline of the scene, an inspector, a library with rendered previews, the environment, a console and the history around it.
+`skald edit` opens an editor around the running game: the picture in full graphics in the middle, the outline of the scene, an inspector, the files of the game with rendered previews, the environment, a console and the history around it.
 
 ```sh
 skald edit                          # game and scene of last time
@@ -24,7 +24,7 @@ The editor begins with its start page. Click the picture `start` under *Scenes*.
 
 ### 2. Put something there
 
-Hold the right mouse button over the picture and fly with W A S D to a free place in the meadow. In the panel *Library* at the bottom choose *Models* and drag `menhir0`, a standing stone, into the picture. It stays selected: W shows arrows to move it, E rings to turn it.
+Hold the right mouse button over the picture and fly with W A S D to a free place in the meadow. In the panel *Files* at the bottom choose *Models* and drag `menhir0`, a standing stone, into the picture. It stays selected: W shows arrows to move it, E rings to turn it.
 
 A model is only a picture, figures walk through it. In the panel *Inspector* on the right press the plus at *Collider*: now a box that fits the model stops them.
 
@@ -106,7 +106,7 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | snap to neighbours | Shift+G: while moving along the axes of the world, sides and middles of things nearby attract, flush or side by side. With Alt the copy also joins its original. Ctrl lets go |
 | drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera, the direction of a lamp or a [decal](transparency.md#decal), the points of a road, a river or a [race track](#landscapes-and-tracks). Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
 | slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope. Decals always lie flat on the surface, with Shift they keep their direction. Snapping stays on the surface, on walls too |
-| stick on blood, moss, cracks, signs | drag a material with `decal` from the library onto any surface, or **Create** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |
+| stick on blood, moss, cracks, signs | drag a material with `decal` from *Files* onto any surface, or **Create** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |
 | copy | hold Alt when you grab a handle |
 | set down on the ground | End |
 | hide, lock, group | H, Ctrl+L, Ctrl+G |
@@ -125,13 +125,32 @@ The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, ro
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
-Drag a model, prefab, character, effect or, in a [2D scene](#2d-scenes), a sprite from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
+Drag a model, prefab, character, effect or, in a [2D scene](#2d-scenes), a sprite from the panel *Files* into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
-Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
+Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in *Files*, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
 
-*Create, New model from stock …* makes a barrel, a fence, a hut or a tree without a file from elsewhere: choose the kind, how old it is and how large. The model appears in the library with its prefab. It is the same as [`skald model new`](models.md).
+*Create, New model from stock …* makes a barrel, a fence, a hut or a tree without a file from elsewhere: choose the kind, how old it is and how large. The model appears in *Files* with its prefab. It is the same as [`skald model new`](models.md).
 
-*Show what looks like it* in the menu of a picture, or `like:pine` in the search field, orders the library by appearance: colour, brightness and outline of the pictures. What has no picture yet stands at the end.
+*Show what looks like it* in the menu of a picture, or `like:pine` in the search field, orders them by appearance: colour, brightness and outline of the pictures. What has no picture yet stands at the end.
+
+## Files
+
+The panel *Files* at the bottom holds everything the game is made of. On the left are the kinds of things with their number, searches you kept, and the folders of the game. On the right are the pictures. What another program, an agent or Git changes appears there by itself.
+
+| | |
+|---|---|
+| click, Ctrl + click, Shift + click | choose one, one more, everything between |
+| double click | open the folder, the scene or the file. A thing goes into the picture |
+| drag into the picture or onto a field | place it or use it |
+| drag onto a folder, on the left or in the path above the pictures | move it |
+| drag from the outline onto the folder `prefabs` | make a prefab. A copy of it stands in the scene from then on |
+| `fern` in the search field | names. In a folder only what is below it |
+| `file:rooms/` in the search field | whole paths |
+| the star beside the search field | keep this search |
+
+Moving and renaming changes everything that names the file: scenes, prefabs, scripts, materials and settings, all of it or nothing. If something names it, a window shows every place first, as under [Names](#names). What belongs together goes together: the pictures of a texture, a sprite with its text, a scene with its folder and script. If a script puts a name together, such as `"rock" .. n`, the editor cannot know what it means. The window names that line, and you decide.
+
+The engine finds models, textures and most other things only directly in their folder, `models/rock.skraw` and not `models/old/rock.skraw`. The editor says so while you drag. Prefabs, scripts, sprites, tiles and materials may lie in folders of their own.
 
 ## Several scenes
 
@@ -146,12 +165,15 @@ Scenes, scripts, materials and prefabs are used by their name: a door names the 
 | What | Where |
 |---|---|
 | scene | right click on its tab or in the panel *Project*, or the menu *File*. Its folder `scenes/<name>/` and its script go along |
-| script | right click in the panel *Scripts* |
-| material, prefab | right click in the library, for those of the game |
+| script | right click in the panel *Scripts* or *Files* |
+| material | right click in the panel *Files*, for those of the game |
+| prefab, model, sound, texture and every other file, folders too | right click in the panel *Files*, see [Files](#files) |
 
 A window asks for the new name and lists every place that names the old one, with file and line. Places where the name certainly means this thing are ticked. In a script the same word can mean something else: look at the line beside it, and tick what shall change. A name with a folder moves the file, `ui/hud` makes `scripts/hud.luau` into `scripts/ui/hud.luau`.
 
 *Delete* asks what stands in for the thing where it is named. Without a replacement the places stay as they are, and the console and `skald check` report them.
+
+Deleted files go to `cache/editor/<game>/trash/`, into a folder per deletion with the same paths inside. Nothing empties it, delete it by hand when you need the space.
 
 The files are written at once, so the game on the disk is never half renamed. Ctrl+Z takes all of it back, deleted files too, and writes again.
 
@@ -189,7 +211,7 @@ A right click on the name of a field copies its value or everything set in that 
 
 **Arrange** (menu *Edit → Arrange*) lines several things up, gives them equal gaps, stacks them or turns each of them at random. It works with the real outline of the models, and the thing selected last stays where it is.
 
-**Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from the library, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. With other models the distance follows their width, then it is yours to change. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
+**Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from *Files*, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. With other models the distance follows their width, then it is yours to change. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
 
 **Blocks** (N) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
 
@@ -199,7 +221,7 @@ A right click on the name of a field copies its value or everything set in that 
 
 **Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
 
-To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in the library. The picture stays the whole scene, but the outline shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
+To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in *Files*. The picture stays the whole scene, but the outline shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
 
 ## Finding things in a long scene
 
@@ -266,7 +288,7 @@ In the running game, the node that is speaking and the active step are green, wh
 
 ## Materials
 
-The panel *Material* shows one [material](scene-format.md#materials) on a sphere that turns with the mouse. Choose it above, click one of the materials of the selected things, or right click it in the library and take *Change it*. The game in the picture shows every change at once.
+The panel *Material* shows one [material](scene-format.md#materials) on a sphere that turns with the mouse. Choose it above, click one of the materials of the selected things, or right click it in *Files* and take *Change it*. The game in the picture shows every change at once.
 
 Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
 
@@ -334,7 +356,7 @@ The engine only reads `shaders/<name>.slang` beside it, and only the editor writ
 
 ## Effects
 
-The panel *Effects* shows one [effect](effects.md) while it runs. Choose it above, or right click it in the library or in a field and take *Change it*. Under the preview are pause, start again, slow motion, and a button that sets it off in the scene where the camera looks. What ends on its own starts again after a moment. The mouse turns the picture, the wheel moves closer.
+The panel *Effects* shows one [effect](effects.md) while it runs. Choose it above, or right click it in *Files* or in a field and take *Change it*. Under the preview are pause, start again, slow motion, and a button that sets it off in the scene where the camera looks. What ends on its own starts again after a moment. The mouse turns the picture, the wheel moves closer.
 
 Below are the parts of the effect: sources of particles, smoke computed in advance, shock wave, light, sound. A click shows the fields of a part, the eye leaves only this one in the preview. *Add* begins with smoke, dust, embers, sparks, flames, drops, leaves and more that look right at once. Size and colour over the life are curves and gradients to drag.
 
@@ -342,7 +364,7 @@ An effect of the engine can be looked at, *Change it for this game* writes it to
 
 The library holds everything that `skald effect list` names, such as slashes, hits and spells. Choose one, press *Change it for this game*, and it is a file of your own. In another color or size it comes from [`skald effect new`](effects.md#make-your-own-from-one).
 
-Drag an effect from the library into the picture to place it, with Shift it points away from the surface. Effects run in the picture while you edit. *Moving wind, water and effects* in the menu of the eye stops them. A new file in `volumes/` is read when the game is opened again.
+Drag an effect from the panel *Files* into the picture to place it, with Shift it points away from the surface. Effects run in the picture while you edit. *Moving wind, water and effects* in the menu of the eye stops them. A new file in `volumes/` is read when the game is opened again.
 
 ## Animation
 
@@ -410,7 +432,7 @@ A running game keeps its keys and options until the next start.
 
 ## All other files
 
-The panel *Files* shows every `.toml` file of the game as fields: characters, items, moods, quests, faces, music, `game.toml`, `net.toml`, and files with numbers of your own. On the left are the files, in the middle the tables of the chosen file, on the right the fields of the chosen table. Files that have a panel of their own have a button that opens them there.
+A double click on a `.toml` file in the panel *Files* shows it as fields, in the same place: characters, items, moods, quests, faces, music, `game.toml`, `net.toml`, and files with numbers of your own. In the middle are the tables of the file, on the right the fields of the chosen table. The cross behind the name of the file leads back to the pictures. Things that can stand in the scene, such as characters, have *Show its values* in their menu instead. Files that have a panel of their own have a button that opens them there.
 
 Names, defaults and choices come from the tables in this manual, so point at a field to read what it does. Comments beside or above a key in the file are shown too. A key the manual does not know is a field as well, with a kind that fits its value: numbers of your own need no registration.
 
@@ -671,7 +693,7 @@ The panel *Files* needs no code for a new folder of a game. For good names and d
 
 * `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. Lists, tables in tables, names of other things, points, curves (`Hint::Curve`), gradients (`Hint::Ramp`) and lists of tables such as wheels (`Hint::Tables`) have widgets of their own, nothing is shown as raw text. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints/`; `Hint::Maybe` is for a value that is usually left out, its title in `inspector/names.rs`, its explanation comes from [scene format](scene-format.md). Which keys only some shapes use is in `inspector/fits.rs`: a point light shows no cone unless the file has one or you filter for it.
 * `preview::ui(ui, cx, &asset, rect)` shows a model, material, prefab or character in full graphics, the mouse turns it. It follows unsaved changes.
-* `Asset` is what hangs at the mouse while dragging from the library: `resp.dnd_set_drag_payload(asset)`, `DragAndDrop::payload::<Asset>(ctx)`.
+* `drag::Load` is what hangs at the mouse while dragging, for all panels: `drag::start(ctx, load)`, `drag::held(ctx)`, and `drag::asset(ctx)` for exactly one thing of the library.
 * `theme` has all colours, `theme::icons` all symbols, `theme::widgets` search fields, sections, tool buttons and the look of an empty panel. Panels do not invent colours of their own.
 * `preview::trial(ui, cx, kind, trial, key, rect)` does the same for something that is written nowhere: `Trial` holds the text of a small scene, of its materials and of an effect.
 * `code::Sheet` is the text field for Luau and Slang with line numbers, colours, search and errors at their lines.

@@ -1,12 +1,13 @@
 //! Einstellungen des Werkzeugs, links über dem Bild.
 use super::{blocks, brush, forms, land, tiles};
 use crate::{
-    asset::{Asset, AssetKind},
+    asset::AssetKind,
+    drag,
     editor::Cx,
     theme::{self, icons, widgets},
     viewport::Tool,
 };
-use egui::{DragAndDrop, Frame, Margin, Rect, RichText, ScrollArea, Slider, Stroke, Ui, UiBuilder, vec2};
+use egui::{Frame, Margin, Rect, RichText, ScrollArea, Slider, Stroke, Ui, UiBuilder, vec2};
 use std::collections::BTreeSet;
 
 const WIDTH: f32 = 236.0;
@@ -71,7 +72,7 @@ fn models(ui: &mut Ui, cx: &mut Cx) {
     let area = Frame::new().fill(theme::WELL).corner_radius(6).inner_margin(Margin::same(6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         if all.is_empty() {
-            ui.label(RichText::new("Drag models here from the library").size(12.0).color(theme::FAINT));
+            ui.label(RichText::new("Drag models here from the files").size(12.0).color(theme::FAINT));
         }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
@@ -83,14 +84,14 @@ fn models(ui: &mut Ui, cx: &mut Cx) {
             }
         });
     });
-    if let Some(a) = DragAndDrop::payload::<Asset>(ui.ctx())
+    if let Some(a) = drag::asset(ui.ctx())
         && a.kind == AssetKind::Model
         && ui.rect_contains_pointer(area.response.rect)
     {
         ui.painter().rect_stroke(area.response.rect, 6.0, Stroke::new(1.5, theme::ACCENT), egui::StrokeKind::Inside);
         if ui.input(|i| i.pointer.any_released()) {
             add(&mut cx.ed.look.craft.brush, a.name.clone());
-            DragAndDrop::clear_payload(ui.ctx());
+            drag::done(ui.ctx());
         }
     }
     ui.add_space(2.0);

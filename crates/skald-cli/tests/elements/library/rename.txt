@@ -1,9 +1,9 @@
 window "Names"
   text "Rename the prefab shelf"
-  field "(no name)" = "shelf"
+  field "New name" = "shelf"
   text "Letters, digits, _ and -. With a / it goes into a folder: walls/gate"
   text "Changes with it: 1 place"
-  checkbox "(no name)" on
+  checkbox "scenes/start.toml:37" on
   text "scenes/start.toml:37"
   text "prefab = \"shelf\""
   text "Undo takes it back. The project is saved with it, also what was not saved before"

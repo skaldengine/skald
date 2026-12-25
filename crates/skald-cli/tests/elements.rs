@@ -85,6 +85,10 @@ fn the_library_shows_drags_and_renames() {
     Project::cellar("library").run("library.json", &[]);
 }
 #[test]
+fn a_model_goes_from_the_files_into_the_scene_and_back_as_a_prefab() {
+    Project::cellar("carry").run("carry.json", &[]);
+}
+#[test]
 fn every_panel_shows_what_it_did() {
     Project::new("panels", "story").run("panels.json", &[]);
 }

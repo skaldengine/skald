@@ -97,7 +97,7 @@ impl Panel for Find {
             } else if self.job.is_some() {
                 ("Searching", "")
             } else {
-                ("Nothing found", "Models, pictures and sounds are not searched, the library does that")
+                ("Nothing found", "Models, pictures and sounds are not searched, the window Files does that")
             };
             return widgets::empty(ui, icons::LIST_MAGNIFYING_GLASS, title, more);
         }

@@ -52,7 +52,6 @@ const LISTS: &[&[&PanelInfo]] = &[
     crate::play::PANELS,
     crate::library::PANELS,
     &[&crate::console::PANEL, &crate::find::PANEL, &crate::sequence::PANEL, &crate::story::PANEL],
-    crate::data::PANELS,
     &[
         &crate::code::PANEL,
         &crate::sound::PANEL,
@@ -116,6 +115,6 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), PANELS.len());
-        assert!(["library", "data", "manual"].iter().all(|id| find(id).is_some()));
+        assert!(["library", "scripts", "manual"].iter().all(|id| find(id).is_some()));
     }
 }

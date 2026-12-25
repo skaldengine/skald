@@ -63,7 +63,7 @@ rows = """
 """
 ```
 
-In the editor it is *Create, New model from stock …*. The new model appears in the library, drag it into the picture from there.
+In the editor it is *Create, New model from stock …*. The new model appears in the panel *Files*, drag it into the picture from there.
 
 ## What there is
 

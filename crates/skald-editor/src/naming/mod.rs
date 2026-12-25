@@ -4,13 +4,16 @@
 mod window;
 
 pub use window::{Window, ui};
+pub(crate) use window::{note, place};
 
 use crate::{
     asset::{Asset, AssetKind},
     editor::{Ask, Cx},
+    library::deed,
     theme::icons,
     toast::Tone,
 };
+use anyhow::{Result, anyhow};
 use egui::Ui;
 use skald_edit::Named;
 
@@ -46,6 +49,9 @@ pub fn open(cx: &mut Cx, what: Named, name: &str, way: Way) {
         let t = format!("The {} {name} does not belong to this game, its files are not changed here", what.title());
         return cx.ed.toasts.add(Tone::Bad, t);
     }
+    if let Some(file) = what.file(name).filter(|_| way != Way::Copy) {
+        return if way == Way::Delete { deed::delete_these(cx, vec![file]) } else { deed::rename_this(cx, file) };
+    }
     cx.ed.naming.window = Some(Window::new(cx, what, name, way, all));
 }
 /// Die drei Zeilen eines Kontextmenüs
@@ -73,18 +79,24 @@ pub fn of(a: &Asset) -> Option<Named> {
     }
 }
 /// `n` Schritte zurück oder vor. Was danach anders heißt, bleibt offen. Rückgabe: Name des letzten Schritts
-pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Option<String> {
+pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
     let clean = !cx.ed.docs.p.is_dirty();
-    let (mut last, mut named) = (None, false);
+    let (mut last, mut named, mut trouble) = (None, false, None);
     for _ in 0..n {
         let p = &mut cx.ed.docs.p;
         let was = p.step_id();
         let label = if forward { p.redo() } else { p.undo() };
         if label.is_none() {
+            trouble = p.take_trouble();
             break;
         }
         let nr = if forward { p.step_id() } else { was };
         last = label;
+        if let Some(moves) = deed::moves(cx, nr) {
+            named = true;
+            deed::after(cx, &moves, forward);
+            continue;
+        }
         let Some(d) = cx.ed.naming.done.iter().find(|d| d.step == nr) else { continue };
         named = true;
         let (what, way, mut from, mut to) = (d.what, d.way, d.from.clone(), d.to.clone());
@@ -103,10 +115,10 @@ pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Option<String> {
     if named {
         cx.ed.library.again();
     }
-    last
+    trouble.map_or(Ok(last), |t| Err(anyhow!(t)))
 }
 /// Eben hieß es noch `from`: Was hier offen ist, zeigt es weiter
-fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
+pub(crate) fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
     match what {
         Named::Scene => {
             cx.ed.tabs.renamed(from, to);
@@ -134,7 +146,7 @@ fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
     }
 }
 /// Gibt es die offene Szene nicht mehr, kommt die erste von diesen, die es gibt
-fn stay(cx: &mut Cx, next: &[&str]) {
+pub(crate) fn stay(cx: &mut Cx, next: &[&str]) {
     let all = cx.ed.docs.p.named(Named::Scene);
     let there = |s: &str| all.iter().any(|a| a == s);
     cx.ed.tabs.open.retain(|s| there(s));

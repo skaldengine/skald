@@ -15,34 +15,15 @@ mod world;
 
 use crate::named::Named;
 use crate::{
-    action::Action,
     editor::Cx,
     inspector::{form, schema::Field},
-    panel::{Home, Panel, PanelInfo},
     prompt::Prompt,
     theme::{self, icons, widgets},
 };
 use egui::{Align, Layout, Rect, RichText, ScrollArea, TextEdit, Ui, UiBuilder, vec2};
 use list::Entry;
 use skald_edit::{Info, ThingId};
-use std::{sync::Arc, time::Instant};
-
-pub const PANELS: &[&PanelInfo] = &[&PANEL];
-pub const PANEL: PanelInfo = PanelInfo {
-    id: "data",
-    title: "Files",
-    icon: icons::FILE_TEXT,
-    help: "Every text file of the game as fields: characters, items, moods, settings, and numbers of your own",
-    home: Home::Bottom,
-    actions: ACTIONS,
-    make: || Box::new(Files),
-};
-const ACTIONS: &[Action] = &[Action::new("data.new", "New text file …", "", |cx| {
-    let hint = "Folder and name: characters/wolf, items, numbers/waves. Scripts read it with data(\"numbers/waves\")";
-    cx.ed.prompt = Some(Prompt::new("New text file", hint, "", edit::create));
-})
-.icon(icons::FILE_PLUS)
-.menu("Create")];
+use std::sync::Arc;
 
 /// Felder der gewählten Tabelle, neu nach jeder Änderung
 struct Shown {
@@ -58,10 +39,8 @@ pub struct Data {
     pub file: String,
     /// Gewählte Tabelle der Datei, siehe [`list::Entry`]
     pub pick: Option<(ThingId, String)>,
-    find: String,
     /// Suche in den Tabellen
     seek: String,
-    files: Option<(Instant, Vec<String>)>,
     fields: Option<Arc<Shown>>,
     /// Tabelle, deren Name gerade erfragt wird: `[bus.*]`
     asked: &'static str,
@@ -82,7 +61,7 @@ impl crate::Editor {
             (d.file, d.pick, d.fields) = (file.into(), None, None);
             d.seek.clear();
         }
-        self.show.push("data".into());
+        self.show.push("library".into());
         true
     }
 }
@@ -96,8 +75,9 @@ pub fn manual(p: &skald_edit::Project, i: &Info) -> Vec<Field> {
 pub fn below(p: &skald_edit::Project, i: &Info, at: &str) -> Vec<Field> {
     fields::fields(p, i, at)
 }
-pub use edit::put;
+pub use edit::{create, put};
 pub use figure::begin as new_piece;
+pub(crate) use kinds::title;
 pub use list::quoted;
 pub(crate) use shelf::row;
 pub use tiles::begin as new_tile;
@@ -105,40 +85,20 @@ pub use tiles::begin as new_tile;
 pub use fields::strip;
 pub use tiles::all as tile_sets;
 
-struct Files;
-impl Panel for Files {
-    fn margin(&self) -> i8 {
-        0
-    }
-    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        let all = ui.available_rect_before_wrap();
-        // Schmal: Die Liste der Dateien wird zu einer Auswahl
-        let side = if all.width() > 720.0 { (all.width() * 0.2).clamp(190.0, 280.0) } else { 0.0 };
-        let (left, rest) = all.split_left_right_at_x(all.left() + side);
-        shelf::scan(cx);
-        if side > 0.0 {
-            line(ui, left);
-            part(ui, left, |ui| shelf::files(ui, cx));
-        }
-        ui.scope_builder(UiBuilder::new().max_rect(rest), |ui| {
-            if side == 0.0 {
-                shelf::choose(ui, cx);
-            }
-            open(ui, cx);
-        });
-    }
-}
 fn line(ui: &Ui, r: Rect) {
     ui.painter().vline(r.right(), r.y_range(), egui::Stroke::new(1.0, theme::LINE));
 }
 fn part<T>(ui: &mut Ui, r: Rect, f: impl FnOnce(&mut Ui) -> T) -> T {
     ui.scope_builder(UiBuilder::new().max_rect(r.shrink2(vec2(6.0, 5.0))), f).inner
 }
-fn open(ui: &mut Ui, cx: &mut Cx) {
+pub(crate) fn icon(file: &str) -> &'static str {
+    kinds::of(file).icon
+}
+pub(crate) fn ui(ui: &mut Ui, cx: &mut Cx) {
     let file = cx.ed.data.file.clone();
     if file.is_empty() || cx.ed.docs.p.open(&file).is_err() {
         cx.ed.data.file.clear();
-        return widgets::empty(ui, icons::FILE_TEXT, "No file is open", "Choose one on the left, or make a new one");
+        return widgets::empty(ui, icons::FILE_TEXT, "No file is open", "Choose one, or make a new one");
     }
     let kind = kinds::of(&file);
     let infos = cx.ed.docs.p.list(&file);

@@ -1,6 +1,8 @@
 //! Das Fenster dazu: neuer Name, wo es überall beim Namen genannt wird, und was sich davon mit ändert.
 mod sheet;
 
+pub(crate) use sheet::{note, place};
+
 use super::{Done, Way, follow, show, stay};
 use crate::{asset::AssetKind, editor::Cx, question::shade_at, theme, toast::Tone};
 use anyhow::Result;

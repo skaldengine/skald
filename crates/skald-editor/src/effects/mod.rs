@@ -180,7 +180,7 @@ impl Panel for Sheet {
             return widgets::empty(ui, icons::WARNING, "This file cannot be read", w);
         }
         let Some(text) = source(cx, &name).filter(|_| !name.is_empty()) else {
-            let more = "Choose one above, or right click an effect in the library and take Change it";
+            let more = "Choose one above, or right click an effect in the files and take Change it";
             return widgets::empty(ui, icons::SPARKLE, "No effect is open", more);
         };
         let asset = Asset { kind: AssetKind::Effect, name: name.clone() };

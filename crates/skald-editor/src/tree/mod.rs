@@ -74,7 +74,7 @@ impl Panel for Tree {
         self.model.refresh(cx);
         if self.model.nodes.is_empty() {
             let (t, m) = if self.model.search.is_empty() {
-                ("The scene is empty", "Drag something in from the library, or press Ctrl+P")
+                ("The scene is empty", "Drag something in from the files, or press Ctrl+P")
             } else {
                 ("Nothing found", "Clear the search to see everything")
             };

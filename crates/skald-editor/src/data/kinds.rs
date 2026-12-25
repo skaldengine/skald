@@ -254,7 +254,6 @@ pub fn of(file: &str) -> &'static Kind {
     let fits = |k: &&Kind| if k.at.ends_with('/') { file.starts_with(k.at) } else { file == k.at };
     KINDS.iter().find(fits).unwrap_or(&OTHER)
 }
-/// Überschrift in der Liste der Dateien
 pub fn title(file: &str) -> String {
     let k = of(file);
     match file.split_once('/') {

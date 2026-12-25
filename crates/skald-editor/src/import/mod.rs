@@ -155,7 +155,7 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
 /// Das neue Ding steht gleich in der Bibliothek, bereit zum Hineinziehen
 fn made(cx: &mut Cx, name: &str, good: bool, out: &str) {
     if good {
-        cx.ed.toasts.add(Tone::Good, format!("Made {name}. Drag it from the library into the scene"));
+        cx.ed.toasts.add(Tone::Good, format!("Made {name}. Drag it from the files into the scene"));
         cx.ed.library.again();
         cx.ed.find_in("library", name);
         return;

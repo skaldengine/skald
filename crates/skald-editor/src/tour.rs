@@ -57,7 +57,7 @@ const STEPS: &[Step] = &[
     }),
     step(
         "Put something in",
-        "Drag a picture from the library at the bottom into the scene. It stands on whatever is under the mouse.",
+        "Drag a picture from the files at the bottom into the scene. It stands on whatever is under the mouse.",
         "",
         |cx, b| things(cx) > b.things,
     ),
