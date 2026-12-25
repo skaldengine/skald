@@ -79,7 +79,8 @@ impl Shelf {
         if n.ends_with(".toml") {
             return Ok(self.folder.text(n)?.as_bytes().to_vec());
         }
-        skald_files::read(self.folder.game.join(n)).with_context(|| format!("{n} is missing"))
+        let p = skald_files::within(&self.folder.game, n)?;
+        skald_files::read(p).with_context(|| format!("{n} is missing"))
     }
     pub fn get(&self, name: &str) -> Result<Arc<Drawn>> {
         if let Some(d) = self.all.lock().unwrap().get(name) {

@@ -200,7 +200,8 @@ impl Assets {
             (n, serde_json::to_string(m)?).hash(&mut h);
         }
         for s in &need.sets {
-            super::stamp(&self.cook.set_files(s).0.join(format!("{s}_base.png"))).hash(&mut h);
+            let base = files::place(&self.cook.set_files(s).0, &format!("{s}_base.png"));
+            super::stamp(&base).hash(&mut h);
         }
         Ok(h.finish() as u32)
     }

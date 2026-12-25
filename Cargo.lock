@@ -3675,6 +3675,7 @@ version = "0.2.1"
 dependencies = [
  "anyhow",
  "serde",
+ "serde_json",
  "skald-files",
  "toml",
 ]
@@ -3746,6 +3747,21 @@ dependencies = [
  "skald-render",
  "skald-ui",
  "toml",
+]
+
+[[package]]
+name = "skald-screen"
+version = "0.2.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "mlua",
+ "serde",
+ "serde_json",
+ "skald-core",
+ "skald-edit",
+ "toml",
+ "toml_edit",
 ]
 
 [[package]]

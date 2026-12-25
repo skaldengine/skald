@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "name": "racing",
+      "owner": "skaldengine",
+      "kind": "package",
+      "title": "Racing",
+      "about": "Laps, rivals, best times, pit stops, ghosts",
+      "licence": "Apache-2.0",
+      "authors": [
+        "Skald"
+      ],
+      "tags": [
+        "cars",
+        "laps",
+        "karts"
+      ],
+      "home": "https://github.com/skaldengine/packages",
+      "versions": [
+        {
+          "version": "1.1.0",
+          "sum": "h1:901bfad7df56231b9f3216f5837b8aa5f0e8b4a92d51745c4be8a799d1a003bc",
+          "archive": {
+            "url": "https://github.com/skaldengine/packages/releases/download/racing-1.1.0/racing-1.1.0.zip",
+            "size": 412388,
+            "sha256": "738146b52089fe5ca80f5563f26e371abf3fb3b068c6ccfd219e03a1ccba3c87"
+          },
+          "official": true,
+          "needs": {
+            "skald": "0.3",
+            "cars": "1.2"
+          },
+          "works": [
+            "0.3",
+            "0.4"
+          ],
+          "brings": {
+            "scripts": 15,
+            "shaders": 0,
+            "models": 0
+          },
+          "uses": [
+            "network"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "sum": "h1:350c386f0ed54268dfd1d8ed092c8890ec2830165f6756ea0ea3fe007e0382e6",
+          "archive": {
+            "url": "https://github.com/skaldengine/packages/releases/download/racing-1.0.0/racing-1.0.0.zip",
+            "size": 398112,
+            "sha256": "6c6939ef2e1a57ae8532114b63db9485bcc13721d5bee7a18b46cb88d678c38f"
+          },
+          "official": true,
+          "needs": {
+            "skald": "0.3",
+            "cars": "1.0"
+          },
+          "withdrawn": "Saved games lose the best times. Use 1.0.1 or newer"
+        }
+      ]
+    },
+    {
+      "name": "kart_race",
+      "owner": "skaldengine",
+      "kind": "example",
+      "title": "Kart race",
+      "about": "Eight karts, three tracks",
+      "licence": "Apache-2.0",
+      "authors": [
+        "Skald"
+      ],
+      "picture": "https://skaldengine.github.io/packages/pictures/kart_race.jpg",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "sum": "h1:26cd7a2e32b0f04227bffd241a65f37543b4b1143215f9e1c04b93cf39d0eb9b",
+          "archive": {
+            "url": "https://github.com/skaldengine/packages/releases/download/kart_race-0.1.0/kart_race-0.1.0.zip",
+            "size": 5210044,
+            "sha256": "e06d62ccfa1eab50bfe71ea9e1db6c0fae426db7e1af73a3a258b9b025be99d7"
+          },
+          "official": true,
+          "needs": {
+            "skald": "0.3",
+            "racing": "1.1"
+          }
+        }
+      ]
+    }
+  ]
+}

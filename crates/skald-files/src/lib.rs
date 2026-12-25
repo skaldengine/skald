@@ -3,6 +3,7 @@
 //! Alles ist von beliebig vielen Threads zugleich benutzbar, beim Lesen wartet keiner auf einen anderen.
 mod format;
 mod manifest;
+mod names;
 mod pack;
 mod packs;
 pub mod personal;
@@ -16,6 +17,7 @@ mod tests;
 
 pub use format::{BLOCK, Entry, is_pack};
 pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
+pub use names::{check_name, place, stays, within};
 pub use pack::Pack;
 pub use packs::{File, Packs};
 pub use replace::replace;
