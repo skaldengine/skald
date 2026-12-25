@@ -1,5 +1,5 @@
 use super::{Blend, Kind, PipeDesc, Rays, cold, make::Maker};
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use std::{collections::HashMap, time::Instant};
 
@@ -80,7 +80,14 @@ impl Maker {
             for m in mods {
                 dev.destroy_shader_module(m, None);
             }
-            Ok(Built::Plain(r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0]))
+            let made = r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0];
+            ensure!(
+                made != vk::Pipeline::null(),
+                "{} [{}]: the graphics driver says it is done, but it made nothing. Update the driver of the card.",
+                d.file,
+                d.name
+            );
+            Ok(Built::Plain(made))
         }
     }
 

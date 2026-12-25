@@ -5,6 +5,7 @@ mod cold;
 mod desc;
 mod make;
 mod needs;
+pub(crate) mod order;
 mod own;
 mod rays;
 mod shader;

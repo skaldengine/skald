@@ -310,11 +310,21 @@ When the program dies in a window, or the graphics card stops answering, a folde
 
 | File | |
 |---|---|
-| `crash.txt` | Version, card and driver, the reason, where it happened, the last 200 messages |
+| `crash.txt` | Version, card and driver, the reason, where it happened, the last 200 messages. When the process itself crashed on Windows, the file of the program or driver it was in, with the place in it, and what called it |
 | `last.replay` | Everything that was pressed since the last change of scene, up to a second before the end |
 | `crash.dmp` | Windows only, when the process itself crashed: call stacks for Visual Studio or WinDbg |
 
 `skald replay load cache/crash/<time>/last.replay` plays it again up to that point. The ten newest folders are kept. They may contain paths of this computer, so look into them before you pass them on, or let `--report` include the text without them.
+
+### When Skald ends as soon as it starts
+
+Some drivers do not refuse what they cannot do, they take the whole program with them. Double click `skald-try.exe` beside `skald.exe`, or run:
+
+```sh
+skald doctor --try
+```
+
+It makes the same small pipeline in several ways, then one picture, then every shader of 2D and of the editor. Each step is a program of its own, so one that dies ends only itself. After about a minute everything is in `skald-try.txt`, beside `skald-try.exe` or in the folder you stand in: which steps died, in which file of the driver, and which change helps. No folders and no names are in it, and nothing is sent. Add it to your [report](../../CONTRIBUTING.md).
 
 ### When the card stops answering
 

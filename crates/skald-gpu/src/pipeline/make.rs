@@ -34,7 +34,10 @@ impl Cache {
     }
     pub fn read(gpu: &Arc<Gpu>, paths: &ShaderPaths) -> Result<Self> {
         let blob = if cold::forgets() { vec![] } else { std::fs::read(&paths.driver).unwrap_or_default() };
-        let ci = vk::PipelineCacheCreateInfo::default().initial_data(&blob);
+        let mut ci = vk::PipelineCacheCreateInfo::default();
+        if !blob.is_empty() {
+            ci = ci.initial_data(&blob);
+        }
         let raw = unsafe { gpu.dev.create_pipeline_cache(&ci, None)? };
         Ok(Self { gpu: gpu.clone(), raw, stored: blob.len().into(), busy: RwLock::new(()) })
     }
@@ -43,7 +46,7 @@ impl Cache {
         unsafe { get(self.gpu.dev.handle(), self.raw, &mut n, std::ptr::null_mut()).result_with_success(n) }
     }
     pub fn is_new(&self) -> bool {
-        self.size().is_ok_and(|n| n < 4096)
+        self.busy.try_write().is_some_and(|_alone| self.size().is_ok_and(|n| n < 4096))
     }
     pub fn keep(&self, paths: &ShaderPaths) {
         let Some(_alone) = self.busy.try_write().filter(|_| !cold::measuring()) else { return };
