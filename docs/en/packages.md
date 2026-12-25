@@ -128,6 +128,7 @@ packages/lanterns/
   parts/lantern.luau    parts.lantern = { … } in scenes
   scripts/init.luau     require("@lanterns")
   scripts/night.luau    require("@lanterns/night")
+  scripts/words.luau    words for conditions in texts
   prefabs/post.toml     prefab = "lanterns/post"
   materials.toml        materials
   models/, textures/, sounds/
@@ -201,6 +202,21 @@ The names of files stay inside the game and its packages, see [Names of files](s
 Files and folders whose names begin with a dot are not part of a package. No game loads them.
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
+
+## Words for texts
+
+Conditions in dialogues, quests and other text files know words such as `has("coin")`. A package brings its own with `scripts/words.luau`:
+
+```lua
+return {
+    words = { lit = "@lanterns/night", glow = "@lanterns/night" },
+    soft = { "glow" },
+}
+```
+
+`words` says which script brings the word. It is loaded only when a text of the game uses the word, and adds it with `require("skald/logic").add("lit", f)`. `skald check` knows the words without loading the script. If the game has a [fact](quests.md#facts) called `lit` as well, the word of the package counts. With words listed under `soft` the fact counts.
+
+Two packages with the same word are an error that names both.
 
 ## A package that uses the network
 
@@ -283,6 +299,8 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `'…' cannot be a package. A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that Windows keeps, such as 'con'` | No capital letters and no hyphen, in `package.toml`, `[packages]` and `[needs]`. A name counts exactly like the one of the folder |
 | `game.toml already names '…'. 'skald package update …' takes a newer version` | Another version or place: write it out, `skald package add racing@2` |
 | `there is no package '…' in the list of Skald, did you mean '…'?` | Look at the name, or search for it: `skald package search` |
+| `….luau and ….luau both bring the word '…'. Use only one of these packages` | See [Words for texts](#words-for-texts) |
+| `….luau has to return a table with words = { … }, see packages.md` | See [Words for texts](#words-for-texts) |
 | `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
 | `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
 | `…: the package '…' uses the network without saying so. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
