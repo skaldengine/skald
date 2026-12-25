@@ -15,7 +15,7 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use anyhow::{Context, Result};
-use egui::{Button, DragAndDrop, Key, Popup, RichText, Role, ScrollArea, Ui, vec2};
+use egui::{Button, DragAndDrop, Key, Popup, PopupCloseBehavior, RichText, Role, ScrollArea, Ui, vec2};
 use skald_core::scene::object::{Component, Owner};
 use skald_edit::{Item, Project, Value, json};
 
@@ -72,7 +72,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, draft: &mut Option<Draft>) {
     }
     let mut chosen = None;
     let mut fresh = false;
-    Popup::menu(&button).width(300.0).show(|ui| {
+    let popup = Popup::menu(&button).width(300.0).close_behavior(PopupCloseBehavior::CloseOnClickOutside);
+    popup.show(|ui| {
         let old: Option<String> = ui.data(|d| d.get_temp(id));
         let mut search = old.clone().unwrap_or_default();
         let field = widgets::field(ui, &mut search, "Search the components");

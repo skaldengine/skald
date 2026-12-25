@@ -7,7 +7,11 @@ use crate::{
     theme::{self, ROW, icons},
     tree::Dragged,
 };
-use egui::{Context, DragAndDrop, RichText, ScrollArea, Stroke, StrokeKind, Ui, vec2};
+use egui::{
+    Context, DragAndDrop, PopupCloseBehavior, RichText, ScrollArea, Stroke, StrokeKind, Ui,
+    containers::menu::{MenuButton, MenuConfig},
+    vec2,
+};
 use skald_edit::{Item, Value};
 
 pub fn dragged(ctx: &Context) -> Option<Vec<Item>> {
@@ -39,7 +43,8 @@ fn target(ui: &mut Ui, cx: &Cx, sheet: &Sheet, body: impl FnOnce(&mut Ui)) -> Op
 }
 fn choose(ui: &mut Ui, sheet: &Sheet) -> Option<String> {
     let mut out = None;
-    let menu = ui.menu_button(RichText::new(icons::CROSSHAIR).size(12.5), |ui| {
+    let stay = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
+    let (button, _) = MenuButton::new(RichText::new(icons::CROSSHAIR).size(12.5)).config(stay).ui(ui, |ui| {
         let id = ui.scope_id().with("search");
         let mut search: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
         theme::widgets::search(ui, &mut search, "Search the objects");
@@ -57,8 +62,8 @@ fn choose(ui: &mut Ui, sheet: &Sheet) -> Option<String> {
             }
         });
     });
-    menu.response.named(egui::Role::Button, "Take an object of the scene");
-    menu.response.on_hover_text("Take an object of the scene, or drag one here from the tree");
+    button.named(egui::Role::Button, "Take an object of the scene");
+    button.on_hover_text("Take an object of the scene, or drag one here from the tree");
     out
 }
 pub fn one(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, now: &str, same: bool) -> Option<String> {
