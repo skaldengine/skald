@@ -301,6 +301,20 @@ The scripts of the game are not limited, also not one that replaces a script of 
 
 This is there so that nobody forgets the line. It is no wall against a package that wants to hide something: all scripts share one memory. What the game hands over, for example the table `net` in a global or as an argument, the package can use. The same goes for the values under `e.net`, and for text that a script compiles under the name of another file. Only install packages from people you trust.
 
+## The same packages on all sides
+
+Who plays together needs the same packages, wherever they lie: beside the game or in the `packages/` of the workspace. Skald compares their versions and every file that changes the game: scripts, components, rules for the network, scenes and all other TOML. Pictures, sounds, models, `texts/`, `docs/`, `settings.toml`, `check.luau` and `folders.toml` may differ, and so may packages that the game does not use.
+
+Whoever has something else cannot come in and reads which package it is:
+
+```text
+the package 'lanterns' is 1.0.0 here and 1.1.0 on the server: copy the game with its packages from one side to the other
+```
+
+*Here* is the side that wants to join. If a package was changed without a new version, the message says that the version is the same and the files are not. So raise `version` whenever you give a package away.
+
+A finished game does not contain the example scenes of its packages. If a package has some, a game from `skald build` and one that runs from its folder therefore count as different.
+
 ## Commands
 
 | | |
@@ -352,6 +366,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
 | `the packages '…' and '…' both bring the text '…' in texts/en.toml. …` | The same for a text, an action, an option or a folder. Write the one that counts into the file of the game |
 | `with: the packages '…' and '…' both bring net/….toml. …` | Copy the one that counts into `net/` of the game |
+| `the package '…' is … here and … on the server: …`, `… is missing here and … on the server: …` | See [The same packages on all sides](#the-same-packages-on-all-sides) |
 | `with: '…' and '…' both bring [thing.…]. …` | Write the entry into `net.toml` yourself, or leave out one of the two parts |
 | `with: the package '…' brings net/….toml without saying that it uses the network. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
 | `packages/…/check.luau has to return a table …` | `return` is missing at its end, or one of the lists has another form, see [A check of its own](#a-check-of-its-own) |

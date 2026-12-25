@@ -4,7 +4,7 @@ use super::{
     super::{
         Pass, Who,
         greet::{ACCEPT, COOKIE, Knock, No, REFUSE, VERSION, head, read_knock},
-        house, tidy,
+        house, packs, tidy,
     },
     Host, News, PENDING, Pending,
     seats::seat,
@@ -107,8 +107,10 @@ impl Host {
             let back: Vec<u8> = r.blob(16).map_err(odd)?;
             let watch = r.bit().map_err(odd)?;
             let own: Vec<u8> = r.blob(32).map_err(odd)?;
+            let brought = packs::read(&mut r).map_err(odd)?;
             if version != self.rules.version && self.rules.version != 0 {
-                return Err("the files of the game differ: both sides need the same version".into());
+                let own = || "the files of the game differ: both sides need the same version".into();
+                return Err(packs::differ(&brought, &self.rules.packs).unwrap_or_else(own));
             }
             let ip = home(p.from.ip());
             let public = &self.rules.pair.public;

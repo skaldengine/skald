@@ -1,4 +1,5 @@
 //! Was ein Gast will: wohin, als wer, und was er dafür vorzeigt.
+use super::Pack;
 use crate::{line::Time, secret::Key};
 use std::net::SocketAddr;
 
@@ -11,6 +12,7 @@ pub struct Wish {
     pub password: Key,
     pub game: u64,
     pub version: u64,
+    pub packs: Vec<Pack>,
     pub name: String,
     pub token: String,
     /// Bytes je Sekunde zum Server

@@ -31,7 +31,7 @@ pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lastin
         }
         None => match Rules::load(a)? {
             Some(r) => {
-                let mut n = Net::new(Arc::new(r), &a.game, &mut w);
+                let mut n = Net::new(Arc::new(r), &a.game, &a.packs, &mut w);
                 l.map_or(Ok(()), |l| n.adopt_world(l))?;
                 Some(Rc::new(RefCell::new(n)))
             }

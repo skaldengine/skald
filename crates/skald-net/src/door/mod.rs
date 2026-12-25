@@ -6,6 +6,7 @@ mod folk;
 pub(crate) mod greet;
 mod guest;
 mod host;
+mod packs;
 mod pass;
 mod seat;
 #[cfg(test)]
@@ -16,6 +17,7 @@ pub use folk::{Bar, Folk, Who, house, own_of, person, today};
 pub use greet::{Info, TAGS, ask, is_wave, read_ask, read_tell, tell, wave};
 pub use guest::{Guest, Phase};
 pub use host::{Host, News, Rules};
+pub use packs::Pack;
 pub use pass::{Pass, stamp};
 pub(crate) use seat::Gate;
 pub use seat::home;

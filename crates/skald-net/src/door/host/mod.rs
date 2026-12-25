@@ -3,6 +3,7 @@ mod knock;
 mod seats;
 
 use super::{
+    Pack,
     folk::Folk,
     greet::{ASK, Info, KNOCK, read_ask, tell},
     seat::{Bans, Gate, Seat},
@@ -21,6 +22,7 @@ pub struct Rules {
     pub game: u64,
     /// Fassung seiner Dateien, 0 = egal
     pub version: u64,
+    pub packs: Vec<Pack>,
     pub players: usize,
     /// Plätze zum Zusehen, hinter denen der Mitspieler
     pub watchers: Range<usize>,
@@ -98,6 +100,7 @@ pub struct Host {
 /// Nachrichten eines Mitspielers sind kurz
 const LETTER: usize = 16 << 10;
 const PENDING: usize = 48;
+const GREETING: usize = 4 << 10;
 /// So viele Pakete darf jemand schicken, ehe er sagt, wer er ist. Sein Gruß passt in das erste
 const SHY: u64 = 128;
 
@@ -167,7 +170,7 @@ impl Host {
         // Jemand, der sich gerade anmeldet
         if let Some(k) = self.pending.iter_mut().position(|p| p.from == from && p.conn.receive(data, now)) {
             let c = &mut self.pending[k].conn;
-            let fine = c.read(1024) && c.tally.got <= SHY;
+            let fine = c.read(GREETING) && c.tally.got <= SHY;
             if let Some((_, m)) = c.letters.iter().find(|l| l.0 == CONTROL).cloned() {
                 let mut p = self.pending.swap_remove(k);
                 p.conn.letters.clear();

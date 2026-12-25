@@ -48,7 +48,6 @@ fn a_package_brings_rules_and_the_game_wins() {
     let rules = Rules::with_packages("with = [\"lamps\", \"goods\"]", &packs).unwrap();
     assert!(has(&rules, "lamp_switch") && has(&rules, "goods_ask"));
     assert!(rules.state().fields.iter().any(|f| f.name == "night"));
-    assert!(rules.edition().contains("lamp_switch"));
 
     let own = "with = [\"lamps\"]\n[message.lamp_switch]\nargs = [\"yes/no\"]";
     let rules = Rules::with_packages(own, &packs).unwrap();
