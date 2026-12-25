@@ -13,6 +13,7 @@ use skald_asset::{
     outlook::{Fine, OUTLOOK_VERSION, outlook},
 };
 use skald_render::{LayerDesc, MaterialDesc};
+use skald_work::Instant;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     hash::{DefaultHasher, Hash, Hasher},
@@ -20,7 +21,6 @@ use std::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering::Relaxed},
     },
-    time::Instant,
 };
 
 /// An so vielen Stellen je Kante wird der Boden unter zwei Zonen aus derselben Datei verglichen
@@ -129,10 +129,7 @@ impl Assets {
             }
             a.outlook.busy.store(false, Relaxed);
         };
-        let begun = std::thread::Builder::new().name("far view".into()).stack_size(8 << 20).spawn(work);
-        if begun.is_err() {
-            self.outlook.busy.store(false, Relaxed);
-        }
+        skald_work::aside("far view", work);
     }
     fn mats_by_name(&self) -> Mats {
         // Ein Fehler darin hält das Spiel ohnehin auf und wird dort gemeldet

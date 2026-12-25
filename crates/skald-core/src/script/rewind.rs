@@ -3,7 +3,8 @@ use super::Game;
 use crate::{assets::Assets, input::Replay, net::Trial, world::Goto};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value};
-use std::time::{Duration, Instant};
+use skald_work::Instant;
+use std::time::Duration;
 
 impl Game {
     /// Aufzeichnung abspielen: liefert ein Spiel im Zustand nach `frames` Bildern.

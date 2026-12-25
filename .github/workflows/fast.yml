@@ -63,5 +63,12 @@ jobs:
             cargo test --locked --profile fast --no-fail-fast $PACKAGES
         env:
           PACKAGES: ${{ steps.affected.outputs.packages }}
+      - name: Tests with a single thread
+        if: steps.affected.outputs.crates != ''
+        run: |
+          python3 scripts/ci/step.py Alone --after Compile -- \
+            bash scripts/ci/alone.sh cargo test --locked --profile fast $PACKAGES
+        env:
+          PACKAGES: ${{ steps.affected.outputs.packages }}
       - name: Result
         run: python3 scripts/ci/summary.py

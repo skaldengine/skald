@@ -2,7 +2,7 @@
 use super::{Moved, Phys, Tag, g, layer::FIRM, v};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
-use std::time::Instant;
+use skald_work::Instant;
 
 impl Phys {
     /// Lose Teile bewegen. Meldet die Lagen aller, die wach sind oder gerade einschliefen.

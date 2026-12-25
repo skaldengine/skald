@@ -5,16 +5,16 @@
 use super::{Door, Nav, air, cover::Covers, tend::Job};
 use crate::{assets::Height, world::Grove};
 use skald_nav::Stock;
+use skald_work::{Aside, aside};
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex, OnceLock, PoisonError},
-    thread::JoinHandle,
 };
 
 /// Arbeit auf einem anderen Thread. Wer sich eine Kopie davon behält, bekommt dasselbe Ergebnis, auch später noch einmal
 pub(super) struct Work<T>(Arc<Oven<T>>);
 struct Oven<T> {
-    run: Mutex<Option<JoinHandle<T>>>,
+    run: Mutex<Option<Aside<T>>>,
     out: OnceLock<T>,
 }
 impl<T> Clone for Work<T> {
@@ -23,9 +23,8 @@ impl<T> Clone for Work<T> {
     }
 }
 impl<T: Default + Send + 'static> Work<T> {
-    pub fn start(name: &str, work: impl FnOnce() -> T + Send + 'static) -> std::io::Result<Self> {
-        let run = std::thread::Builder::new().name(name.into()).spawn(work)?;
-        Ok(Self(Arc::new(Oven { run: Mutex::new(Some(run)), out: OnceLock::new() })))
+    pub fn start(name: &str, work: impl FnOnce() -> T + Send + 'static) -> Self {
+        Self(Arc::new(Oven { run: Mutex::new(Some(aside(name, work))), out: OnceLock::new() }))
     }
     /// Wartet, wenn sie noch nicht fertig ist
     pub fn get(&self) -> &T {
@@ -96,11 +95,10 @@ mod tests {
             *c.lock().unwrap() += 1;
             vec![7]
         });
-        let work = work.unwrap();
         let again = work.clone();
         assert_eq!((work.get(), again.get(), work.get()), (&vec![7], &vec![7], &vec![7]));
         assert_eq!(*count.lock().unwrap(), 1);
-        let lost = Work::start("test", || -> Vec<u8> { panic!("on purpose") }).unwrap();
+        let lost = Work::start("test", || -> Vec<u8> { panic!("on purpose") });
         assert!(lost.get().is_empty());
     }
 }

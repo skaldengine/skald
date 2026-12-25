@@ -10,10 +10,11 @@ use crate::{
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
 use skald_work::part;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
 /// Zufall eines neuen Spiels
 pub(super) const SEED: u64 = 7;
+const SPARE: Duration = Duration::from_millis(4);
 
 /// Letzter Szenenwechsel. Von dort beginnt ein Neuaufbau.
 pub(super) struct Mark {
@@ -117,6 +118,10 @@ impl Game {
     }
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
+        if skald_work::alone() {
+            part!("beside");
+            skald_work::spare(SPARE);
+        }
         let cells = input.cells.clone();
         let mut input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
         // Was die Karte geantwortet hat, erfährt das Spiel auch, wenn ein Bot spielt
@@ -253,7 +258,9 @@ impl Game {
 /// Eine große Welt abzuräumen dauert länger als ein Bild, das macht ein anderer Thread
 fn discard(w: Shared) {
     if let Ok(w) = Rc::try_unwrap(w).map(RefCell::into_inner) {
-        let _ = std::thread::Builder::new().name("old scene".into()).spawn(move || drop(w));
+        if !skald_work::alone() {
+            skald_work::aside("old scene", move || drop(w));
+        }
     }
 }
 /// Aufzeichnung eines Spiels, das jetzt beginnt
