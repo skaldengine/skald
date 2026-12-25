@@ -48,7 +48,7 @@ impl Pane {
         self.t.take().into_iter().for_each(|t| t.free(gpu));
         // Bis sie wieder gebraucht wird, brennen andere Feuer
         if self.passes.is_there() {
-            self.passes.indirect.rest(gpu);
+            self.passes.rays.iter_mut().for_each(|r| r.indirect.rest(gpu));
         }
         (self.reset_next, self.trail_fresh) = (1, true);
     }

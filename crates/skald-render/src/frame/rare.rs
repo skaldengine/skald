@@ -38,7 +38,7 @@ impl Passes {
         let marked = r.decals || r.contact;
         let mut all = vec![];
         all.extend(self.geometry.rare(marked, r.rich));
-        all.extend(self.lighting.rare().filter(|_| r.decals || r.clear));
+        all.extend(self.rays.iter().flat_map(|p| p.lighting.rare()).filter(|_| r.decals || r.clear));
         all.extend(self.glass.rare().into_iter().filter(|_| r.clear));
         all.extend(self.water.rare().filter(|_| r.water));
         all.into_iter()
@@ -64,14 +64,14 @@ impl Renderer {
         };
         let (p, pl) = (&*self.passes, &mut self.pipelines);
         pl.wake(p.rare(need))?;
-        let light = p.lighting.wanted(&self.quality, need.decals || need.clear);
+        let light = p.light(&self.quality, need.decals || need.clear);
         if !self.live {
             return pl.wake(light);
         }
         // Im laufenden Spiel leuchtet so lange die große Fassung. Eine für schwächere Karten soll bereitliegen, bevor
         // jemand sie einstellt
         let low = Quality { shadows: crate::Rays::Half, ..Quality::default() };
-        pl.beside(light.chain(p.lighting.wanted(&low, need.decals || need.clear)));
+        pl.beside(light.chain(p.light(&low, need.decals || need.clear)));
         pl.tend();
         Ok(())
     }

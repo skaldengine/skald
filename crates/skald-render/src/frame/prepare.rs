@@ -1,0 +1,148 @@
+use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, rays, things};
+use crate::{Renderer, View};
+use anyhow::{Context, Result};
+use skald_gpu::Cmd;
+use skald_work::part;
+
+pub(super) struct Ready {
+    pub now: u64,
+    pub eye: Eye,
+    pub cur: usize,
+    pub reset: u32,
+    pub skins: figures::Skins,
+    pub lists: Lists,
+    pub task: Task,
+    pub f: u64,
+    pub skin: u32,
+    pub tests: u64,
+    pub looks: [u32; 6],
+}
+
+impl Renderer {
+    pub(super) fn prepare(&mut self, cmd: &mut Cmd, v: &View) -> Result<Ready> {
+        // Was kommt und geht, zählt nach dieser Uhr: `n` darf zurückspringen, siehe `steady`
+        let now = self.clock;
+        if self.live {
+            self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
+        }
+        let t = self.t.as_ref().context("there are no render targets")?;
+        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
+        let reset = if v.cut { 1 } else { self.reset_next };
+        self.reset_next = 0;
+        let lod = self.quality.lod * self.res.stream.rough();
+        let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
+        // Mehrere Kameras teilen sich die Seiten: Dort wechseln Stufen auf einmal
+        let fade = if self.is_shared() { 0.0 } else { self.quality.fade };
+        self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
+        self.res.stream(cmd, now, self.levels.turn)?;
+        self.fields.prepare(&mut self.res, v, now, !self.live)?;
+        self.res.sync(cmd);
+        self.want(v)?;
+        self.start_afresh();
+        self.far_trees(v, &eye, now)?;
+        let t = self.t.as_ref().context("there are no render targets")?;
+        let cur = (self.n & 1) as usize;
+        self.stats = self.passes.geometry.sieve.counts(now);
+        self.contrast = self.passes.post.develop.contrast(self.n);
+        let cells = self.passes.compute.answers(now);
+        if !cells.is_empty() {
+            *self.cells.lock().unwrap_or_else(|e| e.into_inner()) = cells;
+        }
+        if self.n == 0 || reset == 1 {
+            (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
+        }
+        let timing = skald_work::enter("table");
+        let things = things(v);
+        let hairy = match &mut self.passes.rays {
+            Some(r) => r.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?,
+            None => Default::default(),
+        };
+        let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
+        let rich = self.res.is_rich(things, v);
+        let mut grids = self.passes.compute.plan(&self.gpu, v)?;
+        // Auch ohne Schritt: Eigene Bilder, die niemand mehr schreibt, werden dabei frei
+        let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
+        self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
+        let own = self.own.build(&self.res, v, things, &grids, self.n);
+        let mut lists = std::mem::take(&mut self.lists);
+        let has = {
+            part!("rows");
+            instances::table(&mut lists, cmd, &self.res, v, things, &skins, &own)?
+        };
+        {
+            part!("rays");
+            rays::things(&mut self.res, &eye, things, &skins, &mut lists, now);
+        }
+        let (inst, rays) = (&lists.table, &mut lists.rays);
+        if let Some(r) = &mut self.passes.rays {
+            r.bend.choose(&self.gpu, &self.res, &eye, rays, now)?;
+        }
+        {
+            part!("copies");
+            self.fields.near.refresh(&mut self.res, v, now, !self.live);
+        }
+        self.passes.decals.record(cmd, &self.res, &v.decals)?;
+        let (fields, table, rows) = {
+            part!("fields");
+            let sheet = |mesh| self.portraits.index(&self.res, mesh);
+            let fields = self.fields.list(cmd, &self.res, v, &sheet)?;
+            let copies = (fields.at != 0).then_some(self.stats.copies);
+            copies.map(|_| self.passes.geometry.sieve.allow_fields(&self.gpu)).transpose()?;
+            let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
+            (fields, table, rows)
+        };
+        if let Some(r) = &mut self.passes.rays {
+            r.world.make_room(&self.gpu, &self.res, &skins, rays)?;
+        }
+        drop(timing);
+        let (off, cached) = (self.off(), self.quality.gi && self.quality.cache);
+        self.passes.tracks.map.follow(v, eye.pos, (self.trail_fresh, self.last.passed(v)), off);
+        if let Some(r) = &mut self.passes.rays {
+            r.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
+        }
+        self.passes.water.follow(cmd, v, cur)?;
+        self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
+        let still = reset == 0 && eye.vp_clean == self.last.vp;
+        if let Some(r) = &mut self.passes.rays {
+            r.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
+        }
+        if own.shown() || fields.own {
+            self.passes.geometry.sieve.allow_own(&self.gpu, t.res)?;
+        }
+        self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
+        self.passes.rubber.tend(&self.gpu, cmd, v)?;
+        let mut data = self.data(cmd, v, &eye, table, reset);
+        let seen = match rays.clear.is_empty() {
+            true => Default::default(),
+            false => glass::scan(&self.res, things, inst, &skins, &eye, &self.fields.near.balls),
+        };
+        let stuck = !v.decals.is_empty() || has.stuck;
+        let sticky = stuck && self.res.own.stickers() && self.res.sticky(v, things);
+        data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
+        data.grids = self.passes.compute.addr();
+        data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
+        data.thin = has.thin as u32;
+        if let Some(r) = &mut self.passes.rays {
+            data.clear_world = r.world.clear();
+            data.hair = r.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
+        }
+        self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
+
+        let far = self.portraits.far(cmd, self.fields.near.sight());
+        self.portraits.record(cmd, &self.pipelines, &self.passes.geometry.far, &self.res, &data)?;
+        let t = self.t.as_ref().context("there are no render targets")?;
+        let skin = self.passes.rays.as_ref().map_or(u32::MAX, |r| r.skin.tex(t, has.flesh));
+        let (tests, f) = (data.off(), cmd.data(&[data]));
+        let p = &mut *self.passes;
+        p.weather.fine = self.quality.weather;
+        p.geometry.rich = rich;
+        p.geometry.marked = stuck || v.env.contact.is_some();
+        p.geometry.mine = own.shown() || fields.own;
+        p.geometry.own_large = self.res.own_rich || p.geometry.marked;
+        p.geometry.sticky = sticky;
+        p.geometry.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
+        let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
+        let task = Task { things: things.len() as u32, rows, depth, fields, far };
+        Ok(Ready { now, eye, cur, reset, skins, lists, task, f, skin, tests, looks: own.looks })
+    }
+}
