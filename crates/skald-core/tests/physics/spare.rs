@@ -16,7 +16,7 @@ fn a_blast_asks_only_what_stands_near() {
     assert_eq!(y.eval("return world:find('wall').broken"), "true");
 }
 
-const CROWD: &str = "crowd = require('skald/crowd') crowd.linse = 0
+const CROWD: &str = "crowd = require('skald/crowd') crowd.lens = 0
 function walker(k)
     local s = { pos = v3(k % 20 * 1.1, 0, k // 20 * 1.1), yaw = k * 37 % 360, vel = v3(), alive = true }
     local get = function(_, name) if name == 'pos' then asked += 1 end return s[name] end
@@ -27,7 +27,7 @@ function march(cell)
     for k = 0, 199 do
         local e = walker(k)
         local way = v3(k % 2 * 40 - 20, 0, k % 3 * 20 - 20)
-        crowd.walk(e, { punkte = { e.pos, e.pos + way }, side = 0, speed = 1 + k % 5 * 0.2 })
+        crowd.walk(e, { points = { e.pos, e.pos + way }, side = 0, speed = 1 + k % 5 * 0.2 })
     end
     asked = 0
     for _ = 1, 60 do
