@@ -23,6 +23,18 @@ pub struct Accel {
     pub(crate) bin: Bin,
 }
 impl Accel {
+    fn none(bin: &Bin) -> Self {
+        let raw = vk::Buffer::null();
+        Self {
+            raw: vk::AccelerationStructureKHR::null(),
+            addr: 0,
+            buf: Buffer { raw, addr: 0, size: 0, alloc: None, bin: bin.clone() },
+            scratch: 0,
+            flags: vk::BuildAccelerationStructureFlagsKHR::empty(),
+            turns: AtomicU64::new(0),
+            bin: bin.clone(),
+        }
+    }
     pub fn turns(&self) -> u64 {
         self.turns.load(Relaxed)
     }
@@ -77,7 +89,7 @@ impl Gpu {
         count: u32,
         flags: vk::BuildAccelerationStructureFlagsKHR,
     ) -> Result<Accel> {
-        let rt = self.rt()?;
+        let Some(rt) = &self.accel else { return Ok(Accel::none(&self.garbage)) };
         if ty == vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL {
             self.new_mesh();
         }
