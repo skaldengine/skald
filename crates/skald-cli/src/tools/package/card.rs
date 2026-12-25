@@ -58,9 +58,9 @@ impl Card {
             by: info.authors.join(", "),
             official: false,
             from: l.tag.iter().fold(l.from.to_string(), |from, tag| format!("{from} {tag}")),
+            uses: contents.all_uses(&info),
             brings: contents.brings,
             bytes: contents.bytes,
-            uses: contents.all_uses(&info),
             native: info.native,
             licence: info.licence,
         }))
