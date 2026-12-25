@@ -218,7 +218,7 @@ impl Extras {
 }
 /// Was die beste Karte hier kann, ohne sie einzurichten
 pub fn survey_extras() -> anyhow::Result<Extras> {
-    let (_entry, instance, _) = super::instance::open(None, false, &[])?;
+    let (_entry, instance, _) = super::instance::open(super::instance::load()?, None, false, &[])?;
     let e = Card::best(&instance).map(|c| Extras::find(&instance, &c));
     unsafe { instance.destroy_instance(None) };
     e

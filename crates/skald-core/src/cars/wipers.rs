@@ -46,6 +46,9 @@ impl Wipers {
         let k = 0.5 - 0.5 * (self.phase * TAU).cos();
         self.put(w, all, at, |d| d.swing[0] + (d.swing[1] - d.swing[0]) * k);
         for b in &self.blades {
+            if !jumped && w.get(*b).is_none_or(|e| e.visible == seen) {
+                continue;
+            }
             let Some(e) = w.get_mut(*b) else { continue };
             e.visible = seen;
             if jumped {
@@ -55,9 +58,13 @@ impl Wipers {
     }
     fn put(&self, w: &mut World, all: &[WiperDesc], (pos, rot): (Vec3, Quat), angle: impl Fn(&WiperDesc) -> f32) {
         for (b, d) in self.blades.iter().zip(all) {
+            let turn = Quat::from_rotation_z(angle(d).to_radians());
+            let to = (pos + rot * d.at, rot * quat_deg(d.rot) * turn);
+            if w.get(*b).is_none_or(|e| (e.pos, e.rot) == to) {
+                continue;
+            }
             if let Some(e) = w.get_mut(*b) {
-                let turn = Quat::from_rotation_z(angle(d).to_radians());
-                (e.pos, e.rot) = (pos + rot * d.at, rot * quat_deg(d.rot) * turn);
+                (e.pos, e.rot) = to;
             }
         }
     }

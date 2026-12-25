@@ -67,7 +67,8 @@ impl Cooker {
         let cooked = root.join("cache/cooked");
         // Auch ein Spiel neben `games/` bekommt seinen Platz darin
         let own = cooked.join(game.trim_start_matches("../"));
-        let user = || files::personal::user_dir(game).unwrap_or_else(|| std::env::temp_dir().join(game));
+        let id = folder.info.clone().own(game);
+        let user = || files::personal::user_dir(&id).unwrap_or_else(|| std::env::temp_dir().join(&id));
         Self {
             game: folder.game.clone(),
             art: root.join("cache/art"),

@@ -156,8 +156,8 @@ mod tests {
     #[test]
     fn every_page_can_be_read() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/en");
-        for f in std::fs::read_dir(dir).unwrap() {
-            let t = std::fs::read_to_string(f.unwrap().path()).unwrap();
+        for f in std::fs::read_dir(dir).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {
+            let t = std::fs::read_to_string(f).unwrap();
             let p = parse(&t);
             assert!(matches!(p[0], Part::Head(1, _)), "{:?}", p[0]);
         }
