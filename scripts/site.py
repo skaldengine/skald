@@ -34,7 +34,7 @@ NAV = [
     ("Play together", ["networking", "worlds", "your-own-server"]),
     ("Understand", [
         "troubleshooting", "architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations",
-        "glossary", "changed-names",
+        "glossary",
     ]),
     ("Examples", ["demos"]),
 ]
