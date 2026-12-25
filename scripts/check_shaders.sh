@@ -28,7 +28,6 @@ lacks='
     %why = (
       55 => "it reads a storage image without stating its format (StorageImageReadWithoutFormat), which older "
         . "graphics cards cannot do. Declare the image as WTexture2D and read it with rw_load().",
-      9 => "it computes with 16 bit floats (Float16), which a GTX 1060 cannot do. Use float.",
     );
   }
   open(my $file, "<:raw", $_) or die "$_ cannot be read: $!\n";

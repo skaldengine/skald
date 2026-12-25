@@ -70,7 +70,7 @@ The price: a small function is not inlined into another module on its own. Write
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. A card without mesh shaders or rays gets a set no larger than its `maxPerSetDescriptors`: 5,118 sampled images and 511 storage images on an HD 620, which allows 6,160 in all. A scene that needs more ends with a sentence that says so (`crates/skald-gpu/src/device/bindless.rs`). Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
 
-Shaders only write to storage images: `RW[image][point] = value`. Older cards, among them Intel's HD 620, cannot read a storage image whose format the shader does not state, and here one array holds images of all formats. To read an image that is in the state `Use::Storage`, call `rw_load(image, point)` from `shaders/image_access.slang` with the same number. Under a binding of its own the descriptor set has a second place for every storage image, through which the shader samples it without a change of layout. Within one dispatch, read only points that no other invocation writes. A shader that reads the other way does not compile, and `scripts/check_shaders.sh` names every compiled shader that needs the feature `StorageImageReadWithoutFormat`. Both refuse 16 bit floats in the same way, the feature `Float16`, because a GTX 1060 lacks them.
+Shaders only write to storage images: `RW[image][point] = value`. Older cards, among them Intel's HD 620, cannot read a storage image whose format the shader does not state, and here one array holds images of all formats. To read an image that is in the state `Use::Storage`, call `rw_load(image, point)` from `shaders/image_access.slang` with the same number. Under a binding of its own the descriptor set has a second place for every storage image, through which the shader samples it without a change of layout. Within one dispatch, read only points that no other invocation writes. A shader that reads the other way does not compile, and `scripts/check_shaders.sh` names every compiled shader that needs the feature `StorageImageReadWithoutFormat`.
 
 Some rules exist because drivers misread correct shaders. All of them were found on Intel Arc, driver 101.9150, and cost nothing on other cards:
 
@@ -159,7 +159,7 @@ Rules for a shader both ways use:
 
 A structure needs the same places in both. A browser reads a reference as two 32 bit numbers, so everything in front of it must fill up 8 bytes. A test in `skald-render/src/gpu_layout` checks that.
 
-`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
+`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. A second test compiles the `raster_*.slang`, the 2D shaders and the others such a card uses to SPIR-V and refuses what a GTX 1060 or an HD 620 may lack: 16 bit floats, also hidden in `f16tof32` and `f32tof16`, waves, mesh shaders and rays. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
 
 `python scripts/compare_shaders.py [COMMIT]` tells whether every shader still compiles to the same SPIR-V, also with a shader of a game built in. Use it after a change that only moves things. A branch named `ci-…-shaders` runs it on GitHub. `slangc` gives the same result for the same shaders every time, so each difference comes from a change. A function with a pointer as argument already changes the order of instructions: `view(f->instances, c.x)` keeps the order of `f->instances + c.x`, `instance(f, c.x)` does not.
 
@@ -319,6 +319,30 @@ Transparent things never enter the visibility buffer. They are in a ray tracing 
 Geometry writes no colours, only which triangle covers which pixel. The `materials` pass then computes every material once per visible pixel, no matter how many surfaces lie behind each other, and it does not pay for the partly covered pixel groups at the edges of tiny triangles. It fetches the three vertices, derives position, texture coordinates and their exact change from pixel to pixel, and evaluates the layers of the material. The pass exists in four versions, because code costs time even where it does not run: with and without what only some materials have (paint, `fabric`, stacked layers), and with and without decals and contact with the ground. Every frame takes the smallest that fits. If some materials in it need the large version, both run, and each leaves out the pixels of the other.
 
 Solid clusters need no fragment work at all. Only clusters with holes, such as leaves cut out by a texture or a wall that fades in front of the camera, are drawn by a second pipeline that can discard pixels.
+
+### Drawing without mesh shaders
+
+A card without mesh shaders or without rays draws the same clusters another way, `frame/raster/` and `shaders/raster_*.slang`. `Passes` then holds `raster` instead of `rays`, and what only the full way needs is known but never compiled. The rules of [Shaders that also run in a browser](#shaders-that-also-run-in-a-browser) hold for all of it.
+
+| Step | What happens |
+|---|---|
+| `raster_choose.slang` | The same choice of clusters as in `geometry_cull.slang` and `geometry_tree.slang`, compiled with the word `RASTER`. `raster_lists.slang` gives it other lists: one buffer for all queues, counted with atomics instead of waves |
+| `raster_draw.slang` | One indirect draw for solid clusters, one for those with holes. Each copy is a cluster of 124 triangles, corners beyond its last triangle fall together into nothing |
+| `hzb.slang` | The pyramid of depths, then both steps again for what was hidden last time and is not now |
+| `raster_show.slang` | A plain colour for each pixel and its motion, until the light of this way is there |
+
+What it leaves behind for the steps that follow:
+
+| Name | Format | Content |
+|---|---|---|
+| `t.vis` | `R32_UINT` | 0 where nothing is, else `n` with `n - 1 = slot << 7 \| triangle` |
+| `visible` | Two `uint` per slot | The first is read with `thing_of` and `level_of`, the second is the cluster in the mesh. Solid clusters fill the list from the front, those with holes from the back |
+| `t.depth[cur]` | `D32_SFLOAT` | 1 is near, 0 is infinitely far |
+| `t.hzb` | `R32_SFLOAT` | The pyramid of this depth |
+
+`surface_seen` in `raster_surface.slang` turns the number of a pixel into what `geometry_resolve.slang` works with, a `VOut` with position, normal, texture coordinates and how fast they change. `v.ids.y` is the material. For a tile of a landscape, a thing with `I_LAND`, that place holds the grounds of the tile instead. `t.motion` is `Rgba16F` here, because a browser cannot write `Rg16F`.
+
+Missing so far: grass and other copies from fields, relief, pictures of distant trees, decals, glass, hair, water, particles and effects.
 
 ### Characters
 
