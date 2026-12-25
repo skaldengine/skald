@@ -45,6 +45,22 @@ end
 local running = {}
 local current = {} -- was `_advance` gerade durchgeht
 local frozen = false
+local late = _late or function() return false end
+
+local function trace(e) return debug.traceback(tostring(e), 2) end
+local function add_to(wrong, why)
+    if not why then return wrong end
+    wrong = wrong or {}
+    table.insert(wrong, why)
+    return wrong
+end
+local function try(wrong, f, ...)
+    local ok, why = xpcall(f, trace, ...)
+    return if ok then wrong else add_to(wrong, tostring(why))
+end
+local function raise(wrong)
+    if wrong then error(table.concat(wrong, "\n"), 0) end
+end
 
 local function resume(t, ...)
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
@@ -52,30 +68,32 @@ local function resume(t, ...)
         -- Wer einen Ablauf beginnt, darf sagen, dass sein Scheitern gerade nichts bedeutet: `t.excuse(t)`
         if t.excuse and t.excuse(t) then
             t.dead = true
-            return
+            return nil
         end
-        error(debug.traceback(t.co, tostring(kind)), 0)
+        t.dead = true
+        return debug.traceback(t.co, tostring(kind))
     end
     if coroutine.status(t.co) == "dead" then
         t.dead = true
-        return
+        return nil
     end
     t.kind, t.arg, t.arg2 = kind, arg, arg2
+    return nil
 end
 
 -- Trifft die Bedingung von `wait_for` zu? Wie oben darf ihr Scheitern nichts bedeuten, dann endet der Ablauf
 local function holds(t)
-    if not t.excuse then return t.arg() end
-    local ok, value = pcall(t.arg)
-    if ok then return value end
-    if not t.excuse(t) then error(value, 0) end
+    local ok, value = xpcall(t.arg, trace)
+    if ok then return value, nil end
     t.dead = true
-    return false
+    if t.excuse and t.excuse(t) then return false, nil end
+    return false, tostring(value)
 end
 
 function go(f, ...)
     local t = { co = coroutine.create(f) }
-    resume(t, ...)
+    local why = resume(t, ...)
+    if why then error(why, 0) end
     if not t.dead then table.insert(running, t) end
     return t
 end
@@ -141,39 +159,48 @@ function on_tick(f, order) return add(ticks, f, order) end
 function on_draw(f, order) return add(draws, f, order) end
 
 function _paint()
+    local wrong = nil
     for _, e in table.clone(draws) do
-        if not e.over then e.f() end
+        if not e.over then wrong = try(wrong, e.f) end
+        if wrong and late() then break end
     end
+    raise(wrong)
+end
+
+local function go_on(t, dt, real)
+    -- Der Ablauf eines Dings (`who`) endet mit ihm
+    if t.who and not t.who.alive then t.dead = true end
+    if t.dead or t.held then return nil end
+    local due, value, why = false, dt, nil
+    if t.kind == "time" then
+        t.arg -= dt
+        due = t.arg <= 1e-5
+    elseif t.kind == "real" then
+        t.arg -= real
+        due = t.arg <= 1e-5
+        value = real
+    else
+        if t.arg2 then
+            t.arg2 -= dt
+        end
+        value, why = holds(t)
+        due = not t.dead and (value or (t.arg2 and t.arg2 <= 0))
+    end
+    return if due then resume(t, value) else why
 end
 
 function _advance(dt, real)
+    local wrong = nil
     for _, e in table.clone(ticks) do
         -- Ein anderer kann es gerade eben beendet haben
-        if not e.over then e.f(dt, if frozen then 0 else real) end
+        if not e.over then wrong = try(wrong, e.f, dt, if frozen then 0 else real) end
+        if wrong and late() then break end
     end
     local list = running
     running, current = {}, list
     for _, t in list do
-        -- Der Ablauf eines Dings (`who`) endet mit ihm
-        if t.who and not t.who.alive then t.dead = true end
-        if not t.dead and not t.held then
-            local go_on, value = false, dt
-            if t.kind == "time" then
-                t.arg -= dt
-                go_on = t.arg <= 1e-5
-            elseif t.kind == "real" then
-                t.arg -= real
-                go_on = t.arg <= 1e-5
-                value = real
-            else
-                if t.arg2 then
-                    t.arg2 -= dt
-                end
-                value = holds(t)
-                go_on = not t.dead and (value or (t.arg2 and t.arg2 <= 0))
-            end
-            if go_on then resume(t, value) end
-        end
+        if wrong and late() then break end
+        wrong = add_to(wrong, go_on(t, dt, real))
     end
     local new = running
     running, current = {}, {}
@@ -183,6 +210,7 @@ function _advance(dt, real)
     for _, t in new do
         if not t.dead then table.insert(running, t) end
     end
+    raise(wrong)
 end
 
 -- Ereignisse --------------------------------------------------------------
@@ -202,9 +230,17 @@ function on(kind, f)
 end
 
 function _dispatch(kind, e)
-    for _, l in table.clone(listeners[kind] or {}) do
-        if not l.over then l.f(e) end
+    local list, wrong = listeners[kind], nil
+    if not list then return end
+    if #list == 1 then
+        list[1].f(e)
+        return
     end
+    for _, l in table.clone(list) do
+        if not l.over then wrong = try(wrong, l.f, e) end
+        if wrong and late() then break end
+    end
+    raise(wrong)
 end
 
 emit = _dispatch

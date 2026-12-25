@@ -45,7 +45,7 @@ impl World {
             let p = mid + Vec2::new(dice.range(-NEAR, NEAR), dice.range(-NEAR, NEAR));
             let Some((at, wind)) = self.pools.crest(p) else { continue };
             if wind.length() < SPRAY || (at.y - self.cam.pos.y).abs() > NEAR {
-                return;
+                break;
             }
             found.push((at, wind));
             if found.len() >= MOST {

@@ -102,6 +102,7 @@ impl World {
             self.stand_limbs(i, plan.clone(), Fate::Down, &vec![true; plan.parts.len()]);
         }
         let Self { entities, phys, events, .. } = self;
+        let scale = entities[i].scale.x;
         let c = entities[i].char.as_mut().unwrap();
         c.attack = None;
         c.let_go();
@@ -128,10 +129,10 @@ impl World {
         }
         if let Some(j) = d.impulse {
             let at = d.at.unwrap_or(c.anim.global[plan.parts[0].bone].1);
-            let k = plan.nearest(at, 1.0, &c.anim.global);
+            let k = plan.nearest(at, scale, &c.anim.global);
             // Der Rest des Körpers nimmt einen Teil sofort auf, sonst reißt es nur das eine Glied mit
             phys.hit_limb(x.limbs[k], j * 0.6, at, 14.0);
-            let all = j * 0.4 / c.desc.weight;
+            let all = j * 0.4 / (c.desc.weight * scale.powi(3));
             x.limbs.iter().for_each(|h| phys.throw_limb(*h, all.clamp_length_max(12.0), Vec3::ZERO));
         }
         if !down {

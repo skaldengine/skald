@@ -64,7 +64,7 @@ impl World {
         let shares = a.crowd.is_some();
         drop(a);
         if shares && let Some(c) = Arc::get_mut(&mut self.crowd) {
-            c.add(all.iter_mut().filter_map(|(e, _)| e.char.as_mut()?.anim.gift()), self.time);
+            c.add(all.iter_mut().filter_map(|(e, _)| e.char.as_mut()?.anim.gift()), self.time as f32);
         }
         new.into_inner()
     }

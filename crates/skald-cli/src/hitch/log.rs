@@ -63,7 +63,7 @@ impl Log {
             gpu: 0.0,
             hold: Hold { queue: hold.queue, ..Hold::default() },
             scale: s.scale,
-            time: w.time,
+            time: w.time as f32,
             scene: w.scene_name.clone(),
             passes: vec![],
             parts: parts(s.work.last()),

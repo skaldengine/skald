@@ -1,5 +1,5 @@
 //! Viele gleiche Dinge aus `[[place]]` hinstellen, und Prefabs, die ein Skript haben will.
-use super::{Body, Entity, World};
+use super::{AttachTo, Body, Entity, World};
 use crate::scene::{EntityDesc, LightDesc, PlaceDesc, PrefabDesc, SceneDesc, quat_deg};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -105,11 +105,15 @@ impl World {
         };
         for i in self.entities.partition_point(|e| e.id < first)..self.entities.len() {
             if !free(&self.entities[i]) {
-                self.hang_in_place(self.entities[i].id, Some(root))?;
+                self.hang_as_one(self.entities[i].id, root)?;
             }
         }
         self.furnish_prefab_yard(&s, &things, root).inspect_err(|_| self.take_back(root))?;
         Ok(root)
+    }
+    pub(super) fn hang_as_one(&mut self, id: u32, root: u32) -> Result<()> {
+        let local = self.place_now(id).seen_from(self.place_now(root));
+        self.hang_below(id, Some(root), local, AttachTo::Fixed)
     }
     /// Alles wieder fort, was seit diesem Ding entstand
     fn take_back(&mut self, root: u32) {

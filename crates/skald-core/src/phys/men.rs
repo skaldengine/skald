@@ -65,7 +65,7 @@ impl Phys {
     }
     /// Gewicht einer Figur auf dem Körper, auf dem sie steht
     pub fn burden(&mut self, id: u32, feet: Vec3, impulse: Vec3) {
-        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+        if let Some(b) = self.trunk(id).and_then(|h| self.w.bodies.get_mut(h)) {
             b.apply_impulse_at_point(v(impulse), v(feet), !b.is_sleeping() || impulse.length() > b.mass() * 0.1);
         }
     }

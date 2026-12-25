@@ -12,6 +12,7 @@ mod hilfe;
 mod immer;
 mod klettern;
 mod leitung;
+mod letters;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
