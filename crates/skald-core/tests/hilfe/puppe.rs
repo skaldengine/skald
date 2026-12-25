@@ -1,4 +1,3 @@
-//! Eine kleine Figur aus Teilen an Knochen, samt ihrem Bild: acht mal acht rote Punkte.
 use skald_core::{assets::Assets, script::Game};
 
 const DOLL: &str = r#"
@@ -44,19 +43,16 @@ const RED: [u8; 79] = [
     139, 0, 0, 0, 22, 73, 68, 65, 84, 120, 218, 99, 60, 17, 96, 243, 159, 1, 15, 96, 98, 32, 0, 134, 135, 2, 0, 104,
     230, 2, 99, 194, 119, 130, 76, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
 ];
-/// Die Figur `doll` in den Ordner dieses Spiels legen
 pub fn doll(a: &Assets) {
     let folder = a.game.join("sprites");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("doll.toml"), DOLL).unwrap();
     std::fs::write(folder.join("doll.png"), RED).unwrap();
 }
-/// Was ein Skript an der Figur dieses Namens geändert hat, und welche Bewegung läuft
 pub fn state(g: &Game, name: &str) -> String {
     let w = g.world.borrow();
     let s = w.get(w.find(name).unwrap()).unwrap().sprite.as_ref().unwrap();
     let mut m = s.bones();
-    // Auf der Leitung ist es auf Zentimeter gerundet
     m.reach.values_mut().for_each(|p| *p = p.map(|v| (v * 20.0).round() / 20.0));
     let part: Vec<_> = m.part.iter().map(|(a, b)| format!("{a}={b}")).collect();
     let reach: Vec<_> = m.reach.iter().map(|(a, p)| format!("{a}={},{}", p[0], p[1])).collect();

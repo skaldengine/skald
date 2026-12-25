@@ -1,5 +1,3 @@
-"""Wicklung, Haarschweif und Quaste"""
-
 import numpy as np
 
 from held_form import nz
@@ -8,7 +6,6 @@ from sdf import F
 
 
 def wicklung(x0, x1, gang, r, seed, r0=0.0150):
-    """Enge Lage Schnur, darüber ein Kreuzband; einzelne Gänge sitzen locker"""
     n = int((x1 - x0) / gang)
     u = np.linspace(0, n * 2 * np.pi, n * 20)
     x = x0 + (x1 - x0) * u / u[-1] + gang * 0.35 * nz(np.c_[u * 0.05, 0 * u, 0 * u + seed], 1, 2)
@@ -37,7 +34,6 @@ def wicklung(x0, x1, gang, r, seed, r0=0.0150):
 
 
 def schweif():
-    """Nasser Haarschweif am Kragen und eine Quaste: liegen am Schaft nach hinten an"""
     g = np.random.RandomState(8)
     n = 1500
     k = 9

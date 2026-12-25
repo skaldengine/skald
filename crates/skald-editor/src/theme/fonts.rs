@@ -1,4 +1,3 @@
-//! Schriften: Inter in zwei Stärken, JetBrains Mono, Symbole in Linie und Fläche.
 use egui::{FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, epaint::text::VariationCoords};
 use egui_phosphor::Variant;
 
@@ -13,7 +12,6 @@ pub fn install(ctx: &egui::Context) {
         let coords = VariationCoords::new([(b"wght", w)]);
         FontData::from_static(b).tweak(FontTweak { coords, ..Default::default() })
     };
-    // Symbole sitzen sonst zu hoch neben der Schrift
     let sign = |v: Variant| {
         FontData::from_static(v.font_bytes()).tweak(FontTweak {
             scale: 1.16,
@@ -44,18 +42,15 @@ pub fn body(size: f32) -> FontId {
 pub fn bold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(BOLD.into()))
 }
-/// Halbfett
 pub fn strong(t: impl Into<String>) -> RichText {
     RichText::new(t).family(FontFamily::Name(BOLD.into()))
 }
 pub fn small(t: impl Into<String>) -> RichText {
     RichText::new(t).size(11.0)
 }
-/// Symbol in der üblichen Größe
 pub fn icon(i: &str) -> RichText {
     RichText::new(i).size(15.0)
 }
-/// Gefülltes Symbol
 pub fn solid(i: &str) -> RichText {
     RichText::new(i).size(15.0).family(FontFamily::Name(SOLID.into()))
 }

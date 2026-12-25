@@ -1,5 +1,3 @@
-"""Bausteine: viele kleine Formen, krumme Stangen, Stricke, Tischbohlen"""
-
 import numpy as np
 from dorf import N9, ab, maser
 from sdf import F, V, look, noise, seg, st
@@ -7,7 +5,6 @@ from werkstoff import hsh
 
 
 def viele(p, L, nah=0.35, start=9.0):
-    """Kleinster Abstand über viele kleine Formen. L: (Mitte, Radius, f(q)); gerechnet wird nur in der Nähe"""
     d = np.full(len(p), start, F)
     for c, r, f in L:
         q = p - np.asarray(c, F)
@@ -18,7 +15,6 @@ def viele(p, L, nah=0.35, start=9.0):
 
 
 def stange(p, a, b, r, s, krumm=0.02):
-    """Geschälter Stamm: krumm, mit Astansätzen und Trockenrissen. Fern davon reicht der grobe Abstand"""
     d = seg(p, a, b)[0] - r - krumm * 1.7
     m = d < 0.035
     if m.any():
@@ -51,7 +47,6 @@ def stange_(p, a, b, r, s, krumm):
 
 
 def strick(p, c, ax, r, n=5, t=0.0085):
-    """n Windungen Seil um eine Achse"""
     q = (p - np.asarray(c, F)) @ look(ax)
     w = np.arctan2(q[:, 2], q[:, 0])
     y = q[:, 1] - t * 2.05 * w / (2 * np.pi) * 0
@@ -61,7 +56,6 @@ def strick(p, c, ax, r, n=5, t=0.0085):
 
 
 def bretter(p, x0, x1, B, dick, s):
-    """Bohlen quer: B = (Mitte z, halbe Breite, Höhe, Kippung, Verlängerung links/rechts)"""
     d = N9(p)
     for i, (z, b, y, k, l, r) in enumerate(B):
         q = p - V(0, y, z)

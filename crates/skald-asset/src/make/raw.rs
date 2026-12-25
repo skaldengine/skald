@@ -1,4 +1,3 @@
-//! Rohnetze in Rust zusammenbauen und als `.skraw` schreiben. Gegenstück zum Lesen in `mesh`.
 use super::file::put;
 use crate::mesh::{RawMesh, pack_normal, unpack_normal};
 use anyhow::{Result, ensure};
@@ -6,7 +5,6 @@ use glam::Vec3;
 use std::{collections::HashMap, io::Write, path::Path};
 
 impl RawMesh {
-    /// Gegenstück zu `load`: "SKRW", Länge, JSON-Kopf, dann die Datenfelder.
     pub fn save(&self, path: &Path) -> Result<()> {
         ensure!(self.tri_material.len() * 3 == self.indices.len(), "every triangle needs a material");
         ensure!(self.skin.is_empty() || self.skin.len() == self.vertices.len(), "every vertex needs bone weights");
@@ -53,7 +51,6 @@ impl RawMesh {
             self.materials.len() - 1
         }) as u32
     }
-    /// Weiche Normalen ab Ecke `from`. Ecken am selben Ort zählen als eine, dadurch sieht man keine Naht.
     pub fn smooth(&mut self, from: usize) {
         let key = |p: [f32; 3]| p.map(|x| (x * 1e4).round() as i32);
         let mut sum: HashMap<[i32; 3], Vec3> = HashMap::new();
@@ -102,7 +99,6 @@ mod tests {
             (m.vertices, m.indices, m.materials, 3, 1, true)
         );
         assert_eq!(k.morphs, m.morphs);
-        // Abgeschnittene Dateien sind ein Fehler, kein Absturz
         let b = std::fs::read(&p).unwrap();
         for n in [0, 6, 9, 40, b.len() - 1] {
             std::fs::write(&p, &b[..n]).unwrap();

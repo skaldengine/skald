@@ -1,5 +1,3 @@
-"""Burg mit Mauerring, Türmen und Palas"""
-
 import numpy as np
 from dorf import X, ab, tl, varia
 from sdf import F, V, box, noise, rot, st
@@ -7,7 +5,6 @@ from werkstoff import hsh, quader, schnee
 
 from .rund import rundturm, spitzdach
 
-# ---------------------------------------------------------------- Burg. Türme: x, z, Radius, Fuß, Kranz, Dachhöhe
 BT = [
     (-17, 13, 3.6, -9, 15, 8.5),
     (17, 12, 3.9, -9, 13, 8.0),
@@ -28,7 +25,6 @@ MA = [
 
 
 def ziegel(p):
-    """Schieferreihen, um jeden Turm und auf dem Palas"""
     x, y, z = X(p)
     i = np.argmin(np.stack([np.hypot(x - c[0], z - c[1]) - c[2] for c in BT]), 0)
     cx, cz = np.array([c[0] for c in BT])[i], np.array([c[1] for c in BT])[i]
@@ -81,7 +77,7 @@ def burg():
             -np.maximum(
                 np.maximum(ab(np.mod(x - 5, 2.6) - 1.3) - 0.48, ab(y - 10.2) - 1.35), ab(ab(z + 4) - 4.6) - 0.35
             ),
-        )  # Palas
+        )
         gi = np.maximum(np.maximum(ab(ab(x - 5) - 7.6) - 0.45, (y - 14.5) + ab(z + 4) * 1.45 - 6.9), 14 - y) * 0.6
         d = np.minimum(d, np.minimum(q, gi))
         d = np.minimum(d, np.maximum(np.maximum(ab(x) - 15, ab(z) - 12), ab(y + 4.5) - 4.0))

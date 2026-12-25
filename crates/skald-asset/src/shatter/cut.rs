@@ -1,5 +1,3 @@
-//! Ein Netz an einer Ebene abschneiden und die Wunde schließen. Das Netz muss nicht dicht sein und darf sich selbst
-//! durchdringen: Was innen liegt, entscheidet die Umlaufzahl im Querschnitt.
 use super::{
     clay::Warp,
     solid::{Corner, Solid, Tri, flat, winding},
@@ -8,13 +6,11 @@ use glam::{DVec2, DVec3, Vec2, Vec3};
 use spade::{ConstrainedDelaunayTriangulation, HasPosition, Point2, Triangulation};
 use std::collections::HashMap;
 
-/// Schnitt hinter `n · p = d`, es bleibt die Seite davor
 pub(super) struct Plane {
     pub n: DVec3,
     pub d: f64,
     pub face: i32,
 }
-/// Wo die Schnittfläche Punkte bekommt, damit sie rau werden kann
 pub(super) struct Net {
     pub mid: DVec3,
     pub far: f64,
@@ -24,8 +20,6 @@ pub(super) struct Net {
 #[derive(Clone, Copy)]
 struct Dot {
     at: Point2<f64>,
-    /// Ecke der alten Oberfläche: Beide Seiten der Kante müssen beim nächsten Schnitt bis aufs letzte Bit gleich
-    /// rechnen. Im Innern der Fläche rechnet der Verzug den Punkt zurück
     old: Option<(DVec3, DVec3)>,
 }
 impl HasPosition for Dot {
@@ -45,7 +39,6 @@ pub(super) fn cut(s: Solid, pl: &Plane, w: &Warp, net: &Net) -> Solid {
             0 => out.push(t),
             3 => {}
             n => {
-                // Die Ecke, die allein auf ihrer Seite steht, kommt nach vorne
                 let r = gone.iter().position(|g| *g == (n == 1)).unwrap();
                 let (i, j) = ((r + 1) % 3, (r + 2) % 3);
                 let on = |a: usize, b: usize| {
@@ -73,8 +66,6 @@ pub(super) fn cut(s: Solid, pl: &Plane, w: &Warp, net: &Net) -> Solid {
 
 fn cap(rim: &[(Corner, Corner)], pl: &Plane, w: &Warp, net: &Net, out: &mut Solid) {
     let (ex, ey) = flat(pl.n);
-    // Gerastert, damit gleiche Punkte gleich sind. Auch die Umlaufzahl rechnet damit, sonst fielen haarfeine Dreiecke
-    // auf die falsche Seite des Randes
     let flat = |p: DVec3| (DVec2::new(p.dot(ex), p.dot(ey)) * 1e8).round() * 1e-8;
     let base = pl.n * pl.d;
     let seg: Vec<(DVec2, DVec2)> = rim.iter().map(|(a, b)| (flat(a.p), flat(b.p))).collect();
@@ -98,7 +89,6 @@ fn cap(rim: &[(Corner, Corner)], pl: &Plane, w: &Warp, net: &Net, out: &mut Soli
     for (a, b) in lines {
         net2.add_constraint_and_split(a, b, |p| Dot { at: p, old: None });
     }
-    // Punkte in der Fläche, leicht versetzt, nicht zu nah am Rand
     let mid = flat(net.mid - pl.n * (net.mid.dot(pl.n) - pl.d));
     let k = (net.far / net.step).ceil() as i32;
     let near = |p: DVec2| {
@@ -124,11 +114,8 @@ fn cap(rim: &[(Corner, Corner)], pl: &Plane, w: &Warp, net: &Net, out: &mut Soli
             (p, w.back(p))
         });
         let uv = Vec2::new(o.dot(ex) as f32, o.dot(ey) as f32);
-        // Frisch gebrochen: kein Schnee, kein Schmutz, keine Verdeckung
         Corner { p, o, n, uv, c: [255.0, 0.0, 128.0, 0.0] }
     };
-    // Zwischen zwei Strecken des Randes ist alles innen oder alles außen. Entschieden wird je Gebiet an seinem größten
-    // Dreieck: An den haarfeinen auf einer geraden Schnittkante wäre die Umlaufzahl Zufall
     let mut seen = vec![false; net2.num_all_faces()];
     for f in net2.inner_faces() {
         if std::mem::replace(&mut seen[f.index()], true) {
@@ -154,7 +141,6 @@ fn cap(rim: &[(Corner, Corner)], pl: &Plane, w: &Warp, net: &Net, out: &mut Soli
     }
 }
 
-/// Umlaufzahl im Raum, für einzelne Punkte
 pub(super) fn inside(p: Vec3, s: &Solid) -> bool {
     let mut sum = 0.0f64;
     let p = p.as_dvec3();

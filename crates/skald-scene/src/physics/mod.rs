@@ -1,5 +1,3 @@
-//! Alles, was in einer Szene Physik beschreibt: `[physics]`, `[[joint]]`, `[[rope]]`, `[[volume]]`, `[[cloth]]`,
-//! `[[vehicle]]`.
 mod cloth;
 mod joint;
 mod pin;
@@ -21,25 +19,16 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// `[physics]`: Regeln für alle losen Körper der Szene
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct PhysicsDesc {
-    /// m/s²
     pub gravity: Vec3,
-    /// Rechenschritte je 1/60 s, 2 für sehr schnelle oder hoch gestapelte Dinge
     pub steps: u32,
-    /// Durchläufe des Lösers je Schritt, mehr macht Ketten und Türme steifer
     pub iterations: usize,
-    /// Eigene Schichten und womit sie zusammenstoßen: `ghost = ["fixed", "soil"]`
     pub layers: BTreeMap<String, Vec<String>>,
-    /// So viele Bruchstücke liegen höchstens herum, die ältesten verschwinden zuerst
     pub debris: usize,
-    /// So viele Sekunden nach dem Stillstand verschwindet ein kleines Bruchstück, 0 = nie
     pub debris_time: f32,
-    /// Weiter weg von jeder Kamera wartet Loses, bis jemand kommt, m. 0 = nie
     pub far: f32,
-    /// Modelle, die ein Skript mit `shape = "hull"` aufstellt
     pub hulls: Vec<String>,
 }
 impl Default for PhysicsDesc {

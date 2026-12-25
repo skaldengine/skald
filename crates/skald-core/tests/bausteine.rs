@@ -1,12 +1,9 @@
-//! Die Bausteine in `lua/`, soweit sie ohne Figur und ohne Bild auskommen. Alles andere prüfen die Testspieler der
-//! Vorlagen und die Laborszene `modi`.
 #[allow(dead_code)]
 mod hilfe;
 
 use hilfe::{game, run};
 use skald_core::script::Game;
 
-/// Führt ein Skript mit `assert` aus, dazu `n` Bilder
 fn play(name: &str, scene: &str, script: &str, n: usize) -> Game {
     let a = game(name, &[("scenes/s.toml", scene), ("scripts/s.luau", script)]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
@@ -66,7 +63,6 @@ fn a_deck_loses_no_card() {
     play("deck", "", s, 1);
 }
 
-/// Auf jede Karte kann man zeigen, auch wenn viele übereinander liegen oder eine schon herausgehoben ist
 #[test]
 fn every_card_of_a_hand_can_be_pointed_at() {
     let s = r#"
@@ -95,7 +91,6 @@ fn every_card_of_a_hand_can_be_pointed_at() {
     assert_ne!(g.eval("return done").unwrap(), "0");
 }
 
-/// Noten aus Text, Töne zur Zeit bestellt, Tasten beurteilt: früh, genau, auf der falschen Bahn, gar nicht
 #[test]
 fn a_song_keeps_time_and_judges() {
     let s = r#"
@@ -128,7 +123,6 @@ fn a_song_keeps_time_and_judges() {
             end
         end
     "#;
-    // 2 Schläge Vorlauf, letzte Note bei 2, dann noch 2: 6 halbe Sekunden
     let mut g = play("beat", "", s, 200);
     assert_eq!(g.eval("return `{beats} {missed} {over} {played}`").unwrap(), "7 2 1 4");
     assert_eq!(g.eval("return late < 0.001").unwrap(), "true");
@@ -180,7 +174,6 @@ fn phases_follow_each_other() {
     assert!(e.contains("which is missing"), "{e}");
 }
 
-/// Die reine Rechnung der Bewegung: anlaufen, kurzer und langer Sprung, zweiter Sprung, Ausfall
 #[test]
 fn moving_feels_the_same_at_any_frame_rate() {
     let s = r#"
@@ -213,7 +206,6 @@ fn moving_feels_the_same_at_any_frame_rate() {
     play("feel", "", s, 1);
 }
 
-/// Bauteile aus der Szene: Eine Kugel liegt auf der Platte, die öffnet das Tor, ein Fass geht in der Explosion unter
 #[test]
 fn parts_work_together() {
     let scene = r#"

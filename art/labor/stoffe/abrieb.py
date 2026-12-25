@@ -1,11 +1,3 @@
-"""Die Laborszene `stoffe_abrieb`: Kisten, Fässer und Träger aus Blech, an deren Kanten der Lack ab ist.
-python art/labor/stoffe/abrieb.py schreibt nach games/labor/models/ (unversioniert)
-Texturen, ebenso unversioniert:
-skald --game labor material new stoffe_anstrich --like metal_painted --wear 0 --color 0.5,0.5,0.5
-skald --game labor material new stoffe_rost --like steel_rusty --wear 0.9
-skald --game labor material new stoffe_stahl --like steel_brushed --wear 0.5
-skald --game labor material new stoffe_estrich --like concrete --wear 0.6"""
-
 import os
 import sys
 
@@ -16,16 +8,13 @@ from bauen import ZIEL, Part, fbm, write  # noqa: E402
 
 
 def gitter(a, b):
-    """Dreiecke eines Gitters aus a × b Ecken"""
     i = np.arange(a * b).reshape(a, b)
     q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
     return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
 
 
 def balken(mitte, halb, r=0.010):
-    """Quader mit runden Kanten: Ecken, Normalen, Dreiecke und sein Abstandsfeld"""
     mitte, halb = np.asarray(mitte, float), np.asarray(halb, float)
-    # Dicht in der Rundung, in der Fläche alle 6 cm
     achse = []
     for h in halb:
         rand = h - r + r * np.linspace(0, 1, 4)
@@ -53,12 +42,10 @@ def balken(mitte, halb, r=0.010):
 
 
 def fass(mitte, radius=0.29, hoch=0.88, rund=72):
-    """Blechfass: Sicken, Falz oben und unten, versenkter Deckel"""
     y = np.concatenate([np.linspace(0, 0.03, 7), np.linspace(0.04, hoch - 0.04, 90), np.linspace(hoch - 0.03, hoch, 7)])
     falz = np.exp(-(((y - 0.012) / 0.009) ** 2)) + np.exp(-(((y - hoch + 0.012) / 0.009) ** 2))
     sicke = sum(np.exp(-(((y - hoch * k) / 0.014) ** 2)) for k in (0.34, 0.67))
     r = radius + 0.010 * falz + 0.014 * sicke
-    # Oben über den Falz nach innen und hinab auf den Deckel
     innen = np.array([[radius - 0.004, hoch], [radius - 0.012, hoch - 0.004], [radius - 0.016, hoch - 0.020]])
     deckel = np.stack([np.linspace(radius - 0.022, 0.001, 9), np.full(9, hoch - 0.024)], -1)
     prof = np.concatenate([np.stack([r, y], -1), innen, deckel])
@@ -76,7 +63,6 @@ def fass(mitte, radius=0.29, hoch=0.88, rund=72):
 
 
 def modell(name, teile, mat="stoffe_blech"):
-    """Verdeckung aus den Abstandsfeldern aller Teile: Wie viel Luft ist ein Stück über der Fläche?"""
     p, n, t, ab = [], [], [], 0
     for a, b, c, _ in teile:
         f = np.cross(a[c[:, 1]] - a[c[:, 0]], a[c[:, 2]] - a[c[:, 0]])

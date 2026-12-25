@@ -1,17 +1,12 @@
-//! Was im Fenster zur Wahl steht, und Namen, die im Spiel noch frei sind.
 use skald_tones::{ALL, SETS, song};
 use std::path::Path;
 
-/// Eine Zeile der Liste
 #[derive(Clone, Copy)]
 pub struct Item {
     pub name: &'static str,
     pub about: &'static str,
-    /// So heißt es im Spiel, wenn niemand etwas anderes schreibt
     pub base: &'static str,
-    /// Übliche Länge und Grenzen (s). Sammlungen haben keine
     pub secs: Option<[f32; 3]>,
-    /// Übliche Zahl der Fassungen, 0 = nicht einstellbar
     pub versions: usize,
     pub sort: Sort,
 }
@@ -37,7 +32,6 @@ pub fn items() -> impl Iterator<Item = Item> {
     });
     sets.chain(pieces).chain(sounds)
 }
-/// Steht im Spiel schon etwas unter diesem Namen, auch eine Fassung oder Spur davon?
 fn taken(game: &Path, n: &str) -> bool {
     ["sound", "music", "sounds"].iter().any(|d| {
         let all = std::fs::read_dir(game.join(d)).into_iter().flatten().flatten();
@@ -45,7 +39,6 @@ fn taken(game: &Path, n: &str) -> bool {
             .any(|s| s.strip_prefix(n).is_some_and(|rest| rest.is_empty() || rest.starts_with('_')))
     })
 }
-/// Zahlen am Ende hießen „Fassung“, darum Buchstaben: `door`, `door_b`, `door_c`
 pub fn free(game: &Path, base: &str) -> String {
     let more = ('b'..='z').map(|c| format!("{base}_{c}"));
     std::iter::once(base.to_string()).chain(more).find(|n| !taken(game, n)).unwrap_or_default()

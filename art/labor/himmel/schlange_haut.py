@@ -1,6 +1,3 @@
-"""Haut, Flossen und Auge der Himmelsschlange, alles gerechnet.
-python art/labor/himmel/schlange_haut.py -> games/labor/textures/himmel_{schlange,flosse,auge}_*.png"""
-
 import os
 
 import numpy as np
@@ -9,7 +6,7 @@ from textures import speichern
 from textures.speichern import bild, srgb
 
 PI = np.pi
-B, H = 1024, 4096  # um den Leib, vom Maul zum Schwanz
+B, H = 1024, 4096
 
 
 def mische(a, b, k):
@@ -17,7 +14,6 @@ def mische(a, b, k):
 
 
 def ablegen(name, farbe, hoch, du, dv, rauheit, dunkel):
-    """hoch in Metern; du, dv: Meter je Pixel nach rechts und nach unten"""
     os.makedirs(speichern.OUT, exist_ok=True)
     gx = np.gradient(hoch, axis=1) / du
     gy = np.gradient(hoch, axis=0) / dv
@@ -34,14 +30,13 @@ def ablegen(name, farbe, hoch, du, dv, rauheit, dunkel):
 
 
 def schuppen(u, v):
-    """Überlappende Schuppen auf versetztem Gitter: Höhe 0..1, Zufall je Schuppe"""
     best = np.full(u.shape, -1.0, np.float32)
     wer = np.zeros(u.shape, np.float32)
-    for k in (0, 1):  # die eigene Reihe und die davor, die darüberliegt
+    for k in (0, 1):
         r = np.floor(v) - k
         c = np.floor(u - 0.5 * (r % 2))
         x = u - 0.5 * (r % 2) - c - 0.5
-        y = v - r  # 0 am Ansatz, wächst nach hinten
+        y = v - r
         innen = (x / 0.56) ** 2 + (np.maximum(y - 0.7, 0) / 0.95) ** 2
         z = np.where(innen < 1, 0.25 + 0.5 * y * (1 - 0.45 * innen), -1)
         neu = z > best
@@ -57,25 +52,21 @@ def haut():
     S, W = np.meshgrid(s, w, indexing="ij")
     P = flaeche(S, W)
     a = np.abs(W)
-    um = np.linalg.norm(np.roll(P, -1, 1) - P, axis=-1).sum(1)  # Umfang je Zeile
+    um = np.linalg.norm(np.roll(P, -1, 1) - P, axis=-1).sum(1)
     du, dv = np.broadcast_to((um / B)[:, None], S.shape).clip(2e-4), np.gradient(s)[:, None]
     n1 = rau(P * 0.55, 5, 3)
     n2 = rau(P * 3.2, 4, 5)
-    # Bauch hell, Rücken dunkel, die Grenze wandert
     bauch = ss(-0.20, 0.26, a - np.radians(106) + 0.22 * n1 + 0.10 * np.sin(S * 1.7 + 2 * n1))
-    # Schuppen: gleich viele rundum, darum am Schwanz kleiner. Am Kopf laufen sie in Haut aus
     rad = um / (2 * PI)
     reihe = np.cumsum(np.gradient(s) / (0.105 * rad + 0.004))[:, None]
     sch, zufall = schuppen(np.broadcast_to((W / (2 * PI) + 0.5) * 60, S.shape), np.broadcast_to(reihe, S.shape))
     stark = ss(0.8, 3.4, S) * (1 - 0.92 * bauch) + 0.12
-    # Bauchschilde: breite Querbänder
     band = np.cumsum(np.gradient(s) / (0.22 * rad + 0.02))[:, None]
     band = np.abs((band + 0.12 * (a - PI) ** 2) % 1 - 0.5) * 2
     schild = bauch * ss(2.6, 4.2, S)
     offen = ss(KIEFER + 0.1, KIEFER - 0.4, S) * ss(0, 0.12, S)
     spalt = offen * glocke(a, maul(S), 0.035)
     h = 0.030 * stark * sch * np.minimum(1, rad[:, None]) - 0.018 * schild * ss(0.80, 1.0, band) + 0.004 * n2
-    # Farben
     c = mische((0.018, 0.045, 0.070), (0.050, 0.120, 0.150), ss(-0.5, 0.6, n1 + 0.5 * n2))
     c = mische(c, (0.010, 0.022, 0.040), 0.7 * glocke(a, 0, 0.42))
     c = c * (0.72 + 0.5 * zufall * ss(1, 4, S) + 0.25 * ss(0.2, 0.9, sch) * stark)[..., None]
@@ -85,7 +76,6 @@ def haut():
     hell = mische((0.46, 0.43, 0.36), (0.66, 0.62, 0.54), ss(-0.4, 0.5, n2 + n1))
     hell = hell * (1 - 0.38 * schild * ss(0.72, 1.0, band))[..., None]
     c = mische(c, hell, bauch)
-    # Sterne: helle Flecken in Reihen wie beim Walhai, am Kopf dicht und klein
     fleck = np.zeros(S.shape, np.float32)
     r = np.random.RandomState(12)
     for i, z in enumerate(np.arange(0.9, 41.5, 0.62)):
@@ -100,7 +90,6 @@ def haut():
             fleck[q] = np.maximum(fleck[q], ss(1.25, 0.75, d / gr))
     fleck = fleck * (1 - bauch)
     c = mische(c, (0.62, 0.60, 0.44), 0.88 * fleck)
-    # Lippe, Maulspalte, Augenring, Kiemen
     c = mische(c, (0.30, 0.24, 0.20), 0.6 * offen * glocke(a, maul(S) - 0.09, 0.05))
     c = mische(c, (0.030, 0.008, 0.010), np.clip(1.3 * spalt, 0, 1))
     ring = np.hypot((a - AUGE_W) * rad[:, None], S - AUGE_S)
@@ -116,12 +105,10 @@ def haut():
 
 
 def flosse():
-    """u: von der Wurzel zum Rand, v: quer zu den Strahlen, acht Strahlen je Bild, kachelt in v"""
     n, je = 2048, 8
     u, v = np.meshgrid((np.arange(n) + 0.5) / n, (np.arange(n) + 0.5) / n)
     kreis = lambda f, g: np.stack([np.cos(2 * PI * v) * f, np.sin(2 * PI * v) * f, u * g], -1)
     n1, n2 = rau(kreis(1.2, 6), 5, 9), rau(kreis(9, 5), 4, 4)
-    # Jeder Strahl gabelt sich nach außen
     q = (v * je + 0.05 * n1) % 1
     gabel = 0.20 * ss(0.35, 1.0, u)
     ab = np.minimum(q, 1 - q)
@@ -138,7 +125,6 @@ def flosse():
 
 
 def auge():
-    """Scheibe: Mitte = Pupille, ein Spalt wie bei Reptilien"""
     n = 512
     x, y = np.meshgrid((np.arange(n) + 0.5) / n * 2 - 1, (np.arange(n) + 0.5) / n * 2 - 1)
     r, w = np.hypot(x, y), np.arctan2(y, x)

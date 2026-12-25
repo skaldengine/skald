@@ -1,5 +1,3 @@
-"""Boden der Arena aus gebrochenen Steinplatten"""
-
 import numpy as np
 
 from hoehle_form import rn
@@ -24,7 +22,6 @@ puh = lambda x, z: 0.55 * rn(x, z, 0.16, 3, 2) + 0.45 * rn(x, z, 0.7, 3, 3)
 
 
 def platte(a0, a1, r0, r1, j0, j1, dy, kx, kz, var):
-    """a = Winkel, j = Zickzack der Bruchkante links und rechts"""
     fein = (r1 > 9.4 and r0 < 15.2) or r0 < 1
     s = (0.060 if fein else 0.13) * GROB
     rm = (r0 + r1) / 2
@@ -75,7 +72,6 @@ def platte(a0, a1, r0, r1, j0, j1, dy, kx, kz, var):
         P.reshape(-1, 3)[T[:, 1]] - P.reshape(-1, 3)[T[:, 0]], P.reshape(-1, 3)[T[:, 2]] - P.reshape(-1, 3)[T[:, 0]]
     )
     T = T if fn[:, 1].sum() > 0 else T[:, ::-1]
-    # Pfützen stehen in Senken, das Relief ragt heraus; Ruß und Schmutz im Grund des Reliefs
     nass = np.clip(np.maximum(st(0.0, 0.28, puh(X, Z_) - 0.10 * re), 0), 0, 1)
     ao = np.clip(0.62 + 0.38 * st(-0.03, -0.002, fase), 0.3, 1) * np.clip(
         0.34 + 0.75 * np.clip(re * (0.4 + 0.6 * ab) * 1.9, 0, 1) if fein else 1, 0, 1
@@ -95,7 +91,7 @@ def platte(a0, a1, r0, r1, j0, j1, dy, kx, kz, var):
     )
     if fein:
         C[:, 0] = np.clip(0.62 + 0.38 * st(-0.03, -0.002, fase), 0.3, 1).ravel()
-        C[:, 3] = 0  # Bronze, Nässe und Schmutz stehen in den Bildern von hoehle_ring.py
+        C[:, 3] = 0
     ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]])
     k = len(ring)
     o = len(P)
@@ -108,7 +104,6 @@ def platte(a0, a1, r0, r1, j0, j1, dy, kx, kz, var):
     nn /= np.linalg.norm(nn, axis=1, keepdims=True)
     fn = np.cross(P[S[0, 1]] - P[S[0, 0]], U_[S[0, 2] - o] - P[S[0, 0]])
     S = S if fn @ nn[0] > 0 else S[:, ::-1]
-    # Seiten bekommen eigene Punkte, damit die Kante hart bleibt
     P2 = np.vstack([P, U_, P[ring]])
     S = np.where(S < o, 0, S)
     S = np.concatenate([np.stack([o + k + j, o + k + jj, o + jj], 1), np.stack([o + k + j, o + jj, o + j], 1)])
@@ -125,7 +120,6 @@ def platte(a0, a1, r0, r1, j0, j1, dy, kx, kz, var):
 
 
 def platten():
-    """Große Steinplatten in Ringen, jede ein eigener Block mit Fase, viele gesprungen, gekippt, ausgetreten"""
     r_ = np.random.default_rng(11)
     teile = []
     for r0, r1, n, o in RINGE:
@@ -138,7 +132,7 @@ def platten():
             a0, a1 = g[i], g[i + 1]
             var = r_.random()
             stueck = [(a0, a1, null, null)]
-            if r_.random() < 0.38:  # Sprung quer durch die Platte
+            if r_.random() < 0.38:
                 ph = r_.uniform(0, 6, 3)
                 m = a0 + (a1 - a0) * r_.uniform(0.3, 0.7)
                 rm = (r0 + r1) / 2

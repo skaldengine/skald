@@ -1,5 +1,3 @@
-"""Füße bleiben in der Welt stehen und setzen kurz vor dem Schlüssel mit einem Schritt um"""
-
 import math
 
 import numpy as np
@@ -11,7 +9,6 @@ from .lauf import HZ
 
 
 def mit(l, f):
-    """Fuß dreht frei mit dem Körper: Schleifen, Standbilder und Bewegungen mit frei = true"""
     Y = l.ex(f)
     q = pchip(l.TT, np.concatenate([Y[:-1], Y, Y[1:]]), l.VV, l.t) if l.loop else pchip(l.T, Y, l.vv, l.t)
     yaw = l.out["yaw"]
@@ -19,7 +16,6 @@ def mit(l, f):
 
 
 def in_welt(l, f):
-    """Standort und Drehung eines Fußes in der Welt an jedem Schlüssel; ungenannt bleibt er stehen"""
     Y = l.ex(f)
     mv, yw = l.ex("move"), l.ex("yaw")[:, 0]
     w = np.array([np.append(ry(yw[i]) @ Y[i, :3] + [mv[i, 0], 0, -mv[i, 1]], Y[i, 3] + yw[i]) for i in range(len(l.K))])
@@ -30,7 +26,6 @@ def in_welt(l, f):
 
 
 def vorsprung(l, i, D):
-    """Der linke Fuß geht früher los, wenn auch der rechte umsetzt und die Zeit für beide nacheinander reicht"""
     T, K = l.T, l.K
     if T[i] - T[i - 1] > 1.45 * D:
         Yr = K[i][1]["foot_r"]
@@ -42,7 +37,6 @@ def vorsprung(l, i, D):
 
 
 def setzen(l, f):
-    """Weg eines Fußes, gemessen vom Körper; während er in der Luft ist, geht das Gewicht aufs andere Bein"""
     t, T = l.t, l.T
     w = in_welt(l, f)
     G = np.zeros((l.N, 4))
@@ -56,7 +50,7 @@ def setzen(l, f):
         eben = abs(w[i, 1] - last[1]) < 0.02
         if d < 0.045 and dy < 12 and eben:
             continue
-        if d < 0.16 and dy < 36 and eben:  # kleines Nachrutschen
+        if d < 0.16 and dy < 36 and eben:
             m = t >= T[i - 1]
             u = np.clip((t - T[i - 1]) / (T[i] - T[i - 1]), 0, 1)[:, None]
             G[m] = (last + (w[i] - last) * (u * u * (3 - 2 * u)))[m]
@@ -88,7 +82,6 @@ def alle_setzen(l):
 
 
 def anzeige(l, FQ):
-    """Wo die Engine den Fuß zeigt: er bleibt stehen, bis sein Ziel zu weit weg ist, dann ein Schritt mit Anheben"""
     mv = l.out["move"]
     W_ = np.array([np.append(FQ[i][:3] + [mv[i, 0], 0, -mv[i, 1]], FQ[i][3]) for i in range(l.N)])
     E = W_.copy()

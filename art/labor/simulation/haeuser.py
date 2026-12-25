@@ -1,5 +1,3 @@
-"""Alle Häuser der Stadt.  python art/labor/simulation/haeuser.py [name …]"""
-
 import sys
 import numpy as np
 from bauteile import holzstapel
@@ -9,9 +7,7 @@ from haeuser_land import fluegel, hof, holzfaeller, muehle, schaefer
 from haeuser_stadt import baecker, brauer, brunnen, heiler, kirche, markt, schule, wache, weber, wirtshaus
 from mauerwerk import bruecke, pfeiler, stadtmauer, stadtturm, tor
 
-# b entlang der Straße, t tief: muss zu `size` in sims/simulation.toml passen
 WOHNEN = [
-    # b, t, Stock, Giebel, Putz, Dach, Läden, steil, unten, Gauben, Walm
     (8, 9, 2, False, "a", "ziegel", "a", 50, "putz", 1, 0),
     (8, 9, 2, True, "b", "ziegel", "b", 54, "putz", 0, 0),
     (8, 9, 2, True, "c", "ziegel", "c", 52, "mauer", 0, 0.35),
@@ -48,7 +44,6 @@ def wohnen(z, seed):
         gauben,
         walm,
     )
-    # Bank, Holzstapel oder Fass vor oder neben dem Haus
     r = np.random.default_rng(seed)
     if r.random() < 0.6:
         x = r.uniform(-0.25, 0.25) * b

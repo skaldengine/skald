@@ -1,20 +1,14 @@
-// Licht mit weniger oder mehr als einem Strahl je Bildpunkt. In jeder Gruppe von 8 × 8 Punkten bekommen nur manche
-// einen Strahl, jedes Bild andere, die übrigen fragen ihre Nachbarn. Die Arbeit liegt dicht am Anfang der Gruppe:
-// So rechnen auf der Karte keine leeren Bahnen mit.
-// MANY: mehrere Proben je Strahl. Eine eigene Fassung, denn schon die Schleife um einen Strahl macht ihn auf einer
-// Arc A750 zwei- bis dreimal so teuer, auch wenn sie nur einmal läuft.
 #ifndef WITH_CLEAR
 #define NO_CLEAR
 #endif
 #include "rt_parts.slang"
 #include "rt_sure.slang"
 
-groupshared float4 G_AT[64]; // Normale, Abstand. a < 0: Himmel
-groupshared float4 G_SUN[64]; // Sonne. a: 1 = eigener Strahl
+groupshared float4 G_AT[64];
+groupshared float4 G_SUN[64];
 groupshared float4 G_IND[64];
 groupshared float4 G_REF[64];
 
-/// Welcher Punkt der Gruppe den k-ten Strahl bekommt, wenn sich `stride` Punkte einen teilen
 uint2 slot(uint k, uint stride, uint turn) {
     if (stride <= 1) return uint2(k & 7, k >> 3);
     if (stride == 2) {
@@ -24,7 +18,6 @@ uint2 slot(uint k, uint stride, uint turn) {
     static const uint2 O[4] = { uint2(0, 0), uint2(1, 1), uint2(1, 0), uint2(0, 1) };
     return uint2(k & 3, k >> 2) * 2 + O[turn & 3];
 }
-/// Mittel der Nachbarn mit eigenem Strahl, die auf derselben Fläche liegen
 float4 borrow(groupshared float4 all[64], uint2 at) {
     float4 me = G_AT[at.y * 8 + at.x], sum = 0, any_ = 0;
     float w = 0, n = 0;
@@ -67,7 +60,6 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
         uint2 q = slot(k, every.x, f->number);
         if (all(float2(base + q) < f->res) && lit_at(f, base + q, g)) {
             float sun;
-            // Nur mit einem Strahl je Bildpunkt: Sonst fielen beide Muster aufeinander
             if (every.x > 1 || !sun_sure(f, g, base + q, sun)) sun = sun_ray(f, g, base + q);
             G_SUN[q.y * 8 + q.x] = float4(sun, 0, 0, 1);
         }
@@ -89,7 +81,6 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
         if (all(float2(px) < f->res) && lit_at(f, px, g) && mirrors(f, g)) {
 #ifdef MANY
             float3 c = 0;
-            // Glatte Spiegel brauchen keine zweite Probe
             uint m = g.mt.x < .1 ? 1 : n;
             for (uint i = 0; i < m; i++) c += mirror_ray(f, g, blue2(f, px + i * 29, 3), f->reach.y, r);
             G_REF[q.y * 8 + q.x] = float4(c / m, 1);

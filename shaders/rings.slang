@@ -1,4 +1,3 @@
-// Regen auf stehendem Wasser: Ringe, die sich ausbreiten, als Neigung der Oberfläche.
 #pragma once
 #include "math.slang"
 #include "noise.slang"

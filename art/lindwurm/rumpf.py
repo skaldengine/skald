@@ -1,5 +1,3 @@
-"""Leib, Arm und Bein als Abstandsfunktion"""
-
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
@@ -24,7 +22,6 @@ def radius(z, phi):
     n = 2.2
     r = (np.abs(s / w) ** n + np.abs(c / k) ** n) ** (-1 / n)
     a = np.abs(phi)
-    # Flugmuskel mit Kiel, Schulterblatt, Flanke eingezogen, Keule, Rückgrat, Rippenbogen, Halssehnen
     r = r * (
         1
         + 0.12 * gl(z, 5.0, 1.0) * gl(a, 2.35, 0.45)
@@ -83,6 +80,5 @@ def koerper(p):
     d = d_leib(p)
     d = S.smin(d, d_bein(q), 0.22)
     d = S.smin(d, d_arm(q), 0.26)
-    # Falten an der Kehle
     fa = S.noise(p * V(0.6, 0.6, 2.6), 1.6, 3, 0.55, 3)
     return d + 0.022 * fa * ss(4.2, 3.0, p[:, 2]) * ss(0.2, -0.3, p[:, 1]) - 0.02 * S.noise(p, 1.5, 3, 0.5, 9)

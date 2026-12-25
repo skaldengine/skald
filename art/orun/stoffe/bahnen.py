@@ -1,5 +1,3 @@
-"""Stola vorn und Banner rund um die Hüfte"""
-
 import numpy as np
 
 from held_form import normalen, nz
@@ -11,7 +9,6 @@ from .rand import loecher, saum, stoffe
 
 
 def streifen(f, w, L, b, spalte, seed, z, fein=(16, 110)):
-    """Schmale Stoffbahn auf einer Fläche f(x quer in m, v 0..1 längs, Abstand) → Punkte"""
     g = np.random.RandomState(seed)
     n, m = fein
     u, v = np.meshgrid(np.linspace(-0.5, 0.5, n), np.linspace(0, 1, m), indexing="ij")
@@ -49,8 +46,6 @@ def streifen(f, w, L, b, spalte, seed, z, fein=(16, 110)):
 
 
 def vorn_w(u, v):
-    """Stola: zwischen Hüfte und beiden Schienbeinen gespannt, so bleibt sie auch in der Hocke gerade; das
-    Ende der vorderen Bahn gibt etwas Schwung"""
     v = np.clip(v, 0, 1)
     f = lambda a: np.full(len(v), R.i[a])
     c = 0.30 * st(0.10, 0.95, v)
@@ -62,7 +57,6 @@ def vorn_w(u, v):
 
 @baue
 def bahnen(z):
-    """Stola vorn und Banner rund um die Hüfte"""
     q = tuch("stola").copy()
     th = np.arctan2(q[..., 0], -(q[..., 2] - 0.015))
     r = np.hypot(q[..., 0], q[..., 2] - 0.015)

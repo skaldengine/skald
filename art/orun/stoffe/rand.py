@@ -1,5 +1,3 @@
-"""Säume, Löcher und die Verteilung eines Stoffs auf Werkstoffe"""
-
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -24,7 +22,6 @@ def loecher(u, v, dicht, seed):
 
 
 def rand_ab(P, T):
-    """Abstand jeder Ecke zum offenen Rand des Netzes"""
     e = np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1)
     k, i, c = np.unique(e[:, 0].astype(np.int64) * len(P) + e[:, 1], return_index=True, return_counts=True)
     r = np.unique(e[i[c == 1]])
@@ -32,8 +29,6 @@ def rand_ab(P, T):
 
 
 def stoffe(P, N, T, w, u, v, z, seed, teile, nass=0.70, oben=0.10):
-    """Netz auf Werkstoffe verteilen: teile = [(Werkstoff, Maske je Dreieck, uv)]. A = verrotteter
-    oder verkohlter Rand; z: die letzten Millimeter glimmen"""
     d = rand_ab(P, T)
     a = np.clip(st(nass, 1.04, v + 0.20 * nz(P, 8, 5, s=seed)), 0, 1) * 0.9
     d = np.where(v > oben, d, 1.0)

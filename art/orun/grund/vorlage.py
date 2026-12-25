@@ -1,5 +1,3 @@
-"""Kleinteile einmal rechnen, oft setzen und verbinden"""
-
 import hashlib
 import inspect
 import os
@@ -17,7 +15,6 @@ from .knochen import DIR
 
 
 def setzen(L, M, t, sc, w):
-    """Vorlage drehen, verschieben, starr anheften; w(Mitte) → Gewichte"""
     out = []
     J, W = w(np.asarray(t, F)[None])
     for p in L:
@@ -39,7 +36,6 @@ def setzen(L, M, t, sc, w):
 
 
 def zusammen(L):
-    """Teile gleichen Werkstoffs verbinden"""
     d = {}
     out = []
     for p in L:
@@ -63,7 +59,6 @@ def zusammen(L):
 
 
 def dreh(x, y):
-    """Rahmen aus x- und ungefährer y-Richtung"""
     x = np.asarray(x, float)
     x = x / np.linalg.norm(x)
     z = np.cross(x, y)
@@ -81,7 +76,6 @@ VORL = {
 
 
 def vorlage(n):
-    """Kleinteil, einmal gerechnet und oft gesetzt"""
     if n not in _V:
         c = os.path.join(DIR, "teile", "v_%s.pkl" % n)
         k = hashlib.md5((str(VORL[n][1:]) + inspect.getsource(VORL[n][0])).encode()).hexdigest()

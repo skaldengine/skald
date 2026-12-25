@@ -1,12 +1,9 @@
-"""Gold und Grünspan"""
-
 import numpy as np
 
 from textures import Tile, lerp, rng01, save, st
 
 
 def o_gold():
-    """Abgegriffene Feuervergoldung: matt, in den Vertiefungen dunkel, an Druckstellen kommt Bronze durch"""
     T = Tile(1024, 202)
     f = T.fbm(12, 7, 0.62, 1)
     k = T.fbm(90, 4, 0.6, 2)
@@ -31,7 +28,6 @@ def o_gold():
 
 
 def o_gruen():
-    """Bronze, lange im Wasser: dunkelbraune Haut, stumpfer Grünspan in Schichten, Kalkränder"""
     T = Tile(2048, 203)
     u, v = T.warp(6, 0.05)
     a = T.fbm(5, 8, 0.64, 1, None, u, v)

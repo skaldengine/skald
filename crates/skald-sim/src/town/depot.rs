@@ -1,21 +1,13 @@
-//! Speicher: Häuser, die Waren weder machen noch brauchen, sondern bereithalten. Sie füllen sich aus dem, was
-//! Betriebe übrig haben, und wer etwas braucht, holt es im nächsten statt am anderen Ende der Stadt.
 use super::{home::MARGIN, *};
 
-/// Was ein Betrieb für alle anderen behält, ehe etwas in den Speicher oder nach draußen geht
 pub(super) const SPARE: f32 = 0.35;
-/// Teurer als das Übliche mal so viel: Dann ist es knapp, und niemand legt es weg
 const DEAR: f32 = 1.1;
 
-/// Warum eine bestellte Ware noch nicht da ist
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Short {
-    /// So viel ist unterwegs
     Coming(f32),
-    /// Kein anderes Haus hat sie je
     Alone,
     Money,
-    /// Alle anderen brauchen selbst, was sie haben
     Spare,
     Carts,
     Soon,
@@ -33,16 +25,13 @@ impl std::fmt::Display for Short {
     }
 }
 impl Town {
-    /// Hält dieses Haus die Ware nur bereit?
     pub(super) fn keeps(&self, s: &Stage, h: usize, g: usize) -> bool {
         self.works(s, h).keeps.contains(&g)
     }
-    /// Was ein Käufer zahlt. Ein Speicher lebt vom kleineren Abschlag
     pub(super) fn asks(&self, s: &Stage, from: usize, g: usize) -> f32 {
         let less = if self.keeps(s, from, g) { MARGIN / 3.0 } else { MARGIN };
         self.books.prices[g] * (1.0 - less)
     }
-    /// Jede Stunde: Solange es billig ist und Platz da, holen die eigenen Karren, was andere übrig haben
     pub(super) fn stock_in(&mut self, s: &mut Stage, h: usize, w: &Works) {
         for g in w.keeps.iter().copied() {
             let price = self.books.prices[g] * (1.0 - MARGIN);
@@ -67,12 +56,10 @@ impl Town {
             }
         }
     }
-    /// Was unterwegs ist, wird erst beim Laden bezahlt
     fn owed(&self, s: &Stage, h: usize, w: &Works) -> f32 {
         let coming = |g: &usize| s.tables[HOUSES].f(self.list.coming(*g))[h] * self.books.prices[*g];
         w.keeps.iter().map(coming).sum()
     }
-    /// Die Stadt füllt die Kasse ihres Speichers bis `sum` auf, wenn sie mehr hat als ihre Rücklage
     fn advance(&mut self, s: &mut Stage, h: usize, sum: f32) {
         let cash = &mut s.tables[HOUSES].f_mut(CASH)[h];
         let can = (self.books.money - self.books.reserve as f64).max(0.0) as f32;
@@ -82,7 +69,6 @@ impl Town {
             self.books.town("storehouses", -put as f64);
         }
     }
-    /// Einmal am Tag: Was ein Speicher der Stadt eingenommen hat, gehört der Stadt
     pub(super) fn hand_over(&mut self, s: &mut Stage, h: usize, w: &Works) {
         if w.keeps.is_empty() {
             return;
@@ -91,7 +77,6 @@ impl Town {
         s.tables[HOUSES].f_mut(CASH)[h] -= spare;
         self.books.town("storehouses", spare as f64);
     }
-    /// Warum kommt eine Ware nicht an?
     pub(super) fn short_of(&self, s: &Stage, h: usize, g: usize) -> Short {
         let t = &s.tables[HOUSES];
         let coming = t.f(self.list.coming(g))[h];

@@ -1,5 +1,3 @@
-"""Kragen, Schaft und Beschläge"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -9,7 +7,6 @@ from .klinge import HINTEN
 
 
 def kragen():
-    """Bronzekragen mit Lotusblättern, Bändern um Kiefer und Klinge, Jadeaugen. Marken 2 Bronze, 1 Gold, 5 Jade"""
     S = Form(False)
     X = (1, 0, 0)
     S.kurve(
@@ -45,7 +42,7 @@ def kragen():
         (0.612, 0.0065, 0.044, -0.040),
         (0.795, 0.0055, 0.012, -0.052),
         (0.965, 0.0045, 0.008, -0.054),
-    ):  # Bänder: umschließen Kiefer und Klingenrücken
+    ):
         for s in (-1, 1):
             S.kurve(
                 [
@@ -72,7 +69,6 @@ def kragen():
 
 
 def schaft():
-    """Holz mit Längsrissen und Ästen, leicht krumm. Marken 0 Holz"""
     S = Form(False)
     x = np.linspace(HINTEN + 0.03, 0.47, 14)
     S.kurve(np.c_[x, 0.0016 * np.sin(x * 7), 0.0020 * np.sin(x * 5 + 1)], 0.0145 + 0.0010 * np.sin(x * 11), glatt=True)
@@ -89,7 +85,6 @@ def schaft():
 
 
 def beschlag():
-    """Schuh, Ringe, Hülsen am Schaft. Marken 2 Bronze, 1 Gold, 5 Jade, 6 Grünspan"""
     S = Form(False)
     X = (1, 0, 0)
     a = HINTEN
@@ -130,7 +125,7 @@ def beschlag():
         (0.324, 0.0158, 0.0020, 1),
     ):
         S.ring((x, 0, 0), X, r, t, 0.0007, tag=m)
-    for x0, x1 in ((0.150, 0.200), (-0.275, -0.235)):  # Hülsen mit durchbrochenem Wolkenmuster
+    for x0, x1 in ((0.150, 0.200), (-0.275, -0.235)):
         S.auf()
         S.kurve([(x0, 0, 0), (x1, 0, 0)], 0.0172, tag=2, glatt=False)
         [
@@ -146,7 +141,6 @@ def beschlag():
             for w, dx in ((k * np.pi / 3, 0.010 * (-1) ** k) for k in range(6))
         ]
         S.zu()
-    # Öse mit zwei losen Ringen
     S.ring((0.312, 0.0, -0.0245), (0, 1, 0), 0.0062, 0.0020, 0.001, tag=2)
     S.ring((0.314, 0.003, -0.0455), (0.9, 0.4, 0.1), 0.0165, 0.0021, 0, tag=2)
     S.ring((0.318, -0.004, -0.0480), (0.5, 0.85, -0.1), 0.0190, 0.0018, 0, tag=1)

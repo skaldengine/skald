@@ -1,5 +1,3 @@
-//! Anleitung lesen: das bisschen Markdown, das in docs/en vorkommt.
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Style {
     #[default]
@@ -7,23 +5,18 @@ pub enum Style {
     Strong,
     Code,
 }
-/// Ein Stück Text innerhalb einer Zeile
 #[derive(Clone, PartialEq, Debug)]
 pub struct Bit {
     pub text: String,
     pub style: Style,
-    /// Wohin ein Verweis führt
     pub link: Option<String>,
 }
 #[derive(Clone, PartialEq, Debug)]
 pub enum Part {
     Head(u8, String),
     Text(Vec<Bit>),
-    /// Tiefe und Inhalt
     Point(u8, Vec<Bit>),
-    /// Sprache und Text
     Code(String, String),
-    /// Erste Zeile ist der Kopf
     Table(Vec<Vec<Vec<Bit>>>),
 }
 
@@ -50,7 +43,6 @@ pub fn parse(t: &str) -> Vec<Part> {
         } else if bare.starts_with('|') {
             let mut rows = vec![cells(bare)];
             while let Some(l) = lines.next_if(|l| l.trim().starts_with('|')) {
-                // Der Strich unter dem Kopf
                 if !l.chars().all(|c| "|-: ".contains(c)) {
                     rows.push(cells(l.trim()));
                 }
@@ -83,10 +75,8 @@ fn numbered(l: &str) -> Option<&str> {
 fn cells(l: &str) -> Vec<Vec<Bit>> {
     let l = l.strip_prefix('|').unwrap_or(l);
     let l = l.strip_suffix('|').unwrap_or(l);
-    // `a \| b` ist keine Grenze
     l.replace("\\|", "\u{1}").split('|').map(|c| bits(&c.replace('\u{1}', "|"))).collect()
 }
-/// Eine Zeile in Stücke gleicher Art
 pub fn bits(t: &str) -> Vec<Bit> {
     let mut out: Vec<Bit> = vec![];
     let mut plain = String::new();
@@ -126,7 +116,6 @@ pub fn bits(t: &str) -> Vec<Bit> {
     put(&mut plain, style, None);
     out
 }
-/// Sprungmarke einer Überschrift, wie GitHub sie bildet
 pub fn anchor(head: &str) -> String {
     let keep = |c: char| c.is_alphanumeric() || c == '-' || c == '_' || c == ' ';
     head.to_lowercase().chars().filter(|c| keep(*c)).map(|c| if c == ' ' { '-' } else { c }).collect()
@@ -152,7 +141,6 @@ mod tests {
         assert_eq!(p[5], Part::Code("sh".into(), "ls".into()));
         assert_eq!(anchor("[[entity]]: a thing"), "entity-a-thing");
     }
-    /// Alle Seiten, die es gibt: nichts geht verloren, was wie eine Tabelle aussieht
     #[test]
     fn every_page_can_be_read() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/en");

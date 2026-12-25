@@ -18,7 +18,6 @@ fn the_same_mistake_counts_once() {
     assert!(a.same(&finding(Kind::Stuck, Vec3::X * 2.0, "")));
     assert!(!a.same(&finding(Kind::Stuck, Vec3::X * 9.0, "")));
     assert!(!a.same(&finding(Kind::CameraInWall, Vec3::ZERO, "")));
-    // Ein unerreichbares Ziel ist überall dasselbe, ein anderes Ziel nicht
     let g = finding(Kind::Unreachable, Vec3::ZERO, "tower");
     assert!(g.same(&finding(Kind::Unreachable, Vec3::X * 90.0, "tower")));
     assert!(!g.same(&finding(Kind::Unreachable, Vec3::ZERO, "gate")));
@@ -51,7 +50,6 @@ fn the_time_for_a_goal_starts_with_the_way_there() {
         Aim { kind, name: "gate".into(), at: Vec3::X, radius: 1.0, act: None, stop: false, feet: true, since: 0.0 };
     let (mut a, mut s) = (Aims::default(), Sight::new());
     a.now = Some(gate);
-    // Nach dem Ziel wird gefragt, bevor er losgeht
     a.known.entry("gate".into()).or_default();
     for t in [3.0, 9.0] {
         s.t = t;
@@ -61,7 +59,6 @@ fn the_time_for_a_goal_starts_with_the_way_there() {
 }
 #[test]
 fn nobody_walks_without_a_figure() {
-    // Ohne Figur gibt es keinen Schritt: das Raster bleibt bei der Startzelle und sagt das auch
     let home = crate::boot::home().unwrap();
     let root = skald_core::files::Workspace::shared(&home, &home);
     let Ok(a) = skald_core::assets::Assets::open(&root, "labor") else { return };

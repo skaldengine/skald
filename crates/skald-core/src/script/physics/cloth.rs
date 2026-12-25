@@ -1,4 +1,3 @@
-//! Stoffe und weiche Körper: `world:cloth{…}`, `sack:soft{…}`, `tuch:pin{…}`, `tuch:unpin("seil")`, `tuch:slash(a, b)`.
 use super::super::{
     R,
     access::{V3, attempt, with},
@@ -9,11 +8,9 @@ use crate::{scene::ClothDesc, soft::PinDesc, world::World};
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
 use serde::Deserialize;
 
-/// `sack:soft{ firm = 5, air = 0.6 }`: Was fehlt, bleibt, wie es ist
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 struct Soft {
-    /// kPa
     firm: Option<f32>,
     air: Option<f32>,
 }
@@ -49,14 +46,12 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             if done { Ok(()) } else { bad("only fabrics with 'solid = true' can change how firm they are") }
         })
     });
-    // Ohne Namen löst sich alles. Antwort: so viele Punkte sind jetzt frei
     m.add_method("unpin", |lua, t, name: Option<String>| {
         attempt(lua, |w| {
             known(w, t.0)?;
             Ok(w.unsew(t.0, name.as_deref()))
         })
     });
-    // Schnitt von a nach b. Antwort: so viele Dreiecke sind durchtrennt
     m.add_method("slash", |lua, t, (a, b, r): (V3, V3, Option<f32>)| {
         with(lua, |w| w.cloths.list.get_mut(&t.0).map_or(0, |c| c.slash(a.0, b.0, r.unwrap_or(0.03))))
     });

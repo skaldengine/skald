@@ -1,5 +1,3 @@
-"""Maße des Frostwächters, Knochen von Umhang, Rock und Schurz, Gewichte, Dellen und Reif"""
-
 import numpy as np
 
 from figure import Rig, trunk

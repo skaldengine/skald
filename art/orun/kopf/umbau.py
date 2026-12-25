@@ -1,5 +1,3 @@
-"""Verschiebungen auf einer Form: Risse und Poren im Knochen"""
-
 import numpy as np
 
 from held_form import nz
@@ -7,8 +5,6 @@ from sdf import F, st
 
 
 class Umbau:
-    """Verschiebungsfeld auf einer Form, nur nahe der Fläche; m(p, marke) ändert Marken"""
-
     def __init__(s, S, f, nah=0.012, m=None):
         s.S = S
         s.f = f

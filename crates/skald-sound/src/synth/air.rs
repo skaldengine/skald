@@ -1,15 +1,12 @@
-//! Luft: Wind, Stoff, Gleiten. Alles ist Rauschen, dem ein Filter eine Stimme gibt.
 use super::{Moving, PART, Synth, Values};
 use crate::dsp::{Noise, Shape, Slow};
 
-/// Wind: Kraft, Tonhöhe, Böigkeit, Heulen
 pub struct Wind {
     v: Values,
     r: Noise,
     gust: [Slow; 3],
     band: [Moving; 3],
     low: Moving,
-    /// Geglättete Kraft
     k: f32,
     pink: f32,
 }
@@ -36,7 +33,6 @@ impl Synth for Wind {
         for part in out.chunks_mut(PART) {
             self.k += (power - self.k) * 0.002;
             let g = [0, 1, 2].map(|i| self.gust[i].next(part.len(), &mut self.r));
-            // Große Böen, darauf kleinere: Kraft und Tonhöhe gehen gemeinsam
             let s = self.k * (1.0 + gusty * (g[0] * 1.2 + g[1] * 0.7 + g[2] * 0.25 - 1.05)).max(0.05);
             let hz = tone * (190.0 + 520.0 * s);
             self.band[0].tune(hz);
@@ -58,7 +54,6 @@ impl Synth for Wind {
     }
 }
 
-/// Stoff in Bewegung: Tempo, Tonhöhe, Flattern, Schwere
 pub struct Cloth {
     v: Values,
     r: Noise,
@@ -96,7 +91,6 @@ impl Synth for Cloth {
     }
 }
 
-/// Etwas gleitet über den Boden: Tempo, Tonhöhe, Rauheit, Härte
 pub struct Slide {
     v: Values,
     r: Noise,
@@ -126,7 +120,6 @@ impl Synth for Slide {
             self.band[1].tune(tone * (900.0 + 3800.0 * self.k * (0.4 + hard)));
             let rate = rough * self.k * 0.012;
             for o in part {
-                // Einzelne Körner springen aus dem Weg
                 if self.r.unit() < rate {
                     self.tick = self.r.range(-1.0, 1.0) * 6.0;
                 }

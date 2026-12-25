@@ -1,4 +1,3 @@
-//! Schritte des Spiels mit eigenem Speicher, `[[compute]]`: Beschreibung aus der Szene, Werte auch aus Skripten.
 mod asked;
 
 use super::World;
@@ -12,7 +11,6 @@ use std::sync::Arc;
 #[derive(Default)]
 pub struct Steps {
     pub compute: Arc<Vec<ComputeDesc>>,
-    /// Zellen, die Skripte lesen wollen
     asked: Vec<Question>,
 }
 impl Steps {
@@ -25,7 +23,6 @@ impl Steps {
 }
 
 impl World {
-    /// Die Szene hat andere Schritte bekommen, z. B. im Editor
     pub fn set_steps(&mut self, s: &SceneDesc) -> Result<()> {
         let new = Steps::new(s);
         new.fit(&self.shades.shelf)?;
@@ -40,11 +37,9 @@ impl World {
             anyhow!("the scene '{}' has no [[compute]] called '{name}'. It has: {has}", self.scene_name)
         })
     }
-    /// Werte dieses Schritts, wie sie gerade gelten
     pub fn compute_values(&self, name: &str) -> Result<&Shade> {
         Ok(&self.steps.compute[self.compute_at(name)?].values)
     }
-    /// Genannte Werte ändern sich, leer gibt die der Szene zurück
     pub fn set_compute(&mut self, name: &str, new: Shade) -> Result<()> {
         let k = self.compute_at(name)?;
         self.shades.shelf.fits(Hook::Cell, &self.steps.compute[k].shader, &new)?;
@@ -56,13 +51,11 @@ impl World {
         d.values.extend(new);
         Ok(())
     }
-    /// Für den Spielstand: was Skripte an den Schritten geändert haben
     pub(crate) fn note_steps(&self) -> Option<Value> {
         let new = self.steps.compute.iter().zip(&self.scene.compute).filter(|(d, s)| d.values != s.values);
         let all: serde_json::Map<_, _> = new.map(|(d, _)| (d.name.clone(), json!(d.values))).collect();
         (!all.is_empty()).then(|| json!({ "compute": all }))
     }
-    /// Was nicht mehr zu dieser Fassung des Spiels passt, fällt weg
     pub(crate) fn put_steps(&mut self, all: &Value) {
         for (name, v) in all.get("compute").and_then(Value::as_object).into_iter().flatten() {
             let new = serde_json::from_value(v.clone()).map_err(anyhow::Error::from);

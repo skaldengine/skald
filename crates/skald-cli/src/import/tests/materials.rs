@@ -1,4 +1,3 @@
-//! Aus einem Material mit fünf Bildern werden ein Textursatz und TOML, auch beim zweiten Import nur einmal.
 use super::*;
 use crate::import::run;
 use skald_asset::RawMesh;
@@ -21,7 +20,6 @@ fn pictures_of_the_game_with_the_same_name_stay() {
     std::fs::write(game.join("materials.toml"), "[wood]\na = { set = \"wood\", size = 2 }\n").unwrap();
     std::fs::write(game.join("textures/wood_base.png"), "mine").unwrap();
     std::fs::write(root.join("wood.glb"), b).unwrap();
-    // Beim zweiten Mal heißt es wieder so
     for _ in 0..2 {
         run(&root, "probe", &Opts { file: root.join("wood.glb"), ..opts() }).unwrap();
         let t: toml::Table = std::fs::read_to_string(game.join("materials.toml")).unwrap().parse().unwrap();

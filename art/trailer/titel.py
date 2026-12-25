@@ -1,5 +1,3 @@
-"""Schrift: Texte mit Beginn, Ende und Lage"""
-
 import os
 
 import numpy as np
@@ -11,7 +9,6 @@ W, H = 2560, 1440
 
 
 def schrift(name, zeilen, x, y, mitte=False, dunkel=False):
-    """zeilen: (Text, Größe, Schrift, Sperrung, Farbe, Abstand)"""
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
     S = {"titel": "grenze.woff2", "text": "source-sans-3.woff2"}
@@ -31,7 +28,6 @@ def schrift(name, zeilen, x, y, mitte=False, dunkel=False):
             d.text((q, y), c, font=f, fill=farbe, anchor="ls")
             ds.text((q, y), c, font=f, fill=255, anchor="ls")
             q += f.getlength(c) + sp
-    # Zwei Schatten: einer eng um die Buchstaben, einer weit für ruhigen Grund
     eng, weit = (np.asarray(sch.filter(ImageFilter.GaussianBlur(r)), np.float32) / 255 for r in (7, 70))
     s = 1 - (1 - np.clip(eng * 1.5, 0, 1) * 0.62) * (1 - np.clip(weit * 3.2, 0, 1) * 0.58)
     u = Image.new("RGBA", (W, H), (4, 7, 12, 0))
@@ -41,7 +37,7 @@ def schrift(name, zeilen, x, y, mitte=False, dunkel=False):
 
 
 HELL, GRAU = (244, 246, 250, 255), (222, 228, 237, 255)
-TEXTE = [  # Name, Beginn, Ende, Zeilen, x, y, mittig
+TEXTE = [
     (
         "t_titel",
         3.0,

@@ -1,5 +1,3 @@
-//! `skald sim`: Simulationen ohne Bild laufen lassen, Werte ausprobieren, Zeiten messen. `ask`, `why` und `plan`
-//! fragen das laufende Spiel, siehe `commands/sim.rs`.
 mod bake;
 mod balance;
 mod bench;
@@ -18,41 +16,46 @@ use std::path::{Path, PathBuf};
 
 #[derive(Subcommand)]
 pub enum Cmd {
-    /// Let a simulation run without graphics and print its numbers over time
+    #[command(about = "Let a simulation run without graphics and print its numbers over time")]
     Run(run::Opts),
-    /// Try combinations of values on all cores: when does it tip over, and what went first?
+    #[command(about = "Try combinations of values on all cores: when does it tip over, and what went first?")]
     Balance(balance::Opts),
-    /// Time per step and system
+    #[command(about = "Time per step and system")]
     Bench(bench::Opts),
-    /// Every rule with what it costs and how many rows it touched
+    #[command(about = "Every rule with what it costs and how many rows it touched")]
     Rules(bench::Opts),
-    /// Ask the running dev mode: "mean(people, mood)", or a kind and a condition for a list
+    #[command(about = "Ask the running dev mode: \"mean(people, mood)\", or a kind and a condition for a list")]
     Ask {
         what: String,
-        /// Condition, for example "food < 0.2"
+        #[arg(help = "Condition, for example \"food < 0.2\"")]
         when: Option<String>,
     },
-    /// Ask the running dev mode what is stuck and what would help, or one thing why it does what it does
+    #[command(
+        about = "Ask the running dev mode what is stuck and what would help, or one thing why it does what it does"
+    )]
     Why { id: Option<String> },
-    /// Write the streets, buildings and zones of the running town, or the parts of the factory, as [[start.…]] tables
+    #[command(
+        about = "Write the streets, buildings and zones of the running town, or the parts of the factory, as [[start.…]] tables"
+    )]
     Plan { file: String },
-    /// Turn a character into still poses that thousands of people can wear
+    #[command(about = "Turn a character into still poses that thousands of people can wear")]
     Bake(bake::Opts),
 }
-/// Was gilt, bevor es losgeht
+#[command(about = "Was gilt, bevor es losgeht")]
 #[derive(Args, Deserialize, Clone, Default)]
 #[serde(default)]
 pub struct World {
-    /// Name of the file in sims/ without its ending. Default: the one of the start scene, or the only one
+    #[arg(help = "Name of the file in sims/ without its ending. Default: the one of the start scene, or the only one")]
     name: Option<String>,
-    /// Change a value for this run, for example param.rain=0.2. May be repeated
-    #[arg(long, value_name = "KEY=VALUE")]
+    #[arg(
+        long,
+        value_name = "KEY=VALUE",
+        help = "Change a value for this run, for example param.rain=0.2. May be repeated"
+    )]
     set: Vec<String>,
-    /// Same number, same run
-    #[arg(long)]
+    #[arg(long, help = "Same number, same run")]
     seed: Option<u64>,
 }
-/// Bereit zum Bauen
 struct Ready {
     name: String,
     files: Vec<(String, String)>,
@@ -78,7 +81,6 @@ impl Ready {
     fn sim(&self) -> Result<Sim> {
         Sim::new(SimDesc::read(&self.files, &self.sets)?, &*self.land, self.seed)
     }
-    /// Weiter, wo dieser Spielstand aufhört
     fn resume(&self, p: &Path) -> Result<Sim> {
         let b = std::fs::read(p).with_context(|| format!("{} cannot be read", p.display()))?;
         let s = Sim::load(SimDesc::read(&self.files, &self.sets)?, &*self.land, &b);
@@ -89,7 +91,7 @@ fn pair(s: &str) -> Result<(String, String)> {
     let (k, v) = s.split_once('=').with_context(|| format!("'{s}': expected KEY=VALUE, for example param.rain=0.2"))?;
     Ok((k.trim().into(), v.trim().into()))
 }
-/// Wie lange: Jahre, Tage oder Schritte
+#[command(about = "Wie lange: Jahre, Tage oder Schritte")]
 #[derive(Args, Deserialize, Clone, Default)]
 #[serde(default)]
 pub struct Time {
@@ -101,7 +103,6 @@ pub struct Time {
     ticks: Option<u32>,
 }
 impl Time {
-    /// In Schritten
     fn steps(&self, s: &SimDesc, usual: f32) -> u32 {
         let t = s.time();
         let day = t.day / t.tick;
@@ -127,7 +128,6 @@ pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {
         Cmd::Bake(o) => bake::run(root, game, &o).map(|t| print!("{t}")),
     }
 }
-/// Dasselbe für MCP: `do` ist run oder balance
 pub fn call(root: &Workspace, game: &str, mut a: Map<String, Value>) -> Result<Value> {
     let what = a.remove("do");
     let v = Value::Object(a);
@@ -138,7 +138,6 @@ pub fn call(root: &Workspace, game: &str, mut a: Map<String, Value>) -> Result<V
     };
     Ok(Value::String(t))
 }
-/// Pfad von der Kommandozeile, Ordner davor entstehen
 fn write(p: &PathBuf, d: &[u8]) -> Result<()> {
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir)?;

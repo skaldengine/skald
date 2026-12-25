@@ -1,5 +1,3 @@
-"""Höhe, auf der Füße stehen"""
-
 import numpy as np
 
 from gang.form import bodenhoehe
@@ -11,7 +9,6 @@ def treppe_y(z):
 
 
 def gehhoehe(x, z):
-    """Worauf Füße stehen"""
     r = np.hypot(x, z)
     y = boden(x, z)
     m = z > 26.6

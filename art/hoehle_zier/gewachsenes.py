@@ -1,5 +1,3 @@
-"""Kristalle, Wurzeln, Pilze und die Scheibe über der Öffnung"""
-
 import numpy as np
 
 from skraw import Part, write
@@ -8,7 +6,6 @@ from .lichter import M
 
 
 def kristalle(r):
-    """Jadekristalle: sechseckige Säulen in Drusen"""
     for k, (n, L) in enumerate(((11, 1.5), (18, 1.1), (17, 2.4))):
         P = []
         for i in range(n):
@@ -28,7 +25,6 @@ def kristalle(r):
 
 
 def wurzeln(r):
-    """Hängende Wurzeln: dicke Stränge, die sich winden und in Haarwurzeln auslaufen"""
     for k, (n, L, R0) in enumerate(((5, 7.0, 0.16), (9, 4.5, 0.07), (4, 9.5, 0.22))):
         P = []
 
@@ -80,8 +76,7 @@ def wurzeln(r):
 
 
 def pilze(r):
-    """Leuchtpilze"""
-    for k in range(2):  # Leuchtpilze
+    for k in range(2):
         P = []
         for i in range(9 + 4 * k):
             x, z = r.normal(0, 0.16, 2)
@@ -115,7 +110,6 @@ def pilze(r):
 
 
 def himmel():
-    """Runde Scheibe über der Öffnung"""
     a = np.arange(40) * 2 * np.pi / 40
     i = np.arange(40)
     P = np.vstack([[0, 0, 0], np.stack([np.cos(a), 0 * a, np.sin(a)], 1)])

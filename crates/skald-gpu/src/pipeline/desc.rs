@@ -1,20 +1,16 @@
-//! Beschreibung einer Pipeline: Shader-Datei, Einstiegspunkte und feste Zustände.
 use ash::vk;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Blend {
     Off,
-    /// Farbe ist bereits mit Alpha multipliziert.
     Premul,
     Add,
-    /// Der Hintergrund mal der Farbe
     Multiply,
 }
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum Kind {
     Compute,
-    /// Strahlen mit eigenen Shadern für Treffer und Fehlschuss. `depth`: Strahlen aus Treffern heraus
     Rays {
         depth: u32,
     },
@@ -32,7 +28,6 @@ pub enum Kind {
 pub struct PipeDesc {
     pub name: &'static str,
     pub file: &'static str,
-    /// (Einstiegspunkt, Stufe)
     pub entries: Vec<(&'static str, vk::ShaderStageFlags)>,
     pub kind: Kind,
 }

@@ -1,6 +1,3 @@
-"""Lädt die CC0-Scans von `klamm` von Poly Haven (https://polyhaven.com, Lizenz CC0) nach cache/scans.
-Aufruf: python scripts/demos/fetch_scans.py            Vorhandenes wird übersprungen."""
-
 import sys
 from pathlib import Path
 

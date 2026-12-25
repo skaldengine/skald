@@ -1,8 +1,6 @@
-//! Wird aus einem laufenden Spiel ein Server, auf dem niemand spielt, erfährt das Skript, dass sein Spieler geht.
 use super::{Party, SCENE, opts, run, say, world_of};
 
 const NET: &str = "players = 3\n[thing.held]\nmatch = \"tag:player\"\n";
-/// Gibt allen eine Figur, die schon beim Start da sind, und merkt sich, wen es noch für dabei hält
 const SCRIPT: &str = r#"
 net = require("skald/net")
 all, why = {}, ""

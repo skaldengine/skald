@@ -1,4 +1,3 @@
-//! Ein laufendes Skript: übersetzen, starten, in jedem Bild aufrufen, Luau-Text ausführen.
 use super::{
     R, TOPICS,
     access::Shared,
@@ -18,13 +17,11 @@ const PRELUDE: &str = include_str!("../../lua/prelude.luau");
 
 pub struct Script {
     pub lua: Lua,
-    /// Bricht Endlosschleifen ab und weiß, wo die Zeit bleibt
     pub watch: Watch,
     tick: Option<Function>,
     pub(super) draw: Option<Function>,
     pub(super) dispatch: Function,
     advance: Function,
-    /// Zeichnet, was mitgelieferte Bausteine mit `on_draw` angemeldet haben
     pub(super) paint: Function,
     pub(super) bot: Option<Function>,
     pub files: Read,
@@ -34,13 +31,11 @@ impl Script {
     pub fn new(a: &Assets, w: &Shared, net: Option<&SharedNet>, file: &str) -> Result<Self> {
         Self::build(a, w, net, file).map_err(clean)
     }
-    /// Ohne das Skript der Szene: für eine Welt, die nur angesehen und bearbeitet wird
     pub fn silent(a: &Assets, w: &Shared) -> Result<Self> {
         Self::begin(a, w, None, "silent", String::new()).map_err(clean)
     }
     fn build(a: &Assets, w: &Shared, net: Option<&SharedNet>, file: &str) -> R<Self> {
         let src = match a.text(file) {
-            // Eine Zone braucht kein eigenes Skript, auch wenn man sie einzeln ansieht
             Err(_) if file.starts_with("skald/") => format!("require(\"{file}\")"),
             Err(_) if SceneDesc::is_zone(a, &w.borrow().scene_name) => String::new(),
             t => t.map_err(err)?,
@@ -57,7 +52,6 @@ impl Script {
         let files = Read::default();
         files::register(&lua, &a.packs, &files)?;
         parts::register(&lua, &a.packs)?;
-        // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
         lua.enable_jit(std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
@@ -66,7 +60,6 @@ impl Script {
         code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
         store::wake(&lua)?;
         files.borrow_mut().push(a.packs.path(file));
-        // Schon beim Lesen des Skripts soll parts.of(…) etwas finden
         parts::wire(&lua, None)?;
         code::chunk(&lua, file, &src).exec()?;
         drop(call);
@@ -86,7 +79,6 @@ impl Script {
         let call = s.watch.call();
         parts::wire(&lua, None)?;
         if let Some(st) = f("start")? {
-            // start() darf wait() benutzen
             g.get::<Function>("go")?.call::<()>(st)?;
         }
         drop(call);
@@ -105,11 +97,9 @@ impl Script {
         }
         Ok(())
     }
-    /// Beliebigen Luau-Text ausführen, Ergebnis als Text.
     pub fn eval(&self, code: &str) -> Result<String> {
         self.run(code).map_err(clean)
     }
-    /// Luau ausführen, das eine Tabelle aus einfachen Werten liefert
     pub fn json(&self, code: &str) -> Result<serde_json::Value> {
         let _call = self.watch.call();
         let v = self.lua.load(code).set_name("=eval").eval::<mlua::Value>();
@@ -123,13 +113,11 @@ impl Script {
         Ok(v.into_iter().map(|v| show.call::<String>(v)).collect::<R<Vec<_>>>()?.join(" "))
     }
 }
-/// Nur übersetzen, nicht ausführen: findet Schreibfehler.
 pub fn compile(p: &Path) -> Result<()> {
     let n = p.file_name().unwrap_or_default().to_string_lossy();
     let dir = p.parent().and_then(|d| d.file_name()).unwrap_or_default().to_string_lossy();
     syntax(&format!("{dir}/{n}"), &crate::files::read_to_string(p)?)
 }
-/// Dasselbe für einen Text, der noch nicht gespeichert ist. `name` steht in der Meldung vor der Zeile
 pub fn syntax(name: &str, text: &str) -> Result<()> {
     Lua::new().load(text).set_name(format!("={name}")).into_function().map(drop).map_err(clean)
 }

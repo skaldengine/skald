@@ -1,4 +1,3 @@
-//! Der Server geht, einer der Mitspieler macht weiter. Und wer nur zusieht.
 use super::{BOT, NET, SCENE, SCRIPT, opts, run, say, world_of};
 use skald_core::{
     assets::Assets,
@@ -17,7 +16,6 @@ pub fn world(name: &str) -> Assets {
         [("net.toml", &net[..]), ("scenes/s.toml", SCENE), ("scripts/s.luau", &script[..]), ("bots/kreis.luau", BOT)];
     world_of(name, &files)
 }
-/// Wer entscheidet unter denen, die noch verbunden sind?
 pub fn leader(p: &mut Party, among: &[usize]) -> usize {
     let on: Vec<_> = among.iter().map(|k| (*k, say(&mut p.guests[*k], "return net.online, net.server"))).collect();
     assert!(on.iter().all(|o| o.1.starts_with("true")), "{on:?}");
@@ -25,7 +23,6 @@ pub fn leader(p: &mut Party, among: &[usize]) -> usize {
     assert_eq!(all.len(), 1, "{on:?}");
     all[0].0
 }
-/// Alle sehen dasselbe Spiel wie vorher, und keine Figur ist neu entstanden
 pub fn same(p: &mut Party, who: &[usize], score: u32) {
     for k in who {
         let g = &mut p.guests[*k];
@@ -60,14 +57,12 @@ fn a_player_goes_on_when_the_host_leaves() {
     let k = leader(&mut p, &[0, 1, 2]);
     same(&mut p, &[0, 1, 2], 2);
     assert!(say(&mut p.guests[k], "return table.concat(log, ', ')").contains("takeover, back"));
-    // Es geht wirklich weiter
     let other = (k + 1) % 3;
     say(&mut p.guests[other], "net.send('throw', v3(0, 0.3, -1))");
     run(&mut p, &a, 1.5);
     for g in &mut p.guests {
         assert_eq!(say(g, "return balls(), net.state.score"), "4 3");
     }
-    // Und noch einmal
     say(&mut p.guests[k], "net.leave()");
     run(&mut p, &a, 4.0);
     let rest: Vec<usize> = (0..3).filter(|g| *g != k).collect();
@@ -105,7 +100,6 @@ fn watchers_see_but_do_not_play() {
         "2 1 0 2"
     );
     assert!(say(&mut p.host, "return table.concat(log, ', ')").ends_with("watch Player 3"));
-    // Zusehen macht niemanden zum Nachfolger
     say(&mut p.host, "net.leave()");
     run(&mut p, &a, 4.0);
     assert!(leader(&mut p, &[0, 1, 2]) < 2);

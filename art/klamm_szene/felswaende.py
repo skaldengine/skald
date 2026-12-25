@@ -1,5 +1,3 @@
-"""Wände aus Klippenscans, Karstnadeln und das Ende des Tals"""
-
 import numpy as np
 from scipy.ndimage import gaussian_filter
 from skimage.measure import find_contours
@@ -9,7 +7,6 @@ from .buch import f
 
 
 def waende(ding):
-    """Wände: Schicht um Schicht Klippenscans, jede folgt der Höhenlinie des Geländes und tritt etwas zurück"""
     K = {}
     for m, dreh in [(f"wand{i}", 0) for i in range(11)] + [("wand12", 35)]:
         P = lade(m)[0][::23]
@@ -62,7 +59,6 @@ def waende(ding):
                 if tief(3.0) > tief(-3.0):
                     nn = -nn
                 s += b * q.uniform(0.66, 0.80)
-                # vor den Wasserfällen und unter dem Standbild bleibt die Wand frei
                 if (
                     any(
                         abs(x - w["x"]) < w["b"] * 0.5 + b * 0.42 and z < w["z"] + 9 and z > w["z"] - 22 for w in FAELLE
@@ -71,7 +67,6 @@ def waende(ding):
                     or z < -70
                 ):
                     continue
-                # Zwei Stücke zeigen am Weg ihre Kante wie einen Stapel Teller: dort steht gewachsener Fels
                 if unten < 0 and x < 0 and (m == "wand6" and abs(z - 2) < 7 or m == "wand2" and abs(z - 17) < 5):
                     m = "wand1" if m == "wand6" else "wand5"
                     gr *= k["h"] / K[m]["h"]
@@ -79,7 +74,6 @@ def waende(ding):
                 yaw = np.degrees(np.arctan2(-nn[0], -nn[1])) + q.uniform(-7, 7)
                 p = np.array([x, z]) + nn * (k["vorn"] * gr + q.uniform(0.4, 1.3))
                 y = unten + q.uniform(-0.7, 0.5)
-                # Der Weg bleibt begehbar: zur Not weiter in die Wand
                 w = np.radians(yaw + k["dreh"])
                 V = k["P"] * gr
                 vx, vz = V[:, 0] * np.cos(w) + V[:, 2] * np.sin(w), -V[:, 0] * np.sin(w) + V[:, 2] * np.cos(w)
@@ -99,7 +93,6 @@ def waende(ding):
 
 
 def vorspruenge(r, wand):
-    """Einzelne große Vorsprünge brechen die Schichten auf"""
     wand("namaqualand_cliff_02", -1, -12, 1.75, tief=2.5, dreh=8)
     wand("namaqualand_cliff_02", -1, 58, 2.0, tief=2.5, dreh=4)
     wand("namaqualand_cliff_01", -1, 39, 2.6, tief=2.2, dreh=12)
@@ -117,7 +110,6 @@ def vorspruenge(r, wand):
 
 
 def rueckwand(ding):
-    """Rückwand des Kessels"""
     for m, a, d, k, y in (
         ("mountainside", -90, 1.5, 1.7, -2.5),
         ("namaqualand_cliff_01", -128, 2.0, 3.4, -2),
@@ -137,7 +129,6 @@ def rueckwand(ding):
 
 
 def karstnadeln(r, T):
-    """Karstnadeln: Scans in mehreren Ringen um einen bewaldeten Kern"""
     for x, z, R, H in TUERME:
         u = 0.0
         oben = 14 + H
@@ -150,7 +141,7 @@ def karstnadeln(r, T):
             for i in range(n):
                 a = a0 + 2 * np.pi * (i + r.uniform(-0.12, 0.12)) / n
                 if (x + np.cos(a) * ru) * x * -1 + (z + np.sin(a) * ru) * z * -1 < -(x * x + z * z) * 1.03 and R < 60:
-                    continue  # Rückseite sieht niemand
+                    continue
                 y = u + r.uniform(-0.16, 0.10) * h
                 ort = [float(x + np.cos(a) * ru * 0.88), float(y), float(z + np.sin(a) * ru * 0.88)]
                 yaw = float((-90 - np.degrees(a) + r.uniform(-9, 9)) % 360)
@@ -172,7 +163,6 @@ def karstnadeln(r, T):
 
 
 def talende(ding):
-    """Talabwärts: hier biegt die Klamm ab, Felsen und Dunst verdecken das Ende"""
     for m, x, y, z, w, k in (
         ("mountainside", -1, -4, 104, 188, 2.0),
         ("namaqualand_cliff_02", 15, -3, 97, 160, 2.2),

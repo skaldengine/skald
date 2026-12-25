@@ -1,5 +1,3 @@
-//! Auch wer durch Körper hindurchgeht, steht auf dem, was unter seinen Füßen liegt: ein Toter auf einer Brücke oder in
-//! einer Welt ohne Gelände.
 use super::{
     hilfe::{Lauf, quader},
     near,
@@ -7,7 +5,6 @@ use super::{
 use skald_core::assets::Height;
 use std::sync::Arc;
 
-/// Eine Platte bis z = −6 mit einer Wand bei z = −2, sonst nichts
 fn void(name: &str, y: f32) -> Lauf {
     let l = Lauf::new(
         name,
@@ -25,7 +22,6 @@ fn the_dead_stay_on_the_floor_of_a_world_without_terrain() {
     l.eval("held.solid = false");
     let b = l.walk(0.0, 0.0, 1.5);
     assert!(near(b.pos.y, 0.0) && b.grounded, "{b:?}");
-    // Durch die Wand geht er noch immer, und hinter der Kante trägt nichts mehr
     let b = l.walk(0.0, -2.0, 1.8);
     assert!(near(b.pos.y, 0.0) && b.pos.z < -3.0, "{b:?}");
     let b = l.walk(0.0, -2.0, 2.5);
@@ -54,7 +50,6 @@ fn a_bridge_carries_the_dead_unless_they_shall_sink() {
 
 #[test]
 fn nobody_climbs_what_he_passes_through() {
-    // Ein Baumstamm, über den jeder steigen könnte
     let mut l = Lauf::new("tot_stamm", [0.0, 0.0, 0.0], &[quader([0.0, 0.12, -2.0], [2.0, 0.12, 0.3])]);
     l.walk(0.0, 0.0, 0.2);
     l.eval("held.solid = false");

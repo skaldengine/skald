@@ -1,4 +1,3 @@
-//! Eine ganze Datei wird eine Szene, die sich laden lässt.
 use super::*;
 use crate::import::run;
 use skald_core::{assets::Folder, files::Workspace, scene::SceneDesc};
@@ -36,7 +35,6 @@ fn a_file_becomes_a_scene() {
     let load = || SceneDesc::load(&Folder::open(&root, "probe").unwrap(), "plaza").unwrap();
     let s = load();
 
-    // Zwei gleiche teilen sich ein Modell, das gespiegelte braucht ein eigenes
     let p = &s.place[0];
     assert_eq!((s.place.len(), p.models.as_slice(), p.rows.len()), (1, &["yard_post".to_string()][..], 2));
     assert!(p.base.collider.is_some());
@@ -53,7 +51,6 @@ fn a_file_becomes_a_scene() {
     assert!(near(s.entity[2].pos, s.camera.pos) && (s.entity[2].rot[0].abs() - 180.0).abs() < 0.01);
     assert!(game.join("scripts/plaza.luau").exists());
 
-    // Was jemand von Hand ändert, bleibt beim nächsten Import
     bring().unwrap();
     let file = game.join("scenes/plaza/yard.toml");
     let text = std::fs::read_to_string(&file).unwrap();

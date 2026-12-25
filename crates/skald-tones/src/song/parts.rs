@@ -1,4 +1,3 @@
-//! Wer spielt wann welche Note: Aus einer Spur wird Klang.
 use super::{
     drums::Beat,
     styles::{Layer, Role, Style},
@@ -10,19 +9,15 @@ use crate::{buf::HZ, kit::Kit, level::Sides};
 pub struct Song {
     pub style: &'static Style,
     pub root: i32,
-    /// Stufe des Akkords je Takt
     pub chords: Vec<i32>,
     pub hard: f32,
 }
-/// Mitte der Akkorde (MIDI), Oktaven zählen von hier
 const MIDDLE: i32 = 60;
 
 impl Song {
-    /// Länge eines Achtels (s)
     fn eighth(&self) -> f32 {
         30.0 / self.style.bpm
     }
-    /// Genau so lang wie der Teil, danach nur noch, was ausklingt
     pub fn play(&self, l: &Layer, seed: u32) -> Sides {
         let mut k = Kit::new(seed, 0.0, self.hard, 1.0, 1.0);
         let bar = self.style.beats as f32 * 2.0;
@@ -33,7 +28,6 @@ impl Song {
             return out;
         }
         for n in self.notes(l, &mut k) {
-            // Niemand spielt auf die Tausendstel genau
             let at = (n.at * self.eighth() + k.rnd(0.0, 0.012)).max(0.0);
             let two = l.voice.play(&mut k, hz(n.midi as f32), n.long * self.eighth(), n.power, self.hard);
             two.iter().zip(&mut out).for_each(|(b, o)| lay(o, at, 1.0, &b.x));
@@ -45,12 +39,10 @@ impl Song {
         let mut v = vec![];
         if matches!(l.role, Role::Melody) {
             v = melody(&s.scale, self.root, &self.chords, s.beats, &mut k.r);
-            // In die Lage des Instruments
             let shift = 12 * ((MIDDLE + 12 * l.octave - self.root) as f32 / 12.0).round() as i32;
             v.iter_mut().for_each(|n| n.midi += shift);
             return v;
         }
-        // Tiefster Ton des Akkords in der Lage des Basses: nicht unter dem, was Lautsprecher können
         let low = |step: i32| {
             let n = self.root + semis(&s.scale, step);
             let from = MIDDLE + 12 * l.octave - 14;
@@ -69,7 +61,6 @@ impl Song {
                     let gap = 2.0 / per as f32;
                     for j in 0..s.beats * per {
                         let on = j % per == 0;
-                        // Vor dem Taktwechsel die Quinte, sonst der Grundton
                         let last = j + 1 == s.beats * per && per > 1;
                         let midi = if last { low(*c + 4) } else { low(*c) };
                         let power = if on { 0.95 } else { 0.65 };
@@ -80,7 +71,6 @@ impl Song {
                     let gap = 2.0 / per as f32;
                     let ladder: Vec<i32> = tones.iter().copied().chain(tones.iter().map(|t| t + 12)).collect();
                     for j in 0..(s.beats * per) as usize {
-                        // Hinauf und wieder herunter
                         let round = ladder.len() * 2 - 2;
                         let u = j % round;
                         let midi = ladder[if u < ladder.len() { u } else { round - u }];
@@ -104,7 +94,6 @@ impl Song {
     fn drums(&self, b: Beat, k: &mut Kit, out: &mut Sides) {
         let (step, per) = (self.eighth() * 0.5, self.style.beats as usize * 4);
         for bar in 0..self.chords.len() {
-            // Jeder vierte Takt füllt die Lücke am Ende
             let fill = bar % 4 == 3;
             for (d, row) in b {
                 let row = row.as_bytes();
@@ -132,7 +121,6 @@ impl Song {
         }
     }
 }
-/// Legt `x` ab `at` Sekunden darüber, `o` wächst, wenn es nicht reicht
 fn lay(o: &mut Vec<f32>, at: f32, g: f32, x: &[f32]) {
     let from = (at * HZ) as usize;
     if o.len() < from + x.len() {
@@ -140,7 +128,6 @@ fn lay(o: &mut Vec<f32>, at: f32, g: f32, x: &[f32]) {
     }
     o[from..].iter_mut().zip(x).for_each(|(o, x)| *o += x * g);
 }
-/// Vier Töne hinauf oder hinab, dann ein Akkord
 pub fn sting(s: &'static Style, root: i32, good: bool, hard: f32, seed: u32) -> Sides {
     let mut k = Kit::new(seed, 0.0, hard, 1.0, 1.0);
     let lead = s.quiet.iter().chain(s.loud).find(|l| matches!(l.role, Role::Melody)).map_or(Voice::Bell, |l| l.voice);
@@ -156,7 +143,6 @@ pub fn sting(s: &'static Style, root: i32, good: bool, hard: f32, seed: u32) -> 
         let long = if i == 3 { 6.0 * e } else { e * 0.9 };
         play(lead, i as f32 * e, long, base + semis(&s.scale, *d), 0.9);
     }
-    // Gewonnen klingt hell, auch in einer dunklen Tonart: Dur auf dem Grundton. Verloren: Moll
     for t in [0, if good { 4 } else { 3 }, 7] {
         play(Voice::Strings, 3.0 * e, 6.0 * e, base + t, 0.35);
     }

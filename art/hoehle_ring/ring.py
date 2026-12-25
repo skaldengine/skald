@@ -1,5 +1,3 @@
-"""Wolken und Rahmen um den Drachen, fertiges Ringbild"""
-
 import numpy as np
 
 from sdf import st
@@ -8,7 +6,6 @@ from .zeichnung import R0, R1, RM, Tafel, UM
 
 
 def wolke(t, x, y, g, j):
-    """Glückswolke: drei Spiralen auf einem Schweif"""
     sp = lambda cx, cy, r, d: [
         (cx + r * (1 - w / 9.5) * np.cos(w + 2.2) * d, cy + r * (1 - w / 9.5) * np.sin(w + 2.2))
         for w in np.linspace(8.2, 0, 16)
@@ -46,7 +43,6 @@ def rahmen(t):
 def ringbild(k=UM and 16384 / UM):
     t = Tafel(16384, int(round((R1 - R0) * k)), k, 0, R0 - RM, True)
     r_ = np.random.default_rng(5)
-    # Wolken überall, wo der Leib Platz lässt
     for s in np.arange(1.0, UM - 0.5, 0.92):
         for j in (-1, 1):
             g = r_.uniform(0.55, 1.0)

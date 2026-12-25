@@ -1,5 +1,3 @@
-//! Zellen, nach denen ein Skript fragt, zurück in den Hauptspeicher holen. Niemand wartet darauf: Die Antwort liegt ein
-//! paar Bilder später bereit. Fragt niemand, geschieht nichts.
 use crate::own::{CellAnswer, MOST_ASKED};
 use anyhow::Result;
 use skald_gpu::{Buffer, Cmd, FRAMES, gpu_location_readback};
@@ -7,7 +5,6 @@ use skald_gpu::{Buffer, Cmd, FRAMES, gpu_location_readback};
 #[derive(Default)]
 struct Slot {
     back: Option<Buffer>,
-    /// Was darin steht, sobald die Karte mit dem Bild fertig ist: Schritt und Nummer der Zelle
     what: Vec<(String, u32)>,
 }
 #[derive(Default)]
@@ -17,7 +14,6 @@ impl Asked {
     fn slot(&mut self, n: u64) -> &mut Slot {
         &mut self.0[(n % FRAMES as u64) as usize]
     }
-    /// `all`: Name des Schritts, Nummer der Zelle und wo in `pool` sie liegt (Byte)
     pub fn copy(&mut self, cmd: &Cmd, pool: &Buffer, all: Vec<(String, u32, u64)>, n: u64) -> Result<()> {
         let s = self.slot(n);
         s.what.clear();
@@ -34,7 +30,6 @@ impl Asked {
         }
         Ok(())
     }
-    /// Die Antworten aus dem Bild, das diesen Platz zuletzt benutzt hat. Jede kommt einmal
     pub fn take(&mut self, n: u64) -> Vec<CellAnswer> {
         let s = self.slot(n);
         let Some(back) = &s.back else { return vec![] };

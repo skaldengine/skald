@@ -1,5 +1,3 @@
-"""Gezackte Risse und Spalten im Boden"""
-
 import numpy as np
 
 import skraw
@@ -8,7 +6,6 @@ from .werkzeug import OUT, flach
 
 
 def strahl(p0, ri, L, b0, r, k=26):
-    """gezackter Riss als schmales Band"""
     p = np.array(p0, F)
     w = ri
     Q = []
@@ -42,7 +39,6 @@ def band(L, name, mat="glutriss"):
 
 
 def riss():
-    # Einschlag: Radius 1, sternförmig verzweigt
     r = np.random.RandomState(3)
     L = []
     for i in range(11):
@@ -57,7 +53,6 @@ def riss():
 
 
 def spalt():
-    # langer Riss nach vorn (-z), 1 m lang: im Spiel aneinandergesetzt
     r = np.random.RandomState(5)
     L = []
     n = 40

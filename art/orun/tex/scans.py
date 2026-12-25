@@ -1,5 +1,3 @@
-"""Umgesetzte CC0-Scans: Rinde, Moos, Sinter, Leinen"""
-
 import os
 
 import numpy as np
@@ -13,7 +11,6 @@ FUND = os.path.join(ROOT, "cache", "fund")
 
 
 def scan(name, ordner, tint=(1, 1, 1), rauh=(0.0, 1.0), saett=1.0, tiefe=1.0, n=2048):
-    """Fertigen CC0-Scan in das Format der Maschine bringen"""
     from PIL import Image
 
     d = os.path.join(FUND, ordner)

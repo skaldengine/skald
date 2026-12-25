@@ -1,5 +1,3 @@
-"""Alte Steinplatten auf dem Uferweg"""
-
 import numpy as np
 from hoehen import fbm, ss
 from scipy.ndimage import gaussian_filter
@@ -10,7 +8,6 @@ from .verlauf import MUND, SPIEL, UFER_N, UFER_P, UFER_S, pfad_x, ufer
 
 
 def pfad():
-    """Alte Steinplatten: unregelmäßige Vielecke, gekippt, abgetreten, manche fehlen"""
     r = np.random.default_rng(4)
     from scipy.spatial import Voronoi
 
@@ -19,7 +16,6 @@ def pfad():
     for k, z in enumerate(s):
         for u in np.arange(-1.55, 1.6, 0.74):
             P.append((u + (k % 2) * 0.33 + r.uniform(-0.2, 0.2), z + r.uniform(-0.2, 0.2)))
-    # Uferweg: Länge am Weg statt z, weit weg abgelegt
     for k, l in enumerate(np.arange(2.6, 29.5, 0.62)):
         for u in np.arange(-1.55, 1.6, 0.74):
             P.append((u + (k % 2) * 0.33 + r.uniform(-0.2, 0.2), 1000 + l + r.uniform(-0.2, 0.2)))
@@ -45,7 +41,6 @@ def pfad():
         c = q.mean(0)
         w = np.arctan2(q[:, 1] - c[1], q[:, 0] - c[0])
         q = q[np.argsort(w)]
-        # Umriss fein abtasten, Ecken rund, Kanten ausgebrochen
         L = np.vstack(
             [
                 q[j] + (q[(j + 1) % len(q)] - q[j]) * np.linspace(0, 1, 10, endpoint=False)[:, None]

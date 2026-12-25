@@ -1,4 +1,3 @@
-//! Der Aufpasser: sieht jedem Bild zu und meldet, was einem Menschen den Spaß verdirbt. Er drückt nichts.
 use super::{
     finding::{Finding, Kind},
     plan::Limits,
@@ -12,31 +11,24 @@ use skald_core::{
 };
 use std::collections::BTreeMap;
 
-/// So viele Bilder nach dem letzten Schritt sieht man einen Sturz am besten
 const FALLING: usize = 12;
-/// So viele Sekunden hat das Spiel, einen Gestürzten zurückzubringen
 const CAUGHT: f32 = 10.0;
 
 #[derive(Default)]
 pub struct Watch {
     pub found: Vec<Finding>,
-    /// Der Rest des Laufs wäre vergebens
     pub over: bool,
     pub deaths: Vec<(String, Vec3, f32)>,
-    /// Schaden und Heilung
     pub hurt: f32,
     pub healed: f32,
     hp: Option<f32>,
-    /// Wo er zuletzt sicher stand und der höchste Punkt, seit er den Boden verließ
     stood: (Vec3, usize),
     top: Option<f32>,
-    /// Ein Sturz, bei dem sich noch zeigen muss, ob das Spiel ihn auffängt
     fell: Option<Finding>,
     last: Vec3,
     stuck: (f32, Vec3),
     cam: f32,
     eventful: (f32, usize),
-    /// Wann der Held jeden anderen zuletzt im Bild hatte
     saw: BTreeMap<u32, f32>,
     scene: String,
     entered: f32,
@@ -45,7 +37,6 @@ impl Watch {
     fn tell(&mut self, s: &Sight, kind: Kind, about: &str, text: String) {
         self.tell_at(s, s.pos, kind, about, text);
     }
-    /// `at`: wo der Fehler sitzt, wenn das nicht dort ist, wo der Held gerade steht
     fn tell_at(&mut self, s: &Sight, at: Vec3, kind: Kind, about: &str, text: String) {
         self.keep(self.finding(s, at, kind, about, text));
     }
@@ -54,7 +45,6 @@ impl Watch {
         let (scene, hero, about) = (s.scene.clone(), s.pos, about.into());
         Finding { kind, scene, at, hero, text, frame: s.frame, show, t: s.t, about }
     }
-    /// Jeder Fehler einmal je Lauf
     fn keep(&mut self, f: Finding) {
         if !self.found.iter().any(|o| o.same(&f)) {
             self.found.push(f);
@@ -75,11 +65,9 @@ impl Watch {
         }
         self.life(s, l);
         self.fall(s, l);
-        // Wer herausgefallen ist, steht dort, wo niemand stehen soll: was er da erlebt, ist kein eigener Fehler
         if self.fell.is_some() {
             return;
         }
-        // Ohne Weg läuft er gegen die nächste Wand. Das meldet schon `ways`
         if p.aims.blocked() {
             self.stuck = (s.t, s.pos);
         } else {
@@ -95,7 +83,6 @@ impl Watch {
             self.over = true;
         }
     }
-    /// Leben: Schaden, Heilung, Tod
     fn life(&mut self, s: &Sight, l: &Limits) {
         let Some(hp) = s.hp else { return };
         let old = self.hp.replace(hp).unwrap_or(hp);
@@ -121,13 +108,11 @@ impl Watch {
             self.top = Some(self.top.map_or(s.pos.y, |t| t.max(s.pos.y)));
         }
         let deep = self.top.map_or(0.0, |t| t - s.pos.y);
-        // Auch wer noch fällt: unter manchem Loch kommt kein Boden mehr
         if deep > l.fall && (s.grounded || deep > l.fall * 4.0) {
             let text = format!("Fell {deep:.1} m and nothing caught it: no death, no way back.");
             let f = self.finding(s, self.stood.0, Kind::FellOut, "", text);
             (self.top, self.fell) = (None, self.fell.take().or(Some(f)));
         }
-        // Stirbt er daran oder setzt ihn das Spiel zurück, gehört der Sturz dazu
         let jumped = self.last.distance(s.pos) > 3.0;
         self.last = s.pos;
         if jumped || s.hp.is_some_and(|h| h <= 0.0) {
@@ -144,7 +129,6 @@ impl Watch {
     fn stuck(&mut self, s: &Sight, i: &Input, l: &Limits) {
         let trying = i.mv.length() > 0.4 && s.want.length() > 0.5;
         if !trying || s.held || s.pos.distance(self.stuck.1) > 0.8 {
-            // Kurz loslassen zählt nicht als Pause
             if s.pos.distance(self.stuck.1) > 0.8 || s.want.length() < 0.1 && s.t - self.stuck.0 < 1.0 {
                 self.stuck = (s.t, s.pos);
             }
@@ -156,16 +140,13 @@ impl Watch {
             self.stuck = (s.t, s.pos);
         }
     }
-    /// Zwischen Figur und Kamera steht etwas Festes, oder die Kamera ist unter der Erde
     fn camera(&mut self, w: &World, s: &Sight, p: &Player, l: &Limits) {
-        // Zwischenszenen und Kletterwände stellen ihre eigene Kamera
         if p.numb > 0.0 || s.held {
             self.cam = 0.0;
             return;
         }
         let to = s.eye - s.chest();
         let blocked = w.phys.ray(s.chest(), to, to.length() - 0.05, None).is_some_and(|h| {
-            // Durch Loses und durch Durchsichtiges sieht man hindurch, auch durch Grenzen, die nur Festkörper sind
             h.dist < to.length() - 0.05 && w.get(h.entity).is_some_and(|e| e.visible && !e.model.is_empty())
         });
         let under = w.height.is_some() && s.eye.y < w.ground(s.eye.x, s.eye.z) - 0.05;
@@ -197,7 +178,6 @@ impl Watch {
             self.tell(s, Kind::UnfairHit, &name, text);
         }
     }
-    /// Länger nichts Neues: kein Treffer, kein Satz, kein neuer Stand, keine Zone
     fn quiet(&mut self, w: &World, s: &Sight, l: &Limits) {
         let n = w.store.len() + w.zones.len();
         let loud = |e: &Event| {
@@ -211,7 +191,6 @@ impl Watch {
             self.eventful.0 = s.t;
         }
     }
-    /// Alle halbe Sekunde: Gibt es noch einen Weg?
     pub fn ways(&mut self, s: &Sight, p: &mut Player, plan: &super::plan::Plan) {
         const SURE: f32 = 30.0;
         let mut told = vec![];
@@ -254,7 +233,6 @@ impl Watch {
         }
         for (kind, at, about, text) in told {
             self.over |= kind == Kind::Softlock;
-            // Wer herausgefallen ist, findet auch keinen Weg mehr: das ist derselbe Fehler
             let fell = self.found.iter().any(|f| f.kind == Kind::FellOut && s.t - f.t < 90.0);
             if !(kind == Kind::Softlock && fell) {
                 self.tell_at(s, at, kind, &about, text);

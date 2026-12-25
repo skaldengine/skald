@@ -1,6 +1,3 @@
-"""Kleine Dinge im Gang: Tropfsteinsäulen, Sinterbecken, Steinmännchen, Gebetsschnur, das
-Netz für das Wasserlicht und die grobe Hülle, an der Kamera und Funken anstoßen. -> games/klamm/models/gang_*.skraw"""
-
 import numpy as np
 
 import hoehle_form as form
@@ -16,7 +13,6 @@ SINT = lambda P, N: 0.55 + 0.6 * noise(P, (0.9, 0.12, 0.9), 3, 0.5, 7)
 
 
 def saeulen():
-    """Zapfen und Stumpf sind zusammengewachsen"""
     for k, (H, R) in enumerate(((5.4, 0.30), (4.6, 0.22), (6.2, 0.40))):
 
         def f(p, H=H, R=R, k=k):
@@ -50,14 +46,12 @@ def saeulen():
 
 
 def becken():
-    """Sinterbecken: runde Schalen, die einander überlappen, zur Wand (z = 0) hin höher. In jeder steht Wasser"""
     for k, (b, t, zahl) in enumerate(((3.6, 1.8, 17), (2.6, 1.4, 11))):
         r = np.random.default_rng(100 + k)
         a, dh = 0.017 * GROB, 0.055
         X, Z = np.meshgrid(np.arange(-b / 2 - 0.3, b / 2 + 0.3, a), np.arange(-0.4, t + 0.3, a), indexing="ij")
         p = np.stack([X.ravel(), 0 * X.ravel(), Z.ravel()], 1).astype(F)
         n = lambda f, o, s: noise(p, f, o, 0.5, s + 50 * k).reshape(X.shape)
-        # Schalen: Mitte, Radius, Stufe. Die äußeren liegen tief und sind klein
         S = []
         for i in range(zahl):
             z = t * 0.82 * (i / zahl) ** 0.8
@@ -102,7 +96,6 @@ def becken():
 
 
 def steinmaennchen():
-    """Wer hier durchging, hat einen Stein dazugelegt"""
     for k, (n, breit) in enumerate(((6, 0.20), (5, 0.15), (7, 0.26))):
         r = np.random.default_rng(80 + k)
         S, y, R = [], 0.0, breit
@@ -144,7 +137,6 @@ def steinmaennchen():
 
 
 def fahnen():
-    """Kurze Gebetsschnur quer durch den Gang, von der Nässe ausgeblichen und zerschlissen"""
     r = np.random.default_rng(12)
     L, durch = 4.4, 0.55
     y = lambda x: -4 * durch * (x / L) * (1 - x / L)
@@ -156,7 +148,7 @@ def fahnen():
     V = {f: [] for f in farben}
     for k, m in enumerate(np.arange(0.25, L - 0.2, 0.235)):
         if r.random() < 0.18:
-            continue  # abgefallen
+            continue
         b, h = 0.19, 0.24 * r.uniform(0.55, 1.0)
         u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 11), indexing="ij")
         saum = h * (1 - 0.28 * np.abs(np.interp(u[:, 0], np.linspace(0, 1, 6), r.random(6)))[:, None] * v)
@@ -187,7 +179,6 @@ def fahnen():
 
 
 def wassernetz():
-    """Hohlkugel aus unregelmäßigen Maschen. Ein Licht darin wirft das Netz, das die Sonne durch Wellen zeichnet"""
     r = np.random.default_rng(3)
     from scipy.spatial import SphericalVoronoi
 
@@ -197,7 +188,6 @@ def wassernetz():
     V.sort_vertices_of_regions()
     P, T, o = [], [], 0
     for c, reg in zip(q, V.regions):
-        # Jede Zelle wird bis auf den hellen Saum am Rand gefüllt: durch die Säume fällt das Licht
         e = V.vertices[reg]
         k = len(e)
         fein = np.concatenate(
@@ -219,7 +209,6 @@ def wassernetz():
 
 
 def huelle():
-    """Grobe Wand für die Physik, unsichtbar. In beiden Szenen dieselbe"""
     P, N, T = netz(form.hohl, (-24, -3.4, HALLE - 6), (17, 14.5, 126.5), 0.32, B=8, grow=2.4)
     N, T = -N, T[:, ::-1].copy()
     m = P[T].mean(1)

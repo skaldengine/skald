@@ -1,5 +1,3 @@
-"""Gesteine von Poly Haven (CC0) als Textursätze: python art/hoehle_texturen.py"""
-
 import json, os, urllib.request, io
 from PIL import Image
 

@@ -1,10 +1,8 @@
-//! Ein Rohnetz mit wenigen Dreiecken, für Figuren, die zu Tausenden herumstehen.
 use super::{RawMesh, RawMorphs, Vertex};
 use anyhow::Result;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 
 impl RawMesh {
-    /// Auf etwa so viele Dreiecke vereinfachen. Knochen, Materialien und ihre Grenzen bleiben, Formziele nicht
     pub fn thin(&mut self, triangles: usize) -> Result<()> {
         let all = self.tri_material.len();
         if all <= triangles {
@@ -15,11 +13,9 @@ impl RawMesh {
         let vd = VertexDataAdapter::new(bytemuck::cast_slice(&self.vertices), size_of::<Vertex>(), 0)?;
         let place = meshopt::generate_position_remap(&vd);
         let mut border = self.material_borders(&place);
-        // Die Grenze steht an einer Ecke je Ort, gesperrt sind alle dort
         border = place.iter().map(|p| border[*p as usize]).collect();
         for m in 0..self.materials.len() as u32 {
             let idx = self.of_material(m);
-            // Auch was klein ist, etwa ein Auge, behält eine Form
             let want = (idx.len() as f32 * triangles as f32 / all as f32) as usize / 3 * 3;
             let less = |how| {
                 let (stride, want) = (weight.len() * 4, want.max(180));
@@ -45,7 +41,6 @@ impl RawMesh {
         self.drop_unused();
         Ok(())
     }
-    /// Ecken ohne Dreieck weglassen
     fn drop_unused(&mut self) {
         let mut at = vec![u32::MAX; self.vertices.len()];
         let mut keep = vec![];
@@ -69,7 +64,6 @@ mod tests {
     use super::*;
     use crate::{Skin, pack_normal};
     use glam::Vec3;
-    /// Kugel aus zwei Materialien, oben und unten
     fn ball(n: u32) -> RawMesh {
         let mut m = RawMesh { materials: vec!["a".into(), "b".into()], ..Default::default() };
         for y in 0..=n {

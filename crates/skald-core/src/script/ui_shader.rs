@@ -1,4 +1,3 @@
-//! `ui:shader`: ein Rechteck der Oberfläche, das ein Shader des Spiels zeichnet, siehe docs/en/shaders.md.
 use super::{
     access::{attempt, table_or},
     error::err,
@@ -13,7 +12,6 @@ use serde::Deserialize;
 #[serde(default, deny_unknown_fields)]
 struct More {
     color: Option<[f32; 4]>,
-    /// Ein Bild wie bei `ui:image`
     image: Option<String>,
 }
 type Given<'a> = (BorrowedStr, f32, f32, f32, f32, Option<Value>, Option<Table>);

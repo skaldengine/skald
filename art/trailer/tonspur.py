@@ -1,5 +1,3 @@
-"""Mischt Musik, Wind, Drache und Schritte zur Tonspur"""
-
 import os
 
 import numpy as np
@@ -42,7 +40,6 @@ def ton():
         q = laden(name, tempo)
         add(fx, q * np.array([1 - max(p, 0), 1 + min(p, 0)]), wo, laut)
 
-    # Drache: Rauschen des Leibes beim Vorbeiflug, Ruf aus der Ferne und einmal nah
     for a, s, l, p in ((1.2, 6.0, 0.20, -0.4), (28.6, 4.5, 0.22, 0.2), (75.6, 5.0, 0.45, 0.4)):
         u = np.arange(n(s)) / n(s)
         z = lp(noise(s), 520) * np.sin(np.pi * u) ** 2 * 4 + bp(noise(s), 300, 1700) * np.sin(np.pi * u) ** 4 * 0.5

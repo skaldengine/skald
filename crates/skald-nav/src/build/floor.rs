@@ -1,18 +1,14 @@
-//! Begehbare Zellen: wo man stehen kann, wie sie zusammenhängen und wie weit es zur nächsten Wand oder Kante ist.
 use super::{Frame, Site, voxel::Columns};
 use crate::{Body, DEEP, GROUND, WATER};
 
 pub(super) const NO: u32 = u32::MAX;
-/// Nachbarn: −x, +z, +x, −z
 pub(super) const WAYS: [(i32, i32); 4] = [(-1, 0), (0, 1), (1, 0), (0, -1)];
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Cell {
     pub y: f32,
-    /// Höhe der Decke
     pub top: f32,
     pub next: [u32; 4],
-    /// 0 = nicht begehbar
     pub area: u8,
     pub region: u16,
 }
@@ -31,7 +27,6 @@ impl Floor {
             for (i, a) in s.iter().enumerate() {
                 let top = s.get(i + 1).map_or(f32::MAX, |n| n.lo);
                 let mut good = a.flat >= steep;
-                // Ein Buckel, den man vom Boden daneben aus übersteigt, trägt auch, wenn er schräg ist
                 good |= below.is_some_and(|y| a.hi - y <= b.step);
                 below = (a.flat >= steep).then_some(a.hi);
                 if good && top - a.hi >= b.height {
@@ -71,15 +66,12 @@ impl Floor {
             }
         }
     }
-    /// Zellen entfernen, deren Mitte näher als `r` Zellen an einer Wand oder Kante liegt
     pub fn shrink(&mut self, r: f32) {
-        // Abstand in halben Zellen, schräg 1,5 davon
         let edge = |c: &Cell| c.next.contains(&NO);
         let mut d: Vec<u16> = self.cells.iter().map(|c| if edge(c) { 1 } else { 9999 }).collect();
         let all = self.cells.len();
         for i in 0..all {
             let c = &self.cells[i];
-            // Von −x und −z her
             for (a, b) in [(0, 3), (3, 2)] {
                 if let Some(n) = pick(c, a) {
                     d[i] = d[i].min(d[n] + 2);
@@ -106,7 +98,6 @@ impl Floor {
             }
         }
     }
-    /// Flächenarten: Wasser und die Bereiche der Szene
     pub fn paint(&mut self, site: &Site, b: &Body, f: &Frame) {
         for k in 0..self.w * self.w {
             let r = self.column(k);

@@ -1,6 +1,4 @@
-"""Arena von Winterwacht: Steinkreis, gepflasterter Platz mit Bannkreis, Tor, Mauern, Feuerschalen, Relikte."""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 from .runen import GLYPH, rune, strich
 from .gestein import bruch, hsh, quader, rau, schnee, stein

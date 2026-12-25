@@ -1,4 +1,3 @@
-//! Lage eines Dings im Text: lesen, verschieben und zurückschreiben, für jede Art auf ihre Weise.
 mod decal;
 
 pub use decal::onto;
@@ -7,7 +6,6 @@ use anyhow::Result;
 use glam::{Affine3A, EulerRot, Quat, Vec3};
 use skald_edit::{Item, Kind, Project, ThingKind, Value, json};
 
-/// Was von der Lage diese Art überhaupt hat
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Can {
     pub turn: bool,
@@ -18,7 +16,6 @@ pub struct Pose {
     pub pos: Vec3,
     pub rot: Quat,
     pub scale: Vec3,
-    /// `pos.y` zählt ab dem Boden
     pub ground: bool,
 }
 impl Pose {
@@ -27,11 +24,9 @@ impl Pose {
     }
 }
 
-/// Gemeinsame Bewegung einer Auswahl: um einen Punkt drehen und vergrößern, dann verschieben
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Change {
     pub pivot: Vec3,
-    /// Achsen, entlang denen `scale` gilt
     pub axes: Quat,
     pub shift: Vec3,
     pub turn: Quat,
@@ -55,7 +50,6 @@ impl Change {
     }
 }
 
-/// Weg zum Ort und was sich sonst noch ändern lässt
 fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
     let sort = p.sort(i.thing)?;
     let can = |turn, scale| Can { turn, scale };
@@ -63,7 +57,6 @@ fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
         Kind::Thing(ThingKind::Entity | ThingKind::Prefab) => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Place) if i.row.is_some() => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Cloth | ThingKind::Volume | ThingKind::Decal) => ("pos", can(true, true)),
-        // Seine Enden bewegen sich gemeinsam. Wo es an einem Ding hängt, führt das Ding
         Kind::Thing(ThingKind::Rope) if ["a", "b"].iter().all(|k| p.get(i, k).is_none()) => ("from", can(true, true)),
         Kind::Thing(ThingKind::Light | ThingKind::Zone) => ("pos", can(false, false)),
         Kind::Thing(ThingKind::Mist | ThingKind::Indoor) => ("pos", can(false, true)),
@@ -84,7 +77,6 @@ pub fn vec3(v: &Value) -> Option<Vec3> {
         _ => None,
     }
 }
-/// Steht es in einer 2D-Szene? Dort hat sein Ort zwei Zahlen
 fn is_flat(p: &Project, i: Item) -> bool {
     p.value(i, "pos").is_some_and(|v| v.as_array().is_some_and(|v| v.len() == 2))
 }
@@ -95,12 +87,10 @@ fn scale(p: &Project, i: Item) -> Vec3 {
     }
     v.as_f64().map_or_else(|| vec3(&v).unwrap_or(Vec3::ONE), |s| Vec3::splat(s as f32))
 }
-/// Winkel um y, x und z. In 2D steht nur der letzte da
 fn angles(p: &Project, i: Item) -> Vec3 {
     let v = p.value(i, "rot").unwrap_or_default();
     v.as_f64().map_or_else(|| vec3(&v).unwrap_or_default(), |z| Vec3::new(0.0, 0.0, z as f32))
 }
-/// `None`, wenn es an keinem bestimmten Ort steht
 pub fn get(p: &Project, i: Item) -> Option<Pose> {
     let (at, can) = spot(p, i)?;
     let flat = at == "pos" && is_flat(p, i);
@@ -110,7 +100,6 @@ pub fn get(p: &Project, i: Item) -> Option<Pose> {
         pos = pos.lerp(vec3(&p.value(i, "to")?)?, 0.5);
     }
     let r = if can.turn { angles(p, i) } else { Vec3::ZERO };
-    // Ein Innenraum dreht sich nur um die Hochachse
     let turn = if kind == Kind::Thing(ThingKind::Indoor) { p.value(i, "turn") } else { None };
     let r = turn.and_then(|t| t.as_f64()).map_or(r, |t| Vec3::X * t as f32);
     let rot = match kind {
@@ -122,7 +111,6 @@ pub fn get(p: &Project, i: Item) -> Option<Pose> {
     let ground = whole && p.value(i.thing, "ground").is_some_and(|v| v == true);
     Some(Pose { pos, rot, scale: if sized { scale(p, i) } else { Vec3::ONE }, ground })
 }
-/// Winkel, wie sie im Text stehen: um y, x, z. Von mehreren gleichwertigen der, der `old` am nächsten liegt
 pub fn degrees(q: Quat, old: Vec3) -> Vec3 {
     let (y, x, z) = q.to_euler(EulerRot::YXZ);
     let near = |v: f32, o: f32| {
@@ -134,14 +122,12 @@ pub fn degrees(q: Quat, old: Vec3) -> Vec3 {
     let b = Vec3::new(near(flip(y), old.x), near(std::f32::consts::PI - x, old.y), near(flip(z), old.z));
     if a.distance_squared(old) <= b.distance_squared(old) { a } else { b }
 }
-/// Nicht mehr Stellen, als man sieht: Millimeter, Hundertstel Grad
 pub fn round(v: Vec3, n: f32) -> Value {
     let r = |v: f32| ((v * n).round() / n + 0.0) as f64;
     let tidy = |v: f32| (r(v) * n as f64).round() / n as f64;
     json!([tidy(v.x), tidy(v.y), tidy(v.z)])
 }
 
-/// Ding im Text um `by` bewegen, `from` war seine Lage davor. `ground(x, z)`: Höhe des Bodens in der Welt
 pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn(f32, f32) -> f32) -> Result<()> {
     let Some((at, can)) = spot(p, i) else { return Ok(()) };
     let kind = p.sort(i.thing).map(|x| x.kind);
@@ -181,7 +167,6 @@ pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn
     }
     Ok(())
 }
-/// Vergrößern. `s` gilt in den Achsen des Dings, siehe Griffe
 fn grow(p: &mut Project, i: Item, kind: Option<Kind>, from: &Pose, s: Vec3) -> Result<()> {
     match kind {
         Some(Kind::Thing(ThingKind::Mist | ThingKind::Indoor | ThingKind::Decal)) => {
@@ -206,7 +191,6 @@ fn grow(p: &mut Project, i: Item, kind: Option<Kind>, from: &Pose, s: Vec3) -> R
             }
             let even = (n.x - n.y).abs() < 1e-4 * n.x.abs() && (n.x - n.z).abs() < 1e-4 * n.x.abs();
             let one = (n.x as f64 * 1000.0).round() / 1000.0;
-            // Prefabs und Tücher kennen nur eine Größe für alles
             let single = even || matches!(kind, Some(Kind::Thing(ThingKind::Prefab | ThingKind::Cloth)));
             p.set(i, "scale", if single { json!(one) } else { round(n, 1000.0) })
         }

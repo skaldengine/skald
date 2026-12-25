@@ -1,5 +1,3 @@
-//! Was sich in der Datei ohne Skelett bewegt: Türen, Räder, Lampen, Kameras. Jede Lage wird im festen Takt ausgerechnet
-//! und auf das Nötigste gekürzt, weitergesagt wird nur, wie weit etwas von seinem Platz in der Szene weg ist.
 use super::{
     group::{Moved, Row, flat},
     keys::{Key, thin},
@@ -12,39 +10,30 @@ use crate::import::{
 use glam::{Mat4, Quat, Vec3};
 use std::collections::{BTreeSet, HashMap};
 
-/// So viele Lagen auf einmal, danach wird der Takt gröber
 const MOST: usize = 1 << 21;
-/// Längste Animation in Sekunden
 const LONGEST: f32 = 3600.0;
 const RATES: [f32; 3] = [60.0, 30.0, 15.0];
 
-/// Alle Animationen der Datei, die etwas ohne Skelett bewegen
 #[derive(Default)]
 pub struct Moves {
     clips: Vec<Clip>,
-    /// Lage von allem, das in der Datei auf nichts zusammengedrückt ist, wenn es am größten ist
     seen: HashMap<usize, Mat4>,
 }
 struct Clip {
     name: String,
     poses: Poses,
-    /// Knoten, die sich darin bewegen, und der oberste Knoten darüber, der es auch tut
     top: HashMap<usize, usize>,
 }
-/// Etwas, das sich bewegt. Es steht in der Szene an `row`
 pub struct Ask {
     pub thing: String,
     pub row: Row,
     pub how: Moved,
 }
-/// Wie sich etwas in einer Animation bewegt
 pub struct Track {
     pub thing: String,
     pub clip: String,
     pub secs: f32,
-    /// Endet, wie es beginnt
     pub round: bool,
-    /// Alles mit derselben Nummer hängt zusammen, etwa Tür und Klinke
     pub top: usize,
     pub keys: Vec<Key>,
 }
@@ -77,7 +66,6 @@ impl Moves {
                 let above = file.nodes[k].parent.and_then(|p| top.get(&p)).copied();
                 top.insert(k, above.unwrap_or(k));
             }
-            // Was nur ein Skelett bewegt, gehört zu einer Figur
             if top.keys().any(|k| !bones(*k)) {
                 clips.push(Clip { name, poses, top });
             }
@@ -91,15 +79,12 @@ impl Moves {
         let seen = largest(file, &clips);
         Self { clips, seen }
     }
-    /// Bewegt sich dieser Knoten jemals?
     pub fn any(&self, node: usize) -> bool {
         self.clips.iter().any(|c| c.top.contains_key(&node))
     }
-    /// Lage eines Knotens, in der man ihn sieht. Manches ist am Anfang noch auf nichts zusammengedrückt
     pub fn shown(&self, file: &Source, node: usize) -> Mat4 {
         self.seen.get(&node).copied().unwrap_or(file.nodes[node].global)
     }
-    /// Alle Bewegungen aller Dinge
     pub fn tracks(&self, file: &Source, asks: &[Ask], notes: &mut BTreeSet<String>) -> Vec<Track> {
         let mut out = vec![];
         for c in &self.clips {
@@ -125,7 +110,6 @@ impl Moves {
                     keys.push(key);
                 });
             }
-            // Fehlt einem Ding das letzte Bild seiner Runde, dauert sie für alle eins länger, sonst liefen sie auseinander
             let step = secs / (n - 1).max(1) as f32;
             let frame = if step > 0.0 { (c.poses.frame / step).round() as usize } else { 0 };
             let gap = mine.iter().any(|m| !m.2[0].near(&m.2[n - 1]) && Key::closes(&m.2, frame));
@@ -153,7 +137,6 @@ impl Moves {
     }
 }
 
-/// Zu jedem Ding, das am Anfang keine Größe hat, die Lage, in der man es am besten sieht
 fn largest(file: &Source, clips: &[Clip]) -> HashMap<usize, Mat4> {
     let hidden = |k: &usize| file.nodes[*k].mesh.is_some() && flat(&file.nodes[*k].global);
     let hidden: Vec<usize> = (0..file.nodes.len()).filter(hidden).collect();
@@ -177,7 +160,6 @@ fn largest(file: &Source, clips: &[Clip]) -> HashMap<usize, Mat4> {
     best
 }
 
-/// Rechnet Lagen des Knotens in Abstände vom Platz um
 struct Seen {
     base: Mat4,
     by: Mat4,

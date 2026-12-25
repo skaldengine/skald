@@ -1,14 +1,8 @@
-"""Die Laborszene `modelle`: alles, was dort steht, kommt aus `skald model new`.
-python art/labor/modelle/vorrat.py [skald] schreibt nach games/labor: models/ und textures/ (unversioniert) und
-prefabs/vorrat_*.toml. Die Materialien stehen schon in materials/modelle.toml, der Befehl malt nur ihre Bilder.
-Zuerst braucht es den Platz: python art/labor/stoffe/lack.py"""
-
 import subprocess
 import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[3]
-# Name, Art, weitere Angaben
 DINGE = """
 hut           hut           --seed 3 --wear 0.55
 door          door          --wear 0.5

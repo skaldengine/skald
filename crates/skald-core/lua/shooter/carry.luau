@@ -1,16 +1,12 @@
--- Die Waffe in den Händen einer Figur, von außen gesehen. `[hold]` steht ganz in den Achsen des Modells:
--- Lauf nach −z, oben y. In der Faust liegt der Stab entlang x, die Knöchel zeigen nach z.
 local arms = require("skald/arms")
 local C = {}
 
 local function vec(t) return v3(table.unpack(t)) end
--- Griff eines Gewehrs steht im Stab der Faust und lehnt um `tilt`, eine Klinge verlängert den Stab
 local function turned(w)
     local h = w.hold
     if h.rot then return vec(h.rot) end
     return if w.kind == "blade" then v3(-90, 0, 90) else v3(180 + h.tilt, 0, 90)
 end
--- Wie `rot` überall: um y, dann x, dann z
 local function turn(r, p)
     local cy, sy = math.cos(math.rad(r.x)), math.sin(math.rad(r.x))
     local cx, sx = math.cos(math.rad(r.y)), math.sin(math.rad(r.y))
@@ -19,12 +15,9 @@ local function turn(r, p)
     y, z = y * cx - z * sx, y * sx + z * cx
     return v3(x * cy + z * sy, y, z * cy - x * sy)
 end
--- Ein Punkt des Modells in den Achsen der Faust
 local function at(w, p) return turn(turned(w), (p - vec(w.hold.grip)) * w.hold.scale) end
 
--- Wohin die Waffe in Ruhe zeigt: vor der Brust nach links unten, eine Pistole vor sich auf den Boden
 C.rest = { rifle = v3(-0.62, -0.22, -0.75), pistol = v3(-0.18, -0.62, -0.76) }
--- Beide Hände: die linke am Vorderschaft, der Lauf zwischen Ruhe und Ziel. `up` = wie sehr gezielt wird
 function C.hold(s, w, up)
     local l = s.look
     if not w or w.kind == "blade" or not l.gun then
@@ -51,7 +44,6 @@ function C.take(s)
     l.aim = { line = turn(r, v3(0, 0, -1)), up = turn(r, v3(0, 1, 0)) }
     C.hold(s, w, l.up)
 end
--- Rückstoß schiebt die Waffe in der Hand nach hinten
 function C.kick(s, dt)
     local l = s.look
     if not l.gun then return end

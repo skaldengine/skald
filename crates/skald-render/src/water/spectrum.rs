@@ -1,11 +1,8 @@
-//! Anfangswerte der Wellen. Die Karte verschiebt nur noch Phasen und rechnet zurück in den Raum.
 use glam::Vec2;
 use std::f32::consts::TAU;
 
 pub const WAVE_N: usize = 256;
 pub const PATCH: [f32; 3] = [61.0, 17.3, 4.7];
-/// Anfangswerte der drei Wellenfelder. Jedes deckt ein eigenes Band von Wellenlängen ab und hat im Mittel die
-/// Steigung 1.
 pub fn spectrum() -> Vec<Vec<[f32; 2]>> {
     (0..3).map(band).collect()
 }
@@ -35,7 +32,6 @@ fn band(c: usize) -> Vec<[f32; 2]> {
                 continue;
             }
             let cos = k.dot(wind) / len;
-            // Ruhige Gewässer: Wellen kommen aus allen Richtungen, nur bevorzugt mit dem Wind
             let p = (len.powi(-4)
                 * (-(1.0 / (len * 6.0)).powi(2)).exp()
                 * (0.25 + 0.75 * cos * cos)

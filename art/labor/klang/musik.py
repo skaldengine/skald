@@ -1,6 +1,3 @@
-"""Musik der Klangszene, ganz gerechnet: fünf Spuren (draußen, im Berg), ein Motiv, eine Weise für die Schänke
-python art/labor/klang/musik.py"""
-
 import numpy as np
 from ton import R, band, floete, flaeche, halle, hz, legen, saite, schreiben, trommel
 
@@ -13,7 +10,6 @@ def leer(n=N):
     return np.zeros((n, 2))
 
 
-# d-Moll dorisch: Dm9 – C – G/H – Dm – Bb – F/A – Gm7 – Asus4
 AKKORDE = [
     (50, 57, 64, 65),
     (48, 55, 60, 64),
@@ -27,7 +23,6 @@ AKKORDE = [
 
 
 def weite():
-    """Streicher"""
     y, r = leer(), np.random.RandomState(1)
     for i, a in enumerate(AKKORDE):
         for m in a:
@@ -55,7 +50,6 @@ def harfe():
 
 
 def lied():
-    """Flöte, erscheint erst bei höherer Spannung"""
     y, r = leer(), np.random.RandomState(3)
     noten = [(0, 3, 74), (3, 1, 76), (4, 3, 77), (7, 1, 76), (8, 2, 74), (10, 2, 71), (12, 3.6, 69)]
     noten += [
@@ -75,7 +69,6 @@ def lied():
 
 
 def puls():
-    """Trommeln für die hohe Spannung"""
     y, r = leer(), np.random.RandomState(4)
     for i in range(TAKTE):
         for t, f, v in (
@@ -101,12 +94,10 @@ def puls():
 
 
 def tiefe():
-    """Im Berg: tiefer Bordun mit wandernden Obertönen und Glastönen"""
     y, r = leer(), np.random.RandomState(5)
     t = np.arange(N) / R
     for f, a in ((36.75, 1), (73.5, 0.8), (110.25, 0.45), (147, 0.3), (220.5, 0.16), (294, 0.1), (330.75, 0.07)):
         for p in (0.25, 0.75):
-            # Ganze Schwingungen in der Schleife
             g = round(f * (1 + r.uniform(-0.002, 0.002)) * N / R) * R / N
             z = 0.6 + 0.4 * np.sin(2 * np.pi * r.randint(1, 5) * t * R / N + r.uniform(0, 6))
             y += (a * z * np.sin(2 * np.pi * g * t + r.uniform(0, 6)))[:, None] * [
@@ -126,7 +117,6 @@ def tiefe():
 
 
 def motiv():
-    """Aufschwung für den Blick auf den Wasserfall, auf dem Schlag einzusetzen"""
     r = np.random.RandomState(6)
     y = leer(int(6 * R))
     for k, m in enumerate((50, 57, 62, 65, 69, 74, 77, 81)):
@@ -143,7 +133,6 @@ def _ende(n):
 
 
 def schaenke():
-    """Tanzweise im 6/8: Laute, Fiedel, Trommel, Bass. Mono, denn sie kommt von einem Ort"""
     s = 60 / 116 / 2
     takte = 16
     y = leer(int(round(takte * 6 * s * R)))
@@ -208,7 +197,6 @@ def schaenke():
 
 
 def _fiedel(f, sek, r):
-    """Gestrichene Saite: Sägezahn durch die Resonanzen eines Korpus"""
     n = int((sek + 0.05) * R)
     t = np.arange(n) / R
     vib = 0.005 * np.sin(2 * np.pi * 5.6 * t + r.uniform(0, 6)) * np.clip(t / 0.2, 0, 1)

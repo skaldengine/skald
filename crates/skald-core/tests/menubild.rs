@@ -1,6 +1,3 @@
-//! Kein Test, sondern ein Blick auf die Menüs ohne Grafikkarte: schreibt je Seite die Teile der Oberfläche nach
-//! `cache/menu/<Seite>.ui`. `python art/labor/einstellungen/menubild.py` malt sie.
-//! `cargo test --release -p skald-core --test menubild -- --ignored`
 #[allow(dead_code)]
 mod hilfe;
 
@@ -12,7 +9,6 @@ use skald_core::{
 };
 use std::path::Path;
 
-/// So sieht ein gewöhnlicher Rechner aus
 fn machine() -> Machine {
     let mut m = Machine { card: "Intel(R) Arc(TM) A750 Graphics".into(), ..Default::default() };
     let mut list = |n: &str, v: &[(&str, &str)]| {

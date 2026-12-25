@@ -1,12 +1,9 @@
-"""Verdorrte Haut und Drachenschuppen"""
-
 import numpy as np
 
 from textures import Tile, lerp, rng01, save, st
 
 
 def o_haut():
-    """Steingraue, verdorrte Haut: feines Runzelnetz, Altersflecken, Schorf, kalkiger Belag"""
     T = Tile(2048, 205)
     u, v = T.warp(8, 0.035)
     r1 = T.fbm((24, 40), 6, 0.60, 1, "ridge", u, v)
@@ -38,7 +35,6 @@ def o_haut():
 
 
 def o_schuppe():
-    """Drachenhaut: fast schwarze Jade, wolkig, Ocker und Kalk in Flecken, matt gescheuert"""
     T = Tile(1024, 221)
     u, v = T.warp(4, 0.06)
     w = T.fbm(4, 7, 0.62, 1, None, u, v)

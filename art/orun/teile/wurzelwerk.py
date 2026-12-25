@@ -1,5 +1,3 @@
-"""Wurzeln, Moos und Flechten"""
-
 import numpy as np
 
 from held_form import nz
@@ -26,7 +24,6 @@ def wurzeln_(z):
 
 
 def bewuchs(P, N, T, n, L, W, seed, w, mat, keep=None):
-    """Kurze Halme und Blättchen auf bemoosten Flächen"""
     g = np.random.RandomState(seed)
     p, q = zonen(P, N, T, n, seed, keep)
     d = q + g.normal(0, 0.55, p.shape) + V(0, 0.35, 0)
@@ -66,7 +63,6 @@ def moos(z):
             ),
         )
     )
-    # Bartflechten: hängende Büschel an der rechten Stange, einzelne links
     g = np.random.RandomState(9)
     m = G.nrm[G.tris[:, 0]][:, 1] < -0.3
     n = 800

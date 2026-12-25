@@ -1,5 +1,3 @@
-"""Gemeinsames für die Tiere: Skelett, Hautgewichte, Schnitte durch einen Leib, Vorschau ohne Karte."""
-
 import os
 import sys
 
@@ -8,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 sys.path.insert(0, os.path.join(ROOT, "art"))
 import numpy as np
 import sdf as S
-from rauschen import noise  # noqa: F401  von hier holen es sich die Tiere
+from rauschen import noise  # noqa: F401
 from skraw import Part, write  # noqa: F401
 
 F = np.float32
@@ -21,8 +19,6 @@ def spiegel(p):
 
 
 class Skelett:
-    """Knochen als Punkte im Modell. `glied`: Strecke mit Halbmesser, an der die Haut hängt, und Strich des Fells"""
-
     def __init__(s):
         s.name, s.eltern, s.ort, s.glieder = [], [], [], []
 
@@ -33,7 +29,6 @@ class Skelett:
         return name
 
     def paar(s, name, eltern, ort, **k):
-        """Links (−x) und rechts (+x). Eltern mit `*` am Ende gibt es auch zweimal"""
         for seite, v in (("_l", -1), ("_r", 1)):
             s.neu(name + seite, eltern[:-1] + seite if eltern[-1] == "*" else eltern, (ort[0] * v, ort[1], ort[2]))
 
@@ -57,14 +52,12 @@ class Skelett:
         ]
 
     def haut(s, p, weite=0.022, nur=None, nicht=()):
-        """Gewichte nach Nähe zu den Gliedern: (Knochen, Gewichte, Strich)"""
         W = np.zeros((len(p), len(s.name)), F)
         strich = np.zeros((len(p), 3), F)
         d = []
         for k, a, b, ra, rb, st, weich in s.glieder:
             e, h = S.seg(p, a, b)
             e = (e - (ra + (rb - ra) * h)) / weich
-            # Glieder der anderen Seite zählen nicht
             if s.name[k].endswith("_l"):
                 e = e + np.maximum(p[:, 0] + 0.004, 0) * 6
             elif s.name[k].endswith("_r"):
@@ -85,7 +78,6 @@ class Skelett:
 
 
 def leib(p, schnitte, ecke=2.2):
-    """Rumpf aus Querschnitten [(z, oben, unten, halbe Breite)], dazwischen glatt verbunden"""
     q = np.array(schnitte, F)
     q = q[np.argsort(q[:, 0])]
     from scipy.interpolate import PchipInterpolator
@@ -102,7 +94,6 @@ def leib(p, schnitte, ecke=2.2):
 
 
 def schau(datei, teile, blick="seite", hoch=900, mitte=(0, 0.5, 0), breit=1.8, farbe=None):
-    """Vorschau ohne Grafikkarte: dichte Ecken als Punkte mit Tiefenpuffer"""
     from PIL import Image
 
     R = {

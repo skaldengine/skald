@@ -1,4 +1,3 @@
--- Wird eingesammelt, wer es berührt, bekommt etwas
 local who = require("skald/who")
 local Pickup = {
     keys = {
@@ -7,7 +6,6 @@ local Pickup = {
     },
 }
 function Pickup.new(e) return { t = rand(0, 6), size = e.scale, k = 1, off = 0 } end
--- Kann dieser Spieler es gebrauchen?
 local function give(self, by)
     local o = self.o
     if o.heal > 0 then
@@ -81,7 +79,6 @@ function Pickup:restore(s)
         e:remove()
         return
     end
-    -- Es kommt wieder, nur noch nicht jetzt
     self.taken, self.off, self.power, e.visible = true, s.off or back, s.power, false
     if e.power > 0 then self.power, e.power = e.power, 0 end
 end

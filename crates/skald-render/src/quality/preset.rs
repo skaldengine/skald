@@ -1,10 +1,8 @@
-//! Die fünf Stufen von schwacher Karte bis Filmaufnahme. Gemessen in docs/en/settings.md.
 use super::{Level, Quality, Rays};
 
 pub const PRESETS: [&str; 5] = ["low", "medium", "high", "ultra", "cinematic"];
 
 impl Quality {
-    /// Eine Stufe aus [`PRESETS`]
     pub fn preset(name: &str) -> Option<Self> {
         let high = Self::default();
         Some(match name {

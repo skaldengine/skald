@@ -1,5 +1,3 @@
-"""Untergewand und Obergewand mit Schleppe"""
-
 import numpy as np
 
 from .koerper import koerper, netzkasten, raster
@@ -7,7 +5,6 @@ from .simulation import sim
 
 
 def unter():
-    """Untergewand aus Leinen: rundum gefältelt, steht auf dem Boden auf"""
     n, m = 300, 140
     u, v = raster(n, m, True)
     th = u * 2 * np.pi
@@ -36,7 +33,6 @@ def unter():
 
 
 def ober():
-    """Schweres Obergewand: vorn später geschlitzt, hinten mit Schleppe"""
     n, m = 330, 170
     u, v = raster(n, m, True)
     th = u * 2 * np.pi

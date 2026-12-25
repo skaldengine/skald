@@ -1,5 +1,3 @@
-//! Schienen und Wagen. Jede Schiene führt in eine Richtung, auf jeder steht höchstens ein Wagen. Jeder sucht sich
-//! selbst die nächste Haltestelle, an der es etwas zu holen gibt.
 use super::{Factory, List, Yard, col::*, grid::Grid};
 use crate::{
     desc::PartIs,
@@ -7,32 +5,24 @@ use crate::{
     table::{HEADING, Table, X, Z},
 };
 
-/// Unerreichbar
 const FAR: u32 = u32::MAX;
-/// So viele Ladezeiten wartet ein Wagen darauf, voll zu werden
 const PATIENCE: u32 = 8;
 
 #[derive(Clone, Debug, Default)]
 pub struct Stop {
-    /// Zeile der Haltestelle und der Schiene davor
     pub at: usize,
     pub rail: usize,
     pub loads: bool,
-    /// Schienen bis hierher, je Zeile
     dist: Vec<u32>,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Rails {
-    /// Wohin es von jeder Schiene geht: Zeile plus eins, geradeaus, links, rechts
     next: Vec<[u32; 3]>,
     pub stops: Vec<Stop>,
-    /// Wagen auf jeder Schiene, plus eins
     pub held: Vec<u32>,
-    /// Was zu jeder Haltestelle schon unterwegs ist, in Stück
     coming: Vec<u32>,
 }
 impl Rails {
-    /// Füllt auch JOINS der Schienen: 1 von hinten, 2 von links, 4 von rechts
     pub fn new(g: &Grid, list: &List, tables: &mut [Table]) -> Self {
         let t = &tables[LINKS];
         let is = |r: usize| list.parts[t.u(KIND)[r] as usize].is;
@@ -50,7 +40,6 @@ impl Rails {
                 let dir = (turn + d) & 3;
                 let Some((LINKS, o)) = g.step(t.u(CELL)[*r] as usize, dir).and_then(|c| g.at(c)) else { continue };
                 let rel = (dir + 4 - t.u(TURN)[o]) & 3;
-                // Gegen die Fahrtrichtung geht es nicht, und in eine Weiche nur von hinten
                 if !rails.contains_sorted(&o) || rel == 2 || is(o) == PartIs::Switch && rel != 0 {
                     continue;
                 }
@@ -96,7 +85,6 @@ impl Rails {
     fn stop(&self, at: usize) -> Option<&Stop> {
         self.stops.iter().find(|s| s.at == at)
     }
-    /// Die nächste Schiene auf dem Weg dorthin, ohne Ziel irgendeine
     fn onward(&self, rail: usize, to: Option<&Stop>, luck: u32) -> Option<usize> {
         let all = || self.next[rail].iter().filter(|n| **n > 0).map(|n| *n as usize - 1);
         match to {
@@ -104,12 +92,10 @@ impl Rails {
             None => all().nth(luck as usize % all().count().max(1)),
         }
     }
-    /// Der nächste Halt zum Ausladen, der diese Ware noch nimmt
     fn outlet(&self, yard: &Yard, rail: usize, g: usize) -> Option<usize> {
         let ok = |s: &&Stop| !s.loads && s.dist[rail] != FAR && yard.takes(s.at, g, self.coming[s.at]);
         self.stops.iter().filter(ok).min_by_key(|s| s.dist[rail]).map(|s| s.at)
     }
-    /// Der nächste Halt zum Laden, an dem sich eine Fahrt lohnt
     fn source(&self, yard: &Yard, rail: usize, holds: u32, only: u32) -> Option<usize> {
         let ok = |s: &&Stop| {
             if !s.loads || s.dist[rail] == FAR {
@@ -134,12 +120,10 @@ impl Yard<'_> {
     pub fn holds(&self, r: usize) -> u32 {
         self.list.parts[self.m.u(KIND)[r] as usize].desc.holds
     }
-    /// Lädt dieser Halt noch mehr davon aus, wenn so viel schon unterwegs ist?
     fn takes(&self, r: usize, g: usize, coming: u32) -> bool {
         let only = self.m.u(ONLY)[r];
         (only == 0 || only == g as u32 + 1) && self.m.u(MADE)[r] + coming < self.holds(r)
     }
-    /// Die Ware, von der hier am meisten liegt
     fn most(&self, r: usize, only: u32) -> Option<(usize, u32)> {
         let all = (0..self.list.goods.len()).filter(|g| only == 0 || only == *g as u32 + 1);
         all.map(|g| (g, self.stock(r, g))).filter(|n| n.1 > 0).max_by_key(|n| (n.1, usize::MAX - n.0))
@@ -184,7 +168,6 @@ impl Factory {
             if tick < t.u(CAME)[r] + p.period {
                 continue;
             }
-            // Wer steht, weil es vorn nicht weitergeht, fragt nicht jedes Mal von neuem
             let ask = tick == t.u(CAME)[r] + p.period || (tick + r as u32) % 16 == 0;
             if task == ROAMS && ask {
                 let to = if t.u(AMOUNT)[r] > 0 {
@@ -199,7 +182,6 @@ impl Factory {
             }
             let to = (t.u(TO)[r] as usize).checked_sub(1).and_then(|to| v.stop(to));
             if t.u(TASK)[r] != ROAMS && to.is_none_or(|s| s.dist[rail] == FAR) {
-                // Die Haltestelle ist weg, oder kein Weg führt mehr hin
                 (t.u_mut(TASK)[r], t.u_mut(TO)[r]) = (ROAMS, 0);
                 continue;
             }
@@ -222,7 +204,6 @@ impl Factory {
         }
     }
 }
-/// An der Haltestelle: laden, bis er voll ist oder nichts mehr kommt, oder ausladen, bis er leer ist
 fn serve(v: &mut Rails, yard: &mut Yard, t: &mut Table, r: usize, rail: usize, tick: u32) {
     let at = (t.u(TO)[r] as usize).wrapping_sub(1);
     let gone = v.stop(at).is_none_or(|s| s.rail != rail);

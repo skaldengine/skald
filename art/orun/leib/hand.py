@@ -1,5 +1,3 @@
-"""Offene linke Hand"""
-
 import numpy as np
 
 from held_form import Form
@@ -11,7 +9,6 @@ from .haut import Ph, haut, nagel
 
 
 def hand_l():
-    """Offene linke Hand (rechts gebaut, wird gespiegelt): Finger lang, leicht gekrallt, Nägel wie Dornen"""
     S = Form(False)
     _arm(S)
     FZ = _handruecken(S, True)

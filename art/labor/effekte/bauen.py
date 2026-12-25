@@ -1,7 +1,3 @@
-"""Laborszene „effekte“: Ufer eines Flusses mit brennender Mühle. Nur numpy, unter einer Minute.
--> games/labor/models/effekte_{land,muehle,fackel}.skraw, effekte.hgt, scenes/effekte/pflanzen.toml
-python art/labor/effekte/bauen.py"""
-
 import json, os, shutil, struct, sys
 import numpy as np
 
@@ -13,12 +9,11 @@ from formen import drehen, gitter, glatt
 
 ZIEL = os.path.join(WURZEL, "games", "labor")
 rng = np.random.default_rng(23)
-maserung.DRAUSSEN |= {"effekte_boden", "effekte_stab"}  # nichts davon steht unter einem Dach
+maserung.DRAUSSEN |= {"effekte_boden", "effekte_stab"}
 MUEHLE = np.array([-7.0, -13.0])
 
 
 def fluss(x):
-    """Mitte des Flusses in z über x"""
     return 1.5 + 4.5 * np.sin(x * 0.045 + 0.4)
 
 
@@ -35,7 +30,6 @@ def hoehe(x, z):
     ufer = ufer * ufer * (3 - 2 * ufer)
     fern = np.clip((d - 14) / 60, 0, 1)
     h = -1.9 + ufer * 2.7 + h * (0.15 + 0.85 * np.clip((d - 8) / 20, 0, 1)) + fern**1.5 * 13
-    # Platz der Mühle
     m = np.clip((np.hypot(x - MUEHLE[0], z - MUEHLE[1]) - 5) / 6, 0, 1)
     m = m * m * (3 - 2 * m)
     return h * m + 0.95 * (1 - m)
@@ -55,15 +49,14 @@ def land():
     pos = pos.reshape(-1, 3)
     c = np.tile(np.array([1, 0, 0, 0], float), (len(pos), 1))
     d = np.abs(pos[:, 2] - fluss(pos[:, 0]))
-    c[:, 1] = np.clip(1.25 - (d - 3.6) / 3.2, 0, 1)  # Kies am Wasser
+    c[:, 1] = np.clip(1.25 - (d - 3.6) / 3.2, 0, 1)
     m = np.hypot(pos[:, 0] - MUEHLE[0], pos[:, 2] - MUEHLE[1])
-    c[:, 2] = np.clip(1.2 - (m - 3.2) / 3.5, 0, 1) * (1 - c[:, 1])  # verbrannter Boden
+    c[:, 2] = np.clip(1.2 - (m - 3.2) / 3.5, 0, 1) * (1 - c[:, 1])
     teil = skraw.Part("effekte_boden", pos, glatt(pos, t), t, col=c)
     skraw.write(os.path.join(ZIEL, "models", "effekte_land.skraw"), [teil])
 
 
 def muehle():
-    """Dieselbe Mühle wie in „szenen“, statt der Schneedecke angekohltes Stroh"""
     neu = {"szenen_schneedecke": "effekte_kohle", "szenen_balken": "effekte_balken"}
     ziel = os.path.join(ZIEL, "models", "effekte_muehle.skraw")
     with open(os.path.join(ZIEL, "models", "szenen_muehle.skraw"), "rb") as f:

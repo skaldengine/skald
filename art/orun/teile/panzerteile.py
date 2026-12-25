@@ -1,5 +1,3 @@
-"""Brustplatte, Traufen und Spange"""
-
 import numpy as np
 
 from held_form import Form
@@ -33,14 +31,14 @@ def traufen_(z):
         {2: "o_bronze", 1: "o_gold", 5: "o_jade", 6: "o_gruenspan", 0: "o_leder"},
         w,
     )
-    for j in range(3):  # Glöckchen an den Ecken
+    for j in range(3):
         for a in (-1, 1):
             p = dach(j, a, 1.0) - V(0, 0.012, 0)
             out += setzen(vorlage("glocke"), rot("y", 40 * j), p - V(0, 0.012, 0), 0.72, w) + [
                 seil(np.array([p, p - V(0, 0.013, 0)]), 0.0010, w)
             ]
     ax = R.d
-    f = V(0, 0, -1)  # Lamellen am Oberarm
+    f = V(0, 0, -1)
     for i in range(5):
         h = 0.105 + 0.032 * i
         rr = 0.080 - 0.0038 * i
@@ -80,7 +78,7 @@ def spange_(z):
             lambda P: fest(P, fore_r=1.0),
         )
     ]
-    if not z:  # rechts nur noch lose Reifen
+    if not z:
         S = Form(False)
         [
             S.ring(

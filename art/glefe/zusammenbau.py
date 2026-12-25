@@ -1,5 +1,3 @@
-"""Baut die Glefe zusammen und schreibt sie"""
-
 import os
 
 import numpy as np
@@ -48,7 +46,6 @@ def bau(bild=False):
         {0: "o_bronze", 2: "o_bronze", 1: "o_gold", 5: "o_jade", 6: "o_gruenspan"},
     )
     L += wicklung(-0.140, 0.124, 0.0040, 0.0021, 1) + wicklung(-0.485, -0.300, 0.0040, 0.0021, 2) + [schweif()]
-    # Lederband mit Zettelrest und Wirbel am Ring
     for q, x, z, s in ((gussteil(scheibe(), KASTEN_R["scheibe"], 0.0007, 1600, {0: "o_jade"}, f), 0.300, -0.066, 1.0),):
         for p in q:
             M = rot("x", 78)

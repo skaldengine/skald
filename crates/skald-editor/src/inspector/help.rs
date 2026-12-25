@@ -1,11 +1,7 @@
-//! Bedeutung der Schlüssel, wie sie in der Anleitung steht: Tabellen `| Key | Default | Meaning |` unter Überschriften
-//! wie `### [[entity]]: a thing` oder ``| Key of `sim` |``.
 use std::{collections::HashMap, sync::OnceLock};
 
 type Words = HashMap<(String, String), String>;
-/// Seite und die Tabelle, zu der ihre Zeilen gehören, wenn keine Überschrift sie nennt
 const PAGES: &[(&str, &str)] = &[
-    // Vor der Übersicht: Hier steht es ausführlicher
     (include_str!("../../../../docs/en/lights.md"), "light"),
     (include_str!("../../../../docs/en/scene-format.md"), ""),
     (include_str!("../../../../docs/en/picture.md"), ""),
@@ -19,11 +15,9 @@ const PAGES: &[(&str, &str)] = &[
     (include_str!("../../../../docs/en/hair.md"), ""),
     (include_str!("../../../../docs/en/faces.md"), ""),
 ];
-/// Überschriften ohne Schlüssel darin
 const NAMED: &[(&str, &str)] =
     &[("contact with the ground", "env.contact"), ("boats and things that float", "entity.boat")];
 
-/// `kind`: `env`, `path`: `grade.shadows.color`. Steht nur die Tabelle in der Anleitung, gilt deren Erklärung
 pub fn help(kind: &str, path: &str) -> Option<&'static str> {
     static ALL: OnceLock<Words> = OnceLock::new();
     let all = ALL.get_or_init(|| {
@@ -46,7 +40,6 @@ fn read(text: &str, table: &str, m: &mut Words) {
     let mut at = table.to_string();
     let mut code = false;
     for l in text.lines() {
-        // In einem Beispiel ist `# characters/guard.toml` keine Überschrift
         code ^= l.starts_with("```");
         if code {
             continue;
@@ -59,27 +52,23 @@ fn read(text: &str, table: &str, m: &mut Words) {
             };
             at = at.trim_matches(['[', ']']).to_lowercase();
         }
-        // „`[[rope]]` builds ropes …“: Von hier an geht es um Seile
         if let Some((k, _)) = l.strip_prefix("`[[").and_then(|l| l.split_once("]]`")) {
             at = format!("[[{k}]]");
         }
         if let Some((_, k)) = l.split_once("| Key of `") {
             at = k.split('`').next().unwrap_or_default().into();
         }
-        // Eine leere Vorgabe ist auch eine Zelle
         let l = l.replace("| |", "|  |");
         let cells: Vec<&str> = l.trim().trim_matches('|').split(" | ").map(str::trim).collect();
         if !l.starts_with("| `") || cells.len() < 3 {
             continue;
         }
         let text = plain(cells[cells.len() - 1]);
-        // "`dir` or `target`", "`min`, `max`": Jeder ungerade Teil zwischen den Strichen ist ein Schlüssel
         for k in cells[0].split('`').skip(1).step_by(2) {
             m.entry((at.clone(), k.into())).or_insert_with(|| text.clone());
         }
     }
 }
-/// Ohne Auszeichnung: `code`, [Text](Verweis)
 pub fn plain(t: &str) -> String {
     let mut out = String::new();
     let mut rest = t.trim_matches(['|', ' ']);

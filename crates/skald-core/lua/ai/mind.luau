@@ -1,20 +1,12 @@
--- Verstand einer Figur: eine Liste von Möglichkeiten, von denen jede sagt, wie gern sie jetzt dran wäre. Die beste
--- läuft als Ablauf mit wait(), bis sie fertig ist oder eine andere deutlich besser wird. Jede Wahl wird mit Grund
--- notiert.
 local M = { list = {}, by = {}, begun = {}, left = {} }
 local Mind = {}
 Mind.__index = Mind
 
--- Weiter als FAR von jedem Zuschauer denkt jeder seltener nach. Solange nichts los ist, wird es schon ab NEAR_BY
--- allmählich weniger, höchstens CALM mal so selten
 local FAR, NEAR_BY, CALM = 60, 30, 6
--- So viel besser muss eine andere sein, damit jemand mitten in etwas aufhört
 local STICKY = 0.08
 local HISTORY = 16
--- So lange nach dem Verschwinden eines Gegners kann ein Ablauf noch mit ihm rechnen
 local GONE = 6
 
--- Wie viel gerade gedacht wird: in dieser Sekunde, und in der letzten ganzen. Für `skald ai load`
 local second = { at = 0, thinks = 0, seeks = 0, waits = 0 }
 M.load = second
 local function count(what)
@@ -24,7 +16,6 @@ local function count(what)
     second[what] += 1
 end
 
--- o: { team, senses = {…}, options = {…}, search = 20, every = 0.25, data = {} }
 function M.new(e, o)
     if M.by[e.id] then M.drop(e) end
     local me = setmetatable({
@@ -36,7 +27,6 @@ function M.new(e, o)
         since = time.now,
         started = time.now,
         data = o.data or {},
-        -- Hier gehört er hin, wenn nichts anderes gesagt ist
         home = o.home or e.pos,
         home_yaw = e.yaw,
         cool = {},
@@ -46,7 +36,6 @@ function M.new(e, o)
         slow = 1,
         path = {},
         foe = nil,
-        -- Nicht alle im selben Bild
         next = time.now + rand(0, o.every or 0.25),
     }, Mind)
     local s = table.clone(o.senses or {})
@@ -70,7 +59,6 @@ function M.drop(e)
 end
 
 function M.of(e) return M.by[e.id] end
--- Aufhören: Trupp, Marken und Orte wieder hergeben, siehe `M.left`
 function M.leave(me)
     me:quit()
     M.by[me.e.id] = nil
@@ -79,7 +67,6 @@ function M.leave(me)
     end
 end
 
--- Wie lange schon in dieser Stimmung
 function Mind:mood() return time.now - self.since end
 
 function Mind:set_level(l, why)
@@ -95,7 +82,6 @@ function Mind:note(kind, name, why, score)
     if #self.log > HISTORY then table.remove(self.log, 1) end
 end
 
--- Alle Möglichkeiten einer Ebene befragen
 function Mind:rate(list, depth)
     local best, top, why = nil, 0, ""
     for _, o in list do
@@ -106,7 +92,6 @@ function Mind:rate(list, depth)
             s, r = o.want(self)
             s = s or 0
         end
-        -- Derselbe Eintrag wie beim letzten Mal, sonst entstünden bei Hunderten in jeder Sekunde Tausende
         local e = self.scores[o]
         if not e then
             e = { name = o.name, depth = depth }
@@ -125,7 +110,6 @@ local function finish(me, depth)
     for k = #me.path, depth, -1 do
         local p = me.path[k]
         me.path[k] = nil
-        -- Wo er hinwollte, ist wieder frei
         me.taken = nil
         stop(p.run)
         if p.o.cooldown then me.cool[p.o] = time.now + p.o.cooldown end
@@ -134,7 +118,6 @@ local function finish(me, depth)
 end
 
 function Mind:quit() finish(self, 1) end
--- Was er gerade tut, von außen nach innen
 function Mind:doing()
     local n = {}
     for _, p in self.path do
@@ -143,8 +126,6 @@ function Mind:doing()
     return table.concat(n, " > ")
 end
 
--- Ein Ablauf scheiterte. Verschwand mittendrin, worum es ging, weil seine Zone ging oder ein Skript es entfernte, ist
--- das kein Fehler: Beim nächsten Nachdenken fängt er etwas anderes an
 local function excuse(run)
     local me = run.me
     local foe, lead = me.foe, me.lead
@@ -154,7 +135,6 @@ end
 
 function Mind:choose(list, depth)
     local now = self.path[depth]
-    -- Was nicht unterbrochen werden darf, läuft zu Ende
     local lock = now and now.run and not now.run.dead and now.o.lock
     if lock and (lock == true or time.now - now.t < lock) then
         return
@@ -183,13 +163,11 @@ function Mind:choose(list, depth)
     if o.options then self:choose(o.options, depth + 1) end
 end
 
--- Kämpfer haben ihr Leben in `f`, alle anderen im Bauteil `health`, wenn sie eins haben
 function Mind:dead()
     if self.f then return self.f:dead() end
     return self.life ~= nil and self.life.dead == true
 end
 
--- So viel seltener als sonst denkt er gerade nach
 local function pace(me)
     local d = me.e.watched
     if me.level == "calm" then return clamp(1 + (d - NEAR_BY) / 15, 1, CALM) end
@@ -203,7 +181,6 @@ function Mind:update(dt)
     end
     local f = self.f
     if f then
-        -- Wer nur dasteht und unverletzt ist, braucht das nicht: Es läuft in jedem Bild für jeden
         if f.act or f.invuln > 0 or f.poise ~= f.max_poise or f.shown ~= f.hp then
             f:update(dt, foe and foe.who)
         else
@@ -211,7 +188,6 @@ function Mind:update(dt)
         end
     end
     if not self.woken then
-        -- Beim ersten Mal, wenn alle schon da sind: Sinne einschalten, an einen Spielstand anknüpfen
         self.woken, self.key = true, self.e.key
         self.e:senses(self.senses)
         for _, f in M.begun do
@@ -234,17 +210,14 @@ function Mind:update(dt)
     self.next = time.now + self.pause
     self:look_around()
     if self.each then self.each() end
-    -- Wer die Stimmung hört, darf ihn entlassen oder entfernen
     if M.by[self.e.id] ~= self or not self.e.alive then return end
     self.turn += 1
     self:choose(self.options, 1)
 end
 
 function M.update(dt)
-    -- Wer nur zusieht, denkt nicht: Der Server schickt, was seine Figuren tun
     if not world.decides then return end
     for k = #M.list, 1, -1 do
-        -- Ein `on("ai:level", …)` darf auch andere aus der Liste nehmen
         local me = M.list[k]
         if not me then continue end
         if me.e.alive then
@@ -256,16 +229,12 @@ function M.update(dt)
     end
 end
 
--- Wer aus der Welt verschwand, ist kein Gegner mehr, noch bevor die Abläufe dieses Bildes nach seinem Ort fragen.
--- Wer es doch tut, hat ihn sich gemerkt, siehe `excuse`
 on_tick(function()
     for _, me in M.list do
         if me.foe and not me.foe.who.alive then me.foe, me.vanished = nil, time.now end
     end
 end, -100)
 
--- Wer fast nie nachdenkt, soll trotzdem gleich merken, dass jemand kommt. Im Kampf weiß er es längst, dort verliert und
--- sieht er seinen Gegner immer wieder
 for _, name in { "suspicious", "spotted" } do
     on(name, function(ev)
         local me = M.by[ev.who.id]

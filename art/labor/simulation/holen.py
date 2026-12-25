@@ -1,5 +1,3 @@
-"""Texturen der Stadt von Poly Haven (CC0) nach games/labor/textures.  python art/labor/simulation/holen.py [--schau]"""
-
 import io, json, os, sys, urllib.request
 import numpy as np
 from PIL import Image
@@ -33,7 +31,6 @@ def hole(u):
 
 
 def schau(namen):
-    """Kleine Bilder nebeneinander, zum Aussuchen"""
     w = 8
     blatt = Image.new("RGB", (w * 200, (len(namen) + w - 1) // w * 200))
     for i, n in enumerate(namen):

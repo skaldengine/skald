@@ -1,5 +1,3 @@
-"""Lager fertiger Teile. Wer mit @baue markiert ist, gehört zu Orun"""
-
 import hashlib
 import inspect
 import os
@@ -17,7 +15,6 @@ def baue(f):
 
 
 def hole(n, z, neu=()):
-    """Teil aus dem Lager oder neu, wenn sich sein Quelltext geändert hat"""
     f = ROH[n]
     c_ = os.path.join(DIR, "teile", "%s_%d.pkl" % (n, z))
     k = hashlib.md5(inspect.getsource(f).encode()).hexdigest()

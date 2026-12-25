@@ -1,11 +1,8 @@
-"""Lageplan von Weltenflug: Fluss, Straße, Häuser, Tempel, Burg. Gelände, Szene und Figurenwege lesen dieselben
-Zahlen."""
-
 import numpy as np
 
 fluss_x = lambda z: 24 + 9 * np.sin(np.asarray(z) * 0.028 + 0.6)
-FLUSS_B, EIS_Y = 6.2, -1.45  # halbe Breite, Eishöhe
-BRUECKE = (31.7, 55.0, 9.5)  # x, z, halbe Länge (liegt entlang x)
+FLUSS_B, EIS_Y = 6.2, -1.45
+BRUECKE = (31.7, 55.0, 9.5)
 WEG = [
     (66, 196),
     (62, 150),
@@ -24,13 +21,12 @@ WEG = [
     (3, -62),
     (0, -84),
 ]
-GASSE = [(-3.4, 9), (-12, 10.5), (-22, 8), (-33, 11), (-40, 20)]  # Seitenweg nach Westen
-STEG = [(-3, 2), (4, -1), (11, -3), (16.5, -4)]  # zum Flussufer
-PLATZ = (-4.0, 8.0, 7.5)  # Dorfplatz
-TEMPEL = (0.0, -100.0, 7.0)  # x, z, Höhe
-BURG = (-20.0, -170.0, 41.0, 25.0)  # x, z, Höhe, Radius der Kuppe
+GASSE = [(-3.4, 9), (-12, 10.5), (-22, 8), (-33, 11), (-40, 20)]
+STEG = [(-3, 2), (4, -1), (11, -3), (16.5, -4)]
+PLATZ = (-4.0, 8.0, 7.5)
+TEMPEL = (0.0, -100.0, 7.0)
+BURG = (-20.0, -170.0, 41.0, 25.0)
 TURM = (-46.0, 44.0, 13.0, 8.0)
-# Modell, x, z, Drehung (Tür zeigt bei 0 nach +z)
 HAEUSER = [
     ("haus0", -14, 20.5, 172),
     ("haus1", 8.5, 25, -62),
@@ -49,7 +45,6 @@ HAEUSER = [
 
 
 def spline(P, d=0.5):
-    """Catmull-Rom durch die Punkte, gleichmäßig alle d Meter"""
     P = np.asarray(P, float)
     Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
     o = []
@@ -64,7 +59,6 @@ def spline(P, d=0.5):
 
 
 def pfade():
-    """Trampelpfade: von jeder Haustür zum nächsten Weg, dazu ein paar Abkürzungen"""
     T = {"haus0": (-1.3, 2.9), "haus1": (1.1, 2.4), "haus2": (0.0, 4.4)}
     W = np.vstack([spline(p, 1.0) for p in (WEG, GASSE, STEG)])
     o = []

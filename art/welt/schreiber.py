@@ -1,5 +1,3 @@
-"""Schreibt die Einträge der Szene als TOML: gesammelt in O, abgelegt von welt.py"""
-
 import numpy as np
 
 O = []

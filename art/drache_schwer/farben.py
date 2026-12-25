@@ -1,5 +1,3 @@
-"""Texturen für Schuppen, Bauch, Auge und Schmutz"""
-
 import os
 
 import numpy as np
@@ -8,8 +6,6 @@ from .masse import ROH
 
 
 def texturen():
-    """Schuppen und Bauch auf 2048 verkleinern und altern: Elfenbein, Rauchgrau, Schiefer statt Weiß und Hellblau. Dazu
-    Schmutz."""
     from PIL import Image
     import textures as X
 
@@ -35,7 +31,6 @@ def texturen():
         Image.fromarray((np.clip(X.srgb(a), 0, 1) * 255 + 0.5).astype("u1")).save(
             os.path.join(X.OUT, n + "_base.png"), compress_level=1
         )
-    # Auge: v = 1 ist die Blickrichtung, u = 0.25 oben. Schlitzpupille, Fasern, dunkler Rand, Äderchen
     T = X.Tile(1024, 4)
     th = (1 - T.v) * np.pi
     al = 2 * np.pi * T.u

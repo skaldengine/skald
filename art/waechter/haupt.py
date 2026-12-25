@@ -1,5 +1,3 @@
-"""Helm, Gesicht, Augen, Hörner, Eiskrone und das Eis auf den Schultern"""
-
 import numpy as np
 
 from figure import mirror, part, plate, solid
@@ -129,7 +127,6 @@ def krone():
 
 @part("f", "f_ice")
 def eis():
-    # Eis bricht aus Schulter, Rücken, Unterarm und Knien
     r = np.random.RandomState(5)
     L = []
 

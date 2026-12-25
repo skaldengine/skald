@@ -1,10 +1,8 @@
-//! Jemand verlässt die Partie mitten in der Runde: Ladung, Zone und Punkte, mit einem Spiel aus reinen Zahlen
 mod hilfe;
 
 use hilfe::game;
 use skald_core::script::Game;
 
-/// Eine Partie, wie die Spielarten sie sehen, und zwei Leute
 const BASE: &str = r#"
     local modes = require("skald/match").modes
     local function man(key, team, x)

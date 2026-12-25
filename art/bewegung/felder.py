@@ -1,5 +1,3 @@
-"""Die Werte einer Pose: Grundstellung, Nachlauf und wie genau sie geschrieben werden"""
-
 V4 = ["foot_l", "foot_r"]
 NEUTRAL = dict(
     hips=[0, 0, 0],
@@ -24,7 +22,6 @@ NEUTRAL = dict(
     yaw=0,
     hoch=0,
 )
-# Wer führt, wer kommt nach (Sekunden bei lag = 1)
 LAG = dict(
     hips=-0.022,
     hips_rot=-0.026,
@@ -39,7 +36,6 @@ LAG = dict(
     elbow_r=0.006,
 )
 
-# Reihenfolge in der Datei
 AUS = [
     "hips",
     "hips_rot",
@@ -60,7 +56,6 @@ AUS = [
     "knees",
     "move",
 ]
-# erlaubte Abweichung beim Ausdünnen
 TOL = dict(
     hips=0.0022,
     hips_rot=0.45,
@@ -81,5 +76,4 @@ TOL = dict(
     knees=2,
     move=0.006,
 )
-# Nachkommastellen, sonst eine
 ST = dict(hips=4, hand_l=3, hand_r=3, blade=3, blade_l=2, move=3, foot_l=3, foot_r=3, two=2, grip=2)

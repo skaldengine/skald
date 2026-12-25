@@ -1,6 +1,4 @@
-"""Steinbrücke, Wachturm und Burg von Weltenflug.  python art/burg.py [Name …]"""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 from burg import J, job
 from dorf import lauf

@@ -1,4 +1,3 @@
--- Werkbank: links die Rezepte, rechts, was hineingehört und was entsteht. Dauert es, füllt sich ein Balken.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local bag = require("skald/bag")
@@ -7,7 +6,6 @@ local craft = require("skald/craft")
 local C = U.color
 local X = {}
 local HIGH = 600
--- Woran gerade gearbeitet wird: { id, n, done, secs }
 local work = nil
 
 local function go(id, n)
@@ -18,7 +16,6 @@ local function go(id, n)
     end
     work = { id = id, left = n, done = 0, secs = secs }
 end
--- Läuft in echter Zeit, denn die Seite hält das Spiel an
 on_tick(function(_, real)
     if not work then return end
     if not U.shown(work.page or "craft") and not U.shown("journal") then
@@ -73,7 +70,6 @@ local function list(all)
     end
     return U.scroll(rows)
 end
--- Zutat: Bild, Name, „habe / brauche“
 local function part(id, n, tool)
     local d, have = bag.item(id), bag.mine:count(id)
     local enough = have >= n
@@ -97,7 +93,6 @@ local function sorted(pile)
     table.sort(out, function(a, b) return a[1] < b[1] end)
     return out
 end
--- Der Inhalt ohne Rahmen. at: Werkstatt, nil = keine
 function X.body(page, at)
     local all = craft.list(at)
     if #all == 0 then return P.nothing(tr("ui.no_recipes", nil, "You do not know how to make anything here"), HIGH) end
@@ -141,7 +136,6 @@ function X.body(page, at)
         P.detail(P.about(now.item, bag.mine), "grow", HIGH),
     })
 end
--- at: Werkstatt aus recipes.toml, ohne sie nur, was überall geht
 function X.open(at)
     if at == "" then at = nil end
     craft.at[""] = at

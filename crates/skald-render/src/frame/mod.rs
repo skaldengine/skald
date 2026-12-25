@@ -1,4 +1,3 @@
-//! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod bend;
 mod beside;
 mod cards;
@@ -87,18 +86,15 @@ use skald_work::part;
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
-        // Was kommt und geht, zählt nach dieser Uhr: `n` darf zurückspringen, siehe `steady`
         let now = self.clock;
         if self.live {
             self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
         }
         let t = self.t.as_ref().context("there are no render targets")?;
-        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
         let lod = self.quality.lod * self.res.stream.rough();
         let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
-        // Mehrere Kameras teilen sich die Seiten: Dort wechseln Stufen auf einmal
         let fade = if self.is_split() { 0.0 } else { self.quality.fade };
         self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
         self.res.stream(cmd, now, self.levels.turn)?;
@@ -124,7 +120,6 @@ impl Renderer {
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
-        // Auch ohne Schritt: Eigene Bilder, die niemand mehr schreibt, werden dabei frei
         let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
         self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
@@ -215,7 +210,6 @@ impl Renderer {
                 p.world.record(cmd, &self.res, &skins, rays, self.n, !self.live);
             });
         };
-        // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
         let roofs = p.weather.needs_roof(v, things);
         let first = roofs || v.env.contact.is_some();
         if first {
@@ -225,7 +219,6 @@ impl Renderer {
             }
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
-        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
         cmd.aside(|cmd| {
             if !first {
                 world(cmd);
@@ -248,11 +241,9 @@ impl Renderer {
         p.hair.shade(cmd, &x);
         p.skin.record(cmd, &x);
         p.glass.tint(cmd, &x);
-        // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
-        // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
         p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.clusters().addr)?;
         p.glass.prepare(cmd, &x, &p.fog);
@@ -260,7 +251,6 @@ impl Renderer {
         p.volumes.record(cmd, &x, &self.res.volumes)?;
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
-        // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
         let smoke = (&p.volumes, &*fx, &p.compute);
         p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.haze.record(cmd, &x, &*fx, &p.glass, true)?;

@@ -1,6 +1,4 @@
-"""Dinge für den Kampf: Glefe (Platzhalter), Arenaboden, Höhlenschale, Risse, Runenkreis."""
-
-import leise  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise
 
 from .werkzeug import OUT, R, farbe, flach, teil
 from .waffe import glefe

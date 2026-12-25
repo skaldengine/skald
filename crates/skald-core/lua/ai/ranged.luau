@@ -1,5 +1,3 @@
--- Möglichkeiten für Schützen: schießen, einen guten Platz suchen, aus der Deckung kämpfen.
--- b: der Bogen, { clip, at, damage, poise, speed, range = {8, 30}, every = {2, 3.5}, spread, height, scale }
 local squad = require("skald/ai/squad")
 local shot = require("skald/ai/shot")
 local moves = require("skald/ai/squad/moves")
@@ -15,7 +13,6 @@ local function let_go(me)
     me.e:look(nil)
 end
 
--- Auflegen, nachführen, loslassen. Läuft in einem Ablauf
 local function loose(me, b, arrow)
     local e, foe = me.e, me.foe.who
     e:look(foe)
@@ -25,7 +22,6 @@ local function loose(me, b, arrow)
     local free = b.at or secs * 0.6
     local t = 0
     while t < free do
-        -- Tot, oder es ist inzwischen Frieden
         if not foe.alive or not me.foe then return end
         turn(e, yaw_to(e.pos, foe.pos), 160, time.dt)
         t += wait(0)
@@ -34,10 +30,8 @@ local function loose(me, b, arrow)
     if not foe.alive then return end
     local from = e.pos + v3(0, b.height or 1.45, 0) + dir_of(e.yaw) * 0.45
     local speed = b.speed or 34
-    -- Vorhalten, aber nie ganz richtig
     local ahead = foe.pos + foe.vel * (dist(from, foe.pos) / speed) * rand(0.6, 1.05) + v3(0, 1.15, 0)
     local err = (b.spread or 1.6) * (if vector.magnitude(foe.vel) > 3 then 1.6 else 1)
-    -- Wer Deckung gibt, schießt schneller und dafür ungenauer: Er soll stören, nicht töten
     if me.role == "cover" then err *= 1.8 end
     local dir = shot.aim(from, ahead, speed)
     if dir and nav:sees(from, foe.pos + v3(0, 1.2, 0)) then
@@ -73,8 +67,6 @@ function M.shoot(b, o)
     }
 end
 
--- Dorthin, wo man ihn sieht und er weit genug weg ist. Mit der Aufgabe "flank" auf die andere Seite, mit "advance" zur
--- nächsten Deckung weiter vorn, siehe `skald/ai/squad/moves`
 function M.take_position(b, o)
     o = o or {}
     local near, wide = reach_of(b)
@@ -84,7 +76,6 @@ function M.take_position(b, o)
         want = function(me)
             local d = far_from(me)
             if o.stay then return 0, "keeps the post" end
-            -- Wer einmal losgelaufen ist, kommt auch an
             local due = me.moving or moves.due(me)
             if d < near and not due then return 0.8, "too close" end
             if due then
@@ -92,7 +83,6 @@ function M.take_position(b, o)
             end
             if not me.foe.seen then return 0.7, "cannot see the target" end
             if d > wide then return 0.7, "too far" end
-            -- Wer im Trupp eine Aufgabe hat, schleicht nicht nebenbei nach vorn: Er ist gleich selbst dran
             if me.squad and me.role then return 0.05, "holds its place while another moves" end
             return 0.2, "good place"
         end,
@@ -115,7 +105,6 @@ function M.take_position(b, o)
                 count = 2,
             })
             to = to or list[1] and list[1].pos
-            -- Wer nachrückt, bleibt lieber stehen, als für nichts durchs Freie zu laufen
             if kind == "advance" and to and not moves.closer(me, to) then to = nil end
             local there = false
             if to then
@@ -145,8 +134,6 @@ function M.keep_watch()
     }
 end
 
--- Ein Platz, an dem er ihn nicht sieht, und gleich daneben einer, von dem aus man schießen kann. Hinter etwas Niedrigem
--- ist es derselbe, wenn er sich ducken kann
 local function hideout(me, near, wide, o)
     local foe = me.foe.pos
     local list = me:seek({
@@ -177,7 +164,6 @@ local function hideout(me, near, wide, o)
     return nil
 end
 
--- Hinter etwas warten, heraustreten, schießen, zurück. o: { arrow, speed, stay, duck = Haltung hinter Niedrigem }
 function M.use_cover(b, o)
     o = o or {}
     local near, wide = reach_of(b)
@@ -212,7 +198,6 @@ function M.use_cover(b, o)
                 local turn_is_mine = false
                 while me.foe and (time.now < till or not turn_is_mine) do
                     wait(0.2)
-                    -- Er ist herumgekommen: hier ist keine Deckung mehr
                     local f = me.foe
                     if f and f.seen and not c.low and nav:sees(me.e.pos + v3(0, 0.75, 0), f.pos + EYE) then return end
                     local ready = f and time.now >= (me.rest or 0) and me.f:ready()

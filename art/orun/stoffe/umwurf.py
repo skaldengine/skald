@@ -1,5 +1,3 @@
-"""Umhang und Ärmel"""
-
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, map_coordinates
 
@@ -52,7 +50,6 @@ def umhang_(z):
         ],
         0.64,
     ) + fransen(P, T, u, v, nah(P, w), "o_faden2", 3, 0.028, lambda v: v > 0.4, 560)
-    # Bannerstreifen über dem Umhang
     G = gaussian_filter1d(q, 3, axis=0, mode="nearest")
     Nn = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
     Nn /= np.linalg.norm(Nn, axis=2)[..., None].clip(1e-9)

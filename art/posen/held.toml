@@ -1,5 +1,3 @@
-# Schlüsselposen des Helden. Gebacken wird mit: python art/bewegung.py held
-# x = rechts, y = oben, vorne = -z. Hände von der Mitte zwischen den Schultern aus. hips_rot = [drehen (+ = links), neigen (- = nach vorn), rollen (+ = nach links)]
 [_posen.stand]
 hips = [0.012, -0.022, 0]
 hips_rot = [-6, 0, 1]
@@ -139,13 +137,10 @@ key = [{ t = 0, p = "kampf" }]
 key = [{ t = 0, p = "block" }]
 [rasten]
 key = [{ t = 0, p = "knien" }]
-# Unterwegs: Das Schwert hängt am rechten Arm, die Spitze schräg nach hinten (nur der Arm, siehe moves/held.toml)
 [tragen]
 mask = "arm_r"
 key = [{ t = 0, p = "stand", hand_r = [0.3, -0.52, -0.02], elbow_r = 4, blade = [0.16, -0.62, 0.77], grip = [0.35, 1] }]
 
-# ---------------------------------------------------------------- Leichte Kette: fünf Hiebe, jeder beginnt, wo der vorige endet
-# 1 Zornhau: von der rechten Schulter schräg nach links unten, rechter Fuß geht durch
 [hieb1]
 base = "kampf"
 key = [
@@ -159,7 +154,6 @@ key = [
   { t = 1.0, p = "kampf" },
 ]
 event = [[0.20, "drehen_aus"], [0.235, "an"], [0.40, "aus"], [0.40, "weg"], [0.44, "frei"]]
-# 2 Unterhau: aus der tiefen linken Lage rückhändig nach rechts oben, linker Fuß geht durch
 [hieb2]
 key = [
   { t = 0.0, p = "links_tief" },
@@ -171,7 +165,6 @@ key = [
   { t = 0.95, p = "kampf" },
 ]
 event = [[0.13, "drehen_aus"], [0.165, "an"], [0.32, "aus"], [0.32, "weg"], [0.37, "frei"]]
-# 3 Mittelhau: waagrecht von rechts nach links, tief im Knie, ganze Hüfte
 [hieb3]
 key = [
   { t = 0.0, p = "rechts_hoch" },
@@ -183,7 +176,6 @@ key = [
   { t = 1.05, p = "kampf" },
 ]
 event = [[0.16, "drehen_aus"], [0.195, "an"], [0.37, "aus"], [0.38, "weg"], [0.42, "frei"]]
-# 3b Variante nach kurzem Zögern: ganze Drehung nach rechts, der Schnitt kommt aus dem Rücken
 [hieb3b]
 key = [
   { t = 0.0, p = "rechts_hoch" },
@@ -196,7 +188,6 @@ key = [
   { t = 1.15, p = "kampf" },
 ]
 event = [[0.20, "drehen_aus"], [0.315, "an"], [0.50, "aus"], [0.51, "weg"], [0.56, "frei"]]
-# 4 Stich: Hände an die linke Hüfte, dann der ganze Körper in einer Linie nach vorn
 [hieb4]
 key = [
   { t = 0.0, p = "links_mitte" },
@@ -208,7 +199,6 @@ key = [
   { t = 1.0, p = "kampf" },
 ]
 event = [[0.20, "drehen_aus"], [0.225, "an"], [0.38, "aus"], [0.40, "weg"], [0.44, "frei"]]
-# 5 Scheitelhau im Sprung: Wucht von oben, beide Beine fangen den Aufprall
 [hieb5]
 key = [
   { t = 0.0, p = "stoss_ende" },
@@ -222,7 +212,6 @@ key = [
 ]
 event = [[0.30, "drehen_aus"], [0.40, "an"], [0.52, "aus"], [0.50, "aufschlag"], [0.66, "weg"], [0.80, "frei"]]
 
-# ---------------------------------------------------------------- Schwer: tief laden, zwei Stufen
 [laden]
 base = "kampf"
 leben = 2.2
@@ -245,7 +234,6 @@ key = [
   { t = 1.12, p = "kampf" },
 ]
 event = [[0.08, "drehen_aus"], [0.11, "an"], [0.31, "aus"], [0.44, "weg"], [0.56, "frei"]]
-# Voll geladen: aufwärts durch den Gegner, in der Luft drehen, mit allem Gewicht herunter
 [schwer_voll]
 key = [
   { t = 0.0, p = "kampf", hips = [0.055, -0.27, 0.14], hips_rot = [-80, -9, -3], spine = [-20, -7, 0], chest = [-29, -5, 0], head = [72, 6, 0], hand_r = [0.35, -0.43, 0.24], blade = [0.30, -0.26, 0.93], two = 0.9, elbow_r = 30, foot_r = [0.21, 0, 0.40, -66], foot_l = [-0.15, 0, -0.26, 6] },
@@ -261,7 +249,6 @@ key = [
 ]
 event = [[0.08, "drehen_aus"], [0.12, "an"], [0.33, "aus"], [0.56, "an", 2], [0.72, "aus"], [0.695, "aufschlag"], [0.92, "weg"], [1.05, "frei"]]
 
-# ---------------------------------------------------------------- Aus dem Lauf, aus dem Sprung
 [lauf_hieb]
 base = "kampf"
 key = [
@@ -302,7 +289,6 @@ key = [
 ]
 event = [[0.20, "an"], [0.35, "aus"], [0.33, "aufschlag"], [0.46, "weg"], [0.56, "frei"]]
 
-# ---------------------------------------------------------------- Ausweichen
 [schritt_v]
 base = "kampf"
 frei = true
@@ -351,7 +337,6 @@ key = [
   { t = 0.60, p = "kampf", move = [-2.75, 0.08] },
 ]
 event = [[0.0, "wisch"], [0.30, "rolle"], [0.34, "weg"], [0.36, "frei"]]
-# Rolle über die rechte Schulter, Richtung bestimmt das Skript
 [rolle]
 frei = true
 key = [
@@ -365,7 +350,6 @@ key = [
 ]
 event = [[0.0, "wisch"], [0.44, "weg"], [0.50, "frei"]]
 
-# ---------------------------------------------------------------- Abwehr
 [block_treffer]
 base = "block"
 key = [
@@ -395,7 +379,6 @@ key = [
 ]
 event = [[1.05, "weg"], [1.10, "frei"]]
 
-# ---------------------------------------------------------------- Einstecken
 [treffer_leicht]
 base = "kampf"
 key = [
@@ -415,7 +398,6 @@ key = [
   { t = 1.0, p = "kampf", move = [0, -1.28] },
 ]
 event = [[0.58, "weg"], [0.66, "frei"]]
-# Umgerissen: rückwärts zu Boden, einmal nachrutschen
 [umgeworfen]
 frei = true
 key = [
@@ -437,7 +419,6 @@ key = [
   { t = 0.95, p = "kampf" },
 ]
 event = [[0.62, "weg"], [0.70, "frei"]]
-# Hochgeschleudert: überschlägt sich halb in der Luft. Die Höhe gibt das Skript (jump)
 [geschleudert]
 frei = true
 key = [
@@ -446,7 +427,6 @@ key = [
   { t = 0.60, hips = [0, -0.40, 0.05], hips_rot = [46, 92, 16], spine = [4, -6, 0], chest = [2, -6, 0], hand_r = [0.48, 0.20, 0.08], hand_l = [-0.46, 0.24, 0.04], foot_l = [-0.16, 0.62, -0.62, 10], foot_r = [0.18, 0.44, -0.58, -16] },
   { t = 0.95, hips = [0, -0.76, 0.10], hips_rot = [20, 88, 4] },
 ]
-# In der Klaue: am Hals gehalten, eine Hand am Griff, die Beine treten ins Leere
 [gegriffen]
 frei = true
 key = [
@@ -473,7 +453,6 @@ key = [
 ]
 event = [[1.20, "knie"], [2.60, "aufprall"]]
 
-# ---------------------------------------------------------------- Heilen, Geist, Vollstreckung
 [heilen]
 base = "kampf"
 upper = true
@@ -487,7 +466,6 @@ key = [
   { t = 1.40, p = "kampf" },
 ]
 event = [[0.66, "schluck"], [1.05, "weg"], [1.10, "frei"]]
-# Geisterschlag: Klinge senkrecht vor das Gesicht, Atem, dann der Hieb, den der Geist mitführt
 [geist]
 base = "kampf"
 key = [
@@ -502,7 +480,6 @@ key = [
   { t = 2.05, p = "kampf" },
 ]
 event = [[0.30, "sammeln"], [0.95, "geist"], [1.03, "aufschlag"], [1.40, "weg"], [1.50, "frei"]]
-# Vollstreckung an einem knienden Riesen: Anlauf, Stich hinauf in die Brust, drehen, abstoßen und quer herausreißen
 [vollstreckung]
 base = "kampf"
 key = [
@@ -523,7 +500,6 @@ key = [
   { t = 3.15, p = "kampf" },
 ]
 event = [[0.52, "stich"], [1.08, "drehen"], [1.58, "heraus"], [1.88, "schnitt"], [2.60, "weg"], [2.65, "frei"]]
-# ---------------------------------------------------------------- Erzählung
 [erheben]
 key = [
   { t = 0.0, p = "knien" },

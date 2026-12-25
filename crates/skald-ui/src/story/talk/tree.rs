@@ -1,4 +1,3 @@
-//! Aus Zeilen einen Baum machen: Knoten, Blöcke nach Einrückung, Antworten mit dem, was darauf folgt.
 use super::{
     Line,
     line::{Raw, Tags, condition, speaker, split, tags},
@@ -20,17 +19,10 @@ pub enum What {
     Run(String),
     Go(Way),
     Back,
-    /// Fälle der Reihe nach, `None` = sonst
     If(Vec<(Option<String>, usize, Vec<Item>)>),
     Choice(Answer),
-    Vary {
-        mode: String,
-        list: Vec<Vec<Item>>,
-    },
-    Stage {
-        name: String,
-        args: Vec<String>,
-    },
+    Vary { mode: String, list: Vec<Vec<Item>> },
+    Stage { name: String, args: Vec<String> },
 }
 pub struct Answer {
     pub text: String,
@@ -51,7 +43,6 @@ struct Reader<'a> {
     l: Vec<Raw<'a>>,
     i: usize,
     cast: &'a [String],
-    /// Wer für den Spieler spricht
     hero: &'a str,
 }
 pub fn read(t: &str, cast: &[String]) -> Result<Vec<Node>> {
@@ -79,7 +70,6 @@ pub fn read(t: &str, cast: &[String]) -> Result<Vec<Node>> {
     Ok(out)
 }
 impl<'a> Reader<'a> {
-    /// Alles, was mindestens so weit eingerückt ist
     fn block(&mut self, indent: usize) -> Result<Vec<Item>> {
         let mut out = vec![];
         let mut own = None;
@@ -96,7 +86,6 @@ impl<'a> Reader<'a> {
         }
         Ok(out)
     }
-    /// Block, der tiefer steht als seine Kopfzeile
     fn inner(&mut self, head: usize) -> Result<Vec<Item>> {
         self.block(head + 1)
     }
@@ -137,7 +126,6 @@ impl<'a> Reader<'a> {
         }
         self.line(t, at).map(What::Line)
     }
-    /// Was hinter dem Doppelpunkt steht, dann alles Eingerückte
     fn then(&mut self, same: &str, indent: usize, at: usize) -> Result<Vec<Item>> {
         let mut out = vec![];
         if !same.is_empty() {
@@ -167,7 +155,6 @@ impl<'a> Reader<'a> {
         }
         Ok(What::If(out))
     }
-    /// `* {bedingung} Kurz | Was er sagt -> knoten #kennzeichen`
     fn answer(&mut self, t: &str, indent: usize, at: usize) -> Result<Answer> {
         let sticky = t.starts_with('+');
         let (cond, rest) = condition(t[2..].trim_start())?;
@@ -188,7 +175,6 @@ impl<'a> Reader<'a> {
         }
         Ok(Answer { text: short.into(), say, key, sticky, cond, tags, body })
     }
-    /// Ohne Namen spricht der Spieler
     fn spoken(&self, t: &str, at: usize) -> Result<Line> {
         let mut l = self.line(t, at)?;
         if l.who.is_empty() {
@@ -209,7 +195,6 @@ impl<'a> Reader<'a> {
         Ok(Line { who, text: text.into(), key, moods, tags, at })
     }
 }
-/// `bedingung:` oder `bedingung: -> knoten`, hinter dem Doppelpunkt nur Sprünge und Anweisungen
 fn case(t: &str) -> Option<(&str, &str)> {
     if let Some(c) = t.strip_suffix(':') {
         return Some((c.trim(), ""));
@@ -218,7 +203,6 @@ fn case(t: &str) -> Option<(&str, &str)> {
     let k = ["->", "<-", "~", "@"].iter().filter_map(|s| of(s)).min()?;
     Some((t[..k].trim(), t[k + 1..].trim_start()))
 }
-/// ` knoten`, ` datei/knoten`, ` knoten ->`, ` end`
 fn way(t: &str) -> Result<Way> {
     let (t, back) = t.trim().strip_suffix("->").map_or((t.trim(), false), |t| (t.trim(), true));
     if t == "end" {
@@ -229,7 +213,6 @@ fn way(t: &str) -> Result<Way> {
     ensure!(ok, "'-> {t}' is not a node name. Examples: '-> gate', '-> camp/start', '-> rumours ->', '-> end'");
     Ok(Way::To { file, node: node.into(), back })
 }
-/// Wörter, Anführungszeichen halten zusammen
 fn words(t: &str) -> Vec<String> {
     let (mut out, mut now, mut quoted, mut some) = (vec![], String::new(), false, false);
     for c in t.chars() {

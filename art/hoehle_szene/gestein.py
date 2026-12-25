@@ -1,5 +1,3 @@
-"""Tropfsteine, Kristalle und der Rand der Öffnung"""
-
 import numpy as np
 
 from hoehle_form import OEFFNUNG, SAEULEN, SONNE, hohl, ufer
@@ -8,8 +6,6 @@ from .buch import JADE, by, gier, richte, strahl
 
 
 def tropfsteine(r, ding):
-    """Zapfen an der Decke, dichter in Flecken, und Säulen an der Wand"""
-    # ---------------------------------------------------------------- Tropfsteine
     N = 900
     a = r.uniform(0, 2 * np.pi, N)
     R = 41 * np.sqrt(r.uniform(0.02, 1, N))
@@ -46,7 +42,7 @@ def tropfsteine(r, ding):
             dreh, neig = r.uniform(-60, 60), r.normal(0, 4)
             if any(
                 np.hypot(p[0] - cx, p[2] - cz) < cr + 4.5 for cx, cz, cr in SAEULEN
-            ):  # an der runden Säule stünde ein Vorhang ab wie eine Platte: dort schlanke Zapfen
+            ):
                 for k in range(3):
                     u = n[[2, 1, 0]] * [1, 0, -1] * (k - 1) * 0.75 * g
                     ding(
@@ -63,8 +59,6 @@ def tropfsteine(r, ding):
 
 
 def kristalle(r, ding):
-    """Jadekristalle mit eigenem Licht"""
-    # ---------------------------------------------------------------- Jadekristalle
     for i, (x, z, g, m) in enumerate(
         (
             (-27.2, 6, 1.5, 2),
@@ -109,7 +103,6 @@ def kristalle(r, ding):
 
 
 def rand_oeffnung(r, ding):
-    """Rand der Öffnung: Wurzeln, Farn, lose Blöcke"""
     e1 = np.cross(SONNE, [0, 0, 1.0])
     e1 /= np.linalg.norm(e1)
     e2 = np.cross(SONNE, e1)

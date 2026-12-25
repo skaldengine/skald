@@ -1,5 +1,3 @@
-"""Wasser, Ufer und Dunst"""
-
 import numpy as np
 
 from hoehle_form import WASSER, hohl
@@ -8,8 +6,6 @@ from .buch import by, strahl
 
 
 def wasser(tab):
-    """Spiegel, Becken, Wasserfälle und ihr Sprühnebel"""
-    # ---------------------------------------------------------------- Wasser
     tab(
         "water",
         name="spiegel",
@@ -43,7 +39,6 @@ def wasser(tab):
 
 
 def uferbewuchs(r, ding):
-    """Am Ufer wachsen Stümpfe und Blöcke"""
     for _ in range(170):
         a = r.uniform(0, 2 * np.pi)
         R = r.uniform(29, 38)
@@ -82,8 +77,6 @@ def uferbewuchs(r, ding):
 
 
 def dunst(tab):
-    """Dunst in Schichten"""
-    # ---------------------------------------------------------------- Dunst
     for p, s, d in (
         ((3, 1.2, -6), (24, 2.2, 24), 0.003),
         ((0, 9, -40), (15, 9, 8), 0.02),

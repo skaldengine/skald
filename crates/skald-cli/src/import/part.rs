@@ -1,4 +1,3 @@
-//! Ein Netzteil der Datei an seinem Platz in der Szene an das gemeinsame Netz hängen.
 use super::{
     corners::{corners, flatten},
     fields::Fields,
@@ -16,32 +15,23 @@ use skald_asset::RawMesh;
 use skald_read::gltf::{Doc, Node, index};
 use std::collections::{BTreeSet, HashMap};
 
-/// Was alle Netzteile gemeinsam haben
 pub struct Scene<'a> {
     pub doc: &'a Doc,
     pub nodes: &'a [Node],
     pub skins: &'a Skins,
-    /// Knoten → Knochen
     pub bone: &'a HashMap<usize, usize>,
-    /// Hat das Modell ein Skelett?
     pub rigged: bool,
-    /// Von der Datei zu Skald: Größe und Drehung
     pub base: Mat4,
-    /// Lage aller Netze, statt der ihrer Knoten
     pub fixed: Option<Mat4>,
-    /// Eckenfarben sind schon Skald-Masken
     pub masks: bool,
 }
-/// Das wachsende Netz
 pub struct Shape {
     pub mesh: RawMesh,
-    /// Je Dreieck: Material der Datei und Farbton aus den Ecken
     pub tint: Vec<(Option<usize>, Vec3)>,
     pub notes: BTreeSet<String>,
 }
 
 impl Scene<'_> {
-    /// `at`: Knoten, `by`: Lage des Abzugs an ihm, `p`: ein Eintrag aus `primitives`
     pub fn add(
         &self,
         (at, by): (usize, &Mat4),

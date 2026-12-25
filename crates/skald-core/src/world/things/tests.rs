@@ -5,7 +5,6 @@ use crate::{
     world::{Attach, AttachTo, World},
 };
 use glam::{Mat4, Vec3};
-/// Welt mit `n` leeren Dingen, jedes zehnte heißt wie seine Stelle
 fn world(n: usize) -> World {
     let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
     for i in 0..n {
@@ -13,7 +12,6 @@ fn world(n: usize) -> World {
     }
     w
 }
-/// Wer sich versteckt, woanders hingeht und dort wieder auftaucht, hat keinen Weg hinter sich
 #[test]
 fn what_was_hidden_has_no_way_behind_it() {
     let mut w = world(3);
@@ -64,7 +62,6 @@ fn what_hangs_on_something_still_is_left_alone() {
     w.entities[2].pos = Vec3::X;
     w.follow();
     assert_eq!(w.entities[5].pos, Vec3::X + Vec3::Y);
-    // Nach dem Schritt versetzt, und dann vergehen Bilder ohne einen
     w.entities[2].pos = Vec3::Z;
     (0..3).for_each(|_| w.entities.begin());
     w.follow();
@@ -145,7 +142,6 @@ fn a_world_in_the_editor_comes_to_rest() {
 }
 #[test]
 fn a_kind_is_found_wherever_it_stands() {
-    // Vor, in und hinter den Blöcken, die der Prozessor am Stück prüft
     for n in [1, 31, 32, 33, 64, 70] {
         for at in [0, n / 2, n - 1] {
             let mut w = world(0);

@@ -1,5 +1,3 @@
-"""Posen ausdünnen und als anims/<figur>.toml schreiben"""
-
 import math
 import os
 
@@ -114,7 +112,6 @@ def alles(fig):
         s.append(x)
         nk += k
     p = os.path.join(SPIEL, "anims", fig + ".toml")
-    # Was von Hand am Ende steht, bleibt
     alt = open(p, encoding="utf8").read() if os.path.exists(p) else ""
     rest = alt[alt.index("\n# Von Hand:") :] if "\n# Von Hand:" in alt else ""
     open(p, "w", encoding="utf8", newline="\n").write("\n".join(s) + "\n" + rest)

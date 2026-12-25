@@ -1,4 +1,3 @@
-//! Teile der Karosserie: erst fest, dann schief, dann liegen sie auf der Straße.
 use crate::{
     scene::ColliderDesc,
     world::{Body, World},
@@ -10,7 +9,6 @@ use std::sync::Arc;
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Hold {
     Fast,
-    /// Hängt schief, mit Drehung und Versatz
     Askew(Quat, Vec3),
     Off,
 }
@@ -29,7 +27,6 @@ impl Part {
             Hold::Askew(q, off) => (q, off),
             _ => (Quat::IDENTITY, Vec3::ZERO),
         };
-        // Es dreht sich um seine eigene Mitte
         let m = self.desc.middle;
         (pos + rot * (self.desc.at + m + off - q * m), rot * q)
     }
@@ -42,7 +39,6 @@ impl Part {
             e.visible = seen;
         }
     }
-    /// Stoß von `speed` m/s auf seiner Seite. true: gerade abgegangen
     pub(super) fn strike(&mut self, w: &mut World, speed: f32, side: Vec3, vel: Vec3, spin: Vec3, dice: f32) -> bool {
         if self.hold == Hold::Off || self.thing == 0 {
             return false;
@@ -65,7 +61,6 @@ impl Part {
         }
         true
     }
-    /// Aus einem Spielstand: Es liegt schon dort, oder jemand hat es weggeräumt
     pub(super) fn lay(&self, w: &mut World, at: Option<(Vec3, Quat)>) {
         let Some((pos, rot)) = at else { return w.remove(self.thing) };
         if let Some(e) = w.get_mut(self.thing) {
@@ -74,7 +69,6 @@ impl Part {
         }
         self.free(w);
     }
-    /// Von jetzt an trägt es ein eigener Körper
     fn free(&self, w: &mut World) -> bool {
         let Some(i) = w.index(self.thing) else { return false };
         let desc = Arc::new(ColliderDesc {

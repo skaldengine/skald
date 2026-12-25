@@ -1,5 +1,3 @@
-"""Bockmühle und ihre Flügel"""
-
 import numpy as np
 import skraw
 from dorf import X, ab, fuge, maser, tl, varia
@@ -9,8 +7,6 @@ from werkstoff import hsh, quader, rau, schnee
 
 
 def muehle():
-    """Bockmühle auf Steinsockel. Achse bei (0, 8.6, 2.35), Flügel sind ein eigenes Modell"""
-
     def fuss(p):
         x, y, z = X(p)
         r = np.hypot(x, z)
@@ -103,7 +99,6 @@ def muehle():
 
 
 def fluegel():
-    """Vier Flügel mit halb gerefftem Tuch, Achse z, Mitte (0,0,0)"""
     A = [rot("z", 90 * i + 8) for i in range(4)]
 
     def holz(p):

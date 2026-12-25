@@ -1,5 +1,3 @@
-//! Einstellungen des Spielers: Werte, Tastenbelegung, Qualitätsstufe. Gespeichert wird nur, was von der Vorgabe
-//! abweicht. Was sie bewirken, steht in `effect` und im Programm, das Fenster und Karte besitzt.
 mod binds;
 mod desk;
 mod effect;
@@ -26,16 +24,13 @@ use std::{collections::BTreeMap, sync::Arc};
 
 const PRESET: &str = "graphics.preset";
 
-/// Was der Spieler gewählt hat. Steht auch in Aufzeichnungen
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Saved {
-    /// Qualitätsstufe, von der aus `values` abweicht. Leer = die Vorgabe des Spiels
     #[serde(skip_serializing_if = "String::is_empty")]
     pub preset: String,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: BTreeMap<String, Val>,
-    /// `keys.dodge` oder `pad.dodge` und die Tasten dazu
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub binds: BTreeMap<String, Vec<String>>,
 }
@@ -52,20 +47,17 @@ pub struct Settings {
     pub saved: Saved,
 }
 impl Settings {
-    /// Alles auf Vorgabe
     pub fn new(a: &Folder) -> Result<Self> {
         Ok(Self::with(Catalog::of(a)?, Actions::of(a)?))
     }
     pub fn builtin() -> Self {
         Self::with(Catalog::builtin(), Actions::builtin())
     }
-    /// Aus dem Text von `input.toml` und `settings.toml`
     pub fn of_text(keys: &str, options: &str) -> Result<Self> {
         let mut c = Catalog::builtin();
         c.add(options).context("settings.toml")?;
         Ok(Self::with(c, Actions::with(keys).context("input.toml")?))
     }
-    /// Beide Dateien des Spiels neu lesen und behalten, was der Spieler eingestellt hat
     pub fn again(&self, a: &Folder) -> Result<Self> {
         Ok(Self { saved: self.saved.clone(), ..Self::new(a)? })
     }
@@ -73,7 +65,6 @@ impl Settings {
         c.add_holds(&a);
         Self { catalog: c.into(), actions: a.into(), saved: Saved::default() }
     }
-    /// Stufe, von der die einzelnen Werte ausgehen
     pub fn base(&self) -> &str {
         let own = &self.saved.preset;
         if own.is_empty() { self.catalog.get(PRESET).map_or("high", |o| o.default.text()) } else { own }
@@ -85,18 +76,15 @@ impl Settings {
     pub fn default(&self, key: &str) -> Val {
         self.catalog.get(key).map(|o| self.default_of(o)).unwrap_or_default()
     }
-    /// Weicht ein Wert von der Stufe ab?
     fn custom(&self) -> bool {
         self.catalog.list.iter().any(|o| !o.presets.is_empty() && self.saved.values.contains_key(&o.key))
     }
-    /// Wert einer Option. Gibt es sie nicht, `false`
     pub fn get(&self, key: &str) -> Val {
         if key == PRESET {
             return if self.custom() { "custom" } else { self.base() }.into();
         }
         self.saved.values.get(key).cloned().unwrap_or_else(|| self.default(key))
     }
-    /// Ausdrücklich gewählt?
     pub fn chosen(&self, key: &str) -> bool {
         if key == PRESET { !self.saved.preset.is_empty() } else { self.saved.values.contains_key(key) }
     }
@@ -119,14 +107,12 @@ impl Settings {
         let c = self.catalog.clone();
         self.saved.values.retain(|k, _| c.get(k).is_some_and(|o| !which(o)));
     }
-    /// Eine Option, einen Abschnitt oder mit "" alles auf Vorgabe. Die Stufe bleibt, sie gehört zur Karte
     pub fn reset(&mut self, what: &str) {
         self.drop_values(|o| what.is_empty() || o.key == what || o.section() == what);
         if what.is_empty() || what == "controls" {
             self.saved.binds.clear();
         }
     }
-    /// Lässt sich die Option gerade benutzen? Sonst der Grund: `when`, `needs` oder `hidden`
     pub fn blocked(&self, o: &Opt, m: &Machine) -> Option<&'static str> {
         if self.catalog.hidden.contains(&o.key) {
             return Some("hidden");
@@ -136,7 +122,6 @@ impl Settings {
         }
         o.when.iter().any(|(k, w)| !w.holds(&self.get(k))).then_some("when")
     }
-    /// Sprache, in der das Spiel gerade spricht
     pub fn language(&self) -> &str {
         let all = &self.catalog.languages;
         let find = |l: &str| all.iter().find(|a| *a == l).map(|a| &a[..]);

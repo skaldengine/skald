@@ -1,5 +1,3 @@
-"""Arm und rechte Hand am Schaft"""
-
 import numpy as np
 
 from held_form import Form
@@ -10,7 +8,6 @@ from .haut import MH, Ph, ader, auf, haut, nagel
 
 
 def _arm(S, unten=0.0, dick=1.0):
-    """Oberarm bis Handgelenk: Haut über Knochen und Sehnen"""
     A, E, W = R.A, R.E, R.W
     q = lambda h: E + (W - E) * h
     v = V(0, 0, -1)
@@ -32,7 +29,7 @@ def _arm(S, unten=0.0, dick=1.0):
         0.016,
     )
     S.ell(E + o_ * 0.012 - v * 0.006, (0.019, 0.021, 0.019), 0.016)
-    S.ell(E - o_ * 0.012 - v * 0.016, (0.012,) * 3, 0.014)  # Ellbogenhöcker
+    S.ell(E - o_ * 0.012 - v * 0.016, (0.012,) * 3, 0.014)
     S.kurve([q(0), q(0.18), q(0.42), q(0.72), q(1)], np.array([0.027, 0.031, 0.026, 0.0195, 0.0185]) * dick, 0.012)
     for w, r0, r1, a, b, rr in (
         (20, 0.020, 0.016, 0.02, 0.62, 0.0125),
@@ -56,10 +53,10 @@ def _arm(S, unten=0.0, dick=1.0):
     for w, r in ((168, 0.0190), (192, 0.0192), (178, 0.0180)):
         S.kurve(
             [X(0.55, w, 0.017), X(0.8, w, r - 0.002), X(1.02, w * 0.98, r - 0.002)], [0.003, 0.0030, 0.0026], 0.003
-        )  # Beugesehnen
+        )
     S.ell(X(0.975, -70, 0.0145), (0.0105,) * 3, 0.010)
     S.ell(X(0.96, 80, 0.014), (0.0095,) * 3, 0.010)
-    g = np.random.RandomState(5)  # Adern
+    g = np.random.RandomState(5)
     for w0, dw, a, b in (
         (40, 70, 0.12, 0.98),
         (100, -55, 0.3, 0.97),
@@ -110,7 +107,6 @@ def _handruecken(S, offen):
 
 
 def hand_r():
-    """Rechte Hand, um den Schaft geschlossen. Marken: 0 Haut, 1 Nagel"""
     S = Form(False)
     _arm(S)
     FZ = _handruecken(S, False)

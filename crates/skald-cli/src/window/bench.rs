@@ -1,5 +1,3 @@
-//! Messlauf für `--bench`: jedes Bild einzeln, denn Mittelwerte verstecken Ruckler.
-//! Zu jedem Ruckler steht im Ergebnis, wo die Zeit blieb.
 use super::watch::Watch;
 use crate::{
     boot,
@@ -13,31 +11,23 @@ use skald_gpu::{FRAMES, Gpu};
 use skald_work::{Measured, Tally, lanes};
 use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
 
-/// So viele Sekunden vor dem Ende werden alle Threads aufgenommen
 const RECORD: f32 = 2.0;
 
 #[derive(Default)]
 pub struct Bench {
     log: Log,
     watch: Option<Watch>,
-    /// Abstände der gezeigten Bilder, wenn errechnete dabei sind
     pub gaps: Vec<f32>,
-    /// Abschnitte des Prozessors
     work: Tally,
-    /// Bilder, die neben dem Spiel gezeichnet wurden
     apart: usize,
-    /// Vom Beginn des Programms bis zum ersten Bild des Spiels (s)
     start: f32,
-    /// Bilder in der Aufnahme aller Threads
     seen: usize,
 }
 impl Bench {
-    /// `left`: so viele Sekunden dauert der Lauf noch
     pub fn push(&mut self, s: &Session, real: f32, left: f32) {
         if self.start == 0.0 {
             self.start = born().elapsed().as_secs_f32();
         }
-        // Die ersten Bilder nach dem Laden gehören nicht zum Spiel
         if s.meter.frames.len() > 30 || !self.log.frames.is_empty() {
             self.log.push(s, real);
             self.apart += s.apart as usize;
@@ -50,7 +40,6 @@ impl Bench {
             }
         }
     }
-    /// Aufzurufen, sobald ein Bild abgeschickt ist, mit dem Augenblick, in dem seine Eingabe gelesen wurde
     pub fn sent(&mut self, gpu: &Arc<Gpu>) -> Arc<dyn Fn(Instant) + Send + Sync> {
         let w = self.watch.get_or_insert_with(|| Watch::new(gpu.clone()));
         Arc::new(w.sender())
@@ -58,14 +47,12 @@ impl Bench {
     pub fn seconds(&self) -> f32 {
         self.log.frames.iter().map(|f| f.real).sum::<f32>() / 1000.0
     }
-    /// Mittlerer Abstand gezeigter Bilder und wie weit sie im Mittel davon abweichen (ms)
     fn pacing(&self) -> Option<(f32, f32)> {
         let v: Vec<f32> = self.gaps.iter().copied().filter(|g| *g > 0.0 && *g < 100.0).collect();
         let n = v.len() as f32;
         let mid = v.iter().sum::<f32>() / n;
         (n > 10.0).then(|| (mid, v.iter().map(|g| (g - mid).abs()).sum::<f32>() / n))
     }
-    /// Dasselbe wie im Bericht unter den Namen der Grenzen
     fn measured(&self, s: &Session, r: &Value) -> Measured {
         let mut m = self.work.measured("cpu");
         m.values.retain(|k, _| k.starts_with("alloc"));
@@ -84,7 +71,6 @@ impl Bench {
         ]);
         m
     }
-    /// Bericht mit Grenzen und Verlauf
     pub fn finish(&self, s: &Session, root: &Path, size: [u32; 2]) -> Value {
         let cores = lanes::stop();
         let mut r = self.report(&s.e.gpu.limits.name, size);
@@ -108,7 +94,6 @@ impl Bench {
         };
         let preset = s.e.a.desk.settings.get("graphics.preset").text().to_string();
         let setup = format!("{}x{} {preset} {}", size[0], size[1], s.e.gpu.limits.name);
-        // Ein fertiges Spiel hat keinen Ordner für den Verlauf
         if boot::finished().is_none()
             && let Err(e) = perf::history(root, s.e.a.name()).add(perf::entry(root, "bench", &scene, setup, got))
         {
@@ -117,7 +102,6 @@ impl Bench {
         r
     }
     fn report(&self, gpu: &str, size: [u32; 2]) -> Value {
-        // Den letzten Bildern fehlen noch Abstand und Zeiten der Karte
         let all: Vec<&Frame> = self.log.frames.iter().take(self.log.frames.len().saturating_sub(FRAMES)).collect();
         let n = all.len().max(1) as f32;
         let avg = |f: fn(&Frame) -> f32| all.iter().map(|x| f(x)).sum::<f32>() / n;
@@ -137,7 +121,6 @@ impl Bench {
             "median_ms": r2(mid), "slowest_frame_ms": r2(t.first().map_or(0.0, |f| f.real)),
             "cpu_ms": r2(avg(|f| f.step)), "draw_ms": r2(avg(|f| f.draw)), "gpu_ms": r2(avg(|f| f.gpu)),
             "render_scale": r2(avg(|f| f.scale)),
-            // Mit Zwischenbildern kommt das gezeichnete Bild einen halben Abstand später
             "input_to_picture_ms": self.watch.as_ref().map(|w| r2(w.mean() + self.pacing().map_or(0.0, |p| p.0))),
             "shown": self.pacing().map(|(mid, off)| json!({"fps": r2(1000.0 / mid.max(1e-3)), "uneven_ms": r2(off)})),
             "stutters": bad,
@@ -145,7 +128,6 @@ impl Bench {
         })
     }
 }
-/// Ein langsames Bild mit den Abschnitten der Karte, die länger als sonst brauchten, und den längsten des Prozessors
 fn slow(f: &Frame, usual: &HashMap<&str, f32>) -> Value {
     let more = slower(f, usual, 0.5);
     let mut parts = f.parts.clone();

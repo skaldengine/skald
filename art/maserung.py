@@ -1,8 +1,3 @@
-"""Faserrichtung für Holz: Jeder Balken bekommt seine Maserung längs statt quer.
-Die Normalen rund um einen Balken stehen alle quer zu seiner Achse, daraus ergibt sich die Richtung von selbst.
-Ergebnis steckt in den UV (oktaedrisch, +3), Materialien mit `grain = true` lesen es.
-python art/maserung.py haus0 …   trägt sie in fertige .skraw nach"""
-
 import os, sys, json, struct, numpy as np
 from scipy.spatial import cKDTree
 
@@ -86,12 +81,10 @@ DRAUSSEN = {
     "bann",
     "log",
     "wolle",
-}  # hier entscheidet weiter allein die Neigung
+}
 
 
 def dach(P, C, z=0.07):
-    """Unter Dächern liegt kein Schnee: Höhenkarte von oben, und wer mehr als 30 cm unter der höchsten Fläche liegt, ist
-    geschützt. Steht in Grün (0–4/255), C in 0..1"""
     from scipy.ndimage import maximum_filter
 
     if np.ptp(P[:, 1]) < 1.2 or np.ptp(P[:, 0]) * np.ptp(P[:, 2]) / z / z > 4e7:

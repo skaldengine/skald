@@ -1,5 +1,3 @@
-"""Baukasten für Bauten an der Strecke: Quader mit gebrochenen Kanten, Rohre, Tafeln."""
-
 import os, sys
 
 import numpy as np
@@ -18,13 +16,11 @@ class Bau:
         s.v = {}
 
     def quad(s, mat, p, uv=None, n=None):
-        """Ecken gegen den Uhrzeiger, von außen gesehen"""
         p = np.asarray(p, float)
         n = np.cross(p[1] - p[0], p[2] - p[0]) if n is None else np.asarray(n, float)
         s.v.setdefault(mat, []).append((p, np.tile(n / np.linalg.norm(n), (len(p), 1)), uv or [(0, 0)] * len(p)))
 
     def box(s, mat, a, b, r=0.012, turn=None, skip=""):
-        """Quader von a bis b mit gebrochenen Kanten. `turn`: 3×3 um die Mitte"""
         a, b = np.minimum(a, b).astype(float), np.maximum(a, b).astype(float)
         c, h = (a + b) / 2, (b - a) / 2
         r = min(r, h.min() * 0.45)
@@ -38,7 +34,6 @@ class Bau:
                     continue
                 q = [E[k] * g * h[k] + u * i * (h @ u - r) + w * j * (h @ w - r) for i, j in ring[::g]]
                 s.quad(mat, [c + m @ x for x in q])
-            # Kanten längs k
             for i, j in ring:
                 n1, n2 = u * i, w * j
                 p1 = n1 * h + n2 * (h - r)
@@ -65,7 +60,6 @@ class Bau:
                 s.quad(mat, [b, b + k[i] * r, b + k[i + 1] * r])
 
     def sign(s, name, p, rep=1.0, dx=0.0):
-        """Fläche mit einem Feld aus `schilder.py`. Ecken: unten links, unten rechts, oben rechts, oben links"""
         x, y, w, h = PLACE[name]
         u0, v0, u1, v1 = (x + 2) / SHEET, (y + 2) / SHEET, (x + w * rep - 2) / SHEET, (y + h - 2) / SHEET
         s.quad("fahrzeug_schild", p, [(u0 + dx, v1), (u1 + dx, v1), (u1 + dx, v0), (u0 + dx, v0)])
@@ -80,7 +74,6 @@ class Bau:
             for q in qs:
                 tri += [(o, o + 1, o + 2)] + ([(o, o + 2, o + 3)] if len(q[0]) == 4 else [])
                 o += len(q[0])
-            # Unten staubig und dunkler
             ao = np.clip(0.72 + 0.28 * pos[:, 1] / 0.8, 0.72, 1)
             col = np.stack([ao, 0 * ao, 0.5 + 0 * ao, 0 * ao], -1)
             parts.append(Part(mat, pos, nrm, tri, uv, col))
@@ -95,5 +88,4 @@ def turn(axis, deg):
 
 
 def front(x0, x1, y0, y1, z):
-    """Ecken einer Tafel, die nach -z schaut"""
     return [(x1, y0, z), (x0, y0, z), (x0, y1, z), (x1, y1, z)]

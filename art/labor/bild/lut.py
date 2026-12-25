@@ -1,5 +1,3 @@
-"""Farbtabellen der Laborszene `bild` als .cube. Aufruf im Projektordner: python art/labor/bild/lut.py"""
-
 import os
 import numpy as np
 
@@ -13,7 +11,6 @@ def st(a, b, x):
 
 
 def mondfilm(c):
-    """Bleicher Nachtfilm: Schatten nach Petrol, Haut bleibt warm, Blau verliert Farbe"""
     l = c @ np.array([0.2126, 0.7152, 0.0722])
     grau = l[..., None]
     warm = np.clip(c[..., 0] - c[..., 2], -1, 1)
@@ -27,7 +24,7 @@ def mondfilm(c):
 
 def schreiben(name, f):
     k = np.linspace(0, 1, N)
-    b, g, r = np.meshgrid(k, k, k, indexing="ij")  # Rot läuft am schnellsten
+    b, g, r = np.meshgrid(k, k, k, indexing="ij")
     c = f(np.stack([r, g, b], -1)).reshape(-1, 3)
     with open(os.path.join(ZIEL, name + ".cube"), "w", newline="\n") as d:
         d.write(f'TITLE "{name}"\nLUT_3D_SIZE {N}\n')

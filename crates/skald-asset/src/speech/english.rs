@@ -1,5 +1,3 @@
-//! Englische Wörter in Laute übersetzen: Regeln mit Umgebung nach dem Vorbild von NRL Report 7948 (gemeinfrei),
-//! dazu die häufigsten Wörter, die sich an keine Regel halten.
 use super::phones::{Kind, get, phone};
 
 const KNOWN: &str = "the:D @|a:@|an:@ n|of:Q v|to:t u:|and:{ n d|i:a I|you:j u:|he:h i:|she:S i:|we:w i:|me:m i:|be:b i:|\
@@ -21,8 +19,6 @@ const KNOWN: &str = "the:D @|a:@|an:@ n|of:Q v|to:t u:|and:{ n d|i:a I|you:j u:|
     stay:s t e: I|may:m e: I|day:d e: I|away:@ w e: I|no:n @ U|go:g @ U|so:s @ U|my:m a I|by:b a I|why:w a I|\
     if:I f|it:I t|its:I t s|in:I n|on:Q n|at:{ t|us:V s|up:V p|not:n Q t|but:b V t|not:n Q t";
 
-/// Umgebung links, Buchstaben, Umgebung rechts, Laute. `#` Vokale, `:` beliebig viele Konsonanten, `^` einer,
-/// `+` e, i oder y, `%` Endung, `_` Wortgrenze
 const RULES: &str = "\
 _|are|_|A: r;_|ar|o|@ r;|ar|#|E r;|as|s|{ s;|al|k|O:;|al|m|A:;|all||O: l;|alt||O: l t;|au||O:;|aw||O:;|air||E r;\
 |ai||e: I;|ay||e: I;|a|^+:#|{;|a|^%|e: I;|ange|_|e: I n d Z;|ar||A: r;#:|al|_|@ l;_:|a|_|e: I;|a|_|@;|a||{;\
@@ -80,7 +76,6 @@ fn rules(w: &str) -> Vec<u8> {
     }
     out
 }
-/// Passt die Umgebung links? Vom Buchstaben weg gelesen
 fn before(c: &[char], rule: &str) -> bool {
     let mut i = c.len();
     for r in rule.chars().rev() {

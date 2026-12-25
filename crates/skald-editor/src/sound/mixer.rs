@@ -1,4 +1,3 @@
-//! Das Mischpult: ein Streifen je Kanal mit Regler und Pegel. Ein Klick zeigt rechts, was der Kanal noch tut.
 use super::{files, find, list, quoted, set, within};
 use crate::{
     editor::Cx,
@@ -14,7 +13,6 @@ use skald_edit::Project;
 
 mod channel;
 
-/// Immer da
 const BUILT_IN: &[&str] = &["master", "space", "effects", "ambience", "voice", "music", "interface"];
 const LOW: f32 = -40.0;
 const HIGH: f32 = 12.0;
@@ -29,7 +27,6 @@ pub fn create(cx: &mut Cx, name: &str) {
     (cx.ed.sound.tab, cx.ed.sound.bus) = (super::Tab::Mixer, name);
     cx.ed.show.push("sound".into());
 }
-/// Eingebaute zuerst, dann die eigenen, wie sie in den Dateien stehen
 fn names(p: &Project, files: &[String]) -> Vec<String> {
     let mut v: Vec<String> = BUILT_IN.iter().map(|b| b.to_string()).collect();
     for i in files.iter().flat_map(|f| p.list(f)).filter(|i| i.key == "bus") {
@@ -76,12 +73,10 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
     ui.painter().galley(pos2(r.center().x - t.size().x / 2.0, r.top() + 5.0), t, ink);
     let mut db = v["volume"].as_f64().unwrap_or(0.0) as f32;
     let slide = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 24.0), pos2(r.left() + 42.0, r.bottom() - 22.0));
-    // Ein eigenes Kind: `scope_builder` rückte die Stelle für den nächsten Streifen auf den Regler zurück
     {
         let ui = &mut ui.new_child(UiBuilder::new().max_rect(slide).id_salt(n));
         ui.spacing_mut().slider_width = slide.height();
         let s = Slider::new(&mut db, LOW..=HIGH).vertical().show_value(false).step_by(0.5);
-        // Erst beim Ziehen auf die Raste, sonst änderte schon das Ansehen einen Kanal mit −3,2
         let resp = ui.add(s.clamping(SliderClamping::Edits)).on_hover_text("Double click: as recorded");
         let zero = resp.double_clicked();
         if resp.changed() || zero {
@@ -97,7 +92,6 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
     g.text(pos2(r.left() + 10.0, y), Align2::LEFT_CENTER, format!("{db:+.1}"), font.clone(), theme::WEAK);
     g.text(pos2(r.right() - 8.0, y), Align2::RIGHT_CENTER, used, font, theme::ACCENT_DIM);
 }
-/// Pegel jetzt, darüber die Spitze. Was ein Kompressor oder ein anderer Kanal wegnimmt, kommt von oben
 fn meter(ui: &Ui, cx: &Cx, n: &str, r: Rect) {
     let g = ui.painter();
     g.rect_filled(r, 2.0, theme::WELL);

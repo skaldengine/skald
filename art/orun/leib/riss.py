@@ -1,5 +1,3 @@
-"""Glühende Sprünge in Haut oder Blech"""
-
 import numpy as np
 
 from held_form import nz, zellen
@@ -7,8 +5,6 @@ from sdf import F, st
 
 
 class Riss:
-    """Glühende Sprünge in Haut oder Blech: feines Netz aus Bruchlinien, zum Ort M hin dichter. Marke 4"""
-
     def __init__(s, S, M, weit, seed=0, f=17.0, breit=0.05, tief=0.0022, haut=(0,), m=4):
         s.S = S
         s.M = np.atleast_2d(M)

@@ -1,5 +1,3 @@
-//! Durchläufe für den Bericht, jeder in einem eigenen Prozess: Stürzt der Treiber dabei ab, bleibt der Bericht heil
-//! und sagt, bei welchem Bild.
 use super::shoot::{LOG, Shot};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
@@ -11,7 +9,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Länger braucht kein Durchlauf, der noch lebt
 const LIMIT: Duration = Duration::from_secs(900);
 
 pub struct Trial {
@@ -20,22 +17,18 @@ pub struct Trial {
     pub shots: Vec<Shot>,
 }
 
-/// Spiel, Zahl der Bilder und wo sie hinkommen
 struct Plan<'a> {
     root: &'a Workspace,
     to: &'a Path,
     game: &'a str,
     n: usize,
 }
-/// `to`: Ordner für die Bilder. `layer`: Die Prüfschicht ist da
 pub fn all(root: &Workspace, to: &Path, game: &str, n: usize, layer: bool) -> Result<Vec<Trial>> {
     let names =
         |f: fn(&ExtraInfo) -> bool| EXTRAS.iter().filter(|e| f(e)).map(|e| e.name).collect::<Vec<_>>().join(",");
     let p = Plan { root, to, game, n };
     let mut out = vec![p.trial("normal", false, &[])?];
-    // Sieht es nur mit den Zusätzen falsch aus, liegt es an ihnen
     out.push(p.trial("without optional features", false, &[("SKALD_WITHOUT", names(|e| e.id != Extra::World))])?);
-    // Was hier langsamer war, kann auf anderen Karten schneller sein
     let off = |e: &ExtraInfo| e.state == Usual::Off;
     if survey_extras().is_ok_and(|x| EXTRAS.iter().any(|e| off(e) && x.can(e.id))) {
         out.push(p.trial("with everything", false, &[("SKALD_WITH", names(off))])?);
@@ -80,7 +73,6 @@ impl Plan<'_> {
         };
         let shots = Shot::read(&dir)?;
         let said = std::fs::read_to_string(&said).unwrap_or_default();
-        // Meldungen der Prüfschicht sind lang, wichtig sind die ersten
         let said: Vec<&str> = said.lines().filter(|l| !l.trim().is_empty()).take(200).collect();
         println!("{name}: {end}, {} pictures, {:.0} s", shots.len(), t.elapsed().as_secs_f32());
         let facts = json!({

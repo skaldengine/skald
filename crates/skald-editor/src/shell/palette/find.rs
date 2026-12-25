@@ -1,4 +1,3 @@
-//! Woraus die Suche schöpft und wie sie ordnet.
 use crate::{
     action,
     editor::Cx,
@@ -42,10 +41,8 @@ pub enum Act {
     Show(&'static str),
     Scene(String),
     Thing(Item),
-    /// In diesem Bereich danach suchen
     Seek(&'static str, String),
     File(String),
-    /// `scene-format#light`
     Page(String),
 }
 pub struct Hit {
@@ -53,17 +50,13 @@ pub struct Hit {
     pub icon: &'static str,
     pub tint: Color32,
     pub title: String,
-    /// Schwächer dahinter
     pub more: String,
-    /// Rechts: Taste oder Herkunft
     pub tail: String,
     pub act: Act,
 }
-/// Je Art, wenn alles gezeigt wird, und wenn nur eine gezeigt wird
 const FEW: usize = 6;
 const MANY: usize = 200;
 
-/// Was sich beim Öffnen einmal liest
 pub struct Sources {
     files: Vec<String>,
     pages: Vec<(String, String, String)>,
@@ -78,10 +71,8 @@ struct Bag<'q> {
     all: Vec<(i32, Hit)>,
 }
 impl Bag<'_> {
-    /// `also`: zählt weniger als der Titel
     fn add(&mut self, bonus: i32, also: &str, h: Hit) {
         let near = fuzzy::score(self.q, &h.title);
-        // In langen Texten zählen nur ganze Wörter, einzelne Buchstaben findet man dort überall
         let far = || {
             let hay = format!("{} {also}", h.title).to_lowercase();
             self.q.to_lowercase().split_whitespace().all(|w| hay.contains(w)).then_some(20)
@@ -101,7 +92,6 @@ pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit>
     if want(Kind::Command) {
         commands(cx, &mut b);
     }
-    // Ohne Frage nur Befehle und Szenen, sonst stünde hier die halbe Welt
     let some = !q.trim().is_empty() || only.is_some();
     if want(Kind::Thing) && some {
         things(cx, &mut b);
@@ -144,8 +134,6 @@ pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit>
     }
     all
 }
-/// Arten bleiben beisammen, die mit dem besten Treffer steht oben. Die Anleitung kommt zuletzt: Sie erklärt, statt zu
-/// tun, und ihre Überschriften heißen oft genau wie das Gesuchte
 fn order(mut all: Vec<(i32, Hit)>, mixed: bool) -> Vec<Hit> {
     all.sort_by_key(|h| -h.0);
     let mut kinds: Vec<Kind> = vec![];
@@ -188,7 +176,6 @@ fn things(cx: &mut Cx, b: &mut Bag) {
         h.more = s.more;
         h.tail = if i.group.is_empty() { i.key.clone() } else { i.group.clone() };
         let also = format!("{} {} {} {}", i.key, i.group, i.file, h.more);
-        // Wer `light` sucht, meint zuerst die Lampen dieser Szene
         let kind = b.q.trim().eq_ignore_ascii_case(&i.key);
         b.add(if kind { 200 } else { 6 }, &also, h);
     }

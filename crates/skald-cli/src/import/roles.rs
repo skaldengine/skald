@@ -1,5 +1,3 @@
-//! Wozu die Gegenstände der Datei da sind: Manche sieht man, manche sind nur grobe Fassungen für die Ferne oder
-//! Körper zum Dagegenstoßen. Das sagen ihre Namen, so wie es Unreal, Unity, Godot und Blender halten.
 use serde_json::Value;
 use skald_read::gltf::{Doc, Node, index};
 use std::collections::{HashMap, HashSet};
@@ -7,11 +5,8 @@ use std::collections::{HashMap, HashSet};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Role {
     Shown,
-    /// Man sieht es und stößt dagegen
     Both,
-    /// Nur zum Dagegenstoßen
     Solid,
-    /// Grobe Fassung von etwas, das es auch fein gibt
     Coarse,
 }
 impl Role {
@@ -23,7 +18,6 @@ impl Role {
     }
 }
 
-/// Eine Rolle je Knoten. Kinder grober und unsichtbarer Knoten sind es auch
 pub fn roles(doc: &Doc, nodes: &[Node]) -> Vec<Role> {
     let names: Vec<String> = nodes.iter().map(|n| label(doc, n)).collect();
     let steps: Vec<Option<(Family, u32)>> = names.iter().zip(nodes).map(|(s, n)| step(s, n.parent)).collect();
@@ -43,13 +37,11 @@ pub fn roles(doc: &Doc, nodes: &[Node]) -> Vec<Role> {
         let coarse = far.contains(&n.index) || steps[k].as_ref().is_some_and(|(f, s)| finest[f] < *s);
         out.push(above.unwrap_or(if coarse { Role::Coarse } else { body(&names[k]) }));
     }
-    // Eine Datei nur aus Körpern will jemand als Modell haben
     if !nodes.iter().zip(&out).any(|(n, r)| n.mesh.is_some() && r.seen()) {
         out.fill(Role::Shown);
     }
     out
 }
-/// Gegenstände, für die die Datei einen eigenen Körper hat: `UCX_Rock_01` gehört zu `Rock`, sonst zum Elternknoten
 pub fn covered(doc: &Doc, nodes: &[Node], roles: &[Role]) -> HashSet<usize> {
     let (mut names, mut above) = (HashSet::new(), HashSet::new());
     for (n, _) in nodes.iter().zip(roles).filter(|(n, r)| n.mesh.is_some() && **r == Role::Solid) {
@@ -60,18 +52,15 @@ pub fn covered(doc: &Doc, nodes: &[Node], roles: &[Role]) -> HashSet<usize> {
         names.extend([Some(stem), short].into_iter().flatten().map(String::from));
         above.extend(n.parent);
     }
-    // Szenen aus anderen Engines sagen es dazu, denn dort haben Körper keine Namen, an denen man sie erkennt
     let said = |k: usize| doc.list("nodes")[nodes[k].index]["extras"]["skald_body"] == true;
     let named = |k: usize| names.contains(label(doc, &nodes[k]).trim_end_matches("_lod0"));
     let own = |k: &usize| above.contains(k) || said(*k) || named(*k);
     (0..nodes.len()).filter(own).collect()
 }
-/// Wie ein Knoten heißt, ohne angehängte Nummer. Namenlose heißen wie ihr Netz
 pub fn label(doc: &Doc, n: &Node) -> String {
     let mesh = || n.mesh.and_then(|m| doc.list("meshes").get(m)).unwrap_or(&Value::Null)["name"].as_str();
     plain(if n.name.is_empty() { mesh().unwrap_or_default() } else { &n.name })
 }
-/// Kleingeschrieben und ohne die Nummer, die Blender anhängt: `Tree_LOD1.002`
 fn plain(name: &str) -> String {
     let s = name.to_lowercase();
     match s.rsplit_once('.') {
@@ -79,7 +68,6 @@ fn plain(name: &str) -> String {
         _ => s,
     }
 }
-/// Name ohne die Stufe. Heißt ein Knoten nur `LOD1`, gehört er zu seinem Elternknoten
 type Family = (String, Option<usize>);
 fn step(name: &str, parent: Option<usize>) -> Option<(Family, u32)> {
     let (stem, k) = name.rsplit_once("lod")?;

@@ -1,26 +1,19 @@
-//! Ausdrücke einer VRM-Datei: welche Formziele sie bewegen und wie stark. Beide Fassungen kommen gleich heraus.
 use super::list;
 use crate::import::morphs;
 use serde_json::Value;
 use skald_read::gltf::{Doc, float, index};
 use std::collections::BTreeMap;
 
-/// Formziel und wie stark, 0..1
 pub type Shape = BTreeMap<String, f32>;
 
 #[derive(Debug, Default)]
 pub struct Mood {
-    /// Festgelegte heißen wie in Fassung 1: `happy`, `aa`, `blinkLeft`. Eigene behalten ihren Namen
     pub name: String,
     pub shape: Shape,
-    /// Laut Datei blinzelt die Figur dabei nicht
     pub shut: bool,
-    /// Laut Datei ist der Mund dabei schon vergeben
     pub mouth: bool,
-    /// Ändert auch Farben, das kommt nicht mit
     pub paints: bool,
 }
-/// Festgelegte Namen der Fassung 0 und wie sie heute heißen
 const OLD: [(&str, &str); 17] = [
     ("joy", "happy"),
     ("angry", "angry"),
@@ -48,13 +41,11 @@ pub fn read(d: &Doc) -> Vec<Mood> {
     let new = ["preset", "custom"].iter().filter_map(|k| new[*k].as_object()).flatten().take(super::MOST);
     old.chain(new.map(|(n, e)| second(d, n, e))).filter(|m| !m.name.is_empty()).collect()
 }
-/// Name des Formziels `k` im Netz `mesh`, falls es beides gibt
 fn target(d: &Doc, mesh: usize, k: usize) -> Option<String> {
     let m = d.list("meshes").get(mesh)?;
     let most = m["primitives"].as_array()?.iter().filter_map(|p| p["targets"].as_array()).map(Vec::len).max()?;
     (k < most).then(|| morphs::name(m, k))
 }
-/// Teile mit demselben Formziel sind in Skald eines, stärker als das stärkste wird es davon nicht
 fn add(s: &mut Shape, name: Option<String>, weight: f32) {
     if let Some(n) = name.filter(|_| weight > 0.005) {
         let v = s.entry(n).or_default();
@@ -70,7 +61,6 @@ fn first(d: &Doc, g: &Value) -> Mood {
         add(&mut shape, name, float(&b["weight"], 0.0) / 100.0);
     }
     let paints = list(&g["materialValues"]).next().is_some();
-    // „Überrascht“ kannte die alte Fassung nicht, viele Figuren haben es trotzdem
     let own = if own.eq_ignore_ascii_case("surprised") { "surprised" } else { own };
     Mood { name: known(preset).unwrap_or_else(|| own.into()), shape, paints, ..Default::default() }
 }

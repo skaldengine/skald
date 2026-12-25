@@ -1,6 +1,3 @@
-"""Was im Gang steht, hängt und leuchtet: eine Liste für beide Szenen, in den Achsen der Höhle, jeder Eintrag mit seinen
-Metern ab dem Mund. szene.py schreibt daraus die Einträge der Klamm und der Höhle."""
-
 import numpy as np
 
 from hoehle_szene.buch import JADE, gier
@@ -10,11 +7,9 @@ from .liste import DAEMMER, WARM, Liste, kristall, lampe, oben, schlot, stein, u
 
 
 def eingang(L, r):
-    """Hinter dem Fall: Tageslicht, Farne, Wurzeln, eine Laterne, die jemand stehen ließ"""
     p = unten(3.4, -0.82)
     L.ding(3.4, "wooden_lantern_01", p + [0, 0.02, 0], 40, 1.25, glow=1)
     L.licht(3.4, p + [0, 0.30, 0], WARM, 2.4, 0.06, 9, 0.3, "lampenlicht")
-    # Das Licht liegt im Schaum am Fuß des Falls und wirft durch sein Netz Wellenlicht an Wand und Decke. 7 = in beiden
     p = np.array([-3.7, 1.30, 126.7])
     L.ding(7.0, "gang_wassernetz", p, 0, 0.8, name="wassernetz")
     L.licht(7.0, p, [0.62, 0.86, 1.0], 60, 0.03, 18, 0, "wellenlicht")
@@ -62,14 +57,12 @@ def eingang(L, r):
 
 
 def _neig(n, wie=1.0):
-    """Nicken und Rollen, damit das Ding aus der Fläche mit Normale n wächst"""
     n = np.asarray(n) * wie + np.array([0, 1 - wie, 0])
     n = n / np.linalg.norm(n)
     return np.degrees(np.arctan2(n[2], n[1])), -np.degrees(np.arcsin(np.clip(n[0], -1, 1)))
 
 
 def sinterkammer(L, r):
-    """Der erste große Raum: Becken, Säulen, Halme, Jadelicht im Wasser. Hier wechselt die Szene"""
     for (s, seite, *_), m, k in ((SINTER[1], 0, 1.0), (SINTER[2], 1, 1.0)):
         p, n = wand(s, seite, 0.35)
         yaw = np.degrees(np.arctan2(n[0], n[2]))
@@ -95,7 +88,6 @@ def sinterkammer(L, r):
 
 
 def kluften(L, r):
-    """Enge Stellen: Zeichen an der Wand, wenig Licht, das nächste schon zu sehen"""
     lampe(L, r, 18.9, 1, 0.86, 2, 2.6, 1.0)
     schlot(L, 15.0, -0.2, 34)
     for s in (7.5, 12.0, 24.5, 38.0, 44.5, 56.0):
@@ -109,7 +101,6 @@ def kluften(L, r):
 
 
 def niedrig(L, r):
-    """Breit und niedrig, die Decke hängt voller Halme"""
     lampe(L, r, 58.6, 1, 0.82, 1, 4.0, 0.8)
     lampe(L, r, 63.0, 1, 0.84, 0, 3.0, 0.9)
     kristall(L, r, 66.8, -1, 0.95, 0.55, 3.0, "kristall_s2")
@@ -129,7 +120,6 @@ def nische(L, s, seite, figur, k):
 
 
 def schrein(L, r):
-    """Schreinkammer: großes Relief, Räuchergefäß, Lampen am Wasser"""
     s = 81.0
     p, n = wand(s, 1, 2.4)
     v = n * [1, 0, 1]
@@ -172,7 +162,6 @@ def schrein(L, r):
 
 
 def aufstieg(L, r):
-    """Hinter dem Schrein steigt der Gang, dann fällt durch einen Spalt grünes Licht aus der Halle"""
     nische(L, 91.0, -1, "hoehle_fluegelwesen", 1.7)
     schlot(L, 98.0, 0.05, 60)
     for s in (72.0, 88.0, 94.5, 104.0, 109.5, 116.0):
@@ -183,14 +172,12 @@ def aufstieg(L, r):
     L.dunst(112.6, (-9.4, 4.4, 35.5), [3.6, 3.4, 6.0], 0.045)
     lampe(L, r, 119.6, 1, 0.80, 1, 6.0, 1.1)
     lampe(L, r, 121.4, -1, 0.80, 1, 6.0, 1.1)
-    # Die Pfosten des Tors: Bildplatten zum Gang hin und ein Licht, das über sie streicht
     for x, platte in ((4.3, "hoehle_paradies"), (-4.3, "hoehle_versammlung")):
         L.ding(123.0, platte, (x, 5.05, 29.02), 0, 0.52)
         L.licht(123.0, (x * 0.62, 4.5, 31.4), WARM, 3.2, 0.25, 6)
 
 
 def saum(L, r):
-    """Entlang des ganzen Gangs: Bruch am Wandfuß, Zapfen und Halme an der Decke, Pilze, Wurzeln an den Schloten"""
     s = 0.6
     while s < 122:
         s += r.uniform(0.22, 0.62)
@@ -258,7 +245,7 @@ def saum(L, r):
             )
     for m in (4.8, 6.0, 15.0, 14.2, 16.0, NAHT - 0.6, 47.0, 46.0, 63.0, 98.0, 97.0, 99.2):
         p, n, h = oben(m, r.uniform(-0.6, 0.6))
-        if h > 7:  # Schlot: die Wurzeln hängen an seiner Wand
+        if h > 7:
             p, n = wand(m, r.choice([-1, 1]), 3.4)
         L.ding(m, f"gang_haarwurzel{r.integers(0, 3)}", p - n * 0.05, r.uniform(0, 360), r.uniform(0.7, 1.2), far=30)
 

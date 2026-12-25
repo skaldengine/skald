@@ -1,4 +1,3 @@
-//! Rennen ohne Bild: Boxenstopp und Wiederholung.
 mod hilfe;
 
 use hilfe::{game, run};
@@ -35,7 +34,6 @@ speed = 14
 const SCENE: &str = "track = \"ring\"\npreload = [\"gt\"]\n[[entity]]\npos = [0, -0.5, 0]\n\
                  collider = { shape = \"box\", size = [400, 0.5, 400] }";
 
-/// Ein Fahrer mit einem Platten holt sich an der Box einen neuen Reifen und fährt weiter
 #[test]
 fn a_puncture_ends_at_the_pit() {
     let script = r#"
@@ -71,7 +69,6 @@ fn a_puncture_ends_at_the_pit() {
     assert!(after > before + 150.0, "{before} {after}");
 }
 
-/// Das Band zeigt die Autos dort, wo sie waren, und danach stehen sie wieder, wo das Rennen aufgehört hat
 #[test]
 fn a_replay_shows_what_was_and_puts_everything_back() {
     let script = r#"
@@ -106,7 +103,6 @@ fn a_replay_shows_what_was_and_puts_everything_back() {
     let total = get(&mut g, "return total()");
     g.eval("show()").unwrap();
     run(&mut g, &a, 3);
-    // Ein Bild Unterschied darf sein: Das Skript sieht, was der Schritt davor hinterließ
     let speed = get(&mut g, "return seen.kmh") / 3.6;
     assert!(get(&mut g, "return away()") < 0.1 + speed / 30.0);
     assert!(get(&mut g, "return faster()") < 3.0);
@@ -122,7 +118,6 @@ fn a_replay_shows_what_was_and_puts_everything_back() {
     assert!((-0.01..0.05).contains(&hole), "a second replay skips what nobody recorded: {hole}");
 }
 
-/// Der Bug, den der Wagen davor verlor, liegt unter dem Boden: Die Räder hängen in der Luft, und doch fährt es weiter
 #[test]
 fn a_car_on_top_of_a_lost_part_gets_away() {
     let script = r#"
@@ -140,8 +135,6 @@ fn a_car_on_top_of_a_lost_part_gets_away() {
     assert!(far > 15.0, "{far}");
 }
 
-/// Wer mitten in einem anderen Auto auf die Straße zurückkommt, schleudert es nicht weg und stößt erst wieder an, wenn er
-/// daneben steht
 #[test]
 fn a_car_put_back_into_another_one_drives_out_of_it() {
     let script = r#"
@@ -167,7 +160,6 @@ fn a_car_put_back_into_another_one_drives_out_of_it() {
     assert!(pushed < 0.3, "{pushed}");
 }
 
-/// Nach dem Laden hat das Auto noch seinen Platten, seine Schrammen und seine Runden, und es steht, wo es stand
 #[test]
 fn a_car_is_in_the_save_with_all_that_happened_to_it() {
     let car = "\n[[entity]]\nname = \"gt\"\ncar = \"gt\"\npos = [0, 0.05, 0]";
@@ -187,7 +179,6 @@ fn a_car_is_in_the_save_with_all_that_happened_to_it() {
     assert_eq!(g.eval(state).unwrap(), was);
 }
 
-/// Ein umgefallenes Motorrad liegt nach dem Laden noch da, und niemand stürzt dabei noch einmal
 #[test]
 fn a_fallen_motorcycle_still_lies_there_after_loading() {
     let bike = "\n[[entity]]\nname = \"bike\"\ncar = \"bike\"\npos = [3, 0.6, 0]\nrot = [0, 0, 85]";
@@ -204,7 +195,6 @@ fn a_fallen_motorcycle_still_lies_there_after_loading() {
     assert_eq!(g.eval(state).unwrap(), "true true 0");
 }
 
-/// Mitten im Rennen von vorn: Wer die Fahrer angestellt hat, stellt sie neu an, und niemand bringt etwas mit
 #[test]
 fn a_race_begins_again_while_it_runs() {
     let script = r#"
@@ -232,13 +222,11 @@ fn a_race_begins_again_while_it_runs() {
     assert_eq!(g.eval("return race.state, order()").unwrap(), "grid c3 c1 c2 rival 1");
     run(&mut g, &a, 60 * 8);
     assert_eq!(g.eval("return race.state, cars[3].car.total > 10").unwrap(), "racing true");
-    // Der Spieler hat noch den Fahrer, der ihn nach dem Ziel ausrollen ließ
     g.eval("cars[1].car.driver = { level = 0.2 } begin(0.9)").unwrap();
     let ask = "return race.state, order(), cars[1].car.driver == nil, level(3), race.clock, cars[3].car.held";
     assert_eq!(g.eval(ask).unwrap(), "grid c3 c1 c2 rival 1 true 0.3 0 true");
     run(&mut g, &a, 60 * 8);
     assert_eq!(g.eval("return race.state, #race.players, cars[3].car.total > 10").unwrap(), "racing 2 true");
-    // Verschwindet ein Auto, wartet niemand darauf
     g.eval("cars[2]:remove()").unwrap();
     run(&mut g, &a, 3);
     assert_eq!(g.eval("return race.state, #race.players").unwrap(), "racing 1");

@@ -1,4 +1,3 @@
-//! Reden und Benutzen in einem flachen Bild: das Gesprächsfenster und das Bauteil `use`.
 #[allow(dead_code)]
 mod hilfe;
 
@@ -41,7 +40,6 @@ fn a_line_waits_until_it_is_written_and_read() {
     let (mut g, a) = play("rolle_fenster", s);
     let is = |g: &mut Game, code: &str| g.eval(&format!("return {code}")).unwrap();
     run(&mut g, &a, 20);
-    // Eine Taste zeigt erst den Rest der Zeile, sie bleibt stehen
     assert_eq!(is(&mut g, "D.active and #D.choices() == 0"), "true");
     g.eval("D.next()").unwrap();
     run(&mut g, &a, 600);
@@ -68,7 +66,6 @@ fn whom_the_hero_looks_at_offers_itself() {
         g.tick(&a, i, [1920, 1080]).unwrap();
         g.eval("return #used, used[#used]").unwrap()
     };
-    // Wer nach unten schaut, meint die Truhe
     assert_eq!(press(&mut g), "1 chest");
     g.eval("way = v2(0, 1)").unwrap();
     assert_eq!(press(&mut g), "2 wren");

@@ -1,7 +1,3 @@
-"""Klingen-Gravur aus der EXR-Maske: Textursatz „engraving“ (r Goldeinlage, g Glut-Maske, b dunkle Rille) mit echtem
-Relief.
-blender -b --python art/engraving.py"""
-
 import bpy, os, numpy as np, struct, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +11,7 @@ t = (np.arange(512) + 0.5) / 512 * H - 0.5
 i = t.astype(int).clip(0, H - 2)
 a = a[i] * (1 - (t - i))[:, None, None] + a[i + 1] * (t - i)[:, None, None]
 H = 512
-a = a.astype(np.float32)  # Zweierpotenz
+a = a.astype(np.float32)
 
 
 def png(name, a):

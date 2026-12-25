@@ -1,22 +1,15 @@
-//! Das offene Meer einer Szene: Seegang aus dem Wind, der Grund darunter und das Kielwasser der Boote. Es gibt höchstens
-//! eines, alle Gewässer mit dem Schlüssel `sea` zeigen seine Wellen.
 use super::{Pool, Pools, Surface};
 use crate::assets::Height;
 use glam::{Vec2, Vec3};
 use skald_render::{Sea, SeaDesc, SeaShelf, SeaView, Trail, sea_ground};
 use std::sync::{Arc, Mutex};
 
-/// So lange sieht man, wo ein Boot fuhr, in Sekunden
 const LAST: f32 = 32.0;
-/// Punkte je Spur und Spuren je Bild
 const POINTS: usize = 32;
 const TRAILS: usize = 4;
-/// Langsamer zieht nichts ein Kielwasser, m/s
 const SLOW: f32 = 0.6;
-/// So tief gilt ein Meer, unter dem nichts ist
 const DEEP: f32 = 1e4;
 
-/// Ein Boot in Fahrt: Nummer, Ort des Hecks, Geschwindigkeit und Breite
 pub struct Wake {
     pub id: u32,
     pub at: Vec2,
@@ -26,22 +19,17 @@ pub struct Wake {
 struct Track {
     id: u32,
     wide: f32,
-    /// Ort und Fahrt in diesem Bild. `None`: Es fährt nicht mehr
     head: Option<[f32; 3]>,
-    /// x, z, Fahrt und Zeit, das Neueste zuerst
     points: Vec<[f32; 4]>,
 }
 pub struct Open {
     pub sea: Sea,
     tracks: Vec<Track>,
-    /// Grund um die Kamera und das Gelände, aus dem er kommt
     shelf: Mutex<Option<(Arc<Height>, SeaShelf)>>,
 }
-/// Wassertiefe bis zum Grund, an derselben Stelle so tief wie für die Karte
 fn deep(ground: Option<&Height>, level: f32, p: Vec2) -> f32 {
     ground.map_or(DEEP, |h| level - sea_ground(p, |q| bed(h, q)))
 }
-/// Grund an einer Stelle des Rasters, für Spiel und Karte derselbe
 fn bed(h: &Height, p: Vec2) -> f32 {
     h.under_sea(p.x, p.y).max(-DEEP)
 }
@@ -50,13 +38,11 @@ impl Open {
     fn new(d: SeaDesc) -> Self {
         Self { sea: Sea::new(d), tracks: vec![], shelf: Mutex::default() }
     }
-    /// Seegang zu einem ruhigen Spiegel dazu
     pub fn lift(&self, ground: Option<&Height>, p: Vec2, s: Surface) -> Surface {
         let (y, v, up) = self.sea.at(p, |q| deep(ground, s.y, q));
         let slope = s.normal / s.normal.y.max(0.1) + up / up.y.max(0.1);
         Surface { y: s.y + y, flow: s.flow + v, normal: Vec3::new(slope.x, 1.0, slope.z).normalize(), ..s }
     }
-    /// Für das Bild, von `eye` aus gesehen
     fn view(&self, ground: Option<&Arc<Height>>, eye: Vec2, now: f32) -> SeaView {
         let shelf = ground.filter(|h| !h.is_none()).map(|h| self.shelf(h, eye));
         let mut near: Vec<_> = self.tracks.iter().filter_map(|t| t.trail(now)).collect();
@@ -76,7 +62,6 @@ impl Open {
         *kept = Some((ground.clone(), new.clone()));
         new
     }
-    /// Spuren der Boote fortschreiben. Springt die Zeit zurück, ist noch niemand dort gefahren
     fn trace(&mut self, boats: &[Wake], now: f32) {
         for t in &mut self.tracks {
             t.head = None;
@@ -109,20 +94,16 @@ impl Track {
 }
 
 impl Pools {
-    /// Wind ohne Böen und der Grund unter allem Wasser, vor jedem Schritt
     pub fn feel(&mut self, air: Vec2, ground: &Option<Arc<Height>>) {
         self.air = Some(air);
-        // Ohne Höhenkarte ist der Boden eine Ebene auf Höhe 0
         self.ground = Some(ground.clone().unwrap_or_else(|| self.plane.clone()));
     }
-    /// Hat eines der Gewässer den Schlüssel `sea`? Dasselbe Meer behält seinen Seegang
     pub(super) fn find_sea(&mut self) {
         let want = self.own().find_map(|p| p.desc.sea);
         let same = self.sea.as_ref().map(|o| o.sea.desc) == want;
         if !same {
             self.sea = want.map(|d| Box::new(Open::new(d)));
         }
-        // Vom ersten Bild an so hoch, wie es der Wind will. Den gibt es noch nicht, während eine Welt entsteht
         if let (Some(o), Some(air)) = (&mut self.sea, self.air)
             && !o.sea.is_blown()
         {
@@ -130,28 +111,23 @@ impl Pools {
             o.sea.at_time(self.clock);
         }
     }
-    /// Ein Skript bestimmt den Wind über diesem Gewässer. `false`: Es ist kein Meer
     pub fn storm(&mut self, name: &str, wind: Option<f32>, dir: Option<f32>, seconds: f32) -> bool {
         let is_sea = self.find(name).is_some_and(|p| p.desc.sea.is_some());
         let sea = self.sea.as_mut().filter(|_| is_sea);
         sea.map(|o| o.sea.call(wind, dir, seconds)).is_some()
     }
-    /// Kennzeichnende Höhe der Wellen auf diesem Gewässer, wenn es ein Meer ist
     pub fn sea_height(&mut self, name: &str) -> Option<f32> {
         self.find(name)?.desc.sea?;
         self.sea.as_ref().map(|o| o.sea.start.height)
     }
-    /// Boote auf dem Meer ziehen ihre Spur
     pub fn trace(&mut self, boats: &[Wake]) {
         let now = self.clock;
         self.sea.iter_mut().for_each(|o| o.trace(boats, now));
     }
-    /// Kamm in der Nähe von `p`, der gerade bricht: sein Ort und der Wind darüber
     pub fn crest(&self, p: Vec2) -> Option<(Vec3, Vec2)> {
         let (o, sea) = (self.sea.as_ref()?, self.list.iter().find(|q| q.desc.sea.is_some())?);
         let (level, s) = (sea.level(), &o.sea);
         let way = s.offset(p);
-        // Nur oben auf einer Welle, und nicht dort, wo sie der Grund schon klein hält
         let high = s.breaks(p) > 0.55 && way.y > s.start.height * 0.12;
         let free = high && deep(self.ground.as_deref(), level, p) > s.start.height * 2.0;
         free.then(|| (Vec3::new(p.x + way.x, level + way.y, p.y + way.z), s.wind()))
@@ -194,7 +170,6 @@ mod tests {
         assert!(ys(&p, &set) != now && p.sea_height("sea").unwrap() > 4.0);
         p.go_back(&kept);
         assert_eq!(ys(&p, &set), now);
-        // Ein gerufener Sturm steht im Spielstand, das Wetter nicht
         assert!(p.note().is_empty());
         assert!(p.storm("sea", Some(20.0), None, 0.0));
         p.rise(0.1, 6.0);
@@ -207,7 +182,6 @@ mod tests {
     #[test]
     fn a_shallow_shore_calms_the_sea() {
         let (mut p, set) = sea(12.0);
-        // Der Grund steigt nach Osten an und kommt bei x = 60 aus dem Wasser
         let hill = Height::new(65, -128.0, 4.0, (0..65 * 65).map(|k| ((k / 65) as f32 * 4.0 - 188.0) * 0.2).collect());
         p.feel(Vec2::ZERO, &Some(Arc::new(hill)));
         let (mut near, mut far) = (0.0f32, 0.0f32);
@@ -217,7 +191,6 @@ mod tests {
             (near, far) = (near.max(y(56.0)), far.max(y(-110.0)));
         }
         assert!(near < far * 0.4 && far > 0.5, "{near} {far}");
-        // Hinter dem Rand der Höhenkarte ist wieder offenes Meer, auch wo sie über dem Wasser endet
         let beyond = (0..40).map(|k| p.at(&set, Vec3::new(200.0 + k as f32 * 9.0, 0.0, 10.0)).unwrap().1.y.abs());
         assert!(beyond.fold(0.0, f32::max) > 0.4);
         let v = p.sea_view(Vec2::ZERO).unwrap();

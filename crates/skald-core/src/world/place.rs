@@ -1,4 +1,3 @@
-//! Viele gleiche Dinge aus `[[place]]` hinstellen, und Prefabs, die ein Skript haben will.
 use super::{Attach, AttachTo, Body, Entity, World};
 use crate::scene::{EntityDesc, LightDesc, PlaceDesc, PrefabDesc, SceneDesc, quat_deg};
 use anyhow::{Context, Result, ensure};
@@ -7,7 +6,6 @@ use skald_render::WaterSet;
 use std::sync::Arc;
 
 impl World {
-    /// Prefabs auf dem Boden absetzen
     pub(super) fn settle_scene(&mut self) {
         let mut s = std::mem::take(&mut self.scene);
         let wet = self.lift(&mut s);
@@ -17,12 +15,10 @@ impl World {
             self.water = Arc::new(WaterSet::new(&all));
         }
     }
-    /// Was auf dem Boden steht, auf den dieser Welt heben. `true`: auch Wasser wurde bewegt
     pub fn lift(&self, s: &mut SceneDesc) -> bool {
         let h = self.height.as_ref();
         s.settle(|x, z| h.map_or(0.0, |h| h.at(x, z)))
     }
-    /// Eins je Zeile. Farben und Festkörper teilen sie sich.
     pub(crate) fn place(&mut self, p: &PlaceDesc) -> Result<()> {
         for m in p.models.iter().filter(|m| !m.is_empty()) {
             ensure!(self.models.contains_key(m), "Model '{m}' is not loaded. Is there a file models/{m}.skraw?");
@@ -66,7 +62,6 @@ impl World {
             if p.base.effect.is_some() {
                 self.start_effect(id).with_context(|| format!("line {}", r.line))?;
             }
-            // Aus einem Prefab, das ein Skript hinstellt: Spielstand und Mitspieler erfahren davon wie von jedem Ding
             if p.base.save || self.others.births.is_some() {
                 let d = p.single(r);
                 self.remember_spawned(id, &d);
@@ -75,8 +70,6 @@ impl World {
         }
         Ok(())
     }
-    /// Ein Prefab aus einem Skript. Zurück kommt ein leeres Ding, an dem alles Feste hängt: Es zieht seine Teile mit
-    /// und nimmt sie mit sich fort. Figuren und lose Körper sind frei.
     pub fn spawn_prefab(&mut self, d: &PrefabDesc) -> Result<u32> {
         let p = self.scene.prefabs.get(&d.prefab).cloned().with_context(|| {
             let have: Vec<_> = self.scene.prefabs.keys().collect();
@@ -113,12 +106,10 @@ impl World {
         self.furnish_prefab_yard(&s, &things, root).inspect_err(|_| self.take_back(root))?;
         Ok(root)
     }
-    /// Alles wieder fort, was seit diesem Ding entstand
     fn take_back(&mut self, root: u32) {
         let made: Vec<u32> = (root..self.next).collect();
         self.remove_all(&made);
     }
-    /// Gibt die Nummern der einzelnen Dinge zurück, in der Reihenfolge der Datei
     fn furnish_prefab(&mut self, s: &SceneDesc) -> Result<Vec<u32>> {
         let one = |e: &EntityDesc| self.spawn(e).with_context(|| format!("entity '{}'", e.name));
         let things: Vec<u32> = s.entity.iter().map(one).collect::<Result<_>>()?;
@@ -131,7 +122,6 @@ impl World {
         }
         Ok(things)
     }
-    /// Datei und Zeile, aus der ein Ding stammt: `scenes/valley/rocks.toml:120`
     pub fn whence(&self, e: &Entity) -> Option<String> {
         let o = e.origin.as_ref()?;
         let row = e.row.and_then(|r| {

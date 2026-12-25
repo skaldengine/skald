@@ -1,5 +1,3 @@
-"""Hörner, Rückenkamm und Krallen"""
-
 import numpy as np
 
 from .netze import bogen, dorn, kurve
@@ -8,7 +6,6 @@ from .skelett import BAL, ELL, FER, HAND, KNI, V, ZEHEN, einheit, gl
 
 
 def kopfhoerner(teile):
-    """Hörner und Stacheln am Kopf, Zacken an Ellbogen, Knie und Ferse"""
     for x in (-1, 1):
         v = lambda a: V(a[0] * x, a[1], a[2])
         D = lambda a, b, c, r0, n=40, nu=18, ri=0.05, s=0: dorn(
@@ -54,7 +51,6 @@ def kopfhoerner(teile):
                 0,
                 i,
             )
-        # Zacken an Ellbogen, Knie und Ferse
         for n, b, c, e, r0 in (
             ("fl", 1, ELL + V(-0.02, 0.05, 0.18), V(0.0, 0.12, 0.62), 0.10),
             ("fl", 1, ELL + V(0.35, 0.06, -0.02), V(0.08, 0.22, 0.34), 0.06),
@@ -67,7 +63,6 @@ def kopfhoerner(teile):
 
 
 def nasenhoecker(teile):
-    """Kleine Höcker auf dem Nasenrücken"""
     for i, (z, h) in enumerate(((-1.78, 0.05), (-1.55, 0.06), (-1.32, 0.07), (-1.1, 0.08), (-0.88, 0.07))):
         y = 0.16 + 0.12 * (z + 1.9)
         dorn(
@@ -83,7 +78,6 @@ def nasenhoecker(teile):
 
 
 def rueckenkamm(teile, r):
-    """Rückenkamm: große Platten auf der Mitte, zwei kleinere Reihen daneben, am Schwanz seitliche Dornen"""
     z = 0.12
     i = 0
     while z < 15.3:

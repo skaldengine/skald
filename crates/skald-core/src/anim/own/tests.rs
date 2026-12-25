@@ -1,4 +1,3 @@
-//! Ein Vierbeiner mit eigenen Aufnahmen. Sein Skelett kommt wie aus einer Datei: in Zentimetern und nach +z gewandt.
 use super::Own;
 use crate::anim::{
     Animator, BeastDesc, Clip, ClipSet, Input, Rig,
@@ -25,7 +24,6 @@ fn skeleton(r: &Rig) -> Arc<Skeleton> {
     let offset = (0..r.bind.len()).map(|b| back() * (r.bind[b] - up(b)) * 100.0).collect();
     Arc::new(Skeleton { names: r.names.clone(), parent: r.parent.clone(), offset })
 }
-/// `way`: Meter nach vorne. `turn`: Drehung eines Knochens zum Anteil der Zeit, in Achsen der Figur
 fn clip(s: &Arc<Skeleton>, name: &str, secs: f32, looped: bool, way: f32, turn: &dyn Fn(f32, &str) -> Quat) -> Clip {
     let at = |i: usize| i as f32 / 30.0;
     let pose = |i: usize| BonePose {
@@ -45,7 +43,6 @@ fn clip(s: &Arc<Skeleton>, name: &str, secs: f32, looped: bool, way: f32, turn: 
     let b = BoneClip::new(Arc::new(Take::pack(&raw, s, 0.01).unwrap()), s.clone());
     Clip { name: name.into(), looped, len: b.len(), keys: vec![], bones: Some(b), ..Clip::empty() }
 }
-/// Trab: Das Bein schiebt gestreckt nach hinten und kommt gebeugt nach vorne
 fn trot(t: f32, bone: &str) -> Quat {
     let first = ["humerus_l", "radius_l", "femur_r", "tibia_r"].contains(&bone);
     let p = (t + if first { 0.0 } else { 0.5 }).fract();
@@ -73,7 +70,6 @@ fn figure(r: &Arc<Rig>, c: &ClipSet) -> Animator {
     a.wear_own(Own::new(r, c, "idle", None).unwrap());
     a
 }
-/// So viele Sekunden mit diesem Tempo laufen. Zurück kommen der Weg der Animationen in Metern und die Tritte
 fn go(a: &mut Animator, i: &mut Input, speed: f32, secs: f32) -> (Vec3, usize) {
     let (mut way, mut steps) = (Vec3::ZERO, 0);
     i.scale = 1.0;
@@ -103,7 +99,6 @@ fn an_animal_stands_and_runs_as_it_was_recorded() {
     assert!(off(&a, "neck1", Quat::from_rotation_y(0.3)) < 0.02 && a.own.now == 1);
     let hip = a.bone_pos("femur_l").unwrap() - i.pos;
     assert!(hip.distance(r.bind[r.bone("femur_l").unwrap()]) < 0.01, "{hip}");
-    // Bei dem Tempo der Aufnahme setzt in jeder Runde jeder Fuß einmal auf
     go(&mut a, &mut i, walk, 1.0);
     let (_, steps) = go(&mut a, &mut i, walk, 2.0);
     assert!(a.own.now == 2 && (7..=9).contains(&steps), "{steps}");

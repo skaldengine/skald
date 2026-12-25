@@ -1,4 +1,3 @@
-//! Hilfetext eines Befehls, für `skald <befehl> --help` und `skald docs commands`.
 use super::{Command, Kind};
 
 pub fn help(c: &Command) -> String {

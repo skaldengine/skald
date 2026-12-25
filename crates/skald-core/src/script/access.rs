@@ -1,4 +1,3 @@
-//! Zugriff der Skripte auf die Welt, dazu Vektoren und Tabellen mit Optionen.
 use super::{R, error::bad};
 use crate::world::World;
 use glam::Vec3;
@@ -8,18 +7,15 @@ use std::{cell::RefCell, rc::Rc};
 
 pub(super) type Shared = Rc<RefCell<World>>;
 
-/// Etwas aus der Welt lesen oder in ihr ändern
 pub(super) fn with<T>(lua: &Lua, f: impl FnOnce(&mut World) -> T) -> R<T> {
     let shared = lua.app_data_ref::<Shared>().map(|w| w.clone());
     let Some(shared) = shared else { return bad("there is no world") };
     let mut w = shared.borrow_mut();
     Ok(f(&mut w))
 }
-/// Wie `with`, wenn dabei etwas schiefgehen kann
 pub(super) fn attempt<T>(lua: &Lua, f: impl FnOnce(&mut World) -> R<T>) -> R<T> {
     with(lua, f)?
 }
-/// Optionen aus einer Tabelle, ohne Tabelle die Vorgaben
 pub(super) fn table_or<T: for<'a> Deserialize<'a> + Default>(lua: &Lua, t: Option<Table>) -> R<T> {
     t.map_or_else(|| Ok(T::default()), |t| lua.from_value(Value::Table(t)))
 }
@@ -31,7 +27,6 @@ impl FromLua for V3 {
         Vector::from_lua(v, lua).map(|v| V3(Vec3::new(v.x(), v.y(), v.z())))
     }
 }
-/// Eine Farbe `{ r, g, b, a }`. Anzeigen nennen davon Hunderte je Bild, deshalb ohne die Liste, die mlua dafür anlegt
 #[derive(Clone, Copy)]
 pub(super) struct Ink(pub [f32; 4]);
 impl FromLua for Ink {
@@ -42,7 +37,6 @@ impl FromLua for Ink {
         {
             return Ok(Self([r, g, b, a]));
         }
-        // Was nicht passt, erklärt der gewöhnliche Weg
         FromLua::from_lua(v, lua).map(Self)
     }
 }

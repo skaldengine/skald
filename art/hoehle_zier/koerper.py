@@ -1,5 +1,3 @@
-"""Einfache Netze: Drehkörper, Rohre, Kugeln, Ringe, Kettenglieder, Kristalle, Tuch"""
-
 import numpy as np
 
 from sdf import st
@@ -7,7 +5,6 @@ from skraw import Part
 
 
 def gitter(n, m, zu=False):
-    """Dreiecke eines Gitters n × m, zu = zweite Richtung geschlossen"""
     i = np.arange(n * m).reshape(n, m)
     j = np.roll(i, -1, 1) if zu else i[:, 1:]
     i = i if zu else i[:, :-1]
@@ -16,7 +13,6 @@ def gitter(n, m, zu=False):
 
 
 def richtig(P, N, T):
-    """Umlaufsinn nach den Normalen ausrichten"""
     f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     s = (f * N[T[:, 0]]).sum(1) < 0
     T = T.copy()
@@ -25,7 +21,6 @@ def richtig(P, N, T):
 
 
 def drehkoerper(prof, n=24, mat="hoehle_eisen", mitte=(0, 0, 0), var=0.5, maske=0.0):
-    """prof = [(r, y)…], außen in Laufrichtung links"""
     p = np.array(prof, float)
     a = np.arange(n + 1) * 2 * np.pi / n
     X = np.stack([p[:, None, 0] * np.cos(a), np.repeat(p[:, 1:], n + 1, 1), p[:, None, 0] * np.sin(a)], -1)
@@ -81,7 +76,6 @@ def ring(c, R, r, n, m, mat, maske=0.0, achse="y"):
 
 
 def glied(c, L, d, dreh):
-    """Kettenglied: gestrecktes Oval, um die y-Achse gedreht"""
     n = 18
     a = np.arange(n + 1) * 2 * np.pi / n
     R = L * 0.29
@@ -99,7 +93,6 @@ def glied(c, L, d, dreh):
 
 
 def prisma(c, d, L, R, r):
-    """Kristall mit harten Kanten"""
     c = np.array(c, float)
     d = np.array(d, float)
     d /= np.linalg.norm(d)
@@ -118,7 +111,7 @@ def prisma(c, d, L, R, r):
     ax = c + d * L * 0.5
     for i in range(6):
         j = (i + 1) % 6
-        fl = r.uniform(0.62, 1.05)  # jede Fläche fängt das Licht von innen anders
+        fl = r.uniform(0.62, 1.05)
         for q, zeilen, t0, t1 in (([A[i], A[j], B[j], B[i]], 9, 0, 0.78), ([B[i], B[j], S, S], 4, 0.78, 1)):
             n = np.cross(q[1] - q[0], q[2] - q[0])
             n /= np.linalg.norm(n)
@@ -148,7 +141,6 @@ def prisma(c, d, L, R, r):
 
 
 def tuch(X, col, mat, da=None):
-    """Tuch aus Gitterpunkten (n, m, 3), da = welche Punkte es noch gibt"""
     n, m = X.shape[:2]
     du, dv = np.gradient(X, axis=0), np.gradient(X, axis=1)
     N = np.cross(dv, du)

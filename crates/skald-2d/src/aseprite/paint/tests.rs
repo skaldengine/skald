@@ -1,7 +1,6 @@
 use super::*;
 use std::io::Write as _;
 
-/// Eine kleine Datei zusammensetzen
 struct Made(Vec<u8>);
 fn b16(v: &[i16]) -> Vec<u8> {
     v.iter().flat_map(|v| v.to_le_bytes()).collect()
@@ -65,7 +64,6 @@ fn layers_groups_links_and_tags() {
     let [Some(color), None, Some(glow)] = &p.papers else { panic!("wrong pictures") };
     assert_eq!([color.at(1, 1), color.at(1, 2), color.at(0, 0)], [RED, BLUE, [0; 4]]);
     assert_eq!([glow.at(3, 0), color.at(3, 0)], [BLUE, [0; 4]]);
-    // Das zweite Bild ist mit dem ersten verbunden und auf einen Streifen beschnitten
     assert_eq!(color.at(4 + 1, 1), RED);
     assert_eq!((p.ase.cells[1], p.ase.shift[1]), ([5, 1, 1, 2], [1.0, 1.0]));
     let c = &p.ase.clips[0];
@@ -84,7 +82,6 @@ fn numbers_of_a_palette_and_half_opacity() {
     ];
     let p = still(&Made::new(2, 1, 8, &[(100, first)]).0).unwrap().unwrap();
     let c = p[0].as_ref().unwrap();
-    // Oben ist die Nummer 0 durchsichtig, auf dem Hintergrund nicht
     assert_eq!([c.at(0, 0), c.at(1, 0)], [[127, 0, 128, 255], BLUE]);
     assert!(still(b"\x89PNG....").is_none() && open(&[0, 0, 0, 0, 0xE0, 0xA5, 1], true).is_err());
 }

@@ -1,11 +1,8 @@
-// Auf der Oberfläche eines Dings entstehen: eine brennende Figur, ein Stein, der zerfällt.
 #pragma once
 #include "effect_types.slang"
 #include "math.slang"
 #include "rays.slang"
 
-/// Punkt auf einer Figur. Unter acht zufälligen Dreiecken gewinnt eines nach seiner Fläche, sonst klebte alles im
-/// Gesicht, wo sie klein sind
 bool on_figure(Instance* i, Mesh* m, uint tris, inout uint s, out float3 p, out float3 n) {
     float sum = 0;
     p = n = 0;
@@ -23,7 +20,6 @@ bool on_figure(Instance* i, Mesh* m, uint tris, inout uint s, out float3 p, out 
     n = xform_n(i->m0, i->m1, i->m2, n);
     return sum > 0;
 }
-/// Punkt auf festen Dingen: von außen auf sie zielen, bis ein Strahl trifft
 bool on_solid(uint row, Instance* i, Mesh* m, inout uint s, out float3 p, out float3 n) {
     float3 mid = xform(i->m0, i->m1, i->m2, m->sphere.xyz);
     float r = m->sphere.w * i->scale;
@@ -41,7 +37,6 @@ bool on_solid(uint row, Instance* i, Mesh* m, inout uint s, out float3 p, out fl
         q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 1, ray);
         WALK(q, pc.f)
         if (q.CommittedStatus() == COMMITTED_NOTHING) continue;
-        // Große Netze haben mehrere Zeilen, jede mit einem Teil: Gleiches Netz am gleichen Ort ist dasselbe Ding
         Instance* o = pc.f->instances + q.CommittedInstanceID();
         float3 off = float3(o->m0.w - i->m0.w, o->m1.w - i->m1.w, o->m2.w - i->m2.w);
         if (q.CommittedInstanceID() != row && (o->mesh != i->mesh || dot(off, off) > 1e-6)) continue;

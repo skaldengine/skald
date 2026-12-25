@@ -1,5 +1,3 @@
-"""Ordner, Maße des Umbaus und weiche Übergänge"""
-
 import os
 
 import numpy as np

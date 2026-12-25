@@ -1,5 +1,3 @@
-"""Krüge, Fässer, Kisten, Tisch, Schild und Masten"""
-
 from formen import *
 
 
@@ -45,7 +43,6 @@ def krug(form, seed):
     i = i[i[:, 1] > dick * 1.2]
     prof = np.concatenate([[[0, 0]], a, i[::-1], [[0, dick * 1.4]]])
     p, t = gedreht(prof, 72)
-    # Rillen vom Drehen und eine Spur Unwucht
     q = np.hypot(p[:, 0], p[:, 2])
     p = p + normalen(p, t) * ((np.sin(p[:, 1] * 420) * 0.0007 + noise(p + seed, 9, 2) * 0.003) * (q > 0.02))[:, None]
     p[:, 0] *= 1 + r.uniform(-0.02, 0.02)
@@ -118,7 +115,6 @@ def tisch():
 
 
 def schild():
-    """Rundschild, Griff im Ursprung, Außenseite −z"""
     o = []
     for i, x in enumerate(np.linspace(-0.36, 0.36, 7)):
         l = np.sqrt(0.45**2 - min(abs(x) + 0.05, 0.42) ** 2)
@@ -159,7 +155,6 @@ def mast(h, kopf=True):
 
 
 def bannermast():
-    """4,4 m hoch, Querholz bei y 4,1 und z −0,14, daran hängt ein Banner"""
     o = mast(4.4)
     o.append(stab((-0.68, 4.1, -0.1), (0.68, 4.1, -0.1), 0.032, 31))
     w = np.linspace(0, 6 * np.pi, 60)
@@ -170,7 +165,6 @@ def bannermast():
 
 
 def karren():
-    """Kasten des Handkarrens, Räder kommen einzeln dazu. Achsen bei y 0,36, z ±0,62; Deichsel nach -z"""
     o = []
     for i, x in enumerate(np.linspace(-0.42, 0.42, 5)):
         o.append(balken((x, 0.55, -0.95), (x, 0.55, 0.95), 0.2, 0.035, 940 + i))

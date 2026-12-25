@@ -1,5 +1,3 @@
-"""Arenaboden und Höhlenschale"""
-
 import numpy as np
 
 import skraw
@@ -8,7 +6,6 @@ from .werkzeug import OUT, R, farbe
 
 
 def boden():
-    # Platten in Ringen, Fugen 1–3 cm tief, Kanten leicht verworfen, innerhalb ±1.5 cm
     n = 520
     r = np.concatenate([np.linspace(0.02, 22, n), np.linspace(22.2, 46, 60)])
     m = 1100
@@ -39,7 +36,6 @@ def boden():
         + noise(q, 3.1, 3, seed=2) * 0.004
         + noise(q, 24, 2, seed=4) * 0.0012
     )
-    # Rinne in der Mitte und bei r = 17 ein Runenband
     band = np.exp(-(((g - 16.95) / 0.05) ** 2)) + np.exp(-(((g - 0.95) / 0.03) ** 2))
     y = y - 0.012 * band
     y = np.where(g > 22, noise(q, 0.25, 4, seed=11) * 0.5 * st(22, 30, g) + 0.02 * g * st(24, 40, g), y)
@@ -63,7 +59,6 @@ def boden():
 
 
 def hoehle():
-    # Schale mit Öffnung oben, von innen gesehen
     n, m = 300, 720
     v = np.linspace(-0.12, 0.985, n)
     a = np.linspace(0, 2 * np.pi, m, endpoint=False)

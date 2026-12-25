@@ -1,7 +1,3 @@
-"""Setzt die Arena von Winterwacht zusammen: Steinkreis, Säulen, Mauern, Feuer, Relikte. Schreibt
-scenes/winterwacht/arena.toml neu.
-Einmal-Werkzeug für die grobe Verteilung, danach wird die toml von Hand weiter bearbeitet."""
-
 import math, random, os
 
 R = random.Random(12)
@@ -38,7 +34,6 @@ def innen(x, z):
     return math.degrees(math.atan2(-x, -z))
 
 
-# Steinkreis: 90° = Tor im Süden, 270° = Säulengang im Norden
 for i, g in enumerate((62, 32, 4, -24, 118, 148, 176, 204)):
     x, z = ring(g + R.uniform(-3, 3), 13.9)
     e(
@@ -84,7 +79,6 @@ for x, z, y, n in (
     (8.6, -11.8, 0, 300),
 ):
     e(f"trommel{int(x) % 2}", x, z, n, y=0.36, roll=R.uniform(-6, 6), col=box(0.5, 0.3, 0.45))
-# Feuerschalen
 for i, (x, z) in enumerate(
     (ring(45, 10.7), ring(135, 10.7), ring(225, 10.4), ring(315, 10.4), (-3.7, 18.1), (3.7, 18.1))
 ):
@@ -103,7 +97,6 @@ e("banner1", 5.9, -11.6, -11, extra="wind = true\n")
 e("banner1", -3.1, 15.2, 188, nick=4, extra="wind = true\n")
 e("banner0", 10.9, -4.0, 285, roll=9, extra="wind = true\n")
 e("banner0", -11.2, 3.2, 100, roll=-12, nick=5, extra="wind = true\n")
-# Relikte: Schwerter im Boden, Schilde
 for k in range(20):
     g = R.uniform(0, 360)
     r = R.uniform(7.9, 12.4)
@@ -131,7 +124,6 @@ for k in range(14):
         continue
     s = R.uniform(0.5, 1.3)
     e(f"truemmer{k % 4}", x, z, R.uniform(0, 360), y=0.12 * s, nick=R.uniform(-20, 20), roll=R.uniform(-20, 20), sc=s)
-# Banneis um den knienden Wächter
 for k in range(9):
     a = 40 * k + R.uniform(-12, 12)
     x, z = ring(a, R.uniform(0.95, 1.75))

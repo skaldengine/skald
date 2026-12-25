@@ -1,5 +1,3 @@
-"""Lädt CC0-Texturen von Poly Haven und legt sie als Sätze nach games/labor/textures. Siehe LICENCES.md."""
-
 import hashlib, io, json, os, urllib.request
 import numpy as np
 from PIL import Image

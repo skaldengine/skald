@@ -1,5 +1,3 @@
-"""Bart und Haar"""
-
 import numpy as np
 
 from sdf import V, st
@@ -29,7 +27,7 @@ def bart(z):
         j = g.randint(7, 13)
         out += setzen(
             vorlage("wirbel"), dreh(W[i, j + 1] - W[i, j - 1], V(0, 0, -1)), W[i, j], 0.72, w
-        )  # Wirbel in einzelnen Strähnen
+        )
     return zusammen(out)
 
 
@@ -48,4 +46,4 @@ def haar(z):
     W[s, :, 2] -= 0.10 * st(0, 0.5, t) * (1 - 0.2 * t)
     return straehnen(
         W, 0.0075 + 0.0065 * g.rand(n), 92, 6, bahn_w("haar", haar_f), "o_haar"
-    )  # Seitensträhnen fallen nach vorn
+    )

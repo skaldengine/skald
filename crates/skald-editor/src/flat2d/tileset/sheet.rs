@@ -1,4 +1,3 @@
-//! Das Bild eines Satzes: Raster, wozu jede Stelle gehört, was fest ist. Ein Klick wählt die Kachel, die dort steht.
 use super::{
     firm,
     read::{Role, Set, blocks},
@@ -11,7 +10,6 @@ use crate::{
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use skald_edit::json;
 
-/// Schmalere Felder bekommen kein Raster
 const FINE: f32 = 7.0;
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
@@ -68,7 +66,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
     let who = if who.is_empty() { "nothing yet".into() } else { who.join(", ") };
     r.on_hover_text_at_pointer(format!("Column {}, row {}: {who}", at[0], at[1]));
 }
-/// Rahmen um ein Stück der gewählten Kachel
 fn mark(g: &Painter, r: Rect, role: Role) {
     let ink = match role {
         Role::Own => theme::ACCENT,
@@ -99,7 +96,6 @@ fn act(r: &Response, cx: &mut Cx, s: &Set, over: Option<[u32; 2]>) {
                 firm::copy(cx, from, to);
             }
         } else if let Some(t) = users.get(now.map_or(0, |i| (i + 1) % users.len())) {
-            // Benutzen mehrere diese Stelle, kommt bei jedem Klick die nächste
             sets.tile = t.0.name.clone();
         }
     }

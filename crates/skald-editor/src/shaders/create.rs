@@ -1,4 +1,3 @@
-//! Ein neuer Shader: eine Vorlage je Zweck, die schon etwas zeigt, oder ein fertiger zum Mitnehmen.
 use super::nodes;
 use crate::{
     action::Action,
@@ -19,12 +18,9 @@ pub const ACTIONS: &[Action] = &[
         .menu("Create"),
 ];
 
-/// Bisheriger Name und Text, womit der nächste beginnt
 pub type Start = (&'static str, &'static str);
 
-/// Steht für den Anfang aus Knoten, als Text gibt es ihn erst danach
 const NODES: &str = "nodes";
-/// Name, Zeichen und Text. NAME ist sein Name
 const BLANK: [(&str, &str, &str); 6] = [
     ("Surface of a thing", icons::PALETTE, include_str!("blank/surface.slang")),
     ("Decal", icons::STICKER, include_str!("blank/decal.slang")),
@@ -34,7 +30,6 @@ const BLANK: [(&str, &str, &str); 6] = [
     ("The light", icons::SUN, include_str!("blank/light.slang")),
 ];
 
-/// Knopf mit allem, womit man anfangen kann
 pub fn menu(ui: &mut Ui, cx: &mut Cx) {
     let r = ui.menu_button(theme::icon(icons::PLUS), |ui| {
         ui.set_min_width(230.0);
@@ -98,7 +93,6 @@ fn plain(name: &str) -> Option<String> {
     let fine = !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
     fine.then_some(n)
 }
-/// Sein Kopf nennt ihn beim Namen. Speicher eines Schritts heißen oft wie der Shader, aber der Text liest sie so
 fn renamed(text: &str, old: &str, new: &str) -> String {
     let text = text.replace("\r\n", "\n");
     if old.is_empty() {
@@ -115,7 +109,6 @@ fn a_new_shader_answers_to_its_name() {
     for (title, _, t) in BLANK {
         let t = renamed(t, "", "old_ice");
         assert!(!t.contains("NAME") && t.contains("struct Values {"), "{title}");
-        // Der Kopf muss sich lesen lassen, danach richtet sich das Material
         let used = skald_start::shaders::usage(&t);
         assert_eq!(used.len(), 1, "{title}");
         assert_eq!(used[0].1["shader"].as_str(), Some("old_ice"), "{title}");

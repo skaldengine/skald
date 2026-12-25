@@ -1,5 +1,3 @@
-"""Gewichte und fertige Teile, linke Seite aus der rechten"""
-
 import numpy as np
 
 import skraw
@@ -8,7 +6,6 @@ from ..form import R
 
 
 def fest(P, **k):
-    """feste Mischung: fest(P, clav_r=.4, arm_r=.6)"""
     J = np.zeros((len(P), 4), np.uint8)
     W = np.zeros((len(P), 4), F)
     for i, (n, w) in enumerate(k.items()):
@@ -19,7 +16,7 @@ def fest(P, **k):
 
 def starr(c, n, namen, k=0.05):
     J, W = R.weights(np.atleast_2d(c).astype(F), namen, k)
-    return np.repeat(J, n, 0), np.repeat(W, n, 0)  # je Platte (Mitte c) ein Satz für n Ecken
+    return np.repeat(J, n, 0), np.repeat(W, n, 0)
 
 
 def glatt_w(namen, k):
@@ -37,7 +34,6 @@ def teil(mat, P, N, T, w, uv=None, B=None, A=None, G=None):
 
 
 def spiegel(p):
-    """linke Seite aus der rechten"""
     q = skraw.Part(
         p.mat,
         p.pos * V(-1, 1, 1),

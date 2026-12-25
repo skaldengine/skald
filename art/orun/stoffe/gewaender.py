@@ -1,5 +1,3 @@
-"""Untergewand und Obergewand"""
-
 import numpy as np
 
 from held_form import nz
@@ -13,7 +11,6 @@ mitte = lambda P: P * V(0, 1, 0) + V(0, 0, 0.015)
 
 @baue
 def gewaender(z):
-    # Untergewand, unten ausgefranst
     q = tuch("unter")
     f = saum(z, 0.965, 0.72, 3)
     P, N, T, u, v = stoffnetz(
@@ -34,7 +31,6 @@ def gewaender(z):
         0.55,
     )
     out += fransen(P, T, u, v, nah(P, w), "o_faden", 5, 0.030, lambda v: v > 0.3, 600)
-    # Obergewand: vorn offen, der Spalt wird nach unten weiter
     q = tuch("ober")
     f = saum(z, 0.955, 0.60, 8, 13)
 

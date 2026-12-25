@@ -1,5 +1,3 @@
-"""Seide und verkohlter Stoff"""
-
 import numpy as np
 
 from sdf import F
@@ -7,14 +5,12 @@ from textures import Tile, lerp, rng01, save, st
 
 
 def o_seide():
-    """Schwere dunkle Seide, tintengrün: Damast aus Wellenschuppen und Quellringen, fadenscheinig, Wasserränder.
-    uv, 32 cm"""
     n = 2048
     T = Tile(n, 206)
     u, v = T.u + 0.004 * T.fbm(6, 4, 0.5, 1), T.v + 0.004 * T.fbm(6, 4, 0.5, 2)
     m = 8
     best = np.zeros((n, n), F)
-    for j in range(-1, 2 * m * 2 + 2):  # Wellenschuppen: versetzte Reihen, die untere deckt die obere
+    for j in range(-1, 2 * m * 2 + 2):
         y0 = j / (2 * m * 2)
         x = (u * m + 0.5 * (j & 1)) % 1 - 0.5
         r = np.hypot(x / m, (v - y0) * 1.0) * m
@@ -53,7 +49,6 @@ def o_seide():
 
 
 def o_kohle():
-    """Verkohlter, verschlammter Stoff: rußschwarz, faserig, stellenweise graue Asche und Blasen"""
     T = Tile(1024, 220)
     u, v = T.warp(5, 0.03)
     f1 = T.fbm((26, 150), 4, 0.6, 1, None, u, v)

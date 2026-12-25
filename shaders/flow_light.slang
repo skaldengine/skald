@@ -1,5 +1,3 @@
-// Licht im Rauch eines Strömungsgitters: Wie viel Sonne, Himmel, Lampen und eigenes Feuer kommt in jedem Würfel aus
-// zwei mal zwei mal zwei Zellen an? Strahlen fragen die Welt nach Schatten, kurze Wege durch das Gitter den Rauch.
 #include "ambient.slang"
 #include "cloud_shade.slang"
 #include "composite_fire.slang"
@@ -9,21 +7,17 @@
 #include "noise.slang"
 #include "rays.slang"
 
-/// Lichtweg je Meter bei vollem Ruß
 float thick(FlowGrid g) { return g.density * 3 * g.share; }
-/// Hitze und Rauch, p in Zellen
 float2 inside(FlowGrid g, float3 p) {
     float3 n = float3(g.n);
     if (any(p < 0) || any(p > n)) return 0;
     return T3[pc.c].SampleLevel(S_LINEAR, p / n, 0).xy;
 }
-/// Anteil Licht, der aus Richtung d bis p kommt. far: so weit ist es bis zur Lampe, in Zellen
 float gets_in(FlowGrid g, float3 p, float3 d, float far, int steps, float j) {
     float sum = 0, st = min(far, g.n.x * .7) / steps;
     for (int i = 0; i < steps; i++) sum += inside(g, p + d * ((i + j) * st)).y;
     return exp(-sum * st * g.cell * thick(g));
 }
-/// Alle Lampen ringsum, die eine, die das Los trifft, mit Schatten. Wie lamps_in in composite_fog.slang
 float3 lamps_on(FlowGrid g, float3 at, float3 p, inout uint s) {
     Frame* f = pc.f;
     Draw lots = Draw(cell_at(f, at), 8, rnd(s));
@@ -35,7 +29,6 @@ float3 lamps_on(FlowGrid g, float3 at, float3 p, inout uint s) {
     while (lots.next(f->lamps, id, w)) {
         Light l = f->lights[id];
         Ray2Lamp r = to_lamp(l, at, float2(rnd(s), rnd(s)));
-        // Ein Würfel ist kein Punkt: Eine Lampe in seiner Nähe trifft nur einen Teil von ihm
         float d2 = sq(r.dist);
         float3 c = r.e * w * d2 / (d2 + sq(g.cell * 2) + .02);
         float b = lum(c);
@@ -51,7 +44,6 @@ float3 lamps_on(FlowGrid g, float3 at, float3 p, inout uint s) {
     if (!bare && way.free > .1 && shadowed(f, at, way.dir, .03, way.free, 1)) return 0;
     return won * sum * gets_in(g, p, way.dir, way.dist / g.cell, 5, rnd(s));
 }
-/// c: Hitze und Rauch, a: Licht von vorhin, b: Licht neu. In w steht die Sonne
 [shader("compute")] [numthreads(4, 4, 4)]
 void flow_light(uint3 id: SV_DispatchThreadID) {
     FlowGrid g = *pc.g;

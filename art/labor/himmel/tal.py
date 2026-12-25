@@ -1,5 +1,3 @@
-"""Bergtal für das Wetterlabor.  python art/labor/himmel/tal.py [hoehen|tal|berge|schau]"""
-
 import os
 import sys
 
@@ -10,7 +8,6 @@ import netze
 
 
 def schau():
-    """Schattierte Karte nach cache/himmel_karte.png"""
     import numpy as np
     from form import ROOT, berge
     from PIL import Image

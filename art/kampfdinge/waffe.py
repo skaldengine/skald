@@ -1,5 +1,3 @@
-"""Platzhalter der Glefe"""
-
 import numpy as np
 
 import skraw
@@ -8,7 +6,6 @@ from .werkzeug import OUT, teil
 
 
 def glefe():
-    # Griff bei 0, Fuß bei -0.55, Spitze bei 1.20; Schneide nach +z
     x = np.linspace(0.60, 1.20, 25)
     u = (x - 0.6) / 0.6
     zc = -0.055 + 0.16 * u**1.7 - 0.02 * np.sin(u * 3.1)

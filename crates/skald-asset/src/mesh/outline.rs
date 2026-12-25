@@ -1,15 +1,10 @@
-//! Ein Modell so grob, wie es aus der Ferne reicht. Anders als die Stufen eines fertigen Netzes bleibt hier von jedem
-//! Material ein eigenes, loses Netz: Die Fernsicht einer Zone färbt danach jedes Dreieck einzeln, siehe `outlook`.
 use super::{RawMesh, Vertex, foliage::fewer, parts::tufts};
 use anyhow::Result;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 
-/// Ein Halm soll so viel größer sein als der erlaubte Fehler: Dünner zählt er einzeln nicht mehr
 const BLADE: f32 = 3.0;
 
 impl RawMesh {
-    /// Höchstens `error` Meter daneben, und was kleiner ist, fehlt. `cards`: je Material, ob die Textur seinen Umriss
-    /// ausschneidet
     pub fn outline(&self, error: f32, cards: &[bool]) -> Result<Self> {
         let mut out = Self { materials: self.materials.clone(), ..Default::default() };
         for m in 0..self.materials.len() as u32 {
@@ -34,7 +29,6 @@ impl RawMesh {
         }
         Ok(out)
     }
-    /// Die Dreiecke eines Materials mit nur ihren Ecken
     fn only(&self, m: u32) -> (Vec<Vertex>, Vec<u32>) {
         let (mut at, mut verts, mut idx) = (vec![u32::MAX; self.vertices.len()], vec![], self.of_material(m));
         for i in &mut idx {

@@ -1,5 +1,3 @@
-"""Kopf der Szene, das Buch für ihre Einträge und Hilfen für Lage und Richtung"""
-
 import numpy as np
 
 from hoehle_form import boden, hohl
@@ -23,7 +21,6 @@ def wert(v):
 
 
 def strahl(o, d, weit=90.0, start=0.0):
-    """Vom Hohlraum bis zum Fels. o, d: (n, 3) oder (3,). → Treffer, Normale (in den Raum), Abstand"""
     o, d = np.atleast_2d(np.asarray(o, F)), np.atleast_2d(np.asarray(d, F))
     o, d = np.broadcast_arrays(o, d)
     d = d / np.linalg.norm(d, axis=1, keepdims=True)
@@ -111,8 +108,6 @@ rot = [180, 0, 0]
 
 
 class Buch:
-    """Sammelt die Einträge der Szene als TOML"""
-
     def __init__(self):
         self.T = []
         self.lichter = 0
@@ -139,7 +134,6 @@ class Buch:
         self.lichter += 1
         k = dict(color=farbe, power=float(power), radius=float(radius), range=float(weit), flicker=float(flacker))
         pos = [float(a) for a in pos]
-        # Tageslicht liegt fest, Lampen und Jade sind Entitäten, damit Skripte sie dimmen können
         if farbe in (WARM, JADE):
             self.tab(
                 "entity",

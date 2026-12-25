@@ -1,4 +1,3 @@
-//! Der Editor ohne Fenster: Schritte aus einer Datei ausführen, Bilder machen, prüfen. Für Tests und Agenten.
 use super::{
     Opts, Project,
     desk::Desk,
@@ -24,19 +23,16 @@ use std::{
 };
 
 pub struct Stage {
-    /// Startfenster oder Editor, immer genau eines
     pub front: Option<Front>,
     pub desk: Option<Desk>,
     gpu: Arc<Gpu>,
     home: PathBuf,
     o: Opts,
-    /// Projekte eines Skripts, nicht die des Benutzers
     shelf: Shelf,
     canvas: Canvas,
     size: [u32; 2],
     scale: f32,
     time: f64,
-    /// Ereignisse für das nächste Bild
     pub events: Vec<egui::Event>,
     pub mods: egui::Modifiers,
     pub mouse: egui::Pos2,
@@ -53,7 +49,6 @@ pub fn run(home: &Path, project: Option<Project>, validate: bool, o: &Opts) -> R
     };
     let root = project.as_ref().map_or_else(|| nowhere(home), |p| p.0.clone());
     let gpu = boot::gpu(None, validate, &root)?;
-    // Jeder Lauf beginnt ohne Projekte, was er anlegt, ist danach wieder weg
     let own = std::env::temp_dir().join(format!("skald-editor-{}", std::process::id()));
     let mut s = Stage {
         canvas: Canvas::new(&gpu),
@@ -73,7 +68,6 @@ pub fn run(home: &Path, project: Option<Project>, validate: bool, o: &Opts) -> R
     };
     let done = s.play(project, steps);
     if own.exists() {
-        // Offene Dateien ließen sich nicht löschen
         s.gpu.wait_idle();
         (s.front, s.desk) = (None, None);
         std::fs::remove_dir_all(&own).ok();
@@ -101,7 +95,6 @@ impl Stage {
         println!("{:#}", json!({"steps": n, "images": self.pictures, "ms": ms}));
         Ok(())
     }
-    /// Im Fenster beginnt dafür ein neuer Prozess, hier geht es im selben weiter
     fn open(&mut self, project: Option<Project>) -> Result<()> {
         self.gpu.wait_idle();
         (self.front, self.desk) = (None, None);
@@ -117,7 +110,6 @@ impl Stage {
         self.desk()?.pump(true)?;
         self.frames(40)
     }
-    /// Für alles, was nur mit einem offenen Projekt geht
     pub fn desk(&mut self) -> Result<&mut Desk> {
         self.desk.as_mut().context("no project is open")
     }
@@ -128,7 +120,6 @@ impl Stage {
             _ => None,
         }
     }
-    /// Hat jemand ein anderes Projekt ausgesucht?
     fn switch(&mut self) -> Result<()> {
         let next = match (&mut self.front, &mut self.desk) {
             (Some(f), _) => f.page.chosen().map(Some),
@@ -140,11 +131,9 @@ impl Stage {
         for dir in ed.map(|e| e.root.game(&e.game)).iter().chain(&next) {
             self.shelf.remember(dir);
         }
-        // Die Szene von der Kommandozeile gehört zum ersten
         self.o.scene = None;
         self.open(next.map(|d| Workspace::of(&self.home, &d)))
     }
-    /// So viele Bilder weiter, jedes 1/60 s
     pub fn frames(&mut self, n: u32) -> Result<()> {
         for _ in 0..n {
             if let Some(d) = &mut self.desk {
@@ -183,7 +172,6 @@ impl Stage {
             let all = [(previews, "previews"), (d.busy > 1, "the picture"), (l.round == 0 || l.busy(), "the library")];
             all.into_iter().find(|x| x.0).map(|x| x.1)
         };
-        // Ein neues Projekt öffnet sich, sobald es angelegt ist, dann geht es mit ihm weiter
         loop {
             let busy = match (&self.front, &self.desk) {
                 (Some(f), _) => {

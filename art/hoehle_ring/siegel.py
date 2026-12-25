@@ -1,5 +1,3 @@
-"""Siegel in der Mitte der Arena"""
-
 import numpy as np
 
 from .zeichnung import SR, Tafel, kurve

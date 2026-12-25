@@ -1,5 +1,3 @@
-"""Einzelne Dinge der Höhle: Scans, Stoffe, Tropfsteine, Drachengerippe, Tempelbauten. Aufruf über art/hoehle.py"""
-
 from .werkstatt import GROB, M, SPIEL, alt, fest, fleck, lade
 from .stoffliste import kleiner, scans, stoffe
 from .tropfsteine import stein

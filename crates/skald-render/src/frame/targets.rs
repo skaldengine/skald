@@ -1,4 +1,3 @@
-//! Die Zwischenbilder eines Rahmens. Sie wechseln mit der Größe von Fenster und Renderauflösung.
 use super::{
     framegen::Between,
     glass,
@@ -8,7 +7,6 @@ use super::{
 use anyhow::Result;
 use skald_gpu::{Buffer, Gpu, Image, ImageDesc, vk};
 
-/// Farbe, Normale, Material, Bewegung, Leuchten
 const GFMT: [vk::Format; 5] = [
     vk::Format::R8G8B8A8_SRGB,
     vk::Format::R16G16B16A16_UNORM,
@@ -17,7 +15,6 @@ const GFMT: [vk::Format; 5] = [
     vk::Format::B10G11R11_UFLOAT_PACK32,
 ];
 
-/// So oft wird das Helle halbiert
 const STEPS: u32 = 6;
 
 pub struct Targets {
@@ -25,11 +22,9 @@ pub struct Targets {
     pub out: [u32; 2],
     pub full: Full,
 }
-/// Bilder in Renderauflösung. Eine neue Größe kann neben dem laufenden Spiel entstehen.
 pub struct Inner {
     pub res: [u32; 2],
     pub depth: [Image; 2],
-    /// Je Pixel das vorderste Dreieck: Platz in der Clusterliste und Nummer darin
     pub vis: Image,
     pub albedo: Image,
     pub normal: [Image; 2],
@@ -38,24 +33,17 @@ pub struct Inner {
     pub emissive: Image,
     pub hzb: Image,
     pub noisy: [Image; 3],
-    /// Ping-Pong: diffus, Spiegelung, Sonne
     pub work: [[Image; 3]; 2],
     pub hist: [[Image; 3]; 2],
     pub len: [Image; 2],
     pub hdr: [Image; 2],
-    /// Vorrat an Lampen je Pixel: erste Wahl, endgültige Wahl für das nächste Bild
     pub pool: [Buffer; 2],
-    /// Wo dem alten Bild wenig zu glauben ist, siehe shaders/mask.slang
     pub mask: Image,
     pub fsr: Option<FsrSet>,
-    /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
     pub water: Option<[Image; 5]>,
-    /// Nur in Szenen mit Durchsichtigem
     pub glass: Option<glass::Images>,
     pub late: Late,
 }
-/// Was erst nach dem Hochskalieren gebraucht wird, in Ausgabegröße. Es liegt im selben Speicher wie `noisy` und `work[0]`,
-/// die nach dem Entrauschen niemand mehr liest, und wie die Bilder des Wassers, die erst danach entstehen
 pub struct Late {
     pub dof: Image,
     pub bloom: Vec<Image>,
@@ -69,19 +57,14 @@ impl std::ops::Deref for Targets {
     }
 }
 
-/// Bilder in Ausgabegröße. Sie überleben eine neue Renderauflösung.
 pub struct Full {
     pub taa: [Image; 2],
-    /// Eigenes Hochskalieren: wie lange Dünnes noch stehen bleibt, und wie hell es war
     pub lock: [Image; 2],
     pub ldr: Image,
-    /// `ldr` fasst mehr als 0 bis 1, für HDR
     pub wide: bool,
-    /// Nur wenn Zwischenbilder entstehen
     pub between: Option<Between>,
 }
 
-/// Was `Inner` können soll
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Want {
     pub res: [u32; 2],
@@ -96,7 +79,6 @@ impl Want {
     }
 }
 
-/// Renderauflösung zu einer Ausgabegröße
 pub fn inner(out: [u32; 2], scale: f32) -> [u32; 2] {
     let s = scale.clamp(0.33, 1.0);
     [((out[0] as f32 * s) as u32).next_multiple_of(8), ((out[1] as f32 * s) as u32).next_multiple_of(4)]
@@ -106,7 +88,6 @@ impl Targets {
     pub fn new(g: &Gpu, w: Want, wide: bool) -> Result<Self> {
         Ok(Self { inner: Inner::new(g, w)?, out: w.out, full: Full::new(g, w.out, wide)? })
     }
-    /// Andere Renderauflösung, oder jetzt mit Wasser
     pub fn swap(&mut self, g: &Gpu, new: Inner) {
         let mut old = std::mem::replace(&mut self.inner, new);
         if let (Some(a), Some(b)) = (&self.inner.fsr, old.fsr.take()) {
@@ -168,10 +149,8 @@ impl Inner {
         })
     }
 
-    /// Passt es zu dem, was gebraucht wird? Mehr schadet nicht
     pub fn fits(&self, w: Want) -> bool {
         let some = (self.water.is_some() || !w.wet) && (self.glass.is_some() || !w.glass);
-        // Eine andere Ausgabe kann dieselbe Renderauflösung ergeben, weil die gerundet ist
         let same = self.res == w.res && self.late.dof.size[..2] == w.out;
         same && some && self.fsr.is_some() == w.fsr
     }
@@ -212,8 +191,6 @@ impl Full {
     }
 }
 
-/// Bilder, die sich denselben Speicher teilen: das Verrauschte und das erste Paar beim Entrauschen, dann das Wasser, dann
-/// alles nach dem Hochskalieren. Jede Gruppe beginnt mit [`skald_gpu::Cmd::anew`]
 fn in_turn(g: &Gpu, want: Want) -> Result<[Vec<Image>; 4]> {
     let [w, h] = want.res;
     let store = |n, f| ImageDesc::d2(n, f, w, h).storage();
@@ -243,7 +220,6 @@ fn exact<const N: usize>(all: Vec<Image>) -> [Image; N] {
     all.try_into().unwrap_or_else(|v: Vec<_>| panic!("{} images instead of {N}", v.len()))
 }
 impl Late {
-    /// In der Reihenfolge aus [`in_turn`]
     fn new(all: Vec<Image>) -> Self {
         let mut all = all.into_iter();
         let dof = all.next().expect("depth of field has an image");

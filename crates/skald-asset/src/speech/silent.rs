@@ -1,4 +1,3 @@
-//! Lippen ohne Aufnahme: Laute und Betonung kommen aus dem Text, die Dauern aus der Tabelle der Laute.
 use super::{
     align::Seg,
     dsp::{BANDS, Frame, STEP},
@@ -8,12 +7,9 @@ use super::{
     voice::{Voice, timeline},
 };
 
-/// `secs`: so lange steht die Zeile. Gesprochen wird im eigenen Tempo und nur so viel schneller oder langsamer, dass
-/// es passt; davon bleibt am Ende etwas Ruhe.
 pub fn lips_of(text: &str, lang: &str, secs: Option<f32>) -> Lips {
     let words = match lang {
         "en" => parse(text, Lang::En),
-        // Deutsche Regeln lesen fast, wie es dasteht: gut genug für alle anderen Sprachen
         _ => parse(&latin(text), Lang::De),
     };
     if words.is_empty() {
@@ -25,7 +21,6 @@ pub fn lips_of(text: &str, lang: &str, secs: Option<f32>) -> Lips {
     segs.iter_mut().for_each(|s| (s.from, s.to) = (s.from * k, s.to * k));
     Lips::shape(&segs, &frames(&segs, own * k))
 }
-/// Lautstärke, wie eine Aufnahme sie hätte
 fn frames(segs: &[Seg], len: f32) -> Vec<Frame> {
     let mut at = 0;
     (0..(len / STEP).ceil() as usize)
@@ -48,8 +43,6 @@ const CYRILLIC: [&str; 32] = [
     "a", "b", "w", "g", "d", "je", "sch", "s", "i", "j", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "ch",
     "z", "tsch", "sch", "sch", "", "i", "", "e", "ju", "ja",
 ];
-/// Fremde Buchstaben in solche, die sich lesen lassen. Schriften aus ganzen Silben bekommen erfundene, aber immer
-/// dieselben: Der Mund bewegt sich im richtigen Takt.
 fn latin(text: &str) -> String {
     let mut out = String::with_capacity(text.len() * 2);
     let mut odd = false;
@@ -71,7 +64,6 @@ fn latin(text: &str) -> String {
             _ => {
                 let h = n.wrapping_mul(0x9e37_79b1) >> 16;
                 let (v, k) = (b"aeiou"[h as usize % 5] as char, b"bdfgklmnpstw"[(h >> 5) as usize % 12] as char);
-                // Ab hier schreiben Zeichen ganze Silben: Kana, Chinesisch, Hangul
                 if n >= 0x3040 {
                     out.extend([k, v, ' ']);
                 } else {
@@ -93,7 +85,6 @@ mod tests {
         assert!((1.8..2.95).contains(&l.len()), "{}", l.len());
         let open = |a: f32, b: f32| (0..60).map(|i| l.at(a + (b - a) * i as f32 / 60.0)[0]).fold(0.0, f32::max);
         assert!(open(0.0, l.len()) > 0.3);
-        // Zwischen den Sätzen geht der Mund zu
         let gap = l.phones().iter().skip(1).find(|p| p.0 == "_").unwrap();
         assert!(l.at((gap.1 + gap.2) * 0.5)[0] < 0.12);
         assert_eq!(

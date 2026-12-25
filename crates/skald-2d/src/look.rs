@@ -1,4 +1,3 @@
-//! `[canvas.look]`: Entwickeln des fertigen Bildes, vom Überstrahlen bis zur Vignette.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
@@ -8,26 +7,18 @@ pub struct LookDesc {
     pub exposure: f32,
     pub contrast: f32,
     pub saturation: f32,
-    /// Farbstich der dunklen und der hellen Stellen
     pub shadows: [f32; 3],
     pub lights: [f32; 3],
-    /// Wie weit Helles in seine Umgebung strahlt, und ab welcher Helligkeit
     pub bloom: f32,
     pub bloom_from: f32,
     pub vignette: f32,
     pub grain: f32,
-    /// Farbsäume am Rand
     pub fringe: f32,
-    /// Flimmern wie über heißem Boden, 1 ist deutlich
     pub heat: f32,
-    /// Grobe Kästchen, so groß in Zeilen eines Bildschirms mit 1080: für Übergänge
     pub mosaic: f32,
-    /// Röhrenbildschirm: dunkle Zeilen und gewölbtes Glas
     pub scan: f32,
     pub bend: f32,
-    /// Eine Farbe über allem, die vierte Zahl ist ihre Stärke
     pub flash: [f32; 4],
-    /// Blende: 0 offen, 1 zu. Sie schließt sich um `iris_at` in der Welt, ohne Angabe um die Bildmitte
     pub iris: f32,
     pub iris_at: Option<[f32; 2]>,
 }

@@ -1,4 +1,3 @@
--- Rund um einen Ort oder ein Ding: zum Ansehen, für Rätsel, Auswahl und Titelbilder.
 local V = {
     keys = {
         at = v3(), dist = 6, zoom = { 2, 14 }, low = -10, high = 80, pitch = 25, idle = 0, fov = 40, drag = "attack",
@@ -9,7 +8,6 @@ function V:start()
 end
 local function steer(self, input)
     local o, x, y = self.o, input.look_x, input.look_y
-    -- Mit sichtbarem Zeiger dreht nur, wer zieht
     local px, py = input.pointer_x, input.pointer_y
     if px and o.drag ~= "" and input:down(o.drag) then
         if self.px then

@@ -1,5 +1,3 @@
-//! Aus Lauten werden Bewegungen: Kiefer und Lippen gleiten ineinander (Cohen und Massaro: jeder Laut herrscht um
-//! seine Mitte), Verschlüsse dagegen müssen ganz zugehen. Betonte Silben heben Brauen und Kopf.
 use super::{
     align::Seg,
     dsp::{Frame, STEP},
@@ -10,12 +8,9 @@ use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{io::Read, path::Path};
 
-/// Kanal der Betonung, hinter den Lippen
 pub const STRESS: usize = LIPS;
 const CHANNELS: usize = LIPS + 1;
-/// Bilder je Sekunde
 const RATE: f32 = 60.0;
-/// Bei Änderungen an Analyse oder Format erhöhen
 pub const LIPS_VERSION: u32 = 2;
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
@@ -23,10 +18,8 @@ struct Head {
     version: u32,
     len: f32,
     frames: usize,
-    /// Laute mit Anfang und Ende, zum Nachsehen
     phones: Vec<(String, f32, f32)>,
 }
-/// Lippenbewegung zu einem Klang
 #[derive(Default, Clone, Debug)]
 pub struct Lips {
     head: Head,
@@ -34,7 +27,6 @@ pub struct Lips {
 }
 
 impl Lips {
-    /// Dauer in Sekunden
     pub fn len(&self) -> f32 {
         self.head.len
     }
@@ -44,7 +36,6 @@ impl Lips {
     pub fn phones(&self) -> &[(String, f32, f32)] {
         &self.head.phones
     }
-    /// Werte zur Zeit `t`, davor und danach 0
     pub fn at(&self, t: f32) -> [f32; CHANNELS] {
         let x = t * RATE;
         if self.data.is_empty() || x < 0.0 || x >= self.data.len() as f32 {
@@ -66,7 +57,6 @@ impl Lips {
         Ok(Self { head, data })
     }
 
-    /// `f`: Fenster des Klangs, daraus Lautstärke und Tonhöhe
     pub fn shape(segs: &[Seg], f: &[Frame]) -> Self {
         let len = f.len() as f32 * STEP;
         let n = (len * RATE).ceil() as usize + 1;
@@ -91,7 +81,6 @@ impl Lips {
     }
 }
 
-/// Lautstärke zwischen Rauschen (0) und lauten Vokalen (1)
 struct Loud(Vec<f32>);
 impl Loud {
     fn new(f: &[Frame]) -> Self {
@@ -105,13 +94,11 @@ impl Loud {
         if b <= a { 0.0 } else { self.0[a..b].iter().sum::<f32>() / (b - a) as f32 }
     }
 }
-/// Glocke mit eigener Breite davor und danach
 fn bump(d: f32, before: f32, after: f32) -> f32 {
     let x = d / if d < 0.0 { before } else { after };
     (-x * x * 1.6).exp()
 }
 
-/// Kiefer, breit, rund und Zähne mischen sich. Verschlüsse und Zunge folgen den Lauten genau.
 fn mouth<'a>(near: impl Iterator<Item = &'a Seg>, t: f32, loud: &Loud) -> [f32; LIPS] {
     const SLOW: [usize; 4] = [0, 1, 2, 5];
     let (mut sum, mut all) = ([0.0; LIPS], [1e-3; LIPS]);
@@ -119,7 +106,6 @@ fn mouth<'a>(near: impl Iterator<Item = &'a Seg>, t: f32, loud: &Loud) -> [f32; 
     for s in near {
         let p = get(s.phone);
         let (mid, half) = ((s.from + s.to) * 0.5, (s.to - s.from) * 0.5);
-        // Abstand vom Laut, innerhalb 0
         let gap = ((t - mid).abs() - half * 0.5).max(0.0);
         let power = match p.kind {
             Kind::Vowel => 1.0 + s.stress * 0.35,
@@ -132,7 +118,6 @@ fn mouth<'a>(near: impl Iterator<Item = &'a Seg>, t: f32, loud: &Loud) -> [f32; 
             _ => 1.0,
         };
         for k in SLOW {
-            // Rundung beginnt früh und ist zäh, Zähne sind genau
             let (reach, force) = match k {
                 0 => (0.055, power * if matches!(p.kind, Kind::Fric(_)) { 1.6 } else { 1.0 }),
                 2 => (if t < mid { 0.12 } else { 0.075 }, power * (0.45 + p.lips[2])),
@@ -144,7 +129,6 @@ fn mouth<'a>(near: impl Iterator<Item = &'a Seg>, t: f32, loud: &Loud) -> [f32; 
             all[k] += w;
         }
         for k in [3, 4, 6, 7].into_iter().filter(|k| p.lips[*k] > 0.0) {
-            // Zu sein muss der Mund schon, wenn der Laut beginnt
             let (pre, post) = if k == 3 { (0.075, 0.06) } else { (0.06, 0.055) };
             let up = ((t - (s.from - pre)) / pre).clamp(0.0, 1.0);
             let down = ((s.to + post * 0.4 - t) / post).clamp(0.0, 1.0);
@@ -160,7 +144,6 @@ fn mouth<'a>(near: impl Iterator<Item = &'a Seg>, t: f32, loud: &Loud) -> [f32; 
     v
 }
 
-/// Betonte Silben: Mitte und Stärke. Laut, hoch und lang, und nicht zu dicht hintereinander.
 fn stress(segs: &[Seg], f: &[Frame], loud: &Loud) -> Vec<(f32, f32)> {
     let mut hz: Vec<f32> = f.iter().map(|f| f.pitch).filter(|p| *p > 0.0).collect();
     hz.sort_by(f32::total_cmp);
@@ -181,7 +164,6 @@ fn stress(segs: &[Seg], f: &[Frame], loud: &Loud) -> Vec<(f32, f32)> {
         .collect();
     all.sort_by(|a, b| b.1.total_cmp(&a.1));
     let mut out: Vec<(f32, f32)> = vec![];
-    // Höchstens etwa jede zweite Silbe, die stärksten zuerst
     for (t, w) in all.into_iter().filter(|a| a.1 > 0.18) {
         if out.iter().all(|o| (o.0 - t).abs() > 0.55) {
             out.push((t, (w * 1.5).clamp(0.2, 1.0)));

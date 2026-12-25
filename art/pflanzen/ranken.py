@@ -1,12 +1,9 @@
-"""Efeu an der Wand und Wurzeln an der Böschung"""
-
 import numpy as np
 
 from .netz import Netz, V, blatt, nrm, rohr, weg
 
 
 def efeublatt(net, p, n, unten, s, r):
-    """fünflappiges Blatt, liegt auf der Fläche mit Normale n, Spitze Richtung unten"""
     n = nrm(np.array(n, float))
     y = nrm(unten - n * (unten @ n))
     x = np.cross(y, n)
@@ -42,7 +39,6 @@ def efeublatt(net, p, n, unten, s, r):
 
 
 def efeu(seed, B=1.3, H=3.2, dicht=1.0):
-    """Efeu an einer Wand: Rückseite z = 0, wächst ab y = 0 nach oben, vorne +z"""
     r = np.random.RandomState(seed)
     Z, L_ = Netz("ranke"), Netz("efeu")
     K = [
@@ -94,7 +90,6 @@ def efeu(seed, B=1.3, H=3.2, dicht=1.0):
 
 
 def wurzeln(seed, B=1.6, H=1.3):
-    """Wurzelwerk, das aus einer Böschung hängt: oben bei y = 0, hängt nach −y, vorne +z"""
     r = np.random.RandomState(seed)
     Z = Netz("wurzel")
     G = Netz("drygrass")

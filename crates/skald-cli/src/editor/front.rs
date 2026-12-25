@@ -1,4 +1,3 @@
-//! Das Startfenster mit den Projekten auf der Grafikkarte. Von der Engine braucht es nichts als die Shader der Oberfläche.
 use super::{desk::Done, draw::show_ui};
 use crate::boot;
 use anyhow::Result;
@@ -16,7 +15,6 @@ pub struct Front {
     pub gpu: Arc<Gpu>,
     painter: Painter,
 }
-/// Ohne Projekt gibt es keinen Ordner zum Arbeiten: Was entsteht, kommt zu den Notizen des Benutzers
 pub fn nowhere(home: &Path) -> Workspace {
     Workspace::shared(home, personal::notes())
 }

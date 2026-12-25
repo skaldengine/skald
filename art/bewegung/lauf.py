@@ -1,5 +1,3 @@
-"""Eine Bewegung in Arbeit: liest die Schlüssel und legt glatte Kurven hindurch"""
-
 import numpy as np
 
 from .felder import LAG, NEUTRAL, V4
@@ -11,8 +9,6 @@ HZ = 60
 
 
 class Lauf:
-    """K Schlüssel (Zeit, Pose), T ihre Zeiten, vv ihr Tempo, t alle Bilder, out Werte je Bild"""
-
     def __init__(s, fig, name, c, posen, clips):
         s.o = FIG[fig]
         s.R = s.o.setdefault("rig", Rig(s.o["modell"]))
@@ -28,13 +24,12 @@ class Lauf:
         s.lag = c.get("lag", s.o["lag"])
         s.loop = c.get("loop", False)
         s.frei = c.get("frei")
-        if s.loop:  # Schleife: Schlüssel davor und danach anhängen
+        if s.loop:
             s.TT = np.concatenate([s.T[:-1] - s.L, s.T, s.T[1:] + s.L])
             s.VV = np.concatenate([s.vv[:-1], s.vv, s.vv[1:]])
         s.out = {f: s.kurve(f) for f in NEUTRAL if f not in V4}
 
     def schluessel(s, wo, posen, clips):
-        """jeder Schlüssel als ganze Pose; gegeben: welche Werte er selbst nennt"""
         b = s.c.get("base")
         if b is None:
             cur = dict(NEUTRAL)
@@ -62,11 +57,9 @@ class Lauf:
         s.vv = np.array(vv, float)
 
     def ex(s, f):
-        """ein Wert an allen Schlüsseln"""
         return np.array([np.atleast_1d(np.asarray(q[f], float)) for _, q in s.K])
 
     def zeit(s, f):
-        """Ablesezeit samt Vorlauf oder Nachlauf; an den Enden einer einmaligen Bewegung ohne"""
         d = LAG.get(f, 0) * s.lag
         if s.loop:
             return s.t - d
@@ -74,12 +67,11 @@ class Lauf:
         return np.clip(s.t - d * e, 0, s.L)
 
     def kurve(s, f):
-        """glatter Verlauf eines Werts über alle Bilder"""
         T, Y, vv = s.T, s.ex(f), s.vv
         if s.loop:
             T, vv = s.TT, s.VV
             vor, nach = Y[:-1], Y[1:]
-            if f in ("move", "yaw"):  # Weg und Drehung laufen weiter
+            if f in ("move", "yaw"):
                 vor, nach = vor - Y[-1] + Y[0], nach + Y[-1] - Y[0]
             Y = np.concatenate([vor, Y, nach])
         z = s.zeit(f)

@@ -1,4 +1,3 @@
-//! Figuren aus ihren Dateien laden: Animationen, Skelett, aufgenommene Bewegungen, Gesicht.
 use super::{CharDesc, World};
 use crate::{
     anim::{Acts, Clip, ClipSet, DollPlan, Own, Rig, motion::Moves, parse_beast},
@@ -9,22 +8,18 @@ use anyhow::{Context, Result, bail, ensure};
 use skald_asset::MeshInfo;
 use std::sync::Arc;
 
-/// Geladene Figur: Beschreibung, Animationen, Skelett
 #[derive(Clone)]
 pub(super) struct Kind {
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
     pub acts: Arc<Acts>,
     pub rig: Arc<Rig>,
-    /// Bauplan zum Umfallen
     pub doll: Arc<DollPlan>,
     pub moves: Option<Arc<Moves>>,
-    /// Aufnahmen für ein Skelett, das kein Mensch ist
     pub own: Option<Arc<Own>>,
     pub face: Option<Arc<FaceKind>>,
 }
 impl CharDesc {
-    /// Suchtabellen aller Figuren bauen, die noch fehlen. Danach liegen sie im Cache
     pub fn cook_moves(a: &Assets) -> Result<()> {
         for n in a.list("characters", "toml") {
             let f = format!("characters/{n}.toml");
@@ -35,7 +30,6 @@ impl CharDesc {
         }
         Ok(())
     }
-    /// Gesicht dieser Figur, falls ihr Modell oder ihre Datei eines verlangt
     fn face(&self, a: &Assets, m: &MeshInfo) -> Result<Option<Arc<FaceKind>>> {
         if self.face.is_none() && m.morph.is_none() {
             return Ok(None);
@@ -47,7 +41,6 @@ impl CharDesc {
         let at = || file.unwrap_or_else(|| "the built-in face".into());
         Ok(Some(Arc::new(kind.with_context(at)?)))
     }
-    /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
     pub(super) fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
         let file = format!("anims/{}.toml", self.anims);
         let human = self.body.is_none() && self.beast.is_none();
@@ -76,7 +69,6 @@ impl CharDesc {
         );
         Ok(clips)
     }
-    /// Skelett dieser Figur. `f` ist ihre Datei, für Meldungen
     pub(super) fn rig(&self, f: &str, m: &MeshInfo) -> Result<Rig> {
         ensure!(self.body.is_none() || self.beast.is_none(), "{f}: a character has either body or [beast], not both");
         let mut rig = match (&self.body, &self.beast) {
@@ -90,7 +82,6 @@ impl CharDesc {
         rig.spring(&self.spring).with_context(|| f.to_string())?;
         Ok(rig)
     }
-    /// Aufnahmen für ein Skelett, das kein Mensch ist
     pub(super) fn own(&self, f: &str, rig: &Rig, clips: &ClipSet) -> Result<Option<Arc<Own>>> {
         if rig.human() {
             return Ok(None);
@@ -132,12 +123,10 @@ impl World {
         self.chars.insert(n.into(), kind);
         Ok(())
     }
-    /// Animationen und Figuren aus den Dateien neu lesen, ohne das Spiel anzuhalten.
     pub fn reload_anims(&mut self, a: &Assets) -> Result<()> {
         a.libs.forget();
         self.renew_anims(a)
     }
-    /// Dasselbe, wenn sich nur Texte geändert haben und keine Aufnahme
     pub fn renew_anims(&mut self, a: &Assets) -> Result<()> {
         self.pairs.renew(super::Pairs::load(a)?);
         let old = std::mem::take(&mut self.chars);

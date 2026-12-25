@@ -1,12 +1,9 @@
-"""Leder und trockener Schlamm"""
-
 import numpy as np
 
 from textures import Tile, lerp, rng01, save, st
 
 
 def h_leder():
-    """Dunkles, benutztes Leder: Narben ohne Zellmuster, Knickfalten, blanke und trockene Stellen"""
     T = Tile(2048, 104)
     u, v = T.warp(9, 0.03)
     u2, v2 = T.warp(23, 0.010, 7)

@@ -1,4 +1,3 @@
-//! Werkzeuge über dem Bild: links Auswählen, Bewegen, Raster, rechts Kamera, Ansicht und Anzeige.
 use super::{Shade, Side, Space, Tool};
 use crate::{
     action,
@@ -19,14 +18,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     ui.scope_builder(build(Layout::right_to_left(Align::Center)), |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         plate(ui, cx, show);
-        // In 2D gibt es weder eine andere Seite noch Prüfbilder
         if !cx.ed.look.flat {
             plate(ui, cx, shading);
             plate(ui, cx, camera);
         }
     });
 }
-/// Dunkle, leicht durchsichtige Unterlage
 fn plate(ui: &mut Ui, cx: &mut Cx, f: fn(&mut Ui, &mut Cx)) {
     let fill = theme::PANEL.gamma_multiply(0.92);
     let look = Frame::new().fill(fill).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(6);
@@ -55,7 +52,6 @@ fn tools(ui: &mut Ui, cx: &mut Cx) {
     button(ui, cx, "tool.move", t == Tool::Move, icons::ARROWS_OUT_CARDINAL);
     button(ui, cx, "tool.rotate", t == Tool::Rotate, icons::ARROWS_CLOCKWISE);
     button(ui, cx, "tool.scale", t == Tool::Scale, icons::RESIZE);
-    // Kacheln gibt es nur in 2D, Modelle nur in 3D
     if cx.ed.look.flat {
         button(ui, cx, "tool.tiles", t == Tool::Tiles, icons::GRID_FOUR);
     } else {

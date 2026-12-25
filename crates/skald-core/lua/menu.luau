@@ -1,9 +1,3 @@
--- Fertige Menüs: Einstellungen, Pause, Titel. Maus, Tastatur und Controller.
---   local menu = require("skald/menu")
---   menu.settings()                                        -- alles, was Engine und Spiel an Optionen haben
---   menu.pause()                                           -- hält das Spiel an: Weiter, Einstellungen, Verlassen
---   menu.title({ title = "…", items = { { "Beginnen", f } } }) -- das Spiel läuft dahinter weiter
---   menu.style({ accent = { 0.4, 0.8, 1 }, sounds = { move = "klick" } })
 local B = require("skald/menu/base")
 B.words = table.clone(require("skald/menu/words"))
 local D = require("skald/menu/dialog")
@@ -25,7 +19,6 @@ function M.style(o)
     end
 end
 
--- Offen? Ein Spiel fragt damit, ob es selbst noch auf Tasten hören soll
 function M.is_open() return #B.stack > 0 end
 function M.close()
     while #B.stack > 0 do
@@ -33,24 +26,17 @@ function M.close()
     end
 end
 
--- In go(): warten, bis alle Menüs zu sind
 function M.wait()
     while M.is_open() do
         wait_real(0)
     end
 end
 
--- o: { tab = "graphics", tabs = { "graphics", "sound" }, live = bool, closed = f }, alles freiwillig
 function M.settings(o) return S.open(o) end
--- Frage mit Knöpfen: { title, text, choices = { { "Ja", f }, { "Nein" } }, back = f, time = s }
 function M.ask(o) return D.ask(o) end
--- Eine Liste zum Auswählen: { title, values = { { value, label, missing = Grund? }, … }, value, pick = f(value),
--- closed = f }. `values` darf sich ändern, während sie offen ist
 function M.pick(o) return D.pick(o) end
--- Etwas eintippen: { title, text, value, keys = "1234567890.:", most = 40, done = f(text), back = f }
 function M.enter(o) return require("skald/menu/entry").open(o) end
 
--- Eine Liste mit Einträgen { "Name", f, stay = bool }. f = "settings", "quit" oder "back" sind fertige Einträge
 local function run(p, item)
     B.sound("ok")
     local f = item[2]
@@ -110,16 +96,12 @@ local function entries(p, x, y, size, a, align)
     end
 end
 
--- Wer das Menü geöffnet hat, wenn mehrere an diesem Bildschirm spielen
 local function whose(p, x, y, a)
     local text = string.gsub(B.say("player"), "{n}", tostring(p.n or 1))
     local w = B.text(x, y, text, 15, { align = 0.5, a = a, color = "dim" })
     if p.color then ui:rect(x - w / 2 - 20, y - 5, 10, 10, { p.color[1], p.color[2], p.color[3], a }, 5) end
 end
 
--- Pause. o: { title, items, more = { Einträge vor den Einstellungen }, restart = f, note, closed = f, live = bool,
--- by = Eintrag aus skald/players }
--- Mit `live` läuft das Spiel dahinter weiter, wie es muss, wenn andere mitspielen
 function M.pause(o)
     o = o or {}
     local items = o.items
@@ -147,7 +129,6 @@ function M.pause(o)
     return B.push(p)
 end
 
--- Titel. o: { title, sub, items, note, size }
 function M.title(o)
     local p = { live = true }
     local items = o.items

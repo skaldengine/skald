@@ -1,5 +1,3 @@
-"""Turm, Burg und Tempel, dazu Mühle, Tor, Masten und Lichterketten"""
-
 import numpy as np
 import szenen
 from orte import ROOT
@@ -10,7 +8,6 @@ from .schreiber import block, ent, frei, titel
 
 
 def turm_burg():
-    """Turm mit Leuchtfeuer und die Burg auf ihrem Felsen"""
     titel("Turm und Burg")
     ent(
         "turm",
@@ -25,7 +22,6 @@ def turm_burg():
 
 
 def tempel():
-    """Der Tempel: übernimmt die Arena aus Winterwacht und stellt das Schwert hinein"""
     titel("Tempel: die Arena aus Winterwacht")
     for e in szenen.dinge(ROOT + "/games/winterwacht", "winterwacht"):
         p = e.get("pos", [0, 0, 0])
@@ -51,7 +47,6 @@ def tempel():
 
 
 def muehle_tor():
-    """Mühle und Dorftor"""
     titel("Mühle, Tor, Masten, Lichterketten")
     MU = (-26.5, -50.0, 38.0)
     frei("muehle", MU[0], hoehe(*MU[:2]) - 0.15, MU[1], MU[2], name="muehle", glow=1, snow=0.8)
@@ -70,7 +65,6 @@ def muehle_tor():
 
 
 def lichterketten():
-    """Masten und die Lichterketten dazwischen"""
     MA = [(-10.6, -0.6, 200), (3.6, -3.4, 250), (5.0, 7.9, 300), (-8.9, 14.6, 120)]
     for x, z, a in MA + [(-0.4, -48.8, 20), (6.6, -48.6, 160), (13.0, 47.6, 200), (9.0, 52.6, 220)]:
         ent("mast", x, z, a, snow=0.5, wind=True)

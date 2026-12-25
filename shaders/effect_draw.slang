@@ -1,4 +1,3 @@
-// Teilchen zeichnen: ein Viereck je Teilchen, von fern nach nah. Was darauf zu sehen ist, steht in effect_looks.slang.
 #pragma once
 #include "effect_looks.slang"
 #include "effect_types.slang"
@@ -7,12 +6,10 @@
 
 static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
 
-/// Nebel zwischen Kamera und p, aus dem Volumen
 float4 air_at(Frame* f, float4 q) {
     float s = pow(saturate(q.w / f->fog_far), 1 / 2.2);
     return T3[f->fog_tex].SampleLevel(S_LINEAR, float3(q.xy / q.w * .5 + .5, s), 0);
 }
-/// Achsen eines Blattes, das sich im Fallen überschlägt oder am Boden liegt
 void leaf_axes(Part p, FxKind* k, out float3 x, out float3 y) {
     if ((p.flags & P_REST) != 0) {
         basis(unpack_n(p.plane_n), x, y);
@@ -32,7 +29,6 @@ float2 spun(float2 e, float angle) {
     float2 r = float2(cos(angle), sin(angle));
     return float2(e.x * r.x - e.y * r.y, e.x * r.y + e.y * r.x);
 }
-/// haze: nur das zeichnen, was das Bild verbiegt, sonst alles andere
 Look put(uint vi, bool haze) {
     Frame* f = pc.f;
     Part p = pc.parts[pc.lists[pc.cap * 3 + vi / 6]];
@@ -45,9 +41,8 @@ Look put(uint vi, bool haze) {
     float d = max(length(v), 1e-3);
     v /= d;
     float3 rt = float3(f->view[0].xyz), up = float3(f->view[1].xyz), to = float3(f->view[2].xyz);
-    float size = max(p.size * size_over(k, life), 1e-5); // `grow` darf bei 0 beginnen
+    float size = max(p.size * size_over(k, life), 1e-5);
     float4 c = half4_of(p.tint) * color_over(k, life);
-    // Kleiner als ein Bildpunkt: nicht kleiner zeichnen, sondern durchsichtiger
     float px = size / (pixel_size(f) * d);
     bool streak = k->stretch > 0;
     if (k->look != L_SMOKE && px < 1.15) {
@@ -57,7 +52,6 @@ Look put(uint vi, bool haze) {
     float angle = p.turn + (k->spin != 0 ? p.age * k->spin * (frac(p.turn * 5.3) - .5) * 2 : 0);
     float2 h = e;
     float speed = length(p.vel);
-    // Was sich im Flug überschlägt, steht frei im Raum statt zur Kamera
     bool flat = k->look == L_LEAF || k->look == L_SHARD || k->look == L_PAPER || k->look == L_COIN;
     bool lying = lies(k->look);
     float3 n = 0;
@@ -68,7 +62,6 @@ Look put(uint vi, bool haze) {
         up = x * cos(p.plane_d) + y * sin(p.plane_d);
         rt = cross(up, n);
         if (k->look == L_ARC) angle = 0;
-        // Am Rand liegt der Boden vielleicht tiefer als das Viereck: Dort schaut man noch durch es hindurch auf ihn
         if (k->look == L_CRACK || k->look == L_STAIN) e *= 1.2;
         h = spun(e, angle);
     } else if (flat) {
@@ -78,10 +71,9 @@ Look put(uint vi, bool haze) {
         float3 dir = p.vel / speed, side = cross(dir, v);
         if (dot(side, side) > 1e-5) {
             rt = normalize(side);
-            // Nie länger als sein Weg: Ein Funke reicht nicht hinter den Ort zurück, an dem er entstand
             float drawn = speed * min(k->stretch, p.age * .75) / size;
             up = dir * (1 + drawn);
-            h.y -= .35 * saturate(drawn); // die Spitze liegt vorn
+            h.y -= .35 * saturate(drawn);
         }
         angle = 0;
     } else if (k->look == L_FLAME) {
@@ -94,11 +86,9 @@ Look put(uint vi, bool haze) {
     o.pos = mul(f->vp, float4(at, 1));
     o.uv = e;
     o.w = o.pos.w;
-    // Vor der Linse auflösen
     float close = k->look == L_SMOKE || k->look == L_FLAME ? smoothstep(.15, .9 + size, d) : smoothstep(.12, .5, d);
     c.a *= close;
     o.fog = air_at(f, mul(f->vp, float4(p.pos, 1)));
-    // Drehung des Vierecks, damit das Licht auf dem gedrehten Ballen aus der richtigen Richtung kommt
     float2 r = float2(cos(angle), sin(angle));
     float3x3 view = float3x3(rt * r.x + up * r.y, up * r.x - rt * r.y, to);
     if (k->lit > 0) {

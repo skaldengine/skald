@@ -1,5 +1,3 @@
-//! Befehle an das laufende Spiel. Eine Tabelle für Kommandozeile, Hilfe und MCP.
-//! Neuer Befehl: eine Datei mit Beschreibung und Funktion, dazu eine Zeile in `COMMANDS`.
 mod ai;
 mod anim;
 mod args;
@@ -42,7 +40,6 @@ use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 
-/// Reihenfolge wie in der Hilfe
 pub const COMMANDS: &[Command] = &[
     look::LOOK,
     describe::DESCRIBE,
@@ -76,15 +73,12 @@ pub const COMMANDS: &[Command] = &[
     quit::QUIT,
 ];
 
-/// Führt einen Befehl aus. `images` in der Antwort nennt Bilddateien.
 type Run = fn(&mut Dev, &mut Session, &Args) -> Result<Value>;
 
 pub struct Command {
     pub name: &'static str,
     pub help: &'static str,
-    /// Pflichtangaben zuerst: Sie dürfen auf der Kommandozeile ohne Namen stehen.
     own: &'static [Arg],
-    /// Nimmt auch die Angaben zur Kamera aus `view.rs`
     view: bool,
     run: Run,
 }
@@ -98,7 +92,6 @@ impl Command {
     pub fn args(&self) -> impl Iterator<Item = &'static Arg> + use<> {
         self.own.iter().chain(if self.view { view::VIEW } else { &[] })
     }
-    /// Unbekannte und fehlende Angaben melden
     fn verify(&self, a: &Args) -> Result<()> {
         let name = self.name;
         for k in a.0.keys() {
@@ -118,7 +111,6 @@ impl Command {
 pub fn find(name: &str) -> Option<&'static Command> {
     COMMANDS.iter().find(|c| c.name == name)
 }
-/// Prüft die Angaben und führt einen Befehl aus.
 pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Map<String, Value>) -> Result<Value> {
     let c = find(name).with_context(|| {
         let all: Vec<_> = COMMANDS.iter().map(|c| c.name).collect();
@@ -128,7 +120,6 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Map<String, Value>) -> 
     c.verify(&a)?;
     (c.run)(d, s, &a).map(cost::noted)
 }
-/// Antwort der Befehle, die das Spiel weiterbewegen: wo es jetzt steht
 fn moment(s: &Session) -> Result<Value> {
     if let Some(e) = &s.error {
         bail!("{e}");

@@ -1,5 +1,3 @@
-"""Boden des Lagers: Lage von Schwert und Feuer, dazu Höhe und geschmolzener Schnee an jeder Stelle"""
-
 import math
 
 import numpy as np
@@ -30,7 +28,6 @@ _I = np.array(SWORD.inverted())
 
 
 def ground(x, y, detail=True):
-    """returns height, melt"""
     p2 = lambda f, o=0.0: np.stack([x * f + o, y * f - o, 0 * x + o * 0.37], -1)
     r = np.hypot(x + 0.1, y)
     rf = np.hypot(x - FIRE[0], y - FIRE[1])
@@ -49,13 +46,11 @@ def ground(x, y, detail=True):
             + 0.0030 * fbm(p2(60, 7), 3)
             + 0.0009 * fbm(p2(190, 1), 2)
         )
-    # fire pit
     n = fbm(p2(5.5, 21), 4)
     rm = rf + 0.11 * n
     melt = np.clip(1.35 - rm / 0.36, 0, 1.2)
     pit = sstep(0.62, 0.30, rm)
     h = h * (1 - 0.65 * pit) - 0.050 * pit + 0.016 * np.exp(-(((rm - 0.66) / 0.09) ** 2))
-    # sword bed
     dx, dy = x - _M[0, 3], y - _M[1, 3]
     ca, sa = math.cos(ANG), math.sin(ANG)
     a = dx * ca + dy * sa

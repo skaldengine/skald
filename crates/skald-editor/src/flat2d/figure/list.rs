@@ -1,4 +1,3 @@
-//! Links: der ganze Bogen, seine Bewegungen und die Knochen und Teile einer Figur.
 use super::{
     read::{Doc, Sort},
     stage,
@@ -17,9 +16,7 @@ use skald_core::scene::flat2d::{
 struct Line {
     sort: Sort,
     name: String,
-    /// So weit eingerückt, wie es Knochen über ihm gibt
     deep: usize,
-    /// Kleines rechts: Dauer oder woran es hängt
     more: String,
 }
 pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet) {
@@ -80,10 +77,8 @@ fn line(ui: &mut Ui, (name, icon): (&str, &str), deep: usize, more: &str, on: bo
     g.galley(pos2(x + 19.0, r.center().y - t.size().y / 2.0), t, theme::TEXT);
     a.clicked()
 }
-/// Bewegungen, wie das Spiel sie kennt, auch Tags aus Aseprite. Jedes Teil unter seinem Knochen
 fn lines(doc: &Doc, s: &Sheet) -> Vec<Line> {
     let sort = if s.puppet.is_some() { Sort::Motion } else { Sort::Clip };
-    // `still` steht für ein Bild ohne Bewegung, der ganze Bogen zeigt es schon
     let real = |n: &str| doc.moving(n).is_some() || n != "still";
     let secs = |v: f32| format!("{v:.2} s");
     let moves = s.clips.iter().filter(|c| real(&c.name));

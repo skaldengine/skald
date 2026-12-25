@@ -1,16 +1,13 @@
-//! `pairs/<name>.toml`, eine Tabelle je Paar.
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
 
-/// Sekunde oder Name eines Ereignisses der Animation von a
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 pub(super) enum Moment {
     At(f32),
     Mark(String),
 }
-/// Wer bleibt, wo er ist
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Lead {
@@ -29,17 +26,14 @@ impl Who {
         self == Self::A
     }
 }
-/// Eine Hand, die am anderen liegen bleibt
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Grab {
     pub who: Who,
     pub hand: String,
-    /// Knochen des anderen
     pub on: String,
     #[serde(default)]
     pub at: Vec3,
-    /// Von wann bis wann. Ohne: vom Treffen bis zum Ende
     pub from: Option<Moment>,
     pub to: Option<Moment>,
 }
@@ -53,14 +47,12 @@ impl Grab {
 pub struct PairDesc {
     pub(super) a: String,
     pub(super) b: Option<String>,
-    /// Platz und Drehung von b in den Achsen von a, bei 1,80 m
     #[serde(default = "ahead")]
     pub(super) at: Vec3,
     #[serde(default = "half")]
     pub(super) yaw: f32,
     #[serde(default = "soon")]
     pub(super) meet: Moment,
-    /// Erst hier beginnt b, bis dahin steht sie, wie sie stand
     pub(super) after: Option<Moment>,
     #[serde(default = "lead")]
     pub(super) lead: Lead,

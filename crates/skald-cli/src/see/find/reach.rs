@@ -1,10 +1,8 @@
-//! Kommt der Held überallhin, wohin er soll?
 use super::{Finding, Ground, p3};
 use crate::see::{name::find, walk::Walk};
 use anyhow::{Context, Result};
 use skald_core::world::Entity;
 
-/// Figuren am Boden, Dinge mit der Marke `goal` und alles aus `more`
 pub fn unreachable(g: &Ground, walk: &Walk, hero: u32, more: &[String]) -> Result<Vec<Finding>> {
     let asked = more
         .iter()

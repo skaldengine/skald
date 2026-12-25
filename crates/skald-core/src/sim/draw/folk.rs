@@ -1,4 +1,3 @@
-//! Menschen einer Stadt im Bild: wer unterwegs ist, und wer an einem Haus draußen steht.
 use super::{Figure, GRAIN, Mesh, Pose, SHADE, Stand, turn};
 use crate::{
     sim::{Living, code, look::Look},
@@ -12,9 +11,7 @@ use skald_sim::{
 };
 use skald_work::gather;
 
-/// So weit kann die Tür oder der Platz vor einem Haus von seiner Mitte weg sein
 const AROUND: f32 = 60.0;
-/// So weit sieht man, wer vor einem Haus steht
 const OUTSIDE: f32 = 300.0;
 
 impl Living {
@@ -28,8 +25,6 @@ impl Living {
         let p = &stage.tables[PEOPLE];
         let far_off = self.far.holds(PEOPLE);
         let far = |l: &Look| if l.desc.far > 0.0 { l.desc.far } else { 1e9 };
-        // Die Orte in der Tabelle sind ein paar Schritte alt, dafür kosten sie nichts: Wer danach schon viel zu weit weg
-        // ist, für den rechnet niemand den Weg nach
         let fast = t.roads.kinds.iter().map(|k| k.speed).fold(1.0, f32::max) * t.people.walk;
         let seen = poses.iter().map(|p| far(p.look)).fold(0.0, f32::max) + TURNS as f32 * t.now.dt * fast + AROUND;
         let (x, z) = (p.f(X), p.f(Z));
@@ -59,13 +54,11 @@ impl Living {
             Some(self.put(pose.look, Stand { mesh: m, id, now, was, size: f.size * left, luck: f.luck, near }))
         };
         out.append(&mut gather(p.rows(), GRAIN, |r, out| out.extend(r.filter_map(walks))));
-        // Wer irgendwo ist und draußen steht
         let h = &stage.tables[HOUSES];
         let outside = |k: usize| -> Vec<Instance> {
             let mut v = vec![];
             let desc = &t.works(stage, k).desc;
             let mid = Vec2::new(h.f(X)[k], h.f(Z)[k]);
-            // Vor ihrer Grenze werden sie kleiner, statt auf einmal zu gehen
             let left = ((OUTSIDE - mid.distance(eye)) / 40.0).min(1.0);
             if desc.spots.is_empty() || left <= 0.0 {
                 return v;

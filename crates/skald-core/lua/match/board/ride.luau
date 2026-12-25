@@ -1,9 +1,7 @@
--- Anzeige um Fahrzeuge: wie viel es noch aushält, wie schnell es ist, wer darin sitzt. Zu Fuß daneben die Taste.
 local ride = require("skald/shooter/ride")
 
 return function(B, tools)
     local L, text, plate, with = B.look, B.text, tools.plate, B.with
-    -- Was hier nichts zu sagen hat, solange jemand sitzt
     function B.hides(p, part)
         if part == "tricks" then return p.s.ride ~= nil end
         return (part == "weapon" or part == "sight") and ride.drives(p.s)
@@ -25,7 +23,6 @@ return function(B, tools)
         text(x + w / 2, y - 53, `{math.floor(math.abs(r.car.speed) * 3.6 + 0.5)} km/h`, 22, L.ink, 1, { number = true })
         plate(x - w / 2, y - 22, w, 8, { 0, 0, 0, 0.5 }, 2)
         ui:box(x - w / 2, y - 22, w * k, 8, { fill = if k < r.d.smoke then L.bad else L.ink, radius = 2 })
-        -- Ein Strich je Platz, der eigene heller
         local n = #r.d.seat
         for i = 1, n do
             local t = r.seats[i]

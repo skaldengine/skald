@@ -1,5 +1,3 @@
-//! Figuren gehen von selbst zu ihrem Ziel: Weg suchen (`plan`), ihm in Bögen folgen (`steer`), anderen ausweichen,
-//! über Lücken springen (`hop`), in Reihe und Glied bleiben (`slot`).
 mod hop;
 mod past;
 mod plan;
@@ -20,39 +18,28 @@ pub(super) fn flat(v: Vec3) -> Vec2 {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Goal {
     At(Vec3),
-    /// Einem Ding hinterher
     Entity(u32),
-    /// Platz neben und hinter einem Anführer: rechts, dahinter
     Slot(u32, Vec2),
 }
-/// Wie jemand geht
 #[derive(Clone, Debug)]
 pub struct Order {
     pub goal: Goal,
     pub speed: f32,
-    /// So nah am Ziel bleibt er stehen
     pub near: f32,
-    /// Blickrichtung am Ziel in Grad
     pub yaw: Option<f32>,
-    /// Diesem Ding auch im Gehen das Gesicht zuwenden
     pub face: Option<u32>,
     pub turn: f32,
     pub accel: f32,
-    /// Andere Kosten nur für ihn
     pub costs: BTreeMap<String, f32>,
-    /// Am Ziel nicht zur Seite gehen, wenn jemand vorbeiwill
     pub hold: bool,
     pub net: Option<usize>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
-    /// Weg wird noch gesucht
     Waiting,
     Going,
-    /// Springt oder klettert
     Hopping,
     There,
-    /// Näher kommt er nicht heran
     Blocked,
     Stuck,
 }
@@ -69,32 +56,24 @@ pub struct Mover {
     pub path: Option<Path>,
     pub leg: usize,
     pub spot: Option<Spot>,
-    /// Nächste Ecken, für die Anzeige
     pub corners: Vec<Corner>,
-    /// Ziel, für das der Weg gilt, und Fassung des Netzes
     aim: Vec3,
     version: u32,
     grown: u32,
-    /// Der Weg führt nur zu einem Zwischenziel: Bis ans Ziel reicht das Netz noch nicht
     part: bool,
-    /// Weiter Weg durch eine Landschaft, nur grob
     trek: Option<Trek>,
-    /// Bild, seit dem er auf einen neuen Weg wartet
     asks: Option<u32>,
     planned: u32,
     hop: Option<Flight>,
     vel: Vec2,
     walls: (Vec3, Vec<(Vec2, Vec2)>),
-    /// Fortkommen in der letzten halben Sekunde: Zeit, gewünschter und wirklicher Weg
     pace: (f32, f32, Vec3),
     slow: f32,
     tries: u8,
     jam: skald_nav::Jam,
     crowded: bool,
-    /// Was dem Skript zuletzt gemeldet wurde
     told: Option<Phase>,
 }
-/// Jemand, dem man ausweicht
 #[derive(Clone)]
 struct Fig {
     id: u32,
@@ -104,23 +83,18 @@ struct Fig {
     height: f32,
     share: f32,
 }
-/// Weg des Anführers in kleinen Schritten, neuester zuletzt
 type Trail = Vec<Vec3>;
 
 #[derive(Clone, Default)]
 pub struct Walk {
     pub list: BTreeMap<u32, Mover>,
     figs: Vec<Fig>,
-    /// Wer dem nahe ist, der gerade ausweicht, damit nicht jeder neuen Speicher holt
     close: Vec<(f32, Mate)>,
     mates: Vec<Mate>,
     grid: Grid,
     trails: BTreeMap<u32, Trail>,
-    /// Alle Wege zu einem Ort, den viele zugleich suchen: Netz, Ziel, Bild
     fields: BTreeMap<(usize, u32), (u32, Field)>,
-    /// Was alle meiden, bis zu dieser Zeit
     pub dangers: Vec<(Danger, f32)>,
-    /// Vielecke, die in diesem Bild geöffnet wurden, und Wege, die noch warten
     pub load: (usize, usize),
 }
 impl Walk {
@@ -132,7 +106,6 @@ impl Walk {
                 (Goal::At(a), Goal::At(b)) => a.distance(*b) > 0.05,
                 (a, b) => a != b,
             };
-            // Derselbe Auftrag in jedem Bild kostet nichts
             if moved(&m.order.goal, &o.goal) || matches!(m.phase, Phase::Stuck | Phase::Blocked) {
                 m.phase = if m.path.is_some() && m.hop.is_none() { Phase::Going } else { m.phase };
                 m.phase = if m.phase == Phase::Hopping { m.phase } else { Phase::Going };
@@ -169,7 +142,6 @@ impl Walk {
         };
         self.list.insert(id, m);
     }
-    /// Stehen bleiben. Ab jetzt bestimmt wieder das Skript.
     pub fn halt(&mut self, w: &mut World, id: u32) {
         if let Some(m) = self.list.remove(&id)
             && let Some(c) = w.get_mut(id).and_then(|e| e.char.as_mut())
@@ -196,7 +168,6 @@ impl Walk {
         }
         self.list = list;
     }
-    /// Wer steht wo?
     fn gather(&mut self, w: &World) {
         self.figs.clear();
         for e in w.entities.of(CHAR).filter(|e| e.visible) {
