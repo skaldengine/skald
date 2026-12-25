@@ -14,14 +14,15 @@ mod submit;
 mod table;
 
 use anyhow::Result;
+use skald_files::Workspace;
 use skald_gpu::{Gpu, ShaderPaths};
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, OnceLock},
 };
 
-fn engine() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+fn engine() -> Workspace {
+    Workspace::flat(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 fn gpu() -> Result<Arc<Gpu>> {
     *state::state() = Default::default();
@@ -39,7 +40,7 @@ fn shaders() -> Result<ShaderPaths> {
         let to = folder();
         let paths = ShaderPaths {
             own: Default::default(),
-            src: engine().join("shaders"),
+            src: engine().engine("shaders"),
             ready: to.join("ready"),
             spirv: to.join("spirv"),
             driver: to.join("driver"),

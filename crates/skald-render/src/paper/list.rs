@@ -60,7 +60,7 @@ pub(super) fn check(name: &str, all: &[Frame], show: &[usize]) -> Result<()> {
     let shown: Vec<_> = show.iter().map(|n| (*n, &all[*n])).collect();
     let new = sheet(&shown, false);
     let path = format!("crates/skald-render/tests/frames/{name}.txt");
-    let file = engine().join(&path);
+    let file = engine().engine(&path);
     if std::env::var("SKALD_FRAMES").is_ok_and(|v| v == "new") {
         file.parent().map(std::fs::create_dir_all).transpose()?;
         return std::fs::write(&file, new).context(path);
