@@ -65,7 +65,7 @@ impl Project {
             b.write(&Path::parse("prefab")?, Some(&json!(name)), Style::default())
         })?;
         self.open_prefabs()?;
-        let warnings = self.settle(&to, &paths(&outline), &entry.path, "")?;
+        let warnings = self.settle_names(&to, &paths(&outline), &entry.path, "")?;
         self.ensure_same(stage, &before, id, &str::to_string)?;
         let path = self.outline(stage).of(id).map(|e| e.path.clone()).unwrap_or_default();
         Ok((file, Moved { paths: vec![path], warnings, ..Moved::default() }))
@@ -91,7 +91,7 @@ impl Project {
         let (file, at) = self.slot(&outline, outline.at(parent(target)), None)?;
         self.put_at(&file, at, blocks).map(drop)
     }
-    pub(super) fn settle(
+    pub(super) fn settle_names(
         &mut self,
         prefab: &Stage,
         old: &BTreeSet<&str>,

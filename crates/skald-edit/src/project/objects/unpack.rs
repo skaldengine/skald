@@ -111,17 +111,17 @@ impl Project {
     }
     fn lay_below(&mut self, entry: &Entry, id: ThingId, root: &Value) -> Result<()> {
         let layer = |part: &str| Layer { id, part: part.into() };
-        self.lay(entry, &layer(""), root)?;
+        self.lay_table(entry, &layer(""), root)?;
         for (part, table) in root.get("set").and_then(Value::as_object).into_iter().flatten() {
-            self.lay(entry, &layer(part), table)?;
+            self.lay_table(entry, &layer(part), table)?;
         }
         let has: BTreeSet<String> = self.values(id).into_iter().flat_map(without).map(String::from).collect();
         for part in without(root).filter(|p| !has.contains(*p)) {
-            self.leave_out(&layer(part))?;
+            self.drop_part(&layer(part))?;
         }
         Ok(())
     }
-    fn lay(&mut self, entry: &Entry, layer: &Layer, table: &Value) -> Result<()> {
+    fn lay_table(&mut self, entry: &Entry, layer: &Layer, table: &Value) -> Result<()> {
         let below = table.get("prefab").is_some() || !layer.part.is_empty();
         let own = self.stated(&self.layer(layer).cloned().unwrap_or_default());
         for (way, _) in own.iter().filter(|(way, v)| !below && !is_own(way) && way.len() == 1 && *v == json!(false)) {

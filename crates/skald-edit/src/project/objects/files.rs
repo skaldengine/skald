@@ -7,7 +7,7 @@ use anyhow::{Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Project {
-    pub(crate) fn files_of(&self, stage: &Stage) -> Vec<Value> {
+    pub(crate) fn stage_list(&self, stage: &Stage) -> Vec<Value> {
         let one = |file: String| {
             let (lines, rows) = self.length(&file);
             let mut row = json!({ "file": file, "lines": lines, "objects": self.objects_of(&file).count() });
@@ -24,13 +24,13 @@ impl Project {
             self.children_behind(stage, &file)?;
             self.format(&file)?;
         }
-        Ok(self.files_of(stage))
+        Ok(self.stage_list(stage))
     }
     pub(crate) fn split_stage(&mut self, stage: &Stage, lines: Option<usize>) -> Result<Vec<Value>> {
         let Stage::Scene(name) = stage else { bail!("a prefab has only one file, it cannot be split") };
         self.call(&format!("Split {name}"));
         self.split(name, lines.unwrap_or(LONG))?;
-        Ok(self.files_of(stage))
+        Ok(self.stage_list(stage))
     }
     fn children_behind(&mut self, stage: &Stage, file: &str) -> Result<()> {
         let outline = self.outline(stage);

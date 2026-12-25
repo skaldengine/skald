@@ -136,7 +136,7 @@ impl Project {
             some |= !all.is_empty();
             for Differs { path, part, what } in all {
                 match what {
-                    What::Value { way, .. } => self.take_back(&outline, &path, &Layer { id, part }, &way, key)?,
+                    What::Value { way, .. } => self.take_back_key(&outline, &path, &Layer { id, part }, &way, key)?,
                     What::Out => self.forget(id, &part)?,
                     What::Added => gone.extend(outline.at(&path)),
                 }
@@ -145,7 +145,7 @@ impl Project {
         ensure!(some, "{}", same_as_prefab(&of, key));
         if gone.is_empty() { Ok(Moved::default()) } else { self.drop_objects(&outline, &gone) }
     }
-    fn take_back(
+    fn take_back_key(
         &mut self,
         outline: &Outline,
         path: &str,

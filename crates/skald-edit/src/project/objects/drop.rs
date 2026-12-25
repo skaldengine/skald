@@ -24,13 +24,13 @@ impl Project {
     }
     pub(super) fn drop_objects(&mut self, before: &Outline, hits: &[usize]) -> Result<Moved> {
         let users = self.user_outlines(&before.stage)?;
-        let had = self.parts_of(&before.stage, &users);
+        let had = self.parts_by_prefab(&before.stage, &users);
         let mut gone: Vec<ThingId> = vec![];
         for entry in hits.iter().map(|i| &before.all[*i]) {
             ensure!(!entry.path.is_empty(), "[root] is the prefab itself, it cannot be deleted");
             if self.is_part(entry) {
                 let layer = entry.layers.first().cloned().context("the object does not exist any more")?;
-                self.leave_out(&layer)?;
+                self.drop_part(&layer)?;
                 gone.extend(self.subtree(before, &entry.path));
             } else if entry.named && !twice(before, &entry.path) {
                 gone.extend(self.subtree(before, &entry.path));
@@ -69,7 +69,7 @@ impl Project {
         }
         out
     }
-    fn parts_of(&self, stage: &Stage, users: &[(Outline, Outline)]) -> Parts {
+    fn parts_by_prefab(&self, stage: &Stage, users: &[(Outline, Outline)]) -> Parts {
         let all = std::iter::once(stage).chain(users.iter().map(|u| &u.0.stage));
         let names = all.filter_map(|s| match s {
             Stage::Prefab(name) => Some(name.clone()),
@@ -94,7 +94,7 @@ impl Project {
         }
         Ok(())
     }
-    pub(super) fn leave_out(&mut self, layer: &Layer) -> Result<()> {
+    pub(super) fn drop_part(&mut self, layer: &Layer) -> Result<()> {
         let table = self.values(layer.id).cloned().unwrap_or_default();
         let set = table.get("set").and_then(Value::as_object).into_iter().flatten().map(|(k, _)| k.as_str());
         let without = without(&table);

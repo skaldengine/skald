@@ -40,7 +40,7 @@ impl Block {
         Ok(())
     }
     pub fn is_object(&self) -> bool {
-        !self.plain && (self.list && self.key == "object" || !self.list && self.key == "root")
+        !self.is_plain() && (self.list && self.key == "object" || !self.list && self.key == "root")
     }
     pub fn may_copy(&self) -> bool {
         self.is_object() || self.list && matches!(self.key.as_str(), "prefab" | "place")

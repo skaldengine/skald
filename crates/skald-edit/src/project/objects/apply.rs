@@ -32,7 +32,7 @@ impl Project {
             all.into_iter().partition(|d| matches!(d.what, What::Value { .. }));
         for Differs { path, part, what } in values {
             let What::Value { way, own, .. } = what else { continue };
-            let (name, target) = self.origin(&outline, instance, &part, to)?;
+            let (name, target) = self.origin_of(&outline, instance, &part, to)?;
             let aim = Stage::Prefab(name.clone());
             let inside = self.outline(&aim);
             let entry = &inside.all[inside.one(self, &format!("/{target}"))?];
@@ -43,7 +43,7 @@ impl Project {
         for Differs { path, part, what } in rest {
             let added = what == What::Added;
             let above = if added { parent(&part) } else { &part };
-            let (name, target) = self.origin(&outline, instance, above, to)?;
+            let (name, target) = self.origin_of(&outline, instance, above, to)?;
             let aim = Stage::Prefab(name.clone());
             if added {
                 let target = join(&target, path.rsplit('/').next().unwrap_or_default());
@@ -51,7 +51,7 @@ impl Project {
                 ensure!(inside.at(&target).is_none(), "the prefab '{name}' already has an object '{target}'");
                 self.adopt(&outline, &path, &aim, &target)?;
                 let old = super::names::paths(&outline);
-                out.warnings.extend(self.settle(&aim, &old, &outline.all[instance].path, &target)?);
+                out.warnings.extend(self.settle_names(&aim, &old, &outline.all[instance].path, &target)?);
             } else {
                 let inside = self.outline(&aim);
                 let hit = inside.one(self, &format!("/{target}"))?;
@@ -62,7 +62,7 @@ impl Project {
         }
         Ok((self.copies(&prefab)?, out))
     }
-    fn origin(&self, outline: &Outline, instance: usize, part: &str, to: Option<&str>) -> Result<(String, String)> {
+    fn origin_of(&self, outline: &Outline, instance: usize, part: &str, to: Option<&str>) -> Result<(String, String)> {
         let shown = join(&outline.all[instance].path, part);
         let mut name = outline.all[instance].prefab.clone().unwrap_or_default();
         let (mut path, mut seen) = (part.to_string(), vec![]);

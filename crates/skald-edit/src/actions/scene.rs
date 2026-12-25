@@ -4,7 +4,7 @@ use anyhow::{Result, ensure};
 
 pub(super) fn list(p: &mut Project, args: &Args) -> Result<Answer> {
     let stage = p.stage(args.text("name"), "")?;
-    Ok(Answer::with("files", p.files_of(&stage).into()))
+    Ok(Answer::with("files", p.stage_list(&stage).into()))
 }
 pub(super) fn format(p: &mut Project, args: &Args) -> Result<Answer> {
     let stage = p.stage(args.text("name"), "")?;

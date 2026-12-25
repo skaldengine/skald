@@ -26,6 +26,7 @@ fn every_command_can_be_shown_everywhere() {
     assert_eq!(names.len(), ALL.len());
     for a in ALL {
         assert!(a.name.split('.').count() == 2 && !a.help.is_empty(), "{}", a.name);
+        assert!(a.run.is_some(), "{} does nothing", a.name);
         let args: Vec<&Arg> = a.all_args().collect();
         let own: BTreeSet<&str> = args.iter().map(|a| a.name).collect();
         assert_eq!(own.len(), args.len(), "{}", a.name);
