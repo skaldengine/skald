@@ -5,6 +5,7 @@ use super::{
     code,
     error::{clean, err},
     fault::Faults,
+    hot,
     net::SharedNet,
     parts,
     require::{self, Read},
@@ -62,7 +63,7 @@ impl Script {
         // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
-        lua.enable_jit(std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
+        hot::begin(&lua);
         let watch = Watch::new(&lua);
         lua.globals().raw_set("_late", watch.late(&lua)?)?;
         let call = watch.call();
@@ -102,6 +103,7 @@ impl Script {
             (w.dt, w.input.dt.min(0.05))
         };
         let mut wrong = Faults::default();
+        wrong.hear(hot::forge(&self.lua));
         wrong.hear(parts::wire(&self.lua, None));
         wrong.hear(self.advance.call::<()>((dt, real)));
         if let Some(t) = &self.tick {

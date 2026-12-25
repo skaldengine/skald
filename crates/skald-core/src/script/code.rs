@@ -1,12 +1,13 @@
 //! Übersetzte Skripte und gelesene Tabellen, für alle Szenen gemeinsam. Der Thread der nächsten Szene füllt den Vorrat,
 //! damit der Szenenwechsel selbst nichts mehr zu übersetzen hat.
 use super::{R, files::all_std};
-use crate::files;
+use crate::{files, tally};
 use mlua::{
     Lua,
     chunk::{Chunk, ChunkMode, Compiler},
 };
 use skald_packages::Packages;
+use skald_work::part;
 use std::{
     collections::{BTreeSet, HashMap},
     path::{Path, PathBuf},
@@ -42,7 +43,11 @@ fn compiler(text: &str) -> Compiler {
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
         .filter(|w| w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !FIXED.contains(w) && w.len() < 60);
     let words: BTreeSet<&str> = words.collect();
-    Compiler::new().set_optimization_level(2).set_type_info_level(1).set_mutable_globals(words)
+    Compiler::new()
+        .set_optimization_level(2)
+        .set_type_info_level(1)
+        .set_mutable_globals(words)
+        .set_disabled_builtins(["math.lerp", "vector.lerp"])
 }
 /// Für kurze Texte von außen (`skald eval`): nichts nachschlagen, nichts umbauen
 pub(super) fn plain() -> Compiler {
@@ -50,7 +55,11 @@ pub(super) fn plain() -> Compiler {
 }
 /// Ein Stück Skript, fertig übersetzt. `name` steht in Fehlermeldungen
 pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
-    let made = keep(&CODE, name, text, || compiler(text).compile(text));
+    let made = keep(&CODE, name, text, || {
+        part!("compile");
+        tally::add("script compiled", 1);
+        compiler(text).compile(text)
+    });
     match made {
         Ok(b) => lua.load(b.to_vec()).set_mode(ChunkMode::Binary),
         // Luau meldet den Fehler noch einmal, dann mit Datei und Zeile

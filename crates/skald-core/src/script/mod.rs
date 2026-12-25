@@ -31,6 +31,7 @@ mod flight;
 mod game;
 mod guide;
 mod held;
+mod hot;
 mod input;
 mod kit;
 mod lamp;
