@@ -24,6 +24,7 @@ pub struct FrameData {
     /// Weitere Stücke, wenn der Ring nicht reicht, siehe `cmd/data.rs`
     pub(crate) more: Vec<Buffer>,
     pub(crate) value: u64,
+    sent_before: u64,
     pub(crate) scopes: Vec<(String, u32, u32)>,
     garbage: Vec<Garbage>,
 }
@@ -43,7 +44,17 @@ impl FrameData {
             )?;
             gpu.dev.reset_query_pool(queries, 0, MAX_QUERIES);
             let ring = gpu.buffer("frame ring", RING, MemoryLocation::CpuToGpu)?;
-            Ok(Self { pool, lanes, queries, ring, more: vec![], value: 0, scopes: vec![], garbage: vec![] })
+            Ok(Self {
+                pool,
+                lanes,
+                queries,
+                ring,
+                more: vec![],
+                value: 0,
+                sent_before: 0,
+                scopes: vec![],
+                garbage: vec![],
+            })
         }
     }
     /// Zeiten des fertigen Bildes und seine ganze Dauer in Millisekunden. `None`: Die Karte hat keine geliefert.
@@ -76,9 +87,10 @@ impl Gpu {
         let idx = (self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize;
         let mut f = self.frames[idx].lock();
         let t = Instant::now();
+        let free = free_after(f.value, f.sent_before);
         unsafe {
             self.told(self.dev.wait_semaphores(
-                &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[f.value]),
+                &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[free]),
                 u64::MAX,
             ))?;
             self.waited.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
@@ -97,6 +109,7 @@ impl Gpu {
         let old = std::mem::take(&mut f.garbage);
         // Neuer Müll gehört zu allen bisher abgeschickten Frames und wird erst in FRAMES Runden frei.
         f.garbage = std::mem::take(&mut *self.garbage.lock());
+        f.sent_before = self.submitted.load(Ordering::Relaxed);
         drop(f);
         self.collect(old);
         Ok(idx)
@@ -106,4 +119,14 @@ impl Gpu {
         let sum = self.timings.lock().iter().map(|t| t.1).sum::<f32>();
         sum.min(self.span.load(Ordering::Relaxed) as f32 / 1000.0)
     }
+}
+
+fn free_after(own: u64, sent_before: u64) -> u64 {
+    own.max(sent_before)
+}
+
+#[test]
+fn garbage_of_a_frame_that_was_never_sent_waits_for_the_one_before() {
+    assert_eq!(free_after(6, 7), 7);
+    assert_eq!(free_after(8, 7), 8);
 }
