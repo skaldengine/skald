@@ -48,6 +48,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |
 | `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step |
+| `SKALD_LATENCY` | `old`: the earlier rule for [low latency](upscaling.md#latency), only to compare the two |
 | `SKALD_NET` | `local`: nothing leaves this computer, for [tests of online games](networking.md#commands) |
 | `SKALD_LUA` | Folder with the Luau modules of the engine, for work on the engine: they are read from there and reloaded while running |
 

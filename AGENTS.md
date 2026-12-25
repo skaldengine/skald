@@ -85,6 +85,8 @@ python scripts/check_guides.py  # after changes to a guide in docs/en or a kind 
 
 Use `skald compare --accept` only after looking at the pictures in `cache/compare/` and only if the difference is intended.
 
+Without a computer of your own: push a branch named `ci-<topic>`, GitHub then tests what your change concerns. `full-<topic>` tests everything on Windows and Linux. A failure in short: `gh run view RUN --log-failed`. See *Tests on GitHub* in `CONTRIBUTING.md`.
+
 ## Where things are
 
 | Path | |

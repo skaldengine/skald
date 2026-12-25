@@ -6,10 +6,10 @@ Without a graphics card, so it also runs in CI.
 
 OUT         default dist/engine
 --zip       also write OUT/skald-<version>-<system>.zip, on Linux a .tar.gz
---servers=FOLDER  add the skald-server-<system> of other systems from there, see .github/workflows/linux.yml. With
-            them, 'skald build --server linux' works on Windows without a download
+--servers=FOLDER  add the skald-server-<system> of other systems from there, see .github/workflows/packages.yml.
+            With them, 'skald build --server linux' works on Windows without a download
 --no-build  take the programs of the last run from target/spiel/engine
---draft     for a test: programs of the working profile, quickly built. Folders of this computer are in them"""
+--draft     for a test: programs of the profile "fast", quickly built. Folders of this computer are in them"""
 
 import gzip, os, platform, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
 from pathlib import Path
@@ -22,7 +22,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = Path(ARGS[0] if ARGS else ROOT / "dist/engine").resolve()
 EXE = ".exe" if os.name == "nt" else ""
 DRAFT = "--draft" in sys.argv
-PROFILE, TARGET = ("release", ROOT / "target") if DRAFT else ("dist", ROOT / "target/spiel")
+PROFILE, TARGET = ("fast", ROOT / "target") if DRAFT else ("dist", ROOT / "target/spiel")
 READY = TARGET / "engine"
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text("utf8"))["workspace"]["package"]["version"]
 ARCH = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), platform.machine().lower())
