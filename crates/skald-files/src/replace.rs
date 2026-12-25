@@ -19,7 +19,7 @@ pub fn replace(from: &Path, to: &Path) -> Result<()> {
 }
 pub fn save(p: &Path, b: &[u8]) -> Result<()> {
     p.parent().map_or(Ok(()), std::fs::create_dir_all)?;
-    let tmp = p.with_extension("tmp");
+    let tmp = beside(p);
     let write = || {
         let mut f = File::create(&tmp)?;
         f.write_all(b)?;
@@ -28,6 +28,11 @@ pub fn save(p: &Path, b: &[u8]) -> Result<()> {
         replace(&tmp, p)
     };
     write().inspect_err(|_| drop(std::fs::remove_file(&tmp)))
+}
+fn beside(p: &Path) -> PathBuf {
+    let mut name = p.as_os_str().to_owned();
+    name.push(".tmp");
+    name.into()
 }
 pub fn keep_copy(p: &Path, old: &[u8]) -> Result<PathBuf> {
     for n in 1..100 {
@@ -61,10 +66,12 @@ mod tests {
     fn every_old_file_is_kept_once() {
         let d = std::env::temp_dir().join(format!("skald-kept-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        let p = d.join("a.save");
+        let (p, other) = (d.join("a.save"), d.join("a.tmp"));
+        save(&other, b"new").unwrap();
         let kept = [b"1", b"2", b"1"].map(|b| keep_copy(&p, b).unwrap());
         assert_eq!(kept, ["a.kept", "a.kept2", "a.kept"].map(|n| d.join(n)));
         assert_eq!(std::fs::read(&kept[1]).unwrap(), b"2");
+        assert_eq!(std::fs::read(&other).unwrap(), b"new");
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]
@@ -76,7 +83,7 @@ mod tests {
         save(&p, b"22").unwrap();
         assert_eq!(std::fs::read(&p).unwrap(), b"22");
         assert_eq!(std::fs::read_dir(d.join("deeper")).unwrap().count(), 1);
-        std::fs::create_dir(p.with_extension("tmp")).unwrap();
+        std::fs::create_dir(beside(&p)).unwrap();
         assert!(save(&p, b"333").is_err());
         assert_eq!(std::fs::read(&p).unwrap(), b"22");
         std::fs::remove_dir_all(d).unwrap();
