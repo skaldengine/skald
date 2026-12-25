@@ -1,4 +1,3 @@
-// Umgebungslicht aus dem fertigen Himmel ringsum. Es steht danach in den Rahmendaten, als käme es aus [env].
 #include "common.slang"
 #include "math.slang"
 #include "sky.slang"
@@ -20,7 +19,6 @@ void air_ambient() {
             float w = sin(e), o = w * smoothstep(.3, .9, d.y), r = w * smoothstep(.35, .05, d.y);
             oben += c * o;
             rand += c * r;
-            // Was von oben auf einen flachen Boden fällt, etwas zum Horizont hin geöffnet
             all += c * w * (d.y + .25);
             wo += o;
             wr += r;

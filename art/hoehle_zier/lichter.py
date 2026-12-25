@@ -1,5 +1,3 @@
-"""Butterlampen, Ampel, Lotoslicht und Glocke"""
-
 import numpy as np
 
 from orte import ROOT
@@ -10,7 +8,6 @@ M = ROOT + "/games/klamm/models/"
 
 
 def lampen(r, name, n, b, t, kerzen):
-    """Butterlampen: Schälchen aus Bronze und Kerzenstümpfe mit Flamme"""
     P, K = [], []
     for i in range(n):
         for _ in range(60):
@@ -108,7 +105,6 @@ flamme = lambda y, h, w: drehkoerper(
 
 
 def ampel_lotos():
-    """Ampel: Bronzeschale an drei Ketten. Lotoslicht: schwimmende Blüte mit Kerze"""
     P = [
         drehkoerper(
             [
@@ -162,8 +158,6 @@ def ampel_lotos():
 
 
 def glocke(r):
-    """Glocke mit Buckeln und zwei Ketten, hängen am Ursprung"""
-    # Glocke mit Buckeln, hängt am Ursprung
     G = [
         drehkoerper(
             [

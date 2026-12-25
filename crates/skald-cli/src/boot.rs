@@ -1,4 +1,3 @@
-//! Start: die Dateien der Engine finden, Grafikkarte öffnen, Renderer anlegen.
 use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;
 use skald_gpu::{Gpu, ShaderPaths};
@@ -10,11 +9,8 @@ use std::{
     sync::Arc,
 };
 
-/// Schalter der Prüfschicht
 const SYNC: &str = "VK_KHRONOS_VALIDATION_VALIDATE_SYNC";
 
-/// Ordner mit den Dateien der Engine: `SKALD_HOME`, sonst neben dem Programm oder darüber. Beim Entwickeln der Engine ist
-/// das ihr Repository. Wer ihr Programm woanders hin übersetzt, steht selbst darin.
 pub fn home() -> Result<PathBuf> {
     let is = |p: &Path| p.join("shaders/common.slang").is_file();
     if let Some(h) = std::env::var_os("SKALD_HOME").map(PathBuf::from) {
@@ -32,10 +28,8 @@ pub fn home() -> Result<PathBuf> {
         )
     })
 }
-/// Ordner des Benutzers für dieses Spiel: Spielstand und fertige Pipelines
 pub use skald_core::files::personal::user_dir;
 
-/// Ordner für Absturzberichte und Ruckler: beim Entwickeln `cache/`, bei einem fertigen Spiel der des Benutzers
 pub fn notes_dir(root: &Path) -> PathBuf {
     finished().and_then(|m| user_dir(&m.game)).unwrap_or_else(|| root.join("cache"))
 }
@@ -46,7 +40,6 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
         if d.exists() {
             unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
         }
-        // Auch Barrieren, die fehlen: Auf der eigenen Karte sieht man davon oft nichts
         if std::env::var_os(SYNC).is_none() {
             unsafe { std::env::set_var(SYNC, "1") };
         }
@@ -61,16 +54,13 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
 pub fn renderer(gpu: &Arc<Gpu>, root: &Workspace) -> Result<Renderer> {
     Renderer::new(gpu, shaders(root))
 }
-/// Shader liest die Engine bei sich, was sie neu übersetzt, landet beim Benutzer
 pub fn shaders(root: &Workspace) -> ShaderPaths {
     let spirv = root.join("cache/shaders");
-    // Ein fertiges Spiel schreibt nichts in seinen Ordner
     let own = finished().and_then(|m| user_dir(&m.game));
     let driver = own.unwrap_or_else(|| spirv.clone()).join("pipelines.bin");
     let (src, ready) = (root.engine("shaders"), root.engine("spirv"));
     ShaderPaths { own: Default::default(), src, ready, spirv, driver, slangc: slangc(root) }
 }
-/// Shader-Übersetzer: SKALD_SLANGC, sonst der aus scripts/setup, sonst irgendeiner im Suchpfad.
 pub fn slangc(root: &Workspace) -> PathBuf {
     let exe = format!("slangc{}", std::env::consts::EXE_SUFFIX);
     let own = root.engine("tools/slang/bin").join(&exe);

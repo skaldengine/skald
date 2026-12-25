@@ -1,5 +1,3 @@
-"""Figuren und Galerien auf den Rängen"""
-
 import numpy as np
 
 from hoehle_form import SAEULEN
@@ -7,14 +5,11 @@ from .buch import KALT, WARM, by, gier, richte, strahl
 
 
 def figuren(ding, licht):
-    """Wächter an den Füßen der großen Säulen, Heilige in den Seiten"""
-
     for x, z, g in ((-19.5, -27.5, 15), (20, -27, 15)):
         ding("hoehle_fluegelwesen", (x, by(x, z) - 0.4, z), richte(x, z, 0, -4), g, tags=["waechter"])
     for x, z, g in ((-35.5, -6, 15.0), (36.5, -6, 15.5)):
         ding("hoehle_buddha_ganz", (x, by(x, z) - 0.6, z), richte(x, z, 0, 0), g, tags=["heiliger"])
         v = np.array([-x, 0, -z]) / np.hypot(x, z)
-        # Glut zu Füßen, das Gesicht im kalten Gegenlicht
         licht(np.array([x, 2.2, z]) + v * 6.5, WARM, 60, 0.8, 30, 0.06)
         licht(np.array([x, 27.0, z]) + v * 10 + np.array([0, 0, 5]), KALT, 130, 1.5, 24)
     ding(
@@ -25,7 +20,6 @@ def figuren(ding, licht):
 
 
 def galerien(r, ding, licht):
-    """Galerien auf den Rängen: Pfeiler, Gebälk, dahinter Lampen und Figuren"""
     lampen = []
 
     def galerie(h, w0, w1, jx=6.0):
@@ -113,7 +107,6 @@ def galerien(r, ding, licht):
         (17.3, 130, 228),
     ):
         galerie(h, a, b)
-    # Jede zweite Lampengruppe bekommt ein echtes Licht, die übrigen leuchten nur selbst
     for i, (p, h) in enumerate(lampen):
         if i % 3 == 0:
             licht(p, WARM, 9 if h < 3 else 13, 0.5, 13, 0.08)

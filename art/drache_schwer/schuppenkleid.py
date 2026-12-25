@@ -1,5 +1,3 @@
-"""Schuppen in Reihen auf dem neuen Leib und die Haut darunter"""
-
 import numpy as np
 
 from skraw import Part
@@ -8,7 +6,6 @@ from .masse import PI, gl, rau, ss
 
 
 def vorbild(m, P, T, MA, teil, nt, A, E, w, col):
-    """Vorbild einer Schuppe: aus der Mitte der Flanke, in Länge, Breite, Höhe zerlegt"""
     k = MA == 0
     ids = np.unique(T[k & (w[T[:, 0]] == 0)])
     tt = np.unique(teil[ids])
@@ -41,8 +38,6 @@ def vorbild(m, P, T, MA, teil, nt, A, E, w, col):
 
 
 def schuppen(teile, la, lb, lh, ln, uv0, st, vc):
-    """Reihen aus Schuppen rund um den Leib, in den Narben fehlen sie"""
-    # ---- Reihen
     r = np.random.default_rng(3)
     RZ, RP, RG, reihe = [], [], [], 0
     z = -0.35
@@ -84,7 +79,6 @@ def schuppen(teile, la, lb, lh, ln, uv0, st, vc):
     q, nn, tz, tp, _ = ort(zz, ph, h.ravel() - 0.012)
     L = np.tile(ln, (n, 1))
     no = tz * L[:, :1] + tp * L[:, 1:2] + nn * L[:, 2:] - tz * np.repeat(auf, len(la))[:, None]
-    # Rücken dunkel, Flanken elfenbein, dazwischen in Flecken
     dun = ss(
         1.25, 0.35, np.abs(RP) + 0.55 * rau(np.stack([RZ, RP * 3, 0 * RZ], 1), 0.22, 4, 8) + 0.10 * r.normal(0, 0.5, n)
     )
@@ -120,7 +114,6 @@ def schuppen(teile, la, lb, lh, ln, uv0, st, vc):
 
 
 def haut(teile):
-    """Haut darunter, in den Narben wulstiges Fleisch"""
     nz, nf = 760, 112
     z = np.linspace(-0.7, 40.75, nz)
     f = np.linspace(-PI, PI, nf, endpoint=False)

@@ -1,4 +1,3 @@
-//! Textdateien als Felder, bedient wie von Hand.
 use super::Hand;
 use skald_editor::{
     egui::{PointerButton, pos2, vec2},
@@ -6,7 +5,6 @@ use skald_editor::{
     theme::icons,
 };
 
-/// Text der offenen Datei
 fn text(h: &Hand) -> String {
     h.shell.ed.docs.p.text(&h.shell.ed.data.file).unwrap()
 }
@@ -17,7 +15,6 @@ fn a_character_shows_what_the_manual_knows() {
     assert!(!h.shell.ed.open_data("scenes/editor.toml"));
     h.size[1] = 2400;
     h.frames(6);
-    // Was dasteht und was fehlt, mit Namen und Vorgabe
     assert!(h.sees("Weight") && h.sees("Slope"));
     h.picture("files_character");
     h.click("weapon");
@@ -31,7 +28,6 @@ fn tables_are_added_renamed_and_doubled() {
     h.frames(6);
     let before = text(&h);
     let steps = h.shell.ed.docs.p.steps().1;
-    // Jeder Kanal des Mischers steht für sich, obwohl im Text alle in einem Stück liegen
     h.click("ambience");
     assert!(h.sees("Duck 1: voice"));
     h.picture("files_sound");
@@ -85,7 +81,6 @@ fn a_mood_has_the_fields_of_the_environment() {
     h.picture("files_mood");
     assert!(h.sees("Sun height"));
 }
-/// Kurven und Farbverläufe lassen sich ziehen
 #[test]
 fn curves_and_ramps_are_drawn() {
     let mut h = Hand::new();
@@ -99,7 +94,6 @@ fn curves_and_ramps_are_drawn() {
     h.frames(6);
     h.picture("files_curve");
     let before = h.shell.ed.docs.p.text("numbers/shape.toml").unwrap();
-    // Der mittlere Punkt liegt in der Mitte des Feldes, das über "3 points" so breit ist wie die Zeile
     let under = h.shell.find_text("3 points").unwrap();
     h.drag(pos2(1127.0, under.center().y - 78.0), vec2(0.0, 14.0));
     let after = h.shell.ed.docs.p.text("numbers/shape.toml").unwrap();
@@ -107,7 +101,6 @@ fn curves_and_ramps_are_drawn() {
     assert!(after.contains("[0, 1]") && after.contains("[1, 4]"), "{after}");
     h.picture("files_curve_dragged");
 }
-/// Jede Textdatei des Labors lässt sich zeigen, und keine Zeile ist rohes JSON von mehr als einem Bildschirm
 #[test]
 fn every_file_opens() {
     let mut h = Hand::new();

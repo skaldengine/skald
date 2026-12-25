@@ -1,5 +1,3 @@
-//! Zusammen spielen im Editor: Server und Mitspieler rechnen alle hier, verbunden über eine gerechnete Leitung. Man
-//! sitzt bei einem von ihnen und wechselt, wann man will.
 use crate::{
     action::Action,
     bots::list,
@@ -13,38 +11,28 @@ use egui::{
 };
 use skald_core::net::Rules;
 
-/// Leitungen zur Auswahl. Der Text ist derselbe wie hinter `-- net:` in einem Testspieler
 pub const LINES: [(&str, &str, &str); 4] = [
     ("Same house", "delay=4 jitter=1", "4 ms there and back, nothing gets lost"),
     ("Same country", "delay=50 jitter=8 loss=0.5", "50 ms, one packet in 200 is lost"),
     ("Across the ocean", "delay=160 jitter=20 loss=1.5", "160 ms, uneven"),
     ("Bad mobile line", "delay=220 jitter=70 loss=8 reorder=3", "220 ms, very uneven, one packet in 12 is lost"),
 ];
-/// Was die anderen tun, sonst steht hier der Name eines Testspielers
 pub const STILL: &str = "stand";
 pub const SAME: &str = "same";
 
-/// Zahlen eines Platzes. Der erste ist der Server
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Seat {
     pub ping: f32,
-    /// Verlorene Pakete, Anteil
     pub loss: f32,
-    /// kB je Sekunde herein und hinaus
     pub kb: [f32; 2],
-    /// So weit in der Vergangenheit sieht er die anderen, Millisekunden
     pub delay: f32,
-    /// Berichtigungen seit dem Anfang
     pub fixes: u32,
 }
 pub struct Round {
     pub seats: Vec<Seat>,
-    /// Wer zu sehen ist und die Tasten bekommt
     pub shown: usize,
-    /// So viele sollen es werden, der Server zählt nicht
     pub want: usize,
 }
-/// Wie gespielt werden soll
 #[derive(Clone, Debug, PartialEq)]
 pub struct Wish {
     pub players: usize,
@@ -53,18 +41,13 @@ pub struct Wish {
 }
 #[derive(Default)]
 pub struct Together {
-    /// Es läuft eine Runde
     pub round: Option<Round>,
-    /// Diesen Platz zeigen
     pub look: Option<usize>,
-    /// Stand des Textes, für den die Zahl gilt: Mitspieler laut net.toml, 0 ohne die Datei
     most: Option<((u64, u64), usize)>,
 }
 
-/// Höchstens so viele spielen im Editor mit: Jeder rechnet ein ganzes Spiel
 const MOST: usize = 8;
 
-/// Mitspieler, die dieses Spiel erlaubt
 fn most(cx: &mut Cx) -> usize {
     let r = cx.ed.stand();
     if let Some((_, n)) = cx.ed.together.most.filter(|m| m.0 == r) {
@@ -76,10 +59,8 @@ fn most(cx: &mut Cx) -> usize {
     cx.ed.together.most = Some((r, n));
     n
 }
-/// Vor dem Start: Spielen mehrere, und wie?
 pub fn wish(cx: &mut Cx) -> Option<Wish> {
     if let Some(name) = cx.ed.bots.watch.clone() {
-        // Ein Testspieler sagt selbst, wie viele er braucht
         let net = list::all(cx).into_iter().find(|b| b.name == name)?.net?;
         return Some(Wish { players: 0, line: net, others: name });
     }
@@ -98,13 +79,11 @@ pub const ACTIONS: &[Action] = &[Action::new("play.next_player", "Look at the ne
 .menu("Play")
 .when(|cx| cx.ed.together.round.is_some())];
 
-/// Knopf neben den Spielknöpfen: wie viele, an welcher Leitung, und wer die anderen spielt
 pub fn button(ui: &mut Ui, cx: &mut Cx) {
     let n = cx.ed.prefs.players.clamp(1, most(cx).max(1));
     let ink = if n > 1 { theme::ACCENT } else { theme::TEXT };
     let text = RichText::new(format!("{} {n}", icons::USERS)).size(13.0).color(ink);
     ui.add_enabled_ui(!cx.ed.play.on() && cx.live.is_some(), |ui| {
-        // Hier stellt man mehreres auf einmal ein
         let stay = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
         let r = MenuButton::new(text).config(stay).ui(ui, |ui| choose(ui, cx)).0;
         r.on_hover_text(if n > 1 { format!("{n} players") } else { "Players".into() });
@@ -150,7 +129,6 @@ fn head(ui: &mut Ui, t: &str) {
     ui.add_space(4.0);
     ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
 }
-/// Rückgabe: eine andere gewählt
 fn lines(ui: &mut Ui, now: &mut String) -> bool {
     let mut new = false;
     for (name, line, about) in LINES {
@@ -161,17 +139,14 @@ fn lines(ui: &mut Ui, now: &mut String) -> bool {
     new
 }
 
-/// Über dem laufenden Spiel: wer mitspielt und wessen Bild man sieht
 pub fn seats(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let Some(round) = cx.ed.together.round.take() else { return };
     let (n, shown) = (round.seats.len(), round.shown);
-    // Wer spielt, soll nur das Spiel sehen
     if !cx.ed.play.captured {
         let size = vec2((58.0 + n as f32 * 82.0 + 40.0).min(r.width() - 24.0), 34.0);
         let at = Rect::from_min_size(pos2(r.center().x - size.x / 2.0, r.top() + 10.0), size);
         let line = Stroke::new(1.0, theme::LINE);
         ui.painter().rect(at, 8.0, theme::POPUP.gamma_multiply(0.96), line, StrokeKind::Inside);
-        // Klicks zwischen die Knöpfe gehören nicht dem Spiel
         ui.interact(at, ui.scope_id().with("seats"), Sense::click_and_drag());
         let row = UiBuilder::new().max_rect(at.shrink2(vec2(6.0, 4.0))).layout(Layout::left_to_right(Align::Center));
         let mut ui = ui.new_child(row);
@@ -224,9 +199,7 @@ fn tip(s: &Seat) -> String {
         s.ping, s.delay, s.fixes
     )
 }
-/// Damit der Knopf in die obere Leiste passt
 pub const WIDTH: f32 = 54.0;
-/// Trennstrich davor
 pub fn rule(ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(9.0, 16.0), Sense::hover());
     ui.painter().vline(r.center().x, r.y_range(), Stroke::new(1.0, theme::LINE));

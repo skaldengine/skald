@@ -1,6 +1,3 @@
-"""Der Festkörper der ganzen Festung als ein grobes Netz: darauf wird gegangen, daran prallt und dahinter versteckt man
-sich. -> games/labor/models/ki_koerper.skraw"""
-
 import os
 import sys
 
@@ -15,7 +12,7 @@ from skraw import Part, write
 G = 3.6
 SEITEN = np.array(
     [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
-)  # je vier Ecken eines Quaders, Ecke = 4x + 2y + z
+)
 
 
 def q(x0, y0, z0, x1, y1, z1):
@@ -23,7 +20,6 @@ def q(x0, y0, z0, x1, y1, z1):
 
 
 def zinnen(u0, u1, v, laengs="x"):
-    """Brustwehr mit Lücken wie im Modell"""
     B = [(u0, G - 0.3, v - 0.225, u1, G + 0.97, v + 0.225)]
     k = np.floor((u0 + 1) / 2) * 2 - 1
     while k < u1:

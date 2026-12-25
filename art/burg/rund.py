@@ -1,5 +1,3 @@
-"""Runde Mauern mit Fugen und das Spitzdach darauf"""
-
 import numpy as np
 from dorf import ab
 from sdf import st

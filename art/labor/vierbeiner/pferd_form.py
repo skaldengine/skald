@@ -1,10 +1,7 @@
-"""Pferd: Skelett und Körper als Abstandsfunktion. Widerrist 1,58 m, Blick nach −z."""
-
 import numpy as np
 import sdf as S
 from grund import F, Skelett, V, leib, spiegel
 
-# Kopf: eigene Achsen (x, Stirnseite, zum Maul) um das Genick
 KOPF = V(0, 1.905, -0.985)
 VOR = V(0, -0.80, -0.60) / np.linalg.norm(V(0, -0.80, -0.60))
 HOCH = np.cross(VOR, V(-1, 0, 0))
@@ -19,7 +16,6 @@ SCHWEIF = [
     (0, 0.70, 1.0),
     (0, 0.52, 0.99),
 ]
-# Kamm: dort wächst die Mähne, vom Widerrist zum Genick
 KAMM = [(0, 1.545, -0.36), (0, 1.60, -0.50), (0, 1.695, -0.64), (0, 1.80, -0.775), (0, 1.895, -0.89), (0, 1.955, -0.97)]
 
 
@@ -54,7 +50,6 @@ def skelett():
     p("hoofh", "cannonh*", (0.150, 0.158, 0.650))
     for k, o in enumerate(SCHWEIF):
         n(f"tail_{k}", f"tail_{k-1}" if k else "pelvis", o)
-    # Mähne: fünf Ketten auf der rechten Seite, dazu der Schopf
     for i, hals in enumerate(("neck_0", "neck_1", "neck_1", "neck_2", "neck_3")):
         a, b = V(*KAMM[i]), V(*KAMM[i + 1])
         for k, (x, y, z) in enumerate(((0.035, -0.015, 0.0), (0.105, -0.11, 0.015), (0.135, -0.24, 0.03))):
@@ -108,7 +103,6 @@ LEIB = [
 
 
 def fessel(p, x, z, vorn):
-    """Fesselkopf, Fessel, Huf. z = Mitte des Röhrbeins unten"""
     U = S.smin
     d = S.ell(p, (x, 0.150, z - 0.002), (0.039, 0.044, 0.044))
     d = U(d, S.ell(p, (x, 0.140, z + 0.030), (0.020, 0.028, 0.020)), 0.018)
@@ -116,7 +110,6 @@ def fessel(p, x, z, vorn):
 
 
 def huf(p, x, z):
-    """Hornschuh: vorne schräg, unten breiter, Strahl angedeutet"""
     y = p[:, 1]
     t = (y / 0.088).clip(-0.2, 1.1)
     c = V(x, 0, z - 0.066) + np.stack([0 * t, 0 * t, t * 0.030], 1)
@@ -132,7 +125,6 @@ def huf(p, x, z):
 
 def beine(p):
     U = S.smin
-    # Vorne: Oberarm, Ellbogen, Unterarm mit Strecker und Beuger, Karpus, Röhre mit Sehnen
     d = S.limb(p, (0.160, 1.05, -0.565), (0.178, 0.93, -0.36), [(0, 0.098), (0.5, 0.100), (1, 0.080)])
     d = U(d, S.ell(p, (0.160, 0.985, -0.295), (0.055, 0.105, 0.075), S.rot("x", 18)), 0.06)
     v = S.limb(p, (0.172, 0.90, -0.350), (0.151, 0.49, -0.362), [(0, 0.088), (0.25, 0.084), (0.65, 0.054), (1, 0.042)])
@@ -145,7 +137,6 @@ def beine(p):
     v = U(v, r, 0.022)
     v = U(v, fessel(p, 0.150, -0.368, True), 0.014)
     d = U(d, v, 0.055)
-    # Hinten: Oberschenkel, Knie, Hose, Unterschenkel, Achillessehne, Sprunggelenk, Röhre
     k = S.limb(p, (0.120, 1.24, 0.55), (0.178, 0.95, 0.42), [(0, 0.165), (0.5, 0.145), (1, 0.105)], ((1, 0, 0), 0.85))
     k = U(
         k,
@@ -173,7 +164,6 @@ def koerper(P):
     p = spiegel(P)
     U = S.smin
     d = leib(p, LEIB, 2.1)
-    # Hals: Kamm, Mitte, Luftröhre
     h = S.limb(p, (0, 1.42, -0.40), (0, 1.862, -0.925), [(0, 0.112), (0.5, 0.084), (1, 0.074)], ((1, 0, 0), 0.8))
     h = U(
         h,
@@ -185,7 +175,6 @@ def koerper(P):
         S.limb(p, (0, 1.13, -0.605), (0, 1.680, -0.965), [(0, 0.132), (0.45, 0.092), (1, 0.072)], ((1, 0, 0), 0.9)),
         0.07,
     )
-    # Kopf-Arm-Muskel über der Drosselrinne
     h = U(h, S.limb(p, (0.110, 1.16, -0.60), (0.058, 1.74, -0.945), [(0, 0.058), (0.5, 0.043), (1, 0.036)]), 0.045)
     d = U(d, h, 0.10)
     d = U(d, S.ell(p, (0.150, 1.27, -0.415), (0.070, 0.245, 0.110), S.rot("x", 38)), 0.07)
@@ -194,7 +183,6 @@ def koerper(P):
     d = U(d, S.ell(p, (0.125, 1.385, 0.545), (0.135, 0.140, 0.230), S.rot("x", 8)), 0.09)
     v, hi = beine(p)
     d = U(U(d, v, 0.07), hi, 0.085)
-    # Furchen: hinter der Schulter, zwischen den Hosen, Flanke
     d = d + 0.010 * np.exp(-((S.seg(p, (0.24, 1.36, -0.22), (0.25, 1.00, -0.27))[0] / 0.05) ** 2))
     d = d + 0.014 * np.exp(-((S.seg(p, (0.26, 1.36, 0.33), (0.25, 1.16, 0.29))[0] / 0.07) ** 2))
     d = d + 0.007 * np.exp(-((S.seg(p, (0.21, 1.22, 0.70), (0.19, 0.96, 0.60))[0] / 0.022) ** 2))
@@ -212,27 +200,20 @@ def kopf(P):
     x, y, z = p.T
     d = S.ell(p, (0, 0.010, 0.050), (0.074, 0.074, 0.105))
     d = U(d, S.ell(p, (0, 0.022, 0.175), (0.082, 0.052, 0.120)), 0.05)
-    # Ganasche: flache große Scheibe
     d = U(d, S.ell(p, (0.040, -0.075, 0.135), (0.034, 0.098, 0.115)), 0.045)
     d = U(d, S.ell(p, (0.052, -0.055, 0.150), (0.026, 0.070, 0.085)), 0.03)
-    # Nasenrücken und Oberkiefer
     d = U(d, S.limb(p, (0, 0.018, 0.23), (0, -0.012, 0.525), [(0, 0.054), (0.5, 0.042), (1, 0.040)]), 0.05)
     d = U(d, S.limb(p, (0.026, -0.022, 0.26), (0.022, -0.036, 0.50), [(0, 0.052), (0.5, 0.041), (1, 0.041)]), 0.04)
-    # Laden: zwischen Backe und Maulspalte ist alles geschlossen
     d = U(d, S.limb(p, (0.026, -0.080, 0.20), (0.016, -0.068, 0.41), [(0, 0.052), (1, 0.034)]), 0.03)
-    # Jochleiste
     d = U(d, S.limb(p, (0.066, 0.002, 0.185), (0.050, -0.018, 0.335), [(0, 0.014), (1, 0.008)]), 0.022)
     d = d + 0.005 * np.exp(-((S.seg(p, (0.062, -0.045, 0.27), (0.045, -0.05, 0.40))[0] / 0.02) ** 2))
-    # Maul, Oberlippe, Nüstern
     d = U(d, S.ell(p, (0, -0.028, 0.540), (0.057, 0.050, 0.060)), 0.03)
     d = U(d, S.ell(p, (0.016, -0.050, 0.580), (0.033, 0.029, 0.031)), 0.02)
     d = U(d, S.ell(p, (0.041, -0.008, 0.560), (0.023, 0.031, 0.037), S.rot("y", 18)), 0.018)
     n = (p - V(0.057, -0.004, 0.571)) @ S.rot("y", 32) @ S.rot("x", 24)
     d = S.smax(d, -(S.ln(n / V(0.010, 0.0215, 0.0135)) - 1) * 0.010, 0.006)
-    # Maulspalte, dahinter frei für den Unterkiefer
     gaumen = y - (-0.074 + 0.03 * np.maximum(0.50 - z, 0) * (z > 0.40))
     d = np.where(z > 0.42, S.smax(d, -gaumen, 0.008), d)
-    # Augenhöhle, Lider, Wulst darüber
     d = U(d, S.ell(p, (0.070, 0.036, 0.185), (0.020, 0.018, 0.034)), 0.025)
     d = U(d, S.ell(p, (0.070, 0.010, 0.195), (0.017, 0.015, 0.032)), 0.02)
     d = S.smax(d, -S.ball(p, AUGE, AUGE_R + 0.0016), 0.006)
@@ -244,7 +225,6 @@ def kopf(P):
     )
     d = U(d, ring, 0.006)
     d = d + 0.006 * np.exp(-((S.ln((p - V(0.055, 0.052, 0.120)) / V(1, 1, 1.5)) / 0.020) ** 2))
-    # Ohren: hohe Tüten, Öffnung nach vorne außen
     o = (p - V(0.044, 0.060, 0.012)) @ S.rot("z", -9) @ S.rot("y", -30) @ S.rot("x", -36)
     t = (o[:, 1] / 0.155).clip(0, 1)
     b = np.interp(t, [0, 0.2, 0.45, 0.8, 1], [0.024, 0.031, 0.032, 0.017, 0.003]).astype(F)

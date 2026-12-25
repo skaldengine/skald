@@ -1,8 +1,5 @@
--- Unterbau aller Menüs: Aussehen, Texte, Eingabe mit Wiederholung, Mausflächen, ein Stapel aus Seiten.
--- Eine Seite ist { update = function(nav, dt), draw = function(a), leave = function()?, live = bool? }.
 local B = { stack = {}, a = 0, t = 0 }
 
--- Aussehen. `menu.style { accent = … }` ändert es, Klänge sind Namen aus dem Ordner sounds/ des Spiels
 B.look = {
     accent = { 0.93, 0.70, 0.36 },
     text = { 0.94, 0.94, 0.92 },
@@ -12,10 +9,9 @@ B.look = {
     good = { 0.45, 0.80, 0.48 },
     round = 5,
     spacing = 1,
-    sounds = {}, -- move, ok, back, change
-    version = false, -- Fassung des Spiels unten in den Einstellungen
+    sounds = {},
+    version = false,
 }
--- Eigene Sprachen: menu.words.fr = { settings = "…", … }
 B.words = {}
 
 function B.col(name, a, k)
@@ -34,11 +30,8 @@ function B.sound(name)
     if s then audio:play(s, { vol = 0.6 }) end
 end
 
--- Schrift --------------------------------------------------------------------
--- Kleine Schrift verliert sonst ihre dünnen Striche
 function B.weight(size) return clamp((21 - size) * 0.016, 0, 0.13) end
 
--- y ist die Mitte der Großbuchstaben. o: { align, color, a, max, spacing, shadow }
 function B.text(x, y, t, size, o)
     o = o or {}
     local sp = (o.spacing or 0.04) * size * B.look.spacing
@@ -56,7 +49,6 @@ function B.text(x, y, t, size, o)
     return ui:measure(t, size, sp)
 end
 
--- Absatz, liefert die Höhe
 function B.para(x, y, t, size, max, o)
     local line = size * 1.75
     local rows = ui:wrap(t, size * 1.1, max)
@@ -66,7 +58,6 @@ function B.para(x, y, t, size, max, o)
     return #rows * line
 end
 
--- Wie groß der Spieler Texte haben möchte
 function B.zoom() return settings:get("access.text_size") / 100 end
 
 function B.number(v, step, unit)
@@ -79,8 +70,6 @@ function B.number(v, step, unit)
     return s .. (if unit == "°" then "" else " ") .. unit
 end
 
--- Wer steuert ------------------------------------------------------------------
--- `by` ist ein Eintrag aus skald/players: Dann hört das Menü nur auf dessen Gerät, sonst auf alle
 local from = nil
 local pads = nil
 local function owner() return if from and from.connected then from else nil end
@@ -88,7 +77,6 @@ local function asks(how, k)
     local i = owner()
     if not i then return input[how](input, k) end
     if i.pad then return i[how](i, k) end
-    -- An der Tastatur sitzen beide Hälften vor denselben Menütasten. Nur die Controller der anderen zählen nicht
     if not input[how](input, k) then return false end
     pads = pads or { input:device("pad1"), input:device("pad2"), input:device("pad3"), input:device("pad4") }
     for _, p in pads do
@@ -96,14 +84,11 @@ local function asks(how, k)
     end
     return true
 end
--- Für die Zeichen der Tasten, siehe glyphs.of
 function B.device()
     local i = owner()
     return if not i then nil elseif i.pad then "pad" else "keys"
 end
 
--- Maus -------------------------------------------------------------------------
--- Eine Fläche melden, während gezeichnet wird. f: { over, click, drag }, sie bekommen x und y des Zeigers
 local spots, grip = {}, nil
 function B.spot(x, y, w, h, f)
     f.x, f.y, f.w, f.h = x, y, w, h
@@ -147,7 +132,6 @@ local function mouse(n)
     end
 end
 
--- Tasten -----------------------------------------------------------------------
 local held = {}
 local function again(name, dt)
     local k = "menu_" .. name
@@ -161,7 +145,6 @@ local function again(name, dt)
     end
     local before = held[name]
     held[name] = before + dt
-    -- Nach einer Pause wiederholen, immer schneller
     if held[name] < 0.38 then return 0 end
     local rate = if held[name] > 1.4 then 0.03 else 0.075
     return if math.floor(held[name] / rate) > math.floor(before / rate) then 1 else 0
@@ -173,15 +156,13 @@ local function read(dt)
     for _, k in { "ok", "back", "prev", "next", "reset", "more", "click" } do
         n[k] = asks("pressed", "menu_" .. k)
     end
-    -- Die Pausentaste schließt auch, liegt aber meist auf derselben Taste wie „zurück“
     n.pause = asks("pressed", "pause")
     n.wheel = if B.device() == "pad" then 0 else input.wheel
     return n
 end
 
--- Stapel -----------------------------------------------------------------------
-local was = nil -- was beim Öffnen galt. Die unterste Seite entscheidet, ob das Spiel dahinter weiterläuft
-local turn = 0 -- das wievielte Mal ein Menü offen ist
+local was = nil
+local turn = 0
 
 local function begin(live)
     was = { scale = time.scale, live = live }
@@ -203,7 +184,6 @@ local function finish()
     emit("menu", { open = false })
 end
 
--- Schließt ein Eintrag das letzte Menü und öffnet gleich ein neues, hat das seinen eigenen Lauf, und dieser hört auf
 local function loop(mine)
     while #B.stack > 0 do
         local dt = wait_real(0)
@@ -212,7 +192,6 @@ local function loop(mine)
         local top = B.stack[#B.stack]
         if not top then break end
         local n = read(dt)
-        -- Beim Warten auf eine Taste gehört alles der Seite, die wartet
         if not top.raw then mouse(n) end
         if top == B.stack[#B.stack] then top.update(n, dt) end
         input:seize()
@@ -254,11 +233,9 @@ end
 
 function B.top() return B.stack[#B.stack] end
 
--- Über allem, was das Spiel zeichnet
 on_draw(function()
     for i, p in B.stack do
         spots = {}
-        -- Unter einer großen Seite nichts zeichnen
         local over = B.stack[i + 1]
         if not (over and over.full) then p.draw(p.a) end
     end

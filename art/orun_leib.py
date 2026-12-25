@@ -1,8 +1,4 @@
-"""Oruns Körper: sehnige Unterarme und Hände mit langen Nägeln, Füße, für die zweite Stufe der offene
-Brustkorb und der Klauenarm. Rechts gebaut; die linke Hand ist eine eigene, offene Hand und wird gespiegelt.
-python art/orun_leib.py hand_r|hand_l|fuss|klaue|rumpf_z [Raster]"""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import os
 import sys

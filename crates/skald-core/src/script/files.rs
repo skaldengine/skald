@@ -1,4 +1,3 @@
-//! Dateien für Skripte: `require` für andere Skripte und die mitgelieferten Bausteine, `data` für Tabellen aus TOML.
 use super::{R, code, error::bad};
 use crate::files;
 use mlua::{Lua, LuaSerdeExt, Table, Value};
@@ -10,10 +9,8 @@ use std::{
     rc::Rc,
 };
 
-/// Alle gelesenen Dateien, damit der Dev-Modus sie beobachten kann
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
-/// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
 pub const STD: &[(&str, &str)] = &[
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
@@ -201,24 +198,20 @@ pub const STD: &[(&str, &str)] = &[
     ("skald/charts", include_str!("../../lua/charts.luau")),
 ];
 
-/// Alle mitgelieferten Bausteine
 pub fn all_std() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
     STD.iter().chain(super::kit::KIT)
 }
 
-/// Was `require` schon geladen hat
 struct Loaded(Table);
 pub(super) fn loaded(lua: &Lua) -> Option<Table> {
     lua.app_data_ref::<Loaded>().map(|l| l.0.clone())
 }
-/// `packs` ist das Spiel mit seinen Paketen.
 pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
     let (g, loaded) = (lua.globals(), lua.create_table()?);
     lua.set_app_data(Loaded(loaded.clone()));
     let (dir, read) = (packs.clone(), seen.clone());
     g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
     let dir = packs.clone();
-    // Namen aller Tabellen eines Ordners, z. B. alle Waffen, auch die aus Paketen
     let names = move |_: &Lua, n: String| {
         let all = dir.dirs().chain([dir.game.as_path()]).flat_map(|d| crate::files::list(d.join(&n)));
         let all = all.filter(|p| p.extension().is_some_and(|x| x == "toml"));
@@ -227,7 +220,6 @@ pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
     };
     g.set("folder", lua.create_function(names)?)?;
     let dir = packs.clone();
-    // Zeilen, in denen `[[key]]` in dieser Datei steht
     let lines = move |_: &Lua, (n, key): (String, String)| {
         Ok(code::read(&dir.path(&format!("{n}.toml"))).map_or(vec![], |s| code::lines(&s, &key)))
     };
@@ -235,7 +227,6 @@ pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
     let (dir, read) = (packs.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
 }
-/// Dateien aus scripts/ und mitgelieferte Bausteine, jede nur einmal
 fn require(lua: &Lua, n: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
     let have: Value = loaded.get(n.as_str())?;
     if !have.is_nil() {
@@ -260,7 +251,6 @@ fn require(lua: &Lua, n: String, loaded: &Table, packs: &Packages, seen: &Read) 
     loaded.set(n, &v)?;
     Ok(v)
 }
-/// Ein Skript des Spiels, eines Pakets (`lanterns/night`) oder ein Bauteil aus dessen Ordner `parts`
 fn found(packs: &Packages, n: &str) -> PathBuf {
     let p = packs.path(&code::module(n));
     if files::exists(&p) {
@@ -272,7 +262,6 @@ fn found(packs: &Packages, n: &str) -> PathBuf {
     });
     part.unwrap_or(p)
 }
-/// Für die Arbeit an den Bausteinen selbst: SKALD_LUA nennt den Ordner, aus dem sie statt aus dem Programm kommen
 fn fresh(n: &str, seen: &Read) -> Option<String> {
     let (dir, n) = (std::env::var_os("SKALD_LUA")?, n.strip_prefix("skald/")?);
     let at = |s: String| Path::new(&dir).join(s);
@@ -281,13 +270,11 @@ fn fresh(n: &str, seen: &Read) -> Option<String> {
     seen.borrow_mut().push(p);
     Some(s)
 }
-/// Tabellen aus toml-Dateien des Spiels, z. B. Dialoge
 fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
     let p = packs.path(&format!("{n}.toml"));
     let Ok(s) = code::read(&p) else {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
     seen.borrow_mut().push(p);
-    // Ohne Kennzeichen für Listen: table.clone soll auch mit ihnen gehen
     lua.to_value_with(&*code::table(n, &s)?, mlua::serde::SerializeOptions::new().set_array_metatable(false))
 }

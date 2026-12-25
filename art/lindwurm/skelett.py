@@ -1,5 +1,3 @@
-"""Maße und Knochen des Lindwurms"""
-
 import os
 
 import numpy as np
@@ -23,7 +21,6 @@ def einheit(v):
     return v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-9)
 
 
-# ---------------------------------------------------------------- Skelett (rechte Seite x > 0, links gespiegelt)
 NS, LS = 26, 15.6
 GL = LS / (NS - 1)
 SCH, ELL, HAND = V(0.62, 0.52, 4.45), V(3.35, 0.78, 5.75), V(6.75, 0.98, 3.45)

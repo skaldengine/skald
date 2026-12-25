@@ -1,4 +1,3 @@
-//! Wer beim Server auffällt: gute Schützen nicht, wer nie danebenschießt, nur Köpfe trifft oder herumzuckt, schon
 mod hilfe;
 
 use hilfe::game;

@@ -1,5 +1,3 @@
-"""Strahlen gegen ein Netz und die Verdeckung daraus"""
-
 import numpy as np
 
 from sdf import F, V, ln
@@ -16,7 +14,6 @@ class Strahl:
         s.m = TriangleMesh(s.sc, s.P[s.T])
 
     def treffer(s, o, d, weit=1e6):
-        """Entfernung (weit = nichts) und Dreieck"""
         r = s.sc.run(np.asarray(o, F), np.asarray(d, F), dists=np.full(len(o), weit, F), query="INTERSECT", output=1)
         return r["tfar"], r["primID"], np.stack([1 - r["u"] - r["v"], r["u"], r["v"]], 1)
 
@@ -25,7 +22,6 @@ class Strahl:
 
 
 def kugel(n, seed=0):
-    """gleichmäßige Richtungen auf der Halbkugel, kosinusgewichtet (x, y, z=oben)"""
     i = np.arange(n) + 0.5
     r = np.sqrt(i / n)
     a = i * 2.399963 + seed
@@ -40,7 +36,6 @@ def rahmen(N):
 
 
 def verdeckung(S, P, N, n=48, weit=0.08, eps=0.0004, seed=1):
-    """Anteil freier Strahlen, nahe Treffer zählen voll, ferne kaum. Jede Ecke dreht ihr Muster anders"""
     r = np.random.RandomState(seed)
     out = np.zeros(len(P), F)
     K = kugel(n)

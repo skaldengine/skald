@@ -1,4 +1,3 @@
-//! Rechts neben dem Graphen: ein Zustand mit seiner Bewegung und seinen Wegen hinaus, oder die ganze Datei.
 use super::{
     blend, motion,
     read::{ANY, KNOWN, Machine, State, at, body, wrong},
@@ -25,7 +24,6 @@ const KINDS: [(&str, &str, &str); 4] = [
     ("rest", "Resting pose", "No recording: the pose of e:base and the built-in gait"),
 ];
 
-/// `now`: Zahlen der laufenden Figur für den Mischraum
 pub fn one(ui: &mut Ui, cx: &mut Cx, file: &str, m: &Machine, s: &State, now: Option<[f32; 2]>) {
     kind(ui, cx, m, s);
     ui.add_space(4.0);
@@ -77,7 +75,6 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, file: &str, m: &Machine, s: &State, now: Op
             let root = cx.ed.docs.p.root(file);
             cx.ed.edit("Choose the first state", |p| root.map_or(Ok(()), |r| p.set(r, "start", json!(s.name))));
         }
-        // Es ginge an ihm vorbei: Alle Wege dorthin verschwinden mit
         let last = m.states.len() < 2 || s.name == m.start;
         let b = ui.add_enabled(!last, egui::Button::new(format!("{}  Delete", icons::TRASH)));
         if b.on_disabled_hover_text("The first state has to stay").clicked() {
@@ -85,7 +82,6 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, file: &str, m: &Machine, s: &State, now: Op
         }
     });
 }
-/// Woher die Haltung kommt. Ein Wechsel nimmt den alten Schlüssel heraus
 fn kind(ui: &mut Ui, cx: &mut Cx, m: &Machine, s: &State) {
     let now = body(&s.v).0;
     let shown = KINDS.iter().find(|k| k.0 == now).map_or("Choose a movement", |k| k.1);
@@ -109,7 +105,6 @@ fn kind(ui: &mut Ui, cx: &mut Cx, m: &Machine, s: &State) {
         p.set(s.thing, &s.at(k), v)
     });
 }
-/// Aufnahmen, unter denen gesucht wird
 fn group(ui: &mut Ui, cx: &mut Cx, g: &State) {
     ui.label(RichText::new(format!("Recordings of {}", g.name)).size(12.0).color(theme::WEAK));
     let all = g.v["motions"].as_array().cloned().unwrap_or_default();
@@ -154,7 +149,6 @@ fn group(ui: &mut Ui, cx: &mut Cx, g: &State) {
     let at = g.at("");
     more.into_iter().for_each(|r| form::row(ui, cx, &[g.thing.into()], &row(&at, r)));
 }
-/// Wege hinaus. Der erste, dessen Bedingung stimmt, gilt
 pub fn ways(ui: &mut Ui, cx: &mut Cx, m: &Machine, id: ThingId, at: &str, all: &[Value], from: &str) {
     ui.horizontal(|ui| {
         ui.label(theme::strong("Changes to"));
@@ -204,7 +198,6 @@ fn way(ui: &mut Ui, cx: &mut Cx, m: &Machine, id: ThingId, at: &str, (list, i): 
     }
     ui.add_space(4.0);
 }
-/// Nichts gewählt: eigene Zahlen, und die Wege aus jedem Zustand
 pub fn whole(ui: &mut Ui, cx: &mut Cx, file: &str, m: &Machine, pick: Option<&str>) {
     if let Some(root) = cx.ed.docs.p.root(file).filter(|_| pick == Some(ANY)) {
         ui.label(RichText::new("Asked first, whatever the character does").size(11.5).color(theme::FAINT));

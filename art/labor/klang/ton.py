@@ -1,5 +1,3 @@
-"""Bausteine für gerechnete Klänge: Saiten, Flächen, Schläge, Filter. 48 kHz, Stereo als (n, 2)"""
-
 import os, wave
 import numpy as np
 from numba import njit
@@ -18,7 +16,6 @@ def lesen(p):
 
 
 def schreiben(name, x, spitze=None, rms=None):
-    """Mit Dreiecksrauschen auf 16 bit. `spitze`: höchster Ausschlag, `rms`: mittlere Stärke, beides in dB"""
     x = np.asarray(x, float)
     x = x[:, None] if x.ndim == 1 else x
     if spitze is not None:
@@ -46,7 +43,6 @@ def band(x, lo=None, hi=None, n=2, null=False):
 
 
 def hz(m):
-    """Tonhöhe aus der MIDI-Nummer, 69 = 440 Hz"""
     return 440.0 * 2 ** ((m - 69) / 12)
 
 
@@ -59,7 +55,6 @@ def _saite(x, n, frac, damp, hell):
         v = b[i]
         f = (1 - hell) * last + hell * v
         last = v
-        # Allpass für den Bruchteil einer Probe
         w = frac * (f - ap) + vor
         vor, ap = f, w
         y[k] = v + x[k]
@@ -69,7 +64,6 @@ def _saite(x, n, frac, damp, hell):
 
 
 def saite(f, sek, stark=0.7, abkling=2.5, hell=0.6, zupf=0.17, r=None):
-    """Gezupfte Saite (Karplus-Strong mit Allpass)"""
     r = r or np.random.RandomState(1)
     n = int(sek * R)
     per = R / f - (1 - hell) - 0.5
@@ -92,7 +86,6 @@ def huelle(n, an, ab, halt=1.0):
 
 
 def flaeche(f, sek, r, an=1.2, ab=1.8, hell=4.0, stimmen=5):
-    """Weicher Streicherklang aus verstimmten Teiltönen, Stereo"""
     n = int(sek * R)
     t = np.arange(n) / R
     y = np.zeros((n, 2))
@@ -121,7 +114,6 @@ def floete(f, sek, r, an=0.07, ab=0.14, stark=0.7):
 
 
 def trommel(f, sek, r, fell=0.35, tief=1.6):
-    """Rahmentrommel: Moden einer Membran, die nach dem Schlag etwas tiefer wird"""
     n = int(sek * R)
     t = np.arange(n) / R
     y = np.zeros(n)
@@ -140,7 +132,6 @@ def trommel(f, sek, r, fell=0.35, tief=1.6):
 
 
 def legen(ziel, x, t, laut=1.0, seite=0.5):
-    """Mischt x bei t Sekunden dazu; was über das Ende ragt, kommt am Anfang wieder (nahtlose Schleife)"""
     if x.ndim == 1:
         x = x[:, None] * np.array([np.cos(seite * 1.5708), np.sin(seite * 1.5708)]) * 1.2
     i = (int(round(t * R)) + np.arange(len(x))) % len(ziel)
@@ -148,7 +139,6 @@ def legen(ziel, x, t, laut=1.0, seite=0.5):
 
 
 def halle(x, sek=1.8, r=None, laut=0.25, dunkel=5000, rund=True):
-    """Kleiner Hall auf die Musik (nicht auf Klänge im Raum, die bekommen ihren Hall von der Engine)"""
     r = r or np.random.RandomState(77)
     n = int(sek * 1.3 * R)
     t = np.arange(n) / R

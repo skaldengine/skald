@@ -1,5 +1,3 @@
-"""Gerippe des Drachen: Schädel, Zähne, Wirbel und Rippen"""
-
 import numpy as np
 
 from hoehle_zier import rohr
@@ -24,7 +22,6 @@ def sym(p):
     return q
 
 
-# Schädel: blickt nach −z, 9 m lang, Ursprung am Halsansatz
 def oberschaedel(p):
     q = sym(p)
     d = ell(q, (0, 0.45, -1.2), (1.55, 1.25, 1.9))
@@ -41,7 +38,7 @@ def oberschaedel(p):
     )
     d = smin(
         d, limb(q, (0.55, 0.95, -1.0), (0.42, 0.55, -7.6), [(0, 0.42), (0.4, 0.28), (0.85, 0.30), (1, 0.14)]), 0.35
-    )  # Nasenrücken
+    )
     d = smin(
         d,
         poly(
@@ -50,7 +47,7 @@ def oberschaedel(p):
             [0.40, 0.46, 0.34, 0.16],
         ),
         0.25,
-    )  # Brauenwulst
+    )
     d = smin(
         d,
         poly(
@@ -59,10 +56,10 @@ def oberschaedel(p):
             [0.26, 0.26, 0.32, 0.30],
         ),
         0.18,
-    )  # Jochbogen
+    )
     d = smin(
         d, limb(q, (0.62, -0.55, -3.2), (0.40, -0.58, -7.9), [(0, 0.30), (0.5, 0.27), (1, 0.24)]), 0.2
-    )  # Zahnleiste
+    )
     for a, b, L in (
         ((1.5, 0.9, -0.1), (2.7, 1.2, 1.6), 0.30),
         ((1.75, 0.2, 0.1), (3.1, -0.1, 1.5), 0.26),
@@ -70,7 +67,6 @@ def oberschaedel(p):
         ((0.0, 1.6, -0.4), (0, 2.5, 1.0), 0.24),
     ):
         d = smin(d, cone(q, a, b, L * 1.3, 0.03), 0.22)
-    # Geweih: Hauptstange schwingt nach hinten oben, zwei Sprossen
     d = smin(
         d,
         poly(
@@ -82,7 +78,6 @@ def oberschaedel(p):
     )
     d = smin(d, poly(q, [(1.7, 2.75, 1.0), (1.4, 3.7, 0.7), (1.5, 4.6, 0.9)], [0.23, 0.15, 0.03]), 0.15)
     d = smin(d, poly(q, [(2.3, 3.7, 2.35), (3.1, 4.3, 2.5), (3.7, 5.1, 2.9)], [0.19, 0.12, 0.03]), 0.12)
-    # Augen, Schläfenfenster, Nase, Gaumen
     d = smax(d, -ell(q, (1.42, 0.42, -2.55), (0.62, 0.50, 0.78)), 0.16)
     d = smax(d, -ell(q, (1.55, 0.45, -0.75), (0.55, 0.55, 0.62)), 0.16)
     d = smax(d, -ell(q, (0.80, 0.15, -4.9), (0.40, 0.30, 0.95)), 0.14)
@@ -160,7 +155,6 @@ def zaehne(hoch):
 
 
 def schaedel():
-    """Schädel: blickt nach −z, 9 m lang, Ursprung am Halsansatz"""
     R = rot("x", -27)
     kiefer = lambda p: unterkiefer((p - V(0, -0.65, -0.6)) @ R + V(0, 0, -0.6))
 
@@ -181,7 +175,6 @@ def schaedel():
 
 
 def rippen():
-    """Rippen: x nach außen, Bogen nach unten"""
     for i, (L, b) in enumerate(((5.6, 0.9), (4.2, 0.8))):
         w = np.linspace(0.15, 2.75, 12)
         pts = np.stack([np.sin(w) * L * 0.42, -(1 - np.cos(w)) * L * 0.42 * b, 0.25 * np.sin(w * 1.3) * L * 0.2], 1)

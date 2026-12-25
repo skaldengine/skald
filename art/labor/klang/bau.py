@@ -1,5 +1,3 @@
-"""Schänke, Tür, Fass und Fackel der Klangszene. Aufruf über welt.py"""
-
 import os, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -14,8 +12,6 @@ ZIEL = os.path.join(WURZEL, "games/labor/models")
 
 
 class Bau:
-    """Bretter und Balken mit gebrochenen Kanten"""
-
     def __init__(s):
         s.teile, s.r = {}, np.random.RandomState(9)
 
@@ -39,7 +35,6 @@ class Bau:
                 P.append(q)
                 N.append([n] * 4)
                 T += [[k, k + 1, k + 2], [k, k + 2, k + 3]] if sg > 0 else [[k, k + 2, k + 1], [k, k + 3, k + 2]]
-        # Fasen an den zwölf Kanten
         for ax in range(3):
             u, v = [(1, 2), (2, 0), (0, 1)][ax]
             for a in (-1, 1):
@@ -66,7 +61,6 @@ class Bau:
         t[3].append(np.tile(np.array([[1, 0, s.r.rand(), s.r.uniform(0, 0.4)]], F), (len(P), 1)))
 
     def rund(s, mat, a, r, l, n=20, bauch=0.12):
-        """Stehendes Fass oder Pfosten"""
         a = np.array(a, F)
         h = np.linspace(0, 1, 9)
         w = np.linspace(0, 2 * np.pi, n + 1)
@@ -95,16 +89,13 @@ class Bau:
         write(os.path.join(ZIEL, "klang_%s.skraw" % name), parts)
 
 
-# Schänke: innen 6 × 5,2 m, Boden bei y = 0, die Tür liegt in der Wand bei x = -3, Öffnung z -0,55 … 0,55
 def schaenke():
     b = Bau()
     X, Z, H, D = 3.0, 2.6, 2.7, 0.16
-    # Steinsockel und Dielen
     b.brett("klang_stein", (-X - 0.3, -0.5, -Z - 0.3), (X + 0.3, 0.02, Z + 0.3), 0, 0.03)
     for i in range(20):
         z = -Z + i * 2 * Z / 20
         b.brett("klang_dielen", (-X, 0.0, z + 0.004), (X, 0.05, z + 2 * Z / 20 - 0.004), 0.003, 0.004)
-    # Blockwände, Lage für Lage, mit Tür und zwei Fenstern
     n = 13
     for i in range(n):
         y0, y1 = 0.05 + i * H / n, 0.05 + (i + 1) * H / n - 0.004
@@ -121,7 +112,6 @@ def schaenke():
             for a, e in lage:
                 z0, z1 = sorted((sg * Z, sg * (Z + D)))
                 b.brett("klang_balken", (a, y0, z0), (e, y1, z1), 0.008, 0.03)
-    # Rahmen
     for z in (-0.68, 0.55):
         b.brett("klang_dielen", (-X - D - 0.05, 0.02, z), (-X + 0.04, 2.2, z + 0.13), 0.004)
     b.brett("klang_dielen", (-X - D - 0.07, 2.12, -0.8), (-X + 0.05, 2.28, 0.8), 0.004)
@@ -134,7 +124,6 @@ def schaenke():
         for y in (0.97, 1.34, 1.72):
             b.brett("klang_dielen", (-1.58, y, z0), (-0.46, y + 0.05, z1), 0.002)
     b.brett("klang_scheibe", (X + 0.06, 1.05, -0.6), (X + 0.10, 1.7, 0.6), 0, 0.002)
-    # Decke und Giebeldach mit Schindeln
     for i in range(14):
         x = -X - D + i * (2 * X + 2 * D) / 14
         b.brett("klang_dielen", (x, H + 0.05, -Z - D), (x + 0.45, H + 0.12, Z + D), 0.004, 0.004)
@@ -155,7 +144,6 @@ def schaenke():
             if w > 0.1:
                 b.brett("klang_balken", (x, y, -w), (x + D, y + 0.155, w), 0.006, 0.02)
     b.brett("klang_balken", (-X - 0.85, H + 2.0, -0.09), (X + 0.85, H + 2.16, 0.09), 0.004)
-    # Innen: Tisch, Bänke, Schanktisch, Fässer
     b.brett("klang_dielen", (-1.0, 0.72, -1.7), (1.3, 0.78, -0.8), 0.004)
     for x in (-0.8, 1.0):
         b.brett("klang_balken", (x, 0.05, -1.5), (x + 0.1, 0.72, -1.0), 0.004)
@@ -167,7 +155,6 @@ def schaenke():
     b.brett("klang_balken", (1.6, 0.05, 0.4), (2.0, 1.0, 2.3), 0.004)
     for z in (0.7, 1.4, 2.1):
         b.rund("klang_balken", (2.6, 0.05, z), 0.28, 0.8)
-    # Außen: Fässer, Bank, Schild
     for x, z, r in ((-3.75, 1.6, 0.3), (-3.6, 2.35, 0.27), (-4.1, 2.2, 0.25)):
         b.rund("klang_balken", (x, -0.25, z), r, 0.95)
     b.brett("klang_dielen", (-3.8, 0.38, -2.3), (-3.4, 0.44, -1.0), 0.004)
@@ -176,7 +163,6 @@ def schaenke():
     b.brett("klang_balken", (-4.5, 2.45, 0.85), (-3.1, 2.53, 0.93), 0.004)
     b.brett("klang_dielen", (-4.4, 1.85, 0.87), (-3.55, 2.35, 0.91), 0.003)
     b.fertig("schaenke")
-    # Türblatt, die Angel liegt im Ursprung, es reicht bis z = 1,08
     t = Bau()
     for i in range(6):
         t.brett(
@@ -189,7 +175,6 @@ def schaenke():
 
 
 def rolle():
-    """Fass zum Rollen, liegt längs z"""
     b = Bau()
     b.rund("klang_balken", (0, -0.45, 0), 0.3, 0.9)
     for p, n, t, c, u in b.teile.values():

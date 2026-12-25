@@ -1,4 +1,3 @@
-//! Prüft den Import an selbst gebauten Dateien.
 mod animal;
 mod broken;
 mod clear;
@@ -57,7 +56,6 @@ fn load(b: &[u8], o: &Opts) -> Result<Import> {
 fn convert(doc: &Doc, o: &Opts, cut: Cut) -> Result<Import> {
     Source::new(doc, "ding", o)?.convert(cut)
 }
-/// Quadrat in der xy-Ebene, schaut nach +z, Bild steht aufrecht
 const QUAD: [f32; 12] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];
 const FRONT: [f32; 12] = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
 const UV: [f32; 8] = [0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0];

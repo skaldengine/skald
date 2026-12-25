@@ -1,12 +1,10 @@
-"""Hülle der Brustplatte, ihr Zuschnitt und das aufgesprengte Loch"""
-
 import numpy as np
 
 from held_form import Form
 from sdf import V
 from ..form import PROF, R
 
-MB = V(0, 1.335, 0)  # Mitte der Quellringe auf der Brust
+MB = V(0, 1.335, 0)
 
 
 def huelle(aussen=0.020):
@@ -18,7 +16,6 @@ def huelle(aussen=0.020):
 
 
 def rand(S, m, nach=0.0):
-    """Zuschnitt der Platte: Hals, Arme, geschweifte Unterkante. m rückt den Schnitt nach innen"""
     S.auf()
     S.ell((0, 1.545, -0.045), (0.092 + m, 0.118 + m, 0.20 + m))
     S.zu(0.004, 1)
@@ -39,7 +36,6 @@ def rand(S, m, nach=0.0):
 
 
 def aufgerissen(S, d):
-    """Von innen gesprengtes Loch quer über die Brust: gezackter Rand, Risse laufen ins Blech"""
     S.auf()
     S.kurve(
         [

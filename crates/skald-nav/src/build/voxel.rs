@@ -1,13 +1,10 @@
-//! Alles Feste in Säulen zerlegen: je Zelle eine Liste voller Abschnitte, von unten nach oben.
 use super::{Frame, Site};
 use glam::Vec3;
 
-/// Voller Abschnitt einer Säule
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Span {
     pub lo: f32,
     pub hi: f32,
-    /// y der Normale seiner Oberseite, 0 = keine Fläche zum Stehen
     pub flat: f32,
 }
 pub(super) struct Columns {
@@ -19,7 +16,6 @@ impl Columns {
         &self.spans[self.start[k] as usize..self.start[k + 1] as usize]
     }
 }
-/// Ein Dreieck in einer Säule
 #[derive(Clone, Copy)]
 struct Hit {
     col: u32,
@@ -28,9 +24,7 @@ struct Hit {
     hi: f32,
     ny: f32,
 }
-/// Flächen, die flacher sind, gelten als Ober- oder Unterseite
 const FACE: f32 = 0.08;
-/// Liegt unter einer Oberseite erst weiter unten die nächste, ist die obere nur ein dünnes Blatt und kein Klotz
 const SHEET: f32 = 0.7;
 
 pub(super) fn columns(site: &Site, f: &Frame) -> Columns {
@@ -58,7 +52,6 @@ pub(super) fn columns(site: &Site, f: &Frame) -> Columns {
         mine.chunk_by(|a, b| a.shape == b.shape).for_each(|c| fill(c, &mut list));
         let p = f.center(k % f.w, k / f.w);
         if let Some((y, ny)) = (site.land)(p.x, p.z) {
-            // Unter dem Gelände ist nichts, außer dem Boden einer Höhle
             let air = |h: f32| (site.hollow)(p.with_y(h + 0.3));
             list.retain(|s: &Span| s.hi >= y - 0.02 || air(s.hi));
             if !(site.hollow)(p.with_y(y)) {
@@ -70,7 +63,6 @@ pub(super) fn columns(site: &Site, f: &Frame) -> Columns {
     }
     out
 }
-/// Eine Form in einer Säule: Was zwischen Ober- und Unterseite liegt, ist voll. `h` läuft von oben nach unten.
 fn fill(h: &[Hit], out: &mut Vec<Span>) {
     for (i, a) in h.iter().enumerate() {
         let mut lo = a.lo;
@@ -83,7 +75,6 @@ fn fill(h: &[Hit], out: &mut Vec<Span>) {
         out.push(Span { lo: lo.min(a.hi - 0.04), hi: a.hi, flat: a.ny.max(0.0) });
     }
 }
-/// Überlappende Abschnitte zusammenlegen
 fn join(list: &mut [Span], out: &mut Vec<Span>) {
     list.sort_by(|a, b| a.lo.total_cmp(&b.lo).then(a.hi.total_cmp(&b.hi)));
     let first = out.len();
@@ -105,7 +96,6 @@ fn join(list: &mut [Span], out: &mut Vec<Span>) {
     }
 }
 
-/// Vieleck beim Zuschneiden
 #[derive(Clone, Copy)]
 struct Clip {
     p: [Vec3; 9],
@@ -121,7 +111,6 @@ impl Clip {
             self.n += 1;
         }
     }
-    /// An der Ebene `achse = at` teilen: der Teil davor und der dahinter
     fn split(&self, axis: usize, at: f32) -> (Self, Self) {
         let (mut a, mut b) = (Self::new(), Self::new());
         for i in 0..self.n {
@@ -146,7 +135,6 @@ impl Clip {
         it.fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(v), b.max(v)))
     }
 }
-/// Berührt ein senkrechtes Dreieck die Zelle nur am Rand, von außen? `n`: seine Normale auf dieser Achse
 fn outside(n: f32, lo: f32, hi: f32) -> bool {
     hi - lo < 0.02 && ((n > 0.5 && hi < 0.02) || (n < -0.5 && lo > 0.98))
 }
@@ -154,7 +142,6 @@ fn raster(f: &Frame, shape: u32, t: &[Vec3; 3], out: &mut Vec<Hit>) {
     let n = (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
     let ny = n.y;
     let mut rest = Clip::new();
-    // In Zellen rechnen, der Rand der Kachel liegt auf ganzen Zahlen
     t.iter().for_each(|p| rest.add(Vec3::new((p.x - f.x) / f.cell, p.y, (p.z - f.z) / f.cell)));
     let w = f.w as i32;
     let (z0, z1) = rest.range(2);
@@ -180,12 +167,10 @@ fn raster(f: &Frame, shape: u32, t: &[Vec3; 3], out: &mut Vec<Hit>) {
             row = behind;
             if cell.n >= 3 {
                 let (lo, hi) = cell.range(1);
-                // Randberührung zählt nicht, sonst wächst jeder Klotz um eine Zelle
                 let (xa, xb) = cell.range(0);
                 let (za, zb) = cell.range(2);
                 let thin = match ny.abs() > FACE {
                     true => (xb - xa) < 0.02 || (zb - za) < 0.02,
-                    // Eine Wand genau auf der Grenze gehört nur der Zelle, in der ihr Körper steht
                     false => outside(n.x, xa - x as f32, xb - x as f32) || outside(n.z, za - z as f32, zb - z as f32),
                 };
                 if !thin {

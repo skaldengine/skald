@@ -1,5 +1,3 @@
-//! Heiße Luft und Druckwellen verschieben das fertige Bild, siehe shaders/effect_haze.slang. Läuft nur, solange es
-//! solche Teilchen gibt. Jede Kamera hat ihre eigenen Bilder dafür.
 use super::{DRAW, Effects, Push};
 use crate::{
     LOOK_HAZE,
@@ -15,7 +13,6 @@ use skald_gpu::{Attach, Cmd, Image, ImageDesc, Pipe, Pipelines};
 pub struct Haze {
     draw: Pipe,
     bend: Pipe,
-    /// Farbe davor in Renderauflösung, Verschiebung in halber
     img: Option<[Image; 2]>,
 }
 impl Haze {
@@ -34,7 +31,6 @@ impl Haze {
         }
         Ok(self.img.as_ref().unwrap())
     }
-    /// `behind`: nur was hinter Glas flimmert. Das gehört vor das Glas, sonst wackelte auch, was die Scheibe spiegelt
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, all: &Effects, glass: &Glass, behind: bool) -> Result<()> {
         let pane = glass.side(x, behind);
         if behind && pane == 0 || !x.v.effects.kinds.iter().any(|k| k.look >= LOOK_HAZE) {

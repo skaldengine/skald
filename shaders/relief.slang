@@ -1,38 +1,28 @@
-// Relief: Aus der Höhe der Texturen wird nahe der Kamera echte Geometrie. Jedes Dreieck zerfällt in Teile zu höchstens
-// 8×8 kleinen Dreiecken. Kanten teilen sich allein nach ihren eigenen Enden, deshalb schließen Nachbarn dicht an.
 #pragma once
 #include "geometry_corner.slang"
 #include "geometry_lists.slang"
 #include "levels.slang"
 #include "relief_height.slang"
 
-/// Feinste Teilung einer Kante: 2^7
 static const int DICE_TOP = 7;
 
-/// Stelle im Dreiecksgitter: Reihe von der ersten Ecke weg, darin die Spalte zur dritten hin
 int2 grid_corner(uint tri, uint k) {
     int r = int(sqrt(float(tri) + .5)), j = int(tri) - r * r, c = j >> 1;
     if ((j & 1) == 0) return k == 0 ? int2(r, c) : k == 1 ? int2(r + 1, c) : int2(r + 1, c + 1);
     return k == 0 ? int2(r, c) : k == 1 ? int2(r + 1, c + 1) : int2(r, c + 1);
 }
-/// Teilung und Nummer des Teils als eine Zahl mit neun Bit: Bis Stufe 3 gibt es nur einen Teil, danach je viermal so
-/// viele
 uint part_code(uint level, uint part) {
     return level < 4 ? level : 4 + ((1u << 2 * (level - 3)) - 4) / 3 + part;
 }
-/// Zurück: x Teilung, y Nummer
 uint2 part_of(uint code) {
     if (code < 4) return uint2(code, 0);
     uint level = code < 8 ? 4 : code < 24 ? 5 : code < 88 ? 6 : 7;
     return uint2(level, code - part_code(level, 0));
 }
-/// Teil eines Dreiecks, wie er in der Liste steht: Ding und Cluster, dazu Dreieck, Teilung und Nummer des Teils. In den
-/// zwei Bits über dem Ding, ob er gerade erscheint (1) oder sich auflöst (2)
 uint2 pack_patch(uint2 v, uint tri, uint level, uint part) {
     uint fade = level_of(v) == 0 ? 0 : level_of(v) < LEAVING ? 1 : 2;
     return uint2(thing_of(v) | fade << 21 | part_code(level, part) << 23, v.y | tri << 24);
 }
-/// Zustand eines Teils beim Wechsel der Stufe, wie `level_of` bei ganzen Clustern
 uint patch_state(Frame* f, uint2 v) {
     uint fade = v.x >> 21 & 3;
     return fade == 0 ? 0 : fade_state(f, fade == 1 ? AT_END : AT_START);
@@ -46,12 +36,11 @@ struct Shard {
     Slab s;
     Point p[3];
     float4 color[3];
-    int level; // Das Dreieck hat 2^level Schritte je Kante,
-    int n; // dieser Teil davon so viele
-    int3 edge; // Stufen der Kanten 0–1, 1–2, 2–0
-    int2 a, b, c; // Ecken des Teils im Gitter aller Teile
+    int level;
+    int n;
+    int3 edge;
+    int2 a, b, c;
 };
-/// Höhere Teilung nach der Länge im Bild. Beide Enden zählen gleich, damit der Nachbar auf dieselbe Zahl kommt
 int edge_level(Frame* f, float height, Point a, Point b, float3 wa, float3 wb) {
     precise float3 mid = (wa + wb) * .5, d = wa - wb;
     precise float far = min(length(wa - f->cam), length(wb - f->cam));
@@ -92,11 +81,9 @@ int snap(int x, int level, int edge) {
     int s = 1 << (level - min(edge, level));
     return (x + (s >> 1)) / s * s;
 }
-/// Gewichte der drei Ecken für eine Stelle im Gitter des Teils
 float3 patch_weights(Shard q, int2 g) {
     int2 at = q.a * q.n + (q.b - q.a) * (g.x - g.y) + (q.c - q.a) * g.y;
     int all = 1 << q.level;
-    // Kanten auf die gröbere Teilung ziehen, die auch der Nachbar kennt
     if (at.y == 0)
         at.x = snap(at.x, q.level, q.edge.x);
     else if (at.y == at.x)
@@ -105,7 +92,6 @@ float3 patch_weights(Shard q, int2 g) {
         at.y = snap(at.y, q.level, q.edge.y);
     return float3(all - at.x, at.x - at.y, at.y) / all;
 }
-/// Eine Ecke des Reliefs: ihre Ruhelage auf der Fläche, dazu der angehobene Ort in der Welt, jetzt und im letzten Bild
 Point patch_corner(Shard q, int2 g, out float3 w, out float3 wp) {
     float3 k = patch_weights(q, g);
 #define THREE(what) (q.p[0].what * k.x + q.p[1].what * k.y + q.p[2].what * k.z)

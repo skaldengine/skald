@@ -1,5 +1,3 @@
-"""Einfache Figur aus Kapseln für den Bogen"""
-
 import math
 
 import numpy as np
@@ -12,7 +10,7 @@ HAUT = (196, 168, 140)
 STOFF = (120, 126, 138)
 LEDER = (92, 74, 60)
 ROT = (150, 60, 52)
-SEITE = ((84, 110, 150), (150, 110, 84))  # links blau, rechts braun
+SEITE = ((84, 110, 150), (150, 110, 84))
 
 
 def rumpf(g):
@@ -29,7 +27,6 @@ def rumpf(g):
 
 
 def arme(R, P, g):
-    """Kapseln beider Arme und die Handgelenke (links, rechts)"""
     C = []
     hand = [None, None]
     for k in (1, 0):
@@ -65,7 +62,6 @@ def beine(R, P, g):
 
 
 def koerper(R, P):
-    """Kapseln (Anfang, Ende, zwei Halbmesser, Farbe) und die rechte Hand"""
     g = Lage(R, P)
     C, hand = arme(R, P, g)
     return rumpf(g) + C + beine(R, P, g), hand[1]

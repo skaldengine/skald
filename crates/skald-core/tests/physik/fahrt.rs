@@ -1,4 +1,3 @@
-//! `skald/shooter/ride`: einsteigen, fahren, zerstört werden, wiederkommen.
 use super::hilfe::Yard;
 
 const SCENE: &str = "[[entity]]\nname = \"held\"\ncharacter = \"mensch\"\npos = [-1.9, 0, 20]\n\
@@ -32,13 +31,11 @@ fn a_shooter_drives_away() {
     assert!(y.num("r.car.speed") > 2.0, "{} m/s", y.num("r.car.speed"));
     assert!(y.num("dist(held.pos, r.e.pos)") < 1.5);
     assert_eq!(y.eval("return ride.armed(s)"), "false");
-    // Wer aussteigt, steht daneben und geht wieder selbst
     y.eval("s.command = { x = 0, y = 0, use = true }");
     y.run(1.2);
     assert_eq!(y.eval("return s.ride == nil and held.mounted == nil and next(r.seats) == nil"), "true");
 }
 
-/// Ein Weg um eine Ecke, wie ihn ein Testspieler aus dem Netz bekommt
 #[test]
 fn a_course_leads_round_a_corner_and_ends_there() {
     let mut y = seated("ride_course");
@@ -53,7 +50,6 @@ fn a_course_leads_round_a_corner_and_ends_there() {
     assert!(y.num("math.abs(r.car.speed)") < 0.3 && y.num("s.course.left") < 4.0);
 }
 
-/// Das Ziel liegt schräg hinter ihm: Er wendet erst und fährt dann hin
 #[test]
 fn a_course_that_begins_behind_turns_the_car_first() {
     let mut y = seated("ride_turn");
@@ -65,7 +61,6 @@ fn a_course_that_begins_behind_turns_the_car_first() {
     assert!(end < 5.0, "{end} m from the end, {}, lost {}", y.eval("return tostring(r.e.pos)"), y.num("s.course.lost"));
 }
 
-/// Auf seine Leute achtet er: außen herum, wo Platz ist, sonst bleibt er stehen
 #[test]
 fn a_course_leads_round_a_friend() {
     let mate = "[[entity]]\nname = \"mate\"\ncharacter = \"mensch\"\npos = [0.2, 0, 0]\n";

@@ -1,5 +1,3 @@
-"""Holt die Schrift der Anzeigen, Barlow Condensed (SIL Open Font License 1.1).  python art/labor/pvp/schrift.py"""
-
 import os
 import urllib.request
 from pathlib import Path

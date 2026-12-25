@@ -1,6 +1,3 @@
-"""Bewegungen der Figuren der Szene netz: Stehen, Taumeln und Fallen von den Leuten der Szene ki, Werfen und Jubeln
-aus werfen.toml. -> games/labor/anims/netz_spieler.toml"""
-
 import os
 import re
 

@@ -1,4 +1,3 @@
-//! Ändern, rückgängig machen, speichern, und zugleich mit jemand anderem arbeiten.
 mod hilfe;
 
 use hilfe::{Place, world};
@@ -53,7 +52,6 @@ fn nothing_changes_without_a_change() {
     let held = p.find("tal", "held").unwrap();
     let i = p.info(held).unwrap();
     assert_eq!((i.line, i.name.as_str(), i.label.as_str(), i.key.as_str()), (10, "held", "held", "entity"));
-    // Derselbe Wert noch einmal, auch anders geschrieben, ist keine Änderung am Text
     p.set(held, "pos", json!([0, 0, 5])).unwrap();
     assert!(!p.is_dirty() && p.steps().0.is_empty());
     drop(g);
@@ -124,7 +122,6 @@ fn things_come_go_and_move() {
     assert_eq!(n, 8);
     p.delete(&[id.into(), two.into()]).unwrap();
     assert_eq!(p.text(main).unwrap(), SCENE);
-    // Abschnitte überleben, was in ihnen stand
     p.delete(&[held.into()]).unwrap();
     let t = p.text(main).unwrap();
     assert!(t.contains("# ---------- Dorf") && !t.contains("Der Held"));
@@ -144,7 +141,6 @@ fn rows_are_things_too() {
     p.set(at(0), "rot", json!([90, 0, 0])).unwrap();
     let want = ROCKS.replace("2 0 0   0 0 0 2   # groß", "2 5 0 0 0 0 2  # groß").replace("3 0 0", "3 4 0");
     assert_eq!(p.text(part).unwrap(), want);
-    // Eine neue Spalte gilt für alle
     p.set(at(0), "glow", json!(3)).unwrap();
     assert_eq!(p.get(at(2), "glow"), Some(json!(0)));
     assert_eq!(p.value(at(1), "scale"), Some(json!(2)));
@@ -167,12 +163,10 @@ fn rows_are_things_too() {
 fn someone_else_writes_too() {
     let (g, mut p) = valley("andere");
     let (held, lamp) = (p.find("tal", "held").unwrap(), p.find("tal", "lampe").unwrap());
-    // Niemand hat hier etwas geändert: Der Stand der Platte gilt, die Nummern bleiben
     g.write("scenes/tal.toml", &SCENE.replace("power = 3", "power = 4"));
     let r = p.refresh().unwrap();
     assert_eq!((r.files, r.conflicts.len()), (vec!["scenes/tal.toml".into()], 0));
     assert_eq!((p.get(lamp, "light.power"), p.is_dirty()), (Some(json!(4)), false));
-    // Verschiedene Schlüssel desselben Dings, ein neues Ding, ein gelöschtes
     p.set(held, "pos", json!([1, 1, 1])).unwrap();
     let theirs = SCENE.replace("glow = 1.0", "glow = 7") + "\n[[entity]]\nname = \"neu\"\nmodel = \"x\"\n";
     let theirs = theirs.replace("[[light]]\nname = \"mond\"\npos = [0, 9, 0]\n", "");
@@ -181,7 +175,6 @@ fn someone_else_writes_too() {
     assert!(r.conflicts.is_empty(), "{r:?}");
     assert_eq!((p.get(held, "pos"), p.get(held, "glow")), (Some(json!([1, 1, 1])), Some(json!(7))));
     assert!(p.find("tal", "neu").is_some() && p.find("tal", "mond").is_none());
-    // Derselbe Schlüssel
     p.set(held, "glow", json!(5)).unwrap();
     g.write("scenes/tal.toml", &theirs.replace("glow = 7", "glow = 8"));
     let s = p.save().unwrap();
@@ -189,7 +182,6 @@ fn someone_else_writes_too() {
     p.settle(held, false).unwrap();
     assert_eq!(p.save().unwrap().files, ["scenes/tal.toml"]);
     assert!(g.read("scenes/tal.toml").contains("glow = 5"));
-    // Neue Datei im Ordner, und eine, die gerade kaputt ist
     g.write("scenes/tal/new.toml", "[[light]]\npos = [1, 1, 1]\n");
     g.write("scenes/tal/rocks.toml", "[[place]\n");
     let r = p.refresh().unwrap();
@@ -215,7 +207,6 @@ fn a_crash_loses_nothing() {
     let held = p.find("tal", "held").unwrap();
     p.set(held, "pos", json!([3, 3, 3])).unwrap();
     p.autosave(&side).unwrap();
-    // Danach ändert noch jemand die Datei
     g.write("scenes/tal.toml", &SCENE.replace("glow = 1.0", "glow = 7"));
     let mut p = Project::new(g.game());
     p.open_scene("tal").unwrap();

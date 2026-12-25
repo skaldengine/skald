@@ -1,4 +1,3 @@
-//! Zugänglichkeit: Geräusche als Zeichen (skald/earshot) und Farben der Mannschaften, die jeder unterscheidet.
 mod hilfe;
 
 use hilfe::{game, run};
@@ -35,7 +34,6 @@ const SCRIPT: &str = r#"
     function colour(i) return hues.of(TEAMS, TEAMS[i]) end
 "#;
 
-/// Ein Klang, und danach ist die Warteschlange leer wie nach jedem Bild der Engine
 fn sound(g: &mut Game, a: &skald_core::assets::Assets, name: &str, at: &str) {
     g.eval(&format!("play, at = '{name}', v3({at})")).unwrap();
     run(g, a, 1);
@@ -53,11 +51,9 @@ fn sounds_leave_signs_only_if_the_player_wants_them() {
     g.eval("settings:set('access.sounds', true)").unwrap();
     sound(&mut g, &a, "boot_1", "-5, 1, 0");
     sound(&mut g, &a, "gunshot", "-9, 1, 0");
-    // Zu weit weg, und eins von einem selbst
     sound(&mut g, &a, "gunshot", "-90, 1, 0");
     sound(&mut g, &a, "boot_1", "0.2, 0.5, 0");
     g.eval("assert(kinds() == 'step shot', kinds())").unwrap();
-    // Noch einmal vom selben Fleck ist dasselbe Zeichen
     sound(&mut g, &a, "boot_1", "-5.5, 1, 0");
     g.eval("assert(kinds() == 'step shot', kinds())").unwrap();
     run(&mut g, &a, 120);
@@ -89,7 +85,6 @@ fn teams_get_the_safe_colour_that_is_most_like_their_own() {
     g.eval("assert(colour(1)[2] == 0.3)").unwrap();
     g.eval("settings:set('access.team_colours', 'blue_orange')").unwrap();
     run(&mut g, &a, 2);
-    // Rot wird Orange, Blau bleibt Blau
     g.eval("local r, b = colour(1), colour(2) assert(r[1] == 1 and r[2] == 0.6 and b[3] == 1 and b[1] < 0.5)").unwrap();
     g.eval("settings:set('access.team_colours', 'game')").unwrap();
     run(&mut g, &a, 2);

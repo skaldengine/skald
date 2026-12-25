@@ -1,6 +1,3 @@
--- Was ein Spieler mit Taschen, Rezepten und Händlern tut, geht durch diese eine Tür: act.ask("buy", "mara", "rope", 2).
--- Allein geschieht es sofort. Im Netz bittet ein Mitspieler damit den Server, siehe skald/goods.
--- Zurück kommen ja oder nein und ein Wort, warum nicht; act.why(wort) ist der Satz dazu.
 local A = { send = nil }
 
 local function bag() return require("skald/bag") end
@@ -8,7 +5,6 @@ local acts = {
     use = function(id) return bag().use(id) end,
     wear = function(id) return bag().wear(id) end,
     drop = function(id, _, n) return bag().drop(id, n) end,
-    -- In eine Truhe hinein, mit n < 0 heraus
     move = function(box, id, n)
         local B = bag()
         local mine, there = B.now(), B.of(box)
@@ -21,7 +17,6 @@ local acts = {
     sell = function(shop, id, n) return require("skald/shop").sell(shop, id, n) end,
     learn = function(id) return require("skald/skills").learn(id) end,
 }
--- Eigene Handlungen, die auch im Netz gehen: f(text, text, zahl)
 function A.add(name, f) acts[name] = f end
 function A.run(name, a, b, n)
     local f = acts[name] or error(`skald/act knows no '{name}'`, 2)
@@ -42,7 +37,6 @@ local PAGES = {
     shop = function() return require("skald/shop/page") end,
     craft = function() return require("skald/craft/page") end,
 }
--- Etwas öffnet sich vor dieser Figur: "box", "shop" oder "craft". Ein leerer Name schließt es wieder
 function A.page(kind, id)
     if kind == "" then
         for _, page in PAGES do
@@ -54,7 +48,6 @@ function A.page(kind, id)
     page().open(id)
 end
 function A.open(kind, id, _e, _pos) A.page(kind, id) end
--- Die Seite ist zu
 function A.closed()
     if A.send then A.send("close", "", "", 0) end
 end

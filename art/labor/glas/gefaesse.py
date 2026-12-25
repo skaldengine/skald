@@ -1,13 +1,9 @@
-"""Flaschen, Kolben, Linsen. Die Flüssigkeit reicht ein Stück in die Wand hinein: So liegt zwischen Wein und Glas keine
-Luft, und der Strahl nimmt dort das Glas."""
-
 import numpy as np
 from formen import bogen, drehen, huelle, schreiben, sparsam
 from formen import drehung, bewegt
 
 
 def _innen(aussen, wand, boden):
-    """Innenkurve zur Außenkurve, von oben nach unten"""
     a = np.asarray(aussen)
     d = np.gradient(a, axis=0)
     d /= np.linalg.norm(d, axis=1)[:, None].clip(1e-9)
@@ -20,7 +16,6 @@ def _innen(aussen, wand, boden):
 def gefaess(
     name, aussen, wand=0.0028, boden=0.006, fuellung=None, kork=None, stoff="glas_klar", saft="glas_wein", n=64
 ):
-    """aussen: Kurve vom Boden zur Mündung. fuellung: Höhe des Spiegels. kork: (Halbmesser, unten, oben)"""
     a = bogen(aussen)
     innen = _innen(a, wand, boden)
     rand = [(a[-1] + innen[0]) / 2 + [0, wand * 0.45]]
@@ -33,7 +28,6 @@ def gefaess(
         s = k.copy()
         s[:, 1] -= w * (s[:, 1] < k[:, 1].min() + 1e-5)
         s[1:, 0] += w
-        # Am Glas zieht sich die Flüssigkeit ein wenig hoch
         s = np.r_[
             s, [[r + w, fuellung + 0.0012], [r - 0.0015, fuellung + 0.0004], [r - 0.005, fuellung], [0, fuellung]]
         ]
@@ -45,7 +39,6 @@ def gefaess(
 
 
 def alle():
-    # Weinflasche mit gewölbtem Boden
     gefaess(
         "flasche",
         [(0, 0.012), (0.018, 0.009), (0.031, 0.0015), (0.0365, 0.004), (0.038, 0.012), (0.038, 0.10), (0.0375, 0.175)]
@@ -54,10 +47,8 @@ def alle():
         fuellung=0.168,
         kork=(0.0118, 0.285, 0.318),
     )
-    # Rundkolben: Kugel mit langem Hals
     k = [(0, 0.0)] + [(0.062 * np.sin(t), 0.062 - 0.062 * np.cos(t)) for t in np.linspace(0.25, 2.72, 12)]
     gefaess("kolben", k + [(0.0185, 0.135), (0.0165, 0.170), (0.0165, 0.198), (0.0205, 0.203)], 0.0018, 0.0025, 0.064)
-    # Kegelflasche
     gefaess(
         "kegel",
         [
@@ -74,7 +65,6 @@ def alle():
         0.0025,
         0.050,
     )
-    # Kleines Fläschchen, dick und schief geblasen, mit Korken
     gefaess(
         "phiole",
         [
@@ -93,7 +83,6 @@ def alle():
         (0.0066, 0.068, 0.089),
         n=48,
     )
-    # Kelch
     gefaess(
         "kelch",
         [(0, 0.0), (0.034, 0.0, 1), (0.0345, 0.002), (0.020, 0.006), (0.0058, 0.016), (0.0044, 0.045), (0.0075, 0.058)]
@@ -102,7 +91,6 @@ def alle():
         0.083,
         0.132,
     )
-    # Einmachglas mit dicker Wand
     gefaess(
         "krug",
         [(0, 0.004), (0.045, 0.001), (0.054, 0.006), (0.056, 0.018), (0.056, 0.115), (0.050, 0.132), (0.046, 0.140)]
@@ -112,7 +100,6 @@ def alle():
         0.105,
         (0.0405, 0.146, 0.168),
     )
-    # Glaskugel, Linse, Brennglas mit Fassung
     t = np.linspace(-np.pi / 2, np.pi / 2, 49)
     schreiben("kugel", [drehen("glas_kristallglas", np.stack([0.06 * np.cos(t), 0.06 + 0.06 * np.sin(t)], 1), 96)])
     r, R = 0.05, 0.085
@@ -131,9 +118,6 @@ def alle():
 
 
 def steine():
-    """Brillant, Smaragdschliff und Tropfen. Alle flach geschliffen"""
-
-    # Brillant: Tafel, Krone, Rundiste, Pavillon
     def ring(r, y, n, a0=0.0):
         a = a0 + np.arange(n) * 2 * np.pi / n
         return np.stack([r * np.cos(a), np.full(n, y), r * np.sin(a)], 1)

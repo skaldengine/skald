@@ -1,5 +1,3 @@
-"""Raum, den jedes Teil des Körpers einnimmt"""
-
 KASTEN_L = {
     "hand_r": ((0.18, 0.79, -0.075), (0.68, 1.50, 0.11)),
     "hand_l": ((0.18, 0.74, -0.11), (0.74, 1.50, 0.11)),

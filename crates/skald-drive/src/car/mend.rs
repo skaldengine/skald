@@ -1,13 +1,9 @@
-//! Rettung: Ein Zustand, der keine Zahlen mehr enthält oder davonfliegt, würde das Spiel anhalten. Das Auto steht dann
-//! wieder dort, wo es zuletzt heil war.
 use super::{Car, State, Wheel};
 use crate::tyre::Heat;
 use glam::Vec3;
 
-/// Schneller ist nichts, was noch stimmt, m/s und rad/s
 const WILD: f32 = 1.0e4;
 
-/// Eine Summe ist nur dann eine Zahl, wenn es alle ihre Teile sind
 fn sum(w: &Wheel) -> f32 {
     let Heat { skin, core, wear } = w.heat;
     w.travel + w.rate + w.spin + w.turn + w.bend.x + w.bend.y + skin + core + wear + w.abs + w.steer + w.flat + w.leak
@@ -16,11 +12,9 @@ fn sound(s: &State) -> bool {
     let body = s.rot.length_squared() + s.engine + s.boost + s.shift + s.since + s.hold + s.push + s.steer;
     let rest = s.traction + s.air + s.fuel + s.lean + s.body.element_sum() + s.wheels.iter().map(sum).sum::<f32>();
     let slow = |v: Vec3| v.abs().max_element() < WILD;
-    // Der Vergleich mit NaN ist immer falsch, `max_element` übergeht es aber
     s.pos.is_finite() && (body + rest).is_finite() && s.vel.is_finite() && s.spin.is_finite() && slow(s.vel + s.spin)
 }
 impl Car {
-    /// Stimmt etwas nicht mehr, steht es danach still am letzten heilen Ort. Zurück kommt, ob das nötig war
     pub fn mend(&mut self) -> bool {
         if sound(&self.s) {
             self.safe = (self.origin(), self.s.rot);

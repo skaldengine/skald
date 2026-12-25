@@ -1,5 +1,3 @@
-"""Bach und Wasserfall als Schleifen"""
-
 import os
 
 import numpy as np
@@ -8,7 +6,6 @@ from .verlauf import SPIEL
 
 
 def klang():
-    """Bach und Wasserfall als nahtlose Schleifen: gefiltertes Rauschen, darüber viele kleine Tropfentöne"""
     from scipy.io import wavfile
 
     r = np.random.default_rng(5)

@@ -1,31 +1,19 @@
-//! Knochen, die nachfedern: Haare, Zöpfe, Taschen, Schwänze, Riemen. Jeder Knochen ist ein Pendel an seinem Elternteil.
-//! Billiger als Stoff und ohne Zuschnitt: Ein paar Schritte je Bild, keine Bedingungen zwischen den Pendeln.
 use crate::cloth::Cone;
 use glam::{Quat, Vec3};
 use serde::Deserialize;
 
-/// Dauer eines Teilschritts höchstens, Sekunden
 const STEP: f32 = 1.0 / 120.0;
 
-/// `[spring.<name>]` in `characters/`
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SpringDesc {
-    /// Knochen und alles, was an ihnen hängt. `*` steht für beliebige Zeichen
     pub bones: Vec<String>,
-    /// Wie stark es in seine Form zurück will, 0..1
     pub stiff: f32,
-    /// Wie schnell das Schwingen aufhört, 0..1
     pub damping: f32,
-    /// Wie sehr es nach unten hängt, wenn der Körper sich neigt
     pub gravity: f32,
-    /// Wie viel Wind und Fahrtwind es fängt
     pub air: f32,
-    /// Anteil der Körperbewegung, der es sofort mitnimmt
     pub follow: f32,
-    /// Abstand zum Körper, Meter bei 1,80 m
     pub thick: f32,
-    /// Weiter als so viele Grad biegt sich kein Knochen aus seiner Form
     pub limit: f32,
 }
 impl Default for SpringDesc {
@@ -42,54 +30,39 @@ impl Default for SpringDesc {
         }
     }
 }
-/// Ein Pendel. Alle Längen in Ruhe bei Größe 1, in den Achsen des Modells
 #[derive(Clone, Debug)]
 pub struct Link {
-    /// Pendel, an dem es hängt, steht vor ihm. Ohne: an einem Knochen des Körpers
     pub up: Option<usize>,
-    /// Gelenk vom Gelenk des Elternteils aus, Spitze vom Gelenk aus
     pub off: Vec3,
     pub tip: Vec3,
-    /// Körperteile, in denen es schon in Ruhe steckt, je ein Bit: Sie drängen es nicht hinaus
     pub inside: u32,
 }
-/// Was in einem Bild um die Pendel herum gilt
 pub struct Around<'a> {
     pub dt: f32,
     pub scale: f32,
-    /// Meter je Meter bei 1,80 m
     pub unit: f32,
     pub wind: Vec3,
-    /// 0 = Schwerkraft wirkt, 1 = schwebt im Wasser
     pub afloat: f32,
     pub body: &'a [Cone],
-    /// Lage des Elternknochens eines Pendels ohne `up`
     pub root: &'a dyn Fn(usize) -> (Quat, Vec3),
 }
-/// Zustand eines Pendels
 #[derive(Clone, Copy, Debug, Default)]
 struct Bob {
     tip: Vec3,
     vel: Vec3,
-    /// Gelenk im letzten Schritt
     joint: Vec3,
-    /// Elternknochen im letzten Bild
     root: (Quat, Vec3),
-    /// Drehung des Körperteils, an dem die ganze Kette hängt
     top: Quat,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Spring {
     bobs: Vec<Bob>,
-    /// Ergebnis: Drehung und Ort jedes Knochens
     pub out: Vec<(Quat, Vec3)>,
 }
 impl Spring {
-    /// Beim nächsten Mal in Ruhe anfangen
     pub fn reset(&mut self) {
         self.bobs.clear();
     }
-    /// An einen anderen Ort der Welt, mitten im Schwung
     pub fn shift(&mut self, by: Vec3) {
         for b in &mut self.bobs {
             b.tip += by;
@@ -98,7 +71,6 @@ impl Spring {
         }
         self.out.iter_mut().for_each(|o| o.1 += by);
     }
-    /// Alle in Ruhe am Körper, wie er gerade steht
     fn start(&mut self, links: &[Link], a: &Around) {
         self.bobs.clear();
         self.out.clear();
@@ -111,7 +83,6 @@ impl Spring {
         }
     }
     pub fn step(&mut self, links: &[Link], d: &SpringDesc, a: &Around) {
-        // Nach einem Ortswechsel sagt der Weg nichts
         let far = |(i, l): (usize, &Link)| {
             l.up.is_none() && self.bobs[i].root.1.distance(a.root_at(i)) > 1.5 * a.unit.max(0.2)
         };
@@ -157,11 +128,8 @@ impl Around<'_> {
         (self.root)(i).1
     }
 }
-/// Zahlen eines Bildes, für alle Pendel gleich
 struct Law {
-    /// Rückstellung, 1/s²
     pull: f32,
-    /// Was vom Schwung nach einem Schritt bleibt
     keep: f32,
     fall: f32,
     air: f32,
@@ -169,17 +137,14 @@ struct Law {
     h: f32,
 }
 impl Bob {
-    /// Ein Teilschritt. `up`: Lage des Elternteils. Gibt die Lage des Knochens zurück
     fn swing(&mut self, l: &Link, up: (Quat, Vec3), d: &SpringDesc, a: &Around, w: &Law) -> (Quat, Vec3) {
         let joint = up.1 + up.0 * (l.off * a.scale);
         let rest = up.0 * (l.tip * a.scale);
         let long = rest.length().max(1e-5);
         let ride = joint - self.joint;
         self.joint = joint;
-        // Der Körper nimmt es ein Stück mit, nur der Rest wird Schwung
         let from = self.tip + ride * d.follow;
         let drift = ride * (1.0 - d.follow) / w.h;
-        // Gebaut ist es so, wie es in Ruhe hängt: Was die Schwerkraft dort quer zum Knochen zieht, hält er von selbst
         let hang = self.top * Vec3::NEG_Y;
         let held = hang.reject_from_normalized((self.top * l.tip).normalize_or(hang));
         let heavy = (Vec3::NEG_Y - held) * w.fall;
@@ -205,7 +170,6 @@ impl Bob {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Zopf aus drei Knochen hinten am Kopf
     fn braid() -> Vec<Link> {
         let link = |up, off| Link { up, off, tip: Vec3::NEG_Y * 0.1, inside: 0 };
         vec![link(None, Vec3::Z * 0.12), link(Some(0), Vec3::NEG_Y * 0.1), link(Some(1), Vec3::NEG_Y * 0.1)]
@@ -271,7 +235,6 @@ mod tests {
         for rate in [20.0, 60.0, 144.0] {
             let (mut s, d) = (Spring::default(), SpringDesc { stiff: 0.1, ..Default::default() });
             for k in 0..(4.0 * rate) as usize {
-                // Der Kopf nickt nach hinten, der Zopf wird gegen den Rücken gedrückt
                 let q = Quat::from_rotation_x(0.6 * (k as f32 / rate).min(1.0));
                 run(&mut s, &|_| (q, Vec3::Y), 1.0 / rate, &d, &wall);
             }

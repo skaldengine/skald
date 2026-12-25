@@ -1,8 +1,5 @@
-"""Grundformen für die Lichthalle: Gitter, gedrehte und gezogene Körper, Mauerwerk. Nur numpy."""
-
 import os, sys
 
-# Ein Faden reicht. Viele Fäden bleiben hängen, wenn der Speicher knapp ist
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 
@@ -32,7 +29,6 @@ def farbe(n, ao=1.0, b=0.5, a=0.0):
 
 
 def gitter(mat, p, zu=(False, False), dreh=False, weg=None, col=None, glatt=True):
-    """p: (nv, nu, 3). zu: in v und u geschlossen. weg: (nv, nu) Punkte, an denen nichts sein soll"""
     nv, nu = p.shape[:2]
     i = np.arange(nv * nu).reshape(nv, nu)
     if zu[0]:
@@ -55,7 +51,6 @@ def gitter(mat, p, zu=(False, False), dreh=False, weg=None, col=None, glatt=True
 
 
 def dreh(mat, profil, n=32, lappen=None, mitte=(0, 0, 0), **k):
-    """Drehkörper um y. profil: [(Radius, Höhe)], lappen: Faktor je Winkel"""
     pr = np.asarray(profil, float)
     w = np.linspace(0, 2 * np.pi, n, endpoint=False)
     f = np.ones(n) if lappen is None else lappen(w)
@@ -65,7 +60,6 @@ def dreh(mat, profil, n=32, lappen=None, mitte=(0, 0, 0), **k):
 
 
 def zug(mat, weg, profil, oben=(0, 1, 0), zu=False, **k):
-    """Profil [(seitlich, hoch)] an einem Weg entlang ziehen"""
     w, pr = np.asarray(weg, float), np.asarray(profil, float)
     t = np.gradient(w, axis=0)
     if zu:
@@ -75,7 +69,6 @@ def zug(mat, weg, profil, oben=(0, 1, 0), zu=False, **k):
     s /= np.linalg.norm(s, axis=1)[:, None].clip(1e-6)
     h = np.cross(s, t)
     p = w[:, None] + s[:, None] * pr[None, :, :1] + h[:, None] * pr[None, :, 1:]
-    # Außen bleibt außen, gleich in welcher Richtung das Profil läuft
     x, y = pr.T
     links = (x * np.roll(y, -1) - y * np.roll(x, -1)).sum() > 0
     return gitter(mat, p, zu=(zu, True), dreh=bool(links), **k)
@@ -87,7 +80,6 @@ def kreis(r, n=10):
 
 
 def kasten(mat, a, b, fase=0.004):
-    """Kasten von Ecke a bis Ecke b mit gebrochenen Kanten"""
     a, b = np.minimum(a, b).astype(float), np.maximum(a, b).astype(float)
     m, h = (a + b) / 2, (b - a) / 2
     f = min(fase, h.min() * 0.45)
@@ -127,7 +119,6 @@ def kasten(mat, a, b, fase=0.004):
             for sz in (-1, 1):
                 ts.append([e((sx, sy, sz), i) for i in range(3)])
     p, t = np.array(ps), np.array(ts)
-    # Jedes Dreieck nach außen drehen und einzeln stehen lassen: gerade Flächen mit harten Kanten
     n = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
     innen = (n * (p[t].mean(1) - m)).sum(1) < 0
     t[innen] = t[innen][:, ::-1]
@@ -138,7 +129,6 @@ def kasten(mat, a, b, fase=0.004):
 
 
 def bewegt(teil, m=np.eye(3), v=(0, 0, 0)):
-    """Kopie, gedreht mit m und verschoben um v"""
     return Part(
         teil.mat, teil.pos @ np.asarray(m).T + np.asarray(v), teil.nrm @ np.asarray(m).T, teil.tris, col=teil.col
     )
@@ -152,7 +142,6 @@ def drehung(y=0, x=0):
 
 
 def rauschen(u, v, seed, n=64):
-    """Weiches Rauschen von -1 bis 1, gekachelt nach n"""
     g = np.random.default_rng(seed).uniform(-1, 1, (n, n))
     i, j = np.floor(u).astype(int), np.floor(v).astype(int)
     a, b = u - i, v - j
@@ -162,7 +151,6 @@ def rauschen(u, v, seed, n=64):
 
 
 def mauer(u, v, seed, hoch=0.42, lang=(0.55, 1.05)):
-    """Quader in Lagen: Tiefe der Oberfläche, Verdeckung und ein Zufallswert je Stein"""
     r = np.random.default_rng(seed)
     lagen = int(np.ceil(v.max() / hoch)) + 3
     k = np.clip(np.floor(v / hoch).astype(int), 0, lagen - 1)

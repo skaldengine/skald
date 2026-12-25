@@ -1,4 +1,3 @@
-//! Sternmoos von oben: Rosetten aus spitzen Blättchen in mehreren Lagen übereinander.
 use super::{
     noise::{Tile, rnd, st},
     surface::{Texel, mix},
@@ -8,7 +7,6 @@ use std::f32::consts::TAU;
 
 pub(super) fn moss(t: Tile, p: Vec2) -> Texel {
     let pad = t.fbm(p, [4; 2], 4, 0.5, 1);
-    // Das höchste Blättchen an dieser Stelle: Höhe und Farbe
     let mut best = (-1.0f32, Vec3::new(0.012, 0.016, 0.006));
     for (layer, f) in (0u32..).zip([26, 31, 37, 34, 29]) {
         let q = p * f as f32 + 0.37 * layer as f32;
@@ -25,7 +23,6 @@ pub(super) fn moss(t: Tile, p: Vec2) -> Texel {
     Texel::new(best.1 * (0.12 + 0.88 * deep * deep), best.0.max(-0.1) + 0.55 * pad, 0.92 - 0.22 * deep)
 }
 
-/// Platz für eine Rosette. Aus ihm folgen alle ihre Zufallswerte, so kachelt das Bild.
 struct Cell {
     x: i32,
     y: i32,
@@ -40,12 +37,10 @@ impl Cell {
     }
 }
 
-/// Eine Rosette aus zwei Ringen von Blättchen. `d`: Abstand zu ihrer Mitte. Höhere Blättchen ersetzen `best`.
 fn rosette(cell: &Cell, mut d: Vec2, best: &mut (f32, Vec3)) {
     let v = Vec3::new;
     let r = |k: u32| cell.rnd(k);
     let big = 0.55 + 0.45 * r(2);
-    // Rosetten stehen schief: auf einer Seite sieht man die Blätter verkürzt
     let tilt = Vec2::new(r(3) - 0.5, r(4) - 0.5) * 0.7;
     d += tilt * d.dot(tilt) * 0.8;
     let len = d.length() / big;

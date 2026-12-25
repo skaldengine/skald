@@ -1,5 +1,3 @@
-// Gischt bewegen: Tropfen fliegen als Wurf mit Luftwiderstand, Schwaden steigen und lösen sich auf. Neue entstehen an
-// Wasserfällen und an Steinen im Fluss.
 #pragma once
 #include "ground_maps.slang"
 #include "math.slang"
@@ -7,7 +5,6 @@
 #include "rays.slang"
 #include "river_types.slang"
 
-/// Wie ein neuer Tropfen startet: Richtung und Wucht. kraft 0: diesmal keiner
 struct Birth {
     float3 n;
     float kraft;
@@ -32,7 +29,6 @@ void fly(inout Spray s, float dt) {
     if (!dunst && y > -9000 && s.pos.y < y - .02) s.life = 0;
 }
 
-/// Strahl eines Falls verfolgen. Trifft er auf Fels, spritzt es dort, sonst unten im Becken. u: quer, -0.5 bis 0.5
 void strike(Fall a, float u, inout Spray s, inout Birth b, inout uint r) {
     float3 seite = float3(-a.dir.y, 0, a.dir.x), vorn = float3(a.dir.x, 0, a.dir.y);
     float t0 = rnd(r) < .55 ? 0 : rnd(r) * .7;
@@ -60,14 +56,12 @@ void strike(Fall a, float u, inout Spray s, inout Birth b, inout uint r) {
     if (fels && s.pos.y > a.base.y + .4) b.dunst = b.dunst && rnd(r) < .4;
 }
 void born_at_fall(inout Spray s, inout Birth b, inout uint r) {
-    // Aus den Rahmendaten: Dort enden sie, wo bewegtes Wasser jetzt steht
     Fall a = pc.f->falls[min(uint(rnd(r) * pc.falls_n), pc.falls_n - 1)];
     float d = length(a.base - pc.f->cam);
     float u = (rnd(r) + rnd(r) - 1) * .5;
     if (d < 70 && rnd(r) < saturate(1.2 - d / 80) * (b.dunst ? saturate(a.width / 6) : 1)) strike(a, u, s, b, r);
 }
 
-/// Eine Zelle über die Stufen des Aufprallbildes auswürfeln: Wo es stärker prallt, wird öfter getroffen
 int2 pick_cell(inout uint r) {
     int2 c = 0;
     for (int m = 8; m >= 0; m--) {
@@ -84,7 +78,6 @@ int2 pick_cell(inout uint r) {
     }
     return c;
 }
-/// Steine im Fluss
 void born_at_stone(inout Spray s, inout Birth b, inout uint r) {
     float ges = T2[pc.a].Load(int3(0, 0, 9)).x;
     if (rnd(r) < saturate(ges * 6e3 * pc.dt)) {
@@ -97,13 +90,11 @@ void born_at_stone(inout Spray s, inout Birth b, inout uint r) {
             b.kraft = 1.3 + st * 2.4;
             float a = rnd(r) * 6.283;
             b.n = normalize(float3(cos(a) * .5 - g.y * .25, 1, sin(a) * .5 - g.z * .25));
-            // Brandung schlägt so hart auf, dass auch Dunst aufsteigt
             b.dunst = b.dunst && pc.pad > 0 && st > .6;
         }
     }
 }
 
-/// Größe, Tempo und Lebensdauer beim Start
 void launch(inout Spray s, Birth b, inout uint r) {
     float z = rnd(r);
     if (b.dunst) {
@@ -119,7 +110,6 @@ void launch(inout Spray s, Birth b, inout uint r) {
     }
 }
 
-/// a: Aufprall mit Stufen, c: Untergrund, pad: 1 = es gibt bewegtes Wasser
 [shader("compute")] [numthreads(64, 1, 1)]
 void spray_step(uint3 id: SV_DispatchThreadID) {
     if (id.x >= pc.n) return;

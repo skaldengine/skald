@@ -1,5 +1,3 @@
-"""Modelle des Abrisshofs. python art/labor/physik/bau.py [name …]   schreibt games/labor/models/physik_*.skraw"""
-
 import os
 import sys
 
@@ -58,7 +56,7 @@ ALLE = {
 
 if __name__ == "__main__":
     namen = sys.argv[1:] or list(ALLE)
-    if namen[0].startswith("ab="):  # alles ab diesem Namen
+    if namen[0].startswith("ab="):
         namen = list(ALLE)[list(ALLE).index(namen[0][3:]) :]
     for name in namen:
         write(os.path.join(ZIEL, f"physik_{name}.skraw"), ALLE[name]())

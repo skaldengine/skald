@@ -1,4 +1,3 @@
-//! Mehrere Szenen, Abzüge und Lampen.
 use super::*;
 use crate::import::run;
 
@@ -43,7 +42,6 @@ fn lamps_come_as_a_prefab() {
     let mut lamp = t["light"][0].as_table().unwrap().clone();
     assert_eq!((t["light"].as_array().unwrap().len(), lamp.remove("name")), (1, Some("head_light".into())));
     let l: skald_core::scene::LightDesc = toml::Value::Table(lamp).try_into().unwrap();
-    // glTF schaut nach +z, Skald nach −z
     assert!(near(l.pos, Vec3::new(-1.0, 2.0, -3.0)) && near(l.dir, Vec3::Z), "{} {}", l.pos, l.dir);
     assert!((l.outer - 40.1).abs() < 0.1 && l.power == Some(300.0));
     std::fs::remove_dir_all(&*root).ok();

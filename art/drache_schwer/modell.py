@@ -1,5 +1,3 @@
-"""Setzt den neuen Drachen zusammen und schreibt ihn"""
-
 import os
 
 import numpy as np

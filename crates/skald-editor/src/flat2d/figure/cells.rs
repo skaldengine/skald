@@ -1,4 +1,3 @@
-//! Alle Bilder des Bogens. Ein Klick hängt eines an die gewählte Bewegung, ohne sie zeigt er es auf der Bühne.
 use super::{
     film::{self, Shot},
     read::Doc,
@@ -8,7 +7,6 @@ use crate::{editor::Cx, flat2d::Art, theme};
 use egui::{Align2, FontId, ScrollArea, Sense, Stroke, StrokeKind, Ui, vec2};
 use skald_core::scene::flat2d::Sheet;
 
-/// Längste Kante eines Bildes hier
 const EDGE: f32 = 58.0;
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {

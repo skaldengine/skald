@@ -1,5 +1,3 @@
-"""Schreibt games/labor/scenes/physik.toml: der Hof ist zu groß, um jedes Ding von Hand zu setzen."""
-
 import os
 
 import numpy as np

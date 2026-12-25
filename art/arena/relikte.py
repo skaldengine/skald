@@ -1,5 +1,3 @@
-"""Feuerschale, alte Schwerter, Schilde, Banner und Eiszapfen"""
-
 import numpy as np
 
 import skraw
@@ -9,7 +7,6 @@ from sdf import F, V, ball, box, cone, cyl, ell, ln, noise, plane, poly, rot, sm
 from .gestein import schnee
 
 
-# ---------------------------------------------------------------- Feuerschale
 def schale():
     def f(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
@@ -66,7 +63,6 @@ def schale():
     return [iron, coal]
 
 
-# ---------------------------------------------------------------- Relikte: was von früheren Kriegern blieb
 def altes_schwert(s):
     r = np.random.RandomState(s)
     L, w = r.uniform(0.85, 1.15), r.uniform(0.026, 0.034)
@@ -171,7 +167,6 @@ def banner(s):
     C[:, 0] = 0.75 + 0.25 * np.sin(u * 13 + 2 * v + a[3])
     C[:, 1] = 0.5 * st(0.55, 0.9, noise(P, 7, 4, seed=s) * 0.6 + 0.5 + 0.3 * (1 - v))
     C[:, 3] = 0.22 * v * v
-    # Löcher: ganze Dreiecke fallen weg, wo das Gewebe durchgescheuert ist
     c = P[T].mean(1)
     loch = noise(c, 5.5, 4, 0.6, seed=s + 3) - 0.30 * (1 - v[T[:, 0]]) > 0.30
     T = T[~loch]

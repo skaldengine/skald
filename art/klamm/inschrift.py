@@ -1,5 +1,3 @@
-"""Verwitterte Steine mit eingehauener Schrift"""
-
 import numpy as np
 from hoehen import fbm, ss
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -9,14 +7,12 @@ from .verlauf import SPIEL
 
 
 def stele():
-    """Drei verwitterte Steine mit eingehauener Schrift, 1,8 m hoch. Vorn ist +z"""
     from PIL import Image, ImageDraw
 
     for k in range(3):
         r = np.random.default_rng(40 + k)
         B, D, H = (0.42, 0.17, 1.85), (0.47, 0.15, 1.65), (0.38, 0.20, 2.0)
         b, d, h = (B, D, H)[k]
-        # Zeichen aus Strichen auf einem Raster, in Spalten wie auf alten Siegeln. 1 Pixel = 1 mm
         W, Q = int(2 * b * 1000), int(h * 1000)
         im = Image.new("L", (W, Q))
         z = ImageDraw.Draw(im)
@@ -76,7 +72,6 @@ def stele():
         x, y, zz = P.T
         oben = ss(h - 0.3, h, y)
         o = k * 7.3
-        # Der Kopf ist schräg abgebrochen, Kanten sind bestoßen, die Fläche ist gewellt
         P[:, 1] -= oben * (0.16 * ss(-b, b, x * (1 if k % 2 else -1)) + 0.10 * (0.5 + 0.5 * fbm(x * 4 + o, zz * 4, 3)))
         kante = np.clip((np.abs(x) / b) ** 6 + (y / h) ** 14, 0, 1)
         tief = (

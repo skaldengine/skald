@@ -1,5 +1,3 @@
-"""Runzeln, Nägel und Adern; Rahmen der Hand"""
-
 import numpy as np
 
 from held_form import nz
@@ -13,11 +11,10 @@ def Ph(x, u, z):
     return R.W + R.d * x + o_ * u + V(0, 0, z)
 
 
-KN = (float((R.K - R.W) @ R.d), float((R.K - R.W) @ o_))  # Drehpunkt der Finger in (längs, außen)
+KN = (float((R.K - R.W) @ R.d), float((R.K - R.W) @ o_))
 
 
 def auf(q, g):
-    """Fingerpunkte (längs, außen, z) um den Fingerknochen zurückdrehen: geschlossen erst bei grip = g"""
     a = (g - 0.35) * 1.2
     c_, s_ = np.cos(a), np.sin(a)
     x, u = q[0] - KN[0], q[1] - KN[1]
@@ -25,8 +22,6 @@ def auf(q, g):
 
 
 def haut(seed=1, tief=1.0):
-    """Runzeln quer zur Achse des Arms, Poren, Altersknoten"""
-
     def f(p):
         x = (p - R.W) @ R.d
         q = np.stack([x * 1.0, (p - R.W) @ o_ * 0.55, p[:, 2] * 0.55], 1)
@@ -41,7 +36,6 @@ def haut(seed=1, tief=1.0):
 
 
 def nagel(S, p0, p1, oben, r, L, k=0.0006, tag=1, kr=0.35, form=2.0):
-    """Langer Nagel: aus dem letzten Glied heraus, nach unten gebogen, vorn spitz"""
     d = p1 - p0
     d /= np.linalg.norm(d)
     n = oben - d * (oben @ d)
@@ -54,7 +48,6 @@ def nagel(S, p0, p1, oben, r, L, k=0.0006, tag=1, kr=0.35, form=2.0):
 
 
 def ader(S, W, D, r, weit=0.12, k=0.0022, heb=0.0002, **kw):
-    """Strang auf die Haut legen; Punkte, deren Strahl vorbeigeht, fallen weg"""
     D = np.broadcast_to(np.asarray(D, F), W.shape)
     q = S.treffer(W, D, weit)
     t = np.linalg.norm(q - W, axis=1)

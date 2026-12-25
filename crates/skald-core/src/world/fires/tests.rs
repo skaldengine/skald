@@ -2,7 +2,6 @@ use super::{heat::Flame, *};
 use crate::{assets::Assets, scene::SceneDesc, world::NAMED};
 use skald_asset::MeshInfo;
 
-/// Kisten von einem Meter in einer Reihe, `gap` Meter Luft dazwischen
 fn row(n: usize, gap: f32, burns: BurnDesc) -> World {
     let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
     w.scene.env.wind = 0.0;

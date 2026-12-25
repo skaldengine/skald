@@ -1,4 +1,3 @@
-//! Eine Datei, aus der ein Modell oder viele werden: Knoten, Skelett, Drehung und Materialien gelten für alle.
 use super::{
     Opts,
     looks::Looks,
@@ -16,18 +15,13 @@ pub struct Source<'a> {
     pub doc: &'a Doc,
     pub o: &'a Opts,
     pub nodes: Vec<Node>,
-    /// Wozu jeder Knoten da ist
     pub roles: Vec<Role>,
     pub skins: Skins,
     pub rig: Skeleton,
-    /// Von den Längen der Datei zu Metern
     pub scale: f32,
-    /// Von der Datei zu Skald
     pub base: Mat4,
     pub looks: Looks,
-    /// Was für die ganze Datei gilt
     pub notes: BTreeSet<String>,
-    /// Was der Import von sich aus gerichtet hat, Teile eines Satzes
     pub done: Vec<String>,
 }
 impl<'a> Source<'a> {
@@ -41,7 +35,6 @@ impl<'a> Source<'a> {
             size::upright(&mut nodes, 1.0);
         }
         let skins = Skins::read(doc, &nodes)?;
-        // In einer Szene steht alles still, auch eine Figur
         let rig = if o.rigid || o.scene.is_some() {
             Skeleton::default()
         } else {
@@ -75,7 +68,6 @@ impl<'a> Source<'a> {
         Ok(Self { doc, o, nodes, roles, skins, rig, scale, base, looks, notes, done })
     }
 }
-/// Ein Satz aus allem, was gerichtet wurde
 pub fn sentence(done: &[String]) -> String {
     match done {
         [] => String::new(),

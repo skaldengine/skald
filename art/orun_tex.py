@@ -1,8 +1,4 @@
-"""Oberflächen für Orun: Jade, Gold, Grünspan, Knochen, Haut, Seide, Banner, Zettel; dazu umgesetzte
-CC0-Scans (Rinde, Moos, Sinter, Leinen).
-python art/orun_tex.py [name …]   Farben linear, Höhen 0..1"""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import os
 import sys

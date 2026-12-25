@@ -1,4 +1,3 @@
-//! Leute einer Welt, die bleibt: wiedererkennen, was sie hatten zurückgeben, merken, aussperren.
 use super::{super::Net, Rank, Spot, people::Ban};
 use serde_json::Value;
 use skald_net::{
@@ -7,7 +6,6 @@ use skald_net::{
 };
 
 impl Net {
-    /// Beim Öffnen: Wer hier schon sitzt, ist auch jemand
     pub(in crate::net) fn greet_all(&mut self) {
         if let Some(l) = &self.lasting {
             let mut folk = l.people.folk();
@@ -16,7 +14,6 @@ impl Net {
         }
         (0..self.players.len()).for_each(|k| self.greet(k));
     }
-    /// Der wievielte vor diesem Bildschirm sitzt auf diesem Platz?
     fn place_here(&self, k: usize) -> Option<usize> {
         if self.me == Some(k) {
             return Some(0);
@@ -30,7 +27,6 @@ impl Net {
             None => self.role.serve()?.door.who(k),
         }
     }
-    /// Jemand nahm Platz: Er bekommt zurück, was von ihm bekannt ist
     pub(in crate::net) fn greet(&mut self, k: usize) {
         let (who, now) = (self.who_sits(k), self.now);
         let here = self.me == Some(k);
@@ -44,7 +40,6 @@ impl Net {
             f.know(who);
         }
     }
-    /// Was das Skript über einen Mitspieler behalten will und wo er steht. Auch wenn er in diesem Bild ging
     pub fn remember_player(&mut self, serial: u32, kept: Option<Value>, spot: Option<Spot>) {
         let now = self.now;
         let here = self.players.iter_mut().flatten().find(|p| p.serial == serial);
@@ -67,7 +62,6 @@ impl Net {
             }
         });
     }
-    /// Jemanden so lange nicht mehr hereinlassen, 0 = nie mehr. Hinausgeworfen ist er damit noch nicht
     pub(super) fn bar(&mut self, who: Who, secs: u64, why: &str, by: &str) {
         let Some(l) = &mut self.lasting else { return };
         let Some(s) = self.role.serve() else { return };
@@ -79,7 +73,6 @@ impl Net {
         l.people.note(who, |p| p.ban = Some(ban));
         l.wanted = true;
     }
-    /// `net.kick` mit `ban`
     pub(in crate::net) fn bar_seat(&mut self, k: usize, secs: f64, why: &str) {
         if let Some(who) = self.players.get(k).and_then(|p| p.as_ref()?.who) {
             self.bar(who, secs.clamp(1.0, 1e10) as u64, why, "the game");
@@ -94,7 +87,6 @@ impl Net {
             f.pardon(&who, &doors);
         }
     }
-    /// Alle Sperren sind aufgehoben
     pub(in crate::net) fn unbar_all(&mut self) {
         let Some(l) = &self.lasting else { return };
         let all: Vec<Who> = l.people.iter().filter(|p| p.1.ban.is_some()).map(|p| *p.0).collect();

@@ -1,29 +1,21 @@
-//! Eingaben eines Mitspielers auf dem Weg zum Server. Jedes Paket enthält alle, die der Server noch nicht bestätigt hat,
-//! deshalb kostet ein verlorenes nichts.
 use crate::bits::{Bad, Got, Reader, Writer};
 use std::collections::VecDeque;
 
-/// Einheit von `dt`: 1/16384 s
 const UNIT: f32 = 16384.0;
-/// Eingaben je Paket. Bei 144 Bildern reicht das für fast eine halbe Sekunde
 pub(super) const MANY: usize = 60;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Press {
-    /// Fortlaufend, ab 1
     pub n: u32,
     pub dt: u16,
     pub mv: [i8; 2],
-    /// Drehung in diesem Bild, Hundertstel Grad
     pub look: [i16; 2],
-    /// Blick der Kamera: 65536 Schritte im Kreis, Neigung in Hundertstel Grad
     pub yaw: u16,
     pub pitch: i16,
     pub down: u128,
     pub pull: [u8; 4],
     pub wheel: i8,
     pub pad: bool,
-    /// Welcher Augenblick der anderen dabei zu sehen war, Sechzehntel eines Schritts
     pub seen: u32,
 }
 impl Press {
@@ -96,7 +88,6 @@ impl Press {
             (p.wheel, p.pad) = (r.get(8)? as i8, r.bit()?);
         }
         p.seen = old.seen.wrapping_add(r.signed()? as u32);
-        // Weiter als senkrecht blickt niemand
         let far = p.pitch.unsigned_abs() > 9000;
         if p.dt == 0 || p.dt as f32 > 0.1 * UNIT + 1.0 || p.mv.contains(&i8::MIN) || far {
             return Err(Bad("input"));
@@ -104,7 +95,6 @@ impl Press {
         Ok(p)
     }
 }
-/// Die neuesten Eingaben, `list` mit fortlaufenden Nummern
 pub fn write_presses(w: &mut Writer, list: &VecDeque<Press>) {
     let n = list.len().min(MANY);
     w.put(n as u32, 6);
@@ -131,27 +121,18 @@ pub fn read_presses(r: &mut Reader) -> Got<Vec<Press>> {
         })
         .collect()
 }
-/// Eingaben beim Server, die noch nicht dran waren. Die Zeit, die ein Mitspieler verlangt, bekommt er nur, wenn sie
-/// wirklich vergangen ist
 #[derive(Default)]
 pub struct Queue {
     list: VecDeque<Press>,
-    /// Zuletzt ausgeführt
     pub done: Press,
     bank: f32,
-    /// Dauer dieses Schritts und was davon schon verbraucht ist
     step: f32,
     spent: f32,
-    /// Sekunden ohne Eingabe
     pub idle: f32,
-    /// Eingaben, für die keine Zeit war
     pub denied: u32,
-    /// In diesem Schritt ausgeführt
     count: u32,
 }
-/// So viel Zeit darf sich ansammeln, wenn Pakete stocken
 const SAVED: f32 = 0.15;
-/// Mehr Eingaben rechnet der Server in einem Schritt für niemanden, auch wenn jede fast keine Zeit verlangt
 const MOST: u32 = 32;
 impl Queue {
     pub fn push(&mut self, all: Vec<Press>) {
@@ -162,25 +143,20 @@ impl Queue {
             self.denied += 1;
         }
     }
-    /// Ein Schritt des Servers ist vergangen
     pub fn earn(&mut self, dt: f32) {
         self.bank = (self.bank + dt).min(SAVED);
         (self.step, self.spent, self.count) = (dt, 0.0, 0);
         self.idle += dt;
     }
-    /// Was jetzt auszuführen ist
     pub fn pop(&mut self) -> Option<Press> {
         let p = *self.list.front().filter(|_| self.count < MOST)?;
-        // Ein Hundertstel Nachsicht für ungleiche Uhren
         if self.bank * 1.01 + 0.002 < p.secs() {
-            // Wer dauerhaft zu schnell ist, verliert die ältesten
             if self.list.iter().map(Press::secs).sum::<f32>() > 0.3 {
                 self.list.pop_front();
                 self.denied += 1;
             }
             return None;
         }
-        // Nach einer Lücke wird gemächlich aufgeholt, sonst ruckt die Figur für alle anderen
         let waiting: f32 = self.list.iter().map(Press::secs).sum();
         if self.spent > 0.0 && self.spent + p.secs() > self.step * 1.7 && waiting < 0.1 {
             return None;
@@ -192,7 +168,6 @@ impl Queue {
         self.done = p;
         self.list.pop_front()
     }
-    /// Der Mitspieler zählt von vorn, etwa nach einem Neustart. Wohin er blickte, bleibt
     pub fn restart(&mut self) {
         *self = Self { done: Press { n: 0, ..self.done }, idle: self.idle, ..Default::default() };
     }
@@ -214,8 +189,6 @@ mod tests {
         };
         assert!(one(9000) && one(-9000) && !one(9001) && !one(i16::MIN));
     }
-    /// Zehn Sekunden beim Server. `come`: wie viele Eingaben von 1/60 s in diesem Schritt ankommen. Gibt zurück, wie
-    /// viel Zeit ausgeführt und wie oft etwas abgewiesen wurde
     fn ten_seconds(come: impl Fn(u32) -> u32) -> (f32, u32) {
         let (mut q, mut n, mut secs) = (Queue::default(), 0, 0.0);
         for step in 0..600 {
@@ -240,7 +213,6 @@ mod tests {
     }
     #[test]
     fn a_line_that_stops_and_starts_loses_nothing() {
-        // Achtmal nichts, dann alles auf einmal
         let (secs, denied) = ten_seconds(|step| if step % 9 == 8 { 9 } else { 0 });
         assert!(secs > 9.5, "{secs} s");
         assert_eq!(denied, 0);

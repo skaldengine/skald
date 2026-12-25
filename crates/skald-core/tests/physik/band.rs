@@ -1,4 +1,3 @@
-//! Zerbrochenes und Weiches in der Aufnahme und zwischen zwei Schritten.
 use super::hilfe::Yard;
 use glam::Vec3;
 
@@ -25,7 +24,6 @@ fn the_tape_shows_a_wall_whole_before_it_breaks_and_in_pieces_after() {
     assert!(!then.is_empty() && bytes > 0.0);
     y.run(1.5);
     let (now, lies) = (stones(&y), sack(&y));
-    // 2,6 s zurück: Die Mauer steht noch, der Sack fällt gerade
     y.g.world.borrow_mut().play_tape(2.6, 1.0, vec![], vec![]);
     y.g.world.borrow_mut().reel_in();
     assert!(stones(&y).is_empty(), "the wall is broken too early");
@@ -40,7 +38,6 @@ fn the_tape_shows_a_wall_whole_before_it_breaks_and_in_pieces_after() {
     assert!(far(&shown, &then) < 0.3, "a piece is {} m off", far(&shown, &then));
     y.g.world.borrow_mut().reel_out();
 }
-/// Scheitert das Zeichnen, kommt niemand mehr dazu, die Aufnahme wegzunehmen
 #[test]
 fn a_step_after_a_failed_picture_goes_on_from_the_present() {
     let mut y = Yard::new("tape_failed", SCENE);
@@ -88,7 +85,6 @@ fn a_game_that_goes_back_forgets_what_it_recorded_since() {
     assert_eq!(y.num("tape.bytes"), bytes);
 }
 
-/// Todeskamera: Wen das Opfer nicht sehen darf, der fehlt samt seiner Waffe, und wohin der Schütze sah, ist bekannt
 #[test]
 fn some_can_be_left_out_of_the_tape() {
     let two = "[[entity]]\nname = \"held\"\ncharacter = \"mensch\"\n\
@@ -111,11 +107,9 @@ fn some_can_be_left_out_of_the_tape() {
     assert_eq!(y.eval("return held.visible, other.visible, gun.visible"), "true false false");
     y.g.world.borrow_mut().reel_out();
     assert_eq!(y.eval("return other.visible, gun.visible"), "true true");
-    // Vor einer halben Sekunde: 45 Grad weiter hinten als jetzt
     let off = y.num("(function() local _, d = aims.read(p, 0.5) return wrap(yaw_to(v3(), d) - time.now * 90) end)()");
     assert!((-52.0..-38.0).contains(&off), "{off}");
 }
-/// So viele Krüge sind zu sehen
 fn jars(y: &Yard) -> usize {
     y.g.world.borrow().entities.iter().filter(|e| e.model == "jar" && e.visible).count()
 }

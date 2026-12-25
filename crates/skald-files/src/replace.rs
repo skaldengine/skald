@@ -1,12 +1,9 @@
-//! Fertig Geschriebenes an die Stelle der alten Datei setzen: Spielstände und Einstellungen.
 use std::{
     io::{ErrorKind, Result},
     path::Path,
     time::Duration,
 };
 
-/// Umbenennen, auch über eine vorhandene Datei. Unter Windows hält ein Virenscanner fest, was eben geschrieben wurde,
-/// oft nur für einen Augenblick: Dann noch einmal, zusammen höchstens eine knappe Drittelsekunde lang
 pub fn replace(from: &Path, to: &Path) -> Result<()> {
     for wait in [5, 20, 60, 200] {
         match std::fs::rename(from, to) {

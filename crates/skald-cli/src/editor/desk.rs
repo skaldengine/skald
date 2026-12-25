@@ -1,4 +1,3 @@
-//! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
 use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
 use crate::{
     boot,
@@ -24,9 +23,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Größe, für die beim Laden Texturen gewählt werden
 const SIZE: [u32; 2] = [1600, 900];
-/// So lange werden vor dem ersten Bild noch Texturen verfeinert, der Rest kommt, während man schon arbeitet
 const SHARPEN: Duration = Duration::from_millis(150);
 
 pub struct Desk {
@@ -36,11 +33,8 @@ pub struct Desk {
     pub game: Option<Box<Session>>,
     job: Option<JoinHandle<Result<Loaded>>>,
     pub dev: Dev,
-    /// Die bearbeitete Welt, solange gespielt wird
     pub(super) parked: Option<Game>,
-    /// Mehrere spielen zusammen, dann liegt dort die bearbeitete Welt
     pub(super) together: Option<Together>,
-    /// Beim Spielen wurde etwas anders, dem die bearbeitete Welt nicht selbst folgt: Sie entsteht danach neu
     pub(super) missed: bool,
     pub(super) steps: u32,
     pub(super) rewind: Rewind,
@@ -50,22 +44,16 @@ pub struct Desk {
     pub(super) stage: Stage,
     root: Workspace,
     pub(super) mute: bool,
-    /// Das Studio zeichnet gerade Vorschaubilder
     pub drawing: bool,
-    /// Bilder, die noch gezeichnet werden, bis Licht und Kanten ruhig sind
     pub busy: u32,
     pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
     pub quit: bool,
-    /// Nach dem Beenden weiter mit diesem Projekt, `Some(None)`: mit dem Startfenster
     pub next: Option<Option<PathBuf>>,
     pub(super) frames: (u32, Instant),
-    /// Ende des letzten gezeichneten Bildes
     pub(super) last: Instant,
 }
-/// Ein Bild eines Fensters
 pub struct Done {
     pub platform: PlatformOutput,
-    /// Fenster muss neu angelegt werden
     pub stale: bool,
     pub again: Duration,
 }
@@ -79,7 +67,6 @@ impl Desk {
             ed.tabs.apart = true;
         }
         ed.docs.open(&scene)?;
-        // Erst danach: Die Sicherung eines Editors, der noch läuft, ist keine verlorene Arbeit
         let mut dev = Dev::start(root, game, By::Editor)?;
         if !fixed {
             ed.offer_lost();
@@ -117,10 +104,8 @@ impl Desk {
     fn load(&mut self) {
         let ed = &self.shell.ed;
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
-        // Wer im Editor probiert, spielt mit eigenen Spielständen. Ein Lauf aus einem Skript behält keine
         let saves = (!ed.tabs.apart).then(|| ed.dir().join("saves"));
         LOAD.begin(0, 1);
-        // Ein Lauf aus einem Skript braucht jedes Mal dasselbe Bild, ein Mensch will anfangen
         let limit = if self.shell.fixed { Duration::MAX } else { SHARPEN };
         let work = move || {
             let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
@@ -131,7 +116,6 @@ impl Desk {
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
     }
-    /// Einmal je Runde: Geladenes übernehmen, Dateien und Befehle abarbeiten. `wait`: auf das Laden warten
     pub fn pump(&mut self, wait: bool) -> Result<()> {
         if let Some(j) = self.job.take_if(|j| wait || j.is_finished()) {
             let l = j.join().unwrap_or_else(|_| anyhow::bail!("Loading crashed"));
@@ -145,7 +129,6 @@ impl Desk {
             }
         }
         let Some(s) = &mut self.game else {
-            // Der Ladefehler ist vermutlich behoben
             if self.job.is_none() && self.dev.touched() {
                 self.shell.ed.play.error = None;
                 self.load();
@@ -153,7 +136,6 @@ impl Desk {
             return Ok(());
         };
         self.quit |= self.dev.pump(s)?;
-        // Beim Spielen meldet es play.rs
         if !self.shell.ed.play.on()
             && let Some(b) = s.banner.take()
         {
@@ -167,7 +149,6 @@ impl Desk {
             self.sound = Sound::default();
         } else {
             self.sound.pump(s);
-            // Ohne Fenster stört es niemanden
             let most = Duration::from_millis(if self.shell.fixed { 60 } else { 5 });
             self.drawing = self.studio.step(&self.gpu, &self.root, &s.e.a, &mut self.shell.ed, most);
         }
@@ -187,7 +168,6 @@ impl Desk {
         self.busy = 90;
     }
 
-    /// Ein Fenster rechnen und zeichnen. `keys`: Eingabe für das Spiel
     pub fn frame(
         &mut self,
         win: usize,
@@ -259,7 +239,6 @@ impl Desk {
 pub(super) fn live(s: &mut Session) -> Live<'_> {
     Live { a: &mut s.e.a, r: &mut s.e.r, gpu: &s.e.gpu, game: &mut s.e.game }
 }
-/// Zuletzt geöffnete Szene, sonst die erste des Spiels
 fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
     let a = skald_core::assets::Assets::open(root, game)?;
     let last = std::fs::read_to_string(ed.dir().join("scene.txt")).unwrap_or_default();

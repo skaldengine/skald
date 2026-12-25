@@ -1,4 +1,3 @@
-//! Raytracing-Netze unbewegter Dinge: beim Laden in Stapeln gebaut und danach verdichtet.
 use super::{Accel, BlasGeo};
 use crate::{Buffer, Gpu, Loader};
 use anyhow::Result;
@@ -10,11 +9,9 @@ const FLAGS: vk::BuildAccelerationStructureFlagsKHR = vk::BuildAccelerationStruc
         | vk::BuildAccelerationStructureFlagsKHR::ALLOW_COMPACTION.as_raw(),
 );
 
-/// Führt Befehle aus und wartet auf sie
 type Run<'a> = &'a dyn Fn(&dyn Fn(&ash::Device, vk::CommandBuffer)) -> Result<()>;
 
 impl Loader {
-    /// Netze neben dem laufenden Spiel bauen
     pub fn blas(&self, geos: &[BlasGeo]) -> Result<Vec<Accel>> {
         let mut out = Vec::with_capacity(geos.len());
         for g in groups(geos) {
@@ -25,7 +22,6 @@ impl Loader {
 }
 
 impl Gpu {
-    /// Ein Stapel: bauen, messen, verdichten
     fn build_batch(&self, batch: &[BlasGeo], run: Run) -> Result<Vec<Accel>> {
         let vkg: Vec<_> = batch.iter().map(|g| [g.vk()]).collect();
         let fresh: Vec<Accel> =
@@ -33,13 +29,11 @@ impl Gpu {
         let scratch = self.gpu_buffer("blas scratch", fresh.iter().map(|a| a.scratch).max().unwrap())?;
         let sizes = self.build_fresh(batch, &vkg, &fresh, &scratch, run)?;
         let small = self.compact(&fresh, &sizes, run)?;
-        // Beide sah nie ein Bild, und die Karte ist mit ihnen fertig
         self.free_accels(fresh);
         self.free_buffer(scratch);
         Ok(small)
     }
 
-    /// Einen Stapel bauen. Rückgabe: wie groß jedes Netz verdichtet wird.
     fn build_fresh(
         &self,
         batch: &[BlasGeo],
@@ -100,7 +94,6 @@ impl Gpu {
         Ok(sizes)
     }
 
-    /// Verdichtete Fassungen anlegen und füllen.
     fn compact(&self, fresh: &[Accel], sizes: &[u64], run: Run) -> Result<Vec<Accel>> {
         let small: Vec<Accel> = sizes
             .iter()
@@ -140,7 +133,6 @@ impl Gpu {
     }
 }
 
-/// In kleinen Gruppen bauen: die noch nicht verdichteten Fassungen brauchen kurzzeitig viel Speicher
 fn groups(geos: &[BlasGeo]) -> Vec<&[BlasGeo]> {
     let mut groups: Vec<&[BlasGeo]> = vec![];
     let (mut from, mut tris) = (0, 0u64);

@@ -1,7 +1,4 @@
-"""Der Lindwurm: geflügelter Drache, 26 m Spannweite, rund 17 m lang. Leib, Kopf und Glieder aus Abstandsfunktionen,
-Schuppen als Verschiebung, Flughaut als Tuch zwischen den Fingern. Texturen: art/lindwurm_haut.py"""
-
-import leise  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise
 
 from .skelett import (
     ART,

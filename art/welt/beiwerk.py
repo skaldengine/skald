@@ -1,5 +1,3 @@
-"""Kleine Dinge: Boote, Eiszapfen, Efeu, Besen, Stroh, Schafe"""
-
 import numpy as np
 from plan import EIS_Y, HAEUSER
 
@@ -9,7 +7,6 @@ from .schreiber import ent, frei, titel
 
 
 def am_ufer():
-    """Boote, Fischgestell, Schlitten, Hackklötze"""
     frei("boot", 18.6, EIS_Y - 0.05, -7.6, [64, 0, 5], snow=0.5, name="boot")
     frei("boot", 29.2, EIS_Y - 0.08, 38.5, [-30, 0, -6], snow=0.6)
     ent("fischgestell", 14.4, -7.6, 74, snow=0.4)
@@ -27,7 +24,6 @@ TRA = {
 
 
 def an_haeusern():
-    """Eiszapfen, Efeu, Besen, Stroh und Schafe"""
     titel("Häuser: Eiszapfen, Leitern, Efeu, Kram")
     for i, (m, x, z, a) in enumerate(HAEUSER):
         L, WW, H_, t = GR[m]
@@ -81,7 +77,6 @@ def an_haeusern():
 
 
 def efeu():
-    """Efeu an Turm und Brücke"""
     titel("Bewuchs an Turm und Brücke")
     for i, g in enumerate((10, 62, 118, 170, 205, 262, 318)):
         g = np.radians(g)

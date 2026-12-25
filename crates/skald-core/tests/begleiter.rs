@@ -1,4 +1,3 @@
-//! Begleiter: mitgehen, warten, sich einmischen, zu Boden gehen und wieder aufstehen, aus dem Weg gehen.
 #[allow(dead_code)]
 mod hilfe;
 #[allow(dead_code)]
@@ -43,7 +42,6 @@ name = "raider"
 character = "mensch"
 pos = [0, 0, -14]
 "#;
-/// `go`: wohin der Held läuft. Der Räuber steht nur da, bis ihm jemand sagt, wen er schlägt
 const SCRIPT: &str = r#"
 ai = require("skald/ai")
 combat = require("skald/combat")
@@ -132,7 +130,6 @@ fn it_comes_along_waits_and_comes_again() {
     run(g, &a, 420);
     assert!(number(g, "dist(mate().e.pos, v3(5, 0, 5))") < 0.8);
 
-    // Was er tun soll, steht im Spielstand
     g.eval("ai.order('mate', 'passive') emit('saving', {})").unwrap();
     let store = g.world.borrow_mut().kept(true);
     let g = &mut Game::new(&a, "s", store).unwrap();
@@ -148,7 +145,6 @@ fn whom_it_fights_is_up_to_the_player() {
     let (a, mut g) = road("begleiter_kampf");
     let g = &mut g;
     let foe = "tostring(mate().foe and mate().foe.who.name)";
-    // Zu weit weg vom Anführer: Er weiß davon und bleibt trotzdem
     g.eval("mate().e:tell(raider.e, nil, 1)").unwrap();
     run(g, &a, 30);
     assert_eq!(text(g, foe), "nil");
@@ -181,12 +177,10 @@ fn it_goes_down_and_gets_up_again() {
     run(g, &a, 30);
     assert_eq!(text(g, "mate():doing() .. mate().f.hp .. tostring(mate().e.hurtable) .. mate().e.team"), "down1false");
     assert_eq!(text(g, "table.concat({ n['ai:down'], n.death, n['ai:up'] }, ' ')"), "1 0 0");
-    // Der Held kommt zurück und bleibt bei ihm stehen
     g.eval("hero.e:teleport(mate().e.pos + v3(1, 0, 0))").unwrap();
     run(g, &a, 90);
     assert_eq!(text(g, "mate().f.hp .. tostring(mate().e.hurtable) .. n['ai:up']"), "25true1");
 
-    // Noch einmal, und niemand kommt
     g.eval("hero.e:teleport(v3(0, 0, 20)) mate().f.invuln = 0 hit(mate().f, raider, 99)").unwrap();
     run(g, &a, 200);
     assert_eq!(text(g, "n.death .. mate():doing()"), "0down");
@@ -202,7 +196,6 @@ fn it_steps_out_of_the_way() {
     g.eval("ai.order('mate', 'wait') went = v3(0, 0, 2)").unwrap();
     run(g, &a, 200);
     assert_eq!(text(g, "did['step aside']"), "true");
-    // Der Held kam durch und wurde nicht zur Seite geschoben, danach steht jeder wieder an seinem Platz
     assert!(number(g, "hero.e.pos.z") > 2.0 && number(g, "math.abs(hero.e.pos.x)") < 0.4);
     run(g, &a, 200);
     assert!(number(g, "dist(mate().e.pos, v3(0.1, 0, 0))") < 0.9);

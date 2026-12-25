@@ -1,4 +1,3 @@
-//! Ein Server und mehrere Mitspieler an einer gerechneten schlechten Leitung.
 mod bild;
 mod bleibt;
 mod boese;
@@ -116,7 +115,6 @@ net.on("shoot", function(p, from, dir)
 end)
 function balls() return #world:all("ball") end
 "#;
-/// Läuft im Kreis, springt und wirft
 const BOT: &str = r#"
 return function()
     local a = time.now * 1.3 + (net.me and net.me.id or 0)
@@ -181,7 +179,6 @@ fn figures_move_alike_everywhere() {
     println!("{r:#}");
     for g in r["players"].as_array().unwrap() {
         let get = |k: &str| g[k].as_f64().unwrap();
-        // Die eigene Figur rechnet dasselbe wie der Server und braucht fast nie eine Berichtigung
         assert!(get("corrections") < 12.0, "{g}");
         assert!(g["others_off_m"]["mean"].as_f64().unwrap() < 0.05, "{g}");
         assert!(g["others_off_m"]["worst"].as_f64().unwrap() < 0.6, "{g}");
@@ -208,7 +205,6 @@ fn everybody_hears_and_sees_what_happened() {
     );
     say(&mut p.host, "net.send('cheer', 'yes', net.players[2], world:find('tor'))");
     run(&mut p, &a, 2.0);
-    // Wer jetzt erst kommt, findet alles so vor, wie es ist
     p.enter(&a, &opts(3, 0.03, 60, false), 2).unwrap();
     run(&mut p, &a, 3.0);
     for g in &mut p.guests {
@@ -219,14 +215,11 @@ fn everybody_hears_and_sees_what_happened() {
     let log = |g: &mut Member| say(g, "return table.concat(log, ', ')");
     assert_eq!(log(&mut p.guests[0]), "score 0 1, score 1 2, score 2 3, yes 2 tor");
     assert_eq!(say(&mut p.guests[1], "return hurt"), "40");
-    // Alles liegt dort, wo es beim Server liegt
     let at = "local s = {}; for _, b in world:all('ball') do table.insert(s, string.format('%.1f', b.pos.z)) end; \
               table.sort(s); return table.concat(s, ' ')";
     let (h, g) = (say(&mut p.host, at), say(&mut p.guests[2], at));
     let far = |t: &str| t.split(' ').map(|n| n.parse::<f32>().unwrap()).collect::<Vec<_>>();
-    // Manche rollen noch, und der Mitspieler sieht sie etwas später
     assert!(far(&h).iter().zip(&far(&g)).all(|(a, b)| (a - b).abs() < 0.4), "{h} {g}");
-    // Zu oft oder falsch: kommt nicht an und wirft niemanden sofort hinaus
     assert!(p.guests[0].game.eval("net.send('throw', 'up')").unwrap_err().to_string().contains("argument 1"));
     assert!(p.guests[0].game.eval("net.send('cheer', 'a')").unwrap_err().to_string().contains("only the server"));
     assert!(p.guests[0].game.eval("net.state.points = 1").unwrap_err().to_string().contains("score"));
@@ -236,7 +229,6 @@ fn shots_hit_what_the_shooter_saw() {
     let a = world("netz_schuss");
     let mut p = Party::new(&a, &opts(2, 0.0, 120, false)).unwrap();
     run(&mut p, &a, 2.0);
-    // Der andere rennt quer vorbei, hin und her
     let run_by = "net.move(function(e) \
                   e.vel = if e.net.team == 'blue' then v3(0, 0, math.sin(time.now * 2) * 6) else v3() end)";
     say(&mut p.host, run_by);

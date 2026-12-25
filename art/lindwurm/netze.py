@@ -1,5 +1,3 @@
-"""Gewichte, Schläuche, Dornen und Tuchflächen"""
-
 import numpy as np
 from scipy.interpolate import CubicSpline
 
@@ -9,7 +7,6 @@ from .rumpf import d_arm, d_bein, d_leib
 from .skelett import BAL, BON, ELL, F, FER, GL, HAND, HUE, IDX, KNI, NS, PI, SCH, V, einheit, ss
 
 
-# ---------------------------------------------------------------- Gewichte
 def vier(G):
     j = np.argpartition(-G, 4, axis=1)[:, :4]
     w = np.take_along_axis(G, j, 1)
@@ -73,7 +70,6 @@ def gewichte(p):
     return vier(G)
 
 
-# ---------------------------------------------------------------- Einzelteile
 def normalen(p, t):
     f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
     return einheit(np.stack([np.bincount(t.ravel(), np.repeat(f[:, k], 3), len(p)) for k in range(3)], 1))
@@ -89,7 +85,6 @@ def gitter(nu, nv, zu=False):
 
 
 def rohr(pts, rad, nu=16, rille=0.0, breit=1.0):
-    """Schlauch durch Punkte mit Radien. Gibt pos, nrm, tris, Lage 0..1, uv"""
     pts = np.asarray(pts, float)
     n = len(pts)
     t = einheit(np.gradient(pts, axis=0))
@@ -132,7 +127,6 @@ def kurve(P, n):
 
 
 def dorn(teile, mat, pts, r0, name=None, nu=14, ringe=0.0, seed=0, breit=1.0, dunkel=True):
-    """Horn, Stachel, Zahn, Kralle. Ohne Knochen hängt er an der Wirbelsäule"""
     n = len(pts)
     t = np.linspace(0, 1, n)
     rad = (
@@ -163,7 +157,6 @@ def dorn(teile, mat, pts, r0, name=None, nu=14, ringe=0.0, seed=0, breit=1.0, du
     )
 
 
-# ---------------------------------------------------------------- Flughaut
 def tuch(teile, P, G, x, nu, nv):
     q = P.reshape(-1, 3)
     p = q * V(x, 1, 1)

@@ -1,4 +1,3 @@
-//! Was in `blocks/<name>.toml` steht, und in den Dateien im Ordner `blocks/<name>/`, die es erweitern.
 mod block;
 pub(crate) mod check;
 mod grow;
@@ -10,26 +9,18 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// Eine Welt aus Blöcken
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BlocksDesc {
     pub seed: u64,
-    /// So viele Blöcke ist die Welt hoch, ein Vielfaches von 32
     pub height: i32,
-    /// Bis hierhin steht Wasser, 0 = nirgends
     pub sea: i32,
-    /// So viele Meter weit ist sie zu sehen
     pub far: f32,
-    /// So viele Meter weit steht jeder Block einzeln da
     pub near: f32,
-    /// Woraus alles unter den Böden besteht, was im Meer steht und was ganz unten liegt
     pub rock: String,
     pub water: String,
     pub bed: String,
-    /// So viele Meter weit sind die Gegenden von einer Mitte zur nächsten
     pub region: f32,
-    /// So oft in der Sekunde fließt Wasser weiter und fällt Sand
     pub flow: f32,
     pub block: BTreeMap<String, BlockDesc>,
     pub biome: Vec<BiomeDesc>,
@@ -61,7 +52,6 @@ impl Default for BlocksDesc {
     }
 }
 impl BlocksDesc {
-    /// `texts`: Name und Inhalt jeder Datei, die wichtigste zuerst
     pub fn parse(texts: &[(String, String)]) -> Result<Self> {
         let mut all = toml::Table::new();
         for (name, text) in texts {
@@ -69,7 +59,6 @@ impl BlocksDesc {
             join(&mut all, t, name)?;
         }
         let name = texts.first().map_or("blocks", |t| &t.0);
-        // Eine Datei allein nennt die Zeile des Fehlers, mehrere zusammen nicht mehr
         let d: Self = match texts {
             [(_, text)] => toml::from_str(text).map_err(anyhow::Error::from),
             _ => toml::Value::Table(all).try_into().map_err(anyhow::Error::from),
@@ -79,7 +68,6 @@ impl BlocksDesc {
         Ok(d)
     }
 }
-/// Eine weitere Datei dazu: Listen werden länger, Tabellen bekommen neue Einträge
 fn join(to: &mut toml::Table, from: toml::Table, name: &str) -> Result<()> {
     for (k, v) in from {
         match (to.get_mut(&k), v) {

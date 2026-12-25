@@ -1,5 +1,3 @@
-"""Scans einrichten, Texturen verkleinern, materials.toml schreiben"""
-
 import json
 import os
 import struct
@@ -11,7 +9,6 @@ from .werkstatt import M, SPIEL, lade
 
 
 def scans():
-    """Aus eingefärbten Teilstoffen der Einfuhr wird je einer, große Texturen kleiner Dinge halbieren"""
     from PIL import Image
 
     Image.MAX_IMAGE_PIXELS = None
@@ -33,8 +30,6 @@ def scans():
 
 
 def kleiner():
-    """4k auf 2k, wo man den Unterschied nie sieht. Erst daneben schreiben, dann tauschen: die Dateien können mit dem
-    Hauptprojekt verknüpft sein"""
     from PIL import Image
 
     Image.MAX_IMAGE_PIXELS = None
@@ -50,8 +45,6 @@ def kleiner():
 
 
 def stoffe():
-    """materials.toml = Stoffe der Klamm + Höhle. In der eigenen Werkstatt nur, was die Szene braucht, sonst lädt die
-    Engine alle Texturen"""
     import re
 
     K = open(ROOT + "/games/klamm/materials.toml", encoding="utf8").read()

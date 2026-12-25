@@ -1,5 +1,3 @@
-"""Sätze mit beliebigem Seitenverhältnis speichern"""
-
 import os
 
 import numpy as np
@@ -10,7 +8,6 @@ from textures import srgb
 
 
 def platt(name, c, h, rough, metal, size, depth, ao=0.7, N=None, mask=None):
-    """Satz mit beliebigem Seitenverhältnis speichern. N = fertige Tangentennormalen (h, b, 2) statt Ableitung"""
     from PIL import Image
     from scipy.ndimage import gaussian_filter as gf
 

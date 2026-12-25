@@ -1,4 +1,3 @@
-//! Zusehen, nach einem Neustart zurückkommen, und umziehen, wenn der Server geht.
 use super::*;
 
 #[test]
@@ -22,7 +21,6 @@ fn a_new_program_finds_its_old_seat() {
     s.run(1.0);
     let Phase::In(seat) = s.guests[0].0.phase else { panic!() };
     let known = vec![([1; 32], [2; 16]), s.guests[0].0.memory().unwrap()];
-    // Ohne Abschied beendet
     s.guests[0].0 = Guest::new(Wish { known, ..wish("Ada") }, s.now);
     s.run(1.0);
     assert_eq!(s.guests[0].0.phase, Phase::In(seat));
@@ -31,7 +29,6 @@ fn a_new_program_finds_its_old_seat() {
 #[test]
 fn when_the_host_leaves_the_heir_goes_on() {
     let q = Quality { delay: 40 * MS, ..Default::default() };
-    // Einmal verabschiedet er sich, einmal ist er einfach weg
     for polite in [true, false] {
         let mut s = Stage::new(rules(3), vec![wish("Ada"), wish("Bo")], q);
         s.run(2.0);

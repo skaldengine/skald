@@ -1,4 +1,3 @@
-//! Ein Bus im Mischpult: Klang formen, zusammendrücken, vor anderen zurückweichen, messen.
 use super::{
     BusDesc, BusSet,
     speakers::{CHANNELS, Speakers},
@@ -12,7 +11,6 @@ use crate::{
 pub struct Bus {
     pub d: BusDesc,
     pub buf: Box<[[f32; BLOCK]; CHANNELS]>,
-    /// Was von hier in den Raum geht
     pub send: Box<[f32; BLOCK]>,
     pub goal: BusSet,
     now: BusSet,
@@ -20,11 +18,9 @@ pub struct Bus {
     low: (Coef, [Biquad; CHANNELS]),
     low_at: f32,
     squeezer: Squeezer,
-    /// Geglättete Leistung und Spitze der Ausgabe
     pub power: f32,
     pub peak: f32,
     ducked: Vec<f32>,
-    /// Faktor von hier bis zum Ausgang, im letzten Block
     pub chain: f32,
     out: f32,
 }
@@ -48,23 +44,19 @@ impl Bus {
             chain: 1.0,
         }
     }
-    /// Vorherigen Stand übernehmen, damit neue Werte nicht knacken
     pub fn inherit(&mut self, old: &Bus) {
         (self.goal, self.now, self.power, self.chain) = (old.goal, old.now, old.power, old.chain);
         self.out = old.out;
     }
-    /// Pegel in dB
     pub fn level(&self) -> f32 {
         db(self.power.sqrt())
     }
     pub fn squeezed(&self) -> f32 {
         self.squeezer.by
     }
-    /// Wie weit dieser Bus gerade zurückweicht, in dB
     pub fn ducks(&self) -> f32 {
         self.ducked.iter().sum()
     }
-    /// `levels`: Pegel aller Busse im letzten Block
     pub fn run(&mut self, n: usize, s: Speakers, levels: &[f32]) {
         let c = s.channels();
         for (k, z) in &mut self.eq {
@@ -100,7 +92,6 @@ impl Bus {
         self.power += (power - self.power) * (1.0 - (-secs / 0.05).exp());
         self.peak = most.max(self.peak * (-secs / 0.6).exp());
     }
-    /// Faktor dieses Busses allein
     pub fn own(&self) -> f32 {
         self.out
     }

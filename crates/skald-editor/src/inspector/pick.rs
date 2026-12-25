@@ -1,4 +1,3 @@
-//! Felder, die etwas aus der Bibliothek nennen: Modell, Himmel, Materialien. Man sucht in einer Liste oder zieht es darauf.
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
@@ -9,7 +8,6 @@ use egui::{Align2, Button, DragAndDrop, FontId, Popup, RichText, ScrollArea, Sen
 use skald_core::scene::AUTO;
 use skald_edit::{Item, Value, json};
 
-/// Ein Name mit Knopf. Rückgabe: ein anderer Name
 pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), theme::ROW), Sense::click());
     let r = r.shrink2(vec2(0.0, 1.0));
@@ -23,8 +21,8 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     };
     let g = ui.painter();
     g.rect(r, 4.0, theme::WELL, line, egui::StrokeKind::Inside);
-    let known = now.is_empty() || cx.ed.library.has(k, now)
-        // Eben erst angelegt: Die Bibliothek liest gleich nach
+    let known = now.is_empty()
+        || cx.ed.library.has(k, now)
         || k == AssetKind::Effect && cx.ed.docs.p.files().any(|f| f == format!("effects/{now}.toml"))
         || k == AssetKind::Material && cx.ed.docs.p.table("materials.toml", now).is_some();
     let (text, ink) = match () {
@@ -50,7 +48,6 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     let tip = if known { "Choose, or drop something here from the library" } else { "This does not exist" };
     let resp = resp.on_hover_text(tip);
     if known && !now.is_empty() && matches!(k, AssetKind::Material | AssetKind::Effect) {
-        // Mit eigener Nummer, sonst ginge zugleich die Liste auf
         Popup::context_menu(&resp).id(resp.id.with("change")).show(|ui| {
             if ui.button(format!("{}   Change {now}", icons::SLIDERS_HORIZONTAL)).clicked() {
                 if k == AssetKind::Effect {
@@ -65,7 +62,6 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     Popup::menu(&resp).width(280.0).show(|ui| out = list(ui, cx, k, now));
     out
 }
-/// Was für eine Zone aus der Ferne dasteht: von der Engine gemacht oder ein eigenes Modell
 pub fn stand_in(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Option<String> {
     let mut auto = same && now == AUTO;
     let field = |ui: &mut Ui| {
@@ -77,7 +73,6 @@ pub fn stand_in(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -
     };
     ui.vertical(field).inner
 }
-/// Suchbare Liste. Rückgabe: Name, leer heißt keiner
 fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {
     let id = ui.scope_id().with("search");
     let mut q: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
@@ -114,7 +109,6 @@ fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {
     }
     out
 }
-/// Mehrere Namen untereinander
 pub fn many(ui: &mut Ui, cx: &mut Cx, k: AssetKind, v: &Value) -> Option<Value> {
     let mut all: Vec<String> =
         v.as_array().into_iter().flatten().filter_map(|n| n.as_str().map(String::from)).collect();
@@ -135,12 +129,10 @@ pub fn many(ui: &mut Ui, cx: &mut Cx, k: AssetKind, v: &Value) -> Option<Value> 
     });
     changed.then(|| json!(all))
 }
-/// Materialien des Modells, jedes gegen ein anderes tauschbar
 pub fn paint(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Value> {
     let mut have: Vec<String> = vec![];
     if let Some(l) = &cx.live {
         let w = l.game.world.borrow();
-        // Ist ein Teil eines Prefabs offen, zählt dessen Modell und nicht das erste des Exemplars
         let part = cx.ed.part_ids().into_iter().take(1);
         let ids = part.chain(items.iter().take(20).flat_map(|i| cx.ed.docs.map.ids(*i).into_iter().take(1)));
         let ids = ids.take(if cx.ed.part_ids().is_empty() { 20 } else { 1 });

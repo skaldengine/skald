@@ -1,17 +1,14 @@
-//! Was an Kacheln fest ist: große Kästen statt vieler kleiner, und der saubere Umriss für Schatten.
 use super::{TileMap, cells};
 use crate::solid::{Form, Solid};
 use anyhow::{Result, bail};
 use glam::Vec2;
 use serde::{Deserialize, Deserializer, de::Error};
 
-/// Form einer festen Kachel
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Shape {
     #[default]
     None,
     Full,
-    /// Boden schräg: Höhe links und rechts, 0 bis 1
     Slope(f32, f32),
 }
 impl<'de> Deserialize<'de> for Shape {
@@ -40,7 +37,6 @@ impl<'de> Deserialize<'de> for Shape {
     }
 }
 impl Shape {
-    /// Wie hoch die Seite links und rechts zugestellt ist
     fn sides(self) -> [f32; 2] {
         match self {
             Shape::None => [0.0; 2],
@@ -48,7 +44,6 @@ impl Shape {
             Shape::Slope(l, r) => [l, r],
         }
     }
-    /// Aus `skald inspect` und Tiled
     pub fn parse(t: &str) -> Result<Self> {
         Ok(match t {
             "" | "false" => Shape::None,
@@ -60,7 +55,6 @@ impl Shape {
     }
 }
 
-/// Feste Flächen in Metern. Volle Kacheln werden zu möglichst großen Kästen
 pub fn solids(m: &TileMap) -> Vec<Solid> {
     if !m.grid.is_square() {
         return cells::solids(m);
@@ -83,7 +77,6 @@ pub fn solids(m: &TileMap) -> Vec<Solid> {
                 while free(x + w, y, &used) {
                     w += 1;
                 }
-                // Dünne Böden bleiben einzelne Reihen: Jede trägt für sich
                 while !one_way && (x..x + w).all(|i| free(i, y + h, &used)) {
                     h += 1;
                 }
@@ -103,9 +96,7 @@ pub fn solids(m: &TileMap) -> Vec<Solid> {
     out
 }
 
-/// Kante des Umrisses
 pub type Edge = [Vec2; 2];
-/// Umriss aller Kacheln, die Schatten werfen. Was gerade weitergeht, ist eine einzige Kante
 pub fn edges(m: &TileMap) -> Vec<Edge> {
     if !m.grid.is_square() {
         return cells::edges(m);
@@ -115,7 +106,6 @@ pub fn edges(m: &TileMap) -> Vec<Edge> {
     let shape = |x, y| m.shade(x, y);
     let (w, h) = (m.w as i32, m.h as i32);
     let mut out: Vec<Edge> = vec![];
-    // Waagerechte Kanten: oben zu, darüber nichts, oder umgekehrt
     for y in 0..=h {
         let mut from = None;
         for x in 0..=w {
@@ -132,7 +122,6 @@ pub fn edges(m: &TileMap) -> Vec<Edge> {
             }
         }
     }
-    // Senkrechte: dort, wo eine Seite höher zugestellt ist als die andere
     for x in 0..=w {
         let mut from: Option<(f32, f32)> = None;
         for y in 0..=h {
@@ -158,7 +147,6 @@ pub fn edges(m: &TileMap) -> Vec<Edge> {
     }
     out
 }
-/// Feste Flächen als Dreiecke. Für das Licht zuerst [`TileMap::shades`]
 pub fn triangles(m: &TileMap) -> Vec<Vec2> {
     if !m.grid.is_square() {
         return cells::triangles(m);

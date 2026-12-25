@@ -1,4 +1,3 @@
-//! Was ein Skript mit einem Ding machen kann: `e.pos`, `e.glow`, `e:attach(…)`. Figuren können mehr, siehe `character`.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -14,7 +13,6 @@ use glam::{EulerRot, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use std::collections::BTreeMap;
 
-/// Baut die Handles, damit dasselbe Ding in Luau immer derselbe Wert ist.
 struct Handles(Table);
 
 #[derive(Clone, Copy)]
@@ -42,7 +40,6 @@ pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
     Ok(Value::UserData(u))
 }
 
-/// Feld nur zum Lesen. Entfernte Dinge kommen als `None` an.
 pub(super) fn info<F: UserDataFields<Ent>, T: IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
@@ -50,7 +47,6 @@ pub(super) fn info<F: UserDataFields<Ent>, T: IntoLua + 'static>(
 ) {
     f.add_field_method_get(name, move |lua, t| with(lua, |w| get(w.get(t.0))));
 }
-/// Feld zum Lesen und Schreiben. Bei entfernten Dingen ein Fehler.
 pub(super) fn field<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
@@ -70,7 +66,6 @@ pub(super) fn field<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
         })
     });
 }
-/// Wie `field`, für Werte, die jedes Ding hat
 fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
@@ -103,7 +98,6 @@ impl UserData for Ent {
         f.add_field_method_get("net", |_, t| Ok(super::net::EntNet(t.0)));
         value(f, "name", |e| e.name.clone(), |e, v| e.name = v);
         value(f, "pos", |e| V3(e.pos), |e, v| e.pos = v.0);
-        // Ort ohne die Rucke von Stufen, für Kameras
         info(f, "smooth_pos", |e| V3(e.map_or(Vec3::ZERO, smooth_pos)));
         value(f, "scale", |e| e.scale.x, |e, v| e.scale = Vec3::splat(v));
         value(f, "visible", |e| e.visible, |e, v| e.visible = v);
@@ -147,13 +141,11 @@ impl UserData for Ent {
             })
         });
         m.add_method("remove", |lua, t, ()| with(lua, |w| w.remove(t.0)));
-        // Drehung in Grad: drehen, neigen, rollen
         m.add_method("rotate", |lua, t, (y, x, z): (f32, Option<f32>, Option<f32>)| {
             let rot = quat_deg([y, x.unwrap_or(0.0), z.unwrap_or(0.0)]);
             edit(lua, t, |e| e.rot = rot)
         });
         m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| edit(lua, t, |e| teleport(e, p.0, yaw)));
-        // Losen Körper anstoßen: Geschwindigkeit, Drehung
         m.add_method("push", |lua, t, (v, s): (V3, Option<V3>)| {
             let s = s.map_or(Vec3::ZERO, |s| s.0);
             with(lua, |w| match w.is_flat() {
@@ -167,12 +159,10 @@ impl UserData for Ent {
                 false => w.collider(t.0, on).map_err(err),
             })
         });
-        // An ein anderes Ding hängen: Knochen oder "hand"
         m.add_method("attach", |lua, t, (p, bone, off, rot): (Ent, Option<String>, Option<V3>, Option<V3>)| {
             let (off, rot) = (off.map_or(Vec3::ZERO, |o| o.0), rot.map_or(Vec3::ZERO, |r| r.0));
             attempt(lua, |w| w.hang_on(t.0, p.0, bone.as_deref(), off, rot).map_err(err))
         });
-        // Materialien tauschen, eine leere Tabelle gibt die alten zurück
         m.add_method("paint", |lua, t, p: BTreeMap<String, String>| attempt(lua, |w| w.repaint(t.0, p).map_err(err)));
         super::shade::thing(m);
         lamp::methods(m);
@@ -195,7 +185,6 @@ impl UserData for Ent {
         super::flight::methods(m);
     }
 }
-/// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.
 fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Entity)) -> R<()> {
     with(lua, |w| w.get_mut(t.0).map_or((), f))
 }
@@ -239,12 +228,10 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);
         c.stance = Stance { rope: to, last: to, ..Default::default() };
-        // Wer hing oder fiel, tut es am neuen Ort nicht mehr
         c.unhand(false);
         if let Some(t) = &mut c.travel {
             t.moved_away();
         }
-        // Aus einem Fahrzeug heraus. Ein Reiter bleibt auf seinem Tier
         if c.mount.is_some_and(|m| m.chair.is_some()) {
             (c.mount, c.anim.saddle) = (None, None);
         }

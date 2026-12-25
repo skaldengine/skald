@@ -1,9 +1,4 @@
-"""Orun, Wächter der Quelle: Skelett, Grundmaße und der graue Entwurf (Umriss zuerst).
-Vorne = −z, rechts = +x, Maße einer 1,80-m-Figur, im Spiel 2,45-fach. Links ist heil und feierlich, rechts
-überwuchert.
-python art/orun_form.py entwurf [h]   → cache/bilder/entwurf.png"""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import os
 import sys

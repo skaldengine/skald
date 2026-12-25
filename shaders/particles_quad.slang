@@ -1,4 +1,3 @@
-// Schneeflocken als Vierecke zur Kamera. Sie entstehen allein aus der Zeit. Andere Teilchen: effects.slang
 #pragma once
 #include "ambient.slang"
 #include "lights.slang"
@@ -30,9 +29,6 @@ float3 light_at(Frame* f, float3 p) {
     }
     return c;
 }
-/// Licht aus dem Nebel: kennt den Schatten der Sonne und farbiges Glas. Im klarsten Wetter gibt es keinen.
-/// Heller als ohne Schatten wird es nie: Nebel leuchtet gegen die Sonne auf, dichter Staub nicht. Ganz dunkel auch
-/// nicht, sonst verschwindet der Staub eines Einschlags in einer Höhle
 float3 lit(Frame* f, float4 pos, float3 p) {
     float3 all = light_at(f, p);
     float3 u = float3(pos.xy / pos.w * .5 + .5, pow(saturate(pos.w / f->fog_far), 1 / 2.2));
@@ -92,7 +88,6 @@ V flakes_vs(uint vi: SV_VertexID) {
     o.k = float2(0, 0);
     return o;
 }
-/// k.x: noch nur Schneeflocken
 [shader("fragment")]
 Over fs(V v) {
     Frame* f = pc.f;

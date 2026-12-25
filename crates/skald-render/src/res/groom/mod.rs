@@ -1,5 +1,3 @@
-//! `groom` eines Materials: Haare und Fell, die auf seiner Fläche wachsen. Gezeichnet werden sie in `frame/hair`, wie
-//! sie liegen, rechnet `shaders/hair_shape.slang` aus.
 mod spots;
 
 pub use spots::SpotDesc;
@@ -13,7 +11,6 @@ use crate::{
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-/// Farbkanal der Ecken, der die Länge regelt. Die Nummern kennt der Shader
 #[derive(Clone, Copy, Default, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
@@ -27,35 +24,23 @@ pub enum Channel {
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct GroomDesc {
-    /// Haare je Quadratzentimeter
     pub density: f32,
-    /// Länge der längsten in Metern, und um welchen Anteil andere höchstens kürzer sind
     pub length: f32,
     pub vary: f32,
-    /// Dicke an der Wurzel in Metern, und um welchen Anteil die Spitze dünner ist
     pub width: f32,
     pub taper: f32,
-    /// Dorthin liegen sie, im Modell gemessen
     pub comb: [f32; 3],
-    /// 0 = liegen an, 1 = stehen ab
     pub lift: f32,
-    /// Wie weit sie sich auf ihrer Länge zu `comb` und dann zum Boden neigen
     pub bend: f32,
     pub fall: f32,
-    /// Locken: Radius in Metern und Drehungen auf ganzer Länge
     pub curl: f32,
     pub turns: f32,
-    /// Wie fest die Spitzen zu Strähnen zusammenlaufen, und deren Abstand in Metern
     pub clump: f32,
     pub clump_size: f32,
-    /// Unordnung
     pub frizz: f32,
-    /// Anteil der Unterwolle: halb so lang, dunkler, steht mehr ab
     pub under: f32,
-    /// Faktoren für die Farbe des Materials an Wurzel und Spitze
     pub root: [f32; 3],
     pub tip: [f32; 3],
-    /// Bewegung: Steifheit, Dämpfung, Gewicht und wie stark der Wind greift
     pub stiff: f32,
     pub damp: f32,
     pub weight: f32,
@@ -136,11 +121,9 @@ impl GroomDesc {
         self.check_spots(name)?;
         Ok(())
     }
-    /// Faktor für die Farbe von Fell im Mittel: Von der Wurzel ist wenig zu sehen
     pub(super) fn mean(&self) -> [f32; 3] {
         [0, 1, 2].map(|i| 0.3 * self.root[i] + 0.7 * self.tip[i])
     }
-    /// Für die Shader der Haare. `more`: um so viel dicker, weil weniger wachsen als bestellt
     pub(crate) fn gpu(&self, more: f32) -> GroomGpu {
         let (spots, soft) = self.balls();
         GroomGpu {
@@ -170,8 +153,6 @@ impl GroomDesc {
         }
     }
 }
-/// Was die Haut darunter wissen muss. Wo Haare wachsen, ist kein Lack: `groom_of` in shaders/material_groom.slang liest
-/// es dort, wo er sonst steht
 pub(super) fn row(name: &str, g: &GroomDesc) -> Result<PaintGpu> {
     g.check(name)?;
     let mean = g.mean();
@@ -186,21 +167,16 @@ pub(super) fn row(name: &str, g: &GroomDesc) -> Result<PaintGpu> {
     })
 }
 
-/// Eine behaarte Fläche an einem Ding
 pub(crate) struct Furry<'a> {
-    /// Platz des Materials im Netz
     pub slot: u32,
-    /// Seine Nummer in der Materialtabelle
     pub material: u32,
     pub groom: &'a GroomDesc,
 }
 
 impl Resources {
-    /// Gibt es im Spiel überhaupt Haare aus einem Material?
     pub(crate) fn has_grooms(&self) -> bool {
         self.grooms > 0
     }
-    /// Alles an diesem Ding, worauf Haare wachsen. Nur Figuren: Ihre Ecken liegen immer ganz auf der Karte
     pub(crate) fn furry<'a>(&'a self, i: &'a Instance) -> impl Iterator<Item = Furry<'a>> {
         let m: &GpuMesh = &self.meshes[i.mesh as usize];
         let on = self.grooms > 0 && i.skinned.is_some();

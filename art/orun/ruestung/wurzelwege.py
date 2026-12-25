@@ -1,5 +1,3 @@
-"""Wege der Wurzeln über die rechte Schulter"""
-
 import numpy as np
 
 from held_form import nz
@@ -8,9 +6,7 @@ from ..form import PROF, R, SB
 from .blech import huelle
 
 
-# ---------------------------------------------------------------- rechte Seite: Wurzeln
 def grund():
-    """Fläche, auf der die Wurzeln kriechen"""
     S = huelle(0.024)
     S.kurve([(0, 1.44, 0.04), (0, 1.62, -0.005)], [0.075, 0.050], 0.04)
     [
@@ -22,7 +18,6 @@ def grund():
 
 
 def kriechen(S0, p, d, L, r0, seed, tief=0.30, zug=0.10, wirr=0.55, schritt=0.009):
-    """Viele Wurzeln auf einmal über die Fläche wachsen lassen: Startpunkte p, Richtungen d, Längen L, Dicken r0"""
     p = np.asarray(p, F).copy()
     d = np.asarray(d, F).copy()
     m = int(max(L) / schritt)

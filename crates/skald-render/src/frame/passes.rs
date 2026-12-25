@@ -1,9 +1,7 @@
-//! Alle Schritte eines Bildes und was sie sich merken.
 use super::*;
 use skald_gpu::{Gpu, Pipelines};
 use std::sync::Arc;
 
-/// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
 pub struct Passes {
     pub(crate) geometry: geometry::Geometry,
     pub(super) figures: figures::Figures,
@@ -42,7 +40,6 @@ pub struct Passes {
     pub(super) world: world::World,
 }
 impl Passes {
-    /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
@@ -82,10 +79,8 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
-    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt
     pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, res: &crate::Resources) -> Result<()> {
         if res.own.any() {
-            // Hier zählt, was kommen kann: Mitten im Spiel stockte es sonst
             let large = res.own_rich || res.has_decals() || v.env.contact.is_some();
             self.geometry.want_own(pl, large)?;
             self.bend.want(pl)?;
@@ -104,8 +99,6 @@ impl Passes {
     }
 }
 
-/// `skald build` packt die Shader ein, die nach dem Start angemeldet sind. Wer eine Pipeline erst anmeldet, wenn eine
-/// Szene sie braucht, fehlt im fertigen Spiel. Dafür gibt es [`Pipelines::later`]
 #[test]
 fn every_pipeline_is_known_from_the_start() {
     let mut seen = 0;
@@ -113,7 +106,6 @@ fn every_pipeline_is_known_from_the_start() {
         let text = std::fs::read_to_string(&f).unwrap();
         for part in text.split("fn ").filter(|p| p.contains(".refresh()?") || p.contains(".refresh().")) {
             seen += 1;
-            // Shader des Spiels dürfen beim Entwickeln dazukommen, sie sind bei jedem Start schon da
             let late = [".compute(\"", ".compute(file", ".add("].iter().any(|n| part.contains(n));
             assert!(!late || part.contains("own"), "{}: use Pipelines::later in fn {part}", f.display());
         }

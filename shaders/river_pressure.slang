@@ -1,12 +1,8 @@
-// Druck in der Strömung: Quellen sammeln, ausgleichen und abziehen, damit nirgends Wasser verschwindet. Aus dem Druck
-// folgen Wasserhöhe, Schaum und Aufprall.
 #pragma once
 #include "river_types.slang"
 
-/// Wassertiefe auf der Kante zwischen zwei Zellen, 0 an Hindernissen
 float face(float a, float b) { return a <= 0 || b <= 0 ? 0 : (a + b) * .5; }
 
-/// Quellen des Drucks. a: Untergrund, b: Strömung, c: Druck alt, d: Druck neu (x: Druck, y: Quelle)
 [shader("compute")] [numthreads(8, 8, 1)]
 void divergence(uint3 id: SV_DispatchThreadID) {
     int2 p = int2(id.xy);
@@ -24,7 +20,6 @@ void divergence(uint3 id: SV_DispatchThreadID) {
     RW[pc.d][p] = float4(old * .96, q * pc.cell, 0, 0);
 }
 
-/// Druck ausgleichen, an Hindernissen ohne Durchfluss. a: Untergrund, c: alt, d: neu
 [shader("compute")] [numthreads(8, 8, 1)]
 void relax(uint3 id: SV_DispatchThreadID) {
     int2 p = int2(id.xy);
@@ -49,7 +44,6 @@ void relax(uint3 id: SV_DispatchThreadID) {
     RW[pc.d][p] = float4(w > 0 ? lerp(c.x, (s - c.y) / w, 1.0) : 0, c.y, 0, 0);
 }
 
-/// Im Stein die Wasserhöhe vom Rand fortsetzen, damit weiches Lesen dort nicht einbricht
 float height_from_edge(int2 p) {
     float e = 0, n = 0;
     for (int y = -1; y <= 1; y++)
@@ -63,8 +57,6 @@ float height_from_edge(int2 p) {
     return n > 0 ? e / n : 0;
 }
 
-/// Druck abziehen, Schaum und Wasserhöhe bestimmen. a: Untergrund, b: Strömung, c: Druck, d: Strömung neu. pad.x:
-/// Aufprall
 [shader("compute")] [numthreads(8, 8, 1)]
 void project_flow(uint3 id: SV_DispatchThreadID) {
     int2 p = int2(id.xy);
@@ -81,7 +73,6 @@ void project_flow(uint3 id: SV_DispatchThreadID) {
         / pc.cell;
 #undef PRESSURE
     float2 u = v.xy - gr;
-    // Kein Fluss in den Stein hinein
     float4 nb = float4(LOADT(pc.a, p + int2(1, 0)).x, LOADT(pc.a, p - int2(1, 0)).x, LOADT(pc.a, p + int2(0, 1)).x,
         LOADT(pc.a, p - int2(0, 1)).x);
     bool4 zu = nb <= 0;

@@ -1,5 +1,3 @@
-//! Dasselbe Ding kann auf mehreren Wegen in die Welt kommen: aus der Szene, einer Zeile, einem Prefab, einer Zone, dem
-//! Spielstand. Es soll überall dasselbe können.
 mod hilfe;
 
 use glam::Vec3;
@@ -57,7 +55,6 @@ fn a_prefab_from_a_script_brings_its_ropes_and_rooms() {
     g.eval("second.pos = v3(10.5, 0, 0)").unwrap();
     run(&mut g, &a, 2);
     assert_eq!(rooms(&g), [0.0, 10.5]);
-    // Was lose ist, bleibt da und fällt. Der Ruck am Seil hat es vorher hochgeworfen
     g.eval("second:remove()").unwrap();
     run(&mut g, &a, 120);
     assert_eq!(rooms(&g), [0.0]);
@@ -81,13 +78,11 @@ fn a_zone_takes_along_what_its_things_point_at() {
     near(*bridge.p.last().unwrap(), 8.0, 3.0);
     near(bridge.desc.end.unwrap(), 8.0, 3.0);
 }
-/// Eingeschlagen, entfernt, aus dem Spielstand: Wo keine Tür mehr ist, ist auch nichts abgeschlossen
 #[test]
 fn a_locked_door_that_is_gone_stops_nobody() {
     let cube = |x: f32, y: f32, size: &str| {
         format!("[[entity]]\npos = [{x}, {y}, 0]\ncollider = {{ shape = \"box\", size = [{size}] }}\n")
     };
-    // Rundherum ist auch ohne Boden aus Dingen Boden: Die Mauer reicht über den Rand des Netzes hinaus
     let walls = [cube(-20.5, 1.0, "19.5, 1, 0.1"), cube(20.5, 1.0, "19.5, 1, 0.1")].concat();
     let door = cube(0.0, 1.0, "1, 1, 0.05").replace("pos", "name = \"door\"\npos");
     let scene = format!(
@@ -191,7 +186,6 @@ fn what_somebody_holds_goes_through_a_seam_and_back() {
     g.eval("world:load('t', { shift = v3(-8, 0, 0), carry = { 'hero' } })").unwrap();
     run(&mut g, &a, 1);
     assert_eq!(whole(&g, "t", -8.0), -8.0);
-    // Zurück an einer anderen Stelle als der, an der es hinausging
     g.eval("world:find('hero').pos = v3(3, 0, 0)").unwrap();
     run(&mut g, &a, 2);
     g.eval("world:load('s', { shift = v3(8, 0, 0), carry = { 'hero' } })").unwrap();

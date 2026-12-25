@@ -1,5 +1,3 @@
-"""Klippenscans in Stücke für die Wände zerlegt"""
-
 import numpy as np
 from hoehen import fbm, ss
 from skraw import Part, write
@@ -18,8 +16,6 @@ MODULE = [
 
 
 def module():
-    """Die langen Klippenscans in Stücke zerlegen, aus denen klamm_szene.py die Wände schichtet. Die Ränder verschwinden
-    im Nachbarn"""
     n = 0
     for name, k in MODULE:
         P, N, U, C, T, M, mats = lade(name)
@@ -32,7 +28,6 @@ def module():
         from scipy.sparse.csgraph import connected_components
 
         for a, b in zip(g[:-1], g[1:]):
-            # Der Umriss bricht unregelmäßig: große Ausbrüche, darin kleine Zacken
             bruch = lambda s, o: (
                 gr
                 * (
@@ -65,8 +60,6 @@ def module():
 
 
 def flanke(P, T, saat):
-    """Die Scans sind offene Schalen. Vom Rand aus wächst eine unregelmäßige Felsflanke nach hinten, damit von der Seite
-    keine Kante zu sehen ist"""
     _, w = np.unique(np.round(P * 500).astype("i8"), axis=0, return_inverse=True)
     w = w.ravel()
     erst = np.zeros(w.max() + 1, int)
@@ -77,7 +70,6 @@ def flanke(P, T, saat):
     q = np.sort(E, 1)
     _, i, z = np.unique(q, axis=0, return_index=True, return_counts=True)
     E = E[i[z == 1]]
-    # nur lange Ränder, keine kleinen Löcher
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
 
@@ -105,7 +97,6 @@ def flanke(P, T, saat):
         a[:, 2] = np.maximum(R[:, 2], P[:, 2].min() * 0.2) * 0 + R[:, 2] + d * (1 + 0.35 * wild(0.8, 5))
         a[:, :2] += hin * ein[:, None]
         X.append(a)
-    # Nur der Saum ist so fein wie der Scan, dahinter trägt jede sechste Randecke die Flanke
     n = len(v)
     nach = np.full(n, -1)
     nach[e[:, 0]] = e[:, 1]

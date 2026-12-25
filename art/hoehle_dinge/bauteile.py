@@ -1,5 +1,3 @@
-"""Rechnet die Tempelteile als Netze"""
-
 import numpy as np
 
 from sdf import V, box, noise, rot, st
@@ -41,7 +39,6 @@ def bau():
     )
 
     fest("hoehle_rahmen", rahmen, (-2.4, -0.3, -0.6), (2.4, 2.15, 0.45), 0.024, maske=fleck(1.1))
-    # Trümmer: Säulenstück, Quader
     D90 = rot("z", 90)
     fest(
         "hoehle_truemmer0",

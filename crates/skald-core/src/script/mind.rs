@@ -1,4 +1,3 @@
-//! Was ein Skript einer Figur über Wege und Sinne sagen kann: `e:go_to(…)`, `e:senses{…}`, `e:knows(…)`.
 use super::{
     R,
     access::{V3, attempt, table_or, with},
@@ -33,7 +32,6 @@ impl Default for GoOpts {
         Self { speed: 1.4, near: None, yaw: None, turn: 260.0, accel: 5.0, costs, hold: false, agent }
     }
 }
-/// `v3`, ein Ding oder `{ leader, right = 1, back = 2 }`
 fn goal(lua: &Lua, v: &Value) -> R<Goal> {
     Ok(match v {
         Value::UserData(u) => Goal::Entity(u.borrow::<Ent>()?.0),
@@ -50,7 +48,6 @@ fn go(lua: &Lua, t: &Ent, (to, o): (Value, Option<Table>)) -> R<()> {
     let goal = goal(lua, &to)?;
     let face = o.as_ref().map(|o| o.raw_get::<Option<Ent>>("face")).transpose()?.flatten().map(|e| e.0);
     let plain = match (&o, face) {
-        // `face` ist ein Ding, der Rest sind einfache Werte
         (Some(o), Some(_)) => {
             let c = lua.create_table()?;
             for p in o.clone().pairs::<String, Value>() {
@@ -64,7 +61,6 @@ fn go(lua: &Lua, t: &Ent, (to, o): (Value, Option<Table>)) -> R<()> {
         _ => o,
     };
     let o: GoOpts = table_or(lua, plain)?;
-    // Beides begrenzt die Drehung in einem Bild
     if o.turn.is_nan() || o.turn < 0.0 || o.yaw.is_some_and(f32::is_nan) {
         return bad("e:go_to: turn is in degrees per second, 0 or more, and yaw in degrees");
     }
@@ -105,11 +101,8 @@ fn track(lua: &Lua, of: u32, t: &Track, now: f32) -> R<Table> {
 }
 
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
-    // Wie es mit dem Weg steht, nil = niemand hat sie losgeschickt
     f.add_field_method_get("going", |lua, t| with(lua, |w| w.ai.walk.list.get(&t.0).map(|m| m.phase.name())));
-    // Unter diesem Namen findet ein Spielstand sie wieder, nil = er kennt sie nicht
     f.add_field_method_get("key", |lua, t| with(lua, |w| w.key_of(t.0)));
-    // Szene oder Zone, in deren Datei sie steht, und wo dort. Auch was ein Skript mit save = true hinstellte
     f.add_field_method_get("_place", |lua, t| with(lua, |w| w.place_of(t.0).map(String::from)));
     f.add_field_method_get("_began", |lua, t| {
         with(lua, |w| {
@@ -117,11 +110,9 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
             w.began(t.0).or_else(made).map(|b| V3(b.0))
         })
     });
-    // Meter bis zur nächsten Kamera oder, auf einem Server, bis zur nächsten Figur eines Spielers
     f.add_field_method_get("watched", |lua, t| {
         with(lua, |w| w.get(t.0).map_or(f32::INFINITY, |e| w.onlooker(e.pos).distance(e.pos)))
     });
-    // Zu wem sie in den Augen der anderen gehört, "" = niemand achtet auf sie
     f.add_field_method_get("team", |lua, t| with(lua, |w| w.ai.senses.team(t.0).to_string()));
     f.add_field_method_set("team", |lua, t, team: String| with(lua, |w| w.ai.senses.set_team(t.0, team)));
     f.add_field_method_get("lit", |lua, t| {
@@ -152,7 +143,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let (k, now) = with(lua, |w| (w.ai.senses.tracks.get(&(t.0, of.0)).cloned(), w.time))?;
         k.map(|k| track(lua, of.0, &k, now)).transpose()
     });
-    // Alle, von denen sie etwas weiß, oder nur die `most` wichtigsten. Die Reihenfolge ist die von `Mind:look_around`
     m.add_method("known", |lua, t, most: Option<usize>| {
         let (mut all, now) = with(lua, |w| {
             let here = w.get(t.0).map_or(Vec3::ZERO, |e| e.pos);
@@ -167,7 +157,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         all.truncate(most.unwrap_or(usize::MAX));
         all.iter().map(|(_, of, k)| track(lua, *of, k, now)).collect::<R<Vec<_>>>()
     });
-    // Einer Figur von einem anderen erzählen. Mit `ago` weiß sie es schon so viele Sekunden, und niemand merkt auf
     m.add_method("tell", |lua, t, (of, at, aware, ago): (Ent, Option<V3>, Option<f32>, Option<f32>)| {
         with(lua, |w| {
             let Some(p) = at.map(|p| p.0).or_else(|| w.get(of.0).map(|e| e.pos)) else { return };

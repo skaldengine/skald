@@ -1,5 +1,3 @@
-"""Beide Geweihstangen"""
-
 import numpy as np
 
 from held_form import Form, nz, spline
@@ -9,7 +7,6 @@ from .umbau import Umbau
 
 
 def geweih(zorn=False, seite=0):
-    """Beide Stangen, gerieft und beknotet. Marken: 0 Horn, 1 Goldkappe, 2 Bronzering, 3 Bruch"""
     S = Form(False)
     g = np.random.RandomState(4)
     for s, L in ((-1, GEWEIH_L), (1, GEWEIH_R)):
@@ -18,7 +15,7 @@ def geweih(zorn=False, seite=0):
         H = Satz(S, MS)
         for i, (p, r) in enumerate(L):
             p, r = np.array(p, float), np.array(r)
-            if zorn and s < 0:  # die linke Stange ist im zweiten Drittel abgeschlagen
+            if zorn and s < 0:
                 if i in (3, 4, 5):
                     continue
                 if i == 0:
@@ -37,7 +34,6 @@ def geweih(zorn=False, seite=0):
                 e = q[-12:]
                 H.K(e[:, :3], e[:, 3] + 0.10, 0.02, tag=1, glatt=False)
                 H.K(e[:3, :3], e[:3, 3] + 0.24, 0.05, tag=1, glatt=False)
-        # Rose am Ansatz, Ringe
         a, b = np.array(L[0][0][0]), np.array(L[0][0][1])
         d = (b - a) / np.linalg.norm(b - a)
         for k in range(11):

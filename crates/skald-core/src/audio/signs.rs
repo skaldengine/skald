@@ -1,25 +1,18 @@
-//! Was in diesem Bild zu hören ist, als Liste für Zeichen auf dem Bildschirm. Liest nur die Aufträge, die noch auf den
-//! Ton warten: Das geht auch ohne Lautsprecher und zeigt nie etwas, das dieser Rechner nicht gesagt bekam.
 use super::{book::Book, hear::fall, play::ONCE};
 use crate::world::{AudioCmd, Ring, World};
 use glam::Vec3;
 use skald_sound::gain;
 
-/// Darunter hört es niemand (-46 dB)
 const FAINT: f32 = 0.005;
-/// So viel bleibt hinter einer Wand
 const WALL: f32 = 0.35;
 
 pub struct Sign {
     pub name: String,
     pub pos: Vec3,
-    /// Das Ding, an dem der Klang hängt, 0 = keins
     pub on: u32,
-    /// Lautstärke beim Hörer, 1 = wie aufgenommen
     pub loud: f32,
     pub hidden: bool,
 }
-/// Einmalige Klänge mit einem Ort. Mehrere Schichten vom selben Fleck sind einer, die lauteste nennt ihn
 pub fn signs(w: &World, ear: Vec3) -> Vec<Sign> {
     let mut all: Vec<Sign> = vec![];
     for c in &w.audio {
@@ -62,7 +55,6 @@ fn level(b: &Book, name: &str, how: &Ring, far: f32) -> f32 {
     let range = how.range.or(r.and_then(|r| r.range)).unwrap_or(old);
     how.vol.unwrap_or(1.0) * gain(r.map_or(0.0, |r| r.volume)) * fall(far, size, range).max(how.least.unwrap_or(0.0))
 }
-/// Die lauteste Schicht aus `[[pair]]`
 fn struck(b: &Book, what: &str, surface: &str, force: f32, how: &Ring, far: f32) -> f32 {
     let force = force.clamp(0.0, 1.0);
     let Some(all) = b.meet(what, surface) else { return level(b, what, how, far) * force };
@@ -72,7 +64,6 @@ fn struck(b: &Book, what: &str, surface: &str, force: f32, how: &Ring, far: f32)
 fn behind(w: &World, ear: Vec3, s: &Sign) -> bool {
     let way = s.pos - ear;
     let far = way.length();
-    // Kurz davor zählt nicht mehr: Das ist die Figur, von der er kommt, oder der Boden unter ihr
     if far < 1.5 {
         return false;
     }

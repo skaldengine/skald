@@ -1,5 +1,3 @@
-"""Karstgipfel im Dunst"""
-
 import numpy as np
 from hoehen import fbm, ss
 from scipy.ndimage import gaussian_filter
@@ -9,7 +7,6 @@ from .verlauf import SPIEL, TUERME
 
 
 def gipfel():
-    """Karstnadeln im Dunst hinter der Klamm"""
     r = np.random.default_rng(11)
     R = 100 * np.exp(np.linspace(0, np.log(16), 520))
     th = np.linspace(0, 2 * np.pi, 2400, endpoint=False)

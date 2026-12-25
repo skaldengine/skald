@@ -1,5 +1,3 @@
-"""Der Drache im Ring: Kopf, Beine und Schuppenleib"""
-
 import numpy as np
 
 from sdf import st
@@ -71,7 +69,7 @@ def kopf(t):
             0.10,
             0.01,
             0.5,
-        )  # Bart am Kiefer
+        )
     t.flaeche(
         kurve(
             [
@@ -128,7 +126,6 @@ def kopf(t):
 
 
 def bein(t, s, j):
-    """Bein auf der freien Seite: Schenkel nach hinten, Unterschenkel nach vorn, Klauen greifen"""
     m = float(mitte(s))
     q = lambda P: [(s + x * 1.25, m + j * y * 1.25) for x, y in P]
     for k in range(4):
@@ -161,7 +158,6 @@ def bein(t, s, j):
 
 
 def leib(t):
-    """Schuppen liegen von vorn nach hinten übereinander, am Bauch breite Schienen"""
     h, b = t.H.shape
     for x0 in range(0, b, 1024):
         s, y = np.meshgrid((np.arange(x0, min(x0 + 1024, b)) + 0.5) / t.k, t.y0 + (np.arange(h) + 0.5) / t.k)

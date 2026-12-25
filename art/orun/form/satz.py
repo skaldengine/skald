@@ -1,13 +1,9 @@
-"""Bauen in Zentimetern in einem gedrehten eigenen Rahmen"""
-
 import numpy as np
 
 from sdf import F
 
 
 class Satz:
-    """Bauen in Zentimetern in einem gedrehten eigenen Rahmen: x rechts, y oben, f nach vorn. sc skaliert"""
-
     def __init__(s, S, M, D=None, sc=1.0):
         s.S = S
         s.M = np.asarray(M, float)
@@ -37,7 +33,6 @@ class Satz:
         )
 
     def haft(s, p, heb=0.0, z=(0, 0, 0), glatt=0):
-        """Punkte strahlenförmig von außen auf die bisherige Fläche legen und um heb anheben"""
         p = np.asarray(p, float)
         z = np.asarray(z, float)
         d = p - z

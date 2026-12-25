@@ -1,6 +1,3 @@
-//! Schritte des Spiels über das ganze Bild, `[[screen]]` in der Szene: auf allem Festen, vor dem Hochrechnen im Licht der
-//! Szene, oder danach in fertigen Farben. Wer nicht zu sehen ist, steht nicht in der Liste und kostet nichts. Ein Schritt
-//! mit `picture` schreibt in ein eigenes Bild, das alle nach ihm lesen, siehe `pictures.rs`.
 mod pictures;
 pub(super) mod watch;
 
@@ -12,13 +9,11 @@ use pictures::Pictures;
 use skald_gpu::{Cmd, Image, ImageDesc, Pipe, Pipelines};
 use watch::{Watch, title};
 
-/// Gegenstücke: `STEP_…` in shaders/own_screen_step.slang
 const FIRST: u32 = 1;
 const DRAW: u32 = 2;
 const WIDE: u32 = 4;
 const NONE: u32 = u32::MAX;
 
-/// Gegenstück: `Push` in shaders/own_screen_step.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Push {
@@ -39,7 +34,6 @@ struct Push {
     strength: f32,
     count: u32,
     flags: u32,
-    /// Eigenes Bild nach dem letzten Durchgang
     mine: u32,
     sun: u32,
     around: u32,
@@ -47,13 +41,11 @@ struct Push {
     turn: u32,
     turns: u32,
 }
-/// Was ein Schritt über ein Ding wissen kann: seine Nummer in der Welt, darüber die Marke, die das Spiel ihm gibt
 fn known(i: &Instance) -> u32 {
     i.id & 0xff_ffff | (i.mark as u32) << 24
 }
 pub struct Screens {
     pipe: Option<Pipe>,
-    /// Das Bild vor einem Schritt, für beide Stellen
     was: [Option<Image>; 2],
     pictures: Pictures,
     watch: Watch,
@@ -66,7 +58,6 @@ impl Screens {
     pub fn new(pl: &mut Pipelines) -> Self {
         Self { pipe: pipe(pl), was: [None, None], pictures: Pictures::default(), watch: Watch::default() }
     }
-    /// Das Spiel hat inzwischen einen solchen Shader bekommen
     pub fn want(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.pipe.is_none() {
             self.pipe = pipe(pl);
@@ -76,12 +67,10 @@ impl Screens {
         }
         Ok(())
     }
-    /// Eigene Bilder anlegen, bevor die Tabelle der Werte entsteht. `whole`: das Bild in Renderauflösung und am Ende
     pub fn plan(&mut self, cmd: &Cmd, v: &View, whole: [[u32; 2]; 2], live: bool, rows: &mut Grids) -> Result<()> {
         for s in v.screens.iter().filter(|s| s.limit > 0.0) {
             let title = title("screen", &s.name);
             let ms = cmd.gpu.timings.lock().iter().find(|t| t.0 == title).map(|t| t.1);
-            // Ein Bild fürs Album sieht auf jeder Karte gleich aus
             let shrinks = live && s.picture.is_some_and(|p| p.is_part());
             if let Some(said) = self.watch.note(&title, s.limit, ms, shrinks) {
                 log::warn!("{said}");
@@ -89,8 +78,6 @@ impl Screens {
         }
         self.pictures.plan(cmd, v, whole, &self.watch, rows)
     }
-    /// `visible`: Liste der Cluster, auf die das Bild der Dreiecke zeigt. [`ScreenAt::After`]: das Bild ist entwickelt
-    /// und hat seine volle Größe
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, at: ScreenAt, visible: u64) -> Result<()> {
         let Some(pipe) = self.pipe else { return Ok(()) };
         let mine = || x.v.screens.iter().enumerate().filter(|s| s.1.at == at);
@@ -166,7 +153,6 @@ impl Screens {
     }
 }
 
-/// Die Karte liest genau so viele Bytes, und mehr als 128 darf niemand schicken
 #[test]
 fn the_push_fits() {
     assert_eq!(std::mem::size_of::<Push>(), 112);

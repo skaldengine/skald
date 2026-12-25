@@ -1,11 +1,3 @@
-"""Misst, was ein Bau kostet: Zeit, Rechenzeit und Speicher je Crate, die langsamsten zuerst.
-
-python scripts/build_times.py                 baut, was gerade zu bauen ist
-python scripts/build_times.py core render     ändert dort je eine Zeile, baut, nimmt sie wieder zurück
-python scripts/build_times.py --sizes         nur die Größe der Crates, ohne zu bauen
-Alles hinter -- geht an cargo. Mit --env NAME=WERT lässt sich ein anderes Profil versuchen.
-"""
-
 import argparse
 import json
 import os
@@ -18,7 +10,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MOST_LINES = 25_000
-# Mitten in einer Funktion, die jeder Bau braucht: so ändert man Code wirklich
 EDITS = {
     "core": ("crates/skald-core/src/tick/mod.rs", "        self.weather_step();\n"),
     "render": ("crates/skald-render/src/frame/mod.rs", "        self.fog.fit(gpu, r.quality.fog, n, live)?;\n"),
@@ -31,7 +22,6 @@ def lines_of(crate):
 
 
 def sizes():
-    """Warnt, wenn ein Crate zu groß wird: rustc übersetzt es am Stück."""
     found = sorted(((lines_of(c), c.name) for c in (ROOT / "crates").iterdir() if c.is_dir()), reverse=True)
     for n, name in found:
         note = f"  over {MOST_LINES}. Move a topic into a crate of its own." if n > MOST_LINES else ""
@@ -40,8 +30,6 @@ def sizes():
 
 
 class Watch(threading.Thread):
-    """Schaut den Übersetzern beim Rechnen zu, der höchste Speicher kommt von Windows selbst."""
-
     def __init__(self, pid):
         super().__init__(daemon=True)
         self.pid, self.seen, self.peak = pid, {}, 0
@@ -55,7 +43,7 @@ class Watch(threading.Thread):
                 children = psutil.Process(self.pid).children(recursive=True)
             except psutil.NoSuchProcess:
                 return
-            except (psutil.Error, OSError):  # Windows ist der Speicher knapp
+            except (psutil.Error, OSError):
                 time.sleep(1)
                 continue
             now = 0

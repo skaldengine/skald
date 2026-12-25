@@ -1,4 +1,3 @@
-# Prüfstrecke: lange Gerade, Schikane, Haarnadel, Kuppe, schnelle Bögen
 width = 11
 columns = "x z y width bank"
 points = """

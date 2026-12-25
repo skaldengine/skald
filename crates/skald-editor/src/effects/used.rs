@@ -1,4 +1,3 @@
-//! Wer in der Szene einen Effekt hat.
 use crate::{
     asset::Asset,
     editor::Cx,
@@ -7,7 +6,6 @@ use crate::{
 };
 use egui::{RichText, Ui};
 
-/// Eine Zeile: wie viele Dinge der Szene ihn haben
 pub fn ui(ui: &mut Ui, cx: &mut Cx, a: &Asset) {
     let n = cx.live.as_ref().map_or(0, |l| {
         let w = l.game.world.borrow();

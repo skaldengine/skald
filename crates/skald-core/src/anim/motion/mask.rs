@@ -1,9 +1,7 @@
-//! Körperteile, auf die eine Ebene wirkt.
 use anyhow::{Result, bail};
 use glam::Quat;
 use skald_asset::motion::{BonePose, Human as H};
 
-/// Anteil je Knochen
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mask(pub [f32; H::COUNT]);
 
@@ -12,7 +10,6 @@ impl Mask {
     pub fn full() -> Self {
         Self([1.0; H::COUNT])
     }
-    /// Oberkörper: der Rücken gleicht zwischen den Beinen darunter und der Brust darüber aus
     pub fn upper() -> Self {
         let mut m = Self([0.0; H::COUNT]);
         m.0[H::SPINE] = 0.5;
@@ -43,12 +40,9 @@ impl Mask {
     pub fn is_full(&self) -> bool {
         self.0.iter().all(|w| *w >= 1.0)
     }
-    /// Bestimmt diese Ebene die Beine?
     pub fn legs(&self) -> bool {
         self.0[H::FOOT[0]] > 0.5
     }
-    /// Mischen nach Richtung im Raum statt zum Elternknochen: Ein Oberkörper, der zielt oder zuschlägt, behält seine
-    /// Richtung, auch wenn die Hüfte darunter schwingt. Einzelne Arme und der Kopf hängen dagegen am Körper darunter.
     pub fn lay(&self, a: &mut BonePose, b: &BonePose, w: f32, parent: &[i32]) {
         if self.is_full() || self.legs() || self.0[H::CHEST] == 0.0 || parent.len() != H::COUNT {
             let m = if parent.len() == H::COUNT { Some(&self.0[..]) } else { None };
@@ -68,7 +62,6 @@ impl Mask {
                 now[i] = ga[i].slerp(gb[i], k);
                 a.rot[i] = (up(&now).inverse() * now[i]).normalize();
             } else {
-                // Was nicht dazugehört, hängt weiter an seinem Elternknochen
                 now[i] = up(&now) * a.rot[i];
             }
         }

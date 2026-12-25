@@ -1,7 +1,3 @@
-"""Alles für die Laborszene „glas“. Teile in art/labor/glas/.
-python art/labor/glas.py [gefaesse] [steine] [kristalle] [scheiben] [bau] [haus] [strasse] [aufkleber]
-ohne Namen: alles"""
-
 import os
 import sys
 

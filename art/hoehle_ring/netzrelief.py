@@ -1,5 +1,3 @@
-"""Relief als Höhe für das Netz der Platten"""
-
 import numpy as np
 from scipy.ndimage import map_coordinates
 
@@ -8,7 +6,6 @@ from .zeichnung import R0, R1, RM, SR, UM
 
 
 def relief(x, z, _b={}):
-    """Weiches Relief für das Netz, Höhe 0…1"""
     if not _b:
         for n in ("ring", "siegel"):
             _b[n] = np.load(TEX + f"../../../cache/{n}_relief.npy")

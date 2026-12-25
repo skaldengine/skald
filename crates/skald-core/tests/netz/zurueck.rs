@@ -1,4 +1,3 @@
-//! Alle rechnen alles: mit `model = "rollback"` spult jeder zurück, wenn eine Eingabe anders war als angenommen.
 use super::{Member, Party, SCENE, hilfe, opts, run, say, world_of};
 use skald_core::{script::Game, world::Goto};
 
@@ -18,7 +17,6 @@ args = ["text 20"]
 [message.cheer]
 args = ["text"]
 "#;
-/// Zufall, Tabellen, Variablen in Funktionen, Physik, Entstehen und Vergehen: alles muss zurückkönnen
 const SCRIPT: &str = r#"
 net = require("skald/net")
 log = {}
@@ -90,7 +88,6 @@ fn everybody_computes_the_same_game() {
     let mut p = Party::new(&a, &opts(3, 0.05, 60, true)).unwrap();
     run(&mut p, &a, 8.0);
     assert!(p.ready(), "{:?}", p.lost());
-    // Einer kommt spät und rechnet alles nach
     p.enter(&a, &opts(4, 0.05, 60, true), 3).unwrap();
     run(&mut p, &a, 8.0);
     let r = p.report();
@@ -100,11 +97,9 @@ fn everybody_computes_the_same_game() {
         assert!(get("desyncs") == 0.0 && get("steps") > 900.0 && get("steps_computed_again") > 200.0, "{g}");
         assert!(get("received_kb_per_s") < 14.0, "{g}");
     }
-    // Ruhe, bis bei allen alles feststeht
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
     run(&mut p, &a, 3.0);
     let host = say(&mut p.host, STATE);
-    // Der eine Ball ist die Kiste der Szene
     assert!(host.ends_with(" 1 4 4") && !host.starts_with("0 "), "{host}");
     for g in &mut p.guests {
         assert_eq!(say(g, STATE), host);
@@ -125,7 +120,6 @@ fn a_difference_is_named() {
     let r = p.report();
     let what = r["players"][1]["last_desync"].as_str().unwrap_or_default();
     assert!(what.contains("net.health is") && what.contains("at the host"), "{r:#}");
-    // Neu gerechnet ist es wieder dasselbe
     assert_eq!(r["players"][1]["desyncs"], 1.0);
     assert_eq!(say(&mut p.guests[1], "return net.me.figure.net.health, wild"), "100 0");
 }
@@ -154,7 +148,6 @@ fn lines_break_scenes_change_and_the_host_leaves() {
     assert_eq!(say(&mut p.guests[0], "return log[#log], net.online, #world:all('player')"), "closed host left false 1");
     run(&mut p, &a, 1.0);
 }
-/// Auch die Stimmung und die Schwerkraft des Augenblicks, in dem gespeichert wurde
 #[test]
 fn everybody_begins_where_the_save_ends() {
     let a = world("roll_stand");

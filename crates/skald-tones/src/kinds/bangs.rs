@@ -1,23 +1,19 @@
-//! Explosionen und Schüsse. Ein Knall ist eine Druckwelle (steil, dann Sog), Luft, die nachströmt, und Grollen.
 use crate::{
     buf::{Buf, bump, hit},
     kit::Kit,
 };
 use skald_sound::dsp::Shape;
 
-/// Druckwelle: `ms` lang drückt sie, danach saugt sie
 fn wave(k: &mut Kit, ms: f32) -> Buf {
     let d = k.near(ms, 0.1) * 0.001;
     let mut o = k.still(d * 8.0);
     let n = o.x.len() as f32;
     o.x.iter_mut().enumerate().for_each(|(i, x)| {
         let t = i as f32 / n * 8.0;
-        // Der Anstieg dauert eine Viertelmillisekunde
         *x = (1.0 - t) * (-0.9 * t).exp() * (i as f32 / 12.0).min(1.0);
     });
     o
 }
-/// Rauschen, das mit der Zeit dumpfer wird
 fn burn(k: &mut Kit, secs: f32, from: f32, to: f32, fall: f32) -> Buf {
     k.noise(secs * 5.0)
         .sweep(Shape::Lowpass, 0.6, move |t| to + (from - to) * (-t / fall).exp())
@@ -43,7 +39,6 @@ pub fn small(k: &mut Kit) -> Buf {
     o.lay(0.06, 0.25, debris(k, 60, 0.9));
     o
 }
-/// Weit weg bleibt nur das Tiefe, und es rollt
 pub fn far(k: &mut Kit) -> Buf {
     let mut o = k.still(4.0);
     let roll = k.drift(3.8, 7.0);
@@ -73,14 +68,12 @@ pub fn thunder(k: &mut Kit) -> Buf {
     o.lay(0.1, 1.0, crate::kit::times(b, &roll).env(|t| hit(t, 0.25, 1.9)));
     o
 }
-/// Schuss: `ms` Druckwelle, `crack` heller Anteil, `body` Hz des Tiefen, `tail` Sekunden Nachhall der Umgebung
 fn shot(k: &mut Kit, ms: f32, crack: f32, body: f32, burst: f32, tail: f32) -> Buf {
     let mut o = k.still(tail * 5.0);
     o.lay(0.0, 1.0, wave(k, ms));
     o.lay(0.0, 0.9 * crack, k.slap(5200.0, 0.35, 0.008));
     o.lay(0.0, 0.95, burn(k, burst, 9500.0, 420.0, burst * 0.5).drive(2.2));
     o.lay(0.0, 0.75, k.tone(0.5, |t| body * (1.0 + 1.6 * (-t / 0.02).exp())).env(|t| hit(t, 0.001, burst * 1.3)));
-    // Was die Umgebung zurückwirft
     o.lay(0.02, 0.16, burn(k, tail, 3200.0, 350.0, tail * 0.6));
     o
 }
@@ -127,7 +120,6 @@ pub fn plasma(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.5, k.noise(0.5).sweep(Shape::Bandpass, 2.5, move |t| 5.0 * fall(t)).env(|t| hit(t, 0.004, 0.11)));
     o
 }
-/// Magazin raus, rein, Verschluss
 pub fn reload(k: &mut Kit) -> Buf {
     let mut o = k.still(1.25);
     for (at, hz, g) in [(0.0, 2600.0, 0.6), (0.09, 1700.0, 0.4), (0.55, 1500.0, 0.8), (0.58, 3100.0, 0.7)] {
@@ -149,7 +141,6 @@ pub fn dry(k: &mut Kit) -> Buf {
     o.lay(0.022, 0.4, k.strike("metal", 0.4, 2.0, 0.0, 0.8).env(|t| (-t / 0.015).exp()));
     o
 }
-/// Hülse fällt auf harten Boden
 pub fn shell(k: &mut Kit) -> Buf {
     let mut o = k.still(0.75);
     let (mut at, mut gap, mut g, base) = (0.0, k.near(0.17, 0.2), 1.0, k.near(4300.0, 0.08));

@@ -1,25 +1,18 @@
-//! Was ein Aufprall unter dem Blech anrichtet: ein leckender Kühler, ein krummer Flügel, eine verbogene Spurstange. Ob
-//! man das beim Fahren spürt, entscheidet das Spiel mit `car.frail`. Von allein tut es niemand.
 use super::{Garage, Vehicle};
 use crate::{fx::FxDesc, world::World};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use skald_drive::{car::Hurt, desc::Side, smooth};
 
-/// So weit schlagen die Räder bei der krummsten Spurstange ein, Bogenmaß
 const BENT: f32 = 0.024;
-/// Ab so viel verlorener Kraft dampft es
 const STEAM: f32 = 0.12;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Wounds {
-    /// Vorn, hinten, links, rechts, 0 bis 1
     pub sides: [f32; 4],
-    /// Verbogen nach links (−1) oder rechts (1)
     pub bent: f32,
 }
 impl Wounds {
-    /// Ein Stoß mit `hard` m/s, `at` in den Achsen des Autos, gemessen an seinen halben Maßen
     pub(super) fn hit(&mut self, side: Side, hard: f32, at: Vec3) {
         let much = ((hard - 1.5).max(0.0) / 15.0).powf(1.2).min(1.0);
         let i = match side {
@@ -30,7 +23,6 @@ impl Wounds {
             Side::Top => return self.sides.iter_mut().for_each(|s| *s = (*s + much * 0.3).min(1.0)),
         };
         self.sides[i] = (self.sides[i] + much).min(1.0);
-        // Nur an der Vorderachse zieht es: Der Stoß drückt das getroffene Rad nach innen
         if at.z < 0.0 {
             self.bent = (self.bent - at.x.clamp(-1.0, 1.0) * much).clamp(-1.0, 1.0);
         }
@@ -55,13 +47,11 @@ impl Vehicle {
     }
 }
 impl Garage {
-    /// Dampf aus dem Kühler, solange der Motor darunter leidet
     pub(super) fn steam(&self, w: &mut World) {
         for v in self.cars.values().filter(|v| v.car.hurt.power > STEAM) {
             let ([l, _, h], (pos, rot)) = (v.make.desc.size, v.pose());
             let at = pos + rot * Vec3::new(0.0, h * 0.62, -l * 0.40);
             let much = smooth(STEAM, 0.5, v.car.hurt.power);
-            // Etwa zwölf bis dreißig Wolken je Sekunde
             if at.distance(w.eye_near(at)) > 90.0 || (12.0 + 18.0 * much) * w.dt < self.seed as f32 % 97.0 / 97.0 {
                 continue;
             }

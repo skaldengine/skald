@@ -1,5 +1,3 @@
-//! Ein Rennen über das Netz: Autos werden wie alles andere zurückgespult und neu gerechnet. Wer spät kommt, übernimmt ein
-//! Auto des Computers, für wen geht, fährt der Computer.
 use super::{Party, opts, run, say, world_of};
 
 const NET: &str = r#"
@@ -72,7 +70,6 @@ fn a_race_is_the_same_for_everybody() {
     let mut p = Party::new(&a, &opts(3, 0.03, 60, true)).unwrap();
     run(&mut p, &a, 14.0);
     assert_eq!(say(&mut p.host, "return race.state, #race.players, #race.order()"), "racing 3 5");
-    // Einer kommt mitten im Rennen: Es bleiben fünf Autos
     p.enter(&a, &opts(4, 0.03, 60, true), 3).unwrap();
     run(&mut p, &a, 8.0);
     assert_eq!(say(&mut p.host, "return race.state, #race.players, #race.order()"), "racing 4 5");

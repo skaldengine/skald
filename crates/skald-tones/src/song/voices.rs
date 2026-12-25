@@ -1,4 +1,3 @@
-//! Instrumente. Jedes macht aus Tonhöhe, Dauer und Stärke einen Ton in Stereo.
 use crate::{
     buf::{Buf, HZ, hit, hold, sine},
     kit::Kit,
@@ -14,23 +13,17 @@ pub enum Voice {
     Pluck,
     Keys,
     Bell,
-    /// Weicher Bass
     Bass,
-    /// Knurrender Bass
     Growl,
-    /// Kurzer Ton eines Synthesizers
     Blip,
-    /// Tiefe Fläche, die sich langsam bewegt
     Drone,
 }
-/// Sägezähne, leicht verstimmt, über die Breite verteilt. `cut`: Grenze des Tiefpasses als Vielfaches des Tons
 fn saws(k: &mut Kit, hz: f32, secs: f32, n: usize, off: f32, cut: impl Fn(f32) -> f32) -> [Buf; 2] {
     let mut o = [k.still(secs), k.still(secs)];
     for i in 0..n {
         let u = if n > 1 { i as f32 / (n - 1) as f32 * 2.0 - 1.0 } else { 0.0 };
         let hz = hz * (1.0 + off * u + k.rnd(-0.2, 0.2) * off);
         let (rate, at) = (k.rnd(4.4, 5.8), k.rnd(0.0, 1.0));
-        // Der Beginn der Welle ist überall ein anderer, sonst pfeift es wie aus einem Rohr
         let way = move |t: f32| hz * (1.0 + 0.0035 * (t * 2.0).min(1.0) * sine((t * rate + at).fract()));
         let mut b = k.rough(secs, hz, way);
         let turn = (at * HZ / hz) as usize;
@@ -46,14 +39,12 @@ fn saws(k: &mut Kit, hz: f32, secs: f32, n: usize, off: f32, cut: impl Fn(f32) -
 fn both(b: Buf) -> [Buf; 2] {
     [b.clone(), b]
 }
-/// Gezupfte Saite (Karplus und Strong): Rauschen läuft im Kreis und wird dabei weicher
 fn string(k: &mut Kit, hz: f32, secs: f32, bright: f32) -> Buf {
     let len = HZ / hz - 0.5;
     let (n, part) = (len as usize, len.fract());
     let mut ring = k.noise((n + 2) as f32 / HZ).low(1200.0 + 9000.0 * bright).x;
     ring.resize(n + 2, 0.0);
     let mut o = k.still(secs);
-    // Hohe Saiten verklingen schneller
     let loss = (-6.9 / (hz * (4.2 - (hz / 400.0).min(3.0)))).exp();
     let (mut at, mut last) = (0, 0.0);
     for x in &mut o.x {
@@ -66,7 +57,6 @@ fn string(k: &mut Kit, hz: f32, secs: f32, bright: f32) -> Buf {
     }
     o
 }
-/// Reine Töne: `[Vielfaches, Stärke, Dauer]`
 fn partials(k: &Kit, hz: f32, secs: f32, all: &[[f32; 3]]) -> Buf {
     let mut o = k.still(secs);
     for [n, g, d] in all.iter().copied() {
@@ -77,7 +67,6 @@ fn partials(k: &Kit, hz: f32, secs: f32, all: &[[f32; 3]]) -> Buf {
     o
 }
 impl Voice {
-    /// So lange klingt er nach dem Loslassen
     fn tail(self) -> f32 {
         match self {
             Self::Strings | Self::Choir | Self::Drone => 0.7,
@@ -89,7 +78,6 @@ impl Voice {
             Self::Blip => 0.25,
         }
     }
-    /// Links und rechts, höchste Spitze `power`
     pub fn play(self, k: &mut Kit, hz: f32, held: f32, power: f32, hard: f32) -> [Buf; 2] {
         let (secs, tail) = (held + self.tail(), self.tail());
         let gate = move |a: f32| move |t: f32| hold(t, a, tail, secs);

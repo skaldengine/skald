@@ -1,12 +1,9 @@
-"""Jade und alter Knochen"""
-
 import numpy as np
 
 from textures import Tile, lerp, rng01, save, st
 
 
 def o_jade():
-    """Trübe Jade: wolkige Tiefe, dunkle Einschlüsse, Haarrisse mit Schmutz, matt gegriffen"""
     T = Tile(2048, 201)
     u, v = T.warp(3, 0.10)
     wol = rng01(T.fbm(3, 7, 0.60, 1, None, u, v))
@@ -40,7 +37,6 @@ def o_jade():
 
 
 def o_knochen():
-    """Alter Knochen: gelbbraun, Haarrisse längs, poröse Stellen, Algen in den Ritzen, abgegriffene Kuppen"""
     T = Tile(2048, 204)
     u, v = T.warp(5, 0.04)
     f = T.fbm(4, 7, 0.6, 1, None, u, v)

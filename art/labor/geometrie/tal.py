@@ -1,6 +1,3 @@
-"""Zwei Kilometer Gebirgstal mit Trockenbach, vom Regen ausgewaschen: 8,4 Millionen Dreiecke, einen Meter fein.
--> games/labor/models/geometrie_tal.skraw, games/labor/geometrie.hgt.  python art/labor/geometrie/tal.py"""
-
 import os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../..")
@@ -21,7 +18,6 @@ def ss(a, b, x):
 
 
 def bach(z):
-    """Mitte des Bachs"""
     return 46 * np.sin(z / 171.0) + 21 * np.sin(z / 67.0 + 1.3) + 5 * np.sin(z / 23.0)
 
 
@@ -31,10 +27,8 @@ def rau(X, Z, f, o, seed, g=0.5):
 
 
 def grat(X, Z, f, o, seed):
-    """Grate statt Kuppen"""
     s, a, t = 0, 1.0, 0
     for k in range(o):
-        # Jede Stufe gedreht, sonst laufen alle Grate am Raster des Rauschens entlang
         c, d = np.cos(0.6 + 2.4 * k), np.sin(0.6 + 2.4 * k)
         s = s + a * (1 - np.abs(rau(X * c - Z * d, X * d + Z * c, f * 2.03**k, 1, seed + k)) * 2.2)
         t += a
@@ -44,8 +38,6 @@ def grat(X, Z, f, o, seed):
 
 @numba.njit(fastmath=True)
 def regen(h, tropfen, leben, saat):
-    """Tropfen laufen bergab, reißen Erde mit und lassen sie liegen, wo sie langsamer werden. Tempo, Fracht und Abtrag
-    haben Grenzen: Ohne sie gräbt ein schneller Tropfen ein Loch, das den nächsten noch schneller macht"""
     np.random.seed(saat)
     n = h.shape[0]
     for _ in range(tropfen):
@@ -80,7 +72,6 @@ def regen(h, tropfen, leben, saat):
             else:
                 nimm = min((kann - last) * 0.3, -fall, 0.2)
                 last += nimm
-                # Breit abtragen, sonst entstehen Kerben von einem Meter
                 for r in range(-2, 3):
                     for s in range(-2, 3):
                         g = max(0.0, 2.6 - np.sqrt(r * r + s * s)) / 26.65
@@ -92,7 +83,6 @@ def regen(h, tropfen, leben, saat):
 
 
 def hoehen():
-    # Große Formen auf halbem Raster auswaschen, dann verfeinern
     n = N // 2 + 1
     a = np.linspace(-HALB, HALB, n)
     X, Z = np.meshgrid(a, a, indexing="ij")
@@ -126,7 +116,6 @@ def boden(X, Z, h, d):
     moos = np.clip(ss(-0.12, 0.25, rau(X, Z, 1 / 21, 4, 90)) * (1 - kies), 0, 1)
     farbe = np.stack([hell, kies, moos, np.zeros_like(h)], -1).reshape(-1, 4)
     i = np.arange(N * N, dtype=np.uint32).reshape(N, N)
-    # Diagonale entlang der Falllinie, damit Grate scharf bleiben
     a, b, c, e = i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]
     q = np.abs(h[:-1, :-1] - h[1:, 1:]) < np.abs(h[:-1, 1:] - h[1:, :-1])
     eins = np.where(q[..., None], np.stack([a, b, c], -1), np.stack([a, b, e], -1))
@@ -142,7 +131,6 @@ if __name__ == "__main__":
     assert -200 < h.min() and h.max() < 1200, "Die Auswaschung ist aus dem Ruder gelaufen"
     boden(X, Z, h, d)
     kopf = struct.pack("<4sIff", b"SKHF", N, -HALB, 2 * HALB / (N - 1))
-    # Daneben schreiben: Die Datei kann über Hardlinks mit anderen Ordnern geteilt sein
     with open(SPIEL + "geometrie.hgt.tmp", "wb") as f:
         f.write(kopf + h.astype("<f4").tobytes())
     os.replace(SPIEL + "geometrie.hgt.tmp", SPIEL + "geometrie.hgt")

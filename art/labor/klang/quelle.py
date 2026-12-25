@@ -1,6 +1,3 @@
-"""Texturen und Pflanzen der Klangszene: CC0-Scans aus dem Lager (Poly Haven), verkleinert und umbenannt.
-python art/labor/klang/quelle.py      vorher: python art/labor/lager.py      Quellen in LICENCES.md"""
-
 import os
 import sys
 

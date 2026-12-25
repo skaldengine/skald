@@ -1,11 +1,8 @@
-"""Stellt die Szene von Weltenflug zusammen."""
-
 from . import bauten, beiwerk, bewuchs, dorf, felsen
 from .schreiber import KOPF, O
 
 
 def szene():
-    """Ganze Szene als Text. Die Reihenfolge zählt: Alle Abschnitte teilen sich zwei Würfel"""
     O[:] = [KOPF]
     dorf.tal()
     dorf.haeuser()

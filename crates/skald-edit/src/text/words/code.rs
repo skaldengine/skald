@@ -1,14 +1,9 @@
-//! Texte in Luau. Gelesen wird nur so viel, wie der Weg zu einem Text braucht: Klammern, Namen, Gleichheitszeichen.
 use super::Word;
 
-/// Was zuletzt kam und worin es steht
 #[derive(Default)]
 struct State {
-    /// Für jede offene Klammer der Name davor, leer: keiner
     open: Vec<String>,
-    /// Name, der für den nächsten Text gilt: `world:load`, `material`
     last: String,
-    /// Der letzte Text, falls er ein Schlüssel in eckigen Klammern wird
     text: String,
     out: Vec<Word>,
 }
@@ -16,7 +11,6 @@ impl State {
     fn path(&self) -> Vec<String> {
         self.open.iter().chain([&self.last]).filter(|t| !t.is_empty()).cloned().collect()
     }
-    /// In dieser Klammer sind auch die Schlüssel Namen: `e:paint{ wall = "gold" }`, `parts = { door = … }`
     fn named(&self) -> bool {
         let top = self.open.iter().rev().find(|t| !t.is_empty());
         top.is_some_and(|t| matches!(t.rsplit([':', '.']).next(), Some("paint" | "parts")))
@@ -25,7 +19,6 @@ impl State {
 
 pub fn words(t: &str) -> Vec<Word> {
     let (b, mut s, mut i) = (t.as_bytes(), State::default(), 0);
-    // Letztes Zeichen, das kein Leerzeichen und kein Kommentar war
     let mut prev = 0u8;
     while i < b.len() {
         let c = b[i];
@@ -42,7 +35,6 @@ pub fn words(t: &str) -> Vec<Word> {
             b'"' | b'\'' | b'`' => {
                 i = string_end(b, i);
                 let inner = t.get(from + 1..i.saturating_sub(1)).unwrap_or_default();
-                // Ein Stück von einem Namen ist keiner
                 let whole = !t[i..].trim_start().starts_with("..") && prev != b'.';
                 let path = if whole { s.path() } else { vec![] };
                 s.out.push(Word { at: from..i, text: inner.into(), path, key: false });
@@ -55,7 +47,6 @@ pub fn words(t: &str) -> Vec<Word> {
             }
             b')' | b'}' | b']' => {
                 s.open.pop();
-                // `["moss wall"] = "gold"`
                 s.last =
                     if c == b']' && matches!(prev, b'"' | b'\'') { std::mem::take(&mut s.text) } else { "".into() };
                 i += 1;
@@ -85,7 +76,6 @@ fn name(s: &mut State, t: &str, at: std::ops::Range<usize>, prev: u8) {
     if WORDS.contains(&n) {
         return s.last.clear();
     }
-    // `scene = scene or "start"`: Es gilt weiter, was vor dem `=` steht
     if n == "or" || n == "and" {
         return;
     }
@@ -106,7 +96,6 @@ fn name(s: &mut State, t: &str, at: std::ops::Range<usize>, prev: u8) {
         _ => s.last = n.into(),
     }
 }
-/// Ende eines Textes oder Kommentars in langen Klammern, `[[…]]` oder `[==[…]==]`, der bei `at` beginnt
 fn long(t: &str, at: usize) -> Option<usize> {
     let rest = t.get(at..)?.strip_prefix('[')?;
     let n = rest.len() - rest.trim_start_matches('=').len();
@@ -119,7 +108,6 @@ fn string_end(b: &[u8], at: usize) -> usize {
     while i < b.len() {
         match b[i] {
             b'\\' => i += 1,
-            // Ohne Schluss reicht er bis zum Ende der Zeile, sonst käme alles danach durcheinander
             b'\n' if b[at] != b'`' => return i,
             c if c == b[at] => return i + 1,
             _ => {}
@@ -158,7 +146,6 @@ mod tests {
             [("wall", "e:paint #"), ("gold", "e:paint wall"), ("moss wall", "e:paint"), ("gold", "e:paint moss wall")];
         assert_eq!(v, want);
         assert_eq!(one("{ parts = { door = { secs = 1 } } }"), "parts #");
-        // Umlaute und offene Texte bringen nichts durcheinander
         assert_eq!(one("local ä = \"offen\nworld:load('mill') -- schön"), "world:load");
     }
 }

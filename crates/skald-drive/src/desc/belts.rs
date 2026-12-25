@@ -1,13 +1,10 @@
-//! `[belts]`: Ketten statt Räder. Jedes der vier Räder ist dann eine halbe Kette.
 use crate::belt::Shape;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-/// Das Rad, um das die Kette an einem Ende läuft
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct EndDesc {
-    /// Achse: nach hinten und über dem Boden, m
     pub at: [f32; 2],
     pub radius: f32,
     #[serde(default)]
@@ -16,26 +13,20 @@ pub struct EndDesc {
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct BeltsDesc {
-    /// So schnell dreht es sich auf der Stelle, Grad je Sekunde
     pub turn: f32,
-    /// So viel Kraft setzt die Lenkung höchstens je Kette ein, kN
     pub force: f32,
-    /// Laufrollen je Seite und ihr Modell, die Achse entlang x, außen +x
     pub rollers: u32,
     #[serde(default)]
     pub roller: String,
-    /// Glieder je Kette und das Modell von einem: Es liegt flach, die Lauffläche unten im Ursprung, entlang z
     pub links: u32,
     #[serde(default)]
     pub link: String,
     pub front: EndDesc,
     pub rear: EndDesc,
 }
-/// Mehr Dinge je Kette sind zu viel für ein Bild
 const MOST: u32 = 160;
 
 impl BeltsDesc {
-    /// `reach`: So weit vor und hinter der Mitte liegt die Kette noch auf
     pub(super) fn check(&self, reach: f32) -> Result<()> {
         ensure!((2.0..=180.0).contains(&self.turn), "belts.turn is in degrees per second, 2 to 180");
         ensure!(self.force > 0.0, "belts.force is in kN and has to be above 0");
@@ -53,7 +44,6 @@ impl BeltsDesc {
         }
         Ok(())
     }
-    /// Unterseite einer halben Kette von ihrer Mitte aus. `reach` wie oben
     pub fn shape(&self, front: bool, reach: f32) -> Shape {
         let e = if front { &self.front } else { &self.rear };
         Shape { half: reach * 0.5, nose: [e.at[0].abs() - reach, e.at[1] - e.radius], ahead: front }

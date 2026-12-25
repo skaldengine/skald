@@ -1,35 +1,24 @@
-//! Ein Bild Weg auf festem Grund: Stufen hinauf und hinunter, an Steilem entlang, abrutschen, fallen, landen.
 use crate::{
     phys::{Build, Footing, Ground, Phys},
     world::{Char, Stance},
 };
 use glam::Vec3;
 
-/// Schneller rutscht niemand, m/s
 const SLIP: f32 = 9.0;
-/// Über so viele Meter zurück wird gemessen, wie steil ein Aufstieg war
 const ROPE: f32 = 0.6;
 
-/// Wer durch Körper hindurchgeht, steigt auf keinen hinauf: So weit über den Füßen trägt ihn trotzdem einer, Meter
 const SUNK: f32 = 0.1;
 
-/// Was für eine Figur auf ihrem Weg feststeht
 pub(super) struct Mover<'a> {
     pub phys: &'a Phys,
     pub foot: Footing<'a>,
     pub build: Build,
-    /// Umriss ohne die Hilfe beim Klettern: Wo er nicht hineinpasst, geht sie auch dann nicht hin
     full: Build,
-    /// Höchste Stufe und wie weit es am Boden bergab gehen darf, ohne zu fallen
     pub step: f32,
-    /// So hoch über den Füßen beginnt die Suche nach Boden
     rise: f32,
     pub snap: f32,
-    /// Kleinstes y der Normale, auf der man stehen kann. Unter −1: überall
     pub flat: f32,
-    /// Stößt an Wände
     pub solid: bool,
-    /// Größe gegenüber einem Menschen
     pub size: f32,
 }
 
@@ -38,14 +27,10 @@ fn level(v: Vec3) -> Vec3 {
 }
 
 impl<'a> Mover<'a> {
-    /// `s`: Größe der Figur
     pub fn new(phys: &'a Phys, foot: Footing<'a>, b: Build, c: &Char, s: f32) -> Self {
-        // Geduckt nicht: Mit so hohen Füßen wäre sie größer als aufrecht und steckte unter jeder niedrigen Decke fest
         let free = c.stance.climb > 0.0 && c.low >= 1.0;
-        // Aus einem Loch zieht sie sich an den Händen heraus
         let step = if free { c.desc.height * s * 0.6 } else { c.step(s) };
         let slope = if free { 80.0 } else { c.desc.slope };
-        // Ohne Gelände darf auch er Stufen steigen: Dort fiele er sonst durch die Treppe ins Leere
         let rise = if c.solid || foot.void() { step } else { step.min(SUNK * s) };
         Self {
             phys,
@@ -60,18 +45,15 @@ impl<'a> Mover<'a> {
             size: s,
         }
     }
-    /// Ohne die Hilfe, mit der eine Figur gerade aus einem Loch klettert
     pub fn walk_only(&mut self, c: &Char, s: f32) {
         self.step = c.step(s);
         self.rise = self.rise.min(self.step);
         self.build = Build { foot: self.step + 0.02, ..self.full };
         self.flat = if c.solid { c.desc.slope.to_radians().cos() } else { -2.0 };
     }
-    /// Boden unter `at`, ab der höchsten Stufe über den Füßen
     pub fn below(&self, at: Vec3, drop: f32) -> Ground {
         self.foot.top(at.x, at.z, at.y + self.rise + 0.02, self.rise + drop + 0.1)
     }
-    /// Neigung, die für die Füße zählt. Einzelne steile Flächen auf Geröll und Kanten von Stufen fallen heraus.
     fn tilt(&self, at: Vec3, g: &Ground) -> Vec3 {
         let at = Vec3::new(at.x, g.y, at.z);
         if g.entity == 0 {
@@ -83,7 +65,6 @@ impl<'a> Mover<'a> {
             if n.y < self.flat { self.brink(at, n).unwrap_or(n) } else { n }
         }
     }
-    /// Steil, aber gleich dahinter liegt ebener Grund: eine schräge Kante, auf die man steigt, und keine Wand
     fn brink(&self, at: Vec3, n: Vec3) -> Option<Vec3> {
         let up = -level(n).normalize_or_zero();
         [0.12, 0.24].iter().find_map(|d| {
@@ -95,7 +76,6 @@ impl<'a> Mover<'a> {
     fn ring(&self) -> f32 {
         (self.build.radius * 0.5).max(0.12)
     }
-    /// Spalten zwischen Steinen: Tragen zwei Seiten gegenüber, fällt der Fuß nicht hinein.
     fn span(&self, at: Vec3, g: Ground) -> Ground {
         if !self.foot.near || at.y - g.y < 0.08 * self.size {
             return g;
@@ -107,7 +87,6 @@ impl<'a> Mover<'a> {
         let holds = best.y > g.y + 0.06 && best.y <= at.y + 0.02;
         if holds { Ground { normal: Vec3::Y, ..best } } else { g }
     }
-    /// Kann man von `p` nach `to` treten? Gibt den neuen Ort zurück oder die Richtung, aus der es nicht weitergeht.
     fn tread(&self, st: &Stance, grounded: bool, p: Vec3, to: Vec3) -> Result<Vec3, Vec3> {
         let back = -level(to - p).normalize_or_zero();
         let g = self.below(to, self.snap);
@@ -123,21 +102,18 @@ impl<'a> Mover<'a> {
         if n.y < self.flat {
             return Err(level(n).normalize_or(back));
         }
-        // Viele kleine Absätze machen aus einer Felswand keine Treppe
         let run = level(to - st.rope).length().min(ROPE * self.size);
         let most = run * (1.0 - self.flat * self.flat).max(0.0).sqrt() / self.flat.max(0.1) + self.step * 1.1;
         if grounded && g.entity != 0 && self.flat > -1.0 && g.y - st.rope.y > most {
             let n = level(self.foot.wide(at(g.y), self.ring()));
             return Err(if n.length() > 0.2 { n.normalize() } else { back });
         }
-        // Unter eine niedrige Decke steigt niemand
         let low = self.solid && self.foot.near && g.y - p.y > 0.01 && !self.phys.fits(&self.full, at(g.y));
         if low && self.phys.fits(&self.full, p) {
             return Err(back);
         }
         Ok(at(g.y))
     }
-    /// Ein kurzes Stück gehen. Was nicht geht, wird zur Seite abgelenkt.
     fn advance(&self, st: &Stance, grounded: bool, p: Vec3, mut d: Vec3) -> Vec3 {
         for _ in 0..3 {
             let to = if self.solid { self.phys.slide(&self.build, p, d) } else { p + d };
@@ -157,13 +133,11 @@ impl<'a> Mover<'a> {
         }
         p
     }
-    /// Waagrechter Weg in Stücken, die kürzer sind als eine Stufe tief ist. So überspringt auch Rennen nichts.
     pub fn go(&self, st: &mut Stance, grounded: bool, from: Vec3, mv: Vec3) -> Vec3 {
         let mut p = from;
         let n = ((mv.length() / (self.build.radius * 0.6)).ceil() as usize).clamp(1, 16);
         for _ in 0..n {
             p = self.advance(st, grounded, p, mv / n as f32);
-            // Das Seil zieht den Messpunkt nach
             let (d, len) = (p - st.rope, level(p - st.rope).length());
             if len > ROPE * self.size {
                 st.rope += d * (1.0 - ROPE * self.size / len);
@@ -171,7 +145,6 @@ impl<'a> Mover<'a> {
         }
         p
     }
-    /// Senkrecht: springen, fallen, landen, auf Steilem rutschen
     pub fn fall(&self, c: &mut Char, mut p: Vec3, dt: f32) -> Vec3 {
         let st = &mut c.stance;
         c.vy -= c.gravity * dt;
@@ -188,7 +161,6 @@ impl<'a> Mover<'a> {
         let touch = y <= g.y || (held && c.vy <= 0.0 && y < g.y + self.snap);
         if !touch || c.vy > 0.0 {
             if std::mem::take(&mut st.stood) {
-                // Wer fällt, behält den Schwung dessen, worauf er stand
                 st.push += level(st.ride);
                 c.vy += st.ride.y.max(0.0);
             }
@@ -197,7 +169,6 @@ impl<'a> Mover<'a> {
                 && up < 0.0
                 && let Some((d, n)) = self.phys.edge(&self.build, p, -up)
             {
-                // Mit dem Leib auf einer Kante: abrutschen. Geht das nicht, trägt sie die Kante
                 let side = (1.6 * dt).max(-up * 0.3);
                 let to = self.phys.slide(&self.build, p, n * side);
                 if to.distance(p) < side * 0.2 {
@@ -211,7 +182,6 @@ impl<'a> Mover<'a> {
             p.y = y.max(g.y);
             return p;
         }
-        // Der Leib klemmt zwischen zwei Felsen: dort bleibt sie stehen
         let low = Vec3::new(p.x, g.y, p.z);
         if p.y - g.y > 0.01 && self.wedged(p, low) {
             return self.rest(c, p, dt);
@@ -220,7 +190,6 @@ impl<'a> Mover<'a> {
         st.normal = g.normal;
         let n = self.tilt(p, &g);
         let down = level(n).normalize_or_zero();
-        // Drei Grad Spielraum, damit an der Grenze niemand zwischen Stehen und Rutschen flackert
         let steep = n.y < self.flat - 0.045;
         let ahead = p + down * self.ring();
         if steep && self.below(ahead, self.snap).y < p.y - 0.03 {
@@ -241,7 +210,6 @@ impl<'a> Mover<'a> {
     fn wedged(&self, p: Vec3, low: Vec3) -> bool {
         self.foot.near && self.solid && !self.phys.fits(&self.full, low) && self.phys.fits(&self.full, p)
     }
-    /// Stehen, ohne dass etwas unter den Füßen ist
     fn rest(&self, c: &mut Char, p: Vec3, dt: f32) -> Vec3 {
         let st = &mut c.stance;
         st.push *= (-14.0 * dt).exp();
@@ -249,12 +217,10 @@ impl<'a> Mover<'a> {
         (c.grounded, c.vy) = (true, 0.0);
         p
     }
-    /// Mittlere Bodenhöhe um den Ort, an dem der nachhinkende Körper ankommt. Treppen werden so zur Schräge.
     pub fn ahead(&self, p: Vec3, vel: Vec3) -> f32 {
         const APART: f32 = 0.18;
         let way = level(vel).clamp_length_max(8.0);
         let (mid, d) = (p + way * (2.0 / Stance::RATE), way.normalize_or(Vec3::X) * APART * self.size);
-        // Von der Mitte nach außen, an Wänden und Abgründen ist Schluss
         let next = |at: Vec3, y: f32| {
             let g = self.foot.top(at.x, at.z, y + self.rise * 1.1, (self.rise + self.step) * 1.1).y;
             if (g - y).abs() <= self.step * 1.1 { g } else { y }
@@ -264,7 +230,6 @@ impl<'a> Mover<'a> {
         let (a, b) = (next(mid + d, here), next(mid - d, here));
         (here + a + b + next(mid + d * 2.0, a) + next(mid - d * 2.0, b)) / 5.0
     }
-    /// Steckt sie in einem Loch zwischen Felsen? Sucht zu Fuß einen Weg nach draußen, den weitesten Punkt zuerst.
     pub fn enclosed(&self, st: &Stance, p: Vec3) -> bool {
         const CELL: f32 = 0.4;
         let size = self.size.max(0.3);

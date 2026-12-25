@@ -1,6 +1,3 @@
-// Gerechneter Rauch, Brand und Explosion: Bilderfolgen von Volumen aus einer Strömungsrechnung, durch die der
-// Blick wandert. Ein grobes Gitter je Volumen hält vorher fest, wie viel Sonne und Himmel im Rauch ankommt und wie
-// viel ihn das Feuer von innen beleuchtet. Gegenstück: crates/skald-render/src/frame/volumes.rs
 #include "cloud_shade.slang"
 #include "composite_fire.slang"
 #include "lights.slang"
@@ -11,7 +8,7 @@
 #include "rays.slang"
 
 struct Vol {
-    float3 pos; // Mitte des Kastens
+    float3 pos;
     float frame;
     float3 half;
     float heat;
@@ -19,13 +16,13 @@ struct Vol {
     float density;
     float3 tint;
     uint tex;
-    float2 turn; // Kosinus und Sinus der Drehung um y
+    float2 turn;
     uint frames;
     uint loops;
-    float2 lean; // so weit neigt der Wind es je Meter Höhe zur Seite, in x und z der Welt
+    float2 lean;
     float2 pad;
-    float3 body; // wer gerade hindurchgeht, von der Mitte aus in Koordinaten des Kastens
-    float body_r; // 0 = niemand
+    float3 body;
+    float body_r;
 };
 struct VolPush {
     Frame* f;
@@ -34,13 +31,12 @@ struct VolPush {
     uint depth;
     uint cells_out;
     uint cells;
-    uint pane; // siehe pane_side.slang
+    uint pane;
 };
 [[vk::push_constant]] VolPush pc;
 static const uint3 CELLS = uint3(32, 40, 32);
 static const float SLOTS = 8;
 
-/// In die Koordinaten des Kastens und zurück: gedreht und vom Wind geneigt. Gerade Strahlen bleiben gerade
 float3 into(Vol v, float3 d) {
     d.xz -= v.lean * d.y;
     return float3(d.x * v.turn.x - d.z * v.turn.y, d.y, d.x * v.turn.y + d.z * v.turn.x);
@@ -50,26 +46,21 @@ float3 out_of(Vol v, float3 d) {
     o.xz += v.lean * d.y;
     return o;
 }
-/// Ein Leib drängt den Rauch zur Seite: Was dort war, liegt jetzt dicht um ihn herum. p: von der Mitte aus
 float3 parted(Vol v, float3 p) {
     if (v.body_r <= 0) return p;
     float3 d = (p - v.body) * float3(1, .5, 1);
     float l = length(d) / v.body_r;
     return l > 2 ? p : v.body + (p - v.body) * sqrt(saturate((l * l - .6) / 3.4)) * 2 / max(l, .05);
 }
-/// Lichtweg je Meter bei vollem Ruß: Ein großer Brand ist so dicht wie ein kleiner
 float thick(Vol v) { return v.density * 9 / v.half.x; }
-/// Hitze und Ruß, q: 0 bis 1 im Kasten
 float2 stuff(Vol v, float3 q, uint add) {
     if (any(q <= 0) || any(q >= 1)) return 0;
     uint i = uint(v.frame) + add;
     i = v.loops != 0 ? i % v.frames : min(i, v.frames - 1);
     float2 s = T3[NonUniformResourceIndex(v.tex + i)].SampleLevel(S_LINEAR, q, 0).xy;
-    // An den Wänden des Kastens läuft alles aus
     float3 e = min(q, 1 - q);
     return s * smoothstep(0, .09, min(e.x, e.z)) * smoothstep(0, .12, 1 - q.y);
 }
-/// Anteil Licht, der aus Richtung d (in Koordinaten des Kastens) bis q kommt
 float passes(Vol v, float3 q, float3 d, float reach, int n) {
     float st = reach / n, sum = 0;
     for (int i = 0; i < n; i++) sum += stuff(v, q + d * (i + .5) * st / (v.half * 2), 0).y;
@@ -105,7 +96,6 @@ float3 cell(uint k, float3 q) {
     return T3[pc.cells].SampleLevel(S_LINEAR, float3(q.xy, z / (CELLS.z * SLOTS)), 0).xyz;
 }
 
-/// Lampen ringsum, an einer Stelle für den ganzen Bildpunkt. In der Nähe des Kastens trifft jede nur einen Teil
 float3 lamps_at(Vol v, float3 p, inout uint s) {
     Draw lot = Draw(cell_at(pc.f, p), 3, rnd(s));
     float3 sum = 0;
@@ -127,7 +117,6 @@ struct Box {
 };
 [shader("vertex")]
 Box vol_vs(uint vi: SV_VertexID) {
-    // Nur die hinteren Seiten zählen, damit die Kamera auch darin stehen darf
     static const uint C[36] = { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6,
         4, 1, 5, 7, 1, 7, 3 };
     Vol v = pc.v[vi / 36];
@@ -146,12 +135,10 @@ Over vol_fs(Box b) {
     float3 a0 = (-v.half - o) / r, a1 = (v.half - o) / r;
     float3 lo = min(a0, a1), hi = max(a0, a1);
     float t0 = max(max(lo.x, max(lo.y, lo.z)), .05), t1 = min(hi.x, min(hi.y, hi.z));
-    // Jeder Bildpunkt liegt auf einer vorderen und einer hinteren Seite, gerechnet wird einmal
     if (dot(b.at - f->cam, d) < (t0 + t1) * .5) discard;
     float z = T2[pc.depth].Load(int3(b.pos.xy, 0)).x;
     float along = abs(dot(d, float3(f->view[2].xyz)));
     t1 = min(t1, z <= 0 ? 1e5 : f->near / z / max(along, .05));
-    // Steht Glas im Rauch, zählt in jedem Durchgang nur seine Seite davon
     if ((pc.pane & 3) != 0) {
         float g = abs(T2[pc.pane >> 2].Load(int3(b.pos.xy, 0)).x) / max(along, .05);
         if ((pc.pane & 3) == 2)
@@ -163,9 +150,7 @@ Over vol_fs(Box b) {
     int n = int(lerp(40, 14, saturate((t0 / v.half.x - 4) / 40)));
     float st = min(v.half.x * 2.6, t1 - t0 + v.half.x * .4) / n, j = blue2(f, uint2(b.pos.xy), f->number & 7).x;
     float s = dot(d, f->sun_dir), size = v.half.x;
-    // Zwei Keulen: nach vorn gestreut und ein wenig zurück. Ringsum gleich hell wäre 1
     float phase = .55 * .64 / pow(1.36 - 1.2 * s, 1.5) + .45 * .84 / pow(1.16 + .8 * s, 1.5);
-    // Feuer ist auf dem fertigen Bild gleich hell, so wie das alte in composite_fire.slang
     float fire_k = .62 / max(f->exposure, .01);
     float3 warm = fire_color(.75, v.tint) * .16 * v.heat * fire_k;
     float3 c = 0;
@@ -174,7 +159,6 @@ Over vol_fs(Box b) {
         float3 p = parted(v, o + r * t), q = p / v.half * .5 + .5;
         float2 m = lerp(stuff(v, q, 0), stuff(v, q, 1), frac(v.frame));
         if (m.x + m.y < .004) continue;
-        // Feine Fransen, die das grobe Volumen nicht auflöst. Sie steigen mit
         float3 g = p / size * 5.5 - float3(0, v.frame * .10, 0);
         float nz = vnoise(g) * .6 + vnoise(g * 2.3 + 7) * .4;
         float soot = saturate(m.y * 1.25 - min((1 - m.y) * .42, m.y * .95) * nz);

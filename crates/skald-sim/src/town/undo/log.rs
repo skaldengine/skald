@@ -1,4 +1,3 @@
-//! Die Liste der Schritte: was sich zurücknehmen lässt und was wieder tun. Sie steht auch im Spielstand.
 use super::Town;
 use crate::{roads::Curve, table::Id};
 use glam::Vec2;
@@ -10,7 +9,6 @@ const MOST: usize = 200;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Step {
-    /// Haus: Art, Ort, Drehung, Kennung, gebaut oder abgerissen
     House {
         kind: usize,
         at: Vec2,
@@ -23,13 +21,10 @@ pub enum Step {
         curve: Curve,
         built: bool,
     },
-    /// Zelle, vorher, nachher
     #[serde(with = "runs")]
     Zone(Vec<(u32, u8, u8)>),
-    /// Mehreres auf einmal, etwa ein eingefügtes Viertel
     Many(Vec<Step>),
 }
-/// Zonen liegen in Streifen: im Text eine Zeile je Streifen statt je Zelle
 mod runs {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
     type Cells = Vec<(u32, u8, u8)>;
@@ -47,7 +42,6 @@ mod runs {
 pub struct Log {
     pub(super) done: VecDeque<Step>,
     pub(super) undone: Vec<Step>,
-    /// Bis das Ganze fertig ist, sammeln sich hier seine Teile
     #[serde(skip)]
     open: Option<Vec<Step>>,
 }
@@ -62,7 +56,6 @@ impl Log {
             self.done.pop_front();
         }
     }
-    /// Von hier bis [`Log::close`] ist alles ein Schritt
     pub(crate) fn begin(&mut self) {
         self.open.get_or_insert_default();
     }
@@ -72,7 +65,6 @@ impl Log {
             _ => {}
         }
     }
-    /// Dasselbe Haus steht wieder, nur unter einer anderen Kennung: Auch die Schritte davor meinen jetzt dieses
     pub(super) fn rename(&mut self, old: Id, new: Id) {
         self.done.iter_mut().chain(&mut self.undone).for_each(|st| st.rename(old, new));
     }
@@ -82,8 +74,6 @@ impl Log {
     pub fn is_empty(&self) -> bool {
         self.len() == (0, 0)
     }
-    /// Nach dem Laden: `works` und `roads` sind die Arten von damals, `zones` sagt zu jeder alten Zone die neue.
-    /// `false`: Von etwas darin gibt es heute nichts mehr
     pub(crate) fn sorted(&mut self, works: &[String], roads: &[String], zones: &[u8], same: bool, t: &Town) -> bool {
         fn find<'a>(old: &[String], k: usize, mut now: impl Iterator<Item = &'a String>) -> Option<usize> {
             let n = old.get(k)?;

@@ -1,6 +1,3 @@
-"""Der Gang vom Wasserfall in den Tempel, gemeinsames Stück beider Szenen inbegriffen. Teile in gang/.
-python art/gang.py [sicht] [fels] [grund] [hoehen] [ding] [zeichen] [szene] [strecke]      ohne Namen: alles"""
-
 import os
 import sys
 

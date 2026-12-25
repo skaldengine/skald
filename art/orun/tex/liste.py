@@ -1,5 +1,3 @@
-"""Alle Oberflächen von Orun"""
-
 from .haut import o_haut, o_schuppe
 from .metall import o_gold, o_gruen
 from .scans import o_leinen, o_moos, o_sinter, o_wurzel

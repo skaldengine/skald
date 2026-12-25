@@ -1,5 +1,3 @@
-"""Fenster, Tür und Laube"""
-
 import numpy as np
 
 from sdf import F, box, noise, rot, seg, torus
@@ -8,17 +6,13 @@ from .umriss import Umriss
 
 
 class Oeffnungen(Umriss):
-    """Fenster, Tür und Laube"""
-
     def rahmen(s, p):
-        """Fenster, Läden, Tür, Laube"""
         d = np.minimum(s.fenster(p), s.haustuer(p)) + maser(p, 1, s.s + 9, 0.003)
         if s.laube:
             return s.vorbau(p, d)
         return np.minimum(d, bx(p, (s.tuer - 0.75, -0.1, s.W / 2 + 0.1), (s.tuer + 0.75, 0.24, s.W / 2 + 0.75), 0.02))
 
     def fenster(s, p):
-        """Rahmen, Sprossen, Bretter und Läden aller Fenster"""
         d = np.full(len(p), 9.0, F)
         for sd, u, yy, w, h in s.fen:
             a, v, b = s.lokal(p, sd, u, yy)
@@ -50,7 +44,6 @@ class Oeffnungen(Umriss):
         return d
 
     def haustuer(s, p):
-        """Türrahmen, Türblatt mit Bohlen, Querriegeln, Strebe und Ring"""
         x, y, z = X(p)
         a = x - s.tuer
         b = z - s.W / 2
@@ -68,7 +61,6 @@ class Oeffnungen(Umriss):
         return np.minimum(e, t)
 
     def vorbau(s, p, d):
-        """Laube vor der Tür: Pfosten, Boden, Stufe, Geländer"""
         x, y, z = X(p)
         x0, x1, tief = s.laube
         zv = s.W / 2 + tief

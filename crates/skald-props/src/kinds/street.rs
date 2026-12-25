@@ -1,4 +1,3 @@
-//! Licht und Zeichen: Laterne, Laternenpfahl, Feuerstelle, Steinmal, Sockel.
 use super::masonry::courses;
 use crate::{
     cut::Cut,
@@ -10,7 +9,6 @@ use std::f32::consts::TAU;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Handlaterne aus Eisen und Glas mit brennender Kerze. Oben ein Bügel
 pub fn lantern(k: &mut Kit) {
     let (w, tall) = (k.size.x * 0.5, k.size.y);
     let (body, c) = (tall * 0.70, k.iron().cell(k.cell.min(0.02)));
@@ -20,17 +18,14 @@ pub fn lantern(k: &mut Kit) {
     k.solid_box(V(0.0, body * 0.5, 0.0), V(w, body * 0.5, w));
     glow(k, V(0.0, body * 0.42, 0.0), 3.0);
 }
-/// Licht der Flamme
 fn glow(k: &mut Kit, at: Vec3, power: f32) {
     let p = k.at.transform_point3(at);
     let pos = format!("[{:.3}, {:.3}, {:.3}]", p.x, p.y, p.z);
-    // Was leuchtet, tut es nur so stark, wie sein Ding es will
     k.key("glow = 1");
     k.key(&format!(
         "light = {{ pos = {pos}, kelvin = 1950, power = {power:.1}, radius = 0.02, gap = 0.04, curve = \"candle\" }}"
     ));
 }
-/// Gehäuse einer Laterne mit Kerze: halbe Breite, Höhe
 fn lamp(k: &mut Kit, w: f32, tall: f32, c: Cut) {
     let (foot, eave) = (tall * 0.07, tall * 0.76);
     let (y, half) = ((foot + eave) * 0.5, (eave - foot) * 0.5);
@@ -43,7 +38,6 @@ fn lamp(k: &mut Kit, w: f32, tall: f32, c: Cut) {
             k.bar("iron", V(0.0, eave, w * 0.86), V(w * 0.93, w * 0.06, w * 0.07), c);
         });
     }
-    // Vierseitiges Dach, darüber der Kamin
     let high = tall * 0.92 - eave;
     let roof = Affine3A::from_translation(V(0.0, eave + high * 0.5, 0.0));
     k.body("iron", V(w * 1.1, high * 0.5, w * 1.1), c, roof, |p| {
@@ -58,7 +52,6 @@ fn lamp(k: &mut Kit, w: f32, tall: f32, c: Cut) {
     let flame = [(0.0, 0.33), (0.05, 0.35), (0.09, 0.39), (0.04, 0.45), (0.0, 0.50)];
     k.spin("flame", &flame.map(|(r, y)| (r * w, y * tall)), wax.rough(0.0));
 }
-/// Pfahl mit Ausleger, daran hängt eine Laterne
 pub fn lamp_post(k: &mut Kit) {
     let (tall, c, out) = (k.size.y, k.wood(), k.size.x * 0.62);
     let x = -k.size.x * 0.5 + 0.07;
@@ -78,7 +71,6 @@ pub fn lamp_post(k: &mut Kit) {
     });
     k.solid_box(V(x, tall * 0.5, 0.0), V(0.06, tall * 0.5, 0.06));
 }
-/// Feuerstelle: Steinkreis, Scheite, Asche, mit brennendem Feuer
 pub fn campfire(k: &mut Kit) {
     let r = k.size.x * 0.5;
     let n = times(TAU * r * 0.8, 0.24).max(6);
@@ -100,7 +92,6 @@ pub fn campfire(k: &mut Kit) {
     k.solid(Solid::Round(V(0.0, k.size.y * 0.25, 0.0), r * 0.95, k.size.y * 0.25));
     k.key(&format!("fire = {{ pos = [0, 0.05, 0], scale = {:.2} }}", r * 1.1));
 }
-/// Aufgeschichtete Steine als Wegmarke
 pub fn cairn(k: &mut Kit) {
     let (r, n) = (k.size.x * 0.5, times(k.size.y, 0.17).max(3));
     let each = k.size.y / n as f32;
@@ -113,7 +104,6 @@ pub fn cairn(k: &mut Kit) {
     }
     k.solid(Solid::Round(V(0.0, k.size.y * 0.5, 0.0), r * 0.75, k.size.y * 0.5));
 }
-/// Gemauerter Sockel mit Fuß und Platte
 pub fn pedestal(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.stone());
     let (foot, cap) = (k.size.y * 0.16, k.size.y * 0.13);

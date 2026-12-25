@@ -25,10 +25,7 @@ from closure import closure, imports, modules, tracked  # noqa: E402
 
 GAMES = list(tomllib.loads((HERE / "extract/plan.toml").read_text("utf8")))
 LIST = "scripts/demos/apart/list.toml"
-# Werkzeuge der Engine in art/, die niemand einbindet: Feuer, Tabellen, Hörkurven, Zeichen. Dazu die Gravur des
-# Schwerts, von der das Labor nur die Bilder braucht
 TOOLS = ["fire", "fire_common", "fire_export", "hrtf", "tables", "logo", "masse", "engraving"]
-# Gehört zu einem Demo und liegt außerhalb seines Ordners
 LOOSE = ["art/hoehle_stoffe.toml", "art/orun_material.toml", "art/labor/animation/riese.toml", "scripts/demos"]
 COMMIT = """The demo games have repositories of their own
 

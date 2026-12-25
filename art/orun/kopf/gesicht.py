@@ -1,5 +1,3 @@
-"""Verdorrtes Gesicht unter der Maske samt Hals"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -8,8 +6,6 @@ from .umbau import Umbau
 
 
 def gesicht(zorn=False):
-    """Verdorrter Kopf hinter der Maske samt Hals: Haut spannt über Knochen und Sehnen. Marken: 0 Haut, 1 Zahn,
-    4 Höhle"""
     S = Form()
     G = Satz(S, MG)
     E, K = G.E, G.K
@@ -22,7 +18,7 @@ def gesicht(zorn=False):
     E(2.55, 0.95, 7.1, 1.45, 1.15, 2.2, 0.5, mode=1, tag=4)
     E(3.7, -3.6, 4.6, 1.3, 2.0, 1.8, 1.0, mode=1)
     K([(0, 1.9, 6.9), (0, 0.4, 7.5), (0, -0.6, 7.7)], [0.45, 0.40, 0.42], 0.5)
-    K([(0.35, -0.9, 7.8), (0.62, -1.9, 7.3)], [0.42, 0.36], 0.22, mode=1, tag=4)  # Nase eingefallen
+    K([(0.35, -0.9, 7.8), (0.62, -1.9, 7.3)], [0.42, 0.36], 0.22, mode=1, tag=4)
     S.auf()
     E(0, -4.3, 6.6, 2.7, 0.95, 3.0, tag=4)
     S.zu(0.003, 1)
@@ -36,7 +32,6 @@ def gesicht(zorn=False):
             0.35,
             form=1.5,
         )
-    # Hals: Sehnenstränge, Kehlkopf, Schlüsselbeine ahnt man
     S.kurve([(0, 1.62, -0.012), (0, 1.55, 0.012), (0, 1.47, 0.036)], [0.042, 0.037, 0.056], 0.02, sp=False)
     S.kurve(
         [G.P(4.4, -3.5, -2.5), (0.030, 1.575, -0.012), (0.020, 1.52, -0.008), (0.012, 1.475, -0.016)],

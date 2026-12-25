@@ -1,4 +1,3 @@
-//! Zerbrochenes im Band: ab wann es Stücke waren, welche davon zusammenhingen und wo die Klumpen lagen.
 use super::{
     RATE,
     keys::{Keys, Lay},
@@ -12,15 +11,12 @@ use std::{
     sync::Arc,
 };
 
-/// Ein Ding von seinem ersten Riss, bis es geflickt oder fort ist
 pub(super) struct Ruin {
     shards: Arc<Shards>,
     model: String,
     scale: Vec3,
-    /// `None`: Es war schon vor der Aufnahme zerbrochen
     born: Option<f32>,
     gone: Option<f32>,
-    /// Klumpen jedes Stücks, ein Eintrag je Riss
     parts: VecDeque<(f32, Box<[u32]>)>,
     open: Slits,
     lumps: Vec<Clod>,
@@ -28,7 +24,6 @@ pub(super) struct Ruin {
 #[derive(Default)]
 struct Clod {
     keys: Keys,
-    /// Seit wann es verschwindet
     fades: Option<f32>,
 }
 impl Ruin {
@@ -71,11 +66,9 @@ impl Ruin {
         Some(Wreck::once(&self.shards, &self.model, self.scale, parts, open, lies, was))
     }
 }
-/// Alles Zerbrochene, nach Nummer des Dings. Geflicktes kann ein zweites Mal brechen
 #[derive(Default)]
 pub(super) struct Ruins(BTreeMap<u32, Vec<Ruin>>);
 impl Ruins {
-    /// `first`: Die Aufnahme beginnt gerade erst
     pub fn record(&mut self, now: f32, first: bool, old: f32, list: &BTreeMap<u32, Wreck>) {
         for (id, all) in &mut self.0 {
             if !list.contains_key(id)
@@ -106,7 +99,6 @@ impl Ruins {
             !all.is_empty()
         });
     }
-    /// Alles, was zur Zeit `t` in Stücken lag
     pub fn at(&self, t: f32, was: &BTreeMap<u32, Wreck>) -> BTreeMap<u32, Wreck> {
         let one = |(id, all): (&u32, &Vec<Ruin>)| {
             let r = all.iter().find(|r| r.there(t))?;
@@ -114,7 +106,6 @@ impl Ruins {
         };
         self.0.iter().filter_map(one).collect()
     }
-    /// Was nach `t` geschah, geschah doch nicht
     pub fn undo(&mut self, t: f32) {
         self.0.retain(|_, all| {
             all.retain_mut(|r| {

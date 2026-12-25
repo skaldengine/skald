@@ -1,31 +1,20 @@
-//! Karren auf den Straßen: Jede Kante ist eine Schlange mit begrenztem Platz. Ist die nächste voll, wartet man, und
-//! der Stau reicht in die Straßen davor zurück. Gerechnet wird nur, wenn jemand ein Ende erreicht.
 use super::Roads;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
-/// Wer länger wartet, drängelt sich hinein: Sonst könnte ein Ring für immer stehen
 const PATIENCE: f32 = 60.0;
-/// Sekunden zwischen zwei Karren über eine Kreuzung
 const GATE: f32 = 1.5;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Traffic {
-    /// Wer auf der Kante ist, der vorderste zuerst
     pub lanes: Vec<VecDeque<u32>>,
-    /// Wer am Ende einer anderen Kante auf Platz hier wartet
     wait: Vec<VecDeque<u32>>,
-    /// Frühester Schritt für den nächsten über die Kreuzung
     open: Vec<u32>,
-    /// Gleitendes Mittel der Wartezeit in Sekunden
     pub jam: Vec<f32>,
-    /// Durchgefahrene seit dem letzten Zählen, für Karten und Zahlen
     pub passed: Vec<f32>,
-    /// Meter je Karren, Sekunden je Schritt
     pub length: f32,
     pub tick: f32,
 }
-/// Wer wann wieder geweckt werden soll
 pub type Wakes = Vec<(u32, u32)>;
 
 impl Traffic {
@@ -48,7 +37,6 @@ impl Traffic {
         self.lanes[edge as usize].push_back(who);
         self.passed[edge as usize] += 1.0;
     }
-    /// Von der Straße nehmen, egal von wo. Weckt den nächsten und wen draußen wartet
     pub fn leave(&mut self, edge: u32, who: u32, now: u32, wake: &mut Wakes) {
         let q = &mut self.lanes[edge as usize];
         let Some(k) = q.iter().position(|w| *w == who) else { return };
@@ -61,8 +49,6 @@ impl Traffic {
             wake.push((w, gate));
         }
     }
-    /// Darf `who` von `edge` auf `next`? Wenn nicht, wird er geweckt, sobald es weitergeht. `since`: Schritt, in dem
-    /// er am Ende war
     pub fn pass(&mut self, r: &Roads, edge: u32, next: u32, who: u32, since: u32, now: u32, wake: &mut Wakes) -> bool {
         if self.lanes[edge as usize].front() != Some(&who) {
             return false;
@@ -89,23 +75,19 @@ impl Traffic {
         self.enter(next, who);
         true
     }
-    /// Jemanden von der Straße nehmen, auch wenn er gerade auf Platz auf `next` wartet
     pub fn forget(&mut self, edge: u32, next: Option<u32>, who: u32, now: u32, wake: &mut Wakes) {
         self.leave(edge, who, now, wake);
         if let Some(w) = next.and_then(|n| self.wait.get_mut(n as usize)) {
             w.retain(|x| *x != who);
         }
     }
-    /// Alle von den Straßen nehmen
     pub fn clear(&mut self) {
         self.lanes.iter_mut().chain(&mut self.wait).for_each(VecDeque::clear);
     }
-    /// Staus vergehen, auch wenn niemand mehr kommt
     pub fn calm(&mut self) {
         self.jam.iter_mut().for_each(|j| *j *= 0.9);
         self.passed.iter_mut().for_each(|p| *p *= 0.9);
     }
-    /// Wie weit jeder auf dieser Kante ist: `free` = Meter, die er bei freier Fahrt hätte
     pub fn places(&self, r: &Roads, edge: u32, free: impl Fn(u32) -> f32, mut out: impl FnMut(u32, f32, u32)) {
         let lanes = r.desc(edge / 2).lanes.max(1);
         let mut ahead = vec![f32::MAX; lanes as usize];

@@ -1,7 +1,5 @@
-//! Rückstoß und Streuung einer Waffe, Schritt für Schritt.
 use super::hilfe::Yard;
 
-/// 600 Schuss je Minute, kein Zufall, nichts kehrt zurück
 const GUN: &str = "arms = require('skald/arms')\n\
     arms.define('t', { rate = 600, equip = 0,\n\
         spread = { hip = 2, aim = 1, move = 0, run = 3, air = 5, land = 2, shot = 0, settle = 6 },\n\
@@ -16,7 +14,6 @@ const GUN: &str = "arms = require('skald/arms')\n\
 fn a_long_burst_repeats_the_end_of_its_pattern() {
     let mut y = Yard::new("recoil", "");
     y.eval(GUN);
-    // Der erste Stoß steigt über drei Bilder, nicht in einem
     y.eval("step(true) step(true)");
     let up = y.num("a.ry");
     assert!((0.2..0.5).contains(&up), "{up}");
@@ -47,7 +44,6 @@ fn running_and_landing_make_a_shot_unsteady_for_a_moment() {
     near(y.num("arms.spread(a)"), 7.0);
     y.eval("step(false)");
     near(y.num("arms.spread(a)"), 3.0);
-    // Ein kleiner Hüpfer zählt nicht
     y.eval("for _ = 1, 30 do step(false) end");
     y.eval("for _ = 1, 6 do step(false, { speed = 0, grounded = false }) end step(false)");
     near(y.num("arms.spread(a)"), 2.0);

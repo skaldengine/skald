@@ -1,18 +1,14 @@
-//! Klang eines Autos: Motor, Reifen und Fahrtwind als gerechnete Dauerklänge, dazu Schalten, Turbo und Stöße.
 use super::{Garage, Vehicle};
 use crate::world::{AudioCmd, Ring, World};
 use glam::Vec3;
 use skald_drive::smooth;
 
-/// Weiter weg ist ein Auto nicht zu hören
 const FAR: f32 = 420.0;
 const KINDS: [&str; 3] = ["engine", "tyre", "wind"];
 
 #[derive(Clone, Default)]
 pub struct Noise {
-    /// Welche Dauerklänge gerade laufen
     on: [bool; 3],
-    /// Geglättet, damit nichts knackt
     slip: f32,
     load: f32,
     bang: f32,
@@ -54,7 +50,6 @@ fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     let (car, e) = (&v.car, &v.make.desc.engine);
     let ease = 1.0 - (-w.dt / 0.035).exp();
     let eye = w.eye_near(car.s.pos.as_vec3());
-    // Der Mensch hört sein eigenes Auto vor allen anderen
     let own = v.driver.is_none();
     let (vol, priority) = if own { (1.0, Some(0.95)) } else { (0.75, Some(0.6)) };
     let at = |x: Vec3| Some(x);
@@ -66,12 +61,10 @@ fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     let rpm = car.rpm();
     let values = [v.noise.load, rpm / 1000.0, e.rough, e.loud];
     let how = Ring { on: Some(id), pos: at(back), values: Some(values), range: Some(FAR), priority, ..Ring::default() };
-    // Was getreten wird, hat keinen Motor
     let vol_e = if e.sound == "none" { 0.0 } else { vol };
     let loud = vol_e * (0.45 + 0.4 * v.noise.load + 0.15 * (rpm / e.limit).min(1.0));
     v.noise.hold(id, 0, format!("synth:engine_{}", e.sound), loud, how, out);
 
-    // Reifen: rollen, dann singen, dann kreischen
     let speed = car.s.vel.length();
     let slip = car.out.wheels.iter().filter(|o| o.touching).map(|o| {
         let share = o.load / (v.make.desc.mass * 2.45);
@@ -93,7 +86,6 @@ fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     let vol_t = vol * (roll + 0.75 * v.noise.slip).min(1.0);
     v.noise.hold(id, 1, "synth:tyre".into(), vol_t, how, out);
 
-    // Fahrtwind hört nur, wer mitfährt
     let near = 1.0 - smooth(8.0, 22.0, eye.distance(car.s.pos.as_vec3()));
     let gale = smooth(14.0, 85.0, speed) * near;
     let values = [gale, 1.15, 0.35, 0.0];
@@ -107,7 +99,6 @@ fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     if car.out.shifted && speed > 1.0 {
         out.push(once("synth:metal", 0.10 * vol, [0.25, 0.7, 0.2, 0.0]));
     }
-    // Ein frischer Stoß: Blech, bei harten Stößen auch Glas
     if v.bang > v.noise.bang + 0.02 {
         out.push(once("synth:metal", 0.35 + 0.65 * v.bang, [0.4 + 0.6 * v.bang, 0.45, 0.8, 0.0]));
         if v.bang > 0.7 {

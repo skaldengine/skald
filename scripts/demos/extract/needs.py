@@ -1,9 +1,3 @@
-"""Which files of cache/art a game uses, read from its texts.
-
-Counts every word in quotes that is the name of a file there. That finds a few too many, plan.toml names them under
-`without`, and never too few as long as no script puts a name together. `skald check` in the new folder has the last
-word."""
-
 import re
 
 KINDS = ("models", "textures", "sounds", "motions")
@@ -16,15 +10,12 @@ def words(name, text):
 
 
 def stem(kind, path):
-    """Unter welchem Namen ein Text die Datei nennt: Texturen ohne _base, _norm, …, Klänge ohne die Nummer dahinter"""
     if kind == "textures":
         return path.stem.rsplit("_", 1)[0]
     return re.sub(r"_\d+$", "", path.stem) if kind == "sounds" else path.stem
 
 
 def modules(lua, texts):
-    """Was die Module der Engine selbst abspielen, wenn das Spiel sie einbindet: skald/combat sucht einen Klang hieb.
-    Module binden auch einander ein"""
     ask = lambda t: re.findall(r'require\("skald/([\w/]+)"\)', t)
     seen, todo = {}, [m for t in texts.values() if isinstance(t, str) for m in ask(t)]
     while todo:
@@ -36,10 +27,8 @@ def modules(lua, texts):
 
 
 def shared(art, lua, game, texts, without):
-    """Dateien aus cache/art, die das Spiel nennt und nicht selbst hat"""
     quoted = [words(f, t) for f, t in texts.items() if f.endswith((".toml", ".luau")) and not f.startswith("art/")]
     names = {w for q in quoted for w in re.findall(r"\w+", q)}
-    # Bewegungen heißen bibliothek/bewegung
     libraries = {w for q in quoted for w in re.findall(r"\b(\w+)/", q)}
     heard = names | modules(lua, texts)
     out = []
@@ -55,7 +44,6 @@ def shared(art, lua, game, texts, without):
 
 
 def cooked(folders, sources):
-    """Aufbereitete Dateien zu diesen Quellen: neben ihnen liegt ein Schlüssel aus Größe und Zeit, er bleibt gültig"""
     names = {stem(p.parent.name, p) for p in sources} | {p.stem for p in sources}
     out = {}
     for d in folders:

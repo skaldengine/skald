@@ -1,8 +1,3 @@
-"""Die Höhle der Quelle: Fels, Boden, Arena, Drachengerippe, Bauten, Lichter. Die Szene selbst schreibt hoehle_szene.py.
-Den Gang dorthin macht danach gang.py.
-python art/hoehle.py [huelle] [platten] [stein] [bau] [gerippe] [zier] [stoffe] [scans] [szene]
-LAUT=1 rechnet auf allen freigegebenen Kernen"""
-
 import os
 import sys
 
@@ -32,6 +27,5 @@ if __name__ == "__main__":
 
             hoehle_szene.szene()
         else:
-            # Jeder Schritt ist eine Funktion in einem dieser drei Pakete
             woher = next(m for m in (hoehle, hoehle_dinge, hoehle_ring) if hasattr(m, a))
             getattr(woher, a)()

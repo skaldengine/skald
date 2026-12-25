@@ -1,5 +1,3 @@
-"""Bauteile des Tempels: Säulen, Gebälk, Nische, Brüstung, Treppe, Tor, Thron"""
-
 import numpy as np
 
 from hoehle_form import STUFEN, TREPPE
@@ -32,7 +30,7 @@ def saeule(p, H=7.0, r=0.42):
     a = np.arctan2(p[:, 2], p[:, 0])
     d = d - 0.05 * st(0.75, 1, np.sin(a * 2 + y * 2.6)) * st(1.5, 1.8, y) * st(
         H - 1.5, H - 1.8, y
-    )  # Wolkenband windet sich empor
+    )
     d = smin(d, lotus(p * V(1, -1, 1), (0, -(H - 0.62), 0), r * 1.75, 0.5), 0.04)
     for w, h in ((r * 2.4, H - 0.42), (r * 3.7, H - 0.12)):
         d = np.minimum(
@@ -42,7 +40,6 @@ def saeule(p, H=7.0, r=0.42):
 
 
 def gebaelk(p):
-    """Gebälk mit Kragarmen und Ziegeldach, ein Joch von 6 m entlang x. Die Wand liegt bei +z"""
     x, y, z = p.T
     d = box(p, (0, 0.28, 0), (3.0, 0.28, 0.38), 0.03)
     d = np.minimum(d, box(p, (0, 0.72, -0.1), (3.0, 0.12, 0.55), 0.02))
@@ -69,7 +66,6 @@ def gebaelk(p):
 
 
 def nische(p):
-    """Flammenbogen mit Pfosten, darin Platz für eine Figur. 4 m breit, 6 m hoch, Öffnung nach −z"""
     x, y, z = p.T
     b = 1.45 * np.sqrt(np.clip(1 - np.clip((y - 3.0) / 2.0, 0, 1) ** 1.7, 0, 1))
     innen = np.maximum(np.abs(x) - b, y - 5.0)
@@ -101,7 +97,6 @@ def bruestung(p):
 
 
 def treppe(p):
-    """15 Stufen zur Arena, in der Mitte ausgetreten, seitlich Wangen"""
     a, b = TREPPE
     x, y, z = p.T
     t = np.floor((z - b) / (a - b) * STUFEN)
@@ -119,7 +114,6 @@ def treppe(p):
 
 
 def tor(p):
-    """Zwei Pfeiler mit Halbsäulen, geschwungener Sturz; lichte Weite 6,2 m, Höhe 7.9 m"""
     x, y, z = p.T
     q = np.stack([np.abs(x), y, z], 1)
     d = box(q, (4.35, 4.2, 0), (0.85, 4.3, 1.0), 0.06)
@@ -146,7 +140,6 @@ def sockel(p):
 
 
 def thron(p):
-    """Sechs Stufen, Sitz, hohe Rückwand mit Flammenrand und Sonnenrad. Blick nach −z"""
     d = None
     for i in range(6):
         e = box(p, (0, 0.16 + 0.32 * i, 0.3 * i), (7.4 - 0.75 * i, 0.165, 5.4 - 0.62 * i), 0.03)
@@ -177,7 +170,6 @@ def thron(p):
 
 
 def bruecke(p):
-    """Steinsteg über den Wasserring, 8,4 m entlang z, Oberkante auf 0, flacher Bogen darunter, Randsteine"""
     x, y, z = p.T
     tief = 0.03 * np.exp(-((x / 1.4) ** 2)) * (1 + noise(p, 0.7, 2))
     d = np.maximum(np.maximum(np.abs(x) - 3.3, np.abs(z) - 4.2), np.maximum(y + tief, -y - 0.55 - 1.5 * (z / 4.2) ** 2))
@@ -189,7 +181,6 @@ def bruecke(p):
 
 
 def rahmen(p):
-    """Rahmen für die Reliefs, lichte Öffnung 3,36 × 1,62 m, Mitte unten im Ursprung, Blick nach −z"""
     x, y, z = p.T
     q = np.stack([np.abs(x), y, z], 1)
     d = np.minimum(

@@ -1,6 +1,3 @@
-"""Wo der Held gehen darf, aus den fertigen Szenen gemessen. Das gemeinsame Stück hat in beiden Listen dieselben Zahlen.
--> games/klamm/werte/{weg,stollen,gang}.toml. Vorher: python art/klamm_weg.py (der Weg draußen bis zum Mund)"""
-
 import os
 import tomllib
 
@@ -20,7 +17,6 @@ OHNE = ("hoehle_arena", "hoehle_ring", "hoehle_treppe", "hoehle_himmel", "hoehle
 
 
 def hindernisse():
-    """Karte: wo steht etwas zwischen Knie und Kopf?"""
     H = np.zeros((NX, NZ), bool)
     gx, gz = np.meshgrid(X0 + G * (np.arange(NX) + 0.5), Z0 + G * (np.arange(NZ) + 0.5), indexing="ij")
     B = boden(gx, gz)
@@ -53,7 +49,6 @@ def hindernisse():
 
 
 def platz(L, H, B, weit=4.5):
-    """Freier Raum links und rechts der Linie, eine halbe Schulter abgezogen"""
     T = np.gradient(L, axis=0)
     T /= np.linalg.norm(T, axis=1, keepdims=True)
     N = np.stack([-T[:, 1], T[:, 0]], 1)
@@ -77,9 +72,9 @@ def strecke():
     H, B = hindernisse()
     s = np.arange(-0.4, 136.0, 0.1)
     L = punkt(s)[:, [0, 2]]
-    vor = np.arange(L[-1, 1] - 0.1, 12.0, -0.1)  # noch ein Stück in die Arena, dort gilt dann der Kreis
+    vor = np.arange(L[-1, 1] - 0.1, 12.0, -0.1)
     L = np.vstack([L, np.stack([L[-1, 0] * np.clip((vor - 12.0) / 6, 0, 1), vor], 1)])
-    for _ in range(3):  # die Mitte weicht aus, wo etwas steht
+    for _ in range(3):
         W, N = platz(L, H, B)
         v = (
             gaussian_filter((W[:, 1] - W[:, 0]) / 2, 9, mode="nearest")
@@ -99,7 +94,6 @@ def strecke():
     eng = [(round(float(a), 1), w.round(2).tolist()) for a, w in zip(m, W) if w.sum() < 0.8]
     print("Gang", len(L), "Stationen, eng:", eng)
     zeilen = lambda P, W: "".join(f"  [{x:.2f}, {z:.2f}, {a:.2f}, {b:.2f}],\n" for (x, z), (a, b) in zip(P, W))
-    # Klamm: draußen gemessen, drinnen von hier
     alt = np.array(tomllib.load(open(SPIEL + "werte/weg.toml", "rb"))["weg"])
     mund = L[0] - VERSATZ[[0, 2]]
     alt = alt[: np.argmin(np.hypot(*(alt[:, :2] - mund).T))]
@@ -116,7 +110,6 @@ def strecke():
         "(links, rechts in Laufrichtung)\n"
         "weg = [\n" + zeilen(L[drin], W[drin]) + "]\n"
     )
-    # Meter ab dem Mund = Meter der Strecke − nullpunkt
     bogen = lambda P: np.r_[0, np.cumsum(np.hypot(*np.diff(np.round(P, 2), axis=0).T))]
     a, b = bogen(P), bogen(L[drin])
     klamm = float(np.interp(m[drin][0], m[gemein], a[len(alt) :]) - m[drin][0])

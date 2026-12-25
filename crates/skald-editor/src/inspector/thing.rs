@@ -1,4 +1,3 @@
-//! Ein Ding der Szene nennen: eintippen, aus der Liste nehmen oder die Auswahl einsetzen.
 use super::{form::Change, hints::Hint, numbers, schema::Field, text};
 use crate::{
     editor::Cx,
@@ -7,7 +6,6 @@ use crate::{
 use egui::{Button, RichText, Ui, vec2};
 use skald_edit::{Value, json};
 
-/// `"name"`, bei Figuren auch `"name:knochen"`
 pub fn name(ui: &mut Ui, cx: &mut Cx, now: &str, same: bool) -> Option<Change> {
     let mut out = None;
     ui.horizontal(|ui| {
@@ -40,7 +38,6 @@ pub fn name(ui: &mut Ui, cx: &mut Cx, now: &str, same: bool) -> Option<Change> {
     });
     out
 }
-/// Drei Zahlen oder ein Name, das Zeichen davor schaltet um
 pub fn point(ui: &mut Ui, cx: &mut Cx, f: &Field, vals: &[Value], same: bool) -> Option<Change> {
     let named = vals[0].is_string();
     let mut out = None;
@@ -66,7 +63,6 @@ pub fn point(ui: &mut Ui, cx: &mut Cx, f: &Field, vals: &[Value], same: bool) ->
     });
     out
 }
-/// Wo das Ding gerade steht
 fn here(w: &skald_core::world::World, name: &str) -> Option<Value> {
     let e = w.get(w.find(name.split(':').next()?)?)?;
     Some(crate::pose::round(e.pos, 100.0))

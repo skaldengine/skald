@@ -1,5 +1,3 @@
-"""Backt Relief zu Farbe, Normale, Rauheit und Metall"""
-
 import os
 
 import numpy as np
@@ -17,7 +15,6 @@ TEX = ROOT + "/games/klamm/textures/"
 
 
 def backe(name, t, ziel, sb, sh):
-    """Ein Bild: name ring oder siegel, t Tafel mit dem Relief, ziel Größe, sb und sh Farbe und Höhe des Steins"""
     h, b = t.H.shape
     rund = name == "ring"
     grob = lambda f: zoom(f, (h / f.shape[0], b / f.shape[1]), order=1, grid_mode=True, mode="nearest")[:h, :b].astype(
@@ -94,8 +91,6 @@ def backe(name, t, ziel, sb, sh):
 
 
 def backen():
-    """Relief → Farbe, Normale, Rauheit und Metall. Poliert, wo Füße gehen, Grünspan und Ruß im Grund, Stein
-    dazwischen"""
     lade = lambda n, m: np.asarray(Image.open(TEX + f"hoehle_rock_2_{n}.png").convert(m), "f4") / 255
     sb, sh = lin(lade("base", "RGB")), lade("height", "L")
     for name, t, ziel in (("ring", ringbild(), (8192, 1024)), ("siegel", siegelbild(), (1024, 1024))):

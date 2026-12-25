@@ -1,4 +1,3 @@
-//! Zeichnen in Farb- und Tiefenbilder.
 use super::Cmd;
 use crate::{Buffer, Image, Use};
 use ash::vk;
@@ -57,7 +56,6 @@ impl Cmd {
             d.cmd_end_rendering(self.raw);
         }
     }
-    /// Ab hier auf ein größeres Bild zeichnen, von dem dieses der Teil ab `at` ist
     pub fn part_of(&self, at: [u32; 2], whole: [u32; 2]) {
         let v = vk::Viewport {
             x: -(at[0] as f32),

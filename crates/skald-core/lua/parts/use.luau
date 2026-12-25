@@ -1,4 +1,3 @@
--- Lässt sich benutzen: Der Nächste, den ein Spieler ansieht, bietet sich an
 local P = require("skald/parts")
 local who = require("skald/who")
 local glyphs = require("skald/glyphs")
@@ -9,10 +8,9 @@ local Use = {
         free = P.may("function"),
     },
 }
-local chosen = {} -- Spieler → { part, k = Deckkraft, held = Sekunden }
+local chosen = {}
 local running = false
 
--- Blickrichtung. In einem flachen Bild weiß sie nur, wer die Figur bewegt; ohne ihn zählt allein die Nähe
 local function sight(p)
     if canvas.active then
         local mover = who.movers[p.e]
@@ -24,7 +22,6 @@ local function best(p)
     local e, ahead = p.e, sight(p)
     local top, score = nil, math.huge
     for _, u in P.all("use") do
-        -- Im flachen Bild steht ein Ding auf seiner Stelle, `offset` rückt dort nur das Zeichen
         local d = (if canvas.active then u.e.pos else u:at()) - e.pos
         d = if canvas.active then v2(d.x, d.y) else d
         local far = vector.magnitude(if canvas.active then d else flat(d))

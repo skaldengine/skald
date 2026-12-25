@@ -1,4 +1,3 @@
-//! Lange Szenen teilen: nach Abschnitten, Gruppen, Tags und Art, gleiche Dinge zu Zeilen eines `[[place]]`.
 use super::{
     Project,
     file::File,
@@ -14,34 +13,24 @@ use std::{
     sync::Arc,
 };
 
-/// Ab so vielen Zeilen, Zeilen von `[[place]]` nicht mitgezählt, gilt eine Datei als zu lang.
 pub const LONG: usize = 500;
-/// Weniger Zeilen lohnen keine eigene Datei
 const SMALL: usize = 12;
-/// Sammelt, was sonst nirgends hingehört
 const REST: &str = "things";
 
-/// Eine Datei nach dem Teilen
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Split {
     pub file: String,
-    /// Zeilen ohne die eines `[[place]]`
     pub lines: usize,
-    /// Zeilen in `[[place]]`
     pub rows: usize,
 }
-/// Wohin ein Stück kommt: Name im Ordner der Szene, `None`: bleibt
 type Target = Option<String>;
 
 impl Project {
-    /// Zeilen einer Datei ohne die eines `[[place]]`, und deren Anzahl
     pub fn length(&self, file: &str) -> (usize, usize) {
         let b = self.files.get(file).map(|f| f.blocks.as_slice()).unwrap_or_default();
         let rows: usize = b.iter().filter_map(|b| b.rows()).map(|r| r.count()).sum();
         (b.iter().map(|b| b.lines()).sum::<usize>() - rows, rows)
     }
-    /// Alle Dateien einer Szene, die länger als `max` sind, auf mehrere verteilen und gleiche Dinge zu `[[place]]`
-    /// zusammenfassen. Die Welt bleibt dieselbe. Rückgabe: alle Dateien der Szene danach
     pub fn split(&mut self, scene: &str, max: usize) -> Result<Vec<Split>> {
         self.edit(&format!("Split {scene}"), |p| {
             let main = format!("scenes/{scene}.toml");
@@ -67,7 +56,6 @@ impl Project {
         let mut part: Target = None;
         for b in &blocks {
             if let Some((short, full)) = heading(b).filter(|_| !head(b, main)) {
-                // „Arena“ und „Arena: Bewuchs“ sind zwei Abschnitte
                 part = Some(if out.contains_key(&short) { full } else { short });
                 if !b.is_thing() {
                     out.entry(part.clone().unwrap()).or_default().push(b.clone());
@@ -89,12 +77,10 @@ impl Project {
         }
         Ok(())
     }
-    /// Stücke in eine neue Datei legen, in mehrere, wenn sie zu lang würde
     fn lay_out(&mut self, dir: &str, name: &str, all: Vec<Arc<Block>>, max: usize) -> Result<()> {
         let mut parts: Vec<Vec<Arc<Block>>> = vec![vec![]];
         let mut n = 0;
         for b in all {
-            // Die Leerzeile dahinter kommt erst beim Hineinlegen dazu
             let gap = !b.to_text().ends_with("\n\n") as usize;
             let lines = b.lines() + gap - b.rows().map_or(0, |r| r.count());
             if n + lines > max && n > 0 {
@@ -104,7 +90,6 @@ impl Project {
             n += lines;
             parts.last_mut().unwrap().push(b);
         }
-        // Mit gleich vielen Stellen bleibt auch nach Namen sortiert die Reihenfolge
         let wide = parts.len().to_string().len();
         for (i, all) in parts.into_iter().enumerate() {
             let base = if i == 0 { format!("{dir}/{name}") } else { format!("{dir}/{name}_{:0wide$}", i + 1) };
@@ -118,8 +103,6 @@ impl Project {
         }
         Ok(())
     }
-    /// Worauf in dieser Szene etwas wächst: Namen, Tags, Modelle. Die Reihenfolge dieser Dinge entscheidet mit, wo der
-    /// Zufall den Bewuchs hinstellt, deshalb bleibt sie erhalten.
     fn soil(&self, file: &str) -> Vec<BTreeSet<String>> {
         let scene = file.trim_start_matches("scenes/").split(['/', '.']).next().unwrap_or_default();
         let mut all: Vec<BTreeSet<String>> = vec![];
@@ -129,7 +112,6 @@ impl Project {
             if on.is_empty() {
                 continue;
             }
-            // Überschneiden sich zwei, gehören sie zusammen
             let (mut with, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|a| !a.is_disjoint(&on));
             with.push(on);
             all = rest;
@@ -138,13 +120,11 @@ impl Project {
         all
     }
 }
-/// In welche der Mengen aus `soil` gehört dieses Ding?
 pub(super) fn grown_on(b: &Block, soil: &[BTreeSet<String>]) -> Option<usize> {
     let tags = b.values().get("tags").and_then(|t| t.as_array()).into_iter().flatten().filter_map(|t| t.as_str());
     let names: Vec<&str> = tags.chain([text(b, "name"), text(b, "model")]).filter(|n| !n.is_empty()).collect();
     soil.iter().position(|s| names.iter().any(|n| s.contains(*n)))
 }
-/// Bleibt in der Datei, wo es steht
 fn head(b: &Block, main: bool) -> bool {
     b.key.is_empty() && b.is_thing() || (main && (kind(b) == Kind::Table || kind(b) == Kind::Thing(ThingKind::Zone)))
 }
@@ -173,7 +153,6 @@ fn target(b: &Block, soil: &[BTreeSet<String>], part: &Target, sections: bool) -
     };
     Some(name)
 }
-/// Winzige Dateien zusammenlegen, außer dort, wo die Reihenfolge zählt
 fn small_ones(out: &mut BTreeMap<String, Vec<Arc<Block>>>, soil: &[BTreeSet<String>]) {
     let few = |b: &Vec<Arc<Block>>| b.len() < 3 && b.iter().map(|b| b.lines()).sum::<usize>() < SMALL;
     let free = |b: &Vec<Arc<Block>>| b.iter().all(|b| b.is_thing() && grown_on(b, soil).is_none());
@@ -183,7 +162,6 @@ fn small_ones(out: &mut BTreeMap<String, Vec<Arc<Block>>>, soil: &[BTreeSet<Stri
         out.entry(REST.into()).or_default().extend(b);
     }
 }
-/// `# ---------- Mühle, Tor und Steg` → `muehle`, und falls es das schon gibt `muehle_tor_und_steg`
 fn heading(b: &Block) -> Option<(String, String)> {
     let t = b.to_text();
     let line = |c: char| c == '-' || c == '=';
@@ -193,7 +171,6 @@ fn heading(b: &Block) -> Option<(String, String)> {
     let name = slug(l.split([':', ',', '.', '(']).next()?);
     (!name.is_empty()).then(|| (name, slug(l)))
 }
-/// Kleine Buchstaben, Ziffern und `_`, höchstens vier Wörter
 fn slug(t: &str) -> String {
     let mut s = String::new();
     for c in t.to_lowercase().chars() {
@@ -210,8 +187,6 @@ fn slug(t: &str) -> String {
 }
 
 impl Project {
-    /// Eine Datei in gewohnte Form bringen: Vorgaben weg, Schlüssel in fester Reihenfolge, eine Leerzeile zwischen den
-    /// Dingen. Wo Kommentare zwischen den Werten stehen, bleibt die Reihenfolge, wie sie ist.
     pub fn format(&mut self, file: &str) -> Result<()> {
         ensure!(self.files.contains_key(file), "{file} is not open");
         self.edit(&format!("Format {file}"), |p| {

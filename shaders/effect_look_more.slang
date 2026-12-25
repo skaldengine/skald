@@ -1,4 +1,3 @@
-// Mehr Aussehen für Teilchen: Mündungsfeuer, Glitzern, Glassplitter, Papier, Blasen.
 #pragma once
 #include "effect_look.slang"
 
@@ -6,7 +5,6 @@ float3 to_eye(Look v) {
     float4 p = mul(pc.f->inv_vp, float4(v.pos.xy * pc.f->res_inv * 2 - 1, 1e-3, 1));
     return normalize(pc.f->cam - p.xyz / p.w);
 }
-/// Kurzer Blitz: ein heller Kern und ungleiche Zacken
 float4 flash(Look v) {
     float r = length(v.uv), gap = room(v);
     if (r > 1 || gap < -v.size * .5) discard;
@@ -22,7 +20,6 @@ float4 flash(Look v) {
     float k = hot * saturate(v.color.a) * saturate(gap / max(v.size * .5, .02) + 1);
     return float4(c * k, saturate(body * .35) * saturate(v.color.a));
 }
-/// Vierzackiger Glanzpunkt, der aufblitzt
 float4 star(Look v) {
     if (room(v) < 0) discard;
     float2 u = abs(v.uv);
@@ -33,7 +30,6 @@ float4 star(Look v) {
     if (a < .003) discard;
     return float4(lerp(v.color.rgb, float3(lum(v.color.rgb) * 1.4), saturate(a - .5)) * a, 0);
 }
-/// Dünnes, durchsichtiges Bruchstück mit heller Kante, das beim Drehen aufblitzt
 float4 shard(Look v) {
     if (room(v) < -.01) discard;
     float s = v.k.y * 40, e = 1e3;
@@ -51,7 +47,6 @@ float4 shard(Look v) {
     float a = saturate(v.color.a) * saturate(.16 + rim * .5 + graze * .5);
     return float4(v.color.rgb * c * saturate(v.color.a), a);
 }
-/// Schnipsel aus Papier oder Folie
 float4 paper(Look v) {
     if (room(v) < -.01) discard;
     float2 u = abs(v.uv);
@@ -64,7 +59,6 @@ float4 paper(Look v) {
     float a = saturate(v.color.a);
     return float4(v.color.rgb * lerp(float3(1), c, saturate(v.lit)) * a, a);
 }
-/// Luftblase: fast nur Rand und zwei Lichter
 float4 bubble(Look v) {
     float r = length(v.uv);
     if (r > 1 || room(v) < 0) discard;

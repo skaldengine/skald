@@ -1,24 +1,18 @@
-//! `world:cell("life", 10, 20)`: Zellen, die ein Skript lesen will. Die Karte antwortet ein paar Bilder später, und die
-//! Antwort kommt als Eingabe herein: So gleicht jedes Nachspielen dem ersten Mal, auch ohne Karte.
 use super::{Steps, World};
 use crate::input::{CellRead, Cells};
 use anyhow::{Result, ensure};
 use skald_render::{CellAnswer, MOST_ASKED};
 
-/// So lange nach der letzten Frage holt die Karte die Zelle noch, in Sekunden der Uhr des Spiels
 const LAST: f32 = 1.0;
 
-/// Eine Zelle, nach der gefragt wurde
 pub(super) struct Question {
     step: u32,
     cell: u32,
-    /// Wann zuletzt
     at: f32,
     value: Option<[f32; 4]>,
 }
 impl Question {
     fn is_fresh(&self, now: f32) -> bool {
-        // Die Uhr einer neu begonnenen Szene steht davor
         (now - self.at).abs() <= LAST
     }
 }
@@ -27,11 +21,9 @@ impl Steps {
         let k = self.compute.iter().position(|d| d.name == step)? as u32;
         self.asked.iter().position(|q| (q.step, q.cell) == (k, cell))
     }
-    /// Für die Ansicht: Schritt und Nummer der Zelle
     pub(crate) fn asked(&self, now: f32) -> Vec<[u32; 2]> {
         self.asked.iter().filter(|q| q.is_fresh(now)).map(|q| [q.step, q.cell]).collect()
     }
-    /// Was davon das Spiel noch nicht weiß. Nur das kommt in die Aufzeichnung
     pub fn news(&self, all: Vec<CellAnswer>) -> Cells {
         let new = |a: &CellAnswer| self.find(&a.step, a.cell).is_some_and(|k| self.asked[k].value != Some(a.value));
         let all: Vec<CellRead> = all
@@ -49,14 +41,12 @@ impl Steps {
         }
     }
 }
-/// Nummer einer Zelle, erst x, dann y, dann z
 fn number(size: [u32; 3], at: [f64; 3]) -> Option<u32> {
     let inside = (0..3).all(|k| at[k] >= 0.0 && at[k] < f64::from(size[k]));
     let [x, y, z] = at.map(|v| v as u32);
     inside.then(|| x + size[0] * (y + size[1] * z))
 }
 impl World {
-    /// Was zuletzt in dieser Zelle stand. `None`: noch keine Antwort
     pub fn cell(&mut self, name: &str, at: [f64; 3]) -> Result<Option<[f32; 4]>> {
         let k = self.compute_at(name)?;
         let size = self.steps.compute[k].cells();
@@ -92,7 +82,6 @@ mod tests {
         let mut s = Steps { compute: compute.into(), asked: vec![] };
         s.asked.push(Question { step: 0, cell: 7, at: 2.0, value: None });
         let said = |step: &str, cell| CellAnswer { step: step.into(), cell, value: [1.0, 0.0, 0.0, 0.5] };
-        // Nach den anderen hat niemand gefragt, oder es gibt sie nicht mehr
         let new = s.news(vec![said("life", 7), said("life", 8), said("heat", 7)]);
         assert_eq!(new.as_ref().map(|n| n.len()), Some(1));
         s.hear(&new);

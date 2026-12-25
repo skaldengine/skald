@@ -1,13 +1,8 @@
-"""Bürger als stehende Posen: gehen, tragen, herumstehen. Dazu das Pferdefuhrwerk. Aus Schläuchen um Gelenke, nur numpy.
-python art/labor/simulation/leute.py [name …]"""
-
 import sys
 from figur import SCHRITTE, STEHEN, Pose, figur
 from form import Form
 from fuhrwerk import fuhrwerk
 
-# Art, Farbe des Kleids, zweite Farbe, Kopf, was dazukommt, Körperbau. Andere Farben tragen sie durch `paints` in
-# games/labor/sims/simulation.toml
 LEUTE = dict(
     mann_a=("mann", "stoff_rost", "stoff_grau", "stroh", ("schurz", "bart"), (1.06, 1.12)),
     mann_b=("mann", "stoff_blau", "stoff_braun", "kapuze", ("tasche", "mantel"), (0.97, 0.95)),

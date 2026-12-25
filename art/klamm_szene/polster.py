@@ -1,10 +1,7 @@
-"""Bewuchs auf Felsen, Blöcken und Totholz"""
-
 from .bausteine import FERN
 
 
 def felsbewuchs(streu, talgras, W3, H2):
-    """Auf Felsen, Blöcken, Statue und Totholz"""
     streu(
         FERN,
         1700,

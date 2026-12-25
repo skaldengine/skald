@@ -1,4 +1,3 @@
-//! Durchsehen, was andere geändert haben, und einzeln zurücknehmen, auch wenn seitdem schon weitergearbeitet wurde.
 use super::Project;
 use crate::{
     ThingId,
@@ -8,22 +7,16 @@ use anyhow::{Result, bail};
 use serde_json::Value;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Ein Schlüssel davor und danach, `None`: stand nicht da
 pub type KeyChange = (String, Option<Value>, Option<Value>);
 
-/// Ein von außen geändertes Ding
 #[derive(Clone, Debug)]
 pub struct Foreign {
     pub thing: ThingId,
     pub file: String,
-    /// Art der Tabelle, z. B. `entity`
     pub key: String,
-    /// `None`: ist neu
     old: Option<Arc<Block>>,
-    /// `None`: wurde gelöscht
     new: Option<Arc<Block>>,
 }
-/// Derselbe Text? Leerzeilen dahinter gehören zur Datei, nicht zum Ding
 fn alike(a: &Block, b: &Block) -> bool {
     a.to_text().trim() == b.to_text().trim()
 }
@@ -38,13 +31,11 @@ impl Foreign {
         let v = self.new.as_ref().or(self.old.as_ref())?.values();
         ["name", "model", "prefab", "character"].iter().find_map(|k| v.get(k)?.as_str().map(String::from))
     }
-    /// Was anders ist. Bei Neuem alles, was es mitbringt
     pub fn keys(&self) -> Vec<KeyChange> {
         let none = Value::Object(Default::default());
         let of = |b: &Option<Arc<Block>>| b.as_ref().map_or(none.clone(), |b| b.values().clone());
         let mut out = vec![];
         walk("", Some(&of(&self.old)), Some(&of(&self.new)), &mut out);
-        // Zeilen als Text sagen wenig: Es zählt, wie viele es sind
         let rows = |b: &Option<Arc<Block>>| b.as_ref().and_then(|b| b.rows()).map(|r| r.count());
         out.retain(|k| k.0 != "rows");
         let (a, b) = (rows(&self.old), rows(&self.new));
@@ -62,11 +53,9 @@ impl Foreign {
         }
         out
     }
-    /// Zwei Änderungen am selben Ding hintereinander werden eine
     pub fn join(&mut self, later: Foreign) {
         (self.new, self.file) = (later.new, later.file);
     }
-    /// Steht am Ende wieder dasselbe da wie davor?
     pub fn is_nothing(&self) -> bool {
         match (&self.old, &self.new) {
             (Some(a), Some(b)) => alike(a, b),
@@ -97,7 +86,6 @@ fn walk(path: &str, a: Option<&Value>, b: Option<&Value>, out: &mut Vec<KeyChang
 }
 
 impl Project {
-    /// Was der letzte Schritt von außen gebracht hat. Gleich nach [`Self::refresh`] rufen
     pub fn last_foreign(&self) -> Vec<Foreign> {
         let mut all: BTreeMap<ThingId, Foreign> = BTreeMap::new();
         for (file, old, new) in self.last_outside() {
@@ -116,14 +104,12 @@ impl Project {
         }
         all.into_values().filter(|f| !f.is_nothing()).collect()
     }
-    /// Eine fremde Änderung zurücknehmen. Eigene Änderungen an anderen Schlüsseln desselben Dings bleiben
     pub fn take_back(&mut self, f: &Foreign) -> Result<()> {
         let name = f.name().unwrap_or_else(|| f.key.clone());
         self.edit(&format!("Take back: {name}"), |p| match (&f.old, &f.new) {
             (None, _) if p.exists(f.thing) => p.delete(&[f.thing.into()]),
             (None, _) => Ok(()),
             (Some(old), _) if !p.exists(f.thing) => {
-                // Eine Tabelle gibt es nur einmal: Hat jemand sie neu geschrieben, wäre das alte die zweite
                 if !old.list && p.table(&f.file, &old.key).is_some() {
                     bail!("{} already has a new [{}]", f.file, old.key);
                 }
@@ -143,7 +129,6 @@ impl Project {
                         bail!("the rows of {name} were changed again since then, use undo instead");
                     }
                     if p.get(f.thing, &key) == is {
-                        // Nicht `set`: Das ließe weg, was der Vorgabe gleicht, hier stand es aber da
                         p.change(f.thing, |b| b.set(&Path::parse(&key)?, was.as_ref()))?;
                     }
                 }
@@ -179,7 +164,6 @@ mod tests {
         let (lamp, tree) = (&all[0], &all[1]);
         assert_eq!(lamp.keys().iter().map(|k| k.0.as_str()).collect::<Vec<_>>(), ["pos", "scale"]);
         assert!(tree.added() && tree.name().as_deref() == Some("tree"));
-        // Inzwischen eigenes daran geändert: bleibt
         p.set(lamp.thing, "tint", json!([1, 0, 0])).unwrap();
         p.take_back(lamp).unwrap();
         assert_eq!(p.get(lamp.thing, "pos"), Some(json!([0, 0, 0])));

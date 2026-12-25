@@ -1,10 +1,7 @@
-// Schaum: Blasennetz, das bei mehr Schaum zu einer Decke zusammenwächst. Wo wie viel entsteht und wie er aussieht.
 #pragma once
 #include "noise.slang"
 #include "water_relief.slang"
 
-/// So viel bleibt von einem Muster mit so vielen Zellen je Meter, wenn ein Bildpunkt `px` Meter misst. Was kleiner ist
-/// als ein Bildpunkt, wird zu seinem Mittel: Sonst wäre jeder Punkt in jedem Bild ein anderer Zufall
 float4 kept(float px, float4 cells) {
     float4 k = saturate((.95 - px * cells) / .55);
     return k * k * (3 - 2 * k);
@@ -15,15 +12,12 @@ float bubbles(float2 p, float t, float4 keep) {
     float b = keep.y > 0 ? vnoise(float3(p * BUBBLES.y + 9, t * .8)) - .5 : 0;
     float c = keep.z > 0 ? vnoise(float3(p * BUBBLES.z + 3, t * 1.3)) - .5 : 0;
     float e = keep.w > 0 ? vnoise(float3(p * BUBBLES.w, t * 2)) - .5 : 0;
-    // Die festen Zahlen sind die Mittel der beiden Teile daneben
     float netz = 1 - lerp(.627, saturate(abs(a) * 5), keep.x) * lerp(.726, saturate(abs(b) * 5 + .15), keep.y);
     return saturate(netz * .62 + b * .25 * keep.y + c * .35 * keep.z + e * .30 * keep.w + .10);
 }
-/// So weit streute das Weggelassene: Um so viel weicher werden die Schwellen, dann bleibt gleich viel Schaum
 float bubbles_lost(float4 keep) {
     return 1.2 * sqrt(dot(1 - keep * keep, float4(.0237, .0186, .0034, .0025)));
 }
-/// Netz, das mit der Strömung treibt
 float foam_pattern(float2 p, float2 flow, float t, float4 keep) {
     float sp = length(flow);
     if (sp < .03) return bubbles(p, t, keep);
@@ -32,14 +26,12 @@ float foam_pattern(float2 p, float2 flow, float t, float4 keep) {
         abs(a - .5) * 2);
 }
 
-/// Schaum rund um den Aufschlag eines Wasserfalls
 float foam_at_fall(Fall a, float2 xz, float t) {
     float2 r = xz - a.base.xz;
     float l = length(float2(max(abs(dot(r, float2(-a.dir.y, a.dir.x))) - a.width * .4, 0), dot(r, a.dir) - .5));
     float unruhe = (vnoise(float3(r * .8 - normalize(r + .01) * t * 1.3, t * .4)) - .5) * .7;
     return saturate(1.25 * exp(-l * .42) + unruhe * exp(-l * .16));
 }
-/// Wie viel Schaum: am Ufer, in Schnellen, auf brechenden Kämmen, unter Fällen
 float foam_amount(Spot s, Relief r, float amount, float t) {
     float2 xz = s.p.xz;
     float ufer = (1 - s.sim_k * .85) * smoothstep(.16, .0, s.thick) * (.10 + min(s.speed, 2) * .34)
@@ -56,12 +48,11 @@ float foam_amount(Spot s, Relief r, float amount, float t) {
 
 struct Foam {
     float amount;
-    float cover; // wie weit er das Wasser verdeckt
+    float cover;
     float3 n;
-    float grain; // Helligkeit der Bläschen
-    float cloud; // Luftblasen unter der Oberfläche
+    float grain;
+    float cloud;
 };
-/// Dünner Schaum ist ein Netz aus Bläschen, dichter eine Decke mit Relief. n: Normale der Wellen
 Foam foam_at(Spot s, float3 n, float fm, float t) {
     Foam o;
     o.amount = fm;

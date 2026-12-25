@@ -1,5 +1,3 @@
-"""Grasbüschel zu Flecken zusammengefasst"""
-
 import struct
 
 import numpy as np
@@ -9,7 +7,6 @@ from .verlauf import SPIEL
 
 
 def lade(name):
-    """Liest ein Modell aus games/klamm/models"""
     import json
 
     f = open(SPIEL + f"models/{name}.skraw", "rb")
@@ -24,7 +21,6 @@ def lade(name):
 
 
 def wiese():
-    """Büschel zu Flecken von gut einem Meter zusammenfassen: dichter Bewuchs mit wenigen Dingen in der Szene"""
     r = np.random.default_rng(3)
     G1 = ["mid_a", "mid_b", "mid_c", "small_a", "small_b", "tall_a", "tall_b", "tall_c", "large_a", "tiny_a"]
     alle = {}
@@ -47,7 +43,6 @@ def wiese():
             Cc[:, 0] *= 0.55 + 0.45 * np.clip(X[:, 1] / 0.12, 0, 1)
             for j, mat in enumerate(mats):
                 teile.append(Part(mat, X, N @ R.T, T[M == j], U, Cc))
-        # je Material zusammenlegen
         raus = []
         for mat in dict.fromkeys(p.mat for p in teile):
             V = [p for p in teile if p.mat == mat]

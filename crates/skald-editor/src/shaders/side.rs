@@ -1,5 +1,3 @@
-//! Neben dem Text: ein Bild des Shaders, seine Werte und Knöpfe, um ihn zu benutzen. Werte gelten zum Ausprobieren, bis
-//! man ihn benutzt, oder sie gehören gleich einem Material oder Schritt des Spiels.
 use super::{
     assign::{self, It},
     defaults, nodes,
@@ -19,15 +17,12 @@ use skald_render::{Given, OwnKind, OwnShader, Shelf};
 
 #[derive(Default)]
 pub struct Side {
-    /// So sah er aus, als er zuletzt etwas taugte
     last: Option<OwnShader>,
     role: Option<Role>,
     shape: Shape,
     paused: bool,
-    /// Dessen Werte stehen da, `None`: die zum Ausprobieren
     user: Option<ThingId>,
     users: (u64, String, Vec<User>),
-    /// Das ausgewählte Ding zu diesem Stand des Textes
     chosen: (u64, Option<Item>, Option<Model>),
 }
 impl Side {
@@ -101,7 +96,6 @@ impl Side {
                 }
             });
         }
-        // Breit: Bild daneben, sonst darüber
         let all = ui.available_rect_before_wrap();
         let wide = all.width() > all.height() * 1.4;
         let side = if wide { (all.width() * 0.45).min(all.height()) } else { all.width().min(all.height() * 0.5) };
@@ -114,7 +108,6 @@ impl Side {
             self.values(ui, cx, o, user.as_ref(), values);
         });
     }
-    /// Wessen Werte: zum Ausprobieren, oder die von jemandem im Spiel
     fn whose(&mut self, ui: &mut Ui, cx: &mut Cx, now: Option<User>) -> Option<User> {
         if self.users.2.is_empty() {
             return None;
@@ -166,7 +159,6 @@ impl Side {
         if let Some(why) = part.unseen() {
             return say(ui, "No picture of this one", why);
         }
-        // Die Engine zeichnet mit dem letzten guten Stand, und nur dessen Werte kennt sie
         let shelf = cx.live.as_ref().map(|l| l.r.res.own.shelf.clone());
         let Some((_, known)) = shelf.as_ref().and_then(|s| s.find(&o.name)) else {
             let more = if cx.live.is_none() { "The game is still loading" } else { "It is being translated" };
@@ -192,7 +184,6 @@ impl Side {
         let key = format!("{} {part:?} {:?}", o.name, self.shape);
         preview::trial(ui, cx, kind, t, (&key, self.paused), pic);
     }
-    /// Das ausgewählte Ding, damit es als Bühne dient. Ist keines ausgewählt, bleibt das letzte
     fn choose(&mut self, cx: &mut Cx) {
         let (now, item) = (cx.ed.docs.p.revision(), cx.ed.select.primary());
         let Some(i) = item.filter(|_| (self.chosen.0, self.chosen.1) != (now, item)) else { return };
@@ -252,7 +243,6 @@ impl Side {
         ui.add_space(3.0);
     }
     fn values(&mut self, ui: &mut Ui, cx: &mut Cx, o: &OwnShader, user: Option<&User>, now: Table) {
-        // Der Speicher eines Schritts findet sich nach seinem Namen, den stellt niemand ein
         let all: Vec<_> = o.values.iter().filter(|v| v.kind != OwnKind::Grid).map(|v| (v.clone(), v.given())).collect();
         if all.is_empty() {
             let t = "It has no values yet. Every line in `struct Values { … }` becomes one, `// 0 to 1` behind it \

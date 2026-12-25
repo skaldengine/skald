@@ -1,5 +1,3 @@
-"""Einzelne Waren: Obst, Brot, Käse, Krüge, Körbe, Kohl, Würste, Stoffballen, Eisen"""
-
 import numpy as np
 
 from dorf import X, ab
@@ -63,8 +61,6 @@ def krug(h, s):
 
 
 def korb(r, h):
-    """Geflochtener Korb"""
-
     def f(q):
         x, y, z = X(q)
         w = np.arctan2(z, x)
@@ -94,11 +90,10 @@ def kohl(r, s):
     return f
 
 
-TISCH = 0.906  # Höhe der Auslage
+TISCH = 0.906
 
 
 def wurst(p):
-    """Neun Würste und drei Zöpfe an der Querstange"""
     return viele(
         p,
         [
@@ -150,7 +145,6 @@ def wurst(p):
 
 
 def ballen(p):
-    """Sechs gerollte Stoffballen"""
     L = [
         (
             (0.35 + 0.30 * (i % 3), TISCH + 0.060 + 0.115 * (i // 3), 0.36 + 0.03 * (i // 3)),
@@ -175,7 +169,6 @@ def ballen(p):
 
 
 def eisen(p):
-    """Vier Eisen an Haken"""
     return viele(
         p,
         [

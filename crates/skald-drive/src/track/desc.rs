@@ -1,4 +1,3 @@
-//! `tracks/<name>.toml`: Punkte einer Straße und was an ihr steht.
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -11,7 +10,6 @@ pub enum Side {
     Both,
 }
 impl Side {
-    /// 0 links, 1 rechts
     pub fn has(self, side: usize) -> bool {
         matches!((self, side), (Self::Both, _) | (Self::Left, 0) | (Self::Right, 1))
     }
@@ -23,7 +21,6 @@ impl Side {
         }
     }
 }
-/// Meter entlang der Strecke oder `"auto"`
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum From {
@@ -51,7 +48,6 @@ pub struct KerbDesc {
     pub width: f32,
     pub height: f32,
     pub kind: KerbKind,
-    /// Länge eines Farbfelds, m
     pub step: f32,
 }
 impl Default for KerbDesc {
@@ -74,7 +70,6 @@ pub struct WallDesc {
     pub from: f32,
     pub to: f32,
     pub side: Side,
-    /// Abstand vom Rand der Straße
     pub gap: f32,
     pub kind: WallKind,
     pub height: Option<f32>,
@@ -141,8 +136,6 @@ pub enum Sectors {
 #[serde(default, deny_unknown_fields)]
 pub struct TrackDesc {
     pub title: String,
-    /// Land und Straße darin, der die Strecke folgt. Punkte, Breite und Neigung kommen von ihr, und der Boden des
-    /// Landes trägt und zeigt sie
     pub land: String,
     pub spline: String,
     pub closed: bool,
@@ -153,10 +146,8 @@ pub struct TrackDesc {
     pub verge: String,
     pub shoulder: f32,
     pub blend: f32,
-    /// Höhenkarte, auf der die Strecke liegt. Ohne sie die des Spiels
     pub height: Option<String>,
     pub start: f32,
-    /// Nur bei einer Etappe: so viele Meter vor dem Ende der Straße liegt das Ziel, der Rest ist Auslauf
     pub finish: f32,
     pub reverse: bool,
     pub sectors: Sectors,
@@ -197,14 +188,12 @@ impl Default for TrackDesc {
         }
     }
 }
-/// Ein Punkt der Mittellinie. Ohne `y` liegt er auf dem Gelände
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Knot {
     pub x: f32,
     pub z: f32,
     pub y: Option<f32>,
     pub width: f32,
-    /// Grad, positiv: rechts tiefer
     pub bank: f32,
 }
 pub const SLOTS: [&str; 9] = ["road", "line", "kerb_a", "kerb_b", "verge", "rail", "concrete", "tyres", "fence"];
@@ -242,7 +231,6 @@ impl TrackDesc {
         ensure!(n >= least, "points: a lap needs at least 3 points and a stage 2, this one has {n}");
         Ok(d)
     }
-    /// Folgt sie einer Straße, die ein Land gebaut hat?
     pub fn on_land(&self) -> bool {
         !self.land.is_empty()
     }

@@ -1,6 +1,3 @@
-//! Der Wagenkasten eines Autos (`car = …`) in der Physik der Engine. Das Auto rechnet sein Fahren selbst (`skald-drive`), hier stößt
-//! es nur an Wände, lose Teile und andere Autos. Vor dem Schritt bekommt der Körper das Tempo, das ihn genau dorthin
-//! bringt, wo das Auto stehen wird. Was danach anders ist, war ein Stoß.
 mod trip;
 pub use trip::Trip;
 
@@ -10,25 +7,19 @@ use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 use skald_drive::{CarDesc, track::walls::Block};
 
-/// Ein Stoß in diesem Bild
 #[derive(Clone, Copy, Debug)]
 pub struct Crash {
-    /// Ding auf der anderen Seite
     pub with: u32,
     pub pos: Vec3,
-    /// Vom anderen zum Auto
     pub normal: Vec3,
-    /// N·s
     pub impulse: f32,
 }
 
-/// Unten schmal, oben die Kabine: So gleitet er an Leitplanken und hebt andere Autos nicht aus
 fn corners(d: &CarDesc) -> Vec<V> {
     let [l, w, h] = d.size;
     let (l, w) = (l * 0.5, w * 0.5);
     let low = d.clearance + 0.1;
     let belt = low + (h - low) * 0.55;
-    // Ketten steigen an beiden Enden auf, was höher liegt als der Bauch
     let nose = d.belts.as_ref().map_or(low + 0.12, |b| b.front.at[1].min(b.rear.at[1]).min(belt * 0.9).max(low + 0.12));
     let foot = if d.belts.is_some() { d.wheelbase / l.max(0.1) } else { 0.86 };
     let mut out = vec![];
@@ -53,14 +44,12 @@ fn corners(d: &CarDesc) -> Vec<V> {
     out
 }
 
-/// Womit ein Auto zusammenstößt
 fn car_group() -> InteractionGroups {
     group(CAR, Group::ALL ^ SOIL)
 }
 fn mass(d: &CarDesc) -> MassProperties {
     MassProperties::new(v(d.middle()), d.mass, v(d.turning()))
 }
-/// Körper und Hülle, die zusammen ein Auto sind
 fn kit(d: &CarDesc, hull: ColliderBuilder, p: Vec3, q: Quat) -> (RigidBodyBuilder, ColliderBuilder) {
     let body = RigidBodyBuilder::dynamic()
         .pose(pose(p, q))
@@ -72,7 +61,6 @@ fn kit(d: &CarDesc, hull: ColliderBuilder, p: Vec3, q: Quat) -> (RigidBodyBuilde
         .additional_mass_properties(mass(d));
     (body, hull.density(0.0).friction(0.22).restitution(0.12).collision_groups(car_group()))
 }
-/// Stärkste Stöße eines Körpers im letzten Schritt, je Gegenüber einer
 fn crashes(w: &PhysicsWorld, h: RigidBodyHandle) -> Vec<Crash> {
     let mut out: Vec<Crash> = vec![];
     let Some(b) = w.bodies.get(h) else { return out };
@@ -81,7 +69,6 @@ fn crashes(w: &PhysicsWorld, h: RigidBodyHandle) -> Vec<Crash> {
             let other = if p.collider1 == *c { p.collider2 } else { p.collider1 };
             let sign = if p.collider1 == *c { -1.0 } else { 1.0 };
             let Some(m) = p.manifolds().iter().max_by(|a, b| force(a).total_cmp(&force(b))) else { continue };
-            // Ort: der Punkt, der am meisten abbekam
             let hard = m.points.iter().max_by(|a, b| a.data.impulse.total_cmp(&b.data.impulse));
             let (Some(q), Some(first)) = (hard, w.colliders.get(p.collider1)) else { continue };
             let place = m.subshape_pos1().map_or(*first.position(), |s| first.position() * s);
@@ -101,22 +88,18 @@ fn crashes(w: &PhysicsWorld, h: RigidBodyHandle) -> Vec<Crash> {
 impl Phys {
     pub fn car(&mut self, id: u32, d: &CarDesc, p: Vec3, q: Quat) -> Result<()> {
         let shape = ColliderBuilder::convex_hull(&corners(d)).context("size of the car must be larger than 0")?;
-        // Für `impacts.toml`: Blech auf Stein klingt anders als Holz auf Stein
         let kind = self.rules.kind("car");
         let (body, shape) = kit(d, shape, p, q);
-        // Zerbrechliches erfährt nur so, dass ein Auto kam
         let shape = shape.user_data(Tag::new(id, 0, kind).pack()).active_events(ActiveEvents::COLLISION_EVENTS);
         let (h, _) = self.w.insert(body.user_data(id as u128), shape);
         self.bodies.insert(id, h);
         Ok(())
     }
-    /// Die Werkstatt hat Gewicht oder Schwerpunkt geändert
     pub fn car_weigh(&mut self, id: u32, d: &CarDesc) {
         if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
             b.set_additional_mass_properties(mass(d), true);
         }
     }
-    /// Lage und Tempo, mit denen der nächste Schritt beginnt
     pub fn car_send(&mut self, id: u32, p: Vec3, q: Quat, vel: Vec3, spin: Vec3) {
         if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
             b.set_position(pose(p, q), true);
@@ -124,11 +107,9 @@ impl Phys {
             b.set_angvel(v(spin), true);
         }
     }
-    /// Stärkste Stöße eines Autos im letzten Schritt, je Gegenüber einer
     pub fn crashes(&self, id: u32) -> Vec<Crash> {
         self.bodies.get(&id).map_or_else(Vec::new, |h| crashes(&self.w, *h))
     }
-    /// Das lose Ding `id` hält kein Auto mehr auf, wenn es höchstens `most` kg wiegt
     pub fn let_cars_over(&mut self, id: u32, most: f32) {
         let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return };
         if !b.is_dynamic() || b.mass() > most {
@@ -141,7 +122,6 @@ impl Phys {
             }
         }
     }
-    /// Eine Straße: Figuren und lose Teile stehen auf ihren Dreiecken, Autos rechnen sie selbst
     pub fn road(&mut self, id: u32, model: &str) -> Result<()> {
         let mesh = self.meshes.get(model).and_then(|m| m.tri()).context("the road has no triangles")?.clone();
         let c = ColliderBuilder::new(SharedShape::new(mesh))
@@ -151,7 +131,6 @@ impl Phys {
         self.fixed.insert(id, self.w.insert_collider(c, None));
         Ok(())
     }
-    /// Wände der Straße als Quader, nur für Autos
     pub fn road_walls(&mut self, id: u32, all: &[Block]) {
         for b in all {
             let c = ColliderBuilder::cuboid(b.half.x, b.half.y, b.half.z)
@@ -162,14 +141,12 @@ impl Phys {
             self.w.insert_collider(c, None);
         }
     }
-    /// Liegt etwas Festes in diesem Quader? Dann müssen Räder danach tasten
     pub fn solid_in(&self, lo: Vec3, hi: Vec3) -> bool {
         let f = QueryFilter::only_fixed().groups(group(CAR, FIXED));
         let q = self.w.query_pipeline_with_filter(f);
         let near = q.intersect_aabb_conservative(rapier3d::parry::bounding_volume::Aabb::new(v(lo), v(hi)));
         near.into_iter().next().is_some()
     }
-    /// Fester Körper unter einem Rad: (Abstand, Normale, Ding)
     pub fn wheel_ray(&self, from: Vec3, dir: Vec3, max: f32) -> Option<(f32, Vec3, u32)> {
         let f = QueryFilter::only_fixed().groups(group(CAR, FIXED));
         let ray = rapier3d::parry::query::Ray::new(v(from), v(dir));
@@ -182,7 +159,6 @@ impl Phys {
 fn force(m: &ContactManifold) -> f32 {
     m.points.iter().map(|p| p.data.impulse).sum()
 }
-/// Drehgeschwindigkeit, die in `dt` Sekunden von `a` nach `b` führt
 pub fn spin_between(a: Quat, b: Quat, dt: f32) -> Vec3 {
     let d = (b * a.inverse()).normalize();
     let d = if d.w < 0.0 { -d } else { d };

@@ -1,4 +1,3 @@
-//! Fallende Figuren Bild für Bild: Muskeln anspannen, nach dem Rechenschritt die Haltung ablesen.
 use super::{Doll, Fate};
 use crate::{
     anim::{Brace, DollPlan, Input, Tumble},
@@ -8,23 +7,18 @@ use crate::{
 };
 use glam::{Quat, Vec3};
 
-/// So schnell holen die Muskeln eine Abweichung ein, 1/s
 const HASTE: f32 = 11.0;
-/// So lange dauert es, bis ein getroffenes Glied wieder der Animation folgt
 const HEAL: f32 = 0.35;
 
-/// Drehung von `a` nach `b` als Achse mal Winkel, der kürzere Weg
 fn way(a: Quat, b: Quat) -> Vec3 {
     let q = b * a.inverse();
     if q.w < 0.0 { -q } else { q }.to_scaled_axis()
 }
 
 impl Doll {
-    /// Vor dem Rechenschritt: Gelenke zur Animation oder zur Schutzhaltung ziehen
     fn pull(&mut self, c: &Char, scale: f32, phys: &mut Phys, soil: Option<&Height>, dt: f32) {
         self.time += dt;
         let catch = if self.fate == Fate::Down { self.brace(phys, scale, soil, dt) } else { vec![] };
-        // Zuerst fängt sie sich ab, am Boden lassen die Muskeln nach
         let calm = Tumble::calm(self.low);
         let strong = c.desc.weight / 80.0 * scale.powi(4);
         let global = &c.anim.global;
@@ -36,7 +30,6 @@ impl Doll {
                 continue;
             };
             let now = a.at.1.inverse() * b.at.1;
-            // Mit steifen Beinen fiele er um wie ein Brett: Nur wer sich mit einem Teil abfängt, spannt es an
             let hold = catch.iter().find(|h| h.part == k);
             let (firm, effort) = hold.map_or((calm, 1.0), |h| (h.firm, h.effort));
             let tone = if self.fate == Fate::Down { self.limp + (self.tone - self.limp) * firm } else { 1.0 };
@@ -47,7 +40,6 @@ impl Doll {
                 },
                 _ => global[bone].0.inverse() * global[p.bone].0,
             };
-            // Nach einem Treffer kommt die Kraft erst mit der Zeit zurück
             let slack = c.slack.get(k).copied().unwrap_or(0.0);
             let hurt = if self.fate == Fate::Struck {
                 0.25 + 0.75 * (1.0 - self.until[k] / 0.5).clamp(0.0, 1.0)
@@ -66,7 +58,6 @@ impl Doll {
             }
         }
     }
-    /// Wohin Arme und Kopf sollen, solange sie fällt
     fn brace(&mut self, phys: &Phys, scale: f32, soil: Option<&Height>, dt: f32) -> Vec<Brace> {
         let limbs: Vec<_> = self.limbs.iter().filter_map(|h| phys.limb(*h)).collect();
         let Some(arms) = self.plan.arms.filter(|_| limbs.len() == self.plan.parts.len()) else {
@@ -74,7 +65,6 @@ impl Doll {
             return vec![];
         };
         let (hips, chest) = (&limbs[0], &limbs[self.plan.parts[arms[0][0]].parent.unwrap_or(0)]);
-        // Unten ist, wer liegt oder irgendwo hängen geblieben ist
         let down = chest.at.0.y - self.floor < 0.5 * scale || chest.vel.length() < 0.5 && self.time > 0.6;
         self.low += if down { dt } else { 0.0 };
         if !self.catch || self.low > Tumble::LAST {
@@ -87,7 +77,6 @@ impl Doll {
         let (vel, time, low) = (chest.vel, self.time, self.low);
         self.plan.catch(&Tumble { at: &at, vel, ground: &ground, gravity, scale, time, low })
     }
-    /// Haltung aller Teile, Physik und Animation gemischt
     fn read(&self, plan: &DollPlan, anim: &[(Quat, Vec3)], phys: &Phys, scale: f32) -> Vec<(usize, Quat, Vec3)> {
         let mut out: Vec<(usize, Quat, Vec3)> = vec![];
         for (k, p) in plan.parts.iter().enumerate() {
@@ -101,7 +90,6 @@ impl Doll {
                     let rel = anim[b].0.inverse() * anim[p.bone].0;
                     let body = phys.limb(self.limbs[up]).map_or(rel, |m| m.at.1.inverse() * real.1);
                     let q = uq * rel.slerp(body, s);
-                    // Am Gelenk zusammenhalten, egal wie gemischt wird
                     (q, up_at + uq * (p.socket.on * scale) - q * (p.socket.at * scale))
                 }
             };
@@ -112,7 +100,6 @@ impl Doll {
 }
 
 impl World {
-    /// Vor dem Rechenschritt
     pub fn pull_dolls(&mut self) {
         let mut k = 0;
         while let Some(i) = self.entities.next(k, CHAR) {
@@ -131,7 +118,6 @@ impl World {
             c.doll = Some(d);
         }
     }
-    /// Nach dem Rechenschritt
     pub fn read_dolls(&mut self) {
         let mut k = 0;
         while let Some(i) = self.entities.next(k, CHAR) {
@@ -158,10 +144,8 @@ impl World {
             sleeps &= m.asleep;
         }
         if !any {
-            // Jemand hat ihr alle Glieder genommen, dann führt die Animation wieder
             return self.end_doll(i);
         }
-        // Wer schläft, liegt schon richtig
         if !(sleeps && d.asleep) {
             let moves: Vec<_> = d.limbs.iter().filter_map(|h| phys.limb(*h)).collect();
             d.asleep = sleeps;
@@ -190,7 +174,6 @@ impl World {
             self.get_up(id);
         }
     }
-    /// Der Ort der Figur: unter der Hüfte am Boden, im Flug eine Beinlänge tiefer
     fn settle_root(&mut self, i: usize, hips: Vec3) {
         let e = &self.entities[i];
         let c = e.char.as_ref().unwrap();
@@ -223,7 +206,6 @@ impl World {
             }
         }
         if d.share.iter().all(|s| *s <= 0.0) {
-            // Diese Haltung ist schon die der Animation
             let at: Vec<_> =
                 d.plan.parts.iter().map(|p| (p.bone, c.anim.global[p.bone].0, c.anim.global[p.bone].1)).collect();
             let base = c.anim.global.clone();
@@ -235,7 +217,6 @@ impl World {
         let parts = d.read(&plan, &base, phys, scale);
         self.wear(i, &parts, &base);
     }
-    /// Haltung anziehen, samt Umhang und Haut
     pub(super) fn wear(&mut self, i: usize, parts: &[(usize, Quat, Vec3)], base: &[(Quat, Vec3)]) {
         let wind = self.wind_at(self.entities[i].pos);
         let (dt, bare, coarse) = (self.dt, self.blind && !self.seen, self.coarse(i));
@@ -261,7 +242,6 @@ impl World {
             coarse,
         };
         let h = height.as_deref();
-        // Unter dem Umhang zählt die Ebene, auf der sie liegt
         let ground = |x: f32, z: f32| {
             let (y, n) = h.map_or((0.0, Vec3::Y), |h| (h.at(x, z), h.normal(x, z)));
             if c.stance.on != 0 || pos.y > y + 0.05 { (pos.y.max(y), Vec3::Y) } else { (y, n) }

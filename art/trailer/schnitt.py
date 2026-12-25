@@ -1,5 +1,3 @@
-"""Setzt Bilder, Schrift und Ton mit ffmpeg zusammen"""
-
 import subprocess
 
 from .ablauf import LEN, T, WISCH
@@ -9,7 +7,6 @@ from .titel import TEXTE, schrift
 def bild():
     for n_, a, e, z, x, y, m in TEXTE:
         schrift(n_, z, x, y, m)
-    # Wischer: Alle Quellen zeigen denselben Augenblick, deshalb steht das Bild still, während die Ansicht wechselt
     D = 0.7
     ein = ["-i", T + "/flug.mp4"] + sum((["-i", f"{T}/{n}.mp4"] for _, n in WISCH[:-1]), [])
     von = {"cluster": 27.0, "normalen": 29.0, "licht": 32.0}

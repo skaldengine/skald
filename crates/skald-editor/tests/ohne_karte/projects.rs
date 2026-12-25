@@ -1,4 +1,3 @@
-//! Das Startfenster: anlegen und wiederfinden, ohne Grafikkarte.
 use skald_editor::{
     egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2},
     projects::{Projects, Shelf},

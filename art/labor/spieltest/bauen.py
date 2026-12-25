@@ -1,7 +1,3 @@
-"""Laborszene „spieltest“: Rest einer hohen Steinbrücke mit drei eingebauten Fehlern für `skald playtest`.
-python art/labor/spieltest/bauen.py      schreibt games/labor/models/spieltest_*.skraw
-Fehler: Loch im Weg (z 8), Wanne ohne Ausstieg (z -3), Sims mit abgebrochener Treppe (z 20)."""
-
 import os, sys
 import numpy as np
 
@@ -13,15 +9,13 @@ from formen import quader, zusammen
 
 ZIEL = os.path.join(WURZEL, "games", "labor", "models")
 rng = np.random.default_rng(11)
-OBEN, BREIT, FUSS = 9.0, 2.5, -1.5  # Höhe des Wegs, halbe Breite, Unterkante der Pfeiler
-LOCH = (-0.75, 0.95, 7.2, 8.8)  # x0, x1, z0, z1
+OBEN, BREIT, FUSS = 9.0, 2.5, -1.5
+LOCH = (-0.75, 0.95, 7.2, 8.8)
 WANNE = (-2.0, 2.0, -5.0, -1.0)
 TIEF = 1.9
 
 
 class Haufen:
-    """Sammelt Steine, jeder mit eigener Farbe, Moos nach Lage"""
-
     def __init__(s):
         s.g, s.c = [], []
 
@@ -35,7 +29,6 @@ class Haufen:
         s.g.append(g), s.c.append(c)
 
     def schreibe(s, name, grenzen=()):
-        """grenzen = z, an denen geteilt wird: ab 9 m Halbmesser vergröbert die Engine Strahlennetz und Kollision"""
         ort = np.searchsorted(grenzen, [g[0][:, 2].mean() for g in s.g])
         for k in range(len(grenzen) + 1):
             i = np.flatnonzero(ort == k)
@@ -45,7 +38,6 @@ class Haufen:
 
 
 def teile(a, b, von, bis):
-    """Strecke a..b in zufällige Stücke"""
     x = [a]
     while x[-1] < b - bis * 1.2:
         x.append(x[-1] + rng.uniform(von, bis))
@@ -57,7 +49,6 @@ def frei(x0, x1, z0, z1, loch):
 
 
 def belag(h, x0, x1, z0, z1, loch=None, y=OBEN, dick=0.34):
-    """Platten quer zum Weg. An einem Loch bricht der Belag genau ab"""
     zs = teile(z0, z1, 0.7, 1.05)
     if loch:
         zs = sorted({z for p in zs for z in p if min(abs(z - loch[2]), abs(z - loch[3])) > 0.3} | {loch[2], loch[3]})
@@ -75,7 +66,6 @@ def belag(h, x0, x1, z0, z1, loch=None, y=OBEN, dick=0.34):
 
 
 def mauer(h, a, b, x, dick, y0, y1, rauh=0.0, quer=False, bogen=None, kurs=0.46):
-    """Lagen von a bis b (Richtung z, quer = Richtung x). bogen = (Mitte, Kämpferhöhe, Halbmesser) bleibt offen"""
     ys = teile(y0, y1, kurs * 0.85, kurs * 1.15)
     for i, (u, o) in enumerate(ys):
         for c, d in teile(a - (i % 2) * 0.3, b, 0.7, 1.35):
@@ -99,7 +89,6 @@ def mauer(h, a, b, x, dick, y0, y1, rauh=0.0, quer=False, bogen=None, kurs=0.46)
 
 
 def bogenstueck(h, z0, z1, loch=None):
-    """Ein Joch: zwei Stirnmauern mit Bogen, dazwischen die Wölbung"""
     m, r = (z0 + z1) / 2, (z1 - z0) / 2 - 0.9
     k = OBEN - 0.55 - r - 0.35
     for x in (-BREIT + 0.1, BREIT - 0.1):
@@ -134,13 +123,11 @@ def pfeiler(h, z, halb, breit=BREIT, oben=OBEN - 0.36):
 
 
 def bruestung(h, a, b, x, quer=False):
-    """Zwei bis drei Lagen, oben ausgebrochen. Nie niedriger als 0,6 m: darüber steigt niemand"""
     mauer(h, a, b, x, 0.2, OBEN - 0.05, OBEN + 0.62, quer=quer, kurs=0.34)
     mauer(h, a, b, x, 0.2, OBEN + 0.62, OBEN + 0.95, quer=quer, rauh=0.4, kurs=0.34)
 
 
 def bastion(h, z, halb, offen):
-    """Breiter Pfeiler mit Brüstung, offen = Seiten (+1/-1), an denen der Weg weitergeht"""
     pfeiler(h, z, halb, halb)
     for x in (-halb + 0.2, halb - 0.2):
         bruestung(h, z - halb, z + halb, x)
@@ -155,10 +142,8 @@ def bastion(h, z, halb, offen):
 
 def bruecke():
     boden, wand = Haufen(), Haufen()
-    # Platz am Anfang, z 15..25
     belag(boden, -5, 5, 15, 25)
     bastion(wand, 20, 5, (-1,))
-    # Zwei Joche, im zweiten das Loch
     belag(boden, -BREIT, BREIT, 2, 15, LOCH)
     k = bogenstueck(wand, 11.5, 15.0 + 1.9)
     bogenstueck(wand, 4.6, 11.4, LOCH)
@@ -166,7 +151,6 @@ def bruecke():
     pfeiler(wand, 3.3, 1.2)
     for x in (-BREIT + 0.1, BREIT - 0.1):
         bruestung(wand, 2, 15, x)
-    # Platz mit der Wanne, z -8..2
     belag(boden, -5, 5, -8, 2, WANNE)
     bastion(wand, -3, 5, (-1, 1))
     x0, x1, z0, z1 = WANNE
@@ -175,7 +159,6 @@ def bruecke():
         mauer(wand, z0, z1, x, 0.18, OBEN - TIEF - 0.2, OBEN - 0.03)
     for z in (z0 - 0.18, z1 + 0.18):
         mauer(wand, x0 - 0.3, x1 + 0.3, z, 0.18, OBEN - TIEF - 0.2, OBEN - 0.03, quer=True)
-    # Letztes Joch und das abgebrochene Ende
     belag(boden, -BREIT, BREIT, -20, -8)
     bogenstueck(wand, -14.8, -8.0)
     pfeiler(wand, -17.4, 2.6)
@@ -191,7 +174,6 @@ def bruecke():
 
 
 def sims():
-    """Sockel mit dem Schrein. Die Treppe hat ihre untersten Stufen verloren: der erste Tritt liegt 0,7 m hoch"""
     h = Haufen()
     belag(h, -4.6, -1.8, 21.6, 24.6, y=OBEN + 1.25)
     for z in (21.75, 24.45):

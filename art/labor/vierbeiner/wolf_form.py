@@ -1,23 +1,17 @@
-"""Wolf: Skelett und Körper als Abstandsfunktion. Schulterhöhe 0,80 m, Blick nach −z."""
-
 import numpy as np
 import sdf as S
 from grund import F, Skelett, V, leib, spiegel
 
-# Kopf: eigene Achsen (x, hoch, nach vorne) um den Hinterkopf
 KOPF = V(0, 0.912, -0.715)
 VOR = V(0, -0.24, -1) / np.linalg.norm(V(0, -0.24, -1))
 HOCH = np.cross(VOR, V(-1, 0, 0))
 KR = np.stack([V(1, 0, 0), HOCH, VOR], 1)
 AUGE, AUGE_R = V(0.0335, 0.0165, 0.108), 0.0140
-# Alle Maße des Kopfs mal so viel
 GROSS = F(1.13)
-# Der Fang ist ab dieser Stelle gestaucht
 FANG, KURZ = 0.105, 0.80
 
 
 def im_kopf(P):
-    """Welt → Kopfachsen, der Fang in voller Länge"""
     q = (P - KOPF) @ KR / GROSS
     z = q[:, 2]
     q[:, 2] = np.where(z > FANG, FANG + (z - FANG) / KURZ, z)
@@ -103,7 +97,6 @@ LEIB = [
 
 
 def pfote(p, c, z0):
-    """Vier Zehen mit Knöcheln, Boden bei y = 0"""
     d = S.ell(p, (c, 0.032, z0 - 0.020), (0.033, 0.026, 0.040))
     for dx, l, r in (
         (-0.0245, 0.052, 0.0135),
@@ -118,7 +111,6 @@ def pfote(p, c, z0):
 
 def beine(p):
     U = S.smin
-    # Vorne: Oberarm, Ellbogen, Unterarm mit Muskelbauch, Handwurzel, Mittelhand
     d = S.limb(p, (0.092, 0.575, -0.425), (0.103, 0.455, -0.290), [(0, 0.052), (0.5, 0.050), (1, 0.038)])
     v = S.limb(p, (0.101, 0.462, -0.292), (0.098, 0.185, -0.315), [(0, 0.039), (0.2, 0.041), (0.6, 0.030), (1, 0.0245)])
     v = U(v, S.ball(p, (0.105, 0.478, -0.262), 0.017), 0.03)
@@ -126,7 +118,6 @@ def beine(p):
     v = U(v, S.limb(p, (0.098, 0.180, -0.312), (0.098, 0.050, -0.342), [(0, 0.0225), (1, 0.0230)]), 0.008)
     v = U(v, pfote(p, 0.098, -0.350), 0.022)
     d = U(d, v, 0.035)
-    # Hinten: Keule, Knie, Wade, Achillessehne, Sprunggelenk, Mittelfuß
     k = S.limb(
         p, (0.072, 0.655, 0.425), (0.098, 0.455, 0.312), [(0, 0.092), (0.5, 0.078), (1, 0.052)], ((1, 0, 0.1), 0.72)
     )
@@ -157,12 +148,10 @@ def koerper(P):
     d = U(U(d, v, 0.045), h, 0.055)
     r = [0.030, 0.026, 0.020, 0.016, 0.012, 0.007]
     d = U(d, S.poly(p, [V(*o) for o in SCHWANZ], r), 0.03)
-    # Im Kopf endet der Hals unsichtbar
     return U(d, S.ell((p - KOPF) @ KR, (0, -0.006, 0.01), (0.052, 0.050, 0.05)), 0.05)
 
 
 def kopf(P):
-    """Schädel mit Oberkiefer, Augenhöhlen, Ohren. Der Unterkiefer ist ein eigenes Netz, damit das Maul aufgeht"""
     p = spiegel(im_kopf(P))
     U = S.smin
     d = S.ell(p, (0, 0.008, 0.030), (0.057, 0.050, 0.080))
@@ -170,24 +159,20 @@ def kopf(P):
     d = U(d, S.ell(p, (0.017, 0.030, 0.088), (0.027, 0.025, 0.034)), 0.025)
     d = U(d, S.ell(p, (0.047, -0.018, 0.072), (0.021, 0.022, 0.052)), 0.025)
     d = U(d, S.ell(p, (0.040, -0.040, 0.030), (0.030, 0.040, 0.048)), 0.03)
-    # Fang: oben schmaler Rücken, seitlich volle Lefzen
     d = U(d, S.limb(p, (0, 0.002, 0.105), (0, -0.009, 0.236), [(0, 0.032), (0.5, 0.0265), (1, 0.0220)]), 0.026)
     d = U(
         d, S.limb(p, (0.013, -0.022, 0.100), (0.0085, -0.0235, 0.234), [(0, 0.029), (0.5, 0.0235), (1, 0.0185)]), 0.016
     )
     d = U(d, S.ell(p, (0.034, 0.030, 0.104), (0.017, 0.0085, 0.022), S.rot("y", 25)), 0.012)
-    # Unterseite: Gaumen, dahinter frei für den Kiefer
     gaumen = p[:, 1] - (-0.0365 + 0.10 * np.maximum(0.105 - p[:, 2], 0))
     d = np.where(p[:, 2] > 0.055, S.smax(d, -gaumen, 0.006), d)
     d = S.smax(d, -(S.ball(p, AUGE, AUGE_R + 0.0012)), 0.004)
-    # Lider: schmaler Wulst um das Auge, innen tiefer als außen
     q = (p - AUGE) @ S.rot("y", 38) @ S.rot("z", 24)
     ring = (
         np.sqrt((np.sqrt((q[:, 0] / 1.25) ** 2 + (q[:, 1] / 0.85) ** 2) - 0.0103) ** 2 + (q[:, 2] - 0.0099) ** 2)
         - 0.0027
     )
     d = U(d, ring, 0.004)
-    # Ohren: spitze Schalen, Öffnung nach vorne außen
     o = (p - V(0.0445, 0.045, 0.020)) @ S.rot("z", -14) @ S.rot("y", -24)
     t = (o[:, 1] / 0.086).clip(0, 1)
     b = np.interp(t, [0, 0.25, 0.6, 0.9, 1], [0.031, 0.035, 0.028, 0.013, 0.004]).astype(F)
@@ -196,7 +181,6 @@ def kopf(P):
     hohl = np.sqrt((o[:, 0] / 0.88) ** 2 + ((o[:, 2] - 0.011) / 0.62) ** 2) - b
     schale = S.smax(schale, -np.maximum(hohl * 0.7, 0.012 - o[:, 1]), 0.004)
     d = U(d, schale, 0.010)
-    # Übergang in den Hals
     hals = am_kopf((0, 0, 0)) - V(0, 0.80, -0.60)
     hals = -(hals @ KR) / np.linalg.norm(hals)
     return GROSS * U(

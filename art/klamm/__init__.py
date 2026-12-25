@@ -1,6 +1,3 @@
-"""Die Klamm: Gelände, Steinpfad, Karstgipfel und die Szene selbst. Felsen und Pflanzen kommen aus
-scripts/demos/klamm.py."""
-
 from .verlauf import (
     FAELLE,
     MUND,

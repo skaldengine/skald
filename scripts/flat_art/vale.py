@@ -1,5 +1,3 @@
-"""Pixelwelt von schräg oben: python scripts/flat_art/vale.py <Spielordner>. Schreibt sprites/ und tiles/vale.toml"""
-
 import sys
 from pathlib import Path
 
@@ -20,7 +18,6 @@ def cells(w, h, foot, clips=""):
 
 
 def shade(three, w, h, foot, a, b, dark=0.42):
-    """Weicher Fleck am Boden unter jedem Bild des Bogens"""
     color = three[0]
     x, y = grid(color.shape[1], color.shape[0])
     d = ((x % w - foot[0]) / a) ** 2 + ((y % h - foot[1] + 1) / b) ** 2

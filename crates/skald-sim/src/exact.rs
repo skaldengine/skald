@@ -1,10 +1,6 @@
-//! Sinus, Potenz und Verwandte, die auf jedem Rechner dieselben Bits ergeben. Die der Standardbibliothek kommen vom
-//! Betriebssystem und weichen im letzten Bit voneinander ab. Rechnen mehrere Programme dieselbe Stadt, genügt das, damit
-//! sie auseinanderlaufen. Hier stehen nur +, −, ·, / und Runden in f64, die überall gleich sind.
 use glam::Vec2;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, LN_2, SQRT_2};
 
-/// Rest nach ganzen Viertelkreisen und deren Zahl. Zwei Stücke von π/2, damit auch große Winkel genau bleiben
 #[inline(always)]
 fn quarter(x: f32) -> (f64, i64) {
     const A: f64 = 1.570_796_310_901_641_8;
@@ -25,7 +21,6 @@ fn cosine(x: f64) -> f64 {
     let hi = -0.001_388_676_377_460_993 + z * 0.000_024_390_448_796_277_41;
     1.0 + z * (-0.499_999_997_251_031 + z * (0.041_666_623_323_739_06 + z * hi))
 }
-/// Sinus und Kosinus, Winkel im Bogenmaß. Unendlich ergibt keine Zahl
 #[inline(always)]
 pub fn sin_cos(x: f32) -> (f32, f32) {
     let (r, n) = quarter(x);
@@ -46,13 +41,11 @@ pub fn sin(x: f32) -> f32 {
 pub fn cos(x: f32) -> f32 {
     sin_cos(x).1
 }
-/// Wie `Vec2::from_angle`
 #[inline(always)]
 pub fn dir(x: f32) -> Vec2 {
     let (s, c) = sin_cos(x);
     Vec2::new(c, s)
 }
-/// e hoch x. Der Exponent kommt ins Bitmuster, der Rest bis ln 2 / 2 aus der Reihe
 #[inline(always)]
 fn exp64(x: f64) -> f64 {
     let x = x.clamp(-700.0, 700.0);
@@ -66,7 +59,6 @@ fn exp64(x: f64) -> f64 {
     }
     sum * f64::from_bits(((1023 + n as i64) as u64) << 52)
 }
-/// Natürlicher Logarithmus einer Zahl über null, die in f64 nicht denormal ist: also jeder f32
 #[inline(always)]
 fn ln64(x: f64) -> f64 {
     let bits = x.to_bits();
@@ -101,7 +93,6 @@ pub fn ln(x: f32) -> f32 {
         f32::NAN
     }
 }
-/// `a` hoch `b`, `a` nicht unter null
 #[inline(always)]
 pub fn pow(a: f32, b: f32) -> f32 {
     if b == 0.0 || a == 1.0 {
@@ -116,7 +107,6 @@ pub fn pow(a: f32, b: f32) -> f32 {
         f32::NAN
     }
 }
-/// `a` hoch einer ganzen Zahl
 pub fn powi(a: f32, n: u32) -> f32 {
     let (mut out, mut a, mut n) = (1.0f64, a as f64, n);
     while n > 0 {
@@ -127,10 +117,8 @@ pub fn powi(a: f32, n: u32) -> f32 {
     }
     out as f32
 }
-/// Arkustangens von 0 bis 1
 #[inline(always)]
 fn atan64(t: f64) -> f64 {
-    // Über tan(π/8) um 45° zurück, dann reicht die Reihe
     let (t, add) = if t > SQRT_2 - 1.0 { ((t - 1.0) / (t + 1.0), FRAC_PI_4) } else { (t, 0.0) };
     let z = -t * t;
     let mut sum = 0.0;
@@ -141,7 +129,6 @@ fn atan64(t: f64) -> f64 {
     }
     t * sum + add
 }
-/// Winkel von (x, y), wie `y.atan2(x)`. Beide null ergibt null
 #[inline(always)]
 pub fn atan2(y: f32, x: f32) -> f32 {
     let (a, b) = (y.abs() as f64, x.abs() as f64);
@@ -188,7 +175,6 @@ mod tests {
         assert_eq!((powi(3.0, 0), powi(0.0, 5), atan2(0.0, 0.0), atan2(0.0, 1.0)), (1.0, 0.0, 0.0, 0.0));
         assert!(ln(-1.0).is_nan() && sin(f32::INFINITY).is_nan() && exp(f32::NAN).is_nan());
     }
-    /// Feste Bits: Ändert sich eines davon, laufen alte Programme und neue im Netz auseinander
     #[test]
     fn the_same_bits_on_every_machine() {
         assert_eq!(sin(1.0).to_bits(), 0x3f57_6aa4);

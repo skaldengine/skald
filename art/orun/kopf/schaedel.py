@@ -1,5 +1,3 @@
-"""Drachenschädel, der wie ein Helm über der Maske sitzt"""
-
 import numpy as np
 
 from held_form import Form
@@ -12,13 +10,12 @@ MK = MS + V(0, 0.020, 0)
 
 
 def schaedel(sc=1.12, M=None, D=None):
-    """Oberer Drachenschädel, sitzt wie ein Helm über der Maske. Marken: 0 Knochen, 1 Zahn, 2 Bronze, 4 dunkel"""
     S = Form()
     H = Satz(S, MK if M is None else M, DS if D is None else D, sc)
     E, K = H.E, H.K
     haft = H.haft
     E(0, 1.6, -3.2, 5.4, 4.0, 6.6)
-    E(0, 1.2, 3.0, 4.9, 3.4, 5.5, 2.2)  # Hirnschädel, Stirn
+    E(0, 1.2, 3.0, 4.9, 3.4, 5.5, 2.2)
     K(
         [(0, 1.5, 4), (0, 1.4, 9), (0, 0.7, 15), (0, 0.1, 20), (0, -0.5, 23.4)],
         [4.2, 3.35, 2.6, 2.35, 1.7],
@@ -33,7 +30,7 @@ def schaedel(sc=1.12, M=None, D=None):
         0.7,
         form=1.5,
         sp=False,
-    )  # Schnauze mit breiter Nase
+    )
     K(
         [(1.6, 3.6, -4), (2.3, 4.2, 2), (2.0, 3.5, 8), (1.5, 2.6, 14), (1.2, 1.8, 19)],
         [0.5, 0.9, 0.75, 0.55, 0.3],
@@ -41,7 +38,6 @@ def schaedel(sc=1.12, M=None, D=None):
         form=1.5,
     )
     K([(0, 4.6, -8), (0, 5.2, -3), (0, 4.4, 3), (0, 3.5, 9)], [0.5, 0.8, 0.6, 0.1], 0.8, form=1.4, sp=False)
-    # Oberkieferleiste, Jochbogen, Hinterhaupt
     K(
         [(2.0, -1.4, 21.5), (2.9, -1.5, 16), (3.7, -1.7, 10), (4.7, -1.9, 4.5), (5.9, -1.8, 0.5)],
         [0.95, 1.0, 1.1, 1.1, 0.9],
@@ -57,10 +53,9 @@ def schaedel(sc=1.12, M=None, D=None):
     )
     K([(4.4, 2.4, 3.2), (5.9, 1.4, 1.2), (6.8, -0.6, 0.2)], [0.8, 0.55, 0.6], 0.5)
     K([(3.6, 4.2, 5.2), (5.0, 4.8, 3.0), (6.2, 5.6, -0.6), (7.3, 6.9, -4)], [0.9, 1.0, 0.7, 0.05], 0.7, form=1.6)
-    K([(4.8, 3.6, -3.2), (6.2, 4.2, -5.0)], [1.6, 2.0], 0.9)  # Brauenhorn, Rosenstock
+    K([(4.8, 3.6, -3.2), (6.2, 4.2, -5.0)], [1.6, 2.0], 0.9)
     for x, y, f, L in ((5.0, 0.4, -8.5, 3.4), (3.4, 2.0, -9.2, 4.2), (6.6, -1.4, -6.2, 2.8)):
         K([(x, y, f), (x * 1.25, y + 0.5, f - L * 0.6), (x * 1.38, y + 1.3, f - L)], [0.8, 0.5, 0.05], 0.6, form=1.6)
-    # Öffnungen: Augen, Fenster davor, Nase, Schläfe
     E(4.6, 1.5, 4.0, 1.9, 1.75, 2.3, 0.5, rot("z", -18), mode=1, tag=4)
     E(5.0, 1.0, 3.0, 2.2, 1.2, 1.6, 0.5, mode=1, tag=4)
     K([(3.9, 0.9, 8.0), (3.4, 0.7, 12.5)], [1.15, 0.55], 0.4, mode=1, tag=4)
@@ -68,10 +63,8 @@ def schaedel(sc=1.12, M=None, D=None):
     E(5.0, 1.7, -4.5, 1.7, 1.7, 2.2, 0.6, mode=1, tag=4)
     for f in np.linspace(9, 20, 7):
         E(3.4 - 0.10 * (f - 9), -0.5, f, 0.22, 0.26, 0.7, 0.1, mode=1, tag=4)
-    # innen hohl, unten offen
     E(0, -2.2, -2.5, 5.6, 4.9, 7.4, 0.5, mode=1, tag=4)
     K([(0, -2.6, 3), (0, -2.6, 12), (0, -2.4, 20)], [3.4, 2.5, 1.4], 0.5, mode=1, tag=4)
-    # Zähne: ungleich, einzelne fehlen
     g = np.random.RandomState(7)
     f = 21.6
     i = 0
@@ -102,7 +95,6 @@ def schaedel(sc=1.12, M=None, D=None):
             0.2,
             tag=1,
         )
-    # Reif aus Bronze um die Schnauze und die Stirn, Kordelloch
     for f0, y0, w in ((13.4, 0.9, 0.55), (-0.6, 1.4, 0.75)):
         t = np.linspace(-0.12 * np.pi, 1.12 * np.pi, 26)
         Q = haft(np.c_[np.cos(t) * 9, y0 + np.sin(t) * 9, np.full(26, f0)], 0.10, (0, y0 - 1.0, f0), 1)

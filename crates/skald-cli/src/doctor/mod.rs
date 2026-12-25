@@ -1,5 +1,3 @@
-//! `skald doctor`: was dieser Rechner kann. Mit `--report` entsteht eine einzige Datei für jemanden, der den Fehler
-//! auf einer fremden Karte suchen soll: Eckdaten, Zeiten, Bilder und Meldungen, ohne Persönliches.
 mod html;
 mod ill;
 mod scrub;
@@ -16,16 +14,12 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Default)]
 #[cfg_attr(feature = "dev", derive(clap::Args))]
 pub struct Opts {
-    /// Render the fixed views of the game and write everything into one HTML file that you can send to somebody
     #[cfg_attr(feature = "dev", arg(long))]
     pub report: bool,
-    /// Where to write the report, default skald-report.html
     #[cfg_attr(feature = "dev", arg(short, long, requires = "report"))]
     pub out: Option<PathBuf>,
-    /// Pictures in the report
     #[cfg_attr(feature = "dev", arg(long, default_value_t = 10))]
     pub pictures: usize,
-    /// Used by --report itself: render the views into this folder
     #[cfg_attr(feature = "dev", arg(long, hide = true))]
     pub shoot: Option<PathBuf>,
 }
@@ -54,7 +48,6 @@ pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()>
     Ok(())
 }
 
-/// Wohin der Bericht kommt, vor der langen Arbeit geprüft: Ein Spiel liegt oft in einem Ordner ohne Schreibrecht.
 fn place(wish: Option<&Path>, notes: &Path) -> Result<PathBuf> {
     let works = |p: &Path| std::fs::OpenOptions::new().create(true).append(true).open(p).map(drop);
     if let Some(p) = wish {
@@ -69,7 +62,6 @@ fn place(wish: Option<&Path>, notes: &Path) -> Result<PathBuf> {
     Ok(notes.join(here))
 }
 
-/// Rechner, Karten und Werkzeuge
 pub fn facts(root: &Workspace) -> Result<Value> {
     let all = cards()?;
     let best = all.iter().find(|c| c.used);
@@ -98,7 +90,6 @@ fn card(c: &CardInfo) -> Value {
         "limits": limits, "extensions": c.extensions.len(),
     })
 }
-/// Die Tabelle der Möglichkeiten, die nicht jede Karte hat
 fn features() -> Result<Value> {
     let has = skald_gpu::survey_extras()?;
     let row = |e: &skald_gpu::ExtraInfo| {

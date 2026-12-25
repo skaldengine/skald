@@ -1,4 +1,3 @@
-//! Etwas unter der Maus finden oder in einem Kasten auf dem Bildschirm.
 use super::{Living, code};
 use crate::world::World;
 use glam::{Mat4, Vec2, Vec3};
@@ -8,7 +7,6 @@ use skald_sim::{
 };
 
 impl Living {
-    /// Alle, die man sieht: Kennung, Ort am Boden, Höhe
     fn seen(&self, w: &World, only: Option<usize>) -> Vec<(u64, Vec3, f32)> {
         let (s, mut out) = (&self.sim.stage, vec![]);
         for k in &self.sim.kinds {
@@ -35,19 +33,16 @@ impl Living {
         }
         out
     }
-    /// Das Vorderste auf diesem Strahl. `only`: nur aus dieser Tabelle
     pub fn pick(&self, w: &World, from: Vec3, dir: Vec3, only: Option<usize>) -> Option<u64> {
         let dir = dir.normalize_or(-Vec3::Y);
         if let Some(id) = self.pick_part(w, from, dir, only) {
             return Some(id);
         }
-        // Teile einer Fabrik sind damit schon gefragt
         if self.sim.factory.is_some() && only.is_some_and(|o| o <= skald_sim::factory::col::WAGONS) {
             return None;
         }
         let mut best: Option<(f32, u64)> = None;
         for (id, p, h) in self.seen(w, only) {
-            // Aufrechte Kapsel, von weitem etwas größer, damit man sie trifft
             let mid = p + Vec3::Y * h * 0.5;
             let along = (mid - from).dot(dir);
             let off = (from + dir * along).distance(mid);
@@ -74,7 +69,6 @@ impl Living {
         }
         best.map(|b| b.1)
     }
-    /// Alle in einem Kasten auf dem Bildschirm, in Einheiten von `ui`
     pub fn inside(&self, w: &World, a: Vec2, b: Vec2, only: Option<usize>) -> Vec<u64> {
         let (lo, hi) = (a.min(b), a.max(b));
         let c = w.cam;

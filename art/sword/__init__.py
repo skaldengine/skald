@@ -1,5 +1,3 @@
-"""Das Schwert von Winterwacht: Form, Gravur und Materialien."""
-
 from .arme import filigran, quillon
 from .block import ausduennen, block, stein, zierrand
 from .gravur import bild
@@ -10,7 +8,6 @@ from .werkstatt import C
 
 
 def bau():
-    """Baut alle Teile in die Sammlung C und gibt sie zurück"""
     gravur = bild()
     gold, stahl, leder, glas = gold_mat(), steel_mat(gravur), leather_mat(), gem_mat()
     klinge(stahl)

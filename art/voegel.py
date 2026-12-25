@@ -1,7 +1,3 @@
-"""Vögel für den Himmel, billig gebaut: vogel0-3 und segler0-2 sind Stellungen eines Flügelschlags (ein Ding,
-das sein Modell wechselt), reiher mit eigenen Flügeln.
-python art/voegel.py      schreibt cache/art/models/{vogel?,segler?,reiher,reiher_l,reiher_r}.skraw"""
-
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,7 +41,6 @@ def leib(z, r, y, n=9):
 
 
 def fluegel(s, spann, tiefe, winkel, knick, zurueck, spitz=0.25, finger=5, zurueck2=None):
-    """Fläche mit Armknick und Handschwingen. winkel = Oberarm, knick = Hand dazu, zurueck = Pfeilung der Hand"""
     u = np.linspace(0, 1, 15)
     L = u * spann
     P = np.zeros((len(u), 5, 3))
@@ -91,7 +86,6 @@ if __name__ == "__main__":
             [teil(k, True), teil(schwanz(0.06, 0.07, 0.022))]
             + [teil(fluegel(s, 0.23, 0.05, w, -6, 42, 0.10, 0)) for s in (-1, 1)],
         )
-    # Reiher: Hals eingezogen, Beine lang nach hinten
     k = leib(
         [-0.62, -0.52, -0.43, -0.38, -0.31, -0.24, -0.12, 0.05, 0.22, 0.34],
         [0.002, 0.010, 0.030, 0.032, 0.034, 0.060, 0.095, 0.10, 0.062, 0.015],

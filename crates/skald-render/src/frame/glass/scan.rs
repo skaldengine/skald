@@ -1,4 +1,3 @@
-//! Was Durchsichtiges in der Szene steht, wo es im Bild liegt und was davon Licht bündelt.
 use super::super::{eye::Eye, figures::Skins};
 use crate::{
     Instance, Lamp,
@@ -8,7 +7,6 @@ use crate::{
 };
 use glam::{Vec2, Vec3, Vec4Swizzles};
 
-/// Ein Körper, der Licht bündelt
 #[derive(Clone, Copy, Debug)]
 pub struct Caster {
     pub id: u32,
@@ -18,19 +16,13 @@ pub struct Caster {
 }
 #[derive(Default)]
 pub struct Seen {
-    /// Alle durchsichtigen Dinge
     pub n: u32,
-    /// Ausschnitt des Bildes, in dem welche liegen. None: keines im Blick
     pub lo: Option<[u32; 2]>,
     pub hi: Option<[u32; 2]>,
-    /// Dasselbe genauer: 64 Zeilen mit 64 Bit über dem Bild, 1 = dort kann etwas stehen. Gegenstück: maybe() in
-    /// shaders/glass_find.slang
     pub grid: Vec<u32>,
-    /// Die nächsten zuerst
     pub casters: Vec<Caster>,
 }
 
-/// `copies`: Kugeln um Kopien aus Feldern. Licht bündeln sie nicht
 pub fn scan(
     res: &Resources,
     things: &[Instance],
@@ -70,10 +62,8 @@ pub fn scan(
     s
 }
 
-/// So viele Felder hat das Raster in beiden Richtungen
 const CELLS: u32 = 64;
 
-/// Ausschnitt des Bildes
 struct Part {
     lo: Vec2,
     hi: Vec2,
@@ -86,7 +76,6 @@ impl Part {
         }
         let q = eye.vp * mid.extend(1.0);
         if q.w <= r * 1.05 + 0.1 {
-            // Die Kamera steckt fast darin
             (self.lo, self.hi) = (Vec2::ZERO, eye.res);
             self.grid.fill(u32::MAX);
             return;
@@ -95,11 +84,9 @@ impl Part {
         let e = r / (q.w * q.w - r * r).sqrt() * eye.focal * (1.0 + px.distance(eye.res * 0.5) / eye.focal) + 3.0;
         self.lo = self.lo.min(px - e);
         self.hi = self.hi.max(px + e);
-        // Am Rand eines weiten Blicks wird eine Kugel länglicher, als die Näherung sagt
         mark(&mut self.grid, px, e * 1.1, eye.res);
     }
 }
-/// Alle Felder ankreuzen, die ein Kreis um `mid` berührt, alles in Bildpunkten
 fn mark(grid: &mut [u32], mid: Vec2, r: f32, res: Vec2) {
     let cell = res / CELLS as f32;
     let (lo, hi) = (((mid - r) / cell).max(Vec2::ZERO), (mid + r) / cell);
@@ -117,7 +104,6 @@ fn mark(grid: &mut [u32], mid: Vec2, r: f32, res: Vec2) {
     }
 }
 
-/// Die hellste Lampe an einem Ort: ihre Nummer
 pub fn lamp(lights: &[Lamp], at: Vec3) -> Option<usize> {
     let power = |l: &Lamp| {
         let (way, open) = (at - l.pos, l.cone.map_or(-2.0, |c| c[1].to_radians().cos()));
@@ -140,10 +126,8 @@ mod tests {
     fn a_circle_marks_only_what_it_touches() {
         let res = Vec2::new(1280.0, 640.0);
         let mut grid = vec![0; 128];
-        // Mitten in einem Feld von 20 × 10 Punkten
         mark(&mut grid, Vec2::new(650.0, 325.0), 1.0, res);
         assert_eq!((cells(&grid), grid[32 * 2 + 1]), (1, 1));
-        // Ein großer Kreis lässt die Ecken seines Quadrats frei
         mark(&mut grid, Vec2::new(640.0, 320.0), 200.0, res);
         let share = cells(&grid) as f32 / (20.0 * 40.0);
         assert!(share > 0.75 && share < 0.95, "{share}");

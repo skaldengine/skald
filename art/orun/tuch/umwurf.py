@@ -1,5 +1,3 @@
-"""Umhang, Stola und Ärmel"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -10,7 +8,6 @@ from .simulation import sim
 
 
 def umhang():
-    """Seidener Umhang, lang, oben gerafft"""
     n, m = 190, 180
     u, v = raster(n, m, False)
     L = 1.44
@@ -43,7 +40,6 @@ def umhang():
 
 
 def stola():
-    """Bemalte Bahn vor dem Leib"""
     n, m = 64, 180
     u, v = raster(n, m, False)
     L = 0.90
@@ -76,7 +72,6 @@ def stola():
 
 
 def aermel():
-    """Weiter hängender Ärmel (rechts gebaut, wird gespiegelt), endet am halben Unterarm"""
     n, m = 150, 130
     u, v = raster(n, m, True)
     w = u * 2 * np.pi

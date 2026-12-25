@@ -1,4 +1,3 @@
-//! `skald text`: Texte zum Übersetzen herausgeben, wieder einlesen und prüfen.
 mod check;
 mod csv;
 mod file;
@@ -22,29 +21,28 @@ use std::{
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// Write texts/<language>.toml with every text of the game. Finished translations stay
+    #[command(about = "Write texts/<language>.toml with every text of the game. Finished translations stay")]
     Export {
-        /// Languages, default: all in game.toml
+        #[arg(help = "Languages, default: all in game.toml")]
         languages: Vec<String>,
-        /// Write a table for spreadsheets to cache/texts/<language>.csv instead
-        #[arg(long)]
+        #[arg(long, help = "Write a table for spreadsheets to cache/texts/<language>.csv instead")]
         csv: bool,
     },
-    /// Read translations from a .csv or .toml file into texts/<language>.toml
+    #[command(about = "Read translations from a .csv or .toml file into texts/<language>.toml")]
     Import {
         file: PathBuf,
-        /// Language, default: the name of the file
-        #[arg(long)]
+        #[arg(long, help = "Language, default: the name of the file")]
         language: Option<String>,
     },
-    /// Find missing, outdated, broken and too long translations and letters the fonts do not have
+    #[command(about = "Find missing, outdated, broken and too long translations and letters the fonts do not have")]
     Check {
         languages: Vec<String>,
-        /// Missing and outdated translations count as errors too
-        #[arg(long)]
+        #[arg(long, help = "Missing and outdated translations count as errors too")]
         strict: bool,
     },
-    /// Give every line in dialogue/ a fixed #id, so that its translation survives when the text is corrected
+    #[command(
+        about = "Give every line in dialogue/ a fixed #id, so that its translation survives when the text is corrected"
+    )]
     Ids,
 }
 
@@ -57,15 +55,12 @@ pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<()> {
         Cmd::Ids => ids::pin(&a),
     }
 }
-/// Ein Text des Spiels, wie er übersetzt wird
 #[derive(Clone, Debug, PartialEq)]
 pub struct Source {
     pub key: String,
-    /// Wer es sagt oder wofür es ist
     pub note: String,
     pub text: String,
 }
-/// Alle Texte in der Reihenfolge, in der sie in den Dateien stehen
 pub fn sources(a: &Assets) -> Result<Vec<Source>> {
     let mut out: Vec<Source> = vec![];
     let mut seen = BTreeSet::new();
@@ -85,7 +80,6 @@ pub fn sources(a: &Assets) -> Result<Vec<Source>> {
         put(key, note, text);
     }
     for n in a.list("cutscenes", "toml") {
-        // Fehler darin meldet `skald check`
         let Ok(d) = a.toml::<CutDesc>(&format!("cutscenes/{n}.toml")) else { continue };
         for (who, text, id) in d.lines() {
             let key = id.map_or_else(|| line_key(who, text), String::from);
@@ -144,7 +138,6 @@ fn import(a: &Assets, from: &Path, language: Option<&str>) -> Result<()> {
         match entries.iter_mut().find(|e| e.used && e.key == k) {
             Some(e) => {
                 changed += (e.text != t) as usize;
-                // Übersetzt wurde nach dem jetzigen Ausgangstext
                 *e = Entry { text: t, from: e.now.clone(), ..e.clone() };
             }
             None => unknown.push(k),

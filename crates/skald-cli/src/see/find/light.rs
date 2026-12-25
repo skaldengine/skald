@@ -1,4 +1,3 @@
-//! Licht im fertigen Bild: Schwarzes, Ausgebranntes und ein Held, der im Hintergrund verschwindet.
 use super::{Finding, Ground};
 use crate::see::{name::named, scan::Scan};
 use skald_core::world::Entity;
@@ -7,7 +6,6 @@ pub fn light(g: &Ground, s: &Scan, hero: Option<&Entity>) -> Vec<Finding> {
     let mut out = whole(s);
     for (id, t) in &s.things {
         let Some(e) = g.w.get(*id).filter(|e| e.char.is_some() || named(e)) else { continue };
-        /// Dunkler als das ist eine Figur nur noch ein Loch
         const LEAST: f32 = 4.0;
         if s.share(t.px) > 0.003 && t.light() < LEAST {
             let text = format!("only {:.1} of 100 bright", t.light());
@@ -26,7 +24,6 @@ fn contrast(s: &Scan, hero: &Entity) -> Option<Finding> {
     let fix = "light it from the side or from behind, or make the background lighter, darker or mistier".into();
     Some(Finding::new("no_contrast", hero, c, LEAST, text).seen(t.rect).fix(fix))
 }
-/// Große Flächen ohne Zeichnung: Feld für Feld, zusammenhängende Felder sind ein Befund
 fn whole(s: &Scan) -> Vec<Finding> {
     const CELL: u32 = 16;
     let [w, h] = [s.seen.w.div_ceil(CELL), s.seen.h.div_ceil(CELL)];
@@ -42,7 +39,6 @@ fn whole(s: &Scan) -> Vec<Finding> {
     let mut out = vec![];
     let dark = |l: f32| l < 1.5;
     let white = |l: f32| l > 98.5;
-    // Art, Prüfung einer Helligkeit, erlaubter Anteil, Befund, Abhilfe
     type Row<'a> = (&'static str, &'a dyn Fn(f32) -> bool, f32, &'a str, &'a str);
     let kinds: [Row; 2] = [
         ("too_dark", &dark, 0.25, "is black", "add light, raise 'sky' or exposure in [env], or show less of it"),

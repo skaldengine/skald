@@ -1,5 +1,3 @@
-"""Pixeldinge von schräg oben: Bäume, Büsche, Gras, Säulen, Laternen, Kristalle, Steinkreis."""
-
 import numpy as np
 
 from core import fbm, grid, image, noise, normals, pick, ramp, rgb, rim, sheet
@@ -14,8 +12,6 @@ EDGE = "141129"
 
 
 class Paper:
-    """Farbe, Höhe und Leuchten eines Dings, Stück für Stück"""
-
     def __init__(self, w, h):
         self.x, self.y = grid(w, h)
         self.c, self.h = np.zeros((h, w, 4)), np.zeros((h, w))
@@ -41,7 +37,6 @@ def oval(x, y, cx, cy, a, b):
 
 
 def tree(colors, seed=0, w=64, h=80):
-    """Laubbaum: Stamm mit Wurzeln, Krone aus runden Büscheln, jedes oben hell"""
     p = Paper(w, h)
     x, y, rng = p.x, p.y, np.random.default_rng(seed)
     mx, low = w / 2, h - 3
@@ -82,7 +77,6 @@ def bush(colors, seed=0, berries=None):
 
 
 def blades(seed=0, frames=4, colors=GRASS, tall=11):
-    """Hohes Gras, je Bild ein anderes Büschel. Lässt sich abschlagen"""
     out = []
     for i in range(frames):
         p = Paper(16, 16)
@@ -99,7 +93,6 @@ def blades(seed=0, frames=4, colors=GRASS, tall=11):
 
 
 def flowers(seed=0):
-    """Vier Sorten Blumen nebeneinander"""
     out = []
     for i, c in enumerate((AMBER, PINK, GEM, STONE)):
         p = Paper(16, 16)
@@ -142,7 +135,6 @@ def pillar(tall=30, seed=0, broken=False):
 
 
 def lantern():
-    """Steinlaterne, ihr Fenster leuchtet"""
     p = Paper(20, 32)
     x, y, mx, low = p.x, p.y, 10, 29
     p.put((np.abs(x - mx) < 5.6) & (np.abs(y - low + 2) < 2), STONE, 0.45 - (x - mx) * 0.03, 2)
@@ -162,7 +154,6 @@ def lantern():
 
 
 def crystal(frames=6):
-    """Kristall, der in der Luft dreht"""
     out = []
     for i in range(frames):
         p = Paper(16, 24)
@@ -181,7 +172,6 @@ def crystal(frames=6):
 
 
 def shrine():
-    """Steinkreis mit drei Fassungen und einer Rune in der Mitte. `lit` gibt nur das Leuchtende"""
     p = Paper(96, 64)
     x, y, cx, cy = p.x, p.y, 48, 34
     for k, (a, b, v) in enumerate(((44, 27, 0.40), (42, 25, 0.62), (32, 18.6, 0.34), (31, 17.6, 0.52))):
