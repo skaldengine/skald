@@ -1,33 +1,24 @@
-//! `picture` an einem `[[screen]]`: Er schreibt nicht auf den Schirm, sondern in ein eigenes Bild, das alle Shader des
-//! Spiels lesen können. So entstehen Schritte aus mehreren Durchgängen.
 use super::{Given, Kind, ScreenDesc, Shade, Shelf};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use skald_gpu::vk;
 
-/// Längste Kante, und so viele Bilder hat eine Szene höchstens
 const EDGE: u32 = 4096;
 const MOST: usize = 16;
 
-/// Anteil an dem Bild, das an dieser Stelle auf dem Schirm steht, oder Bildpunkte
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged, expecting = "size is a part of the picture like 0.5, or pixels like [512, 512]")]
 pub enum PictureSize {
     Part(f32),
     Pixels([u32; 2]),
 }
-/// Was ein Bildpunkt fasst
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PictureFormat {
-    /// Vier halbgenaue Zahlen, auch über 1 und unter 0
     #[default]
     Light,
-    /// Vier Zahlen von 0 bis 1 in 256 Stufen
     Color,
-    /// Eine genaue Zahl
     Number,
-    /// Vier genaue Zahlen
     Numbers,
 }
 impl PictureFormat {
@@ -55,8 +46,6 @@ impl Default for PictureDesc {
     }
 }
 impl PictureDesc {
-    /// Bildpunkte, wenn an seiner Stelle `whole` auf dem Schirm stehen. `thin`: so oft ist seine Kante halbiert, weil er
-    /// zu lange braucht. Eine feste Größe bleibt, wie sie ist: Andere Shader dürfen mit ihr rechnen
     pub(crate) fn pixels(&self, whole: [u32; 2], thin: u32) -> [u32; 2] {
         match self.size {
             PictureSize::Pixels(s) => s,
@@ -76,11 +65,9 @@ impl PictureDesc {
     }
 }
 
-/// So heißt ein Bild in [`super::Grids`]. Ein `[[compute]]` kann nicht so heißen
 pub(crate) fn row_name(name: &str) -> String {
     format!("[[screen]] {name}")
 }
-/// Aus welchem Bild dieser Wert liest: das mit seinem Namen, wenn `values` kein anderes nennt
 pub(super) fn source<'a>(name: &'a str, given: [Option<&'a Shade>; 3]) -> &'a str {
     let own = given.into_iter().flatten().rev().find_map(|s| match s.get(name) {
         Some(Given::Name(n)) if !n.is_empty() => Some(n.as_str()),
@@ -89,8 +76,6 @@ pub(super) fn source<'a>(name: &'a str, given: [Option<&'a Shade>; 3]) -> &'a st
     own.unwrap_or(name)
 }
 
-/// Gibt es jedes Bild, das diese Schritte lesen, und nennt keiner sein eigenes? Hat eine Datei `draw` und `screen`, steht
-/// dessen Name trotzdem in beider Werten, dort ist es dann leer
 pub fn check_pictures(all: &[ScreenDesc], shelf: &Shelf) -> Result<()> {
     let has = |n: &str| all.iter().any(|d| d.picture.is_some() && d.key() == n);
     ensure!(all.iter().filter(|d| d.picture.is_some()).count() <= MOST, "a scene can have at most {MOST} pictures");

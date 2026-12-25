@@ -1,5 +1,3 @@
-"""Pixelkacheln von oben für `auto = "blob"`: Wiese, Weg, Wasser, Mauer aus alten Steinen."""
-
 import numpy as np
 
 from core import cells, fbm, grid, image, noise, normals, pick, ramp, smooth
@@ -12,13 +10,11 @@ STONE = ramp("23233f 3a4162 59688a 8798ab bccac6 e6ead6")
 
 
 def turf(size=4, seed=0):
-    """Zusammenhängende Wiese, size × size Kacheln"""
     n = size * S
     x, y = grid(n, n)
     v = 0.47 + (fbm(x / 16, y / 16, 3, n // 16, seed) - 0.5) * 0.45
     h = np.zeros((n, n))
     rng = np.random.default_rng(seed + 1)
-    # Halme: kurze helle Striche mit dunklem Fuß, in Nestern
     for _ in range(n * n // 26):
         px, py = rng.integers(0, n, 2)
         if fbm(np.array([[px / 12]]), np.array([[py / 12]]), 2, 0, seed + 3)[0, 0] < rng.uniform(0.3, 0.65):
@@ -41,7 +37,6 @@ def wobble(t, seed, amount):
 
 
 def inward(x, y, w, h, seed, amount=2.4, round_=5.0, gap=1.4):
-    """Tiefe unter dem Rand eines w × h großen Blocks"""
     left, right = x - gap - wobble(y % S, seed + 1, amount), w - gap - wobble(y % S, seed + 2, amount) - x
     top, low = y - gap - wobble(x % S, seed + 3, amount), h - gap - wobble(x % S, seed + 4, amount) - y
     dx, dy = np.minimum(left, right), np.minimum(top, low)
@@ -50,7 +45,6 @@ def inward(x, y, w, h, seed, amount=2.4, round_=5.0, gap=1.4):
 
 
 def blob(paint, seed=0, **o):
-    """Bogen 2 × 3 Kacheln. `paint(x, y, d, top)` gibt Farbe, Höhe und Deckkraft"""
     w, h = 2 * S, 3 * S
     col, nor = np.zeros((h, w, 4)), np.zeros((h, w, 4))
     for px, py, pw, ph, inner in [(0, 0, S, S, False), (S, 0, S, S, True), (0, S, 2 * S, 2 * S, False)]:
@@ -68,15 +62,11 @@ def blob(paint, seed=0, **o):
 
 
 def path(seed=5):
-    """Trampelpfad mit Steinchen, das Gras fällt über seinen Rand"""
-
     def paint(x, y, d, top):
         near, gap, ident = cells(x / 4, y / 4, 4, seed)
-        # Nur am Rand Steinchen: Innen sähe man, dass sich der Bogen wiederholt
         pebble = (ident > 0.72) & (near < 0.34) & (d < 6)
         rough = 0.5 - 0.38 * smooth(3, 7, d)
         v = 0.60 + (fbm(x / 8, y / 8, 3, 2, seed) - 0.5) * rough + pebble * (0.32 - near * 0.8)
-        # Schatten der Graskante oben, Licht unten
         v = np.where(top < 3.0, v - 0.22, v)
         v = np.where(d < 1.0, v - 0.30, v)
         return pick(DIRT, np.clip(v, 0, 0.999)), pebble * (1.5 - near * 3), d > 0
@@ -94,7 +84,6 @@ def dirt(size=4, seed=5):
 
 
 def pebbles(seed=8):
-    """Vier Kacheln mit wenig darauf, auf den Weg gestreut"""
     out, nor = [], []
     for i in range(4):
         x, y = grid(S, S)
@@ -114,27 +103,21 @@ def pebbles(seed=8):
 
 
 def _water(x, y, period, t):
-    """Helle Netze, die mit t von 0 bis 1 im Kreis wandern"""
     a = t * 2 * np.pi
     w = noise(x / 5.33 + 0.0, y / 4 + 0.0, period, 3) * 0.6 + noise(x / 8, y / 5.33, period, 9) * 0.4
-    # Kurze waagrechte Lichter, die ihre Reihe entlangwandern
     row = np.floor(y / 2)
     dash = noise(x / 3 + np.sin(a + row * 1.9) * 0.7, row * 5.3 + 0.5, 0, 5)
     return 0.30 + w * 0.16 + (dash > 0.80) * (y % 2 < 1) * 0.30
 
 
 def water(t, seed=11):
-    """Teich mit Uferkante: Erde, Schatten, Schaum"""
-
     def paint(x, y, d, top):
         v = _water(x, y, 0, t)
-        # Zur Mitte hin wie das offene Wasser, sonst sieht man, wo eine Kachel endet
         v = np.where(d > 6.5, np.where(v > 0.55, v, 0.36), v)
         v = np.where(top < 6.0, v - 0.20, v)
         ring = 5.0 + np.sin(t * 2 * np.pi + x * 0.4) * 0.6
         v = np.where((np.abs(d - ring * 0.62) < 0.6), 0.75, v)
         c = pick(WATER, np.clip(v, 0, 0.999))
-        # Das Ufer: oben sieht man seine Wand, sonst nur eine Kante
         bank = np.where(top < 3.4, top > -9, d < 1.2)
         b = pick(DIRT, np.clip(0.55 - top * 0.13 + (noise(x / 2, y / 2, 0, seed) - 0.5) * 0.3, 0, 0.9))
         b = np.where((top < 3.4)[..., None], b, pick(DIRT, np.full(d.shape, 0.7)))
@@ -144,7 +127,6 @@ def water(t, seed=11):
 
 
 def deep(t, size=4):
-    """Offenes Wasser. Damit es sich wiederholt, laufen beide Muster über die ganze Fläche"""
     n = size * S
     x, y = grid(n, n)
     a = t * 2 * np.pi
@@ -152,15 +134,12 @@ def deep(t, size=4):
     w = q(1, 2, a) * 0.5 + q(-2, 1, 1.3 - a) * 0.4 + q(3, 1, 0.7) * 0.3 + q(1, -3, 2.1 + a) * 0.3
     row = np.floor(y / 2)
     dash = noise((x / 3 + np.sin(a + row * 1.9) * 0.7) % (n / 3), row * 5.3 + 0.5, 0, 5)
-    # Glitzern in Nestern statt überall
     nest = q(1, 1, 0.4) + q(2, -1, 2.0) * 0.7 > 0.35
     v = 0.36 - (w > 0.75) * 0.08 + (dash > 0.78) * nest * (y % 2 < 1) * 0.30
     return image(pick(WATER, np.clip(v, 0, 0.999)), 1.0), image(normals(w * 0.6, 0.6), 1.0)
 
 
 def wall(seed=21):
-    """Mauerkrone als Bogen 2 × 3"""
-
     def paint(x, y, d, top):
         near, gap, ident = cells(x / 5.33, y / 5.33, 3, seed)
         v = 0.66 + ident * 0.16 - (gap < 0.12) * 0.24 + (0.3 - near) * 0.2
@@ -173,7 +152,6 @@ def wall(seed=21):
 
 
 def face(seed=31):
-    """Vorderseite der Mauer: links, zwei Mitten, rechts, ganz allein"""
     out, nor = [], []
     for i in range(5):
         x, y = grid(S, S)
@@ -204,7 +182,6 @@ def face(seed=31):
 
 
 def build():
-    """Alles auf ein Bild: 24 × 12 Kacheln"""
     col, nor = np.zeros((12 * S, 24 * S, 4)), np.zeros((12 * S, 24 * S, 4)) + [0.5, 0.5, 1, 1]
 
     def put(pair, cx, cy):

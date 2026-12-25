@@ -1,19 +1,15 @@
-//! Glatte Linien durch ein paar Punkte, in gleich langen Schritten abgelegt: Der Ort zu einer Strecke ist ein Griff.
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 
-/// Ungefährer Abstand zweier Punkte
 const STEP: f32 = 2.0;
 const MOST: usize = 1 << 17;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Curve {
     pub pts: Vec<[f32; 2]>,
-    /// Meter zwischen zwei Punkten
     pub step: f32,
 }
 impl Curve {
-    /// Durch alle Punkte, ohne Schleifen auch bei ungleichen Abständen (Catmull-Rom, zentripetal)
     pub fn through(p: &[Vec2]) -> Self {
         let mut p = p.to_vec();
         p.dedup_by(|a, b| a.distance(*b) < 0.05);
@@ -46,7 +42,6 @@ impl Curve {
         }
         Self::along(&line)
     }
-    /// Eine Linie in gleiche Schritte teilen
     pub fn along(line: &[Vec2]) -> Self {
         let line: &[Vec2] = if line.is_empty() { &[Vec2::ZERO] } else { line };
         let total: f32 = line.windows(2).map(|w| w[0].distance(w[1])).sum();
@@ -86,7 +81,6 @@ impl Curve {
         let (i, t) = self.seg(s);
         Vec2::from(self.pts[i]).lerp(self.pts[i + 1].into(), t)
     }
-    /// Ort und Richtung vom Anfang zum Ende. Die Richtung dreht sich stetig
     pub fn look(&self, s: f32) -> (Vec2, Vec2) {
         let (i, t) = self.seg(s);
         let p = |k: usize| Vec2::from(self.pts[k]);
@@ -99,7 +93,6 @@ impl Curve {
         };
         (p(i).lerp(p(i + 1), t), way.normalize_or(Vec2::X))
     }
-    /// Nächste Stelle: Strecke und Abstand
     pub fn nearest(&self, p: Vec2) -> (f32, f32) {
         let mut best = (0.0, f32::MAX);
         for (i, w) in self.pts.windows(2).enumerate() {
@@ -112,7 +105,6 @@ impl Curve {
         }
         (best.0, best.1.sqrt())
     }
-    /// Das Stück dazwischen
     pub fn part(&self, from: f32, to: f32) -> Self {
         let mut v = vec![self.at(from)];
         let (a, b) = ((from / self.step).floor() as usize + 1, (to / self.step).ceil() as usize);
@@ -124,7 +116,6 @@ impl Curve {
         }
         Self::along(&v)
     }
-    /// Wo sich zwei Linien schneiden: Strecke auf dieser und auf der anderen
     pub fn crossings(&self, o: &Self) -> Vec<(f32, f32)> {
         let mut out = vec![];
         for (i, v) in self.pts.windows(2).enumerate() {
@@ -132,7 +123,6 @@ impl Curve {
             for (j, w) in o.pts.windows(2).enumerate() {
                 let (c, q) = (Vec2::from(w[0]), Vec2::from(w[1]) - Vec2::from(w[0]));
                 let d = r.perp_dot(q);
-                // Fast gleich gerichtet: Sie liegen aufeinander und schneiden sich nicht
                 if d.abs() < 0.03 * r.length() * q.length() + 1e-6 {
                     continue;
                 }

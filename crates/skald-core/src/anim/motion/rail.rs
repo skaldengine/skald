@@ -1,42 +1,31 @@
-//! Hände an Stangen: Geländer, Handläufe, Griffe an Wagen. Die Hand greift, wo die Stange am nächsten ist, bleibt
-//! dort liegen, während die Figur weitergeht, und fasst nach, bevor der Arm zu kurz wird.
 use super::super::math::{FWD, smooth, turn_to};
 use glam::{Quat, Vec3};
 use std::f32::consts::PI;
 
-/// So lange dauert ein Nachfassen, Sekunden
 const TIME: f32 = 0.26;
 
-/// Wo eine Hand auf ihrer Stange ist, Meter vom Anfang
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Rail {
     at: f32,
     from: f32,
     to: f32,
-    /// 0..1 beim Nachfassen
     t: f32,
     holds: bool,
-    /// Zeigt der Daumen zum Anfang der Stange?
     back: bool,
     w: f32,
 }
-/// Der Arm, der danach greift
 pub(super) struct Arm {
     pub shoulder: Vec3,
     pub long: f32,
-    /// Geschwindigkeit und Blickrichtung der Figur
     pub vel: Vec3,
     pub ahead: Vec3,
     pub u: f32,
-    /// Richtung zu den Knöcheln in Ruhe
     pub knuckles: Vec3,
 }
 impl Rail {
-    /// Ein Bild weiter. Mitte der Faust, Drehung der Hand und wie sehr sie dort ist
     pub fn go(&mut self, [a, b]: [Vec3; 2], arm: &Arm, dt: f32) -> (Vec3, Quat, f32) {
         let (d, len) = ((b - a).normalize_or(Vec3::Y), a.distance(b));
         let pace = arm.vel.dot(d);
-        // Ein Stück voraus, aber nur so weit, wie der Arm bequem reicht
         let mid = (arm.shoulder - a).dot(d);
         let aside = arm.shoulder.distance_squared(a + d * mid);
         let room = ((0.86 * arm.long).powi(2) - aside).max(0.0).sqrt();
@@ -51,7 +40,6 @@ impl Rail {
         } else if self.t >= 1.0 && (lost || (self.at - want).abs() > 0.45 * arm.u) {
             if near {
                 (self.from, self.t, self.back) = (self.at, 0.0, back);
-                // Bis dahin ist die Figur weiter
                 self.to = (want + pace * TIME).clamp(0.0, len);
             } else {
                 self.holds = !lost;
@@ -61,12 +49,10 @@ impl Rail {
             self.t = (self.t + dt / TIME).min(1.0);
             self.at = self.from + (self.to - self.from) * smooth(self.t);
         }
-        // Ein kürzer gewordenes Geländer
         self.at = self.at.min(len);
         let on = if self.holds { 1.0 } else { 0.0 };
         self.w += (on - self.w).clamp(-dt / 0.25, dt / 0.25);
         let place = a + d * self.at;
-        // Die Finger greifen von der Figur weg über die Stange, die Handfläche liegt oben auf
         let out = (place - arm.shoulder).with_y(0.0);
         let out = (out - d * out.dot(d)).with_y(0.0).normalize_or(arm.ahead);
         let upright = d.y.abs();
@@ -75,7 +61,6 @@ impl Rail {
         let hop = if self.t < 1.0 { (self.t * PI).sin() * 0.05 * arm.u } else { 0.0 };
         (place + Vec3::Y.lerp(-out, smooth(upright)) * hop, rot, smooth(self.w))
     }
-    /// Hält sie gerade fest, statt nachzufassen?
     pub fn firm(&self) -> bool {
         self.holds && self.t >= 1.0
     }
@@ -95,7 +80,6 @@ mod tests {
         for k in 0..180 {
             let at = Vec3::new(0.18, 1.4, 0.0) + vel * k as f32 / 60.0;
             let (p, q, w) = r.go(bar, &arm(at, vel), 1.0 / 60.0);
-            // Der Daumen zeigt voraus, die rechte Handfläche (−x) nach unten
             assert!((q * FWD).dot(Vec3::NEG_Z) > 0.99 && (q * Vec3::NEG_X).y < -0.8, "{q}");
             if w >= 1.0 {
                 assert!(at.distance(p) < 0.66, "{k}: {}", at.distance(p));
@@ -110,7 +94,6 @@ mod tests {
             last = Some(p);
         }
         assert!(still > moved && moved > 20, "{still} {moved}");
-        // Am Ende des Geländers lässt sie los
         for _ in 0..60 {
             r.go(bar, &arm(Vec3::new(0.18, 1.4, -6.0), Vec3::ZERO), 1.0 / 60.0);
         }

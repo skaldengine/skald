@@ -1,5 +1,3 @@
-//! Der Pinsel verteilt Modelle auf allem, was unter ihm liegt: Pflanzen, Steine, Trümmer. Ein Strich ist ein Schritt.
-//! Es entstehen Zeilen eines `[[place]]`, die man auch von Hand schreiben könnte.
 use super::{Mouse, near::Near, plane, under};
 use crate::{
     dice::Dice,
@@ -15,7 +13,6 @@ use serde::{Deserialize, Serialize};
 use skald_edit::{Item, ThingId, ThingKind, Value, json};
 use std::{collections::HashSet, time::Instant};
 
-/// Gruppe, in der alles Gemalte landet
 pub const GROUP: &str = "Painted";
 const COLUMNS: &str = "model x y z yaw pitch roll scale variation";
 
@@ -23,23 +20,15 @@ const COLUMNS: &str = "model x y z yaw pitch roll scale variation";
 #[serde(default)]
 pub struct Set {
     pub models: Vec<String>,
-    /// Meter
     pub radius: f32,
-    /// Abstand zweier Dinge
     pub gap: f32,
     pub size: [f32; 2],
-    /// 0 = steht senkrecht, 1 = lehnt sich ganz an die Fläche
     pub lean: f32,
-    /// Zufällig gekippt, höchstens so viele Grad
     pub tilt: f32,
-    /// So tief steckt es in der Fläche
     pub sink: f32,
-    /// Steiler wird nichts gesetzt
     pub slope: f32,
-    /// Figuren stoßen daran
     pub solid: bool,
     pub erase: bool,
-    /// Für diese Modelle ist der Abstand schon gewählt
     #[serde(skip)]
     pub fit: Vec<String>,
 }
@@ -62,15 +51,12 @@ impl Default for Set {
 }
 struct Line {
     erase: bool,
-    /// `[[place]]`, in das die Zeilen kommen
     into: Option<ThingId>,
     near: Near,
-    /// Was der Strahl nicht treffen soll: Gemaltes steht nicht auf Gemaltem
     skip: HashSet<u32>,
     dice: Dice,
     last: Option<Vec3>,
     count: usize,
-    /// Zeilen zum Radieren mit ihrem Ort
     rows: Vec<(Item, Vec3)>,
 }
 #[derive(Default)]
@@ -127,7 +113,6 @@ impl Brush {
         if m.at.is_none() || !m.mods.command {
             return;
         }
-        // Mit Strg macht egui aus dem Rad einen Zoom
         let k = ui.input(|i| i.zoom_delta());
         let r = &mut cx.ed.look.craft.brush.radius;
         *r = (*r * k).clamp(0.1, 60.0);
@@ -155,13 +140,11 @@ impl Brush {
         cx.ed.docs.p.begin(if erase { "Erase with the brush" } else { "Paint" });
         self.line = Some(l);
     }
-    /// Der Strich ist fertig
     pub fn end(&mut self, cx: &mut Cx) {
         let Some(l) = self.line.take() else { return };
         if l.count == 0 { cx.ed.docs.p.cancel() } else { cx.ed.docs.p.commit() }
     }
 }
-/// Einmal tupfen: einige Orte würfeln und setzen, was passt
 fn dab(cx: &mut Cx, l: &mut Line, h: &surface::Hit, set: &Set) -> Result<()> {
     let start = Instant::now();
     let tries = ((set.radius / set.gap.max(0.02)).powi(2) * 1.5).clamp(1.0, 60.0) as usize;
@@ -169,7 +152,6 @@ fn dab(cx: &mut Cx, l: &mut Line, h: &surface::Hit, set: &Set) -> Result<()> {
     let mut new: Vec<Vec<Value>> = vec![];
     for k in 0..tries {
         let (a, r) = (l.dice.range(0.0, std::f32::consts::TAU), set.radius * l.dice.f().sqrt());
-        // Der erste Tupfer trifft die Mitte: Ein Klick setzt immer etwas
         let r = if k == 0 && l.count == 0 { 0.0 } else { r };
         let above = h.pos + (u * a.cos() + v * a.sin()) * r + h.normal * (set.radius + 0.5);
         let on = surface::ray(cx, above, -h.normal, &l.skip).filter(|x| x.dist < 2.0 * set.radius + 1.5);
@@ -178,7 +160,6 @@ fn dab(cx: &mut Cx, l: &mut Line, h: &surface::Hit, set: &Set) -> Result<()> {
         };
         l.near.add(on.pos);
         new.push(row(&mut l.dice, &on, set));
-        // Bei feinen Modellen kostet jeder Strahl, das Bild soll trotzdem fließen
         if start.elapsed().as_millis() > 5 {
             break;
         }
@@ -217,7 +198,6 @@ fn row(d: &mut Dice, on: &surface::Hit, set: &Set) -> Vec<Value> {
         two(d.f()),
     ]
 }
-/// Das `[[place]]` für diese Einstellung, neu, wenn es noch keines gibt
 fn home(cx: &mut Cx, set: &Set) -> Result<ThingId> {
     let (file, after) = cx.ed.docs.target(cx.ed.select.primary());
     let p = &mut cx.ed.docs.p;
@@ -225,7 +205,6 @@ fn home(cx: &mut Cx, set: &Set) -> Result<ThingId> {
         p.info(*t).is_some_and(|i| i.key == "place" && i.group == GROUP)
             && p.get(*t, "columns").is_some_and(|c| c == COLUMNS)
             && p.get(*t, "collider").is_some() == set.solid
-            // Dort zählte die Höhe vom Boden, gemalt wird mit der in der Welt
             && p.get(*t, "ground").is_none_or(|g| g != true)
     };
     if let Some(t) = p.things(&file).into_iter().find(fits) {
@@ -239,7 +218,6 @@ fn home(cx: &mut Cx, set: &Set) -> Result<ThingId> {
     p.set_group(&[t], GROUP)?;
     Ok(t)
 }
-/// Alle Zeilen, die der Radierer nehmen darf: die Modelle des Pinsels, ohne Auswahl alles Gemalte
 fn rows(cx: &mut Cx, set: &Set) -> Vec<(Item, Vec3)> {
     let list = cx.ed.docs.list();
     let p = &cx.ed.docs.p;
@@ -283,12 +261,11 @@ mod tests {
     use super::*;
     #[test]
     fn a_row_fits_the_columns() {
-        let set = Set { models: vec!["fern".into()], tilt: 0.0, lean: 1.0, sink: 0.0, ..Default::default() };
+        let set = Set { models: vec!["far".into()], tilt: 0.0, lean: 1.0, sink: 0.0, ..Default::default() };
         let on = surface::Hit { pos: Vec3::new(1.0, 2.0, 3.0), normal: Vec3::X, dist: 1.0 };
         let r = row(&mut Dice::new(1), &on, &set);
         assert_eq!(r.len(), COLUMNS.split(' ').count());
-        assert_eq!((r[0].as_str(), r[1].as_f64(), r[3].as_f64()), (Some("fern"), Some(1.0), Some(3.0)));
-        // Ganz angelehnt zeigt oben zur Seite
+        assert_eq!((r[0].as_str(), r[1].as_f64(), r[3].as_f64()), (Some("far"), Some(1.0), Some(3.0)));
         let a = |k: usize| (r[k].as_f64().unwrap() as f32).to_radians();
         let q = Quat::from_euler(glam::EulerRot::YXZ, a(4), a(5), a(6));
         assert!((q * Vec3::Y).distance(Vec3::X) < 0.01);

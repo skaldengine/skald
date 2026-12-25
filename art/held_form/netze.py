@@ -1,5 +1,3 @@
-"""Netze aus Formen: ausdünnen, säubern, Normalen und Wölbung"""
-
 import os
 import sys
 
@@ -10,7 +8,6 @@ from sdf import F, ln, mesh
 
 
 def duenner(f, P, N, T, ziel):
-    """Netz auf `ziel` Dreiecke ausdünnen, flache Stellen zuerst; Normalen kommen neu aus der Form"""
     sys.path.append(os.path.join(ROOT, "cache", "pylib"))
     import fast_simplification as fs
 
@@ -41,7 +38,6 @@ def normalen(P, T):
 
 
 def woelbung(P, N, T, it=4):
-    """Krümmung je Ecke in 1/m: positiv = Kante nach außen, negativ = Kehle; it glättet"""
     e = np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]
     d = P[e[:, 1]] - P[e[:, 0]]
     c = -(d * N[e[:, 0]]).sum(1) / (d * d).sum(1).clip(1e-12) * 2

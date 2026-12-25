@@ -1,9 +1,7 @@
-//! Wörter der Kommandozeile zu den Angaben eines Befehls machen.
 use crate::commands::{Arg, Command, Kind};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 
-/// `--name wert`, `--name=wert`, `name=wert` oder Pflichtangaben der Reihe nach.
 pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
     let mut m = Map::new();
     let have = || c.args().map(|a| format!("--{}", a.name)).collect::<Vec<_>>().join(", ");
@@ -18,7 +16,6 @@ pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
                     .with_context(|| format!("{}: unknown option --{k}. Allowed: {}", c.name, have()))?;
                 let v = match v {
                     Some(v) => v,
-                    // Ja/Nein ohne Wert heißt ja
                     None if a.kind == Kind::Bool && words.peek().is_none_or(|w| truth(w).is_none()) => "true",
                     None => words.next().with_context(|| format!("{}: --{k} needs a value", c.name))?,
                 };
@@ -37,7 +34,6 @@ pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
     }
     Ok(m)
 }
-/// Name und, falls er im selben Wort steht, Wert. `None`: das Wort ist selbst ein Wert.
 fn named<'a>(c: &Command, w: &'a str) -> Option<(&'a str, Option<&'a str>)> {
     match w.strip_prefix("--") {
         Some(k) => Some(k.split_once('=').map_or((k, None), |(k, v)| (k, Some(v)))),
@@ -58,7 +54,6 @@ fn value(a: &Arg, v: &str) -> Result<Value> {
             Some(b) => json!(b),
             None => bail!("{}: expected true or false", a.name),
         },
-        // Dateien gelten ab dem Ordner, in dem der Befehl aufgerufen wurde
         Kind::Text if matches!(a.name, "out" | "file") => json!(std::path::absolute(v)?),
         _ => json!(v),
     })
@@ -79,7 +74,6 @@ mod tests {
             (m["key"].as_str(), m["values"].as_str(), m["cols"].as_f64()),
             (Some("env.fog"), Some("0.1,0.2"), Some(2.0))
         );
-        // Zahlen kommen als Kommazahlen an, auch ganze
         let m = args(find("perf").unwrap(), &w("hitches 3")).unwrap();
         assert_eq!((Args(&m).text("what"), Args(&m).num("nr")), (Some("hitches"), Some(3.0)));
         assert!(args(c, &w("--nosuchoption 1")).is_err());

@@ -1,5 +1,3 @@
-//! Aufkleber: ihre Tabelle und die Raytracing-Welt aus Quadern, in der die Shader sie finden. Gebaut wird nur, wenn sich
-//! etwas geändert hat.
 use crate::{
     Decal, MAX_DECALS, MAX_ON_THING, Wipe,
     gpu_types::{DecalGpu, FrameGpu, rows},
@@ -9,17 +7,14 @@ use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
 use std::sync::Arc;
 
-/// Platz auf der Karte, sobald der erste Aufkleber klebt
 struct Room {
     tlas: Accel,
     scratch: Buffer,
     table: Buffer,
 }
 pub struct Decals {
-    /// Der Würfel dagegen entsteht beim Start: Ihn zu bauen, hält die Karte an
     cube: Accel,
     room: Option<Room>,
-    /// Stand, der auf der Karte liegt
     held: Option<(Arc<Vec<Decal>>, u32)>,
     n: u32,
 }
@@ -37,12 +32,10 @@ impl Decals {
     pub fn new(gpu: &Gpu) -> Result<Self> {
         Ok(Self { cube: gpu.box_blas()?, room: None, held: None, n: 0 })
     }
-    /// Vor allen Schritten des Bildes
     pub fn record(&mut self, cmd: &Cmd, res: &Resources, all: &Arc<Vec<Decal>>) -> Result<()> {
         if self.held.as_ref().is_some_and(|(h, e)| Arc::ptr_eq(h, all) && *e == res.looks()) {
             return Ok(());
         }
-        // Zu viele: die ältesten weichen
         let list = &all[all.len().saturating_sub(MAX_DECALS)..];
         let known: Vec<_> = list.iter().filter_map(|d| Some((d, gpu(res, d)?))).collect();
         self.n = known.len() as u32;
@@ -71,12 +64,10 @@ impl Decals {
     }
 }
 
-/// Aufkleber, die an einem Ding haften
 pub fn on_thing(res: &Resources, all: &[Decal]) -> Vec<DecalGpu> {
     all[all.len().saturating_sub(MAX_ON_THING)..].iter().filter_map(|d| gpu(res, d)).collect()
 }
 
-/// Ein Wischer in der Tabelle der Aufkleber: Er ist nie zu sehen, nur der Regen fragt nach ihm (glass_rain.slang)
 fn wiper(d: &Decal, w: &Wipe) -> DecalGpu {
     DecalGpu {
         m: rows(&d.at.inverse()),

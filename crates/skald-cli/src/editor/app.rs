@@ -1,4 +1,3 @@
-//! `skald edit` im Fenster: Ereignisse verteilen, Takt halten.
 use super::{
     Opts, Project, again,
     desk::Desk,
@@ -25,16 +24,13 @@ use winit::{
 };
 
 pub struct App {
-    /// Dateien der Engine
     home: PathBuf,
     project: Option<Project>,
     validate: bool,
     o: Opts,
     panes: Vec<Pane>,
-    /// Solange kein Projekt offen ist
     front: Option<Front>,
     desk: Option<Desk>,
-    /// Schließen, sobald das neue Projekt fertig ist
     leaving: bool,
     pad: Pad,
     last: Instant,
@@ -58,7 +54,6 @@ impl App {
                     self.desk = Some(d);
                     return Ok(());
                 }
-                // Wer von einem anderen Projekt kommt, sieht keine Konsole und will ein anderes aussuchen können
                 Err(e) if self.o.alone => {
                     log::error!("{e:#}");
                     problem = Some(format!("{game} could not be opened: {e:#}"));
@@ -72,11 +67,9 @@ impl App {
         self.front = Some(f);
         Ok(())
     }
-    /// Das Startfenster, bis ein Projekt ausgesucht ist
     fn begin(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let Some(f) = &mut self.front else { return Ok(()) };
         if self.panes.is_empty() {
-            // Mit 150 % Skalierung braucht dieselbe Seite mehr Bildpunkte
             let k = screen(el, None).map_or(1.0, |m| m.scale_factor());
             let mut place = f.page.place.clone();
             place.size = place.size.map(|s| (s as f64 * k) as u32);
@@ -112,7 +105,6 @@ impl App {
                 (self.front, self.desk, self.project) = (None, Some(d), Some((root, game)));
                 el.set_control_flow(ControlFlow::Poll);
             }
-            // Mit einem kaputten Projekt endet nicht der Editor
             Err(e) => {
                 log::error!("{e:#}");
                 f.page.problem = Some(format!("{game} could not be opened: {e:#}"));
@@ -121,7 +113,6 @@ impl App {
         }
         Ok(())
     }
-    /// Zu jedem Fenster des Editors eines des Betriebssystems
     fn windows(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let Some(d) = &mut self.desk else { return Ok(()) };
         while self.panes.len() < d.shell.wins.len() {
@@ -176,7 +167,6 @@ impl App {
             p.win.set_title(&title(d));
         }
         if d.quit {
-            // Auch wenn es niemand gefragt hat, etwa auf einen Befehl von außen
             let _ = d.shell.ed.docs.keep(0.0);
             d.shell.store(true);
             d.game.iter_mut().for_each(|s| s.store(true));
@@ -186,7 +176,6 @@ impl App {
             }
             el.exit();
         }
-        // Befehle von außen kommen ohne Ereignis: oft genug nachsehen
         el.set_control_flow(ControlFlow::WaitUntil(pace.next(now, self.last)));
         Ok(())
     }
@@ -209,7 +198,6 @@ impl ApplicationHandler for App {
         let Some(i) = self.panes.iter().position(|p| p.win.id() == id) else { return };
         let Some(d) = &mut self.desk else {
             if matches!(e, WindowEvent::CloseRequested) {
-                // Mitten im Anlegen bliebe ein halber Ordner liegen
                 self.leaving = self.front.as_ref().is_some_and(|f| f.page.creating());
                 if !self.leaving {
                     el.exit();
@@ -256,7 +244,6 @@ impl ApplicationHandler for App {
     }
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
         if let Err(e) = self.round(el) {
-            // Etwa die Grafikkarte ist weg: Was offen ist, bietet der nächste Start wieder an
             self.desk.iter_mut().for_each(|d| drop(d.shell.ed.docs.keep(0.0)));
             self.result = Err(e);
             el.exit();

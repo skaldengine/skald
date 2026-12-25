@@ -1,4 +1,3 @@
--- Fähigkeiten als Baum: Was eine andere braucht, steht unter ihr, mit einer Linie dazwischen. Rechts das Gewählte.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local M = require("skald/motion")
@@ -8,7 +7,6 @@ local C = U.color
 local X = { group = nil }
 local HIGH, WIDE, DEEP, TILE = 600, 128, 132, 76
 
--- Wo jede steht: Zeile nach der längsten Kette davor, Spalte möglichst unter dem, was sie braucht
 local plan = nil
 local function layout(list)
     if plan then return plan end
@@ -21,7 +19,6 @@ local function layout(list)
         if not s or seen[id] then return -1 end
         seen[id] = true
         for _, n in s.needs do
-            -- Aus einer anderen Gruppe zieht keine Linie
             if by[n] and by[n].group == s.group then d = math.max(d, deep(n, seen) + 1) end
         end
         seen[id] = nil
@@ -53,7 +50,6 @@ local function layout(list)
                 end
                 local want = if n > 0 then math.floor(sum / n + 0.5) else i - 1
                 local col = want
-                -- Besetzt: abwechselnd rechts und links davon
                 local step = 1
                 while taken[col] or col < 0 do
                     col = if step % 2 == 1 then want + (step + 1) // 2 else want - step // 2
@@ -68,7 +64,6 @@ local function layout(list)
     plan = { at = at, groups = order }
     return plan
 end
--- Eine Gruppe als Baum
 local function tree(g, list, at)
     local top = if g.name ~= "" then 40 else 0
     local n = { w = g.cols * WIDE, h = top + g.deep * DEEP - 26 }
@@ -96,7 +91,6 @@ local function tree(g, list, at)
                     local fx, fy = x + (b.col + 0.5) * WIDE, y + top + b.row * DEEP + TILE + 24
                     local tx, ty = x + (a.col + 0.5) * WIDE, y + top + a.row * DEEP - 4
                     local mid = (fy + ty) / 2
-                    -- Rechtwinklig: hinunter, hinüber, hinunter
                     ui:line(fx, fy, fx, mid, 2, c)
                     if fx ~= tx then ui:line(fx, mid, tx, mid, 2, c) end
                     ui:line(tx, mid, tx, ty, 2, c)
@@ -120,7 +114,6 @@ local function tree(g, list, at)
         if learnt then
             tile.fill, tile.line = U.faded(C.accent, 0.14), U.faded(C.accent, 0.7)
         elseif s.can then
-            -- Was man jetzt lernen könnte, atmet leise
             tile.line = U.faded(C.accent, 0.45 + 0.25 * math.sin(M.now * 3))
         end
         table.insert(n, tile)
@@ -188,7 +181,6 @@ function X.body(page)
     end
     local trees = U.row({ gap = 24 })
     local box = U.column({ w = 780, gap = 14 })
-    -- Passen nicht alle nebeneinander, zeigt eine Reihe Knöpfe, welche Gruppe man sieht
     if wide > 780 then
         local names = {}
         for _, g in where.groups do
@@ -203,7 +195,6 @@ function X.body(page)
     table.insert(box, U.scroll({ w = 780, h = HIGH - (if wide > 780 then 50 else 0), trees }))
     return U.row({ w = "grow", gap = 30, box, P.detail(about(now), "grow", HIGH) })
 end
--- Punkte und Stufe, unten auf der Seite
 function X.foot()
     local V = require("skald/level")
     local n = U.row({ gap = 16, align = "center" })

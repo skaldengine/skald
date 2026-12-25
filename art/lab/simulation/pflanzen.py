@@ -1,13 +1,8 @@
-"""Einzelne Pflanzen für die Felder: Halme mit Ähren, junge Saat, Stoppeln, Kohlköpfe, Lavendel und Garben. Sie stehen
-über die Platten aus felder.py hinaus, damit ein Feld einen lebendigen Umriss hat.
-python art/lab/simulation/pflanzen.py"""
-
 import numpy as np
 from form import Form
 
 
 def blatt(f, mat, fuss, richtung, hoch, biegung, breit, stufen=3, var=0.5, wind=0.14):
-    """Schmales Blatt, das sich nach `richtung` neigt. Unten hält es der Boden, oben bewegt es der Wind"""
     d = np.array([np.cos(richtung), 0, np.sin(richtung)])
     q = np.array([-d[2], 0, d[0]])
     t = np.linspace(0, 1, stufen + 1)
@@ -17,7 +12,6 @@ def blatt(f, mat, fuss, richtung, hoch, biegung, breit, stufen=3, var=0.5, wind=
     pos = np.concatenate([np.stack([links, rechts], 1).reshape(-1, 3), mitte[-1:]])
     tri = [z for i in range(stufen - 1) for z in ([2 * i, 2 * i + 1, 2 * i + 3], [2 * i, 2 * i + 3, 2 * i + 2])]
     tri.append([2 * stufen - 2, 2 * stufen - 1, 2 * stufen])
-    # Das Licht liegt weich auf dem ganzen Büschel, nicht auf jedem Blatt für sich
     nrm = np.tile(np.array([0, 1.0, 0]) + d * 0.5, (len(pos), 1))
     s = np.append(np.repeat(t[:-1], 2), 1.0)
     f.netz(mat, pos, nrm / np.linalg.norm(nrm[0]), tri, var=var, ao=0.45 + 0.55 * s, maske=wind * s**2)
@@ -25,7 +19,6 @@ def blatt(f, mat, fuss, richtung, hoch, biegung, breit, stufen=3, var=0.5, wind=
 
 
 def spindel(f, mat, a, b, dick, var, wind):
-    """Ähre oder Blüte: drei Seiten, in der Mitte dick"""
     a, b = np.asarray(a, float), np.asarray(b, float)
     z = (b - a) / np.linalg.norm(b - a)
     x = np.cross(z, [0.3, 0.1, 1.0])
@@ -41,14 +34,12 @@ def spindel(f, mat, a, b, dick, var, wind):
 
 
 def fuesse(rng, n, weit):
-    """Gleichmäßig im Kreis, leicht verwackelt"""
     r, w = weit * np.sqrt((np.arange(n) + 0.5) / n), np.arange(n) * 2.39996 + rng.uniform(0, 6)
     p = np.stack([r * np.cos(w), np.full(n, -0.03), r * np.sin(w)], 1)
     return p + rng.normal(0, weit * 0.08, (n, 3)) * [1, 0, 1], w
 
 
 def korn(seed, n=13, hoch=0.92):
-    """Reifes Korn: Halm, Ähre, ein paar trockene Blätter"""
     f, rng = Form(seed), np.random.default_rng(seed)
     p, w = fuesse(rng, n, 0.26)
     for q, a in zip(p, w):
@@ -63,7 +54,6 @@ def korn(seed, n=13, hoch=0.92):
 
 
 def saat(seed, n=16):
-    """Junges Korn: kurze, breite Blätter, die auseinanderfallen"""
     f, rng = Form(seed), np.random.default_rng(seed)
     for q, a in zip(*fuesse(rng, n, 0.2)):
         hoch, faellt, var = rng.uniform(0.28, 0.48), rng.uniform(0.2, 0.7), rng.uniform(0.2, 0.9)
@@ -72,7 +62,6 @@ def saat(seed, n=16):
 
 
 def stoppeln(seed, n=22):
-    """Abgemähtes Korn, dazwischen liegt Stroh"""
     f, rng = Form(seed), np.random.default_rng(seed)
     for q, a in zip(*fuesse(rng, n, 0.36)):
         blatt(f, "halm", q, a, rng.uniform(0.12, 0.2), 0.12, 0.02, 2, rng.uniform(0.3, 1.0), 0)
@@ -83,7 +72,6 @@ def stoppeln(seed, n=22):
 
 
 def kohl(seed):
-    """Ein Kopf in einer Schale aus weiten Blättern"""
     f, rng = Form(seed), np.random.default_rng(seed)
     f.dreher("kohl", [(0.05, 0.03), (0.115, 0.09), (0.125, 0.16), (0.08, 0.225), (0.015, 0.245)], 8, var=0.75)
     for i in range(9):
@@ -94,7 +82,6 @@ def kohl(seed):
         t = np.array([0.15, 0.6, 1.0])
         mitte = np.outer(t * weit, d) + np.outer(np.array([0.02, 0.75, 1.0]) * hoch, [0, 1, 0])
         halb = np.array([0.35, 1.0, 0.55]) * breit
-        # Die Ränder stehen höher als die Rippe, darin liegt Schatten
         pos = np.stack([mitte - np.outer(halb, q) + [0, 0.03, 0], mitte, mitte + np.outer(halb, q) + [0, 0.03, 0]], 1)
         tri = []
         for k in range(2):
@@ -109,7 +96,6 @@ def kohl(seed):
 
 
 def lavendel(seed, n=34):
-    """Rundes Kissen, aus dem die Rispen strahlen"""
     f, rng = Form(seed), np.random.default_rng(seed)
     f.dreher("gruenhalm", [(0.2, -0.02), (0.27, 0.1), (0.2, 0.24), (0.03, 0.3)], 8, var=0.3, ao=0.6)
     for i in range(n):
@@ -125,7 +111,6 @@ def lavendel(seed, n=34):
 
 
 def garbe(seed):
-    """Gebundene Garbe: in der Mitte eng, oben fallen die Ähren auseinander"""
     f, rng = Form(seed), np.random.default_rng(seed)
     ring = [(0.3, 0), (0.24, 0.22), (0.15, 0.55), (0.17, 0.75), (0.27, 1.0), (0.12, 1.12)]
     f.dreher("halm", ring, 10, var=0.55, ao=0.8)

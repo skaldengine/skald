@@ -1,4 +1,3 @@
-//! Animationen aus Text: das Format der Dateien in `anims/` und seine Prüfung.
 use super::{
     clip::{Clip, ClipSet, Ease, EventDesc, Key},
     math::FWD,
@@ -15,7 +14,6 @@ use std::{collections::BTreeMap, sync::Arc};
 #[serde(default, deny_unknown_fields)]
 pub struct KeyDesc {
     t: f32,
-    /// Verlauf bis hierher: "weich", "rein" (beschleunigt), "raus" (bremst), "linear", "halt"
     ease: Option<String>,
     hips: Option<Vec3>,
     hips_rot: Option<[f32; 3]>,
@@ -35,7 +33,6 @@ pub struct KeyDesc {
     grip: Option<[f32; 2]>,
     two: Option<f32>,
     exact: Option<f32>,
-    /// Zurückgelegter Weg bis hierher: [rechts, vorne] in Metern
     r#move: Option<[f32; 2]>,
 }
 #[derive(Deserialize, Clone, Debug)]
@@ -43,27 +40,20 @@ pub struct KeyDesc {
 pub struct ClipDesc {
     #[serde(default)]
     r#loop: bool,
-    /// Ausgangspose, Standard: erste Pose der Datei
     base: Option<String>,
-    /// Nur Oberkörper: Beine laufen weiter
     #[serde(default)]
     upper: bool,
     #[serde(default)]
     key: Vec<KeyDesc>,
-    /// Statt der Haltungen eine Aufnahme aus `motions/`: "bibliothek/name"
     motion: Option<String>,
-    /// Ausschnitt der Aufnahme in Sekunden
     from: Option<f32>,
     to: Option<f32>,
-    /// Körperteil: "full", "upper", "arms" …
     mask: Option<String>,
-    /// Nur die Abweichung vom ersten Bild auf die Haltung darunter setzen
     #[serde(default)]
     add: bool,
     #[serde(default)]
     mirror: bool,
     two: Option<f32>,
-    /// Füße am Boden festhalten, die Figur mitdrehen. Beides normalerweise ja
     plant: Option<bool>,
     turn: Option<bool>,
     #[serde(default)]
@@ -71,7 +61,6 @@ pub struct ClipDesc {
 }
 
 impl KeyDesc {
-    /// Was der Schlüssel nennt, in die Haltung eintragen. Alles andere bleibt, wie es war.
     fn apply(&self, p: &mut Pose) {
         p.hips = self.hips.unwrap_or(p.hips);
         for (r, q) in [
@@ -100,20 +89,18 @@ impl KeyDesc {
         p.exact = self.exact.unwrap_or(p.exact);
     }
 }
-/// Verlauf nach seinem Namen in der Datei
 pub(super) fn easing(name: Option<&str>) -> Result<Ease> {
     Ok(match name {
-        None | Some("weich") => Ease::Smooth,
-        Some("rein") => Ease::In,
-        Some("raus") => Ease::Out,
+        None | Some("smooth") => Ease::Smooth,
+        Some("in") => Ease::In,
+        Some("out") => Ease::Out,
         Some("linear") => Ease::Linear,
-        Some("halt") => Ease::Hold,
-        Some(x) => bail!("unknown ease '{x}'. Allowed: weich, rein, raus, linear, halt"),
+        Some("hold") => Ease::Hold,
+        Some(x) => bail!("unknown ease '{x}'. Allowed: smooth, in, out, linear, hold"),
     })
 }
 
 impl ClipDesc {
-    /// Ein Stück einer Aufnahme
     fn cut(self, name: &str, libs: &Libs, motion: &str) -> Result<Clip> {
         ensure!(self.key.is_empty() && self.base.is_none(), "has a motion, so it cannot have keys or a base");
         let mut b = libs.clip(motion)?;
@@ -144,7 +131,6 @@ impl ClipDesc {
             beast: vec![],
         })
     }
-    /// Haltungen ausrechnen, jede baut auf der vorigen auf, die erste auf `base`.
     fn build(self, name: &str, base: Pose) -> Result<Clip> {
         ensure!(
             self.from.or(self.to).or(self.two).is_none() && !self.add && !self.mirror,
@@ -179,7 +165,6 @@ impl ClipDesc {
             beast: vec![],
         };
         if let Some(mask) = mask {
-            // Einzelne Körperteile gibt es nur mit Knochen
             let two = c.keys[0].pose.two;
             c.bones = Some(BoneClip { mask, two, ..bake(&Arc::new(c.clone()))? });
         }
@@ -187,14 +172,12 @@ impl ClipDesc {
     }
 }
 
-/// Nur ein Stück einer Aufnahme nehmen. Gibt zurück, ob es die ganze ist
 pub(super) fn part(b: &mut BoneClip, from: Option<f32>, to: Option<f32>) -> Result<bool> {
     let end = b.take.len();
     (b.from, b.to) = (from.unwrap_or(0.0), to.unwrap_or(end).min(end));
     ensure!(b.from >= 0.0 && b.to > b.from, "from and to must lie within 0 and {end} s");
     Ok(from.is_none() && to.is_none())
 }
-/// Ereignisse aus der Datei und Marken der Aufnahme
 pub(super) fn events(b: &BoneClip, own: Vec<EventDesc>) -> Result<Vec<EventDesc>> {
     let marks = b.take.marks.iter().filter(|m| m.t >= b.from && m.t <= b.to);
     let marks = marks.map(|m| EventDesc { t: m.t - b.from, name: m.name.clone(), value: 0.0 });
@@ -215,7 +198,6 @@ impl ClipSet {
     pub fn parse(text: &str, file: &str, libs: &Libs) -> Result<Self> {
         let d: BTreeMap<String, ClipDesc> = toml::from_str(text).with_context(|| format!("error in {file}"))?;
         let mut out: BTreeMap<String, Arc<Clip>> = BTreeMap::new();
-        // Clips können aufeinander aufbauen: so oft durchgehen, bis alle fertig sind
         let mut left: Vec<_> = d.into_iter().collect();
         while !left.is_empty() {
             let n = left.len();

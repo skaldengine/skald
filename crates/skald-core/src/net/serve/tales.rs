@@ -1,5 +1,3 @@
-//! Was sich an der Welt für immer ändert: Zerbrochenes, gefällte Pflanzen und Gegrabenes. Wer da ist, hört es gleich, wer später
-//! kommt, bekommt alles auf einmal.
 use super::super::{
     Net,
     letters::{Hurt, Letter, Soil},
@@ -7,7 +5,6 @@ use super::super::{
 };
 use crate::world::{Broken, World};
 
-/// So viele Pflanzen passen in eine Nachricht
 const MANY: usize = 4096;
 
 impl Net {

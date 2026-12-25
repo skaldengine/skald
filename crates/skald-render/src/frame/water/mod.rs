@@ -1,4 +1,3 @@
-//! Wasser im Bild: Wellen, Strömung um Hindernisse, Ringe und zuletzt die Oberfläche selbst.
 mod bed;
 mod lake;
 mod ocean;
@@ -46,14 +45,10 @@ pub struct Water {
     surface: surface::Surface,
     lake: Option<Lake>,
     swash: swash::Pipes,
-    /// Fenster für bewegtes Wasser, sobald eine Szene welches hat
     moving: Option<Swash>,
     sea: ocean::Pipes,
-    /// Wellen bis zum Horizont, sobald eine Szene ein Meer hat
     ocean: Option<Ocean>,
-    /// Das Wasser der nächsten Szene, schon unterwegs
     coming: Option<(Arc<WaterSet>, JoinHandle<Result<Bed>>)>,
-    /// Überholtes: Was diese noch anlegen, geht gleich wieder
     stale: Vec<JoinHandle<Result<Bed>>>,
 }
 impl Water {
@@ -73,7 +68,6 @@ impl Water {
         }
     }
 
-    /// Netze, Wellenfelder und Karte für die Gewässer der Szene. Nur bei Änderungen gibt es etwas zu tun.
     pub fn prepare(&mut self, gpu: &Arc<Gpu>, v: &View) -> Result<()> {
         let set = &v.water;
         if v.tide.is_some() && self.moving.is_none() {
@@ -100,7 +94,6 @@ impl Water {
         }
         Ok(())
     }
-    /// Dieses Wasser gilt bald: schon einmal neben dem Spiel auf die Karte bringen.
     pub fn expect(&mut self, gpu: &Arc<Gpu>, set: &Arc<WaterSet>) {
         let known = |s: &Arc<WaterSet>| Arc::ptr_eq(s, set);
         if self.lake.as_ref().is_some_and(|l| known(&l.set)) || self.coming.as_ref().is_some_and(|c| known(&c.0)) {
@@ -119,11 +112,9 @@ impl Water {
         self.lake.iter_mut().for_each(|l| l.shift(by));
         self.moving.iter_mut().for_each(|s| s.shift(by));
     }
-    /// Die Gewässer der Szene, falls sie welche hat
     fn wet(&self) -> Option<&Lake> {
         self.lake.as_ref().filter(|w| !w.counts.is_empty())
     }
-    /// Den großen Schritt braucht nur, wer Wasser hat
     pub fn rare(&self) -> impl Iterator<Item = skald_gpu::Pipe> + use<> {
         std::iter::once(self.surface.shade)
     }
@@ -131,12 +122,10 @@ impl Water {
         self.wet().is_some()
     }
 
-    /// Karte der Strömung, liegt wie die des Wasserstands. `u32::MAX`: kein Wasser
     pub fn flow(&self) -> u32 {
         self.wet().map_or(u32::MAX, |w| w.flow.tex)
     }
 
-    /// Das Fenster für bewegtes Wasser vor die Kamera schieben. Vor den Rahmendaten, die schon davon wissen
     pub fn follow(&mut self, cmd: &Cmd, v: &View, cur: usize) -> Result<()> {
         let Some(s) = &mut self.moving else { return Ok(()) };
         s.tide = 0;
@@ -151,11 +140,9 @@ impl Water {
             _ => Ok(()),
         }
     }
-    /// Das Fenster, falls sich in diesem Bild Wasser bewegt
     fn swash(&self) -> Option<&Swash> {
         self.moving.as_ref().filter(|s| s.tide != 0)
     }
-    /// Spiegel, Schaum und Nässe rechnen. Läuft vor der Geometrie, ihre Materialien fragen danach
     pub fn tend(&mut self, cmd: &mut Cmd, x: &Ctx) {
         if let (Some(s), Some(l)) = (self.moving.as_mut().filter(|s| s.tide != 0), &self.lake) {
             let sea = x.v.tide.as_ref().and_then(|t| t.sea.as_ref());
@@ -189,7 +176,6 @@ impl Water {
         let moving = self.moving.as_ref().filter(|s| s.tide != 0);
         let base = WaterPush { f: x.f, w: lake.list.addr, h0: lake.h0.addr, ..Zeroable::zeroed() };
         let cam = x.v.cam.pos;
-        // Die Kamera im Wasser oder knapp darüber sieht es immer, bewegtes Wasser prüft seine Kacheln selbst
         let near = || lake.set.at(cam.x, cam.z).is_some_and(|l| cam.y < l.y + 0.5);
         let seen = !x.saves(WATER_UNSEEN) || moving.is_some() || near() || lake.sight.iter().any(|s| s.seen(x.eye));
         if seen {
@@ -206,7 +192,6 @@ impl Water {
         });
     }
 
-    /// Tropfen und Schwaden, wo Wasser aufschlägt. Läuft mitten im Zeichnen der Partikel.
     pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, pane: u32) {
         if let Some(l) = self.wet() {
             self.river.draw_spray(cmd, x, l, pane);

@@ -1,4 +1,3 @@
-//! Eingaben, die nur bestimmte Werte annehmen: ganze Zahlen, und eine Auswahl zwischen Werten verschiedener Art.
 use super::{
     form::Change,
     value::{choice, typed},
@@ -6,7 +5,6 @@ use super::{
 use egui::Ui;
 use skald_edit::Value;
 
-/// Nur ganze Zahlen ab `least`, auch in Listen
 pub fn whole(c: Change, least: i32) -> Change {
     match c {
         Change::All(v) => Change::All(round(v, least)),
@@ -20,7 +18,6 @@ fn round(v: Value, least: i32) -> Value {
         v => v,
     }
 }
-/// `all`: wie ein Wert heißt und wie er im Text steht
 pub fn either(ui: &mut Ui, all: &[(&str, &str)], now: &Value, same: bool) -> Option<Change> {
     let names: Vec<&str> = all.iter().map(|a| a.0).collect();
     let other = now.to_string();

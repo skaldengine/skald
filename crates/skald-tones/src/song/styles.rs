@@ -1,34 +1,24 @@
-//! Die Stücke: Tempo, Tonart, Akkorde und wer in Ruhe und Kampf spielt.
 use super::{
     drums::{self, Beat},
     theory::{DORIAN, LYDIAN, MAJOR, MINOR, PHRYGIAN, Scale},
     voices::Voice,
 };
 
-/// Was ein Instrument spielt
 #[derive(Clone, Copy, Debug)]
 pub enum Role {
-    /// Ganze Akkorde
     Pad,
-    /// Akkordtöne nacheinander, so viele je Schlag
     Arp(u32),
-    /// Ein tiefer Ton je Takt
     Root,
-    /// Bass, so viele Töne je Schlag
     Pulse(u32),
-    /// Kurze Akkorde auf den Schlägen
     Stabs,
     Melody,
     Drums(Beat),
 }
-/// Eine Spur. `[ab, ganz da]` der Stärke, mit der sie kommt, `None` = immer
 #[derive(Clone, Copy, Debug)]
 pub struct Layer {
-    /// Ende des Dateinamens
     pub name: &'static str,
     pub role: Role,
     pub voice: Voice,
-    /// Lautstärke in dB und Oktaven über der Mitte
     pub volume: f32,
     pub octave: i32,
     pub rise: Option<[f32; 2]>,
@@ -47,10 +37,8 @@ pub struct Style {
     pub about: &'static str,
     pub bpm: f32,
     pub beats: u32,
-    /// Grundton als MIDI-Nummer, 57 = A
     pub root: i32,
     pub scale: Scale,
-    /// Stufen der Akkorde, einer je Takt, die Saat wählt eine Reihe
     pub calm: &'static [[i32; 4]],
     pub fight: &'static [[i32; 4]],
     pub quiet: &'static [Layer],

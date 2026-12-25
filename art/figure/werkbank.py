@@ -1,5 +1,3 @@
-"""Baut alle Teile einer Figur parallel, merkt sich fertige und macht aus Flächen fertige Teile"""
-
 import os
 import time
 
@@ -24,7 +22,6 @@ def part(fig, mat):
 
 
 def _run(a):
-    # Fertige Teile bleiben im Zwischenspeicher, bis sich ihr Quelltext ändert
     import inspect, hashlib, pickle
 
     fig, i, force = a
@@ -62,7 +59,6 @@ def build(fig, model, rig, force=()):
 
 
 def ganz(p, teil=0.01):
-    """Wirft lose Krümel weg: Stücke mit weniger als `teil` der Dreiecke"""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
 
@@ -81,8 +77,6 @@ def ganz(p, teil=0.01):
 
 
 def solid(f, lo, hi, h, wts, env=None, col=None, uv=None, mat=None):
-    """Fläche → fertiges Teil. wts(P) → (joints, weights); env: weitere Formen für Verdeckung; col(P,N,C) ändert
-    Eckfarben"""
     P, N, T = mesh(f, lo, hi, h * DETAIL)
     g = f if env is None else (lambda p: np.minimum(f(p), env(p)))
     C = np.zeros((len(P), 4), F)
@@ -91,7 +85,7 @@ def solid(f, lo, hi, h, wts, env=None, col=None, uv=None, mat=None):
     k = ev(f, P - N * k) / k
     C[:, 2] = np.clip(0.42 + 0.30 * noise(P, 9, 2, seed=3), 0, 1) + 1.5 * np.clip(
         k - np.median(k) - 0.08, 0, 0.5
-    )  # Kanten heller: dort reibt sich alles ab
+    )
     if col is not None:
         col(P, N, C)
     J, W = wts(P)

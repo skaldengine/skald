@@ -1,4 +1,3 @@
-//! Film aus dem laufenden Spiel: jeder Zeitschritt wird gerechnet und gezeichnet, egal wie lange das dauert.
 mod video;
 
 use crate::engine::{Engine, Eye, Img, idle};
@@ -10,60 +9,47 @@ use video::Video;
 
 #[derive(clap::Args)]
 pub struct Film {
-    /// Scene, default is the scene of the bot or the start scene of the game
-    #[arg(long)]
+    #[arg(long, help = "Scene, default is the scene of the bot or the start scene of the game")]
     scene: Option<String>,
-    /// First second of game time
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, help = "First second of game time")]
     from: f32,
-    /// Last second of game time
-    #[arg(long)]
+    #[arg(long, help = "Last second of game time")]
     to: f32,
-    /// Size of the picture in pixels
-    #[arg(long, default_value = "1920x1080", value_parser = crate::cli::values::size)]
+    #[arg(long, default_value = "1920x1080", value_parser = crate::cli::values::size, help = "Size of the picture in pixels")]
     size: [u32; 2],
-    /// Frames per second, a divisor of 60
-    #[arg(long, default_value_t = 60)]
+    #[arg(long, default_value_t = 60, help = "Frames per second, a divisor of 60")]
     fps: u32,
-    /// Internal resolution relative to the output
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Internal resolution relative to the output")]
     scale: f32,
-    /// Draw every frame this many times: smooths light and edges
-    #[arg(long, default_value_t = 3)]
+    #[arg(long, default_value_t = 3, help = "Draw every frame this many times: smooths light and edges")]
     passes: u32,
-    /// Permitted geometry error in pixels
-    #[arg(long, default_value_t = 1.4)]
+    #[arg(long, default_value_t = 1.4, help = "Permitted geometry error in pixels")]
     lod: f32,
-    /// Debug view 1 to 13, as in look
-    #[arg(long, default_value_t = 0)]
+    #[arg(long, default_value_t = 0, help = "Debug view 1 to 13, as in look")]
     debug: u32,
-    /// Quality for x264: smaller is better
-    #[arg(long, default_value_t = 14)]
+    #[arg(long, default_value_t = 14, help = "Quality for x264: smaller is better")]
     crf: u32,
-    /// Quality level: low, medium, high, ultra, cinematic
-    #[arg(long, default_value = "high")]
+    #[arg(long, default_value = "high", help = "Quality level: low, medium, high, ultra, cinematic")]
     quality: String,
-    /// Any option of the settings, for example picture.motion_blur=50
-    #[arg(long, value_name = "KEY=VALUE")]
+    #[arg(long, value_name = "KEY=VALUE", help = "Any option of the settings, for example picture.motion_blur=50")]
     set: Vec<String>,
-    /// Luau to run before the first frame. May be repeated
-    #[arg(long)]
+    #[arg(long, help = "Luau to run before the first frame. May be repeated")]
     eval: Vec<String>,
-    /// Let a bot from bots/ play while the film is rendered
-    #[arg(long)]
+    #[arg(long, help = "Let a bot from bots/ play while the film is rendered")]
     bot: Option<String>,
-    /// Sound for stereo, headphones, 5.1 or 7.1
-    #[arg(long, default_value = "stereo", value_parser = crate::tools::listen::speakers)]
+    #[arg(long, default_value = "stereo", value_parser = crate::tools::listen::speakers, help = "Sound for stereo, headphones, 5.1 or 7.1")]
     output: Speakers,
-    /// No sound track
-    #[arg(long)]
+    #[arg(long, help = "No sound track")]
     mute: bool,
-    /// Output file. .mp4 and .mkv need ffmpeg, anything else is a folder for PNG pictures
-    #[arg(long, short, default_value = "cache/film.mp4")]
+    #[arg(
+        long,
+        short,
+        default_value = "cache/film.mp4",
+        help = "Output file. .mp4 and .mkv need ffmpeg, anything else is a folder for PNG pictures"
+    )]
     pub out: PathBuf,
 }
 
-/// Wohin die fertigen Bilder gehen
 enum Target {
     Video(Video),
     Folder(PathBuf),
@@ -78,7 +64,6 @@ impl Target {
 }
 
 pub fn run(root: &Workspace, game: &str, validate: bool, s: &Film) -> Result<()> {
-    // Ohne --scene beginnt der Film dort, wo der Testspieler anfangen will
     let start = s.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
     let mut e = Engine::headless(root, game, s.scene.as_deref().or(start.as_deref()), s.size, validate)?;
     ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} does not work: 60 must be divisible by it", s.fps);
@@ -100,7 +85,6 @@ pub fn run(root: &Workspace, game: &str, validate: bool, s: &Film) -> Result<()>
     println!("{} | {n} frames in {:.0} s", s.out.display(), t.elapsed().as_secs_f32());
     Ok(())
 }
-/// Video oder Ordner, je nach Endung. Zum Video schreibt die Engine den Ton mit.
 fn open(e: &mut Engine, s: &Film) -> Result<Target> {
     if let Some(d) = s.out.parent() {
         std::fs::create_dir_all(d)?;
@@ -111,7 +95,6 @@ fn open(e: &mut Engine, s: &Film) -> Result<Target> {
     }
     if !s.mute {
         let mut a = Audio::tape_for(&e.a.sounds(), s.output)?;
-        // Ein Film spielt voll ausgesteuert. Nur wer selbst einen Regler nennt, hört es wie der Spieler
         if s.set.iter().any(|o| o.starts_with("sound.")) {
             a.volumes(&e.game.world.borrow().desk.settings.volumes(), false);
         }
@@ -119,7 +102,6 @@ fn open(e: &mut Engine, s: &Film) -> Result<Target> {
     }
     Ok(Target::Video(Video::start(s)?))
 }
-/// Rückgabe: Anzahl der Bilder
 fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
     let step = 60 / s.fps;
     let (from, to) = ((s.from * 60.0).round() as u32, (s.to * 60.0).round() as u32);
@@ -128,13 +110,11 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
     for i in 0..to {
         e.tick(idle())?;
         if let (Some(a), Target::Video(v)) = (&mut e.audio, &mut *target) {
-            // Auch vor dem ersten Bild mitlaufen lassen, damit Bild und Ton zusammenbleiben
             let sound = a.record(idle().dt);
             if i >= from {
                 v.sound(&sound)?;
             }
         }
-        // Eine Sekunde Vorlauf, damit Licht, Nebel und Kanten eingeschwungen sind
         if i + 60 < from || (i >= from && (i - from) % step != 0) {
             let l = std::mem::take(&mut e.game.world.borrow_mut().stamps);
             e.backlog.extend(l);
@@ -157,7 +137,6 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
             );
         }
     }
-    // Sonst sieht man es dem Film nur an
     if rough > 1.05 {
         println!("Graphics memory was short: some models are up to {rough:.1} times coarser than --lod asks for");
     }

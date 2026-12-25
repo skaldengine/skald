@@ -1,17 +1,14 @@
-//! Einen Weg des Schalls verfolgen: vom Ohr weg, von Wand zu Wand, bis er ins Freie kommt oder verebbt.
 use super::Acoustics;
 use crate::{assets::Height, phys::Hit, scene::Rng, world::World};
 use glam::Vec3;
 
 pub(super) const BOUNCES: usize = 10;
-/// Weiter reicht kein Strahl
 pub(super) const FAR: f32 = 140.0;
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Bounce {
     pub pos: Vec3,
     pub normal: Vec3,
-    /// Länge des Wegs hierher
     pub dist: f32,
     pub surface: u16,
 }
@@ -21,7 +18,6 @@ pub(super) struct Chain {
     pub dir: Vec3,
     pub hits: [Bounce; BOUNCES],
     pub n: u8,
-    /// Kam ins Freie
     pub open: bool,
 }
 impl Chain {
@@ -29,14 +25,12 @@ impl Chain {
         &self.hits[..self.n as usize]
     }
 }
-/// Gleichmäßig verteilte Richtung Nummer `n`
 fn direction(n: u32) -> Vec3 {
     let (a, b) = ((n as f64 * 0.754_877_666_2).fract() as f32, (n as f64 * 0.569_840_290_9).fract() as f32);
     let (y, (s, c)) = (1.0 - 2.0 * a, (b * std::f32::consts::TAU).sin_cos());
     let r = (1.0 - y * y).max(0.0).sqrt();
     Vec3::new(c * r, y, s * r)
 }
-/// Das Gelände, wenn man darüber ist. Höhlen darunter haben es nicht zur Decke
 pub(super) fn soil(w: &World, ear: Vec3) -> Option<&Height> {
     w.height.as_deref().filter(|h| ear.y > h.at(ear.x, ear.z) - 0.05)
 }
@@ -64,7 +58,6 @@ impl Acoustics {
             if left < 0.02 {
                 break;
             }
-            // Raue Wände streuen: die Hälfte spiegelt, die andere geht irgendwohin
             dir = if r.f() < 0.5 {
                 dir - n * 2.0 * dir.dot(n)
             } else {

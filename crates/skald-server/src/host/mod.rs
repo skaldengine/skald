@@ -1,4 +1,3 @@
-//! `skald host`: Server ohne Bild und Ton. Schreibt Zeilen aus JSON, liest Befehle von der Eingabe.
 mod talk;
 
 pub use talk::key;
@@ -24,31 +23,25 @@ use std::{
 };
 use talk::{console, keep, kept, people, room, say, stats};
 
-/// Wie der Server laufen soll. Dieselben Namen stehen auf der Kommandozeile und in der Datei von `--settings`
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Opts {
     pub scene: Option<String>,
     pub port: Option<u16>,
     pub players: Option<usize>,
-    /// Name in den Listen offener Spiele
     pub name: String,
     pub tags: String,
     pub password: String,
-    /// Datei mit dem Schlüssel für Eintrittskarten
     pub tokens: Option<PathBuf>,
     pub directory: Option<String>,
     pub room: bool,
     pub relay: Option<String>,
     pub relay_only: bool,
     pub local: bool,
-    /// Datei für `store`
     pub keep: Option<PathBuf>,
-    /// Ordner für die ganze Welt
     pub world: Option<PathBuf>,
     pub seconds: Option<f32>,
 }
-/// Läuft, bis jemand ihn beendet. Bei einem Neustart liest er die Dateien des Spiels noch einmal
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     signal::watch();
     let (words, begin) = (console(), Instant::now());
@@ -61,7 +54,6 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     signal::done();
     end
 }
-/// Ein Spiel ohne Grafikkarte
 pub fn open(root: &Workspace, game: &str) -> Result<Assets> {
     let mut a = Assets::open(root, game)?;
     ensure!(
@@ -71,7 +63,6 @@ pub fn open(root: &Workspace, game: &str) -> Result<Assets> {
     let m = a.all_models()?;
     a.ready_unseen(&m)?;
     a.load_infos(&m)?;
-    // Jeder Lauf für sich, nicht mit den Spielständen von jemandem
     a.saves = Default::default();
     Ok(a)
 }
@@ -80,7 +71,6 @@ struct Server<'a> {
     a: Assets,
     g: Game,
     net: Rc<RefCell<Net>>,
-    /// Der letzte Fehler. Derselbe steht nicht zweimal nacheinander da
     last: String,
 }
 impl<'a> Server<'a> {
@@ -138,7 +128,6 @@ impl<'a> Server<'a> {
             self.last = e;
         }
     }
-    /// Eine Zeile von der Eingabe. Kommt etwas zurück, ist Schluss
     fn hear(&mut self, line: &str) -> Option<Halt> {
         match line.trim() {
             "" => {}
@@ -158,7 +147,6 @@ impl<'a> Server<'a> {
     fn step(&mut self, rate: f32) {
         let input = Input { dt: 1.0 / rate, ..Default::default() };
         if let Err(e) = self.g.tick(&self.a, input, [1920, 1080]) {
-            // Ein Fehler im Skript soll nicht alle hinauswerfen
             self.wrong(e);
             if let Err(e) = self.g.keep_after_error() {
                 self.wrong(e);
@@ -198,13 +186,11 @@ impl<'a> Server<'a> {
             next += gap;
             match next.checked_duration_since(Instant::now()) {
                 Some(d) => std::thread::sleep(d),
-                // Zu weit zurück holt niemand mehr auf
                 None if next.elapsed() > Duration::from_millis(250) => next = Instant::now(),
                 None => {}
             }
         }
     }
-    /// Alles sichern, sich verabschieden, den Anschluss freigeben
     fn end(mut self, h: Halt) -> Result<Halt> {
         let world = self.g.close_world(h);
         self.net.borrow_mut().leave();

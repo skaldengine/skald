@@ -1,5 +1,3 @@
-//! NVIDIA Streamline 2.14 für Vulkan, von Hand nach den öffentlichen, frei lizenzierten Kopfdateien (sl*.h) gebunden.
-//! Jede Struktur beginnt mit einem Zeiger auf die nächste, einer Kennung und einer Version.
 use super::dll::functions;
 use skald_gpu::{Image, Use, vk};
 use std::ffi::{CStr, c_char, c_void};
@@ -35,7 +33,6 @@ pub struct Base {
 const fn base(id: Id, version: usize) -> Base {
     Base { next: std::ptr::null(), id, version }
 }
-/// Struktur mit Kennung und Vorgaben
 macro_rules! structs {
     ($($(#[$m:meta])* $t:ident $id:expr, $v:literal { $($n:ident: $ty:ty = $d:expr),* $(,)? })*) => {$(
         $(#[$m])* #[repr(C)] pub struct $t { pub base: Base, $(pub $n: $ty),* }
@@ -49,8 +46,6 @@ structs! {
         console: bool = false, log_level: u32 = 0, plugins: *const *const u16 = std::ptr::null(), plugin_count: u32 = 0,
         logs: *const u16 = std::ptr::null(), allocate: *const c_void = NONE, release: *const c_void = NONE,
         message: Option<unsafe extern "C" fn(u32, *const c_char)> = None,
-        // Zustände stellen wir selbst wieder her, Fensterfunktionen reichen wir durch, Bilder gelten je Rahmen.
-        // Nachladen aus dem Internet bleibt aus
         flags: u64 = 1 | 4 | 128,
         features: *const u32 = &DLSS, feature_count: u32 = 1, app: u32 = 0, engine: u32 = 0,
         engine_version: *const c_char = c"1".as_ptr(),
@@ -71,7 +66,6 @@ structs! {
     VulkanInfo (0x0eed6fd5, 0x82cd, 0x43a9, [0xbd, 0xb5, 0x47, 0xa5, 0xba, 0x2f, 0x45, 0xd6]), 3 {
         device: vk::Device = vk::Device::null(), instance: vk::Instance = vk::Instance::null(),
         phys: vk::PhysicalDevice = vk::PhysicalDevice::null(),
-        // Je Familie: ab welcher Nummer die Warteschlangen von Streamline liegen, und die Familie
         compute: [u32; 2] = [0; 2], graphics: [u32; 2] = [0; 2], flow: [u32; 2] = [0; 2], native_flow: bool = false,
         queue_flags: [u32; 3] = [0; 3],
     }
@@ -83,7 +77,6 @@ structs! {
     }
     Tag (0x4c6a5aad, 0xb445, 0x496c, [0x87, 0xff, 0x1a, 0xf3, 0x84, 0x5b, 0xe6, 0x53]), 1 {
         resource: *const Resource = std::ptr::null(), kind: u32 = 0, life: u32 = 0,
-        // Oben, links, Breite, Höhe
         extent: [u32; 4] = [0; 4],
     }
     Constants (0xdcd35ad7, 0x4e4a, 0x4bad, [0xa9, 0x0c, 0xe0, 0xc4, 0x9e, 0xb2, 0x3a, 0xfe]), 2 {
@@ -102,7 +95,6 @@ structs! {
         auto_exposure: u8 = 1, alpha: u8 = 0,
     }
 }
-/// Kennzahlen der Bilder: Tiefe, Bewegung, kleines Bild, großes Bild, Maske
 pub const TAGS: [u32; 5] = [0, 1, 3, 4, 36];
 
 impl Resource {
@@ -111,7 +103,7 @@ impl Resource {
         if to == Use::Storage {
             usage |= vk::ImageUsageFlags::STORAGE;
         }
-        let layout = if to == Use::Storage { 1 } else { 5 }; // GENERAL, SHADER_READ_ONLY_OPTIMAL
+        let layout = if to == Use::Storage { 1 } else { 5 };
         let format = i.format.as_raw() as u32;
         Self {
             image: i.raw,
@@ -125,7 +117,6 @@ impl Resource {
         }
     }
 }
-/// Namen aus einer Liste, die Streamline gehört
 pub unsafe fn names<'a>(n: u32, p: *const *const c_char) -> Vec<&'a CStr> {
     let all = if p.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(p, n as usize) } };
     all.iter().map(|p| unsafe { CStr::from_ptr(*p) }).collect()
@@ -146,7 +137,6 @@ pub fn text(code: i32) -> String {
 mod tests {
     use super::*;
     use std::mem::{offset_of, size_of};
-    /// Mit den echten Kopfdateien übersetzt und verglichen
     #[test]
     fn layout_as_in_the_headers() {
         assert_eq!(size_of::<Base>(), 32);

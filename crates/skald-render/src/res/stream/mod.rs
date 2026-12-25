@@ -1,5 +1,3 @@
-//! Geometrie nach Bedarf: Die Karte meldet, welche Seiten ein Bild gebraucht hat, Threads holen die fehlenden, und das
-//! nächste Bild kopiert sie auf ihren Platz. Bis dahin zeichnet sich die gröbere Fassung.
 mod fields;
 mod flow;
 mod hand;
@@ -24,27 +22,19 @@ use std::{
     time::Duration,
 };
 
-/// Höchstens so viele Seiten kommen in einem Bild dazu: 8 MB
 const PER_FRAME: usize = 64;
-/// So viele Bilder bleibt ein Strahlenteil, das niemand mehr braucht
 const LINGER: u64 = 240;
-/// Um so viel gröber wird alles höchstens, wenn nur die Strahlenteile zu viel sind oder andere Programme die Karte füllen.
-/// Die gröbsten Teile und der Vorrat an Seiten bleiben immer da: Sonst würde alles immer gröber, ohne dass etwas frei wird
 const SLIGHTLY: f32 = 1.5;
-/// Danach sieht jedes Bild nur in jedem so vielten Netz
 const TURNS: usize = 8;
 
-/// Wie es um den Vorrat steht, für `skald perf`
 #[derive(Clone, Copy, Default, Debug)]
 pub struct StreamStats {
     pub pages: usize,
     pub room: usize,
-    /// Vom letzten Bild gebraucht
     pub used: usize,
     pub missing: usize,
     pub ray_parts: usize,
     pub ray_bytes: u64,
-    /// Um so viel gröber als gewünscht, weil der Speicher nicht reicht. 1 = alles passt
     pub rough: f32,
 }
 
@@ -55,26 +45,18 @@ pub struct Stream {
     feed: Buffer,
     asked: Buffer,
     chunks: Vec<Buffer>,
-    /// Höchstens so viele Stücke
     most: usize,
     growing: bool,
-    /// Erst beim ersten Bedarf
     hands: Option<Hands>,
-    /// Netze mit Seiten: erste Seite → Nummer
     owners: HashMap<u32, u32>,
-    /// Ausgepackt, warten auf Voraussetzungen: Seite, Bestellung, Schale
     held: Vec<(u32, u32, usize)>,
-    /// Kopierte Schalen, frei ab diesem Bild
     used: VecDeque<(u64, Vec<usize>)>,
     want: BTreeMap<u32, f32>,
     want_rays: BTreeMap<(u32, u32), f32>,
     ray_bytes: u64,
-    /// Strahlenteile auf der Karte, je Achtel der Netze
     counted: [usize; TURNS],
-    /// Grafikspeicher der Karte, davon hängt ab, wie viel die Strahlenteile haben dürfen
     vram: u64,
     open: usize,
-    /// Felder in Arbeit und fertige
     sown: Vec<u64>,
     grown: Vec<(u64, Buffer)>,
     pub stats: StreamStats,
@@ -119,12 +101,10 @@ impl Stream {
         self.chunks.iter().zip(&mut chunks).for_each(|(c, a)| *a = c.addr);
         PagesGpu { table: self.table.addr, feed: self.feed.addr, asked: self.asked.addr, chunks }
     }
-    /// Um so viel gröber soll alles sein, damit es in den Speicher passt
     pub fn rough(&self) -> f32 {
         self.stats.rough
     }
 
-    /// Netz anmelden, bevor seine Zeile auf die Karte geht
     pub fn add(&mut self, id: u32, m: &mut GpuMesh) {
         let Some(model) = &m.model else { return };
         m.rays.iter().filter_map(|r| r.ray.as_ref()).for_each(|r| self.ray_bytes += r.bytes());
@@ -156,7 +136,6 @@ impl Stream {
         }
         m.model = None;
     }
-    /// Was die Karte in Bild `n` gebraucht hat: Seite und Dringlichkeit als Bits einer Zahl
     pub fn answers(&mut self, all: &[[u32; 2]], n: u64) {
         self.want.clear();
         for [p, w] in all {
@@ -164,7 +143,6 @@ impl Stream {
         }
         self.stats.used = all.len();
     }
-    /// Strahlenteil gewünscht: Netz, Teil, Dringlichkeit
     pub fn want_ray(&mut self, mesh: u32, part: u32, w: f32) {
         let e = self.want_rays.entry((mesh, part)).or_insert(w);
         *e = e.max(w);
@@ -175,7 +153,6 @@ impl Stream {
         }
         Ok(())
     }
-    /// Darf der Vorrat an Seiten noch wachsen? Die ersten Stücke braucht jedes Bild
     fn can_grow(&self, gpu: &Gpu) -> bool {
         self.chunks.len() < self.most && (self.chunks.len() < 2 || gpu.has_room((CHUNK * PAGE) as u64))
     }
@@ -187,11 +164,9 @@ impl Stream {
 }
 
 impl Resources {
-    /// Stand des Nachladens, für Messungen
     pub fn streaming(&self) -> StreamStats {
         self.stream.stats
     }
-    /// Alle Strahlenteile eines Netzes neu bauen, weil Glas daran kam oder ging. Was fein war, kommt wieder nach
     pub(super) fn rebuild_rays(&mut self, mesh: usize) -> Result<()> {
         let m = &mut self.meshes[mesh];
         let Some(model) = m.model.clone() else { return Ok(()) };
@@ -213,8 +188,6 @@ impl Resources {
         }
         Ok(())
     }
-    /// Fertiges einbauen und Fehlendes bestellen. Einmal je Bild, bevor die Tabelle der Netze übertragen wird. `turn`:
-    /// ob in diesem Bild ein Übergang der Detailstufen beginnt
     pub fn stream(&mut self, cmd: &Cmd, n: u64, turn: Turn) -> Result<()> {
         self.order(n, true)?;
         let copies = self.take(n, PER_FRAME, Duration::ZERO)?;
@@ -231,7 +204,6 @@ impl Resources {
             }
             s.used.push_back((n + FRAMES as u64, copies.iter().map(|c| c[0]).collect()));
         }
-        // Zusammenhängende Zeilen in einem Stück
         let news: Vec<_> = news.into_iter().collect();
         for run in news.chunk_by(|a, b| a.0 + 1 == b.0) {
             cmd.upload(&s.table, run[0].0 as u64 * 4, &run.iter().map(|r| r.1).collect::<Vec<_>>());
@@ -239,7 +211,6 @@ impl Resources {
         cmd.barrier();
         Ok(())
     }
-    /// Einzelbilder: Alles holen, was das letzte Bild vermisst hat, und darauf warten. Rückgabe: Es kam etwas dazu.
     pub fn stream_all(&mut self, n: u64) -> Result<bool> {
         let mut any = false;
         loop {
@@ -271,7 +242,6 @@ impl Resources {
     }
 }
 
-/// Von mehreren Änderungen derselben Zeile zählt die letzte
 fn last(news: Vec<(u32, u32)>) -> BTreeMap<u32, u32> {
     news.into_iter().collect()
 }

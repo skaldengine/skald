@@ -1,10 +1,7 @@
-"""Mauern, Turm, Pfeiler, Pflaster und das Gerüst davor"""
-
 from formen import *
 
 
 def reihen(hoehe, r):
-    """Höhen der Steinlagen"""
     y, o = 0.0, []
     while y < hoehe - 0.12:
         h = r.uniform(0.21, 0.33)
@@ -15,7 +12,6 @@ def reihen(hoehe, r):
 
 
 def teilung(lang, r, lo, hi):
-    """Fugen einer Lage"""
     o = [0.0]
     while o[-1] < lang:
         o.append(o[-1] + r.uniform(lo, hi))
@@ -29,7 +25,6 @@ def wand():
     o = []
     for k, (y, h) in enumerate(reihen(H, r)):
         for a, b in teilung(L, r, 0.38, 0.74):
-            # Die Krone ist schon angeschlagen
             if y + h > H - 0.05 and r.rand() < 0.4:
                 continue
             f = 0.004
@@ -62,7 +57,7 @@ def turm():
             s = stein(((b - a) / 2 - 0.004, h / 2 - 0.0025, tief), 1000 + 50 * k + i)
             p = s.pos.astype(float)
             g = p[:, 0] / R + w
-            q = R + (0.12 if zinne else 0) + p[:, 2]  # Zinnen stehen außen, innen liegt der Boden auf
+            q = R + (0.12 if zinne else 0) + p[:, 2]
             s.pos = np.stack([np.sin(g) * q, p[:, 1] + y + h / 2, np.cos(g) * q], 1).astype(np.float32)
             t = s.tris
             s.nrm = normalen(s.pos.astype(float), t).astype(np.float32)
@@ -71,7 +66,6 @@ def turm():
 
 
 def pfeiler():
-    """Brückenpfeiler 1,9 × 2,2 × 2 m aus großen Quadern"""
     r = np.random.RandomState(21)
     o = []
     for k, (y, h) in enumerate([(0, 0.46), (0.46, 0.42), (0.88, 0.45), (1.33, 0.42), (1.75, 0.45)]):
@@ -86,7 +80,6 @@ def pfeiler():
 
 
 def pflaster():
-    """Hof: große Platten in Lehm, 20 × 20 m, leicht gesenkt"""
     r = np.random.RandomState(12)
     o = []
     z = -10.0
@@ -115,7 +108,6 @@ def pflaster():
 
 
 def boden():
-    """Bretterboden, der oben auf dem Turm liegt"""
     o = []
     for i, x in enumerate(np.arange(-1.26, 1.27, 0.21)):
         l = np.sqrt(max(1.4**2 - x * x, 0.1)) - 0.02
@@ -126,7 +118,6 @@ def boden():
 
 
 def geruest():
-    """Holzgerüst 3,6 × 1,7 × 5 m: Stangen, Riegel, Bretter, Streben"""
     o, n = [], 0
     X, Z = (-1.8, 0.0, 1.8), (-0.85, 0.85)
     E = (0.0, 1.75, 3.5, 5.0)
@@ -164,7 +155,6 @@ def geruest():
         for z in Z:
             n += 1
             o.append(stab((a[0], a[1], z - 0.1 * np.sign(z)), (b[0], b[1], z - 0.1 * np.sign(z)), 0.045, n))
-    # Stricke um die Knoten
     for y in E[1:]:
         for x in X:
             for z in Z:

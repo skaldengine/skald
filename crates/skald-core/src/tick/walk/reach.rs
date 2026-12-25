@@ -1,16 +1,11 @@
-//! Für Testspieler: Käme diese Figur zu Fuß von hier nach dort? Gerechnet mit genau den Regeln, nach denen sie auch geht.
 use super::step::Mover;
 use crate::world::{Stance, World};
 use glam::Vec3;
 
-/// In so kurzen Stücken wird nach Löchern im Boden gesehen, Meter
 const PIECE: f32 = 0.25;
-/// Tiefer als so viele Meter wird nach einem Loch nicht gesucht
 const DEEP: f32 = 200.0;
 
 impl World {
-    /// Ein Stück geradeaus, höchstens ein paar Meter. Gibt zurück, wo die Füße landen, auch wenn sie dabei hinunterfallen,
-    /// `None`: dort ist etwas im Weg.
     pub fn stride(&self, id: u32, from: Vec3, to: Vec3) -> Option<Vec3> {
         let e = self.get(id)?;
         let (c, s) = (e.char.as_ref()?, e.scale.x);
@@ -30,7 +25,6 @@ impl World {
             p = m.go(&mut st, true, p, way / n);
             let g = m.foot.top(p.x, p.z, p.y + 0.05, DEEP);
             if g.y < p.y - m.snap {
-                // Ein Loch: dort liegt er jetzt, weiter geht es erst von unten
                 return Some(Vec3::new(p.x, g.y, p.z));
             }
         }

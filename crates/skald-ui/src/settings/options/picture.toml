@@ -1,4 +1,3 @@
-# Geschmack: was am fertigen Bild geschieht. `plain` gilt für Aufnahmen und Vergleiche ohne Spieler.
 [[group]]
 name = "picture"
 label = { en = "Picture", de = "Bild" }

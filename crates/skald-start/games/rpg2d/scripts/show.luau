@@ -6,11 +6,11 @@ S.red = { 3.0, 0.7, 0.6, 1 }
 S.bone = { 0.95, 0.9, 0.75, 1 }
 
 function S.sparks(at, count, color, speed)
-    fx:burst({ kind = "funke", pos = at, count = count, spread = speed or 3.5, size = 0.05, life = 0.6, drag = 3,
+    fx:burst({ kind = "sparks", pos = at, count = count, spread = speed or 3.5, size = 0.05, life = 0.6, drag = 3,
         color = color or S.gold })
 end
 function S.dust(at, count, spread)
-    fx:burst({ kind = "staub", pos = at + v2(0, 0.1), count = count, spread = spread or 1.6, size = 0.10, life = 0.5,
+    fx:burst({ kind = "dust", pos = at + v2(0, 0.1), count = count, spread = spread or 1.6, size = 0.10, life = 0.5,
         drag = 3, color = { 0.55, 0.55, 0.65, 0.55 } })
 end
 function S.sound(name, vol, pitch) audio:play(name, { vol = vol or 0.5, pitch = pitch or 1 }) end

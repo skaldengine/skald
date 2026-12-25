@@ -1,4 +1,3 @@
-//! `tape`: die letzten Sekunden behalten und noch einmal zeigen, siehe `crate::reel`.
 use super::{
     R,
     access::{V3, with},
@@ -35,7 +34,6 @@ impl UserData for TapeU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("keep", |lua, _, secs: f32| with(lua, |w| w.keep_tape(secs)));
         m.add_method("play", |lua, _, t: Table| {
-            // Figuren lassen sich nicht lesen wie Zahlen, sie kommen vorher heraus
             let hide: Vec<Ent> = t.get::<Option<_>>("hide")?.unwrap_or_default();
             let rest = lua.create_table()?;
             for p in t.clone().pairs::<String, Value>() {
@@ -68,7 +66,6 @@ impl UserData for TapeU {
             t.set("yaw", yaw)?;
             Ok(Some(t))
         });
-        // Teilchen und Bänder aus `f` gehören zur Vorführung, nicht zur Gegenwart
         m.add_method("into", |lua, _, f: Function| {
             let swapped = with(lua, |w| w.swap_fx())?;
             let r = f.call::<()>(());

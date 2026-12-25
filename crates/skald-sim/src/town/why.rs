@@ -1,4 +1,3 @@
-//! Warum tut jemand das? Warum steht ein Betrieb still? In Worten, für Spieler, Agenten und die Befehlszeile.
 use super::*;
 use crate::table::AGE;
 

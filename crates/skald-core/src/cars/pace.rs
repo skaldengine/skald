@@ -1,5 +1,3 @@
-//! Wie schnell die Kurven gerade gehen: Können, Nässe, Schnee, Reifen und Schäden zusammen. Danach fahren die Fahrer des
-//! Rechners, und danach färbt sich die Ideallinie für Menschen.
 use super::{Vehicle, damp::Drier, soil};
 use crate::world::World;
 use skald_drive::{
@@ -7,9 +5,7 @@ use skald_drive::{
     track::{Line, Pace, Road, Skill, pace},
 };
 
-/// Womit gerechnet wurde: Können, Nässe, Schnee, Zustand
 pub(super) type Basis = [f32; 4];
-/// Ändert sich etwas weniger, lohnt es nicht, neu zu rechnen
 const MUCH: Basis = [0.01, 0.04, 0.2, 0.03];
 
 pub(super) struct Going<'a> {
@@ -38,7 +34,6 @@ impl<'a> Going<'a> {
         let damp = if self.dry.is_some() { 0.0 } else { self.wet };
         let mut skill = Skill::of(&v.make.desc, &t.each_ref().map(|t| t.desc.clone()), damp);
         skill.pull.iter_mut().for_each(|p| p[1] *= 1.0 - v.car.hurt.power);
-        // Trocken gefahren ist nur die Linie, und auch die nicht überall gleich
         let rain = 1.0 - (t[0].desc.wet + t[1].desc.wet) * 0.5;
         let grip = |i: usize| match self.dry {
             Some(d) => hold * (1.0 - rain * self.wet * (1.0 - d.map.at(i as f32 * line.step, line.t[i]))),

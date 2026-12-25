@@ -1,4 +1,3 @@
-//! Eine Bewegung in diesem Bereich abspielen, unabhängig vom Spiel und mit dessen eigenen Bausteinen.
 use glam::Vec2;
 use skald_core::{
     flat::Drawn,
@@ -6,22 +5,17 @@ use skald_core::{
 };
 use std::sync::Arc;
 
-/// So lange bleibt eine einmalige Bewegung an ihrem Ende stehen, bevor sie von vorn beginnt
 const REST: f32 = 0.6;
-/// So lange ist ein Ereignis zu lesen
 const SAID: f32 = 0.9;
 
 pub struct Run {
-    /// Zu diesem Stand gehören Bewegung und Haltung
     base: Option<Arc<Drawn>>,
     name: String,
     pub play: Player,
     pub rig: Option<Rig>,
     pub on: bool,
-    /// 1: wie im Spiel
     pub speed: f32,
     wait: f32,
-    /// Ereignisse und wie lange sie noch zu lesen sind
     pub said: Vec<(String, f32)>,
 }
 impl Default for Run {
@@ -39,16 +33,13 @@ impl Default for Run {
     }
 }
 impl Run {
-    /// Der letzte Stand, der sich lesen ließ
     pub fn last(&self) -> Option<&Arc<Drawn>> {
         self.base.as_ref()
     }
-    /// Sekunde der Bewegung
     pub fn time(&self) -> f32 {
         let Some(c) = self.base.as_ref().map(|b| &b.sheet.clips) else { return 0.0 };
         if self.play.done { c.get(self.play.clip).map_or(0.0, |c| c.len()) } else { self.play.time(c) }
     }
-    /// An dieser Stelle anhalten
     pub fn hold(&mut self, at: f32) {
         let Some(b) = self.base.clone() else { return };
         self.on = false;
@@ -57,13 +48,11 @@ impl Run {
     fn jump(&mut self, d: &Drawn, at: f32) {
         let clips = &d.sheet.clips;
         self.play = Player::new(self.play.clip);
-        // Genau am Ende finge eine Schleife von vorn an
         let len = clips.get(self.play.clip).map_or(0.0, |c| c.len());
         self.play.seek(clips, at.clamp(0.0, (len - 1e-4).max(0.0)));
         self.rig = d.sheet.puppet.as_ref().map(Rig::new);
         self.wait = 0.0;
     }
-    /// `name` gibt es nicht: die Bewegung, mit der die Figur anfängt
     pub fn step(&mut self, d: &Arc<Drawn>, name: &str, dt: f32) {
         let s = &d.sheet;
         let clip = s.clip(name).unwrap_or(s.start);
@@ -95,7 +84,6 @@ impl Run {
                     said.push((e.into(), SAID));
                 }
             });
-            // Nach einer einmaligen käme im Spiel die nächste. Hier geht es um diese
             if self.play.done || self.play.clip != clip {
                 self.play = Player::new(clip);
                 self.play.finish(&s.clips);
@@ -103,7 +91,6 @@ impl Run {
             }
         }
         if let (Some(r), Some(p)) = (&mut self.rig, &s.puppet) {
-            // Wie stark etwas nachschwingt, hängt an Metern
             let k = 1.0 / s.texels.unwrap_or(32.0);
             r.step(p, &self.play, &s.clips, [Vec2::ZERO, Vec2::X * k, Vec2::Y * k], dt, |_, _| {});
         }

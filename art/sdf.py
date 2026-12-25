@@ -1,6 +1,3 @@
-"""Formen aus Abstandsfunktionen: beschreiben, verschmelzen, als dichtes Netz ausgeben.
-Alle Funktionen nehmen Punkte (N,3) und geben Abstände (N) zurück, innen negativ."""
-
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,7 +34,6 @@ def rot(ax, deg):
 
 
 def look(d, up=(0, 1, 0)):
-    """Drehmatrix: Spalte y zeigt in Richtung d"""
     y = np.asarray(d, F)
     y = y / np.linalg.norm(y)
     x = np.cross(y, np.asarray(up, F))
@@ -64,7 +60,6 @@ def ell(p, c, r, R=None):
 
 
 def seg(p, a, b):
-    """Abstand zur Strecke und Lage 0..1"""
     a = np.asarray(a, F)
     ab = np.asarray(b, F) - a
     h = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1)
@@ -77,7 +72,6 @@ def cone(p, a, b, ra, rb):
 
 
 def limb(p, a, b, prof, flat=None):
-    """Glied mit Radiusverlauf prof = [(lage, radius)…]; flat = (Richtung, Faktor) drückt es flach"""
     a = np.asarray(a, F)
     b = np.asarray(b, F)
     ab = b - a
@@ -120,7 +114,6 @@ def plane(p, c, n):
 
 
 def poly(p, pts, r):
-    """Schlauch entlang von Punkten, r Zahl oder Liste"""
     r = [r] * len(pts) if np.isscalar(r) else r
     d = None
     for i in range(len(pts) - 1):
@@ -143,12 +136,10 @@ def uni(*d):
 
 
 def groove(d, x, w, t):
-    """Rille der Tiefe t, wo |x| klein ist"""
     return d + t * np.exp(-((x / w) ** 2))
 
 
 def crystal(p, c, d, L, r, twist=0.0, sides=6):
-    """Eiskristall: sechseckige Säule mit Spitze"""
     R = look(d)
     q = loc(p, c, R)
     a = np.arange(sides) * 2 * np.pi / sides + twist
@@ -161,9 +152,7 @@ def crystal(p, c, d, L, r, twist=0.0, sides=6):
     )
 
 
-# ---------------------------------------------------------------- Netz
 def mesh(f, lo, hi, h, B=12, grow=1.9):
-    """Dünn besetzt auswerten (nur Blöcke nahe der Fläche), dann Surface Nets. Gibt pos, nrm, tris"""
     lo = np.asarray(lo, F) - 2 * h
     n = np.ceil((np.asarray(hi, F) + 2 * h - lo) / h).astype(int) + 1
     nb = np.ceil((n - 1) / B).astype(int)

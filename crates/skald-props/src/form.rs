@@ -1,19 +1,15 @@
-//! Die drei Grundformen: Kasten mit runden Kanten, Stange an einem Weg entlang, Drehkörper. Jede ist für sich
-//! geschlossen, so dicht unterteilt, dass Beulen und Ausbrüche hineinpassen, und kennt die Richtung ihrer Fasern.
 use crate::{cut::Cut, kit::Kit};
 use glam::{Affine3A, Quat, Vec3};
 use skald_asset::{RawMesh, Vertex, make::st};
 use skald_start::models::mesh::{close, grid, vert};
 use std::f32::consts::{PI, TAU};
 
-/// Faserrichtung, wie `grain = true` sie in den UV liest: auf ein Achteck gefaltet und um 3 verschoben
 fn fibre(n: Vec3) -> [f32; 2] {
     let n = n / n.abs().element_sum().max(1e-6);
     let sign = |x: f32| if x < 0.0 { -1.0 } else { 1.0 };
     let (x, y) = if n.z < 0.0 { ((1.0 - n.y.abs()) * sign(n.x), (1.0 - n.x.abs()) * sign(n.y)) } else { (n.x, n.y) };
     [x + 3.0, y + 3.0]
 }
-/// Stellen quer über eine Kante der Länge 2h: in den Rundungen dicht, dazwischen gleichmäßig
 fn lines(h: f32, r: f32, cell: f32) -> Vec<f32> {
     let (a, n) = (h - r, ((h - r) * 2.0 / cell).ceil().clamp(1.0, 400.0) as usize);
     let mut v = vec![-h, -h + r * 0.35];
@@ -21,11 +17,9 @@ fn lines(h: f32, r: f32, cell: f32) -> Vec<f32> {
     v.extend([h - r * 0.35, h]);
     v
 }
-/// 1 am Boden, 0 ab gut zwanzig Zentimetern darüber
 fn low(y: f32) -> f32 {
     st(0.22, 0.0, y)
 }
-/// Weg mit runden Bögen durch die Punkte, `n` Stücke zwischen je zweien
 pub fn curve(points: &[(Vec3, f32)], n: usize) -> Vec<(Vec3, f32)> {
     let at = |i: isize| points[i.clamp(0, points.len() as isize - 1) as usize];
     let mut v = vec![];
@@ -43,16 +37,13 @@ pub fn curve(points: &[(Vec3, f32)], n: usize) -> Vec<(Vec3, f32)> {
     v.push(*points.last().unwrap());
     v
 }
-/// Ecke, von `Cut` geformt und gefärbt
 struct Paint {
     c: Cut,
-    /// Verschiebt das Rauschen, damit kein Teil dem anderen gleicht
     off: Vec3,
     tone: f32,
     to: Affine3A,
 }
 impl Paint {
-    /// `p`: Stelle vor dem Verschieben, `n`: wohin sie schaut
     fn put(&self, p: Vec3, n: Vec3, edge: f32, bend: impl Fn(Vec3) -> Vec3) -> Vertex {
         let up = self.to.transform_vector3(n).y;
         let s = self.c.skin(p + self.off, up, low(self.to.transform_point3(bend(p)).y), edge, self.tone);
@@ -64,7 +55,6 @@ impl Kit {
         let off = Vec3::new(self.r(), self.r(), self.r()) * 50.0;
         Paint { c, off, tone: self.r(), to: self.at * at }
     }
-    /// Fertiges Stück zum Teil nehmen. `way`: Faserrichtung an einer Stelle
     fn join(&mut self, mut p: RawMesh, way: Option<Vec3>) {
         close(&mut p, 0);
         if let Some(w) = way {
@@ -73,7 +63,6 @@ impl Kit {
         }
         self.add(p);
     }
-    /// Ohne es zu glätten oder zu drehen
     pub fn add(&mut self, p: RawMesh) {
         let m = &mut self.part().mesh;
         let (from, mats) = (m.vertices.len() as u32, p.materials.iter().map(|n| m.material(n)).collect::<Vec<_>>());
@@ -81,13 +70,10 @@ impl Kit {
         m.indices.extend(p.indices.iter().map(|i| i + from));
         m.tri_material.extend(p.tri_material.iter().map(|i| mats[*i as usize]));
     }
-    /// Kasten mit halben Kanten `half` am Platz `at`. `bend` verformt ihn vorher, darf ihn aber nicht umstülpen
     pub fn body(&mut self, mat: &str, half: Vec3, c: Cut, at: Affine3A, bend: impl Fn(Vec3) -> Vec3 + Sync) {
-        // Bei sehr kleinen Maßen darf ein Teil dünn werden, aber nicht umstülpen
         let half = half.max(Vec3::splat(0.0015));
         let r = c.round.min(half.min_element() * 0.9);
         let inner = half - r;
-        // Ein schmales Teil soll nicht tiefer ausbrechen, als es dick ist
         let c = Cut { rough: c.rough.min(r), chip: c.chip.min(half.min_element() * 0.6), ..c };
         let paint = self.paint(c, at);
         let l = [0, 1, 2].map(|a| lines(half[a], r, c.cell * c.tight[a]));
@@ -109,7 +95,6 @@ impl Kit {
         let way = paint.to.transform_vector3(Vec3::AXES[long]);
         self.join(m, c.grain.then_some(way));
     }
-    /// Scheibe quer zu z, eine einzige Fläche: so will es Glas mit `thin`
     pub fn pane(&mut self, mat: &str, at: Vec3, x: f32, y: f32) {
         let (to, mut m) = (self.at, RawMesh::default());
         grid(&mut m, mat, 1, 1, false, |u, v| {
@@ -118,23 +103,19 @@ impl Kit {
         });
         self.add(m);
     }
-    /// Stange durch die Punkte, jeder mit seinem Halbmesser, an beiden Enden geschlossen
     pub fn rod(&mut self, mat: &str, path: &[(Vec3, f32)], c: Cut) {
         self.shaft(mat, path, c, |_, _| 1.0);
     }
-    /// Dasselbe mit eigenem Umriss. `shape`: Winkel und Weg in Metern → Vielfaches des Halbmessers
     pub fn shaft(&mut self, mat: &str, path: &[(Vec3, f32)], c: Cut, shape: impl Fn(f32, f32) -> f32 + Sync) {
         let big = path.iter().map(|p| p.1).fold(0.0, f32::max);
         let c = Cut { rough: c.rough.min(big * 0.25), chip: c.chip.min(big * 0.3), ..c };
         let paint = self.paint(c, Affine3A::IDENTITY);
-        // Je Ring: Mitte, Quer, Hoch, Halbmesser, Weg, Kante
         let mut rings: Vec<(Vec3, Vec3, Vec3, f32, f32, f32)> = vec![];
         let (mut side, mut way) = (Vec3::ZERO, 0.0);
         let last = path.len() - 1;
         for i in 0..last {
             let ((a, ra), (b, rb)) = (path[i], path[i + 1]);
             let (long, axis) = (a.distance(b), (b - a).normalize_or(Vec3::Y));
-            // Den Querstrich mitnehmen, sonst verdreht sich die Stange
             side = (side - axis * side.dot(axis)).normalize_or(axis.any_orthonormal_vector());
             let up = axis.cross(side);
             let n = (long / c.cell).ceil().clamp(1.0, 90.0) as usize;
@@ -172,7 +153,6 @@ impl Kit {
         if let Some(whole) = grain {
             let w = m.vertices.len() / (nv + 1);
             for (i, v) in m.vertices.iter_mut().enumerate() {
-                // Krumme Äste: jedes Stück hat seine eigene Richtung
                 let (_, side, up, ..) = rings[i / w];
                 let own = self.at.transform_vector3(side.cross(up));
                 v.uv = if path.len() > 2 { fibre(own.normalize_or(Vec3::Y)) } else { whole };
@@ -180,16 +160,12 @@ impl Kit {
         }
         self.add(m);
     }
-    /// Drehkörper um y, `tight.x` teilt ihn ringsum feiner. `line`: Halbmesser und Höhe, der Reihe nach. Beginnt und
-    /// endet er nicht auf der Achse, muss er zu seinem Anfang zurückkehren
     pub fn spin(&mut self, mat: &str, line: &[(f32, f32)], c: Cut) {
         self.wheel(mat, line, c, |_, _| 1.0);
     }
-    /// Dasselbe mit eigenem Umriss. `shape`: Winkel und Höhe → Vielfaches des Halbmessers
     pub fn wheel(&mut self, mat: &str, line: &[(f32, f32)], c: Cut, shape: impl Fn(f32, f32) -> f32 + Sync) {
         let big = line.iter().map(|p| p.0).fold(0.0, f32::max);
         let paint = self.paint(c, Affine3A::IDENTITY);
-        // Halbmesser, Höhe, Kante
         let mut rows = vec![(line[0].0, line[0].1, 1.0)];
         for w in line.windows(2) {
             let ((a, ya), (b, yb)) = (w[0], w[1]);
@@ -211,11 +187,9 @@ impl Kit {
         self.join(m, c.grain.then_some(way));
     }
 }
-/// Dreht die Hochachse in die Richtung `to`
 pub fn upright(to: Vec3) -> Quat {
     Quat::from_rotation_arc(Vec3::Y, to.normalize())
 }
-/// Bogen von `from` bis `to` (Grad) um die Achse z, zum Beispiel für Henkel
 pub fn arc(at: Vec3, big: f32, from: f32, to: f32, r: f32, n: usize) -> Vec<(Vec3, f32)> {
     let step = |i: usize| (from + (to - from) * i as f32 / n as f32) / 180.0 * PI;
     (0..=n).map(|i| (at + Vec3::new(step(i).cos(), step(i).sin(), 0.0) * big, r)).collect()

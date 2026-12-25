@@ -1,4 +1,3 @@
-//! Seite „Conversations“: der Graph eines Gesprächs und daneben der Text des gewählten Knotens.
 use super::{bar, choose, file_name, halves, ink, live, talk};
 use crate::{
     editor::Cx,
@@ -127,7 +126,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     } else if did.away {
         s.talk.pick = None;
     }
-    // Ein Kasten aus einer anderen Datei führt dorthin
     if let Some((to, node)) = did.double.and_then(|i| g.nodes[i].key.split_once('/')) {
         s.talk.open(to);
         s.talk.pick = Some(node.into());
@@ -136,7 +134,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         ui.scope_builder(UiBuilder::new().max_rect(right), |ui| node(ui, cx, &f, &nodes, i));
     }
 }
-/// Text eines Knotens. Er gilt, sobald man das Feld verlässt oder Strg+Eingabe drückt
 fn node(ui: &mut Ui, cx: &mut Cx, file: &str, all: &[(String, String)], i: usize) {
     let (key, now) = &all[i];
     let name = cx.ed.story.talk.name.clone();
@@ -161,7 +158,6 @@ fn node(ui: &mut Ui, cx: &mut Cx, file: &str, all: &[(String, String)], i: usize
     let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| now.clone());
     let done = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Enter));
     let open = t != *now;
-    // Mit dem, was gerade im Feld steht, prüft es die Engine selbst
     let cast = cx.live.as_ref().map(|l| l.game.world.borrow().story.speakers()).unwrap_or_default();
     let mut whole = cx.ed.docs.p.root(file).and_then(|r| cx.ed.docs.p.source(r)).unwrap_or_default();
     let above = whole.lines().count() + all[..i].iter().map(|n| n.1.lines().count()).sum::<usize>();
@@ -181,7 +177,6 @@ fn node(ui: &mut Ui, cx: &mut Cx, file: &str, all: &[(String, String)], i: usize
     });
     match bad {
         Some(e) => {
-            // Die Meldung zählt Zeilen der Datei, hier zählen die des Knotens
             let e = match e.strip_prefix("line ").and_then(|r| r.split_once(':')) {
                 Some((n, rest)) => match n.parse::<usize>().ok().and_then(|n| n.checked_sub(above)) {
                     Some(n @ 1..) if n <= t.lines().count() => format!("line {n} here:{rest}"),
@@ -208,7 +203,6 @@ fn node(ui: &mut Ui, cx: &mut Cx, file: &str, all: &[(String, String)], i: usize
         }
         let thing = cx.ed.docs.p.table(file, key);
         cx.ed.edit(&format!("Edit {name}/{key}"), |p| p.set_source(thing.unwrap(), &t));
-        // Vielleicht heißt er jetzt anders
         let own = t.lines().find_map(|l| l.strip_prefix("==")).map(|n| n.trim_matches(['=', ' ']).to_string());
         cx.ed.story.talk.pick = own.or(Some(key.clone()));
     }

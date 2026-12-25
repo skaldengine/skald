@@ -1,11 +1,9 @@
-//! Der zweite Teil der Datei: was auf dem Boden liegt, was dort wächst und wie die Gegenden heißen.
 use super::{
     Stock,
     words::What,
     write::{Paper, list},
 };
 
-/// Fehlt dem Spiel die Textur, liegt dort bis dahin eine glatte Farbe
 fn material(set: &str, size: f32, tint: [f32; 3]) -> String {
     if set.is_empty() {
         format!("{{ set = \"\", tint = {tint:?}, rough = 0.95 }}")
@@ -35,7 +33,6 @@ where = {{ slope = [36, 90] }}"#,
             material(&g[2], 6.0, [0.27, 0.26, 0.25])
         ));
     }
-    /// Orte mit Namen, für Schilder, Wetter und Klang
     pub(super) fn regions(&mut self) {
         let all = self.all;
         let named = |w: What| matches!(w, What::Village | What::Swamp | What::Cave);
@@ -73,7 +70,6 @@ where = {{ slope = [36, 90] }}"#,
             }
         }
     }
-    /// Zwischen den Häusern steht kein Wald. Ein Strich nimmt bis zu gut der Hälfte seines Halbmessers alles weg
     pub(super) fn clearings(&mut self, stock: &Stock) {
         if !stock.forest || !self.has(What::Forest) {
             return;

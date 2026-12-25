@@ -1,4 +1,3 @@
-//! Das logische Gerät mit genau den Fähigkeiten, die Skald benutzt: erst die Pflicht, dann was die Karte dazu kann.
 use super::{
     card::Card,
     demands::{self, Accel, Core, Mesh, Query, V11, V12, V13},
@@ -10,7 +9,6 @@ use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
 use std::ffi::{CStr, CString, c_char};
 
-/// `window`: Das Gerät soll auch Fensterbilder anzeigen. Scheitert es mit den Gästen, geht es ohne sie weiter.
 pub(super) fn device(
     instance: &ash::Instance,
     card: &Card,
@@ -54,7 +52,6 @@ fn open(
     if extras.has(Extra::MemoryBudget) {
         exts.push(ext::memory_budget::NAME.as_ptr());
     }
-    // Ein Treiber wie MoltenVK besteht darauf, dass man ihn als einen solchen anspricht
     if cfg!(target_os = "macos") {
         let subset = khr::portability_subset::NAME;
         let have = unsafe { instance.enumerate_device_extension_properties(card.phys) }?;
@@ -75,7 +72,6 @@ fn open(
     let (core, mut v11, mut v12, mut v13) = (Core::on(&want), V11::on(&want), V12::on(&want), V13::on(&want));
     let (mut ms, mut asf, mut rq) = (Mesh::on(&want), Accel::on(&want), Query::on(&want));
     let mut rp = vk::PhysicalDeviceRayTracingPipelineFeaturesKHR::default().ray_tracing_pipeline(true);
-    // Das Laden darf warten, das Bild nicht
     let prio = [1.0, 0.0, 1.0];
     let family =
         |f, n: u32| vk::DeviceQueueCreateInfo::default().queue_family_index(f).queue_priorities(&prio[..n as usize]);

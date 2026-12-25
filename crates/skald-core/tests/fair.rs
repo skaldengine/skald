@@ -1,8 +1,7 @@
-//! Wer beim Server auffällt: gute Schützen nicht, wer nie danebenschießt, nur Köpfe trifft oder herumzuckt, schon
-mod hilfe;
+mod support;
 
-use hilfe::game;
 use skald_core::script::Game;
+use support::game;
 
 const RANGE: &str = r#"
     local arms = require("skald/arms")
@@ -11,7 +10,6 @@ const RANGE: &str = r#"
     arms.define("shotgun", { slot = 1, magazine = 10, reserve = 50, damage = 9, pellets = 9, rate = 60 })
     local told = {}
     on("match:suspect", function(ev) table.insert(told, `{ev.p.name} {ev.why}`) end)
-    -- Ein Mensch aus Zahlen, der schießt, trifft und sich dreht
     local function man(name)
         local p = { key = name, name = name, alive = true, s = { s = { yaw = 0 }, arms = { shots = 0 } } }
         p.s.p = p
@@ -19,7 +17,6 @@ const RANGE: &str = r#"
     end
     local foe = man("foe")
     local function shoot(p, weapon, n, hits, heads)
-        -- Treffer und Köpfe gleichmäßig verteilt, sonst fiele schon der Anfang auf
         local function step(i, part, of) return math.floor(i * part / of) end
         for i = 1, n do
             local hit = step(i, hits, n) > step(i - 1, hits, n)
@@ -27,7 +24,6 @@ const RANGE: &str = r#"
             local head = hit and step(k, heads, hits) > step(k - 1, heads, hits)
             p.s.arms.shots += 1
             emit("fire", { s = p.s, weapon = weapon })
-            -- Ein Schuss durch zwei hindurch
             for _ = 1, if hit then 2 else 0 do
                 emit("hurt", { s = foe.s, by = p.s, weapon = weapon, zone = if head then "head" else nil })
             end
@@ -50,12 +46,11 @@ fn holds(name: &str, code: &str) {
 #[test]
 fn only_who_aims_better_than_a_person_stands_out() {
     holds(
-        "fair_zielen",
+        "fair_aiming",
         r#"
         local good, sure, bot = man("good"), man("sure"), man("bot")
         bot.bot = {}
         local g = { players = { good, sure, bot, foe } }
-        -- Ohne `fair` zählt niemand
         shoot(sure, "gun", 200, 200, 200)
         assert(#told == 0 and #fair.report() == 0)
         fair.start(g)
@@ -68,7 +63,6 @@ fn only_who_aims_better_than_a_person_stands_out() {
         shoot(sure, "gun", 100, 100, 100)
         table.sort(told)
         assert(#told == 2 and told[1] == "sure heads" and told[2] == "sure hits", table.concat(told, ", "))
-        -- Jeder Grund nur einmal, und wer geht, bleibt im Bericht
         shoot(sure, "gun", 100, 100, 100)
         emit("match:leave", { p = sure })
         emit("match:leave", { p = good })
@@ -82,7 +76,7 @@ fn only_who_aims_better_than_a_person_stands_out() {
 #[test]
 fn a_jerk_before_each_kill_stands_out() {
     holds(
-        "fair_zucken",
+        "fair_twitch",
         r#"
         local calm, wild = man("calm"), man("wild")
         local g = { players = { calm, wild, foe } }
@@ -94,7 +88,6 @@ fn a_jerk_before_each_kill_stands_out() {
             p.s.s.yaw = (p.s.s.yaw - turn) % 360
         end
         for _ = 1, 6 do
-            -- Über die Naht bei 360 Grad hinweg ist es nur eine kleine Drehung
             kill(calm, -20)
             kill(wild, 170)
         end

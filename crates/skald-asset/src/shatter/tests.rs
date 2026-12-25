@@ -1,7 +1,6 @@
 use super::*;
 use crate::{RawMesh, pack_normal};
 
-/// Quader mit geschlossener Oberfläche
 fn block(min: Vec3, max: Vec3, m: &mut RawMesh) {
     for k in 0..6 {
         let (a, s) = (k / 2, if k % 2 == 0 { 1.0 } else { -1.0 });
@@ -22,8 +21,6 @@ fn stone() -> RawMesh {
 fn desc(t: &str) -> BreakDesc {
     serde_json::from_str(t).unwrap()
 }
-/// Jede Kante kommt in beiden Richtungen gleich oft vor. Zurück kommt der Anteil offener Kanten. Beide Seiten eines
-/// Schnitts rechnen dieselbe Ecke auf einen Mikrometer genau aus, gerastert fiele sie manchmal in zwei Fächer.
 fn open(m: &RawMesh) -> f32 {
     let mut spots: Vec<Vec3> = vec![];
     let mut cells: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
@@ -60,10 +57,8 @@ fn volume_stays_and_pieces_are_closed() {
         assert!((v - 1.2).abs() < 0.03, "{kind}: volume {v}");
         assert!(s.pieces.len() >= 26 && s.pieces.len() < 60, "{kind}: {} pieces", s.pieces.len());
         let worst = meshes.iter().map(open).fold(0.0, f32::max);
-        // Splitter falten sich im verzerrten Raum über sich selbst, da passt nicht jede Kante
         assert!(worst < if kind == "wood" { 0.15 } else { 0.01 }, "{kind}: {worst} of the edges are open");
         assert!(meshes.iter().all(|m| m.materials.contains(&"raw".to_string())), "{kind}: no inner faces");
-        // Alles hängt zusammen
         let mut seen = vec![false; s.pieces.len()];
         let mut todo = vec![0u32];
         while let Some(i) = todo.pop() {
@@ -87,7 +82,6 @@ fn loose_parts_stay_whole_and_hold_on_to_each_other() {
     let (_, s) = m.shatter(&desc(r#"{"pieces":20,"parts":true}"#)).unwrap();
     assert_eq!(s.pieces.len(), 20);
     assert!(s.pieces.iter().all(|p| (p.volume - 0.024).abs() < 1e-4));
-    // Seite an Seite 0,2 × 0,3 m
     let near = |b: &&Bond| s.pieces[b.a as usize].mid.y == s.pieces[b.b as usize].mid.y;
     let beside: Vec<f32> = s.bonds.iter().filter(near).map(|b| b.area).collect();
     assert_eq!(beside.len(), 16);
@@ -120,7 +114,6 @@ fn a_pane_breaks_into_single_sheets() {
         assert!((15..90).contains(&s.pieces.len()), "{pattern}: {} pieces", s.pieces.len());
         let volume: f32 = s.pieces.iter().map(|p| p.volume).sum();
         assert!((volume - 0.005).abs() < 3e-4, "{pattern}: volume {volume}");
-        // Vorne genau so viel Glas wie vorher, die Rückseite fehlt, und kein erfundenes Material bleibt übrig
         let mut area = 0.0;
         for m in &meshes {
             assert!(m.materials.iter().all(|m| ["pane", "edge"].contains(&m.as_str())), "{:?}", m.materials);
@@ -134,7 +127,6 @@ fn a_pane_breaks_into_single_sheets() {
             }
         }
         assert!((area - 1.0).abs() < 0.02, "{pattern}: {area} m² of glass");
-        // Der Rahmen hält den Rand, nicht die Mitte
         let held = s.pieces.iter().filter(|p| p.low <= s.anchor && p.low < -1.0).count();
         assert!(held >= 4 && held < s.pieces.len(), "{pattern}: {held} pieces are held");
     }
@@ -154,7 +146,6 @@ fn every_part_breaks_like_what_it_is_made_of() {
     for x in 0..3 {
         block(Vec3::new(x as f32, 0.0, 0.0), Vec3::new(x as f32 + 0.99, 1.0, 0.3), &mut m);
     }
-    // Der Balken liegt darauf und ist aus dem zweiten Material
     block(Vec3::new(0.0, 1.005, 0.0), Vec3::new(3.0, 1.2, 0.2), &mut m);
     m.tri_material[36..].fill(1);
     let of = r#""of":{"oak":{"kind":"wood","strength":2.0,"inside":"splinters"}}"#;
@@ -175,10 +166,8 @@ fn every_part_breaks_like_what_it_is_made_of() {
         }
     }
     assert!(wood >= 2 && stone >= 10, "{wood} pieces of wood, {stone} of stone");
-    // Ein Material, das es nicht gibt, ist ein Fehler. Und ohne Teile gibt es nichts zu unterscheiden
     assert!(m.shatter(&desc(r#"{"parts":true,"of":{"elm":{}}}"#)).is_err());
     assert!(desc(r#"{"of":{"oak":{}}}"#).check("house").is_err());
-    // Wer davon nichts braucht, behält seine fertigen Stücke
     let plain = serde_json::to_string(&desc(r#"{"pieces":9}"#)).unwrap();
     assert!(["of", "building", "margin"].iter().all(|k| !plain.contains(&format!("\"{k}\""))), "{plain}");
 }

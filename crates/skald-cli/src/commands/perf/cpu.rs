@@ -1,4 +1,3 @@
-//! Zeit des Prozessors: das Spiel läuft ein Stück weiter, jeder Abschnitt wird gemessen.
 use crate::{
     engine::{idle, measure::r2},
     perf::{
@@ -13,13 +12,10 @@ use serde_json::{Value, json};
 use skald_work::{Clock, Tally, lanes};
 use std::path::Path;
 
-/// Die ersten Bilder nach einem Befehl sind nicht typisch
 const SETTLE: u32 = 8;
 
-/// So viele Bilder spielen und zeichnen
 pub fn run(s: &mut Session, frames: u32) -> Result<Tally> {
     let was = std::mem::replace(&mut s.paused, false);
-    // Wie in einem Fenster: Texturen kommen nebenher, statt dass jedes Bild auf alle wartet
     let gentle = s.e.gentle(true);
     let mut t = Tally::default();
     for k in 0..frames + SETTLE {
@@ -51,9 +47,7 @@ pub fn cpu(s: &mut Session, frames: u32) -> Result<Value> {
         "scripts": lines(s, &t, 5), "ram_mb": ram(),
     }))
 }
-/// Dieselben Bilder, aber von allen Threads zugleich gesehen
 pub fn cores(s: &mut Session, frames: u32, root: &Path) -> Result<Value> {
-    // Die Bilder zum Einschwingen zählen nicht mit
     run(s, SETTLE)?;
     lanes::start();
     let t = run(s, frames);
@@ -64,7 +58,6 @@ pub fn cores(s: &mut Session, frames: u32, root: &Path) -> Result<Value> {
     save(&got, &root.join("cache/dev"), &mut out)?;
     Ok(out)
 }
-/// Welche Zeilen der Skripte am meisten kosten. Ohne Zeichnen, damit viele Schritte in kurzer Zeit laufen
 pub fn scripts(s: &mut Session, frames: u32) -> Result<Value> {
     s.e.game.script.watch.reset();
     let mut t = Tally::default();
@@ -98,7 +91,6 @@ pub fn scripts(s: &mut Session, frames: u32) -> Result<Value> {
         "columns": ["line", "function", "ms per step"], "lines": lines(s, &t, 25),
     }))
 }
-/// Zeit in Luau je Schritt samt dem, was es in der Engine aufruft
 fn script_ms(t: &Tally) -> f32 {
     let p = t.parts();
     ["script", "events and draw()"].iter().filter_map(|k| p.get(*k)).sum()

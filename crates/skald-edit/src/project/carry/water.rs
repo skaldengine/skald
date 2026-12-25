@@ -1,4 +1,3 @@
-//! Gewässer in ein anderes Koordinatensystem bringen, mit Zuläufen, Räumen und dem gerechneten Teil.
 use super::{Spot, round, short, vec3};
 use crate::{ThingId, Value, json, project::Project};
 use anyhow::Result;
@@ -10,7 +9,6 @@ impl Spot {
         let p = self.point(vec3(q)?);
         Some(json!([round(p.x), round(p.y), round(p.z), round(q.get(3)?.as_f64()? * self.scale)]))
     }
-    /// Kanten in x und z. Ein See liegt immer gerade in der Welt: Eine Vierteldrehung vertauscht sie
     fn sides(&self, v: &Value) -> Option<Value> {
         let quarter = (self.deg[0] / 90.0).round();
         let across = (self.deg[0] - quarter * 90.0).abs() < 1.0 && quarter as i64 % 2 != 0;

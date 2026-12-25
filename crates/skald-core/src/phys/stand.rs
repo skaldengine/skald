@@ -1,5 +1,3 @@
-//! Steht etwas Festes noch auf etwas anderem? Gefragt wird an vielen Stellen unter ihm: Was liegt dort direkt an seiner
-//! Unterseite? Und dann, ob es auf diesen Stellen stehen bliebe oder kippte.
 use super::{Phys, Tag, g, layer::group, v};
 use glam::{Vec2, Vec3};
 use rapier3d::{
@@ -7,29 +5,21 @@ use rapier3d::{
     prelude::*,
 };
 
-/// So weit darf die Unterseite über dem liegen, worauf sie steht, m
 const GAP: f32 = 0.06;
-/// Abstand der Stellen, m, und wie viele es je Richtung höchstens sind
 const CELL: f32 = 0.25;
 const MOST: f32 = 10.0;
-/// Dazu höchstens etwa so viele über Pfosten und anderem Schmalen
 const THIN: usize = 400;
-/// In so viele Richtungen könnte es kippen
 const WAYS: u32 = 16;
 
 impl Phys {
-    /// Hat sich in der Nähe dieses Dings etwas Festes geändert?
     pub(crate) fn is_shaken(&self, id: u32, shaken: &[(Vec3, Vec3)]) -> bool {
         let Some((low, high)) = self.bounds_of(id, None) else { return false };
         let (low, high) = (low - GAP * 2.0, high + GAP * 2.0);
         shaken.iter().any(|(a, b)| low.cmple(*b).all() && high.cmpge(*a).all())
     }
-    /// Steht dieses feste Ding, oder nur das Stück `part` davon, noch auf dem Boden oder etwas Festem und kippt nicht?
-    /// Was nur neben oder über ihm ist, hält es nicht. `ground`: Höhe des Geländes
     pub(crate) fn stands_on(&self, id: u32, part: Option<u32>, ground: impl Fn(f32, f32) -> f32) -> bool {
         self.feel_feet(id, part, ground, |_| {})
     }
-    /// Dasselbe, und `on` erfährt für jede tragende Stelle, was dort trägt: `None` ist das Gelände
     pub(crate) fn feel_feet(
         &self,
         id: u32,
@@ -52,7 +42,6 @@ impl Phys {
             let layers = self.layers(p, low.y - 1.0, high.y + 1.0);
             let own = layers.iter().filter(|l| mine(&l.0));
             let (foot, thick) = own.fold((f32::MAX, 0.0f32), |(f, t), l| {
-                // Ein Netz ohne Unterseite reicht für diese Frage bis zu seinem tiefsten Punkt
                 let from = l.1.max(low.y);
                 (f.min(from), t + (l.2 - from).max(0.0))
             });
@@ -63,7 +52,6 @@ impl Phys {
                 mid += p * (thick + 1e-4);
                 all += thick + 1e-4;
             }
-            // Zwei, die auf gleicher Höhe ineinanderstecken, trügen sich sonst gegenseitig
             let under = |l: &(Tag, f32, f32)| l.0.id != id && l.1 < foot - 0.01 && l.2 >= foot - GAP;
             let (soil, stone) = (ground(p.x, p.y) >= foot - GAP, layers.iter().find(|l| under(*l)));
             if soil || stone.is_some() {
@@ -74,7 +62,6 @@ impl Phys {
         if all == 0.0 {
             return true;
         }
-        // Gibt es eine Seite, auf der es gar nichts mehr hält, fällt es dorthin
         let (mid, slack) = (mid / all, cell.max_element() * 0.5);
         !held.is_empty()
             && (0..WAYS).all(|k| {
@@ -82,7 +69,6 @@ impl Phys {
                 held.iter().any(|p| (*p - mid).dot(way) >= -slack)
             })
     }
-    /// Stellen über allem, was so schmal ist, dass das Raster daran vorbeigehen kann
     fn posts(&self, id: u32, low: Vec3, high: Vec3, cell: Vec2) -> Vec<Vec2> {
         let f = QueryFilter::only_fixed().groups(group(Group::GROUP_3, Group::GROUP_1));
         let q = self.w.query_pipeline_with_filter(f);
@@ -101,7 +87,6 @@ impl Phys {
         }
         out
     }
-    /// Quader um den festen Körper eines Dings oder um das, was von ihm noch steht
     pub(crate) fn bounds_of(&self, id: u32, part: Option<u32>) -> Option<(Vec3, Vec3)> {
         let ruin = self.ruins.get(&id).and_then(|h| self.w.bodies.get(*h)).map(|b| b.colliders()).unwrap_or_default();
         let all = self.fixed.get(&id).into_iter().chain(ruin).filter_map(|c| self.w.colliders.get(*c));
@@ -117,7 +102,6 @@ mod tests {
     use super::*;
     use glam::Quat;
 
-    /// Ein Balken von 4 m auf zwei Pfosten. Welche Pfosten stehen, sagt `posts`
     fn beam(posts: &[(u32, f32)], q: Quat) -> bool {
         let mut p = Phys::default();
         turned(&mut p, 1, Vec3::Y * 3.1, Vec3::new(2.0, 0.1, 0.1), q);
@@ -141,7 +125,6 @@ mod tests {
         let mut p = Phys::default();
         boxed(&mut p, 1, Vec3::Y * 2.0, Vec3::splat(0.5));
         boxed(&mut p, 2, Vec3::Y * 3.0, Vec3::splat(0.5));
-        // Gleich hoch und ineinander: Keiner trägt den anderen
         boxed(&mut p, 3, Vec3::new(0.8, 2.0, 0.0), Vec3::splat(0.5));
         p.step(1.0 / 60.0, |_, _, _| {});
         assert!(!p.stands_on(1, None, |_, _| 0.0) && p.stands_on(2, None, |_, _| 0.0));

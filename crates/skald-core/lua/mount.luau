@@ -1,10 +1,3 @@
--- Reittiere: aufsitzen, reiten mit Schwung, springen, schwimmen, fliegen, aus dem Sattel kämpfen, abgeworfen werden,
--- und ein Tier, das folgt und auf Ruf kommt. Beschreibung in docs/en/riding.md
---   local horse = require("skald/mount").new(world:find("horse"))
---   function tick(dt)
---       if input:pressed("use") then horse:use(hero) end
---       horse:control(input, dt)
---   end
 local gait, sky = require("skald/mount/gait"), require("skald/mount/sky")
 local nerve, follow = require("skald/mount/nerve"), require("skald/mount/follow")
 local sense = require("skald/mount/look")
@@ -13,19 +6,14 @@ local Mount = {}
 Mount.__index = Mount
 
 local OPTIONS = {
-    -- Boden: m/s, Grad je Sekunde, m/s², Meter
     walk = 1.6, trot = 3.7, canter = 6.6, gallop = 11.5, swim = 1.7, turn = 130, agile = 10, push = 3.4, brake = 6.5,
     high = 1.2, leap = 5, drop = 1.3, wade = 0.9, long = 1.2, auto = true, wind = 26, rest = 12,
-    -- Luft: Gleiten, Flug, schnell, Grad nach oben und unten. `length` und `wave` für freie Körper
     glide = 11, air = 17, dash = 27, climb = 36, dive = 42, length = 45, wave = 1.4,
-    -- Ohne Reiter: Abstand beim Folgen, ab wann es von anderswo auftaucht und wie nah, Umkreis beim Grasen
     gap = 4, far = 70, near = 26, roam = 9, idles = { "graze" },
-    -- Reiter
     reach = 2.8, on = 1.7, off = 1.3, steer = "camera", trust = 0.6, throws = true, crash = 7, charge = 0.8,
     trample = false, hoof = false, keys = {},
 }
 
--- Nur wer entscheidet, führt ein Tier ohne Reiter, und eine Wiederholung meldet nichts ein zweites Mal
 local online, net = pcall(_net)
 local function client() return online and not net.server end
 
@@ -40,14 +28,12 @@ function M.new(e, o)
     if all.steer ~= "camera" and all.steer ~= "reins" then
         error(`skald/mount: steer = "{all.steer}" is not known, use "camera" or "reins"`, 2)
     end
-    -- Maße gelten bei Größe 1
     for _, k in { "high", "drop", "wade", "long" } do
         all[k] *= e.scale
     end
     local h = setmetatable({
         e = e,
         o = all,
-        -- Was das Reiten sich merkt, nur Zahlen und Vektoren: für net.keep
         s = { speed = 0, bend = 0, hop = 0, air = 0, hold = 0, wind = 1, stuck = 0, nose = 0, sky = false },
         mode = "stay",
         trust = all.trust,
@@ -61,7 +47,6 @@ function M.new(e, o)
         home = e.pos,
         hit = {},
         clips = {},
-        -- Weder Beine noch Gangart: ein freier Körper, der seiner Linie folgt
         free = e.pace == nil,
     }, Mount)
     local old = world.restored and store._mounts and store._mounts[e.name]
@@ -76,7 +61,6 @@ function M.new(e, o)
     table.insert(M.list, h)
     return h
 end
--- Das Reittier zu einem Tier oder zu dem, der darauf sitzt
 function M.of(e)
     if not e then return nil end
     for _, h in M.list do
@@ -84,7 +68,6 @@ function M.of(e)
     end
     return nil
 end
--- Das nächste, auf das `who` jetzt steigen könnte
 function M.near(who)
     local best, far = nil, math.huge
     for _, h in M.list do
@@ -104,7 +87,6 @@ function Mount:tell(what, more)
     ev.rider = ev.rider or self.e.rider
     emit("ride", ev)
 end
--- Eine Animation zeigen, wenn es sie hat. Gibt ihre Dauer zurück
 function Mount:show(clip)
     if self.free then return nil end
     if self.clips[clip] == nil then self.clips[clip] = (pcall(self.e.events, self.e, clip)) end
@@ -127,7 +109,6 @@ function Mount:follow(who) follow.go(self, "follow", who) end
 function Mount:stay() follow.go(self, "stay") end
 function Mount:graze() follow.go(self, "free") end
 
--- Aufsitzen, gleich mit `secs = 0`
 function Mount:board(who, secs)
     if self.down or not self.e.alive or self.e.rider then return false end
     who.vel = v3()
@@ -137,7 +118,6 @@ function Mount:board(who, secs)
     self.s.hold, self.halts = 0, false
     return true
 end
--- Absitzen, auf der Seite, auf der Platz ist. Vorher hält es an. false: hier nicht
 function Mount:leave(secs)
     local r, e = self.e.rider, self.e
     if not r or r.seated < 1 then return false end
@@ -150,14 +130,12 @@ function Mount:leave(secs)
     r:dismount(secs or self.o.off, if blocked and not world:ray(from, right, wide) then "right" else "left")
     return true
 end
--- Ein Knopf für beides. Gibt "on", "off" oder nil zurück
 function Mount:use(who)
     if self.e.rider == who then return if self:leave() then "off" else nil end
     if who.mounted or who.down or self:distance(who.pos) > self.o.reach + self.e.radius then return nil end
     return if self:board(who) then "on" else nil
 end
 
--- Lenken: way = Richtung in der Welt, Länge 0 bis 1. c = { sprint, walk, jump, up, down, rein }
 function Mount:go(way, dt, c)
     local e, s = self.e, self.s
     self.quiet = 0
@@ -165,7 +143,6 @@ function Mount:go(way, dt, c)
     c = c or {}
     local r = e.rider
     if self.wild > 0 or e.down or r and r.seated < 1 then
-        -- Beim Aufsteigen hält es still
         way, c = v3(), {}
         if self.wild > 0 and not s.sky and not self.free then
             e.vel, s.speed = v3(), 0
@@ -187,7 +164,7 @@ function Mount:go(way, dt, c)
         s.speed = math.min(s.speed, self.o.gallop)
         self:tell("landed")
     elseif e.flying then
-        s.sky = true -- der Server hat es abheben sehen, hier war es noch am Boden
+        s.sky = true
     end
     if not s.sky and c.jump and e.winged and (s.speed > self.o.trot * 0.9 or not e.grounded) then sky.off(self) end
     if s.sky then sky.go(self, way, dt, c) else gait.go(self, way, dt, c) end
@@ -199,8 +176,6 @@ local function has(name)
     if known[name] == nil then known[name] = (pcall(input.down, input, name)) end
     return known[name]
 end
--- Mit den Geräten eines Spielers. `eye`: seine Kamera, ohne Angabe die erste, oder die Richtung seines Blicks in Grad:
--- h:control(p.input, dt, p.input.yaw) in net.move
 function Mount:control(i, dt, eye)
     if not self.e.rider then return end
     local own = self.o.keys
@@ -246,7 +221,6 @@ local function housekeep(h, dt)
         end
         h.had = r
     end
-    -- Nach dem Absitzen geht die Kamera zurück, auch wenn niemand mehr nach ihr fragt
     if h.view and not r then sense.look(h, h.view.of, dt) end
     if client() then return end
     if e.down then h.down = true elseif h.down and not h.dead then h.down = false end
@@ -257,7 +231,6 @@ local function housekeep(h, dt)
     if r then
         h.trust = math.min(h.trust + dt / 1800, 1)
         nerve.trample(h, dt)
-        -- Hat niemand die Zügel genommen, läuft es aus
         h.quiet += 1
         if h.quiet > 8 then h:go(v3(), dt, {}) end
     elseif h.bolt > 0 or h.wild > 0 then

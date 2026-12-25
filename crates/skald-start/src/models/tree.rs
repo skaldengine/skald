@@ -1,4 +1,3 @@
-//! Nadelbaum: Stamm, Äste in Quirlen, Nadeln als kurze Halme an den Zweigen.
 use super::{mesh::vert, solid::lathe};
 use glam::Vec3;
 use skald_asset::{
@@ -19,7 +18,6 @@ pub fn tree(seed: u32, tall: f32) -> RawMesh {
     }
     m
 }
-/// Ast Nummer `k` von `count`, von unten gezählt
 fn branch(m: &mut RawMesh, mat: u32, seed: u32, tall: f32, k: i32, count: i32) {
     let r = |k: i32, l: i32| rnd(k, l, seed);
     let t = (k as f32 + r(k, 0)) / count as f32;
@@ -27,7 +25,6 @@ fn branch(m: &mut RawMesh, mat: u32, seed: u32, tall: f32, k: i32, count: i32) {
     let len = (0.27 * tall * (1.0 - t).powf(0.8) * st(-0.15, 0.10, t) + 0.12) * (0.72 + 0.5 * r(k, 2));
     let out = Vec3::new(a.cos(), 0.0, a.sin());
     let side = Vec3::new(-out.z, 0.0, out.x);
-    // Äste hängen unten und streben oben zum Licht
     let at = |q: f32| Vec3::Y * (y - 0.3 + len * q * (0.30 * t - 0.12) - len * 0.24 * q * q) + out * len * q;
     for i in 0..(len * 58.0) as i32 {
         let j = k * 400 + i;

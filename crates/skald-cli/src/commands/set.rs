@@ -1,4 +1,3 @@
-//! `set`: einen Wert im laufenden Spiel zeigen oder ändern, ohne eine Datei anzufassen.
 use super::{
     Command,
     args::{Args, Kind::*, may, must},
@@ -31,7 +30,6 @@ fn show_or_set(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
 
 const FLAT: &str = "this scene is not 2D, it has no [canvas]";
 
-/// Wert lesen und wahlweise setzen. Rückgabe: alter Wert.
 pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Result<Value> {
     let p: Vec<&str> = key.split('.').collect();
     match p[0] {
@@ -53,7 +51,6 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         ),
     }
 }
-/// `path`: `fog` oder tiefer, `grade.temperature`
 fn env(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
     let mut j = serde_json::to_value(&s.e.game.world.borrow().scene.env)?;
     let old = dig(&mut j, path, None, key)?;
@@ -69,7 +66,6 @@ fn sky(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Va
     }
     Ok(old)
 }
-/// Eine neue Lage gilt sofort, ohne Übergang
 fn weather(s: &mut Session, field: &str, new: Option<Value>) -> Result<Value> {
     let old = s.e.game.eval(&format!("return world.weather.{field}"))?;
     if let Some(v) = new {
@@ -89,7 +85,6 @@ fn quality(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Resul
     }
     Ok(old)
 }
-/// Aus `[canvas]` einer 2D-Szene, auch tiefer: `look.bloom`
 fn canvas(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
     let mut j = serde_json::to_value(&s.e.game.world.borrow().flat.as_ref().context(FLAT)?.desc.canvas)?;
     let set = new.is_some();
@@ -113,7 +108,6 @@ fn layer(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>
     }
     Ok(old)
 }
-/// Weg der Grafikkarte ein- oder ausschalten, siehe `EXTRAS`
 fn feature(s: &mut Session, name: &str, new: Option<Value>) -> Result<Value> {
     let names = || EXTRAS.iter().map(|e| e.name).collect::<Vec<_>>().join(", ");
     let x = extra(name).with_context(|| format!("'{name}' is not a feature. Available: {}", names()))?;
@@ -147,7 +141,6 @@ fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], 
     }
     Ok(old)
 }
-/// `effect.torch.embers.rate`: Die Quelle wird mit ihrem Namen genannt, `effect.torch.light.power` geht auch
 fn effect(s: &mut Session, key: &str, name: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
     let mut w = s.e.game.world.borrow_mut();
     let mut j = serde_json::to_value(&**w.effects.get(name)?)?;
@@ -200,7 +193,6 @@ fn entity(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value
     Ok(old)
 }
 
-/// Wert für einen Shader des Spiels an einem einzelnen Ding
 fn shade(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>) -> Result<Value> {
     let old = {
         let w = s.e.game.world.borrow();
@@ -214,7 +206,6 @@ fn shade(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>
     Ok(old)
 }
 
-/// Text zu JSON: Zahlen, Listen und Wahrheitswerte erkennen, sonst Text.
 pub fn parse(v: &str) -> Value {
     if v.contains(';') {
         return Value::Array(v.trim_matches(['[', ']']).split(';').map(|x| parse(x.trim())).collect());
@@ -233,7 +224,6 @@ fn lua(v: &Value, vectors: bool) -> String {
         v => v.to_string(),
     }
 }
-/// Wert unter einem Pfad wie `a.tint` holen und wahlweise ersetzen.
 fn dig(root: &mut Value, path: &[&str], new: Option<Value>, full: &str) -> Result<Value> {
     let mut at = root;
     for p in path {
@@ -246,7 +236,6 @@ fn dig(root: &mut Value, path: &[&str], new: Option<Value>, full: &str) -> Resul
     }
     Ok(old)
 }
-/// Drei Werte sind nur die Farbe, dann bleibt die alte Stärke.
 fn tint(v: &mut Value, old: &Value) {
     if let (Value::Array(v), Value::Array(old)) = (v, old)
         && v.len() == 3

@@ -1,5 +1,3 @@
-//! Materialien schreiben. Neue kommen dazu. Bei vorhandenen ändert sich nur, was die Datei jetzt anders sagt als beim
-//! letzten Mal, und auch das nur, wo niemand von Hand etwas anderes hingeschrieben hat.
 use super::{Job, record};
 use anyhow::{Context, Result};
 use skald_edit::{Project, ThingId, Value, schema::equal};
@@ -7,7 +5,6 @@ use std::{collections::BTreeSet, fmt::Write, path::Path};
 
 const LIST: &str = "materials.toml";
 
-/// Alle Dateien, in denen ein Material stehen kann
 fn open(p: &mut Project) -> Result<Vec<String>> {
     let mut files = p.open_folder("materials")?;
     if p.game().join(LIST).exists() {
@@ -16,16 +13,13 @@ fn open(p: &mut Project) -> Result<Vec<String>> {
     }
     Ok(files)
 }
-/// Lassen sich die Materialien des Spiels überhaupt lesen?
 pub fn check(dir: &Path) -> Result<()> {
     open(&mut Project::new(dir)).map(drop).context("The materials of the game have an error, fix that first")
 }
-/// Steht ein Name im Spiel schon für ein anderes Material oder andere Bilder? `name`: Name dieses Imports
 pub fn foreign(dir: &Path, name: &str) -> Result<impl Fn(&str) -> bool + use<>> {
     let all = record::load(dir)?;
     let mut p = Project::new(dir);
     let files = open(&mut p)?;
-    // Ein Modell ohne Eintrag kam, bevor es die Liste gab. Seine Materialien heißen weiter wie damals
     let early = !all.contains_key(name) && dir.join("models").join(format!("{name}.skraw")).exists();
     let (name, sets) = (name.to_string(), dir.join("textures"));
     Ok(move |n: &str| {
@@ -36,15 +30,12 @@ pub fn foreign(dir: &Path, name: &str) -> Result<impl Fn(&str) -> bool + use<>> 
             return true;
         }
         match files.iter().find_map(|f| p.table(f, n)) {
-            // Der Import legt seine Bilder immer auf die UVs des Modells
             Some(id) => p.get(id, "a").is_some() && p.get(id, "a.uv") != Some(Value::Bool(true)),
             None => sets.join(format!("{n}_base.png")).exists(),
         }
     })
 }
 impl Job<'_> {
-    /// Neue Bilder vormerken, bevor sie auf der Platte liegen. Bricht der Import danach ab, gehörten sie sonst
-    /// niemandem, und der nächste gäbe jedem Material eine Nummer
     pub fn claim<'n>(&self, sets: impl Iterator<Item = &'n str>) -> Result<()> {
         let there = |n: &str| self.dir.join("textures").join(format!("{n}_base.png")).exists();
         let new: Vec<&str> = sets.filter(|n| *n != "plain_white" && !there(n)).collect();
@@ -62,7 +53,6 @@ impl Job<'_> {
         }
         record::save(&self.dir, &all)
     }
-    /// `new`: Name und TOML-Zeilen
     pub fn add_materials(&self, new: &[(String, String)], notes: &mut BTreeSet<String>) -> Result<()> {
         let mut all = record::load(&self.dir)?;
         let whole = self.whole();
@@ -80,7 +70,6 @@ impl Job<'_> {
         let mut text = String::new();
         for (n, t) in new {
             let now: toml::Table = toml::from_str(t).with_context(|| format!("material '{n}'"))?;
-            // Nur vorgemerkt ist noch nicht geschrieben
             let was = own.materials.get(n).filter(|t| !t.is_empty());
             match (files.iter().find_map(|f| p.table(f, n)), was) {
                 (None, _) => write!(text, "[{n}]\n{t}")?,
@@ -112,7 +101,6 @@ impl Job<'_> {
         record::save(&self.dir, &all)
     }
 }
-/// `was`: was der letzte Import schrieb, `new`: was er jetzt schriebe. Rückgabe: was trotzdem so bleibt
 fn merge(p: &mut Project, id: ThingId, was: &Value, new: &Value) -> Result<Vec<String>> {
     let mut kept = vec![];
     for k in keys(was, new) {
@@ -147,9 +135,7 @@ fn one(
     if same(was, new) || same(now.as_ref(), new) {
         return Ok(());
     }
-    // Wer die ganze Lage herausgenommen hat, will sie nicht Wert für Wert zurück
     let gone = path.split_once('.').is_some_and(|(k, _)| p.get(id, k).is_none());
-    // Was der Vorgabe entspricht, steht nach einer Änderung nicht mehr im Text
     let usual = now.is_none() && same(p.value(id, path).as_ref(), was);
     if gone || !(usual || same(now.as_ref(), was)) {
         kept.push(path.into());

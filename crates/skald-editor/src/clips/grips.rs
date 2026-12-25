@@ -1,5 +1,3 @@
-//! Griffe an der Figur: Hände, Füße, Hüfte und Klinge ziehen, Rücken und Kopf drehen. Jeder Zug schreibt in die Haltung
-//! zur Zeit des Zeigers, und gibt es dort noch keine, entsteht sie.
 use super::{
     Pick, doll,
     pull::{self, Act, Pull},
@@ -16,9 +14,7 @@ use skald_core::{
 };
 use std::borrow::Cow;
 
-/// Eine Stelle zum Anfassen
 pub struct Grip {
-    /// Schlüssel im Text
     pub key: Cow<'static, str>,
     pub name: &'static str,
     pub at: Vec3,
@@ -29,7 +25,6 @@ const RIGHT: Color32 = theme::ACCENT;
 const LEFT: Color32 = theme::LINK;
 const MIDDLE: Color32 = theme::GOOD;
 
-/// Welche Teile des Körpers diese Animation bestimmt: Beine, Rumpf, linker und rechter Arm, Kopf
 fn covers(c: &Clip) -> [bool; 5] {
     let mask = c.v["mask"].as_str().unwrap_or(if c.v["upper"] == true { "upper" } else { "full" });
     let on = |all: &[&str]| all.contains(&mask);
@@ -42,7 +37,6 @@ fn covers(c: &Clip) -> [bool; 5] {
         trunk || on(&["head"]),
     ]
 }
-/// Alle Griffe eines Menschen
 fn human(p: &Puppet, f: &Figure, c: &Clip, t: f32) -> Vec<Grip> {
     let (u, [legs, trunk, left, right, head]) = (p.unit(), covers(c));
     let bone = |n: &str| p.rig().bone(n).map(|b| f.bones[b]);
@@ -55,7 +49,6 @@ fn human(p: &Puppet, f: &Figure, c: &Clip, t: f32) -> Vec<Grip> {
     let place = |n: &str| bone(n).map(|b| b.1);
     let turn = |n: &str| Act::Turn(bone(n).map_or(Quat::IDENTITY, |b| b.0));
     let between = |a: &str, b: &str| Some(place(a)?.lerp(place(b)?, 0.5));
-    // Zuerst, was unten liegt: Wo sich Griffe überdecken, gewinnt der letzte
     let low = place("hips").map(|h| h - Vec3::Y * 0.13 * u);
     add(legs, "hips_rot", "Turn the hips", low, Act::Turn(Quat::IDENTITY), MIDDLE);
     add(trunk, "spine", "Turn the belly", between("spine", "chest"), turn("hips"), MIDDLE);
@@ -68,7 +61,6 @@ fn human(p: &Puppet, f: &Figure, c: &Clip, t: f32) -> Vec<Grip> {
         let (elbow, hand) =
             ([("elbow_l", "fore_l"), ("elbow_r", "fore_r")][k], [("hand_l", "blade_l"), ("hand_r", "blade")][k]);
         add(on, elbow.0, "Raise the elbow: up and down", place(elbow.1), Act::Bend(None, Vec2::UP), ink);
-        // Was die Hand hält, zeigt vom Handteller weg
         let palm = f.weapon[k].w_axis.truncate();
         let edge = p.blade(f).filter(|_| k == 1).map_or(0.25 * u, |b| palm.distance(b.1));
         let tip = palm + f.weapon[k].x_axis.truncate() * edge;
@@ -93,7 +85,6 @@ fn human(p: &Puppet, f: &Figure, c: &Clip, t: f32) -> Vec<Grip> {
     add(legs, "hips", "Move the hips", place("hips"), Act::Move(Quat::IDENTITY), MIDDLE);
     out
 }
-/// Griffe eines Tiers. Hier sind alle Werte Unterschiede zu Gang und Boden
 fn beast(plan: &Plan, f: &Figure, u: f32) -> Vec<Grip> {
     let mut out = vec![];
     let mut add = |key: &'static str, name, bone: Option<&usize>, high: f32, act, ink| {
@@ -113,7 +104,6 @@ fn beast(plan: &Plan, f: &Figure, u: f32) -> Vec<Grip> {
     add("head", "Turn the head", plan.head.as_ref(), 0.1, free(), MIDDLE);
     const FEET: [[&str; 2]; 2] = [["foot_fl", "foot_fr"], ["foot_hl", "foot_hr"]];
     let mut done: Vec<&str> = vec![];
-    // Bei mehr als vier Beinen folgen die übrigen einem davon
     for l in &plan.legs {
         let key = FEET[(l.row > 0) as usize][l.right as usize];
         if !done.contains(&key) {
@@ -150,14 +140,12 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, t: f32) {
         }
     }
 }
-/// Was mit einem Griff geschah
 #[derive(Default)]
 pub struct Did {
     pub value: Option<Value>,
     pub click: bool,
     pub held: bool,
 }
-/// Einen Griff zeigen. `now` ist sein Wert, `u`: Meter in der Welt je Meter im Text
 pub fn handle(ui: &mut Ui, cx: &mut Cx, g: &Painter, (l, u): (&Lens, f32), grip: &Grip, now: &Value) -> Did {
     let Some(at) = l.at(grip.at).filter(|q| l.rect.contains(*q)) else { return Did::default() };
     let id = ui.scope_id().with((grip.name, &grip.key));
@@ -211,7 +199,6 @@ fn draw(g: &Painter, l: &Lens, grip: &Grip, at: Pos2, lit: bool) {
         }
     }
 }
-/// Einen Wert der Haltung zur Zeit `t` setzen. Steht dort keine, entsteht eine, die sonst nichts ändert
 pub fn put(ui: &Ui, cx: &mut Cx, c: &Clip, t: f32, key: &str, v: Value) {
     let nr = match c.at(t) {
         Some(nr) => {

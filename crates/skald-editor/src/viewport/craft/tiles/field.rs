@@ -1,4 +1,3 @@
-//! Wo die Zellen einer Karte in der Welt liegen, ob Quadrate, Rauten oder Sechsecke.
 use super::{
     grid::{area, line},
     ink::{Tip, low},
@@ -7,20 +6,15 @@ use glam::{Vec2, Vec3};
 use skald_core::scene::flat2d::tiles::{Grid as Net, GridKind};
 use std::collections::HashSet;
 
-/// So viele Zellen zeichnet der Rahmen einzeln
 const MOST: usize = 600;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Field {
-    /// Raster in Metern
     pub net: Net,
-    /// Linke untere Ecke
     pub base: Vec2,
-    /// Spalten und Reihen
     pub size: [i32; 2],
 }
 impl Field {
-    /// Dieselbe Karte, im Bild woanders
     pub fn shifted(self, by: Vec2) -> Self {
         Self { base: self.base + by, ..self }
     }
@@ -30,11 +24,9 @@ impl Field {
     pub fn middle(&self, (x, y): (i32, i32)) -> Vec2 {
         self.base + self.net.middle(x, y, self.size)
     }
-    /// Breite und Höhe in Metern
     pub fn extent(&self) -> Vec2 {
         self.net.extent(self.size)
     }
-    /// Alle Zellen von hier nach dort, damit schnelles Ziehen keine Lücken lässt
     pub fn way(&self, a: (i32, i32), b: (i32, i32)) -> Vec<(i32, i32)> {
         if self.net.is_square() {
             return line(a, b);
@@ -45,7 +37,6 @@ impl Field {
         all.dedup();
         all
     }
-    /// Was ein Pinsel auf diesem Weg trifft, jede Zelle einmal
     pub fn trail(&self, a: (i32, i32), b: (i32, i32), tip: Tip) -> Vec<(i32, i32)> {
         let mut seen = HashSet::new();
         self.way(a, b).into_iter().flat_map(|c| self.blot(c, tip)).filter(|c| seen.insert(*c)).collect()
@@ -55,23 +46,18 @@ impl Field {
         if tip.piece || matches!(self.net.kind, GridKind::Square | GridKind::Iso) {
             return area(lo, (lo.0 + w - 1, lo.1 + h - 1));
         }
-        // Mit jeder Stufe kommt ein Ring von Nachbarn dazu
         let step = if self.net.kind.is_hex() { 1.0 } else { 0.75 };
         let (m, r) = (self.middle(c), (w - 1) as f32 * step + 0.02);
         let near = |o: &(i32, i32)| ((self.middle(*o) - m) / self.net.cell).length() <= r;
         area((c.0 - w, c.1 - w * 2), (c.0 + w, c.1 + w * 2)).into_iter().filter(near).collect()
     }
-    /// Neue linke untere Ecke, wenn links und unten so viele Zellen dazukamen und die Karte jetzt `size` groß ist: Was
-    /// schon da war, bleibt liegen
     pub fn corner(&self, grown: (i32, i32), size: [i32; 2]) -> Vec2 {
         self.middle((0, 0)) - self.net.middle(grown.0, grown.1, size)
     }
-    /// Umriss einer Zelle
     pub fn ring(&self, c: (i32, i32)) -> Vec<Vec3> {
         let m = self.middle(c);
         closed(self.net.outline().into_iter().map(|o| m + o))
     }
-    /// Umriss dessen, was zwischen zwei Ecken gemalt würde
     pub fn marks(&self, a: (i32, i32), b: (i32, i32)) -> Vec<Vec<Vec3>> {
         if !self.net.is_square() {
             return area(a, b).into_iter().take(MOST).map(|c| self.ring(c)).collect();
@@ -80,7 +66,6 @@ impl Field {
         let hi = Vec2::new(a.0.max(b.0) as f32 + 1.0, a.1.max(b.1) as f32 + 1.0) * self.net.cell;
         vec![rect(self.base + lo, self.base + hi)]
     }
-    /// Rand der ganzen Karte
     pub fn rim(&self) -> Vec<Vec3> {
         let ([w, h], half) = (self.size, self.net.cell * 0.5);
         if self.net.kind != GridKind::Iso {
@@ -89,9 +74,7 @@ impl Field {
         let ends = [((0, 0), -Vec2::X), ((w - 1, 0), -Vec2::Y), ((w - 1, h - 1), Vec2::X), ((0, h - 1), Vec2::Y)];
         closed(ends.into_iter().map(|(c, to)| self.middle(c) + to * half))
     }
-    /// Zellen der Karte in diesem Ausschnitt: von, bis, ohne das Ende
     pub fn seen(&self, lo: Vec2, hi: Vec2) -> [i32; 4] {
-        // Bei Rauten liegen die äußersten Zellen in den anderen beiden Ecken
         let all = [lo, hi, Vec2::new(lo.x, hi.y), Vec2::new(hi.x, lo.y)].map(|q| self.find(q));
         let (xs, ys) = (all.map(|c| c.0), all.map(|c| c.1));
         let from = |v: [i32; 4]| (v.into_iter().min().unwrap_or(0) - 1).max(0);

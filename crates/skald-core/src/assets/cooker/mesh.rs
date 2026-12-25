@@ -1,4 +1,3 @@
-//! Modelle aufbereiten: aus dem Rohnetz werden Cluster und Dreiecke für Strahlen.
 use super::{Cooker, alone::Alone, shards::whole, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
@@ -9,15 +8,11 @@ use std::{
     time::Instant,
 };
 
-/// Materialien des Spiels und seiner Pakete mit einem Schalter, der beim Aufbereiten zählt. `cutout`: die Textur
-/// schneidet sie aus, `fur`: Haare
 #[derive(Default)]
 pub struct Marked {
-    /// Stand der Dateien, aus denen das kommt
     stand: Vec<(PathBuf, Option<String>)>,
     names: [Vec<String>; 2],
 }
-/// Für jedes Modell gefragt, aber nur gelesen, wenn sich eine Datei geändert hat. Der letzte Ordner geht vor
 fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Vec<String>; 2] {
     let of = |d: &Path| files::list(d.join("materials")).into_iter().chain([d.join("materials.toml")]);
     let stand: Vec<_> = dirs.flat_map(of).map(|f| (f.clone(), stamp(&f))).collect();
@@ -51,18 +46,14 @@ impl Cooker {
         let [cut, fur] =
             marked(dirs, &self.marked).map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
-            // grow: Blätter wachsen stufenlos. Ältere Dateien bleiben lesbar, nur Pflanzen lohnen das neue Aufbereiten
             key += &format!("-{}-grow", cut.join(","));
         }
         if cut.is_empty() && !figure {
-            // Dünnes behält auf groben Stufen seine Dicke. Pflanzen und Figuren betrifft das nicht
             key += "-fill";
         }
         if figure {
-            // Lose Haare haben im Netz für Strahlen ein eigenes Kontingent
             key += "-strands-close";
         }
-        // Stoff, der bisher starr war, bekommt einen Knochen
         let soft = self.cloth(name);
         if let Some(d) = &soft {
             key += &format!("-{}-cloth", d.materials.join(","));
@@ -78,14 +69,12 @@ impl Cooker {
             return Model::open(&out);
         }
         let _alone = Alone::with(&out);
-        // Ein anderer kann es inzwischen aufbereitet haben
         if self.fresh(&out, &key) {
             return Model::open(&out);
         }
         std::fs::create_dir_all(out.parent().unwrap())?;
         let need = std::fs::metadata(&raw).map_or(0, |d| d.len() * 8);
         let (m, tris, clusters, t) = with_room(need, || -> Result<_> {
-            // Ohne das Warten auf Platz
             let t = Instant::now();
             let mut r = track.as_ref().map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(f))?;
             if let Some(d) = &soft {
@@ -105,7 +94,6 @@ impl Cooker {
         );
         Ok(m)
     }
-    /// Kopfdaten eines Modells. Liegt es noch nicht aufbereitet vor, wird es das jetzt
     pub fn mesh_info(&self, name: &str) -> Result<MeshInfo> {
         if whole(name).is_some() {
             return self.shard_info(name);

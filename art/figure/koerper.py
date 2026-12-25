@@ -1,12 +1,9 @@
-"""Rumpf aus Querschnitten, Bleche auf einer Fläche, Faust um einen Stab"""
-
 import numpy as np
 
 from sdf import F, V, ball, box, cone, poly, smax, smin, uni
 
 
 def trunk(prof):
-    """Rumpf aus Querschnitten [(y, halbe Breite, halbe Tiefe, Mitte z)…]. Liefert f(p, Aufmaß)"""
     y, rx, rz, cz = [np.array(c, F) for c in zip(*prof)]
 
     def f(p, off=0.0):
@@ -25,18 +22,16 @@ def trunk(prof):
 
 
 def plate(d, region, t=0.0045, rim=0.0045, w=0.008):
-    """Blech auf der Fläche d: Dicke t, begrenzt durch region<0, mit gewulstetem Rand"""
     k = np.exp(-((np.minimum(region, 0) / w) ** 2)) * rim
     return smax(np.maximum(d - t - k, -d - 0.002 - k * 0.4), region, 0.003)
 
 
 def hand(r, p, fat=1.0, plates=False):
-    """Faust um einen Stab entlang z (rechte Seite). Finger umschließen den Punkt r.C"""
     q = p - r.W
     x = q @ r.d
     o = -(q @ r.inw)
     z = q[:, 2]
-    L = np.stack([x, o, z], 1)  # x längs, o nach außen
+    L = np.stack([x, o, z], 1)
     c = V(0.088, -0.020, 0)
     palm = box(L, (0.047, 0.010, 0), (0.050, 0.0155 * fat, 0.043), 0.0135)
     palm = smin(palm, cone(L, (-0.02, 0, 0), (0.03, 0.006, 0), 0.029, 0.030), 0.02)

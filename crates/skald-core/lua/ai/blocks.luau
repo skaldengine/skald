@@ -1,5 +1,3 @@
--- Bausteine für `minds/<name>.toml`: was unter [[do]] stehen darf, mit welchen Angaben, und die Bedingungen, die jeder
--- Baustein versteht. Gebaut wird daraus eine Möglichkeit aus `parts`.
 local P = require("skald/parts")
 local parts = require("skald/ai/parts")
 local spots = require("skald/ai/spots")
@@ -9,14 +7,12 @@ local B = {}
 local need, may = P.need, P.may
 local LEVELS = { "calm", "suspicious", "searching", "combat" }
 
--- Für jeden: wann er gilt, wie gern er drankommt
 local EVERY = {
     what = need("string"), name = may("string"), fight = may("boolean"), want = may("number"), when = may("list"),
     hurt = may("number"), near = may("number"), beyond = may("number"), hours = may("list"), needs = may("list"),
     cooldown = may("number"), lock = may("number"),
 }
 
--- Eine Animation oder ein Ereignis für das Skript
 local function play(o)
     return {
         name = "play " .. (o.clip or o.sends or ""),
@@ -36,7 +32,6 @@ local function play(o)
         end,
     }
 end
--- Einen Ort der Szene benutzen
 local function use(o)
     return {
         name = "use " .. o.spot,
@@ -56,7 +51,6 @@ local BOW = { bow = need("table"), arrow = may("string"), speed = may("number"),
 local COVER = table.clone(BOW)
 COVER.duck = may("string")
 
--- keys: Angaben. fight: gehört in den Kampf. places, place: Angaben, die Orte sind. pairs: zwei Zahlen
 B.all = {
     patrol = {
         keys = { route = need("list"), speed = may("number"), wait = may("number") },
@@ -176,7 +170,6 @@ local function pair(v, where)
 end
 B.pair = pair
 
--- Schläge, wie sie auch oben in der Datei stehen
 function B.attacks(list, where)
     for k, a in list do
         local at = `{where}[{k}]`
@@ -195,7 +188,6 @@ function B.bow(b, where)
 end
 B.plan = plan.check
 
--- Prüfen, ohne etwas zu bauen. Rückgabe: der Baustein und seine Angaben
 function B.read(raw, where)
     if type(raw) ~= "table" or type(raw.what) ~= "string" then
         error(`{where} needs what = "…", one of {B.names()}`, 0)
@@ -224,7 +216,6 @@ function B.read(raw, where)
     return b, o
 end
 
--- Gilt er gerade? Rückgabe: warum nicht
 local function why_not(me, o)
     if o.when and not table.find(o.when, me.level) then return "not while " .. me.level end
     if o.hurt then
@@ -245,7 +236,6 @@ local function why_not(me, o)
     return nil
 end
 
--- Möglichkeit bauen. place(v): macht aus einer Angabe einen Ort. Rückgabe: die Möglichkeit, und ob sie zum Kampf gehört
 function B.make(raw, where, place)
     local b, o = B.read(raw, where)
     if b.place and o[b.place] then o[b.place] = place(o[b.place], `{where}.{b.place}`) end

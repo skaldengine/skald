@@ -1,17 +1,10 @@
--- Zwei bis vier Leute an einem Bildschirm, jeder mit einem eigenen Gerät.
---   local players = require("skald/players")
---   players.start({ most = 4, split = true, make = function(p)
---       return player.new(world:spawn({ … }), { input = p.input, cam = p.cam })
---   end })
 local M = { list = {}, ready = false }
 local SEATS = { "keys", "pad1", "pad2", "pad3", "pad4", "keys2" }
 M.colors = { { 0.35, 0.72, 1, 1 }, { 1, 0.52, 0.36, 1 }, { 0.55, 0.9, 0.42, 1 }, { 0.98, 0.82, 0.32, 1 } }
 local o, net = nil, nil
 local OPTIONS = { most = 4, least = 1, split = false, join = "use", net = false, make = false, gone = false, gap = 4 }
 
--- Das Ding einer Person. In 2D heißt es who
 local function figure(p) return p.player.e or p.player.who end
--- Bilder verteilen, nachdem jemand kam oder ging
 local function share()
     local n = #M.list
     local layout = if o.split == true then "auto" else o.split
@@ -24,7 +17,6 @@ local function share()
             p.cam = cam:view(i)
             p.x, p.y, p.w, p.h = ui:view(i)
             if canvas.active then p.canvas = canvas:camera(i) end
-            -- Wer selbst weiß, wie er in ein Bild kommt, etwa ein Auto von drive.seat
             if p.player and p.player.place then
                 p.player:place(i, p.cam)
             elseif p.player and p.player.view then
@@ -48,7 +40,6 @@ local function share()
         end
         return
     end
-    -- Ein gemeinsames Bild zeigt alle
     local first = n > 0 and M.list[1].player
     if o.split or not first or first.place or not first.view then return end
     if first.view.owner ~= first then first.view.owner = first end
@@ -64,7 +55,6 @@ local function taken(device)
     end
     return false
 end
--- Über das Netz macht der Server die Figuren. Sobald eine da ist oder eine neue kommt, ist `make` an der Reihe
 local function dress()
     for _, p in M.list do
         p.who = net.person(p.slot)
@@ -86,7 +76,6 @@ local function free_slot()
     end
     return nil
 end
--- Jemanden aufnehmen, zum Beispiel für einen Test oder ein eigenes Menü
 function M.join(device, slot)
     if #M.list >= o.most or taken(device) then return nil end
     local p = { device = device, input = input:device(device), n = #M.list + 1, slot = slot or free_slot() }
@@ -119,7 +108,6 @@ function M.join(device, slot)
     emit("joined", p)
     return p
 end
--- Wer diese Taste gerade gedrückt hat: `local p = players.pressed("pause")`, dann `menu.pause({ by = p })`
 function M.pressed(action)
     for _, p in M.list do
         if p.input:pressed(action) then return p end
@@ -157,7 +145,6 @@ function M.start(opts)
             end
         end)
         on_tick(dress, -71)
-        -- Wer in der vorigen Szene schon hier saß
         for n, h in net.hands() do
             if h.device then M.join(h.device, n) end
         end

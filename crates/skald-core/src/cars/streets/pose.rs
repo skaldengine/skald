@@ -1,9 +1,7 @@
-//! Wo ein Auto auf seiner Spur steht: Beide Achsen folgen der Spur, und in der Nähe stehen sie auf dem, was wirklich da ist.
 use super::Streets;
 use crate::world::World;
 use glam::{Mat3, Quat, Vec3};
 
-/// Weiter weg von der Spur ist es nicht die Straße, m
 const NEAR: f32 = 0.7;
 
 impl Streets {
@@ -28,7 +26,6 @@ impl Streets {
         ((front + rear) * 0.5, facing(front - rear, up))
     }
 }
-/// Nach vorn schauen, oben so gut es geht in diese Richtung
 pub(super) fn facing(ahead: Vec3, up: Vec3) -> Quat {
     let back = -ahead.normalize_or(Vec3::NEG_Z);
     let right = up.cross(back).normalize_or(Vec3::X);

@@ -1,6 +1,3 @@
-"""Gelände von Winterwacht: Lager, Pfad, Arena, Hänge und Berge. -> cache/art/models/{terrain,mountains}.skraw,
-cache/art/terrain.hgt (Höhen für die Physik).  python art/terrain.py"""
-
 import json
 import os
 import struct
@@ -22,7 +19,6 @@ def path_x(z):
 
 
 def fields(x, z):
-    """Höhe und Masken (Erde, festgetreten, Glut)"""
     r = np.hypot(x, z)
     cd = np.hypot(x - CAMP[0], z - CAMP[1])
     pd = np.abs(x - path_x(z)) + 9 * ss(36, 40, z) + 9 * ss(13, 10, z) * 0
@@ -37,7 +33,7 @@ def fields(x, z):
         + 1.3 * ss(0, 1, free)
         + 2.2 * free * np.clip(fbm(x * 0.11 + 9, z * 0.11, 5, 0.55), -0.3, 1)
     )
-    base = -1.35 * ss(14, 30, z) * ss(75, 50, r)  # Lager liegt etwas tiefer als die Arena
+    base = -1.35 * ss(14, 30, z) * ss(75, 50, r)
     y = (
         base
         + slope * free
@@ -45,7 +41,6 @@ def fields(x, z):
         + 0.018 * fbm(x * 2.7, z * 2.7, 4)
         + 0.0035 * fbm(x * 13, z * 13, 3)
     )
-    # verwehter Schnee am Arenarand
     y = y + 0.32 * np.exp(-(((r - 15.6 + 1.2 * fbm(x * 0.2, z * 0.2, 3)) / 1.5) ** 2)) * (
         1 - ss(6, 10, z) * ss(5.5, 2.5, np.abs(x - path_x(z)))
     ) * (0.6 + 0.5 * fbm(x * 0.35, z * 0.35, 3))
@@ -79,7 +74,6 @@ def patch(x0, z0, size, step, skirt=0.35):
     i = np.arange(n * n).reshape(n, n)
     q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
-    # Schürze: verdeckt Spalte zwischen unterschiedlich feinen Kacheln
     ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]])
     m = len(ring)
     s = p[ring] - [0, skirt, 0]

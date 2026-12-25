@@ -1,4 +1,3 @@
-//! Prüft das Verhalten über Zeit: Ausdrücke blenden, Augen treffen ihr Ziel, Lider schlagen, Lippen folgen dem Klang.
 use super::*;
 use skald_asset::speech::{Lang, Voice, lips, speak};
 
@@ -20,7 +19,6 @@ fn run(f: &mut Face, secs: f32, target: Option<Vec3>, mut each: impl FnMut(&Face
         each(f);
     }
 }
-/// Ohne Zutun regt sich nichts
 const STILL: &str = "[life]\nblink = 0.0\nsaccades = 0.0\nmicro = 0.0\nbreath = 0.0";
 
 #[test]
@@ -32,7 +30,6 @@ fn expressions_fade_mix_and_end() {
     run(&mut f, 1.0, None, |_| {});
     let full = f.get("AU4").unwrap();
     assert!(early < full * 0.7 && (full - 0.475).abs() < 0.02, "{early} {full}");
-    // Nur die linke Braue hat ein Formziel, der Kiefer bleibt zu
     assert!(f.morphs[1] > 0.4 && f.morphs[0].abs() < 0.05, "{:?}", f.morphs);
     assert!(f.folds[8] > 0.4 && f.skin.flush > 0.1);
     f.express("sad", 0.5, 0.4).unwrap();
@@ -41,7 +38,6 @@ fn expressions_fade_mix_and_end() {
     f.relax(0.3);
     run(&mut f, 1.0, None, |_| {});
     assert!(f.get("AU4").unwrap() < 0.01 && f.moods.is_empty());
-    // Ein Skript, das durch 0 teilt, beendet nicht das Spiel
     assert!(f.express("angry", f32::NAN, 0.4).is_err());
     run(&mut f, 0.1, None, |_| {});
     let e = f.express("furious", 1.0, 0.1).unwrap_err().to_string();
@@ -74,11 +70,9 @@ fn eyes_aim_at_the_target_and_converge() {
         let off = far(&f, to);
         assert!(off.iter().all(|a| *a < 2.0), "{off:?} degrees beside {to}");
     }
-    // Nah vor dem Gesicht schielen beide nach innen
     let turn = |q: Quat| (q * crate::anim::FWD).x;
     run(&mut f, 1.0, Some(Vec3::new(0.0, 1.6, -0.35)), |_| {});
     assert!(turn(f.eyes[0]) > 0.05 && turn(f.eyes[1]) < -0.05);
-    // Hinter dem Rücken: nur bis zur Grenze
     run(&mut f, 1.0, Some(Vec3::new(3.0, 1.6, 2.0)), |_| {});
     assert!(turn(f.eyes[0]) < 40f32.to_radians().sin() && turn(f.eyes[0]) > 0.4);
 }
@@ -101,7 +95,6 @@ fn a_face_never_rests_but_repeats_itself() {
     let (blinks, wide, _) = &runs[0];
     assert!((8..=35).contains(blinks), "{blinks} blinks in a minute");
     assert!(*wide > 0.2, "the eyes stay within {wide}");
-    // Gleiche Quelle, gleiches Ergebnis: Aufnahmen bleiben gültig
     assert!(runs[0].2 == runs[1].2);
     runs[0].2.clear();
 }

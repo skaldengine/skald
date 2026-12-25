@@ -1,22 +1,17 @@
-//! Schüsse: durch feste Dinge hindurch, mit Ein- und Austritt.
 use super::{Phys, g, layer::*, v};
 use glam::Vec3;
 use rapier3d::{parry::query::Ray, prelude::*};
 
-/// Wo ein Strahl in ein festes Ding eintritt und wo er es verlässt
 #[derive(Clone, Copy, Debug)]
 pub struct Bore {
     pub entity: u32,
     pub normal: Vec3,
     pub dist: f32,
-    /// Hinter dieser Strecke ist es zu Ende
     pub end: f32,
 }
-/// Eine einzelne Fläche ohne Rückseite gilt als so dickes Blech
 const SHEET: f32 = 0.02;
 
 impl Phys {
-    /// Nächstes festes Ding ab `start` Metern. `dir` hat die Länge 1. Dinge in `skip` lässt er aus.
     pub fn bore(&self, from: Vec3, dir: Vec3, start: f32, max: f32, skip: &[u32]) -> Option<Bore> {
         let free = |_: ColliderHandle, c: &Collider| !skip.contains(&(c.user_data as u32));
         let f = QueryFilter::default().groups(group(RAY, FIXED | LOOSE)).predicate(&free);
@@ -24,7 +19,6 @@ impl Phys {
         let (h, i) = self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&ray, max - start, true)?;
         let c = &self.w.colliders[h];
         let dist = start + i.time_of_impact;
-        // Von knapp dahinter bis zur nächsten Fläche desselben Dings
         let inside = dist + 1e-3;
         let ray = Ray::new(v(from + dir * inside), v(dir));
         let thick = c.shape().cast_ray(c.position(), &ray, 1e3, false).map_or(SHEET, |t| t + 1e-3);
@@ -32,7 +26,6 @@ impl Phys {
     }
 }
 
-/// Eintritt eines Strahls in eine Kapsel, `None` daneben. Wer schon drin ist, trifft bei 0.
 pub fn ray_capsule(from: Vec3, dir: Vec3, (a, b): (Vec3, Vec3), r: f32) -> Option<f32> {
     let ball = |c: Vec3| {
         let m = from - c;
@@ -45,7 +38,6 @@ pub fn ray_capsule(from: Vec3, dir: Vec3, (a, b): (Vec3, Vec3), r: f32) -> Optio
     if l < 1e-8 {
         return ball(a);
     }
-    // Mantel: alles senkrecht zur Achse betrachtet
     let (d, n) = (dir - ab * (dir.dot(ab) / l), m - ab * (m.dot(ab) / l));
     let (qa, qb, qc) = (d.length_squared(), d.dot(n), n.length_squared() - r * r);
     let mut first = None;

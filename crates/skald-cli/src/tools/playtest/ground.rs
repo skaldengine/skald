@@ -1,11 +1,9 @@
-//! Karte einer Szene von oben, als Hintergrund für die Wärmebilder: Höhe als Helligkeit, beleuchtet von links oben.
 use anyhow::Result;
 use skald_core::{assets::Assets, script::Game};
 use std::path::Path;
 
 const SIDE: usize = 420;
 
-/// Schreibt das Bild und gibt den Ausschnitt zurück: links, oben (kleinstes x und z), Kante in Metern
 pub fn draw(a: &Assets, scene: &str, around: &[[i32; 3]], field: f32, to: &Path) -> Result<[f32; 3]> {
     let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
     for s in around {
@@ -17,10 +15,8 @@ pub fn draw(a: &Assets, scene: &str, around: &[[i32; 3]], field: f32, to: &Path)
     let edge = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(8.0) * 1.12;
     let left = [0, 1].map(|k| (lo[k] + hi[k] - edge) * 0.5);
     let mut w = Game::world(a, scene)?;
-    // Ein Schritt, damit alle festen Körper stehen
     w.begin(crate::engine::idle());
     w.step();
-    // Dächer und Felsüberhänge verdecken nicht, was darunter liegt: gesucht wird ab Kopfhöhe über dem Boden
     let top = |i: usize, j: usize| {
         let (x, z) = (left[0] + (i as f32 + 0.5) / SIDE as f32 * edge, left[1] + (j as f32 + 0.5) / SIDE as f32 * edge);
         w.below(x, z, w.ground(x, z) + 14.0).y

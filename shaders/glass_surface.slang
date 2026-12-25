@@ -1,4 +1,3 @@
-// Eine durchsichtige Fläche, so genau wie der Blick sie sieht: Normale mit Relief, Schmutz, Kratzer, Blei.
 #pragma once
 #include "decals.slang"
 #include "glass_light.slang"
@@ -6,12 +5,11 @@
 #include "glass_types.slang"
 #include "scene_rays.slang"
 
-/// Was der Blickstrahl als Nächstes trifft, durchsichtig oder nicht
 struct Next {
     bool any, clear;
     float t;
     uint id, prim;
-    uint body; // erste Zeile des Dings: So gehören alle Teile eines großen Netzes zusammen
+    uint body;
     float2 bc;
 };
 bool is_glass(Frame* f, uint id, uint prim) {
@@ -20,7 +18,6 @@ bool is_glass(Frame* f, uint id, uint prim) {
     if ((i->flags & I_CLEAR) != 0) return true;
     return (f->materials[i->materials[ray_tri(i, f->meshes + i->mesh, prim).w]].flags & M_GLASS) != 0;
 }
-/// solid: auch Undurchsichtiges. Sonst genügt die kleine Welt, in der nur Durchsichtiges steht
 Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
     Next r = {};
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
@@ -53,24 +50,23 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
 }
 
 struct Side {
-    float3 p, n; // Ort, Normale gegen den Blick
-    float3 flat; // Normale des Dreiecks nach außen, ohne Relief
-    bool front; // der Blick geht hinein
+    float3 p, n;
+    float3 flat;
+    bool front;
     Glass g;
     uint mat;
-    float3 col; // Farbe des Glases
-    float lead; // Anteil undurchsichtig: Bleirute, Rahmen
+    float3 col;
+    float lead;
     float3 lead_col;
     float2 dirt;
-    float drop; // wie sehr ein Regentropfen dort steht
+    float drop;
     float rough;
     float3 emissive;
-    float keep; // 1 = ganz da, 0 = aufgelöst
+    float keep;
     float2 uv;
-    float3 lp, prev; // Ort im Modell und im letzten Bild
+    float3 lp, prev;
     float seed;
 };
-/// px: Größe eines Bildpunkts an der Stelle in Metern. fine: mit Kratzern, Abdrücken und Aufklebern der Welt
 Side face_at(Frame* f, Next h, float3 o, float3 d, float px, bool fine = true) {
     Side s;
     Pane a = pane_at(f, h.id, h.prim, h.bc);
@@ -81,7 +77,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px, bool fine = true) {
     s.uv = a.uv;
     s.g = a.m->glass;
     s.mat = i->materials[ix.w];
-    s.keep = saturate(1 - abs(i->dissolve)); // unter null: gleichmäßig durchscheinend, wie in fs_cut
+    s.keep = saturate(1 - abs(i->dissolve));
     s.seed = i->variation;
     float3 w = float3(1 - h.bc.x - h.bc.y, h.bc), e1 = a.e1, e2 = a.e2;
     if (i->skinned != nullptr) {
@@ -97,7 +93,6 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px, bool fine = true) {
     if (dot(s.flat, a.n) < 0) s.flat = -s.flat;
     s.front = dot(s.flat, d) < 0;
     float3 n = a.n;
-    // Relief: geschmolzene Wellen, Kratzer, Textur
     float3 q = a.lp / s.g.scale;
     if (s.g.wavy > 0) {
         float3 b = float3(vnoise(q), vnoise(q + 31.7), vnoise(q + 57.1)) - .5;
@@ -107,7 +102,6 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px, bool fine = true) {
     s.dirt = fine && px < .02 ? grime(s.g, a.lp, a.n, px) : float2(s.g.dirt * .25);
     if (fine && px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
     Layer l = a.m->a;
-    // So viele Bildpunkte ist die Textur breit. Bei eigenen Koordinaten sagt das Dreieck, wie viele Meter das sind
     float2 u1 = a.u1, u2 = a.u2;
     float det = u1.x * u2.y - u2.x * u1.y, per = l.tile;
     if ((a.m->flags & M_UV_A) != 0) per *= sqrt(abs(det) / max(length(cross(e1, e2)) * sq(i->scale), 1e-9));
@@ -149,7 +143,6 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px, bool fine = true) {
     if (over > -.02) s.n = normalize(s.n - d * (over + .02));
     s.emissive = a.m->emissive * i->glow * s.col;
     if (fine && f->decals_n != 0 || (i->flags >> 16 & 31) != 0) {
-        // Aufkleber auf Glas: Wo er deckt, ist es zu
         Flat k = { s.lead_col, 0, s.rough, 0, 0 };
         decals_flat(f, i, s.p, s.front ? a.n : -a.n, a.lp, a.n, px, k);
         s.lead_col = k.base;

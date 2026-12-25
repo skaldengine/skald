@@ -1,4 +1,3 @@
-//! Was in dem Fenster steht.
 use super::{Way, Window};
 use crate::theme::{self, icons, strong, widgets};
 use egui::{
@@ -7,14 +6,12 @@ use egui::{
 };
 use skald_edit::{Named, Use};
 
-/// So viele Stellen stehen in der Liste. Mitgeändert werden alle
 const SHOWN: usize = 200;
 
 impl Window {
     fn takes_part(&self) -> bool {
         self.way == Way::Rename || !self.instead.is_empty()
     }
-    /// Rückgabe: bestätigt oder abgebrochen
     pub(super) fn sheet(&mut self, ui: &mut Ui) -> Option<bool> {
         let verb = match self.way {
             Way::Rename => "Rename",
@@ -66,7 +63,6 @@ impl Window {
         });
         out
     }
-    /// Rückgabe: mit der Eingabetaste bestätigt
     fn name(&mut self, ui: &mut Ui) -> bool {
         let field = TextEdit::singleline(&mut self.text).desired_width(f32::INFINITY);
         let r = ui.add(field.margin(Margin::symmetric(8, 6)));
@@ -123,7 +119,6 @@ impl Window {
         });
         false
     }
-    /// Alle Stellen: erst die eindeutigen, dann die mit demselben Wort
     fn places(&mut self, ui: &mut Ui) {
         let n = self.uses.sure().count();
         let rest = self.uses.all.len() - n;
@@ -162,7 +157,6 @@ impl Window {
         ui.add_space(4.0);
     }
 }
-/// Eine Stelle: Datei und Zeile, dann der Text
 fn place(ui: &mut Ui, u: &Use, on: &mut bool, change: bool) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;

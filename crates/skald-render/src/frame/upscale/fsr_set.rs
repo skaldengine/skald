@@ -1,29 +1,22 @@
-//! Die Zwischenbilder von FSR in Renderauflösung. Es gibt sie nur, solange FSR gewählt ist.
 use super::super::pipes::F16;
 use anyhow::Result;
 use skald_gpu::{Buffer, Gpu, Image, ImageDesc, vk};
 use std::sync::Mutex;
 
 pub struct FsrSet {
-    /// Vorderste Tiefe der Nachbarschaft und deren Bewegung
     pub near: Image,
     pub motion: Image,
     pub far: Image,
     pub far_half: Image,
-    /// Unterschied im Licht, drei Stufen ab halber Größe
     pub change: Image,
     pub change_max: Image,
     pub masks: Image,
     pub flicker: Image,
-    /// Neue dünne Linien, in Ausgabegröße
     pub lines: Image,
-    /// Vorderste Tiefe, zurückgerechnet auf das letzte Bild
     pub recon: Buffer,
     pub past: [Past; 2],
-    /// Verlauf aus der vorigen Renderauflösung, der noch umziehen muss
     pub moving: Mutex<Option<[Past; 2]>>,
 }
-/// Was von Bild zu Bild bleibt: Helligkeit, Vertrauen, Helligkeit der letzten vier Bilder
 pub struct Past {
     pub luma: Image,
     pub kept: Image,
@@ -65,7 +58,6 @@ impl FsrSet {
             moving: Mutex::new(None),
         })
     }
-    /// Der Verlauf der alten Auflösung zieht beim nächsten Bild mit um, der Rest wird frei
     pub fn inherit(&self, g: &Gpu, old: Self) {
         let past = old.leave(g);
         if let Some(older) = self.moving.lock().unwrap().replace(past) {

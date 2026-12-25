@@ -1,7 +1,5 @@
-//! Formziele kommen mit Namen, in Skald-Lage und mit Normalen an.
 use super::*;
 
-/// Ein Quadrat an einem Knochen. Ziel 0 hat Normalen, Ziel 1 nicht. Größe 2 am Knoten.
 fn face(skin: bool) -> Vec<u8> {
     let mut g = Glb::default();
     let mut p = quad(&mut g, true);
@@ -35,12 +33,10 @@ fn morph_targets_arrive_in_place() {
     let m = &i.mesh.morphs;
     m.check(i.mesh.vertices.len()).unwrap();
     assert_eq!(m.targets.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), ["mouthSmileLeft", "morph1"]);
-    // Nur die eine Ecke bewegt sich, in doppelter Größe. Die halbe Drehung um y dreht auch die Normale
     let t = &m.targets[0];
     assert_eq!(t.slots.len(), 1);
     assert!(near(t.pos[0].into(), Vec3::Y * 0.2), "{:?}", t.pos);
     assert!(near(t.normal[0].into(), Vec3::new(-0.5, 0.0, 0.5)), "{:?}", t.normal);
-    // Ohne Normalen in der Datei entstehen sie aus der Form: die Fläche kippt um 45 Grad
     let t = &m.targets[1];
     assert_eq!(t.slots.len(), 4);
     let s = std::f32::consts::FRAC_1_SQRT_2;
@@ -52,7 +48,6 @@ fn a_thing_without_joints_can_still_change_its_shape() {
     let i = load(&face(false), &opts()).unwrap();
     assert!(i.puppet && i.mesh.morphs.targets.len() == 2);
     i.mesh.morphs.check(i.mesh.vertices.len()).unwrap();
-    // So viel braucht `body = "body"` in characters/<name>.toml
     skald_core::anim::Rig::creature(&i.mesh.bones, "body", &[]).unwrap();
     assert!(i.mesh.skin.iter().all(|s| s.joints[0] == 0 && s.weights == [255, 0, 0, 0]));
     let i = load(&face(false), &Opts { rigid: true, ..opts() }).unwrap();

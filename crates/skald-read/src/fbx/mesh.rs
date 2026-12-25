@@ -1,31 +1,24 @@
-//! Netze: Vielecke in Dreiecke zerlegen, nach Material teilen und gleiche Ecken zusammenlegen.
 use super::{Build, name, three};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 use ufbx::{List, Mesh, Node};
 
-/// Mehr UV-Sätze nimmt der Import nicht mit
 const SETS: usize = 4;
-/// Ecken aller Netze zusammen. Dasselbe Netz kann mit immer neuen Materialien dastehen und zählt dann jedes Mal
 const MOST: usize = 150_000_000;
-/// Eine Ecke: Punkt, Normale, UV, Farbe. Gleich ist, was in allen Bits gleich ist
 type Key = [u32; 4 + 2 * SETS + 4];
 
-/// Nummern in der Ausgabe
 #[derive(Clone, Copy)]
 pub struct Made {
     pub mesh: usize,
     pub skin: Option<usize>,
 }
 
-/// Wert einer Ecke. `None` nur bei kaputten Dateien
 fn at<T: Copy>(values: &List<T>, places: &List<u32>, corner: u32) -> Option<T> {
     values.get(*places.get(corner as usize)? as usize).copied()
 }
 fn bits(x: f64) -> u32 {
     let x = x as f32;
-    // −0 und 0 sind dieselbe Ecke, und Unzahlen sollen nicht bis ins Spiel kommen
     if x.is_finite() && x != 0.0 { x.to_bits() } else { 0 }
 }
 fn key(m: &Mesh, c: u32) -> Key {
@@ -36,7 +29,6 @@ fn key(m: &Mesh, c: u32) -> Key {
     }
     for (s, u) in m.uv_sets.iter().take(SETS).enumerate() {
         if let Some(u) = at(&u.vertex_uv.values, &u.vertex_uv.indices, c) {
-            // Hier zählt v von unten, in glTF von oben
             k[4 + 2 * s..6 + 2 * s].copy_from_slice(&[u.x, 1.0 - u.y].map(bits));
         }
     }
@@ -45,7 +37,6 @@ fn key(m: &Mesh, c: u32) -> Key {
     }
     k
 }
-/// Ecken aller Dreiecke, nach Material getrennt
 fn triangles(m: &Mesh) -> BTreeMap<u32, Vec<u32>> {
     let mut parts: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     let mut three = vec![];
@@ -61,7 +52,6 @@ fn triangles(m: &Mesh) -> BTreeMap<u32, Vec<u32>> {
 }
 
 impl<'a> Build<'a> {
-    /// Ein Netz an einem Knoten. Steht es öfter mit denselben Materialien da, entsteht es nur einmal
     pub fn mesh(&mut self, node: &'a Node, m: &'a Mesh) -> Result<Option<Made>> {
         let looks = if node.materials.count > 0 { &node.materials } else { &m.materials };
         let looks: Vec<u32> = looks.iter().map(|x| x.element.typed_id).collect();
@@ -106,7 +96,6 @@ impl<'a> Build<'a> {
         self.done.insert(which, made);
         Ok(made)
     }
-    /// Zahlenfelder der Ecken
     fn fields(&mut self, m: &Mesh, keys: &[Key]) -> Value {
         let point =
             |k: &Key| m.vertices.get(k[0] as usize).map_or([0.0; 3], three).map(|x| f32::from_bits(bits(x as f64)));
@@ -123,7 +112,6 @@ impl<'a> Build<'a> {
         }
         if m.vertex_color.exists {
             let raw = part(4 + 2 * SETS, 4);
-            // Masken bleiben, wie sie sind, Farben stehen so da, wie der Bildschirm sie zeigt
             a["_COLOR_STORED"] = self.doc.add_floats(4, &raw).into();
             let seen: Vec<f32> =
                 raw.iter().enumerate().map(|(i, x)| if i % 4 == 3 { *x } else { linear(*x) }).collect();
@@ -131,7 +119,6 @@ impl<'a> Build<'a> {
         }
         a
     }
-    /// Nummer des Materials in der Ausgabe
     fn look_of(&mut self, id: u32, m: &Mesh) -> usize {
         if let Some(i) = self.looks.iter().position(|l| l.0 == id) {
             return i;

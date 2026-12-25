@@ -1,5 +1,3 @@
-"""Kachelbares Rauschen, Zellen, Unschärfe und weiche Übergänge"""
-
 import numpy as np
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
@@ -60,11 +58,9 @@ class Tile:
         return r / t
 
     def warp(s, f, amt, seed=0, oct=3):
-        """verzerrte Koordinaten, weiterhin periodisch"""
         return (s.u + amt * s.fbm(f, oct, seed=seed + 501)) % 1, (s.v + amt * s.fbm(f, oct, seed=seed + 502)) % 1
 
     def worley(s, fx, fy=None, seed=0, jitter=1.0, u=None, v=None):
-        """F1, F2 (in Zellgrößen), Zufallswert je Zelle"""
         fy = fy or fx
         r = np.random.RandomState(s.seed * 131 + seed)
         u = s.u if u is None else u
@@ -86,7 +82,6 @@ class Tile:
         )
 
     def facetten(s, fx, fy, seed, kipp=1.0, u=None, v=None):
-        """Bruchflächen: jede Zelle ist eine eigene schräge Ebene. Gibt Höhe, Rand (0 = Kante), Zufall"""
         r = np.random.RandomState(s.seed * 313 + seed)
         u = s.u if u is None else u
         v = s.v if v is None else v
@@ -110,7 +105,6 @@ class Tile:
         return gaussian_filter(a, r * s.n / 2048, mode="wrap")
 
     def scratches(s, count, length, width, seed=0, angle=None, spread=3.2):
-        """feine Kratzer als Linien mit weichem Rand"""
         r = np.random.RandomState(s.seed * 17 + seed)
         a = np.zeros((s.n, s.n), F)
         for _ in range(count):

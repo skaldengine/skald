@@ -1,5 +1,3 @@
-"""Bilder von Dorf und Keller: python scripts/flat_art/tallow_game.py <Spielordner>"""
-
 import sys
 from pathlib import Path
 
@@ -19,13 +17,11 @@ from vale import cells, shade
 
 
 def save_shine(path, img):
-    """Normalen mit Deckkraft: sie sagt, wie sehr der Boden glänzt"""
     data = np.rint(np.clip(img, 0, 1) * 63) * 255 / 63
     Image.fromarray(np.rint(data).astype(np.uint8), "RGBA").save(path, optimize=True)
 
 
 def card(color, w, top, name, out):
-    """Porträt aus dem Bild eines Wesens: Ausschnitt auf dunklem Grund, viermal so groß"""
     cut = color[top[1] : top[1] + w, top[0] : top[0] + w]
     y = np.linspace(0, 1, w)[:, None, None]
     back = rgb("26304e") * (1 - y) + rgb("121427") * y
@@ -36,7 +32,6 @@ def card(color, w, top, name, out):
 
 
 def icon(color, wide, name, ui):
-    """Bild für die Tasche: das Ding in der Mitte eines Quadrats, sechsmal so groß"""
     cut = color[:, :wide]
     ys, xs = np.nonzero(cut[..., 3] > 0.05)
     cut = cut[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]

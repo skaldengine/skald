@@ -1,6 +1,3 @@
-// Ferne Bäume als Bilder: ein Viereck statt hundert Cluster, mit eigener Tiefe, und je Bildpunkt das Material aus dem
-// Bild. Welche es sind, sucht `look` in fields.slang heraus. Zwischen Netz und Bild wechselt ein Baum gestreut, nie auf
-// einmal.
 #include "geometry_draw.slang"
 #include "material_crown.slang"
 #include "material_foliage.slang"
@@ -9,7 +6,7 @@
 
 struct Card {
     float4 pos: SV_Position;
-    [[vk::location(0)]] nointerpolation uint id: IDS; // Platz in Sieve::visible
+    [[vk::location(0)]] nointerpolation uint id: IDS;
 };
 [shader("mesh")] [outputtopology("triangle")] [numthreads(64, 1, 1)]
 void ms_portrait(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Card, 64> verts,
@@ -29,7 +26,6 @@ void ms_portrait(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<
         uint2 v = pc.w->visible[k];
         Instance* i = f->instances + thing_of(v);
         Portrait* p = pc.w->portraits + v.y;
-        // Vorn an die Hüllkugel gelegt und so breit, dass jeder Sehstrahl durch die Kugel hindurchgeht
         float3 mid = xform(i->m0, i->m1, i->m2, p->ball.xyz), to = f->cam - mid, x, y;
         float d = length(to), r = p->ball.w * i->scale * PORTRAIT_WIDE;
         if (portrait_sways(f, i, d)) r += .3 * f->wind;
@@ -46,7 +42,6 @@ void ms_portrait(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<
 
 struct Marked {
     uint id: SV_Target0;
-    // Nie vor dem Viereck: Dann prüft die Karte die Tiefe weiter vor dem Shader
     float depth: SV_DepthLessEqual;
 };
 [shader("fragment")]
@@ -60,7 +55,6 @@ Marked fs_portrait(Card v) {
     Shot s = portrait_shot(f, i, p, pic, px);
     float n = (f->tests & T_LEAVES) != 0 ? .5 : dither(f, px + float2(3, 29));
     bool gone = s.cover < lerp(.1, .75, n) || dither(f, px) >= -i->dissolve;
-    // Einen Bildpunkt näher als gemessen: Sonst läge das Bild stellenweise im Schatten seines eigenen Strahlennetzes
     float3 to = f->cam - s.world;
     float4 q = mul(f->vp, float4(s.world + to * pixel_size(f) * 1.5, 1));
     Marked o;
@@ -70,19 +64,14 @@ Marked fs_portrait(Card v) {
     return o;
 }
 
-/// Weiter weg, als Strahlen Bäume finden, nimmt keiner dem anderen das Licht. Ein dichter Wald ist unten trotzdem
-/// dunkel
 float under_trees(Instance* i, Portrait* p, float3 world, float dist) {
     float r = p->ball.w * i->scale;
-    // Kleine Bäume lassen die Strahlen schon früher aus, siehe reach() in fields/near.rs
     float far = smoothstep(.7, 1.05, dist / min(pc.w->lit, r / .004 + 4));
     if (far <= 0) return 1;
     float low = i->m1.w, high = xform(i->m0, i->m1, i->m2, p->ball.xyz).y + r;
     return lerp(1, lerp(.35, 1, smoothstep(.15, .85, (world.y - low) / max(high - low, .1))), far);
 }
 
-/// Dasselbe wie foliage_snow, im Mittel über alle Nadeln eines Bildpunkts: Die Schwelle verschwimmt um das, was sie
-/// und die Flocken streuen. laid: x von Hand gemalter Schnee, y wie weit es nach oben zeigt
 void portrait_snow(inout Work w, float2 laid) {
     float cover = w.i->snow * w.m.snow_scale;
     if (cover <= 0 || (w.m.flags & M_NO_SNOW) != 0) return;
@@ -131,7 +120,6 @@ void resolve_portrait(uint3 id: SV_DispatchThreadID) {
     w.wy = v.dwy * w.bias;
     v.color = float4(saturate(inner.r / all), 0, .5, 0);
     w.s.base = color.rgb / all * lerp(float3(1), i->tint.rgb, i->tint.a);
-    // Karten mit Blättern färben sich wie Gegenstände, Nadeln und Halme wie in foliage_far
     w.s.base *= (w.m.flags & M_UV_A) != 0 ? varied(w) : float3(lerp(.92, 1.08, i->variation));
     w.s.height = .5;
     w.s.n = w.n;

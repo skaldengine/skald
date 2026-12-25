@@ -1,4 +1,3 @@
-//! Die Felder des gewählten Knotens: Name, je Eingang eine Zahl oder woher er kommt, und was er sonst noch hat.
 use super::{
     edit, joined,
     kinds::{Base, In, Ty},
@@ -16,11 +15,9 @@ use skald_edit::Value;
 
 #[derive(Default)]
 pub struct Fields {
-    /// Knoten und Name, solange jemand ihn schreibt
     name: (String, String),
 }
 impl Fields {
-    /// Rückgabe: Der Knoten heißt jetzt so
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx, (name, all): (&str, &[Node]), n: &Node) -> Option<String> {
         let mut new = None;
         if self.name.0 != n.name {
@@ -69,13 +66,11 @@ fn title(ui: &mut Ui, key: &str, help: &str) {
         r.on_hover_text(help);
     }
 }
-/// Woher er kommt, und wenn von nirgends, seine Zahl
 fn input(ui: &mut Ui, cx: &mut Cx, (name, all): (&str, &[Node]), n: &Node, i: &In) {
     title(ui, i.key, i.help);
     let now = n.v.get(i.key);
     let from =
         now.and_then(link).map(|(node, out)| if out.is_empty() { node.to_string() } else { format!("{node}.{out}") });
-    // Was ohne Angabe gilt. Ist es eine Zahl, steht sie gleich darunter
     let rest = match i.base {
         Base::Code(_, t) => Some(t),
         Base::Material => Some("as the material says"),

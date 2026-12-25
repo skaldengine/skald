@@ -1,13 +1,9 @@
-"""Bewuchs von Weltenflug: Birken, tote Bäume, Beerensträucher, Schilf, Farn, Efeu für Mauern, Wurzeln an Böschungen,
-hohes Gras, Stroh.
-Alles aus Röhren und kleinen Blattflächen, ohne Voxel, deshalb in Sekunden fertig.  python art/pflanzen.py [Name …]"""
-
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import leise  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise
 
 import time
 

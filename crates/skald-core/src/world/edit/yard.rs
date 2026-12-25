@@ -1,4 +1,3 @@
-//! Seile, Stoffe, Räder und Räume im Editor: Wer sich ändert, oder woran er hängt sich bewegt, entsteht neu.
 use super::plan::{Own, Was, pair};
 use crate::{
     scene::{ChainDesc, ClothDesc, Origin, SceneDesc, VehicleDesc, VolumeDesc},
@@ -11,7 +10,6 @@ use std::{
     sync::Arc,
 };
 
-/// Was in der Welt aus welchem Stück Text entstand
 #[derive(Default)]
 pub(super) struct Yarn {
     rope: Vec<Own>,
@@ -20,7 +18,6 @@ pub(super) struct Yarn {
     volume: Own,
 }
 type From = Option<Arc<Origin>>;
-/// Ein Tuch hängt sich beim Entstehen erst aus. Beim Ziehen an einer Flagge genügt ein kurzer Blick
 const SETTLE: f32 = 0.5;
 
 impl Yarn {
@@ -45,7 +42,6 @@ impl Yarn {
 fn ends(d: &ClothDesc) -> Vec<&String> {
     d.pin.iter().map(|p| &p.to).collect()
 }
-/// Ohne Herkunft: Zeilennummern verschieben sich, ohne dass sich etwas ändert
 trait Bare: Clone {
     fn origin(&mut self) -> &mut From;
 }
@@ -76,12 +72,10 @@ fn print(d: &impl Debug) -> u64 {
 }
 
 impl World {
-    /// Inhalt einer Beschreibung und die Dinge, an denen sie hängt, mit ihrer Lage: Entsteht eins neu, reißt alles ab
     fn tied(&self, d: &impl Debug, ends: &[&String]) -> u64 {
         let at: Vec<_> = ends.iter().map(|n| self.end(n).ok().map(|e| (e.id, self.end_at(e)))).collect();
         print(&(d, at))
     }
-    /// Rückgabe: So viele Dinge sind neu
     pub(super) fn follow_yard(&mut self, y: &mut Yarn, s: &SceneDesc, bad: &mut Option<anyhow::Error>) -> usize {
         let keys: Vec<_> = s.rope.iter().map(|d| (self.tied(&bare(d), &[&d.a, &d.b]), &d.origin)).collect();
         let mut n = self.redo_some(&mut y.rope, &keys, bad, |w, i| {
@@ -128,7 +122,6 @@ impl World {
         for (i, (key, from)) in keys.iter().enumerate() {
             let ids = match plan.take(i) {
                 Was::Same(o) => {
-                    // Die Zeile kann eine andere sein
                     self.entities.iter_mut().filter(|e| o.ids.contains(&e.id)).for_each(|e| e.origin = (*from).clone());
                     o.ids
                 }
@@ -151,7 +144,6 @@ impl World {
         self.yard.carts.retain(|v| !v.wheels.iter().any(|w| ids.contains(w)));
         self.remove_all(ids);
     }
-    /// Mitten im Spiel: Kräfte in Räumen und die Werte von Wagen gelten sofort. Was ein Skript aufgestellt hat, bleibt
     pub(super) fn retune_yard(&mut self, s: &SceneDesc) {
         for d in &s.volume {
             let same = |v: &&mut Volume| !d.name.is_empty() && v.desc.name == d.name;

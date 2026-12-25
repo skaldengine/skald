@@ -1,4 +1,3 @@
-//! Querschnitt der Straße: Fahrbahn, Linien, Kerbs, Streifen, Bankett. Und die Höhe, die das Gelände daneben haben soll.
 use super::{
     desc::KerbKind,
     road::{Kerb, Place, Road, Station},
@@ -10,29 +9,24 @@ use crate::{
 use glam::{Vec2, Vec3};
 use std::cell::Cell;
 
-/// Was an einer Stelle des Querschnitts liegt
 #[derive(Clone, Copy, Debug)]
 pub struct Cut {
     pub y: f32,
     pub surface: u8,
     pub even: bool,
 }
-/// So weit läuft die Rückseite eines Kerbs aus
 const BACK: f32 = 0.14;
 
 impl Kerb {
-    /// 0 bis 1: An den Enden steigt er aus der Straße
     pub fn rise(&self, r: &Road, s: f32) -> f32 {
         let a = if r.desc.closed { (s - self.from).rem_euclid(r.len) } else { s - self.from };
         let l = self.to - self.from;
         smooth(0.0, 1.6, a) * smooth(0.0, 1.6, l - a)
     }
-    /// Höhe bei `x` (0 an der Straße, 1 außen)
     pub fn height(&self, x: f32, s: f32) -> f32 {
         let (h, d) = (self.desc.height, &self.desc);
         match d.kind {
             KerbKind::Flat => h * x,
-            // Querrippen: vorn flach, hinten steil, sie singen unter dem Reifen
             KerbKind::Ridges => {
                 let p = (s / 0.5).fract();
                 h * x + 0.35 * h * smooth(0.02, 0.25, x) * (smooth(0.0, 0.75, p) - smooth(0.8, 1.0, p))
@@ -53,7 +47,6 @@ impl Road {
             let paint = line > 0.0 && e > -0.1 - line && e < -0.1;
             return Cut { y: base, surface: self.surfaces[if paint { 3 } else { 0 }], even: e < -0.6 };
         }
-        // Neben der Straße fällt der Boden etwas ab
         let fall = 0.035 * e;
         let mut from = 0.0;
         if c.kerb[side] > 0 {
@@ -71,12 +64,10 @@ impl Road {
         let surface = self.patches.iter().find(hit).map_or(self.surfaces[1], |p| p.surface);
         Cut { y: base - fall + from, surface, even: false }
     }
-    /// Liegt bei `s`, `t` nur das Bankett, und ist es weich?
     pub fn soft_verge(&self, s: f32, t: f32) -> bool {
         let hard = ["asphalt", "concrete", "cobbles", "metal", "wood"].contains(&self.desc.verge.as_str());
         !hard && self.cut(&self.at(s), s, t).surface == self.surfaces[1]
     }
-    /// Höhe und Normale der Straße. Nichts, wo ihr eigener Boden aufhört
     pub fn surface(&self, p: Vec3) -> Option<(f32, Vec3, Cut, Place)> {
         self.surface_at(self.place(p)?)
     }
@@ -95,7 +86,6 @@ impl Road {
         let along = if cut.even {
             c.slope
         } else {
-            // Beide Stationen, sonst fehlt die Steigung der Kerbs an ihren Enden
             let (a, b) = (self.wrap(at.s - D), self.wrap(at.s + D));
             (self.cut(&self.at(b), b, at.t).y - self.cut(&self.at(a), a, at.t).y) / (2.0 * D)
         };
@@ -103,8 +93,6 @@ impl Road {
         let g = c.t * along + c.right() * across;
         Some((cut.y, Vec3::new(-g.x, 1.0, -g.y).normalize(), cut, at))
     }
-    /// Höhe, die das Gelände bei (x, z) haben soll, wenn es ohne Straße `ground` wäre: unter der Straße etwas tiefer,
-    /// daneben gleich hoch, über `blend` Meter läuft es aus
     pub fn carve(&self, x: f32, z: f32, ground: f32) -> f32 {
         let (mut sum, mut weight, mut take) = (0.0, 0.0, 0.0f32);
         for at in self.places(x, z) {
@@ -123,7 +111,6 @@ impl Road {
         }
         if weight <= 0.0 { ground } else { ground + (sum / weight - ground) * take }
     }
-    /// Meter bis zum eigenen Boden der Straße mit Bankett und Auslauf, darauf negativ. Weit weg: sehr viel
     pub fn outside(&self, x: f32, z: f32) -> f32 {
         let past = |at: &Place| {
             let c = self.at(at.s);
@@ -131,7 +118,6 @@ impl Road {
         };
         self.places(x, z).iter().map(past).fold(f32::MAX, f32::min)
     }
-    /// Stelle neben der Straße: `share` 0 bis 1 entlang, `side` −1 bis 1 quer, bis `far` Meter neben ihrem Boden
     pub fn verge(&self, share: f32, side: f32, far: f32) -> Vec2 {
         let c = self.at(self.wrap(share * self.len));
         let t = side.signum() * (c.half + c.out[(side > 0.0) as usize] + side.abs() * far);
@@ -144,8 +130,6 @@ impl Road {
     }
 }
 impl Road {
-    /// Strahl nach unten. `last` merkt sich, wo entlang der Straße der vorige ankam: Räder eines Autos tasten Hunderte
-    /// Male in der Sekunde fast dieselbe Stelle ab. Ohne vorigen steht `NAN` darin
     pub fn cast_near(&self, from: Vec3, dir: Vec3, max: f32, last: &Cell<f32>) -> Option<Spot> {
         if dir.y > -0.05 {
             return None;
@@ -185,7 +169,6 @@ impl Road {
         })
     }
 }
-/// Eine Straße, auf der ein einzelnes Auto rollt
 pub struct Lane<'a> {
     road: &'a Road,
     last: Cell<f32>,

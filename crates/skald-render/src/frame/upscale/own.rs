@@ -1,4 +1,3 @@
-//! Skalds eigenes Verfahren: ein einziger Schritt, läuft überall. Shader: taa.slang
 use super::{
     super::{Ctx, Targets, pipes::ids},
     Upscaler,
@@ -23,7 +22,6 @@ impl Upscaler for Own {
         let (lock, held) = (&t.full.lock[x.cur], &t.full.lock[x.old]);
         cmd.sampled(&[hdr, old, held, &t.motion, &t.mask]).storage(&[new, lock]);
         let [depth, was] = [x.cur, x.old].map(|i| t.depth[i].tex);
-        // Nach einer neuen Renderauflösung gibt es noch keine alte Tiefe
         let fresh = if fresh { 3 } else { 2 * (x.reset == 2) as u32 };
         let pics = [hdr.tex, depth, t.motion.tex, old.tex, new.rw[0], t.mask.tex, was, held.tex, lock.rw[0], fresh];
         let q = ids(x.f, &pics);

@@ -1,4 +1,3 @@
-//! Musik aus Teilen: Wechsel genau auf dem Schlag, Spuren kommen und gehen mit der Spannung.
 use super::{
     Back, Feed,
     msg::{Grid, ScoreDesc, Tune},
@@ -6,13 +5,11 @@ use super::{
 use crate::{BLOCK, RATE};
 use rtrb::Producer;
 
-/// So viele Teile klingen höchstens zugleich, der letzte läuft, die anderen klingen aus
 const RUNNING: usize = 6;
 
 struct Running {
     part: usize,
     feeds: Vec<Feed>,
-    /// Lautstärke jeder Spur
     level: Vec<f32>,
     pos: usize,
     env: f32,
@@ -32,10 +29,8 @@ pub struct Score {
     want: Option<(usize, Grid, f32)>,
     stings: Vec<Sting>,
     level: f32,
-    /// Der letzte Eintrag in `run` ist der Teil, der gerade führt
     leads: bool,
 }
-/// Lautstärke einer Spur bei dieser Spannung
 fn weight(f: [f32; 4], x: f32) -> f32 {
     let up = |a: f32, b: f32| if b <= a { (x >= a) as u8 as f32 } else { ((x - a) / (b - a)).clamp(0.0, 1.0) };
     let k = up(f[0], f[1]) * (1.0 - up(f[2], f[3]));
@@ -86,14 +81,12 @@ impl Score {
         }
         self.leads = false;
     }
-    /// Länge eines Takts in Abtastungen
     fn bar(d: &ScoreDesc) -> f64 {
         60.0 / d.bpm.max(1.0) * d.beats.max(1) as f64 * RATE as f64
     }
     fn len(d: &ScoreDesc, part: usize) -> usize {
         (Self::bar(d) * d.parts[part].bars.max(1) as f64).round() as usize
     }
-    /// Abtastungen bis zum nächsten passenden Zeitpunkt
     fn until(&self, at: Grid) -> Option<usize> {
         let (d, r) = (self.d.as_ref()?, self.run.last()?);
         let len = Self::len(d, r.part);
@@ -106,13 +99,11 @@ impl Score {
         let next = ((r.pos as f64 - 0.5) / step).ceil() * step;
         Some((next.round() as usize).min(len).saturating_sub(r.pos))
     }
-    /// Wo die Musik steht: Teil, Takt, Schlag
     pub fn place(&self) -> Option<(usize, u32, u32)> {
         let (d, r) = (self.d.as_ref()?, self.run.last().filter(|_| self.leads)?);
         let beat = (r.pos as f64 / Self::bar(d) * d.beats as f64) as u32;
         Some((r.part, beat / d.beats, beat % d.beats))
     }
-    /// Addiert `n` Abtastungen auf links und rechts
     pub fn run(&mut self, n: usize, out: &mut [[f32; BLOCK]], back: &mut Producer<Back>, missed: &mut u32) {
         let mut from = 0;
         while from < n {
@@ -122,7 +113,6 @@ impl Score {
         }
         self.sting(n, out, back, missed);
     }
-    /// Teile wechseln, die jetzt dran sind. Rückgabe: so lange bleibt es dabei
     fn next(&mut self, back: &mut Producer<Back>) -> Option<usize> {
         if self.d.is_none() {
             return None;
@@ -138,7 +128,6 @@ impl Score {
                 self.begin(p, back);
                 return Some(BLOCK);
             }
-            // Noch nicht bereit: beim nächsten Schlag wieder versuchen. Bis dahin geht es weiter wie ohne den Wunsch
         }
         if !self.leads {
             return None;
@@ -162,8 +151,6 @@ impl Score {
             let old = self.run.remove(0);
             let _ = back.push(Back::Feeds(old.feeds));
         }
-        // Lädt das Spiel ein geändertes Stück, bringt ein Teil womöglich mehr Spuren mit, als hier bekannt sind. Die
-        // bleiben stumm
         let layers = &d.parts[part].layers;
         let level = |j: usize| layers.get(j).map_or(0.0, |l| weight(l.fade, self.level) * l.gain);
         let level = (0..feeds.len()).map(level).collect();
@@ -184,7 +171,6 @@ impl Score {
                 let mut x = [[0.0; 2]; BLOCK];
                 let go = f.pull(&mut x[..b - a], missed);
                 let from = r.level[j];
-                // Eine Datei klingt nach ihrem Teil aus. Gerechnetes hört nie auf und sammelte sich an
                 let endless = !leads && r.fade == 0.0 && matches!(f, Feed::Synth(_));
                 any |= go && !(endless && from < 1e-3);
                 if let Some(l) = layers.and_then(|l| l.get(j)) {

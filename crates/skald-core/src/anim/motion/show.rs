@@ -1,9 +1,7 @@
-//! Zum Ansehen: Skelett, stehende Füße, Wege und Zustand einer Figur als Linien in der Welt (Ansicht `debug 8`).
 use super::super::animator::Animator;
 use glam::{Quat, Vec3};
 use skald_asset::motion::Spot;
 
-/// Eine Linie in der Welt, `wide` in Pixeln bei 1080 Zeilen
 pub struct Mark {
     pub a: Vec3,
     pub b: Vec3,
@@ -18,7 +16,6 @@ const WANT: [f32; 4] = [1.0, 0.9, 0.2, 1.0];
 const HAVE: [f32; 4] = [0.9, 0.25, 0.95, 1.0];
 
 impl Animator {
-    /// Linien und eine Zeile Text. `pos`: Platz der Figur
     pub fn marks(&self, pos: Vec3, out: &mut Vec<Mark>) -> String {
         for (k, p) in self.rig.parent.iter().enumerate().filter(|(_, p)| **p >= 0) {
             let (a, b, n) = (self.global[*p as usize].1, self.global[k].1, &self.rig.names[k]);
@@ -35,7 +32,6 @@ impl Animator {
         for at in m.plants.iter().filter_map(|p| p.standing()) {
             ring(at.with_y(self.lowest(pos.y)), 0.09, STAND, out);
         }
-        // Platz im Spiel und gezeigte Figur können kurz auseinander liegen
         ring(pos, 0.3, [1.0, 1.0, 1.0, 0.35], out);
         let Some(r) = m.base.as_ref().map(|b| b.report()) else { return String::new() };
         let u = self.rig.unit();
@@ -54,7 +50,6 @@ impl Animator {
         let base = format!("{}  {} {:.2}", r.state, r.take, r.t);
         if first.is_empty() { base } else { format!("{first}  |  {base}") }
     }
-    /// Höhe des Bodens unter den Füßen, ungefähr
     fn lowest(&self, floor: f32) -> f32 {
         let low = self.global.iter().map(|g| g.1.y).fold(f32::MAX, f32::min);
         if (low - floor).abs() < 0.5 { low.min(floor + 0.3) } else { floor }

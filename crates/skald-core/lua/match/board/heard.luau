@@ -1,5 +1,3 @@
--- Geräusche zum Sehen in einer Partie: Was die eigene Figur macht, fehlt, was von den eigenen Leuten kommt, ist blass.
--- Zeichen und Einstellung gehören `skald/earshot`.
 local arms = require("skald/arms")
 local earshot = require("skald/earshot")
 local watch = require("skald/match/watch")
@@ -26,7 +24,6 @@ function earshot.weigh(h, n)
     end
     return 1
 end
--- Wie die Klänge einer Waffe heißen, weiß nur sie
 on("fire", function(ev)
     local w = if settings:get("access.sounds") then arms.now(ev.s.arms) else nil
     if not w or w.kind == "blade" or w.name ~= ev.weapon then return end

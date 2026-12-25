@@ -1,21 +1,17 @@
-// Eine Lampe für sich: Form, Bündelung, Projektorbild, und wie viel Licht an einem Ort ankommt.
 #pragma once
 #include "common.slang"
 #include "math.slang"
 #include "noise.slang"
 
-/// Licht einer Lampe an einem Ort, von einem Punkt ihrer Fläche aus
 struct Ray2Lamp {
-    float3 dir; // zum Punkt auf der Lampe
+    float3 dir;
     float dist;
-    float3 e; // Beleuchtung einer Fläche, die genau dorthin blickt
-    float free; // so weit muss der Weg frei sein
+    float3 e;
+    float free;
 };
 
-/// Auslaufen zur Reichweite hin
 float fade_out(float d2, float range) { return sq(saturate(1 - sq(d2 / (range * range)))); }
 
-/// Farbe des Projektorbilds oder Profils in Richtung d (von der Lampe weg)
 float3 projected(Light l, float3 d, float blur) {
     float3 up = cross(l.dir, l.side);
     float c = dot(d, l.dir);
@@ -24,12 +20,11 @@ float3 projected(Light l, float3 d, float blur) {
         return image(l.tex).SampleLevel(S_REPEAT, clamp(uv, .004, .996), 0).rgb;
     }
     if (c <= .01) return 0;
-    float k = sqrt(max(1 - l.cone * l.cone, 1e-4)) / max(l.cone, .05); // Tangens des halben Winkels
+    float k = sqrt(max(1 - l.cone * l.cone, 1e-4)) / max(l.cone, .05);
     float2 uv = float2(dot(d, l.side), -dot(d, up)) / (c * k) * .5 + .5;
     float level = tex_level(l.tex, max(2 * k / max(blur, 1e-3), 4));
     return image(l.tex).SampleLevel(S_LINEAR, uv, level).rgb;
 }
-/// Bündelung und Bild. d: Richtung von der Lampe weg, blur: Größe der Quelle im Verhältnis zur Entfernung
 float3 beam(Light l, float3 d, float blur) {
     float3 c = 1;
     if (l.cone > -1.5) c *= sq(smoothstep(l.cone, max(l.inner, l.cone + 1e-4), dot(d, l.dir)));
@@ -38,16 +33,14 @@ float3 beam(Light l, float3 d, float blur) {
     return c;
 }
 
-/// u: Stelle auf der Lampe, zweimal 0 bis 1
 Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
     Ray2Lamp r;
     float3 q = l.pos, up = cross(l.dir, l.side);
-    float k = 1, own = 0, soft = 0; // Neigung der leuchtenden Fläche, Platz der Quelle selbst, Untergrenze für d²
+    float k = 1, own = 0, soft = 0;
     float3 tint = 1;
     switch (l.kind) {
     case L_POINT:
     case L_SPOT: {
-        // Kugel: Stärke von ihrer Mitte, Weg zu einem Punkt auf der Scheibe, die man von p aus sieht
         float3 c = l.pos - p, t, b;
         float d2 = dot(c, c), d = sqrt(max(d2, 1e-8));
         basis(c / d, t, b);
@@ -62,7 +55,6 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
     }
     case L_RECT:
         q += l.side * (u.x * 2 - 1) * l.size.x + up * (u.y * 2 - 1) * l.size.y;
-        // Das Bild steht aufrecht und seitenrichtig für den, der es ansieht
         if (l.tex != NONE && (l.flags & LF_PROFILE) == 0)
             tint = image(l.tex).SampleLevel(S_LINEAR, float2(u.x, 1 - u.y), 2).rgb;
         soft = l.size.x * l.size.y * .02;
@@ -78,7 +70,6 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
         float3 c = q - p;
         c = normalize(c);
         k = sqrt(saturate(1 - sq(dot(c, l.side))));
-        // Genau in der Verlängerung der Röhre zeigt nichts zur Seite
         float3 to = cross(c, l.side);
         q += to / max(length(to), 1e-6) * (u.y * 2 - 1) * l.radius;
         own = l.radius * 1.2;
@@ -86,8 +77,6 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
         break;
     }
     default: {
-        // Vorn in u.x steckt das Stück, der Rest streut auf ihm: Sonst zeichnet eine große Fläche, die durch ein Loch
-        // scheint, je Stück eine harte Kante, und ihr Licht springt mit der Zahl der Stücke, die man gerade sieht
         float at = u.x * l.patches_n;
         uint i = min(uint(at), l.patches_n - 1);
         Patch a = l.patches[i];
@@ -114,9 +103,7 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
     return r;
 }
 
-/// Mitte der Lampe als Stelle auf ihr, siehe to_lamp()
 float2 any_centre(Light l) { return float2(l.kind <= L_SPOT || l.kind == L_DISC ? 0 : .5, .5); }
-/// Weicher Horizont: Eine große Kugel beleuchtet auch, was ihrer Mitte schon den Rücken kehrt
 float facing(Light l, float3 p, float3 n, float3 d) {
     float c = dot(n, d);
     if (l.kind > L_SPOT) return saturate(c);
@@ -125,7 +112,6 @@ float facing(Light l, float3 p, float3 n, float3 d) {
     return c > 0 ? saturate(dot(n, q) / m + l.radius / max(m, l.radius)) : 0;
 }
 
-/// Leuchtdichte, wenn ein Strahl die sichtbare Fläche einer Lampe trifft. t: Entfernung, -1 = vorbei
 float3 lamp_face(Light l, float3 o, float3 d, out float t) {
     t = -1;
     float3 up = cross(l.dir, l.side);
@@ -139,7 +125,6 @@ float3 lamp_face(Light l, float3 o, float3 d, out float t) {
         t = s;
         if (dl > 0 && (l.flags & LF_BOTH) == 0) return 0;
     } else {
-        // Kapsel um die Achse, ohne Länge eine Kugel
         float half = l.kind == L_TUBE ? l.size.x : 0;
         float3 a = l.pos - l.side * half, ba = l.side * half * 2, oa = o - a;
         float bb = max(dot(ba, ba), 1e-8), bd = half > 0 ? dot(ba, d) : 0, bo = half > 0 ? dot(ba, oa) : 0;

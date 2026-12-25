@@ -1,12 +1,6 @@
-"""Stürmische Küste der Szene `wasser_kueste`: Bucht mit Kiesstrand, Klippen, Felsen in der Brandung, Leuchtturm.
-python art/lab/wasser/kueste.py -> tests/lab/models/wasser_{kueste,turm}.skraw, tests/lab/wasser_kueste.hgt
-
-Das Meer liegt im Norden (−z), der Strand bei z = 12."""
-
 from netz import *
 
 rng = np.random.default_rng(21)
-# Felsen in der Brandung: x, z, Radius, Höhe über der Sohle
 FELSEN = [
     (-17, -14, 5.5, 6.4),
     (-24, -30, 7.0, 11.5),
@@ -26,7 +20,6 @@ def s(a, b, v):
 
 
 def kante(X, Z):
-    """Wo die Klippen beginnen: links und rechts der Bucht, dahinter schließt ein Hang"""
     n = fbm(np.stack([X * 0 + 3, Z * 0.05, np.sign(X) * 5], -1).reshape(-1, 3), 4).reshape(X.shape)
     return 34 + 9 * n + np.clip(-Z - 20, 0, 60) * 0.45
 
@@ -36,7 +29,6 @@ def kueste(X, Z):
     r = fbm(P * 0.05, 5, 2).reshape(X.shape)
     f = fbm(P * 0.34, 5, 5).reshape(X.shape)
     grat = 1 - np.abs(fbm(P * 0.13, 5, 8)).reshape(X.shape) * 1.6
-    # Meeresboden, Schorre und Strand
     boden_ = np.interp(
         Z, [-160, -95, -50, -22, -4, 6, 14, 22, 40], [-19, -12, -7.2, -3.4, -1.25, -0.15, 1.35, 2.7, 5.5]
     )
@@ -45,18 +37,15 @@ def kueste(X, Z):
         + r * np.interp(Z, [-60, -10, 10, 30], [1.4, 0.55, 0.20, 1.0])
         + f * np.interp(Z, [-40, 0, 12, 30], [0.5, 0.22, 0.05, 0.3])
     )
-    # Klippen
     d = np.abs(X) - kante(X, Z)
     wand = 17 + 5 * r + np.clip(d, 0, 60) * 0.12
     kl = wand * s(-1.5, 7.5, d + grat * 3.4) + grat * 2.2 * s(-2, 3, d) * s(16, 5, d)
-    # Bänke und Klüfte: Das Gestein bricht in Stufen, dazwischen stehen Rippen
     fels = s(-3, 2, d + grat * 2)
     stufe = kl / 2.3 + 0.7 * r + 0.35 * f
     bank = (np.floor(stufe) + s(0.25, 0.85, stufe - np.floor(stufe)) - stufe) * 2.3
     kluft = 1 - np.abs(fbm(P * np.array([0.42, 1, 0.30]), 5, 13)).reshape(X.shape) * 2.2
     kl = kl + (bank * 0.62 + (kluft - 0.4) * 1.1) * s(0, 3, kl)
     h = h + (kl - h * s(0, 8, d)) * fels
-    # Hang hinter dem Strand
     hang = s(20, 42, Z + 6 * r) * (15 + 5 * r) + f * 0.8 * s(20, 30, Z)
     h = np.maximum(h, np.where(Z > 14, hang + boden_ * 0.3, -99))
     for x, z, rad, hoch in FELSEN:
@@ -92,7 +81,6 @@ def turm():
         )
         y, k = y + h, k + 1
     t.append(rohr("wasser_moertel", [[0, 0, 0], [0, hoch, 0]], [1.95, 1.05], 24, ao=0.4))
-    # Umgang, Laterne, Haube
     for y, r, d in ((hoch + 0.05, 2.0, 0.14), (hoch + 0.2, 1.85, 0.08)):
         t.append(rohr("wasser_quader", [[0, y - d, 0], [0, y + d, 0]], r, 40, rauh=0.01))
     w = np.linspace(0, 2 * np.pi, 41)
