@@ -2,6 +2,7 @@ use super::super::{
     Net,
     stage::{Heft, Name, thing_of, zone_of},
 };
+use super::hang::spare;
 use crate::world::World;
 use glam::Vec3;
 use skald_net::share::Birth;
@@ -22,11 +23,14 @@ impl Net {
         if let Some(id) = thing_of(w, name) {
             self.stage.forget(id);
             self.stage.far.remove(&id);
+            spare(w, &self.stage, id);
             w.remove(id);
         }
     }
     fn follow_zones(&mut self, w: &mut World) {
-        for (zone, here) in w.others.zones.as_mut().map(std::mem::take).unwrap_or_default() {
+        let zones = w.others.zones.as_mut().map(std::mem::take).unwrap_or_default();
+        self.stage.learn_homes(w, &zones);
+        for (zone, here) in zones {
             if here {
                 let dead: Vec<u32> =
                     self.dead.iter().copied().filter(|n| zone_of(*n).unwrap_or_default().0 == zone).collect();
@@ -72,7 +76,10 @@ impl Net {
             self.stage.veil(w, ent, false);
             let heft = self.stage.forget(ent).map_or(Heft::default(), |l| l.heft);
             match birth {
-                Birth::Made(_) => w.remove(ent),
+                Birth::Made(_) => {
+                    spare(w, &self.stage, ent);
+                    w.remove(ent);
+                }
                 _ => {
                     self.stage.far.insert(ent, heft);
                     self.stage.hide(w, ent);
