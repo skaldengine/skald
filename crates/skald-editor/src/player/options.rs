@@ -1,4 +1,3 @@
-//! Was der Spieler wählen kann: die eingebauten Optionen mit ihrer Vorgabe in diesem Spiel, dazu die eigenen.
 use super::{halves, word};
 use crate::{
     editor::Cx,
@@ -48,11 +47,9 @@ fn json_of(v: &Val) -> Value {
         Val::Text(t) => json!(t),
     }
 }
-/// Vorgabe des Spiels für eine eingebaute Option, wenn es eine eigene hat
 pub fn chosen(p: &Project, key: &str) -> Option<Value> {
     p.get(changed(p, key)?, &quoted(key))
 }
-/// Eine solche Vorgabe setzen, `None`: wieder die der Engine
 pub fn choose(p: &mut Project, key: &str, v: Option<Value>) -> Result<()> {
     match (v, changed(p, key)) {
         (Some(v), _) => set(p, key, v),
@@ -60,7 +57,6 @@ pub fn choose(p: &mut Project, key: &str, v: Option<Value>) -> Result<()> {
         (None, None) => Ok(()),
     }
 }
-/// Vorgabe ändern: bei einer eigenen Option in ihr selbst, bei einer eingebauten unter `[defaults]`
 fn set(p: &mut Project, key: &str, v: Value) -> Result<()> {
     if let Some(i) = entry(p, key) {
         return p.set(i, "default", v);
@@ -78,7 +74,6 @@ fn quoted(key: &str) -> String {
 fn changed(p: &Project, key: &str) -> Option<ThingId> {
     p.table(FILE, "defaults").filter(|t| p.get(*t, &quoted(key)).is_some())
 }
-/// Eine der beiden Listen über den Tabellen, `hide` und `use`
 fn toggle(p: &mut Project, list: &str, key: &str) -> Result<()> {
     p.open_or_create(FILE)?;
     let root = p.root(FILE).unwrap();
@@ -106,10 +101,8 @@ fn list(ui: &mut Ui, cx: &mut Cx, s: &Settings) {
     let c = &s.catalog;
     ScrollArea::vertical().auto_shrink(false).id_salt("options").show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        // Die eigenen Seiten des Spiels stehen oben
         for g in c.groups.iter().rev() {
             let hit = |o: &&Opt| {
-                // Halten oder Umschalten entsteht aus den Handlungen
                 let made = o.key.starts_with("controls.hold_");
                 o.section() == g.name
                     && !made
@@ -160,14 +153,12 @@ fn one(ui: &mut Ui, cx: &mut Cx, s: &Settings, o: &Opt) {
         cx.ed.player.pick = if cx.ed.player.pick == o.key { String::new() } else { o.key.clone() };
     }
 }
-/// So, wie der Spieler sie sieht. Rückgabe: neue Vorgabe
 fn field(ui: &mut Ui, o: &Opt) -> Option<Value> {
     if let Some([a, b]) = o.range {
         let mut n = o.default.num() as f64;
         ui.spacing_mut().slider_width = (ui.available_width() - 80.0).clamp(40.0, 180.0);
         let step = if o.step > 0.0 { o.step } else { 1.0 };
         let r = ui.add(Slider::new(&mut n, a..=b).step_by(step).suffix(&o.unit));
-        // Der Regler meldet auch, dass er nur gerundet hat
         let new = r.changed().then(|| o.fit(Val::Num(n)).unwrap_or(o.default.clone()));
         return new.filter(|v| *v != o.default).map(|v| json_of(&v));
     }
@@ -187,7 +178,6 @@ fn field(ui: &mut Ui, o: &Opt) -> Option<Value> {
     if let Val::Bool(mut b) = o.default {
         return ui.checkbox(&mut b, "").changed().then(|| json!(b));
     }
-    // Was erst der Rechner des Spielers weiß, zum Beispiel seine Bildschirme
     ui.label(RichText::new("known on the player's computer").size(11.5).color(theme::FAINT));
     None
 }
@@ -239,7 +229,6 @@ fn details(ui: &mut Ui, cx: &mut Cx, o: &Opt) {
     }
     v.into_iter().map(|r| row("", r)).for_each(|f| form::row(ui, cx, &[i.into()], &f));
 }
-/// Schalter, Auswahl oder Regler. Die Vorgabe wechselt mit
 fn kind(ui: &mut Ui, cx: &mut Cx, o: &Opt, i: ThingId) {
     ui.horizontal(|ui| {
         for (k, name) in [("toggle", "Switch"), ("choice", "Choice"), ("slider", "Slider")] {

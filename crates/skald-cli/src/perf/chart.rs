@@ -1,4 +1,3 @@
-//! Verlauf der Messungen als Bild: ein kleines Feld je Szene und Umstand, alle Felder mit eigener Höhe.
 use crate::tools::motions::canvas::{Canvas, Color};
 use anyhow::Result;
 use skald_work::Entry;
@@ -8,7 +7,6 @@ const PAPER: Color = [252, 252, 251];
 const GRID: Color = [225, 224, 220];
 const INK: Color = [40, 40, 38];
 const PALE: Color = [120, 119, 113];
-/// Was gezeichnet wird: Name, Farbe. Höchstens drei Linien je Feld, sonst liest es niemand
 const LINES: [(&str, Color); 4] = [
     ("frame_ms", [120, 119, 113]),
     ("gpu_ms", [235, 104, 52]),
@@ -18,7 +16,6 @@ const LINES: [(&str, Color); 4] = [
 const W: f32 = 400.0;
 const H: f32 = 190.0;
 const ACROSS: usize = 3;
-/// So viele Messungen zeigt ein Feld, die jüngsten
 const SHOWN: usize = 60;
 
 pub fn draw(groups: &BTreeMap<[&str; 3], Vec<&Entry>>, to: &Path) -> Result<()> {
@@ -60,7 +57,6 @@ fn field(c: &mut Canvas, [x, y]: [f32; 2], [scene, kind, setup]: &[&str; 3], all
             names.push((p[1], format!("{} {v:.1}", name.trim_end_matches("_ms")), *color));
         }
     }
-    // Beschriftung rechts am Ende der Linie, übereinander, wo zwei sich träfen
     names.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut low = top - 9.0;
     for (at, text, color) in names {
@@ -70,7 +66,6 @@ fn field(c: &mut Canvas, [x, y]: [f32; 2], [scene, kind, setup]: &[&str; 3], all
         low = at;
     }
 }
-/// Abstand der Linien: eine runde Zahl, zwei bis fünf davon
 fn grid(most: f32) -> f32 {
     let ten = 10f32.powf(most.log10().floor());
     [0.2, 0.5, 1.0, 2.0].map(|k| k * ten).into_iter().find(|s| most / s <= 5.0).unwrap_or(ten * 5.0)

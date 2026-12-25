@@ -1,5 +1,3 @@
-"""Bein mit nacktem Fuß"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -10,7 +8,6 @@ from .haut import nagel
 
 
 def fuss():
-    """Rechtes Bein mit Fuß, nackt, ausgezehrt: beim Ausfallschritt tritt es aus dem Gewand. Marken: 0 Haut, 1 Nagel"""
     S = Form(False)
     a_ = R.N - R.H
     q_ = lambda t, x=0.0, z=0.0: R.H + a_ * t + V(x, 0, z)
@@ -26,7 +23,7 @@ def fuss():
             [q_(0.12, x, z), q_(0.45, x * 0.95, z * 0.95), q_(0.75, x * 0.75, z * 0.75), q_(0.96, x * 0.60, z * 0.55)],
             [r0 * 0.7, r0, r0 * 0.72, r0 * 0.35],
             0.010,
-        )  # Muskelstränge am Schenkel
+        )
     S.kurve([q_(0.93, 0, -0.026), q_(1.06, 0, -0.028)], [0.010, 0.008], 0.012)
     S.kurve([q_(0.80, -0.020, 0.026), q_(1.10, -0.022, 0.030)], [0.006, 0.005], 0.008)
     S.kurve([q_(0.80, 0.021, 0.026), q_(1.10, 0.022, 0.030)], [0.006, 0.005], 0.008)

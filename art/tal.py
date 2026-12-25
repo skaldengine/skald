@@ -1,6 +1,3 @@
-"""Gelände von Weltenflug: Tal, Flusseis, Bergkranz und Laufhöhen. -> cache/art/models/{tal,flusseis,talberge}.skraw,
-cache/art/tal.hgt.  python art/tal.py"""
-
 import os
 import sys
 

@@ -1,6 +1,3 @@
-"""Bremstafeln, Banden, Streckenposten und Pylone entlang der Strecke -> games/labor/scenes/fahrzeug/tafeln.toml.
-Die Plätze rechnet `skald track beside`; Meter zählen wie bei [[wall]] in tracks/fahrzeug_ring.toml."""
-
 import json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -8,7 +5,6 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 TO = os.path.join(ROOT, "games", "labor", "scenes", "fahrzeug", "tafeln.toml")
 SKALD = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "target", "release", "skald")
 
-# (Beginn der Kurve, äußere Seite, Tafeln)
 CORNERS = [
     (656, "left", (150, 100, 50)),
     (952, "right", (100, 50)),
@@ -18,7 +14,6 @@ CORNERS = [
     (2358, "right", (150, 100, 50)),
     (2674, "left", (100, 50)),
 ]
-# (von, bis, Seite, Abstand, Höhe): Banden stehen hinter der Planke und sehen darüber hinweg
 BANNERS = [
     (60, 116, "right", 9.7, 0.5),
     (132, 188, "right", 9.7, 0.5),
@@ -73,7 +68,6 @@ boards = [
 banners = []
 for k, (a, b, side, gap, up) in enumerate(BANNERS):
     for i, r in enumerate(beside(a, b, side, gap, 6.15, up)):
-        # Eine Firma kauft drei Tafeln nebeneinander
         banners.append(f"fahrzeug_bande{(k * 2 + i // 3) % 6} {r}")
 posts = [f"fahrzeug_posten {r}" for s, side, gap in POSTS for r in beside(s, s, side, gap)]
 cones = [f"fahrzeug_pylon {r}" for a, b, side in CONES for r in beside(a, b, side, 1.9, 6.0, 0.01)]

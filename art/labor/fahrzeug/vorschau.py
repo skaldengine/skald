@@ -1,6 +1,3 @@
-"""Schnelles Bild eines .skraw mit Cycles auf der CPU, um die Form zu beurteilen, ohne die Engine zu starten.
-blender -b -P vorschau.py -- <ausgabe.png> <ansicht,ansicht…> <modell.skraw>[@x,y,z[,spiegeln]] …"""
-
 import json, math, struct, sys
 import bpy
 import numpy as np
@@ -19,7 +16,6 @@ VIEW = {
     "hecknah": ((-1.7, 1.1, 3.4), (-0.4, 0.55, 1.9), 40),
 }
 LOOK = {
-    # Farbe, Rauheit, Metall, Klarlack
     "paint": ((0.02, 0.13, 0.42), 0.35, 0.6, 1.0),
     "second": ((0.75, 0.75, 0.72), 0.35, 0.0, 1.0),
     "glass": ((0.02, 0.025, 0.03), 0.02, 0.0, 0.0),
@@ -115,7 +111,6 @@ sc.world = w
 w.use_nodes = True
 nt = w.node_tree
 bg = nt.nodes["Background"]
-# Studio: heller Streifen über dem Horizont, damit Spiegelungen die Form zeigen
 tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
 ramp = nt.nodes.new("ShaderNodeValToRGB")
 nt.links.new(tc.outputs["Generated"], sep.inputs[0])

@@ -1,5 +1,3 @@
-"""Verfilzte Strähnen und ihre Gewichte"""
-
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -10,8 +8,6 @@ from ..werk import schnuere
 
 
 def straehnen(W, r0, je, seed, w, mat, br=0.00050, wind=5.0, offen=0.35):
-    """Verfilzte Strähnen: je Mittellinie (n, k, 3) ein Kern und lose Haare, die sich darum winden und unten
-    auffächern"""
     g = np.random.RandomState(seed)
     n, k = W.shape[:2]
     t = np.linspace(0, 1, k)
@@ -90,7 +86,6 @@ def straehnen(W, r0, je, seed, w, mat, br=0.00050, wind=5.0, offen=0.35):
 
 
 def bahn_w(n, f):
-    """Gewichte einer Haarbahn: nächste Lage (u, v) auf der Fläche f"""
     U, Vv = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 1, 40), indexing="ij")
     U, Vv = U.ravel(), Vv.ravel()
     b = cKDTree(f(U, Vv))

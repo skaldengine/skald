@@ -1,5 +1,3 @@
-"""Was am Weg liegt und steht: Totholz, Laternen, Inschriften"""
-
 import numpy as np
 
 from klamm import UFER_N, UFER_P, breite, fluss_x, pfad_x, spiegel
@@ -7,7 +5,6 @@ from .bausteine import M1, M2, by
 
 
 def totholz(r, ding):
-    """Totholz, Wurzeln, alte Bäume am Weg"""
     z = 9.0
     ding("dead_tree_trunk_02", (float(fluss_x(z)) + 0.6, float(spiegel(z)) + 0.55, z), 12, 2.1, 0, 4, tags='["holz"]')
     for m, z, s, k in (
@@ -32,8 +29,6 @@ def totholz(r, ding):
 
 
 def laternen(r, ding):
-    """Laternen am Weg"""
-    # ---------------- Laternen am Weg
     for n, z in enumerate((-16.0, -3.0, 10.5, 24.0)):
         x = float(pfad_x(z)) + (1.75 if n % 2 else -1.85)
         y = by(x, z)
@@ -61,11 +56,10 @@ def laternen(r, ding):
             light="{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, "
             "range = 9, flicker = 0.3 }",
         )
-    r.uniform(size=4)  # hier standen vier weitere, was danach gewürfelt wird, soll bleiben
+    r.uniform(size=4)
 
 
 def inschriften(ding):
-    """Steine mit Inschrift am Weg, Texte in werte/klamm.toml"""
     for k, (x, z, w, nick) in enumerate(
         ((-5.05, 37.07, 46.4, -3), (-4.78, 13.4, 56.8, 2.5), (-10.49, -19.06, 48.2, -4))
     ):
@@ -73,7 +67,6 @@ def inschriften(ding):
 
 
 def wegsaum(r, ding):
-    """Bruchsteine und Farne säumen den Uferweg"""
     for _ in range(46):
         l = r.uniform(3, 28)
         u = r.choice([-1, 1]) * r.uniform(1.2, 1.75)

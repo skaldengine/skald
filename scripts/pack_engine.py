@@ -1,16 +1,3 @@
-"""Packs the engine for people who build games with it: python scripts/pack_engine.py [OUT]
-
-The folder holds the program, shaders with their compiled form, the shader compiler, the programs for finished games
-and servers, recipes and licences. It needs neither this repository nor Rust, and nothing of a demo game is in it.
-Without a graphics card, so it also runs in CI.
-
-OUT         default dist/engine
---zip       also write OUT/skald-<version>-<system>.zip, on Linux a .tar.gz
---servers=FOLDER  add the skald-server-<system> of other systems from there, see .github/workflows/linux.yml. With
-            them, 'skald build --server linux' works on Windows without a download
---no-build  take the programs of the last run from target/spiel/engine
---draft     for a test: programs of the working profile, quickly built. Folders of this computer are in them"""
-
 import gzip, os, platform, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
 from pathlib import Path
 
@@ -28,10 +15,8 @@ VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text("utf8"))["workspace"]["p
 ARCH = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), platform.machine().lower())
 SYSTEM = f"{platform.system().lower()}-{ARCH}"
 NAME = f"skald-{VERSION}-{SYSTEM}"
-# As in crates/skald-cli/src/tools/build/system.rs
 SERVER = f"skald-server-{SYSTEM}{EXE}"
 SERVERS = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--servers=")]
-# The whole compiler for Slang has 200 MB. These files are what it needs to write SPIR-V
 SLANG = ["slangc.exe", "slang-compiler.dll", "slang-glslang.dll"]
 SLANG_LINUX = ["bin/slangc", "lib/libslang-compiler.so*", "lib/libslang-glslang*.so*"]
 LINUX = "" if EXE else """On Linux nobody has run it with a graphics card yet. It needs a system from 2022 or later,
@@ -70,7 +55,6 @@ build contains a part of it: hand out that folder with your game, or name it in 
 
 
 def build():
-    """The same flags as in crates/skald-cli/src/tools/build/program.rs: no name and no folder of this computer"""
     remap = [f"--remap-path-prefix={Path.home()}=~", f"--remap-path-prefix={ROOT}=skald"]
     env = os.environ | ({} if DRAFT else {"CARGO_ENCODED_RUSTFLAGS": "\x1f".join(remap)})
     READY.mkdir(parents=True, exist_ok=True)
@@ -97,7 +81,6 @@ def put(source, to):
 
 
 def tracked(folder):
-    """Only what is in the repository: beside it lie large and generated files"""
     r = subprocess.run(["git", "ls-files", "-z", folder], cwd=ROOT, check=True, capture_output=True)
     return [ROOT / f for f in r.stdout.decode().split("\0") if f]
 
@@ -109,7 +92,6 @@ def slang(to):
     files = [own / "bin" / f for f in SLANG] if EXE else [f for p in SLANG_LINUX for f in own.glob(p)]
     for f in files:
         put(f, to / "tools/slang" / f.relative_to(own))
-    # Apache 2.0 with the LLVM exception: it may be handed on together with these texts
     put(own / "LICENSE", to / "licences/slang/LICENSE")
     for d in ("LICENSES", "third-party-notices"):
         shutil.copytree(own / d, to / "licences/slang" / d)
@@ -130,17 +112,15 @@ def licences(to):
 
 
 def personal(folder):
-    """Folders of this computer in one of the files, also in UTF-16"""
     home, user = str(Path.home()), Path.home().name
     ways = {str(ROOT), home, f"Users\\{user}", f"home/{user}"}
     ways |= {w.replace("\\", "/") for w in ways} | {w.replace("\\", "\\\\") for w in ways}
     find = re.compile(b"|".join(re.escape(w.encode(c)) for w in ways for c in ("utf8", "utf-16-le")), re.I)
     return [f"{f.relative_to(folder)}: {m[0]!r}" for f in folder.rglob("*") if f.is_file()
-            for m in [find.search(f.read_bytes())] if m]  # fmt: skip
+            for m in [find.search(f.read_bytes())] if m]
 
 
 def servers(to):
-    """The one of this system, and those that others built. A stale one would only be noticed by who uses it"""
     put(READY / SERVER, to / "player" / SERVER)
     mark = f"skald-server version {VERSION} for skald".encode()
     for f in [f for d in SERVERS for f in sorted(d.rglob("skald-server-*")) if f.is_file() and f.name != SERVER]:
@@ -150,14 +130,12 @@ def servers(to):
 
 
 def tarball(folder):
-    """Keeps which files are programs, and the links between the libraries of slangc"""
     def plain(i):
         i.mtime, i.uid, i.gid, i.uname, i.gname = 1767225600, 0, 0, "", ""
         i.mode = 0o755 if i.isdir() or i.mode & 0o100 else 0o644
         return i
 
     p = OUT / f"{NAME}.tar.gz"
-    # Fixed dates and order: the same files give the same archive
     with p.open("wb") as raw, gzip.GzipFile("", "wb", 9, raw, 1767225600) as z, tarfile.open(fileobj=z, mode="w") as t:
         t.add(folder, NAME, filter=plain)
     print(f"{p}: {p.stat().st_size / 1e6:.0f} MB")
@@ -169,7 +147,6 @@ def archive(folder):
     p = OUT / f"{NAME}.zip"
     with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(f for f in folder.rglob("*") if f.is_file()):
-            # Fixed date: the same files give the same archive
             i = zipfile.ZipInfo(f"{NAME}/{f.relative_to(folder).as_posix()}", (2026, 1, 1, 0, 0, 0))
             i.compress_type, i.external_attr = zipfile.ZIP_DEFLATED, (f.stat().st_mode & 0o777) << 16
             z.writestr(i, f.read_bytes())
@@ -199,10 +176,8 @@ def main():
     slang(new)
     recipes(new)
     licences(new)
-    # The packed engine compiles its own shaders: that also shows that its compiler works
     env = {k: v for k, v in os.environ.items() if not k.startswith("SKALD_")}
     subprocess.run([new / f"skald{EXE}", "shaders", new / "spirv"], cwd=new, env=env, check=True)
-    # slangc puts a prepared module beside itself, with the path of this folder in it. It makes a new one where it runs
     (new / "tools/slang/bin/slang-glsl-module.bin").unlink(missing_ok=True)
     if bad := [] if DRAFT else personal(new):
         sys.exit("These files name folders of this computer:\n" + "\n".join(bad))

@@ -1,4 +1,3 @@
-//! Passt es hier, und was kostet es? Vorschau und Bauen fragen dieselben Funktionen.
 use super::*;
 use crate::{
     desc::PartIs,
@@ -7,23 +6,18 @@ use crate::{
 };
 use glam::Vec2;
 
-/// Antwort für ein Teil
 #[derive(Clone, Debug, Default)]
 pub struct Fit {
     pub kind: usize,
-    /// Leer = es geht
     pub why: String,
     pub at: Vec2,
     pub yaw: f32,
     pub cell: usize,
     pub turn: u32,
     pub money: f32,
-    /// Was dafür weicht: Tabelle und Zeile
     pub takes: Vec<(usize, usize)>,
-    /// Rezept plus eins und Ware plus eins, von einer Kopie
     pub recipe: u32,
     pub only: u32,
-    /// Genau das steht hier schon
     pub same: bool,
 }
 impl Fit {
@@ -31,7 +25,6 @@ impl Fit {
         self.why.is_empty()
     }
 }
-/// Antwort für mehrere auf einmal: eine Linie oder eine Kopie
 #[derive(Clone, Debug, Default)]
 pub struct Trial {
     pub why: String,
@@ -42,7 +35,6 @@ impl Trial {
     pub fn ok(&self) -> bool {
         self.why.is_empty()
     }
-    /// So viele passen, und so viele sind es
     pub fn fits(&self) -> (usize, usize) {
         (self.parts.iter().filter(|f| f.ok()).count(), self.parts.len())
     }
@@ -65,7 +57,6 @@ impl Factory {
     pub(super) fn too_dear(&self, much: f32) -> String {
         format!("costs {much:.0}, there is only {:.0}", self.books.money.unwrap_or(0.0))
     }
-    /// Ohne nach dem Geld zu fragen
     pub(super) fn placed(&self, s: &Stage, kind: usize, at: Vec2, turn: u32) -> Fit {
         let p = &self.list.parts[kind];
         let Some(cell) = self.grid.corner(at, p.size, turn) else {
@@ -130,14 +121,12 @@ impl Factory {
         }
         if p.is == PartIs::Pipe { self.mixes(s, p, f) } else { None }
     }
-    /// Rezept plus eins für das, wovon hier am meisten im Boden liegt
     fn richest(&self, s: &Stage, p: &Part, soil: &[u32]) -> u32 {
         let much = |d: &(usize, usize)| soil.iter().map(|c| s.tables[CELLS].f(d.1)[*c as usize]).sum::<f32>();
         let best = p.digs.iter().max_by(|a, b| much(a).total_cmp(&much(b)));
         let makes = |c: &&usize| best.is_some_and(|d| self.list.recipes[**c].makes.iter().any(|m| m.0 == d.0));
         p.recipes.iter().find(makes).map_or(0, |c| *c as u32 + 1)
     }
-    /// Verbindet dieses Rohr zwei, in denen Verschiedenes ist?
     fn mixes(&self, s: &Stage, p: &Part, f: &Fit) -> Option<String> {
         let t = &s.tables[LINKS];
         let mut good = 0;
@@ -154,7 +143,6 @@ impl Factory {
         }
         None
     }
-    /// Eine Linie: Bänder, Rohre und Schienen Feld für Feld, Masten so weit auseinander, wie die Leitung reicht
     pub fn try_run(&self, s: &Stage, kind: usize, points: &[Vec2]) -> Trial {
         let p = &self.list.parts[kind];
         let mut t = Trial::default();
@@ -172,7 +160,6 @@ impl Factory {
         for (k, (cell, dir)) in all.into_iter().enumerate() {
             let turn = if matches!(p.is, PartIs::Belt | PartIs::Rail) { dir } else { 0 };
             let there = self.grid.at(cell).map(|(table, r)| (table, r, self.part(s, table, r)));
-            // Ein Ende auf einem Band, das schon da ist, oder in einer Maschine: Dort soll es anschließen
             let end = (k == 0 || k == n - 1) && n > 1;
             if end
                 && there.as_ref().is_some_and(|o| o.2.is != PartIs::Pole && !(o.2.is == p.is && self.along(s, o, turn)))
@@ -201,7 +188,6 @@ impl Factory {
         self.add_up(&mut t);
         t
     }
-    /// Läuft das Vorhandene schon in dieser Richtung?
     fn along(&self, s: &Stage, o: &(usize, usize, &Part), turn: u32) -> bool {
         s.tables[o.0].u(TURN)[o.1] & 1 == turn & 1
     }

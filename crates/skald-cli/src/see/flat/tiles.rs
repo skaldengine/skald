@@ -1,4 +1,3 @@
-//! Fehler in Karten: Spalten, in denen eine Figur hängen bleibt, und Kacheln, zwischen denen man hindurchsieht.
 use crate::see::find::Finding;
 use glam::{Vec2, Vec3};
 use skald_core::{flat::Placed, world::World};
@@ -15,7 +14,6 @@ pub fn tiles(w: &World) -> Vec<Finding> {
 fn at(p: Vec2) -> Vec3 {
     p.extend(0.0)
 }
-/// Eine einzelne fehlende Kachel im Boden: Meist fehlt da ein Zeichen in `rows`
 fn slits(w: &World, p: &Placed) -> Vec<Finding> {
     let m = &p.map;
     if !m.grid.is_square() {
@@ -26,7 +24,6 @@ fn slits(w: &World, p: &Placed) -> Vec<Finding> {
     for y in 0..m.h as i32 {
         for x in 1..m.w as i32 - 1 {
             let beside = [x - 1, x + 1].iter().all(|x| solid(*x, y) && !solid(*x, y + 1));
-            // Zwei Kacheln tief und genau eine breit
             if solid(x, y) || !beside || solid(x, y + 1) || solid(x, y - 1) || m.tile > 1.5 {
                 continue;
             }
@@ -46,11 +43,9 @@ fn slits(w: &World, p: &Placed) -> Vec<Finding> {
     }
     out
 }
-/// Ringsum von ihresgleichen umgeben, und doch ist ihr Rand durchsichtig: eine Naht
 fn seams(p: &Placed) -> Vec<Finding> {
     let (m, set) = (&p.map, &p.map.set);
     if !m.grid.is_square() {
-        // Dort sind die Ecken der Bilder immer leer
         return vec![];
     }
     let mut found: BTreeMap<u16, (u32, Vec2)> = BTreeMap::new();

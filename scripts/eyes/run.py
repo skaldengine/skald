@@ -60,7 +60,6 @@ def prepare(t, blind):
     with open(os.path.join(GAME, "pictures.toml"), "w", encoding="utf8") as f:
         f.write("".join("[[picture]]" + v for v in views))
     if t.get("compare"):
-        # Vergleichsbilder vom heilen Zustand
         subprocess.run([SKALD, "--game", "eyes", "compare", "--accept"], cwd=ROOT, check=True, capture_output=True)
     swap(os.path.join(GAME, "scenes/start.toml"), t.get("break", []), t.get("add", ""))
     swap(os.path.join(GAME, "materials.toml"), t.get("break_materials", []))

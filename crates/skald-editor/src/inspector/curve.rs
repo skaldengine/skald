@@ -1,27 +1,22 @@
-//! Eine Kurve durch Punkte `[x, y]` zum Ziehen: Farbkurven, Größe über das Leben, Kennlinien. Darunter die Zahlen.
 use super::{form::Change, points, value::tidy};
 use crate::theme;
 use egui::{Align2, FontId, PointerButton, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use skald_edit::{Value, json};
 
 const HIGH: f32 = 104.0;
-/// So nah an einem Punkt ist er gemeint
 const NEAR: f32 = 10.0;
 
-/// Beim Ziehen bleibt der Ausschnitt stehen, sonst liefe der Punkt vor der Maus davon
 #[derive(Clone, Copy)]
 struct Held {
     k: usize,
     see: See,
 }
-/// Welche Werte zu sehen sind: links, rechts, unten, oben
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct See([f64; 4]);
 impl See {
     fn of(p: &[[f64; 2]]) -> Self {
         let most = |i: usize, a: f64, f: fn(f64, f64) -> f64| p.iter().map(|p| p[i]).fold(a, f);
         let (lo, hi) = (most(1, 0.0, f64::min), most(1, 1.0, f64::max));
-        // Luft nach oben, damit man einen Punkt höher ziehen kann
         let air = if hi > 1.0 { (hi - lo) * 0.15 } else { 0.0 };
         Self([most(0, 0.0, f64::min), most(0, 1.0, f64::max), lo - if lo < 0.0 { air } else { 0.0 }, hi + air])
     }
@@ -44,15 +39,12 @@ fn write(p: &[[f64; 2]]) -> Change {
     let fine = |v: f64| tidy((v * 1e3).round() / 1e3);
     Change::All(p.iter().map(|p| json!([fine(p[0]), fine(p[1])])).collect())
 }
-/// An diese Stelle, aber nicht an den Nachbarn vorbei
 fn moved(p: &mut [[f64; 2]], k: usize, to: [f64; 2]) {
     let lo = k.checked_sub(1).map_or(f64::MIN, |i| p[i][0]);
     let hi = p.get(k + 1).map_or(f64::MAX, |q| q[0]);
-    // Kein `clamp`: In einer Datei von Hand können die Nachbarn verkehrt herum stehen
     p[k] = [to[0].max(lo).min(hi), to[1]];
 }
 
-/// `start`: womit eine leere Kurve anfängt
 pub fn ui(
     ui: &mut Ui,
     v: &Value,
@@ -138,7 +130,6 @@ fn draw(ui: &Ui, all: Rect, r: Rect, see: See, p: &[[f64; 2]], over: Option<usiz
     }
     let mut line: Vec<Pos2> = p.iter().map(|q| see.to(r, *q)).collect();
     let dots = line.clone();
-    // Vor dem ersten und nach dem letzten Punkt gilt deren Wert weiter
     if let (Some(a), Some(b)) = (dots.first(), dots.last()) {
         line.insert(0, pos2(all.left(), a.y));
         line.push(pos2(all.right(), b.y));

@@ -1,4 +1,3 @@
-//! Speichern und Neuladen. Geschrieben wird erst daneben und dann in einem Zug umbenannt: Niemand liest je eine halbe Datei.
 use super::{Project, file::Disk, fresh};
 use crate::ThingId;
 use anyhow::{Context, Result, bail, ensure};
@@ -9,36 +8,26 @@ use std::{
     path::Path,
 };
 
-/// Beide Seiten haben dasselbe geändert. Bis es entschieden ist, gilt der Stand dieses Projekts.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Conflict {
     pub file: String,
-    /// Das Ding, um das es geht. Es kann auf einer der beiden Seiten gelöscht sein.
     pub thing: ThingId,
-    /// Schlüssel, die beide geändert haben. Leer: eine Seite hat das Ding gelöscht
     pub keys: Vec<String>,
-    /// Text des Dings auf der Platte, `None`: dort gelöscht
     pub theirs: Option<String>,
 }
-/// Was [`Project::refresh`] vorgefunden hat
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Refresh {
-    /// Dateien, die jemand anders geändert, angelegt oder gelöscht hat
     pub files: Vec<String>,
     pub conflicts: Vec<Conflict>,
-    /// Dateien, die sich gerade nicht lesen lassen, mit der Meldung. Es gilt weiter ihr letzter Stand.
     pub errors: Vec<(String, String)>,
 }
-/// Was [`Project::save`] getan hat
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Saved {
     pub files: Vec<String>,
-    /// Nicht gespeichert, weil noch ein Konflikt offen ist
     pub blocked: Vec<Conflict>,
 }
 
 impl Project {
-    /// Gibt es Ungespeichertes?
     pub fn is_dirty(&self) -> bool {
         !self.unsaved_files().is_empty()
     }
@@ -46,18 +35,13 @@ impl Project {
         let gone = |f: &super::file::File| f.disk.is_none() && f.is_blank();
         self.files.iter().filter(|(_, f)| f.dirty() && !gone(f)).map(|(n, _)| n.clone()).collect()
     }
-    /// Alle geänderten Dateien speichern. Vorher wird nachgesehen, ob jemand anders sie inzwischen geändert hat, und
-    /// dessen Änderungen kommen dazu. Teile einer Szene, in denen nichts mehr steht, werden gelöscht.
-    /// Lässt sich eine Datei nicht schreiben, kommen die übrigen trotzdem an ihren Platz. Der Fehler nennt beide.
     pub fn save(&mut self) -> Result<Saved> {
         while self.is_open() {
             self.commit();
         }
         let r = self.refresh()?;
-        // Inzwischen steht hier dasselbe wie dort: Es gibt nichts mehr zu entscheiden
         self.conflicts.retain(|c| self.files.get(&c.file).is_none_or(|f| f.dirty()));
         let (mut s, mut bad) = (Saved::default(), vec![]);
-        // Was verschwindet, zuletzt: Bricht etwas ab, gibt es eine umbenannte Datei eher zweimal als gar nicht
         let mut all = self.unsaved_files();
         all.sort_by_key(|f| self.files[f].is_gone());
         for file in all {
@@ -96,15 +80,11 @@ impl Project {
         }
         Ok(())
     }
-    /// Nachsehen, was sich auf der Platte geändert hat, und es übernehmen. Aufrufen, wenn der Dateiwächter etwas
-    /// meldet, sonst vor dem Speichern (das tut [`Self::save`] selbst). Übernommenes ist ein eigener Schritt für
-    /// Rückgängig.
     pub fn refresh(&mut self) -> Result<Refresh> {
         ensure!(!self.is_open(), "finish the open transaction before reading the files again");
         let mut r = Refresh::default();
         self.begin("Changed outside");
         for s in self.scenes.clone() {
-            // Manche Programme löschen eine Datei und schreiben sie neu: Auch die Hauptdatei kann wiederkommen
             let main = Some(format!("scenes/{s}.toml")).filter(|f| self.game.join(f).is_file());
             for f in main.into_iter().chain(self.below(&format!("scenes/{s}"))) {
                 if !self.files.contains_key(&f) {
@@ -124,7 +104,6 @@ impl Project {
             self.compare(&file, text, &mut r);
         }
         self.close_outside();
-        // Ein kaputtes Prefab, das jemand gerade schreibt, hält das Speichern der anderen Dateien nicht auf
         if let Err(e) = self.open_prefabs() {
             r.errors.push(("prefabs".into(), format!("{e:#}")));
         }
@@ -142,13 +121,11 @@ impl Project {
             Err(e) => r.errors.push((file.into(), format!("{e:#}"))),
         }
     }
-    /// Eine Datei gegen ihren letzten Stand halten
     fn compare(&mut self, file: &str, text: Option<String>, r: &mut Refresh) {
         let f = &self.files[file];
         match (&f.disk, text) {
             (None, None) => {}
             (Some(_), None) => {
-                // Gelöscht: Eigene Änderungen bleiben und legen sie beim Speichern wieder an
                 let mine = f.dirty();
                 self.touch(file);
                 r.files.push(file.into());
@@ -172,11 +149,9 @@ impl Project {
             }
         }
     }
-    /// Offene Konflikte
     pub fn conflicts(&self) -> &[Conflict] {
         &self.conflicts
     }
-    /// Einen Konflikt entscheiden: `true` nimmt den Stand von der Platte, `false` behält den eigenen
     pub fn settle(&mut self, thing: ThingId, theirs: bool) -> Result<()> {
         let i = self.conflicts.iter().position(|c| c.thing == thing).context("there is no such conflict")?;
         let c = self.conflicts.remove(i);
@@ -194,8 +169,6 @@ impl Project {
         })
     }
 }
-/// Eine Textdatei schreiben: erst daneben, dann in einem Zug an die Stelle der alten. Bricht etwas ab oder ist die
-/// Platte voll, steht dort noch der alte Text
 pub fn write(path: &Path, text: &str) -> Result<()> {
     let here = || {
         let locked = fs::metadata(path).is_ok_and(|m| m.permissions().readonly());
@@ -205,14 +178,12 @@ pub fn write(path: &Path, text: &str) -> Result<()> {
     fs::create_dir_all(dir).with_context(here)?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let side = dir.join(format!(".{name}.{}.tmp", std::process::id()));
-    // Erst wenn der Text wirklich auf der Platte ist, gilt er: Sonst bliebe nach einem Stromausfall eine leere Datei
     let put = || {
         let mut f = fs::File::create(&side)?;
         f.write_all(text.as_bytes())?;
         f.sync_all()
     };
     put().inspect_err(|_| drop(fs::remove_file(&side))).with_context(here)?;
-    // Ein Virenscanner oder ein lesendes Programm hält Dateien unter Windows manchmal kurz fest
     for wait in [5, 20, 60, 200] {
         if fs::rename(&side, path).is_ok() {
             return Ok(());
@@ -221,10 +192,8 @@ pub fn write(path: &Path, text: &str) -> Result<()> {
     }
     fs::rename(&side, path).inspect_err(|_| drop(fs::remove_file(&side))).with_context(here)
 }
-/// Der Ordner einer Datei, wenn nichts mehr darin ist. Eine Verknüpfung bleibt
 fn tidy(path: &Path) {
     let dir = path.parent().filter(|d| fs::symlink_metadata(d).is_ok_and(|m| m.is_dir() && !m.is_symlink()));
-    // Ein voller Ordner lässt sich so nicht löschen
     dir.into_iter().for_each(|d| drop(fs::remove_dir(d)));
 }
 fn remove(path: &Path) -> Result<()> {

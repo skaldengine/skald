@@ -1,4 +1,3 @@
-//! Kacheln: ein Bild mit zwei Zeilen darunter, für die Arten von Spielen und für zuletzt benutzte Projekte.
 use super::recent::Known;
 use crate::{
     pictures::{self, Pictures},
@@ -14,11 +13,9 @@ use skald_start::Kind;
 pub struct Tile<'a> {
     pub title: &'a str,
     pub about: &'a str,
-    /// Wenn es kein Bild gibt
     pub icon: &'a str,
     pub on: bool,
 }
-/// `picture` wird nur gefragt, wenn die Kachel zu sehen ist
 pub fn tile(ui: &mut Ui, wide: f32, t: &Tile, picture: impl FnOnce(&Ui) -> Option<TextureHandle>) -> Response {
     let pic = vec2(wide, (wide * 9.0 / 16.0).round());
     let (r, resp) = ui.allocate_exact_size(pic + vec2(0.0, 62.0), Sense::click());
@@ -44,7 +41,6 @@ pub fn tile(ui: &mut Ui, wide: f32, t: &Tile, picture: impl FnOnce(&Ui) -> Optio
     let at = img.left_bottom() + vec2(10.0, 7.0);
     let title = widgets::cut(ui, t.title, 13.5, theme::BRIGHT, wide - 20.0);
     ui.painter().galley(at, title, theme::BRIGHT);
-    // Zwei Zeilen, der ganze Satz steht im Hinweis
     let mut job = egui::text::LayoutJob::simple(capital(t.about), FontId::proportional(11.0), theme::WEAK, wide - 20.0);
     job.wrap.max_rows = 2;
     let about = ui.painter().layout_job(job);
@@ -55,7 +51,6 @@ fn capital(t: &str) -> String {
     let mut c = t.chars();
     c.next().map(|a| a.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
-/// Das eingebaute Bild einer Art, beim ersten Zeigen gelesen
 pub fn kind_picture(ctx: &Context, k: &Kind) -> Option<TextureHandle> {
     let id = Id::unique(("kind", k.name));
     if let Some(t) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {
@@ -68,13 +63,11 @@ pub fn kind_picture(ctx: &Context, k: &Kind) -> Option<TextureHandle> {
     Some(t)
 }
 
-/// Was jemand mit einer Karte tut
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Click {
     Open,
     Forget,
 }
-/// Ein zuletzt benutztes Projekt: Titel, Ordner, wann. Das Kreuz nimmt es nur von der Liste
 pub fn project(ui: &mut Ui, wide: f32, k: &Known, all: &mut Pictures) -> Option<Click> {
     let when = if k.here { ago(k.ago) } else { "This folder is gone".into() };
     let path = k.path.display().to_string();

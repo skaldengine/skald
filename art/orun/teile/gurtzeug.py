@@ -1,5 +1,3 @@
-"""Gürtel und Lamellen"""
-
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
@@ -21,7 +19,7 @@ def gurt(z):
     out.append(band(P, N, 0.070, 0.0065, w, "o_leder", zu=True))
     [out.append(band(P + V(0, d, 0) + N * 0.006, N, 0.010, 0.0025, w, "o_bronze", zu=True)) for d in (-0.026, 0.026)]
 
-    if z:  # nackter Leib: Wickel, der sich vom Gürtel an die Taille legt
+    if z:
         q = np.concatenate([p.pos for p in hole("rumpf", z)])
         aw = np.arctan2(q[:, 0], -(q[:, 2] - 0.015)) % (2 * np.pi)
         for y, f_, o, b in ((1.050, 0.55, 0.004, 0.042), (1.070, 0.22, 0.005, 0.036), (1.086, 0.0, 0.0035, 0.026)):
@@ -59,7 +57,6 @@ def gurt(z):
     )
     c = gurt_f(np.array([0.0]), 1.022, 0.034)[0] - V(0, 0, 0.012)
     out += setzen(vorlage("schnalle"), rot("y", 180) @ rot("z", 3), c, 1.15, lambda P: fest(P, hips=0.75, spine=0.25))
-    # Seil mit Knoten und Quasten
     t = np.linspace(0.35, 2 * np.pi + 0.25, 260)
     out.append(seil(gurt_f(t, 0.985 + 0.012 * np.cos(t - 1.0), 0.047), 0.0062, w))
     k = gurt_f(np.array([0.30]), 0.984, 0.058)[0]
@@ -109,7 +106,6 @@ def lamellen_(z):
         s = (np.arange(n) + 0.5 * (i % 2)) * L / n
         k = (np.sin(f(s)) < 0.02) | (g.rand(n) > (0.55 if z else 0.30))
         out += reihe(gurt_f, y, off, s[k], 0.0325, 0.046, 40 + i, w, oben=i == 0, mat=("o_bronze", "o_lamelle")[i % 2])
-    # Schoß: links zwei volle Tafeln, rechts Reste
     for i in range(11):
         y = 0.965 - 0.0365 * i
         f, L = ring_auf(robe, y, 0.008)

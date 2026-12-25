@@ -1,4 +1,3 @@
-//! Das Eingabefeld für einen Wert, passend zu seiner Art. Haben mehrere Dinge verschiedene Werte, steht dort ein Strich.
 use super::{
     colors, curve,
     form::Change,
@@ -12,11 +11,9 @@ use crate::{asset::AssetKind, editor::Cx, theme};
 use egui::{Button, DragValue, RichText, Ui, vec2};
 use skald_edit::{Item, Value, json, schema::equal};
 
-/// `vals`: der geltende Wert je Ding. Rückgabe: was sich ändern soll
 pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -> Option<Change> {
     let same = vals.iter().all(|v| equal(v, &vals[0]));
     let first = &vals[0];
-    // Der Typ kommt vom Wert im Text, sonst von der Vorgabe
     let kind = if first.is_null() { &f.default } else { first };
     let hint = match f.hint {
         Hint::Maybe(_, start) if first.is_null() => return missing(ui, start),
@@ -42,7 +39,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
             choice(ui, c, now, same)
         }
         (Hint::Either(all), _) if !first.is_array() => strict::either(ui, all, first, same),
-        // Als Tabelle hat es eigene Felder, eines davon ist `image`
         _ if matches!(f.path.as_str(), "sprite" | "sprite.image") && first.is_string() => {
             let now = first.as_str().unwrap_or_default();
             pick::one(ui, cx, AssetKind::Sprite, now, same).map(|n| Change::All(json!(n)))
@@ -72,13 +68,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         _ => raw(ui, first, same, false),
     }
 }
-/// Dinge und Reihen davon können in jeder Richtung anders groß sein. Prefabs, Stoffe und Seile haben nur eine Größe, und
-/// bei Bewuchs heißen zwei Zahlen von und bis
 fn has_sides(cx: &Cx, items: &[Item]) -> bool {
     let of = |i: &Item| cx.ed.docs.p.sort(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key));
     items.iter().all(of)
 }
-/// Gibt es nicht. Ein Klick legt es an, der Pfeil daneben nimmt es wieder weg
 fn missing(ui: &mut Ui, start: &str) -> Option<Change> {
     let b = Button::new(RichText::new("not set").size(12.0).color(theme::FAINT)).fill(theme::WELL);
     let r = ui.add_sized(vec2(ui.available_width(), theme::ROW - 2.0), b).on_hover_text("Click to give a value");
@@ -99,7 +92,6 @@ fn toggle(ui: &mut Ui, on: bool, same: bool) -> Option<Change> {
 pub(super) fn n(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
-/// Vier Stellen hinter dem Komma sind genug, mehr macht den Text nur unleserlich
 pub fn tidy(v: f64) -> Value {
     let v = (v * 1e4).round() / 1e4;
     if v == v.trunc() && v.abs() < 1e9 { json!(v as i64) } else { json!(v) }
@@ -109,7 +101,6 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
     let old = (c, n(&v[3]) as f32);
     let mut a = old.1;
     ui.horizontal(|ui| {
-        // Werte über 1 bleiben erhalten: Das Feld zeigt die Farbe, die Zahl dahinter die Helligkeit
         let top = c.iter().copied().fold(1.0f32, f32::max);
         let mut unit = c.map(|x| x / top);
         let w = if strength { ui.available_width() * 0.5 } else { ui.available_width() - 4.0 };
@@ -150,13 +141,11 @@ pub fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change
         });
     out
 }
-/// Worte mit Leerzeichen dazwischen, z. B. Tags
 fn words(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let now: Vec<&str> = v.as_array().into_iter().flatten().filter_map(|t| t.as_str()).collect();
     let t = text::line(ui, &now.join(" "), same)?;
     Some(Change::All(t.split([' ', ',']).filter(|w| !w.is_empty()).collect::<Vec<_>>().into()))
 }
-/// Acht Knöpfe mit den Nummern 1 bis 8. Keiner gedrückt: alle
 fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let mut on: Vec<u64> = v.as_array().into_iter().flatten().filter_map(|n| n.as_u64()).collect();
     let mut out = None;
@@ -180,15 +169,12 @@ fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     });
     out
 }
-/// Was jemand tippt, als Wert: `4`, `true`, `[1, 2]`, alles andere ist ein Text
 pub fn typed(t: &str) -> Value {
     serde_json::from_str(t.trim()).unwrap_or_else(|_| json!(t))
 }
-/// Alles andere so, wie es im Text steht. `free`: Was sich nicht lesen lässt, ist ein Text
 fn raw(ui: &mut Ui, v: &Value, same: bool, free: bool) -> Option<Change> {
     let now = if v.is_null() { String::new() } else { v.to_string() };
     let t = text::line(ui, &now, same)?;
-    // Eine Liste darf man ohne Klammern schreiben: `wolf boss`
     if let (true, Value::Array(_), Value::String(t)) = (free, v, typed(&t)) {
         return Some(Change::All(t.split([' ', ',']).filter(|w| !w.is_empty()).collect::<Vec<_>>().into()));
     }

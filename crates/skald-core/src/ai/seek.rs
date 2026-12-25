@@ -1,5 +1,3 @@
-//! Den besten Platz finden: Orte ringsum bewerten nach Deckung, Sicht, Abstand, Flanke, Licht, Weg. Jede Note bleibt
-//! einzeln stehen, damit man sieht, warum einer gewinnt.
 use super::{Ai, sense::sight_clear};
 use crate::world::World;
 use glam::{Vec2, Vec3};
@@ -9,36 +7,24 @@ use skald_nav::{Field, Spot};
 pub struct Seek {
     pub center: Vec3,
     pub radius: f32,
-    /// Abstand der Orte
     pub step: f32,
     pub net: usize,
-    /// Von hier muss man hinkommen
     pub from: Option<Vec3>,
-    /// Statt eines Rasters diese Orte
     pub points: Vec<Vec3>,
     pub tests: Vec<(String, f32, Test)>,
     pub most: usize,
 }
-/// Jede Prüfung ergibt eine Note von 0 bis 1
 #[derive(Clone, Debug)]
 pub enum Test {
-    /// Entfernung zu einem Ort zwischen zwei Grenzen
     Range(Vec3, f32, f32),
-    /// Kurzer Weg
     Path,
-    /// Freie Sicht auf einen Ort, im Stehen
     Sight(Vec3),
-    /// Schutz vor einem Ort, am besten einer, über den man noch hinwegschauen kann
     Cover(Vec3),
-    /// Seitlich oder hinter jemandem, der in diese Richtung schaut
     Flank(Vec3, Vec3),
-    /// Abstand zu anderen
     Apart(Vec<Vec3>, f32),
     Dark,
     Bright,
-    /// Höher als dieser Ort
     Above(Vec3),
-    /// Weg von einem Ort, im Vergleich zu jetzt
     Away(Vec3),
 }
 #[derive(Clone, Debug)]
@@ -47,7 +33,6 @@ pub struct Found {
     pub score: f32,
     pub notes: Vec<f32>,
 }
-/// Nur für die aussichtsreichsten lohnen sich Sehstrahlen
 const FINALS: usize = 32;
 const EYE: Vec3 = Vec3::new(0.0, 1.62, 0.0);
 const LOW: Vec3 = Vec3::new(0.0, 0.75, 0.0);
@@ -57,7 +42,6 @@ impl Test {
         matches!(self, Self::Sight(_) | Self::Cover(_) | Self::Dark | Self::Bright)
     }
 }
-/// 1 zwischen den Grenzen, draußen fällt es über ein paar Meter ab
 fn within(d: f32, low: f32, high: f32) -> f32 {
     let off = (low - d).max(d - high).max(0.0);
     (1.0 - off / (0.35 * (high - low).max(4.0))).max(0.0)
@@ -71,7 +55,6 @@ impl Ai {
         if s.points.is_empty() {
             let n = (s.radius / s.step).floor().min(24.0) as i32;
             for (i, j) in (-n..=n).flat_map(|i| (-n..=n).map(move |j| (i, j))) {
-                // Jede zweite Reihe versetzt, sonst liegen alle auf Geraden
                 let off = Vec2::new(i as f32 + 0.5 * (j & 1) as f32, j as f32) * s.step;
                 if off.length() <= s.radius {
                     spots.extend(mesh.nearest(s.center + Vec3::new(off.x, 0.0, off.y), s.step * 0.45, 3.0));
@@ -107,7 +90,6 @@ impl Ai {
         self.show.seeks(&out, w.time);
         out
     }
-    /// Noten geben und zusammenrechnen: gewichtetes Mittel, eine glatte Null verdirbt alles
     fn grade(&mut self, w: &World, s: &Seek, (p, field): (&Spot, Option<&Field>), f: &mut Found, dear: bool) {
         let (mut sum, mut all, mut veto) = (0.0, 0.0, 1.0);
         for (k, (_, weight, t)) in s.tests.iter().enumerate() {
@@ -137,7 +119,6 @@ impl Ai {
             },
             Test::Flank(o, dir) => {
                 let (a, b) = (flat(at - *o).normalize_or_zero(), flat(*dir).normalize_or_zero());
-                // Genau davor 0, seitlich 0,7, dahinter 1
                 (1.0 - (a.dot(b) + 1.0) * 0.5).powf(0.55)
             }
             Test::Apart(o, gap) => o.iter().map(|q| (at.distance(*q) / gap.max(0.1)).min(1.0)).fold(1.0, f32::min),

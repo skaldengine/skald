@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Prüft alle Shader-Einstiegspunkte parallel. Ausgabe und Exitcode 1 nur bei Fehlern.
-# JOBS = gleichzeitige Übersetzungen, SKALD_SLANGC = eigener slangc
 cd "$(dirname "$0")/.."
 for SC in "$SKALD_SLANGC" tools/slang/bin/slangc.exe tools/slang/bin/slangc "$(command -v slangc)"; do
   [ -x "$SC" ] && break

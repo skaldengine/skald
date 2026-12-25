@@ -1,5 +1,3 @@
-//! Text in allen Dateien des Spiels: Szenen, Skripte, Gespräche, Shader, auch in dem, was noch nicht gespeichert ist.
-//! Ein Klick führt zum Ding, zum Bereich, der die Datei bearbeitet, oder in den Texteditor.
 mod scan;
 
 pub use scan::list;
@@ -48,28 +46,21 @@ fn name(cx: &Cx) -> Option<String> {
     Some(i.name).filter(|n| !n.is_empty())
 }
 
-/// So lange bleibt die Frage unverändert, bevor gesucht wird
 const REST: Duration = Duration::from_millis(200);
 const HIGH: f32 = 20.0;
 
 #[derive(Default)]
 struct Find {
     q: Query,
-    /// Frage und Stand der Texte: zuletzt gesehen, und seit wann
     seen: Option<(Query, u64, Instant)>,
-    /// Dazu gehört, was dasteht oder gerade gesucht wird
     of: Option<(Query, u64)>,
     job: Option<JoinHandle<Found>>,
     found: Found,
-    /// Zugeklappte Dateien
     shut: HashSet<String>,
-    /// Sobald diese Szene offen ist: Datei und Zeile
     then: Option<(String, String, u32)>,
     focus: bool,
 }
-/// Eine Zeile der Liste
 enum Row {
-    /// Datei: ihr erster Treffer und wie viele es sind
     File(usize, usize),
     Hit(usize),
 }
@@ -142,7 +133,6 @@ impl Find {
             }
         });
     }
-    /// Suchen, sobald sich Frage oder Text geändert haben und dann Ruhe ist
     fn look(&mut self, ui: &Ui, cx: &Cx) {
         if let Some(j) = self.job.take_if(|j| j.is_finished()) {
             self.found = j.join().unwrap_or_default();
@@ -209,7 +199,6 @@ impl Find {
 }
 enum Click {
     Go,
-    /// In den Texteditor
     Text,
 }
 fn row(ui: &mut Ui, h: &Hit, odd: bool) -> Option<Click> {
@@ -246,7 +235,6 @@ fn row(ui: &mut Ui, h: &Hit, odd: bool) -> Option<Click> {
     });
     out
 }
-/// Dorthin, wo sich diese Zeile bearbeiten lässt. Rückgabe: was noch zu tun ist, wenn die Szene offen ist
 fn go(cx: &mut Cx, h: &Hit) -> Option<(String, String, u32)> {
     if let Some(s) = scene(&h.file) {
         if s == cx.ed.docs.scene {
@@ -259,12 +247,10 @@ fn go(cx: &mut Cx, h: &Hit) -> Option<(String, String, u32)> {
     crate::code::go(cx, &format!("{}:{}", h.file, h.line));
     None
 }
-/// `scenes/harbour/boats.toml` gehört zu `harbour`
 pub(crate) fn scene(file: &str) -> Option<&str> {
     let f = file.strip_prefix("scenes/")?;
     f.split_once('/').map(|x| x.0).or_else(|| f.strip_suffix(".toml"))
 }
-/// Das Ding auswählen, in dessen Text diese Zeile steht, bei vielen in Zeilen genau das eine
 pub(crate) fn pick(cx: &mut Cx, file: &str, line: u32) {
     let p = &cx.ed.docs.p;
     let Some(i) = p.list(file).into_iter().rfind(|i| i.line <= line) else { return };

@@ -1,5 +1,3 @@
-"""Krone aus Orgelpfeifen"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -9,8 +7,6 @@ from .umbau import Umbau
 
 
 def krone(zorn=False):
-    """Orgelpfeifen: links Bronze mit Jadekuppen, nach rechts hin versteinert. Marken: 2 Bronze, 5 Jade,
-    3 Sinter, 1 Gold"""
     S = Form(False)
     H = Satz(S, MS)
     g = np.random.RandomState(9)
@@ -45,7 +41,6 @@ def krone(zorn=False):
                 1.2,
                 tag=3,
             )
-    # Reifen und Stirnkranz
     for y, rr, h in ((2.0, 8.9, 1.05), (4.6, 8.4, 0.5)):
         t = np.radians(np.linspace(-112, 58, 40))
         H.K(
@@ -70,7 +65,7 @@ def krone(zorn=False):
             0.08,
             tag=5,
         )
-    for i in range(46):  # Sinterknollen rechts
+    for i in range(46):
         a = np.radians(g.uniform(35, 125))
         r = g.uniform(0.5, 1.7)
         y = g.uniform(-1.5, 9) * g.rand()

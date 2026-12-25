@@ -1,4 +1,3 @@
-//! Feste Körper von einer Welt in eine andere tragen, ohne ihre Form neu zu rechnen.
 use super::{
     Phys,
     layer::{DECK, FIXED},
@@ -8,7 +7,6 @@ use crate::scene::ColliderDesc;
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
-/// Fertige Form an ihrer Stelle
 pub struct Solid {
     shape: SharedShape,
     at: Pose,
@@ -19,8 +17,6 @@ impl Phys {
         let c = self.w.colliders.get(*self.fixed.get(&id)?)?;
         Some(Solid { shape: c.shared_shape().clone(), at: *c.position(), groups: c.collision_groups() })
     }
-    /// `d` beschreibt ihn. Stoffe und Schichten zählt jede Welt selbst: Es gelten die Regeln dieser, und nur eine
-    /// Schicht, die sie nicht kennt, behält ihre eigenen
     pub fn put_solid(&mut self, id: u32, s: Solid, d: &ColliderDesc, by: Vec3) {
         let at = pose(by, Quat::IDENTITY) * s.at;
         let own = self.rules.groups(&d.layer, FIXED).unwrap_or(s.groups);
@@ -66,7 +62,6 @@ mod tests {
             belt: Some(Vec3::X),
             ..Default::default()
         };
-        // In der anderen Welt hat ein anderer Stoff diese Nummer
         b.rules.kind("wood");
         let at = (Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
         a.fixed(3, &d, "", at.0, at.1, at.2).unwrap();

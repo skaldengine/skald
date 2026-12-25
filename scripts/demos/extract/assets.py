@@ -39,7 +39,6 @@ def pack(out):
         p = out / f"{NAME}-{n}of{len(parts)}.zip"
         with zipfile.ZipFile(p, "w") as z:
             for f in part:
-                # Festes Datum: dieselben Dateien ergeben dasselbe Archiv
                 i = zipfile.ZipInfo(f.relative_to(ROOT).as_posix(), (2026, 1, 1, 0, 0, 0))
                 i.compress_type = zipfile.ZIP_STORED if f.suffix in (".png", ".ogg") else zipfile.ZIP_DEFLATED
                 with z.open(i, "w", force_zip64=True) as o, open(f, "rb") as s:

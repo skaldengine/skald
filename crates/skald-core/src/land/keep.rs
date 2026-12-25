@@ -1,14 +1,9 @@
-//! Fertig gerechnete Länder im Ordner für Aufbereitetes. Im fertigen Spiel liegen sie im Paket.
 use crate::{assets::Cooker, files};
 use skald_land::Keep;
 use std::{fs, path::PathBuf, time::SystemTime};
 
-/// Beim Bauen an einem Land entsteht mit jeder Änderung ein neuer Stand. Gelesen oder geschrieben bleiben die letzten so
-/// vielen, und so viele mehr für jedes Land des Spiels: Raster, und die kleinen Dateien der Straßen, die sich ihren Weg
-/// suchen
 const MOST: [(&str, usize, usize); 2] = [("land", 10, 2), ("way", 200, 60)];
 
-/// Die beiden Ordner, und wie viele Länder das Spiel hat
 pub(super) struct Shelf([PathBuf; 2], usize);
 impl Shelf {
     pub fn new(c: &Cooker, lands: usize) -> Self {
@@ -33,14 +28,12 @@ impl Keep for Shelf {
     fn get(&self, name: &str) -> Option<Vec<u8>> {
         let own = self.0[0].join(name);
         if let Ok(b) = files::read(&own) {
-            // Was noch jemand braucht, gilt als neu und geht beim Aufräumen zuletzt
             let _ = fs::File::options().write(true).open(&own).and_then(|f| f.set_modified(SystemTime::now()));
             return Some(b);
         }
         files::read(self.0[1].join(name)).ok()
     }
     fn put(&self, name: &str, data: &[u8]) {
-        // Erst daneben schreiben, dann umbenennen: Einen halben Stand liest niemand
         let done = self.0[0].join(name);
         let part = done.with_extension(format!("part{}", std::process::id()));
         let _ = fs::create_dir_all(&self.0[0]);

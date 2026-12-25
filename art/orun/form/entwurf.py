@@ -1,5 +1,3 @@
-"""Grauer Entwurf: alles als einfache Massen, nur für Umriss und Verhältnisse"""
-
 import numpy as np
 
 from held_form import Form
@@ -10,7 +8,6 @@ from .sprossen import GEWEIH_L, GEWEIH_R, pfeifen
 
 
 def massen_leib(S):
-    """Körper, Arme, Hände"""
     S.rumpf(PROF, 0.012, tag=2)
     for s in (-1, 1):
         x = V(s, 1, 1)
@@ -31,7 +28,6 @@ def massen_leib(S):
 
 
 def massen_kopf(S):
-    """Kopf, Maske, Schädel"""
     G = Satz(S, MG)
     G.E(0, 0.6, -0.5, 7.0, 10.0, 8.6, tag=1)
     G.E(0, -4.6, 2.2, 5.0, 5.4, 6.0, 2.0, tag=1)
@@ -49,7 +45,6 @@ def massen_kopf(S):
 
 
 def massen_haar(S):
-    """Haar und Bart"""
     S.kurve(
         [(0, 1.60, -0.12), (0, 1.50, -0.165), (0, 1.34, -0.175), (0, 1.12, -0.165), (0.01, 0.96, -0.17)],
         [0.045, 0.058, 0.055, 0.038, 0.008],
@@ -69,7 +64,6 @@ def massen_haar(S):
 
 
 def massen_schultern(S):
-    """linke Schulter: aufgebogene Dachtraufen; rechts: Wurzelstock mit abgebrochenen Ästen"""
     B = SB * V(-1, 1, 1)
     S.ell(B + V(0, 0.005, 0), (0.10, 0.10, 0.098), 0.01, tag=6)
     for p, r in (
@@ -133,11 +127,8 @@ def massen_schultern(S):
 
 
 def massen_roben(S):
-    """Brust und Gürtel, Untergewand, Obergewand mit Schleppe, Umhangbahnen"""
-    # Brust, Gürtel, Tasche
     S.rumpf([q for q in PROF if 1.17 < q[0] < 1.46], 0.030, tag=6, k=0.01)
     S.rumpf([q for q in PROF if 0.93 < q[0] < 1.12], 0.034, tag=6, k=0.01)
-    # Roben: Untergewand, Obergewand mit Schleppe, Umhangbahnen
     S.kurve(
         [(0, 1.0, 0.0), (0, 0.75, 0.01), (0, 0.40, 0.035), (0, 0.06, 0.07)],
         [0.145, 0.20, 0.27, 0.33],
@@ -176,7 +167,6 @@ def massen_roben(S):
 
 
 def entwurf():
-    """Alles als einfache Massen, nur für Umriss und Verhältnisse. Marken = Farben der Vorschau"""
     S = Form(False)
     massen_leib(S)
     massen_kopf(S)

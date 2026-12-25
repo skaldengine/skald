@@ -1,5 +1,3 @@
-"""Bild aller Teile ohne Grafikkarte"""
-
 import os
 
 import numpy as np
@@ -51,7 +49,6 @@ VF = {
 
 
 def bild(z, datei, winkel=(0, 45, 90, 180, -45), **k):
-    """Vorschau aller Teile ohne Grafikkarte"""
     L = [p for _, q in sammeln(z) for p in q]
     o = np.cumsum([0] + [len(p.pos) for p in L])
     rundum(

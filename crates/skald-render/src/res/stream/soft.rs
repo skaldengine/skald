@@ -1,23 +1,16 @@
-//! Nachgeladene Seiten springen nicht ins Bild. Was mitten in einem Übergang ankommt, wartet auf den nächsten und fehlt
-//! dann nur noch an dessen Anfang, siehe `frame/levels.rs`. Beides steht in den oberen Bits der Tabelle. Gegenstück:
-//! `page_ends` in shaders/levels.slang
 use super::NONE;
 use crate::frame::Turn;
 use std::collections::BTreeMap;
 
-/// Fehlt am Anfang des Übergangs, ist an seinem Ende da
 const NEW: u32 = 1 << 30;
-/// Liegt schon auf der Karte, gilt aber noch nicht
 const WAITS: u32 = 1 << 31;
 
-/// Seiten im Übergang mit ihrem Platz
 #[derive(Default)]
 pub struct Soft {
     waits: BTreeMap<u32, u32>,
     new: BTreeMap<u32, u32>,
 }
 impl Soft {
-    /// `news`: Seiten, die kamen oder gingen, mit ihrem Platz. Liefert die Zeilen der Tabelle, die sich ändern
     pub fn rows(&mut self, news: BTreeMap<u32, u32>, turn: Turn) -> BTreeMap<u32, u32> {
         let mut out = BTreeMap::new();
         for (p, s) in news {

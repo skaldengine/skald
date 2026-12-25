@@ -1,5 +1,3 @@
-//! `skald directory`: die Liste offener Spiele, für alle, die einen eigenen kleinen Rechner im Netz haben. Spiele fragen
-//! sie über UDP, mit `--web` sehen sie auch Menschen in ihrem Browser.
 mod web;
 
 use crate::signal;
@@ -20,11 +18,8 @@ use web::Web;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opts {
     pub port: u16,
-    /// Anschluss oder Adresse der Seite, `None`: keine Seite
     pub web: Option<String>,
-    /// Nur diese Spiele: `name` oder `name=Titel`. Leer: alle, die sich melden
     pub games: Vec<String>,
-    /// Überschrift der Seite
     pub title: String,
     pub local: bool,
     pub seconds: Option<f32>,
@@ -34,7 +29,6 @@ impl Default for Opts {
         Self { port: PORT, web: None, games: vec![], title: "Open games".into(), local: false, seconds: None }
     }
 }
-/// Ein Spiel, das die Liste mit Namen kennt. Server nennen nur seine Nummer
 struct Known {
     number: u64,
     name: String,
@@ -74,7 +68,6 @@ pub fn run(o: &Opts) -> Result<()> {
     signal::done();
     Ok(())
 }
-/// Eine Zeile der Liste. Alles darin sagt der Server auch jedem, der ihn selbst fragt
 fn row(known: &[Known], (at, game, i): (SocketAddr, u64, &Info)) -> Value {
     let k = known.iter().find(|k| k.number == game);
     json!({

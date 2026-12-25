@@ -1,5 +1,3 @@
-//! Zwischenbilder prüfen: Jeder Schritt wird einmal wirklich gezeichnet. Danach wird nur jeder zweite gezeichnet und
-//! der dazwischen errechnet. Verglichen wird das errechnete Bild mit dem gezeichneten desselben Augenblicks.
 use super::{Opts, record, runs, score::Score, sheet, tape::replay, wait};
 use crate::engine::{Engine, Eye, Img, measure};
 use anyhow::{Context, Result};
@@ -15,10 +13,8 @@ pub fn run(e: &mut Engine, o: &Opts) -> Result<()> {
     wait(e, m)?;
     let truth = truth(e, &tape, from)?;
     let (made, drawn, numbers) = made(e, &tape, from)?;
-    // Auch gezeichnete Bilder gleichen sich nicht ganz, wenn dazwischen welche fehlen: der Maßstab für die errechneten
     let mut again = Score::default();
     drawn.iter().for_each(|(k, i)| again.add(i, &truth[*k], None));
-    // Zu Bild k gehören das davor und das danach; genau die sieht der Spieler ohne Zwischenbilder
     let (mut s, mut old, mut mix) = (Score::default(), Score::default(), Score::default());
     let mut rows = [vec![], vec![], vec![]];
     let mut last: Option<usize> = None;
@@ -68,11 +64,9 @@ fn truth(e: &mut Engine, tape: &Replay, from: usize) -> Result<Vec<Img>> {
     Ok(v)
 }
 type Pics = BTreeMap<usize, Img>;
-/// Nur die geraden Schritte zeichnen. Rückgabe: errechnete Bilder zu den ungeraden, die gezeichneten, die Kosten
 fn made(e: &mut Engine, tape: &Replay, from: usize) -> Result<(Pics, Pics, Value)> {
     e.r.upscaling.frames = 1;
     let (mut out, mut drawn, mut ms) = (Pics::new(), Pics::new(), 0.0);
-    // Stand beim letzten gezeichneten Bild
     let (mut was, mut cut, mut dt) = (HashMap::<u32, Mat4>::new(), false, 0.0);
     let r = replay(e, tape, from, |e, k| {
         {

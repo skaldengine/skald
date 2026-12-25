@@ -1,7 +1,4 @@
-"""Dinge für den Kampf: Glefe (Platzhalter), Arenaboden, Höhlenschale, Risse, Runenkreis.
-python art/kampfdinge.py [glefe boden hoehle riss spalt runen]   schreibt nach games/kampf/models"""
-
-import leise  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise
 
 import sys
 

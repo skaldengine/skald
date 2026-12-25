@@ -1,18 +1,14 @@
-//! `anims/<name>.toml`: jede Tabelle ist eine Animation aus Haltungen oder ein Stück einer Aufnahme.
 use serde_json::{Value, json};
 use skald_edit::{Info, Project, ThingId};
 
 #[derive(Clone, Debug)]
 pub struct Clip {
-    /// Tiere haben andere Schlüssel
     pub beast: bool,
     pub name: String,
     pub thing: ThingId,
     pub v: Value,
-    /// Haltung, bevor die erste eigene gilt: aus `base`, was von der stehenden abweicht
     pub start: Value,
 }
-/// Körperteile auf der Zeitachse und die Schlüssel, die zu ihnen gehören
 const PARTS: &[(&str, &[&str])] = &[
     ("Hips", &["hips", "hips_rot"]),
     ("Back and head", &["spine", "chest", "head"]),
@@ -38,7 +34,6 @@ pub fn read(p: &Project, file: &str, beast: bool) -> Vec<Clip> {
     }
     all
 }
-/// Erste Haltung von `name`, mit der Haltung, auf der sie selbst beruht
 fn start(all: &[Clip], name: Option<&str>, deep: usize) -> Value {
     let Some(c) = name.and_then(|n| all.iter().find(|c| c.name == n)).filter(|_| deep < 8) else { return json!({}) };
     let mut out = start(all, c.v["base"].as_str(), deep + 1);
@@ -66,7 +61,6 @@ impl Clip {
     pub fn motion(&self) -> Option<&str> {
         self.v["motion"].as_str()
     }
-    /// Dauer. `whole` ist die der ganzen Aufnahme
     pub fn secs(&self, whole: Option<f32>) -> f32 {
         let n = |k: &str| self.v[k].as_f64().map(|x| x as f32);
         match self.motion() {
@@ -77,16 +71,13 @@ impl Clip {
             None => self.keys().last().map_or(0.0, time),
         }
     }
-    /// Was vor dem Schlüssel `nr` zuletzt für `key` galt. Jede Haltung nennt nur, was sich ändert
     pub fn before(&self, nr: usize, key: &str) -> Value {
         let own = self.keys().iter().take(nr).rev().map(|k| &k[key]).find(|v| !v.is_null());
         own.or(self.start.get(key)).cloned().unwrap_or_else(|| self.neutral(key))
     }
-    /// Haltung, die genau hier steht
     pub fn at(&self, t: f32) -> Option<usize> {
         self.keys().iter().position(|k| (time(k) - t).abs() < 0.004)
     }
-    /// Was zur Zeit `t` für `key` gilt
     pub fn value(&self, t: f32, key: &str) -> Value {
         let (nr, v) = match self.at(t) {
             Some(nr) => (nr, self.keys()[nr].clone()),
@@ -94,7 +85,6 @@ impl Clip {
         };
         v.get(key).cloned().unwrap_or_else(|| self.before(nr, key))
     }
-    /// Neuer Schlüssel bei `t`, der die Bewegung lässt, wie sie ist. Rückgabe: Nummer und Werte
     pub fn between(&self, t: f32) -> (usize, Value) {
         let keys = self.keys();
         let nr = keys.iter().take_while(|k| time(k) <= t).count();
@@ -118,7 +108,6 @@ fn mix(a: &Value, b: &Value, u: f32) -> Value {
         _ => one(a, b),
     }
 }
-/// Dieselben Kurven wie in der Engine
 fn ease(name: &str, u: f32) -> f32 {
     match name {
         "rein" => u.powf(2.5),
@@ -128,7 +117,6 @@ fn ease(name: &str, u: f32) -> f32 {
         _ => u * u * (3.0 - 2.0 * u),
     }
 }
-/// Stehende Haltung der Engine, siehe Anleitung „Pose keys“
 fn neutral(key: &str) -> Value {
     match key {
         "hand_l" => json!([-0.26, -0.56, -0.04]),

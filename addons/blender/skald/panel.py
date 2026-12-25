@@ -1,5 +1,3 @@
-"""The panel in the sidebar of the 3D view, and its buttons"""
-
 import subprocess
 import textwrap
 

@@ -1,5 +1,3 @@
-//! Schrift und Zeichen eines Spiels: was in `ui.toml` steht, geladen und bereit. Text wird geformt (Arabisch, Kyrillisch,
-//! Chinesisch …), umbrochen, gemerkt und als Abstandsfeld gezeichnet, scharf in jeder Größe.
 mod atlas;
 mod desc;
 mod draw;
@@ -32,33 +30,27 @@ use std::{
     sync::{Arc, Mutex, RwLock},
 };
 
-/// So viele gesetzte Texte bleiben gemerkt
 const KEEP: usize = 3000;
 
 pub struct Kit {
     pub desc: KitDesc,
     faces: Vec<Arc<Slot>>,
     families: BTreeMap<String, Family>,
-    /// Bilder aus `ui/`, nach Namen
     pub pictures: BTreeMap<String, Arc<Sheet>>,
-    /// Die eingebaute Schrift, wenn das Spiel keine eigene nennt
     old: Font,
     lang: RwLock<String>,
     keys: RwLock<BTreeMap<String, String>>,
-    /// Stand der Dateien, aus denen das hier kommt
     pub stamp: String,
     atlas: Mutex<Atlas>,
     texts: Mutex<HashMap<u64, Arc<Layout>>>,
 }
 #[derive(Default)]
 struct Family {
-    /// Schriftdateien der Reihe nach, dazu je Sprache eine andere Reihenfolge
     faces: Vec<u16>,
     lang: BTreeMap<String, Vec<u16>>,
 }
 
 impl Kit {
-    /// Nur die eingebaute Schrift
     pub fn bare(old: Font) -> Self {
         Self {
             desc: KitDesc::default().on_standard(),
@@ -94,7 +86,6 @@ impl Kit {
         );
         Ok(k)
     }
-    /// Für den Ladebildschirm, mit eigener Sprache und nur dem Bild, das er zeigt
     pub fn for_loading(a: &Folder, old: Font) -> Result<Self> {
         Self::load_with(a, old, |d, n| matches!(&d.loading.back, Some(Back::Picture(p)) if p == n))
     }
@@ -105,7 +96,6 @@ impl Kit {
         for (n, i) in &k.desc.icon {
             let (d, size) = i.path();
             let o = svg::outline(d, size, 24.0).with_context(|| format!("ui.toml: icon '{n}'"))?;
-            // Weit daneben hieße: kein Platz auf dem Bogen. Meist fehlt nur die Größe des Kastens
             let near = |p: Vec2| p.cmpgt(Vec2::splat(-24.0)).all() && p.cmplt(Vec2::splat(48.0)).all();
             ensure!(
                 o.points().all(near),
@@ -122,7 +112,6 @@ impl Kit {
         }
         Ok(k)
     }
-    /// Ändert sich, sobald `ui.toml`, eine Schrift oder ein Bild anders ist
     pub fn stamp(a: &Folder) -> String {
         let mut all = vec![a.game.join("ui.toml")];
         all.extend([a.game.join("fonts"), a.game.join("ui"), a.art.join("fonts")].iter().flat_map(files::list));
@@ -136,7 +125,6 @@ impl Kit {
         let mut all = Slots::default();
         for (name, d) in &self.desc.font {
             let mut f = Family { faces: all.add(a, d, &d.files, None)?, ..Default::default() };
-            // Die Schriften einer Sprache kommen erst, wenn jemand sie liest
             if let Some(first) = f.faces.first().map(|i| all.list[*i as usize].clone()) {
                 for (lang, l) in &d.language {
                     let mut own = all.add(a, d, l, Some(&first))?;
@@ -153,11 +141,9 @@ impl Kit {
         }
         Ok(())
     }
-    /// Die eingebaute Schrift
     pub fn built_in(&self) -> &Font {
         &self.old
     }
-    /// Hat das Spiel eigene Schriften?
     pub fn has_fonts(&self) -> bool {
         !self.faces.is_empty()
     }
@@ -175,14 +161,12 @@ impl Kit {
     fn tongue(&self) -> Option<harfrust::Language> {
         harfrust::Language::new(self.lang.read().unwrap().as_bytes())
     }
-    /// Schriftdateien einer Schrift in der jetzigen Sprache. Unbekanntes und Leeres bekommt die Schrift `text`
     fn family(&self, name: &str) -> &[u16] {
         let l = self.lang.read().unwrap();
         let of = |n: &str| self.families.get(n).map(|f| &f.lang.get(&*l).unwrap_or(&f.faces)[..]);
         of(name).filter(|f| !f.is_empty()).or_else(|| of("text")).unwrap_or_default()
     }
 
-    /// Stil nach Namen, auf dem Stil `body` aufgebaut
     pub fn style(&self, name: &str) -> Result<Style> {
         let of = |n: &str| self.desc.style.get(n);
         let base = Style::default().with(of("body").unwrap_or(&StyleDesc::default()));
@@ -192,7 +176,6 @@ impl Kit {
         let have = || self.desc.style.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
         of(name).map(|s| base.with(s)).with_context(|| format!("ui.toml has no style '{name}'. Available: {}", have()))
     }
-    /// Stil, in dem Auszeichnungen gelten. Unbekannte ändern nichts
     fn nested(&self, base: &Style, names: &[String]) -> Style {
         names.iter().filter_map(|n| self.desc.style.get(n)).fold(base.clone(), |s, d| s.with(d))
     }
@@ -200,7 +183,6 @@ impl Kit {
         let own = self.keys.read().unwrap().get(action).cloned();
         own.or_else(|| self.desc.key.get(action).cloned()).unwrap_or_else(|| action.to_uppercase())
     }
-    /// Beschriftung der Tasten, mit denen der Spieler jede Handlung gerade auslöst
     pub fn name_keys(&self, all: BTreeMap<String, String>) {
         let mut k = self.keys.write().unwrap();
         if *k != all {
@@ -212,7 +194,6 @@ impl Kit {
         self.desc.icon.keys().position(|k| k == name).map(|i| i as u32)
     }
 
-    /// Text setzen oder den gemerkten nehmen
     pub fn layout(&self, rich: &str, style: &Style, flow: Flow) -> Arc<Layout> {
         let mut h = DefaultHasher::new();
         (rich, &style.font, style.upper, flow).hash(&mut h);
@@ -230,7 +211,6 @@ impl Kit {
         t.insert(key, l.clone());
         l
     }
-    /// Zeichen, die keine Schrift des Fließtexts hat. Die eingebaute Schrift zählt nicht, sie zeigt dann ein Loch
     pub fn missing(&self, t: &str) -> Vec<char> {
         let faces = self.family("text");
         let skip = |c: &char| c.is_whitespace() || c.is_control() || ('\u{200b}'..='\u{200f}').contains(c);
@@ -240,8 +220,6 @@ impl Kit {
         out.dedup();
         out
     }
-    /// Buchstaben schon einmal zeichnen, bevor sie jemand sehen will, solange Platz ist: Finge der Bogen dafür neu an,
-    /// fehlten die, die gerade zu sehen sind
     pub fn warm(&self, texts: &[String]) {
         if !self.has_fonts() {
             return;
@@ -257,7 +235,6 @@ impl Kit {
                 if todo.is_empty() {
                     continue;
                 }
-                // Solange gezeichnet wird, bleibt der Bogen frei: Sonst stünde jedes Bild, in dem ein Text vorkommt
                 let made = self.draw_ahead(&todo);
                 let mut atlas = self.atlas.lock().unwrap();
                 if !atlas.has_room() || !atlas.set(self, made) {

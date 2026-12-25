@@ -1,4 +1,3 @@
-//! Untere Leiste: Fehler, Hinweis zum Zustand, Zeiten und Speicher.
 use crate::{
     editor::Cx,
     play::Mode,
@@ -33,7 +32,6 @@ fn problems(ui: &mut Ui, cx: &mut Cx) {
         cx.ed.show.push("console".into());
     }
 }
-/// Änderungen eines Agenten, die noch niemand angesehen hat
 fn waiting(ui: &mut Ui, cx: &mut Cx) {
     let n = cx.ed.review.list.len();
     if n > 0 {
@@ -56,7 +54,6 @@ fn state(cx: &Cx) -> (String, Color32) {
 }
 fn numbers(ui: &mut Ui, cx: &Cx) {
     let s = &cx.ed.stats;
-    // In einem schmalen Fenster geht der Hinweis links vor
     let room = ui.available_width();
     if cx.live.is_none() || room < 150.0 {
         return;

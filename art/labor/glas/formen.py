@@ -1,6 +1,3 @@
-"""Netze aus Zahlen: Drehkörper, Platten, geschliffene Steine. Alles geschlossen und mit Ecken nach außen, sonst weiß
-ein Strahl nicht, ob er im Glas steckt."""
-
 import os
 import sys
 
@@ -20,7 +17,6 @@ def schreiben(name, teile):
 
 
 def bogen(punkte, n=8):
-    """Glatte Kurve durch Punkte (r, y). Ein dritter Wert 1 macht dort eine harte Ecke"""
     p = [np.array(q[:2], float) for q in punkte]
     hart = [len(q) > 2 and q[2] for q in punkte]
     out = [p[0]]
@@ -37,7 +33,6 @@ def bogen(punkte, n=8):
 
 
 def sparsam(prof, fehler=0.00005):
-    """Punkte weglassen, die von der Kurve weniger als `fehler` Meter abweichen (Douglas-Peucker)"""
     prof = np.asarray(prof, float)
     if len(prof) < 3:
         return prof
@@ -53,7 +48,6 @@ def sparsam(prof, fehler=0.00005):
 
 
 def drehen(mat, prof, n=72, kante=40.0):
-    """Kurve (r, y) um y drehen. Von unten außen nach oben, innen wieder hinab: So zeigen die Normalen nach außen"""
     prof = np.asarray(prof, float).copy()
     prof[:, 0] = np.maximum(prof[:, 0], 0)
     ok = np.r_[True, np.linalg.norm(np.diff(prof, axis=0), axis=1) > 1e-6]
@@ -61,7 +55,6 @@ def drehen(mat, prof, n=72, kante=40.0):
     d = np.diff(prof, axis=0)
     d = d / np.linalg.norm(d, axis=1)[:, None]
     nn = np.stack([d[:, 1], -d[:, 0]], 1)
-    # Je Punkt eine oder zwei Reihen, je nachdem ob dort eine Kante ist
     reihen = []
     for i in range(len(prof)):
         if i == 0:
@@ -98,7 +91,6 @@ def drehen(mat, prof, n=72, kante=40.0):
 
 
 def kanten(mat, pos, tris, winkel=30.0, uv=None):
-    """Netz mit harten Kanten: Ecken werden geteilt, wo die Flächen stärker knicken als `winkel`"""
     pos, tris = np.asarray(pos, float), np.asarray(tris, int)
     v = pos[tris]
     fn = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
@@ -125,7 +117,6 @@ def kanten(mat, pos, tris, winkel=30.0, uv=None):
 
 
 def huelle(mat, pts, winkel=3.0):
-    """Konvexer Körper aus Punkten, jede Fläche eben: geschliffene Steine, Kristalle"""
     from scipy.spatial import ConvexHull
 
     pts = np.asarray(pts, float)
@@ -139,13 +130,11 @@ def huelle(mat, pts, winkel=3.0):
 
 
 def quader(mat, mitte, halb, fase=0.0):
-    """Quader, mit `fase` abgeschrägten Kanten"""
     h, e = np.asarray(halb, float), fase
     s = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
     p = s * h if e <= 0 else np.concatenate([s * (h - e * (np.arange(3) != k)) for k in range(3)])
     t = huelle(mat, p + mitte)
     if mat == "glas_holz":
-        # Die Maserung läuft längs, jedes Brett hat seine eigene
         l = int(h.argmax())
         q = [k for k in range(3) if k != l]
         u = np.where(np.abs(t.nrm[:, q[0]]) > np.abs(t.nrm[:, q[1]]), t.pos[:, q[1]], t.pos[:, q[0]])
@@ -155,7 +144,6 @@ def quader(mat, mitte, halb, fase=0.0):
 
 
 def bewegt(teil, verschub=(0, 0, 0), dreh=None, mass=1.0):
-    """Kopie an anderer Stelle"""
     R = np.eye(3) if dreh is None else np.asarray(dreh, float)
     return skraw.Part(
         teil.mat, teil.pos @ R.T * mass + np.asarray(verschub), teil.nrm @ R.T, teil.tris, teil.uv, teil.col

@@ -1,4 +1,3 @@
--- Die Seite „Einstellungen“: Reiter oben, Liste links, Erklärung rechts.
 local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local D = require("skald/menu/dialog")
@@ -36,7 +35,6 @@ function S.open(o)
     return B.push(p)
 end
 
--- Zeilen des offenen Reiters neu lesen. Bewegungen der Schalter und Regler laufen weiter
 function S:load()
     self.stale = false
     local t = self.tabs[self.tab]
@@ -103,7 +101,6 @@ function S:step(n, dt)
     end
     if #t.rows == 0 then return end
     if n.wheel ~= 0 then
-        -- Mit dem Rad wandert die Liste, nicht die Auswahl
         t.top -= n.wheel * 1.5
         t.free = true
     end
@@ -121,12 +118,10 @@ function S:step(n, dt)
     end
 end
 
--- Sichtbarer Ausschnitt einer Liste: erste Zeile, Anzahl. Blendet an den Rändern
 function S.window(t, count, row)
     local fit = math.floor((BOTTOM - TOP) / row)
     local most = math.max(0, count - fit)
     if not t.free then
-        -- Eine Zeile Vorschau über und unter der Auswahl
         local low, high = t.at - fit + (if t.at < count then 1 else 0), t.at - (if t.at > 1 then 2 else 1)
         t.top = clamp(t.top, low, high)
     end

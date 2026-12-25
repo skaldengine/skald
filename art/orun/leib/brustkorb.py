@@ -1,5 +1,3 @@
-"""Zweite Stufe: Oberkörper mit aufgerissener Brust"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -10,7 +8,6 @@ from .riss import Riss
 
 
 def rippen(S, tag=0, r=(0.0050, 0.0062, 0.0058, 0.0050), k=0.006, off=0.0, offen=None):
-    """Rippenbögen auf der Rumpffläche: hinten hoch, vorn tief. offen(th, y) → 0..1 lässt sie weg"""
     p = np.array(PROF)
 
     def f(th, y, o):
@@ -38,11 +35,10 @@ def rippen(S, tag=0, r=(0.0050, 0.0062, 0.0058, 0.0050), k=0.006, off=0.0, offen
             S.kurve(q, np.interp(t, np.linspace(0, 1, 4), r), k, tag=tag)
 
 
-RISS_M = V(0.030, 1.315, -0.075)  # Mitte der aufgerissenen Brust
+RISS_M = V(0.030, 1.315, -0.075)
 
 
 def ausgezehrt(S, g):
-    """Schlüsselbeine, Sehnen, Wirbel und Rippen unter der Haut"""
     for s in (-1, 1):
         x = V(s, 1, 1)
         S.kurve([R.A * x - V(0.03 * s, 0, 0), R.A * x + R.d * x * 0.05], [0.060, 0.046], 0.05, glatt=False)
@@ -95,7 +91,6 @@ def ausgezehrt(S, g):
 
 
 def aufriss(S):
-    """Riss: von der linken Brust quer über das Brustbein zur rechten Flanke, Lappen stehen auf"""
     U = [
         (-0.030, 1.415, -0.10),
         (0.004, 1.375, -0.11),
@@ -142,8 +137,6 @@ def aufriss(S):
 
 
 def freie_rippen(S):
-    """Rippen in der Wunde, zwei gebrochen"""
-    # Rippen darin, zwei gebrochen
     for i, s, q, th, y in rippen(S, off=-0.012, offen=1):
         if i in (0, 8):
             continue
@@ -158,7 +151,6 @@ def freie_rippen(S):
 
 
 def kern(S, g):
-    """Kern: verwachsener Jadeklumpen mit Strängen"""
     for i in range(16):
         d = g.normal(0, 1, 3) * V(1, 1.5, 0.7)
         S.ell(RISS_M + V(0, 0, 0.042) + d * 0.011, tuple(g.uniform(0.006, 0.014, 3)), 0.007, tag=3)
@@ -181,8 +173,6 @@ def kern(S, g):
 
 
 def rumpf_z():
-    """Zweite Stufe: hagerer Oberkörper, Brust aufgerissen, darin glimmt es. Marken: 0 Haut, 1 Rippe, 2 Fleisch,
-    3 Glut, 4 Riss"""
     S = Form(False)
     S.rumpf(PROF, -0.007)
     g = np.random.RandomState(3)

@@ -1,6 +1,3 @@
-"""Netze des Gangs: Fels in Stücken, Boden, Pfützen und die beiden Höhenkarten.
--> games/klamm/models/gang_{vorn,naht,innen,…}NNN.skraw, games/klamm/{klamm,hoehle}.hgt"""
-
 import struct
 
 import numpy as np
@@ -12,8 +9,8 @@ from skraw import Part, write
 from .form import PFUETZEN, bodenhoehe, kammer, spiegel_y, _blob
 from .linie import GETEILT, VERSATZ, bei, lage
 
-TEILE = ("vorn", "naht", "innen")  # nur Klamm, beide Szenen, nur Höhle
-HALLE = 33.0  # ab hier gehört der Fels zu hoehle_fels
+TEILE = ("vorn", "naht", "innen")
+HALLE = 33.0
 
 
 def teil(s):
@@ -21,7 +18,6 @@ def teil(s):
 
 
 def schreibe(name, netze):
-    """netze: (stoff, P, N, T, C[, UV]). Teilt nach Szene und in kleine Stücke"""
     import glob
     import os
 
@@ -47,14 +43,12 @@ def schreibe(name, netze):
 
 
 def fels():
-    """Wände und Decke. Drei Stoffe: vorn mit Moos bewachsen, zur Tiefe hin kahl"""
     h = 0.10 * GROB
     f = form.hohl
     P, N, T = netz(f, (-24, -3.4, HALLE - 0.6), (17, 14.5, 128.5), h, B=12, grow=2.4)
     N, T = -N, T[:, ::-1].copy()
     m = P[T].mean(1)
     s, u, _ = lage(m[:, 0], m[:, 2])
-    # Die Rückseite des Bodens sieht niemand: dort liegt das feine Gelände
     unten = m[:, 1] < bei(s)[:, 2] - 0.35
     T = T[(m[:, 2] > HALLE - 0.15) & (m[:, 2] < 126.6) & ~unten]
     v, T = np.unique(T, return_inverse=True)
@@ -63,7 +57,6 @@ def fels():
     ao = np.ones(len(P), F)
     for R in (0.18, 0.45, 1.1):
         ao *= 0.5 + 0.5 * np.clip(-ev(f, P + N * R) / R, 0, 1) ** 0.8
-    # Maske: heller Kalksinter in den Kaskaden und in Fahnen, wo Wasser über die Wand läuft
     sint = np.concatenate([kammer(P[k : k + 400000])[1] for k in range(0, len(P), 400000)])
     s, u, _ = lage(P[:, 0], P[:, 2])
     v = P[:, 1] - bei(s)[:, 2]
@@ -81,7 +74,6 @@ def fels():
 
 
 def gitter(schritt, weit):
-    """Punkte des Rasters, die zum Gang gehören, und ihre Dreiecke"""
     x, z = np.arange(-25, 17, schritt), np.arange(26.6, 127.4, schritt)
     X, Z = np.meshgrid(x, z, indexing="ij")
     s, u, i = lage(X, Z)
@@ -95,7 +87,6 @@ def gitter(schritt, weit):
 
 
 def grund():
-    """Boden: Lehm und Kies, dazu die Wasserspiegel der Pfützen"""
     X, Z, T = gitter(0.075 * GROB, 0.75)
     Y, tief, q = bodenhoehe(X, Z)
     e = 0.05
@@ -121,7 +112,6 @@ def grund():
     fn = np.cross(P[o[0, 1]] - P[o[0, 0]], P[o[0, 2]] - P[o[0, 0]])
     T = T if fn[1] > 0 else T[:, ::-1]
     schreibe("grund", [("gang_grund", P, N, T, C)])
-    # Wasser: je Pfütze eine ebene Fläche, der Boden schneidet das Ufer aus
     X, Z, T = gitter(0.12, 0.2)
     Y, tief, _ = bodenhoehe(X, Z)
     s, u, _ = lage(X, Z)
@@ -151,8 +141,6 @@ def _karte(datei, neu=None):
 
 
 def hoehen():
-    """Der Boden des Gangs in den Höhenkarten beider Szenen, um VERSATZ verschoben gleich"""
-    # Höhle: Karte bis z = 128, damit das gemeinsame Stück hineinpasst
     a = np.arange(-128, 128.01, 0.25)
     X, Z = np.meshgrid(a, a, indexing="ij")
     from hoehle.laufhoehe import gehhoehe

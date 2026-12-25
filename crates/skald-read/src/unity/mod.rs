@@ -1,8 +1,3 @@
-//! Szenen und Prefabs aus einem Projekt von Unity (`.unity`, `.prefab`), mit allem, worauf sie zeigen: Prefabs in
-//! Prefabs, Modelle, Materialien, Bilder, Lampen, Kameras und Körper. Lesbar sind sie, wenn das Projekt sie als Text
-//! speichert. Skripte kommen nicht mit, dafür steht am Ende, was fehlt.
-//!
-//! Unity zählt linkshändig. Wie beim Einlesen von FBX dort dreht sich dafür x um: nach vorn bleibt +z.
 mod file;
 mod ids;
 mod look;
@@ -27,14 +22,11 @@ use yaml::Thing;
 
 struct Project {
     stage: Stage,
-    /// Kennung → Datei
     guids: HashMap<String, PathBuf>,
     files: HashMap<PathBuf, Option<Rc<Vec<Thing>>>>,
     models: HashMap<PathBuf, Option<Rc<Known>>>,
     looks: HashMap<PathBuf, Option<usize>>,
-    /// So viele Dinge sind schon da
     count: usize,
-    /// Knoten, an denen Körper zum Dagegenstoßen hängen
     bodies: Vec<usize>,
 }
 pub fn open(path: &Path) -> Result<Doc> {

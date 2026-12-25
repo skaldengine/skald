@@ -1,4 +1,3 @@
-//! Wie hoch der Boden steht und zu welcher Gegend er gehört, und woraus die Schichten darunter sind.
 use super::{Grid, Maker, Sheet};
 use crate::{
     cell::{AIR, EDGE, index},
@@ -6,24 +5,17 @@ use crate::{
 };
 use glam::{DVec2, IVec3};
 
-/// Eine Stelle der Karte
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Column {
-    /// Der oberste Block
     pub y: i32,
-    /// Nummer der Gegend
     pub biome: u8,
 }
-/// Leichter als dieser Anteil zählt eine Gegend nicht mit
 const LEAST: f32 = 0.03;
-/// So viele Blöcke unter der Decke der Welt endet jeder Berg
 const ROOM: i32 = 12;
 
 impl Maker {
-    /// Von einer Gegend zur nächsten gehen die Höhen ineinander über, der Boden wechselt an der Grenze
     pub(super) fn survey(&self, x: f64, z: f64) -> Column {
         let (p, wide) = (DVec2::new(x, z), self.desc.region as f64);
-        // Ausgefranste Grenzen statt glatter Bögen
         let q = p + DVec2::new(flat(p / 37.0, self.seed ^ 11) as f64, flat(p / 37.0, self.seed ^ 12) as f64) * 7.0;
         let climate = |s: u32| (layers(q / wide, self.seed ^ s, 2) * 0.85 + 0.5).clamp(0.0, 1.0);
         let (warm, moist) = (climate(21), climate(22));
@@ -53,7 +45,6 @@ impl Maker {
         let y = (y / all.max(1e-12)).round() as i32;
         Column { y: y.clamp(1, self.desc.height - ROOM), biome: best as u8 }
     }
-    /// Fels, Boden, Wasser und Höhlen
     pub(super) fn lay(&self, g: &mut Grid, land: &Sheet) {
         let (s, sea) = (g.step, self.desc.sea);
         let caves = (g.key.level == 0).then(|| self.caves.open(g.lo)).flatten();
@@ -67,7 +58,6 @@ impl Maker {
                 let deep = self.desc.biome[c.biome as usize].deep;
                 for k in 0..EDGE {
                     let at = IVec3::new(x, k, z);
-                    // Eine grobe Zelle gilt als voll, wenn ihre Mitte im Boden liegt
                     let y = g.lo.y + k * s + s / 2;
                     let cell = if y > c.y {
                         if y < sea { self.water } else { AIR }
@@ -87,12 +77,9 @@ impl Maker {
             }
         }
     }
-    /// Darf hier eine Höhle sein? Unter dem Wasser und an seinem Ufer bleibt der Grund dicht, sonst stünde es als Wand
-    /// in der Luft. `low`: tiefster Boden ringsum
     pub(super) fn may_open(&self, y: i32, low: i32, c: &Column) -> bool {
         y > 1 && y <= c.y - self.desc.cave.cover && (low >= self.desc.sea || y < low - 3)
     }
-    /// Gähnt an dieser Stelle eine Höhle? Für einzelne Stellen, etwa unter einem Baum
     pub(super) fn is_open(&self, p: IVec3, c: &Column) -> bool {
         if !self.caves.any() {
             return false;

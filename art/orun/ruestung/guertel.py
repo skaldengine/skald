@@ -1,5 +1,3 @@
-"""Gürtelscheibe und Unterarmschiene"""
-
 import numpy as np
 
 from held_form import Form, nz, spirale
@@ -18,8 +16,6 @@ def gurt_f(th, y, off):
 
 
 def schnalle():
-    """Gürtelscheibe: durchbrochener Jadering in Bronze, zwei Fische des Quellwassers. Marken 2 Bronze,
-    1 Gold, 5 Jade"""
     S = Form(False)
     S.zyl((0, 0, 0), (0, 0, 1), 0.046, 0.0045, 0.0015, tag=2)
     S.ring((0, 0, 0.003), (0, 0, 1), 0.046, 0.0055, 0.001, tag=1)
@@ -64,7 +60,6 @@ def schnalle():
 
 
 def spange():
-    """Unterarmschiene links: Bronzemanschette mit Jadebändern und Wellen"""
     S = Form(False)
     q = lambda h: R.E + (R.W - R.E) * h
     v = V(0, 0, -1)

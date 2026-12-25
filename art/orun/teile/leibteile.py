@@ -1,5 +1,3 @@
-"""Arme, Füße und Rumpf"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -64,7 +62,6 @@ def rumpf(z):
             {0: "o_haut", 1: "o_rippe", 2: "o_fleisch", 3: "o_glut", 4: "o_riss"},
             w,
         )
-    # Untergewand am Oberkörper: über der Brust gekreuzt, in Zugfalten
     S = Form()
     S.rumpf(PROF, 0.010)
     S.kurve([R.A - R.d * 0.05, R.A + R.d * 0.03], [0.046, 0.036], 0.05, glatt=False)
@@ -96,7 +93,7 @@ def rumpf(z):
         {0: "o_leinen2"},
         w,
     )
-    for p in out:  # linke Schulter: unter der Schale der Traufen weg, sonst drückt sie in der Bewegung durch
+    for p in out:
         weg = (p.pos[:, 0] < -0.122) & (p.pos[:, 1] > 1.37)
         p.tris = p.tris[~weg[p.tris].any(1)]
     return out

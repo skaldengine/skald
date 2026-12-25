@@ -1,5 +1,3 @@
-//! Befehle, mit denen Leute einen Server verwalten: von seiner Konsole, aus dem Spiel, aus einem Skript. Jeder ist eine
-//! Zeile, die Antwort ist ein Text zum Anzeigen.
 mod look;
 
 use super::{
@@ -10,7 +8,6 @@ use super::{
 use look::long;
 use skald_net::door::{Who, clean};
 
-/// Name, was danach kommt, wer es darf, was es tut
 const ORDERS: [(&str, &str, Rank, &str); 14] = [
     ("who", "", Rank::Helper, "everybody who is here"),
     ("people", "[TEXT]", Rank::Helper, "everybody who has ever been here, or those with TEXT in their name"),
@@ -27,12 +24,10 @@ const ORDERS: [(&str, &str, Rank, &str); 14] = [
     ("restart", "", Rank::Host, "save, read the files of the game again and go on, everybody comes back"),
     ("stop", "", Rank::Host, "save and end the server"),
 ];
-/// Länger ist kein Befehl
 pub const LONG: usize = 300;
 
 type Said = Result<String, String>;
 
-/// Das erste Wort und der Rest. Ein Name mit Leerzeichen steht in Anführungszeichen
 fn word(t: &str) -> (&str, &str) {
     let t = t.trim();
     if let Some((a, b)) = t.strip_prefix('"').and_then(|t| t.split_once('"')) {
@@ -40,7 +35,6 @@ fn word(t: &str) -> (&str, &str) {
     }
     t.split_once(char::is_whitespace).map_or((t, ""), |(a, b)| (a, b.trim()))
 }
-/// `30m`, `12h`, `7d` in Sekunden
 fn span(t: &str) -> Option<u64> {
     let unit = t.chars().last()?;
     let n: u64 = t[..t.len() - unit.len_utf8()].parse().ok().filter(|n| *n > 0)?;
@@ -53,18 +47,15 @@ fn span(t: &str) -> Option<u64> {
     };
     n.checked_mul(each).filter(|n| *n < 1 << 40)
 }
-/// Jemand, den ein Befehl meint
 #[derive(Clone, Copy)]
 struct Aim {
     seat: Option<usize>,
     who: Option<Who>,
 }
 impl Net {
-    /// Ein Befehl. `by`: Platz dessen, der ihn gibt, `None`: Er kommt von der Konsole oder aus dem Skript
     pub fn order(&mut self, by: Option<usize>, text: &str) -> String {
         self.obey(by, text).unwrap_or_else(|e| e)
     }
-    /// `net.command`: Beim Server gilt er gleich, sonst geht er zum Server. Die Antwort kommt als Ereignis `answer`
     pub fn command(&mut self, text: &str) -> Result<(), String> {
         if text.len() > LONG {
             return Err(format!("net.command: a command has up to {LONG} bytes"));
@@ -80,7 +71,6 @@ impl Net {
         }
         Ok(())
     }
-    /// Von einem Gast. Was ihm nicht zusteht, belastet sein Konto
     pub(in crate::net) fn ordered(&mut self, k: usize, text: &str) {
         let r = self.obey(Some(k), &clean(text.into()));
         let bad = r.is_err();
@@ -138,7 +128,6 @@ impl Net {
             }
         }
     }
-    /// Wer den Zettel vom Start des Servers hat, darf hier alles
     fn claimed(&mut self, by: Option<usize>, code: &str) -> Said {
         let k = by.ok_or("claim: say this in the game, the console may do everything anyway")?;
         let who = self.players[k].as_ref().and_then(|p| p.who);
@@ -195,7 +184,6 @@ impl Net {
         }
         let theirs = a.seat.and_then(|k| self.players[k].as_ref()).map(|p| p.rank);
         let known = a.who.and_then(|w| Some(self.lasting.as_ref()?.people.get(&w)?.rank));
-        // Ein Helfer kann keinen anderen loswerden
         if rank < Rank::Host && theirs.max(known).unwrap_or_default() >= Rank::Helper {
             return Err(format!("{title} is no ordinary player, only a host may do this"));
         }
@@ -211,7 +199,6 @@ impl Net {
             let from = by.and_then(|k| self.players[k].as_ref()).map_or("the console".into(), |p| p.name.clone());
             match a.who {
                 Some(w) => self.bar(w, secs, why, &from),
-                // Ohne bleibende Welt gilt es für seine Adresse, solange der Server läuft
                 None if a.seat.is_some() => {}
                 None => return Err(NO_WORLD.into()),
             }

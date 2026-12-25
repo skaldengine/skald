@@ -1,10 +1,6 @@
-// Ein Schleier, dessen Aussehen ein Shader des Spiels ändert: Schild, Geist, Kette aus Licht. Dieselbe Funktion wie bei
-// Festem, dazu die Deckkraft. Nur in den Fassungen mit OWN, siehe crates/skald-render/src/own.
 #pragma once
 #include "own_rays.slang"
 
-/// t: Ecken und Material im Netz, at: der getroffene Ort, width: Breite des Blicks dort in Metern
-/// ray: nicht die Kamera sieht hin, sondern ein Strahl
 void own_veil(Frame* f, Instance* i, uint4 t, float2 bc, float3 at, float3 d, float width, bool ray,
     inout float3 color, inout float3 glow, inout float opacity) {
     Mine o = own_of(f, i, t.w);

@@ -1,6 +1,4 @@
-"""Steinbrücke, Wachturm und Burg von Weltenflug."""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 from .rund import rundturm, spitzdach
 from .bogen import bruecke

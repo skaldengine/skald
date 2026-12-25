@@ -1,4 +1,3 @@
-//! Was der Testspieler in einem Bild wahrnimmt: seine Figur, seine Anzeige, die Kamera, die Gegner.
 use super::plan::Plan;
 use glam::{Vec2, Vec3};
 use skald_core::{
@@ -6,7 +5,6 @@ use skald_core::{
     world::{Entity, World},
 };
 
-/// Alle so vielen Bilder liest er die Anzeige ab, das Lesen kostet Zeit
 const GLANCE: usize = 6;
 
 #[derive(Clone, Debug, Default)]
@@ -14,15 +12,11 @@ pub struct Sight {
     pub hero: Option<u32>,
     pub pos: Vec3,
     pub vel: Vec3,
-    /// Senkrechte Geschwindigkeit
     pub rise: f32,
-    /// Wohin das Skript die Figur laufen lassen will
     pub want: Vec3,
     pub grounded: bool,
-    /// Die Zeit des Spiels steht: Pause, Tagebuch, Menü. Die Figur sieht dann noch aus, als liefe sie
     pub halted: bool,
     clock: f32,
-    /// Hängt, klettert, schwimmt, reitet
     pub held: bool,
     pub clip: String,
     pub radius: f32,
@@ -33,14 +27,11 @@ pub struct Sight {
     pub hp: Option<f32>,
     pub max: f32,
     pub foe: Option<f32>,
-    /// Am meisten und am wenigsten, was der Gegner je hatte
     pub worn: Option<[f32; 2]>,
     pub fight: Option<bool>,
     pub stamina: Option<f32>,
-    /// Hier trifft ihn gleich etwas: die Richtung hinaus, null heißt ausweichen, egal wohin
     pub danger: Option<Vec3>,
     pub won: bool,
-    /// Uhr des Laufs, über Szenen hinweg
     pub t: f32,
     pub frame: usize,
     pub scene: String,
@@ -68,7 +59,6 @@ impl Sight {
         self.clip = c.anim.current().map(|c| c.0.to_string()).unwrap_or_default();
         (self.radius, self.height) = (c.desc.radius * e.scale.x, c.desc.height * e.scale.y);
     }
-    /// Anzeige ablesen. Fehler in den Ausdrücken zählen als „nicht zu sehen“: vieles gibt es erst später im Spiel
     pub fn read(&mut self, s: &Script, plan: &Plan) {
         if !self.frame.is_multiple_of(GLANCE) {
             return;
@@ -90,7 +80,6 @@ impl Sight {
         });
         self.won |= ask(&plan.won).is_some_and(|v| v != serde_json::Value::Null && v != false);
     }
-    /// Ist diese Stelle im Bild und nichts davor? `wide`: Seitenverhältnis des Bilds
     pub fn sees(&self, w: &World, p: Vec3) -> bool {
         let to = p - self.eye;
         let right = self.view.cross(Vec3::Y).normalize_or(Vec3::X);
@@ -102,7 +91,6 @@ impl Sight {
         let d = to.length();
         w.phys.ray(self.eye, to, d, w.height.as_deref()).is_none_or(|h| h.dist > d - 0.6)
     }
-    /// Diese Stelle auf dem Bild, bei 1920 × 1080
     pub fn on_screen(&self, p: Vec3) -> Option<Vec2> {
         let right = self.view.cross(Vec3::Y).normalize_or(Vec3::X);
         let (to, up) = (p - self.eye, right.cross(self.view));
@@ -114,7 +102,6 @@ impl Sight {
         self.pos + Vec3::Y * self.height * 0.7
     }
 }
-/// Figur des Spielers: die genannte, eine mit üblichem Namen oder die, auf die die Kamera blickt
 pub fn hero(w: &World, plan: &Plan) -> Option<u32> {
     let is = |id: &u32| w.get(*id).is_some_and(|e| e.char.is_some());
     if let Some(n) = &plan.hero {

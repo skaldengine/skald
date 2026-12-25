@@ -1,5 +1,3 @@
-"""Fels, Tor, Thron, Brüstung, Feuerschalen und Tageslicht"""
-
 import glob
 import os
 
@@ -11,8 +9,6 @@ from .buch import JADE, KALT
 
 
 def rohbau(ding):
-    """Fels, Boden, Treppe, Brücke, Tor und Thron"""
-    # ---------------------------------------------------------------- Rohbau
     for m, tag in (("fels", "fels"), ("arena", "arena"), ("ring", "arena"), ("siegel", "arena")):
         for f in sorted(glob.glob(ROOT + f"/games/klamm/models/hoehle_{m}[0-9]*.skraw")):
             ding(os.path.basename(f)[:-6], (0, 0, 0), tags=[tag])
@@ -25,14 +21,12 @@ def rohbau(ding):
 
 
 def tageslicht(licht):
-    """Licht: kalter Tag durch die Öffnung (erstes Licht = Schatten im Dunst)"""
     licht(SONNE * 46, KALT, 900, 5.0, 95)
     licht((-19 + SONNE[0] * 40, 37, -4 + SONNE[2] * 40), KALT, 90, 2.0, 60)
     licht((0, 9.5, -44), JADE, 46, 1.2, 26)
 
 
 def feuerschalen(r, ding, huelle):
-    """Feuerschalen am Rand der Arena, vom Tor aus paarweise nach hinten"""
     for i, w in enumerate((66, 114, 24, 156, -20, 200, -62, 242)):
         a = np.radians(w)
         p = (19.4 * np.cos(a), 0, 19.4 * np.sin(a))
@@ -63,7 +57,6 @@ def feuerschalen(r, ding, huelle):
 
 
 def bruestung(r, ding, huelle):
-    """Brüstung um die Arena, an Treppe und Brücke offen, stellenweise gebrochen"""
     n = 31
     for i in range(n):
         w = (i + 0.5) / n * 360
@@ -81,7 +74,7 @@ def bruestung(r, ding, huelle):
                     r.uniform(0.45, 0.9),
                 )
             continue
-        if abs(w - 228) < 14:  # hier schlug der Kopf auf
+        if abs(w - 228) < 14:
             for _ in range(2):
                 ding(
                     "hoehle_truemmer1",

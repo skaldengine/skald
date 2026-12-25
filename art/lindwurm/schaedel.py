@@ -1,5 +1,3 @@
-"""Kopf und Unterkiefer als Abstandsfunktion"""
-
 import numpy as np
 
 import sdf as S
@@ -49,7 +47,6 @@ def oberkopf(p):
     )
     d = S.smin(d, S.ell(q, (0.33, 0.02, -0.05), (0.20, 0.32, 0.34)), 0.16)
     d = S.smin(d, S.ell(q, (0.125, 0.11, -1.80), (0.095, 0.115, 0.20)), 0.07)
-    # Augenhöhle, Nüstern, Furche zwischen Schnauze und Jochbein, Runzeln auf der Schnauze, Lippe, Gaumen
     d = S.smax(d, -S.ell(q, AUGE + V(0.10, -0.005, -0.02), (0.17, 0.125, 0.20)), 0.05)
     d = S.smax(
         d, -S.poly(q, [(0.115, 0.20, -2.0), (0.165, 0.155, -1.93), (0.185, 0.09, -1.80)], [0.034, 0.046, 0.022]), 0.02

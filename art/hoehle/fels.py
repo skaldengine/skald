@@ -1,5 +1,3 @@
-"""Wände der Halle. Der Gang dorthin steht in gang/"""
-
 import numpy as np
 
 from hoehle_form import hohl
@@ -9,8 +7,6 @@ from .ausgabe import GROB, M, farbe, schreibe_stuecke
 
 
 def huelle():
-    """Fels in Stücken; dahinter liegt ein grober Mantel, der die Sonne von außen abhält"""
-
     P, N, T = netz(hohl, (-60, -3.4, -68), (60, 70, 33.2), 0.30 * GROB, B=10, grow=2.6)
     N = -N
     T = T[:, ::-1].copy()
@@ -24,7 +20,6 @@ def huelle():
     ao = np.ones(len(P), F)
     for R in (0.35, 0.9, 2.2):
         ao *= 0.5 + 0.5 * np.clip(-ev(hohl, P + N * R) / R, 0, 1) ** 0.8
-    # Maske: heller Kalksinter, wo Wasser läuft: in den Fahnen und an der Decke
     w = np.clip(
         st(0.02, 0.30, noise(P, (0.5, 0.05, 0.5), 3, 0.5, 7) + 0.25 * noise(P, 0.09, 3, 0.5, 8))
         * st(1.5, 6, P[:, 1])

@@ -1,5 +1,3 @@
-//! Bereich „Project“: Titel, Szenen, Teile, Symbol und Fenster des Spiels, und das fertige Spiel. Die Werte stehen in
-//! `game.toml` und unter `[defaults]` in `settings.toml`, alles andere darin zeigt der Bereich „Files“.
 mod kind;
 mod scenes;
 
@@ -32,7 +30,6 @@ pub const PANEL: PanelInfo = PanelInfo {
     icon: icons::BRIEFCASE,
     help: "Title, scenes, parts, icon and window of the game, and the finished game for players",
     home: Home::Hidden,
-    // Sie stehen in `commands::LISTS`, damit das Beenden im Menü das Letzte bleibt
     actions: &[],
     make: || Box::new(Settings::default()),
 };
@@ -50,18 +47,15 @@ pub const ACTIONS: &[Action] = &[
     .menu("File"),
 ];
 const FILE: &str = "game.toml";
-/// So klein darf ein Symbol sein, wie bei `skald build`
 const EDGE: u32 = 256;
 const MODES: [&str; 3] = ["borderless", "exclusive", "window"];
 const SIZES: [&str; 8] = ["auto", "960x540", "1280x720", "1280x800", "1600x900", "1920x1080", "2560x1440", "3840x2160"];
 
-/// Was im Ordner liegt, alle paar Sekunden neu
 #[derive(Default)]
 struct Settings {
     read: Option<Instant>,
     scenes: Vec<String>,
     made: kind::Made,
-    /// Bilder neben der `game.toml` mit ihrer Größe
     pictures: Vec<(String, [u32; 2])>,
 }
 impl Panel for Settings {
@@ -138,7 +132,6 @@ impl Settings {
             return;
         }
         let path = dir.join(&now);
-        // Auch ein Bild aus einem Unterordner ist erlaubt, es steht dann nur nicht in der Liste
         let size = self.pictures.iter().find(|p| p.0 == now).map(|p| p.1).or_else(|| edges(&path));
         match size {
             None => note(ui, theme::BAD, &format!("{now} is missing or is not a picture")),
@@ -155,7 +148,6 @@ impl Settings {
         }
     }
 }
-/// Bilder in der Sekunde, und was beim Start geladen wird
 fn speed(ui: &mut Ui, cx: &mut Cx, root: ThingId) {
     let p = &cx.ed.docs.p;
     let fps = p.get(root, "fps").and_then(|v| v.as_u64()).unwrap_or(60).to_string();
@@ -175,7 +167,6 @@ fn speed(ui: &mut Ui, cx: &mut Cx, root: ThingId) {
         cx.ed.edit("Loading", |p| p.set(root, "load", json!(l)));
     }
 }
-/// Gilt, bis der Spieler es im Menü ändert
 fn window(ui: &mut Ui, cx: &mut Cx) {
     let get = |k: &str, or: &str| {
         let v = player::chosen(&cx.ed.docs.p, k);
@@ -216,7 +207,6 @@ fn head(ui: &mut Ui, t: &str) {
 fn note(ui: &mut Ui, ink: egui::Color32, t: &str) {
     ui.add(Label::new(RichText::new(t).size(11.5).color(ink)).wrap());
 }
-/// Zeile wie im Inspektor, mit einer Auswahl. Rückgabe: was jemand gewählt hat
 fn choice<'a>(ui: &mut Ui, title: &str, help: &str, all: &[&'a str], now: &str) -> Option<&'a str> {
     let left = (ui.available_width() * form::LEFT).clamp(76.0, 190.0);
     let hit = ui.push_id(title, |ui| {
@@ -233,7 +223,6 @@ fn choice<'a>(ui: &mut Ui, title: &str, help: &str, all: &[&'a str], now: &str) 
     let Some(Change::All(v)) = hit.inner else { return None };
     all.iter().copied().find(|a| v.as_str() == Some(*a))
 }
-/// Dateien eines Ordners mit einer dieser Endungen, nach dem Alphabet
 fn names(dir: &Path, ends: &[&str]) -> Vec<String> {
     let all = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.path());
     let fits = |p: &std::path::PathBuf| p.extension().and_then(|e| e.to_str()).is_some_and(|e| ends.contains(&e));
@@ -241,7 +230,6 @@ fn names(dir: &Path, ends: &[&str]) -> Vec<String> {
     all.sort();
     all
 }
-/// Breite und Höhe, nur aus dem Anfang der Datei
 fn edges(p: &Path) -> Option<[u32; 2]> {
     image::image_dimensions(p).ok().map(|(w, h)| [w, h])
 }

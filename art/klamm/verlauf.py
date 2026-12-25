@@ -1,5 +1,3 @@
-"""Lage von Fluss, Uferweg und Wänden und die Höhe des Geländes an jeder Stelle"""
-
 import numpy as np
 from hoehen import fbm, ss
 from orte import ROOT
@@ -37,7 +35,6 @@ def pfad_x(z):
     return fluss_x(z) - breite(z) / 2 - 3.6 - 0.9 * np.sin(z * 0.11 + 0.6)
 
 
-# Vom Ende der Platten am linken Ufer des Kessels entlang, durch den schmalen Fall in den Gang: x, z, Höhe
 UFER = np.array(
     [
         (-8.75, -18, 0.92),
@@ -50,7 +47,7 @@ UFER = np.array(
         (-12.9, -42.6, 0.25),
         (-11.9, -44.8, 0.20),
         (-11.6, -46.6, 0.22),
-        (-11.6, -49.75, 0.32),  # dahinter weiter in gang/linie.py
+        (-11.6, -49.75, 0.32),
     ]
 )
 _l = np.r_[0, np.cumsum(np.hypot(*np.diff(UFER[:, :2], axis=0).T))]
@@ -69,14 +66,12 @@ MUND = -45.75
 
 
 def ufer(x, z):
-    """Abstand zum Uferweg und seine Höhe dort"""
     d, i = UFER_BAUM.query(np.stack([np.ravel(x), np.ravel(z)], 1), distance_upper_bound=6)
     ok = np.isfinite(d)
     i = np.where(ok, i, 0)
     return np.where(ok, d, 9.0).reshape(np.shape(x)), UFER_P[i, 2].reshape(np.shape(x))
 
 
-# Karstnadeln: x, z, Radius, Höhe über dem Hochwald
 TUERME = [
     (-66, -205, 24, 92),
     (30, -262, 28, 150),
@@ -100,7 +95,6 @@ TUERME = [
 
 
 def abstand(x, z):
-    """Entfernung zur Wand (negativ = im Tal) und zum Fluss"""
     d = x - fluss_x(z)
     w = np.where(d < 0, 13.5 + 2.5 * np.sin(z * 0.07 + 1), 9.5 + 2.0 * np.sin(z * 0.083 + 3))
     rand = np.where(z > POOL[1], np.abs(d) - w, 99)
@@ -122,14 +116,12 @@ def grob(x, z):
     t = np.maximum(t, pool)
     tief = wy - 1.05 - 0.35 * fbm(x * 0.3, z * 0.3, 4) - 0.5 * pool
     y = boden + (tief - boden) * t
-    # Wand in Stufen, oben Hochwald, der nach außen ansteigt
     hoch = 25 + 5 * fbm(x * 0.02, z * 0.02, 4) + ss(18, 90, D) * (16 + 12 * fbm(x * 0.015 + 5, z * 0.015, 4))
     steil = 7 + 6 * ss(-36, -16, z)
     u = np.clip(D / steil, 0, 1)
     st = u + 0.055 * np.sin(u * 19 + 3 * fbm(x * 0.05, z * 0.05, 3))
     y = y + (hoch - y) * ss(0, 1, np.clip(st, 0, 1))
     y = y + ss(1, 6, D) * (1.6 * fbm(x * 0.12, z * 0.12, 5, 0.55, True) + 0.6 * fbm(x * 0.4, z * 0.4, 4))
-    # Zulauf der Wasserfälle: Rinnen im Hochland, senkrechte Kante
     for f in FAELLE:
         k = ss(
             f["b"] * 0.5 + 2.2,

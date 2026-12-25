@@ -1,16 +1,12 @@
-// Wo ein Blick durch Glas endet: im fertigen Bild, an etwas Festem, im Himmel. Dazu der Glanz der vordersten Fläche.
 #pragma once
 #include "brdf.slang"
 #include "glass_body.slang"
 #include "view.slang"
 
-/// Nebel zwischen Kamera und Glas, vom Einstieg gesetzt
 static float4 HAZE;
-/// Bild ohne Glas, vom Nebel davor befreit. blur: Radius in Bildpunkten
 float3 behind(Frame* f, float2 uv, float blur) {
     float k = clamp(log2(max(blur, 1)), 0, pc.s->back_mips - 1);
     float2 e = .5 * f->res_inv * exp2(k);
-    // In groben Stufen vier versetzte Proben, sonst sieht man ihre Kästchen
     uv = clamp(uv, e, 1 - e);
     if (k < .5) return max(T2[pc.s->back].SampleLevel(S_LINEAR, uv, k).rgb - HAZE.rgb, 0) / HAZE.a;
     float2 r = e * .8;
@@ -20,7 +16,6 @@ float3 behind(Frame* f, float2 uv, float blur) {
             + T2[pc.s->back].SampleLevel(S_LINEAR, uv - float2(r.x, -r.y), k).rgb);
     return max(c - HAZE.rgb, 0) / HAZE.a;
 }
-/// Farbe eines Undurchsichtigen am Ende des Wegs: am besten aus dem Bild, sonst nachgerechnet
 float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
     float3 p = o + d * h.t;
     float4 q = mul(f->vp, float4(p, 1));
@@ -29,7 +24,6 @@ float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
         if (all(uv > 0) && all(uv < 1)) {
             float z = T2[pc.s->depth].SampleLevel(S_POINT, uv, 0).x;
             float near = abs(f->near / max(z, 1e-7) - q.w) - q.w * .012;
-            // Unscharf darf nur werden, was ringsum gleich weit weg ist: Sonst franst die Figur im Eis aus
             float b = cone * h.t * f->res.y * .8 / q.w;
             if (b > 1.5) {
                 float4 e = float4(f->res_inv * b, 0, 0), y;
@@ -48,13 +42,11 @@ float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
     if (last_seen(f, o + d * h.t, c)) return c;
     return shade(f, hit_at(f, h.id, h.prim, h.bc, o, d, h.t, .003 + cone), d, s, 1, false, true);
 }
-/// Himmel am Ende des Wegs, mit der Sonne darin: Sie macht Kristalle funkeln
 float3 sky_end(Frame* f, float3 d, float cone) {
     float3 c = cone > .1 ? sky_map(f, d, log2(1 + cone * 40)) : sky_full(f, d, false);
     float w = .012 + cone, k = saturate((dot(d, f->sun_dir) - 1) / (w * w * .5) + 1);
     return c + f->sun_color * k * k * min(.02 / (w * w), 40);
 }
-/// Lampen, an denen der Blick nach der Brechung vorbeizieht
 float3 lamps(Frame* f, float3 o, float3 d, float tmax, float cone) {
     float3 c = 0;
     Cell cell = cell_at(f, o);
@@ -68,15 +60,12 @@ float3 lamps(Frame* f, float3 o, float3 d, float tmax, float cone) {
     }
     return c;
 }
-/// Die vorderste Fläche, auf der Sonne und Lampen glänzen
 struct Shine {
     float3 p, n, v, w;
     float rough, f0;
 };
-/// Glanz von Sonne und Lampen darauf
 float3 glints(Frame* f, Shine y, inout uint s) {
     float a = clamp(sq(y.rough), .0035, .5) + f->sun_radius * .3, nv = max(dot(y.n, y.v), .03);
-    // 0: Sonne, dann eine der Lampen, nach Stärke
     float3 e[2] = { float3(0), float3(0) }, dir[2] = { f->sun_dir, float3(0, 1, 0) };
     float far[2] = { 300, 0 }, sum = 0, w = 1;
     Draw lots = Draw(cell_at(f, y.p), 8, rnd(s));

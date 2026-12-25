@@ -1,4 +1,3 @@
-//! Die Konsole: alle Meldungen, mit Suche. Ein Klick auf `datei:zeile` öffnet die Stelle.
 mod line;
 
 use crate::{
@@ -92,7 +91,6 @@ fn count(ui: &mut Ui, icon: &str, n: usize, c: Color32) {
     let c = if n > 0 { c } else { theme::FAINT };
     ui.label(RichText::new(format!("{icon} {n}")).size(12.5).color(c));
 }
-/// Rückgabe: Stelle, die jemand sehen will
 fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let (icon, ink) = match l.level {
@@ -129,7 +127,6 @@ fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {
     }
     place.filter(|_| hit)
 }
-/// Eine Zeile, die Stelle darin farbig
 fn job(l: &Line, place: Option<&str>, body: Color32) -> LayoutJob {
     let text = l.text.replace('\n', "  ");
     let mut job = LayoutJob::default();
@@ -148,7 +145,6 @@ fn job(l: &Line, place: Option<&str>, body: Color32) -> LayoutJob {
     job.wrap = egui::text::TextWrapping::no_max_width();
     job
 }
-/// `scripts/boss.luau:12` irgendwo im Text
 pub fn place(t: &str) -> Option<String> {
     const ENDS: [&str; 3] = [".luau", ".toml", ".slang"];
     let (at, end) = ENDS.iter().filter_map(|e| t.find(e).map(|i| (i, e))).min_by_key(|x| x.0)?;

@@ -1,5 +1,3 @@
-"""Baut Orun aus allen Teilen: Verdeckung, Halt für den Stoff, Schreiben des Modells"""
-
 import os
 import traceback
 
@@ -12,7 +10,7 @@ from orte import ROOT
 from sdf import F, V
 from .form import R
 from .grund import ROH, hole
-from . import teile, stoffe  # tragen ihre Teile ins Lager ein, in dieser Reihenfolge
+from . import teile, stoffe
 
 ZIEL = lambda z: os.path.join(ROOT, "cache", "art", "models", "orun_zorn.skraw" if z else "orun.skraw")
 HAAR = {"o_bart2", "o_haar2", "o_faden", "o_faden2", "o_faden3", "o_quaste", "o_moosblatt", "o_flechte"}
@@ -20,7 +18,6 @@ NADELN = {"o_seide": 0.020, "o_robe": 0.020, "o_borte": 0.020, "o_leinen": 0.022
 
 
 def verdecken(L):
-    """Verdeckung über alle Teile: nah und kräftig, dazu weiter und schwach. Haare zählen nur halb"""
     P = np.concatenate([p.pos for p in L])
     o = np.cumsum([0] + [len(p.pos) for p in L])
     T = np.concatenate([p.tris.astype(np.int64) + a for p, a in zip(L, o)])
@@ -34,9 +31,6 @@ def verdecken(L):
 
 
 def nadeln(L):
-    """Hält Stoff im groben Strahlennetz an seinen Falten fest: Ecken, die zwei Werkstoffe teilen, rührt die
-    Maschine nicht an. In regelmäßigem Abstand bekommt je eine Stoffecke ein winziges, verdecktes
-    Dreieck aus einem anderen Werkstoff"""
     out = []
     for p in L:
         if p.mat not in NADELN or len(p.tris) < 3000:

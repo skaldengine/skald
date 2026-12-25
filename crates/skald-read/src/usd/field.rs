@@ -1,7 +1,5 @@
-//! Werte auf einem Netz: einer für alles, je Fläche, je Punkt oder je Ecke, mit oder ohne Nummern dazwischen.
 use super::Prop;
 
-/// Wofür ein Eintrag gilt
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum By {
     All,
@@ -9,7 +7,6 @@ pub enum By {
     Point,
     Corner,
 }
-/// Eine Stelle auf dem Netz
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Spot {
     pub face: u32,
@@ -22,8 +19,6 @@ pub struct Field<const N: usize> {
     pub by: By,
 }
 impl<const N: usize> Field<N> {
-    /// `ids`: Nummern, wenn die Werte nicht der Reihe nach gelten. `size`: Flächen, Punkte und Ecken des Netzes.
-    /// `None`, wenn die Zahl der Werte nicht passt
     pub fn new(p: &Prop, ids: Option<&Prop>, size: [usize; 3]) -> Option<Self> {
         let values = p.now()?.rows::<N>();
         let ids = ids.and_then(|i| i.now()).map(|i| i.ids()).unwrap_or_default();
@@ -36,7 +31,6 @@ impl<const N: usize> Field<N> {
             "constant" => Some(By::All),
             _ => None,
         };
-        // Manche Programme sagen es falsch oder gar nicht. Dann gilt, was der Zahl nach passt
         let by = said.filter(|s| fits.iter().any(|f| f.0 == *s && f.1 <= n));
         let by = by.or_else(|| fits.iter().find(|f| f.1 == n).map(|f| f.0))?;
         (n > 0).then_some(Self { values, ids, by })

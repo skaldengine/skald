@@ -1,5 +1,3 @@
-"""Nachfedern nach Einschlägen und das langsame Zittern eines lebenden Körpers"""
-
 import numpy as np
 
 
@@ -16,7 +14,6 @@ def nachfedern(l):
 
 
 def zittern(l):
-    """am Anfang und Ende null"""
     t = l.t
     rand = np.clip(t / 0.15, 0, 1) * np.clip((l.L - t) / 0.15, 0, 1) if l.L > 0 and not l.loop else np.zeros(l.N)
     le = l.c.get("leben", 1.0) * rand

@@ -1,5 +1,3 @@
-"""Zweite Stufe: rechter Drachenarm"""
-
 import numba as nb
 import numpy as np
 
@@ -13,7 +11,6 @@ from .riss import Riss
 
 
 def klauenarm(S, A, E, q, v, X):
-    """Oberarm und Unterarm mit Muskelsträngen"""
     S.kurve([A + R.d * 0.0, A + R.d * 0.10, A + R.d * 0.22, E], [0.058, 0.054, 0.044, 0.042], 0.01, glatt=False)
     S.kurve(
         [A + R.d * 0.04 + v * 0.022, A + R.d * 0.15 + v * 0.030, A + R.d * 0.27 + v * 0.018],
@@ -49,7 +46,6 @@ def klauenarm(S, A, E, q, v, X):
 
 
 def dornen(S, A, q):
-    """Dornenkamm an der Außenseite, Sporne am Ellbogen"""
     for h, L in ((0.02, 0.115), (0.16, 0.085), (0.30, 0.070), (0.44, 0.056), (0.58, 0.044), (0.71, 0.032)):
         p = q(h) + o_ * 0.034
         d = o_ * 0.75 - R.d * 0.62
@@ -75,7 +71,6 @@ def dornen(S, A, q):
 
 
 def krallenhand(S):
-    """Hand: breiter Handrücken, vier Finger und Daumen um den Schaft"""
     S.quader(Ph(0.040, 0.004, 0), (0.048, 0.015, 0.040), 0.012, 0.02, MH)
     G = 0.85
     FZ = (-0.0360, -0.0120, 0.0125, 0.0355)
@@ -122,7 +117,6 @@ def krallenhand(S):
 
 
 def krallendaumen(S):
-    """Daumen mit Kralle"""
     T = [Ph(0.004, -0.004, -0.030), Ph(0.040, -0.020, -0.060), Ph(0.080, -0.046, -0.060), Ph(0.108, -0.060, -0.036)]
     S.kurve(T, [0.018, 0.0150, 0.0130, 0.0105], 0.010, glatt=False)
     S.ell(T[1], (0.0165,) * 3, 0.005)
@@ -145,8 +139,6 @@ def krallendaumen(S):
 
 
 def klaue():
-    """Rechter Drachenarm der zweiten Stufe: Schuppen, Dornen am Ellbogen, lange Krallen. Marken: 0 Schuppe, 1 Kralle,
-    2 Haut innen, 4 Riss"""
     S = Form(False)
     A, E, W = R.A, R.E, R.W
     q = lambda h: E + (W - E) * h

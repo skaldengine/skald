@@ -1,5 +1,3 @@
-"""Zersprungene Form: Scherben, Goldnähte, offene Sprünge"""
-
 import numba as nb
 import numpy as np
 
@@ -9,8 +7,6 @@ from sdf import F
 
 @nb.njit(parallel=True, fastmath=True)
 def _risse(P, C, weg, amp, f):
-    """je Punkt: Abstand zur nächsten Bruchkante, Nummer der Scherbe, Nummer der Nachbarin, Lage zu den
-    fehlenden Scherben (>0 = fehlt)"""
     n = len(P)
     E = np.empty(n, np.float32)
     I = np.empty(n, np.int32)
@@ -71,9 +67,6 @@ def _risse(P, C, weg, amp, f):
 
 
 class Bruch:
-    """Form mit Sprüngen: manche mit Gold gefüllt (Marke gold), manche offen, einzelne Scherben fehlen. Jede Scherbe
-    sitzt ein wenig anders"""
-
     def __init__(
         s, S, C, weg=None, gold=0.62, wulst=0.0006, breit=0.00085, amp=0.012, f=26.0, marke=7, versatz=0.0004, seed=3
     ):

@@ -36,14 +36,12 @@ fn the_game_comes_first_then_its_packages() {
     d.put("games/g/packages/tools/scripts/x.luau", "").put("games/g/characters/man.toml", "");
     let p = d.load("lamps='1'").unwrap();
     assert_eq!(p.list.iter().map(|p| p.info.name.as_str()).collect::<Vec<_>>(), ["lamps", "tools"]);
-    // Die eigene Fassung des Spiels geht der gemeinsamen vor
     assert_eq!(p.list[1].info.version, Version([2, 4, 0]));
     assert!(p.path("prefabs/lamps/post.toml").starts_with(d.0.join("packages")));
     assert!(p.path("scripts/tools/x.luau").ends_with("packages/tools/scripts/x.luau"));
     assert!(p.path("characters/man.toml").starts_with(d.0.join("games/g/characters")));
     assert_eq!(p.list("prefabs", "toml"), ["lamps/post"]);
     assert_eq!(p.list("characters", "toml"), ["man"]);
-    // Was es nirgends gibt, soll im Spiel gesucht werden: So steht es in der Fehlermeldung
     assert!(p.path("prefabs/other.toml").starts_with(d.0.join("games/g")));
 }
 #[test]

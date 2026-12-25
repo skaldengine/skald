@@ -1,5 +1,3 @@
-//! Was um eine Figur in 2D herum liegt: worauf sie steht, wie weit es zu beiden Seiten geht, Lücken und Stufen, was in
-//! der Nähe ist. Richtungen sind links, rechts, oben und unten.
 use super::middle;
 use crate::see::{
     name::{label, named},
@@ -9,7 +7,6 @@ use glam::Vec2;
 use serde_json::{Map, Value, json};
 use skald_core::world::{Entity, World};
 
-/// So weit wird gemessen, in Metern
 const FAR: f32 = 20.0;
 
 pub fn around(w: &World, me: Option<&Entity>, at: Vec2) -> Map<String, Value> {
@@ -53,14 +50,12 @@ fn tile(w: &World, mid: Vec2, half: Vec2) -> Value {
     });
     name.into()
 }
-/// Der Boden in eine Richtung, Meter für Meter: `flat 4, up 1 at 4, gap 3 wide at 9`
 fn profile(w: &World, from: Vec2, dir: f32, own: u32) -> String {
     const STEP: f32 = 0.25;
     let (mut y, mut gap, mut out) = (from.y, None::<f32>, vec![]);
     for i in 1..=(FAR / STEP) as usize {
         let d = i as f32 * STEP;
         let x = from.x + dir * d;
-        // Von drei Metern darüber: So hoch ist noch eine Stufe, darüber eine Wand
         let hit = w.ray2(Vec2::new(x, y + 3.0), Vec2::NEG_Y, 7.0, own).filter(|h| h.2 > 1e-3);
         let inside = w.ray2(Vec2::new(x, y + 3.0), Vec2::NEG_Y, 7.0, own).is_some_and(|h| h.2 <= 1e-3);
         if inside {
@@ -98,7 +93,6 @@ fn side(d: Vec2) -> &'static str {
         _ => [["below left", "below right"], ["above left", "above right"]][(d.y > 0.0) as usize][(d.x > 0.0) as usize],
     }
 }
-/// Benanntes und alles mit einem Körper, das Nächste zuerst
 fn near(w: &World, own: u32, at: Vec2) -> Vec<Value> {
     let some = |e: &&Entity| e.id != own && e.visible && (named(e) || e.box2().is_some());
     let mut all: Vec<_> = w

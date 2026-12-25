@@ -1,5 +1,3 @@
-//! Der Baum einer Szene. Jeder Knoten nennt den Weg zu seinem Elternknoten. Ein Knoten kann eine ganze andere Szene oder
-//! ein Modell sein, und was darin anders ist, steht als Knoten ohne Art dahinter.
 use super::{
     Project,
     file::File,
@@ -14,24 +12,18 @@ use std::{
     rc::Rc,
 };
 
-/// So tief dürfen Szenen ineinanderstecken
 const DEEP: usize = 32;
-/// So lang darf ein Weg darin sein
 const LONG: usize = 2000;
 
-/// Eine Szene, die schon dasteht
 #[derive(Default)]
 pub struct Tree {
-    /// Oberster Knoten
     pub node: usize,
-    /// Weg von dort → Knoten, ohne den obersten
     all: HashMap<String, usize>,
 }
 impl Tree {
     fn get(&self, way: &str) -> Option<usize> {
         if way.is_empty() { Some(self.node) } else { self.all.get(way).copied() }
     }
-    /// Der Knoten oder der nächste über ihm, den es gibt
     fn near(&self, mut way: &str) -> usize {
         loop {
             if let Some(n) = self.get(way) {
@@ -40,8 +32,6 @@ impl Tree {
             way = way.rsplit_once('/').map_or("", |w| w.0);
         }
     }
-    /// Godot baut Modelle beim Einlesen etwas um, Knochen etwa hängen woanders. Dann hilft der Name, wenn es ihn nur
-    /// einmal gibt
     fn find(&self, way: &str) -> Option<usize> {
         self.get(way).or_else(|| {
             let last = |w: &str| w.rsplit('/').next().unwrap_or_default().to_string();
@@ -54,11 +44,9 @@ impl Tree {
 fn join(up: &str, name: &str) -> String {
     if up.is_empty() { name.into() } else { format!("{up}/{name}") }
 }
-/// So heißt ein Knoten eines Modells in Godot
 fn clean(name: &str) -> String {
     name.chars().map(|c| if ".:@/\"%".contains(c) { '_' } else { c }).collect()
 }
-/// `Transform3D(…)`: drei Zeilen der Drehung mit Größe, dann der Ort
 pub fn lie(v: &Value) -> Option<Mat4> {
     let t = v.numbers::<12>()?;
     Some(Mat4::from_cols_array_2d(&[
@@ -70,7 +58,6 @@ pub fn lie(v: &Value) -> Option<Mat4> {
 }
 
 impl Project {
-    /// Eine Szene hinstellen. Sie hängt noch an nichts. `None`: Sie lässt sich nicht lesen
     pub fn scene(&mut self, path: &Path, deep: usize) -> Result<Option<Tree>> {
         ensure!(deep < DEEP, "{} contains itself, or scenes are nested too deeply", short(path));
         let Some(f) = self.file(path) else { return Ok(None) };
@@ -80,7 +67,6 @@ impl Project {
             let name = p.name("name");
             let own = self.one(&f, p, deep).with_context(|| format!("'{name}' in {}", short(path)))?;
             let Some(t) = &mut tree else {
-                // Der oberste Knoten hat keinen Weg. Steht die Szene in einer anderen, sagt die, wie er heißt
                 let own = own.with_context(|| format!("the first node of {} has no type", short(path)))?;
                 self.fill(&f, p, own.node, None);
                 tree = Some(own);
@@ -108,7 +94,6 @@ impl Project {
         }
         Ok(tree)
     }
-    /// Ein neuer Knoten mit allem, was er mitbringt. `None`: Er ändert nur einen, den es schon gibt
     fn one(&mut self, f: &Rc<File>, p: &Part, deep: usize) -> Result<Option<Tree>> {
         let (name, kind) = (p.name("name"), p.name("type"));
         let Some(v) = p.head.get("instance") else {
@@ -141,7 +126,6 @@ impl Project {
                 todo.push((n, String::new()));
             }
             while let Some((n, up)) = todo.pop() {
-                // Eine kaputte Datei hängt einen Knoten an sich selbst
                 if !seen.insert(n) || up.len() > LONG {
                     continue;
                 }

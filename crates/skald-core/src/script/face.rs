@@ -1,4 +1,3 @@
-//! Gesicht einer Figur im Skript: `e:express`, `e:face`, `e:shape`, `e:say`, `e:hush`, `e.speaking`.
 use super::{
     R,
     access::{attempt, table_or},
@@ -18,14 +17,11 @@ use skald_asset::speech::lips_of;
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 struct SayOpts {
-    /// Für Untertitel: kommt im Ereignis `say` an
     text: Option<String>,
     vol: Option<f32>,
     pitch: Option<f32>,
     range: Option<f32>,
-    /// Ohne Aufnahme: so lange steht die Zeile, in Sekunden
     time: Option<f32>,
-    /// false: nur die Lippen, den Klang spielt schon jemand anders
     sound: Option<bool>,
 }
 
@@ -39,7 +35,6 @@ fn face(e: &mut Entity) -> R<&mut Face> {
         None => bad(format!("'{name}' is not a character")),
     }
 }
-/// Etwas mit dem Gesicht machen. Gibt es das Ding nicht mehr, passiert nichts.
 fn edit(w: &mut World, id: u32, f: impl FnOnce(&mut Face) -> anyhow::Result<()>) -> R<()> {
     match w.get_mut(id) {
         Some(e) => f(face(e)?).map_err(err),
@@ -66,7 +61,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             })
         })
     });
-    // Einzelne Formen, FACS-Einheiten und Werte der Haut
     m.add_method("face", |lua, t, o: Table| {
         let all = o.pairs::<String, f32>().collect::<R<Vec<_>>>()?;
         attempt(lua, |w| edit(w, t.0, |f| all.iter().try_for_each(|(n, v)| f.set(n, *v))))
@@ -90,8 +84,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
 }
-/// Sprechen: mit einer Aufnahme aus `speech/` oder `voice/`, sonst bewegt der Text allein die Lippen. Wer kein Gesicht
-/// hat, ist nur zu hören. Liefert die Dauer in Sekunden.
 fn say(w: &mut World, id: u32, name: String, o: SayOpts) -> R<f32> {
     let voice = if w.speech.contains_key(&name) { None } else { w.texts.voice(&name) };
     let known = voice.as_ref().map_or(Some(name.clone()), |v| voice_name(&v.0));
@@ -121,7 +113,6 @@ fn say(w: &mut World, id: u32, name: String, o: SayOpts) -> R<f32> {
             name: name.clone(),
             how: Ring {
                 on: Some(id),
-                // Der Mund, nicht die Füße
                 pos: Some(head - at),
                 vol: o.vol,
                 pitch: Some(pitch),

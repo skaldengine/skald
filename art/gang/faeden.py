@@ -1,6 +1,3 @@
-"""Dünnes im Gang: Sinterhalme und Haarwurzeln, dazu der Schlauch, aus dem sie sind.
--> gang_{halme,haarwurzel}*.skraw"""
-
 import numpy as np
 
 from hoehle.ausgabe import M
@@ -8,7 +5,6 @@ from skraw import Part, write
 
 
 def rohr(Q, R, n=7):
-    """Dünner Schlauch entlang der Punkte Q mit Radien R: Ecken, Normalen, Dreiecke"""
     Q, R = np.asarray(Q, float), np.asarray(R, float)
     t = np.gradient(Q, axis=0)
     t /= np.linalg.norm(t, axis=1, keepdims=True).clip(1e-9)
@@ -40,7 +36,6 @@ def buendel(name, mat, rohre, farbe):
 
 
 def halme():
-    """Sinterhalme: Röhrchen, an denen der Tropfen hängt, in Schwärmen an der Decke"""
     for k, (n, weit, lang) in enumerate(((46, 0.55, 0.55), (30, 0.4, 0.95), (70, 0.95, 0.38))):
         r = np.random.default_rng(40 + k)
         X = []
@@ -54,7 +49,6 @@ def halme():
 
 
 def haarwurzeln():
-    """Was von oben durch den Fels gewachsen ist: feine Wurzeln, die in der Luft enden"""
     for k, (n, weit, lang) in enumerate(((26, 0.5, 1.5), (18, 0.28, 2.3), (34, 0.9, 0.9))):
         r = np.random.default_rng(60 + k)
         X = []

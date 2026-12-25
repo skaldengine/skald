@@ -1,5 +1,3 @@
-//! Threads neben dem Spiel: lesen Seiten und Strahlenteile und packen sie aus. Seiten landen in Schalen, das sind feste
-//! Plätze im Zwischenspeicher, aus denen das nächste Bild sie auf ihren Platz kopiert.
 use super::rays::RayGpu;
 use crate::fields::Field;
 use anyhow::Result;
@@ -14,42 +12,27 @@ use std::{
     thread::JoinHandle,
 };
 
-/// Schalen, je Platz für eine Seite: 24 MB
 pub const TRAYS: usize = 192;
-/// Threads für Seiten. Einer weiterer baut Strahlenteile
 const HANDS: usize = 3;
-/// So viele Dreiecke baut die Karte neben dem Spiel auf einmal
 const BATCH: u32 = 80_000;
 
 pub struct PageJob {
     pub page: u32,
     pub order: u32,
     pub model: Arc<Model>,
-    /// Nummer im Netz
     pub nr: u32,
 }
-/// Strahlenteil: Netz und seine Kennung, Teil
 pub struct PartJob {
     pub mesh: u32,
     pub key: u64,
     pub model: Arc<Model>,
     pub part: u32,
-    /// Es ist Glas daran
     pub once: bool,
 }
 pub enum Done {
-    /// Seite, Bestellung, Schale
     Page(u32, u32, Result<usize>),
-    Part {
-        mesh: u32,
-        key: u64,
-        part: u32,
-        /// Wie es bestellt war
-        once: bool,
-        ray: Result<RayGpu>,
-    },
+    Part { mesh: u32, key: u64, part: u32, once: bool, ray: Result<RayGpu> },
     Chunk(Result<Buffer>),
-    /// Kopien eines Felds, dahinter seine Blöcke
     Field(u64, Result<Buffer>),
 }
 #[derive(Default)]
@@ -70,7 +53,6 @@ pub struct Hands {
     all: Vec<JoinHandle<()>>,
     pub staging: Buffer,
 }
-/// Beginn des Zwischenspeichers. Jede Schale gehört immer nur einem: Wer sie aus der Liste nimmt, darf hineinschreiben
 #[derive(Clone, Copy)]
 struct Shelf(*mut u8);
 unsafe impl Send for Shelf {}
@@ -93,7 +75,6 @@ impl Hands {
         all.push(std::thread::Builder::new().name("ray parts".into()).spawn(move || parts(d, tx, l))?);
         Ok(Self { desk, rx, all, staging })
     }
-    /// `calm`: Das Spiel läuft, die Karte also nicht zu lange belegen
     pub fn ask(&self, pages: Vec<PageJob>, parts: Vec<PartJob>, calm: bool) {
         if pages.is_empty() && parts.is_empty() {
             return;
@@ -104,7 +85,6 @@ impl Hands {
         d.calm = calm;
         self.desk.1.notify_all();
     }
-    /// Noch nicht begonnene Bestellungen
     pub fn backlog(&self) -> (usize, usize) {
         let d = self.desk.0.lock().unwrap();
         (d.pages.len(), d.parts.len())
@@ -172,7 +152,6 @@ fn pages(desk: Shared, tx: Sender<Done>, gpu: Arc<Gpu>, shelf: Shelf) {
 
 fn parts(desk: Shared, tx: Sender<Done>, mut l: Loader) {
     loop {
-        // Mehrere Teile desselben Netzes kommen zusammen auf die Karte
         let jobs = {
             let mut d = desk.0.lock().unwrap();
             loop {

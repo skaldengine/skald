@@ -1,6 +1,3 @@
-"""Werkzeug für Bilder aus Code: Rauschen, Farbleitern, Normalen, Speichern. Alles rechnet mit numpy-Feldern in der
-Reihenfolge [Zeile, Spalte], Zeile 0 ist oben."""
-
 from pathlib import Path
 
 import numpy as np
@@ -8,18 +5,15 @@ from PIL import Image
 
 
 def rgb(text):
-    """'1b2a3c' nach 0 bis 1"""
     t = text.lstrip("#")
     return np.array([int(t[i : i + 2], 16) / 255 for i in (0, 2, 4)])
 
 
 def ramp(text):
-    """Farben von dunkel nach hell, durch Leerzeichen getrennt"""
     return np.array([rgb(c) for c in text.split()])
 
 
 def grid(w, h):
-    """Mitte jedes Punkts als x und y"""
     y, x = np.mgrid[0:h, 0:w]
     return x + 0.5, y + 0.5
 
@@ -36,7 +30,6 @@ def _corner(ix, iy, seed):
 
 
 def noise(x, y, period=0, seed=0):
-    """Weiches Rauschen 0 bis 1. Mit `period` wiederholt es sich nach so vielen Einheiten"""
     ix, iy = np.floor(x), np.floor(y)
     fx, fy = x - ix, y - iy
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
@@ -62,7 +55,6 @@ def fbm(x, y, octaves=4, period=0, seed=0):
 
 
 def cells(x, y, period, seed=0):
-    """Steine: Abstand zum nächsten Kern, zum Rand, und eine Zahl je Stein"""
     ix, iy = np.floor(x), np.floor(y)
     best = np.full(x.shape, 9.0)
     second = np.full(x.shape, 9.0)
@@ -82,13 +74,11 @@ def cells(x, y, period, seed=0):
 
 
 def pick(colors, v):
-    """Wert 0 bis 1 auf eine Farbleiter, ohne Zwischentöne"""
     i = np.clip((np.asarray(v) * len(colors)).astype(int), 0, len(colors) - 1)
     return colors[i]
 
 
 def blend(colors, v):
-    """Wert 0 bis 1 auf eine Farbleiter, fließend"""
     t = np.clip(np.asarray(v), 0, 1) * (len(colors) - 1)
     i = np.clip(t.astype(int), 0, len(colors) - 2)
     k = (t - i)[..., None]
@@ -96,7 +86,6 @@ def blend(colors, v):
 
 
 def normals(height, strength=1.0):
-    """Normalen aus einer Höhe in Punkten, x nach rechts, y nach oben"""
     h = np.pad(height, 1, mode="edge")
     dx = (h[1:-1, 2:] - h[1:-1, :-2]) * 0.5 * strength
     dy = (h[2:, 1:-1] - h[:-2, 1:-1]) * 0.5 * strength
@@ -106,7 +95,6 @@ def normals(height, strength=1.0):
 
 
 def image(color, alpha):
-    """Farbe und Deckkraft zu einem Bild"""
     a = np.clip(np.asarray(alpha, float), 0, 1)
     if a.ndim == 0:
         a = np.full(color.shape[:2], float(a))
@@ -123,12 +111,10 @@ def save(path, img):
     path.parent.mkdir(parents=True, exist_ok=True)
     data = (np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)
     im = Image.fromarray(data, "RGBA")
-    # Bilder mit wenigen Farben werden als Palette winzig
     im.save(path, optimize=True)
 
 
 def save_normal(path, img):
-    """Normalen in 64 Stufen und ohne Deckkraft: nur ein Drittel so groß, zu sehen ist davon nichts"""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = np.rint(np.clip(img[..., :3], 0, 1) * 63) * 255 / 63
@@ -136,7 +122,6 @@ def save_normal(path, img):
 
 
 def save_color(path, img):
-    """Farbe, wo etwas zu sehen ist. Sonst überall dasselbe, das spart Platz"""
     data = np.rint(np.clip(img, 0, 1) * 255).astype(np.uint8)
     data[..., :3] = data[..., :3] // 3 * 3
     data[data[..., 3] == 0] = 0
@@ -150,20 +135,17 @@ def save_glow(path, img):
 
 
 def save_ramp(path, colors, v, a, steps=42, clear=6):
-    """Bild aus einer Farbleiter mit Palette: ein Sechstel so groß wie mit vollen Farben"""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     t = np.repeat(np.linspace(0, 1, steps), clear)
     q = np.tile(np.linspace(0, 1, clear), steps)
     index = np.rint(np.clip(v, 0, 1) * (steps - 1)) * clear + np.rint(np.clip(a, 0, 1) * (clear - 1))
-    # Unsichtbares ist überall dasselbe
     im = Image.fromarray(np.where(a < 0.5 / clear, 0, index).astype(np.uint8), "P")
     im.putpalette((np.clip(blend(colors, t), 0, 1) * 255 + 0.5).astype(np.uint8).tobytes())
     im.save(path, optimize=True, transparency=bytes((q * 255 + 0.5).astype(np.uint8)))
 
 
 def sheet(frames, columns=None):
-    """Gleich große Bilder zu einem Bogen"""
     columns = columns or len(frames)
     h, w = frames[0].shape[:2]
     rows = -(-len(frames) // columns)
@@ -175,7 +157,6 @@ def sheet(frames, columns=None):
 
 
 def over(low, top):
-    """`top` auf `low` legen"""
     a, b = top[..., 3:], low[..., 3:]
     alpha = a + b * (1 - a)
     color = (top[..., :3] * a + low[..., :3] * b * (1 - a)) / np.maximum(alpha, 1e-6)
@@ -183,7 +164,6 @@ def over(low, top):
 
 
 def art(text, colors):
-    """Bild aus Zeichen: jedes steht für eine Farbe, '.' und Leerzeichen sind durchsichtig"""
     rows = [r for r in text.strip("\n").split("\n")]
     w = max(len(r) for r in rows)
     out = np.zeros((len(rows), w, 4))
@@ -195,7 +175,6 @@ def art(text, colors):
 
 
 def paste(base, part, x, y):
-    """`part` bei Spalte x und Zeile y auf `base` legen, was übersteht, fällt weg"""
     h, w = part.shape[:2]
     H, W = base.shape[:2]
     x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
@@ -205,7 +184,6 @@ def paste(base, part, x, y):
 
 
 def rim(img, color):
-    """Dunkler Rand aus einem Punkt rund um alles Sichtbare"""
     a = img[..., 3] > 0.5
     p = np.pad(a, 1)
     near = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]

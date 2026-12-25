@@ -1,4 +1,3 @@
-//! Spielen im Editor: starten, anhalten, einzeln weiter, zurück zum Stand davor.
 use crate::{
     action::Action,
     editor::{Ask, Cx},
@@ -8,10 +7,8 @@ use crate::{
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Start {
-    /// Wie im fertigen Spiel
     #[default]
     Scene,
-    /// Die Spielfigur beginnt dort, wo die Kamera des Editors steht
     Camera,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -24,26 +21,17 @@ pub enum Mode {
 #[derive(Default)]
 pub struct Play {
     pub mode: Mode,
-    /// Womit der Knopf beginnt
     pub start: Start,
-    /// Tastatur und Maus gehören dem Spiel, Umschalt+F1 gibt sie frei
     pub captured: bool,
-    /// Seit dem Start vergangene Spielzeit
     pub time: f32,
     pub error: Option<String>,
-    /// Schritte des Textes beim Start, und wie viele beim Spielen dazukamen: behalten oder verwerfen?
     pub steps: usize,
     pub fresh: usize,
-    /// Stand des Textes beim Anhalten, siehe [`skald_edit::Project::step_id`]. Wer danach weiterarbeitet, behält alles
     pub last: u64,
-    /// Zeitleiste: Stelle und Länge der Aufzeichnung in Sekunden
     pub at: f32,
     pub length: f32,
-    /// Das Spiel steht vor dem Ende seiner Aufzeichnung
     pub past: bool,
-    /// Es läuft die Aufzeichnung, nicht die Tastatur
     pub again: bool,
-    /// Unterwegs an eine andere Stelle: wo gerade, wohin
     pub winding: Option<[f32; 2]>,
 }
 impl Play {
@@ -52,7 +40,6 @@ impl Play {
     }
 }
 
-/// Zurück um so viele Sekunden, höchstens an den Anfang. Ein Hauch reicht für das Bild davor
 fn back(cx: &mut Cx, by: f32) {
     let p = &cx.ed.play;
     let from = p.winding.map_or(p.at, |w| w[1]);
@@ -93,7 +80,6 @@ pub const ACTIONS: &[Action] = &[
         .when(|cx| cx.ed.play.on()),
     Action::new("play.again", "Watch the recording from here", "Shift+F8", |cx| {
         let p = &mut cx.ed.play;
-        // Am Ende gibt es nichts mehr zu sehen: von vorn
         if !p.past && p.winding.is_none() {
             cx.ed.ask(Ask::Rewind(0.0));
         }

@@ -1,9 +1,7 @@
-//! Kurzes Gras.
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, Tile, mix, rnd};
 use std::f32::consts::TAU;
 
-/// Zehntausende einzeln gemalte Halme, der höchste gewinnt.
 pub fn grass() -> Surface {
     const N: usize = 1024;
     let (t, v) = (Tile(15), Vec3::new);
@@ -35,20 +33,16 @@ pub fn grass() -> Surface {
     }
     s
 }
-/// Ein Halm von oben gesehen, Längen in Pixeln
 struct Blade {
     at: Vec2,
     len: f32,
     wide: f32,
-    /// Richtung am Fuß und Krümmung je Pixel (Bogenmaß)
     turn: f32,
     bend: f32,
-    /// Höhe der Spitze
     top: f32,
     col: Vec3,
 }
 impl Blade {
-    /// `n`: Kantenlänge des Bildes, über den Rand hinaus geht es gegenüber weiter
     fn paint(&self, px: &mut [Texel], n: usize) {
         let (mut p, mut a) = (self.at, self.turn);
         let wrap = |x: f32| (x.round() as i32).rem_euclid(n as i32) as usize;

@@ -1,5 +1,3 @@
-"""Runenkreis und Feuerbogen"""
-
 import numpy as np
 
 from sdf import F, V
@@ -7,7 +5,6 @@ from .risse import band
 
 
 def runen():
-    # Bannkreis, Radius 1: zwei Ringe, Zeichen dazwischen
     r = np.random.RandomState(9)
     L = []
 
@@ -40,8 +37,6 @@ def runen():
 
 
 def feuerbogen():
-    # Fliegende Sichel, 3,6 m breit, Spitze voran nach -z: drei gegeneinander gekippte Blätter mit
-    # zerrissener Hinterkante
     r = np.random.RandomState(4)
     L = []
     n = 56

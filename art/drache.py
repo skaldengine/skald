@@ -1,6 +1,3 @@
-"""Holt den weißen Drachen aus dem Modellier-Projekt nach cache/art (Modell und Texturen, Normalen in Engine-Richtung).
-python art/drache.py <ordner mit models/, textures/, textures_norm_v_unten/>"""
-
 import os, sys, shutil
 import leise
 
@@ -18,7 +15,6 @@ for f in os.listdir(os.path.join(Q, "textures")):
     )
     n += 1
 print("Drache geholt,", n, "Texturen")
-# Der Innenkörper unter den Schuppen wird etwas dünner, sonst sticht er auf groben Detailstufen durch
 import json, struct, numpy as np
 
 f = os.path.join(W, "models", "drache.skraw")
@@ -38,7 +34,6 @@ b[o : o + 12 * V] = P.astype("<f4").tobytes()
 open(f, "wb").write(b)
 print("Innenkörper:", len(i), "Ecken, Radius bis", r.max())
 
-# Haut unter den Schuppen: gleiche Farbe wie die Schuppen, damit in der Ferne nichts auffällt
 import textures as X
 
 

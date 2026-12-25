@@ -1,7 +1,4 @@
-# Texts that become true once the demo games have repositories of their own. scripts/demos/part.py
-# puts them in, with the addresses of the repositories or without any. Every `now` has to stand in its file exactly once.
 what = "the demo games in repositories of their own"
-# Zeilen, die danach noch jemand ansehen muss
 old = '--game (klamm|winterwacht|weltenflug)|games/(klamm|winterwacht|weltenflug)|scripts/demos|demos\.md#assets'
 
 [words]

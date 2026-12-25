@@ -1,5 +1,3 @@
-"""Wurzelstock mit Ästen, Bachkieseln und Sinter"""
-
 import numpy as np
 
 from held_form import Form, nz, spline
@@ -8,7 +6,6 @@ from ..form import R, SB, o_
 from ..kopf import Umbau
 from .wurzelwege import wurzelwege
 
-# Äste: Punkte um die Schulter und Dicken
 AST = [
     (
         [
@@ -55,8 +52,6 @@ AST = [
 
 
 def aeste(S, g, O):
-    """Knorrige Äste: drei bis vier verdrehte Stränge, gegabelt, an den Enden abgebrochen und gesplittert"""
-    # Knorrige Äste: je drei bis vier verdrehte Stränge, gegabelt, an den Enden abgebrochen und gesplittert
     for nr, (p, r) in enumerate(AST):
         n = 34
         q = spline(np.c_[O + np.array(p), r], n)
@@ -106,7 +101,6 @@ def aeste(S, g, O):
 
 
 def bachkiesel(S, g, O):
-    """Bachkiesel, von den Wurzeln umschlossen"""
     T = S.stand()
     for x, y, z, r in (
         (0.030, 0.035, -0.062, 0.030),
@@ -131,7 +125,6 @@ def bachkiesel(S, g, O):
 
 
 def sinter(S, g):
-    """Sinter: Kruste am Oberarm, Zapfen"""
     for i in range(20):
         t = g.uniform(0.03, 0.30)
         a = g.uniform(-2.4, 2.4)
@@ -147,7 +140,6 @@ def sinter(S, g):
 
 
 def wurzeln(zorn=False):
-    """Wurzelstock und kriechende Wurzeln. Marken: 0 Holz, 3 Sinter, 8 Stein, 9 Moos, 7 Bruchholz"""
     S = Form(False)
     g = np.random.RandomState(8)
     O = SB + V(0.004, 0.030, 0.0)

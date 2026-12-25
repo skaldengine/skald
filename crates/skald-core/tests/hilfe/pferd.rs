@@ -1,10 +1,8 @@
-//! Ein Pferd aus wenigen Knochen und ein Mensch, der darauf passt.
 use glam::Vec3;
 use skald_asset::{Bone, MeshInfo};
 use skald_core::assets::Assets;
 use std::sync::Arc;
 
-/// Widerrist bei 1,5 m
 const HIGH: f32 = 1.5;
 const TRUNK: [(&str, &str, [f32; 3]); 9] = [
     ("root", "", [0.0; 3]),
@@ -47,7 +45,6 @@ fn bones() -> Vec<Bone> {
         })
         .collect()
 }
-/// `characters/pferd.toml` und seine Ruhe in `anims/pferd.toml`
 pub const WHO: &str = r#"
 model = "pferd"
 anims = "pferd"

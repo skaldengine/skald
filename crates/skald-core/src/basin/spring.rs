@@ -1,4 +1,3 @@
-//! Zuläufe und Abflüsse: Quellen aus der Szene und Flüsse, die in ein Becken münden oder dort beginnen.
 use super::grid::{DRY, Grid};
 use glam::{Vec2, Vec3};
 use skald_render::WaterDesc;
@@ -8,12 +7,10 @@ pub struct Spring {
     pub name: String,
     pub pos: Vec3,
     pub radius: f32,
-    /// Kubikmeter je Sekunde
     pub rate: f32,
     pub vel: Vec2,
 }
 
-/// Alles, was in das Becken `d` läuft oder heraus. `all`: alle Gewässer der Szene, für die Flüsse
 pub fn collect(d: &WaterDesc, all: &[WaterDesc]) -> Vec<Spring> {
     let own = d.springs.iter().map(|s| Spring {
         name: s.name.clone(),
@@ -49,7 +46,6 @@ pub fn collect(d: &WaterDesc, all: &[WaterDesc]) -> Vec<Spring> {
 }
 
 impl Spring {
-    /// Wasser dazugeben oder wegnehmen
     pub fn pour(&self, g: &mut Grid, dt: f32) {
         if self.rate == 0.0 {
             return;
@@ -65,7 +61,6 @@ impl Spring {
             .collect();
         let dh = self.rate * dt / (list.len().max(1) as f32 * g.cell * g.cell);
         for k in list {
-            // Ein Abfluss saugt nur, was über seiner Öffnung steht
             if self.rate < 0.0 && g.level(k) < self.pos.y - self.radius {
                 continue;
             }

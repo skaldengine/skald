@@ -1,4 +1,3 @@
-//! `skald sim bench` und `skald sim rules`: Was kostet ein Schritt, und welche Regel?
 use super::{Time, World, table};
 use anyhow::Result;
 use clap::Args;
@@ -16,8 +15,7 @@ pub struct Opts {
     #[command(flatten)]
     #[serde(flatten)]
     time: Time,
-    /// Start with this many people
-    #[arg(long)]
+    #[arg(long, help = "Start with this many people")]
     people: Option<u32>,
 }
 impl Opts {
@@ -27,7 +25,6 @@ impl Opts {
         r.sim()
     }
 }
-/// Ein Tag, damit jede Stunde einmal vorkommt
 pub fn bench(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let t = Instant::now();
     let mut s = o.sim(root, game)?;
@@ -82,7 +79,6 @@ pub fn all_rules(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     }
     Ok(rules(&s, &sums, n))
 }
-/// `sums`: Zeilen und Nanosekunden je Regel über `n` Schritte
 fn rules(s: &Sim, sums: &[(u64, u64)], n: u32) -> String {
     let mut rows = vec![["rule", "for", "touched per step", "µs per step"].map(String::from).to_vec()];
     let n = n.max(1) as f64;

@@ -1,6 +1,3 @@
-//! Modelle, Oberflächen und Klänge der Laborszene `modi`, siehe art/labor/modi/README.md:
-//!   cargo run --release -p skald-start --example labor -- games/labor
-//! Alles heißt dort `modi_…`, auch die Stoffe in den Modellen.
 use anyhow::{Context, Result};
 use skald_asset::RawMesh;
 use skald_start::{models, sounds, textures};
@@ -28,7 +25,6 @@ const TEXTURES: [&str; 11] =
     ["grass", "earth", "rock", "stone", "moss", "wood", "cloth", "steel", "paint", "metal", "concrete"];
 const SOUNDS: [&str; 6] = ["spring", "click", "door", "coin", "point", "win"];
 
-/// Dateien aus `from` mit neuem Namen nach `to`. Eine vorhandene Datei wird ersetzt, nicht beschrieben
 fn rename(from: &Path, to: &Path) -> Result<()> {
     std::fs::create_dir_all(to)?;
     for f in std::fs::read_dir(from)?.flatten() {

@@ -1,5 +1,3 @@
-"""Vereinfachter Körper mit Rüstung und Boden, an dem der Stoff anliegt"""
-
 import numpy as np
 
 from held_form import Form
@@ -8,7 +6,6 @@ from ..form import PROF, R, SB
 
 
 def koerper(schulter=True, beine=True, weit=0.022):
-    """Vereinfachter Körper mit Rüstung und Boden, an dem der Stoff anliegt"""
     S = Form()
     S.rumpf([q for q in PROF if q[0] < 1.48], weit)
     S.ell((0, 1.36, 0.115), (0.105, 0.11, 0.075), 0.05, sp=False)

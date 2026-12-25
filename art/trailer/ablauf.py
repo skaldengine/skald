@@ -1,13 +1,10 @@
-"""Länge, Ordner und Zeitplan des Films"""
-
 import os
 
 from orte import ROOT
 
 T = os.path.join(ROOT, "cache", "trailer")
 os.makedirs(T, exist_ok=True)
-LEN = 104.0  # Länge des ganzen Films
-# Aufteilung: Kontrollansichten wischen über dasselbe Bild, das der Flug an dieser Stelle zeigt
+LEN = 104.0
 WISCH = [(27.0, "cluster"), (29.6, "normalen"), (32.2, "licht"), (34.8, None)]
 BILDER = """
 skald --game weltenflug film --from 0 --to 101 --size 2560x1440 --scale 0.75 --passes 3 --out cache/trailer/flug.mp4

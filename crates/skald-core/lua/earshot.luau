@@ -1,20 +1,13 @@
--- Geräusche zum Sehen: Zeichen rund um die Mitte zeigen, woher etwas kommt und was es ist, für alle, die es nicht
--- hören (Einstellung access.sounds). Gezeigt wird nur, was dieser Rechner jetzt spielt. Beschreibung in
--- docs/en/sound.md#sounds-to-see
 local E = {
-    -- Halbmesser als Anteil der Bildhöhe, Sekunden, so viele je Bild, leiser als `faint` zeigt sich nichts
     radius = 0.27, secs = 1.4, most = 12, faint = 0.03,
     ink = { 0.95, 0.96, 0.98 }, back = { 0.02, 0.025, 0.03 },
-    -- Name eines Klangs → "step", "shot", "blast", "other", "" = nie. Ohne Eintrag entscheidet, was im Namen steht
     names = {},
     kinds = {
         { "step", { "step", "foot", "boot", "shoe" } },
         { "blast", { "blast", "boom", "explo", "grenade", "thunder" } },
         { "shot", { "shot", "gun", "rifle", "pistol" } },
     },
-    -- Wer hier zusieht: ein Ding oder eine Funktion (Nummer des Bilds) → Ding. Seine Geräusche zeigt niemand
     own = nil,
-    -- (Geräusch, Nummer des Bilds) → 0 bis 1, so deutlich
     weigh = nil,
 }
 local marks = {}
@@ -34,7 +27,6 @@ local function mine(h, n)
     if e and e.alive then return h.on ~= nil and h.on.id == e.id or vector.magnitude(h.pos - e.pos) < 2.2 end
     return vector.magnitude(h.pos - cam:view(n).pos) < 1.2
 end
--- Dasselbe noch einmal vom selben Fleck frischt das Zeichen auf, sonst kommt eins dazu
 local function note(h, n, kind, k)
     local count, oldest, m = 0, nil, nil
     for i, o in marks do
@@ -61,7 +53,6 @@ local function listen(n)
 end
 
 local function dot(x, y, r, c) ui:ring(x, y, r, r, 1, c) end
--- Ein Zeichen. out: { x, y } nach außen, s: Größe, c: Farbe. Darf ersetzt oder ergänzt werden
 E.draw = {
     step = function(x, y, out, s, c)
         local ax, ay = -out[2] * s * 0.42, out[1] * s * 0.42
@@ -105,7 +96,6 @@ local function show(n)
         dot(px, py, s * 1.45, ink(E.back, 0.55 * fade))
         local f = E.draw[m.kind] or E.draw.other
         f(px, py, out, s, ink(E.ink, fade))
-        -- Deutlich über oder unter einem: ein Winkel daneben
         local up = m.pos.y - from.y
         if math.abs(up) > 2.2 and math.abs(up) > dist(m.pos, from) * 0.35 then
             local v, bx = if up > 0 then -1 else 1, px + s * 2.1
@@ -124,7 +114,6 @@ on_draw(function()
         show(n)
     end
 end, 35)
--- Für Prüfungen: was gerade zu sehen ist, { n, kind, pos, k, t }
 function E.marks() return marks end
 
 return E

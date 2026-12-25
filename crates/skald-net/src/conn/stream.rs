@@ -1,26 +1,17 @@
-//! Ein Strom: Bytes, die in der richtigen Reihenfolge ankommen, in beliebigen Stücken. Darin Nachrichten mit Länge.
 use std::collections::{BTreeMap, VecDeque};
 
-/// Größte Nachricht
 pub const MOST: usize = 4 << 20;
-/// So weit darf der Sender dem Empfänger voraus sein. So viel Speicher kann ein Fremder hier also höchstens belegen
 const AHEAD: u64 = 128 << 10;
-/// Lücken, die der Empfänger sich merkt
 const HOLES: usize = 256;
 
 #[derive(Default)]
 pub(super) struct Outlet {
     buf: VecDeque<u8>,
-    /// Stelle des ersten Bytes in `buf`: Alles davor ist angekommen
     base: u64,
-    /// Bis hierher wurde schon einmal gesendet
     next: u64,
-    /// Verlorenes: Anfang → Ende
     again: BTreeMap<u64, u64>,
-    /// Angekommenes hinter `base`
     there: BTreeMap<u64, u64>,
 }
-/// Bereich dazunehmen und mit seinen Nachbarn verschmelzen
 fn join(m: &mut BTreeMap<u64, u64>, mut a: u64, mut b: u64) {
     while let Some((x, y)) = m.range(..=b).next_back().map(|(x, y)| (*x, *y)).filter(|(_, y)| *y >= a) {
         m.remove(&x);
@@ -43,14 +34,12 @@ impl Outlet {
         self.buf.extend(data);
         true
     }
-    /// Das nächste Stück mit höchstens `room` Bytes, Verlorenes zuerst
     pub fn take(&mut self, room: usize) -> Option<(u64, Vec<u8>)> {
         if room == 0 {
             return None;
         }
         let (a, b) = match self.again.pop_first() {
             Some((a, b)) => {
-                // Inzwischen vielleicht doch angekommen
                 let a = a.max(self.base);
                 if a >= b {
                     return self.take(room);
@@ -88,7 +77,6 @@ impl Outlet {
     }
     pub fn lost(&mut self, at: u64, n: usize) {
         let (mut a, end) = (at.max(self.base), at + n as u64);
-        // Nur, was nicht auf einem anderen Weg angekommen ist
         for (x, y) in self.there.range(..end).map(|(x, y)| (*x, *y)).collect::<Vec<_>>() {
             if y <= a {
                 continue;
@@ -111,7 +99,6 @@ pub(super) struct Inlet {
     ready: VecDeque<u8>,
 }
 impl Inlet {
-    /// `None`: Damit hält sich die andere Seite nicht an die Regeln
     pub fn take(&mut self, at: u64, data: &[u8]) -> Option<()> {
         let end = at.checked_add(data.len() as u64)?;
         if end > self.next + AHEAD {
@@ -138,11 +125,9 @@ impl Inlet {
         }
         Some(())
     }
-    /// Bytes, die der Reihe nach da sind, aber noch nicht gelesen
     pub fn waiting(&self) -> usize {
         self.ready.len()
     }
-    /// Nächste vollständige Nachricht. Länger als `most` darf sie nicht sein
     pub fn message(&mut self, most: usize) -> Result<Option<Vec<u8>>, ()> {
         if self.ready.len() < 4 {
             return Ok(None);
@@ -185,7 +170,6 @@ mod tests {
                     if fate > 1 {
                         i.take(at, &data).unwrap();
                     }
-                    // Mal wird auch ein angekommenes Stück für verloren gehalten
                     if fate > 2 { o.arrived(at, data.len()) } else { o.lost(at, data.len()) }
                 }
                 while let Some(m) = i.message(MOST).unwrap() {

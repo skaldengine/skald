@@ -1,5 +1,3 @@
-"""Legt die Waren auf den Tisch und setzt den Stand zusammen"""
-
 import numpy as np
 
 from dorf import glaslaterne, tl, varia
@@ -9,7 +7,6 @@ from .werkzeug import viele
 
 
 def fuelle(A, r, c, R_, n, y0):
-    """Äpfel in Spiralen in einen Korb häufen"""
     for i in range(n):
         a = 2.4 * i
         q = R_ * np.sqrt((i + 0.4) / n) * 0.86
@@ -24,7 +21,6 @@ def fuelle(A, r, c, R_, n, y0):
 
 
 def esswaren(r, L):
-    """Äpfel, Brote, Käse und Kohl auf den Tisch; Würste hängen darüber"""
     for x, z_, R_ in ((-1.15, 0.42, 0.21), (-0.62, 0.38, 0.185), (-0.95, 0.82, 0.17)):
         L["korb"].append(((x, TISCH, z_), 0.25, korb(R_, 0.15)))
         fuelle(L["apfel"], r, (x, 0, z_), R_, 30, TISCH + 0.13)
@@ -63,7 +59,6 @@ def esswaren(r, L):
 
 
 def hausrat(r, L):
-    """Krüge und Körbe, dazu Stoffballen und Eisen"""
     for i in range(9):
         h = r.uniform(0.17, 0.33)
         L["ton"].append(
@@ -91,7 +86,6 @@ WAREN = (("korb", 0.0042), ("apfel", 0.0044), ("brot", 0.0050), ("kaese", 0.0060
 
 
 def stand(s):
-    """Marktstand: gerade Nummern verkaufen Essen, ungerade Hausrat"""
     r = np.random.RandomState(s)
     PF, QU, B, V_ = gestell(r)
     O = [

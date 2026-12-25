@@ -1,31 +1,22 @@
-//! Eine Datei in Stücke teilen: eins je Tabelle, mit den Kommentaren direkt darüber und allen ihren Untertabellen.
 use super::Block;
 use crate::ThingId;
 use anyhow::{Result, anyhow};
 
-/// Eine Zeile außerhalb von Texten und Listen
 pub enum Row<'t> {
     Blank,
     Comment,
-    /// `[a.b]` oder `[[a.b]]`
-    Header {
-        path: &'t str,
-        list: bool,
-    },
+    Header { path: &'t str, list: bool },
     Value,
 }
-/// Wo ein Stück beginnt und wie seine Tabelle heißt. Ohne Namen: nur Kommentare.
 struct Mark {
     at: usize,
     key: String,
     list: bool,
 }
 
-/// `next` vergibt Nummern. Das erste Stück ist immer die Wurzel, auch wenn sie leer ist.
 pub fn pieces(text: &str, mut next: impl FnMut() -> ThingId) -> Result<Vec<Block>> {
     toml::de::DeTable::parse(text).map_err(|e| anyhow!("{e}"))?;
     let mut marks = vec![Mark { at: 0, key: String::new(), list: false }];
-    // Kommentare, die direkt über der nächsten Zeile stehen, und die erste Lücke seit dem letzten Wert
     let (mut above, mut gap): (Option<usize>, Option<usize>) = (None, None);
     let mut loose: Option<usize> = None;
     let mut at = 0;
@@ -33,7 +24,6 @@ pub fn pieces(text: &str, mut next: impl FnMut() -> ThingId) -> Result<Vec<Block
         let (row, end) = line(text, at);
         match row {
             Row::Blank => {
-                // Kommentare mit einer Leerzeile dahinter gehören zu keiner Tabelle
                 loose = loose.or(above.filter(|_| gap.is_some()));
                 gap = gap.or(Some(at));
                 above = None;
@@ -65,7 +55,6 @@ pub fn pieces(text: &str, mut next: impl FnMut() -> ThingId) -> Result<Vec<Block
     };
     Ok(marks.iter().zip(ends).enumerate().map(make).collect())
 }
-/// Art der Zeile ab `at` und wo die nächste beginnt. Ein Wert reicht bis zu seinem Ende, auch über viele Zeilen.
 pub fn line(text: &str, at: usize) -> (Row<'_>, usize) {
     let all = &text[at..];
     let end = all.find('\n').map_or(text.len(), |n| at + n + 1);
@@ -82,7 +71,6 @@ pub fn line(text: &str, at: usize) -> (Row<'_>, usize) {
     }
     (Row::Value, at + value_end(all))
 }
-/// Stelle der ersten `]` außerhalb von Anführungszeichen
 fn closing(h: &str) -> usize {
     let mut quote = None;
     for (i, c) in h.char_indices() {
@@ -95,7 +83,6 @@ fn closing(h: &str) -> usize {
     }
     h.len()
 }
-/// Länge einer Zuweisung mitsamt ihrem Zeilenumbruch
 pub fn value_end(t: &str) -> usize {
     let b = t.as_bytes();
     let (mut i, mut depth) = (0, 0i32);
@@ -118,7 +105,6 @@ pub fn value_end(t: &str) -> usize {
     }
     t.len()
 }
-/// Stelle hinter dem Text, der bei `at` beginnt
 fn string_end(t: &str, at: usize) -> usize {
     let b = t.as_bytes();
     let q = b[at];
@@ -128,7 +114,6 @@ fn string_end(t: &str, at: usize) -> usize {
         if q == b'"' && b[i] == b'\\' {
             i += 2;
         } else if long && b[i..].starts_with(&[q; 3]) {
-            // Bis zu zwei Anführungszeichen dürfen noch zum Text gehören
             let more = b[i + 3..].iter().take(2).take_while(|c| **c == q).count();
             return i + 3 + more;
         } else if !long && b[i] == q {

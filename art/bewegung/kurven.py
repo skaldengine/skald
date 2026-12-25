@@ -1,5 +1,3 @@
-"""Glatte Kurven durch die Schlüssel, für Zahlen und für Richtungen"""
-
 import math
 
 import numpy as np
@@ -8,7 +6,6 @@ from .drehung import nz, slerp
 
 
 def pchip(T, Y, vv, t, ueber=0.18):
-    """monotone Kurve mit etwas Überschwingen. T (n), Y (n, k), vv (n) Tempo je Schlüssel, t (m)"""
     n = len(T)
     if n == 1:
         return np.repeat(Y, len(t), 0)
@@ -37,7 +34,6 @@ def pchip(T, Y, vv, t, ueber=0.18):
 
 
 def kugel(T, D, vv, t):
-    """Richtungen: weite Bögen erst teilen, dann weich verbinden"""
     TT, DD, VV = [T[0]], [nz(D[0])], [vv[0]]
     for i in range(1, len(T)):
         a, b = DD[-1], nz(D[i])
@@ -50,6 +46,5 @@ def kugel(T, D, vv, t):
         TT.append(T[i])
         DD.append(b)
         VV.append(vv[i])
-    # Zwischenpunkte sollen dem Tempo der Enden folgen, nicht gleichmäßig laufen
     Y = pchip(np.array(TT), np.array(DD), np.array(VV), t)
     return Y / np.linalg.norm(Y, axis=1)[:, None].clip(1e-6)

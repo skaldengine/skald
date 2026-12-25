@@ -1,12 +1,9 @@
-"""Birke und abgestorbener Baum"""
-
 import numpy as np
 
 from .netz import Netz, V, nrm, rohr, weg
 
 
 def birke(seed, H, st_=1.0):
-    """Kahle Birke: heller Stamm, überhängende feine Zweige, Reif an den Spitzen"""
     r = np.random.RandomState(seed)
     S, A, Z = Netz("birke"), Netz("birkenast"), Netz("birkenzweig")
     staemme = [(V(0, -0.4, 0), nrm(V(r.normal() * 0.06, 1, r.normal() * 0.06)), H, 0.012 * H)]
@@ -67,7 +64,6 @@ def birke(seed, H, st_=1.0):
 
 
 def totbaum(seed, H):
-    """Abgestorbener Baum: gebrochene Spitze, Aststümpfe, lose Rinde"""
     r = np.random.RandomState(seed)
     S, A = Netz("totholz"), Netz("totholz")
     q = weg(r, (0, -0.5, 0), (r.normal() * 0.08, 1, r.normal() * 0.08), H + 0.5, 60, 0.22)

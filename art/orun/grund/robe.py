@@ -1,5 +1,3 @@
-"""Äußerste Stoffschicht rund um die Beine als Fläche"""
-
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, map_coordinates, maximum_filter1d
 
@@ -17,7 +15,6 @@ _R = {}
 
 
 def robe(th, y, off):
-    """Äußerste Stoffschicht rund um die Beine als Fläche r(th, y), leicht geglättet"""
     if not _R:
         A, Y = np.meshgrid(np.linspace(0, 2 * np.pi, 181)[:-1], np.linspace(0.03, 1.03, 60), indexing="ij")
         D = np.stack([np.sin(A), 0 * A, -np.cos(A)], -1).reshape(-1, 3)

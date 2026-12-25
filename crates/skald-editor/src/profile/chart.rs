@@ -1,4 +1,3 @@
-//! Die letzten Bilder nebeneinander: ganze Zeit als Balken, Prozessor und Grafikkarte als Linien.
 use super::{Frame, KEEP, Profile};
 use crate::theme;
 use egui::{Align2, Color32, FontId, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
@@ -11,7 +10,6 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
     let resp = ui.interact(r, ui.scope_id().with("frames"), Sense::click_and_drag());
     let g = ui.painter_at(r);
     g.rect_filled(r, 4.0, theme::WELL);
-    // Einzelne Ausreißer sollen die Kurve nicht platt drücken
     let mut all: Vec<f32> = p.frames.iter().map(|f| f.ms.max(f.cpu_ms()).max(f.gpu_ms)).collect();
     all.sort_by(f32::total_cmp);
     let high = (all[all.len() * 98 / 100] * 1.25).clamp(20.0, 250.0);

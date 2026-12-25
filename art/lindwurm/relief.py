@@ -1,5 +1,3 @@
-"""Schuppen und alte Narben"""
-
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -8,10 +6,7 @@ from .rumpf import radius
 from .skelett import F, V, ss
 
 
-# ---------------------------------------------------------------- Schuppen als Verschiebung entlang der Normalen
 def schuppen(p, groesse, seed, schief=0.55):
-    """groesse(p) = Schuppenbreite. Gibt Höhe 0..1, Fuge 0..1, Zufall. Die Mitten werden aus den Ecken gezogen und
-    ausgedünnt"""
     r = np.random.default_rng(seed)
     g = groesse(p)
     st = V(1, 1, 0.74)
@@ -42,7 +37,6 @@ def schuppen(p, groesse, seed, schief=0.55):
 
 
 def narben(p, n):
-    """Alte Hiebe und Risse: Rillen mit wulstigem Rand. Gibt Tiefe, Maske"""
     r = np.random.default_rng(12)
     t = np.zeros(len(p), F)
     m = np.zeros(len(p), F)

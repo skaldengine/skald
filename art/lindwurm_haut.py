@@ -1,7 +1,3 @@
-"""Oberflächen des Lindwurms, alles gerechnet: Haut, Leder, Horn, Maul, Auge und die Flughaut mit Adern, Narben und
-Rissen.
-LAUT=1 python art/lindwurm_haut.py [koerper] [flughaut]      schreibt cache/art/textures/l_*"""
-
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +12,6 @@ PI = np.pi
 
 
 def koerper():
-    # Haut: winzige Körnerschuppen, Risse, Staub in den Fugen, abgeriebene Kuppen
     T = X.Tile(2048, 61)
     u, v = T.warp(6, 0.02)
     a, b, z = T.worley(58, 66, 1, 0.8, u, v)
@@ -39,7 +34,6 @@ def koerper():
         size=1.3,
         depth=0.018,
     )
-    # Leder: Bauch, Narben, Kehle
     T = X.Tile(2048, 62)
     u, v = T.warp(5, 0.04)
     f = T.fbm((9, 26), 6, 0.58, 2, "ridge", u, v)
@@ -67,7 +61,6 @@ def koerper():
     col = lerp((0.09, 0.022, 0.020), (0.30, 0.095, 0.080), h)
     col = lerp(col, (0.10, 0.015, 0.03), 0.6 * ad)
     X.save("l_maul", T, col, h, 0.28 + 0.2 * (1 - h), size=0.5, depth=0.008)
-    # Auge: Bernstein mit Schlitz. v = 1 ist die Blickrichtung
     T = X.Tile(512, 65)
     th = (1 - T.v) * PI
     al = 2 * PI * T.u
@@ -102,15 +95,12 @@ def auf(P, t):
 
 
 def flughaut():
-    """Eine Fläche für den ganzen Flügel, u entlang der Spannweite, v nach hinten. Adern folgen den Fingern, Alpha
-    schneidet Risse und Löcher"""
     NX, NY = 4096, 2048
     T = X.Tile(4096, 66)
     XX, ZZ = np.meshgrid(
         ((np.arange(NX) + 0.5) / NX * 13.4 + 0.3).astype(F), ((np.arange(NY) + 0.5) / NY * 8.4 + 2.9).astype(F)
     )
     f = lambda *a, **k: T.fbm(*a, **k)[::2]
-    # Winkel um das Handgelenk: Adern strahlen aus und verzweigen sich nach außen
     wx, wz = XX + 0.35 * f(5, 5, 0.55, 1), ZZ + 0.35 * f(5, 5, 0.55, 2)
     an = np.arctan2(wx - 6.7, wz - 3.4)
     r = np.hypot(wx - 6.7, wz - 3.4)
@@ -130,7 +120,6 @@ def flughaut():
     col = lerp(col, (0.040, 0.022, 0.018), 0.75 * st(0.05, 0.55, f(5, 6, 0.62, 15)))
     col = lerp(col, (0.045, 0.034, 0.028), 0.55 * st(0.0, 0.45, f(9, 6, 0.6, 12)))
     col = col * (0.85 + 0.25 * fein)[..., None]
-    # An den Fingern und zum Arm hin ist die Haut dicker und fast schwarz, in der Mitte der Felder dünn und rötlich
     ab = np.full((NY, NX), 9.0, F)
     for P in F3_:
         for a_, b_ in zip(P[:-1], P[1:]):
@@ -139,7 +128,6 @@ def flughaut():
             ab = np.minimum(ab, np.hypot(XX - a_[0] - q_ * d_[0], ZZ - a_[1] - q_ * d_[1]))
     dick = st(0.75, 0.05, ab + 0.35 * f(8, 5, 0.6, 51))
     col = lerp(col, col * (0.42, 0.46, 0.52), dick)
-    # Löcher, vor allem außen, und Risse von der Hinterkante herein: ausgefranst, der Rand dunkel vernarbt
     rs = np.random.default_rng(4)
     F3 = [np.array(FING[k])[:, [0, 2]] for k in range(4)]
     loch = np.full((NY, NX), 9.0, F)

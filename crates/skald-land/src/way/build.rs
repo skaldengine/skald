@@ -1,4 +1,3 @@
-//! Aus wenigen Punkten einer Datei eine glatte Linie machen: Lauf, Höhe, Breite, Neigung.
 use super::{
     Point, STEP, Way,
     find::{blocks, groups},
@@ -8,11 +7,9 @@ use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 
 impl Way {
-    /// `ground`: Höhe des Bodens, dem sie folgt, wo die Datei nichts anderes sagt
     pub fn new(d: &SplineDesc, ground: impl Fn(f32, f32) -> f32) -> Result<Self> {
         Self::through(d, &d.knots()?, ground)
     }
-    /// Durch diese Punkte statt durch die der Datei
     pub(crate) fn through(d: &SplineDesc, knots: &[Knot], ground: impl Fn(f32, f32) -> f32) -> Result<Self> {
         ensure!(!d.closed || knots.len() >= 3, "[[spline]] '{}': a closed line needs three rows or more", d.name);
         let (line, marks) = smooth(knots, d.closed);
@@ -24,7 +21,6 @@ impl Way {
             heights(d, &line, &ground)
         };
         if knots.iter().any(lift) {
-            // Vorgegebene Höhen ziehen die Linie an sich, dazwischen gleitend
             let off = |k: &Knot, i: usize| k.y.map(|v| v - y[i]);
             let pull = spread_at(&marks, knots, off, d.closed, line.len());
             y.iter_mut().zip(pull).for_each(|(y, p)| *y += p);
@@ -45,7 +41,6 @@ impl Way {
         let blocks = blocks(&points);
         Self { groups: groups(&blocks), blocks, points, step, closed }
     }
-    /// Aus einem fertigen Lauf, zum Beispiel dem eines Flusses: x, y, z, Breite in beliebigem Abstand
     pub fn from_line(line: &[[f32; 4]]) -> Self {
         let mut run = vec![0.0f32];
         for w in line.windows(2) {
@@ -78,12 +73,10 @@ impl Way {
     }
 }
 
-/// Nur der Lauf, alle halben Meter ein Punkt
 pub(crate) fn curve(p: &[Vec2]) -> Vec<Vec2> {
     let k: Vec<Knot> = p.iter().map(|p| Knot { x: p.x, z: p.y, width: None, bank: None, y: None }).collect();
     smooth(&k, false).0
 }
-/// Weiche Linie durch alle Punkte, gleichmäßig unterteilt. Dazu die Nummer des Punkts auf ihr für jeden der Datei
 fn smooth(k: &[Knot], closed: bool) -> (Vec<Vec2>, Vec<usize>) {
     let p: Vec<Vec2> = k.iter().map(|k| Vec2::new(k.x, k.z)).collect();
     let n = p.len();
@@ -91,14 +84,12 @@ fn smooth(k: &[Knot], closed: bool) -> (Vec<Vec2>, Vec<usize>) {
         if closed {
             return p[i.rem_euclid(n as isize) as usize];
         }
-        // Vor dem Anfang geht es gespiegelt weiter, damit die Kurve gerade beginnt
         match i {
             i if i < 0 => p[0] * 2.0 - p[1],
             i if i >= n as isize => p[n - 1] * 2.0 - p[n - 2],
             i => p[i as usize],
         }
     };
-    // Zentripetale Kurve nach Catmull und Rom: keine Schleifen, auch wenn Punkte verschieden weit auseinanderliegen
     let (mut fine, mut marks) = (vec![], vec![]);
     let parts = if closed { n } else { n - 1 };
     for i in 0..parts as isize {
@@ -109,7 +100,6 @@ fn smooth(k: &[Knot], closed: bool) -> (Vec<Vec2>, Vec<usize>) {
     }
     marks.push(fine.len());
     fine.push(at(parts as isize));
-    // Gleiche Abstände
     let mut run = vec![0.0f32];
     for w in fine.windows(2) {
         run.push(run[run.len() - 1] + w[0].distance(w[1]));
@@ -143,7 +133,6 @@ fn plan_length(l: &[Vec2]) -> f32 {
     l.windows(2).map(|w| w[0].distance(w[1])).sum()
 }
 
-/// Werte an den Punkten der Datei weich auf die ganze Linie verteilen. Punkte ohne Wert zählen nicht
 fn spread(marks: &[usize], k: &[Knot], v: impl Fn(&Knot) -> Option<f32>, closed: bool, n: usize) -> Vec<f32> {
     spread_at(marks, k, |k, _| v(k), closed, n)
 }
@@ -172,9 +161,7 @@ fn spread_at(marks: &[usize], k: &[Knot], v: impl Fn(&Knot, usize) -> Option<f32
         .collect()
 }
 
-/// Ein Seil hängt von Punkt zu Punkt, nur dort kennt es den Boden
 fn hanging(d: &SplineDesc, l: &[Vec2], k: &[Knot], marks: &[usize], ground: &impl Fn(f32, f32) -> f32) -> Vec<f32> {
-    // Vorgegebene Höhen zählen ohne `lift`, der kommt am Ende auf alles
     let high = |i: usize| k[i % k.len()].y.unwrap_or_else(|| ground(l[marks[i]].x, l[marks[i]].y));
     let mut y = vec![0.0; l.len()];
     for i in 0..marks.len() - 1 {
@@ -186,7 +173,6 @@ fn hanging(d: &SplineDesc, l: &[Vec2], k: &[Knot], marks: &[usize], ground: &imp
     }
     y
 }
-/// Höhe der Linie: der Boden, geglättet und nirgends steiler als erlaubt
 fn heights(d: &SplineDesc, line: &[Vec2], ground: &impl Fn(f32, f32) -> f32) -> Vec<f32> {
     let mut y: Vec<f32> = line.iter().map(|p| ground(p.x, p.y)).collect();
     let step = plan_length(line) / (line.len() - 1) as f32;
@@ -194,11 +180,8 @@ fn heights(d: &SplineDesc, line: &[Vec2], ground: &impl Fn(f32, f32) -> f32) -> 
     if grade.is_infinite() {
         return y;
     }
-    // Kuppen und Senken so weit ausrunden, wie die Straße breit ist
     let round = ((d.width() * 1.5 + 4.0) / step) as usize;
     blur(&mut y, round, d.closed);
-    // Hülle von oben und von unten mit genau dieser Steigung. Ihre Mitte ist auch nirgends steiler: halb Einschnitt,
-    // halb Damm
     let (mut hi, mut lo) = (y.clone(), y);
     let n = hi.len();
     for _ in 0..if d.closed { 2 } else { 1 } {
@@ -219,7 +202,6 @@ fn heights(d: &SplineDesc, line: &[Vec2], ground: &impl Fn(f32, f32) -> f32) -> 
     blur(&mut y, round, d.closed);
     y
 }
-/// Dreimal gemittelt ist fast eine Glocke. An offenen Enden bleibt der Wert stehen
 pub(crate) fn blur(y: &mut Vec<f32>, r: usize, closed: bool) {
     let n = y.len() as isize;
     if r == 0 || n < 3 {
@@ -237,7 +219,6 @@ pub(crate) fn blur(y: &mut Vec<f32>, r: usize, closed: bool) {
         *y = out;
     }
 }
-/// Krümmung aus drei Punkten, über ein paar Meter gemittelt
 fn curves(l: &[Vec2], step: f32, closed: bool) -> Vec<f32> {
     let n = l.len() as isize;
     let at = |i: isize| l[if closed { i.rem_euclid(n - 1) } else { i.clamp(0, n - 1) } as usize];
@@ -252,7 +233,6 @@ fn curves(l: &[Vec2], step: f32, closed: bool) -> Vec<f32> {
     blur(&mut c, (3.0 / step) as usize, closed);
     c
 }
-/// Neigung in Kurven: von selbst, oder wie die Datei sie vorgibt
 fn banks(d: &SplineDesc, curve: &[f32], k: &[Knot], marks: &[usize]) -> Vec<f32> {
     let own = |c: f32| {
         if d.camber <= 0.0 {
@@ -263,7 +243,6 @@ fn banks(d: &SplineDesc, curve: &[f32], k: &[Knot], marks: &[usize]) -> Vec<f32>
         want.clamp(-d.camber, d.camber)
     };
     let mut b: Vec<f32> = curve.iter().map(|c| own(*c)).collect();
-    // Die Neigung kommt vor der Kurve und geht nach ihr
     blur(&mut b, 24, d.closed);
     if k.iter().any(|k| k.bank.is_some()) {
         let off = |k: &Knot, i: usize| k.bank.map(|v| v - b[i]);

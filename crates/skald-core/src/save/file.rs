@@ -1,32 +1,21 @@
-//! Eine Datei mit einem Spielstand: Kopf, Inhalt, Prüfsumme. Sie wird erst am Ende umbenannt, und die Fassung davor
-//! bleibt daneben: Bricht der Strom ab, gilt sie.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, value::RawValue};
 use std::path::{Path, PathBuf};
 
-/// Was die Auswahl eines Spielstands zeigt
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Head {
     pub slot: String,
-    /// Name, den das Skript vergibt, zum Beispiel der Ort
     pub name: String,
     pub scene: String,
-    /// Gespielte Sekunden
     pub played: f64,
-    /// Zeitpunkt in Sekunden seit 1970
     pub when: u64,
-    /// Der wievielte Spielstand dieses Spiels. Entscheidet bei gleicher Zeit, welcher neuer ist
     pub count: u64,
     pub version: u32,
-    /// Fassung des Spiels, die ihn geschrieben hat. Nur eine Auskunft, geprüft wird `version`
     pub game_version: String,
-    /// Von selbst entstanden
     pub auto: bool,
-    /// Freie Angaben des Skripts
     pub info: Value,
-    /// Bild daneben, nur der Dateiname
     pub picture: Option<String>,
 }
 pub type Store = Map<String, Value>;
@@ -35,11 +24,9 @@ pub struct Slot {
     pub head: Head,
     pub store: Store,
 }
-/// Aufbau der Datei. 2: Wer reitet, sitzt nach dem Laden wieder auf seinem Tier. Ältere werden weiter gelesen
 const FORMAT: u32 = 2;
 #[derive(Serialize, Deserialize)]
 struct File<'a> {
-    /// `FORMAT`
     skald: u32,
     sum: String,
     head: Head,
@@ -53,7 +40,6 @@ fn sum(t: &str) -> String {
 pub fn pack(s: &Slot) -> Result<String> {
     pack_raw(&s.head, &serde_json::value::to_raw_value(&s.store)?)
 }
-/// Der Inhalt ist schon Text
 pub fn pack_raw(head: &Head, store: &RawValue) -> Result<String> {
     Ok(serde_json::to_string(&File { skald: FORMAT, sum: sum(store.get()), head: head.clone(), store })?)
 }
@@ -66,7 +52,6 @@ pub fn unpack(t: &str) -> Result<Slot> {
 pub fn backup(p: &Path) -> PathBuf {
     p.with_extension("bak")
 }
-/// Datei lesen, ist sie beschädigt, die Fassung davor
 pub fn read(p: &Path) -> Result<Slot> {
     let one = |p: &Path| unpack(&std::fs::read_to_string(p)?);
     one(p).or_else(|e| {
@@ -82,7 +67,6 @@ pub fn write(p: &Path, t: &str) -> std::io::Result<()> {
     f.write_all(t.as_bytes())?;
     f.sync_all()?;
     drop(f);
-    // Nur einen heilen Stand als Rückhalt behalten
     if std::fs::read_to_string(p).is_ok_and(|t| unpack(&t).is_ok()) {
         skald_files::replace(p, &backup(p))?;
     }

@@ -1,11 +1,9 @@
-//! Ein Bild der Simulation: rechnen, Häuser und Wege der Welt nachziehen, melden, was geschah.
 use super::{Living, code};
 use crate::world::{Event, World};
 use glam::{Vec2, Vec3};
 use skald_sim::Happening;
 
 impl World {
-    /// Ein Bild Spielzeit
     pub(crate) fn step_sim(&mut self) {
         let Some(mut l) = self.sim.take() else { return };
         let wind = self.wind();
@@ -37,7 +35,6 @@ impl World {
     }
 }
 impl Living {
-    /// Eine andere Simulation als eben: Alles, was an der alten hing, gilt nicht mehr
     pub(super) fn anew(&mut self, w: &mut World) {
         self.bridges = Default::default();
         self.far = Default::default();

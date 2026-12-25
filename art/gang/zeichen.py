@@ -1,6 +1,3 @@
-"""Zeichen der Pilger in Ocker auf dem Fels: Hände, Rad, sitzende Figur. Ein kleines Bild mit vier Feldern, die Netze
-schmiegen sich an die Wand. -> games/klamm/textures/gang_zeichen_*.png, games/klamm/models/gang_zeichen_*.skraw"""
-
 import numpy as np
 from PIL import Image
 
@@ -12,7 +9,6 @@ from .linie import punkt, richtung
 from .netze import TEILE, teil
 
 HAND, SCHATTEN, RAD, FIGUR = range(4)
-# Meter, Seite, Höhe über dem Boden, Größe, Feld, Drehung in Grad
 ZEICHEN = [
     (17.8, 1, 1.62, 0.21, HAND, 8),
     (18.05, 1, 1.86, 0.20, HAND, -14),
@@ -44,7 +40,6 @@ def _kapsel(X, Y, a, b, r):
 
 
 def bild():
-    """Deckung 0..1 der vier Felder, mit trockenem Pinsel und abgeblättert"""
     n = 512
     y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
     y = -y
@@ -89,7 +84,7 @@ def bild():
     for k, d in enumerate((hand, hand, rad, figur)):
         z = 0.05 * R(5, 3, k) + 0.02 * R(22, 2, k + 4)
         a = np.clip(0.5 - (d + z) / 0.02, 0, 1)
-        if k == SCHATTEN:  # um die Hand herum gesprüht
+        if k == SCHATTEN:
             a = np.clip(1.15 - r * 1.15 + 0.35 * R(3, 3, 9), 0, 1) ** 0.7 * (1 - np.clip(0.5 - d / 0.04, 0, 1))
             a = np.clip((a - 0.5 * (0.5 + 0.5 * R(60, 2, 5))) * 2.4, 0, 1)
         a = a * np.clip(1.0 + 2.1 * R(4.5, 5, k + 20) + 0.7 * R(30, 2, k + 30), 0, 1)
@@ -121,7 +116,7 @@ def netze():
         m = punkt(s, 0.0, hoch)
         n = richtung(np.array(s))
         quer = np.array([-n[1], 0, n[0]]) * seite
-        laengs = np.array([n[0], 0, n[1]]) * -seite  # von vorn gesehen nach rechts
+        laengs = np.array([n[0], 0, n[1]]) * -seite
         k = 17
         a, b = np.meshgrid(np.linspace(-0.5, 0.5, k), np.linspace(-0.5, 0.5, k), indexing="ij")
         w = np.radians(dreh)
@@ -136,7 +131,6 @@ def netze():
                 np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3),
             ]
         )
-        # An Kanten nicht über die Tiefe spannen
         T = T[np.ptp(t[T], axis=1) < g / k * 4]
         fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
         um = (fn * N[T].mean(1)).sum(1) < 0

@@ -1,13 +1,10 @@
-"""Der Gang, Werkzeug für die Ausstattung: die Liste der Einträge, Punkte auf Boden, Wand und Decke, Lampen, Kristalle,
-Licht aus Schloten"""
-
 import numpy as np
 
 from hoehle_szene.buch import JADE, KALT, gier, strahl
 from .form import bodenhoehe
 from .linie import bei, punkt, richtung
 
-WARM = [1.0, 0.56, 0.24]  # Kerzen, etwas heller als die Feuer der Halle
+WARM = [1.0, 0.56, 0.24]
 DAEMMER = [0.42, 0.60, 0.80]
 STEINE = [f"rock_moss_set_01_rock0{i}" for i in (1, 2, 4, 6)] + [
     f"rock_moss_set_02_rock{i:02}" for i in (7, 8, 9, 11, 12)
@@ -39,33 +36,28 @@ class Liste:
 
 
 def stein(r, s):
-    """Ein Bruchstein und wie er aussieht: vorn bemoost, im Gang kahl"""
     m = str(r.choice(STEINE))
     return m, ({} if s < 9 else dict(paint={m[:16]: "gang_kiesel"}))
 
 
 def unten(s, u):
-    """Punkt auf dem Boden, u nach rechts in halben Breiten"""
     p = punkt(s, u * float(bei(np.array(s))[3]))
     p[1] = float(bodenhoehe(p[0], p[2])[0])
     return p
 
 
 def wand(s, seite, hoch):
-    """Punkt an der Wand, seine Normale"""
     n = richtung(np.array(s))
     p, m, _ = strahl(punkt(s, 0.0, hoch), np.array([-n[1], 0, n[0]]) * seite)
     return p[0], m[0]
 
 
 def oben(s, u):
-    """Punkt an der Decke, seine Normale"""
     p, m, t = strahl(punkt(s, u * float(bei(np.array(s))[3]), 1.8), (0, 1, 0))
     return p[0], m[0], t[0] + 1.8
 
 
 def lampe(L, r, s, seite, u, art, power=3.0, k=1.0, hoch=0.35):
-    """Butterlampen am Wandfuß, ihr Licht sitzt über den Flammen"""
     p = unten(s, seite * u)
     n = richtung(np.array(s))
     L.ding(
@@ -82,9 +74,8 @@ def lampe(L, r, s, seite, u, art, power=3.0, k=1.0, hoch=0.35):
 
 
 def kristall(L, r, s, seite, u, k, power, name=None):
-    """Jadekristalle am Wandfuß, ein großer trägt das Licht"""
     n = richtung(np.array(s))
-    ein = np.array([n[1], 0, -n[0]]) * seite  # zum Gang hin
+    ein = np.array([n[1], 0, -n[0]]) * seite
     p = unten(s, seite * u)
     q = dict(name=name) if name else {}
     a = -14 * ein[2], 14 * ein[0]
@@ -115,6 +106,5 @@ def kristall(L, r, s, seite, u, k, power, name=None):
 
 
 def schlot(L, s, u, power):
-    """Kaltes Licht von weit oben: hängt so hoch im Schlot, wie der Fels frei lässt"""
     p, _, t = strahl(punkt(s, u, 1.8), (0, 1, 0))
     L.licht(s, p[0] - [0, 0.45, 0], KALT, power, 0.18, float(t[0]) + 6)

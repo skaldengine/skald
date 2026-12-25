@@ -1,11 +1,9 @@
-//! Waffen, Fähigkeiten und Partien: falsche Schlüssel, fehlende Modelle und Klänge.
 use super::{Errors, sounds::Sounds};
 use crate::engine::idle;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use skald_core::{assets::Assets, audio::book::Book, effects::Library, script::Game};
 
-/// Was `skald/arms/check` findet. Zu jedem Namen, wo er steht
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Found {
@@ -22,7 +20,6 @@ pub fn arms(a: &Assets, sounds: &Sounds, err: &mut Errors) -> Result<()> {
     let mut game = Game::new(a, &a.info.start, Default::default())?;
     game.tick(a, idle(), [1920, 1080])?;
     let mut v = game.script.json("return require('skald/arms/check').all()")?;
-    // Eine leere Luau-Tabelle kommt als Objekt an
     if let Some(o) = v.as_object_mut() {
         o.retain(|_, v| v.is_array());
     }

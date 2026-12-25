@@ -1,5 +1,3 @@
-"""Wachturm auf dem Hügel"""
-
 import numpy as np
 from dorf import X, fuge, maser, tl, varia
 from sdf import box, noise, rot, smax, st

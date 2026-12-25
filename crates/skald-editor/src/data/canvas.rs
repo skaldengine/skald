@@ -1,5 +1,3 @@
-//! Tabellen einer 2D-Szene: Bild, Ebenen, Karten, Wasser, Luft, Gelenke. Die Felder kommen aus der Anleitung. Nennt sie
-//! für eine Vorgabe nur ein Wort wie „grau-blau“, kommt der Wert aus den Typen der Engine, damit das Feld ihn zeigt.
 use super::{fields::hint, tiles, words, world::FLAT};
 use crate::inspector::{
     hints::Hint::{self, *},
@@ -12,7 +10,6 @@ use skald_edit::{Info, Project, Value, json};
 use std::sync::OnceLock;
 
 const METRES: Hint = Step(0.05, " m");
-/// Farben, denen man es am Namen nicht ansieht
 const COLORS: [&str; 7] = ["back", "ambient", "haze", "deep", "foam", "shadows", "lights"];
 
 fn engine() -> &'static Value {
@@ -31,7 +28,6 @@ fn engine() -> &'static Value {
         }))
     })
 }
-/// 0.05 soll nicht als 0.05000000074505806 dastehen
 fn neat(v: Value) -> Value {
     match v {
         Value::Array(a) => Value::Array(a.into_iter().map(neat).collect()),
@@ -40,10 +36,8 @@ fn neat(v: Value) -> Value {
         v => v,
     }
 }
-/// Ebenen der Szene, zu der diese Datei gehört, hinten zuerst
 fn layers(p: &Project, file: &str) -> Vec<&'static str> {
     let own = file.strip_prefix(FLAT.at).and_then(|f| f.strip_suffix(".toml")).unwrap_or_default();
-    // `scenes/cave/lamps.toml` gehört zu `scenes/cave.toml`
     let above = own.split('/').next().unwrap_or_default();
     let main = format!("{}{above}.toml", FLAT.at);
     let scene = if p.files().any(|f| f == main) { above } else { own };
@@ -55,7 +49,6 @@ fn layers(p: &Project, file: &str) -> Vec<&'static str> {
     }
     all
 }
-/// Die Felder aus der Anleitung ergänzen, `i` ist eine ganze Tabelle der Szene
 pub fn refine(p: &Project, i: &Info, out: &mut [Field]) {
     let Some(own) = engine().get(&i.key).filter(|_| i.file.starts_with(FLAT.at)) else { return };
     for f in out.iter_mut() {
@@ -64,7 +57,6 @@ pub fn refine(p: &Project, i: &Info, out: &mut [Field]) {
         let known = whole.filter(|v| v.is_number() || v.is_string() || v.as_array().is_some_and(|a| !a.is_empty()));
         let now = p.get(i.id, &f.path);
         if let Some(v) = known.filter(|_| f.default.is_null()) {
-            // Einen Namen hat etwas nur, wenn man ihm einen gibt
             let v = if key == "name" { json!("") } else { v.clone() };
             if now.is_none() && f.hint == Free {
                 f.hint = hint(&i.file, key, &v, f.help);
@@ -111,7 +103,6 @@ mod tests {
         p.open(&file).unwrap();
         (p, file)
     }
-    /// Alle Felder der ersten Tabelle mit diesem Namen
     fn of(name: &str, key: &str) -> Vec<Field> {
         let (p, file) = scene(name);
         let i = p.list(&file).into_iter().find(|i| i.key == key).unwrap();
@@ -125,7 +116,6 @@ mod tests {
         let c = of("flach_pixel", "canvas");
         assert_eq!((find(&c, "ambient").hint, find(&c, "sun.color").hint), (Color, Color));
         assert_eq!((find(&c, "haze").hint, &find(&c, "haze").default), (Color, &json!([0.05, 0.07, 0.1])));
-        // Vier Farben von oben nach unten sind keine eine Farbe
         assert_ne!(find(&c, "back").hint, Color);
         assert_eq!(find(&c, "look.lights").hint, Color);
         assert_eq!(find(&c, "follow.who").hint, Thing);

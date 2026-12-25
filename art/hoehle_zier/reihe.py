@@ -1,5 +1,3 @@
-"""Baut alles nacheinander. Die Reihenfolge zählt, der Würfel ist gemeinsam"""
-
 import numpy as np
 
 from .gewachsenes import himmel, kristalle, pilze, wurzeln

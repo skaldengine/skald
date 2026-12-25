@@ -1,5 +1,3 @@
-"""Maske, Schädel, Geweih, Krone und Gesicht"""
-
 from held_form import Form
 from ..form import MG, R, Satz
 from ..grund import KOPF, baue

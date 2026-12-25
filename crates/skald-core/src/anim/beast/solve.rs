@@ -1,4 +1,3 @@
-//! Ein Bild eines Tiers: von den Animationsebenen bis zu den Knochen für die Karte.
 use super::{
     Beast,
     feet::{self, Drive},
@@ -15,7 +14,6 @@ use glam::{Mat4, Quat, Vec3};
 use std::f32::consts::TAU;
 
 impl Animator {
-    /// Haltung aller Ebenen. Zweite Zahl: wie stark Animationen den ganzen Körper führen
     fn blend_beast(&mut self) -> (BeastPose, f32) {
         let mut pose = self.base.sample_beast(self.time);
         self.fade_base(|b, time, w| pose = pose.lerp(&b.sample_beast(time), w));
@@ -43,21 +41,18 @@ impl Animator {
             b.land(falling);
         }
         (b.air, b.flies) = (air, air && f.i.flies);
-        // Auch wer sich auf der Stelle dreht, läuft: gemessen wird am äußersten Fuß
         let around = b.motion.spin.to_radians().abs() * p.span() * 0.5;
         let speed = f.i.vel.length() / f.i.scale + around;
         b.speed = speed;
         let slow = f.i.scale.max(0.05).sqrt();
         match (air, b.swims) {
             (true, _) => b.beat.step(p, 0.0, 0.0, f.i.scale, f.dt),
-            // Im Wasser rudern die Beine im Takt eines langsamen Trabs, auch auf der Stelle
             (_, true) => b.beat.step(p, p.paces[0] * 1.15 * slow, 0.0, f.i.scale, f.dt * 0.7),
             _ => b.beat.step(p, speed, b.motion.spin, f.i.scale, f.dt),
         }
         b.breathe(p, f.dt);
         if air {
             let tilt = f.ry * Quat::from_rotation_x((b.motion.rise * 5.0).clamp(-35.0, 35.0).to_radians());
-            // Im Flug bleiben die Beine angezogen, bis es zur Landung sinkt
             let low = if b.flies { 0.35 + b.wings.open * 0.5 } else { 0.0 };
             feet::hang(&mut b.feet, p, f, tilt, ((b.motion.rise + 2.5) / 5.0).clamp(low, 1.0));
         } else if b.swims {
@@ -78,12 +73,10 @@ impl Animator {
             b.spread(f, p, w, &mut self.global);
         }
         self.hang_rest(f);
-        // Im Maul: dort hängen Beute und Stöckchen
         let (q, at) = self.global[p.jaw.or(p.head).unwrap_or(p.ribs)];
         self.weapon = [Mat4::from_rotation_translation(q, at); 2];
         self.fresh = false;
         self.write_skin(f.i.scale);
-        // Der Brustkorb wird beim Atmen weiter
         let b = &self.beast;
         let deep = 0.012 + 0.020 * b.effort;
         let wide = f.i.scale * (1.0 + deep * (0.5 - 0.5 * (b.breath * TAU).cos()));
@@ -92,7 +85,6 @@ impl Animator {
     }
 }
 impl Beast {
-    /// Erstes Bild oder nach einem Ortswechsel: hinstellen
     fn begin(&mut self, f: &Frame, p: &Plan) {
         self.ankle = p.legs.iter().map(|l| f.rig.bind[l.foot].y).collect();
         self.nr = (f.i.pos.x * 1.37 + f.i.pos.z * 2.11).rem_euclid(1.0) * 40.0;
@@ -101,10 +93,8 @@ impl Beast {
     }
     fn breathe(&mut self, p: &Plan, dt: f32) {
         let want = self.beat.run * 0.7 + self.beat.bound * 0.3;
-        // Außer Atem kommt man schnell, zu Atem langsam
         self.effort += (want - self.effort) * damp(if want > self.effort { 0.25 } else { 0.09 }, dt);
         let calm = 0.32 / p.h.max(0.05).powf(0.3);
-        // Im Galopp atmet ein Tier im Takt seiner Sprünge
         let rate = calm + self.effort * (1.0 / self.beat.cycle - calm).max(1.0);
         self.breath = (self.breath + rate * dt).fract();
     }

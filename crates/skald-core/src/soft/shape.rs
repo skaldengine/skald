@@ -1,4 +1,3 @@
-//! Drehung jedes Punktes aus seiner Umgebung, damit das feine Netz glatt darauf liegt.
 use super::{Cloth, Dq};
 use glam::{Mat3, Quat, Vec3};
 use skald_asset::weave::Weave;
@@ -12,13 +11,11 @@ fn normals(tris: impl Iterator<Item = [u32; 3]>, at: impl Fn(u32) -> Vec3, n: us
     }
     out
 }
-/// Achsen aus Normale und Richtung zum Nachbarn
 fn frame(n: Vec3, to: Vec3) -> Quat {
     let n = n.normalize_or(Vec3::Z);
     let x = (to - n * to.dot(n)).normalize_or(n.any_orthonormal_vector());
     Quat::from_mat3(&Mat3::from_cols(x, n.cross(x), n))
 }
-/// Gleich gerichtete Dreiecke: Beim Zusammenlegen zweier Lagen kommen beide Richtungen vor
 pub(super) fn aligned(w: &Weave) -> Vec<[u32; 3]> {
     use std::collections::HashMap;
     let mut by_edge: HashMap<(u32, u32), Vec<usize>> = HashMap::new();
@@ -41,7 +38,6 @@ pub(super) fn aligned(w: &Weave) -> Vec<[u32; 3]> {
                 let (a, b) = (t[k], t[(k + 1) % 3]);
                 for &j in by_edge[&(a.min(b), a.max(b))].iter().filter(|j| !seen[**j]) {
                     let o = out[j];
-                    // Nachbarn laufen die gemeinsame Kante andersherum entlang
                     if (0..3).any(|q| o[q] == a && o[(q + 1) % 3] == b) {
                         out[j].swap(1, 2);
                     }
@@ -72,7 +68,6 @@ pub(super) fn rest(w: &Weave, tris: &[[u32; 3]]) -> Vec<(Quat, u32)> {
 }
 
 impl Cloth {
-    /// Lage aller Punkte für die Karte ausschreiben
     pub fn show(&mut self) {
         let n = self.p.len();
         let nor = normals(self.tris.iter().copied(), |k| self.p[k as usize], n);
@@ -85,7 +80,6 @@ impl Cloth {
         }));
     }
 }
-/// Dreht um den Ruhepunkt `from` und bringt ihn nach `to`
 fn bone(q: Quat, to: Vec3, from: Vec3, s: f32) -> Dq {
     let t = to - q * (from * s);
     let d = Quat::from_xyzw(t.x, t.y, t.z, 0.0) * q;

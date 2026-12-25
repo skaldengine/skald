@@ -1,4 +1,3 @@
-//! Szenen, Skripte, Materialien und Prefabs umbenennen, kopieren und löschen, und alles, was sie beim Namen nennt.
 mod hilfe;
 
 use hilfe::Place;
@@ -73,7 +72,6 @@ fn a_scene_moves_with_everything_that_leads_to_it() {
     assert!(
         g.read("scripts/inn.luau").contains("world:load('barn')") && g.read("scripts/inn.luau").contains("(\"mill\")")
     );
-    // Ein Schritt zurück, auch nach dem Speichern
     p.undo().unwrap();
     p.save().unwrap();
     assert_eq!((g.read("scenes/mill.toml"), g.read("game.toml")), (MILL.into(), GAME.into()));
@@ -86,7 +84,6 @@ fn a_scene_moves_with_everything_that_leads_to_it() {
 fn a_prefab_goes_into_a_folder_and_a_script_too() {
     let (g, mut p) = game("ordner");
     let uses = sure(&p, Named::Prefab, "cart");
-    // `model = "cart"` meint das Modell
     assert_eq!(uses.iter().map(|u| u.file.as_str()).collect::<Vec<_>>(), ["scenes/mill.toml", "scripts/inn.luau"]);
     p.rename_asset(Named::Prefab, "cart", "yard/cart", &uses).unwrap();
     let uses = sure(&p, Named::Script, "rules");
@@ -99,14 +96,12 @@ fn a_prefab_goes_into_a_folder_and_a_script_too() {
     assert!(g.read("scripts/inn.luau").contains("prefab = \"yard/cart\""));
     assert_eq!(g.read("scripts/mill.luau"), "local r = require(\"lib/rules\")\n");
     assert!(g.read("prefabs/yard/cart.toml").contains("parts.tilt = {}"));
-    // Das Skript einer Szene geht nur mit ihr
     assert!(p.rename_asset(Named::Script, "mill", "wheel", &[]).unwrap_err().to_string().contains("scene"));
 }
 #[test]
 fn a_material_changes_its_name_and_its_file() {
     let (g, mut p) = game("stoff");
     let all = places(&p, Named::Material, "moss");
-    // Am Körper ist es ein Stoff für Klang und Staub, bei `set` ein Bild
     has(&all, &[("materials.toml", 8, false), ("scenes/mill.toml", 3, true), ("scenes/mill.toml", 9, false)]);
     let uses = sure(&p, Named::Material, "moss");
     p.rename_asset(Named::Material, "moss", "lichen", &uses).unwrap();
@@ -115,7 +110,6 @@ fn a_material_changes_its_name_and_its_file() {
     assert!(p.text("materials.toml").unwrap().ends_with("# soft\n[fern]\nrough = 0.9\n[fern.a]\nset = \"moss\"\n"));
     p.move_material("lichen", "materials/green.toml").unwrap();
     assert!(p.rename_asset(Named::Material, "lichen", "stone", &[]).is_err());
-    // Links in `paint` steht, was das Modell mitbringt
     let uses = sure(&p, Named::Material, "stone");
     p.rename_asset(Named::Material, "stone", "rock", &uses).unwrap();
     p.save().unwrap();
@@ -130,7 +124,6 @@ fn a_copy_leaves_the_original_alone_and_deleting_names_another() {
     p.save().unwrap();
     assert_eq!((g.read("scenes/barn.toml"), g.read("scenes/mill.toml")), (MILL.into(), MILL.into()));
     assert_eq!(g.read("scripts/barn.luau"), g.read("scripts/mill.luau"));
-    // Die erste Szene des Spiels braucht einen Nachfolger
     assert!(p.delete_asset(Named::Scene, "mill", None, &[]).is_err());
     let before = p.steps().1;
     let uses = sure(&p, Named::Scene, "mill");
@@ -139,7 +132,6 @@ fn a_copy_leaves_the_original_alone_and_deleting_names_another() {
     p.save().unwrap();
     assert_eq!(g.read("game.toml"), GAME.replace("mill", "barn"));
     assert!(!g.game().join("scenes/mill").exists() && !g.game().join("scripts/mill.luau").exists());
-    // Danach darf eine neue so heißen
     g.write("scenes/mill.toml", "[env]\n");
     p.open_scene("mill").unwrap();
     assert_eq!(p.text("scenes/mill.toml").unwrap(), "[env]\n");

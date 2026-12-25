@@ -1,5 +1,3 @@
-//! Bewuchs eines Landes im Bild: Stücke kommen neben dem Spiel, kleine Pflanzen nur nahe der Kamera, große weit weg.
-//! Sie liegen auf der Karte, und die sucht heraus, was zu sehen ist, siehe `fields/meadow.rs`.
 mod cell;
 mod dug;
 mod edge;
@@ -24,13 +22,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Kante eines Stücks und bis zu welcher Sichtweite seine Arten reichen. Das erste ist das Gras
 const RINGS: [(f32, f32); 5] = [(16.0, 0.0), (32.0, 100.0), (64.0, 320.0), (128.0, 1000.0), (256.0, f32::MAX)];
-/// Weiter als so wächst kein Gras: Jedes sichtbare Stück ist eine Zeile in der Tabelle der Dinge
 pub(super) const GRASS: f32 = 75.0;
-/// Stücke, die fertig sind, nimmt ein Bild nur, bis so viele Pflanzen dazugekommen sind. Der Rest wartet auf das nächste
 const PORTION: usize = 6000;
-/// So viele Bilder bleibt ein Stück, das zu weit weg ist: das zweite, sobald mehr als [`FULL`] Blöcke belegt sind
 const KEEP: [u64; 2] = [240, 16];
 const FULL: usize = 1 << 16;
 
@@ -44,7 +38,6 @@ impl Key {
     fn lo(self) -> Vec2 {
         Vec2::new(self.x as f32, self.z as f32) * RINGS[self.ring as usize].0
     }
-    /// Das Stück dieses Rings, in dem die Stelle liegt
     fn at(ring: usize, p: Vec2) -> Self {
         let c = (p / RINGS[ring].0).floor().as_ivec2();
         Self { ring: ring as u8, x: c.x, z: c.y }
@@ -58,41 +51,28 @@ impl Key {
         ((p - self.lo() - h).abs() - h).max(Vec2::ZERO).length()
     }
 }
-/// Was das Spiel zu diesem Bild sagt
 pub struct Shown<'a> {
-    /// Anteil der kleinen Pflanzen, 0 bis 1
     pub amount: f32,
-    /// Anteil von allem, was zugleich stehen darf: So bleibt es unter der Grenze der Zeit, siehe `frame/portraits`
     pub share: f32,
-    /// Gefällte und gepflückte
     pub cut: &'a Arc<HashSet<u64>>,
 }
 pub struct Plants {
     land: Arc<Land>,
     flora: Arc<Flora>,
-    /// Sichtweite je Ring, 0 = nichts zu tun
     reach: [f32; 5],
     crew: Crew<Key, Sown>,
     have: BTreeMap<Key, Cell>,
-    /// Was davon auf der Karte liegt
     soil: Arc<Mutex<Soil>>,
     sorts: Arc<Vec<Sort>>,
-    /// Bis zu welchem Teil ihrer Sichtweite sie stehen, je Kamera, siehe `cell::limit`
     limit: Vec<[f32; 3]>,
-    /// Wohin die Grenzen wandern, und wo jede Kamera stand, als das feststand
     goal: Vec<([f32; 3], Vec3)>,
-    /// Anteil des Grases beim letzten Bild, und [`Shown::share`]
     amount: f32,
     share: f32,
-    /// Gefällte, und in welchem Stück sie wo standen
     cut: Arc<HashSet<u64>>,
     gaps: HashMap<Key, Vec<Vec3>>,
-    /// Straßen und Häuser, auf denen nichts wächst
     plan: Option<Plan>,
-    /// Was im Spiel gegraben ist: Dort wächst kein Gras
     dug: Option<Arc<Dug>>,
     want: Vec<Key>,
-    /// Was zwischen zwei Bildern fertig wird, wächst heran, statt dazustehen
     pub late: bool,
     n: u64,
 }
@@ -100,7 +80,6 @@ fn ring(far: f32) -> usize {
     (1..5).find(|k| far <= RINGS[*k].1).unwrap_or(4)
 }
 impl Plants {
-    /// `None`: Hier wächst nichts
     pub fn new(land: &Arc<Land>, flora: &Arc<Flora>) -> Result<Option<Self>> {
         let mut reach = [0f32; 5];
         for g in &flora.grasses {
@@ -144,7 +123,6 @@ impl Plants {
     pub fn count(&self) -> usize {
         self.soil.lock().unwrap().count()
     }
-    /// `soon`: wo die Kameras gleich sind. Was nur dort fehlt, kommt zuletzt
     fn select(&mut self, eyes: &[Vec3], soon: &[Vec3]) {
         self.want.clear();
         eyes.iter().chain(soon).for_each(|e| self.look_around(e.xz()));
@@ -156,7 +134,6 @@ impl Plants {
             };
             d(a).total_cmp(&d(b)).then(a.cmp(b))
         });
-        // Was zwei Kameras vermissen, steht jetzt nebeneinander
         self.want.dedup();
     }
     fn look_around(&mut self, eye: Vec2) {
@@ -177,7 +154,6 @@ impl Plants {
             }
         }
     }
-    /// Warten, bis alles um diese Stellen da ist
     pub fn arrive(&mut self, res: &Resources, eyes: &[Vec3], limit: Duration) -> bool {
         let t = Instant::now();
         self.measure(res);
@@ -194,7 +170,6 @@ impl Plants {
         self.want.clear();
         true
     }
-    /// `late`: Es kommt, während man hinsieht
     fn put(&mut self, k: Key, v: Sown, late: bool) {
         let cell = Cell::new(k, &v, &self.sorts, self.n);
         let mut soil = self.soil.lock().unwrap();
@@ -204,7 +179,6 @@ impl Plants {
         }
         self.have.insert(k, cell);
     }
-    /// Größe der Modelle, sobald sie da sind
     fn measure(&self, res: &Resources) {
         let size = |s: &Sort| {
             let m = &res.meshes[*res.mesh_ids.get(&s.model)? as usize];
@@ -212,8 +186,6 @@ impl Plants {
         };
         self.soil.lock().unwrap().resize(self.sorts.iter().map(size));
     }
-    /// Einmal je Bild, danach [`Self::show`] für jede Kamera. `plan`: Straßen und Häuser, auf denen nichts wächst
-    /// `soon`: wo die Kameras gleich sind
     pub fn begin(
         &mut self,
         (eyes, soon): (&[Vec3], &[Vec3]),
@@ -256,22 +228,18 @@ impl Plants {
         }
         self.ease();
     }
-    /// Die Pflanzen, wie Kamera `nr` sie sieht
     pub fn show(&self, nr: usize, s: &Shown, v: &View) -> Growth {
         Growth {
             soil: self.soil.clone(),
             sorts: self.sorts.clone(),
             limit: self.limit[nr],
-            // Gemalter Schnee gilt überall, echter dort, wo diese Kamera ist
             snow: v.snow_cover.max(v.snow_least),
             amount: s.amount,
         }
     }
-    /// Seit dem letzten Bild gefällt oder nachgewachsen
     fn fell(&mut self, cut: &Arc<HashSet<u64>>) {
         let ids: Vec<u64> = cut.symmetric_difference(&self.cut).copied().collect();
         let (land, flora) = (&*self.land, &*self.flora);
-        // Wo ein Haus hinkommt, sind es viele auf einmal
         let all: Vec<(u64, Key, Vec3)> = gather(ids.len(), 8, |part, out| {
             for p in ids[part].iter().filter_map(|id| flora.plant(land, *id)) {
                 out.push((p.id, Key::at(ring(flora.kinds[p.kind as usize].desc.far), p.pos.xz()), p.pos));

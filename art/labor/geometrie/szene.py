@@ -1,6 +1,3 @@
-"""Schreibt games/labor/scenes/geometrie.toml: über eine Million gestreute Kopien, zusammen Milliarden Dreiecke.
-python art/labor/geometrie/szene.py"""
-
 import json, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

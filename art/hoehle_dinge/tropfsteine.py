@@ -1,5 +1,3 @@
-"""Zapfen, Säulen und Stümpfe aus Tropfstein"""
-
 import numpy as np
 
 from sdf import noise, smin
@@ -54,7 +52,6 @@ def stein():
         zapfen(*a)
 
     def vorhang(p):
-        """Sinterfahne: dünne gewellte Platte"""
         x, y, z = p.T
         z = z - 0.55 * np.sin(x * 1.25) - 0.22 * np.sin(x * 3.3 + 1)
         u = -y

@@ -1,6 +1,3 @@
-"""Projektorbilder und ein Lichtprofil für die Lichtszene, alles gerechnet.
-python art/labor/licht/bilder.py"""
-
 import os
 import numpy as np
 from PIL import Image, ImageFilter
@@ -10,7 +7,6 @@ N = 1024
 
 
 def rose():
-    """Fensterrose aus farbigem Glas: Kränze aus Blättern, dazwischen Blei"""
     s = 2
     y, x = np.mgrid[0 : N * s, 0 : N * s] / (N * s / 2) - 1
     r, w = np.hypot(x, y), np.arctan2(y, x)
@@ -34,7 +30,7 @@ def rose():
         i, f = np.floor(k).astype(int), k % 1 - 0.5
         m = (r > r0) & (r < r1)
         t = (r - r0) / (r1 - r0)
-        breite = np.sqrt(np.clip(1 - (2 * t - 1) ** 2, 0, 1)) * 0.46  # ein Blatt je Feld
+        breite = np.sqrt(np.clip(1 - (2 * t - 1) ** 2, 0, 1)) * 0.46
         innen = np.abs(f) < breite
         hell = zufall.uniform(0.75, 1.0, n)[i][..., None]
         a, b = farben[wahl[0]], farben[wahl[1]]
@@ -63,7 +59,6 @@ def rose():
 
 
 def laub():
-    """Schatten von Zweigen: helle Flecken mit weichem Rand"""
     r = np.random.default_rng(7)
     b = Image.new("L", (N, N), 255)
     from PIL import ImageDraw
@@ -84,7 +79,6 @@ def laub():
 
 
 def fluter():
-    """Profil eines Wandfluters: enger heller Kern, zwei breite Flügel. Format LM-63"""
     v, h = np.arange(0, 181, 5), np.arange(0, 91, 15)
     z = []
     for a in h:

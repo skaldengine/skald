@@ -1,8 +1,3 @@
-"""Rasenstücke: viele Büschel von Poly Haven in einem Netz. python art/labor/gelaende/wiese.py
-
-Ein einzelnes Büschel verliert in der Ferne seine Halme. Ab 200 losen Halmen legt das Aufbereiten je zwei zu einem
-breiteren zusammen, die Wiese bleibt dicht. Deshalb nur Büschel, deren Teile höchstens 60 Dreiecke haben."""
-
 import json
 import os
 import struct
@@ -18,7 +13,6 @@ BREIT = ["geometrie_grass_medium_02_" + k for k in "abc"]
 
 
 def lies(name):
-    """Ein Netz ohne Knochen mit einem Material"""
     with open(os.path.join(ZIEL, name + ".skraw"), "rb") as f:
         b = f.read()
     n = struct.unpack("<I", b[4:8])[0]
@@ -36,7 +30,6 @@ def stueck(name, saat, arten, zahl, radius, gross):
     z = np.random.default_rng(saat)
     orte, teile = [], []
     while len(orte) < zahl:
-        # Bester aus acht Würfen: gleichmäßig, ohne Raster
         w, r = z.uniform(0, 2 * np.pi, 8), radius * np.sqrt(z.uniform(0, 1, 8))
         p = np.stack([r * np.cos(w), r * np.sin(w)], 1)
         fern = [min([np.hypot(*(q - o)) for o in orte], default=1) for q in p]
@@ -44,7 +37,6 @@ def stueck(name, saat, arten, zahl, radius, gross):
     for x, y in orte:
         t = lies(arten[z.integers(len(arten))])
         w, s, neig = z.uniform(0, 2 * np.pi), z.uniform(*gross), z.normal(0, 0.12, 2)
-        # Am Rand niedriger, damit das Stück keinen Umriss hat
         s *= 1 - 0.3 * (np.hypot(x, y) / radius) ** 2
         c, k = np.cos(w), np.sin(w)
         dreh = np.array([[c, 0, k], [0, 1, 0], [-k, 0, c]])

@@ -1,7 +1,3 @@
-"""Lädt Grundnetz, Gewichte und Kleidung aus MakeHuman nach cache/pvp_quellen/mh/.
-python -I art/labor/pvp/mensch_holen.py [liste]   Daten von MakeHuman Community, CC0 1.0. Aus dem großen Archiv werden
-nur die Dateien gelesen, die gebraucht werden."""
-
 import io
 import os
 import sys
@@ -26,8 +22,6 @@ def frage(u, von=None, bis=None):
 
 
 class Fern(io.RawIOBase):
-    """Datei auf dem Server, von der nur Stücke geladen werden"""
-
     def __init__(self, u):
         self.u, self.at, self.stueck = u, 0, {}
         self.n = int(frage(u, 0, 0).headers["Content-Range"].split("/")[1])

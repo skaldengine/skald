@@ -1,4 +1,3 @@
-//! Haltungen von Tieren: dasselbe Format wie bei Menschen, mit anderen Schlüsseln.
 use crate::inspector::{hints::Hint::*, schema::Row};
 use serde_json::{Value, json};
 

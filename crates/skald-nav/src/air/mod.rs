@@ -1,5 +1,3 @@
-//! Wege durch die Luft: freie Würfel in Achterbäumen. Wo nichts ist, reicht ein großer Würfel, nur an Festem wird es
-//! fein. So bleibt auch ein ganzes Tal klein.
 mod path;
 mod tree;
 
@@ -10,41 +8,34 @@ use tree::LEVELS;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AirDesc {
-    /// Halbe Breite des Fliegenden
     pub radius: f32,
-    /// Kante des kleinsten Würfels in Metern
     pub cell: f32,
     pub low: Vec3,
     pub high: Vec3,
 }
 impl AirDesc {
-    /// Kante eines Stücks, das für sich gebaut wird
     pub fn chunk(&self) -> f32 {
         self.cell * (1 << LEVELS) as f32
     }
     pub fn count(&self) -> IVec3 {
         ((self.high - self.low) / self.chunk()).ceil().as_ivec3().max(IVec3::ONE)
     }
-    /// Untere Ecke des Stücks mit dieser Nummer
     pub fn corner(&self, i: usize) -> Vec3 {
         let (n, i) = (self.count(), i as i32);
         let c = IVec3::new(i % n.x, i / n.x % n.y, i / (n.x * n.y));
         self.low + c.as_vec3() * self.chunk()
     }
-    /// Ein Stück bauen. `hit(Mitte, halbe Kante)`: Berührt dieser Würfel etwas Festes?
     pub fn build(&self, i: usize, hit: &dyn Fn(Vec3, f32) -> bool) -> Chunk {
         let (c, s) = (self.corner(i), self.chunk());
         Chunk::new(&|low, size| hit(c + low + size * 0.5, size * 0.5 + self.radius), s)
     }
 }
-/// Eine Kopie teilt sich die Stücke mit ihm
 #[derive(Clone)]
 pub struct Air {
     pub desc: AirDesc,
     chunks: Vec<Option<Arc<Chunk>>>,
     pub version: u32,
 }
-/// Freier Würfel
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Cube {
     id: u64,
@@ -61,7 +52,6 @@ impl Air {
         let n = desc.count();
         Self { desc, chunks: vec![None; (n.x * n.y * n.z) as usize], version: 0 }
     }
-    /// Zahl der Stücke
     pub fn chunks(&self) -> usize {
         self.chunks.len()
     }
@@ -72,7 +62,6 @@ impl Air {
     pub fn bytes(&self) -> usize {
         self.chunks.iter().flatten().map(|c| c.bytes()).sum()
     }
-    /// Alle freien Würfel, die den Quader low–high berühren
     fn touch(&self, low: Vec3, high: Vec3, f: &mut dyn FnMut(Cube)) {
         let (n, s) = (self.desc.count(), self.desc.chunk());
         let a = ((low - self.desc.low) / s).floor().as_ivec3().max(IVec3::ZERO);

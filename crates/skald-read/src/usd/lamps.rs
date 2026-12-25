@@ -1,9 +1,7 @@
-//! Lampen. Sie scheinen hier wie in glTF nach −z.
 use super::nodes::{Build, Thing};
 use serde_json::json;
 use std::f64::consts::PI;
 
-/// Lumen je Watt, wie Blender rechnet
 const WATT: f64 = 683.0;
 
 impl Build<'_> {
@@ -13,18 +11,15 @@ impl Build<'_> {
             self.out.lose("These lights are left out. Set the sky in [env] of the scene instead", &p.name);
             return;
         }
-        // Ältere Dateien schreiben die Namen ohne Vorsilbe
         let value = |n: &str| p.value(&format!("inputs:{n}")).or_else(|| p.value(n));
         let get = |n: &str, or: f64| value(n).and_then(|v| v.num()).unwrap_or(or);
         let far = kind == "DistantLight";
         let power = get("intensity", if far { 50_000.0 } else { 1.0 }) * get("exposure", 0.0).exp2();
-        // Mit `normalize` ist es schon die ganze Lichtmenge, sonst zählt die leuchtende Fläche
         let even = get("normalize", 0.0) > 0.0;
         let (r, w, h) = (get("radius", 0.5), get("width", 1.0), get("height", 1.0));
         let area = |a: f64| if even { 1.0 } else { a };
         let candela = match kind {
             "DistantLight" => power,
-            // Eine Kugel zeigt von jeder Seite ein Viertel ihrer Fläche
             "SphereLight" => power * area(4.0 * PI * r * r) / 4.0,
             "DiskLight" => power * area(PI * r * r),
             "CylinderLight" => power * area(2.0 * PI * r * get("length", 1.0)) / PI,
@@ -57,7 +52,6 @@ impl Build<'_> {
         self.out.lamp(t.node, j);
     }
 }
-/// Farbe eines glühenden Körpers bei so viel Kelvin, die hellste Farbe voll
 fn glow(kelvin: f64) -> [f64; 3] {
     let t = kelvin.clamp(1000.0, 15_000.0) / 100.0;
     let screen = if t <= 66.0 {

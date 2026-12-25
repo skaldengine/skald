@@ -1,5 +1,3 @@
-"""Fellmantel, Umhang und zerrissenes Tuch"""
-
 import numpy as np
 
 import skraw

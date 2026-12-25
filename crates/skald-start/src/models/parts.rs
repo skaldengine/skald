@@ -1,14 +1,11 @@
-//! Gebaute Grundkörper: Kasten, Rohr, Kegel, Ring. Alle mit gebrochenen Kanten, damit Licht daran hängen bleibt.
 use super::mesh::{close, grid, vert};
 use glam::{Mat3, Vec3};
 use skald_asset::{RawMesh, make::rnd, unpack_normal};
 use std::f32::consts::TAU;
 
-/// Kasten um `at` mit halben Kanten `half`. In den Farben: b = Zufall je Kasten, a = blanke Kanten für Lage b
 pub fn slab(m: &mut RawMesh, mat: &str, at: Vec3, half: Vec3, round: f32) {
     turned(m, mat, at, half, round, Mat3::IDENTITY);
 }
-/// Derselbe Kasten, um seine Mitte gedreht
 pub fn turned(m: &mut RawMesh, mat: &str, at: Vec3, half: Vec3, round: f32, turn: Mat3) {
     let from = m.vertices.len();
     let tone = rnd((at.x * 97.0) as i32 + (at.z * 31.0) as i32, (at.y * 53.0) as i32 + from as i32, 7);
@@ -16,7 +13,6 @@ pub fn turned(m: &mut RawMesh, mat: &str, at: Vec3, half: Vec3, round: f32, turn
     for k in 0..6 {
         let (a, s) = (k % 3, if k < 3 { 1.0 } else { -1.0 });
         let (b, c) = ((a + 1) % 3, (a + 2) % 3);
-        // Zwei Streifen Rundung an jeder Kante, dazwischen eine Fläche
         let line = |t: f32, h: f32| match (t * 5.0).round() as i32 {
             0 => -h,
             1 => -h + r * 0.35,
@@ -36,7 +32,6 @@ pub fn turned(m: &mut RawMesh, mat: &str, at: Vec3, half: Vec3, round: f32, turn
     }
     wind(m, from);
 }
-/// Rohr oder Kegel von `a` nach `b` mit den Halbmessern `ra`, `rb`, an beiden Enden geschlossen
 pub fn tube(m: &mut RawMesh, mat: &str, a: Vec3, b: Vec3, ra: f32, rb: f32, n: usize) {
     let axis = (b - a).normalize();
     let side = axis.cross(if axis.y.abs() < 0.9 { Vec3::Y } else { Vec3::X }).normalize();
@@ -47,7 +42,6 @@ pub fn tube(m: &mut RawMesh, mat: &str, a: Vec3, b: Vec3, ra: f32, rb: f32, n: u
     let tone = rnd((a.x * 91.0) as i32, (a.z * 47.0 + a.y * 13.0) as i32, 9);
     let from = m.vertices.len();
     for w in rows.windows(2) {
-        // Jeder Streifen hat seine eigene Neigung, so bleiben die Kanten scharf
         let (out, along) = (w[1].1 - w[0].1, w[0].0 - w[1].0);
         grid(m, mat, n, 1, true, |u, t| {
             let ((s, c), (r, y)) = ((u * TAU).sin_cos(), w[(t > 0.5) as usize]);
@@ -58,7 +52,6 @@ pub fn tube(m: &mut RawMesh, mat: &str, a: Vec3, b: Vec3, ra: f32, rb: f32, n: u
     }
     wind(m, from);
 }
-/// Ring um `at` in der Ebene quer zu `axis`
 pub fn ring(m: &mut RawMesh, mat: &str, at: Vec3, axis: Vec3, big: f32, thin: f32, n: usize) {
     let axis = axis.normalize();
     let side = axis.cross(if axis.y.abs() < 0.9 { Vec3::Y } else { Vec3::X }).normalize();
@@ -70,7 +63,6 @@ pub fn ring(m: &mut RawMesh, mat: &str, at: Vec3, axis: Vec3, big: f32, thin: f3
     });
     close(m, from);
 }
-/// Dreiecke ab Ecke `from` so drehen, dass ihre Vorderseite dorthin zeigt, wohin die Normalen zeigen
 pub fn wind(m: &mut RawMesh, from: usize) {
     let v = &m.vertices;
     let wrong = |t: &[u32]| {
@@ -85,7 +77,6 @@ pub fn wind(m: &mut RawMesh, from: usize) {
 mod tests {
     use super::*;
 
-    /// Geschlossene Körper: Ihr Rauminhalt stimmt nur, wenn alle Dreiecke nach außen zeigen
     #[test]
     fn solids_face_outward() {
         let volume = |m: &RawMesh| {

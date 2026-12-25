@@ -1,5 +1,3 @@
-//! Hören: Geräusche laufen durch Türen und Gänge, nicht durch Mauern. Die Richtung ist die der Öffnung, durch die sie
-//! kommen, darum sucht eine Wache zuerst dort.
 use super::{Heard, Noise, Senses, sight};
 use crate::{
     ai::Nav,
@@ -8,17 +6,14 @@ use crate::{
 use glam::Vec3;
 use skald_nav::{Field, Filter};
 
-/// So viele Meter zusätzlich kostet eine Wand
 const WALL: f32 = 9.0;
 
 impl Senses {
-    /// Schritte und Treffer machen von selbst Lärm
     pub(super) fn overhear(&mut self, w: &World) {
         for e in &w.events {
             let (who, at, radius, kind) = match e {
                 Event::Step { entity, pos, .. } => {
                     let v = w.get(*entity).and_then(|e| e.char.as_ref()).map_or(0.0, |c| c.vel.length());
-                    // Schleichen 2 m, Gehen 5 m, Rennen 15 m
                     let far = 1.0 + 1.9 * v + 0.16 * v * v;
                     (*entity, *pos, far * self.profiles.get(entity).map_or(1.0, |p| p.noise), "step")
                 }
@@ -39,7 +34,6 @@ impl Senses {
             let mut way: Option<Option<Field>> = None;
             for (id, hear) in ears.iter().copied() {
                 let far = n.radius * hear;
-                // Die meisten sind viel zu weit weg
                 if w.get(id).is_none_or(|e| e.pos.distance(n.at) - sight::tall(e) > far) {
                     continue;
                 }
@@ -61,7 +55,6 @@ impl Senses {
                         Some((f.distance(s)?, f.door(s, &v.nets[0].mesh)))
                     });
                     if let Some((d, door)) = around.filter(|a| a.0 < dist) {
-                        // Hinter der Öffnung, ungefähr so weit weg, wie es klingt
                         let dir = (door - ear).with_y(0.0).normalize_or_zero();
                         (dist, from) = (d, door + dir * (d - door.distance(ear)).clamp(0.0, 4.0));
                     }
@@ -78,13 +71,11 @@ impl Senses {
         let (kind, name) = ("heard", n.kind.clone());
         w.events.push(Event::Note { kind, who: id, by: n.who, pos: from, name, value: loud });
         if n.who != 0 {
-            // Hören allein macht nur misstrauisch, entdeckt wird mit den Augen
             let had = self.tracks.get(&(id, n.who)).map_or(0.0, |t| t.aware);
             self.learn(id, n.who, (had + 0.12 + loud * 0.45).min(0.85), from, "sound", now);
         }
     }
 }
-/// Wie weit das Geräusch auf dem Netz kommt
 fn spread(nav: &mut Nav, n: &Noise) -> Option<Field> {
     let s = nav.spot(0, n.at)?;
     let mut f = Filter::default();

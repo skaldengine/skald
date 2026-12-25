@@ -1,4 +1,3 @@
-//! Dateien, aus denen eine Szene neben ihrer eigenen besteht: Landschaft, Bewuchs, Strecke. Und 2D-Szenen.
 use super::kinds::{Kind, part};
 use crate::theme::icons;
 
@@ -42,7 +41,6 @@ pub const TRACK: Kind = Kind {
     ],
     own: None,
 };
-/// Szenen haben eigene Bereiche. Hier steht nur, was der Inspektor nicht aus den Typen der Engine kennt
 pub const FLAT: Kind = Kind {
     at: "scenes/",
     title: "Scenes",

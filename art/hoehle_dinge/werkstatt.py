@@ -1,5 +1,3 @@
-"""Ordner, Laden von Modellen, Netze aus Abstandsfunktionen und Verwitterung"""
-
 import json
 import os
 import struct
@@ -27,7 +25,6 @@ def lade(name):
 
 
 def fest(name, f, lo, hi, h, mat="hoehle_stein", maske=None, R=(0.04, 0.12, 0.4, 1.0), grow=1.9, teile=()):
-    """Abstandsfunktion → Modell mit Verdeckung in den Ecken. maske(p, n) = Anteil der zweiten Schicht"""
     P, N, T = netz(f, lo, hi, h * GROB, grow=grow)
     ao = np.ones(len(P), F)
     for r in R:
@@ -40,7 +37,6 @@ def fest(name, f, lo, hi, h, mat="hoehle_stein", maske=None, R=(0.04, 0.12, 0.4,
 
 
 def alt(p, k=1.0, s=0):
-    """Verwitterung: ausgewaschen, bestoßen, rissig"""
     n = noise(p, 1.3, 4, 0.55, s)
     r = np.abs(noise(p, 0.9, 3, 0.5, s + 3))
     return k * (

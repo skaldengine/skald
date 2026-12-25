@@ -1,9 +1,6 @@
-//! Klettern und Schwimmen mit einem Server: Die eigene Figur greift sofort zu, und beide rechnen dasselbe. Die anderen
-//! sehen, wie sie im Wasser liegt.
 use super::{Assets, Member, Party, opts, run, say, world_of};
 
 const NET: &str = "players = 4\n[thing.held]\nmatch = \"tag:player\"\n";
-/// Der erste steht vor einer Wand, der zweite schwimmt in einem Becken ohne Rand
 const SCENE: &str = r#"
 [camera]
 pos = [10, 4, 16]
@@ -39,7 +36,6 @@ end)
 function saw(id, mode) return seen[id] ~= nil and seen[id][mode] == true end
 function body(id) return bodies[net.players[id].figure] end
 "#;
-/// Der erste läuft gegen die Wand und klettert hinauf, der zweite taucht auf und schwimmt im Bogen
 const BOT: &str = r#"
 return function()
     if net.me and net.me.id == 2 then
@@ -74,7 +70,6 @@ fn climbing_and_swimming_answer_at_once_and_agree_with_the_server() {
         assert!(g["corrections"].as_f64().unwrap() < 60.0 && g["corrected_m"].as_f64().unwrap() < 4.0, "{g}");
         assert!(g["others_off_m"]["mean"].as_f64().unwrap() < 0.1, "{g}");
     }
-    // Wenn niemand mehr steuert, sind sie überall am selben Ort und im selben Zustand
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
     run(&mut p, &a, 3.0);
     for k in 1..=2 {
@@ -85,7 +80,6 @@ fn climbing_and_swimming_answer_at_once_and_agree_with_the_server() {
         }
         let doing = format!("return net.players[{k}].figure:moving()");
         assert_eq!(say(&mut p.host, &doing), say(&mut p.guests[k - 1], &doing));
-        // Ausdauer rechnet jeder für sich, und doch gleich
         let left = format!("return body({k}).stamina");
         let (there, here) = (num(&mut p.host, &left), num(&mut p.guests[k - 1], &left));
         assert!((there - here).abs() < 0.05, "player {k}: {there} {here}");
@@ -95,7 +89,6 @@ fn climbing_and_swimming_answer_at_once_and_agree_with_the_server() {
 fn a_swimmer_lies_in_the_water_for_everybody() {
     let (a, mut p) = begin("netz_schwimmen");
     run(&mut p, &a, 9.0);
-    // So viel höher als die Hüfte ist der Kopf: aufrecht gut 60 cm
     let code = "local e = net.players[2].figure; return e:bone('head').y - e:bone('hips').y";
     let (mut own, mut far) = (0.0, 0.0);
     for _ in 0..60 {

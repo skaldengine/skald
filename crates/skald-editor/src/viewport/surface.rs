@@ -1,4 +1,3 @@
-//! Flächen und Ecken der Dinge unter der Maus, aus ihren echten Dreiecken. Zum Aufsetzen und Einrasten.
 use super::Proj;
 use crate::editor::Cx;
 use egui::Pos2;
@@ -13,10 +12,8 @@ pub struct Hit {
     pub dist: f32,
 }
 type Tris = Arc<Vec<[Vec3; 3]>>;
-/// So viele Dinge werden genau geprüft, die nächsten zuerst
 const MOST: usize = 24;
 
-/// Dinge, deren Kugel der Strahl trifft: Abstand, Lage, Dreiecke
 fn near(cx: &Cx, o: Vec3, d: Vec3, extra: f32, want: impl Fn(u32) -> bool) -> Vec<(f32, Mat4, Tris)> {
     let Some(l) = &cx.live else { return vec![] };
     let (a, w): (&Assets, _) = (l.a, l.game.world.borrow());
@@ -34,8 +31,6 @@ fn near(cx: &Cx, o: Vec3, d: Vec3, extra: f32, want: impl Fn(u32) -> bool) -> Ve
     all.truncate(MOST);
     all.into_iter().filter_map(|(t, x, m)| Some((t, x, a.surface(m).ok()?))).collect()
 }
-/// Erste Fläche auf dem Strahl: Dinge, Gelände, sonst die Ebene y = 0. `skip`: gehört selbst zur Auswahl. Wie überall
-/// zählt alles in den Achsen, in denen gearbeitet wird
 pub fn ray(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
     if cx.ed.look.flat {
         let k = -o.z / d.z;
@@ -73,7 +68,6 @@ fn cast_world(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
         (k > 0.0 && k < 500.0).then(|| Hit { pos: o + d * k, normal: Vec3::Y, dist: k })
     })
 }
-/// Nur der Boden, auch durch Bäume und Häuser hindurch
 pub fn soil(cx: &Cx, o: Vec3, d: Vec3) -> Option<Vec3> {
     let f = &cx.ed.look.frame;
     let w = cx.live.as_ref()?.game.world.borrow();
@@ -88,7 +82,6 @@ fn fall(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
     for _ in 0..600 {
         let h = over(t);
         if h < 0.0 {
-            // Von unten sieht man ihn nicht
             if t == 0.0 {
                 return None;
             }
@@ -99,7 +92,6 @@ fn fall(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
             return Some(o + d * low);
         }
         low = t;
-        // Steiler als hier angenommen ist kaum ein Hang
         t += (h * 0.4).max(0.3 + t * 0.002);
         if t > 6000.0 {
             break;
@@ -107,7 +99,6 @@ fn fall(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
     }
     None
 }
-/// Strahl und Dreiecke im Raum des Modells. `d` ist nicht normiert, das Ergebnis gilt deshalb auch in der Welt
 fn cast(tris: &[[Vec3; 3]], o: Vec3, d: Vec3) -> Option<(f32, Vec3)> {
     let mut best: Option<(f32, Vec3)> = None;
     for [a, b, c] in tris {
@@ -128,8 +119,6 @@ fn cast(tris: &[[Vec3; 3]], o: Vec3, d: Vec3) -> Option<(f32, Vec3)> {
     }
     best
 }
-/// Ecke, die auf dem Bildschirm am nächsten an der Maus liegt. Auch die Mitte einer Kante oder einer viereckigen Seite
-/// zählt, aber eine Ecke daneben geht vor
 pub fn vertex(cx: &Cx, p: &Proj, m: Pos2, want: impl Fn(u32) -> bool, reach: f32) -> Option<Vec3> {
     let (o, d) = p.ray(m);
     let per_metre = p.metre(o + d) * reach;
@@ -141,7 +130,6 @@ pub fn vertex(cx: &Cx, p: &Proj, m: Pos2, want: impl Fn(u32) -> bool, reach: f32
         for (v, less) in ends.chain(tris.iter().flat_map(|t| mid(t).map(|v| (v, 5.0)))) {
             let w = f.into_axes(x.transform_point3(v));
             let Some(at) = p.at(w) else { continue };
-            // Von zwei Ecken hintereinander die vordere
             let far = at.distance(m);
             let rank = far + less + w.distance(o) * 0.02;
             if far < reach && best.is_none_or(|b| rank < b.0) {

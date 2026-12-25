@@ -1,6 +1,3 @@
-//! Welche Ereignisse die Skripte mit `story.hook` anmelden.
-
-/// Namen aus `story.hook("name", …)`. `None`, wenn das Skript einen Namen erst zur Laufzeit bildet.
 pub fn hooks(src: &str) -> Option<Vec<String>> {
     let name = |s: &str| {
         let s = s.trim_start();

@@ -1,4 +1,3 @@
-//! Das Fenster und sein Bild für Bild: Größe, Takt, erst der Ladebildschirm, dann das Spiel.
 use super::{
     Opts,
     bench::Bench,
@@ -27,27 +26,19 @@ pub enum State {
 pub struct App {
     pub o: Opts,
     pub keys: Keys,
-    // Reihenfolge = Abbaureihenfolge
     pub state: Option<State>,
-    /// Geteilt, solange nebenher gezeichnet wird
     pub(super) swap: Option<Arc<Swapchain>>,
     gpu: Option<Arc<Gpu>>,
     pub window: Option<Window>,
     pace: Pace,
     pub(super) display: Display,
-    /// Einstellungen vor dem Laden, danach gehören sie dem Spiel
     pub(super) desk: Desk,
-    /// Bildschirme, Tasten und Hochskalierer müssen neu aufgelistet werden
     pub survey: bool,
-    /// Tonausgänge und Mikrofone, sobald sie feststehen
     pub(super) outputs: (Receiver<[Vec<Pick>; 2]>, [Vec<Pick>; 2]),
     pub focused: bool,
     pub grabbed: bool,
-    /// Die Bilder des Fensters müssen neu angelegt werden
     pub(super) stale: bool,
-    /// Diese Karte kann keine Zwischenbilder zeigen
     alone: bool,
-    /// So lange dauerte es zuletzt von der Eingabe bis zum Abschicken (s), großzügig geschätzt
     work: f32,
     bench: Bench,
     hitches: Option<Recorder>,
@@ -93,10 +84,8 @@ impl App {
             s.read(p).iter().for_each(|m| log::warn!("Settings: {m}"));
         }
         a.desk.player = crate::boot::finished().is_some();
-        // Beim Entwickeln ein Fenster, es sei denn, jemand hat etwas anderes gewählt
         let quiet = crate::boot::finished().is_none() && !s.chosen("display.mode");
         self.o.mode = self.o.mode.or(quiet.then_some("window"));
-        // Fenster und Karte brauchen ihre Zeit, die Dateien und die Welt warten nicht darauf
         let ahead = Ahead::new(&self.o.root, &self.o.game, self.o.scene.as_deref(), Some(a.clone()))?;
         let w = Window::default_attributes()
             .with_title(&a.info.title)
@@ -122,7 +111,6 @@ impl App {
         self.pace.reset();
         Ok(())
     }
-    /// Fenster, wie es sein soll: eingestellt oder von der Kommandozeile
     pub(super) fn wish(&self, d: &Desk) -> Display {
         let mut s = d.settings.clone();
         if let Some(m) = self.o.mode {
@@ -148,14 +136,11 @@ impl App {
             None => Ok(()),
         }
     }
-    /// Alles Warten auf Karte und Bildschirm, bevor die nächste Eingabe gelesen wird: Was in dieser Zeit gedrückt
-    /// wird, gehört noch zum nächsten Bild
     pub fn rest(&mut self) -> Result<()> {
         let (Some(gpu), Some(swap), Some(State::Running(_))) = (&self.gpu, &self.swap, &self.state) else {
             return Ok(());
         };
         if self.apart() {
-            // Bis kurz vor das Ende des Bildes, das gerade entsteht, oder bis die Karte bald frei ist
             let late = self.desk.settings.get("display.low_latency").on();
             let wait = self.slack().filter(|_| late).unwrap_or_default();
             skald_gpu::nap(wait);
@@ -175,11 +160,9 @@ impl App {
             _ => None,
         }
     }
-    /// Zeichnet das Spiel gerade nebenher?
     fn apart(&self) -> bool {
         matches!(&self.state, Some(State::Running(s)) if s.apart && !self.o.dev)
     }
-    /// Bilder an die Größe des Fensters anpassen. Erst, wenn nichts mehr hineinzeichnet
     fn fit(&mut self) -> Result<()> {
         if let Some(State::Running(s)) = &mut self.state {
             s.e.let_go()?;
@@ -236,7 +219,6 @@ impl App {
                 el.exit();
                 return Ok(());
             }
-            // Ein Befehl oder eine geänderte Datei darf dauern
             if t.elapsed() > Duration::from_millis(3) {
                 self.hitches.iter_mut().for_each(Recorder::skip);
             }
@@ -264,7 +246,6 @@ impl App {
             }
             s.e.aside.since = Some(t);
             self.stale |= s.show(Some(swap), None)?;
-            // Ein Ausreißer nach oben zählt sofort, kürzer wird es nur langsam
             let work = t.elapsed().as_secs_f32() - gpu.waited.load(Ordering::Relaxed) as f32 * 1e-6;
             self.work = work.max(self.work * 0.95);
             if self.o.bench.is_some() {

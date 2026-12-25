@@ -1,6 +1,3 @@
-"""Schauplatz der Klangszene: Wiese, Felswand, Gang, Höhle mit Wasserfall, Schänke mit Tür.
-python art/labor/klang/welt.py   schreibt games/labor/models/klang_*.skraw"""
-
 import os, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -19,10 +16,8 @@ TEICH = (-3.5, -48.6, 6.6, 5.6)
 
 
 def boden(x, z):
-    """Höhe außen: Wiese, dann steil hinauf"""
     p = np.stack([x, 0 * x, z], 1)
     wiese = 0.5 * noise(p, 0.05, 3, seed=3) + 0.12 * noise(p, 0.4, 2, seed=4)
-    # Um Weg und Schänke fast eben
     weg = np.exp(-((x / 3.2) ** 2)) + np.exp(-(((x - 9.5) / 6) ** 2) - ((z - 8) / 6) ** 2)
     wiese = wiese * (1 - 0.92 * np.clip(weg, 0, 1)) + 0.03 * np.abs(x).clip(0, 30) * st(6, 30, np.abs(x)) * 2.2
     kante = -1.2 + 2.6 * noise(p, 0.09, 3, seed=7) - 0.02 * x * x * 0.4
@@ -33,7 +28,6 @@ def boden(x, z):
 
 
 def hohl(p):
-    """Gang und Höhle, innen negativ"""
     rau = 0.32 * noise(p, 0.5, 4, 0.55, 11) + 0.10 * noise(p, 2.1, 3, 0.5, 12)
     q = p * np.array([1, 0.86, 1], F)
     gang = poly(q, [(a, b * 0.86, c) for a, b, c in GANG], [1.75, 1.55, 1.5, 1.65, 1.6, 2.1]) + rau
@@ -41,7 +35,6 @@ def hohl(p):
     nische = ell(p, (7.5, 1.6, -45), (5, 3.2, 4)) + rau
     schacht = poly(p, [(4.2, 8, -39.5), (5.0, 24, -38)], [1.5, 2.1]) + rau
     h = smin(smin(gang, raum, 1.6), smin(nische, schacht, 0.5), 1.0)
-    # Boden: im Gang eben, in der Höhle leicht gewellt, der Teich liegt tiefer
     x, y, z = p.T
     e = np.sqrt(((x - TEICH[0]) / TEICH[2]) ** 2 + ((z - TEICH[1]) / TEICH[3]) ** 2)
     grund = 0.05 * noise(p, 0.7, 3, seed=14) + 0.16 * noise(p, 0.22, 2, seed=15) * st(-29, -34, z)
@@ -61,7 +54,6 @@ for _ in range(34):
 
 
 def zapfen(p):
-    """Tropfsteine von der Decke, manche vom Boden"""
     d = np.full(len(p), 9.0, F)
     for c, r, l, unten in SPITZEN:
         q = p - c.astype(F)
@@ -82,14 +74,12 @@ def fest(p):
     rau = 0.45 * noise(p, 0.35, 5, 0.55, 21)
     h = boden(x, z)
     steil = st(1.0, 4.0, h)
-    # Bänke im Fels
     stufe = 0.22 * np.sin(y * 2.3 + 2 * noise(p, 0.12, 2, seed=22)) * steil
     d = (y - h) * (0.92 - 0.42 * steil) + rau * steil + stufe
     return smax(d, -hohl(p), 0.35)
 
 
 def teilen(P, N, T):
-    """Nach Oberfläche getrennt: Wiese, Fels, Höhle"""
     m, n = P[T].mean(1), N[T].mean(1)
     innen = hohl(m.astype(F)) < 0.55
     tief = innen & (m[:, 2] < 0.8)
@@ -105,14 +95,12 @@ def teil(name, mat, P, N, T, farbe):
 
 def landschaft():
     P, N, T = mesh(fest, (-46, -2.6, -62), (46, 25, 44), float(os.environ.get("GITTER", 0.24)))
-    # Oberkante des Gitters und Außenränder weg
     m = P[T].mean(1)
     T = T[(m[:, 1] < 24.6) & (m[:, 1] > -2.3) & (np.abs(m[:, 0]) < 45.8) & (m[:, 2] < 43.8) & (m[:, 2] > -61.8)]
     ao = np.ones(len(P), F)
     for a in (0.35, 0.9, 2.2):
         ao *= 1 - 0.42 * np.clip(1 - fest((P + N * a).astype(F)) / a, 0, 1)
     moos = np.clip(0.5 + 0.9 * noise(P, 0.5, 4, seed=31) + 0.5 * (N[:, 1] - 0.3), 0, 1)
-    # Auf der Wiese zeigt die Maske den ausgetretenen Weg
     weg = np.exp(-(((P[:, 0] - 0.5 * np.sin(P[:, 2] * 0.25)) / 0.95) ** 2) * (1 + 0.5 * noise(P, 0.8, 3, seed=32)))
     tuer = np.exp(-(((P[:, 2] - 8) / 0.9) ** 2)) * st(0, 1, P[:, 0]) * st(7.5, 5.8, P[:, 0])
     weg = np.clip(np.maximum(weg, tuer), 0, 1)
@@ -124,7 +112,6 @@ def landschaft():
 
 
 def ferne():
-    """Dasselbe Gelände grob bis zum Horizont, mit einem Loch, wo das feine liegt"""
     a = np.sinh(np.linspace(-3.2, 3.2, 221)) * 38
     x, z = np.meshgrid(a, a - 9, indexing="ij")
     n = len(a)

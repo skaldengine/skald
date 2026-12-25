@@ -1,5 +1,3 @@
-"""Texturen für Birkenrinde und Laub"""
-
 import numpy as np
 
 from textures import Tile, lerp, rng01, save, st
@@ -25,7 +23,6 @@ def t_birke():
 
 
 def t_blatt():
-    """Blattwerk ohne feste Farbe: Adern und Flecken, Farbe kommt aus dem Material"""
     T = Tile(1024, 43)
     f1, f2, c = T.worley(26, seed=1)
     ad = st(0.10, 0.0, f2 - f1)

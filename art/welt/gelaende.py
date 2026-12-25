@@ -1,5 +1,3 @@
-"""Höhe des Geländes aus tal.hgt und der Würfel für alles, was die Welt füllt"""
-
 import struct
 
 import numpy as np

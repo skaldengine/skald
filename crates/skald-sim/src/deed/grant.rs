@@ -1,12 +1,9 @@
-//! Bitten: was Skripte, Werkzeuge und Gäste in einer Stadt tun dürfen, und die Prüfung für alles, was von einem
-//! Gast kommt.
 use super::{Deed, Done, named};
 use crate::{Id, Sim, share::Wish, town::col::HOUSES};
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 
 impl Sim {
-    /// Gibt es, wovon die Bitte spricht? Erst dann wird ein Skript gefragt: Es darf sich auf seine Namen verlassen
     pub fn knows(&self, w: &Wish) -> Result<()> {
         w.check()?;
         if let Some(f) = &self.factory {
@@ -31,7 +28,6 @@ impl Sim {
         }
         found.map(drop)
     }
-    /// Tun, worum ein Gast bat. Seine Zahlen kommen von draußen: Weit außerhalb ist außerhalb
     pub fn grant(&mut self, w: &Wish) -> Result<Done> {
         self.knows(w)?;
         let g = self.stage.ground;
@@ -119,7 +115,6 @@ impl Sim {
             _ => Done::Yes,
         })
     }
-    /// Zeilen je Tabelle, ohne die, die es nicht mehr gibt
     fn told(&self, ids: &[u64]) -> Vec<(usize, Vec<usize>)> {
         let row = |v: &u64| {
             let t = (v >> 32) as usize;

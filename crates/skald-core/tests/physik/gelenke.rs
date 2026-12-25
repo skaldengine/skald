@@ -1,4 +1,3 @@
-//! Gelenke, Seile, Wagen und Lasten im fertigen Spiel
 use super::hilfe::Yard;
 
 const WALL: &str = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\ncollider = { shape = \"box\", \
@@ -85,7 +84,6 @@ fn a_gate_that_swung_open_still_hangs_after_loading() {
     assert!(z.abs() > 0.1, "it does not swing");
     y.reload();
     y.run(2.0);
-    // Die Mitte bleibt einen halben Meter von der Angel
     let (away, h) =
         (y.num("vector.magnitude(world:find('gate').pos - v3(-0.5, 1, 0))"), y.num("world:find('gate').pos.y"));
     assert!((away - 0.5).abs() < 0.05 && (h - 1.0).abs() < 0.05, "the gate is {away} m from its hinge at {h}");
@@ -103,7 +101,6 @@ fn a_boat_takes_its_deck_and_its_passenger_along() {
     let (z, away) = (y.num("world:find('boat').pos.z"), y.num(far));
     assert!(z < -2.0, "the boat only gets to z = {z}");
     assert!(away < 1.0, "the passenger is {away} m from the middle of the boat");
-    // Umgesetzt bleibt es dort, auch nach dem Laden
     y.eval("world:find('boat'):sail(0, 0) world:find('boat').pos = v3(12, 1.5, 0)");
     y.run(0.5);
     let x = y.num("world:find('boat').pos.x");
@@ -112,7 +109,6 @@ fn a_boat_takes_its_deck_and_its_passenger_along() {
     y.run(0.5);
     let x = y.num("world:find('boat').pos.x");
     assert!((x - 12.0).abs() < 1.0, "after loading the boat is at x = {x}");
-    // Ohne Deck schwimmt und fährt es weiter
     y.eval("world:find('boat'):collider(false) world:find('boat'):sail(1, 0)");
     y.run(4.0);
     let (z, h) = (y.num("world:find('boat').pos.z"), y.num("world:find('boat').pos.y"));

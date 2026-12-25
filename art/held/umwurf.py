@@ -1,5 +1,3 @@
-"""Umhang, Halstuch und Unterkleid"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -114,7 +112,6 @@ def halstuch():
 
 @baue
 def gambeson():
-    """Gestepptes Unterkleid am Rumpf, sichtbar an Hals und Achseln"""
     S = Form()
     S.rumpf(PROF, 0.009)
     S.kurve([R.A - R.d * 0.02, R.A + R.d * 0.07], [0.070, 0.068], 0.05, glatt=False)

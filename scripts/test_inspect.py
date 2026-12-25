@@ -1,11 +1,7 @@
-"""Prüft `skald inspect` an der Laborszene `augen`: Alle absichtlichen Fehler müssen gefunden werden, sonst nichts.
-Aufruf: python scripts/test_inspect.py [skald-Programm]. Startet einen eigenen Dev-Modus und beendet ihn wieder."""
-
 import json, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKALD = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "target", "release", "skald")
-# Ansichten, aus denen zusammen jeder Fehler zu sehen ist
 VIEWS = [
     ["--seconds", "3"],
     ["--at", "bad_repeats", "--side", "front", "--dist", "1.2"],
@@ -47,7 +43,6 @@ def main():
         dev.wait(60)
     want = expected()
     missed = sorted(want - set(found))
-    # Ein Fehler darf Folgen haben: Was dasselbe Ding noch meldet, ist kein Fehlalarm
     free = ("", "plate_a", "twin")
     wrong = sorted(k for k in found if k not in want and not k[0].startswith("bad_") and k[0] not in free)
     for k in sorted(found):

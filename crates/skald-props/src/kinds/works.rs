@@ -1,4 +1,3 @@
-//! Aus der Fabrik: Container, Ölfass, Rohre, Stahlgeländer, Träger.
 use crate::{
     form::{arc, curve},
     kit::{Kit, Solid, row, times},
@@ -8,11 +7,9 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Trapezwelle −1..1, eine Periode je Einheit
 fn ribs(x: f32) -> f32 {
     ((((x - x.floor()) - 0.5).abs() * 4.0 - 1.0) * 2.2).clamp(-1.0, 1.0)
 }
-/// Wellblech in der Ebene x-y um `at`, Wellen laufen senkrecht. `deep`: halbe Tiefe
 fn sheet(k: &mut Kit, mat: &str, at: Vec3, half: Vec3, wave: f32, deep: f32) {
     let c = k.iron();
     let c = c.rough(0.0).round(0.0008).tight(wave / 12.0 / c.cell, 3.0, 1.0);
@@ -20,7 +17,6 @@ fn sheet(k: &mut Kit, mat: &str, at: Vec3, half: Vec3, wave: f32, deep: f32) {
         V(p.x, p.y, p.z + deep * ribs(p.x / wave))
     });
 }
-/// Frachtcontainer, die Türen schauen nach −z
 pub fn container(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.iron().round(0.008));
     let (p, y) = (0.075, k.size.y);
@@ -28,7 +24,6 @@ pub fn container(k: &mut Kit) {
         k.bar("steel_paint", V(sx * (h.x - p), h.y, sz * (h.z - p)), V(p, h.y - 0.11, p), c);
         for e in [0.06, y - 0.06] {
             k.bar("steel_paint", V(sx * (h.x - 0.085), e, sz * (h.z - 0.085)), V(0.09, 0.06, 0.09), c);
-            // Löcher der Eckbeschläge, als dunkle Einlage
             k.bar("rubber", V(sx * (h.x + 0.003), e, sz * (h.z - 0.09)), V(0.003, 0.028, 0.045), c);
             k.bar("rubber", V(sx * (h.x - 0.09), e, sz * (h.z + 0.003)), V(0.045, 0.028, 0.003), c);
         }
@@ -51,7 +46,6 @@ pub fn container(k: &mut Kit) {
         sheet(k, "steel_paint", Vec3::ZERO, V(h.z - 0.09, h.x - 0.09, 0.0), 0.21, 0.010);
     });
     k.bar("timber", V(0.0, 0.16, 0.0), V(h.x - 0.08, 0.014, h.z - 0.08), k.wood());
-    // Zwei Türflügel mit Riegelstangen
     let wide = (h.x - 0.15) * 0.5;
     for s in [-1.0, 1.0] {
         let (x, z) = (s * (wide + 0.005), -h.z + 0.055);
@@ -80,7 +74,6 @@ pub fn container(k: &mut Kit) {
     }
     k.solid_box(V(0.0, h.y, 0.0), h);
 }
-/// Ölfass mit zwei Sicken
 pub fn drum(k: &mut Kit) {
     let (r, y) = (k.size.x * 0.5 - 0.004, k.size.y);
     let c = k.iron().rough(0.003 * k.wear).round(0.003).tight(1.0, 0.7, 1.0);
@@ -99,7 +92,6 @@ pub fn drum(k: &mut Kit) {
         (r - 0.014, y - 0.014),
         (0.0, y - 0.014),
     ]);
-    // Eine Delle von der Seite, je älter, desto tiefer
     let (a0, y0, deep) = (k.r() * TAU, y * (0.35 + 0.3 * k.r()), 0.10 * k.wear);
     k.wheel("steel_paint", &line, c, |a, h| {
         let d = (a - a0 + 9.0 * std::f32::consts::PI).rem_euclid(TAU) - std::f32::consts::PI;
@@ -116,7 +108,6 @@ pub fn drum(k: &mut Kit) {
     }
     k.solid(Solid::Round(V(0.0, y * 0.5, 0.0), r, y * 0.5));
 }
-/// Flansch mit Schrauben: Mitte, Achse
 fn flange(k: &mut Kit, at: Vec3, way: Vec3, r: f32) {
     let c = k.iron();
     k.inside(Affine3A::from_rotation_translation(crate::form::upright(way), at), |k| {
@@ -131,7 +122,6 @@ fn flange(k: &mut Kit, at: Vec3, way: Vec3, r: f32) {
         }
     });
 }
-/// Gerades Rohr an x entlang mit Flanschen
 pub fn pipe(k: &mut Kit) {
     let (h, r, c) = (k.size.x * 0.5, k.size.y.min(k.size.z) * 0.5 / 1.42, k.iron());
     let y = k.size.y * 0.5;
@@ -141,7 +131,6 @@ pub fn pipe(k: &mut Kit) {
     }
     k.solid_box(V(0.0, y, 0.0), V(h, r, r));
 }
-/// Rohrbogen um 90 Grad: von −x nach +y
 pub fn pipe_bend(k: &mut Kit) {
     let (w, tall, c) = (k.size.x, k.size.y, k.iron());
     let r = k.size.z * 0.5 / 1.42;
@@ -156,7 +145,6 @@ pub fn pipe_bend(k: &mut Kit) {
     flange(k, V(x, tall - t, 0.0), Vec3::Y, r);
     k.solid(Solid::Mesh);
 }
-/// Stahlgeländer an x entlang: Pfosten, Handlauf mit runden Enden, zwei Knieläufe, Fußblech
 pub fn railing(k: &mut Kit) {
     let (h, y, c) = (k.size.x * 0.5, k.size.y, k.iron());
     let (r, x) = (0.021, h - 0.03);
@@ -189,7 +177,6 @@ pub fn railing(k: &mut Kit) {
     k.bar("steel_paint", V(0.0, 0.085, 0.024), V(x, 0.06, 0.003), c);
     k.solid_box(V(0.0, y * 0.5, 0.0), V(h, y * 0.5, 0.04));
 }
-/// Doppel-T-Träger an x entlang mit Kopfplatten
 pub fn girder(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.iron().round(0.004));
     let t = (k.size.y * 0.035).clamp(0.006, 0.02);

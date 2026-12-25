@@ -1,5 +1,3 @@
-//! Materialien als glTF. Gelesen wird `UsdPreviewSurface`, das jedes Programm schreibt. Reichere Materialien stehen
-//! immer nur zusätzlich in einer Datei.
 use super::{
     look_tex::{Source, Tex},
     nodes::Build,
@@ -7,14 +5,11 @@ use super::{
 use crate::fbx::mix::opaque;
 use serde_json::{Value, json};
 
-/// Woran man dasselbe Material erkennt: sein Pfad, die UV-Sätze des Netzes, ob man beide Seiten sieht
 pub type Which = (String, Vec<String>, bool);
 
 #[derive(Clone, Default)]
 pub struct Look {
-    /// Nummer in der Ausgabe
     pub own: Option<usize>,
-    /// Name der Eckfarben, die es braucht
     pub tint: Option<String>,
 }
 fn one(x: f64) -> f64 {
@@ -52,7 +47,6 @@ impl<'a> Build<'a> {
         self.looks.insert(which, l.clone());
         l
     }
-    /// Pfad des Knotens, der die Oberfläche beschreibt
     fn surface(&self, path: &str) -> Option<String> {
         let p = self.all.get(path)?;
         let plain = |s: &String| self.all.get(s).is_some_and(|s| s.text("info:id") == Some("UsdPreviewSurface"));
@@ -100,7 +94,6 @@ impl<'a> Build<'a> {
         let r = get("inputs:roughness", &mut rough);
         let mut m = get("inputs:metallic", &mut metal);
         if self.number(s, "inputs:useSpecularWorkflow", 0.0) > 0.0 {
-            // Glanzfarbe statt Metall: Was hell glänzt, ist Metall in dieser Farbe
             (m, metal) = (None, 0.0);
             let shine = self.value(s, "inputs:specularColor").and_then(|v| v.rows::<3>().first().copied());
             if let Some(c) = shine.filter(|c| c.iter().any(|x| *x > 0.25)) {
@@ -148,7 +141,6 @@ impl<'a> Build<'a> {
         if !(top > 1e-4 && top < 1e6) {
             return;
         }
-        // Über 1 steht die Stärke in einer eigenen Erweiterung
         let over = top.max(1.0);
         j["emissiveFactor"] = json!(color.map(|x| x / over));
         if over > 1.0 {
@@ -158,7 +150,6 @@ impl<'a> Build<'a> {
             j["emissiveTexture"] = t.link(self.out.texture(t.image));
         }
     }
-    /// Deckkraft, und das Farbbild mit ihr darin
     fn opacity(
         &mut self,
         s: &str,
@@ -180,7 +171,6 @@ impl<'a> Build<'a> {
                     self.out.lose("These materials are invisible in the file, they are drawn anyway", s);
                     return (1.0, base);
                 }
-                // Eine Schwelle macht aus einem einzelnen Wert ganz oder gar nicht
                 if a > 0.99 || edge > 0.0 {
                     return (1.0, base);
                 }
@@ -191,7 +181,6 @@ impl<'a> Build<'a> {
                 let mask = self.out.texture(t.image);
                 let same = base.as_ref().is_some_and(|b| b.0 == mask && t.from == 3);
                 let img = self.pixels(mask);
-                // Viele Programme verbinden die Deckkraft immer, auch wenn das Bild überall deckt
                 if (same || t.from == 3) && img.pixels().all(|p| p[3] > 250) {
                     return (1.0, base);
                 }

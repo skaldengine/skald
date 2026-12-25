@@ -1,12 +1,9 @@
-"""Auffälligkeiten beim Backen: zu kurze Glieder und Klinge im eigenen Körper"""
-
 import numpy as np
 
 from .felder import V4
 
 
 def pose_pruefen(l, P, g, hand):
-    """Meldungen zu einer Pose"""
     R, bl = l.R, P["blade"]
     out = []
     r = np.linalg.norm(hand - g.sh[1]) / (R.la + R.lb)
@@ -31,7 +28,6 @@ def pose_pruefen(l, P, g, hand):
 
 
 def zusammenfassen(name, funde):
-    """funde (Zeit, Meldung): je Art eine Zeile mit Zeitraum und mittlerem Wert"""
     grp = {}
     for a, m in funde:
         grp.setdefault(m.rsplit(" ", 1)[0], []).append((a, m))

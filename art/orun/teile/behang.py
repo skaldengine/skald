@@ -1,5 +1,3 @@
-"""Zettel, Glocken und Perlenkette"""
-
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
@@ -12,7 +10,6 @@ from ..werk import fest, glatt_w, quaste, seil, teil
 
 
 def zettel(p, L, b, k, seed, w, richt=None):
-    """Papierstreifen, hängt an p nach unten"""
     g = np.random.RandomState(seed)
     n, m = 9, 22
     u, v = np.meshgrid(np.linspace(-0.5, 0.5, n), np.linspace(0, 1, m), indexing="ij")
@@ -99,7 +96,6 @@ def behang(z):
                 out.append(zettel(p - V(0, L * h, 0), g.uniform(0.10, 0.15), 0.034, g.randint(0, 8), i * 7 + j, w))
                 for j, h in enumerate((0.12, 0.30) if len(a) > 1 else (0.05, 0.22, 0.55))
             ]
-    # Schnüre zwischen den Sprossen, daran Zettel
     for i, (a, b, d) in enumerate(
         (
             ((-1, 0, 0.42), (-1, 3, 0.35), 0.07),
@@ -134,7 +130,6 @@ def behang(z):
 
 @baue
 def perlen(z):
-    """Kette aus Wirbeln um Hals und Brust, kleinere am linken Handgelenk"""
     S = huelle(0.022)
     [S.ell(SB * V(s, 1, 1), (0.08, 0.08, 0.09), 0.05) for s in (-1, 1)]
     S.kurve([(0, 1.44, 0.04), (0, 1.60, -0.005)], [0.080, 0.050], 0.04)

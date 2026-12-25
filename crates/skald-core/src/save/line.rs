@@ -1,25 +1,18 @@
-//! Gelenke, Seile und Wagen einer Szene im Spielstand: was gerissen, durchtrennt oder verstellt ist, und wo die Glieder
-//! sind. Sie entstehen bei jedem Aufbau in derselben Reihenfolge, darum genügt ihre Stelle in der Zeile der Szene.
 use crate::{phys::Setting, world::World};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::ops::Range;
 
-/// Hier stehen sie zwischen den Dingen einer Szene
 pub(super) const JOINTS: &str = "[[joint]]";
 
-/// Eine Zeile `[[rope]]`, `[[joint]]` oder `[[vehicle]]`
 pub struct Line {
     key: String,
-    /// Ihre Gelenke, das erste hat die Nummer `first`
     first: u32,
     joints: Vec<Option<Setting>>,
-    /// Glieder oder Räder
     things: Vec<u32>,
 }
 #[derive(Serialize, Deserialize)]
 struct Kept {
-    /// So viele Gelenke hatte sie. Hat sie jetzt mehr oder weniger, ist das Spiel neuer als der Spielstand
     of: usize,
     #[serde(default)]
     gone: Vec<u32>,
@@ -27,7 +20,6 @@ struct Kept {
     set: Vec<(u32, Setting)>,
 }
 impl World {
-    /// Eben angelegt: mit den Gelenken `joints` und diesen Dingen
     pub(crate) fn know_line(&mut self, place: &str, name: String, joints: Range<u32>, things: Vec<u32>) {
         let all = self.memory.lines.entry(place.into()).or_default();
         let (mut n, mut key) = (1, name.clone());
@@ -39,7 +31,6 @@ impl World {
         let joints = joints.map(|id| self.phys.joint_setting(id)).collect();
         all.push(Line { key, first, joints, things });
     }
-    /// Glieder und Räder mit ihrem Schlüssel
     pub(super) fn line_things(&self, place: &str) -> Vec<(u32, String)> {
         let lines = self.memory.lines.get(place).into_iter().flatten();
         lines.flat_map(|l| l.things.iter().enumerate().map(|(n, id)| (*id, format!("{}/{}", l.key, n + 1)))).collect()

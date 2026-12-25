@@ -1,4 +1,3 @@
--- Tür, Tor, Gitter, Schublade: fährt oder dreht zwischen zu und offen
 local P = require("skald/parts")
 local who = require("skald/who")
 local Door = {
@@ -22,7 +21,6 @@ end
 function Door:open() self:set(true) end
 function Door:close() self:set(false) end
 function Door:toggle() self:set(not self.on) end
--- Jemand steht davor und benutzt sie
 function Door:touch(by)
     if self.locked then
         local bag = require("skald/bag")

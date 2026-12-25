@@ -1,8 +1,6 @@
-//! Ein Befund: was schiefging, wo, und in welchem Bild einer Aufzeichnung man es sieht.
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
-/// Nach Gewicht geordnet, das Schlimmste zuerst
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
@@ -38,7 +36,6 @@ impl Kind {
             Self::Quiet => "Nothing happens for a long time",
         }
     }
-    /// 3 = so kann man es nicht ausliefern, 2 = stört, 1 = ansehen
     pub fn weight(self) -> u8 {
         match self {
             Self::Crash | Self::ScriptError | Self::FellOut | Self::Softlock | Self::NoControl | Self::Unreachable => 3,
@@ -52,22 +49,16 @@ pub struct Finding {
     pub kind: Kind,
     pub scene: String,
     pub at: Vec3,
-    /// Wo der Held in diesem Bild stand
     pub hero: Vec3,
     pub text: String,
-    /// Bild der Aufzeichnung und Sekunde des Laufs
     pub frame: usize,
-    /// Das Bild, in dem man am besten sieht, was los ist
     pub show: usize,
     pub t: f32,
-    /// Wonach zwei Befunde als derselbe gelten, dazu kommt der Ort
     pub about: String,
 }
 impl Finding {
-    /// Derselbe Fehler in einem anderen Lauf? Orte bis 3 m auseinander zählen als einer
     pub fn same(&self, o: &Finding) -> bool {
         let near = match self.kind {
-            // Gehört zu einem Ziel oder einer Zeile, nicht zu einem Ort
             Kind::Crash | Kind::ScriptError | Kind::Unreachable | Kind::NoAnswer | Kind::TooLong => f32::MAX,
             Kind::Quiet | Kind::TooHard => 12.0,
             Kind::Softlock | Kind::FellOut => 6.0,

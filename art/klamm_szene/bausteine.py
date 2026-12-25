@@ -1,5 +1,3 @@
-"""Modelle der Klamm in Gruppen und Punkte am Uferweg"""
-
 from klamm import boden_y, ufer
 
 by = lambda x, z: float(boden_y([x], [z])[0])

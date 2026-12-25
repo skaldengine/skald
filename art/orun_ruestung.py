@@ -1,8 +1,4 @@
-"""Oruns Rüstung: Brustplatte mit Quellringen, die Dachtraufen der linken Schulter, rechts der Wurzelstock,
-dazu Gürtel, Spangen, Glocken, Wirbelkette.
-Einzelansicht: python art/orun_ruestung.py brust|traufen|wurzeln|schnalle|spange|wirbel|glocke [Raster]"""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import os
 import sys

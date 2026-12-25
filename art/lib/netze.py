@@ -1,11 +1,8 @@
-"""Netze in Blender anlegen, Kugeln, Flächen aus Abstandsfeldern, Normalen"""
-
 import bpy
 import numpy as np
 
 
 def mesh_obj(name, verts, faces, mat=None, attrs=None, uv=None, smooth=True, coll=None):
-    """faces: (F,k) int array (k=3|4) or list of such arrays"""
     verts = np.asarray(verts, np.float32).reshape(-1, 3)
     fl = faces if isinstance(faces, list) else [faces]
     fl = [np.asarray(f, np.int32) for f in fl if len(f)]

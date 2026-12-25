@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Downloads the models, textures and sounds of the two demo games (about 3 GB) into cache/art.
-# Needed only for the demos. A game made with "skald new" brings its own files.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "$(uname -s)" in

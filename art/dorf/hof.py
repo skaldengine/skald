@@ -1,5 +1,3 @@
-"""Zaun, Fass, Kiste und Karren"""
-
 import numpy as np
 
 from sdf import F, V, box, noise, poly, rot, seg, smax, st

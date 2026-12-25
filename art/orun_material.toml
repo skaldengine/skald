@@ -1,4 +1,3 @@
-# ---------------- Orun und Glefe (Modelle orun, orun_zorn, glefe; erzeugt von art/orun.py, art/glefe.py)
 [o_jade]
 a = { set = "o_jade", size = 0.12, tint = [0.66, 0.62, 0.48], rough = 0.80 }
 b = { set = "h_schlamm", size = 0.12, tint = [0.10, 0.105, 0.065], rough = 0.7 }

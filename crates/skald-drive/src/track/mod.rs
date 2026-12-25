@@ -1,4 +1,3 @@
-//! Rennstrecken: aus einer Textdatei wird eine Straße mit Höhe, Belag, Netz, Ideallinie und Runden.
 mod beside;
 mod check;
 mod damp;
@@ -26,19 +25,16 @@ pub use speed::{Pace, Skill, pace};
 use glam::{Quat, Vec2, Vec3};
 
 impl Road {
-    /// Platz `k` der Aufstellung: Vorderkante des Autos, Meter entlang und quer. Platz 0 steht vorn
     pub fn slot(&self, k: u32) -> (f32, f32) {
         let g = &self.desc.grid;
         let lanes = g.lanes.max(1);
         let (row, lane) = (k / lanes, k % lanes);
-        // Nebeneinander, aber versetzt
         let back = 4.0 + row as f32 * g.gap + lane as f32 * g.gap / lanes as f32;
         let s = self.start - back;
         let half = self.at(self.wrap(s)).half;
         let t = (lane as f32 + 0.5) / lanes as f32 * 2.0 - 1.0;
         (s, t * half * 0.55)
     }
-    /// Lage eines Dings auf der Straße, Blick nach vorn
     pub fn pose(&self, s: f32, t: f32) -> (Vec3, Quat) {
         let c = self.at(self.wrap(s));
         let g = c.t * c.slope - c.right() * c.bank;
@@ -48,7 +44,6 @@ impl Road {
         let rot = Quat::from_mat3(&glam::Mat3::from_cols(right, right.cross(fwd), -fwd)).normalize();
         (self.point(self.wrap(s), t), rot)
     }
-    /// Höhe an einer Stelle quer, wie `point`, aber mit einem bestimmten Kerb, auch an seinen Enden
     fn point_on(&self, c: &Station, s: f32, t: f32, k: &road::Kerb) -> Vec3 {
         let e = (t.abs() - c.half).max(0.0);
         let p = Vec2::new(c.p.x, c.p.z) + c.right() * t;
@@ -102,7 +97,6 @@ gap = 6
             let p = r.point(s, t);
             let q = r.place(p).unwrap();
             assert!(r.gap(q.s, s).abs() < 0.02 && (q.t - t).abs() < 0.02, "{s} {t} -> {q:?}");
-            // Weiter draußen, auch innen in engen Kurven: Das Lot steht senkrecht und ist nie länger als nötig
             let p = r.point(s, t * 3.6);
             let q = r.place(p).unwrap();
             let c = r.at(q.s);
@@ -129,7 +123,6 @@ gap = 6
     }
     #[test]
     fn wheels_roll_smoothly() {
-        // Höhe entlang der Fahrspur bei 80 m/s: zweite Ableitung ohne Sprünge
         let (r, _) = ring();
         let y = |s: f32| {
             let p = r.point(s, 1.0) + Vec3::Y;
@@ -152,7 +145,6 @@ gap = 6
             assert!(t.abs() < c.half - 1.2 + 0.85, "{i}: {t}");
         }
         let fast = pace(&l, &skill, 1.0, &|_| 1.0);
-        // Ohne Platz zum Ausholen bleibt nur die Mitte
         let mid = pace(&line::best(&r, 50.0), &skill, 1.0, &|_| 1.0);
         assert!(fast.lap < 0.98 * mid.lap, "line {} s, middle {} s", fast.lap, mid.lap);
         assert!(fast.lap > 20.0 && fast.lap < 50.0, "{}", fast.lap);
@@ -199,7 +191,6 @@ gap = 6
         for p in &m {
             assert!(p.pos.iter().all(|p| p.is_finite()) && p.index.iter().all(|i| (*i as usize) < p.pos.len()));
             if p.slot == "road" || p.slot == "verge" {
-                // Alle Dreiecke schauen nach oben
                 let down = p.index.chunks(3).filter(|t| {
                     let [a, b, c] = [0, 1, 2].map(|k| p.pos[t[k] as usize]);
                     (b - a).cross(c - a).y < -1e-4

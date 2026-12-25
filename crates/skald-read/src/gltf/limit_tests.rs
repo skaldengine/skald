@@ -1,4 +1,3 @@
-//! Dateien, die mehr behaupten, als sie sein können, oder an jeder einzelnen Stelle kaputt sind.
 use super::tests::{doc, glb};
 use super::*;
 use serde_json::json;
@@ -7,7 +6,6 @@ fn says(j: Value, what: &str) {
     let e = format!("{:#}", doc(j, &[]).err().expect(what));
     assert!(e.contains(what), "{e}");
 }
-/// `n` Knoten, jeder hängt am vorigen
 fn chain(n: usize) -> Value {
     let nodes: Vec<Value> = (1..=n).map(|i| if i < n { json!({"children": [i]}) } else { json!({}) }).collect();
     json!({"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": nodes})
@@ -41,7 +39,6 @@ fn numbers_too_large_for_the_card_count_as_missing() {
     assert_eq!((float(&json!(-1e99), 0.5), float(&json!("x"), 0.5)), (0.5, 0.5));
 }
 
-/// Eine kleine Datei, in der von jeder Sorte etwas vorkommt
 fn all() -> (Value, Vec<u8>) {
     let mut bin: Vec<u8> =
         [0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0].iter().flat_map(|x| x.to_le_bytes()).collect();
@@ -66,7 +63,6 @@ fn all() -> (Value, Vec<u8>) {
                 "EXT_mesh_gpu_instancing": {"attributes": {"TRANSLATION": 0}}}}]});
     (j, bin)
 }
-/// Alles lesen, was es zu lesen gibt. Ob es gelingt, ist gleich
 fn read_all(b: &[u8]) {
     let Ok(d) = Doc::parse(b, Path::new(".")) else { return };
     let nodes = d.nodes();
@@ -76,7 +72,6 @@ fn read_all(b: &[u8]) {
     (0..d.list("accessors").len()).for_each(|i| drop(d.read(i)));
     (0..d.list("textures").len()).for_each(|i| drop(d.image(i)));
 }
-/// Wege zu allen Werten einer Datei, auch zu Listen und Objekten
 fn places(v: &Value, at: &str, out: &mut Vec<String>) {
     out.push(at.into());
     match v {

@@ -1,6 +1,3 @@
-"""Prüft die Naht: von jeder Stelle, an der beim Wechsel eine Kamera stehen kann, darf kein Strahl über das gemeinsame
-Stück hinausreichen.  python art/gang.py sicht"""
-
 import numpy as np
 
 from sdf import F
@@ -14,7 +11,6 @@ def luft(p):
 
 
 def strahlen(o, r, weit=40.0):
-    """Wie weit auf der Mittellinie kommt jeder Strahl? → kleinste und größte Meterzahl"""
     t = np.full(len(o), 0.05)
     lo, hi = lage(o[:, 0], o[:, 2])[0], lage(o[:, 0], o[:, 2])[0]
     da = np.ones(len(o), bool)

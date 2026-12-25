@@ -1,5 +1,3 @@
-"""Drehungen: Eulerwinkel wie in der Engine, Einheitsvektoren und Übergänge zwischen Richtungen"""
-
 import math
 
 import numpy as np

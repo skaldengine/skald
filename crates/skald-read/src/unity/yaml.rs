@@ -1,26 +1,18 @@
-//! Die Textdateien von Unity (`.unity`, `.prefab`, `.mat`, `.meta`): eine Teilmenge von YAML, die in seiner Anleitung
-//! unter „Format of Text Serialized files“ steht. Alle Werte bleiben Text, gerechnet wird erst, wo sie gebraucht werden.
 use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value, json};
 
-/// So tief dürfen Werte ineinanderstecken
 const DEEP: usize = 64;
 
-/// Ein Ding der Datei: `--- !u!4 &123 stripped`
 #[derive(Clone, Debug)]
 pub struct Thing {
-    /// Nummer der Klasse in Unity
     pub class: u32,
     pub id: i64,
-    /// Nur ein Verweis auf etwas in einem Prefab
     pub hollow: bool,
     pub j: Value,
 }
-/// Alle Dinge der Datei. Was unter dem Namen der Klasse steht, ist ihr Inhalt
 pub fn things(s: &str) -> Result<Vec<Thing>> {
     let mut out: Vec<Thing> = vec![];
     let mut parts = s.trim_start_matches('\u{feff}').split("\n--- ");
-    // Davor steht nur, welche Fassung von YAML es ist
     parts.next();
     for p in parts {
         let (head, body) = p.split_once('\n').unwrap_or((p, ""));
@@ -29,7 +21,6 @@ pub fn things(s: &str) -> Result<Vec<Thing>> {
         let id = w.next().and_then(|c| c.strip_prefix('&')).and_then(|c| c.parse().ok());
         let (Some(class), Some(id)) = (class, id) else { continue };
         let j = parse(body).with_context(|| format!("object {id}"))?;
-        // Steht dort etwas anderes als Angaben mit Namen, ist die Datei kaputt, und das Ding hat keine
         let j = match j {
             Value::Object(o) => o.into_iter().next().map(|o| o.1).filter(Value::is_object).unwrap_or_default(),
             _ => Value::Null,
@@ -38,7 +29,6 @@ pub fn things(s: &str) -> Result<Vec<Thing>> {
     }
     Ok(out)
 }
-/// Ein einzelnes Dokument
 pub fn parse(s: &str) -> Result<Value> {
     let mut lines: Vec<(usize, String)> = vec![];
     let mut open = false;
@@ -59,12 +49,10 @@ pub fn parse(s: &str) -> Result<Value> {
     let from = lines.first().map_or(0, |l| l.0);
     Reader { lines, at: 0 }.block(from, 0)
 }
-/// Hört die Zeile mitten in einem Wert in Klammern oder Anführungszeichen auf? `inside`: Sie begann schon darin
 fn unfinished(s: &str, inside: bool) -> bool {
     let own = s.trim_start_matches("- ");
     let value = if inside { own } else { split(own).map_or(own, |s| s.1) };
     match (inside, value.chars().next()) {
-        // Ein Wert über mehrere Zeilen endet mit dem Zeichen, das ihn schließt
         (true, _) => !value.ends_with(['}', ']', '"', '\'']),
         (_, Some('{')) => !value.ends_with('}'),
         (_, Some('[')) => !value.ends_with(']'),
@@ -72,7 +60,6 @@ fn unfinished(s: &str, inside: bool) -> bool {
         _ => false,
     }
 }
-/// `name: wert`, der Wert kann fehlen
 fn split(s: &str) -> Option<(&str, &str)> {
     if s.starts_with(['{', '[', '"', '\'']) {
         return None;
@@ -112,7 +99,6 @@ impl Reader {
                 let below = self.next().map(|n| n.0).filter(|n| *n > deep);
                 out.push(below.map_or(Ok(Value::Null), |n| self.block(n, level + 1))?);
             } else {
-                // Der Rest der Zeile steht zwei Zeichen weiter rechts, wie die Zeilen, die dazugehören
                 let own = deep + s.len() - rest.len();
                 self.lines[self.at] = (own, rest);
                 out.push(self.block(own, level + 1)?);
@@ -129,12 +115,10 @@ impl Reader {
             let own = if v.is_empty() {
                 match self.next().map(|(d, s)| (d, s.starts_with('-'))) {
                     Some((d, _)) if d > deep => self.block(d, level + 1)?,
-                    // Listen stehen in Unity nicht weiter rechts als ihr Name
                     Some((d, true)) if d == deep => self.list(d, level + 1)?,
                     _ => json!(""),
                 }
             } else {
-                // Langer Text geht in der nächsten Zeile weiter
                 while let Some((_, more)) = self.next().filter(|n| n.0 > deep) {
                     v = format!("{v} {more}");
                     self.at += 1;
@@ -147,7 +131,6 @@ impl Reader {
         Ok(out.into())
     }
 }
-/// Ein Wert, der in einer Zeile steht
 fn scalar(s: &str) -> Result<Value> {
     let mut f = Flow { s, at: 0 };
     if s.starts_with(['{', '[', '"', '\'']) { f.value(0) } else { Ok(s.into()) }
@@ -190,12 +173,10 @@ impl Flow<'_> {
                 }
                 Ok(out.into())
             }
-            // `{fileID: }`: Der Wert fehlt
             ',' | '}' | ']' => Ok(json!("")),
             _ => Ok(self.word(&[',', '}', ']'])?.into()),
         }
     }
-    /// Text bis zu einem dieser Zeichen, oder in Anführungszeichen
     fn word(&mut self, stop: &[char]) -> Result<String> {
         let c = self.peek().context("a value has no end")?;
         if c != '"' && c != '\'' {
@@ -234,19 +215,15 @@ impl Flow<'_> {
     }
 }
 
-/// Eine Zahl
 pub fn number(v: &Value) -> Option<f32> {
     v.as_str()?.parse::<f32>().ok().filter(|x| x.is_finite())
 }
-/// Schalter: `1` ist an. Fehlt er, gilt `or`
 pub fn on(v: &Value, or: bool) -> bool {
     number(v).map_or(or, |x| x != 0.0)
 }
-/// Nummer hinter einem Verweis wie `{fileID: 123}`. 0: keiner
 pub fn id(v: &Value) -> i64 {
     v["fileID"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0)
 }
-/// Werte mit diesen Namen, wie `{x: 1, y: 2}`
 pub fn numbers<const N: usize>(v: &Value, names: [&str; N], or: [f32; N]) -> [f32; N] {
     std::array::from_fn(|k| number(&v[names[k]]).unwrap_or(or[k]))
 }
@@ -283,7 +260,6 @@ mod tests {
         assert!(parse(&format!("a: {}1", "[".repeat(500))).is_err());
         assert!(parse(&(0..500).map(|k| format!("{}a:\n", " ".repeat(k))).collect::<String>()).is_err());
         assert!(things("").unwrap().is_empty() && parse("").unwrap().is_null());
-        // Wer hier später etwas einträgt, darf nicht an einem Text scheitern
         let t = things("%YAML\n--- !u!4 &5\nTransform: broken\n--- !u!4 &6\nTransform:\n- 1\n").unwrap();
         assert!(t.len() == 2 && t.iter().all(|t| t.j.is_null()));
     }

@@ -1,5 +1,3 @@
-"""Welche Modelle es gibt und der parallele Bau"""
-
 import os
 
 from orte import ROOT

@@ -1,14 +1,10 @@
-"""Form der Höhle: Boden und Hohlraum als Abstandsfunktion. Alles andere (Netze, Szene, Höhenkarte) fragt hier nach.
-Achsen wie in der Engine: y oben, der Spieler geht nach −z. Arena: Mitte (0,0), Höhe 0, Radius 20 eben."""
-
 import numpy as np
 from gang.form import bodenhoehe, fenster, kammer
 from gang.linie import P as WEG, lage
 from sdf import noise, smin, smax, ln, st, F
 
-# Der Gang hierher: Verlauf und Form stehen in gang/
 WASSER = -0.55
-TREPPE = (25.6, 20.9)  # oben 3 m, unten 0
+TREPPE = (25.6, 20.9)
 STUFEN = 15
 OEFFNUNG = 7.8
 HOCH = 51.0
@@ -20,7 +16,7 @@ STUFE = [
     (8.0, 3.2),
     (17.0, 1.2),
     (27.0, 0),
-]  # Ränge: ab dieser Höhe springt die Wand auf diesen Vorsprung zurück
+]
 
 
 def rn(x, z, f, o=4, s=0):
@@ -28,7 +24,6 @@ def rn(x, z, f, o=4, s=0):
 
 
 def ufer(x, z):
-    """Außenrand des Wasserrings"""
     a = np.arctan2(z, x)
     return (
         30.5
@@ -38,23 +33,18 @@ def ufer(x, z):
 
 
 def boden(x, z):
-    """Höhe des Grunds in der Halle und im Stollen, ohne feine Unruhe"""
     x, z = np.asarray(x, float), np.asarray(z, float)
     r = np.hypot(x, z)
     u = ufer(x, z)
     rand = 0.5 + 1.1 * st(0, 9, r - u) + 0.7 * rn(x, z, 0.22, 4, 9) * st(0, 3, r - u)
     y = np.where(r < 20.95, -0.02, np.where(r < 23, -2.4 + 1.2 * st(23, 20.95, r), -2.4))
     y = y + (rand - y) * st(-1.6, 0.8, r - u) * (r > 23)
-    # Thronpodest hinten: flacher Fels, darauf steht der Bau
     t = st(1.5, -1.5, np.maximum(np.abs(x) - 9.5, np.maximum(z + 27.5, -z - 46)))
     y = y + (1.0 - y) * t
-    # Brücke von der Arena zum Thron: zuletzt fünf Stufen hinauf
     y = np.where((np.abs(x) < 3.3) & (z < -20.0) & (z > -29.5), np.maximum(y, np.clip((-z - 26.4) / 1.6, 0, 1)), y)
-    # Rampe unter der Treppe und Stollenboden
     tr = 3 * st(TREPPE[1], TREPPE[0], z) * 0 + 3 * np.clip((z - TREPPE[1]) / (TREPPE[0] - TREPPE[1]), 0, 1)
     k = st(5.4, 4.4, np.abs(x)) * st(20.2, 21.2, z) * (z < 29)
     y = np.where(z > 20.2, y + (np.minimum(tr, 3) - y) * k, y)
-    # Im Gang gilt dessen eigener Boden
     m = z > 26.5
     if m.any():
         x, z, y = np.broadcast_arrays(x, z, np.array(y))
@@ -66,7 +56,6 @@ def boden(x, z):
 
 
 def rau(p):
-    """Karst: große Buchten, Absätze, senkrechte Sinterfahnen, feine Zacken"""
     n = 2.1 * noise(p, 0.085, 3) + 0.75 * noise(p, 0.30, 4, 0.5, 3)
     fahne = np.abs(noise(p, (0.55, 0.045, 0.55), 3, 0.5, 7))
     schicht = np.abs(np.sin(p[:, 1] * 1.15 + 3.5 * noise(p, 0.09, 3, 0.5, 4))) ** 6 * st(
@@ -83,7 +72,6 @@ def halle(p):
     k0 = ln(q / r)
     k1 = ln(q / (r * r))
     d = k0 * (k0 - 1) / np.maximum(k1, 1e-6)
-    # Unterhalb der Mitte bleiben die Wände senkrecht
     d2 = (np.sqrt((x / 42) ** 2 + ((z + 7) / 41) ** 2) - 1) * 41
     d = np.where(y < 9, d2, d)
     for c, a in (
@@ -103,7 +91,6 @@ def halle(p):
             k0 * (k0 - 1) / np.maximum(k1, 1e-6),
         )
         d = smin(d, e2, 5)
-    # Ränge an den Seiten
     s = np.clip(st(14, 24, np.abs(x)), 0, 1) * st(-44, -34, z) * st(33, 24, z)
     v = np.zeros(len(p), F)
     for i, (h, e) in enumerate(STUFE):
@@ -115,15 +102,12 @@ def halle(p):
 
 
 def hohl(p, fein=True):
-    """< 0 = Luft"""
     x, y, z = p.T
     n, fahne, schicht = rau(p) if fein else (0, 0, 0)
     H = halle(p) + n * np.where(y > 3, 1, 0.6) + fahne * 1.1 + schicht
-    # Vorbau um das Tor
     q = np.abs(p - np.array([0, 5, 34.2], F)) - np.array([8.5, 11.5, 6.0], F)
     vor = ln(np.maximum(q, 0)) + np.minimum(q.max(1), 0) - 1.5 + 0.5 * n + 0.6 * fahne
     H = smax(H, -vor, 2.0)
-    # Säulen
     for cx, cz, r in SAEULEN:
         d = np.hypot(x - cx - 0.9 * np.sin(y * 0.11 + cx), z - cz - 0.8 * np.cos(y * 0.09))
         R = r * (1 + 0.18 * np.sin(y * 0.21 + cx) + 1.5 * st(30, 52, y) ** 2 + 0.55 * st(11, 0, y))
@@ -139,13 +123,11 @@ def hohl(p, fein=True):
             ),
             2.2,
         )
-    # Öffnung: schräger Schacht in Richtung Sonne
     t = p @ SONNE
     e = p - t[:, None] * SONNE
     R = OEFFNUNG + st(56, 72, y) * 7 - 0.0 * y
     S = np.maximum(ln(e * np.array([1, 1, 1], F)) - R + 0.75 * n * 1.2 + 0.5 * fahne, 30 - y)
     H = smin(H, S, 3.0)
-    # Nebenspalt links oben: schmaler zweiter Lichtstreif
     e2 = p - np.array([-19, 0, -4], F)
     t2 = e2 @ SONNE
     e2 = e2 - t2[:, None] * SONNE
@@ -153,7 +135,6 @@ def hohl(p, fein=True):
     u = e2 @ w
     v = ln(e2 - u[:, None] * w)
     H = smin(H, np.maximum(np.maximum(np.abs(u) - 3.4 + 0.8 * n, v - 0.62 + 0.35 * n), 34 - y), 1.2)
-    # Gang
     g = boden(x, z) + (0.10 * noise(p, 0.8, 3) if fein else 0)
     k = np.full(len(p), 0.9, F)
     m = z > 25.0
@@ -168,5 +149,5 @@ def hohl(p, fein=True):
     g = np.where((np.abs(x) < 5.5) & (z > 20) & (z < 27.2), g - 0.35, g)
     g = np.where(
         (np.abs(x) < 3.7) & (z < -20.4) & (z > -28.4), g - 0.25, g
-    )  # unter Treppe und Brücke liegt der Fels tiefer
+    )
     return smax(H, (g - y) * 0.9, k)

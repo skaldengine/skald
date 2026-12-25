@@ -1,5 +1,3 @@
-"""Bausteine für die Wasserszenen: gerundete Quader in Mengen, Rohre, Drehkörper, Bretter und Gelände. Nur numpy."""
-
 import os, struct, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +13,6 @@ def schreibe(name, teile):
 
 
 def rausche(p, seed=0):
-    """Weiches Rauschen −1 bis 1 an Orten p (N,3)"""
     p = np.asarray(p, float)
     i = np.floor(p).astype(np.int64)
     f = p - i
@@ -39,7 +36,6 @@ def fbm(p, n=4, seed=0):
 
 
 def _einheit():
-    """Quader aus 3×3 Feldern je Seite: Lage −1, −i, i, 1 je Achse, i = innen"""
     ecken, dreiecke = [], []
     for a in range(3):
         for s in (-1, 1):
@@ -62,7 +58,6 @@ ECKEN, DREIECKE = _einheit()
 
 
 def quader(mat, mitte, halb, runde=0.02, dreh=None, var=None, ao=None, rauh=0.0, seed=1, maske=None):
-    """N Quader auf einmal. mitte, halb (N,3), dreh (N,3,3) oder None, rauh: Dellen in Metern"""
     mitte, halb = np.atleast_2d(mitte).astype(float), np.atleast_2d(halb).astype(float)
     n = len(mitte)
     halb = np.broadcast_to(halb, (n, 3))
@@ -71,7 +66,6 @@ def quader(mat, mitte, halb, runde=0.02, dreh=None, var=None, ao=None, rauh=0.0,
     sign = np.where(ECKEN < 2, -1.0, 1.0)[None]
     aussen = ((ECKEN == 0) | (ECKEN == 3))[None]
     richtung = sign * aussen
-    # Mitten der Flächen haben die Normale der Fläche, Kanten und Ecken dazwischen
     nrm = richtung / np.linalg.norm(richtung, axis=2, keepdims=True)
     p = sign * innen + nrm * r
     nrm = np.broadcast_to(nrm, p.shape).copy()
@@ -95,7 +89,6 @@ def quader(mat, mitte, halb, runde=0.02, dreh=None, var=None, ao=None, rauh=0.0,
 
 
 def drehung(yaw=0, pitch=0, roll=0):
-    """Grad. Reihenfolge wie in der Engine: erst rollen, dann nicken, dann gieren"""
     y, p, r = np.radians([yaw, pitch, roll])
     Y = np.array([[np.cos(y), 0, np.sin(y)], [0, 1, 0], [-np.sin(y), 0, np.cos(y)]])
     P = np.array([[1, 0, 0], [0, np.cos(p), -np.sin(p)], [0, np.sin(p), np.cos(p)]])
@@ -109,7 +102,6 @@ def wackel(n, grad, seed=0):
 
 
 def balken(mat, a, b, breit, hoch, runde=0.012, auf=(0, 1, 0), **kw):
-    """Balken von a nach b"""
     a, b = np.asarray(a, float), np.asarray(b, float)
     z = b - a
     l = np.linalg.norm(z)
@@ -124,7 +116,6 @@ def balken(mat, a, b, breit, hoch, runde=0.012, auf=(0, 1, 0), **kw):
 
 
 def rohr(mat, weg, r, seiten=10, zu=True, var=0.5, ao=1.0, rauh=0.0, seed=3):
-    """Rohr oder Seil entlang der Punkte weg (N,3). r: Zahl oder je Punkt"""
     weg = np.asarray(weg, float)
     n = len(weg)
     r = np.broadcast_to(r, (n,)).astype(float)
@@ -163,7 +154,6 @@ def rohr(mat, weg, r, seiten=10, zu=True, var=0.5, ao=1.0, rauh=0.0, seed=3):
 
 
 def richtig(P, N, T):
-    """Dreiecke so drehen, dass sie zu ihren Normalen passen"""
     g = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     um = (g * N[T].sum(1)).sum(1) < 0
     T = T.copy()
@@ -172,7 +162,6 @@ def richtig(P, N, T):
 
 
 def flaeche(mat, P, nu, nv, var=0.5, ao=1.0, maske=0.0, uv=None, beide=False):
-    """Gitter P (nu*nv,3), Normalen aus den Nachbarn. beide: auch die Rückseite"""
     G = P.reshape(nu, nv, 3)
     N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)).reshape(-1, 3)
     N /= np.linalg.norm(N, axis=1)[:, None].clip(1e-12)
@@ -196,7 +185,6 @@ def flaeche(mat, P, nu, nv, var=0.5, ao=1.0, maske=0.0, uv=None, beide=False):
 
 
 def hoehenkarte(name, n, ecke, schritt, f):
-    """f(X, Z) -> Höhen, Datei für die Physik"""
     x = ecke + np.arange(n) * schritt
     X, Z = np.meshgrid(x, x, indexing="ij")
     H = f(X, Z).astype("<f4")
@@ -208,7 +196,6 @@ def hoehenkarte(name, n, ecke, schritt, f):
 
 
 def boden(mat, f, x, z, maske=None, ao=None):
-    """Gelände über den Stützstellen x und z, die nicht gleichmäßig liegen müssen"""
     X, Z = np.meshgrid(x, z, indexing="ij")
     P = np.stack([X, f(X, Z), Z], -1).reshape(-1, 3)
     p = flaeche(mat, P, len(x), len(z))

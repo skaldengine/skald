@@ -1,4 +1,3 @@
-//! Ein Netz der Wege, das mitwandert (`[nav] around`): Es reicht nie bis ans Ziel, und doch kommt jeder an.
 #[allow(dead_code)]
 mod hilfe;
 #[allow(dead_code)]
@@ -10,7 +9,6 @@ use skald_asset::MeshInfo;
 use skald_core::{assets::Assets, script::Game};
 use std::sync::Arc;
 
-/// Ein halber Kilometer ebener Boden. Die Kamera bleibt an seinem Anfang
 const SCENE: &str = r#"
 [nav]
 around = 40
@@ -58,7 +56,6 @@ fn tiles(g: &Game) -> usize {
 fn somebody_reaches_a_place_far_outside_the_mesh() {
     let (a, mut g) = world("wandern_weit", "");
     let g = &mut g;
-    // Um die Kamera ist es vom ersten Bild an da, weit weg nicht
     assert_eq!(text(g, "nav:spot(v3(0, 0, -20)) ~= nil, nav:spot(v3(0, 0, -200)) == nil"), "true true");
     g.eval("walker:go_to(v3(4, 0, -260), { speed = 6 })").unwrap();
     let mut most = 0;
@@ -68,7 +65,6 @@ fn somebody_reaches_a_place_far_outside_the_mesh() {
     }
     let far = text(g, "dist(walker.pos, v3(4, 0, -260)) < 0.6, walker.going, blocked");
     assert_eq!(far, "true there 0", "it stands at {}", text(g, "walker.pos"));
-    // Zwei Kreise mit etwas Spielraum, und unterwegs bleibt nichts liegen
     assert!(most < 170, "{most} tiles");
     assert_eq!(text(g, "nav:spot(v3(0, 0, -130)) == nil, nav:spot(v3(0, 0, -20)) ~= nil"), "true true");
 }
@@ -90,7 +86,6 @@ fn a_wall_that_comes_while_nobody_is_there_is_known_later() {
     run(g, &a, 30);
     g.eval("walker:go_to(v3(0, 0, -150), { speed = 6 })").unwrap();
     run(g, &a, 2400);
-    // Der Weg führt um ihr Ende, 12 m neben der geraden Linie
     assert_eq!(text(g, "dist(walker.pos, v3(0, 0, -150)) < 0.6, blocked"), "true 0");
 }
 #[test]

@@ -1,5 +1,3 @@
-"""Netz nach Marken auf Werkstoffe verteilen"""
-
 import numpy as np
 
 from held_form import duenner, netz, nz, woelbung
@@ -7,13 +5,10 @@ from sdf import st
 from .gewicht import teil
 
 LICHT = ("o_naht", "o_naht2", "o_riss")
-SCHMUTZ = 0.75  # Belag in Flecken und Läufen, rechts mehr; Maske und Glefe setzen ihn herab
+SCHMUTZ = 0.75
 
 
 def trennen(S, P, N, T, mats, w, uv=None, B=None):
-    """Netz nach Marken auf Werkstoffe verteilen (um Hundertstelmillimeter versetzt: gemeinsame Ecken
-    dürfte der Packer nie vereinfachen, das Strahlennetz bliebe riesig); Kanten außen heller (B), Mulden bekommen
-    Belag (A)"""
     m = S.marke(P)
     k = woelbung(P, N, T, 3)
     M = m[T]
@@ -40,7 +35,7 @@ def trennen(S, P, N, T, mats, w, uv=None, B=None):
         q = q.S
     gl = (
         q.glimmen(P) if hasattr(q, "glimmen") else None
-    )  # Leuchten läuft weich aus: Stärke in B, Werkstoff mit glow_mask = -1
+    )
     for g in np.unique([mats.get(int(x), mats.get(0, next(iter(mats.values())))) for x in np.unique(t)]):
         q = T[np.isin(t, [x for x in np.unique(t) if mats.get(int(x), mats.get(0, next(iter(mats.values())))) == g])]
         i, j = np.unique(q, return_inverse=True)

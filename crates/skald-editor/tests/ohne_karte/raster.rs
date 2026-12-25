@@ -1,4 +1,3 @@
-//! Dreiecke von egui auf dem Prozessor zeichnen, damit Tests und Menschen die Oberfläche ohne Grafikkarte sehen.
 use skald_editor::{
     egui::{ImageData, TextureId, epaint::Primitive},
     paint::{Drawing, PICTURE},
@@ -14,7 +13,6 @@ pub struct Raster {
     textures: HashMap<TextureId, Texture>,
 }
 impl Raster {
-    /// Jedes Bild einmal, sonst fehlen später Buchstaben
     pub fn learn(&mut self, d: &Drawing) {
         for (id, parts) in &d.textures.set {
             for p in parts {
@@ -57,7 +55,6 @@ impl Raster {
                     for x in from[0]..to[0].min(w) {
                         let q = [x as f32 + 0.5, y as f32 + 0.5];
                         let b = [cross(p[1], p[2], q), cross(p[2], p[0], q), cross(p[0], p[1], q)].map(|e| e / area);
-                        // Kanten gehören nur einem der beiden Dreiecke, sonst zeigt Durchsichtiges Nähte
                         if b.iter().any(|e| *e < 0.0) {
                             continue;
                         }
@@ -79,7 +76,6 @@ impl Raster {
         out.iter().flat_map(|c| c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)).collect()
     }
 }
-/// Statt des Spiels
 fn sky(y: f32) -> [f32; 4] {
     [0.30 + 0.35 * y, 0.38 + 0.25 * y, 0.52 + 0.05 * y, 1.0]
 }

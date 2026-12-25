@@ -1,4 +1,3 @@
-//! Reittiere ohne Bild: `skald/mount` am Boden, über Hindernissen, im Wasser und in der Luft.
 #[allow(dead_code)]
 mod hilfe;
 #[allow(dead_code)]
@@ -83,13 +82,11 @@ fn a_horse_carries_its_rider_through_all_gaits() {
     say(&mut g, "how.sprint = true");
     run(&mut g, &a, 300);
     ok(&mut g, "pferd.pace == 'gallop' and h.s.speed > 11 and h.s.wind < 1");
-    // Im Galopp ist der Bogen weit: Nach einer halben Sekunde schaut es noch lange nicht nach links
     say(&mut g, "way = v3(-1, 0, 0)");
     run(&mut g, &a, 30);
     ok(&mut g, "pferd.yaw > 1 and pferd.yaw < 45");
     run(&mut g, &a, 200);
     ok(&mut g, "math.abs(wrap(pferd.yaw - 90)) < 3 and pferd.lead == 'left'");
-    // Absitzen heißt erst anhalten
     say(&mut g, "assert(h:use(held) == 'off')");
     ok(&mut g, "held.mounted == pferd");
     run(&mut g, &a, 400);
@@ -129,7 +126,6 @@ fn a_rider_is_thrown_and_gets_up_again() {
     ok(&mut g, "held.mounted == nil and held.down and heard.throw == 1");
     run(&mut g, &a, 480);
     ok(&mut g, "not held.down and h.s.speed == 0");
-    // Stürzt das Tier, stürzt er mit
     say(&mut g, "h:board(held, 0)");
     run(&mut g, &a, 10);
     say(&mut g, "pferd:fall()");
@@ -145,7 +141,6 @@ fn it_comes_when_called_and_follows() {
     say(&mut g, "h:follow(held); held.vel = v3(2, 0, 0)");
     run(&mut g, &a, 600);
     ok(&mut g, "dist(held.pos, pferd.pos) < 9 and pferd.pos.x > 26");
-    // Viel zu weit weg: Es kommt aus der Nähe
     say(&mut g, "held.vel = v3(); held.pos = v3(-150, 0, -150); cam.pos = v3(-150, 2, -145); cam.target = held.pos");
     run(&mut g, &a, 30);
     ok(&mut g, "heard.appear == 1 and dist(held.pos, pferd.pos) < 30");

@@ -1,15 +1,11 @@
-//! Wie viel früher als nötig ein Bild abgeschickt wird. Weckt das Betriebssystem zu spät, geht der Karte die Arbeit aus:
-//! Dann kommt ein Bild doppelt so spät und das nächste gleich hinterher. Deshalb wächst der Vorsprung nach jedem Mal.
 use super::SPARE;
 use std::{
     sync::atomic::{AtomicU32, Ordering},
     time::{Duration, Instant},
 };
 
-/// So viel kommt je Mal dazu, und mehr wird es nie, in Mikrosekunden
 const STEP: u32 = 1000;
 const MOST: u32 = 8000;
-/// So früh weckt es sich und zählt den Rest ab: Auf etwa eine halbe Millisekunde genau weckt das Betriebssystem
 const AWAKE: Duration = Duration::from_micros(900);
 
 #[derive(Default)]
@@ -18,16 +14,13 @@ impl Margin {
     pub fn now(&self) -> Duration {
         SPARE + Duration::from_micros(self.0.load(Ordering::Relaxed).into())
     }
-    /// Die Karte wartete schon
     pub(super) fn late(&self) {
         self.0.store((self.0.load(Ordering::Relaxed) + STEP).min(MOST), Ordering::Relaxed);
     }
-    /// Rechtzeitig: Langsam geht es zurück, nach etwa einer Sekunde auf die Hälfte
     pub(super) fn fine(&self) {
         self.0.store(self.0.load(Ordering::Relaxed) * 99 / 100, Ordering::Relaxed);
     }
 }
-/// Schlafen und pünktlich aufwachen
 pub fn nap(time: Duration) {
     let end = Instant::now() + time;
     if let Some(t) = time.checked_sub(AWAKE) {

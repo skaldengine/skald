@@ -1,5 +1,3 @@
-//! Wer ist in der Nähe? Ein Raster, nach dem alle Zeilen sortiert werden. Der Aufbau zählt nur und verteilt dann,
-//! die Suche liest am Stück.
 use crate::table::{Table, X, Z};
 use glam::Vec2;
 use skald_work::gather;
@@ -10,14 +8,11 @@ pub struct Spots {
     cell: f32,
     w: i32,
     h: i32,
-    /// Erster Eintrag jeder Zelle, am Ende die Anzahl
     start: Vec<u32>,
-    /// Zeile und Ort, nach Zellen sortiert
     pub rows: Vec<u32>,
     pub at: Vec<Vec2>,
 }
 impl Spots {
-    /// `cell`: am besten so groß wie der übliche Umkreis der Suchen
     pub fn build(&mut self, t: &Table, cell: f32) {
         let (x, z) = (t.f(X), t.f(Z));
         self.build_from(t.live(), x, z, cell);
@@ -32,9 +27,7 @@ impl Spots {
         if lo.x > hi.x {
             (lo, hi) = (Vec2::ZERO, Vec2::ZERO);
         }
-        // Verirrt sich einer weit hinaus, werden die Zellen größer statt unzählbar
         let wide = (hi - lo).max_element();
-        // Stehen sie weit verstreut, wären die meisten Zellen leer: etwa eine je Ding genügt
         let (size, some) = (hi - lo, live.len().max(64) as f32);
         self.cell = cell.max(0.1).max(wide / 2000.0).max((size.x * size.y / some).sqrt() * 0.8);
         self.from = lo;
@@ -65,7 +58,6 @@ impl Spots {
             *k += 1;
         }
     }
-    /// Jeden im Umkreis `r` besuchen: Zeile, Ort, Quadrat des Abstands
     #[inline]
     pub fn each(&self, p: Vec2, r: f32, mut f: impl FnMut(u32, Vec2, f32)) {
         if self.rows.is_empty() {
@@ -78,7 +70,6 @@ impl Spots {
             return;
         }
         for j in j0..=j1 {
-            // Zellen einer Reihe liegen hintereinander
             let from = self.start[(j * self.w + i0) as usize] as usize;
             let to = self.start[(j * self.w + i1) as usize + 1] as usize;
             for k in from..to {
@@ -89,9 +80,7 @@ impl Spots {
             }
         }
     }
-    /// Der Nächste, für den `good` gilt. Bei gleichem Abstand die kleinere Zeile
     pub fn nearest(&self, p: Vec2, r: f32, mut good: impl FnMut(u32) -> bool) -> Option<(u32, f32)> {
-        // Erst eng suchen: Meist ist schon jemand da
         let mut reach = r.min(self.cell);
         loop {
             let mut best: Option<(f32, u32)> = None;
@@ -100,7 +89,6 @@ impl Spots {
                     best = Some((d, k));
                 }
             });
-            // `r` kommt aus einer Regel und ist womöglich keine Zahl
             if best.is_some() || reach >= r || r.is_nan() {
                 return best.map(|b| (b.1, b.0.sqrt()));
             }

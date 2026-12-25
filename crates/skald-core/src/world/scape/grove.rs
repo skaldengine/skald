@@ -1,4 +1,3 @@
-//! Stämme und Felsen eines Landes als feste Körper, für das Netz der Wege: Es kennt alle, nicht nur die um Figuren.
 use super::trunks::shape_of;
 use crate::{
     land::Country,
@@ -12,17 +11,13 @@ use std::{
     sync::Arc,
 };
 
-/// So weit ragt der größte Fels über seine Mitte hinaus
 const REACH: f32 = 4.0;
 
 #[derive(Clone)]
 pub(crate) struct Grove {
     pub country: Arc<Country>,
-    /// Gefällt, oder ein Haus steht dort
     gone: Arc<HashSet<u64>>,
-    /// Straßen und Häuser einer Stadt, auf denen nichts steht
     plan: Option<Plan>,
-    /// Dreiecke der Felsen
     molds: Arc<HashMap<String, Faces>>,
 }
 impl Grove {
@@ -36,7 +31,6 @@ impl Grove {
             molds: Arc::new(firm.collect()),
         })
     }
-    /// Dieselben Felsen, aber was inzwischen gefällt ist, fehlt
     pub fn now(&self, w: &World) -> Self {
         let gone = w.scape.as_ref().map_or(self.gone.clone(), |s| s.gone.clone());
         Self { gone, plan: Self::town(w), ..self.clone() }
@@ -44,7 +38,6 @@ impl Grove {
     fn town(w: &World) -> Option<Plan> {
         w.sim.as_ref().and_then(|l| l.plan()).cloned()
     }
-    /// Alles Feste, das in dieses Rechteck reicht
     pub fn rocks(&self, lo: Vec2, hi: Vec2) -> Vec<Rock> {
         let c = &self.country;
         let hard = |k: &skald_land::flora::Kind| k.desc.hard();

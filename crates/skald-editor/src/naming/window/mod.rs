@@ -1,4 +1,3 @@
-//! Das Fenster dazu: neuer Name, wo es überall beim Namen genannt wird, und was sich davon mit ändert.
 mod sheet;
 
 use super::{Done, Way, follow, show, stay};
@@ -12,20 +11,15 @@ pub struct Window {
     what: Named,
     name: String,
     way: Way,
-    /// Der neue Name
     text: String,
-    /// Material: seine Datei, wo es danach stehen soll, und alle, die es gibt
     home: String,
     file: String,
     files: Vec<String>,
-    /// Alle anderen dieser Art, und welches davon beim Löschen an seine Stelle tritt. Leer: keines
     others: Vec<String>,
     instead: String,
     uses: Uses,
     picked: Vec<bool>,
-    /// Stand der Texte, zu dem `uses` gehört
     seen: Option<u64>,
-    /// Modelle, die dieses Material selbst mitbringen. `true`: liegt im Spiel
     models: Vec<(String, bool)>,
     job: Option<JoinHandle<Vec<(String, bool)>>>,
     error: String,
@@ -60,7 +54,6 @@ impl Window {
             fresh: true,
         }
     }
-    /// Die Stellen neu suchen, sobald sich ein Text geändert hat
     fn look(&mut self, cx: &Cx) {
         if let Some(j) = self.job.take_if(|j| j.is_finished()) {
             self.models = j.join().unwrap_or_default();
@@ -73,7 +66,6 @@ impl Window {
         self.uses = cx.ed.docs.p.uses(self.what, &self.name);
         self.picked = self.uses.all.iter().map(|u| u.sure).collect();
     }
-    /// Warum es so nicht geht, noch bevor jemand es versucht
     fn wrong(&self) -> Option<String> {
         let own = self.models.iter().filter(|m| m.1).map(|m| m.0.as_str());
         let own: Vec<&str> = own.take(6).collect();
@@ -88,7 +80,6 @@ impl Window {
         (self.way == Way::Delete && self.what == Named::Scene && self.others.is_empty())
             .then(|| "This is the only scene of the game, make another first".into())
     }
-    /// Alles auf einmal, ein Schritt im Verlauf
     fn run(&self, cx: &mut Cx) -> Result<()> {
         let (what, name, to) = (self.what, self.name.as_str(), self.text.trim());
         let picked: Vec<Use> = self.uses.all.iter().zip(&self.picked).filter(|u| *u.1).map(|u| u.0.clone()).collect();
@@ -142,7 +133,6 @@ impl Window {
         Ok(())
     }
 }
-/// Welche Modelle bringen dieses Material mit? Gelesen wird nebenher, nur der Anfang jeder Datei
 fn models(cx: &Cx, name: &str) -> Option<JoinHandle<Vec<(String, bool)>>> {
     let all: Vec<_> = cx.ed.library.all.get(&AssetKind::Model)?.values().cloned().collect();
     let name = name.to_string();
@@ -153,10 +143,8 @@ fn models(cx: &Cx, name: &str) -> Option<JoinHandle<Vec<(String, bool)>>> {
     };
     std::thread::Builder::new().name("names in models".into()).spawn(work).ok()
 }
-/// Einmal je Bild im Hauptfenster
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     let Some(mut w) = cx.ed.naming.window.take() else { return };
-    // Eine Frage oder ein Spielstart geht vor
     if cx.ed.play.on() {
         return;
     }
@@ -165,7 +153,6 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
         ctx.request_repaint_after(std::time::Duration::from_millis(100));
     }
     let mut hit = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)).then_some(false);
-    // Auswahlfelder klappen in `Foreground` auf, also liegt das Fenster nicht darüber
     shade_at(ctx, "naming shade", Order::Middle);
     let area = egui::Area::new(Id::unique("naming")).order(Order::Foreground);
     area.anchor(Align2::CENTER_TOP, vec2(0.0, 90.0)).show(ctx, |ui| {
@@ -177,13 +164,10 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     });
     match hit {
         Some(false) => return,
-        Some(true) => {
-            // Nichts hat sich geändert: Das Fenster bleibt offen und sagt, warum
-            match w.run(cx) {
-                Ok(()) => return,
-                Err(e) => w.error = format!("{e:#}"),
-            }
-        }
+        Some(true) => match w.run(cx) {
+            Ok(()) => return,
+            Err(e) => w.error = format!("{e:#}"),
+        },
         None => {}
     }
     cx.ed.naming.window = Some(w);

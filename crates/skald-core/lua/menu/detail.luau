@@ -1,10 +1,8 @@
--- Rechte Seite der Einstellungen: was die Option tut, was sie kostet, eine Vorschau.
 local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local R = require("skald/menu/row")
 local P = {}
 
--- Untertitel, wie sie im Spiel aussehen
 function P.subtitle(x, y, w, a)
     local h = 150
     ui:gradient(x, y, w, h, { 0.20, 0.25, 0.30, a }, { 0.40, 0.36, 0.30, a }, true)
@@ -14,7 +12,6 @@ function P.subtitle(x, y, w, a)
     return h
 end
 
--- Drei Zeichen auf Schwarz, das linke soll fast verschwinden
 function P.brightness(x, y, w, a)
     local h = 170
     ui:rect(x, y, w, h, { 0, 0, 0, a }, 3)
@@ -28,7 +25,6 @@ function P.brightness(x, y, w, a)
     return h + 22 + B.para(x, y + h + 22, B.say("bright_help"), 13.5, w, { a = a, color = "dim" })
 end
 
--- Farben, die sich bei Farbfehlsichtigkeit gleichen
 function P.colours(x, y, w, a)
     local list = {
         { 0.75, 0.12, 0.08 },
@@ -45,7 +41,6 @@ function P.colours(x, y, w, a)
     return 86
 end
 
--- Alle Knöpfe, wie sie im Spiel erscheinen
 function P.glyphs(x, y, w, a)
     local rows = {
         { "South", "East", "West", "North", "DPadUp", "LeftStickRight" },
@@ -60,7 +55,6 @@ function P.glyphs(x, y, w, a)
     return 112
 end
 
--- Vibration ausprobieren
 function P.rumble(x, y, w, a, page)
     local k = settings:get("controls.vibration") / 100
     local t = B.t - (page.rumble or -9)
@@ -89,7 +83,6 @@ local function cost(x, y, w, name, level, a)
     return 34
 end
 
--- Gemessene Zeiten je Wert als kleine Balken. Was gerade gilt, ist hell
 local function times(o, x, y, w, a)
     if not next(o.ms) or o.kind ~= "choice" then return 0 end
     local most, rows = 0.1, {}
@@ -132,7 +125,6 @@ function P.draw(page, o, x, y, w, a)
     return y
 end
 
--- Kleine Anzeige unten rechts: Karte, Zeit, Auflösung, Speicher
 function P.stats(x, y, w, a)
     local s = settings:stats()
     if s.fps <= 0 then return end

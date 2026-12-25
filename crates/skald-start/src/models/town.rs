@@ -1,5 +1,3 @@
-//! Häuser einer kleinen Stadt: Sockel, Fachwerk, Schindeldach. Alle stehen auf 0 und sehen mit ihrer Front nach −z,
-//! zur Straße. Unter ihrem Grundriss bleibt Platz bis zu den Maßen in `[building.…] size`.
 use super::{
     mesh::{grid, vert},
     parts::{tube, turned, wind},
@@ -10,18 +8,15 @@ use std::f32::consts::FRAC_PI_2;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Baustelle: legt alles gedreht und verschoben ab
 pub struct Site<'a> {
     pub m: &'a mut RawMesh,
     turn: Mat3,
     at: Vec3,
 }
 impl Site<'_> {
-    /// Dieselbe Baustelle, um `k` Viertel gedreht
     pub fn side(&mut self, k: usize) -> Site<'_> {
         Site { turn: self.turn * Mat3::from_rotation_y(k as f32 * FRAC_PI_2), at: self.at, m: &mut *self.m }
     }
-    /// und um `by` verschoben
     pub fn moved(&mut self, by: Vec3) -> Site<'_> {
         Site { turn: self.turn, at: self.at + self.turn * by, m: &mut *self.m }
     }
@@ -34,7 +29,6 @@ impl Site<'_> {
     pub fn pole(&mut self, mat: &str, a: Vec3, b: Vec3, r: f32) {
         tube(self.m, mat, self.at + self.turn * a, self.at + self.turn * b, r, r, 14);
     }
-    /// Vier Wände mit Fachwerk: halbe Breite, Höhe des Bodens, Höhe, halbe Tiefe
     pub fn walls(&mut self, hx: f32, y: f32, h: f32, hz: f32) {
         self.put("plaster", V(0.0, y + h * 0.5, 0.0), V(hx, h * 0.5, hz));
         for k in 0..4 {
@@ -48,7 +42,6 @@ impl Site<'_> {
             for i in 0..=n {
                 s.put("timber", V(-w + bay * i as f32, y + h * 0.5, -d), V(0.09, h * 0.5 - 0.02, 0.06));
             }
-            // Streben in den Feldern an den Ecken, unten nach außen
             for e in [-1.0, 1.0] {
                 let lean = Mat3::from_rotation_z(e * (bay * 0.8).atan2(h));
                 let at = V(e * (w - bay * 0.5), y + h * 0.5, -d);
@@ -56,7 +49,6 @@ impl Site<'_> {
             }
         }
     }
-    /// Satteldach, First entlang z. Giebel vorne und hinten mit Putz und Balken
     pub fn roof(&mut self, hx: f32, y: f32, rise: f32, hz: f32) {
         for s in [-1.0, 1.0] {
             let (turn, to) = (self.turn, self.at);
@@ -70,7 +62,6 @@ impl Site<'_> {
         }
         self.tiles(hx, y, rise, hz);
     }
-    /// Nur das Dach, ohne Giebel
     pub fn tiles(&mut self, hx: f32, y: f32, rise: f32, hz: f32) {
         let (a, over) = (rise.atan2(hx), 0.5);
         let long = hx.hypot(rise) + over;
@@ -80,7 +71,6 @@ impl Site<'_> {
             let slope = Mat3::from_rotation_z(-s * a);
             let on = |t: f32, up: f32| V(0.0, y + rise, 0.0) + slope * V(s * t, up, 0.0);
             self.tilt("timber", on(long * 0.5, 0.02), V(long * 0.5 - 0.05, 0.03, hz + over - 0.06), slope);
-            // Reihen von Schindeln, jede liegt auf der unter ihr
             let lifted = Mat3::from_rotation_z(-s * (a - 0.07));
             for k in 0..rows as usize {
                 let at = on((k as f32 + 0.5) * step, 0.10);
@@ -93,7 +83,6 @@ impl Site<'_> {
         }
         self.pole("roof", V(0.0, y + rise + 0.10, -hz - over), V(0.0, y + rise + 0.10, hz + over), 0.12);
     }
-    /// Fenster in der Wand bei z = −d, mit Läden
     pub fn window(&mut self, x: f32, y: f32, d: f32) {
         self.put("window", V(x, y, -d - 0.03), V(0.36, 0.46, 0.05));
         for s in [-1.0, 1.0] {
@@ -118,7 +107,6 @@ impl Site<'_> {
     pub fn plinth(&mut self, hx: f32, hz: f32) {
         self.put("stone", V(0.0, 0.12, 0.0), V(hx + 0.10, 0.16, hz + 0.10));
     }
-    /// Schild an einem Ausleger über der Tür
     pub fn sign(&mut self, x: f32, y: f32, d: f32) {
         self.pole("timber", V(x, y, -d), V(x, y, -d - 1.0), 0.04);
         self.put("shutter", V(x, y - 0.45, -d - 0.62), V(0.03, 0.30, 0.30));
@@ -129,7 +117,6 @@ pub fn site(f: impl Fn(&mut Site)) -> RawMesh {
     f(&mut Site { m: &mut m, turn: Mat3::IDENTITY, at: Vec3::ZERO });
     m
 }
-/// Wohnhäuser, 8 × 9 m: niedrig mit Giebel zur Straße, hoch mit Traufe zur Straße, hoch mit vorgebautem Stock
 pub fn cottage(k: usize) -> RawMesh {
     site(|s| match k {
         0 => {

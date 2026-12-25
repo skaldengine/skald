@@ -1,12 +1,8 @@
-"""Liest das freie Kopfmodell ICT-FaceKit (MIT, siehe LICENCES.md) einmal ein und legt es als ict.npz ab.
-python -I art/labor/gesichter/ict.py cache/gesichter/ict/ICT-FaceKit-master/FaceXModel cache/gesichter/ict.npz"""
-
 import glob, os, sys
 import numpy as np
 
 
 def corners(path):
-    """Ecken, UV und Flächen (Ort, UV) einer OBJ-Datei"""
     v, t, f = [], [], []
     for z in open(path, encoding="ascii", errors="replace"):
         p = z.split()
@@ -27,7 +23,6 @@ def places(path):
 
 def main(src, dst):
     v, uv, f = corners(os.path.join(src, "generic_neutral_mesh.obj"))
-    # Flächen in Dreiecke zerlegen, jedes merkt sich seine Fläche
     tris, tuv, of = [], [], []
     for k, q in enumerate(f):
         for i in range(1, len(q) - 1):

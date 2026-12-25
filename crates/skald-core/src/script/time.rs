@@ -1,4 +1,3 @@
-//! `time`: Spielzeit, Zeitlupe und das kurze Stocken bei Treffern.
 use super::{R, access::with};
 use mlua::{Lua, UserData, UserDataFields, UserDataMethods};
 

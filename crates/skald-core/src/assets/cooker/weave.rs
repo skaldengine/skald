@@ -1,4 +1,3 @@
-//! Rechennetze für Stoffe aufbereiten, `modell.weave` liegt neben dem aufbereiteten Modell.
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result};
@@ -8,7 +7,6 @@ use skald_asset::{
 };
 use std::{collections::BTreeMap, path::Path};
 
-/// Aus `fabrics.toml` und allen Dateien in `fabrics/`
 pub(in crate::assets) fn fabrics(game: &Path) -> Result<BTreeMap<String, FabricDesc>> {
     let mut all = BTreeMap::new();
     let one = Some(game.join("fabrics.toml")).filter(|f| files::exists(f));
@@ -25,7 +23,6 @@ pub(in crate::assets) fn fabrics(game: &Path) -> Result<BTreeMap<String, FabricD
 }
 
 impl Cooker {
-    /// Steht das Modell als Stoff in `fabrics.toml`? Fehler darin meldet erst das Laden der Szene.
     pub(super) fn cloth(&self, name: &str) -> Option<FabricDesc> {
         fabrics(&self.game).ok()?.remove(name)
     }

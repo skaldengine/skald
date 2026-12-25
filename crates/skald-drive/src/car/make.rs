@@ -1,4 +1,3 @@
-//! Aus der Beschreibung werden feste Werte: beim Bauen und noch einmal, wenn die Werkstatt ein Teil gewechselt hat.
 use super::{Car, Fixed, gears};
 use crate::{
     G,
@@ -12,7 +11,6 @@ pub(super) fn fixed(desc: &CarDesc, tyres: &[TyreDesc; 2]) -> (Fixed, [Tyre; 2])
     let axles = [&desc.front, &desc.rear];
     let share = [desc.balance, 1.0 - desc.balance];
     let sprung = (desc.mass - 2.0 * (axles[0].wheel_mass + axles[1].wheel_mass)).max(desc.mass * 0.4);
-    // So verteilt, dass der Wagenkasten ohne Nicken steht
     let rest = share.map(|s| sprung * s * 0.5 * G);
     let load = [0, 1].map(|a| rest[a] + axles[a].wheel_mass * G);
     let normal = desc.mass * 0.25 * G;
@@ -27,7 +25,6 @@ pub(super) fn fixed(desc: &CarDesc, tyres: &[TyreDesc; 2]) -> (Fixed, [Tyre; 2])
         rest,
         free: [0, 1].map(|a| axles[a].radius + load[a] / (tyres[a].spring * 1000.0)),
         damp,
-        // Reifen und Felge: viel Masse außen. Ein Drittel gehört zur Aufhängung und dreht sich nicht
         wheel_inertia: [0, 1].map(|a| 0.62 * 0.8 * axles[a].wheel_mass * axles[a].radius.powi(2)),
         up: gears::points(desc),
         tyre_size: [0, 1].map(|a| (axles[a].width * axles[a].radius / 0.08).clamp(0.1, 8.0)),
@@ -36,8 +33,6 @@ pub(super) fn fixed(desc: &CarDesc, tyres: &[TyreDesc; 2]) -> (Fixed, [Tyre; 2])
     (fixed, [0, 1].map(|a| Tyre::new(&tyres[a], axles[a].radius, normal)))
 }
 impl Car {
-    /// Umgebaut, wo es gerade steht. `tyres` sind die, die jetzt darauf sind: Wer neue will, ruft danach
-    /// [`Car::fit`]. Der Tank bleibt so voll, wie er war
     pub fn rebuild(&mut self, desc: Arc<CarDesc>, tyres: &[TyreDesc; 2]) {
         let (origin, rot) = (self.origin(), self.s.rot);
         let full = if self.desc.tank > 0.0 { self.s.fuel / self.desc.tank } else { 1.0 };
@@ -47,7 +42,6 @@ impl Car {
         (self.s.gear, self.s.next, self.s.shift) = (self.s.gear.min(top), self.s.next.min(top), 0.0);
         self.s.fuel = full * self.desc.tank;
         self.s.boost = if self.desc.engine.turbo.is_some() { self.s.boost } else { 0.0 };
-        // Der Schwerpunkt liegt jetzt vielleicht woanders im Auto
         self.shift_to(origin, rot);
     }
 }
@@ -87,7 +81,6 @@ mod tests {
         assert!(old.origin().distance(new.origin()) < 1e-4);
         [&mut new, &mut old].into_iter().for_each(|c| run(c, 1.0, 3.0));
         assert!((new.speed() - old.speed()).abs() < 0.01, "{} {}", new.speed(), old.speed());
-        // Am Anfang begrenzen die Reifen, und mit mehr Last vorn sogar früher. Danach zählt die Kraft
         let mut stock = stock();
         run(&mut stock, 1.0, 9.0);
         run(&mut new, 1.0, 6.0);

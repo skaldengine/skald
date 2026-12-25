@@ -1,4 +1,3 @@
-//! Arten von Werten: wie sie in `net.toml` heißen, wie sie gerundet werden und wie viele Bits ein neuer Wert kostet.
 mod wire;
 
 use super::Texts;
@@ -7,22 +6,17 @@ use glam::{Quat, Vec3};
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
     Bool,
-    /// Ganze Zahl von, bis
     Whole(i32, i32),
-    /// Kleinster Wert, Schritt, größte Nummer
     Step(f64, f64, i32),
     Word(Vec<String>),
     Number,
     Direction,
-    /// Ort oder Geschwindigkeit in Schritten dieser Größe
     Grid(f32),
     Vector,
-    /// Ding: seine Nummer im Netz + 1, 0 = keines
     Thing,
     Player,
     Text(usize),
     Turn,
-    /// Grad, 4096 Schritte im Kreis
     Angle,
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -36,14 +30,12 @@ pub enum Value {
     Thing(u16),
     Player(u8),
 }
-/// Kürzester Weg im Kreis
 fn around(d: i32) -> i32 {
     (d + 2048).rem_euclid(4096) - 2048
 }
 const FINE: f32 = 2047.0;
 
 impl Kind {
-    /// Art aus dem Text in `net.toml`
     pub fn parse(t: &str) -> Result<Self, String> {
         let num =
             |s: &str| s.trim().parse::<f64>().map_err(|_| format!("'{}' in type '{t}' is not a number", s.trim()));
@@ -96,14 +88,12 @@ impl Kind {
             _ => 1,
         }
     }
-    /// Zellen eines Werts, den noch niemand gesetzt hat
     pub fn blank(&self, out: &mut [i32]) {
         out.fill(0);
         if *self == Self::Turn {
             out[0] = 3;
         }
     }
-    /// Runden. Zu große Zahlen werden begrenzt, eine andere Art ist ein Fehler
     pub fn pack(&self, v: &Value, texts: &mut Texts, out: &mut [i32]) -> Result<(), String> {
         let all = |out: &mut [i32], v: Vec3, f: &dyn Fn(f32) -> i32| {
             out.iter_mut().zip(v.to_array()).for_each(|(o, x)| *o = f(x))
@@ -148,7 +138,6 @@ impl Kind {
         match self {
             Self::Bool => Value::Bool(c[0] != 0),
             Self::Whole(a, _) => Value::Number(a.wrapping_add(c[0]) as f64),
-            // Auf kurze Zahlen gerundet: 0.3 statt 0.30000000000000004
             Self::Step(a, s, _) => Value::Number(((a + s * c[0] as f64) * 1e6).round() / 1e6),
             Self::Word(w) => Value::Text(w.get(c[0] as usize).cloned().unwrap_or_default()),
             Self::Number => Value::Number(f(c[0]) as f64),
@@ -177,7 +166,6 @@ impl Kind {
             Self::Angle => Value::Number(c[0] as f64 * 360.0 / 4096.0),
         }
     }
-    /// Zwischen zwei Ständen. Was sich nicht mischen lässt, bleibt bis zum Ende beim ersten
     pub fn mix(&self, a: &[i32], b: &[i32], k: f32, texts: &Texts) -> Value {
         let (x, y) = (self.unpack(a, texts), self.unpack(b, texts));
         match (self, x, y) {
@@ -224,7 +212,6 @@ impl Value {
         }
     }
 }
-/// Richtung auf ein Oktaeder und dessen Fläche auf ein Quadrat geklappt, je 12 Bits
 fn octa(v: Vec3) -> i32 {
     let v = v.normalize_or(Vec3::NEG_Z);
     let s = v.x.abs() + v.y.abs() + v.z.abs();

@@ -1,5 +1,3 @@
-"""Stoffbahnen, Fellbüschel und Zufallspunkte auf einem Netz"""
-
 import os
 
 import numpy as np
@@ -8,7 +6,6 @@ from sdf import F, V, ln
 
 
 def cloth(pos, u_n, v_n, thick, uv_size, seed, hem=None):
-    """Stoffbahn als geschlossene, dünne Hülle. pos(u, v) → (N,3); hem(u) kürzt den Saum. Liefert P, N, T, uv, u, v"""
     u_n, v_n = int(u_n / DETAIL**0.7), int(v_n / DETAIL**0.7)
     u, v = np.meshgrid(np.linspace(0, 1, u_n), np.linspace(0, 1, v_n), indexing="ij")
     u = u.ravel()
@@ -50,7 +47,6 @@ def cloth(pos, u_n, v_n, thick, uv_size, seed, hem=None):
 
 
 def fur(P, N, D, length, width, seed, segs=5, curl=0.35):
-    """Fellbüschel: gebogene, spitz zulaufende dreikantige Strähnen. P Wurzel, N Fläche, D Wuchsrichtung"""
     r = np.random.RandomState(seed)
     n = len(P)
     D = D / ln(D)[:, None]
@@ -109,7 +105,6 @@ def fur(P, N, D, length, width, seed, segs=5, curl=0.35):
 
 
 def scatter(P, N, T, count, seed, keep=None):
-    """Zufallspunkte gleichmäßig auf einem Netz"""
     r = np.random.RandomState(seed)
     a = P[T[:, 0]]
     ar = ln(np.cross(P[T[:, 1]] - a, P[T[:, 2]] - a))
@@ -123,5 +118,4 @@ def scatter(P, N, T, count, seed, keep=None):
     return (P[T[i]] * w).sum(1), n / ln(n)[:, None]
 
 
-# Rasterweite im Verhältnis zur Angabe im Teil. Kleiner = feiner, kostet quadratisch.
 DETAIL = float(os.environ.get("DETAIL", 1.45))

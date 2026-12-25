@@ -1,5 +1,3 @@
-"""Bogen: jede Bewegung in gleichmäßigen Bildern von schräg vorn und von der Seite, schattiert nach Tiefe"""
-
 import math
 import os
 
@@ -13,20 +11,17 @@ from .figur import koerper
 from .gestell import FIG
 from .posen import lies
 
-PX = 170  # Breite eines Bildes
+PX = 170
 HOCH = int(PX * 1.45)
-SC = PX / 2.5  # Pixel je Meter
+SC = PX / 2.5
 BODEN = HOCH - 26
 
 
 def weg(P):
-    """zurückgelegter Weg als Ort in der Welt"""
     return np.array([P["move"][0], 0, -P["move"][1]])
 
 
 class Sicht:
-    """Blick auf die Figur, um grad gedreht; Bild i steht an der i-ten Stelle der Reihe"""
-
     def __init__(s, grad):
         s.c, s.q = math.cos(math.radians(grad)), math.sin(math.radians(grad))
 
@@ -38,12 +33,10 @@ class Sicht:
 
 
 def scharf(ev, t):
-    """Trifft die Klinge zu dieser Zeit?"""
     return any(e[1] == "an" and e[0] <= t for e in ev) and not any(e[1] == "aus" and e[0] < t for e in ev)
 
 
 def waffe(P, h, o, an):
-    """Schaft und Klinge als Kapseln"""
     w0, w1 = o["waffe"]
     bl = nz(P["blade"])
     farbe = (255, 120, 90) if an else (225, 230, 235)
@@ -53,7 +46,6 @@ def waffe(P, h, o, an):
 
 
 def kapsel(D, S, i, d, k):
-    """eine Kapsel mit dunklem Rand, hinten dunkler"""
     a, b, r0, r1, col = k
     f = 0.72 + 0.28 * np.clip(d / 0.5 + 0.5, 0, 1)
     col = tuple(int(x * f) for x in col)
@@ -71,7 +63,6 @@ def kapsel(D, S, i, d, k):
 
 
 def reihe(name, o, ev, t, A, n, grad):
-    """n Bilder einer Bewegung nebeneinander, dazu die Bahn der Klingenspitze"""
     S = Sicht(grad)
     figuren = [koerper(o["rig"], P) for P in A]
     bahn = [(hand + weg(P)) + nz(P["blade"]) * o["waffe"][1] for (_, hand), P in zip(figuren, A)]

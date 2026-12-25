@@ -1,5 +1,4 @@
 #!/bin/sh
-# Die Sätze des Mönchs mit der eigenen Stimme sprechen: games/labor/speech/gesichter_*.wav
 cd "$(dirname "$0")/../../.." || exit 1
 sag() {
     ./target/release/skald --game labor voice "$2" --name "gesichter_$1" \

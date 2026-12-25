@@ -1,8 +1,4 @@
-"""Oruns Kopf: Totenmaske aus Jade und Gold, Drachenschädel, Geweih, Krone aus Orgelpfeifen, das verdorrte
-Gesicht darunter.
-python art/orun_kopf.py maske|schaedel|geweih|krone|kopf [Raster] [zorn]"""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import os
 import sys

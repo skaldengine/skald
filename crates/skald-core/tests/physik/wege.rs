@@ -1,8 +1,5 @@
-//! Das Netz der Wege springt mit zurück: Wer sich verrechnet und noch einmal rechnet, geht genau dieselben Wege wie
-//! jemand, der sich nie verrechnete, und zwar in jedem Bild.
 use super::hilfe::Yard;
 
-/// Eine Mauer, an deren rechtem Ende es weitergeht. In diesem Bild verschwindet sie
 const FALLS: usize = 20;
 const END: usize = 110;
 
@@ -16,7 +13,6 @@ fn yard(name: &str) -> Yard {
     y.eval("held:go_to(v3(-3, 0, -5), { speed = 4 })");
     y
 }
-/// Was nach jedem Bild gilt: wo er steht und das wievielte Netz es ist
 fn go(y: &mut Yard, frames: std::ops::Range<usize>) -> Vec<String> {
     let one = |t: usize| {
         if t == FALLS {
@@ -38,7 +34,6 @@ fn whoever_goes_back_walks_the_same_way_again() {
     let mut y = yard("way_again");
     let mut t = 0;
     let mut all = vec![];
-    // Vor dem Verschwinden, solange es ruhig werden muss, während gebaut wird, und kurz bevor es gilt
     for back in [FALLS - 4, FALLS + 5, new - 4, new - 1] {
         all.extend(go(&mut y, t..back));
         t = back;

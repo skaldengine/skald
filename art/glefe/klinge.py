@@ -1,5 +1,3 @@
-"""Klinge als Feld: Umriss, Keilschliff, Scharten, Gravur"""
-
 import numba
 import numpy as np
 from scipy.spatial import cKDTree
@@ -8,7 +6,6 @@ from held_form import nz, spline
 from sdf import F, V, st
 
 HINTEN, KRAGEN, SPITZE = -0.55, 0.56, 1.245
-# ---------------------------------------------------------------- Klinge als Feld
 UMRISS = np.array(
     [
         (0.560, 0.016),
@@ -34,7 +31,7 @@ UMRISS = np.array(
         (0.56, -0.016),
     ]
 )
-RUECKEN = 9  # ab hier Rücken
+RUECKEN = 9
 
 
 def _umriss():
@@ -67,12 +64,8 @@ def _innen(q, V_):
 
 
 class Klinge:
-    """Keilschliff aus dem Abstand zur Schneide, Scharten, Schmiedewellen, Gravur und Adern. Marken 0 Stahl,
-    5 Ader, 1 Gold"""
-
     def __init__(s):
         s.k, s.r = cKDTree(EDGE), cKDTree(np.r_[BACK, UMRISS[-1:] * 0.5 + UMRISS[:1] * 0.5])
-        # Adern: Äste vom Kiefer in den Stahl
         g = np.random.RandomState(6)
         A = []
 
@@ -135,7 +128,6 @@ class Klinge:
         return q, e, b, d2, w, ad
 
     def welle(s, q, e, b):
-        # eingehauene Wasserwellen im oberen Drittel, vom Kiefer weg flacher
         o = np.stack([q[:, 0] * 1.0, q[:, 1] * 1.0], 1)
         m = st(0.054, 0.062, e) * st(0.004, 0.010, b)
         r_ = np.full(len(o), 9.0)
@@ -146,7 +138,7 @@ class Klinge:
                 r = np.linalg.norm(o - c, axis=1)
                 k = (r < 0.033) & (hoch < 0)
                 r_[k] = r[k]
-                hoch[k] = 1  # Seigaiha: Wellenbögen, vordere verdecken hintere
+                hoch[k] = 1
         return (
             m
             * st(0.15, 0.70, np.sin(r_ * 2 * np.pi / 0.0082 + 0.6))

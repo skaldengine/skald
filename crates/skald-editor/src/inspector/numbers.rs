@@ -1,4 +1,3 @@
-//! Felder für Zahlen: Regler, eine bis vier nebeneinander, Größe mit einem oder drei Werten.
 use super::{
     form::Change,
     hints::Hint,
@@ -30,16 +29,13 @@ pub fn vector(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
     let k = vals.iter().map(|v| v.as_array().map_or(0, |a| a.len())).min().unwrap_or(0);
     parts(ui, h, vals, k.max(1))
 }
-/// Zahlen nebeneinander. Gezogen wird bei verschiedenen Werten für alle um dasselbe, eingetippt darf es eine Rechnung sein
 fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
     some(ui, h, vals, 0..k)
 }
-/// Neun Felder des Bildes und Ähnliches
 pub(super) fn grid(ui: &mut Ui, vals: &[Value], k: usize) -> Option<Change> {
     let n = vals[0].as_array().map_or(0, |a| a.len());
     ui.vertical(|ui| (0..n / k).filter_map(|i| some(ui, Hint::Auto, vals, i * k..(i + 1) * k)).last()).inner
 }
-/// Nur die Zahlen aus `which`
 fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> Option<Change> {
     let (first, k) = (which.start, which.len());
     let (step, unit) = match h {
@@ -61,7 +57,6 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
             let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * c as f32, 0.0), vec2(w, theme::ROW));
             let fine = if step < 0.002 { 1e4 } else { 1e3 };
             let shown = move |v: f64| trim((v * fine).round() / fine);
-            // Was dort eingetippt steht. Es gilt erst, wenn der Fokus geht: Eine halbe Rechnung ist keine
             let said = RefCell::new(None);
             let d = DragValue::new(&mut x).speed(step).suffix(unit).max_decimals(4).update_while_editing(false);
             let d = d.custom_formatter(move |v, _| shown(v)).custom_parser(|t| {
@@ -75,7 +70,6 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
                 ui.painter().rect_filled(bar, 1.0, c.gamma_multiply(0.85));
             }
             let said: Option<String> = said.into_inner();
-            // Nur angeklickt und nichts getippt: Der genaue Wert bleibt
             let new = match said.filter(|t| !same || *t != shown(one)) {
                 Some(t) => reckon(ui, &resp, &t, unit, &now),
                 None if x != one && (resp.dragged() || resp.has_focus()) => {
@@ -89,7 +83,6 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
                     match v.as_array() {
                         Some(a) => {
                             let mut a = a.clone();
-                            // Manches hat weniger Zahlen als das erste
                             a.get_mut(i).into_iter().for_each(|x| *x = to.clone());
                             Value::Array(a.iter().map(|v| tidy(n(v))).collect())
                         }
@@ -102,7 +95,6 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
     });
     out
 }
-/// egui meldet das Ende des Tippens manchmal in zwei Bildern hintereinander, gerechnet wird nur einmal
 fn reckon(ui: &Ui, r: &Response, t: &str, unit: &str, now: &[f64]) -> Option<Vec<f64>> {
     let (id, nr) = (r.id.with("sum"), ui.ctx().cumulative_pass_nr());
     let old = ui.data(|d| d.get_temp::<u64>(id));
@@ -113,7 +105,6 @@ fn reckon(ui: &Ui, r: &Response, t: &str, unit: &str, now: &[f64]) -> Option<Vec
     ui.data_mut(|d| d.insert_temp(id, nr));
     Some(new)
 }
-/// Eine Größe für alles oder drei, in 2D zwei. Das Schloss schaltet um
 pub(super) fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
     let three = vals[0].is_array();
     let mut out = None;

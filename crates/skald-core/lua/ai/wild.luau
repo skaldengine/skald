@@ -1,7 +1,5 @@
--- Möglichkeiten für Tiere: Witterung aufnehmen, weglaufen, die Beute einkreisen
 local M = {}
 
--- Vorsichtig dorthin, wo etwas war
 function M.stalk(o)
     o = o or {}
     return {
@@ -22,7 +20,6 @@ function M.stalk(o)
     }
 end
 
--- Schwer verletzt weglaufen. together: Je mehr vom Rudel in der Nähe sind, desto länger hält es stand
 function M.run_away(o)
     o = o or {}
     return {
@@ -58,13 +55,11 @@ function M.run_away(o)
     }
 end
 
--- Steht er hinter dem Gegner? 0 = genau davor, 180 = genau dahinter
 function M.behind(me)
     local foe = me.foe.who
     return math.abs(wrap(yaw_to(foe.pos, me.e.pos) - foe.yaw))
 end
 
--- Plätze im Ring, gleichmäßig verteilt, der erste hinter der Beute. Wer am nächsten steht, bekommt den Platz
 local function ring(me)
     local s, foe = me.squad, me.foe.who
     local r = s.ring
@@ -85,7 +80,6 @@ local function ring(me)
     return r.at[me.e.id]
 end
 
--- Von allen Seiten: jeder an seinen Platz im Ring, bis er dran ist. Ohne Rudel hinter die Beute
 function M.surround(o)
     o = o or {}
     local from, to = (o.range or { 3, 6 })[1], (o.range or { 3, 6 })[2]
@@ -101,7 +95,6 @@ function M.surround(o)
                 local foe = me.foe.who
                 me.e:look(foe)
                 local yaw = if me.squad then ring(me) else foe.yaw + 180
-                -- Nie quer durch die Beute: höchstens ein Stück weit im Bogen
                 local now = yaw_to(me.foe.pos, me.e.pos)
                 local step = clamp(wrap(yaw - now), -50, 50)
                 local p = nav:spot(me.foe.pos + dir_of(now + step) * r)

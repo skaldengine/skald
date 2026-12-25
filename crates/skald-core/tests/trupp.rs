@@ -1,5 +1,3 @@
-//! Trupps: einer läuft, während die anderen schießen, niemand schlägt zu, bevor die Flanke steht, jeder sucht woanders,
-//! und beim Rückzug deckt die eine Hälfte die andere.
 #[allow(dead_code)]
 mod hilfe;
 #[allow(dead_code)]
@@ -11,7 +9,6 @@ use skald_asset::MeshInfo;
 use skald_core::{assets::Assets, script::Game};
 use std::sync::Arc;
 
-/// Eine Ebene. Dazu kommen Kisten, hinter denen man sich ducken kann. Größen sind halbe Kanten
 const SCENE: &str = r#"
 [nav]
 [[entity]]
@@ -23,7 +20,6 @@ character = "mensch"
 pos = [0, 0, -12]
 rot = [180, 0, 0]
 "#;
-/// `said` zählt die Zurufe, `watch` wird in jedem Bild gerufen
 const SCRIPT: &str = r#"
 ai = require("skald/ai")
 combat = require("skald/combat")
@@ -119,7 +115,6 @@ fn one_moves_up_while_the_others_shoot() {
     let doing = text(g, "table.concat(ai.why('b1'), ' ')");
     assert_eq!(number(g, "most"), 1.0, "{doing}");
     assert_eq!(text(g, "moved.b1 and moved.b2 and moved.b3"), "true", "everybody gets a turn: {doing}");
-    // Vorn angekommen, aber nie näher als erlaubt
     for n in ["b1", "b2", "b3"] {
         let d = number(g, &format!("dist(all.{n}.e.pos, hero.e.pos)"));
         assert!((7.5..19.0).contains(&d), "{n} is {d} m away: {doing}");
@@ -159,7 +154,6 @@ fn nobody_strikes_before_the_flank_is_in_place() {
 fn everybody_searches_somewhere_else() {
     let (a, mut g) = field("trupp_suche");
     let g = &mut g;
-    // Unsichtbar und weit weg: Sie kennen nur die Stelle, die man ihnen nennt
     g.eval("hero.e:profile({ team = 'b', visible = 0, noise = 0 }) hero.e:teleport(v3(30, 0, 30))").unwrap();
     g.eval("for i = 1, 3 do blade('m' .. i, v3(i * 2 - 4, 0, 6)) end").unwrap();
     g.eval(
@@ -187,7 +181,6 @@ fn everybody_searches_somewhere_else() {
     assert!(g.eval(done).unwrap().parse::<u32>().unwrap() >= 4, "{doing}");
 }
 
-/// Ein Schütze glaubt den Gegner länger zu kennen als die anderen. Ihre Suche fängt deshalb nicht immer wieder von vorn an
 #[test]
 fn a_search_goes_on_while_somebody_still_fights() {
     let (a, mut g) = field("trupp_teils");
@@ -240,7 +233,6 @@ fn shooters_cover_each_other_when_they_fall_back() {
     assert!(number(g, "math.max(all.b1.e.pos.z, all.b2.e.pos.z)") > 20.0, "somebody is back: {doing}");
 }
 
-/// Weit weg von jeder Kamera denkt jeder seltener nach, merkt aber sofort, wenn etwas ist
 #[test]
 fn who_is_far_away_thinks_less_often_but_wakes_at_once() {
     let s = r#"

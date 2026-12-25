@@ -1,6 +1,3 @@
--- Tageslauf: Was ist jetzt dran? Eine Zeile ist { 6, "work" }, { 22, "sleep", "bed_3" } oder ausführlich
---   { hour = 19, kind = "talk", place = "tavern", days = { 6, 7 }, weather = "fine", chance = 0.5 }
--- Es gilt die letzte, deren Stunde schon war und die heute passt.
 local clock = require("skald/ai/spots/clock")
 local P = require("skald/parts")
 local L = {}
@@ -11,7 +8,6 @@ local KEYS = {
 }
 local HOW = '[[6, "work"], [19, "sit"]], with a name for a place of its own: [22, "sleep", "bed_3"]'
 
--- Prüfen, wie es in einer Datei steht
 function L.check(list, where)
     local always = false
     for k, p in list do
@@ -38,7 +34,6 @@ function L.check(list, where)
     end
 end
 
--- Zahl aus seinem Namen: Beim nächsten Laden ist es dieselbe
 local function seed(me)
     if not me.seed then
         local s, n = me.e.key or me.e.name, 7
@@ -50,7 +45,6 @@ local function seed(me)
     end
     return me.seed
 end
--- Gewürfelt für diesen Tag und diese Zeile: den ganzen Tag dasselbe
 local function luck(me, date, k)
     local x = math.sin(seed(me) * 12.9898 + date * 78.233 + k * 37.719) * 43758.5453
     return x - math.floor(x)
@@ -62,8 +56,6 @@ local function fits(p, k, me, date)
     return not p.chance or me == nil or luck(me, date, k) < p.chance
 end
 
--- Welche Art von Ort gilt jetzt, welcher Ort gehört ihm allein, seit wie vielen Stunden gilt das? who: ein Kopf, oder
--- wie viele Stunden später es für ihn anfängt
 function L.now(plan, who)
     local me = if type(who) == "table" then who else nil
     local hour, date = clock.hour - (if me then me.late or 0 else who or 0), clock.date
@@ -80,7 +72,6 @@ function L.now(plan, who)
         end
     end
     if not best then
-        -- Noch gilt, was gestern zuletzt dran war
         for k, p in plan do
             if fits(p, k, me, date - 1) then
                 best, from = p, (p.hour or p[1]) - 24

@@ -1,4 +1,3 @@
-//! Tageszeit und Wetter, wie das Spiel sie erlebt.
 mod hilfe;
 
 use hilfe::{game, run};
