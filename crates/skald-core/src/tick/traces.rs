@@ -17,7 +17,7 @@ impl World {
         if e.visible && deep > 0.02 && deep < c.desc.height * s {
             let v = Vec3::new(real.x, 0.0, real.z);
             let r = c.desc.radius * s * 0.8;
-            let bob = 0.0015 * (self.time * 3.0 + e.id as f32).sin();
+            let bob = 0.0015 * (self.time as f32 * 3.0 + e.id as f32).sin();
             self.drops.push([p.x + v.x * 0.05, p.z + v.z * 0.05, r, bob + 0.010 * v.length().min(3.0)]);
             self.wade_through(p, v, r, deep);
         }

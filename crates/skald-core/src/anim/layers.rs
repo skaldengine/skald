@@ -99,6 +99,12 @@ impl Animator {
             l.speed = s;
         }
     }
+    pub fn mirror(&mut self, on: bool) {
+        if self.mirrored != on {
+            self.mirrored = on;
+            self.glide();
+        }
+    }
     /// Grundhaltung wechseln, weich überblendet.
     pub fn set_base(&mut self, c: Arc<Clip>) {
         if c.name != self.base.name {
@@ -208,6 +214,9 @@ impl Animator {
         pose.chest = pose.chest * quat_deg([0.0, br * 1.3 * calm, 0.0]);
         pose.hand[0].y += br * 0.006 * calm;
         pose.hand[1].y += br * 0.006 * calm;
+        if self.mirrored {
+            pose = pose.mirrored();
+        }
         Blend { pose, act, full }
     }
 }

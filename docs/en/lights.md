@@ -252,7 +252,7 @@ local now = lantern:light()                             -- a table with all keys
 lantern:light(false)                                    -- remove it
 lantern.power = 0                                       -- off, but still there
 hero.channels = { 1, 2 }
-lantern:attach(hero, "hand")                            -- carry it
+lantern:attach(hero, "hand_r")                          -- carry it
 ```
 
 The table changes only the keys that are in it. `lantern:light{ kind = "point" }` on a lamp that had `outer` and `texture` keeps both. Setting `lantern.power` on a thing without a lamp gives it one with the defaults.

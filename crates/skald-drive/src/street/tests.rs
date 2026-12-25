@@ -85,10 +85,23 @@ fn red_means_stop() {
         for (a, was) in f.agents.iter().zip(was).filter(|(a, was)| a.link != *was) {
             let LinkKind::Turn { node, from, .. } = f.net.links[a.link as usize].kind else { continue };
             // Die Mitte des Autos kommt etwas nach der Nase
-            let light = |t: f32| f.net.nodes[node as usize].light(node as usize, from as usize, t);
-            assert!((0..14).any(|k| light(f.now - k as f32 * 0.25) != Light::Red), "from {was} at {}", f.now);
+            let light = |t: f64| f.net.nodes[node as usize].light(node as usize, from as usize, t);
+            assert!((0..14).any(|k| light(f.now - k as f64 * 0.25) != Light::Red), "from {was} at {}", f.now);
         }
     }
+}
+#[test]
+fn lights_go_on_changing_after_a_week() {
+    let mut f = flow(Net::build(&plus(), &ruled(Rule::Lights)).unwrap(), 20);
+    f.now = 7.0 * 86400.0;
+    let light = |f: &Flow| f.net.nodes[0].light(0, 0, f.now);
+    let mut seen = vec![light(&f)];
+    for _ in 0..60 * 60 {
+        f.step(1.0 / 60.0, &[]);
+        seen.push(light(&f));
+    }
+    assert!((f.now - 7.0 * 86400.0 - 60.0).abs() < 1e-3, "a minute lasted {}", f.now - 7.0 * 86400.0);
+    assert!([Light::Green, Light::Yellow, Light::Red].iter().all(|l| seen.contains(l)));
 }
 #[test]
 fn a_parked_car_is_passed_when_the_other_lane_is_free() {

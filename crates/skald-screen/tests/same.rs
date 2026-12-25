@@ -3,7 +3,6 @@ mod common;
 use common::{CASES, Case, Plain, case, shape};
 use skald_screen::{Size, Stage};
 
-const MODULE: &str = "skald/ui/screen";
 const KEYS: [&str; 13] = [
     "menu_down",
     "menu_down",
@@ -23,7 +22,7 @@ const KEYS: [&str; 13] = [
 fn stage(c: &Case, by_hand: bool, size: Size) -> Stage {
     let s = Stage::new(Plain::look(), size).unwrap();
     s.add(&c.read()).unwrap();
-    s.run(&c.script(by_hand, MODULE)).unwrap_or_else(|e| panic!("{}: {e}", c.name));
+    s.run(&c.script(by_hand)).unwrap_or_else(|e| panic!("{}: {e}", c.name));
     s
 }
 fn sizes() -> [Size; 5] {

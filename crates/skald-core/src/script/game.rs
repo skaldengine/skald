@@ -1,6 +1,6 @@
 //! Ein laufendes Spiel: Welt, Skript und Aufzeichnung, Bild für Bild.
 pub(super) use super::boot::{Running, build, load, run};
-use super::{Script, SharedNet, access::Shared, next::Next, roll::Rolled};
+use super::{Script, SharedNet, access::Shared, fault::Faults, next::Next, roll::Rolled};
 use crate::{
     assets::Assets,
     input::{Input, Replay},
@@ -133,14 +133,15 @@ impl Game {
             w.pane_lines();
         }
         let net = self.net.clone().filter(|n| self.awake(n));
+        let mut wrong = Faults::default();
         {
             part!("script");
             if let Some(n) = &net {
-                self.script.net_begin(n, &self.world)?;
+                wrong.note(self.script.net_begin(n, &self.world));
             }
-            self.script.tick(&self.world)?;
+            wrong.note(self.script.tick(&self.world));
             if let Some(n) = &net {
-                self.script.net_end(n)?;
+                wrong.note(self.script.net_end(n));
             }
         }
         self.world.borrow_mut().step();
@@ -150,18 +151,19 @@ impl Game {
                 n.borrow().surround(&mut self.world.borrow_mut());
             }
             let jump = self.world.borrow().cut;
-            self.world.borrow_mut().tend_zones(a, jump)?;
+            wrong.note(self.world.borrow_mut().tend_zones(a, jump));
         }
         {
             part!("events and draw()");
-            self.script.after(&self.world)?;
+            wrong.note(self.script.after(&self.world));
         }
         if let Some(n) = &net {
             part!("network");
             n.borrow_mut().after(&mut self.world.borrow_mut());
-            self.keep_world(n)?;
-            if let Some(g) = self.follow(a)? {
-                return self.enter(a, g);
+            wrong.note(self.keep_world(n));
+            if let Some(g) = wrong.note(self.follow(a)).flatten() {
+                wrong.note(self.enter(a, g));
+                return wrong.end();
             }
         }
         let (next, goto) = {
@@ -169,9 +171,12 @@ impl Game {
             (w.prepare.take(), w.goto.take())
         };
         if let Some(scene) = next {
-            self.prepare(a, &scene, self.replay.seed)?;
+            wrong.note(self.prepare(a, &scene, self.replay.seed));
         }
-        goto.map_or(Ok(()), |g| self.enter(a, g))
+        if let Some(g) = goto {
+            wrong.note(self.enter(a, g));
+        }
+        wrong.end()
     }
     /// Ein Skript ohne `skald/net` merkt nichts davon, dass es eine `net.toml` gibt
     fn awake(&self, n: &SharedNet) -> bool {

@@ -106,6 +106,9 @@ pub struct Aim {
 
 /// Knochen `b` und alles, was an ihm hängt, um sein Gelenk drehen
 pub(in super::super) fn swing(g: &mut [(Quat, Vec3)], parent: &[i32], b: usize, q: Quat) {
+    if b >= 512 {
+        return;
+    }
     let at = g[b].1;
     let mut on = [0u64; 8];
     on[b >> 6] |= 1 << (b & 63);
@@ -218,6 +221,13 @@ mod tests {
         let mut g = vec![(i, Vec3::ZERO), (i, Vec3::Y), (i, Vec3::Y * 2.0), (i, Vec3::X), (i, Vec3::Y * 3.0)];
         swing(&mut g, &[-1, 0, 1, 0, 2], 1, Quat::from_rotation_z(std::f32::consts::FRAC_PI_2));
         assert!(g[4].1.distance(Vec3::new(-2.0, 1.0, 0.0)) < 1e-5 && g[3].1 == Vec3::X && g[1].1 == Vec3::Y);
+    }
+    #[test]
+    fn a_body_with_more_bones_than_there_is_room_for_is_left_alone() {
+        let mut g = vec![(Quat::IDENTITY, Vec3::ZERO); 600];
+        let parent: Vec<i32> = (-1..599).collect();
+        swing(&mut g, &parent, 550, Quat::from_rotation_z(1.0));
+        assert!(g.iter().all(|b| b.0 == Quat::IDENTITY));
     }
     #[test]
     fn steep_ways_take_short_low_steps() {

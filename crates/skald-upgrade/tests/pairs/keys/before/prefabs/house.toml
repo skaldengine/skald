@@ -1,0 +1,10 @@
+[[entity]]
+name = "lift"
+model = "lift"
+[entity.parts.mover]
+path = [[0, 0, 0], [0, 4, 0]]
+start = 1.5 # later than the others
+[[entity]]
+name = "gate"
+model = "gate"
+parts.clip = { file = "clips/house", play = "once", start = 2 }
