@@ -1,25 +1,29 @@
-use crate::format::{Entry, HEAD, Head, Index, sum};
+use crate::{
+    disk::Disk,
+    format::{Entry, HEAD, Head, Index, sum},
+};
 use anyhow::{Result, anyhow, ensure};
 use std::{
     cell::RefCell,
-    fs::File,
     io::{self, Error, ErrorKind},
     path::{Path, PathBuf},
-    sync::{
-        OnceLock,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::Arc,
 };
 use zstd::bulk::Decompressor;
 
-const HANDLES: usize = 16;
-static THREADS: AtomicUsize = AtomicUsize::new(0);
-thread_local!(static MINE: usize = THREADS.fetch_add(1, Ordering::Relaxed) % HANDLES);
+const COPY: &str = "Copy all files of the game again.";
+const LOAD: &str = "Load the game again.";
+
+#[allow(clippy::len_without_is_empty)]
+pub trait Bytes: Send + Sync {
+    fn len(&self) -> u64;
+    fn read_at(&self, at: u64, out: &mut [u8]) -> io::Result<()>;
+}
 
 pub struct Pack {
     pub path: PathBuf,
-    base: u64,
-    handles: [OnceLock<File>; HANDLES],
+    bytes: Arc<dyn Bytes>,
+    help: &'static str,
     pub id: u64,
     pub block: u32,
 }
@@ -29,23 +33,18 @@ impl Pack {
     }
     pub fn open_at(p: &Path, base: u64) -> Result<(Self, Vec<Entry>)> {
         let name = file_name(p);
-        let f = File::open(p).map_err(|e| match e.kind() {
-            ErrorKind::NotFound => anyhow!("{name} is missing. Copy all files of the game again."),
+        let disk = Disk::open(p, base).map_err(|e| match e.kind() {
+            ErrorKind::NotFound => anyhow!("{name} is missing. {COPY}"),
             _ => anyhow!("{name} could not be opened: {e}"),
         })?;
-        let (h, i) =
-            index(&f, base).map_err(|e| anyhow!("{name} is damaged ({e}). Copy all files of the game again."))?;
-        let me = Self { path: p.into(), base, handles: Default::default(), id: h.sum, block: i.block };
-        me.handles[0].set(f).ok();
-        Ok((me, i.entries))
+        Self::on(p.into(), Arc::new(disk), COPY)
     }
-    fn handle(&self) -> io::Result<&File> {
-        let h = &self.handles[MINE.with(|m| *m)];
-        if let Some(f) = h.get() {
-            return Ok(f);
-        }
-        let f = File::open(&self.path)?;
-        Ok(h.get_or_init(|| f))
+    pub fn from_bytes(name: &str, bytes: Arc<dyn Bytes>) -> Result<(Self, Vec<Entry>)> {
+        Self::on(name.into(), bytes, LOAD)
+    }
+    fn on(path: PathBuf, bytes: Arc<dyn Bytes>, help: &'static str) -> Result<(Self, Vec<Entry>)> {
+        let (h, i) = index(&*bytes).map_err(|e| anyhow!("{} is damaged ({e}). {help}", file_name(&path)))?;
+        Ok((Self { path, bytes, help, id: h.sum, block: i.block }, i.entries))
     }
     pub(crate) fn check(&self, b: &[u8], check: u64) -> io::Result<()> {
         if sum(b) == check { Ok(()) } else { Err(self.damaged()) }
@@ -60,14 +59,14 @@ impl Pack {
         Ok(())
     }
     pub(crate) fn fetch(&self, at: u64, out: &mut [u8]) -> io::Result<()> {
-        read_at(self.handle()?, out, self.base + at).map_err(|e| match e.kind() {
+        self.bytes.read_at(at, out).map_err(|e| match e.kind() {
             ErrorKind::UnexpectedEof => self.damaged(),
             k => Error::new(k, format!("{} cannot be read: {e}", file_name(&self.path))),
         })
     }
     pub(crate) fn damaged(&self) -> Error {
         let n = file_name(&self.path);
-        Error::new(ErrorKind::InvalidData, format!("{n} is damaged. Copy all files of the game again."))
+        Error::new(ErrorKind::InvalidData, format!("{n} is damaged. {}", self.help))
     }
 }
 fn unpack(b: &[u8], out: &mut [u8]) -> bool {
@@ -79,14 +78,14 @@ fn unpack(b: &[u8], out: &mut [u8]) -> bool {
         z.as_mut().and_then(|z| z.decompress_to_buffer(b, out).ok()) == Some(out.len())
     })
 }
-fn index(f: &File, base: u64) -> Result<(Head, Index)> {
+fn index(f: &dyn Bytes) -> Result<(Head, Index)> {
     let mut b = [0; HEAD as usize];
-    read_at(f, &mut b, base)?;
+    f.read_at(0, &mut b)?;
     let h = Head::parse(&b)?;
-    let end = h.offset.checked_add(h.len).and_then(|e| e.checked_add(base));
-    ensure!(h.offset >= HEAD && end.is_some_and(|e| f.metadata().is_ok_and(|m| e <= m.len())), "the file is too short");
-    let mut b = vec![0; h.len as usize];
-    read_at(f, &mut b, base + h.offset)?;
+    let end = h.offset.checked_add(h.len);
+    ensure!(h.offset >= HEAD && end.is_some_and(|e| e <= f.len()), "the file is too short");
+    let mut b = vec![0; usize::try_from(h.len)?];
+    f.read_at(h.offset, &mut b)?;
     ensure!(sum(&b) == h.sum, "wrong checksum");
     let i: Index = serde_json::from_slice(&zstd::decode_all(&b[..])?)?;
     ensure!(i.block > 0, "wrong block size");
@@ -94,20 +93,4 @@ fn index(f: &File, base: u64) -> Result<(Head, Index)> {
 }
 pub(crate) fn file_name(p: &Path) -> std::borrow::Cow<'_, str> {
     p.file_name().unwrap_or(p.as_os_str()).to_string_lossy()
-}
-
-pub(crate) fn read_at(f: &File, mut b: &mut [u8], mut at: u64) -> io::Result<()> {
-    while !b.is_empty() {
-        #[cfg(windows)]
-        let r = std::os::windows::fs::FileExt::seek_read(f, b, at);
-        #[cfg(unix)]
-        let r = std::os::unix::fs::FileExt::read_at(f, b, at);
-        match r {
-            Ok(0) => return Err(Error::new(ErrorKind::UnexpectedEof, "the file is too short")),
-            Ok(n) => (b, at) = (&mut b[n..], at + n as u64),
-            Err(e) if e.kind() == ErrorKind::Interrupted => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(())
 }

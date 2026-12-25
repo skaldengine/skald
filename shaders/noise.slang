@@ -11,9 +11,9 @@ float rnd(inout uint s) {
     s = pcg(s);
     return float(s >> 8) / 16777216.0;
 }
-float2 blue2(Frame* f, uint2 p, uint k) {
-    float2 b = T2[f->blue_noise].Load(int3((p + uint2(k * 37, k * 73)) & 127, 0)).xy;
-    return frac(b + float2(0.7548776662, 0.5698402910) * float(f->number & 255));
+float2 blue2(Scene f, uint2 p, uint k) {
+    float2 b = map(f.blue_noise).Load(int3((p + uint2(k * 37, k * 73)) & 127, 0)).xy;
+    return frac(b + float2(0.7548776662, 0.5698402910) * float(f.number & 255));
 }
 float hash1(float n) { return frac(sin(n) * 43758.5453); }
 float hash31(float3 p) {
@@ -24,7 +24,7 @@ float hash31(float3 p) {
 float vnoise(float3 p) {
     float3 i = floor(p), f = p - i;
     f = f * f * (3 - 2 * f);
-    return T3[0].SampleLevel(S_REPEAT, (i + f + .5) / 64, 0).x;
+    return noise_volume().SampleLevel(S_REPEAT, (i + f + .5) / 64, 0).x;
 }
 float fbm3(float3 p, int o) {
     float s = 0, a = .5;

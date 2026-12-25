@@ -43,10 +43,17 @@ fn within<'a>(game: &Path, packages: &Path, p: &'a Path) -> Option<&'a Path> {
     let own = p.strip_prefix(game).ok().map(|r| r.strip_prefix("packages").map_or(r, inner));
     own.or_else(|| p.strip_prefix(packages).ok().map(inner))
 }
+fn named(game: &Path) -> Vec<PathBuf> {
+    let text = std::fs::read_to_string(game.join("game.toml")).unwrap_or_default();
+    let info = text.parse::<toml::Table>().unwrap_or_default();
+    let packages = info.get("packages").and_then(toml::Value::as_table).into_iter().flat_map(|p| p.values());
+    packages.filter_map(|p| Some(skald_packages::straight(&game.join(p.get("path")?.as_str()?)))).collect()
+}
 
 pub struct Files {
     game: PathBuf,
     packages: PathBuf,
+    named: Vec<PathBuf>,
     changed: Receiver<PathBuf>,
     _watch: notify::RecommendedWatcher,
     open: BTreeMap<PathBuf, Instant>,
@@ -69,13 +76,17 @@ impl Files {
         if !root.is_single() && packages.exists() {
             w.watch(&packages, RecursiveMode::Recursive)?;
         }
+        let named = named(&game);
+        for dir in named.iter().filter(|d| d.is_dir()) {
+            w.watch(dir, RecursiveMode::Recursive)?;
+        }
         w.watch(&root.engine("shaders"), RecursiveMode::NonRecursive)?;
         for d in ["models", "textures", "sounds", "motions"].iter().filter(|_| !root.is_single()) {
             let d = root.join("cache/art").join(d);
             std::fs::create_dir_all(&d)?;
             w.watch(&d, RecursiveMode::NonRecursive)?;
         }
-        Ok(Self { game, packages, changed, _watch: w, open: BTreeMap::new() })
+        Ok(Self { game, packages, named, changed, _watch: w, open: BTreeMap::new() })
     }
     pub fn collect(&mut self) {
         while let Ok(p) = self.changed.try_recv() {
@@ -107,7 +118,8 @@ impl Files {
         Some(std::mem::take(&mut self.open).into_keys().collect())
     }
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
-        within(&self.game, &self.packages, p)
+        let named = || self.named.iter().find_map(|dir| p.strip_prefix(dir).ok());
+        within(&self.game, &self.packages, p).or_else(named)
     }
     pub fn kind(&self, p: &Path) -> Option<Kind> {
         let ext = p.extension()?.to_str()?;
@@ -122,6 +134,7 @@ impl Files {
                 ("anims" | "moves" | "faces", "toml") => Some(Kind::Anims),
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
+                ("packages.lock", _) => Some(Kind::World),
                 ("pictures" | "imports.toml", _) => None,
                 ("shaders", "slang" | "toml") => Some(Kind::Shader),
                 ("sims", "toml") => Some(Kind::Sim),

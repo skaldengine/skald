@@ -130,6 +130,29 @@ fn rules_that_change_files_need_the_program_git() {
 }
 
 #[test]
+fn half_a_repository_is_refused_without_the_program_git_too() {
+    let note = "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n";
+    let folder = |name: &str| Item::new(name, "").mode(0o040_755);
+    let first = || vec![folder("x/"), Item::new("x/package.toml", "")];
+    let cases = [
+        (folder("x/more/"), "'more' is a submodule"),
+        (Item::new("x/models/lamp.skraw", note), "'models/lamp.skraw' lies in Git LFS"),
+    ];
+    for (i, (item, says)) in cases.into_iter().enumerate() {
+        let place = Place::new(&format!("half-{i}"));
+        let mut items = first();
+        items.extend([item, Item::new("x/.gitattributes", "*.skraw filter=lfs")]);
+        let (code, text) = failed(unpack(&place, &items, 1000, From::GitHub));
+        assert_eq!((code, text.contains(says)), (Code::Content, true), "{text}");
+        assert_eq!(place.files().len(), 1);
+    }
+    let mut items = first();
+    items.extend([folder("x/parts/"), folder("x/parts/deep/"), Item::new("x/parts/deep/a.luau", "return {}")]);
+    items.push(folder("x/.tools/"));
+    unpack(&Place::new("half-whole"), &items, 1000, From::GitHub).unwrap();
+}
+
+#[test]
 fn an_archive_that_grows_too_much_is_refused() {
     let place = Place::new("bomb");
     let items = with_info(&[Item::new("a.txt", vec![0; 600]), Item::new("b.txt", vec![0; 600])]);
