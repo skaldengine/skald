@@ -19,7 +19,7 @@ pub struct Surface {
     draw: Pipe,
     /// Dasselbe für Seen, die sich bewegen
     sea: Pipe,
-    shade: Pipe,
+    pub(super) shade: Pipe,
 }
 impl Surface {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -30,7 +30,7 @@ impl Surface {
         Self {
             draw: pl.add(solid("water", "water.slang", entries, colors.clone())),
             sea: pl.add(solid("moving water", "water.slang", sea, colors)),
-            shade: pl.compute("water.slang", "shade_water"),
+            shade: pl.later(skald_gpu::PipeDesc::compute("water.slang", "shade_water")),
         }
     }
 

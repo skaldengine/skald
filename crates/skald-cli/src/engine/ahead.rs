@@ -37,12 +37,17 @@ pub struct Ahead {
 /// Sekunden an einem Shader, und das soll er nur hinter dem Ladebalken
 fn wanted(a: &Assets, first: &str) -> Result<Side> {
     let flat = SceneDesc::head(a, first)?.is_flat();
-    let mut s = Side { own: a.shaders(), flat, ..Side::default() };
+    let mut s = Side { own: a.shaders(), flat, quality: a.desk.settings.quality(), ..Side::default() };
+    let mut scenes = vec![first.to_string()];
     if files::finished() {
-        for d in a.list("scenes", "toml").iter().filter_map(|n| SceneDesc::head(a, n).ok()) {
+        scenes = a.list("scenes", "toml");
+        for d in scenes.iter().filter_map(|n| SceneDesc::head(a, n).ok()) {
             s.both |= d.is_flat() != flat;
             s.land |= d.land.is_some();
         }
+    }
+    if !flat || s.both {
+        s.rare = a.rare(&scenes);
     }
     Ok(s)
 }

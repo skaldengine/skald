@@ -10,7 +10,7 @@ use crate::gpu_types::FrameGpu;
 use anyhow::Result;
 use beams::Beams;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Buffer, Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
+use skald_gpu::{Buffer, Cmd, Gpu, Image, ImageDesc, Pipe, PipeDesc, Pipelines, vk};
 
 /// Bilder in Renderauflösung, nur in Szenen mit Durchsichtigem
 pub struct Images {
@@ -110,7 +110,7 @@ impl Glass {
         let file = "glass.slang";
         Self {
             find: pl.compute(file, "find"),
-            shade: pl.compute(file, "shade_glass"),
+            shade: pl.later(PipeDesc::compute(file, "shade_glass")),
             tint: pl.compute(file, "tint"),
             beams: Beams::new(pl),
             seen: Seen::default(),
@@ -118,6 +118,9 @@ impl Glass {
             stuck: false,
             grid: 0,
         }
+    }
+    pub fn rare(&self) -> [Pipe; 2] {
+        [self.shade, self.beams.trace]
     }
     pub fn shift(&mut self) {
         self.beams.forget();

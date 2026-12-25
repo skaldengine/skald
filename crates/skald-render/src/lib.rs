@@ -25,7 +25,7 @@ mod wide;
 pub use drying::Drying;
 pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks, MOST_WALKERS, Seed, Walker};
 pub use frame::{
-    Counts, Libraries, Method, RoomGpu, SAVINGS, SNAP, Saving, T_FAR, T_FOAM, T_FRESH, T_JUMP, T_LEAVES, T_LIFT,
+    Counts, Libraries, Method, Rare, RoomGpu, SAVINGS, SNAP, Saving, T_FAR, T_FOAM, T_FRESH, T_JUMP, T_LEAVES, T_LIFT,
     T_SHINE, T_SPREAD, T_WIND, all_savings, savings_of,
 };
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
@@ -34,8 +34,8 @@ pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown, TurfLook};
 pub use marks::Marks;
 pub use overlay::Overlay;
 pub use own::{
-    CellAnswer, CellAnswers, ComputeDesc, Does, Given, Hook, Kind as OwnKind, MOST_ASKED, OwnLook, OwnShader, OwnValue,
-    PictureDesc, PictureFormat, PictureSize, ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile, Shelf,
+    CellAnswer, CellAnswers, ComputeDesc, Does, Given, Hook, Kind as OwnKind, MOST_ASKED, On, OwnLook, OwnShader,
+    OwnValue, PictureDesc, PictureFormat, PictureSize, ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile, Shelf,
     check_pictures,
 };
 pub use probe::{NOTHING, Seen};

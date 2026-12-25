@@ -47,7 +47,7 @@ void object(inout Work w, VOut v) {
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
 #ifdef OWN
-    own_shade(w, v);
+    own_shade<Whose.THING>(w, v);
 #endif
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
@@ -148,7 +148,7 @@ GOut shade(VOut v) {
     if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
 #ifdef OWN
-    if (soil) own_shade(w, v);
+    if (soil) own_shade<Whose.GROUND>(w, v);
 #endif
     if (STUCK && (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0)) decals(w, v);
     if (w.i->wet.x >= 1) wet_body(w, v);

@@ -172,6 +172,14 @@ impl MaterialDesc {
         let shaded = self.shader.is_some() && self.decal.is_none();
         (own || shaded) && self.a == LayerDesc::default() || shaded && self.a.set.is_empty()
     }
+    /// Rechnet ihn vielleicht der große Durchgang? Genau weiß es erst `rich.rs`, wenn die Texturen da sind
+    pub(crate) fn may_be_rich(&self) -> bool {
+        let layers = [Some(&self.a), self.b.as_ref()].into_iter().flatten();
+        let deep = self.special != "terrain" && layers.clone().any(|l| l.depth > 0.0 && !l.uv);
+        let own = self.fabric.is_some() || self.painted().is_some() || self.groom.is_some() || self.skin.is_some();
+        let other = self.shader.is_some() || self.glass.is_some() || self.veil.is_some();
+        !other && (own || deep || !self.layers.is_empty() || self.bare())
+    }
     /// Alle Lagen, gleich wo sie stehen. Glattes Glas, glatter Lack und Stoff aus bloßen Fäden haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
         let a = Some(&self.a).filter(|_| !self.bare());

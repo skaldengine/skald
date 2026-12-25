@@ -63,7 +63,7 @@ pub struct Resources {
     pub materials: Vec<MaterialGpu>,
     pub material_ids: HashMap<String, u32>,
     /// Ein Material des Spiels braucht den größeren Durchgang. Ob es zu sehen ist, sagt [`Self::is_rich`]
-    rich: bool,
+    pub(crate) rich: bool,
     pub(crate) own_rich: bool, // dasselbe für die mit einem Shader des Spiels
     /// So viele Materialien haben Haare aus `groom`
     grooms: usize,

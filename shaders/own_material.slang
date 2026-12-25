@@ -36,7 +36,9 @@ own::Point own_point(Work w, VOut v) {
     return p;
 }
 /// Den Shader des Spiels eine Fläche ändern lassen. n: ihre Normale ohne Textur. Rückgabe: was sie leuchtet
-float3 own_change(Frame* f, uint nr, uint at, own::Point p, float3 n, inout Surf a) {
+/// Welche Shader hier stehen: alle, die für Böden, die für Dinge. Siehe crates/skald-render/src/own/on.rs
+enum Whose { ANY, GROUND, THING };
+float3 own_change<let W : Whose>(Frame* f, uint nr, uint at, own::Point p, float3 n, inout Surf a) {
     own::Surface s;
     s.color = a.base;
     s.normal = a.n;
@@ -45,7 +47,12 @@ float3 own_change(Frame* f, uint nr, uint at, own::Point p, float3 n, inout Surf
     s.glow = 0;
     s.ao = a.ao;
     s.opacity = 1;
-    own_surface_of(f, nr, at, s, p);
+    if (W == Whose.GROUND)
+        own_ground_of(f, nr, at, s, p);
+    else if (W == Whose.THING)
+        own_thing_of(f, nr, at, s, p);
+    else
+        own_surface_of(f, nr, at, s, p);
     a.base = max(s.color, 0);
     a.n = own_safe(s.normal, n);
     a.rough = saturate(s.rough);
@@ -53,7 +60,7 @@ float3 own_change(Frame* f, uint nr, uint at, own::Point p, float3 n, inout Surf
     a.ao = saturate(s.ao);
     return max(s.glow, 0);
 }
-void own_shade(inout Work w, VOut v) {
+void own_shade<let W : Whose>(inout Work w, VOut v) {
     Mine o = own_of(w.f, w.i, OWN_SLOT);
     if (o.nr == 0) return;
     own::Point p = own_point(w, v);
@@ -71,7 +78,7 @@ void own_shade(inout Work w, VOut v) {
         w.b = p.across = cross(bent, w.t) * v.tangent.w;
     }
 #endif
-    w.emissive += own_change(w.f, o.nr, o.now, p, w.n, w.s) * w.i->glow;
+    w.emissive += own_change<W>(w.f, o.nr, o.now, p, w.n, w.s) * w.i->glow;
 }
 /// Einer der Böden einer Landschaft, bevor sie sich mischen. id: Nummer seines Materials. Rückgabe: sein Leuchten
 float3 own_ground(Work w, float3 world, uint id, inout Surf s) {
@@ -83,7 +90,7 @@ float3 own_ground(Work w, float3 world, uint id, inout Surf s) {
     p.normal = w.n;
     p.color = 1;
     own_soil(p, w.f, w.wx, w.wy);
-    return own_change(w.f, uint(h.x), uint(h.y), p, w.n, s);
+    return own_change<Whose.ANY>(w.f, uint(h.x), uint(h.y), p, w.n, s);
 }
 /// Eine Normale aus einem Spiel kann null oder keine Zahl sein
 float3 own_safe(float3 n, float3 other) {

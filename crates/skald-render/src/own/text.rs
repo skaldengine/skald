@@ -144,7 +144,7 @@ mod tests {
     fn own(all: [&str; 2]) -> Own {
         let file = |(text, name): (&str, &str)| {
             let label = format!("shaders/{name}.slang");
-            (ShaderFile { name: name.into(), path: name.into(), label, text: None }, text.into())
+            (ShaderFile { name: name.into(), path: name.into(), label, text: None, on: crate::On::Both }, text.into())
         };
         Shelf::read(all.into_iter().zip(["moss", "rust"]).map(file).collect()).own().unwrap()
     }

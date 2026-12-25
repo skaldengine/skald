@@ -40,6 +40,7 @@ mod plan;
 mod portraits;
 mod post;
 mod pyramid;
+mod rare;
 mod rays;
 mod reference;
 mod rubber;
@@ -67,6 +68,7 @@ pub(crate) use levels::{Levels, Turn};
 pub(crate) use mirror::Mirror;
 pub use passes::Passes;
 pub(crate) use portraits::Portraits;
+pub use rare::Rare;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::Counts;
 pub use snap::SNAP;
@@ -102,14 +104,7 @@ impl Renderer {
         self.res.stream(cmd, now, self.levels.turn)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
-        // Wer einen eigenen Boden hat, bekommt ihn gleich beim ersten Bild und nicht erst mitten im Spiel
-        if v.land.is_some() || self.res.own.grounds() {
-            let (stuck, own) =
-                (self.res.has_decals() || v.plan.is_some(), self.res.own.grounds() || self.res.own.stickers());
-            self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
-        }
-        self.passes.want_own(&mut self.pipelines, v, &self.res)?;
-        self.passes.lighting.want(&mut self.pipelines, &self.quality)?;
+        self.want(v)?;
         self.start_afresh();
         self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;

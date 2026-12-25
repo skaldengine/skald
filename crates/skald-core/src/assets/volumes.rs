@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_asset::thin_volume;
-use skald_render::{MaterialDesc, OwnKind, OwnShader, Renderer, Shelf, VolumeTex};
+use skald_render::{MaterialDesc, On, OwnKind, OwnShader, Renderer, ShaderFile, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
 /// Kopf einer Datei, als JSON
@@ -140,6 +140,17 @@ impl Assets {
     pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
         let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
         Ok(all.filter(|m| !m.is_empty()).collect())
+    }
+    /// Eigene Shader des Spiels und seiner Pakete, und worauf seine Materialien sie benutzen
+    pub fn shaders(&self) -> Vec<ShaderFile> {
+        let mut all = self.folder.shaders();
+        // Kaputte Materialien meldet, wer sie braucht
+        if !all.is_empty()
+            && let Ok(mats) = self.materials()
+        {
+            all.iter_mut().for_each(|f| f.on = On::of(&f.name, &mats));
+        }
+        all
     }
     /// Die Shader, mit denen [`MaterialDesc::every_set`] Textursätze von Bildern der Schritte unterscheidet. Nennt kein
     /// Material etwas beim Namen, wird nichts gelesen

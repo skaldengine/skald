@@ -22,6 +22,8 @@ pub struct Limits {
     pub timestamp_ns: f64,
     /// Strahlen-Pipelines: Größe eines Eintrags der Shader-Tabelle, Abstand der Einträge und der Abschnitte
     pub ray_handle: [u64; 3],
+    /// Rechnet auf Wunsch immer acht Punkte nebeneinander, siehe [`crate::pipeline`]
+    pub eight: bool,
 }
 
 /// Warteschlangen, die rechnen, aber nicht zeichnen
@@ -94,7 +96,8 @@ impl Card {
         let mut asp = vk::PhysicalDeviceAccelerationStructurePropertiesKHR::default();
         let mut drv = vk::PhysicalDeviceDriverProperties::default();
         let mut rp = vk::PhysicalDeviceRayTracingPipelinePropertiesKHR::default();
-        let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv);
+        let mut wide = vk::PhysicalDeviceSubgroupSizeControlProperties::default();
+        let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv).push_next(&mut wide);
         if self.lacks.is_empty() {
             p2 = p2.push_next(&mut asp);
         }
@@ -114,6 +117,8 @@ impl Card {
                 rp.shader_group_handle_alignment as u64,
                 rp.shader_group_base_alignment as u64,
             ],
+            eight: wide.min_subgroup_size == 8
+                && wide.required_subgroup_size_stages.contains(vk::ShaderStageFlags::COMPUTE),
         })
     }
 }

@@ -119,7 +119,10 @@ pub fn check_pictures(all: &[ScreenDesc], shelf: &Shelf) -> Result<()> {
 mod tests {
     use super::{super::ShaderFile, *};
     fn file(name: &str, text: &str) -> (ShaderFile, String) {
-        (ShaderFile { name: name.into(), path: name.into(), label: name.into(), text: None }, text.into())
+        (
+            ShaderFile { name: name.into(), path: name.into(), label: name.into(), text: None, on: crate::On::Both },
+            text.into(),
+        )
     }
     #[test]
     fn a_picture_is_a_part_of_the_screen_or_has_its_own_size() {

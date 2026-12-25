@@ -15,11 +15,11 @@ use std::{
 impl Pipelines {
     /// Quelltext eines Shaders
     pub fn text(&self, file: &str) -> Result<String> {
-        self.paths.text(file)
+        self.make.paths.text(file)
     }
     /// Übersetzte Shader zum jetzigen Stand, zum Ausliefern
     pub fn files(&self) -> Result<Vec<PathBuf>> {
-        self.paths.ship(&self.descs)
+        self.make.paths.ship(&self.descs)
     }
 }
 impl ShaderPaths {
