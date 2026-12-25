@@ -1,4 +1,4 @@
--- Für `skald check`: liest alle Waffen, Fähigkeiten, Zustände und Partien und nennt, was falsch ist und was
+-- Für `skald check`: liest alle Waffen, Fähigkeiten und Zustände und nennt, was falsch ist und was
 -- sie brauchen.
 local M = {}
 
@@ -46,7 +46,6 @@ function M.all()
     require("skald/ability")
     add(arms.check())
     add(ability.check())
-    add(require("skald/match/desc").check())
     add(require("skald/shooter/ride/desc").check())
     -- Was sich lesen lässt, wird auf Modelle und Klänge durchgesehen
     for _, n in folder("weapons") do
