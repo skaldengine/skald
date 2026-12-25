@@ -1,4 +1,3 @@
-//! Buffer: Speicher auf der Grafikkarte, angesprochen über seine Adresse.
 use super::{Bin, Extra, Garbage, Gpu};
 use anyhow::{Context, Result};
 use ash::vk;
@@ -14,7 +13,6 @@ pub struct Buffer {
     pub(crate) alloc: Option<Allocation>,
     pub(crate) bin: Bin,
 }
-/// Fällt einer weg, etwa weil das Laden mittendrin scheitert, geht sein Speicher zurück, sobald kein Bild ihn mehr liest
 impl Drop for Buffer {
     fn drop(&mut self) {
         if let Some(a) = self.alloc.take() {
@@ -23,7 +21,6 @@ impl Drop for Buffer {
     }
 }
 impl Buffer {
-    /// Beschreibbarer Speicher (nur bei CPU-sichtbaren Buffern).
     pub fn mapped(&mut self) -> &mut [u8] {
         self.alloc.as_mut().unwrap().mapped_slice_mut().expect("the buffer is not visible to the CPU")
     }
@@ -36,7 +33,6 @@ impl Gpu {
     pub fn buffer(&self, name: &str, size: u64, location: MemoryLocation) -> Result<Buffer> {
         self.buffer_for(name, size, location, vk::BufferUsageFlags::empty())
     }
-    /// `more`: Verwendung über die übliche hinaus
     pub(crate) fn buffer_for(
         &self,
         name: &str,
@@ -81,7 +77,6 @@ impl Gpu {
             let addr = self.dev.get_buffer_device_address(&vk::BufferDeviceAddressInfo::default().buffer(raw));
             let mut b = Buffer { raw, addr, size, alloc: Some(alloc), bin: self.garbage.clone() };
             if location == MemoryLocation::GpuToCpu {
-                // Die CPU liest hier schon, bevor die Karte zum ersten Mal schrieb. Neuer Speicher ist nicht überall leer
                 b.mapped().fill(0);
             }
             Ok(b)
@@ -92,17 +87,13 @@ impl Gpu {
     }
 }
 
-/// Speicherort für Daten, die nur auf der Durchreise sind: einmal geschrieben, einmal kopiert. Sie liegen im
-/// Hauptspeicher, `CpuToGpu` nähme den Grafikspeicher, wo die CPU ganz an ihn herankommt
 pub fn gpu_location_transit() -> MemoryLocation {
     MemoryLocation::GpuToCpu
 }
-/// Von beiden Warteschlangen benutzbar, ohne ihn jedes Mal zu übergeben. Bei Buffern kostet das nichts.
 fn shared<'a>(b: vk::BufferCreateInfo<'a>, both: &'a [u32]) -> vk::BufferCreateInfo<'a> {
     if both.len() < 2 { b } else { b.sharing_mode(vk::SharingMode::CONCURRENT).queue_family_indices(both) }
 }
 
-/// Speicherort für Daten, die die CPU zurückliest.
 pub fn gpu_location_readback() -> MemoryLocation {
     MemoryLocation::GpuToCpu
 }

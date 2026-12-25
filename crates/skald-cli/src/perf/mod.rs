@@ -1,4 +1,3 @@
-//! Rechenzeit, Speicher und Grenzen: was `skald perf`, `skald test` und `--bench` gemeinsam haben.
 #[cfg(feature = "dev")]
 mod chart;
 pub mod cores;
@@ -15,12 +14,9 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
-/// Datei mit den Grenzen im Ordner des Spiels
 pub const BUDGET: &str = "budget.toml";
-/// Spalten von `rows`
 pub const COLUMNS: [&str; 7] = ["part", "ms", "longest_ms", "calls", "allocations", "other_cores_ms", "kb"];
 
-/// Abschnitte als Zeilen, jeder mit dem Weg zu ihm: `step/characters/poses`. Kürzere als `least` ms fehlen
 pub fn rows(t: &Tally, least: f32) -> Vec<Value> {
     let mut way: Vec<&str> = vec![];
     let line = |r: &skald_work::Row| {
@@ -33,14 +29,12 @@ pub fn rows(t: &Tally, least: f32) -> Vec<Value> {
     };
     t.rows().iter().filter_map(line).collect()
 }
-/// Die Grenzen des Spiels, leer ohne Datei
 pub fn limits(a: &Assets) -> Result<Table> {
     if !a.has(BUDGET) {
         return Ok(Table::default());
     }
     Table::parse(&a.text(BUDGET)?).with_context(|| format!("{}", a.game.join(BUDGET).display()))
 }
-/// Alle Messungen eines Spiels
 pub fn history(root: &Path, game: &str) -> History {
     History::open(&root.join(format!("cache/perf/{game}.jsonl")))
 }
@@ -53,11 +47,9 @@ fn machine() -> String {
     let n = std::thread::available_parallelism().map_or(1, |n| n.get());
     format!("{} {n} threads", std::env::var("PROCESSOR_IDENTIFIER").unwrap_or(std::env::consts::ARCH.into()))
 }
-/// Stand des Quelltexts, ohne `git` zu starten
 fn commit(root: &Path) -> Option<String> {
     let read = |p: PathBuf| std::fs::read_to_string(p).ok();
     let at = root.join(".git");
-    // In einem zweiten Arbeitsordner ist `.git` eine Datei, die auf den echten Ordner zeigt
     let git = read(at.clone()).and_then(|t| Some(PathBuf::from(t.strip_prefix("gitdir:")?.trim()))).unwrap_or(at);
     let head = read(git.join("HEAD"))?;
     let id = match head.trim().strip_prefix("ref: ") {
@@ -73,7 +65,6 @@ fn commit(root: &Path) -> Option<String> {
     };
     id.get(..8).map(String::from)
 }
-/// Was über der Grenze liegt, als Sätze. Ist ein Schritt zu lang, steht dabei, woran es liegt
 pub fn sentences(over: &[Over], got: &Measured) -> Vec<String> {
     let mut parts: Vec<_> = got.parts.iter().collect();
     parts.sort_by(|a, b| b.1.total_cmp(a.1));
@@ -84,14 +75,12 @@ pub fn sentences(over: &[Over], got: &Measured) -> Vec<String> {
     };
     over.iter().map(line).collect()
 }
-/// Megabyte im Hauptspeicher: `ram_mb` gehört nur diesem Programm
 pub fn ram() -> Value {
     let (r, mb) = (skald_work::ram(), |b: u64| b >> 20);
     json!({"private": mb(r.private), "resident": mb(r.resident), "peak": mb(r.peak),
         "allocated": mb(skald_work::held())})
 }
 
-/// Beginn des Programms, für die Zeit bis zum ersten Bild des Spiels
 static BORN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 pub fn born() -> Instant {
     *BORN.get_or_init(Instant::now)

@@ -1,17 +1,12 @@
-//! Was ausgewählt, unter der Maus, versteckt oder gesperrt ist. Alle Bereiche zeigen dieselbe Auswahl.
 use skald_edit::{Item, Project, RowId, ThingId};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub struct Selection {
-    /// Das zuletzt gewählte steht hinten: Es bestimmt Achsen und Anzeige
     items: Vec<Item>,
     has: HashSet<Item>,
-    /// Ding unter der Maus, im Bild oder im Baum
     pub hover: Option<Item>,
-    /// Nur im Editor ausgeblendet, steht nicht in der Datei
     pub hidden: HashSet<ThingId>,
-    /// Lässt sich im Bild nicht anklicken
     pub locked: HashSet<ThingId>,
     rev: u64,
 }
@@ -31,12 +26,10 @@ impl Selection {
     pub fn has(&self, i: Item) -> bool {
         self.has.contains(&i)
     }
-    /// Ganze Dinge der Auswahl, jedes einmal
     pub fn things(&self) -> Vec<ThingId> {
         let mut seen = HashSet::new();
         self.items.iter().map(|i| i.thing).filter(|t| seen.insert(*t)).collect()
     }
-    /// Steigt mit jeder Änderung der Auswahl
     pub fn revision(&self) -> u64 {
         self.rev
     }
@@ -54,7 +47,6 @@ impl Selection {
     pub fn clear(&mut self) {
         self.set([]);
     }
-    /// Dazunehmen, oder nach hinten stellen, wenn es schon dabei ist
     pub fn add(&mut self, new: impl IntoIterator<Item = Item>) {
         let new: Vec<Item> = new.into_iter().collect();
         let last: HashSet<Item> = new.iter().copied().collect();
@@ -69,7 +61,6 @@ impl Selection {
             self.add([i]);
         }
     }
-    /// Klick wie überall: allein, mit Umschalt oder Strg dazu und wieder weg
     pub fn click(&mut self, i: Option<Item>, more: bool) {
         match (i, more) {
             (Some(i), true) => self.toggle(i),
@@ -78,9 +69,7 @@ impl Selection {
             (None, false) => self.clear(),
         }
     }
-    /// Vergessen, was es nicht mehr gibt
     pub fn tidy(&mut self, p: &Project) {
-        // Zeilen je `[[place]]` nur einmal lesen: Es können Tausende sein, und alle gewählt
         let mut rows: HashMap<ThingId, HashSet<RowId>> = HashMap::new();
         let mut there = |i: &Item| match i.row {
             None => p.exists(*i),

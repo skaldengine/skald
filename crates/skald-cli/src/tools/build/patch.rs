@@ -1,12 +1,9 @@
-//! `skald build --patch`: nur schreiben, was sich gegenüber einem älteren Bau geändert hat.
 use anyhow::{Context, Result, bail};
 use skald_core::files::{Item, Manifest, Packs, Writer, hash, list};
 use std::{collections::BTreeSet, path::Path};
 
-/// Der Bau, auf dem Spieler jetzt sind, samt seiner bisherigen Flicken
 pub struct Old {
     packs: Packs,
-    /// Nummer des nächsten Flickens
     pub next: u32,
 }
 impl Old {
@@ -19,7 +16,6 @@ impl Old {
         let names = list(dir).into_iter().filter_map(|p| number(p.file_name()?.to_str()?));
         Ok(Self { packs, next: names.max().unwrap_or(0) + 1 })
     }
-    /// Schreibt `patch<n>.skp` nach `dist`. Rückgabe: neue oder geänderte und entfallene Dateien
     pub fn write(&self, dist: &Path, limit: Option<u64>, items: &[Item]) -> Result<[usize; 2]> {
         let mut w = Writer::new(dist, &format!("patch{}", self.next), limit);
         let mut n = [0; 2];
@@ -39,7 +35,6 @@ impl Old {
         Ok(n)
     }
 }
-/// `patch12.skp` und `patch12.3.skp` → 12
 fn number(name: &str) -> Option<u32> {
     let n = name.strip_prefix("patch")?.strip_suffix(".skp")?;
     n.split('.').next()?.parse().ok()

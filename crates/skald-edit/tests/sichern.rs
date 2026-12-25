@@ -1,4 +1,3 @@
-//! Speichern und Zurückholen, wenn eine der Dateien nicht mitspielt: Die anderen sind trotzdem in Sicherheit.
 mod hilfe;
 
 use hilfe::Place;
@@ -7,7 +6,6 @@ use skald_edit::{Project, json};
 const SCENE: &str = "[env]\nfog = 0.01\n\n[[entity]]\nname = \"held\"\nmodel = \"mann\"\n";
 const ROCKS: &str = "[[entity]]\nname = \"fels\"\nmodel = \"fels\"\n";
 
-/// Beide Dateien der Szene sind geändert und nicht gespeichert
 fn changed(name: &str) -> (Place, Project) {
     let g = Place::new(name, &[("scenes/tal.toml", SCENE), ("scenes/tal/rocks.toml", ROCKS)]);
     let mut p = Project::new(g.game());
@@ -18,7 +16,6 @@ fn changed(name: &str) -> (Place, Project) {
     }
     (g, p)
 }
-/// Statt der Datei liegt dort ein Ordner: Sie lässt sich weder lesen noch schreiben
 fn block(g: &Place, file: &str) {
     let f = g.game().join(file);
     std::fs::remove_file(&f).unwrap();

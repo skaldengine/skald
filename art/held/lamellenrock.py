@@ -1,5 +1,3 @@
-"""Lamellen um Bauch und Hüfte"""
-
 import numpy as np
 
 from held_form import Form
@@ -13,7 +11,6 @@ from .verzeichnis import baue
 
 
 def ring_auf(f, y, off, n=720):
-    """Umfang einer Fläche f(th, y, off) nach Bogenlänge: Funktion Länge → Winkel, Gesamtlänge"""
     th = np.linspace(0, 2 * np.pi, n + 1)
     P = f(th, y, off)
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
@@ -21,7 +18,6 @@ def ring_auf(f, y, off, n=720):
 
 
 def reihe(f, y, off, s, B, H, seed, w, neig=0.10, **k):
-    """Lamellen an den Bogenlängen s einer Fläche; neig kippt den unteren Rand über die nächste Reihe"""
     th = ring_auf(f, y, off)[0](s)
     e = 0.01
     P = f(th, np.full(len(th), y), off + 0.0016 * (np.arange(len(th)) % 2))
@@ -58,7 +54,6 @@ def lamellen_():
         L = ring_auf(bauch_f, y, off)[1]
         n = int(L / 0.0275)
         out += reihe(bauch_f, y, off, (np.arange(n) + 0.5 * (i % 2)) * L / n, 0.0325, 0.046, 40 + i, w, oben=i == 0)
-    # Beintaschen: zwei vorn, zwei hinten, vorn Platz für den Schurz
     for i in range(9):
         y = 0.940 - 0.0385 * i
         L = ring_auf(schoss, y, 0)[1]
@@ -74,7 +69,6 @@ def lamellen_():
             s = s0 + (np.arange(n) + 0.5) * (s1 - s0) / n
             s = s if i % 2 == 0 else np.r_[s - (s1 - s0) / n / 2, s1]
             out += reihe(schoss, y, 0.0, s, 0.0355, 0.056, 60 + i * 5 + j, rock_w, neig=0.115, oben=i == 0)
-    # Einfassung der Taschen in Leder mit Bronzeknöpfen
     kn = Form(False)
     for j, (a0, a1, yu) in enumerate(((24, 86, 0.594), (88, 170, 0.632), (190, 272, 0.632), (274, 336, 0.594))):
         vo = np.linspace(0, 4.2, 30)
@@ -100,7 +94,6 @@ def lamellen_():
             kn.ell(P[i] + N[i] * 0.0040, (0.0042,) * 3)
     out += gussteil(kn, ((-0.32, 0.55, -0.28), (0.32, 1.0, 0.28)), 0.0012, 18000, {0: "h_bronze"}, rock_w)
 
-    # Nackenschutz: vier Reihen am Helmrand, nach unten ausgestellt
     def nack(th, y, off):
         v = (1.632 - np.asarray(y)) / 0.13
         return np.stack(

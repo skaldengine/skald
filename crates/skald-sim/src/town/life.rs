@@ -1,10 +1,7 @@
-//! Einmal am Tag je Mensch: älter werden, Laune, Kinder, umziehen, fortgehen, sterben. Dazu, wer neu in die Stadt
-//! kommt.
 use super::*;
 use crate::table::AGE;
 
 impl Town {
-    /// Jeder hat seine eigene Zeit am Tag, damit sich die Arbeit verteilt
     pub(super) fn birthday(&mut self, s: &mut Stage, r: usize) {
         let dice = self.dice(s, 0xA6E);
         let row = r as u32;
@@ -13,7 +10,6 @@ impl Town {
         s.tables[PEOPLE].f_mut(AGE)[r] += 1.0 / year;
         let age = s.tables[PEOPLE].f(AGE)[r];
         if self.famished(s, r, dice.then(1).f(row)) {
-            // Erst die Ursache, dann wie bei jedem anderen der Tod
             self.tell(s, "starved", PEOPLE, r);
             return self.die(s, r, "died");
         }
@@ -23,7 +19,6 @@ impl Town {
         self.feel(s, r, age);
         self.support(s, r, age);
         if self.can_work(s, r) {
-            // Wer schon etwas hat, schaut sich selten um
             if self.house(s, PEOPLE, r, JOB).is_none() {
                 self.look_for_job(s, r);
             }
@@ -74,7 +69,6 @@ impl Town {
         self.books.starved += dead as u32;
         dead
     }
-    /// Laune: was fehlt, wo man wohnt, ob man Arbeit hat
     fn feel(&mut self, s: &mut Stage, r: usize, age: f32) {
         let t = &s.tables[PEOPLE];
         let (mut sum, mut all) = (0.0, 0.0);
@@ -99,10 +93,8 @@ impl Town {
         let v = &mut s.tables[PEOPLE].f_mut(MOOD)[r];
         *v += (m.clamp(0.0, 1.0) - *v) * 0.25;
     }
-    /// Wer nichts verdient, bekommt ein wenig von der Stadt
     fn support(&mut self, s: &mut Stage, r: usize, age: f32) {
         let t = &s.tables[PEOPLE];
-        // Genug fürs Nötigste, auch wenn es gerade teuer ist
         let bread: f32 = self
             .list
             .needs
@@ -116,7 +108,6 @@ impl Town {
         if age < 16.0 || t.u(JOB)[r] != 0 || self.people.help <= 0.0 {
             return;
         }
-        // Ist die Kasse knapp, gibt es nur das Nötigste, und nur für die, die nichts mehr haben
         let rich = self.books.money > self.books.reserve as f64;
         let (help, days) = if rich { ((self.people.help * self.books.wage).max(bread), 6.0) } else { (bread, 2.0) };
         if t.f(MONEY)[r] < help * days && self.books.money > help as f64 {
@@ -124,7 +115,6 @@ impl Town {
             s.tables[PEOPLE].f_mut(MONEY)[r] += help;
         }
     }
-    /// Ein Mensch ohne Haus und ohne Geld
     pub(crate) fn newborn(&mut self, s: &mut Stage, age: f32, luck: u32) -> Option<usize> {
         let id = s.tables[PEOPLE].spawn()?;
         let t = &mut s.tables[PEOPLE];
@@ -161,7 +151,6 @@ impl Town {
     }
     pub(crate) fn die(&mut self, s: &mut Stage, r: usize, how: &str) {
         self.books.died += 1;
-        // Das Geld erbt, wer noch im Haus wohnt, sonst die Stadt
         let money = std::mem::take(&mut s.tables[PEOPLE].f_mut(MONEY)[r]);
         let heirs = self.house(s, PEOPLE, r, HOME).map(|h| self.residents[h].clone()).unwrap_or_default();
         match heirs.iter().find(|o| **o as usize != r) {
@@ -182,7 +171,6 @@ impl Town {
         self.move_out(s, r);
         s.tables[PEOPLE].remove(r);
     }
-    /// Wer von draußen kommt: Solange Betten frei sind und es sich herumspricht, dass es hier gut ist
     pub(super) fn arrivals(&mut self, s: &mut Stage) {
         let t = &s.tables[HOUSES];
         let beds: Vec<u32> = t.each().filter(|h| self.free_beds(s, *h) > 0).map(|h| h as u32).collect();
@@ -200,7 +188,6 @@ impl Town {
             }
         }
     }
-    /// Jemand Neues zieht in dieses Haus: allein, als Paar oder mit Kindern
     pub(crate) fn settle(&mut self, s: &mut Stage, h: usize, dice: Dice, walks: bool) -> u32 {
         let old = dice.range(0, 20.0, 34.0) + dice.f(1) * dice.f(2) * 40.0;
         let mut ages = vec![old];
@@ -209,7 +196,6 @@ impl Town {
             let kids = if (24.0..52.0).contains(&old) { dice.pick(5, 4) } else { 0 };
             ages.extend((0..kids).map(|k| dice.range(6 + k as u32, 0.0, (old - 20.0).clamp(1.0, 15.0))));
         }
-        // Einmal für alle gesucht: Es gibt viele Häuser und höchstens ein paar Tore
         let gate = || self.all.rows.iter().map(|g| *g as usize).find(|g| self.works(s, *g).gate);
         let gate = if walks { gate() } else { None };
         let mut n = 0;

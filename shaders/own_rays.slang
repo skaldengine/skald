@@ -1,15 +1,10 @@
-// Der Shader eines Spiels an Treffern von Strahlen: in Spiegelungen, im Licht der Umgebung und in Schatten durch
-// Löcher. Dieselbe Funktion wie im Bild, nur mit gröberen Bildern, weil ein Strahl breiter ist. Nur in den Fassungen
-// mit OWN.
 #pragma once
 #include "cluster.slang"
 #include "own_api.slang"
 
-/// Trifft der Strahl Boden? slot: Nummer des Materials im Netz
 bool own_is_soil(Frame* f, Instance* i, uint slot) {
     return (i->flags & I_LAND) != 0 || (f->materials[i->materials[slot]].flags & M_TERRAIN) != 0;
 }
-/// Die getroffene Stelle. width: so breit ist der Strahl dort, in Metern
 own::Point own_hit(Frame* f, Instance* i, Mesh* m, uint3 ix, float2 bc, float width) {
     Point a = ray_point(i, m, ix.x), b = ray_point(i, m, ix.y), c = ray_point(i, m, ix.z);
     float3 w = float3(1 - bc.x - bc.y, bc);
@@ -30,7 +25,6 @@ own::Point own_hit(Frame* f, Instance* i, Mesh* m, uint3 ix, float2 bc, float wi
     p.normal = xform_n(i->m0, i->m1, i->m2, na * w.x + nb * w.y + nc * w.z);
     p.uv = a.uv * w.x + b.uv * w.y + c.uv * w.z;
     p.color = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
-    // Richtungen und Zuwachs aus dem Dreieck selbst: So weit ändern sich Modell und uv auf der Breite des Strahls
     float3 rt = normalize(a.tangent - p.rest * dot(p.rest, a.tangent)), rb = cross(p.rest, rt);
     float hand = a.left != 0 ? -1 : 1;
     if (i->skinned != nullptr) {
@@ -49,7 +43,6 @@ own::Point own_hit(Frame* f, Instance* i, Mesh* m, uint3 ix, float2 bc, float wi
     float k = width / max(p.size, 1e-6);
     p.dlx = rt * k;
     p.dly = rb * k * hand;
-    // Kachelung von uv über die Kanten: Wurzel aus dem Verhältnis der Flächen
     float2 u = b.uv - a.uv, v = c.uv - a.uv;
     float size = length(cross(b.pos - a.pos, c.pos - a.pos));
     float dense = sqrt(abs(u.x * v.y - u.y * v.x) / max(size, 1e-12)) * k;
@@ -57,7 +50,6 @@ own::Point own_hit(Frame* f, Instance* i, Mesh* m, uint3 ix, float2 bc, float wi
     p.duy = float2(0, dense);
     return p;
 }
-/// Trifft der Strahl hier ein Loch?
 bool own_open(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc) {
     Mine o = own_of(f, i, t.w);
     if (o.nr == 0 || own_plain(o.nr)) return false;
@@ -67,7 +59,6 @@ bool own_open(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc) {
 #endif
     return own_hole_of(f, o.nr, o.now, p);
 }
-/// Ändert, was ein Treffer von den Lagen des Materials hat. at: der getroffene Ort, n zeigt gegen den Strahl d
 void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, float3 d, float width, inout float3 n,
     inout float3 color, inout float rough, inout float metal, out float3 glow) {
     glow = 0;
@@ -75,7 +66,6 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     if (o.nr == 0 || own_plain(o.nr)) return;
     own::Point p = own_hit(f, i, m, t.xyz, bc, max(width, .001));
     p.view = -d;
-    // Schon dass er dasteht, bremst jeden Strahl: Das Licht in einer Szene mit viel Wald brauchte 5,6 statt 3,5 ms
 #ifdef OWN_MOVES
     if ((i->flags & I_MOVED) != 0 && o.reach > 0) {
         float3 bent = own_bent(f, o, p, p.normal);
@@ -85,7 +75,6 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     p.world = at;
     if (dot(p.normal, d) > 0) p.normal = -p.normal;
     if (own_is_soil(f, i, t.w)) {
-        // Wie im Bild: Die Ecken einer Landschaft tragen dort, wo andere Netze Farbe und uv haben, etwas anderes
         if ((i->flags & I_LAND) != 0) p.color = 1;
         own_soil(p, f, float3(width, 0, 0), float3(0, 0, width));
     }
@@ -104,7 +93,6 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     glow = max(s.glow, 0) * i->glow;
     float l = length(s.normal);
     n = l > 1e-4 && l < 1e6 ? s.normal / l : p.normal;
-    // Ein Strahl darf nicht von hinten auf seine Fläche sehen
     float nv = dot(n, d);
     if (nv > -.02) n = normalize(n - d * (nv + .02));
 }

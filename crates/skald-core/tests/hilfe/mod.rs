@@ -1,4 +1,3 @@
-//! Kleine Spiele aus Textdateien, für die Tests nebenan. Nicht jeder braucht alles davon.
 #![allow(dead_code)]
 pub mod pferd;
 pub mod puppe;
@@ -7,7 +6,6 @@ use skald_asset::{Bone, MeshInfo};
 use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game};
 use std::{path::PathBuf, sync::Arc};
 
-/// Legt ein Spiel mit diesen Dateien an, dazu ein Schlangenskelett als Modell "wurm".
 pub fn game(name: &str, files: &[(&str, &str)]) -> Assets {
     let root: PathBuf = std::env::temp_dir().join(format!("skald_spiel_{name}"));
     std::fs::remove_dir_all(&root).ok();

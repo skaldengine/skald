@@ -1,13 +1,8 @@
-//! Drehungen und Orte in wenigen Bits, blockweise. Jeder Knochen bekommt je Block nur so viele, wie der erlaubte
-//! Fehler verlangt. Ein Block enthält auch den ersten Zeitpunkt des nächsten, zum Abspielen genügt also immer einer.
 use glam::{Quat, Vec3};
 
-/// Schritte je Block
 pub(super) const BLOCK: usize = 16;
-/// Eine Spur im Block: Kopf aus Bitzahl und fehlender Achse, dann Anfang und Weite, dann die Werte
 const HEAD: usize = 1;
 
-/// Zahlen dicht an dicht
 #[derive(Default)]
 struct Writer {
     out: Vec<u8>,
@@ -31,7 +26,6 @@ impl Writer {
         self.out
     }
 }
-/// `bits` ab Bit `at`. Hinter den Daten jedes Blocks liegen genug Bytes, siehe `Take`
 #[inline]
 fn get(b: &[u8], at: usize, bits: u32) -> u32 {
     let k = at / 8;
@@ -39,11 +33,9 @@ fn get(b: &[u8], at: usize, bits: u32) -> u32 {
     (w >> (at % 8)) & ((1u32 << bits) - 1)
 }
 
-/// Werte eines Blocks als drei Zahlen je Zeitpunkt, bei Drehungen fehlt die Achse `lost`
 struct Track {
     v: Vec<Vec3>,
     lost: usize,
-    /// Größter Betrag, den die Werte haben können
     span: f32,
 }
 const TOP: f32 = 65535.0;
@@ -71,7 +63,6 @@ impl Track {
         let lost = (0..4).max_by(|a, b| low(*a).total_cmp(&low(*b))).unwrap();
         Self { v: q.iter().map(|q| drop_axis(*q, lost)).collect(), lost, span: 1.0 }
     }
-    /// Anfang und Weite, auf 16 Bit gerundet und so, dass alles hineinpasst
     fn range(&self) -> ([u16; 3], [u16; 3]) {
         let lo = self.v.iter().fold(Vec3::MAX, |a, b| a.min(*b));
         let hi = self.v.iter().fold(Vec3::MIN, |a, b| a.max(*b));
@@ -103,7 +94,6 @@ impl Track {
         out.extend(w.end());
         out
     }
-    /// So wenige Bits, dass `far` (Abweichung in Metern) nie über `most` liegt
     fn pack(&self, most: f32, far: impl Fn(usize, Vec3) -> f32) -> Vec<u8> {
         let fits = |b: &Vec<u8>| {
             let mut b = b.clone();
@@ -123,12 +113,10 @@ fn short(b: &[u8], at: usize) -> [u16; 3] {
     let b: &[u8; 6] = b[at..at + 6].try_into().unwrap();
     [u16::from_le_bytes([b[0], b[1]]), u16::from_le_bytes([b[2], b[3]]), u16::from_le_bytes([b[4], b[5]])]
 }
-/// Kopf einer Spur: was für alle Zeitpunkte gleich ist
 struct Lane<'a> {
     bits: u32,
     lost: usize,
     from: Vec3,
-    /// Weite je Schritt
     wide: Vec3,
     data: &'a [u8],
 }
@@ -143,7 +131,6 @@ impl<'a> Lane<'a> {
         let wide = Vec3::new(w[0] as f32, w[1] as f32, w[2] as f32) / TOP * 2.0 * span;
         Self { bits, lost, from, wide: wide / ((1u32 << bits) - 1) as f32, data: &b[HEAD + 12..] }
     }
-    /// Wert zum Zeitpunkt `i`
     #[inline]
     fn at(&self, i: usize) -> Vec3 {
         if self.bits == 0 {
@@ -153,17 +140,14 @@ impl<'a> Lane<'a> {
         let v = [get(d, k * w, self.bits), get(d, (k + 1) * w, self.bits), get(d, (k + 2) * w, self.bits)];
         self.from + Vec3::new(v[0] as f32, v[1] as f32, v[2] as f32) * self.wide
     }
-    /// Länge der ganzen Spur mit `n` Zeitpunkten in Bytes
     #[inline]
     fn len(&self, n: usize) -> usize {
         if self.bits == 0 { HEAD + 6 } else { HEAD + 12 + (n * 3 * self.bits as usize).div_ceil(8) }
     }
 }
 
-/// Weiter weg vom Ursprung kommt keine Hüfte, Meter
 const REACH: f32 = 8.0;
 
-/// Ein Block: erst der Weg der Hüfte, dann alle Drehungen. `lever`: so weit wirkt die Drehung eines Knochens
 pub(super) fn pack(root: &[Vec3], rot: &[Vec<Quat>], lever: &[f32], most: f32) -> Vec<u8> {
     let t = Track { v: root.to_vec(), lost: 3, span: REACH };
     let mut out = t.pack(most.max(REACH / TOP * 1.5), |i, v| v.distance(root[i]));
@@ -178,7 +162,6 @@ pub(super) fn pack(root: &[Vec3], rot: &[Vec<Quat>], lever: &[f32], most: f32) -
     }
     out
 }
-/// Zeitpunkt `i` bis `i + 1` eines Blocks mit `n` Zeitpunkten, dazwischen gemischt
 pub(super) fn unpack(b: &[u8], i: usize, n: usize, u: f32, root: &mut Vec3, rot: &mut [Quat]) {
     let j = (i + 1).min(n - 1);
     let mut at = 0;

@@ -1,4 +1,3 @@
-//! `biomes/<name>.toml`: was auf dem Boden wächst und liegt.
 use super::Where;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -25,7 +24,6 @@ pub struct PlantDesc {
     pub place: Where,
     #[serde(default)]
     pub ground: Vec<String>,
-    /// Wächst nur um diese Pflanze herum
     #[serde(default)]
     pub of: String,
     #[serde(default = "within")]
@@ -34,7 +32,6 @@ pub struct PlantDesc {
     pub shy: BTreeMap<String, f32>,
     #[serde(default = "scale")]
     pub scale: [f32; 2],
-    /// Wie sehr junge überwiegen, 0 bis 1
     #[serde(default)]
     pub young: f32,
     #[serde(default)]
@@ -45,13 +42,10 @@ pub struct PlantDesc {
     pub tilt: f32,
     #[serde(default)]
     pub collide: f32,
-    /// So weit reicht ihre Krone bei Größe 1. `None`: aus `spacing` geschätzt
     pub crown: Option<f32>,
     #[serde(default)]
     pub mesh: bool,
-    /// So tief darf sie im Wasser stehen
     pub wade: Option<f32>,
-    /// Liegt auch auf dem Boden von Höhlen
     #[serde(default)]
     pub inside: bool,
     #[serde(default = "yes")]
@@ -60,25 +54,19 @@ pub struct PlantDesc {
     pub rt: bool,
     #[serde(default = "far")]
     pub far: f32,
-    /// Wie genau sie aus der Ferne gezeichnet wird
     #[serde(default = "one")]
     pub detail: f32,
     #[serde(default = "white")]
     pub tint: [f32; 3],
-    /// Zweite Farbe: Jede Pflanze liegt irgendwo zwischen beiden, Nachbarn meist ähnlich
     pub tint_to: Option<[f32; 3]>,
-    /// Wie verschieden Helligkeit und Farbton sind
     #[serde(default = "vary")]
     pub vary: f32,
-    /// Breite im Verhältnis zur Höhe
     #[serde(default = "girth")]
     pub girth: [f32; 2],
-    /// Um wie viel breiter sie wächst, wo sie frei steht
     #[serde(default = "spread")]
     pub spread: f32,
 }
 impl PlantDesc {
-    /// Stößt man dagegen?
     pub fn hard(&self) -> bool {
         self.mesh || self.collide > 0.0
     }
@@ -89,7 +77,6 @@ pub struct GrassDesc {
     pub models: Vec<String>,
     #[serde(default = "per_m2")]
     pub per_m2: f32,
-    /// Auf diesen Böden, leer = auf allen
     #[serde(default)]
     pub ground: Vec<String>,
     #[serde(default = "grass_far")]
@@ -98,7 +85,6 @@ pub struct GrassDesc {
     pub detail: f32,
     #[serde(default = "scale")]
     pub scale: [f32; 2],
-    /// Größe der Flecken und ihr Anteil
     pub patches: Option<[f32; 2]>,
     #[serde(default = "grass_slope")]
     pub slope: f32,
@@ -160,7 +146,6 @@ impl BiomeDesc {
             ensure!(p.spacing >= 0.15, "[[plant]] '{}': spacing below 0.15 m, use [[grass]] for that", p.name);
             ensure!(!known(&p.name), "[[plant]] '{}' exists twice", p.name);
             ensure!(p.girth[0] > 0.0 && p.girth[1] > 0.0, "[[plant]] '{}': girth has to be above 0", p.name);
-            // Eine einzige Art ohne Sichtweite brächte die Schätzung durcheinander, wie viele überhaupt stehen
             ensure!(p.crown.is_none_or(|c| c >= 0.0), "[[plant]] '{}': crown is a radius in metres", p.name);
             ensure!(p.far > 0.0, "[[plant]] '{}': far has to be above 0, in metres", p.name);
             ensure!(

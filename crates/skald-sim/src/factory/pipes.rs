@@ -1,4 +1,3 @@
-//! Rohre: Was zusammenhängt, ist ein Netz mit einem Inhalt. Darin ist überall gleich viel, ohne Strömung.
 use super::{Factory, List, col::*, grid::Grid, yard::buffer};
 use crate::{desc::PartIs, rule::Stage, table::Table};
 
@@ -7,18 +6,15 @@ pub struct Net {
     pub links: Vec<u32>,
     pub holds: u64,
     pub amount: u64,
-    /// Ware plus eins, 0 = noch nie etwas darin
     pub good: u32,
     dirty: bool,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Pipes {
     pub nets: Vec<Net>,
-    /// Netze, die eine Maschine berühren, je Zeile
     pub machines: Vec<Vec<u32>>,
 }
 impl Pipes {
-    /// Füllt auch NET und JOINS der Rohre
     pub fn new(g: &Grid, list: &List, tables: &mut [Table]) -> Self {
         let mut p = Self { machines: vec![vec![]; tables[MACHINES].rows()], ..Self::default() };
         let is = |t: &Table, r: usize| list.parts[t.u(KIND)[r] as usize].is == PartIs::Pipe;
@@ -81,7 +77,6 @@ impl Pipes {
         p.level(list, t);
         p
     }
-    /// Den Inhalt jedes geänderten Netzes gleichmäßig in seine Rohre schreiben
     fn level(&mut self, list: &List, t: &mut Table) {
         for n in self.nets.iter_mut().filter(|n| n.dirty) {
             n.dirty = false;
@@ -93,7 +88,6 @@ impl Pipes {
                 left -= v;
                 (t.u_mut(AMOUNT)[l], t.u_mut(GOOD)[l]) = (v as u32, n.good);
             }
-            // Der Rest geht reihum, damit nichts verloren geht
             for l in &n.links {
                 let l = *l as usize;
                 let holds = list.parts[t.u(KIND)[l] as usize].desc.holds;
@@ -105,7 +99,6 @@ impl Pipes {
         }
     }
 }
-/// Hat diese Maschine mit etwas zu tun, das fließt?
 fn flows(list: &List, m: &Table, r: usize) -> bool {
     let p = &list.parts[m.u(KIND)[r] as usize];
     let recipe = |c: &usize| {
@@ -115,7 +108,6 @@ fn flows(list: &List, m: &Table, r: usize) -> bool {
     p.recipes.iter().any(recipe) || p.sells.iter().zip(&list.flows).any(|(v, f)| *v > 0.0 && *f)
 }
 impl Factory {
-    /// Maschinen saugen, was sie brauchen, und drücken hinein, was sie gemacht haben
     pub(super) fn pump(&mut self, s: &mut Stage) {
         if self.pipes.nets.is_empty() {
             return;
@@ -144,7 +136,6 @@ impl Factory {
                 }
                 let good = *g as u32 + 1;
                 let nets = &mut self.pipes.nets;
-                // Erst eines, in dem es schon ist, sonst ein leeres
                 let into = [good, 0].into_iter().find_map(|w| near.iter().find(|k| nets[**k as usize - 1].good == w));
                 let Some(n) = into.map(|k| &mut nets[*k as usize - 1]) else { continue };
                 let v = (n.holds - n.amount).min(have as u64) as u32;

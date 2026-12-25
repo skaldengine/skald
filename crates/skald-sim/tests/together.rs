@@ -1,4 +1,3 @@
-//! Mehrere rechnen dieselbe Simulation: Aus denselben Befehlen wird überall dasselbe, auch bei dem, der später kommt.
 use glam::Vec2;
 use skald_sim::{
     Deed, Done, Flat, Sim, SimDesc,
@@ -19,7 +18,6 @@ const HERD: &str = "[ground]\narea = [-60, -60, 60, 60]\ncell = 4\n[param]\nluck
                     [[rule]]\nfor = \"hare\"\ngo = \"wander()\"\n[[rule]]\nfor = \"hare\"\nevery = 1\n\
                     when = \"chance(luck)\"\nremove = true\n[[rule]]\nfor = \"hare\"\nevery = 1\n\
                     set = { food = \"food * 0.9\" }";
-/// Ein Paket weiter, und beim Server vorher ein Schritt
 fn round(a: &mut Sim, book: &mut Book, b: &mut Sim, m: &mut Mate, bytes: usize) -> Heard {
     if !a.clock.paused {
         a.step();
@@ -32,7 +30,6 @@ fn round(a: &mut Sim, book: &mut Book, b: &mut Sim, m: &mut Mate, bytes: usize) 
     m.advance(b, a.stage.tick);
     h
 }
-/// Anhalten und warten, bis der Gast da ist, wo der Server steht
 fn meet(a: &mut Sim, book: &mut Book, b: &mut Sim, m: &mut Mate) {
     a.clock.paused = true;
     for _ in 0..3000 {
@@ -57,7 +54,6 @@ fn a_town_stays_the_same_for_a_latecomer() {
     let (mut a, mut b) = (Sim::new(hamlet(), &Flat, 3).unwrap(), Sim::new(hamlet(), &Flat, 8).unwrap());
     let (mut book, mut m) = (Book::default(), Mate::default());
     let lane = |x: f32| vec![[x, 0.0], [x, -150.0], [x + 40.0, -200.0]];
-    // Bevor er kommt: Auch das lässt sich danach noch zurücknehmen
     (0..200).for_each(|_| a.step());
     let road = |x: f32| Wish::Road { kind: a.town.as_ref().unwrap().roads.names[0].clone(), points: lane(x) };
     let all: Vec<Wish> = (0..30).map(|k| road(-280.0 + k as f32 * 4.0)).collect();
@@ -92,7 +88,6 @@ fn a_town_stays_the_same_for_a_latecomer() {
     meet(&mut a, &mut book, &mut b, &mut m);
     let (t, o) = (a.town.as_ref().unwrap(), b.town.as_ref().unwrap());
     assert_eq!((t.books.money, &t.residents, &t.undo), (o.books.money, &o.residents, &o.undo));
-    // Der Server geht, und beide kommen allein genauso weiter
     m.take_over(&mut b);
     for _ in 0..300 {
         a.step();
@@ -138,13 +133,11 @@ fn a_herd_hears_every_command() {
     meet(&mut a, &mut book, &mut b, &mut m);
     let (t, o) = (&a.stage.tables[k], &b.stage.tables[k]);
     assert_eq!((t.f(X), t.f(Z), t.count()), (o.f(X), o.f(Z), o.count()));
-    // Was es nicht gibt, ändert nichts und bringt niemanden aus dem Tritt
     assert!(a.obey(Deed::Set { table: 9, row: 0, col: 0, v: 0 }).is_err());
     meet(&mut a, &mut book, &mut b, &mut m);
 }
 #[test]
 fn who_drifts_off_is_told_where() {
-    // Niemand stirbt: Sonst verschwände vielleicht gerade der, um den es geht
     let text = HERD.replace("luck = 0.02", "luck = 0");
     let (mut a, mut b) = (Sim::new(read(&text), &Flat, 1).unwrap(), Sim::new(read(&text), &Flat, 1).unwrap());
     let (mut book, mut m) = (Book::default(), Mate::default());
@@ -162,7 +155,6 @@ fn who_drifts_off_is_told_where() {
         }
         let (why, wish) = m.trouble().expect("nobody noticed");
         assert!(why.contains("hare.food"), "{why}");
-        // Beim dritten Mal lieber nur noch zusehen
         assert_eq!(wish, if turn < 2 { Wish::Again } else { Wish::News });
         book.forget(1);
     }
@@ -176,12 +168,10 @@ fn other_rules_cannot_calculate_along() {
     assert_eq!(m.trouble().map(|t| t.1), Some(Wish::News));
     round(&mut a, &mut book, &mut b, &mut m, 5000);
     assert!(!m.started && m.trouble().is_none());
-    // Wer den Anfang verpasst hat, bittet darum. Was kaputt ist, wird abgelehnt
     let mut late = Mate::default();
     let p = book.pack(&mut a, Viewer { seat: 1, eye: None, bytes: 5000 }).unwrap();
     assert_eq!(late.hear(&mut b, &p).unwrap(), Heard::Lost);
     assert!(late.hear(&mut b, &p[..p.len() / 2]).is_err() && late.hear(&mut b, b"skaldtg1").is_err());
-    // Geht der Letzte, schreibt niemand mehr mit
     book.forget(1);
     (0..500).for_each(|_| a.step());
     book.look(&mut a);

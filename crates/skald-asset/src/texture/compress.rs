@@ -1,10 +1,8 @@
-//! Bilder in die Blockformate der Grafikkarte umrechnen und mit ihren Mip-Stufen zu einer Textur packen.
 use super::{Format, Plane, TEX_VERSION, Texture, volume};
 use crate::color::srgb;
 use half::f16;
 use rayon::prelude::*;
 
-/// Streifenweise parallel komprimieren.
 fn compress(p: &Plane, f: Format) -> Vec<u8> {
     let (w, h) = (p.w, p.h);
     let bytes: Vec<u8> =
@@ -72,7 +70,6 @@ fn compress_hdr(p: &Plane) -> Vec<u8> {
         .collect()
 }
 
-/// `mips`: das Bild und seine kleineren Stufen. Jede geht, sobald sie gepackt ist
 pub(super) fn pack(mips: Vec<Plane>, f: Format, mean: [f32; 4]) -> Texture {
     let size = [mips[0].w as u32, mips[0].h as u32, 1];
     let mut data = vec![];
@@ -97,11 +94,8 @@ pub(super) fn pack(mips: Vec<Plane>, f: Format, mean: [f32; 4]) -> Texture {
     Texture { version: TEX_VERSION, format: f, size, offsets, mean, data }
 }
 
-/// Volumen aus zwei Bytes je Punkt, auf der Karte halb so groß: Jede Schicht wird für sich in Blöcke gepackt. Rauch und
-/// Flammen haben weiche Verläufe, da sieht man es nicht
 pub fn thin_volume(size: [u32; 3], rg: &[u8]) -> Texture {
     let [w, h] = [size[0] as usize, size[1] as usize];
-    // Am Rand angefangene Blöcke gehen mit den letzten Punkten weiter
     let [bw, bh] = [w.next_multiple_of(4), h.next_multiple_of(4)];
     let layer = |s: &[u8]| {
         let mut full = Vec::with_capacity(bw * bh * 2);
@@ -129,7 +123,6 @@ mod tests {
         let size = [6, 5, 3];
         let t = thin_volume(size, &[200; 6 * 5 * 3 * 2]);
         assert_eq!((t.format, t.size, t.data.len()), (Format::Bc5, size, 2 * 2 * 16 * 3));
-        // Eine glatte Fläche bleibt genau, wie sie war: Beide Enden jedes Blocks sind dieser Wert
         assert!(t.data.chunks(8).all(|b| b[0] == 200 || b[1] == 200));
         let t = thin_volume([56, 112, 56], &vec![0; 56 * 112 * 56 * 2]);
         assert_eq!(t.data.len(), 56 * 112 * 56);

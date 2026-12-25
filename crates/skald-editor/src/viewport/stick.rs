@@ -1,4 +1,3 @@
-//! Aufkleber setzen: Ein Material mit `decal = { … }` liegt schon beim Ziehen auf der Fläche unter der Maus.
 use super::{Proj, drop, surface};
 use crate::{editor::Cx, pose::round, toast::Tone};
 use anyhow::{Context, Result};
@@ -9,7 +8,6 @@ use std::collections::HashSet;
 
 #[derive(Default)]
 pub struct Stick {
-    /// Liegt zur Probe da, der Schritt ist noch offen
     open: Option<(ThingId, Pos2)>,
 }
 impl Stick {
@@ -39,12 +37,10 @@ impl Stick {
         }
     }
 }
-/// Lässt sich dieses Material aufkleben?
 pub fn sticks(cx: &Cx, name: &str) -> bool {
     let live = cx.live.as_ref().filter(|_| !cx.ed.look.flat);
     live.is_some_and(|l| l.game.world.borrow().decal_materials().any(|m| m == name))
 }
-/// Dorthin kleben, wohin die Kamera blickt
 pub fn stick(cx: &mut Cx, name: &str) {
     cx.ed.docs.p.begin(&format!("Stick {name} on"));
     match before(cx, Some(name)) {
@@ -58,7 +54,6 @@ pub fn stick(cx: &mut Cx, name: &str) {
         }
     }
 }
-/// Neuer Aufkleber vor der Kamera. Ohne Namen das erste Material, mit dem das geht
 pub fn before(cx: &mut Cx, name: Option<&str>) -> Result<ThingId> {
     let name = name.map(String::from).or_else(|| first(cx));
     let name = name.context("No material can be stuck on yet. Open one and turn on 'Decal' in it")?;

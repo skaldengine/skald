@@ -1,10 +1,8 @@
-//! Die beste eingebaute Grafikkarte finden und ihre Eckdaten lesen.
 use super::{able, features, words::missing_words};
 use anyhow::{Context, Result, bail, ensure};
 use ash::{ext, khr, vk};
 use std::ffi::{CStr, CString};
 
-/// Ohne diese Erweiterungen gibt es kein 3D, nur Spiele aus 2D-Szenen.
 pub(super) const NEED: [&CStr; 4] = [
     ext::mesh_shader::NAME,
     khr::ray_query::NAME,
@@ -20,35 +18,27 @@ pub struct Limits {
     pub vram: u64,
     pub scratch_align: u64,
     pub timestamp_ns: f64,
-    /// Strahlen-Pipelines: Größe eines Eintrags der Shader-Tabelle, Abstand der Einträge und der Abschnitte
     pub ray_handle: [u64; 3],
-    /// Rechnet auf Wunsch immer acht Punkte nebeneinander, siehe [`crate::pipeline`]
     pub eight: bool,
 }
 
-/// Warteschlangen, die rechnen, aber nicht zeichnen
 #[derive(Clone, Copy)]
 pub(super) struct SideFamily {
     pub family: u32,
-    /// So viele davon richtet Skald ein
     pub queues: u32,
 }
 
 pub(super) struct Card {
     pub phys: vk::PhysicalDevice,
     pub family: u32,
-    /// Zweite Warteschlange, die nur rechnet
     pub side: Option<SideFamily>,
     pub exts: Vec<CString>,
-    /// Kann sie 3D? Sonst fehlt ihr dafür das hier
     pub lacks: Vec<String>,
     name: String,
     vram: u64,
     props: vk::PhysicalDeviceProperties,
 }
 impl Card {
-    /// Beste Karte wählen: eine, die 3D kann, wenn es sie gibt. Eine, die sich nicht befragen lässt, hält die anderen
-    /// nicht auf. SKALD_CARD nennt eine andere, siehe [`named`]
     pub fn best(instance: &ash::Instance) -> Result<Self> {
         let mut best: Option<(Rank, Self)> = None;
         let mut missing = vec![];
@@ -123,7 +113,6 @@ impl Card {
     }
 }
 
-/// Was dieser Karte für 3D fehlt. Eine Erweiterung zu haben heißt noch nicht, alles daraus zu können
 pub(super) fn solid(
     instance: &ash::Instance,
     phys: vk::PhysicalDevice,
@@ -141,11 +130,9 @@ pub(super) fn solid(
     lacks.iter().map(|s| s.to_string()).collect()
 }
 
-/// `SKALD_VRAM=6000`: so tun, als hätte die Karte nur so viele MB, um kleine Karten auf einer großen zu prüfen
 fn less(vram: u64, only: Option<&str>) -> u64 {
     only.and_then(|v| v.trim().parse::<u64>().ok()).map_or(vram, |mb| vram.min(mb.max(1024) << 20))
 }
-/// Alle Karten mit ihrem Namen, oder nur die, um die SKALD_CARD bittet
 pub(super) fn asked(instance: &ash::Instance) -> Result<Vec<(vk::PhysicalDevice, String)>> {
     let all = unsafe { instance.enumerate_physical_devices()? };
     let all: Vec<_> = all.into_iter().map(|p| (p, name(instance, p))).collect();
@@ -159,7 +146,6 @@ fn name(instance: &ash::Instance, phys: vk::PhysicalDevice) -> String {
     let p = unsafe { instance.get_physical_device_properties(phys) };
     p.device_name_as_c_str().map_or("A card".into(), |n| n.to_string_lossy().to_string())
 }
-/// Welche Karten meint `want`? Ein Teil des Namens, oder die Nummer in der Liste von `skald doctor`, ab 1
 fn named(names: &[&str], want: &str) -> Vec<usize> {
     let want = want.trim().to_lowercase();
     if want.is_empty() {
@@ -170,7 +156,6 @@ fn named(names: &[&str], want: &str) -> Vec<usize> {
     }
     (0..names.len()).filter(|i| names[*i].to_lowercase().contains(&want)).collect()
 }
-/// Übersetzt ihr Treiber nur in Direct3D? Windows bietet dieselbe Karte dann zweimal an, und der eigene Treiber kann mehr
 fn borrowed(instance: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
     let mut drv = vk::PhysicalDeviceDriverProperties::default();
     let mut p = vk::PhysicalDeviceProperties2::default().push_next(&mut drv);
@@ -178,10 +163,7 @@ fn borrowed(instance: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
     drv.driver_id == vk::DriverId::MESA_DOZEN
 }
 
-/// Rechnet eine echte Karte mit eigenem Treiber, kann sie 3D, ist sie eine eigene, und wie viel Speicher hat sie?
 type Rank = (bool, bool, u8, u64);
-/// Laptops haben zwei Karten, und unter Linux bietet sich auch der Prozessor als eine an, mit dem ganzen Arbeitsspeicher
-/// als Grafikspeicher. Er kommt nur dran, wenn es sonst nichts gibt
 fn rank(kind: vk::PhysicalDeviceType, borrowed: bool, solid: bool, vram: u64) -> Rank {
     use vk::PhysicalDeviceType as T;
     let own = match kind {
@@ -192,7 +174,6 @@ fn rank(kind: vk::PhysicalDeviceType, borrowed: bool, solid: bool, vram: u64) ->
     (kind != T::CPU && !borrowed, solid, own, vram)
 }
 
-/// Größter eigener Speicher der Karte in Bytes
 pub(super) fn vram(instance: &ash::Instance, phys: vk::PhysicalDevice) -> u64 {
     let mem = unsafe { instance.get_physical_device_memory_properties(phys) };
     mem.memory_heaps_as_slice()
@@ -203,15 +184,12 @@ pub(super) fn vram(instance: &ash::Instance, phys: vk::PhysicalDevice) -> u64 {
         .unwrap_or(0)
 }
 
-/// Warteschlange, die zeichnen und rechnen kann
 fn family(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<u32> {
     let all = unsafe { instance.get_physical_device_queue_family_properties(phys) };
     let want = vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE;
     Ok(all.iter().position(|q| q.queue_flags.contains(want)).context("no graphics queue")? as u32)
 }
 
-/// Warteschlangen, die neben der ersten herlaufen: eine zum Rechnen und, wenn möglich, je
-/// eine zum Laden und zum Anzeigen
 fn side(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Option<SideFamily> {
     let all = unsafe { instance.get_physical_device_queue_family_properties(phys) };
     let fits = |f: vk::QueueFlags| f.contains(vk::QueueFlags::COMPUTE) && !f.contains(vk::QueueFlags::GRAPHICS);
@@ -228,7 +206,6 @@ mod tests {
         let gb = 1 << 30;
         let inner = rank(T::INTEGRATED_GPU, false, true, 32 * gb);
         assert!(rank(T::DISCRETE_GPU, false, true, 6 * gb) > inner);
-        // Eine alte eigene Karte verliert gegen eine eingebaute, die 3D kann
         assert!(rank(T::DISCRETE_GPU, false, false, 8 * gb) < inner);
         assert!(rank(T::CPU, false, true, 64 * gb) < rank(T::INTEGRATED_GPU, false, false, gb));
         assert!(rank(T::DISCRETE_GPU, true, true, 8 * gb) < rank(T::DISCRETE_GPU, false, true, 8 * gb));
@@ -238,7 +215,6 @@ mod tests {
         let all = ["Intel(R) UHD Graphics", "NVIDIA GeForce RTX 4060 Laptop GPU"];
         assert_eq!(named(&all, "rtx"), [1]);
         assert_eq!(named(&all, " 1 "), [0]);
-        // Eine Zahl, die keine Nummer ist, steht im Namen
         assert_eq!(named(&all, "4060"), [1]);
         assert_eq!(named(&all, ""), [0, 1]);
         assert!(named(&all, "radeon").is_empty());

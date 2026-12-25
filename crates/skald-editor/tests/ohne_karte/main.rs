@@ -1,5 +1,3 @@
-//! Der ganze Editor an der Szene des Labors, bedient wie von Hand, ohne Grafikkarte und ohne Spiel.
-//! Mit SKALD_BILDER=<Ordner> entsteht nach jedem Test ein Bild.
 mod files;
 mod panels;
 mod projects;
@@ -65,7 +63,6 @@ impl Hand {
         self.click_at(self.at(t), PointerButton::Primary);
     }
     fn click_at(&mut self, pos: Pos2, button: PointerButton) {
-        // Jeder Klick für sich, sonst wären zwei hintereinander ein Doppelklick
         self.time += 0.5;
         self.events.push(Event::PointerMoved(pos));
         self.frames(2);

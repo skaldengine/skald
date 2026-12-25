@@ -1,6 +1,3 @@
-"""Waffenstahl und Nussholz, gerechnet und kachelbar: brüniert mit Griffspuren und Kratzern, blank, geöltes Holz.
-python art/lab/pvp/stahl.py"""
-
 import os
 
 import numpy as np
@@ -14,7 +11,6 @@ ZIEL = os.path.join(ROOT, "tests", "lab", "textures")
 
 
 def feld(r, lang, quer=None, potenz=1.0):
-    """Kachelbares Rauschen um null mit der Wellenlänge `lang` (Bildpunkte), quer gestreckt wenn gegeben"""
     f = np.fft.fft2(r.standard_normal((N, N)))
     y, x = np.meshgrid(np.fft.fftfreq(N), np.fft.fftfreq(N), indexing="ij")
     q = np.sqrt((x * lang) ** 2 + (y * (quer or lang)) ** 2)
@@ -28,7 +24,6 @@ def stufe(x, a, b):
 
 
 def kratzer(r, zahl, lang, breit, winkel=None, streu=0.25):
-    """Feine Striche mit offenem Anfang und Ende"""
     b = np.zeros((N, N))
     for _ in range(zahl):
         w = r.uniform(0, np.pi) if winkel is None else winkel + r.normal(0, streu)
@@ -88,7 +83,6 @@ def blank(r):
 
 
 def nuss(r):
-    """Geöltes Nussholz, die Maserung läuft in x"""
     y, x = np.meshgrid(np.arange(N) / N, np.arange(N) / N, indexing="ij")
     bug = feld(r, 420, 150) * 0.030 + feld(r, 200, 60) * 0.008
     ringe = np.sin((y + bug) * 2 * np.pi * 11) * 0.5 + 0.5

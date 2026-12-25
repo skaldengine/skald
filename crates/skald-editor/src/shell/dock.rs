@@ -1,4 +1,3 @@
-//! Andocken: Reiter ziehen, teilen, schließen, in eigene Fenster holen.
 use crate::{
     editor::{Ask, Cx},
     named::Named,
@@ -10,13 +9,11 @@ use egui_tiles::{Behavior, Container, TabState, Tile, TileId, Tiles, Tree, UiRes
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Ein offener Bereich
 #[derive(Serialize, Deserialize)]
 pub struct Pane {
     pub id: String,
     #[serde(default, skip_serializing_if = "Value::is_null")]
     state: Value,
-    /// Gerade nach vorn geholt: Sein Reiter muss zu sehen sein
     #[serde(skip)]
     fresh: bool,
     #[serde(skip)]
@@ -40,7 +37,6 @@ impl Pane {
         }
     }
 }
-/// Vor dem Speichern: jeder Bereich gibt seinen Stand ab
 pub fn store(t: &mut Tree<Pane>) {
     for x in t.tiles.tiles_mut() {
         if let Tile::Pane(p) = x {
@@ -51,7 +47,6 @@ pub fn store(t: &mut Tree<Pane>) {
 
 pub struct Dock<'a, 'b> {
     pub cx: &'a mut Cx<'b>,
-    /// Hauptfenster? Nur dort bleibt der letzte Bereich stehen
     pub main: bool,
 }
 impl Behavior<Pane> for Dock<'_, '_> {
@@ -74,7 +69,6 @@ impl Behavior<Pane> for Dock<'_, '_> {
     fn tab_title_for_pane(&mut self, pane: &Pane) -> WidgetText {
         panel::find(&pane.id).map_or_else(|| pane.id.clone().into(), |p| format!("{}  {}", p.icon, p.title).into())
     }
-    /// Nur der vordere Reiter hat ein Kreuz: So passen mehr nebeneinander, und keiner geht aus Versehen zu
     fn is_tab_closable(&self, tiles: &Tiles<Pane>, tile: TileId) -> bool {
         let up = tiles.parent_of(tile).and_then(|p| tiles.get(p));
         let front = !matches!(up, Some(Tile::Container(Container::Tabs(t))) if t.active != Some(tile));
@@ -153,7 +147,6 @@ impl Behavior<Pane> for Dock<'_, '_> {
     }
 }
 
-/// Übliche Anordnung: Baum links, Bild in der Mitte, Eigenschaften rechts, Bibliothek unten
 pub fn standard(id: &str) -> Tree<Pane> {
     let mut t = Tiles::default();
     let mut tabs = |h: Home| {
@@ -173,7 +166,6 @@ pub fn standard(id: &str) -> Tree<Pane> {
     let root = t.insert_container(Container::Linear(row));
     Tree::new(egui::Id::unique(id), root, t)
 }
-/// Bereich nach vorn holen. Rückgabe: Er ist in diesem Fenster offen
 pub fn focus(t: &mut Tree<Pane>, id: &str) -> bool {
     for x in t.tiles.tiles_mut() {
         if let Tile::Pane(p) = x {
@@ -182,10 +174,8 @@ pub fn focus(t: &mut Tree<Pane>, id: &str) -> bool {
     }
     t.make_active(|_, x| matches!(x, Tile::Pane(p) if p.id == id))
 }
-/// Bereich neu öffnen, neben anderen mit demselben Zuhause
 pub fn open(t: &mut Tree<Pane>, pane: Pane) {
     let id = pane.id.clone();
-    // Was selten gebraucht wird, öffnet sich neben dem Bild
     let home = panel::find(&id).map_or(Home::Right, |p| if p.home == Home::Hidden { Home::Centre } else { p.home });
     let near = t.tiles.iter().find_map(|(i, x)| match x {
         Tile::Pane(p) if panel::find(&p.id).is_some_and(|p| p.home == home) => t.tiles.parent_of(*i),
@@ -199,7 +189,6 @@ pub fn open(t: &mut Tree<Pane>, pane: Pane) {
     }
     focus(t, &id);
 }
-/// Bereich herausnehmen, mit seinem Stand
 pub fn take(t: &mut Tree<Pane>, id: &str) -> Option<Pane> {
     let tile = t.tiles.iter().find_map(|(i, x)| matches!(x, Tile::Pane(p) if p.id == id).then_some(*i))?;
     match t.remove_recursively(tile).into_iter().next()? {

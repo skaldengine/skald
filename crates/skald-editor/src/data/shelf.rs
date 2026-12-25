@@ -1,4 +1,3 @@
-//! Listen links und in der Mitte zeichnen: die Dateien des Spiels und die Tabellen der offenen Datei.
 use super::{edit, kinds, list::Entry};
 use crate::named::Named;
 use crate::{
@@ -8,10 +7,8 @@ use crate::{
 use egui::{Align2, Color32, FontId, Response, ScrollArea, Sense, Ui, pos2, vec2};
 use std::time::{Duration, Instant};
 
-/// Szenen und Prefabs haben eigene Bereiche, der Rest sind große Ordner ohne Text
 const SKIP: [&str; 9] = ["scenes", "prefabs", "models", "textures", "skies", "sounds", "speech", "pictures", "motions"];
 
-/// Alle Textdateien, höchstens alle paar Sekunden gelesen
 pub fn scan(cx: &mut Cx) {
     if cx.ed.data.files.as_ref().is_some_and(|f| f.0.elapsed() < Duration::from_secs(3)) {
         return;
@@ -27,7 +24,6 @@ pub fn scan(cx: &mut Cx) {
         }
     }
     all.retain(|f| f.ends_with(".toml") && !SKIP.contains(&f.split('/').next().unwrap_or_default()));
-    // Die Reihenfolge der Arten, Unbekanntes dahinter
     let of = |f: &str| kinds::KINDS.iter().position(|k| k.at == kinds::of(f).at);
     let place = |f: &String| of(f).or(of("facts.toml").filter(|_| !f.contains('/'))).unwrap_or(usize::MAX);
     all.sort_by_cached_key(|f| (place(f), f.clone()));
@@ -37,7 +33,6 @@ pub fn scan(cx: &mut Cx) {
 fn known(cx: &Cx) -> Vec<String> {
     cx.ed.data.files.as_ref().map(|f| f.1.clone()).unwrap_or_default()
 }
-/// Ohne Ordner und Endung. Dateien im Ordner des Spiels haben keinen
 fn short(f: &str) -> &str {
     let f = f.strip_suffix(".toml").unwrap_or(f);
     f.split_once('/').map_or(f, |f| f.1)
@@ -83,7 +78,6 @@ pub fn files(ui: &mut Ui, cx: &mut Cx) {
         cx.ed.open_data(&f);
     }
 }
-/// In einem schmalen Bereich
 pub fn choose(ui: &mut Ui, cx: &mut Cx) {
     let now = cx.ed.data.file.clone();
     let shown = if now.is_empty() { "Choose a file" } else { &now };
@@ -144,7 +138,6 @@ pub fn tables(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind, all: &[Entry
         ui.memory_mut(|m| m.focused().into_iter().for_each(|f| m.surrender_focus(f)));
     }
 }
-/// Zeile einer Dateiliste. `more` steht rechts, meist der Punkt für Ungespeichertes
 pub fn row(ui: &mut Ui, on: bool, depth: f32, icon: &str, text: &str, more: &str) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
     resp.named(egui::Role::Row, text).on(on);

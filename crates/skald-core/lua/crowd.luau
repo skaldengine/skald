@@ -1,9 +1,5 @@
--- Belebte Orte: Figuren laufen Wege ab, bleiben stehen, weichen einander aus.
--- crowd.walk(figur, { punkte = {v3…}, speed = 1.3, ring = true, start = 0.4, halt = { [3] = { secs = 4, clip = "winken"
--- } } })
-local M = { list = {}, linse = 2.6 } -- linse: so viel Platz bleibt um die Kamera, 0 = keiner
+local M = { list = {}, linse = 2.6 }
 
--- Punkte zu einer weichen Kurve mit gleichmäßigen Schritten von etwa 0,4 m machen
 local function curve(p, ring)
     local n, out = #p, {}
     local at = function(i) return if ring then p[(i - 1) % n + 1] else p[clamp(i, 1, n)] end
@@ -47,7 +43,6 @@ function M.walk(e, o)
     w.i = clamp(math.floor((o.start or 0) * #pts) + 1, 1, #pts)
     table.insert(M.list, w)
     local a, b = w.pts[w.i], M.next(w, 3)
-    -- Ein Weg über eine Brücke nennt seine Höhe in y, sonst zählt das Gelände
     if o.start then e:teleport(v3(a.x, world:ground(a.x, a.z, a.y + 0.5), a.z), yaw_to(a, b)) end
     return w
 end
@@ -75,7 +70,6 @@ function M.update(dt)
             continue
         end
         local p = e.pos
-        -- Weiterrücken, sobald der nächste Punkt erreicht ist
         for _ = 1, 4 do
             if dist(p, w.pts[w.i]) > 0.75 then break end
             local m = w.marks[w.i]
@@ -90,7 +84,6 @@ function M.update(dt)
                 w.i = (n - 1) % #w.pts + 1
             elseif n < 1 or n > #w.pts then
                 if w.ende then w.ende(w) end
-                -- Wer am Ende seines Weges verschwindet, geht nicht weiter
                 if not e.alive then break end
                 w.dir, w.last = -w.dir, nil
             else
@@ -113,7 +106,6 @@ function M.update(dt)
         local way = vector.normalize(to + v3(0.0001, 0, 0))
         local right = v3(-way.z, 0, way.x)
         way = vector.normalize(way + right * clamp(w.side - vector.dot(p - goal, right), -0.5, 0.5) * 0.35)
-        -- Entgegenkommenden rechts ausweichen, hinter Langsameren zurückbleiben
         local speed = w.speed
         for _, o in M.list do
             if o == w or not o.e.alive then continue end
@@ -129,7 +121,6 @@ function M.update(dt)
                 end
             end
         end
-        -- Der Kamera nicht ins Bild treten
         if M.linse > 0 and math.abs(cam.pos.y - p.y - 1.4) < 2.2 then
             local d = flat(p - cam.pos)
             local l = vector.magnitude(d)

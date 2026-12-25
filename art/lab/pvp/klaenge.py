@@ -1,6 +1,3 @@
-"""Klänge der Arena, alle gerechnet: Schüsse, Schlösser, Einschläge, Schritte auf Blech, Granate.
-python art/lab/pvp/klaenge.py"""
-
 import numpy as np
 
 from klang_teile import R, T, ab, band, dazu, klick, knall, platte, rausch, schieb, stoff, zeit
@@ -24,7 +21,6 @@ def schuesse():
         r = np.random.RandomState(160 + i)
         x = knall(r, 1.7, 0.0018, (150, 46, 0.100, 1.15), (160, 4200, 0.060, 1.1), (0.46, 0.42, 2600), 1.35, 3.4)
         schreiben("pvp_gewehr_%d" % i, x, spitze=-0.8)
-        # Von weit her: dumpf und lang
         r = np.random.RandomState(180 + i)
         x = band(
             knall(r, 1.2, 0.0030, (110, 52, 0.09, 1.1), (120, 900, 0.09, 1.0), (0.34, 0.6, 900), 0.3, 2.0), None, 1500
@@ -33,8 +29,6 @@ def schuesse():
 
 
 def schloss():
-    """Alles, was an Waffen klappert"""
-
     def neu(name, sek, saat, *teile, spitze=-9):
         r = np.random.RandomState(saat)
         x = np.zeros(int(sek * R))
@@ -157,7 +151,6 @@ def schloss():
 def einschlaege():
     for i in range(1, 6):
         r = np.random.RandomState(300 + i)
-        # Stein: trockener Schlag, dann rieselt es
         x = np.zeros(int(0.6 * R))
         dazu(x, 0, band(rausch(r, 0.12), 500, 9000) * ab(int(0.12 * R), 0.007, 0.0001), -4)
         dazu(x, 0, band(rausch(r, 0.2), 120, 700) * ab(int(0.2 * R), 0.022), -3)
@@ -169,13 +162,11 @@ def einschlaege():
                 r.uniform(-34, -18),
             )
         schreiben("pvp_treffer_stein_%d" % i, x, spitze=-6)
-        # Blech: heller Schlag und Nachklang des ganzen Stücks
         x = np.zeros(int(0.9 * R))
         m = platte(r, r.uniform(310, 560), 0.85, 22, 0.86, 0.17, 0.12)
         dazu(x, 0, m / np.abs(m).max(), -5)
         dazu(x, 0, klick(r, 2600, 0.1, 0.010), -1)
         schreiben("pvp_treffer_metall_%d" % i, x, spitze=-6)
-        # Holz: dumpf, splittert
         x = np.zeros(int(0.4 * R))
         h = platte(r, r.uniform(170, 260), 0.3, 9, 0.72, 0.028, 0.15)
         dazu(x, 0, h / np.abs(h).max(), -2)
@@ -183,12 +174,10 @@ def einschlaege():
         for _ in range(7):
             dazu(x, 0.008 + r.exponential(0.03), klick(r, 1500, 0.03, 0.003), r.uniform(-28, -14))
         schreiben("pvp_treffer_holz_%d" % i, x, spitze=-7)
-        # Körper: nass und kurz
         x = np.zeros(int(0.25 * R))
         dazu(x, 0, band(rausch(r, 0.2), 90, 520) * ab(int(0.2 * R), 0.024, 0.0008), 0)
         dazu(x, 0.002, band(rausch(r, 0.1), 700, 3200) * ab(int(0.1 * R), 0.012, 0.0006), -7)
         schreiben("pvp_treffer_koerper_%d" % i, x, spitze=-6)
-        # Querschläger: ein Ton, der fällt und dabei flattert
         if i <= 4:
             t = zeit(0.75)
             f = (
@@ -215,7 +204,6 @@ def rest():
             )
         schreiben("pvp_blast_%d" % i, x * np.clip((2.6 - t) / 0.4, 0, 1), spitze=-0.3)
         r = np.random.RandomState(420 + i)
-        # Hieb durch die Luft: Rauschen, dessen Höhe steigt und fällt
         t = zeit(0.32)
         x = rausch(r, 0.32)
         a = np.exp(-(((t - 0.13) / 0.055) ** 2))
@@ -237,7 +225,6 @@ def rest():
         dazu(x, 0, n / np.abs(n).max(), 0)
         dazu(x, 0, stoff(r, 0.3), -8)
         schreiben("pvp_satz_%d" % i, x, spitze=-13)
-    # Schritte auf Gitter und Blech
     for i in range(1, 7):
         r = np.random.RandomState(460 + i)
         x = np.zeros(int(0.42 * R))
@@ -246,7 +233,6 @@ def rest():
             dazu(x, t, band(p / np.abs(p).max(), None, 3600), d)
             dazu(x, t, band(rausch(r, 0.06), 300, 3000) * ab(int(0.06 * R), 0.007), d - 9)
         schreiben("pvp_schritt_blech_%d" % i, x, rms=-23)
-    # Lampe an, Zone gewonnen, Treffer gemeldet
     t = zeit(1.2)
     x = sum(
         np.sin(T * f * t) * np.exp(-t / d) * a for f, d, a in ((392, 0.5, 1), (587.3, 0.42, 0.7), (1174.7, 0.2, 0.25))
@@ -258,7 +244,6 @@ def rest():
     schreiben("ui_pvp_verloren", x * (1 - np.exp(-t / 0.012)) * np.clip((1.2 - t) / 0.3, 0, 1), spitze=-14)
     t = zeit(0.08)
     schreiben("ui_pvp_treffer", (np.sin(T * 2350 * t) + 0.5 * np.sin(T * 3520 * t)) * np.exp(-t / 0.011), spitze=-15)
-    # Die Ladung zählt: ein billiger Summer in einem Blechkasten
     t = zeit(0.16)
     x = np.sign(np.sin(T * 1980 * t)) * 0.4 + np.sin(T * 1980 * t) + 0.35 * np.sin(T * 5950 * t)
     x = band(x * np.clip(t / 0.002, 0, 1) * np.clip((0.085 - t) / 0.02, 0, 1), 700, 9000)

@@ -1,4 +1,3 @@
-//! Gelenke der Datei einsammeln und zu Knochen in Skald-Lage machen.
 use super::{
     beast::{Beast, beast},
     human::human,
@@ -10,7 +9,6 @@ use skald_asset::{Bone, motion::Skeleton as Common};
 use skald_read::gltf::{Doc, Node, place};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-/// Gelenk der Datei, erst in deren Lage, nach `Skeleton::settle` in Skald-Lage
 #[derive(Clone)]
 pub struct Joint {
     pub name: String,
@@ -20,14 +18,11 @@ pub struct Joint {
 #[derive(Clone, Default)]
 pub struct Skeleton {
     pub joints: Vec<Joint>,
-    /// Knoten → Knochen
     pub bone: HashMap<usize, usize>,
     pub human: bool,
     pub beast: Option<Beast>,
 }
 impl Skeleton {
-    /// `used`: Knoten, die in einer Haut als Gelenk vorkommen. `turn`: gewünschte Drehung. `own`: Knochen, die nicht am
-    /// Namen erkannt werden sollen, als Stelle im gemeinsamen Skelett und Knoten
     pub fn collect(
         nodes: &[Node],
         used: &BTreeSet<usize>,
@@ -39,14 +34,12 @@ impl Skeleton {
         if used.is_empty() {
             return Ok(s);
         }
-        // Vor dem Benennen und Ordnen, das mit jedem Gelenk länger dauert
         few(used.len())?;
         for n in used {
             let parent = above(nodes, used, *n).map_or(-1, |p| s.bone[&p] as i32);
             s.bone.insert(*n, s.joints.len());
             s.joints.push(Joint { name: nodes[*n].name.clone(), parent, pos: place(&nodes[*n].global) });
         }
-        // Wer vier Füße am Boden hat, ist kein Mensch, auch wenn seine Knochen so heißen
         let animal = beast(&s.joints, turn);
         let four = own.is_empty() && animal.as_ref().is_some_and(|b| b.legs() >= 4);
         let own: BTreeMap<usize, usize> = own.iter().filter_map(|(k, n)| Some((*k, *s.bone.get(n)?))).collect();
@@ -82,12 +75,10 @@ impl Skeleton {
         few(s.joints.len())?;
         Ok(s)
     }
-    /// Zwei Knochen für etwas, das keine hat und sich trotzdem verformt. Alles hängt starr am ersten
     pub fn puppet() -> Self {
         let bone = |k: i32| Joint { name: format!("body_{k}"), parent: k - 1, pos: Vec3::Y * k as f32 };
         Self { joints: vec![bone(0), bone(1)], ..Default::default() }
     }
-    /// Schaut eine Figur nach der Drehung um `turn` Grad nach hinten? Links ist von vorne gesehen −x.
     pub fn backwards(&self, turn: f32) -> bool {
         let x = |n: &str| {
             let p = self.joints.iter().find(|j| j.name == n).unwrap().pos;
@@ -95,7 +86,6 @@ impl Skeleton {
         };
         self.human && x("arm_l") > x("arm_r")
     }
-    /// Gelenke in Skald-Lage bringen, `lift`: so weit ging das Netz nach oben
     pub fn settle(&mut self, base: Mat4, lift: f32) {
         self.joints.iter_mut().for_each(|j| j.pos = base.transform_point3(j.pos) + Vec3::Y * lift);
     }
@@ -118,7 +108,6 @@ fn few(bones: usize) -> Result<()> {
     );
     Ok(())
 }
-/// Knochen, deren Rolle in der Datei steht (VRM) oder von Hand zugeordnet ist (`--bones`). Die Hand geht vor
 pub fn known(
     doc: &Doc,
     nodes: &[Node],
@@ -144,7 +133,6 @@ pub fn known(
     }
     Ok(out)
 }
-/// Nächstes Gelenk über einem Knoten
 fn above(nodes: &[Node], used: &BTreeSet<usize>, mut n: usize) -> Option<usize> {
     while let Some(p) = nodes[n].parent {
         if used.contains(&p) {
@@ -154,7 +142,6 @@ fn above(nodes: &[Node], used: &BTreeSet<usize>, mut n: usize) -> Option<usize> 
     }
     None
 }
-/// Jedes Gelenk bekommt einen eigenen, brauchbaren Namen
 pub(super) fn unique(joints: &mut [Joint]) {
     let mut seen = BTreeSet::new();
     for (i, j) in joints.iter_mut().enumerate() {

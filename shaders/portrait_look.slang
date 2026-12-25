@@ -1,30 +1,23 @@
-// Den Sehstrahl eines Bildpunkts gegen das Bild eines Baums: einmal für die Tiefe, dann dort, wo er wirklich trifft. So
-// verschieben sich nahe Zweige gegen ferne, und die Tiefe stimmt für Schatten und für alles, was zwischen Bäumen steht.
 #pragma once
 #include "geometry_corner.slang"
 #include "portrait_types.slang"
 
-/// Was ein Bildpunkt dort sieht
 struct Shot {
-    float3 world, shift; // Ort, und sein Weg seit dem letzten Bild
-    float2 uv; // Stelle im Bogen
+    float3 world, shift;
+    float2 uv;
     float mip;
-    float cover; // Deckung, 0 = daneben
+    float cover;
 };
-/// Höhe eines Baums, wie `place` in geometry_corner.slang sie nimmt
 float portrait_tall(Frame* f, Instance* i) { return f->meshes[i->mesh].sphere.w * 2 * i->scale; }
-/// Bewegt ihn der Wind um mehr als einen halben Bildpunkt? Dieselbe Grenze wie dort: Netz und Bild wiegen sich gleich
 bool portrait_sways(Frame* f, Instance* i, float dist) {
     float tall = portrait_tall(f, i);
     return tall > 2.5 && f->wind * f->lod_px / max(dist, f->near) * tall * .012 > .5;
 }
-/// Von der Welt in das Modell, für Richtungen. Breite und Höhe dürfen verschieden sein
 float3 to_model(Instance* i, float3 v) {
     float3 x = float3(i->m0.x, i->m1.x, i->m2.x), y = float3(i->m0.y, i->m1.y, i->m2.y);
     float3 z = float3(i->m0.z, i->m1.z, i->m2.z);
     return float3(dot(x, v) / dot(x, x), dot(y, v) / dot(y, y), dot(z, v) / dot(z, z));
 }
-/// Welches Bild dieser Bildpunkt nimmt
 uint portrait_of(Frame* f, Instance* i, Portrait* p, float dice) {
     return portrait_pick(to_model(i, f->cam - xform(i->m0, i->m1, i->m2, p->ball.xyz)), dice);
 }
@@ -38,11 +31,9 @@ Shot portrait_shot(Frame* f, Instance* i, Portrait* p, uint pic, float2 pixel) {
         float(PORTRAIT_MIPS - 1));
     float3 z = portrait_dir(pic), x, y;
     basis(z, x, y);
-    // Alles in halben Bildbreiten, gemessen an den Achsen des Bildes
     float3 o = to_model(i, f->cam - mid) / wide, d = to_model(i, dir) / wide;
     float3 a = float3(dot(o, x), dot(o, y), dot(o, z)), b = float3(dot(d, x), dot(d, y), dot(d, z));
     b.z = min(b.z, -.15 * length(b));
-    // Die Krone wölbt sich nach vorn: Dort fängt die Suche an
     float deep = .3, t = (deep - a.z) / b.z;
     if (portrait_sways(f, i, dist)) {
         float3 w = f->cam + dir * t;

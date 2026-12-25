@@ -140,7 +140,6 @@ fn a_decal_has_a_function_of_its_own() {
     assert!(o.made["own_game.slang"].contains("own::s_rune::decal(s, p"));
     assert!(o.made["own_stuck.slang"].starts_with("#define OWN_DECALS\n#include \"geometry.slang\""));
     assert!(o.made["own_land.slang"].contains("#define OWN_DECALS"));
-    // Ohne so eine Funktion weiß niemand etwas davon
     let o = own(vec![file("moss", "void surface(inout Surface s, Point p, Values v) {}\n")]);
     assert!(!o.made.contains_key("own_stuck.slang") && !o.made["own_land.slang"].contains("OWN_DECALS"));
 }
@@ -158,7 +157,6 @@ fn water_costs_the_rest_of_the_picture_nothing() {
     assert!(o.made["own_game.slang"].contains("case 1: own::s_lava::water(w, p"));
     assert!(o.made["own_check.slang"].contains("own_water_of"));
     s.fits(Hook::Water, "lava", &Shade::new()).unwrap();
-    // Wer nur Materialien hat, sieht sie im Spiegel des Wassers, mehr nicht
     let o = own(vec![file("moss", "void surface(inout Surface s, Point p, Values v) {}\n")]);
     assert!(o.made["own_water.slang"].starts_with("#define OWN\n") && !o.made["own_game.slang"].contains("own_pool"));
     let e = Shelf::read(vec![file("sea", "void water(Water w, Point p, Values v) {}\n")]).sound().unwrap_err();
@@ -203,7 +201,6 @@ fn a_step_can_draw_what_it_moves() {
     assert!(ComputeDesc::check_all(&[more]).unwrap_err().to_string().contains("[501, 2]"));
     let none = step(r#"{"name": "a", "shader": "ripple", "size": [500, 2], "specks": 5}"#);
     assert!(none.fits(&s).unwrap_err().to_string().contains("void speck"));
-    // Hat ein Shader auch `particle`, zeichnet die Funktion seine Teilchen
     let look = "float4 particle(Particle p, Values v) { return p.color; }\n";
     let o = own(vec![file("flock", &format!("{move_it}void speck(inout Speck s, Values v) {{}}\n{look}"))]);
     assert!(o.made["own_specks.slang"].starts_with("#define OWN_SPECK_LOOK\n"));
@@ -220,7 +217,6 @@ fn a_shader_over_the_picture_is_compiled_on_its_own() {
     let all = |t: &str| ScreenDesc::check_all(&serde_json::from_str::<Vec<ScreenDesc>>(t).unwrap());
     all(r#"[{"shader": "ink"}, {"shader": "ink", "name": "wound", "at": "before"}]"#).unwrap();
     all(r#"[{"shader": "ink", "at": "solid"}]"#).unwrap();
-    // Was dort zu sehen ist, fragt die Funktion selbst, und die Prüfung belegt alles, was sie dafür braucht
     assert!(o.made["own_check.slang"].contains("q.things = nullptr"));
     assert!(all(r#"[{"shader": "ink"}, {"shader": "ink"}]"#).is_err());
 }
@@ -232,7 +228,6 @@ fn a_game_can_light_its_scenes_itself() {
     ]);
     assert_eq!(s.shaders.len(), 1);
     let o = s.own().unwrap();
-    // Eine zweite Fassung daneben: Ohne so eine Zeile in der Szene läuft die der Engine
     assert!(o.twins.is_empty());
     assert!(o.made["own_composite.slang"].starts_with("#define OWN_LIGHT\n#include \"composite.slang\""));
     assert!(o.made["own_game.slang"].contains("case 1: return own::s_drawn::light(p"));
@@ -257,13 +252,11 @@ fn one_file_can_hold_several_variants() {
     assert!(!game.contains("#pragma variant") && game.contains("#define STEPS 4\n") && game.contains("#undef STEPS\n"));
     assert!(game.contains("case 2: own::v5_brick_mossy::surface(s, p"));
     assert!(game.contains("case 3: return own::v5_brick_ruined::hole"));
-    // Jede ist ein Shader wie jeder andere, mit ihren eigenen Werten
     let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
     s.check(&mat(r#"{"shader": "brick:mossy", "values": {"moss": 1}}"#)).unwrap();
     assert!(s.check(&mat(r#"{"shader": "brick", "values": {"moss": 1}}"#)).is_err());
     let why = s.get("brick:wet").unwrap_err().to_string();
     assert!(why.contains("brick:mossy, brick:ruined") && why.contains("shaders/brick.slang"), "{why}");
-    // Ist die Datei kaputt, sind es alle
     let bad = Shelf::read(vec![file("brick", &user.replace("float a = 1", "double a"))]);
     assert!(bad.is_broken("brick") && bad.is_broken("brick:mossy") && !bad.is_broken("net"));
     assert!(bad.sound().unwrap_err().to_string().contains("line 4"));
@@ -276,13 +269,11 @@ fn a_broken_shader_steps_aside_until_it_is_right() {
     assert!(bad.find("frost").is_some() && bad.find("pulse").is_none() && bad.is_broken("pulse"));
     let why = bad.sound().unwrap_err().to_string();
     assert!(why.starts_with("shaders/pulse.slang: line 2"), "{why}");
-    // Wer ihn nennt, hat nichts falsch gemacht und bekommt das Aussehen der Engine
     let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
     let stock = bad.fit_all(&mat(r#"{"shader": "pulse", "values": {"a": 1}}"#)).unwrap();
     assert!(stock[0].is_none());
     bad.fits(Hook::Water, "pulse", &Shade::new()).unwrap();
     assert!(bad.own().unwrap().made["own_game.slang"].contains("s_frost"));
-    // Was nie lief, hält andere nicht auf. Was lief, bleibt, bis es wieder stimmt
     let good = all("void surface(inout Surface s, Point p, Values v) {}\n");
     assert!(bad.newly(&bad).is_ok() && good.newly(&bad).is_ok() && bad.newly(&good).is_err());
     assert!(good != bad && good.sound().is_ok() && good.find("pulse").is_some());

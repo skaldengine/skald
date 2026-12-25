@@ -1,4 +1,3 @@
-//! Zustand der Knochenbewegungen einer Figur: Grundbewegung, Ebenen für einzelne Körperteile, feste Hände, Übergänge.
 use super::{
     super::{clip::Clip, math::smooth},
     BoneClip, PoseSource, RigMap,
@@ -17,7 +16,6 @@ use std::{
     sync::Arc,
 };
 
-/// Eine Ebene neben den Aktionen, etwa Winken im Gehen oder ein zitternder Arm. Je Name eine.
 #[derive(Clone)]
 pub struct Overlay {
     pub name: String,
@@ -26,11 +24,9 @@ pub struct Overlay {
     pub t: f32,
     pub speed: f32,
     pub w: f32,
-    /// Ziel und Dauer des Ein- und Ausblendens
     pub goal: f32,
     pub fade: f32,
 }
-/// Eine Hand, die ein Skript führt
 #[derive(Clone, Copy)]
 pub(super) struct Hold {
     pub to: Reach,
@@ -43,34 +39,27 @@ pub(super) struct Hold {
 pub struct Motion {
     pub map: RigMap,
     pub base: Option<Box<dyn PoseSource>>,
-    /// Die Grundbewegung ist nur eine Aufnahme als Grundhaltung und weicht der nächsten
     pub(super) plain: bool,
     pub overlays: Vec<Overlay>,
     pub(super) hold: [Option<Hold>; 2],
     pub(super) inertia: Inertia,
     pub(super) plants: [Plant; 2],
-    /// Ergebnis der Text-Animationen, die gemischte Haltung und Platz zum Rechnen
     pub(super) key: BonePose,
     pub(super) now: BonePose,
     pub(super) spare: BonePose,
     pub(super) keyed: bool,
-    /// Sie hängt, klettert oder schwimmt: Die Schlüssel führen sie allein
     pub(super) hung: bool,
-    /// Im letzten Bild führte eine Aktion die Beine
     acted: bool,
     pub(super) body: Body,
     pub(super) two: Off,
-    /// Ballen stehender Füße im letzten Bild, und wie schnell sie gerade rutschen, m/s
     pub(super) stood: [Option<Vec3>; 2],
     pub slide: f32,
     pub(super) stock: Stock,
     cut: Option<f32>,
-    /// Platz der Figur im letzten Bild und wie weit die gezeigte daneben steht
     sim: Spot,
     pub(super) drift: Spot,
 }
 
-/// Winkel im Bogenmaß auf −π..π
 pub fn wrap_rad(a: f32) -> f32 {
     (a + PI).rem_euclid(TAU) - PI
 }
@@ -104,18 +93,15 @@ impl Motion {
             drift: Spot::default(),
         }
     }
-    /// Wie der Körper sich dazu neigt, `[body]` in `moves/`
     pub fn shape(&mut self, d: super::BodyDesc) {
         self.body.desc = d;
     }
-    /// Ab jetzt zeigt die Figur etwas anderes. Der Unterschied klingt in `fade` Sekunden aus.
     pub fn cut(&mut self, fade: f32) {
         self.cut = Some(self.cut.map_or(fade, |f| f.min(fade)));
     }
     pub(super) fn take_cut(&mut self) -> Option<f32> {
         self.cut.take()
     }
-    /// Grundbewegung ersetzen, `None`: der errechnete Gang
     pub fn set_base(&mut self, s: Option<Box<dyn PoseSource>>, fade: f32) {
         (self.base, self.plain) = (s, false);
         self.cut(fade);
@@ -125,7 +111,6 @@ impl Motion {
         let old = self.overlays.iter().position(|o| o.name == name).map(|k| self.overlays.remove(k).w);
         self.overlays.push(Overlay {
             name: name.into(),
-            // Eine einzelne Haltung hat kein Ende
             looped: clip.looped || bones.len() < 0.05,
             clip: bones,
             t: 0.0,
@@ -141,7 +126,6 @@ impl Motion {
             (o.goal, o.fade) = (0.0, fade.max(0.01));
         }
     }
-    /// Hand `k` zu einem Ziel führen, `None` lässt sie los
     pub fn reach(&mut self, k: usize, to: Option<Reach>, fade: f32) {
         let fade = fade.max(0.01);
         match (to, &mut self.hold[k]) {
@@ -153,21 +137,17 @@ impl Motion {
             _ => {}
         }
     }
-    /// Das Ziel einer geführten Hand ist weitergezogen. `false`: Sie wurde losgelassen
     pub fn lead(&mut self, k: usize, pos: Vec3, rot: Option<glam::Quat>, bar: Option<Vec3>) -> bool {
         let Some(h) = self.hold[k].as_mut().filter(|h| h.goal > 0.0) else { return false };
         (h.to.pos, h.to.rot, h.to.bar) = (pos, rot, bar);
         true
     }
-    /// Führt ein Skript gerade eine Hand?
     pub fn led_hands(&self) -> bool {
         self.stock.active() || self.hold.iter().any(Option::is_some)
     }
-    /// Linke Hand an einen Ort der rechten Waffe legen und diese ausrichten, `None` nimmt es wieder weg
     pub fn grip(&mut self, at: Option<Vec3>, aim: Option<Muzzle>) {
         self.stock.set(at, aim);
     }
-    /// Ziel einer geführten Hand in diesem Bild, und ob sie dort zufasst
     pub(super) fn holding(&mut self, k: usize, arm: &Arm, dt: f32) -> Option<(Reach, bool)> {
         let h = self.hold[k].as_mut()?;
         h.w += (h.goal - h.w).clamp(-dt / h.fade, dt / h.fade);
@@ -181,18 +161,15 @@ impl Motion {
         }
         Some((r, firm))
     }
-    /// Hat sie gerade Halt an der Welt? Dann blenden Bewegungen ineinander, statt einander abzulösen
     pub fn hangs(&self) -> bool {
         self.hung
     }
-    /// Führt gerade eine Quelle die Figur?
     pub(super) fn led(&self) -> bool {
         self.base.as_ref().is_some_and(|b| !b.resting())
     }
     pub(super) fn place_yaw(&self) -> f32 {
         self.sim.yaw
     }
-    /// Zeit der Ebenen. Was zu Ende ist, blendet aus.
     pub(super) fn step_overlays(&mut self, dt: f32) {
         for o in &mut self.overlays {
             o.t += dt * o.speed;
@@ -217,8 +194,6 @@ impl Motion {
         self.stood = [None; 2];
         self.sim = Spot { pos: carry(self.sim.pos), yaw: self.sim.yaw + turn.to_radians() };
     }
-    /// Grundbewegung ein Bild weiter. `to`: Platz der Figur jetzt, `busy`: eine Aktion führt die Beine, und ob sie
-    /// den ganzen Körper führt.
     pub(super) fn drive(&mut self, to: Spot, mut d: Drive, u: f32, (busy, hidden): (bool, bool), fresh: bool) {
         let jump = fresh || self.sim.pos.distance(to.pos) > 1.2 * u;
         let was = std::mem::replace(&mut self.sim, to);
@@ -230,7 +205,6 @@ impl Motion {
             self.drift = Spot::default();
             return;
         };
-        // Aus Sicht der gezeigten Figur, nicht ihres Platzes
         d.turn = if d.dt > 1e-5 && !jump { wrap_rad(to.yaw - was.yaw) / d.dt } else { 0.0 };
         let see = Spot { pos: Vec3::ZERO, yaw: to.yaw + self.drift.yaw }.turn().inverse();
         (d.vel, d.want) = (see * d.vel / u, see * d.want / u);
@@ -242,14 +216,12 @@ impl Motion {
             && !jump
             && let Some([a, b]) = self.inertia.recent(d.dt)
         {
-            // Die Aktion ist vorbei: Der Gang setzt bei der Haltung ein, in der sie den Körper lässt
             let way = Spot { pos: see * (to.pos - was.pos) / u, yaw: wrap_rad(to.yaw - was.yaw) };
             base.pick_up(&a, &b, way, d.dt);
         }
         let mut way = base.step(&d);
         self.body.step(&d, way, jump);
         way.pos *= self.body.stride;
-        // Ein Wechsel, den niemand sieht, darf die Aktion darüber nicht bremsen
         if let Some(c) = base.cut().filter(|_| !hidden) {
             self.cut = Some(self.cut.map_or(c, |f| f.min(c)));
         }
@@ -264,7 +236,6 @@ impl Motion {
         }
         self.settle(d.dt, u, way, free);
     }
-    /// Die gezeigte Figur zu ihrem Platz ziehen: im Gehen nur um einen Teil des Wegs, dann fällt es nicht auf
     fn settle(&mut self, dt: f32, u: f32, way: Spot, free: bool) {
         let p = &mut self.drift;
         let (len, half) = (p.pos.length(), if free { 0.14 } else { 0.07 });

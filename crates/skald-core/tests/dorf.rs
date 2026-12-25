@@ -1,4 +1,3 @@
-//! Miteinander: reden, sich unterstellen, sich an Diebe erinnern, ein eigenes Bett haben.
 #[allow(dead_code)]
 mod hilfe;
 #[allow(dead_code)]
@@ -114,7 +113,6 @@ fn number(g: &mut Game, code: &str) -> f32 {
 fn who_meets_talks_and_passes_news_on() {
     let (a, mut g) = village("dorf");
     let g = &mut g;
-    // Jeder will dorthin, woher der andere kommt
     g.eval("put('ada', 'villager', v3(-2, 0, 0)).last_spot = ai.spots.named('field')").unwrap();
     g.eval("put('bo', 'villager', v3(2, 0, 0.5)).last_spot = ai.spots.named('well') of('ada').data.news = 'fire'")
         .unwrap();
@@ -123,7 +121,6 @@ fn who_meets_talks_and_passes_news_on() {
     let all = text(g, "table.concat(said, '; ')");
     assert!(all.contains("ada bo Cold today. fire"), "{all}");
     assert_eq!(text(g, "of('bo').data.news"), "fire");
-    // Danach geht jeder wieder seiner Wege
     run(g, &a, 1500);
     assert_eq!(text(g, "of('ada').chat == nil and of('bo').chat == nil"), "true");
     assert_eq!(text(g, "spots.ada ~= nil and spots.bo ~= nil"), "true");
@@ -142,7 +139,6 @@ fn rain_drives_them_under_a_roof_and_night_to_their_bed() {
     g.eval("world.weather:set('clear', 0)").unwrap();
     run(g, &a, 900);
     assert_ne!(text(g, "spots.ada"), "barn");
-    // Das nähere Bett gehört einem anderen. In ihrem bleibt sie, bis es Tag ist
     g.eval("ai.spots.hour = 23").unwrap();
     run(g, &a, 2600);
     assert_eq!(text(g, "of('ada').at_spot and of('ada').at_spot.name"), "bed_2");
@@ -151,7 +147,6 @@ fn rain_drives_them_under_a_roof_and_night_to_their_bed() {
     assert_eq!(text(g, "of('ada').at_spot == nil"), "true");
 }
 
-/// Auch ohne eigenes Bett, und Mitternacht ist kein Grund aufzustehen
 #[test]
 fn whoever_sleeps_stays_in_bed_until_morning() {
     let (a, mut g) = village("dorf_nacht");
@@ -174,7 +169,6 @@ fn whoever_sleeps_stays_in_bed_until_morning() {
 fn a_thief_is_wanted_only_if_somebody_saw_it() {
     let (a, mut g) = village("dorf_dieb");
     let g = &mut g;
-    // Er steht mit dem Rücken zu ihm
     g.eval("put('guard', 'guard', v3(0, 0, 4), 180)").unwrap();
     run(g, &a, 30);
     assert_eq!(text(g, "ai.crime(hero, { what = 'theft', of = 'village' }) .. hero.team"), "0player");
@@ -186,18 +180,15 @@ fn a_thief_is_wanted_only_if_somebody_saw_it() {
     assert_eq!(text(g, "crimes .. hero.team .. of('guard').data.news"), "1outlawtheft");
     assert_eq!(text(g, "of('guard').level .. of('guard').foe.who.name"), "combathero");
 
-    // Auch ein Spielstand vergisst es nicht
     g.eval("emit('saving', {})").unwrap();
     let store = g.world.borrow_mut().kept(true);
     g.eval("emit('saved', {})").unwrap();
     let mut new = Game::new(&a, "s", store).unwrap();
-    // Auch nicht, wenn sofort wieder gespeichert wird
     new.eval("emit('saving', {}) emit('saved', {})").unwrap();
     run(&mut new, &a, 10);
     assert_eq!(text(&mut new, "hero.team"), "outlaw");
     assert_eq!(text(&mut new, "nav:foes('outlaw', 'player')"), "false");
 
-    // Solange ihn jemand sieht, verjährt es nicht. Weit weg schon
     run(g, &a, 400);
     assert_eq!(text(g, "hero.team"), "outlaw");
     g.eval("ai.drop(world:find('guard'))").unwrap();

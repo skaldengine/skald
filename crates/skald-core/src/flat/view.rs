@@ -1,4 +1,3 @@
-//! Ein Bild einer 2D-Szene beschreiben: was zu sehen ist, von hinten nach vorn, in Metern ab der Bildmitte.
 use super::{
     Eye2, Plane, chain,
     light::{glims, mass, walls},
@@ -12,11 +11,9 @@ use skald_render::*;
 use skald_scene::flat2d::{CanvasDesc, Sort};
 use std::{collections::HashMap, sync::Arc};
 
-/// Sammelt Bilder mit ihrem Platz in der Reihenfolge
 pub(super) struct Easel<'a> {
     pub plane: &'a Plane,
     pub fit: Fit,
-    /// Mitte jeder Ebene, auf das Punktraster gerückt
     pub at: Vec<Vec2>,
     pub half: Vec2,
     art: Vec<Arc<Art>>,
@@ -25,7 +22,6 @@ pub(super) struct Easel<'a> {
     values: Vec<[f32; 4]>,
     list: Vec<(u32, f32, u32, Brush, SpriteGpu, u32)>,
     mirrors: Vec<Mirror>,
-    /// Wer gerade gezeichnet wird
     pub who: u32,
 }
 impl Easel<'_> {
@@ -35,12 +31,10 @@ impl Easel<'_> {
             self.art.len() as u32 - 1
         })
     }
-    /// Bild an seiner Stelle. `order` zählt in der Ebene, `y` der Fußpunkt in der Welt
     pub fn put(&mut self, layer: usize, order: f32, y: f32, brush: Brush, s: SpriteGpu) {
         self.hang(layer, order, y, brush, s);
         for i in 0..self.mirrors.len() {
             let m = self.mirrors[i];
-            // Am Fußpunkt spiegelt sich nur, was steht. Kacheln haben keinen gemeinsamen
             if m.from == layer && (m.at.is_some() || self.who != 0) {
                 let to = [self.at[m.from], self.at[m.to]];
                 let grid = self.fit.pixel.then_some(self.fit.texels);
@@ -61,11 +55,9 @@ impl Easel<'_> {
         };
         self.list.push((layer as u32, key, self.list.len() as u32, brush, s, self.who));
     }
-    /// Etwas, das kein Bild ist, sondern seine Fläche selbst kennt
     pub fn cover(&mut self, layer: usize, order: f32, brush: Brush) {
         self.list.push((layer as u32, order, self.list.len() as u32, brush, BLANK, 0));
     }
-    /// Eigener Shader und die Nummer seiner Zahlen
     pub fn effect(&mut self, n: &str, v: [f32; 4]) -> (Brush, u32) {
         let nr = self.values.iter().rposition(|o| *o == v).unwrap_or_else(|| {
             self.values.push(v);
@@ -102,7 +94,6 @@ pub(super) const BLANK: SpriteGpu = SpriteGpu {
 };
 
 impl World {
-    /// Bild der Ebene. `cam`: eine andere Ansicht als die des Spiels, `out`: Größe des Bildes
     pub fn flat_view(&self, cam: Option<&Camera>, detail: f32, out: [u32; 2]) -> Option<Box<FlatView>> {
         let p = self.flat.as_ref()?;
         let c = &p.desc.canvas;
@@ -179,7 +170,6 @@ impl World {
         water::show(p, &e.at, &mut v);
         Some(v)
     }
-    /// `cam:shake` verschiebt das Bild
     fn shake_flat(&self, c: &CanvasDesc) -> Vec2 {
         let s = self.shake * self.desk.settings.shake().sqrt();
         let t = self.time * 34.0;
@@ -190,17 +180,14 @@ impl World {
 fn main(p: &Plane) -> usize {
     p.desc.layer("").unwrap_or(0)
 }
-/// Mitte jeder Ebene, und wie weit die Kamera neben dem Punktraster steht
 fn centers(p: &Plane, at: Vec2, fit: Fit) -> (Vec<Vec2>, Vec2) {
     let each = p.desc.layers.iter().map(|l| at * Vec2::from(l.parallax.both()));
     if !fit.pixel {
         return (each.collect(), Vec2::ZERO);
     }
-    // Hat das Bild eine ungerade Zahl von Punkten, liegt seine Mitte in einem Punkt statt an einer Kante
     let odd = Vec2::from(fit.size.map(|s| (s * fit.texels).round() % 2.0 * 0.5));
     let snap = |v: Vec2| ((v * fit.texels - odd).round() + odd) / fit.texels;
     let rest = at - snap(at);
-    // Ein gemeinsamer Rest: So springt keine Ebene gegen die andere, wenn das Raster weiterrückt
     (each.map(|c| snap(c - rest)).collect(), rest)
 }
 fn layers(p: &Plane) -> Vec<LayerGpu> {
@@ -208,7 +195,6 @@ fn layers(p: &Plane) -> Vec<LayerGpu> {
         tint: if l.visible { l.tint } else { [0.0; 4] },
         haze: l.haze,
         blur: l.blur,
-        // Ein Spiegelbild beleuchtet nichts noch einmal
         ground: if l.parallax.both() == [1.0; 2] && l.mirror.is_empty() { 1.0 } else { 0.0 },
         ripple: l.ripple,
     };
@@ -216,13 +202,11 @@ fn layers(p: &Plane) -> Vec<LayerGpu> {
 }
 
 impl World {
-    /// Zeigt das Bild, um das es gerade geht, dieses Ding nicht? Siehe `cam:hide`
     pub(super) fn hidden_here(&self, e: &Entity) -> bool {
         self.panes.hides(e.id) || e.parent().is_some_and(|p| self.panes.hides(p))
     }
 }
 impl Eye2 {
-    /// Was die Kamera ohne Wackeln zeigt: links, unten, rechts, oben
     pub fn frame(&self, fit: Fit) -> [f32; 4] {
         let h = Vec2::from(fit.size) * 0.5;
         [self.at.x - h.x, self.at.y - h.y, self.at.x + h.x, self.at.y + h.y]

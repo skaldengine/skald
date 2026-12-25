@@ -1,8 +1,6 @@
-//! Gäste mit einem veränderten Programm: Was sie schicken, darf den Server nicht aufhalten und die anderen nicht stören.
 use super::{Assets, Party, opts, run, say, world};
 use skald_net::{bits::Writer, conn::TALK, line::Dice};
 
-/// Der erste Gast schickt das selbst: über den sicheren Strom oder als Karte
 fn send(p: &mut Party, sure: bool, data: Vec<u8>) {
     let mut n = p.guests[0].game.net.as_ref().unwrap().borrow_mut();
     let Some(c) = n.role.follow().and_then(|f| f.door.conn()) else { return };
@@ -12,7 +10,6 @@ fn send(p: &mut Party, sure: bool, data: Vec<u8>) {
         c.card(None, data);
     }
 }
-/// Schickt je Schritt etwas. `true`: Dafür flog er hinaus, und nur er
 fn attack(a: &Assets, p: &mut Party, secs: usize, mut one: impl FnMut(&mut Party)) -> bool {
     for _ in 0..secs * 60 {
         one(p);
@@ -56,7 +53,6 @@ fn asking_for_everything_again_and_again_ends() {
     w.put(5, 5);
     w.put(epoch as u32, 8);
     let ready = w.done();
-    // Einmal ist erlaubt
     send(&mut p, true, ready.clone());
     assert!(!attack(&a, &mut p, 1, |_| {}));
     assert!(attack(&a, &mut p, 10, |p| send(p, true, ready.clone())));

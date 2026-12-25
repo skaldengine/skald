@@ -1,9 +1,7 @@
-//! Was ist eine Aufnahme für die Fortbewegung? Tempo und Richtung sagt ihr Weg, den Rest ihr Name.
 use super::super::guess;
 use glam::{Quat, Vec3};
 use skald_asset::motion::{Library, Take};
 
-/// Einmalige Handlungen und besondere Gangarten: gehören nicht in die gewöhnliche Fortbewegung
 const ACTS: [&str; 57] = [
     "attack", "punch", "kick", "slash", "stab", "hit", "death", "die", "dying", "dead", "jump", "fall", "roll",
     "dodge", "climb", "swim", "crawl", "prone", "hang", "ladder", "vault", "throw", "shoot", "fire", "reload", "block",
@@ -15,23 +13,18 @@ const CROUCH: [&str; 4] = ["crouch", "sneak", "duck", "stealth"];
 const GUARD: [&str; 13] = [
     "guard", "combat", "fight", "battle", "armed", "aim", "sword", "rifle", "pistol", "bow", "gun", "shield", "weapon",
 ];
-/// Wer so heißt und unterwegs ist, fährt an, hält, biegt ab oder wendet
 const GOES: [&str; 13] =
     ["walk", "run", "jog", "sprint", "strafe", "turn", "start", "stop", "pivot", "step", "circle", "curve", "corner"];
 
-/// „stand_up“ und „idle_to_sit“ sind Übergänge, kein Stehen
 const BETWEEN: [&str; 4] = ["up", "down", "to", "from"];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
     Stand,
-    /// Geht gleichmäßig geradeaus, Runde für Runde
     Round,
-    /// Anfahren, Halten, Wenden, Kurven
     Way,
     Other,
 }
-/// Haltungen, zwischen denen ein Skript wechselt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Stance {
     Free,
@@ -43,10 +36,8 @@ pub struct One {
     pub name: String,
     pub kind: Kind,
     pub stance: Stance,
-    /// Meter je Sekunde nach rechts und nach vorn
     pub side: f32,
     pub ahead: f32,
-    /// Drehung über die ganze Aufnahme, rad
     pub turn: f32,
 }
 impl One {
@@ -54,19 +45,16 @@ impl One {
         self.side.hypot(self.ahead)
     }
 }
-/// Steht das Wort im Namen? Kurze nur als eigenes Wort: In „soldier“ stirbt niemand
 fn says(name: &str, word: &str) -> bool {
     let mut parts = name.split(['_', '-']).map(|p| p.trim_end_matches(|c: char| c.is_ascii_digit()));
     parts.any(|p| p != "unarmed" && if word.len() < 4 { p == word } else { p.contains(word) })
 }
-/// Hält die Figur etwas in der Hand? Gespiegelt wäre es in der falschen
 pub fn armed(name: &str) -> bool {
     GUARD.iter().any(|w| says(name, w))
 }
 pub fn sort(lib: &Library) -> Vec<One> {
     let way: Vec<(&String, &Take, Vec3, f32)> = lib.takes.iter().map(|(n, t)| (n, &**t, pace(t), turn(t))).collect();
     let rounds = |t: &Take, v: Vec3, turn: f32| t.looped && v.length() > 0.4 && turn.abs() < 0.2;
-    // Heißen alle Runden nach einer Waffe oder einer Laune, ist das hier das Gewöhnliche
     let usual = |w: &&str| {
         let mut all = way.iter().filter(|(_, t, v, y)| rounds(t, *v, *y)).peekable();
         all.peek().is_some() && all.all(|(n, ..)| says(n, w))
@@ -96,7 +84,6 @@ pub fn sort(lib: &Library) -> Vec<One> {
         })
         .collect()
 }
-/// Mittleres Tempo, gesehen von dort, wohin die Figur im Mittel schaut
 fn pace(t: &Take) -> Vec3 {
     let first = t.spot(0);
     let mid = (0..t.frames).map(|i| t.spot(i).yaw - first.yaw).sum::<f32>() / t.frames as f32;

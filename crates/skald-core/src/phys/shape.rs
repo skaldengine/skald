@@ -1,4 +1,3 @@
-//! Formen der Festkörper: aus dem Schlüssel `collider` einer Szene oder aus den Dreiecken eines Modells.
 use super::{Phys, Stone, V, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Context, Result, bail, ensure};
@@ -52,18 +51,15 @@ pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&Faces>) -> Re
     Ok(Some(b.friction(0.8)))
 }
 
-/// Was ein Modell an Kollisionsflächen hergibt
 #[derive(Clone, Default)]
 pub struct Faces {
     pub tri: Option<Arc<TriMesh>>,
-    /// Ecken der konvexen Hülle
     hull: Vec<V>,
 }
 impl Faces {
     pub(super) fn tri(&self) -> Option<&TriMesh> {
         self.tri.as_deref()
     }
-    /// Was hier fehlt, aus einer anderen Welt: Dort war vielleicht nur die Hülle gefragt und hier nur die Dreiecke
     pub(crate) fn fill(&mut self, other: Self) {
         self.tri = self.tri.take().or(other.tri);
         if self.hull.is_empty() {
@@ -81,7 +77,6 @@ impl Phys {
         self.meshes.entry(name.into()).or_default().tri = Some(Arc::new(m));
         Ok(())
     }
-    /// Konvexe Hülle eines Modells berechnen, höchstens etwa 60 Ecken
     pub fn add_hull(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
         let hull = hull_of(t.iter().flatten().copied());
         ensure!(hull.len() > 3, "model '{name}' is too flat for the collider shape 'hull'");
@@ -89,11 +84,9 @@ impl Phys {
         Ok(())
     }
 }
-/// Äußerste Punkte in gleichmäßig verteilten Richtungen: eine Hülle, die einfach genug zum Rechnen ist
 pub fn hull_of(points: impl Iterator<Item = Vec3>) -> Vec<Vec3> {
     let points: Vec<Vec3> = points.collect();
     let dirs = (0..90).map(|k| {
-        // Goldener Schnitt auf der Kugel
         let y = 1.0 - (k as f32 + 0.5) / 45.0;
         let (s, c) = (k as f32 * 2.399_963).sin_cos();
         Vec3::new(c, 0.0, s) * (1.0 - y * y).max(0.0).sqrt() + Vec3::Y * y
@@ -109,7 +102,6 @@ pub fn hull_of(points: impl Iterator<Item = Vec3>) -> Vec<Vec3> {
     }
     out
 }
-/// Dreiecke mit Suchbaum. Gleiche Ecken liegen nur einmal da
 pub fn solid_mesh(t: &[[Vec3; 3]]) -> Result<TriMesh> {
     let mut points = Vec::with_capacity(t.len());
     let mut known = HashMap::with_capacity(t.len());

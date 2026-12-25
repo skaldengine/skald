@@ -1,4 +1,3 @@
-//! Was abgrenzt: Zaun, Lattenzaun, Palisade, Geländer, Tor. Alles läuft an x entlang.
 use crate::{
     form::curve,
     kit::{Kit, row, times},
@@ -7,7 +6,6 @@ use glam::{Quat, Vec3};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Runder Pfahl im Boden, oben angeschrägt
 fn stake(k: &mut Kit, x: f32, z: f32, r: f32, top: f32, deep: f32) {
     let (c, dx, dz, r) = (k.wood(), k.s() * 0.02, k.s() * 0.02, k.vary(r, 0.12));
     let path = [
@@ -18,12 +16,10 @@ fn stake(k: &mut Kit, x: f32, z: f32, r: f32, top: f32, deep: f32) {
     ];
     k.rod("timber", &path, c.round(0.008));
 }
-/// Weidezaun: Pfähle und gespaltene Riegel
 pub fn fence(k: &mut Kit) {
     let (h, bays) = (k.size * 0.5, times(k.size.x, 2.0));
     let r = (k.size.z * 0.42).clamp(0.03, 0.12);
     for i in 0..=bays {
-        // Der äußere Pfahl gehört zur Hälfte dem nächsten Stück, deshalb steht er genau am Ende
         let (x, top) = (h.x * (2.0 * i as f32 / bays as f32 - 1.0), k.vary(k.size.y, 0.03));
         let top = top.min(k.size.y);
         stake(k, x, 0.0, r, top, 0.45);
@@ -40,13 +36,11 @@ pub fn fence(k: &mut Kit) {
             let ends = [(V(x - bay * 0.52, a, z), ra * 0.7), (V(x + bay * 0.52, b, z), rb * 0.7)];
             let path = curve(&[ends[0], mid, ends[1]], 4);
             let (c, turn) = (k.wood(), k.r() * 3.0);
-            // Gespalten, nicht gedreht: ein stumpfes Dreieck
             k.shaft("timber", &path, c, |a, _| 1.0 + 0.16 * (a * 3.0 + turn).cos());
         }
     }
     k.solid_box(V(0.0, h.y, 0.0), V(h.x, h.y, r));
 }
-/// Latten mit Spitzen auf zwei Riegeln
 pub fn picket(k: &mut Kit) {
     let (h, c, t) = (k.size * 0.5, k.wood(), 0.011);
     let bays = times(k.size.x, 2.0);
@@ -59,7 +53,6 @@ pub fn picket(k: &mut Kit) {
     }
     let n = times(k.size.x, 0.135);
     for x in row(n, h.x) {
-        // Hier und da fehlt eine
         if k.r() < 0.07 * k.wear {
             continue;
         }
@@ -72,7 +65,6 @@ pub fn picket(k: &mut Kit) {
     }
     k.solid_box(V(0.0, h.y, 0.0), V(h.x, h.y, 0.06));
 }
-/// Angespitzte Stämme, dicht an dicht
 pub fn palisade(k: &mut Kit) {
     let (h, r) = (k.size * 0.5, (k.size.z * 0.5).clamp(0.05, 0.3));
     let n = times(k.size.x, r * 1.9);
@@ -95,7 +87,6 @@ pub fn palisade(k: &mut Kit) {
     }
     k.solid_box(V(0.0, h.y, 0.0), V(h.x, h.y, r));
 }
-/// Holzgeländer mit gedrehten Stäben
 pub fn balustrade(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.wood());
     let (top, w) = (k.size.y, (k.size.z * 0.5).max(0.03));
@@ -117,7 +108,6 @@ pub fn balustrade(k: &mut Kit) {
     }
     k.solid_box(V(0.0, h.y, 0.0), V(h.x, h.y, w));
 }
-/// Hoftor: zwei Pfosten, ein Flügel aus Riegeln und Strebe, der sich drehen lässt
 pub fn gate(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.wood());
     let p = (k.size.z * 0.5).clamp(0.05, 0.2);
@@ -148,7 +138,6 @@ pub fn gate(k: &mut Kit) {
     k.solid_box(V(wide * 0.5, lo + half, 0.0), V(wide * 0.5, half, 0.05));
     k.key("parts.door = { turn = 95, use = \"Open\" }");
 }
-/// Wegweiser: Pfahl mit angespitzten Brettern
 pub fn signpost(k: &mut Kit) {
     let (tall, c) = (k.size.y, k.wood());
     let r = (k.size.x * 0.05).clamp(0.03, 0.09);
@@ -167,7 +156,6 @@ pub fn signpost(k: &mut Kit) {
     }
     k.solid(crate::kit::Solid::Round(V(0.0, tall * 0.5, 0.0), r, tall * 0.5));
 }
-/// Leiter aus zwei Holmen, angelehnt wird sie mit ihrer Neigung in der Szene
 pub fn ladder(k: &mut Kit) {
     let (h, c, step) = (k.size.x * 0.5 - 0.022, k.wood(), 0.3);
     let r = 0.024;

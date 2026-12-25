@@ -1,5 +1,3 @@
-//! Wasser, das steigt, fällt und fließt: Gezeiten, Dünung und gerechnete Becken. Hier fragt das Spiel, wie hoch das
-//! Wasser an einer Stelle steht. Ohne solches Wasser in der Szene kostet das nichts.
 #[allow(clippy::module_inception)]
 mod basin;
 mod bed;
@@ -26,40 +24,28 @@ use glam::{Vec2, Vec3};
 use skald_render::{Swell, WaterDesc, WaterSet};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Was sich an einem Gewässer der Szene ändert
 pub struct Pool {
     desc: WaterDesc,
-    /// Stand des Spiegels gegenüber der Szene, sein Ziel und wie schnell er dorthin steigt, m/s
     pub lift: f32,
     goal: f32,
     pace: f32,
-    /// Ziel für die Stärke der Dünung und wie schnell sie dorthin wächst
     rouse: (f32, f32),
     pub swell: Option<Swell>,
     pub basin: Option<Box<Basin>>,
-    /// Ein Stück aus `Pools::land`, das um die Kamera liegt
     copy: bool,
 }
 #[derive(Default)]
 pub struct Pools {
-    /// In der Reihenfolge der Szene
     pub list: Vec<Pool>,
-    /// Alle Gewässer der Landschaft, auch die weit weg, siehe `stand.rs`
     land: Vec<Pool>,
-    /// Uhr der Wellen
     clock: f32,
     set: Option<Arc<WaterSet>>,
-    /// Seegang aus dem Wind, wenn ein Gewässer ihn will
     pub sea: Option<Box<Open>>,
-    /// Wind ohne Böen und der Grund, siehe `feel`
     air: Option<Vec2>,
     ground: Option<Arc<Height>>,
-    /// Boden einer Szene ohne Höhenkarte
     plane: Arc<Height>,
-    /// Hier hat sich etwas Festes bewegt, abgetastet wird es ein Bild später
     touched: Vec<(Vec3, Vec3)>,
     pub pushes: Vec<Push>,
-    /// Stand aus einem Spielstand für Gewässer, die es noch nicht gibt
     past: BTreeMap<String, Level>,
 }
 
@@ -67,7 +53,6 @@ impl Pool {
     fn new(d: &WaterDesc, all: &[WaterDesc]) -> Self {
         Self { basin: Basin::new(d, all).map(Box::new), ..Self::still(d) }
     }
-    /// Ohne gerechnetes Becken
     fn still(d: &WaterDesc) -> Self {
         Self {
             desc: d.clone(),
@@ -83,11 +68,9 @@ impl Pool {
     pub fn name(&self) -> &str {
         &self.desc.name
     }
-    /// Stand des Spiegels, bei einem Becken der des offenen Wassers
     pub fn level(&self) -> f32 {
         self.desc.pos.y + self.lift
     }
-    /// Der Spiegel soll in `seconds` bei `y` stehen
     pub fn tide(&mut self, y: f32, seconds: f32) {
         self.goal = y - self.desc.pos.y;
         self.pace = (self.goal - self.lift).abs() / seconds.max(1e-3);
@@ -95,20 +78,17 @@ impl Pool {
             self.lift = self.goal;
         }
     }
-    /// Dünung in `seconds` auf das `k`-fache bringen. `false`: Es gibt keine
     pub fn rouse(&mut self, k: f32, seconds: f32) -> bool {
         let Some(s) = &self.swell else { return false };
         self.rouse = (k.clamp(0.0, 4.0), (k - s.gain).abs() / seconds.max(1e-3));
         true
     }
-    /// Neben einem See einer Landschaft kann eine Senke tiefer liegen als sein Spiegel: Dort zählt das Ufer
     fn covers(&self, p: Vec2) -> bool {
         let d = p - Vec2::new(self.desc.pos.x, self.desc.pos.z);
         self.desc.path.is_empty()
             && (d.abs() * 2.0).cmple(Vec2::from(self.desc.size)).all()
             && self.desc.shore.as_ref().is_none_or(|s| s.at(p) < s.margin())
     }
-    /// Spiegel eines Sees oder Meeres an dieser Stelle, wenn hier nichts gerechnet wird
     fn plain(&self, p: Vec2, sea: Option<&Open>, ground: Option<&Height>) -> Surface {
         let (mut y, mut flow, mut normal) = (self.level(), Vec3::ZERO, Vec3::Y);
         if let Some(s) = &self.swell {
@@ -127,15 +107,12 @@ impl Pool {
 }
 
 impl Pools {
-    /// Gibt es hier Wasser, das nicht einfach stillsteht?
     pub fn any(&self) -> bool {
         self.list.iter().any(|p| p.moves())
     }
-    /// Das gerechnete Becken dieses Namens, wenn es um die Kamera liegt
     pub fn basin(&mut self, name: &str) -> Option<&mut Basin> {
         self.list.iter_mut().filter(|p| p.desc.name == name).find_map(|p| p.basin.as_deref_mut())
     }
-    /// Andere Gewässer: Was es schon gab, behält seinen Stand.
     pub fn follow(&mut self, set: &Arc<WaterSet>) {
         if self.set.as_ref().is_some_and(|s| Arc::ptr_eq(s, set)) {
             return;
@@ -166,7 +143,6 @@ impl Pools {
         self.set = Some(set.clone());
         self.find_sea();
     }
-    /// Alle neuen Becken abtasten, vor dem ersten Bild einer Szene
     pub fn begin(&mut self, set: &Arc<WaterSet>, phys: &mut Phys, height: Option<&Height>) {
         self.follow(set);
         phys.touched.clear();
@@ -174,7 +150,6 @@ impl Pools {
             b.survey(phys, height, true);
         }
     }
-    /// Ein Bild weiter. `time`: Uhr der Wellen, `eye`: Kamera
     pub fn step(
         &mut self,
         set: &Arc<WaterSet>,
@@ -205,12 +180,9 @@ impl Pools {
             b.step(dt, level, p.swell.as_ref(), sea, Vec2::new(eye.x, eye.z));
         }
     }
-    /// Oberfläche, die zu diesem Ort gehört: die nächste darüber, sonst die nächste darunter. Dazu die Nummer des
-    /// Gewässers. `None`: Hier ist es trocken.
     pub fn at(&self, set: &WaterSet, p: Vec3) -> Option<(usize, Surface)> {
         self.among(set, p, |_| true)
     }
-    /// Dasselbe, aber nur unter den Gewässern, die `counts` gelten lässt
     pub fn among(&self, set: &WaterSet, p: Vec3, counts: impl Fn(&WaterDesc) -> bool) -> Option<(usize, Surface)> {
         let at = Vec2::new(p.x, p.z);
         let mut best: Option<(f32, usize, Surface)> = None;
@@ -243,7 +215,6 @@ impl Pools {
         best.map(|b| (b.1, b.2))
     }
 }
-/// Wie wenig ein Spiegel in Höhe `y` zu einem Ort in Höhe `p` gehört. Was knapp unter ihm liegt, kann ihn noch tragen
 pub fn apart(y: f32, p: f32) -> f32 {
     if y >= p - 1.0 { (y - p).abs() } else { 1e3 + p - y }
 }

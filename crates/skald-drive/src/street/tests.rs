@@ -17,7 +17,6 @@ fn ruled(rule: Rule) -> TrafficDesc {
 fn flow(net: Net, count: usize) -> Flow {
     Flow::new(Arc::new(net), vec![Kind { long: 2.2, half: 0.9, pull: 2.0 }], &[1.0], count, 7)
 }
-/// Kleinster Abstand zweier Mitten von Autos auf verschiedenen Wegen
 fn closest(f: &Flow) -> f32 {
     let all: Vec<Vec3> = f.agents.iter().map(|a| a.spot(&f.net, 0.0).0).collect();
     let mut best = f32::MAX;
@@ -37,7 +36,6 @@ fn a_crossing_has_all_its_ways() {
     let backs = n.links.iter().filter(|l| l.kind == LinkKind::Back).count();
     assert_eq!((lanes, turns.len(), backs), (8, 12, 4));
     assert!(turns.iter().all(|t| !t.foes.is_empty() && t.next.len() == 1));
-    // Rechtsverkehr: Wer nach Osten fährt, ist südlich der Mitte
     let (l, s, far) = n.nearest(Vec3::new(-100.0, 0.0, 1.0), Some(glam::Vec2::X)).unwrap();
     let (at, dir) = n.links[l as usize].path.at(s);
     assert!(dir.x > 0.99 && (at.z - 1.75).abs() < 0.05 && far < 0.8, "{at} {dir}");
@@ -63,7 +61,6 @@ fn nobody_collides_and_nobody_waits_forever() {
         let mut went = vec![0.0f32; f.agents.len()];
         for k in 0..60 * 240 {
             f.step(1.0 / 60.0, &[]);
-            // Am Anfang steht vielleicht einer schief
             if k > 300 {
                 close = close.min(closest(&f));
             }
@@ -84,7 +81,6 @@ fn red_means_stop() {
         f.step(1.0 / 60.0, &[]);
         for (a, was) in f.agents.iter().zip(was).filter(|(a, was)| a.link != *was) {
             let LinkKind::Turn { node, from, .. } = f.net.links[a.link as usize].kind else { continue };
-            // Die Mitte des Autos kommt etwas nach der Nase
             let light = |t: f32| f.net.nodes[node as usize].light(node as usize, from as usize, t);
             assert!((0..14).any(|k| light(f.now - k as f32 * 0.25) != Light::Red), "from {was} at {}", f.now);
         }
@@ -101,7 +97,6 @@ fn a_parked_car_is_passed_when_the_other_lane_is_free() {
         long: 2.2,
         half: 0.9,
     };
-    // Eines auf jeder Spur, damit es gleich ist, wohin es gerade fährt
     let stuck = [at(0.0, 1.75), at(60.0, -1.75)];
     let (mut near, mut far) = (f32::MAX, 0.0f32);
     for _ in 0..60 * 150 {
@@ -119,7 +114,6 @@ fn it_brakes_for_somebody_who_steps_out() {
     let mut f = flow(Net::build(&[road("we", [-300.0, 0.0], [300.0, 0.0])], &TrafficDesc::default()).unwrap(), 1);
     (0..60).for_each(|_| f.step(1.0 / 60.0, &[]));
     let (p, d) = f.agents[0].spot(&f.net, 30.0);
-    // Quer über die ganze Fahrbahn: Daran kommt es nicht vorbei
     let wall = Thing { who: NONE, pos: p.with_z(0.0), vel: Vec3::ZERO, dir: Vec3::Z, long: 6.0, half: 0.3 };
     let mut honks = 0;
     for _ in 0..600 {

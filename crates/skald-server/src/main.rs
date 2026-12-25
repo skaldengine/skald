@@ -1,5 +1,3 @@
-//! `skald-server`: das Spiel neben diesem Programm für andere offen halten. Es braucht weder Bildschirm noch Grafikkarte
-//! noch Tongerät, und unter Linux keine Pakete außer denen, die jedes System hat.
 use anyhow::Result;
 use skald_server::{
     MARK, finished, list, open_finished, relay, run,
@@ -14,7 +12,6 @@ impl log::Log for Log {
     }
     fn log(&self, r: &log::Record) {
         if self.enabled(r.metadata()) && r.target().starts_with("skald") {
-            // Die Zeit schreibt dazu, wer die Ausgabe sammelt
             eprintln!("{}{}", if r.level() < log::Level::Info { "! " } else { "" }, r.args());
         }
     }

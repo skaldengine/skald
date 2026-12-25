@@ -1,21 +1,16 @@
-//! Baum aus Quadern: findet schnell, welche von vielen Dreiecken oder Dingen für einen Strahl oder Ort in Frage kommen.
 use glam::Vec3;
 
 pub type Box3 = (Vec3, Vec3);
-/// So viele Blätter hängen höchstens zusammen
 const LEAF: usize = 4;
 
 pub struct Bvh {
     nodes: Vec<Node>,
-    /// Blätter in der Reihenfolge des Baums
     order: Vec<u32>,
 }
 struct Node {
     lo: Vec3,
     hi: Vec3,
-    /// Blatt: erste Stelle in `order`. Sonst der rechte Zweig, der linke folgt direkt
     at: u32,
-    /// Blätter hier, 0 = Zweig
     n: u32,
 }
 
@@ -50,7 +45,6 @@ impl Bvh {
         self.nodes[k].n = 0;
         self.split(b, from + mid, to);
     }
-    /// Jeder Zweig, für den `cost` einen Wert liefert, wird besucht, der kleinere zuerst. `leaf` sieht die Blätter darin.
     pub fn visit(&self, cost: impl Fn(Vec3, Vec3) -> Option<f32>, mut leaf: impl FnMut(u32)) {
         let mut open = [0u32; 96];
         let mut n = (!self.nodes.is_empty()) as usize;
@@ -58,7 +52,6 @@ impl Bvh {
             n -= 1;
             let k = open[n] as usize;
             let node = &self.nodes[k];
-            // Seit dem Vormerken kann ein näherer Treffer dazugekommen sein
             if cost(node.lo, node.hi).is_none() {
                 continue;
             }
@@ -79,10 +72,8 @@ impl Bvh {
         }
     }
 }
-/// Eintritt eines Strahls in einen Quader, `back` = 1 / Richtung
 pub fn enter(o: Vec3, back: Vec3, max: f32, lo: Vec3, hi: Vec3) -> Option<f32> {
     let (a, b) = ((lo - o) * back, (hi - o) * back);
-    // NaN entsteht, wenn der Strahl in der Seitenfläche liegt: dann zählt diese Achse nicht
     let near = Vec3::new(a.x.min(b.x), a.y.min(b.y), a.z.min(b.z)).max_element().max(0.0);
     let far = Vec3::new(a.x.max(b.x), a.y.max(b.y), a.z.max(b.z)).min_element().min(max);
     (near <= far * 1.000_01 + 1e-6).then_some(near)

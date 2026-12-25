@@ -1,4 +1,3 @@
-//! Der Stand beim Server als ein paar Zahlen: Wer ihn annimmt, macht dort weiter, auch wenn er hier gerade losließ.
 use super::{
     super::{Seed, Travel},
     Probe,
@@ -11,7 +10,6 @@ use std::sync::Arc;
 fn travel(w: &World, id: u32) -> &Travel {
     w.get(id).unwrap().char.as_ref().unwrap().travel.as_ref().unwrap()
 }
-/// Loslassen und den Stand von eben wieder annehmen. Zurück kommt er selbst und was daraus wurde
 fn again(p: &Probe) -> [Seed; 2] {
     let mut w = p.l.g.world.borrow_mut();
     let id = w.find("held").unwrap();

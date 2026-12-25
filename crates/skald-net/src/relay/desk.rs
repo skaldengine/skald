@@ -1,5 +1,3 @@
-//! Der Vermittler selbst. Er weiß, wer in welchem Raum sitzt, und reicht weiter. Was in den Paketen steht, wie die Leute
-//! heißen und was sie spielen, erfährt er nicht, und er schreibt nichts auf.
 use super::{
     Chair,
     post::{self, No, Reply, Sit, WRAP},
@@ -16,25 +14,17 @@ use std::{
     net::{IpAddr, SocketAddr},
 };
 
-/// Wer so lange nichts sagt, sitzt nicht mehr da
 const STAY: Time = 30 * SEC;
-/// Nach so langer Stille darf ein anderer der Gastgeber sein
 const HUSH: Time = 12 * SEC;
-/// So lange wartet ein leerer Raum auf jemanden, der zurückkommt
 const EMPTY: Time = 120 * SEC;
-/// Räume, die eine Adresse zugleich offen hält
 const OWN: usize = 8;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
     pub rooms: usize,
-    /// Plätze in einem Raum
     pub seats: usize,
-    /// Plätze für eine Adresse, in allen Räumen zusammen. Der eigene Rechner zählt nicht
     pub each: usize,
-    /// Bytes je Sekunde durch einen Raum
     pub room_rate: f64,
-    /// Und durch alle zusammen
     pub rate: f64,
 }
 impl Default for Limits {
@@ -47,12 +37,10 @@ pub struct Relay {
     cookies: Key,
     rooms: HashMap<u32, Room>,
     chairs: HashMap<SocketAddr, (u32, u16)>,
-    /// Fragen ohne und mit bewiesener Adresse
     asks: Gate,
     proven: Gate,
     rate: Bucket,
     tidied: Time,
-    /// Weitergereichte Bytes, und die, für die kein Platz war
     pub passed: u64,
     pub dropped: u64,
 }
@@ -71,7 +59,6 @@ impl Relay {
             dropped: 0,
         }
     }
-    /// Räume und alle, die darin sitzen
     pub fn count(&self) -> (usize, usize) {
         (self.rooms.len(), self.chairs.len())
     }
@@ -79,7 +66,6 @@ impl Relay {
         let mut buf = [0; 2048];
         for _ in 0..16_384 {
             let Some((n, from)) = line.recv(&mut buf) else { break };
-            // Unsinn von Fremden ist hier alltäglich
             let _ = self.take(&mut buf[..n], from, line, now);
         }
         if now.saturating_sub(self.tidied) >= SEC {
@@ -119,7 +105,6 @@ impl Relay {
         };
         let turn = now / (60 * SEC);
         let known = [turn, turn.saturating_sub(1)].iter().any(|t| same(&cookie, &self.cookie(from, *t)));
-        // Fragen unter fremden Adressen nehmen denen nichts weg, die ihre schon bewiesen haben
         let gate = if known { &mut self.proven } else { &mut self.asks };
         if !gate.pass(from, now, 60, if known { 5000 } else { 20_000 }) {
             return Ok(());
@@ -142,7 +127,6 @@ impl Relay {
         let (room, n) = self.chairs.get(&at)?;
         self.rooms.get(room)?.members.get(n)
     }
-    /// Einen Platz nehmen oder behalten
     fn sit(&mut self, s: Sit, nonce: u64, from: SocketAddr, now: Time) -> Result<Reply, No> {
         match self.rooms.get(&s.room) {
             Some(r) if !same(&r.gate, &s.gate) => return Err(if s.lead { No::Taken } else { No::Unknown }),
@@ -150,7 +134,6 @@ impl Relay {
             None if !s.lead => return Err(No::Unknown),
             None => self.open(&s, from.ip(), now)?,
         }
-        // Dort saß vorher ein anderes Programm, oder dieses in einem anderen Raum
         if self.chairs.get(&from).is_some_and(|c| c.0 != s.room) || self.member(from).is_some_and(|m| m.sit.me != s.me)
         {
             self.leave(from);
@@ -159,7 +142,6 @@ impl Relay {
         let old = r.members.iter().find(|m| m.1.sit.me == s.me).map(|m| (*m.0, m.1.at, m.1.house));
         let (number, house) = match old {
             Some((n, at, house)) => {
-                // Sein Router gab ihm eine neue Adresse
                 if at != from {
                     self.chairs.remove(&at);
                 }
@@ -217,7 +199,6 @@ impl Relay {
             }
         }
     }
-    /// Ein Paket weiterreichen
     fn pass(&mut self, data: &mut [u8], to: Chair, from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
         let (room, n) = *self.chairs.get(&from)?;
         let r = self.rooms.get_mut(&room)?;
@@ -237,7 +218,6 @@ impl Relay {
         line.send(at, data);
         Some(())
     }
-    /// Zwei einander vorstellen, sobald beide wollen
     fn meet(&mut self, who: Chair, from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
         let (room, n) = *self.chairs.get(&from)?;
         let r = self.rooms.get_mut(&room)?;

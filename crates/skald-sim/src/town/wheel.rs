@@ -1,5 +1,3 @@
-//! Wecker: Jeder nennt den Schritt, in dem bei ihm etwas geschieht, und kostet bis dahin nichts.
-
 const SIZE: usize = 4096;
 
 #[derive(Clone, Debug)]
@@ -15,8 +13,6 @@ impl Wheel {
     pub fn add(&mut self, row: usize, tick: u32) {
         self.at[tick as usize % SIZE].push(row as u32);
     }
-    /// Wer jetzt dran ist, der Reihe nach und jeder einmal. `until`: Spalte mit dem Schritt je Zeile. Wer inzwischen
-    /// etwas anderes vorhat, steht dort mit einer anderen Zahl
     pub fn due(&mut self, now: u32, until: &[u32], live: &[u32]) -> Vec<u32> {
         let mut all = std::mem::take(&mut self.at[now as usize % SIZE]);
         all.sort_unstable();

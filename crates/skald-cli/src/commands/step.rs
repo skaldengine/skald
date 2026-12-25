@@ -1,4 +1,3 @@
-//! `step`: Spiel anhalten und um einige Bilder weiterrechnen.
 use super::{
     Command,
     args::{Args, Kind::*, may},

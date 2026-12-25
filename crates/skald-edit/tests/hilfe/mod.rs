@@ -1,4 +1,3 @@
-//! Ein kleines Spiel auf der Platte, für die Tests nebenan.
 #![allow(dead_code)]
 use skald_core::{assets::Assets, scene::SceneDesc};
 use std::path::PathBuf;
@@ -31,7 +30,6 @@ impl Place {
         Assets::open(&skald_core::files::Workspace::flat(&self.0), "t").unwrap()
     }
 }
-/// Jedes Ding der geladenen Szene als Text, sortiert: gleich, wenn dieselbe Welt entsteht
 pub fn world(a: &Assets, scene: &str) -> Vec<String> {
     let s = SceneDesc::load(a, scene).unwrap();
     let mut v = vec![];

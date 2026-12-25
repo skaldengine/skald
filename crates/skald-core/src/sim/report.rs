@@ -1,9 +1,7 @@
-//! Eine Zeile einer Tabelle als lesbare Werte, und die Farben der Übersichten.
 use super::{Living, code};
 use serde_json::{Map, Value, json};
 use skald_sim::{Id, Sim, Table, factory::col as part, table::Type, town::col::*};
 
-/// Alle Felder eines Dings mit Namen. Bezüge werden zu Kennungen
 pub fn person(s: &Sim, table: usize, row: usize) -> Map<String, Value> {
     let t = &s.stage.tables[table];
     let mut m = Map::new();
@@ -30,18 +28,15 @@ pub fn field(s: &Sim, t: &Table, c: usize, row: usize) -> Value {
         },
     }
 }
-/// Steht hier in einer Fabrik die Nummer einer Ware? Gelesen wird ihr Name
 fn is_good(s: &Sim, t: &Table, c: usize) -> bool {
     let parts = &s.stage.tables[part::BELTS..=part::WAGONS];
     parts.iter().any(|p| p.name == t.name) && ["only", "hand", "missing", "good"].contains(&&t.cols[c].name[..])
 }
-/// Rot über Gelb nach Grün
 pub(super) fn ramp(v: f32) -> [f32; 3] {
     let v = v.clamp(0.0, 1.0);
     if v < 0.5 { [0.85, 0.12 + v * 1.3, 0.08] } else { [0.85 - (v - 0.5) * 1.4, 0.75, 0.12] }
 }
 impl Living {
-    /// Farbe eines Hauses in der Übersicht, die gerade offen ist
     pub(super) fn tone(&self, r: usize) -> Option<[f32; 3]> {
         let show = self.show.as_deref()?;
         let (s, t) = (&self.sim.stage, self.sim.town.as_ref()?);

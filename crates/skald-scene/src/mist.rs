@@ -1,4 +1,3 @@
-//! `[[mist]]`: örtlicher Dunst in einem Körper, z. B. Gischt unter einem Wasserfall oder Staub in einem Lichtstrahl.
 use super::quat_deg;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -10,9 +9,7 @@ pub enum MistShape {
     #[default]
     Ellipsoid,
     Box,
-    /// Stehend, `size` ist Radius, halbe Höhe, Radius
     Cylinder,
-    /// Spitze oben, `size` ist Radius am Boden, halbe Höhe, Radius
     Cone,
 }
 #[derive(Clone, Copy, Deserialize, Serialize, Debug)]
@@ -20,20 +17,13 @@ pub enum MistShape {
 pub struct MistDesc {
     pub shape: MistShape,
     pub pos: Vec3,
-    /// Drehung in Grad: um y, x, z
     pub rot: [f32; 3],
-    /// Halbe Ausdehnung in x, y, z
     pub size: Vec3,
-    /// Dichte in der Mitte, 0.1 = Schleier, 1 = dichte Wolke
     pub density: f32,
-    /// Breite des weichen Randes, 1 = bis zur Mitte. Ein Ellipsoid läuft immer weich aus
     pub soft: f32,
-    /// 0 = gleichmäßig, 1 = ziehende Schwaden
     pub clumps: f32,
-    /// So schnell steigen die Schwaden, m/s
     pub rise: f32,
     pub color: [f32; 3],
-    /// Tanzende Staubkörner darin, 1 = viele
     pub dust: f32,
 }
 impl Default for MistDesc {

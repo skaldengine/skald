@@ -1,4 +1,3 @@
-//! Messwerte von Autos aus Dateien, ohne neu zu bauen: `cargo run --example sheet -- presets/gt.toml …`
 use skald_drive::{CarDesc, measure::sheet};
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

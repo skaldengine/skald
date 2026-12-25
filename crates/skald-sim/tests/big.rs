@@ -1,9 +1,6 @@
-//! Hunderttausend Menschen: die Regeln der Stadt aus dem Lab auf einem großen Gitter von Straßen. Nur zum Messen:
-//!   cargo test --release -p skald-sim --test big -- --ignored --nocapture
 use skald_sim::{Flat, Sim, SimDesc, town::col::*};
 use std::{fmt::Write, time::Instant};
 
-/// Halbe Kante der Stadt
 const HALF: i32 = 1320;
 
 fn plan() -> String {
@@ -17,7 +14,6 @@ fn plan() -> String {
     for x in (-HALF..=HALF).step_by(220) {
         road("street", [x, -HALF], [x, HALF]);
     }
-    // Streifen Land zwischen den Vierteln
     for (k, z) in (-HALF..HALF).step_by(220).enumerate() {
         let kind = if k % 4 == 3 { "land" } else { "town" };
         let (a, b) = (z + 2, z + 218);

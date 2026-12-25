@@ -1,4 +1,3 @@
-//! `eval`: Luau im laufenden Spiel ausführen.
 use super::{
     Command,
     args::{Args, Kind::*, must},

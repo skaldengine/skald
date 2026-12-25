@@ -1,4 +1,3 @@
-//! `look`: Bild dieses Moments, die Ansicht bleibt für spätere Vergleiche gemerkt.
 use super::{
     Command,
     args::{Args, Kind::*, may},

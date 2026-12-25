@@ -1,22 +1,18 @@
-// Zusätze des Editors im fertigen Bild: Umrisse der Auswahl, Raster, und welches Ding wo liegt.
 #include "cluster.slang"
 #include "view.slang"
 
-/// Belegung von `ids` in frame/pipes.rs
 struct PickPush {
     Frame* f;
-    uint2* visible; // je Cluster: Ding, Cluster
-    uint* answer; // Kopf aus 16 Zahlen, danach ein Bit je Ding
+    uint2* visible;
+    uint* answer;
     uint vis, depth;
     uint2 from, to, at;
 };
 [[vk::push_constant]] PickPush pk;
 
-/// Nummer des Dings + 1, 0 = Himmel
 uint thing(Frame* f, uint2* visible, uint vis, int2 px) {
     uint n = TU[vis].Load(int3(px, 0));
     if (n == 0) return 0;
-    // Dahinter stehen die Kopien aus Feldern, die gehören keinem einzelnen Ding
     uint t = thing_at(visible, n);
     return t < f->instance_count ? t + 1 : 0;
 }
@@ -24,7 +20,6 @@ float3 spot(int2 px) {
     float z = T2[pk.depth].Load(int3(px, 0)).r;
     return world_of(pk.f, (float2(px) + .5) * pk.f->res_inv, z);
 }
-/// Aus zwei Nachbarn der auf derselben Fläche
 float3 edge(int2 px, int2 d) {
     float3 m = spot(px), a = spot(px + d) - m, b = m - spot(px - d);
     return dot(a, a) < dot(b, b) ? a : b;
@@ -52,7 +47,7 @@ void pick(uint3 id: SV_DispatchThreadID) {
 struct MaskPush {
     Frame* f;
     uint2* visible;
-    uint* marks; // je Ding: 1 gewählt, 2 zuletzt gewählt, 4 unter der Maus, 8 von einem Agenten geändert
+    uint* marks;
     uint vis, old, dst;
     uint2 size;
     float keep;
@@ -70,7 +65,6 @@ float4 marked(int2 px) {
 [numthreads(8, 8, 1)]
 void mask(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= mk.size)) return;
-    // Das Bild der Dreiecke wandert mit dem Versatz der Kantenglättung, der Umriss soll stehen
     float2 q = (float2(id.xy) + .5) / mk.size * mk.f->res + mk.f->jitter - .5;
     int2 b = int2(floor(q));
     float2 k = q - b;
@@ -106,7 +100,6 @@ V vs(uint i: SV_VertexID) {
 
 float4 over(float4 a, float4 b) { return b + a * (1 - b.a); }
 
-/// Linien im Abstand `s`, einen Punkt breit. `d`: Schritt je Punkt
 float lines(float2 p, float2 d, float s) {
     float2 g = abs(frac(p / s - .5) - .5) / max(d / s, 1e-6);
     return max(1 - saturate(g.x), 1 - saturate(g.y));
@@ -122,7 +115,6 @@ float4 raster(float2 uv) {
     float far = z > 0 ? distance(world_of(tp.f, uv, z), cam) : 1e9;
     float seen = 1 - smoothstep(0, .02 + far * .004, t - far);
     if (t <= 0 || seen <= 0) return 0;
-    // Je weiter weg, desto gröber: drei Stufen, die ineinander übergehen
     float level = max(0, log10(max(d.x, d.y) * 9 / tp.cell)), k = frac(level), s = tp.cell * pow(10, floor(level));
     float fine = max(lines(q, d, s) * .30 * (1 - k), lines(q, d, s * 10) * lerp(.55, .30, k));
     float l = max(fine, lines(q, d, s * 100) * .55);

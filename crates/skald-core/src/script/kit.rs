@@ -1,5 +1,3 @@
-//! Bausteine für alle Arten von Spielen: Bauteile an Dingen, Steuerungen, Ansichten, Phasen, Punkte.
-//! Beschrieben in docs/en/building-blocks.md.
 macro_rules! kit {
     ($($name:literal)*) => { &[$((concat!("skald/", $name), include_str!(concat!("../../lua/", $name, ".luau")))),*] };
 }

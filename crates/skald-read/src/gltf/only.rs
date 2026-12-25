@@ -1,12 +1,9 @@
-//! Ein Teil der Datei als eigene Datei, zum Beispiel eine Figur aus einer ganzen Szene.
 use super::{Doc, index};
 use glam::Mat4;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
 impl Doc {
-    /// Nur diese Netze (`keep`) und nur die Animation dieser Knoten (`moving`), beides in der Zählung der Datei. `top`
-    /// liegt über allem. Zahlen und Bilder teilen sich beide Dateien
     pub fn only(&self, keep: &HashSet<usize>, moving: &HashSet<usize>, top: Mat4) -> Self {
         let mut j = self.j.clone();
         let mut skins = HashSet::new();

@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-"""Schrift eines Spiels aus einer TTF- oder OTF-Datei: python scripts/font.py Schrift.ttf games/meinspiel [--weight 500]
-Schreibt font.png (Abstandsfeld) und font.json in den Ordner des Spiels. Braucht numpy, scipy und Pillow."""
-
 import argparse, json, pathlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -21,8 +18,8 @@ ZEICHEN = (
     "ÀÁÂÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝàáâãåæçèéêëìíîïñòóôõøùúûýÿŒœ"
     "0123456789.,:;!?-–—…/%+=()[]„“”\"'’‘«»_*#<>|·×•°&@\\¿¡→◆²"
 )
-F, S, W = 8, a.size, 2048  # erst achtfach größer zeichnen, dann verkleinern
-R, X0, Y0, Y1 = 0.16, -0.17, -0.34, 1.44  # Reichweite des Abstands und Rand, in Versalhöhen
+F, S, W = 8, a.size, 2048
+R, X0, Y0, Y1 = 0.16, -0.17, -0.34, 1.44
 
 
 def lade(px):
@@ -37,7 +34,7 @@ def lade(px):
 
 f = lade(1000)
 b = f.getbbox("H", anchor="ls")
-f = lade(round(1000 * S * F / -b[1]))  # Versalhöhe = 1
+f = lade(round(1000 * S * F / -b[1]))
 leer = lambda c: f.getmask(c).getbbox() is None
 fehlt = bytes(f.getmask("\uffff"))
 zellen = []

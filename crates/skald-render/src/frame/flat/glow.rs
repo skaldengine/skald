@@ -1,5 +1,3 @@
-//! Licht von allem, was leuchtet oder angestrahlt ist: erst ein kleines Bild davon, dann Strahlen in Stufen, von den
-//! fernen zu den nahen. Die Kosten sind immer gleich, egal was leuchtet.
 use super::{
     Ctx,
     paint::{Lists, Paint},
@@ -26,7 +24,6 @@ struct GlowPush {
     dst_rw: u32,
     dst_size: [f32; 2],
 }
-/// So weit zählt, was im Weg steht, für dunkle Ecken: Meter
 const CLOSE: f32 = 2.5;
 
 pub struct Glow {
@@ -51,13 +48,11 @@ impl Glow {
             add: pl.add(add),
         }
     }
-    /// Nach den Lampen und vor den Bildern
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, paint: &Paint, lists: &Lists) {
         let h: &Halo = &x.t.halo;
         let size = [h.emit.w(), h.emit.h()];
         let fsize = size.map(|s| s as f32);
         let per = fsize[1] / (x.t.size[1] as f32 / x.w.fit.texels);
-        // Ohne Lücke bis über das ganze Bild
         let long = fsize[0].hypot(fsize[1]);
         let last = (0..h.levels).find(|n| 0.5 * 4f32.powi(*n as i32 + 1) >= long).unwrap_or(h.levels - 1);
         let near = (0..last).find(|n| 0.5 * 4f32.powi(*n as i32 + 1) >= CLOSE * per).unwrap_or(last);

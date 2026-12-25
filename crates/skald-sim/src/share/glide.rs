@@ -1,5 +1,3 @@
-//! Gleiten: Wer sich frei bewegt, dessen Ort kommt nur ein paarmal in der Sekunde. Dazwischen geht er gleichmäßig
-//! dorthin.
 use crate::{
     flow::{PACE, WAS_X, WAS_Z},
     table::{HEADING, Table, X, Z},
@@ -10,32 +8,25 @@ use glam::Vec2;
 struct Glide {
     to: Vec2,
     heading: f32,
-    /// Schritte bis dorthin
     left: u32,
-    /// Schritt des Servers, zu dem er dort war
     last: u32,
 }
-/// Eine Tabelle, je Zeile ein Weg
 #[derive(Clone, Debug, Default)]
 pub(super) struct Glides(Vec<Glide>);
 
 impl Glides {
-    /// `there`: der Schritt des Servers, zu dem das galt, `now` der von hier
     pub fn aim(&mut self, row: usize, (to, heading): (Vec2, f32), there: u32, now: u32) {
         if self.0.len() <= row {
             self.0.resize(row + 1, Glide::default());
         }
         let g = &mut self.0[row];
-        // Wer weit weg ist, kommt seltener vor: Dann ist auch bis zum nächsten Mal länger Zeit
         let way = there.saturating_sub(now).max(1);
         let left = there.saturating_sub(g.last).clamp(way, way.saturating_mul(3));
         *g = Glide { to, heading, left, last: there };
     }
-    /// Hier steht jetzt jemand anderes
     pub fn forget(&mut self, row: usize) {
         self.0.iter_mut().skip(row).take(1).for_each(|g| *g = Glide::default());
     }
-    /// `n` Schritte auf einmal
     pub fn step(&mut self, t: &mut Table, n: u32) {
         for (r, g) in self.0.iter_mut().enumerate().take(t.rows()) {
             let p = Vec2::new(t.f(X)[r], t.f(Z)[r]);
@@ -44,7 +35,6 @@ impl Glides {
                 let (k, whole) = (n.min(g.left) as f32, g.left as f32);
                 let way = g.to - p;
                 at = p + way * (k / whole);
-                // Gezeichnet wird zwischen dem vorletzten und dem letzten Schritt
                 was = if n > g.left { at } else { at - way / whole };
                 let turn = &mut t.f_mut(HEADING)[r];
                 let off = (g.heading - *turn + 180.0).rem_euclid(360.0) - 180.0;

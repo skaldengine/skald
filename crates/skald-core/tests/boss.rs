@@ -1,4 +1,3 @@
-//! Bosse aus Textdateien: Folgen, Phasen, Antworten, Ansagen. Ohne Wegenetz, also stehen sich beide gegenüber.
 #[allow(dead_code)]
 mod hilfe;
 #[allow(dead_code)]
@@ -65,7 +64,6 @@ name = "boss"
 character = "mensch"
 parts.mind = { is = "boss", team = "temple" }
 "#;
-/// Der Gegner tut nichts. Gezählt wird, was der Boss ansagt und wie lange es bis zum Schaden dauert
 const SCRIPT: &str = r#"
 ai = require("skald/ai")
 combat = require("skald/combat")
@@ -138,7 +136,6 @@ fn blows_can_be_read_and_phases_follow_health() {
     let a = temple("boss");
     let g = &mut fight(&a);
     assert!(number(g, "n.hit") >= 2.0, "{}", text(g, "ai.who('boss').doing .. ': ' .. ai.who('boss').why"));
-    // Die Marke käme nach 0,2 s. So lange braucht niemand, um einen Hieb zu erkennen
     let (least, most) = (number(g, "least"), number(g, "most"));
     assert!(least > 0.36 && most < 0.5, "{least} {most}");
     assert_eq!(text(g, "where"), "minds/boss.toml:23");
@@ -150,7 +147,6 @@ fn blows_can_be_read_and_phases_follow_health() {
     assert_eq!(text(g, "n.phase .. n.roar .. boss().f.power"), "112");
     assert_eq!(text(g, "guarded"), "40", "nothing hurts it while the phase begins");
 
-    // Nach dem Laden ist es dieselbe Phase, und sie beginnt nicht noch einmal
     g.eval("emit('saving', {})").unwrap();
     let store = g.world.borrow_mut().kept(true);
     let g = &mut Game::new(&a, "s", store).unwrap();
@@ -170,7 +166,6 @@ fn it_answers_a_player_who_heals() {
     assert_eq!(text(g, "n.big"), "1");
 }
 
-/// Auch in einer schnellen Phase und wenn langsamer Ausholen allein nicht genügt
 #[test]
 fn a_fast_boss_can_still_be_read() {
     let quick = BOSS.replace("least = 0.4", "least = 0.8").replace("name = \"calm\"", "name = \"calm\"\nspeed = 1.5");

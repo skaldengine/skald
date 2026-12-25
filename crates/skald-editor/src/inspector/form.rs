@@ -1,5 +1,3 @@
-//! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
-//! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
 use super::{fits::fits, hints::Hint, many::once, names::PARTS, schema::Field, solid, value, values};
 use crate::named::Named;
 use crate::{
@@ -10,13 +8,10 @@ use anyhow::Result;
 use egui::{Context, Id, Rect, RichText, Sense, Ui, UiBuilder, vec2};
 use skald_edit::{Item, Project, Value, json, schema::equal};
 
-/// Breite der Namen links
 pub const LEFT: f32 = 0.38;
 
-/// Alle Abschnitte dieser Felder
 pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: &str) {
     let mut done: Vec<&str> = vec![];
-    // Eine Tabelle, die fehlt, bekommt nur eine Überschrift mit einem Plus
     let mut parts: Vec<&str> = vec![];
     let hit = |f: &Field| {
         filter.is_empty() || format!("{} {}", f.title, f.path).to_lowercase().contains(&filter.to_lowercase())
@@ -27,7 +22,6 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: 
         }
         done.push(f.section);
         let rare = |f: &&Field| f.hint != Hint::Rare || cx.ed.docs.p.get(items[0], &f.path).is_some();
-        // Wer danach sucht, bekommt auch, was zur Form nicht passt
         let kind = cx.ed.docs.p.info(items[0].thing).map(|i| i.key.clone()).unwrap_or_default();
         let apt = |f: &&Field| {
             let (p, path) = (&cx.ed.docs.p, &f.path[..]);
@@ -45,7 +39,6 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: 
     }
 }
 fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool, force: bool) {
-    // `light.power`: Den ganzen Abschnitt gibt es nur, wenn `light` dasteht
     let first = own[0];
     let table = first.part.as_deref();
     let have = table.is_none_or(|t| {
@@ -69,7 +62,6 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
     if let Some(t) = table.filter(|_| act > 0) {
         let new = |i: &Item| match t {
             "collider" => solid::fresh(cx, i.thing),
-            // Zweite Lage eines Materials: erst dieselbe Textur, die gibt es sicher
             "b" | "c" => json!({ "set": cx.ed.docs.p.get(i.thing, "a.set").unwrap_or("rock".into()) }),
             _ => json!({}),
         };
@@ -136,7 +128,6 @@ fn icon(section: &str) -> &'static str {
         _ => icons::SLIDERS_HORIZONTAL,
     }
 }
-/// Eine Zeile: Name, Wert, zurück zur Vorgabe
 pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
     let p = &cx.ed.docs.p;
     let value = |i: &Item| {
@@ -205,11 +196,8 @@ pub(super) fn reset(cx: &mut Cx, items: &[Item], f: &Field) {
     cx.ed.edit(&format!("Reset {}", f.title.to_lowercase()), |p| each(p, items, |p, i| p.unset(i, &f.path)));
 }
 
-/// Was ein Feld geändert haben will
 pub enum Change {
-    /// Derselbe Wert für alle
     All(Value),
-    /// Ein Wert je Ding
     Each(Vec<Value>),
 }
 fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) {
@@ -219,10 +207,8 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
                 Change::All(v) => v,
                 Change::Each(v) => &v[k],
             };
-            // Eine ganze Zahl bleibt beim Ziehen ganz
             let whole = v.as_f64().filter(|_| f.default.is_i64() || f.default.is_u64()).map(|x| x.round() as i64);
             let mut v = &whole.map_or(v.clone(), Value::from);
-            // Ein geleertes Feld ohne Vorgabe: Der Schlüssel verschwindet
             if f.default.is_null() && v == "" {
                 v = &Value::Null;
             }
@@ -233,7 +219,6 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
         Ok(())
     });
 }
-/// Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
 pub(super) fn put(p: &mut Project, i: Item, path: &str, v: &Value) -> Result<()> {
     if i.row.is_some() && p.set(i, path, v.clone()).is_ok() {
         return Ok(());
@@ -246,7 +231,6 @@ fn each(p: &mut Project, items: &[Item], f: impl Fn(&mut Project, Item) -> Resul
 }
 
 impl Editor {
-    /// Änderung aus einem Feld. Solange an ihm gezogen oder darin geschrieben wird, bleibt es ein einziger Schritt
     pub fn step(&mut self, ctx: &Context, label: &str, f: impl FnOnce(&mut Project) -> Result<()>) {
         let id = active(ctx);
         if self.editing.is_some() && self.editing != id {
@@ -257,7 +241,6 @@ impl Editor {
             self.edit(label, f);
             return;
         }
-        // Speichern und Rückgängig schließen den Schritt mitten im Schreiben ab
         if self.editing.is_none() || !self.docs.p.is_open() {
             self.docs.p.begin(label);
             self.editing = id;
@@ -266,7 +249,6 @@ impl Editor {
             self.toasts.add(crate::toast::Tone::Bad, format!("{e:#}"));
         }
     }
-    /// Am Ende jedes Bildes: Hat jemand losgelassen, ist der Schritt fertig
     pub fn end_step(&mut self, ctx: &Context) {
         if self.editing.is_some() && self.editing != active(ctx) {
             self.docs.p.commit();
@@ -274,7 +256,6 @@ impl Editor {
         }
     }
 }
-/// Woran gerade gezogen oder worin geschrieben wird
 fn active(ctx: &Context) -> Option<Id> {
     ctx.dragged_id().or_else(|| ctx.memory(|m| m.focused()))
 }

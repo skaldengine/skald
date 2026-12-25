@@ -1,4 +1,3 @@
-//! Eine Seite der Anleitung zeichnen. Was nicht zu sehen ist, wird übersprungen: Manche Seiten haben tausend Zeilen.
 use super::parse::{Bit, Part, Style, anchor};
 use crate::named::Named;
 use crate::theme::{self, icons, widgets};
@@ -8,24 +7,20 @@ use egui::{
     vec2,
 };
 
-/// Breiter liest es sich nicht gut
 const WIDE: f32 = 820.0;
 const SIZE: f32 = 13.5;
 
 #[derive(Default)]
 pub struct Page {
     pub parts: Vec<Part>,
-    /// Höhe jedes Teils bei dieser Breite, sobald er einmal zu sehen war
     high: Vec<f32>,
     width: f32,
-    /// Dorthin soll die Seite springen
     pub goal: Option<String>,
 }
 impl Page {
     pub fn new(parts: Vec<Part>) -> Self {
         Self { high: vec![0.0; parts.len()], parts, ..Default::default() }
     }
-    /// Rückgabe: angeklickter Verweis
     pub fn ui(&mut self, ui: &mut Ui) -> Option<String> {
         let mut hit = None;
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
@@ -36,7 +31,6 @@ impl Page {
             let left = ui.max_rect().left() + ((ui.available_width() - w) / 2.0).max(16.0);
             ui.add_space(14.0);
             let to = self.goal.as_ref().and_then(|g| self.parts.iter().position(|p| is(p, g)));
-            // Zum Springen müssen alle Höhen darüber bekannt sein
             let all = to.is_some() || self.high.contains(&0.0);
             for (i, p) in self.parts.iter().enumerate() {
                 let top = ui.cursor().top();
@@ -142,7 +136,6 @@ fn table(ui: &mut Ui, rows: &[Vec<Vec<Bit>>], w: f32, hit: &mut Option<String>) 
         ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, theme::LINE));
     }
 }
-/// Schmale Spalten so breit wie ihr Text, die anderen teilen sich den Rest
 fn widths(rows: &[Vec<Vec<Bit>>], w: f32) -> Vec<f32> {
     let n = rows.iter().map(|r| r.len()).max().unwrap_or(1);
     let long = |k: usize| {
@@ -161,7 +154,6 @@ fn widths(rows: &[Vec<Vec<Bit>>], w: f32) -> Vec<f32> {
     }
     out
 }
-/// Fließtext mit anklickbaren Verweisen
 fn text(ui: &mut Ui, bits: &[Bit], w: f32, ink: Color32, head: bool, hit: &mut Option<String>) {
     let mut job = LayoutJob { wrap: TextWrapping { max_width: w, ..Default::default() }, ..Default::default() };
     for b in bits {
@@ -201,7 +193,6 @@ fn text(ui: &mut Ui, bits: &[Bit], w: f32, ink: Color32, head: bool, hit: &mut O
         }
     }
 }
-/// Kommentare gedämpft, Überschriften von Tabellen hell
 fn code(t: &str, w: f32) -> LayoutJob {
     let mut job = LayoutJob { wrap: TextWrapping { max_width: w, ..Default::default() }, ..Default::default() };
     let mut put = |t: &str, color| {
@@ -220,7 +211,6 @@ fn code(t: &str, w: f32) -> LayoutJob {
     }
     job
 }
-/// Wo in dieser Zeile ein Kommentar beginnt, außerhalb von Anführungszeichen
 fn comment(l: &str) -> Option<usize> {
     let mut quoted = false;
     let b = l.as_bytes();

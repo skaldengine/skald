@@ -1,4 +1,3 @@
-//! Gelenke zwischen Dingen, wie Szenen und Skripte sie beschreiben.
 use crate::{
     phys::End,
     scene::JointDesc,
@@ -7,7 +6,6 @@ use crate::{
 use anyhow::{Context, Result, bail};
 use glam::{Quat, Vec3};
 
-/// Lage eines Endes in der Welt
 pub fn end_in(list: &Things, e: End) -> Option<(Vec3, Quat)> {
     if e.id == 0 {
         return Some((Vec3::ZERO, Quat::IDENTITY));
@@ -19,12 +17,10 @@ pub fn end_in(list: &Things, e: End) -> Option<(Vec3, Quat)> {
     }
 }
 impl World {
-    /// `name`, `name/knochen` oder `#nummer`, leer = die Welt
     pub fn end(&self, s: &str) -> Result<End> {
         if s.is_empty() {
             return Ok(End::default());
         }
-        // Dinge aus Prefabs tragen selbst einen Schrägstrich im Namen
         let whole = || (s, None);
         let split = s.rsplit_once('/').filter(|_| self.find(s).is_none());
         let (name, bone) = split.map_or_else(whole, |(n, b)| (n, Some(b)));
@@ -41,7 +37,6 @@ impl World {
     pub fn end_at(&self, e: End) -> Option<(Vec3, Quat)> {
         end_in(&self.entities, e)
     }
-    /// Nach dem Laden: Was an einem versetzten Ding hängt, hängt sofort dort, ohne dass sein Haken dorthin rast
     pub(crate) fn move_pegs(&mut self) {
         let Self { phys, entities, .. } = self;
         phys.pull_pegs(0.0, |e| end_in(entities, e));

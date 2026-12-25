@@ -1,4 +1,3 @@
-//! Kugeln in `groom`: wo auf einem Material Haare wachsen, ohne dass jemand Farben an die Ecken malt.
 use super::{Channel, GroomDesc};
 use crate::gpu_types::GlassGpu;
 use anyhow::{Result, ensure};
@@ -6,17 +5,13 @@ use bytemuck::Zeroable;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
-/// Mehr Kugeln je Material kennt der Shader nicht
 const SPOTS: usize = 4;
-/// Kugel im Modell, in der Haare wachsen. So geht ein Schopf ohne Farben an den Ecken
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SpotDesc {
-    /// Mitte, Radius, und auf wie vielen Metern sie zum Rand hin kürzer werden
     pub at: [f32; 3],
     pub size: f32,
     pub soft: f32,
-    /// Hier wachsen keine, auch wenn eine frühere Kugel es wollte
     pub cut: bool,
 }
 impl Default for SpotDesc {
@@ -43,8 +38,6 @@ impl GroomDesc {
         );
         Ok(())
     }
-    /// Wächst auf einem Dreieck etwas? `color`: größte Farbe seiner Ecken, `size`: etwa seine Kantenlänge.
-    /// Gegenstück: `spots_at` in shaders/groom_spots.slang
     pub(in crate::res) fn grows(&self, mid: Vec3, color: [u8; 4], size: f32) -> bool {
         let mask = match self.mask {
             Channel::None => 255,
@@ -52,13 +45,11 @@ impl GroomDesc {
         };
         let mut on = self.spots.is_empty();
         for s in &self.spots {
-            // Was nur berührt wird, bleibt: Genau entscheidet jedes Haar für sich
             let far = mid.distance(s.at.into());
             on = if s.cut { on && far > s.size - s.soft - size } else { on || far < s.size + size };
         }
         mask > 10 && on
     }
-    /// Kugeln für die Shader: Mitte und Radius, dazu der weiche Rand, negativ heißt Schnitt
     pub(super) fn balls(&self) -> ([[f32; 4]; SPOTS], [f32; SPOTS]) {
         let (mut balls, mut soft) = ([[0.0; 4]; SPOTS], [0.0; SPOTS]);
         for (k, s) in self.spots.iter().enumerate().take(SPOTS) {
@@ -68,7 +59,6 @@ impl GroomDesc {
         (balls, soft)
     }
 }
-/// Und wo sie wachsen. Was Haare hat, ist kein Glas: Die Kugeln stehen in dessen Zeile, siehe `groom_of`
 pub(in crate::res) fn spots(g: &GroomDesc) -> GlassGpu {
     let ([a, b, c, d], s) = g.balls();
     GlassGpu {

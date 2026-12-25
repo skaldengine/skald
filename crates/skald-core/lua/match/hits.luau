@@ -1,12 +1,9 @@
--- Partie über die Leitung, die Seite, die entscheidet: Schüsse, Treffer, Tod, Wiederkehr und Fähigkeiten den anderen
--- sagen, und zwar nur denen, die davon wissen dürfen. `active`: Gibt es hier eine Partie, die entschieden wird?
 local net = require("skald/net")
 local shooter = require("skald/shooter")
 local veil = require("skald/match/veil")
 
 return function(active)
     local function owner(p) return p and p.net or nil end
-    -- Allen Menschen an einer Leitung, die wissen, wo `e` ist, außer `not_him`
     local function tell(not_him, e, name, ...)
         if not net.online then return end
         local to = {}
@@ -50,7 +47,6 @@ return function(active)
     on("match:spawn", function(ev)
         if not active() then return end
         local q = ev.p
-        -- Beim Eintreten gibt es die Figur drüben noch nicht, dann genügen die Felder
         if not q.net or not q.e.alive then return end
         q.e.net.down = false
         veil.back(q)

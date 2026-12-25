@@ -1,14 +1,10 @@
-//! Shader des Spiels an Teilchen: eine Tabelle, auf die ihre Arten zeigen, solange eines davon lebt. Eine Quelle, die
-//! ein Skript mit `fx:shade` ändert, hat darin ihren eigenen Platz: So ändern sich auch Teilchen, die schon fliegen.
 use super::Fx;
 use crate::effects::EmitterDesc;
 use anyhow::{Result, ensure};
 use skald_render::{OwnLook, Shade};
 
-/// Mehr verschiedene zugleich wären ein Fehler im Skript
 const MOST: usize = 512;
 
-/// Eine Quelle und welcher ihrer Ausstoßer
 pub(super) type Who = Option<(u32, usize)>;
 struct Slot {
     look: OwnLook,
@@ -19,7 +15,6 @@ struct Slot {
 pub(super) struct Looks(Vec<Slot>);
 
 impl Looks {
-    /// Platz ab 1, bis zur Zeit `until`. 0 = die Engine zeichnet
     pub fn place(&mut self, e: &EmitterDesc, who: Who, now: f64, until: f64) -> Result<u32> {
         if e.shader.is_empty() {
             return Ok(0);
@@ -47,7 +42,6 @@ impl Looks {
         };
         Ok(k as u32 + 1)
     }
-    /// Die Quellen von bisher gibt es nicht mehr, ihre Teilchen schon
     pub fn orphan(&mut self) {
         self.0.iter_mut().for_each(|s| s.who = None);
     }
@@ -56,7 +50,6 @@ impl Looks {
     }
 }
 impl Fx {
-    /// Werte einer Quelle oder Spur ändern. Leer = zurück zu denen aus der Datei
     pub fn shade(&mut self, hit: impl Fn(u32, Option<u32>) -> bool, new: &Shade) {
         for s in self.sources.iter_mut().filter(|s| hit(s.id, s.follow)) {
             if new.is_empty() {
@@ -74,7 +67,6 @@ impl Fx {
             t.shade(new);
         }
     }
-    /// Shader an diesen Quellen und Spuren
     pub fn shaders(&self, hit: impl Fn(u32, Option<u32>) -> bool) -> Vec<String> {
         let sources = self.sources.iter().filter(|s| hit(s.id, s.follow)).flat_map(|s| &s.effect.emitter);
         let trails = self.trails.iter().filter(|t| hit(t.id, None)).map(|t| t.shader());

@@ -1,5 +1,3 @@
-//! `music`: Stücke aus `music/<name>.toml` abspielen. Der Mischer wechselt genau auf dem Schlag, hier werden nur die
-//! Teile bereitgelegt.
 use super::book::{Book, Music};
 use crate::world::Tune;
 use skald_sound::{
@@ -9,20 +7,16 @@ use skald_sound::{
 };
 use std::sync::Arc;
 
-/// So schnell geht ein Stück, dessen Datei sich geändert hat, in seine neue Fassung über (s)
 const CHANGED: f32 = 0.5;
 
 #[derive(Default)]
 pub(super) struct Player {
     book: Arc<Book>,
-    /// Name des Stücks, das läuft
     name: Option<String>,
-    /// Diese Teile müssen noch bereitgelegt werden
     want: Vec<usize>,
     level: f32,
 }
 fn feeds(names: &[&str], board: &mut Board, lib: &mut Library, wait: bool, looped: bool) -> Option<Vec<Feed>> {
-    // Erst öffnen, wenn alle da sind. Sonst begänne das Entpacken der ersten in jedem Bild von vorn
     let mut late = false;
     for n in names.iter().filter(|n| !n.starts_with(synth::PREFIX)) {
         late |= lib.versions(n) > 0 && lib.get(n, 0, wait).is_none() && !lib.is_broken(n, 0);
@@ -38,7 +32,6 @@ fn feeds(names: &[&str], board: &mut Board, lib: &mut Library, wait: bool, loope
                 r.inspect_err(|e| log::warn!("Music: the track '{n}' stays silent: {e:#}")).ok()
             }),
         };
-        // Fehlt die Datei oder ist sie kaputt, spielen die übrigen Spuren trotzdem
         f.or_else(|| synth::make("wind", 1, [0.0; 4]).map(Feed::Synth))
     };
     names.iter().map(one).collect()
@@ -52,7 +45,6 @@ impl Player {
         if was.is_some_and(|w| format!("{w:?}") == format!("{m:?}")) {
             return;
         }
-        // Im Mischer liegen noch die alten Teile, und unter ihren Nummern stehen jetzt vielleicht andere
         let part = board.report().music.and_then(|p| was?.part.keys().nth(p.0));
         let first = part.and_then(|p| m.index(p).ok()).or_else(|| m.index(&m.start).ok());
         self.begin(m, first.unwrap_or(0), CHANGED, board);
@@ -76,7 +68,6 @@ impl Player {
             board.send(Msg::Music(mixer::Tune::Stop(fade)));
         }
     }
-    /// Aufhören, auch die Spannung beginnt wieder bei null
     pub fn rest(&mut self, board: &mut Board, fade: f32) {
         self.stop(board, fade);
         self.level = 0.0;
@@ -116,7 +107,6 @@ impl Player {
                     let have: Vec<_> = m.sting.keys().map(|s| s.as_str()).collect();
                     format!("there is no sting '{n}'. Available: {}", have.join(", "))
                 })?;
-                // Stille an seiner Stelle hielte einen der acht Plätze für immer besetzt
                 let there = s.sound.starts_with(synth::PREFIX) || lib.get(&s.sound, 0, wait).is_some();
                 anyhow::ensure!(there, "'{}' is missing, broken or still loading, no sting '{n}'", s.sound);
                 if let Some(mut f) = feeds(&[&s.sound], board, lib, wait, false) {
@@ -127,7 +117,6 @@ impl Player {
         }
         Ok(())
     }
-    /// Teile bereitlegen, sobald ihre Dateien geladen sind
     pub fn run(&mut self, board: &mut Board, lib: &mut Library, wait: bool) {
         let mut todo = std::mem::take(&mut self.want);
         todo.retain(|p| {
@@ -139,7 +128,6 @@ impl Player {
         });
         self.want = todo;
     }
-    /// Name des Stücks und des Teils mit dieser Nummer
     pub fn names(&self, part: usize) -> Option<(&str, &str)> {
         Some((self.name.as_deref()?, self.piece()?.part.keys().nth(part)?))
     }
@@ -161,7 +149,6 @@ mod tests {
         let m: Music = toml::from_str(&format!("bpm = 240\nstart = \"calm\"\n{text}")).unwrap();
         Arc::new(Book { music: [("song".to_string(), m)].into(), ..Default::default() })
     }
-    /// Welcher Teil läuft nach so vielen Zehntelsekunden?
     fn hear(p: &mut Player, board: &mut Board, lib: &mut Library, tenths: usize) -> Option<String> {
         for _ in 0..tenths {
             while let Some(b) = board.back() {
@@ -184,7 +171,6 @@ mod tests {
         assert_eq!(hear(&mut p, &mut board, &mut lib, 5).as_deref(), Some("fight"));
         p.renew(&book(&["calm", "fight"]), &mut board);
         assert!(p.want.is_empty(), "nothing in it is different, but it begins again");
-        // Jetzt ist der Kampf der dritte Teil statt der zweite
         p.renew(&book(&["boss", "calm", "fight"]), &mut board);
         for _ in 0..3 {
             assert_eq!(hear(&mut p, &mut board, &mut lib, 9).as_deref(), Some("fight"));

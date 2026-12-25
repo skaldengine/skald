@@ -1,8 +1,6 @@
-//! Wie viel Hauptspeicher die Dateien des Spiels belegen, für `skald perf memory`.
 use super::Assets;
 
 impl Assets {
-    /// Art, Anzahl und Bytes dessen, was im Hauptspeicher liegt
     pub fn held(&self) -> Vec<(&'static str, usize, u64)> {
         let (solid, solid_bytes) = self.faces.held();
         let bones: usize = self.models.values().map(|m| m.bones.len()).sum();

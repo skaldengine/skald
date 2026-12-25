@@ -1,5 +1,3 @@
-// Alles, was fällt: Regen, Hagel, Flocken, Sand, dazu Spritzer am Boden und Tropfen von Kanten. Jedes Teil entsteht
-// allein aus der Zeit und dem Weg des Windes, nichts davon rechnet das Programm.
 #include "ambient.slang"
 #include "cloud_shade.slang"
 #include "ground_maps.slang"
@@ -14,9 +12,9 @@
 struct Push {
     Frame* f;
     uint depth;
-    uint kind; // 0 Regen, 1 Hagel, 2 Flocken, 3 Sand
+    uint kind;
     uint count;
-    uint pane; // siehe pane_side.slang
+    uint pane;
 };
 [[vk::push_constant]] Push pc;
 
@@ -24,19 +22,17 @@ struct V {
     float4 pos: SV_Position;
     [[vk::location(0)]] float2 uv: UV;
     [[vk::location(1)]] nointerpolation float4 color: COLOR;
-    [[vk::location(2)]] nointerpolation float2 k: KIND; // Form, Alter
+    [[vk::location(2)]] nointerpolation float2 k: KIND;
     [[vk::location(3)]] float w: W;
 };
 static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
-static const float SPAN = 3072; // der Weg läuft damit um, alle Kästen teilen es glatt
+static const float SPAN = 3072;
 
 V none() {
     V o = {};
     o.pos = float4(0, 0, -1, 1);
     return o;
 }
-/// Licht an einem Ort: Himmel, Sonne von hinten durch den Tropfen, nahe Lampen. weiss: wie viel vom Himmel es zeigt.
-/// Wasser wirft Licht nach vorn: Ein Tropfen leuchtet vor der Lampe, neben ihr ist er fast durchsichtig. Schnee streut
 float3 lit(Frame* f, float3 p, float3 d, float durch, float weiss = 1.05) {
     float c = saturate(dot(d, f->sun_dir));
     float3 l = ambient_mean(f, p) * weiss + f->air->flash_color * f->air->flash * .02;
@@ -56,7 +52,6 @@ float3 lit(Frame* f, float3 p, float3 d, float durch, float weiss = 1.05) {
     }
     return l;
 }
-/// Rechteck zur Kamera, entlang `axis` gestreckt. Schmaler als ein Bildpunkt: breiter, dafür blasser
 V card(Frame* f, float3 p, float3 axis, float len, float wide, float2 q, float4 color) {
     float3 v = f->cam - p;
     float d = length(v);
@@ -72,7 +67,6 @@ V card(Frame* f, float3 p, float3 axis, float len, float wide, float2 q, float4 
     o.k = 0;
     return o;
 }
-/// Fester Platz im Kasten um die Kamera, der mit `path` durch ihn hindurchzieht
 float3 place(Frame* f, float3 r, float3 box, float3 path) {
     float3 p = r * box + path, c = f->cam - f->origin;
     return f->cam + (frac((p - c) / box) - .5) * box;
@@ -108,7 +102,6 @@ V fall_vs(uint vi: SV_VertexID) {
         float3 l = lit(f, p, normalize(p - f->cam), .3) * a->sand_color;
         return card(f, p, v, .02 + .05 * z, .0012 + .0012 * z, q, float4(l, nah * .55));
     }
-    // Regen und Hagel: drei Kästen, die fernen zeigen Schleier aus vielen Tropfen
     uint lage = n % 8 < 4 ? 0 : n % 8 < 7 ? 1 : 2;
     float3 box = lage == 0 ? float3(12, 12, 12) : lage == 1 ? float3(32, 24, 32) : float3(96, 48, 96);
     float3 p = place(f, r, box, a->rain_path * (lage == 0 ? 1 : 1));
@@ -122,14 +115,12 @@ V fall_vs(uint vi: SV_VertexID) {
         o.k = float2(1, 0);
         return o;
     }
-    // Belichtungszeit mal Geschwindigkeit
     float len = a->rain_speed * (lage == 2 ? .050 : .016) * (.6 + .6 * z);
     float wide = lerp(.0006, .0013, z) * (1 + lage * 1.5);
     float stark = lage == 0 ? .17 : lage == 1 ? .19 : .15;
     return card(f, p, dir, len, wide, q, float4(lit(f, p, blick, .9, .5), nah * stark));
 }
 
-/// Spritzer, wo Regen auftrifft. Die Karte von oben kennt jede Fläche, auch Dächer und Geländer
 [shader("vertex")]
 V splash_vs(uint vi: SV_VertexID) {
     Frame* f = pc.f;
@@ -144,7 +135,6 @@ V splash_vs(uint vi: SV_VertexID) {
     float2 q = c + (r - .5) * box;
     float y = roof_top(a, q), z = rnd(s);
     if (y < -5e3) return none();
-    // Wo es steil ist, etwa auf einer Frontscheibe, läuft der Tropfen ab und wirft keine Krone
     float2 h = float2(roof_top(a, q + float2(.13, 0)), roof_top(a, q + float2(0, .13))) - y;
     if (pc.kind != 1 && dot(h, h) > .005) return none();
     float3 p = roof_place(a, q, y);
@@ -157,7 +147,6 @@ V splash_vs(uint vi: SV_VertexID) {
     float2 e = Q[vi % 6];
     float3 l = lit(f, p, normalize(p - f->cam), .5, .7);
     if (pc.kind == 1) {
-        // Hagelkorn springt zweimal
         float w = t * 1.5, hoch = abs(sin(min(w, 1) * PI * 1.6)) * .22 * (1 - t) * (.4 + z);
         float2 weg = (float2(rnd(s), rnd(s)) - .5) * .5 * t;
         float g = lerp(.005, .010, z);
@@ -165,7 +154,6 @@ V splash_vs(uint vi: SV_VertexID) {
         o.k = float2(1, 0);
         return o;
     }
-    // Nach der Hälfte des Takts liegen alle Tröpfchen wieder am Boden
     if (t > .55) return none();
     float g = lerp(.014, .034, z * z);
     V o = card(f, p + float3(0, g * .9, 0), float3(0, 1, 0), g, g, e, float4(l, nah * (nass ? .5 : .8)));
@@ -173,7 +161,6 @@ V splash_vs(uint vi: SV_VertexID) {
     return o;
 }
 
-/// Tropfen, die sich an Dachkanten, Ästen und Felsnasen lösen: dort, wo die Karte von oben eine Stufe hat
 [shader("vertex")]
 V drip_vs(uint vi: SV_VertexID) {
     Frame* f = pc.f;
@@ -198,12 +185,9 @@ V drip_vs(uint vi: SV_VertexID) {
     return card(f, p, float3(0, 1, 0), .008 + .10 * t, .0030, Q[vi % 6], float4(l * 1.2, nah * .75));
 }
 
-/// Ein Aufprall: kurz ein Wulst am Boden, dann fünf Tröpfchen auf Wurfbahnen, 1 bis 2 mm dick und vom Flug verwischt.
-/// u: Ort im Viereck, der Boden liegt bei y = -.9; t: Zeit im Takt; same: Zufall des Aufpralls
 float crown(float2 u, float t, float same) {
     float2 p = float2(u.x, u.y + .9);
     float a = smoothstep(.34, .08, length(p * float2(1, 2.2))) * saturate(1 - t * 6) * .6;
-    // Dünner als ein Bildpunkt: breiter, dafür blasser
     float dick = .055, breit = max(dick, fwidth(u.x) * .8);
     uint s = uint(same * 65536) + 1;
     for (uint k = 0; k < 5; k++) {
@@ -224,7 +208,6 @@ Over fall_fs(V v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : pc.f->near / z;
     if (sd < v.w) discard;
-    // Spritzer sind klares Wasser: Sie glänzen, verdecken aber kaum etwas
     float a, deckt = v.k.x > 1.5 ? .4 : .85;
     float r = length(v.uv);
     if (v.k.x > 1.5)

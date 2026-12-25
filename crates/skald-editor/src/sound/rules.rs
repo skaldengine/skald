@@ -1,4 +1,3 @@
-//! Regeln für einzelne Klänge, `[sound.<name>]`. Ohne eine Regel wird die Datei gespielt, wie sie ist.
 use super::{files, find, list, quoted, set, within};
 use crate::named::Named;
 use crate::{
@@ -42,7 +41,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         });
     }
 }
-/// `schritt_3` ist eine Fassung von `schritt`
 fn version(n: &str) -> String {
     match n.rsplit_once('_') {
         Some((a, b)) if !b.is_empty() && b.chars().all(|c| c.is_ascii_digit()) => a.into(),

@@ -1,5 +1,3 @@
-//! Mischräume: Aufnahmen stehen an Punkten eines Raums aus Zahlen (Tempo, Richtung, Drehung, eigene). Gemischt werden
-//! die nächsten, im Gleichschritt: Bei allen setzt der linke Fuß im selben Augenblick auf.
 use super::{
     round::Round,
     when::{Facts, Names, Slot},
@@ -17,10 +15,8 @@ use std::sync::Arc;
 #[derive(Clone, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct BlendDesc {
-    /// Namen der Achsen: "speed", "ahead", "side", "turn" … oder eigene
     axes: Vec<String>,
     motions: Vec<PointDesc>,
-    /// So schnell folgt der Punkt im Raum den Zahlen, 1/s
     #[serde(default = "eight")]
     follow: f32,
 }
@@ -48,12 +44,10 @@ impl Point {
 pub struct Space {
     axes: Vec<Slot>,
     points: Vec<Point>,
-    /// Bereich jeder Achse, damit Grad und Meter gleich viel zählen
     size: Vec<f32>,
     follow: f32,
 }
 impl Space {
-    /// `add`: Alle Aufnahmen als Unterschied zu der, die dem Ursprung am nächsten steht
     pub fn load(libs: &Libs, d: &BlendDesc, own: &Names, add: bool) -> Result<Self> {
         let axes = d.axes.iter().map(|a| Slot::parse(a, own).context("blend: axes")).collect::<Result<Vec<_>>>()?;
         ensure!(!d.axes.is_empty() && !d.motions.is_empty(), "blend needs axes and motions");
@@ -83,7 +77,6 @@ impl Space {
             .collect();
         Self { axes, points, size, follow }
     }
-    /// Achsen und Punkte, für den Editor
     pub fn describe(&self, own: &Names) -> serde_json::Value {
         let points = self.points.iter().map(|p| serde_json::json!({ "motion": p.clip.take.name, "at": p.at }));
         serde_json::json!({
@@ -91,7 +84,6 @@ impl Space {
             "motions": points.collect::<Vec<_>>(),
         })
     }
-    /// Anteile aller Punkte an der Stelle `x`, Summe 1 (Gradientenband nach Johansen)
     fn weights(&self, x: &[f32], out: &mut Vec<f32>) {
         let dot = |a: &[f32], b: &[f32], c: &[f32]| {
             (0..a.len()).map(|k| (a[k] - c[k]) * (b[k] - c[k]) / (self.size[k] * self.size[k])).sum::<f32>()
@@ -110,12 +102,10 @@ impl Space {
 #[derive(Clone)]
 pub struct Blend {
     space: Arc<Space>,
-    /// Punkt im Raum, beim ersten Bild unbekannt
     x: Vec<f32>,
     w: Vec<f32>,
     phase: f32,
     was: f32,
-    /// Haltung, aus der sie kommt, bis zum ersten Bild
     from: Option<Row>,
 }
 impl Blend {
@@ -123,11 +113,9 @@ impl Blend {
         let w = vec![0.0; space.points.len()];
         Self { space, x: vec![], w, phase: 0.0, was: 0.0, from: None }
     }
-    /// Der Punkt, der am meisten zählt
     fn lead(&self) -> usize {
         (0..self.w.len()).max_by(|a, b| self.w[*a].total_cmp(&self.w[*b])).unwrap_or(0)
     }
-    /// Stelle im Schritt, an der die Füße am ehesten sind, wo sie bei `r` waren
     fn join(&self, r: &Row) -> f32 {
         const PARTS: usize = 24;
         const DT: f32 = 1.0 / 30.0;
@@ -165,7 +153,6 @@ impl PoseSource for Blend {
         }
         let all = || self.space.points.iter().zip(&self.w).filter(|p| *p.1 > 0.0);
         let len: f32 = all().map(|(p, w)| p.clip.len() * w).sum();
-        // Tempo der Schritte an das der Figur angleichen
         let own: f32 = all().map(|(p, w)| p.clip.travel(0.0, p.clip.len()).pos.length() / p.clip.len() * w).sum();
         let go = d.vel.length();
         let rate = if own > 0.4 && go > 0.2 { (go / own).clamp(0.6, 1.5) } else { 1.0 } * (1.0 + d.brisk);

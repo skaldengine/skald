@@ -1,4 +1,3 @@
-//! Straßen, Leitungen, Zonen.
 use serde::Deserialize;
 
 #[derive(Clone, Debug, Deserialize)]
@@ -8,16 +7,11 @@ pub struct RoadDesc {
     pub speed: f32,
     pub lanes: u32,
     pub cost: f32,
-    /// Material auf dem Boden
     pub look: String,
-    /// Radspuren so weit von der Mitte, 0 = keine
     pub rut: f32,
-    /// Darf über Wasser führen
     pub bridge: bool,
-    /// Modell eines Stückes Brücke, entlang z, Oberkante bei 0, und der Pfeiler darunter
     pub deck: String,
     pub pier: String,
-    /// Länge eines Stückes, und wie viele Stücke von Pfeiler zu Pfeiler
     pub piece: f32,
     pub span: u32,
 }
@@ -41,7 +35,6 @@ impl Default for RoadDesc {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SupplyDesc {
-    /// "road": verbunden über Straßen, "reach": im Umkreis der Quellen
     pub along: String,
     pub reach: f32,
 }

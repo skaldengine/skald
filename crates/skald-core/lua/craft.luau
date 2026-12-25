@@ -1,5 +1,3 @@
--- Herstellen nach recipes.toml: craft.make("torch"), craft.list("forge"). Rezepte ohne `at` gehen überall.
--- Geheime Rezepte zeigt erst craft.learn("torch"), gemerkt in store._recipes. Seite dazu: skald/craft/page.
 local logic = require("skald/logic")
 local whose = require("skald/whose")
 local bag = require("skald/bag")
@@ -9,7 +7,6 @@ local function recipe(id)
     if not known[id] then
         local d = _story("recipe", id)
             or error(`recipes.toml has no recipe '{id}'. Available: {table.concat(_story("recipe"), ", ")}`, 3)
-        -- Ohne `gives` entsteht das, wonach das Rezept heißt
         if next(d.gives) == nil then d.gives[id] = 1 end
         known[id] = d
     end
@@ -18,10 +15,8 @@ end
 C.recipe = recipe
 local learnt, set = whose.each("_recipes", function(saved) return saved or {} end)
 C.state, C.set = learnt, set
--- An welcher Werkstatt der Spieler gerade steht, nil = an keiner. skald/goods und die Seite setzen es
 C.at = {}
 
--- Das Ding, das man auf der Seite sieht
 function C.first(id)
     local d = recipe(id)
     if d.gives[id] then return id end
@@ -47,7 +42,6 @@ local function scaled(pile, n)
     end
     return out
 end
--- true, oder false und warum: "at", "when", "tools", "needs", "stack", "places", "weight"
 function C.can(id, n, at)
     local d, p = recipe(id), bag.now()
     n = n or 1
@@ -63,7 +57,6 @@ function C.can(id, n, at)
     end
     return p:fits(scaled(d.gives, n), scaled(d.needs, n))
 end
--- So oft reicht, was man hat
 function C.most(id)
     local d, p, n = recipe(id), bag.now(), 99
     for item, k in d.needs do
@@ -74,7 +67,6 @@ function C.most(id)
     end
     return math.max(n, 0)
 end
--- Warum es nicht geht, als Satz. Das Rezept darf mit `locked` selbst sagen, was fehlt
 function C.reason(id, why)
     if why == "when" then
         return tr(`recipe.{id}.locked`, nil, if recipe(id).locked ~= "" then recipe(id).locked else "Not possible yet")
@@ -97,7 +89,6 @@ function C.make(id, n)
     emit("crafted", { id = id, count = n, item = C.first(id), whose = whose.now })
     return true
 end
--- Was man hier herstellen kann: { id, name, item, group, secs, can, why }. Was überall geht, geht auch in der Werkstatt
 function C.list(at)
     local out = {}
     for _, id in _story("recipe") do

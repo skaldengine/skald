@@ -1,4 +1,3 @@
-//! Kopieren und einfügen: Die Vorschau stimmt, alles ist ein Schritt, und Geld und Waren gehen auf.
 use glam::Vec2;
 use skald_sim::{
     Deed, Done, Flat, Sim, SimDesc,
@@ -6,7 +5,6 @@ use skald_sim::{
     town::{Piece, col::*},
 };
 
-/// Eine kleine Siedlung links, rechts ist alles frei
 const TEXT: &str = r#"
 [ground]
 area = [-200, -200, 200, 200]
@@ -68,7 +66,6 @@ fn square(x: f32, z: f32, half: f32) -> Vec<Vec2> {
 fn copy(s: &Sim, area: &[Vec2]) -> Piece {
     s.town.as_ref().unwrap().copy(&s.stage, area)
 }
-/// Geld, Häuser, Straßen, Zellen mit Zone, Holz in den Lagern
 fn sums(s: &Sim) -> (f64, usize, usize, usize, f32) {
     let t = s.town.as_ref().unwrap();
     let h = &s.stage.tables[HOUSES];
@@ -84,7 +81,6 @@ fn a_quarter_moves_as_one_step() {
     let mut s = town();
     let p = copy(&s, &square(-110.0, 0.0, 70.0));
     assert_eq!((p.buildings.len(), p.zones.len()), (4, 1));
-    // Die Kreuzung hat die lange Straße geteilt
     assert_eq!(p.roads.len(), 3);
     for yaw in [0.0, 90.0] {
         let before = sums(&s);
@@ -93,13 +89,11 @@ fn a_quarter_moves_as_one_step() {
         assert_eq!((t.fits(), &t.goods[..]), ((7, 7), &[(0, 4.0)][..]));
         assert_eq!(t.upkeep, 2.0);
         let w = Wish::Paste { piece: p.clone(), at: [90.0, -100.0], yaw };
-        // Vier Häuser, drei Straßen, eine Zone
         assert_eq!(s.grant(&w).unwrap(), Done::Many(8));
         let after = sums(&s);
         assert!((before.0 - after.0 - t.money as f64).abs() < 0.01, "{} {}", before.0 - after.0, t.money);
         assert_eq!((after.1, after.2), (before.1 + 4, before.2 + 3));
         assert!((before.4 - after.4 - 4.0).abs() < 1e-3);
-        // Noch einmal an dieselbe Stelle geht nicht
         assert!(s.grant(&w).is_err());
         s.grant(&Wish::Undo).unwrap();
         same(sums(&s), before);
@@ -114,7 +108,6 @@ fn a_quarter_moves_as_one_step() {
 fn what_stands_in_the_way_is_left_out() {
     let mut s = town();
     let p = copy(&s, &square(-110.0, 0.0, 70.0));
-    // Hier steht schon ein Haus
     let at = [90.0, -100.0];
     s.grant(&Wish::Road { kind: "lane".into(), points: vec![[40.0, -112.0], [80.0, -112.0]] }).unwrap();
     s.grant(&Wish::Build { kind: "yard".into(), at: [62.0, -103.0], yaw: 0.0 }).unwrap();
@@ -124,13 +117,11 @@ fn what_stands_in_the_way_is_left_out() {
     let n = s.stage.tables[HOUSES].count();
     s.grant(&Wish::Paste { piece: p.clone(), at, yaw: 0.0 }).unwrap();
     assert_eq!(s.stage.tables[HOUSES].count() - n, t.houses.iter().filter(|h| h.ok()).count());
-    // Zu teuer: Dann gar nichts
     s.obey(Deed::Money(120.0f64.to_bits())).unwrap();
     let before = sums(&s);
     let why = s.grant(&Wish::Paste { piece: p.clone(), at: [90.0, 100.0], yaw: 0.0 }).unwrap_err().to_string();
     assert!(why.contains("costs"), "{why}");
     same(sums(&s), before);
-    // Außerhalb und Unbekanntes
     s.obey(Deed::Money(5000.0f64.to_bits())).unwrap();
     let far = Piece { zones: vec![], ..p.clone() };
     assert!(s.grant(&Wish::Paste { piece: far, at: [500.0, 0.0], yaw: 0.0 }).is_err());

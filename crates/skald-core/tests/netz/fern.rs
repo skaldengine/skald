@@ -1,4 +1,3 @@
-//! Was einem Mitspieler zu fern war, hat danach noch sein Gewicht: Es fällt wieder, sobald hier niemand anders entscheidet.
 use super::{Party, opts, run, say, world_of};
 
 const NET: &str =

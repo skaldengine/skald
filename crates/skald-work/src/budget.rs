@@ -1,16 +1,7 @@
-//! Grenzen je Szene aus `budget.toml` und der Vergleich mit dem, was gemessen wurde.
-//! ```toml
-//! [all]              # gilt überall, wo eine Szene nichts Eigenes sagt
-//! step_ms = 4
-//! [scene.yard]
-//! step_ms = 2.5
-//! parts = { physics = 0.8 }
-//! ```
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// Was man begrenzen kann: Name, Einheit, Bedeutung. `true`: mehr ist besser
 const KEYS: [(&str, &str, bool); 13] = [
     ("step_ms", "ms", false),
     ("step_worst_ms", "ms", false),
@@ -27,21 +18,17 @@ const KEYS: [(&str, &str, bool); 13] = [
     ("fps", "", true),
 ];
 
-/// Grenzen einer Szene
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct Limits {
     #[serde(flatten)]
     pub values: BTreeMap<String, toml::Value>,
 }
-/// Was gemessen wurde, unter denselben Namen. Was fehlt, wurde nicht gemessen
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Measured {
     pub values: BTreeMap<String, f32>,
-    /// Zeit je Abschnitt in ms
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub parts: BTreeMap<String, f32>,
 }
-/// Eine Grenze, die nicht hielt
 #[derive(Clone, Debug, PartialEq)]
 pub struct Over {
     pub what: String,
@@ -56,7 +43,6 @@ impl std::fmt::Display for Over {
         write!(f, "{} is {:.2}{gap}{}, {word} than the {} allowed", self.what, self.got, self.unit, self.limit)
     }
 }
-/// Eine ganze `budget.toml`
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table {
@@ -102,16 +88,13 @@ impl Table {
     pub fn parse(text: &str) -> Result<Self> {
         toml::from_str(text).context("budget.toml")
     }
-    /// Hat jemand für diese Szene irgendetwas begrenzt?
     pub fn cares(&self, scene: &str) -> bool {
         let any = |c: &Checked| !c.values.is_empty() || !c.parts.is_empty();
         any(&self.all) || self.scene.get(scene).is_some_and(any)
     }
-    /// Szenen mit eigenen Grenzen
     pub fn scenes(&self) -> impl Iterator<Item = &str> {
         self.scene.keys().map(|k| &k[..])
     }
-    /// Alle Grenzen, die für diese Szene gelten: ihre eigenen, dann die für alle
     pub fn of(&self, scene: &str) -> Measured {
         let mut m = Measured { values: self.all.values.clone(), parts: self.all.parts.clone() };
         if let Some(s) = self.scene.get(scene) {
@@ -120,7 +103,6 @@ impl Table {
         }
         m
     }
-    /// Was über seiner Grenze liegt, das Schlimmste zuerst. Nur was auch gemessen wurde
     pub fn over(&self, scene: &str, got: &Measured) -> Vec<Over> {
         let limits = self.of(scene);
         let mut out = vec![];
@@ -131,7 +113,6 @@ impl Table {
             }
         }
         for (k, limit) in limits.parts {
-            // Ein Abschnitt, den es nicht gab, kostete nichts
             let got = got.parts.get(&k).copied().unwrap_or(0.0);
             if got > limit {
                 out.push(Over { what: format!("part '{k}'"), limit, got, unit: "ms" });

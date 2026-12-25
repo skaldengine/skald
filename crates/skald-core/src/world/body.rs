@@ -1,4 +1,3 @@
-//! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
 use super::{Body, World};
 use crate::{assets::Height, phys::tell, scene::ColliderDesc};
 use anyhow::{Result, bail, ensure};
@@ -6,14 +5,12 @@ use glam::Vec3;
 use std::sync::Arc;
 
 impl World {
-    /// Gelände unter lose Teile legen
     pub fn tiles(&mut self) {
         let h = self.height.as_deref().unwrap_or(Height::flat());
         if !h.is_none() {
             self.phys.tiles(h, self.dt);
         }
     }
-    /// Festkörper aus- oder einschalten. Er entsteht dort, wo das Ding jetzt ist.
     pub fn collider(&mut self, id: u32, on: bool) -> Result<()> {
         let Some(i) = self.index(id) else { return Ok(()) };
         let e = &mut self.entities[i];
@@ -21,7 +18,6 @@ impl World {
             ensure!(!on, "'{}' has no collider", if e.name.is_empty() { &e.model } else { &e.name });
             return Ok(());
         };
-        // Was in Stücken liegt, hat erst wieder einen, wenn es ganz ist. Eine Tür fällt sonst unsichtbar ins Schloss
         if b.on == on || on && self.wrecks.list.contains_key(&id) {
             return Ok(());
         }
@@ -39,7 +35,6 @@ impl World {
         (b.on, b.at, b.rode) = (on, (e.pos, e.rot, e.scale), (e.pos, e.rot));
         Ok(())
     }
-    /// Eigenheiten eines Festkörpers ändern: Schwere, Bremsen, Sperren, Schwerpunkt, Förderband
     pub fn change_nature(&mut self, id: u32, f: impl FnOnce(&mut ColliderDesc)) -> Result<()> {
         let Some(i) = self.index(id) else { return Ok(()) };
         let e = &mut self.entities[i];
@@ -54,7 +49,6 @@ impl World {
         b.desc = Arc::new(d);
         Ok(())
     }
-    /// Ein Ding, das irgendwo hing, wird ein loser Körper und behält seinen Schwung.
     pub fn loosen(&mut self, id: u32, desc: ColliderDesc, mass: f32) -> Result<()> {
         ensure!(mass > 0.0, "a loose thing needs a mass in kg");
         let dt = self.dt.max(1e-3);
@@ -68,7 +62,6 @@ impl World {
         self.phys.impulse(id, vel.clamp_length_max(12.0), Vec3::ZERO);
         Ok(())
     }
-    /// Beginn eines Bildes: Feste Körper umziehen und merken, wie weit, damit Figuren darauf mitfahren.
     pub fn track_colliders(&mut self) {
         self.phys.begin(self.dt);
         self.place_colliders();
@@ -81,14 +74,12 @@ impl World {
                 continue;
             }
             let e = &mut self.entities[i];
-            // Auch was zerbrach und keinen eigenen Körper mehr hat, nimmt auf dem Rest mit, der noch steht
             if let Some(b) = e.body.as_mut().filter(|b| b.mass <= 0.0) {
                 self.phys.note(e.id, b.rode, at);
                 b.rode = at;
             }
         }
     }
-    /// Feste Körper dorthin setzen, wo ihr Ding jetzt steht.
     pub fn place_colliders(&mut self) {
         let mut from = 0;
         while let Some(i) = self.entities.next_touched(from) {
@@ -96,10 +87,8 @@ impl World {
             self.settle_body(i);
         }
     }
-    /// In einer Welt, die bearbeitet wird: Körper stehen, wo ihr Ding steht, und niemand fährt auf ihnen mit
     pub(super) fn rest_colliders(&mut self) {
         self.place_colliders();
-        // Auch was seinen Halt verliert, bleibt hier, wo es hingestellt wurde
         self.phys.shaken.clear();
         let mut from = 0;
         while let Some(i) = self.entities.next_touched(from) {
@@ -123,7 +112,6 @@ impl World {
         }
         let e = &mut self.entities[i];
         if let Some(b) = &mut e.body {
-            // Ein Skript hat durch 0 geteilt: Das Ding bleibt, wo es zuletzt war
             if !(at.0.is_finite() && at.1.is_finite() && at.2.is_finite()) {
                 (e.pos, e.rot, e.scale) = b.at;
                 let who = if e.name.is_empty() { &e.model } else { &e.name };
@@ -133,7 +121,6 @@ impl World {
             let same = b.at.2 == at.2;
             b.at = at;
             match b.mass > 0.0 {
-                // Nur ein Skript bewegt lose Körper von außen
                 true => self.phys.put(e.id, at.0, at.1, false),
                 false if same => self.phys.shift(e.id, &b.desc, at.0, at.1, at.2),
                 false => self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2),

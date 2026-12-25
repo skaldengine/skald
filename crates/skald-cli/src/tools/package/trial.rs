@@ -1,5 +1,3 @@
-//! Ein Paket für sich allein prüfen. Dafür entsteht unter `cache/package/` ein Spiel, das nur dieses Paket benutzt und
-//! dessen Beispielszenen und Testspieler enthält.
 use crate::tools;
 use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;

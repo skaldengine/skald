@@ -1,4 +1,3 @@
-//! `skald/match` auf großen Karten: wo jemand wiederkommt und welche Zone ein Testspieler sich vornimmt
 mod hilfe;
 
 use hilfe::game;
@@ -112,7 +111,6 @@ fn who_leaves_the_map_has_some_seconds_and_then_gets_hurt() {
     );
 }
 
-/// Ein Boden mit einem Klotz und einer Kammer ohne Tür
 const ROOM: &str = r#"
 [nav]
 area = [-12, -12, 12, 12]
@@ -167,7 +165,6 @@ fn places_nobody_can_use_are_found_with_a_better_one_nearby() {
     }
     assert!(what[3].contains("solid") && what[4].contains("nobody gets from there"), "{what:?}");
     assert!(what[5].contains("hangs 2.") && what[6].contains("radius = 0.4 fits"), "{what:?}");
-    // Der freie Ort liegt neben dem Klotz und nicht auf ihm, und vor der Kammer statt in ihr
     let free = |k: usize| d[k].as_ref().and_then(|d| d.free).unwrap();
     let beside = free(3) - Vec3::new(5.0, 0.0, 0.0);
     assert!(beside.y.abs() < 0.2 && (1.2..2.0).contains(&beside.length()), "{beside}");
@@ -175,7 +172,6 @@ fn places_nobody_can_use_are_found_with_a_better_one_nearby() {
     assert!(out.x.abs().max(out.z.abs()) > 1.9 && out.length() < 4.0, "{out}");
 }
 
-/// Deckung kommt aus dem, was herumsteht, und verschwindet mit ihm
 #[test]
 fn cover_is_found_behind_things_and_goes_with_them() {
     let low = "[[entity]]\npos = [0, 0.6, 6]\ncollider = { shape = \"box\", size = [1, 0.6, 0.5] }\n";
@@ -185,7 +181,6 @@ fn cover_is_found_behind_things_and_goes_with_them() {
     let ask = "local c = nav:cover({ from = v3(1, 0, 0), against = v3(10.5, 0, 0), radius = 6, shoot = true })[1]\n";
     let r = g.eval(&format!("{ask}return c and `{{c.dir.x > 0.9}} {{c.low}} {{c.left or c.right}} {{c.pos.x < 4}}`"));
     assert_eq!(r.unwrap(), "true false true true");
-    // Eine halbhohe Kiste: ducken. Von ihrer anderen Seite schützt sie nicht
     let low = "local c = nav:cover({ from = v3(0, 0, 4), against = v3(0, 0, 11), radius = 4 })[1]\n";
     let r = g.eval(&format!("{low}return c and `{{c.low}} {{c.pos.z < 6}} {{c.dir.z > 0.9}}`"));
     assert_eq!(r.unwrap(), "true true true");

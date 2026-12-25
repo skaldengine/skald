@@ -1,4 +1,3 @@
-//! Nach dem Schritt: Ereignisse der Welt an `on(…)` im Skript geben, danach `draw()` aufrufen.
 use super::{
     R, Script,
     access::{Shared, V3},
@@ -15,12 +14,10 @@ impl Script {
         self.wire()?;
         self.react(w).map_err(clean)
     }
-    /// Was mit einer Zone kam, bekommt seine Bauteile, bevor das Skript von ihr hört
     pub(super) fn wire(&self) -> Result<()> {
         let _call = self.watch.call();
         super::parts::wire(&self.lua, None).map_err(clean)
     }
-    /// Gleich kommt eine andere Szene: Was sich etwas merken will, legt es jetzt in `store`
     pub fn leaving(&self) -> Result<()> {
         let _call = self.watch.call();
         self.dispatch.call::<()>("_leaving").map_err(clean)
@@ -35,12 +32,10 @@ impl Script {
             self.dispatch.call::<()>(self.describe(e)?)?;
         }
         {
-            // Die leere Liste geht zurück, damit nicht jedes Bild eine neue wächst. Dazu, was eben erst geschah
             let mut w = w.borrow_mut();
             events.append(&mut w.events);
             w.events = events;
         }
-        // Ein Server ohne Bild zeichnet nichts
         if !w.borrow().blind {
             if let Some(d) = &self.draw {
                 d.call::<()>(())?;
@@ -49,7 +44,6 @@ impl Script {
         }
         store::turn(&self.lua)
     }
-    /// Name des Ereignisses und seine Tabelle
     fn describe(&self, e: Event) -> R<(&'static str, Table)> {
         let t = self.lua.create_table()?;
         let h = |id| handle(&self.lua, id);

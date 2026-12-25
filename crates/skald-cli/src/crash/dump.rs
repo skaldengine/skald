@@ -1,5 +1,3 @@
-//! Speicherabbild unter Windows, wenn das Programm an einem Zugriffsfehler stirbt, zum Beispiel im Grafiktreiber.
-//! Es enthält die Aufrufketten der Threads, keine Spieldaten. Öffnen: Visual Studio oder WinDbg.
 use std::{ffi::c_void, os::windows::io::AsRawHandle, ptr::null};
 
 #[repr(C)]
@@ -48,11 +46,9 @@ unsafe extern "system" fn died(p: *const Pointers) -> i32 {
         && let Ok(f) = std::fs::File::create(dir.join("crash.dmp"))
     {
         let i = Info { thread: unsafe { GetCurrentThreadId() }, pointers: p, client: 0 };
-        // 0x1000 = auch Startzeit und Priorität der Threads, sonst nur Aufrufketten
         unsafe {
             MiniDumpWriteDump(GetCurrentProcess(), std::process::id(), f.as_raw_handle(), 0x1000, &i, null(), null())
         };
     }
-    // Danach beendet Windows das Programm wie gewohnt
     0
 }

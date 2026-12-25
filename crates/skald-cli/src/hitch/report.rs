@@ -1,4 +1,3 @@
-//! Ein Ruckler als JSON: Ursachen, Zeiten der letzten Sekunden und was nebenher lief.
 use super::{
     SECONDS,
     cause::causes,
@@ -34,7 +33,6 @@ pub fn report(s: &Session, log: &Log, k: usize, mid: f32) -> Value {
         "replay_frame": f.replay,
     })
 }
-/// Zeitpunkt gegenüber dem Beginn des Rucklers, davor negativ
 fn after(t: std::time::Instant, f: &Frame) -> f64 {
     let ms = |d: Duration| r2(d.as_secs_f32() * 1000.0);
     if t >= f.at { ms(t - f.at) } else { -ms(f.at - t) }

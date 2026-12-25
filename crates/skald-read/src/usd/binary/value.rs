@@ -1,13 +1,9 @@
-//! Werte der binären Form. Ein Verweis hat 64 Bit: ob es eine Liste ist, ob der Wert gleich darin steckt, ob er
-//! gepackt ist, welche Art, und den Rest als Stelle in der Datei oder als Wert.
 use super::{Crate, In, PATHS};
 use crate::usd::{Ref, Val, squeeze::numbers};
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::BTreeMap;
 
-/// Zahlen einer Liste
 const LONGEST: usize = 100_000_000;
-/// Kürzere Listen sind nie gepackt
 const SHORT: usize = 16;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -47,7 +43,6 @@ impl Unit {
         b.chunks_exact(self.size()).map(|b| self.read(b)).collect()
     }
 }
-/// Zahl mit 16 Bit
 fn half(x: u16) -> f64 {
     let (sign, e, m) = (if x >> 15 > 0 { -1.0 } else { 1.0 }, ((x >> 10) & 31) as i32, (x & 1023) as f64);
     sign * match e {
@@ -57,19 +52,16 @@ fn half(x: u16) -> f64 {
         _ => (1.0 + m / 1024.0) * 2f64.powi(e - 15),
     }
 }
-/// Woraus eine Art besteht, und wie viele davon
 fn shape(kind: u8) -> Option<(Unit, usize)> {
     let vec = |k: u8| [Double, Float, Half, Int][k as usize];
     Some(match kind {
         1 | 2 => (Byte, 1),
-        // 42 bis 44: `def` oder `class`, Rechte, Veränderlichkeit
         3 | 42..=44 => (Int, 1),
         4 => (Uint, 1),
         5 | 6 => (Long, 1),
         7 => (Half, 1),
         8 => (Float, 1),
         9 | 56 => (Double, 1),
-        // Matrizen, dann Drehungen
         13 | 16 => (Double, 4),
         14 => (Double, 9),
         15 => (Double, 16),
@@ -101,7 +93,6 @@ impl Crate<'_> {
         let w = if kind == STRING { self.string(k as usize) } else { self.token(k as usize) };
         w.into()
     }
-    /// Was hier niemand braucht, ist leer
     pub(super) fn val(&self, rep: u64) -> Result<Val> {
         let (kind, own) = (Self::kind(rep), rep & ((1 << 48) - 1));
         if rep >> 63 > 0 {
@@ -126,7 +117,6 @@ impl Crate<'_> {
         let b = own.to_le_bytes();
         let small = |k: usize| b[k] as i8 as f64;
         let nums = match unit {
-            // Matrizen: nur die Schräge, der Rest ist 0
             _ if (13..=15).contains(&kind) => {
                 let n = kind as usize - 11;
                 (0..wide).map(|k| if k % (n + 1) == 0 { small(k / n) } else { 0.0 }).collect()
@@ -140,7 +130,6 @@ impl Crate<'_> {
     }
     fn list(&self, rep: u64) -> Result<Val> {
         let (mut i, kind) = (self.at(rep), Self::kind(rep));
-        // Früher stand davor, wie viele Richtungen die Liste hat
         if self.age < 5 {
             i.four()?;
         }
@@ -158,9 +147,7 @@ impl Crate<'_> {
             Uint => i.numbers(n)?.iter().map(|x| *x as u32 as f64).collect(),
             Long => whole(&numbers(i.packed()?, n, 8)?),
             _ => match i.take(1)?[0] {
-                // Lauter ganze Zahlen
                 b'i' => whole(&i.numbers(n)?),
-                // Wenige verschiedene Werte, und welcher gilt
                 b't' => {
                     let m = (i.four()? as usize).checked_mul(unit.size()).context("a list in the file is damaged")?;
                     let few = unit.all(i.take(m)?);
@@ -171,7 +158,6 @@ impl Crate<'_> {
         };
         Ok(turned(kind, Val { wide, nums, texts: vec![] }))
     }
-    /// Werte zu Zeiten. Ohne `all` genügt der erste
     pub(super) fn samples(&self, rep: u64, all: bool) -> Result<Vec<(f64, Val)>> {
         if Self::kind(rep) != SAMPLES {
             return Ok(vec![]);
@@ -183,8 +169,6 @@ impl Crate<'_> {
         let n = if all { n } else { n.min(1) };
         times.nums.iter().take(n).map(|t| Ok((*t, self.val(i.eight()?)?))).collect()
     }
-    /// Listen, die man ergänzen kann: Erst sagt ein Byte, welche Teile da sind. Gestrichenes und Reihenfolgen zählen
-    /// nicht
     fn parts<T>(&self, rep: u64, mut one: impl FnMut(&mut In) -> Result<T>) -> Result<Vec<T>> {
         let mut i = self.at(rep);
         let (has, mut out) = (i.take(1)?[0], vec![]);
@@ -207,12 +191,10 @@ impl Crate<'_> {
         let kind = Self::kind(rep);
         let one = |i: &mut In| -> Result<Ref> {
             let (file, prim) = (self.string(i.four()? as usize).to_string(), self.path(i.four()? as usize));
-            // Verschiebung und Dehnung der Zeit
             if kind == REFS || self.age >= 8 {
                 i.take(16)?;
             }
             if kind == REFS {
-                // Bemerkungen: Name und Wert, der irgendwo dazwischen liegt
                 for _ in 0..i.count(PATHS)? {
                     i.four()?;
                     *i = i.jump()?;
@@ -250,7 +232,6 @@ impl Crate<'_> {
 fn whole(v: &[i64]) -> Vec<f64> {
     v.iter().map(|x| *x as f64).collect()
 }
-/// Drehungen stehen hier mit der reellen Zahl am Ende, in der Textform am Anfang
 fn turned(kind: u8, mut v: Val) -> Val {
     if (16..=18).contains(&kind) {
         v.nums.chunks_exact_mut(4).for_each(|q| q.rotate_right(1));

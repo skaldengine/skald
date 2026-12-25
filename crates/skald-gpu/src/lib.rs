@@ -1,5 +1,3 @@
-//! Dünne, bindless Vulkan-1.3-Schicht: ein Descriptor-Set für alles, Buffer nur über Adressen,
-//! automatische Bild-Übergänge, Shader-Hot-Reload und GPU-Zeitmessung.
 mod cmd;
 mod device;
 mod load;

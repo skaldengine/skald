@@ -1,6 +1,3 @@
-"""Übungsplatz der Animationsszene: ein Hof aus versetzten Steinplatten, eine Rampe mit Podest und drei Übungspfähle.
-python art/lab/animation/platz.py
-Schreibt tests/lab/models/animation_{platz,rampe,pfahl}.skraw. Nur numpy, unter zehn Sekunden."""
 import os, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +10,6 @@ RNG = np.random.default_rng(7)
 
 
 def rauschen(x, z, m, seed):
-    """Weiches Rauschen −1..1 mit Zellen von `m` Metern"""
     r = np.random.default_rng(seed).uniform(-1, 1, (97, 97))
     u, v = x / m % 96, z / m % 96
     i, j = u.astype(int), v.astype(int)
@@ -25,7 +21,6 @@ def rauschen(x, z, m, seed):
 
 
 def platten(x, z, tief=0.016, reihe=0.92):
-    """Höhe und Fugenmaske eines Verbands aus Platten: Reihen, darin verschieden breite Steine"""
     x = x + 0.018 * rauschen(x, z, 0.7, 1)
     z = z + 0.018 * rauschen(x, z, 0.8, 2)
     k = np.floor(z / reihe).astype(int)
@@ -36,7 +31,6 @@ def platten(x, z, tief=0.016, reihe=0.92):
     i = np.floor(u).astype(int)
     ex = np.minimum(u - i, 1 - u + i) * breite[k % 512]
     ez = np.minimum(z / reihe - k, 1 - z / reihe + k) * reihe
-    # Runde Ecken und Kanten
     e = np.hypot(np.minimum(ex, 0.07) - 0.07, np.minimum(ez, 0.07) - 0.07)
     e = np.clip((0.07 - e) / 0.034, 0, 1)
     rund = np.sqrt(np.clip(1 - (1 - e) ** 2, 0, 1))
@@ -48,7 +42,6 @@ def platten(x, z, tief=0.016, reihe=0.92):
 
 
 def flaeche(nx, nz, sx, sz, hoehe, mat, uvm=1.0):
-    """Raster auf der xz-Ebene, `hoehe(x, z)` → y, Tiefe der Fuge, Farbton"""
     gx, gz = np.meshgrid(np.linspace(-sx, sx, nx), np.linspace(-sz, sz, nz), indexing="ij")
     y, fuge, ton = hoehe(gx.ravel(), gz.ravel())
     p = np.stack([gx.ravel(), y, gz.ravel()], 1)
@@ -63,7 +56,6 @@ def flaeche(nx, nz, sx, sz, hoehe, mat, uvm=1.0):
 
 
 def kasten(mat, lo, hi, rau=0.012, teile=0.06, seed=3):
-    """Quader mit runden Kanten und unruhiger Oberfläche"""
     lo, hi = np.array(lo, float), np.array(hi, float)
     ps, ts, ns, k = [], [], [], 0
     for a in range(3):
@@ -121,7 +113,6 @@ def main():
     S = 9.6
     skraw.write(os.path.join(ZIEL, "animation_platz.skraw"), [
         flaeche(900, 900, S, S, lambda x, z: platten(x, z), "animation_platte"),
-        # Randsteine: sie schließen den Hof ab und fassen das Raster ein
         *[kasten("animation_rand", lo, hi, seed=k) for k, (lo, hi) in enumerate(rand(S))],
     ])
     lang, hoch = 5.2, 1.3
@@ -166,7 +157,6 @@ def rand(s):
 
 
 def mauer(seite, lang, hoch):
-    """Wange der Rampe: folgt ihrer Schräge"""
     p = kasten("animation_rand", (-0.16, 0, -lang / 2 - 1.6), (0.16, 1, lang / 2 + 1.0), rau=0.02, teile=0.08, seed=4)
     steigt = np.clip((lang / 2 + 1.0 - p.pos[:, 2]) / lang, 0, 1) * hoch
     p.pos[:, 1] = -0.4 + p.pos[:, 1] * (steigt + 0.52)

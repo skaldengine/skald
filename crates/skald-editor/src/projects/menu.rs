@@ -1,5 +1,3 @@
-//! Projekte im laufenden Editor: neues, öffnen, zuletzt benutzte, schließen. Ein anderes Projekt beginnt immer in einem
-//! neuen Prozess, deshalb fragt der Editor vorher nach Ungespeichertem.
 use super::{
     Shelf,
     folder::{self, Goal, Pick},
@@ -20,7 +18,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So viele stehen im Menü, alle im Startfenster
 const MOST: usize = 12;
 
 #[derive(Default)]
@@ -29,15 +26,11 @@ pub struct Menu {
     pub build: super::build::Build,
     form: Option<Form>,
     pick: Option<Pick>,
-    /// Für das Menü, wann gelesen
     list: Option<(Instant, Vec<(PathBuf, String)>)>,
-    /// Danach geht es weiter, wenn die Frage nach dem Speichern beantwortet ist
     pub going: Option<Ask>,
-    /// Beenden, sobald das neue Projekt fertig ist
     leaving: bool,
 }
 impl Menu {
-    /// Steht gerade eines der Fenster offen?
     pub fn open(&self) -> bool {
         self.form.is_some() || self.pick.is_some()
     }
@@ -66,7 +59,6 @@ pub const ACTIONS: &[Action] = &[
         .icon(icons::X)
         .menu("File"),
 ];
-/// Untermenü mit den zuletzt benutzten
 pub fn recent(ui: &mut Ui, cx: &mut Cx) {
     ui.menu_button(format!("{}   Recent projects", icons::CLOCK_COUNTER_CLOCKWISE), |ui| {
         ui.set_min_width(260.0);
@@ -84,11 +76,9 @@ pub fn recent(ui: &mut Ui, cx: &mut Cx) {
         }
     });
 }
-/// Einmal je Bild im Hauptfenster
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     super::build::step(ctx, cx);
     if let Some(p) = folder::ui(ctx, &mut cx.ed.projects.pick) {
-        // Der neue Prozess fände dieses noch offen
         if p == cx.ed.root.game(&cx.ed.game) {
             cx.ed.toasts.add(Tone::Info, "This project is open already");
         } else {
@@ -137,7 +127,6 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     }
 }
 impl Editor {
-    /// Beenden. Entsteht gerade ein Projekt, dann erst danach: Sonst bliebe ein halber Ordner liegen
     pub fn leave(&mut self) {
         if self.projects.form.as_ref().is_some_and(Form::busy) {
             self.projects.leaving = true;

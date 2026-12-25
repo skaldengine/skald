@@ -1,29 +1,21 @@
-//! Die Fernsicht auf ein Blatt legen: Benachbarte Dreiecke, die ungefähr in dieselbe Richtung zeigen, werden zu einem
-//! Stück, und die Stücke kommen dicht an dicht auf eine quadratische Textur.
 use super::Tri;
 use glam::{Vec2, Vec3};
 use std::collections::HashMap;
 
-/// So viele Punkte bleiben um jedes Stück frei, damit in der Ferne nichts vom Nachbarn hineinläuft
 pub(super) const PAD: f32 = 2.0;
-/// Größer wird kein Stück aus vielen Dreiecken, in Metern
 const LONG: f32 = 32.0;
-/// Kleiner als so viele Punkte ist keine Textur
 const LEAST: usize = 64;
 
 pub(super) struct Chart {
-    /// Nummern der Dreiecke
     pub tris: Vec<u32>,
     axis: usize,
     turned: bool,
     low: Vec2,
     size: Vec2,
-    /// Ecke auf dem Blatt und Größe dort, in Punkten
     pub at: [usize; 2],
     pub px: [usize; 2],
 }
 impl Chart {
-    /// Ein Ort in der Welt in Punkten ab der Ecke dieses Stücks
     pub fn place(&self, p: Vec3, texel: f32) -> Vec2 {
         (flat(self.axis, self.turned, p) - self.low) / texel + PAD
     }
@@ -31,7 +23,6 @@ impl Chart {
         self.px = (self.size / texel).to_array().map(|v| (v + PAD * 2.0).ceil().max(1.0) as usize);
     }
 }
-/// Senkrecht zur Achse in die Ebene
 fn flat(axis: usize, turned: bool, p: Vec3) -> Vec2 {
     let q = match axis / 2 {
         0 => Vec2::new(p.z, p.y),
@@ -40,7 +31,6 @@ fn flat(axis: usize, turned: bool, p: Vec3) -> Vec2 {
     };
     if turned { Vec2::new(q.y, q.x) } else { q }
 }
-/// Die Achse, in die etwas am ehesten zeigt: 0 = +x, 1 = −x, 2 = +y …
 pub(super) fn facing(n: Vec3) -> usize {
     let a = n.abs();
     let k = if a.x >= a.y && a.x >= a.z {
@@ -53,7 +43,6 @@ pub(super) fn facing(n: Vec3) -> usize {
     k * 2 + (n[k] < 0.0) as usize
 }
 
-/// Zusammenhängende Stücke
 pub(super) fn cut(tris: &[Tri]) -> Vec<Chart> {
     fn root(up: &mut [u32], mut i: u32) -> u32 {
         while up[i as usize] != i {
@@ -74,7 +63,6 @@ pub(super) fn cut(tris: &[Tri]) -> Vec<Chart> {
             let edge = (a.min(b), a.max(b), kinds[n]);
             if let Some(o) = edges.insert(edge, n as u32) {
                 let (a, b) = (root(&mut up, o), root(&mut up, n as u32));
-                // Die kleinere Nummer führt, so ist die Reihenfolge immer dieselbe
                 up[a.max(b) as usize] = a.min(b);
             }
         }
@@ -95,17 +83,13 @@ pub(super) fn cut(tris: &[Tri]) -> Vec<Chart> {
             points.fold((Vec2::MAX, Vec2::MIN), |(l, h), p| (l.min(p), h.max(p)))
         };
         let (low, high) = span(c);
-        // Liegend passt mehr in eine Reihe
         c.turned = high.y - low.y > high.x - low.x;
         let (low, high) = span(c);
         (c.low, c.size) = (low, high - low);
     }
     all
 }
-/// Alle auf ein Blatt mit höchstens `edge` Punkten Kante. Passt nicht alles, werden die Punkte gröber. Rückgabe: Meter je
-/// Punkt und die Kante
 pub(super) fn pack(all: &mut [Chart], texel: f32, edge: usize) -> (f32, usize) {
-    // Eine Zweierpotenz, sonst gingen beim Verkleinern Zeilen verloren
     let (mut texel, edge) = (texel, (edge.max(LEAST) + 1).next_power_of_two() / 2);
     loop {
         all.iter_mut().for_each(|c| c.fit(texel));
@@ -117,7 +101,6 @@ pub(super) fn pack(all: &mut [Chart], texel: f32, edge: usize) -> (f32, usize) {
             }
             side *= 2;
         }
-        // Auch unzählige winzige Stücke müssen irgendwann passen, notfalls übereinander
         if texel > 1e4 {
             all.iter_mut().for_each(|c| (c.at, c.px) = ([0; 2], c.px.map(|v| v.min(edge))));
             return (texel, edge);
@@ -125,7 +108,6 @@ pub(super) fn pack(all: &mut [Chart], texel: f32, edge: usize) -> (f32, usize) {
         texel *= 1.12;
     }
 }
-/// In Reihen, die höchsten zuerst
 fn shelves(all: &mut [Chart], side: usize) -> bool {
     let mut order: Vec<usize> = (0..all.len()).collect();
     order.sort_by_key(|k| (std::cmp::Reverse(all[*k].px[1]), std::cmp::Reverse(all[*k].px[0]), *k));
@@ -149,7 +131,6 @@ mod tests {
     use super::{super::tests::block, *};
     #[test]
     fn a_box_has_six_sides_and_nothing_overlaps() {
-        // Beide liegen ganz in einem Feld von `LONG` Metern, sonst zerfiele jede Seite dort in zwei Stücke
         let mut tris = block(Vec3::splat(8.0), 6.0, 0);
         tris.extend(block(Vec3::new(26.0, 4.0, 11.0), 3.0, 1));
         let mut all = cut(&tris);

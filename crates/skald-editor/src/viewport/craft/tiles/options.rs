@@ -1,4 +1,3 @@
-//! Links über dem Bild: Art des Strichs, die Karte, ihre Kacheln und die Ebenen der Szene.
 use super::{
     Mode, WIDEST,
     board::{self, Board, board},
@@ -25,9 +24,7 @@ const MODES: [(Mode, &str, &str); 4] = [
     (Mode::Area, icons::SELECTION, "A rectangle"),
     (Mode::Fill, icons::PAINT_BUCKET, "Fill what is connected"),
 ];
-/// Kantenlänge eines Feldes in der Auswahl
 const FIELD: f32 = 34.0;
-/// So viele Kacheln stehen im gemeinsamen Bild nebeneinander
 const ROW: usize = 8;
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx) {
@@ -51,7 +48,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     }
     layers::ui(ui, cx);
 }
-/// Daneben: Breite des Pinsels, oder das Stück, mit dem gemalt wird
 fn tip(ui: &mut Ui, cx: &mut Cx) {
     let s = &mut cx.ed.look.craft.tiles;
     if let Some(size) = s.stamp.as_ref().map(|i| i.size) {
@@ -75,7 +71,6 @@ fn name(cx: &Cx, i: &Info) -> String {
     let l = board::layer_of(cx, i.id);
     if i.name.is_empty() { format!("on {l}") } else { format!("{}, on {l}", i.name) }
 }
-/// Welche Karte, und eine neue
 fn maps(ui: &mut Ui, cx: &mut Cx) {
     let all = board::all(cx, "map");
     let now = board::map(cx);
@@ -108,7 +103,6 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
     });
     ui.add_space(4.0);
 }
-/// Neue Karte auf der Ebene der jetzigen, mit einer Kachel dort, wohin man sieht
 fn new(cx: &mut Cx, set: &str) {
     let live = cx.live.as_ref().and_then(|l| {
         let w = l.game.world.borrow();
@@ -174,7 +168,6 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
                     Rect::from_min_size(pos2(from[0] / size[0], from[1] / size[1]), vec2(1.0 / size[0], 1.0 / size[1]));
                 let tip = format!("{}, written as {key}", t.name);
                 field(ui, key, tip, &|ui, r| {
-                    // Hohe Bilder bleiben schmal
                     let k = vec2(set.size[0] as f32, set.size[1] as f32) / set.size[0].max(set.size[1]) as f32;
                     let r = Rect::from_center_size(r.center(), r.size() * k);
                     ui.painter().image(art.id(), r, uv, Color32::WHITE);
@@ -195,9 +188,7 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
     let t = format!("{w} × {h} tiles, {wide} × {high} m. Painting beyond the edge makes it larger.");
     ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
 }
-/// Von jeder Kachel ein Bild, alle in einem
 fn sheet(ui: &Ui, set: &Arc<TileSet>) -> TextureHandle {
-    // Die schwache Zeigerhälfte hält den Platz frei: Kein neuer Satz liegt dort, wo dieser lag
     let (id, key) = (Id::unique("tile_sheet"), Arc::downgrade(set));
     if let Some((k, t)) = ui.data(|d| d.get_temp::<(Weak<TileSet>, TextureHandle)>(id))
         && k.ptr_eq(&key)

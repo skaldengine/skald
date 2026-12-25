@@ -1,5 +1,3 @@
-//! Wie schnell ein Auto ist, als eine Zahl: eine gerechnete Runde auf einem gedachten Kurs mit Geraden, Kehren und langen
-//! Kurven. Danach teilen Meisterschaften ihre Klassen ein, und eine Werkstatt zeigt, was ein Teil bringt.
 use crate::{
     CarDesc, G, along,
     desc::TyreDesc,
@@ -7,7 +5,6 @@ use crate::{
 };
 use serde::Serialize;
 
-/// Meter und Halbmesser, 0 = gerade. Von der Kehre bis zur schnellen Biegung kommt alles vor
 const COURSE: [(f32, f32); 16] = [
     (620.0, 0.0),
     (75.0, 24.0),
@@ -27,23 +24,17 @@ const COURSE: [(f32, f32); 16] = [
     (170.0, 0.0),
 ];
 const STEP: f32 = 5.0;
-/// Punkte je m/s im Mittel und das Mittel, bei dem sie anfangen: Ein Kompaktauto hat etwa 500, ein Sportwagen 680
 const POINTS: (f32, f32) = (30.0, 15.0);
 const HUNDRED: f32 = 100.0 / 3.6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Rating {
-    /// 100 bis 999
     pub points: u32,
-    /// Sekunden für den gedachten Kurs
     pub lap: f32,
-    /// m/s
     pub top: f32,
-    /// Sekunden bis 100 km/h und Meter zurück bis zum Stand. Ohne genug Kraft: nil
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sprint: Option<f32>,
     pub stop: f32,
-    /// Querbeschleunigung in g
     pub side: f32,
     pub kw: f32,
     pub nm: f32,
@@ -67,7 +58,6 @@ fn course() -> Line {
         closed: true,
     }
 }
-/// Was an der Vorderkante zieht, abzüglich der Luft, m/s²
 fn push(s: &Skill, v: f32) -> f32 {
     let press = G + v * v * s.down / s.mass;
     (along(&s.pull, v) / s.mass).min(s.brake * s.drive * press) - s.drag * v * v / s.mass

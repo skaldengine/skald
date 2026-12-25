@@ -1,5 +1,3 @@
-//! Beute und Rucksack einer Partie: was hineingeht, Munition als Vorrat, tauschen, fallen lassen, und was eine Datei
-//! falsch machen kann
 mod hilfe;
 
 use hilfe::{game, run};
@@ -50,7 +48,6 @@ const PARTY: &str = r#"
     end
 "#;
 
-/// Das Modell steht in der Szene, damit es geladen ist
 const SCENE: &str = "[[entity]]\nname = \"far\"\nmodel = \"wurm\"\npos = [90, 0, 0]\n";
 
 fn holds(name: &str, code: &str) {

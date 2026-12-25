@@ -1,5 +1,3 @@
-"""Schriften für das Labor holen (alle SIL Open Font License 1.1, siehe LICENCES.md).
-python art/lab/story/fonts.py: lädt nach tests/lab/fonts, was dort noch fehlt."""
 import sys
 import urllib.request
 from pathlib import Path

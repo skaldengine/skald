@@ -1,10 +1,8 @@
-//! Einrasten: auf das Raster, in festen Winkeln und Stufen.
 use glam::Vec3;
 
 pub fn step(v: f32, s: f32) -> f32 {
     if s > 0.0 { (v / s).round() * s } else { v }
 }
-/// Verschiebung so, dass der Ort danach auf dem Raster der Welt liegt, soweit `free` diese Achsen bewegt
 pub fn grid(from: Vec3, by: Vec3, free: [bool; 3], s: f32) -> Vec3 {
     let mut out = by;
     for i in 0..3 {
@@ -12,8 +10,6 @@ pub fn grid(from: Vec3, by: Vec3, free: [bool; 3], s: f32) -> Vec3 {
     }
     out
 }
-/// Stelle auf dem Raster, die trotzdem auf der Fläche durch `at` bleibt: Auf Böden gibt sie die Höhe vor, an Wänden
-/// die Tiefe
 pub fn on_plane(at: Vec3, n: Vec3, s: f32) -> Vec3 {
     let mut to = Vec3::new(step(at.x, s), step(at.y, s), step(at.z, s));
     if n.y.abs() > 0.5 {

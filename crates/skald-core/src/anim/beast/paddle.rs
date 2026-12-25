@@ -1,4 +1,3 @@
-//! Schwimmende Tiere: Die Beine rudern im Takt, der Fuß zieht gestreckt nach hinten und kommt angezogen wieder vor.
 use super::{
     feet::{Foot, carried},
     gait::Beat,
@@ -8,12 +7,10 @@ use crate::anim::animator::Frame;
 use glam::Vec3;
 use std::f32::consts::TAU;
 
-/// Weg eines Fußes gegenüber seiner Ruhelage, in Hüfthöhen: hoch und nach hinten. `q`: 0 = weit vorn, der Zug beginnt
 fn stroke(q: f32, hard: f32) -> (f32, f32) {
     let (s, c) = (q * TAU).sin_cos();
     (0.08 + 0.34 * hard * (-s).max(0.0).powf(0.8), (-0.36 * c - 0.05) * hard)
 }
-/// Alle Füße rudern. `hard`: wie weit sie ausholen, 0..1
 pub fn paddle(feet: &mut [Foot], p: &Plan, f: &Frame, b: &Beat, hard: f32) {
     for (k, (x, leg)) in feet.iter_mut().zip(&p.legs).enumerate() {
         let (up, back) = stroke(b.leg(k), hard);

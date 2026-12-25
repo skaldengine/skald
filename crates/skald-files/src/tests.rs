@@ -1,14 +1,12 @@
 use super::*;
 use std::io::{Read, Seek, SeekFrom};
 
-/// Leerer Ordner nur für diesen Test
 fn folder(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("skald_files_{name}_{}", std::process::id()));
     std::fs::remove_dir_all(&d).ok();
     std::fs::create_dir_all(&d).unwrap();
     d
 }
-/// Rauschen, das sich nicht packen lässt
 fn noise(n: usize, mut s: u32) -> Vec<u8> {
     (0..n)
         .map(|_| {
@@ -121,7 +119,6 @@ fn damage_is_named() {
     let more = write(&d, "scene-x", None, &[("c", &a)]);
     let (all, f) = ([ids, more].concat(), d.join("base.skp"));
     let good = std::fs::read(&f).unwrap();
-    // Ein gekipptes Bit im zweiten Block: nur wer ihn liest, merkt es
     let mut bad = good.clone();
     bad[40 + BLOCK] ^= 1;
     std::fs::write(&f, &bad).unwrap();
@@ -164,7 +161,6 @@ fn the_same_content_is_stored_once() {
     let p = load(&d, ids).unwrap();
     assert!(p.read("a").unwrap() == a && p.read("c").unwrap() == a && p.read("b").unwrap() == b);
     assert!(p.read("e").unwrap().is_empty());
-    // Mit einer Grenze zeigt kein Eintrag in eine andere Datei
     let ids =
         write(&d, "cut", Some(900 << 10), &[("a", &a), ("x", &noise(2 * BLOCK, 9)), ("c", &a), ("b", &b), ("f", &b)]);
     assert!(ids.len() >= 2, "{ids:?}");

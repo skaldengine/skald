@@ -1,5 +1,3 @@
-//! Verdeckung (AO), deren Bild eigene UV hat. Ein Material in Skald hat nur einen UV-Satz, also wandert das, was im
-//! Bild steht, in die Ecken des Netzes. Feine Schatten gehen dabei verloren, die großen bleiben.
 use super::{
     fields::Fields,
     refs::{Way, pick, textures},
@@ -11,17 +9,13 @@ use serde_json::Value;
 use skald_read::gltf::{Doc, float, index};
 use std::collections::{BTreeSet, HashMap};
 
-/// Kante, auf die ein Bild vorher schrumpft. Zwischen zwei Ecken liegt ohnehin mehr
 const EDGE: u32 = 1024;
-/// Stellen nahe einer Ecke, als Anteile der drei Ecken. Genau auf der Ecke liegt oft schon der Rand der Insel
 const NEAR: [[f32; 3]; 4] = [[0.8, 0.1, 0.1], [0.6, 0.2, 0.2], [0.6, 0.35, 0.05], [0.6, 0.05, 0.35]];
 
-/// Bilder, die schon gelesen sind. `None`: es ließ sich nicht lesen
 #[derive(Default)]
 pub struct Shade(HashMap<usize, Option<RgbaImage>>);
 
 impl Shade {
-    /// `src`: Material, `way`: UV, nach denen es sich richtet, `color`: Masken je Ecke, in der ersten steht Verdeckung
     pub fn paint(
         &mut self,
         (doc, src, way): (&Doc, &Value, &Way),
@@ -31,7 +25,6 @@ impl Shade {
         notes: &mut BTreeSet<String>,
     ) -> Result<()> {
         let t = textures(src)[3];
-        // Passt es zu den anderen Bildern, steht es bei ihnen
         let Some(tex) = index(&t["index"]).filter(|_| pick(t, way).is_none()) else { return Ok(()) };
         let own = Way::of(t);
         let Some(uv) = f.read(&format!("TEXCOORD_{}", own.set))? else { return Ok(()) };
@@ -65,7 +58,6 @@ impl Shade {
         Ok(())
     }
 }
-/// Rot an einer Stelle, 0..1. Das Bild wiederholt sich
 fn red(img: &RgbaImage, at: Vec2) -> f32 {
     let near = |v: f32, n: u32| (v.rem_euclid(1.0) * n as f32) as u32 % n;
     img.get_pixel(near(at.x, img.width()), near(at.y, img.height()))[0] as f32 / 255.0

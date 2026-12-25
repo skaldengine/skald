@@ -1,4 +1,3 @@
-//! Was ein Skript noch an einem Ding ändert, das schon Risse hat, in Stücken liegt oder Stoff trägt
 use super::hilfe::{Yard, block};
 use glam::Vec3;
 use skald_core::{assets::Assets, files::Workspace};
@@ -15,7 +14,6 @@ fn a_collider_that_comes_back_does_not_stand_whole_in_the_rubble() {
     y.eval("world:find('wall'):crumble()");
     y.run(3.0);
     assert_eq!(stops(&mut y), "false", "the rubble is as high as the wall was");
-    // So schließt sich auch eine Tür, die jemand eingeschlagen hat
     y.eval("local w = world:find('wall') w:collider(false) w:collider(true)");
     y.run(0.1);
     assert_eq!(stops(&mut y), "false", "nobody sees what is in the way");
@@ -47,7 +45,6 @@ fn a_cape_goes_with_the_model_it_belongs_to() {
                  [[cloth]]\nname = \"sack\"\nmodel = \"sack\"\npos = [6, 0.8, 0]\n";
     let mut y = Yard::new("cape", scene);
     {
-        // Der Mensch trägt den Stoff des Sacks
         let mut w = y.g.world.borrow_mut();
         let weave = w.cloths.kinds["sack"].clone();
         w.cloths.kinds.insert("mensch".into(), weave);
@@ -62,7 +59,6 @@ fn a_cape_goes_with_the_model_it_belongs_to() {
     assert_eq!(worn("held.model = 'mensch_kahl'"), 0, "the cape of the other model hangs on the wrong vertices");
     assert_eq!(worn("held.model = 'mensch'"), 1);
 }
-/// Beim Entwickeln ändert sich `breakables.toml`, während die alten Stücke schon geladen sind
 #[test]
 fn pieces_that_are_cut_again_lose_the_size_of_the_old_ones() {
     let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("physik_recut");
@@ -80,7 +76,6 @@ fn pieces_that_are_cut_again_lose_the_size_of_the_old_ones() {
     let jar = block(Vec3::new(-0.15, 0.0, -0.15), Vec3::new(0.15, 0.4, 0.15));
     jar.save(&root.join("games/t/models/jar.skraw")).unwrap();
     let mut a = Assets::open(&Workspace::flat(root.clone()), "t").unwrap();
-    // Rückgabe: wie viele Stücke es nicht mehr gibt, und wie viele jetzt bekannt sind
     let mut learn = || {
         let all = a.all_models().unwrap();
         let gone = a.recut().len();
