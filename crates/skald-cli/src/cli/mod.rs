@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod names;
+mod pages;
 mod run;
 mod shot;
 mod trial;
@@ -7,9 +10,11 @@ mod win;
 use crate::{acts, boot, calm, client, doctor, editor, film, import, net, new, place, tools, upscale};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use skald_core::{assets::Folder, files::Workspace};
-use skald_packages::docs::Page;
+use skald_core::files::Workspace;
 use win::Win;
+
+#[cfg(test)]
+pub use names::names;
 
 #[derive(Parser)]
 #[command(
@@ -214,25 +219,6 @@ enum Cmd {
     Live(Vec<String>),
 }
 
-#[cfg(test)]
-pub fn names() -> Vec<String> {
-    let all = <Cli as clap::CommandFactory>::command();
-    let visible = |c: &clap::Command| c.get_subcommands().filter(|c| !c.is_hide_set()).cloned().collect::<Vec<_>>();
-    let one = |c: &clap::Command| match visible(c) {
-        below if below.is_empty() => vec![c.get_name().to_string()],
-        below => below.iter().map(|b| format!("{} {}", c.get_name(), b.get_name())).collect(),
-    };
-    visible(&all).iter().flat_map(one).collect()
-}
-
-fn brought_pages(named: Option<&str>) -> Vec<Page> {
-    let pages = || {
-        let here = place::Place::find(boot::home()?, &std::env::current_dir()?, named)?;
-        anyhow::Ok(Folder::open(&here.root, here.game()?)?.packs.pages())
-    };
-    pages().unwrap_or_default()
-}
-
 pub fn run() -> Result<()> {
     if editor::double_clicked() {
         return editor::start(None, &[]);
@@ -243,7 +229,7 @@ pub fn run() -> Result<()> {
     let c = Cli::parse();
     if let Cmd::Docs { topic } = &c.cmd {
         let topic = Some(topic.join(" ")).filter(|t| !t.is_empty());
-        print!("{}", tools::docs(topic.as_deref(), &brought_pages(c.game.as_deref()))?);
+        print!("{}", tools::docs(topic.as_deref(), &pages::brought(c.game.as_deref()))?);
         return Ok(());
     }
     if let Cmd::Pack(p) = &c.cmd {
