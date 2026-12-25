@@ -21,6 +21,7 @@ mod load;
 mod mist;
 mod mood;
 mod nav;
+pub mod object;
 mod origin;
 mod physics;
 mod place;
