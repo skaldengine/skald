@@ -63,11 +63,12 @@ uint cut_fs(Cut v, bool front: SV_IsFrontFace): SV_Target0 {
     uint2 c = visible_at(v.id >> 7);
     InstanceView i = instance(f, thing_of(c));
     Cluster cl = slab(f, mesh(f, i.mesh), c.y).c;
-    MaterialView m = material(f, i.materials[cl.counts >> 16]);
+    bool land = (i.flags & I_LAND) != 0;
+    MaterialView m = material(f, land ? 0 : i.materials[cl.counts >> 16]);
     bool gone = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
     if (dissolved(f, i, v.local, v.pos.xy)) gone = true;
-    if (see_through(f, i, (m.flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) gone = true;
-    if ((m.flags & M_CUT) != 0) {
+    if (see_through(f, i, !land && (m.flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) gone = true;
+    if (!land && (m.flags & M_CUT) != 0) {
         float tile = m.a.tile, sharp = tile * exp2(f.mip_bias), far = saturate(length(v.world - f.cam) / 30);
         float a = image(m.a.base).SampleGrad(S_REPEAT, v.uv * tile, dx * sharp, dy * sharp).a;
         float n = (f.tests & T_LEAVES) != 0 ? .5 : dither(f, v.pos.xy);

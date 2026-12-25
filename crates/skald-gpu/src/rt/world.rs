@@ -59,7 +59,9 @@ impl Gpu {
             return Ok(a.clone());
         }
         let a = Arc::new(self.moving_tlas(max)?);
-        self.bind_tlas(0, &a);
+        if self.accel.is_some() {
+            self.bind_tlas(0, &a);
+        }
         *w = Some(a.clone());
         Ok(a)
     }

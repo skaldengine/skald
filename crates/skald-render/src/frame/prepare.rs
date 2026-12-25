@@ -23,7 +23,7 @@ impl Renderer {
         // Was kommt und geht, zählt nach dieser Uhr: `n` darf zurückspringen, siehe `steady`
         let now = self.clock;
         if self.live {
-            self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
+            self.res.stream.answers(self.passes.answers(now), now);
         }
         let t = self.t.as_ref().context("there are no render targets")?;
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
@@ -35,14 +35,17 @@ impl Renderer {
         let fade = if self.is_split() { 0.0 } else { self.quality.fade };
         self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
         self.res.stream(cmd, now, self.levels.turn)?;
-        self.fields.prepare(&mut self.res, v, now, !self.live)?;
+        let full = self.passes.rays.is_some();
+        if full {
+            self.fields.prepare(&mut self.res, v, now, !self.live)?;
+        }
         self.res.sync(cmd);
         self.want(v)?;
         self.start_afresh();
         self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let cur = (self.n & 1) as usize;
-        self.stats = self.passes.geometry.sieve.counts(now);
+        self.stats = self.passes.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
         let cells = self.passes.compute.answers(now);
         if !cells.is_empty() {
@@ -69,7 +72,7 @@ impl Renderer {
             part!("rows");
             instances::table(&mut lists, cmd, &self.res, v, things, &skins, &own)?
         };
-        {
+        if full {
             part!("rays");
             rays::things(&mut self.res, &eye, things, &skins, &mut lists, now);
         }
@@ -77,7 +80,7 @@ impl Renderer {
         if let Some(r) = &mut self.passes.rays {
             r.bend.choose(&self.gpu, &self.res, &eye, rays, now)?;
         }
-        {
+        if full {
             part!("copies");
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
         }
@@ -85,9 +88,11 @@ impl Renderer {
         let (fields, table, rows) = {
             part!("fields");
             let sheet = |mesh| self.portraits.index(&self.res, mesh);
-            let fields = self.fields.list(cmd, &self.res, v, &sheet)?;
+            let fields = if full { self.fields.list(cmd, &self.res, v, &sheet)? } else { Default::default() };
             let copies = (fields.at != 0).then_some(self.stats.copies);
-            copies.map(|_| self.passes.geometry.sieve.allow_fields(&self.gpu)).transpose()?;
+            if let Some(r) = self.passes.rays.as_mut().filter(|_| copies.is_some()) {
+                r.geometry.sieve.allow_fields(&self.gpu)?;
+            }
             let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
             (fields, table, rows)
         };
@@ -106,8 +111,8 @@ impl Renderer {
         if let Some(r) = &mut self.passes.rays {
             r.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
         }
-        if own.shown() || fields.own {
-            self.passes.geometry.sieve.allow_own(&self.gpu, t.res)?;
+        if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown() || fields.own) {
+            r.geometry.sieve.allow_own(&self.gpu, t.res)?;
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
@@ -129,18 +134,22 @@ impl Renderer {
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let far = self.portraits.far(cmd, self.fields.near.sight());
-        self.portraits.record(cmd, &self.pipelines, &self.passes.geometry.far, &self.res, &data)?;
+        if let Some(r) = &self.passes.rays {
+            self.portraits.record(cmd, &self.pipelines, &r.geometry.far, &self.res, &data)?;
+        }
         let t = self.t.as_ref().context("there are no render targets")?;
         let skin = self.passes.rays.as_ref().map_or(u32::MAX, |r| r.skin.tex(t, has.flesh));
         let (tests, f) = (data.off(), cmd.data(&[data]));
         let p = &mut *self.passes;
         p.weather.fine = self.quality.weather;
-        p.geometry.rich = rich;
-        p.geometry.marked = stuck || v.env.contact.is_some();
-        p.geometry.mine = own.shown() || fields.own;
-        p.geometry.own_large = self.res.own_rich || p.geometry.marked;
-        p.geometry.sticky = sticky;
-        p.geometry.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
+        if let Some(g) = p.rays.as_mut().map(|r| &mut r.geometry) {
+            g.rich = rich;
+            g.marked = stuck || v.env.contact.is_some();
+            g.mine = own.shown() || fields.own;
+            g.own_large = self.res.own_rich || g.marked;
+            g.sticky = sticky;
+            g.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
+        }
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
         let task = Task { things: things.len() as u32, rows, depth, fields, far };
         Ok(Ready { now, eye, cur, reset, skins, lists, task, f, skin, tests, looks: own.looks })

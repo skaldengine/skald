@@ -75,7 +75,7 @@ pub struct Gpu {
     /// Mit den Fensterfunktionen eines Gastes, falls er sie sehen will
     pub(crate) hooked: ash::Instance,
     pub(crate) mesh: Option<ext::mesh_shader::Device>,
-    accel: Option<khr::acceleration_structure::Device>,
+    pub(crate) accel: Option<khr::acceleration_structure::Device>,
     /// Nur mit [`Extra::RayPipeline`]
     pub rays: Option<khr::ray_tracing_pipeline::Device>,
     /// Was die Karte über die Pflicht hinaus kann

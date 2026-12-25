@@ -46,13 +46,15 @@ void show_plain(uint3 id: SV_DispatchThreadID) {
     InstanceView i = instance(f, thing_of(seen));
     Spread s;
     VOut v = surface_seen(f, seen, (n - 1) & 127, id.xy, s);
-    MaterialView m = material(f, v.ids.y);
-    float3 base = m.mean;
-    if ((m.flags & M_UV_A) != 0) {
+    bool land = (i.flags & I_LAND) != 0;
+    MaterialView m = material(f, land ? 0 : v.ids.y);
+    float3 base = land ? float3(.22, .26, .15) : m.mean;
+    if (!land && (m.flags & M_UV_A) != 0) {
         float tile = m.a.tile;
         base = image(m.a.base).SampleGrad(S_ANISO, v.uv * tile, v.dux * tile, v.duy * tile).rgb * m.a.tint.rgb;
     }
     base *= lerp(float3(1), i.tint.rgb, i.tint.a);
     float3 light = f.ambient + f.sun_color * saturate(dot(normalize(v.normal), f.sun_dir)) / PI;
-    show(px, base * light + m.emissive * i.glow, motion_of(f, uv, mul(f.vp_prev, float4(v.world + v.shift, 1))));
+    float3 glow = land ? float3(0) : m.emissive * i.glow;
+    show(px, base * light + glow, motion_of(f, uv, mul(f.vp_prev, float4(v.world + v.shift, 1))));
 }

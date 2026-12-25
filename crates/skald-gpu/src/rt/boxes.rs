@@ -7,6 +7,7 @@ use ash::vk;
 impl Gpu {
     /// Nur beim Start aufrufen, wartet auf die Karte
     pub fn box_blas(&self) -> Result<Accel> {
+        let Some(rt) = &self.accel else { return Ok(Accel::none(&self.garbage)) };
         let (ty, flags) =
             (vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL, vk::BuildAccelerationStructureFlagsKHR::PREFER_FAST_TRACE);
         let b = self.buffer_with("unit box", &[-1f32, -1.0, -1.0, 1.0, 1.0, 1.0])?;
@@ -20,7 +21,6 @@ impl Gpu {
         let a = self.accel_new(ty, &geo, 1, flags)?;
         let scratch = self.gpu_buffer("box scratch", a.scratch)?;
         let at = scratch.addr.next_multiple_of(self.limits.scratch_align);
-        let rt = self.rt()?;
         self.immediate(|_, c| unsafe {
             let info = vk::AccelerationStructureBuildGeometryInfoKHR::default()
                 .ty(ty)

@@ -117,6 +117,7 @@ impl Inner {
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
         let [noisy, first, water, late] = in_turn(g, want)?;
+        let motion = if want.rays { vk::Format::R16G16_SFLOAT } else { F16 };
         Ok(Self {
             res,
             depth: [
@@ -124,7 +125,7 @@ impl Inner {
                 g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
             ],
             vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
-            motion: g.image(&ImageDesc::d2("motion", vk::Format::R16G16_SFLOAT, w, h).color().storage())?,
+            motion: g.image(&ImageDesc::d2("motion", motion, w, h).color().storage())?,
             hzb: g.image(&ImageDesc::d2("hzb", vk::Format::R32_SFLOAT, hw, hh).mips(mips).storage())?,
             hdr: [
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
