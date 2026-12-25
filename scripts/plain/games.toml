@@ -1,0 +1,71 @@
+about = "Words that games can see. skald upgrade and scripts/plain/games.py read this. No old word stays as an alias"
+version = "0.3.0"
+
+[[rule]]
+about = "How a key of a motion is reached"
+words = { weich = "smooth", rein = "in", raus = "out", halt = "hold" }
+toml = ["ease"]
+luau = '\bease\s*=\s*$'
+
+[[rule]]
+about = "Markers of a clip that skald/combat reads"
+words = { an = "on", aus = "off", frei = "free", drehen_aus = "turn_off" }
+toml = ["event.name"]
+luau = '\["until"\]|\buntil\s*=\s*$|\.name\s*[=~]=\s*$'
+prefix = "clip:"
+
+[[rule]]
+about = "What a fighter of skald/combat is doing"
+words = { frei = "free", angriff = "attack", taumeln = "stagger", tot = "dead", szene = "scene" }
+luau = '\bstate\b|:action\(\s*$'
+
+[[rule]]
+about = "Effects that are part of the engine"
+words = { staub = "dust", glut = "cinders", brocken = "chunks", funke = "sparks", flamme = "flames", gischt = "spray" }
+toml = ["kind", "effect", "fx", "key.name"]
+luau = '\bkind\s*=\s*$|\bfx:\w+\(\s*$'
+files = "effects/WORD.toml"
+
+[[rule]]
+about = "The sound of a blow in skald/combat when a script names no other"
+words = { hieb = "swing" }
+toml = ["sound", "swing"]
+tables = ["sound.WORD"]
+luau = '\baudio:\w+\(\s*$|\bor\s*$|\b(?:sound|swing)\s*=\s*$'
+files = "sounds/WORD*.*"
+
+[[rule]]
+about = "The left hand"
+words = { hand_links = "hand_left" }
+toml = ["bone", "attach"]
+luau = '.'
+
+[[rule]]
+about = "Keys of crowd.walk and of its stops"
+words = { punkte = "points", halt = "stops", blick = "look", ende = "done" }
+call = "crowd.walk"
+
+[[rule]]
+about = "How far walkers stay away from the camera"
+words = { linse = "lens" }
+field = "crowd"
+
+[[rule]]
+about = "The first lines of a bot"
+words = { szene = "scene", zeit = "time" }
+head = true
+
+[[rule]]
+about = "The name of the weapon in the hand of a character: hero_weapon"
+words = { _waffe = "_weapon" }
+end = true
+
+[[rule]]
+about = "skald look --side, skald frame --side"
+words = { drei = "oblique" }
+command = "--side"
+
+[[rule]]
+about = "The saved game of a player. The engine still finds the old file and writes the new one"
+words = { "spielstand.json" = "save.json" }
+alias = "until 1.0"
