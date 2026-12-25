@@ -69,7 +69,7 @@ World.compute(name: string, values: { [string]: any }?): any -- Values for a [[c
 World.cell(name: string, x: number, y: number?, z: number?): any -- The four numbers in a cell of a [[compute]], as they were a few frames ago
 World.screen(name: string, strength: any?, seconds: number?): number -- Fades a [[screen]] of the scene. A table sets its values. Returns the strength
 Joint.alive: boolean -- False once it is broken or removed
-Joint.name: string -- Its name
+Joint.name: string -- The name of the joint
 Joint.force: number -- The force on it right now, in N
 Joint.at: number -- How far a hinge is turned or a slider is pushed
 Joint.speed: number -- How fast it moves
@@ -91,8 +91,8 @@ Vehicle.body: Object -- The body that drives
 Vehicle.speed: number -- How fast it drives ahead, in m/s
 Vehicle.drive: number -- -1 = full speed back, 1 = full speed ahead
 Vehicle.steer: number -- -1 = left, 1 = right
-Vehicle.brake: number -- 0 to 1
-Pool.name: string -- Its name
+Vehicle.brake: number -- How far the brake is pressed, 0 to 1
+Pool.name: string -- The name of the water
 Pool.level: number -- Height of the calm surface
 Pool.sea_height: number? -- Height of the higher waves of a sea, in metres
 Pool.volume: number? -- Water in the computed area in m3, nil without sim
@@ -101,7 +101,7 @@ Pool.swell(strength: number, seconds: number?): () -- Makes the waves stronger o
 Pool.sea(wind: number?, seconds: number?, dir: number?): () -- Makes the sea as high as this wind in m/s would
 Pool.spring(name: string, rate: number): () -- Opens or closes a spring or a drain, in m3 per second
 Pool.shade(values: { [string]: any }?): any -- Values for the shader of this water
-Spline.name: string -- Its name
+Spline.name: string -- The name of the line
 Spline.kind: string -- What it is, such as road or river
 Spline.length: number -- Its length in metres
 Spline.closed: boolean -- Does its end meet its start?

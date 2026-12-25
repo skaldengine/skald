@@ -17,7 +17,7 @@ for name, x in { lamp_l = -0.62, lamp_r = 0.62 } do
         light = { kind = "spot", dir = { 0, -0.075, -1 }, power = 160, range = 70 } })
 end
 world:spawn({ parent = car, name = "driver_cam", pos = v3(-0.36, 1.21, 0.3), camera = { fov = 58 } })
-car:add("vehicle", { power = 900, brake = 1500 })
+car:add("vehicle", { power = 2200, brake = 1500 })
 car:add("driver", { speed = 12 })
 "#;
 const BOT: &str = "-- scene: s\nlocal t = 0\nreturn function(dt)\n    t += dt\n    \
@@ -38,8 +38,8 @@ fn a_bot_drives_the_driver_of_page_one() {
     p.steps(355);
     let num = |p: &mut Play, code: &str| p.eval(&format!("return {code}")).parse::<f32>().unwrap();
     let (z, speed) = (num(&mut p, "car.pos.z"), num(&mut p, "car:get('vehicle').speed"));
-    assert!(z < -8.0, "the car is at {z}");
-    assert!((4.0..13.5).contains(&speed), "{speed} m/s with a top speed of 12");
+    assert!(z < -17.0, "the car is at {z}");
+    assert!((6.0..13.5).contains(&speed), "{speed} m/s with a top speed of 12");
     assert_eq!(
         p.eval("return car:find('lamp_l').active, dist(cam.pos, car:find('driver_cam').pos) < 0.01"),
         "true true"
@@ -48,5 +48,7 @@ fn a_bot_drives_the_driver_of_page_one() {
     assert_eq!(p.eval("return car:find('lamp_l').active, car:find('lamp_r').active"), "false false");
     let yaw = num(&mut p, "math.abs((car.yaw + 180) % 360 - 180)");
     assert!(yaw > 5.0, "steering turned it by {yaw} degrees");
+    let up = num(&mut p, "car.up.y");
+    assert!(up > 0.95, "it leans: its upward direction has a height of {up}");
     p.fine();
 }

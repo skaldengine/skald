@@ -20,6 +20,9 @@ impl Members {
         T::add_methods(&mut all);
         all
     }
+    pub fn is_call(&self, name: &str) -> bool {
+        self.calls.contains_key(name) && self.fields.get(name).is_none_or(|f| f.read.is_none())
+    }
     fn read(&mut self, name: impl Into<String>, rust: &str) {
         self.fields.entry(name.into()).or_default().read = Some(luau(rust));
     }
@@ -31,6 +34,13 @@ impl Members {
     }
     fn meta(&mut self, name: impl Into<String>) {
         self.open |= name.into() == "__index";
+    }
+}
+fn after_self<'a, T>(given: &'a str) -> &'a str {
+    let inner = given.strip_prefix('(').and_then(|r| r.strip_suffix(')')).and_then(|r| r.split_once(", "));
+    match inner {
+        Some((one, rest)) if one == type_name::<T>() || one.ends_with("::AnyUserData") => rest,
+        _ => given,
     }
 }
 impl Field {
@@ -68,10 +78,10 @@ impl<T> UserDataMethods<T> for Members {
         self.call(name, type_name::<A>(), type_name::<R>());
     }
     fn add_function<F, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: F) {
-        self.call(name, type_name::<A>(), type_name::<R>());
+        self.call(name, after_self::<T>(type_name::<A>()), type_name::<R>());
     }
     fn add_function_mut<F, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: F) {
-        self.call(name, type_name::<A>(), type_name::<R>());
+        self.call(name, after_self::<T>(type_name::<A>()), type_name::<R>());
     }
     fn add_meta_method<M, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: M) {
         self.meta(name);

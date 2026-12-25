@@ -22,7 +22,7 @@ use std::fmt::Write;
 use told::say;
 use words::optional;
 
-const PLUGIN: &str = include_str!("../../../lua/types/plugin.luau");
+const PLUGIN: &str = include_str!("plugin.luau");
 const HEAD: &str = "-- Every name a script can use, for the completion of an editor. Written by: skald types\n";
 
 fn camel(name: &str) -> String {

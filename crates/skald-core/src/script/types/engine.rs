@@ -12,7 +12,7 @@ pub(super) fn engine(name: &str, all: &Members, said: &All, own: &[(String, Stri
             let _ = writeln!(out, "    {line}");
         }
     };
-    for (field, known) in all.fields.iter().filter(|f| !f.0.starts_with('_')) {
+    for (field, known) in all.fields.iter().filter(|f| !f.0.starts_with('_') && !all.is_call(f.0)) {
         let told = told(field);
         let access = if known.write.is_none() { "read " } else { "" };
         let line = match told {
@@ -22,10 +22,10 @@ pub(super) fn engine(name: &str, all: &Members, said: &All, own: &[(String, Stri
         };
         put(told, line);
     }
-    for (call, known) in all.calls.iter().filter(|c| !c.0.starts_with('_') && !all.fields.contains_key(c.0)) {
+    for (call, known) in all.calls.iter().filter(|c| !c.0.starts_with('_') && all.is_call(c.0)) {
         let told = told(call);
         if name == "Object" && matches!(call.as_str(), "get" | "add") {
-            put(told, format!("{call}: {}", reached(call, own)));
+            put(told, reached(call, own));
             continue;
         }
         let known = told.map_or(known.as_str(), |t| t.kind);
@@ -39,7 +39,6 @@ pub(super) fn engine(name: &str, all: &Members, said: &All, own: &[(String, Stri
 }
 fn reached(call: &str, own: &[(String, String)]) -> String {
     let more = if call == "add" { ", values: any?" } else { "" };
-    let one = |(word, kind): &(String, String)| format!("((self: Object, name: \"{word}\"{more}) -> {kind})");
-    let last = format!("((self: Object, name: string{more}) -> any)");
-    own.iter().map(one).chain([last]).collect::<Vec<_>>().join("\n    & ")
+    let one = |(word, kind): &(String, String)| format!("function {call}(self, name: \"{word}\"{more}): {kind}\n");
+    own.iter().map(one).collect::<String>() + &format!("function {call}(self, name: string{more}): any")
 }

@@ -4,7 +4,7 @@ declare input: Input -- Keys, mouse and gamepad
 declare time: Time -- The time of the game
 declare fx: Effects -- Particles, trails, lightning, decals
 declare ui: Ui -- Draws text and pictures on the screen
-declare audio: Audio -- Sounds
+declare audio: Audio -- Plays sounds and voices
 declare music: Music -- Music that follows the game
 declare canvas: Canvas -- The picture of a 2D scene
 declare nav: Nav -- Ways, doors, noise and light for characters

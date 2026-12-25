@@ -7,7 +7,7 @@ Sim.steps: number -- How many steps it has computed
 Sim.time: number -- Seconds since it began
 Sim.day: number -- The day, from 1
 Sim.hour: number -- The hour of the day, 0 to 24
-Sim.year: number -- The year
+Sim.year: number -- The year of the simulation
 Sim.loaded: number -- How much of the simulation of the server has arrived, 0 to 1
 Sim.lost: { string } -- What a save from an older version of the game lost
 Sim.param: SimValues -- Its values: sim.param.birth_rate = 0.2
@@ -30,7 +30,7 @@ Sim.least(kind: string, formula: string, when: string?): number -- The smallest 
 Sim.ask(question: string): number -- The same as text: "count(people, food < 0.2)"
 Sim.find(kind: string, when: string?, most: number?): { number } -- The ids of those for whom this is true, 100 at most
 Sim.kind(id: number): string? -- What it is
-Sim.name(id: number): string? -- Its name
+Sim.name(id: number): string? -- What somebody is called
 Sim.pos(id: number): vector? -- Where it is
 Sim.get(id: number, name: string?): any -- One of its values, without a name all of them
 Sim.set(id: number, name: string, value: any): () -- Changes one of its values

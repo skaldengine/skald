@@ -54,6 +54,9 @@ fn agrees(rust: &str, said: &str) -> bool {
     if !rust.starts_with('(') {
         return fits(rust, said.trim_start_matches(':').trim());
     }
+    if !said.starts_with('(') {
+        return false;
+    }
     let ((a, x), (b, y)) = (signature(rust), signature(said));
     a.len() == b.len() && a.iter().zip(b).all(|(rust, said)| given(rust, said)) && back(x, y)
 }
@@ -65,7 +68,7 @@ fn the_text_says_the_same_types_as_the_code() {
     for (kind, all) in kinds() {
         let fields = all.fields.iter().filter(|f| !all.calls.contains_key(f.0));
         let fields = fields.map(|(name, f)| (name, f.line(name).split_once(": ").unwrap().1.to_string()));
-        let calls = all.calls.iter().map(|(name, known)| (name, known.clone()));
+        let calls = all.calls.iter().filter(|c| all.is_call(c.0)).map(|(name, known)| (name, known.clone()));
         for (name, rust) in fields.chain(calls) {
             let Some(said) = said.get(&(kind, name.as_str())) else { continue };
             if !agrees(&rust, said.kind) {
@@ -90,6 +93,7 @@ fn a_wrong_type_is_noticed() {
         ("(a: number?): ()", "(a: number): ()"),
         ("(a: number): (number, number)", "(a: number): (number, string)"),
         ("(): boolean", "(): any"),
+        ("(): boolean", ": boolean"),
     ];
     for (rust, said) in good {
         assert!(agrees(rust, said), "{rust} {said}");

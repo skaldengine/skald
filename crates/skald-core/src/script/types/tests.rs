@@ -35,6 +35,11 @@ fn every_name_a_script_can_reach_is_in_the_types() {
         let block =
             text.split(&format!("declare extern type {name} with\n")).nth(1).unwrap_or_else(|| panic!("{name}"));
         let block = block.split("\nend\n").next().unwrap();
+        let lines = block.lines().map(|l| l.trim().trim_start_matches("read "));
+        for line in lines.filter(|l| !l.is_empty() && !l.starts_with("---")) {
+            let field = line.split_once(':').is_some_and(|(name, _)| !name.contains('('));
+            assert!(field || line.starts_with("function "), "an editor cannot read this line of {name}: {line}");
+        }
         for field in all.fields.keys().chain(all.calls.keys()).filter(|name| !name.starts_with('_')) {
             let has = |line: &str| {
                 let line = line.trim().trim_start_matches("read ").trim_start_matches("function ");
@@ -73,7 +78,7 @@ fn a_component_of_the_game_gets_its_type() {
         "-- Drives a car\nreturn component({\n    speed = slider(22, 0, 60), -- top speed\n    \
          lamps = objects(\"a\"),\n    kind = one_of(\"slow\", \"fast\"),\n    goal = may(\"object\"),\n})\n",
     );
-    put("door.luau", "return component({ near = 3 })\n");
+    put("world.luau", "return component({ near = 3 })\n");
     put("big_wheel.luau", &template("big_wheel"));
     let packs = Packages { game: dir.clone(), ..Default::default() };
     let text = types(&packs).unwrap();
@@ -84,10 +89,10 @@ fn a_component_of_the_game_gets_its_type() {
         "    lamps: { Object },\n",
         "    kind: \"slow\" | \"fast\",\n",
         "    goal: Object?,\n",
-        "((self: Object, name: \"driver\") -> Driver)",
-        "((self: Object, name: \"driver\", values: any?) -> Driver)",
-        "((self: Object, name: \"game:door\") -> GameDoor)",
-        "((self: Object, name: \"engine:door\") -> EngineDoor)",
+        "    function get(self, name: \"driver\"): Driver\n",
+        "    function add(self, name: \"driver\", values: any?): Driver\n",
+        "    function get(self, name: \"world\"): GameWorld\n",
+        "    function get(self, name: \"door\"): Door\n",
         "--- What it does, in one sentence\nexport type BigWheel = {\n",
         "    --- what this value means\n    speed: number,\n",
         "declare extern type Light with\n\n",
@@ -98,6 +103,7 @@ fn a_component_of_the_game_gets_its_type() {
         "export type HitEvent = { who: Object, ",
         "export type MatchJoinEvent = { p: any }\n",
         "export type EventName = \"hit\" | ",
+        "    function drop(self, component: string): boolean\n",
     ];
     for part in wanted {
         assert!(text.contains(part), "{part}\n{text}");

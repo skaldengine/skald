@@ -43,7 +43,7 @@ Net.see(metres: number?): () -- On the server: how far players can see, nil = as
 Net.talk(on: boolean): () -- While it is on, the others hear this player
 Net.voice_to(who: string): () -- On the server: who hears whom, such as everybody or only the team
 Player.id: number -- Its number, from 1
-Player.name: string -- Its name
+Player.name: string -- What the player is called
 Player.here: boolean -- Is this player still connected?
 Player.ping: number -- How long a message takes there and back, in ms
 Player.ago: number -- How far in the past this player sees the others, in seconds

@@ -82,7 +82,7 @@ fn rank(name: &str) -> usize {
 fn told(name: &str, prefab: bool, problem: String) -> String {
     match name {
         "mass" => return "mass is written body = { mass = 20 }".into(),
-        _ if name.contains(':') => return problem,
+        _ if name.contains(':') || !problem.starts_with("there is no component") => return problem,
         _ if prefab && KEYS.contains(name) => {
             return format!("'{name}' cannot be set for a whole prefab. Set it on the object afterwards: e.{name} = …");
         }

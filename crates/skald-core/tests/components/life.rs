@@ -161,3 +161,21 @@ fn touched_tells_both_sides_and_the_ground() {
     assert_eq!(said, ["ball floor true true", "floor ball true true"]);
     p.fine();
 }
+#[test]
+fn a_component_may_change_its_object_and_the_world_in_every_call() {
+    let own = "local Own = component({})\nfunction Own:start()\n    self.object.pos = v3(0, 3, 0)\n    world.fade = 0.5\n    \
+               world:spawn({ name = 'child', parent = self.object })\nend\n\
+               function Own:enable() self.object.visible = true end\n\
+               function Own:disable() self.object.visible = false self.object:find('child').active = false end\n\
+               function Own:hurt() self.object.scale = 2 self.object:remove() end\n\
+               function Own:removed() print(`{self.object.name} {self.object.scale}`) end\nreturn Own\n";
+    let mut p = play("own", &[("scripts/components/own.luau", own)]);
+    p.eval("o = world:spawn({ name = 'o', own = {} })");
+    assert_eq!(p.eval("return o.pos == v3(0, 3, 0), world.fade, o:find('child') ~= nil"), "true 0.5 true");
+    p.eval("o.active = false");
+    assert_eq!(p.eval("return o.visible, o:find('child').active"), "false false");
+    p.eval("o.active = true o:send('hurt')");
+    assert_eq!(p.eval("return o.alive, world:find('child') == nil"), "false true");
+    assert_eq!(p.said(), ["o 2"]);
+    p.fine();
+}

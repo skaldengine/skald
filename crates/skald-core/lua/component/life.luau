@@ -206,6 +206,7 @@ function L.tick(dt)
 end
 function L.draw()
     if busy then return end
+    tidy()
     if #draws > 0 then round(draws, "draw") end
 end
 

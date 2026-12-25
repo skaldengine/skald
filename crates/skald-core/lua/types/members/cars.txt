@@ -1,8 +1,8 @@
 Car.entity: Object -- The object that drives
-Car.throttle: number -- 0 to 1
+Car.throttle: number -- How far the throttle is pressed, 0 to 1
 Car.brake: number -- 0 to 1. Held at a standstill it engages reverse, if auto is on
-Car.handbrake: number -- 0 to 1
-Car.clutch: number -- 0 to 1
+Car.handbrake: number -- How far the handbrake is pulled, 0 to 1
+Car.clutch: number -- How far the clutch is pressed, 0 to 1
 Car.steer: number -- -1 = left, 1 = right
 Car.gear: number -- -1 = reverse, 0 = neutral, 1 and more = ahead
 Car.auto: boolean -- Does it change gear by itself?
@@ -39,7 +39,7 @@ Car.traction_works: number -- How much the traction control holds back right now
 Car.airborne: number -- Seconds since the last wheel left the ground
 Car.lean: number -- Degrees it leans to the right
 Car.fallen: boolean -- Does a motorcycle lie on its side?
-Car.damage: number -- 0 to 1
+Car.damage: number -- How broken it is, 0 to 1
 Car.frail: number -- How much of the damage is felt while driving, 0 to 1
 Car.wounds: any -- What is broken
 Car.dirt: number -- 0 to 1. Setting it to 0 washes it
@@ -52,7 +52,7 @@ Car.eyes: vector -- Where the eyes of the driver are, in the axes of the car
 Car.inside: boolean -- True = the camera sits in the car, so the driver is not drawn
 Car.wipers: number? -- 0 to 1, nil = as the rain needs it
 Car.manned: boolean -- False = no driver is drawn
-Car.lights: number -- 0 to 1
+Car.lights: number -- How bright its lights are, 0 to 1
 Car.wheels: any -- Its wheels: load, slip, angle, heat, wear, surface, wet, touching, travel, spin, float, flat
 Car.things: { Object } -- Everything that belongs to it: wheels, parts, lamps
 Car.driver: any -- Its driver, nil without one. A table makes or changes one

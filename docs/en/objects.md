@@ -13,7 +13,7 @@ Everything in a scene is an object. An object has a name, a place, objects below
 model = "car_body"
 body = { mass = 1200 }
 collider = { shape = "box", size = [0.9, 0.6, 2.1], offset = [0, 0.7, 0] }
-vehicle = { power = 900, brake = 1500 }
+vehicle = { power = 2200, brake = 1500 }
 driver = { speed = 22 }
 
 [[object]]
