@@ -35,6 +35,24 @@ Ten more values exist only for trying things out, through `skald set`. They last
 | `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |
 | `quality.weather` | 1 | Steps through [clouds](weather.md) and number of drops and flakes, 0.4 to 2 |
 
+## Measured frame rates
+
+<!-- PERF -->
+Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a window without vertical sync, with version 0.2.0 on 24 December 2026.
+
+| Scene | Output | Frames per second | Slowest 1 % | GPU per frame | Drawn at |
+|---|---|---|---|---|---|
+| Klamm, a walk through the gorge | 1080p | 80 | 33 | 12.3 ms | 37 % |
+| Weltenflug, the whole flight | 1080p | 77 | 37 | 12.8 ms | 52 % |
+| Weltenflug, the first minute | 1440p | 68 | 24 | 14.5 ms | 34 % |
+| Winterwacht, opening at the fire | 1080p | 68 | 33 | 14.4 ms | 47 % |
+| A new third person game from `skald new` | 1080p | 82 | 37 | 12.0 ms | 67 % |
+
+"Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. The slowest frames are a known weakness of this version: now and then one takes twice as long as the others, although neither the processor nor the graphics card has more to do. Klamm needs 5.8 GB of graphics memory and is loaded after 3 seconds. All light is ray traced in every row.
+
+`skald play --no-vsync --bench 88` in the folder of [Weltenflug](https://github.com/skaldengine/weltenflug) repeats the second row on your machine.
+<!-- /PERF -->
+
 ## Reading `skald perf`
 
 ```sh
