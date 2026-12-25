@@ -11,7 +11,7 @@ struct Push {
 
 void mean(uint2 px, uint noisy, uint sum, uint dst) {
     float4 c = T2[noisy].Load(int3(px, 0));
-    if (pc.n > 0) c = lerp(RW[sum][px], c, 1.0 / (pc.n + 1));
+    if (pc.n > 0) c = lerp(rw_load(sum, px), c, 1.0 / (pc.n + 1));
     RW[sum][px] = c;
     RW[dst][px] = c;
 }

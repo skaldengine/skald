@@ -12,6 +12,7 @@ repository = "https://github.com/skaldengine/skald"
 skald-files = { path = "crates/skald-files" }
 skald-packages = { path = "crates/skald-packages" }
 skald-start = { path = "crates/skald-start" }
+skald-draw = { path = "crates/skald-draw" }
 skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
@@ -32,6 +33,7 @@ skald-sound = { path = "crates/skald-sound", default-features = false }
 skald-server = { path = "crates/skald-server" }
 skald-tones = { path = "crates/skald-tones" }
 skald-edit = { path = "crates/skald-edit" }
+skald-upgrade = { path = "crates/skald-upgrade" }
 skald-matter = { path = "crates/skald-matter" }
 skald-props = { path = "crates/skald-props" }
 skald-read = { path = "crates/skald-read" }
@@ -48,6 +50,7 @@ bytemuck = { version = "1.25", features = ["derive"] }
 half = { version = "2.7", features = ["bytemuck"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
+sha2 = { version = "0.11", default-features = false }
 toml = "1"
 toml_edit = "0.25"
 rayon = "1.12"

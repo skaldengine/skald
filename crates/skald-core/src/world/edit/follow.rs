@@ -36,7 +36,7 @@ impl Follow {
         // Die Straße liegt vor allem anderen da und gehört keiner Beschreibung
         let road = w.garage.as_ref().map_or(0, |g| g.road);
         let mut all = w.entities.iter().filter(|e| e.id != road).peekable();
-        let extra = |e: &Entity| e.origin.is_none() && (e.attach.is_some() || w.car_of(e.id).is_some());
+        let extra = |e: &Entity| e.origin.is_none() && (e.is_child() || w.car_of(e.id).is_some());
         let mut entity = vec![];
         for d in &w.scene.entity {
             let mut ids: Vec<u32> = all.next().map(|e| e.id).into_iter().collect();

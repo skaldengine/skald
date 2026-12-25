@@ -3,6 +3,7 @@
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local save = require("skald/save")
+local whose = require("skald/whose")
 local C = U.color
 local X = {}
 local HIGH, WIDE = 600, 360
@@ -127,7 +128,7 @@ function X.open(mode, o)
             body(mode, done),
         })
     end, {
-        modal = true, pause = require("skald/act").send == nil, dim = 0.5, order = 25, rise = 18,
+        modal = true, pause = not whose.shared(), dim = 0.5, order = 25, rise = 18,
         closed = function()
             if after then after() elseif o.closed then o.closed() end
         end,

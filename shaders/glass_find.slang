@@ -70,7 +70,7 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
         if (pc.id == 0)
             RW[pc.s->mask_out][px] = 0;
         else if (near == 0)
-            near = -abs(RW[pc.s->near_out][px].x);
+            near = -abs(rw_load(pc.s->near_out, px).x);
         RW[pc.s->near_out][px] = near;
     }
     GroupMemoryBarrierWithGroupSync();

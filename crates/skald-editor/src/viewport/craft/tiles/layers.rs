@@ -20,16 +20,16 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         ui.label(theme::strong("Layers, the front one first").size(12.5).color(theme::BRIGHT));
-        ui.menu_button(icons::PLUS, |ui| {
+        let menu = ui.menu_button(icons::PLUS, |ui| {
             for n in NEW {
                 if ui.button(n.0).clicked() {
                     add(cx, n);
                     ui.close();
                 }
             }
-        })
-        .response
-        .on_hover_text("New layer");
+        });
+        crate::named::Named::named(&menu.response, egui::Role::Button, "New layer");
+        menu.response.on_hover_text("New layer");
     });
     let all = board::all(cx, "layer");
     let on = board::map(cx).map(|m| board::layer_of(cx, m));

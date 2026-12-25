@@ -116,6 +116,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
 | `crates/skald-render/src/frame/draw/` | The frame, pass by pass. What comes before is in `frame/prepare.rs` |
 | `crates/skald-render/src/paper/`, `crates/skald-render/tests/frames/` | Runs the renderer without a card and compares the list of its commands, *The list of a frame* in `docs/en/architecture.md` |
+| `crates/skald-draw/`, `crates/skald-gpu/src/steps/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machine that carries them out. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |

@@ -71,6 +71,7 @@ pub fn add(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind) {
             }));
         }
     });
+    crate::named::Named::named(&menu.response, egui::Role::Button, "Add to this file");
     menu.response.on_hover_text("Add to this file");
 }
 fn add_named(cx: &mut Cx, name: &str) {

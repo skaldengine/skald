@@ -11,7 +11,7 @@ mod sync;
 
 pub(crate) use aside::Lanes;
 pub use draw::Attach;
-pub(crate) use sync::{ANY, SIDE, transition, transition_on};
+pub(crate) use sync::{ANY, Due, SIDE, change, everything, transition, transition_on};
 
 use crate::Gpu;
 use ash::vk;
@@ -20,7 +20,6 @@ use std::{
     cell::{Cell, RefCell},
     sync::{Arc, atomic::AtomicBool},
 };
-use sync::Due;
 
 /// Befehle eines Frames. Bild-Übergänge laufen über [`Cmd::using`].
 pub struct Cmd {
@@ -57,8 +56,7 @@ impl Cmd {
         self.settle();
         self.raw
     }
-    fn push<P: bytemuck::NoUninit>(&self, p: &P) {
-        let b = bytemuck::bytes_of(p);
+    fn push(&self, b: &[u8]) {
         assert!(b.len() <= 128);
         unsafe { self.gpu.dev.cmd_push_constants(self.raw, self.gpu.layout, vk::ShaderStageFlags::ALL, 0, b) };
     }

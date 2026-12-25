@@ -1,5 +1,6 @@
 //! Alle Teile mit ihrer mittleren und längsten Zeit, die teuersten oben, und was sich seit dem Vergleich geändert hat.
 use super::{Frame, Profile, chart, ink};
+use crate::named::Named;
 use crate::theme::{self, widgets};
 use egui::{Align2, FontId, Rect, ScrollArea, Sense, Ui, pos2, vec2};
 use std::collections::HashMap;
@@ -51,6 +52,7 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
     let all = ui.available_width();
     let font = |s: f32| FontId::proportional(s);
     let (r, resp) = ui.allocate_exact_size(vec2(all, 18.0), Sense::click());
+    resp.named(egui::Role::Button, "Sort by the longest time").on(by);
     let g = ui.painter().clone();
     let cols =
         [(all - 118.0, if p.base.is_some() { "change" } else { "" }), (all - 62.0, "ms"), (all - 10.0, "longest")];
@@ -67,6 +69,7 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
         for i in seen {
             let q = &rows[i];
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), LINE), Sense::hover());
+            resp.says(&q.name);
             let g = ui.painter_at(r);
             if resp.hovered() {
                 g.rect_filled(r, 0.0, theme::HOVER);

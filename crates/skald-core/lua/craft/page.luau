@@ -1,6 +1,7 @@
 -- Werkbank: links die Rezepte, rechts, was hineingehört und was entsteht. Dauert es, füllt sich ein Balken.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
+local goods = require("skald/bag/pieces")
 local bag = require("skald/bag")
 local act = require("skald/act")
 local craft = require("skald/craft")
@@ -138,7 +139,7 @@ function X.body(page, at)
         gap = 34,
         list(all),
         U.scroll({ w = 340, h = HIGH, U.column(needs) }),
-        P.detail(P.about(now.item, bag.mine), "grow", HIGH),
+        P.detail(goods.about(now.item, bag.mine), "grow", HIGH),
     })
 end
 -- at: Werkstatt aus recipes.toml, ohne sie nur, was überall geht
@@ -150,7 +151,7 @@ function X.open(at)
         local title = tr("ui.page_craft", nil, "Crafting")
         return P.page({
             title = if at then tr("ui.station_" .. at, nil, at) else title,
-            foot = P.refusal() or P.load(bag.mine),
+            foot = P.refusal() or goods.load(bag.mine),
             hints = { { "menu_back", tr("ui.close", nil, "Close") } },
             X.body("craft", at),
         })

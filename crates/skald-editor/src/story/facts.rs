@@ -1,5 +1,6 @@
 //! Tatsachen als Tabelle: Wert zu Beginn, Wert im laufenden Spiel, Notiz, und wo sie vorkommen.
 use super::live;
+use crate::named::Named;
 use crate::{
     editor::Cx,
     inspector::text,
@@ -114,6 +115,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
 }
 fn row(ui: &mut Ui, cx: &mut Cx, f: &Fact, nr: usize) {
     let (all, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 3.0), Sense::click());
+    back.named(egui::Role::Row, &f.name);
     if nr % 2 == 1 {
         ui.painter().rect_filled(all, 0.0, theme::STRIPE);
     }

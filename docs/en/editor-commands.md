@@ -1,0 +1,150 @@
+# Commands of the editor
+
+**This is being built.** The types and tables on this page exist. Most commands in them answer *is not built yet*, and neither the command line nor MCP offers them. Until they are finished, the [editor](editor.md) and the [command line](cli.md) work as described there.
+
+Whatever changes a project is a command. A button, a key, a menu entry, `skald …` in a terminal and an agent over MCP all call the same one. So everything a human can do an agent can do as well, everything can be taken back, and every step has a name on it.
+
+## Four tables
+
+| Table | Where | Runs on | Groups |
+|---|---|---|---|
+| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `edit`, later `file` `screen` `package` `git` |
+| Editor | `crates/skald-editor/src/actions/mod.rs` | the open editor | `editor` |
+| World | `crates/skald-cli/src/commands/` | the running game | `look` `press` `query` `eval` … |
+| Tools | `crates/skald-cli/src/tools/` | a process of its own | `check` `test` `build` `docs` … |
+
+The first two have the same shape, `Action<C>`, where `C` is what the command works on:
+
+```rust
+Action {
+    name: "object.rename",
+    help: "Rename an object and adapt the keys that name it",
+    args: &[WHAT, Arg::must("name", Kind::Text, "The new name without the path")],
+    effect: Effect::Changes,
+    run: Some(rename),
+}
+```
+
+`object.rename` is `skald object rename` in a terminal and the tool `object` with `"do": "rename"` over MCP. `--help` and the description for agents come from `help` and `args`. A command without `run` is agreed on but not built.
+
+| `Effect` | Meaning |
+|---|---|
+| `Reads` | Changes nothing, may run without asking |
+| `Changes` | Goes through the history, knows `--dry`, can be taken back |
+| `Runs` | Starts, stops or drives something, for example the game |
+| `Shows` | Changes only what the human sees |
+
+### The group `editor`
+
+It answers only while the editor is open.
+
+| Command | |
+|---|---|
+| `editor state` | Scene, selection, window with the focus, whether the game plays, and how changes of agents are treated |
+| `editor look` | The picture the human sees right now |
+| `editor select WHAT` | Selects objects for the human |
+| `editor show WHAT` | Moves the view to objects |
+| `editor open PLACE` | Opens a file, also at a line: `scripts/start.luau:12` |
+| `editor windows` | What the windows show, as [elements](#elements) |
+
+`selected` and `visible` are addresses wherever an address is allowed: `skald object get selected`. An object with such a name is `./selected`.
+
+## Who did it
+
+Every step of the history has an author:
+
+```rust
+pub struct Author { pub kind: Who, pub name: String, pub task: Option<String> }
+pub enum Who { Human, Agent, File, Game }
+```
+
+`File` is a change that came without a command, from a text editor for example. `task` bundles the steps of one piece of work: *Make the market warmer*. As text it is `{"kind": "agent", "name": "Claude", "task": "Make the market warmer"}`, and what is not known is left out.
+
+### Changes of agents
+
+There are three ways to work with agents. The human chooses one, it holds for all agents and all projects, and is kept in `agents.toml` in the folder of the user, never in the project:
+
+```toml
+review = "after"
+ask_before_large_delete = true
+large_delete = 20
+```
+
+| `review` | | A change counts | An answer says |
+|---|---|---|---|
+| `"after"` | *Review afterwards*, the default | at once, and stands in a list | `"review": "open"` |
+| `"ask"` | *Ask first* | after *Accept* | `"review": "waiting"` |
+| `"off"` | *Off* | at once, without a list. The history still says who did it | `"review": "none"` |
+
+With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways. `Agents::fate` in `crates/skald-edit/src/actions/author.rs` decides this in one place.
+
+An agent can read the setting with `editor state` but no command changes it.
+
+## Buttons
+
+A button is no command of its own. It says how a command looks and which values it gets:
+
+```rust
+Button::new("object.delete", "Delete")
+    .icon(icons::TRASH)
+    .menu("Edit")
+    .keys(&[(Context::Scene, "Delete"), (Context::Hierarchy, "Delete")])
+    .fill(chosen)
+```
+
+- `fill` turns the selection into arguments. `None` means that the button is grey.
+- `.gap()` draws a line above it in the menu, `.toggle(f)` shows a check mark.
+- `run` may also name one of the older actions of the editor (`crates/skald-editor/src/action.rs`), such as `play.start`, as long as those exist.
+- A module lists its buttons as `BUTTONS`, and `LISTS` in `crates/skald-editor/src/buttons/mod.rs` names the modules. A test finds buttons whose command does not exist and keys that are taken twice.
+
+### Contexts
+
+The window with the focus is asked first whether a key means something to it, then what holds everywhere. The same key may mean two things in two contexts, never in one.
+
+| `Context` | Windows |
+|---|---|
+| `global` | everywhere, and all windows not named here |
+| `scene` | the picture of the scene |
+| `hierarchy` | the tree of objects |
+| `files` | *Library* and *Files* |
+| `scripts` | *Scripts* and *Shaders* |
+| `sequence` | *Sequence* and *Animation* |
+| `menus` | the editor for [screens](screens.md) |
+| `game` | the picture of the running game |
+
+`cx.ed.keys.context` is the context of the window with the focus.
+
+## Windows
+
+A module lists its windows as `PANELS`, `crates/skald-editor/src/panel.rs` puts them together. An empty list is no window. [A new panel](editor.md#a-new-panel) shows how to write one.
+
+What hangs on the mouse while dragging is one type for all windows, `drag::Load`: files, things from the library, objects, a component, a colour or a text.
+
+## Elements
+
+The editor can say what it shows as a tree of elements, the one a screen reader gets. Tests compare it, and it is the answer of `editor windows`:
+
+```text
+panel "Hierarchy"
+  row "market" open
+    row "campfire" level 1 on by agent
+panel "Inspector"
+  number "light.power" = "9" by agent was "6"
+  button "Accept"
+  button "Reject" disabled
+```
+
+One line is one element, two spaces deeper means inside. In this order, and only if there is something to say:
+
+1. the kind: `panel` `bar` `window` `menu` `hint` `group` `list` hold others. `button` `checkbox` `switch` `radio` `text` `heading` `link` `field` `page` `number` `slider` `choice` `color` `image` `picture` `row` `tile` `mark` `tab` `section` `progress` `item` `message` `area` do not
+2. the name in quotes
+3. `= "value"`
+4. `level N` in a tree, from 1
+5. `on`, or `off` for what can be ticked
+6. `open` or `closed`
+7. `disabled`
+8. `hidden`: it is there but outside of what can be seen
+9. `by agent`, `by file` or `by game`: who changed it, until it has been reviewed
+10. `was "value"`: the value before that change
+
+Places and colours are not in it, so a new font or theme breaks no test.

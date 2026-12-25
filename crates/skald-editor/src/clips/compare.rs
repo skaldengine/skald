@@ -28,11 +28,13 @@ pub fn bar(ui: &mut Ui, cx: &mut Cx, all: &[Clip], c: &Clip) {
         toggle(&mut cx.ed.clips, all, c);
     }
     let Some(o) = &mut cx.ed.clips.other else { return };
-    ComboBox::from_id_salt("other").width(110.0).selected_text(&o.name).icon(widgets::caret).show_ui(ui, |ui| {
-        for x in all {
-            ui.selectable_value(&mut o.name, x.name.clone(), &x.name);
-        }
-    });
+    let list =
+        ComboBox::from_id_salt("other").width(110.0).selected_text(&o.name).icon(widgets::caret).show_ui(ui, |ui| {
+            for x in all {
+                ui.selectable_value(&mut o.name, x.name.clone(), &x.name);
+            }
+        });
+    crate::named::Named::named(&list.response, egui::Role::ComboBox, "Compare with");
     let tip = "Compare the same share of both, not the same second";
     if widgets::tool(ui, true, o.share, icon(icons::ARROWS_HORIZONTAL), tip, 26.0).clicked() {
         o.share ^= true;

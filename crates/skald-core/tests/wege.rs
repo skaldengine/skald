@@ -182,7 +182,7 @@ fn what_somebody_holds_goes_through_a_seam_and_back() {
         };
         let (hero, torch, spark) = (one("hero"), one("torch"), one("spark"));
         assert!((hero.pos.x - x).abs() < 0.1, "{} instead of {x}", hero.pos.x);
-        assert_eq!([torch, spark].map(|e| e.attach.as_ref().map(|a| a.parent)), [Some(hero.id), Some(torch.id)]);
+        assert_eq!([torch, spark].map(|e| e.parent()), [Some(hero.id), Some(torch.id)]);
         assert_eq!(w.fx.sources.iter().map(|s| s.follow).collect::<Vec<_>>(), [Some(torch.id)]);
         assert!(torch.saved.is_some() && torch.tags == ["lit"]);
         spark.light.as_ref().unwrap().target.unwrap().x

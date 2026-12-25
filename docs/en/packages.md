@@ -75,7 +75,8 @@ packages/lanterns/
   package.toml          name, version, what it needs
   README.md             what it is for
   parts/lantern.luau    parts.lantern = { … } in scenes
-  scripts/night.luau    require("lanterns/night")
+  scripts/init.luau     require("@lanterns")
+  scripts/night.luau    require("@lanterns/night")
   prefabs/post.toml     prefab = "lanterns/post"
   materials.toml        materials
   models/, textures/, sounds/
@@ -98,10 +99,11 @@ weather_tools = "2"
 |---|---|
 | `name` | Same as the folder: letters a–z, digits, `_` |
 | `version` | Three numbers. The first one goes up when something no longer works as before |
-| `format` | `2` for a new package. Without it the file has the first format, which goes on working. The only difference is what `skald` under `[needs]` means |
+| `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
 | `title`, `tags`, `home` | The name for people, words to search for, the address of its page. Nothing shows them yet, they are for the list under [What is planned](#what-is-planned) |
 | `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.1 has none of them, so every entry is an error |
+| `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
 
 `name` and `version` are required. Other keys are errors.
@@ -128,12 +130,15 @@ Two packages with the same model, material or part are an error that names both.
 
 This holds for everything that is addressed without the name of the package: models, textures, sounds, parts, characters, clips, materials, moods and lights. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
 
-Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("lanterns/night")`.
+Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
+
+A script of a package is required with `@` and the name of the package. `require("@lanterns")` alone loads `scripts/init.luau`, the entry of the package. `@` always means a package, so a scene of the game may have the same name: `require("lanterns")` is `scripts/lanterns.luau` of the game. Without `@`, `require("lanterns/night")` goes on working and gives the same table. The modules of the engine have the name `skald`: `require("@skald/menu")` is `require("skald/menu")`.
 
 | In the package | In the game |
 |---|---|
 | `parts/lanterns_glow.luau` | `parts.lanterns_glow = {}` |
-| `scripts/night.luau` | `require("lanterns/night")` |
+| `scripts/init.luau` | `require("@lanterns")` |
+| `scripts/night.luau` | `require("@lanterns/night")` |
 | `prefabs/post.toml` | `prefab = "lanterns/post"` |
 | `scenes/demo.toml` | `skald dev --scene lanterns/demo`, `world:load("lanterns/demo")` |
 | `models/lanterns_lantern.skraw` | `model = "lanterns_lantern"` |
@@ -142,6 +147,24 @@ Scripts, prefabs and scenes carry the name of the package in front. Inside a pac
 The names of files stay inside the game and its packages, see [Names of files](scripting.md#names-of-files).
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
+
+## A package that uses the network
+
+Whoever installs a package wants to know whether it talks to other computers. So a package with `format = 2` says it, above `[needs]`:
+
+```toml
+uses = ["network"]
+```
+
+Without this line its scripts do not get at the network. `require("skald/net")` fails, and so does every module that brings it: `skald/match` and most of what is below it, `skald/race/online`, `skald/goods`. It does not matter how the name was put together or whether the game has loaded the module before. The message names the package, the file and the line that is missing:
+
+```text
+require("skald/match"): the package 'lamps' uses the network without saying so. Write uses = ["network"] above [needs] in …/package.toml
+```
+
+The scripts of the game are not limited, also not one that replaces a script of the package. A package without `format = 2` runs as before. Modules that only ask whether a game is played together, such as `skald/players` and `skald/mount`, need no line.
+
+This is there so that nobody forgets the line. It is no wall against a package that wants to hide something: all scripts share one memory. What the game hands over, for example the table `net` in a global or as an argument, the package can use. The same goes for the values under `e.net`, and for text that a script compiles under the name of another file. Only install packages from people you trust.
 
 ## Commands
 
@@ -170,7 +193,7 @@ The usual way to a package leads through a game that already has it.
 
 1. `skald package new doors`, and delete what you do not need of the example.
 2. Move the files over: the script into `scripts/`, the part into `parts/`, model and textures too. Give models, parts and materials the name of the package in front.
-3. Change the names where they are used: `require("doors/slide")`, `prefab = "doors/gate"`.
+3. Change the names where they are used: `require("@doors/slide")`, `prefab = "doors/gate"`.
 4. Take out what belongs to the one game: names of its scenes, keys of its `store`, texts. What a game should decide becomes an option of the [part](building-blocks.md#a-part-of-your-own) with a default.
 5. Put one of each thing into `scenes/demo.toml` and let a [bot](testing.md#bots) use them.
 6. `skald package check doors`, then `skald package add doors` in the game, `skald check` and `skald test`.
@@ -195,6 +218,10 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'` | A mistake in `[packages]` or `[needs]`. Write the name of the folder |
 | `… already names '…'` | It is in `game.toml` already |
 | `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
+| `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
+| `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
+| `…: the package '…' uses the network without saying so. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
+| `this Skald does not know uses = ["…"], only network` | A mistake in the word, or the package was made for a newer Skald |
 | `… mistakes in the package …` | The lines above it name them |
 
 ## What is planned
@@ -213,6 +240,27 @@ tools = { path = "../shared/tools" }
 ```
 
 Today only the version is allowed there, the rest is an error. Copy the folder into `packages/` instead.
+
+### Which version a game will get
+
+- What is in `packages.lock` stays as long as it suits. A new package changes others only if there is no other way, `skald package update` takes the newest that suit.
+- The newest version for this Skald is taken, not the newest of all, and the answer names the newer one: `racing 2.0.0 exists, but needs Skald 0.4`. If two do not go together, an older one of them is tried. If that does not help either, the message names both.
+- What a package needs comes from the same list as the package. If it is to come from another one, `[packages]` of the game says so. Nothing is ever taken from the list of Skald because a private list does not have it.
+- A version that was made for an older Skald and that nobody has tried with this one is taken only with `--untested`. In the lock it stays, with a warning.
+- A withdrawn version is never chosen anew. A game that has it in the lock keeps it, with a warning. A blocked one is refused there as well, unless `game.toml` has `allow_blocked = ["racing 1.1.0"]` at the top.
+
+A private list has a name and an address. The name has `a-z 0-9 _` and is not `skald`, `folder` or `git`. A login does not belong into the address but into an environment variable, here `SKALD_TOKEN_STUDIO`:
+
+```toml
+[registries]
+studio = "https://packages.example.com/index.json"
+```
+
+### What the checksum covers
+
+The checksum covers the names and the bytes of all files, exactly as they lie there. A script with CRLF at the ends of its lines has another checksum than the same one with LF, so Git should not change them: `* -text` in `.gitattributes` of the package. Links are refused.
+
+Files and folders whose names begin with a dot are not part of a package. An archive may not have any. In a folder, Skald names those that it could read, for example `parts/.old.luau`. In an archive, names have only `a-z A-Z 0-9 _ - .`, none that Windows keeps for itself like `con`, no two that differ only in capitals, and only the endings of files that Skald uses.
 
 ## What it costs
 

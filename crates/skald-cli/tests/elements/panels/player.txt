@@ -1,0 +1,117 @@
+bar "Keys and options"
+  button "Scroll tabs right"
+  button "Library"
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find"
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options" on
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close" hidden
+  button "Shaders" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Keys and options"
+  button "Keys" on
+  button "Options"
+  button "New action"
+  field "Search" = ""
+  section "Movement" open
+  row "Jump"
+  button "Space"
+  button "One more for Jump"
+  button "A"
+  button "One more for Jump"
+  row "Sprint"
+  button "Shift"
+  button "Right shift"
+  button "One more for Sprint"
+  button "LS"
+  button "LT"
+  button "One more for Sprint"
+  row "Walk left"
+  button "A"
+  button "Left arrow"
+  button "One more for Walk left"
+  button "D-pad left"
+  button "One more for Walk left"
+  row "Walk right"
+  button "D"
+  button "Right arrow"
+  button "One more for Walk right"
+  button "D-pad right"
+  button "One more for Walk right"
+  row "Walk forward"
+  button "W"
+  button "Up arrow"
+  button "One more for Walk forward"
+  button "D-pad up"
+  button "One more for Walk forward"
+  row "Walk back"
+  button "S"
+  button "Down arrow"
+  button "One more for Walk back"
+  button "D-pad down"
+  button "One more for Walk back"
+  row "Walk slowly"
+  button "One more for Walk slowly"
+  button "One more for Walk slowly"
+  section "Combat" open
+  row "Light attack" hidden
+  button "One more for Light attack" hidden
+  button "One more for Light attack" hidden
+  row "Heavy attack" hidden
+  button "One more for Heavy attack" hidden
+  button "One more for Heavy attack" hidden
+  row "Dodge" hidden
+  button "One more for Dodge" hidden
+  button "One more for Dodge" hidden
+  row "Lock on target" hidden
+  button "One more for Lock on target" hidden
+  button "One more for Lock on target" hidden
+  row "Heal" hidden
+  button "One more for Heal" hidden
+  button "One more for Heal" hidden
+  row "Guard" hidden
+  button "One more for Guard" hidden
+  button "One more for Guard" hidden
+  section "World" open hidden
+  row "Interact" hidden
+  button "E" hidden
+  button "Enter" hidden
+  button "One more for Interact" hidden
+  button "X" hidden
+  button "One more for Interact" hidden
+  row "Journal" hidden
+  button "J" hidden
+  button "Tab" hidden
+  button "One more for Journal" hidden
+  button "View" hidden
+  button "One more for Journal" hidden
+  section "Scenes" open hidden
+  row "Pause menu" hidden
+  button "Esc" hidden
+  button "P" hidden
+  button "One more for Pause menu" hidden
+  button "Menu" hidden
+  button "One more for Pause menu" hidden
+  row "Skip" hidden
+  button "Space" hidden
+  button "Enter" hidden
+  button "One more for Skip" hidden
+  button "A" hidden
+  button "One more for Skip" hidden

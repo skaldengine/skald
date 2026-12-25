@@ -5,6 +5,7 @@ use super::{
     pull::{self, Act, Pull},
     read::Clip,
 };
+use crate::named::Named;
 use crate::{editor::Cx, lens::Lens, theme};
 use egui::{Align2, Color32, CursorIcon, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, vec2};
 use glam::{Quat, Vec3};
@@ -161,6 +162,7 @@ pub fn handle(ui: &mut Ui, cx: &mut Cx, g: &Painter, (l, u): (&Lens, f32), grip:
     let Some(at) = l.at(grip.at).filter(|q| l.rect.contains(*q)) else { return Did::default() };
     let id = ui.scope_id().with((grip.name, &grip.key));
     let r = ui.interact(Rect::from_center_size(at, Vec2::splat(15.0)), id, Sense::click_and_drag());
+    r.named(egui::Role::GraphicsSymbol, &format!("{} {}", grip.name, grip.key));
     let (lit, held) = (r.hovered() || r.dragged(), r.dragged());
     draw(g, l, grip, at, lit);
     if r.drag_started() {
