@@ -260,3 +260,27 @@ fn a_figure_stands_in_a_scene_of_three_dimensions() {
     w.get_mut(id).unwrap().visible = false;
     assert!(w.cards(&w.cam).is_none());
 }
+#[test]
+fn pictures_and_tiles_come_from_packages_too() {
+    let info = "title = \"t\"\nstart = \"s\"\n[packages]\nzoo = \"1\"\n";
+    let scene = "[canvas]\n[[map]]\nname = \"ground\"\ntiles = \"doll\"\nrows = \"#\"\n[[entity]]\nsprite = \"doll\"\n";
+    let files = [
+        ("game.toml", info),
+        ("scenes/s.toml", scene),
+        ("scripts/s.luau", ""),
+        ("packages/zoo/package.toml", "name = \"zoo\"\nversion = \"1.0.0\"\n"),
+        ("packages/zoo/tiles/doll.toml", "size = 4\n[tile.rock]\nkey = \"#\"\nsolid = true\n"),
+        ("packages/zoo/sprites/note.txt", ""),
+    ];
+    let a = game("ebene_paket", &files);
+    puppe::doll(&a);
+    let zoo = a.game.join("packages/zoo");
+    std::fs::copy(a.game.join("sprites/doll.png"), zoo.join("tiles/doll.png")).unwrap();
+    for end in ["png", "toml"] {
+        let file = format!("sprites/doll.{end}");
+        std::fs::rename(a.game.join(&file), zoo.join(&file)).unwrap();
+    }
+    let g = Game::new(&a, "s", Default::default()).unwrap();
+    assert_eq!(g.eval("return canvas:map('ground'):get(v2(0.1, 0.1))").unwrap(), "rock");
+    assert!(a.shelf.get("doll").is_ok() && a.shelf.refresh().is_empty());
+}
