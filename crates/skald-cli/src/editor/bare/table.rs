@@ -1,8 +1,10 @@
 use super::super::{
+    acts::obey,
     desk::last_scene,
     pace::{Seen, moves},
     play::{begun, opened, paused, playing, pose, stopped},
 };
+use crate::dev::{By, Dev};
 use anyhow::{Result, anyhow};
 use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game, tick::Stage};
 use skald_editor::{
@@ -31,6 +33,7 @@ pub struct Table {
     pub busy: u32,
     seen: Seen,
     pub next: Option<Option<PathBuf>>,
+    dev: Option<Dev>,
 }
 fn live<'a>(a: &'a mut Assets, game: &'a mut Game) -> Live<'a> {
     Live { a, r: None, gpu: None, game }
@@ -57,15 +60,17 @@ impl Table {
         let models = a.all_models()?;
         a.ready(&models)?;
         a.load_infos(&models)?;
-        let game = still(&mut a, &scene)?;
+        let world = still(&mut a, &scene)?;
         ed.docs.p.publish(&a);
-        ed.enter_world(&game.world.borrow());
+        ed.enter_world(&world.world.borrow());
         ed.catch_up();
-        ed.look.enter(&scene, &game.world.borrow());
+        ed.look.enter(&scene, &world.world.borrow());
+        let dev = Dev::start(root, game, By::Editor);
+        let dev = dev.inspect_err(|e| log::info!("Commands do not reach this editor: {e:#}")).ok();
         Ok(Self {
             shell: Shell::new(ed, true),
             a,
-            game,
+            game: world,
             parked: None,
             missed: false,
             steps: 0,
@@ -73,9 +78,11 @@ impl Table {
             busy: 90,
             seen: None,
             next: None,
+            dev,
         })
     }
     pub fn frame(&mut self, raw: RawInput, size: [u32; 2], keys: Input) -> (Duration, bool) {
+        self.obey();
         self.shell.ed.library.thumbs.forget_seen();
         self.shell.ed.profile.rest();
         let shown = self.shell.frame(0, raw, size, Some(live(&mut self.a, &mut self.game)));
@@ -90,6 +97,13 @@ impl Table {
             self.look(keys.dt);
         }
         (shown.again, scene)
+    }
+    fn obey(&mut self) {
+        let Some(dev) = &mut self.dev else { return };
+        if obey(dev, &mut self.shell.ed, Some(&*self.game.world)) {
+            self.busy = self.busy.max(60);
+        }
+        dev.refuse("needs an editor with a graphics card, this one runs with --no-gpu");
     }
     fn follow(&mut self) -> bool {
         let changed = self.shell.ed.sync(&mut live(&mut self.a, &mut self.game));

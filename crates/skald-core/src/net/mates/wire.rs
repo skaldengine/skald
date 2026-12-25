@@ -3,17 +3,18 @@ use super::{
         Net, Role,
         letters::{Letter, SAY, SORT, STATE, mark},
         own::Own,
+        port,
         rules::Rules,
     },
     MATES, Mate,
 };
 use crate::world::World;
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use skald_net::{
     bits::{Reader, Writer},
     conn::TALK,
     door::{Guest, LEFT, News, Phase, Wish, own_of},
-    line::{Line, MS, Time, Udp},
+    line::{Line, MS, Time},
     share::{Value, write_presses},
 };
 
@@ -69,7 +70,7 @@ impl Net {
         let line: Box<dyn Line> = match &self.mates.lines {
             Some(l) => l(n),
             None if self.is_simulated() => bail!("this simulated game has no line for one more"),
-            None => Box::new(Udp::open(0, to.to.ip().is_loopback()).context("no UDP port can be opened")?),
+            None => port::any(to.to.ip().is_loopback())?,
         };
         let line = f.line.beside(line);
         let own = to.own.map(|k| own_of(&k, n));

@@ -1,16 +1,10 @@
 name: Web
 on:
   workflow_dispatch:
-    inputs:
-      what:
-        description: What to try
-        type: choice
-        options: [both, page, crates]
-        default: both
 permissions:
   contents: read
 concurrency:
-  group: web-${{ github.ref }}-${{ inputs.what }}
+  group: web-${{ github.ref }}
   cancel-in-progress: true
 env:
   CARGO_INCREMENTAL: 0
@@ -18,7 +12,6 @@ env:
 jobs:
   spike:
     name: Luau, exceptions and wgpu in one file
-    if: inputs.what != 'crates'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -51,9 +44,25 @@ jobs:
           name: spike
           path: cache/web
           retention-days: 7
+  steps:
+    name: One thread without JIT
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          shaders: false
+      - run: cargo build --release --locked --manifest-path tests/web/steps/Cargo.toml
+      - run: python3 tests/web/steps.py tests/web/steps/target/release/web-steps
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: steps
+          path: cache/web/steps.json
+          retention-days: 7
   crates:
     name: Which crates compile
-    if: inputs.what != 'page'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -64,13 +73,9 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: bash tests/web/tools.sh "$RUNNER_TEMP/web"
       - run: python3 tests/web/crates.py
-      - name: What lies behind the first errors
-        run: |
-          python3 tests/web/ahead.py --really
-          python3 tests/web/crates.py ahead
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: crates
-          path: cache/web/crates-*.log
+          path: cache/web/crates.log
           retention-days: 7

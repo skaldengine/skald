@@ -17,6 +17,7 @@ pub struct Limits {
     pub timestamp_ns: f64,
     pub ray_handle: [u64; 3],
     pub eight: bool,
+    pub places: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -68,8 +69,8 @@ impl Card {
         }
         let Some((_, card)) = best else {
             bail!(
-                "No suitable graphics card found. 3D games need Vulkan 1.3 with mesh shaders and ray queries \
-                 (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). {}",
+                "No suitable graphics card found. Skald needs Vulkan 1.3 (GTX 900, RX 400, Intel HD 600 or newer), and \
+                 3D games show everything from RTX 20, RX 6000 and Arc A on. {}",
                 if missing.is_empty() {
                     "Vulkan finds no card at all here: install or update the graphics driver.".into()
                 } else {
@@ -86,7 +87,9 @@ impl Card {
         let mut drv = vk::PhysicalDeviceDriverProperties::default();
         let mut rp = vk::PhysicalDeviceRayTracingPipelinePropertiesKHR::default();
         let mut wide = vk::PhysicalDeviceSubgroupSizeControlProperties::default();
-        let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv).push_next(&mut wide);
+        let mut v11 = vk::PhysicalDeviceVulkan11Properties::default();
+        let mut p2 =
+            vk::PhysicalDeviceProperties2::default().push_next(&mut drv).push_next(&mut wide).push_next(&mut v11);
         let has = |n: &CStr| self.exts.iter().any(|e| e.as_c_str() == n);
         if has(khr::acceleration_structure::NAME) {
             p2 = p2.push_next(&mut asp);
@@ -109,6 +112,9 @@ impl Card {
                 rp.shader_group_handle_alignment as u64,
                 rp.shader_group_base_alignment as u64,
             ],
+            places: role
+                .map_or(u64::MAX, |r| r.limit("max_per_set_descriptors"))
+                .min(v11.max_per_set_descriptors as u64) as u32,
             eight: role.is_none_or(|r| r.subgroup[0] == 8)
                 && wide.min_subgroup_size == 8
                 && wide.required_subgroup_size_stages.contains(vk::ShaderStageFlags::COMPUTE),
