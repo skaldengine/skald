@@ -167,3 +167,34 @@ fn the_network_is_found_as_in_the_repository_of_the_packages() {
         assert!(uses(files).is_empty(), "{files:?}");
     }
 }
+#[test]
+fn a_module_that_brings_the_network_counts_like_the_network() {
+    for (script, uses) in [
+        ("require('skald/match')", true),
+        ("require('@skald/match/board/bag')", true),
+        ("require(\"skald/race/online\")", true),
+        ("require('skald/net')", true),
+        ("require('skald/matching')", false),
+        ("require('skald/match/names_of_mine')", false),
+        ("require('skald/race')", false),
+        ("require('skald/players')", false),
+        ("-- require('skald/match')", false),
+    ] {
+        assert_eq!(script::asks_for_network("luau", script.as_bytes()), uses, "{script}");
+    }
+    assert!(script::asks_for_network("toml", b"run = \"local m = require('skald/goods')\""));
+}
+#[test]
+fn what_a_package_says_is_held_against_what_it_does() {
+    let d = Scratch::new("said");
+    let info = |head: &str| Manifest::parse(&format!("{head}\nname = 'a'\nversion = '1.0.0'")).unwrap();
+    let (quiet, open) = (info("format = 2"), info("format = 2\nuses = ['network']"));
+    d.put("package.toml", "");
+    let c = Contents::read(&d.0).unwrap();
+    assert!(c.unsaid(&quiet).is_empty() && c.unfound(&quiet).is_empty() && c.all_uses(&quiet).is_empty());
+    assert!(c.unsaid(&open).is_empty() && c.unfound(&open) == ["network"] && c.all_uses(&open) == ["network"]);
+    d.put("scripts/init.luau", "return require('@skald/match')");
+    let c = Contents::read(&d.0).unwrap();
+    assert!(c.unsaid(&quiet) == ["network"] && c.unsaid(&info("")).is_empty());
+    assert!(c.unsaid(&open).is_empty() && c.unfound(&open).is_empty() && c.all_uses(&open) == ["network"]);
+}

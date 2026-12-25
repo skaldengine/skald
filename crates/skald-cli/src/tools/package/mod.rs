@@ -13,6 +13,8 @@ mod shop;
 mod source;
 mod stock;
 mod table;
+#[cfg(test)]
+mod tests;
 mod trial;
 mod update;
 mod uses;

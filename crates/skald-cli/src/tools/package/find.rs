@@ -78,7 +78,7 @@ pub fn search(shop: &mut Shop, args: &Args) -> Result<Answer> {
     hits.sort_by(|a, b| a.0.cmp(&b.0));
     let mut answer = Answer::with("found", hits.into_iter().map(|h| h.1).collect());
     if left_out > 0 {
-        let text = format!("{left_out} more do not suit Skald {}, --all shows them", skald());
+        let text = format!("{left_out} that do not suit Skald {}, --all shows them", skald());
         answer.more.insert("left_out".into(), json!(text));
     }
     answer.warnings = warnings;

@@ -44,7 +44,8 @@ impl Names {
         };
         let mut quoted = stems(&QUOTED);
         quoted.extend(gone.iter().flat_map(|p| tables(&p.dir)));
-        tables(game).iter().for_each(|own| drop(quoted.remove(own)));
+        let own = tables(game);
+        quoted.retain(|name| !own.contains(name));
         Self { front, bare: stems(&BARE), quoted }
     }
     pub fn seen(&self, game: &Path) -> Vec<String> {
