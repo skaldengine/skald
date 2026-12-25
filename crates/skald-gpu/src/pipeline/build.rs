@@ -39,6 +39,7 @@ impl Maker {
             }
             for (e, s) in &d.entries {
                 let mut code = code(e, *s)?;
+                self.gpu.accepts(&format!("{} [{e}]", d.file), &code)?;
                 if let Some(nr) = cold::number(self.paths.real(d.file, e)) {
                     cold::stamp(&mut code, nr);
                 }

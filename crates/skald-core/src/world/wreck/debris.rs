@@ -105,7 +105,7 @@ impl World {
         }
         let (dt, most) = (self.dt, self.scene.physics.debris);
         let Self { wrecks, phys, .. } = self;
-        let mut old: Vec<(f32, u32, usize)> = vec![];
+        let mut old: Vec<(f64, u32, usize)> = vec![];
         for (id, w) in &mut wrecks.list {
             let (mut gone, building) = (vec![], w.is_building());
             if w.slick > 0.0 {

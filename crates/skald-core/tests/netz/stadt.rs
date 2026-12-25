@@ -4,7 +4,7 @@ use super::{Party, opts, run, say, world_of};
 
 const NET: &str = "players = 4\nhand_over = true\n";
 const SCENE: &str = "sim = \"dorf\"\n[camera]\npos = [0, 20, 0]\n";
-const SIM: &str = r#"
+pub(super) const SIM: &str = r#"
 [ground]
 area = [-60, -60, 60, 60]
 cell = 4

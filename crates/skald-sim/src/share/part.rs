@@ -256,7 +256,7 @@ impl Part {
     }
 }
 /// Was von draußen kommt, darf auf nichts zeigen, das es nicht gibt: Damit wird später gerechnet
-fn fits(s: &Sim, table: usize, c: usize, v: u32) -> u32 {
+pub(super) fn fits(s: &Sim, table: usize, c: usize, v: u32) -> u32 {
     if let Some(f) = s.factory.as_ref().filter(|_| table <= part::WAGONS) {
         return f.sound(&s.stage, table, c, v);
     }

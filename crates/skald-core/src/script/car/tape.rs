@@ -20,7 +20,7 @@ pub(in crate::script) fn methods<M: UserDataMethods<WorldU>>(m: &mut M) {
             Ok(())
         })
     });
-    m.add_method("replay_cars", |lua, _, at: Option<f32>| {
+    m.add_method("replay_cars", |lua, _, at: Option<f64>| {
         let Some(at) = at.filter(|t| t.is_finite()) else { return stop(lua).map(|()| None) };
         // Hier stünden die Autos dann woanders als bei allen anderen
         let shared = lua.app_data_ref::<SharedNet>().map(|n| n.clone());
