@@ -1,6 +1,6 @@
 [
   {"rest": 10},
-  {"click": {"element": "crate", "kind": "row", "inside": "Outline"}},
+  {"click": {"element": "crate", "kind": "row", "inside": "Hierarchy"}},
   {"rest": 10},
   {"run": "view.realtime"},
   {"rest": 10}
