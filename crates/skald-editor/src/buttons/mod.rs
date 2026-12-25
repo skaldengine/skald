@@ -68,6 +68,7 @@ pub const LISTS: &[&[Button]] = &[
     object::BUTTONS,
     crate::play::BUTTONS,
     crate::drag::BUTTONS,
+    crate::library::BUTTONS,
     crate::screens::BUTTONS,
     crate::packages::BUTTONS,
     crate::versions::BUTTONS,

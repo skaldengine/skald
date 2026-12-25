@@ -12,10 +12,10 @@ pub struct Use {
     pub sure: bool,
     at: Range<usize>,
     was: String,
-    form: Form,
+    pub(in crate::project) form: Form,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Form {
+pub(in crate::project) enum Form {
     Name,
     File,
     Script,
@@ -42,11 +42,7 @@ impl Project {
             let Some(text) = self.now(&file).filter(|t| t.contains(short)) else { continue };
             let own = !file.starts_with("packages/");
             let mut add = |at: Range<usize>, sure: bool, form: Form| {
-                let from = text[..at.start].rfind('\n').map_or(0, |n| n + 1);
-                let line = text[..at.start].matches('\n').count() as u32 + 1;
-                let whole = text[from..].lines().next().unwrap_or_default().trim().to_string();
-                let was = text[at.clone()].to_string();
-                out.all.push(Use { file: file.clone(), line, text: whole, sure: sure && own, at, was, form });
+                out.all.push(Use { form, ..Use::at(&file, &text, at, sure && own) });
             };
             if what == Named::Scene
                 && file.ends_with(".luau")
@@ -80,7 +76,7 @@ impl Project {
         all.dedup();
         all
     }
-    pub(super) fn brings_script(&self, scene: &str) -> bool {
+    pub(in crate::project) fn brings_script(&self, scene: &str) -> bool {
         let own = script_of(scene);
         let main = self.now(&format!("scenes/{scene}.toml")).unwrap_or_default();
         let says = main.parse::<toml::Table>().ok().and_then(|t| Some(t.get("script")?.as_str()?.to_string()));
@@ -105,17 +101,21 @@ impl Project {
         all
     }
     pub(super) fn say(&mut self, what: Named, to: &str, at: &[Use]) -> Result<()> {
-        let mut files: BTreeMap<&str, Vec<&Use>> = BTreeMap::new();
-        at.iter().for_each(|u| files.entry(&u.file).or_default().push(u));
+        let all: Vec<_> = at.iter().map(|u| Ok((u, u.with(what, to)?))).collect::<Result<_>>()?;
+        self.put_words(all)
+    }
+    pub(in crate::project) fn put_words(&mut self, at: Vec<(&Use, String)>) -> Result<()> {
+        let mut files: BTreeMap<&str, Vec<(&Use, String)>> = BTreeMap::new();
+        at.into_iter().for_each(|u| files.entry(&u.0.file).or_default().push(u));
         for (file, mut all) in files {
             self.open(file)?;
             let mut text = self.text(file).with_context(|| format!("{file} is not open"))?;
-            all.sort_by_key(|u| std::cmp::Reverse(u.at.start));
-            all.dedup_by_key(|u| u.at.start);
-            for u in all {
+            all.sort_by_key(|u| std::cmp::Reverse(u.0.at.start));
+            all.dedup_by_key(|u| u.0.at.start);
+            for (u, new) in all {
                 let same = text.get(u.at.clone()) == Some(u.was.as_str());
                 ensure!(same, "{file}:{} was changed in the meantime, look for the uses again", u.line);
-                text.replace_range(u.at.clone(), &u.with(what, to)?);
+                text.replace_range(u.at.clone(), &u.quoted(&new));
             }
             self.set_text(file, &text)?;
         }
@@ -123,27 +123,39 @@ impl Project {
     }
 }
 impl Use {
+    pub(in crate::project) fn at(file: &str, text: &str, at: Range<usize>, sure: bool) -> Self {
+        let from = text[..at.start].rfind('\n').map_or(0, |n| n + 1);
+        let line = text[..at.start].matches('\n').count() as u32 + 1;
+        let whole = text[from..].lines().next().unwrap_or_default().trim().to_string();
+        let was = text[at.clone()].to_string();
+        Self { file: file.into(), line, text: whole, sure, at, was, form: Form::Name }
+    }
+    pub(in crate::project) fn shaped(form: Form) -> Self {
+        Self { form, ..Self::at("", "", 0..0, false) }
+    }
     pub(super) fn is_slot(&self) -> bool {
         self.form == Form::Slot
     }
-    fn with(&self, what: Named, to: &str) -> Result<String> {
-        let new = match self.form {
+    pub(in crate::project) fn with(&self, what: Named, to: &str) -> Result<String> {
+        Ok(match self.form {
             Form::Name | Form::Slot => to.to_string(),
             Form::File => what.file(to).unwrap_or_else(|| to.into()),
             Form::Script => script_of(to),
             Form::Part => part(what, to)
                 .context("Building blocks have to stay in scripts/parts, only there scenes find them")?
                 .to_string(),
-        };
-        let quote = self.was.chars().next().filter(|c| matches!(*c, '"' | '\'' | '`'));
-        Ok(match quote {
-            Some(q) => format!("{q}{new}{q}"),
-            None if self.file.ends_with(".luau") && new.contains(['-', '/']) => format!("[\"{new}\"]"),
-            None => key(&new),
         })
     }
+    fn quoted(&self, new: &str) -> String {
+        let quote = self.was.chars().next().filter(|c| matches!(*c, '"' | '\'' | '`'));
+        match quote {
+            Some(q) => format!("{q}{new}{q}"),
+            None if self.file.ends_with(".luau") && new.contains(['-', '/']) => format!("[\"{new}\"]"),
+            None => key(new),
+        }
+    }
 }
-fn part(what: Named, name: &str) -> Option<&str> {
+pub(in crate::project) fn part(what: Named, name: &str) -> Option<&str> {
     name.strip_prefix("parts/").filter(|n| what == Named::Script && !n.contains('/'))
 }
 fn parts_call(t: &str) -> bool {
@@ -163,7 +175,7 @@ fn walk(dir: &Path, at: &str, out: &mut Vec<String>) {
         }
     }
 }
-fn means(what: Named, name: &str, along: bool, file: &str, w: &Word) -> Option<(bool, Form)> {
+pub(in crate::project) fn means(what: Named, name: &str, along: bool, file: &str, w: &Word) -> Option<(bool, Form)> {
     let tail = |t: &str| t.rsplit([':', '.']).next().unwrap_or_default().to_string();
     let mut up = w.path.iter().rev();
     let (last, above) = (up.next().map_or("", String::as_str), up.next().map_or("", String::as_str));

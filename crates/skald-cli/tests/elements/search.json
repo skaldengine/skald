@@ -26,10 +26,10 @@
   {"wait": 10},
   {"check": {"element": "crate", "kind": "row", "inside": "Hierarchy", "on": true}},
   {"panel": "library"},
-  {"click": {"element": "Search the library", "kind": "field", "inside": "Library"}},
+  {"click": {"element": "Search the files", "kind": "field", "inside": "Files"}},
   {"type": "cube"},
   {"wait": 10},
-  {"check": {"element": "cube", "kind": "tile", "inside": "Library"}},
-  {"check": {"element": "plain", "kind": "tile", "inside": "Library", "gone": true}},
-  {"check": {"element": "Models", "kind": "row", "inside": "Library", "value": "2"}}
+  {"check": {"element": "cube", "kind": "tile", "inside": "Files"}},
+  {"check": {"element": "plain", "kind": "tile", "inside": "Files", "gone": true}},
+  {"check": {"element": "Models", "kind": "row", "inside": "Files", "value": "2"}}
 ]

@@ -1,9 +1,10 @@
-use super::{Action, Arg, Effect, Kind, arrange, component, history, known, object, others, prefab, scene};
+use super::{Action, Arg, Effect, Kind, arrange, component, files, history, known, object, others, prefab, scene};
 use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
 pub(super) const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
+const FILE: Arg = Arg::must("file", Kind::Text, "Path from the folder of the game, for example models/rock.glb");
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
 
 pub static ALL: &[Action] = &[
@@ -250,4 +251,43 @@ pub static ALL: &[Action] = &[
     others::LAND_ADD,
     others::MOVES_RENAME,
     others::CUTSCENE_KEY,
+    Action {
+        name: "file.list",
+        help: "List the files of the game and what they are",
+        args: &[
+            Arg::may("folder", Kind::Text, "Only below this folder"),
+            Arg::flag("find", Kind::Text, "Only those with this in their path"),
+            Arg::flag("limit", Kind::Number, "At most this many, usually 200"),
+        ],
+        effect: Reads,
+        run: Some(files::list),
+    },
+    Action {
+        name: "file.uses",
+        help: "Show every place that names a file or a folder",
+        args: &[FILE],
+        effect: Reads,
+        run: Some(files::uses),
+    },
+    Action {
+        name: "file.move",
+        help: "Move or rename a file or a folder and change every place that names it",
+        args: &[FILE, Arg::must("to", Kind::Text, "The new path. With a / at the end the name stays")],
+        effect: Changes,
+        run: Some(files::go),
+    },
+    Action {
+        name: "file.delete",
+        help: "Put a file or a folder into the trash of the engine",
+        args: &[FILE, Arg::flag("instead", Kind::Text, "What the places that name it shall name from now on")],
+        effect: Changes,
+        run: Some(files::delete),
+    },
+    Action {
+        name: "file.folder",
+        help: "Make a folder",
+        args: &[Arg::must("path", Kind::Text, "For example prefabs/houses")],
+        effect: Changes,
+        run: Some(files::folder),
+    },
 ];

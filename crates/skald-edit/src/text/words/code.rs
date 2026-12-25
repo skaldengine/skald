@@ -3,6 +3,7 @@ use super::Word;
 #[derive(Default)]
 struct State {
     open: Vec<String>,
+    commas: Vec<usize>,
     last: String,
     text: String,
     out: Vec<Word>,
@@ -35,18 +36,21 @@ pub fn words(t: &str) -> Vec<Word> {
             b'"' | b'\'' | b'`' => {
                 i = string_end(b, i);
                 let inner = t.get(from + 1..i.saturating_sub(1)).unwrap_or_default();
-                let whole = !t[i..].trim_start().starts_with("..") && prev != b'.';
-                let path = if whole { s.path() } else { vec![] };
-                s.out.push(Word { at: from..i, text: inner.into(), path, key: false });
+                let joined = [prev == b'.', t[i..].trim_start().starts_with("..")];
+                let path = if joined == [false; 2] { s.path() } else { vec![] };
+                let nth = s.commas.last().copied().unwrap_or(0);
+                s.out.push(Word { nth, joined, ..Word::new(from..i, inner, path, false) });
                 s.text = inner.into();
             }
             b'[' if let Some(end) = long(t, i) => i = end,
             b'(' | b'{' | b'[' => {
                 s.open.push(std::mem::take(&mut s.last));
+                s.commas.push(0);
                 i += 1;
             }
             b')' | b'}' | b']' => {
                 s.open.pop();
+                s.commas.pop();
                 s.last =
                     if c == b']' && matches!(prev, b'"' | b'\'') { std::mem::take(&mut s.text) } else { "".into() };
                 i += 1;
@@ -60,6 +64,9 @@ pub fn words(t: &str) -> Vec<Word> {
             b'=' | b'~' | b':' | b'.' => i += 1,
             _ => {
                 s.last.clear();
+                if let Some(n) = s.commas.last_mut().filter(|_| c == b',') {
+                    *n += 1;
+                }
                 i += t[i..].chars().next().map_or(1, char::len_utf8);
             }
         }
@@ -81,12 +88,8 @@ fn name(s: &mut State, t: &str, at: std::ops::Range<usize>, prev: u8) {
     }
     let next = t[at.end..].trim_start();
     if s.named() && next.starts_with('=') && !next.starts_with("==") {
-        s.out.push(Word {
-            at,
-            text: n.into(),
-            path: s.open.iter().filter(|t| !t.is_empty()).cloned().collect(),
-            key: true,
-        });
+        let path = s.open.iter().filter(|t| !t.is_empty()).cloned().collect();
+        s.out.push(Word::new(at, n, path, true));
     }
     match prev {
         b'.' | b':' => {
@@ -147,5 +150,12 @@ mod tests {
         assert_eq!(v, want);
         assert_eq!(one("{ parts = { door = { secs = 1 } } }"), "parts #");
         assert_eq!(one("local ä = \"open\nworld:load('mill') -- schön"), "world:load");
+    }
+    #[test]
+    fn a_text_knows_which_argument_it_is() {
+        let v = words("audio:loop(\"hum\", \"wind\", { a = \"b\" }) x('c', 'a' .. n)");
+        let v: Vec<_> = v.iter().map(|w| (w.text.as_str(), w.nth, w.joined)).collect();
+        let no = [false; 2];
+        assert_eq!(v, [("hum", 0, no), ("wind", 1, no), ("b", 0, no), ("c", 0, no), ("a", 1, [false, true])]);
     }
 }

@@ -4,6 +4,7 @@ mod args;
 mod arrange;
 mod author;
 mod component;
+mod files;
 mod history;
 mod known;
 mod object;

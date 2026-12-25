@@ -18,4 +18,4 @@ pub(crate) use path::Path;
 pub(crate) use plain::{is_toml, sections};
 pub(crate) use rows::{Line, Rows};
 pub(crate) use scan::{Row, line, pieces};
-pub(crate) use words::{Word, bot_scene, words};
+pub(crate) use words::{Pattern, Word, bot_scene, words, words_of};

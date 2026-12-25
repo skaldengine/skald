@@ -1,80 +1,169 @@
+mod cards;
+mod carry;
+pub(crate) mod deed;
+mod desk;
 mod flat;
+mod head;
+mod index;
 mod looks;
+mod menu;
 mod scan;
+mod sheet;
+mod side;
 mod sprites;
 mod thumbs;
 mod tile;
+mod uses;
 
 pub use scan::{Entry, Library};
 pub use thumbs::SIZE;
-pub use tile::{uses, wears};
+pub use uses::{uses, wears};
 
-use crate::named::Named;
 use crate::{
+    action::Action,
     asset::{Asset, AssetKind},
+    buttons::{Button, Context},
+    drag::{self, Load},
     editor::Cx,
-    fuzzy,
+    named::Named,
     panel::{Home, Panel, PanelInfo},
     preview,
+    prompt::Prompt,
     theme::{self, icons, widgets},
 };
-use egui::{Align, FontId, Frame, Layout, Margin, Rect, RichText, ScrollArea, Sense, Slider, Ui, vec2};
+use cards::{Card, Spot, parent};
+use egui::{FontId, Rect, ScrollArea, Sense, Ui, UiBuilder, vec2};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
+use tile::Did;
 
 pub const PANELS: &[&PanelInfo] = &[&PANEL];
 pub const PANEL: PanelInfo = PanelInfo {
     id: "library",
-    title: "Library",
-    icon: icons::SQUARES_FOUR,
-    help: "Models, sprites, materials, prefabs, characters, effects, textures, sounds: drag them into the picture",
+    title: "Files",
+    icon: icons::FOLDER_OPEN,
+    help: "Everything the game is made of: models, materials, prefabs, scenes, sounds, text files. Drag them anywhere",
     home: Home::Bottom,
-    actions: &[],
-    make: || Box::new(Shelf { size: 104.0, ..Default::default() }),
+    actions: ACTIONS,
+    make: || Box::new(Files { size: 104.0, open: BTreeSet::from([String::new()]), ..Default::default() }),
 };
+const ACTIONS: &[Action] = &[
+    Action::new("data.new", "New text file …", "", |cx| {
+        let hint =
+            "Folder and name: characters/wolf, items, numbers/waves. Scripts read it with data(\"numbers/waves\")";
+        let here = &cx.ed.library.desk.here;
+        let text = if here.is_empty() { String::new() } else { format!("{here}/") };
+        cx.ed.prompt = Some(Prompt::new("New text file", hint, &text, crate::data::create));
+    })
+    .icon(icons::FILE_PLUS)
+    .menu("Create"),
+    Action::new("files.folder", "New folder …", "", deed::new_folder)
+        .icon(icons::FOLDER_PLUS)
+        .menu("Create")
+        .when(deed::free),
+    Action::new("files.rename", "Rename the chosen file …", "", deed::rename).icon(icons::TEXTBOX).when(deed::single),
+    Action::new("files.move", "Move the chosen files …", "", deed::relocate)
+        .icon(icons::FOLDER_OPEN)
+        .when(deed::chosen),
+    Action::new("files.delete", "Delete the chosen files …", "", deed::delete).icon(icons::TRASH).when(deed::chosen),
+];
+pub const BUTTONS: &[Button] = &[
+    Button::new("files.rename", "Rename …").icon(icons::TEXTBOX).keys(&[(Context::Files, "F2")]),
+    Button::new("files.delete", "Delete …").icon(icons::TRASH).keys(&[(Context::Files, "Delete")]),
+];
 pub const LIKE: &str = "like:";
+const NARROW: f32 = 720.0;
+
+type Of = (u64, u64, u64, u64, String, Spot);
 
 #[derive(Default)]
-struct Shelf {
+struct Files {
     search: String,
-    kind: Option<AssetKind>,
+    spot: Spot,
     size: f32,
-    picked: Option<Asset>,
-    hits: Vec<Entry>,
-    of: Option<(u64, u64, String, Option<AssetKind>)>,
+    saved: Vec<String>,
+    open: BTreeSet<String>,
+    shut: BTreeSet<String>,
+    anchor: Option<String>,
+    hits: Vec<Card>,
+    of: Option<Of>,
 }
-impl Panel for Shelf {
+impl Panel for Files {
     fn margin(&self) -> i8 {
         0
     }
     fn state(&self) -> Value {
-        json!({ "kind": self.kind, "size": self.size })
+        json!({
+            "spot": self.spot, "size": self.size, "saved": self.saved, "open": self.open, "shut": self.shut,
+        })
     }
     fn restore(&mut self, v: &Value) {
-        self.kind = serde_json::from_value(v["kind"].clone()).unwrap_or_default();
+        fn read<T: serde::de::DeserializeOwned>(v: &Value) -> Option<T> {
+            serde_json::from_value(v.clone()).ok()
+        }
+        self.spot = read(&v["spot"]).unwrap_or_default();
         self.size = v["size"].as_f64().map_or(self.size, |s| s.clamp(64.0, 180.0) as f32);
+        self.saved = read(&v["saved"]).unwrap_or_default();
+        self.open = read(&v["open"]).unwrap_or_else(|| self.open.clone());
+        self.shut = read(&v["shut"]).unwrap_or_default();
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         if let Some(t) = cx.ed.sought("library") {
-            (self.search, self.kind) = (t, None);
+            (self.search, self.spot) = (t, Spot::All);
+            cx.ed.data.file.clear();
         }
+        self.arrive(cx);
         let mut area = ui.available_rect_before_wrap();
-        self.preview(ui, cx, &mut area);
-        let side = area.with_max_x(area.left() + 146.0);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(side), |ui| self.kinds(ui, cx));
-        ui.painter().vline(side.right(), side.y_range(), egui::Stroke::new(1.0, theme::LINE));
-        ui.scope_builder(egui::UiBuilder::new().max_rect(area.with_min_x(side.right() + 1.0)), |ui| {
-            self.head(ui);
+        let reads = !cx.ed.data.file.is_empty();
+        let wide = (area.width() * 0.2).clamp(190.0, 280.0);
+        if !reads {
+            self.preview(ui, cx, &mut area);
+        }
+        if !reads || area.width() > NARROW {
+            let side = area.with_max_x(area.left() + wide);
+            ui.scope_builder(UiBuilder::new().max_rect(side), |ui| self.side(ui, cx));
+            ui.painter().vline(side.right(), side.y_range(), egui::Stroke::new(1.0, theme::LINE));
+            area.set_left(side.right() + 1.0);
+        }
+        ui.scope_builder(UiBuilder::new().max_rect(area), |ui| {
+            if !cx.ed.data.file.is_empty() {
+                self.trail(ui, cx);
+                return crate::data::ui(ui, cx);
+            }
+            self.head(ui, cx);
+            self.trail(ui, cx);
             self.find(cx);
             self.tiles(ui, cx);
         });
     }
 }
-impl Shelf {
+impl Files {
+    fn arrive(&mut self, cx: &mut Cx) {
+        if let Some(spot) = cx.ed.library.desk.go.take() {
+            if let Spot::Folder(dir) = &spot {
+                let mut up = dir.as_str();
+                while !up.is_empty() {
+                    up = parent(up);
+                    self.open.insert(up.into());
+                }
+            }
+            (self.spot, self.search) = (spot, String::new());
+            cx.ed.data.file.clear();
+        }
+        let index = &cx.ed.library.desk.index;
+        if let Spot::Folder(dir) = &mut self.spot {
+            while !index.busy() && !dir.is_empty() && index.folder(dir).is_none() {
+                *dir = parent(dir).into();
+            }
+        }
+        cx.ed.library.desk.here = if let Spot::Folder(dir) = &self.spot { dir.clone() } else { String::new() };
+    }
     fn preview(&mut self, ui: &mut Ui, cx: &mut Cx, area: &mut Rect) {
-        let turns = |a: &&Asset| a.kind.stands() && a.kind != AssetKind::Sprite || a.kind == AssetKind::Material;
-        let Some(a) = self.picked.clone().filter(|a| turns(&a)) else { return };
+        let turns = |a: &Asset| a.kind.stands() && a.kind != AssetKind::Sprite || a.kind == AssetKind::Material;
+        let [Card { entry: Some(e), .. }] = &cx.ed.library.desk.picked[..] else { return };
+        let a = e.asset.clone();
         let side = (area.height() - 34.0).min(320.0);
-        if side < 90.0 || area.width() < side + 420.0 {
+        if !turns(&a) || side < 90.0 || area.width() < side + 420.0 {
             return;
         }
         let r = area.with_min_x(area.right() - side - 16.0);
@@ -90,120 +179,94 @@ impl Shelf {
         let ink = if x.hovered() { theme::BRIGHT } else { theme::FAINT };
         ui.painter().text(close.center(), egui::Align2::CENTER_CENTER, icons::X, FontId::proportional(12.0), ink);
         if x.clicked() {
-            self.picked = None;
+            cx.ed.library.desk.picked.clear();
         }
-        let pic = Rect::from_min_size(r.min + vec2(8.0, 26.0), vec2(side, side));
-        preview::ui(ui, cx, &a, pic);
-    }
-    fn kinds(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        Frame::new().inner_margin(Margin::same(6)).show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 1.0;
-            let n = |k: AssetKind| cx.ed.library.all.get(&k).map_or(0, |m| m.len());
-            let all: usize = AssetKind::ALL.map(n).iter().sum();
-            let list = std::iter::once((None, icons::SQUARES_FOUR, "Everything", all))
-                .chain(AssetKind::ALL.map(|k| (Some(k), k.icon(), k.title(), n(k))));
-            for (k, i, t, n) in list {
-                if kind_row(ui, self.kind == k, i, t, n) {
-                    self.kind = k;
-                }
-            }
-        });
-    }
-    fn head(&mut self, ui: &mut Ui) {
-        Frame::new().inner_margin(Margin { left: 8, right: 8, top: 6, bottom: 4 }).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.scope(|ui| {
-                    ui.set_width((ui.available_width() - 130.0).clamp(80.0, 420.0));
-                    widgets::search(ui, &mut self.search, "Search the library");
-                });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.spacing_mut().slider_width = 84.0;
-                    let s = Slider::new(&mut self.size, 64.0..=180.0).show_value(false);
-                    ui.add(s).on_hover_text("Size of the pictures");
-                    ui.label(RichText::new(icons::IMAGE).size(12.0).color(theme::FAINT));
-                });
-            });
-        });
+        preview::ui(ui, cx, &a, Rect::from_min_size(r.min + vec2(8.0, 26.0), vec2(side, side)));
     }
     fn find(&mut self, cx: &mut Cx) {
-        let l = &mut cx.ed.library;
-        let like = self.search.strip_prefix(LIKE).map(str::trim);
-        let known = if like.is_some() { l.thumbs.known } else { 0 };
-        let now = Some((l.round, known, self.search.clone(), self.kind));
-        if self.of == now {
-            return;
-        }
-        if let Some(name) = like {
-            self.hits = similar(l, name, self.kind);
+        let l = &cx.ed.library;
+        let known = if self.search.starts_with(LIKE) { l.thumbs.known } else { 0 };
+        let step = cx.ed.docs.p.step_id();
+        let now = Some((l.round, known, l.desk.index.round, step, self.search.clone(), self.spot.clone()));
+        if self.of != now {
+            self.hits = cards::find(cx.ed, &self.spot, &self.search);
             self.of = now;
-            return;
         }
-        let kinds = l.all.iter().filter(|(k, _)| self.kind.is_none_or(|o| o == **k));
-        let mut hits: Vec<(i32, &Entry)> = kinds
-            .flat_map(|(_, m)| m.values())
-            .filter_map(|e| Some((fuzzy::score(&self.search, &e.asset.name)?, e)))
-            .collect();
-        hits.sort_by_key(|(s, e)| (-s, !e.own));
-        self.hits = hits.into_iter().map(|(_, e)| e.clone()).collect();
-        self.of = now;
     }
     fn tiles(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        let area = ui.available_rect_before_wrap();
+        let mut over = false;
         if self.hits.is_empty() {
-            let (i, t) = if cx.ed.library.round == 0 || cx.ed.library.busy() {
-                (icons::HOURGLASS_MEDIUM, "Looking through the files")
-            } else {
-                (icons::SQUARES_FOUR, "Nothing found")
-            };
-            let more =
-                "New files in the folders of the game appear by themselves. Drop models into the window to import them";
-            return widgets::empty(ui, i, t, more);
-        }
-        let gap = 6.0;
-        let size = vec2(self.size, self.size + 24.0);
-        let wide = ui.available_width() - 16.0;
-        let n = (((wide + gap) / (size.x + gap)) as usize).max(1);
-        let rows = self.hits.len().div_ceil(n);
-        ui.spacing_mut().item_spacing = vec2(gap, gap);
-        let area = ScrollArea::vertical().auto_shrink(false).id_salt(self.kind);
-        area.show_rows(ui, size.y, rows, |ui, range| {
-            for r in range {
-                ui.horizontal(|ui| {
-                    ui.add_space(8.0 - gap);
-                    for e in self.hits.iter().skip(r * n).take(n) {
-                        if tile::ui(ui, cx, e, size, self.picked.as_ref() == Some(&e.asset)) {
-                            self.picked = Some(e.asset.clone());
+            self.nothing(ui, cx);
+        } else {
+            let gap = 6.0;
+            let size = vec2(self.size, self.size + 24.0);
+            let wide = ui.available_width() - 16.0;
+            let n = (((wide + gap) / (size.x + gap)) as usize).max(1);
+            let rows = self.hits.len().div_ceil(n);
+            ui.spacing_mut().item_spacing = vec2(gap, gap);
+            let mut hit = None;
+            let scroll = ScrollArea::vertical().auto_shrink(false).id_salt(format!("{:?}", self.spot));
+            scroll.show_rows(ui, size.y, rows, |ui, range| {
+                for r in range {
+                    ui.horizontal(|ui| {
+                        ui.add_space(8.0 - gap);
+                        for (nr, c) in self.hits.iter().enumerate().skip(r * n).take(n) {
+                            let on = cx.ed.library.desk.has(c);
+                            match tile::ui(ui, cx, c, size, on) {
+                                Did::Click => hit = Some(nr),
+                                Did::Over => over = true,
+                                Did::Nothing => {}
+                            }
                         }
-                    }
-                });
+                    });
+                }
+            });
+            if let Some(nr) = hit {
+                self.pick(ui, cx, nr);
             }
-        });
+        }
+        let dir = match &self.spot {
+            Spot::Folder(dir) => Some(dir.clone()),
+            _ => matches!(drag::held(ui.ctx()), Some(Load::Objects(_))).then(|| "prefabs".to_string()),
+        };
+        if let Some(dir) = dir.filter(|_| !over) {
+            carry::target(ui, cx, area, &dir);
+        }
         tile::ghost(ui, cx);
     }
+    fn nothing(&self, ui: &mut Ui, cx: &Cx) {
+        let (icon, text) = if cx.ed.library.round == 0 || cx.ed.library.busy() {
+            (icons::HOURGLASS_MEDIUM, "Looking through the files")
+        } else if self.search.is_empty() && matches!(self.spot, Spot::Folder(_)) {
+            (icons::FOLDER, "This folder is empty")
+        } else {
+            (icons::SQUARES_FOUR, "Nothing found")
+        };
+        let more =
+            "New files in the folders of the game appear by themselves. Drop models into the window to import them";
+        widgets::empty(ui, icon, text, more);
+    }
+    fn pick(&mut self, ui: &Ui, cx: &mut Cx, nr: usize) {
+        let keys = ui.input(|i| i.modifiers);
+        let (card, desk) = (&self.hits[nr], &mut cx.ed.library.desk);
+        let from = self.anchor.as_ref().and_then(|a| self.hits.iter().position(|c| c.key() == *a));
+        if let Some(from) = from.filter(|_| keys.shift) {
+            desk.picked = self.hits[from.min(nr)..=from.max(nr)].to_vec();
+            return;
+        }
+        if !keys.command {
+            desk.picked = vec![card.clone()];
+        } else if desk.has(card) {
+            desk.picked.retain(|c| c.key() != card.key());
+        } else {
+            desk.picked.push(card.clone());
+        }
+        self.anchor = Some(card.key());
+    }
 }
-fn similar(l: &mut Library, name: &str, kind: Option<AssetKind>) -> Vec<Entry> {
-    let known = |k: &AssetKind| l.all.get(k).and_then(|m| m.get(name));
-    let Some(to) = kind.iter().chain(&AssetKind::ALL).find_map(known).cloned() else { return vec![] };
-    let all = l.all.get(&to.asset.kind).into_iter().flat_map(|m| m.values());
-    let mut v: Vec<(f32, Entry)> = all.map(|e| (l.thumbs.distance(&to, e).unwrap_or(f32::MAX), e.clone())).collect();
-    v.sort_by(|a, b| a.0.total_cmp(&b.0));
-    v.into_iter().map(|e| e.1).collect()
-}
-fn kind_row(ui: &mut Ui, on: bool, icon: &str, title: &str, n: usize) -> bool {
-    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 23.0), Sense::click());
-    resp.named(egui::Role::Row, title).on(on).holds(&n.to_string());
-    let fill = match (on, resp.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
-        _ => egui::Color32::TRANSPARENT,
-    };
-    let g = ui.painter();
-    g.rect_filled(r, 4.0, fill);
-    let ink = if on { theme::ACCENT } else { theme::WEAK };
-    let left = egui::Align2::LEFT_CENTER;
-    g.text(r.left_center() + vec2(7.0, 0.0), left, icon, FontId::proportional(14.0), ink);
-    let text = if on { theme::BRIGHT } else { theme::TEXT };
-    g.text(r.left_center() + vec2(28.0, 0.0), left, title, FontId::proportional(12.5), text);
-    let right = egui::Align2::RIGHT_CENTER;
-    g.text(r.right_center() - vec2(6.0, 0.0), right, n.to_string(), FontId::proportional(10.5), theme::FAINT);
-    resp.clicked()
+pub fn step(ctx: &egui::Context, cx: &mut Cx) {
+    let ed = &mut *cx.ed;
+    ed.library.desk.index.pump(ed.docs.p.game(), ctx);
+    sheet::ui(ctx, cx);
 }
