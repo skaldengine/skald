@@ -8,6 +8,11 @@ def folder():
     return path
 
 
+def failed(name):
+    kept = folder() / f"{name}.json"
+    return not kept.is_file() or json.loads(kept.read_text("utf8"))["code"] != 0
+
+
 def main():
     ask = argparse.ArgumentParser(description="Runs a command and keeps answer and time for summary.py. Never fails")
     ask.add_argument("name")
@@ -15,7 +20,7 @@ def main():
     ask.epilog = "The command follows after --"
     split = sys.argv.index("--")
     args, command = ask.parse_args(sys.argv[1:split]), sys.argv[split + 1 :]
-    if args.after and json.loads((folder() / f"{args.after}.json").read_text("utf8"))["code"]:
+    if args.after and failed(args.after):
         print(f"{args.name}: left out, because {args.after} failed")
         return
     start = time.monotonic()

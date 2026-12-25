@@ -120,6 +120,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-draw/`, `crates/skald-gpu/src/steps/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machine that carries them out. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |
+| `docs/en/internals/` | Why the code is the way it is: bugs of drivers, measured values, failed attempts, usage of the scripts. Read the page of an area before you change it, and write there what you found out. Not part of `skald docs` |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
 

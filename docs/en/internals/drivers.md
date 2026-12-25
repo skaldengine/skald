@@ -1,0 +1,75 @@
+# Drivers and the GPU layer
+
+`crates/skald-gpu` and rules that hold for every shader. How the layer is built is in [Architecture](../architecture.md#the-gpu-layer).
+
+## Things the Intel compiler gets wrong
+
+All of them were found on an Arc A750 with Windows and driver 101.9150. The shader is valid each time and other compilers accept it. Do not "simplify" these places.
+
+| What | What happens | What is done instead | Where |
+|---|---|---|---|
+| A pointer is cast and then moved: `(Cluster*)(d + a) + b` | Reads the wrong thing and crashes on it | The pointer stays at the beginning of its memory, only numbers move, and the cluster comes out as a value | `shaders/cluster.slang` |
+| A pointer to `MeshCorner`, or a moved pointer that is read several times | The same | The index moves, not the pointer | `shaders/cluster.slang` |
+| `p + i` into an array of structs of 24 or 36 bytes, written to in several branches afterwards | The compiler crashes | The address is computed by hand | `shaders/hair_types.slang` |
+| `g = pc.beams + n`, then `g[1]` | The compiler crashes at the second access | Always write `pc.beams[n + 1]` | `shaders/glass_net.slang` |
+| A field is read through a pointer with a running index | The compiler crashes | The four conditions stand there one by one | `shaders/material_stack.slang` |
+| A running index into the push constants | Writes into pictures of others | One by one, no loop | `shaders/geometry_resolve.slang` |
+| Three calls of the large material function | Half a minute of compiling | One loop with one call | `shaders/geometry_resolve.slang` |
+| `discard` before the corner values are read | The read is moved behind the discard, where the values are garbage on thin triangles | Everything is read first, `discard` stands at the very end | `shaders/geometry_draw.slang` |
+| The second place in the array `TLAS` | Read wrongly | Further ray tracing worlds are reached by their address | `crates/skald-gpu/src/rt/world.rs` |
+| Pipelines are made while another thread reads the pipeline cache out | Crash, although Vulkan allows both at once | A lock: who compiles reads, who stores writes | `crates/skald-gpu/src/pipeline/make.rs` |
+| `SHADER_STORAGE_WRITE` as the source of a barrier | What was written through pointers is not flushed, and the next step sometimes reads old data | The barrier names all memory writes | `crates/skald-gpu/src/cmd/sync.rs` |
+
+## Shader compiling
+
+- **Large compute steps ask for 8 lanes** on Intel. The driver compiles each for 8, 16 and 32, and takes the 8 in the end because the registers do not suffice (with 16 the frame takes twice as long). Asking for 8 at once saves a third of the time. Small steps are often faster when wide, so the driver decides there. `pipeline/build.rs`
+- **The largest pipelines start first, on threads of their own.** If they came last, or one after the other on one thread, all other cores would wait for them. The shared threads are not used, because world and models wait for those at the start. `pipeline/mod.rs`
+- **Code that is only there costs time.** It is not enough that a branch is not taken. This is why there are several versions of the same step:
+
+  | Code | Cost where nothing uses it | Where |
+  |---|---|---|
+  | Coat, `fabric`, further layers | 0.2 ms | `shaders/material_pixel.slang` |
+  | Decals and the blend into the ground | 1.2 ms | `shaders/material_pixel.slang` |
+  | Shaders of the game that rays can hit | Light in a wood 5.6 instead of 3.5 ms | `shaders/own_rays.slang` |
+  | A loop around one ray, even with one turn | That ray costs two to three times as much | `shaders/rt_sparse.slang` |
+
+- **Numbers in a `switch` have no gaps.** Some drivers work for minutes on a selection with gaps. The number of a shader of the game on the card is its place plus one, and the shaders for materials, water and decals come first. `crates/skald-render/src/own/mod.rs`
+- **A game's material shader stands only where a material needs it.** The driver inlines every shader at every call and compiles it anew each time. `crates/skald-render/src/own/on.rs`
+- **Measuring a first start** needs `SKALD_COLD=1`. Drivers keep a cache of their own that belongs to all programs and that nobody can empty. Each shader gets a constant nobody reads: the same program for the card, a new one for the driver. `pipeline/cold.rs`
+- **The pipeline cache is written beside the old file and then renamed.** Half a file after a crash would make the driver compile everything again. `pipeline/make.rs`
+- **Every pipeline is registered, also those that are built late**, because `skald build` packs only what is registered. `pipeline/mod.rs`
+
+## Frames, queues, memory
+
+- **Barriers without work between them are collected** and become one command. Each single one costs the driver microseconds and makes the card wait once more. `cmd/sync.rs`
+- **`ALL_COMMANDS` does not include the processor.** Whatever it reads after a frame needs `HOST` in the barrier. `device/upload.rs`, `cmd/sync.rs`
+- **Render targets belong to the first queue alone.** Shared ones cannot be compressed on some cards. Buffers can be shared for free. `device/image.rs`, `device/buffer.rs`
+- **New memory is not empty.** Where the processor reads before the card wrote for the first time, the buffer is cleared. `device/buffer.rs`
+- **The head start of a frame grows after every miss** and shrinks to a half within about a second. When Windows wakes the thread too late, the card runs out of work, one frame comes late and the next right behind it. `device/margin.rs`
+- **Asking Windows for the used graphics memory is slow**, so one answer is valid for a while. `device/memory.rs`
+- **When the card is full, memory comes from the computer.** That is slow, but the game goes on until textures and meshes made room. `device/memory.rs`
+- **Bottom level structures are built in small groups.** Before they are compacted they need much memory for a short time. `rt/fixed.rs`
+- **Refitting instead of building** costs a fraction, needs an earlier build and gets worse with large movements. `rt/dynamic.rs`
+- **Each triangle reports once per ray** (`NO_DUPLICATE_ANY_HIT`), or glass counts twice. `rt/mod.rs`
+- **The surface of the window can be lost**, for example when the driver restarts. It is made anew. `swapchain/surface.rs`
+
+## Choosing a card
+
+- Windows offers the same card twice when a driver only translates to Direct3D. The driver of the maker wins. `device/card.rs`
+- Linux offers the processor as a card, with all memory of the computer as graphics memory. It comes last. `device/card.rs`
+- To have an extension does not mean to have every feature in it. Both are asked. `device/card.rs`, `device/features.rs`
+- A card can do each property of a picture and still refuse them together. Then only trying it out answers the question. `device/able.rs`
+- MoltenVK is only listed when the instance asks for portability drivers, and insists on its extension at the device. `device/instance.rs`, `device/features.rs`
+- Guests such as XeSS and DLSS may ask for extensions. If the device cannot be made with them, it is made without them: no guest stops the game. `device/guest.rs`
+
+## Finding a crash of the driver
+
+`SKALD_STEPS` together with the validation layer makes the card write the number of each step before it begins. All steps run strictly one after the other then, so missing barriers no longer show. `SKALD_LOG=debug` names the pipeline the driver was working on. `device/trail.rs`, `crates/skald-cli/src/logger.rs`
+
+## Libraries bound by hand
+
+| Library | Bound from | State |
+|---|---|---|
+| Intel XeSS 3.0 | `xess.h`, `xess_vk.h` | In use. Runs on every card, faster with XMX. `upscale/xess_api.rs` |
+| NVIDIA Streamline 2.14 (DLSS) | `sl*.h`. Every struct begins with a pointer to the next, an identifier and a version | **Never ran on an NVIDIA card.** Any error falls back to the engine's own method. `upscale/dlss.rs`, `dlss_api.rs` |
+| AMD FSR 3.1.4 | Translated to Slang from the MIT sources | In use. RCAS is missing on purpose, sharpening happens for all methods in the same place. `shaders/fsr_*.slang` |
