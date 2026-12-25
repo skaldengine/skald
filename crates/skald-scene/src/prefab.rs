@@ -69,7 +69,8 @@ impl<'a> Prefabs<'a> {
         if object::form(&f, &t)? == Form::New {
             ensure!(
                 c.is_empty(),
-                "{file} is in the new form, so set and without of a [[prefab]] cannot reach into it. Run: skald upgrade"
+                "{file} is in the new form, so set and without of a [[prefab]] cannot reach into it. Place it \
+                 with an [[object]]"
             );
             let out = object::prefab(self, name)?;
             self.open.pop();

@@ -5,7 +5,7 @@ use crate::{
     tools::crew::{self, Seat, usual},
 };
 use anyhow::{Result, ensure};
-use skald_core::{assets::Assets, script::Game, world::AudioCmd};
+use skald_core::{assets::Assets, scene::SceneDesc, script::Game, world::AudioCmd};
 
 /// Materialien und Modelle laden. `all`: jede fehlende Datei einzeln nennen. Rückgabe: Szenen lassen sich starten.
 pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
@@ -37,6 +37,11 @@ pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
         }
     }
     true
+}
+pub fn hints(a: &Assets) -> Vec<String> {
+    let all = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::load(a, &s).ok());
+    let all: Errors = all.flat_map(|s| s.warnings).collect();
+    all.into_iter().map(|w| format!("Hint: {w}")).collect()
 }
 /// Jede Szene drei Sekunden laufen lassen, mehrere gleichzeitig
 pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {

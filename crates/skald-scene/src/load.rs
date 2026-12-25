@@ -168,6 +168,8 @@ impl SceneDesc {
             all.iter().try_for_each(|n| pre.plain(n).map(drop)).with_context(at)?;
         }
         s.prefabs = pre.done;
+        let idle = object::idle(&s);
+        s.warnings.extend(idle);
         s.gather_cars(a)?;
         Ok(s)
     }

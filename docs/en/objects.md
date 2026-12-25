@@ -124,6 +124,8 @@ A game may have files in both forms, one file has only one. A file with `[[objec
 
 ## Your own components
 
+This Skald reads your own components and `camera` in scenes, but they do nothing yet. `skald check` names each of them.
+
 `scripts/components/driver.luau`. The name of the file is the name of the component.
 
 ```lua
@@ -228,7 +230,7 @@ A figure and a thing with `body` move by themselves. As children they are switch
 
 ## From the old form
 
-`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. It also writes `format = 2` into `game.toml`.
+`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. This is still switched off, because components of scripts do not run yet: for now the command writes only the version into `game.toml`.
 
 | Old | New |
 |---|---|
