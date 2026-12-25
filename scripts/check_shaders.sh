@@ -23,3 +23,5 @@ for f in shaders/*.slang; do
 done | xargs -P "${JOBS:-10}" -L 1 bash -c 'one "$@"' _
 n=$(find "$T" -name '*.spv' | wc -l); echo "$n entry points ok"
 [ ! -e "$T/failed" ] && [ "$n" -gt 0 ]
+[ $? = 0 ] || exit 1
+[ "$(uname)" != Linux ] || python3 scripts/plain/strong.py a2d1386506c19f442482feab1d3e3f093b55a81a

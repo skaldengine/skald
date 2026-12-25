@@ -266,3 +266,5 @@ pub fn run() -> Result<()> {
     let (game, validate) = (here.game()?, c.validate);
     run::run(c.cmd, &root, game, validate)
 }
+#[cfg(test)]
+mod told;
