@@ -190,7 +190,7 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `needs` | `[]` | Names of switches or triggers. The door is open while all of them are on. `any = true`: one is enough |
 | `stay` | false | With `needs`: once open it stays open |
 | `use` | `""` | A text such as `"Open"`: the player opens and closes it by hand |
-| `key` | `""` | Item from [`skald/bag`](quests.md) that `use` asks for. `locked` = text shown without it |
+| `key` | `""` | What the player has to [carry](#skaldcarry) for `use`. `locked` = text shown without it |
 | `near` | 0 | Opens by itself when a player is this close |
 | `auto` | 0 | Closes after so many seconds |
 | `sound` | `""` | Played when it starts to move |
@@ -247,7 +247,7 @@ A trigger needs no model: an entity with `parts` alone is fine.
 | Key | Default | |
 |---|---|---|
 | `score` | `""` | Counter in [`skald/score`](#skaldscore) that goes up. `worth` = by how much, 1 |
-| `item` | `""` | Item for [`skald/bag`](quests.md). `count` = 1 |
+| `item` | `""` | What the player [carries](#skaldcarry) from then on. `count` = 1 |
 | `heal` | 0 | Health it gives back. It stays where it is while nobody needs it |
 | `reach` | 0.9 | |
 | `pull` | 0 | Flies to a player who is this close |
@@ -789,6 +789,21 @@ Who counts as a player. [`skald/player`](#skaldplayer) enters its figures here, 
 | `who.touches(e, pos, radius, half, yaw)` | Does the outline of this thing touch a ball, or a box with the half extents `half` that is turned by `yaw`? |
 | `who.add(entry)`, `who.drop(entry)` | For a way to control a figure of your own. The entry needs `e`, `input` and `pane` |
 
+## skald/carry
+
+What a player has with them: the key for a [door](#door), what a [pickup](#pickup) gives. If the game has an [`items.toml`](quests.md#belongings), it is the bag with its limits. Without that file any name will do, and the numbers are in `store.carried`, so they are saved.
+
+```lua
+local carry = require("skald/carry")
+if carry.has(hero, "iron_key") then door:open() end
+```
+
+| | |
+|---|---|
+| `carry.has(who, item, n)` | Whether this figure has it, `n` = 1 |
+| `carry.count(who, item)` | How many |
+| `carry.give(who, item, n)` | Returns how many fitted |
+
 ## For role-playing games
 
 Bags, trade, crafting, experience and what goes with them. Each module reads one TOML file of the game and does nothing without it. How the files look and how they work together is on the page [Story](quests.md#belongings), this is the list of everything a script can call. All of them keep their state in the [saved game](saving.md) by themselves.
@@ -941,6 +956,7 @@ Everything a player does with goods goes through one door, `act.ask`. Alone it h
 | `goods.key(p)`, `goods.reach` | The name under which the server keeps player `p`; from how far away a chest can be used, 6 m |
 | `whose.as(name, f, …)` | Run `f` for this player: `whose.as(goods.key(p), bag.give, "wood", 3)` |
 | `whose.of(e)`, `whose.figure(name)` | From the figure to the name and back |
+| `whose.shared()` | Whether a server keeps the goods. A page must not stop the time then |
 
 Alone there is one name, the empty one, and none of this has to be mentioned.
 
@@ -962,6 +978,7 @@ Alone there is one name, the empty one, and none of this has to be mentioned.
 | `skald/motion` | Values that move for displays, in real time. `spring(key, target, rate, from)` comes closer to `target` whenever it is asked (`rate` 14), `ease(key, secs, delay)` runs from 0 to 1 in `secs` (0.3), `age(key)` is the seconds since it was first asked for, `mix(a, b, k)` mixes numbers or lists, `forget(key)` begins anew |
 | `skald/logic` | Conditions and commands written as text, as in dialogues and quests. `check(text)`, `value(text)`, `run(text)`, and `add(name, f)` makes a function of yours known to all these texts |
 | `skald/glyphs` | [Key symbols](settings.md#key-symbols) |
+| `skald/sheet` | Reads a table from a file over default values. `fill(raw, defaults, at, bad, choice)` returns the whole table and calls `bad(text)` for every unknown key, wrong type and word that `choice` does not list. A default `NONE` may be missing, `ANY` takes everything |
 
 ```lua
 -- scripts/start.luau: a price tag that slides in while somebody stands at the stall

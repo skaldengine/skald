@@ -12,7 +12,7 @@ pub fn texts(a: &Assets) -> Vec<(String, String, String)> {
     let mut i = 0;
     while i < all.len() {
         for n in calls(&all[i].1, "require").filter_map(|r| string(r).map(|s| s.0)).collect::<Vec<_>>() {
-            if let Some((k, t)) = all_std().find(|(k, _)| *k == n)
+            if let Some((k, t)) = all_std().find(|(k, _)| *k == n.trim_start_matches('@'))
                 && !all.iter().any(|x| x.0 == *k)
             {
                 all.push((k.to_string(), t.to_string()));

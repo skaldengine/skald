@@ -1,5 +1,6 @@
 -- Tacho, Drehzahl, Gang, Reifen. Alles in einer Ecke, ohne Bilder und ohne eigene Schrift.
-local H = {}
+local gauge = require("skald/ui/gauge")
+local H = { say = gauge.say, pane = gauge.pane }
 local WHITE, DIM, RED = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.42 }, { 1, 0.24, 0.16, 1 }
 local BACK = { 0.02, 0.025, 0.03, 0.5 }
 -- Striche des Drehzahlmessers, einmal ausgemessen. Ab LATE sind sie rot
@@ -19,12 +20,6 @@ local function ticks(x, y, first, last, rev, color, pale)
     ui:lines(dial, 2.5, pale, { x = x, y = y, pairs = true, first = lit + 1, last = last })
 end
 
--- Text in der Schrift `race` aus ui.toml, ohne sie in der des Spiels. y ist die Grundlinie
-function H.say(x, y, s, o)
-    local look = { font = "race", size = o.size, color = o.color, align = o.align, bold = (o.weight or 0) * 0.3 }
-    return (ui:label(x, y - o.size, s, look))
-end
-
 local function gear(n)
     return if n < 0 then "R" elseif n == 0 then "N" else tostring(n)
 end
@@ -32,15 +27,6 @@ end
 local function heat(h)
     local cold, hot = clamp((62 - h) / 35, 0, 1), clamp((h - 105) / 40, 0, 1)
     return { 1 - cold * 0.65, 1 - cold * 0.3 - hot * 0.75, 1 - hot * 0.85, 0.9 }
-end
--- Im Teil eines geteilten Bildschirms zeichnen: `draw(wide, high)` misst wie auf einem ganzen, nur kleiner
-function H.pane(n, draw)
-    local x, y, w, h = ui:view(n)
-    if w >= ui.width - 1 and h >= 1079 then return draw(ui.width, 1080) end
-    local k = clamp(math.min(w / 1400, h / 1080), 0.62, 1)
-    ui:push({ x = x, y = y, scale = k })
-    draw(w / k, h / k)
-    ui:pop()
 end
 -- Drehzahl, Tempo, Gang und Lampen um diese Mitte. `back`: Deckkraft der Scheibe dahinter
 function H.dial(car, x, y, back)

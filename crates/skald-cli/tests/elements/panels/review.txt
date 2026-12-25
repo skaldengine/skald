@@ -1,0 +1,13 @@
+bar "Review"
+  button "Scroll tabs left"
+  button "Inspector" hidden
+  button "Environment"
+  button "Close"
+  button "Material"
+  button "Close"
+  button "Effects"
+  button "Close"
+  button "Review" on
+  button "Close"
+panel "Review"
+  text "Nothing to look at. When an agent changes a file, every thing it touched appears here, with keep and…"

@@ -1,5 +1,6 @@
 //! Was der Spieler wählen kann: die eingebauten Optionen mit ihrer Vorgabe in diesem Spiel, dazu die eigenen.
 use super::{halves, word};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     fuzzy,
@@ -127,6 +128,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, s: &Settings) {
 }
 fn one(ui: &mut Ui, cx: &mut Cx, s: &Settings, o: &Opt) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 3.0), Sense::click());
+    back.named(egui::Role::Row, &word(&o.label, &o.key)).on(cx.ed.player.pick == o.key);
     if cx.ed.player.pick == o.key {
         ui.painter().rect_filled(r, 0.0, theme::SELECT);
     } else if back.hovered() {
@@ -173,15 +175,18 @@ fn field(ui: &mut Ui, o: &Opt) -> Option<Value> {
     }
     if !o.values.is_empty() {
         let name = |v: &str| o.names.get(v).map_or(v.into(), |w| word(w, v));
-        let mut out = None;
-        let now = o.default.text();
-        ComboBox::from_id_salt("value").width(150.0).selected_text(name(now)).icon(widgets::caret).show_ui(ui, |ui| {
-            for v in &o.values {
-                if ui.selectable_label(v == now, name(v)).clicked() {
-                    out = Some(json!(v));
+        let (mut out, now) = (None, o.default.text());
+        let list = ComboBox::from_id_salt("value").width(150.0).selected_text(name(now)).icon(widgets::caret).show_ui(
+            ui,
+            |ui| {
+                for v in &o.values {
+                    if ui.selectable_label(v == now, name(v)).clicked() {
+                        out = Some(json!(v));
+                    }
                 }
-            }
-        });
+            },
+        );
+        list.response.named(egui::Role::ComboBox, "The usual value");
         return out;
     }
     if let Val::Bool(mut b) = o.default {

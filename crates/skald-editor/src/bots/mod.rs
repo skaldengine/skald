@@ -2,6 +2,7 @@
 pub mod list;
 mod run;
 
+use crate::named::Named;
 use crate::{
     action::Action,
     editor::{Ask, Cx, Editor},
@@ -181,6 +182,7 @@ fn head(ui: &mut Ui, cx: &mut Cx, all: &[Bot]) {
 }
 fn row(ui: &mut Ui, cx: &mut Cx, id: &str, title: &str, about: &str) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 5.0), Sense::click());
+    back.named(egui::Role::Row, title).on(cx.ed.bots.pick == id && id != CHECK);
     if cx.ed.bots.pick == id && id != CHECK {
         ui.painter().rect_filled(r, 0.0, theme::SELECT);
     } else if back.hovered() {
