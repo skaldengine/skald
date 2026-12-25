@@ -61,6 +61,7 @@ impl World {
             Some("hand_r" | "hand") => AttachTo::Hand(1),
             Some("hand_l" | "hand_links") => AttachTo::Hand(0),
             Some(b) => {
+                let b = b.strip_prefix("bone:").unwrap_or(b);
                 let bone = self.get(parent).and_then(|e| e.char.as_ref()).and_then(|c| c.anim.rig.bone(b));
                 AttachTo::Bone(bone.with_context(|| format!("there is no bone '{b}'"))?)
             }

@@ -64,7 +64,7 @@ pos = [0, 1.4, 0]
 | `name` | The path |
 | `prefab` | The prefab it is made from |
 | `pos` `rot` `scale` | Place in metres, turn in degrees, scale, all from the parent |
-| `at` | Hangs it on a hand or a bone of the figure above: `hand_r`, `hand_l`, `weapon` or the name of a bone |
+| `at` | Hangs it on a hand or a bone of the figure above: `hand_r`, `hand_l`, `weapon` or the name of a bone. The two hands mean the grip, `bone:hand_r` the bone itself |
 | `ground` | The height counts from the terrain |
 | `active` | `false`: it and everything below is switched off. No picture, no light, no sound, no collider, no script |
 | `visible` | `false`: only not drawn |
