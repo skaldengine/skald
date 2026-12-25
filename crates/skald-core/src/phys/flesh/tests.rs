@@ -113,3 +113,50 @@ fn tin_keeps_its_dent_and_the_same_run_gives_the_same_bits() {
     let rim = top.iter().filter(|x| x.x.hypot(x.z) > 0.35).map(|x| x.y).fold(f32::MIN, f32::max);
     assert!(rim - mid > 0.01, "rim {rim}, middle {mid}");
 }
+#[test]
+fn a_soft_body_that_rests_stays_in_the_air_and_falls_from_there() {
+    let mut p = Phys::default();
+    soft(&mut p, 2, Vec3::Y * 4.0, 2.0e4, 0.0);
+    run(&mut p, 10);
+    let there = span(&p, 2);
+    p.rest_flesh(2, true);
+    p.shove_flesh(2, |_| Vec3::Y * 9.0);
+    run(&mut p, 60);
+    assert_eq!(span(&p, 2), there);
+    p.rest_flesh(2, false);
+    run(&mut p, 1);
+    assert!((span(&p, 2).0 - there.0).abs() < 0.02, "it jumps from {there:?} to {:?}", span(&p, 2));
+    run(&mut p, 30);
+    let fell = there.0 - span(&p, 2).0;
+    assert!((0.8..1.8).contains(&fell), "it fell {fell} m");
+}
+#[test]
+fn a_soft_body_waits_where_its_stone_was_and_hangs_on_it_again() {
+    let mut p = Phys::default();
+    p.rules.gravity = Vec3::ZERO;
+    soft(&mut p, 2, Vec3::Y * 4.0, 2.0e4, 0.0);
+    let d = ColliderDesc { shape: "box".into(), size: vec![0.3, 0.1, 0.3], ..Default::default() };
+    let stone = |p: &mut Phys| p.dynamic(3, &d, "", Vec3::Y * 4.5, Quat::IDENTITY, Vec3::ONE, 50.0).unwrap();
+    stone(&mut p);
+    let (points, _) = cube(0.3, Vec3::Y * 4.0);
+    let top: Vec<u32> = (0..points.len() as u32).filter(|k| points[*k as usize].y > 4.29).collect();
+    p.stitch_flesh(2, &top, End { id: 3, bone: None }, (Vec3::Y * 4.5, Quat::IDENTITY), 0);
+    let held = |p: &Phys| p.flesh[&2].stitches.iter().filter(|s| s.both).count();
+    let all = held(&p);
+    assert!(all > 0);
+    p.pin_flesh(|id| id == 3);
+    p.clear(3);
+    p.rules.gravity = Vec3::NEG_Y * 9.81;
+    p.grip_flesh(|_| true);
+    run(&mut p, 60);
+    assert!(held(&p) == 0 && span(&p, 2).1 > 4.2, "it does not wait: {:?}", span(&p, 2));
+    stone(&mut p);
+    p.grip_flesh(|_| true);
+    assert_eq!(held(&p), all);
+    run(&mut p, 60);
+    let (soft, hard) = (span(&p, 2).1, p.w.bodies[p.bodies[&3]].translation().y);
+    assert!(hard < 2.0 && (hard - soft - 0.2).abs() < 0.15, "the stone is at {hard}, the cushion ends at {soft}");
+    p.pin_flesh(|id| id == 3);
+    p.grip_flesh(|_| false);
+    assert!(p.flesh[&2].stitches.is_empty());
+}

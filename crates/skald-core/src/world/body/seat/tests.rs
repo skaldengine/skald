@@ -7,31 +7,31 @@ use crate::{
 };
 use glam::{Quat, Vec3};
 
-fn world() -> World {
+pub fn world() -> World {
     World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap()
 }
-fn run(w: &mut World, steps: usize) {
+pub fn run(w: &mut World, steps: usize) {
     for _ in 0..steps {
         w.begin(Input { dt: 1.0 / 60.0, ..Default::default() });
         w.step();
     }
 }
-fn block(half: [f32; 3]) -> ColliderDesc {
+pub fn block(half: [f32; 3]) -> ColliderDesc {
     ColliderDesc { shape: "box".into(), size: half.to_vec(), ..Default::default() }
 }
-fn thing(w: &mut World, name: &str, pos: Vec3, mass: f32, collider: Option<ColliderDesc>) -> u32 {
+pub fn thing(w: &mut World, name: &str, pos: Vec3, mass: f32, collider: Option<ColliderDesc>) -> u32 {
     w.spawn(&EntityDesc { name: name.into(), pos, mass, collider, ..Default::default() }).unwrap()
 }
-fn cube(w: &mut World, name: &str, pos: Vec3, mass: f32) -> u32 {
+pub fn cube(w: &mut World, name: &str, pos: Vec3, mass: f32) -> u32 {
     thing(w, name, pos, mass, Some(block([0.5; 3])))
 }
-fn hang(w: &mut World, id: u32, parent: u32, at: Vec3) {
+pub fn hang(w: &mut World, id: u32, parent: u32, at: Vec3) {
     w.hang_below(id, Some(parent), Place::at(at), AttachTo::Root).unwrap();
 }
-fn pos(w: &World, id: u32) -> Vec3 {
+pub fn pos(w: &World, id: u32) -> Vec3 {
     w.get(id).unwrap().pos
 }
-fn above(w: &World, x: f32) -> Option<u32> {
+pub fn above(w: &World, x: f32) -> Option<u32> {
     w.phys.ray(Vec3::new(x, 30.0, 0.0), Vec3::NEG_Y, 29.9, None).map(|h| h.entity)
 }
 fn speed(w: &World, id: u32) -> Vec3 {

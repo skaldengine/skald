@@ -72,6 +72,10 @@ impl World {
         }
         let gone = "the entity no longer exists";
         let (pa, pb) = (self.end_at(a).context(gone)?, self.end_at(b).context(gone)?);
-        Ok(self.phys.join(&d, a, pa, b, pb))
+        let id = self.phys.join(&d, a, pa, b, pb);
+        if [a, b].iter().any(|e| !self.tree.is_active(e.id)) {
+            self.rest_ties();
+        }
+        Ok(id)
     }
 }

@@ -2,6 +2,7 @@
 //! und stoßen, tragen und rollen wie alles andere.
 mod fill;
 mod firm;
+mod rest;
 #[cfg(test)]
 mod tests;
 
@@ -38,6 +39,7 @@ struct Stitch {
     group: u32,
     /// Zieht das andere Ende mit, statt ihm nur zu folgen
     both: bool,
+    lent: bool,
 }
 #[derive(Clone)]
 pub(super) struct Flesh {
@@ -154,7 +156,7 @@ impl Phys {
                 None => b.set_particle_pinned(dot as usize, true),
             }
             let at = at.1.inverse() * (p - at.0);
-            f.stitches.push(Stitch { dot, to, at, group, both: loose.is_some() });
+            f.stitches.push(Stitch { dot, to, at, group, both: loose.is_some(), lent: false });
         }
     }
     /// Lösen, was `which` nennt. Gibt zurück, wie viele Teilchen jetzt frei sind
@@ -190,7 +192,8 @@ impl Phys {
     }
     /// Jedes Teilchen um `dv` schneller machen, Druckwellen und Tritte
     pub fn shove_flesh(&mut self, id: u32, dv: impl Fn(Vec3) -> Vec3) {
-        let Some(b) = self.flesh.get(&id).and_then(|f| self.w.soft_bodies.get_mut(f.body)) else { return };
+        let b = self.flesh.get(&id).and_then(|f| self.w.soft_bodies.get_mut(f.body));
+        let Some(b) = b.filter(|b| b.is_enabled()) else { return };
         for k in 0..b.num_particles() {
             let add = dv(g(b.particle_position(k)));
             if add != Vec3::ZERO && !b.particles()[k].is_pinned() {

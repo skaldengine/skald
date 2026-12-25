@@ -12,7 +12,7 @@ use mlua::{Lua, Table};
 pub(super) fn wheels(lua: &Lua, t: &CarRef) -> R<Table> {
     let all = attempt(lua, |w| {
         let Some(g) = &w.garage else { return bad("the car no longer exists") };
-        let Some(v) = g.cars.get(&t.0) else { return bad("the car no longer exists") };
+        let Some(v) = g.one(t.0) else { return bad("the car no longer exists") };
         let name = |o: &skald_drive::car::WheelOut| o.touching.then(|| g.surfaces.name(o.surface).to_string());
         Ok([0, 1, 2, 3].map(|i| {
             let (o, s, a) = (v.car.out.wheels[i], v.car.s.wheels[i], v.make.desc.axle(i));

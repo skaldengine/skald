@@ -37,7 +37,7 @@ pub(super) fn fields<F: UserDataFields<CarRef>>(f: &mut F) {
     f.add_field_method_get("in_pit", |lua, t| {
         attempt(lua, |w| {
             let Some(g) = &w.garage else { return bad("the car no longer exists") };
-            let Some(v) = g.cars.get(&t.0) else { return bad("the car no longer exists") };
+            let Some(v) = g.one(t.0) else { return bad("the car no longer exists") };
             Ok(g.road().zip(v.place).is_some_and(|(r, p)| r.in_pit(p)))
         })
     });

@@ -22,21 +22,22 @@ impl Phys {
     /// Wie es gerade eingestellt ist, `None` wenn es das Gelenk nicht mehr gibt
     pub fn joint_setting(&self, id: u32) -> Option<Setting> {
         let l = self.joints.list.get(&id)?;
-        let j = &self.w.impulse_joints.get(l.joint)?.data;
+        let j = self.joint_data(id)?;
         let motor = j.motor(axis(l)).map(|m| [m.target_pos, m.target_vel, m.stiffness, m.damping, m.max_force]);
         let long = j.limits(JointAxis::LinX).filter(|_| j.coupled_axes.contains(LIN)).map(|l| l.max);
         Some(Setting { motor, long, strength: l.strength })
     }
     pub fn set_joint(&mut self, id: u32, s: &Setting) {
         let Some(l) = self.joints.list.get_mut(&id) else { return };
-        let Some(j) = self.w.impulse_joints.get_mut(l.joint, true) else { return };
         l.strength = s.strength;
+        let axis = axis(l);
+        let Some(j) = self.wake_data(id) else { return };
         if let Some([pos, vel, stiffness, damping, force]) = s.motor {
-            j.data.set_motor(axis(l), pos, vel, stiffness, damping);
-            j.data.set_motor_max_force(axis(l), force);
+            j.set_motor(axis, pos, vel, stiffness, damping);
+            j.set_motor_max_force(axis, force);
         }
-        if let Some(m) = s.long.filter(|_| j.data.coupled_axes.contains(LIN)) {
-            j.data.set_limits(JointAxis::LinX, [0.0, m.max(0.0)]);
+        if let Some(m) = s.long.filter(|_| j.coupled_axes.contains(LIN)) {
+            j.set_limits(JointAxis::LinX, [0.0, m.max(0.0)]);
         }
     }
 }

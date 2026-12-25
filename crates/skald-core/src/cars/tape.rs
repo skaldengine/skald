@@ -66,7 +66,7 @@ impl Garage {
         t.at = None;
         let mut out = vec![];
         for (id, old) in std::mem::take(&mut t.before) {
-            if let Some(v) = self.cars.get_mut(&id) {
+            if let Some(v) = self.one_mut(id) {
                 // Klang und Scheibenwischer laufen weiter, nur gefahren wird wieder von dort
                 (v.car, v.led, v.held, v.driver, v.place) = (old.car, old.led, old.held, old.driver, old.place);
                 v.lap.moved();

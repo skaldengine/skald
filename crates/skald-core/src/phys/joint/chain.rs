@@ -21,7 +21,7 @@ impl Phys {
     }
     /// Länge von Seil oder Feder in Metern, andere Gelenke haben keine
     pub fn joint_length(&self, id: u32) -> Option<f32> {
-        let j = &self.w.impulse_joints.get(self.joints.list.get(&id)?.joint)?.data;
+        let j = self.joint_data(id)?;
         if !j.coupled_axes.contains(LIN) {
             return None;
         }
@@ -30,16 +30,15 @@ impl Phys {
         spring.or_else(|| j.limits(JointAxis::LinX).map(|l| l.max))
     }
     pub fn set_joint_length(&mut self, id: u32, m: f32) -> bool {
-        let Some(l) = self.joints.list.get(&id) else { return false };
-        let Some(j) = self.w.impulse_joints.get_mut(l.joint, true) else { return false };
-        if !j.data.coupled_axes.contains(LIN) {
+        let Some(j) = self.wake_data(id) else { return false };
+        if !j.coupled_axes.contains(LIN) {
             return false;
         }
         let m = m.max(0.0);
-        if j.data.motor(JointAxis::LinX).is_some() {
-            j.data.motors[JointAxis::LinX as usize].target_pos = m;
+        if j.motor(JointAxis::LinX).is_some() {
+            j.motors[JointAxis::LinX as usize].target_pos = m;
         } else {
-            j.data.set_limits(JointAxis::LinX, [0.0, m]);
+            j.set_limits(JointAxis::LinX, [0.0, m]);
         }
         true
     }

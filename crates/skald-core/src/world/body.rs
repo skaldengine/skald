@@ -1,4 +1,5 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
+mod rest;
 mod seat;
 
 use super::{Body, World};

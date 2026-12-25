@@ -59,6 +59,7 @@ pub struct Entity {
     pub body2: Option<Box<crate::flat::Body2>>,
     pub char: Option<Box<Char>>,
     pub bond: Bond,
+    pub roams: bool,
     pub body: Option<Body>,
     /// Aufkleber, die an ihm haften, Orte im ruhenden Modell
     pub decals: Arc<Vec<Decal>>,

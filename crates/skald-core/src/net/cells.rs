@@ -184,7 +184,7 @@ pub fn value(
 }
 /// Ist sein Körper an? In 2D liegt er woanders
 pub fn is_solid(e: &Entity) -> Option<bool> {
-    e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on))
+    e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.wish))
 }
 /// Beginn einer Animation: Kleine Unterschiede sind nur Rundung und keine Nachricht wert
 pub fn same_since(old: i32, new: i32) -> bool {

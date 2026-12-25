@@ -26,6 +26,7 @@ impl World {
             track: track.clone(),
             road: 0,
             cars: Default::default(),
+            parked: Default::default(),
             help: self.scene.assist.unwrap_or_default().help(),
             marks: Default::default(),
             damp: None,
@@ -81,6 +82,7 @@ impl World {
         if e.model.is_empty() {
             e.model = make.desc.model.clone();
         }
+        e.roams = true;
         // Leuchtendes am Auto selbst sind Anzeigen, die immer an sind
         if e.glow == 0.0 {
             e.glow = 1.0;
@@ -180,7 +182,7 @@ impl World {
 impl Garage {
     fn forget(&mut self, id: u32) -> Option<Vehicle> {
         self.marks.forget(id);
-        self.cars.remove(&id)
+        self.cars.remove(&id).or_else(|| self.parked.remove(&id))
     }
     pub(crate) fn repainted(&mut self, thing: u32) {
         self.known.remove(&thing);

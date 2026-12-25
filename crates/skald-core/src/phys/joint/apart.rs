@@ -91,7 +91,10 @@ impl Phys {
     fn ask(&mut self, ids: [u32; 2]) {
         for h in ids.iter().filter_map(|i| self.bodies.get(i)) {
             for c in self.w.bodies[*h].colliders() {
-                self.w.colliders[*c].set_active_hooks(ActiveHooks::FILTER_CONTACT_PAIRS);
+                let c = &mut self.w.colliders[*c];
+                let runs = self.apart.belts.contains_key(&Tag::of(c.user_data).id);
+                let belt = if runs { ActiveHooks::MODIFY_SOLVER_CONTACTS } else { ActiveHooks::empty() };
+                c.set_active_hooks(ActiveHooks::FILTER_CONTACT_PAIRS | belt);
             }
         }
     }
@@ -107,7 +110,7 @@ impl Phys {
     }
     /// Nach dem Lösen eines Gelenks neu zählen, wer noch verbunden ist
     pub(super) fn recount(&mut self) {
-        let of = |l: &super::Link| l.apart.then(|| pair(l.a.id, l.b.id));
+        let of = |l: &super::Link| (l.apart && l.rest.is_none()).then(|| pair(l.a.id, l.b.id));
         self.apart.pairs = self.joints.list.values().filter_map(of).collect();
     }
 }
