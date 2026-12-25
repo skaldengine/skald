@@ -34,7 +34,7 @@
   {"see": "you can return at any time"},
   {"click": {"element": "Go back", "kind": "button"}},
   {"await": "Back to \"The first version\""},
-  {"await": "Nothing has changed"},
+  {"await": "4 versions"},
   {"file": {"path": "scenes/start.toml", "has": ["name = \"crate\"", "name = \"barrel\""]}},
   {"check": {"element": "Before going back to \"The first version\"", "kind": "row", "inside": "Versions"}},
   {"check": {"element": "The crate is gone", "kind": "row", "inside": "Versions"}},

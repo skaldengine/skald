@@ -159,6 +159,16 @@ impl Versions {
         if seen.versions.is_empty() {
             return note(ui, theme::WEAK, "There is none yet");
         }
+        let older = seen.versions.len() == self.most + FIRST;
+        note(
+            ui,
+            theme::WEAK,
+            &match seen.versions.len() {
+                1 => String::from("1 version"),
+                n if older => format!("The newest {n} versions"),
+                n => format!("{n} versions"),
+            },
+        );
         for (i, version) in seen.versions.iter().enumerate() {
             let open = self.open.version.as_ref() == Some(&version.version);
             if rows::version(ui, version, open) {
@@ -168,7 +178,7 @@ impl Versions {
                 self.one(ui, cx, version, i > 0 || !seen.files.is_empty());
             }
         }
-        if seen.versions.len() == self.most + FIRST && ui.button("Older versions").clicked() {
+        if older && ui.button("Older versions").clicked() {
             self.most += 100;
             self.again();
         }
