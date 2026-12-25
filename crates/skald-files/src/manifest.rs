@@ -1,6 +1,6 @@
 //! `skald.pack`: die kleine Datei neben dem Programm, die ein fertiges Spiel beschreibt.
 //! Steckt das Spiel im Programm selbst, steht dasselbe an dessen Ende.
-use crate::pack::read_at;
+use crate::disk::read_at;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde::{Deserialize, Serialize};
 use std::{fs::File, io::Write, path::Path};

@@ -1,6 +1,7 @@
 //! Der eine Weg, auf dem die Engine Dateien liest. Im Projekt sind es lose Dateien auf der Platte. Ein fertiges Spiel
 //! hängt seine Pakete (`*.skp`) einmal beim Start ein, danach finden dieselben Pfade ihren Inhalt darin.
 //! Alles ist von beliebig vielen Threads zugleich benutzbar, beim Lesen wartet keiner auf einen anderen.
+mod disk;
 mod format;
 mod manifest;
 mod names;
@@ -18,7 +19,7 @@ mod tests;
 pub use format::{BLOCK, Entry, is_pack};
 pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
 pub use names::{check_name, place, stays, within};
-pub use pack::Pack;
+pub use pack::{Bytes, Pack};
 pub use packs::{File, Packs};
 pub use replace::replace;
 pub use stream::Stream;
@@ -86,7 +87,7 @@ pub fn read_range(p: impl AsRef<Path>, offset: u64, len: usize) -> Result<Vec<u8
         Some((k, n)) => k.read_range(&n, offset, len),
         None => {
             let mut b = vec![0; len];
-            std::fs::File::open(p).and_then(|f| pack::read_at(&f, &mut b, offset)).map_err(named(p))?;
+            std::fs::File::open(p).and_then(|f| disk::read_at(&f, &mut b, offset)).map_err(named(p))?;
             Ok(b)
         }
     }
