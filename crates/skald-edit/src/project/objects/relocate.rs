@@ -142,14 +142,14 @@ impl Project {
         self.relocate(&outline, &moves, &mut out)?;
         if beside.is_some() || aim.file.is_some() {
             let sibling = beside.and_then(|b| outline.all[b.sibling()].own());
-            self.bring(stage, &moves, beside.zip(sibling), aim.file)?;
+            self.put_beside(stage, &moves, beside.zip(sibling), aim.file)?;
         }
         let after = self.outline(stage);
         let named = moves.iter().filter_map(|m| after.of(m.id?)).map(|e| e.path.clone());
         out.paths = named.collect();
         Ok(out)
     }
-    fn bring(
+    fn put_beside(
         &mut self,
         stage: &Stage,
         moves: &[Move],
