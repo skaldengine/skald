@@ -16,7 +16,6 @@ skald-blocks.workspace = true
 skald-land.workspace = true
 anyhow.workspace = true
 ash.workspace = true
-libloading.workspace = true
 glam.workspace = true
 bytemuck.workspace = true
 half.workspace = true
@@ -24,5 +23,8 @@ serde.workspace = true
 serde_json.workspace = true
 rayon.workspace = true
 log.workspace = true
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+libloading.workspace = true
+
 [dev-dependencies]
 naga.workspace = true

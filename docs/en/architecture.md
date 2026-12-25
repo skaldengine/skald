@@ -66,6 +66,23 @@ The price: a small function is not inlined into another module on its own. Write
 
 `python scripts/build_times.py core render` changes one line in each of these crates, builds, takes it back and prints time, CPU time and memory of the slowest crates (needs `pip install psutil`). `--sizes` only counts lines and warns above 25,000: such a crate should give a topic to a crate of its own.
 
+## Compiling for a browser
+
+`skald-core` and everything below it also compile for `wasm32-unknown-unknown`. No game runs in a page yet. `scripts/web/check.sh` keeps it that way on GitHub, whenever a crate changes that `skald-core` needs. It works on Linux, loads the C++ compiler of the WASI SDK and calls
+
+```sh
+cargo check -p skald-core --no-default-features --target wasm32-unknown-unknown --locked
+```
+
+What a browser does not have stands behind a feature. All of them are on by default, a program for Windows or Linux contains everything:
+
+| Feature | Without it |
+|---|---|
+| `cook` of `skald-asset` and `skald-core` | Nothing packs pictures. `cook_single`, `cook_set`, `cook_sky` and `thin_volume` answer that the picture is not prepared. `skald-core` still packs the volumes of smoke and fire while it loads them, so a build for the web has to put the packed ones into the game before a page can show them |
+| `udp` of `skald-net` and `skald-core` | There is no `Udp`. A game can neither host nor join nor search, and says so. `Finder::over` takes any other `Line` |
+
+Three things depend on the system instead: Luau has no JIT there, `Entry::load` of Vulkan answers that there is no Vulkan, and XeSS and DLSS are missing. A crate below `skald-core` that depends on `skald-asset` or `skald-net` gets them without their features. A crate that calls one of the functions above switches the feature on in its own `Cargo.toml`.
+
 ## The GPU layer
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
