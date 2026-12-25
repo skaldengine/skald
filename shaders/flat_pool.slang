@@ -37,7 +37,7 @@ V vs(uint vi: SV_VertexID) {
     a.w += 1;
     V o;
     o.at = lerp(a.xy, a.zw, Q[vi]);
-    o.pos = float4((o.at + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4((o.at + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1));
     return o;
 }
 float3 behind(float2 p) {

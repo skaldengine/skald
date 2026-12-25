@@ -33,6 +33,8 @@ float4 after<T>(Ref<T> r, uint n) { return SCENE_TABLE.Load<float4>(r.at + n * u
 #define PASS(T) static T pc = reinterpret<T>(PASS_BLOCK.words)
 #define ONE(r) r[0]
 #define NTH(r, i) r[i]
+float4 upright(float4 p) { return float4(p.x, -p.y, p.zw); }
+#define PLACED(p) upright(p)
 #else
 typealias Ref<T> = T*;
 typealias MeshRef<T> = T*;
@@ -47,4 +49,5 @@ typealias Address = uint64_t;
 #define PASS(T) [[vk::push_constant]] T pc
 #define ONE(r) r
 #define NTH(r, i) (r + i)
+#define PLACED(p) p
 #endif

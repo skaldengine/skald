@@ -154,7 +154,7 @@ struct V { float4 pos: SV_Position; [[vk::location(0)]] float2 uv: UV; };
 V add_vs(uint vi: SV_VertexID) {
     float2 q = float2(vi == 1 ? 3 : -1, vi == 2 ? 3 : -1);
     V o;
-    o.pos = float4(q, 0, 1);
+    o.pos = PLACED(float4(q, 0, 1));
     o.uv = q * .5 + .5;
     return o;
 }

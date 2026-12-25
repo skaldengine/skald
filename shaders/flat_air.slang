@@ -22,7 +22,7 @@ V vs(uint vi: SV_VertexID) {
     if (AIR.high > AIR.low)
         q.y = clamp(((q.y > 0 ? AIR.high : AIR.low) - AIR.at.y) / FLAT.half_size.y, -1, 1);
     V o;
-    o.pos = float4(q * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4(q * float2(1, -1), 0, 1));
     return o;
 }
 

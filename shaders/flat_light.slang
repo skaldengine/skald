@@ -17,9 +17,9 @@ void set_far(uint at) { NEAREST[at].store(asuint(1e9)); }
 void bring_near(uint at, float d) { NEAREST[at].min(asuint(d)); }
 float nearest(uint at) { return asfloat(NEAREST_KNOWN[at]); }
 #else
-[ForceInline] void set_far(uint at) { pc.depth[at] = asuint(1e9); }
-[ForceInline] void bring_near(uint at, float d) { InterlockedMin(pc.depth[at], asuint(d)); }
-[ForceInline] float nearest(uint at) { return asfloat(pc.depth[at]); }
+#define set_far(at) pc.depth[at] = asuint(1e9)
+#define bring_near(at, d) InterlockedMin(pc.depth[at], asuint(d))
+#define nearest(at) asfloat(pc.depth[at])
 #endif
 
 static const float REACH = 14;
@@ -82,7 +82,7 @@ struct M { float4 pos: SV_Position; };
 [shader("vertex")]
 M solid_vs(uint vi: SV_VertexID) {
     M o;
-    o.pos = float4(pc.solid[vi] / FLAT.half_size * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4(pc.solid[vi] / FLAT.half_size * float2(1, -1), 0, 1));
     return o;
 }
 [shader("fragment")]
@@ -100,7 +100,7 @@ V lamp_vs(uint vi: SV_VertexID, uint id: SV_InstanceID) {
     Glim g = pc.glims[id];
     V o;
     o.at = g.flags & G_SUN ? Q[vi] * FLAT.half_size : g.pos.xy + Q[vi] * g.range;
-    o.pos = float4(o.at / FLAT.half_size * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4(o.at / FLAT.half_size * float2(1, -1), 0, 1));
     o.id = id;
     return o;
 }

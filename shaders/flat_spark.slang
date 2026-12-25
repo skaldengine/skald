@@ -125,7 +125,7 @@ V vs(uint vi: SV_VertexID) {
         float2(-1, 1), float2(1, 1), float2(1, -1), float2(-1, 1), float2(1, -1), float2(-1, -1),
     };
     V o;
-    o.pos = float4(2, 2, 0, 1);
+    o.pos = PLACED(float4(2, 2, 0, 1));
     o.q = Q[vi % 6];
     o.color = 0;
     o.look = 0;
@@ -180,7 +180,7 @@ V vs(uint vi: SV_VertexID) {
     }
     float2 ay = float2(-ax.y, ax.x) / max(length(ax), 1e-6) * tall;
     p.xy += ax * o.q.x + ay * o.q.y;
-    o.pos = float4((p.xy + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4((p.xy + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1));
     o.color = c;
     o.look = k.look;
     o.hot = k.hot;

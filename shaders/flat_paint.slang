@@ -42,7 +42,7 @@ struct B {
 B back_vs(uint vi: SV_VertexID) {
     float2 q = float2(vi == 1 ? 3 : -1, vi == 2 ? 3 : -1);
     B o;
-    o.pos = float4(q, 0, 1);
+    o.pos = PLACED(float4(q, 0, 1));
     o.y = q.y * .5 + .5;
     return o;
 }
@@ -75,7 +75,7 @@ V vs(uint vi: SV_VertexID) {
         p.x += s.sway * w * saturate(1 - q.y);
     }
     V o;
-    o.pos = float4((p + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4((p + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1));
     o.uv = uv;
     o.id = id;
     return o;

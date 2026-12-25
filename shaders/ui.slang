@@ -23,12 +23,12 @@ V vs(uint vi: SV_VertexID) {
     float pad = whole ? 0 : i.soft + 1;
     float2 p = i.rect.xy - pad + q * (i.rect.zw + pad * 2);
     V o;
-    o.pos = float4(p / pc.size * 2 - 1, 0, 1);
+    o.pos = PLACED(float4(p / pc.size * 2 - 1, 0, 1));
     o.at = float3(p, 0);
     if (i.frame > 0) {
         UiFrame f = pc.frames[i.frame - 1];
         float3 h = float3(dot(f.m0, float3(p, 1)), dot(f.m1, float3(p, 1)), dot(f.m2, float3(p, 1)));
-        o.pos = float4(h.xy / pc.size * 2 - h.z, 0, h.z);
+        o.pos = PLACED(float4(h.xy / pc.size * 2 - h.z, 0, h.z));
         o.at.z = h.z;
     }
     o.q = whole ? q : (q * (i.rect.zw + pad * 2) - pad);
