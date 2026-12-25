@@ -28,7 +28,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-server` | A server without a window, the relay and the list of open games, as a library for `skald host` and as [a program of its own](your-own-server.md). Knows neither a window nor a sound device nor a gamepad |
 | `skald-screen` | Reads, checks and changes [screens](screens.md), and arranges them without a window with the Luau modules of the engine. Not part of a finished game |
 | `skald-packages` | Reads [packages](packages.md) and says which file counts |
-| `skald-fetch` | Loads packages: lists, archives, Git, and the folder on the computer where they stay. Only with the feature `dev`, a finished game does not contain it. Nothing calls it yet |
+| `skald-fetch` | Loads packages: lists, archives, Git, and the folder on the computer where they stay. Only with the feature `dev`, a finished game does not contain it. Only the commands of [`skald package`](packages.md#commands) call it, a game that is started never does |
 | `skald-start` | The games of [`skald new`](kinds-of-games.md): their text files, and the generators for their models and textures |
 | `skald-read` | Reads files of other programs for `skald import`: models, figures, motions and pictures, all handed on in the form of glTF. Not part of a finished game |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
