@@ -39,7 +39,7 @@ struct Hooks {
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     let open = |lua: &Lua, ()| match lua.app_data_ref::<SharedNet>() {
-        Some(_) => Ok(NetU),
+        Some(_) => super::network::allow(lua, format_args!("_net()")).map(|_| NetU),
         None => bad("this game has no net.toml. Write one, an empty one is enough, to use skald/net"),
     };
     lua.globals().set("_net", lua.create_function(open)?)
