@@ -1,7 +1,7 @@
-use super::{R, code, error::bad, files::all_std};
+use super::{R, code, error::bad, files::all_std, network};
 use crate::{assets::Unsaved, files};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
-use skald_packages::Packages;
+use skald_packages::{Package, Packages};
 use std::{
     borrow::Cow,
     cell::RefCell,
@@ -20,6 +20,7 @@ pub(super) fn loaded(lua: &Lua) -> Option<Table> {
 pub(super) fn register(lua: &Lua, packs: &Packages, unsaved: &Unsaved, seen: &Read) -> R<()> {
     let (g, loaded) = (lua.globals(), lua.create_table()?);
     lua.set_app_data(Loaded(loaded.clone()));
+    network::register(lua, packs);
     let (dir, read) = (packs.clone(), seen.clone());
     g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
     let dir = packs.clone();
@@ -78,6 +79,9 @@ fn require(lua: &Lua, asked: String, loaded: &Table, packs: &Packages, seen: &Re
         Err(e) => return bad(format!("require(\"{asked}\"): {e}")),
     };
     let n = n.as_ref();
+    if network::brings(n) {
+        network::allow(lua, format_args!("require(\"{asked}\")"))?;
+    }
     let have: Value = loaded.get(n)?;
     if !have.is_nil() {
         return Ok(have);
@@ -110,6 +114,11 @@ fn found(packs: &Packages, n: &str) -> std::io::Result<PathBuf> {
         files::within(dir, &format!("parts/{part}.luau")).ok().filter(|p| files::exists(p))
     });
     Ok(part.unwrap_or(p))
+}
+pub(super) fn owner<'a>(packs: &'a Packages, file: &str) -> Option<&'a Package> {
+    let module = file.strip_prefix("scripts/").and_then(|f| f.strip_suffix(".luau"));
+    let p = module.map_or_else(|| packs.path(file), |n| found(packs, n)).ok()?;
+    packs.list.iter().find(|k| p.starts_with(&k.dir))
 }
 fn fresh(n: &str, seen: &Read) -> Option<String> {
     let (dir, n) = (std::env::var_os("SKALD_LUA")?, n.strip_prefix("skald/")?);

@@ -99,10 +99,11 @@ weather_tools = "2"
 |---|---|
 | `name` | Same as the folder: letters a–z, digits, `_` |
 | `version` | Three numbers. The first one goes up when something no longer works as before |
-| `format` | `2` for a new package. Without it the file has the first format, which goes on working. The only difference is what `skald` under `[needs]` means |
+| `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
 | `title`, `tags`, `home` | The name for people, words to search for, the address of its page. Nothing shows them yet, they are for the list under [What is planned](#what-is-planned) |
 | `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.1 has none of them, so every entry is an error |
+| `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
 
 `name` and `version` are required. Other keys are errors.
@@ -146,6 +147,24 @@ A script of a package is required with `@` and the name of the package. `require
 The names of files stay inside the game and its packages, see [Names of files](scripting.md#names-of-files).
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
+
+## A package that uses the network
+
+Whoever installs a package wants to know whether it talks to other computers. So a package with `format = 2` says it, above `[needs]`:
+
+```toml
+uses = ["network"]
+```
+
+Without this line its scripts do not get at the network. `require("skald/net")` fails, and so does every module that brings it: `skald/match` and most of what is below it, `skald/race/online`, `skald/goods`. It does not matter how the name was put together or whether the game has loaded the module before. The message names the package, the file and the line that is missing:
+
+```text
+require("skald/match"): the package 'lamps' uses the network without saying so. Write uses = ["network"] above [needs] in …/package.toml
+```
+
+The scripts of the game are not limited, also not one that replaces a script of the package. A package without `format = 2` runs as before. Modules that only ask whether a game is played together, such as `skald/players` and `skald/mount`, need no line.
+
+This is there so that nobody forgets the line. It is no wall against a package that wants to hide something: all scripts share one memory. What the game hands over, for example the table `net` in a global or as an argument, the package can use. The same goes for the values under `e.net`, and for text that a script compiles under the name of another file. Only install packages from people you trust.
 
 ## Commands
 
@@ -201,6 +220,8 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
 | `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
 | `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
+| `…: the package '…' uses the network without saying so. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
+| `this Skald does not know uses = ["…"], only network` | A mistake in the word, or the package was made for a newer Skald |
 | `… mistakes in the package …` | The lines above it name them |
 
 ## What is planned

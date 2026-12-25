@@ -37,6 +37,7 @@ mod mind;
 mod motion;
 mod nav;
 mod net;
+mod network;
 mod next;
 mod object;
 mod parts;
