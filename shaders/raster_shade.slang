@@ -33,7 +33,7 @@ void shade_rich_marked(uint3 id: SV_DispatchThreadID) {
 void behind_all(Scene f, uint2 px) {
     float2 uv = (float2(px) + .5) * f.res_inv;
     float3 d = ray_dir(f, uv);
-    float3 c = through_air(f, sky_seen(f, d), d, f.fog_far, true);
+    float3 c = through_air(f, sky_in_view(f, d), d, f.fog_far, true);
     put(px, c, motion_of(f, uv, mul(f.vp_prev, float4(d, 0))), float4(0));
 }
 

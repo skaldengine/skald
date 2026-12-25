@@ -79,7 +79,7 @@ float3 sky_full(Scene f, float3 d, bool stars) {
     return c;
 }
 /// Derselbe Himmel für den direkten Blick, mit Sonnen- oder Mondscheibe
-float3 sky_seen(Scene f, float3 d) {
+float3 sky_in_view(Scene f, float3 d) {
     float3 c = sky_full(f, d, true) * f.sky_look;
     float s = dot(d, f.sun_dir);
     if (s > .9994 && f.sun_disc > 0) {

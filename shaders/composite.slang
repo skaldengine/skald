@@ -20,7 +20,7 @@
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
     if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity * f->sky_look;
-    return sky_seen(f, d);
+    return sky_in_view(f, d);
 }
 
 /// Bewegung dieses Bildpunkts, wenn er zeigt, was im letzten Bild an der Stelle old lag
