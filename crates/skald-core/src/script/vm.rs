@@ -4,6 +4,7 @@ use super::{
     access::Shared,
     code, component,
     error::{clean, err},
+    fault::Faults,
     net::SharedNet,
     parts,
     require::{self, Read},
@@ -64,6 +65,7 @@ impl Script {
         lua.set_compiler(code::plain());
         lua.enable_jit(std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
         let watch = Watch::new(&lua);
+        lua.globals().raw_set("_late", watch.late(&lua)?)?;
         let call = watch.call();
         code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
         store::wake(&lua)?;
@@ -100,13 +102,14 @@ impl Script {
             let w = w.borrow();
             (w.dt, w.input.dt.min(0.05))
         };
-        component::sweep(&self.lua).map_err(clean)?;
-        parts::wire(&self.lua, None, None).map_err(clean)?;
-        self.advance.call::<()>((dt, real)).map_err(clean)?;
+        let mut wrong = Faults::default();
+        wrong.hear(component::sweep(&self.lua));
+        wrong.hear(parts::wire(&self.lua, None, None));
+        wrong.hear(self.advance.call::<()>((dt, real)));
         if let Some(t) = &self.tick {
-            t.call::<()>(dt).map_err(clean)?;
+            wrong.hear(t.call::<()>(dt));
         }
-        Ok(())
+        wrong.end()
     }
     /// Beliebigen Luau-Text ausführen, Ergebnis als Text.
     pub fn eval(&self, code: &str) -> Result<String> {

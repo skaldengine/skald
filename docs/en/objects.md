@@ -253,12 +253,14 @@ A figure and a thing with `body` move by themselves. As children they are switch
 | `[[sound.emitter]]` with `on` = one object | `sound` on this object |
 | `parts.of(e, "x")`, `parts.add`, `parts.remove` | `e:get("x")`, `e:add`, `e:drop` |
 | `scripts/parts/x.luau` | `scripts/components/x.luau`, runs through `old_part` |
+| `"hand"`, `"hand_links"` in `e:attach`, in the `bone` of a `[[nav.spot]]` and in `on` of a cutscene | `"hand_r"`, `"hand_l"`: the grip of the hand |
+| `"hand_r"`, `"hand_l"` at the same places | `"bone:hand_r"`, `"bone:hand_l"`: still the bone at the wrist |
 
 Three keys have a new name, because `start` and `play` are now functions: `start` of `mover` and of `clip` is `begin`, `play` of `clip` is `mode`, `"loop"` or `"once"`.
 
 `old_part(Drum)` at the end of `scripts/components/drum.luau` lets a part of the old form run as a component, with `self.e`, `self.o`, `new`, `state` and `restore`. Functions called `start`, `enable`, `disable`, `touched` or `listen` need another name, and so does a key that is called like a function.
 
-A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, `parts.on` in scripts, tables that a script puts together while running.
+A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, a hand whose name comes from a variable, `parts.on` in scripts, tables that a script puts together while running.
 
 ## Commands
 

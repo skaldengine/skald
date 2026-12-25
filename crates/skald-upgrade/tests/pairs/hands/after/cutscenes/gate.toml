@@ -1,0 +1,19 @@
+# The guard takes the key
+[[shot]]
+secs = 2
+on = "cart"
+[[track]]
+who = "key"
+key = [
+  { t = 0, on = "guard:bone:hand_r", offset = [0, 0.1, 0] }, # wrist
+  { t = 1, on = "smith:hand_r" },
+  { t = 2, on = "smith:hand_l" },
+  { t = 3, on = "cart:seat" },
+  { t = 4, on = "" },
+]
+[[track]]
+who = "guard"
+[[track.key]]
+t = 0
+on = "smith:bone:hand_l"
+reach = { hand_r = "lever" }

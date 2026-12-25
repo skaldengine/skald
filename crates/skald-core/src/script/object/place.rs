@@ -81,7 +81,7 @@ pub(in crate::script) fn socket(w: &World, up: u32, name: &str) -> anyhow::Resul
     Ok(match name {
         "hand_r" | "weapon" => AttachTo::Hand(1),
         "hand_l" => AttachTo::Hand(0),
-        _ => match c.anim.rig.bone(name) {
+        _ => match c.anim.rig.bone(name.strip_prefix("bone:").unwrap_or(name)) {
             Some(bone) => AttachTo::Bone(bone),
             None => {
                 let near = closest(name, c.anim.rig.names.iter().map(|n| &**n));

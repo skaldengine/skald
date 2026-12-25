@@ -28,7 +28,7 @@ struct Show {
 }
 impl UserData for TapeU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        f.add_field_method_get("time", |lua, _| with(lua, |w| w.tape_time().map(|t| w.time - t)));
+        f.add_field_method_get("time", |lua, _| with(lua, |w| w.tape_ago()));
         f.add_field_method_get("on", |lua, _| with(lua, |w| w.reel.is_some()));
         f.add_field_method_get("bytes", |lua, _| with(lua, |w| w.reel.as_ref().map_or(0, |r| r.bytes())));
     }
@@ -62,7 +62,7 @@ impl UserData for TapeU {
             with(lua, |w| w.note_tape(name, data))
         });
         m.add_method("pose", |lua, _, (e, ago): (Ent, f32)| {
-            let Some((p, yaw)) = with(lua, |w| w.tape_pose(e.0, w.time - ago))? else { return Ok(None) };
+            let Some((p, yaw)) = with(lua, |w| w.tape_pose(e.0, ago))? else { return Ok(None) };
             let t = lua.create_table()?;
             t.set("pos", V3(p))?;
             t.set("yaw", yaw)?;

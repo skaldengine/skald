@@ -37,7 +37,7 @@ impl UserData for TrafficU {
         f.add_field_method_set("running", |lua, _, v: bool| on(lua, |s, _| s.runs = v));
         // Uhr der Ampeln, zum Teilen über das Netz
         f.add_field_method_get("clock", |lua, _| on(lua, |s, _| s.flow.now));
-        f.add_field_method_set("clock", |lua, _, v: f32| {
+        f.add_field_method_set("clock", |lua, _, v: f64| {
             if !v.is_finite() {
                 return bad("traffic.clock wants a number of seconds");
             }

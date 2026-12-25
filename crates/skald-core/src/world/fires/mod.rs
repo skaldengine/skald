@@ -149,8 +149,8 @@ impl World {
             return;
         }
         // Aus der Uhr und nicht aus einem Zähler: Nach dem Zurückspulen kommt der Schritt wieder genau hier
-        let beat = |t: f32| (t / BEAT).floor();
-        let n = beat(self.time) - beat(self.time - self.dt);
+        let beat = |t: f64| (t / f64::from(BEAT)).floor();
+        let n = (beat(self.time) - beat(self.time - f64::from(self.dt))) as f32;
         if n >= 1.0 {
             self.burn(n * BEAT);
             self.spread_heat(n * BEAT);

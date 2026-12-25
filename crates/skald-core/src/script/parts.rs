@@ -50,14 +50,15 @@ pub(super) fn wire(lua: &Lua, own: Own, components: Own) -> R<()> {
         with(lua, |w| new.iter().copied().filter(|id| w.get(*id).is_some_and(has)).collect::<Vec<u32>>())
     };
     let (old, mut now) = (of(true)?, of(false)?);
+    let mut done = Ok(());
     if !old.is_empty() {
         let require: Function = lua.globals().get("require")?;
         let give: Function = require.call::<Table>("skald/parts")?.get("_give")?;
         for id in old {
             let raw = own.as_ref().filter(|o| o.0 == id).map(|o| o.1.clone());
-            give.call::<()>((handle(lua, id)?, raw))?;
+            done = done.and(handle(lua, id).and_then(|h| give.call::<()>((h, raw))));
         }
     }
     now.extend(components.iter().map(|o| o.0).filter(|id| !now.contains(id)).collect::<Vec<_>>());
-    if now.is_empty() { Ok(()) } else { super::component::wire(lua, now, components) }
+    if now.is_empty() { done } else { done.and(super::component::wire(lua, now, components)) }
 }
