@@ -38,6 +38,13 @@ fn body(e: &mut Entity) -> R<&mut Body2> {
         None => bad(format!("'{}' has no body", e.name)),
     }
 }
+fn of(e: &mut Entity) -> R<&mut Mover> {
+    let name = e.name.clone();
+    match body(e)?.mover.as_mut() {
+        Some(m) => Ok(m),
+        None => bad(format!("the body of '{name}' is not a mover")),
+    }
+}
 /// Wert eines Läufers
 fn walker<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
@@ -45,13 +52,6 @@ fn walker<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     get: fn(&Mover) -> T,
     set: fn(&mut Mover, T),
 ) {
-    fn of(e: &mut Entity) -> R<&mut Mover> {
-        let name = e.name.clone();
-        match body(e)?.mover.as_mut() {
-            Some(m) => Ok(m),
-            None => bad(format!("the body of '{name}' is not a mover")),
-        }
-    }
     field(f, name, move |e| of(e).map(|m| get(m)), move |e, v| of(e).map(|m| set(m, v)));
 }
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
@@ -70,7 +70,9 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     walker(f, "crushed", |m| m.crushed, |_, _| ());
     walker(f, "on_ground", |m| m.ground, |m, v| m.ground = v);
     // Durch dünne Böden fallen, solange es gilt
-    walker(f, "drop", |m| m.drop, |m, v| m.drop = v);
+    f.add_field_method_set("drop", |lua, t, v: bool| {
+        attempt(lua, |w| w.get_mut(t.0).map_or(Ok(()), |e| of(e).map(|m| m.drop = v)))
+    });
     // Größe des Körpers in Metern, für Ducken
     field(
         f,

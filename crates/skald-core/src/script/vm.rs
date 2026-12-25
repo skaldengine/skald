@@ -1,6 +1,6 @@
 //! Ein laufendes Skript: übersetzen, starten, in jedem Bild aufrufen, Luau-Text ausführen.
 use super::{
-    R, TOPICS,
+    R, TOPICS, component,
     access::Shared,
     code,
     error::{clean, err},
@@ -58,6 +58,7 @@ impl Script {
         let files = Read::default();
         require::register(&lua, &a.packs, &a.unsaved, &files)?;
         parts::register(&lua, &a.packs)?;
+        component::register(&lua, &a.packs, &files)?;
         // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
@@ -99,6 +100,7 @@ impl Script {
             let w = w.borrow();
             (w.dt, w.input.dt.min(0.05))
         };
+        component::sweep(&self.lua).map_err(clean)?;
         parts::wire(&self.lua, None).map_err(clean)?;
         self.advance.call::<()>((dt, real)).map_err(clean)?;
         if let Some(t) = &self.tick {

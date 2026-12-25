@@ -10,6 +10,7 @@ mod car;
 mod character;
 mod chart;
 mod code;
+mod component;
 mod cover;
 mod decals;
 mod dig;

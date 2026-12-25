@@ -2,6 +2,7 @@
 use super::{
     R, Script,
     access::{Shared, V3},
+    component,
     entity::handle,
     error::clean,
     stir, store,
@@ -12,6 +13,10 @@ use mlua::{LuaSerdeExt, Table};
 
 impl Script {
     pub fn after(&self, w: &Shared) -> Result<()> {
+        {
+            let _call = self.watch.call();
+            super::camera::follow(&self.lua).map_err(clean)?;
+        }
         self.wire()?;
         self.react(w).map_err(clean)
     }
@@ -23,7 +28,8 @@ impl Script {
     /// Gleich kommt eine andere Szene: Was sich etwas merken will, legt es jetzt in `store`
     pub fn leaving(&self) -> Result<()> {
         let _call = self.watch.call();
-        self.dispatch.call::<()>("_leaving").map_err(clean)
+        self.dispatch.call::<()>("_leaving").map_err(clean)?;
+        self.close()
     }
     fn react(&self, w: &Shared) -> R<()> {
         let _call = self.watch.call();
@@ -40,6 +46,7 @@ impl Script {
             events.append(&mut w.events);
             w.events = events;
         }
+        component::sweep(&self.lua)?;
         // Ein Server ohne Bild zeichnet nichts
         if !w.borrow().blind {
             if let Some(d) = &self.draw {

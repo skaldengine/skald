@@ -190,5 +190,5 @@ pub const STD: &[(&str, &str)] = &[
 
 /// Alle mitgelieferten Bausteine
 pub fn all_std() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-    STD.iter().chain(super::kit::KIT)
+    STD.iter().chain(super::kit::KIT).chain(super::object::OWN)
 }

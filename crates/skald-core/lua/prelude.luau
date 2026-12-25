@@ -45,16 +45,27 @@ end
 local running = {}
 local current = {} -- was `_advance` gerade durchgeht
 local frozen = false
+local now = { of = nil, guard = nil, failed = nil }
+_now = now
 
 local function resume(t, ...)
+    local before = now.of
+    now.of = t.of
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
+    now.of = before
     if not ok then
         -- Wer einen Ablauf beginnt, darf sagen, dass sein Scheitern gerade nichts bedeutet: `t.excuse(t)`
         if t.excuse and t.excuse(t) then
             t.dead = true
             return
         end
-        error(debug.traceback(t.co, tostring(kind)), 0)
+        local text = debug.traceback(t.co, tostring(kind))
+        if t.of then
+            t.dead = true
+            now.failed(t.of, "go", text)
+            return
+        end
+        error(text, 0)
     end
     if coroutine.status(t.co) == "dead" then
         t.dead = true
@@ -65,16 +76,16 @@ end
 
 -- Trifft die Bedingung von `wait_for` zu? Wie oben darf ihr Scheitern nichts bedeuten, dann endet der Ablauf
 local function holds(t)
-    if not t.excuse then return t.arg() end
+    if not t.excuse and not t.of then return t.arg() end
     local ok, value = pcall(t.arg)
     if ok then return value end
-    if not t.excuse(t) then error(value, 0) end
+    if t.of then now.failed(t.of, "wait_for", tostring(value)) elseif not t.excuse(t) then error(value, 0) end
     t.dead = true
     return false
 end
 
 function go(f, ...)
-    local t = { co = coroutine.create(f) }
+    local t = { co = coroutine.create(f), of = now.of }
     resume(t, ...)
     if not t.dead then table.insert(running, t) end
     return t
@@ -137,8 +148,9 @@ local function add(list, f, order)
     end
 end
 
-function on_tick(f, order) return add(ticks, f, order) end
-function on_draw(f, order) return add(draws, f, order) end
+local function guarded(what, f) return if now.of then now.guard(now.of, what, f) else f end
+function on_tick(f, order) return add(ticks, guarded("on_tick", f), order) end
+function on_draw(f, order) return add(draws, guarded("on_draw", f), order) end
 
 function _paint()
     for _, e in table.clone(draws) do
@@ -147,6 +159,7 @@ function _paint()
 end
 
 function _advance(dt, real)
+    now.of = nil
     for _, e in table.clone(ticks) do
         -- Ein anderer kann es gerade eben beendet haben
         if not e.over then e.f(dt, if frozen then 0 else real) end
@@ -156,7 +169,9 @@ function _advance(dt, real)
     for _, t in list do
         -- Der Ablauf eines Dings (`who`) endet mit ihm
         if t.who and not t.who.alive then t.dead = true end
-        if not t.dead and not t.held then
+        local c = t.of and t.of._
+        if c and c.over then t.dead = true end
+        if not t.dead and not t.held and (not c or c.on) then
             local go_on, value = false, dt
             if t.kind == "time" then
                 t.arg -= dt
@@ -191,7 +206,7 @@ local listeners = {}
 
 function on(kind, f)
     listeners[kind] = listeners[kind] or {}
-    local e = { f = f }
+    local e = { f = guarded(`on("{kind}")`, f) }
     table.insert(listeners[kind], e)
     return function()
         e.over = true
@@ -202,9 +217,12 @@ function on(kind, f)
 end
 
 function _dispatch(kind, e)
+    local before = now.of
+    now.of = nil
     for _, l in table.clone(listeners[kind] or {}) do
         if not l.over then l.f(e) end
     end
+    now.of = before
 end
 
 emit = _dispatch

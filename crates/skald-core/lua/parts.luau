@@ -1,13 +1,14 @@
 -- Bauteile an Dingen: `parts.door = { … }` in einer Szene, oder parts.add(e, "door", { … }) im Skript.
 -- Ein Bauteil steht in skald/parts/<name>, in scripts/parts/<name>.luau des Spiels oder in parts/ eines Pakets.
 local P = {}
+local comps = require("skald/signals")
 local BUILT_IN = {
     "door", "switch", "use", "trigger", "pickup", "health", "hurt", "checkpoint", "spawn", "mover", "spin", "bounce",
     "mind", "clip", "offer",
 }
 local kinds, by = {}, {} -- Art nach Name; Ding → Name → Bauteil
 local order, drawn = {}, {} -- was tick und was draw hat, in der Reihenfolge, in der es kam
-local signals, begun = {}, false
+local signals, begun = comps.list, false
 
 -- Statt eines Vorgabewerts: Die Angabe muss sein, oder sie darf fehlen
 function P.need(what) return { must = true, what = what } end
@@ -219,7 +220,7 @@ end
 function P.of(e, name)
     if type(e) == "string" then e = world:find(e) end
     local l = e and by[e]
-    return l and l[name]
+    return l and l[name] or e and comps.part(e, name)
 end
 function P.remove(e, name)
     local p = by[e] and by[e][name]
@@ -232,6 +233,9 @@ function P.all(name)
     local out = {}
     for e, l in by do
         if l[name] and e.alive then table.insert(out, l[name]) end
+    end
+    for _, p in if name == "use" then {} else comps.parts(name) do
+        table.insert(out, p)
     end
     table.sort(out, function(a, b) return a.e.id < b.e.id end)
     return out
@@ -247,7 +251,7 @@ function P.signal(name, on)
 end
 -- Ding mit diesem Namen, zuerst im selben Prefab
 function P.named(name, near)
-    local own = near and near.name:match("^(.*/)")
+    local own = near and near.path:match("^(.*/)")
     return own and world:find(own .. name) or world:find(name)
 end
 function P.on(name, near)
@@ -255,7 +259,7 @@ function P.on(name, near)
     if signals[name] ~= nil then return signals[name] end
     local e = P.named(name, near)
     local l = e and by[e]
-    if not l then return false end
+    if not l then return e and comps.on_object(e) or false end
     for _, n in { "switch", "trigger", "door" } do
         if l[n] then return l[n].on end
     end
