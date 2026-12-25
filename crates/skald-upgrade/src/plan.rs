@@ -1,6 +1,7 @@
 use crate::{
     hands::hands,
     head::{FORMAT, Head, stamp},
+    keys::keys,
     scene::{self, Pages},
     script,
     text::{Page, notes},
@@ -99,6 +100,8 @@ fn everything(files: &Files) -> Result<Plan> {
     let old = tables.clone();
     let used: Vec<String> = codes.values().flat_map(|page| script::strings(&page.text)).collect();
     let vehicles = scene::convert(&mut tables, &used)?;
+    let own: Vec<String> = codes.keys().filter_map(|f| script::part(f)).map(Into::into).collect();
+    tables.values_mut().try_for_each(|page| keys(page, &own))?;
     tables.append(&mut cuts);
     tables.values_mut().try_for_each(hands)?;
     for (file, page) in &tables {
@@ -111,7 +114,7 @@ fn everything(files: &Files) -> Result<Plan> {
         codes.into_iter().map(|(f, page)| (f.clone(), (script::moved(&f).unwrap_or(f), page))).collect();
     for (file, (_, page)) in &mut codes {
         let old = Pages::from([(file.clone(), page.clone())]);
-        script::convert(file, page, &vehicles).with_context(|| format!("error in {file}"))?;
+        script::convert(file, page, &vehicles, &own).with_context(|| format!("error in {file}"))?;
         plan.lost(&old, &Pages::from([(file.clone(), page.clone())]), script::comments);
     }
     let mut tables = tables.into_iter().map(|(f, page)| (f.clone(), (f, page))).collect();

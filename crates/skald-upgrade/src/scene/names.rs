@@ -55,9 +55,9 @@ fn references(text: &str, index: &Index, space: &Space) -> Vec<(Span, String)> {
     for table in tables.iter().filter(|t| !copies(t)) {
         for e in &table.entries {
             let head: Vec<&str> = table.head.iter().map(|k| k.name.as_str()).collect();
-            each(text, e, &head.iter().map(|h| h.to_string()).collect::<Vec<_>>(), &mut |way, value| {
+            each(text, e, &head.iter().map(|h| h.to_string()).collect::<Vec<_>>(), &mut |way, e| {
                 if points(way) {
-                    look(value);
+                    look(&e.value);
                 }
             });
         }

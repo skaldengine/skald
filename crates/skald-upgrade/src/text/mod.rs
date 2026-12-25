@@ -4,10 +4,10 @@ mod scan;
 pub use edit::{Edits, Page};
 pub use scan::{Entry, Span, Table, above, above_with, elements, items, notes, scan};
 
-pub fn each(text: &str, e: &Entry, above: &[String], f: &mut dyn FnMut(&[String], &Span)) {
+pub fn each(text: &str, e: &Entry, above: &[String], f: &mut dyn FnMut(&[String], &Entry)) {
     let way: Vec<String> = above.iter().cloned().chain(e.names().map(String::from)).collect();
-    f(&way, &e.value);
-    let inner = |span: &Span, f: &mut dyn FnMut(&[String], &Span)| {
+    f(&way, e);
+    let inner = |span: &Span, f: &mut dyn FnMut(&[String], &Entry)| {
         items(text, span).iter().for_each(|i| each(text, i, &way, f));
     };
     match text.as_bytes().get(e.value.start) {

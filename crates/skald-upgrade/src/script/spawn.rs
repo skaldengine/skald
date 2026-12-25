@@ -10,7 +10,7 @@ const HAVE: [&str; 7] = ["pos", "parts", "collider", "mass", "body", "light", "n
 
 pub struct Field<'t> {
     pub key: &'t str,
-    from: usize,
+    pub from: usize,
     pub value: usize,
     pub end: usize,
 }
