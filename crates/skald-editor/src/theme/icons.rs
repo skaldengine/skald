@@ -4,7 +4,7 @@ pub use egui_phosphor::regular::*;
 /// Symbol zur Art eines Dings in der Szene
 pub fn of_kind(kind: &str) -> &'static str {
     match kind {
-        "entity" => CUBE,
+        "entity" | "object" => CUBE,
         "character" => PERSON_SIMPLE_RUN,
         "light" => LIGHTBULB,
         "fire" => FIRE,
