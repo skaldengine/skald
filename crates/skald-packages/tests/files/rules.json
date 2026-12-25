@@ -1,0 +1,209 @@
+{
+  "names": {
+    "fine": [
+      "a.md",
+      "LICENSE",
+      "docs/LICENSE",
+      "com10.md",
+      "console.md",
+      "a-b_c.1.luau",
+      "0/1.otf",
+      "docs/null.md"
+    ],
+    "refused": [
+      "../a.md",
+      "a/../b.md",
+      "..",
+      "/a.md",
+      "a//b.md",
+      "a/",
+      "",
+      "C:/a.md",
+      "C:a.md",
+      "a\\b.md",
+      "a./b.md",
+      "a b.md",
+      "ä.md",
+      "a\n.md",
+      "a.md\n",
+      "-a.md",
+      "a.md.",
+      "a.md ",
+      "a /b.md",
+      " a.md",
+      "...",
+      "./a.md",
+      "a.md\u0000",
+      "con.md",
+      "con",
+      "a/NUL/b.md",
+      "nul.tar.md",
+      "Com1.tar.md",
+      "lpt0.md",
+      "aux",
+      "PRN.txt",
+      ".a.md",
+      ".git/a.md",
+      "scripts/.cache/x.luau",
+      "..a.md",
+      "a.exe",
+      "a.dll",
+      "a.so",
+      "a.py",
+      "a.ps1",
+      "a.bat",
+      "Makefile",
+      "a.md.sh",
+      "md",
+      "docs/md",
+      "luau",
+      "a.PNG",
+      "License",
+      "a/LICENSE.b"
+    ]
+  },
+  "together": {
+    "fine": [
+      [
+        "docs/a.md",
+        "docs/b.md",
+        "docs-a.md"
+      ]
+    ],
+    "refused": [
+      [
+        "a.md",
+        "A.md"
+      ],
+      [
+        "docs/a.md",
+        "Docs/b.md"
+      ],
+      [
+        "a/b/c.md",
+        "a/B/d.md"
+      ],
+      [
+        "a.md",
+        "a.md/b.md"
+      ]
+    ]
+  },
+  "scripts": {
+    "network": [
+      "local net = require('skald/net')",
+      "local net = require(\"@skald/net\")",
+      "local net = require [[skald/net]]",
+      "pcall(_net)",
+      "--[[ a ]] _net()",
+      "local a = '--' _net()",
+      "local a = \"\\\"--\" _net()",
+      "local a = [==[ ]] -- ]==] _net()",
+      "local a = `--` _net()",
+      "-- a\n_net()",
+      "--[==[ ]] ]==] _net()",
+      "--[=[ a ]] ]=] _net()",
+      "--[= a\n_net()",
+      "--[==\n_net()",
+      "local a = [[\n--]] _net()",
+      "-- a\r_net()",
+      "local a = '\\z \n  --' _net()",
+      "local a = '\\\r\n--' _net()",
+      "local a = '\\\n--' _net()",
+      "local a = `{\"`\" .. \"--\"}` _net()",
+      "local a = `{ `{ '--' }` }--` _net()",
+      "local a = `{#{ 1, { '}' } }}--` _net()",
+      "local a = `\\{--` _net()",
+      "local a = `\\u{2d}--` _net()",
+      "local a = `{ 1 --[[ ` ]] }--` _net()",
+      "require('skald/\\110et')",
+      "require('skald/\\x6eet')",
+      "require('\\u{73}kald/net')",
+      "require('skald/\\z\n   net')",
+      "require('skald\\/net')",
+      "local e = getfenv() e['\\95net']()",
+      "local e = getfenv() return rawget(e, '_net')()",
+      "local e = getfenv() local function f(n) return e[n] end f'_net'()",
+      "local e = getfenv() local function f(n) return e[n] end f[[_net]]()"
+    ],
+    "quiet": [
+      "-- require('skald/net')",
+      "--[[ _net() ]] a()",
+      "--[=[\n]]\n_net() ]=]",
+      "by_net()",
+      "_nets()",
+      "a.b = 1",
+      "",
+      "--[==[ ]] _net() ]=] _net() ]==] a()",
+      "local a = '\\'' -- _net()",
+      "local a = \"'\" -- _net()",
+      "local a = `{1}` -- _net()",
+      "local a = `{ {1} }` -- _net()",
+      "local a = [[ '\n]] -- _net()",
+      "require('skald/network')",
+      "local a = '\\\\' -- _net()"
+    ]
+  },
+  "files": {
+    "network": [
+      {
+        "net.toml": ""
+      },
+      {
+        "Net.toml": ""
+      },
+      {
+        "net/match.toml": ""
+      },
+      {
+        "NET/match.toml": ""
+      },
+      {
+        "recipes.toml": "[a]\nrun = \"_net()\"\n"
+      },
+      {
+        "recipes.toml": "[a]\nrun = \"\\u005fnet()\"\n"
+      },
+      {
+        "feats.toml": "[a]\nrun = 'require(\"skald/\\110et\")'\n"
+      },
+      {
+        "dialogue/mira.talk": "~ _net()\n"
+      }
+    ],
+    "quiet": [
+      {
+        "recipes.toml": "# _net()\n[a]\nrun = \"give('net')\"\n"
+      },
+      {
+        "docs/net.md": "_net and skald/net"
+      },
+      {
+        "planet.toml": ""
+      },
+      {
+        "nets/a.toml": ""
+      }
+    ]
+  },
+  "packages": {
+    "fine": [
+      "cars",
+      "a_1",
+      "0"
+    ],
+    "refused": [
+      "skald",
+      "con",
+      "nul",
+      "aux",
+      "prn",
+      "com1",
+      "lpt9",
+      "Cars",
+      "a-b",
+      "a.b",
+      ""
+    ]
+  }
+}

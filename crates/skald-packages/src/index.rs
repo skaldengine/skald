@@ -1,5 +1,5 @@
 use crate::{
-    Version, Wish,
+    NAMES, Version, Wish,
     manifest::{Kind, known},
     sum::{Sha256, Sum},
     valid_name,
@@ -128,7 +128,7 @@ impl Record {
     }
 }
 fn check(name: &str, versions: impl Iterator<Item = Version>) -> Result<()> {
-    ensure!(valid_name(name), "'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
+    ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
     let mut seen = HashSet::new();
     for v in versions {
         ensure!(seen.insert(v.0), "{name} {v} is there twice");

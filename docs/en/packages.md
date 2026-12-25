@@ -189,10 +189,9 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `this file has the format …, this Skald reads up to 2. Take a newer Skald` | The package was made with a newer Skald |
 | `this Skald does not know packages of the kind '…', take a newer Skald` | Leave `kind` out, it is only for what comes later |
 | `…: the name is '…', but the folder is '…'` | Both have to be the same |
-| `…: a package name has only a-z, 0-9 and _, and is not 'skald'` | No capital letters, no hyphen |
 | `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
-| `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'` | A mistake in `[packages]` or `[needs]`. Write the name of the folder |
+| `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald' or a word that Windows keeps, such as 'con'` | No capital letters and no hyphen, in `package.toml`, `[packages]` and `[needs]`. A name counts exactly like the one of the folder |
 | `… already names '…'` | It is in `game.toml` already |
 | `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
 | `… mistakes in the package …` | The lines above it name them |

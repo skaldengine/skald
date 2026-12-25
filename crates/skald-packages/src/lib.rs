@@ -45,8 +45,11 @@ pub struct Packages {
 pub fn homes(root: &Path, game: &Path) -> [PathBuf; 2] {
     [game.join("packages"), root.join("packages")]
 }
+pub(crate) const NAMES: &str =
+    "a name has only a-z, 0-9 and _, and is not 'skald' or a word that Windows keeps, such as 'con'";
 pub fn valid_name(n: &str) -> bool {
-    !n.is_empty() && n != "skald" && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    let known = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
+    !n.is_empty() && n != "skald" && !contents::is_device(n) && n.bytes().all(known)
 }
 impl Package {
     pub fn read(dir: &Path) -> Result<Self> {
@@ -57,7 +60,7 @@ impl Package {
         Ok(Self { info, dir: dir.into() })
     }
     fn find(homes: &[PathBuf], name: &str) -> Result<Self> {
-        ensure!(valid_name(name), "'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
+        ensure!(valid_name(name), "'{name}' cannot be a package, {NAMES}");
         for h in homes {
             let d = h.join(name);
             if files::exists(d.join("package.toml")) {

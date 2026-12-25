@@ -1,3 +1,5 @@
+mod script;
+
 use crate::tree;
 use anyhow::{Context, Result};
 use serde::Serialize;
@@ -43,9 +45,10 @@ impl Contents {
         for path in tree.files {
             let at = dir.join(&path);
             let cannot = || format!("{} cannot be read", at.display());
-            network |= path == "net.toml" || path.starts_with("net/");
-            if ending(&path) == Some("luau") && !network {
-                network = asks_for_network(&fs::read(&at).with_context(cannot)?);
+            let low = path.to_ascii_lowercase();
+            network |= low == "net.toml" || low.starts_with("net/");
+            if let Some(kind) = ending(&path).filter(|e| !network && ["luau", "toml", "talk"].contains(e)) {
+                network = script::asks_for_network(kind, &fs::read(&at).with_context(cannot)?);
             }
             let bytes = fs::metadata(&at).with_context(cannot)?.len();
             files.push(File { path, bytes });
@@ -125,63 +128,13 @@ fn good_part(part: &str) -> bool {
         && part.bytes().all(|b| good(b) || b == b'-' || b == b'.')
         && !part.ends_with('.')
 }
-fn is_device(part: &str) -> bool {
+pub(crate) fn is_device(part: &str) -> bool {
     let name = part.split('.').next().unwrap_or_default().to_ascii_lowercase();
     let port = |s: &str| name.strip_prefix(s).is_some_and(|n| n.len() == 1 && n.as_bytes()[0].is_ascii_digit());
     ["con", "prn", "aux", "nul"].contains(&name.as_str()) || port("com") || port("lpt")
 }
 fn ending(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.rsplit_once('.').map(|n| n.1)
-}
-fn asks_for_network(script: &[u8]) -> bool {
-    let code = without_comments(script);
-    let word = |b: Option<&u8>| b.is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_');
-    let has = |name: &[u8], whole: bool| {
-        code.windows(name.len())
-            .enumerate()
-            .any(|(i, w)| w == name && !word(code.get(i + name.len())) && !(whole && i > 0 && word(code.get(i - 1))))
-    };
-    has(b"skald/net", false) || has(b"_net", true)
-}
-fn without_comments(script: &[u8]) -> Vec<u8> {
-    let (mut code, mut i) = (vec![], 0);
-    while i < script.len() {
-        let rest = &script[i..];
-        let line = || rest.iter().position(|b| *b == b'\n').unwrap_or(rest.len());
-        if rest.starts_with(b"--") {
-            i += long(&rest[2..]).map_or_else(line, |n| n + 2);
-            code.push(b' ');
-            continue;
-        }
-        let n = match rest[0] {
-            b'[' => long(rest).unwrap_or(1),
-            b'"' | b'\'' | b'`' => quoted(rest),
-            _ => 1,
-        };
-        code.extend_from_slice(&rest[..n]);
-        i += n;
-    }
-    code
-}
-fn quoted(text: &[u8]) -> usize {
-    let mut i = 1;
-    while i < text.len() {
-        match text[i] {
-            b'\\' => i += 2,
-            b if b == text[0] => return i + 1,
-            b'\n' if text[0] != b'`' => return i,
-            _ => i += 1,
-        }
-    }
-    text.len()
-}
-fn long(text: &[u8]) -> Option<usize> {
-    let rest = text.strip_prefix(b"[")?;
-    let level = rest.iter().take_while(|b| **b == b'=').count();
-    let inside = rest[level..].strip_prefix(b"[")?;
-    let close = format!("]{}]", "=".repeat(level));
-    let end = inside.windows(close.len()).position(|w| w == close.as_bytes());
-    Some(end.map_or(text.len(), |n| level + 2 + n + close.len()))
 }
 
 #[cfg(test)]
