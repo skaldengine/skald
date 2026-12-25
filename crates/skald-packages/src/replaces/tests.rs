@@ -26,6 +26,20 @@ fn only_the_game_lets_a_package_replace_something_of_the_engine() {
     assert_eq!(packs.owner(&place.0.join("game/effects/smoke.toml")), None);
 }
 #[test]
+fn what_moves_from_the_engine_into_a_package_belongs_to_it() {
+    let packs = load(&place("replaces-moved"));
+    for (kind, name, package) in [
+        ("effects", "slash_sword", "effects"),
+        ("words", "quest", "rpg"),
+        ("words", "seen", "story"),
+        ("parts", "offer", "rpg"),
+    ] {
+        assert!(packs.may_replace(kind, name, package).is_ok(), "{name}");
+        assert!(packs.may_replace(kind, name, "lamps").is_err(), "{name}");
+    }
+    assert!(packs.may_replace("parts", "door", "rpg").is_err());
+}
+#[test]
 fn lines_that_do_nothing_are_named() {
     let place = place("replaces-wrong");
     place.put("packages/lamps/net/goods.toml", "").put("packages/lamps/parts/door.luau", "");

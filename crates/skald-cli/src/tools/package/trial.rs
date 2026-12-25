@@ -15,6 +15,7 @@ pub fn run(root: &Workspace, name: &str) -> Result<()> {
     for d in ["scenes", "scripts", "bots"] {
         copy(&from.join(d), &dir.join(d))?;
     }
+    copy(&from.join("example"), &dir)?;
     let first =
         skald_core::files::list(dir.join("scenes")).into_iter().find(|f| f.extension().is_some_and(|x| x == "toml"));
     let first = first
