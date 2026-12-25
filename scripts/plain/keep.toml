@@ -13,4 +13,9 @@ comments = [
     "tests/lab/**",
     ".github/**",
 ]
+german = [
+    "games/**",
+    "tests/lab/**",
+    "art/**",
+]
 licence = '(?i)copyright|licen[cs]ed under|permission is hereby|SPDX-License|all rights reserved'

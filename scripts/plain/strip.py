@@ -19,10 +19,10 @@ def kept(name):
     return any(fnmatch.fnmatchcase(name, p) for p in KEEP["comments"])
 
 
-def files():
+def files(more=()):
     ask = ["git", "ls-files", "-co", "--exclude-standard"]
     names = subprocess.run(ask, cwd=ROOT, check=True, capture_output=True, text=True, encoding="utf8").stdout
-    return [n for n in names.splitlines() if lexers.kind(n) in lexers.LEXERS and (ROOT / n).is_file()]
+    return [n for n in names.splitlines() if (lexers.kind(n) in lexers.LEXERS or n.endswith(more or "\0")) and (ROOT / n).is_file()]
 
 
 def notices(text, tokens):
