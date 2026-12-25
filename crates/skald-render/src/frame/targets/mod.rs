@@ -1,4 +1,8 @@
 //! Die Zwischenbilder eines Rahmens. Sie wechseln mit der Größe von Fenster und Renderauflösung.
+mod rays;
+
+pub use rays::{RayImages, Read};
+
 use super::{
     framegen::Between,
     glass,
@@ -6,16 +10,7 @@ use super::{
     upscale::{FsrSet, Method},
 };
 use anyhow::Result;
-use skald_gpu::{Buffer, Gpu, Image, ImageDesc, vk};
-
-/// Farbe, Normale, Material, Bewegung, Leuchten
-const GFMT: [vk::Format; 5] = [
-    vk::Format::R8G8B8A8_SRGB,
-    vk::Format::R16G16B16A16_UNORM,
-    vk::Format::R8G8B8A8_UNORM,
-    vk::Format::R16G16_SFLOAT,
-    vk::Format::B10G11R11_UFLOAT_PACK32,
-];
+use skald_gpu::{Gpu, Image, ImageDesc, vk};
 
 /// So oft wird das Helle halbiert
 const STEPS: u32 = 6;
@@ -31,22 +26,12 @@ pub struct Inner {
     pub depth: [Image; 2],
     /// Je Pixel das vorderste Dreieck: Platz in der Clusterliste und Nummer darin
     pub vis: Image,
-    pub albedo: Image,
-    pub normal: [Image; 2],
-    pub material: Image,
     pub motion: Image,
-    pub emissive: Image,
     pub hzb: Image,
-    pub noisy: [Image; 3],
-    /// Ping-Pong: diffus, Spiegelung, Sonne
-    pub work: [[Image; 3]; 2],
-    pub hist: [[Image; 3]; 2],
-    pub len: [Image; 2],
     pub hdr: [Image; 2],
-    /// Vorrat an Lampen je Pixel: erste Wahl, endgültige Wahl für das nächste Bild
-    pub pool: [Buffer; 2],
     /// Wo dem alten Bild wenig zu glauben ist, siehe shaders/mask.slang
     pub mask: Image,
+    pub rays: Option<RayImages>,
     pub fsr: Option<FsrSet>,
     /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
     pub water: Option<[Image; 5]>,
@@ -89,10 +74,11 @@ pub struct Want {
     pub wet: bool,
     pub glass: bool,
     pub fsr: bool,
+    pub rays: bool,
 }
 impl Want {
-    pub fn new(out: [u32; 2], [wet, glass]: [bool; 2], scale: f32, method: Method) -> Self {
-        Self { res: inner(out, scale), out, wet, glass, fsr: method == Method::Fsr }
+    pub fn new(out: [u32; 2], [wet, glass]: [bool; 2], scale: f32, method: Method, rays: bool) -> Self {
+        Self { res: inner(out, scale), out, wet, glass, fsr: method == Method::Fsr, rays }
     }
 }
 
@@ -126,14 +112,6 @@ impl Targets {
 impl Inner {
     pub fn new(g: &Gpu, want: Want) -> Result<Self> {
         let (res, [w, h]) = (want.res, want.res);
-        let col = |n: &str, i: usize| {
-            let d = ImageDesc::d2(n, GFMT[i], w, h);
-            g.image(&if i == 3 { d.color().storage() } else { d.storage() })
-        };
-        let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
-        let trio =
-            |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
-        let pool = || g.gpu_buffer("lamp pool", w as u64 * h as u64 * 16);
         let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
@@ -145,22 +123,14 @@ impl Inner {
                 g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
             ],
             vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
-            motion: col("motion", 3)?,
+            motion: g.image(&ImageDesc::d2("motion", vk::Format::R16G16_SFLOAT, w, h).color().storage())?,
             hzb: g.image(&ImageDesc::d2("hzb", vk::Format::R32_SFLOAT, hw, hh).mips(mips).storage())?,
             hdr: [
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
             mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
-            albedo: col("albedo", 0)?,
-            normal: [col("normal", 1)?, col("normal", 1)?],
-            material: col("material", 2)?,
-            emissive: col("emissive", 4)?,
-            noisy: exact(noisy),
-            work: [exact(first), trio("work b")?],
-            hist: [trio("hist a")?, trio("hist b")?],
-            len: [sto("len", vk::Format::R8G8B8A8_UNORM)?, sto("len", vk::Format::R8G8B8A8_UNORM)?],
-            pool: [pool()?, pool()?],
+            rays: if want.rays { Some(RayImages::new(g, res, noisy, first)?) } else { None },
             fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
             water: want.wet.then(|| exact(water)),
             glass: if want.glass { Some(glass::Images::new(g, w, h)?) } else { None },
@@ -173,18 +143,14 @@ impl Inner {
         let some = (self.water.is_some() || !w.wet) && (self.glass.is_some() || !w.glass);
         // Eine andere Ausgabe kann dieselbe Renderauflösung ergeben, weil die gerundet ist
         let same = self.res == w.res && self.late.dof.size[..2] == w.out;
-        same && some && self.fsr.is_some() == w.fsr
+        same && some && self.fsr.is_some() == w.fsr && self.rays.is_some() == w.rays
+    }
+    pub fn read(&self, cur: usize) -> Read {
+        self.rays.as_ref().map(|r| r.read(cur)).unwrap_or_default()
     }
 
     pub fn free(self, g: &Gpu) {
-        self.pool.into_iter().for_each(|b| g.destroy_buffer(b));
-        let mut all = vec![self.albedo, self.material, self.emissive];
-        all.extend(self.normal);
-        all.extend(self.noisy);
-        all.extend(self.work.into_iter().flatten());
-        all.extend(self.hist.into_iter().flatten());
-        all.extend(self.len);
-        all.into_iter().for_each(|i| g.destroy_image(i));
+        self.rays.into_iter().for_each(|r| r.free(g));
         self.fsr.into_iter().for_each(|f| f.free(g));
         let mut all = vec![self.vis, self.motion, self.hzb, self.mask];
         all.extend(self.depth);
@@ -233,11 +199,12 @@ fn in_turn(g: &Gpu, want: Want) -> Result<[Vec<Image>; 4]> {
         std::iter::once(ImageDesc::d2("dof", F16, ow, oh).storage()).chain(["bloom", "bloom up"].into_iter().flat_map(
             |n| (1..=STEPS).map(move |k| ImageDesc::d2(n, F16, (ow >> k).max(2), (oh >> k).max(2)).storage()),
         ));
+    let light = if want.rays { light } else { vec![] };
     let groups = [light, if want.wet { water } else { vec![] }, late.collect()];
     let mut all = g.images_in_turn("shared pictures", &groups)?.into_iter();
     let mut next = || all.next().unwrap_or_default();
     let mut noisy = next();
-    let first = noisy.split_off(3);
+    let first = noisy.split_off(noisy.len() / 2);
     Ok([noisy, first, next(), next()])
 }
 fn exact<const N: usize>(all: Vec<Image>) -> [Image; N] {

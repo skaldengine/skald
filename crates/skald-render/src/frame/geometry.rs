@@ -184,7 +184,7 @@ impl Geometry {
             level: 0,
             vis: t.vis.tex,
             size: t.res,
-            dst: [t.albedo.rw[0], t.normal[x.cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]],
+            dst: t.rays.as_ref().map_or([0; 5], |g| g.surface(&t.motion, x.cur).map(|i| i.rw[0])),
         };
         let indirect =
             |cmd: &Cmd, p: Pipe, push: &GeoPush, q: u64| cmd.dispatch_indirect(pl.get(p), push, &s.lists, q * QUEUE);
@@ -247,8 +247,9 @@ impl Geometry {
             indirect(cmd, self.gather, &base, Q_PAGES);
             cmd.copy_buffer(&s.lists, 0, s.stats(n), 0, s.lists.size);
         });
+        let Some(g) = &t.rays else { return };
         cmd.scope("materials", |cmd| {
-            cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
+            cmd.sampled(&[&t.vis]).storage(&g.surface(&t.motion, x.cur));
             let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
             let stuck = self.stuck.filter(|p| self.sticky && made(p));
             let own = self.own.filter(|_| self.mine);

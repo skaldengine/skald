@@ -1,6 +1,6 @@
 //! Licht mit Strahlen: Lichtgitter, erste Wahl der Lampen, dann Sonne, Lampen, Umgebung und Spiegelungen, noch
 //! verrauscht.
-use super::{Ctx, glass::Glass};
+use super::{Ctx, RayImages, glass::Glass};
 use crate::Quality;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Extra, Image, Kind, Pipe, PipeDesc, Pipelines, vk};
@@ -19,6 +19,7 @@ pub struct Lighting {
 }
 pub struct How<'a> {
     pub q: &'a Quality,
+    pub g: &'a RayImages,
     pub visible: u64,
     pub lamps: u32,
     pub glass: &'a Glass,
@@ -75,39 +76,39 @@ impl Lighting {
         std::iter::once(self.clear[0])
     }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, how: How) {
-        let How { q, visible, lamps, glass, was } = how;
+        let How { q, g, visible, lamps, glass, was } = how;
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
-        let g = [
+        let read = [
             &t.depth[cur],
-            &t.albedo,
-            &t.normal[cur],
-            &t.material,
+            &g.albedo,
+            &g.normal[cur],
+            &g.material,
             &t.motion,
-            &t.emissive,
+            &g.emissive,
             &t.vis,
             &t.depth[old],
-            &t.normal[old],
+            &g.normal[old],
             last_hdr,
             was,
-            &t.hist[old][2],
+            &g.hist[old][2],
         ];
         // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
-        let [now, last] = [t.pool[0].addr, t.pool[1].addr];
+        let [now, last] = [g.pool[0].addr, g.pool[1].addr];
         let plain = q.reference as u32;
-        cmd.anew(&t.noisy.each_ref()).sampled(&g).storage(&t.noisy.each_ref());
+        cmd.anew(&g.noisy.each_ref()).sampled(&read).storage(&g.noisy.each_ref());
         if lamps > 0 {
             cmd.scope("lamps", |cmd| {
                 let mut v = [0; 14];
                 v[..9].copy_from_slice(&[
                     t.depth[cur].tex,
-                    t.normal[cur].tex,
-                    t.material.tex,
-                    t.albedo.tex,
+                    g.normal[cur].tex,
+                    g.material.tex,
+                    g.albedo.tex,
                     t.motion.tex,
                     t.vis.tex,
                     was.tex,
-                    t.normal[old].tex,
+                    g.normal[old].tex,
                     plain,
                 ]);
                 let p = Push { f: x.f, pools: [last, now], visible, v };
@@ -118,19 +119,19 @@ impl Lighting {
         cmd.scope("light (rt)", |cmd| {
             let v = [
                 t.depth[cur].tex,
-                t.normal[cur].tex,
-                t.material.tex,
-                t.albedo.tex,
+                g.normal[cur].tex,
+                g.material.tex,
+                g.albedo.tex,
                 t.vis.tex,
                 last_hdr.tex,
                 t.depth[old].tex,
-                t.noisy[0].rw[0],
-                t.noisy[1].rw[0],
-                t.noisy[2].rw[0],
+                g.noisy[0].rw[0],
+                g.noisy[1].rw[0],
+                g.noisy[2].rw[0],
                 q.gi as u32,
                 plain,
                 t.motion.tex,
-                t.hist[old][2].tex,
+                g.hist[old][2].tex,
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
             let clear = glass.marks();

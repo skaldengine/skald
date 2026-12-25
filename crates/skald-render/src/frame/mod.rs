@@ -72,7 +72,7 @@ pub use rare::Rare;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::Counts;
 pub use snap::SNAP;
-pub use targets::{Inner, Targets, Want};
+pub use targets::{Inner, RayImages, Targets, Want};
 pub use trial::*;
 pub use upscale::{Libraries, Method};
 
@@ -190,6 +190,7 @@ impl Renderer {
         let (pl, last, looks) = (&self.pipelines, &self.last, own.looks);
         let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, tests, looks };
         let p = &mut *self.passes;
+        let g = t.rays.as_ref().context("there are no images for rays")?;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
         p.geometry.rich = rich;
@@ -239,20 +240,20 @@ impl Renderer {
         let task = Task { things: things.len() as u32, rows, depth, fields, far };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
-        p.hair.record(cmd, &self.gpu, &x)?;
+        p.hair.record(cmd, &self.gpu, &x, g)?;
         let was = p.cards.behind(&x);
         let (visible, lamps) = (p.geometry.clusters().addr, p.lamps.now.count);
-        p.lighting.record(cmd, &x, lighting::How { q: &self.quality, visible, lamps, glass: &p.glass, was });
-        if !p.reference.record(cmd, &x) {
-            p.denoise.record(cmd, &x, self.quality.denoise, was);
+        p.lighting.record(cmd, &x, lighting::How { q: &self.quality, g, visible, lamps, glass: &p.glass, was });
+        if !p.reference.record(cmd, &x, g) {
+            p.denoise.record(cmd, &x, g, self.quality.denoise, was);
         }
-        p.hair.shade(cmd, &x);
-        p.skin.record(cmd, &x);
-        p.glass.tint(cmd, &x);
+        p.hair.shade(cmd, &x, g);
+        p.skin.record(cmd, &x, g);
+        p.glass.tint(cmd, &x, g);
         // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
-        p.composite.record(cmd, &x, &p.fog, &p.sky);
+        p.composite.record(cmd, &x, g, &p.fog, &p.sky);
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
         p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.clusters().addr)?;
