@@ -8,7 +8,7 @@ use crate::schema;
 use anyhow::{Context, Result, anyhow};
 use serde_json::{Map, Value};
 use std::ops::Range;
-use toml_edit::DocumentMut;
+use toml_edit::{DocumentMut, Item as Node, TomlError};
 
 #[derive(Clone, Copy, Default)]
 pub struct Style<'a> {
@@ -91,11 +91,11 @@ fn equals(line: &str) -> Option<usize> {
 pub fn write(text: &str, path: &Path, value: Option<&Value>, style: Style) -> Result<String> {
     let (sheet, way) = (Sheet::read(text)?, path.parts());
     if let Some(holder) = sheet.all.iter().find(|s| way.len() > s.path.len() && way.starts_with(&s.path)) {
-        return inside(text, holder, &way[holder.path.len()..], value);
+        return inside(text, holder, &way[holder.path.len()..], value, &[]);
     }
     let same = sheet.all.iter().find(|s| s.path == way);
     match (value, same) {
-        (Some(_), Some(same)) => inside(text, same, &[], value),
+        (Some(_), Some(same)) => inside(text, same, &[], value, style.fields),
         (Some(value), None) => {
             let rest = without(text, &sheet.below(way));
             Ok(insert(&rest, &Sheet::read(&rest)?, way, value, style))
@@ -111,7 +111,7 @@ fn without(text: &str, gone: &[Range<usize>]) -> String {
     }
     out + &text[at..]
 }
-fn inside(text: &str, of: &Statement, rest: &[String], value: Option<&Value>) -> Result<String> {
+fn inside(text: &str, of: &Statement, rest: &[String], value: Option<&Value>, fields: &[String]) -> Result<String> {
     let old = &text[of.name.end..of.whole.end];
     let mut doc: DocumentMut = format!("x{old}").parse().map_err(|e| anyhow!("{e}"))?;
     let mut at = doc.as_item_mut();
@@ -123,7 +123,14 @@ fn inside(text: &str, of: &Statement, rest: &[String], value: Option<&Value>) ->
         at = step(at, last)?;
         last = part;
     }
-    put(at, last, value)?;
+    match (value.filter(|v| v.is_object() && !fields.is_empty()), at.get_mut(last).and_then(Node::as_value_mut)) {
+        (Some(value), Some(old)) => {
+            let mut new: toml_edit::Value = table(value, fields).parse().map_err(|e: TomlError| anyhow!("{e}"))?;
+            *new.decor_mut() = old.decor().clone();
+            *old = new;
+        }
+        _ => put(at, last, value)?,
+    }
     let new = doc.to_string();
     let new = new.strip_prefix('x').context("the line lost its key")?.trim_end_matches(['\r', '\n']);
     let end = &old[old.trim_end_matches(['\r', '\n']).len()..];

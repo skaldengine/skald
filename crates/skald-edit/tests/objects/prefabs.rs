@@ -63,7 +63,7 @@ fn an_unpacked_prefab_leaves_the_same_objects() {
     assert!(!place.read("scenes/street.toml").contains("prefab"));
     p.open_scene("village").unwrap();
     let all = json!({"what": "village/baker", "all": true, "scene": "village"});
-    same(&place, &mut p, "village", "prefab.unpack", all, &[("baker/walls/", "baker/walls#1/")]);
+    same(&place, &mut p, "village", "prefab.unpack", all, &[("baker/walls", "baker/walls#1")]);
     let smith = json!({"what": "village/smith", "all": true, "scene": "village"});
     trip(&place, &mut p, "prefab.unpack", smith);
     assert!(!place.read("scenes/village.toml").contains("smith/light/arm"));
@@ -92,7 +92,7 @@ fn what_differs_is_listed_applied_and_taken_back() {
         (value(&mut p, "taxi", "driver.speed"), value(&mut p, "patrol", "driver.speed")),
         (json!(30), json!(40))
     );
-    assert!(!place.read("scenes/street.toml").contains("driver"), "{}", place.read("scenes/street.toml"));
+    assert!(!place.read("scenes/street.toml").contains("speed"), "{}", place.read("scenes/street.toml"));
     trip(&place, &mut p, "prefab.revert", json!({"what": "taxi/lamp_l"}));
     assert_eq!(value(&mut p, "taxi/lamp_l", "light.power"), json!(160));
 

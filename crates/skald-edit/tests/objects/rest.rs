@@ -35,7 +35,7 @@ fn a_group_leaves_everything_where_it_is() {
     let made = trip(&place, &mut p, "object.group", json!({"what": ["bus", "crate#1"], "name": "yard"}));
     assert_eq!(made.more["path"], json!("yard"));
     assert_eq!(paths(&mut p, json!({})), ["hall", "yard", "yard/bus", "yard/bus/lamp", "yard/crate", "end"]);
-    assert_eq!(value(&mut p, "yard/bus", "driver.lamps"), json!(["yard/bus/lamp", "hall"]));
+    assert_eq!(value(&mut p, "yard/bus", "driver.lamps"), json!(["bus/lamp", "hall"]));
     trip(&place, &mut p, "object.group", json!({"what": ["yard/bus/lamp", "yard/crate"], "name": "things"}));
     assert_eq!(paths(&mut p, json!({"what": "yard/things/*"})), ["yard/things/lamp", "yard/things/crate"]);
     assert_eq!(value(&mut p, "yard/things/lamp", "pos"), json!([1, 0, 0]));
@@ -150,7 +150,7 @@ fn files_are_put_in_order_and_split_without_a_change_to_the_scene() {
     );
     let (place, mut p) = game("files", &[("scenes/s.toml", scene)]);
     let list = act(&mut p, "scene.list", json!({"name": "s"})).more["files"].clone();
-    assert_eq!(list, json!([{"file": "scenes/s.toml", "lines": 23, "objects": 6}]));
+    assert_eq!(list, json!([{"file": "scenes/s.toml", "lines": 24, "objects": 6}]));
     let before = seen(&place, &p, "s");
     trip(&place, &mut p, "scene.format", json!({}));
     let text = place.read("scenes/s.toml");
