@@ -101,7 +101,7 @@ mod tests {
     use super::*;
     #[test]
     fn savings_match_the_shader() {
-        let text = include_str!("../../../../shaders/common.slang");
+        let text = include_str!("../../../../shaders/scene_savings.slang");
         for s in &SAVINGS {
             let (name, bit) = (s.name.to_uppercase(), s.bit.trailing_zeros());
             let line = match bit.checked_sub(32) {
