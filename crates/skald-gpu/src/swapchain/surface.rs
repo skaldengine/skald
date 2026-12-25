@@ -10,8 +10,9 @@ pub(super) struct Host {
     pub display: RawDisplayHandle,
     pub window: RawWindowHandle,
 }
-// SAFETY: Nummern und Zeiger, die Skald nie liest und nur an den Treiber gibt. Das Fenster lebt länger als seine Bilder
+#[allow(unsafe_code, reason = "numbers and pointers that only the driver reads, and the window outlives its pictures")]
 unsafe impl Send for Host {}
+#[allow(unsafe_code, reason = "see Send")]
 unsafe impl Sync for Host {}
 
 impl Host {

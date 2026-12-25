@@ -25,6 +25,23 @@ pub fn save_height(path: &Path, n: usize, min: f32, step: f32, y: impl Fn(f32, f
 
 /// PNG mit 1, 3 oder 4 Kanälen
 pub fn save_png(path: &Path, w: u32, h: u32, channels: u8, px: &[u8]) -> Result<()> {
+    put(path, &png(w, h, channels, px)?)
+}
+const END: &[u8] = b"\0\0\0\0IEND\xae\x42\x60\x82";
+const SIGNED: &[u8] = b"\0\0\0\x0etEXtSoftware\0Skald\xf1\x44\xff\x66\0\0\0\0IEND\xae\x42\x60\x82";
+
+pub(super) fn save_signed(path: &Path, w: u32, h: u32, channels: u8, px: &[u8]) -> Result<()> {
+    let mut b = png(w, h, channels, px)?;
+    if b.ends_with(END) {
+        b.truncate(b.len() - END.len());
+        b.extend(SIGNED);
+    }
+    put(path, &b)
+}
+pub fn is_signed(path: &Path) -> bool {
+    std::fs::read(path).is_ok_and(|b| b.ends_with(SIGNED))
+}
+fn png(w: u32, h: u32, channels: u8, px: &[u8]) -> Result<Vec<u8>> {
     use image::{ExtendedColorType as C, ImageEncoder, codecs::png::*};
     let mut b = vec![];
     let c = match channels {
@@ -33,5 +50,22 @@ pub fn save_png(path: &Path, w: u32, h: u32, channels: u8, px: &[u8]) -> Result<
         _ => C::Rgba8,
     };
     PngEncoder::new_with_quality(&mut b, CompressionType::Default, FilterType::Adaptive).write_image(px, w, h, c)?;
-    put(path, &b)
+    Ok(b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_says_that_the_engine_made_it() {
+        let d = std::env::temp_dir().join(format!("skald_signed_{}", std::process::id()));
+        let (own, other) = (d.join("own.png"), d.join("other.png"));
+        let px = [10, 20, 30, 40, 50, 60];
+        save_signed(&own, 2, 1, 3, &px).unwrap();
+        save_png(&other, 2, 1, 3, &px).unwrap();
+        assert!(is_signed(&own) && !is_signed(&other) && !is_signed(&d.join("none.png")));
+        assert_eq!(image::open(&own).unwrap().to_rgb8().into_raw(), px);
+        std::fs::remove_dir_all(d).unwrap();
+    }
 }

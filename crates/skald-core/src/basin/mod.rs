@@ -7,6 +7,7 @@ mod flow;
 mod grid;
 mod keep;
 mod open;
+mod reach;
 mod sea;
 mod show;
 mod spring;
@@ -18,6 +19,7 @@ pub use basin::{Basin, Push};
 pub use grid::{DRY, Grid, Surface};
 pub use keep::Level;
 pub use open::{Open, Wake};
+pub use reach::Reach;
 pub use spring::Spring;
 pub use stand::Kept;
 
@@ -39,6 +41,7 @@ pub struct Pool {
     pub basin: Option<Box<Basin>>,
     /// Ein Stück aus `Pools::land`, das um die Kamera liegt
     copy: bool,
+    bed: reach::Bed,
 }
 #[derive(Default)]
 pub struct Pools {
@@ -61,6 +64,7 @@ pub struct Pools {
     pub pushes: Vec<Push>,
     /// Stand aus einem Spielstand für Gewässer, die es noch nicht gibt
     past: BTreeMap<String, Level>,
+    reach: Reach,
 }
 
 impl Pool {
@@ -78,6 +82,7 @@ impl Pool {
             swell: d.swell.as_ref().and_then(Swell::new),
             basin: None,
             copy: false,
+            bed: reach::Bed::of(d),
         }
     }
     pub fn name(&self) -> &str {
