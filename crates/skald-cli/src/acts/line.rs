@@ -2,7 +2,7 @@ use super::{GROUPS, call, help, in_group, words};
 use crate::{boot, client, place::Place};
 use anyhow::{Result, anyhow};
 use skald_core::scene::object::closest;
-use skald_edit::actions::Action;
+use skald_edit::actions::{Action, Kind};
 
 pub struct Line {
     pub game: Option<String>,
@@ -26,8 +26,9 @@ impl Line {
         let known = |group: &str, name: &String| in_group(group).any(|a| a.name[group.len() + 1..] == **name);
         match &self.words[..] {
             [group, name, rest @ ..] if group == "scene" => {
-                let loose: Vec<&String> = rest.iter().filter(|w| !w.starts_with("--")).collect();
-                known(group, name) && loose.len() == 1 && is_scene(loose[0])
+                let Some(action) = in_group(group).find(|a| a.name[group.len() + 1..] == **name) else { return false };
+                let loose = loose(action, rest);
+                loose.len() == 1 && is_scene(loose[0])
             }
             [group, name, ..] if group == "edit" => known(group, name),
             [group, ..] => group != "edit" && group != "scene" && GROUPS.contains(&group.as_str()),
@@ -52,6 +53,18 @@ impl Line {
             anyhow!("there is no command 'skald {group} {name}'{near} 'skald {group}' lists all of them")
         })
     }
+}
+fn loose<'a>(action: &Action, words: &'a [String]) -> Vec<&'a str> {
+    let takes_a_value = |flag: &str| action.all_args().any(|a| a.name == flag && a.kind != Kind::YesNo);
+    let (mut out, mut words) = (vec![], words.iter());
+    while let Some(word) = words.next() {
+        match word.strip_prefix("--") {
+            Some(flag) if takes_a_value(flag) => drop(words.next()),
+            Some(_) => {}
+            None => out.push(word.as_str()),
+        }
+    }
+    out
 }
 pub fn run() -> Option<Result<()>> {
     let line = Line::read(std::env::args_os().skip(1).map(|w| w.to_string_lossy().into_owned()));

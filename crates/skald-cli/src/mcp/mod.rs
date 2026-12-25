@@ -4,6 +4,8 @@ mod picture;
 mod tools;
 
 #[cfg(test)]
+pub use groups::call as by_group;
+#[cfg(test)]
 pub use tools::list;
 
 use anyhow::Result;

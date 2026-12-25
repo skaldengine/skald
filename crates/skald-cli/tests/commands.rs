@@ -1,0 +1,222 @@
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    fs::{self, File},
+    path::{Path, PathBuf},
+    process::{Child, Command},
+    time::{Duration, Instant},
+};
+
+const PATIENCE: Duration = Duration::from_secs(120);
+
+struct Project(PathBuf);
+impl Project {
+    fn new(name: &str) -> Self {
+        let top = std::env::temp_dir().join(format!("skald-commands-{}-{name}", std::process::id()));
+        fs::remove_dir_all(&top).ok();
+        let dir = top.join("cellar");
+        fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+    fn cellar(name: &str) -> Self {
+        let p = Self::new(name);
+        skald_start::assets(&p.0, skald_start::kind("empty").unwrap()).unwrap();
+        copy(&here().join("tests/elements/game"), &p.0);
+        p
+    }
+    fn streets(name: &str) -> Self {
+        let p = Self::new(name);
+        fs::write(p.0.join("game.toml"), "title = \"t\"\nstart = \"street\"\n").unwrap();
+        p.add_streets();
+        p
+    }
+    fn add_streets(&self) {
+        copy(&here().join("../skald-scene/tests/objects/game"), &self.0);
+    }
+    fn command(&self, program: &str) -> Command {
+        let mut c = Command::new(program);
+        c.current_dir(&self.0).env("SKALD_HOME", here().join("../.."));
+        c
+    }
+    fn skald(&self, line: &str) -> Result<Value, String> {
+        let out = self.command(env!("CARGO_BIN_EXE_skald")).args(line.split_whitespace()).output().unwrap();
+        let [said, wrong] = [&out.stdout, &out.stderr].map(|b| String::from_utf8_lossy(b).into_owned());
+        if out.status.success() { Ok(serde_json::from_str(&said).unwrap_or(json!(said))) } else { Err(wrong) }
+    }
+    fn works(&self, line: &str) -> Value {
+        self.skald(line).unwrap_or_else(|e| panic!("{line}: {e}"))
+    }
+    fn git(&self, words: &[&str]) -> (bool, String) {
+        let who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false"];
+        let out = self.command("git").args(who).args(words).output().unwrap();
+        let text = [out.stdout, out.stderr].concat();
+        (out.status.success(), String::from_utf8_lossy(&text).into_owned())
+    }
+    fn commits(&self, text: &str) {
+        for words in [&["add", "-A"][..], &["commit", "-qm", text]] {
+            let (good, said) = self.git(words);
+            assert!(good, "{words:?}: {said}");
+        }
+    }
+    fn read(&self, file: &str) -> String {
+        fs::read_to_string(self.0.join(file)).unwrap()
+    }
+    fn streets_now(&self) -> BTreeMap<PathBuf, String> {
+        let game = here().join("../skald-scene/tests/objects/game");
+        let all = ["scenes/street.toml", "scenes/street", "prefabs", "scripts/components"].map(|f| self.0.join(f));
+        let all = all.iter().filter(|p| p.exists()).flat_map(|p| if p.is_dir() { files(p) } else { vec![p.clone()] });
+        let name = |p: &Path| p.strip_prefix(&self.0).unwrap().to_path_buf();
+        let ours = |p: &PathBuf| !p.ends_with("shelf.toml") || game.join(name(p)).exists();
+        all.filter(ours).map(|p| (name(&p), fs::read_to_string(&p).unwrap())).collect()
+    }
+    fn editor(&self, steps: &Value) -> Editor {
+        let top = self.0.parent().unwrap();
+        fs::write(top.join("steps.json"), steps.to_string()).unwrap();
+        let log = File::create(top.join("log.txt")).unwrap();
+        let mut c = self.command(env!("CARGO_BIN_EXE_skald"));
+        c.args(["edit", "--no-gpu", "--script"]).arg(top.join("steps.json"));
+        let child = c.stdout(log.try_clone().unwrap()).stderr(log).spawn().unwrap();
+        let mut e = Editor { child, log: top.join("log.txt") };
+        e.until("the editor takes commands", || self.0.join("cache/dev.json").exists());
+        e
+    }
+}
+impl Drop for Project {
+    fn drop(&mut self) {
+        fs::remove_dir_all(self.0.parent().unwrap()).ok();
+    }
+}
+struct Editor {
+    child: Child,
+    log: PathBuf,
+}
+impl Editor {
+    fn until(&mut self, what: &str, is: impl Fn() -> bool) {
+        let end = Instant::now() + PATIENCE;
+        while !is() {
+            let runs = self.child.try_wait().unwrap().is_none() && Instant::now() < end;
+            assert!(runs, "{what} did not happen:\n{}", fs::read_to_string(&self.log).unwrap());
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    fn ends_well(mut self) {
+        let good = self.child.wait().unwrap().success();
+        assert!(good, "{}", fs::read_to_string(&self.log).unwrap());
+    }
+}
+impl Drop for Editor {
+    fn drop(&mut self) {
+        self.child.kill().ok();
+        self.child.wait().ok();
+    }
+}
+fn here() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+}
+fn files(dir: &Path) -> Vec<PathBuf> {
+    let all = fs::read_dir(dir).unwrap().map(|e| e.unwrap().path());
+    all.flat_map(|p| if p.is_dir() { files(&p) } else { vec![p] }).collect()
+}
+fn copy(from: &Path, to: &Path) {
+    for f in files(from) {
+        let p = to.join(f.strip_prefix(from).unwrap());
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, fs::read_to_string(f).unwrap().replace("\r\n", "\n")).unwrap();
+    }
+}
+fn lines() -> Value {
+    serde_json::from_str(include_str!("commands/all.json")).unwrap()
+}
+
+#[test]
+fn the_open_editor_answers_like_the_files() {
+    let (alone, open) = (Project::streets("alone"), Project::cellar("open"));
+    let _editor = open.editor(&json!([{"settle": 60}, {"wait": 100_000_000}]));
+    open.add_streets();
+    let before = open.streets_now();
+    let (all, mut steps) = (lines(), 0);
+    for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
+        let old = open.streets_now();
+        let answer = alone.works(line);
+        assert_eq!(open.works(line), answer, "{line}");
+        assert_eq!(open.streets_now(), alone.streets_now(), "{line}");
+        steps += usize::from(open.streets_now() != old);
+    }
+    for pair in all["fail"].as_array().unwrap() {
+        let (line, says) = (pair[0].as_str().unwrap(), pair[1].as_str().unwrap());
+        for p in [&alone, &open] {
+            let error = p.skald(line).unwrap_err();
+            assert!(error.contains(says), "{line}: {error}");
+        }
+    }
+    let after = open.streets_now();
+    open.works(&format!("edit undo --count {steps}"));
+    assert_eq!(open.streets_now(), before);
+    open.works(&format!("edit redo --count {steps}"));
+    assert_eq!(open.streets_now(), after);
+}
+
+#[test]
+fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
+    let line = "object set taxi pos 5;0;-12 --scene street";
+    let label = Project::streets("label").works(&format!("{line} --dry"))["undo"].clone();
+    let open = Project::cellar("both");
+    let tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Viewport"}});
+    let no_tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Viewport", "gone": true}});
+    let scene = |name: &str| json!({"eval": {"code": "return world.scene", "is": name}});
+    let mut editor = open.editor(&json!([
+        {"settle": 60}, {"await": label},
+        {"key": "Ctrl+Z"}, {"wait": 5}, {"key": "Ctrl+S"}, {"wait": 5},
+        {"run": "scene.rename"}, {"wait": 10}, {"key": "Ctrl+A"}, {"type": "mill"}, {"key": "Enter"},
+        {"await": "skald edit undo"}, {"settle": 60}, tab("start"), no_tab("mill"), scene("start"),
+        {"key": "Ctrl+Y"}, {"settle": 60}, tab("mill"), no_tab("start"), scene("mill"),
+    ]));
+    open.add_streets();
+    let before = open.streets_now();
+    open.works(line);
+    assert_ne!(open.streets_now(), before);
+    editor.until("the renamed scene", || open.0.join("scenes/mill.toml").exists());
+    assert_eq!(open.streets_now(), before);
+    open.works("edit undo");
+    editor.ends_well();
+    assert!(open.0.join("scenes/mill.toml").exists() && !open.0.join("scenes/start.toml").exists());
+}
+
+#[test]
+fn git_merges_scenes_with_the_installed_driver() {
+    let p = Project::streets("git");
+    assert!(p.git(&["init", "-q", "-b", "main"]).0);
+    p.works("merge-file --install");
+    let places = p.read(".gitattributes");
+    assert!(places.contains("scenes/**/*.toml merge=skald"), "{places}");
+    p.commits("start");
+    assert!(p.git(&["checkout", "-qb", "side"]).0);
+    p.works("object set taxi pos 9;0;-12");
+    p.works("object rename patrol guard");
+    p.commits("side");
+    assert!(p.git(&["checkout", "-q", "main"]).0);
+    p.works("object set taxi rot 45;0;0");
+    p.works("object set patrol pos 0;0;7");
+    p.works("object add --name bin model=bin");
+    p.commits("main");
+    let (good, said) = p.git(&["merge", "side", "-m", "both"]);
+    assert!(good, "{said}\n{}", p.read("scenes/street.toml"));
+    let value = |what: &str, key: &str| p.works(&format!("object get {what} {key}"))["objects"][0]["value"].clone();
+    assert_eq!((value("taxi", "pos"), value("taxi", "rot")), (json!([9, 0, -12]), json!([45, 0, 0])));
+    assert_eq!((value("guard", "pos"), value("bin", "model.name")), (json!([0, 0, 7]), json!("bin")));
+
+    assert!(p.git(&["checkout", "-qb", "other"]).0);
+    p.works("object set taxi pos 1;0;0");
+    p.commits("other");
+    assert!(p.git(&["checkout", "-q", "main"]).0);
+    p.works("object set taxi pos 2;0;0");
+    p.works("object set guard pos 0;0;8");
+    p.commits("again");
+    let (good, said) = p.git(&["merge", "other"]);
+    assert!(!good && said.contains("both sides changed pos"), "{said}");
+    let text = p.read("scenes/street.toml");
+    assert_eq!([text.matches("<<<<<<<").count(), text.matches(">>>>>>>").count()], [1, 1], "{text}");
+    assert!(text.contains("pos = [0, 0, 8]"), "{text}");
+    let state = p.git(&["status", "--short"]).1;
+    assert!(state.contains("UU scenes/street.toml"), "{state}");
+}

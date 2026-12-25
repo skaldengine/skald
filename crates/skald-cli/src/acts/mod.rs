@@ -4,6 +4,8 @@ pub mod help;
 mod line;
 mod on;
 #[cfg(test)]
+mod real;
+#[cfg(test)]
 mod tests;
 pub mod words;
 

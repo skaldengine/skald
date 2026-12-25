@@ -1,7 +1,11 @@
 use super::checked;
 use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
-use skald_core::{assets::Folder, scene::object::closest, script::gather};
+use skald_core::{
+    assets::Folder,
+    scene::object::{Owner, closest},
+    script::{declared, gather},
+};
 use skald_edit::{
     Project,
     actions::{ALL, Action, Answer, Args, Effect, Kind, find},
@@ -14,6 +18,7 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
     ensure!(!p.is_open(), "somebody is moving something in the editor at this moment, try again");
     let found = gather(&folder.packs);
     p.components = found.all;
+    know_unsaved(p);
     let mut args = args.clone();
     if let Some(key) = scene_key(action).filter(|key| *key == "name" || !names_a_file(action, &args)) {
         let scene = args.text(key).or(shown).unwrap_or(&folder.info.start).to_string();
@@ -53,6 +58,16 @@ pub fn told(name: &str, answer: Answer) -> Result<Value> {
         out["changed_in_all"] = json!(count);
     }
     Ok(out)
+}
+fn know_unsaved(p: &mut Project) {
+    for file in p.unsaved_files() {
+        let name = file.strip_prefix("scripts/components/").and_then(|f| f.strip_suffix(".luau"));
+        let Some(name) = name.filter(|n| p.components.find(n).is_err()) else { continue };
+        let made = p.text(&file).and_then(|text| declared(name, Owner::Game, &file, &text).ok());
+        if let Some(e) = made.and_then(|new| p.components.add(new).err()) {
+            log::warn!("{e}");
+        }
+    }
 }
 fn scene_key(action: &Action) -> Option<&'static str> {
     if action.group() == "scene" {

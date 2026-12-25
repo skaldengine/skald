@@ -1,6 +1,6 @@
 use super::{Dev, server::Request};
 use crate::{acts, see::name::find, session::Session};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, anyhow};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
 use skald_edit::{Project, actions::Args};
@@ -16,7 +16,13 @@ impl Dev {
     pub(super) fn others(&mut self) -> Vec<Request> {
         std::mem::take(&mut self.held)
     }
-    pub(super) fn act(&mut self, s: Option<&Session>, r: &Request) -> Result<Value> {
+    pub fn refuse(&mut self, why: &str) {
+        for r in self.others() {
+            let e = anyhow!("'{}' {why}", r.cmd);
+            r.answer(Err(e), Instant::now());
+        }
+    }
+    pub fn act(&mut self, s: Option<&Session>, r: &Request) -> Result<Value> {
         let world = s.map(|s| s.e.game.world.borrow());
         let args = running(world.as_deref(), &r.cmd, Args(r.args.clone()))?;
         let folder = Folder::open(&self.root, &self.game)?;
