@@ -52,13 +52,15 @@ impl Quality {
 fn options() -> &'static [(Opt, Vec<String>)] {
     static ALL: OnceLock<Vec<(Opt, Vec<String>)>> = OnceLock::new();
     ALL.get_or_init(|| {
-        let all = Settings::builtin().catalog.list.into_iter().filter(|o| o.presets.len() == PRESETS.len());
-        all.map(|o| {
-            let steps = |[a, b]: [f64; 2]| (a as i64..=b as i64).step_by(STEP).map(|n| n.to_string()).collect();
-            let values = o.range.map_or_else(|| o.values.clone(), steps);
-            (o, values)
-        })
-        .collect()
+        let builtin = Settings::builtin();
+        let all = builtin.catalog.list.iter().filter(|o| o.presets.len() == PRESETS.len());
+        all.cloned()
+            .map(|o| {
+                let steps = |[a, b]: [f64; 2]| (a as i64..=b as i64).step_by(STEP).map(|n| n.to_string()).collect();
+                let values = o.range.map_or_else(|| o.values.clone(), steps);
+                (o, values)
+            })
+            .collect()
     })
 }
 fn word(v: Value) -> String {
