@@ -32,3 +32,4 @@ panel "Console"
   button "Infos" on
   button "Clear"
   field "Luau, for example: return world:find('hero').pos" = ""
+  text "No messages. Errors in scripts and scenes appear here"

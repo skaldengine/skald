@@ -101,7 +101,7 @@ fn frames_at_rest_are_counted() {
     let said = Project::cellar("rest").run("rest.json", &[]);
     let v: serde_json::Value = serde_json::from_str(&said).unwrap();
     let all = v["rest"].as_array().unwrap();
-    assert_eq!(all.len(), 2, "{said}");
+    assert_eq!(all.len(), 3, "{said}");
     for r in all {
         writeln!(std::io::stderr(), "The editor at rest: {r}").unwrap();
         assert!(r["scene"].as_u64().unwrap() <= 610, "{r}");

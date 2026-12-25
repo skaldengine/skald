@@ -33,85 +33,85 @@ panel "Keys and options"
   section "Movement" open
   row "Jump"
   button "Space"
-  button "(no name)"
+  button "One more for Jump"
   button "A"
-  button "(no name)"
+  button "One more for Jump"
   row "Sprint"
   button "Shift"
   button "Right shift"
-  button "(no name)"
+  button "One more for Sprint"
   button "LS"
   button "LT"
-  button "(no name)"
+  button "One more for Sprint"
   row "Walk left"
   button "A"
   button "Left arrow"
-  button "(no name)"
+  button "One more for Walk left"
   button "D-pad left"
-  button "(no name)"
+  button "One more for Walk left"
   row "Walk right"
   button "D"
   button "Right arrow"
-  button "(no name)"
+  button "One more for Walk right"
   button "D-pad right"
-  button "(no name)"
+  button "One more for Walk right"
   row "Walk forward"
   button "W"
   button "Up arrow"
-  button "(no name)"
+  button "One more for Walk forward"
   button "D-pad up"
-  button "(no name)"
+  button "One more for Walk forward"
   row "Walk back"
   button "S"
   button "Down arrow"
-  button "(no name)"
+  button "One more for Walk back"
   button "D-pad down"
-  button "(no name)"
+  button "One more for Walk back"
   row "Walk slowly"
-  button "(no name)"
-  button "(no name)"
+  button "One more for Walk slowly"
+  button "One more for Walk slowly"
   section "Combat" open
   row "Light attack" hidden
-  button "(no name)" hidden
-  button "(no name)" hidden
+  button "One more for Light attack" hidden
+  button "One more for Light attack" hidden
   row "Heavy attack" hidden
-  button "(no name)" hidden
-  button "(no name)" hidden
+  button "One more for Heavy attack" hidden
+  button "One more for Heavy attack" hidden
   row "Dodge" hidden
-  button "(no name)" hidden
-  button "(no name)" hidden
+  button "One more for Dodge" hidden
+  button "One more for Dodge" hidden
   row "Lock on target" hidden
-  button "(no name)" hidden
-  button "(no name)" hidden
+  button "One more for Lock on target" hidden
+  button "One more for Lock on target" hidden
   row "Heal" hidden
-  button "(no name)" hidden
-  button "(no name)" hidden
+  button "One more for Heal" hidden
+  button "One more for Heal" hidden
   row "Guard" hidden
-  button "(no name)" hidden
-  button "(no name)" hidden
+  button "One more for Guard" hidden
+  button "One more for Guard" hidden
   section "World" open hidden
   row "Interact" hidden
   button "E" hidden
   button "Enter" hidden
-  button "(no name)" hidden
+  button "One more for Interact" hidden
   button "X" hidden
-  button "(no name)" hidden
+  button "One more for Interact" hidden
   row "Journal" hidden
   button "J" hidden
   button "Tab" hidden
-  button "(no name)" hidden
+  button "One more for Journal" hidden
   button "View" hidden
-  button "(no name)" hidden
+  button "One more for Journal" hidden
   section "Scenes" open hidden
   row "Pause menu" hidden
   button "Esc" hidden
   button "P" hidden
-  button "(no name)" hidden
+  button "One more for Pause menu" hidden
   button "Menu" hidden
-  button "(no name)" hidden
+  button "One more for Pause menu" hidden
   row "Skip" hidden
   button "Space" hidden
   button "Enter" hidden
-  button "(no name)" hidden
+  button "One more for Skip" hidden
   button "A" hidden
-  button "(no name)" hidden
+  button "One more for Skip" hidden

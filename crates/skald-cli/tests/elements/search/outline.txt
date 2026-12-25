@@ -1,7 +1,13 @@
 bar "Outline"
-… 137 lines left out …
-  section "scenes/start.toml" = "2" open
-  row "model = \"cube\"" = "line 21"
-  row "model = \"cube\"" = "line 25"
-  section "scenes/start/corner.toml" = "1" open
-  row "model = \"cube\"" = "line 4" hidden
+  button "Outline" on
+  button "Close"
+  button "History"
+  button "Close"
+panel "Outline"
+  field "Name, model, tag, kind:light …" = "lamp"
+  button "Clear"
+  button "Show only some kinds of things"
+  button "How the outline is ordered"
+  button "Fold all folders"
+  row "lamp" = "power 6"
+  picture "Free space below"

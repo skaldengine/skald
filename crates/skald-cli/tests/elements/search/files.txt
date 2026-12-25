@@ -27,7 +27,7 @@ bar "Find"
   button "Animation" hidden
 panel "Find"
   field "Text in all files" = "cube"
-  button "Clear" = ""
+  button "Clear"
   button "Match case"
   button "Word"
   button "Search again"
