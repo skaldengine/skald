@@ -13,6 +13,9 @@ impl World {
         let before = l.sim.clock.tick as f32 + l.sim.clock.part();
         let follows = l.follows(self);
         l.share.advance(&mut l.sim, follows, self.dt);
+        if l.share.broke() {
+            l.anew(self);
+        }
         l.moved = (l.sim.clock.tick as f32 + l.sim.clock.part() - before).max(0.0);
         l.bridges.fit(&l.sim, self);
         l.settle(self);

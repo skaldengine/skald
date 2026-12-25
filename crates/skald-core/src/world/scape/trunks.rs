@@ -3,6 +3,7 @@
 use super::{Scape, region::Place};
 use crate::{
     scene::ColliderDesc,
+    tally,
     world::{CHAR, LOOSE, World},
 };
 use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
@@ -19,6 +20,7 @@ const NEAR: f32 = 10.0;
 const AHEAD: f32 = 0.4;
 /// So viele Felder kommen in einem Bild dazu, und noch einmal so viele für jedes Auto
 const PORTION: usize = 2;
+const ASK_ALL: u32 = 60;
 /// Nummern der Stämme beginnen hinter denen aller Dinge
 const FIRST: u32 = 0xC000_0000;
 
@@ -58,6 +60,7 @@ pub struct Rooted {
     fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
+    ask_all: bool,
     /// In welchen Gegenden man ist und wann wieder nachgesehen wird
     places: Vec<Place>,
     region_tick: u32,
@@ -71,6 +74,7 @@ impl Scape {
             fallen: self.fallen.clone(),
             next: self.next,
             tick: self.tick,
+            ask_all: self.ask_all,
             places: self.places.clone(),
             region_tick: self.region_tick,
         }
@@ -78,7 +82,7 @@ impl Scape {
     pub fn go_back(&mut self, k: &Rooted) {
         let k = k.clone();
         (self.trunks, self.felled, self.torn, self.fallen) = (k.trunks, k.felled, k.torn, k.fallen);
-        (self.next, self.tick) = (k.next, k.tick);
+        (self.next, self.tick, self.ask_all) = (k.next, k.tick, k.ask_all);
         (self.places, self.region_tick) = (k.places, k.region_tick);
         self.count_gone();
     }
@@ -113,6 +117,7 @@ impl World {
         };
         for (lo, hi) in areas {
             let (a, b) = ((*lo / EDGE).floor().as_ivec2(), (*hi / EDGE).floor().as_ivec2());
+            s.ask_all = true;
             let near: Vec<_> =
                 s.trunks.keys().copied().filter(|c| c.0 >= a.x && c.0 <= b.x && c.1 >= a.y && c.1 <= b.y).collect();
             for t in near.iter().filter_map(|c| s.trunks.remove(c)).flat_map(|c| c.list) {
@@ -145,7 +150,12 @@ impl World {
             (0..=n as u32).for_each(|k| near(at + way * (k as f32 / n.max(1.0))));
             most += PORTION;
         }
-        self.entities.of(CHAR | LOOSE).filter(loose).for_each(|e| near(e.pos.xz()));
+        let everybody = std::mem::take(&mut s.ask_all) || all || s.tick.is_multiple_of(ASK_ALL);
+        for e in self.entities.of(CHAR | LOOSE).filter(loose).filter(|e| everybody || !self.phys.sleeps(e.id)) {
+            tally::add("asked for trunks", 1);
+            near(e.pos.xz());
+        }
+        s.ask_all = !all && new.len() > most;
         for c in new.into_iter().take(if all { usize::MAX } else { most }) {
             let cell = self.sprout(s, c);
             s.trunks.insert(c, cell);
