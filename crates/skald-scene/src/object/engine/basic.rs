@@ -1,91 +1,19 @@
-use super::{Component, Field, Range, Want, tidy::tidy};
-use crate::{CamDesc, ColliderDesc, EntityDesc, LightDesc, VehicleDesc, WheelDesc};
-use Want::{Any, Choice, Color, Group, List, Number, Object, Table, Text, Vector, YesNo};
-use serde::Serialize;
+use super::{Row, fields, file, like, made, needs, one_of, range, starts, unit};
+use crate::{
+    CamDesc, ColliderDesc, LightDesc, VehicleDesc, WheelDesc,
+    object::{
+        Component,
+        Want::{Any, Color, Group, List, Number, Object, Text, Vector, YesNo},
+    },
+};
 use serde_json::{Value, json};
-use std::sync::LazyLock;
 
-struct Row(&'static str, Want, Option<Range>, &'static str);
-
-static OWN: LazyLock<Component> = LazyLock::new(|| {
-    let rows = vec![
-        Row("pos", Vector, unit("m"), "Place, measured from the parent"),
-        Row("rot", Any, unit("°"), "Turn in degrees: turn, tilt, roll. One number alone is the roll, for 2D"),
-        Row("scale", Any, unit("×"), "One number, or one for each axis"),
-        Row("ground", YesNo, None, "The height counts from the terrain below"),
-        Row("at", Text, None, "Bone of the parent that carries it, also hand_r, hand_l, weapon"),
-        Row("active", YesNo, None, "Off: not drawn, no light, no sound, no collider, no script, with everything below"),
-        Row("visible", YesNo, None, "Off: only not drawn"),
-        Row("tags", List, None, "Words by which scripts find it"),
-        Row("save", YesNo, None, "An object made by a script belongs into the saved game"),
-    ];
-    let plain = json!({
-        "pos": [0, 0, 0], "rot": [0, 0, 0], "scale": 1, "ground": false, "active": true, "visible": true, "tags": [],
-        "save": false,
-    });
-    made("own", "What every object has", None, &plain, rows)
-});
-static LOOK: LazyLock<Component> = LazyLock::new(|| {
-    let rows = vec![
-        Row("glow", Number, range(0.0, 20.0, "×"), "Strength of the glowing parts"),
-        Row("snow", Number, range(-1.0, 1.0, ""), "Snow on top, -1 takes the value of the scene"),
-        Row("tint", Color, None, "Colour laid over it, the fourth number says how much"),
-        Row("dirt", Number, range(0.0, 1.0, ""), "0 is clean, 1 is crusted"),
-        Row("dirt_color", Color, None, "Colour of the dirt"),
-        Row("paint", Table, None, "Other materials for this object only: { cloth = \"red\" }"),
-        Row("shade", Table, None, "Values for a shader of the game"),
-        Row("wind", YesNo, None, "Moves in the wind"),
-        Row("far", Number, range(0.0, 500.0, "m"), "Invisible from this distance on, 0 is never"),
-        Row("rt", YesNo, None, "Casts shadows and appears in reflections"),
-        Row("rt_detail", Number, range(0.01, 1.0, ""), "Detail of its shape for rays"),
-        Row("channels", List, None, "Light channels 1 to 8 it listens to"),
-        Row("mark", Number, range(0.0, 255.0, ""), "Number for shaders over the whole picture, 0 is none"),
-    ];
-    like::<EntityDesc>("look", "How a model, a figure or a sprite looks", None, rows)
-});
-
-pub fn own() -> &'static Component {
-    &OWN
-}
-pub fn look() -> &'static Component {
-    &LOOK
-}
 pub(super) fn all() -> Vec<Component> {
     vec![model(), body(), collider(), vehicle(), wheel(), light(), camera()]
 }
 
-fn unit(unit: &str) -> Option<Range> {
-    range(0.0, 0.0, unit)
-}
-fn range(least: f64, most: f64, unit: &str) -> Option<Range> {
-    Some(Range { least, most, unit: unit.into() })
-}
-fn one_of(words: &[&str]) -> Want {
-    Choice(words.iter().map(|w| w.to_string()).collect())
-}
-fn fields(plain: &Value, rows: Vec<Row>) -> Vec<Field> {
-    let field = |Row(name, want, range, help)| {
-        let default = plain.get(name).filter(|v| !v.is_null()).cloned().map(tidy);
-        Field { name: name.into(), want, default, must: false, range, help: help.into() }
-    };
-    rows.into_iter().map(field).collect()
-}
-fn made(name: &str, help: &str, main: Option<&str>, plain: &Value, rows: Vec<Row>) -> Component {
-    let (name, help, main) = (name.into(), help.into(), main.map(String::from));
-    Component { name, help, main, fields: fields(plain, rows), ..Default::default() }
-}
-fn like<T: Default + Serialize>(name: &str, help: &str, main: Option<&str>, rows: Vec<Row>) -> Component {
-    made(name, help, main, &serde_json::to_value(T::default()).unwrap_or_default(), rows)
-}
-fn needs(mut component: Component, name: &str) -> Component {
-    for field in component.fields.iter_mut().filter(|f| f.name == name) {
-        (field.must, field.default) = (true, None);
-    }
-    component
-}
-
 fn model() -> Component {
-    let rows = vec![Row("name", Want::Asset("model".into()), None, "File in models/")];
+    let rows = vec![Row("name", file("model"), None, "File in models/")];
     needs(made("model", "Draws a model", Some("name"), &Value::Null, rows), "name")
 }
 fn body() -> Component {
@@ -148,6 +76,7 @@ fn light() -> Component {
         Row("kelvin", Number, range(0.0, 12000.0, "K"), "Colour as a temperature, 0 takes only the colour"),
         Row("range", Number, range(0.0, 200.0, "m"), "How far it reaches"),
         Row("radius", Number, range(0.0, 5.0, "m"), "Size of the source, larger makes softer shadows"),
+        Row("pos", Vector, unit("m"), "Place of the lamp, measured from the object"),
         Row("dir", Vector, None, "Where it shines, turns with the object"),
         Row("target", Vector, unit("m"), "Instead of dir: a point it looks at, measured like pos"),
         Row("roll", Number, range(-180.0, 180.0, "°"), "Turn around its own axis"),
@@ -164,7 +93,7 @@ fn light() -> Component {
         Row("flicker", Number, range(0.0, 1.0, ""), "How restless it is"),
         Row("curve", Any, None, "Course of its strength: candle, torch, broken, pulse, beacon or a table"),
     ];
-    like::<LightDesc>("light", "Shines", None, rows)
+    starts(like::<LightDesc>("light", "Shines", None, rows), "pos", json!([0, 0, 0]))
 }
 fn camera() -> Component {
     let plain = serde_json::to_value(CamDesc::default()).unwrap_or_default();

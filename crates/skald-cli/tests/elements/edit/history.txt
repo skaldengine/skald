@@ -1,5 +1,5 @@
 bar "History"
-  button "Outline"
+  button "Hierarchy"
   button "Close"
   button "History" on
   button "Close"
