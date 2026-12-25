@@ -1,4 +1,3 @@
-//! `skald text ids`: Zeilen in `dialogue/*.talk` eine feste Kennung geben.
 use anyhow::Result;
 use skald_core::{
     assets::Assets,
@@ -26,7 +25,6 @@ pub fn pin(a: &Assets) -> Result<()> {
             if l.contains(" #id:") {
                 continue;
             }
-            // Vor einem Kommentar am Ende
             let cut = l.find(" //").unwrap_or(l.len());
             let (text, rest) = l.split_at(cut);
             *l = format!("{} #id:{k}{rest}", text.trim_end());

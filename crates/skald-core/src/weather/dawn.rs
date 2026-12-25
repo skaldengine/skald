@@ -1,12 +1,9 @@
-//! Morgennebel: In klaren, stillen Nächten sammelt sich kalte Luft im Tal, und die Sonne löst sie wieder auf.
 use super::{SkyDesc, astro::bodies};
 use skald_scene::weather::smooth;
 
-/// 0 bis 1. `wind`: m/s, `clouds`: Anteil des Himmels
 pub fn mist(s: &SkyDesc, wind: f32, clouds: f32) -> f32 {
     let height = |time: f32| bodies(&SkyDesc { time, ..s.clone() }).sun.y;
     let now = height(s.time);
-    // Abends beginnt er erst im Dunkeln, morgens hält er sich, bis die Sonne ins Tal scheint
     let rising = smooth(-0.03, 0.03, height(s.time + 0.5) - now);
     let deep = now.asin().to_degrees();
     let (evening, morning) = (0.5 * smooth(-1.0, -14.0, deep), smooth(28.0, 6.0, deep));

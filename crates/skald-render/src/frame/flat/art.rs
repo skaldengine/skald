@@ -1,4 +1,3 @@
-//! Bilder für 2D auf der Karte: kommen, wenn eine Szene sie zeigt, und gehen, wenn lange keine sie braucht.
 use super::NONE;
 use crate::{Art, Levels};
 use anyhow::Result;
@@ -9,18 +8,15 @@ struct Here {
     color: Image,
     normal: Option<Image>,
     glow: Option<Image>,
-    /// Zuletzt gebraucht in diesem Bild
     used: u64,
 }
 #[derive(Default)]
 pub struct Gallery {
     here: HashMap<u64, Here>,
 }
-/// So viele Bilder lang bleibt etwas ungenutzt liegen
 const KEEP: u64 = 1200;
 
 impl Gallery {
-    /// Nummern von Farbe, Normalen und Leuchten je Bild der Liste
     pub fn fetch(&mut self, cmd: &Cmd, list: &[Arc<Art>], n: u64) -> Result<Vec<[u32; 3]>> {
         let mut out = Vec::with_capacity(list.len());
         for a in list {
@@ -42,7 +38,6 @@ impl Gallery {
         }
         Ok(out)
     }
-    /// Freigeben, was lange keiner brauchte. Auch für Bilder `n`, die gar nichts zeigen
     pub fn sweep(&mut self, n: u64) {
         self.here.retain(|_, h| n < h.used + KEEP);
     }

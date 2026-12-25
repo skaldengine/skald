@@ -1,4 +1,3 @@
-//! Der Weg vom Rohnetz zum fertigen Netz, Schritt für Schritt.
 use super::{
     MESH_VERSION, Mesh, MeshInfo, RawMesh, Vertex,
     foliage::{Sort, foliage},
@@ -12,11 +11,8 @@ use anyhow::{Result, bail};
 use glam::Vec3;
 use meshopt::VertexDataAdapter;
 
-/// Eigenschaften je Ecke, die beim Vereinfachen zählen: Normale, zwei Masken, Knochen
 const ATTRS: usize = 7;
-/// Radius der engsten Falten in Stoff, m
 const FOLD: f32 = 0.07;
-/// Dazu kommen so viele Zahlen, die für die Bewegung durch Formziele stehen
 const MORPHS: usize = 6;
 
 struct Bounds {
@@ -39,8 +35,6 @@ impl Bounds {
 }
 
 impl RawMesh {
-    /// `cut`: Materialien, deren Umriss die Textur ausschneidet. Ihre Blätter bleiben auch in der Ferne Karten.
-    /// `fur`: Fell. Durch einzelne Haare gehen Strahlen hindurch bis zur Haut, die Schatten wirft und empfängt.
     pub fn cook(mut self, cut: &[String], fur: &[String]) -> Result<Mesh> {
         self.clean();
         if self.indices.is_empty() {
@@ -54,7 +48,6 @@ impl RawMesh {
 
         let loose = self.solids(cut, &attrs, &weight, &mut out)?;
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
-        // Glattes Haarkleid auf geschlossener Haut bleibt für Strahlen sichtbar, nur einzelne Haare nicht
         let hair: Vec<u32> = loose.iter().map(|l| l.1).filter(|m| fur.contains(&self.materials[*m as usize])).collect();
         let strands: Vec<u32> = loose.iter().map(|l| l.1).collect();
         out.cut = self.materials.iter().map(|m| cut.contains(m)).collect();
@@ -100,8 +93,6 @@ impl RawMesh {
         Ok(out)
     }
 
-    /// Alle geschlossenen Flächen verarbeiten. Liefert, was aus losen Halmen besteht, mit seinem Material:
-    /// Halme hängen neue Ecken an, deshalb kommen sie nach allen geschlossenen Flächen.
     fn solids(
         &self,
         cut: &[String],
@@ -124,17 +115,13 @@ impl RawMesh {
                 continue;
             }
             let size = if leafy { part_size(&idx, &self.vertices, &pos_id) } else { f32::MAX };
-            // Eine Normale zählt als Fehler in Metern. An einem Zweig darf sie nicht so viel wiegen wie an einer
-            // Felswand. Nur bei Pflanzen: Eiszapfen an einem Dach wären sonst schon auf der Straße davor verschwunden
             let thin = if leafy { (size * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
             let weight: Vec<f32> = weight.iter().enumerate().map(|(k, w)| if k < 5 { w * thin } else { *w }).collect();
             let first = out.clusters.len();
             let surface =
                 Surface { verts: &self.vertices, vd: &vd, attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
-            // Zweige sollen im Laub nicht dicker werden, sie sind dort ohnehin halb verdeckt
             hierarchy(&idx, m, &surface, !leafy, out);
             if leafy {
-                // Zweige stecken im Laub. Was dort fehlt, fällt viel später auf als sein Maß in Metern sagt
                 let less = if size < 1.5 { 0.2 } else { 0.5 };
                 for c in &mut out.clusters[first..] {
                     c.lod_error *= less;
@@ -154,7 +141,6 @@ impl RawMesh {
             .collect()
     }
 
-    /// Ecken an Materialgrenzen bleiben auf allen Stufen fest, sonst entstehen Risse.
     pub(super) fn material_borders(&self, pos_id: &[u32]) -> Vec<bool> {
         let mut owner = vec![u32::MAX; self.vertices.len()];
         let mut fixed = vec![false; self.vertices.len()];
@@ -171,7 +157,6 @@ impl RawMesh {
         fixed
     }
 
-    /// Eigenschaften und ihre Gewichte. Formziele kommen nur bei Netzen dazu, die welche haben.
     fn surface(&self) -> (Vec<f32>, Vec<f32>) {
         let (attrs, weight) = (self.attributes(), self.weights().to_vec());
         if self.morphs.targets.is_empty() {
@@ -182,11 +167,7 @@ impl RawMesh {
         (all, [weight, vec![0.5; MORPHS]].concat())
     }
 
-    /// Normale, Masken und Knochen beeinflussen den Fehler, damit Kanten und Übergänge erhalten bleiben.
     pub(super) fn attributes(&self) -> Vec<f32> {
-        // Jeder Knochen bekommt eine eigene Richtung. In Ruhe ist ein langer Körper gerade und ließe sich zu Dreiecken
-        // über viele Wirbel vereinfachen, die in jeder Kurve herausstechen. So kostet das Überspringen von Knochen
-        // Fehler.
         let bone = |i: usize| -> [f32; 2] {
             let Some(s) = self.skin.get(i) else { return [0.0; 2] };
             (0..4).fold([0.0; 2], |a, k| {
@@ -194,8 +175,6 @@ impl RawMesh {
                 [a[0] + t.cos() * w, a[1] + t.sin() * w]
             })
         };
-        // Stoff liegt in Ruhe flach und ließe sich zu wenigen Dreiecken vereinfachen, dann könnte er keine Falten werfen.
-        // Eine Welle über die Fläche macht das Weglassen so teuer wie an einer Falte mit diesem Radius
         let mut soft = vec![false; if self.cloth.is_empty() { 0 } else { self.vertices.len() }];
         for (t, m) in self.indices.chunks_exact(3).zip(&self.tri_material) {
             if self.cloth.contains(&self.materials[*m as usize]) {
@@ -218,7 +197,6 @@ impl RawMesh {
             .collect()
     }
 
-    /// Gewicht jeder Eigenschaft als Fehler in Metern. Knochen zählen nach ihrer üblichen Länge.
     pub(super) fn weights(&self) -> [f32; ATTRS] {
         let mut l: Vec<f32> =
             self.bones.iter().filter(|b| b.parent >= 0).map(|b| b.pos.length()).filter(|l| *l > 0.01).collect();

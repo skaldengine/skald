@@ -1,4 +1,3 @@
-//! Unter der Bühne: abspielen, anhalten, an eine Stelle springen, langsamer.
 use super::read::Doc;
 use crate::{
     editor::Cx,
@@ -26,7 +25,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet) {
         }
         let (icon, tip) = if figs.run.on { (icons::PAUSE, "Hold it here") } else { (icons::PLAY, "Play it") };
         if widgets::mini(ui, icon, tip).clicked() {
-            // Angehalten schwingt nichts nach, dann stimmt die Haltung mit den Zahlen überein
             if figs.run.on { figs.run.hold(at) } else { figs.run.on = true }
         }
         let speed = RichText::new(format!("{}×", figs.run.speed)).size(12.0);

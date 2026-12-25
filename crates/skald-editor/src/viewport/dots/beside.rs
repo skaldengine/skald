@@ -1,4 +1,3 @@
-//! Punkte von Strecken und Landschaften: Zeilen eines Textes, Orte auf dem Boden, Radien und Stellen an der Strecke.
 use super::{Dot, MOST, Means};
 use crate::{beside, viewport::ways::Rows};
 use glam::{Affine3A, Vec3};
@@ -7,9 +6,7 @@ use skald_drive::track::Road;
 use skald_edit::{Info, Project, Value};
 use std::sync::Arc;
 
-/// Knapp über dem Boden, sonst steckt der Griff zur Hälfte darin
 const LIFT: f32 = 0.05;
-/// Aus so vielen Pinselstrichen wird ein Teppich, den niemand einzeln zieht
 const STROKES: usize = 60;
 
 pub fn of(w: &World, p: &Project, i: &Info, road: Option<&Arc<Road>>) -> Vec<Dot> {
@@ -63,7 +60,6 @@ pub fn of(w: &World, p: &Project, i: &Info, road: Option<&Arc<Road>>) -> Vec<Dot
         }
     } else if let Some(r) = road {
         let keys: &[(&str, &str)] = match i.key.as_str() {
-            // `from = "auto"` hat keine Stelle
             _ if v["from"].is_string() => &[],
             "" => &[("start", "Start line")],
             "kerb" | "wall" | "patch" => &[("from", "Begins"), ("to", "Ends")],
@@ -78,15 +74,12 @@ pub fn of(w: &World, p: &Project, i: &Info, road: Option<&Arc<Road>>) -> Vec<Dot
     out.truncate(MOST);
     out
 }
-/// Meter in der Datei und auf der Straße: Eine umgekehrte Strecke zählt vom anderen Ende
 pub fn turned(r: &Road, s: f32) -> f32 {
     if r.desc.reverse { r.len - s } else { s }
 }
-/// `where.at` und Ähnliches
 pub fn get<'v>(v: &'v Value, path: &str) -> Option<&'v Value> {
     path.split('.').try_fold(v, |v, k| v.get(k))
 }
-/// x und z
 pub fn flat(v: &Value) -> Option<Vec3> {
     let n = |k: usize| v.get(k)?.as_f64().map(|n| n as f32);
     Some(Vec3::new(n(0)?, 0.0, n(1)?))

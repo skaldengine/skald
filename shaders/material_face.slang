@@ -1,32 +1,26 @@
-// Haut, Zähne, Augen und Haare: was die Texturen, die Mimik und die Nässe aus der Fläche machen.
 #pragma once
 #include "material_layers.slang"
 #include "material_skin.slang"
 
-/// Aus dem Tangentenraum in die Welt
 float3 raised(Work w, float3 n) { return normalize(w.t * n.x + w.b * n.y + w.n * n.z); }
 
 Surf fetch_uv(Layer l, VOut v, Work w) { return fetch(l, v.uv * l.tile, w.ux * l.tile, w.uy * l.tile); }
 
-/// Falten, die nur unter Spannung entstehen. b und c: base = Masken von je vier Gruppen, norm und orm = die Falten.
-/// Liefert, wo sie liegen (x), wo Tränen laufen (y) und wo es rot wird (z)
 float3 fold_maps(inout Surf s, Work w, VOut v, Face* fc) {
-    float r = smoothstep(.508, .492, v.uv.x); // Die linke Seite des Gesichts liegt rechts in der Textur
+    float r = smoothstep(.508, .492, v.uv.x);
     float4 a = fc->folds[0], b = fc->folds[1], c = fc->folds[2], d = fc->folds[3];
     float4 g0 = lerp(float4(a.xz, b.xz), float4(a.yw, b.yw), r);
     float4 g1 = lerp(float4(c.xz, d.xz), float4(c.yw, d.yw), r);
     Surf p = fetch_uv(w.m.b, v, w), q = fetch_uv(w.m.c, v, w);
     float kp = saturate(dot(float4(p.base, p.height), g0)), kq = saturate(dot(float4(q.base, q.height), g1));
     s.n = normalize(float3(s.n.xy + p.n.xy * kp + q.n.xy * kq, s.n.z));
-    float tief = lerp(1, p.ao, kp) * lerp(1, q.ao, kq);
-    s.ao *= tief;
-    // In der Falte staut sich Blut, der Grat daneben wird blass
-    s.base *= lerp(float3(.96, .84, .80), float3(1.02, 1.03, 1.03), tief);
+    float deep = lerp(1, p.ao, kp) * lerp(1, q.ao, kq);
+    s.ao *= deep;
+    s.base *= lerp(float3(.96, .84, .80), float3(1.02, 1.03, 1.03), deep);
     s.rough = saturate(s.rough + (kp + kq) * .03);
     return float3(max(kp, kq), p.mask, q.mask);
 }
 
-/// Schweiß und Regen: ein Film, darin einzelne Perlen
 void film(inout Surf s, VOut v, float wet, float dist) {
     s.base *= lerp(1, .88, wet);
     s.rough = lerp(s.rough, .22, wet * .85);
@@ -64,7 +58,6 @@ void skin_kind(inout Work w, VOut v) {
     }
     if (wet > .01) film(s, v, wet, w.dist);
     if (fc != nullptr) {
-        // Tränenspur: where.y läuft vom Lid (1) bis zum Bart (0)
         float t = smoothstep(0, .05, where.y - (1 - fc->tears)) * step(.02, where.y);
         s.rough = lerp(s.rough, .05, t);
         s.base *= lerp(1, .93, t);
@@ -79,10 +72,8 @@ void skin_kind(inout Work w, VOut v) {
     w.geo = w.n;
 }
 
-// Auge in Millimetern: Die Textur zeigt es von vorn, 36 mm im Quadrat
 static const float EYE_SIZE = 36, LIMBUS = 5.9, CORNEA = 9.5, PUPIL = 1.9;
 
-/// Hornhaut bricht den Blick, dahinter liegt die Iris als flache Schale. Im Ruhezustand schaut das Auge nach −z.
 void eye_kind(inout Work w, VOut v) {
     float3 r = normalize(v.rest), rt = normalize(v.rest_t - r * dot(r, v.rest_t)), rb = cross(r, rt) * v.tangent.w;
     float2 p = (v.uv - .5) * float2(EYE_SIZE, -EYE_SIZE);
@@ -104,14 +95,12 @@ void eye_kind(inout Work w, VOut v) {
     w.s = fetch(w.m.a, uv, w.ux, w.uy);
     float3 e = w.s.n;
     if (fc != nullptr) {
-        // Verweinte und wütende Augen röten sich
         float red = saturate(fc->tears * .55 + max(fc->flush, 0) * .25) * (1 - iris);
         w.s.base *= lerp(float3(1), float3(1.02, .72, .68), red);
     }
     float3x3 rest = float3x3(w.t, w.b, w.n);
     float3 k = mul(float3(dot(nd, rt), dot(nd, rb), dot(nd, r)), rest);
     w.geo = normalize(k + (w.t * e.x + w.b * e.y) * (.4 + iris));
-    // Außen liegt überall der Tränenfilm, auf dem Weißen leicht wellig
     w.s.n = normalize(w.n + (w.t * e.x + w.b * e.y) * .35 * (1 - iris));
     w.s.rough = lerp(w.s.rough, .04, iris);
     w.s.metal = iris;
@@ -120,7 +109,6 @@ void eye_kind(inout Work w, VOut v) {
     w.special = K_EYE * 4;
 }
 
-/// Haarkarten: Die Haare laufen in der Textur von oben nach unten
 void hair_kind(inout Work w, VOut v) {
     w.n = normalize(v.normal);
     w.s = fetch_uv(w.m.a, v, w);

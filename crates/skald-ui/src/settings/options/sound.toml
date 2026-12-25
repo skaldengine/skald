@@ -70,7 +70,6 @@ help = { en = "Speakers or headphones the sound goes to.", de = "Lautsprecher od
 source = "audio"
 default = "auto"
 
-# Erscheint von selbst, wenn net.toml ein [voice] hat
 [[option]]
 key = "sound.microphone"
 asked = true

@@ -1,14 +1,8 @@
--- Suche nach jemandem, der verschwand: Um die letzte Stelle liegen Bereiche, und jeder im Trupp nimmt sich einen
--- anderen. Zuerst die, in die er lief oder in die man nicht hineinsieht. Was einer im Vorbeigehen einsieht, ist für
--- alle erledigt. Ist alles abgesucht, geht es einen Ring weiter außen weiter. Wer allein sucht, macht es genauso.
 local squad = require("skald/ai/squad")
 local H = {}
 
--- Abstand der Bereiche, und wie nah man ihnen kommen muss, um sie im Vorbeigehen abzuhaken
 local CELL, LOOK = 9, 6
--- Ringe am Anfang und höchstens
 local FIRST, MOST = 2, 4
--- So schnell könnte er laufen
 local PACE = 4.5
 local EYE = v3(0, 1.5, 0)
 
@@ -22,7 +16,6 @@ local function add(h, ring)
         local likely = if ring == 0 then 2 else 1 - ring * 0.2
         if ring > 0 then
             if h.runs then likely += 0.5 * math.max(0, vector.dot(dir, dir_of(h.way))) end
-            -- Wo man von der letzten Stelle aus hinsieht, ist er kaum
             if not nav:sees(h.at + EYE, p + EYE) then likely += 0.4 end
         end
         table.insert(h.list, { pos = p, ring = ring, likely = likely })
@@ -39,12 +32,10 @@ local function begin(me, heard)
     for ring = 0, FIRST do
         add(h, ring)
     end
-    -- Abseits des Netzes bleibt nur die Stelle selbst
     if #h.list == 0 then table.insert(h.list, { pos = h.at, ring = 0, likely = 1 }) end
     return h
 end
 
--- Die Suche, an der er teilnimmt. Weiß er etwas Neueres, beginnt sie dort von vorn. nil: Er weiß gar nichts
 function H.of(me)
     local f = me.foe
     if not f then return me.hunting end
@@ -60,7 +51,6 @@ function H.of(me)
 end
 
 local function busy(a, me) return a.by ~= nil and a.by ~= me and a.by.e.alive and not a.by.gone and a.by.area == a end
--- Hat ein anderer, der auch sucht und noch frei ist, es näher?
 local function nearer(me, p)
     if not me.squad then return false end
     local d = dist(me.e.pos, p)
@@ -73,7 +63,6 @@ function H.drop(me)
     if me.area then me.area.by = nil end
     me.area = nil
 end
--- Der beste Bereich, den niemand hat. nil: Es ist keiner übrig
 function H.next(me, h)
     H.drop(me)
     local best, top = nil, -math.huge
@@ -81,7 +70,6 @@ function H.next(me, h)
     for _, a in h.list do
         if a.done or busy(a, me) then continue end
         local s = a.likely - dist(a.pos, here) * 0.04
-        -- So weit kam er noch gar nicht
         if dist(a.pos, h.at) > reach then s -= 0.5 end
         if a.ring == 0 and nearer(me, a.pos) then s -= 1 end
         for _, b in h.list do
@@ -96,7 +84,6 @@ function H.next(me, h)
     end
     return best
 end
--- Alles abgesucht: weiter außen, und wenn da nichts mehr ist, von vorn
 function H.grow(h)
     local n = #h.list
     if h.rings < MOST then
@@ -109,7 +96,6 @@ function H.grow(h)
     end
 end
 
--- Wohin in diesem Bereich? Hinter das, was ihm die Sicht nimmt
 function H.place(me, a)
     if a.ring == 0 then return a.pos end
     local here = me.e.pos
@@ -119,7 +105,6 @@ function H.place(me, a)
     return list[1] and list[1].pos or a.pos
 end
 
--- Was er im Gehen einsieht, muss niemand mehr absuchen
 local function look(me, h)
     local e = me.e
     for _, a in h.list do
@@ -129,7 +114,6 @@ local function look(me, h)
         if nav:sees(e.pos + EYE, a.pos + EYE * 0.6) then a.done = time.now end
     end
 end
--- Hingehen, bis er da ist oder ein anderer den Bereich schon eingesehen hat
 function H.walk(me, h, a, p, speed)
     local e = me.e
     e:go_to(p, { speed = speed, near = 0.8 })
@@ -147,7 +131,6 @@ function H.finish(me, a)
     H.drop(me)
 end
 
--- Wie viele Bereiche sind erledigt, und wie viele gibt es?
 function H.count(h)
     local n = 0
     for _, a in h.list do

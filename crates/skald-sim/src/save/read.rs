@@ -1,5 +1,3 @@
-//! Ein Spielstand wird wieder eine Simulation. Er kann aus einer älteren Fassung des Spiels sein: Was es noch gibt,
-//! findet nach Namen an seinen Platz, und was fehlt, steht danach in [`Sim::lost`].
 use super::{FORMAT, Head, Sheet, pack::Body};
 use crate::{
     Flat, Ground, Land, Sim, SimDesc,
@@ -16,11 +14,9 @@ use std::{
 };
 
 impl Sim {
-    /// Eine Simulation nach dieser Beschreibung, mit dem Zustand aus einem Spielstand
     pub fn load(desc: SimDesc, land: &dyn Land, bytes: &[u8]) -> Result<Self> {
         Self::read(desc, land, Body::unpack(bytes)?)
     }
-    /// Aus einem Spielstand mit Boden, höchstens `most` Bytes: Er kam über eine Leitung
     pub(crate) fn join(desc: SimDesc, bytes: &[u8], most: usize) -> Result<Self> {
         let body = Body::open(bytes, most)?;
         let new = catch_unwind(AssertUnwindSafe(|| Self::read(desc, &Flat, body)));
@@ -89,7 +85,6 @@ impl Sim {
         ensure!(n <= MOST, "the saved table '{}' is too long", sheet.name);
         let t = &mut self.stage.tables[k];
         t.restore(turn, live, free);
-        // Zeilen, deren Wort es nicht mehr gibt, je Spalte und Wort
         let mut gone: BTreeMap<(&str, &str), Vec<usize>> = BTreeMap::new();
         for (name, words) in &sheet.columns {
             let v = body.column(n)?;
@@ -121,7 +116,6 @@ impl Sim {
             let what = if sheet.name == "buildings" { "building" } else { "part" };
             let owns = sheet.name == "buildings" || crate::factory::NAMES.contains(&&sheet.name[..]);
             if owns && field == "kind" {
-                // Eine Art Haus oder Teil, die es nicht mehr gibt
                 rows.iter().for_each(|r| t.remove(*r));
                 let n = rows.len();
                 self.lost.push(format!("{n} {} '{word}': there is no [{what}.{word}] any more", sheet.name));
@@ -132,7 +126,6 @@ impl Sim {
         }
         Ok(())
     }
-    /// Hat sich der Boden geändert, zählt für jede neue Zelle die, die früher dort lag. Wo keine war, gilt der Anfang
     fn read_cells(&mut self, sheet: &Sheet, was: Option<Ground>, body: &mut Body) -> Result<()> {
         let g = self.stage.ground;
         let was = was.or_else(|| (sheet.rows == g.cells()).then_some(g));
@@ -154,7 +147,6 @@ impl Sim {
         Ok(())
     }
 }
-/// Haben die Wörter einer Auswahl heute andere Nummern? Dann zu jeder alten die neue
 fn changed(c: &Column, words: &[String]) -> Option<Vec<Option<u32>>> {
     match &c.kind {
         Type::Choice(now) if **now != *words => {

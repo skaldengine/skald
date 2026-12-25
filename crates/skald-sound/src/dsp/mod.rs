@@ -1,4 +1,3 @@
-//! Bausteine der Signalverarbeitung, jeder für sich prüfbar.
 mod bands;
 mod biquad;
 mod delay;

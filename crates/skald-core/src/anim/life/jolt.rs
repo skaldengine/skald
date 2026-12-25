@@ -1,13 +1,9 @@
-//! Zucken unter einem Treffer: Jeder Teil des Körpers hängt an einer Feder. Wo es trifft und woher, entscheidet, welche
-//! ausschlagen: Am Kopf reißt es den Kopf herum, im Bauch klappt sie zusammen, am Bein sackt sie ein.
 use super::{ARM, Area, CHEST, HEAD, NECK, Posture, SPINE};
 use crate::anim::{animator::Frame, math::swing_out};
 use glam::Vec3;
 
-/// Steife und Dämpfung der Federn, Rumpf wie bei `flinch`
 const BODY: (f32, f32) = (13.8, 0.62);
 const LIMB: (f32, f32) = (10.0, 0.5);
-/// Schneller schlägt nichts aus, rad/s, und weiter auch nicht
 const FAST: f32 = 24.0;
 const WIDE: f32 = 0.9;
 
@@ -18,7 +14,6 @@ struct Joint {
 }
 #[derive(Clone, Debug, Default)]
 pub(super) struct Jolt {
-    /// Noch nicht verteilt: Stelle, Richtung und Abstand von der Brust, in der Welt
     new: Vec<(Area, Vec3, Vec3)>,
     joint: [Joint; 8],
     hips: Joint,
@@ -26,7 +21,6 @@ pub(super) struct Jolt {
 }
 impl Jolt {
     pub fn hit(&mut self, area: Area, dir: Vec3, off: Vec3) {
-        // Mehr als das trifft niemanden in einem Bild einzeln
         if self.new.len() < 16 {
             self.new.push((area, dir, off));
         }
@@ -34,9 +28,7 @@ impl Jolt {
     pub fn rests(&self) -> bool {
         !self.on && self.new.is_empty()
     }
-    /// `v` und `off` in Figurachsen, `off` in Metern bei 1,80 m
     fn spread(&mut self, area: Area, v: Vec3, off: Vec3) {
-        // Kippt, was darüber liegt, in die Richtung des Schlags, und dreht ihn um die eigene Achse
         let over = Vec3::Y.cross(v);
         let twist = Vec3::Y * ((off.z * v.x - off.x * v.z) / 0.2).clamp(-12.0, 12.0);
         let mut add = |b: usize, w: Vec3| self.joint[b].v += w;
@@ -50,7 +42,6 @@ impl Jolt {
             Area::Chest => {
                 add(SPINE, over * 0.50 + twist * 0.35);
                 add(CHEST, over * 0.45 + twist * 0.55);
-                // Der Kopf bleibt zurück
                 add(NECK, over * -0.30 - twist * 0.35);
                 add(HEAD, over * -0.30 - twist * 0.25);
             }
@@ -61,7 +52,6 @@ impl Jolt {
                 add(NECK, over * 0.20);
             }
             Area::Arm(k) => {
-                // Der Arm hängt: Seine Hand soll in Richtung des Schlags
                 add(ARM[k], over * -1.3);
                 add(SPINE, over * 0.15 + twist * 0.25);
                 add(CHEST, over * 0.15 + twist * 0.45);
@@ -70,7 +60,6 @@ impl Jolt {
             Area::Leg(k) => {
                 let (side, hard) = (if k == 0 { -1.0 } else { 1.0 }, v.length());
                 self.hips.v += v * 0.15 - Vec3::Y * (0.40 * hard);
-                // Zur getroffenen Seite einknicken, nach vorn gebeugt
                 add(SPINE, Vec3::new(-0.35, 0.0, -0.35 * side) * hard);
                 add(CHEST, over * -0.20);
                 add(NECK, Vec3::new(0.15, 0.0, 0.20 * side) * hard);

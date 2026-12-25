@@ -1,5 +1,3 @@
-//! Aufbau von `.skm`: Kennung, Länge des Kopfs, Kopf als JSON, dann benannte Blöcke, dann Seiten und Strahlenteile.
-//! Jedes Stück ist für sich verdichtet und lässt sich allein lesen.
 use super::{Blob, Figure, Grid, Model, PAGE};
 use crate::mesh::{
     MESH_VERSION, MeshInfo, Reach,
@@ -12,20 +10,15 @@ use std::{collections::BTreeMap, io::Write, path::Path};
 
 const MAGIC: &[u8; 4] = b"SKMP";
 
-/// Seite in der Datei
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, Debug, PartialEq)]
 pub struct PageInfo {
-    /// Beginn hinter dem Kopf
     pub at: u64,
     pub len: u32,
-    /// Bytes auf der Karte
     pub size: u32,
-    /// Erste Voraussetzung und wie viele
     pub need: u32,
     pub needs: u32,
 }
-/// Strahlenteil in der Datei
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, Debug, PartialEq)]
 pub struct PartInfo {
@@ -51,7 +44,6 @@ impl PartInfo {
         }
     }
 }
-/// Benannter Block: Beginn hinter dem Kopf, Länge in der Datei, Länge ausgepackt
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Block {
     at: u64,
@@ -68,7 +60,6 @@ pub(super) struct Head {
     blocks: BTreeMap<String, Block>,
 }
 impl Head {
-    /// Kopf und wo die Daten beginnen
     pub fn read(path: &Path) -> Result<(Self, u64)> {
         let old = || format!("{}: outdated format, delete the file to cook it again", path.display());
         let n = skald_files::read_range(path, 0, 8)?;
@@ -80,7 +71,6 @@ impl Head {
         Ok((serde_json::from_slice(&head).with_context(old)?, 8 + len as u64))
     }
 }
-/// Zuerst nur die Nummer: Der Rest kann in einer anderen Fassung anders heißen
 #[derive(Deserialize)]
 struct Version {
     info: OnlyVersion,
@@ -90,13 +80,11 @@ struct OnlyVersion {
     version: u32,
 }
 
-/// Namen der Blöcke, die jedes Netz haben kann. Alle übrigen landen in [`Model::extra`]
 const OWN: [&str; 15] = [
     "nodes", "root", "pages", "needs", "parts", "reach", "verts", "skin", "clusters", "cverts", "ctris", "rt_idx",
     "rt_mat", "morph_of", "morphs",
 ];
 
-/// Schreibt Blöcke hintereinander und merkt sich, wo
 #[derive(Default)]
 struct Sheet {
     data: Vec<u8>,
@@ -117,7 +105,6 @@ impl Sheet {
 }
 
 impl Model {
-    /// `bodies`: erst die Seiten, dann die Strahlenteile
     pub(super) fn write(mut self, path: &Path, bodies: &[Vec<u8>]) -> Result<Self> {
         let mut s = Sheet::default();
         s.list("nodes", &self.nodes)?;
@@ -140,7 +127,6 @@ impl Model {
             ensure!(!OWN.contains(&n.as_str()), "the block name '{n}' is taken");
             s.add(n, b)?;
         }
-        // Die Tabellen der Seiten stehen hinter ihnen, denn sie nennen ihre Orte
         let slots = self.pages.iter_mut().map(|p| (&mut p.at, &mut p.len));
         for ((at, len), b) in slots.chain(self.parts.iter_mut().map(|p| (&mut p.at, &mut p.len))).zip(bodies) {
             (*at, *len) = (s.data.len() as u64, b.len() as u32);
@@ -156,7 +142,6 @@ impl Model {
             blocks: s.blocks,
         };
         let head = zstd::bulk::compress(&serde_json::to_vec(&head)?, 6)?;
-        // Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei
         let tmp = skald_files::beside(path);
         let mut f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
         f.write_all(MAGIC)?;

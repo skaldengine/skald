@@ -1,4 +1,3 @@
-//! `fx:tracer`: Leuchtspur eines Geschosses, ein kurzer Strich, der von hier nach dort eilt.
 use super::ribbon::{Ribbon, streak};
 use glam::Vec3;
 use serde::Deserialize;
@@ -9,13 +8,10 @@ use skald_render::Shade;
 pub struct TracerDesc {
     pub from: Vec3,
     pub to: Vec3,
-    /// m/s. Echte Geschosse sieht man nicht, 300 liest das Auge gut
     pub speed: f32,
-    /// Länge des Strichs in Metern
     pub len: f32,
     pub width: f32,
     pub color: [f32; 4],
-    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
     pub shader: String,
     pub values: Shade,
 }
@@ -35,13 +31,10 @@ impl Default for TracerDesc {
 }
 pub(super) struct Tracer {
     d: TracerDesc,
-    /// Zurückgelegter Weg der Spitze
     at: f32,
 }
 impl Tracer {
-    /// Beginnt ein Stück vor der Mündung, sonst ist er im ersten Bild ein Punkt
     pub fn new(mut d: TracerDesc) -> Self {
-        // Ohne Tempo käme er nie an und bliebe für immer stehen
         d.speed = d.speed.max(1.0);
         Self { at: d.len * 0.6, d }
     }
@@ -57,18 +50,14 @@ impl Tracer {
             return;
         }
         let (a, b) = (d.from + way * a, d.from + way * b);
-        // Auf dem Bild immer schmal: in der Ferne nicht dünner als ein Bildpunkt, dicht vor der Kamera nicht dicker als
-        // zwei. Nur wer eine breitere Spur bestellt, bekommt sie auch dort
         let most = 0.0022 * (d.width / 0.012).max(1.0);
         let wide = |p: Vec3| d.width.min(p.distance(cam) * most).max(p.distance(cam) * 0.0009);
-        // Hinten vergeht er, und je weiter er fliegt, desto schwächer wird er
         let left = 1.0 - 0.75 * (self.at / 70.0).min(1.0);
         let len = a.distance(b);
         let tone = |p: Vec3| {
             let k = 0.1 + 0.9 * (p.distance(a) / len).powi(2);
             [d.color[0], d.color[1], d.color[2], d.color[3] * left * k]
         };
-        // Fliegt er an der Kamera vorbei, zählt auch die Stelle, an der er ihr am nächsten ist
         let near = a + way * (cam - a).dot(way).clamp(0.0, len);
         let mut from = a;
         out.wear(&d.shader, &d.values);
@@ -106,7 +95,6 @@ mod tests {
     }
     #[test]
     fn stays_thin_before_the_eye() {
-        // Handbreit am Auge vorbei: nirgends breiter als ein paar Bildpunkte
         let eye = Vec3::new(0.08, 0.05, -2.0);
         let mut t = Tracer::new(TracerDesc { to: Vec3::NEG_Z * 60.0, ..Default::default() });
         t.at = 3.5;

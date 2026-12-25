@@ -1,22 +1,15 @@
-//! Innenräume: Dort gilt das Licht des Himmels nicht, solange kein Strahl ihn findet.
 use crate::{RoomGpu, View};
 use glam::Vec3;
 
-/// Kasten, um die Hochachse gedreht
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Room {
     pub pos: Vec3,
-    /// Halbe Kanten
     pub half: Vec3,
-    /// In Grad
     pub turn: f32,
-    /// 0 = wie im Freien, 1 = ganz innen
     pub amount: f32,
-    /// Weicher Rand nach innen, in Metern
     pub fade: f32,
 }
 impl Room {
-    /// Wie sehr ein Ort in diesem Kasten liegt. Gegenstück: shaders/rooms.slang
     fn at(&self, p: Vec3) -> f32 {
         let (s, c) = self.turn.to_radians().sin_cos();
         let d = p - self.pos;
@@ -36,7 +29,6 @@ impl Room {
     }
 }
 impl View {
-    /// Wie sehr ein Ort drinnen liegt, 0 bis 1
     pub fn indoor_at(&self, p: Vec3) -> f32 {
         self.rooms.iter().map(|r| r.at(p)).fold(self.env.indoor.clamp(0.0, 1.0), f32::max)
     }

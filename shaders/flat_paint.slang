@@ -1,11 +1,9 @@
-// Alle Bilder einer 2D-Szene in einem Zug: Ecken aus einer Liste, Bilder über ihre Nummer, Licht aus flat_light.slang.
 #include "flat_lit.slang"
 
 struct Push {
     Flat* f;
     Sprite* sprites;
     Layer* layers;
-    /// Zahlen eigener Shader und das Bild hinter diesem
     float4* values;
     uint behind;
 };
@@ -17,7 +15,6 @@ struct V {
     [[vk::location(1)]] nointerpolation uint id: ID;
 };
 
-/// Verlauf hinter allem
 struct B {
     float4 pos: SV_Position;
     [[vk::location(0)]] float y: Y;
@@ -35,7 +32,6 @@ float4 back_fs(B b): SV_Target {
     float t = saturate(b.y) * 3;
     uint i = min(uint(t), 2);
     float3 c = lerp(pc.f->back[i].rgb, pc.f->back[i + 1].rgb, smoothstep(0, 1, t - i));
-    // Gegen sichtbare Stufen im Dunkeln
     return float4(c + (hash12(b.pos.xy) - .5) * .004 * c, 1);
 }
 
@@ -46,7 +42,6 @@ V vs(uint vi: SV_VertexID) {
     Sprite s = pc.sprites[id];
     float2 q = Q[vi % 6], uv = lerp(s.uv.xy, s.uv.zw, q);
     float2 c = float2(q.x * 2 - 1, 1 - q.y * 2);
-    // Platz für Umriss und Unschärfe rund um das Bild
     float2 px = abs(s.uv.zw - s.uv.xy);
     float grow = s.outline >> 24 ? s.outline_width : 0;
     if (pc.layers[s.layer].blur > 0) grow = max(grow, 4);
@@ -67,13 +62,11 @@ V vs(uint vi: SV_VertexID) {
     return o;
 }
 
-/// Wie grob das Bild gelesen wird
 float level(Sprite s, float2 uv) {
     float2 dx = ddx(uv), dy = ddy(uv);
     float l = .5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8));
     float blur = pc.layers[s.layer].blur;
     if (blur > 0) {
-        // Punkte des Bogens je Meter mal Unschärfe
         float per = length(dx) * pc.f->texels;
         l = max(l, log2(max(blur * per, 1)));
     }
@@ -84,7 +77,6 @@ float4 read(uint tex, Sprite s, float2 uv, float lod) {
     if (s.flags & S_REPEAT) {
         uv = s.cell.xy + frac((uv - s.cell.xy) / (s.cell.zw - s.cell.xy)) * (s.cell.zw - s.cell.xy);
     } else {
-        // Vier Punkte Rand gehören noch zur Zelle
         uv = clamp(uv, s.cell.xy - 3.5, s.cell.zw + 3.5);
     }
     if (pc.f->pixel) return T2[NonUniformResourceIndex(tex)].SampleLevel(S_POINT, (floor(uv) + .5) / size, 0);
@@ -96,7 +88,6 @@ float2 tex_size(uint id) {
     return float2(w, h);
 }
 
-/// Farbe mit Deckkraft malgenommen, vor dem Licht
 float4 surface(Sprite s, float2 uv, float lod) {
     if (s.flags & S_PLAIN) return float4(s.tint.rgb * s.tint.a, s.tint.a);
     if (s.flags & S_DOT) {
@@ -119,7 +110,6 @@ float4 surface(Sprite s, float2 uv, float lod) {
     }
     return c * float4(s.tint.rgb * s.tint.a, s.tint.a);
 }
-/// Wohin eine Stelle zeigt, und an vierter Stelle, wie sehr sie glänzen darf
 float4 facing(Sprite s, float2 uv, float lod) {
     if (s.normal == NONE || (s.flags & (S_PLAIN | S_DOT))) return float4(0, 0, 1, 1);
     float4 map = read(s.normal, s, uv, lod);
@@ -129,14 +119,12 @@ float4 facing(Sprite s, float2 uv, float lod) {
     if (s.uv.w < s.uv.y) y = -y;
     return float4(normalize(float3(x * n.x + y * n.y, max(n.z, .05))), map.a);
 }
-/// Spiegelbilder schwanken in Zeilen, die an ihrem Ort in der Welt bleiben. In Punkten des Bogens
 float ripple(Sprite s, float y) {
     if ((s.flags & S_MIRROR) == 0) return 0;
     float m = (y + pc.f->origin.y) / pc.f->texels, t = pc.f->time;
     float by = (sin(m * 9 + t * 2.1) * .6 + sin(m * 21 - t * 3.3) * .4) * pc.layers[s.layer].ripple * pc.f->texels;
     return pc.f->pixel ? round(by) : by;
 }
-/// Alles, was nach dem Licht kommt: Glanz, Glut, Aufblitzen, Auflösen, Dunst
 float4 finish(Sprite s, V v, float4 c, float3 light, float3 shine, float lod) {
     Layer l = pc.layers[s.layer];
     c.rgb = c.rgb * light + shine * c.a;
@@ -156,31 +144,21 @@ float4 finish(Sprite s, V v, float4 c, float3 light, float3 shine, float lod) {
 }
 
 #ifdef EFFECT
-/// Eine Stelle eines Bildes für `effect`
 struct Point {
-    /// Von links oben nach rechts unten im Bild, 0 bis 1
     float2 uv;
-    /// Dieselbe Stelle auf dem Bildschirm, 0 bis 1
     float2 screen;
-    /// Punkte des Bildes
     float2 size;
-    /// Mit der Deckkraft malgenommen. `glow` kommt ohne Licht dazu
     float4 color;
     float3 glow;
     float3 normal;
-    /// 0 matt bis 1 poliert
     float gloss;
     float time;
-    /// Eine Zahl je Ding, damit nicht alle im Takt sind
     float seed;
-    /// `values` des Bildes
     float4 values;
     Sprite sprite;
-    /// Dieses Bild an einer anderen Stelle
     float4 look(float2 at) {
         return surface(sprite, lerp(sprite.uv.xy, sprite.uv.zw, at), 0);
     }
-    /// Was dahinter zu sehen ist, `by` Anteile des Bildschirms daneben
     float3 behind(float2 by) {
         return T2[pc.behind].SampleLevel(S_LINEAR, clamp(screen + by, .001, .999), 0).rgb;
     }
@@ -225,7 +203,6 @@ float4 fs(V v): SV_Target {
 #endif
     return o;
 }
-/// Was dieses Bild an Licht abgibt: sein Leuchten, und auf Festem einen Teil des Lichts, das es bekommt
 [shader("fragment")]
 float4 emit_fs(V v): SV_Target {
     Sprite s = pc.sprites[v.id];
@@ -233,7 +210,6 @@ float4 emit_fs(V v): SV_Target {
     float4 c = surface(s, v.uv, lod);
     if (c.a < .002) discard;
     Layer l = pc.layers[s.layer];
-    // Leuchtet zum Hintergrund dazu und verdeckt nichts
     if (s.flags & S_ADD) return float4(c.rgb * l.ground, 0);
     float3 e = 0;
     if (s.glow != NONE) e = read(s.glow, s, v.uv, lod).rgb * s.glow_power * s.tint.a;
@@ -242,7 +218,6 @@ float4 emit_fs(V v): SV_Target {
         e += c.rgb * received(pc.f, uv * pc.f->size, facing(s, v.uv, lod).xyz) * pc.f->bounce * s.lit;
     return float4(e, c.a) * l.ground;
 }
-/// Malnehmen: Weiß lässt den Hintergrund, wie er ist
 [shader("fragment")]
 float4 multiply_fs(V v): SV_Target {
     Sprite s = pc.sprites[v.id];

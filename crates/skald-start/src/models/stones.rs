@@ -1,4 +1,3 @@
-//! Findlinge, Menhire, Säulen und was sonst aus Stein ist.
 use super::{
     mesh::vert,
     solid::{block, cube, lathe},
@@ -9,7 +8,6 @@ use skald_asset::{
     make::{fbm, fbm3, rnd, st},
 };
 
-/// Findling: Kugel, von zufälligen Ebenen beschnitten
 pub fn rock(seed: u32, size: Vec3, n: usize) -> RawMesh {
     let r = |k: i32, l: i32| rnd(k, l, seed);
     let planes: Vec<(Vec3, f32)> = (0..15)
@@ -34,7 +32,6 @@ pub fn menhir(seed: u32, half: Vec3) -> RawMesh {
         let t = (p.y + half.y) / (2.0 * half.y);
         let w = 1.0 - 0.34 * t * t + 0.10 * (t * 5.0 + r(0) * 6.0).sin() * (1.0 - t);
         let q = Quat::from_rotation_y((t - 0.5) * r(1) * 0.7) * Vec3::new(p.x * w, 0.0, p.z * (1.0 - 0.2 * t));
-        // Oben schräg abgebrochen, unten steckt der Stein in der Erde
         Vec3::new(
             q.x + r(2) * 0.3 * t * t,
             p.y + half.y - 0.35 + t * t * (p.x * r(3) * 0.9 + 0.12 * r(4)),
@@ -43,13 +40,11 @@ pub fn menhir(seed: u32, half: Vec3) -> RawMesh {
     });
     m
 }
-/// Säule mit Kanneluren auf einer Platte. `broken`: in dieser Höhe abgebrochen
 pub fn column(seed: u32, broken: Option<f32>) -> RawMesh {
     let mut m = RawMesh::default();
     let top = broken.unwrap_or(3.3);
     block(&mut m, "stone", Vec3::new(0.52, 0.16, 0.52), 0.05, 26, seed, 1.0, |p| p + Vec3::Y * 0.10);
     lathe(&mut m, "stone", 180, 90, seed, |a, t| {
-        // Erst außen hinauf, dann oben zur Mitte
         let y = 0.22 + (top - 0.22) * (t / 0.9).min(1.0);
         let foot = 0.10 * st(0.42, 0.36, y) + 0.05 * st(0.52, 0.48, y);
         let flute = 0.030 * ((a * 9.0).sin().abs().powf(0.7) - 1.0) * st(0.50, 0.62, y) * st(3.18, 3.10, y);
@@ -71,13 +66,11 @@ pub fn column(seed: u32, broken: Option<f32>) -> RawMesh {
     }
     m
 }
-/// Deckstein, der auf zwei Menhiren liegt
 pub fn lintel() -> RawMesh {
     let mut m = RawMesh::default();
     block(&mut m, "stone", Vec3::new(2.05, 0.24, 0.42), 0.06, 60, 4, 0.8, |p| p + Vec3::Y * 0.24);
     m
 }
-/// Sockel für den Kristall
 pub fn pedestal() -> RawMesh {
     let (mut m, v) = (RawMesh::default(), Vec3::new);
     block(&mut m, "stone", v(0.85, 0.15, 0.85), 0.05, 34, 21, 1.0, |p| p + Vec3::Y * 0.08);

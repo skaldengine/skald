@@ -1,10 +1,8 @@
-//! Malt Rechtecke, Schrift und Bilder auf der CPU, weil es beim Laden noch keine fertigen Shader gibt.
 use anyhow::{Context, Result};
 use skald_asset::Texture;
 use skald_core::{assets::Assets, files};
 use skald_render::{Sheet, UiItem};
 
-/// Bild der eingebauten Schrift: Helligkeit ist der Abstand zum Rand der Buchstaben
 pub struct Glyphs {
     data: Vec<u8>,
     size: [u32; 2],
@@ -20,14 +18,12 @@ impl Glyphs {
         Ok(t.map(|t| Self { size: [t.size[0], t.size[1]], data: t.data }))
     }
 }
-/// Ein Bild zum Ablesen, `n` Bytes je Punkt
 struct Look<'a> {
     px: &'a [u8],
     size: [u32; 2],
     n: usize,
 }
 impl Look<'_> {
-    /// Zwischen vier Punkten gemittelt, 0 bis 1
     fn at<const N: usize>(&self, u: f32, v: f32) -> [f32; N] {
         let [w, h] = self.size;
         let (x, y) = ((u * w as f32 - 0.5).max(0.0), (v * h as f32 - 0.5).max(0.0));
@@ -37,7 +33,6 @@ impl Look<'_> {
         let all = all.into_iter().chain([(of(i, j + 1), (1.0 - p) * q), (of(i + 1, j + 1), p * q)]);
         all.fold([0.0; N], |s, (o, k)| std::array::from_fn(|c| s[c] + self.px[o + c] as f32 / 255.0 * k))
     }
-    /// Deckung eines Buchstabens, wie `letter` in shaders/ui_shapes.slang. `step`: so weit ist es bis zum nächsten Punkt
     fn letter(&self, u: f32, v: f32, step: [f32; 2], bold: f32) -> f32 {
         let d = |u, v| self.at::<1>(u, v)[0];
         let here = d(u, v);
@@ -52,17 +47,14 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
 
 pub struct Canvas {
     pub size: [u32; 2],
-    /// RGBA, zeilenweise
     pub px: Vec<u8>,
     pub glyphs: Option<Glyphs>,
 }
 impl Canvas {
-    /// Ein Stück der Oberfläche: Schrift, Bild oder Rechteck. `sheet`: Bogen, auf dem es steht
     pub fn paint(&mut self, i: &UiItem, sheet: Option<&Sheet>) {
         let lock = sheet.map(|s| (s, s.lock()));
         let look = match (i.kind, &self.glyphs, &lock) {
             (1, Some(g), _) => Look { px: &g.data, size: g.size, n: 1 },
-            // Kleinere Stufen eines Bildes stehen hinter der feinsten
             (4 | 5, _, Some((s, l))) => Look { px: &l.px, size: s.size, n: s.bytes as usize },
             (1 | 4 | 5, ..) => return,
             _ => Look { px: &[], size: [1; 2], n: 0 },
@@ -91,13 +83,11 @@ impl Canvas {
             }
         }
     }
-    /// Alles abdunkeln, 0 = schwarz
     pub fn fade(&mut self, k: f32) {
         let f = (k * k * (3.0 - 2.0 * k) * 256.0) as u32;
         self.px.iter_mut().for_each(|p| *p = (*p as u32 * f >> 8) as u8);
     }
 }
-/// Deckung am Rand eines Rechtecks, `n` Punkte lang
 fn edge(at: f32, n: f32) -> f32 {
     (at + 0.5).min(n - at + 0.5).clamp(0.0, 1.0)
 }
@@ -106,7 +96,6 @@ fn edge(at: f32, n: f32) -> f32 {
 fn letters_and_pictures_land_where_they_belong() {
     let mut c = Canvas { size: [8, 4], px: vec![0; 128], glyphs: None };
     let item = |kind, rect, color| UiItem { kind, rect, color, uv: [0.0, 0.0, 1.0, 1.0], ..Default::default() };
-    // Links ein weißes Feld, dessen Rand in der Mitte liegt
     let s = Sheet::empty([4, 1], 1);
     s.put([0, 0, 4, 1], &[255, 255, 0, 0]);
     c.paint(&item(4, [0.0, 0.0, 4.0, 2.0], [1.0; 4]), Some(&s));
@@ -115,7 +104,6 @@ fn letters_and_pictures_land_where_they_belong() {
     c.paint(&item(5, [4.0, 2.0, 2.0, 2.0], [0.5, 1.0, 1.0, 1.0]), Some(&red));
     let at = |x: usize, y: usize| &c.px[(y * 8 + x) * 4..][..3];
     assert_eq!((at(4, 2), at(6, 2), at(4, 1)), (&[128u8, 0, 0][..], &[0u8, 0, 0][..], &[0u8, 0, 0][..]));
-    // Ohne seinen Bogen bleibt ein Buchstabe weg
     c.paint(&item(4, [0.0, 0.0, 8.0, 4.0], [1.0; 4]), None);
     assert_eq!(c.px[7 * 4], 0);
 }

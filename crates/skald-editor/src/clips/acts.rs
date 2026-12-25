@@ -1,4 +1,3 @@
-//! Befehle des Bereichs. Was über und neben der Figur liegt, geht so auch ohne Maus.
 use super::{Clips, compare, create, create_file, play, read};
 use crate::{action::Action, editor::Cx, prompt::Prompt, theme::icons};
 
@@ -54,7 +53,6 @@ pub const ALL: &[Action] = &[
 fn open(cx: &Cx) -> bool {
     !cx.ed.clips.file.is_empty()
 }
-/// Etwas mit der gezeigten Animation tun: alle der Datei, diese, ihre Dauer
 fn with(cx: &mut Cx, f: impl FnOnce(&mut Clips, &[read::Clip], &read::Clip, f32)) {
     let file = format!("anims/{}.toml", cx.ed.clips.file);
     let all = read::read(&cx.ed.docs.p, &file, cx.ed.clips.beast);

@@ -1,14 +1,11 @@
-//! Fehler auf dem Weg zwischen Rust und Luau, in beide Richtungen als lesbarer Satz.
 use super::R;
 
-/// Fehler mit diesem Text ans Skript
 pub(super) fn bad<T>(m: impl std::fmt::Display) -> R<T> {
     Err(mlua::Error::runtime(m.to_string()))
 }
 pub(super) fn err(e: anyhow::Error) -> mlua::Error {
     mlua::Error::runtime(format!("{e:#}"))
 }
-/// Fehlertext ohne Rust-Innereien: Datei, Zeile, Ursache, Aufrufkette.
 pub(super) fn clean(e: mlua::Error) -> anyhow::Error {
     let s = e.to_string();
     let mut out = vec![];

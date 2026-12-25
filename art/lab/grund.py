@@ -1,10 +1,3 @@
-"""Grundstock des Labors: Textursätze, Klänge und Bewegungen, die nicht zu einem einzelnen Thema gehören. Das Labor
-braucht damit nichts aus cache/art.
-python art/lab/grund.py          was fehlt: aus cache/art verknüpfen, wenn es dort fertig liegt, sonst rechnen
-python art/lab/grund.py --neu    alles rechnen, ohne nach cache/art zu sehen
-python art/lab/grund.py --liste  nur sagen, was fehlt
--> tests/lab/{textures,sounds,motions}. Welche Sätze es sind, steht in den Materialien (`set = "…"`)"""
-
 import os
 import re
 import shutil
@@ -12,18 +5,16 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import leise  # noqa: E402, F401  zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise  # noqa: E402, F401
 from lager import saetze_im_labor  # noqa: E402
 from orte import ROOT  # noqa: E402
 
 LABOR, FERTIG = Path(ROOT, "tests", "lab"), Path(ROOT, "cache", "art")
-# Klänge, die Skripte des Labors oder Bausteine der Engine spielen: rechnen kann sie art/klang
 KLANG = ["ausweichen", "boss_laut", "feuer", "heilen", "held_laut", "hieb", "klirren", "quest", "stampfer"]
 KLANG += ["treffer_held", "wind"]
 
 
 def saetze():
-    """Textursätze, die in den Materialien stehen und nicht im Ordner des Labors liegen"""
     return sorted(n for n in saetze_im_labor() if not (LABOR / "textures" / f"{n}_base.png").exists())
 
 
@@ -33,7 +24,6 @@ def klaenge():
 
 
 def bewegungen():
-    """Sammlungen von Aufnahmen, auf die Clips und Zustände zeigen: "held/walk" liegt in held.skmo"""
     texte = "\n".join(p.read_text(encoding="utf8") for o in ("anims", "moves") for p in (LABOR / o).glob("*.toml"))
     listen = re.findall(r'\bmotions? = (\[[^\]]*\]|"[^"]*")', texte)
     namen = {n for liste in listen for n in re.findall(r'"(\w+)/', liste)}
@@ -41,7 +31,6 @@ def bewegungen():
 
 
 def holen(art, name):
-    """Fertige Dateien als zweite Verknüpfung, das kostet keinen Platz. Auf einem anderen Laufwerk als Kopie"""
     form = {
         "textures": rf"{name}_(base|norm|orm|height|mask|alpha)\.png",
         "sounds": rf"{name}(_\d+)?\.wav",

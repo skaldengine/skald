@@ -1,4 +1,3 @@
-//! Netze: ein Buffer je Netz für alles, was immer da ist, dazu Seiten und Strahlenteile nach Bedarf.
 use super::{
     Resources,
     clear::Clear,
@@ -17,21 +16,15 @@ use std::{collections::HashMap, sync::Arc};
 
 pub struct GpuMesh {
     pub name: String,
-    /// Kennung: Dasselbe Netz neu geladen ist ein anderes
     pub key: u64,
     pub gpu: MeshGpu,
-    /// Fehlt, solange das Netz entladen ist
     pub buf: Option<Buffer>,
     pub skin: u64,
-    /// Formziele: Platz je Ecke und alle Einträge
     pub morph_of: u64,
     pub morphs: u64,
     pub vertex_count: u32,
-    /// Dreiecke für Strahlen, nur Figuren
     pub rt_all: u32,
-    /// So viele Ecken braucht das nahe und das ferne Raytracing-Netz
     pub rt_need: [u32; 2],
-    /// Stufen des Baums, siehe [`Model::depth`]
     pub depth: u32,
     pub info: skald_asset::MeshInfo,
     pub center: Vec3,
@@ -40,35 +33,21 @@ pub struct GpuMesh {
     pub max: Vec3,
     pub material_names: Vec<String>,
     pub tris: usize,
-    /// Hat ausgeschnittene Blätter
     pub cut: bool,
-    /// Was daran durchsichtig ist
     pub clear: Clear,
-    /// Was daran leuchtet, für Lampen aus Netzen
     pub glow: Option<Glow>,
-    /// Hat Haare, die im Wind wehen
     pub blows: bool,
-    /// Hat Haut, in der Licht wandert
     pub flesh: bool,
-    /// Nur Figuren: Worauf Haare wachsen können
     pub turf: Turf,
-    /// Materialtabelle steht im Buffer. Sonst schreibt sie [`Resources::commit`]
     pub linked: bool,
-    /// Stand der Materialnummern darin
     pub edition: u32,
-    /// Wo welches Material sitzt, zum Nachladen der Texturen
     pub reach: Arc<Reach>,
-    /// Die Datei dahinter, aus der Seiten und Strahlenteile kommen. Figuren sind immer ganz da
     pub model: Option<Arc<Model>>,
-    /// Zu jedem Strahlenteil des Netzes, ob es da ist
     pub rays: Vec<Slot>,
-    /// Teile, die bleiben, solange es das Netz gibt
     pub fixed: Vec<u32>,
-    /// Ein einziges Strahlennetz über den eigenen Ecken, siehe [`GpuMesh::bare`]
     pub blas: Option<Accel>,
 }
 
-/// Nummern der Materialien und ihre Schalter: Stand für einen Hintergrund-Thread
 #[derive(Clone, Default)]
 pub struct Names {
     ids: HashMap<String, u32>,
@@ -76,7 +55,6 @@ pub struct Names {
     flags: Vec<u32>,
     flesh: Vec<bool>,
     kinds: Vec<u32>,
-    /// Leuchten und seine Maske
     shine: Vec<([f32; 3], f32)>,
 }
 impl Names {
@@ -89,7 +67,6 @@ impl Names {
 }
 
 impl GpuMesh {
-    /// Aus Daten, die schon auf der Karte liegen. Seine Materialien bringt jedes Ding selbst mit
     pub(crate) fn bare(info: skald_asset::MeshInfo, gpu: MeshGpu) -> Self {
         Self {
             name: String::new(),
@@ -125,7 +102,6 @@ impl GpuMesh {
             info,
         }
     }
-    /// Fertig für die Karte, samt Materialtabelle und grobem Strahlennetz. Läuft neben dem Spiel.
     pub fn ready(l: &mut Loader, name: &str, m: Model, names: &Names) -> Result<Self> {
         let ids: Vec<u32> = m.info.materials.iter().map(|n| names.id(name, n)).collect::<Result<_>>()?;
         let glow = Glow::new(&m, |n| names.shine.get(*names.ids.get(n)? as usize).copied())?;
@@ -138,7 +114,6 @@ impl GpuMesh {
         (g.linked, g.edition) = (true, names.edition);
         Ok(g)
     }
-    /// Wegwerfen, sobald kein Bild es mehr braucht
     pub(crate) fn scrap(self, gpu: &skald_gpu::Gpu) {
         self.buf.into_iter().for_each(|b| gpu.destroy_buffer(b));
         self.blas.into_iter().for_each(|b| gpu.destroy_accel(b));
@@ -159,7 +134,6 @@ impl GpuMesh {
 }
 
 impl Resources {
-    /// Netz ohne Namen und ohne eigene Materialien, siehe [`GpuMesh::bare`]
     pub(crate) fn put_bare(&mut self, new: GpuMesh) -> u32 {
         let id = match self.holes.pop() {
             Some(i) => {
@@ -180,7 +154,6 @@ impl Resources {
         self.holes.push(id);
         self.rows.push(id);
     }
-    /// Netz laden oder ersetzen. Die Materialtabelle entsteht in [`Self::commit`].
     pub fn mesh(&mut self, name: &str, m: Model) -> Result<u32> {
         let ids = vec![0; m.info.materials.len()];
         if self.loader.is_none() {
@@ -195,7 +168,6 @@ impl Resources {
         self.dirty = true;
         Ok(self.put_mesh(name, g))
     }
-    /// Für [`GpuMesh::ready`]
     pub fn names(&self) -> Names {
         Names {
             ids: self.material_ids.clone(),
@@ -206,10 +178,8 @@ impl Resources {
             shine: self.materials.iter().map(|m| (m.emissive, m.glow_mask)).collect(),
         }
     }
-    /// Netz einsetzen, ein altes gleichen Namens geht. Rückgabe: seine Nummer
     pub fn put_mesh(&mut self, name: &str, mut new: GpuMesh) -> u32 {
         if new.linked && new.edition != self.edition {
-            // Die Materialien haben sich geändert, während es entstand
             new.linked = false;
             self.dirty = true;
         }
@@ -237,7 +207,6 @@ impl Resources {
         id
     }
 
-    /// Netz von der Karte nehmen. Seine Nummer bleibt frei für ein späteres.
     pub fn drop_mesh(&mut self, name: &str) {
         let Some(id) = self.mesh_ids.remove(name) else { return };
         let m = &mut self.meshes[id as usize];

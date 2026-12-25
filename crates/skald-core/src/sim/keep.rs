@@ -1,4 +1,3 @@
-//! Die Simulation im Spielstand: gepackt und als Text, denn ein Spielstand ist JSON. Steht unter `_sim.<szene>`.
 use super::soil;
 use crate::{
     save::{bytes, text},
@@ -7,14 +6,11 @@ use crate::{
 use serde_json::{Value, json};
 use skald_sim::Sim;
 
-/// Hier liegt ein Stand, der sich nicht laden ließ
 const KEPT: &str = "_sim_kept";
 
 impl World {
-    /// Beim Speichern und beim Verlassen der Szene
     pub(crate) fn keep_sim(&mut self) {
         let Some(l) = &self.sim else { return };
-        // Wer zusieht, behält, was er selbst gespielt hat: Diese hier gehört dem Server
         let t = if l.follows(self) {
             let Some(t) = l.share.own.clone() else { return };
             t
@@ -42,11 +38,8 @@ impl World {
             self.store.remove("_sim");
         }
     }
-    /// Vor dem Skript: weiter, wo der Spielstand aufhört. Lässt er sich nicht lesen, geht es von vorn los, und er
-    /// bleibt daneben liegen: Eine Szene, die nicht mehr lädt, wäre schlimmer, und verloren ist so nichts
     pub(crate) fn restore_sim(&mut self) {
         let saved = self.store.get("_sim").and_then(|s| Some(s.get(&self.scene_name)?.as_str()?.to_string()));
-        // Läuft jetzt weiter, der alte Stand wäre nur Ballast
         self.forget_sim();
         let Some(t) = saved else { return };
         let Some(mut l) = self.sim.take() else { return };

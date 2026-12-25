@@ -1,5 +1,3 @@
-//! `match`: Werte für `[env]` vorschlagen, mit denen das Bild die Stimmung eines Vorbilds bekommt.
-//! Das Programm dreht an jedem Regler ein wenig, misst, was sich ändert, und rechnet daraus den besten Schritt.
 mod solve;
 mod traits;
 
@@ -34,10 +32,8 @@ pub const MATCH: Command = Command::new(
 )
 .with_view();
 
-/// Ein Regler: Schlüssel, wie sein Wert gerechnet wird, Probeschritt, Grenzen, Zähigkeit
 struct Knob {
     key: &'static str,
-    /// Rechnet in Verdopplungen statt in festen Schritten
     log: bool,
     probe: f32,
     range: [f32; 2],
@@ -64,7 +60,6 @@ impl Knob {
     }
 }
 
-/// Wo die Regler stehen und wie das Bild dabei aussieht
 struct State {
     at: Vec<f32>,
     img: Img,
@@ -83,7 +78,6 @@ fn run(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     for k in &knobs {
         old.push(set(d, s, k.key, None)?.as_f64().unwrap_or(0.0) as f32);
     }
-    // Angefangen wird mit dem, was dort zu sehen ist, auch wenn es eine Stimmung verlangt
     let here = {
         let mut w = s.e.game.world.borrow_mut();
         let old = std::mem::replace(&mut w.seen_from, eye.pos);
@@ -112,7 +106,6 @@ fn run(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     }))
 }
 
-/// Rückgabe: Anfang und bester Stand
 fn search(
     d: &mut Dev,
     s: &mut Session,
@@ -140,7 +133,6 @@ fn search(
         let want = goal.list();
         let miss = std::array::from_fn(|n| want[n] - here[n]);
         let step = solve::step(&j, &miss, &knobs.iter().map(|k| k.hold).collect::<Vec<_>>());
-        // Der ganze Schritt kann zu weit gehen, dann der halbe
         let mut better = false;
         for share in [1.0, 0.5, 0.25] {
             let at: Vec<f32> = (0..knobs.len())
@@ -176,7 +168,6 @@ fn put(d: &mut Dev, s: &mut Session, knobs: &[&Knob], at: &[f32]) -> Result<()> 
     Ok(())
 }
 
-/// Auf drei geltende Stellen
 fn neat(v: f32) -> f64 {
     if v == 0.0 {
         return 0.0;
@@ -184,7 +175,6 @@ fn neat(v: f32) -> f64 {
     let k = 10f64.powi(2 - (v.abs() as f64).log10().floor() as i32);
     (v as f64 * k).round() / k
 }
-/// Zum Einfügen in die Szene
 fn toml(knobs: &[&Knob], at: &[f32]) -> String {
     let mut parts = [("[env]", String::new()), ("[env.grade]", String::new())];
     for (k, v) in knobs.iter().zip(at) {
@@ -194,7 +184,6 @@ fn toml(knobs: &[&Knob], at: &[f32]) -> String {
     }
     parts.map(|(head, lines)| format!("{head}\n{lines}")).concat()
 }
-/// Vorbild in die halbe Größe des Spielbilds einpassen
 fn fitted(a: &Img, b: &Img) -> Img {
     let (w, h) = (b.w / 2, b.h / 2);
     let k = (a.w as f32 / w as f32).max(a.h as f32 / h as f32);

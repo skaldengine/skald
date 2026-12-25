@@ -1,5 +1,3 @@
-//! Die Kamera einer einzelnen Einstellung: Fahrt, Flug durch viele Punkte, Fahrt vom Set. Rechnet wie
-//! `skald/camera/moves` und `skald/cutscene/shots`.
 use super::{
     curve::{pull, smooth, spline, value},
     cut::{Shot, t, text},
@@ -11,12 +9,10 @@ use crate::viewport::Cam;
 use glam::Vec3;
 use skald_edit::{Value, json};
 
-/// Das Bild vor einer Einstellung
 pub struct Before {
     pub fov: f32,
     pub pic: Option<Film>,
 }
-/// Eine Einstellung, `x` Sekunden nach ihrem Beginn
 pub fn shot(s: &Shot, w: &Set, x: f32, before: &Before) -> Option<Film> {
     let v = &s.values;
     let k =
@@ -33,7 +29,6 @@ pub fn shot(s: &Shot, w: &Set, x: f32, before: &Before) -> Option<Film> {
     if s.flies() {
         return fly(s, w, x, before, f);
     }
-    // Eine Kamerafahrt vom Set hat ohne Angabe 40 Grad
     let a = fov(v, "fov", "lens").unwrap_or(if v.get("rig").is_some() { 40.0 } else { before.fov });
     let b = fov(v, "fov_to", "lens_to").unwrap_or(a);
     let (pos, look, own) = match v.get("rig") {
@@ -41,7 +36,6 @@ pub fn shot(s: &Shot, w: &Set, x: f32, before: &Before) -> Option<Film> {
         None => {
             let a = vec(v, "from")?;
             let b = vec(v, "to").unwrap_or(a);
-            // Stellen fahren mit, benannte Dinge stehen, wo sie sind
             let at = |key: &str, off: &str| {
                 let p = w.point(v, key, off)?;
                 Some(if v[key].is_string() { p } else { w.ride(v, p) })
@@ -56,7 +50,6 @@ pub fn shot(s: &Shot, w: &Set, x: f32, before: &Before) -> Option<Film> {
     f.focus = turned(s, w, x, pos).or(ring).unwrap_or(look.distance(pos));
     Some(f)
 }
-/// Die beiden Schlüssel um `x`, die `name` nennen, und wie weit es vom ersten zum zweiten ist
 fn around<'v>(keys: &[&'v Value], name: &str, x: f32) -> Option<(&'v Value, Option<(&'v Value, f32)>)> {
     let own: Vec<&Value> = keys.iter().copied().filter(|k| k.get(name).is_some()).collect();
     let i = own.partition_point(|k| t(k) <= x).max(1) - 1;
@@ -64,10 +57,8 @@ fn around<'v>(keys: &[&'v Value], name: &str, x: f32) -> Option<(&'v Value, Opti
     let b = own.get(i + 1).filter(|_| x > t(a));
     Some((a, b.map(|b| (*b, smooth((x - t(a)) / (t(b) - t(a)).max(1e-6))))))
 }
-/// Flug durch viele Punkte
 fn fly(s: &Shot, w: &Set, x: f32, before: &Before, mut f: Film) -> Option<Film> {
     let here = before.pic.as_ref().filter(|_| s.glides()).map(|p| {
-        // Vom Bild davor aus. Der Blickpunkt liegt so weit weg wie beim ersten Punkt
         let first = &s.list("key")[0];
         let far = vec(first, "pos").zip(vec(first, "look")).map_or(10.0, |(a, b)| a.distance(b));
         let look = p.cam.pos + p.cam.forward() * far;
@@ -84,7 +75,6 @@ fn fly(s: &Shot, w: &Set, x: f32, before: &Before, mut f: Film) -> Option<Film> 
         Some(Vec3::new(a(0)?, a(1)?, a(2)?))
     };
     let ride = |p: Vec3| w.ride(&s.values, p);
-    // Ein benanntes Ding steht, wo es ist, eine Stelle fährt mit
     let spot = |k: &Value, n: &str, off: &str| {
         let p = w.point(k, n, off)?;
         Some(if k[n].is_string() { p } else { ride(p) })
@@ -111,7 +101,6 @@ fn fly(s: &Shot, w: &Set, x: f32, before: &Before, mut f: Film) -> Option<Film> 
     f.env = air(&keys, x);
     Some(f)
 }
-/// `env` an den Punkten eines Flugs
 fn air(keys: &[&Value], x: f32) -> Vec<(String, Value)> {
     let mut all: Vec<String> =
         keys.iter().filter_map(|k| k.get("env")?.as_object()).flat_map(|o| o.keys().cloned()).collect();
@@ -124,7 +113,6 @@ fn air(keys: &[&Value], x: f32) -> Vec<(String, Value)> {
     };
     all.into_iter().filter_map(at).collect()
 }
-/// Schärfe, die zwischen Zielen wandert
 fn turned(s: &Shot, w: &Set, x: f32, pos: Vec3) -> Option<f32> {
     let l = s.list("focus_pull");
     let turn = |k: &Value| num(k, "time").unwrap_or(0.8);

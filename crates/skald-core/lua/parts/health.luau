@@ -1,4 +1,3 @@
--- Kann verletzt werden und sterben. Rechnen tut skald/health
 local Health = {
     keys = { hp = 100, shield = 0, regen = 0, after = 4, team = "", safe = 0, gone = -1 },
 }

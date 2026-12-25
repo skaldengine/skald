@@ -1,19 +1,15 @@
-//! Die eigentliche Suche (A*): vom Anfang nach außen, bis ein Ziel erreicht ist oder nichts mehr übrig bleibt.
 use super::{Filter, Via};
 use crate::mesh::{Mesh, NONE, Ref, Spot};
 use glam::Vec3;
 use std::{cmp::Ordering, collections::BinaryHeap};
 
-/// Arbeitsspeicher, der von Suche zu Suche liegen bleibt
 #[derive(Default)]
 pub struct Scratch {
     pub(super) node: Vec<Node>,
     stamp: u32,
     heap: BinaryHeap<Open>,
-    /// Erlaubte Inseln bei weiten Wegen, siehe `coarse`
     pub(super) isle: Vec<u32>,
     pub(super) isle_stamp: u32,
-    /// Vielecke, die die letzte Suche geöffnet hat
     pub visited: usize,
 }
 #[derive(Clone, Copy)]
@@ -22,7 +18,6 @@ pub(super) struct Node {
     pub poly: Ref,
     pub from: Ref,
     pub cost: f32,
-    /// Wo der Weg dieses Vieleck betritt
     pub at: Vec3,
     pub via: Via,
 }
@@ -49,23 +44,16 @@ impl PartialOrd for Open {
 }
 impl Ord for Open {
     fn cmp(&self, o: &Self) -> Ordering {
-        // Umgekehrt, der Haufen gibt das Größte zuerst heraus
         o.total.total_cmp(&self.total).then(self.poly.cmp(&o.poly))
     }
 }
-/// Auftrag einer Suche
 pub(super) struct Order {
     pub goal: Option<Spot>,
-    /// So viel darf der Weg höchstens kosten
     pub far: f32,
-    /// So viele Vielecke werden höchstens geöffnet
     pub most: usize,
-    /// Nur durch Inseln, die `coarse` markiert hat
     pub narrow: bool,
 }
 impl Scratch {
-    /// Was die letzte Suche erreicht hat. Nach einem Umbau liegen hier auch Reste früherer Suchen, unter anderen Nummern
-    /// und manchmal für dasselbe Vieleck
     pub(super) fn reached(&self) -> impl Iterator<Item = &Node> {
         self.node.iter().filter(|n| n.stamp == self.stamp)
     }
@@ -74,7 +62,6 @@ impl Scratch {
     }
 }
 impl Mesh {
-    /// Rückgabe: das Vieleck, das dem Ziel am nächsten kam. Ist es das des Ziels, gibt es einen ganzen Weg.
     pub(super) fn search(&self, s: &mut Scratch, from: Spot, f: &Filter, o: &Order) -> Ref {
         s.stamp += 1;
         s.visited = 0;
@@ -142,11 +129,9 @@ impl Mesh {
         best.1
     }
 }
-/// Wo ein Weg von `p` nach `goal` durch die Öffnung a–b geht: möglichst geradeaus, ohne Ziel an der nächsten Stelle
 fn aim(a: Vec3, b: Vec3, p: Vec3, goal: Option<Vec3>) -> Vec3 {
     let Some(g) = goal else { return crate::onto(a, b, p).0 };
     let (d, e, o) = (g - p, b - a, p - a);
-    // Schnittpunkt der Geraden: a + t·e liegt auf p + s·d
     let den = e.x * d.z - e.z * d.x;
     if den.abs() < 1e-5 {
         return crate::onto(a, b, p).0;

@@ -1,4 +1,3 @@
-//! Was von Hand gemalt wurde: Höhe, Boden, Pflanzen. Ein Gitter weiß, welche Striche eine Stelle treffen.
 use crate::desc::{LayerDesc, Stroke, StrokeMode};
 use anyhow::Result;
 use glam::Vec2;
@@ -28,7 +27,6 @@ impl Strokes {
     pub fn shapes(&self) -> bool {
         matches!(self.mode, StrokeMode::Raise | StrokeMode::Flatten | StrokeMode::Smooth)
     }
-    /// Striche an dieser Stelle in ihrer Reihenfolge, mit 1 in der Mitte und 0 am Rand
     fn hits(&self, p: Vec2) -> impl Iterator<Item = (&Stroke, f32)> {
         let c = (p / CELL).floor();
         let list = self.grid.get(&(c.x as i32, c.y as i32)).map_or(&[][..], |v| v);
@@ -38,7 +36,6 @@ impl Strokes {
             (t > 0.0).then_some((s, t * t))
         })
     }
-    /// `calm`: mittlere Höhe der Umgebung
     pub fn apply(&self, p: Vec2, mut h: f32, calm: impl Fn() -> f32) -> f32 {
         for (s, k) in self.hits(p) {
             h = match self.mode {
@@ -49,15 +46,12 @@ impl Strokes {
         }
         h
     }
-    /// Wie deckend hier Farbe liegt, 0 bis 1
     pub fn cover(&self, p: Vec2) -> f32 {
         self.hits(p).fold(0.0, |c, (s, k)| {
-            // Negativ nimmt wieder weg
             let a = (s.amount.abs() * k * 2.0).min(1.0);
             if s.amount >= 0.0 { c + (1.0 - c) * a } else { c * (1.0 - a) }
         })
     }
-    /// Womit die Menge der Pflanzen malgenommen wird
     pub fn factor(&self, p: Vec2) -> f32 {
         self.hits(p).fold(1.0, |c, (s, k)| c + (s.amount.max(0.0) - c) * (k * 2.0).min(1.0))
     }

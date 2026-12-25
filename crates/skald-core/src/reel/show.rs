@@ -1,4 +1,3 @@
-//! Die Vorführung: wo sie gerade ist, und der Tausch mit der Welt für ein Bild.
 use super::{keys::Track, sheet::Hung};
 use crate::{
     fx::Fx,
@@ -7,26 +6,19 @@ use crate::{
 use glam::{Mat4, Quat, Vec3};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-/// `[[Sekunde der Vorführung, Tempo], …]`
 pub type Speed = Vec<[f32; 2]>;
 
 pub struct Play {
-    /// Gezeigte Zeit der Welt und wo sie endet
     pub at: f32,
     pub(super) end: f32,
     pub(super) run: f32,
     pub(super) speed: Speed,
     pub(super) fx: Fx,
-    /// Figuren, die nicht zu sehen sind, samt allem, was sie tragen
     pub(super) hide: Vec<u32>,
-    /// Lagen im letzten gezeigten Bild, für die Bewegungsunschärfe
     was: HashMap<u32, Mat4>,
-    /// Trümmer im letzten gezeigten Bild
     ruins: BTreeMap<u32, Wreck>,
-    /// Was während des Tauschs aus der Welt genommen ist
     out: Option<Out>,
 }
-/// Zustand der Gegenwart, solange die Aufnahme an ihrer Stelle steht
 #[derive(Default)]
 struct Out {
     figs: Vec<(usize, Vec<[[f32; 4]; 3]>)>,
@@ -43,7 +35,6 @@ impl Play {
         let (fx, was, ruins) = (Fx::default(), HashMap::new(), BTreeMap::new());
         Self { at, end: at + secs, run: 0.0, speed, fx, hide, was, ruins, out: None }
     }
-    /// Weiter. `false`: zu Ende
     pub(super) fn turn(&mut self, now: f32, dt: f32) -> bool {
         let s = &self.speed;
         let k = s.partition_point(|k| k[0] <= self.run);
@@ -60,9 +51,7 @@ impl Play {
 }
 
 impl World {
-    /// Die Aufnahme an die Stelle der Gegenwart setzen. Danach zeichnen, dann `reel_out`
     pub fn reel_in(&mut self) {
-        // Nach einem Fehler beim Zeichnen steht sie noch dort, wenn seitdem kein Schritt kam
         self.reel_out();
         self.settle();
         let Some(mut r) = self.reel.take() else { return };
@@ -108,7 +97,6 @@ impl World {
         }
         self.reel = Some(r);
     }
-    /// Diese Figuren und was an ihnen hängt, auch über mehrere Ecken
     fn veil(&self, hide: &[u32]) -> BTreeSet<u32> {
         hide.iter().flat_map(|id| self.tree.stretch(*id)).collect()
     }
@@ -121,7 +109,6 @@ impl World {
             self.entities.lent()[i].bond.veiled = true;
         }
     }
-    /// Was inzwischen fort ist, etwa eine Granate, für dieses Bild noch einmal hinstellen
     fn ghosts(&mut self, r: &super::Reel, p: &mut Play) {
         let now = p.at;
         let seen = |(id, t): &(&u32, &Track)| t.gone.is_some() && t.there(now) && !r.sheets.knows(**id);
@@ -141,7 +128,6 @@ impl World {
             p.was.insert(*id, e.xform());
         }
     }
-    /// Zurück in die Gegenwart
     pub fn reel_out(&mut self) {
         let Some(mut r) = self.reel.take() else { return };
         if let Some(p) = &mut r.show

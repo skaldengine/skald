@@ -1,4 +1,3 @@
-//! Zeilen, wie sie bei einem Gast ankommen.
 use super::{
     DAMAGED,
     part::{Of, Part},
@@ -6,14 +5,11 @@ use super::{
 use crate::{Sim, save::pack::Body};
 use anyhow::{Result, ensure};
 
-/// Eine Zeile, wie sie ankommt
 pub(super) struct Row {
     pub row: usize,
-    /// Belegung und ob es sie gibt, nur in den vorderen Teilen
     pub own: Option<u32>,
     pub vals: Vec<u32>,
 }
-/// Die Zeilen eines Teils. Keine liegt außerhalb
 pub(super) fn read(s: &Sim, p: &Part, n: usize, body: &mut Body) -> Result<Vec<Row>> {
     let steps = body.column(n)?;
     let own = if p.is_first() { body.column(n)? } else { vec![] };

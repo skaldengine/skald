@@ -1,7 +1,5 @@
-//! Feuer: bricht aus, wächst, springt über, wird gelöscht oder frisst das Haus.
 use super::*;
 
-/// Alle so viele Schritte
 const PAUSE: u32 = 4;
 
 impl Town {
@@ -9,7 +7,6 @@ impl Town {
         let Some(d) = self.desc.fire.clone().filter(|_| self.now.tick % PAUSE == 0) else { return };
         let dice = self.dice(s, 0xF14E);
         let dt = PAUSE as f32 / self.now.per_hour as f32;
-        // Irgendwo fängt es von allein an
         let n = self.all.rows.len();
         if n > 0 && dice.f(0) < d.per_year / (self.now.year * 24.0) * dt {
             let h = self.all.rows[dice.pick(1, n)] as usize;
@@ -46,7 +43,6 @@ impl Town {
                 self.take_down(s, h);
                 continue;
             }
-            // Zu den Nachbarn, eher mit dem Wind
             let p = self.at(s, HOUSES, h);
             let mut near = vec![];
             self.all.spots.each(p, 22.0, |o, q, d2| {
@@ -74,7 +70,6 @@ impl Town {
         s.tables[HOUSES].f_mut(BURNING)[h] = 0.05;
         put_in(&mut self.burning, h);
         self.tell(s, "fire", HOUSES, h);
-        // Wer drin ist und nicht löscht, läuft hinaus
         for r in self.inside[h].clone() {
             let home = self.house(s, PEOPLE, r as usize, HOME).filter(|x| *x != h);
             if let Some(to) = home {
@@ -84,7 +79,6 @@ impl Town {
         }
         self.alarm(s, h);
     }
-    /// Die nächste Wache schickt, wer gerade da ist
     fn alarm(&mut self, s: &mut Stage, h: usize) {
         let Some(tag) = self.list.fire else { return };
         let staffed = |o: usize| o != h && s.tables[HOUSES].u(PRESENT)[o] > 0;

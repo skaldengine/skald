@@ -1,4 +1,3 @@
-//! Die Fenster des Betriebssystems: eines je Fenster des Editors, auf beliebigen Bildschirmen.
 use super::wake::Wake;
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
@@ -17,18 +16,15 @@ use winit::{
     window::{CursorGrabMode, Theme, Window},
 };
 
-/// Größer legt egui seine Schrift nicht an
 pub const TEXTURE: usize = 4096;
 
 pub struct Pane {
-    // Reihenfolge = Abbaureihenfolge
     pub canvas: Canvas,
     pub swap: Swapchain,
     pub state: State,
     pub win: Window,
     pub stale: bool,
     pub grabbed: bool,
-    /// Spätestens dann neu zeichnen
     pub due: Instant,
 }
 impl Pane {
@@ -40,7 +36,6 @@ impl Pane {
         p: &Place,
         title: &str,
     ) -> Result<Self> {
-        // Größer als der Bildschirm, und die Knöpfe am unteren Rand lägen darunter
         let fits = |m: &MonitorHandle| [m.size().width.saturating_sub(20), m.size().height.saturating_sub(90)];
         let most = screen(el, p.pos).map_or([u32::MAX; 2], |m| fits(&m));
         let mut w = Window::default_attributes()
@@ -64,7 +59,6 @@ impl Pane {
         let canvas = Canvas::new(gpu);
         Ok(Self { canvas, swap, state, win, stale: false, grabbed: false, due: Instant::now() })
     }
-    /// Bilder an die Größe anpassen. Rückgabe: Größe, `None` wenn nichts zu sehen ist
     pub fn fit(&mut self) -> Result<Option<[u32; 2]>> {
         let z = self.win.inner_size();
         if z.width == 0 || z.height == 0 {
@@ -83,7 +77,6 @@ impl Pane {
         }
         self.state.take_egui_input(&self.win)
     }
-    /// Maus festhalten, während die Kamera fliegt oder das Spiel läuft
     pub fn grab(&mut self, on: bool) {
         if on == self.grabbed {
             return;
@@ -97,7 +90,6 @@ impl Pane {
         self.grabbed = on && ok.is_ok();
         w.set_cursor_visible(!on);
     }
-    /// Lage für die gespeicherte Anordnung
     pub fn place(&self, p: &mut Place) {
         let z = self.win.inner_size();
         if z.width == 0 {
@@ -112,12 +104,10 @@ impl Pane {
         }
     }
 }
-/// Der Bildschirm, auf dem ein Fenster an dieser Stelle liegt. Gibt es ihn nicht mehr, der übliche
 pub fn screen(el: &ActiveEventLoop, at: Option<[i32; 2]>) -> Option<MonitorHandle> {
     let own = at.and_then(|at| el.available_monitors().find(|m| shows(m, at)));
     own.or_else(|| el.primary_monitor()).or_else(|| el.available_monitors().next())
 }
-/// Liegt der Punkt auf diesem Bildschirm?
 fn shows(m: &MonitorHandle, [x, y]: [i32; 2]) -> bool {
     let (p, s) = (m.position(), m.size());
     (p.x - 20..p.x + s.width as i32 - 80).contains(&x) && (p.y - 20..p.y + s.height as i32 - 80).contains(&y)

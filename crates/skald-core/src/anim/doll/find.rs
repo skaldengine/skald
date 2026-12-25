@@ -1,9 +1,7 @@
-//! Welches Teil des Körpers getroffen wurde und was mit ihm nachgibt.
 use super::{DollPlan, Form, Part};
 use glam::{Quat, Vec3};
 
 impl DollPlan {
-    /// Das Teil, das einem Punkt am nächsten ist. `at` sind die Lagen der Knochen in der Welt
     pub fn nearest(&self, p: Vec3, scale: f32, at: &[(Quat, Vec3)]) -> usize {
         let far = |part: &Part| {
             let (q, o) = at[part.bone];
@@ -19,7 +17,6 @@ impl DollPlan {
         let d: Vec<f32> = self.parts.iter().map(far).collect();
         (0..d.len()).min_by(|a, b| d[*a].total_cmp(&d[*b])).unwrap_or(0)
     }
-    /// Alles, was bei einem Treffer an Teil `k` nachgibt: das ganze Glied, am Rumpf alles darüber
     pub fn limb(&self, k: usize) -> Vec<bool> {
         let mut top = k;
         while let Some(p) = self.parts[top].parent.filter(|p| !self.parts[*p].trunk && !self.parts[top].trunk) {
@@ -27,7 +24,6 @@ impl DollPlan {
         }
         self.below(top)
     }
-    /// Das Teil `k` und alles, was daran hängt
     pub fn below(&self, k: usize) -> Vec<bool> {
         let mut out = vec![false; self.parts.len()];
         out[k] = true;

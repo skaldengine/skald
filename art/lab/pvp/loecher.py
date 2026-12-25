@@ -1,6 +1,3 @@
-"""Einschusslöcher: drei Farbsätze mit Ausschnitt und je eine flache Scheibe, y zeigt von der Wand weg.
-python art/lab/pvp/loecher.py"""
-
 import os
 
 import numpy as np
@@ -17,7 +14,6 @@ RAD, WINKEL = np.sqrt(X * X + Y * Y), np.arctan2(Y, X)
 
 
 def welle(r, zahl, stark):
-    """Unregelmäßiger Rand: Summe von Wellen um den Kreis"""
     return sum(stark / (k**0.8) * np.sin(k * WINKEL + r.uniform(0, 7)) for k in range(2, zahl))
 
 
@@ -47,7 +43,6 @@ def schreibe(name, farbe, deckt, rauh, metall, h, stark):
 
 
 def scheibe(name, gross):
-    """Achteck, das den Ausschnitt trägt"""
     w = np.arange(8) * np.pi / 4 + np.pi / 8
     p = np.concatenate([[[0, 0, 0]], np.stack([np.cos(w), 0 * w, np.sin(w)], 1) * 1.02])
     uv = p[:, [0, 2]] * 0.5 + 0.5
@@ -94,7 +89,6 @@ def metall():
 def holz():
     r = np.random.RandomState(8)
     g, f = rausch(r, 10), rausch(r, 5)
-    # Splitter längs der Faser
     lang = np.sqrt((X * 0.62) ** 2 + (Y * 1.45) ** 2)
     rand = 0.50 + welle(r, 18, 0.10) + 0.10 * np.sin(Y * 60 + g) + f * 0.03
     loch = 0.17 + welle(r, 8, 0.03)

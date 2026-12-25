@@ -120,7 +120,7 @@ Everything is on the [website](https://skaldengine.github.io/skald/docs/getting-
 
 Reports from other computers help most right now, above all from NVIDIA and AMD cards. Run [`skald doctor --report`](docs/en/graphics-cards.md#a-report-from-somebody-elses-computer) in the folder of a game. It writes one file with your hardware, times and pictures, and sends nothing. Attach it to an [issue](https://github.com/skaldengine/skald/issues) and tell us what went wrong, or what worked.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug, correct a page or change the engine. Source comments and a few names in the file formats are German, the [glossary](docs/en/getting-started.md#german-words-you-will-meet) translates them.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug, correct a page or change the engine.
 
 ## License
 

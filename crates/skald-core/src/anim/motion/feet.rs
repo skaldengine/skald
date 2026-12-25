@@ -1,5 +1,3 @@
-//! Füße feststellen: Steht ein Fuß in der Aufnahme, bleibt sein Ballen in der Welt, wo er aufgesetzt hat. Höhe und
-//! Neigung kommen vom Boden darunter. Wechselt die Bewegung, macht er einen kleinen Schritt, statt zu rutschen.
 use super::{
     super::{
         animator::{Animator, Footfall, Frame},
@@ -15,24 +13,19 @@ use super::{
 use glam::{Quat, Vec3};
 use skald_asset::motion::Human as H;
 
-/// So weit darf ein stehender Fuß von der Stelle abweichen, die die Aufnahme will, bevor er nachgibt
 const SLACK: f32 = 0.20;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Plant {
     held: bool,
-    /// Festgehaltener Ort des Ballens
     lock: Vec3,
-    /// Zuletzt gezeigter Ballen, die Höhe darin zählt ab dem Boden
     ball: Vec3,
     off: Off,
     half: f32,
-    /// Länge des Ausgleichsschritts
     step: f32,
     pub yaw: f32,
 }
 impl super::Motion {
-    /// Nachmessen, wie weit stehende Füße rutschen, an den fertigen Knochen
     pub(super) fn measure(&mut self, global: &[(Quat, Vec3)], planted: bool, dt: f32) {
         self.slide = 0.0;
         for k in 0..2 {
@@ -54,19 +47,15 @@ impl Plant {
     pub fn ride(&mut self, carry: &dyn Fn(Vec3) -> Vec3) {
         (self.lock, self.ball) = (carry(self.lock), carry(self.ball).with_y(self.ball.y));
     }
-    /// Ort, an dem der Ballen festgehalten wird
     pub fn standing(&self) -> Option<Vec3> {
         self.held.then_some(self.lock)
     }
-    /// Liegt auf: rollt nicht gerade über die Zehen ab und ist nicht in einem Ausgleichsschritt in der Luft
     fn rests(&self) -> bool {
         self.held && self.ball.y < 0.015 && !(self.step > 0.0 && self.off.x.with_y(0.0).length() > 0.02 * self.step)
     }
-    /// Wo er gerade steht, für Bewegungen, die ihre Füße selbst setzen
     pub fn ground(&self) -> Vec3 {
         self.ball
     }
-    /// Von hier aus geht es weiter: Eine andere Bewegung hat den Fuß geführt.
     pub fn note(&mut self, ball: Vec3, yaw: f32) {
         *self = Self { ball, yaw, ..Self::default() };
     }
@@ -76,13 +65,11 @@ impl Plant {
         let far = x.with_y(0.0).length();
         (self.half, self.step) = (half, if step && far > 0.06 { far } else { 0.0 });
     }
-    /// Ort des Ballens in diesem Bild. `want`: aus der Haltung, y über dem Boden
     fn go(&mut self, want: Vec3, s: &SoleState, cut: Option<f32>, u: f32, dt: f32) -> Vec3 {
         let far = |a: Vec3, b: Vec3| (a - b).with_y(0.0).length();
         let mut to = want;
         match (s.down, cut) {
             (true, Some(fade)) => {
-                // Neuer Stand: Liegt er nah genug, bleibt der Fuß einfach stehen
                 self.lock = if far(self.ball, want) < 0.5 * SLACK * u { self.ball } else { want };
                 self.held = true;
                 self.catch_up(self.lock.with_y(want.y), fade * 0.4, true);
@@ -94,7 +81,6 @@ impl Plant {
             (true, None) if !self.held => {
                 self.lock = if far(self.ball, want) < SLACK * u { self.ball } else { want };
                 self.held = true;
-                // Weit daneben tritt er dorthin, statt am Boden zu gleiten
                 self.catch_up(self.lock.with_y(want.y), 0.05, true);
             }
             (true, None) if far(self.lock, want) > SLACK * u => {
@@ -121,18 +107,15 @@ impl Plant {
     }
 }
 
-/// Höhe eines Ballens, dessen Fuß steht: flach aufliegend null, auf der Ferse stehend die der Haltung
 fn roll_off(high: f32) -> f32 {
     high * smooth(((high - 0.03) / 0.04).clamp(0.0, 1.0))
 }
-/// Lage des Ballens zum Fußgelenk
 pub(super) fn ball_of(f: &Frame, map: &RigMap, k: usize) -> Vec3 {
     let (foot, toe) = (map.bone[H::FOOT[k]].unwrap_or(0), map.bone[H::TOE[k]]);
     toe.map_or(Vec3::new(0.0, -0.055, -0.14) * f.u, |t| f.off(t, foot))
 }
 
 impl Animator {
-    /// Beide Füße auf den Boden bringen. Die Knochen stehen schon, wie die Haltung sie will.
     pub(super) fn plant(
         &mut self,
         f: &Frame,
@@ -142,7 +125,6 @@ impl Animator {
         cut: Option<f32>,
         body: &Body,
     ) -> [Foot; 2] {
-        // Längere Schritte: Füße in Laufrichtung weiter vom Körper weg, stehend wie schwingend
         let along = f.i.vel.with_y(0.0).normalize_or_zero();
         let wide = |p: Vec3| p + along * (p - f.i.pos).dot(along) * (body.stride - 1.0);
         let low = body.low() * self.life.lift();
@@ -153,7 +135,6 @@ impl Animator {
             let ball = wide(ankle + r * to_ball);
             let s = &soles[k];
             let high = (ball.y - f.i.pos.y - rest).max(0.0);
-            // Ein stehender Fuß liegt auf. Steht er nur auf der Ferse, rollt er noch ab
             let high =
                 if s.down { roll_off(high / f.u) * f.u } else { high * (1.0 + (low - 1.0) * (s.air * 5.0).min(1.0)) };
             let p = &mut plants[k];
@@ -182,8 +163,6 @@ impl Animator {
             Foot::placed(ball - rot * to_ball, g.y, rot)
         })
     }
-    /// Beine an die Füße anpassen, Knie und Drehung um die Längsachse bleiben, wie die Aufnahme sie hat. Dazu, wie
-    /// weit jeder Fuß auf den Ballen gerollt ist: Die Zehen bleiben liegen
     pub(super) fn fit_legs(&mut self, f: &Frame, map: &RigMap, feet: &[(Foot, Quat); 2]) {
         for (k, (foot, roll)) in feet.iter().enumerate() {
             let get = |i: usize| map.bone[i];
@@ -191,7 +170,6 @@ impl Animator {
             let toe = map.bone[H::TOE[k]].map(|t| (t, self.global[c].0.inverse() * self.global[t].0));
             let ahead = self.global[a].0 * Vec3::NEG_Z;
             let full = f.off(b, a).length() + f.off(c, b).length();
-            // Gestaucht ist der Weg damit schon, `bend` richtet nur noch aus
             let to = straight_up(self.global[a].1, foot.ankle, full, 0.985);
             bend(&mut self.global, [a, b, c], to, ahead, 0.9999);
             self.global[c].0 = foot.rot;
@@ -201,13 +179,10 @@ impl Animator {
         }
     }
 }
-/// So lang wird ein Glied, das `raw` weit reichen soll: Ab `soft` seiner Länge `full` streckt es sich immer zäher
 fn stretched(raw: f32, full: f32, soft: f32) -> f32 {
     let edge = full * soft;
     if raw > edge { edge + (full - edge) * (1.0 - (-(raw - edge) / (full - edge)).exp()) } else { raw }
 }
-/// Reicht ein Bein nicht bis `to`, bleibt der Fuß über seiner Stelle und hängt ein wenig höher. Zöge ihn das Bein zur
-/// Hüfte, rutschte er über den Boden, solange die Hüfte noch nachsinkt
 fn straight_up(hip: Vec3, to: Vec3, full: f32, soft: f32) -> Vec3 {
     let d = to - hip;
     let (raw, flat) = (d.length(), d.with_y(0.0).length());
@@ -218,7 +193,6 @@ fn straight_up(hip: Vec3, to: Vec3, full: f32, soft: f32) -> Vec3 {
     let up = -d.y - (l * l - flat * flat).max(0.0).sqrt();
     to + Vec3::Y * up.clamp(0.0, 0.12 * full)
 }
-/// Zwei Knochen samt Ende auf `to` richten. Der Knick bleibt in seiner Ebene, `side` hilft, wo keiner ist.
 pub(super) fn bend(g: &mut [(Quat, Vec3)], [a, b, c]: [usize; 3], to: Vec3, side: Vec3, soft: f32) {
     let (p, q, r) = (g[a].1, g[b].1, g[c].1);
     let (la, lb) = (p.distance(q), q.distance(r));
@@ -228,7 +202,6 @@ pub(super) fn bend(g: &mut [(Quat, Vec3)], [a, b, c]: [usize; 3], to: Vec3, side
     let l = stretched(raw, full, soft).max((la - lb).abs() + 1e-3);
     let old = (r - p).normalize_or(dir);
     let out = (q - p) - old * (q - p).dot(old);
-    // Fast gestreckt sagt die Lage des Knies nichts mehr, dann zählt `side`
     let out = Quat::from_rotation_arc(old, dir) * (out + side.normalize_or_zero() * 0.02 * full);
     let out = (out - dir * out.dot(dir)).normalize_or(dir.any_orthonormal_vector());
     let x = (la * la - lb * lb + l * l) / (2.0 * l);
@@ -251,12 +224,10 @@ mod tests {
         let (down, up) = (SoleState { down: true, ..Default::default() }, SoleState::default());
         p.note(Vec3::ZERO, 0.0);
         let first = p.go(Vec3::ZERO, &down, None, 1.0, 0.016);
-        // Die Aufnahme rutscht 12 cm, der Fuß nicht
         for k in 0..30 {
             let at = p.go(Vec3::X * 0.004 * k as f32, &down, None, 1.0, 0.016);
             assert!(at.distance(first) < 1e-4, "{at}");
         }
-        // Beim Abheben holt er sie ein, ohne zu springen
         let mut last = first;
         for _ in 0..30 {
             let at = p.go(Vec3::new(0.12, 0.05, 0.0), &up, None, 1.0, 0.016);
@@ -268,7 +239,6 @@ mod tests {
     #[test]
     fn a_leg_too_short_lifts_the_foot_but_does_not_pull_it() {
         let (to, mut last) = (Vec3::new(0.0, -0.85, -0.3), None::<Vec3>);
-        // Die Hüfte sinkt nach, der Fuß bleibt über seiner Stelle
         for k in 0..=20 {
             let hip = Vec3::Y * (0.08 - 0.008 * k as f32);
             let at = straight_up(hip, to, 0.9, 0.985);

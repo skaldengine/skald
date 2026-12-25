@@ -1,4 +1,3 @@
-//! Das Prefab zu einem Ding: Modelle, Festkörper, Licht, bewegliche Teile.
 use crate::{Part, Solid, Thing, mats};
 use glam::Vec3;
 use std::fmt::Write;
@@ -11,7 +10,6 @@ fn num(x: f32) -> String {
 fn list(v: Vec3) -> String {
     format!("[{}, {}, {}]", num(v.x), num(v.y), num(v.z))
 }
-/// Zeile `collider`. Der Klang kommt vom Material, aus dem das meiste besteht
 fn collider(s: &Solid, sound: &str) -> String {
     let kind = match s {
         Solid::Box(at, half, _) => format!("shape = \"box\", size = {}, offset = {}", list(*half), list(*at)),
@@ -35,11 +33,9 @@ impl Part {
     }
 }
 impl Thing {
-    /// Name des Modells eines Teils
     pub fn model(name: &str, p: &Part) -> String {
         if p.name.is_empty() { name.into() } else { format!("{name}_{}", p.name) }
     }
-    /// Datei prefabs/<name>.toml. `loose`: Es lässt sich umwerfen und tragen
     pub fn prefab(&self, name: &str, about: &str, loose: bool) -> String {
         let mut t = format!("# {about}\n");
         for p in &self.parts {
@@ -50,7 +46,6 @@ impl Thing {
             }
             let sound = p.sound();
             if loose {
-                // Ein loses Ding hat genau einen Körper
                 match &p.solid[..] {
                     [one @ (Solid::Box(_, _, 0.0) | Solid::Round(..))] => t += &collider(one, sound),
                     _ => t += &line("shape = \"hull\"", sound),
@@ -59,7 +54,6 @@ impl Thing {
                 t += &p.keys;
                 continue;
             }
-            // Der erste gehört zum Modell, alle weiteren stehen für sich daneben
             let flat = |s: &Solid| !matches!(s, Solid::Box(_, _, turn) if turn.abs() > 0.01);
             let first = p.solid.first().filter(|s| flat(s));
             if let Some(s) = first {

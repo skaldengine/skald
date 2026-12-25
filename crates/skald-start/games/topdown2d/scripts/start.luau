@@ -18,11 +18,11 @@ local state, clock = "play", 0 -- play, dead, won
 local function again() world:load("start") end
 
 local function sparks(at, count, color, speed)
-    fx:burst({ kind = "funke", pos = at, count = count, spread = speed or 3, size = 0.05, life = 0.6,
+    fx:burst({ kind = "sparks", pos = at, count = count, spread = speed or 3, size = 0.05, life = 0.6,
         drag = 3, color = color })
 end
 local function leaves(at, color)
-    fx:burst({ kind = "staub", pos = at + v2(0, 0.3), count = 9, spread = 2.2, size = 0.09,
+    fx:burst({ kind = "dust", pos = at + v2(0, 0.3), count = 9, spread = 2.2, size = 0.09,
         life = 0.5, drag = 3, color = color })
 end
 

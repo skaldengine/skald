@@ -1,4 +1,3 @@
-//! Fertig gesetzter Text: jeder Buchstabe mit seinem Ort, bereit zum Zeichnen in jedem Bild.
 use super::{
     Kit, Style, flow,
     flow::Widths,
@@ -8,16 +7,11 @@ use super::{
 use std::{hash::Hash, sync::Arc};
 use unicode_bidi::{BidiInfo, Level};
 
-/// Wie der Text fließt
 #[derive(Clone, Copy, Debug)]
 pub struct Flow {
-    /// Breite, ab der umbrochen wird
     pub max: f32,
-    /// 0 links vom Ankerpunkt an, 0.5 mittig, 1 rechts
     pub align: f32,
-    /// Zeilen gleich lang machen statt die ersten voll
     pub even: bool,
-    /// Text von rechts nach links tauscht links und rechts
     pub mirror: bool,
 }
 impl Default for Flow {
@@ -33,14 +27,11 @@ impl Hash for Flow {
 pub struct Glyph {
     pub face: u16,
     pub id: u32,
-    /// Ursprung auf der Grundlinie, y nach unten, ab dem Ankerpunkt in der Höhe der ersten Großbuchstaben
     pub x: f32,
     pub y: f32,
     pub style: u16,
-    /// Das wievielte Zeichen des Textes
     pub nth: u32,
     pub adv: f32,
-    /// In welcher Zeile
     pub row: u16,
 }
 pub enum Object {
@@ -54,13 +45,9 @@ pub struct Layout {
     pub objects: Vec<Object>,
     pub w: f32,
     pub h: f32,
-    /// Breite jeder Zeile
     pub lines: Vec<f32>,
-    /// Zeichen insgesamt
     pub count: u32,
-    /// Abstand der Zeilen
     pub step: f32,
-    /// Der erste Absatz läuft von rechts nach links
     pub rtl: bool,
 }
 
@@ -85,7 +72,6 @@ impl Kit {
             let styles: Vec<_> = shaper.styles.iter().map(|s| (s.0, s.1)).collect();
             self.plain_runs(&text, level, &styles, &shaper.objects)
         };
-        // Wie viele Zeichen vor jedem Byte stehen
         let mut nth = vec![0; text.len() + 1];
         text.char_indices().enumerate().for_each(|(n, (i, _))| nth[i] = n as u32);
         l.count = text.chars().count() as u32;
@@ -114,10 +100,8 @@ impl Kit {
         l.h = (l.lines.len().max(1) - 1) as f32 * step + base.size;
         l
     }
-    /// Auszeichnungen auflösen: der reine Text, ab welchem Byte welcher Stil gilt, Breiten der eingesetzten Zeichen
     fn collect(&self, rich: &str, l: &mut Layout) -> (String, Vec<(usize, u16)>, Vec<f32>) {
         let (mut text, mut spans, mut wide) = (String::new(), vec![(0, 0)], vec![]);
-        // Das Zeichen für Eingesetztes darf niemand selbst schreiben, auch kein Fremder in seinem Namen
         let own = rich.replace(OBJECT, "\u{fffd}");
         let rich = if self.has_fonts() { apostrophes(&own) } else { own.as_str().into() };
         for p in parse(&rich) {
@@ -148,7 +132,6 @@ impl Kit {
         (text, spans, wide)
     }
 }
-/// „don't“ bekommt das Zeichen, das Setzer nehmen
 fn apostrophes(t: &str) -> std::borrow::Cow<'_, str> {
     if !t.contains('\'') {
         return t.into();

@@ -1,11 +1,9 @@
-//! Was von einer Aufnahme auf die Platte kommt.
 use super::picture;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_work::lanes::{Lane, Lanes, Span};
 use std::path::Path;
 
-/// Ein Bild von zwei gewöhnlichen Bildern und die ganze Aufnahme, beides nach `dir`
 pub fn save(l: &Lanes, dir: &Path, out: &mut Value) -> Result<()> {
     let (png, all) = (dir.join("cores.png"), dir.join("cores.json"));
     picture::draw(l, &png)?;
@@ -14,7 +12,6 @@ pub fn save(l: &Lanes, dir: &Path, out: &mut Value) -> Result<()> {
     out["trace"] = json!(all);
     Ok(())
 }
-/// Das Format, das `chrome://tracing` und <https://ui.perfetto.dev> lesen
 fn trace(l: &Lanes, to: &Path) -> Result<()> {
     std::fs::write(to, serde_json::to_vec(&events(l))?).with_context(|| format!("could not write {}", to.display()))
 }

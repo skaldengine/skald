@@ -1,8 +1,4 @@
-"""Was die Welt von Weltenflug füllt: Klippen, Eisfall, Windmühle, Dorftor, Drachenmasten, Lichterketten, Boot,
-Schlitten, Fischgestell, Tiere.
-python art/deko.py [Name …]"""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 from deko import J, job
 from dorf import lauf

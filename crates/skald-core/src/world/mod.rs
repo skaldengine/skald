@@ -1,4 +1,3 @@
-//! Die Welt: alle Dinge, die gerade existieren, und alles, was zwischen zwei Bildern bestehen bleibt.
 mod body;
 mod build;
 mod calls;
@@ -117,7 +116,6 @@ use std::{
 pub struct World {
     pub entities: Things,
     pub tree: Tree,
-    /// Kopien ohne Festkörper aus `[[scatter]]`, auch die der Zonen
     pub fields: Vec<Arc<Field>>,
     pub scene: SceneDesc,
     pub scene_name: String,
@@ -126,7 +124,6 @@ pub struct World {
     pub dt: f32,
     pub cam: Camera,
     pub panes: Panes,
-    /// Schärfe auf einem Ding, geht vor `cam.focus`
     pub sight: Option<Sight>,
     pub moods: Moods,
     pub pairs: Pairs,
@@ -135,7 +132,6 @@ pub struct World {
     pub fade: f32,
     pub rng: Rng,
     pub height: Option<Arc<Height>>,
-    /// Nur in 2D-Szenen: Leinwand, Ebenen und ihre Kamera
     pub flat: Option<Box<crate::flat::Plane>>,
     pub phys: Phys,
     pub yard: Yard,
@@ -145,129 +141,85 @@ pub struct World {
     pub effects: Library,
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
-    /// Raum um den Hörer, nur mit `[sound] space = true`
     pub acoustics: Option<Box<Acoustics>>,
     pub book: Arc<Book>,
-    /// Der letzte Ton, wenn ein Test zuhört
     pub tape: Option<Box<Tape>>,
-    /// Die letzten Sekunden als Haltungen, `tape` im Skript
     pub reel: Option<Box<crate::reel::Reel>>,
     pub stamps: Vec<Stamp>,
     mire: mire::Mire,
     pub decals: decals::Decals,
     pub water: Arc<WaterSet>,
-    /// Gezeiten, Dünung und gerechnete Becken dazu
     pub pools: Pools,
     pub zones: Vec<Zone>,
-    /// Nur in einer Szene mit `land`
     pub scape: Option<Box<scape::Scape>>,
-    /// Bewuchs je `[[scatter]]`: erste Nummer und die nach der letzten, und das Feld, wenn es keine Dinge sind
     pub grown: Vec<(u32, u32, Option<u64>)>,
     flood: Option<zone::Flood>,
-    /// Fernsichten der Zonen und wie schnell die Kamera ist
     horizon: zone::Horizon,
-    /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: Vec3,
-    /// Eine Aufnahme zeigt die Welt von hier statt von der Kamera des Spiels
     pub seen_from: Option<Vec3>,
-    /// Störungen des Wassers: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,
-    /// Für Testspieler: alles, was geschah, auch nachdem die Skripte es abgeholt haben. `None` = niemand sieht zu
     pub witness: Option<Vec<Event>>,
     pub input: Input,
     pub last_down: Bits,
-    /// Dasselbe je Gerät, siehe `Input::seats`. `Bits::MAX`: verbraucht
     pub seat_last: [Bits; crate::input::SEATS.len()],
-    /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
-    /// Bilder für `sprite`
     pub shelf: Arc<Shelf>,
     heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
-    /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
     pub memory: crate::save::Memory,
     pub saves: Arc<crate::save::Saves>,
     pub save_info: crate::save::SaveInfo,
-    /// `version` aus `game.toml`
     pub game_version: String,
-    /// Dieser Spielstand möchte ein Bild vom nächsten Augenblick
     pub snap: Option<String>,
-    /// Gemalte Karten, für `ui:image`
     pub charts: crate::chart::Charts,
-    /// Tasten, die `input:down` in diesem Bild verschweigt
     pub muted: Bits,
     pub time_scale: f32,
     pub hitstop: f32,
-    /// Szenenwechsel, den ein Skript angefordert hat
     pub goto: Option<Goto>,
-    /// Diese Szene soll schon einmal vorbereitet werden
     pub prepare: Option<String>,
-    /// Mitgebrachtes nach einem nahtlosen Wechsel, `world.arrival` im Skript
     pub arrival: Option<serde_json::Value>,
-    /// Nahtlos gewechselt, der Renderer weiß es noch nicht
     pub moved: Option<Moved>,
-    /// Was die Uhr für Wind, Wolken und Wellen der Spielzeit dieser Szene voraus ist
     pub lead: f64,
     pub quit: bool,
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
-    /// Was Gehen und Haltungen der Figuren gekostet haben, nur zum Ansehen
     pub figures: FigureCost,
-    /// Haltungen, die sich ferne Figuren teilen
     pub crowd: Arc<crate::anim::motion::Crowd>,
-    /// Wege, Sinne und Pläne der Figuren
     pub ai: crate::ai::Ai,
-    /// Städte, Herden, Fabriken: siehe `sim/mod.rs`
     pub sim: Option<Box<crate::sim::Living>>,
-    /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
-    /// Wie dick Dinge dort sind, wo eine Hand sie hält
     pub grasps: Grasps,
-    /// Autos und Rennstrecke, nur wenn die Szene welche hat
     pub garage: Option<Box<crate::cars::Garage>>,
     pub(crate) models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
-    /// Shader des Spiels an Materialien und ihre Werte aus Skripten
     pub shades: Shades,
     pub steps: Steps,
     pub screens: Screens,
-    /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
-    /// Klares Glas: Man sieht hindurch
     clear_materials: BTreeSet<String>,
-    /// Was brennt, und woraus es sein muss
     pub fires: Fires,
-    /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
-    /// Gezeichnete Listen, für das nächste Bild
     pub spare: skald_work::Spare<skald_render::Instance>,
     next: u32,
-    /// Dinge mit Bauteilen, von denen das Skript noch nichts weiß
     pub unwired: Vec<u32>,
-    /// Mitspieler an anderen Bildschirmen, und was das Netz wissen will
     pub others: Others,
-    /// Nur in einer Runde, die zurückspulen kann: womit sie begann
     pub base: Option<Box<Base>>,
-    /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
     pub blind: bool,
     keys: key_light::Keys,
-    /// Im Editor sieht doch jemand hin: Die Bühne wird fein gerechnet, die Oberfläche bleibt weg
     pub seen: bool,
 }
 
 impl World {
-    /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
         (self.time + self.lead) as f32
     }
     pub fn materials_of(&self, model: &str) -> &[String] {
         self.models.get(model).map_or(&[], |m| &m.materials)
     }
-    /// Die nächste Nummer. Alle kleineren gehören der Szene, solange noch kein Skript lief
     pub fn edge(&self) -> u32 {
         self.next
     }

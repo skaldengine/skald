@@ -1,4 +1,3 @@
-//! Der Bildbereich: das Spiel in voller Grafik, darüber Werkzeuge, Griffe und Symbole.
 mod aim;
 mod bar;
 pub mod cam;
@@ -51,7 +50,6 @@ pub const PANEL: PanelInfo = PanelInfo {
 
 #[derive(Default)]
 struct Viewport {
-    /// Neue Größe, die noch zur Ruhe kommt
     wish: Option<([u32; 2], Instant)>,
     tools: tools::Tools,
 }
@@ -71,7 +69,6 @@ impl Panel for Viewport {
             ui.painter().rect_filled(rect, 0.0, theme::WELL);
             if let Some(e) = &cx.ed.play.error {
                 failed(ui, rect, e);
-                // Ändert sich eine Datei, beginnt das Laden von vorn
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
                 return;
             }
@@ -101,7 +98,6 @@ impl Panel for Viewport {
     }
 }
 impl Viewport {
-    /// Das Spiel zeichnet in der Größe des Bereichs. Beim Ziehen am Rand wartet das, bis die Größe steht
     fn fit(&mut self, ui: &Ui, cx: &mut Cx, rect: Rect) {
         let k = ui.pixels_per_point();
         let want = [rect.width() * k, rect.height() * k].map(|v| (v.round() as u32).max(64));
@@ -138,9 +134,7 @@ impl Viewport {
         }
     }
 }
-/// Beim Spielen wurde etwas geändert: behalten oder verwerfen?
 fn played(ui: &mut Ui, cx: &mut Cx, r: Rect) {
-    // Seit dem Anhalten kam etwas dazu oder ging zurück: Verwerfen träfe jetzt die falschen Schritte
     if cx.ed.docs.p.step_id() != cx.ed.play.last {
         cx.ed.play.fresh = 0;
     }
@@ -167,7 +161,6 @@ fn played(ui: &mut Ui, cx: &mut Cx, r: Rect) {
         });
     });
 }
-/// Die Szene passt nicht zum Text: sagen, warum
 fn problem(ui: &Ui, cx: &mut Cx, r: Rect) {
     let Some(t) = &cx.ed.problem else { return };
     let place = crate::console::place(t);
@@ -187,11 +180,9 @@ fn problem(ui: &Ui, cx: &mut Cx, r: Rect) {
         }
     }
 }
-/// Erste Fläche senkrecht unter einem Punkt
 pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Option<glam::Vec3> {
     surface::ray(cx, p, glam::Vec3::NEG_Y, own).map(|h| h.pos)
 }
-/// Das Spiel ließ sich nicht laden: warum, statt für immer auf das Bild zu warten
 fn failed(ui: &Ui, r: Rect, e: &str) {
     let (p, wide) = (ui.painter().with_clip_rect(r), (r.width() - 60.0).clamp(80.0, 720.0));
     let text = |t: &str, size: f32, ink| p.layout(t.into(), egui::FontId::proportional(size), ink, wide);
@@ -213,7 +204,6 @@ fn failed(ui: &Ui, r: Rect, e: &str) {
         y += down;
     }
 }
-/// Wie weit das Laden ist
 fn progress() -> String {
     const STAGES: [&str; 5] =
         ["Graphics card", "Preparing shaders", "Loading models", "Loading textures", "Building the world"];

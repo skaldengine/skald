@@ -1,5 +1,3 @@
-"""Was an der Schleuse steht und sich bewegt: Tore, Ketten, Gerüste, Steg, Poller, Hebel."""
-
 from netz import *
 
 SOHLE = -2.6
@@ -7,7 +5,6 @@ rng = np.random.default_rng(4)
 
 
 def tor(breit, y0, y1):
-    """Hubtor aus Bohlen mit Eisenbändern. Ursprung unten in der Mitte"""
     h, teile = y1 - y0, []
     x = -breit / 2
     k = 0
@@ -31,7 +28,6 @@ def tor(breit, y0, y1):
     for x in (-breit * 0.33, breit * 0.33):
         for s in (-1, 1):
             teile.append(quader("wasser_eisen", [[x, h / 2, s * 0.197]], [[0.045, h / 2, 0.008]], 0.004, rauh=0.002))
-        # Öse für die Kette
         w = np.linspace(0, 2 * np.pi, 13)
         ring = np.stack([x + 0.09 * np.cos(w), h + 0.08 + 0.09 * np.sin(w), w * 0], 1)
         teile.append(rohr("wasser_eisen", ring, 0.02, 8, zu=False))
@@ -56,7 +52,6 @@ def kette(a, b, glied=0.075, r=0.011):
 
 
 def geruest(breit, hoch):
-    """Portal über einem Tor: Ständer, Streben, Welle mit Rad"""
     t, x = [], breit / 2 + 0.38
     for s in (-1, 1):
         for z in (-0.42, 0.42):
@@ -78,7 +73,6 @@ def geruest(breit, hoch):
     t.append(rohr("wasser_balken", welle, 0.13, 14, rauh=0.004))
     for a in (-breit * 0.33, breit * 0.33):
         t.append(rohr("wasser_eisen", [[a - 0.16, hoch + 0.36, 0], [a + 0.16, hoch + 0.36, 0]], 0.17, 16))
-    # Zahnrad an der Seite
     m = np.array([x + 0.42, hoch + 0.36, 0])
     w = np.linspace(0, 2 * np.pi, 29)
     rad = np.stack([m[0] + w * 0, m[1] + 0.72 * np.cos(w), m[2] + 0.72 * np.sin(w)], 1)
@@ -91,7 +85,6 @@ def geruest(breit, hoch):
     z = np.stack([m[0] + w * 0, m[1] + 0.80 * np.cos(w), m[2] + 0.80 * np.sin(w)], 1)
     D = np.array([drehung(0, np.degrees(a), 0) for a in w])
     t.append(quader("wasser_eisen", z, [[0.035, 0.05, 0.03]], 0.008, D))
-    # Schmales Dach gegen den Regen
     for s in (-1, 1):
         r, n = [], int((2 * x + 1.6) / 0.2)
         for k in range(n):
@@ -106,7 +99,6 @@ def geruest(breit, hoch):
 
 
 def steg(lang=9.0, breit=2.0):
-    """Holzsteg von der Mauer weg nach +x. Ursprung am Kopf der Mauer, Deck auf 0,75"""
     t, x = [], 0.0
     while x < lang:
         b = rng.uniform(0.16, 0.24)
@@ -144,7 +136,6 @@ def poller():
 
 
 def hebel():
-    """Sockel mit Schlitz. Der Griff ist ein eigenes Modell, das sich um den Ursprung dreht"""
     s = [
         quader("wasser_quader", [[0, 0.32, 0]], [[0.34, 0.34, 0.30]], 0.03, rauh=0.01),
         quader("wasser_eisen", [[-0.13, 0.80, 0], [0.13, 0.80, 0]], [[0.025, 0.2, 0.16]], 0.012, rauh=0.003),

@@ -1,8 +1,6 @@
-//! Gepflasterter Boden: Kopfstein und große Platten.
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, Tile, mix, rnd, st};
 
-/// Kopfsteinpflaster: gerundete Steine in versetzten Reihen, Erde und Feuchte in den Fugen
 pub fn cobble() -> Surface {
     let (t, v) = (Tile(31), Vec3::new);
     Surface::new(1024, 2.0, 0.045, |p| {
@@ -13,7 +11,6 @@ pub fn cobble() -> Surface {
         let cell = Vec2::new(x.floor().rem_euclid(N as f32), row.rem_euclid(N as f32));
         let f = Vec2::new(x - x.floor(), w.y * N as f32 - row) - 0.5;
         let id = |k: i32| rnd(cell.x as i32 + 40 * k, cell.y as i32, 9);
-        // Abstand zum Rand eines gerundeten Rechtecks
         let half = Vec2::new(0.43 - 0.06 * id(1), 0.42 - 0.05 * id(2));
         let q = (f.abs() - half + 0.17).max(Vec2::ZERO);
         let d = 0.17 - q.length() + 0.02 * t.fbm(p, [40; 2], 3, 0.6, 3);
@@ -27,7 +24,6 @@ pub fn cobble() -> Surface {
         Texel::new(mix(joint, stone * (0.72 + 0.35 * dome), on), h, 0.90 - 0.34 * on * (0.6 + 0.4 * dome))
     })
 }
-/// Alte Steinplatten, eine je Meter bei `size = 4`, mit abgetretenen Kanten
 pub fn tiles() -> Surface {
     let (t, v) = (Tile(33), Vec3::new);
     Surface::new(1024, 4.0, 0.030, |p| {

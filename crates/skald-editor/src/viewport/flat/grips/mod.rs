@@ -1,5 +1,3 @@
-//! Griffe für das, was in 2D neben Ort, Drehung und Größe zählt: Seiten eines Körpers, Reichweite und Richtung einer
-//! Lampe, Rand von Wasser und Leinwand, Enden eines Gelenks. In 3D gibt es dafür `viewport/dots/`.
 mod find;
 mod write;
 
@@ -16,7 +14,6 @@ use glam::Vec2;
 use skald_edit::Item;
 use write::Sets;
 
-/// So nah muss die Maus kommen
 const NEAR: f32 = 9.0;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -29,7 +26,6 @@ pub struct Grip {
 }
 struct Held {
     grip: Grip,
-    /// Wo gegriffen wurde, gemessen am Griff
     off: Vec2,
 }
 #[derive(Default)]
@@ -40,7 +36,6 @@ impl Grips {
     pub fn busy(&self) -> bool {
         self.held.is_some()
     }
-    /// Rückgabe: Die Maus gehört einem Griff. `free`: Sie darf einen greifen
     pub fn ui(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>, free: bool) -> bool {
         let Found { grips, lines } = found(cx);
         let line = Wire { g, p, stroke: Stroke::new(1.3, theme::LINK) };
@@ -86,7 +81,6 @@ impl Grips {
             return true;
         }
         let Some(m) = mouse else { return true };
-        // Ein Zittern der Hand ist noch kein Zug
         if ui.input(|i| i.pointer.press_origin()).is_some_and(|o| o.distance(m) < 3.0) {
             return true;
         }
@@ -95,7 +89,6 @@ impl Grips {
         if h.grip.sets.snaps() {
             to = Vec2::new(gizmo::step(to.x, snap), gizmo::step(to.y, snap));
         }
-        // Immer vom Anfang aus, damit sich beim Ziehen nichts aufsummiert
         let q = &mut cx.ed.docs.p;
         q.cancel();
         q.begin(&format!("Change {}", h.grip.name.to_lowercase()));
@@ -106,7 +99,6 @@ impl Grips {
         true
     }
 }
-/// Wo schon einer zum Verschieben liegt, gilt der. Mit dem Werkzeug zum Auswählen sind alle da
 fn free_of_handles(mut grips: Vec<Grip>, cx: &Cx, p: &Proj) -> Vec<Grip> {
     let frame = gizmo::frame(cx, p);
     let free = |q: Pos2| frame.as_ref().is_none_or(|f| !gizmo::covers(p, f, q));

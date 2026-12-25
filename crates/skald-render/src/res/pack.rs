@@ -1,5 +1,3 @@
-//! Was von einem Netz immer auf der Karte liegt, in einem Buffer: Grobes, der Baum darüber, die Materialtabelle. Bei
-//! Figuren alles.
 use super::{GpuMesh, turf::Turf};
 use crate::gpu_types::MeshGpu;
 use skald_asset::Model;
@@ -11,13 +9,11 @@ use std::sync::{
 
 pub(super) struct Packed {
     pub data: Vec<u8>,
-    /// Beginn jedes Teils
     off: [u64; PARTS],
 }
 const PARTS: usize = 11;
 
 impl Packed {
-    /// `ids`: Nummern der Materialien, sie stehen am Ende
     pub fn new(m: &Model, ids: &[u32]) -> Self {
         let f = &m.figure;
         let root = if f.vertices.is_empty() { m.root.bytes() } else { bytemuck::cast_slice(&f.clusters).to_vec() };
@@ -41,11 +37,9 @@ impl Packed {
             off[i] = data.len() as u64;
             data.extend_from_slice(p);
         }
-        // Dreiecke werden über das Wortende hinaus gelesen
         data.resize(data.len().next_multiple_of(16) + 16, 0);
         Self { data, off }
     }
-    /// Das Netz, dessen Daten in `buf` liegen
     pub fn mesh(&self, name: &str, m: Model, buf: Buffer) -> GpuMesh {
         static KEYS: AtomicU64 = AtomicU64::new(1);
         let at = |i: usize| buf.addr + self.off[i];
@@ -72,7 +66,6 @@ impl Packed {
         };
         let need = |i: &[u32]| i.iter().max().map_or(0, |v| v + 1);
         let far = m.info.rt_far as usize * 3;
-        // Ohne ein fernes Netz ist alles das nahe
         let near = if far > 0 { far / 3 } else { f.rt_materials.len() };
         GpuMesh {
             name: name.into(),

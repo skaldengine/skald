@@ -118,7 +118,7 @@ What it does when nothing else is said: it has 60 health, runs with 4.4 m/s, see
 
 ## Attacks
 
-`[[attacks]]` are those of [`skald/combat`](scripting.md#skaldcombat) with `reach = [from, to]`. The marker `an` in the clip says when a blow begins to hurt. Three more keys:
+`[[attacks]]` are those of [`skald/combat`](scripting.md#skaldcombat) with `reach = [from, to]`. The marker `on` in the clip says when a blow begins to hurt. Three more keys:
 
 | Key of an attack | Meaning |
 |---|---|
@@ -126,7 +126,7 @@ What it does when nothing else is said: it has 60 health, runs with 4.4 m/s, see
 | `tell` | Seconds from the first movement until it hurts, at least. Without it, `least` of [`[tell]`](#tell) |
 | `warn` | Radius of a circle on the ground that fills up until the blow lands |
 
-If the clip has no marker `an`, nobody knows when it begins to hurt: no time to read can be promised, no circle is drawn, and `ai:tell` carries no `secs`. Put `events` into the clip, see [Animation](animation.md).
+If the clip has no marker `on`, nobody knows when it begins to hurt: no time to read can be promised, no circle is drawn, and `ai:tell` carries no `secs`. Put `events` into the clip, see [Animation](animation.md).
 
 ## `[[pattern]]`
 
@@ -216,7 +216,7 @@ A fight is fair when every blow can be seen coming. If the clip of a blow is fas
 
 | Event | Fields |
 |---|---|
-| `ai:tell` | `me, who, foe, attack, secs, act`: it draws back, `secs` until it hurts. nil if the clip has no marker `an` |
+| `ai:tell` | `me, who, foe, attack, secs, act`: it draws back, `secs` until it hurts. nil if the clip has no marker `on` |
 | `ai:phase` | `me, who, foe, phase, number, was` |
 | `ai:reset` | `me, who`: it went home and is whole again |
 
@@ -325,7 +325,7 @@ The second line only does something while the boss is fighting with the hero. A 
 | What you see | Why, and what to do |
 |---|---|
 | It stands in front of the player and does nothing | `skald ai who warden`: `no pattern for 3.1 m` means that every pattern has a `near` that is too small. `leaves an opening` is the pause, `waits for a turn` is the [squad](squads.md#turns) |
-| Blows end in the air | `reach` in the file is longer than the weapon. Look at the moment of `an` with `skald strip` |
+| Blows end in the air | `reach` in the file is longer than the weapon. Look at the moment of `on` with `skald strip` |
 | It always does the same | Only one pattern fits the distance, or the others are cooling down. `patterns` in the answer above says it |
 | It looks as if it moved under water before a blow | `least` or `tell` is much longer than the clip takes. Make the drawing back longer in the clip, then it is not stretched |
 | The second phase never begins | `below` is a share: 0.5, not 50 |
@@ -351,6 +351,6 @@ The second line only does something while the boss is fighting with the hero. A 
 
 - A pattern consists of blows and pauses. Jumps, thrown things and places where the ground burns come from a script that listens to `ai:tell` or `sends`, or from an [ability](abilities.md) in a `[[do]]`.
 - One mind has one enemy at a time. With several players it fights the one it knows best, see [`team`](ai.md#mindsnametoml).
-- Creatures without a human skeleton fight with the same file, as long as their clips have the marker `an` and the attack names a [bone](beasts.md).
+- Creatures without a human skeleton fight with the same file, as long as their clips have the marker `on` and the attack names a [bone](beasts.md).
 
 A boss costs as much as any other mind, see [Cost](ai.md#cost).

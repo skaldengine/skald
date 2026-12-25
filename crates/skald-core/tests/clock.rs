@@ -1,8 +1,8 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::{game, run};
 use skald_core::script::Game;
+use support::{game, run};
 
 const WEEK: f64 = 7.0 * 86400.0;
 

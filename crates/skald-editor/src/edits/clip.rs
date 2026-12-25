@@ -1,10 +1,8 @@
-//! Kopieren und Einfügen als lesbarer Text.
 use super::count;
 use crate::{editor::Editor, inside, toast::Tone};
 use skald_edit::{Item, ThingId, without_heading};
 use std::collections::HashSet;
 
-/// In die Zwischenablage kommt lesbarer Text, wie er auch in der Datei steht
 pub fn copy(ed: &mut Editor) {
     take(ed, |t| without_heading(t).trim_end());
 }
@@ -14,7 +12,6 @@ pub fn cut(ed: &mut Editor) {
 }
 fn take(ed: &mut Editor, part: fn(&str) -> &str) {
     let one = |t: &ThingId| {
-        // Einzelne Zeilen eines `[[place]]`: nur sie, nicht alle
         let rows = ed.select.items().iter().filter(|i| i.thing == *t).map(|i| i.row).collect::<Option<Vec<_>>>();
         rows.map_or_else(|| ed.docs.p.source(*t), |r| ed.docs.p.source_rows(*t, &r))
     };
@@ -27,7 +24,6 @@ fn take(ed: &mut Editor, part: fn(&str) -> &str) {
 pub fn paste(ed: &mut Editor) {
     let (file, after) = ed.docs.target(ed.select.primary());
     let parts = pieces(&ed.clip);
-    // Aus einem Prefab heraus oder hinein: Es bleibt in der Welt, wo es war
     let to = inside::between(&ed.clip_at, &ed.look.frame);
     let new = ed.edit("Paste", |p| {
         let mut at = after;
@@ -52,21 +48,17 @@ pub fn paste(ed: &mut Editor) {
         ed.select.set(new);
     }
 }
-/// Text in seine Dinge zerlegen: Jedes `[[…]]` am Zeilenanfang beginnt ein neues, Kommentare darüber gehören dazu
 fn pieces(text: &str) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     let mut head = String::new();
     let mut inside = false;
     for l in text.lines() {
-        // In mehrzeiligen Texten steht nie ein neues Ding
         let quotes = l.matches("\"\"\"").count();
-        // `[[a.b]]` ist eine Liste in dem Ding, das schon begonnen hat
         let own = l.strip_prefix("[[").is_some_and(|h| !h.split(']').next().unwrap_or(h).contains('.'));
         let lone = !inside && (l.trim().is_empty() || l.starts_with('#'));
         if !inside && own {
             out.push(std::mem::take(&mut head));
         } else if let (false, Some(o)) = (lone, out.last_mut()) {
-            // Der Kommentar stand mitten im Ding
             o.push_str(&std::mem::take(&mut head));
         }
         let to = if lone || out.is_empty() { &mut head } else { out.last_mut().unwrap() };

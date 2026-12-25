@@ -1,4 +1,3 @@
-//! Die Tabelle aller Dinge im Bild, wie die Shader sie lesen.
 use super::{
     beside::{Beside, Of},
     decals,
@@ -26,39 +25,27 @@ use std::{
     },
 };
 
-/// So viele Einträge schreibt ein Kern am Stück
 const GRAIN: usize = 256;
 
-/// Die Dinge eines Bildes mit ihren Zeilen in der Tabelle
 pub struct Scene<'a> {
     pub things: &'a [Instance],
     pub table: &'a [InstanceGpu],
 }
 
-/// Was ein Bild dem nächsten an Speicher überlässt. Der Inhalt von Tabelle und Strahlen gilt nur in dem Bild, das ihn
-/// schrieb: Ein paar MB jedes Mal neu anzufordern, kostet mehr Seitenfehler, als das Füllen dauert
 #[derive(Default)]
 pub(crate) struct Lists {
-    /// Erst eine Zeile je Ding, dahinter weitere für die Strahlen
     pub table: Vec<InstanceGpu>,
     pub rays: Rays,
-    /// Je Stück der Tabelle, was ein Kern darin für die Strahlen fand
     pub found: Vec<Found>,
-    /// Worauf die Zeilen zeigen. Das bleibt auf der Karte liegen
     pub beside: Beside,
 }
 
-/// Was an irgendeinem Ding im Bild vorkommt
 pub struct About {
-    /// Aufkleber, die mit ihm wandern
     pub stuck: bool,
-    /// Haut, durch die Licht dringt
     pub flesh: bool,
-    /// Etwas ist ein Geist oder verblasst
     pub thin: bool,
 }
 
-/// Die Zeilen aller Dinge nach `lists`. `own`: Werte für Shader des Spiels
 pub fn table(
     lists: &mut Lists,
     cmd: &Cmd,
@@ -72,7 +59,6 @@ pub fn table(
     let (meshes, skinned) = (&res.meshes, &res.skinned);
     let mut paints = Paints { meshes, asked: Once::default(), base: 0, known: HashMap::new() };
     let mut stickers = HashMap::new();
-    // Was auf die Karte schreibt, geht den Kernen voraus
     beside.begin();
     let land = v.land.as_ref().map(|l| beside.put(Of::Land, &[LandGpu::new(l, res, v.growth.as_ref())]));
     looks(things).into_iter().for_each(|i| paints.add(beside, res, i));
@@ -109,7 +95,6 @@ pub fn table(
             glow: i.glow,
             variation: i.variation,
             tint: i.tint,
-            // Figuren haben hier den Fehler am Ende des Übergangs, siehe shaders/levels.slang
             lod_bias: skin.map_or(i.lod_bias, |s| s.error[1]),
             dissolve: i.dissolve,
             materials: if i.flags & I_LAND != 0 { land } else { paints.table(i) },
@@ -131,7 +116,6 @@ pub fn table(
             }),
         }
     };
-    // Was noch darin steht, wird gleich überschrieben
     into.resize(things.len(), InstanceGpu::zeroed());
     let [stuck, flesh, thin] = [false; 3].map(AtomicBool::new);
     each_with(into, GRAIN, |k, row| {
@@ -143,7 +127,6 @@ pub fn table(
     Ok(About { stuck: stuck.into_inner(), flesh: flesh.into_inner(), thin: thin.into_inner() })
 }
 
-/// Geschrieben wird nur einmal: Jedes Mal nähme es den anderen Kernen ihre Kopie davon weg
 fn note(to: &AtomicBool, on: bool) {
     if on && !to.load(Relaxed) {
         to.store(true, Relaxed);
@@ -151,7 +134,6 @@ fn note(to: &AtomicBool, on: bool) {
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
-    // Zwischen Kamera und Spielfigur wird Störendes aufgelöst
     let far = if i.flags & I_WIND != 0 { c.see_through.max(c.see_plants) } else { c.see_through };
     let near = || {
         i.skinned.is_none()
@@ -165,12 +147,10 @@ fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
         | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
 }
 
-/// Was daran Licht durchlässt, als Schalter für den Shader
 pub(crate) fn see(c: Clear) -> u32 {
     if c.kinds == 0 { 0 } else { I_GLASS | c.kinds << 8 | if c.pure() { I_CLEAR } else { 0 } }
 }
 
-/// Farbe (als Wurzel) und Menge, je ein Byte. 0 = sauber
 fn dirt([r, g, b, a]: [f32; 4]) -> u32 {
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     if byte(a) == 0 {
@@ -180,17 +160,14 @@ fn dirt([r, g, b, a]: [f32; 4]) -> u32 {
     }
 }
 
-/// Größte Streckung der drei Achsen
 fn stretch(i: &Instance) -> f32 {
     let [x, y, z] = [i.xform.x_axis, i.xform.y_axis, i.xform.z_axis].map(|a| a.truncate().length());
     x.max(y).max(z)
 }
 
-/// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
 struct Paints<'a> {
     meshes: &'a [GpuMesh],
     asked: Once,
-    /// Adresse, hinter der alle liegen
     base: u64,
     known: HashMap<(u32, usize), (u64, Clear)>,
 }

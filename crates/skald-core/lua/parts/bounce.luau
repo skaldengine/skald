@@ -1,4 +1,3 @@
--- Wirft hoch, wer darauf steigt
 local who = require("skald/who")
 local Bounce = { keys = { up = 11, push = v3(), reach = 0.8, sound = "" } }
 function Bounce.new() return { k = 0, base = 1 } end
@@ -15,7 +14,6 @@ function Bounce:tick(dt)
         emit("bounced", { who = e, by = t })
     end
     if self.k > 0 and e.alive then
-        -- Erst zusammengedrückt, dann schwingt sie aus
         self.k = math.max(self.k - dt * 1.6, 0)
         e.pos = self.home + UP * 0.12 * math.sin(self.k * 22) * self.k
     end

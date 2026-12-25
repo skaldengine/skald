@@ -1,4 +1,3 @@
-//! `cam`: Kamera setzen, schneiden, wackeln lassen, den Bildschirm teilen.
 use super::{
     R,
     access::{V3, attempt, table_or, with},
@@ -13,8 +12,6 @@ use skald_render::Camera;
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("cam", CamU(0, true))
 }
-/// Kamera eines Bildes, ab 0. Endet die Teilung, meldet sie das, statt still die erste zu bewegen.
-/// Das zweite: `cam` selbst steht auch für alle zusammen, `cam:view(1)` nur für das erste Bild
 struct CamU(usize, bool);
 
 #[derive(Deserialize)]
@@ -41,7 +38,6 @@ impl Default for MirrorOpts {
         Self { x: 0.34, y: 0.02, w: 0.32, h: 0.12 }
     }
 }
-/// Rückspiegel aufhängen oder, ohne Angaben, abnehmen
 fn mirror(lua: &Lua, o: Option<Table>) -> R<Option<CamU>> {
     let at = o.map(|o| table_or::<MirrorOpts>(lua, Some(o))).transpose()?.map(|o| [o.x, o.y, o.w, o.h]);
     if at.is_some_and(|a| !(a.iter().all(|v| (0.0..=1.0).contains(v)) && a[2] > 0.0 && a[3] > 0.0)) {
@@ -57,7 +53,6 @@ fn mirror(lua: &Lua, o: Option<Table>) -> R<Option<CamU>> {
         }
     })
 }
-/// Nummer aus dem Skript, ab 1, in die eigene
 pub(super) fn view_number(w: &World, n: Option<usize>) -> R<usize> {
     let (n, all) = (n.unwrap_or(1), w.panes.count());
     if n == 0 || n > all {
@@ -79,7 +74,6 @@ impl UserData for CamU {
         value(f, "roll", |c| c.roll, |c, v| c.roll = v);
         value(f, "focus", |c| c.focus, |c, v| c.focus = v);
         f.add_field_method_get("lens", |lua, c| lua.to_value(&eye(lua, c.0, |c| c.lens)?));
-        // Nur was in der Tabelle steht, ändert sich
         f.add_field_method_set("lens", |lua, c, v: Value| {
             let mut j = serde_json::to_value(eye(lua, c.0, |c| c.lens)?).map_err(mlua::Error::external)?;
             merge(&mut j, lua.from_value(v)?);
@@ -91,7 +85,6 @@ impl UserData for CamU {
         value(f, "squeeze", |c| c.lens.squeeze, |c, v| c.lens.squeeze = v.clamp(1.0, 2.5));
         value(f, "see_through", |c| c.see_through, |c, v| c.see_through = v);
         value(f, "see_plants", |c| c.see_plants, |c, v| c.see_plants = v);
-        // Wie viele Bilder der Bildschirm gerade zeigt
         f.add_field_method_get("views", |lua, _| with(lua, |w| w.panes.shown()));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
@@ -106,15 +99,12 @@ impl UserData for CamU {
             }
             with(lua, |w| w.split(n, l, o.gap.max(0.0)))
         });
-        // Rückspiegel: { x, y, w, h } als Anteil am Bildschirm, nil nimmt ihn ab. Zurück kommt seine Kamera
         m.add_method("mirror", |lua, _, o: Option<Table>| mirror(lua, o));
         m.add_method("view", |lua, _, n: usize| attempt(lua, |w| view_number(w, Some(n)).map(|k| CamU(k, false))));
-        // Diese Kamera zeigt das Ding nicht. Schatten und Spiegelbild bleiben
         m.add_method("hide", |lua, c, (e, on): (AnyUserData, Option<bool>)| {
             let id = e.borrow::<Ent>()?.0;
             with(lua, |w| w.panes.hide(id, c.0, on.unwrap_or(true)))
         });
-        // Scharf auf ein Ding, "name" oder "name:knochen". Ohne Ding gilt wieder cam.focus
         m.add_method("focus_on", |lua, c, (who, secs): (Value, Option<f32>)| {
             let secs = secs.unwrap_or(0.0);
             if c.0 > 0 {

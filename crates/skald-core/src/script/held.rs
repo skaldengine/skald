@@ -1,4 +1,3 @@
-//! `e:view{ pos = …, fov = 50 }`: ein Ding vor das Auge halten. `e.unseen`: nur noch Schatten und Spiegelbild.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -29,14 +28,12 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             }
         }
         let at = |k: &str| Ok::<_, mlua::Error>(o.get::<Option<V3>>(k)?.map_or(Vec3::ZERO, |v| v.0));
-        // Neigen, drehen, rollen in Grad: um x, y, z
         let (pos, rot, fov, on) = (at("pos")?, at("rot")?, o.get::<Option<f32>>("fov")?, o.get::<Option<Ent>>("on")?);
         let (id, on, view) = (t.0, on.map(|e| e.0), o.get::<Option<usize>>("view")?);
         attempt(lua, |w| {
             if on.is_some_and(|i| i == id || w.get(i).is_none_or(|p| p.held.is_none())) {
                 return bad("e:view: `on` has to be another entity that is in front of the eye itself");
             }
-            // Was auf etwas anderem liegt, ist vor demselben Auge
             let base = on.and_then(|i| w.get(i)).and_then(|p| p.held).map(|h| h.view);
             let view = base.map_or_else(|| view.map(|n| view_number(w, Some(n))).transpose(), |v| Ok(Some(v)))?;
             let Some(e) = w.get_mut(id) else { return Ok(()) };

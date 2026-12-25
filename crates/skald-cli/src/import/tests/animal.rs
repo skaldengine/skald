@@ -1,9 +1,7 @@
-//! Ein Vierbeiner mit den Knochennamen eines Menschen bekommt trotzdem vier Beine und schaut nach vorne.
 use super::*;
 
 #[test]
 fn four_feet_on_the_ground_are_an_animal() {
-    // Schaut wie in glTF üblich nach +z. Die Vorderbeine heißen wie Arme
     let mut j: Vec<(String, i32, [f32; 3])> = [
         ("Hips", -1, [0.0, 0.7, -0.4]),
         ("Spine", 0, [0.0, 0.0, 0.3]),
@@ -57,7 +55,6 @@ fn four_feet_on_the_ground_are_an_animal() {
     let i = load(&b, &opts()).unwrap();
     let beast = i.beast.expect("not seen as an animal");
     assert!(!i.human && beast.legs() == 4 && beast.turn == 180.0 && beast.kind == "dog", "{beast:?}");
-    // Der Kopf liegt danach vorne, bei −z
     let head = i.mesh.bones.iter().position(|b| b.name == "head").unwrap();
     assert!(i.mesh.vertices[head * 3].pos[2] < -0.3);
     assert!(beast.roles().starts_with("4 legs"), "{}", beast.roles());

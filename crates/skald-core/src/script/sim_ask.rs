@@ -1,4 +1,3 @@
-//! `sim`: zählen, suchen und Zeitreihen lesen.
 use super::{
     R,
     error::{bad, err},
@@ -17,7 +16,6 @@ pub(super) fn questions<M: UserDataMethods<SimU>>(m: &mut M) {
             living(lua, |l, _| ask(l, how, &kind, Some(&value), when.as_deref()))
         });
     }
-    // Eine ganze Frage als Text, wie in [series]
     m.add_method("ask", |lua, _, text: String| {
         living(lua, |l, _| {
             let a = Ask::read(&l.sim.stage, &text).map_err(err)?;
@@ -33,14 +31,12 @@ pub(super) fn questions<M: UserDataMethods<SimU>>(m: &mut M) {
         })
     });
     m.add_method("last", |lua, _, n: String| living(lua, |l, _| Ok(l.sim.series.last(&n))));
-    // Werte, Stunden zwischen zweien und wie viele ältere fehlen
     m.add_method("series", |lua, _, (n, most): (String, Option<usize>)| {
         living(lua, |l, _| match l.sim.series.get(&n) {
             Some(v) => {
                 let skip = v.len().saturating_sub(most.unwrap_or(usize::MAX));
                 Ok((v[skip..].to_vec(), l.sim.series.hours(), skip))
             }
-            // Vor der ersten vollen Stunde steht noch nichts da
             None if l.sim.series.names().next().is_none() => Ok((vec![], 1, 0)),
             None => {
                 let all = l.sim.series.names().cloned().collect::<Vec<_>>().join(", ");
@@ -50,7 +46,6 @@ pub(super) fn questions<M: UserDataMethods<SimU>>(m: &mut M) {
     });
 }
 fn ask(l: &mut Living, how: &str, kind: &str, value: Option<&str>, when: Option<&str>) -> R<f64> {
-    // Alle zählen: Das weiß die Tabelle, und jede Anzeige fragt es in jedem Bild
     if let ("count", None) = (how, when) {
         let t = l.sim.table(kind).map_err(err)?;
         return Ok(l.sim.stage.tables[t].count() as f64);

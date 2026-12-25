@@ -1,4 +1,3 @@
-//! Becken und Dünung für das Bild zusammenstellen: Stand, Strömung und wo es brodelt, Zelle für Zelle.
 use super::{
     Basin, Pool, Pools,
     grid::{DRY, Grid, WALL},
@@ -8,15 +7,11 @@ use skald_render::{Cell, Cells, Edge, Live, Tide};
 use skald_work::chunks;
 use std::sync::Arc;
 
-/// Mehr Zellen je Kante zeigt kein Bild
 const SHOWN: usize = 640;
-/// So viele alte Listen warten darauf, dass niemand sie mehr zeichnet
 const KEPT: usize = 3;
-/// Dünneres Wasser an einer Felswand ist nur Nässe, als Fläche gezeichnet stünde es senkrecht in der Luft
 const FILM: f32 = 0.15;
 
 impl Pools {
-    /// Alles bewegte Wasser, gesehen von `eye`. `None`, wenn alles stillsteht
     pub fn tide(&self, eye: Vec2) -> Option<Tide> {
         self.any().then(|| Tide {
             list: self.list.iter().map(|p| p.live(eye)).collect(),
@@ -42,7 +37,6 @@ impl Pool {
     }
 }
 impl Basin {
-    /// Zellen rund um die Kamera. Ist alles wie beim letzten Mal, sind es dieselben
     fn cells(&self, eye: Vec2) -> Cells {
         let g = &self.g;
         let mid = (eye - g.corner) / g.cell;
@@ -57,8 +51,6 @@ impl Basin {
         if let Some((_, c)) = shown.as_ref().filter(|s| s.0 == now) {
             return c.clone();
         }
-        // Die vorige Liste zeichnet oft noch jemand, die davor nicht mehr: Mehrere MB, die niemand neu anfordern muss.
-        // Woran der Renderer eine Liste wiedererkennt, hält er selbst fest, sie bleibt also eine andere
         let mut old = self.past.lock().unwrap();
         if let Some((_, c)) = shown.take() {
             old.push(c.list);
@@ -83,12 +75,9 @@ impl Basin {
 fn cell(g: &Grid, k: usize, quiet: bool) -> Cell {
     let h = g.h[k];
     if (g.lid[k] < g.level(k) || h <= DRY) && g.bars(k) {
-        // Tiefe 0 mit Brodeln -1: Hier endet die Fläche beider Seiten, siehe `barred` in water_live.slang
         return Cell::new(g.beside(k).unwrap_or(-9999.0), [0.0; 2], 0.0, -1.0);
     }
     if h <= DRY || g.steep(k) && (h < FILM || g.clings(k)) {
-        // Bis an eine Wand bleibt die Fläche waagrecht, am Strand läuft sie auf den Grund zu. Wände ohne Wasser daneben
-        // liegen unendlich hoch, das Bild braucht eine Zahl.
         let bed = g.beside(k).unwrap_or(if g.bed[k] >= WALL { -9999.0 } else { g.bed[k] });
         return Cell::new(bed, [0.0; 2], 0.0, 0.0);
     }
@@ -96,8 +85,6 @@ fn cell(g: &Grid, k: usize, quiet: bool) -> Cell {
     let churn = if quiet { 0.0 } else { churn(g, k, h, v) };
     Cell::new(g.bed[k] + h, v.into(), h, churn)
 }
-/// Eine Welle bricht, wo der Spiegel schneller steigt, als sie laufen kann. Schnellen schäumen, wo das Wasser die
-/// eigenen Wellen überholt, und vor Wänden, gegen die es prallt.
 fn churn(g: &Grid, k: usize, h: f32, v: Vec2) -> f32 {
     let wave = (9.81 * h.max(0.05)).sqrt();
     let breaking = ((g.rise(k) / wave - 0.16) * 3.0).clamp(0.0, 1.5);

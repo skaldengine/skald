@@ -1,5 +1,3 @@
-//! Aus vielen Schichten eine Szene: Dateien, die übereinanderliegen, Verweise auf Dinge anderer Dateien, Varianten und
-//! Erbschaften. Was stärker ist, steht näher am Ding: es selbst, seine Varianten, dann seine Verweise.
 use super::{DEEP, Layer, MOST, Prim, Prop, Ref, Spec, below, files::Files};
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -7,11 +5,9 @@ use std::{
     rc::Rc,
 };
 
-/// Die fertige Szene
 pub struct Whole {
     pub z_up: bool,
     pub meters: Option<f64>,
-    /// Zeitschritte je Sekunde
     pub rate: f64,
     pub about: String,
     pub root: Prim,
@@ -19,7 +15,6 @@ pub struct Whole {
 struct Work<'f> {
     f: &'f mut Files,
     layers: HashMap<String, Rc<Layer>>,
-    /// Dinge, die durch Verweise dazukamen
     count: usize,
 }
 
@@ -33,7 +28,6 @@ pub fn stage(f: &mut Files) -> Result<Whole> {
     Ok(Whole { z_up: l.z_up == Some(true), meters: l.meters, rate, about: l.about.clone(), root })
 }
 impl Work<'_> {
-    /// Eine Datei mit allen, die unter ihr liegen. `open`: welche gerade gelesen werden
     fn layer(&mut self, file: &str, open: &mut Vec<String>) -> Result<Rc<Layer>> {
         if let Some(l) = self.layers.get(file) {
             return Ok(l.clone());
@@ -71,7 +65,6 @@ impl Work<'_> {
         let what = "These files are missing or outside of the folder of the model, copy them next to it";
         self.f.lost.push((what, name.into()));
     }
-    /// Namen und Pfade gelten ab hier überall: Dateien vom Ordner der ersten aus, Pfade von ganz oben
     fn tidy(&mut self, p: &mut Prim, file: &str, path: &str) {
         for mut r in std::mem::take(&mut p.refs) {
             if r.file.is_empty() {
@@ -91,7 +84,6 @@ impl Work<'_> {
             a.links.iter_mut().for_each(|l| *l = whole(path, l));
             let Some(v) = a.value.as_mut().filter(|_| a.kind.starts_with("asset")) else { continue };
             for t in Rc::make_mut(v).texts.iter_mut() {
-                // Was es nicht gibt, behält seinen Namen. Ein Bild wird später noch anderswo gesucht
                 *t = self.f.resolve(file, t).unwrap_or_else(|| std::mem::take(t));
             }
         }
@@ -103,7 +95,6 @@ impl Work<'_> {
             self.tidy(c, file, &at);
         }
     }
-    /// Varianten und Verweise eines Dings einsetzen, dann die seiner Kinder. Was es nicht wirklich gibt, fällt weg
     fn solve(&mut self, p: &mut Prim, path: &str, deep: usize) -> Result<()> {
         ensure!(deep <= DEEP, "more than {DEEP} things hang below each other. Does a file contain itself?");
         let mut seen: HashSet<Ref> = HashSet::new();
@@ -137,7 +128,6 @@ impl Work<'_> {
         }
         Ok(())
     }
-    /// Das Ding hinter einem Verweis, das danach am Pfad `to` steht
     fn target(&mut self, r: &Ref, to: &str) -> Result<Option<Prim>> {
         let l = match self.layer(&r.file, &mut vec![]) {
             Ok(l) => l,
@@ -167,16 +157,13 @@ impl Work<'_> {
         Ok(Some(p))
     }
 }
-/// Dinge samt allen Varianten
 fn size(p: &Prim) -> usize {
     1 + p.children.iter().chain(p.variants.values().flat_map(|s| s.values())).map(size).sum::<usize>()
 }
-/// Ganzer Pfad ohne Varianten. `at`: das Ding, bei dem er steht
 fn whole(at: &str, path: &str) -> String {
     let mut out = if path.starts_with('/') { String::new() } else { at.trim_end_matches('/').to_string() };
     let mut plain = String::new();
     for part in path.split('{') {
-        // Hinter einer Variante geht es ohne Schrägstrich weiter
         let rest = part.split_once('}').map_or(part, |p| p.1);
         if !plain.is_empty() && !rest.is_empty() && !rest.starts_with(['/', '.']) {
             plain.push('/');
@@ -199,7 +186,6 @@ fn whole(at: &str, path: &str) -> String {
     }
     if out.is_empty() { "/".into() } else { out }
 }
-/// Was unter `from` lag, liegt jetzt unter `to`
 fn rebase(p: &mut Prim, from: &str, to: &str) {
     for l in p.props.values_mut().flat_map(|a| a.links.iter_mut()) {
         if let Some(rest) = l.strip_prefix(from).filter(|r| r.is_empty() || r.starts_with(['/', '.'])) {
@@ -209,7 +195,6 @@ fn rebase(p: &mut Prim, from: &str, to: &str) {
     let variants = p.variants.values_mut().flat_map(|s| s.values_mut());
     p.children.iter_mut().chain(variants).for_each(|c| rebase(c, from, to));
 }
-/// Ergänzt ein Ding um alles, was ein schwächeres mehr weiß
 fn merge(p: &mut Prim, weak: Prim) {
     if p.kind.is_empty() {
         p.kind = weak.kind;

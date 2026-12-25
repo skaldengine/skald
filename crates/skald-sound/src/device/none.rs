@@ -1,4 +1,3 @@
-//! Dasselbe wie `mod.rs` für ein Programm ohne das Merkmal `device`, etwa einen Server: Es gibt nie ein Ausgabegerät.
 use crate::mixer::{Mixer, Report, Speakers};
 use anyhow::{Result, bail};
 use std::{

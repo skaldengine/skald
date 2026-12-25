@@ -1,6 +1,3 @@
-//! Suche, die auch halbe Wörter findet: `brk wl` findet `Broken wall`.
-
-/// Wie gut `text` zu `query` passt, `None` = gar nicht. Größer ist besser
 pub fn score(query: &str, text: &str) -> Option<i32> {
     let low = text.to_lowercase();
     let mut sum = 0;
@@ -14,7 +11,6 @@ fn word(w: &str, text: &str) -> Option<i32> {
         let start = i == 0 || !text.as_bytes()[i - 1].is_ascii_alphanumeric();
         return Some(100 + if start { 60 } else { 0 } + if text.len() == w.len() { 80 } else { 0 } - i as i32);
     }
-    // Sonst die Buchstaben der Reihe nach, Wortanfänge und Folgen zählen mehr
     let (mut sum, mut last, mut from) = (0, None, 0);
     for c in w.chars() {
         let i = from + text[from..].find(c)?;

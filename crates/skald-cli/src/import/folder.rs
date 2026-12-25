@@ -1,5 +1,3 @@
-//! Ein ganzer Ordner auf einmal: jede Datei darin unter ihrem eigenen Namen. Eine kaputte hält die anderen nicht auf,
-//! und am Ende steht, was mitkam und was nicht.
 use super::{Opts, one, record, safe};
 use crate::names::{name_ok, slug};
 use anyhow::{Result, ensure};
@@ -9,9 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Tiefer sucht niemand seine Modelle
 const DEEP: usize = 16;
-/// Dateien mit Modellen darin, die nur ihr eigenes Programm lesen kann. Nur sie werden als ausgelassen genannt
 const FOREIGN: [&str; 15] = [
     "blend",
     "max",
@@ -32,19 +28,14 @@ const FOREIGN: [&str; 15] = [
 
 #[derive(Default)]
 struct Found {
-    /// Weg im Ordner und Name im Spiel
     files: Vec<(PathBuf, String)>,
-    /// Dasselbe noch einmal in einem anderen Format
     twins: Vec<PathBuf>,
-    /// Szenen anderer Engines. Sie enthalten die Modelle neben ihnen, und jede will ihren eigenen Namen
     scenes: Vec<PathBuf>,
-    /// Endung → Anzahl
     foreign: BTreeMap<String, usize>,
 }
 fn end(p: &Path) -> String {
     p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
 }
-/// Alle Dateien unter `dir`, Wege von dort aus. Verstecktes und Verknüpfungen bleiben draußen
 pub fn walk(dir: &Path, sub: &Path, deep: usize, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir.join(sub)).into_iter().flatten().flatten() {
         let (at, hidden) = (sub.join(e.file_name()), e.file_name().to_string_lossy().starts_with('.'));
@@ -55,8 +46,6 @@ pub fn walk(dir: &Path, sub: &Path, deep: usize, out: &mut Vec<PathBuf>) {
         }
     }
 }
-/// Wie die Dateien beim letzten Mal hießen: Weg im Ordner → Name. Was sich nicht unterscheiden lässt, fehlt. Dazu die
-/// Namen von Dingen aus anderen Ordnern, damit keine Datei hier sie nimmt. Bei ihnen steht der ganze Weg
 fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf, String>> {
     let old = record::load(dir)?;
     let mut by: HashMap<String, Vec<&PathBuf>> = HashMap::new();
@@ -70,7 +59,6 @@ fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf,
             out.insert(p.to_path_buf(), n.to_string());
         }
     }
-    // Gibt es die Datei nicht mehr, ist sie wohl umgezogen und liegt jetzt hier
     for (n, r) in old.iter().filter(|(_, r)| !by.contains_key(&r.file) && dir.join(&r.file).exists()) {
         for n in r.models.iter().chain([n]) {
             out.insert(dir.join(&r.file).join(n), n.clone());
@@ -78,15 +66,11 @@ fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf,
     }
     Ok(out)
 }
-/// Was davon gelesen wird und wie es heißt. `front`: davor in jedem Namen, `old`: Namen vom letzten Mal
 fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, String>) -> Found {
-    // Dasselbe Ding im besten Format zuerst
     let rank = |p: &Path| skald_read::MODELS.iter().position(|e| *e == end(p));
-    // Weiter oben liegt, was den kurzen Namen verdient
     let deep = |p: &Path| p.components().count();
     all.sort_by_key(|p| (deep(p), p.with_extension("").to_string_lossy().to_lowercase(), rank(p), p.clone()));
     let (mut f, mut things) = (Found::default(), HashSet::new());
-    // Ein Name vom letzten Mal steht vielleicht schon in Szenen, eine neue Datei darf ihn nicht nehmen
     let mut taken: BTreeSet<String> = old.values().cloned().collect();
     for p in all {
         let e = end(&p);
@@ -105,7 +89,6 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
         }
         let part = |s: Option<&std::ffi::OsStr>| slug(&s.unwrap_or_default().to_string_lossy());
         let (own, above) = (part(p.file_stem()), part(p.parent().and_then(Path::file_name)));
-        // `con.glb` hieße wie ein Gerät von Windows
         let own = match own {
             o if o.is_empty() => "model".into(),
             o if !name_ok(&o) => format!("model_{o}"),
@@ -113,7 +96,6 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
         };
         let with = |parts: &[&str]| parts.iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join("_");
         let front = front.unwrap_or_default();
-        // Gibt es den Namen schon, hilft der Ordner, und wenn der nicht reicht, eine Nummer
         let numbered = (2..).map(|k: usize| with(&[front, &above, &own, &k.to_string()]));
         let short = [with(&[front, &own]), with(&[front, &above, &own])];
         let count = |n: &str| n.strip_prefix(&format!("{}_", short[1])).is_some_and(|k| k.parse::<usize>().is_ok());
@@ -129,11 +111,9 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
     f
 }
 
-/// `only`: nur diese Dateien, Wege im Ordner. Wie sie heißen, hängt trotzdem an allen
 pub fn run(root: &Workspace, dir: &Path, o: &Opts, only: Option<&BTreeSet<PathBuf>>) -> Result<()> {
     let mut all = vec![];
     walk(&o.file, Path::new(""), 0, &mut all);
-    // Nur Bewegungen: --name nennt die Bibliothek und steht nicht vor jeder einzelnen
     let old = before(dir, &o.file, &all)?;
     let mut f = sort(all, o.name.as_deref().filter(|_| !o.motions), &old);
     let foreign = f.foreign.iter().map(|(e, n)| format!("{n} × .{e}")).collect::<Vec<_>>().join(", ");
@@ -151,7 +131,6 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts, only: Option<&BTreeSet<PathBu
             return Ok(());
         }
     }
-    // Lauter einzelne Bewegungen gehören zusammen
     let whole = std::path::absolute(&o.file)?;
     let pack = Some(slug(&whole.file_name().unwrap_or_default().to_string_lossy())).filter(|p| !p.is_empty());
     let pack = o.name.clone().filter(|_| o.motions).or(pack).unwrap_or("motions".into());
@@ -179,7 +158,6 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts, only: Option<&BTreeSet<PathBu
     if !foreign.is_empty() && only.is_none() {
         println!("  Not read: {foreign}. Only their own programs can open them, export .glb there");
     }
-    // Zwischen Bewegungen liegt oft eine Figur ohne welche, das ist kein Fehler
     let fine = failed.is_empty() || o.motions && failed.len() < f.files.len();
     ensure!(fine, "{} files could not be imported: {}", failed.len(), failed.join(", "));
     Ok(())
@@ -214,7 +192,6 @@ mod tests {
         record::save(&dir, &old).unwrap();
         let all: Vec<PathBuf> = ["x.obj", "a/x.obj", "y.obj"].map(PathBuf::from).to_vec();
         let old = before(&dir, &dir.join("pack"), &all).unwrap();
-        // `y` hieß von Hand anders, das gilt nur für seinen eigenen Auftrag
         let names: Vec<(String, String)> =
             sort(all, None, &old).files.into_iter().map(|(p, n)| (p.to_string_lossy().replace('\\', "/"), n)).collect();
         let is = |p: &str, n: &str| names.contains(&(p.into(), n.into()));

@@ -1,4 +1,3 @@
-//! `press`: Tasten drücken und das Spiel sofort so viele Bilder weiterrechnen.
 use super::{
     Command,
     args::{Args, Kind::*, may},

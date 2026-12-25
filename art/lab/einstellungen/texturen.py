@@ -1,5 +1,3 @@
-"""Zwei Texturen: Messing mit Patina und Kratzern, heller Kalkstein mit Poren. Kachelnd, 1024 Punkte."""
-
 import os
 import numpy as np
 from PIL import Image
@@ -8,7 +6,6 @@ N = 1024
 
 
 def rauschen(rng, von, bis, neigung=1.0, streck=1.0):
-    """Kachelndes Rauschen mit Wellen von `von` bis `bis` je Kachel, -1 bis 1. streck > 1 zieht es in x lang"""
     f = np.fft.fftfreq(N) * N
     k = np.hypot(f[:, None], f[None] * streck)
     a = np.where((k >= von) & (k <= bis), k.clip(1) ** -neigung, 0)

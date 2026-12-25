@@ -1,4 +1,3 @@
-//! Eine Zeile im Baum zeichnen und sagen, was mit ihr geschehen soll.
 use super::{
     Dragged, actions,
     model::{Node, What},
@@ -16,7 +15,6 @@ pub enum Act {
     Fold,
     Click,
     Focus,
-    /// Diese Dinge sollen hierher
     Drop(Vec<ThingId>),
 }
 const MENU: &[&str] = &[
@@ -152,7 +150,6 @@ fn drag(ui: &Ui, cx: &Cx, n: &Node, resp: &egui::Response, r: Rect) -> Option<Ac
     }
     None
 }
-/// Auge (0) und Schloss (1) am rechten Rand. Rückgabe: angeklickt
 fn switch(ui: &mut Ui, cx: &mut Cx, t: ThingId, r: Rect, k: usize, over: bool, title: &str) -> bool {
     let s = &mut cx.ed.select;
     let set = if k == 0 { &mut s.hidden } else { &mut s.locked };

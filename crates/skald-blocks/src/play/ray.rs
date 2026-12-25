@@ -1,4 +1,3 @@
-//! Welcher Block liegt auf dieser Linie? Von Zelle zu Zelle, keine wird übersprungen.
 use crate::{
     cell::{Cell, block},
     desc::ShapeDesc,
@@ -10,20 +9,16 @@ use glam::{IVec3, Vec3};
 pub struct Struck {
     pub at: IVec3,
     pub cell: Cell,
-    /// Die Zelle davor: Dorthin käme ein neuer Block
     pub before: IVec3,
     pub normal: Vec3,
     pub dist: f32,
 }
-/// `dir` hat die Länge 1. `stops`: welche Blöcke zählen
 pub fn ray(s: &Stand, from: Vec3, dir: Vec3, far: f32, stops: impl Fn(&crate::Kind) -> bool) -> Option<Struck> {
     if dir.length_squared() < 1e-8 || !from.is_finite() || !dir.is_finite() {
         return None;
     }
     let near = s.near();
-    // Wer auf einer Achse gar nicht läuft, bleibt in seiner Zelle, auch wenn er genau auf ihrer unteren Kante beginnt
     let step = IVec3::from(dir.to_array().map(|d| if d < 0.0 { -1 } else { 1 }));
-    // Weg bis zur nächsten Wand je Achse und von einer zur nächsten
     let each = dir.abs().max(Vec3::splat(1e-9)).recip();
     let mut at = block(from);
     let edge = at.as_vec3() + step.max(IVec3::ZERO).as_vec3();
@@ -40,7 +35,6 @@ pub fn ray(s: &Stand, from: Vec3, dir: Vec3, far: f32, stops: impl Fn(&crate::Ki
                 return Some(Struck { at, cell, before, normal: n, dist: d });
             }
         }
-        // Über und unter der Welt kommt nichts mehr
         if dir.y >= 0.0 && at.y >= s.maker.desc.height || dir.y <= 0.0 && at.y < 0 {
             return None;
         }
@@ -60,12 +54,10 @@ pub fn ray(s: &Stand, from: Vec3, dir: Vec3, far: f32, stops: impl Fn(&crate::Ki
     }
     None
 }
-/// Wo der Strahl die Gestalt in der Zelle trifft. `p`: sein Anfang von ihrer Ecke aus, `t`: wo er in die Zelle tritt
 fn enter(shape: ShapeDesc, p: Vec3, dir: Vec3, t: f32, normal: Vec3) -> Option<(f32, Vec3)> {
     let (lo, hi) = match shape {
         ShapeDesc::Cube | ShapeDesc::Liquid => return Some((t, normal)),
         ShapeDesc::Slab => (Vec3::ZERO, Vec3::new(1.0, 0.5, 1.0)),
-        // Etwas größer als das Bild davon, sonst trifft man es kaum
         ShapeDesc::Cross => (Vec3::new(0.15, 0.0, 0.15), Vec3::new(0.85, 0.8, 0.85)),
         ShapeDesc::Post => (Vec3::new(0.35, 0.0, 0.35), Vec3::new(0.65, 0.7, 0.65)),
     };

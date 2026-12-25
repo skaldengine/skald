@@ -1,5 +1,3 @@
-//! Einen Shader benutzen: an den ausgewählten Dingen, als Material, über dem Bild, am Wasser, an Teilchen. Jeder Weg ist ein
-//! Schritt für Rückgängig, und die ausprobierten Werte gehen mit.
 use super::{
     role::{Table, helpers, said, table, with},
     users,
@@ -15,7 +13,6 @@ pub struct It<'a> {
     pub text: &'a str,
     pub values: &'a Table,
 }
-/// Zeile eines Menüs. Rückgabe: angeklickt, das Menü geht dann zu
 fn line(ui: &mut Ui, on: bool, icon: &str, title: &str, tip: &str) -> bool {
     let r = ui.add_enabled(on, Button::new(format!("{icon}   {title}"))).on_hover_text(tip).on_disabled_hover_text(tip);
     if r.clicked() {
@@ -82,18 +79,15 @@ fn particles(ui: &mut Ui, cx: &mut Cx, it: &It) {
         }
     }
 }
-/// Material von null, an dem schon alles steht, was der Shader braucht
 fn fresh(cx: &Cx, it: &It) -> Table {
     let has = |s: &str| cx.ed.library.has(AssetKind::Texture, s);
     with(table(&it.shader.name, it.text, it.shader.does, has), &it.shader.name, it.values)
 }
-/// Ein altes bekommt den Shader, seine Werte, und was ihm dafür fehlt
 fn onto(old: &Table, new: &Table, d: Does) -> Table {
     let mut out = old.clone();
     out.remove("values");
     for (k, v) in new {
         let own = ["shader", "values"].contains(&k.as_str());
-        // Die Textur aus seinem Kopf ist für ein Material von null gedacht
         if own || !out.contains_key(k) && (k != "a" || !d.things()) {
             out.insert(k.clone(), v.clone());
         }
@@ -134,14 +128,12 @@ fn on_material(cx: &mut Cx, it: &It, name: &str) {
         set(p, id, &all, &old)
     });
 }
-/// Nur was anders ist, der Rest behält seine Schreibweise
 fn set(p: &mut Project, id: ThingId, new: &Table, old: &Table) -> anyhow::Result<()> {
     for (k, v) in new.iter().filter(|(k, v)| old.get(*k) != Some(*v)) {
         p.set(id, k, v.clone())?;
     }
     old.keys().filter(|k| !new.contains_key(*k)).try_for_each(|k| p.unset(id, k))
 }
-/// Jedes ihrer Materialien bekommt eine Fassung mit dem Shader. Andere Dinge mit demselben Material bleiben, wie sie sind
 fn on_things(cx: &mut Cx, it: &It) {
     let items = cx.ed.select.items().to_vec();
     let all: Vec<_> = items.iter().filter_map(|i| Some((*i, users::worn(cx, *i)?.1))).collect();
@@ -157,7 +149,6 @@ fn on_things(cx: &mut Cx, it: &It) {
         let mut made: BTreeMap<&String, String> = BTreeMap::new();
         for (m, old) in &olds {
             let name = if old.get("shader").is_some_and(|s| s == shader.as_str()) {
-                // Es hat ihn schon, dann geht es nur noch um die Werte
                 if let Some(id) = material::find(p, m) {
                     set(p, id, &onto(old, &new, it.shader.does), old)?;
                 }
@@ -179,7 +170,6 @@ fn on_things(cx: &mut Cx, it: &It) {
         cx.ed.material.name = n;
     }
 }
-/// Wasser und Quellen eines Effekts: nur Shader und Werte
 fn give(cx: &mut Cx, it: &It, all: &[ThingId]) {
     let values = Value::Object(it.values.clone());
     cx.ed.edit(&format!("Give it the shader {}", it.shader.name), |p| {
@@ -189,11 +179,9 @@ fn give(cx: &mut Cx, it: &It, all: &[ThingId]) {
         })
     });
 }
-/// So heißt ein Schritt
 fn called(v: &Table) -> &str {
     v.get("name").or(v.get("shader")).and_then(|n| n.as_str()).unwrap_or_default()
 }
-/// Was sein Kopf außerdem zeigt: Schritte, deren Speicher oder Bild er liest. Was die Szene schon hat, bleibt
 fn bring(cx: &mut Cx, it: &It, key: &str) {
     let list = cx.ed.docs.list();
     let has = |table: &str, t: &Table| {
@@ -212,7 +200,6 @@ fn bring(cx: &mut Cx, it: &It, key: &str) {
             .collect::<anyhow::Result<()>>()
     });
 }
-/// `key`: `screen`, `draw`, `light` oder `compute`
 fn step(cx: &mut Cx, it: &It, key: &str) {
     let name = &it.shader.name;
     let table = if key == "compute" { "compute" } else { "screen" };
@@ -220,7 +207,6 @@ fn step(cx: &mut Cx, it: &It, key: &str) {
     let mut t = with(said(name, it.text, if key == "light" { table } else { key }), name, it.values);
     match key {
         "draw" if !t.contains_key("picture") => drop(t.insert("picture".into(), json!({}))),
-        // So finden ihn die anderen Shader
         "compute" if !t.contains_key("name") => drop(t.insert("name".into(), plain(name).into())),
         "light" => drop(t.insert("at".into(), "light".into())),
         "screen" if t.get("at").is_some_and(|a| a == "light") => drop(t.remove("at")),

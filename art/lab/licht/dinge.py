@@ -1,13 +1,9 @@
-"""Kerze, Laterne, Leuchtschirm, Scheibe, Stab, Strahler und Sockel für die Lichtszene.
-python art/lab/licht/dinge.py"""
-
 from form import *
 
 EISEN, MESSING, HOLZ = "licht_eisen", "licht_messing", "licht_holz"
 
 
 def kerze():
-    """Schwebende Kerze, Ursprung am Docht"""
     r = np.random.default_rng(4)
     w = np.linspace(0, 2 * np.pi, 20, endpoint=False)
     y = np.linspace(0, 1, 16)
@@ -36,7 +32,6 @@ def kerze():
 
 
 def laterne():
-    """Sechseckige Handlaterne, Ursprung am Ring"""
     out, h0, h1, r = [], -0.40, -0.14, 0.078
     six = np.arange(6) * np.pi / 3
     platte = lambda y0, k: [(0, y0), (k, y0), (k + 0.006, y0 + 0.005), (k, y0 + 0.012), (0, y0 + 0.012)]
@@ -59,7 +54,6 @@ def laterne():
 
 
 def schirm():
-    """Papierschirm in einem Holzrahmen, 1.1 × 1.9 m, Ursprung am Boden, Blick nach +z. Das Papier ist die Lampe"""
     b, h, y0 = 0.55, 1.9, 0.12
     out = []
     for s in (-1, 1):
@@ -76,7 +70,6 @@ def schirm():
 
 
 def scheibe():
-    """Bronzering um eine leuchtende Scheibe von 1.5 m, Ursprung in ihrer Mitte, Blick nach +z"""
     w = np.linspace(0, 2 * np.pi, 120, endpoint=False)
     k = 1 + 0.012 * np.cos(w * 24)
     pr = [
@@ -104,7 +97,6 @@ def scheibe():
 
 
 def stab():
-    """Halter für einen leuchtenden Stab von 1.6 m, Ursprung am Boden, der Stab steht senkrecht"""
     fuss = [
         (0.17, 0),
         (0.17, 0.03),
@@ -126,8 +118,7 @@ def stab():
 
 
 def strahler():
-    """Gehäuse mit Linse, Ursprung an der Linse, strahlt nach -z"""
-    m = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]])  # y → -z
+    m = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]])
     k = [
         (0.0, -0.34),
         (0.05, -0.335),
@@ -173,7 +164,6 @@ def sockel():
 
 
 def kugeln():
-    """Drei Kugeln: matt, glänzend, metallisch. Zeigen Schatten, Spiegelbild und Glanz"""
     out = []
     for i, m in enumerate(("licht_matt", "licht_lack", "licht_metall")):
         t = np.linspace(0, np.pi, 40)

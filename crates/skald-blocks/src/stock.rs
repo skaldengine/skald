@@ -1,4 +1,3 @@
-//! Alle Blockarten mit ihren Nummern. Nummer 0 ist Luft, danach geht es nach dem Alphabet.
 use crate::{
     cell::Cell,
     desc::{BlockDesc, BlocksDesc, ShapeDesc},
@@ -12,17 +11,13 @@ pub struct Kind {
     pub name: String,
     pub desc: BlockDesc,
     pub shape: Shape,
-    /// Nummern in [`Stock::materials`]: Seiten, oben, unten
     pub faces: [u16; 3],
-    /// Trägt und hält auf
     pub solid: bool,
-    /// Verdeckt die Seiten seiner Nachbarn ganz
     pub hides: bool,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Stock {
     pub kinds: Vec<Kind>,
-    /// Materialien aller Seiten, jedes einmal
     pub materials: Vec<String>,
     by: BTreeMap<String, u16>,
 }
@@ -62,16 +57,13 @@ impl Stock {
         });
         at as u16
     }
-    /// Zelle voll von dieser Art. `None`: Es gibt keine mit diesem Namen
     pub fn cell(&self, name: &str) -> Option<Cell> {
         if name == "air" { Some(Cell(0)) } else { self.by.get(name).map(|k| Cell::new(*k, 0)) }
     }
-    /// Dasselbe, wo ein leerer Name Luft bedeutet
     pub(crate) fn or_air(&self, name: &str) -> Cell {
         self.cell(name).unwrap_or_default()
     }
     pub fn kind(&self, c: Cell) -> &Kind {
-        // Eine Nummer aus einem fremden Spielstand darf nichts zum Absturz bringen
         self.kinds.get(c.kind() as usize).unwrap_or(&self.kinds[0])
     }
     pub fn name(&self, c: Cell) -> &str {
@@ -83,7 +75,6 @@ impl Stock {
     pub fn is_liquid(&self, c: Cell) -> bool {
         self.kind(c).shape == ShapeDesc::Liquid
     }
-    /// Alle Namen außer Luft, für Meldungen
     pub fn names(&self) -> Vec<&str> {
         self.by.keys().map(String::as_str).collect()
     }

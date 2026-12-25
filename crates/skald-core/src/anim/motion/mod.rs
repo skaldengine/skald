@@ -1,6 +1,3 @@
-//! Knochenbewegungen im Spiel: Aufnahmen, Mischräume, Zustände und Bewegungssuche liefern Haltungen (`PoseSource`).
-//! [`Motion`] legt sie übereinander, gleicht Wechsel mit Trägheit aus, stellt die Füße fest und führt die Hände.
-//! Text-Animationen (`Pose`) laufen daneben und mischen sich beliebig darunter und darüber.
 mod alive;
 mod bake;
 mod body;

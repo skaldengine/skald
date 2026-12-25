@@ -1,13 +1,10 @@
-//! Spuren im Spielstand: die jüngsten, so tief, wie sie gerade noch sind.
 use super::Marks;
 use crate::Stamp;
 use anyhow::{Result, ensure};
 use glam::Vec2;
 use std::f32::consts::TAU;
 
-/// So viele Abdrücke stehen in einem Spielstand
 const KEPT: usize = 8192;
-/// Bytes eines Abdrucks
 const SIZE: usize = 21;
 
 impl Marks {

@@ -1,4 +1,3 @@
-//! Einstellungen des Werkzeugs, links über dem Bild.
 use super::{blocks, brush, forms, land, tiles};
 use crate::{
     asset::{Asset, AssetKind},
@@ -65,7 +64,6 @@ fn brush_ui(ui: &mut Ui, cx: &mut Cx) {
         .on_hover_text("Nothing is set on steeper surfaces. 180° also paints ceilings");
     ui.checkbox(&mut s.solid, "Characters bump into it");
 }
-/// Welche Modelle: anklicken wirft hinaus, dazu kommen sie aus der Liste, der Auswahl oder durch Hineinziehen
 fn models(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.look.craft.brush.models.clone();
     let area = Frame::new().fill(theme::WELL).corner_radius(6).inner_margin(Margin::same(6)).show(ui, |ui| {
@@ -117,7 +115,6 @@ fn models(ui: &mut Ui, cx: &mut Cx) {
     });
     ui.add_space(6.0);
 }
-/// Andere Modelle im Pinsel: Der Abstand folgt ihrer Breite, damit sie nicht ineinander stehen
 fn fit(cx: &mut Cx) {
     let s = &cx.ed.look.craft.brush;
     let Some(l) = cx.live.as_ref().filter(|_| s.fit != s.models && !s.models.is_empty()) else { return };
@@ -138,7 +135,6 @@ fn add(s: &mut brush::Set, n: String) {
         s.models.push(n);
     }
 }
-/// Die Modelle der Auswahl in den Pinsel
 pub fn take(cx: &mut Cx) {
     for i in cx.ed.select.items().to_vec() {
         if let Some(m) = cx.ed.docs.p.value(i, "model").and_then(|m| m.as_str().map(String::from)) {

@@ -1,4 +1,3 @@
-//! Flüssiges: oben eine Fläche, die dorthin abfällt, wohin es fließt, an den Seiten nur dort etwas, wo es frei steht.
 use super::{Quad, Work, frame, quad};
 use crate::{
     cell::{EDGE, FALLS, SIDES},
@@ -6,7 +5,6 @@ use crate::{
 };
 use glam::{IVec3, Vec2, Vec3};
 
-/// So viel bleibt bei einer Quelle bis zur Decke der Zelle frei
 const GAP: f32 = 1.0 / 9.0;
 const N: usize = EDGE as usize;
 
@@ -14,7 +12,6 @@ impl Work<'_> {
     fn is_wet(&self, p: IVec3) -> bool {
         self.kind(p).shape == ShapeDesc::Liquid
     }
-    /// So hoch steht es in dieser Zelle, 0 = gar nicht, 1 = bis oben
     fn level(&self, p: IVec3) -> f32 {
         if !self.is_wet(p) {
             return 0.0;
@@ -22,7 +19,6 @@ impl Work<'_> {
         let state = self.p.get(p).state();
         if state >= FALLS || p.y < EDGE && self.is_wet(p + IVec3::Y) { 1.0 } else { 1.0 - GAP * (state + 1) as f32 }
     }
-    /// Höhe an der Ecke zwischen vier Zellen. `p`: die mit dem größten x und z
     fn height(&self, p: IVec3) -> f32 {
         let all = [(0, 0), (-1, 0), (0, -1), (-1, -1)].map(|(x, z)| self.level(p + IVec3::new(x, 0, z)));
         let most = all.into_iter().fold(0.0, f32::max);
@@ -30,7 +26,6 @@ impl Work<'_> {
             return 1.0;
         }
         let wet = all.iter().filter(|h| **h > 0.0);
-        // Neben einer Quelle steht es so hoch wie sie: Sonst hätte ein See rundum eine Delle
         let n = wet.clone().count().max(1) as f32;
         if most >= 1.0 - GAP { most } else { wet.sum::<f32>() / n }
     }
@@ -51,7 +46,6 @@ impl Work<'_> {
             }
         }
     }
-    /// Eine Zelle. Liegt sie oben ganz eben, kommt sie in `flat`, das wird später zusammen gezeichnet
     fn cell(&self, p: IVec3, flat: &mut Option<u16>, out: &mut Vec<Quad>) -> bool {
         let (k, above) = (self.kind(p), p + IVec3::Y);
         let open = |q: IVec3| !self.hides(q) && !self.is_wet(q);
@@ -74,7 +68,6 @@ impl Work<'_> {
             if !open(p + SIDES[side]) {
                 continue;
             }
-            // Obere Ecken dieser Seite, von vorn gesehen links und rechts
             let [a, b] = [[0, 3], [2, 1], [1, 0], [3, 2]][[0, 1, 0, 0, 2, 3][side]];
             let corner = [(0, 0), (1, 0), (1, 1), (0, 1)].map(|(x, z)| p + IVec3::new(x, 0, z));
             let top = |i: usize| {
@@ -84,7 +77,6 @@ impl Work<'_> {
             let (l, r) = (top(a), top(b));
             let down = Vec3::NEG_Y * (l.y - p.y as f32 * self.size);
             let mut q = quad(l, (r - l).with_y(0.0), down, side, k.faces[0], [255; 4]);
-            // Rechts steht es vielleicht anders hoch als links
             let i =
                 q.at.iter().position(|v| (*v - r).with_y(0.0).length() < 0.01 && v.y > p.y as f32 * self.size + 0.01);
             i.into_iter().for_each(|i| q.at[i].y = r.y);
@@ -92,8 +84,6 @@ impl Work<'_> {
         }
         later
     }
-    /// Meter über dem Boden des Stücks, in denen die Oberfläche einer Schicht liegt. Grobe Zellen träfen das Meer nicht
-    /// genau: Es stünde am Übergang zur nächsten Stufe eine Kante im Wasser
     fn surface(&self, y: i32) -> f32 {
         let top = (y + 1) as f32 * self.size;
         let sea = (self.stand.maker.desc.sea - self.p.key.lo().y) as f32;
@@ -116,7 +106,6 @@ impl Work<'_> {
         }
     }
 }
-/// Eine geneigte Oberfläche
 fn slope(p: Vec3, h: [f32; 4], material: u16) -> Quad {
     let at = [(0.0, 0.0, 0), (0.0, 1.0, 3), (1.0, 1.0, 2), (1.0, 0.0, 1)].map(|(x, z, i)| p + Vec3::new(x, h[i], z));
     let normal = (at[1] - at[3]).cross(at[2] - at[0]).normalize_or(Vec3::Y);
