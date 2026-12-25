@@ -230,7 +230,7 @@ A part whose name an object already uses gets `part_` in front: `parts.light` be
 
 ## Commands
 
-The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. Every command that changes something knows `--dry`, which only says what would change, and can be taken back with `skald edit undo`. Before anything is written, the scene and everything that uses a changed prefab is read once with the change. If that gives an error, the files stay as they were.
+The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. Every command that changes something knows `--dry`, which only says what would change. While the editor or `skald dev` runs, `skald edit undo` takes it back. Before anything is written, the scene and everything that uses a changed prefab is read once with the change. If that gives an error, the files stay as they were.
 
 An address says which objects are meant:
 
@@ -241,7 +241,7 @@ An address says which objects are meant:
 | `tag:tree`, `model:lamp`, `has:light` | All with this tag, model or component |
 | `street.toml:12` | The object that is written in this line, also in a scene that does not load |
 
-`object move`, `copy`, `group`, `delete` and `keep` take several addresses: `skald object delete lamp_1 lamp_2`. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
+`object move`, `copy`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
 
 | Command | What it does |
 |---|---|
@@ -267,3 +267,5 @@ An address says which objects are meant:
 | `scene list`, `format`, `split` | The files of a scene. `format` puts children behind their parents, `split` keeps an object and everything below in one file |
 
 `changed` in the answer names every key with its old and new value, file and line. An empty `key` is a new or deleted object, `file` and `order` say that it was moved, `text` that only spaces or comments changed.
+
+`skald object` lists the commands, `skald object move --help` explains one, and agents find the same under the tools `object`, `component`, `prefab` and `edit`. `skald merge-file --install` lets git merge scenes object by object, see [Command line](cli.md#skald-merge-file).
