@@ -1,41 +1,31 @@
-import argparse, json, re, shutil, subprocess
+import argparse, json, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
 
-HASH = re.compile(r"-([0-9a-f]{16})(?=$|[./])")
 
-
-def artifacts(command):
+def messages(command):
     out = subprocess.run([*command, "--message-format=json"], check=True, stdout=subprocess.PIPE).stdout
-    lines = (json.loads(line) for line in out.decode("utf8").splitlines() if line.startswith("{"))
-    return [m for m in lines if m["reason"] == "compiler-artifact"]
+    return [json.loads(line) for line in out.decode("utf8").splitlines() if line.startswith("{")]
 
 
-def same_file(folder):
-    return {f.stat().st_ino: f.name for f in folder.iterdir() if f.is_file()}
+def unit(path, build):
+    inside = path.relative_to(build).parts
+    return build.joinpath(*inside[:2])
 
 
-def needed(found, deps):
-    known, hashes, unknown = same_file(deps), set(), set()
-    for path in (Path(p) for m in found for p in m["filenames"]):
-        name = path.name if path.parent == deps.resolve() else known.get(path.stat().st_ino, "")
-        match = HASH.search(name)
-        if match:
-            hashes.add(match[1])
-        elif "build" not in path.parts:
-            unknown.add(path.stem.removeprefix("lib"))
-    return hashes, unknown
-
-
-def sweep(deps, hashes, unknown):
-    for f in deps.iterdir():
-        match = HASH.search(f.name)
-        if match and match[1] not in hashes and f.name[: match.start()].removeprefix("lib") not in unknown:
-            yield f
+def needed(found, build):
+    known = {f.stat().st_ino: f for f in build.rglob("*") if f.is_file()}
+    units = {unit(Path(m["out_dir"]), build) for m in found if m["reason"] == "build-script-executed"}
+    for path in (Path(p) for m in found for p in m.get("filenames", ())):
+        path = path if path.is_relative_to(build) else known.get(path.stat().st_ino)
+        if path is None:
+            sys.exit("Cargo names a file that is in no folder of a unit, so nothing is removed")
+        units.add(unit(path, build))
+    return units
 
 
 def outdated(folder, found):
-    units = Counter(m["target"]["name"].replace("-", "_") for m in found)
+    units = Counter(m["target"]["name"].replace("-", "_") for m in found if m["reason"] == "compiler-artifact")
     kept = {}
     for f in folder.iterdir() if folder.is_dir() else ():
         kept.setdefault(f.name.rpartition("-")[0], []).append(f)
@@ -43,8 +33,8 @@ def outdated(folder, found):
         yield from sorted(all_of_it, key=lambda f: f.stat().st_mtime, reverse=True)[units[name] :]
 
 
-def size(path):
-    return sum(f.lstat().st_size for f in path.rglob("*")) if path.is_dir() else path.lstat().st_size
+def size(folder):
+    return sum(f.lstat().st_size for f in folder.rglob("*"))
 
 
 def main():
@@ -52,13 +42,15 @@ def main():
     ask.add_argument("target", type=Path, help="folder of the profile, such as target/fast")
     ask.add_argument("packages", nargs="+", help="arguments of cargo check and cargo test")
     args = ask.parse_args()
-    found = artifacts(["cargo", "check", "--tests", *args.packages])
-    found += artifacts(["cargo", "test", "--no-run", *args.packages])
-    deps = args.target / "deps"
-    old = [*sweep(deps, *needed(found, deps)), *outdated(args.target / "incremental", found)]
-    print(f"{len(old)} outdated files and folders, {sum(map(size, old)) / 1e6:.0f} MB")
-    for path in old:
-        shutil.rmtree(path) if path.is_dir() else path.unlink()
+    found = messages(["cargo", "check", "--tests", *args.packages])
+    found += messages(["cargo", "test", "--no-run", *args.packages])
+    target = args.target.resolve()
+    units = needed(found, target / "build")
+    old = [f for f in (target / "build").glob("*/*") if f.is_dir() and f not in units]
+    old += outdated(target / "incremental", found)
+    print(f"{len(old)} outdated folders, {sum(map(size, old)) / 1e6:.0f} MB, {len(units)} units stay")
+    for folder in old:
+        shutil.rmtree(folder)
 
 
 main()
