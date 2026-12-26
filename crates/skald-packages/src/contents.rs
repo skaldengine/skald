@@ -10,7 +10,7 @@ use std::{
 };
 
 pub const LARGEST: u64 = 512 << 20;
-pub const NETWORK: [&str; 25] = [
+pub const NETWORK: [&str; 24] = [
     "goods",
     "match",
     "match/board",
