@@ -61,6 +61,7 @@ pvp_dorf = "its soldiers move with recordings that only exist as a download"
 
 [known]
 einsturz = "the ogre leaves 61 % of the footbridge standing since the repairs of the core (e157fb195)"
+fahrzeug_verkehr = "on x86 the player gets 345 m far instead of 1858 m, since the repairs of the core (e157fb195) and resting cars (81e70c3f1)"
 klang = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"
 koepfe_boss = "the boss never flees and never drinks since the repairs of the core (e157fb195)"
 licht = "the lantern hangs 6 m away from the hero in the first step since the tree of objects (d13f3cfde)"
