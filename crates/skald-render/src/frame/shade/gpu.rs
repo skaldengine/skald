@@ -7,6 +7,8 @@ pub struct SightGpu {
     pub vp: [f32; 16],
     pub sides: [[f32; 4]; 5],
     pub to_light: [f32; 4],
+    pub mid: [f32; 3],
+    pub reach: f32,
     pub texel: f32,
     pub spread: f32,
     pub corner: [u32; 2],

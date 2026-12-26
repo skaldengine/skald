@@ -37,6 +37,7 @@ const REST: u64 = 8;
 const PAGES_REST: u64 = 20;
 const OLD: u64 = 600;
 const FINE: f32 = 0.75;
+const BLURRED: f32 = 0.5;
 const SUN: usize = MOST * 2;
 
 pub struct Made(Steps);
@@ -54,6 +55,7 @@ pub struct Shadows {
     turn: u64,
     hearts: [Vec3; MOST],
     eye: Vec3,
+    sun_radius: f32,
     work: Work,
     pub(super) roofs: Roofs,
 }
@@ -74,6 +76,7 @@ impl Shadows {
             turn: START,
             hearts: [Vec3::ZERO; MOST],
             eye: Vec3::ZERO,
+            sun_radius: 0.0,
             work: Work::default(),
             roofs: Roofs::default(),
         })
@@ -105,6 +108,7 @@ impl Shadows {
         if !live || bright <= 0.0 || self.all[0].is_none() {
             self.forget_sun();
         }
+        self.sun_radius = e.sun_radius();
         self.hearts = [s.eye; MOST];
         self.hearts[0] = heart(s.eye, s.look, self.grade.reach[0]);
         let anew = if bright > 0.0 { self.follow(e.sun_dir(), s.eye) } else { [false; MOST] };
@@ -219,8 +223,10 @@ impl Shadows {
             vp: f.matrix().to_cols_array(),
             sides: f.sides().map(|s| s.to_array()),
             to_light: f.sun.extend(0.0).to_array(),
+            mid: self.hearts[nr].into(),
+            reach: f.roams(),
             texel: f.texel * FINE * self.rough[slot],
-            spread: 0.0,
+            spread: self.sun_radius * BLURRED * self.rough[slot],
             corner: f.corner(self.grade.size),
         };
         self.work.add((slot, self.rough[slot]), sight, &seeds);

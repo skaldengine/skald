@@ -138,6 +138,8 @@ impl Roofs {
             vp: fit.matrix().to_cols_array(),
             sides: fit.sides().map(|s| s.to_array()),
             to_light: [0.0; 4],
+            mid: [0.0; 3],
+            reach: 0.0,
             texel: fit.texel() * COARSE,
             spread: 0.0,
             corner: [0; 2],
