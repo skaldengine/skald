@@ -149,6 +149,15 @@ fn a_package_replaces_what_the_engine_has_only_if_the_game_says_so() {
     assert_eq!(g.eval("return _parts().door").unwrap(), "lamps/parts/door");
 }
 #[test]
+fn a_track_of_a_package_becomes_a_road() {
+    let oval = "points = \"\"\"\n0 0\n0 -150\n60 -220\n160 -220\n220 -150\n220 0\n160 70\n60 70\n\"\"\"\n\
+                [materials]\nroad = \"lamps_road\"\n";
+    let more = [("packages/lamps/tracks/oval.toml", oval), ("packages/lamps/surfaces.toml", "[asphalt]\ngrip = 0.5\n")];
+    let (mut a, _) = play("package_track", &more);
+    a.load_infos(&["track_oval".to_string()].into()).unwrap();
+    assert!(a.models["track_oval"].materials.iter().any(|m| m == "lamps_road"));
+}
+#[test]
 fn a_module_that_moved_into_a_package_is_there_once() {
     let more = [
         ("game.toml", "title = \"t\"\nstart = \"lamps\"\n[packages]\nlamps = \"1\"\nempty = \"1\"\nrpg = \"0.1\"\n"),
