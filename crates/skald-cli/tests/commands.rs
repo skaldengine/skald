@@ -2,6 +2,8 @@
 mod agents;
 #[path = "commands/asking.rs"]
 mod asking;
+#[path = "commands/first_game.rs"]
+mod first_game;
 #[path = "commands/mcp.rs"]
 mod mcp;
 

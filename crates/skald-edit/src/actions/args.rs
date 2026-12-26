@@ -3,6 +3,7 @@ use serde_json::{Map, Value};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
     Address,
+    Several,
     Addresses,
     Text,
     Texts,
@@ -36,11 +37,8 @@ impl Arg {
         let texts = |v: &Value| v.as_array().is_some_and(|l| l.iter().all(Value::is_string));
         let numbers = |v: &Value| v.as_array().is_some_and(|l| l.len() == 3 && l.iter().all(Value::is_number));
         let (fits, words) = match self.kind {
-            Kind::Address if value.is_array() => {
-                (false, "one text, and a pattern in it takes several: coin* or tag:coin")
-            }
             Kind::Address => (value.is_string(), "the address of an object"),
-            Kind::Addresses => (value.is_string() || texts(value), "one or more addresses of objects"),
+            Kind::Several | Kind::Addresses => (value.is_string() || texts(value), "one or more addresses of objects"),
             Kind::Text => (value.is_string(), "a text"),
             Kind::Texts => (value.is_string() || texts(value), "one or more texts"),
             Kind::Number => (value.is_number(), "a number"),

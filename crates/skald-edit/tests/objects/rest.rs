@@ -46,6 +46,8 @@ fn copies_count_on_and_leave_one_empty_line_between_them() {
     trip(&place, &mut p, "object.add", json!({"name": "door"}));
     let made = trip(&place, &mut p, "object.copy", json!({"what": "coin1", "count": 2, "step": [2, 0, 0]}));
     assert_eq!(made.more["paths"], json!(["coin2", "coin3"]));
+    trip(&place, &mut p, "object.set", json!({"what": ["coin2", "coin3"], "key": "scale", "value": 2}));
+    assert_eq!((value(&mut p, "coin2", "scale"), value(&mut p, "coin3", "scale")), (json!(2), json!(2)));
     let now = p.text("scenes/s.toml").unwrap();
     assert!(!now.contains("\n\n\n") && now.matches("\n\n[[object]]").count() == 3, "{now}");
 }

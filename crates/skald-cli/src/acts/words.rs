@@ -88,7 +88,7 @@ fn by_place<C: 'static>(action: &Action<C>, loose: &[&str], out: &mut Map<String
     }
     let Some(word) = rest.first() else { return Ok(()) };
     match action.args.first() {
-        Some(a) if a.kind == Kind::Address && a.must => {
+        Some(a) if matches!(a.kind, Kind::Address | Kind::Several) && a.must => {
             bail!("{} does not know what to do with '{word}'. Several objects at once: car/*, tag:tree", action.name)
         }
         _ => bail!("{} does not know what to do with '{word}'", action.name),
@@ -117,7 +117,7 @@ fn typed(arg: &Arg, text: &str) -> Result<Value> {
         Kind::Pairs => pairs(text).with_context(|| format!("{name} takes KEY=VALUE, not '{text}'"))?,
         Kind::Addresses | Kind::Texts => json!([text]),
         Kind::Any => guess(text),
-        Kind::Address | Kind::Text | Kind::Choice(_) => json!(text),
+        Kind::Address | Kind::Several | Kind::Text | Kind::Choice(_) => json!(text),
     })
 }
 fn several(kind: Kind) -> bool {

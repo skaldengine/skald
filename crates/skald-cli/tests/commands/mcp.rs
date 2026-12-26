@@ -5,14 +5,14 @@ use std::{
     process::{Child, ChildStdin, ChildStdout, Stdio},
 };
 
-struct Agent {
+pub(super) struct Agent {
     child: Child,
     to: Option<ChildStdin>,
     from: BufReader<ChildStdout>,
     count: u32,
 }
 impl Agent {
-    fn new(p: &Project, name: &str) -> Self {
+    pub(super) fn new(p: &Project, name: &str) -> Self {
         let mut c = p.command(env!("CARGO_BIN_EXE_skald"));
         let mut child = c.arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let (to, from) = (child.stdin.take(), BufReader::new(child.stdout.take().unwrap()));
@@ -31,10 +31,13 @@ impl Agent {
         assert_eq!(answer["id"], self.count, "{answer}");
         answer["result"].take()
     }
-    fn object(&mut self, args: Value) -> Result<Value, String> {
-        let result = self.asks("tools/call", json!({"name": "object", "arguments": args}));
+    pub(super) fn calls(&mut self, tool: &str, args: Value) -> Result<String, String> {
+        let result = self.asks("tools/call", json!({"name": tool, "arguments": args}));
         let text = result["content"][0]["text"].as_str().unwrap().to_string();
-        if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap()) }
+        if result["isError"] == true { Err(text) } else { Ok(text) }
+    }
+    fn object(&mut self, args: Value) -> Result<Value, String> {
+        self.calls("object", args).map(|text| serde_json::from_str(&text).unwrap())
     }
     fn puts(&mut self, x: u32, over: bool) -> Result<Value, String> {
         let mut args = json!({"do": "set", "what": "box", "key": "pos", "value": [x, 0, 0], "scene": "pile"});

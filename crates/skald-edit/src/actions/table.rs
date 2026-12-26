@@ -6,6 +6,7 @@ use Effect::{Changes, Reads, Runs};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
+const EACH: Arg = Arg::must("what", Kind::Several, ADDRESS);
 pub(super) const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
 
@@ -51,7 +52,7 @@ pub static ALL: &[Action] = &[
         name: "object.set",
         help: "Change values of one or more objects",
         args: &[
-            WHAT,
+            EACH,
             Arg::may("key", Kind::Text, "For example pos, light.power or active"),
             Arg::may("value", Kind::Any, "The new value, also *2 or +0.5"),
             WITH,
@@ -62,7 +63,7 @@ pub static ALL: &[Action] = &[
     Action {
         name: "object.unset",
         help: "Take a key away, so that its default or the value of the prefab counts again",
-        args: &[WHAT, Arg::must("key", Kind::Text, "For example light.power")],
+        args: &[EACH, Arg::must("key", Kind::Text, "For example light.power")],
         effect: Changes,
         run: Some(object::unset),
     },
