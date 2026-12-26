@@ -135,6 +135,7 @@ packages/lanterns/
   characters/, anims/
   effects/              fx:play("lanterns_glow")
   scenes/, bots/        examples, playable on their own
+  example/              files of the game around the example
   check.luau            finds mistakes in the files of a game that uses it
   folders.toml          "lanterns/*.toml are mine, this is their form"
   docs/lanterns.md      skald docs lanterns
@@ -213,6 +214,8 @@ Files and folders whose names begin with a dot are not part of a package. No gam
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
+An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: `skald package check` lays what is in it beside the `game.toml` of the small game it makes. A game that uses the package never sees this folder. `example/items.toml` for example becomes `items.toml`.
+
 ### Names of the engine
 
 A package that brings something under a name of the engine is an error that names both. Mostly it is an accident, and then the package needs another name. If the package is meant to replace it, the game says so:
@@ -239,6 +242,8 @@ Before the `=` stands what is replaced, after it the package that may do so.
 The line only allows it, it brings nothing by itself. `skald check` names a line whose package does not have such a thing. A component with the name of one of the engine is always an error, also in the game.
 
 What the game itself puts in its own files needs no line.
+
+Some things of the engine are on their way into packages of Skald: the slashes and spells into `effects`, the story into `story`, bag, quests and shops into `rpg`, the 2D platformer into `platformer`. These packages bring them under the old names, which is no error. In a game with one of these packages both names of a module lead to the package: `require("skald/bag")` returns the same as `require("@rpg/bag")`.
 
 ## What a package adds to the engine
 
@@ -388,7 +393,7 @@ This is there so that nobody forgets the line. It is no wall against a package t
 
 ## The same packages on all sides
 
-Who plays together needs the same packages, wherever they lie: beside the game or in the `packages/` of the workspace. Skald compares their versions and every file that changes the game: scripts, components, rules for the network, scenes and all other TOML. Pictures, sounds, models, `texts/`, `docs/`, `settings.toml`, `check.luau` and `folders.toml` may differ, and so may packages that the game does not use.
+Who plays together needs the same packages, wherever they lie: beside the game or in the `packages/` of the workspace. Skald compares their versions and every file that changes the game: scripts, components, rules for the network, scenes and all other TOML. Pictures, sounds, models, `texts/`, `docs/`, `example/`, `settings.toml`, `check.luau` and `folders.toml` may differ, and so may packages that the game does not use.
 
 Whoever has something else cannot come in and reads which package it is:
 
