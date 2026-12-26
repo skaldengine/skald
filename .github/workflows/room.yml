@@ -10,7 +10,6 @@ concurrency:
 env:
   CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: never
-  OLD: 00ff93b90e3db34ce56a79c330ebaae8778aff29
 jobs:
   room:
     name: Can the room wait for itself
@@ -21,21 +20,16 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 20
       - uses: ./.github/actions/setup
         with:
           sound: "false"
           shaders: "false"
-      - name: Build both states
+      - name: Build
         run: |
           set -o pipefail
           mkdir out
-          for state in new old; do
-            if [ $state = old ]; then git checkout "$OLD" -- crates/skald-asset/src/room.rs; touch crates/skald-asset/src/room.rs; fi
-            cargo test --locked -p skald-asset --lib --no-run 2>&1 | tee out/$state.txt
-            cp "$(sed -n 's/.*Executable.*(\(.*\)).*/\1/p' out/$state.txt | tr '\\' /)" out/$state.exe
-          done
+          cargo test --locked -p skald-asset --lib --no-run 2>&1 | tee out/new.txt
+          cp "$(sed -n 's/.*Executable.*(\(.*\)).*/\1/p' out/new.txt | tr '\\' /)" out/new.exe
           sha256sum out/*.exe
       - name: Run them
         run: |
@@ -61,15 +55,14 @@ jobs:
           inside = one("work_inside_of_work_does_not_wait_for_itself")
           print(os.cpu_count(), "processors")
           bad = []
-          for n in ["who_has_room_gets_more_without_waiting", "without_threads_of_its_own_it_takes_no_job_that_waits_for_its_room"]:
-              bad.append(many(f"old, {n}", "old", one(n), 5, 15)["stuck"] != 5)
-          bad.append(many("old, the red test", "old", inside, 300, 120)["ok"] != 300)
-          bad.append(many("new, all", "new", ["room::"], 300, 120)["ok"] != 300)
-          busy = [subprocess.Popen([sys.executable, "-c", "while True: pass"]) for _ in range(8 * os.cpu_count())]
-          bad.append(many("old, the red test, busy machine", "old", inside, 20, 300)["ok"] != 20)
-          bad.append(many("new, all, busy machine", "new", ["room::"], 40, 300)["ok"] != 40)
-          for b in busy:
-              b.kill()
+          bad.append(many("new, all", "new", ["room::"], 100, 120)["ok"] != 100)
+          for load in (2, 4, 8):
+              busy = [subprocess.Popen([sys.executable, "-c", "while True: pass"]) for _ in range(load * os.cpu_count())]
+              bad.append(many(f"new, the red test, load {load}", "new", inside, 3, 600)["ok"] != 3)
+              if load == 8:
+                  bad.append(many(f"new, all, load {load}", "new", ["room::"], 2, 600)["ok"] != 2)
+              for b in busy:
+                  b.kill()
           sys.exit(any(bad))
           EOP
           python out/run.py

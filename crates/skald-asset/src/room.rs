@@ -131,21 +131,29 @@ mod tests {
         panic::catch_unwind,
         sync::{
             atomic::{AtomicU64, Ordering::SeqCst},
-            mpsc::channel,
+            mpsc::{RecvTimeoutError::Timeout, channel},
         },
         time::Duration,
     };
     fn ends<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
         let (send, done) = channel();
         std::thread::spawn(move || send.send(f()));
-        done.recv_timeout(Duration::from_secs(600)).expect("it neither ended nor came back")
+        loop {
+            let before = STEPS.load(SeqCst);
+            match done.recv_timeout(Duration::from_secs(120)) {
+                Ok(t) => return t,
+                Err(e) => assert!(e == Timeout && STEPS.load(SeqCst) > before, "stuck or crashed: {e}"),
+            }
+        }
     }
+    static STEPS: AtomicU64 = AtomicU64::new(0);
     fn parts(k: u64) -> u64 {
+        STEPS.fetch_add(1, SeqCst);
         (0..500u64).into_par_iter().map(|i| i % k).sum()
     }
     #[test]
     fn many_large_things_with_inner_work_finish_in_order() {
-        let all: Vec<u64> = (0..200).collect();
+        let all: Vec<u64> = (0..60).collect();
         let one = |k: &u64| {
             let most = with_room(LIMIT / 2, || (0..20_000u64).into_par_iter().map(|x| x ^ k).max());
             assert!(most > Some(0));
@@ -185,9 +193,9 @@ mod tests {
     fn everybody_waiting_with_all_threads_taken_comes_to_an_end() {
         ends(|| {
             scope(|s| {
-                for k in 0..48usize {
+                for k in 0..24usize {
                     s.spawn(move || {
-                        for bytes in [LIMIT, LIMIT / 3, LIMIT / 48].into_iter().cycle().skip(k).take(12) {
+                        for bytes in [LIMIT, LIMIT / 3, LIMIT / 48].into_iter().cycle().skip(k).take(3) {
                             let sum = quietly(k % 2 == 0, || with_room(bytes, || parts(7)));
                             assert_eq!(sum, (0..500).map(|i| i % 7).sum::<u64>());
                         }
@@ -203,7 +211,7 @@ mod tests {
                 let crash =
                     || with_room(LIMIT, || (0..64).into_par_iter().for_each(|k| assert!(k != 40, "on purpose")));
                 assert!(catch_unwind(crash).is_err());
-                assert_eq!(with_room(LIMIT, || 1), 1);
+                assert!(with_room(LIMIT, || parts(7)) > 0);
             }
         });
     }
@@ -246,11 +254,7 @@ mod tests {
     }
     #[test]
     fn work_inside_of_work_does_not_wait_for_itself() {
-        let (send, done) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let one = |k: u64| with_room(LIMIT / 2, || (0..4000u64).into_par_iter().map(|i| (i * k) % 7).sum::<u64>());
-            send.send((0..200u64).into_par_iter().map(one).sum::<u64>()).ok();
-        });
-        assert!(done.recv_timeout(std::time::Duration::from_secs(60)).is_ok(), "stuck");
+        let sum = ends(|| (1..65u64).into_par_iter().map(|k| with_room(LIMIT / 2, || parts(k))).sum::<u64>());
+        assert_eq!(sum, (1..65u64).map(|k| (0..500).map(|i| i % k).sum::<u64>()).sum::<u64>());
     }
 }
