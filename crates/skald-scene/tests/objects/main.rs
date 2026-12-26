@@ -4,6 +4,7 @@ mod merge;
 mod reading;
 mod same;
 mod short;
+mod written;
 
 use serde_json::json;
 use skald_files::Workspace;

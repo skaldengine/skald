@@ -1,0 +1,57 @@
+# Cars: what turns driving into a racing game. A workshop that changes the physics, a class, a championship, a livery,
+# rain in the race with a line that dries, the ideal line, driving aids, instruments and a mirror in the cockpit.
+# Drive: skald --game lab dev --scene vehicle_workshop. C = camera, Esc = workshop, paint and driving aids
+height = "vehicle.hgt"
+track = "vehicle_ring"
+assist = "sport"
+preload = [
+    "vehicle_number_22", "vehicle_number_31", "vehicle_number_46", "vehicle_paint_red", "vehicle_paint_green",
+    "vehicle_paint_orange", "vehicle_paint_silver", "vehicle_paint_black", "vehicle_second_black", "glass_moss",
+]
+
+[env]
+fog = 0.00012
+fog_height = 40
+fog_far = 130
+exposure = 1.0
+contrast = 1.12
+saturation = 1.06
+vignette = 0.18
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 10.2
+day = 200
+latitude = 46
+north = 30
+speed = 0
+altitude = 600
+
+[weather]
+state = "fair"
+wind_angle = 60
+[weather.sounds]
+rain = "synth:rain"
+wind = "synth:wind"
+
+[camera]
+pos = [6, 2, -5]
+target = [0, 0.8, 0]
+fov = 45
+
+[[entity]]
+name = "meadow"
+model = "vehicle_meadow"
+[[entity]]
+name = "slopes"
+model = "vehicle_hang"
+[[entity]]
+name = "mountains"
+model = "vehicle_mountains2"
+
+[[entity]]
+name = "player"
+car = "kestrel"
+pos = [0, 0, 70]
+ground = true

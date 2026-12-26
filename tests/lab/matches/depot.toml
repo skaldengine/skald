@@ -13,15 +13,15 @@ shield = 2
 name = "amber"
 title = "Amber"
 color = [1.0, 0.52, 0.10]
-paint = { pvp_team = "pvp_team_amber", pvp_farbe = "pvp_farbe_amber" }
+paint = { pvp_team = "pvp_team_amber", pvp_colour = "pvp_colour_amber" }
 [[teams]]
 name = "teal"
 title = "Teal"
 color = [0.08, 0.72, 0.78]
-paint = { pvp_team = "pvp_team_teal", pvp_farbe = "pvp_farbe_teal" }
+paint = { pvp_team = "pvp_team_teal", pvp_colour = "pvp_colour_teal" }
 
 [player]
-character = "pvp_soldat"
+character = "pvp_soldier"
 stats = { hp = 100, armour = 0 }
 
 [loadouts]

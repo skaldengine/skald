@@ -1,0 +1,118 @@
+# The duel in the scene fight, for both fighters. Axes: x = right, y = up, z = back.
+# Markers: an, aus, free and rotate_off belong to skald/combat, call and separate to scripts/fight/
+[stand]
+key = [{ t = 0, hips = [0, -0.022, 0], hips_rot = [-6, 0, 0], spine = [3, -2, 0], chest = [3, -1, 0], hand_l = [-0.27, -0.50, -0.10], hand_r = [0.28, -0.50, -0.08], blade = [0.12, -0.62, -0.75], elbow_l = 12, elbow_r = 12, foot_l = [-0.13, 0, -0.06, 14], foot_r = [0.13, 0, 0.07, -18], knees = [6, 8], grip = [0.35, 1.0] }]
+[fight]
+base = "stand"
+key = [{ t = 0, hips = [0, -0.085, 0.01], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], head = [12, 2, 0], hand_l = [-0.02, -0.36, -0.30], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, elbow_l = 4, elbow_r = 22, foot_l = [-0.15, 0, -0.20, 10], foot_r = [0.17, 0, 0.20, -42], knees = [6, 14], grip = [1, 1] }]
+[swing1]
+base = "fight"
+key = [
+  { t = 0.0 },
+  { t = 0.20, ease = "out", hips_rot = [-46, -4, 0], spine = [-14, -2, 0], chest = [-20, 0, 0], head = [40, 0, 0], hand_r = [0.40, -0.04, -0.02], blade = [0.55, 0.62, 0.55], elbow_r = 50, two = 0.7, hips = [0.02, -0.07, 0.05] },
+  { t = 0.32, ease = "in", hips_rot = [10, -8, 0], spine = [16, -8, 0], chest = [18, -4, 0], head = [-14, 0, 0], hand_r = [0.02, -0.26, -0.50], blade = [-0.10, -0.10, -1.0], elbow_r = 20, two = 0.8, hips = [0, -0.11, -0.06], foot_r = [0.16, 0, -0.10, -18], move = [0, 0.45] },
+  { t = 0.42, ease = "linear", hips_rot = [24, -10, 0], spine = [22, -10, 0], chest = [26, -6, 0], hand_r = [-0.34, -0.44, -0.22], blade = [-0.86, -0.42, 0.25], move = [0, 0.62] },
+  { t = 0.62, ease = "out", hand_r = [-0.38, -0.40, -0.12], blade = [-0.80, -0.30, 0.52], move = [0, 0.68] },
+  { t = 0.92, hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], head = [12, 2, 0], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, hips = [0, -0.085, 0.01], foot_r = [0.17, 0, 0.20, -42] },
+]
+event = [{ t = 0.23, name = "turn_off" }, { t = 0.24, name = "on" }, { t = 0.45, name = "off" }, { t = 0.50, name = "free" }]
+[swing2]
+base = "fight"
+key = [
+  { t = 0.0, hips_rot = [24, -8, 0], spine = [18, -8, 0], chest = [22, -5, 0], hand_r = [-0.36, -0.36, -0.12], blade = [-0.80, -0.20, 0.55], foot_r = [0.16, 0, -0.08, -18], two = 0.8 },
+  { t = 0.14, ease = "out", hips_rot = [34, -6, 0], spine = [22, -4, 0], chest = [28, 0, 0], hand_r = [-0.38, -0.18, -0.06], blade = [-0.70, 0.20, 0.70], hips = [0, -0.10, 0.02] },
+  { t = 0.26, ease = "in", hips_rot = [-6, -8, 0], spine = [-8, -6, 0], chest = [-10, -2, 0], hand_r = [0.10, -0.20, -0.54], blade = [0.05, 0.10, -1.0], foot_l = [-0.15, 0, -0.34, 8], move = [0, 0.40], two = 0.5 },
+  { t = 0.36, ease = "linear", hips_rot = [-34, -6, 0], spine = [-20, -4, 0], chest = [-24, 0, 0], hand_r = [0.50, -0.12, -0.18], blade = [0.92, 0.18, 0.15], move = [0, 0.55], two = 0.0, hand_l = [-0.24, -0.28, -0.22] },
+  { t = 0.56, ease = "out", hand_r = [0.48, -0.10, -0.02], blade = [0.80, 0.30, 0.52], move = [0, 0.60] },
+  { t = 0.88, hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, hips = [0, -0.085, 0.01], foot_l = [-0.15, 0, -0.20, 10], foot_r = [0.17, 0, 0.20, -42] },
+]
+event = [{ t = 0.16, name = "turn_off" }, { t = 0.17, name = "on" }, { t = 0.39, name = "off" }, { t = 0.44, name = "free" }]
+[heavy]
+base = "fight"
+key = [
+  { t = 0.0 },
+  { t = 0.42, ease = "out", hips = [0.03, -0.17, 0.10], hips_rot = [-70, -6, 0], spine = [-22, -8, 0], chest = [-26, -4, 0], head = [66, 4, 0], hand_r = [0.36, -0.42, 0.22], blade = [0.40, -0.38, 0.84], two = 0.9, elbow_r = 30, foot_r = [0.20, 0, 0.34, -60] },
+  { t = 0.58, ease = "hold", hips = [0.03, -0.17, 0.10] },
+  { t = 0.74, ease = "in", hips = [0, -0.10, -0.08], hips_rot = [6, -6, 0], spine = [8, 0, 0], chest = [12, 2, 0], head = [-8, 0, 0], hand_r = [0.10, -0.04, -0.54], blade = [0.05, 0.35, -0.95], foot_r = [0.15, 0, -0.24, -10], move = [0, 0.95] },
+  { t = 0.86, ease = "linear", hips_rot = [36, -2, 0], spine = [24, 4, 0], chest = [28, 6, 0], hand_r = [-0.34, 0.22, -0.22], blade = [-0.62, 0.75, 0.25], move = [0, 1.20] },
+  { t = 1.12, ease = "out", hand_r = [-0.36, 0.24, -0.08], blade = [-0.55, 0.60, 0.60], move = [0, 1.28] },
+  { t = 1.55, hips = [0, -0.085, 0.01], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], head = [12, 2, 0], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, elbow_r = 22, foot_r = [0.17, 0, 0.20, -42] },
+]
+event = [{ t = 0.60, name = "turn_off" }, { t = 0.62, name = "on" }, { t = 0.90, name = "off" }, { t = 1.08, name = "free" }]
+[dodge]
+base = "fight"
+key = [
+  { t = 0.0 },
+  { t = 0.10, ease = "out", hips = [0, -0.26, -0.04], hips_rot = [-8, -26, 0], spine = [0, -14, 0], chest = [0, -8, 0], head = [0, 26, 0], hand_r = [0.36, -0.36, 0.02], blade = [0.30, -0.10, 0.95], two = 0.0, hand_l = [-0.30, -0.42, -0.16], move = [0, 0.70] },
+  { t = 0.34, ease = "linear", hips = [0, -0.36, -0.06], hips_rot = [-10, -38, 0], foot_l = [-0.15, 0.02, -0.40, 6], foot_r = [0.15, 0.02, 0.44, -20], move = [0, 2.70] },
+  { t = 0.50, ease = "out", hips = [0, -0.26, 0.0], hips_rot = [-14, -14, 0], move = [0, 3.20] },
+  { t = 0.72, hips = [0, -0.085, 0.01], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], head = [12, 2, 0], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, hand_l = [-0.02, -0.36, -0.30], foot_l = [-0.15, 0, -0.20, 10], foot_r = [0.17, 0, 0.20, -42], move = [0, 3.30] },
+]
+event = [{ t = 0.02, name = "wipe" }, { t = 0.46, name = "free" }]
+[hits]
+base = "fight"
+key = [
+  { t = 0.0 },
+  { t = 0.10, ease = "out", hips = [0, -0.13, 0.12], hips_rot = [-10, 14, 6], spine = [10, 16, 6], chest = [8, 12, 4], head = [0, -22, -8], hand_r = [0.44, -0.34, -0.10], hand_l = [-0.40, -0.22, -0.20], blade = [0.55, -0.45, -0.70], two = 0.0, move = [0, -0.35] },
+  { t = 0.34, hips = [0, -0.19, 0.08], hips_rot = [-16, -14, 0], spine = [4, -12, 0], chest = [4, -8, 0], head = [6, 10, 0], foot_r = [0.18, 0, 0.36, -40], move = [0, -0.75] },
+  { t = 0.75, hips = [0, -0.085, 0.01], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], head = [12, 2, 0], hand_l = [-0.02, -0.36, -0.30], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, foot_r = [0.17, 0, 0.20, -42] },
+]
+event = [{ t = 0.46, name = "free" }]
+[death]
+base = "fight"
+key = [
+  { t = 0.0 },
+  { t = 0.30, ease = "out", hips = [0, -0.16, 0.10], hips_rot = [-10, 12, 4], spine = [0, 14, 0], chest = [0, 10, 0], head = [0, -20, 0], hand_l = [-0.12, -0.24, -0.20], hand_r = [0.40, -0.46, -0.10], blade = [0.4, -0.7, -0.6], two = 0.0 },
+  { t = 1.00, ease = "in", hips = [0, -0.46, 0.04], hips_rot = [-6, -8, 0], spine = [0, -14, 0], chest = [0, -14, 0], head = [0, -18, 0], hand_r = [0.26, -0.40, -0.34], blade = [0.05, -0.55, -0.85], foot_l = [-0.15, 0.03, 0.30, 4], foot_r = [0.15, 0.03, 0.34, -6] },
+  { t = 1.70, hips = [0, -0.50, 0.04], hips_rot = [-4, -30, 0], spine = [0, -26, 0], chest = [0, -20, 0], head = [6, -30, 0], hand_l = [-0.16, -0.46, -0.30], hand_r = [0.20, -0.48, -0.36], blade = [0.10, -0.25, -0.95] },
+  { t = 3.0 },
+]
+# The blade across the chest, the left hand behind it. The first moments turn a blow away
+[parade]
+base = "fight"
+key = [
+  { t = 0.0 },
+  { t = 0.07, ease = "out", hips = [0, -0.12, 0.04], hips_rot = [-30, -2, 0], spine = [4, 2, 0], chest = [4, 4, 0], head = [18, -2, 0], hand_r = [0.26, -0.14, -0.40], hand_l = [-0.24, 0.02, -0.42], blade = [-0.92, 0.36, -0.12], two = 0.0, elbow_r = 40, elbow_l = 34, grip = [0.3, 1.0] },
+  { t = 0.40, hips = [0, -0.14, 0.06] },
+  { t = 0.62, hips = [0, -0.085, 0.01], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], head = [12, 2, 0], hand_l = [-0.02, -0.36, -0.30], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, elbow_l = 4, elbow_r = 22, grip = [1, 1] },
+]
+event = [{ t = 0.42, name = "free" }]
+# A blade in each hand
+[two]
+base = "fight"
+key = [{ t = 0, hips = [0, -0.11, 0.01], hips_rot = [-12, -6, 0], spine = [2, -6, 0], chest = [2, -4, 0], head = [8, 4, 0], hand_l = [-0.36, -0.34, -0.28], hand_r = [0.36, -0.40, -0.22], blade = [0.10, 0.42, -0.90], blade_l = [0.30, 0.50, -0.81], two = 0.0, elbow_l = 24, elbow_r = 24, foot_l = [-0.18, 0, -0.18, 14], foot_r = [0.19, 0, 0.18, -34], knees = [12, 14], grip = [1, 1] }]
+# Both blades from outside to inside
+[cross]
+base = "two"
+key = [
+  { t = 0.0 },
+  { t = 0.36, ease = "out", hips = [0, -0.04, 0.10], hips_rot = [-6, 8, 0], spine = [0, 8, 0], chest = [0, 10, 0], hand_r = [0.56, 0.10, 0.06], hand_l = [-0.56, 0.10, 0.06], blade = [0.62, 0.58, 0.52], blade_l = [-0.62, 0.58, 0.52], elbow_r = 50, elbow_l = 50 },
+  { t = 0.46, ease = "hold" },
+  { t = 0.60, ease = "in", hips = [0, -0.18, -0.12], hips_rot = [-2, -16, 0], spine = [0, -12, 0], chest = [0, -10, 0], head = [2, 16, 0], hand_r = [0.10, -0.18, -0.54], hand_l = [-0.10, -0.24, -0.50], blade = [0.12, 0.05, -0.99], blade_l = [-0.12, 0.05, -0.99], foot_r = [0.16, 0, -0.22, -10], move = [0, 0.90] },
+  { t = 0.70, ease = "linear", hand_r = [-0.24, -0.36, -0.36], hand_l = [0.22, -0.42, -0.32], blade = [-0.80, -0.30, -0.52], blade_l = [0.80, -0.34, -0.50], move = [0, 1.05] },
+  { t = 1.00, ease = "out", hand_r = [-0.26, -0.38, -0.30], hand_l = [0.24, -0.44, -0.26], move = [0, 1.10] },
+  { t = 1.40, hips = [0, -0.11, 0.01], hips_rot = [-12, -6, 0], spine = [2, -6, 0], chest = [2, -4, 0], head = [8, 4, 0], hand_l = [-0.36, -0.34, -0.28], hand_r = [0.36, -0.40, -0.22], blade = [0.10, 0.42, -0.90], blade_l = [0.30, 0.50, -0.81], elbow_l = 24, elbow_r = 24, foot_r = [0.19, 0, 0.18, -34] },
+]
+event = [{ t = 0.46, name = "turn_off" }, { t = 0.48, name = "on" }, { t = 0.72, name = "off" }, { t = 1.12, name = "free" }]
+# The blade points at the sky and the storm answers
+[call]
+base = "fight"
+key = [
+  { t = 0.0 },
+  { t = 0.55, ease = "out", hips = [0, -0.02, 0.02], hips_rot = [-10, 6, 0], spine = [0, 8, 0], chest = [0, 10, 0], head = [4, 22, 0], hand_r = [0.20, 0.42, -0.10], hand_l = [-0.42, -0.20, -0.20], blade = [0.05, 0.99, -0.10], blade_l = [-0.60, 0.50, -0.62], two = 0.0, elbow_r = 40, elbow_l = 30 },
+  { t = 1.55, hand_r = [0.20, 0.44, -0.08] },
+  { t = 1.75, ease = "in", hips = [0, -0.20, -0.06], hips_rot = [-10, -20, 0], spine = [0, -12, 0], chest = [0, -8, 0], head = [6, 16, 0], hand_r = [0.12, -0.42, -0.46], blade = [0.0, -0.60, -0.80], hand_l = [-0.34, -0.40, -0.10] },
+  { t = 2.40, hips = [0, -0.085, 0.01], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], head = [12, 2, 0], hand_l = [-0.02, -0.36, -0.30], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], two = 1.0, elbow_l = 4, elbow_r = 22 },
+]
+event = [{ t = 0.60, name = "call" }, { t = 1.75, name = "cuff" }, { t = 2.10, name = "free" }]
+# One hand closes around a grip and pulls
+[take]
+base = "stand"
+key = [
+  { t = 0.0 },
+  { t = 0.45, ease = "out", hips = [0, -0.06, -0.06], hips_rot = [6, -8, 0], chest = [6, -8, 0], head = [0, -8, 0], hand_r = [0.06, -0.16, -0.54], blade = [0.0, -0.99, -0.10], elbow_r = 24, grip = [0.35, 0.1] },
+  { t = 0.60, grip = [0.35, 1.0] },
+  { t = 1.10, ease = "out", hips = [0, -0.03, 0.02], hips_rot = [-14, 2, 0], chest = [-4, 4, 0], head = [6, 6, 0], hand_r = [0.26, 0.10, -0.34], blade = [0.10, 0.95, -0.28], elbow_r = 40 },
+  { t = 1.60, hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -3, 0], hand_r = [0.16, -0.34, -0.33], blade = [-0.22, 0.55, -0.80], foot_l = [-0.15, 0, -0.20, 10], foot_r = [0.17, 0, 0.20, -42] },
+]
+event = [{ t = 0.62, name = "grab" }, { t = 1.40, name = "free" }]

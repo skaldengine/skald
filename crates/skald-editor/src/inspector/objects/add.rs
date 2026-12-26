@@ -124,7 +124,7 @@ fn new_script(cx: &mut Cx, text: &str) {
         file.context("the new script has no file")
     });
     if let Some(file) = made {
-        cx.ed.open_file(&file);
+        cx.ed.open_script(&file, None);
     }
 }
 fn dropped(ui: &Ui, button: &egui::Response) -> Option<String> {

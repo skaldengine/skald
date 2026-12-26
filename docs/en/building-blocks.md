@@ -7,7 +7,7 @@ There are two sorts:
 - **Parts** hang on a thing in the scene and are written in TOML: `parts.door = { move = [0, 3, 0] }`. No script is needed.
 - **Modules** are called from a script: `local view = require("skald/view")`.
 
-Take something else when a page of its own covers it: [`skald/combat`](scripting.md#skaldcombat) for swords, [`skald/shooter`](weapons.md) for guns, [`skald/traverse`](traversal.md) for climbing, [`skald/ai`](ai.md) for enemies that think, [`skald/platformer` and `skald/topdown`](2d.md) for figures in 2D.
+Take something else when a page of its own covers it: [`skald/combat`](scripting.md#skaldcombat) for swords, [`skald/shooter`](weapons.md) for guns, [`skald/traverse`](traversal.md) for climbing, [`skald/ai`](ai.md) for enemies that think, the package [`platformer`](2d.md#the-package-platformer) and [`skald/topdown`](2d.md#skaldtopdown) for figures in 2D.
 
 Nothing here costs anything in a scene that does not use it. Which blocks a kind of game wants is on the page [Which kind of game](kinds-of-games.md). Those for racing, from the workshop to the championship, are in [A racing game](racing-game.md).
 

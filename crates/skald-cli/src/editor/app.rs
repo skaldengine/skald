@@ -3,9 +3,9 @@ use super::{
     desk::Desk,
     front::{Front, nowhere},
     input::Pad,
-    pace::Pace,
+    pace::{GLANCE, Pace, Watch},
     wake::Wake,
-    windows::{Pane, screen},
+    windows::{Pane, screen, title},
 };
 use crate::boot;
 use anyhow::Result;
@@ -24,6 +24,9 @@ use winit::{
     window::WindowId,
 };
 
+const HIDDEN: Duration = Duration::from_secs(1);
+const LONGEST: Duration = Duration::from_millis(250);
+
 pub struct App {
     home: PathBuf,
     project: Option<Project>,
@@ -35,6 +38,7 @@ pub struct App {
     leaving: bool,
     pad: Pad,
     last: Instant,
+    watch: Watch,
     bell: EventLoopProxy<Wake>,
     pub result: Result<()>,
 }
@@ -42,7 +46,8 @@ impl App {
     pub fn new(home: &Path, project: Option<Project>, validate: bool, o: Opts, bell: EventLoopProxy<Wake>) -> Self {
         let (home, pad, last) = (home.into(), Pad::default(), Instant::now());
         let (panes, front, desk) = (vec![], None, None);
-        Self { home, project, validate, o, panes, front, desk, leaving: false, pad, last, bell, result: Ok(()) }
+        let (leaving, watch, result) = (false, Watch::default(), Ok(()));
+        Self { home, project, validate, o, panes, front, desk, leaving, pad, last, watch, bell, result }
     }
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let root = self.project.as_ref().map_or_else(|| nowhere(&self.home), |p| p.0.clone());
@@ -78,9 +83,12 @@ impl App {
             self.panes.push(Pane::open(el, &self.bell, &f.gpu, &f.page.ctx, &place, "Skald")?);
         }
         let (p, now) = (&mut self.panes[0], Instant::now());
+        if self.watch.news(false) {
+            p.due = p.due.min(now);
+        }
         if p.due <= now {
             match p.fit()? {
-                None => p.due = now + Duration::from_millis(100),
+                None => p.due = now + HIDDEN,
                 Some(size) => {
                     let raw = p.input();
                     let r = f.frame(raw, size, &mut p.canvas, Some(&p.swap))?;
@@ -119,7 +127,7 @@ impl App {
         let Some(d) = &mut self.desk else { return Ok(()) };
         while self.panes.len() < d.shell.wins.len() {
             let w = &d.shell.wins[self.panes.len()];
-            let title = if self.panes.is_empty() { title(d) } else { format!("{} – Skald", w.place.title) };
+            let title = if self.panes.is_empty() { title(&d.shell.ed) } else { format!("{} – Skald", w.place.title) };
             self.panes.push(Pane::open(el, &self.bell, &d.gpu, &w.ctx, &w.place, &title)?);
         }
         while self.panes.len() > d.shell.wins.len() {
@@ -127,6 +135,12 @@ impl App {
             self.panes.pop();
         }
         Ok(())
+    }
+    fn shut(&mut self, i: usize) {
+        let Some(d) = &mut self.desk else { return };
+        d.shell.close(i);
+        d.gpu.wait_idle();
+        self.panes.remove(i);
     }
     fn round(&mut self, el: &ActiveEventLoop) -> Result<()> {
         if self.front.is_some() {
@@ -138,36 +152,60 @@ impl App {
         let now = Instant::now();
         let ed = &d.shell.ed;
         let front = self.panes.iter().any(|p| p.win.has_focus());
-        let pace = Pace::new(ed, d.game.is_some(), d.busy, front);
+        let waits = d.waits();
+        let hidden = self.panes.first().is_none_or(|p| p.is_hidden());
+        let ready = d.game.is_some() && !hidden;
+        let pace = Pace::new(ed, ready, d.views.left(), front, waits || d.sound.rings());
         let due = pace.due(now, self.last);
+        if self.watch.news(waits) {
+            let soon = self.last + GLANCE;
+            self.panes.iter_mut().for_each(|p| p.due = p.due.min(soon));
+        }
+        let (keys_before, mut main, mut others) = (d.views.keys(), false, false);
         for i in 0..self.panes.len() {
             let p = &mut self.panes[i];
             if !(i == 0 && due) && p.due > now {
                 continue;
             }
             let Some(size) = p.fit()? else {
-                p.due = now + Duration::from_millis(100);
+                p.due = now + HIDDEN;
                 continue;
             };
             let mut keys = Input::default();
             if i == 0 {
-                let scale = d.shell.wins[0].ctx.pixels_per_point();
-                keys = self.pad.take((now - self.last).as_secs_f32(), d, scale)?;
+                let game = d.shell.ed.play.screen.at.and_then(|at| d.shell.wins.get(at));
+                let scale = game.unwrap_or(&d.shell.wins[0]).ctx.pixels_per_point();
+                keys = self.pad.take((now - self.last).min(LONGEST).as_secs_f32(), d, scale)?;
                 self.last = now;
             }
+            (main, others) = (main || i == 0, others || i > 0);
             let raw = p.input();
             let r = d.frame(i, raw, size, &mut p.canvas, Some(&p.swap), keys)?;
             p.stale |= r.stale;
             p.due = Instant::now() + r.again.min(Duration::from_secs(3600));
             p.state.handle_platform_output(&p.win, r.platform);
-            p.grab(i == 0 && (d.shell.ed.look.flying || d.shell.ed.play.captured && !self.pad.cursor));
             if let Some(w) = d.shell.wins.get_mut(i) {
                 p.place(&mut w.place);
             }
         }
-        if let Some(p) = self.panes.first() {
-            p.win.set_title(&title(d));
+        let changed = d.views.keys() != keys_before;
+        let grabs = d.shell.ed.grabs(self.pad.cursor);
+        let shown = [d.shell.ed.look.at, d.shell.ed.play.screen.at];
+        for (i, p) in self.panes.iter_mut().enumerate() {
+            p.grab(grabs == Some(i));
+            if i > 0 && main && d.fresh && shown.contains(&Some(i)) {
+                p.due = now;
+            } else if i == 0 && others || i > 0 && changed {
+                p.due = p.due.min(self.last + GLANCE);
+            }
         }
+        if let Some(p) = self.panes.first() {
+            p.win.set_title(&title(&d.shell.ed));
+        }
+        if let Some(i) = d.shell.closing() {
+            self.shut(i);
+        }
+        let Some(d) = &mut self.desk else { return Ok(()) };
         if d.quit {
             let _ = d.shell.ed.docs.keep(0.0);
             d.shell.store(true);
@@ -178,12 +216,10 @@ impl App {
             }
             el.exit();
         }
-        el.set_control_flow(ControlFlow::WaitUntil(pace.next(now, self.last)));
+        let due = self.panes.iter().map(|p| p.due).min().unwrap_or(now);
+        el.set_control_flow(ControlFlow::WaitUntil(pace.next(now, self.last, due)));
         Ok(())
     }
-}
-fn title(d: &Desk) -> String {
-    format!("{} – {} – Skald", d.shell.ed.docs.scene, d.shell.ed.game)
 }
 
 impl ApplicationHandler<Wake> for App {
@@ -216,20 +252,22 @@ impl ApplicationHandler<Wake> for App {
             return;
         };
         match &e {
-            WindowEvent::CloseRequested if i == 0 => skald_editor::shell::quit(&mut d.shell.ed),
+            WindowEvent::CloseRequested if i == 0 => d.shell.quit(),
             WindowEvent::CloseRequested => {
-                d.shell.close(i);
-                d.gpu.wait_idle();
-                self.panes.remove(i);
+                if d.shell.may_close(i) {
+                    self.shut(i);
+                }
                 return;
             }
             WindowEvent::Focused(false) => {
                 self.pad.clear();
-                d.shell.ed.play.captured = false;
+                d.shell.ed.play.captured &= d.shell.ed.play.screen.at != Some(i);
             }
+            WindowEvent::ModifiersChanged(m) => self.pad.holds(m.state()),
             _ => {}
         }
-        if i == 0 && d.shell.ed.play.captured && self.pad.event(&e, &mut d.shell.ed.play.captured) {
+        let play = &d.shell.ed.play;
+        if play.captured && play.screen.at == Some(i) && self.pad.event(&e, &mut d.shell.ed.play.captured) {
             return;
         }
         let p = &mut self.panes[i];
@@ -238,7 +276,8 @@ impl ApplicationHandler<Wake> for App {
         }
     }
     fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, e: DeviceEvent) {
-        let (DeviceEvent::MouseMotion { delta }, Some(p), Some(d)) = (e, self.panes.first_mut(), &self.desk) else {
+        let at = self.panes.iter().position(|p| p.grabbed).unwrap_or(0);
+        let (DeviceEvent::MouseMotion { delta }, Some(p), Some(d)) = (e, self.panes.get_mut(at), &self.desk) else {
             return;
         };
         if d.shell.ed.play.captured {

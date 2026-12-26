@@ -1,0 +1,42 @@
+# Lab scene "surfaces_fabric": cloth and fields. Pictures come from `skald material`, the commands stand in
+# art/lab/surfaces/fabric.py. Keys: skald docs fabric
+[surfaces_wool]                          # only threads, no texture. The folds of these cloths are modelled: little drape
+fabric = { color = [0.13, 0.055, 0.045], fuzz = 0.7, soft = 0.85, drape = 0.1, weave = "twill" }
+two_sided = true
+[surfaces_linen]
+fabric = { color = [0.52, 0.47, 0.38], fuzz = 0.3, soft = 0.5, drape = 0.1, thread = 0.001 }
+two_sided = true
+[surfaces_velvet]
+fabric = { color = [0.020, 0.045, 0.110], sheen = [0.22, 0.34, 0.62], fuzz = 1, soft = 0.9, drape = 0.1, weave = "none" }
+two_sided = true
+[surfaces_silk]
+fabric = { color = [0.42, 0.30, 0.10], fuzz = 0.15, soft = 0.1, drape = 0.1, weave = "satin", thread = 0.0005 }
+two_sided = true
+[surfaces_knit]                         # threads from the texture, light from here
+a = { set = "surfaces_knit", size = 0.24, detail = 0 }
+fabric = { fuzz = 0.7, soft = 0.8, drape = 0.1 }
+two_sided = true
+[surfaces_wool_alt]                      # the same red with `cloth` alone, to compare
+a = { set = "surfaces_knit", size = 0.24, detail = 0, tint = [0.29, 0.15, 0.20], bump = 0.2 }
+cloth = true
+two_sided = true
+# Bolts are smooth cylinders: every fold comes from `drape`
+[surfaces_bale_red]
+fabric = { color = [0.30, 0.030, 0.025], fuzz = 0.5, soft = 0.7, drape = 0.9 }
+[surfaces_bale_green]
+fabric = { color = [0.045, 0.110, 0.060], fuzz = 0.5, soft = 0.7, drape = 0.4 }
+[surfaces_bale_grey]
+fabric = { color = [0.22, 0.21, 0.20], fuzz = 0.5, soft = 0.7, drape = 0 }
+
+[surfaces_furrows]
+a = { set = "surfaces_furrows", size = 3.0, hex = 0, relief = 0.14 }
+wear = 0
+[surfaces_ears]
+a = { set = "surfaces_ears", size = 1.5, hex = 0, relief = 0.16 }
+wear = 0
+[surfaces_sowing]
+a = { set = "surfaces_sowing", size = 1.6, hex = 0, relief = 0.09 }
+wear = 0
+[surfaces_stubbles]
+a = { set = "surfaces_stubbles", size = 1.5, hex = 0, relief = 0.08 }
+wear = 0

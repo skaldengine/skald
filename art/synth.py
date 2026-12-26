@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 import numpy as np
-from orte import ROOT
+from places import ROOT
 from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, sosfilt
 
@@ -139,6 +139,6 @@ def save(name, x, peak=0.89, trim=True):
     x = x / np.abs(x).max() * peak
     OUT.mkdir(parents=True, exist_ok=True)
     d = R.uniform(-1, 1, x.shape) / 32768
-    neben = OUT / f"{name}.wav.tmp"
-    wavfile.write(neben, SR, ((x + d) * 32767).clip(-32768, 32767).astype(np.int16))
-    os.replace(neben, OUT / f"{name}.wav")
+    beside = OUT / f"{name}.wav.tmp"
+    wavfile.write(beside, SR, ((x + d) * 32767).clip(-32768, 32767).astype(np.int16))
+    os.replace(beside, OUT / f"{name}.wav")

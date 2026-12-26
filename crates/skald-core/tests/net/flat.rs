@@ -28,15 +28,29 @@ body = { size = [3, 0.3], one_way = true }
 "#;
 const SCRIPT: &str = r#"
 net = require("skald/net")
-local platformer = require("skald/platformer")
 heroes = {}
+local Mover = { kept = { "state", "dash", "way" } }
+Mover.__index = Mover
+function Mover.new(who) return setmetatable({ who = who, state = "idle", dash = 0, way = 1 }, Mover) end
+function Mover:step(dt, input)
+    local who, x = self.who, input.x
+    local vx, vy = who.vel.x, who.vel.y
+    vx += math.clamp(x * 7 - vx, -80 * dt, 80 * dt)
+    if x ~= 0 then self.way = math.sign(x) end
+    self.dash = math.max(self.dash - dt, 0)
+    if input:pressed("dodge") then self.dash = 0.15 end
+    if input:pressed("jump") and who.grounded then vy = 11 end
+    if self.dash > 0 then vx, vy = self.way * 16, 0 end
+    who.vel = v2(vx, vy)
+    self.state = if not who.grounded then "air" elseif math.abs(vx) > 0.4 then "run" else "idle"
+end
 net.on("join", function(p)
     p.figure = world:spawn({ sprite = { image = "doll" }, pos = v3(p.id * 2 - 8, 0, 0), tags = { "player" },
         body = { kind = "mover", size = { 0.6, 1 } } })
 end)
 net.move(function(e, input, dt)
-    if not heroes[e] then heroes[e] = net.keep(e, platformer.new(e)) end
-    heroes[e]:step(dt, platformer.input(input))
+    if not heroes[e] then heroes[e] = net.keep(e, Mover.new(e)) end
+    heroes[e]:step(dt, input)
 end)
 moves = false
 first = world:find("lift").net.used

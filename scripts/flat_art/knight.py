@@ -239,7 +239,7 @@ def figure(folder):
 
 
 def main(game):
-    folder = Path(game) / "sprites" / "knochen"
+    folder = Path(game) / "sprites" / "bone"
     figure(folder)
     court.slab(folder)
     court.wisp(folder)
