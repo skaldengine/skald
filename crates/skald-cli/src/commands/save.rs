@@ -19,7 +19,7 @@ pub const SAVE: Command = Command::new(
 );
 
 fn save(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
-    let saves = s.e.a.saves.clone();
+    let saves = s.e.game.world.borrow().saves.clone();
     let action = a.text("action").unwrap_or("list");
     if action == "list" {
         return Ok(json!({"saves": saves.list(), "folder": saves.dir()}));

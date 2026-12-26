@@ -12,6 +12,7 @@ pub mod moved;
 mod places;
 mod replaces;
 pub mod source;
+mod stage;
 pub mod sum;
 mod tree;
 mod version;
@@ -43,6 +44,7 @@ pub struct Package {
 pub struct Packages {
     pub game: PathBuf,
     pub list: Arc<Vec<Package>>,
+    pub stage: Option<PathBuf>,
 }
 
 pub const NAMES: &str = "A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that \
@@ -116,6 +118,9 @@ impl Packages {
         if self.is_empty() || files::exists(&own) {
             return Ok(own);
         }
+        if let Some(lent) = self.lent(rel) {
+            return Ok(lent);
+        }
         Ok(self.packed(rel)?.unwrap_or(own))
     }
     fn packed(&self, rel: &str) -> std::io::Result<Option<PathBuf>> {
@@ -167,6 +172,7 @@ impl Packages {
         if self.is_empty() || ["scenes", "bots"].contains(&dir) {
             return v;
         }
+        v.extend(names(self.lent_in(dir)));
         let named = NAMED.contains(&dir);
         for p in self.list.iter() {
             let full = |n: String| if named { format!("{}/{n}", p.info.name) } else { n };

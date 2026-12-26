@@ -163,7 +163,8 @@ fn folder(n: &str, packs: &Packages) -> R<Vec<String>> {
     if let Err(e) = packs.allows(n) {
         return bad(format!("folder(\"{n}\"): {e}"));
     }
-    for all in [files::list(packs.game.join(n))].into_iter().chain(packs.list.iter().map(|p| p.list(n))) {
+    let own = [files::list(packs.game.join(n)), packs.lent_in(n)];
+    for all in own.into_iter().chain(packs.list.iter().map(|p| p.list(n))) {
         let all = all.into_iter().filter(|p| p.extension().is_some_and(|x| x == "toml"));
         names.extend(all.filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned())));
     }

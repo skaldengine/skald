@@ -70,7 +70,7 @@ pub fn run(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
 fn attempt(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
     let begun = Instant::now();
     let mut a = a.clone();
-    a.saves = Default::default();
+    (a.saves, a.trials) = Default::default();
     let a = &a;
     let mut p = Player::new(o.style, o.seed, a.desk.settings.actions.clone());
     let (mut s, mut watch, mut cover) = (Sight::new(), Watch::default(), Cover::after(o.past));

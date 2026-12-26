@@ -70,6 +70,18 @@ impl Settings {
     pub fn again(&self, a: &Folder) -> Result<Self> {
         Ok(Self { saved: self.saved.clone(), ..Self::new(a)? })
     }
+    pub fn with_example(&self, a: &Folder) -> Result<Self> {
+        let at = a.packs.lent("input.toml");
+        let text = at.as_ref().map(crate::files::read_to_string).transpose()?.unwrap_or_default();
+        let actions = self.actions.with_example(&text, &a.packs);
+        let actions = actions.with_context(|| format!("error in {}", at.unwrap_or_default().display()))?;
+        Ok(Self { actions: actions.into(), ..self.clone() })
+    }
+    pub fn take_over(&mut self, saved: &Saved) {
+        self.saved = saved.clone();
+        let known = |k: &str| k.split_once('.').is_some_and(|k| self.actions.get(k.1).is_some());
+        self.saved.binds.retain(|k, _| known(k));
+    }
     fn with(mut c: Catalog, a: Actions) -> Self {
         c.add_holds(&a);
         Self { catalog: c.into(), actions: a.into(), saved: Saved::default() }

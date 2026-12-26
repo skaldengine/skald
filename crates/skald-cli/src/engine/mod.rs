@@ -34,6 +34,7 @@ use skald_core::{
     assets::{Assets, Needs},
     audio::Audio,
     input::Input,
+    save::Saves,
     script::Game,
 };
 use skald_gpu::Gpu;
@@ -74,7 +75,7 @@ pub struct Engine {
     pub applied: Applied,
     pub gentle: bool,
     fresh: bool,
-    snapping: Option<String>,
+    snapping: Option<(String, Arc<Saves>)>,
     pub flat: aside::Shown,
     pub second: beside::Second,
     land: Option<land::Ground>,
