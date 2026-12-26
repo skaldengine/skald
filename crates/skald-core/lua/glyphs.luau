@@ -146,8 +146,17 @@ local function cap(name, x, y, h, a)
     return w
 end
 
+local function thumb(text, x, y, h, a)
+    if text == "" then return stick(x, y, h, a, "") end
+    local w = math.max(h, ui:measure(text, h * 0.42) + h * 0.8)
+    plate(x, y, w, h * 0.9, a, h * 0.45)
+    label(x + w * 0.5, y, text, h * 0.42, LIGHT, a)
+    return w
+end
+
 function G.draw(name, x, y, h, a)
     a = a or 1
+    if name:sub(1, 1) == "@" then return thumb(name:sub(2), x, y, h, a) end
     if XBOX[name] then return face(name, x, y, h, a) end
     if CROSS[name] then return dpad(x, y, h, a, CROSS[name]) end
     if STICK[name] then return stick(x, y, h, a, STICK[name]) end
@@ -164,6 +173,8 @@ function G.draw(name, x, y, h, a)
 end
 
 function G.width(name, h)
+    if name == "@" then return h end
+    if name:sub(1, 1) == "@" then return math.max(h, ui:measure(name:sub(2), h * 0.42) + h * 0.8) end
     if MOUSE[name] then return h * 0.68 end
     if XBOX[name] or CROSS[name] or STICK[name] or ARROW[name] then return h end
     local s = SHOULDER[name]
@@ -190,6 +201,7 @@ function G.of(action, device)
     local a = cached[action]
     if not a then return nil end
     if type(device) == "string" then return a[device][1] end
+    if not device and input.touch then return a.touch and "@" .. a.touch end
     local from = device or input
     if from.pad then return a.pad[1] end
     if from.id == "keys2" then return a.keys2[1] end

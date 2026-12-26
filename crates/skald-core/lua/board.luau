@@ -11,15 +11,12 @@ B.style = {
     margin = 46,
     gap = 12,
 }
-local used, stamp = {}, -1
+local used = {}
+on_draw(function() table.clear(used) end, -1000)
 local banner, notes, pops = {}, {}, {}
 
 local function fade(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
 local function place(o, w, h, at)
-    if stamp ~= M.now then
-        stamp = M.now
-        table.clear(used)
-    end
     if o.x and o.y then return o.x, o.y end
     at = o.at or at
     local pane = o.view or 0

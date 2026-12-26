@@ -1,14 +1,18 @@
 mod actions;
 pub mod button;
 mod cells;
+mod finger;
 mod line;
 mod replay;
 mod seat;
+mod touch;
 
 pub use actions::{Action, Actions, Device, Group, LookSpeed, PULLS};
 pub use cells::{CellRead, Cells};
+pub use finger::Finger;
 pub use replay::Replay;
 pub use seat::{SEATS, Seat, Seats};
+pub use touch::Touch;
 
 use glam::Vec2;
 
@@ -26,6 +30,7 @@ pub struct Input {
     pub look: Vec2,
     pub down: Bits,
     pub pad: bool,
+    pub touch: bool,
     pub at: Option<Vec2>,
     pub wheel: f32,
     pub pull: [f32; PULLS],

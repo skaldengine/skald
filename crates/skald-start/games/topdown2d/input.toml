@@ -2,12 +2,15 @@
 [[action]]
 name = "attack"
 keys = ["Space", "KeyJ", "MouseLeft"]
+touch = "Strike"             # the button on the screen of a phone
 pad = ["South", "West"]
 [[action]]
 name = "dodge"
 keys = ["ShiftLeft", "KeyK"]
+touch = "Roll"
 pad = ["East", "RightTrigger2"]
 [[action]]
 name = "use"
 keys = ["KeyE", "Enter"]
+touch = "Use"
 pad = ["North"]

@@ -57,7 +57,14 @@ class Tab:
         return self.seen()
 
     def page(self, name):
-        (OUT / f"{name}.png").write_bytes(base64.b64decode(look.ask("GET", f"{self.base}/screenshot")))
+        for last in (False, False, True):
+            try:
+                picture = look.ask("GET", f"{self.base}/screenshot")
+                break
+            except SystemExit:
+                if last:
+                    raise
+        (OUT / f"{name}.png").write_bytes(base64.b64decode(picture))
 
     def canvas(self):
         return Image.open(io.BytesIO(base64.b64decode(self.run(SHOT, way="async")))).convert("RGB")

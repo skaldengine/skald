@@ -127,14 +127,16 @@ function M.pause(o)
     function p.draw(a)
         ui:rect(0, 0, ui.width, 1080, B.col("shade", 0.58 * a))
         local x = ui.width / 2
-        local top = 540 - #items * 40
+        local k = B.larger(1.45)
+        local top = 540 - #items * 40 * k
         B.text(x, top - 60, o.title or B.say("pause"), 46, { align = 0.5, a = a, spacing = 0.18, max = ui.width - 100 })
         ui:gradient(x - 170, top - 12, 170, 2, B.col("accent", 0), B.col("accent", 0.9 * a), false)
         ui:gradient(x, top - 12, 170, 2, B.col("accent", 0.9 * a), B.col("accent", 0), false)
         if o.by then whose(o.by, x, top + 14, a) end
-        entries(p, x, top + 70, 24, a, 0.5)
+        entries(p, x, top + 70, 24 * k, a, 0.5)
         if o.note then
-            B.text(x, top + 120 + #items * 57, o.note, 15, { align = 0.5, a = a, color = "dim", max = ui.width - 100 })
+            local style = { align = 0.5, a = a, color = "dim", max = ui.width - 100 }
+            B.text(x, top + 120 + #items * 57 * k, o.note, 15 * k, style)
         end
         D.foot({ { "menu_ok", B.say("select") }, { "menu_back", B.say("back") } }, ui.width - 80, 1032, a)
     end
@@ -171,7 +173,7 @@ function M.title(o)
             local style = { a = a, color = "accent", spacing = 0.12, max = ui.width - x * 2 }
             B.text(x + 3, 418 + (o.size or 96) * 0.86, o.sub, 21, style)
         end
-        entries(p, x + 4, 640, 25, a, 0)
+        entries(p, x + 4, 640, 25 * B.larger(1.45), a, 0)
         if o.note then B.text(x + 4, 1032, o.note, 14, { a = 0.8 * a, color = "dim" }) end
         D.foot({ { "menu_ok", B.say("select") } }, ui.width - 80, 1032, a)
     end
