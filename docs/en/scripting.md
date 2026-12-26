@@ -508,7 +508,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `cam.see_plants` | The same only for what sways in the wind: trees, bushes, grass. It can reach further, up to an opponent, without walls and rocks giving way |
 | `cam:mirror{ x, y, w, h }` | A second picture, reversed like a mirror, at this place as shares of the screen. Returns its camera; set `pos`, `target` and `fov` every step. `cam:mirror(nil)` takes it down. `cam.views` does not count it, and there is room for 4 pictures in all |
 | `cam:split(n, …)`, `cam:view(n)`, `cam:hide(e, on)`, `cam.views` | [Split screen](building-blocks.md#skaldplayers): up to 4 pictures, the camera of one of them, what it does not show, and how many there are |
-| `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
+| `cam:cut()` | A hard cut. Clears the image history. Call it after every jump, in the same frame: scripts that `wait` run after all `on_tick`, so a camera that moves in `on_tick` has to call it there. |
 | `cam:shake(strength)` | On a split screen every picture shakes, `cam:view(2):shake(…)` only one |
 | `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
 | `input.look_x`, `input.look_y` | Camera movement in degrees this frame |

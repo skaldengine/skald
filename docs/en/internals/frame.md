@@ -25,6 +25,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **A group and what replaces it use the same sphere and the same error.** Only then both come to the same decision and the surface has no cracks. This holds for cooking, culling and the soft change between levels. `geometry_test.slang`, `levels.slang`
 - **Blades and leaves do not dissolve, they grow.** Dissolving thin things flickers. `cluster_grow.slang`
 - **Figures are culled as a whole**, not by the nodes of their mesh. They bend, and the head of a wolf that runs into the picture would be missing. `geometry_tree.slang`
+- **A figure that is suddenly less than half as far away gets its fine level at once**, without the soft change. Rays start only as far off a surface as the level for this distance deviates. A figure that stayed coarse for the 0.15 seconds of the change lay below its own ray mesh in places and got dark patches. `figures/need.rs`
 - **A cone of 127 means there is no common direction.** The axis would be 0, and the comparison with NaN differs between drivers. `geometry_cull.slang`
 - **The cone is tested in the space of the model.** A flattened stone turns its normals differently from its corners. `geometry_cull.slang`
 - **Limits move slowly** (plants in rays, mass of plants, hair, detail). Whatever jumps is seen. Hair goes down quickly and comes back slowly. `fields/near.rs`, `land/plants/edge.rs`, `frame/hair/limit.rs`
