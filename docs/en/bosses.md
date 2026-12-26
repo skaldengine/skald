@@ -69,11 +69,11 @@ with = "rush"
 ```
 ```toml
 # scenes/temple.toml
-[[entity]]
+[[object]]
 name = "warden"
 character = "warden"
 pos = [0, 0, -8]
-parts.mind = { is = "warden" }
+mind = { is = "warden" }
 ```
 
 The scene needs a [`[nav]`](ai.md#nav-in-the-scene-file) table. All keys of [`minds/<name>.toml`](ai.md#mindsnametoml) work here too, and those of a guard: `route` or `post`, `yaw`, `walk`, `speed` (metres per second when it runs), `stalk` (when it walks up), `ring`. Further [`[[do]]`](ai.md#do) blocks can be added, `drop` takes one away: `"pattern"`, `"react"`, `"change phase"`, `"close in"`, `"circle"`, `"go home"`, `"investigate"`, `"search"`.
@@ -237,7 +237,7 @@ The door falls shut, a bar shows the health, helpers come in the second phase, a
 
 ```toml
 # scenes/temple.toml, add at the end
-[[entity]]
+[[object]]
 name = "gate"
 model = "gate"
 pos = [0, 3.5, 6]
@@ -266,7 +266,7 @@ on("fury", function(ev)
     for k, x in { -4, 4 } do
         world:spawn({
             name = "acolyte" .. k, character = "acolyte", pos = v3(x, 0, -10),
-            parts = { mind = { is = "acolyte" } },
+            mind = { is = "acolyte" },
         })
     end
 end)

@@ -23,12 +23,12 @@ reach = [0.8, 1.9]
 ```toml
 # scenes/road.toml
 [nav]
-[[entity]]
+[[object]]
 name = "runa"
 character = "runa"
 pos = [2, 0, 3]
-parts.mind = { is = "runa" }
-parts.use = { text = "Wait / come along" }
+mind = { is = "runa" }
+use = { text = "Wait / come along" }
 ```
 
 That is all it takes. With the part [`use`](building-blocks.md#use) the player can tell it to wait and to come along again. From a script it is `ai.companion(e, { … })` with the same keys.
@@ -137,16 +137,16 @@ Several companions sent to one place stand 0.9 m around it. Whoever cannot get t
 
 ## Healing
 
-`ai.heal(e, amount)` heals whoever it is, a fighter of [`skald/combat`](scripting.md#skaldcombat) or a thing with the part [`health`](building-blocks.md#health), and returns how much of it was needed. Somebody who is down gets up at once. In a network game this too is for the server.
+`ai.heal(e, amount)` heals whoever it is, a fighter of [`skald/combat`](scripting.md#skaldcombat) or a thing with the component [`health`](building-blocks.md#health), and returns how much of it was needed. Somebody who is down gets up at once. In a network game this too is for the server.
 
 ```lua
--- parts.use = { text = "Bandage", sends = "bandage" }
+-- in the scene: use = { text = "Bandage", sends = "bandage" }
 on("bandage", function(ev)
     if store.herbs > 0 and ai.heal(ev.who, 40) > 0 then store.herbs -= 1 end
 end)
 ```
 
-If the part `use` has a `run` or `sends` of its own, as here, using it does not change the order.
+If the component `use` has a `run` or `sends` of its own, as here, using it does not change the order.
 
 ## Events
 
@@ -298,7 +298,7 @@ A [bot](testing.md) can test that nobody is left behind: `ai.company(hero)` give
 | It never appears behind the player | The place where it stands or the one behind the player can be seen. Turn the camera, or raise `catch_up` |
 | It dies in spite of `[down]` | It lay there for `bleeds` seconds. 0 switches that off |
 | It does not get up | Somebody has to stand still beside it, within 1.8 m |
-| Pressing the use key does nothing | `parts.use` has a `run` or `sends` of its own, or somebody else than the one it follows used it |
+| Pressing the use key does nothing | `use` has a `run` or `sends` of its own, or somebody else than the one it follows used it |
 
 | Message | |
 |---|---|

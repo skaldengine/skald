@@ -1,4 +1,4 @@
-use super::hands::Hands;
+use super::{hands::Hands, script::Spot};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use skald_editor::elements::{Element, Elements, difference};
@@ -88,14 +88,21 @@ pub struct Rest {
 }
 
 impl dyn Hands + '_ {
-    pub fn wait_for(&mut self, t: &str) -> Result<()> {
-        let end = Instant::now() + PATIENCE;
-        while self.find_text(t).is_none() {
-            ensure!(Instant::now() < end, "'{t}' did not appear within {} seconds", PATIENCE.as_secs());
+    pub fn wait_for(&mut self, s: &Spot) -> Result<()> {
+        let (end, patience) = (Instant::now() + PATIENCE, PATIENCE.as_secs());
+        loop {
+            let (there, name) = match s {
+                Spot::Text(t) => (self.find_text(t).is_some(), format!("'{t}'")),
+                Spot::Element(which) => (self.element(which).is_ok_and(|e| e.enabled), which.text()),
+                _ => bail!("'await' needs a text or an element, a place is always there"),
+            };
+            if there {
+                return Ok(());
+            }
+            ensure!(Instant::now() < end, "{name} did not appear within {patience} seconds");
             std::thread::sleep(Duration::from_millis(5));
             self.frames(1)?;
         }
-        Ok(())
     }
     pub fn check(&mut self, c: &Check) -> Result<()> {
         let (element, kind, inside) = (c.element.clone(), c.kind.clone(), c.inside.clone());

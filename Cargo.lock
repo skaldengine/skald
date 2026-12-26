@@ -4456,6 +4456,7 @@ dependencies = [
  "skald-packages",
  "skald-props",
  "skald-render",
+ "skald-screen",
  "toml",
  "toml_edit",
 ]
@@ -4489,6 +4490,7 @@ dependencies = [
  "skald-props",
  "skald-read",
  "skald-render",
+ "skald-screen",
  "skald-start",
  "skald-tones",
  "skald-upgrade",

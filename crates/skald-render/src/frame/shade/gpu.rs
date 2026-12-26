@@ -31,6 +31,7 @@ pub struct ShadesGpu {
     pub maps: u64,
     pub lamps: u64,
     pub of_lamp: u64,
+    pub faces: u64,
     pub count: u32,
     pub size: u32,
     pub soft: u32,

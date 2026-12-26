@@ -70,8 +70,8 @@ impl Source for Online {
     fn load(&self, asset: &Asset, offer: &Offer) -> Result<Scratch> {
         let said = AtomicU64::new(0);
         let tell = |p: Progress| {
-            let tenth = if p.stage == Stage::Loading { p.done * 10 / p.total.max(1) } else { 0 };
-            if said.fetch_max(tenth, Relaxed) < tenth {
+            let far = if p.stage == Stage::Loading { p.done / (p.total / 10).max(1 << 20) } else { 0 };
+            if said.fetch_max(far, Relaxed) < far {
                 eprintln!("{} of {} MB", p.done >> 20, p.total.div_ceil(1 << 20));
             }
             ControlFlow::Continue(())

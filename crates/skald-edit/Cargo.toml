@@ -11,6 +11,7 @@ skald-land.workspace = true
 skald-packages.workspace = true
 skald-props.workspace = true
 skald-render.workspace = true
+skald-screen.workspace = true
 anyhow.workspace = true
 glam.workspace = true
 serde.workspace = true

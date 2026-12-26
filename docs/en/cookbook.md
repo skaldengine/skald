@@ -7,7 +7,7 @@ The first line of each block says which file it belongs to. Some things hold for
 - `start` stands for your scene: `scenes/start.toml` is the scene, `scripts/start.luau` its script.
 - The thing called `hero` is the figure of the player, as in `skald new mygame --kind thirdperson`. Models such as `crystal`, `slab` or `crate` stand for yours. So do the names of sounds and characters.
 - Most scripts use `on_tick(f)` and `on_draw(f)`. They run beside `tick` and `draw`, so you can put several recipes below each other in one script without them replacing each other. A recipe that begins with `player.new` makes the player of the scene: take one of them, or add its options to the one you have.
-- TOML with `[[entity]]` goes to the end of the scene file. A table that may exist only once, such as `[env]` or `[sky]`, is perhaps there already: add the lines to it.
+- TOML with `[[object]]` goes to the end of the scene file. A table that may exist only once, such as `[env]` or `[sky]`, is perhaps there already: add the lines to it.
 - A recipe that asks for a key such as `use`, `attack` or `dash` needs that action in [`input.toml`](settings.md#keys-inputtoml).
 - A model that only a script creates must be listed under `preload` in `game.toml`.
 
@@ -87,10 +87,10 @@ end)
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "mud"
 pos = [4, 0, 10]
-parts.trigger = { size = [3, 1, 3] }
+trigger = { size = [3, 1, 3] }
 ```
 
 ```lua
@@ -110,11 +110,11 @@ A [trigger](building-blocks.md#trigger) needs no model, and it sends `entered` a
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "pad"
 model = "slab"
 pos = [-3, 0.1, 12]
-parts.bounce = { up = 12, push = [0, 0, -4], reach = 0.9 }
+bounce = { up = 12, push = [0, 0, -4], reach = 0.9 }
 ```
 
 The part [`bounce`](building-blocks.md#spin-and-bounce) sets the upward speed of every character that steps on it, in m/s. `push` is added sideways for a player, in the axes of the world.
@@ -140,7 +140,7 @@ on("entered", function(ev)
 end)
 ```
 
-`portal` is an entity with a `parts.trigger`, `island` any other one. `spawn.at` takes a place, a thing or its name. For a player it also cuts the camera and forgets the speed, which `e:teleport` alone does not do.
+`portal` is an object with a `trigger`, `island` any other one. `spawn.at` takes a place, a thing or its name. For a player it also cuts the camera and forgets the speed, which `e:teleport` alone does not do.
 
 ### How do I stop the player for a moment
 
@@ -271,7 +271,7 @@ local crate = world:spawn({
 preload = ["crate"]
 ```
 
-`world:spawn` takes the same keys as an [`[[entity]]`](scene-format.md#entity-a-thing) of the scene and returns the entity. A model that no scene names has to be listed under `preload`, so that nobody waits for it.
+`world:spawn` takes the same keys as an [`[[object]]`](objects.md#keys-of-every-object) of the scene and returns the object. A model that no scene names has to be listed under `preload`, so that nobody waits for it.
 
 ### How do I place many things at once
 
@@ -279,7 +279,7 @@ preload = ["crate"]
 # scenes/start.toml, at the end
 [[place]]
 model = "crystal"
-parts.pickup = { score = "crystals", pull = 2 }
+pickup = { score = "crystals", pull = 2 }
 rows = """
 2 0.6 10
 4 0.6 8
@@ -324,7 +324,7 @@ vanish(world:find("crystal"), 10)
 ```lua
 -- scripts/start.luau
 local spawn, board = require("skald/spawn"), require("skald/board")
-local ENEMY = { character = "wanderer", tags = { "enemy" }, parts = { health = { hp = 30, gone = 2 } } }
+local ENEMY = { character = "wanderer", tags = { "enemy" }, health = { hp = 30, gone = 2 } }
 function start()
     go(function()
         for n = 1, 3 do
@@ -373,10 +373,10 @@ lantern:attach(hero, "hand_r")
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "clearing"
 pos = [0, 1, -12]
-parts.trigger = { size = [4, 2, 4], once = true, sends = "clearing_found" }
+trigger = { size = [4, 2, 4], once = true, sends = "clearing_found" }
 ```
 
 ```lua
@@ -392,17 +392,17 @@ end)
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "button"
 model = "button"
 pos = [1.5, 1.2, -4]
-parts.switch = { by = "use", text = "Press", hold = 5 }
-[[entity]]
+switch = { by = "use", text = "Press", hold = 5 }
+[[object]]
 name = "gate"
 model = "gate"
 pos = [0, 0, -6]
 collider = { shape = "mesh" }
-parts.door = { move = [0, 3, 0], secs = 1.2, needs = ["button"] }
+door = { move = [0, 3, 0], secs = 1.2, needs = ["button"] }
 ```
 
 A door with `needs` is open as long as all the switches in the list are on, and `hold = 5` turns the button off again after five seconds. Several names mean several buttons, `any = true` means that one is enough. Keys of both: [door](building-blocks.md#door), [switch](building-blocks.md#switch).
@@ -418,17 +418,17 @@ key = true
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "cellar_key"
 model = "knob"
 pos = [3, 0.6, 2]
-parts.pickup = { item = "cellar_key" }
-[[entity]]
+pickup = { item = "cellar_key" }
+[[object]]
 name = "cellar_door"
 model = "door"
 pos = [0, 0, -6]
 collider = { shape = "box", size = [0.92, 1.31, 0.07], offset = [0, 1.31, 0] }
-parts.door = { turn = 95, use = "Open", key = "cellar_key", locked = "It is locked" }
+door = { turn = 95, use = "Open", key = "cellar_key", locked = "It is locked" }
 ```
 
 The pickup puts the item into the [bag](quests.md#belongings), and the door asks the bag. No script is needed. `key = true` in `items.toml` keeps the player from throwing it away.
@@ -437,12 +437,12 @@ The pickup puts the item into the [bag](quests.md#belongings), and the door asks
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "raft"
 model = "slab"
 pos = [0, 0.1, -10]
 collider = { shape = "box", size = [0.95, 0.13, 0.95], offset = [0, -0.13, 0] }
-parts.mover = { path = [[0, 0, 0], [6, 0, 0], [6, 2, 0]], speed = 1.5, wait = 1 }
+mover = { path = [[0, 0, 0], [6, 0, 0], [6, 2, 0]], speed = 1.5, wait = 1 }
 ```
 
 The points of `path` count from where the thing stands. Whoever stands on the collider rides along. `needs = ["lever"]` lets it run only while a switch is on, which makes a lift that has to be called. See [mover](building-blocks.md#mover).
@@ -466,17 +466,17 @@ on("entered", function(ev)
 end)
 ```
 
-The slab is an entity with a model, a box as `collider` and `parts.trigger = { size = [1, 0.6, 1] }`. It trembles for 0.6 seconds as a warning, falls, and is back after three seconds. `e:collider(false)` is what lets the player drop.
+The slab is an object with a model, a box as `collider` and `trigger = { size = [1, 0.6, 1] }`. It trembles for 0.6 seconds as a warning, falls, and is back after three seconds. `e:collider(false)` is what lets the player drop.
 
 ### How do I let the player use a thing
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "bell"
 model = "crystal"
 pos = [2, 0, 4]
-parts.use = { text = "Ring", reach = 2, sends = "bell" }
+use = { text = "Ring", reach = 2, sends = "bell" }
 ```
 
 ```lua
@@ -503,8 +503,8 @@ end)
 ### How do I give the player health and let them come back
 
 ```toml
-# scenes/start.toml, a line in the [[entity]] called hero
-parts.health = { hp = 100, regen = 8, after = 4, safe = 0.5 }
+# scenes/start.toml, a line in the [[object]] called hero
+health = { hp = 100, regen = 8, after = 4, safe = 0.5 }
 ```
 
 ```lua
@@ -521,11 +521,11 @@ end)
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "spikes"
 model = "spikes"
 pos = [0, 0, -3]
-parts.hurt = { amount = 25, size = [1, 0.4, 1], push = 4, beat = [1.2, 1.8, 0], move = [0, -0.6, 0] }
+hurt = { amount = 25, size = [1, 0.4, 1], push = 4, beat = [1.2, 1.8, 0], move = [0, -0.6, 0] }
 ```
 
 `beat` is the seconds on, the seconds off and the moment in this rhythm where it begins. While they are off, `move` hides them 0.6 m below the floor. For lava use `steady = true` instead of `beat`, then `amount` counts per second. See [hurt](building-blocks.md#hurt).
@@ -534,11 +534,11 @@ parts.hurt = { amount = 25, size = [1, 0.4, 1], push = 4, beat = [1.2, 1.8, 0], 
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "medkit"
 model = "crystal"
 pos = [5, 0.6, 5]
-parts.pickup = { heal = 40, back = 20, color = [0.3, 1.0, 0.4] }
+pickup = { heal = 40, back = 20, color = [0.3, 1.0, 0.4] }
 ```
 
 It stays where it is while the player has full health, and comes back 20 seconds after it was taken.
@@ -547,13 +547,13 @@ It stays where it is while the player has full health, and comes back 20 seconds
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "barrel"
 model = "barrel"
 tags = ["barrel"]
 pos = [3, 0, -8]
 collider = { shape = "cylinder", size = [0.35, 0.5], offset = [0, 0.5, 0] }
-parts.health = { hp = 20 }
+health = { hp = 20 }
 ```
 
 ```lua
@@ -762,7 +762,7 @@ on_draw(function()
 end)
 ```
 
-`k` is the share that is left, 0 to 1. `health.of` is nil for a thing without `parts.health`. Everything from [skald/board](building-blocks.md#skaldboard) belongs into `draw` or `on_draw`, except `banner`, `pop` and `note`, which are called once.
+`k` is the share that is left, 0 to 1. `health.of` is nil for a thing without `health`. Everything from [skald/board](building-blocks.md#skaldboard) belongs into `draw` or `on_draw`, except `banner`, `pop` and `note`, which are called once.
 
 ### How do I show a mark over a thing
 
@@ -874,10 +874,10 @@ end)
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "torch"
 pos = [1.4, 1.8, 9]
-light = { kind = "point", color = [1.0, 0.55, 0.2], power = 14, radius = 0.05, range = 10, curve = "torch" }
+light = { pos = [0, 1, 0], kind = "point", color = [1.0, 0.55, 0.2], power = 14, radius = 0.05, range = 10, curve = "torch" }
 effect = "torch"
 ```
 
@@ -887,15 +887,15 @@ effect = "torch"
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "ceiling"
 pos = [0, 2.6, 0]
-light = { kind = "point", color = [1.0, 0.85, 0.6], power = 12, range = 10 }
-[[entity]]
+light = { pos = [0, 1, 0], kind = "point", color = [1.0, 0.85, 0.6], power = 12, range = 10 }
+[[object]]
 name = "wall_switch"
 model = "button"
 pos = [1.8, 1.2, 0]
-parts.switch = { by = "use", on = true, text = "Light" }
+switch = { by = "use", on = true, text = "Light" }
 ```
 
 ```lua
@@ -906,7 +906,7 @@ on("switched", function(ev)
 end)
 ```
 
-`e.power` is the strength of the lamp of an entity, and 0 is dark. A `[[light]]` of the scene has no name, so a script cannot reach it: give a lamp that should change to an entity.
+`e.power` is the strength of the lamp of an object, and 0 is dark. Give a lamp that should change a `name`, so that a script can find it.
 
 ### How do I let day turn into night
 
@@ -995,10 +995,10 @@ if store.visits > 1 then require("skald/board").note(`Welcome back, visit {store
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "campfire"
 pos = [0, 0, -20]
-parts.checkpoint = { radius = 3, save = true, order = 2 }
+checkpoint = { radius = 3, save = true, order = 2 }
 ```
 
 ```lua
@@ -1169,18 +1169,18 @@ on_tick(function(dt)
 end)
 ```
 
-This needs no `[nav]`, and that is its limit: it runs straight ahead and stops at walls. Walking and running follow from `vel`, a clip is not needed. `rest` is the second between two bites. The hero needs `parts.health`.
+This needs no `[nav]`, and that is its limit: it runs straight ahead and stops at walls. Walking and running follow from `vel`, a clip is not needed. `rest` is the second between two bites. The hero needs `health`.
 
 ### How do I get a guard without a script
 
 ```toml
 # scenes/start.toml, at the end
 [nav]
-[[entity]]
+[[object]]
 name = "captain"
 character = "soldier"
 pos = [2, 0, -5]
-[entity.parts.mind]
+[object.mind]
 is = "guard"
 team = "fort"
 hp = 80
@@ -1188,7 +1188,7 @@ route = [[2, 0, -5], [8, 0, -5]]
 set = { attacks = [{ clip = "slash", damage = 12, reach = [0.8, 1.9] }] }
 ```
 
-The archetype `guard` walks its round, hears, searches, calls others and fights. `slash` has to be a clip of the character, in `anims/`. The player needs `parts.health` to be hurt. More: [Behaviour as a text file](ai.md#behaviour-as-a-text-file).
+The archetype `guard` walks its round, hears, searches, calls others and fights. `slash` has to be a clip of the character, in `anims/`. The player needs `health` to be hurt. More: [Behaviour as a text file](ai.md#behaviour-as-a-text-file).
 
 ## Physics
 
@@ -1196,11 +1196,11 @@ The archetype `guard` walks its round, hears, searches, calls others and fights.
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "crate"
 model = "crate"
 pos = [2, 0, 6]
-mass = 20
+body = { mass = 20 }
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
 ```
 
@@ -1228,11 +1228,11 @@ The thing has to be loose and have the tag `can_carry`. Without a bone it floats
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "swing_door"
 model = "door"
 pos = [0, 0.02, -4]
-mass = 15
+body = { mass = 15 }
 collider = { shape = "box", size = [0.92, 1.31, 0.07], offset = [0, 1.31, 0] }
 [[joint]]
 kind = "hinge"
@@ -1285,12 +1285,12 @@ A [volume](physics.md#volumes) changes the forces for everything loose inside. `
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "balloon"
 model = "balloon"
 pos = [0, 1, 0]
-mass = 0.5
-collider = { shape = "sphere", size = [0.3], gravity = -0.1, drag = 1.2 }
+collider = { shape = "sphere", size = [0.3] }
+body = { mass = 0.5, gravity = -0.1, drag = 1.2 }
 ```
 
 `gravity` in a collider is the share of the gravity of the scene, and a negative one points up. `drag` keeps the balloon from getting faster and faster.
@@ -1303,11 +1303,11 @@ These belong into a scene with a [`[canvas]`](2d.md#canvas). Places are written 
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "hero"
 sprite = { image = "hero", order = 2 }
 pos = [3, 2]
-body = { kind = "mover", size = [0.7, 1.3] }
+body2d = { kind = "mover", size = [0.7, 1.3] }
 ```
 
 ```lua
@@ -1344,10 +1344,10 @@ Without gravity nothing falls, and `sort = "y"` draws what stands lower on the s
 
 ```toml
 # prefabs/coin.toml
-[[entity]]
+[[object]]
 tags = ["coin"]
 sprite = "coin"
-body = { kind = "trigger", size = [0.6, 0.6] }
+body2d = { kind = "trigger", size = [0.6, 0.6] }
 ```
 
 ```lua
@@ -1406,11 +1406,11 @@ end)
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "raft"
 sprite = "raft"
 pos = [12, 4]
-body = { kind = "solid", size = [2, 0.4], one_way = true }
+body2d = { kind = "solid", size = [2, 0.4], one_way = true }
 ```
 
 ```lua
@@ -1537,13 +1537,13 @@ match = "name:gate"
 
 ```lua
 -- scripts/start.luau
-local net, parts = require("skald/net"), require("skald/parts")
+local net = require("skald/net")
 on_tick(function()
     if input:pressed("use") then net.send("open_gate") end
 end)
 net.on("open_gate", function(p)
     local gate = world:find("gate")
-    if p.figure and dist(p.figure.pos, gate.pos) < 3 then parts.of(gate, "door"):open() end
+    if p.figure and dist(p.figure.pos, gate.pos) < 3 then gate:get("door"):set(true) end
 end)
 ```
 

@@ -178,7 +178,7 @@ impl Desk {
         ed.catch_up();
         ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
-        (s.auto_scale, s.paused) = (false, true);
+        (s.auto_scale, s.paused, s.unsigned) = (false, true, true);
         s.e.r.quality.scale = 0.75;
         self.game = Some(Box::new(s));
         self.views.stir(90);
@@ -215,6 +215,9 @@ impl Desk {
         };
         Ok(Done { platform: shown.platform, stale, again: shown.again })
     }
+    fn is_early(&self) -> bool {
+        self.job.is_some() || self.game.is_some() && !self.dev.is_settled()
+    }
     fn answer(&mut self, a: Ask) {
         self.views.stir(60);
         match a {
@@ -232,7 +235,7 @@ impl Desk {
                     self.shell.ed.ask(Ask::Cook(m));
                 }
             }
-            Ask::Play(s) if self.game.is_some() && !self.dev.is_settled() => self.shell.ed.ask(Ask::Play(s)),
+            Ask::Play(s) if self.is_early() => self.shell.ed.ask(Ask::Play(s)),
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),
             Ask::Step(_) if self.is_stopped() => {
