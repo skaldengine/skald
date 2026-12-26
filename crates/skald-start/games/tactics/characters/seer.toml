@@ -6,6 +6,9 @@ radius = 0.30
 height = 1.8
 weight = 70
 print = [0, 0, 0]
+# Where a blow of `skald/combat` or of a mind can hit: from bone to bone, and the radius in metres.
+# The scripts of this game hurt without it
+hurt = [["hips", "chest", 0.20], ["chest", "head", 0.17], ["leg_l", "foot_l", 0.10], ["leg_r", "foot_r", 0.10]]
 [weapon]
 model = "staff"
 offset = [0.0, 0.0, 0.0]

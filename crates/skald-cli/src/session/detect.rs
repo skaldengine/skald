@@ -14,18 +14,26 @@ fn choose(ms: f32, budget: f32, vram: f32) -> &'static str {
 }
 impl Session {
     pub fn detect(&mut self) -> Result<()> {
-        let (q, size) = (self.e.r.quality, self.e.size);
-        self.e.r.quality = Quality::default();
-        let t = measure::measure(&mut self.e, &Eye::default(), 6);
-        self.e.r.quality = q;
-        let (ms, vram) = (t?.total, self.e.gpu.memory().1 as f32 / 1e6);
-        let budget = 1000.0 / self.goal();
-        let p = choose(ms, budget, vram);
+        let (size, budget) = (self.e.size, 1000.0 / self.goal());
+        let low = if self.e.gpu.limits.is_small() { Some(self.takes("low")?) } else { None };
+        let (ms, p) = match low.filter(|ms| *ms > budget) {
+            Some(ms) => (ms, PRESETS[0]),
+            None => {
+                let (ms, vram) = (self.takes("high")?, self.e.gpu.memory().1 as f32 / 1e6);
+                (ms, choose(ms, budget, vram))
+            }
+        };
         log::info!("Measured {ms:.1} ms at {}×{} on {}: quality {p}", size[0], size[1], self.e.gpu.limits.name);
         self.e.game.eval(&format!("settings:set('graphics.preset', '{p}')"))?;
         self.e.obey(false);
         self.calm = 0;
         Ok(())
+    }
+    fn takes(&mut self, preset: &str) -> Result<f32> {
+        let q = std::mem::replace(&mut self.e.r.quality, Quality::preset(preset).unwrap_or_default());
+        let t = measure::measure(&mut self.e, &Eye::default(), 6);
+        self.e.r.quality = q;
+        Ok(t?.total)
     }
 }
 

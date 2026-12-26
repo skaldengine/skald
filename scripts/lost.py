@@ -4,7 +4,7 @@ from pathlib import Path
 
 HOW, PROGRAM, GAME = sys.argv[1], Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve()
 USER = GAME.parent / f"user {HOW}"
-NOTE = USER / "Skald/menus.txt"
+NOTE, LEFT = USER / "Skald/menus.txt", USER / "Skald/left-out.txt"
 ENOUGH, FULL, CLOSE = "starting the game again is enough.", 1 << 16, 0x10
 U = ctypes.WinDLL("user32", use_last_error=True)
 EACH = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
@@ -68,6 +68,13 @@ def note():
     return NOTE.read_text("utf8").strip() if NOTE.is_file() else ""
 
 
+def left_out(*wanted):
+    lines = LEFT.read_text("utf8").splitlines() if LEFT.is_file() else []
+    say(f"  left out: {lines}")
+    if len(lines) != len(wanted) or not all(l.startswith(f"{w} ") for l, w in zip(lines, wanted)):
+        fail(f"{wanted} should be left out")
+
+
 def start(name, *a, **more):
     USER.mkdir(exist_ok=True)
     log = (GAME.parent / f"{HOW} {name}.log").open("wb")
@@ -126,13 +133,19 @@ def game():
         fail("the message does not say what to do and where crash.txt is")
     round_of("again", "runs", "2 guess-20", "2 guess-19", SKALD_LOSE="menu 1")
     text = round_of("lost elsewhere", "box", "2 guess-19", "", SKALD_LOSE="sprites 3")
-    if ENOUGH in text or "sprites" not in text:
-        fail("a loss in another step is blamed on the menus, or not named")
+    if ENOUGH not in text or "sprites" not in text or "leaves out sparks" not in text or "menus of games" in text:
+        fail("a loss in another step is blamed on the menus, not named, or nothing is left out")
+    left_out("extras 20")
     round_of("the menu once more", "box", "", "2 known", SKALD_LOSE="menu 1")
     round_of("known", "runs", "2 known", "2 known", SKALD_LOSE="menu 1")
     round_of("lost again", "box", "2 known", "3 known", SKALD_LOSE="menu 2", SKALD_STEPS="1")
     round_of("the last way", "runs", "3 known", "3 known", SKALD_LOSE="menu 2")
     round_of("lost elsewhere, known", "box", "3 known", "3 known", SKALD_LOSE="sprites 3", SKALD_STEPS="1")
+    left_out("extras 15", "quality 20")
+    text = round_of("nothing simpler", "box", "3 known", "3 known", SKALD_LOSE="sprites 3", SKALD_STEPS="1")
+    if ENOUGH in text or "sprites" not in text:
+        fail("the message promises something simpler, or does not name the step")
+    left_out("extras 14", "quality 19")
     NOTE.write_text("3 known Intel(R) UHD Graphics (an older driver)\n", "utf8")
     round_of("another driver", "runs", "3 known", "3 known")
     log = (GAME.parent / f"{HOW} another driver.log").read_text("utf8", "replace")

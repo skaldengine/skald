@@ -38,7 +38,9 @@ pub struct Form {
 
 impl Form {
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx, items: &[Item], filter: &mut String) {
-        if self.sheet.as_ref().is_none_or(|s| s.items != items) {
+        let fresh = self.sheet.as_ref().is_none_or(|s| s.items != items);
+        let before = self.sheet.clone().filter(|_| fresh);
+        if fresh {
             self.draft = None;
         }
         self.sheet = Sheet::read(&mut cx.ed.docs, items, self.sheet.take());
@@ -53,7 +55,10 @@ impl Form {
         ui.add_space(4.0);
         let foot = if sheet.changes.is_empty() { 0.0 } else { 34.0 };
         let height = (ui.available_height() - foot).max(40.0);
-        let scroll = ScrollArea::vertical().auto_shrink(false).max_height(height);
+        let mut scroll = ScrollArea::vertical().auto_shrink(false).max_height(height);
+        if fresh && before.is_none_or(|old| !old.has_same_parts(&sheet)) {
+            scroll = scroll.vertical_scroll_offset(0.0);
+        }
         scroll.show(ui, |ui| self.sections(ui, cx, &sheet, filter));
         differs::ui(ui, cx, &sheet);
     }

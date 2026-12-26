@@ -4,6 +4,8 @@ mod agents;
 mod asking;
 #[path = "commands/first_game.rs"]
 mod first_game;
+#[path = "commands/guides.rs"]
+mod guides;
 #[path = "commands/mcp.rs"]
 mod mcp;
 #[path = "commands/playing.rs"]
@@ -170,9 +172,6 @@ fn copy(from: &Path, to: &Path) {
         fs::write(p, fs::read_to_string(f).unwrap().replace("\r\n", "\n")).unwrap();
     }
 }
-fn lines() -> Value {
-    serde_json::from_str(include_str!("commands/all.json")).unwrap()
-}
 
 #[test]
 fn the_open_editor_answers_like_the_files() {
@@ -182,7 +181,8 @@ fn the_open_editor_answers_like_the_files() {
     let _editor = open.editor(&json!([{"settle": 60}, {"wait": 100_000_000}]));
     open.add_streets();
     let before = open.streets_now();
-    let (all, mut steps) = (lines(), 0);
+    let all: Value = serde_json::from_str(include_str!("commands/all.json")).unwrap();
+    let mut steps = 0;
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
         let bare = |mut answer: Value| {
             ["trash", "review", "rev", "news"].map(|key| answer.as_object_mut().unwrap().remove(key));
