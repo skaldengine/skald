@@ -209,7 +209,7 @@ impl Editor {
         let marks = if l.show.outline { self.marks() } else { HashMap::new() };
         EditView { marks, grid, pick }
     }
-    fn marks(&self) -> HashMap<u32, u32> {
+    pub(crate) fn marks(&self) -> HashMap<u32, u32> {
         let mut m: HashMap<u32, u32> = HashMap::new();
         let mut add = |i: Item, k: u32| self.docs.map.ids(i).into_iter().for_each(|id| *m.entry(id).or_default() |= k);
         self.sync.foreign.keys().for_each(|t| add((*t).into(), MARK_AGENT));

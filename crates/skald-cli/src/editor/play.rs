@@ -99,7 +99,7 @@ impl Desk {
         } else if remade || other.any(|p| !p.extension().is_some_and(|x| x == "luau" || x == "talk")) {
             self.missed = true;
         }
-        self.busy = 60;
+        self.views.stir(60);
     }
     pub(super) fn supply(&mut self, f: impl FnOnce(&mut Engine) -> Result<()>) {
         if let Some(s) = &mut self.game {
@@ -185,7 +185,8 @@ pub(super) fn begun(ed: &Editor, a: &Assets, from: Start) -> Result<Game> {
 }
 pub(super) fn playing(ed: &mut Editor, w: &World, from: Start) {
     ed.enter_play(w);
-    ed.play.steps = ed.docs.p.steps().1;
+    ed.begin_changes();
+    ed.call_game();
     let alone = ed.bots.watch.is_none();
     let p = &mut ed.play;
     (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, alone, None);
@@ -198,19 +199,19 @@ pub(super) fn paused(ed: &mut Editor, on: bool) {
     }
 }
 pub(super) fn stopped(ed: &mut Editor, w: &World) {
-    ed.back_to_edit(w);
-    let (steps, now) = ed.docs.p.steps();
-    let own = steps[ed.play.steps.min(now)..now].iter().rev().take_while(|s| !s.1).count();
-    (ed.play.fresh, ed.play.last) = (own, ed.docs.p.step_id());
-    ed.bots.watch = None;
     let p = &mut ed.play;
     (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
+    ed.bots.watch = None;
+    let played = ed.docs.p.end_trial();
+    ed.back_to_edit(w);
+    ed.end_changes(played);
+    ed.leave_game();
 }
 pub(super) fn pose(ed: &mut Editor, stage: &mut Stage, w: &mut World, dt: f32) {
     let r = ed.look.stage.take().unwrap_or_default();
     stage.set(w, r.fresh, &r.steps);
     ed.sequence.staged = (!r.steps.is_empty()).then(|| (ed.sequence.time, ed.docs.p.revision()));
-    w.breathe(if ed.prefs.realtime { dt } else { 0.0 });
+    w.breathe(if ed.breathes() { dt } else { 0.0 });
     w.run_effects();
     (w.cam.pos, w.cam.target) = (ed.look.cam.pos, ed.look.cam.pivot());
 }
@@ -241,7 +242,7 @@ pub(super) fn frame(
     keys: Input,
     (steps, rewind): (&mut u32, &mut Rewind),
     swap: Option<&Swapchain>,
-    top: &mut dyn Overlay,
+    top: Option<&mut dyn Overlay>,
 ) -> Result<bool> {
     let step = *steps > 0;
     *steps = steps.saturating_sub(1);
@@ -254,7 +255,12 @@ pub(super) fn frame(
     if let Some(b) = s.banner.take() {
         ed.toasts.add(Tone::Bad, b);
     }
-    let r = s.frame_with(input, swap, Some(top))?;
+    let r = if top.is_some() {
+        s.frame_with(input, swap, top)?
+    } else {
+        s.play(input);
+        false
+    };
     let p = &mut ed.play;
     p.time = s.e.game.world.borrow().time as f32;
     p.captured &= s.error.is_none();

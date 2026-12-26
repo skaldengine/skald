@@ -133,10 +133,7 @@ fn set_off(cx: &mut Cx) {
     let r = cx.live.as_ref().map(|l| l.game.world.borrow_mut().play_effect(&d, None));
     match r {
         Some(Err(e)) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
-        _ if !cx.ed.prefs.realtime && !cx.ed.play.on() => {
-            cx.ed.toasts.add(Tone::Info, "Time stands still: switch on moving wind, water and effects in the picture");
-        }
-        _ => {}
+        _ => cx.ed.breathe(),
     }
 }
 

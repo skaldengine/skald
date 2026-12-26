@@ -67,6 +67,7 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
                 sum::plain(t, unit)
             });
             let resp = ui.put(r.shrink2(vec2(0.0, 1.0)), mixed(d, same));
+            crate::shell::focus::hold(&resp);
             resp.node(|n| n.clear_label());
             if (2..=3).contains(&k) && h != Hint::Auto {
                 let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };

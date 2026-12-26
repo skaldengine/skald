@@ -1,4 +1,4 @@
-use crate::{action::Action, edits, play, theme::icons, tour};
+use crate::{action::Action, edits, play, shell::Order, theme::icons, tour};
 
 pub const LISTS: &[&[Action]] = &[
     crate::projects::menu::ACTIONS,
@@ -25,7 +25,7 @@ pub const LISTS: &[&[Action]] = &[
 ];
 
 const FILE: &[Action] = &[
-    Action::new("file.quit", "Quit", "Ctrl+Q", |cx| cx.ed.leave()).icon(icons::SIGN_OUT).menu("File").gap(),
+    Action::new("file.quit", "Quit", "Ctrl+Q", |cx| cx.ed.order(Order::Quit)).icon(icons::SIGN_OUT).menu("File").gap(),
     Action::new("palette", "Search everything", "Ctrl+P", |cx| cx.ed.palette = Some(Default::default()))
         .icon(icons::MAGNIFYING_GLASS)
         .menu("Edit")

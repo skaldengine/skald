@@ -1,4 +1,4 @@
-use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
+use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together, views::Views};
 use crate::{
     boot,
     dev::{By, Dev},
@@ -13,7 +13,6 @@ use skald_editor::{
     egui::{PlatformOutput, RawInput},
     paint::{Canvas, Painter},
     toast::Tone,
-    viewport::Cam,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
 use std::{
@@ -45,8 +44,8 @@ pub struct Desk {
     pub(super) root: Workspace,
     pub(super) mute: bool,
     pub drawing: bool,
-    pub busy: u32,
-    pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
+    pub views: Views,
+    pub fresh: bool,
     pub quit: bool,
     pub next: Option<Option<PathBuf>>,
     pub(super) frames: (u32, Instant),
@@ -90,8 +89,8 @@ impl Desk {
             root: root.clone(),
             mute: o.mute || fixed,
             drawing: false,
-            busy: 60,
-            seen: None,
+            views: Views::default(),
+            fresh: false,
             quit: false,
             next: None,
             frames: (0, Instant::now()),
@@ -116,7 +115,12 @@ impl Desk {
         let job = std::thread::Builder::new().name("loading".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
     }
+    pub fn waits(&self) -> bool {
+        let loads = self.job.is_some() || self.dev.waits() || self.snap.waits();
+        loads || self.drawing || self.shell.ed.waits()
+    }
     pub fn pump(&mut self, wait: bool) -> Result<()> {
+        self.shell.ed.back_up();
         self.obey();
         if let Some(j) = self.job.take_if(|j| wait || j.is_finished()) {
             let l = j.join().unwrap_or_else(|_| anyhow::bail!("Loading crashed"));
@@ -137,6 +141,12 @@ impl Desk {
             return Ok(());
         };
         self.quit |= self.dev.pump(s)?;
+        if std::mem::take(&mut self.dev.heard) {
+            self.views.stir(40);
+        }
+        if self.snap.waits() {
+            self.snap.step(&mut self.shell.ed, None, false)?;
+        }
         if !self.shell.ed.play.on()
             && let Some(b) = s.banner.take()
         {
@@ -166,7 +176,7 @@ impl Desk {
         (s.auto_scale, s.paused) = (false, true);
         s.e.r.quality.scale = 0.75;
         self.game = Some(Box::new(s));
-        self.busy = 90;
+        self.views.stir(90);
     }
 
     pub fn frame(
@@ -187,9 +197,8 @@ impl Desk {
         if let Some(s) = &mut self.game
             && self.shell.ed.sync(&mut live(s))
         {
-            self.busy = self.busy.max(40);
+            self.views.stir(40);
         }
-        self.shell.ed.back_up();
         self.shell.ed.stats.ui_ms = t.elapsed().as_secs_f32() * 1000.0;
         for a in self.shell.ed.asked() {
             self.answer(a);
@@ -202,7 +211,7 @@ impl Desk {
         Ok(Done { platform: shown.platform, stale, again: shown.again })
     }
     fn answer(&mut self, a: Ask) {
-        self.busy = 60;
+        self.views.stir(60);
         match a {
             Ask::Quit => self.quit = true,
             Ask::Project(p) => (self.next, self.quit) = (Some(p), true),

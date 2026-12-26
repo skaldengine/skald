@@ -172,10 +172,15 @@ fn frames_at_rest_are_counted() {
     let v: serde_json::Value = serde_json::from_str(&said).unwrap();
     let all = v["rest"].as_array().unwrap();
     assert_eq!(all.len(), 3, "{said}");
-    for r in all {
+    for (nr, r) in all.iter().enumerate() {
         writeln!(std::io::stderr(), "The editor at rest: {r}").unwrap();
-        assert!(r["scene"].as_u64().unwrap() <= 610, "{r}");
-        assert!(r["surface"].as_u64().unwrap() <= 10, "{r}");
+        let [scene, surface, wakes] = ["scene", "surface", "wakes"].map(|k| r[k].as_u64().unwrap());
+        assert!(surface <= 10, "{r}");
+        if nr < 2 {
+            assert!(scene == 0 && wakes < 20, "{r}");
+        } else {
+            assert!((500..=610).contains(&scene), "{r}");
+        }
     }
 }
 #[test]

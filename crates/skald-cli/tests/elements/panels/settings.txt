@@ -1,6 +1,8 @@
 bar "Settings"
   button "Scene"
   button "Close"
+  button "Game"
+  button "Close"
   button "Settings" on
   button "Close"
 panel "Settings"
@@ -221,12 +223,12 @@ panel "Settings"
   button "Usual keys of Align with the view" hidden
   row "Follow the selection" = "Shift+F" hidden
   button "Usual keys of Follow the selection" hidden
-  row "Play from the start" = "Ctrl+P, F5" hidden
-  button "Usual keys of Play from the start" hidden
+  row "Play, and stop" = "Ctrl+P, F5" hidden
+  button "Usual keys of Play, and stop" hidden
   row "Play from the camera" = "Alt+F5" hidden
   button "Usual keys of Play from the camera" hidden
-  row "Pause" = "Ctrl+Shift+P, F6" hidden
-  button "Usual keys of Pause" hidden
+  row "Pause, and go on" = "Ctrl+Shift+P, F6" hidden
+  button "Usual keys of Pause, and go on" hidden
   row "Next frame" = "Ctrl+Alt+P, F7" hidden
   button "Usual keys of Next frame" hidden
   row "Previous frame" = "Shift+F7" hidden
@@ -361,6 +363,16 @@ panel "Settings"
   button "Usual keys of Go to camera 8" hidden
   row "Go to camera 9" = "9" hidden
   button "Usual keys of Go to camera 9" hidden
+  row "Shortcuts of the editor work while playing" hidden
+  button "Usual keys of Shortcuts of the editor work while playing" hidden
+  row "Keep the ticked changes from playing" hidden
+  button "Usual keys of Keep the ticked changes from playing" hidden
+  row "Discard all changes from playing" hidden
+  button "Usual keys of Discard all changes from playing" hidden
+  row "Tick no change from playing by itself" hidden
+  button "Usual keys of Tick no change from playing by itself" hidden
+  row "Always keep changes from playing without asking" hidden
+  button "Usual keys of Always keep changes from playing without asking" hidden
   row "New text file …" hidden
   button "Usual keys of New text file …" hidden
   row "New folder …" hidden

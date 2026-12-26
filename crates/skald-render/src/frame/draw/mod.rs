@@ -18,6 +18,7 @@ struct With<'a> {
     now: u64,
     n: u64,
     live: bool,
+    more: bool,
 }
 struct End<'a> {
     method: Method,
@@ -28,6 +29,7 @@ struct End<'a> {
 
 impl Renderer {
     pub(super) fn draw(&mut self, cmd: &mut Cmd, v: &View, r: &Ready) -> Result<()> {
+        let more = self.is_more(v);
         let x = Ctx {
             v,
             t: self.t.as_ref().context("there are no render targets")?,
@@ -55,6 +57,7 @@ impl Renderer {
             now: r.now,
             n: self.n,
             live: self.live,
+            more,
         };
         let end = End {
             method: Method::of(&self.upscaling.name),

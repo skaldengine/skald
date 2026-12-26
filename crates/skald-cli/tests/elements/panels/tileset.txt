@@ -1,6 +1,8 @@
 bar "Tile set"
   button "Scene"
   button "Close"
+  button "Game"
+  button "Close"
   button "Tile set" on
   button "Close"
 panel "Tile set"

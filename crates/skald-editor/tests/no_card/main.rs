@@ -3,6 +3,7 @@ mod files;
 mod layouts;
 mod objects;
 mod panels;
+mod playing;
 mod projects;
 mod raster;
 mod search;
