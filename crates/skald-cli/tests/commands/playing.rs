@@ -67,7 +67,9 @@ name = "guard"
 character = "wanderer"
 pos = [-2, 0, 15]
 ground = true
-mind = { is = "guard", team = "ruin", route = [[-2, 0, 15], [3, 0, 16]] }
+mind = { is = "guard", team = "ruin", route = [[-2, 0, 15], [3, 0, 16]], set = { attacks = [
+  { clip = "stand", damage = 5, reach = [0, 1.3] },
+] } }
 "#;
 
 fn without_a_card(p: &Project) -> Editor {
@@ -89,13 +91,13 @@ fn a_game_answers_in_words_without_a_graphics_card() {
     let scene = format!("nav = {{ area = [-8, 8, 10, 26] }}\n{}{GUARD}", tower.read("scenes/start.toml"));
     fs::write(tower.0.join("scenes/start.toml"), &scene).unwrap();
     let mut dev = without_a_card(&tower);
-    let ids = |rows: &Value| rows.as_array().unwrap().iter().map(|r| r["id"].to_string()).collect::<String>();
 
     let state = tower.works("state");
     assert!(state["card"].as_str().unwrap().contains("--no-gpu") && state["fps"].is_null(), "{state}");
     assert_eq!(state["error"], Value::Null, "{state}");
     let seen = tower.works("describe");
-    assert!(ids(&seen["visible"]).contains("hero"), "{seen}");
+    let visible = seen["visible"].to_string();
+    assert!(["terrain: ", "hero: ", "guard: ", "column_left: "].iter().all(|n| visible.contains(n)), "{seen}");
     assert!(seen["picture"].as_str().unwrap().contains("no graphics card"), "{seen}");
     assert!((5.0..95.0).contains(&seen["sky_percent"].as_f64().unwrap()), "{seen}");
     let wrong = tower.works("inspect");
@@ -103,10 +105,10 @@ fn a_game_answers_in_words_without_a_graphics_card() {
     assert!(wrong["checked"]["visible"].as_u64().unwrap() > 3, "{wrong}");
 
     let before = tower.works("query guard");
-    tower.works("step --seconds 2");
+    tower.works("step --seconds 4");
     assert_ne!(tower.works("query guard"), before);
     let why = tower.works("ai why guard");
-    assert!(why["why"].as_str().is_some_and(|w| !w.is_empty()), "{why}");
+    assert!(why["why"][0].as_str().is_some_and(|w| w.starts_with("guard")), "{why}");
     for line in ["ai squads", "ai show paths", "anim explain hero", "story", "query", "perf cpu", "eval return(2+3)"] {
         tower.works(line);
     }

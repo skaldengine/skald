@@ -9,6 +9,7 @@ use skald_render::{Camera, Seen};
 const WIDE: u32 = 480;
 const FAR: f32 = 2000.0;
 const LAND: u32 = u32::MAX;
+const OVER: f32 = 1.0;
 
 struct Figure {
     id: u32,
@@ -66,7 +67,9 @@ pub fn cast(e: &Engine, eye: &Eye, shelf: &mut Shelf) -> Result<(Seen, Vec<u32>)
         }
         let most = best.map_or(FAR, |b| b.0);
         if let Some(t) = land.and_then(|h| soil(h, cam.pos, d, most)) {
-            best = Some((t, LAND));
+            let over = cam.pos + d * t + Vec3::Y * OVER;
+            let own = space.ray(over, Vec3::NEG_Y, 2.0 * OVER, |b| !b.land());
+            best = Some((t, own.and_then(|h| Some(space.bodies[h.body?].id)).unwrap_or(LAND)));
         }
         best.map_or((f32::INFINITY, 0), |(t, id)| (t * d.dot(ahead), id))
     };

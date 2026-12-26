@@ -256,10 +256,10 @@ All materials there are, and the [surface in stock](materials.md#surfaces-in-sto
 | `timber`, `painted`, `charred` | `timber`, `wood_painted`, `wood_charred` | Beams and boards, fences and doors with paint, logs of a fire |
 | `bark`, `log_end`, `leaf`, `needles`, `reed` | `bark`, `log_end`, the others from the moss that every game has | Trees, bushes, stumps |
 | `stone`, `rock`, `mortar`, `plaster`, `concrete` | `stone_hewn`, `rock_face`, `plaster`, `plaster`, `concrete` | Masonry, rock, huts, barriers |
-| `iron`, `rust`, `steel_paint`, `galvanized`, `brass`, `gold` | `cast_iron`, `steel_rusty`, `metal_painted`, `galvanized`, `brass`, `gold_hammered` | Hoops, drums, containers, lamp posts, handles, coins |
+| `iron`, `rust`, `steel_paint`, `galvanized`, `brass` | `cast_iron`, `steel_rusty`, `metal_painted`, `galvanized`, `brass` | Hoops, drums, containers, lamp posts, handles, keys |
 | `linen`, `wool`, `burlap`, `rope`, `canvas`, `awning` | `linen`, `wool`, `burlap`, `burlap`, `canvas`, `canvas` | Beds, sacks, tents, stalls |
 | `hay`, `reed_roof` | `straw`, `thatch` | Haystack, roof of the hut |
-| `pane`, `wax`, `flame`, `lamp_glow`, `ash`, `water`, `rubber`, `plastic`, `ruby` | `plastic` from `plastic`, the others need no pictures | Lanterns, windows, fire, well, wheels, the heart |
+| `pane`, `wax`, `flame`, `lamp_glow`, `ash`, `water`, `rubber`, `plastic`, `gold`, `ruby` | `plastic` from `plastic`, the others need no pictures | Lanterns, windows, fire, well, wheels, coins, the heart |
 
 So the look of a whole village is five files. Paint `stone` anew with `skald material new stone --like sandstone`, and every wall, arch and well is sandstone; the table in `materials/stone.toml` stays as you left it.
 
