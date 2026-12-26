@@ -207,7 +207,7 @@ pub(super) fn playing(ed: &mut Editor, w: &World, from: Start) {
     ed.enter_play(w);
     ed.begin_changes();
     ed.call_game();
-    let alone = ed.bots.watch.is_none();
+    let alone = ed.bots.watch.is_none() && !ed.play.by_agent;
     let p = &mut ed.play;
     (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, alone, None);
 }
@@ -221,6 +221,7 @@ pub(super) fn paused(ed: &mut Editor, on: bool) {
 pub(super) fn stopped(ed: &mut Editor, w: &World) {
     let p = &mut ed.play;
     (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
+    p.by_agent = false;
     ed.bots.watch = None;
     let played = ed.docs.p.end_trial();
     ed.back_to_edit(w);

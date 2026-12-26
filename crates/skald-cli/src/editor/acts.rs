@@ -16,6 +16,8 @@ use std::{cell::RefCell, time::Instant};
 
 pub(super) const PLAYS: &str = "The game is running in the editor. Stop it, then files can move";
 
+const LIVE: [(&str, &str); 3] = [("pause", "editor.pause"), ("resume", "editor.play"), ("step", "editor.step")];
+
 impl Desk {
     pub(super) fn obey(&mut self) {
         let world = self.game.as_ref().map(|s| &*s.e.game.world);
@@ -25,9 +27,13 @@ impl Desk {
     }
 }
 pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>>) -> bool {
-    let all = dev.asked();
+    let mut all = dev.asked();
+    all.extend(dev.asked_live(&LIVE.map(|l| l.0)));
     let any = held::carry_on(ed) || !all.is_empty();
-    for r in all {
+    for mut r in all {
+        if let Some((_, own)) = LIVE.iter().find(|l| l.0 == r.cmd) {
+            r.cmd = own.to_string();
+        }
         let t = Instant::now();
         let answer = match r.cmd.as_str() {
             acts::permit::NAME => permit::permit(ed, &r),
@@ -59,7 +65,7 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     }
     let changes = action.effect == Effect::Changes && !args.yes("dry");
     let walks = changes && action.group() == "edit";
-    let carries = changes && (action.group() == "file" || action.name == "scene.new");
+    let carries = changes && held::carries(action.name);
     ensure!(!carries || !ed.play.on(), PLAYS);
     let mut asked = args;
     if walks {

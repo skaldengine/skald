@@ -2,30 +2,21 @@ use super::{files, find, list, quoted, set, within};
 use crate::named::Named;
 use crate::{
     editor::Cx,
-    graph::sheet::file_name,
     theme::{self, icons, widgets},
-    toast::Tone,
 };
 use egui::{
     Align2, Color32, FontId, Rect, ScrollArea, Sense, Slider, SliderClamping, Stroke, Ui, UiBuilder, pos2, vec2,
 };
-use serde_json::json;
-use skald_edit::Project;
+use skald_edit::{Project, begin::BUSES as BUILT_IN};
 
 mod channel;
 
-const BUILT_IN: &[&str] = &["master", "space", "effects", "ambience", "voice", "music", "interface"];
 const LOW: f32 = -40.0;
 const HIGH: f32 = 12.0;
 
 pub fn create(cx: &mut Cx, name: &str) {
-    let Some(name) = file_name(name) else { return };
-    let files = files(cx);
-    if BUILT_IN.contains(&&name[..]) || find(&cx.ed.docs.p, &files, "bus", &name).is_some() {
-        return cx.ed.toasts.add(Tone::Bad, format!("There is a channel {name} already"));
-    }
-    cx.ed.edit(&format!("New channel {name}"), |p| set(p, &files, "bus", &name, "parent", json!("effects")));
-    (cx.ed.sound.tab, cx.ed.sound.bus) = (super::Tab::Mixer, name);
+    let Some(made) = cx.ed.begin_new("bus", name) else { return };
+    (cx.ed.sound.tab, cx.ed.sound.bus) = (super::Tab::Mixer, made.name);
     cx.ed.show.push("sound".into());
 }
 fn names(p: &Project, files: &[String]) -> Vec<String> {

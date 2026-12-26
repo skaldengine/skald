@@ -1,4 +1,4 @@
-use crate::{editor::Cx, graph::sheet::file_name, toast::Tone};
+use crate::editor::Cx;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Bot {
@@ -40,24 +40,8 @@ pub fn all(cx: &mut Cx) -> Vec<Bot> {
     all
 }
 pub fn create(cx: &mut Cx, name: &str) {
-    let Some(name) = file_name(name) else { return };
-    let file = format!("bots/{name}.luau");
-    let scene = cx.ed.docs.scene.clone();
-    let text = format!(
-        "-- scene: {scene}\n-- time: 60\n-- Bot for `skald test`: walks ahead for three seconds. The hero has to get somewhere.\n\
-         local hero = world:find(\"hero\")\nlocal from = hero.pos\n\nreturn function(dt)\n    if time.now > 3 then\n        \
-         local far = dist(hero.pos, from)\n        if far < 1 then fail(`the hero moved only {{far}} m`) end\n        \
-         pass(`{{far}} m in three seconds`)\n    end\n    return {{ y = 1 }}\nend\n"
-    );
-    if cx.ed.root.game(&cx.ed.game).join(&file).exists() {
-        return cx.ed.toasts.add(Tone::Bad, format!("{file} exists already"));
-    }
-    let done = cx.ed.edit(&format!("New test {name}"), |p| {
-        p.create(&file)?;
-        p.set_text(&file, &text)
-    });
-    if done.is_some() {
-        cx.ed.bots.pick = name;
+    if let Some(made) = cx.ed.begin_new("bot", name) {
+        cx.ed.bots.pick = made.name;
         cx.ed.show.push("bots".into());
     }
 }

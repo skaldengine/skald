@@ -4,17 +4,30 @@ use super::{
 };
 use crate::actions::{Author, Who};
 
+pub struct Voice {
+    by: Author,
+    was: Option<Author>,
+    before: u64,
+}
+
 impl Project {
     pub fn signed<T>(&mut self, by: &Author, work: impl FnOnce(&mut Self) -> T) -> T {
-        let by = self.with_task(by);
-        let before = self.history.count;
-        let was = self.history.speaker.replace(by.clone());
+        let voice = self.speak_as(by);
         let out = work(self);
-        self.history.speaker = was;
-        if by.kind != Who::Human {
-            (before + 1..=self.history.count).for_each(|nr| drop(self.history.by.insert(nr, by.clone())));
-        }
+        self.end_speaking(voice);
         out
+    }
+    pub fn speak_as(&mut self, by: &Author) -> Voice {
+        let by = self.with_task(by);
+        let was = self.history.speaker.replace(by.clone());
+        Voice { by, was, before: self.history.count }
+    }
+    pub fn end_speaking(&mut self, voice: Voice) {
+        self.history.speaker = voice.was;
+        if voice.by.kind != Who::Human {
+            let new = voice.before + 1..=self.history.count;
+            new.for_each(|nr| drop(self.history.by.insert(nr, voice.by.clone())));
+        }
     }
     pub fn with_task(&self, by: &Author) -> Author {
         match self.history.tasks.get(&by.name).filter(|_| by.kind == Who::Agent && by.task.is_none()) {

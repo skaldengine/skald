@@ -15,6 +15,7 @@ use skald_edit::{
 };
 
 const MOST: usize = 20;
+const LONGEST: usize = 300;
 
 pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, args: &Args) -> Result<Answer> {
     act_as(p, folder, shown, name, args, |p, args| p.act(name, args)).map(|done| done.0)
@@ -88,11 +89,19 @@ pub fn told(name: &str, answer: Answer) -> Result<Value> {
     if says_nothing && count == 0 {
         out.as_object_mut().into_iter().for_each(|o| drop(o.remove("changed")));
     }
+    for change in out["changed"].as_array_mut().into_iter().flatten() {
+        ["old", "new"].into_iter().for_each(|key| shorten(&mut change[key]));
+    }
     if count > MOST {
         out["changed"].as_array_mut().into_iter().for_each(|all| all.truncate(MOST));
         out["changed_in_all"] = json!(count);
     }
     Ok(out)
+}
+fn shorten(value: &mut Value) {
+    if let Some(text) = value.as_str().filter(|t| t.chars().count() > LONGEST) {
+        *value = json!(text.chars().take(LONGEST).chain([' ', '…']).collect::<String>());
+    }
 }
 fn know_unsaved(p: &mut Project) {
     for file in p.unsaved_files() {

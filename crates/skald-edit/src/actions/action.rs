@@ -32,7 +32,7 @@ impl<C> Action<C> {
         let is_address = |a: &Arg| matches!(a.kind, Kind::Address | Kind::Addresses);
         let scene = self.args.iter().any(is_address).then_some(&SCENE);
         let changes = self.effect == Effect::Changes;
-        let values = changes && !matches!(self.group(), "assets" | "file" | "git" | "package");
+        let values = changes && !matches!(self.group(), "assets" | "editor" | "file" | "git" | "package");
         self.args.iter().chain(scene).chain(changes.then_some(&DRY)).chain(values.then_some(&OVER))
     }
     pub fn check(&self, args: &Args) -> Result<()> {

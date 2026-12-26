@@ -17,7 +17,8 @@ DRAFTS = {"editor-commands"}
 NAV = [
     ("Begin", [
         "getting-started", "kinds-of-games", "first-place", "first-3d-game", "first-character", "first-story-game",
-        "first-online-game", "agents", "seeing", "cli", "from-unity", "from-unreal", "from-godot",
+        "first-online-game", "agents", "game-by-commands", "seeing", "cli", "from-unity", "from-unreal",
+        "from-godot",
     ]),
     ("Make a game", [
         "building-blocks", "cookbook", "editor", "objects", "scene-format", "2d", "land", "lights", "picture",

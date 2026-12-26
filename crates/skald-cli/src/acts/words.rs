@@ -13,7 +13,7 @@ pub fn read<C: 'static>(action: &Action<C>, words: &[String]) -> Result<Args> {
             only_places = true;
             continue;
         }
-        let Some(flag) = word.strip_prefix("--").filter(|_| !only_places) else {
+        let Some(flag) = word.strip_prefix("--").filter(|f| !only_places && !f.starts_with(' ')) else {
             loose.push(word);
             continue;
         };

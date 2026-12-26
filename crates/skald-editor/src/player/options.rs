@@ -5,7 +5,6 @@ use crate::{
     fuzzy,
     inspector::{form, hints::Hint, schema::row},
     theme::{self, ROW, icons, widgets},
-    toast::Tone,
 };
 use anyhow::Result;
 use egui::{ComboBox, RichText, ScrollArea, Sense, Slider, Ui, UiBuilder, vec2};
@@ -16,25 +15,9 @@ use skald_edit::{Project, ThingId};
 pub const FILE: &str = "settings.toml";
 
 pub fn create(cx: &mut Cx, name: &str) {
-    let key = name.trim().to_lowercase().replace([' ', '-'], "_");
-    let part = |c: &str| !c.is_empty() && c.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    let Some((page, own)) = key.split_once('.').filter(|(a, b)| part(a) && part(b)) else {
-        return cx.ed.toasts.add(Tone::Bad, "An option is called like game.difficulty: a page, a dot, a name");
-    };
-    if entry(&cx.ed.docs.p, &key).is_some() {
-        return cx.ed.toasts.add(Tone::Bad, "This option exists already");
-    }
-    let page_known = Settings::builtin().catalog.groups.iter().any(|g| g.name == page);
-    cx.ed.edit(&format!("New option {key}"), |p| {
-        p.open_or_create(FILE)?;
-        let there = p.list(FILE).iter().any(|i| i.key == "group" && p.values(i.id).is_some_and(|v| v["name"] == page));
-        if !there && !page_known {
-            p.add_table(FILE, "group", true, json!({ "name": page, "label": super::label(page) }))?;
-        }
-        p.add_table(FILE, "option", true, json!({ "key": key, "label": super::label(own), "default": true }))
-    });
+    let Some(made) = cx.ed.begin_new("option", name) else { return };
     let k = &mut cx.ed.player;
-    (k.options, k.pick, k.find) = (true, key, String::new());
+    (k.options, k.pick, k.find) = (true, made.name, String::new());
     cx.ed.show.push("player".into());
 }
 fn entry(p: &Project, key: &str) -> Option<ThingId> {

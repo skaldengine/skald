@@ -24,6 +24,7 @@ mod recover;
 mod review;
 mod rows;
 mod structure;
+mod tables;
 mod trial;
 
 pub use carry::Spot;
@@ -31,7 +32,7 @@ pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
 pub use files::{Guess, Place, Plan, SHELVES, Shelf, What};
-pub use history::{Changes, Left, Over, Turned, clash, left_alone};
+pub use history::{Changes, Left, Over, Turned, Voice, clash, left_alone};
 pub use link::Seen;
 pub use named::{Named, Use, Uses, scene_texts};
 pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};

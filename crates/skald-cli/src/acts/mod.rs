@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod gaps;
+pub mod gate;
 pub mod help;
 mod large;
 mod line;
@@ -24,10 +25,11 @@ use skald_edit::{
     Project,
     actions::{self, ALL, Action, Args, Effect},
 };
+use skald_editor::actions::ways;
 use std::sync::LazyLock;
 
 pub const GROUPS: &[&str] =
-    &["object", "component", "prefab", "edit", "scene", "file", "land", "moves", "cutscene", "git", "editor"];
+    &["object", "component", "prefab", "data", "edit", "scene", "file", "land", "moves", "cutscene", "git", "editor"];
 pub const NO_EDITOR: &str = "the editor is not open, so nobody sees anything there. Start it with: skald edit";
 
 static SHOWN: LazyLock<Vec<Action>> = LazyLock::new(|| {
@@ -62,6 +64,9 @@ pub fn project(folder: &Folder) -> Project {
 }
 pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Value> {
     let action = checked(name, &args)?;
+    if name == "editor.commands" {
+        return Ok(ways::table(args.text("find").unwrap_or_default()));
+    }
     if dev::runs(root, game) {
         return dev::ask(root, name, args.0);
     }

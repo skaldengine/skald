@@ -1,12 +1,13 @@
-use super::{groups, picture::jpeg};
+use super::{groups, lines, picture::jpeg, seat::Seat};
 use crate::{
     acts,
     client::pretty,
     commands::{Arg, COMMANDS, Command, Kind},
     dev, tools,
 };
+use anyhow::Result;
 use serde_json::{Map, Value, json};
-use skald_core::{assets::Folder, files::Workspace};
+use skald_core::assets::Folder;
 use std::path::Path;
 
 pub fn list() -> Vec<Value> {
@@ -35,6 +36,7 @@ pub fn list() -> Vec<Value> {
         }),
     ));
     v.extend(groups::list());
+    v.extend(lines::list());
     v.push(simulate());
     let pages = tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", ");
     let topic = format!("{pages}, commands. Any other text is searched for");
@@ -129,14 +131,26 @@ fn schema(a: &Arg) -> Value {
     t
 }
 
-pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) -> Value {
+pub fn call(seat: &mut Seat, name: &str, args: Map<String, Value>) -> Value {
+    match answer(seat, name, args) {
+        Ok(v) => json!({"content": content(&v)}),
+        Err(e) => json!({"content": [{"type": "text", "text": format!("{e:#}")}], "isError": true}),
+    }
+}
+fn answer(seat: &mut Seat, name: &str, args: Map<String, Value>) -> Result<Value> {
     let text = |k: &str| args.get(k).and_then(|t| t.as_str());
-    let r = match name {
-        "docs" => {
-            let pages = Folder::open(root, game).map(|f| f.packs.pages()).unwrap_or_default();
-            tools::docs(text("topic"), &pages).map(Value::String)
-        }
-        "recipe" => tools::recipe::recipe(&root.home, text("topic")).map(Value::String),
+    if let Some(topic) = lines::TOPICS.iter().find(|t| t.name == name) {
+        return lines::call(seat, topic, &args);
+    }
+    if name == "docs" {
+        let folder = seat.game().and_then(|(root, game)| Folder::open(root, game));
+        return tools::docs(text("topic"), &folder.map(|f| f.packs.pages()).unwrap_or_default()).map(Value::String);
+    }
+    if name == "recipe" {
+        return tools::recipe::recipe(&seat.home, text("topic")).map(Value::String);
+    }
+    let (root, game) = seat.game()?;
+    match name {
         "check" => tools::check(root, game, args.get("all") == Some(&json!(true))).and_then(|mut e| {
             if e.is_empty() {
                 e.push("Everything is fine".into());
@@ -151,10 +165,6 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
         "assets" => groups::take(root, game, args),
         _ if acts::GROUPS.contains(&name) => groups::call(root, game, name, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
-    };
-    match r {
-        Ok(v) => json!({"content": content(&v)}),
-        Err(e) => json!({"content": [{"type": "text", "text": format!("{e:#}")}], "isError": true}),
     }
 }
 fn content(v: &Value) -> Vec<Value> {

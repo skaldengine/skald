@@ -6,6 +6,7 @@ comments = [
     "crates/skald-core/src/net/parts/**",
     "crates/skald-cli/src/tools/package/first/**",
     "crates/skald-cli/template/**",
+    "crates/skald-edit/src/begin/shaders/*.slang",
     "crates/skald-editor/src/shaders/**/*.slang",
     "crates/skald-editor/src/shaders/**/*.toml",
     "crates/skald-server/service/**",

@@ -1,4 +1,6 @@
-use super::{Action, Arg, Effect, Kind, arrange, component, files, history, known, object, others, prefab, scene};
+use super::{
+    Action, Arg, Effect, Kind, arrange, component, data, files, history, known, object, others, prefab, scene,
+};
 use crate::git;
 use Effect::{Changes, Reads, Runs};
 
@@ -271,6 +273,12 @@ pub static ALL: &[Action] = &[
         effect: Reads,
         run: Some(scene::list),
     },
+    data::GET,
+    data::SET,
+    data::UNSET,
+    data::ADD,
+    data::WRITE,
+    data::NEW,
     others::LAND_ADD,
     others::MOVES_RENAME,
     others::CUTSCENE_KEY,

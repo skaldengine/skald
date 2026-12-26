@@ -1,21 +1,17 @@
 mod alone;
-#[cfg(test)]
-mod names;
 mod pages;
 mod run;
 mod shot;
+pub mod tree;
 mod trial;
 pub mod values;
 mod win;
 
-use crate::{acts, boot, calm, client, dap, doctor, editor, film, import, net, new, place, tools, upscale};
+use crate::{acts, boot, calm, client, dap, doctor, editor, film, import, mcp, net, new, place, tools, upscale};
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use skald_core::files::Workspace;
 use win::Win;
-
-#[cfg(test)]
-pub use names::names;
 
 #[derive(Parser)]
 #[command(
@@ -235,7 +231,8 @@ pub fn run() -> Result<()> {
     if let Some(done) = acts::from_line() {
         return done;
     }
-    let c = Cli::parse_from(acts::voice::words());
+    let found = Cli::command().get_matches_from(acts::voice::words());
+    let c = Cli::from_arg_matches(&found).unwrap_or_else(|e| e.exit());
     if let Cmd::Docs { topic } = &c.cmd {
         let topic = Some(topic.join(" ")).filter(|t| !t.is_empty());
         print!("{}", tools::docs(topic.as_deref(), &pages::brought(c.game.as_deref()))?);
@@ -269,6 +266,7 @@ pub fn run() -> Result<()> {
             return Ok(());
         }
         Cmd::Recipe { topic, measure: true, .. } => return tools::recipe::measure(&home, topic.as_deref()),
+        Cmd::Mcp => return mcp::serve(&home, &at, named),
         Cmd::Doctor(o) if !o.report && o.shoot.is_none() => {
             return doctor::run(&place::Place::or_none(home, &at, named), "", c.validate, o);
         }
@@ -279,6 +277,10 @@ pub fn run() -> Result<()> {
         return editor::open(&home, found, named.is_some(), c.validate, o.clone());
     }
     let here = place::Place::find(home, &at, named)?;
+    if let Some(answer) = acts::gate::held(&here, &tree::said(&found))? {
+        println!("{}", client::pretty(&answer));
+        return Ok(());
+    }
     if let Cmd::Live(w) = &c.cmd {
         if tools::sound::wants(w) {
             return tools::sound::run(&here, w);
