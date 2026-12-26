@@ -299,7 +299,7 @@ And if the finished game does not run on another computer:
 |---|---|---|
 | `nobody answers at this address` | Wrong address, wrong port, or a router and a firewall in between | On the same computer try `--join 127.0.0.1` first, then the address inside the house, then the outer one. Without a free port take a [room](networking.md#rooms) |
 | `the server answers but gives no seat` | It is busy or the connection is very bad | Again |
-| `that server runs another version of the engine`, `the files of the game differ: both sides need the same version` | Both sides need the same build | Send everybody the same folder |
+| `that server runs an older version of the engine and has to be updated`, `that server runs a newer version of the engine, update this game`, `the files of the game differ: both sides need the same version` | Both sides need the same build | Send everybody the same folder |
 | `the package '…' is 1.0.0 here and 1.1.0 on the server: …` | A [package](packages.md#the-same-packages-on-all-sides) of the game differs. *Here* is the side that wants to join | Copy the game with its packages from one side to the other |
 | `that server runs another game` | Another game of Skald uses this port | `--port` |
 | `the game is full` | `players` in `net.toml` | |

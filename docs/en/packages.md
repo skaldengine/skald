@@ -166,13 +166,13 @@ weather_tools = "2"
 | `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
 | `title`, `tags`, `home` | The name for people, words to search for, the address of its page, for `skald package search` and `show` |
-| `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.1 has none of them, so every entry is an error |
+| `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.2 has none of them, so every entry is an error |
 | `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
 
 `name` and `version` are required. Other keys are errors.
 
-With `format = 2`, `skald = "0.2"` means the version of Skald itself, the number that `skald --version` prints. In a file without `format` it means the interface for packages, which is `0.1` in Skald 0.2.1.
+With `format = 2`, `skald = "0.2"` means the version of Skald itself, the number that `skald --version` prints. In a file without `format` it means the interface for packages, which is `0.1` in Skald 0.2.2.
 
 A game or package asks for a version with one to three numbers: `"1.2"` accepts 1.2.0, 1.2.7 and 1.9, but not 1.1 or 2.0. While the first number is 0, the second one counts as the first.
 

@@ -124,7 +124,7 @@ A game may have files in both forms, one file has only one. A file with `[[objec
 
 ## Your own components
 
-`scripts/components/driver.luau`. The name of the file is the name of the component.
+`scripts/components/driver.luau`. The name of the file is the name of the component. To rename it, use *Files* in the [editor](editor.md) or `skald file move`: every object that has the component is changed with it.
 
 ```lua
 -- Drives a car with the keys
