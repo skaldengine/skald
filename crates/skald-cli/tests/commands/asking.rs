@@ -41,12 +41,13 @@ fn packages_versions_and_builds_wait_for_the_human() {
     let open = Project::cellar("permits");
     open.works("package new posts");
     let asks = |what: &str| json!({"await": format!("Claude wants to: {what}")});
+    let still = json!({"wait": 5});
     let click = |name: &str| json!({"click": {"element": name, "kind": "button"}});
     let mut editor = open.editor(&json!([
         {"settle": 60},
-        asks("Add the package posts"), click("Allow"), {"await": "Done: Add the package posts"},
-        asks("Build the finished game"), click("Refuse"),
-        asks("Begin to keep versions of the game"), click("Allow"),
+        asks("Add the package posts"), &still, click("Allow"), {"await": "Done: Add the package posts"},
+        asks("Build the finished game"), &still, click("Refuse"),
+        asks("Begin to keep versions of the game"), &still, click("Allow"),
         {"await": "Claude: Off"}, {"run": "review.off"}, {"await": "Claude: End"},
     ]));
     let says = |line: &str| open.works(&format!("--as Claude {line}"));
