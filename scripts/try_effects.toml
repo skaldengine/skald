@@ -13,6 +13,8 @@ fog = 0.012
 fog_height = 6
 exposure = 1.1
 wind = 0.4
+snowfall = 0.0
+snow_cover = 0.0
 
 [camera]
 pos = [0, 2.3, 8.8]
