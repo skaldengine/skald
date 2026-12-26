@@ -1,10 +1,10 @@
 bar "Animation"
   button "Scroll tabs right"
   button "Scroll tabs left"
-  button "Play changes" hidden
   button "Library" hidden
   button "Files" hidden
-  button "Console"
+  button "Console" hidden
+  button "Play changes"
   button "Close" hidden
   button "Animation" on
   button "Close"

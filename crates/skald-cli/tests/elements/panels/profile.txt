@@ -1,9 +1,9 @@
 bar "Profiler"
   button "Scroll tabs left"
   button "Library" hidden
-  button "Files"
-  button "Close"
-  button "Console"
+  button "Files" hidden
+  button "Console" hidden
+  button "Play changes"
   button "Close"
   button "Animation"
   button "Close"

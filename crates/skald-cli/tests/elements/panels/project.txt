@@ -1,6 +1,8 @@
 bar "Project"
   button "Scene"
   button "Close"
+  button "Game"
+  button "Close"
   button "Settings"
   button "Close"
   button "Project" on
