@@ -9,6 +9,9 @@ const FOLDER: &str = "scripts/components/";
 
 impl Editor {
     pub fn know(&mut self, a: &mut Assets) {
+        if std::mem::take(&mut self.sync.written) {
+            a.learn_components();
+        }
         let told = Known::of(&a.folder);
         if told.all.is_open() {
             return;

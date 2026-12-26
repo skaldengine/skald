@@ -184,6 +184,7 @@ impl Editor {
         }
     }
     pub fn save(&mut self) {
+        self.sync.written = true;
         match self.docs.p.save() {
             Ok(s) => {
                 if !s.blocked.is_empty() {

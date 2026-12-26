@@ -46,6 +46,7 @@ pub struct Sync {
     hidden: HashSet<Item>,
     kept: HashMap<ThingId, Vec<u32>>,
     pub posed: bool,
+    pub written: bool,
     outside: bool,
     pub foreign: HashMap<ThingId, Instant>,
 }

@@ -50,6 +50,7 @@ impl Editor {
         if self.sync.outside {
             return;
         }
+        self.sync.written = true;
         self.docs.know_packages();
         self.docs.touched();
         self.sync.late = take(&mut self.sync.late).then(self.docs.p.take_changes());

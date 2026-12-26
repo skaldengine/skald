@@ -47,7 +47,10 @@ impl Chord {
     pub fn is_text(&self) -> bool {
         use Key::*;
         let own = [A, C, X, V, Z, Y, Backspace, Delete, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End];
-        self.is_plain() || !self.mods.alt && own.contains(&self.key)
+        !self.is_function() && (self.is_plain() || !self.mods.alt && own.contains(&self.key))
+    }
+    fn is_function(&self) -> bool {
+        self.key.name().strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok())
     }
     pub fn hit(&self, ctx: &Context) -> bool {
         ctx.input_mut(|i| {
@@ -86,6 +89,6 @@ mod tests {
     fn what_a_writer_needs_stays_with_the_text() {
         let is_text = |s: &str| Chord::parse(s).unwrap().is_text();
         assert!(["A", "Shift+Space", "Ctrl+C", "Ctrl+Shift+V", "Delete"].iter().all(|s| is_text(s)));
-        assert!(!["Ctrl+K", "Alt+Shift+N", "Ctrl+Alt+F"].iter().any(|s| is_text(s)));
+        assert!(!["Ctrl+K", "Alt+Shift+N", "Ctrl+Alt+F", "F5", "Shift+F5", "F2"].iter().any(|s| is_text(s)));
     }
 }

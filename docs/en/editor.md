@@ -297,7 +297,7 @@ The panel *Scripts* shows the scripts of the game: those of scenes, shared ones 
 
 A mistake in writing is marked in red a moment after you stop typing. What the game reports while it plays is marked too, until you change the text. Everything that names a line of a script leads here: the console, the message in the picture, *Find*, a failed test. Undo is the one of the editor, so a change in a script and one in the scene come back in order.
 
-What is not saved yet has a dot. The script of the open scene plays as you see it here. `data()` sees unsaved text as well. What it fetches with `require` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
+What is not saved yet has a dot. The script of the open scene plays as you see it here. `data()` sees unsaved text as well. What it fetches with `require` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once. The fields that a [component](objects.md) declares stand in the *Inspector* as soon as it is saved.
 
 Click left of a line number, and the game stops there while it plays: with the values of all variables, line by line if you like. [Stopping a script](debugging.md#in-the-editor) shows how.
 
@@ -311,6 +311,7 @@ Everything the engine, the scripts and the editor report. A click on a place suc
 - *Everybody* shows only the messages of the scripts, of Skald itself or of what you typed.
 - The stack puts equal messages into one line with a count, the last one stays.
 - The pause sign stops the game at the first error, so that you can look at it as it was.
+- The messages of scripts stay when you stop playing. Playing again begins without them, so what stands there then is new.
 
 The line at the bottom runs Luau in the world you see: `return world:find('hero').pos`.
 
