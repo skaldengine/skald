@@ -66,5 +66,13 @@
   {"wait": 5},
   {"click": {"element": "Every text twice as long", "kind": "radio"}},
   {"wait": 10},
-  {"shot": "cache/editor/test/screens_10_long.png"}
+  {"shot": "cache/editor/test/screens_10_long.png"},
+  {"key": "Escape"},
+  {"wait": 5},
+  {"click": {"element": "The whole screen", "kind": "button", "inside": "Screens"}},
+  {"wait": 10},
+  {"shot": "cache/editor/test/screens_11_whole.png"},
+  {"click": {"element": "Fill the screen with this window", "kind": "button", "inside": "Screens"}},
+  {"wait": 10},
+  {"shot": "cache/editor/test/screens_12_full.png"}
 ]

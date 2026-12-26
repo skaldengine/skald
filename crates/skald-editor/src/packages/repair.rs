@@ -19,7 +19,7 @@ const COMMAND: &str = "run skald upgrade";
 
 #[derive(Default)]
 pub struct Repairs {
-    at: Option<Stand>,
+    at: Option<(Stand, bool)>,
     there: BTreeSet<String>,
     look: Option<JoinHandle<Option<String>>>,
     old: Option<String>,
@@ -99,7 +99,9 @@ pub fn banner(ui: &mut Ui, cx: &mut Cx, repair: &Repair, rect: Rect, is_hint: bo
     }
 }
 pub(super) fn step(cx: &mut Cx) {
-    let (now, game) = (stand(cx), cx.ed.docs.p.game().to_path_buf());
+    let game = cx.ed.docs.p.game().to_path_buf();
+    let now = (stand(cx), skald_upgrade::unfinished(&game));
+    let works = cx.ed.projects.packages.is_busy();
     let all = &mut cx.ed.projects.packages.repairs;
     if let Some(look) = all.look.take_if(|look| look.is_finished()) {
         let old = look.join().unwrap_or_default();
@@ -108,7 +110,7 @@ pub(super) fn step(cx: &mut Cx) {
         }
         all.old = old;
     }
-    if all.at != Some(now) {
+    if !works && all.at != Some(now) {
         (all.at, all.there) = (Some(now), named(&game));
         let look = move || {
             let old = skald_upgrade::hint(&game);

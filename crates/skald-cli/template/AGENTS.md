@@ -26,6 +26,9 @@ Commands for the running dev mode answer with JSON, all commands exit with 1 on 
 | try several values at once | `skald variants env.fog 0.004,0.01,0.02` |
 | try one value without a file | `skald set env.fog 0.01` |
 | put something somewhere | `skald place MODEL --beside NAME:left`, the same again with `--apply 1` writes it into the scene |
+| add, change, group and copy objects, make prefabs | `skald object`, `skald component list`, `skald prefab` |
+| change settings, keys, light, quests; write a script | `skald data set game.toml title Mill`, `skald data new quest mill` |
+| build a whole game only with commands | `skald docs game-by-commands` |
 | play | `skald press --move "0;1" --frames 60`, `skald press ACTION`, with one of `input.toml` or a built-in one such as `jump` |
 | see a movement | `skald strip --auto --code "…" --at NAME`, `skald strip 0.1,0.2,0.3 --at NAME` |
 | go back | `skald rewind 3`, `skald restart` |

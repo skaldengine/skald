@@ -1,5 +1,5 @@
 use super::{
-    super::{R, error::clean, roster},
+    super::{R, access::amount, error::clean, roster},
     desk, eval,
     probe::Probe,
     stack::{self, At},
@@ -177,7 +177,7 @@ fn parts(p: &Probe, v: &Value, keys: &mut Named) -> R<Named> {
         }
         Value::Table(t) => {
             let (mut all, n, meta) = p.entries(t, MOST)?;
-            let rank = |k: &Value| k.as_f64().map_or((1, 0.0, key(p, k)), |n| (0, n, String::new()));
+            let rank = |k: &Value| amount(k).map_or((1, 0.0, key(p, k)), |n| (0, n, String::new()));
             all.sort_by(|(a, _), (b, _)| rank(a).partial_cmp(&rank(b)).unwrap_or(Ordering::Equal));
             let mut list: Named = vec![];
             for (k, v) in all {

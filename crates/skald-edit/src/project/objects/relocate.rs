@@ -5,7 +5,10 @@ use super::{
     rename::twice,
     slot::Beside,
 };
-use crate::{ThingId, Value, project::Project};
+use crate::{
+    ThingId, Value,
+    project::{Project, structure::counted},
+};
 use anyhow::{Context, Result, bail, ensure};
 
 #[derive(Clone, Default, Debug)]
@@ -71,14 +74,11 @@ impl Outline {
     }
     pub(super) fn free(&self, above: &str, word: &str, taken: &[Move]) -> String {
         let word = word.split('#').next().filter(|w| !w.is_empty()).unwrap_or("object");
-        let stem = word.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_');
-        let stem = if stem.is_empty() { word } else { stem };
-        let more = (2..).map(|n| format!("{stem}_{n}"));
         let used = |name: &String| {
             let path = join(above, name);
             self.at(&path).is_some() || taken.iter().any(|m| m.to == path)
         };
-        std::iter::once(word.to_string()).chain(more).find(|n| !used(n)).unwrap_or_default()
+        counted(word).find(|n| !used(n)).unwrap_or_default()
     }
 }
 impl Project {

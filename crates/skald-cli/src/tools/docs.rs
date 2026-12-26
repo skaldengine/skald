@@ -1,8 +1,10 @@
+mod search;
+
 use crate::{
     acts,
     commands::{COMMANDS, help},
 };
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail};
 use skald_packages::docs::Page;
 
 macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../../../../docs/en/", $n, ".md")))),*] } }
@@ -215,34 +217,11 @@ fn brought<'a>(t: &str, own: &'a [Page]) -> Result<Option<&'a Page>> {
     Ok(same.first().copied())
 }
 fn search(t: &str, own: &[Page]) -> Result<String> {
-    let words: Vec<&str> = t.split_whitespace().collect();
-    let (mut out, mut n) = (String::new(), 0);
     let own: Vec<(String, &str)> = own.iter().map(|p| (p.address(), p.text.as_str())).collect();
     let own = own.iter().map(|(page, text)| (page.as_str(), *text));
-    for (page, text) in own.chain(DOCS.iter().copied()) {
-        let (mut section, mut shown) = ("", "");
-        for l in text.lines() {
-            if l.starts_with('#') {
-                section = l.trim_start_matches(['#', ' ']);
-            }
-            let low = l.to_lowercase();
-            if words.iter().all(|w| low.contains(w)) {
-                n += 1;
-                if n > 60 {
-                    return Ok(out + "… more lines match. Add a word to narrow the search.\n");
-                }
-                if section != shown || shown.is_empty() {
-                    out += &format!("\n{page}: {section}\n");
-                    shown = section;
-                }
-                if !l.starts_with('#') {
-                    out += &format!("  {}\n", l.trim());
-                }
-            }
-        }
-    }
-    ensure!(n > 0, "'{t}' is neither a topic nor found in the documentation.\n{}", topics(&[]).trim_end());
-    Ok(out.trim_start().into())
+    let pages: Vec<(&str, &str)> = own.chain(DOCS.iter().copied()).collect();
+    let none = || format!("'{t}' is neither a topic nor found in the documentation.\n{}", topics(&[]).trim_end());
+    search::search(t, &pages).with_context(none)
 }
 
 #[cfg(test)]
@@ -254,6 +233,9 @@ mod tests {
         assert!(docs(Some("commands"), &[]).unwrap().contains("skald variants"));
         assert!(docs(Some("sun_angle"), &[]).unwrap().contains("scene-format: "));
         assert!(docs(Some("nosuchword"), &[]).is_err());
+        assert!(
+            docs(Some("a player figure that walks"), &[]).unwrap().contains("cookbook: How do I make a figure walk")
+        );
     }
     #[test]
     fn a_package_brings_pages() {

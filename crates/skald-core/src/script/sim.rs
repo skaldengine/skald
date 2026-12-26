@@ -1,6 +1,6 @@
 use super::{
     R,
-    access::{V3, attempt, with},
+    access::{V3, amount, attempt, with},
     error::{bad, err},
     net, sim_ask, sim_build, sim_bulk,
     sim_net::{ask, rule},
@@ -211,7 +211,7 @@ fn bits(l: &Living, t: usize, c: usize, v: &Value) -> R<u32> {
     let takes = |what: String| -> R<u32> { bad(format!("'{}' takes {what}", col.name)) };
     Ok(match (&col.kind, v) {
         (Type::Ref(_), Value::Nil) => 0,
-        (Type::Ref(to), v) => match v.as_f64().map(|v| decode(v as u64)) {
+        (Type::Ref(to), v) => match amount(v).map(|v| decode(v as u64)) {
             Some((table, id)) if table == *to || id == Id::NONE => id.0,
             _ => return takes(format!("the id of a {} or nil", all[*to].name)),
         },
@@ -221,7 +221,9 @@ fn bits(l: &Living, t: usize, c: usize, v: &Value) -> R<u32> {
         },
         (Type::Flag, Value::Boolean(b)) => *b as u32,
         (_, v) => {
-            let Some(x) = v.as_f32().filter(|x| x.is_finite()) else { return takes("a number".into()) };
+            let Some(x) = amount(v).map(|x| x as f32).filter(|x| x.is_finite()) else {
+                return takes("a number".into());
+            };
             if col.kind == Type::Number { x.to_bits() } else { x.max(0.0) as u32 }
         }
     })

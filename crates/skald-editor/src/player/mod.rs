@@ -12,7 +12,7 @@ use crate::{
 use egui::{RichText, Ui};
 pub use listen::Listen;
 pub use options::{FILE as OPTIONS, choose, chosen};
-use serde_json::{Value, json};
+use serde_json::Value;
 use skald_core::{settings::Settings, words::Words};
 
 pub const PANEL: PanelInfo = PanelInfo {
@@ -107,13 +107,6 @@ fn read(cx: &mut Cx) -> (Settings, String) {
     };
     cx.ed.player.read = Some((cx.ed.docs.stamp(), s.clone(), bad.clone()));
     (s, bad)
-}
-fn label(name: &str) -> Value {
-    let mut c = name.replace('_', " ").chars().collect::<Vec<_>>();
-    if let Some(f) = c.first_mut() {
-        *f = f.to_ascii_uppercase();
-    }
-    json!(c.into_iter().collect::<String>())
 }
 fn halves(ui: &Ui, wide: bool) -> (egui::Rect, egui::Rect) {
     let all = ui.available_rect_before_wrap();

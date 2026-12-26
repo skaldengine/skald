@@ -1,5 +1,5 @@
 # A camp in the cave under the village: lands/terrain/caves.toml
-[[entity]]
+[[object]]
 name = "camp"
 model = "ai_campfire"
 pos = [-244.5, 14.62, 270.5]

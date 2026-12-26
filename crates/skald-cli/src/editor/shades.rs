@@ -1,10 +1,15 @@
 use super::desk::Desk;
+use std::collections::BTreeSet;
 
 impl Desk {
     pub(super) fn renew_materials(&mut self) {
         let mut mats = std::mem::take(&mut self.dev.mats);
         self.supply(|e| {
             let m = e.a.materials()?;
+            let gone: BTreeSet<_> = mats.iter().map(|d| &d.0).filter(|n| m.iter().all(|d| d.0 != **n)).collect();
+            if !gone.is_empty() && e.restock().is_ok() {
+                e.drop_unmade(&gone);
+            }
             if let Err(why) = e.use_materials(&m) {
                 if !mats.is_empty() {
                     let _ = e.use_materials(&mats);

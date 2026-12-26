@@ -1,6 +1,8 @@
 use super::{CALLS, Component, Owner, closest, engine, look, own};
 
 const TAKEN: [&str; 7] = ["name", "prefab", "set", "without", "root", "object", "active"];
+const PLAYER: &str = "there is no component 'player': a player is an object with a character, and the script of the scene \
+                      controls it with skald/player. See: skald docs \"make a figure walk\"";
 const SELF: [&str; 3] = ["object", "active", "listen"];
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -54,6 +56,7 @@ impl Components {
         let all: Vec<&Component> = self.list.iter().filter(|c| c.name == word).collect();
         match all[..] {
             [one] => Ok(one),
+            [] if word == "player" => Err(PLAYER.into()),
             [] => Err(match closest(word, self.list.iter().map(|c| c.name.as_str())) {
                 Some(near) => format!("there is no component '{word}', did you mean '{near}'?"),
                 None => format!("there is no component '{word}'. List them with: skald component list"),

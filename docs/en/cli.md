@@ -22,7 +22,7 @@ This page is a reference: every command with its arguments, an example and the s
 |---|---|
 | Result | Goes to the standard output. Commands that measure or edit answer with JSON, those that check or build with lines of text |
 | Error | One line on the error output that begins with `Error:`, and says what to do |
-| Exit code | 0 if everything worked, 1 after an error. Also 1 if `check` finds an error, a bot fails, a picture differs, `playtest` finds something serious or a live command answers with errors |
+| Exit code | 0 if everything worked, 1 after an error. Also 1 if `check` finds an error, a bot fails, a picture differs, `playtest` finds something serious or a live command answers with errors. 3 if nothing has happened yet, because the open editor [asks the human first](agents.md#who-did-it) about what an agent wants |
 | `-o`, `--out`, a file as an argument | Counts from the folder you stand in. The defaults, such as `cache/shot.png`, are in the folder of the game |
 | `tokens`, `picture_tokens` | In the answers of live commands: how much reading them costs a language model |
 
@@ -850,15 +850,17 @@ A file is named by its path from the folder of the game or by what it is: `scene
 
 A new scene with its script comes from `skald scene new harbour`.
 
-### `skald object`, `component`, `prefab`, `edit`, `git`, `editor`
+### `skald object`, `component`, `prefab`, `data`, `edit`, `git`, `editor`
 
 Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
 
 | Group | Commands |
 |---|---|
-| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
+| `skald object` | `list`, `get`, `add`, `shape`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
 | `skald component` | `list`, `add`, `remove`, `new` |
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
+| `skald data` | `get`, `set`, `unset`, `add`, `write`, `new`: every other [text file of the game](#skald-data) |
+| `skald editor` | `state`, `select`, `show`, `open`, `run`, `commands`, and [playing in the editor](#skald-editor): `play`, `pause`, `step`, `stop`, `changes`, `keep`, `discard` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
 | `skald scene` | `new`, `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
 | `skald screen` | `list`, `new`, `script`: [menus and displays](screens.md#commands). Their blocks are changed with `skald object … --in NAME` |
@@ -885,7 +887,7 @@ If the editor or `skald dev` runs for this game, the command goes there: it coun
 
 `skald edit begin "Make the market warmer"` and `skald edit end` bundle what an agent does in between, so that the human can accept or reject it as one task in [*Review*](editor.md#working-beside-others). Both need the editor or `skald dev`.
 
-The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. While the editor is open, an agent finds in `news` what others did since its last command, at most five lines, and `rev` numbers them: `skald edit list --since 398` lists the rest. If somebody changed the same value since then, the command changes nothing and says `changed_meanwhile`. Read it again, or repeat it with `--over`.
+The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet, and the command ends with exit code 3. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. While the editor is open, an agent finds in `news` what others did since its last command, at most five lines, and `rev` numbers them: `skald edit list --since 398` lists the rest. If somebody changed the same value since then, the command changes nothing and says `changed_meanwhile`. Read it again, or repeat it with `--over`.
 
 `skald editor state` says what the human sees: the scene, what is selected, whether the game plays, how changes of agents are treated. `selected` is an address, too:
 
@@ -898,6 +900,38 @@ skald editor open scripts/start.luau:12
 These need the open editor. Whoever types or drags there is not disturbed and only gets a note.
 
 `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
+
+### `skald data`
+
+Reads and changes the text files of a game that have no command of their own, and leaves comments and order as they are:
+
+```sh
+skald data get game.toml
+skald data set game.toml title "Three lanterns"
+skald data set scenes/start.toml "camera.pos=0;8;9" env.fog=0.01
+skald data set input.toml action.jump.keys "['Space']"
+skald data add scenes/start.toml mist "pos=0;1;0"
+skald data new quest mill
+skald data write scripts/start.luau "function tick(dt) end"
+```
+
+One of several tables of the same name is meant by its `name` or its number: `action.jump`, `step.0`. `data new` begins with something that works, the same as *New …* in the editor. The kinds: `script`, `part`, `bot`, `talk`, `quest`, `fact`, `moves`, `anims`, `sprite`, `tiles`, `shader`, `action`, `option`, `bus`, `file`.
+
+### `skald editor`
+
+Drives the open editor. `skald editor commands` lists every button, key and window with the command that does the same, also without an open editor.
+
+```sh
+skald editor play                  # --from camera puts the hero where the view is
+skald editor pause
+skald editor step --seconds 1
+skald editor stop
+skald editor changes               # what was changed while the game ran
+skald editor keep 1,3              # or all of it without numbers, or: skald editor discard
+skald editor run view.top          # a button that only shows something
+```
+
+An agent does not take the game away from a human who plays.
 
 ### `skald merge-file`
 
@@ -915,7 +949,7 @@ Offers all commands to an agent over the Model Context Protocol. See [MCP server
 
 ## Live commands
 
-These talk to a running `skald dev`. If none is running, they fail and say so. The answer is JSON, with one line per entry. The exit code is 1 if the command failed or the answer contains errors.
+These talk to a running `skald dev`. If none is running, they fail and say so. The answer is JSON, with one line per entry. The exit code is 1 if the command failed or the answer contains errors, 3 if [the human is asked first](#what-a-command-answers).
 
 ```sh
 skald look --at boss --side front

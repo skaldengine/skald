@@ -1,4 +1,4 @@
-use super::{bar, choose, file_name, halves, live, quest};
+use super::{bar, choose, halves, live, quest};
 use crate::{
     editor::Cx,
     graph,
@@ -9,17 +9,8 @@ use egui::{Align, Layout, RichText, ScrollArea, Ui, UiBuilder};
 use skald_edit::json;
 
 pub fn create(cx: &mut Cx, name: &str) {
-    let title = name.trim().to_string();
-    let Some(name) = file_name(name) else { return };
-    let file = format!("quests/{name}.toml");
-    let done = cx.ed.edit("New quest", |p| {
-        p.create(&file)?;
-        let root = p.root(&file).unwrap();
-        p.set(root, "title", json!(title))?;
-        p.add_table(&file, "step", true, json!({ "id": "first", "text": "What the player has to do" }))
-    });
-    if done.is_some() {
-        cx.ed.open_story(&file);
+    if let Some(made) = cx.ed.begin_new("quest", name) {
+        cx.ed.open_story(&made.file);
         cx.ed.story.quest.pick = Some("first".into());
     }
 }

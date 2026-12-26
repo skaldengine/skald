@@ -1,6 +1,6 @@
 use super::{
     R,
-    access::{attempt, with},
+    access::{amount, attempt, with},
     error::{bad, err},
     weather::{SkyU, WeatherU},
 };
@@ -49,11 +49,7 @@ pub(super) fn plain(x: Option<&mut f32>) -> Option<f32> {
     x.map(|x| *x).filter(|x| x.is_finite())
 }
 pub(super) fn given(v: &Value) -> Option<f32> {
-    match v {
-        Value::Integer(v) => Some(*v as f32),
-        Value::Number(v) => v.is_finite().then_some(*v as f32),
-        _ => None,
-    }
+    amount(v).filter(|v| v.is_finite()).map(|v| v as f32)
 }
 
 pub(super) struct EnvU;

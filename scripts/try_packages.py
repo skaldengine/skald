@@ -1,4 +1,3 @@
-import ctypes
 import json
 import os
 import shutil
@@ -6,15 +5,14 @@ import stat
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from pathlib import Path
+
+from held_files import SHARE_READ, Hold, Scanner, far
 
 if os.name != "nt" or len(sys.argv) != 2:
     sys.exit("Usage, on Windows: python scripts/try_packages.py FOLDER_OF_THE_ENGINE")
 SKALD = Path(sys.argv[1]).resolve() / "skald.exe"
-READ, EXISTING = 0x80000000, 3
-SHARE_READ, SHARE_WRITE = 1, 2
 OLD = """format = 1
 
 [[package]]
@@ -36,49 +34,6 @@ def expect(what, good, more=""):
     if not good:
         wrong.append(what)
         say(f"         {more}")
-
-
-def far(path):
-    return Path("\\\\?\\" + str(path))
-
-
-class Hold:
-    def __init__(self, path, share=0):
-        api = ctypes.WinDLL("kernel32", use_last_error=True)
-        api.CreateFileW.restype = ctypes.c_void_p
-        self.close = lambda h: api.CloseHandle(ctypes.c_void_p(h))
-        self.handle = api.CreateFileW(str(far(path)), READ, share, None, EXISTING, 0x80, None)
-        if self.handle in (None, ctypes.c_void_p(-1).value):
-            raise ctypes.WinError(ctypes.get_last_error())
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        self.close(self.handle)
-
-
-class Scanner(threading.Thread):
-    def __init__(self, store):
-        super().__init__(daemon=True)
-        self.store, self.runs, self.seen = store, True, set()
-
-    def run(self):
-        while self.runs:
-            for path in [p for p in far(self.store).rglob("*") if p.is_file()]:
-                if path in self.seen or len(self.seen) > 40:
-                    continue
-                try:
-                    with Hold(str(path)[4:], SHARE_READ):
-                        self.seen.add(path)
-                        time.sleep(0.15)
-                except OSError:
-                    pass
-
-    def stop(self):
-        self.runs = False
-        self.join()
-        return len(self.seen)
 
 
 class Place:
@@ -234,7 +189,13 @@ def edited(p):
         time.sleep(0.1)
     try:
         expect("the editor is open", editor.poll() is None)
+        before = p.texts()
+        code, said = p.ask("package", "add", "platformer", NEW)
+        asked = code == 3 and '"waiting"' in said and p.texts() == before
+        expect("without a terminal it asks in the editor first and ends with 3", asked, f"exit code {code}: {said}")
+        p.env["SKALD_ASKED"] = "1"
         p.works("package", "add", "platformer", NEW)
+        expect("after a yes it is added", p.texts() != before)
         time.sleep(3)
         p.works("package", "remove", "platformer")
         expect("the editor still runs", editor.poll() is None)

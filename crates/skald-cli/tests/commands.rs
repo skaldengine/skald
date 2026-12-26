@@ -2,8 +2,12 @@
 mod agents;
 #[path = "commands/asking.rs"]
 mod asking;
+#[path = "commands/first_game.rs"]
+mod first_game;
 #[path = "commands/mcp.rs"]
 mod mcp;
+#[path = "commands/playing.rs"]
+mod playing;
 
 use serde_json::{Value, json};
 use skald_start::Once;
@@ -66,7 +70,10 @@ impl Project {
     fn skald(&self, line: &str) -> Result<Value, String> {
         let out = self.command(env!("CARGO_BIN_EXE_skald")).args(line.split_whitespace()).output().unwrap();
         let [said, wrong] = [&out.stdout, &out.stderr].map(|b| String::from_utf8_lossy(b).into_owned());
-        if out.status.success() { Ok(serde_json::from_str(&said).unwrap_or(json!(said))) } else { Err(wrong) }
+        let answer = serde_json::from_str(&said).unwrap_or(json!(said));
+        let good = if answer["review"] == "waiting" { 3 } else { 0 };
+        let code = out.status.code();
+        if code == Some(good) { Ok(answer) } else { Err(format!("ended with {code:?}: {said}{wrong}")) }
     }
     fn works(&self, line: &str) -> Value {
         self.skald(line).unwrap_or_else(|e| panic!("{line}: {e}"))
@@ -171,6 +178,7 @@ fn lines() -> Value {
 fn the_open_editor_answers_like_the_files() {
     let (alone, open) = (Project::streets("alone"), Project::cellar("open"));
     open.agents("ask_before_large_delete = false\n");
+    fs::write(alone.0.join("materials.toml"), open.read("materials.toml")).unwrap();
     let _editor = open.editor(&json!([{"settle": 60}, {"wait": 100_000_000}]));
     open.add_streets();
     let before = open.streets_now();

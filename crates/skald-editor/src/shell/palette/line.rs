@@ -101,7 +101,9 @@ fn value(kind: Kind, word: &str) -> Value {
             let list = numbers().filter(|n| n.len() > 1).map(|n| json!(n));
             own().or(list).unwrap_or_else(|| json!(word))
         }
-        Kind::Addresses if word.contains(',') => json!(word.split(',').map(str::trim).collect::<Vec<_>>()),
+        Kind::Several | Kind::Addresses if word.contains(',') => {
+            json!(word.split(',').map(str::trim).collect::<Vec<_>>())
+        }
         _ => json!(word),
     }
 }
@@ -157,7 +159,7 @@ fn spread(line: &Line, selected: &[String]) -> Vec<Args> {
         args
     };
     match arg.kind {
-        Kind::Addresses => vec![with(json!(selected))],
+        Kind::Several | Kind::Addresses => vec![with(json!(selected))],
         Kind::Address => selected.iter().map(|name| with(json!(name))).collect(),
         _ => vec![line.args.clone()],
     }
@@ -208,7 +210,7 @@ mod tests {
         let names = ["a".to_string(), "b".to_string()];
         let all = |text: &str| spread(&read(text).unwrap().1.unwrap(), &names);
         let one = all("object set selected active false");
-        assert_eq!(one.iter().map(|a| a.text("what").unwrap()).collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!((one.len(), one[0].get("what")), (1, Some(&json!(["a", "b"]))));
         assert_eq!(all("object group selected both")[0].get("what"), Some(&json!(["a", "b"])));
         assert_eq!(all("object delete lamp").len(), 1);
     }

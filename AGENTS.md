@@ -32,6 +32,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | try several values at once | `skald variants env.fog 0.004,0.01,0.02` |
 | try one value without a file | `skald set material.gold.a.rough 0.4` |
 | put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
+| put a cube, sphere, cylinder, capsule, plane or ramp with a collider into a scene | `skald object shape cube pos=0;0;4 scale=2;1;3` |
 | find an example of a feature | `skald recipe`, `skald recipe water` |
 | see one thing without what stands in front of it | `skald look --only boss` |
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
@@ -39,6 +40,9 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | make a menu, a health bar | `skald screen new pause`, `skald object add kind=button --in pause`, `skald object set pause/button text "Go on" --in pause`, `skald docs screens` |
 | know what the human has selected in the editor, show them something | `skald editor state`, `skald object get selected`, `skald editor show car` |
 | let floating objects stand on what is below them | `skald object ground crate barrel` |
+| change project settings, keys, quests, the light of a scene, write a script | `skald data set game.toml title Mill`, `skald data new quest mill`, `skald data write scripts/start.luau …` |
+| build a whole game only with commands, find the command for a button | `skald docs game-by-commands`, `skald editor commands --find align` |
+| play in the open editor, keep what was changed there | `skald editor play`, `skald editor changes`, `skald editor keep 1` |
 | edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |

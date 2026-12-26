@@ -1,4 +1,4 @@
-"""Follows the guides of docs/en to the letter: python scripts/check_guides.py [FOLDER] [--skald PROGRAM]
+"""Follows the guides of docs/en and the README to the letter: python scripts/check_guides.py [FOLDER] [--skald PROGRAM]
 
 For each guide a new game is made in FOLDER, outside of the repository, with the commands and the files of the page, in
 their order. Then `skald check` and `skald test` run in it. No graphics card is needed. At the end there is one line per
@@ -33,7 +33,9 @@ GUIDES = [
     ("first-online-game.md", None, None),
     ("first-shader.md", None, "Ready to take along"),
     ("first-screen.md", None, None),
+    ("kinds-of-games.md", "A figure in an empty game", "factory"),
     ("2d.md", "Your first 2D game", "What to do next"),
+    ("../../README.md", "What a game looks like", "Quick start"),
 ]
 LEFT_OUT = {"play", "dev", "edit", "look", "change", "doctor", "build"}
 MARK = {"toml": "#", "lua": "--", "c": "//"}
@@ -136,6 +138,8 @@ class Reader:
         if words[0] == "cd" and len(words) == 2 and (self.at / words[1]).is_dir():
             self.at = self.at / words[1]
             return
+        if words[0] == "cp" and len(words) in (3, 4):
+            return self.copy(*words[-2:])
         if words[0] != "skald" or len(words) < 2:
             raise Wrong(f"cannot do '{line}'")
         if words[1] in LEFT_OUT:
@@ -149,6 +153,17 @@ class Reader:
             raise Wrong(f"{' '.join(words)}: {e}") from None
         print(f"-> {time.monotonic() - t:.0f} s", flush=True)
         self.done.append(words[1:])
+
+    def copy(self, what, to):
+        folder, name = (self.at / what).parent, Path(what).name
+        found = sorted(folder.glob(name)) or [folder / name]
+        for one in found:
+            if one.is_dir():
+                shutil.copytree(one, self.at / to / one.name, dirs_exist_ok=True)
+            elif one.is_file() and (self.at / to).is_dir():
+                shutil.copy(one, self.at / to)
+            else:
+                raise Wrong(f"cannot copy '{what}' to '{to}'")
 
     def block(self, kind, lines):
         if kind == "sh":
