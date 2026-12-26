@@ -42,7 +42,10 @@ impl Dev {
 }
 impl Request {
     pub fn answer(self, answer: Result<Value>, since: Instant) {
-        log::info!("Command {} {} ({:.0} ms)", self.cmd, Value::Object(self.args), since.elapsed().as_secs_f32() * 1e3);
+        if self.cmd != "debug" || self.args.get("do") != Some(&json!("where")) {
+            let ms = since.elapsed().as_secs_f32() * 1e3;
+            log::info!("Command {} {} ({ms:.0} ms)", self.cmd, Value::Object(self.args));
+        }
         let text = answer.map_or_else(|e| json!({"error": format!("{e:#}")}), |v| json!({"ok": v}));
         self.reply.send(text).ok();
     }
