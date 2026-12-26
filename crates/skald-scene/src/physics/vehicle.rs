@@ -13,10 +13,20 @@ pub struct WheelDesc {
     pub steer: bool,
     pub drive: bool,
     pub turn: f32,
+    #[serde(skip)]
+    pub on: String,
 }
 impl Default for WheelDesc {
     fn default() -> Self {
-        Self { model: String::new(), at: Vec3::ZERO, radius: 0.35, steer: false, drive: true, turn: 0.0 }
+        Self {
+            model: String::new(),
+            at: Vec3::ZERO,
+            radius: 0.35,
+            steer: false,
+            drive: true,
+            turn: 0.0,
+            on: String::new(),
+        }
     }
 }
 #[derive(Clone, Deserialize, Serialize, Debug)]

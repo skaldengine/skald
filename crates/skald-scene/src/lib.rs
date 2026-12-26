@@ -10,6 +10,7 @@ mod effect;
 mod entity;
 mod file;
 mod flat;
+mod hang;
 mod height;
 mod indoor;
 mod key_light;
@@ -44,6 +45,7 @@ pub use decal::DecalDesc;
 pub use effect::{EffectAt, EffectRef};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
 pub use flat::FlatDesc;
+pub use hang::Hang;
 pub use height::{Height, Soil};
 pub use indoor::IndoorDesc;
 pub use key_light::{KeyLight, KeyLightDesc};
@@ -118,6 +120,7 @@ pub struct SceneDesc {
     pub fleet: BTreeMap<String, Arc<Make>>,
     pub prefabs: BTreeMap<String, Arc<SceneDesc>>,
     lift: Vec<Lift>,
+    pub warnings: Vec<String>,
 }
 #[derive(Clone, Debug)]
 struct Lift {

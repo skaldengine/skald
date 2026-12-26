@@ -62,7 +62,7 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         out["fade"] = tell::r1(w.fade).into();
     }
     if let Some(e) = me {
-        out["looking_at"] = label(e).into();
+        out["looking_at"] = label(&w, e).into();
     }
     if only != Some("visible") {
         let v = w.view(&s.e.r.res.mesh_ids, &s.e.slots.map);

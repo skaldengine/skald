@@ -44,11 +44,11 @@ impl Target {
         moved("Create", "Object").or_else(|| moved("Play", "Tools/Play")).map_or(Cow::Borrowed(menu), Cow::Owned)
     }
     pub fn rank(&self) -> u8 {
-        match self {
-            Self::Button(_) => 0,
-            Self::Action(a) if a.id.starts_with("edit.") => 3,
-            Self::Action(_) if self.menu() == NEW_FILE => 2,
-            Self::Action(_) => 1,
+        match self.id() {
+            "make.empty" | "make.child" => 0,
+            id if id.starts_with("edit.") => 3,
+            _ if self.menu() == NEW_FILE => 2,
+            _ => 1,
         }
     }
     pub fn has_gap(&self) -> bool {

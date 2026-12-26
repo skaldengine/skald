@@ -7,6 +7,7 @@ Rewinding, rollback, replays and simulations on several computers only work when
 | Source of difference | What the engine does | Where |
 |---|---|---|
 | `sin` and relatives: the C library of Windows computes them differently on newer processors (FMA3) than on old ones | `_set_FMA3_enable(0)`, as soon as a game uses rollback | `crates/skald-core/src/net/roll/mod.rs` |
+| A multiplication and an addition in one go (FMA) round once instead of twice. On ARM the C++ compiler joins them by itself, machine code of a script only for `lerp` | Luau is built with `-ffp-contract=off`. `math.lerp` and `vector.lerp` are ordinary calls. So a function gives the same bits before and after it becomes machine code | `.cargo/config.toml`, `crates/skald-core/src/script/code.rs`, test in `script/hot.rs` |
 | The order in which a search tree returns things | Results are sorted by their number | `crates/skald-core/src/phys/capsule.rs`, `phys/wall.rs` |
 | Which thread reports a contact first | Contacts are sorted after the step | `crates/skald-core/src/phys/hits.rs` |
 | Rapier keeps the order of its joints as long as it works, so it depends on the past | The order is made anew in every step | `crates/skald-core/src/phys/keep.rs` |

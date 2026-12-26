@@ -54,7 +54,7 @@ fn free(q: &Wish, b: &Body, s: &mut Spot) -> Result<(), String> {
     let grow = Vec3::splat(ROOM);
     let points = b.samples(60);
     let mut room = ROOM;
-    let way = |o: &Body| format!("{} was in the way", q.w.get(o.id).map_or("something".into(), label));
+    let way = |o: &Body| format!("{} was in the way", q.w.get(o.id).map_or("something".into(), |e| label(q.w, e)));
     for o in q.space.near(b.lo - grow, b.hi + grow).into_iter().map(|i| &q.space.bodies[i]) {
         if o.id == q.own || o.soft || o.land() {
             continue;

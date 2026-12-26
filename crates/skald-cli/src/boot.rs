@@ -41,19 +41,23 @@ pub fn notes_dir(root: &Workspace) -> PathBuf {
 
 pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool, root: &Workspace) -> Result<Arc<Gpu>> {
     if validate {
-        let d = root.engine("tools/vksdk/Bin");
-        if d.exists() {
-            unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
-        }
-        if std::env::var_os(SYNC).is_none() {
-            unsafe { std::env::set_var(SYNC, "1") };
-        }
+        find_layer(root);
     }
     let mut libs = skald_render::Libraries::find(&root.home);
     let gpu = Gpu::new(display, validate, &mut libs.guests())?;
     libs.keep();
     crate::crash::card(format!("{} ({})", gpu.limits.name, gpu.limits.driver));
     Ok(gpu)
+}
+
+pub fn find_layer(root: &Workspace) {
+    let d = root.engine("tools/vksdk/Bin");
+    if d.exists() {
+        unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
+    }
+    if std::env::var_os(SYNC).is_none() {
+        unsafe { std::env::set_var(SYNC, "1") };
+    }
 }
 
 pub fn renderer(gpu: &Arc<Gpu>, root: &Workspace) -> Result<Renderer> {
