@@ -20,7 +20,7 @@ unsafe extern "C" {
     fn __wasm_call_ctors();
 }
 
-fn plain(e: impl std::fmt::Display) -> JsError {
+pub fn plain(e: impl std::fmt::Display) -> JsError {
     JsError::new(&format!("{e:#}"))
 }
 
@@ -57,6 +57,8 @@ pub async fn open(
 ) -> Result<Stage, JsError> {
     let show = if file.starts_with(WORD) {
         Show::Tape(Tape::read(file).map_err(plain)?)
+    } else if file.is_empty() {
+        Show::Round(Box::new(Round::begin(&crate::ship::game()).map_err(plain)?))
     } else {
         Show::Round(Box::new(Round::open(file).map_err(plain)?))
     };
@@ -139,7 +141,10 @@ impl Stage {
     fn size(&self) -> [u32; 2] {
         [self.config.width, self.config.height]
     }
-    fn round(&mut self, act: impl FnOnce(&mut Round)) {
+    pub fn played(&self) -> Option<&Round> {
+        if let Show::Round(r) = &self.show { Some(r) } else { None }
+    }
+    pub fn round(&mut self, act: impl FnOnce(&mut Round)) {
         if let Show::Round(r) = &mut self.show {
             act(r);
         }

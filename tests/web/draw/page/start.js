@@ -1,3 +1,4 @@
+import { Home, listed } from "./home.js";
 import { Speaker } from "./speaker.js";
 
 const LONGEST = 0.05;
@@ -9,9 +10,12 @@ const seen = (window.seen = { stage: "loading", pictures: 0 });
 const [canvas, cover, note, play, keys] = ["canvas", "cover", "note", "play", "keys"].map((id) =>
   document.getElementById(id));
 const [asked, bot] = ["picture", "bot"].map((n) => new URLSearchParams(location.search).get(n));
-let stage, speaker, size = 0;
+let stage, speaker, home, skald, size = 0;
 
 const failed = (error) => {
+  const [bar, instead] = ["bar", "download"].map((id) => document.getElementById(id));
+  if (bar) bar.hidden = true;
+  if (instead?.getAttribute("href")) instead.hidden = false;
   const text = error?.message ?? String(error);
   seen.error = `${seen.stage}: ${text}`;
   [note.textContent, note.hidden, play.hidden, keys.hidden, cover.hidden] = [text, false, true, true, false];
@@ -42,14 +46,21 @@ const begin = async () => {
       + "under System, start the browser again and load this page once more.");
   }
   const from = performance.now();
-  const [skald, { attach }] = await Promise.all([import("./web_draw.js"), import("wasi_snapshot_preview1")]);
-  const [module, file, shaders] = await Promise.all([
+  const [made, { attach }] = await Promise.all([import("./web_draw.js"), import("wasi_snapshot_preview1")]);
+  skald = made;
+  if (listed) home = await Home.open();
+  const [module, file, shaders] = await Promise.all(home ? [
+    skald.default({ module_or_path: home.program() }),
+    new Uint8Array(),
+    home.shaders(),
+  ] : [
     skald.default(),
     bytes(asked === null ? "game.skp" : "scene.tape"),
     load("shaders.json").then((a) => a.text()),
   ]);
   attach(module.memory);
   skald.prepare();
+  await home?.give(skald);
   seen.load_ms = performance.now() - from;
   seen.stage = "opening";
   stage = window.stage = await skald.open(canvas, file, shaders, ...wanted());
@@ -84,6 +95,7 @@ const game = () => {
     stage.step(Math.min(Math.max(past / 1000, 0.001), LONGEST));
     seen.step_ms = performance.now() - begun;
     if (stage.draw(0)) seen.pictures += 1;
+    home?.tend(canvas);
     seen.draw_ms = performance.now() - begun - seen.step_ms;
     speaker?.feed(stage);
     seen.sound_ms = performance.now() - begun - seen.step_ms - seen.draw_ms;
@@ -141,16 +153,20 @@ const start = async () => {
   }
   listen();
   if (bot) stage.bot(bot);
+  home?.begin(skald, stage);
   game();
 };
 
 try {
   await begin();
   if (asked === null) {
-    [note.textContent, play.hidden, keys.hidden] = ["Bring three crystals to the stone circle.", false, false];
+    [play.hidden, keys.hidden] = [false, false];
+    if (home) home.ready();
+    else note.textContent = "Bring three crystals to the stone circle.";
     seen.stage = "ready";
     play.onclick = start;
-    addEventListener("keydown", start);
+    if (home) play.focus();
+    else addEventListener("keydown", start);
   } else tape();
 } catch (error) {
   failed(error);

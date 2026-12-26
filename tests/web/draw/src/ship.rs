@@ -4,9 +4,15 @@ use skald_core::files::{self, Bytes, Manifest, Pack, Packs};
 use std::{
     io::{Error, ErrorKind, Result},
     path::Path,
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 use wasm_bindgen::prelude::*;
+
+static GAME: OnceLock<String> = OnceLock::new();
+
+pub fn game() -> String {
+    GAME.get().cloned().unwrap_or_default()
+}
 
 struct Outside(Uint8Array);
 impl Bytes for Outside {
@@ -29,6 +35,7 @@ pub fn mount(game: &str) -> std::result::Result<(), JsError> {
     let m: Manifest = serde_json::from_str(game).map_err(plain)?;
     files::mount(Packs::awaiting(Path::new(HOME), &m)).map_err(plain)?;
     files::finish();
+    GAME.set(m.game).ok();
     Ok(())
 }
 #[wasm_bindgen]

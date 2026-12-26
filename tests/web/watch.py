@@ -164,4 +164,5 @@ def main():
     sys.exit(not all(n[0] for n in NOTES))
 
 
-main()
+if __name__ == "__main__":
+    main()

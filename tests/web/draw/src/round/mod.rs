@@ -1,5 +1,7 @@
+mod home;
 mod keys;
 
+use home::Home;
 pub use keys::Keys;
 
 use anyhow::{Context, Result, ensure};
@@ -13,14 +15,14 @@ use skald_core::{
     },
     script::Game,
 };
-use skald_render::{Look, View};
+use skald_render::{Look, SNAP, View};
 use std::{
     io::{Error, ErrorKind},
     path::Path,
     sync::Arc,
 };
 
-const HOME: &str = "/skald";
+pub const HOME: &str = "/skald";
 
 struct Memory(Vec<u8>);
 impl Bytes for Memory {
@@ -37,6 +39,7 @@ impl Bytes for Memory {
 pub struct Round {
     a: Assets,
     game: Game,
+    home: Home,
     audio: Option<Audio>,
     pub keys: Keys,
     pub look: Look,
@@ -49,14 +52,18 @@ impl Round {
         let name = packs.iter().find_map(|(n, _)| name(n)).context("There is no game in this file.")?;
         files::mount(packs)?;
         files::finish();
-        let mut a = Assets::open(&Workspace::flat(HOME), &name)?;
+        Self::begin(&name)
+    }
+    pub fn begin(name: &str) -> Result<Self> {
+        let mut a = Assets::open(&Workspace::flat(HOME), name)?;
         let models = a.all_models()?;
         a.load_infos(&models)?;
-        let game = Game::new(&a, &a.info.start, Default::default())?;
+        let (home, store) = Home::open(&mut a);
+        let game = Game::new(&a, &a.info.start, store)?;
         let mut audio = Audio::tape(&a.sounds())?;
         audio.volumes(&a.desk.settings.volumes(), false);
         let look = a.desk.settings.look(false);
-        Ok(Self { a, game, audio: Some(audio), keys: Keys::default(), look })
+        Ok(Self { a, game, home, audio: Some(audio), keys: Keys::default(), look })
     }
     pub fn font(&self) -> Result<([u32; 2], Vec<u8>)> {
         let font = self.a.cook.table("font", Format::R8)?;
@@ -64,6 +71,9 @@ impl Round {
         Ok(([font.size[0], font.size[1]], font.data))
     }
     pub fn step(&mut self, dt: f32, out: [u32; 2]) -> Result<()> {
+        if self.waits() {
+            return Ok(());
+        }
         let input = {
             let w = self.game.world.borrow();
             self.keys.take(dt, &w.desk.settings, w.desk.cursor)
@@ -81,7 +91,22 @@ impl Round {
             self.look = w.desk.settings.look(false);
             self.audio.iter_mut().for_each(|a| a.volumes(&w.desk.settings.volumes(), false));
         }
-        Ok(())
+        self.home.tend(&self.a, &mut w, dt)
+    }
+    pub fn waits(&self) -> bool {
+        self.game.stands_still()
+    }
+    pub fn lacks(&self) -> Option<String> {
+        self.game.lacks()
+    }
+    pub fn keep(&mut self) -> Result<()> {
+        self.home.keep(&self.a, &mut self.game.world.borrow_mut())
+    }
+    pub fn wants_picture(&self) -> Option<String> {
+        self.game.world.borrow_mut().snap.take()
+    }
+    pub fn picture(&self, slot: &str, px: Vec<u8>) {
+        self.a.saves.set_picture(slot, SNAP, px);
     }
     pub fn view(&self, out: [u32; 2]) -> View {
         let w = self.game.world.borrow();

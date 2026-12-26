@@ -2797,6 +2797,7 @@ dependencies = [
  "bytemuck",
  "console_error_panic_hook",
  "image",
+ "js-sys",
  "rayon",
  "serde_json",
  "skald-asset",

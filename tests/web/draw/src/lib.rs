@@ -1,8 +1,14 @@
 #[cfg(target_arch = "wasm32")]
+mod keep;
+#[cfg(target_arch = "wasm32")]
 mod memory;
+#[cfg(target_arch = "wasm32")]
+mod own;
 #[cfg(target_arch = "wasm32")]
 mod page;
 pub mod round;
+#[cfg(target_arch = "wasm32")]
+mod ship;
 pub mod tape;
 
 use anyhow::{Result, ensure};
