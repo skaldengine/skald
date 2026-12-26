@@ -104,6 +104,7 @@ fn path_note(exe: &Path, call: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tools::{TestOpts, check, hints, test};
     use skald_core::{anim::Rig, assets::Assets};
     use skald_start::Once;
     use std::collections::HashSet;
@@ -127,6 +128,31 @@ mod tests {
             }
         }
         assert!(create(home, &at, "empty", "empty").is_err());
+        std::fs::remove_dir_all(at).ok();
+    }
+    #[test]
+    fn a_new_game_of_objects_is_right_and_played_to_the_end_by_its_bot() {
+        let at = std::env::temp_dir().join(format!("skald-new-objects-{}", std::process::id()));
+        std::fs::create_dir_all(&at).unwrap();
+        let home = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let text = |k: &Kind, end: &str| {
+            let files = k.files.iter().filter(|f| f.0.ends_with(end));
+            files.map(|f| String::from_utf8_lossy(f.1).into_owned()).collect::<String>()
+        };
+        let new: Vec<&Kind> = KINDS.iter().filter(|k| text(k, "game.toml").contains("format = 2")).collect();
+        assert!(!new.is_empty());
+        for k in new {
+            for old in ["entity", "light", "prefab", "vehicle"] {
+                assert!(!text(k, ".toml").contains(&format!("[[{old}]]")), "{} still has a [[{old}]]", k.name);
+            }
+            create(home, &at, k.name, k.name).unwrap();
+            let (root, game) = Workspace::of(home, &at.join(k.name));
+            assert_eq!(check(&root, &game, true).unwrap(), Vec::<String>::new(), "{}", k.name);
+            assert!(!hints(&root, &game).unwrap().iter().any(|h| h.contains("skald upgrade")), "{}", k.name);
+            let bots = test(&root, &game, TestOpts { jobs: Some(1), ..Default::default() }, |_| {}).unwrap();
+            assert!(!bots.is_empty(), "{} has no bot", k.name);
+            bots.iter().for_each(|b| assert!(b.ok, "{}: {}", k.name, b.line()));
+        }
         std::fs::remove_dir_all(at).ok();
     }
     #[test]
