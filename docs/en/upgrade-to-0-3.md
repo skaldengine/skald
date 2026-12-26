@@ -62,7 +62,7 @@ Over a network everybody needs the same Skald: a player with 0.2 cannot join a g
 
 ## Saved games
 
-After `skald upgrade` players go on where they were.
+After `skald upgrade` players go on where they were. Only if the main figure of your game was called `held`, read [The main figure](changed-names.md#the-main-figure) first.
 
 After `skald upgrade --objects` their saved games still load, but doors stand as at the beginning and health is full. If that spoils your game, stay with the older form until your next game, or raise the version of the saved games and [lift them yourself](saving.md#a-new-version-of-the-game).
 
