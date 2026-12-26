@@ -34,7 +34,7 @@ function Offer:start()
     end
     if listening then return end
     listening = true
-    _objects.free(function()
+    _now.free(function()
         on("used", function(event)
             local offer = signals.part(event.who, "offer")
             if offer and offer.active then act.open(offer.kind, offer.id, event.by, event.who.pos) end

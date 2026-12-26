@@ -91,16 +91,33 @@ fn whoever_has_the_package_is_not_asked_to_add_it() {
     h.frames(6);
     assert!(h.shell.find_text(ADD).is_none());
 }
-#[test]
-fn a_game_with_old_words_is_brought_up_to_date_with_one_click() {
-    let game = Game::old("words");
-    let mut h = game.open();
+fn hint(h: &mut Hand) -> String {
     let hint = (0..500).find_map(|_| {
         std::thread::sleep(Duration::from_millis(20));
         h.frames(1);
         h.shell.ed.projects.packages.hint().cloned()
     });
-    says(&mut h, &hint.expect("nobody says that the game is old"));
+    hint.expect("nobody says that the game is old")
+}
+#[test]
+fn a_half_upgraded_game_that_does_not_load_says_so_and_how_to_go_on() {
+    let game = Game::old("half");
+    game.put("game.toml", "title = \"Old\"\nengine = \"0.3.0\"\nstart = \"start\"\n");
+    game.put(".upgrade/journal.json", "{}");
+    let mut h = game.open();
+    let hint = hint(&mut h);
+    assert!(hint.contains("interrupted") && hint.contains("skald upgrade --undo"), "{hint}");
+    h.shell.ed.play.error = Some("no such object".into());
+    h.frames(6);
+    h.click(UPGRADE);
+    assert_eq!(asked(&h).unwrap(), "upgrade --packages");
+}
+#[test]
+fn a_game_with_old_words_is_brought_up_to_date_with_one_click() {
+    let game = Game::old("words");
+    let mut h = game.open();
+    let hint = hint(&mut h);
+    says(&mut h, &hint);
     h.click(UPGRADE);
     assert_eq!(asked(&h).unwrap(), "upgrade --packages");
 }

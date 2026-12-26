@@ -14,6 +14,18 @@ fn a_package_of_somebody_else_is_shown_before_it_comes() {
     b.there_and_back("package.add", json!({"what": "lamps", "yes": true}));
 }
 #[test]
+fn a_new_game_gets_the_question_and_not_a_silent_nothing() {
+    let b = Bench::with_lamps("ask-new");
+    b.game("title = \"G\"\nstart = \"start\"\n[packages]\nlamps = \"1.0\"\n");
+    let before = b.both();
+    let asks = fetch_all(&mut b.shop(), false).unwrap();
+    assert_eq!(asks.iter().map(|c| (c.name.as_str(), c.official)).collect::<Vec<_>>(), [("lamps", false)]);
+    assert_eq!((b.both(), b.loads.borrow().len()), (before, 0));
+    assert!(fetch_all(&mut b.shop(), true).unwrap().is_empty());
+    assert_eq!((b.lock(), b.loads.borrow().len()), (vec!["lamps 1.0.0 skald".into()], 1));
+    assert!(fetch_all(&mut b.shop(), false).unwrap().is_empty());
+}
+#[test]
 fn an_update_asks_only_when_it_brings_something_new() {
     let mut b = Bench::with_lamps("ask-again");
     b.run("package.add", json!({"what": "lamps", "yes": true}));
