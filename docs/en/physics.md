@@ -476,6 +476,8 @@ Without `building` what is left of a wall is judged roughly, which is enough for
 
 What it carries counts as well: loose bodies that lie on it, and things with [`falls`](#what-loses-its-support) that stand on it, with all that stands on those. Give the furniture, the roof tiles or the bell a mass or `falls`, and they are part of the load. Characters and cars do not count.
 
+What stands on the ground holds by itself. A post or a stone that nothing else holds any more is knocked over by a blow from the side that would move its weight at 0.5 m/s.
+
 When much of it comes down at once:
 
 - the pieces slide past each other for a moment instead of jamming,
