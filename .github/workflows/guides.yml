@@ -1,0 +1,40 @@
+name: Guides
+on:
+  push:
+    branches: ["try-*-guides"]
+permissions:
+  contents: read
+concurrency:
+  group: guides-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 1
+  CARGO_TERM_COLOR: never
+jobs:
+  guides:
+    name: The guides do what they say
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: tools
+        uses: ./.github/actions/setup
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
+      - name: Compile
+        run: |
+          python3 scripts/ci/stamp.py restore
+          cargo build --locked --profile fast -p skald-cli
+      - name: Guides
+        run: python3 scripts/ci/hurt_trial.py "$PWD/target/fast/skald"
