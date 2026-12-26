@@ -109,6 +109,7 @@ impl RawMesh {
         let mut f = std::fs::File::open(path)?;
         let mut n = [0; 8];
         f.read_exact(&mut n)?;
+        ensure!(&n[..4] == b"SKRW", "{}: not a .skraw file", path.display());
         let mut h = vec![0; u32::from_le_bytes(n[4..].try_into()?) as usize];
         f.read_exact(&mut h)?;
         let h: RawHead = serde_json::from_slice(&h)?;

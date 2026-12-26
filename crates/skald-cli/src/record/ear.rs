@@ -14,7 +14,7 @@ impl Ear {
         s.watch.listen(true);
         listen(true);
         let scripts = shares(&f.sections)[Group::Scripts as usize].1;
-        s.watch.fresh(&mut self.hot);
+        s.watch.heard(&mut self.hot);
         let line = |h: Hot| Line { at: h.at, function: h.function, ms: h.share * scripts };
         f.lines.extend(self.hot.drain(..).map(line));
         searched(&mut self.found);

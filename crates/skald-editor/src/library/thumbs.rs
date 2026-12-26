@@ -236,7 +236,8 @@ mod tests {
     #[test]
     fn a_picture_of_what_is_gone_is_not_shown() {
         let asset = Asset { kind: AssetKind::Material, name: "gold".into() };
-        let entry = |stamp| Entry { asset: asset.clone(), file: PathBuf::new(), bytes: 0, stamp, own: true };
+        let entry =
+            |stamp| Entry { asset: asset.clone(), file: PathBuf::new(), bytes: 0, stamp, own: true, path: None };
         let all = |stamp| BTreeMap::from([(asset.kind, BTreeMap::from([(asset.name.clone(), entry(stamp))]))]);
         let mut t = Thumbs::default();
         t.have.insert(asset.clone(), State::Asked(1));

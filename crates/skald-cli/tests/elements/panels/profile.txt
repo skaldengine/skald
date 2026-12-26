@@ -1,6 +1,5 @@
 bar "Profiler"
   button "Scroll tabs left"
-  button "Library" hidden
   button "Files"
   button "Close"
   button "Console"

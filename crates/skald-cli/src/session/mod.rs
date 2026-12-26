@@ -139,7 +139,8 @@ impl Session {
         } else {
             self.e.game.world.borrow_mut().ui.items.truncate(self.ui_len);
         }
-        if halts || self.overlay > 0 || self.error.is_some() || self.banner.is_some() || self.note.is_some() {
+        let off = self.e.game.script.is_faulty();
+        if halts || off || self.overlay > 0 || self.error.is_some() || self.banner.is_some() || self.note.is_some() {
             self.draw_overlay();
         }
         let t = Instant::now();

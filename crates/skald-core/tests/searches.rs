@@ -59,7 +59,7 @@ fn the_lines_of_one_step_are_told_apart_from_those_before() {
     let mut hot = vec![];
     for _ in 0..200 {
         run(&mut g, &a, 1);
-        g.script.watch.fresh(&mut hot);
+        g.script.watch.heard(&mut hot);
         if !hot.is_empty() {
             break;
         }
@@ -67,6 +67,6 @@ fn the_lines_of_one_step_are_told_apart_from_those_before() {
     assert!(hot[0].at.starts_with("scripts/s.luau:"), "{hot:?}");
     assert!((hot.iter().map(|h| h.share).sum::<f32>() - 1.0).abs() < 0.01, "{hot:?}");
     hot.clear();
-    g.script.watch.fresh(&mut hot);
+    g.script.watch.heard(&mut hot);
     assert!(hot.is_empty());
 }

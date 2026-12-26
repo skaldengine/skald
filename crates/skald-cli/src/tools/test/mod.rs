@@ -120,6 +120,9 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat, record: bool) 
         if let Some(s) = &mut steps {
             s.note(&g, secs, cost.last());
         }
+        if let Some(e) = g.script.faults().first() {
+            break (false, e.clone());
+        }
         secs += 1.0 / 60.0;
         let mut w = g.world.borrow_mut();
         if let Some(x) = &mut audio {

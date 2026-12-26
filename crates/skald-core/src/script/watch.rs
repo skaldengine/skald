@@ -36,6 +36,15 @@ pub struct Hot {
 }
 #[derive(Clone)]
 pub struct Watch(Arc<Inner>);
+pub(super) struct Pulse(Weak<Inner>);
+impl Pulse {
+    pub(super) fn calm(&self) {
+        if let Some(i) = self.0.upgrade() {
+            i.hits.store(0, Relaxed);
+            i.next.store(0, Relaxed);
+        }
+    }
+}
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -66,6 +75,7 @@ impl Watch {
             *lock(&me.handle) = Some(lua.set_interrupt_oneshot(answer));
             lock(&KNOCKER.all).push(Arc::downgrade(&me));
         }
+        lua.set_app_data(Pulse(Arc::downgrade(&me)));
         Self(me)
     }
     pub fn late(&self, lua: &Lua) -> mlua::Result<Function> {
@@ -101,7 +111,7 @@ impl Watch {
     pub fn listen(&self, on: bool) {
         self.0.listens.store(on, Relaxed);
     }
-    pub fn fresh(&self, out: &mut Vec<Hot>) {
+    pub fn heard(&self, out: &mut Vec<Hot>) {
         let mut all = lock(&self.0.fresh);
         let sum: u32 = all.iter().map(|(_, n)| *n).sum();
         out.extend(all.drain(..).map(|(p, n)| Hot { at: p.0, function: p.1, share: n as f32 / sum as f32 }));
