@@ -118,6 +118,7 @@ impl UserData for AudioU {
                 for _ in 0..40 {
                     h = a.hear(w, None, pos.0, 0, size.unwrap_or(0.5), &mut r);
                 }
+                eprintln!("ROUTE {:?} {r:?} {h:?}", w.cam.pos);
                 Some(h)
             })?;
             let Some(h) = h else { return Ok(Value::Nil) };
