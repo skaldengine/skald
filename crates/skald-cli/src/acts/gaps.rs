@@ -27,6 +27,7 @@ const SAME: &[(&str, &str)] = &[
     ("play.rewind", "rewind"),
     ("play.step", "step"),
     ("project.build", "build"),
+    ("project.check", "check"),
     ("project.new", "new"),
     ("sound.new", "sound new"),
 ];

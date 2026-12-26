@@ -102,6 +102,9 @@ impl Project {
             }
         }
         self.look(&mut plan, instead);
+        let listed = plan.moves.iter().filter_map(|m| self.listed(&m.0));
+        let notes = listed.map(|s| format!("The build no longer lists {s} among the scenes it leaves out")).collect();
+        plan.notes.extend::<Vec<String>>(notes);
         let start = |p: &Place| p.found.file == "game.toml" && !p.on && p.found.text.starts_with("start");
         if let Some(p) = plan.places.iter().find(|p| p.found.sure && start(p)) {
             let text = format!("The game begins in a scene that would be gone ({}), name another first", p.found.text);
@@ -168,6 +171,7 @@ impl Project {
             return;
         }
         let kinds = self.kinds();
+        let deletes = plan.moves.iter().any(|m| m.1.is_none());
         let words: Vec<Vec<String>> = targets.iter().map(Target::words).collect();
         let mut found: BTreeMap<(String, usize), Place> = BTreeMap::new();
         for file in self.every_text().into_iter().filter(|f| !f.starts_with("packages/")) {
@@ -204,6 +208,9 @@ impl Project {
                     put(t, at, t.plain());
                 }
                 for w in &all {
+                    if deletes && file == "game.toml" && w.path.last().is_some_and(|k| k == "leave_out") {
+                        continue;
+                    }
                     if let Some(m) = t.meaning(&file, w, kinds.of(w)) {
                         put(t, w.at.clone(), m);
                     }

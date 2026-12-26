@@ -8,11 +8,11 @@ use crate::{
     theme, viewport,
 };
 use egui::{Id, LayerId, Order, Rect, Stroke, StrokeKind, Ui, vec2};
-use skald_edit::ThingId;
+use skald_edit::Item;
 
 enum Wish {
     Move(Vec<(String, String)>),
-    Prefab(Vec<ThingId>),
+    Prefab(Vec<Item>),
     No(String),
 }
 
@@ -37,7 +37,7 @@ fn wish(cx: &Cx, load: &Load, dir: &str) -> Option<Wish> {
             own
         }
         Load::Objects(all) if dir == "prefabs" || dir.starts_with("prefabs/") => {
-            return Some(Wish::Prefab(all.iter().map(|i| i.thing).collect()));
+            return Some(Wish::Prefab(all.clone()));
         }
         Load::Objects(_) => return Some(Wish::No("Drop it on the folder prefabs to make a prefab of it".into())),
         _ => return None,

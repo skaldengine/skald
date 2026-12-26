@@ -13,6 +13,7 @@ panel "Find"
   button "Match case"
   button "Word"
   button "Search again"
+  text "7 lines"
   section "materials.toml" = "1" open
   row "[cube]" = "line 5"
   section "prefabs/shelf.toml" = "2" open

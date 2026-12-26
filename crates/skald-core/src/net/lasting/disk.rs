@@ -9,13 +9,9 @@ use std::{
     collections::BTreeMap,
     fs::{self, File, OpenOptions},
     io::Write,
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
-    sync::{
-        Arc, Mutex, PoisonError,
-        mpsc::{Sender, channel},
-    },
-    thread::JoinHandle,
-    time::Duration,
+    sync::{Arc, Mutex, PoisonError},
 };
 
 pub struct Parcel {
@@ -32,8 +28,7 @@ struct Told {
 pub struct Den {
     dir: PathBuf,
     _lock: File,
-    to: Option<Sender<Parcel>>,
-    thread: Option<JoinHandle<()>>,
+    to: skald_work::Desk<Parcel>,
     told: Arc<Mutex<Told>>,
 }
 pub struct Found {
@@ -62,23 +57,21 @@ impl Den {
         let count = old.as_ref().map_or(most, |w| w.head.count);
         let found = Found { world: old, people, count, pair: pair(&dir.join("server.key"))? };
         let told = Arc::new(Mutex::new(Told::default()));
-        let (tx, rx) = channel::<Parcel>();
         let (tell, home) = (told.clone(), dir.to_path_buf());
-        let work = move || {
-            let mut desk = Desk { dir: home, album: Album::default(), done: limit, torn: false };
-            for p in rx {
-                let begin = std::time::Instant::now();
-                let who: Vec<Who> = p.people.iter().map(|p| p.0).collect();
-                let failed = desk.keep(p).err().map(|e| (format!("{e:#}"), who));
-                if let Some((e, _)) = &failed {
-                    log::error!("The world could not be saved, it is tried again: {e}");
-                }
-                let took = begin.elapsed().as_secs_f64();
-                *tell.lock().unwrap_or_else(PoisonError::into_inner) = Told { busy: false, failed, took };
+        let mut desk = Desk { dir: home, album: Album::default(), done: limit, torn: false };
+        let to = skald_work::Desk::open("world", move |p: Parcel| {
+            let begin = skald_work::Instant::now();
+            let who: Vec<Who> = p.people.iter().map(|p| p.0).collect();
+            let kept = catch_unwind(AssertUnwindSafe(|| desk.keep(p)));
+            let kept = kept.unwrap_or_else(|_| Err(anyhow!("writing it crashed")));
+            let failed = kept.err().map(|e| (format!("{e:#}"), who));
+            if let Some((e, _)) = &failed {
+                log::error!("The world could not be saved, it is tried again: {e}");
             }
-        };
-        let thread = std::thread::Builder::new().name("world".into()).spawn(work)?;
-        Ok((Self { dir: dir.into(), _lock: lock, to: Some(tx), thread: Some(thread), told }, found))
+            let took = begin.elapsed().as_secs_f64();
+            *tell.lock().unwrap_or_else(PoisonError::into_inner) = Told { busy: false, failed, took };
+        });
+        Ok((Self { dir: dir.into(), _lock: lock, to, told }, found))
     }
     pub fn dir(&self) -> &Path {
         &self.dir
@@ -97,29 +90,19 @@ impl Den {
     }
     pub fn send(&self, p: Parcel) {
         self.told().busy = true;
-        if self.to.as_ref().is_none_or(|t| t.send(p).is_err()) {
-            let failed = Some(("the thread that writes has stopped".to_string(), vec![]));
-            *self.told() = Told { failed, ..Default::default() };
-            log::error!("The world could not be saved: the thread that writes has stopped, start the server again");
-        }
+        self.to.send(p);
     }
     pub fn finish(&self) -> Result<()> {
         self.wait();
-        ensure!(!self.is_busy(), "the thread that writes has stopped");
         self.failed().map_or(Ok(()), |f| Err(anyhow!(f.0)))
     }
     pub fn wait(&self) {
-        while self.is_busy() && self.thread.as_ref().is_some_and(|t| !t.is_finished()) {
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        self.to.settle();
     }
 }
 impl Drop for Den {
     fn drop(&mut self) {
-        drop(self.to.take());
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
-        }
+        self.to.settle();
     }
 }
 struct Desk {

@@ -1,12 +1,13 @@
 pub mod actions;
 pub mod effect;
+pub mod git;
 mod project;
 pub mod schema;
 mod text;
 
 pub use project::{
-    Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Merged, Named, Place, Plan, Project, Refresh, SHELVES,
-    Saved, Shelf, Sort, Split, Spot, Use, Uses, merge_texts, write,
+    Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Merged, Named, ObjectValues, Objects, Place, Plan,
+    Project, Refresh, SHELVES, Saved, Shelf, Sort, Split, Spot, Use, Uses, WorldPlace, merge_texts, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};

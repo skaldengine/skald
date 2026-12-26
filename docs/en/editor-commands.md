@@ -8,7 +8,7 @@ Whatever changes a project is a command. A button, a key, a menu entry, `skald �
 
 | Table | Where | Runs on | Groups |
 |---|---|---|---|
-| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `edit` `file`, later `screen` `package` `git` |
+| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `edit` `file` `git`, later `screen` `package` |
 | Editor | `crates/skald-editor/src/actions/mod.rs` | the open editor | `editor` |
 | World | `crates/skald-cli/src/commands/` | the running game | `look` `press` `query` `eval` … |
 | Tools | `crates/skald-cli/src/tools/` | a process of its own | `check` `test` `build` `docs` … |
@@ -33,6 +33,22 @@ Action {
 | `Changes` | Goes through the history, knows `--dry`, can be taken back |
 | `Runs` | Starts, stops or drives something, for example the game |
 | `Shows` | Changes only what the human sees |
+
+### The group `git`
+
+Versions of the game, as in the panel [Versions](editor.md#versions). They are `skald git …` in a terminal and the tool `git` over MCP, and work while the game is open in the editor, too.
+
+| Command | |
+|---|---|
+| `git state` | Whether the game keeps versions, how many files changed since the last one, and in `hindered` what is in the way of the next |
+| `git changes` | What changed since the last version. `git changes 1a2b3c4` says what that version changed, with `--now` what differs between it and today. `--file scenes/start.toml` shows one file with its values and lines |
+| `git history` | The versions, the newest first |
+| `git start` | Begins, and keeps the first version |
+| `git keep "The lamps are warmer"` | Keeps the game as it is now |
+| `git back 1a2b3c4` | Brings the game back to a version, with `--file` one file. What is not kept yet is kept first |
+| `git name "Mira"` | Whose versions these are, for this game only |
+
+They are no steps of the history: undo does not reach into a version, `git back` does. That is why they are `Runs` and know no `--dry`. Nothing is uploaded, no branch is switched, and no version is ever deleted.
 
 ### The group `editor`
 

@@ -31,7 +31,9 @@ pub use files::{Guess, Place, Plan, SHELVES, Shelf};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub(crate) use objects::{Aim, Moved, New, Twins};
+pub use objects::{ObjectValues, Objects, WorldPlace};
 pub use query::{Info, Sort};
+pub(crate) use review::between;
 pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};
@@ -55,6 +57,7 @@ pub struct Project {
     shown: link::Shown,
     conflicts: Vec<Conflict>,
     index: index::Index,
+    held: objects::Held,
     pub components: Components,
     pub trash: PathBuf,
 }
@@ -71,6 +74,7 @@ impl Project {
             shown: Default::default(),
             conflicts: vec![],
             index: Default::default(),
+            held: Default::default(),
             components: Components::engine(),
             trash: game.as_ref().join("cache/trash"),
         }

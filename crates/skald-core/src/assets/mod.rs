@@ -5,6 +5,7 @@ mod grasp;
 mod held;
 mod needs;
 mod outlook;
+mod parts;
 mod rare;
 mod shipped;
 mod speech;
@@ -66,6 +67,7 @@ pub struct Assets {
     pub(crate) lands: Lands,
     pub far: Far,
     outlook: outlook::Outlooks,
+    components: Vec<(Option<String>, PathBuf)>,
 }
 
 impl Deref for Assets {
@@ -115,6 +117,7 @@ impl Assets {
             lands: Default::default(),
             far: Far::Never,
             outlook: Default::default(),
+            components: vec![],
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
@@ -124,6 +127,7 @@ impl Assets {
         self.game.file_name().and_then(|n| n.to_str()).unwrap_or("game")
     }
     pub fn refresh_words(&mut self) -> Result<()> {
+        self.learn_components();
         self.texts = Arc::new(Texts::load(self)?);
         let stamp = Kit::stamp(self);
         if self.kit.stamp != stamp {
@@ -162,6 +166,7 @@ impl Assets {
             lands: Default::default(),
             far: Far::Never,
             outlook: Default::default(),
+            components: vec![],
         }
     }
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {

@@ -3,7 +3,7 @@ use super::{
     index::Index,
     sheet::Sheet,
 };
-use skald_edit::ThingId;
+use skald_edit::Item;
 
 pub type Moves = Vec<(String, Option<String>)>;
 
@@ -15,7 +15,7 @@ pub struct Desk {
     pub picked: Vec<Card>,
     pub sheet: Option<Sheet>,
     pub(super) done: Vec<(u64, Moves)>,
-    pub(super) making: Option<(Vec<ThingId>, String)>,
+    pub(super) making: Option<(Vec<Item>, String)>,
 }
 impl Desk {
     pub fn paths(&self) -> Vec<String> {

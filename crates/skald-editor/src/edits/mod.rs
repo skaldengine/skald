@@ -1,4 +1,5 @@
 mod clip;
+pub mod objects;
 
 use crate::{
     action::Action,
@@ -11,7 +12,8 @@ use crate::{
 use anyhow::Result;
 use clip::{copy, paste};
 use glam::Vec3;
-use skald_edit::{Item, Kind, Project, ThingId, ThingKind};
+use skald_edit::{Info, Item, Kind, Project, ThingId, ThingKind};
+use std::collections::HashSet;
 
 const fn edit(
     id: &'static str,
@@ -45,14 +47,18 @@ pub const EDIT: &[Action] = &[
     edit("edit.undo", "Undo", "Ctrl+Z", icons::ARROW_U_UP_LEFT, |cx| back(cx, false)),
     edit("edit.redo", "Redo", "Ctrl+Y", icons::ARROW_U_UP_RIGHT, |cx| back(cx, true)),
     edit("edit.cut", "Cut", "Ctrl+X", icons::SCISSORS, |cx| {
-        copy(cx.ed);
-        delete(cx.ed);
+        if copy(cx.ed) {
+            delete(cx.ed);
+        }
     })
     .when(some)
     .gap(),
-    edit("edit.copy", "Copy", "Ctrl+C", icons::COPY, |cx| copy(cx.ed)).when(some),
+    edit("edit.copy", "Copy", "Ctrl+C", icons::COPY, |cx| drop(copy(cx.ed))).when(some),
     edit("edit.paste", "Paste", "Ctrl+V", icons::CLIPBOARD, |cx| paste(cx.ed)).when(|cx| !cx.ed.clip.is_empty()),
     edit("edit.twice", "Duplicate", "Ctrl+D", icons::COPY_SIMPLE, |cx| {
+        if on_objects(cx.ed) {
+            return objects::twice(cx.ed);
+        }
         let items = cx.ed.select.items().to_vec();
         if let Some(new) = cx.ed.edit("Duplicate", |p| p.duplicate(&items)) {
             cx.ed.select.set(new);
@@ -61,11 +67,19 @@ pub const EDIT: &[Action] = &[
     .when(some),
     edit("edit.delete", "Delete", "Delete", icons::TRASH, |cx| delete(cx.ed)).when(some),
     edit("edit.rename", "Rename …", "F2", icons::TEXTBOX, |cx| {
+        if let Some(name) = objects::own_name(cx.ed) {
+            let hint = "Unique among its brothers. What names it in the scene is changed along with it";
+            cx.ed.prompt = Some(Prompt::new("Rename", hint, &name, |cx, text| objects::rename(cx.ed, text)));
+            return;
+        }
         let Some(i) = cx.ed.select.primary().and_then(|i| cx.ed.docs.p.info(i.thing)) else { return };
         cx.ed.prompt = Some(Prompt::new("Rename", "Unique in the scene, scripts find it by this", &i.name, rename));
     })
     .when(some),
     edit("edit.group", "Put into a group …", "Ctrl+G", icons::FOLDER_PLUS, |cx| {
+        if on_objects(cx.ed) {
+            return objects::group(cx.ed);
+        }
         let old = cx.ed.select.primary().and_then(|i| cx.ed.docs.p.info(i.thing)).map(|i| i.group);
         let hint = "Folder in the outline, levels with /, empty for none";
         cx.ed.prompt = Some(Prompt::new("Put into a group", hint, &old.unwrap_or_default(), group));
@@ -79,6 +93,9 @@ pub const EDIT: &[Action] = &[
     .when(some),
     edit("edit.unpack", "Unpack the prefab", "", icons::ARROWS_OUT, |cx| {
         let all: Vec<ThingId> = cx.ed.select.things();
+        if on_objects(cx.ed) {
+            return objects::unpack(cx.ed);
+        }
         let r = cx.ed.edit("Unpack the prefab", |p| {
             let mut new = vec![];
             let all: Vec<_> = all.into_iter().filter(|t| is(p, *t, ThingKind::Prefab)).collect();
@@ -91,11 +108,17 @@ pub const EDIT: &[Action] = &[
             cx.ed.select.set(new.into_iter().map(Item::from));
         }
     })
-    .when(|cx| cx.ed.select.things().iter().any(|t| is(&cx.ed.docs.p, *t, ThingKind::Prefab))),
+    .when(|cx| match on_objects(cx.ed) {
+        true => objects::is_copy(cx.ed),
+        false => cx.ed.select.things().iter().any(|t| is(&cx.ed.docs.p, *t, ThingKind::Prefab)),
+    }),
     edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, settle)
         .when(|cx| some(cx) && !cx.ed.play.on())
         .gap(),
     edit("edit.all", "Select all", "Ctrl+A", icons::SELECTION_ALL, |cx| {
+        if cx.ed.has_objects() {
+            return objects::select_all(cx.ed);
+        }
         let l = cx.ed.docs.list();
         let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.locked.contains(&i.id));
         let all: Vec<Item> = all.map(|i| i.id.into()).collect();
@@ -117,10 +140,17 @@ pub const EDIT: &[Action] = &[
     })
     .when(some),
     edit("edit.isolate", "Show only the selection", "Shift+H", icons::EYEGLASSES, |cx| {
-        let keep: std::collections::HashSet<ThingId> = cx.ed.select.things().into_iter().collect();
-        let all = cx.ed.docs.list();
-        let rest = all.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !keep.contains(&i.id)).map(|i| i.id);
-        let rest: std::collections::HashSet<ThingId> = rest.collect();
+        let keep: HashSet<ThingId> = cx.ed.select.things().into_iter().collect();
+        let ours = on_objects(cx.ed);
+        let other = |i: &&Info| match i.kind {
+            Kind::Thing(ThingKind::Object) => !ours && !keep.contains(&i.id),
+            Kind::Thing(_) => !keep.contains(&i.id),
+            _ => false,
+        };
+        let mut rest: HashSet<ThingId> = cx.ed.docs.list().iter().filter(other).map(|i| i.id).collect();
+        if ours {
+            rest.extend(objects::others(cx.ed));
+        }
         cx.ed.select.hidden = if cx.ed.select.hidden == rest { Default::default() } else { rest };
     })
     .when(some),
@@ -132,7 +162,10 @@ pub const EDIT: &[Action] = &[
     })
     .when(some),
 ];
-fn flip(s: &mut std::collections::HashSet<ThingId>, t: ThingId, on: bool) {
+fn on_objects(ed: &Editor) -> bool {
+    ed.select.primary().is_some_and(|i| objects::is_object(&ed.docs.p, i))
+}
+fn flip(s: &mut HashSet<ThingId>, t: ThingId, on: bool) {
     if on {
         s.insert(t)
     } else {
@@ -173,6 +206,7 @@ impl Editor {
                 self.toasts.add(Tone::Bad, format!("{e:#}. What is not saved is still open here"));
             }
         }
+        self.projects.versions.again();
         let r = self.docs.keep_now();
         self.kept(r);
     }
@@ -197,6 +231,9 @@ fn back(cx: &mut Cx, forward: bool) {
     }
 }
 fn delete(ed: &mut Editor) {
+    if on_objects(ed) {
+        return objects::delete(ed);
+    }
     let items = ed.select.items().to_vec();
     if ed.edit(&format!("Delete {}", count(items.len())), |p| p.delete(&items)).is_some() {
         ed.select.clear();
@@ -215,14 +252,20 @@ fn group(cx: &mut Cx, text: &str) {
     cx.ed.edit("Put into a group", |p| p.set_group(&ids, text.trim()));
 }
 fn prefab(cx: &mut Cx, text: &str) {
+    if on_objects(cx.ed) {
+        return objects::prefab(cx.ed, text);
+    }
     let ids = cx.ed.select.things();
-    let new = cx.ed.edit(&format!("Make the prefab {text}"), |p| crate::library::make_prefab(p, &ids, text.trim()));
+    let new = cx.ed.edit(&format!("Make the prefab {text}"), |p| p.make_prefab(&ids, text.trim(), None));
     if let Some(id) = new {
         cx.ed.select.only(id);
     }
 }
 fn settle(cx: &mut Cx) {
     let items = cx.ed.select.items().to_vec();
+    if on_objects(cx.ed) {
+        return objects::settle(cx, &items);
+    }
     let mut moves = vec![];
     for i in items {
         let own = cx.ed.docs.map.ids(i).into_iter().collect();

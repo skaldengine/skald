@@ -7,6 +7,7 @@ const LEAP: f32 = 2.0;
 
 impl World {
     pub(super) fn push_matter(&mut self) {
+        self.wake_ties();
         let Self { phys, entities, .. } = self;
         phys.pull_pegs(LEAP, |e| end_in(entities, e));
         phys.pull_flesh(|e| end_in(entities, e));

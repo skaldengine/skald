@@ -5,12 +5,13 @@ use super::{
 };
 use crate::{
     editor::{Ask, Cx},
+    edits::objects,
     naming,
     prompt::Prompt,
     toast::Tone,
 };
 use anyhow::Result;
-use skald_edit::{Named, Plan, ThingId, Value};
+use skald_edit::{Item, Named, Plan, ThingId, Value, json};
 
 pub fn free(cx: &Cx) -> bool {
     !cx.ed.play.on()
@@ -100,7 +101,8 @@ pub fn new_folder(cx: &mut Cx) {
         }
     }));
 }
-pub fn prefab(cx: &mut Cx, things: Vec<ThingId>, dir: &str) {
+pub fn prefab(cx: &mut Cx, things: Vec<Item>, dir: &str) {
+    let things = if on_objects(cx, &things) { objects::tops(&cx.ed.docs.p, &things) } else { things };
     let name = things.first().and_then(|t| cx.ed.docs.p.get(*t, "name"));
     let name = name.as_ref().and_then(|n| n.as_str()).unwrap_or_default();
     let name = last(name).to_string();
@@ -112,14 +114,25 @@ pub fn prefab(cx: &mut Cx, things: Vec<ThingId>, dir: &str) {
 fn make(cx: &mut Cx, name: &str) {
     let Some((things, dir)) = cx.ed.library.desk.making.take() else { return };
     let name = join(&dir, name.trim());
+    if on_objects(cx, &things) {
+        if let Err(e) = Named::Prefab.check(&name) {
+            return cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+        }
+        cx.ed.act_select("prefab.make", &things, json!({ "name": name }));
+        return cx.ed.library.again();
+    }
+    let ids: Vec<ThingId> = things.iter().map(|i| i.thing).collect();
     let new = cx.ed.edit(&format!("Make the prefab {name}"), |p| {
         Named::Prefab.check(&name)?;
-        super::make_prefab(p, &things, &name)
+        p.make_prefab(&ids, &name, None)
     });
     if let Some(id) = new {
         cx.ed.select.only(id);
         cx.ed.library.again();
     }
+}
+fn on_objects(cx: &Cx, things: &[Item]) -> bool {
+    things.first().is_some_and(|i| objects::is_object(&cx.ed.docs.p, *i))
 }
 pub fn open(cx: &mut Cx, card: &Card) {
     let Some(path) = card.path.as_deref() else { return };

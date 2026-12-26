@@ -48,7 +48,7 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     let mut answer = acts::act(&mut ed.docs.p, &folder, Some(&scene), &r.cmd, &asked)?;
     if walks {
         let count = answer.more.get("text").and_then(Value::as_array).map_or(0, Vec::len);
-        naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count);
+        naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count)?;
     }
     if carries {
         library::moved(&mut Cx { ed: &mut *ed, live: None }, answer.more.get("moved"));
