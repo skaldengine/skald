@@ -16,7 +16,11 @@ mod story;
 
 use anyhow::Result;
 use skald_core::files::Workspace;
-use skald_core::{assets::Assets, files, script::compile};
+use skald_core::{
+    assets::Assets,
+    files,
+    script::{compile, gather},
+};
 use skald_render::Shelf;
 use sounds::Sounds;
 use std::collections::BTreeSet;
@@ -40,6 +44,8 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
         err.insert(format!("{e:#}"));
     }
     err.extend(a.packs.clashes());
+    err.extend(gather(&a.packs).failed);
+    err.extend(a.packs.misplaced(&a.info.replaces));
     for f in a.packs.list.iter().filter(|p| !p.dir.starts_with(&a.game)).flat_map(|p| p.walk("")) {
         if f.extension().is_some_and(|x| x == "luau")
             && let Err(e) = compile(&f)
@@ -80,6 +86,8 @@ fn shaders(root: &Workspace, a: &Assets, err: &mut Errors) -> Result<()> {
 pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let a = Assets::open(root, game)?;
     let mut v = length::long_files(&a, game);
+    v.extend(super::upgrade::hint(root, game));
+    v.extend(scenes::hints(&a));
     v.extend(ground::hints(&a));
     v.extend(sims::hints(&a));
     v.extend(cars::hints(&a));

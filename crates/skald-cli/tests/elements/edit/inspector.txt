@@ -1,13 +1,10 @@
 bar "Inspector"
-  button "Scroll tabs right"
   button "Inspector" on
   button "Close"
   button "Environment"
   button "Close"
-  button "Material"
+  button "Review"
   button "Close"
-  button "Effects" hidden
-  button "Review" hidden
 panel "Inspector"
   text "crate"
   text "Thing"
@@ -83,7 +80,7 @@ panel "Inspector"
   text "Kept in saved games"
   switch "Kept in saved games" off
   text "Car"
-  button "not set"
+  button "Car" = "not set"
   section "Boat" closed
   button "A hull that floats and can be steered"
   section "Plane" closed

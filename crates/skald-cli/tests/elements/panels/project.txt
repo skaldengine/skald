@@ -1,5 +1,5 @@
 bar "Project"
-  button "Viewport"
+  button "Scene"
   button "Close"
   button "Settings"
   button "Close"
@@ -44,7 +44,8 @@ panel "Project"
   text "Size"
   choice "Size" = "auto"
   text "Players can change both in the menu of the game. While you develop it stays a window"
-  text "Finished game"
+  section "What each quality means" closed
+  text "Finished game" hidden
   button "Build the game" hidden
   text "Checks everything, then packs the game with its program into dist. Players need nothing else" hidden
   link "Everything else in game.toml" hidden

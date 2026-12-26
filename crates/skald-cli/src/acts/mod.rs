@@ -1,0 +1,53 @@
+#[cfg(test)]
+mod gaps;
+pub mod help;
+mod line;
+mod on;
+#[cfg(test)]
+mod real;
+#[cfg(test)]
+mod tests;
+pub mod words;
+
+pub use line::run as from_line;
+pub use on::{act, on_files, told};
+
+use crate::dev;
+use anyhow::{Result, anyhow, ensure};
+use serde_json::Value;
+use skald_core::{assets::Folder, files::Workspace};
+use skald_edit::{
+    Project,
+    actions::{ALL, Action, Args, find},
+};
+
+pub const GROUPS: &[&str] = &["object", "component", "prefab", "edit", "scene", "git"];
+
+pub fn in_group(group: &str) -> impl Iterator<Item = &'static Action> {
+    ALL.iter().filter(move |a| a.group() == group)
+}
+pub fn is_command(name: &str) -> bool {
+    ALL.iter().any(|a| a.name == name)
+}
+pub fn checked(name: &str, args: &Args) -> Result<&'static Action> {
+    let action = find(ALL, name)?;
+    action.check(args).map_err(|e| anyhow!("{e}\nUsage: {}", help::usage(action)))?;
+    Ok(action)
+}
+pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Value> {
+    let action = checked(name, &args)?;
+    if dev::runs(root, game) {
+        return dev::ask(root, name, args.0);
+    }
+    ensure!(
+        action.group() != "edit",
+        "steps can only be taken back while the editor or the dev mode runs, since nobody else remembers them. Start \
+         it before you change something: skald dev --headless. What was changed without it: git diff, git restore"
+    );
+    ensure!(
+        name != "object.keep" || args.get("with").is_some(),
+        "no game is running whose values could be kept. Start it first: skald dev --headless"
+    );
+    let folder = Folder::open(root, game)?;
+    on_files(&mut Project::new(&folder.game), &folder, None, name, &args)
+}

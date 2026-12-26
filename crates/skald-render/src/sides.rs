@@ -12,6 +12,7 @@ use anyhow::{Context, Result};
 use skald_gpu::{Gpu, Image, Pipelines, Swapchain};
 use std::{
     ops::{Deref, DerefMut},
+    path::PathBuf,
     sync::Arc,
     thread::JoinHandle,
 };
@@ -44,18 +45,28 @@ impl DerefMut for Solid {
 
 fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
     gpu.draws_3d()?;
-    Passes::new(gpu, pl, true)
+    Passes::new(gpu, pl, gpu.draws_with_rays())
+}
+fn effects(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Effects> {
+    let rests = !gpu.draws_with_rays();
+    pl.resting(|_| rests, |pl| Effects::new(gpu, pl))
 }
 
 impl Renderer {
     pub fn ready_3d(&mut self) -> Result<()> {
         if self.passes.0.is_none() {
             let p = solid(&self.gpu, &mut self.pipelines)?;
-            self.effects = Some(Effects::new(&self.gpu, &mut self.pipelines)?);
+            self.effects = Some(effects(&self.gpu, &mut self.pipelines)?);
             self.pipelines.refresh()?;
             self.set_3d(p);
         }
         Ok(())
+    }
+    pub fn shader_files(&mut self) -> Result<Vec<PathBuf>> {
+        if self.is_3d() && !self.gpu.draws_with_rays() {
+            Passes::enlist(&self.gpu, &mut self.pipelines)?;
+        }
+        self.pipelines.files()
     }
     pub(crate) fn one_more(&mut self) -> Result<Solid> {
         let p = solid(&self.gpu, &mut self.pipelines)?;
@@ -76,10 +87,10 @@ impl Renderer {
         }
         if !side.flat || side.both && self.gpu.draws_3d().is_ok() {
             let p = solid(&self.gpu, pl)?;
-            self.effects = Some(Effects::new(&self.gpu, pl)?);
+            self.effects = Some(effects(&self.gpu, pl)?);
             pl.soon(p.rare(side.rare).chain(p.light(&side.quality, side.rare.decals || side.rare.clear)));
-            if skald_files::finished() {
-                pl.soon(p.geometry.sleepers(side.land, side.rare));
+            if let Some(r) = p.rays.as_ref().filter(|_| skald_files::finished()) {
+                pl.soon(r.geometry.sleepers(side.land, side.rare));
             }
             self.set_3d(p);
         }

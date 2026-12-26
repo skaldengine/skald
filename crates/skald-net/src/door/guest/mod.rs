@@ -5,6 +5,7 @@ use super::{
     folk::shown,
     greet::{ACCEPT, COOKIE, KNOCK, Knock, No, REFUSE, VERSION, knock, read_head},
     host::News,
+    packs,
     password::with_room,
     tidy,
 };
@@ -171,6 +172,7 @@ impl Guest {
                 let asks = said[..len].first() == Some(&1);
                 let own = self.wish.own.filter(|_| asks).map(|own| shown(&own, &key));
                 w.blob(own.as_ref().map_or(&[][..], |k| &k[..]));
+                packs::write(&mut w, &self.wish.packs);
                 c.write(CONTROL, &w.done());
                 (self.conn, self.phase, self.odd) = (Some(c), Phase::Entering, 0);
             }

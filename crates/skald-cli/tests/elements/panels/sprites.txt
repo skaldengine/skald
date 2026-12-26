@@ -1,5 +1,5 @@
 bar "Sprites"
-  button "Viewport"
+  button "Scene"
   button "Close"
   button "Tile set"
   button "Close"

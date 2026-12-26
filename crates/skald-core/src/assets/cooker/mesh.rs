@@ -2,10 +2,10 @@ use super::{Cooker, alone::Alone, shards::whole, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
 use skald_asset::{MESH_VERSION, MeshInfo, Model, RawMesh, with_room};
+use skald_work::Instant;
 use std::{
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
-    time::Instant,
 };
 
 #[derive(Default)]

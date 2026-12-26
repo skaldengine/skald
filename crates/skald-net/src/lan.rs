@@ -1,11 +1,10 @@
 use crate::{
     directory::{Answer, answer, seek},
     door::{Info, ask, read_tell},
-    line::{Line, MS, SEC, Time, Udp},
+    line::{Line, MS, SEC, Time},
 };
 use std::{
     collections::BTreeMap,
-    io,
     net::{Ipv4Addr, SocketAddr},
 };
 
@@ -20,7 +19,7 @@ pub struct Found {
     pub far: bool,
 }
 pub struct Finder {
-    line: Udp,
+    line: Box<dyn Line>,
     game: u64,
     local: bool,
     next: Time,
@@ -31,9 +30,13 @@ pub struct Finder {
     cookie: [u8; 16],
 }
 impl Finder {
-    pub fn new(game: u64, local: bool) -> io::Result<Self> {
-        Ok(Self {
-            line: Udp::open(0, local)?,
+    #[cfg(feature = "udp")]
+    pub fn new(game: u64, local: bool) -> std::io::Result<Self> {
+        Ok(Self::over(Box::new(crate::line::Udp::open(0, local)?), game, local))
+    }
+    pub fn over(line: Box<dyn Line>, game: u64, local: bool) -> Self {
+        Self {
+            line,
             game,
             local,
             next: 0,
@@ -42,7 +45,7 @@ impl Finder {
             games: BTreeMap::new(),
             directory: None,
             cookie: [0; 16],
-        })
+        }
     }
     pub fn pump(&mut self, now: Time) -> bool {
         let old = self.games.len();

@@ -18,6 +18,7 @@ fn rules(players: usize) -> Rules {
     Rules {
         game: 7,
         version: 3,
+        packs: vec![],
         players,
         watchers: 0..0,
         per_address: 0,
@@ -35,6 +36,7 @@ fn wish(name: &str) -> Wish {
         password: password("elk"),
         game: 7,
         version: 3,
+        packs: vec![],
         name: name.into(),
         token: String::new(),
         rate: 1e6,

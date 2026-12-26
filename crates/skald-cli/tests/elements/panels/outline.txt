@@ -1,9 +1,9 @@
-bar "Outline"
-  button "Outline" on
+bar "Hierarchy"
+  button "Hierarchy" on
   button "Close"
   button "History"
   button "Close"
-panel "Outline"
+panel "Hierarchy"
   field "Name, model, tag, kind:light …" = ""
   button "Show only some kinds of things"
   button "How the outline is ordered"
@@ -31,6 +31,8 @@ panel "Outline"
   row "menhir1" = "at -5.7, 0, 3.3"
   row "menhir2" = "at -2.7, 0, 6"
   row "wren" on
+  button "Hide wren"
+  button "Lock wren"
   row "gate"
   row "splinter1" = "crystal"
   row "splinter2" = "crystal"

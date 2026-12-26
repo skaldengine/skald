@@ -1,7 +1,9 @@
 mod aim;
+pub(crate) mod align;
 mod bar;
 pub mod cam;
 mod commands;
+mod compass;
 pub mod craft;
 mod dots;
 mod drop;
@@ -10,6 +12,7 @@ pub use drop::{ahead, label, place, put_on};
 mod fly;
 mod gizmo;
 mod look;
+mod marks;
 pub mod proj;
 mod shapes;
 mod signs;
@@ -21,9 +24,10 @@ mod ways;
 
 pub use aim::aim;
 pub use cam::{Cam, Side};
+pub use commands::LIGHT;
 pub use dots::turned;
 pub use gizmo::world as place_of;
-pub use look::{Look, Shade, Space, Tool};
+pub use look::{Look, Pivot, Shade, Space, Tool};
 pub use proj::Proj;
 pub use ways::{short, street};
 
@@ -85,13 +89,16 @@ impl Panel for Viewport {
             crate::together::seats(ui, cx, rect);
         } else {
             fly::ui(ui, cx, &r);
+            align::go_along(cx);
             self.tools.ui(ui, cx, &r);
             bar::ui(ui, cx, rect);
+            compass::ui(ui, cx, rect);
             craft::options(ui, cx, rect);
             crate::inside::banner(ui, cx, rect);
             problem(ui, cx, rect);
             played(ui, cx, rect);
             gizmo::names(ui, cx);
+            self.tools.names(ui, cx);
         }
     }
 }

@@ -18,7 +18,8 @@ impl Project {
         ensure!(values.is_object(), "a thing needs a table of values");
         let mut v = values;
         let skip = |k: &str, v: &Value| {
-            v.is_null() || schema::default(Kind::Thing(kind), kind.key(), k).is_some_and(|d| schema::equal(&d, v))
+            let usual = || schema::default(Kind::Thing(kind), kind.key(), k).filter(|_| kind != ThingKind::Object);
+            v.is_null() || usual().is_some_and(|d| schema::equal(&d, v))
         };
         v.as_object_mut().unwrap().retain(|k, v| !skip(k, v));
         self.edit(&format!("Add {}", kind.key()), |p| p.insert(file, after, &write_table(kind.key(), true, &v)))
@@ -55,7 +56,7 @@ impl Project {
                 ensure!(b.list, "[{}] can exist only once", b.key);
                 let id = fresh(&mut p.next);
                 let name = p.free_name(&file, text(&b, "name"));
-                p.put(&file, Some(i.thing), vec![Arc::new(b.with_id(id))])?;
+                p.put(&file, Some(i.thing), vec![Arc::new(b.twin(id))])?;
                 if !name.is_empty() {
                     p.set(id, "name", json!(name))?;
                 }
@@ -158,6 +159,11 @@ impl Project {
             Some(a) => f.position(a).with_context(|| format!("the thing to stand behind is not in {file}"))? + 1,
             None => f.blocks.len(),
         };
+        self.put_at(file, at, new)
+    }
+    pub(super) fn put_at(&mut self, file: &str, at: usize, new: Vec<Arc<Block>>) -> Result<Vec<ThingId>> {
+        self.touch(file);
+        let f = self.files.get_mut(file).with_context(|| format!("{file} is not open"))?;
         let mut before = f.blocks[at - 1].to_text();
         if !before.is_empty() && !before.ends_with('\n') {
             before.push('\n');

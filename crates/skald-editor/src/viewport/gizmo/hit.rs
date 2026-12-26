@@ -1,21 +1,38 @@
-use super::{Frame, Handle};
+use super::{Frame, Handle, sheet};
 use crate::viewport::{Proj, Tool};
 use egui::Pos2;
 use glam::Vec3;
 
 const NEAR: f32 = 7.0;
+pub const BOX: f32 = 1.28;
 
 pub fn find(p: &Proj, f: &Frame, m: Pos2) -> Option<Handle> {
+    if f.tool == Tool::Rect {
+        return sheet::find(p, f, m);
+    }
     let mid = p.at(f.at)?;
     if mid.distance(m) > super::SIZE * 1.45 {
         return None;
     }
     match f.tool {
-        Tool::Select | Tool::Measure | Tool::Brush | Tool::Block | Tool::Land | Tool::Tiles => None,
         Tool::Move => moving(p, f, m, mid),
         Tool::Rotate => turning(p, f, m, mid),
         Tool::Scale => scaling(p, f, m, mid),
+        Tool::All => everything(p, f, m, mid),
+        _ => None,
     }
+}
+fn everything(p: &Proj, f: &Frame, m: Pos2, mid: Pos2) -> Option<Handle> {
+    if f.can.scale && mid.distance(m) < 10.0 {
+        return Some(Handle::Grow);
+    }
+    let end = |i: usize| p.at(f.at + f.axis(i) * f.size * BOX).is_some_and(|q| q.distance(m) < 9.0);
+    let scales = (0..3).filter(|i| f.can.scale && f.own && !f.faces(p, *i)).find(|i| end(*i));
+    let ring = || turning(p, &inner(f), m, mid).filter(|h| *h != Handle::Roll);
+    scales.map(Handle::Scale).or_else(|| moving(p, f, m, mid)).or_else(ring)
+}
+pub fn inner(f: &Frame) -> Frame {
+    Frame { size: f.size * 0.78, ..*f }
 }
 fn moving(p: &Proj, f: &Frame, m: Pos2, mid: Pos2) -> Option<Handle> {
     if mid.distance(m) < 9.0 {
@@ -80,7 +97,7 @@ pub fn segment(m: Pos2, a: Pos2, b: Pos2) -> f32 {
     let t = ((m - a).dot(d) / d.length_sq().max(1e-6)).clamp(0.0, 1.0);
     m.distance(a + d * t)
 }
-fn inside(q: &[Pos2], m: Pos2) -> bool {
+pub fn inside(q: &[Pos2], m: Pos2) -> bool {
     let side = |i: usize| {
         let (a, b) = (q[i], q[(i + 1) % q.len()]);
         (b - a).rot90().dot(m - a) > 0.0
@@ -99,7 +116,23 @@ mod tests {
         let cam = Cam::looking(Vec3::new(4.0, 3.0, 6.0), Vec3::ZERO, 50.0);
         let p = Proj::new(&cam, Rect::from_min_size(pos2(0.0, 0.0), vec2(1600.0, 900.0)));
         let can = Can { turn: true, scale: true };
-        (p, Frame { tool, at: Vec3::ZERO, axes: Quat::IDENTITY, can, size: p.metre(Vec3::ZERO) * 86.0, flat: false })
+        let (at, foot, axes) = (Vec3::ZERO, Vec3::ZERO, Quat::IDENTITY);
+        let size = p.metre(at) * 86.0;
+        (p, Frame { tool, at, foot, axes, own: true, sheet: None, can, size, flat: false })
+    }
+    #[test]
+    fn a_rectangle_has_corners_edges_and_an_inside() {
+        let (p, f) = scene(Tool::Rect);
+        assert_eq!(find(&p, &f, p.at(f.at).unwrap()), None);
+        let s = sheet::Sheet { lo: Vec3::splat(-1.0), hi: Vec3::splat(1.0), normal: 2 };
+        let f = Frame { sheet: Some(s), ..f };
+        for edge in sheet::EDGES {
+            assert_eq!(find(&p, &f, p.at(s.spot(edge)).unwrap()), Some(Handle::Edge(edge)));
+        }
+        assert_eq!(find(&p, &f, p.at(s.spot([0, 0])).unwrap()), Some(Handle::Plane(2)));
+        let fixed = Frame { can: Can { turn: false, scale: false }, ..f };
+        assert_eq!(find(&p, &fixed, p.at(s.spot([0, 0])).unwrap()), Some(Handle::Plane(2)));
+        assert_eq!(find(&p, &f, pos2(5.0, 5.0)), None);
     }
     #[test]
     fn every_handle_is_where_it_is_drawn() {
@@ -116,6 +149,14 @@ mod tests {
         for i in 0..3 {
             let a = arc(&p, &f, i);
             assert_eq!(find(&p, &f, a[a.len() / 2 + 7]), Some(Handle::Turn(i)), "{i}");
+        }
+        let (p, f) = scene(Tool::All);
+        assert_eq!(find(&p, &f, p.at(f.at).unwrap()), Some(Handle::Grow));
+        for i in 0..3 {
+            let on_axis = |k: f32| find(&p, &f, p.at(f.at + f.axis(i) * f.size * k).unwrap());
+            assert_eq!((on_axis(BOX), on_axis(0.95)), (Some(Handle::Scale(i)), Some(Handle::Move(i))));
+            let ring = arc(&p, &inner(&f), i);
+            assert_eq!(find(&p, &f, ring[ring.len() / 2 + 3]), Some(Handle::Turn(i)), "{i}");
         }
     }
 }

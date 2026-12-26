@@ -1,4 +1,4 @@
-use super::{craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, shapes, signs::Signs};
+use super::{Tool, craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, marks, shapes, signs::Signs};
 use crate::{editor::Cx, theme::ACCENT};
 use egui::{Key, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind, Ui};
 use skald_render::Pick;
@@ -53,6 +53,9 @@ impl Tools {
             }
             return;
         }
+        if cx.ed.look.tool == Tool::Hand && !mods.alt {
+            return hand(ui, cx, r);
+        }
         if self.craft.ui(ui, cx, &p, r) {
             return;
         }
@@ -101,6 +104,17 @@ impl Tools {
             cx.ed.select.hover = None;
         }
     }
+    pub fn names(&self, ui: &mut Ui, cx: &Cx) {
+        if !marks::heard(ui) {
+            return;
+        }
+        let p = cx.ed.look.proj();
+        if cx.ed.look.show.icons {
+            marks::group(ui, "Symbols", &self.signs.marks(cx, &p));
+        }
+        let grips = if cx.ed.look.flat { self.grips.marks(cx, &p) } else { self.dots.marks(cx, &p) };
+        marks::group(ui, "Grips", &grips);
+    }
     fn hover(&mut self, cx: &mut Cx, mouse: Option<Pos2>) {
         let Some(m) = mouse.filter(|m| self.last != Some(*m)) else { return };
         self.last = mouse;
@@ -121,7 +135,10 @@ impl Tools {
             d.draw(&g, p, v);
             super::drop::label(&g, m + egui::vec2(20.0, 20.0), &d.text());
         }
-        if let Some(f) = gizmo::frame(cx, p) {
+        let f = gizmo::frame(cx, p);
+        if let Some(f) = f.filter(|f| f.tool == Tool::Rect) {
+            gizmo::ui(&g, p, &f, None, Some(d.handle));
+        } else if let Some(f) = f {
             let at = d.change.point(d.change.pivot);
             gizmo::ui(&g, p, &gizmo::Frame { at, axes: d.change.turn * f.axes, ..f }, None, Some(d.handle));
         }
@@ -160,6 +177,21 @@ impl Tools {
         ask(cx, BOX_MORE, a, b);
         true
     }
+}
+fn hand(ui: &Ui, cx: &mut Cx, r: &Response) {
+    let l = &mut cx.ed.look;
+    let held = r.dragged_by(PointerButton::Primary);
+    if held {
+        let (v, by) = (l.view(), r.drag_delta());
+        let k = 2.0 * v.dist * (v.fov.to_radians() * 0.5).tan() / r.rect.height().max(1.0);
+        l.cam.pos += (v.right() * -by.x + v.up() * by.y) * k;
+        l.goal = None;
+        l.film = None;
+    }
+    if r.hovered() {
+        ui.ctx().set_cursor_icon(if held { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab });
+    }
+    cx.ed.select.hover = None;
 }
 fn ask(cx: &mut Cx, tag: u32, a: Pos2, b: Pos2) {
     let l = &mut cx.ed.look;

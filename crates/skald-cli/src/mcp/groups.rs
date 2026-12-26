@@ -1,0 +1,132 @@
+use super::tools::tool;
+use crate::{
+    acts::{self, GROUPS, help, in_group, words},
+    tools,
+};
+use anyhow::{Context, Result};
+use serde_json::{Map, Value, json};
+use skald_core::files::Workspace;
+use skald_edit::actions::{Action, Arg, Args, Effect, Kind};
+
+const OLD_SCENE: &[&str] =
+    &["list", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
+
+pub fn list() -> Vec<Value> {
+    GROUPS.iter().map(|g| if *g == "scene" { scene() } else { group(g) }).collect()
+}
+fn short(action: &Action) -> &'static str {
+    action.name.split_once('.').map_or(action.name, |n| n.1)
+}
+fn group(group: &str) -> Value {
+    let lines: Vec<String> = in_group(group).map(help::signature).collect();
+    let about = match group {
+        "object" => "Change the objects of a scene in its text files, comments and order stay.",
+        "component" => "What an object can have: model, light, body and the scripts of the game.",
+        "prefab" => "Objects that stand in several places.",
+        "edit" => "Take back steps of the editor and of these tools. Needs a running editor or dev mode.",
+        "git" => {
+            "Versions of the whole game, on this computer only: keep one, see what changed, go back. Going back keeps \
+             what is there first, and nothing is uploaded."
+        }
+        _ => "The files of a scene.",
+    };
+    let names: Vec<&str> = in_group(group).map(short).collect();
+    let mut out = tool(group, &format!("{about}\n{}", lines.join("\n")), properties(group, &names).into());
+    out["inputSchema"]["required"] = json!(["do"]);
+    out["inputSchema"]["additionalProperties"] = json!(false);
+    out["annotations"] = json!({
+        "readOnlyHint": in_group(group).all(|a| a.effect == Effect::Reads),
+        "destructiveHint": in_group(group).any(|a| a.effect == Effect::Changes),
+        "openWorldHint": false,
+    });
+    out
+}
+fn properties(group: &str, names: &[&str]) -> Map<String, Value> {
+    let mut out = Map::from_iter([("do".to_string(), json!({"type": "string", "enum": names}))]);
+    let all: Vec<(&Action, &Arg)> = in_group(group).flat_map(|a| a.all_args().map(move |arg| (a, arg))).collect();
+    for (_, arg) in &all {
+        if out.contains_key(arg.name) {
+            continue;
+        }
+        let same: Vec<&(&Action, &Arg)> = all.iter().filter(|(_, other)| other.name == arg.name).collect();
+        let mut texts: Vec<(&str, Vec<&str>)> = vec![];
+        for (action, other) in &same {
+            match texts.iter_mut().find(|t| t.0 == other.help) {
+                Some(t) => t.1.push(short(action)),
+                None => texts.push((other.help, vec![short(action)])),
+            }
+        }
+        let text = match &texts[..] {
+            [(text, _)] => text.to_string(),
+            _ => texts.iter().map(|(t, of)| format!("{}: {t}", of.join(", "))).collect::<Vec<_>>().join(". "),
+        };
+        let kinds: Vec<Kind> = same.iter().map(|(_, a)| a.kind).collect();
+        let mut one = schema(&kinds);
+        one["description"] = json!(text);
+        out.insert(arg.name.into(), one);
+    }
+    out
+}
+fn schema(kinds: &[Kind]) -> Value {
+    if kinds.iter().any(|k| matches!(k, Kind::Addresses | Kind::Texts)) {
+        return json!({"type": ["string", "array"], "items": {"type": "string"}});
+    }
+    let is_text = |k: &Kind| matches!(k, Kind::Address | Kind::Text);
+    match kinds[0] {
+        first if is_text(&first) && kinds.iter().all(is_text) => json!({"type": "string"}),
+        first if kinds.iter().any(|k| *k != first) => json!({}),
+        Kind::Number => json!({"type": "number"}),
+        Kind::YesNo => json!({"type": "boolean"}),
+        Kind::Vector => json!({"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}),
+        Kind::Pairs => json!({"type": "object"}),
+        Kind::Choice(all) => json!({"type": "string", "enum": all}),
+        _ => json!({}),
+    }
+}
+fn scene() -> Value {
+    let mut out = group("scene");
+    let text = |t: &str| json!({"type": "string", "description": t});
+    let old = [
+        ("scene", text("The scene, default is the start scene")),
+        (
+            "thing",
+            text(
+                "In scenes of the old form with [[entity]]: a name, file.toml:line, tag:x, model:x, kind:light, \
+                 group:x, file:x, prefab:x, *, env, camera, top",
+            ),
+        ),
+        ("key", text("For get and set: pos, light.power, path.0")),
+        ("value", json!({"description": "For set. null removes the key"})),
+        ("kind", text("For add: entity, place, prefab, scatter, light, water, mist, zone")),
+        ("values", json!({"type": "object", "description": "For add: the table of the new thing"})),
+        ("rows", text("For add place: one row per line, x y z yaw pitch roll scale")),
+        ("file", text("For add and move: file in the folder of the scene, created if missing")),
+        ("after", text("For add and move: behind this thing")),
+        ("group", text("For move: folder in the scene tree")),
+        ("max", json!({"type": "integer", "description": "For split: longest file in lines"})),
+        ("limit", json!({"type": "integer", "description": "For list"})),
+    ];
+    for (name, schema) in old {
+        out["inputSchema"]["properties"][name] = schema;
+    }
+    out["inputSchema"]["properties"]["name"]["description"] = json!("The scene. For prefab: the name of the new file");
+    out["inputSchema"]["properties"]["do"]["enum"] = json!(OLD_SCENE);
+    let about = "\nScenes of the old form with [[entity]] are also changed here, thing by thing. Everything made of \
+                 [[object]] is changed with the tools object, component and prefab.";
+    out["description"] = json!(out["description"].as_str().unwrap_or_default().to_string() + about);
+    out
+}
+pub fn call(root: &Workspace, game: &str, group: &str, mut args: Map<String, Value>) -> Result<Value> {
+    let names = || in_group(group).map(short).collect::<Vec<_>>().join(", ");
+    let word = args.get("do").and_then(Value::as_str).with_context(|| format!("'do' is missing: {}", names()))?;
+    let name = format!("{group}.{word}");
+    if group == "scene" && !in_group(group).any(|a| a.name == name && args.contains_key("name")) {
+        return tools::scene::call(root, game, args);
+    }
+    args.remove("do");
+    let args = match in_group(group).find(|a| a.name == name) {
+        Some(action) => words::softened(action, args),
+        None => Args(args),
+    };
+    acts::call(root, game, &name, args)
+}

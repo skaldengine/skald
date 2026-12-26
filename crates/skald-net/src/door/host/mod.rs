@@ -2,7 +2,7 @@ mod knock;
 mod seats;
 
 use super::{
-    Password,
+    Pack, Password,
     folk::Folk,
     greet::{ASK, Info, KNOCK, read_ask, tell},
     seat::{Bans, Gate, Seat},
@@ -18,6 +18,7 @@ use std::{collections::HashMap, net::SocketAddr, ops::Range};
 pub struct Rules {
     pub game: u64,
     pub version: u64,
+    pub packs: Vec<Pack>,
     pub players: usize,
     pub watchers: Range<usize>,
     pub per_address: usize,
@@ -65,6 +66,7 @@ pub struct Host {
 }
 const LETTER: usize = 16 << 10;
 const PENDING: usize = 48;
+const GREETING: usize = 4 << 10;
 const SHY: u64 = 128;
 
 impl Host {
@@ -132,7 +134,7 @@ impl Host {
         }
         if let Some(k) = self.pending.iter_mut().position(|p| p.from == from && p.conn.receive(data, now)) {
             let c = &mut self.pending[k].conn;
-            let fine = c.read(1024) && c.tally.got <= SHY;
+            let fine = c.read(GREETING) && c.tally.got <= SHY;
             if let Some((_, m)) = c.letters.iter().find(|l| l.0 == CONTROL).cloned() {
                 let mut p = self.pending.swap_remove(k);
                 p.conn.letters.clear();

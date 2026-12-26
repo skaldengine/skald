@@ -13,7 +13,7 @@ pub const ASK: u8 = 0x14;
 pub const TELL: u8 = 0x15;
 pub const WAVE: u8 = 0x16;
 const MAGIC: [u8; 4] = *b"SKLD";
-pub const VERSION: u8 = 8;
+pub const VERSION: u8 = 9;
 const PADDED: usize = 600;
 
 pub(crate) fn head(kind: u8, nonce: u64) -> Writer {

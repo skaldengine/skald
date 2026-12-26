@@ -57,6 +57,21 @@ pos = [0, 1.4, 0]
 - The order of the blocks is the order of the siblings in the tree. A child may stand before its parent or in another file of the scene.
 - `[root]` in a prefab is the prefab itself.
 
+## Many copies, one line each
+
+```toml
+[[place]]
+name = "lamp"
+prefab = "street_lamp"
+columns = "x y z yaw"
+rows = """
+0 0 0 0
+12 0 0 90
+"""
+```
+
+The copies are called `lamp1`, `lamp2`, … and have their children below them. `[[place]]` with a `model` works [as before](scene-format.md#place-many-things-one-line-each) and knows components as well. A figure, a vehicle, a camera and a thing with `at` or `active = false` need an `[[object]]` of their own.
+
 ## Keys of every object
 
 | Key | Meaning |
@@ -99,9 +114,17 @@ A key can name another object: `needs = "lever"`. It is looked up from the neare
 | An additional child | an ordinary object: `name = "taxi/flag"` |
 | A variant | a prefab whose `[root]` has a `prefab` |
 
+A `[[place]]` with `prefab` takes the same keys.
+
 Tables are merged key by key. Lists such as `tags` are replaced as a whole. `set` changes values only, it cannot change `name`, `prefab` or `without`.
 
+## Beside the old form
+
+A game may have files in both forms, one file has only one. A file with `[[object]]` or `[root]` is in the new form and cannot contain `[[entity]]`, `[[light]]`, `[[prefab]]` or `[[vehicle]]`. Everything else in a scene, such as `[env]`, `[[water]]` or `[[zone]]`, is written as before. An object may be made from a prefab in the old form, but `set` and `without` only reach into prefabs in the new form.
+
 ## Your own components
+
+This Skald reads your own components and `camera` in scenes, but they do nothing yet. `skald check` names each of them.
 
 `scripts/components/driver.luau`. The name of the file is the name of the component.
 
@@ -183,7 +206,7 @@ car:remove()                  -- with everything below
 - `car:send("hurt", 10)` calls `hurt` of every component of the car that has it, `car:send_down("hurt", 10)` also below.
 - `self:listen("won", f)` in a component hears `emit("won")` and ends by itself with the component.
 
-A figure and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
+A figure, a car, a soft body and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
 
 ## Physics below a parent
 
@@ -202,12 +225,14 @@ A figure and a thing with `body` move by themselves. As children they are switch
 - What breaks below a body, a figure or a boat breaks loose and does not hang on it any more. Below objects that only group things it breaks as it does at the top: what stands on its foot stays standing.
 - `touched` is called on the object whose shape was met and on the object with the body.
 - A joint takes the path of an object: `b = "car/hook"` holds the body of `car` at the place of the hook.
-- `active = false` takes colliders and bodies out of the simulation. Switched on again they are where they were, at rest. Joints of a body that was switched off are gone, a figure that was lying stands again, and pieces of something broken stay where they are.
+- `active = false` takes colliders and bodies out of the simulation. This holds for loose and fixed things, soft bodies, cloth, cars and bodies in 2D. Switched on again they are where they were, at rest. A figure that was lying stands again, and pieces of something broken stay where they are.
+- A joint lets go while one of its ends is switched off and holds again afterwards. It keeps its name, and motor, length and strength can be set in between. Cloth and soft bodies stay pinned at the place where the switched off thing is.
+- A `belt` also runs on a shape that is a part of a body.
 - A boat takes no shapes from below: a collider below it stays a fixed one and moves along.
 
 ## From the old form
 
-`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. This Skald does not read objects yet, so for now the command writes only the version into `game.toml`.
+`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. This is still switched off, because components of scripts do not run yet: for now the command writes only the version into `game.toml`.
 
 | Old | New |
 |---|---|
@@ -230,4 +255,42 @@ A part whose name an object already uses gets `part_` in front: `parts.light` be
 
 ## Commands
 
-The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. An address is a path, `car/*` (children), `car/**` (everything below), `tag:tree`, `model:lamp`, `has:light` or `file.toml:12`. Every command that changes something knows `--dry`, which only says what would change, and can be taken back with `skald edit undo`.
+The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. Every command that changes something knows `--dry`, which only says what would change. While the editor or `skald dev` runs, `skald edit undo` takes it back. Before anything is written, the scene and everything that uses a changed prefab is read once with the change. If that gives an error, the files stay as they were.
+
+An address says which objects are meant:
+
+| Address | Means |
+|---|---|
+| `taxi/lamp_l`, `lamp_l` | This object. The end of a path is enough while only one object fits |
+| `taxi/*`, `taxi/**` | Its children, everything below it. `*` and `**` alone count from the top |
+| `tag:tree`, `model:lamp`, `has:light` | All with this tag, model or component |
+| `street.toml:12` | The object that is written in this line, also in a scene that does not load |
+
+`object move`, `copy`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
+
+| Command | What it does |
+|---|---|
+| `object list [WHAT]` | Path, prefab, components, file and line. Parts of prefabs are only counted, `--full` lists them |
+| `object get WHAT [KEY]` | What is written, all values with the line they come from, the place below the parent and in the world |
+| `object add` | `--parent`, `--name`, `--prefab`, `KEY=VALUE …`. It stands behind the last child of the same parent |
+| `object set WHAT KEY VALUE` | Also `KEY=VALUE …`, `*2`, `+0.5`. A value that is the same as the default or the prefab is not written |
+| `object unset WHAT KEY` | The default or the value of the prefab counts again |
+| `object rename WHAT NAME` | Everything below and every key that names it follows. `scripts` lists the lines of scripts to look at |
+| `object move WHAT` | `--to PARENT`, `--root`, `--before`, `--after`, `--file`. It keeps its place in the world, with `--keep local` its numbers |
+| `object copy WHAT` | `--count 5 --step 1;0;0`, `--to PARENT`. The step is measured like `pos`. Copies name their own parts |
+| `object group WHAT NAME` | A new empty object at the origin of the common parent, with the objects below it |
+| `object delete WHAT` | With everything below. A part of a copy goes into `without`. `references` lists who still names it |
+| `object keep WHAT` | Writes place, turn and scale of the running game into the file |
+| `component list`, `add`, `remove` | `skald component add lamp light power=3` |
+| `component new NAME` | Writes `scripts/components/NAME.luau`, with `--like driver` a copy of that script |
+| `prefab make WHAT NAME` | Moves the object with everything below into `prefabs/NAME.toml`. The copy that stays keeps its name and place |
+| `prefab variant PREFAB NAME` | A prefab that starts as `[root]` with `prefab = "PREFAB"` |
+| `prefab changes WHAT` | Values, left out and added objects in which a copy differs. Its name, `pos`, `rot`, `at`, `ground` and `active` do not count |
+| `prefab apply WHAT [KEY]` | Writes them into the prefab, `--to` names one farther up. `instances` counts the copies that change with it |
+| `prefab revert WHAT [KEY]` | Takes them back |
+| `prefab unpack WHAT` | Puts the objects of the prefab in the place of the copy, `--all` also those of the prefabs inside |
+| `scene list`, `format`, `split` | The files of a scene. `format` puts children behind their parents, `split` keeps an object and everything below in one file |
+
+`changed` in the answer names every key with its old and new value, file and line. An empty `key` is a new or deleted object, `file` and `order` say that it was moved, `text` that only spaces or comments changed.
+
+`skald object` lists the commands, `skald object move --help` explains one, and agents find the same under the tools `object`, `component`, `prefab` and `edit`. `skald merge-file --install` lets git merge scenes object by object, see [Command line](cli.md#skald-merge-file).

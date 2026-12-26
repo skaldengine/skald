@@ -3,7 +3,7 @@
 #include "cache_cell.slang"
 #include "cloud_shade.slang"
 #include "common.slang"
-#include "decals.slang"
+#include "decals_flat.slang"
 #include "glass_light.slang"
 #include "lamp_seen.slang"
 #include "land_types.slang"

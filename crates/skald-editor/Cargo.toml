@@ -7,7 +7,7 @@ edition.workspace = true
 [dependencies]
 skald-files.workspace = true
 skald-gpu.workspace = true
-skald-asset.workspace = true
+skald-asset = { workspace = true, features = ["cook"] }
 skald-render = { workspace = true, features = ["editor"] }
 skald-core.workspace = true
 skald-drive.workspace = true
@@ -29,6 +29,6 @@ serde_json.workspace = true
 toml.workspace = true
 winit.workspace = true
 egui = { version = "0.38", default-features = false, features = ["bytemuck", "serde"] }
-egui-winit = { version = "0.38", default-features = false, features = ["clipboard"] }
+egui-winit = { version = "0.38", default-features = false, features = ["accesskit", "clipboard"] }
 egui_tiles = "0.19"
 egui-phosphor = { version = "0.15", default-features = false, features = ["regular", "fill"] }

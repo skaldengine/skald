@@ -1,0 +1,81 @@
+name: Web
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
+jobs:
+  spike:
+    name: Luau, exceptions and wgpu in one file
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sound: false
+          shaders: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: bash tests/web/tools.sh "$RUNNER_TEMP/web" bindgen
+      - name: Natively, with and without JIT
+        working-directory: tests/web/spike
+        run: |
+          cargo build --release --locked --bin native --features jit \
+            --config 'profile.release.panic="unwind"'
+          for way in "jit 0" "plain 0" "jit 1" "plain 1" "jit 1" "plain 1"; do
+            read -r mode threads <<< "$way"
+            said=$(RAYON_NUM_THREADS=$threads target/release/native $mode)
+            echo "$mode, threads $threads: $said" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - run: bash tests/web/spike.sh
+      - name: In Chrome
+        run: |
+          "$CHROMEWEBDRIVER/chromedriver" --port=9515 > /dev/null &
+          sleep 2
+          python3 tests/web/look.py cache/web/page
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spike
+          path: cache/web
+          retention-days: 7
+  steps:
+    name: One thread without JIT
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          shaders: false
+      - run: cargo build --release --locked --manifest-path tests/web/steps/Cargo.toml
+      - run: python3 tests/web/steps.py tests/web/steps/target/release/web-steps
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: steps
+          path: cache/web/steps.json
+          retention-days: 7
+  crates:
+    name: Which crates compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          shaders: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: bash tests/web/tools.sh "$RUNNER_TEMP/web"
+      - run: python3 tests/web/crates.py
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: crates
+          path: cache/web/crates.log
+          retention-days: 7

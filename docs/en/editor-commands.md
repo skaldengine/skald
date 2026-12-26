@@ -1,6 +1,6 @@
 # Commands of the editor
 
-**This is being built.** The types and tables on this page exist. Most commands in them answer *is not built yet*, and neither the command line nor MCP offers them. Until they are finished, the [editor](editor.md) and the [command line](cli.md) work as described there.
+**This is being built.** The types and tables on this page exist. The commands of the project table work, those of the group `editor` answer *is not built yet*, and neither the command line nor MCP offers them. Until they are finished, the [editor](editor.md) and the [command line](cli.md) work as described there.
 
 Whatever changes a project is a command. A button, a key, a menu entry, `skald …` in a terminal and an agent over MCP all call the same one. So everything a human can do an agent can do as well, everything can be taken back, and every step has a name on it.
 
@@ -8,7 +8,7 @@ Whatever changes a project is a command. A button, a key, a menu entry, `skald �
 
 | Table | Where | Runs on | Groups |
 |---|---|---|---|
-| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `edit`, later `file` `screen` `package` `git` |
+| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `edit` `git`, later `file` `screen` `package` |
 | Editor | `crates/skald-editor/src/actions/mod.rs` | the open editor | `editor` |
 | World | `crates/skald-cli/src/commands/` | the running game | `look` `press` `query` `eval` … |
 | Tools | `crates/skald-cli/src/tools/` | a process of its own | `check` `test` `build` `docs` … |
@@ -33,6 +33,22 @@ Action {
 | `Changes` | Goes through the history, knows `--dry`, can be taken back |
 | `Runs` | Starts, stops or drives something, for example the game |
 | `Shows` | Changes only what the human sees |
+
+### The group `git`
+
+Versions of the game, as in the panel [Versions](editor.md#versions). They are `skald git …` in a terminal and the tool `git` over MCP, and work while the game is open in the editor, too.
+
+| Command | |
+|---|---|
+| `git state` | Whether the game keeps versions, how many files changed since the last one, and in `hindered` what is in the way of the next |
+| `git changes` | What changed since the last version. `git changes 1a2b3c4` says what that version changed, with `--now` what differs between it and today. `--file scenes/start.toml` shows one file with its values and lines |
+| `git history` | The versions, the newest first |
+| `git start` | Begins, and keeps the first version |
+| `git keep "The lamps are warmer"` | Keeps the game as it is now |
+| `git back 1a2b3c4` | Brings the game back to a version, with `--file` one file. What is not kept yet is kept first |
+| `git name "Mira"` | Whose versions these are, for this game only |
+
+They are no steps of the history: undo does not reach into a version, `git back` does. That is why they are `Runs` and know no `--dry`. Nothing is uploaded, no branch is switched, and no version is ever deleted.
 
 ### The group `editor`
 
@@ -93,6 +109,7 @@ Button::new("object.delete", "Delete")
 ```
 
 - `fill` turns the selection into arguments. `None` means that the button is grey.
+- `.id("make.empty")` gives a button a name of its own. It needs one if two buttons call the same command, or if a [profile](#profiles) has a key for it. Otherwise it is called like its command.
 - `.gap()` draws a line above it in the menu, `.toggle(f)` shows a check mark.
 - `run` may also name one of the older actions of the editor (`crates/skald-editor/src/action.rs`), such as `play.start`, as long as those exist.
 - A module lists its buttons as `BUTTONS`, and `LISTS` in `crates/skald-editor/src/buttons/mod.rs` names the modules. A test finds buttons whose command does not exist and keys that are taken twice.
@@ -113,6 +130,30 @@ The window with the focus is asked first whether a key means something to it, th
 | `game` | the picture of the running game |
 
 `cx.ed.keys.context` is the context of the window with the focus.
+
+### Profiles
+
+A profile says which keys count. `crates/skald-editor/src/keys/unity.toml` is the usual one. Your own are in the folder `keys` beside your other settings of Skald, one file each:
+
+```toml
+title = "My keys"
+
+[keys.global]
+"palette" = "Ctrl+K"
+"play.start" = ["Ctrl+P", "F5"]
+"tool.select" = ""
+
+[keys.scene]
+"edit.like_view" = "Ctrl+Shift+F"
+```
+
+Below `keys.<context>` stands the id of a button or command and its keys: one, several or none. What a profile does not name keeps the keys it has in the code. A test finds names that do not exist, keys used twice in one context, and commands that lose their key to another without getting a new one.
+
+| File | |
+|---|---|
+| `cache/editor/keys.toml` | the profile chosen and what was changed on top of it, in this project |
+| `cache/editor/windows.json` | how the windows stand right now |
+| `editor/layouts/<name>.json` in the game | layouts for everybody who works on it |
 
 ## Windows
 

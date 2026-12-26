@@ -28,14 +28,13 @@ pub fn missing_words<S: AsRef<str>>(lacks: &[S]) -> String {
     let last = out.pop().unwrap_or_default();
     if out.is_empty() { last } else { format!("{} and {last}", out.join(", ")) }
 }
-pub(super) fn no_3d(card: &str, lacks: &[String], off: &[&str]) -> String {
+pub(super) fn no_3d(card: &str, lacks: &[String], off: &str) -> String {
     if lacks.is_empty() {
-        let off = off.join(" and ");
         return format!("This scene is 3D, but SKALD_WITHOUT turns off {off}: change that variable and start again.");
     }
     format!(
         "This scene is 3D, and {card} cannot draw it because it lacks {}: update the graphics driver, and if that does \
-         not help, use a computer with an RTX 20, RX 6000, Arc A or newer.",
+         not help, use a computer with a GTX 900, RX 400, Intel HD 600 or newer.",
         missing_words(lacks)
     )
 }
@@ -62,15 +61,12 @@ mod tests {
     }
     #[test]
     fn a_player_reads_one_sentence_that_helps() {
-        let lacks = ["VK_KHR_ray_query", "shader_float16"].map(String::from);
-        let s = no_3d("GTX 1060", &lacks, &["mesh", "rays"]);
-        assert!(
-            s.contains("GTX 1060 cannot draw it because it lacks ray queries and 16 bit numbers in shaders:"),
-            "{s}"
-        );
+        let lacks = ["shader_int16", "sampler_filter_minmax"].map(String::from);
+        let s = no_3d("HD 4000", &lacks, "world");
+        assert!(s.contains("HD 4000 cannot draw it because it lacks the Vulkan feature shader_int16 and"), "{s}");
         assert!(s.contains("update the graphics driver") && !s.contains("SKALD_WITHOUT"), "{s}");
-        let s = no_3d("RTX 4060", &[], &["mesh", "rays"]);
-        assert!(s.contains("SKALD_WITHOUT turns off mesh and rays: change"), "{s}");
+        let s = no_3d("RTX 4060", &[], "world");
+        assert!(s.contains("SKALD_WITHOUT turns off world: change"), "{s}");
         assert!(old_driver("HD 620", 0x8086).contains("intel.com"));
     }
 }

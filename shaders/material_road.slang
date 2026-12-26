@@ -3,16 +3,16 @@
 #include "math.slang"
 #include "noise.slang"
 
-float rubber(Frame* f, float2 uv, float along) {
-    if (f->rubber.map == 0 || abs(uv.x) > f->rubber.half_width) return 0;
-    Texture2D map = T2[NonUniformResourceIndex(f->rubber.map - 1)];
-    float y = clamp((uv.x + f->rubber.half_width) / .05, .5, f->rubber.band - .5), sum = 0;
-    uint wide, high;
-    map.GetDimensions(wide, high);
+float rubber(Scene f, float2 uv, float along) {
+    if (f.rubber.map == 0 || abs(uv.x) > f.rubber.half_width) return 0;
+    let marks = image(f.rubber.map - 1);
+    float y = clamp((uv.x + f.rubber.half_width) / .05, .5, f.rubber.band - .5), sum = 0;
+    uint2 size = image_size(f.rubber.map - 1);
+    uint wide = size.x, high = size.y;
     for (int k = 0; k < 4; k++) {
         float x = max(uv.y + (k - 1.5) * .25 * along, 0) / .10;
         float row = floor(x / 8192);
-        sum += map.SampleLevel(S_LINEAR, float2(x - row * 8192, row * f->rubber.band + y) / float2(wide, high), 0).x;
+        sum += marks.SampleLevel(S_LINEAR, float2(x - row * 8192, row * f.rubber.band + y) / float2(wide, high), 0).x;
     }
     return sum * .25;
 }

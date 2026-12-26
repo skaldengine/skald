@@ -15,6 +15,7 @@ mod own;
 mod party;
 mod past;
 mod players;
+mod port;
 mod roll;
 mod room;
 mod rules;
@@ -42,14 +43,15 @@ pub use walk::{Hush, Job};
 use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
 use mates::Mates;
-use memory::Memory;
+pub use memory::Memory;
 use serve::Serve;
-use skald_net::line::Time;
+use skald_net::{door::Pack, line::Time};
+use skald_packages::Packages;
+use skald_work::Instant;
 use std::{
     collections::{HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
-    time::Instant,
 };
 
 pub enum Role {
@@ -82,6 +84,8 @@ pub struct Net {
     pub dir: PathBuf,
     pub game: String,
     pub version: u64,
+    packs: Packages,
+    brought: Vec<Pack>,
     pub scene: String,
     pub stage: Stage,
     pub players: Vec<Option<Player>>,
@@ -113,7 +117,7 @@ pub struct Net {
     pub can_halt: bool,
 }
 impl Net {
-    pub fn new(rules: Arc<Rules>, dir: &Path, w: &mut World) -> Self {
+    pub fn new(rules: Arc<Rules>, dir: &Path, packs: &Packages, w: &mut World) -> Self {
         let mut n = Self {
             stage: Stage::new(&rules, w, true),
             players: (0..rules.seats()).map(|_| None).collect(),
@@ -121,6 +125,8 @@ impl Net {
             game: dir.file_name().unwrap_or_default().to_string_lossy().into_owned(),
             dir: dir.into(),
             version: 0,
+            packs: packs.clone(),
+            brought: vec![],
             scene: w.scene_name.clone(),
             me: Some(0),
             mates: Mates::default(),

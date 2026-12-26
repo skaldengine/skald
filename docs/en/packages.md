@@ -77,13 +77,15 @@ set.lantern.parts.lanterns_glow = { reach = 9, power = 80 }
 
 ## Taking a package from somebody else
 
+In the editor *Window* › *Packages* does all of this with buttons, see [the editor](editor.md#packages). The same with commands:
+
 ```sh
 skald package search street lamp
 skald package show racing
 skald package add racing
 ```
 
-`search` looks through the list of Skald and shows only what suits your version. The list is still empty: the packages of Skald move there one after the other. `add` takes the newest version that suits and everything it needs, and names in `read` the text that says how to use it. In a terminal it first says what is about to come:
+`search` looks through the list of Skald and shows only what suits your version. The packages of Skald move there one after the other, `effects` is the first. `add` takes the newest version that suits and everything it needs, and names in `read` the text that says how to use it. In a terminal it first says what is about to come:
 
 ```text
 racing 1.1.0 by Skald (official)
@@ -135,6 +137,7 @@ packages/lanterns/
   characters/, anims/
   effects/              fx:play("lanterns_glow")
   scenes/, bots/        examples, playable on their own
+  example/              files of the game around the example
   check.luau            finds mistakes in the files of a game that uses it
   folders.toml          "lanterns/*.toml are mine, this is their form"
   docs/lanterns.md      skald docs lanterns
@@ -187,7 +190,7 @@ So raise the third number for a repair, the second for something new, and the fi
 
 A file is looked for in the game, then in its packages in the order of `game.toml`, then in `cache/art`. So a game can replace every file of a package by one of the same name, and a material in its own `materials.toml` replaces that of a package.
 
-A file of a package replaces one of the engine in the same way: an effect `effects/bullet.toml` in a package counts instead of the built-in one, and one in the game counts instead of both.
+The game replaces what the engine brings in the same way: its own `effects/bullet.toml` counts instead of the built-in one. A package cannot do that by itself, see [Names of the engine](#names-of-the-engine).
 
 Two packages with the same model, material or part are an error that names both.
 
@@ -212,6 +215,37 @@ The names of files stay inside the game and its packages, see [Names of files](s
 Files and folders whose names begin with a dot are not part of a package. No game loads them.
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
+
+An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: `skald package check` lays what is in it beside the `game.toml` of the small game it makes. A game that uses the package never sees this folder. `example/items.toml` for example becomes `items.toml`.
+
+### Names of the engine
+
+A package that brings something under a name of the engine is an error that names both. Mostly it is an accident, and then the package needs another name. If the package is meant to replace it, the game says so:
+
+```toml
+# game.toml of the game
+[replaces]
+"effects/bullet" = "lanterns"
+"actions/attack" = "lanterns"
+```
+
+Before the `=` stands what is replaced, after it the package that may do so.
+
+| Name | What it allows |
+|---|---|
+| `net/<name>` | A file for `with` such as `match` or `goods`, see [Rules for the network](#rules-for-the-network) |
+| `effects/<name>` | An [effect](effects.md) |
+| `parts/<name>` | A [part](building-blocks.md#parts) such as `door` |
+| `actions/<name>` | Other keys or another label for an [action](settings.md#keys-inputtoml) |
+| `groups/<name>` | A group of actions or options in the menu |
+| `options/<key>` | An [option](settings.md#a-games-own-options-settingstoml), also its default, its value for a quality, or hiding it |
+| `words/<word>` | A [word for texts](#words-for-texts) |
+
+The line only allows it, it brings nothing by itself. `skald check` names a line whose package does not have such a thing. A component with the name of one of the engine is always an error, also in the game.
+
+What the game itself puts in its own files needs no line.
+
+Some things of the engine are on their way into packages of Skald: the slashes and spells into `effects`, the story into `story`, bag, quests and shops into `rpg`, the 2D platformer into `platformer`. These packages bring them under the old names, which is no error. In a game with one of these packages both names of a module lead to the package: `require("skald/bag")` returns the same as `require("@rpg/bag")`.
 
 ## What a package adds to the engine
 
@@ -243,7 +277,7 @@ args = ["entity"]
 with = ["lanterns"]
 ```
 
-What stands in `net.toml` replaces an entry of the same name. A part with the name of one of the engine, `match` or `goods`, replaces that. Two parts in `with` that bring the same entry are an error, unless the game has the entry itself. A package with `format = 2` also needs `uses = ["network"]`.
+What stands in `net.toml` replaces an entry of the same name. A package replaces a file of the engine, `match` or `goods`, only if the game [says so](#names-of-the-engine). Two parts in `with` that bring the same entry are an error, unless the game has the entry itself. A package with `format = 2` also needs `uses = ["network"]`.
 
 ### A check of its own
 
@@ -316,9 +350,11 @@ A game can describe folders of its own in the same way, in `folders.toml` beside
 ### Texts, keys, options and effects
 
 - `texts/<language>.toml` holds the [texts](texts.md) of the package. A game that is written in another language gets them in that language, else in English. If the game changes a text in its own language, the translation of the package no longer counts for it, because it says something else. Which languages there are is up to the game, and `skald text export` lists only the texts of a package that the game has changed.
-- `input.toml` adds [actions](settings.md#keys-inputtoml) with their keys, or gives other keys to the built-in ones. `only` and `fixed` are up to the game. `only` in the game does not take away actions of a package: give them `keys = []` for that.
+- `input.toml` adds [actions](settings.md#keys-inputtoml) with their keys. `only`, `fixed` and `[look]` are up to the game. `only` in the game does not take away actions of a package: give them `keys = []` for that.
 - `settings.toml` adds [options](settings.md#a-games-own-options-settingstoml) and their groups. The game changes a default under `[defaults]`, or replaces the option by an `[[option]]` with the same key.
 - `effects/<name>.toml` adds an [effect](effects.md).
+
+What the engine has already, such as the keys of `attack`, the default of `sound.music` or the effect `bullet`, a package changes only if the game [says so](#names-of-the-engine).
 
 Put the name of the package in front here too: `lanterns.on`, `lanterns_switch`, `lanterns.glow`.
 
@@ -335,7 +371,7 @@ return {
 
 `words` says which script brings the word. It is loaded only when a text of the game uses the word, and adds it with `require("skald/logic").add("lit", f)`. `skald check` knows the words without loading the script. If the game has a [fact](quests.md#facts) called `lit` as well, the word of the package counts. With words listed under `soft` the fact counts.
 
-Two packages with the same word are an error that names both.
+Two packages with the same word are an error that names both. So is a word that the engine has, unless the game [allows it](#names-of-the-engine).
 
 ## A package that uses the network
 
@@ -356,6 +392,20 @@ require("skald/match"): the package 'lamps' uses the network without saying so. 
 The scripts of the game are not limited, also not one that replaces a script of the package. A package without `format = 2` runs as before. Modules that only ask whether a game is played together, such as `skald/players` and `skald/mount`, need no line.
 
 This is there so that nobody forgets the line. It is no wall against a package that wants to hide something: all scripts share one memory. What the game hands over, for example the table `net` in a global or as an argument, the package can use. The same goes for the values under `e.net`, and for text that a script compiles under the name of another file. Only install packages from people you trust.
+
+## The same packages on all sides
+
+Who plays together needs the same packages, wherever they lie: beside the game or in the `packages/` of the workspace. Skald compares their versions and every file that changes the game: scripts, components, rules for the network, scenes and all other TOML. Pictures, sounds, models, `texts/`, `docs/`, `example/`, `settings.toml`, `check.luau` and `folders.toml` may differ, and so may packages that the game does not use.
+
+Whoever has something else cannot come in and reads which package it is:
+
+```text
+the package 'lanterns' is 1.0.0 here and 1.1.0 on the server: copy the game with its packages from one side to the other
+```
+
+*Here* is the side that wants to join. If a package was changed without a new version, the message says that the version is the same and the files are not. So raise `version` whenever you give a package away.
+
+A finished game does not contain the example scenes of its packages. So they are compared only if both sides have them, and a game that runs from its folder can join the one from `skald build`.
 
 ## Commands
 
@@ -417,13 +467,17 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
 | `the packages '…' and '…' both bring the text '…' in texts/en.toml. …` | The same for a text, an action, an option or a folder. Write the one that counts into the file of the game |
 | `with: the packages '…' and '…' both bring net/….toml. …` | Copy the one that counts into `net/` of the game |
+| `the package '…' is … here and … on the server: …`, `… is missing here and … on the server: …` | See [The same packages on all sides](#the-same-packages-on-all-sides) |
 | `with: '…' and '…' both bring [thing.…]. …` | Write the entry into `net.toml` yourself, or leave out one of the two parts |
 | `with: the package '…' brings net/….toml without saying that it uses the network. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
 | `packages/…/check.luau has to return a table …` | `return` is missing at its end, or one of the lists has another form, see [A check of its own](#a-check-of-its-own) |
 | `check.luau cannot use the network. …` | A module that it requires brings `skald/net`. Put what the check needs into a script without it |
 | `…/….toml: there is no key '…', …` | A mistake in the key, or `folders.toml` of the package does not know it |
 | `the package '…' and the package '…' both have a page '…'. …` | Use one of the two names in the message |
-| `a package cannot say only, …`, `… cannot say fixed, …`, `… cannot set languages, …` | These are up to the game. Take the line out of the package |
+| `the package '…' and the engine both have the effect '…'. …` | Rename it in the package, or allow it in `game.toml`, see [Names of the engine](#names-of-the-engine) |
+| `game.toml, [replaces] "…": …` | The line names a package or a thing that is not there |
+| `packages/…/components/….luau: …` | A mistake in a component of the package. `skald check` of the game and of the package find it |
+| `a package cannot say only, …`, `… cannot say fixed, …`, `… cannot say [look], …`, `… cannot set languages, …` | These are up to the game. Take the line out of the package |
 | `'…' cannot be a package. A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that Windows keeps, such as 'con'` | No capital letters and no hyphen, in `package.toml`, `[packages]` and `[needs]`. A name counts exactly like the one of the folder |
 | `game.toml already names '…'. 'skald package update …' takes a newer version` | Another version or place: write it out, `skald package add racing@2` |
 | `there is no package '…' in the list of Skald, did you mean '…'?` | Look at the name, or search for it: `skald package search` |
@@ -486,7 +540,6 @@ The same holds for a repository. If yours has tools that a game does not need, p
 
 **Nothing in this section works yet.**
 
-- A window of the editor finds, adds and updates packages.
 - `skald package publish` puts a package into the list.
 - `skald check` warns when a version in `packages.lock` was withdrawn or blocked. Today only the commands of `skald package` do.
 

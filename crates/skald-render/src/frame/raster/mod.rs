@@ -1,0 +1,71 @@
+mod lists;
+mod plan;
+mod shade;
+mod sky;
+mod smooth;
+#[cfg(test)]
+mod tests;
+
+pub use shade::Kinds;
+pub use smooth::Smooth;
+
+use super::{Ctx, geometry::Task, pyramid::Pyramid};
+use anyhow::Result;
+use lists::Lists;
+use plan::Values;
+use shade::Shade;
+use skald_gpu::{Bound, Buffer, Cmd, Gpu, Image, Pipe, Pipelines, Steps};
+use sky::SkyMap;
+
+pub struct Raster {
+    first: Steps,
+    second: Steps,
+    pyramid: Pyramid,
+    sky: SkyMap,
+    shade: Shade,
+    pub kinds: Kinds,
+    pub(crate) lists: Lists,
+}
+pub struct Made(Steps, Steps, Pyramid, SkyMap, Shade);
+impl Raster {
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+        let Made(first, second, pyramid, sky, shade) = Self::steps(pl)?;
+        Ok(Self { first, second, pyramid, sky, shade, kinds: Kinds::default(), lists: Lists::new(gpu)? })
+    }
+    pub fn steps(pl: &mut Pipelines) -> Result<Made> {
+        let (first, second) = (Steps::new(pl, plan::first()?), Steps::new(pl, plan::second()?));
+        Ok(Made(first, second, Pyramid::new(pl), SkyMap::new(pl)?, Shade::new(pl)?))
+    }
+    pub fn wanted(&self, k: Kinds) -> impl Iterator<Item = Pipe> + use<> {
+        self.shade.wanted(k)
+    }
+    pub(crate) fn visible(&self) -> &Buffer {
+        &self.lists.visible
+    }
+    pub(super) fn geometry(&mut self, cmd: &mut Cmd, x: &Ctx, task: &Task, n: u64) {
+        let (t, hz) = (x.t, &x.t.hzb);
+        let v = Values { phase: 0, level: 0, pyramid_size: [hz.w(), hz.h()], pyramid_mips: hz.mips };
+        self.lists.begin(cmd);
+        let l = &self.lists;
+        let bound = Bound {
+            buffers: &[x.f.into(), (&l.work).into(), (&l.visible).into(), (&l.orders).into()],
+            images: &[&t.vis, &t.depth[x.cur], hz],
+        };
+        cmd.scope("geometry", |cmd| {
+            self.first.record(cmd, x.pl, &bound, &plan::first_jobs(task.things, task.depth, v));
+        });
+        cmd.scope("recheck", |cmd| {
+            cmd.barrier();
+            self.pyramid.record(cmd, x);
+            self.second.record(cmd, x.pl, &bound, &plan::second_jobs(task.depth, v));
+            self.pyramid.record(cmd, x);
+            l.copy_back(cmd, n);
+        });
+    }
+    pub(super) fn sky(&self, cmd: &mut Cmd, x: &Ctx, map: &Image) {
+        cmd.scope("tracks+sky", |cmd| self.sky.record(cmd, x, map));
+    }
+    pub(super) fn shade(&self, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
+        cmd.scope("materials", |cmd| self.shade.record(cmd, x, &self.lists.visible, self.kinds))
+    }
+}

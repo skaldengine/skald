@@ -33,8 +33,9 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | try one value without a file | `skald set material.gold.a.rough 0.4` |
 | put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
 | find an example of a feature | `skald recipe`, `skald recipe water` |
-| see a movement | `skald strip --auto --code "…" --at held`, or `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
-| edit a scene from the command line | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
+| see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
+| change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
+| edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |
@@ -148,4 +149,4 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 - Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
 - The modules in `crates/skald-core/lua/` are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment the dev mode reads them from there and reloads them while running.
-- A game from before 0.3.0 uses German words such as `ease = "weich"`. `docs/en/changed-names.md` has the new ones.
+- A game from before 0.3.0 uses German words such as `ease = "weich"`. `skald upgrade` brings it up to date, `docs/en/changed-names.md` has the new ones.

@@ -1,9 +1,16 @@
 mod block;
+mod build;
 mod component;
 mod components;
+mod describe;
 mod engine;
 mod fault;
 mod field;
+mod finish;
+mod form;
+mod idle;
+mod known;
+mod order;
 mod path;
 mod place;
 mod read;
@@ -15,9 +22,15 @@ pub use components::Components;
 pub use engine::{look, own};
 pub use fault::{At, Fault, closest};
 pub use field::{Field, Range, Want};
+pub use known::Known;
 pub use path::{DEPTH, Path};
 pub use place::Place;
 pub use read::read;
+
+pub(crate) use build::{full, prefab, scene, sheet};
+pub(crate) use form::{Form, form};
+pub(crate) use idle::idle;
+use sheet::Sheet;
 
 use glam::Vec3;
 use std::collections::BTreeMap;

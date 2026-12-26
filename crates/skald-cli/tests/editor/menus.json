@@ -3,7 +3,7 @@
   { "click": "Lit" }, { "wait": 5 }, { "see": "Normals" },
   { "shot": "cache/editor/test/menu.png" },
   { "key": "Escape" }, { "wait": 5 }, { "miss": "Normals" },
-  { "click": "Lit" }, { "wait": 5 }, { "key": "Ctrl+P" }, { "wait": 5 }, { "miss": "Normals" },
+  { "click": "Lit" }, { "wait": 5 }, { "key": "Ctrl+K" }, { "wait": 5 }, { "miss": "Normals" },
   { "type": "light" }, { "wait": 10 },
   { "see": "In the scene" }, { "see": "Environment" },
   { "shot": "cache/editor/test/search.png" },
