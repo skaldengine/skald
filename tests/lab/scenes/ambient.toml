@@ -40,43 +40,43 @@ pos = [1.5, 2, 48.5]
 size = [22, 16, 28]
 fade = 4
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false
-[[entity]]
+[[object]]
 name = "cave"
 model = "picture_cave"
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "cave_floor"
 model = "picture_ground"
 collider = { shape = "mesh" }
 
-[[entity]]
+[[object]]
 name = "house"
 model = "ambient_house"
 pos = [9.2, 0.42, 22]
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "door"
 model = "ambient_door"
 pos = [5.98, 0.42, 21.44]
-[[entity]]
+[[object]]
 name = "cloth"
 model = "ambient_fabric"
 pos = [10.4, 0.5, 24.5]
 
 # A limewashed room with two windows of frosted glass and one that is open: what daylight does indoors
-[[entity]]
+[[object]]
 name = "parlour"
 model = "ambient_parlour"
 pos = [9.2, 0.42, 11]
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "parlour_door"
 model = "ambient_door"
 pos = [5.98, 0.42, 10.44]
@@ -85,13 +85,13 @@ pos = [9.2, 2.1, 11]
 size = [6.6, 4.8, 5.4]
 fade = 0.1
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [3.4, 0, 22.4]
 rot = [-90, 0, 0]
 ground = true
-[[entity]]
+[[object]]
 name = "torch"
 model = "ambient_torch"
 light = { pos = [0, 0.62, 0], color = [1.0, 0.46, 0.15], power = 0, radius = 0.05, range = 16, curve = "torch" }
