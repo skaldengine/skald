@@ -18,6 +18,7 @@ const KEEPS: f32 = 1.6;
 const PAGES_REST: u64 = 30;
 const FINE: f32 = 0.75;
 const SPARE: f32 = 8.0;
+const BESIDE: f32 = 3.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Look {
@@ -26,6 +27,7 @@ pub struct Look {
     pub near: f32,
     pub range: f32,
     pub open: f32,
+    pub wide: f32,
     pub faces: u8,
     pub size: u32,
 }
@@ -37,7 +39,8 @@ impl Look {
         let side = Vec3::from(l.side).reject_from_normalized(dir);
         let side = side.try_normalize().unwrap_or_else(|| dir.any_orthonormal_vector());
         let (cone, flat) = (l.cone > -1.5, l.kind == RECT || l.kind == DISC);
-        let mut o = Self { pos, axes: Mat3::IDENTITY, near, range: l.range, open: 1.0, faces: 0b11_1111, size };
+        let (axes, range, wide) = (Mat3::IDENTITY, l.range, l.radius);
+        let mut o = Self { pos, axes, near, range, open: 1.0, wide, faces: 0b11_1111, size };
         if cone || flat {
             o.axes = Mat3::from_cols(side, dir.cross(side), dir);
             if l.cone > WIDEST && l.kind <= SPOT {
@@ -97,6 +100,16 @@ impl Look {
         let aside = (far * far - along * along).max(0.0).sqrt();
         let c = 1.0 / (1.0 + 2.0 * self.open * self.open).sqrt();
         aside * c - along * (1.0 - c * c).max(0.0).sqrt() <= r
+    }
+    pub fn wider_than(&self, xform: &Mat4, [min, max]: [Vec3; 2]) -> bool {
+        let grown = Vec3::from_array([xform.x_axis, xform.y_axis, xform.z_axis].map(|a| a.truncate().length()));
+        let mut half = ((max - min) * 0.5 * grown).to_array();
+        half.sort_unstable_by(f32::total_cmp);
+        if half[1] >= self.wide {
+            return false;
+        }
+        let here = xform.inverse().transform_point3(self.pos);
+        ((here - here.clamp(min, max)) * grown).length() < self.wide * BESIDE
     }
     fn mark(&self) -> u64 {
         let t = self.axes.to_cols_array();
@@ -172,6 +185,10 @@ impl LampShadows {
     pub fn near(&self, mid: Vec3, r: f32) -> u32 {
         let meets = |h: &Option<Holder>| h.as_ref().is_some_and(|h| h.look.meets(mid, r)) as u32;
         self.all.iter().enumerate().fold(0, |bits, (k, h)| bits | meets(h) << k)
+    }
+    pub fn darkened_by(&self, near: u32, xform: &Mat4, bounds: [Vec3; 2]) -> u32 {
+        let wider = |h: &Option<Holder>| h.as_ref().is_some_and(|h| h.look.wider_than(xform, bounds));
+        (0..).zip(&self.all).filter(|(k, h)| near >> k & 1 != 0 && !wider(h)).fold(0, |bits, (k, _)| bits | 1 << k)
     }
     pub fn due(&mut self, who: &[Caster], (turn, arrived): (u64, u64), room: usize) -> Vec<usize> {
         let mut marks: Vec<(u64, bool)> =

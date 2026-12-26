@@ -197,6 +197,22 @@ fn a_lamp_sees_every_way_it_shines() {
     assert_eq!(ways, [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z]);
 }
 #[test]
+fn what_is_narrower_than_the_lamp_beside_it_casts_no_shadow() {
+    let mut l = light(Shape::Point, None, 0.0);
+    l.radius = 0.1;
+    let look = Look::new(&l, 256);
+    let wider = |half: Vec3, off: Vec3, scale: f32| {
+        let at = Mat4::from_translation(look.pos + off) * Mat4::from_rotation_y(0.7);
+        look.wider_than(&(at * Mat4::from_scale(Vec3::splat(scale))), [-half, half])
+    };
+    let strip = Vec3::new(1.0, 0.05, 0.09);
+    assert!(wider(strip, Vec3::Y * 0.12, 1.0));
+    assert!(wider(strip * 10.0, Vec3::Y * 0.12, 0.1), "what counts is the size in the world");
+    assert!(!wider(strip, Vec3::Y * 1.5, 1.0), "a pipe far away does");
+    assert!(!wider(strip, Vec3::Y * 0.12, 2.0));
+    assert!(!wider(Vec3::new(1.0, 0.05, 1.0), Vec3::Y * 0.12, 1.0), "a board does");
+}
+#[test]
 fn a_lamp_is_drawn_again_only_when_something_near_it_moves() {
     let lamps = [light(Shape::Point, None, 0.0), light(Shape::Spot, Some(30.0), 40.0), light(Shape::Point, None, 80.0)];
     let mut all = LampShadows::default();

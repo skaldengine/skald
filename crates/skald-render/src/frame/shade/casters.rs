@@ -54,7 +54,10 @@ fn caster(s: &Stage, all: &[Option<Cascade>], lamps: &LampShadows, k: usize) -> 
         .iter()
         .enumerate()
         .fold(0, |bits, (nr, c)| bits | (c.as_ref().is_some_and(|c| c.fit.meets(mid, r)) as u8) << nr);
-    let lamps = lamps.near(mid, r);
+    let lamps = match lamps.near(mid, r) {
+        near if near != 0 && i.skinned.is_none() => lamps.darkened_by(near, &i.xform, [m.min, m.max]),
+        near => near,
+    };
     (near != 0 || lamps != 0).then(|| Caster { thing: k as u32, stamp: stamp(i), near, lamps, mid, r })
 }
 
