@@ -265,6 +265,20 @@ fn a_meadow_without_mesh_shaders_and_rays() -> Result<()> {
     Ok(())
 }
 #[test]
+fn water_without_mesh_shaders_and_rays_is_painted_only_where_it_is_seen() -> Result<()> {
+    let mut s = Stage::weak()?;
+    let lake = WaterDesc { pos: Vec3::new(0.0, 0.1, 1.0), size: [4.0, 4.0], ..Default::default() };
+    s.view().water = Arc::new(WaterSet::new(&[lake]));
+    s.frames(1)?;
+    assert_eq!((s.does("wave_tile"), s.does("paint_fs")), (1, 1), "the waves are made once");
+    s.frames(2)?;
+    assert_eq!((s.does("wave_tile"), s.does("paint_fs")), (0, 1));
+    s.view().cam.target = Vec3::new(0.0, 2.0, 50.0);
+    s.frames(2)?;
+    assert_eq!(s.does("raster_water.slang"), 0, "it lies behind the camera");
+    Ok(())
+}
+#[test]
 fn the_lowest_quality_draws_no_grass_far_away() -> Result<()> {
     let mut s = Stage::weak()?;
     s.meadow("stone", 0.5);
