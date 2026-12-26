@@ -4,7 +4,7 @@ use super::{
     lamps::{FACES, LampShadows, Look},
     lists, memory,
     memory::Memory,
-    plan,
+    plan, roof,
 };
 use crate::{
     Instance,
@@ -12,7 +12,7 @@ use crate::{
     gpu_layout::read::Code,
     lamps::{Lamp, LightGpu, Shape},
 };
-use glam::{Mat3, Mat4, Vec3, Vec4Swizzles};
+use glam::{Mat3, Mat4, Vec2, Vec3, Vec4Swizzles};
 use skald_draw::Go;
 use std::collections::HashSet;
 
@@ -47,7 +47,7 @@ fn both_sides_agree() {
 }
 #[test]
 fn every_counted_step_has_an_order_of_its_own() {
-    let (pass, jobs) = (plan::pass().unwrap(), plan::jobs(9, 7, lists::SIGHTS));
+    let (pass, jobs) = (plan::pass().unwrap(), plan::jobs(9, 7, lists::SIGHTS, false));
     let (mut ready, mut at) = (HashSet::new(), 0);
     for step in &pass.steps {
         for c in step.counted() {
@@ -61,6 +61,13 @@ fn every_counted_step_has_an_order_of_its_own() {
     }
     assert_eq!(at, jobs.len());
     assert!(ready.iter().all(|q| *q < lists::ORDERS));
+}
+
+#[test]
+fn only_the_first_maps_of_a_frame_empty_the_list_of_what_is_asked_for() {
+    assert!(text("raster_shadow_choose.slang").unwrap().contains("if (pc.level == 0) set_ask(id.x, 0);"));
+    let first = |asked| plan::jobs(9, 7, 1, asked)[0].1.level;
+    assert_eq!([first(false), first(true)], [0, 1]);
 }
 
 fn suns() -> [Vec3; 4] {
@@ -108,6 +115,26 @@ fn a_map_moves_by_whole_texels() {
         (corner(at(2.345))[0] - corner(at(0.0))[0]).rem_euclid(1024),
         ((a.0 - b.0).round() as i32).rem_euclid(1024)
     );
+}
+
+#[test]
+fn a_map_of_the_roofs_holds_what_the_rain_reaches() {
+    let (slope, eye) = (Vec2::new(-0.3, 0.2), Vec3::new(130.0, 72.0, -77.0));
+    for (nr, reach) in [27.0, 230.0].into_iter().enumerate() {
+        let f = roof::Fit::new(slope, eye, nr);
+        assert!(f.holds(slope, eye) && !f.holds(slope, eye + Vec3::X * reach) && !f.holds(-slope, eye));
+        for d in [Vec3::ZERO, Vec3::X * reach, Vec3::Z * -reach, Vec3::new(3.0, 40.0, 5.0)] {
+            let p = eye + d + Vec3::new(slope.x, 1.0, slope.y) * if d.y == 0.0 { 8.0 } else { 0.0 };
+            let c = f.matrix() * p.extend(1.0);
+            let flat = (roof::flat(slope, p) - Vec2::new(f.at()[0], f.at()[1])) * f.at()[3] * 2.0;
+            assert!(c.xy().distance(flat) < 1e-3, "{c} {flat}");
+            assert!((c.z * roof::RANGE as f32 + f.at()[2] - p.y).abs() < 0.01, "the depth is the height");
+            assert!(c.xy().abs().max_element() < 1.0 && (0.0..1.0).contains(&c.z), "{c}");
+            assert!(f.meets(p, 1.0) && f.sides().iter().all(|s| s.dot(p.extend(1.0)) > 0.0));
+        }
+    }
+    let shader = text("roof.slang").unwrap();
+    assert_eq!([number(&shader, "ROOF_RANGE"), number(&shader, "ROOF_SIZE")], [roof::RANGE, roof::SIZE]);
 }
 
 fn caster(thing: u32, x: f32) -> Caster {

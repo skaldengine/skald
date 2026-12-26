@@ -201,7 +201,22 @@ copy 256 bytes
   copy 262144 bytes
 r8g8_unorm 432x244 #1: empty -> copied to
 clear r8g8_unorm 432x244 #1
+[fog]
+  r16g16b16a16_sfloat 96x54x48 #1: empty -> written
+  run 12x7x1 raster_fog.slang:fog_columns
+[small shadows]
+  r16g16b16a16_sfloat 96x54x48 #1: written -> read
+  r8g8b8a8_unorm 216x122 #1: empty -> written
+  run 27x16x1 raster_near.slang:near_look
+  r8g8b8a8_unorm 216x122 #1: written -> read
+  r8g8b8a8_unorm 216x122 #2: empty -> written
+  run 27x16x1 raster_near.slang:near_across
+  r8g8b8a8_unorm 216x122 #2: written -> read
+  r8g8b8a8_unorm 216x122 #1: read -> written
+  run 27x16x1 raster_near.slang:near_down
 [materials]
+  r8g8b8a8_unorm 216x122 #1: written -> read
+  r16g16b16a16_sfloat 640x360 #1: empty -> read
   r16g16b16a16_sfloat 432x244 #1: empty -> written
   r16g16b16a16_sfloat 432x244 #2: empty -> written
   r8g8b8a8_unorm 432x244 #1: empty -> written
@@ -210,11 +225,17 @@ clear r8g8_unorm 432x244 #1
   r16g16b16a16_sfloat 432x244 #2: written -> written
   r8g8b8a8_unorm 432x244 #1: written -> written
   run 54x31x1 raster_shade.slang:shade_rich
-[upscale]
-  r16g16b16a16_sfloat 432x244 #1: written -> read
+[particles]
+  r16g16b16a16_sfloat 432x244 #1: written -> drawn
   r16g16b16a16_sfloat 432x244 #2: written -> read
   r8g8b8a8_unorm 432x244 #1: written -> read
-  r16g16b16a16_sfloat 640x360 #1: empty -> read
+  r8g8_unorm 432x244 #1: copied to -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #1, r8g8_unorm 432x244 #1
+  draw 78000x1 raster_rain.slang:fall_vs + raster_rain.slang:fall_fs
+  drawn
+[upscale]
+  r16g16b16a16_sfloat 432x244 #1: drawn -> read
+  r8g8_unorm 432x244 #1: drawn -> read
   d32_sfloat 432x244 #2: empty -> read
   r16g16b16a16_sfloat 640x360 #2: empty -> written
   run 80x45x1 raster_smooth.slang:smooth_plain
@@ -482,7 +503,21 @@ copy 256 bytes
   copy 262144 bytes
 r8g8_unorm 432x244 #1: empty -> copied to
 clear r8g8_unorm 432x244 #1
+[fog]
+  r16g16b16a16_sfloat 96x54x48 #1: read -> written
+  run 12x7x1 raster_fog.slang:fog_columns
+[small shadows]
+  r16g16b16a16_sfloat 96x54x48 #1: written -> read
+  r8g8b8a8_unorm 216x122 #1: read -> written
+  run 27x16x1 raster_near.slang:near_look
+  r8g8b8a8_unorm 216x122 #1: written -> read
+  r8g8b8a8_unorm 216x122 #2: read -> written
+  run 27x16x1 raster_near.slang:near_across
+  r8g8b8a8_unorm 216x122 #2: written -> read
+  r8g8b8a8_unorm 216x122 #1: read -> written
+  run 27x16x1 raster_near.slang:near_down
 [materials]
+  r8g8b8a8_unorm 216x122 #1: written -> read
   r16g16b16a16_sfloat 432x244 #3: read -> written
   r16g16b16a16_sfloat 432x244 #2: read -> written
   r8g8b8a8_unorm 432x244 #1: read -> written
@@ -491,10 +526,17 @@ clear r8g8_unorm 432x244 #1
   r16g16b16a16_sfloat 432x244 #2: written -> written
   r8g8b8a8_unorm 432x244 #1: written -> written
   run 54x31x1 raster_shade.slang:shade_rich
-[upscale]
-  r16g16b16a16_sfloat 432x244 #3: written -> read
+[particles]
+  r16g16b16a16_sfloat 432x244 #3: written -> drawn
   r16g16b16a16_sfloat 432x244 #2: written -> read
   r8g8b8a8_unorm 432x244 #1: written -> read
+  r8g8_unorm 432x244 #1: copied to -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #3, r8g8_unorm 432x244 #1
+  draw 78000x1 raster_rain.slang:fall_vs + raster_rain.slang:fall_fs
+  drawn
+[upscale]
+  r16g16b16a16_sfloat 432x244 #3: drawn -> read
+  r8g8_unorm 432x244 #1: drawn -> read
   r16g16b16a16_sfloat 640x360 #1: read -> written
   run 80x45x1 raster_smooth.slang:smooth_plain
 [post]

@@ -4,6 +4,7 @@ use wgpu::{BlendComponent, BlendFactor as F, BlendState, TextureFormat, TextureS
 pub fn raw(f: Format) -> TextureFormat {
     match f {
         Format::R8 => TextureFormat::R8Unorm,
+        Format::Rg8 => TextureFormat::Rg8Unorm,
         Format::Rgba8 => TextureFormat::Rgba8Unorm,
         Format::Rg16F => TextureFormat::Rg16Float,
         Format::Rgba16F => TextureFormat::Rgba16Float,
@@ -40,7 +41,7 @@ mod tests {
     #[test]
     fn a_format_can_be_drawn_on_exactly_when_the_description_says_so() {
         use Format::*;
-        for f in [R8, Rgba8, Rg16F, Rgba16F, Rg11b10F, R32F, R32U, Rg32U] {
+        for f in [R8, Rg8, Rgba8, Rg16F, Rgba16F, Rg11b10F, R32F, R32U, Rg32U] {
             let can = raw(f).guaranteed_format_features(Default::default()).allowed_usages;
             assert_eq!(can.contains(wgpu::TextureUsages::RENDER_ATTACHMENT), f.can_be_drawn(), "{f:?}");
             assert_eq!(can.contains(wgpu::TextureUsages::STORAGE_BINDING), f.can_be_written(), "{f:?}");

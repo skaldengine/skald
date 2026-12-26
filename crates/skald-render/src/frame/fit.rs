@@ -13,7 +13,10 @@ pub struct Wish {
 
 impl Passes {
     pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, r: &Wish, n: u64, live: bool) -> Result<()> {
-        self.fog.fit(gpu, r.quality.fog, n, live)?;
+        match &mut self.raster {
+            Some(light) => light.fog.fit(gpu, r.quality.fog)?,
+            None => self.fog.fit(gpu, r.quality.fog, n, live)?,
+        }
         self.post.fit(gpu, v, r, live)
     }
     pub fn shift(&mut self, by: Vec3) {
@@ -22,7 +25,10 @@ impl Passes {
         self.glass.shift();
         self.weather.shift(Vec2::new(by.x, by.z));
         self.rays.iter_mut().for_each(|r| r.contact.shift());
-        self.raster.iter_mut().for_each(|r| r.shadows.forget());
+        self.raster.iter_mut().for_each(|r| {
+            r.shadows.forget();
+            r.shadows.roofs.forget();
+        });
         self.lamps.shift(by);
     }
 }

@@ -2,7 +2,7 @@ use crate::{View, frame::Ctx};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Format, Go, Pass, Plan, Step};
-use skald_gpu::{Bound, Buffer, Cmd, Pipe, Pipelines, Steps};
+use skald_gpu::{Bound, Buffer, Cmd, Image, Pipe, Pipelines, Steps};
 
 const FILE: &str = "raster_shade.slang";
 const ENTRIES: [(&str, &str); 5] = [
@@ -17,6 +17,7 @@ const ENTRIES: [(&str, &str); 5] = [
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
 pub(super) struct ShadeValues {
     split: u32,
+    mirror: u32,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Kinds {
@@ -44,12 +45,19 @@ impl Shade {
         let all: Vec<_> = self.0.pipes().iter().copied().zip(k.used()).collect();
         all.into_iter().filter(|p| p.1).map(|p| p.0)
     }
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, visible: &Buffer, k: Kinds) -> Result<()> {
+    pub fn record(
+        &self,
+        cmd: &Cmd,
+        x: &Ctx,
+        (visible, close): (&Buffer, &Image),
+        k: Kinds,
+        mirror: bool,
+    ) -> Result<()> {
         let t = x.t;
         let surface = t.surface.as_ref().context("the way without rays has no image for its surfaces")?;
-        let bound =
-            Bound { buffers: &[x.f.into(), visible.into()], images: &[&t.vis, &t.hdr[x.cur], &t.motion, surface] };
-        self.0.record(cmd, x.pl, &bound, &jobs(k, t.res));
+        let images = [&t.vis, &t.hdr[x.cur], &t.motion, surface, close, &t.depth[x.cur], &t.full.taa[x.old]];
+        let bound = Bound { buffers: &[x.f.into(), visible.into()], images: &images };
+        self.0.record(cmd, x.pl, &bound, &jobs(k, mirror && x.reset != 1, t.res));
         Ok(())
     }
 }
@@ -59,22 +67,26 @@ pub(super) fn pass() -> Result<Pass> {
     let numbers = p.image("numbers", Format::R32U);
     let (color, motion) = (p.image("color", Format::Rgba16F), p.image("motion", Format::Rgba16F));
     let surface = p.image("surface", Format::Rgba8);
+    let close = p.image("close", Format::Rgba8);
+    let depth = p.image("depth", Format::Depth32F);
+    let before = p.image("before", Format::Rgba16F);
     for (file, entry) in ENTRIES {
         let step = Step::compute(file, entry, [8, 8, 1]);
-        p.step(step.reads(&[frame, visible, numbers]).writes(&[color, motion, surface]));
+        p.step(step.reads(&[frame, visible, numbers, close, depth, before]).writes(&[color, motion, surface]));
     }
     p.done()
 }
-pub(super) fn jobs(k: Kinds, [w, h]: [u32; 2]) -> [(Go, ShadeValues); ENTRIES.len()] {
-    let values = ShadeValues { split: k.rich as u32 };
+pub(super) fn jobs(k: Kinds, mirror: bool, [w, h]: [u32; 2]) -> [(Go, ShadeValues); ENTRIES.len()] {
+    let values = ShadeValues { split: k.rich as u32, mirror: mirror as u32 };
     k.used().map(|on| (if on { Go::Over([w, h, 1]) } else { Go::Skip }, values))
 }
 
 #[test]
 fn every_pixel_is_shaded_once() {
-    let on = |rich, marked, land| jobs(Kinds { rich, marked, land }, [64, 32]).map(|j| j.0 != Go::Skip);
+    let on = |rich, marked, land| jobs(Kinds { rich, marked, land }, false, [64, 32]).map(|j| j.0 != Go::Skip);
     assert_eq!(on(false, false, false), [true, false, false, false, false]);
     assert_eq!(on(true, false, false), [true, false, true, false, false]);
     assert_eq!(on(true, true, true), [false, true, false, true, true]);
-    assert_eq!(jobs(Kinds::default(), [64, 32])[0], (Go::Over([64, 32, 1]), ShadeValues { split: 0 }));
+    let first = jobs(Kinds::default(), true, [64, 32])[0];
+    assert_eq!(first, (Go::Over([64, 32, 1]), ShadeValues { split: 0, mirror: 1 }));
 }
