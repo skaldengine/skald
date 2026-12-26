@@ -8,7 +8,7 @@ use skald_core::{
     script::all_std,
 };
 use skald_packages::lacks::{Thing, lacks};
-use skald_upgrade::{Back, Look, Plan, files, plan, recover, write};
+use skald_upgrade::{Back, Look, Plan, Start, files, plan, recover, write};
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -41,13 +41,21 @@ pub fn all(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     if o.undo {
         return run(root, game, o);
     }
-    let back = if o.dry { None } else { recover(&root.game(game))? };
-    let (mut missing, mut added) = (missing(&root.game(game)), vec![]);
+    let dir = root.game(game);
+    let back = if o.dry { None } else { recover(&dir)? };
+    let (mut missing, mut added, mut start) = (missing(&dir), vec![], None);
     if !missing.is_empty() && !o.dry && (o.packages || wants(&missing)?) {
+        start = Some(Start::of(&dir));
         package::add_to(root, game, &missing)?;
         added = std::mem::take(&mut missing);
     }
-    let mut value = run(root, game, o)?;
+    let mut value = match (from(root, game, o, start.as_ref()), start) {
+        (Err(e), Some(start)) => {
+            start.put_back(&dir)?;
+            return Err(e);
+        }
+        (done, _) => done?,
+    };
     if let Some(back) = back {
         value["note"] = json!(taken_back(BACK, &back));
     }
@@ -74,6 +82,9 @@ fn wants(missing: &[String]) -> Result<bool> {
     Ok(package::is_asked() && package::says_yes(&question)?)
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
+    from(root, game, o, None)
+}
+fn from(root: &Workspace, game: &str, o: &Opts, start: Option<&Start>) -> Result<Value> {
     let dir = root.game(game);
     if o.undo {
         return undo::undo(root, &dir, o.dry);
@@ -88,7 +99,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         return Ok(answer(&plan, look_at, more));
     }
     let back = recover(&dir)?;
-    let plan = plan(&files(&dir)?, ENGINE, o.objects)?;
+    let mut plan = plan(&files(&dir)?, ENGINE, o.objects)?;
     let whole = plan.changes.iter().any(|c| c.new != "game.toml");
     let look_at = RefCell::new(loads::scripts(&plan)?);
     let before = if whole { loads::prefabs(root, game) } else { Default::default() };
@@ -101,6 +112,9 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     if o.objects && has_parts(&plan) {
         log::warn!("{SAVES}");
         more["saved_games"] = json!(SAVES);
+    }
+    if let Some(start) = start {
+        start.enter(&dir, &mut plan);
     }
     write(&dir, &keep, &plan, &check, &|_| Ok(()))?;
     if !plan.changes.is_empty() {

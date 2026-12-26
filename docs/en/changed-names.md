@@ -2,7 +2,7 @@
 
 The engine began in German, and some names in files and scripts stayed that way until 0.3.0. Now all of them are English. The engine no longer knows the old ones, with a single exception: a saved game of a player is found under its old name and goes on under the new one.
 
-A game from before is converted with one command, in its folder:
+A game from before is converted with one command, in its folder. [From 0.2 to 0.3](upgrade-to-0-3.md) goes through it step by step:
 
 ```sh
 skald upgrade

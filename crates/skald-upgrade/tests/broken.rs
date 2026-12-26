@@ -2,7 +2,7 @@ mod help;
 
 use anyhow::bail;
 use help::{ENGINE, GAME, after};
-use skald_upgrade::{Files, Plan, files, last, plan, recover, unfinished, write};
+use skald_upgrade::{Files, Plan, Start, files, last, plan, recover, unfinished, write};
 use std::{
     cell::RefCell,
     fs,
@@ -189,5 +189,37 @@ fn a_way_back_that_was_killed_leaves_the_upgraded_game() {
         assert_eq!(files(&game.dir).unwrap(), after(&game.before, &game.plan), "{at}");
         last(&game.dir, &keeps).unwrap().unwrap().write(&game.dir, &|_| Ok(())).unwrap();
         game.is_old(at);
+    }
+}
+
+#[test]
+fn packages_that_came_with_an_upgrade_go_with_it() {
+    for at in ["", "begun", "swapped packages.lock", "swapped game.toml", "checked"] {
+        let mut game = Game::new("packages");
+        let [head, lock] = ["game.toml", "packages.lock"].map(|f| game.dir.join(f));
+        let start = Start::of(&game.dir);
+        let add = || {
+            fs::write(&head, format!("{GAME}\n[packages]\nlamps = \"1.0\"\n")).unwrap();
+            fs::write(&lock, "# The lamps\n").unwrap();
+        };
+        add();
+        start.put_back(&game.dir).unwrap();
+        game.is_old(at);
+        assert!(!lock.exists());
+        add();
+        game.plan = plan(&files(&game.dir).unwrap(), ENGINE, true).unwrap();
+        start.enter(&game.dir, &mut game.plan);
+        if at.is_empty() {
+            game.write(&|_| Ok(())).unwrap();
+            assert!(lock.exists() && fs::read_to_string(&head).unwrap().contains("[packages]"));
+            let taken = last(&game.dir, &[game.dir.join("cache/upgrade/x")]).unwrap().unwrap();
+            assert_eq!(taken.gone, ["packages.lock"]);
+            taken.write(&game.dir, &|_| Ok(())).unwrap();
+        } else {
+            killed(at, |step| game.write(step));
+            assert!(recover(&game.dir).unwrap().unwrap().changed.is_none(), "{at}");
+        }
+        game.is_old(at);
+        assert!(!lock.exists(), "{at}");
     }
 }

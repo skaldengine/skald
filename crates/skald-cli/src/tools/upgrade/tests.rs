@@ -109,7 +109,7 @@ fn a_script_the_upgrade_would_break_stops_it() {
         before: before.into(),
         after: "local = 1\n".into(),
     };
-    let plan = |before: &str| Plan { changes: vec![change(before)], look_at: vec![] };
+    let plan = |before: &str| Plan { changes: vec![change(before)], ..Default::default() };
     let told = loads::scripts(&plan("local a = 1\n")).unwrap_err().to_string();
     assert!(told.contains("upgrade of scripts/a.luau went wrong, nothing was changed"), "{told}");
     let all = loads::scripts(&plan("local = 2\n")).unwrap();

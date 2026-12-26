@@ -15,7 +15,8 @@ pub fn undo(root: &Workspace, dir: &Path, dry: bool) -> Result<Value> {
     }
     let taken = last(dir, &keeps(root, dir))?
         .context("There is no upgrade of this game to take back: cache/upgrade/ has no list of one")?;
-    let mut answer = json!({ "taken_back": taken.plan.changes.iter().map(|c| &c.new).collect::<Vec<_>>() });
+    let names: Vec<&String> = taken.plan.changes.iter().map(|c| &c.new).chain(&taken.gone).collect();
+    let mut answer = json!({ "taken_back": names });
     if dry {
         answer["dry"] = json!(true);
         return Ok(answer);

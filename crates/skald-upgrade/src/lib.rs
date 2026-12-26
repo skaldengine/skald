@@ -8,6 +8,7 @@ mod packages;
 mod plan;
 mod scene;
 mod script;
+mod start;
 mod text;
 mod words;
 
@@ -16,3 +17,4 @@ pub use disk::{Back, recover, unfinished, write};
 pub use head::FORMAT;
 pub use one::objects;
 pub use plan::{Change, Files, Look, Plan, files, hint, plan};
+pub use start::Start;

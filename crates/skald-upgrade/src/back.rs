@@ -1,5 +1,5 @@
 use crate::{
-    disk::{Journal, RECORD, Step, write},
+    disk::{Journal, RECORD, Step, put, remove, write},
     plan::{Change, Plan},
 };
 use anyhow::{Context, Result, ensure};
@@ -13,6 +13,7 @@ const MOST: usize = 5;
 pub struct Taken {
     pub keep: PathBuf,
     pub plan: Plan,
+    pub gone: Vec<String>,
 }
 
 pub fn last(game: &Path, keeps: &[PathBuf]) -> Result<Option<Taken>> {
@@ -25,7 +26,18 @@ pub fn last(game: &Path, keeps: &[PathBuf]) -> Result<Option<Taken>> {
             continue;
         }
         let (mut changes, mut changed, mut back) = (vec![], vec![], true);
+        let mut gone = vec![];
         for s in &list.swaps {
+            if s.fresh {
+                let now = fs::read(game.join(&s.new)).ok();
+                back &= now.is_none();
+                match now {
+                    Some(now) if s.made(&now) => gone.push(s.new.clone()),
+                    Some(_) => changed.push(s.new.as_str()),
+                    None => {}
+                }
+                continue;
+            }
             let kept = keep.join(&s.old);
             let after = fs::read(&kept).with_context(|| format!("{} cannot be read", kept.display()))?;
             let (old, new) = (fs::read(game.join(&s.old)).ok(), fs::read(game.join(&s.new)).ok());
@@ -51,7 +63,7 @@ pub fn last(game: &Path, keeps: &[PathBuf]) -> Result<Option<Taken>> {
             changed[..changed.len().min(MOST)].join(", "),
             keep.display()
         );
-        return Ok(Some(Taken { keep: keep.clone(), plan: Plan { changes, look_at: vec![] } }));
+        return Ok(Some(Taken { keep: keep.clone(), gone, plan: Plan { changes, ..Default::default() } }));
     }
     Ok(None)
 }
@@ -60,7 +72,19 @@ impl Taken {
         self.keep.join("taken_back")
     }
     pub fn write(&self, game: &Path, step: Step) -> Result<()> {
-        write(game, &self.new_files(), &self.plan, &|| Ok(()), step)?;
+        let read = |file: &String| -> Result<_> {
+            let bytes = fs::read(game.join(file))?;
+            Ok((game.join(file), self.new_files().join(file), bytes))
+        };
+        let gone = self.gone.iter().map(read).collect::<Result<Vec<_>>>()?;
+        for (file, kept, bytes) in &gone {
+            put(kept, bytes)?;
+            remove(file)?;
+        }
+        if let Err(e) = write(game, &self.new_files(), &self.plan, &|| Ok(()), step) {
+            gone.iter().try_for_each(|(file, _, bytes)| put(file, bytes))?;
+            return Err(e);
+        }
         fs::rename(self.keep.join(RECORD), self.new_files().join("of_the_upgrade.json")).ok();
         Ok(())
     }

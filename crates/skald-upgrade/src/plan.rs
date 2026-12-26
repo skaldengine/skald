@@ -34,6 +34,7 @@ pub struct Change {
 pub struct Plan {
     pub changes: Vec<Change>,
     pub look_at: Vec<Look>,
+    pub first: BTreeMap<String, Option<Vec<u8>>>,
 }
 
 pub type Files = BTreeMap<String, Vec<u8>>;
@@ -69,7 +70,7 @@ pub fn plan(files: &Files, engine: &str, objects: bool) -> Result<Plan> {
     let head = Head::read(&head_text, engine)?;
     if let Some(newer) = head.newer {
         let why = format!("this game was last used with Skald {newer}, which is newer than this one ({engine})");
-        return Ok(Plan { changes: vec![], look_at: vec![Look { file: GAME.into(), line: 1, why }] });
+        return Ok(Plan { look_at: vec![Look { file: GAME.into(), line: 1, why }], ..Default::default() });
     }
     let convert = objects && head.format < FORMAT;
     let spoken = if head.old_words { Some(words(files)?) } else { None };
@@ -164,6 +165,9 @@ fn everything(files: &Files, notes: &[Note]) -> Result<Plan> {
 }
 
 impl Plan {
+    pub(crate) fn at_first<'a>(&'a self, c: &'a Change) -> Option<&'a Vec<u8>> {
+        self.first.get(&c.old).map_or(Some(&c.before), Option::as_ref)
+    }
     fn take(&mut self, files: &Files, pages: &mut BTreeMap<String, (String, Page)>) -> Result<()> {
         for (old, (new, page)) in std::mem::take(pages) {
             self.look_at.extend(page.told().map(|(line, why)| Look { file: new.clone(), line, why: why.into() }));
