@@ -1,11 +1,11 @@
 use super::R;
 use crate::tally;
 use mlua::{Function, Lua, debug::Debug, ffi};
-use skald_work::part;
+use skald_work::{Instant, part};
 use std::{
     collections::{HashMap, HashSet},
     sync::{LazyLock, Mutex, MutexGuard, PoisonError},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const ENOUGH: u32 = 3;

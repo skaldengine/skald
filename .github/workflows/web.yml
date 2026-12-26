@@ -1,8 +1,6 @@
 name: Web
 on:
   workflow_dispatch:
-  push:
-    branches: ["ci-web-*", "!ci-web-draw*"]
 permissions:
   contents: read
 concurrency:
