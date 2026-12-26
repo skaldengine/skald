@@ -12,7 +12,8 @@ while [ $# -ge 2 ]; do
   cd "half$n"
   mkdir -p scripts/parts
   printf 'local Drum = {}\nfunction Drum.new() return {} end\nreturn Drum\n' > scripts/parts/drum.luau
-  sed -i 's/^parts\.spin.*/&\nparts.drum = {}/' scenes/start.toml
+  sed -i '/^format/d' game.toml
+  sed -i 's/^\[\[object\]\]/[[entity]]/; s/^spin = \(.*\)/parts.spin = \1\nparts.drum = {}/' scenes/start.toml
   "$skald" upgrade --objects
   kept=$(echo cache/upgrade/*/)
   mkdir .upgrade

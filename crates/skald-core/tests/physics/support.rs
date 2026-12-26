@@ -86,6 +86,8 @@ fn models(dir: &std::path::Path) {
     man.save(&dir.join("man.skraw")).unwrap();
     man.save(&dir.join("man_bare.skraw")).unwrap();
 }
+const CARS: &str = "format = 2\nname = \"cars\"\nversion = \"0.1.0\"\nnative = [\"cars\"]\n";
+
 static ROOT: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 
 fn own_root() -> std::path::PathBuf {
@@ -112,11 +114,12 @@ impl Yard {
         let fist = format!("{who}[smash]\nblow = 400\n");
         let game = format!(
             "title = \"t\"\nstart = \"{name}\"\n\
-             preload = [\"wall\", \"jar\", \"tower\", \"sack\", \"bridge\", \"man_bare\"]"
+             preload = [\"wall\", \"jar\", \"tower\", \"sack\", \"bridge\", \"man_bare\"]\n[packages]\ncars = \"0.1\""
         );
         let [scene_file, script] = [format!("games/t/scenes/{name}.toml"), format!("games/t/scripts/{name}.luau")];
         let files = [
             ("games/t/game.toml", &game[..]),
+            ("games/t/packages/cars/package.toml", CARS),
             ("games/t/materials.toml", ""),
             (
                 "games/t/breakables.toml",

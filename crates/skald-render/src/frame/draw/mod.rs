@@ -24,7 +24,7 @@ struct End<'a> {
     method: Method,
     taste: Taste<'a>,
     luts: &'a HashMap<String, (u32, u64)>,
-    font: u32,
+    font: super::ui::Font<'a>,
 }
 
 impl Renderer {
@@ -63,7 +63,7 @@ impl Renderer {
             method: Method::of(&self.upscaling.name),
             taste: Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n },
             luts: &self.luts,
-            font: self.font,
+            font: super::ui::Font { tex: self.font, px: self.letters.as_deref() },
         };
         let visible = self.passes.visible().map_or(0, |b| b.addr);
         let Passes { common, rays, raster } = &mut *self.passes;
@@ -124,7 +124,7 @@ impl Common {
         cmd.scope("ui", |cmd| {
             self.ui.renew(cmd, x.v)?;
             for img in std::iter::once(&x.t.full.ldr).chain(mid) {
-                self.ui.record(cmd, x, end.font, img);
+                self.ui.record(cmd, x, end.font, img)?;
                 rest.into_iter().for_each(|look| self.post.display(cmd, x, look, img));
             }
             anyhow::Ok(())

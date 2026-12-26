@@ -56,6 +56,9 @@ impl Cmd {
             unsafe { self.gpu.dev.cmd_bind_descriptor_sets(self.raw, bp, self.gpu.layout, 0, &[self.gpu.set], &[]) };
         }
     }
+    pub fn mark(&self, name: &str) {
+        self.gpu.step(self.raw, name);
+    }
     pub fn scope<R>(&mut self, name: &'static str, f: impl FnOnce(&mut Self) -> R) -> R {
         skald_work::part!(name);
         self.scope_as(name, f)

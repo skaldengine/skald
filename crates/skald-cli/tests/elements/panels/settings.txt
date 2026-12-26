@@ -511,7 +511,17 @@ panel "Settings"
   button "Usual keys of Changes of agents need no review" hidden
   row "Pause agents" hidden
   button "Usual keys of Pause agents" hidden
+  row "New screen …" hidden
+  button "Usual keys of New screen …" hidden
   row "Build the server" hidden
   button "Usual keys of Build the server" hidden
   row "Explain the selection" = "F1" hidden
   button "Usual keys of Explain the selection" hidden
+  row "Delete block" = "Menus: Delete" hidden
+  button "Usual keys of Delete block" hidden
+  row "Duplicate block" = "Menus: Ctrl+D" hidden
+  button "Usual keys of Duplicate block" hidden
+  row "Move block forward" = "Menus: Alt+Up" hidden
+  button "Usual keys of Move block forward" hidden
+  row "Move block back" = "Menus: Alt+Down" hidden
+  button "Usual keys of Move block back" hidden

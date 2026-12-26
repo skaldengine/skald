@@ -1,6 +1,27 @@
 [module]
 "skald/platformer" = "@platformer"
 "skald/platformer/leap" = "@platformer/leap"
+"skald/drive" = "@cars"
+"skald/drive/aids" = "@cars/aids"
+"skald/drive/camera" = "@cars/camera"
+"skald/drive/dash" = "@cars/dash"
+"skald/drive/hud" = "@cars/hud"
+"skald/drive/shots" = "@cars/shots"
+"skald/race" = "@racing"
+"skald/race/adapt" = "@racing/adapt"
+"skald/race/cup" = "@racing/cup"
+"skald/race/drift" = "@racing/drift"
+"skald/race/ghost" = "@racing/ghost"
+"skald/race/hud" = "@racing/hud"
+"skald/race/livery" = "@racing/livery"
+"skald/race/online" = "@racing/online"
+"skald/race/pit" = "@racing/pit"
+"skald/race/replay" = "@racing/replay"
+"skald/race/series" = "@racing/series"
+"skald/race/sky" = "@racing/sky"
+"skald/race/strategy" = "@racing/strategy"
+"skald/race/workshop" = "@racing/workshop"
+"skald/race/workshop_menu" = "@racing/workshop_menu"
 "skald/cutscene" = "@story/cutscene"
 "skald/cutscene/actor" = "@story/cutscene/actor"
 "skald/cutscene/ease" = "@story/cutscene/ease"
@@ -47,6 +68,7 @@
 [page]
 platformer = "platformer"
 fight = "effects"
+"racing-game" = "racing"
 
 [effect]
 effects = [

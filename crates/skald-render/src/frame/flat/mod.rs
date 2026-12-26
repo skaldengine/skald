@@ -7,11 +7,15 @@ mod targets;
 #[cfg(feature = "web")]
 pub mod web;
 
-use super::{snap::Snap, ui::Ui};
+use super::{
+    picture::Picture,
+    snap::Snap,
+    ui::{Font, Ui},
+};
 use crate::{FlatView, Look, Part, View};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, Pipelines};
 use targets::Targets;
 
 #[repr(C)]
@@ -42,7 +46,7 @@ struct FlatGpu {
 const NONE: u32 = u32::MAX;
 
 pub struct Set<'a> {
-    pub font: u32,
+    pub font: Font<'a>,
     pub ui: u64,
     pub n: u64,
     pub look: &'a Look,
@@ -66,7 +70,7 @@ pub struct Flat {
     ui: Ui,
     pub snap: Snap,
     t: Vec<Targets>,
-    whole: Option<Image>,
+    whole: Option<Picture>,
 }
 impl Flat {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
@@ -76,13 +80,16 @@ impl Flat {
             glow: glow::Glow::new(pl),
             paint: paint::Paint::new(pl),
             finish: finish::Finish::new(pl),
-            ui: Ui::new(pl),
+            ui: Ui::new(gpu, pl),
             snap: Default::default(),
             t: vec![],
             whole: None,
         })
     }
     pub fn picture(&self) -> Option<&Image> {
+        self.shown().map(|p| &**p)
+    }
+    fn shown(&self) -> Option<&Picture> {
         self.whole.as_ref().or(self.t.first().map(|t| &t.ldr))
     }
     pub fn wide(&self) -> bool {
@@ -125,7 +132,7 @@ impl Flat {
         self.snap.record(cmd, on, s.n)?;
         cmd.scope("ui", |cmd| {
             self.ui.renew(cmd, v)?;
-            self.ui.over(cmd, pl, v, (s.font, s.ui), on, wide);
+            self.ui.over(cmd, pl, v, (s.font, s.ui), on)?;
             self.finish.display(cmd, pl, s, on);
             anyhow::Ok(())
         })
@@ -137,8 +144,7 @@ impl Flat {
         };
         let format = targets::picture(wide);
         if self.whole.as_ref().is_none_or(|w| [w.w(), w.h()] != out || w.format != format) {
-            let d = ImageDesc::d2("split screen", format, out[0], out[1]).storage().color();
-            self.whole = Some(gpu.image(&d)?);
+            self.whole = Some(Picture::new(gpu, "split screen", format, out)?);
         }
         Ok(())
     }

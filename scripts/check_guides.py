@@ -32,6 +32,7 @@ GUIDES = [
     ("first-story-game.md", None, None),
     ("first-online-game.md", None, None),
     ("first-shader.md", None, "Ready to take along"),
+    ("first-screen.md", None, None),
     ("2d.md", "Your first 2D game", "What to do next"),
 ]
 LEFT_OUT = {"play", "dev", "edit", "look", "change", "doctor", "build"}

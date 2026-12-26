@@ -1,4 +1,4 @@
-# Ground, sky, one cube. All keys: skald docs scene-format
+# Ground, sky, one cube. All keys: skald docs objects, skald docs scene-format
 [env]
 sun_angle = 140             # compass direction in degrees
 sun_height = 34
@@ -24,12 +24,13 @@ pos = [2.6, 1.9, 3.8]
 target = [0, 0.7, 0]
 fov = 42
 
-[[entity]]
+[[object]]
 name = "plain"
 model = "plain"
-[[entity]]
+
+[[object]]
 name = "cube"
 model = "cube"
 pos = [0, 0.4, 0]
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
-parts.spin = { speed = 20, float = 0.06 }
+spin = { speed = 20, float = 0.06 }

@@ -1,6 +1,6 @@
 # Lights
 
-Every lamp casts traced shadows, shows in reflections and draws its shape into fog. There can be thousands of them. The keys on this page work in `[[light]]`, for lamps that stand in the scene, and in the `light` of an [entity](scene-format.md#entity-a-thing), for lamps that move with it.
+Every lamp casts traced shadows, shows in reflections and draws its shape into fog. There can be thousands of them. The keys on this page belong into the `light` of an [object](objects.md): a lamp alone is an object with nothing but a place and a `light`, a lantern has a model as well. In a scene of [the older form](objects.md#beside-the-old-form) they stand in `[[light]]` or in the `light` of an `[[entity]]`.
 
 For the sun, the moon and the sky use [`[env]`](scene-format.md#env-light-weather-look) or [`[sky]`](weather.md#sky), for a burning fire [`[fire]`](scene-format.md#fire), which brings its own lamp, and for a spark or an explosion the `light` of an [effect](effects.md). How bright the picture as a whole is, is a matter of [exposure](picture.md).
 
@@ -31,14 +31,13 @@ The cube is now a dark shape on a dark floor. Add a lamp at the end of the same 
 
 ```toml
 # scenes/start.toml, at the end
-[[light]]
+[[object]]
+name = "lamp"
 pos = [1.2, 1.6, 1.0]
-kelvin = 2700
-power = 20
-range = 12
+light = { kelvin = 2700, power = 20, range = 12 }
 ```
 
-A warm pool of light appears on the floor and the cube throws a soft shadow away from it. The lamp itself is not to be seen: a `[[light]]` is only the light, the lantern around it is a model. Now try one change after the other, each is visible as soon as the file is saved:
+A warm pool of light appears on the floor and the cube throws a soft shadow away from it. The lamp itself is not to be seen: a `light` is only the light, the lantern around it is a model. Now try one change after the other, each is visible as soon as the file is saved:
 
 | Change | What you see |
 |---|---|
@@ -49,36 +48,30 @@ A warm pool of light appears on the floor and the cube throws a soft shadow away
 | `curve = "candle"` | The light trembles like a flame |
 | `fog = 0.03` in `[env]` | The cone stands in the air as a beam |
 
-A lamp that a script switches, or that somebody carries, belongs to a thing instead. This is the same lamp with a name:
+A script finds the lamp by its name, `world:find("lamp")`, and an object below another one moves along with it: `name = "cube/lamp"` is a lamp that the cube carries, its `pos` counts from the cube.
 
-```toml
-# scenes/start.toml, instead of the [[light]]
-[[entity]]
-name = "lamp"
-pos = [1.2, 1.6, 1.0]
-light = { pos = [0, 0, 0], kelvin = 2700, power = 20, range = 12 }
-```
-
-`pos = [0, 0, 0]` puts the source at the origin of the thing. Without it the source hangs one metre above it, that is the default.
+The source is at the origin of the object. `light = { pos = [0, 0.4, 0], … }` puts it higher, for the flame in a lantern that stands on its foot.
 
 ## Which lamp for what
 
 ```toml
-[[light]]                       # a projector
-kind = "spot"
+[[object]]                      # a projector
+name = "projector"
 pos = [0, 14, -38]
+[object.light]
+kind = "spot"
 target = [0, 7, -30]
 outer = 11
 texture = "rose"                # lights/rose.png
 power = 9000
 range = 60
 
-[[entity]]                      # a paper screen that glows
+[[object]]                      # a paper screen that glows
 model = "screen"
 pos = [3.5, 0, -8]
 light = { kind = "rect", pos = [0, 1, 0], dir = [0, 0, 1], size = [1.1, 1.9], kelvin = 2600, power = 5 }
 
-[[entity]]                      # a lantern: its glowing panes are the lamp
+[[object]]                      # a lantern: its glowing panes are the lamp
 model = "lantern"
 glow = 1
 light = { kind = "mesh", curve = "candle" }
@@ -93,9 +86,9 @@ light = { kind = "mesh", curve = "candle" }
 | `"rect"` | A glowing rectangle: window, sign, screen | Width and height |
 | `"disc"` | A glowing disc | Diameter, the second number is ignored |
 | `"tube"` | A glowing rod across `dir`, as thick as twice `radius` | Length, the second number is ignored |
-| `"mesh"` | Everything that glows on the model of the entity | |
+| `"mesh"` | Everything that glows on the model of the object | |
 
-A mesh light takes its colour and strength from `emissive` of the material and the `glow` of the entity, so changing `glow` changes both. `power` and `color` only multiply it, by default with 1. The model needs a material with `emissive` when it is loaded. Characters cannot be mesh lights, but they can carry an entity that is one. Without `light`, glowing parts still brighten their surroundings through indirect light. That costs nothing extra, but it is noisy when the glowing part is small and bright.
+A mesh light takes its colour and strength from `emissive` of the material and the `glow` of the object, so changing `glow` changes both. `power` and `color` only multiply it, by default with 1. The model needs a material with `emissive` when it is loaded. Characters cannot be mesh lights, but they can carry an object that is one. Without `light`, glowing parts still brighten their surroundings through indirect light. That costs nothing extra, but it is noisy when the glowing part is small and bright.
 
 The glowing parts of a model are gathered into at most 128 pieces, and every one shines from its own place. That is enough for the panes of a lantern or the letters of a sign. A chandelier with hundreds of small bulbs in one model is better lit by a few point lights.
 
@@ -115,9 +108,9 @@ A rough guide:
 | Key | Default | Meaning |
 |---|---|---|
 | `kind` | `"point"` | See above |
-| `pos` | `[0, 1, 0]` | Metres. On an entity: relative to it. In a [2D scene](2d.md) two numbers, a third is the height in front of the plane |
-| `dir` | `[0, -1, 0]` | Where it shines, of any length but 0. On an entity the direction turns with it. |
-| `target` | – | Instead of `dir`: a point in the world it aims at. Also on an entity it is a place in the world, so the lamp keeps aiming at it while the thing moves |
+| `pos` | `[0, 0, 0]` | Metres, from the origin of the object. In the older form the default is `[0, 1, 0]`, and in `[[light]]` it is the place in the world. In a [2D scene](2d.md) two numbers, a third is the height in front of the plane |
+| `dir` | `[0, -1, 0]` | Where it shines, of any length but 0. The direction turns with the object. |
+| `target` | – | Instead of `dir`: a point in the world it aims at. It is a place in the world, so the lamp keeps aiming at it while the thing moves |
 | `roll` | 0 | Turns rectangles, rods and pictures around `dir`, in degrees. Without it, the width is horizontal. A rod with `roll = 90` stands upright. |
 | `color` | `[1, 0.45, 0.14]` | Linear RGB. White for mesh lights and with `kelvin`. |
 | `kelvin` | 0 | Colour temperature, 1000 to 20000: 1900 candle, 2700 light bulb, 6500 daylight, 10000 blue sky. `color` then acts as a filter. |
@@ -180,18 +173,20 @@ The picture is multiplied with the colour of the lamp, so a coloured window want
 
 ## Channels
 
-Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`. Skin and hair always listen to channel 1 only. For a light that goes with a figure there is [`[key_light]`](picture.md#key_light-light-that-follows-a-figure).
+Numbers from 1 to 8 decide which lamp lights which thing. An object listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`. Skin and hair always listen to channel 1 only. For a light that goes with a figure there is [`[key_light]`](picture.md#key_light-light-that-follows-a-figure).
 
 ```toml
-[[entity]]                      # hears both channels
+[[object]]                      # hears both channels
 name = "statue"
 model = "statue"
 pos = [5.3, 0, -15]
 channels = [1, 2]
 
-[[light]]                       # a cold rim from behind that meets the statue and not the wall
-kind = "spot"
+[[object]]                      # a cold rim from behind that meets the statue and not the wall
+name = "rim"
 pos = [2.4, 3.2, -13.4]
+[object.light]
+kind = "spot"
 target = [5.3, 1.2, -15]
 outer = 26
 channels = [2]
@@ -209,11 +204,11 @@ pos = [0, 0, -2]
 channels = [2]
 color = [1.6, 0.5, 0.17]
 
-[[entity]]                      # the same light for everything on channel 1, less saturated
+[[object]]                      # the same light for everything on channel 1, less saturated
 pos = [0, 0, -2]
 fire = { bright = 0, color = [1.6, 0.65, 0.35], fog = 0, channels = [1] }
 
-[[entity]]
+[[object]]
 name = "ground"
 model = "ground"
 channels = [2]
@@ -257,13 +252,13 @@ lantern:attach(hero, "hand_r")                          -- carry it
 
 The table changes only the keys that are in it. `lantern:light{ kind = "point" }` on a lamp that had `outer` and `texture` keeps both. Setting `lantern.power` on a thing without a lamp gives it one with the defaults.
 
-A `[[light]]` of the scene has no name, so a script cannot reach it, and neither can `skald set`. Give a lamp that should change to an entity, as in [the first lamp](#the-first-lamp). An entity without a `model` is fine for this.
+A script and `skald set` reach a lamp by the name of its object. Neither can reach a `[[light]]` of the older form, which has no name for them.
 
 A light switch, complete. The lamp fades instead of jumping, the pane of its model with it:
 
 ```toml
 # scenes/start.toml, at the end
-[[entity]]
+[[object]]
 name = "ceiling"
 pos = [0, 2.6, 0]
 light = { kind = "disc", pos = [0, 0, 0], size = [0.5, 1], kelvin = 3000, power = 12, range = 10 }
@@ -289,7 +284,7 @@ end)
 
 The loop stands for whatever should switch it, usually a key or one of the [parts](building-blocks.md) like a lever or a plate.
 
-`skald query <name>` shows position, direction, cone and size of a thing's lamp, `skald query lights` those of all `[[light]]` in the scene.
+`skald query <name>` shows position, direction, cone and size of a thing's lamp, `skald query lights` those of all lamps that stand alone in the scene.
 
 ## Fog and dust
 
@@ -355,7 +350,7 @@ density = 0.012
 dust = 0.28
 
 # 3. The main light, warm against the cold moon: paper screens along one wall
-[[entity]]
+[[object]]
 name = "screen"
 model = "screen"
 pos = [3.55, 0, -7.7]
@@ -363,9 +358,11 @@ rot = [-104, 0, 0]
 light = { kind = "rect", pos = [0, 1.07, 0], dir = [0, 0, 1], size = [1.1, 1.9], kelvin = 2600, power = 5, range = 12 }
 
 # 4. Something that moves: a tube with a loose contact far at the back
-[[light]]
-kind = "tube"
+[[object]]
+name = "tube"
 pos = [-3.4, 1.06, -18.4]
+[object.light]
+kind = "tube"
 dir = [1, 0, 0]
 roll = 90
 size = [1.6, 1]
@@ -422,7 +419,7 @@ Messages, word for word, and what they want:
 | Message | |
 |---|---|
 | `there is no picture lights/rose.png or .ies. Available: {…}` | The file is missing or was added while the dev mode was running. The list shows what was found at the start |
-| `kind = "mesh" only works in the light of an entity with a model` | A `[[light]]`, a character or an entity without `model` cannot be a mesh light |
+| `kind = "mesh" only works in the light of an entity with a model` | A character or an object without `model` cannot be a mesh light |
 | `a mesh light takes its strength from the material, remove unit` | Change `emissive` of the material or `glow` of the thing |
 | `outer has to be between 1 and 179 degrees` | The cone is counted from its middle: 90 is already half of everything |
 | `kelvin has to be between 1000 and 20000` | 0 switches it off |

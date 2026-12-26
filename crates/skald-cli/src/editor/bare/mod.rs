@@ -33,6 +33,7 @@ pub struct Bare {
     hand: Hand,
     time: f64,
     skipped: Vec<PathBuf>,
+    drawn: u32,
 }
 
 pub fn run(home: &Path, project: Option<Project>, o: &Opts) -> Result<()> {
@@ -47,6 +48,7 @@ pub fn run(home: &Path, project: Option<Project>, o: &Opts) -> Result<()> {
         hand: perform::hand(o, &own),
         time: 0.0,
         skipped: vec![],
+        drawn: 0,
     };
     let done = b.play(project, steps);
     if own.exists() {
@@ -61,7 +63,8 @@ impl Bare {
         self.start(project)?;
         let n = steps.len();
         perform::all(self, steps)?;
-        println!("{:#}", json!({"steps": n, "rest": self.hand.notes.rests, "skipped": self.skipped}));
+        let (rest, skipped, drawn) = (&self.hand.notes.rests, &self.skipped, self.drawn);
+        println!("{:#}", json!({"steps": n, "rest": rest, "skipped": skipped, "drawn": drawn}));
         Ok(())
     }
     fn start(&mut self, project: Option<Project>) -> Result<()> {
@@ -99,6 +102,7 @@ impl Bare {
         } else if let Some(f) = &mut self.front {
             done.0 = f.frame(raw, self.o.size).again;
         }
+        self.drawn += done.1 as u32;
         self.switch()?;
         Ok(done)
     }

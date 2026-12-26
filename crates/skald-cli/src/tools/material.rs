@@ -135,7 +135,7 @@ fn create(dir: &Path, name: &str, p: &Preset, l: &Look, replace: bool) -> Result
     Ok(json!({
         "material": name, "like": p.name, "about": p.about, "tile_metres": s.size, "relief_metres": s.depth,
         "table": file, "table_written": old.is_none(), "textures": dir.join("textures").join(format!("{name}_*.png")),
-        "next": format!("paint = {{ old = \"{name}\" }} at an [[entity]] puts it on a model"),
+        "next": format!("paint = {{ old = \"{name}\" }} at a thing in the scene puts it on its model"),
     }))
 }
 

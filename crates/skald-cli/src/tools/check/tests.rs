@@ -42,6 +42,19 @@ fn a_game_with_a_package_at_every_point_is_fine() {
     assert_eq!(place.mistakes("own"), "");
 }
 #[test]
+fn a_sky_that_is_not_there_is_a_mistake() {
+    let place = Place::new("sky");
+    place.put("games/plain/scenes/start.toml", "[env]\nsky_image = \"dusk\"\n");
+    let says = place.mistakes("plain");
+    assert!(
+        says.contains("scenes/start.toml, sky_image: the sky 'dusk' is missing, it belongs into skies/dusk.hdr"),
+        "{says}"
+    );
+    fs::create_dir_all(place.0.join("games/plain/skies")).unwrap();
+    place.put("games/plain/skies/dusk.hdr", "#?RADIANCE");
+    assert_eq!(place.mistakes("plain"), "");
+}
+#[test]
 fn planted_mistakes_are_found() {
     let found = Place::new("wrong").mistakes("wrong");
     for says in [

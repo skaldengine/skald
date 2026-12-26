@@ -2,6 +2,8 @@
 
 A car is a text file. `cars/gt.toml` holds masses, springs, tyres, engine, gearbox, brakes and wings in the units of a data sheet, and the car then drives the way such a car drives: weight shifts under braking, tyres slide when they are asked for too much, get hot and wear, the turbo comes late, a kerb kicks. Tracks, opponents and races have a page of their own: [Racing](racing.md). So do cars that fill the roads of an open world: [Traffic](traffic.md).
 
+Cars are switched on by the package [`cars`](#the-package-cars): `skald package add cars` in the folder of the game. Games of the kind `racing` have it already.
+
 ```toml
 # cars/kestrel.toml
 preset = "gt"                # start from hatchback, muscle, gt, rally, kart, truck, bike, bicycle or tank
@@ -22,7 +24,7 @@ ground = true
 ```
 
 ```lua
-local drive = require("skald/drive")
+local drive = require("@cars")
 function tick(dt)
     local car = world:find("player").car
     drive.input(car, dt)                 -- keyboard or gamepad
@@ -128,8 +130,8 @@ pos = [0, 0.05, 20]
 
 ```lua
 -- scripts/mine.luau
-local drive = require("skald/drive")
-local race = require("skald/race")
+local drive = require("@cars")
+local race = require("@racing")
 local menu = require("skald/menu")
 local player = world:find("player")
 
@@ -371,7 +373,7 @@ grip = 1.02
 | `roll` | Rolling resistance, as a share of the load |
 | `round` | 0 = flat like on a car, 1 = round like on a motorcycle: leaning costs no grip |
 
-Tyres get warm where they slide and roll, wear down, and hold less when they are cold, too hot or worn. A road tyre lasts for an evening; `car.thirst` or `wear` of [`race.start`](racing.md#race) makes it matter in a short race. One that is worn through goes flat, and so does one that `car:puncture(wheel)` or, in a race with [pit stops](racing.md#pit-stops), a hard crash next to it slits open.
+Tyres get warm where they slide and roll, wear down, and hold less when they are cold, too hot or worn. A road tyre lasts for an evening; `car.thirst` or `wear` of [`race.start`](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/race.md#a-race) makes it matter in a short race. One that is worn through goes flat, and so does one that `car:puncture(wheel)` or, in a race with [pit stops](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/race.md#pit-stops), a hard crash next to it slits open.
 
 In standing water a tyre begins to float: the deeper the water and the faster the car, the less of it touches the road. Rain tyres hold on longer (`wet`), worn ones less long, and the rear wheels run where the front ones have pushed the water aside. `wheels[i].float` tells how far it has got.
 
@@ -415,11 +417,11 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `car:puncture(wheel, seconds)` | Wheel 1–4 loses its air within this time (1) |
 | `limiter` | m/s the engine does not go beyond, for pit lanes. nil = off |
 | `car:mend(share)` | Takes away this share of the damage (1) |
-| `frail`, `wounds` | 0–1: how much of the damage is felt while driving (0), and what is broken, see [Damage](racing-game.md#damage) |
-| `car:rebuild(changes)`, `built` | [Parts and tuning](racing-game.md#without-the-workshop) on a car that stands there, nothing = as built; does it have any? |
+| `frail`, `wounds` | 0–1: how much of the damage is felt while driving (0), and what is broken, see [Damage](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md#damage) |
+| `car:rebuild(changes)`, `built` | [Parts and tuning](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md#without-the-workshop) on a car that stands there, nothing = as built; does it have any? |
 | `car:spec(path, stock)` | A value of its file as it is now, for example `"rear.bar"`, with true as built |
-| `car:rating(changes)` | [How fast it is](racing-game.md#how-fast-is-a-car) |
-| `car:guide(mode, view)` | The [ideal line](racing-game.md#driving-aids) on the road: `"full"`, `"brake"` or `"off"` |
+| `car:rating(changes)` | [How fast it is](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md#how-fast-is-a-car) |
+| `car:guide(mode, view)` | The [ideal line](https://github.com/skaldengine/packages/blob/main/packages/cars/docs/drive.md#driving-aids) on the road: `"full"`, `"brake"` or `"off"` |
 | `airborne` | Seconds since the last wheel left the ground |
 | `slide` | Fastest rubber over the road, m/s |
 | `kick` | Hardest blow of the road on a wheel, m/s |
@@ -440,7 +442,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `things` | Everything that belongs to it: wheels, calipers, parts, lamps |
 | `lights` | 0–1, headlamps and tail lamps |
 | `wipers` | 0–1, or nil = as the rain needs it, see [`[[wiper]]`](#wiper) |
-| `inside`, `car:sit(n, on)` | true = the camera sits in the car, so the driver is not drawn. `n` is a picture of a [split screen](racing.md#several-people): the others still see somebody at the wheel. `drive.camera` sets it |
+| `inside`, `car:sit(n, on)` | true = the camera sits in the car, so the driver is not drawn. `n` is a picture of a [split screen](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/race.md#several-people): the others still see somebody at the wheel. `drive.camera` sets it |
 | `manned` | false = the model `cabin.driver` is not drawn, because somebody else sits there or nobody |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
@@ -476,17 +478,24 @@ Whoever sits behind the `cabin.wheel` of a car holds it: the hands turn with the
 
 One seat holds one character; `e:sit` reports an error if somebody is there. Whoever sits does not collide and is not pushed. The [senses](ai.md#senses) of others see them as if the thing around them were open, and they see out of it. The car itself does not know who drives it: a script sets the pedals.
 
-## `skald/drive`
+## The package `cars`
 
-| Function | |
-|---|---|
-| `drive.input(car, dt)` | Reads the actions `throttle`, `brake`, `steer_left`, `steer_right`, `handbrake`, `shift_up`, `shift_down`, `camera` and `reset` if `input.toml` has them, otherwise the movement stick and `jump`. Keys are smoothed, sticks get a curve. |
-| `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. For [replays](racing.md#replays) and films there are also `heli`, `side`, `wheel`, `back` (from the roof to the rear) and `nose` (from the front onto the windscreen). |
-| `drive.rumble(car)` | Motors of the gamepad: engine, kerbs, sliding, crashes. Part of `input`. |
-| `drive.hud(car)` | Speed, gear, revs, tyres, in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
-| `drive.dash(car)`, `drive.mirror`, `drive.aids` | [Instruments, a mirror](racing-game.md#cockpit) and [driving aids](racing-game.md#driving-aids) people choose |
+A game needs the package `cars` as soon as it has a car, a track or [traffic](traffic.md): it switches them on. It also brings what stands between a person and a car: pedals and steering from keys, stick or triggers, cameras, instruments, a mirror, driving aids, seats for several people. Fetch it once, in the folder of the game; `skald new mygame --kind racing` has it already:
 
-`drive.seat(e, { … })` gives each of several people a device, a camera and a part of the screen of their own, see [Several people](racing.md#several-people).
+```sh
+skald package add cars
+```
+
+```lua
+local drive = require("@cars")
+function tick(dt)
+    drive.input(player.car, dt)
+    drive.camera(player.car, dt)
+end
+function draw() drive.hud(player.car) end
+```
+
+The page [Driving](https://github.com/skaldengine/packages/blob/main/packages/cars/docs/drive.md), in the game `skald docs drive`, lists everything.
 
 ## Measuring a car
 

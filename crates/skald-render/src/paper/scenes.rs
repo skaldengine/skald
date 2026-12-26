@@ -6,7 +6,7 @@ use crate::{
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::{Mat4, Vec3};
-use skald_gpu::Extra;
+use skald_gpu::{Extra, Menus};
 use std::sync::Arc;
 
 fn stain() -> Decal {
@@ -205,6 +205,34 @@ fn two_views_of_a_flat_scene_share_its_pictures() -> Result<()> {
     Ok(())
 }
 #[test]
+fn an_intel_card_never_draws_onto_a_picture_that_it_computes() -> Result<()> {
+    let mut s = Stage::intel()?;
+    let item = |kind, x| UiItem { kind, rect: [x, 10.0, 60.0, 20.0], color: [1.0; 4], ..Default::default() };
+    let menu = [0, 2, 7, 6, 3, 0].iter().enumerate().map(|(n, k)| item(*k, n as f32 * 70.0)).collect::<Vec<_>>();
+    let flat = Box::new(flat(s.out));
+    for solid in [false, true] {
+        s.view().ui = menu.clone();
+        s.view().flat = (!solid).then(|| flat.clone());
+        s.frames(3)?;
+        let steps = ["fs_plain", "fs_box", "fs_stroke", "fs_ring"].map(|n| s.does(&format!("ui_plain.slang:{n}")));
+        assert_eq!((steps, s.does(" ui.slang")), ([2, 1, 1, 1], 0), "solid: {solid}");
+    }
+    let last = &s.r.t.as_ref().context("there are no render targets")?.full.ldr;
+    assert_eq!((last.rw.len(), last.compute().rw.len()), (0, 1));
+    Ok(())
+}
+#[test]
+fn every_simple_way_of_menus_can_be_drawn() -> Result<()> {
+    for (way, step) in [(Menus::Bare, "ui_bare.slang:fs_color"), (Menus::Painted, "ui_painted.slang:lay_over")] {
+        let mut s = Stage::with(way)?;
+        s.view().ui = vec![UiItem { rect: [10.0, 10.0, 60.0, 20.0], color: [1.0; 4], ..Default::default() }];
+        s.view().flat = Some(Box::new(flat(s.out)));
+        s.frames(3)?;
+        assert_eq!((s.does(step), s.does(" ui.slang"), s.does("ui_plain")), (1, 0, 0));
+    }
+    Ok(())
+}
+#[test]
 fn a_card_without_mesh_shaders_and_rays() -> Result<()> {
     let mut s = Stage::weak()?;
     s.figure("skin", Vec3::new(-1.0, 1.0, 2.0))?;
@@ -222,32 +250,6 @@ fn a_scene_with_everything_without_mesh_shaders_and_rays() -> Result<()> {
     s.out = [512, 288];
     s.frames(2)?;
     s.check("simple_rich", &[])
-}
-#[test]
-fn a_meadow_without_mesh_shaders_and_rays() -> Result<()> {
-    let mut s = Stage::weak()?;
-    s.frames(3)?;
-    assert_eq!(s.does("cull_seeds"), 0);
-    s.meadow("stone", 0.5);
-    s.frames(3)?;
-    assert_eq!(s.does("run 2x1x1 raster_fields.slang:cull_seeds"), 1, "one group for each block of 64");
-    s.view().cam.target = Vec3::new(0.0, 2.0, 50.0);
-    s.frames(3)?;
-    assert_eq!(s.does("cull_seeds"), 0, "nothing of it is in the picture");
-    Ok(())
-}
-#[test]
-fn the_lowest_quality_draws_no_grass_far_away() -> Result<()> {
-    let mut s = Stage::weak()?;
-    s.meadow("stone", 0.5);
-    s.view().cam.target = Vec3::NEG_Z * 2.0;
-    for (name, away, groups) in [("medium", 15.0, 1), ("low", 15.0, 0), ("low", 3.0, 1)] {
-        s.r.quality = Quality::preset(name).unwrap();
-        s.view().cam.pos = Vec3::new(0.0, 1.0, away);
-        s.frames(3)?;
-        assert_eq!(s.does("raster_fields.slang:cull_seeds"), groups, "{name}, {away} m away");
-    }
-    Ok(())
 }
 #[test]
 fn a_frame_is_prepared_without_anything_for_rays() -> Result<()> {

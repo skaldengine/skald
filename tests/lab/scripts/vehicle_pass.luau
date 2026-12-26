@@ -1,6 +1,6 @@
 -- Cars on a landscape: two rivals and the player race along a road the land has laid. Untouched, the car drives itself.
-local drive = require("skald/drive")
-local race = require("skald/race")
+local drive = require("@cars")
+local race = require("@racing")
 local player = world:find("player")
 local car = player.car
 local PAINTS = {

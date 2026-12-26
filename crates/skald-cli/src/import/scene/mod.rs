@@ -14,6 +14,7 @@ use super::{
     source::{Source, sentence},
     split::own_name,
 };
+use crate::form;
 use anyhow::Result;
 use glam::{Quat, Vec3};
 use group::{Moved, Row, collect};
@@ -40,13 +41,19 @@ pub fn run(j: &Job, scene: &str) -> Result<()> {
     notes.extend(made.lost.notes());
     notes.append(&mut made.notes);
     j.add_materials(&Vec::from_iter(std::mem::take(&mut made.materials)), &mut notes)?;
+    let objects = form::takes_objects(&j.dir, scene);
     let mut lamps = String::new();
     for l in lamps::all(&file, &mut notes) {
-        if !moves.any(l.node) {
+        let still = !moves.any(l.node);
+        if still && !objects {
             lamps::lamp(&l, &file, &mut lamps)?;
             continue;
         }
         let own = free(own_name(&j.name, &l.name, made.taken.len()), &mut made.taken);
+        if still {
+            lamps::named(&own, &l, &file, &mut lamps)?;
+            continue;
+        }
         let ask = bare(&file, own, l.node);
         let at = place(ask.row.pos).join(", ");
         let text = format!("\n[[entity]]\nname = \"{}\"\npos = [{at}]\n{}", ask.thing, lamps::carried(&l, &file)?);
@@ -89,7 +96,9 @@ pub fn run(j: &Job, scene: &str) -> Result<()> {
         notes.insert("The sun of the file moves, in the scene it stands still. A script can change world.env".into());
     }
     let sun = sun.map(|l| Sun { to: -file.base.transform_vector3(l.dir).normalize_or(Vec3::NEG_Y), color: l.color });
-    save(&j.dir, &format!("scenes/{scene}/{}.toml", j.name), "Scene     ", &things, &mut notes)?;
+    let own = format!("scenes/{scene}/{}.toml", j.name);
+    let things = if objects { form::scene(&own, &things)? } else { things };
+    save(&j.dir, &own, "Scene     ", &things, &mut notes)?;
     let day = Sun { to: Vec3::new(-0.6, 0.6, 0.5).normalize(), color: Vec3::new(1.0, 0.9, 0.78) };
     let main = head(scene, sun.as_ref().unwrap_or(&day), cameras.first(), made.ends);
     if j.dir.join("scenes").join(format!("{scene}.toml")).exists() {

@@ -734,7 +734,7 @@ limit = 6
 name = "vehicle_cockpit"
 scene = "vehicle"
 at = 9
-eval = "require('skald/drive').view = 'cockpit'"
+eval = "require('@cars').view = 'cockpit'"
 ui = true
 limit = 6
 [[picture]]
@@ -959,7 +959,7 @@ limit = 6
 name = "vehicle_rain"
 scene = "vehicle"
 at = 9
-eval = "world.weather:set('rain', 0); world.weather.wet = 1; require('skald/drive').view = 'cockpit'"
+eval = "world.weather:set('rain', 0); world.weather.wet = 1; require('@cars').view = 'cockpit'"
 ui = true
 limit = 6
 [[picture]]

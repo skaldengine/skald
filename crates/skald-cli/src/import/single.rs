@@ -7,6 +7,7 @@ use super::{
     source::{Source, sentence},
     store::bounds,
 };
+use crate::form;
 use anyhow::Result;
 use glam::Vec3;
 use std::collections::BTreeSet;
@@ -35,16 +36,18 @@ pub fn bring(j: &Job) -> Result<Brought> {
     j.save_model(&i.mesh, name)?;
     report(name, &i, hi - lo);
     remarks(&mut i, hi - lo);
+    let objects = form::of_objects(&j.dir);
     let figure = i.human || i.beast.is_some() || i.puppet;
     let place = if figure || !i.mesh.bones.is_empty() {
         lamps::leave(&file, &mut i);
         if i.glows {
-            i.notes.insert("It only glows if its entity has `glow = 1` in the scene".into());
+            i.notes.insert("It only glows if it has `glow = 1` in the scene".into());
         }
+        let word = if objects { "object" } else { "entity" };
         let what = if figure { "character" } else { "model" };
-        format!("[[entity]]\nname = \"{name}\"\n{what} = \"{name}\"\npos = [0, 0, 0]")
+        format!("[[{word}]]\nname = \"{name}\"\n{what} = \"{name}\"\npos = [0, 0, 0]")
     } else {
-        prefab::snippet(name, prefab::write(j, &mut file, &mut i)?)
+        prefab::snippet(name, prefab::write(j, &mut file, &mut i)?, objects)
     };
     if i.human {
         write_character(j, hi.y, &mut i)?;

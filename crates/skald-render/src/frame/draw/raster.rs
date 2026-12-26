@@ -24,6 +24,7 @@ impl Raster {
         if let Some((stars, n)) = p.weather.night(x) {
             self.stars(cmd, x, stars, n);
         }
+        self.water(w.gpu, cmd, x, w.quality)?;
         self.fall(cmd, x, w.quality.weather);
         Ok(())
     }

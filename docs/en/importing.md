@@ -29,7 +29,7 @@ The answer has one line for everything that was written. The names and numbers a
   Prefab     prefabs/chair.toml
   Prepared   has a box to collide with and gets its levels of detail from Skald.
 Done, the files are in mygame. Add this to a scene:
-[[prefab]]
+[[object]]
 name = "chair"
 prefab = "chair"
 pos = [0, 0, 0]
@@ -39,7 +39,7 @@ Read the size first. A chair of 94 m or of 9 mm has the wrong unit, and `--scale
 
 ```toml
 # scenes/start.toml
-[[prefab]]
+[[object]]
 name = "chair"
 prefab = "chair"
 pos = [1.6, 0, 0.4]
@@ -54,7 +54,7 @@ skald look --at chair --side front
 skald look --at chair --side left
 ```
 
-A figure ends with other lines: `[[entity]]` with `character = "…"`, because it moves by itself. [Your first character](first-character.md) goes on from there.
+A figure ends with other lines: `character = "…"` instead of `prefab`, because it moves by itself. [Your first character](first-character.md) goes on from there.
 
 ### Which option for what
 
@@ -97,21 +97,21 @@ Metres stay metres. glTF looks along +z and Skald along −z, so everything is t
 
 ## Ready to be placed
 
-An import does not only bring the triangles. A model that does not move also gets `prefabs/<name>.toml`, and that is what you place:
+An import does not only bring the triangles. A model that does not move also gets `prefabs/<name>.toml`, and that is what you place. Everything it writes has the form of your game: in one without `format = 2` in its `game.toml`, or in a scene that already has `[[entity]]`, you get [the older form](objects.md#beside-the-old-form).
 
 ```toml
-[[prefab]]
+[[object]]
 prefab = "chair"
 pos = [2, 0, 1]
 ```
 
 | | |
 |---|---|
-| Collider | Skald looks at the model from six sides. If it is close to a box, a sphere or an upright cylinder, it gets that. Everything else collides with its own triangles, and so does every house, which has to stay hollow. Of a tree only the trunk is hard, grass and bushes are not. For something that is thrown around, change `shape` to `"hull"` and add `mass`, see [colliders](scene-format.md#entity-a-thing) |
+| Collider | Skald looks at the model from six sides. If it is close to a box, a sphere or an upright cylinder, it gets that. Everything else collides with its own triangles, and so does every house, which has to stay hollow. Of a tree only the trunk is hard, grass and bushes are not. For something that is thrown around, change `shape` to `"hull"` and add `body = { mass = 5 }`, see [colliders](scene-format.md#entity-a-thing) |
 | Bodies in the file | Objects named `UCX_…`, `UBX_…`, `USP_…`, `UCP_…`, `…_collision`, `…_collider` or `…-colonly` are not drawn. They become `models/<name>_solid.skraw`, and the prefab collides with that. `…-col` is drawn and collides |
 | Levels of detail | Skald makes them itself for every model. Objects named `…_LOD1` and further are left out if the file has a finer one, so are those of `MSFT_lod` |
 | Emission, leaves | The prefab has `glow = 1` and `wind = true` |
-| Lamps | They stand in the prefab, each as a `[[light]]` |
+| Lamps | They stand in the prefab, each as an object with a `light` |
 | Size | A human who would be 180 m tall was made in centimetres, one of 70 m in inches, and is scaled. An OBJ file knows no unit: what would be larger than 50 m counts as centimetres. `--scale 1` keeps the size of the file |
 | Orientation | A human who lies along z is stood up. For other things say `--up z` if they arrive on their side |
 | Origin | It stays where the file has it, and the lines to copy say how high the model has to stand. With `--split` it is the middle of the foot of each object |
@@ -129,13 +129,13 @@ skald play --scene winter
 
 | In the file | In the game |
 |---|---|
-| Things | A model for each different one, placed where it stands. What is there more than once shares one model and stands in the rows of a [`[[place]]`](scene-format.md#place-many-things-one-line-each), whether the program wrote copies, instances or the same mesh several times. Single things are an `[[entity]]` with the name of the file in front: `village_well` |
+| Things | A model for each different one, placed where it stands. What is there more than once shares one model and stands in the rows of a [`[[place]]`](scene-format.md#place-many-things-one-line-each), whether the program wrote copies, instances or the same mesh several times. Single things are an `[[object]]` with the name of the file in front: `village_well` |
 | Size and orientation | A model has the size of the first thing that uses it and stands upright, even if its mesh lies on its side in the file |
 | Mirrored and sheared things | Models of their own, because a scene can turn and stretch things but not mirror them |
 | Colliders | As for [single models](#ready-to-be-placed). A thing with a body in the file, `UCX_Well_01` for `Well`, collides with that one |
-| Lamps | `[[light]]`, each at its place |
+| Lamps | An `[[object]]` with a `light` each, at its place |
 | Sun | `sun_angle`, `sun_height` and `sun_color` in `[env]`. Its strength is that of a clear day, since programs disagree about the unit |
-| Cameras | The first is the `[camera]` of the scene. Each of them also marks a place, an entity with the tag `camera` and its field of view in a comment, for [cutscenes](cutscenes.md) and scripts. Cameras without perspective are left out |
+| Cameras | The first is the `[camera]` of the scene. Each of them also marks a place, an object with the tag `camera` and its field of view in a comment, for [cutscenes](cutscenes.md) and scripts. Cameras without perspective are left out |
 | Humans and animals with a skeleton | [Characters](own-characters.md) as without `--scene`, each at its place and looking where it looks in the file. What hangs on a bone comes with them. Copies of a figure share one character. Humans bring their motions: with a walk or a run they stand and go by themselves, otherwise they play the first one. Animals [play their own](beasts.md#an-animal-from-an-asset-pack) as well. At most 64 different figures |
 | Other things with a skeleton | Stand still in their pose |
 | Animations of things, lamps and cameras | Play in the game, see [Things that move](#things-that-move). `--no-motions` leaves them out |
@@ -146,7 +146,7 @@ The ground is one of the things (`height = "none"`), and only what has a collide
 
 ### Things that move
 
-What an animation of the file moves without a skeleton moves in the game too: wheels, lifts, doors with their handles, lamps on a chain. Every such thing is an `[[entity]]` of its own with the part [`clip`](building-blocks.md#clip). How it moves is in `clips/<name>.toml`.
+What an animation of the file moves without a skeleton moves in the game too: wheels, lifts, doors with their handles, lamps on a chain. Every such thing is an object of its own with the component [`clip`](building-blocks.md#clip). How it moves is in `clips/<name>.toml`.
 
 - An animation that ends as it began runs round and round, also if only its last picture is missing.
 - One that ends somewhere else runs once, as soon as the scene begins.
@@ -360,7 +360,7 @@ The names are those of glTF. Values from FBX, USD and OBJ files take the same wa
 | glTF | Skald |
 |---|---|
 | Colour, normal, roughness, metalness, occlusion | Layer `a` |
-| Emission | `emissive`. It shows on entities with `glow = 1`, the prefab has that |
+| Emission | `emissive`. It shows on objects with `glow = 1`, the prefab has that |
 | `doubleSided` | `two_sided` |
 | `alphaMode: MASK` | `cutout`, with the edge where the file has it. If no part of the picture is transparent, an ordinary surface |
 | `alphaMode: BLEND`, the picture is either there or not | `cutout`: leaves and hair are often exported like this |
@@ -376,7 +376,7 @@ The names are those of glTF. Values from FBX, USD and OBJ files take the same wa
 | Any other picture on other UVs than the colour | Left out |
 | Iridescence, anisotropy and other extensions | Ignored |
 
-Cut-out parts that are not metal count as leaves: light shines through them, and a model without a skeleton sways in the wind if its entity has `wind = true`, as the prefab has. For a paper sign or a lace curtain turn that off with `--calm`.
+Cut-out parts that are not metal count as leaves: light shines through them, and a model without a skeleton sways in the wind if its object has `wind = true`, as the prefab has. For a paper sign or a lace curtain turn that off with `--calm`.
 
 A `glass` body needs a closed mesh. If a bottle looks wrong, see [Which kind for what](transparency.md#which-kind-for-what).
 
@@ -426,7 +426,7 @@ These notes ask for a look at the result:
 | `The picture 'wood.png' is missing. Put it next to the model and import again` | As it says |
 | `The animations move objects without a skeleton and are left out. With --scene NAME they come along` | [Import it as a scene](#things-that-move), or move the thing with a script |
 | `Scene 'A' was taken. Choose another one with --file-scene: B, C` | `--file-scene B` if it was the wrong one |
-| ``It only glows if its entity has `glow = 1` in the scene`` | Add the key to the `[[entity]]`. A prefab has it already |
+| ``It only glows if it has `glow = 1` in the scene`` | Add the key to the `[[object]]`. A prefab has it already |
 
 What the import cannot know shows in the picture:
 
