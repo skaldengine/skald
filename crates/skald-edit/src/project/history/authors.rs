@@ -53,7 +53,11 @@ impl Project {
         h.done.iter().chain(h.undone.iter().rev()).map(|s| self.author(s.nr, s.outside)).collect()
     }
     pub(super) fn author(&self, nr: u64, outside: bool) -> Author {
-        if outside { Author::file() } else { self.history.by.get(&nr).cloned().unwrap_or_default() }
+        match outside {
+            true if self.history.mine.contains(&nr) => Author::human(),
+            true => Author::file(),
+            false => self.history.by.get(&nr).cloned().unwrap_or_default(),
+        }
     }
     pub fn foreign_since(&self, step: u64) -> Vec<Foreign> {
         self.foreign_where(|nr, by| nr > step && by.kind != Who::Human)

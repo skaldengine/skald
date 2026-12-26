@@ -100,6 +100,22 @@ mod tests {
         assert_eq!(g.read("scripts/new.luau"), None);
     }
     #[test]
+    fn files_the_human_had_written_are_nobody_elses() {
+        let (g, human) = (Game::new("mine"), Author::human());
+        let mut p = Project::new(&g.0);
+        p.open_scene("a").unwrap();
+        g.write("scenes/a.toml", &format!("{LAMP}\n[[object]]\nname = \"crate\"\n"));
+        let r = p.refresh_own("Back to \"One\"").unwrap();
+        assert!(r.files == ["scenes/a.toml"] && p.find("a", "crate").is_some(), "{r:?}");
+        assert!(p.foreign_since(0).is_empty() && p.authors().iter().all(|by| by.is(&human)));
+        assert!(p.own(&human, false).is_empty() && p.nothing_of(false).contains("Back to \"One\""));
+
+        g.write("scenes/a.toml", LAMP);
+        p.refresh().unwrap();
+        let new = p.foreign_since(0);
+        assert!(new.len() == 1 && new[0].by.is(&Author::file()), "{new:?}");
+    }
+    #[test]
     fn what_the_human_has_not_saved_stays() {
         let g = Game::new("unsaved");
         let mut p = Project::new(&g.0);

@@ -125,9 +125,18 @@ impl Project {
         Ok(())
     }
     pub fn refresh(&mut self) -> Result<Refresh> {
+        self.read_again("Changed outside")
+    }
+    pub fn refresh_own(&mut self, label: &str) -> Result<Refresh> {
+        let before = self.newest_step();
+        let read = self.read_again(label);
+        self.history.mine.extend(before + 1..=self.history.count);
+        read
+    }
+    fn read_again(&mut self, label: &str) -> Result<Refresh> {
         ensure!(!self.is_open(), "finish the open transaction before reading the files again");
         let mut r = Refresh::default();
-        self.begin("Changed outside");
+        self.begin(label);
         for s in self.scenes.clone() {
             let main = Some(format!("scenes/{s}.toml")).filter(|f| self.place(f).is_file());
             for f in main.into_iter().chain(self.below(&format!("scenes/{s}"))) {

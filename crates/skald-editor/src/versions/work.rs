@@ -226,9 +226,7 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
 }
 fn finish(cx: &mut Cx, name: &str, answer: Told<Answer>) {
     if name == "git.back" {
-        let review = take(&mut cx.ed.review);
-        cx.ed.disk_changed();
-        cx.ed.review = review;
+        cx.ed.disk_changed_by_me("Go back to a version");
     }
     let answer = match answer {
         Ok(answer) => answer,

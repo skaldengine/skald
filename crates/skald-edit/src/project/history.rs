@@ -90,7 +90,7 @@ pub(super) struct Step {
 pub struct History {
     done: Vec<Step>,
     undone: Vec<Step>,
-    count: u64,
+    pub(super) count: u64,
     pub(super) depth: u32,
     pub(super) label: String,
     pub(super) before: BTreeMap<String, Option<Blocks>>,
@@ -98,6 +98,7 @@ pub struct History {
     pub news: Changes,
     trouble: Option<String>,
     by: BTreeMap<u64, Author>,
+    pub(super) mine: BTreeSet<u64>,
     speaker: Option<Author>,
     tasks: BTreeMap<String, String>,
 }

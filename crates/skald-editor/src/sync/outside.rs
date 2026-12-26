@@ -77,6 +77,10 @@ impl Editor {
         self.disk_changed();
         Ok(())
     }
+    pub fn disk_changed_by_me(&mut self, label: &str) {
+        self.sync.own = Some(label.into());
+        self.disk_changed();
+    }
     pub fn disk_changed(&mut self) {
         self.projects.versions.again();
         if self.projects.versions.holds() || self.holds_disk() {
@@ -92,15 +96,20 @@ impl Editor {
         self.docs.touched();
         self.sync.late = take(&mut self.sync.late).then(self.docs.p.take_changes());
         let before = self.docs.p.newest_step();
-        let r = match self.docs.p.refresh() {
+        let own = self.sync.own.take();
+        let read = match &own {
+            Some(label) => self.docs.p.refresh_own(label),
+            None => self.docs.p.refresh(),
+        };
+        let r = match read {
             Ok(r) => r,
             Err(e) => return log::error!("{e:#}"),
         };
         let c = self.docs.p.take_changes();
-        if !c.is_empty() {
+        if own.is_none() && !c.is_empty() {
             self.heed_others(before);
         }
-        if !r.files.is_empty() && !c.is_empty() {
+        if own.is_none() && !r.files.is_empty() && !c.is_empty() {
             let n = [(c.added.len(), "added"), (c.changed.len(), "changed"), (c.removed.len(), "removed")];
             let parts: Vec<String> = n.iter().filter(|n| n.0 > 0).map(|(n, t)| format!("{n} {t}")).collect();
             let text = format!("{}: {}", r.files.join(", "), parts.join(", "));
@@ -143,5 +152,32 @@ mod tests {
         ed.disk_changed();
         assert_eq!(ed.docs.p.revision(), text);
         assert_ne!(ed.stand(), stand);
+    }
+    #[test]
+    fn only_what_somebody_else_wrote_glows() {
+        let home = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+        let game = std::env::temp_dir().join(format!("skald_own_{}", std::process::id()));
+        std::fs::remove_dir_all(&game).ok();
+        std::fs::create_dir_all(game.join("scenes")).unwrap();
+        let lamp = |x: u32| format!("[[object]]\nname = \"lamp\"\npos = [{x}, 0, 0]\n");
+        let write = |x: u32| std::fs::write(game.join("scenes/start.toml"), lamp(x)).unwrap();
+        std::fs::write(game.join("game.toml"), "title = \"own\"\nstart = \"start\"\n").unwrap();
+        write(0);
+        let (root, name) = Workspace::of(&home, &game);
+        let mut ed = Editor::new(root, &name);
+        ed.docs.apart();
+        ed.docs.open("start").unwrap();
+        let thing = ed.docs.p.find("start", "lamp").unwrap();
+        for (x, own) in [(1, true), (2, false)] {
+            write(x);
+            if own {
+                ed.disk_changed_by_me("Go back to a version")
+            } else {
+                ed.disk_changed()
+            }
+            assert_eq!(ed.docs.p.get(thing, "pos").unwrap()[0], x);
+            assert_eq!([ed.sync.foreign.contains_key(&thing), ed.review.has(thing)], [!own; 2], "{x}");
+        }
+        std::fs::remove_dir_all(game).ok();
     }
 }

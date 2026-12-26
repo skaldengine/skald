@@ -180,7 +180,7 @@ fn begin(ctx: &Context, cx: &mut Cx, order: Order) {
 }
 fn finish(cx: &mut Cx, order: Order, told: Result<Told, String>) {
     if !order.is_search() {
-        cx.ed.disk_changed();
+        cx.ed.disk_changed_by_me(&format!("Packages: {}", order.args().join(" ")));
     }
     let clears = matches!(order.what, "add" | "new");
     if told.as_ref().is_ok_and(|told| !told.look_at.is_empty()) {

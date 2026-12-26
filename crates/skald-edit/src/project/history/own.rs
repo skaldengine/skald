@@ -142,6 +142,9 @@ impl Project {
         let (all, word) = if forward { (&self.history.undone, "redo") } else { (&self.history.done, "undo") };
         match all.last() {
             None => format!("there is nothing to {word}"),
+            Some(s) if s.outside && self.history.mine.contains(&s.nr) => {
+                format!("'{}' changed whole files, {word} does not reach that. The history does", s.label)
+            }
             Some(s) => {
                 let by = self.author(s.nr, s.outside);
                 format!("there is nothing of yours to {word}, '{}' came from {}", s.label, by.person())
@@ -184,7 +187,7 @@ impl Project {
         self.finish(false);
     }
     fn is_of(&self, s: &Step, by: &Author) -> bool {
-        self.author(s.nr, s.outside).is(by)
+        !(s.outside && by.kind == Who::Human) && self.author(s.nr, s.outside).is(by)
     }
     fn state(&self, s: &Step) -> State {
         let now = |file: &String| self.files.get(file).map(|f| f.blocks.clone()).unwrap_or_default();

@@ -183,7 +183,7 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
     }
 }
 fn finish(cx: &mut Cx, order: Order, told: Result<Told, String>) {
-    cx.ed.disk_changed();
+    cx.ed.disk_changed_by_me(&format!("Free assets: {}", order.title()));
     let ended = cx.ed.projects.assets.ended(order, told);
     let (good, text) = (ended.good, ended.text.clone());
     if good {
