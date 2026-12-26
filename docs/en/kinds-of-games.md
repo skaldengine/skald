@@ -377,6 +377,7 @@ Push every stone into a socket and lead light to every crystal, on squares, with
 |---|---|
 | `levels.toml` | The levels as text. The signs are explained at the top |
 | `scripts/start.luau` | The rules: `try` for a step, `shine` for the light |
+| `scripts/components/` | How a stone, a socket and a crystal glow: [components](objects.md#your-own-components), which any object can have |
 | `scenes/start.toml` | The garden around it |
 
 **Change first.** A new level is a `[[level]]`. `way` is one solution, with R L U D for right, left, up and down:
