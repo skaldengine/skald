@@ -234,7 +234,12 @@ def edited(p):
         time.sleep(0.1)
     try:
         expect("the editor is open", editor.poll() is None)
+        before = p.texts()
+        said = p.works("package", "add", "platformer", NEW)
+        expect("without a terminal it asks in the editor first", '"waiting"' in said and p.texts() == before, said)
+        p.env["SKALD_ASKED"] = "1"
         p.works("package", "add", "platformer", NEW)
+        expect("after a yes it is added", p.texts() != before)
         time.sleep(3)
         p.works("package", "remove", "platformer")
         expect("the editor still runs", editor.poll() is None)

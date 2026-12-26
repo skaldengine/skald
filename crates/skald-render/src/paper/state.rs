@@ -57,6 +57,7 @@ pub(super) struct Frame {
 #[derive(Default)]
 pub(super) struct State {
     pub weak: bool,
+    pub intel: bool,
     pub gpu: Weak<Gpu>,
     pub numbers: HashMap<String, u32>,
     pub images: HashMap<u64, Picture>,

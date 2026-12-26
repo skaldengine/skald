@@ -172,11 +172,10 @@ fn a_module_that_brings_the_network_counts_like_the_network() {
     for (script, uses) in [
         ("require('skald/match')", true),
         ("require('@skald/match/board/bag')", true),
-        ("require(\"skald/race/online\")", true),
         ("require('skald/net')", true),
         ("require('skald/matching')", false),
         ("require('skald/match/names_of_mine')", false),
-        ("require('skald/race')", false),
+        ("require('skald/ui/gauge')", false),
         ("require('skald/players')", false),
         ("-- require('skald/match')", false),
     ] {

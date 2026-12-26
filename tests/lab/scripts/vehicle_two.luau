@@ -1,6 +1,6 @@
 -- Two wheels and two belts. Untouched, the motorcycle and the bicycle ride rounds and the bulldozer works. Whoever
 -- takes the handlebar can fall: the rider gets up, picks the machine up and rides on.
-local drive = require("skald/drive")
+local drive = require("@cars")
 local KINDS = { "motorcycle", "bicycle", "bulldozer" }
 -- Where the seat, the pegs and the handlebar are, in the axes of the machine
 local SEATS = {

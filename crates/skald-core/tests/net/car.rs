@@ -20,7 +20,7 @@ collider = { shape = "box", size = [400, 1, 0.5] }
 "#;
 const SCRIPT: &str = r#"
 net = require("skald/net")
-drive = require("skald/drive")
+drive = require("@cars")
 net.on("join", function(p)
     p.figure = world:spawn({ car = "gt", pos = v3(p.id * 30 - 60, 0, 0), tags = { "car" } })
     p.figure.car.held = true

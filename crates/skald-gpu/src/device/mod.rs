@@ -12,7 +12,9 @@ mod guest;
 mod image;
 mod instance;
 mod loader;
+mod lose;
 mod memory;
+mod menus;
 mod record;
 mod rest;
 mod role;
@@ -35,6 +37,7 @@ pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
 pub use instance::{Messages, has_validation};
 pub use loader::Loader;
+pub use menus::Menus;
 pub use record::card_file;
 pub(crate) use rest::Rest;
 pub use rest::{Hold, nap};
@@ -58,7 +61,10 @@ use parking_lot::Mutex;
 use role::Role;
 use std::{
     ffi::CString,
-    sync::{Arc, atomic::AtomicU64},
+    sync::{
+        Arc,
+        atomic::{AtomicU8, AtomicU64},
+    },
     time::Instant,
 };
 
@@ -78,6 +84,7 @@ pub struct Gpu {
     pub rays: Option<khr::ray_tracing_pipeline::Device>,
     pub extras: Extras,
     pub limits: Limits,
+    pub(crate) menus: AtomicU8,
     pub(crate) role: Option<Role>,
     pub messages: Arc<Messages>,
     pub set_layout: vk::DescriptorSetLayout,
@@ -100,6 +107,7 @@ pub struct Gpu {
     asked: Mutex<Option<(Instant, (u64, u64))>>,
     refused: Mutex<memory::Refused>,
     pub(crate) trail: Option<trail::Trail>,
+    pub(crate) lose: Option<lose::Lose>,
     pub(crate) nothing: Option<Nothing>,
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
     pub(crate) meshes_built: AtomicU64,
@@ -132,6 +140,7 @@ impl Gpu {
             None => None,
         };
         let limits = card.limits(&instance)?;
+        let menus = Menus::asked().unwrap_or_else(|| Menus::usual(limits.vendor, limits.built_in));
         let alloc = Allocator::new(&AllocatorCreateDesc {
             instance: instance.clone(),
             device: dev.clone(),
@@ -164,6 +173,7 @@ impl Gpu {
             side_lock: Mutex::new(()),
             family: card.family,
             side,
+            menus: AtomicU8::new(menus as u8),
             limits,
             role: card.role,
             messages,
@@ -185,6 +195,7 @@ impl Gpu {
             asked: Mutex::new(None),
             refused: Default::default(),
             trail: None,
+            lose: lose::Lose::asked(),
             nothing: None,
             dev,
         };
