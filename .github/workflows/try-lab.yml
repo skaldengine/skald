@@ -29,18 +29,14 @@ jobs:
           restore-keys: tests-Linux-${{ steps.tools.outputs.rust }}-
       - name: Programs
         run: |
-          mkdir -p programs/new programs/old
+          mkdir -p programs/new
           python3 scripts/ci/stamp.py restore
           cargo build --locked --profile fast --workspace --bin skald
           cp target/fast/skald programs/new/
-          ls -la target/fast/examples | head -20
           mv target kept
-          gh run download 51844982626 --name skald-a2d138650 --dir programs/old
-          chmod +x programs/*/skald
-          git fetch -q --depth 1 origin a2d1386506c19f442482feab1d3e3f093b55a81a
-          git worktree add -q ../old a2d1386506c19f442482feab1d3e3f093b55a81a
-          rm -f tests/lab/budget.toml ../old/tests/lab/budget.toml
-          df -h /
+          git fetch -q --unshallow || git fetch -q
+          git worktree add -q --detach ../old 3df121280
+          rm -f tests/lab/budget.toml
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Models
@@ -62,7 +58,6 @@ jobs:
         run: |
           git ls-files -o tests/lab cache | grep -v '\.toml$' > made.txt
           xargs -d '\n' cp -l --parents -n -t ../old < made.txt
-          git fetch -q --unshallow || git fetch -q
           export CARGO_TARGET_DIR=$PWD/kept
           bash scripts/ci/lab_bisect.sh
       - uses: actions/upload-artifact@v7
