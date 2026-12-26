@@ -43,7 +43,7 @@ smoke = 1.6
 # The case comes out when the hand pulls the bolt back
 shell_at = 0.64
 [hold]
-model = "pvp_gewehr"
+model = "pvp_rifle"
 grip = [0, 0.008, 0.024]
 tilt = 26
 left = [0, 0.012, -0.29]
@@ -52,8 +52,8 @@ eject = [0.02, 0.075, -0.12]
 pose = "rifle"
 
 [view]
-model = "pvp_gewehr_ich"
-hands = ["pvp_hand_gewehr_rechts", "pvp_hand_gewehr_links"]
+model = "pvp_rifle_ich"
+hands = ["pvp_hand_rifle_right", "pvp_hand_rifle_links"]
 pos = [0.095, -0.150, -0.180]
 rot = [0.5, 1.5, 0]
 aim = [0, -0.1180, -0.130]
@@ -73,7 +73,7 @@ reload = [
   { t = 1.0 },
 ]
 [view.parts.bolt]
-model = "pvp_gewehr_schloss"
+model = "pvp_rifle_castle"
 pos = [0, 0.066, -0.127]
 cycle = [
   { t = 0.42 }, { t = 0.52, rot = [0, 0, -62] }, { t = 0.66, rot = [0, 0, -62], pos = [0, 0, 0.092] },
@@ -81,13 +81,13 @@ cycle = [
 ]
 
 [sound]
-fire = "pvp_gewehr"
+fire = "pvp_rifle"
 far = "pvp_fern"
 blend = [50, 90]
-glance = "pvp_querschlaeger"
-pass = "pvp_zischen"
-shell = "pvp_huelse"
-empty = "pvp_leer"
-equip = "pvp_leder"
-cues = [[0.13, "pvp_riegel_auf"], [0.50, "pvp_ladestreifen"], [0.76, "pvp_riegel_zu"]]
-after = [[0.44, "pvp_riegel_auf"], [0.76, "pvp_riegel_zu"]]
+glance = "pvp_ricochet"
+pass = "pvp_hiss"
+shell = "pvp_sleeve"
+empty = "pvp_empty"
+equip = "pvp_leather"
+cues = [[0.13, "pvp_bolt_onto"], [0.50, "pvp_stripperclip"], [0.76, "pvp_bolt_shut"]]
+after = [[0.44, "pvp_bolt_onto"], [0.76, "pvp_bolt_shut"]]

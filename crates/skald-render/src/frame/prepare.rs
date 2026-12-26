@@ -31,7 +31,7 @@ impl Renderer {
         self.reset_next = 0;
         let lod = self.quality.lod * self.res.stream.rough();
         let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
-        let fade = if self.is_split() { 0.0 } else { self.quality.fade };
+        let fade = if self.is_shared() { 0.0 } else { self.quality.fade };
         self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
         self.res.stream(cmd, now, self.levels.turn)?;
         let full = self.passes.rays.is_some();

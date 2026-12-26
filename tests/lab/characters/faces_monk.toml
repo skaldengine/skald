@@ -1,0 +1,8 @@
+# An old monk. Movements only for the body, the face works by itself: skald docs faces
+model = "faces_monk"
+anims = "faces_monk"
+idle = "sleeves"
+face = "faces_monk"
+radius = 0.32
+height = 1.78
+print = [0, 0, 0]

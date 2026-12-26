@@ -116,7 +116,7 @@ In a scene without a landscape it only knows the direction, and tries up to 50 d
 
 What scripts ask about places outside, they learn nothing about: `nav:spot` and `nav:path` return nil, `nav:reach` false, `nav:random` only finds places inside. `skald check` cannot try spots and links that lie outside at the start.
 
-With `model = "rollback"` in [`net.toml`](networking.md) the mesh would be a different one on every computer, so it stays where the figures began the round. Give such a map an `area`. `skald ai mesh` counts the tiles, `skald ai show mesh,paths` draws them, `skald recipe wandern` is a scene to try it in.
+With `model = "rollback"` in [`net.toml`](networking.md) the mesh would be a different one on every computer, so it stays where the figures began the round. Give such a map an `area`. `skald ai mesh` counts the tiles, `skald ai show mesh,paths` draws them, `skald recipe hiking` is a scene to try it in.
 
 ### `[[nav.agent]]`: sizes
 

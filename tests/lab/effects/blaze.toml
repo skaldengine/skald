@@ -1,7 +1,7 @@
 # A burning house: a tall fire that was computed in advance, embers, sparks. 5 m high at scale 1
 range = 220
 [[volume]]
-file = "effekte_blaze"
+file = "effects_blaze"
 height = 5
 seconds = 2
 loops = true

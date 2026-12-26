@@ -5,6 +5,7 @@ use std::path::PathBuf;
 #[serde(default)]
 pub struct Prefs {
     pub zoom: f32,
+    #[serde(rename = "always_live")]
     pub realtime: bool,
     pub fps: u32,
     pub fly_speed: f32,
@@ -18,6 +19,11 @@ pub struct Prefs {
     pub players: usize,
     pub line: String,
     pub others: String,
+    pub play_tick_none: bool,
+    pub play_keep: bool,
+    pub play_shortcuts: bool,
+    pub game_size: [u32; 2],
+    pub game_own: [u32; 2],
     pub autosave: f32,
     pub opener: String,
     pub layout: String,
@@ -34,7 +40,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             zoom: 1.0,
-            realtime: true,
+            realtime: false,
             fps: 60,
             fly_speed: 6.0,
             turn: 0.16,
@@ -47,6 +53,11 @@ impl Default for Prefs {
             players: 1,
             line: crate::together::LINES[1].1.into(),
             others: crate::together::STILL.into(),
+            play_tick_none: false,
+            play_keep: false,
+            play_shortcuts: false,
+            game_size: [0; 2],
+            game_own: [1600, 1000],
             autosave: 20.0,
             opener: "code --goto {file}:{line}".into(),
             layout: "default".into(),

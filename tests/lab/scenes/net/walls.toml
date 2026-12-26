@@ -1,0 +1,91 @@
+# ---------------- Ground and walls: 29 × 23 m, a wall across the middle
+[[entity]]
+name = "ground"
+model = "ai_ground"
+
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+
+[[place]]
+columns = "model x y z yaw scale_x scale_y scale_z"
+rows = """
+ai_rampart0 -8.85 0 11.55
+ai_rampart1 -2.95 0 11.55
+ai_rampart0 2.95 0 11.55
+ai_rampart1 8.85 0 11.55
+ai_rampart1 -8.85 0 -11.55 180
+ai_rampart0 -2.95 0 -11.55 180
+ai_rampart1 2.95 0 -11.55 180
+ai_rampart0 8.85 0 -11.55 180
+ai_rampart0 14.5 0 5.9 90
+ai_rampart1 14.5 0 0 90
+ai_rampart0 14.5 0 -5.9 90
+ai_rampart1 -14.5 0 5.9 -90
+ai_rampart0 -14.5 0 0 -90
+ai_rampart1 -14.5 0 -5.9 -90
+ai_corner 14.5 0 11.55
+ai_corner 14.5 0 -11.55 90
+ai_corner -14.5 0 -11.55 180
+ai_corner -14.5 0 11.55 -90
+ai_roof 14.5 0 -11.55 90
+ai_roof -14.5 0 -11.55 180
+ai_rampart0 0 0 6.8 90 1.13
+ai_rampart1 0 0 -6.8 90 1.13
+ai_gatehouse 0 0 0 90
+"""
+
+# ---------------- What characters and kegs collide with, never drawn
+[[entity]]
+name = "body_front"
+pos = [0, 2.65, 11.55]
+collider = { shape = "box", size = [17, 2.65, 1.4] }
+[[entity]]
+name = "body_back"
+pos = [0, 2.65, -11.55]
+collider = { shape = "box", size = [17, 2.65, 1.4] }
+[[entity]]
+name = "body_right"
+pos = [14.5, 2.65, 0]
+collider = { shape = "box", size = [1.4, 2.65, 13] }
+[[entity]]
+name = "body_left"
+pos = [-14.5, 2.65, 0]
+collider = { shape = "box", size = [1.4, 2.65, 13] }
+[[entity]]
+name = "body_middle_front"
+pos = [0, 2.65, 6.8]
+collider = { shape = "box", size = [1.4, 2.65, 3.35] }
+[[entity]]
+name = "body_middle_back"
+pos = [0, 2.65, -6.8]
+collider = { shape = "box", size = [1.4, 2.65, 3.35] }
+[[entity]]
+name = "gate_front"
+pos = [0, 2.65, 2.83]
+collider = { shape = "box", size = [2.85, 2.65, 1.2] }
+[[entity]]
+name = "gate_back"
+pos = [0, 2.65, -2.83]
+collider = { shape = "box", size = [2.85, 2.65, 1.2] }
+[[entity]]
+name = "gate_top"
+pos = [0, 4.2, 0]
+collider = { shape = "box", size = [2.85, 1.1, 1.7] }
+
+# ---------------- Gate, opens for everybody who asks: scripts/net.luau
+[[entity]]
+name = "wing_left"
+model = "ai_wing"
+pos = [-2.48, 0, 1.6]
+rot = [90, 0, 0]
+tags = ["net_wing"]
+collider = { shape = "box", size = [0.79, 1.52, 0.07], offset = [0.8, 1.54, 0] }
+[[entity]]
+name = "wing_right"
+model = "ai_wing"
+pos = [-2.48, 0, -1.6]
+rot = [270, 0, 0]
+tags = ["net_wing"]
+collider = { shape = "box", size = [0.79, 1.52, 0.07], offset = [0.8, 1.54, 0] }

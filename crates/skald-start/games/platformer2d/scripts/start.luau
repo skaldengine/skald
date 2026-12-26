@@ -1,5 +1,5 @@
 -- Belongs to scenes/start.toml: the hero, lights that follow, beetles, thorns, the gate, and what stands on the screen.
-local platformer = require("skald/platformer")
+local platformer = require("@platformer")
 local board = require("skald/board")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it

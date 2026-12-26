@@ -91,4 +91,5 @@ def main():
         sys.exit(f"The middle of the picture should be {WANTED}, or something else went wrong, see above")
 
 
-main()
+if __name__ == "__main__":
+    main()

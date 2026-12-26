@@ -1,5 +1,5 @@
 use super::{
-    At, Fault, Known, Object, Place, Sheet,
+    At, Fault, Known, Object, Place, Sheet, clash,
     describe::{describe, stated, typed},
     read::{ROOT, Reader},
     sheet::table_in,
@@ -50,7 +50,7 @@ fn explain(e: Fault, known: &Known) -> anyhow::Error {
     if unknown && !known.failed.is_empty() {
         anyhow::anyhow!("{e} These files do not load: {}", known.failed.join("; "))
     } else {
-        e.into()
+        Fault { text: clash(&known.failed, e.text), at: e.at }.into()
     }
 }
 

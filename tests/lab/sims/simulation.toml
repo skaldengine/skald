@@ -1,5 +1,5 @@
 # A walled river town of 20,000: farms and mills outside, bakers, brewers, weavers and workshops inside, everything
-# carried by carts. Streets and zones: sims/simulation/plan.toml, written by art/lab/simulation/stadt.py
+# carried by carts. Streets and zones: sims/simulation/plan.toml, written by art/lab/simulation/town.py
 #   skald --game lab sim run simulation --days 5
 #   skald --game lab sim balance simulation --try recipe.grain.makes.grain=16,21,26
 [ground]
@@ -70,8 +70,8 @@ homes = 14
 burns = 0.35
 lights = true
 looks = [
-    "simulation_haus_0", "simulation_haus_1", "simulation_haus_2", "simulation_haus_3",
-    "simulation_haus_4", "simulation_haus_5", "simulation_haus_6", "simulation_haus_7",
+    "simulation_house_0", "simulation_house_1", "simulation_house_2", "simulation_house_3",
+    "simulation_house_4", "simulation_house_5", "simulation_house_6", "simulation_house_7",
 ]
 chimneys = [
     [-1.84, 11.47, 1.2], [-2.06, 9.49, 0.8], [2.18, 9.19, 0.8], [1.8, 11.14, 1.2],
@@ -88,7 +88,7 @@ store = 60
 stores = { wares = 12 }
 burns = 0.4
 lights = true
-looks = ["simulation_gross_0", "simulation_gross_1", "simulation_gross_2", "simulation_gross_3"]
+looks = ["simulation_big_0", "simulation_big_1", "simulation_big_2", "simulation_big_3"]
 chimneys = [[2.61, 12.76, 1], [-1.9, 15.31, 1.5], [-2.13, 13.18, 1], [-2.7, 15.75, 1.5]]
 spreads = { noise = [0.02, 25] }
 
@@ -103,7 +103,7 @@ store = 260
 open = [6, 19]
 burns = 0.5
 lights = true
-looks = ["simulation_baecker_0", "simulation_baecker_1"]
+looks = ["simulation_baker_0", "simulation_baker_1"]
 chimneys = [[3.4, 6.25, 4.9], [3.4, 6.25, 4.9]]
 spreads = { smoke = [0.03, 25] }
 spots = [[1.4, -5.6, 180], [2.4, -5.7, 170], [0.2, -5.8, 200]]
@@ -140,8 +140,8 @@ stores = { cloth = 60, wares = 120 }
 room = 60
 open = [7, 18]
 tags = ["market"]
-yard = "simulation_pflaster"
-looks = ["simulation_markt"]
+yard = "simulation_paving"
+looks = ["simulation_market"]
 spreads = { noise = [0.06, 40] }
 spots = [
     [-6.4, -6.2, 180], [-5.5, -6.4, 170], [-0.4, -6.3, 185], [0.6, -6.1, 175], [6.2, -6.3, 180], [7.0, -6.0, 200],
@@ -157,7 +157,7 @@ open = [11, 24]
 burns = 0.4
 lights = true
 tags = ["tavern"]
-looks = ["simulation_wirt_0", "simulation_wirt_1"]
+looks = ["simulation_innkeeper_0", "simulation_innkeeper_1"]
 chimneys = [[-2.51, 14.47, 1.29], [3.51, 13.27, 0.86]]
 spreads = { noise = [0.08, 35] }
 spots = [
@@ -170,7 +170,7 @@ workers = 8
 room = 160
 public = true
 upkeep = 10
-looks = ["simulation_schule"]
+looks = ["simulation_school"]
 chimneys = [[-4.12, 11.36, 1.35]]
 tags = ["school"]
 [building.healer]
@@ -189,7 +189,7 @@ workers = 10
 public = true
 tags = ["watch"]
 lights = true
-looks = ["simulation_wache"]
+looks = ["simulation_sentry"]
 [building.church]
 size = [18, 34]
 workers = 4
@@ -198,24 +198,24 @@ public = true
 open = [6, 21]
 tags = ["church"]
 lights = true
-yard = "simulation_pflaster"
+yard = "simulation_paving"
 yard_width = 13
-looks = ["simulation_kirche"]
+looks = ["simulation_church"]
 [building.well]
 size = [4, 4]
 far = true
 tags = ["well"]
 room = 12
-yard = "simulation_pflaster"
+yard = "simulation_paving"
 yard_width = 19
-looks = ["simulation_brunnen"]
+looks = ["simulation_well"]
 spots = [[1.9, 0.4, 90], [-1.8, 0.7, -80], [0.5, -1.9, 170], [2.2, 1.4, 120]]
 [building.toll]
 size = [10, 11]
 far = true
 tags = ["gate"]
 lights = true
-looks = ["simulation_gross_3"]
+looks = ["simulation_big_3"]
 chimneys = [[-2.7, 15.75, 1.5]]
 
 # ---------------- Outside the wall
@@ -227,8 +227,8 @@ recipes = ["grain"]
 store = 700
 burns = 0.3
 lights = true
-yard = "simulation_acker"
-looks = ["simulation_hof_0", "simulation_hof_1", "simulation_hof_2", "simulation_hof_3"]
+yard = "simulation_field"
+looks = ["simulation_yard_0", "simulation_yard_1", "simulation_yard_2", "simulation_yard_3"]
 chimneys = [[1.73, 8.82, 1.2], [-2.02, 8.82, 1.2], [-1.74, 8.82, 1.2], [1.69, 8.82, 1.2]]
 [building.sheepfold]
 size = [16, 26]
@@ -236,13 +236,13 @@ workers = 3
 homes = 3
 recipes = ["wool"]
 store = 160
-looks = ["simulation_schaefer_0", "simulation_schaefer_1"]
+looks = ["simulation_shepherd_0", "simulation_shepherd_1"]
 [building.woodcutter]
 size = [14, 12]
 workers = 8
 recipes = ["wood"]
 store = 500
-looks = ["simulation_holz_0", "simulation_holz_1"]
+looks = ["simulation_wood_0", "simulation_wood_1"]
 spreads = { noise = [0.05, 35] }
 [building.mill]
 size = [12, 12]
@@ -250,14 +250,14 @@ workers = 4
 recipes = ["flour"]
 store = 1500
 burns = 0.3
-looks = ["simulation_muehle"]
+looks = ["simulation_mill"]
 
 # ---------------- People
 [people]
 start = 20000
 tax = 0.17
 likes = ["market", "tavern", "church", "well"]
-look = ["mann_a", "mann_b", "mann_c", "frau_a", "frau_b", "frau_c"]
+look = ["man_a", "man_b", "man_c", "woman_a", "woman_b", "woman_c"]
 child = ["kind_a", "kind_b"]
 
 [need.food]
@@ -334,28 +334,28 @@ most = 900
 [road.street]
 width = 6.4
 speed = 1.1
-look = "simulation_pflaster"
+look = "simulation_paving"
 bridge = true
-deck = "simulation_bruecke"
-pier = "simulation_pfeiler"
+deck = "simulation_bridge"
+pier = "simulation_pillar"
 cost = 6
 [road.lane]
 width = 5
-look = "simulation_weg"
+look = "simulation_way"
 cost = 3
 [road.quay]
 width = 5.6
-look = "simulation_pflaster"
+look = "simulation_paving"
 cost = 6
 [road.alley]
 width = 7.4
 speed = 0.7
-look = "simulation_pflaster"
+look = "simulation_paving"
 cost = 3
 [road.track]
 width = 4
 speed = 0.9
-look = "simulation_weg"
+look = "simulation_way"
 rut = 0.8
 cost = 2
 
@@ -371,130 +371,130 @@ money = 30000
 [start.town]
 fill = 1.04
 
-# ---------------- Looks: poses written by art/lab/simulation/leute.py. paints: the first wears what the model has
+# ---------------- Looks: poses written by art/lab/simulation/people.py. paints: the first wears what the model has
 [look.cart]
-walk = "simulation_karren_leer_#"
-load = "simulation_karren_voll_#"
+walk = "simulation_cart_empty_#"
+load = "simulation_cart_filled_#"
 stride = 1.8
-[look.mann_a]
-walk = "simulation_mann_a_geht_#"
-idle = "simulation_mann_a_steht_#"
-load = "simulation_mann_a_traegt_#"
+[look.man_a]
+walk = "simulation_man_a_walks_#"
+idle = "simulation_man_a_stands_#"
+load = "simulation_man_a_carries_#"
 stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_rost = "simulation_stoff_natur", simulation_stoff_grau = "simulation_stoff_braun" },
-    { simulation_stoff_rost = "simulation_stoff_moos", simulation_stoff_grau = "simulation_stoff_braun" },
-    { simulation_stoff_rost = "simulation_stoff_waid", simulation_stoff_grau = "simulation_stoff_grau" },
-    { simulation_stoff_rost = "simulation_stoff_braun", simulation_stoff_grau = "simulation_stoff_dunkel" },
-    { simulation_stoff_rost = "simulation_stoff_krapp", simulation_stoff_grau = "simulation_stoff_grau" },
+    { simulation_textile_rust = "simulation_textile_nature", simulation_textile_grey = "simulation_textile_brown" },
+    { simulation_textile_rust = "simulation_textile_moss", simulation_textile_grey = "simulation_textile_brown" },
+    { simulation_textile_rust = "simulation_textile_woad", simulation_textile_grey = "simulation_textile_grey" },
+    { simulation_textile_rust = "simulation_textile_brown", simulation_textile_grey = "simulation_textile_dark" },
+    { simulation_textile_rust = "simulation_textile_madder", simulation_textile_grey = "simulation_textile_grey" },
 ]
-[look.mann_b]
-walk = "simulation_mann_b_geht_#"
-idle = "simulation_mann_b_steht_#"
-load = "simulation_mann_b_traegt_#"
+[look.man_b]
+walk = "simulation_man_b_walks_#"
+idle = "simulation_man_b_stands_#"
+load = "simulation_man_b_carries_#"
 stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_blau = "simulation_stoff_grau", simulation_stoff_braun = "simulation_stoff_dunkel" },
-    { simulation_stoff_blau = "simulation_stoff_gruen", simulation_stoff_braun = "simulation_stoff_braun" },
-    { simulation_stoff_blau = "simulation_stoff_rost", simulation_stoff_braun = "simulation_stoff_dunkel" },
-    { simulation_stoff_blau = "simulation_stoff_natur", simulation_stoff_braun = "simulation_stoff_grau" },
-    { simulation_stoff_blau = "simulation_stoff_waid", simulation_stoff_braun = "simulation_stoff_braun" },
+    { simulation_textile_blue = "simulation_textile_grey", simulation_textile_brown = "simulation_textile_dark" },
+    { simulation_textile_blue = "simulation_textile_green", simulation_textile_brown = "simulation_textile_brown" },
+    { simulation_textile_blue = "simulation_textile_rust", simulation_textile_brown = "simulation_textile_dark" },
+    { simulation_textile_blue = "simulation_textile_nature", simulation_textile_brown = "simulation_textile_grey" },
+    { simulation_textile_blue = "simulation_textile_woad", simulation_textile_brown = "simulation_textile_brown" },
 ]
-[look.mann_c]
-walk = "simulation_mann_c_geht_#"
-idle = "simulation_mann_c_steht_#"
-load = "simulation_mann_c_traegt_#"
+[look.man_c]
+walk = "simulation_man_c_walks_#"
+idle = "simulation_man_c_stands_#"
+load = "simulation_man_c_carries_#"
 stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_gruen = "simulation_stoff_krapp", simulation_stoff_grau = "simulation_stoff_dunkel" },
-    { simulation_stoff_gruen = "simulation_stoff_ocker", simulation_stoff_grau = "simulation_stoff_braun" },
-    { simulation_stoff_gruen = "simulation_stoff_blau", simulation_stoff_grau = "simulation_stoff_grau" },
-    { simulation_stoff_gruen = "simulation_stoff_braun", simulation_stoff_grau = "simulation_stoff_moos" },
-    { simulation_stoff_gruen = "simulation_stoff_dunkel", simulation_stoff_grau = "simulation_stoff_braun" },
+    { simulation_textile_green = "simulation_textile_madder", simulation_textile_grey = "simulation_textile_dark" },
+    { simulation_textile_green = "simulation_textile_ochre", simulation_textile_grey = "simulation_textile_brown" },
+    { simulation_textile_green = "simulation_textile_blue", simulation_textile_grey = "simulation_textile_grey" },
+    { simulation_textile_green = "simulation_textile_brown", simulation_textile_grey = "simulation_textile_moss" },
+    { simulation_textile_green = "simulation_textile_dark", simulation_textile_grey = "simulation_textile_brown" },
 ]
-[look.frau_a]
-walk = "simulation_frau_a_geht_#"
-idle = "simulation_frau_a_steht_#"
-load = "simulation_frau_a_traegt_#"
+[look.woman_a]
+walk = "simulation_woman_a_walks_#"
+idle = "simulation_woman_a_stands_#"
+load = "simulation_woman_a_carries_#"
 stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_rot = "simulation_stoff_waid" },
-    { simulation_stoff_rot = "simulation_stoff_moos" },
-    { simulation_stoff_rot = "simulation_stoff_ocker" },
-    { simulation_stoff_rot = "simulation_stoff_krapp" },
-    { simulation_stoff_rot = "simulation_stoff_braun" },
+    { simulation_textile_red = "simulation_textile_woad" },
+    { simulation_textile_red = "simulation_textile_moss" },
+    { simulation_textile_red = "simulation_textile_ochre" },
+    { simulation_textile_red = "simulation_textile_madder" },
+    { simulation_textile_red = "simulation_textile_brown" },
 ]
-[look.frau_b]
-walk = "simulation_frau_b_geht_#"
-idle = "simulation_frau_b_steht_#"
-load = "simulation_frau_b_traegt_#"
+[look.woman_b]
+walk = "simulation_woman_b_walks_#"
+idle = "simulation_woman_b_stands_#"
+load = "simulation_woman_b_carries_#"
 stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_blau = "simulation_stoff_gruen" },
-    { simulation_stoff_blau = "simulation_stoff_rost" },
-    { simulation_stoff_blau = "simulation_stoff_natur" },
-    { simulation_stoff_blau = "simulation_stoff_grau" },
-    { simulation_stoff_blau = "simulation_stoff_krapp" },
+    { simulation_textile_blue = "simulation_textile_green" },
+    { simulation_textile_blue = "simulation_textile_rust" },
+    { simulation_textile_blue = "simulation_textile_nature" },
+    { simulation_textile_blue = "simulation_textile_grey" },
+    { simulation_textile_blue = "simulation_textile_madder" },
 ]
-[look.frau_c]
-walk = "simulation_frau_c_geht_#"
-idle = "simulation_frau_c_steht_#"
-load = "simulation_frau_c_traegt_#"
+[look.woman_c]
+walk = "simulation_woman_c_walks_#"
+idle = "simulation_woman_c_stands_#"
+load = "simulation_woman_c_carries_#"
 stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_ocker = "simulation_stoff_krapp", simulation_stoff_braun = "simulation_stoff_grau" },
-    { simulation_stoff_ocker = "simulation_stoff_blau", simulation_stoff_braun = "simulation_stoff_natur" },
-    { simulation_stoff_ocker = "simulation_stoff_moos", simulation_stoff_braun = "simulation_stoff_rost" },
-    { simulation_stoff_ocker = "simulation_stoff_grau", simulation_stoff_braun = "simulation_stoff_rot" },
-    { simulation_stoff_ocker = "simulation_stoff_natur", simulation_stoff_braun = "simulation_stoff_waid" },
+    { simulation_textile_ochre = "simulation_textile_madder", simulation_textile_brown = "simulation_textile_grey" },
+    { simulation_textile_ochre = "simulation_textile_blue", simulation_textile_brown = "simulation_textile_nature" },
+    { simulation_textile_ochre = "simulation_textile_moss", simulation_textile_brown = "simulation_textile_rust" },
+    { simulation_textile_ochre = "simulation_textile_grey", simulation_textile_brown = "simulation_textile_red" },
+    { simulation_textile_ochre = "simulation_textile_nature", simulation_textile_brown = "simulation_textile_woad" },
 ]
 [look.kind_a]
-walk = "simulation_kind_a_geht_#"
-idle = "simulation_kind_a_steht_#"
+walk = "simulation_kind_a_walks_#"
+idle = "simulation_kind_a_stands_#"
 stride = 1.0
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_ocker = "simulation_stoff_waid", simulation_stoff_grau = "simulation_stoff_braun" },
-    { simulation_stoff_ocker = "simulation_stoff_rost", simulation_stoff_grau = "simulation_stoff_dunkel" },
-    { simulation_stoff_ocker = "simulation_stoff_natur", simulation_stoff_grau = "simulation_stoff_moos" },
+    { simulation_textile_ochre = "simulation_textile_woad", simulation_textile_grey = "simulation_textile_brown" },
+    { simulation_textile_ochre = "simulation_textile_rust", simulation_textile_grey = "simulation_textile_dark" },
+    { simulation_textile_ochre = "simulation_textile_nature", simulation_textile_grey = "simulation_textile_moss" },
 ]
 [look.kind_b]
-walk = "simulation_kind_b_geht_#"
-idle = "simulation_kind_b_steht_#"
+walk = "simulation_kind_b_walks_#"
+idle = "simulation_kind_b_stands_#"
 stride = 1.0
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
 paints = [
     {},
-    { simulation_stoff_gruen = "simulation_stoff_rot", simulation_stoff_braun = "simulation_stoff_grau" },
-    { simulation_stoff_gruen = "simulation_stoff_waid", simulation_stoff_braun = "simulation_stoff_natur" },
-    { simulation_stoff_gruen = "simulation_stoff_ocker", simulation_stoff_braun = "simulation_stoff_moos" },
+    { simulation_textile_green = "simulation_textile_red", simulation_textile_brown = "simulation_textile_grey" },
+    { simulation_textile_green = "simulation_textile_woad", simulation_textile_brown = "simulation_textile_nature" },
+    { simulation_textile_green = "simulation_textile_ochre", simulation_textile_brown = "simulation_textile_moss" },
 ]

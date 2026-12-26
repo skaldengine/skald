@@ -1,12 +1,15 @@
+mod copy;
 mod plan;
 mod rules;
 mod shelves;
 mod target;
 mod turn;
+mod what;
 
 pub use plan::{Guess, Place, Plan};
 pub use shelves::{SHELVES, Shelf};
 pub(super) use turn::Shift;
+pub use what::What;
 
 fn last(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)

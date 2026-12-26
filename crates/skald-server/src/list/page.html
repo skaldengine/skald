@@ -39,7 +39,6 @@
   const $ = id => document.getElementById(id)
   let games = []
 
-  // Texts come from strangers: they only ever become text, never HTML
   function make(kind, text, name) {
     const e = document.createElement(kind)
     if (text) e.textContent = text
@@ -53,7 +52,6 @@
       button.classList.add("done")
       setTimeout(() => { button.textContent = "Copy address"; button.classList.remove("done") }, 1500)
     } catch {
-      // Without https a page may not use the clipboard
       prompt("The address:", address)
     }
   }
@@ -75,7 +73,6 @@
         && !($("open").checked && g.password)
     }
     const shown = games.filter(fits).sort((a, b) => b.players - a.players || a.name.localeCompare(b.name))
-    // Somebody may be about to press a button: only draw anew when something is different
     const now = JSON.stringify(shown)
     if (now !== $("list").dataset.now) {
       $("list").dataset.now = now

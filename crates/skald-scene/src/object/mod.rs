@@ -8,7 +8,6 @@ mod fault;
 mod field;
 mod finish;
 mod form;
-mod idle;
 mod known;
 mod order;
 mod path;
@@ -16,20 +15,21 @@ mod place;
 mod read;
 mod sheet;
 mod tidy;
+mod written;
 
 pub use component::{CALLS, Component, Owner, Stated, Values};
 pub use components::Components;
 pub use engine::{look, own};
 pub use fault::{At, Fault, closest};
 pub use field::{Field, Range, Want};
-pub use known::Known;
+pub use known::{Known, clash};
 pub use path::{DEPTH, Path};
 pub use place::Place;
 pub use read::read;
+pub use written::{changed, written};
 
 pub(crate) use build::{full, prefab, scene, sheet};
 pub(crate) use form::{Form, form};
-pub(crate) use idle::idle;
 use sheet::Sheet;
 
 use glam::Vec3;

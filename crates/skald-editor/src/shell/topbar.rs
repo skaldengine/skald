@@ -66,16 +66,19 @@ fn play(ui: &mut Ui, cx: &mut Cx) -> egui::Response {
         ui.set_height(26.0);
         ui.horizontal_centered(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
+            let start = if m == Mode::Edit { (icons::PLAY, theme::GOOD) } else { (icons::STOP, theme::BAD) };
             for (id, icon, color) in [
-                ("play.start", if m == Mode::Running { icons::PAUSE } else { icons::PLAY }, theme::GOOD),
+                ("play.start", start.0, start.1),
+                ("play.pause", icons::PAUSE, if m == Mode::Paused { theme::WARN } else { theme::TEXT }),
                 ("play.step", icons::SKIP_FORWARD, theme::TEXT),
-                ("play.stop", icons::STOP, theme::BAD),
                 ("play.camera", icons::VIDEO_CAMERA, theme::TEXT),
             ] {
                 let Some(a) = action::find(id) else { continue };
                 let on = (a.on)(cx) && cx.live.is_some();
                 let tip = format!("{}  ({})", a.title, cx.ed.keys.text(a));
-                if widgets::tool(ui, on, false, theme::solid(icon).color(color), &tip, 36.0).clicked() {
+                if widgets::tool(ui, on, a.checked.is_some_and(|f| f(cx)), theme::solid(icon).color(color), &tip, 36.0)
+                    .clicked()
+                {
                     cx.ed.run(a.id);
                 }
             }

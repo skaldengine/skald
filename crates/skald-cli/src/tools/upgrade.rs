@@ -1,34 +1,35 @@
 use crate::crash;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use skald_core::{assets::Folder, files::Workspace, scene::SceneDesc};
-use skald_upgrade::{OBJECTS, Plan, files, plan, recover, speaks_old, write};
+use skald_core::{
+    assets::Folder,
+    files::{RELEASE as ENGINE, Workspace},
+    scene::SceneDesc,
+};
+use skald_upgrade::{Plan, files, plan, recover, speaks_old, write};
 use std::time::{SystemTime, UNIX_EPOCH};
-
-const ENGINE: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(clap::Args)]
 pub struct Opts {
     #[arg(long, help = "Only say what would change, write nothing")]
     dry: bool,
+    #[arg(long, help = "Also turn scenes, prefabs and scripts into objects, the new form of a game")]
+    objects: bool,
 }
 
-pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
-    upgrade(root, game, o, OBJECTS)
-}
 pub fn hint(root: &Workspace, game: &str) -> Option<String> {
     speaks_old(&root.game(game)).unwrap_or(false).then(|| {
         "Hint: this game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade"
             .into()
     })
 }
-fn upgrade(root: &Workspace, game: &str, o: &Opts, objects: bool) -> Result<Value> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let dir = root.game(game);
     if o.dry {
-        return Ok(answer(&plan(&files(&dir)?, ENGINE, objects)?, json!({ "dry": true })));
+        return Ok(answer(&plan(&files(&dir)?, ENGINE, o.objects)?, json!({ "dry": true })));
     }
     let back = recover(&dir)?;
-    let plan = plan(&files(&dir)?, ENGINE, objects)?;
+    let plan = plan(&files(&dir)?, ENGINE, o.objects)?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let name = dir.file_name().filter(|_| !root.is_single()).map(|n| format!("{}_", n.to_string_lossy()));
     let keep = root.join("cache/upgrade").join(name.unwrap_or_default() + &crash::name(now));
@@ -73,13 +74,13 @@ mod tests {
         std::fs::write(dir.join("scenes/start.toml"), SCENE).unwrap();
         let (root, game) = Workspace::of(&dir, &dir);
         let texts = || ["game.toml", "scenes/start.toml"].map(|f| std::fs::read_to_string(dir.join(f)).unwrap());
-        let dry = upgrade(&root, &game, &Opts { dry: true }, objects).unwrap();
+        let dry = run(&root, &game, &Opts { dry: true, objects }).unwrap();
         assert_eq!(dry["changed"], json!(changed));
         assert_eq!(texts(), [HEAD, SCENE]);
-        let told = upgrade(&root, &game, &Opts { dry: false }, objects).unwrap();
+        let told = run(&root, &game, &Opts { dry: false, objects }).unwrap();
         let kept = std::path::PathBuf::from(told["old_files"].as_str().unwrap());
         assert_eq!(std::fs::read_to_string(kept.join("game.toml")).unwrap(), HEAD);
-        let again = upgrade(&root, &game, &Opts { dry: false }, objects).unwrap();
+        let again = run(&root, &game, &Opts { dry: false, objects }).unwrap();
         assert_eq!(again, json!({ "changed": [], "look_at": [] }));
         Folder::open(&root, &game).unwrap();
         let after = texts();
@@ -98,5 +99,25 @@ mod tests {
         let [head, scene] = upgraded("objects", true, &["scenes/start.toml", "game.toml"]);
         assert_eq!(head, format!("engine = \"{ENGINE}\"\nformat = 2\n{HEAD}"));
         assert_eq!(scene, "[[object]]\nname = \"a\"\nmodel = \"a\"\n");
+    }
+
+    #[test]
+    fn upgraded_games_are_played_to_the_end_by_their_bots() {
+        let at = std::env::temp_dir().join(format!("skald-cli-played-{}", std::process::id()));
+        std::fs::create_dir_all(&at).unwrap();
+        let home = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let mut wrong = vec![];
+        for kind in ["firstperson", "platformer", "thirdperson", "rpg2d"] {
+            crate::new::create(home, &at, kind, kind).unwrap();
+            let (root, game) = Workspace::of(home, &at.join(kind));
+            let told = run(&root, &game, &Opts { dry: false, objects: true }).unwrap();
+            assert!(told["changed"].as_array().unwrap().len() > 1, "{kind}: {told}");
+            let alone = crate::tools::TestOpts { jobs: Some(1), ..Default::default() };
+            let bots = crate::tools::test(&root, &game, alone, |_| {}).unwrap();
+            wrong.extend(bots.iter().filter(|b| !b.ok).map(|b| format!("{kind}: {}", b.line())));
+            std::fs::remove_dir_all(at.join(kind)).ok();
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        std::fs::remove_dir_all(at).ok();
     }
 }

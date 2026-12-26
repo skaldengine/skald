@@ -35,6 +35,7 @@ pub struct Renderer {
     pub(crate) t: Option<Targets>,
     pub(crate) coming: Option<JoinHandle<Result<Inner>>>,
     pub(crate) split: crate::split::Split,
+    pub(crate) aside: crate::split::Aside,
     pub trail_fresh: bool,
     pub blue_noise: u32,
     pub font: u32,
@@ -84,6 +85,7 @@ impl Renderer {
             t: None,
             coming: None,
             split: Default::default(),
+            aside: Default::default(),
             trail_fresh: true,
             _noise: noise::cube(gpu)?,
             blue_noise: 0,
@@ -168,6 +170,7 @@ impl Renderer {
         };
         part!("record");
         self.record(&mut cmd, v)?;
+        self.aside.note(self.n);
         self.clock += 1;
         if std::mem::take(&mut self.passes.upscale.news) {
             self.upscalers = self.passes.upscale.list(&self.gpu);

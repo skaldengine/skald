@@ -1,8 +1,8 @@
 import figure
 
-from .runen import GLYPH, rune, strich
-from .gestein import bruch, hsh, quader, rau, schnee, stein
-from .bauten import altar, fels, mauer, monolith, saeule, tor, trommel
-from .boden import RINGE, ZAHL, kreis, platz, platz_h
-from .relikte import altes_schwert, banner, schale, schild, zapfen
-from .liste import J, job, men, st_
+from .runes import GLYPH, rune, stroke
+from .rockwork import breakage, hsh, cuboid, rough, snow, stone
+from .buildings import altar, rock, rampart, monolith, column, gate, drum
+from .ground import RINGS, NUMBER, circle, square, square_h
+from .relics import old_sword, banner, bowl, shield, pinecone
+from .listing import J, job, men, st_

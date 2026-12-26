@@ -1,0 +1,11 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_chair --like chair --seed 1 --wear 0.4 --group stock
+# Chair with a curved back, faces −z
+[[entity]]
+name = "stock_chair"
+model = "stock_chair"
+collider = { shape = "box", size = [0.22, 0.235, 0.23], offset = [0, 0.235, 0], material = "wood" }
+[[entity]]
+name = "stock_chair_solid1"
+pos = [0, 0.705, 0.211]
+collider = { shape = "box", size = [0.22, 0.235, 0.03], offset = [0, 0, 0], material = "wood" }

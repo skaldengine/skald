@@ -1,0 +1,77 @@
+# Traffic: vans, lorries and coupés drive along the roads of a landscape, wait at a traffic light and give way.
+# Drive: skald --game lab dev --scene vehicle_traffic. W/S or the triggers, A/D or the stick, C = camera
+land = "vehicle_land"
+assist = "sport"
+
+[env]
+exposure = 1.0
+contrast = 1.12
+saturation = 1.06
+vignette = 0.2
+fog = 0.0004
+fog_height = 60
+fog_far = 900
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 17.4
+day = 190
+latitude = 47
+north = 0
+altitude = 500
+haze = 1.1
+
+[weather]
+state = "fair"
+wind_angle = 40
+[weather.sounds]
+rain = "synth:rain"
+wind = "synth:wind"
+
+[camera]
+pos = [-24, 48, 22]
+target = [0, 41, 0]
+fov = 50
+
+[[entity]]
+name = "player"
+car = "kestrel"
+pos = [-120, 0, -13]
+rot = [-90, 0, 0]
+ground = true
+
+[traffic]
+density = 7
+near = 80
+far = 700
+[[traffic.car]]
+car = "vehicle_van"
+share = 3
+far = "vehicle_van_fern"
+paint = { vehicle_lacquer = ["vehicle_lacquer", "vehicle_lacquer_red", "vehicle_lacquer_blue", "vehicle_lacquer_grey"] }
+[[traffic.car]]
+car = "vehicle_lorry"
+far = "vehicle_truck_fern"
+paint = { vehicle_lacquer = ["vehicle_lacquer_blue", "vehicle_lacquer_green", "vehicle_lacquer_red"] }
+[[traffic.car]]
+car = "kestrel"
+share = 1.5
+paint = { vehicle_paint = ["vehicle_paint_silver", "vehicle_paint_black", "vehicle_paint_red", "vehicle_paint_green"] }
+[[traffic.junction]]                      # where the two main roads cross
+at = [0, 0]
+name = "crossing"
+rule = "lights"
+green = 12
+[[traffic.junction]]                      # the lane from the south gives way here, as it does without an entry
+at = [320, 45]
+name = "fork"
+[[traffic.junction]]
+at = [60, 640]
+name = "southern end"
+rule = "stop"
+[traffic.lamps]
+post = "vehicle_signal"
+red = "vehicle_signal_red"
+yellow = "vehicle_signal_yellow"
+green = "vehicle_signal_green"

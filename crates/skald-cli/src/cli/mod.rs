@@ -70,7 +70,7 @@ enum Cmd {
     )]
     Break(tools::breaks::Opts),
     #[command(about = "Play the game as players see it")]
-    Play(Win),
+    Play(win::Play),
     #[command(about = "Develop: every saved file appears in the running game at once")]
     Dev {
         #[command(flatten)]
@@ -146,6 +146,8 @@ enum Cmd {
         about = "Bring a game of an older Skald up to this one: scenes, prefabs and scripts. Keeps the old files in cache/upgrade/"
     )]
     Upgrade(tools::upgrade::Opts),
+    #[command(about = "Write types/skald.d.luau: the names of the engine and of your components, for your editor")]
+    Types,
     #[command(about = "Build the finished game into dist/")]
     Build(tools::BuildOpts),
     #[command(
@@ -194,7 +196,7 @@ enum Cmd {
     Material(tools::material::Cmd),
     #[command(
         subcommand,
-        about = "Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size"
+        about = "Effects in stock: explosions, fire, water, dust, … Write one into the game in another color or size"
     )]
     Effect(tools::effect::Cmd),
     #[command(
@@ -273,19 +275,18 @@ pub fn run() -> Result<()> {
         return editor::open(&home, found, named.is_some(), c.validate, o.clone());
     }
     let here = place::Place::find(home, &at, named)?;
-    let root = here.root.clone();
     if let Cmd::Live(w) = &c.cmd {
         if tools::sound::wants(w) {
             return tools::sound::run(&here, w);
         }
         if w.len() == 1 && w[0] == "debug" {
-            return dap::run(&root, here.game()?);
+            return dap::run(&here.root, here.game()?);
         }
-        return client::call(&root, here.game().ok(), w);
+        return client::call(&here.root, here.game().ok(), w);
     }
     if let Cmd::Package(p) = &c.cmd {
         return tools::package::run(&here, p);
     }
-    let (game, validate) = (here.game()?, c.validate);
+    let (root, game, validate) = (here.root.clone(), here.game()?, c.validate);
     run::run(c.cmd, &root, game, validate)
 }

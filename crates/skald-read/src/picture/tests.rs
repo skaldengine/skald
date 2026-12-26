@@ -77,7 +77,10 @@ fn ktx_loose_packed_and_basis() {
     let loose = ktx(131, 4, 4, 0, 128, &RED, 8);
     assert_eq!(read(&loose, "").unwrap().get_pixel(3, 0).0, [255, 0, 0, 255]);
     let small = zstd::bulk::compress(&RED, 3).unwrap();
-    assert_eq!(read(&ktx(131, 4, 4, 2, 128, &small, 8), "").unwrap(), read(&loose, "").unwrap());
+    for full in [8, 1 << 30] {
+        assert_eq!(read(&ktx(131, 4, 4, 2, 128, &small, full), "").unwrap(), read(&loose, "").unwrap());
+    }
+    assert!(read(&ktx(131, 16384, 16384, 2, 128, &small, 1 << 27), "").unwrap_err().to_string().contains("cut off"));
     let one = 0x17 | 200u128 << 5 | 100 << 13 | 50 << 21 | 255 << 29;
     let b = ktx(0, 4, 4, 0, 166, &one.to_le_bytes(), 16);
     assert_eq!(read(&b, "").unwrap().get_pixel(2, 2).0, [200, 100, 50, 255]);

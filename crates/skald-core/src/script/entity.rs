@@ -3,13 +3,13 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    flat_puppet, flat_thing, lamp, mind, physics, traverse,
+    flat_puppet, flat_thing, lamp, mind, object, physics, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
-    world::{Entity, Stance},
+    world::{Entity, Stance, World},
 };
-use glam::{EulerRot, Quat, Vec3};
+use glam::Vec3;
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use std::collections::BTreeMap;
 
@@ -26,7 +26,10 @@ impl FromLua for Ent {
     }
 }
 pub(super) fn register(lua: &Lua) -> R<()> {
-    lua.set_app_data(Handles(lua.create_table()?));
+    let (all, weak) = (lua.create_table()?, lua.create_table()?);
+    weak.set("__mode", "v")?;
+    all.set_metatable(Some(weak))?;
+    lua.set_app_data(Handles(all));
     Ok(())
 }
 pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
@@ -38,6 +41,16 @@ pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
     let u = lua.create_userdata(Ent(id))?;
     t.raw_set(id, &u)?;
     Ok(Value::UserData(u))
+}
+
+pub(super) fn count(lua: &Lua) -> R<usize> {
+    lua.gc_collect()?;
+    lua.gc_collect()?;
+    let t = lua.app_data_ref::<Handles>().unwrap().0.clone();
+    Ok(t.pairs::<u32, Value>().count())
+}
+pub(super) fn handles(lua: &Lua, ids: Vec<u32>) -> R<Vec<Value>> {
+    ids.into_iter().map(|id| handle(lua, id)).collect()
 }
 
 pub(super) fn info<F: UserDataFields<Ent>, T: IntoLua + 'static>(
@@ -96,10 +109,12 @@ impl UserData for Ent {
         info(f, "right", |e| V3(e.map_or(Vec3::X, |e| e.rot * Vec3::X)));
         info(f, "up", |e| V3(e.map_or(Vec3::Y, |e| e.rot * Vec3::Y)));
         f.add_field_method_get("net", |_, t| Ok(super::net::EntNet(t.0)));
-        value(f, "name", |e| e.name.clone(), |e, v| e.name = v);
-        value(f, "pos", |e| V3(e.pos), |e, v| e.pos = v.0);
+        object::fields(f);
+        f.add_field_method_get("pos", |lua, t| object::alive(lua, t, "pos", |w| Ok(V3(w.place_now(t.0).pos))));
+        f.add_field_method_set("pos", |lua, t, v: V3| {
+            object::alive(lua, t, "pos", |w| Ok(w.change_place(t.0, |p| p.pos = v.0)))
+        });
         info(f, "smooth_pos", |e| V3(e.map_or(Vec3::ZERO, smooth_pos)));
-        value(f, "scale", |e| e.scale.x, |e, v| e.scale = Vec3::splat(v));
         value(f, "visible", |e| e.visible, |e, v| e.visible = v);
         value(f, "glow", |e| e.glow, |e, v| e.glow = v);
         value(f, "snow", |e| e.snow, |e, v| e.snow = v);
@@ -114,7 +129,13 @@ impl UserData for Ent {
             |e, v| (e.wet, e.soak) = (0.0, [v, if v > 0.0 { 99.0 } else { 0.0 }]),
         );
         value(f, "climb", |e| e.climb, |e, v| e.climb = v);
-        value(f, "yaw", yaw, set_yaw);
+        f.add_field_method_get("yaw", |lua, t| object::alive(lua, t, "yaw", |w| Ok(yaw(w, t.0))));
+        f.add_field_method_set("yaw", |lua, t, v: f32| {
+            object::alive(lua, t, "yaw", |w| match w.get_mut(t.0).and_then(|e| e.char.as_mut()) {
+                Some(c) => Ok(c.yaw = v),
+                None => Ok(w.change_place(t.0, |p| p.rot = object::turned(p.rot, v))),
+            })
+        });
         value(f, "power", power, |e, v| e.light.get_or_insert_with(LightDesc::default).power = Some(v));
         value(f, "channels", channels, |e, v| e.channels = bits(&v));
         value(f, "mark", |e| e.mark as f32, |e, v: f32| e.mark = v.clamp(0.0, 255.0) as u8);
@@ -140,10 +161,14 @@ impl UserData for Ent {
                 })
             })
         });
-        m.add_method("remove", |lua, t, ()| with(lua, |w| w.remove(t.0)));
+        object::methods(m);
         m.add_method("rotate", |lua, t, (y, x, z): (f32, Option<f32>, Option<f32>)| {
             let rot = quat_deg([y, x.unwrap_or(0.0), z.unwrap_or(0.0)]);
-            edit(lua, t, |e| e.rot = rot)
+            with(lua, |w| {
+                if w.get(t.0).is_some() {
+                    w.change_place(t.0, |p| p.rot = rot)
+                }
+            })
         });
         m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| {
             with(lua, |w| {
@@ -194,10 +219,6 @@ impl UserData for Ent {
         super::flight::methods(m);
     }
 }
-fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Entity)) -> R<()> {
-    with(lua, |w| w.get_mut(t.0).map_or((), f))
-}
-
 fn smooth_pos(e: &Entity) -> Vec3 {
     e.pos + e.char.as_ref().map_or(e.slip2().extend(0.0), |c| c.slip + Vec3::Y * c.stance.ease)
 }
@@ -216,16 +237,9 @@ fn lean(e: &Entity) -> V3 {
 fn tint(e: &Entity) -> V3 {
     V3(e.fire.as_ref().map_or(Vec3::ONE, |f| f.tint.into()))
 }
-fn yaw(e: &Entity) -> f32 {
-    e.char.as_ref().map_or_else(|| e.rot.to_euler(EulerRot::YXZ).0.to_degrees(), |c| c.yaw)
-}
-fn set_yaw(e: &mut Entity, v: f32) {
-    if let Some(c) = &mut e.char {
-        c.yaw = v;
-    } else {
-        let r = e.rot.to_euler(EulerRot::YXZ);
-        e.rot = Quat::from_euler(EulerRot::YXZ, v.to_radians(), r.1, r.2);
-    }
+fn yaw(w: &World, id: u32) -> f32 {
+    let figure = w.get(id).and_then(|e| e.char.as_ref()).map(|c| c.yaw);
+    figure.unwrap_or_else(|| object::yaw_of(w.place_now(id).rot))
 }
 fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
     e.pos = to;
