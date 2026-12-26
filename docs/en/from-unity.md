@@ -78,7 +78,7 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 |---|---|
 | Open the project, wait for the import | `skald dev` in the folder of the game, or `skald edit` for the editor |
 | Drag a model into *Assets* | `skald import chair.glb`, or drop the file onto the editor. `--watch` imports again on every save |
-| Place it in the Scene view | Drag it from the library, or `skald place chair --beside table:left`, or five lines in the scene file |
+| Place it in the Scene view | Drag it from the panel *Files*, or `skald place chair --beside table:left`, or five lines in the scene file |
 | Write a component, wait for the compiler | Write Luau, save. The game goes on with the new script |
 | Press Play, walk to the place, look | The game never stopped. `skald look --at chair` photographs it, `skald change` compares with before |
 | Set a value in the Inspector during Play, note it down, stop, type it again | Write it into the file once |

@@ -2,7 +2,7 @@ use super::{Skeleton, Take};
 use crate::packed;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, io::Read, path::Path, sync::Arc};
+use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 pub const LIBRARY_VERSION: u32 = 1;
 
@@ -57,16 +57,11 @@ impl Library {
         for (mut t, [blocks, data]) in h.takes.into_iter().zip(h.sizes) {
             let sound = t.frames > 1 && t.frames < 1 << 24 && t.bones == h.skeleton.len() && data < 1 << 30;
             ensure!(sound && blocks == (t.frames - 1).div_ceil(super::bits::BLOCK), "the file is damaged");
-            t.way = vec![[0.0; 3]; t.frames];
-            t.down = vec![0; t.frames];
-            t.blocks = vec![0; blocks];
-            t.data = vec![0; data];
-            z.read_exact(bytemuck::cast_slice_mut(&mut t.way))?;
-            z.read_exact(&mut t.down)?;
-            z.read_exact(bytemuck::cast_slice_mut(&mut t.blocks))?;
-            z.read_exact(&mut t.data)?;
-            t.places = vec![[0.0; 14]; if t.things == [false; 2] { 0 } else { t.frames }];
-            z.read_exact(bytemuck::cast_slice_mut(&mut t.places))?;
+            t.way = packed::list(&mut z, t.frames)?;
+            t.down = packed::list(&mut z, t.frames)?;
+            t.blocks = packed::list(&mut z, blocks)?;
+            t.data = packed::list(&mut z, data)?;
+            t.places = packed::list(&mut z, if t.things == [false; 2] { 0 } else { t.frames })?;
             takes.insert(t.name.clone(), Arc::new(t));
         }
         Ok(Self { skeleton: Arc::new(h.skeleton), takes })

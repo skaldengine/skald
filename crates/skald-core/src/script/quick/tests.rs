@@ -13,9 +13,15 @@ const FIELDS: [&str; 14] = [
 ];
 const VALUES: &str = "return { vector.create(1.5, -2, 0.1), 0.1, -340, true, false, 'x', '7', {}, 0 / 0 }";
 
-fn both() -> (Lua, Shared, u32) {
+fn both(hung: bool) -> (Lua, Shared, u32) {
     let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+    let above = w.add("post", "");
     let id = w.add("lamp", "");
+    w.change_place(above, |p| (p.pos, p.scale) = (Vec3::new(4.0, 1.0, -2.0), Vec3::splat(2.0)));
+    if hung {
+        w.hang_at(id, Some(above), None, None).unwrap();
+        w.change_place(above, |p| (p.pos.x, p.rot) = (7.0, glam::Quat::from_rotation_y(0.7)));
+    }
     let (lua, w) = (Lua::new(), Rc::new(RefCell::new(w)));
     lua.set_app_data::<Shared>(w.clone());
     entity::register(&lua).unwrap();
@@ -30,7 +36,7 @@ fn first_lines(lua: &Lua, code: &str) -> Vec<String> {
 
 #[test]
 fn only_a_handle_is_known_by_its_place() {
-    let (lua, _w, id) = both();
+    let (lua, _w, id) = both(false);
     let quick = lua.app_data_ref::<Rc<Quick>>().unwrap().clone();
     let at = |n: &str| lua.globals().get::<AnyUserData>(n).unwrap().to_pointer() as usize;
     assert_eq!(quick.ids.borrow().get(&at("quick")), Some(&id));
@@ -39,7 +45,11 @@ fn only_a_handle_is_known_by_its_place() {
 
 #[test]
 fn the_short_way_reads_and_writes_like_the_long_one() {
-    let (lua, w, id) = both();
+    compare(false);
+    compare(true);
+}
+fn compare(hung: bool) {
+    let (lua, w, id) = both(hung);
     let see = |field: &str| {
         let code = format!(
             "return function(e) local ok, v = pcall(function() return e.{field} end)
@@ -68,17 +78,17 @@ fn the_short_way_reads_and_writes_like_the_long_one() {
 
 #[test]
 fn reading_does_not_count_as_touching_and_writing_does() {
-    let (lua, w, _) = both();
+    let (lua, w, _) = both(false);
     (0..2).for_each(|_| w.borrow_mut().entities.begin());
     lua.load("return quick.pos, quick.yaw, quick.alive, quick.up").exec().unwrap();
     assert_eq!(w.borrow().entities.next_touched(0), None);
     lua.load("quick.glow = 2").exec().unwrap();
-    assert_eq!(w.borrow().entities.next_touched(0), Some(0));
+    assert_eq!(w.borrow().entities.next_touched(0), Some(1));
 }
 
 #[test]
 fn the_clock_and_long_names_are_right() {
-    let (lua, w, id) = both();
+    let (lua, w, id) = both(false);
     time::register(&lua).unwrap();
     {
         let mut w = w.borrow_mut();
@@ -93,4 +103,21 @@ fn the_clock_and_long_names_are_right() {
         w.borrow_mut().get_mut(id).unwrap().name = name.into();
         assert_eq!(lua.load("return quick.name").eval::<String>().unwrap(), name);
     }
+}
+
+#[test]
+fn the_place_of_a_handle_that_is_gone_leads_nowhere() {
+    let (lua, w, id) = both(false);
+    let quick = lua.app_data_ref::<Rc<Quick>>().unwrap().clone();
+    let others: Vec<u32> = (0..3000).map(|_| w.borrow_mut().add("other", "")).collect();
+    for round in others.chunks(500) {
+        round.iter().for_each(|id| drop(entity::handle(&lua, *id).unwrap()));
+        (0..2).for_each(|_| lua.gc_collect().unwrap());
+        assert!(quick.ids.borrow().len() <= FEW + 1);
+    }
+    let read: Function = lua.load("return function(e) return e.id end").eval().unwrap();
+    for _ in 0..1000 {
+        assert_eq!(read.call::<u32>(Ent(id)).unwrap(), id);
+    }
+    assert_eq!(lua.load("return quick.id").eval::<u32>().unwrap(), id);
 }

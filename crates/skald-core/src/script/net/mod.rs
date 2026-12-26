@@ -4,10 +4,10 @@ mod lasting;
 mod lift;
 mod lobby;
 mod persons;
-mod player;
+pub(super) mod player;
 mod sight;
 mod sim;
-mod value;
+pub(super) mod value;
 mod voice;
 
 pub use heap::Heap;

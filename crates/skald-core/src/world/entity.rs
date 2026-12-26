@@ -61,6 +61,7 @@ pub struct Entity {
     pub rope: Option<Box<Cord>>,
     pub soak: [f32; 2],
     pub parts: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
+    pub components: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
     pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }
 #[derive(Clone)]

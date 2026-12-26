@@ -14,6 +14,7 @@ The code of the engine has no comments. What a reader could not find out from th
 | [Physics and figures](physics.md) | Rapier, breaking, water, feet, hands |
 | [Networking and worlds](network.md) | What a server believes, what is saved in which order. `skald-net`, `skald-core/src/net` |
 | [Processor, window, tools](host.md) | Threads, frame pacing, Windows and Linux, crash reports, saving files |
+| [Components and Luau](components.md) | Calls that come back into Luau, handles, removing, types for the editor. `skald-core/src/script` |
 | [Stopping scripts](debugger.md) | A tick on a stack of its own, breakpoints and errors in Luau. `skald-core/src/script/debug` |
 | [Scripts of the repository](scripts.md) | What each program in `scripts/` does and how to call it |
 

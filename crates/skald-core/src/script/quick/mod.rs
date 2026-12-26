@@ -6,11 +6,11 @@ use super::{R, access::Shared, entity::Ent, net::Plain};
 use fields::{CLOCK, Small, number_of, read, write};
 use glam::Vec3;
 use mlua::{
-    AnyUserData, Lua,
+    AnyUserData, Lua, Table,
     ffi::{self, lua_State},
 };
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
     ffi::{c_char, c_int, c_void},
     hash::BuildHasherDefault,
@@ -22,46 +22,65 @@ type Ids = HashMap<usize, u32, BuildHasherDefault<Plain>>;
 struct Clock(#[expect(dead_code, reason = "keeps the clock in its place")] AnyUserData);
 struct Quick {
     world: Shared,
+    all: Table,
     ids: RefCell<Ids>,
+    most: Cell<usize>,
 }
+const FEW: usize = 1024;
 
-pub(super) fn register(lua: &Lua) -> R<()> {
+pub(super) fn register(lua: &Lua, all: &Table) -> R<()> {
     let Some(world) = lua.app_data_ref::<Shared>().map(|w| w.clone()) else { return Ok(()) };
-    let quick = Rc::new(Quick { world, ids: RefCell::default() });
-    let at = Rc::as_ptr(&quick).cast_mut().cast::<c_void>();
-    lua.set_app_data(quick);
-    let one = lua.create_userdata(Ent(0))?;
-    wire(lua, one, at)
+    let quick = Rc::new(Quick { world, all: all.clone(), ids: RefCell::default(), most: Cell::new(FEW) });
+    lua.set_app_data(quick.clone());
+    wire(lua, &lua.create_userdata(Ent(0))?, &quick)
 }
 
 pub(super) fn clock(lua: &Lua, time: &AnyUserData) -> R<()> {
     let Some(quick) = lua.app_data_ref::<Rc<Quick>>().map(|q| q.clone()) else { return Ok(()) };
-    let at = Rc::as_ptr(&quick).cast_mut().cast::<c_void>();
     lua.set_app_data(Clock(time.clone()));
-    remember(lua, time, CLOCK);
-    wire(lua, time.clone(), at)
+    quick.ids.borrow_mut().insert(time.to_pointer() as usize, CLOCK);
+    wire(lua, time, &quick)
 }
 
-pub(super) fn remember(lua: &Lua, handle: &AnyUserData, id: u32) {
-    if let Some(quick) = lua.app_data_ref::<Rc<Quick>>() {
-        quick.ids.borrow_mut().insert(handle.to_pointer() as usize, id);
+pub(super) fn remember(lua: &Lua, handle: &AnyUserData, id: u32) -> R<()> {
+    let Some(quick) = lua.app_data_ref::<Rc<Quick>>().map(|q| q.clone()) else { return Ok(()) };
+    if quick.ids.borrow().len() >= quick.most.get() {
+        quick.forget_the_gone()?;
+    }
+    quick.ids.borrow_mut().insert(handle.to_pointer() as usize, id);
+    Ok(())
+}
+impl Quick {
+    fn forget_the_gone(&self) -> R<()> {
+        let mut left = Ids::default();
+        for pair in self.all.pairs::<u32, AnyUserData>() {
+            let (id, handle) = pair?;
+            left.insert(handle.to_pointer() as usize, id);
+        }
+        let mut ids = self.ids.borrow_mut();
+        left.extend(ids.iter().filter(|(_, id)| **id == CLOCK));
+        self.most.set(FEW.max(left.len() * 2));
+        *ids = left;
+        Ok(())
     }
 }
 
 #[allow(unsafe_code, reason = "leaves the stack as high as it was, and nothing alive here needs dropping")]
-fn wire(lua: &Lua, one: AnyUserData, at: *mut c_void) -> R<()> {
+fn wire(lua: &Lua, one: &AnyUserData, quick: &Rc<Quick>) -> R<()> {
+    let at = Rc::as_ptr(quick).cast_mut().cast::<c_void>();
     unsafe {
-        lua.exec_raw(one, move |l| {
+        lua.exec_raw((one, &quick.all), move |l| {
             ffi::luaL_checkstack(l, 6, std::ptr::null());
             (*ffi::lua_callbacks(l)).useratom = Some(atom);
             ffi::lua_getmetatable(l, 1);
             for (name, f) in
                 [(c"__index", index as ffi::lua_CFunction), (c"__newindex", new_index as ffi::lua_CFunction)]
             {
-                ffi::lua_rawgetfield(l, 2, name.as_ptr());
+                ffi::lua_rawgetfield(l, 3, name.as_ptr());
                 ffi::lua_pushlightuserdata(l, at);
-                ffi::lua_pushcclosured(l, f, name.as_ptr(), 2);
-                ffi::lua_rawsetfield(l, 2, name.as_ptr());
+                ffi::lua_pushvalue(l, 2);
+                ffi::lua_pushcclosured(l, f, name.as_ptr(), 3);
+                ffi::lua_rawsetfield(l, 3, name.as_ptr());
             }
             ffi::lua_settop(l, 0);
         })
@@ -82,7 +101,16 @@ unsafe fn find<'a>(l: *mut lua_State) -> Option<(&'a Quick, u32, c_int)> {
             return None;
         }
         let quick = &*ffi::lua_tolightuserdata(l, ffi::lua_upvalueindex(2)).cast::<Quick>();
-        let id = *quick.ids.try_borrow().ok()?.get(&(ffi::lua_touserdata(l, 1) as usize))?;
+        let place = ffi::lua_touserdata(l, 1);
+        let id = *quick.ids.try_borrow().ok()?.get(&(place as usize))?;
+        if id != CLOCK {
+            ffi::lua_rawgeti(l, ffi::lua_upvalueindex(3), i32::try_from(id).ok()? as _);
+            let is_handle = ffi::lua_touserdata(l, -1) == place;
+            ffi::lua_pop(l, 1);
+            if !is_handle {
+                return None;
+            }
+        }
         Some((quick, id, field))
     }
 }
