@@ -16,6 +16,7 @@ impl Raster {
         let asked = self.shadows(cmd, x, w.task, w.now)?;
         let asks = (&self.lists.work, w.task.depth, asked);
         let asked = self.far.drawer.record(w.gpu, cmd, x, w.portraits, asks)?;
+        self.woods(cmd, x, w.task.far.at)?;
         self.geometry(cmd, x, w.task, (w.now, asked));
         cmd.clear(&x.t.mask);
         p.weather.far(cmd, x);

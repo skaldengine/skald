@@ -521,7 +521,7 @@ A wood reaches to the horizon because a distant tree is no longer a mesh. While 
 - **Which ones.** Plants with `wind = true` in a biome or in a [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide`, with a radius of at least 1.5 m, without glass and without a [shader of the game](shaders.md). At most 16 kinds at a time, the largest first. Each takes 5.5 MB, on cards without rays 9 MB.
 - **The change.** Between about 85 and 72 pixels both stand there, scattered into each other, and the temporal filter makes a soft change of it. Between two directions it is the same.
 - **At first.** Four pictures are taken per frame, so a new kind is ready after 16 frames. Until then its meshes stay.
-- **Shadows.** Rays hit the coarse meshes they use for all plants. Beyond the distance where these end, a tree darkens its own lower part, so a wood is not suddenly bright inside. Cards without rays do that for every distant tree, because trees from a biome or a `[[scatter]]` cast no shadow there yet.
+- **Shadows.** Rays hit the coarse meshes they use for all plants. Beyond the distance where these end, a tree darkens its own lower part, so a wood is not suddenly bright inside. Without rays, trees cast [shadows from pictures of themselves](architecture.md#shadows-of-a-wood), and the same happens beyond the last shadow map.
 - **The limit.** If all plants together take longer than [`quality.masses_ms`](performance.md), trees become pictures earlier, up to 200 pixels tall. If that is not enough, fewer plants stand at once.
 
 `skald perf` counts them under `tree_pictures`. `skald calm --without pictures` shows what they do to the calm of the picture.

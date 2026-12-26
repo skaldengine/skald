@@ -288,9 +288,11 @@ impl Shadows {
         cmd.scope("shadows", |cmd| {
             let jobs = plan::jobs(count, depth, w.sights.len(), covered);
             self.steps.record(cmd, x.pl, &Bound { buffers, images: &maps }, &jobs);
-            self.wood.record(cmd, x, &self.maps)
-        })?;
+        });
         self.lists.copy_back(cmd, now, w.slots);
         Ok(true)
+    }
+    pub(super) fn woods(&mut self, cmd: &mut Cmd, x: &Ctx, sheets: u64) -> Result<()> {
+        self.wood.record(cmd, x, &self.maps, sheets)
     }
 }

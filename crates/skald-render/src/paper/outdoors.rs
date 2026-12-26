@@ -63,3 +63,26 @@ fn distant_trees_become_pictures_without_mesh_shaders_and_rays() -> Result<()> {
     assert_eq!(s.does("raster_far_draw.slang:order_far"), 1, "only grass ends early");
     Ok(())
 }
+#[test]
+fn a_wood_casts_shadows_that_are_drawn_once() -> Result<()> {
+    let mut s = Stage::weak()?;
+    s.r.live = true;
+    s.wood()?;
+    let card = "raster_wood.slang:wood_vs";
+    s.frames(80)?;
+    let mut drawn = vec![];
+    for _ in 0..30 {
+        s.frames(1)?;
+        drawn.push(s.does(card));
+    }
+    assert_eq!(drawn.iter().sum::<usize>(), 0, "nothing has changed: {drawn:?}");
+    s.wood()?;
+    let mut maps = 0;
+    for _ in 0..80 {
+        s.frames(1)?;
+        assert!(s.does(card) <= 1, "one map in a frame");
+        maps += s.does(card);
+    }
+    assert!(maps > 0, "new trees cast shadows");
+    Ok(())
+}

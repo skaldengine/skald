@@ -39,7 +39,7 @@ frame/bend.rs Push own_bend.slang Push
 frame/compute.rs Push own_cells_step.slang Push
 frame/compute/specks.rs Push own_specks_step.slang Push
 frame/screens/mod.rs Push own_screen_step.slang Push
-frame/shade/gpu.rs SightGpu raster_shadow_lists.slang Sight
+frame/shade/gpu.rs SightGpu raster_sight.slang Sight
 frame/shade/gpu.rs CascadeGpu shadow_types.slang Cascade
 frame/shade/gpu.rs ShadesGpu shadow_types.slang Shades
 frame/shade/lamps.rs LampMapGpu shadow_types.slang LampMap

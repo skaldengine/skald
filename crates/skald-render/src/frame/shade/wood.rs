@@ -21,10 +21,9 @@ pub struct Wood {
     taken: u64,
     fields: u64,
     jobs: Vec<Job>,
-    pub sheets: u64,
 }
 fn near<'a>(tall: &'a [Tall], f: &'a Fit) -> impl Iterator<Item = &'a Tall> {
-    tall.iter().filter(|t| f.meets(Vec3::from_slice(&t.ball), t.ball[3]))
+    tall.iter().filter(move |t| f.meets(Vec3::from_slice(&t.ball), t.ball[3]))
 }
 pub fn stamp(tall: &[Tall], taken: u64, f: &Fit) -> u64 {
     near(tall, f).fold(0, |all: u64, t| all.wrapping_add(mixed(t.stamp, taken)))
@@ -32,13 +31,13 @@ pub fn stamp(tall: &[Tall], taken: u64, f: &Fit) -> u64 {
 
 impl Wood {
     pub fn new(steps: Steps) -> Self {
-        Self { steps, room: None, tall: vec![], taken: 0, fields: 0, jobs: vec![], sheets: 0 }
+        Self { steps, room: None, tall: vec![], taken: 0, fields: 0, jobs: vec![] }
     }
     pub fn pipes(&self) -> Vec<Pipe> {
         self.steps.pipes().to_vec()
     }
     pub fn grow(&mut self, tall: Vec<Tall>, fields: u64, taken: u64) {
-        (self.tall, self.fields, self.taken) = (if taken > 0 { tall } else { vec![] }, fields, taken);
+        (self.tall, self.fields, self.taken) = (tall, fields, taken);
         self.jobs.clear();
     }
     pub fn differs(&self, c: &Cascade) -> bool {
@@ -51,9 +50,9 @@ impl Wood {
             self.jobs.push(Job { slot, sight: *sight, blocks });
         }
     }
-    pub fn record(&mut self, cmd: &Cmd, x: &Ctx, maps: &[Option<Image>]) -> Result<()> {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, maps: &[Option<Image>], sheets: u64) -> Result<()> {
         let jobs = std::mem::take(&mut self.jobs);
-        if jobs.is_empty() || self.sheets == 0 {
+        if jobs.is_empty() || sheets == 0 {
             return Ok(());
         }
         let room = match self.room.take() {
@@ -65,25 +64,27 @@ impl Wood {
             ],
         };
         let [work, visible, orders] = &*self.room.insert(room);
-        for j in &jobs {
+        let (steps, fields) = (&self.steps, self.fields);
+        let one = |cmd: &Cmd, j: &Job| -> Result<()> {
             let map = maps[j.slot].as_ref().context("a shadow map is missing")?;
             let buffers = &[
                 x.f.into(),
                 cmd.data(&[j.sight]).into(),
-                self.fields.into(),
+                fields.into(),
                 cmd.data(&j.blocks).into(),
-                self.sheets.into(),
+                sheets.into(),
                 work.into(),
                 visible.into(),
                 orders.into(),
             ];
             cmd.barrier();
-            let one = Go::Over([1, 1, 1]);
+            let once = Go::Over([1, 1, 1]);
             let all = Go::Over([j.blocks.len() as u32 * BLOCK, 1, 1]);
-            let jobs = [one, all, one, Go::Counted].map(|go| (go, ()));
-            self.steps.record(cmd, x.pl, &Bound { buffers, images: &[map] }, &jobs);
-        }
-        Ok(())
+            let jobs = [once, all, once, Go::Counted].map(|go| (go, ()));
+            steps.record(cmd, x.pl, &Bound { buffers, images: &[map] }, &jobs);
+            Ok(())
+        };
+        cmd.scope("wood shadows", |cmd| jobs.iter().try_for_each(|j| one(cmd, j)))
     }
 }
 pub fn pass() -> Result<Pass> {

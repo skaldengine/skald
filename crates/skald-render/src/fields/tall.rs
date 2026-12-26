@@ -42,3 +42,30 @@ impl Soil {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fields::{Looks, Seed};
+    use bytemuck::Zeroable;
+    use glam::{Quat, Vec3};
+
+    #[test]
+    fn only_kinds_with_pictures_cast_and_every_change_shows() {
+        let seeds = |n: usize| (0..n).map(|i| Seed::new(Vec3::X * i as f32, Quat::IDENTITY, 1.0, 0, 0.5)).collect();
+        let wood = |rt, n| Field::new(Looks { rt, ..Default::default() }, seeds(n), &[1.0]);
+        let of = |f: &Field, sheet| {
+            let mut all = vec![];
+            f.tall(3, &[KindGpu { sheet, ..Zeroable::zeroed() }], &mut all);
+            all
+        };
+        assert!(of(&wood(true, 100), u32::MAX).is_empty(), "no picture yet");
+        assert!(of(&wood(false, 100), 0).is_empty(), "casts nothing");
+        let mut f = wood(true, 100);
+        let before = of(&f, 0);
+        assert_eq!(before.iter().map(|t| t.at).collect::<Vec<_>>(), [[3, 0], [3, 1]]);
+        assert_ne!(before[0].stamp, before[1].stamp);
+        f.version += 1;
+        assert_ne!(before[0].stamp, of(&f, 0)[0].stamp);
+    }
+}

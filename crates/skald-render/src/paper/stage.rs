@@ -84,7 +84,7 @@ impl Stage {
     }
     pub fn wood(&mut self) -> Result<()> {
         self.r.res.mesh("tree", round("tree", ("stone", false), 2.0)?)?;
-        let looks = Looks { models: vec!["tree".into()], wind: true, ..Default::default() };
+        let looks = Looks { models: vec!["tree".into()], wind: true, rt: true, ..Default::default() };
         let at = |i: usize| Vec3::new((i % 10) as f32 * 5.0 - 22.0, 0.0, (i / 10) as f32 * -8.0);
         let seeds = (0..100).map(|i| Seed::new(at(i), Quat::IDENTITY, 1.0, 0, 0.5)).collect();
         self.view().fields.push(Arc::new(Field::new(looks, seeds, &[2.0])));
