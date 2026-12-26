@@ -247,7 +247,7 @@ fx:stop(ball)
 fx:play("fire_burst", { pos = to })
 ```
 
-None of them has a sound of its own, because sounds belong to a game: write `[sound]` into a copy, or give `--sound` to the command below. The scene `zauber` in `tests/lab` shows all of them one after the other.
+None of them has a sound of its own, because sounds belong to a game: write `[sound]` into a copy, or give `--sound` to the command below. The scene `spell` in `tests/lab` shows all of them one after the other.
 
 ### Make your own from one
 
@@ -587,7 +587,7 @@ What stops smoke is everything solid that casts a shadow, with doors and other t
 
 Particles are cheap and go anywhere. A large fire, a column of smoke or an explosion near the camera looks better as a volume: a sequence of frames that a fluid simulation computed in advance. The smoke casts a shadow on itself, takes sun and sky, and its fire lights it from inside. It leans with the wind, flutters when it loops, and makes way for whoever walks through it. Add the particles, which fly farther than the box, in the same effect. An example is `tests/lab/effects/blast.toml`.
 
-`art/lab/effekte/volumen.py` lets Blender compute such a sequence and writes the file: `blender -b --python art/lab/effekte/volumen.py -- blaze`. A `.vol` file starts with `SKVL`, the length of a JSON text as 32 bit number and that text with `size`, `frames`, `min` and `max`, followed by two bytes per point, heat and soot, x first, then y, then z. These bytes may be packed with zstd. All volumes that the `effects/` of the game name are loaded with it: 48 frames of 56 × 96 × 56 points take 14 MB of graphics memory, because the card gets them packed in blocks. Eight are drawn at once, the nearest ones.
+`art/lab/effects/volume.py` lets Blender compute such a sequence and writes the file: `blender -b --python art/lab/effects/volume.py -- blaze`. A `.vol` file starts with `SKVL`, the length of a JSON text as 32 bit number and that text with `size`, `frames`, `min` and `max`, followed by two bytes per point, heat and soot, x first, then y, then z. These bytes may be packed with zstd. All volumes that the `effects/` of the game name are loaded with it: 48 frames of 56 × 96 × 56 points take 14 MB of graphics memory, because the card gets them packed in blocks. Eight are drawn at once, the nearest ones.
 
 ## Try values
 

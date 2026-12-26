@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_trough --like trough --seed 1 --wear 0.4 --group stock
+# Water trough of thick boards
+[[entity]]
+name = "stock_trough"
+model = "stock_trough"
+collider = { shape = "box", size = [0.85, 0.3, 0.275], offset = [0, 0.3, 0], material = "wood" }

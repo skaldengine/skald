@@ -20,9 +20,9 @@ spacing = 0.4
 [style.hud_number]
 font = "hud_number"
 size = 40
-# Displays of the race, see scenes/fahrzeug.toml
+# Displays of the race, see scenes/vehicle.toml
 [font.race]
-files = ["fahrzeug_barlow.ttf"]
+files = ["vehicle_barlow.ttf"]
 
 [style.subtitle]
 size = 24

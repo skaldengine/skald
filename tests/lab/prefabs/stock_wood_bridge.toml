@@ -1,0 +1,15 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_wood_bridge --like bridge --seed 1 --wear 0.4 --group stock
+# Wooden bridge along z on three logs, with railings
+[[entity]]
+name = "stock_wood_bridge"
+model = "stock_wood_bridge"
+collider = { shape = "box", size = [1.1, 0.25, 3.5], offset = [0, 0.25, 0], material = "wood" }
+[[entity]]
+name = "stock_wood_bridge_solid1"
+pos = [-1.02, 1, 0]
+collider = { shape = "box", size = [0.06, 0.5, 3.5], offset = [0, 0, 0], material = "wood" }
+[[entity]]
+name = "stock_wood_bridge_solid2"
+pos = [1.02, 1, 0]
+collider = { shape = "box", size = [0.06, 0.5, 3.5], offset = [0, 0, 0], material = "wood" }

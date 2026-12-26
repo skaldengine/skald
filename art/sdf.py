@@ -1,10 +1,10 @@
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import leise
+import quiet
 import numpy as np
 
-from rauschen import F, noise
+from noises import F, noise
 
 
 def V(*a):
@@ -51,7 +51,7 @@ def ball(p, c, r):
     return ln(p - np.asarray(c, F)) - r
 
 
-def ell(p, c, r, R=None):
+def elbow(p, c, r, R=None):
     q = loc(p, c, R)
     r = np.asarray(r, F)
     k0 = ln(q / r)
@@ -61,9 +61,9 @@ def ell(p, c, r, R=None):
 
 def seg(p, a, b):
     a = np.asarray(a, F)
-    ab = np.asarray(b, F) - a
-    h = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1)
-    return ln(p - a - h[:, None] * ab), h
+    down = np.asarray(b, F) - a
+    h = np.clip(((p - a) @ down) / (down @ down), 0, 1)
+    return ln(p - a - h[:, None] * down), h
 
 
 def cone(p, a, b, ra, rb):
@@ -74,10 +74,10 @@ def cone(p, a, b, ra, rb):
 def limb(p, a, b, prof, flat=None):
     a = np.asarray(a, F)
     b = np.asarray(b, F)
-    ab = b - a
-    h = ((p - a) @ ab) / (ab @ ab)
+    down = b - a
+    h = ((p - a) @ down) / (down @ down)
     hc = np.clip(h, 0, 1)
-    q = p - a - hc[:, None] * ab
+    q = p - a - hc[:, None] * down
     if flat is not None:
         n = np.asarray(flat[0], F)
         n = n / np.linalg.norm(n)
@@ -175,7 +175,7 @@ def ev(f, p, m=400000):
     return np.concatenate([np.asarray(f(p[k : k + m]), F) for k in range(0, len(p), m)]) if len(p) else np.zeros(0, F)
 
 
-def grad(f, p, e):
+def degree(f, p, e):
     return np.stack(
         [
             ev(f, p + V(e, 0, 0)) - ev(f, p - V(e, 0, 0)),
@@ -243,10 +243,10 @@ def nets(D, lo, h, f=None):
     if f is None:
         return P, None, T
     for _ in range(2):
-        n = grad(f, P, h * 0.35)
+        n = degree(f, P, h * 0.35)
         L = np.maximum(ln(n), 0.2)
         P = P - (ev(f, P) / L * np.clip(1, 0, 1))[:, None].clip(-h * 0.6, h * 0.6) * n / L[:, None]
-    n = grad(f, P, h * 0.3)
+    n = degree(f, P, h * 0.3)
     return P.astype(F), (n / np.maximum(ln(n), 1e-6)[:, None]).astype(F), T.astype(np.uint32)
 
 

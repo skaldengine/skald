@@ -2,7 +2,7 @@ import argparse, json, os, re, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-SLOWEST_FIRST = ("skald", "netz", "skald_land", "skald_props", "skald_tones", "skald_matter", "skald_asset")
+SLOWEST_FIRST = ("skald", "net", "skald_land", "skald_props", "skald_tones", "skald_matter", "skald_asset")
 TIMED = re.compile(r"^test (.+?)(?: - should panic)? \.\.\. \w+.* <([\d.]+)s>$", re.M)
 MOST = 10
 

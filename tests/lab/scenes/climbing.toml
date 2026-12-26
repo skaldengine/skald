@@ -1,0 +1,40 @@
+# Climbing, ledges, ladders, ropes, swimming and diving: one round course through everything `skald/traverse` can do.
+# Way: ruined wall, step, terrace, jump over the river, ledge around a corner, tree trunk, free climbing, ladder,
+# rope swing, down a rope, through a crack, down a slide, dive through a gate, out at the bank, grappling hook.
+height = "climbing_ground.hgt"
+preload = ["climbing_leash"]
+[env]
+sun_angle = 35              # raking light along the walls
+sun_height = 46
+sun_color = [1.0, 0.86, 0.68]
+sun_strength = 12.0
+sun_size = 1.0
+moon = false
+sky = 1.7
+sky_image = "climbing_sky"
+sky_turn = 220.4
+fog = 0.0016
+fog_height = 12
+fog_far = 110
+exposure = 1.1
+contrast = 1.22
+vignette = 0.2
+wind = 0.6
+snow_cover = 0
+snowfall = 0
+
+[camera]
+pos = [3.5, 2.6, 28.5]
+target = [0, 2.0, 12]
+fov = 52
+
+[[entity]]
+name = "ground"
+model = "climbing_ground"
+[[entity]]
+name = "hero"
+character = "climbing_hero"
+pos = [0, 0, 24]
+ground = true
+glow = 1.0
+

@@ -1,0 +1,88 @@
+# The engine shed with little in it: eight look for guns and rounds until one is left. Mostly there to test loot and the
+# circle over the network, see bots/pvp_loot.luau. Rules in matches/depot_last.toml, the arena itself is scene pvp
+height = ""
+preload = [
+    "weapons/*", "abilities/*", "matches/*", "pvp_hole_stone", "pvp_hole_metal", "pvp_hole_wood",
+    "pvp_hole_glass", "pvp_blood",
+    "pvp_team_amber", "pvp_team_teal", "pvp_colour_amber", "pvp_colour_teal", "pvp_fabric_amber",
+    "pvp_fabric_teal",
+]
+
+[env]
+sun_angle = 171
+sun_height = 37
+sun_color = [1.0, 0.86, 0.66]
+sun_strength = 4.6
+moon = false
+sky = 1.0
+clouds = 0.35
+aurora = 0
+zenith = [0.22, 0.34, 0.52]
+horizon = [0.62, 0.68, 0.72]
+fog = 0.002
+fog_height = 30
+fog_far = 60
+dust = 0
+exposure = 2.9
+contrast = 1.10
+saturation = 1.0
+vignette = 0.30
+snowfall = 0
+snow_cover = 0
+wind = 0.2
+
+[camera]
+pos = [-14.5, 2.3, 6.4]
+target = [2, 1.5, -3]
+fov = 62
+
+[nav]
+area = [-22, -13.2, 22, 13.2]
+cell = 0.12
+
+[sound]
+space = true
+
+[[entity]]
+name = "hall"
+model = "pvp_hall"
+glow = 1
+[[place]]
+visible = false
+rt = false
+collider = { shape = "mesh" }
+columns = "model x y z"
+rows = """
+pvp_hall_stone 0 0 0
+pvp_hall_brick 0 0 0
+pvp_hall_metal 0 0 0
+"""
+# ---------------- Some cover, the same on both sides
+[[place]]
+columns = "model x y z yaw"
+rows = """
+pvp_container_a -9.2 0 -5.2 0
+pvp_container_b  9.2 0 -5.2 180
+"""
+[[place]]
+visible = false
+rt = false
+collider = { shape = "mesh" }
+columns = "model x y z yaw"
+rows = """
+pvp_container_a_metal -9.2 0 -5.2 0
+pvp_container_a_wood -9.2 0 -5.2 0
+pvp_container_b_metal 9.2 0 -5.2 180
+pvp_container_b_wood 9.2 0 -5.2 180
+"""
+[[place]]
+collider = { shape = "mesh" }
+columns = "model x y z yaw"
+rows = """
+pvp_barrier_02 -4.3 0 -2.7 78
+pvp_barrier_02  4.3 0 -2.7 -78
+pvp_barrier    -4.7 0 4.4 100
+pvp_barrier     4.7 0 4.4 80
+pvp_barrier    -8.6 0 6.9 12
+pvp_barrier     8.6 0 6.9 -12
+"""

@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_arch --like arch --seed 1 --wear 0.6 --group stock
+# Round arch in a wall
+[[entity]]
+name = "stock_arch"
+model = "stock_arch"
+collider = { shape = "mesh", material = "stone" }

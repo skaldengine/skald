@@ -1,0 +1,146 @@
+# Small fort at night (scene ai). Names start with ai_, models come from art/lab/ai/.
+[ai_ground]
+special = "terrain"
+a = { set = "grass", size = 2.2, depth = 0.02, tint = [0.62, 0.66, 0.55] }
+b = { set = "soil", size = 1.6, depth = 0.04, tint = [0.85, 0.80, 0.74] }
+c = { set = "granite", size = 3.2 }
+
+# ---------------- Masonry and carpentry
+[ai_stone]
+a = { set = "granite", size = 1.3, bump = 1.1, tint = [0.92, 0.88, 0.82] }
+b = { set = "moss", size = 0.6, tint = [0.75, 0.80, 0.60] }
+wear = 0.4
+[ai_ruin]
+a = { set = "granite", size = 1.1, bump = 1.0, tint = [1.0, 0.95, 0.88] }
+moss = 0.3
+[ai_granite]
+a = { set = "granite", size = 1.5, bump = 1.2 }
+moss = 0.4
+[ai_wood]
+grain = true
+a = { set = "wood", size = 0.5, tint = [0.52, 0.45, 0.39], rough = 1.1 }
+moss = 0.12
+[ai_blockwood]
+moss = 0.18
+grain = true
+a = { set = "wood", size = 0.8, tint = [0.47, 0.385, 0.325] }
+[ai_beam]
+grain = true
+a = { set = "wood", size = 0.55, tint = [0.53, 0.45, 0.385] }
+[ai_old_wood]
+grain = true
+a = { set = "wood", size = 0.45, tint = [0.62, 0.57, 0.52] }
+[ai_shingle]
+moss = 0.35
+grain = true
+a = { set = "wood", size = 0.5, tint = [0.42, 0.40, 0.40] }
+[ai_iron]
+a = { set = "rust", size = 0.3, tint = [0.7, 0.66, 0.64] }
+[ai_old_iron]
+a = { set = "rust", size = 0.32 }
+[ai_smithy]
+a = { set = "rust", size = 0.45, tint = [0.55, 0.55, 0.58] }
+[ai_coal]
+special = "ember"
+a = { set = "ash", size = 0.4, tint = [0.4, 0.38, 0.36] }
+[ai_window]
+a = { set = "ice", size = 0.35, rough = 0.6, tint = [0.6, 0.45, 0.3] }
+emissive = [6.0, 2.3, 0.5]
+glow_mask = -1
+[ai_lanternglass]
+a = { set = "ice", size = 0.15, rough = 0.6, tint = [0.8, 0.6, 0.4] }
+emissive = [26.0, 10.0, 2.2]
+glow_mask = -1
+[ai_flag]
+a = { set = "cloth_banner", size = 0.16, tint = [0.42, 0.55, 1.1] }
+cloth = true
+two_sided = true
+# The seal everybody guards. Its light comes from the script
+[ai_seal]
+a = { set = "ice", size = 0.12, tint = [0.30, 0.55, 0.60] }
+emissive = [0.25, 2.2, 2.6]
+
+# ---------------- Camp fire and forest
+[ai_log]
+a = { set = "bark", size = 0.7, uv = true }
+b = { set = "wood", size = 0.5, uv = true }
+blend = 5.0
+[ai_log_end]
+a = { set = "wood_end", size = 0.3, uv = true }
+b = { set = "ash", size = 0.35, uv = true, tint = [0.3, 0.3, 0.3] }
+[ai_log_burnt]
+special = "ember"
+a = { set = "bark", size = 0.7, uv = true, tint = [0.6, 0.55, 0.5] }
+b = { set = "ash", size = 0.35, uv = true, tint = [0.35, 0.33, 0.32] }
+blend = 3.0
+[ai_needles]
+a = { set = "needle", size = 0.3 }
+sss = 0.25
+
+# ---------------- Weapons
+[ai_steel]
+a = { set = "steel", size = 0.25, rough = 1.3 }
+[ai_leather]
+a = { set = "leather", size = 0.12, tint = [1.3, 1.1, 0.95] }
+[ai_grip]
+a = { set = "leather", size = 0.14 }
+[ai_sinew]
+a = { set = "cloth", size = 0.1, tint = [0.8, 0.75, 0.62] }
+[ai_feather]
+a = { set = "cloth", size = 0.05, tint = [0.75, 0.75, 0.72] }
+two_sided = true
+
+# ---------------- People
+[ai_w_tunic]
+a = { set = "cloth_tunic", size = 0.16, tint = [0.62, 0.58, 0.52] }
+cloth = true
+[ai_w_leather]
+a = { set = "leather", size = 0.30, tint = [1.5, 1.35, 1.2] }
+b = { set = "leather", size = 0.16, tint = [2.6, 2.1, 1.7], rough = 0.8 }
+[ai_w_leather2]
+a = { set = "leather", size = 0.18, tint = [2.3, 1.7, 1.25], rough = 0.85 }
+[ai_w_gold]
+a = { set = "gold", size = 0.10, rough = 1.3 }
+[ai_w_iron]
+a = { set = "iron", size = 0.18 }
+[ai_w_glove]
+a = { set = "leather", size = 0.14, tint = [1.0, 0.9, 0.8] }
+[ai_w_pants]
+a = { set = "cloth_tunic", size = 0.13, tint = [0.30, 0.28, 0.27] }
+cloth = true
+[ai_w_boot]
+a = { set = "leather", size = 0.22, tint = [1.5, 1.2, 1.0] }
+[ai_w_scarf]
+a = { set = "cloth_tunic", size = 0.11, tint = [0.95, 0.80, 0.62] }
+cloth = true
+[ai_w_skin]
+a = { set = "skin", size = 0.10, bump = 0.8 }
+sss = 0.45
+[ai_w_eye]
+a = { set = "eye", size = 0.05, tint = [0.85, 0.85, 0.88] }
+b = { set = "eye", size = 0.05, tint = [0.035, 0.024, 0.016], rough = 2.5 }
+blend = 3
+[ai_w_cloak]
+a = { set = "cloth_cloak", size = 0.20 }
+cloth = true
+[ai_w_fur]
+a = { set = "fur", size = 0.07, uv = true, tint = [1.0, 0.92, 0.82] }
+sss = 0.35
+two_sided = true
+# Colours of the garrison, see `paint` in scenes/ai.toml
+[ai_blue]
+a = { set = "cloth_tunic", size = 0.18, tint = [0.10, 0.16, 0.34] }
+cloth = true
+[ai_green]
+a = { set = "cloth_tunic", size = 0.18, tint = [0.16, 0.24, 0.12] }
+cloth = true
+[ai_brown]
+a = { set = "cloth_tunic", size = 0.18, tint = [0.42, 0.28, 0.17] }
+cloth = true
+[ai_night]
+a = { set = "cloth_tunic", size = 0.20, tint = [0.095, 0.085, 0.09] }
+cloth = true
+[ai_fur]
+a = { set = "fur", size = 0.07, uv = true, tint = [0.32, 0.28, 0.25] }
+sss = 0.3
+two_sided = true

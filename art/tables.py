@@ -191,10 +191,10 @@ def font(S=72, W=1024):
                 hw = hw + 0.024 * np.exp(-((e / 0.05) ** 2))
             for i in range(len(P) - 1):
                 a, b = P[i], P[i + 1]
-                ab = b - a
-                q = np.clip(((X - a[0]) * ab[0] + (Y - a[1]) * ab[1]) / max(ab @ ab, 1e-12), 0, 1)
+                down = b - a
+                q = np.clip(((X - a[0]) * down[0] + (Y - a[1]) * down[1]) / max(down @ down, 1e-12), 0, 1)
                 D = np.minimum(
-                    D, np.hypot(X - a[0] - q * ab[0], Y - a[1] - q * ab[1]) - (hw[i] + (hw[i + 1] - hw[i]) * q)
+                    D, np.hypot(X - a[0] - q * down[0], Y - a[1] - q * down[1]) - (hw[i] + (hw[i + 1] - hw[i]) * q)
                 )
         cells.append((ch, w, np.clip(0.5 - D / (2 * R), 0, 1), nx, ny))
     x = y = 0
@@ -207,21 +207,21 @@ def font(S=72, W=1024):
         pos[ch] = (x, y)
         x += nx
     H = int(np.ceil((y + h) / 64) * 64)
-    im = np.zeros((H, W))
+    inside = np.zeros((H, W))
     g = {}
     for ch, w, d, nx, ny in cells:
         x, y = pos[ch]
-        im[y : y + ny, x : x + nx] = d
+        inside[y : y + ny, x : x + nx] = d
         g[ch] = dict(
             uv=[(x + 0.5) / W, (y + 0.5) / H, (x + nx - 0.5) / W, (y + ny - 0.5) / H], w=(nx - 1) / S, adv=w + 0.08
         )
-    Image.fromarray((im * 255 + 0.5).astype(np.uint8)).save(OUT + "font.png")
+    Image.fromarray((inside * 255 + 0.5).astype(np.uint8)).save(OUT + "font.png")
     json.dump(
         dict(x0=X0 + 0.5 / S, y0=Y1 - 0.5 / S, h=(h - 1) / S, glyphs=g),
         open(OUT + "font.json", "w", encoding="utf8"),
         ensure_ascii=False,
     )
-    print("Schrift", len(g), "Zeichen", im.shape)
+    print("Lettering", len(g), "Sign", inside.shape)
 
 
 font()
@@ -230,4 +230,4 @@ Image.fromarray(np.concatenate([(b * 255.999).astype(np.uint8), np.zeros((128, 1
     OUT + "blue.png"
 )
 f = np.abs(np.fft.fft2(b[..., 0] - 0.5))
-print("Blaurauschen: tief/hoch", f[1:6, 1:6].mean() / f[50:70, 50:70].mean())
+print("Bluenoise: deep/high", f[1:6, 1:6].mean() / f[50:70, 50:70].mean())

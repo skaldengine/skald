@@ -63,7 +63,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | import again on every save, also straight from Blender | `skald import chair.glb --watch`, `skald blender` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
 | drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |
-| let a house come down | `skald break house`, `skald recipe einsturz`, `skald docs buildings` |
+| let a house come down | `skald break house`, `skald recipe collapse`, `skald docs buildings` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
 | find, add and update a package | `skald package search racing`, `skald package add racing`, `skald package why cars`, `skald docs packages` |

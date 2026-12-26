@@ -14,7 +14,7 @@ end
 function draw() body:draw() end                 -- stamina and breath
 ```
 
-That is all a game needs. A complete example is the scene `klettern` of the game `lab`: `scenes/klettern.toml` with its folder, `scripts/klettern.luau` and the bot `bots/klettern.luau` that plays the course.
+That is all a game needs. A complete example is the scene `climbing` of the game `lab`: `scenes/climbing.toml` with its folder, `scripts/climbing.luau` and the bot `bots/climbing.luau` that plays the course.
 
 A scene without a traversing character pays nothing for this.
 
