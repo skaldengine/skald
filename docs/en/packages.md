@@ -166,7 +166,7 @@ weather_tools = "2"
 | `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
 | `title`, `tags`, `home` | The name for people, words to search for, the address of its page, for `skald package search` and `show` |
-| `native` | Reserved for parts of the engine that a package switches on. Skald has none of them yet, so every entry is an error |
+| `native` | Parts of the engine that the package switches on. There is one: `native = ["cars"]`. Another name is an error |
 | `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
 
@@ -460,7 +460,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `the package '…' needs '…' …, but … is …` | The version there does not suit. Take a newer one of the folder it names |
 | `the package '…' needs skald …, this is 0.1.0` | `[needs]` names a version of the engine. Write `skald = "0.1"`, or `format = 2` above if the version of Skald is meant |
 | `the package '…' needs skald …, this is …` with the version of Skald at the end | The package has `format = 2` and was made for another Skald. Take a version of it that suits yours |
-| `the package '…' switches on '…' with native, which Skald … does not have` | Leave `native` out |
+| `the package '…' switches on '…' with native, which Skald … does not have` | A newer Skald has it. In a package of your own there is only `"cars"` |
 | `this file has the format …, this Skald reads up to 2. Take a newer Skald` | The package was made with a newer Skald |
 | `this Skald does not know packages of the kind '…', take a newer Skald` | Leave `kind` out, it is only for what comes later |
 | `…: the name is '…', but the folder is '…'` | Both have to be the same |
