@@ -1,4 +1,4 @@
-use super::{News, proposals::Proposals, ways::Ways};
+use super::{News, files::Batch, proposals::Proposals, ways::Ways};
 use skald_edit::{
     Foreign, KeyChange, Project, ThingId,
     actions::{Author, Review, Who},
@@ -55,6 +55,8 @@ pub struct Pending {
     pub(super) asked: Option<super::reject::Asked>,
     pub(super) look: Option<super::look::Look>,
     pub(super) running: Option<(u32, crate::job::Job)>,
+    pub(super) files: Vec<Batch>,
+    pub(super) count_files: u64,
     list: Vec<Entry>,
     tasks: Vec<Task>,
     count: u64,
@@ -69,13 +71,17 @@ impl Pending {
         self.list.iter().filter(|e| e.state == State::Open)
     }
     pub fn len(&self) -> usize {
-        self.open().count()
+        self.open().count() + self.open_files().count()
     }
     pub fn is_empty(&self) -> bool {
-        self.open().next().is_none()
+        self.len() == 0
     }
     pub(super) fn names(&self) -> BTreeSet<&str> {
-        let made = self.open().map(|e| &e.what.by).chain(self.proposals.open().map(|p| &p.by));
+        let made = self
+            .open()
+            .map(|e| &e.what.by)
+            .chain(self.open_files().map(|b| &b.by))
+            .chain(self.proposals.open().map(|p| &p.by));
         made.filter(|by| by.kind == Who::Agent).map(Author::title).collect()
     }
     pub fn waits(&self) -> usize {
@@ -114,7 +120,7 @@ impl Pending {
                 out[*k].1.push(e.what.clone());
             }
         }
-        out.retain(|t| !t.1.is_empty());
+        out.retain(|t| !t.1.is_empty() || self.open_files().any(|b| b.task == t.0.nr));
         out
     }
     pub fn picks(&self) -> Vec<Pick> {
@@ -144,7 +150,7 @@ impl Pending {
         self.list.retain(|e| !e.what.is_nothing());
         self.mark();
     }
-    fn task(&mut self, by: &Author, now: Instant) -> u64 {
+    pub(super) fn task(&mut self, by: &Author, now: Instant) -> u64 {
         if let Some(t) = self.tasks.iter_mut().rev().find(|t| t.goes_on(by, now)) {
             t.last = now;
             return t.nr;
@@ -181,8 +187,10 @@ impl Pending {
         self.ways.before = was;
         if way == Review::Off {
             self.list.iter_mut().for_each(|e| e.state = State::Aside);
+            self.files.iter_mut().for_each(|b| b.aside = true);
         } else if was == Review::Off {
             self.list.clear();
+            self.files.clear();
         }
         self.mark();
     }
@@ -193,15 +201,16 @@ impl Pending {
         }
     }
     pub(super) fn aside(&self) -> usize {
-        self.list.iter().filter(|e| e.state == State::Aside).count()
+        self.list.iter().filter(|e| e.state == State::Aside).count() + self.files.iter().filter(|b| b.aside).count()
     }
     pub(super) fn bring_back(&mut self) {
         self.list.retain(|e| e.state == State::Aside);
         self.list.iter_mut().for_each(|e| e.state = State::Open);
+        self.files.iter_mut().for_each(|b| b.aside = false);
         self.ways.now.review = self.ways.before;
         self.mark();
     }
-    fn mark(&mut self) {
+    pub(super) fn mark(&mut self) {
         self.turn += 1;
         self.of.clear();
         for e in &self.list {
@@ -209,7 +218,7 @@ impl Pending {
             let mark = Mark { by: what.by.clone(), new: what.added(), open, task: e.task, keys: what.keys() };
             self.of.entry(what.thing).or_default().push(mark);
         }
-        let used: HashSet<u64> = self.list.iter().map(|e| e.task).collect();
+        let used: HashSet<u64> = self.list.iter().map(|e| e.task).chain(self.files.iter().map(|b| b.task)).collect();
         self.tasks.retain(|t| used.contains(&t.nr));
     }
 }

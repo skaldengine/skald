@@ -1,11 +1,11 @@
 use super::{groups, lines, picture::jpeg, seat::Seat};
 use crate::{
-    acts,
-    client::pretty,
-    commands::{Arg, COMMANDS, Command, Kind},
+    acts::{self, gate},
+    client::{args::said, pretty},
+    commands::{Arg, COMMANDS, Command, Kind, find},
     dev, tools,
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use skald_core::assets::Folder;
 use std::path::Path;
@@ -164,7 +164,11 @@ fn answer(seat: &mut Seat, name: &str, args: Map<String, Value>) -> Result<Value
         "simulate" => tools::sim::call(root, game, args),
         "assets" => groups::take(root, game, args),
         _ if acts::GROUPS.contains(&name) => groups::call(root, game, name, args),
-        _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
+        _ => {
+            let c = find(name).with_context(|| format!("there is no tool '{name}'"))?;
+            dev::ensure(root, game)?;
+            gate::around(root, game, &said(c, &args), || dev::ask(root, name, args.clone()))
+        }
     }
 }
 fn content(v: &Value) -> Vec<Value> {

@@ -1,9 +1,10 @@
-mod args;
+pub mod args;
 mod pretty;
 
 pub use pretty::pretty;
 
 use crate::{
+    acts::gate,
     boot,
     commands::{Args, find, help},
     dev, hitch, perf,
@@ -39,7 +40,10 @@ pub fn call(root: &Workspace, game: Option<&str>, words: &[String]) -> Result<()
         ("perf", Some(w)) if file::ANSWERS.contains(&w) && a.contains_key("file") => {
             file::answer(w, &Args(&a), || anyhow::bail!("there is a file"))?
         }
-        _ => dev::ask(root, c.name, a)?,
+        _ => match game {
+            Some(game) => gate::around(root, game, &args::said(c, &a), || dev::ask(root, c.name, a.clone()))?,
+            None => dev::ask(root, c.name, a)?,
+        },
     };
     say(&v);
     if v["errors"].as_array().is_some_and(|e| !e.is_empty()) {

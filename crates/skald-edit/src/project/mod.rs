@@ -26,6 +26,7 @@ mod rows;
 mod screens;
 mod structure;
 mod tables;
+mod taken;
 mod trial;
 
 pub use carry::Spot;
@@ -43,6 +44,7 @@ pub use others::{Set, View};
 pub use query::{Info, Sort};
 pub(crate) use review::between;
 pub use review::{Foreign, KeyChange};
+pub use taken::Before;
 pub use trial::{PlayChange, PlayWhat, Played, Spread};
 
 use crate::{ThingId, text::Block};

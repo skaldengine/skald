@@ -27,6 +27,7 @@ mod together;
 mod views;
 mod wake;
 mod windows;
+mod witness;
 
 pub use again::{ALONE, double_clicked, start};
 

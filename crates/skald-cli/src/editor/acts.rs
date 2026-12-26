@@ -1,4 +1,4 @@
-use super::{agents, desk::Desk, held, permit};
+use super::{agents, desk::Desk, held, permit, witness};
 use crate::{
     acts,
     dev::{Dev, Request, running, seen},
@@ -36,6 +36,7 @@ pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>
         let t = Instant::now();
         let answer = match r.cmd.as_str() {
             acts::permit::NAME => permit::permit(ed, &r),
+            acts::witness::NAME => witness::witness(ed, &r),
             _ => agents::answer(ed, &r, |ed| act(ed, world, &r)),
         };
         r.answer(answer, t);
@@ -97,6 +98,9 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
                 Turned::Clash { left, .. } => bail!("{}", clash(&left)),
             }
         }
+    }
+    if carries && r.by.kind == Who::Agent {
+        witness::carried(ed, r, &answer);
     }
     if carries {
         library::moved(&mut Cx { ed: &mut *ed, live: None }, answer.more.get("moved"));

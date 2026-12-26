@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod gaps;
 pub mod gate;
+pub mod goes;
 pub mod help;
 mod large;
 mod line;
@@ -12,6 +13,7 @@ mod real;
 #[cfg(test)]
 mod tests;
 pub mod voice;
+pub mod witness;
 pub mod words;
 
 pub use line::run as from_line;

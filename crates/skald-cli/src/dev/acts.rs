@@ -8,7 +8,7 @@ use skald_edit::actions::Args;
 use std::time::Instant;
 
 fn is_ours(r: &Request) -> bool {
-    acts::is_command(&r.cmd) || r.cmd == acts::permit::NAME
+    acts::is_command(&r.cmd) || [acts::permit::NAME, acts::witness::NAME].contains(&r.cmd.as_str())
 }
 impl Dev {
     pub fn asked(&mut self) -> Vec<Request> {

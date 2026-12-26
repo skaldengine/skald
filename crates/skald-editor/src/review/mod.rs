@@ -1,6 +1,7 @@
 mod agents;
 mod card;
 mod errand;
+mod files;
 mod happened;
 mod look;
 mod news;
@@ -13,6 +14,7 @@ mod ways;
 pub use agents::{button, wide};
 pub use card::{short, under};
 pub use errand::{ASKED, Errand};
+pub use files::{How, Touched};
 pub use news::News;
 pub use pending::{Pending, Pick, Task, Told, says, who};
 pub use proposals::{Proposal, Proposals, Stand};
@@ -40,6 +42,8 @@ pub const PANEL: PanelInfo = PanelInfo {
         Action::new("review.keep", "Accept everything others changed", "", |cx| {
             let all = cx.ed.review.picks();
             accept(cx, &all, None);
+            let whole = cx.ed.review.all_files();
+            files::accept(cx, &whole);
             let small = cx.ed.review.proposals.open().filter(|p| !p.stands_out()).map(|p| p.nr);
             let small: Vec<u32> = small.collect();
             proposed::accept(cx, &small);
@@ -49,6 +53,8 @@ pub const PANEL: PanelInfo = PanelInfo {
         Action::new("review.back", "Reject everything others changed", "", |cx| {
             let all = cx.ed.review.picks();
             reject(cx, all, None);
+            let whole = cx.ed.review.all_files();
+            files::reject(cx, &whole);
             let asked: Vec<u32> = cx.ed.review.proposals.open().map(|p| p.nr).collect();
             proposed::reject(cx, &asked);
         })
@@ -135,6 +141,7 @@ fn head(ui: &mut Ui, title: &str, right: impl FnOnce(&mut Ui)) {
 fn bundle(ui: &mut Ui, cx: &mut Cx, task: &Task, all: &[Foreign], room: usize) {
     let picks = || all.iter().map(|f| (task.nr, f.thing)).collect::<Vec<Pick>>();
     let title = task.by.task.as_deref().unwrap_or_else(|| task.by.title());
+    let whole = cx.ed.review.files_of(task.nr);
     ui.add_space(6.0);
     ui.push_id(task.nr, |ui| {
         head(ui, title, |ui| {
@@ -142,15 +149,17 @@ fn bundle(ui: &mut Ui, cx: &mut Cx, task: &Task, all: &[Foreign], room: usize) {
             b.named(egui::Role::Button, &format!("Reject {title}"));
             if b.clicked() {
                 reject(cx, picks(), None);
+                files::reject(cx, &whole);
             }
             let b = ui.button("Accept").on_hover_text("Everything of this task counts already, only the marks go");
             b.named(egui::Role::Button, &format!("Accept {title}"));
             if b.clicked() {
                 accept(cx, &picks(), None);
+                files::accept(cx, &whole);
             }
         });
         let by = if task.by.task.is_some() { format!("{}, ", task.by.title()) } else { String::new() };
-        ui.label(RichText::new(format!("{by}{}", count(all.len()))).size(11.5).color(theme::AGENT));
+        ui.label(RichText::new(format!("{by}{}", count(all.len() + whole.len()))).size(11.5).color(theme::AGENT));
         let mut file = "";
         for f in all.iter().take(room) {
             if f.file != file {
@@ -160,5 +169,6 @@ fn bundle(ui: &mut Ui, cx: &mut Cx, task: &Task, all: &[Foreign], room: usize) {
             }
             card::show(ui, cx, task.nr, f);
         }
+        whole.iter().for_each(|b| files::show(ui, cx, b));
     });
 }

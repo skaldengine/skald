@@ -36,7 +36,7 @@ fn begun(ctx: &Context, cx: &mut Cx, p: &Proposal) -> Result<Job> {
     }
     ensure!(!cx.ed.docs.p.is_dirty() && !cx.ed.docs.p.is_open(), "not everything could be saved, so nothing began");
     let errand = p.errand.clone().unwrap_or_default();
-    Job::errand(&errand.at, &errand.words, ctx)
+    Job::errand(&errand.at, &errand.words, &p.by.name, ctx)
 }
 fn ended(cx: &mut Cx, nr: u32, how: Result<Value, String>) {
     cx.ed.disk_changed();

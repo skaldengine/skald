@@ -1,6 +1,6 @@
 use super::{seat::Seat, tools::tool};
 use crate::{
-    acts::{gate, voice},
+    acts::{goes, voice},
     cli::tree::{Leaf, leaves},
     client::WAITS,
 };
@@ -97,7 +97,7 @@ fn first(about: &str) -> String {
 }
 fn marks(name: &str) -> String {
     let own = NOTES.iter().find(|n| n.0 == name).map(|n| n.1).unwrap_or_default();
-    let waits = if gate::writes(name) && !own.contains("asks") { "writes" } else { "" };
+    let waits = if goes::may_write(name) && !own.contains("asks") { "writes" } else { "" };
     let all: Vec<&str> = [own, waits].into_iter().filter(|t| !t.is_empty()).collect();
     if all.is_empty() { String::new() } else { format!(" [{}]", all.join(", ")) }
 }

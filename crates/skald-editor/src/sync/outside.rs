@@ -1,11 +1,16 @@
 use crate::{editor::Editor, toast::Tone};
-use skald_edit::{Changes, Foreign, actions::Who};
+use anyhow::Result;
+use skald_edit::{
+    Before, Changes, Foreign, Refresh,
+    actions::{Author, Who},
+};
 use std::{
     mem::take,
     time::{Duration, Instant},
 };
 
 pub(super) const GLOW: Duration = Duration::from_secs(6);
+const PATIENCE: Duration = Duration::from_secs(60);
 
 impl Editor {
     pub(super) fn forget_changes(&mut self) {
@@ -39,9 +44,42 @@ impl Editor {
         let new = self.show_foreign(|nr| steps.contains(&nr));
         self.review.add(new);
     }
+    pub fn hold_disk(&mut self) {
+        self.sync.held = Some((Instant::now(), self.docs.p.newest_step()));
+    }
+    fn holds_disk(&mut self) -> bool {
+        self.sync.held = self.sync.held.filter(|h| h.0.elapsed() < PATIENCE);
+        self.sync.held.is_some()
+    }
+    pub fn take_in(&mut self, by: &Author, label: &str, all: &[Before], counts: bool) -> Result<()> {
+        let since = self.sync.held.take().map(|h| h.1);
+        if self.docs.p.is_open() {
+            self.sync.outside = true;
+            return Ok(());
+        }
+        self.docs.know_packages();
+        self.docs.touched();
+        self.sync.late = take(&mut self.sync.late).then(self.docs.p.take_changes());
+        let before = self.docs.p.newest_step();
+        let read = self.docs.p.signed(by, |p| p.take_in(label, all))?;
+        let changes = self.docs.p.take_changes();
+        if counts {
+            self.heed_others(before);
+        } else {
+            self.show_others(before);
+        }
+        if let Some(since) = since {
+            let missed = |nr: u64, by: &Author| nr > since && nr <= before && by.kind == Who::File;
+            let missed = self.docs.p.foreign_where(missed);
+            self.review.add(missed);
+        }
+        self.after_reading(read, changes);
+        self.disk_changed();
+        Ok(())
+    }
     pub fn disk_changed(&mut self) {
         self.projects.versions.again();
-        if self.projects.versions.holds() {
+        if self.projects.versions.holds() || self.holds_disk() {
             self.sync.outside = true;
             return;
         }
@@ -58,13 +96,9 @@ impl Editor {
             Ok(r) => r,
             Err(e) => return log::error!("{e:#}"),
         };
-        let mut c = self.docs.p.take_changes();
+        let c = self.docs.p.take_changes();
         if !c.is_empty() {
             self.heed_others(before);
-        }
-        for (f, e) in &r.errors {
-            log::error!("{f}: {e}");
-            self.problem = Some(e.clone());
         }
         if !r.files.is_empty() && !c.is_empty() {
             let n = [(c.added.len(), "added"), (c.changed.len(), "changed"), (c.removed.len(), "removed")];
@@ -72,6 +106,13 @@ impl Editor {
             let text = format!("{}: {}", r.files.join(", "), parts.join(", "));
             log::info!("Changed from outside: {text}");
             self.toasts.add(Tone::Agent, text);
+        }
+        self.after_reading(r, c);
+    }
+    fn after_reading(&mut self, r: Refresh, mut c: Changes) {
+        for (f, e) in &r.errors {
+            log::error!("{f}: {e}");
+            self.problem = Some(e.clone());
         }
         for k in &r.conflicts {
             let what = if k.keys.is_empty() { "something the other deleted".into() } else { k.keys.join(", ") };

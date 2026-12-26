@@ -1,6 +1,7 @@
 use super::tools::tool;
 use crate::{
-    acts::{self, GROUPS, gate, help, in_group, words},
+    acts::{self, GROUPS, gate, goes::Said, help, in_group, words},
+    cli::tree::leaves,
     tools,
 };
 use anyhow::{Context, Result};
@@ -185,15 +186,11 @@ pub fn take(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Resul
     let word = args.remove("do").with_context(|| format!("'do' is missing: {}", names()))?;
     let action = find(all, &format!("assets.{}", word.as_str().unwrap_or_default()))?;
     let args = words::softened(action, args);
-    if let Some(answer) = gate::held_as(root, game, &action.name.replace('.', " "), spelled(root, game, action, &args))?
-    {
-        return Ok(answer);
-    }
-    tools::assets::call(root, game, action.name, &args)
+    let said = Said::new(action.name.replace('.', " "), spelled(action, &args));
+    gate::around(root, game, &said, || tools::assets::call(root, game, action.name, &args))
 }
-fn spelled<C>(root: &Workspace, game: &str, action: &Action<C>, args: &Args) -> Vec<String> {
-    let mut out = vec!["--game".into(), root.game(game).display().to_string()];
-    out.extend(action.name.split('.').map(String::from));
+fn spelled<C>(action: &Action<C>, args: &Args) -> Vec<String> {
+    let mut out: Vec<String> = action.name.split('.').map(String::from).collect();
     for arg in action.all_args() {
         let Some(value) = args.get(arg.name).filter(|v| **v != json!(false)) else { continue };
         out.extend(arg.flag.then(|| format!("--{}", arg.name)));
@@ -205,6 +202,11 @@ fn spelled<C>(root: &Workspace, game: &str, action: &Action<C>, args: &Args) -> 
     }
     out
 }
+fn older(name: &str, args: &Map<String, Value>) -> Result<Said> {
+    let leaf = leaves().into_iter().find(|l| l.name == name);
+    let leaf = leaf.with_context(|| format!("there is no command '{name}'. 'skald docs scene-format' lists them"))?;
+    Ok(Said::new(name, leaf.line(args)?))
+}
 fn spoken(value: &Value) -> String {
     value.as_str().map_or_else(|| value.to_string(), String::from)
 }
@@ -213,12 +215,12 @@ pub fn call(root: &Workspace, game: &str, group: &str, mut args: Map<String, Val
     let word = args.get("do").and_then(Value::as_str).with_context(|| format!("'do' is missing: {}", names()))?;
     let name = format!("{group}.{word}");
     if group == "scene" && !in_group(group).any(|a| a.name == name && args.contains_key("name")) {
-        gate::refuse(root, game, &format!("scene {word}"))?;
-        return tools::scene::call(root, game, args);
+        let said = older(&format!("scene {word}"), &args)?;
+        return gate::around(root, game, &said, || tools::scene::call(root, game, args.clone()));
     }
     if group == "land" && !in_group(group).any(|a| a.name == name) {
-        gate::refuse(root, game, &format!("land {word}"))?;
-        return tools::land::call(root, game, args);
+        let said = older(&format!("land {word}"), &args)?;
+        return gate::around(root, game, &said, || tools::land::call(root, game, args.clone()));
     }
     args.remove("do");
     let args = match in_group(group).find(|a| a.name == name) {

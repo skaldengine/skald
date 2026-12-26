@@ -1,4 +1,7 @@
-use crate::commands::{Arg, Command, Kind};
+use crate::{
+    acts::goes::{self, Said},
+    commands::{Arg, Command, Kind},
+};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 
@@ -34,6 +37,29 @@ pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
     }
     Ok(m)
 }
+pub fn said(c: &Command, given: &Map<String, Value>) -> Said {
+    let mut words = vec![c.name.to_string()];
+    let mut plain = true;
+    for a in c.args() {
+        let Some(value) = given.get(a.name) else {
+            plain = false;
+            continue;
+        };
+        let text = spoken(value, if a.kind == Kind::Vec3 { ";" } else { "," });
+        plain &= a.need && !text.starts_with('-') && !text.contains('=');
+        words.push(if plain { text } else { format!("--{}={text}", a.name) });
+    }
+    let part = ["what", "do"].iter().find_map(|key| given.get(*key)?.as_str());
+    let whole = part.map(|part| format!("{} {part}", c.name)).filter(|name| goes::is_listed(name));
+    Said::new(whole.unwrap_or(c.name.into()), words)
+}
+fn spoken(value: &Value, between: &str) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Array(all) => all.iter().map(|v| spoken(v, between)).collect::<Vec<_>>().join(between),
+        other => other.to_string(),
+    }
+}
 fn named<'a>(c: &Command, w: &'a str) -> Option<(&'a str, Option<&'a str>)> {
     match w.strip_prefix("--") {
         Some(k) => Some(k.split_once('=').map_or((k, None), |(k, v)| (k, Some(v)))),
@@ -63,6 +89,29 @@ fn value(a: &Arg, v: &str) -> Result<Value> {
 mod tests {
     use super::*;
     use crate::commands::{Args, find};
+    #[test]
+    fn what_was_given_can_be_said_again() {
+        for (name, given, line) in [
+            (
+                "place",
+                json!({"what": "lantern", "beside": "altar:left", "apply": 1}),
+                "place lantern --beside=altar:left --apply=1",
+            ),
+            ("look", json!({"cam": [1, 2, 3.5], "without": ["taa", "fog"]}), "look --without=taa,fog --cam=1;2;3.5"),
+            ("sim", json!({"do": "plan", "of": "town.toml"}), "sim plan --of=town.toml"),
+        ] {
+            let (c, given) = (find(name).unwrap(), given.as_object().unwrap());
+            let said = said(c, given);
+            assert_eq!(said.words.join(" "), line);
+            let again = args(c, &said.words[1..]).unwrap();
+            assert_eq!(again.keys().collect::<Vec<_>>(), given.keys().collect::<Vec<_>>());
+        }
+        let name = |command: &str, given: Value| said(find(command).unwrap(), given.as_object().unwrap()).name;
+        assert_eq!(name("sim", json!({"do": "plan"})), "sim plan");
+        assert_eq!(name("perf", json!({"what": "budget", "write": true})), "perf budget");
+        assert_eq!(name("perf", json!({"what": "stutters"})), "perf");
+        assert_eq!(name("place", json!({"what": "sim"})), "place");
+    }
     #[test]
     fn arguments() {
         let w = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();

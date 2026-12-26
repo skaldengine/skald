@@ -61,6 +61,7 @@ fn label(name: &str, args: &Args) -> String {
         "package.update" => format!("Update the package {one}"),
         "package.own" if args.yes("back") => format!("Take the published package {one} again"),
         "package.own" => format!("Copy the package {one} into the game"),
+        "package.new" => format!("Begin the package {one}"),
         _ => "Load the packages of the game".into(),
     }
 }
@@ -73,6 +74,7 @@ fn the_human_reads_what_is_about_to_happen() {
         ("package.remove", json!({"name": "racing"}), "Take out the package racing"),
         ("package.update", json!({}), "Update the packages"),
         ("package.own", json!({"name": "cars", "back": true}), "Take the published package cars again"),
+        ("package.new", json!({"name": "fog"}), "Begin the package fog"),
         ("package.fetch", json!({}), "Load the packages of the game"),
     ] {
         assert_eq!(label(name, &args.into()), text);

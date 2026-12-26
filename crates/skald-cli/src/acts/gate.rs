@@ -1,78 +1,75 @@
-use super::{large::agents, line::Line, permit, permit::Wish, voice};
-use crate::{cli::tree, dev, place::Place};
-use anyhow::{Result, bail};
+use super::{
+    goes::Said,
+    large::agents,
+    line::Line,
+    permit::{self, Wish},
+    voice,
+    witness::Witness,
+};
+use crate::{cli::tree, client, commands, dev, place::Place};
+use anyhow::{Result, ensure};
 use serde_json::Value;
 use skald_core::files::Workspace;
 use skald_edit::actions::{Review, Who};
 use skald_editor::review::{ASKED, Errand};
 
 const LONGEST: usize = 90;
+const WATCH: &str = "--watch";
 
-const WRITES: &[(&str, &str)] = &[
-    ("assets add", ""),
-    ("compare", "--accept"),
-    ("effect new", ""),
-    ("import", ""),
-    ("land sketch", ""),
-    ("material new", ""),
-    ("model new", ""),
-    ("package clean", "--apply"),
-    ("recipe", "--save"),
-    ("scene add", ""),
-    ("scene copy", ""),
-    ("scene delete", ""),
-    ("scene format", ""),
-    ("scene move", ""),
-    ("scene prefab", ""),
-    ("scene set", ""),
-    ("scene split", ""),
-    ("scene unpack", ""),
-    ("sim bake", ""),
-    ("sim plan", ""),
-    ("sound new", ""),
-    ("text export", ""),
-    ("text ids", ""),
-    ("text import", ""),
-    ("track heights", ""),
-    ("upgrade", ""),
-    ("voice", ""),
-];
+enum Way {
+    Waits(Value),
+    Goes(Option<Witness>),
+}
 
-pub fn writes(command: &str) -> bool {
-    WRITES.iter().any(|w| w.0 == command)
+pub fn on_the_line(here: &Place, command: String) -> Result<Option<Option<Witness>>> {
+    let Ok(game) = here.game() else { return Ok(Some(None)) };
+    let words: Vec<String> = voice::words().into_iter().skip(1).map(|w| w.to_string_lossy().into_owned()).collect();
+    Ok(match begin(&here.root, game, &Said::new(command, words.clone()), words)? {
+        Way::Goes(witness) => Some(witness),
+        Way::Waits(answer) => {
+            client::say(&answer);
+            None
+        }
+    })
 }
-fn does(command: &str, words: &[String]) -> bool {
-    let has = |flag: &str| words.iter().any(|w| w == flag);
-    let is = |w: &&(&str, &str)| w.0 == command && (w.1.is_empty() || has(w.1));
-    WRITES.iter().any(|w| is(&w)) && !["--dry", "--help", "-h"].iter().any(|flag| has(flag))
-}
-fn is_asked_first(root: &Workspace, game: &str) -> bool {
-    std::env::var_os(ASKED).is_none()
-        && voice::author().kind == Who::Agent
-        && agents().review == Review::Ask
-        && dev::edits(root, game)
-}
-pub fn held(here: &Place, command: &str) -> Result<Option<Value>> {
-    let Some(game) = here.game().ok().filter(|_| writes(command)) else { return Ok(None) };
-    let words = voice::words().into_iter().skip(1).map(|w| w.to_string_lossy().into_owned()).collect();
-    held_as(&here.root, game, command, words)
-}
-pub fn held_as(root: &Workspace, game: &str, command: &str, words: Vec<String>) -> Result<Option<Value>> {
-    if !does(command, &words) || !is_asked_first(root, game) {
-        return Ok(None);
+fn begin(root: &Workspace, game: &str, said: &Said, line: Vec<String>) -> Result<Way> {
+    let at = std::env::current_dir()?;
+    let changes = said.changes(root, game, &at);
+    if !(changes || said.is_watched()) || voice::author().kind != Who::Agent || !dev::edits(root, game) {
+        return Ok(Way::Goes(None));
     }
-    let about = tree::leaves().into_iter().find(|l| l.name == command).map(|l| l.about).unwrap_or_default();
-    let errand = Errand { at: std::env::current_dir()?, words: words.clone() };
-    permit::send(root, Wish { label: label(words), about: vec![about], errand, ..Wish::default() })
-}
-pub fn refuse(root: &Workspace, game: &str, command: &str) -> Result<()> {
-    if writes(command) && is_asked_first(root, game) {
-        bail!(
-            "here the human looks at every change first, and this older command cannot wait for that. Say it on the \
-             command line, there it can: skald {command}"
-        );
+    let stays = line.iter().any(|w| w == WATCH);
+    let label = label(line.clone());
+    let accepted = std::env::var_os(ASKED).is_some();
+    if changes && !accepted && agents().review == Review::Ask {
+        ensure!(!stays, "the human looks at every change first, and {WATCH} would go on changing. Leave it out");
+        let errand = Errand { at, words: line };
+        let wish = Wish { label: label.clone(), about: vec![about(&said.name)], errand, ..Wish::default() };
+        if let Some(answer) = permit::send(root, wish)? {
+            return Ok(Way::Waits(answer));
+        }
     }
-    Ok(())
+    let witness = (!stays).then(|| Witness::begin(root, game, label, accepted)).transpose()?;
+    Ok(Way::Goes(witness))
+}
+pub fn around(root: &Workspace, game: &str, said: &Said, work: impl FnOnce() -> Result<Value>) -> Result<Value> {
+    let named = ["--game".into(), root.game(game).display().to_string()];
+    let witness = match begin(root, game, said, named.into_iter().chain(said.words.iter().cloned()).collect())? {
+        Way::Waits(answer) => return Ok(answer),
+        Way::Goes(witness) => witness,
+    };
+    let done = work();
+    let told = witness.and_then(|w| w.end().inspect_err(|e| log::warn!("{e:#}")).ok());
+    let mut answer = done?;
+    if let (Some(Value::Object(told)), Some(answer)) = (told, answer.as_object_mut()) {
+        told.into_iter().for_each(|(key, value)| drop(answer.entry(key).or_insert(value)));
+    }
+    Ok(answer)
+}
+fn about(command: &str) -> String {
+    let leaf = tree::leaves().into_iter().find(|l| l.name == command).map(|l| l.about);
+    let live = || commands::find(command.split(' ').next()?).map(|c| c.help.to_string());
+    leaf.or_else(live).unwrap_or_default()
 }
 fn label(words: Vec<String>) -> String {
     let said = Line::read(words).words.join(" ");
@@ -84,35 +81,15 @@ fn label(words: Vec<String>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn words(line: &str) -> Vec<String> {
-        line.split(' ').map(String::from).collect()
-    }
-    #[test]
-    fn only_what_really_writes_waits() {
-        for (command, line, is) in [
-            ("model new", "model new box --like crate", true),
-            ("model new", "model new --help", false),
-            ("model list", "model list", false),
-            ("upgrade", "upgrade --dry", false),
-            ("recipe", "recipe hologram", false),
-            ("recipe", "recipe hologram --save", true),
-            ("package clean", "package clean", false),
-            ("package clean", "package clean --apply", true),
-        ] {
-            assert_eq!(does(command, &words(line)), is, "{line}");
-        }
-    }
     #[test]
     fn the_human_reads_the_line_without_the_folder() {
+        let words = |line: &str| line.split(' ').map(String::from).collect();
         assert_eq!(label(words("--game C:/mine model new box --like crate")), "Run: model new box --like crate");
         assert!(label(words(&"long ".repeat(60))).ends_with(" …"));
     }
     #[test]
-    fn every_command_that_waits_exists() {
-        let all = tree::leaves();
-        for (name, flag) in WRITES {
-            let leaf = all.iter().find(|l| l.name == *name).unwrap_or_else(|| panic!("no command {name}"));
-            assert!(leaf.help().contains(flag), "{name} {flag}");
-        }
+    fn the_human_reads_what_a_command_does() {
+        assert!(about("model new").contains("Write one of them into the game"));
+        assert!(about("place").contains("--apply 1 writes") && about("perf budget").len() > 20);
     }
 }

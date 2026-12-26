@@ -1,6 +1,10 @@
 use super::Cli;
 use crate::tools;
-use clap::{ArgMatches, Command, CommandFactory};
+use anyhow::{Result, bail};
+use clap::{Arg, ArgMatches, Command, CommandFactory};
+use serde_json::{Map, Value};
+
+const USAGE: &str = "All of its values: skald help ";
 
 pub struct Leaf {
     pub name: String,
@@ -10,6 +14,40 @@ pub struct Leaf {
 impl Leaf {
     pub fn help(&self) -> String {
         self.command.clone().render_long_help().to_string()
+    }
+    pub fn line(&self, given: &Map<String, Value>) -> Result<Vec<String>> {
+        let known = |key: &String| self.command.get_arguments().any(|a| a.get_id().as_str() == key);
+        if let Some(key) = given.keys().find(|key| *key != "do" && !known(key)) {
+            bail!("'{key}' does not belong to {}. {USAGE}{}", self.name, self.name);
+        }
+        let mut words: Vec<String> = self.name.split(' ').map(String::from).collect();
+        let is_given = |a: &&Arg| given.get(a.get_id().as_str()).is_some_and(|v| *v != Value::Bool(false));
+        let (loose, named): (Vec<&Arg>, Vec<&Arg>) =
+            self.command.get_arguments().filter(is_given).partition(|a| a.is_positional());
+        let spoken = |a: &Arg| match &given[a.get_id().as_str()] {
+            Value::String(text) => text.clone(),
+            other => other.to_string(),
+        };
+        for a in named {
+            let flag = a.get_long().unwrap_or_default();
+            words.push(match a.get_action().takes_values() {
+                true => format!("--{flag}={}", spoken(a)),
+                false => format!("--{flag}"),
+            });
+        }
+        words.extend(loose.into_iter().map(spoken));
+        let line = ["skald".to_string()].into_iter().chain(words.iter().cloned());
+        if let Err(e) = Cli::command().try_get_matches_from(line) {
+            let why = e.to_string();
+            let why = why.split("\n\nUsage").next().unwrap_or_default();
+            bail!("{}. {USAGE}{}", why.trim_start_matches("error: ").trim(), self.name);
+        }
+        Ok(words)
+    }
+    #[cfg(test)]
+    pub fn flags_of(&self, kind: &clap::builder::ValueParser) -> Vec<String> {
+        let all = self.command.get_arguments().filter(|a| a.get_value_parser().type_id() == kind.type_id());
+        all.map(|a| a.get_long().map_or_else(|| a.get_id().to_string(), String::from)).collect()
     }
 }
 pub fn leaves() -> Vec<Leaf> {
@@ -58,6 +96,24 @@ fn a_line_says_which_command_it_is() {
     let help = |name: &str| all.iter().find(|l| l.name == name).unwrap().help();
     assert!(help("material new").contains("--like") && help("sound new").contains("--seed"));
     assert!(all.iter().all(|l| !l.about.is_empty()));
+}
+
+#[test]
+fn values_over_mcp_become_the_same_line() {
+    let all = leaves();
+    let line = |name: &str, given: Value| {
+        let leaf = all.iter().find(|l| l.name == name).unwrap();
+        leaf.line(given.as_object().unwrap()).map(|words| words.join(" "))
+    };
+    use serde_json::json;
+    let lamp = json!({"do": "set", "thing": "lamp", "key": "light.power", "value": -12, "scene": "start"});
+    assert_eq!(line("scene set", lamp).unwrap(), "scene set --scene=start lamp light.power -12");
+    let gone = json!({"do": "set", "thing": "lamp", "key": "light", "value": null, "dry": true});
+    assert_eq!(line("scene set", gone).unwrap(), "scene set --dry lamp light null");
+    let land = json!({"do": "sketch", "sentence": "river from the north", "size": 900, "replace": false});
+    assert_eq!(line("land sketch", land).unwrap(), "land sketch --size=900 river from the north");
+    assert!(line("scene set", json!({"thing": "lamp"})).unwrap_err().to_string().contains("skald help scene set"));
+    assert!(line("scene delete", json!({"thing": "a", "speed": 3})).unwrap_err().to_string().contains("'speed'"));
 }
 
 #[cfg(test)]

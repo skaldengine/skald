@@ -5,14 +5,14 @@ use std::{
     process::{Child, ChildStdin, ChildStdout, Stdio},
 };
 
-struct Agent {
+pub struct Agent {
     child: Child,
     to: Option<ChildStdin>,
     from: BufReader<ChildStdout>,
     count: u32,
 }
 impl Agent {
-    fn new(p: &Project, name: &str) -> Self {
+    pub fn new(p: &Project, name: &str) -> Self {
         let mut c = p.command(env!("CARGO_BIN_EXE_skald"));
         let mut child = c.arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let (to, from) = (child.stdin.take(), BufReader::new(child.stdout.take().unwrap()));
@@ -34,7 +34,7 @@ impl Agent {
     fn object(&mut self, args: Value) -> Result<Value, String> {
         self.calls("object", args)
     }
-    fn calls(&mut self, tool: &str, args: Value) -> Result<Value, String> {
+    pub fn calls(&mut self, tool: &str, args: Value) -> Result<Value, String> {
         let result = self.asks("tools/call", json!({"name": tool, "arguments": args}));
         let text = result["content"][0]["text"].as_str().unwrap().to_string();
         if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap()) }

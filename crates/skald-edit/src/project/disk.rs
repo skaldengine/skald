@@ -154,7 +154,7 @@ impl Project {
         r.conflicts = self.conflicts.clone();
         Ok(r)
     }
-    fn appeared(&mut self, file: &str, r: &mut Refresh) {
+    pub(super) fn appeared(&mut self, file: &str, r: &mut Refresh) {
         let text = fs::read_to_string(self.place(file)).unwrap_or_default();
         self.touch(file);
         match super::file::File::read(file, &text, || fresh(&mut self.next)) {
@@ -165,7 +165,7 @@ impl Project {
             Err(e) => r.errors.push((file.into(), format!("{e:#}"))),
         }
     }
-    fn compare(&mut self, file: &str, text: Option<String>, r: &mut Refresh) {
+    pub(super) fn compare(&mut self, file: &str, text: Option<String>, r: &mut Refresh) {
         let f = &self.files[file];
         match (&f.disk, text) {
             (None, None) => {}

@@ -42,8 +42,9 @@ impl Job {
     pub fn awaited(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
         Self::run(root, &[&["--game", game][..], args].concat(), ctx, false)
     }
-    pub fn errand(at: &Path, words: &[String], ctx: &Context) -> anyhow::Result<Self> {
-        Self::run(at, words, ctx, false)
+    pub fn errand(at: &Path, words: &[String], by: &str, ctx: &Context) -> anyhow::Result<Self> {
+        let named = [&["--as".to_string(), by.to_string()], words].concat();
+        Self::run(at, &named, ctx, false)
     }
     fn run<S: AsRef<OsStr>>(at: &Path, words: &[S], ctx: &Context, behind: bool) -> anyhow::Result<Self> {
         let mut c = Command::new(std::env::current_exe()?);

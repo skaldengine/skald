@@ -277,18 +277,17 @@ pub fn run() -> Result<()> {
         return editor::open(&home, found, named.is_some(), c.validate, o.clone());
     }
     let here = place::Place::find(home, &at, named)?;
-    if let Some(answer) = acts::gate::held(&here, &tree::said(&found))? {
-        client::say(&answer);
-        return Ok(());
-    }
-    if let Cmd::Live(w) = &c.cmd {
-        if tools::sound::wants(w) {
-            return tools::sound::run(&here, w);
-        }
+    if let Cmd::Live(w) = &c.cmd
+        && !tools::sound::wants(w)
+    {
         if w.len() == 1 && w[0] == "debug" {
             return dap::run(&here.root, here.game()?);
         }
         return client::call(&here.root, here.game().ok(), w);
+    }
+    let Some(_witness) = acts::gate::on_the_line(&here, tree::said(&found))? else { return Ok(()) };
+    if let Cmd::Live(w) = &c.cmd {
+        return tools::sound::run(&here, w);
     }
     if let Cmd::Package(p) = &c.cmd {
         return tools::package::run(&here, p);

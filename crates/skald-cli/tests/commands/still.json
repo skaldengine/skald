@@ -1,0 +1,36 @@
+{
+  "run": [
+    "assets list",
+    "break",
+    "car list",
+    "check",
+    "docs fog density",
+    "effect list fire",
+    "example",
+    "land at 0 0 --land valley",
+    "land describe valley",
+    "land flat 20 20 --land valley",
+    "land map valley --pixels 200",
+    "land section 0,0 100,0 --land valley",
+    "material list brick",
+    "material sheet brick",
+    "model list crate",
+    "motions",
+    "package check",
+    "package list",
+    "package why cars",
+    "recipe water",
+    "scene get * --scene village",
+    "scene list --scene village",
+    "sound list step",
+    "test",
+    "text check",
+    "types"
+  ],
+  "skip": {
+    "it needs a graphics card or a running game, and what it writes goes to cache/": "ai, anim, calm, change, compare, describe, doctor, film, inspect, look, match, net, net stats, perf, query, shot, sim ask, sim why, sound, state, story, strip, upscale, variants",
+    "it needs the internet": "assets search, net find, package search, package show",
+    "it needs something this small game does not have": "car compare, car test, lips, listen, net sim, net token, pack check, pack list, sim balance, sim bench, sim rules, sim run, track beside, track check, track show",
+    "it takes minutes": "balance, playtest"
+  }
+}
