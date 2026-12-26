@@ -8,21 +8,32 @@ use crate::{
 use egui::{Align2, Rect, ScrollArea, Ui, UiBuilder, vec2};
 
 const BAR: f32 = 28.0;
+const ROOM: f32 = 220.0;
 
 pub fn show(ui: &mut Ui, cx: &mut Cx, all: &[Clip], c: &Clip, secs: f32) {
     let area = ui.available_rect_before_wrap();
-    let (top, bar) = area.split_top_bottom_at_y(area.bottom() - BAR);
+    let wraps = area.height() > ROOM;
+    let id = ui.scope_id().with("bar");
+    let high = ui.data(|d| d.get_temp::<f32>(id)).filter(|_| wraps).unwrap_or(BAR);
+    let (top, bar) = area.split_top_bottom_at_y(area.bottom() - high);
     ui.scope_builder(UiBuilder::new().max_rect(bar.shrink2(vec2(6.0, 1.0))), |ui| {
-        ScrollArea::horizontal().id_salt("bar").auto_shrink(false).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 2.0;
-                play::bar(ui, cx, c, secs);
-                ui.separator();
-                over(ui, cx);
-                ui.separator();
-                compare::bar(ui, cx, all, c);
-            });
-        });
+        let tools = |ui: &mut Ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            play::bar(ui, cx, c, secs);
+            ui.separator();
+            over(ui, cx);
+            ui.separator();
+            compare::bar(ui, cx, all, c);
+        };
+        if !wraps {
+            ScrollArea::horizontal().id_salt("bar").auto_shrink(false).show(ui, |ui| ui.horizontal(tools));
+            return;
+        }
+        let new = (ui.horizontal_wrapped(tools).response.rect.height() + 2.0).clamp(BAR, area.height() * 0.5);
+        if (new - high).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(id, new));
+            ui.ctx().request_repaint();
+        }
     });
     let who = cx.ed.clips.who.clone();
     if who.is_empty() {

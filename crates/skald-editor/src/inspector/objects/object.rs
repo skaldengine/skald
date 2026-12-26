@@ -72,6 +72,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, now: &str, same: bool) -> Op
     let dropped = target(ui, cx, sheet, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
+            ui.spacing_mut().button_padding.x = 4.0;
             let w = ui.available_width() - if known { 25.0 } else { 43.0 };
             ui.allocate_ui(vec2(w, ROW), |ui| out = text::line(ui, now, same));
             if !known {
@@ -102,6 +103,7 @@ pub fn many(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, now: &Value, same: bool) ->
     let dropped = target(ui, cx, sheet, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
+            ui.spacing_mut().button_padding.x = 4.0;
             let w = ui.available_width() - 25.0;
             ui.allocate_ui(vec2(w, ROW), |ui| {
                 let typed = text::line(ui, &have.join(", "), same);
