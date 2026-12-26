@@ -131,7 +131,7 @@ local WAY = {
     lamp_gate = { { 27, 9 } },
     lamp_west = { { 27, 18 }, { 16, 18.4 }, { 11, 20 } },
     lamp_south = { { 16, 18.4 }, { 25, 20 }, { 27, 29 } },
-    lamp_east = { { 27, 20 }, { 38.5, 19 }, { 43, 20 } },
+    lamp_east = { { 29, 24 }, { 31, 19.4 }, { 38.5, 19 }, { 43, 20 } },
     lamp_middle = { { 38.5, 19 }, { 28, 19 } },
 }
 local at, step, wait_, since = 1, 1, 0, 0
@@ -201,4 +201,17 @@ dump("03", [
     {"call": "inspect"},
     {"call": "query", "args": {"filter": "lamp_gate"}},
     {"call": "test"},
+])
+
+dump("04", [
+    {"note": "Playing by hand, and the finished game"},
+    {"call": "eval", "args": {"code": "world:find('hero').pos = v2(28.4, 8.6)"}},
+    {"call": "press", "args": {"keys": ["use"], "after": 20}},
+    {"call": "query", "args": {"filter": "lamp_gate"}},
+    {"call": "eval", "args": {"code": "return world:find('lamp_gate'):get('wick').left"}},
+    {"call": "describe", "args": {"only": "visible"}},
+    {"call": "project", "args": {"command": "build"}},
+    {"run": "ls -la dist/*"},
+    {"call": "project", "args": {"command": "pack check", "args": ["dist/Lamps"]}},
+    {"call": "quit"},
 ])

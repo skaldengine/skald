@@ -1,0 +1,59 @@
+[
+ {
+  "note": "Playing by hand, and the finished game"
+ },
+ {
+  "call": "eval",
+  "args": {
+   "code": "world:find('hero').pos = v2(28.4, 8.6)"
+  }
+ },
+ {
+  "call": "press",
+  "args": {
+   "keys": [
+    "use"
+   ],
+   "after": 20
+  }
+ },
+ {
+  "call": "query",
+  "args": {
+   "filter": "lamp_gate"
+  }
+ },
+ {
+  "call": "eval",
+  "args": {
+   "code": "return world:find('lamp_gate'):get('wick').left"
+  }
+ },
+ {
+  "call": "describe",
+  "args": {
+   "only": "visible"
+  }
+ },
+ {
+  "call": "project",
+  "args": {
+   "command": "build"
+  }
+ },
+ {
+  "run": "ls -la dist/*"
+ },
+ {
+  "call": "project",
+  "args": {
+   "command": "pack check",
+   "args": [
+    "dist/Lamps"
+   ]
+  }
+ },
+ {
+  "call": "quit"
+ }
+]

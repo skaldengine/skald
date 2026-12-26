@@ -10,7 +10,7 @@ concurrency:
 env:
   CARGO_INCREMENTAL: 1
   CARGO_TERM_COLOR: never
-  ENGINE: second-game-1
+  ENGINE: second-game-2
 jobs:
   play:
     name: A small game over MCP
@@ -26,8 +26,6 @@ jobs:
       - id: tools
         if: steps.engine.outputs.cache-hit != 'true'
         uses: ./.github/actions/setup
-        with:
-          shaders: false
       - if: steps.engine.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with:
@@ -45,6 +43,9 @@ jobs:
           cargo build --locked --profile fast --workspace --bins
           mkdir -p engine && cp $(find target/fast -maxdepth 1 -type f -executable) engine/
           cp -r packages engine/packages
+          cp -r tools/slang engine/slang
+          cargo build --locked --profile fast -p skald-cli --no-default-features --target-dir target/player
+          mkdir -p engine/player && cp target/player/fast/skald engine/player/skald-player
           ls -la engine
       - if: steps.engine.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -55,6 +56,9 @@ jobs:
         run: |
           rm -rf packages && cp -r engine/packages packages
           sudo apt-get install -y --no-install-recommends libasound2t64 libudev1 > /dev/null || (sudo apt-get update > /dev/null && sudo apt-get install -y libasound2t64)
+      - run: |
+          mkdir -p tools && rm -rf tools/slang && cp -r engine/slang tools/slang && cp -r engine/player player
+          (vulkaninfo --summary || ls /usr/share/vulkan/icd.d || echo "no Vulkan driver here") 2>&1 | tail -3
       - run: timeout 900 python3 trial/play.py engine/skald "$RUNNER_TEMP/games"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -94,12 +98,8 @@ jobs:
           mkdir -p pictures
       - run: |
           cd lamps
-          time timeout 900 ../engine/skald shot --size 960x540 -o ../pictures/lamps.png
-          time timeout 900 ../engine/skald shot --size 960x540 -o ../pictures/above.png || true
-      - if: ${{ !cancelled() }}
-        run: |
-          cd lamps
-          { time timeout 1200 ../engine/skald build; ls -la dist/*; ../engine/skald pack check dist/*; } 2>&1 | tee ../pictures/build.txt
+          time timeout 900 ../engine/skald shot --size 1280x720 --at 1 --eval "for _, w in world:components('wick') do w.left = 38 end world:find('hero').pos = v2(25.4, 19.4)" -o ../pictures/lamps.png
+          time timeout 900 ../engine/skald shot --size 1280x720 -o ../pictures/start.png || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
