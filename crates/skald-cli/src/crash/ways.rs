@@ -74,7 +74,7 @@ fn learn(file: &Path, card: &str, way: Menus, why: &str) -> Option<String> {
 }
 fn is_menu(steps: &str) -> bool {
     let steps = steps.split(". Beside").next().unwrap_or_default().split_once(": ").map_or("", |s| s.1);
-    let mut names = steps.split(", ").filter_map(|s| s.split(" (").next()).rev();
+    let mut names = steps.rsplit(", ").filter_map(|s| s.split(" (").next());
     match names.next() {
         Some("draw" | Menus::PAINTED) => names.next() == Some(Menus::STEP),
         last => last == Some(Menus::STEP),
