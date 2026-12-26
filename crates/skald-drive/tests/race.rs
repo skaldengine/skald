@@ -8,6 +8,32 @@ use skald_drive::{
 use std::sync::Arc;
 
 const RING: &str = include_str!("ring.toml");
+const LOOP: &str = r#"
+width = 8.5
+start = 22
+columns = "x z"
+points = """
+0 48
+0 8
+0 -34
+9 -56
+30 -61
+45 -45
+40 -22
+50 -4
+70 5
+76 25
+60 39
+40 32
+26 42
+27 62
+14 74
+2 66
+"""
+[grid]
+slots = 8
+gap = 4
+"#;
 const DT: f32 = 1.0 / 60.0;
 struct Racer {
     car: Car,
@@ -29,6 +55,9 @@ fn racer(name: &str, mood: Mood, seed: u64, r: &Road, l: &Line) -> Racer {
     Racer { car, pilot: Pilot::new(mood, seed), lap: Lap::default(), pace, laps: vec![], off: 0.0 }
 }
 fn run(all: &mut [Racer], r: &Road, l: &Line, seconds: f32) {
+    drive(all, r, l, seconds, false);
+}
+fn drive(all: &mut [Racer], r: &Road, l: &Line, seconds: f32, held: bool) {
     let s = Surfaces::default();
     for _ in 0..(seconds / DT) as usize {
         let total: Vec<f32> = all.iter().map(|c| c.lap.total).collect();
@@ -44,7 +73,13 @@ fn run(all: &mut [Racer], r: &Road, l: &Line, seconds: f32) {
         for (i, c) in all.iter_mut().enumerate() {
             let near = at.iter().enumerate().filter(|(j, _)| *j != i);
             let near: Vec<Other> = near.map(|(_, o)| Other { lead: o.lead - total[i], ..*o }).collect();
+            if held {
+                c.pilot.waits();
+            }
             c.car.pedals = c.pilot.drive(&c.car, r, l, &c.pace, &near, DT);
+            if held {
+                continue;
+            }
             c.car.step(DT, r, &s, &Air::default());
             let p = r.place(c.car.origin());
             c.off = c.off.max(p.map_or(99.0, |p| p.t.abs() - r.at(p.s).half));
@@ -133,6 +168,60 @@ fn a_standing_car_is_driven_round() {
     }
     println!("past after {past:?} s, touched: {hit}");
     assert!(past.is_some() && !hit, "{past:?} {hit}");
+}
+#[test]
+fn nobody_stops_at_the_start() {
+    let all = Surfaces::default();
+    let r = Road::new(&TrackDesc::parse(LOOP).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, CarDesc::preset("kart").unwrap().0.lane() * 0.5 + 0.35);
+    let mut wrong = vec![];
+    for round in 0..12u64 {
+        let brave = |i: u64| 0.3 + 0.1 * ((round * 5 + i * 3) % 6) as f32;
+        let mood = |i, level, pace| Mood { level, pace, brave: brave(i), mistakes: 0.0, ..Default::default() };
+        let field = [(0.6, None), (0.35, None), (0.2, Some(16.0)), (0.8, None)];
+        let mut c: Vec<Racer> =
+            (0..4).zip(field).map(|(i, (level, pace))| racer("kart", mood(i, level, pace), i, &r, &l)).collect();
+        c.iter_mut().zip(1..).for_each(|(c, i)| c.pilot = Pilot::new(c.pilot.mood.clone(), round * 11 + i));
+        let across = |c: &[Racer]| -> Vec<f32> { c.iter().map(|c| r.place(c.car.origin()).unwrap().t).collect() };
+        let from = across(&c);
+        drive(&mut c, &r, &l, 5.5, true);
+        run(&mut c, &r, &l, 1.0);
+        let left = across(&c).iter().zip(&from).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        run(&mut c, &r, &l, 1.0);
+        let mut slowest = [f32::MAX; 4];
+        for _ in 0..60 {
+            run(&mut c, &r, &l, 0.101);
+            c.iter().zip(&mut slowest).for_each(|(c, v)| *v = v.min(c.car.speed()));
+        }
+        let off = c.iter().map(|c| c.off).fold(f32::MIN, f32::max);
+        println!("round {round}: {left:.2} m beside the lane, slowest {slowest:.1?} m/s, {off:.2} m off the road");
+        if left > 0.6 || off > 1.0 || slowest.iter().any(|v| *v < 10.0 / 3.6) {
+            wrong.push(round);
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+#[test]
+fn a_driver_who_gets_away_does_not_back_up() {
+    let all = Surfaces::default();
+    let r = Road::new(&TrackDesc::parse(LOOP).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, CarDesc::preset("kart").unwrap().0.lane() * 0.5 + 0.35);
+    let mood = |pace| Mood { mistakes: 0.0, pace, ..Default::default() };
+    let mut c = [racer("kart", mood(None), 2, &r, &l), racer("kart", mood(Some(0.0)), 3, &r, &l)];
+    let at = r.place(c[1].car.origin()).unwrap();
+    let behind = [Other { s: at.s, t: at.t, half: Vec2::new(0.9, 0.7), ..Default::default() }];
+    for _ in 0..(5.5 / DT) as usize {
+        let c = &mut c[0];
+        c.pilot.drive(&c.car, &r, &l, &c.pace, &behind, DT);
+    }
+    let mut last = 0.0;
+    for _ in 0..30 {
+        run(&mut c, &r, &l, 0.101);
+        let v = c[0].car.speed();
+        assert!(v > last - 0.5, "from {last:.1} to {v:.1} m/s");
+        last = v;
+    }
+    assert!(last > 8.0, "{last:.1} m/s after 3 s");
 }
 #[test]
 fn a_motorcycle_gets_round() {
