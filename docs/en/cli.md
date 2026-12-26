@@ -114,6 +114,10 @@ It prints lines, no JSON: one for the model, one for the materials, `Note:` line
 
 **Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
 
+### `skald vscode`
+
+Installs the [extension for VS Code](debugging.md#in-vs-code) into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
+
 ### `skald blender`
 
 Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.
@@ -930,6 +934,7 @@ skald strip --auto --code "world:find('hero'):play('slash')" --at hero
 | `state` | Scene, time, pause, errors, frame rate, warnings, last `print` output |
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. An object below another one also has its `path`, `car/lamp`, and every command finds it by that. Filters by name, path, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
+| `debug DO [WHAT]` | [Stops scripts](debugging.md) at a line or a mistake: `on`, `break FILE:LINE`, `where`, `vars`, `eval CODE`, `set NAME VALUE`, `over`, `into`, `out`, `go`, `off` |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
 | `ai [WHAT] [NAME]` | What characters are doing and [why](ai.md#asking-why): `list`, `who NAME`, `show paths,senses`, `mesh` |
 | `place WHAT` | Finds places for a model or an entity from relations: `--on`, `--against`, `--beside`, `--facing`, `--reachable`, `--near`. `--apply 1` writes the first into the scene file. See [Seeing](seeing.md#skald-place). |
@@ -946,6 +951,7 @@ More about some of them:
 | `ai` | `list`, `why NAME`, `who NAME`, `squads`, `opinions NAME`, `load`, `show LIST` (`mesh`, `paths`, `senses`, `places`, `cover`, `off`), `mesh` | `ai why: 'x' has no mind. 'skald ai list' names everybody who has one` if nobody decides for it |
 | `anim slide NAME` | `--seconds` (3) | `seconds`, `slid_cm`, `cm_per_second`, `worst_cm_per_second`, `worst_at`: how much standing feet slip |
 | `eval CODE` | | `result`. An error in the code is an error of the command |
+| `debug where` | | `on`, `stopped` with `file`, `line`, `why` and `text`, `stack`, `courses`, `notes`. Other commands that need the game to run are refused while a script is stopped |
 | `match PICTURE` | | Values for exposure, contrast, saturation, `grade`, vignette and fog, with pictures before and after |
 | `net` | | `server`, `online`, `me`, `players` with `name`, `ping`, `bot`, `watcher`, `figure`, and `numbers` |
 | `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
