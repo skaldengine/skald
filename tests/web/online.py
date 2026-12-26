@@ -1,23 +1,15 @@
-import functools, http.server, json, os, sys, tempfile, threading
+import functools, http.server, json, os, re, sys, tempfile, threading, time
 from pathlib import Path
 
 import look
 import watch
-from kept import READ, READY, WRITE, asked, begin
+from kept import READ, READY, WRITE, asked, begin, licences
 from trouble import MORE, Page
 from watch import tell
 
 OLD, NEW = (Path(p).resolve() for p in sys.argv[1:3])
-KEPT = """
-const done = arguments[arguments.length - 1];
-indexedDB.databases().then((all) => done([all.map((d) => d.name), localStorage.length]), (e) => done(String(e)));
-"""
-LICENCES = """
-const done = arguments[arguments.length - 1];
-const link = document.querySelector('#keys a[href="licences.txt"]');
-fetch(link.href).then((a) => a.text()).then((t) => done(t.length), () => done(0));
-"""
-IS_NEW = "return Boolean(document.documentElement.dataset.game)"
+PLAYER = re.search(r"player-[0-9a-f]+/start\.js", (NEW / "meadow/index.html").read_text("utf8"))[0]
+IS_NEW = f"return document.scripts[1].src.endsWith('{PLAYER}')"
 LIST = "const done = arguments[arguments.length - 1]; fetch(document.documentElement.dataset.game)" \
     ".then((a) => a.json()).then((g) => done(g.saves))"
 
@@ -43,8 +35,8 @@ def visitor(base, files):
     with Page(base, look.WAYS[0], files) as tab:
         seen = begin(tab)
         tell("The page that is online now plays", seen["pictures"] > 10 and not seen.get("error"), str(seen))
-        kept = tab.run(KEPT, way="async")
-        tell("The page that is online now has saved nothing", kept == [[], 0], str(kept))
+        asked(tab, WRITE)
+        time.sleep(3)
         Server.top = NEW
         tab.ask("url", {"url": base})
         print("Console of the page that is online now:", tab.console(), flush=True)
@@ -55,13 +47,13 @@ def visitor(base, files):
         tab.wait(lambda: tab.run(READY), bool, watch.PATIENCE)
         tab.page("cover")
         keys = tab.run("return document.getElementById('keys').innerText")
-        size = tab.run(LICENCES, way="async")
-        fine = tab.run(IS_NEW) and "walk" in keys and size > 500_000
-        tell("The new page shows its keys and its licences", fine, f"{size} letters, {' '.join(keys.split())}")
+        tell("The new page shows its keys", tab.run(IS_NEW) and "walk" in keys, " ".join(keys.split()))
+        licences(tab)
         saves = tab.run(LIST, way="async")
         tell("Saved games have a name that stays", saves == "meadow-online", saves)
         begin(tab)
-        asked(tab, WRITE)
+        now = asked(tab, READ)
+        tell("What the page before has saved is there", "7 By the mill" in now, now)
         before = tab.hero()
         far = 0
         for key in "da":

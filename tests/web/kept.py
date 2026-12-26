@@ -11,6 +11,7 @@ TOLD = "const t = document.getElementById('told'); return t.hidden ? '' : docume
 WRITE = "store.mark = 7 require('skald/save').write('one', { name = 'By the mill' }) return 1"
 READ = "local save = require('skald/save') local s = save.list()[1] " \
     "return `{store.mark} {s and s.name} {s and s.scene} {s and save.picture(s.slot)}`"
+LICENCES = "#licences a"
 SCRIPTS = "return [document.scripts.length, document.title, document.querySelector('h1').textContent]"
 SIZES = "return performance.getEntriesByType('resource').map((r) => [r.name.split('/').pop(), r.encodedBodySize])"
 
@@ -25,6 +26,12 @@ def begin(tab):
         return seen
     tab.click("#play")
     return tab.until(lambda s: s["pictures"] > 10)
+
+
+def licences(tab):
+    text = tab.opened(LICENCES)
+    fine = text.startswith("text/plain") and len(text) > 500_000 and "Sébastien Crozet" in text
+    tell("The page links the licences of the engine", fine, f"{len(text)} letters, {text[:60]!r}")
 
 
 def works(base):
@@ -50,6 +57,7 @@ def kept(base):
         whole = sum(sizes.values())
         tell("The first picture needs less than 15 MB", 0 < whole < 15e6, f"{whole / 1e6:.1f} MB, {sizes}")
         tab.page("page_of_the_build")
+        licences(tab)
         begin(tab)
         asked(tab, WRITE)
         time.sleep(3)
