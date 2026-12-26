@@ -13,7 +13,7 @@ subprocess.run([skald, "new", "court", "--kind", "empty"], cwd=top, env=env, che
 subprocess.run([skald, "edit", "--help"], cwd=top, env=env)
 for file in sorted((out / "steps").glob("*.json")):
     began = time.time()
-    first = file.name.startswith("00")
+    first = file.name[:2] in ("00", "99")
     words = [skald, "edit", "--no-gpu", "--accept", "--size", "1366x768", "--script", str(file)]
     p = subprocess.run(words + ["--projects"] * first, cwd=top if first else top / "court", env=env, capture_output=True, text=True, timeout=400)
     good = "good" if p.returncode == 0 else "BAD"
@@ -21,4 +21,4 @@ for file in sorted((out / "steps").glob("*.json")):
     (out / f"{file.stem}.txt").write_text(p.stdout + "\n----\n" + p.stderr, encoding="utf-8")
     if p.returncode:
         print("\n".join(p.stderr.splitlines()[-6:]), flush=True)
-    shutil.copytree(top / "court", out / "court" / file.stem, dirs_exist_ok=True, ignore=shutil.ignore_patterns("cache", "models", "textures", "dist"))
+    if not first: shutil.copytree(top / "court", out / "court" / file.stem, dirs_exist_ok=True, ignore=shutil.ignore_patterns("cache", "models", "textures", "dist"))

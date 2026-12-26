@@ -54,7 +54,7 @@
   {"tree": {"file": "seen/inspector_coin.txt", "inside": "Inspector"}},
   {"click": "function Coin:tick"},
   {"key": "Ctrl+A"},
-  {"type": "-- Collected by touching it\nlocal Coin = component({\n    worth = 1,\n    reach = slider(1.2, 0.2, 5, \"m\"),\n})\n\nfunction Coin:tick(dt)\n    self.objekt.local_yaw += 120 * dt\n    local hero = world:find(\"hero\")\n    if not hero or dist(hero.pos, self.object.pos) > self.reach then return end\n    store.coins = (store.coins or 0) + self.worth\n    if store.coins >= 3 then signal(\"paid\", true) end\n    self.object:remove()\nend\n\nreturn Coin\n"},
+  {"type": "-- Collected by touching it\nlocal Coin = component({\n    worth = 1,\n    reach = slider(1.2, 0.2, 5, \"m\"),\n})\n\nfunction Coin:start()\n    signal(\"paid\", (store.coins or 0) >= 3)\nend\n\nfunction Coin:tick(dt)\n    self.objekt.local_yaw += 120 * dt\n    local hero = world:find(\"hero\")\n    if not hero or dist(hero.pos, self.object.pos) > self.reach then return end\n    store.coins = (store.coins or 0) + self.worth\n    if store.coins >= 3 then signal(\"paid\", true) end\n    self.object:remove()\nend\n\nreturn Coin\n"},
   {"wait": 30},
   {"key": "Ctrl+S"},
   {"wait": 10},
@@ -65,6 +65,9 @@
   {"wait": 10},
   {"key": "Ctrl+S"},
   {"wait": 10},
+  {"tree": {"file": "seen/inspector_coin_early.txt", "inside": "Inspector"}},
+  {"settle": 60},
+  {"wait": 60},
   {"tree": {"file": "seen/inspector_coin_keys.txt", "inside": "Inspector"}},
   {"file": {"path": "scripts/components/coin.luau", "has": ["self.objekt"]}}
 ]

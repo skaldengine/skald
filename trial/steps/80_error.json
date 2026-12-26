@@ -9,7 +9,7 @@
   {"click": {"element": "2 errors", "kind": "text"}},
   {"wait": 20},
   {"tree": {"file": "seen/console_error.txt", "inside": "Console"}},
-  {"click": "scripts/components/coin.luau:8"},
+  {"click": "scripts/components/coin.luau:12"},
   {"wait": 20},
   {"tree": {"file": "seen/script_error.txt", "inside": "Scripts"}},
   {"key": "Shift+End"},
