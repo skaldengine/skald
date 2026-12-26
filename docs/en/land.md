@@ -292,7 +292,7 @@ side = 4.2                     # to the right of the middle, negative = left
 
 `[spline.kerb]`: `width` 0.8, `height` 0.05, `material` `"kerb"` (repeats every 2 m), `radius` 200 (only in bends that are tighter), `inside` true, `outside` false.
 
-Where a road or path crosses an earlier one of the file or ends at it, it meets it at its height, leans with its slope and climbs up to 3 percentage points more than its `grade` for that. A `y` of your own in `rows` switches this off for the line, and so does an earlier line of less than half its width.
+Where a road or path crosses an earlier one of the file or ends at it, it meets it at its height, leans with its slope and climbs up to 3 percentage points more than its `grade` for that. The earlier one goes on as if nothing were there: the ground keeps to it, and the later one loses its surface and its strokes below it. So put the main road first. A `y` of your own in `rows` switches this off for the line, and so does an earlier line of less than half its width.
 
 #### Things along a line
 

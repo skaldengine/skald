@@ -40,7 +40,7 @@ impl Land {
     }
     fn of_line(&self, l: &Line) -> Vec<Sheet> {
         let mut out = vec![];
-        parts::surface(l, &mut out);
+        parts::surface(self, l, &mut out);
         parts::kerbs(l, &mut out);
         parts::profile(l, &mut out);
         wires::wires(self, l, &mut out);

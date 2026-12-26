@@ -22,7 +22,7 @@ impl Land {
         let n = if l.way.closed() && d.from + n as f32 * every > long - every * 0.5 { n.max(1) - 1 } else { n };
         let seed = self.desc.seed ^ l.name.bytes().fold(7, |h: u32, b| h.wrapping_mul(31).wrapping_add(b as u32));
         (0..=n)
-            .map(|k| {
+            .filter_map(|k| {
                 let mut dice = hash(k as i32, d.side.to_bits() as i32, seed);
                 let mut luck = || (next(&mut dice) - 0.5) * 2.0 * d.jitter;
                 let s = d.from + k as f32 * every + luck() * every * 0.4;
@@ -32,20 +32,24 @@ impl Land {
                 let half = p.width * 0.5;
                 let on_road = d.side.abs() <= half && half > 0.0;
                 let air = l.kind == crate::desc::SplineKind::Cable;
+                if on_road && l.yields.iter().any(|i| self.lines[*i].under(at) > 0.0) {
+                    return None;
+                }
                 let y = if air {
                     p.pos.y
                 } else if on_road {
-                    p.pos.y + lean(&p, l.desc.crown(), d.side)
+                    let y = p.pos.y + lean(&p, l.desc.crown(), d.side);
+                    self.settle(l, Vec3::new(at.x, y, at.y), 0.0).y
                 } else {
                     self.height(at, self.desc.cell, Use::Walk)
                 };
                 let yaw = (-flat.x).atan2(-flat.y).to_degrees() + d.turn + luck() * 180.0 * d.jitter;
-                Stand {
+                Some(Stand {
                     pos: Vec3::new(at.x, y - d.sink * d.scale, at.y),
                     yaw,
                     pitch: if d.pitch { p.grade.atan().to_degrees() } else { 0.0 },
                     scale: d.scale * (1.0 + luck() * 0.15),
-                }
+                })
             })
             .collect()
     }

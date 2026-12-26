@@ -9,7 +9,7 @@ use crate::{
     line::Line,
     noise::smooth,
 };
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec3Swizzles};
 
 pub(super) fn beside(l: &Line, s: f32, c: Cut) -> Vec3 {
     let p = l.way.at(s);
@@ -18,7 +18,7 @@ pub(super) fn beside(l: &Line, s: f32, c: Cut) -> Vec3 {
     let over = if l.way.closed() { 0.0 } else { s - l.way.wrap(s) };
     p.pos + p.dir * over + right * c.x + Vec3::Y * (c.y + lean(&p, l.desc.crown(), c.x.clamp(-half, half)))
 }
-pub fn surface(l: &Line, out: &mut Vec<Sheet>) {
+pub fn surface(land: &Land, l: &Line, out: &mut Vec<Sheet>) {
     let d = &l.desc;
     if d.surface.is_empty() || l.widest <= 0.0 {
         return;
@@ -37,7 +37,7 @@ pub fn surface(l: &Line, out: &mut Vec<Sheet>) {
     for (k, [a, b]) in pieces(0.0, l.way.length(), &ends).into_iter().enumerate() {
         let mut o = Sheet { name: format!("{}_road_{k}", l.name), material: d.surface.clone(), ..Default::default() };
         o.solid = wet(a + 0.01, b - 0.01);
-        sweep(&mut o, [a, b], d.tile, section, |s, c| beside(l, s, c));
+        sweep(&mut o, [a, b], d.tile, section, |s, c| land.settle(l, beside(l, s, c), c.y));
         out.push(o);
     }
 }
@@ -139,6 +139,14 @@ pub fn profile(l: &Line, out: &mut Vec<Sheet>) {
 const SPAN: f32 = 16.0;
 
 impl Land {
+    pub(super) fn settle(&self, l: &Line, at: Vec3, off: f32) -> Vec3 {
+        let p = at.xz();
+        if self.held(l, p) <= 0.0 {
+            return at;
+        }
+        let under = l.yields.iter().map(|i| self.lines[*i].under(p)).fold(0.0, f32::max);
+        Vec3 { y: self.height(p, self.desc.cell, Use::Walk) + l.desc.lift + off - under, ..at }
+    }
     pub(super) fn bridge(&self, l: &Line, nr: usize, b: [f32; 2]) -> Sheet {
         let d = &l.desc;
         let [a, b] = [(b[0] - BANK).max(0.0), (b[1] + BANK).min(l.way.length())];

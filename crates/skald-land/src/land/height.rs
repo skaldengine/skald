@@ -1,5 +1,5 @@
 use super::{Land, beyond::banks};
-use crate::{desc::LayerKind, mask::Setting, noise::smooth, shape::carve};
+use crate::{desc::LayerKind, line::Line, mask::Setting, noise::smooth, shape::carve};
 use glam::Vec2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,11 +59,19 @@ impl Land {
         self.beds(p, h, true)
     }
     fn lay(&self, p: Vec2, mut h: f32, least: f32, to: Use) -> f32 {
+        let mut sink = 0.0f32;
         for l in self.lines.iter().filter(|l| l.river.is_none() && l.desc.shape() > 0.0) {
             if least <= l.widest + l.desc.blend {
-                h = l.shape(p, h, least, to);
+                let b = l.shape(p, h, least);
+                if b.y != h {
+                    h += (b.y - h) * (1.0 - self.held(l, p));
+                }
+                sink = sink.max(b.sink);
             }
         }
-        h
+        if to == Use::Draw { h - sink } else { h }
+    }
+    pub(crate) fn held(&self, l: &Line, p: Vec2) -> f32 {
+        l.yields.iter().map(|i| self.lines[*i].holds(p)).fold(0.0, f32::max)
     }
 }

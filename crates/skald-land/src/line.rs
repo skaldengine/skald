@@ -17,6 +17,7 @@ pub struct Line {
     pub flow: Vec<Vec2>,
     pub bridges: Vec<[f32; 2]>,
     pub folds: bool,
+    pub yields: Vec<usize>,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct River {
@@ -29,7 +30,8 @@ const EVERY: f32 = 2.0;
 impl Line {
     pub fn new(name: &str, kind: SplineKind, way: Way, desc: SplineDesc) -> Self {
         let widest = way.widest();
-        Self { name: name.into(), kind, way, widest, desc, river: None, flow: vec![], bridges: vec![], folds: false }
+        let (name, flow, bridges, yields) = (name.into(), vec![], vec![], vec![]);
+        Self { name, kind, way, widest, desc, river: None, flow, bridges, folds: false, yields }
     }
     pub fn river(name: &str, way: Way, river: River) -> Self {
         let flow = flow(&way);

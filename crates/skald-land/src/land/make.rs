@@ -114,10 +114,11 @@ impl Land {
                 }
             };
             let mut way = Way::through(&l.desc, &knots, ground)?;
+            let mut yields = vec![];
             if l.desc.shape() > 0.0 && knots.iter().all(|k| k.y.is_none()) {
-                self.meet(&mut way, l.desc.lift, i);
+                yields = self.meet(&mut way, l.desc.lift, i);
             }
-            let mut l = Line::new(&l.name, l.kind, way, l.desc);
+            let mut l = Line { yields, ..Line::new(&l.name, l.kind, way, l.desc) };
             if l.desc.shape() > 0.0 {
                 l.folds = l.turns_back();
                 l.bridges = bridges(&l.way, |p| over(p).is_some_and(|w| self.height(p, 0.5, Use::Walk) < w + 0.1));
@@ -126,17 +127,20 @@ impl Land {
         }
         Ok(())
     }
-    fn meet(&self, way: &mut Way, lift: f32, count: usize) {
-        let mut marks = vec![];
+    fn meet(&self, way: &mut Way, lift: f32, count: usize) -> Vec<usize> {
+        let (mut marks, mut yields) = (vec![], vec![]);
         let wide = |l: &&Line| l.desc.shape() > 0.0 && l.widest >= way.widest() * 0.5;
-        for l in self.lines[..count].iter().filter(wide) {
+        for (i, l) in self.lines[..count].iter().enumerate().filter(|l| wide(&l.1)) {
             for m in way.meets(&l.way) {
                 if !way.is_marked(&marks, m.s) {
                     marks.push(Meet { y: m.y - l.desc.lift + lift, ..m });
+                    yields.push(i);
                 }
             }
         }
         way.pull(&marks);
+        yields.dedup();
+        yields
     }
     fn water_beside(&self, p: Vec2) -> Option<f32> {
         [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y].iter().find_map(|d| self.water(p + *d * 1.5))
