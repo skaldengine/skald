@@ -11,6 +11,7 @@ impl Raster {
         let asked = self.shadows(cmd, x, w.task, w.now)?;
         self.geometry(cmd, x, w.task, (w.now, asked));
         cmd.clear(&x.t.mask);
+        self.lamps(cmd, x, &mut p.lamps);
         self.shade(cmd, x)
     }
 }

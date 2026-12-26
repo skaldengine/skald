@@ -17,8 +17,3 @@ VOut surface_seen(Scene f, uint2 seen, uint tri, uint2 px, out Spread o) {
     corner(f, i, m, s, k.z, e[2].pos, e[2].color, now[2], old[2]);
     return surface_at(f, i, m, s, seen, k, px, e, now, old, o);
 }
-
-float2 motion_of(Scene f, float2 uv, float4 old) {
-    if (old.w <= 1e-6) return 0;
-    return (old.xy / old.w - (uv * 2 - 1 - f.jitter * 2 * f.res_inv)) * .5;
-}

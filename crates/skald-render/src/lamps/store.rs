@@ -14,10 +14,12 @@ pub type Pictures = HashMap<String, (u32, bool)>;
 
 pub(crate) struct Store {
     pipe: Pipe,
-    cells: Buffer,
-    entries: Buffer,
+    pub cells: Buffer,
+    pub entries: Buffer,
     slots: Slots,
     old: Vec<LightGpu>,
+    levels: [[f32; 4]; 4],
+    moved: bool,
     pub now: Placed,
 }
 #[derive(Clone, Copy, Default)]
@@ -44,6 +46,8 @@ impl Store {
             entries: gpu.gpu_buffer("lamp entries", ENTRIES * 8)?,
             slots: Slots::default(),
             old: vec![],
+            levels: [[0.0; 4]; 4],
+            moved: true,
             now: Placed::default(),
         })
     }
@@ -83,11 +87,15 @@ impl Store {
         let mut balls: Vec<[f32; 4]> = seen.iter().map(|s| table[*s as usize].ball()).collect();
         seen.push(0);
         balls.push([0.0; 4]);
+        let level = SIZES.map(|s| {
+            let c = ((cam / s).floor() - 8.0) * s;
+            [c.x, c.y, c.z, 1.0 / s]
+        });
+        let same = |(a, b): (&LightGpu, &LightGpu)| a.reaches_like(b);
+        self.moved |= level != self.levels || table.len() != self.old.len() || !table.iter().zip(&self.old).all(same);
+        self.levels = level;
         let head = LampsGpu {
-            level: SIZES.map(|s| {
-                let c = ((cam / s).floor() - 8.0) * s;
-                [c.x, c.y, c.z, 1.0 / s]
-            }),
+            level,
             cells: self.cells.addr,
             entries: self.entries.addr,
             shown: cmd.data(&seen),
@@ -103,6 +111,9 @@ impl Store {
         self.old = table;
     }
 
+    pub fn moved(&mut self) -> bool {
+        self.now.count > 0 && std::mem::take(&mut self.moved)
+    }
     pub fn record(&self, cmd: &Cmd, pl: &Pipelines, n: u64) {
         if self.now.count == 0 {
             return;
