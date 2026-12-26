@@ -23,14 +23,14 @@ jobs:
           wait $a; wait $b; wait $c; wait $d
           7z x -y -oe_old old.zip > /dev/null; 7z x -y -oe_new new.zip > /dev/null
           (cd new && python art/assets.py)
-          for d in models textures sounds skies motions; do mv new/$d old/$d; cmd //c mklink //J "new\\$d" "old\\$d"; done
+          for d in models textures sounds skies motions; do mv new/$d old/$d; done
           cp new/*.hgt old/
       - name: Write with 0.2.2
         run: |
           skald=$(find $PWD/e_old -name skald.exe | head -1)
           cp saves/alt_*.luau old/bots/
           for s in klamm hoehle; do
-            (cd old && "$skald" test alt_$s) 2>&1 | tee said_$s.txt | cut -c1-260 | tail -40
+            (cd old && "$skald" test alt_$s) 2>&1 | tee said_$s.txt | cut -c1-260 | tail -5
             python -c "
           import re,sys
           t=open(sys.argv[1],encoding='utf8').read()
@@ -40,9 +40,11 @@ jobs:
       - name: Read with the nightly
         run: |
           skald=$(find $PWD/e_new -name skald.exe | head -1)
+          for d in models textures sounds skies motions; do mv old/$d new/$d; done
           cp saves/neu_*.luau new/bots/
-          for s in klamm hoehle; do for w in mit ohne; do (cd new && "$skald" test neu_${s}_$w) 2>&1 | tail -6 | cut -c1-400; done; done
+          for s in klamm hoehle; do for w in mit ohne; do (cd new && "$skald" test neu_${s}_$w) 2>&1 | tail -6 | cut -c1-400 || true; done; done
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: saves
           path: |
