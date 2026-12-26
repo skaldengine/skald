@@ -3,7 +3,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    flat_puppet, flat_thing, lamp, mind, object, physics, traverse,
+    flat_puppet, flat_thing, lamp, mind, object, physics, quick, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
@@ -29,6 +29,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     let (all, weak) = (lua.create_table()?, lua.create_table()?);
     weak.set("__mode", "v")?;
     all.set_metatable(Some(weak))?;
+    quick::register(lua, &all)?;
     lua.set_app_data(Handles(all));
     Ok(())
 }
@@ -40,6 +41,7 @@ pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
     }
     let u = lua.create_userdata(Ent(id))?;
     t.raw_set(id, &u)?;
+    quick::remember(lua, &u, id)?;
     Ok(Value::UserData(u))
 }
 
@@ -130,12 +132,7 @@ impl UserData for Ent {
         );
         value(f, "climb", |e| e.climb, |e, v| e.climb = v);
         f.add_field_method_get("yaw", |lua, t| object::alive(lua, t, "yaw", |w| Ok(yaw(w, t.0))));
-        f.add_field_method_set("yaw", |lua, t, v: f32| {
-            object::alive(lua, t, "yaw", |w| match w.get_mut(t.0).and_then(|e| e.char.as_mut()) {
-                Some(c) => Ok(c.yaw = v),
-                None => Ok(w.change_place(t.0, |p| p.rot = object::turned(p.rot, v))),
-            })
-        });
+        f.add_field_method_set("yaw", |lua, t, v: f32| object::alive(lua, t, "yaw", |w| Ok(set_yaw(w, t.0, v))));
         value(f, "power", power, |e, v| e.light.get_or_insert_with(LightDesc::default).power = Some(v));
         value(f, "channels", channels, |e, v| e.channels = bits(&v));
         value(f, "mark", |e| e.mark as f32, |e, v: f32| e.mark = v.clamp(0.0, 255.0) as u8);
@@ -237,9 +234,15 @@ fn lean(e: &Entity) -> V3 {
 fn tint(e: &Entity) -> V3 {
     V3(e.fire.as_ref().map_or(Vec3::ONE, |f| f.tint.into()))
 }
-fn yaw(w: &World, id: u32) -> f32 {
+pub(super) fn yaw(w: &World, id: u32) -> f32 {
     let figure = w.get(id).and_then(|e| e.char.as_ref()).map(|c| c.yaw);
     figure.unwrap_or_else(|| object::yaw_of(w.place_now(id).rot))
+}
+pub(super) fn set_yaw(w: &mut World, id: u32, v: f32) {
+    match w.get_mut(id).and_then(|e| e.char.as_mut()) {
+        Some(c) => c.yaw = v,
+        None => w.change_place(id, |p| p.rot = object::turned(p.rot, v)),
+    }
 }
 fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
     e.pos = to;

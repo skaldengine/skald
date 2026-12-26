@@ -12,8 +12,11 @@ os = { clock = function() return time.now end }
 function rand(a, b) return world:random(a or 0, b or 1) end
 function v3(x, y, z) return vector.create(x or 0, y or 0, z or 0) end
 UP = v3(0, 1, 0)
-function flat(v) return v3(v.x, 0, v.z) end
-function dist(a, b) return vector.magnitude(flat(a - b)) end
+function flat(v) return vector.create(v.x or 0, 0, v.z or 0) end
+function dist(a: vector, b: vector)
+    local d = a - b
+    return vector.magnitude(vector.create(d.x, 0, d.z))
+end
 function lerp(a, b, t) return a + (b - a) * t end
 function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 
@@ -24,7 +27,7 @@ end
 
 function damp(a, b, rate, dt) return a + (b - a) * (1 - math.exp(-rate * dt)) end
 function wrap(a) return (a + 180) % 360 - 180 end
-function yaw_to(a, b) return math.deg(math.atan2(-(b.x - a.x), -(b.z - a.z))) end
+function yaw_to(a: vector, b: vector) return math.deg(math.atan2(-(b.x - a.x), -(b.z - a.z))) end
 
 function dir_of(yaw)
     local r = math.rad(yaw)
