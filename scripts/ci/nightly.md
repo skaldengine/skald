@@ -12,7 +12,7 @@ Commit [`{short}`](https://github.com/{repo}/commit/{commit}) from {date}{since}
 - Scripts can be stopped at a line or at a mistake, with all values in view: in the editor with a click beside the number of the line or F9, in VS Code after `skald vscode`, or with `skald debug`.
 - Every name in the files of a game is English now. `skald upgrade` converts a game and keeps the old files in `cache/upgrade`.
 
-**Games made with an older version:** 2D platform games and metroidvanias need one command in the folder of the game: `skald package add platformer`. Games that use slashes, spells or strikes of the engine need `skald package add effects`.
+**Games made with an older version:** 2D platform games and metroidvanias need one command in the folder of the game: `skald package add platformer`. A new game of these two kinds needs the internet the first time, because it loads this package. Games that use slashes, spells or strikes of the engine need `skald package add effects`.
 
 **In a browser:** {player}
 

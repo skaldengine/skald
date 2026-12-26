@@ -179,6 +179,19 @@ gap = 6
         assert_eq!(marks.len(), 2 * 3 + 2 + 1);
     }
     #[test]
+    fn a_track_can_name_a_material_for_everything_it_builds() {
+        let wall = |k: &str| format!("[[wall]]\nfrom = 0\nto = 90\nside = \"right\"\nkind = \"{k}\"\n");
+        let walls: String = ["concrete", "tyres", "fence"].map(wall).concat();
+        let own: String = desc::SLOTS.iter().map(|s| format!("{s} = \"mine\"\n")).collect();
+        let d = TrackDesc::parse(&format!("{RING}{walls}[materials]\n{own}")).unwrap();
+        let r = Road::new(&d, &Surfaces::default(), &|_, _| 0.0).unwrap();
+        let built = mesh::build(&r, &line::best(&r, 1.2), &|_, _| 0.0);
+        let mut built: Vec<&str> = built.iter().map(|p| p.slot.as_str()).filter(|s| !s.contains(':')).collect();
+        let mut named = desc::SLOTS.to_vec();
+        (built.sort(), named.sort());
+        assert_eq!(built, named);
+    }
+    #[test]
     fn a_mesh_without_surprises() {
         let (r, all) = ring();
         let l = line::best(&r, 1.2);

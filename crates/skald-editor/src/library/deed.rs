@@ -1,6 +1,7 @@
 use super::{
     cards::{Card, Spot, join, last, parent},
     desk::Moves,
+    packs,
     sheet::{Sheet, Way},
 };
 use crate::{
@@ -17,10 +18,11 @@ pub fn free(cx: &Cx) -> bool {
     !cx.ed.play.on()
 }
 pub fn chosen(cx: &Cx) -> bool {
-    free(cx) && !cx.ed.library.desk.paths().is_empty()
+    let desk = &cx.ed.library.desk;
+    free(cx) && !desk.paths().is_empty() && !desk.picked.iter().any(Card::fixed)
 }
 pub fn single(cx: &Cx) -> bool {
-    free(cx) && cx.ed.library.desk.paths().len() == 1
+    chosen(cx) && cx.ed.library.desk.paths().len() == 1
 }
 pub fn rename(cx: &mut Cx) {
     let mut all = cx.ed.library.desk.paths();
@@ -135,6 +137,10 @@ pub fn open(cx: &mut Cx, card: &Card) {
     if card.folder {
         cx.ed.library.desk.go = Some(Spot::Folder(path.into()));
         return;
+    }
+    if packs::holds(path) {
+        let place = cx.ed.library.packs.iter().find_map(|p| p.place(path));
+        return cx.ed.open_file(&place.map_or(path.into(), |p| p.to_string_lossy().into_owned()));
     }
     if let Some((Named::Scene, name)) = Named::of_file(path) {
         return cx.ed.ask(Ask::Scene(name.into()));

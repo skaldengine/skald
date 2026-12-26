@@ -7,6 +7,7 @@ use crate::{
     boot,
     commands::{Args, find, help},
     dev, hitch, perf,
+    record::file,
 };
 use anyhow::{Context, Result};
 use skald_core::files::Workspace;
@@ -25,6 +26,9 @@ pub fn call(root: &Workspace, game: Option<&str>, words: &[String]) -> Result<()
         ("perf", Some("history")) => {
             let game = game.context("Which game? Pass --game NAME, or stand in the folder of the game")?;
             perf::history::show(root, game, text("scene"))?
+        }
+        ("perf", Some(w)) if file::ANSWERS.contains(&w) && a.contains_key("file") => {
+            file::answer(w, &Args(&a), || anyhow::bail!("there is a file"))?
         }
         _ => dev::ask(root, c.name, a)?,
     };

@@ -8,6 +8,7 @@ use crate::{
 use glam::{Vec3, Vec3Swizzles};
 use rayon::prelude::*;
 use skald_nav::{Air, AirDesc, Chunk};
+use skald_work::{in_pieces, one_by_one};
 use std::{
     collections::BTreeMap,
     sync::{Arc, OnceLock},
@@ -26,7 +27,7 @@ pub(super) struct Mark {
     dirty: BTreeMap<usize, u32>,
     job: Option<Job>,
 }
-fn solid(d: AirDesc, w: &World, grove: Option<Grove>) -> impl Fn(usize) -> Chunk + Send + Sync + 'static {
+fn solid(d: AirDesc, w: &World, grove: Option<Grove>) -> impl Fn(usize) -> Chunk + Send + Sync + use<> {
     let mut rocks = w.phys.rocks();
     rocks.retain(|r| !is_plant(r.id) && w.get(r.id).is_none_or(|e| e.char.is_none()));
     let height: Option<Arc<Height>> = w.height.clone();
@@ -43,13 +44,18 @@ fn solid(d: AirDesc, w: &World, grove: Option<Grove>) -> impl Fn(usize) -> Chunk
     }
 }
 impl Sky {
-    pub(super) fn new(d: AirSpace, w: &World, grove: Option<Grove>) -> Self {
+    pub(super) fn plan(d: AirSpace, w: &World, grove: Option<Grove>) -> impl Future<Output = Self> + Send + use<> {
         let d = AirDesc { radius: d.radius, cell: d.cell, low: d.low, high: d.high };
         let mut air = Air::new(d);
         let make = solid(d, w, grove);
-        let all: Vec<Chunk> = (0..air.chunks()).into_par_iter().map(make).collect();
-        all.into_iter().enumerate().for_each(|(i, c)| air.set(i, Arc::new(c)));
-        Self { air, dirty: BTreeMap::new(), job: None, shelf: OnceLock::new() }
+        async move {
+            let all: Vec<Chunk> = match in_pieces() {
+                true => one_by_one(0..air.chunks(), make).await,
+                false => (0..air.chunks()).into_par_iter().map(make).collect(),
+            };
+            all.into_iter().enumerate().for_each(|(i, c)| air.set(i, Arc::new(c)));
+            Self { air, dirty: BTreeMap::new(), job: None, shelf: OnceLock::new() }
+        }
     }
     pub(super) fn keep(&self) -> Mark {
         let air = self.shelf.get_or_init(|| Arc::new(self.air.clone())).clone();
@@ -97,7 +103,7 @@ impl Sky {
             return;
         }
         let due = 10 + 10 * list.len() as u32;
-        let work = Work::start("air", move || list.into_iter().map(|i| (i, Arc::new(make(i)))).collect());
+        let work = Work::start("air", one_by_one(list, move |i| (i, Arc::new(make(i)))));
         self.job = Some((work, 0, due));
     }
 }

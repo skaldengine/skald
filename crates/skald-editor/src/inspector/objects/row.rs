@@ -1,10 +1,11 @@
 use crate::{
     editor::Cx,
-    inspector::form::LEFT,
+    inspector::cell::{NARROW, Slots},
     named::Named,
+    review::Told,
     theme::{self, ROW, icons, widgets},
 };
-use egui::{Align2, FontId, Rect, RichText, Sense, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, FontId, Rect, RichText, Sense, Ui, vec2};
 
 const NOTE: f32 = 52.0;
 
@@ -17,8 +18,10 @@ pub struct Row<'a> {
     pub level: usize,
     pub own: bool,
     pub differs: bool,
+    pub many: bool,
     pub below: Option<String>,
     pub back: Option<String>,
+    pub by: Option<&'a Told>,
 }
 
 pub fn show(
@@ -28,40 +31,39 @@ pub fn show(
     menu: impl FnOnce(&mut Ui, &mut Cx),
     body: impl FnOnce(&mut Ui, &mut Cx),
 ) -> bool {
-    let all = ui.available_width();
-    let left = (all * LEFT).clamp(76.0, 190.0);
+    let wide = ui.available_width();
+    let note = if row.below.is_some() { NOTE } else { 0.0 };
+    let slots = Slots::new(wide, note, row.many && wide < NARROW);
     let mut back = false;
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        let (r, resp) = ui.allocate_exact_size(vec2(left, ROW), Sense::click());
-        if row.differs {
+        let (r, resp) = ui.allocate_exact_size(vec2(slots.name, ROW), Sense::click());
+        if row.differs || row.by.is_some() {
             let bar = Rect::from_min_size(r.min + vec2(1.0, 3.0), vec2(3.0, ROW - 6.0));
-            ui.painter().rect_filled(bar, 1.0, theme::ACCENT);
+            ui.painter().rect_filled(bar, 1.0, if row.by.is_some() { theme::AGENT } else { theme::ACCENT });
         }
         let ink = if row.own { theme::BRIGHT } else { theme::WEAK };
         let front = 10.0 + 10.0 * row.level as f32;
-        let name = widgets::cut(ui, row.title, 12.0, ink, left - front - 4.0);
+        let name = widgets::cut(ui, row.title, 12.0, ink, slots.name - front - 4.0);
         ui.painter().galley(r.left_center() + vec2(front, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, row));
         resp.says(row.title);
+        if let Some(told) = row.by {
+            resp.by(&told.by).was(&told.was);
+        }
         resp.context_menu(|ui| menu(ui, cx));
-        let note = if row.below.is_some() { NOTE } else { 0.0 };
-        let w = all - left - 4.0 - 22.0 - note;
-        let top = r.right_top() + vec2(4.0, 0.0);
-        let place = UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, ROW)));
-        ui.scope_builder(place, |ui| {
-            ui.set_width(w);
+        slots.show(ui, r.min, |ui| {
             ui.push_id(row.path, |ui| ui.label_inputs_by(resp.id, |ui| body(ui, cx)));
         });
-        if let Some(text) = &row.below {
-            let r = Rect::from_min_size(pos2(top.x + w + 2.0, top.y), vec2(NOTE - 2.0, ROW));
-            let text = widgets::cut(ui, &format!("({text})"), 11.0, theme::FAINT, NOTE - 4.0);
+        if let Some(below) = &row.below {
+            let r = Slots::at(slots.note, r.min);
+            let text = widgets::cut(ui, &format!("({below})"), 11.0, theme::FAINT, NOTE - 4.0);
             let hover = ui.interact(r, ui.scope_id().with((row.path, "prefab")), Sense::hover());
             ui.painter().galley(r.left_center() + vec2(2.0, -text.size().y / 2.0), text, theme::FAINT);
-            hover.on_hover_text(format!("The prefab says {}", row.below.as_deref().unwrap_or_default()));
+            hover.on_hover_text(format!("The prefab says {below}"));
         }
         if let Some(what) = &row.back {
-            let r = Rect::from_min_size(pos2(top.x + w + note + 2.0, top.y), vec2(20.0, ROW));
+            let r = Slots::at(slots.back, r.min);
             let b = ui.interact(r, ui.scope_id().with((row.path, "reset")), Sense::click());
             b.named(egui::Role::Button, &format!("Reset {}", row.title));
             let ink = if b.hovered() { theme::ACCENT } else { theme::FAINT };

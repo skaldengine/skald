@@ -69,6 +69,11 @@ fn frames(r: &mut Renderer, name: &str, b: &[u8]) -> Result<VolumeTex> {
     })
 }
 
+fn burning(text: &str, out: &mut BTreeSet<String>) {
+    if text.contains("fire") && text.contains("volume") {
+        flames(&toml::from_str(text).unwrap_or_default(), out);
+    }
+}
 fn flames(t: &toml::Table, out: &mut BTreeSet<String>) {
     for (k, v) in t {
         let all = match v {
@@ -99,7 +104,10 @@ impl Assets {
         Ok(())
     }
     pub(super) fn upload_volumes(&self, r: &mut Renderer) -> Result<()> {
-        for n in self.volumes()? {
+        self.put_volumes(r, self.volumes()?)
+    }
+    pub(super) fn put_volumes(&self, r: &mut Renderer, names: BTreeSet<String>) -> Result<()> {
+        for n in names {
             if r.res.volumes.contains_key(&n) {
                 continue;
             }
@@ -117,11 +125,17 @@ impl Assets {
     }
     pub fn volumes(&self) -> Result<BTreeSet<String>> {
         let mut out: BTreeSet<_> = self.effects()?.into_iter().flat_map(|d| d.volume).map(|v| v.file).collect();
-        for p in files::walk(&self.game).into_iter().filter(|p| Workspace::is_source(&self.game, p)) {
-            let text = if p.extension().is_some_and(|x| x == "toml") { files::read_to_string(&p)? } else { continue };
-            if text.contains("fire") && text.contains("volume") {
-                flames(&toml::from_str(&text).unwrap_or_default(), &mut out);
-            }
+        let own = files::walk(&self.game).into_iter().filter(|p| Workspace::is_source(&self.game, p));
+        let brought = self.packs.list.iter().flat_map(|p| p.walk("prefabs"));
+        for p in own.chain(brought).filter(|p| p.extension().is_some_and(|x| x == "toml")) {
+            burning(&files::read_to_string(&p)?, &mut out);
+        }
+        Ok(out)
+    }
+    pub(super) fn example_volumes(&self, scene: &str) -> Result<BTreeSet<String>> {
+        let mut out = BTreeSet::new();
+        for f in SceneDesc::files(self, scene) {
+            burning(&self.text(&f)?, &mut out);
         }
         Ok(out)
     }

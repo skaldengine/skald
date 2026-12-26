@@ -1,6 +1,6 @@
 use crate::{panel, shell::dock::Pane};
 use Plan::{Column, Row, Tabs};
-use egui_tiles::{Container, Linear, LinearDir, TileId, Tiles, Tree};
+use egui_tiles::{Container, Linear, LinearDir, Tile, TileId, Tiles, Tree};
 
 pub enum Plan {
     Tabs(&'static [&'static str]),
@@ -16,6 +16,9 @@ pub struct BuiltIn {
 const LEFT: Plan = Tabs(&["outline", "history"]);
 const RIGHT: Plan = Tabs(&["inspector", "environment", "review"]);
 const DOWN: Plan = Tabs(&["library", "console", "changes", "clips"]);
+
+const LEAST: [(&str, f32); 2] = [("outline", 230.0), ("inspector", 330.0)];
+const MIDDLE: f32 = 0.4;
 
 pub const DEFAULT: &str = "default";
 pub const SMALL: &str = "small";
@@ -39,8 +42,8 @@ pub const ALL: &[BuiltIn] = &[
         title: "Small screen",
         plan: Row(&[
             (0.19, LEFT),
-            (0.53, Tabs(&["viewport", "game"])),
-            (0.28, Tabs(&["inspector", "library", "console", "changes", "clips", "environment", "review"])),
+            (0.53, Tabs(&["viewport", "game", "clips"])),
+            (0.28, Tabs(&["inspector", "library", "console", "changes", "environment", "review"])),
         ]),
     },
 ];
@@ -54,6 +57,30 @@ pub fn tree(plan: &Plan, name: &str) -> Tree<Pane> {
     match tile(plan, &mut tiles) {
         Some(root) => Tree::new(id, root, tiles),
         None => Tree::empty(id),
+    }
+}
+pub fn widen(tree: &mut Tree<Pane>, wide: f32) {
+    let Some(Tile::Container(Container::Linear(line))) = tree.root().and_then(|r| tree.tiles.get(r)) else { return };
+    let all: f32 = line.children.iter().map(|c| line.shares[*c]).sum();
+    let least = |id: TileId| LEAST.iter().filter(|l| holds(&tree.tiles, id, l.0)).map(|l| l.1).fold(0.0, f32::max);
+    let new: Vec<(TileId, f32)> = line.children.iter().map(|c| (*c, least(*c) / wide * all)).collect();
+    let short: Vec<(TileId, f32)> = new.into_iter().filter(|(c, w)| line.shares[*c] < *w).collect();
+    let taken: f32 = short.iter().map(|(c, w)| w - line.shares[*c]).sum();
+    let middle = line.children.iter().copied().max_by(|a, b| line.shares[*a].total_cmp(&line.shares[*b]));
+    let Some((middle, rest)) = middle.map(|m| (m, line.shares[m] - taken)) else { return };
+    if line.dir != LinearDir::Horizontal || rest < all * MIDDLE {
+        return;
+    }
+    let root = tree.root().and_then(|r| tree.tiles.get_mut(r));
+    if let Some(Tile::Container(Container::Linear(line))) = root {
+        short.into_iter().chain([(middle, rest)]).for_each(|(id, share)| line.shares.set_share(id, share));
+    }
+}
+fn holds(tiles: &Tiles<Pane>, id: TileId, name: &str) -> bool {
+    match tiles.get(id) {
+        Some(Tile::Pane(p)) => p.id == name,
+        Some(Tile::Container(c)) => c.children().any(|c| holds(tiles, *c, name)),
+        None => false,
     }
 }
 fn tile(plan: &Plan, tiles: &mut Tiles<Pane>) -> Option<TileId> {
@@ -78,6 +105,24 @@ fn line(dir: LinearDir, parts: &[(f32, Plan)], tiles: &mut Tiles<Pane>) -> Optio
 mod tests {
     use super::*;
     use crate::shell::layout::ids;
+    fn widths(id: &str, wide: f32) -> Vec<f32> {
+        let mut t = tree(&find(id).unwrap().plan, "test");
+        widen(&mut t, wide);
+        let Some(Tile::Container(Container::Linear(line))) = t.tiles.get(t.root().unwrap()) else { panic!("no row") };
+        line.shares.split(&line.children, wide)
+    }
+    #[test]
+    fn the_inspector_never_begins_too_narrow_to_read_its_values() {
+        for wide in [1280.0, 1366.0, 1500.0, 1920.0, 2560.0] {
+            for b in ALL {
+                let w = widths(b.id, wide);
+                assert!(w[0] > 229.0 && w[2] > 329.0 && w[1] >= wide * MIDDLE, "{} at {wide}: {w:?}", b.title);
+                assert!((w.iter().sum::<f32>() - wide).abs() < 1.0);
+            }
+        }
+        assert!((widths(DEFAULT, 1920.0)[2] - 1920.0 * 0.21).abs() < 0.1);
+        assert!((widths(DEFAULT, 600.0)[2] - 600.0 * 0.21).abs() < 0.1);
+    }
     #[test]
     fn every_layout_has_what_one_always_needs() {
         for b in ALL {

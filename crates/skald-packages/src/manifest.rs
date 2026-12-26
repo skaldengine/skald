@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fmt};
 
 pub const FORMAT: u32 = 2;
-pub const NATIVE: &[&str] = &[];
+pub const NATIVE: &[&str] = &["cars"];
 pub const USES: &[&str] = &["network"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

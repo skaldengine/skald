@@ -1,13 +1,22 @@
+use super::package;
 use crate::crash;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_core::{
     assets::Folder,
+    effects::Library,
     files::{RELEASE as ENGINE, Workspace},
     scene::SceneDesc,
+    script::all_std,
 };
-use skald_upgrade::{Plan, files, plan, recover, speaks_old, write};
-use std::time::{SystemTime, UNIX_EPOCH};
+use skald_packages::lacks::{Thing, lacks};
+use skald_upgrade::{Plan, files, plan, recover, write};
+use std::{
+    path::Path,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const BACK: &str = "An earlier upgrade had not finished. It was taken back first";
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -15,20 +24,45 @@ pub struct Opts {
     dry: bool,
     #[arg(long, help = "Also turn scenes, prefabs and scripts into objects, the new form of a game")]
     objects: bool,
+    #[arg(long, help = "Also add the packages that have what the game uses and the engine no longer brings")]
+    packages: bool,
 }
 
 pub fn hint(root: &Workspace, game: &str) -> Option<String> {
-    if skald_upgrade::unfinished(&root.game(game)) {
-        return Some(
-            "Hint: an upgrade of this game was interrupted, so only some of its files are new: \
-             run skald upgrade again, it puts the old files back first"
-                .into(),
-        );
+    skald_upgrade::hint(&root.game(game)).map(|told| format!("Hint: {told}"))
+}
+pub fn all(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
+    let back = !o.dry && recover(&root.game(game))?;
+    let (mut missing, mut added) = (missing(&root.game(game)), vec![]);
+    if !missing.is_empty() && !o.dry && (o.packages || wants(&missing)?) {
+        package::add_to(root, game, &missing)?;
+        added = std::mem::take(&mut missing);
     }
-    speaks_old(&root.game(game)).unwrap_or(false).then(|| {
-        "Hint: this game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade"
-            .into()
-    })
+    let mut value = run(root, game, o)?;
+    if back {
+        value["note"] = json!(BACK);
+    }
+    if !added.is_empty() {
+        value["added"] = json!(added);
+    }
+    if !missing.is_empty() {
+        value["to_add"] = json!(format!("skald package add {}", missing.join(" ")));
+        value["missing"] = json!(missing);
+    }
+    Ok(value)
+}
+pub(super) fn missing(game: &Path) -> Vec<String> {
+    let effects = Library::plain();
+    let has = |thing, name: &str| match thing {
+        Thing::Module => all_std().any(|(module, _)| *module == name),
+        Thing::Effect => effects.find(name).is_some(),
+    };
+    lacks(game, has).into_iter().collect()
+}
+fn wants(missing: &[String]) -> Result<bool> {
+    let (are, them) = if missing.len() == 1 { ("is a package", "it") } else { ("are packages", "them") };
+    let question = format!("This game uses {}, which {are} now. Add {them}?", missing.join(" and "));
+    Ok(package::is_asked() && package::says_yes(&question)?)
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let dir = root.game(game);
@@ -47,7 +81,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         more["old_files"] = json!(keep);
     }
     if back {
-        more["note"] = json!("An earlier upgrade had not finished. It was taken back first");
+        more["note"] = json!(BACK);
     }
     Ok(answer(&plan, more))
 }
@@ -81,13 +115,13 @@ mod tests {
         std::fs::write(dir.join("scenes/start.toml"), SCENE).unwrap();
         let (root, game) = Workspace::of(&dir, &dir);
         let texts = || ["game.toml", "scenes/start.toml"].map(|f| std::fs::read_to_string(dir.join(f)).unwrap());
-        let dry = run(&root, &game, &Opts { dry: true, objects }).unwrap();
+        let dry = run(&root, &game, &Opts { dry: true, objects, packages: false }).unwrap();
         assert_eq!(dry["changed"], json!(changed));
         assert_eq!(texts(), [HEAD, SCENE]);
-        let told = run(&root, &game, &Opts { dry: false, objects }).unwrap();
+        let told = run(&root, &game, &Opts { dry: false, objects, packages: false }).unwrap();
         let kept = std::path::PathBuf::from(told["old_files"].as_str().unwrap());
         assert_eq!(std::fs::read_to_string(kept.join("game.toml")).unwrap(), HEAD);
-        let again = run(&root, &game, &Opts { dry: false, objects }).unwrap();
+        let again = run(&root, &game, &Opts { dry: false, objects, packages: false }).unwrap();
         assert_eq!(again, json!({ "changed": [], "look_at": [] }));
         Folder::open(&root, &game).unwrap();
         let after = texts();
@@ -117,7 +151,7 @@ mod tests {
         for kind in ["firstperson", "platformer", "thirdperson", "rpg2d"] {
             crate::new::create(home, &at, kind, kind).unwrap();
             let (root, game) = Workspace::of(home, &at.join(kind));
-            let told = run(&root, &game, &Opts { dry: false, objects: true }).unwrap();
+            let told = run(&root, &game, &Opts { dry: false, objects: true, packages: false }).unwrap();
             assert!(told["changed"].as_array().unwrap().len() > 1, "{kind}: {told}");
             let alone = crate::tools::TestOpts { jobs: Some(1), ..Default::default() };
             let bots = crate::tools::test(&root, &game, alone, |_| {}).unwrap();

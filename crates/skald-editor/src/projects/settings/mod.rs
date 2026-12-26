@@ -216,7 +216,7 @@ pub fn note(ui: &mut Ui, ink: egui::Color32, t: &str) {
     ui.add(Label::new(RichText::new(t).size(11.5).color(ink)).wrap());
 }
 pub fn choice<'a>(ui: &mut Ui, title: &str, help: &str, all: &[&'a str], now: &str) -> Option<&'a str> {
-    let left = (ui.available_width() * form::LEFT).clamp(76.0, 190.0);
+    let left = form::left(ui.available_width());
     let hit = ui.push_id(title, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;

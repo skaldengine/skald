@@ -1,14 +1,20 @@
+mod create;
 mod deeds;
 mod files;
 mod layouts;
+mod news;
 mod objects;
+mod own;
+mod packages;
 mod panels;
 mod playing;
 mod projects;
 mod raster;
 mod search;
 mod shaders;
+mod small;
 mod story;
+mod together;
 mod typing;
 
 use raster::Raster;
@@ -37,7 +43,8 @@ impl Hand {
         ed.docs.open("editor").unwrap();
         Self::with(ed)
     }
-    fn with(ed: Editor) -> Self {
+    fn with(mut ed: Editor) -> Self {
+        ed.review = Default::default();
         let size = [1920, 1080];
         let mut h = Self {
             shell: Shell::new(ed, true),

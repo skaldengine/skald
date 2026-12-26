@@ -18,7 +18,6 @@ use skald_editor::{
     Ask, Cx, Editor, Live, Shell,
     egui::RawInput,
     play::{Mode, Start},
-    toast::Tone,
     viewport::aim,
 };
 use std::{
@@ -64,7 +63,7 @@ impl Table {
         ed.tabs.apart = true;
         ed.docs.open(&scene)?;
         let mut a = Assets::open(root, game)?;
-        let models = a.all_models()?;
+        let models = a.models_for(&scene)?;
         a.ready(&models)?;
         a.load_infos(&models)?;
         let world = still(&mut a, &scene)?;
@@ -201,8 +200,7 @@ impl Table {
     }
     fn tell(&mut self, r: Result<()>) -> bool {
         if let Err(e) = &r {
-            log::error!("{e:#}");
-            self.shell.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+            self.shell.ed.failed(format!("{e:#}"));
         }
         r.is_ok()
     }

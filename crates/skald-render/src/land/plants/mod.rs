@@ -54,6 +54,7 @@ impl Key {
 pub struct Shown<'a> {
     pub amount: f32,
     pub share: f32,
+    pub near: f32,
     pub cut: &'a Arc<HashSet<u64>>,
 }
 pub struct Plants {
@@ -75,6 +76,9 @@ pub struct Plants {
     want: Vec<Key>,
     pub late: bool,
     n: u64,
+}
+fn ends(limit: f32, near: f32, far: f32) -> f32 {
+    if near > 0.0 && far > 0.0 { limit.min(near / far) } else { limit }
 }
 fn ring(far: f32) -> usize {
     (1..5).find(|k| far <= RINGS[*k].1).unwrap_or(4)
@@ -229,10 +233,11 @@ impl Plants {
         self.ease();
     }
     pub fn show(&self, nr: usize, s: &Shown, v: &View) -> Growth {
+        let [grass, rest @ ..] = self.limit[nr];
         Growth {
             soil: self.soil.clone(),
             sorts: self.sorts.clone(),
-            limit: self.limit[nr],
+            limit: [ends(grass, s.near, self.reach[0]), rest[0], rest[1]],
             snow: v.snow_cover.max(v.snow_least),
             amount: s.amount,
         }
@@ -257,5 +262,15 @@ impl Plants {
         self.cut = cut.clone();
         let mut soil = self.soil.lock().unwrap();
         near.into_iter().for_each(|k| self.weed(&mut soil, k));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ends;
+    #[test]
+    fn grass_ends_at_the_distance_of_the_quality() {
+        assert_eq!((ends(0.8, 0.0, 40.0), ends(0.8, 6.0, 0.0)), (0.8, 0.8), "no limit");
+        assert_eq!((ends(0.8, 6.0, 40.0), ends(0.1, 6.0, 40.0)), (0.15, 0.1));
     }
 }

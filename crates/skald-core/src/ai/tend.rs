@@ -9,6 +9,7 @@ use crate::{
 };
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
+use skald_work::one_by_one;
 use std::sync::Arc;
 
 pub(super) const CALM: u32 = 12;
@@ -21,11 +22,11 @@ pub(super) struct Job {
     age: u32,
     due: u32,
 }
-fn make(q: &Quarry, all: &[Want], lanes: usize) -> Vec<Made> {
-    let some = |all: &[Want]| all.iter().map(|k| q.make(*k)).collect::<Vec<_>>();
+async fn make(q: Quarry, all: Vec<Want>, lanes: usize) -> Vec<Made> {
     if lanes < 2 || skald_work::alone() {
-        return some(all);
+        return one_by_one(all, |k| q.make(k)).await;
     }
+    let some = |all: &[Want]| all.iter().map(|k| q.make(*k)).collect::<Vec<_>>();
     std::thread::scope(|s| {
         let parts = all.chunks(all.len().div_ceil(lanes).max(1));
         let runs: Vec<_> = parts.map(|part| s.spawn(move || some(part))).collect();
@@ -62,7 +63,7 @@ impl Nav {
             let all = self.pick(w, |n, _| n > CALM, BATCH);
             let lanes = if self.travels() { LANES } else { 1 };
             let (q, due) = (self.quarry(w), 6 + 3 * all.len().div_ceil(lanes) as u32);
-            let work = Work::start("navigation", move || make(&q, &all, lanes));
+            let work = Work::start("navigation", make(q, all, lanes));
             self.job = Some(Job { work, age: 0, due });
         }
     }

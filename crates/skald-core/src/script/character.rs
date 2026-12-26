@@ -53,14 +53,18 @@ pub(super) fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Char) -> R<()>) -> R<
     })
 }
 
-pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
-    fn char(e: Option<&Entity>) -> Option<&Char> {
-        e.and_then(|e| e.char.as_deref())
-    }
-    info(f, "grounded", |e| match e.and_then(flat_thing::mover) {
+fn char(e: Option<&Entity>) -> Option<&Char> {
+    e.and_then(|e| e.char.as_deref())
+}
+pub(super) fn grounded(e: Option<&Entity>) -> bool {
+    match e.and_then(flat_thing::mover) {
         Some(m) => m.ground,
         None => char(e).is_none_or(|c| c.grounded),
-    });
+    }
+}
+
+pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
+    info(f, "grounded", grounded);
     info(f, "sliding", |e| char(e).is_some_and(|c| c.stance.sliding));
     f.add_field_method_get("ground", |lua, t| {
         match with(lua, |w| {

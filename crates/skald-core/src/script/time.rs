@@ -1,8 +1,10 @@
-use super::{R, access::with, error::bad};
+use super::{R, access::with, error::bad, quick};
 use mlua::{Lua, UserData, UserDataFields, UserDataMethods};
 
 pub(super) fn register(lua: &Lua) -> R<()> {
-    lua.globals().set("time", TimeU)
+    let time = lua.create_userdata(TimeU)?;
+    quick::clock(lua, &time)?;
+    lua.globals().set("time", time)
 }
 pub(super) struct TimeU;
 impl UserData for TimeU {

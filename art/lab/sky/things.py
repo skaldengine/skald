@@ -11,6 +11,7 @@ MODELS = {
     "pine0": "pine0",
     "pine3": "pine1",
     "boat": "boat",
+    "house1": "house",
     "boulder_01": "erratic",
     **{f"rock_moss_set_01_rock0{k + 1}": f"stone{k}" for k in range(6)},
 }

@@ -44,7 +44,7 @@ pub fn check(shop: &mut Shop, args: &Args) -> Result<Answer> {
     let mut bots = vec![];
     if dir.join("bots").exists() {
         let say = shop.say;
-        let all = tools::TestOpts { bot: None, jobs: Some(2) };
+        let all = tools::TestOpts { jobs: Some(2), ..Default::default() };
         let results = tools::test(&shop.root, &game, all, |r| say(&r.line()))?;
         if results.iter().any(|r| !r.ok) {
             bail!("a bot of the package {name} failed");

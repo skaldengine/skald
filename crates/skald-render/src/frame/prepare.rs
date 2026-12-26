@@ -84,7 +84,8 @@ impl Renderer {
             part!("fields");
             let sheet = |mesh| self.portraits.index(&self.res, mesh);
             let fields = if full { self.fields.list(cmd, &self.res, v, &sheet)? } else { Default::default() };
-            let mut low = if full { Default::default() } else { self.fields.low(cmd, &self.res, v, &eye)? };
+            let near = self.quality.grass;
+            let mut low = if full { Default::default() } else { self.fields.low(cmd, &self.res, v, &eye, near)? };
             let copies = (fields.at != 0 || low.fields != 0).then_some(self.stats.copies);
             if let Some(r) = self.passes.rays.as_mut().filter(|_| copies.is_some()) {
                 r.geometry.sieve.allow_fields(&self.gpu)?;
