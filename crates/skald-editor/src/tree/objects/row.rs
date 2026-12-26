@@ -91,6 +91,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     let over = resp.contains_pointer() || cx.ed.select.hover == Some(item);
     back(ui, r, (on, over, cx.ed.select.primary() == Some(item)), k, line);
     let foreign = cx.ed.review.has(item.thing) || cx.ed.sync.foreign.contains_key(&item.thing);
+    if let Some(by) = cx.ed.review.by(item.thing).next() {
+        resp.by(by);
+    }
     let ink = match (!row.works || cx.ed.select.hidden.contains(&item.thing), all.is_lost(i), foreign, on) {
         (true, ..) => theme::FAINT,
         (_, true, ..) => theme::BAD,

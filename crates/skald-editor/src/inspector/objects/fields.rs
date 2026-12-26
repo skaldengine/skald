@@ -37,6 +37,10 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
     let usual = if made { "Back to the prefab" } else { "Back to the default" };
     let first = if made { sheet.below(p, path) } else { Some(line.field.default.clone()) };
     let first = first.filter(|v| !v.is_null()).as_ref().map_or_else(|| "not set".into(), short);
+    let by = match sheet.items[..] {
+        [one] if one.row.is_none() => cx.ed.review.of_key(p, one.thing, path),
+        _ => None,
+    };
     let one = row::Row {
         path,
         title: &line.field.title,
@@ -47,6 +51,7 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
         differs: made && own,
         below: below.filter(|v| !v.is_null()).as_ref().map(short),
         back: (own && (made || !line.must)).then(|| format!("{usual}: {first}")),
+        by: by.map(|(by, was)| (by.clone(), was.map_or_else(|| "not set".into(), short))),
     };
     let mut new = None;
     let back = row::show(

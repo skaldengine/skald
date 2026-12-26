@@ -1,3 +1,7 @@
+mod pending;
+
+pub use pending::{Pending, says, who};
+
 use crate::{
     action::Action,
     editor::Cx,
@@ -5,8 +9,7 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{Color32, Frame, Label, Margin, RichText, ScrollArea, Sense, Stroke, Ui};
-use skald_edit::{Foreign, ThingId, Value};
-use std::collections::{HashMap, HashSet};
+use skald_edit::{Foreign, Value};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "review",
@@ -15,7 +18,7 @@ pub const PANEL: PanelInfo = PanelInfo {
     help: "What an agent or another program changed: look at it, keep it or take it back",
     home: Home::Right,
     actions: &[
-        Action::new("review.keep", "Keep everything others changed", "", |cx| cx.ed.review = Default::default())
+        Action::new("review.keep", "Keep everything others changed", "", |cx| cx.ed.review.clear())
             .icon(icons::CHECKS)
             .when(|cx| !cx.ed.review.is_empty()),
         Action::new("review.back", "Take back everything others changed", "", |cx| {
@@ -28,42 +31,10 @@ pub const PANEL: PanelInfo = PanelInfo {
     make: || Box::new(Review),
 };
 
-#[derive(Default)]
-pub struct Pending {
-    pub list: Vec<Foreign>,
-    ids: HashSet<ThingId>,
-}
-impl Pending {
-    pub fn is_empty(&self) -> bool {
-        self.list.is_empty()
-    }
-    pub fn has(&self, t: ThingId) -> bool {
-        self.ids.contains(&t)
-    }
-    pub fn add(&mut self, new: Vec<Foreign>) {
-        let mut at: HashMap<ThingId, usize> = self.list.iter().enumerate().map(|(k, f)| (f.thing, k)).collect();
-        for f in new {
-            match at.get(&f.thing) {
-                Some(k) => self.list[*k].join(f),
-                None => {
-                    at.insert(f.thing, self.list.len());
-                    self.list.push(f);
-                }
-            }
-        }
-        self.list.retain(|f| !f.is_nothing());
-        self.ids = self.list.iter().map(|f| f.thing).collect();
-    }
-    pub fn done(&mut self, t: ThingId) {
-        self.list.retain(|f| f.thing != t);
-        self.ids.remove(&t);
-    }
-}
-
 fn back(cx: &mut Cx, all: &[Foreign]) {
     let label = if all.len() == 1 { "Take back a change".into() } else { format!("Take back {} changes", all.len()) };
     if cx.ed.edit(&label, |p| all.iter().rev().try_for_each(|f| p.take_back(f))).is_some() {
-        all.iter().for_each(|f| cx.ed.review.done(f.thing));
+        cx.ed.review.done(all);
     }
 }
 
@@ -131,12 +102,13 @@ fn card(ui: &mut Ui, cx: &mut Cx, f: &Foreign) {
             let title = Label::new(theme::strong(name).color(theme::BRIGHT)).truncate().sense(Sense::click());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if widgets::mini(ui, icons::CHECK, "Keep it").clicked() {
-                    cx.ed.review.done(f.thing);
+                    cx.ed.review.done(std::slice::from_ref(f));
                 }
                 if widgets::mini(ui, icons::ARROW_U_UP_LEFT, "Take it back. Your own changes stay").clicked() {
                     back(cx, std::slice::from_ref(f));
                 }
                 ui.label(RichText::new(word).size(11.5).color(color));
+                ui.label(RichText::new(f.by.title()).size(11.5).color(theme::AGENT));
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if ui.add(title).on_hover_text("Show it").clicked() && !f.removed() {
                         crate::inside::make_way(cx, f.thing);

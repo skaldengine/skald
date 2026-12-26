@@ -3,12 +3,13 @@
 One program does everything:
 
 ```sh
-skald [--game GAME] [--validate] COMMAND
+skald [--game GAME] [--as NAME] [--validate] COMMAND
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
+| `--as NAME` | see [Agents](agents.md#who-did-it) | Who changes something, for the history of the editor. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 `skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
@@ -40,6 +41,7 @@ None of them is needed. They count for one start of the program.
 
 | Variable | Meaning |
 |---|---|
+| `SKALD_AGENT` | Name of the agent that calls Skald, like `--as` for every command |
 | `SKALD_HOME` | Folder of the engine, the one with `shaders/`. Otherwise it is looked for beside the program and in the folders above |
 | `SKALD_SLANGC` | Path of the shader compiler `slangc`. Otherwise `tools/slang/bin` of the engine, then the `PATH` |
 | `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |

@@ -34,7 +34,9 @@ impl Lines {
         let filter = Filter::read(text);
         let s = &cx.ed.select;
         let state = match filter.of_state() {
-            true => s.revision() * 1_000_003 + (s.hidden.len() * 1009 + s.locked.len() * 31) as u64,
+            true => {
+                s.revision() * 1_000_003 + (s.hidden.len() * 1009 + s.locked.len() * 31) as u64 + cx.ed.review.turn()
+            }
             false => 0,
         };
         let live = super::live::list(cx);

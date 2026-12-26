@@ -200,6 +200,23 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
 }
 
 #[test]
+fn the_name_of_an_agent_arrives_in_the_editor() {
+    let line = "object set taxi pos 5;0;-12 --scene street";
+    let label = Project::streets("named").works(&format!("{line} --dry"))["undo"].clone();
+    let open = Project::cellar("names");
+    let step = |by: &str| json!({"check": {"element": label, "kind": "row", "inside": "History", "by": by}});
+    let card = |gone: bool| json!({"check": {"element": "Claude", "kind": "text", "inside": "Review", "gone": gone}});
+    let editor = open.editor(&json!([
+        {"settle": 60}, {"await": format!("Claude: {}", label.as_str().unwrap())},
+        {"panel": "history"}, step("agent"),
+        {"panel": "review"}, card(false), {"key": "Ctrl+Z"}, {"wait": 5}, card(true),
+    ]));
+    open.add_streets();
+    open.works(&format!("--as Claude {line}"));
+    editor.ends_well();
+}
+
+#[test]
 fn things_are_set_down_onto_what_is_really_below_them() {
     let p = Project::cellar("ground");
     let one = |head: &str, at: [f32; 3]| format!("[[object]]\n{head}\npos = {at:?}\n\n");

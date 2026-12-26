@@ -62,6 +62,7 @@ fn fits(ed: &Editor, all: &Objects, i: usize, filter: &Filter) -> bool {
         "name" => part(all.name(i), word),
         "file" => item.and_then(|i| p.sort(i.thing)).is_some_and(|s| part(s.file, word)),
         "is" => state(ed, all, i, item, &values, word),
+        "by" => item.is_some_and(|i| ed.review.says(i.thing, word)),
         _ => false,
     })
 }

@@ -8,6 +8,7 @@ mod on;
 mod real;
 #[cfg(test)]
 mod tests;
+pub mod voice;
 pub mod words;
 
 pub use line::run as from_line;

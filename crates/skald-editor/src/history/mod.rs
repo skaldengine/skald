@@ -12,6 +12,7 @@ use egui::{
     Align2, Color32, CornerRadius, FontId, Frame, Margin, Rect, RichText, ScrollArea, Sense, Stroke, TextureHandle, Ui,
     pos2, vec2,
 };
+use skald_edit::actions::{Author, Who};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "history",
@@ -32,6 +33,7 @@ impl Panel for History {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         conflicts(ui, cx);
         let (list, at) = cx.ed.docs.p.steps();
+        let by = cx.ed.docs.p.authors();
         if list.is_empty() {
             let more = "Everything you change appears here. A click goes back to that moment";
             return widgets::empty(ui, icons::CLOCK_COUNTER_CLOCKWISE, "No steps yet", more);
@@ -43,9 +45,10 @@ impl Panel for History {
         let area = ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true);
         area.show_rows(ui, HIGH, n, |ui, range| {
             for i in range {
-                let (text, foreign) = if i == 0 { ("Opened", false) } else { list[i - 1] };
+                let text = if i == 0 { "Opened" } else { list[i - 1].0 };
+                let by = i.checked_sub(1).map(|i| &by[i]).filter(|by| by.kind != Who::Human);
                 let picture = cx.ed.album.get(ui.ctx(), if i == 0 { 0 } else { ids[i - 1] });
-                if row(ui, text, foreign, [i, at, n], picture) {
+                if row(ui, text, by, [i, at, n], picture) {
                     go = Some(i);
                 }
             }
@@ -57,9 +60,12 @@ impl Panel for History {
         }
     }
 }
-fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: Option<TextureHandle>) -> bool {
+fn row(ui: &mut Ui, text: &str, by: Option<&Author>, [i, at, n]: [usize; 3], picture: Option<TextureHandle>) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     resp.named(egui::Role::Row, text).on(i == at);
+    if let Some(by) = by {
+        resp.by(by);
+    }
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (i == at, resp.hovered()) {
         (true, _) => theme::SELECT,
@@ -76,7 +82,7 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
     if i + 1 < n {
         g.vline(mid.x, mid.y..=r.bottom(), rail(i < at));
     }
-    let dot = match (foreign, done) {
+    let dot = match (by.is_some(), done) {
         (true, _) => theme::AGENT,
         (_, true) => theme::ACCENT,
         _ => theme::EDGE,
@@ -93,15 +99,23 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
         crate::pictures::cover_round(ui, p, frame, CornerRadius::same(3));
     }
     g.text(mid + vec2(78.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
-    if foreign {
+    if let Some(by) = by {
         let at = r.right_center() - vec2(12.0, 0.0);
         g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::AGENT);
+        let name = widgets::cut(ui, by.title(), 11.0, theme::AGENT, 110.0);
+        let back = Rect::from_min_size(at - vec2(name.size().x + 14.0, 10.0), vec2(name.size().x + 6.0, 20.0));
+        g.rect_filled(back, 0.0, if fill == Color32::TRANSPARENT { theme::PANEL } else { fill });
+        g.galley(back.min + vec2(3.0, 10.0 - name.size().y / 2.0), name, theme::AGENT);
     }
     let resp = match picture {
         Some(p) => resp.on_hover_ui(|ui| drop(ui.image((p.id(), p.resolution_vec2() * 1.6)))),
         None => resp,
     };
-    let tip = if foreign { "Changed from outside, e.g. by an agent. Undo works on it, too" } else { text };
+    let tip = match by.map(|by| (by.title(), &by.task)) {
+        Some((who, Some(task))) => format!("{who} did this for: {task}. Undo works on it, too"),
+        Some((who, None)) => format!("{who} did this. Undo works on it, too"),
+        None => text.into(),
+    };
     resp.on_hover_text(tip).clicked()
 }
 fn conflicts(ui: &mut Ui, cx: &mut Cx) {

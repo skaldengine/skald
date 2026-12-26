@@ -91,7 +91,14 @@ pub struct Author { pub kind: Who, pub name: String, pub task: Option<String> }
 pub enum Who { Human, Agent, File, Game }
 ```
 
-`File` is a change that came without a command, from a text editor for example. `task` bundles the steps of one piece of work: *Make the market warmer*. As text it is `{"kind": "agent", "name": "Claude", "task": "Make the market warmer"}`, and what is not known is left out.
+| `Who` | The name comes from |
+|---|---|
+| `Human` | nobody has to say it: whoever works in the editor, and whoever types a command into a terminal |
+| `Agent` | over MCP `clientInfo` at the start of the connection. On the command line `--as NAME`, or once `SKALD_AGENT` in the environment. A command that no terminal listens to and that names nobody is *An agent* |
+| `File` | a change that came without a command, from a text editor for example |
+| `Game` | the running game |
+
+`--as` counts before `SKALD_AGENT`, and that before `clientInfo`. `Project::signed(&author, |p| …)` signs all steps made inside, `Project::authors` lists the authors beside `Project::steps`, and `Project::foreign_since(step)` says what others changed after a step, thing by thing. `task` bundles the steps of one piece of work: *Make the market warmer*. As text it is `{"kind": "agent", "name": "Claude", "task": "Make the market warmer"}`, and what is not known is left out.
 
 ### Changes of agents
 
@@ -187,7 +194,8 @@ panel "Hierarchy"
   row "market" open
     row "campfire" level 1 on by agent
 panel "Inspector"
-  number "light.power" = "9" by agent was "6"
+  text "Power" by agent was "6"
+  number "Power" = "9"
   button "Accept"
   button "Reject" disabled
 ```
@@ -202,7 +210,9 @@ One line is one element, two spaces deeper means inside. In this order, and only
 6. `open` or `closed`
 7. `disabled`
 8. `hidden`: it is there but outside of what can be seen
-9. `by agent`, `by file` or `by game`: who changed it, until it has been reviewed
+9. `by agent`, `by file` or `by game`: who changed it, until it has been reviewed. In *History* it stays
 10. `was "value"`: the value before that change
+
+In the inspector the last two stand at the title of a field.
 
 Places and colours are not in it, so a new font or theme breaks no test.

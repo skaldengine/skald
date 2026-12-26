@@ -21,6 +21,12 @@ impl Editor {
         self.shaders.proof.turn += 1;
         (self.sync.seen, self.sync.last) = (u64::MAX, None);
     }
+    pub fn heed_others(&mut self, since: u64) {
+        let new = self.docs.p.foreign_since(since);
+        let now = Instant::now();
+        self.sync.foreign.extend(new.iter().filter(|f| !f.removed()).map(|f| (f.thing, now)));
+        self.review.add(new);
+    }
     pub fn disk_changed(&mut self) {
         self.projects.versions.again();
         if self.projects.versions.holds() {
@@ -34,17 +40,14 @@ impl Editor {
         }
         self.docs.touched();
         self.sync.late = take(&mut self.sync.late).then(self.docs.p.take_changes());
+        let before = self.docs.p.step_id();
         let r = match self.docs.p.refresh() {
             Ok(r) => r,
             Err(e) => return log::error!("{e:#}"),
         };
         let mut c = self.docs.p.take_changes();
-        for t in c.added.iter().chain(&c.changed) {
-            self.sync.foreign.insert(*t, Instant::now());
-        }
         if !c.is_empty() {
-            let new = self.docs.p.last_foreign();
-            self.review.add(new);
+            self.heed_others(before);
         }
         for (f, e) in &r.errors {
             log::error!("{f}: {e}");

@@ -6,7 +6,7 @@ use crate::{
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
-use skald_edit::actions::{ALL, Args, Effect, find};
+use skald_edit::actions::{ALL, Args, Effect, Who, find};
 use skald_editor::{Cx, Editor, library, naming, toast::Tone};
 use std::{cell::RefCell, time::Instant};
 
@@ -46,8 +46,8 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     }
     let folder = Folder::open(&ed.root, &ed.game)?;
     ed.disk_changed();
-    let (was_dirty, scene) = (ed.docs.p.is_dirty(), ed.docs.scene.clone());
-    let mut answer = acts::act(&mut ed.docs.p, &folder, Some(&scene), &r.cmd, &asked)?;
+    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.step_id());
+    let mut answer = ed.docs.p.signed(&r.by, |p| acts::act(p, &folder, Some(&scene), &r.cmd, &asked))?;
     if walks {
         let count = answer.more.get("text").and_then(Value::as_array).map_or(0, Vec::len);
         naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count)?;
@@ -55,9 +55,17 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     if carries {
         library::moved(&mut Cx { ed: &mut *ed, live: None }, answer.more.get("moved"));
     }
+    if changes && !walks {
+        ed.heed_others(before);
+    }
     if changes {
         let step = answer.undo.clone().unwrap_or_else(|| acts::help::spoken(&r.cmd));
-        ed.toasts.add(Tone::Agent, step);
+        let (tone, step) = match (r.by.kind, r.by.name.as_str()) {
+            (Who::Human, _) => (Tone::Info, step),
+            (_, "") => (Tone::Agent, step),
+            (_, name) => (Tone::Agent, format!("{name}: {step}")),
+        };
+        ed.toasts.add(tone, step);
         if !was_dirty {
             ed.save();
         }

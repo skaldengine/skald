@@ -223,6 +223,17 @@ An error is an answer, too: it comes as text with `isError` and says what is wro
 
 Pictures arrive as JPEG in the answer. The full PNG remains in `cache/dev/`.
 
+## Who did it
+
+If the [editor](editor.md) is open, its history says who changed something, and *Review* shows it to you. Over MCP the agent gives its name by itself. On the command line it says so with every command, or once for all of them:
+
+```sh
+skald --as Claude object set lamp light.power 9
+export SKALD_AGENT=Claude
+```
+
+A command typed into a terminal without a name is yours. One that a program calls without a name is from *An agent*.
+
 ## A whole session
 
 The task: the boss should be easier to see in the fog.

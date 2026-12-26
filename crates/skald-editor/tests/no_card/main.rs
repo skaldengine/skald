@@ -7,6 +7,7 @@ mod raster;
 mod search;
 mod shaders;
 mod story;
+mod together;
 
 use raster::Raster;
 use skald_edit::Item;

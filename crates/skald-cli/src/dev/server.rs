@@ -1,6 +1,7 @@
 use super::{link::info, lock::By};
 use anyhow::Result;
 use serde_json::{Map, Value, json};
+use skald_edit::actions::Author;
 use std::{
     io::{BufRead, BufReader, Write},
     net::{TcpListener, TcpStream},
@@ -12,6 +13,7 @@ use std::{
 pub struct Request {
     pub cmd: String,
     pub args: Map<String, Value>,
+    pub by: Author,
     pub reply: Sender<Value>,
 }
 
@@ -49,6 +51,7 @@ fn talk(s: TcpStream, tx: Sender<Request>, token: &str) -> Option<()> {
         tx.send(Request {
             cmd: j["cmd"].as_str()?.into(),
             args: j["args"].as_object().cloned().unwrap_or_default(),
+            by: serde_json::from_value(j["by"].clone()).unwrap_or_default(),
             reply,
         })
         .ok()?;
