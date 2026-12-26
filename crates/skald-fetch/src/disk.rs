@@ -54,16 +54,41 @@ pub(crate) fn beside(path: &Path, more: &str) -> PathBuf {
     name.into()
 }
 
-pub(crate) fn patient<T>(mut act: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+const FILE: Duration = Duration::from_secs(3);
+const FOLDER: Duration = Duration::from_secs(30);
+
+pub(crate) fn patient<T>(act: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    patient_for(FILE, act, || true)
+}
+
+fn patient_for<T>(
+    most: Duration,
+    mut act: impl FnMut() -> io::Result<T>,
+    mut go_on: impl FnMut() -> bool,
+) -> io::Result<T> {
     let started = Instant::now();
     loop {
         match act() {
-            Err(e) if cfg!(windows) && started.elapsed() < Duration::from_secs(3) && may_pass(&e) => {
+            Err(e) if cfg!(windows) && may_pass(&e) && started.elapsed() < most && go_on() => {
                 std::thread::sleep(Duration::from_millis(50));
             }
             r => return r,
         }
     }
+}
+
+pub(crate) fn move_folder(from: &Path, to: &Path, watch: Watch) -> Result<()> {
+    let mut told = Ok(());
+    let moved = patient_for(
+        FOLDER,
+        || fs::rename(from, to),
+        || {
+            told = tell(watch, Stage::Waiting, 0, 0);
+            told.is_ok() && !to.exists()
+        },
+    );
+    told?;
+    moved.at(to)
 }
 
 fn may_pass(e: &io::Error) -> bool {

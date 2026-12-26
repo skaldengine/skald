@@ -96,6 +96,9 @@ impl Renderer {
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos, time: v.time };
         Ok(())
     }
+    pub fn shadow_loads(&self) -> Vec<(String, f32)> {
+        self.passes.shadow_loads()
+    }
 }
 fn things(v: &View) -> &[Instance] {
     &v.instances[..v.instances.len().min(MAX_INST as usize)]
