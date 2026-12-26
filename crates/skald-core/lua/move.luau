@@ -9,7 +9,8 @@ local LONG = { "slide", "crouch", "wall", "air" }
 function M.new(e, o)
     if not e or e.height == 0 then
         local who = if e and e.name ~= "" then `'{e.name}' is none` else "this is none"
-        error(`skald/move needs a character, and {who}: give the object character = "…", see 'skald docs first-character'`, 2)
+        local way = 'give the object character = "…", see: skald docs first-character'
+        error(`skald/move needs a character, and {who}: {way}`, 2)
     end
     local m = setmetatable({ e = e, o = F.options(o, "skald/move"), state = "ground", side = 0, clips = {} }, Move)
     m.s = F.fresh(e.yaw)
