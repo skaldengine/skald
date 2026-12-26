@@ -67,7 +67,9 @@ name = "guard"
 character = "wanderer"
 pos = [-2, 0, 15]
 ground = true
-mind = { is = "guard", team = "ruin", route = [[-2, 0, 15], [3, 0, 16]] }
+mind = { is = "guard", team = "ruin", route = [[-2, 0, 15], [3, 0, 16]], set = { attacks = [
+  { clip = "stand", damage = 5, reach = [0, 1.3] },
+] } }
 "#;
 
 fn without_a_card(p: &Project) -> Editor {
@@ -103,10 +105,10 @@ fn a_game_answers_in_words_without_a_graphics_card() {
     assert!(wrong["checked"]["visible"].as_u64().unwrap() > 3, "{wrong}");
 
     let before = tower.works("query guard");
-    tower.works("step --seconds 2");
+    tower.works("step --seconds 4");
     assert_ne!(tower.works("query guard"), before);
     let why = tower.works("ai why guard");
-    assert!(why["why"].as_str().is_some_and(|w| !w.is_empty()), "{why}");
+    assert!(why["why"][0].as_str().is_some_and(|w| w.starts_with("guard")), "{why}");
     for line in ["ai squads", "ai show paths", "anim explain hero", "story", "query", "perf cpu", "eval return(2+3)"] {
         tower.works(line);
     }
