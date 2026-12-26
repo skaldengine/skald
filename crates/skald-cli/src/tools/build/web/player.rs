@@ -3,6 +3,7 @@ use serde::Deserialize;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const LIST: &str = "player.json";
+const LICENCES: &str = "licences.txt";
 
 #[derive(Deserialize)]
 struct Listed {
@@ -47,7 +48,9 @@ impl Player {
             ensure!(plain, "{} names a strange file: {f}", list.display());
             sums += &format!("{} {f}\n", Sha256::of_file(&dir.join(f))?);
         }
-        ensure!(files.iter().any(|f| f == "start.js"), "{} does not name start.js", list.display());
+        for need in ["start.js", LICENCES] {
+            ensure!(files.iter().any(|f| f == need), "{} does not name {need}. Make the player again.", list.display());
+        }
         Ok(Self { dir, files, sum: short(&Sha256::of(sums.as_bytes())) })
     }
     pub fn folder(&self) -> String {
@@ -57,6 +60,7 @@ impl Player {
         Ok(self.files.iter().map(|f| (format!("{}/{f}", self.folder()), self.dir.join(f))).collect())
     }
     pub fn size(&self) -> Result<u64> {
-        self.files.iter().map(|f| Ok(std::fs::metadata(self.dir.join(f))?.len())).sum()
+        let loaded = self.files.iter().filter(|f| *f != LICENCES);
+        loaded.map(|f| Ok(std::fs::metadata(self.dir.join(f))?.len())).sum()
     }
 }

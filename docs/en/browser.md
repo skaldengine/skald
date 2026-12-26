@@ -27,11 +27,13 @@ Any server that hands out files will do. It needs no special headers, no program
 | File | |
 |---|---|
 | `index.html` | The page. It names all others, so it is the only one whose content changes under the same name |
-| `player-….` | The engine for browsers, the same for every game |
+| `player-….` | The engine for browsers, the same for every game. In it `licences.txt` with the licences of everything it contains |
 | `game-….json` | The list of the packs with their sizes and checksums |
 | `packs/` | The game. `base` holds all texts, sounds and pictures, also `sprites/` and `tiles/` of every scene. Only models that a single later scene uses get a file of their own. None is larger than 20 MB |
 | `cover-….` | The picture behind the button *Play* |
 | `skald.pack` | For the next build only. It is not in the zip file |
+
+At the bottom of the page is a small link, *Licences*. It opens the licences of the engine and of the packages in it. They ask that their texts come along, so leave the link there. Your game and what you put into it, such as a font or music of others, is not in that text.
 
 A part of the content is in the name of every file. So a browser never mixes an old version with a new one, however long it keeps files. Copy the new files over the old ones, `index.html` last.
 

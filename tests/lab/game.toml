@@ -8,8 +8,10 @@ load = "scene"
 # The first language is the one the game is written in, the others are in texts/
 languages = ["en", "de", "ar", "zh"]
 [packages]
+cars = "0.1"
 effects = "0.1"
 platformer = "0.1"
+racing = "0.1"
 [save]
 version = 1
 autos = 3

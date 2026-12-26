@@ -221,9 +221,10 @@ The page (`page/`) loads the pack into memory and starts the game from it: `roun
 - `world:load` of a scene whose pack is not there yet stays where it is, `Game::stands_still` says so, and the page asks for that pack next. On a computer all packs are there from the start, so nothing changes.
 - `page/saves.js` holds the saved games. The database of the browser cannot be read in the middle of a step, so all files are read before the start into `files::user::Shelf`, and every change goes out again in one transaction. Only one tab writes, it holds a lock. The transaction ends with `commit()`: without it Chrome may throw away what is written while the page closes. The page writes every second of the clock, not of the game, because a slow computer plays slower than the clock.
 - `page/needs.js` says what a browser lacks. What keeps `start.js` itself from running, a missing file, a double click, an old browser, is said by the only script inside `index.html`. The page allows it by its checksum, and a test compares the two.
+- `licences.txt` in the player holds the licence of every package that `cargo metadata` names for it, made by `scripts/licences.py`. A package without a file of its licence gets the usual text of it with the names of its authors. What is no package, such as the C library, is in `docs/licences/`. `tests/web/named.py` compares the text with `cargo tree` and with the packages the program itself names. The page links the file and does not load it, so it is not in the numbers of `skald build --web`.
 - Program and shaders are stored with gzip under the ending `.bin` and unpacked by the page: many servers do not compress, and some unpack a `.gz` on the way without being asked.
 
-`node --test tests/web/page.test.mjs` tests the scripts without a browser. A branch named `ci-web-build…` or `ci-web-saves…` builds a game from `skald new` and plays its page in Chrome. `tests/web/kept.py` saves, loads the page again and opens a second tab. `tests/web/trouble.py` tries what goes wrong: saves into a file and into another browser, storage that is full, a pack that comes late or never, a browser without WebGPU or without a card, an address without https, a double click on the file, an upload with parts missing.
+`node --test tests/web/page.test.mjs` tests the scripts without a browser. A branch named `ci-web-build…`, `ci-web-saves…` or `ci-web-licences…` builds a game from `skald new` and plays its page in Chrome. `tests/web/kept.py` saves, loads the page again and opens a second tab. It also opens the licences: Chrome then asks the server for `/favicon.ico`, as it does for every bare text file, and only that one request may fail. `tests/web/trouble.py` tries what goes wrong: saves into a file and into another browser, storage that is full, a pack that comes late or never, a browser without WebGPU or without a card, an address without https, a double click on the file, an upload with parts missing.
 
 Chrome on GitHub draws with SwiftShader, a card in software. With `--use-angle=vulkan --disable-vulkan-surface` it finished none of its frames there: the page went on at 60 pictures a second, up to 94 frames waited, and after a few seconds the card was gone, in 31 of 39 sessions. With `--use-angle=swiftshader` none of 21 lost it, and never more than four frames waited. So that one is the first in `WAYS` of `tests/web/look.py`.
 
@@ -398,6 +399,8 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 | `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky, fog and air in one step. There is no G-buffer |
 | `shadows` | `raster_shadow_choose.slang`, `raster_shadow_draw.slang` | What the sun sees, see [Shadows of the sun](#shadows-of-the-sun) |
 | `raster stars` | `raster_stars.slang` | The stars of `[sky]` at night |
+| `raster waves` | `raster_waves.slang` | Only with water, once: a tile of 256² with waves and foam that every water uses |
+| `raster water` | `raster_water.slang` | Only while water lies in the view: its surface, then its colour and reflection, see [below](#water-without-rays) |
 | `raster rain` | `raster_rain.slang` | Only with `[weather]` or `snowfall`: rain, snow, hail, sand, splashes and drips, see [below](#rain-and-snow-without-rays) |
 | `raster lamps` | `raster_lamp_grid.slang` | Which lamps reach which cell of the grid, see [Lamps without rays](#lamps-without-rays) |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
@@ -444,6 +447,17 @@ Drops, flakes and splashes are the ones of the full way, `rain.slang`, and so ar
 
 Lamps do not light the drops yet. How many drops there are follows `graphics.weather`: half of them in the preset `low`. The estimate for rain at that setting on an HD 620 is 0.5 ms per frame, plus one pass like a shadow map whenever a map is drawn. Nobody has measured it.
 
+#### Water without rays
+
+Lakes and rivers of `[[water]]` and of landscapes are drawn in two steps of the pass `raster water`:
+
+1. **The surface** goes into two images of its own, `face` (direction, foam and which water it is) and `front` (depth). A lake is one piece of 10 × 10 squares. A river uses the band of the full way with every sixth point across, and `raster/water/pieces.rs` leaves out more rows the farther a stretch is away, except where it falls.
+2. **Colour and reflection** are painted over the finished picture, only inside the rectangle that holds all visible water. The first draw multiplies what lies below by the colour that the water swallows on its way, so shallow water shows the ground and deep water its own colour. The second adds the light inside the water, the reflection, the glitter of the sun and foam.
+
+The waves do not come from the simulation of the full way. One tile is computed when the first water appears and then moves over the surface twice, in two sizes and directions, along the current in rivers. The reflection is the map of the sky. From `graphics.reflections` at `half` on, the picture of the frame before lies on top of it, as on wet ground. A camera below the surface sees everything through the colour of the water.
+
+Missing so far: the swell of an open sea and water that runs, both stay level; waves around somebody who walks through; the ground shifted by refraction; light patterns on the ground; spray; lamps on the water; shaders of a game for water. Half a picture of water at `low` is estimated at 0.5 to 0.8 ms per frame on an HD 620. Nobody has measured it.
+
 #### Shadows of the sun
 
 `frame/shade/` draws the scene as the sun sees it, into three square maps around the camera on a weak card and four on others (`Grade` in `cascades.rs`). Each map reaches further than the one before and is coarser. `sun_shadow.slang` reads them with `sun_shadow(f, p, n, px)`: any shader may call it that has the `Frame`. Beyond the last map, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
@@ -451,6 +465,7 @@ Lamps do not light the drops yet. How many drops there are follows `graphics.wea
 | Rule | Why |
 |---|---|
 | The maps lie around the camera, not around what it sees | Turning the camera draws nothing anew |
+| Only the finest one moves forward by its own reach when the camera looks down by more than 27 to 49 degrees (`heart` in `cascades.rs`) | Seen from 14 m above, it would otherwise hang in the air, and the shadow of the hero would be four times as coarse and half washed out |
 | A map stands still until the camera leaves its margin, and moves by whole texels | Edges do not crawl |
 | Each map has two images, one for what stands still, one for what moves. The shader takes the higher of both | What stands still is drawn once. `memory.rs` knows which things are in the image and has it drawn again when one is gone or has come to rest |
 | At most one image of still things per frame, the far maps take turns with what moves | No frame has to pay for all |

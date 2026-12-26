@@ -2,7 +2,7 @@
 -- time: 190
 -- Bot for `skald test`: six cars race over two laps. All have to get round, nobody may stay stuck, the times have to
 -- be those of a fast car, and nothing may fall through the ground.
-local race = require("skald/race")
+local race = require("@racing")
 local player = world:find("player")
 local laps, top, off = {}, 0, 0
 local still, roof, rolls = {}, {}, 0

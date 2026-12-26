@@ -3,7 +3,7 @@ mod place;
 mod size;
 
 use crate::{
-    Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
+    Look, Overlay, Pictures, Quality, Sheet, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
     frame::{Counts, Effects, Inner, Last, Levels, Lists, Method, Portraits, Targets, Wish, flat::Flat},
     res::Resources,
@@ -39,6 +39,7 @@ pub struct Renderer {
     pub trail_fresh: bool,
     pub blue_noise: u32,
     pub font: u32,
+    pub letters: Option<Arc<Sheet>>,
     pub fire_tex: Option<crate::VolumeTex>,
     _noise: Image,
     pub(crate) last: Last,
@@ -90,6 +91,7 @@ impl Renderer {
             _noise: noise::cube(gpu)?,
             blue_noise: 0,
             font: 0,
+            letters: None,
             fire_tex: None,
             last: Last::default(),
             lists: Lists::default(),
@@ -149,7 +151,10 @@ impl Renderer {
         }
         let ready = skald_work::enter("prepare");
         self.res.commit()?;
-        self.passes.water.prepare(&self.gpu, v)?;
+        match &mut self.passes.raster {
+            Some(r) => r.water.prepare(&self.gpu, &v.water)?,
+            None => self.passes.water.prepare(&self.gpu, v)?,
+        }
         let sight = self.passes.rays.is_some().then_some(out);
         self.passes.weather.prepare(&self.gpu, &v.air, sight)?;
         if let Some(r) = &mut self.passes.rays {
@@ -184,7 +189,7 @@ impl Renderer {
         };
         let full = &self.t.as_ref().context("there are no render targets")?.full;
         let made = self.passes.framegen.made && !self.is_split();
-        let mid = full.between.as_ref().filter(|_| made).map(|b| &b.mid);
+        let mid = full.between.as_ref().filter(|_| made).map(|b| &*b.mid);
         let mut shots = vec![];
         let last = top.and_then(|t| t.shown()).or(self.picture()).unwrap_or(&full.ldr);
         for img in mid.into_iter().chain([last]) {
@@ -218,7 +223,7 @@ impl Renderer {
     }
 
     pub fn expect_water(&mut self, set: &Arc<WaterSet>) {
-        if !self.is_3d() {
+        if !self.is_3d() || self.passes.raster.is_some() {
             return;
         }
         let mut first = true;
@@ -239,6 +244,7 @@ impl Renderer {
 }
 
 pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
+    cmd.mark("window");
     cmd.discard(window);
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);

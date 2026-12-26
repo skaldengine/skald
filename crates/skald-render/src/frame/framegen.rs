@@ -1,4 +1,4 @@
-use super::Ctx;
+use super::{Ctx, picture::Picture};
 use crate::Renderer;
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
@@ -23,7 +23,7 @@ struct Push {
 
 pub struct Between {
     clean: [Image; 2],
-    pub mid: Image,
+    pub mid: Picture,
     pyramid: Image,
     field: Buffer,
 }
@@ -34,13 +34,13 @@ impl Between {
         let f16 = vk::Format::R16G16B16A16_SFLOAT;
         Ok(Self {
             clean: [g.image(&full)?, g.image(&full)?],
-            mid: g.image(&full.storage().color())?,
+            mid: Picture::new(g, "framegen picture", like.format, [w, h])?,
             pyramid: g.image(&ImageDesc::d2("framegen motion", f16, w / 4, h / 4).mips(7).storage())?,
             field: g.gpu_buffer("framegen field", (w + 8) as u64 * (h + 8) as u64 * 4)?,
         })
     }
     pub fn free(self, g: &Gpu) {
-        self.clean.into_iter().chain([self.mid, self.pyramid]).for_each(|i| g.destroy_image(i));
+        self.clean.into_iter().chain([self.pyramid]).for_each(|i| g.destroy_image(i));
         g.destroy_buffer(self.field);
     }
 }
@@ -58,7 +58,7 @@ impl FrameGen {
         let [scatter, fill, blend] = ["fg_scatter", "fg_fill", "fg_blend"].map(|e| pl.compute(file, e));
         Self { scatter, fill, blend, ready: false, made: false }
     }
-    pub fn record<'a>(&mut self, cmd: &mut Cmd, x: &Ctx<'a>) -> Option<&'a Image> {
+    pub fn record<'a>(&mut self, cmd: &mut Cmd, x: &Ctx<'a>) -> Option<&'a Picture> {
         let Some(b) = &x.t.full.between else {
             (self.ready, self.made) = (false, false);
             return None;
@@ -103,8 +103,9 @@ impl FrameGen {
         if x.reset != 2 {
             cmd.sampled(&[was]);
         }
-        cmd.sampled(&[py, &b.clean[0], &b.clean[1]]).storage(&[&b.mid]);
-        cmd.dispatch_px(x.pl.get(self.blend), &Push { dst: b.mid.rw[0], ..p }, t.out[0], t.out[1]);
+        cmd.sampled(&[py, &b.clean[0], &b.clean[1]]).storage(&[b.mid.compute()]);
+        cmd.dispatch_px(x.pl.get(self.blend), &Push { dst: b.mid.compute().rw[0], ..p }, t.out[0], t.out[1]);
+        b.mid.done(cmd);
     }
 }
 

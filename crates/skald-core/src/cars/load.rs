@@ -57,6 +57,7 @@ impl Assets {
     }
     pub fn track_desc(&self, name: &str) -> Result<TrackDesc> {
         let file = format!("tracks/{name}.toml");
+        self.switched_on("cars", &format!("The track '{name}'"))?;
         TrackDesc::parse(
             &self.text(&file).with_context(|| {
                 format!("track '{name}' does not exist. Available: {:?}", self.list("tracks", "toml"))

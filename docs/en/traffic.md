@@ -26,7 +26,7 @@ Every car is always on its way, also where nobody looks. Far away it is only a p
 
 ## The first street
 
-The kind `racing` of `skald new` brings a car, a flat plain and the keys. Two streets on it need no landscape and no model:
+Traffic comes with the package [`cars`](cars.md#the-package-cars). The kind `racing` of `skald new` brings a car, a flat plain and the keys. Two streets on it need no landscape and no model:
 
 ```sh
 skald new mygame --kind racing
@@ -70,7 +70,7 @@ green = 8
 
 ```lua
 -- scripts/streets.luau
-local drive = require("skald/drive")
+local drive = require("@cars")
 local player = world:find("player")
 
 function tick(dt)
@@ -233,7 +233,7 @@ This replaces `scripts/streets.luau` from [above](#the-first-street). Somebody w
 
 ```lua
 -- scripts/streets.luau
-local drive, board = require("skald/drive"), require("skald/board")
+local drive, board = require("@cars"), require("skald/board")
 local player = world:find("player")
 local traffic = world:traffic()
 local STOPS = { v3(90, 0, 0), v3(0, 0, -90), v3(-90, 0, 0), v3(0, 0, 90) }
@@ -329,6 +329,6 @@ Limits: 5000 cars in one scene, 100 cars on a kilometre of lane, 4 lanes in each
 ## Further
 
 - [Cars](cars.md): the file in `cars/`, sound, lamps, getting in
-- [A racing game](racing-game.md) and [Racing](racing.md): tracks and opponents
+- [A racing game](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md) and [Racing](racing.md): tracks and opponents
 - [Landscapes](land.md): where the roads come from
 - [Playing together](networking.md): sharing the cars

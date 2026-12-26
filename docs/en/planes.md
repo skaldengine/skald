@@ -255,7 +255,7 @@ end)
 
 | Option | Default | |
 |---|---|---|
-| `input`, `cam`, `pane` | those of the only player | As in [`drive.seat`](racing.md#several-people) |
+| `input`, `cam`, `pane` | those of the only player | As in [`drive.seat`](https://github.com/skaldengine/packages/blob/main/packages/cars/docs/drive.md#seats) |
 | `wheels` | – | The `vehicle` of the plane: steers and brakes on the ground |
 | `invert` | false | Pushing the stick forward raises the nose |
 | `back`, `up` | 13, 3.2 | How far behind and above the plane the camera flies, m |

@@ -1,7 +1,10 @@
 use super::{Ctx, Set};
 use crate::{
     FlatLook, FlatView, Look,
-    frame::post::{PostPush, look::LookGpu},
+    frame::{
+        picture::Picture,
+        post::{PostPush, look::LookGpu},
+    },
 };
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Image, Pipe, Pipelines};
@@ -80,7 +83,8 @@ impl Finish {
             cmd.dispatch_px(x.pl.get(self.up), &q, b.w(), b.h());
             from = b;
         }
-        cmd.sampled(&[from, &t.scene]).storage(&[&t.ldr]);
+        let to = t.ldr.compute();
+        cmd.sampled(&[from, &t.scene]).storage(&[to]);
         let rest = rest(w);
         let q = FinishPush {
             aux: from.tex,
@@ -88,23 +92,22 @@ impl Finish {
             rest,
             fade: x.v.fade,
             backdrop: x.v.backdrop,
-            ..push(&t.scene, &t.ldr)
+            ..push(&t.scene, to)
         };
-        cmd.dispatch_px(x.pl.get(self.last), &q, t.ldr.w(), t.ldr.h());
+        cmd.dispatch_px(x.pl.get(self.last), &q, to.w(), to.h());
+        t.ldr.done(cmd);
     }
-    pub fn display(&self, cmd: &mut Cmd, pl: &Pipelines, s: &Set, ldr: &Image) {
+    pub fn display(&self, cmd: &mut Cmd, pl: &Pipelines, s: &Set, ldr: &Picture) {
         let own = LookGpu::new(s.look, 0.0, s.hdr);
         if !own.last_step() {
             return;
         }
         let look = cmd.data(&[own]);
-        cmd.storage(&[ldr]);
+        let to = ldr.fetch(cmd);
+        cmd.storage(&[to]);
         cmd.barrier();
-        cmd.dispatch_px(
-            pl.get(self.display),
-            &PostPush::display([ldr.w(), ldr.h()], ldr.rw[0], look),
-            ldr.w(),
-            ldr.h(),
-        );
+        let [w, h] = [to.w(), to.h()];
+        cmd.dispatch_px(pl.get(self.display), &PostPush::display([w, h], to.rw[0], look), w, h);
+        ldr.done(cmd);
     }
 }

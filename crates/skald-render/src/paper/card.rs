@@ -53,6 +53,8 @@ pub(super) unsafe extern "system" fn cards(
     unsafe { give(&[vk::PhysicalDevice::from_raw(1)], count, out) }
 }
 fn about() -> vk::PhysicalDeviceProperties {
+    use vk::PhysicalDeviceType as T;
+    let intel = state().intel;
     let limits = vk::PhysicalDeviceLimits {
         timestamp_period: 1.0,
         buffer_image_granularity: 1,
@@ -61,7 +63,8 @@ fn about() -> vk::PhysicalDeviceProperties {
     };
     vk::PhysicalDeviceProperties {
         api_version: vk::API_VERSION_1_3,
-        device_type: vk::PhysicalDeviceType::DISCRETE_GPU,
+        vendor_id: if intel { 0x8086 } else { 0 },
+        device_type: if intel { T::INTEGRATED_GPU } else { T::DISCRETE_GPU },
         device_name: text(c"Paper"),
         limits,
         ..Default::default()

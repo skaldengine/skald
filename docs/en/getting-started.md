@@ -210,7 +210,7 @@ Each of these builds a whole small game from the first file to the finished prog
 |---|---|
 | [Your first action game](first-3d-game.md) | 3D: a place of your own, a blow, a dodge, enemies in waves, winning and losing |
 | [Your first story](first-story-game.md) | A conversation with answers, a quest, two endings, saved games |
-| [Your first racing game](racing-game.md) | A track, a car, opponents |
+| [Your first racing game](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md) | A track, a car, opponents |
 | [Your first 2D game](2d.md#your-first-2d-game) | A platformer with your own pictures: a map, a figure, an enemy, coins |
 | [Your first multiplayer game](first-online-game.md) | Up to eight people over the network |
 

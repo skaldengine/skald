@@ -46,7 +46,7 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
     let mut libs = skald_render::Libraries::find(&root.home);
     let gpu = Gpu::new(display, validate, &mut libs.guests())?;
     libs.keep();
-    crate::crash::card(format!("{} ({})", gpu.limits.name, gpu.limits.driver));
+    crate::crash::card(&gpu);
     Ok(gpu)
 }
 

@@ -84,14 +84,14 @@ float in_cascade(Scene f, View<Shades> maps, Cascade c, float3 p, float3 n, floa
 }
 
 float sun_in_air(Scene f, float3 p, float wide) {
-    float open = 1 - indoor_at(f, p), d = length(p - f.cam);
+    float open = 1 - indoor_at(f, p);
     if (!given(f.shades)) return open;
     View<Shades> maps = view(f.shades);
     for (uint k = 0; k < maps.count; k++) {
         Cascade c = maps.maps[k];
         float4 q = float4(p, 1);
         float2 uv = float2(dot(c.across, q), dot(c.down, q));
-        if (d >= c.reach || any(uv <= 0) || any(uv >= 1)) continue;
+        if (length(p - c.heart) >= c.reach || any(uv <= 0) || any(uv >= 1)) continue;
         MapSpot s;
         s.size = float(maps.size);
         s.at = uv * s.size;
@@ -114,9 +114,9 @@ float sun_shadow(Scene f, float3 p, float3 n, float2 px) {
     if (!given(f.shades)) return open;
     View<Shades> maps = view(f.shades);
     if (dot(n, f.sun_dir) < 0) n = -n;
-    float d = length(p - f.cam);
     for (uint k = 0; k < maps.count; k++) {
         Cascade c = maps.maps[k];
+        float d = length(p - c.heart);
         if (d >= c.reach) continue;
         float sun = in_cascade(f, maps, c, p, n, px), edge = saturate((c.reach - d) / (c.reach * .12));
         if (edge >= 1) return sun;
