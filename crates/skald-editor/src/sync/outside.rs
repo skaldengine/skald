@@ -1,5 +1,5 @@
 use crate::{editor::Editor, toast::Tone};
-use skald_edit::Changes;
+use skald_edit::{Changes, Foreign};
 use std::{
     mem::take,
     time::{Duration, Instant},
@@ -21,10 +21,14 @@ impl Editor {
         self.shaders.proof.turn += 1;
         (self.sync.seen, self.sync.last) = (u64::MAX, None);
     }
-    pub fn heed_others(&mut self, since: u64) {
+    pub fn show_others(&mut self, since: u64) -> Vec<Foreign> {
         let new = self.docs.p.foreign_since(since);
         let now = Instant::now();
         self.sync.foreign.extend(new.iter().filter(|f| !f.removed()).map(|f| (f.thing, now)));
+        new
+    }
+    pub fn heed_others(&mut self, since: u64) {
+        let new = self.show_others(since);
         self.review.look_again();
         self.review.add(new);
     }

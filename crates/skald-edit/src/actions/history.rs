@@ -21,6 +21,9 @@ pub(super) fn end(p: &mut Project, _: &Args) -> Result<Answer> {
         None => bail!("no task has begun. Begin one with: skald edit begin \"Make the market warmer\""),
     }
 }
+pub(super) fn proposal(_: &mut Project, _: &Args) -> Result<Answer> {
+    bail!("only the open editor keeps proposals. Start it with: skald edit")
+}
 fn walk(p: &mut Project, args: &Args, word: &str, step: fn(&mut Project) -> Option<String>) -> Result<Answer> {
     let count = args.number("count").unwrap_or(1.0) as usize;
     let texts: Vec<String> = if args.yes("dry") {

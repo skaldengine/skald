@@ -105,6 +105,7 @@ impl Shell {
                 crate::import::step(ui.ctx(), &mut cx);
                 crate::sound::stock::step(ui.ctx(), &mut cx);
                 crate::projects::menu::ui(ui.ctx(), &mut cx);
+                crate::review::bar(ui.ctx(), &mut cx);
                 crate::question::ui(ui.ctx(), &mut cx);
                 cx.ed.toasts.ui(ui.ctx());
             }

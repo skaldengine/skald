@@ -1,10 +1,14 @@
 mod card;
 mod pending;
+mod proposals;
+mod proposed;
 mod reject;
 mod ways;
 
 pub use card::{short, under};
 pub use pending::{Pending, Pick, Task, Told, says, who};
+pub use proposals::{Proposal, Proposals, Stand};
+pub use proposed::bar;
 pub use reject::{accept, reject, step_back};
 pub use ways::{Ways, buttons, choose};
 
@@ -28,18 +32,26 @@ pub const PANEL: PanelInfo = PanelInfo {
         Action::new("review.keep", "Accept everything others changed", "", |cx| {
             let all = cx.ed.review.picks();
             accept(cx, &all, None);
+            let small = cx.ed.review.proposals.open().filter(|p| !p.large).map(|p| p.nr);
+            let small: Vec<u32> = small.collect();
+            proposed::accept(cx, &small);
         })
         .icon(icons::CHECKS)
-        .when(|cx| !cx.ed.review.is_empty()),
+        .when(|cx| cx.ed.review.waits() > 0),
         Action::new("review.back", "Reject everything others changed", "", |cx| {
             let all = cx.ed.review.picks();
             reject(cx, all, None);
+            let asked: Vec<u32> = cx.ed.review.proposals.open().map(|p| p.nr).collect();
+            proposed::reject(cx, &asked);
         })
         .icon(icons::ARROW_U_UP_LEFT)
-        .when(|cx| !cx.ed.review.is_empty()),
+        .when(|cx| cx.ed.review.waits() > 0),
         Action::new("review.after", "Look at changes of agents afterwards", "", |cx| choose(cx, Way::After))
             .icon(icons::ROBOT)
-            .toggle(|cx| !cx.ed.review.ways.is_off()),
+            .toggle(|cx| cx.ed.review.ways.now.review == Way::After),
+        Action::new("review.ask", "Agents ask before every change", "", |cx| choose(cx, Way::Ask))
+            .icon(icons::ROBOT)
+            .toggle(|cx| cx.ed.review.ways.asks()),
         Action::new("review.off", "Changes of agents need no review", "", |cx| choose(cx, Way::Off))
             .icon(icons::ROBOT)
             .toggle(|cx| cx.ed.review.ways.is_off()),
@@ -58,8 +70,8 @@ impl Panel for Review {
         buttons(ui, cx);
         ways::aside(ui, cx);
         ui.add_space(4.0);
-        let n = cx.ed.review.len();
-        if n == 0 {
+        let (n, waits) = (cx.ed.review.len(), cx.ed.review.waits());
+        if waits == 0 {
             return ways::nothing(ui, &cx.ed.review);
         }
         let tasks = cx.ed.review.tasks();
@@ -74,6 +86,7 @@ impl Panel for Review {
             });
         }
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            proposed::list(ui, cx);
             let mut room = SHOWN;
             for (task, all) in &tasks {
                 if room == 0 {

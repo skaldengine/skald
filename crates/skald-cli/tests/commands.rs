@@ -40,6 +40,10 @@ impl Project {
     fn user(&self) -> PathBuf {
         self.0.parent().unwrap().join("user")
     }
+    fn agents(&self, text: &str) {
+        fs::create_dir_all(self.user().join("Skald")).unwrap();
+        fs::write(self.user().join("Skald/agents.toml"), text).unwrap();
+    }
     fn command(&self, program: &str) -> Command {
         let mut c = Command::new(program);
         c.current_dir(&self.0).env("SKALD_HOME", here().join("../..")).env("APPDATA", self.user());
@@ -151,6 +155,7 @@ fn lines() -> Value {
 #[test]
 fn the_open_editor_answers_like_the_files() {
     let (alone, open) = (Project::streets("alone"), Project::cellar("open"));
+    open.agents("ask_before_large_delete = false\n");
     let _editor = open.editor(&json!([{"settle": 60}, {"wait": 100_000_000}]));
     open.add_streets();
     let before = open.streets_now();

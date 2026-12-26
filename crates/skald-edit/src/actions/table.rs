@@ -115,7 +115,7 @@ pub static ALL: &[Action] = &[
     Action {
         name: "object.delete",
         help: "Delete objects with everything below them",
-        args: &[SOME],
+        args: &[SOME, files::YES],
         effect: Changes,
         run: Some(object::delete),
     },
@@ -230,6 +230,13 @@ pub static ALL: &[Action] = &[
         args: &[Arg::must("title", Kind::Text, "What you are about to do, in a few words")],
         effect: Runs,
         run: Some(history::begin),
+    },
+    Action {
+        name: "edit.proposal",
+        help: "What became of a change that waits for the human",
+        args: &[Arg::must("id", Kind::Text, "The proposal, for example p7")],
+        effect: Reads,
+        run: Some(history::proposal),
     },
     Action { name: "edit.end", help: "The task you began is done", args: &[], effect: Runs, run: Some(history::end) },
     files::SCENE,

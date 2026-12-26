@@ -113,12 +113,18 @@ large_delete = 20
 | `review` | | A change counts | An answer says |
 |---|---|---|---|
 | `"after"` | *Review afterwards*, the default | at once, and stands in a list | `"review": "open"` |
-| `"ask"` | *Ask first*. Not built yet, it works like `"after"` | after *Accept* | `"review": "waiting"` |
+| `"ask"` | *Ask first* | after *Accept* | `"review": "waiting"` |
 | `"off"` | *Off* | at once, without a list. The history still says who did it | `"review": "none"` |
 
 Without an open editor nobody can look at a list, so the answer says `"none"`. A human gets no `review` in the answer. No command changes the setting, only the human does, in the panel *Review*.
 
-With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, will wait in all three ways. That is not built yet either.
+With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways.
+
+What waits has a number: the answer carries `"proposal": "p7"` beside `"review": "waiting"`, and `changed` says what would change. `edit proposal p7` answers with `state`: `waiting`, `accepted` or `rejected`, with `left_out` for the values the human did not want, and with `error` if it was accepted and did not work. A later command is tried out on top of everything that still waits, so an agent can add a car and move it before anybody has answered. A command about files is the exception: it is tried out against the files as they are. While *Ask first* is on, an agent has no `edit undo`.
+
+If no editor is open, there is nobody to ask. `object.delete` and `file.delete` then refuse a large deletion of an agent and name `--yes`, which does it. A human is never asked.
+
+`actions/waiting.rs` in `skald-edit` tries a command out (`Project::rehearse`) and carries it out without some of its values (`Project::act_without`). `review/proposals.rs` in the editor keeps what waits, `editor/held.rs` in `skald-cli` decides what has to wait and carries out what was accepted.
 
 `edit begin TITLE` and `edit end` bundle what an agent does into one task. Whoever does not call them gets a bundle that ends after a minute of silence. `review/pending.rs` in the editor holds the list, `Project::take_back(&foreign, key)` takes back a thing or one key of it and answers which keys it left alone, because they were changed again since. `Project::foreign_where` finds the changes of single steps for the history.
 

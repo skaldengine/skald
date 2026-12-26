@@ -45,3 +45,57 @@ fn an_agent_is_told_what_becomes_of_its_changes() {
     assert_eq!(open.works(&format!("--as Claude {turn_it}"))["review"], "none");
     editor.ends_well();
 }
+
+#[test]
+fn a_change_waits_until_the_human_says_yes() {
+    let lines = ["object set taxi pos 5;0;-12 --scene street", "object set taxi rot 45;0;0 --scene street"];
+    let alone = Project::streets("asks_alone");
+    let asks = |line: &str| {
+        let label = alone.works(&format!("{line} --dry"))["undo"].as_str().unwrap().to_string();
+        json!({"await": format!("Claude asks: {label}")})
+    };
+    let second = asks(lines[1]);
+    lines.iter().for_each(|line| drop(alone.works(line)));
+
+    let open = Project::cellar("asks");
+    open.agents("review = \"ask\"\n");
+    let mut editor = open.editor(&json!([
+        {"settle": 60}, second, {"panel": "review"},
+        {"check": {"element": "Accept p1", "kind": "button", "inside": "Review"}},
+        {"run": "review.keep"}, {"await": "Claude: Third"}, {"wait": 5}, {"run": "review.back"}, {"await": "Claude: Done"},
+    ]));
+    open.add_streets();
+    let before = open.streets_now();
+    let says = |line: &str| open.works(&format!("--as Claude {line}"));
+    let state = |id: &str| says(&format!("edit proposal {id}"))["state"].clone();
+    let first = says(lines[0]);
+    assert_eq!((&first["review"], &first["proposal"]), (&json!("waiting"), &json!("p1")));
+    assert_eq!(first["changed"][0]["key"], "pos");
+    assert!(state("p1") == "waiting" && open.streets_now() == before);
+    says(lines[1]);
+    editor.until("both changes", || state("p2") == "accepted");
+    assert_eq!((state("p1"), open.streets_now()), (json!("accepted"), alone.streets_now()));
+
+    let file = says("file delete scenes/hamlet.toml");
+    assert_eq!((&file["review"], &file["proposal"]), (&json!("waiting"), &json!("p3")));
+    says("edit begin Third");
+    editor.until("the refusal", || state("p3") == "rejected");
+    assert_eq!(open.streets_now(), alone.streets_now());
+    says("edit begin Done");
+    editor.ends_well();
+}
+
+#[test]
+fn without_an_editor_an_agent_says_yes_to_a_large_deletion() {
+    let p = Project::streets("large");
+    let boxes = |n: usize| (0..n).map(|i| format!("[[object]]\nname = \"box_{i}\"\n\n")).collect::<String>();
+    fs::write(p.0.join("scenes/many.toml"), boxes(24)).unwrap();
+    let refused = |line: &str| p.skald(&format!("--as Claude {line}")).unwrap_err();
+    p.works("--as Claude object delete box_1 box_2 --scene many");
+    let error = refused("object delete box_* --scene many");
+    assert!(error.contains("22 objects") && error.contains("--yes"), "{error}");
+    p.works("--as Claude object delete box_* --scene many --yes");
+    assert!(refused("file delete scene:many").contains("--yes"));
+    p.works("--as Claude file delete scene:many --yes");
+    assert!(!p.0.join("scenes/many.toml").exists());
+}

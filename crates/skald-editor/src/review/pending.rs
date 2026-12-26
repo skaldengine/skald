@@ -1,4 +1,4 @@
-use super::ways::Ways;
+use super::{proposals::Proposals, ways::Ways};
 use skald_edit::{
     Foreign, KeyChange, Project, ThingId,
     actions::{Author, Review, Who},
@@ -30,6 +30,11 @@ pub struct Task {
     pub by: Author,
     last: Instant,
 }
+impl Task {
+    fn goes_on(&self, by: &Author, now: Instant) -> bool {
+        self.by == *by && (by.task.is_some() || now.duration_since(self.last) < SILENCE)
+    }
+}
 struct Mark {
     by: Author,
     new: bool,
@@ -45,6 +50,7 @@ pub struct Told {
 #[derive(Default)]
 pub struct Pending {
     pub ways: Ways,
+    pub proposals: Proposals,
     pub(super) asked: Option<super::reject::Asked>,
     list: Vec<Entry>,
     tasks: Vec<Task>,
@@ -53,8 +59,8 @@ pub struct Pending {
     of: HashMap<ThingId, Vec<Mark>>,
 }
 impl Pending {
-    pub fn load(file: PathBuf) -> Self {
-        Self { ways: Ways::load(file), ..Self::default() }
+    pub fn load(file: PathBuf, proposals: PathBuf) -> Self {
+        Self { ways: Ways::load(file), proposals: Proposals::load(proposals), ..Self::default() }
     }
     fn open(&self) -> impl Iterator<Item = &Entry> {
         self.list.iter().filter(|e| e.state == State::Open)
@@ -65,8 +71,15 @@ impl Pending {
     pub fn is_empty(&self) -> bool {
         self.open().next().is_none()
     }
+    pub fn waits(&self) -> usize {
+        self.len() + self.proposals.open().count()
+    }
+    pub fn deleted(&self, by: &Author) -> usize {
+        let task = self.tasks.iter().rev().find(|t| t.goes_on(by, Instant::now())).map(|t| t.nr);
+        self.list.iter().filter(|e| Some(e.task) == task && e.what.removed()).count()
+    }
     pub fn turn(&self) -> u64 {
-        self.turn
+        self.turn + self.proposals.turn()
     }
     pub fn has(&self, t: ThingId) -> bool {
         self.by(t).next().is_some()
@@ -125,8 +138,7 @@ impl Pending {
         self.mark();
     }
     fn task(&mut self, by: &Author, now: Instant) -> u64 {
-        let goes_on = |t: &Task| t.by == *by && (by.task.is_some() || now.duration_since(t.last) < SILENCE);
-        if let Some(t) = self.tasks.iter_mut().rev().find(|t| goes_on(t)) {
+        if let Some(t) = self.tasks.iter_mut().rev().find(|t| t.goes_on(by, now)) {
             t.last = now;
             return t.nr;
         }
@@ -167,7 +179,7 @@ impl Pending {
         }
         self.mark();
     }
-    pub(crate) fn look_again(&mut self) {
+    pub fn look_again(&mut self) {
         if let Some(now) = self.ways.again() {
             self.turn_to(now.review);
             self.ways.now = now;

@@ -32,6 +32,9 @@ impl Project {
             None => self.history.tasks.remove(&name),
         }
     }
+    pub(crate) fn nameless(&mut self) {
+        self.history.label.clear();
+    }
     pub fn authors(&self) -> Vec<Author> {
         let h = &self.history;
         h.done.iter().chain(h.undone.iter().rev()).map(|s| self.author(s.nr, s.outside)).collect()

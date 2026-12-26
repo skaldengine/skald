@@ -12,5 +12,6 @@ bar "Review"
   button "Close" hidden
 panel "Review"
   button "Review afterwards" on
+  button "Ask first"
   button "Off"
   text "Nothing to look at. What an agent or another program changes appears here, to accept or to reject"

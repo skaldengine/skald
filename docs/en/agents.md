@@ -242,7 +242,7 @@ skald object set "market/lamp*" light.power=9
 skald edit end
 ```
 
-The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. So an agent does not ask for a review where there is none. See [Working beside others](editor.md#working-beside-others).
+The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none. See [Working beside others](editor.md#working-beside-others).
 
 ## A whole session
 

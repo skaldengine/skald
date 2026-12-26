@@ -7,7 +7,7 @@ use skald_edit::{
     actions::{Args, Author},
     json,
 };
-use skald_editor::{egui::PointerButton, elements::Element};
+use skald_editor::{egui::PointerButton, elements::Element, review::Proposal};
 
 const LAMP: &str = "[[object]]\nname = \"lamp\"\npos = [1, 0, 0]\nlight.power = 6\n";
 const SCENE: &str = "scenes/street.toml";
@@ -191,4 +191,81 @@ fn what_a_human_hung_onto_an_object_of_an_agent_can_stay() {
     assert_eq!(pos, [5.0, 2.0, 0.0]);
     h.key("Ctrl+Z");
     assert!(is(&h, "car/flag"));
+}
+fn asks(h: &mut Hand, by: &Author, name: &str, with: Value) -> String {
+    let (ed, args) = (&mut h.shell.ed, Args::from(with));
+    let answer = ed.docs.p.rehearse(&[], name, &args).unwrap();
+    let large = answer.deleted() > 0;
+    let new = Proposal::new(by.clone(), name, args, answer.undo.unwrap_or_default(), answer.changed, large);
+    let id = ed.review.proposals.add(new);
+    h.frames(4);
+    id
+}
+fn state(h: &Hand, id: &str) -> Value {
+    h.shell.ed.review.proposals.tell(id).unwrap()["state"].clone()
+}
+
+#[test]
+fn a_proposal_is_answered_as_a_whole_or_without_one_value() {
+    let (_place, mut h) = street("proposal", &[(SCENE, LAMP)]);
+    h.shell.ed.run("review.ask");
+    h.frames(4);
+    assert!(h.shell.ed.review.ways.asks());
+    let with = json!({"what": "lamp", "scene": SCENE, "with": {"pos": [3, 0, 0], "light.power": 9}});
+    let first = asks(&mut h, &warmer(), "object.set", with);
+    let away = json!({"what": "lamp", "scene": SCENE, "key": "active", "value": false});
+    let second = asks(&mut h, &warmer(), "object.set", away);
+    assert_eq!(find(&h, "Hierarchy", "row", "lamp").unwrap().by.as_deref(), Some("agent"));
+    shows(&mut h, "review");
+    press(&mut h, "Review", "Leave out lamp light.power");
+    press(&mut h, "Review", "Accept p1");
+    press(&mut h, "Review", "Reject p2");
+    assert_eq!((first.as_str(), second.as_str()), ("p1", "p2"));
+    let due = h.shell.ed.review.proposals.due();
+    assert_eq!((due.len(), &due[0].leave), (1, &vec![("lamp".to_string(), "light.power".to_string())]));
+    assert_eq!((state(&h, "p2"), h.shell.ed.review.waits()), (json!("rejected"), 0));
+    h.shell.ed.review.proposals.done(1);
+    h.frames(4);
+    assert_eq!(find(&h, "Hierarchy", "row", "lamp").unwrap().by, None);
+}
+#[test]
+fn a_large_deletion_asks_above_the_scene_whatever_the_way() {
+    let (_place, mut h) = street("large", &[(SCENE, LAMP)]);
+    h.shell.ed.run("review.off");
+    h.frames(4);
+    let delete = json!({"what": "lamp", "scene": SCENE});
+    for (button, waiting) in [("Refuse", "rejected"), ("Delete", "waiting")] {
+        let id = asks(&mut h, &warmer(), "object.delete", delete.clone());
+        assert!(h.shell.find_text("Claude wants to").is_some());
+        h.click(button);
+        assert_eq!(state(&h, &id), json!(waiting));
+        assert!(h.shell.find_text("Claude wants to").is_none());
+    }
+    assert_eq!(h.shell.ed.review.proposals.due().len(), 1);
+}
+#[test]
+fn nothing_that_waits_is_lost_when_the_review_goes_off() {
+    let (_place, mut h) = street("switch", &[(SCENE, LAMP)]);
+    h.shell.ed.run("review.ask");
+    h.frames(4);
+    let set = |v: i32| json!({"what": "lamp", "scene": SCENE, "key": "light.power", "value": v});
+    asks(&mut h, &warmer(), "object.set", set(9));
+    h.shell.ed.run("review.off");
+    h.frames(4);
+    h.click("Do not switch off");
+    assert!(h.shell.ed.review.ways.asks() && state(&h, "p1") == "waiting");
+    h.shell.ed.run("review.off");
+    h.frames(4);
+    h.click("Drop");
+    assert!(h.shell.ed.review.ways.is_off() && state(&h, "p1") == "rejected");
+}
+#[test]
+fn deletions_are_counted_by_task() {
+    let (_place, mut h) = street("counted", &[(SCENE, LAMP)]);
+    let ed = &mut h.shell.ed;
+    let before = ed.docs.p.step_id();
+    let args = Args::from(json!({"what": "lamp", "scene": SCENE}));
+    ed.docs.p.signed(&warmer(), |p| p.act("object.delete", &args)).unwrap();
+    ed.heed_others(before);
+    assert_eq!((ed.review.deleted(&warmer()), ed.review.deleted(&Author::agent("Claude"))), (1, 0));
 }
