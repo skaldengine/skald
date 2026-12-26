@@ -8,7 +8,7 @@ mod script;
 mod text;
 mod words;
 
-pub use disk::{recover, write};
+pub use disk::{recover, unfinished, write};
 pub use head::FORMAT;
 pub use plan::{Change, Files, Look, Plan, files, plan, speaks_old};
 

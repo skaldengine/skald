@@ -47,6 +47,9 @@ pub fn write(game: &Path, keep: &Path, plan: &Plan, check: &dyn Fn() -> Result<(
     done
 }
 
+pub fn unfinished(game: &Path) -> bool {
+    game.join(STAGE).join(JOURNAL).exists()
+}
 pub fn recover(game: &Path) -> Result<bool> {
     let stage = game.join(STAGE);
     let Ok(text) = fs::read_to_string(stage.join(JOURNAL)) else {

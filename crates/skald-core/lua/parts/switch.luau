@@ -22,7 +22,7 @@ function Switch:set(on, by)
     self.on = on
     local e, o = self.e, self.o
     if o.sound ~= "" then audio:play(o.sound, { pos = e.pos }) end
-    local ev = { who = e, on = on, by = by, name = e.name }
+    local ev = { who = e, on = on, by = by, name = e.name, path = e.path }
     emit("switched", ev)
     if o.sends ~= "" then emit(o.sends, ev) end
 end

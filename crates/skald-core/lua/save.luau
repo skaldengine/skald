@@ -65,8 +65,8 @@ end
 function S.fresh(scene, more)
     wiped = { "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
     for _, n in {
-        "_saved_at", "_minds", "_parts", "_wanted", "_others", "_level", "_recipes", "_shops", "_maps", "_status",
-        "_hints", "_quick",
+        "_saved_at", "_minds", "_parts", "_components", "_wanted", "_others", "_level", "_recipes", "_shops", "_maps",
+        "_status", "_hints", "_quick",
     } do
         table.insert(wiped, n)
     end
