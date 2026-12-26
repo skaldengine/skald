@@ -19,6 +19,7 @@ pub(super) struct Values {
     pub pyramid_mips: u32,
     pub first_row: u32,
     pub most_rows: u32,
+    pub far_px: f32,
 }
 
 struct Slots {
@@ -83,7 +84,7 @@ pub(super) fn first() -> Result<Pass> {
     let s = Slots::of(&mut p);
     p.step(Step::compute(CHOOSE, "reset", [64, 1, 1]).writes(&[s.work]));
     let sow = Step::compute("raster_fields.slang", "cull_seeds", [64, 1, 1]);
-    p.step(sow.reads(&[s.frame, s.fields, s.blocks]).writes(&[s.work, s.rows]));
+    p.step(sow.reads(&[s.frame, s.fields, s.blocks]).writes(&[s.work, s.visible, s.rows]));
     p.step(s.test(Step::compute(CHOOSE, "cull_things", [64, 1, 1])));
     s.descend(&mut p, 0);
     p.step(s.order());

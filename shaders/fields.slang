@@ -104,11 +104,7 @@ void look(uint2 id, uint when) {
         uint at = append(Q_ROWS, 1, 1);
         if (at < pc.w->max_rows) {
             uint row = pc.w->first_row + at;
-            float flat_ = 0;
-            if (kind.sheet != NONE) {
-                float px = 2 * m->sphere.w * s.scale * max(s.girth, 1) / (pixel_size(pc.f) * max(d, pc.f->near));
-                flat_ = saturate((pc.w->far_px - px) / max(pc.w->far_px * .15, .001));
-            }
+            float flat_ = kind.sheet == NONE ? 0 : flatness(pc.f, m->sphere.w, s, d, pc.w->far_px);
             grow(row, f, s, old, kind, shrink, flat_, tint);
             if (flat_ < 1) {
                 uint level = when == FIRST ? 0 : 8, n = append(Q_NODES + level, 1, 1);
