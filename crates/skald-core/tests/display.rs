@@ -38,3 +38,20 @@ fn keys_are_named_for_the_device_in_use() {
     step(&mut g, false, 90);
     g.eval("assert(shown == false)").unwrap();
 }
+#[test]
+fn a_part_that_scrolls_does_not_cut_the_strokes_of_its_first_line() {
+    let script = "local U = require('skald/ui')
+        function draw()
+            U.draw(U.scroll({ w = 300, h = 200, U.text('NEEDED', 'caption') }), { anchor = 'top left', margin = 100 })
+        end";
+    let a = game("display_scroll", &[("scenes/s.toml", ""), ("scripts/s.luau", script)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.tick(&a, frame(), [1920, 1080]).unwrap();
+    let w = g.world.borrow();
+    let mut v = w.view(&Default::default(), &Default::default());
+    w.ui.hand_over(&mut v, [0.0, 0.0, 1920.0, 1080.0], 0);
+    let clips: Vec<_> = v.frames.iter().map(|f| f.clip).filter(|c| c[2] < 1920.0).collect();
+    assert_eq!(clips.len(), 1, "{clips:?}");
+    let [left, top, right, bottom] = clips[0];
+    assert!(left <= 98.0 && top <= 98.0 && right >= 402.0 && bottom >= 302.0, "{clips:?}");
+}

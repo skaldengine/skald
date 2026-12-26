@@ -3,6 +3,7 @@ use crate::{
     assets::Assets,
     input::Replay,
     net::{Lasting, Net, Rules},
+    save::settled,
     world::World,
 };
 use anyhow::Result;
@@ -11,7 +12,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) fn load(a: &Assets, r: &Replay) -> Result<Running> {
     let mut w = build(a, &r.scene, r.seed)?;
-    w.store = r.store.clone();
+    w.store = settled(r.store.clone(), a.example_of(&r.scene));
     w.desk.settings.saved = r.settings.clone();
     run(a, w, None, None)
 }
@@ -20,6 +21,9 @@ pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
 }
 pub(super) async fn raise(a: &Assets, scene: &str, seed: u64) -> Result<Box<World>> {
     let work = async {
+        let example = a.example_with_models(scene)?;
+        let a = example.as_ref().unwrap_or(a);
+        rest().await;
         let desc = a.scene(scene)?;
         rest().await;
         World::rise(a, scene, desc, seed).await
@@ -28,6 +32,8 @@ pub(super) async fn raise(a: &Assets, scene: &str, seed: u64) -> Result<Box<Worl
 }
 pub(super) type Running = (Shared, Script, Option<SharedNet>);
 pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lasting>) -> Result<Running> {
+    let example = a.for_example(&w.scene_name)?;
+    let a = example.as_ref().unwrap_or(a);
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let mut w = w;
     w.speak(None)?;

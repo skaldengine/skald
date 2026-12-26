@@ -60,7 +60,7 @@ impl Ahead {
             a.far = Far::Now;
             let scene = scene.unwrap_or(a.info.start.clone());
             let _ = tell.send(wanted(&a, &scene)?);
-            let models = a.all_models()?;
+            let models = a.models_for(&scene)?;
             a.ready(&models)?;
             let skies = {
                 let a = a.clone();

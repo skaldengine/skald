@@ -1,0 +1,28 @@
+[canvas]
+height = 12
+at = [9, 9]
+ambient = [0.4, 0.5, 0.6]
+
+[[object]]
+name = "hero"
+pos = [5, 5]
+sprite = { image = "hero", order = 5 }
+body2d = { kind = "mover", size = [0.6, 1.2] }
+light = { pos = [-0.1, 0.8, 0.9], range = 5 }
+
+[[object]]
+name = "raft"
+pos = [12, 6]
+scale = 2
+sprite = "raft"
+body2d = { size = [2.8, 0.35], offset = [0, -0.18] }
+
+[[object]]
+name = "raft/eye"
+pos = [0, 1]
+light = { kind = "spot", range = 3, target = [1, 0.5, 0] }
+
+[[object]]
+name = "firefly"
+prefab = "firefly"
+pos = [9, 11]

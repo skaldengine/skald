@@ -188,6 +188,9 @@ impl Editor {
         self.root.join("cache/editor").join(&self.game)
     }
     pub fn ask(&mut self, a: Ask) {
+        if matches!(a, Ask::Play(_) | Ask::Scene(_) | Ask::Project(_)) {
+            self.stop_looking();
+        }
         if !self.asks.contains(&a) {
             self.asks.push(a);
         }

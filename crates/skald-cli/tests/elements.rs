@@ -184,6 +184,12 @@ fn a_menu_is_tried_with_values_and_texts_of_its_own() {
     game.run("stall.json", &[]);
 }
 #[test]
+fn objects_of_a_2d_scene_have_grips_for_body_and_light() {
+    let game = Project::new("grove", "platformer2d").with("platformer");
+    copy(&steps("grove"), &game.0);
+    game.run("grove.json", &["--scene", "grove", "--size", "1366x768"]);
+}
+#[test]
 fn a_project_opens_from_the_first_window() {
     Project::cellar("front").run("front.json", &["--projects"]);
 }

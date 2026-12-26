@@ -1,3 +1,4 @@
+use super::held;
 use crate::{acts, dev::Request};
 use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
@@ -6,10 +7,19 @@ use skald_edit::actions::{Action, Args, Effect, Kind, Who, act};
 use skald_editor::{Editor, buttons::object::named};
 
 pub(super) fn answer(ed: &mut Editor, r: &Request, work: impl FnOnce(&mut Editor) -> Result<Value>) -> Result<Value> {
-    ed.hear();
     let is_dry = r.args.get("dry") == Some(&json!(true));
-    let effect = acts::find(&r.cmd)?.effect;
-    ed.review.news.may(&r.by, !is_dry && matches!(effect, Effect::Changes | Effect::Shows))?;
+    let action = acts::find(&r.cmd)?;
+    let touches = matches!(action.effect, Effect::Changes | Effect::Shows) || held::is_of_git(action);
+    answered(ed, r, touches && !is_dry, work)
+}
+pub(super) fn answered(
+    ed: &mut Editor,
+    r: &Request,
+    touches: bool,
+    work: impl FnOnce(&mut Editor) -> Result<Value>,
+) -> Result<Value> {
+    ed.hear();
+    ed.review.news.may(&r.by, touches)?;
     ed.review.news.greet(&r.by);
     let out = work(ed);
     ed.hear();

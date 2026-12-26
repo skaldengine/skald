@@ -69,7 +69,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `rpg2d`, `racing`, `strategy`, `town`, `factory`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. If a kind needs [packages](packages.md), they are loaded right away. Without a connection the game is written all the same, and the message names `skald package fetch` for later and the kinds that need none. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `rpg2d`, `racing`, `strategy`, `town`, `factory`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. If a kind needs [packages](packages.md), they are loaded right away. Without a connection the game is written all the same, and the message names `skald package fetch` for later and the kinds that need none. If something of it is not made by Skald, the command first shows what comes and asks. Without a terminal it loads nothing, exits with 1 and names `skald package fetch --yes`. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ```sh
 skald new duel --kind arena
@@ -684,17 +684,19 @@ skald scene split                                 # divide long files
 
 `add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
 
-### `skald upgrade [--objects] [--packages] [--dry]`
+### `skald upgrade [--objects] [--packages] [--dry] [--undo]`
 
 Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
-Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run.
+Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run. Games that players saved before that still load, but what was a part starts anew in them: doors stand as in the scene, health is full. If the game has parts, the command says so before it writes, and `saved_games` of the answer too, also with `--dry`.
 
 Some parts of the engine became [packages](packages.md), the hero of 2D platform games for example. If the game uses one of them and does not have the package, the answer names it in `missing`, with the command in `to_add`. In a terminal you are asked whether to add it, `--packages` adds it without a question, and then it is in `added`. The scripts of the game stay as they are.
 
-The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
+The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. Then every scene, every prefab, also one that no scene uses, and every rewritten script is read once. If something goes wrong there, the old files come back. A mistake that was in a file before the upgrade stops nothing and is in `look_at`.
 
-Until then `skald dev`, `play`, `test` and `build` say that only some of the files are new.
+After a power cut `skald upgrade --undo` puts the old files back, and so does the next `skald upgrade`. What it needs for that lies in the folder of the game, which may have moved in the meantime. Until then `skald dev`, `play`, `test`, `build` and the editor say that only some of the files are new.
+
+`--undo` also takes a finished upgrade back, the last one first. `taken_back` of the answer names the files, `new_files` the folder that keeps them as the upgrade had made them. If one of them was changed since the upgrade, nothing happens and the message names it. The files from before are in `cache/upgrade/`: without this folder there is no way back.
 
 ### `skald types`
 
@@ -702,7 +704,7 @@ Writes what an editor needs to complete scripts and explain the engine: `types/s
 
 ### `skald build`
 
-Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md).
+Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md). If an agent calls it while the editor is open, the human there is [asked first](editor.md#working-beside-others).
 
 | Option | Default | |
 |---|---|---|
@@ -758,6 +760,12 @@ The finished executable starts in full screen, or as the player has set it. It k
 [Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add WHAT` takes one into the game, from the list of Skald, from Git or from a folder, and `remove`, `update` and `own` change what is there. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them. All of them are described under [Commands](packages.md#commands).
 
 **Answer.** `changed`: a list of `file`, `key`, `old` and `new`. `undo`: the name of the step. `installed`: each new package with `name`, `version`, `from`, `by`, `official`, `brings`, `bytes`, `uses`, `licence`, and `because` if another one needs it. `read`: the text of the package. `removed`, `newer`, `warnings`. If the user has to agree first, there is only `ask` with the same facts, nothing is changed, and `--yes` does it. With `--dry`, `dry` is true and `would_ask` names what would have to be asked. Errors have exit code 1.
+
+### `skald assets search|add|list`
+
+[Free models, surfaces and skies](free-assets.md) of Poly Haven. `skald assets search old chair --kind model` finds them, `skald assets add ArmChair_01 --size 2k --as chair` takes one into the game, `skald assets list` says what the game has from there. `--picture` lays what was found side by side into `cache/assets.png`.
+
+**Answer.** `search`: `found` with `name`, `title`, `kind`, `by`, `metres`, `triangles`, `about` and `in_game`, `more` for what is not shown, `images` and `rows` with `--picture`. `add`: `name`, `kind`, `files`, `next` (how to use it), `from` with authors, licence, page, size and bytes, `there` if it was in the game already. `list`: `assets`. Warnings are in `warnings`, errors have exit code 1.
 
 ### `skald text export|import|check|ids`
 

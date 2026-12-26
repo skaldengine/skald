@@ -56,6 +56,7 @@ impl Settings {
             memory: self.share("graphics.texture_memory"),
             particles: from("graphics.particles").particles,
             plants: from("graphics.plants").plants,
+            grass: from("graphics.plants").grass,
             effects: from("graphics.effects").effects,
             ..Quality::preset(self.base()).unwrap_or_default()
         }

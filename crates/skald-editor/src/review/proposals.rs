@@ -1,3 +1,4 @@
+use super::Errand;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -33,12 +34,27 @@ pub struct Proposal {
     pub leave: Vec<Leave>,
     pub large: bool,
     pub why: Option<String>,
+    pub about: Vec<String>,
+    pub errand: Option<Errand>,
+    said: Value,
     #[serde(skip)]
     due: bool,
 }
 impl Proposal {
     pub fn new(by: Author, cmd: &str, args: Args, label: String, changed: Vec<Change>, large: bool) -> Self {
         Self { by, cmd: cmd.into(), args: args.0, label, changed, large, ..Self::default() }
+    }
+    pub fn about(self, about: Vec<String>) -> Self {
+        Self { about, ..self }
+    }
+    pub fn sent(self, errand: Errand) -> Self {
+        Self { errand: Some(errand), ..self }
+    }
+    pub fn is_outside(&self) -> bool {
+        self.errand.is_some() || self.cmd.starts_with("git.")
+    }
+    pub fn stands_out(&self) -> bool {
+        self.large || self.is_outside()
     }
     pub fn args(&self) -> Args {
         Args(self.args.clone())
@@ -56,6 +72,29 @@ impl Proposal {
     pub fn leaves(&self, c: &Change) -> bool {
         self.leave.iter().any(|(object, key)| *object == c.object && *key == c.key)
     }
+    pub fn elsewhere(&self, scene: &str) -> Option<String> {
+        let mut other = None;
+        for c in &self.changed {
+            let name = c.file.strip_prefix("scenes/")?;
+            let name = name.split('/').next().unwrap_or(name).trim_end_matches(".toml");
+            if name == scene {
+                return None;
+            }
+            other.get_or_insert(name);
+        }
+        other.map(Into::into)
+    }
+    pub fn places(&self) -> Vec<[f32; 3]> {
+        let mut out = vec![];
+        for c in self.changed.iter().filter(|c| !c.object.contains('/')) {
+            match c.key.as_str() {
+                "pos" => out.extend([&c.old, &c.new].into_iter().filter_map(point)),
+                "" => out.extend([&c.old["pos"], &c.new["pos"]].into_iter().filter_map(point)),
+                _ => {}
+            }
+        }
+        out
+    }
     fn items(&self, p: &Project) -> Vec<Item> {
         let of = |c: &Change| {
             let file = self.args.get("scene").and_then(Value::as_str).map(scene_file);
@@ -64,6 +103,10 @@ impl Proposal {
         };
         self.changed.iter().filter(|c| !c.object.is_empty()).filter_map(of).collect()
     }
+}
+fn point(v: &Value) -> Option<[f32; 3]> {
+    let all: Vec<f32> = v.as_array()?.iter().filter_map(|n| Some(n.as_f64()? as f32)).collect();
+    all.try_into().ok()
 }
 fn scene_file(said: &str) -> String {
     match (said.contains('/'), said.ends_with(".toml")) {
@@ -109,8 +152,11 @@ impl Proposals {
     pub fn open(&self) -> impl Iterator<Item = &Proposal> {
         self.list.iter().filter(|p| p.is_open())
     }
+    pub fn waiting(&self) -> impl Iterator<Item = &Proposal> {
+        self.list.iter().filter(|p| p.stand == Stand::Waiting)
+    }
     pub fn before(&self) -> Vec<(String, Args)> {
-        self.list.iter().filter(|p| p.stand == Stand::Waiting).map(|p| (p.cmd.clone(), p.args())).collect()
+        self.waiting().filter(|p| !p.is_outside()).map(|p| (p.cmd.clone(), p.args())).collect()
     }
     pub fn accept(&mut self, all: &[u32]) {
         self.change(all, |p| (p.due, p.why) = (true, None));
@@ -126,7 +172,16 @@ impl Proposals {
         });
     }
     pub fn due(&self) -> Vec<Proposal> {
-        self.list.iter().filter(|p| p.due).cloned().collect()
+        self.list.iter().filter(|p| p.due && p.errand.is_none()).cloned().collect()
+    }
+    pub(super) fn errand(&self) -> Option<&Proposal> {
+        self.list.iter().find(|p| p.due && p.errand.is_some())
+    }
+    pub(super) fn label(&self, nr: u32) -> String {
+        self.list.iter().find(|p| p.nr == nr).map(|p| p.label.clone()).unwrap_or_default()
+    }
+    pub(super) fn said(&mut self, nr: u32, said: Value) {
+        self.change(&[nr], |p| p.said = said.clone());
     }
     pub fn done(&mut self, nr: u32) {
         self.change(&[nr], |p| (p.due, p.stand) = (false, Stand::Accepted));
@@ -147,6 +202,12 @@ impl Proposals {
         }
         if let Some(why) = &p.why {
             out["error"] = json!(why);
+        }
+        if p.due {
+            out["running"] = json!(true);
+        }
+        if !p.said.is_null() {
+            out["answer"] = p.said.clone();
         }
         Ok(out)
     }

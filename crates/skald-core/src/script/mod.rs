@@ -53,6 +53,7 @@ mod parts;
 mod physics;
 mod print;
 mod probe;
+mod quick;
 mod require;
 mod rewind;
 mod roll;
@@ -93,6 +94,7 @@ mod world;
 
 pub use access::V3;
 pub use checks::{Findings, check_of};
+pub use component::Told;
 pub use entity::Ent;
 pub use files::all_std;
 pub use game::Game;

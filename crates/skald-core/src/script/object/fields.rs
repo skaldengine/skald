@@ -28,6 +28,10 @@ fn free<A: FromLuaMulti, B: IntoLuaMulti>(
 ) {
     m.add_function(name, move |lua, (e, more): (Ent, A)| f(lua, e, more));
 }
+pub(in crate::script) fn name_of(w: &World, id: u32) -> Option<&str> {
+    let name = w.get(id)?.name.as_str();
+    Some(if w.tree.parent(id).is_some() { last(name) } else { name })
+}
 pub(in crate::script) const NESTED: [&str; 2] = ["active", "parent"];
 fn nested(lua: &Lua, (e, name, v): (Ent, String, Value)) -> R<()> {
     match name.as_str() {
@@ -52,12 +56,7 @@ fn said(e: anyhow::Error, id: u32, w: &World) -> mlua::Error {
 }
 
 pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
-    f.add_field_method_get("name", |lua, e| {
-        with(lua, |w| {
-            let hung = w.tree.parent(e.0).is_some();
-            w.get(e.0).map_or(String::new(), |e| if hung { last(&e.name).into() } else { e.name.clone() })
-        })
-    });
+    f.add_field_method_get("name", |lua, e| with(lua, |w| name_of(w, e.0).unwrap_or_default().to_string()));
     f.add_field_method_set("name", |lua, e, name: String| {
         alive(lua, e, "name", |w| w.call_it(e.0, &name).map_err(mlua::Error::runtime))
     });

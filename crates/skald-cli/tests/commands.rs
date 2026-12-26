@@ -1,5 +1,9 @@
 #[path = "commands/agents.rs"]
 mod agents;
+#[path = "commands/asking.rs"]
+mod asking;
+#[path = "commands/mcp.rs"]
+mod mcp;
 
 use serde_json::{Value, json};
 use skald_start::Once;
@@ -34,6 +38,14 @@ impl Project {
         let p = Self::new(name);
         fs::write(p.0.join("game.toml"), "title = \"t\"\nstart = \"street\"\n").unwrap();
         p.add_streets();
+        p
+    }
+    fn pile(name: &str) -> Self {
+        let p = Self::cellar(name);
+        p.works("scene new pile");
+        let one = "[camera]\npos = [5, 4, 8]\ntarget = [0, 0.6, 0]\n\n[[object]]\nname = \"box\"\nmodel = \"cube\"\n\
+                   pos = [1, 0, 0]\n";
+        fs::write(p.0.join("scenes/pile.toml"), one).unwrap();
         p
     }
     fn add_streets(&self) {

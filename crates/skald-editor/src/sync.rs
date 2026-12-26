@@ -13,7 +13,7 @@ use skald_core::{
     scene::SceneDesc,
     world::{Follow, World},
 };
-use skald_edit::{Changes, Item, ThingId};
+use skald_edit::{Changes, Item, Seen, ThingId};
 use std::{
     cell::RefCell,
     collections::{BTreeSet, HashMap, HashSet},
@@ -69,6 +69,13 @@ impl Editor {
     }
     pub fn catch_up(&mut self) {
         let files: BTreeSet<String> = self.docs.p.unsaved().into_keys().collect();
+        if !files.is_empty() {
+            self.sync.late.files.extend(files);
+            (self.sync.seen, self.sync.last) = (u64::MAX, None);
+        }
+    }
+    pub(crate) fn show_as_if(&mut self, seen: Option<Seen>) {
+        let files = self.docs.p.pretend(seen);
         if !files.is_empty() {
             self.sync.late.files.extend(files);
             (self.sync.seen, self.sync.last) = (u64::MAX, None);

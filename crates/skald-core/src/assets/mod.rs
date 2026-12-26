@@ -1,5 +1,6 @@
 mod breakables;
 mod cooker;
+mod example;
 mod faces;
 mod grasp;
 mod held;
@@ -59,6 +60,7 @@ pub struct Assets {
     pub kit: Arc<Kit>,
     pub texts: Arc<Texts>,
     pub saves: Arc<Saves>,
+    pub trials: Arc<Saves>,
     faces: faces::Faces,
     pub(crate) last_track: crate::cars::LastTrack,
     pub libs: Libs,
@@ -109,6 +111,7 @@ impl Assets {
             kit: Arc::new(Kit::bare(font)),
             texts: Default::default(),
             saves: Default::default(),
+            trials: Default::default(),
             desk: Desk::default(),
             faces: Default::default(),
             last_track: Default::default(),
@@ -159,6 +162,7 @@ impl Assets {
             font,
             texts: Default::default(),
             saves: Default::default(),
+            trials: Default::default(),
             desk: Desk::default(),
             speech: Default::default(),
             faces: Default::default(),

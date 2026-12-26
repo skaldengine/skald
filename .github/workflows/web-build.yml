@@ -2,7 +2,7 @@ name: Web page
 on:
   workflow_dispatch:
   push:
-    branches: ["ci-web-build*"]
+    branches: ["ci-web-build*", "ci-web-saves*"]
 permissions:
   contents: read
 concurrency:
@@ -28,8 +28,14 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: bash tests/web/tools.sh "$RUNNER_TEMP/web" bindgen
       - run: python3 scripts/web/wgsl.py cache/web/wgsl
-      - run: bash tests/web/draw.sh
-      - run: cp cache/web/wgsl/shaders.json cache/web/page
+      - id: made
+        uses: actions/cache@v6
+        with:
+          path: cache/web/page
+          key: web-page-${{ hashFiles('crates/**', 'Cargo.*', 'tests/web/draw/src/**', 'tests/web/draw/Cargo.*', 'tests/web/*.sh') }}
+      - if: steps.made.outputs.cache-hit != 'true'
+        run: bash tests/web/draw.sh
+      - run: cp tests/web/draw/page/* cache/web/wgsl/shaders.json cache/web/page
       - run: python3 scripts/web/player.py | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
@@ -43,7 +49,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: cargo build --locked -p skald-cli
+      - id: made
+        uses: actions/cache@v6
+        with:
+          path: target/debug/skald
+          key: web-skald-${{ hashFiles('crates/**', 'Cargo.*', 'addons/**', 'docs/**', 'packages/**', 'shaders/**') }}
+      - if: steps.made.outputs.cache-hit != 'true'
+        run: cargo build --locked -p skald-cli
       - uses: actions/upload-artifact@v7
         with:
           name: skald
@@ -53,7 +65,7 @@ jobs:
     name: Built, served and played
     needs: [player, skald]
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -74,10 +86,20 @@ jobs:
           "$skald" new meadow --kind topdown2d
           cd meadow
           sed -i 's|^title = .*|title = "<script>alert(1)</script> Meadow"|' game.toml
-          printf '\n[build.web]\nabout = "Bring <b>three</b> crystals to the stone circle"\n' >> game.toml
+          {
+            echo
+            echo '[build.web]'
+            echo 'about = "Bring <b>three</b> crystals to the stone circle"'
+            echo 'download = "https://example.com/meadow"'
+          } >> game.toml
+          "$skald" model new boulder --like rock --px 256
+          rm prefabs/boulder.toml
+          cp "$GITHUB_WORKSPACE"/tests/web/cave/cave.toml scenes
+          cp "$GITHUB_WORKSPACE"/tests/web/cave/cave.luau scripts
           cp "$GITHUB_WORKSPACE/crates/skald-start/games/topdown2d/kind.jpg" cover.jpg
           "$skald" build --web --out "$GITHUB_WORKSPACE/cache/web/built" | tee -a "$GITHUB_STEP_SUMMARY"
-          unzip -l "$GITHUB_WORKSPACE/cache/web/built.zip"
+          unzip -l "$GITHUB_WORKSPACE/cache/web/built.zip" | tee "$RUNNER_TEMP/listed.txt"
+          grep -q packs/scene-cave- "$RUNNER_TEMP/listed.txt"
       - name: skald play --web
         run: |
           skald=$PWD/target/debug/skald
@@ -93,6 +115,9 @@ jobs:
           "$CHROMEWEBDRIVER/chromedriver" --port=9515 > /dev/null &
           sleep 2
           python3 tests/web/kept.py cache/web/built
+      - name: What goes wrong, in Chrome
+        if: ${{ !cancelled() }}
+        run: python3 tests/web/trouble.py cache/web/built
       - if: always()
         uses: actions/upload-artifact@v7
         with:

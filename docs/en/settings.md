@@ -129,7 +129,7 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 | `graphics.texture_memory` | 50 to 90 % | 84 | Share of the graphics memory the game may fill |
 | `graphics.particles` | `low`, `medium`, `high`, `cinematic` | `high` | |
 | `graphics.smoke`, `graphics.hair` | `off`, `low` … `ultra` | `high` | |
-| `graphics.plants` | `low`, `medium`, `high` | `high` | Grass, ferns and small stones away from the camera |
+| `graphics.plants` | `low`, `medium`, `high` | `high` | Grass, ferns and small stones away from the camera. On a card without ray tracing and mesh shaders `low` leaves grass only within 6 m |
 | `picture.brightness` | 50 to 150 % | 100 | Exposure before the tone curve |
 | `picture.gamma` | 0.7 to 1.4 | 1 | Middle tones |
 | `picture.fov` | −10 to 25 degrees | 0 | Added to what the camera of the game chooses |
@@ -212,6 +212,8 @@ The player then still has the quality `high`. Only options from the table above 
 ### How weak cards are helped
 
 `low` does not switch ray tracing off, it spends fewer rays. A ray is traced for every second or fourth pixel, in a pattern that changes with every frame, and the others take the light of their neighbours that lie on the same surface. The denoiser then has several frames to fill in the rest. In a snowy forest the light alone takes 1.6 ms at `low`, 2.7 at `medium`, 4.3 at `high` and 10.1 at `ultra`, each at its own resolution (Arc A750, 1080p). Lamps cast no shadow inside a reflection, fog uses a coarser volume, and waterfalls are sampled in fewer steps.
+
+Cards without ray tracing and mesh shaders are often part of a processor and much slower. For them `low` also ends the grass 6 m from the camera: everything with `wind = true` in a [`[[scatter]]`](scene-format.md#scatter-many-copies) and the grass of a [landscape](land.md). It gets thinner towards that distance, so there is no hard edge, and the ground beyond shows its own texture. From `medium` on, grass goes as far as on every other card.
 
 `graphics.indirect = "off"` is the last step. It replaces indirect light and reflections by the light of the sky. Outdoors that is acceptable. Caves and rooms lose their depth, because no light bounces in them any more.
 

@@ -5,6 +5,7 @@ mod large;
 mod line;
 mod measure;
 mod on;
+pub mod permit;
 #[cfg(test)]
 mod real;
 #[cfg(test)]

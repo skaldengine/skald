@@ -69,7 +69,7 @@ impl Pilot {
         } else {
             self.lost
         };
-        if self.stuck > 2.2 && (!behind || self.stuck > 6.0) {
+        if stands && self.stuck > 2.2 && (!behind || self.stuck > 6.0) {
             self.round = !behind && other.is_some_and(|d| d < long);
             (self.stuck, self.back) = (0.0, if self.round { 5.0 } else { 1.8 });
         }

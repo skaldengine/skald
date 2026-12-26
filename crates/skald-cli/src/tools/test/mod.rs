@@ -96,7 +96,7 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat, record: bool) 
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
     let limit: f32 = head(&src, "time").and_then(|t| t.parse().ok()).unwrap_or(120.0);
     let mut a = a.clone();
-    a.saves = Default::default();
+    (a.saves, a.trials) = Default::default();
     let a = &a;
     if let Some(n) = head(&src, "net") {
         let (ok, text, game_secs) = together(a, bot, scene, limit, &n, seat)?;

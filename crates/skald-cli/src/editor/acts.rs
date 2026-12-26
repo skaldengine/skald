@@ -1,4 +1,4 @@
-use super::{agents, desk::Desk, held};
+use super::{agents, desk::Desk, held, permit};
 use crate::{
     acts,
     dev::{Dev, Request, running, seen},
@@ -29,7 +29,10 @@ pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>
     let any = held::carry_on(ed) || !all.is_empty();
     for r in all {
         let t = Instant::now();
-        let answer = agents::answer(ed, &r, |ed| act(ed, world, &r));
+        let answer = match r.cmd.as_str() {
+            acts::permit::NAME => permit::permit(ed, &r),
+            _ => agents::answer(ed, &r, |ed| act(ed, world, &r)),
+        };
         r.answer(answer, t);
     }
     any
@@ -64,7 +67,7 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     }
     let folder = Folder::open(&ed.root, &ed.game)?;
     ed.disk_changed();
-    if changes && r.by.kind == Who::Agent {
+    if (changes || held::is_of_git(action)) && r.by.kind == Who::Agent {
         ensure!(
             !walks || !ed.review.ways.asks(),
             "here the human looks at every change first, so nothing needs undoing"

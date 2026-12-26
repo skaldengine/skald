@@ -5,7 +5,7 @@ pub use desc::{
     StockDesc,
 };
 
-use super::{ItemDesc, folder, one};
+use super::{ItemDesc, folder};
 use crate::Folder;
 use anyhow::{Context, Result, ensure};
 use std::collections::BTreeMap;
@@ -28,12 +28,12 @@ fn put<'a>(out: &mut Vec<Code<'a>>, at: String, all: &[&'a Option<String>]) {
 impl Kits {
     pub fn load(a: &Folder, items: &BTreeMap<String, ItemDesc>) -> Result<Self> {
         let k = Self {
-            bag: one(a, "bag.toml")?,
-            recipes: one(a, "recipes.toml")?,
+            bag: a.table("bag.toml")?,
+            recipes: a.table("recipes.toml")?,
             shops: folder(a, "shops")?,
-            levels: one(a, "experience.toml")?,
-            hints: one(a, "hints.toml")?,
-            feats: one(a, "feats.toml")?,
+            levels: a.table("experience.toml")?,
+            hints: a.table("hints.toml")?,
+            feats: a.table("feats.toml")?,
             maps: folder(a, "maps")?,
         };
         k.check(items)?;

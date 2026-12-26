@@ -54,6 +54,7 @@ half = { version = "2.7", features = ["bytemuck"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+md-5 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
 toml = "1"
 toml_edit = "0.25"

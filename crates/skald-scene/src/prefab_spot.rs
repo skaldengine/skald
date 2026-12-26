@@ -61,7 +61,7 @@ impl Spot {
     }
 }
 impl EntityDesc {
-    pub(super) fn aims(&mut self) -> impl Iterator<Item = &mut Vec3> {
+    pub fn aims(&mut self) -> impl Iterator<Item = &mut Vec3> {
         let light = self.light.iter_mut().filter_map(|l| l.target.as_mut());
         light.chain(self.rope.iter_mut().filter_map(|r| r.end.as_mut()))
     }

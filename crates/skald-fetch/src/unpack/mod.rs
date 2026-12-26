@@ -6,7 +6,8 @@ use crate::{
     fail::{At, Code, Fail, Result, clean},
     watch::{Stage, Watch, tell},
 };
-use name::{bends, is_hidden, safe};
+pub(crate) use name::safe;
+use name::{bends, is_hidden};
 use skald_files as files;
 use skald_packages::contents::{self, LARGEST};
 use std::{

@@ -73,6 +73,7 @@ function F.now()
     return nil
 end
 
+local SPILL = 4
 function F.scroll(key, n, x, y, w, h)
     local over = math.max((n._inner or 0) - h, 0)
     local s = scrolls[key] or { to = 0 }
@@ -92,7 +93,7 @@ function F.scroll(key, n, x, y, w, h)
         local high = math.max(h * h / (h + over), 30)
         ui:rect(x + w - 3, y + (h - high) * s.at / over, 3, high, { 1, 1, 1, 0.28 }, 1.5)
     end
-    ui:clip(x, y, w, h)
+    ui:clip(x - SPILL, y - SPILL, w + SPILL * 2, h + SPILL * 2)
     return 1
 end
 

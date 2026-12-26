@@ -38,7 +38,7 @@ fn press(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         ..idle()
     };
     for k in a.list("keys").iter().filter(|k| !k.is_empty()) {
-        i.down |= s.e.a.desk.settings.actions.bit(k)?;
+        i.down |= s.e.settings().actions.bit(k)?;
     }
     s.advance(i, a.num("frames").unwrap_or(6.0) as u32, &d.eye)?;
     s.advance(idle(), a.num("after").unwrap_or(0.0) as u32, &d.eye)?;

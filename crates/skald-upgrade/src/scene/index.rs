@@ -138,6 +138,28 @@ pub struct Index {
     pub prefabs: BTreeMap<String, Space>,
 }
 impl Index {
+    pub fn knows(&self, old: &str) -> bool {
+        self.scenes.values().chain(self.prefabs.values()).any(|space| self.path(space, old).is_some())
+    }
+    pub fn mixed_up(&self, scene: &str, old: &str) -> Option<String> {
+        let space = self.scenes.get(scene)?;
+        let own = &space.find(old).filter(|t| t.renamed() && t.new.ends_with(&format!("/{old}")))?.new;
+        let deep = |path: &str| path.matches('/').count();
+        let same = |path: &String| path == old || path.ends_with(&format!("/{old}"));
+        let mut all = self.paths(space, 0);
+        all.extend(space.folders.iter().map(|f| f.0.clone()));
+        all.iter().any(|p| p != own && same(p) && deep(p) <= deep(own)).then(|| own.clone())
+    }
+    fn paths(&self, space: &Space, level: usize) -> Vec<String> {
+        let mut all = vec![];
+        for t in space.things.iter().filter(|t| t.kind != Kind::Other) {
+            let own = if t.kind == Kind::Place && !t.old.is_empty() { format!("{}1", t.old) } else { t.new.clone() };
+            let inside = t.prefab.as_ref().and_then(|p| self.prefabs.get(p)).filter(|_| level < 8);
+            all.extend(inside.into_iter().flat_map(|s| self.paths(s, level + 1)).map(|p| join(&own, &p)));
+            all.push(own);
+        }
+        all
+    }
     pub fn path(&self, space: &Space, old: &str) -> Option<String> {
         if let Some(t) = space.find(old) {
             return Some(if t.kind.is_object() { t.new.clone() } else { t.old.clone() });

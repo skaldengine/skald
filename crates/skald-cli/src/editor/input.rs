@@ -100,7 +100,7 @@ impl Pad {
         let w = s.e.game.world.clone();
         self.keys.serve(&mut w.borrow_mut().desk);
         self.cursor = w.borrow().desk.cursor;
-        let i = self.keys.take(dt, &s.e.a.desk.settings, self.cursor);
+        let i = self.keys.take(dt, &s.e.settings(), self.cursor);
         if let Some(k) = self.keys.heard.take() {
             s.e.game.eval(&format!("settings:_hear({k:?})"))?;
         }

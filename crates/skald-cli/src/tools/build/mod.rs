@@ -16,11 +16,15 @@ mod web;
 pub use web::play;
 
 use super::check;
-use crate::boot;
+use crate::{
+    acts::permit::{self, Wish},
+    boot,
+};
 use anyhow::{Context, Result, ensure};
 use dist::{clear, report};
 use items::Items;
 use patch::Old;
+use serde_json::Value;
 use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Edge, MaxSize, Split},
@@ -82,6 +86,20 @@ pub struct Opts {
     web: bool,
 }
 
+pub fn may_build(root: &Workspace, game: &str, o: &Opts) -> Result<Option<Value>> {
+    if !permit::is_needed(root, game) {
+        return Ok(None);
+    }
+    let label = match (o.web, o.server.is_some(), o.patch.is_some()) {
+        (true, ..) => "Build the page for browsers",
+        (_, true, _) => "Build the server",
+        (.., true) => "Build a patch",
+        _ => "Build the finished game",
+    };
+    let to = o.out.as_ref().map_or("dist".into(), |out| out.display().to_string());
+    let about = vec![format!("checks the whole game and writes it to {to}, which can take minutes")];
+    permit::ask(root, Wish { label: label.into(), about, ..Wish::default() }, &[])
+}
 pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     ensure!(o.web || o.server.is_some() || o.program.is_none(), "--program belongs to --server or to --web");
     if o.web {

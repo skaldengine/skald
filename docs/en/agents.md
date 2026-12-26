@@ -205,6 +205,7 @@ Without `--game` it takes the game in whose folder it is started.
 | `scene` | Edits a scene file of the older form thing by thing and keeps comments: `do` is `list`, `new`, `get`, `set`, `add`, `move`, `delete`, `copy`, `prefab`, `unpack`, `split` or `format` |
 | `file` | Who names a file, and moving, copying and deleting files with every place that names them, the same as [on the command line](cli.md#skald-file) |
 | `editor` | What the human has selected and did last in the open editor, and showing them an object or a file: `do` is `state`, `select`, `show` or `open` |
+| `assets` | [Free models, surfaces and skies](free-assets.md) of Poly Haven: `do` is `search`, `add` or `list`. `search` with `picture` returns a picture of what it found. The only tool that loads something from the internet |
 | `git` | Keeps versions of the whole game, shows what changed and goes back, see [Versions](editor.md#versions). Going back keeps what is there first, nothing is uploaded |
 | `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat`, `sketch` or `add` |
 | `moves`, `cutscene` | Rename a state of a movement graph with every way to it, write the view of the last `look` into a cutscene, the same as [on the command line](cli.md#skald-moves-cutscene) |
@@ -243,7 +244,7 @@ skald object set "market/*" light.power=9
 skald edit end
 ```
 
-The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none.
+The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. Packages, versions and `skald build` wait like this in every open editor, unless its human switched the questions off. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none.
 
 While the editor is open, an answer also has `news`: what the human or another agent did since the last command, for example `human: market/campfire light.power 6 → 9`. So nobody works on an old state. If the human changed a value the agent has not seen yet, its command changes nothing and says `changed_meanwhile` with both values. The agent reads again and decides, or repeats the command with `--over`. *This one* is easy to say, too: the human selects a thing, and `skald object get selected` reads it. See [Working beside others](editor.md#working-beside-others).
 
@@ -271,6 +272,7 @@ skald compare --accept                      # only if the change is wanted there
 - Keep one bot per path through the game, and call `pass` and `fail` with a reason.
 - Add a view to `pictures.toml` for everything that took effort to get right.
 - Before you write a system of your own, `skald package search`. An answer with `ask` is a question for the user: what comes from somebody else is loaded only when they agree. See [Packages](packages.md#taking-a-package-from-somebody-else).
+- Before you make a chair or a wall yourself, `skald assets search old chair`: [free for every use](free-assets.md), and one command brings it into the game.
 - Keep `README.md` and `AGENTS.md` of the game true. The next session knows only what stands in files.
 - Keep files short. `skald check` gives a hint from 500 lines of a scene on, and `skald scene split` divides it.
 - Let the agent commit after every finished step, so that a bad idea costs one step. The folder `cache/` stays out of git.

@@ -12,8 +12,11 @@ os = { clock = function() return time.now end }
 function rand(a, b) return world:random(a or 0, b or 1) end
 function v3(x, y, z) return vector.create(x or 0, y or 0, z or 0) end
 UP = v3(0, 1, 0)
-function flat(v) return v3(v.x, 0, v.z) end
-function dist(a, b) return vector.magnitude(flat(a - b)) end
+function flat(v) return vector.create(v.x or 0, 0, v.z or 0) end
+function dist(a: vector, b: vector)
+    local d = a - b
+    return vector.magnitude(vector.create(d.x, 0, d.z))
+end
 function lerp(a, b, t) return a + (b - a) * t end
 function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 
@@ -24,7 +27,7 @@ end
 
 function damp(a, b, rate, dt) return a + (b - a) * (1 - math.exp(-rate * dt)) end
 function wrap(a) return (a + 180) % 360 - 180 end
-function yaw_to(a, b) return math.deg(math.atan2(-(b.x - a.x), -(b.z - a.z))) end
+function yaw_to(a: vector, b: vector) return math.deg(math.atan2(-(b.x - a.x), -(b.z - a.z))) end
 
 function dir_of(yaw)
     local r = math.rad(yaw)
@@ -41,6 +44,13 @@ local current = {}
 local frozen = false
 local now = { of = nil, guard = nil, failed = nil }
 _now = now
+function now.free(f, ...)
+    local before = now.of
+    now.of = nil
+    local made = f(...)
+    now.of = before
+    return made
+end
 local late = _late or function() return false end
 local fault = _fault or function() end
 
@@ -154,8 +164,9 @@ local function add(list, f, order)
 end
 
 local function guarded(what, f) return if now.of then now.guard(now.of, what, f) else f end
-function on_tick(f, order) return add(ticks, guarded("on_tick", f), order) end
-function on_draw(f, order) return add(draws, guarded("on_draw", f), order) end
+local function owned(off) return if now.of then now.own(now.of, off) else off end
+function on_tick(f, order) return owned(add(ticks, guarded("on_tick", f), order)) end
+function on_draw(f, order) return owned(add(draws, guarded("on_draw", f), order)) end
 
 function _paint()
     local wrong = nil
@@ -219,12 +230,12 @@ function on(kind, f)
     listeners[kind] = listeners[kind] or {}
     local e = { f = guarded(`on("{kind}")`, f) }
     table.insert(listeners[kind], e)
-    return function()
+    return owned(function()
         e.over = true
         local l = listeners[kind]
         local i = table.find(l, e)
         if i then table.remove(l, i) end
-    end
+    end)
 end
 
 function _dispatch(kind, e)
@@ -250,7 +261,7 @@ local file = require
 function require(name)
     local own = type(name) == "string" and string.match(name, "^components/([%w_]+)$")
     if own and _objects.kind(`game:{own}`) then return file("skald/component").class(own) end
-    return file(name)
+    return now.free(file, name)
 end
 function signal(name, on) file("skald/component").signal(name, on) end
 

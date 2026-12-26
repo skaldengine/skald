@@ -66,6 +66,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | get a model without a download | `skald model list`, `skald --game mygame model new box --like crate --wear 0.7` |
 | get an explosion, fire, dust | `skald effect list fire`, `skald --game mygame effect new cold_blast --like explosion --color 0.1,0.3,1` |
+| get a free model, surface or sky from Poly Haven | `skald assets search old chair --picture`, `skald assets add ArmChair_01`, `skald docs free-assets` |
 | bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
 | import again on every save, also straight from Blender | `skald import chair.glb --watch`, `skald blender` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
@@ -132,6 +133,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-render/src/frame/draw/` | The frame, pass by pass. What comes before is in `frame/prepare.rs` |
 | `crates/skald-render/src/paper/`, `crates/skald-render/tests/frames/` | Runs the renderer without a card and compares the list of its commands, *The list of a frame* in `docs/en/architecture.md` |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`, all commands in `table.rs`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
+| `crates/skald-fetch/src/free/`, `crates/skald-cli/src/tools/assets/`, `crates/skald-editor/src/assets/` | Free assets of Poly Haven: list, files and checksums; the commands and `assets.toml`; the window |
 | `crates/skald-draw/`, `crates/skald-gpu/src/steps/`, `crates/skald-wgpu/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machines that carry them out, with Vulkan and in a browser. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |

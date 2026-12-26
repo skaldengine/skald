@@ -1,7 +1,5 @@
 use super::{
-    Project,
     divide::grown_on,
-    fresh,
     structure::{row_words, write_table},
 };
 use crate::{
@@ -18,35 +16,6 @@ use std::{
 const FEW: usize = 3;
 const OWN: [&str; 4] = ["model", "pos", "rot", "scale"];
 
-impl Project {
-    pub fn gather(&mut self, ids: &[ThingId]) -> Result<Vec<ThingId>> {
-        self.edit("Gather into [[place]]", |p| {
-            let mut new = vec![];
-            let mut files: BTreeMap<String, BTreeSet<ThingId>> = BTreeMap::new();
-            for id in ids {
-                files.entry(p.need(*id)?.0).or_default().insert(*id);
-            }
-            for (file, ids) in files {
-                let all = p.files[&file].blocks.clone();
-                let (sel, had): (Vec<_>, _) =
-                    (all.iter().filter(|b| ids.contains(&b.id)).cloned().collect(), all.first().map(|b| b.id));
-                let done = gathered(sel, &[], &mut || fresh(&mut p.next))?;
-                let old: BTreeSet<ThingId> = done.iter().map(|b| b.id).collect();
-                let mut before = had;
-                for b in done.iter().filter(|b| !ids.contains(&b.id)) {
-                    new.push(b.id);
-                }
-                let mut add: Vec<_> = done.iter().filter(|b| !ids.contains(&b.id)).cloned().collect();
-                p.take(&ids.iter().filter(|i| !old.contains(i)).copied().collect())?;
-                if let Some(i) = all.iter().position(|b| ids.contains(&b.id) && !old.contains(&b.id)) {
-                    before = all[..i].iter().rev().find(|b| b.is_thing() && p.exists(b.id)).map(|b| b.id).or(before);
-                }
-                p.put(&file, before, std::mem::take(&mut add))?;
-            }
-            Ok(new)
-        })
-    }
-}
 fn common(b: &Block) -> Option<Value> {
     let v = b.values().as_object()?;
     let alone =

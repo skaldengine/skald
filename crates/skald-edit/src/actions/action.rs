@@ -33,7 +33,7 @@ impl<C> Action<C> {
         let scene = self.args.iter().any(is_address).then_some(&SCENE);
         let screen = screen::knows(self.name).then_some(&screen::IN);
         let changes = self.effect == Effect::Changes;
-        let values = changes && !matches!(self.group(), "file" | "git" | "package");
+        let values = changes && !matches!(self.group(), "assets" | "file" | "git" | "package");
         let common = changes.then_some(&DRY).into_iter().chain(values.then_some(&OVER));
         self.args.iter().chain(scene).chain(screen).chain(common)
     }

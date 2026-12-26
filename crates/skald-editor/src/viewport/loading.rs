@@ -13,7 +13,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, rect: Rect) -> bool {
         return false;
     }
     ui.painter().rect_filled(rect, 0.0, theme::WELL);
-    if let Some(e) = cx.ed.play.error.clone() {
+    if let Some(mut e) = cx.ed.play.error.clone() {
+        let packages = &cx.ed.projects.packages;
+        if let Some(hint) = packages.hint().filter(|_| packages.repair(&e).is_none()) {
+            e = format!("{e}\n\n{hint}");
+        }
         let end = failed(ui, rect, &e);
         repair::below(ui, cx, &e, rect, end);
         ui.ctx().request_repaint_after(AGAIN);

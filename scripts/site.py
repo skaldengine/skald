@@ -22,8 +22,8 @@ NAV = [
     ("Make a game", [
         "building-blocks", "cookbook", "editor", "scene-format", "2d", "land", "lights", "picture", "effects",
         "scripting", "completion", "debugging", "physics", "sound", "materials", "models", "first-shader",
-        "shaders", "transparency", "importing", "weather", "cutscenes", "packages", "settings", "testing", "playtest",
-        "shipping", "browser",
+        "shaders", "transparency", "importing", "free-assets", "weather", "cutscenes", "packages", "settings",
+        "testing", "playtest", "shipping", "browser",
     ]),
     ("Bring it to life", [
         "ai", "squads", "simulation", "factories", "traversal", "own-characters", "animation", "motion", "moves",

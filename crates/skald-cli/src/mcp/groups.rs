@@ -6,7 +6,7 @@ use crate::{
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use skald_core::files::Workspace;
-use skald_edit::actions::{Action, Arg, Args, Effect, Kind};
+use skald_edit::actions::{Action, Arg, Args, Effect, Kind, find};
 
 const SCENE: &[&str] =
     &["list", "new", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
@@ -17,13 +17,12 @@ pub fn list() -> Vec<Value> {
         "land" => land(),
         g => group(g),
     };
-    GROUPS.iter().map(one).collect()
+    GROUPS.iter().map(one).chain([assets()]).collect()
 }
-fn short(action: &Action) -> &'static str {
+fn short<C: 'static>(action: &Action<C>) -> &'static str {
     action.name.split_once('.').map_or(action.name, |n| n.1)
 }
 fn group(group: &str) -> Value {
-    let lines: Vec<String> = in_group(group).map(help::signature).collect();
     let about = match group {
         "object" => {
             "Change the objects of a scene in its text files, comments and order stay. With 'in' the blocks of a menu \
@@ -54,25 +53,36 @@ fn group(group: &str) -> Value {
         }
         _ => "The files of a scene.",
     };
-    let names: Vec<&str> = in_group(group).map(short).collect();
-    let mut out = tool(group, &format!("{about}\n{}", lines.join("\n")), properties(group, &names).into());
+    described(group, about, &in_group(group).collect::<Vec<_>>())
+}
+fn assets() -> Value {
+    let about = "Models, surfaces and skies of Poly Haven, free for every use (CC0). 'search' with picture shows them. \
+                 'add' loads one from the internet into the game.";
+    let mut out = described("assets", about, &tools::assets::ALL.iter().collect::<Vec<_>>());
+    out["annotations"]["openWorldHint"] = json!(true);
+    out
+}
+fn described<C: 'static>(group: &str, about: &str, all: &[&'static Action<C>]) -> Value {
+    let lines: Vec<String> = all.iter().map(|a| help::signature(a)).collect();
+    let mut out = tool(group, &format!("{about}\n{}", lines.join("\n")), properties(all).into());
     out["inputSchema"]["required"] = json!(["do"]);
     out["inputSchema"]["additionalProperties"] = json!(false);
     out["annotations"] = json!({
-        "readOnlyHint": in_group(group).all(|a| a.effect == Effect::Reads),
-        "destructiveHint": in_group(group).any(|a| a.effect == Effect::Changes),
+        "readOnlyHint": all.iter().all(|a| a.effect == Effect::Reads),
+        "destructiveHint": all.iter().any(|a| a.effect == Effect::Changes),
         "openWorldHint": false,
     });
     out
 }
-fn properties(group: &str, names: &[&str]) -> Map<String, Value> {
+fn properties<C: 'static>(all: &[&'static Action<C>]) -> Map<String, Value> {
+    let names: Vec<&str> = all.iter().map(|a| short(a)).collect();
     let mut out = Map::from_iter([("do".to_string(), json!({"type": "string", "enum": names}))]);
-    let all: Vec<(&Action, &Arg)> = in_group(group).flat_map(|a| a.all_args().map(move |arg| (a, arg))).collect();
+    let all: Vec<(&Action<C>, &Arg)> = all.iter().flat_map(|a| a.all_args().map(move |arg| (*a, arg))).collect();
     for (_, arg) in &all {
         if out.contains_key(arg.name) {
             continue;
         }
-        let same: Vec<&(&Action, &Arg)> = all.iter().filter(|(_, other)| other.name == arg.name).collect();
+        let same: Vec<&(&Action<C>, &Arg)> = all.iter().filter(|(_, other)| other.name == arg.name).collect();
         let mut texts: Vec<(&str, Vec<&str>)> = vec![];
         for (action, other) in &same {
             match texts.iter_mut().find(|t| t.0 == other.help) {
@@ -162,6 +172,13 @@ fn land() -> Value {
         }
     }
     out
+}
+pub fn take(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Result<Value> {
+    let all = tools::assets::ALL;
+    let names = || all.iter().map(short).collect::<Vec<_>>().join(", ");
+    let word = args.remove("do").with_context(|| format!("'do' is missing: {}", names()))?;
+    let action = find(all, &format!("assets.{}", word.as_str().unwrap_or_default()))?;
+    tools::assets::call(root, game, action.name, &words::softened(action, args))
 }
 pub fn call(root: &Workspace, game: &str, group: &str, mut args: Map<String, Value>) -> Result<Value> {
     let names = || in_group(group).map(short).collect::<Vec<_>>().join(", ");
