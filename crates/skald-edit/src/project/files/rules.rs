@@ -57,6 +57,9 @@ impl Project {
     }
     pub(super) fn may_go(&self, from: &str, to: &str) -> Result<()> {
         self.may_leave(from)?;
+        self.may_fit(from, to)
+    }
+    pub(super) fn may_fit(&self, from: &str, to: &str) -> Result<()> {
         ensure!(from != to, "{from} is there already");
         ensure!(below(to, from).is_none(), "A folder cannot go into itself");
         ensure!(!FIXED.contains(&from), "The engine looks for {from} under this name");

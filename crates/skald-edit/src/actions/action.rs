@@ -48,8 +48,15 @@ impl<C> Action<C> {
     }
 }
 
+const OTHER_WORDS: [(&str, &str); 3] =
+    [("file.rename", "file.move"), ("file.remove", "file.delete"), ("scene.rename", "file.move")];
+
+pub fn meant<'a>(name: &str, among: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    let word = OTHER_WORDS.iter().find(|w| w.0 == name).map_or(name, |w| w.1);
+    closest(word, among)
+}
 pub fn find<'a, C>(table: &'a [Action<C>], name: &str) -> Result<&'a Action<C>> {
-    table.iter().find(|a| a.name == name).ok_or_else(|| match closest(name, table.iter().map(|a| a.name)) {
+    table.iter().find(|a| a.name == name).ok_or_else(|| match meant(name, table.iter().map(|a| a.name)) {
         Some(near) => anyhow!("there is no command '{name}', did you mean '{near}'?"),
         None => anyhow!("there is no command '{name}'"),
     })

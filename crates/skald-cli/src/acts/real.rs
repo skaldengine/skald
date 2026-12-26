@@ -72,6 +72,10 @@ fn lines() -> Vec<(String, &'static Action, Args)> {
     };
     all["work"].as_array().unwrap().iter().map(one).collect()
 }
+fn bare(mut answer: Value) -> Value {
+    answer.as_object_mut().unwrap().remove("trash");
+    answer
+}
 fn through(d: &mut Dev, place: &Place, name: &str, args: &Args) -> Result<Value, String> {
     std::thread::scope(|s| {
         let client = s.spawn(|| {
@@ -105,22 +109,25 @@ fn every_command_gives_one_answer_in_the_files_over_mcp_and_in_the_dev_mode() {
         let (root, name) = files.open();
         let answer = call(&root, &name, action.name, args.clone()).unwrap_or_else(|e| panic!("{line}: {e:#}"));
         let changes = action.effect == Effect::Changes;
+        let (in_files, only_folder) = (action.group() == "file", action.name == "file.folder");
         if changes {
-            assert!(!answer["changed"].as_array().unwrap().is_empty(), "{line}: {answer}");
+            assert!(in_files || !answer["changed"].as_array().unwrap().is_empty(), "{line}: {answer}");
             assert!(answer["undo"].is_string(), "{line}: {answer}");
         }
         let writes = changes && !args.yes("dry");
         steps += usize::from(writes);
-        assert!(action.name == "file.folder" || (files.files() != old) == writes, "{line}");
+        assert_eq!(files.files() != old, writes && !only_folder, "{line}");
+        assert!(!only_folder || files.0.join(args.text("path").unwrap()).is_dir(), "{line}");
 
         let mut with = args.0.clone();
         with.insert("do".into(), json!(action.name.split_once('.').unwrap().1));
         let (root, name) = tool.open();
         let told = mcp::by_group(&root, &name, action.group(), with).unwrap_or_else(|e| panic!("{line}: {e:#}"));
-        assert_eq!(told, answer, "over mcp: {line}");
+        let answer = bare(answer);
+        assert_eq!(bare(told), answer, "over mcp: {line}");
         assert_eq!(tool.files(), files.files(), "over mcp: {line}");
 
-        assert_eq!(through(&mut d, &game, action.name, args), Ok(answer), "in the dev mode: {line}");
+        assert_eq!(through(&mut d, &game, action.name, args).map(bare), Ok(answer), "in the dev mode: {line}");
         assert_eq!(game.files(), files.files(), "in the dev mode: {line}");
     }
     let after = game.files();

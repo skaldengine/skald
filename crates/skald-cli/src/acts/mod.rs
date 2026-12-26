@@ -23,7 +23,7 @@ use skald_edit::{
 };
 
 pub const GROUPS: &[&str] =
-    &["object", "component", "prefab", "edit", "scene", "screen", "land", "moves", "cutscene", "file", "git"];
+    &["object", "component", "prefab", "edit", "scene", "screen", "file", "land", "moves", "cutscene", "git"];
 
 pub fn in_group(group: &str) -> impl Iterator<Item = &'static Action> {
     ALL.iter().filter(move |a| a.group() == group)
@@ -35,6 +35,11 @@ pub fn checked(name: &str, args: &Args) -> Result<&'static Action> {
     let action = find(ALL, name)?;
     action.check(args).map_err(|e| anyhow!("{e}\nUsage: {}", help::usage(action)))?;
     Ok(action)
+}
+pub fn project(folder: &Folder) -> Project {
+    let mut p = Project::new(&folder.game);
+    p.trash = folder.root.join("cache/trash");
+    p
 }
 pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Value> {
     let action = checked(name, &args)?;
@@ -51,5 +56,5 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Valu
         "no game is running whose values could be kept. Start it first: skald dev --headless"
     );
     let folder = Folder::open(root, game)?;
-    on_files(&mut Project::new(&folder.game), &folder, None, name, &args)
+    on_files(&mut project(&folder), &folder, None, name, &args)
 }

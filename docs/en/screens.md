@@ -242,7 +242,7 @@ A box can become another box. `name`, `text`, `key` and `each` stay as they are:
 
 ## Commands
 
-The commands for [objects](objects.md#commands) also work on the blocks of a screen, with `--in` and the name of the file. The path of a block is its address, `/` means `[screen]`.
+The commands for [objects](cli.md#skald-object-component-prefab-edit-git) also work on the blocks of a screen, with `--in` and the name of the file. The path of a block is its address, `/` means `[screen]`.
 
 ```sh
 skald screen new pause                                   # a panel with a title

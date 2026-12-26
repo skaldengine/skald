@@ -87,6 +87,9 @@ fn know_unsaved(p: &mut Project) {
     }
 }
 fn scene_key(action: &Action) -> Option<&'static str> {
+    if action.name == "scene.new" {
+        return None;
+    }
     if action.group() == "scene" {
         return action.args.iter().find(|a| a.name == "name").map(|a| a.name);
     }
