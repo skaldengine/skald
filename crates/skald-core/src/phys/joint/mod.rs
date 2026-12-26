@@ -69,6 +69,10 @@ pub struct Drive {
 const LIN: JointAxesMask = JointAxesMask::LIN_AXES;
 
 impl Phys {
+    pub fn tied_to(&self, id: u32) -> impl Iterator<Item = u32> {
+        let ends = self.joints.list.values().filter(|l| l.rope.is_none()).map(|l| (l.a.id, l.b.id));
+        ends.filter_map(move |(a, b)| if a == id { Some(b) } else { (b == id).then_some(a) })
+    }
     pub(super) fn end(&mut self, e: End, at: (Vec3, Quat)) -> RigidBodyHandle {
         if e.id == 0 {
             let w = &mut self.w;

@@ -1,3 +1,5 @@
+#define RASTER
+#include "raster_dome.slang"
 #include "sky.slang"
 
 struct Push {
@@ -19,5 +21,12 @@ void sky_plain(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= pc.size)) return;
     float2 uv = (float2(id.xy) + .5) / float2(pc.size);
     float a = (uv.x - .5) * 2 * PI, t = uv.y * PI;
-    make(id.xy, sky_full(scene(pc.f), float3(sin(t) * cos(a), cos(t), sin(t) * sin(a)), false));
+    Scene f = scene(pc.f);
+    float3 d = float3(sin(t) * cos(a), cos(t), sin(t) * sin(a));
+    float3 c = (air(f).on & AIR_SKY) != 0 ? sky_air(f, d) * f.sky_intensity : sky_full(f, d, false);
+    if ((air(f).on & AIR_CLOUDS) != 0) {
+        float4 s = dome_at(f, d);
+        c = c * s.a + s.rgb;
+    }
+    make(id.xy, c);
 }

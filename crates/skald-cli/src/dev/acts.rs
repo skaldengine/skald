@@ -7,10 +7,13 @@ use skald_core::{assets::Folder, world::World};
 use skald_edit::actions::Args;
 use std::time::Instant;
 
+fn is_ours(r: &Request) -> bool {
+    acts::is_command(&r.cmd) || r.cmd == acts::permit::NAME
+}
 impl Dev {
     pub fn asked(&mut self) -> Vec<Request> {
         self.held.extend(self.requests.try_iter());
-        let (ours, others) = std::mem::take(&mut self.held).into_iter().partition(|r| acts::is_command(&r.cmd));
+        let (ours, others) = std::mem::take(&mut self.held).into_iter().partition(is_ours);
         self.held = others;
         ours
     }

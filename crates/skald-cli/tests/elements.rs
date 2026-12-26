@@ -173,6 +173,12 @@ fn both_panels_for_2d_show_what_they_did() {
     Project::new("flat", "platformer2d").with("platformer").run("flat.json", &[]);
 }
 #[test]
+fn objects_of_a_2d_scene_have_grips_for_body_and_light() {
+    let game = Project::new("grove", "platformer2d").with("platformer");
+    copy(&steps("grove"), &game.0);
+    game.run("grove.json", &["--scene", "grove", "--size", "1366x768"]);
+}
+#[test]
 fn a_project_opens_from_the_first_window() {
     Project::cellar("front").run("front.json", &["--projects"]);
 }

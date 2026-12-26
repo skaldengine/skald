@@ -11,6 +11,7 @@ mod objects;
 mod old;
 mod reload;
 mod scene;
+mod told;
 
 use skald_core::{assets::Assets, script::Game};
 use support::{game, run};

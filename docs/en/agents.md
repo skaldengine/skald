@@ -244,7 +244,7 @@ skald object set "market/*" light.power=9
 skald edit end
 ```
 
-The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none.
+The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. Packages, versions and `skald build` wait like this in every open editor, unless its human switched the questions off. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none.
 
 While the editor is open, an answer also has `news`: what the human or another agent did since the last command, for example `human: market/campfire light.power 6 → 9`. So nobody works on an old state. If the human changed a value the agent has not seen yet, its command changes nothing and says `changed_meanwhile` with both values. The agent reads again and decides, or repeats the command with `--over`. *This one* is easy to say, too: the human selects a thing, and `skald object get selected` reads it. See [Working beside others](editor.md#working-beside-others).
 

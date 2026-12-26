@@ -99,9 +99,15 @@ Not everybody wants such a list. The buttons at the top of *Review*, also in *Se
 | *Ask first* | Nothing changes until you say yes. What an agent asks for stands at the top of *Review* |
 | *Off* | Changes count at once and wait for nothing. What was in the list counts as accepted. *Bring the list back* undoes the choice |
 
-With *Ask first* a card says what would change, with the old and the new value. *Accept* does it, *Reject* drops it, and the cross in front of a value leaves out only this one. In the hierarchy an object somebody asks about has an empty violet ring. The cards wait in `cache/editor/<game>/proposals/`, also while the editor is closed. If you change something meanwhile and a card no longer fits, it stays there and says why. Whoever switches the review off while something waits is asked whether it is applied or dropped.
+With *Ask first* a card says what would change, with the old and the new value. *Accept* does it, *Reject* drops it, and the cross in front of a value leaves out only this one.
+
+The eye on a card shows the scene as it would be, before anything has happened. The eye beside the name of a task does so for everything that waits in it. A bar above the scene switches between *Before* and *After*, and has *Accept* and *Reject*. The cross ends the preview, and the card still waits. If you change something yourself meanwhile, the preview takes it along; while you drag, it goes back to *Before*. It ends when you play or open another scene. *Compare before and after a proposal* in Ctrl+K does the same, and takes a key of your own under *Settings*. Whole files that are moved, copied or deleted cannot be looked at this way.
+
+In the hierarchy an object somebody asks about has an empty violet ring. The cards wait in `cache/editor/<game>/proposals/`, also while the editor is closed. If you change something meanwhile and a card no longer fits, it stays there and says why. Whoever switches the review off while something waits is asked whether it is applied or dropped.
 
 One thing asks in all three ways: an agent that deletes more than 20 objects in one task, or any file. A bar above the scene then says what, with *Show*, *Delete* and *Refuse*. `ask_before_large_delete = false` or another number for `large_delete` in `agents.toml` change that. The file lies in the folder of your settings, not in the project.
+
+What reaches beyond the scenes asks as well, unless you chose *Off*: an agent that adds, updates or takes out [packages](packages.md), keeps a version or goes back to one, or builds the game. The bar says what, with *Show*, *Allow* and *Refuse*, and the card in *Review* lists the details, for example what a package brings and uses. After *Allow* the editor does it itself and says how it went. *Accept everything others changed* leaves these out, each one wants its own answer. This keeps you from being surprised, it is no lock: whoever writes your files directly, or works while no editor is open, asks nobody.
 
 While an agent works, the top bar has a violet button with its name, and with a number if something waits for you. A click opens *Review*. A right click opens a menu: *Pause agents* refuses every change until you let them go on, the three ways from above, and *End the connection* for a single one. Agents see what you select and what you change, and are told about it with their next command. If you changed a value an agent has not seen yet, its command does not overwrite it. It can also select something for you or show it to you, but not while you type or drag: then you get a note.
 
@@ -231,7 +237,7 @@ A scene made of objects shows them as a tree, each below its parent. Scenes in t
 
 A diamond and a name behind an object say which prefab it is made from. Its parts stand below it, and a click selects one: what you change there belongs only to this copy. A dot marks what is other than in the prefab. In the picture a click takes the whole copy, a double click goes one level deeper, and P opens the prefab itself.
 
-While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. What only a script knows, such as its own variables, is not written.
+While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. The values of your own components go along, also those a script changed: a field that holds an object gets its path. So do the parts of a prefab copy: what is other than in the prefab, what is gone and what hangs below them. If something cannot stand in a file, a message names it: variables that are not in `component({ … })`, functions, parts without a name, joints to objects outside.
 
 The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`, and `by:` for who changed it. A minus in front turns it around. What fits is shown with everything above it.
 
@@ -612,7 +618,7 @@ What is selected has squares to drag, all of them with the tool Select, and thos
 
 | Selected | Drag |
 |---|---|
-| a thing with a `body` | each side of its box, with Alt both sides at once. A round body has one square for its size |
+| a thing with a `body`, an object with a `body2d`, also a part of a prefab copy | each side of its box, with Alt both sides at once. A round body has one square for its size |
 | a lamp, or a thing with a `light` | its `range`. A spot also has the direction it shines in, or the `target` it shines at. A light on a thing also has its place there |
 | `[[pool]]` | the four edges and corners of the water |
 | `[canvas]` | the middle of the picture, and the edges and corners of `bounds` |

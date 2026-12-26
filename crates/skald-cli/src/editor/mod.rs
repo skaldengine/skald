@@ -14,6 +14,7 @@ mod held;
 mod input;
 mod pace;
 mod perform;
+mod permit;
 mod play;
 mod rewind;
 mod script;

@@ -12,7 +12,7 @@ mod world;
 
 pub use acts::{running, seen};
 pub use headless::headless;
-pub use link::{Line, ask, begin, ensure, runs};
+pub use link::{Line, ask, begin, edits, ensure, runs};
 pub use lock::By;
 pub use server::Request;
 

@@ -101,7 +101,13 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::types::run(root, game)?));
             Ok(())
         }
-        Cmd::Build(o) => tools::build(root, game, o),
+        Cmd::Build(o) => match tools::may_build(root, game, &o)? {
+            Some(answer) => {
+                println!("{}", client::pretty(&answer));
+                Ok(())
+            }
+            None => tools::build(root, game, o),
+        },
         Cmd::Text(t) => tools::text::run(root, game, &t),
         Cmd::Host(o) => net::host(root, game, o),
         Cmd::Net(c) => net::run(root, game, c),

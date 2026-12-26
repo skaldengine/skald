@@ -95,7 +95,7 @@ racing 1.1.0 by Skald (official)
   licence  Apache-2.0
 ```
 
-`uses     network` means that the package may talk to other computers, see [A package that uses the network](#a-package-that-uses-the-network). If the package is not one of Skald, `add` asks before it loads anything from the list. An update asks again only when it brings shaders or uses something that the version before did not. Without a terminal, for example for an agent, the answer has the same facts under `ask`, nothing is changed, and the command does it when it is called again with `--yes`. A package from Git has to be loaded before Skald can say what is in it. It lies in the shared folder then, but no game uses it yet. A folder on your computer is never asked about.
+`uses     network` means that the package may talk to other computers, see [A package that uses the network](#a-package-that-uses-the-network). If the package is not one of Skald, `add` asks before it loads anything from the list. An update asks again only when it brings shaders or uses something that the version before did not. Without a terminal, for example for an agent, the answer has the same facts under `ask`, nothing is changed, and the command does it when it is called again with `--yes`. If the editor is open, the human is asked there instead, see [Working beside others](editor.md#working-beside-others). A package from Git has to be loaded before Skald can say what is in it. It lies in the shared folder then, but no game uses it yet. A folder on your computer is never asked about.
 
 A package may come from four places:
 

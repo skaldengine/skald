@@ -32,6 +32,7 @@ pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
 pub use files::{Guess, Place, Plan, SHELVES, Shelf, What};
 pub use history::{Changes, Left, Over, Turned, clash, left_alone};
+pub use link::Seen;
 pub use named::{Named, Use, Uses, scene_texts};
 pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
 pub use objects::{ObjectValues, Objects, Standing, WorldPlace};
@@ -62,6 +63,7 @@ pub struct Project {
     next: u32,
     revision: u64,
     shown: link::Shown,
+    pretended: Option<Seen>,
     conflicts: Vec<Conflict>,
     index: index::Index,
     trial: Option<trial::Trial>,
@@ -82,6 +84,7 @@ impl Project {
             next: 1,
             revision: 0,
             shown: Default::default(),
+            pretended: None,
             conflicts: vec![],
             index: Default::default(),
             trial: None,
