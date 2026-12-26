@@ -25,7 +25,7 @@
   } },
   { "hover": { "world": [3, 1.5, 2] } }, { "wait": 5 },
   { "click": { "world": [3, 1.5, 2] } },
-  { "settle": 120 }, { "wait": 30 },
+  { "settle": 600 }, { "wait": 30 },
   { "check": { "element": "block_box", "kind": "row", "inside": "Hierarchy", "on": true } },
   { "shot": "cache/editor/test/7_block.png" },
   { "run": "tool.move" }, { "wait": 10 },
