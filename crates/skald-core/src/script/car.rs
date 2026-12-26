@@ -6,6 +6,8 @@ mod tape;
 mod track;
 mod wheels;
 pub(super) use build::rate;
+#[cfg(feature = "debug")]
+pub(super) use course::Course;
 pub(super) use tape::methods as tape;
 pub(super) use track::{describe, track, track_at};
 

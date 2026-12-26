@@ -104,7 +104,7 @@ pub(super) fn register(lua: &Lua, t: &Table) -> R<()> {
             Some(k) => k.text(c)?,
             None => return bad("there are no components here"),
         };
-        code::chunk(lua, &c.file, &text).eval::<Value>()
+        code::run::<Value>(lua, &c.file, &text)
     };
     t.set("run", lua.create_function(run)?)?;
     let unknown = |lua: &Lua, (name, key): (String, String)| {

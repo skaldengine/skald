@@ -1,4 +1,5 @@
 use super::Session;
+use crate::engine::Engine;
 use skald_core::ui::{Text, Ui};
 
 const WHITE: [f32; 4] = [0.92, 0.95, 1.0, 1.0];
@@ -17,7 +18,9 @@ impl Session {
         if self.overlay > 1 {
             self.show_passes(ui);
         }
-        if self.halts() {
+        if let Some(s) = stopped(&self.e) {
+            line(ui, 24.0, 1050.0, &s, [1.0, 0.8, 0.4, 1.0], 18.0);
+        } else if self.halts() {
             line(ui, 24.0, 1050.0, "PAUSED", [1.0, 0.8, 0.4, 1.0], 18.0);
         }
         if self.error.is_some() || self.banner.is_some() {
@@ -76,6 +79,16 @@ fn show(ui: &mut Ui, title: &str, text: &str) {
     for (i, r) in rows.iter().enumerate() {
         ui.text(90.0, 198.0 + i as f32 * 28.0, r, Text { size: 15.0, ..Default::default() });
     }
+}
+#[cfg(feature = "dev")]
+fn stopped(e: &Engine) -> Option<String> {
+    let s = skald_core::script::debug::stopped().filter(|_| e.is_stopped())?;
+    let why = s.text.lines().next().filter(|t| !t.is_empty()).map(|t| format!("   {t}")).unwrap_or_default();
+    Some(format!("STOPPED AT {}:{}{why}", s.file, s.line))
+}
+#[cfg(not(feature = "dev"))]
+fn stopped(_: &Engine) -> Option<String> {
+    None
 }
 fn wrap(s: &str, n: usize) -> Vec<String> {
     s.chars().collect::<Vec<_>>().chunks(n).map(|c| c.iter().collect()).collect()

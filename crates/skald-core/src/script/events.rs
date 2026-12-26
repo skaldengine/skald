@@ -49,7 +49,7 @@ impl Script {
         }
         wrong.hear(component::sweep(&self.lua));
         if !w.borrow().blind {
-            if let Some(d) = &self.draw {
+            if let Some(d) = &*self.draw.borrow() {
                 wrong.hear(d.call::<()>(()));
             }
             wrong.hear(self.paint.call::<()>(()));

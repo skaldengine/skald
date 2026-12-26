@@ -42,8 +42,13 @@ local frozen = false
 local now = { of = nil, guard = nil, failed = nil }
 _now = now
 local late = _late or function() return false end
+local fault = _fault or function() end
 
-local function trace(e) return debug.traceback(tostring(e), 2) end
+local function plain(e) return debug.traceback(tostring(e), 2) end
+local function trace(e)
+    fault(e)
+    return debug.traceback(tostring(e), 2)
+end
 local function add_to(wrong, why)
     if not why then return wrong end
     wrong = wrong or {}
@@ -66,6 +71,7 @@ local function resume(t, ...)
     if not ok then
         t.dead = true
         if t.excuse and t.excuse(t) then return nil end
+        fault(kind, t.co)
         local text = debug.traceback(t.co, tostring(kind))
         if not t.of then return text end
         now.failed(t.of, t.what or "go", text)
@@ -77,7 +83,7 @@ local function resume(t, ...)
 end
 
 local function holds(t)
-    local ok, value = xpcall(t.arg, trace)
+    local ok, value = xpcall(t.arg, if t.excuse then plain else trace)
     if ok then return value, nil end
     t.dead = true
     if t.excuse and t.excuse(t) then return false, nil end

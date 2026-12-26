@@ -2,6 +2,7 @@ local K = require("skald/component/kind")
 local L = { on = {} }
 local objects = L.on
 local now = _now
+local fault = _fault or function() end
 local ticks, draws, fresh = {}, {}, {}
 local busy, stale = false, false
 
@@ -20,10 +21,14 @@ local function fail(c, what, text)
     silence(c)
     _objects.fault(c.object, l.kind.word, what, text)
 end
+local function note(e)
+    fault(e)
+    return _objects.note(e)
+end
 local function run(c, what, f, ...)
     local before = now.of
     now.of = c
-    local ok, text = xpcall(f, _objects.note, ...)
+    local ok, text = xpcall(f, note, ...)
     now.of = before
     if not ok then fail(c, what, text) end
     return ok
@@ -188,7 +193,7 @@ local function round(list, what, dt)
     end
     busy = true
     while at < count do
-        local ok, text = xpcall(pass, _objects.note)
+        local ok, text = xpcall(pass, note)
         if not ok then fail(list[at], what, text) end
     end
     busy, now.of = false, nil

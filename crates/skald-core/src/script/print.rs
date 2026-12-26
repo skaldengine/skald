@@ -1,4 +1,4 @@
-use super::{R, access::with};
+use super::{R, access::with, debug};
 use mlua::{Function, Lua, MultiValue};
 
 const LINES: usize = 200;
@@ -13,6 +13,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("print", print)
 }
 pub(super) fn say(lua: &Lua, line: String) -> R<()> {
+    debug::told(&line);
     with(lua, |w| {
         w.log.push(line);
         let n = w.log.len();

@@ -11,6 +11,8 @@ pub(super) mod value;
 mod voice;
 
 pub use heap::Heap;
+#[cfg(feature = "debug")]
+pub(super) use player::InputOf;
 pub(super) use sim::fields as sim_fields;
 pub(super) use value::EntNet;
 
@@ -22,10 +24,12 @@ use super::{
 };
 use crate::net::{Deed, From, Message, Net, Past, Player, ray, round};
 use mlua::{FromLua, Function, Lua, MultiValue, UserData, UserDataFields, UserDataMethods, Value};
-use player::{PlayerU, who};
+pub(super) use player::PlayerU;
+use player::who;
 use skald_net::share::{Kind, Value as V};
 use std::{cell::RefCell, rc::Rc};
-use value::{StateU, take};
+pub(super) use value::StateU;
+use value::take;
 
 pub type SharedNet = Rc<RefCell<Net>>;
 
