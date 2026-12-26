@@ -1,0 +1,26 @@
+name: Trial of packages
+on:
+  push:
+    branches: [try-packages-split]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  packages:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: 51918377290
+          pattern: skald-windows-*
+          path: ${{ runner.temp }}/got
+          github-token: ${{ github.token }}
+      - run: |
+          cd "$RUNNER_TEMP/got" && ls -R | head -30
+          engine=$(dirname "$(find . -name skald.exe | head -1)")
+          cd "$GITHUB_WORKSPACE" && python scripts/try_packages.py "$RUNNER_TEMP/got/$engine"
