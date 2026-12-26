@@ -1,4 +1,4 @@
-use super::{Tool, craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, shapes, signs::Signs};
+use super::{Tool, craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, marks, shapes, signs::Signs};
 use crate::{editor::Cx, theme::ACCENT};
 use egui::{Key, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind, Ui};
 use skald_render::Pick;
@@ -103,6 +103,17 @@ impl Tools {
         } else {
             cx.ed.select.hover = None;
         }
+    }
+    pub fn names(&self, ui: &mut Ui, cx: &Cx) {
+        if !marks::heard(ui) {
+            return;
+        }
+        let p = cx.ed.look.proj();
+        if cx.ed.look.show.icons {
+            marks::group(ui, "Symbols", &self.signs.marks(cx, &p));
+        }
+        let grips = if cx.ed.look.flat { self.grips.marks(cx, &p) } else { self.dots.marks(cx, &p) };
+        marks::group(ui, "Grips", &grips);
     }
     fn hover(&mut self, cx: &mut Cx, mouse: Option<Pos2>) {
         let Some(m) = mouse.filter(|m| self.last != Some(*m)) else { return };
