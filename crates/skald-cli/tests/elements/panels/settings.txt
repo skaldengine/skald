@@ -103,6 +103,10 @@ panel "Settings"
   button "Usual keys of Open the prefab in place" hidden
   row "Back out of the prefab" = "Shift+P" hidden
   button "Usual keys of Back out of the prefab" hidden
+  row "Empty object" = "Ctrl+Shift+N" hidden
+  button "Usual keys of Empty object" hidden
+  row "Empty child" = "Shift+Alt+N" hidden
+  button "Usual keys of Empty child" hidden
   row "Invisible wall" hidden
   button "Usual keys of Invisible wall" hidden
   row "Point light" hidden
@@ -449,7 +453,3 @@ panel "Settings"
   button "Usual keys of Take back everything others changed" hidden
   row "Explain the selection" = "F1" hidden
   button "Usual keys of Explain the selection" hidden
-  row "Empty object" = "Ctrl+Shift+N" hidden
-  button "Usual keys of Empty object" hidden
-  row "Empty child" = "Shift+Alt+N" hidden
-  button "Usual keys of Empty child" hidden

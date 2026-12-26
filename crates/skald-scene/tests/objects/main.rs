@@ -1,10 +1,14 @@
 mod components;
+mod loading;
 mod merge;
 mod reading;
+mod same;
 mod short;
 
 use serde_json::json;
+use skald_files::Workspace;
 use skald_scene::object::{Component, Components, Fault, Field, Object, Owner, Want, read};
+use skald_ui::Folder;
 use std::path::PathBuf;
 
 pub fn file(name: &str) -> Option<String> {
@@ -44,4 +48,11 @@ pub fn text_as_scene(scene: &str, prefabs: Option<&toml::Table>) -> Result<Vec<O
 }
 pub fn one<'a>(all: &'a [Object], path: &str) -> &'a Object {
     all.iter().find(|o| o.path.text() == path).unwrap_or_else(|| panic!("there is no '{path}'"))
+}
+pub fn folder(files: Vec<(String, String)>) -> Folder {
+    let root = Workspace::flat(std::env::temp_dir().join("skald_scene_without_files"));
+    let info = toml::from_str("title = \"x\"\nstart = \"x\"\n").unwrap();
+    let folder = Folder::with(&root, &root.game("x"), info);
+    folder.unsaved.replace(files.into_iter().map(|(name, text)| (name, text.into())).collect());
+    folder
 }

@@ -1,4 +1,4 @@
-use super::{EffectRef, FireDesc, LightDesc, Origin};
+use super::{EffectRef, EmitterDesc, FireDesc, Hang, LightDesc, Origin};
 use crate::{BoatDesc, LadderDesc, PlaneDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -98,6 +98,10 @@ pub struct EntityDesc {
     pub effect: Option<EffectRef>,
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
+    #[serde(skip)]
+    pub hang: Option<Box<Hang>>,
+    #[serde(skip)]
+    pub sound: Option<Box<EmitterDesc>>,
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
     pub rope: Option<RopeDesc>,
@@ -145,6 +149,8 @@ impl Default for EntityDesc {
             fire: None,
             effect: None,
             origin: None,
+            hang: None,
+            sound: None,
             climb: None,
             ladder: None,
             rope: None,
