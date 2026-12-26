@@ -260,3 +260,26 @@ fn who_is_far_away_thinks_less_often_but_wakes_at_once() {
     assert_eq!(text(g, "ai.who('far').level"), "combat");
     assert!(text(g, "table.concat(ai.why('far'), ' ')").contains("Its enemy is hero"));
 }
+
+#[test]
+fn a_search_for_places_takes_whole_numbers_by_their_word() {
+    let (_, mut g) = field("squad_whole");
+    let g = &mut g;
+    g.eval("at = hero.e.pos + v3(0, 0, 2)").unwrap();
+    let nearest = "nav:seek({ at = at, from = at, radius = 14, range = { hero.e, 8, 16, 1 }, path = 0.4 })[1].pos";
+    let away = number(g, &format!("dist({nearest}, at)"));
+    assert!(away > 5.0, "a place {away} m from here is not 8 m from the hero");
+    let wrong = g.eval("nav:seek({ at = at, range = { hero.e, 'far' } })").unwrap_err().to_string();
+    assert!(wrong.contains("'range' needs a number in place 2"), "{wrong}");
+}
+
+#[test]
+fn who_is_badly_hurt_gets_away_from_the_enemy() {
+    let (a, mut g) = field("squad_hurt");
+    let g = &mut g;
+    g.eval("blade('m1', hero.e.pos + v3(0, 0, 3)) all.m1.f.hp = 5 tell()").unwrap();
+    g.eval("most = 0 watch = function() most = math.max(most, dist(all.m1.e.pos, hero.e.pos)) end").unwrap();
+    run(g, &a, 400);
+    let (most, doing) = (number(g, "most"), text(g, "table.concat(ai.why('m1'), ' ')"));
+    assert!(most > 6.5, "only {most} m away: {doing}");
+}

@@ -9,6 +9,10 @@ A component may do anything in `disable`, also switch off or move another object
 - `add_method` holds a borrow of the userdata during the call. Everything that may run a component is an `add_function` with `Ent` as its first argument.
 - `add_field_method_set` and `add_field_function_set` take an `FnMut` and refuse a second call from inside with *mutable callback called recursively*. `e.active = …` and `e.parent = …` are therefore set in `__newindex` (`nested` in `script/object/fields.rs`), which `mlua` asks for every name that has no setter. `NESTED` tells `skald types` that both can be written.
 
+## Numbers from Luau
+
+`mlua` hands over `8` and `4 / 2` as `Value::Integer`, and `as_f32` and `as_f64` answer `None` for these. `nav:seek` read `range = { foe, 8, 16 }` as 0 to 10 because of that. Whoever takes a `Value` apart asks `amount` in `script/access.rs`.
+
 ## Objects as keys
 
 `script/entity.rs` keeps one handle per object in a table with weak values, so `a == b` and `t[e]` work. The table has to stay weak: a strong one kept every object that ever existed. A test asks `count` for it.
