@@ -98,7 +98,7 @@ impl Passes {
     }
 }
 
-const LIGHT: [&str; 15] = [
+const LIGHT: [&str; 17] = [
     "air_ambient.slang",
     "air_tables.slang",
     "cloth.slang",
@@ -113,6 +113,8 @@ const LIGHT: [&str; 15] = [
     "post_debug.slang",
     "skin.slang",
     "ui.slang",
+    "ui_bare.slang",
+    "ui_painted.slang",
     "ui_plain.slang",
 ];
 pub(crate) fn rests(file: &str) -> bool {

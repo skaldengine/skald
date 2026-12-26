@@ -1,5 +1,5 @@
 use anyhow::Result;
-use skald_gpu::{Cmd, Gpu, Image, ImageDesc, vk};
+use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Menus, vk};
 use std::ops::Deref;
 
 pub struct Picture {
@@ -15,7 +15,7 @@ impl Deref for Picture {
 impl Picture {
     pub fn new(gpu: &Gpu, name: &str, format: vk::Format, [w, h]: [u32; 2]) -> Result<Self> {
         let d = || ImageDesc::d2(name, format, w, h);
-        if !gpu.limits.plain {
+        if gpu.menus() == Menus::Rich {
             return Ok(Self { drawn: gpu.image(&d().storage().color())?, made: None });
         }
         Ok(Self { drawn: gpu.image(&d().color())?, made: Some(gpu.image(&d().storage())?) })

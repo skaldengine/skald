@@ -1,15 +1,28 @@
+mod bare;
+mod painted;
+mod place;
 mod plain;
+mod raster;
 
 use super::{
     Ctx,
+    picture::Picture,
     pipes::{F16, overlay},
 };
 use crate::{Sheet, UiFrame, UiItem, View, gpu_types::FrameGpu, res::Resources};
 use anyhow::Result;
+use bare::Bare;
 use bytemuck::{Pod, Zeroable};
+use painted::Painted;
 use plain::Plain;
-use skald_gpu::{Attach, Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
-use std::collections::HashMap;
+use skald_gpu::{Attach, Cmd, Gpu, Image, ImageDesc, Menus, Pipe, Pipelines, vk};
+use std::{collections::HashMap, sync::Once};
+
+const FONT: u32 = 1;
+const VERTICAL: u32 = 2;
+const LETTER: u32 = 4;
+const PICTURE: u32 = 5;
+const OWN: u32 = 8;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -22,40 +35,78 @@ pub(super) struct UiPush {
     pub(super) depth: u32,
 }
 
+#[derive(Clone, Copy)]
+pub struct Font<'a> {
+    pub tex: u32,
+    pub px: Option<&'a Sheet>,
+}
+#[derive(Clone, Copy, PartialEq, Hash, Debug)]
+enum Source {
+    Font,
+    Sheet(u32),
+}
+#[derive(Default)]
+struct Sheets(HashMap<u64, Image>);
+impl Sheets {
+    fn tex(&self, v: &View, from: Source, font: Font) -> u32 {
+        let Source::Sheet(n) = from else { return font.tex };
+        let sheet = n.checked_sub(1).and_then(|s| v.sheets.get(s as usize));
+        sheet.and_then(|s| self.0.get(&s.id)).map_or(0, |i| i.tex)
+    }
+}
+
 pub struct Ui {
     pipe: Pipe,
     wide: Pipe,
     plain: Plain,
-    sheets: HashMap<u64, Image>,
+    bare: Bare,
+    painted: Painted,
+    sheets: Sheets,
     idle: HashMap<u64, u32>,
 }
 impl Ui {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Self {
-        let simple = gpu.limits.plain;
+        let way = gpu.menus();
         let mut pipe = |name, format| {
             let d = overlay(name, "ui.slang", ["vs", "fs"], format);
-            if simple { pl.later(d) } else { pl.add(d) }
+            if way == Menus::Rich { pl.add(d) } else { pl.later(d) }
         };
         let (pipe, wide) = (pipe("ui", vk::Format::R8G8B8A8_UNORM), pipe("ui hdr", F16));
-        let plain = Plain::new(pl, simple);
-        Self { pipe, wide, plain, sheets: HashMap::new(), idle: HashMap::new() }
+        let plain = Plain::new(pl, way == Menus::Plain);
+        let bare = Bare::new(pl, way == Menus::Bare);
+        let painted = Painted::new(pl, way == Menus::Painted);
+        Self { pipe, wide, plain, bare, painted, sheets: Sheets::default(), idle: HashMap::new() }
+    }
+    fn simple(&self, cmd: &Cmd, pl: &Pipelines, v: &View, font: Font, on: &Picture, size: [u32; 2]) -> Result<bool> {
+        let (way, all) = (cmd.gpu.menus(), (&self.sheets, font));
+        if way != Menus::Rich && v.ui.iter().any(|i| i.kind == OWN) {
+            static SAID: Once = Once::new();
+            SAID.call_once(|| {
+                log::warn!("This graphics card draws menus in a simple way, without shaders of the game.")
+            });
+        }
+        let to = (&**on, size.map(|s| s as f32));
+        match way {
+            Menus::Rich => return Ok(false),
+            Menus::Plain => self.plain.draw(cmd, pl, v, all, to),
+            Menus::Bare => self.bare.draw(cmd, pl, v, all, to),
+            Menus::Painted => self.painted.draw(cmd, pl, v, font, on, size)?,
+        }
+        Ok(true)
     }
     pub fn renew(&mut self, cmd: &Cmd, v: &View) -> Result<()> {
         for s in &v.sheets {
             self.fetch(cmd, s)?;
         }
-        if self.sheets.len() > v.sheets.len() {
+        if self.sheets.0.len() > v.sheets.len() {
             self.forget(cmd, v);
         }
         Ok(())
     }
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, font: u32, on: &Image) {
-        if x.v.ui.is_empty() {
-            return;
-        }
-        if cmd.gpu.limits.plain {
-            let size = x.v.part.map_or(x.t.out, |p| p.whole).map(|v| v as f32);
-            return self.plain.draw(cmd, x.pl, x.v, &|i| self.picture(x.v, i, font), (on, size));
+    pub fn record(&self, cmd: &Cmd, x: &Ctx, font: Font, on: &Picture) -> Result<()> {
+        let whole = x.v.part.map_or(x.t.out, |p| p.whole);
+        if x.v.ui.is_empty() || self.simple(cmd, x.pl, x.v, font, on, whole)? {
+            return Ok(());
         }
         let depth = &x.t.depth[x.cur];
         if x.v.frames.iter().any(|f| f.hide > 0.0) {
@@ -65,8 +116,8 @@ impl Ui {
             items: self.items(cmd, x.v, x.looks[5]),
             frames: if x.v.frames.is_empty() { 0 } else { cmd.data(&x.v.frames) },
             f: x.f,
-            size: x.v.part.map_or(x.t.out, |p| p.whole).map(|v| v as f32),
-            font,
+            size: whole.map(|v| v as f32),
+            font: font.tex,
             depth: depth.tex,
         };
         cmd.render(&[Attach { img: on, clear: None }], None, |c| {
@@ -76,14 +127,11 @@ impl Ui {
             }
             c.draw(x.v.ui.len() as u32 * 6, 1);
         });
+        Ok(())
     }
-    pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, (font, f): (u32, u64), on: &Image, wide: bool) {
-        if v.ui.is_empty() {
-            return;
-        }
-        if cmd.gpu.limits.plain {
-            let size = [on.w() as f32, on.h() as f32];
-            return self.plain.draw(cmd, pl, v, &|i| self.picture(v, i, font), (on, size));
+    pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, (font, f): (Font, u64), on: &Picture) -> Result<()> {
+        if v.ui.is_empty() || self.simple(cmd, pl, v, font, on, [on.w(), on.h()])? {
+            return Ok(());
         }
         let frames: Vec<_> = v.frames.iter().map(|f| UiFrame { hide: 0.0, ..*f }).collect();
         let up = UiPush {
@@ -91,24 +139,25 @@ impl Ui {
             frames: if frames.is_empty() { 0 } else { cmd.data(&frames) },
             f,
             size: [on.w() as f32, on.h() as f32],
-            font,
-            depth: font,
+            font: font.tex,
+            depth: font.tex,
         };
         cmd.render(&[Attach { img: on, clear: None }], None, |c| {
-            c.bind(pl.get(if wide { self.wide } else { self.pipe }), &up);
+            c.bind(pl.get(if on.format == F16 { self.wide } else { self.pipe }), &up);
             c.draw(v.ui.len() as u32 * 6, 1);
         });
+        Ok(())
     }
     fn fetch(&mut self, cmd: &Cmd, s: &Sheet) -> Result<()> {
         let mut i = s.lock();
-        let Some(img) = self.sheets.get(&s.id) else {
+        let Some(img) = self.sheets.0.get(&s.id) else {
             let format = if s.bytes == 1 { vk::Format::R8_UNORM } else { vk::Format::R8G8B8A8_UNORM };
             let d = ImageDesc::d2("sheet", format, s.size[0], s.size[1]).mips(i.offsets.len() as u32);
             let img = cmd.gpu.image(&d)?;
             cmd.gpu.fill_image(&img, &i.px, &i.offsets)?;
             i.changes();
             cmd.sampled(&[&img]);
-            self.sheets.insert(s.id, img);
+            self.sheets.0.insert(s.id, img);
             return Ok(());
         };
         let todo = i.changes();
@@ -128,25 +177,18 @@ impl Ui {
     }
     fn forget(&mut self, cmd: &Cmd, v: &View) {
         let used = |id: &u64| v.sheets.iter().any(|s| s.id == *id);
-        let ids: Vec<u64> = self.sheets.keys().copied().collect();
+        let ids: Vec<u64> = self.sheets.0.keys().copied().collect();
         for id in ids {
             let n = self.idle.entry(id).or_default();
             *n = if used(&id) { 0 } else { *n + 1 };
             if *n > 600 {
                 self.idle.remove(&id);
-                self.sheets.remove(&id).into_iter().for_each(|i| cmd.gpu.destroy_image(i));
+                self.sheets.0.remove(&id).into_iter().for_each(|i| cmd.gpu.destroy_image(i));
             }
         }
     }
-    fn picture(&self, v: &View, i: &UiItem, font: u32) -> u32 {
-        if i.kind == 1 {
-            return font;
-        }
-        let sheet = i.sheet.checked_sub(1).and_then(|s| v.sheets.get(s as usize));
-        sheet.and_then(|s| self.sheets.get(&s.id)).map_or(0, |i| i.tex)
-    }
     fn items(&self, cmd: &Cmd, v: &View, own: u32) -> u64 {
-        let ids: Vec<u32> = v.sheets.iter().map(|s| self.sheets.get(&s.id).map_or(0, |i| i.tex)).collect();
+        let ids: Vec<u32> = v.sheets.iter().map(|s| self.sheets.0.get(&s.id).map_or(0, |i| i.tex)).collect();
         if ids.is_empty() && v.ui_looks.is_empty() {
             return cmd.data(&v.ui);
         }

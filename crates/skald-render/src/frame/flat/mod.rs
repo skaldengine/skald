@@ -7,7 +7,11 @@ mod targets;
 #[cfg(feature = "web")]
 pub mod web;
 
-use super::{picture::Picture, snap::Snap, ui::Ui};
+use super::{
+    picture::Picture,
+    snap::Snap,
+    ui::{Font, Ui},
+};
 use crate::{FlatView, Look, Part, View};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -42,7 +46,7 @@ struct FlatGpu {
 const NONE: u32 = u32::MAX;
 
 pub struct Set<'a> {
-    pub font: u32,
+    pub font: Font<'a>,
     pub ui: u64,
     pub n: u64,
     pub look: &'a Look,
@@ -128,7 +132,7 @@ impl Flat {
         self.snap.record(cmd, on, s.n)?;
         cmd.scope("ui", |cmd| {
             self.ui.renew(cmd, v)?;
-            self.ui.over(cmd, pl, v, (s.font, s.ui), on, wide);
+            self.ui.over(cmd, pl, v, (s.font, s.ui), on)?;
             self.finish.display(cmd, pl, s, on);
             anyhow::Ok(())
         })

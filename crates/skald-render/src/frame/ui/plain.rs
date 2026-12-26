@@ -1,10 +1,10 @@
+use super::{FONT, Font, LETTER, OWN, PICTURE, Sheets, Source, VERTICAL, place::Place};
 use crate::{
     UiFrame, UiItem, View,
     frame::pipes::{F16, overlay},
 };
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Cmd, Image, Pipe, Pipelines, vk};
-use std::sync::Once;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -27,11 +27,6 @@ struct Corner {
     more: [f32; 3],
     scale: [f32; 2],
 }
-const FONT: u32 = 1;
-const VERTICAL: u32 = 2;
-const LETTER: u32 = 4;
-const PICTURE: u32 = 5;
-const OWN: u32 = 8;
 const FILE: &str = "ui_plain.slang";
 const STEPS: [([&str; 2], &str); 7] = [
     (["ui plain", "ui plain hdr"], "fs_plain"),
@@ -74,27 +69,15 @@ impl Plain {
         });
         Self { pipes }
     }
-    pub fn draw(
-        &self,
-        cmd: &Cmd,
-        pl: &Pipelines,
-        v: &View,
-        tex: &dyn Fn(&UiItem) -> u32,
-        (on, size): (&Image, [f32; 2]),
-    ) {
-        if v.ui.iter().any(|i| i.kind == OWN) {
-            static SAID: Once = Once::new();
-            SAID.call_once(|| {
-                log::warn!("This graphics card draws menus in a plain way, without shaders of the game.")
-            });
-        }
-        let (corners, runs) = cut(v, size, tex);
+    pub fn draw(&self, cmd: &Cmd, pl: &Pipelines, v: &View, (sheets, font): (&Sheets, Font), on: (&Image, [f32; 2])) {
+        let tex = |i: &UiItem| sheets.tex(v, if i.kind == FONT { Source::Font } else { Source::Sheet(i.sheet) }, font);
+        let (corners, runs) = cut(v, on.1, &tex);
         if runs.is_empty() {
             return;
         }
         let at = cmd.data(&corners);
-        let wide = (on.format == F16) as usize;
-        cmd.render(&[Attach { img: on, clear: None }], None, |c| {
+        let wide = (on.0.format == F16) as usize;
+        cmd.render(&[Attach { img: on.0, clear: None }], None, |c| {
             if let Some(p) = v.part {
                 c.part_of(p.at, p.whole);
             }
@@ -133,7 +116,7 @@ fn corners_of(i: &UiItem, frame: Option<&UiFrame>, sheet: Option<[f32; 2]>, size
     [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]].map(|k| {
         let inner = [k[0] * (w + pad * 2.0) - pad, k[1] * (h + pad * 2.0) - pad];
         let p = [x + inner[0], y + inner[1]];
-        let (pos, near) = placed(p, frame, size);
+        let (pos, near) = Place { frame, size }.put(p);
         let share = [inner[0] / w.max(1e-6), inner[1] / h.max(1e-6)];
         let uv = match i.kind {
             FONT | LETTER | PICTURE => [0, 1].map(|n| i.uv[n] + (i.uv[n + 2] - i.uv[n]) * share[n]),
@@ -159,15 +142,5 @@ fn corners_of(i: &UiItem, frame: Option<&UiFrame>, sheet: Option<[f32; 2]>, size
         }
     })
 }
-fn placed(p: [f32; 2], frame: Option<&UiFrame>, size: [f32; 2]) -> ([f32; 4], f32) {
-    let Some(f) = frame else { return ([p[0] / size[0] * 2.0 - 1.0, p[1] / size[1] * 2.0 - 1.0, 0.0, 1.0], 1.0) };
-    let [x, y, z] = f.m.map(|m| m[0] * p[0] + m[1] * p[1] + m[2]);
-    let pos = [x / size[0] * 2.0 - z, y / size[1] * 2.0 - z, 0.0, z];
-    let turn = |top: f32, row: usize, n: usize| (f.m[row][n] * z - top * f.m[2][n]) / (z * z);
-    let [a, b, c, d] = [turn(x, 0, 0), turn(x, 0, 1), turn(y, 1, 0), turn(y, 1, 1)];
-    let near = (d.hypot(c) + b.hypot(a)) * 0.5 / (a * d - b * c).abs();
-    (pos, if z > 0.0 && near.is_finite() { near.clamp(1e-4, 1e4) } else { 1.0 })
-}
-
 #[cfg(test)]
 mod tests;

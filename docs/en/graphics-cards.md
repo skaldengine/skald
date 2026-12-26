@@ -233,14 +233,18 @@ In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at th
 
 A name that does not exist is not an error, but the log says it: `SKALD_WITHOUT: there is no feature 'ray'. Known: memory_budget, ray_pipeline, …`.
 
-## Menus in the plain way
+## Menus in a simple way
 
-Texts, displays and menus of the game are drawn by one large shader that reads its values from memory. Intel graphics inside the processor lost the card over it, so they get a plain way: the vertex shader reads everything and hands it on, each kind of item has a small shader of its own, and the last picture is computed in one place and drawn in another. It looks the same, with two exceptions:
+Texts, displays and menus of the game are drawn by one large shader that reads its values from memory. Intel graphics inside the processor lost the card over it, so there are three simpler ways:
 
-- A panel in the world does not fade behind things, `hide` of [`ui:panel`](ui.md) counts as 1 there.
-- [Shaders of the game](shaders.md) in menus are left out. The log says so once.
+| `SKALD_PLAIN` | How | What is missing |
+|---|---|---|
+| `0` | One shader for everything. Every card except those below | Nothing |
+| `1` | A small shader for each kind of item, which reads no memory for a pixel. The last picture of a frame is computed in one place and drawn in another. Intel graphics inside the processor | Panels in the world do not fade behind things: `hide` of [`ui:panel`](ui.md) counts as 1. [Shaders of the game](shaders.md) in menus are left out, the log says so once |
+| `2` | Only boxes, letters and pictures made of triangles | The same, and round corners and soft edges |
+| `3` | The processor paints the menus into one picture | The same. It costs time of the processor whenever a menu changes |
 
-`SKALD_PLAIN=1` shows this way on any card, `SKALD_PLAIN=0` forbids it.
+You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess, and it is taken back if the next message names another step.
 
 ## Work beside drawing
 
@@ -339,7 +343,7 @@ After a driver died while it made a pipeline, the next start is a careful one: o
 
 ### When the card stops answering
 
-A driver gives up when one step takes too long or reads where it must not. The game then ends with this message:
+A driver gives up when one step takes too long or reads where it must not. The game then ends with this message, and an editor opens again after it and offers what was not saved:
 
 ```text
 The graphics card stopped working. Start it once more: if it happens again, the message then names the step
