@@ -221,6 +221,7 @@ fn an_intel_card_never_draws_onto_a_picture_that_it_computes() -> Result<()> {
     assert_eq!((last.rw.len(), last.compute().rw.len()), (0, 1));
     fill(s.view());
     s.view().air.gpu.stars = 1.0;
+    s.wood()?;
     s.frames(3)?;
     let painted = ["stars_fs", "paint_fs", "fall_fs"].map(|n| s.does(n) > 0);
     assert_eq!((painted, s.does("shade_plain") > 0), ([true; 3], true));

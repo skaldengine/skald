@@ -76,7 +76,7 @@ The `state` of a feature is one of these:
 | Warning | What it means for you |
 |---|---|
 | `No graphics card in this computer can run Skald. It needs Vulkan 1.3: …` | Install the current driver first. If the warning stays, the card is too old. The lines after it say what each card lacks, for example `… lacks Vulkan 1.3` |
-| `… draws 3D games in a simple way, without forests and effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
+| `… draws 3D games in a simple way, without swell on water and without effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
 | `… runs 2D games only, because for 3D it lacks …: update the graphics driver, and if that does not help, …` | A [2D game](2d.md) works, a 3D scene ends with a message |
 | `SKALD_AS is set, so this is …: remove that variable to use the real card` | The numbers are those of an [old card](#play-an-old-card), not of yours |
 | `… has N MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser` | The game runs. Try the preset `low` or `medium` |
@@ -196,7 +196,7 @@ The lists are in `crates/skald-gpu/src/device/demands.rs`. `missing_for_2d` in `
 
 ## Optional features
 
-3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: reflections only of what is in the picture, [water](architecture.md#water-without-rays) without swell, no effects, no forests. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
+3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: reflections only of what is in the picture, [water](architecture.md#water-without-rays) without swell, no effects, and trees in a wood cast no shadow. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
 
 Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
 
@@ -259,6 +259,7 @@ When the card stops working in a step that draws no menu, the next start of a ga
 | `glow` | `glow`, `pack`, `shrink`, `cascade`, `collect` | Reflected light of 2D scenes |
 | `light` | `light`, `clear`, `cast` | Lamps and shadows of 2D scenes: everything is evenly bright |
 | `extras` | `sprites` | Sparks, water, mist and shaders of the game in 2D scenes |
+| `plants` | `portraits`, `shrink_sheet` | Everything from [`[[scatter]]`](scene-format.md): trees, grass, stones |
 | `quality` | Every other step | Nothing is missing, but the [quality](settings.md#quality) is `low`, whatever the settings say. The settings themselves stay as they are |
 
 The first time this is a guess, because a card can also be lost by chance. So the part is back after 20 starts, and if the card is lost over it again, it stays away. If the card is lost in the same step without that part, the quality goes down, and if it is low already, nothing changes any more: the message only names the step. Losses while the texts, the panels of the editor or the window are drawn, and those where the step is not known, leave nothing out.

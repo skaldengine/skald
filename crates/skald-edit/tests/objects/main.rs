@@ -4,6 +4,7 @@ mod one_form;
 mod order;
 mod prefabs;
 mod rest;
+mod shapes;
 #[path = "../support/mod.rs"]
 mod support;
 mod trips;

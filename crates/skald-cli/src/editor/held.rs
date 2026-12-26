@@ -45,10 +45,13 @@ pub(super) fn wait(ed: &mut Editor, p: Proposal, warnings: Vec<String>) -> Answe
     let id = ed.review.proposals.add(p);
     ed.toasts.add(Tone::Agent, text);
     let mut answer = Answer { warnings, ..Answer::default() };
-    answer.warnings.push(format!("nothing has changed yet, the human decides. skald edit proposal {id} says how"));
+    answer.warnings.push(format!("nothing has happened yet, the human is asked first: {}", look(&id)));
     answer.more.insert("review".into(), json!(Fate::Waiting));
     answer.more.insert("proposal".into(), json!(id));
     answer
+}
+pub(super) fn look(id: &str) -> String {
+    format!("skald edit proposal {id} says whether it was allowed")
 }
 pub(super) fn carry_on(ed: &mut Editor) -> bool {
     let due = ed.review.proposals.due();

@@ -11,6 +11,7 @@ use crate::named::Named;
 use crate::{
     action,
     editor::Cx,
+    make::shapes,
     panel::{Home, Panel, PanelInfo},
     shell::menu,
     theme::{ROW, icons, widgets},
@@ -156,7 +157,7 @@ impl Tree {
             if r.clicked() {
                 cx.ed.select.clear();
             }
-            r.context_menu(|ui| actions(ui, cx, &["edit.paste", "edit.all", "edit.show"]));
+            r.context_menu(|ui| actions(ui, cx, &[shapes::TOP, "edit.paste", "edit.all", "edit.show"]));
         }
     }
     fn act(&mut self, ui: &Ui, cx: &mut Cx, k: usize, a: row::Act) {
@@ -237,6 +238,7 @@ pub fn actions(ui: &mut Ui, cx: &mut Cx, ids: &[&str]) {
     for id in ids {
         match action::find(id) {
             Some(a) => menu::item(ui, cx, a),
+            None if matches!(*id, shapes::TOP | shapes::CHILD) => shapes::list(ui, cx, *id == shapes::CHILD),
             None => drop(ui.separator()),
         }
     }

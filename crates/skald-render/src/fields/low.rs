@@ -21,13 +21,7 @@ pub struct Low {
 }
 
 fn is_low(res: &Resources, k: &KindGpu) -> bool {
-    res.meshes.get(k.mesh as usize).is_some_and(|m| m.max.y - m.min.y <= LOW)
-}
-fn only_low(res: &Resources, mut k: KindGpu) -> KindGpu {
-    if !is_low(res, &k) {
-        k.mesh = u32::MAX;
-    }
-    k
+    res.meshes.get(k.mesh as usize).is_none_or(|m| m.max.y - m.min.y <= LOW)
 }
 fn end(looks: &Looks, near: f32) -> f32 {
     match looks.wind && near > 0.0 {
@@ -43,24 +37,31 @@ fn seen(eye: &Eye, [x, y, z, r]: [f32; 4], far: f32) -> Option<f32> {
 }
 
 impl Fields {
-    pub fn low(&mut self, cmd: &Cmd, res: &Resources, v: &View, eye: &Eye, near: f32) -> Result<Low> {
+    pub fn low(
+        &mut self,
+        cmd: &Cmd,
+        res: &Resources,
+        v: &View,
+        eye: &Eye,
+        (near, sheet): (f32, &dyn Fn(u32) -> u32),
+    ) -> Result<Low> {
         self.update(cmd, v);
         let (mut all, mut blocks): (Vec<FieldGpu>, Vec<(f32, [u32; 2])>) = (vec![], vec![]);
         for f in &v.fields {
             let Some(at) = self.bed(f) else { continue };
-            let kinds: Vec<_> = f.looks.models.iter().map(|m| only_low(res, kind(res, m, f, &|_| u32::MAX))).collect();
+            let kinds: Vec<_> = f.looks.models.iter().map(|m| kind(res, m, f, sheet)).collect();
             if kinds.iter().all(|k| k.mesh == u32::MAX) {
                 continue;
             }
             let nr = all.len() as u32;
-            let far = end(&f.looks, near);
+            let far = end(&f.looks, if kinds.iter().all(|k| is_low(res, k)) { near } else { 0.0 });
             let g = FieldGpu::of(cmd, f, at, &kinds, v);
             all.push(FieldGpu { far, fewer: if far == f.looks.far { g.fewer } else { 0.0 }, ..g });
             let here = f.blocks.iter().enumerate();
             blocks.extend(here.filter_map(|(k, b)| Some((seen(eye, *b, far)?, [nr, k as u32]))));
         }
         if let Some(g) = &v.growth
-            && let Some(f) = g.field(cmd, res, v, &|_| u32::MAX, &|k| only_low(res, k))?
+            && let Some(f) = g.field(cmd, res, v, sheet)?
         {
             let nr = all.len() as u32;
             all.push(f);

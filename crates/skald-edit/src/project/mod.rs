@@ -36,7 +36,7 @@ pub use history::{Changes, Left, Over, Turned, clash, left_alone};
 pub use link::Seen;
 pub use named::{Named, Use, Uses, scene_texts};
 pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
-pub use objects::{ObjectValues, Objects, Standing, WorldPlace};
+pub use objects::{ObjectValues, Objects, Standing, WorldPlace, shape_values};
 pub(crate) use others::PIECES;
 pub use others::{Set, View};
 pub use query::{Info, Sort};

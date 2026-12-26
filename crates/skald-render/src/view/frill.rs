@@ -11,6 +11,7 @@ pub enum Frill {
     Glow,
     Light,
     Extras,
+    Plants,
     Quality,
 }
 struct About {
@@ -22,9 +23,9 @@ struct About {
 const fn about(frill: Frill, word: &'static str, said: &'static str, steps: &'static [&'static str]) -> About {
     About { frill, word, said, steps }
 }
-const NEEDED: [&str; 11] =
-    ["ui", "menu", "lay_over", "interface", "window", "editor", "upload", "pick", "mask", "portraits", "pictures"];
-const ALL: [About; 8] = [
+const NEEDED: [&str; 10] =
+    ["ui", "menu", "lay_over", "interface", "window", "editor", "upload", "pick", "mask", "pictures"];
+const ALL: [About; 9] = [
     about(Frill::Stars, "stars", "leaves out the stars", &["stars"]),
     about(Frill::Weather, "weather", "leaves out rain and snow", &["particles"]),
     about(Frill::Water, "water", "leaves out the water", &["water", "wave_tile"]),
@@ -37,6 +38,7 @@ const ALL: [About; 8] = [
     about(Frill::Glow, "glow", "leaves out reflected light", &["glow", "pack", "shrink", "cascade", "collect"]),
     about(Frill::Light, "light", "leaves out light and shadow of 2D scenes", &["light", "clear", "cast"]),
     about(Frill::Extras, "extras", "leaves out sparks, water, mist and own shaders of 2D scenes", &["sprites"]),
+    about(Frill::Plants, "plants", "leaves out scattered plants and stones", &["portraits", "shrink_sheet"]),
     about(Frill::Quality, "quality", "draws with the quality low, whatever the settings say,", &[]),
 ];
 
@@ -50,8 +52,17 @@ impl Frill {
     pub fn said(self) -> &'static str {
         self.about().said
     }
-    pub const EVERY: [Self; 8] =
-        [Self::Stars, Self::Weather, Self::Water, Self::Clouds, Self::Glow, Self::Light, Self::Extras, Self::Quality];
+    pub const EVERY: [Self; 9] = [
+        Self::Stars,
+        Self::Weather,
+        Self::Water,
+        Self::Clouds,
+        Self::Glow,
+        Self::Light,
+        Self::Extras,
+        Self::Plants,
+        Self::Quality,
+    ];
     pub fn from_word(word: &str) -> Option<Self> {
         ALL.iter().find(|a| a.word == word).map(|a| a.frill)
     }
@@ -81,6 +92,7 @@ impl View {
                     let kept = |b: Brush| matches!(b, Brush::Plain | Brush::Multiply);
                     flat.into_iter().for_each(|w| w.runs.retain(|r| kept(r.brush)));
                 }
+                Frill::Plants => self.fields.clear(),
                 Frill::Quality => {}
             }
         }
