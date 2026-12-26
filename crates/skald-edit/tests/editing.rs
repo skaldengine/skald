@@ -129,6 +129,20 @@ fn things_come_go_and_move() {
     assert!(p.move_to(&[env], part, None).unwrap_err().to_string().contains("main file"));
 }
 #[test]
+fn a_copy_leaves_the_heading_of_its_section_behind() {
+    let near = "# holds the door\n[[entity]]\nname = \"post\"   # oak\nmodel = \"post\"\n";
+    let text = format!("[env]\nfog = 0.1\n\n# ---------- Gate\n{near}\n[[entity]]\nmodel = \"rock\"\n");
+    let g = Place::new("heading", &[("scenes/gate.toml", text.as_str())]);
+    let mut p = Project::new(g.game());
+    p.open_scene("gate").unwrap();
+    let post = p.find("gate", "post").unwrap();
+    p.duplicate(&[post.into()]).unwrap();
+    let two = near.replace("\"post\"   #", "\"post_2\"   #");
+    assert_eq!(p.text("scenes/gate.toml").unwrap(), text.replace(near, &format!("{near}\n{two}")));
+    p.undo();
+    assert_eq!(p.text("scenes/gate.toml").unwrap(), text);
+}
+#[test]
 fn rows_are_things_too() {
     let (g, mut p) = valley("rows");
     let part = "scenes/valley/rocks.toml";
