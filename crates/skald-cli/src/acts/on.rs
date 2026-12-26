@@ -60,6 +60,7 @@ pub fn act_as(
     Ok((answer, said))
 }
 pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, args: &Args) -> Result<Value> {
+    p.packs = folder.packs.clone();
     let seen = p.refresh()?;
     let is_agent = p.speaker().is_some_and(|by| by.kind == Who::Agent);
     if is_agent && !args.yes("yes") && !args.yes("dry") && DELETES.contains(&name) {

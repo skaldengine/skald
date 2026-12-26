@@ -218,6 +218,19 @@ fn a_meadow_without_mesh_shaders_and_rays() -> Result<()> {
     Ok(())
 }
 #[test]
+fn the_lowest_quality_draws_no_grass_far_away() -> Result<()> {
+    let mut s = Stage::weak()?;
+    s.meadow("stone", 0.5);
+    s.view().cam.target = Vec3::NEG_Z * 2.0;
+    for (name, away, groups) in [("medium", 15.0, 1), ("low", 15.0, 0), ("low", 3.0, 1)] {
+        s.r.quality = Quality::preset(name).unwrap();
+        s.view().cam.pos = Vec3::new(0.0, 1.0, away);
+        s.frames(3)?;
+        assert_eq!(s.does("raster_fields.slang:cull_seeds"), groups, "{name}, {away} m away");
+    }
+    Ok(())
+}
+#[test]
 fn a_frame_is_prepared_without_anything_for_rays() -> Result<()> {
     let mut s = Stage::plain()?;
     s.figure("skin", Vec3::new(-1.0, 1.0, 2.0))?;

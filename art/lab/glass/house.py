@@ -200,6 +200,6 @@ def plants():
 
 def every():
     house()
-    plants()
     indoors()
     headlight()
+    plants()

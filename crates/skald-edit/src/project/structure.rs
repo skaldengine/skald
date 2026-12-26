@@ -23,6 +23,10 @@ impl Project {
             v.is_null() || usual().is_some_and(|d| schema::equal(&d, v))
         };
         v.as_object_mut().unwrap().retain(|k, v| !skip(k, v));
+        if matches!(kind, ThingKind::Entity | ThingKind::Prefab | ThingKind::Light) && self.has_objects(file) {
+            let v = std::mem::take(v.as_object_mut().unwrap());
+            return self.edit(&format!("Add {}", kind.key()), |p| p.add_as_object(file, kind, v));
+        }
         self.edit(&format!("Add {}", kind.key()), |p| p.insert(file, after, &write_table(kind.key(), true, &v)))
     }
     pub fn add_table(&mut self, file: &str, name: &str, list: bool, values: Value) -> Result<ThingId> {
@@ -98,6 +102,8 @@ impl Project {
         })
     }
     pub fn set_group(&mut self, ids: &[ThingId], group: &str) -> Result<()> {
+        let object = ids.iter().find(|id| self.block(**id).is_some_and(|b| b.is_object()));
+        ensure!(object.is_none(), "an object has no group, put it below another object. Run: skald object move");
         self.edit(&format!("Group {}", count(ids.len())), |p| {
             ids.iter().try_for_each(|id| p.set(*id, "group", json!(group)))
         })
@@ -115,7 +121,15 @@ impl Project {
             for (k, w) in own.iter().filter_map(|k| Some((*k, p.get(i, k)?))) {
                 o.insert(k.into(), w);
             }
-            let id = p.add(&file, ThingKind::Entity, v, Some(i.thing))?;
+            let id = if p.has_objects(&file) {
+                let name = p.free_name(&file, v["name"].as_str().unwrap_or_default());
+                let mut v = v.as_object().cloned().unwrap_or_default();
+                v.remove("group");
+                v.insert("name".into(), name.into());
+                p.add_as_object(&file, ThingKind::Object, v)?
+            } else {
+                p.add(&file, ThingKind::Entity, v, Some(i.thing))?
+            };
             p.delete(&[i])?;
             Ok(id)
         })
