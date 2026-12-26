@@ -69,7 +69,8 @@ pub const ACTIONS: &[Action] = &[
 ];
 
 fn plain(cx: &mut Cx, kind: ThingKind, name: &str, up: f32, mut v: Value) {
-    run(cx, &format!("Create {}", kind.key()), |cx| {
+    let what = if name.is_empty() { kind.key() } else { name };
+    run(cx, &format!("Create {what}"), |cx| {
         let at = viewport::ahead(cx) + Vec3::Y * up;
         v["pos"] = round(at, 100.0);
         add(cx, kind, name, v)
