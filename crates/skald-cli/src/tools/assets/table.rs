@@ -22,9 +22,9 @@ pub static ALL: &[Action<Desk>] = &[
         name: "assets.add",
         help: "Load one of them into the game, and note in assets.toml who made it",
         args: &[
-            Arg::must("name", Kind::Text, "The name that 'search' shows, for example ArmChair_01"),
+            Arg::must("id", Kind::Text, "The name that 'search' shows, for example ArmChair_01"),
             Arg::flag("size", Kind::Choice(&["1k", "2k", "4k"]), "Edge of the pictures, 2k without it"),
-            Arg::flag("as", Kind::Text, "Name in the game: a–z, digits, _ and -"),
+            Arg::flag("name", Kind::Text, "Name in the game: a–z, digits, _ and -"),
         ],
         effect: Changes,
         run: Some(add::add),

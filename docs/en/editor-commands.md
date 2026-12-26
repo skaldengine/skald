@@ -20,7 +20,7 @@ Three tests in `crates/skald-cli/src/acts/gaps.rs` compare the editor, the comma
 
 | Table | Where | Runs on | Groups |
 |---|---|---|---|
-| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `data` `scene` `edit` `file` `git`, later `screen` `package` |
+| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `data` `scene` `screen` `edit` `file` `git`, later `package` |
 | Editor | `crates/skald-editor/src/actions/mod.rs` | the open editor | `editor` |
 | World | `crates/skald-cli/src/commands/` | the running game | `look` `press` `query` `eval` … |
 | Tools | `crates/skald-cli/src/tools/` | a process of its own | `check` `test` `build` `docs` … |

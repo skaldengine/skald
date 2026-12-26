@@ -53,14 +53,14 @@ exposure = 1
 snowfall = 0
 snow_cover = 0
 fog = 0.002
-[[entity]]
+[[object]]
 model = "plain"
-[[entity]]
+[[object]]
 name = "plane"
 model = "cube"
 pos = [0, 80, 0]
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
-mass = 900
+body = { mass = 900 }
 plane = { speed = 60, stall = 22, accel = 5 }
 ```
 
@@ -91,30 +91,39 @@ A plane that stands on the ground needs something to roll on. The hull below has
 
 ```toml
 # scenes/flight.toml, instead of the plane
-[[entity]]
+[[object]]
 name = "plane"
 model = "plane"
 pos = [0, 1.2, 0]
 collider = { shape = "box", size = [0.6, 0.6, 3.2] }   # the hull, not the wings
-mass = 900
+body = { mass = 900 }
 plane = { speed = 60, stall = 22, accel = 5 }
+vehicle = { power = 0, stiffness = 60 }
 
-[[vehicle]]             # the landing gear
-name = "gear"
-body = "plane"
-power = 0
-stiffness = 60
-wheel = [
-  { model = "wheel", at = [0, -0.8, -1.6], radius = 0.25, steer = true },
-  { model = "wheel", at = [-1.1, -0.8, 0.5], radius = 0.3 },
-  { model = "wheel", at = [1.1, -0.8, 0.5], radius = 0.3 },
-]
+# the landing gear
+[[object]]
+name = "plane/nose_wheel"
+model = "wheel"
+pos = [0, -0.8, -1.6]
+wheel = { radius = 0.25, steer = true }
+
+[[object]]
+name = "plane/left_wheel"
+model = "wheel"
+pos = [-1.1, -0.8, 0.5]
+wheel = { radius = 0.3 }
+
+[[object]]
+name = "plane/right_wheel"
+model = "wheel"
+pos = [1.1, -0.8, 0.5]
+wheel = { radius = 0.3 }
 ```
 
 ```lua
 -- scripts/flight.luau
 local fly = require("skald/fly")
-local me = fly.seat(world:find("plane"), { wheels = world:vehicle("gear") })
+local me = fly.seat(world:find("plane"), { wheels = world:vehicle("plane") })
 function tick(dt)
     me:drive(dt)
     me:look(dt)
@@ -157,7 +166,7 @@ Some planes to start from. Change them until it feels right:
 
 How small a circle can be follows from the speed: `speed² / (9.81 · tan(bank))`. At 40 m/s and a bank of 45 degrees the radius is 163 m, at 80 m/s it is 652 m. Make the world large enough for the plane, or the plane slow enough for the world.
 
-The entity needs a `mass` and a `collider`, or a [`boat`](scene-format.md#boats-and-things-that-float): that is a seaplane. A [`[[vehicle]]`](physics.md#vehicles) is its landing gear. The wind of the scene and of every [volume](physics.md#volumes) carries it along; a volume with `wind = [0, 6, 0]` is a thermal:
+The object needs a `body` with a mass and a `collider`, or a [`boat`](scene-format.md#boats-and-things-that-float): that is a seaplane. A [`vehicle`](physics.md#vehicles) with its wheels is the landing gear. The wind of the scene and of every [volume](physics.md#volumes) carries it along; a volume with `wind = [0, 6, 0]` is a thermal:
 
 ```toml
 # scenes/flight.toml, add at the end
@@ -172,7 +181,7 @@ wind = [0, 6, 0]
 A seaplane has a hull that floats instead of wheels, and takes off from [water](scene-format.md#water-rivers-lakes-waterfalls):
 
 ```toml
-[[entity]]
+[[object]]
 name = "plane"
 model = "seaplane"
 pos = [0, 0.2, 0]
@@ -247,7 +256,7 @@ end)
 | Option | Default | |
 |---|---|---|
 | `input`, `cam`, `pane` | those of the only player | As in [`drive.seat`](https://github.com/skaldengine/packages/blob/main/packages/cars/docs/drive.md#seats) |
-| `wheels` | – | The `[[vehicle]]` under it: steers and brakes on the ground |
+| `wheels` | – | The `vehicle` of the plane: steers and brakes on the ground |
 | `invert` | false | Pushing the stick forward raises the nose |
 | `back`, `up` | 13, 3.2 | How far behind and above the plane the camera flies, m |
 | `fov` | 52 | Vertical field of view in degrees |
@@ -285,11 +294,11 @@ The numbers are an example, the names are what you get. A [bot](testing.md#bots)
 
 | What you see | Why | What to do |
 |---|---|---|
-| ``plane: the entity needs `mass` and a `collider`, or a `boat` to float on`` | One of them is missing | Add it |
+| ``plane: the entity needs `mass` and a `collider`, or a `boat` to float on`` | One of them is missing | Add it. The mass belongs into `body = { mass = 900 }` |
 | `plane: speed must be at least 1.2 times stall, or it never takes off` | The two are too close | Raise `speed` or lower `stall` |
 | The lever does not move | `only = []` in `input.toml`, and no action `throttle` | Add the actions |
-| It rolls but never lifts off | It does not reach `stall`: the runway is too short, or the wheels rub | More `accel`, or `roll = 0` in the `[[vehicle]]` |
-| It does not move at all on the ground | No wheels: the box lies on the ground and its friction is stronger than the engine | A `[[vehicle]]` below it, or a start in the air |
+| It rolls but never lifts off | It does not reach `stall`: the runway is too short, or the wheels rub | More `accel`, or `roll = 0` in the `vehicle` |
+| It does not move at all on the ground | No wheels: the box lies on the ground and its friction is stronger than the engine | A `vehicle` with wheels, or a start in the air |
 | It tips onto its nose when it brakes | The front wheel is too close to the middle | Move it forward |
 | It flies tail first | The model looks to +z | Turn the model so that its nose points to −z |
 | It drops out of a tight turn | The circle needs more load than the wings give at this speed | Faster, or less bank. `steady = 1` does not let it stall |

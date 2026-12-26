@@ -94,6 +94,8 @@ function tick()
 end"
 ```
 
+A menu or a display of your own begins with `skald screen new`, and `skald object … --in` changes its blocks, see [your first menu](first-screen.md).
+
 ## A bot that plays
 
 ```sh

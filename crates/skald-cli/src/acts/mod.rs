@@ -28,8 +28,21 @@ use skald_edit::{
 use skald_editor::actions::ways;
 use std::sync::LazyLock;
 
-pub const GROUPS: &[&str] =
-    &["object", "component", "prefab", "data", "edit", "scene", "file", "land", "moves", "cutscene", "git", "editor"];
+pub const GROUPS: &[&str] = &[
+    "object",
+    "component",
+    "prefab",
+    "data",
+    "edit",
+    "scene",
+    "screen",
+    "file",
+    "land",
+    "moves",
+    "cutscene",
+    "git",
+    "editor",
+];
 pub const NO_EDITOR: &str = "the editor is not open, so nobody sees anything there. Start it with: skald edit";
 
 static SHOWN: LazyLock<Vec<Action>> = LazyLock::new(|| {

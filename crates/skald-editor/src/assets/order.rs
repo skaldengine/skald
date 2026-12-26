@@ -33,7 +33,7 @@ impl Order {
             Self::Add { hit, size, name } => {
                 put(&["add", "--size", size]);
                 if let Some(name) = name {
-                    put(&["--as", name]);
+                    put(&["--name", name]);
                 }
                 put(&["--", &hit.name]);
             }

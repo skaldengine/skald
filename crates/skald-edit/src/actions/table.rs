@@ -1,7 +1,6 @@
 use super::{
-    Action, Arg, Effect, Kind, arrange, component, data, files, history, known, object, others, prefab, scene,
+    Action, Arg, Effect, Kind, arrange, component, data, files, history, known, object, others, prefab, scene, screen,
 };
-use crate::git;
 use Effect::{Changes, Reads, Runs};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
@@ -279,6 +278,9 @@ pub static ALL: &[Action] = &[
     data::ADD,
     data::WRITE,
     data::NEW,
+    screen::LIST,
+    screen::NEW,
+    screen::SCRIPT,
     others::LAND_ADD,
     others::MOVES_RENAME,
     others::CUTSCENE_KEY,
@@ -288,11 +290,11 @@ pub static ALL: &[Action] = &[
     files::COPY,
     files::DELETE,
     files::FOLDER,
-    git::STATE,
-    git::CHANGES,
-    git::HISTORY,
-    git::KEEP,
-    git::BACK,
-    git::START,
-    git::WHO,
+    crate::git::STATE,
+    crate::git::CHANGES,
+    crate::git::HISTORY,
+    crate::git::KEEP,
+    crate::git::BACK,
+    crate::git::START,
+    crate::git::WHO,
 ];

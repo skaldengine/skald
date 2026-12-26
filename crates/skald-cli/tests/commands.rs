@@ -102,6 +102,7 @@ impl Project {
             "lands",
             "moves",
             "cutscenes",
+            "screens",
         ];
         let all = all.map(|f| self.0.join(f));
         let all = all.iter().filter(|p| p.exists()).flat_map(|p| if p.is_dir() { files(p) } else { vec![p.clone()] });

@@ -64,6 +64,7 @@ pub const SAME: &[(&str, &str)] = &[
     ("rewind", "play.back play.rewind"),
     ("save", "play.forget_saves"),
     ("scene new", "file.scene"),
+    ("screen new", "screens.new"),
     ("sound new", "sound.new"),
     ("test", "bots.all"),
 ];
@@ -120,6 +121,7 @@ const WINDOWS: &[(&str, &str)] = &[
     ("profile", "perf"),
     ("project", "data set"),
     ("review", "edit proposal"),
+    ("screens", "object list"),
     ("scripts", "debug"),
     ("sequence", "cutscene key"),
     ("settings", ""),

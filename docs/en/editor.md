@@ -217,7 +217,7 @@ A right click on a tab renames, copies or deletes the scene.
 
 A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the list by folders described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
 
-*Create*, *Blocks* and `skald place` make objects in a scene that already has some, and the older form in every other scene, also in an empty one.
+*Create*, *Blocks* and `skald place` make objects, also in an empty scene. Only a scene that already has things in the older form gets more of those, because one file cannot have both.
 
 ### The tree
 
@@ -555,6 +555,28 @@ The panel *Keys and options* shows every action of the game with its keys and ga
 
 A running game keeps its keys and options until the next start.
 
+## Menus and displays
+
+A double click on a file in `screens/` opens the window *Screens*, *Create → New screen …* makes a new one. On the left are the blocks of the [screen](screens.md), in the middle its picture, on the right the keys of the chosen block. The picture is made by the same code that draws it in the game, with the sample values of `[preview]`. It needs neither a running scene nor a graphics card.
+
+1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. The wheel zooms, the right mouse button moves the picture, the button with the corners shows all of it again.
+2. A click in the picture chooses a block, so does a click in the list. *Screen*, the first row of the list, holds what counts for the whole screen: where it stands, whether it takes the keys, whether the game waits.
+3. *Block* adds one: into the chosen block if it can hold others, otherwise behind it. A button with a text counts as full: take its text away to put an icon and words into it.
+4. Drag a block to another place. In a row, a column or a grid a line shows where it will stand. In a stack it stands where you let go, and the outermost block moves the whole screen. Drag the right edge, the lower edge or the corner to give it a size. Escape lets go without a change.
+5. On the right write its words, choose its style and color, and name the function that a button runs. The braces before a choice let the script decide instead: write a name such as `{poor}`. The arrow behind a key takes the default again.
+
+`Delete` deletes the chosen block with everything in it, `Ctrl+D` doubles it, `Alt+Up` and `Alt+Down` move it among its neighbours, a double click in the list renames it. Each step can be taken back with `Ctrl+Z`. In a list the block that is repeated stands in the picture several times, a change counts for all of them.
+
+Below the picture stands what is wrong: a text without enough room, a block outside of the screen, a style, a picture or an icon that the game does not have. A click on the line chooses the block. What a script draws, `custom` and `slot`, is a frame with the name of its function.
+
+*Screen* also holds the *Sample values*: what the script would give, such as the number of coins. They are kept in `[preview]` of the file. A name you write in braces for the first time gets one by itself.
+
+The hand at the top tries the screen: the mouse and the arrow keys choose, a click or Enter runs. Which function that would be, and what it gets, stands in the corner of the picture. The button with the two letters chooses a language of the game, or one of two for trying: every text twice as long, or everything from right to left. Below them is the size of the letters that a player can set. The button with the brackets copies the lines that open the screen from a script.
+
+The list of screens ends with ready ones to begin with: an empty panel, a first menu, a pause, a health bar with coins, a dialogue. [Your first screen](first-screen.md) goes through all of it once.
+
+The keys for cutting, copying and pasting still mean the objects of the scene.
+
 ## All other files
 
 A double click on a `.toml` file in the panel *Files* shows it as fields, in the same place: characters, items, moods, quests, faces, music, `game.toml`, `net.toml`, and files with numbers of your own. In the middle are the tables of the file, on the right the fields of the chosen table. The cross behind the name of the file leads back to the pictures. Things that can stand in the scene, such as characters, have *Show its values* in their menu instead. Files that have a panel of their own have a button that opens them there.
@@ -665,7 +687,7 @@ The panel *Sprites* plays what is in `sprites/<name>.toml`, also when no scene u
 
 ## Play
 
-F5 plays the scene, Alt+F5 starts at the camera. F5 again or Shift+F5 stops and brings back exactly the state from before. F6 pauses and goes on, F7 goes one frame ahead. The game has mouse and keyboard from the start, Shift+F1 takes them back, and a click into the picture returns them.
+F5 plays the scene, Alt+F5 starts at the camera. Pressed while the game is still loading, it begins as soon as everything is there. F5 again or Shift+F5 stops and brings back exactly the state from before. F6 pauses and goes on, F7 goes one frame ahead. The game has mouse and keyboard from the start, Shift+F1 takes them back, and a click into the picture returns them.
 
 ### Scene and Game
 
@@ -831,7 +853,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `see`, `miss` | this text must be visible, must not be visible |
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |
-| `await` | wait until this text is visible, at most 180 seconds |
+| `await` | wait until this text is visible, or until this element is there and enabled, at most 180 seconds |
 | `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, `by`, `was`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |

@@ -1,3 +1,4 @@
+use super::Objects;
 use crate::{ThingId, ThingKind, Value, actions::Args, json, project::Project};
 use anyhow::{Context, Result};
 use serde_json::Map;
@@ -7,7 +8,16 @@ const WORDS: [&str; 5] = ["prefab", "model", "character", "sprite", "effect"];
 
 impl Project {
     pub fn has_objects(&self, file: &str) -> bool {
-        self.objects(file).is_some_and(|all| !all.is_old() && !all.is_empty())
+        self.objects(file).is_some_and(|all| !all.is_old() && !(all.is_empty() && self.has_old_rows(&all)))
+    }
+    fn has_old_rows(&self, all: &Objects) -> bool {
+        let files = self.stage_files(&all.outline.stage);
+        let mut blocks = files.iter().filter_map(|f| self.files.get(f)).flat_map(|f| &f.blocks);
+        blocks.any(|b| {
+            let collider = &b.values()["collider"];
+            let old = ["parts", "mass"].iter().any(|key| b.values().get(key).is_some());
+            b.key == "place" && (old || MOVES.iter().any(|key| collider.get(key).is_some()))
+        })
     }
     pub(in crate::project) fn add_as_object(
         &mut self,

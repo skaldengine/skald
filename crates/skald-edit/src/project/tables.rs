@@ -213,7 +213,10 @@ impl Project {
     }
     fn may_change(&self, file: &str, path: &str) -> Result<Vec<String>> {
         ensure!(is_toml(file), "{file} is a text without keys. Write the whole file: skald data write {file} TEXT");
-        ensure!(!file.starts_with("screens/"), "a menu is changed as text: skald data write {file} TEXT");
+        ensure!(
+            !file.starts_with("screens/"),
+            "a menu has commands of its own: skald object set NAME KEY VALUE --in MENU, skald screen"
+        );
         let parts = Path::parse(path)?.parts().to_vec();
         let is_object = Stage::of(file).is_some() && ["object", "root"].contains(&parts[0].as_str());
         ensure!(!is_object, "objects have commands of their own: skald object, skald component");

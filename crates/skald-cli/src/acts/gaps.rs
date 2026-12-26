@@ -23,6 +23,7 @@ const IN_A_WINDOW: &[(&str, &str)] = &[
     ("packages", "package add, package check, package fetch, package new, package own, package remove"),
     ("packages", "package search, package show, package update, package why"),
     ("scripts", "data write"),
+    ("screens", "screen list, screen script"),
     ("sequence", "film"),
     ("sound", "sound list"),
     ("versions", "git back, git changes, git keep, git name, git start, git state"),

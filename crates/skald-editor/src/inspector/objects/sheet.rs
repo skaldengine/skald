@@ -3,7 +3,7 @@ use super::{
     order,
 };
 use crate::{docs::Docs, edits::objects, inspector::names};
-use skald_core::scene::object::{look, own};
+use skald_core::scene::object::{Owner, look, own};
 use skald_edit::{Item, ObjectValues, Objects, Project, Value, json};
 use std::sync::Arc;
 
@@ -111,7 +111,7 @@ fn part(p: &Project, word: &str) -> Part {
         word: word.into(),
         title: names::plain(bare),
         help: known.map(|c| c.help.clone()).unwrap_or_default(),
-        file: known.map(|c| c.file.clone()).unwrap_or_default(),
+        file: known.filter(|c| c.from != Owner::Engine).map(|c| c.file.clone()).unwrap_or_default(),
         icon: order::icon(word),
         known: known.is_some(),
         lines: known.map(|c| forms::lines(word, &c.fields)).unwrap_or_default(),

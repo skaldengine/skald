@@ -13,7 +13,7 @@ while [ $# -ge 2 ]; do
   while [ -e "trial$n" ]; do n=$((n + 1)); done
   game=trial$n
   "$skald" new "$game" --kind thirdperson > /dev/null
-  for part in versions build project packages assets; do
+  for part in build project packages assets versions; do
     (cd "$game" && "$skald" edit --mute --script "$steps/$part.json" --size "$1" --scale "$2") || bad="$bad $part"
   done
   for picture in "$game"/cache/editor/test/*.png; do

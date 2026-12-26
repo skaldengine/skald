@@ -1,4 +1,4 @@
-use super::{Answer, Arg, Args, Kind};
+use super::{Answer, Arg, Args, Kind, screen};
 use crate::Project;
 use anyhow::{Result, anyhow, bail};
 use skald_core::scene::object::closest;
@@ -31,9 +31,11 @@ impl<C> Action<C> {
     pub fn all_args(&self) -> impl Iterator<Item = &Arg> {
         let is_address = |a: &Arg| matches!(a.kind, Kind::Address | Kind::Addresses);
         let scene = self.args.iter().any(is_address).then_some(&SCENE);
+        let screen = screen::knows(self.name).then_some(&screen::IN);
         let changes = self.effect == Effect::Changes;
         let values = changes && !matches!(self.group(), "assets" | "editor" | "file" | "git" | "package");
-        self.args.iter().chain(scene).chain(changes.then_some(&DRY)).chain(values.then_some(&OVER))
+        let common = changes.then_some(&DRY).into_iter().chain(values.then_some(&OVER));
+        self.args.iter().chain(scene).chain(screen).chain(common)
     }
     pub fn check(&self, args: &Args) -> Result<()> {
         for (key, value) in &args.0 {
