@@ -60,7 +60,7 @@ If the script has a mistake, the picture says so, and the panel *Console* at the
 
 Outside of a game `skald edit` opens a window with your projects. On Windows, a double click on `skald.exe` does the same, without a console.
 
-*New project* shows every [kind of game](kinds-of-games.md) with a picture and a sentence. Choose one, give it a name and a folder, and it is created and opens: the same game that `skald new` makes. New projects go to the folder `Skald` in your documents unless you choose another one. If a name cannot be used or the folder exists already, the window says so before anything is written.
+*New project* shows every [kind of game](kinds-of-games.md) with a picture and a sentence. Choose one, give it a name and a folder, and it is created and opens: the same game that `skald new` makes. New projects go to the folder `Skald` in your documents unless you choose another one. If a name cannot be used or the folder exists already, the window says so before anything is written. If the kind needs [packages](packages.md), they are loaded right after that. Without a connection the project is there but cannot start yet: the window says so, *Load again* tries once more, and it names the kinds that need no connection.
 
 *Open project* looks for a folder with a `game.toml`. You can also drop such a folder into the window. *Recent* shows what you had open last, with a picture of the scene. The cross takes a project off the list and leaves its folder alone. Projects whose folder is gone are marked, and *Remove the missing ones* clears them away.
 
@@ -612,6 +612,22 @@ If the game is in a larger folder with one common history, versions hold only th
 It refuses to go back if that would overwrite a file that no version holds, because `.gitignore` leaves it out today. And it leaves Git alone while that is in the middle of something, joining two branches for example, or shows an old version instead of a branch.
 
 Versions stay on this computer. The panel uploads nothing and never asks for a password. To keep a copy elsewhere or to work with others use a Git program such as GitHub Desktop.
+
+## Packages
+
+A [package](packages.md) brings finished parts, models, materials or scenes that several games can use. *Window* › *Packages* shows those of the game and does what [`skald package`](packages.md#taking-a-package-from-somebody-else) does. What is not saved yet is saved before.
+
+| | |
+|---|---|
+| *In this game* | A click on a package shows where it comes from, who needs it and whether there is a new version. *How to use it* opens the text it brings. *Make it mine to change* copies it into `packages/` of the game. *Remove* takes it out, together with what only it needed. If the game still uses it, the panel lists the places instead, and a click opens each |
+| *In your folders* | Packages in `packages/` that this game does not use. *Check it* looks at the files and lets its bots play the examples |
+| *Find a package* | Looks through the list of Skald and your [own lists](packages.md#a-list-of-your-own). Nothing typed shows everything |
+| *From somewhere else* | A package from Git with the name of its version, or from a folder. The path begins in the folder of the game |
+| *A package of your own* | Creates `packages/<name>`, a small one that works |
+
+Before something from somebody else comes into the game, the panel shows a card: who made it, where it is from, what it brings, whether it uses the network, and its licence. Only *Yes, take it* changes the game.
+
+While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
 
 ## Building the finished game
 

@@ -86,6 +86,7 @@ fn shaders(root: &Workspace, a: &Assets, err: &mut Errors) -> Result<()> {
 pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let a = Assets::open(root, game)?;
     let mut v = length::long_files(&a, game);
+    v.extend(super::upgrade::hint(root, game));
     v.extend(scenes::hints(&a));
     v.extend(ground::hints(&a));
     v.extend(sims::hints(&a));

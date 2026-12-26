@@ -34,7 +34,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
 | find an example of a feature | `skald recipe`, `skald recipe water` |
 | see one thing without what stands in front of it | `skald look --only boss` |
-| see a movement | `skald strip --auto --code "…" --at held`, or `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
+| see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
 | change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
 | let floating objects stand on what is below them | `skald object ground crate barrel` |
 | edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
@@ -152,4 +152,4 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 - Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
 - The modules in `crates/skald-core/lua/` are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment the dev mode reads them from there and reloads them while running.
-- A game from before 0.3.0 uses German words such as `ease = "weich"`. `docs/en/changed-names.md` has the new ones.
+- A game from before 0.3.0 uses German words such as `ease = "weich"`. `skald upgrade` brings it up to date, `docs/en/changed-names.md` has the new ones.

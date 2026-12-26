@@ -3,10 +3,12 @@ use anyhow::{Context, Result, bail};
 use skald_packages::Version;
 
 pub const FORMAT: i64 = 2;
+const ENGLISH: &str = "0.3.0";
 
 pub struct Head {
     pub format: i64,
     pub newer: Option<String>,
+    pub old_words: bool,
 }
 impl Head {
     pub fn read(text: &str, engine: &str) -> Result<Self> {
@@ -20,7 +22,8 @@ impl Head {
         }
         let used = table.get("engine").and_then(|e| e.as_str());
         let newer = used.filter(|e| Version::of(e) > Version::of(engine)).map(String::from);
-        Ok(Self { format, newer })
+        let before = |e: &str| Version::of(e).is_some_and(|v| Some(v) < Version::of(ENGLISH));
+        Ok(Self { format, newer, old_words: used.is_none_or(before) })
     }
 }
 
@@ -60,6 +63,12 @@ mod tests {
         let mut bare = Page::new("");
         stamp(&mut bare, "0.3.0", false).unwrap();
         assert_eq!(bare.text, "engine = \"0.3.0\"\n");
+    }
+    #[test]
+    fn only_a_game_from_before_the_english_names_has_old_words() {
+        let old = |text: &str| Head::read(text, "0.9.0").unwrap().old_words;
+        assert!(old("") && old("engine = \"0.2.1\"") && old("format = 2"));
+        assert!(!old("engine = \"0.3.0\"") && !old("engine = \"nightly\""));
     }
     #[test]
     fn a_newer_game_is_noticed() {

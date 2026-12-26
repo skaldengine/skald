@@ -1,0 +1,11 @@
+[
+  {"settle": 120},
+  {"panel": "build"},
+  {"await": "What to build"},
+  {"shot": "cache/editor/test/build_1_start.png"},
+  {"click": {"element": "Only check", "kind": "button", "inside": "Build"}},
+  {"wait": 5},
+  {"shot": "cache/editor/test/build_2_runs.png"},
+  {"await": "Everything is fine"},
+  {"shot": "cache/editor/test/build_3_checked.png"}
+]
