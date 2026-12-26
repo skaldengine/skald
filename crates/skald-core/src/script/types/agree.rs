@@ -51,7 +51,7 @@ fn back(rust: &str, said: &str) -> bool {
     rust.len() == said.len() && rust.iter().zip(said).all(|(rust, said)| fits(rust, said))
 }
 fn agrees(rust: &str, said: &str) -> bool {
-    if !rust.starts_with('(') {
+    if !rust.starts_with('(') || rust.starts_with("((") {
         return fits(rust, said.trim_start_matches(':').trim());
     }
     if !said.starts_with('(') {
@@ -86,6 +86,7 @@ fn a_wrong_type_is_noticed() {
         ("(a: any): (number, number)", "(x: { at: vector? }?): (number, number)"),
         ("(a: ((...any) -> ...any)): ()", "(f: (x: number) -> ()): ()"),
         ("{ any }", ": { { a: number } }"),
+        ("((...any) -> ...any)?", ": ((...any) -> ...any)?"),
     ];
     let bad = [
         ("number", ": string"),
@@ -94,6 +95,7 @@ fn a_wrong_type_is_noticed() {
         ("(a: number): (number, number)", "(a: number): (number, string)"),
         ("(): boolean", "(): any"),
         ("(): boolean", ": boolean"),
+        ("((...any) -> ...any)?", "(f: number): ()"),
     ];
     for (rust, said) in good {
         assert!(agrees(rust, said), "{rust} {said}");
