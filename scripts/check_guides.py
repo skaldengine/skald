@@ -33,6 +33,7 @@ GUIDES = [
     ("first-online-game.md", None, None),
     ("first-shader.md", None, "Ready to take along"),
     ("first-screen.md", None, None),
+    ("game-by-commands.md", None, "See it"),
     ("2d.md", "Your first 2D game", "What to do next"),
     ("../../README.md", "What a game looks like", "Quick start"),
 ]
@@ -124,6 +125,20 @@ def call(command, at):
         raise Wrong(f"exit code {r.returncode}: {why[:300]}")
 
 
+def whole(lines):
+    """A command goes on in the next line as long as a quote is open"""
+    out, said = [], ""
+    for line in lines:
+        said = f"{said}\n{line}" if said else line
+        try:
+            shlex.split(said, comments=True)
+        except ValueError:
+            continue
+        out.append(said)
+        said = ""
+    return out + [said] * bool(said)
+
+
 class Reader:
     """Somebody who does what the page says"""
 
@@ -153,7 +168,7 @@ class Reader:
 
     def block(self, kind, lines):
         if kind == "sh":
-            for line in lines:
+            for line in whole(lines):
                 self.command(line)
         elif kind == "powershell":
             shell = shutil.which("powershell") if EXE else None
