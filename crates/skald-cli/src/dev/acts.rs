@@ -202,7 +202,8 @@ mod tests {
         let mut p = Project::new(&place.0);
         p.open_scene("s").unwrap();
         let lamp = p.find("s", "lamp").unwrap();
-        p.transact("Move the lamp", |p| p.set(lamp, "pos", json!([5, 0, 0]))).unwrap();
+        let mine = |p: &mut Project| p.transact("Move the lamp", |p| p.set(lamp, "pos", json!([5, 0, 0])));
+        p.signed(&acts::voice::author(), mine).unwrap();
         p.save().unwrap();
         d.project = Some(p);
         assert_ne!(place.scene(), SCENE);
@@ -211,6 +212,9 @@ mod tests {
 
         through(&mut d, &place, "edit.redo", &json!({})).unwrap();
         fs::write(place.0.join("scenes/s.toml"), place.scene().replace("\"box\"\nm", "\"crate\"\nm")).unwrap();
+        let again = through(&mut d, &place, "edit.undo", &json!({})).unwrap();
+        assert_eq!(again, json!({"text": ["Move the lamp"]}));
+        assert_eq!(place.scene(), SCENE.replace("\"box\"\nm", "\"crate\"\nm"));
         let foreign = through(&mut d, &place, "edit.undo", &json!({})).unwrap_err();
         assert!(foreign.contains("by hand") && place.scene().contains("crate"), "{foreign}");
     }

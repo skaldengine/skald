@@ -12,7 +12,8 @@ fn the_name_of_an_agent_arrives_in_the_editor() {
     let editor = open.editor(&json!([
         {"settle": 60}, {"await": format!("Claude: {}", label.as_str().unwrap())},
         {"panel": "history"}, step("agent"),
-        {"panel": "review"}, card(false), {"key": "Ctrl+Z"}, {"wait": 5}, card(true),
+        {"panel": "review"}, card(false), {"key": "Ctrl+Z"}, {"await": "Nothing of yours to undo"}, card(false),
+        {"run": "review.back"}, {"wait": 5}, card(true),
     ]));
     open.add_streets();
     open.works(&format!("--as Claude {line}"));

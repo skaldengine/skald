@@ -34,7 +34,7 @@ impl Panel for History {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         conflicts(ui, cx);
         let (list, at) = cx.ed.docs.p.steps();
-        let by = cx.ed.docs.p.authors();
+        let all_by = cx.ed.docs.p.authors();
         if list.is_empty() {
             let more = "Everything you change appears here. A click goes back to that moment";
             return widgets::empty(ui, icons::CLOCK_COUNTER_CLOCKWISE, "No steps yet", more);
@@ -48,13 +48,13 @@ impl Panel for History {
         area.show_rows(ui, HIGH, n, |ui, range| {
             for i in range {
                 let text = if i == 0 { "Opened" } else { list[i - 1].0 };
-                let by = i.checked_sub(1).map(|i| &by[i]).filter(|by| by.kind != Who::Human);
+                let by = i.checked_sub(1).map(|i| &all_by[i]).filter(|by| by.kind != Who::Human);
                 let picture = cx.ed.album.get(ui.ctx(), if i == 0 { 0 } else { ids[i - 1] });
                 let resp = row(ui, text, by, [i, at, n], picture);
                 if resp.clicked() {
                     go = Some(i);
                 }
-                if let Some(by) = by.filter(|_| i <= at) {
+                if let Some(by) = i.checked_sub(1).filter(|_| i <= at).map(|i| &all_by[i]) {
                     resp.context_menu(|ui| back = menu(ui, by, ids[i - 1], moved[i - 1]).or(back.take()));
                 }
             }

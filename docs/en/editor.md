@@ -105,6 +105,8 @@ One thing asks in all three ways: an agent that deletes more than 20 objects in 
 
 Every step in *History* that is not yours carries a name, in all three ways: that of the agent, *Another program* for a file that was changed without a command, *An agent* for a command that named nobody. A right click takes back this step or its whole task, and leaves alone what came after it. [Agents](agents.md#who-did-it) says how an agent gets its name.
 
+**Ctrl+Z takes back what you did last**, not what an agent did last. The steps of the agent stay and stand before yours in *History*. Ctrl+Y does yours again, also if an agent changed something meanwhile. If somebody changed the same value after you, the editor asks: *Take back anyway* returns to the value from before your step, *Leave that alone* takes back only the rest of the step. What an agent did you take back in *Review* or in *History*, where a click still goes to any moment, with everything that came after it.
+
 All live commands work against a running editor, too (`skald look`, `change`, `scene set`, `eval`, …), see [agents](agents.md).
 
 ## First steps

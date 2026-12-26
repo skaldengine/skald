@@ -37,6 +37,9 @@ impl Author {
     pub fn within(self, task: &str) -> Self {
         Self { task: Some(task.into()), ..self }
     }
+    pub fn is(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.name == other.name
+    }
     pub fn title(&self) -> &str {
         match self.kind {
             _ if !self.name.is_empty() => &self.name,

@@ -212,14 +212,17 @@ pub static ALL: &[Action] = &[
     },
     Action {
         name: "edit.undo",
-        help: "Take back the last step",
-        args: &[Arg::flag("count", Kind::Number, "How many steps")],
+        help: "Take back your last step, and leave alone what others did after it",
+        args: &[
+            Arg::flag("count", Kind::Number, "How many steps"),
+            Arg::flag("over", Kind::YesNo, "Also where somebody else changed the same value since"),
+        ],
         effect: Changes,
         run: Some(history::undo),
     },
     Action {
         name: "edit.redo",
-        help: "Do again what was taken back",
+        help: "Do again what you took back",
         args: &[Arg::flag("count", Kind::Number, "How many steps")],
         effect: Changes,
         run: Some(history::redo),

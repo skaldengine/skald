@@ -128,6 +128,12 @@ If no editor is open, there is nobody to ask. `object.delete` and `file.delete` 
 
 `edit begin TITLE` and `edit end` bundle what an agent does into one task. Whoever does not call them gets a bundle that ends after a minute of silence. `review/pending.rs` in the editor holds the list, `Project::take_back(&foreign, key)` takes back a thing or one key of it and answers which keys it left alone, because they were changed again since. `Project::foreign_where` finds the changes of single steps for the history.
 
+### Own undo
+
+The history is one list, and every author has an own way back through it. `Project::undo_of(&author, Over::Ask)` looks for the last step of this author, moves it behind everything that came later and takes it back there. Moving is the merge of `merge.rs`: what the later steps would have been without this one. So their steps stay whole, Ctrl+Y works as ever, and a value both changed comes out as `Turned::Clash` with thing, key and author, before anything has happened. `Over::Leave` keeps the later value, `Over::Take` the one from before the step.
+
+A step of somebody else no longer empties what a human can do again, it is woven in the same way. Only a new step of the human does that. A step that moved files or made and deleted whole files is not moved past another one that touches the same file, and a step whose loss would leave a broken scene stays too, for example an object something was hung below: both say why. `Project::undo` is the plain step back for the list of the history. `tests/own.rs` in `skald-edit` lets two authors work at random for 1,000 rounds and compares every value.
+
 ## Buttons
 
 A button is no command of its own. It says how a command looks and which values it gets:

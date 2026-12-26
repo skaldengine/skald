@@ -53,7 +53,7 @@ fn carry_out(ed: &mut Editor, p: &Proposal) -> Result<()> {
     ensure!(!carries || !ed.play.on(), PLAYS);
     let folder = Folder::open(&ed.root, &ed.game)?;
     ed.disk_changed();
-    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.step_id());
+    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.newest_step());
     let (answer, _) = ed.docs.p.signed(&p.by, |q| {
         acts::act_as(q, &folder, Some(&scene), &p.cmd, &p.args(), |q, args| q.act_without(&p.cmd, args, &p.leave))
     })?;

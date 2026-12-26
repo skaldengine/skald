@@ -3,10 +3,14 @@ use crate::{
     acts,
     dev::{Dev, Request, running, seen},
 };
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
-use skald_edit::actions::{ALL, Args, Effect, Who, find};
+use skald_edit::{
+    Turned,
+    actions::{ALL, Args, Effect, Who, find, over},
+    clash, left_alone,
+};
 use skald_editor::{Cx, Editor, library, naming, toast::Tone};
 use std::{cell::RefCell, time::Instant};
 
@@ -61,11 +65,18 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
             return acts::told(&r.cmd, answer);
         }
     }
-    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.step_id());
+    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.newest_step());
     let mut answer = ed.docs.p.signed(&r.by, |p| acts::act(p, &folder, Some(&scene), &r.cmd, &asked))?;
     if walks {
         let count = answer.more.get("text").and_then(Value::as_array).map_or(0, Vec::len);
-        naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count)?;
+        for _ in 0..count {
+            let mut cx = Cx { ed: &mut *ed, live: None };
+            match naming::turn_of(&mut cx, &r.by, r.cmd == "edit.redo", over(&asked))? {
+                Turned::Nothing => break,
+                Turned::Done { left, .. } => answer.warnings.extend(left_alone(&left)),
+                Turned::Clash { left, .. } => bail!("{}", clash(&left)),
+            }
+        }
     }
     if carries {
         library::moved(&mut Cx { ed: &mut *ed, live: None }, answer.more.get("moved"));
