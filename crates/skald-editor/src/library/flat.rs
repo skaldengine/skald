@@ -4,6 +4,8 @@ use egui::{Color32, ColorImage};
 use image::imageops::FilterType;
 use std::path::Path;
 
+const DEEP: u32 = 8;
+
 pub(super) fn from(i: &image::RgbaImage) -> ColorImage {
     ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i)
 }
@@ -11,14 +13,19 @@ pub fn texture(p: &Path) -> Result<ColorImage> {
     Ok(from(&image::open(p)?.thumbnail(SIZE, SIZE).to_rgba8()))
 }
 pub fn prefab(p: &Path) -> Option<Result<ColorImage>> {
+    let folder = p.ancestors().find(|a| a.file_name().is_some_and(|n| n == "prefabs"))?;
+    let name = first(folder, p, DEEP)?;
+    Some(super::sprites::picture(folder.parent()?, &name))
+}
+fn first(folder: &Path, p: &Path, deep: u32) -> Option<String> {
     let t: toml::Table = std::fs::read_to_string(p).ok()?.parse().ok()?;
-    let things = ["entity", "object"].into_iter().filter_map(|k| t.get(k)?.as_array()).flatten();
-    let name = t.get("root").into_iter().chain(things).find_map(|e| {
-        let s = e.get("sprite")?;
-        s.as_str().or_else(|| s.get("image")?.as_str()).map(str::to_owned)
-    })?;
-    let root = p.parent()?.parent()?.to_owned();
-    Some(super::sprites::picture(&root, &name))
+    let things = ["entity", "object", "place"].into_iter().filter_map(|k| t.get(k)?.as_array()).flatten();
+    t.get("root").into_iter().chain(things).find_map(|e| {
+        let own = e.get("sprite").and_then(|s| s.as_str().or_else(|| s.get("image")?.as_str()));
+        let below =
+            || first(folder, &folder.join(format!("{}.toml", e.get("prefab")?.as_str()?)), deep.checked_sub(1)?);
+        own.map(str::to_owned).or_else(below)
+    })
 }
 pub fn sky(p: &Path) -> Result<ColorImage> {
     let i = image::open(p)?.to_rgb32f();
@@ -107,6 +114,34 @@ impl<A, B, C> IntoSome<(A, B, C)> for (Option<A>, Option<B>, Option<C>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_prefab_shows_its_first_sprite_wherever_it_stands() {
+        let game = std::env::temp_dir().join(format!("skald_prefab_{}", std::process::id()));
+        std::fs::create_dir_all(game.join("prefabs/yard")).unwrap();
+        std::fs::create_dir_all(game.join("sprites")).unwrap();
+        image::RgbaImage::from_pixel(8, 4, image::Rgba([200, 40, 10, 255]))
+            .save(game.join("sprites/moth.png"))
+            .unwrap();
+        for (name, text) in [
+            ("old", "[[entity]]\nsprite = { image = \"moth\", order = 3 }\n"),
+            ("root", "[root]\nsprite = \"moth\"\nbody2d = \"trigger\"\n"),
+            ("child", "[root]\ntags = [\"a\"]\n[[object]]\nname = \"wing\"\nsprite = { image = \"moth\" }\n"),
+            ("yard/like", "[root]\nprefab = \"root\"\nsprite.order = 4\n"),
+            ("holds", "[[object]]\nname = \"one\"\nprefab = \"yard/like\"\n"),
+            ("circle", "[root]\nprefab = \"circle\"\n"),
+            ("solid", "[root]\nmodel = \"crate\"\n"),
+        ] {
+            std::fs::write(game.join(format!("prefabs/{name}.toml")), text).unwrap();
+        }
+        let look = |name: &str| prefab(&game.join(format!("prefabs/{name}.toml")));
+        for name in ["old", "root", "child", "yard/like", "holds"] {
+            let i = look(name).unwrap_or_else(|| panic!("{name} has no picture")).unwrap();
+            assert_eq!(i.width(), i.height() * 2, "{name}");
+            assert_eq!(i[(i.width() / 2, i.height() / 2)], Color32::from_rgb(200, 40, 10), "{name}");
+        }
+        assert!(["circle", "solid", "missing"].iter().all(|name| look(name).is_none()));
+        std::fs::remove_dir_all(game).unwrap();
+    }
     #[test]
     fn a_sound_has_a_curve() {
         let p = std::env::temp_dir().join(format!("skald_wave_{}.wav", std::process::id()));

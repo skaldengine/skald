@@ -231,7 +231,7 @@ A scene made of objects shows them as a tree, each below its parent. Scenes in t
 
 A diamond and a name behind an object say which prefab it is made from. Its parts stand below it, and a click selects one: what you change there belongs only to this copy. A dot marks what is other than in the prefab. In the picture a click takes the whole copy, a double click goes one level deeper, and P opens the prefab itself.
 
-While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. What only a script knows, such as its own variables, is not written.
+While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. The values of your own components go along, also those a script changed: a field that holds an object gets its path. So do the parts of a prefab copy: what is other than in the prefab, what is gone and what hangs below them. If something cannot stand in a file, a message names it: variables that are not in `component({ … })`, functions, parts without a name, joints to objects outside.
 
 The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`, and `by:` for who changed it. A minus in front turns it around. What fits is shown with everything above it.
 
@@ -612,7 +612,7 @@ What is selected has squares to drag, all of them with the tool Select, and thos
 
 | Selected | Drag |
 |---|---|
-| a thing with a `body` | each side of its box, with Alt both sides at once. A round body has one square for its size |
+| a thing with a `body`, an object with a `body2d`, also a part of a prefab copy | each side of its box, with Alt both sides at once. A round body has one square for its size |
 | a lamp, or a thing with a `light` | its `range`. A spot also has the direction it shines in, or the `target` it shines at. A light on a thing also has its place there |
 | `[[pool]]` | the four edges and corners of the water |
 | `[canvas]` | the middle of the picture, and the edges and corners of `bounds` |
