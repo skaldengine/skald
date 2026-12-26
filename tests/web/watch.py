@@ -108,7 +108,8 @@ def played(base):
         if seen.get("stage") != "ready" or seen.get("error"):
             print(json.dumps({"seen": seen, "console": tab.console()}, indent=1))
             return tell("The game loads", False, str(seen))
-        tell("The game loads", True, f"{seen['load_ms']:.0f} ms loading, {seen['open_ms']:.0f} ms opening")
+        parts = ", ".join(f"{seen[k + '_ms']:.0f} ms {k}" for k in ("load", "open", "warm"))
+        tell("The game loads", True, parts)
         tab.click("#play")
         tab.until(lambda s: s["pictures"] > 30)
         time.sleep(4)

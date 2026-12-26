@@ -12,7 +12,8 @@ pub fn texture(p: &Path) -> Result<ColorImage> {
 }
 pub fn prefab(p: &Path) -> Option<Result<ColorImage>> {
     let t: toml::Table = std::fs::read_to_string(p).ok()?.parse().ok()?;
-    let name = t.get("entity")?.as_array()?.iter().find_map(|e| {
+    let things = ["entity", "object"].into_iter().filter_map(|k| t.get(k)?.as_array()).flatten();
+    let name = t.get("root").into_iter().chain(things).find_map(|e| {
         let s = e.get("sprite")?;
         s.as_str().or_else(|| s.get("image")?.as_str()).map(str::to_owned)
     })?;

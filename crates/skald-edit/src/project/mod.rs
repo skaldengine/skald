@@ -1,5 +1,6 @@
 mod address;
 mod attempt;
+mod brought;
 mod carry;
 mod difference;
 mod disk;
@@ -47,6 +48,7 @@ use anyhow::{Context, Result, ensure};
 use file::File;
 use history::History;
 use skald_core::{files::within, scene::object::Components};
+use skald_packages::Packages;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -67,6 +69,7 @@ pub struct Project {
     trial: Option<trial::Trial>,
     held: objects::Held,
     pub components: Components,
+    pub packs: Packages,
     pub sizes: BTreeMap<String, [[f64; 3]; 2]>,
     pub trash: PathBuf,
 }
@@ -87,6 +90,7 @@ impl Project {
             trial: None,
             held: Default::default(),
             components: Components::engine(),
+            packs: Packages::default(),
             sizes: BTreeMap::new(),
             trash: game.as_ref().join("cache/trash"),
         }
@@ -116,8 +120,11 @@ impl Project {
             ensure!(self.files.get(file).is_some_and(|f| !f.is_gone()), "{file} cannot be read");
             return Ok(());
         }
-        let path = within(&self.game, file)?;
-        let text = std::fs::read_to_string(&path).with_context(|| format!("{} is missing", path.display()))?;
+        let path = self.brought(file).map_or_else(|| within(&self.game, file), Ok)?;
+        let text = std::fs::read_to_string(&path).map_err(|e| {
+            let what = if e.kind() == std::io::ErrorKind::NotFound { "is missing" } else { "cannot be read" };
+            anyhow::Error::from(e).context(format!("{} {what}", path.display()))
+        })?;
         let f = File::read(file, &text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
         if let Some(t) = &mut self.trial {
             t.opened(file, &f);
@@ -169,10 +176,11 @@ impl Project {
         all.filter_map(|b| Some(format!("prefabs/{}.toml", b.values().get("prefab")?.as_str()?))).collect()
     }
     fn below(&self, dir: &str) -> Vec<String> {
-        let all = skald_core::files::walk(self.game.join(dir)).into_iter();
+        let home = self.place(dir);
+        let all = skald_core::files::walk(&home).into_iter();
         let mut v: Vec<String> = all
             .filter(|p| p.extension().is_some_and(|x| x == "toml"))
-            .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
+            .filter_map(|p| Some(format!("{dir}/{}", p.strip_prefix(&home).ok()?.to_str()?.replace('\\', "/"))))
             .filter(|f: &String| self.files.get(f).is_none_or(|f| !f.is_gone()))
             .collect();
         v.sort();

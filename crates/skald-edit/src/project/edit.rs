@@ -32,7 +32,7 @@ impl Project {
         if v.is_null() {
             return self.unset(i, path);
         }
-        if i.is_part() {
+        if i.is_part() || self.is_short(i, path) {
             return self.edit(&format!("Set {path}"), |p| p.write_part(i, path, v));
         }
         self.edit(&format!("Set {path}"), |p| {
