@@ -77,6 +77,19 @@ fn what_the_game_still_uses_is_not_removed() {
     assert!(b.says("package.remove", json!({"name": "cars"})).contains("does not use 'cars'"));
 }
 #[test]
+fn a_package_that_a_script_requires_is_not_removed() {
+    let b = racing("required");
+    b.run("package.add", json!({"what": "racing"}));
+    for line in ["local r = require(\"@racing\")", "local h = require('@racing/hud')", "local r = require [[@racing]]"]
+    {
+        b.put("work/games/g/scripts/start.luau", &format!("local n = 1\n{line}\n"));
+        let said = b.says("package.remove", json!({"name": "racing"}));
+        assert!(said.contains("still uses racing: scripts/start.luau:2"), "{line}: {said}");
+    }
+    b.put("work/games/g/scripts/start.luau", "local r = require(\"@racing_old\")\n");
+    b.there_and_back("package.remove", json!({"name": "racing"}));
+}
+#[test]
 fn a_name_with_a_mistake_is_answered_with_a_near_one() {
     let b = racing("near");
     let said = b.says("package.add", json!({"what": "racin"}));

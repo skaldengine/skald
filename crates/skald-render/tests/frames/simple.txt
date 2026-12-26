@@ -5,8 +5,34 @@ copy 480 bytes
 copy 3052 bytes
 wait for buffers
 copy 960 bytes
-[characters]
+[tracks+sky]
   wait for buffers
+  r16g16b16a16_sfloat 512x256 #1: empty -> written
+  run 64x32x1 raster_sky.slang:sky_plain
+  r16g16b16a16_sfloat 512x256 #1: written -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 0: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 0: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 1: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 1: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 2: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 2: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 3: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 3: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 4: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 4: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 5: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 5: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 6: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 6: copied from -> copied to
+[characters]
+  r16g16b16a16_sfloat 512x256 #1: copied to -> read
   run 7x1x1 skin.slang:skin
 wait for buffers
 fill 10223872 bytes
@@ -114,20 +140,24 @@ clear r8g8_unorm 432x244 #1
 [materials]
   r16g16b16a16_sfloat 432x244 #1: empty -> written
   r16g16b16a16_sfloat 432x244 #2: empty -> written
-  run 54x31x1 raster_show.slang:show_plain
+  r8g8b8a8_unorm 432x244 #1: empty -> written
+  run 54x31x1 raster_shade.slang:shade_plain
+  r16g16b16a16_sfloat 432x244 #1: written -> written
+  r16g16b16a16_sfloat 432x244 #2: written -> written
+  r8g8b8a8_unorm 432x244 #1: written -> written
+  run 54x31x1 raster_shade.slang:shade_rich
 [upscale]
   r16g16b16a16_sfloat 432x244 #1: written -> read
   r16g16b16a16_sfloat 432x244 #2: written -> read
+  r8g8b8a8_unorm 432x244 #1: written -> read
   r16g16b16a16_sfloat 640x360 #1: empty -> read
-  r8g8_unorm 640x360 #1: empty -> read
-  r8g8_unorm 432x244 #1: copied to -> read
+  d32_sfloat 432x244 #2: empty -> read
   r16g16b16a16_sfloat 640x360 #2: empty -> written
-  r8g8_unorm 640x360 #2: empty -> written
-  run 80x45x1 taa.slang:taa
+  run 80x45x1 raster_smooth.slang:smooth_plain
 [post]
+  r16g16b16a16_sfloat 640x360 #2: written -> read
   r16g16b16a16_sfloat 48x48x48 #1: empty -> written
   run 12x12x12 develop.slang:grade_bake
-  r16g16b16a16_sfloat 640x360 #2: written -> read
   r16g16b16a16_sfloat 320x180 #1: empty -> written
   run 40x23x1 post.slang:down
   r16g16b16a16_sfloat 320x180 #1: written -> read
@@ -195,7 +225,33 @@ wait for buffers
 
 frame 3
 == first queue
+[tracks+sky]
+  r16g16b16a16_sfloat 512x256 #1: read -> written
+  run 64x32x1 raster_sky.slang:sky_plain
+  r16g16b16a16_sfloat 512x256 #1: written -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 0: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 0: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 1: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 1: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 2: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 2: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 3: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 3: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 4: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 4: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 5: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 5: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 6: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 6: copied from -> copied to
 [characters]
+  r16g16b16a16_sfloat 512x256 #1: copied to -> read
   run 7x1x1 skin.slang:skin
 [geometry]
   wait for buffers
@@ -301,15 +357,18 @@ clear r8g8_unorm 432x244 #1
 [materials]
   r16g16b16a16_sfloat 432x244 #3: read -> written
   r16g16b16a16_sfloat 432x244 #2: read -> written
-  run 54x31x1 raster_show.slang:show_plain
+  r8g8b8a8_unorm 432x244 #1: read -> written
+  run 54x31x1 raster_shade.slang:shade_plain
+  r16g16b16a16_sfloat 432x244 #3: written -> written
+  r16g16b16a16_sfloat 432x244 #2: written -> written
+  r8g8b8a8_unorm 432x244 #1: written -> written
+  run 54x31x1 raster_shade.slang:shade_rich
 [upscale]
   r16g16b16a16_sfloat 432x244 #3: written -> read
   r16g16b16a16_sfloat 432x244 #2: written -> read
-  r8g8_unorm 640x360 #2: written -> read
-  r8g8_unorm 432x244 #1: copied to -> read
+  r8g8b8a8_unorm 432x244 #1: written -> read
   r16g16b16a16_sfloat 640x360 #1: read -> written
-  r8g8_unorm 640x360 #1: read -> written
-  run 80x45x1 taa.slang:taa
+  run 80x45x1 raster_smooth.slang:smooth_plain
 [post]
   r16g16b16a16_sfloat 640x360 #1: written -> read
   r16g16b16a16_sfloat 320x180 #1: empty -> written
