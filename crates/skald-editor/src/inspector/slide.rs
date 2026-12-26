@@ -134,15 +134,19 @@ fn select_all(ui: &Ui, id: Id, n: usize) {
 const MOST: usize = 4;
 
 pub fn trim(v: f64) -> String {
-    less(v, MOST)
+    less(v, Some(MOST))
 }
-pub fn less(v: f64, digits: usize) -> String {
+pub fn less(v: f64, digits: Option<usize>) -> String {
+    let Some(digits) = digits else {
+        let (whole, short) = (format!("{v:.0}"), format!("{v:.1e}").replace(".0e", "e"));
+        return if short.len() < whole.len() { short } else { whole };
+    };
     let t = format!("{v:.digits$}");
     let t = if digits > 0 { t.trim_end_matches('0').trim_end_matches('.') } else { t.as_str() };
     if t == "-0" { "0".into() } else { t.into() }
 }
-pub fn fit(v: f64, fits: impl Fn(&str) -> bool) -> usize {
-    (0..=MOST).rev().find(|n| fits(&less(v, *n))).unwrap_or(0)
+pub fn fit(v: f64, fits: impl Fn(&str) -> bool) -> Option<usize> {
+    (0..=MOST).rev().find(|n| fits(&less(v, Some(*n))))
 }
 
 #[cfg(test)]
@@ -168,6 +172,7 @@ mod tests {
         let shown = |v: f64, room: usize| less(v, fit(v, |t| t.len() <= room));
         assert_eq!([9, 7, 5, 2].map(|n| shown(-1234.5678, n)), ["-1234.568", "-1234.6", "-1235", "-1235"]);
         assert_eq!((shown(100.0, 2), shown(-0.04, 3), shown(0.5, 8)), ("100".into(), "0".into(), "0.5".into()));
+        assert_eq!([-1e9, 1e9, 1234567.0].map(|v| shown(v, 6)), ["-1e9", "1e9", "1.2e6"]);
     }
     #[test]
     fn different_values_are_drawn_in_a_panel_without_room() {

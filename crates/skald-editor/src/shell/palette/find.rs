@@ -68,13 +68,14 @@ const MANY: usize = 200;
 
 pub struct Sources {
     files: Vec<String>,
+    examples: Vec<String>,
     pages: Vec<(String, String, String)>,
 }
 impl Sources {
     pub fn read(root: &Workspace, game: &str) -> Self {
-        let brought = Folder::open(root, game).map(|f| f.packs.pages()).unwrap_or_default();
-        let pages = crate::manual::headings(&root.engine("docs/en"), brought);
-        Self { files: crate::find::list(&root.game(game)), pages }
+        let packs = Folder::open(root, game).map(|f| f.packs.clone()).unwrap_or_default();
+        let pages = crate::manual::headings(&root.engine("docs/en"), packs.pages());
+        Self { files: crate::find::list(&root.game(game)), examples: packs.examples(), pages }
     }
 }
 struct Bag<'q> {
@@ -132,6 +133,11 @@ pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit>
         for f in src.files.iter().filter(|f| f.starts_with("scenes/") && f.matches('/').count() == 1) {
             let name = f.trim_start_matches("scenes/").trim_end_matches(".toml").to_string();
             b.add(0, "", hit(Kind::Scene, icons::FILM_SLATE, &name, Act::Scene(name.clone())));
+        }
+        for name in &src.examples {
+            let mut h = hit(Kind::Scene, icons::PACKAGE, name, Act::Scene(name.clone()));
+            h.tail = "Package".into();
+            b.add(-5, "package", h);
         }
     }
     if want(Kind::File) && some {

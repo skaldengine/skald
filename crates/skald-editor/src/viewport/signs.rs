@@ -1,6 +1,7 @@
 use super::{Proj, marks::Mark};
 use crate::{
     editor::Cx,
+    edits::objects,
     inside::View,
     pose,
     theme::{self, icons},
@@ -46,6 +47,11 @@ impl Signs {
                 continue;
             }
             let Some((icon, color)) = look(p, i.id.into(), i.kind, &i.key) else { continue };
+            if objects::is_object(p, i.id.into()) {
+                let at = super::gizmo::world(cx, i.id.into()).map(|q| q.pos);
+                self.all.extend(at.map(|at| Sign { item: i.id.into(), at, icon, color }));
+                continue;
+            }
             let own = match i.kind {
                 Kind::Thing(k) => super::dots::middle(&w, p, i.id.into(), k),
                 _ => None,
@@ -73,7 +79,10 @@ impl Signs {
             let off = sel.is_locked(s.item) || sel.is_hidden(s.item) || small(p, s) <= 0.35;
             let at = p.at(s.at).filter(|a| p.rect.contains(*a) && !off)?;
             let i = cx.ed.docs.p.info(s.item.thing)?;
-            let name = if i.name.is_empty() { i.label } else { i.name };
+            let name = match i.name.is_empty() || objects::is_object(&cx.ed.docs.p, s.item) {
+                true => cx.ed.docs.name(s.item),
+                false => i.name,
+            };
             Some(Mark { name, at, on: sel.has(s.item) })
         };
         self.all.iter().filter_map(mark).collect()
@@ -124,10 +133,11 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
         {
             (icons::PLANT, Color32::from_rgb(150, 205, 120))
         }
+        _ if objects::is_object(p, i) => return object(p, i),
         Kind::Thing(ThingKind::Entity) => {
             let has = |key: &str| p.get(i, key).is_some();
             match () {
-                _ if has("model") || has("character") || has("sprite") => return None,
+                _ if objects::SEEN.into_iter().any(has) => return None,
                 _ if has("fire") => (icons::FIRE, Color32::from_rgb(255, 160, 90)),
                 _ if has("light") => (icons::LIGHTBULB, glow("light.color")),
                 _ if has("effect") => (icons::SPARKLE, Color32::from_rgb(240, 205, 130)),
@@ -135,6 +145,25 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
             }
         }
         Kind::Table if key == "fire" => (icons::FIRE, Color32::from_rgb(255, 160, 90)),
+        _ => return None,
+    })
+}
+fn object(p: &Project, i: Item) -> Option<(&'static str, Color32)> {
+    if objects::SEEN.iter().any(|k| p.get(i, k).is_some_and(|v| v != false)) {
+        return None;
+    }
+    let is_copy = p.get(i, "prefab").is_some();
+    let has = |k: &str| objects::has(p, i, k);
+    Some(match () {
+        _ if is_copy && objects::shows(p, i) => return None,
+        _ if has("fire") => (icons::FIRE, Color32::from_rgb(255, 160, 90)),
+        _ if has("light") => (icons::LIGHTBULB, tint(p.value(i, "light.color").as_ref())),
+        _ if has("effect") => (icons::SPARKLE, Color32::from_rgb(240, 205, 130)),
+        _ if has("sound") => (icons::SPEAKER_HIGH, Color32::from_rgb(170, 205, 235)),
+        _ if has("camera") => (icons::VIDEO_CAMERA, Color32::from_rgb(190, 200, 235)),
+        _ if has("vehicle") => (icons::CAR, Color32::from_rgb(170, 200, 160)),
+        _ if has("collider") => (icons::CUBE_TRANSPARENT, Color32::from_rgb(150, 170, 200)),
+        _ if !is_copy && objects::is_empty(p, i) => (icons::CIRCLE_DASHED, Color32::from_rgb(175, 180, 190)),
         _ => return None,
     })
 }

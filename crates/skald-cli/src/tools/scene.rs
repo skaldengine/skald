@@ -110,6 +110,7 @@ fn act(root: &Workspace, game: &str, scene: Option<String>, dry: bool, c: Cmd) -
     let a = Assets::open(root, game)?;
     let scene = scene.unwrap_or_else(|| a.info.start.clone());
     let mut p = Project::new(&a.game);
+    p.packs = a.packs.clone();
     p.open_scene(&scene)?;
     let mut answer = work(&mut p, &scene, c)?;
     let changed = p.unsaved_files();

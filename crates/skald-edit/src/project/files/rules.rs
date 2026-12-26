@@ -43,6 +43,7 @@ impl Project {
         within(&self.game, path).is_ok_and(|p| p.is_dir())
     }
     pub(super) fn may_leave(&self, path: &str) -> Result<()> {
+        ensure!(self.brought(path).is_none(), "{path} belongs to a package, so it can only be read here");
         ensure!(self.is_there(path), "There is no {path} in this game");
         let top = path.split('/').next().unwrap_or_default();
         ensure!(!FOREIGN.contains(&top) && !top.starts_with('.'), "{path} does not belong to the files of the game");
