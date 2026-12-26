@@ -1,8 +1,7 @@
 use crate::save::Saves;
+use skald_files::user::{self, Held, Which};
 use skald_net::secret::{Key, random, spell, unspell, unspell_key};
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{Read, Seek, Write},
     path::{Path, PathBuf},
     sync::Arc,
     time::Duration,
@@ -13,15 +12,13 @@ const OLD: Duration = Duration::from_secs(24 * 3600);
 
 pub struct Memory {
     saves: Arc<Saves>,
-    held: Option<(Place, PathBuf, File)>,
-    own: Option<(Key, Option<File>)>,
+    held: Option<(Place, PathBuf, Box<dyn Held>)>,
+    own: Option<(Key, Option<Box<dyn Held>>)>,
 }
 const WINDOWS: usize = 8;
-fn key(p: &Path) -> Option<(Key, File)> {
-    let mut f = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(p).ok()?;
-    f.try_lock().ok()?;
-    let mut t = String::new();
-    f.read_to_string(&mut t).ok()?;
+fn key(p: &Path) -> Option<(Key, Box<dyn Held>)> {
+    let mut f = user::hold(p, Which::Any).ok()?;
+    let t = String::from_utf8(f.read().ok()?).ok()?;
     let old = t.lines().find_map(|l| unspell_key(l.trim()));
     if old.is_none() {
         if !t.trim().is_empty() {
@@ -31,8 +28,7 @@ fn key(p: &Path) -> Option<(Key, File)> {
         }
         let new: Key = random();
         let text = format!("{}\n{ABOUT}\n", spell(&new));
-        f.set_len(0).and_then(|_| f.rewind()).and_then(|_| f.write_all(text.as_bytes())).ok()?;
-        f.sync_all().ok()?;
+        f.write(text.as_bytes()).and_then(|()| f.sync()).ok()?;
         return Some((new, f));
     }
     Some((old?, f))
@@ -43,15 +39,13 @@ fn spelled((key, secret): &Place) -> String {
     format!("{} {}\n", spell(key), spell(secret))
 }
 fn read(p: &Path) -> Option<Place> {
-    let mut f = OpenOptions::new().read(true).write(true).open(p).ok()?;
-    f.try_lock().ok()?;
-    let old = f.metadata().and_then(|m| m.modified()).ok()?.elapsed().is_ok_and(|t| t > OLD);
-    let mut t = String::new();
-    f.read_to_string(&mut t).ok()?;
+    let mut f = user::hold(p, Which::Old).ok()?;
+    let old = f.age().is_some_and(|t| t > OLD);
+    let t = String::from_utf8(f.read().ok()?).ok()?;
     let place = t.trim().split_once(' ').and_then(|(k, s)| Some((unspell_key(k)?, unspell(s)?.try_into().ok()?)));
     if old || place.is_none() {
         drop(f);
-        let _ = fs::remove_file(p);
+        let _ = user::remove(p);
         return None;
     }
     place
@@ -67,7 +61,7 @@ impl Memory {
         if let Some((k, _)) = &self.own {
             return *k;
         }
-        let dir = self.saves.dir().filter(|d| fs::create_dir_all(d).is_ok());
+        let dir = self.saves.dir();
         let name = |n: usize| -> String { if n == 1 { "player.key".into() } else { format!("player{n}.key") } };
         let kept = dir.as_ref().and_then(|d| (1..=WINDOWS).find_map(|n| key(&d.join(name(n)))));
         if kept.is_none() && dir.is_some() {
@@ -78,8 +72,7 @@ impl Memory {
         k
     }
     fn left(&self) -> Vec<(PathBuf, Place)> {
-        let all = self.saves.dir().and_then(|d| fs::read_dir(d).ok());
-        let all = all.into_iter().flatten().flatten().map(|e| e.path());
+        let all = self.saves.dir().map(user::list).unwrap_or_default().into_iter();
         all.filter(|p| p.extension().is_some_and(|x| x == "seat"))
             .filter_map(|p| Some((p.clone(), read(&p)?)))
             .collect()
@@ -93,15 +86,13 @@ impl Memory {
         }
         if let Some((_, p, f)) = self.held.take() {
             drop(f);
-            let _ = fs::remove_file(p);
+            let _ = user::remove(p);
         }
         let (Some(place), Some(dir)) = (place, self.saves.dir()) else { return };
-        self.left().into_iter().filter(|l| l.1 == place).for_each(|l| drop(fs::remove_file(l.0)));
+        self.left().into_iter().filter(|l| l.1 == place).for_each(|l| drop(user::remove(l.0)));
         let path = dir.join(format!("{}.seat", spell(&random::<8>())));
-        let file = fs::create_dir_all(&dir).and_then(|_| {
-            let mut f = File::create_new(&path)?;
-            f.try_lock()?;
-            f.write_all(spelled(&place).as_bytes())?;
+        let file = user::hold(&path, Which::New).and_then(|mut f| {
+            f.write(spelled(&place).as_bytes())?;
             Ok(f)
         });
         match file {

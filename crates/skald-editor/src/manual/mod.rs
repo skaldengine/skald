@@ -1,4 +1,4 @@
-mod page;
+pub mod page;
 pub mod parse;
 
 use crate::named::Named;

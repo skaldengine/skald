@@ -21,20 +21,7 @@ fn look(how: &str) -> (&'static str, Color32) {
     }
 }
 pub fn version(ui: &mut Ui, v: &Version, open: bool) -> bool {
-    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
-    let about = format!("{}, {}", v.by, v.ago);
-    resp.named(Role::Row, &v.text).unfolds(open).holds(&about);
-    if resp.hovered() || open {
-        ui.painter().rect_filled(r, 4.0, if open { theme::RAISED } else { theme::HOVER });
-    }
-    let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
-    let font = FontId::proportional(11.0);
-    ui.painter().text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, caret, font, theme::WEAK);
-    let wide = r.width() - 34.0;
-    let title = widgets::cut(ui, &v.text, 13.0, theme::BRIGHT, wide);
-    let below = widgets::cut(ui, &about, 11.0, theme::WEAK, wide);
-    ui.painter().galley(r.min + vec2(26.0, 3.0), title, theme::BRIGHT);
-    ui.painter().galley(r.min + vec2(26.0, 20.0), below, theme::WEAK);
+    let resp = widgets::pair(ui, &v.text, &format!("{}, {}", v.by, v.ago), open);
     resp.on_hover_text(format!("{}\n{}\nNumber {}", v.text, v.when, v.version)).clicked()
 }
 pub fn files(ui: &mut Ui, versions: &mut Versions, of: Option<&Version>, files: &[File]) {

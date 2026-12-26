@@ -26,7 +26,7 @@ fn bits(p: Place) -> [u32; 10] {
 }
 fn is_free(e: &Entity) -> bool {
     let loose = e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-    loose || e.char.is_some() || e.boat.is_some() || e.plane.is_some() || e.is_free2()
+    loose || e.roams || e.char.is_some() || e.boat.is_some() || e.plane.is_some() || e.is_free2()
 }
 
 impl Things {

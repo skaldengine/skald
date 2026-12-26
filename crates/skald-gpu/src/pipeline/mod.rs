@@ -8,6 +8,7 @@ mod make;
 mod needs;
 pub(crate) mod order;
 mod own;
+mod pushed;
 mod rays;
 mod shader;
 mod stand_in;
@@ -17,6 +18,7 @@ mod tests;
 pub use care::remember_death;
 pub use desc::{Blend, Kind, PipeDesc};
 pub use own::{OWN, Own};
+pub(crate) use pushed::{MOST, Nothing};
 pub use rays::Rays;
 
 use crate::Gpu;

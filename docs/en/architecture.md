@@ -11,7 +11,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 
 | Crate | Responsibility |
 |---|---|
-| `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
+| `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs, and keeps the files of the player. |
 | `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: [what a card must have](graphics-cards.md#what-a-card-must-have), memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-draw` | [Describes a pass](#describing-a-pass) of the light way to draw as data and checks the limits of browsers and old cards. Knows no graphics interface |
@@ -611,3 +611,13 @@ Cooking packs them into three block-compressed textures with mips: BC7 for colou
 `skald build` creates a folder with an executable built without the dev tools, the game's text files, the compiled shaders and the cooked assets the game refers to. All of them are in a few [pack files](shipping.md#pack-files). `skald.pack` is a small text file that tells the executable which game to start and which packs belong to it.
 
 The engine reads files only through `skald-files`. In the project that means loose files. In a finished game the same paths lead into the packs.
+
+A pack reads its blocks from anything that has the trait `Bytes`. `Pack::open` takes a file on the disk. It opens the file up to 16 times and every thread keeps its own handle, because Windows lets only one reader at a time use a handle. `Pack::from_bytes` takes a source of your own, for a computer without a disk. Nothing ever asks it for the whole pack: a small file costs the blocks it is in.
+
+Such a game does not have to wait for all packs. `Packs::awaiting` knows from `skald.pack` what will come, `files::add` puts a pack in while the game runs, and the next read finds what is in it. Later packs win. Readers never wait for that. A scene in several parts appears when the last one is there, and `files::has_scene("cave")` says whether everything it needs has arrived.
+
+### Files of the player
+
+Saved games, the profile, settings, `store`, the player's key and the seats in shared games go through `files::user`: `read`, `write`, `rename`, `remove`, `list` and `hold`, which opens a file that no other window may use meanwhile. Usually that is the disk, and `write` returns when the file has reached it.
+
+`files::user::on` puts another `Drive` in its place. `Shelf` is one in memory: it begins with the files it is given and tells a listener every change, in order, so that somebody else can keep them. The listener must not use the shelf itself. Names on it have no colon and no backslash, and `user_dir` answers with the plain id of the game.

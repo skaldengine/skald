@@ -11,7 +11,7 @@ const CHAIN: u32 = 67;
 const DECORATE: u32 = 71;
 const STRIDE: u32 = 6;
 
-fn put(out: &mut Vec<u32>, w: &[u32]) {
+pub fn put(out: &mut Vec<u32>, w: &[u32]) {
     out.push((w.len() as u32) << 16 | w[0]);
     out.extend(&w[1..]);
 }
