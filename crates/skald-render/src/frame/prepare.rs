@@ -62,7 +62,7 @@ impl Renderer {
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
-        let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
+        let whole = [&t.hdr[cur], &*t.full.ldr].map(|i| [i.w(), i.h()]);
         self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut lists = std::mem::take(&mut self.lists);

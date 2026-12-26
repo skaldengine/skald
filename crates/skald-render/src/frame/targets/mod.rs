@@ -5,6 +5,7 @@ pub use rays::{RayImages, Read};
 use super::{
     framegen::Between,
     glass,
+    picture::Picture,
     pipes::{D32, F16, MASK},
     upscale::{FsrSet, Method},
 };
@@ -49,7 +50,7 @@ impl std::ops::Deref for Targets {
 pub struct Full {
     pub taa: [Image; 2],
     pub lock: [Image; 2],
-    pub ldr: Image,
+    pub ldr: Picture,
     pub wide: bool,
     pub between: Option<Between>,
 }
@@ -89,7 +90,7 @@ impl Targets {
         self.inner.free(g);
         let f = self.full;
         f.between.into_iter().for_each(|b| b.free(g));
-        let all = std::iter::once(f.ldr).chain(f.taa).chain(f.lock);
+        let all = f.taa.into_iter().chain(f.lock);
         all.for_each(|i| g.destroy_image(i));
     }
 }
@@ -157,7 +158,7 @@ impl Full {
             lock: [lock()?, lock()?],
             ldr: {
                 let f = if wide { F16 } else { vk::Format::R8G8B8A8_UNORM };
-                g.image(&ImageDesc::d2("ldr", f, out[0], out[1]).storage().color())?
+                Picture::new(g, "ldr", f, out)?
             },
             wide,
             between: None,

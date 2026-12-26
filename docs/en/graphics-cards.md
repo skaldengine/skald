@@ -233,6 +233,15 @@ In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at th
 
 A name that does not exist is not an error, but the log says it: `SKALD_WITHOUT: there is no feature 'ray'. Known: memory_budget, ray_pipeline, …`.
 
+## Menus in the plain way
+
+Texts, displays and menus of the game are drawn by one large shader that reads its values from memory. Intel graphics inside the processor lost the card over it, so they get a plain way: the vertex shader reads everything and hands it on, each kind of item has a small shader of its own, and the last picture is computed in one place and drawn in another. It looks the same, with two exceptions:
+
+- A panel in the world does not fade behind things, `hide` of [`ui:panel`](ui.md) counts as 1 there.
+- [Shaders of the game](shaders.md) in menus are left out. The log says so once.
+
+`SKALD_PLAIN=1` shows this way on any card, `SKALD_PLAIN=0` forbids it.
+
 ## Work beside drawing
 
 While the card draws the geometry, a second queue builds the ray tracing structures, and it uploads models and textures. In your own render pass, wrap what may run there in `Cmd::aside`, and call `Cmd::join` before anything reads the result:

@@ -184,7 +184,7 @@ impl Renderer {
         };
         let full = &self.t.as_ref().context("there are no render targets")?.full;
         let made = self.passes.framegen.made && !self.is_split();
-        let mid = full.between.as_ref().filter(|_| made).map(|b| &b.mid);
+        let mid = full.between.as_ref().filter(|_| made).map(|b| &*b.mid);
         let mut shots = vec![];
         let last = top.and_then(|t| t.shown()).or(self.picture()).unwrap_or(&full.ldr);
         for img in mid.into_iter().chain([last]) {

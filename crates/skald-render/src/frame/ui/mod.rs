@@ -1,3 +1,5 @@
+mod plain;
+
 use super::{
     Ctx,
     pipes::{F16, overlay},
@@ -5,7 +7,8 @@ use super::{
 use crate::{Sheet, UiFrame, UiItem, View, gpu_types::FrameGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Attach, Cmd, Image, ImageDesc, Pipe, Pipelines, vk};
+use plain::Plain;
+use skald_gpu::{Attach, Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 use std::collections::HashMap;
 
 #[repr(C)]
@@ -22,14 +25,20 @@ pub(super) struct UiPush {
 pub struct Ui {
     pipe: Pipe,
     wide: Pipe,
+    plain: Plain,
     sheets: HashMap<u64, Image>,
     idle: HashMap<u64, u32>,
 }
 impl Ui {
-    pub fn new(pl: &mut Pipelines) -> Self {
-        let mut pipe = |name, format| pl.add(overlay(name, "ui.slang", ["vs", "fs"], format));
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Self {
+        let simple = gpu.limits.plain;
+        let mut pipe = |name, format| {
+            let d = overlay(name, "ui.slang", ["vs", "fs"], format);
+            if simple { pl.later(d) } else { pl.add(d) }
+        };
         let (pipe, wide) = (pipe("ui", vk::Format::R8G8B8A8_UNORM), pipe("ui hdr", F16));
-        Self { pipe, wide, sheets: HashMap::new(), idle: HashMap::new() }
+        let plain = Plain::new(pl, simple);
+        Self { pipe, wide, plain, sheets: HashMap::new(), idle: HashMap::new() }
     }
     pub fn renew(&mut self, cmd: &Cmd, v: &View) -> Result<()> {
         for s in &v.sheets {
@@ -43,6 +52,10 @@ impl Ui {
     pub fn record(&self, cmd: &Cmd, x: &Ctx, font: u32, on: &Image) {
         if x.v.ui.is_empty() {
             return;
+        }
+        if cmd.gpu.limits.plain {
+            let size = x.v.part.map_or(x.t.out, |p| p.whole).map(|v| v as f32);
+            return self.plain.draw(cmd, x.pl, x.v, &|i| self.picture(x.v, i, font), (on, size));
         }
         let depth = &x.t.depth[x.cur];
         if x.v.frames.iter().any(|f| f.hide > 0.0) {
@@ -68,6 +81,10 @@ impl Ui {
         if v.ui.is_empty() {
             return;
         }
+        if cmd.gpu.limits.plain {
+            let size = [on.w() as f32, on.h() as f32];
+            return self.plain.draw(cmd, pl, v, &|i| self.picture(v, i, font), (on, size));
+        }
         let frames: Vec<_> = v.frames.iter().map(|f| UiFrame { hide: 0.0, ..*f }).collect();
         let up = UiPush {
             items: self.items(cmd, v, 0),
@@ -75,7 +92,7 @@ impl Ui {
             f,
             size: [on.w() as f32, on.h() as f32],
             font,
-            depth: 0,
+            depth: font,
         };
         cmd.render(&[Attach { img: on, clear: None }], None, |c| {
             c.bind(pl.get(if wide { self.wide } else { self.pipe }), &up);
@@ -120,6 +137,13 @@ impl Ui {
                 self.sheets.remove(&id).into_iter().for_each(|i| cmd.gpu.destroy_image(i));
             }
         }
+    }
+    fn picture(&self, v: &View, i: &UiItem, font: u32) -> u32 {
+        if i.kind == 1 {
+            return font;
+        }
+        let sheet = i.sheet.checked_sub(1).and_then(|s| v.sheets.get(s as usize));
+        sheet.and_then(|s| self.sheets.get(&s.id)).map_or(0, |i| i.tex)
     }
     fn items(&self, cmd: &Cmd, v: &View, own: u32) -> u64 {
         let ids: Vec<u32> = v.sheets.iter().map(|s| self.sheets.get(&s.id).map_or(0, |i| i.tex)).collect();

@@ -52,7 +52,7 @@ impl Common {
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
             rubber: Default::default(),
-            ui: ui::Ui::new(pl),
+            ui: ui::Ui::new(gpu, pl),
             #[cfg(feature = "editor")]
             editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),

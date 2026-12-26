@@ -136,7 +136,7 @@ impl Renderer {
         if self.split.whole.as_ref().is_none_or(|w| [w.w(), w.h()] != out || w.format != format) {
             self.gpu.wait_idle();
             self.split.whole.take().into_iter().for_each(|i| self.gpu.destroy_image(i));
-            let d = ImageDesc::d2("split screen", format, out[0], out[1]).storage().color();
+            let d = ImageDesc::d2("split screen", format, out[0], out[1]).color();
             self.split.whole = Some(self.gpu.image(&d)?);
         }
         Ok(())
