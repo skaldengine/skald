@@ -7,6 +7,9 @@ use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 
 pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Result<()> {
+    if matches!(cmd, Cmd::Play(_) | Cmd::Dev { .. } | Cmd::Test { .. } | Cmd::Playtest(_) | Cmd::Build(_)) {
+        tools::upgrade::hint(root, game).iter().for_each(|h| log::warn!("{h}"));
+    }
     match cmd {
         Cmd::Import(o) => import::run(root, game, &o),
         Cmd::Motions(o) => tools::motions::run(root, game, &o),
