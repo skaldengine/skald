@@ -40,21 +40,21 @@ size = [160, 160]
 shader = "ink"
 strength = 0
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [0.4, 0, 24.5]
 ground = true
 
-[[entity]]
+[[object]]
 name = "ice"                # melts when somebody stands beside it
 model = "menhir1"
 paint = { stone = "shader_frost" }
@@ -62,7 +62,7 @@ pos = [-5.2, 0, 19.6]
 rot = [20, 0, 0]
 ground = true
 collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
-[[entity]]
+[[object]]
 name = "beast"
 model = "rock0"
 paint = { rock = "shader_breathe" }
@@ -71,7 +71,7 @@ rot = [40, 0, 0]
 scale = 0.9
 ground = true
 collider = { shape = "sphere", size = [0.7] }
-[[entity]]
+[[object]]
 name = "pool"
 model = "slab"
 paint = { stone = "shader_pool" }
@@ -80,13 +80,13 @@ scale = 1.35
 ground = true
 collider = { shape = "box", size = [1.28, 0.18, 1.28], offset = [0, -0.18, 0] }
 
-[[entity]]
+[[object]]
 name = "stump"
 model = "column_broken"
 pos = [3.0, -0.05, 18.2]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
-[[entity]]
+[[object]]
 name = "light"              # what the stump has lost, a little wider so that it covers the break
 model = "column"
 paint = { stone = "shader_light" }
@@ -94,7 +94,7 @@ pos = [3.0, -0.05, 18.2]
 scale = 1.02
 ground = true
 light = { color = [0.35, 0.75, 1.0], power = 0, radius = 0.3, range = 8, pos = [0, 2.6, 0] }
-[[entity]]
+[[object]]
 name = "ash"
 model = "menhir0"
 paint = { stone = "shader_burn" }
