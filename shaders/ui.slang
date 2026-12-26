@@ -5,7 +5,7 @@
 #include "own_ui.slang"
 #endif
 
-[[vk::push_constant]] Push pc;
+PASS(Push);
 
 struct V {
     float4 pos: SV_Position;
@@ -23,12 +23,12 @@ V vs(uint vi: SV_VertexID) {
     float pad = whole ? 0 : i.soft + 1;
     float2 p = i.rect.xy - pad + q * (i.rect.zw + pad * 2);
     V o;
-    o.pos = float4(p / pc.size * 2 - 1, 0, 1);
+    o.pos = PLACED(float4(p / pc.size * 2 - 1, 0, 1));
     o.at = float3(p, 0);
     if (i.frame > 0) {
         UiFrame f = pc.frames[i.frame - 1];
         float3 h = float3(dot(f.m0, float3(p, 1)), dot(f.m1, float3(p, 1)), dot(f.m2, float3(p, 1)));
-        o.pos = float4(h.xy / pc.size * 2 - h.z, 0, h.z);
+        o.pos = PLACED(float4(h.xy / pc.size * 2 - h.z, 0, h.z));
         o.at.z = h.z;
     }
     o.q = whole ? q : (q * (i.rect.zw + pad * 2) - pad);
@@ -41,10 +41,12 @@ float framed(V v, uint frame) {
     UiFrame f = pc.frames[frame - 1];
     if (any(v.at.xy < f.clip.xy) || any(v.at.xy > f.clip.zw)) return 0;
     float a = f.alpha;
+#ifndef WEB
     if (f.hide > 0) {
         float z = T2[pc.depth].SampleLevel(S_POINT, v.pos.xy / pc.f->out_res, 0).x;
         a *= saturate((pc.f->near / max(z, 1e-7) - v.at.z) / f.hide + 1);
     }
+#endif
     return a;
 }
 
@@ -68,7 +70,7 @@ float4 fs(V v): SV_Target {
     Item i = pc.items[v.id];
     if (i.kind == 1) {
         float2 uv = lerp(i.uv.xy, i.uv.zw, v.q);
-        float d = T2[pc.font].SampleLevel(S_LINEAR, uv, 0).r;
+        float d = FONT.SampleLevel(S_LINEAR, uv, 0).r;
         float w = max(fwidth(d), 1e-4);
         float a = smoothstep(.5 - w * .7, .5 + w * .7, d + i.param);
         float sh = smoothstep(0, .62, d);

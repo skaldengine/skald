@@ -14,6 +14,7 @@ skald-packages = { path = "crates/skald-packages" }
 skald-fetch = { path = "crates/skald-fetch" }
 skald-start = { path = "crates/skald-start" }
 skald-draw = { path = "crates/skald-draw" }
+skald-wgpu = { path = "crates/skald-wgpu" }
 skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset", default-features = false }
 skald-render = { path = "crates/skald-render" }
@@ -51,6 +52,7 @@ bytemuck = { version = "1.25", features = ["derive"] }
 half = { version = "2.7", features = ["bytemuck"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 sha2 = { version = "0.11", default-features = false }
 toml = "1"
 toml_edit = "0.25"
@@ -91,6 +93,7 @@ web-time = "1.1"
 gilrs = "0.11"
 log = { version = "0.4", features = ["std"] }
 naga = { version = "31.0.1", features = ["wgsl-in"] }
+wgpu = { version = "=30.0.2", default-features = false, features = ["std", "webgpu", "wgsl"] }
 
 [profile.dev]
 opt-level = 1
