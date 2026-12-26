@@ -50,7 +50,7 @@ impl Hand {
     }
     fn place(&mut self, at: [&str; 3]) {
         for (k, value) in at.iter().enumerate() {
-            self.number("Pos", k + 1, value);
+            self.number("Position", k + 1, value);
         }
     }
     fn name(&mut self, name: &str) {
@@ -95,19 +95,19 @@ impl Hand {
         self.name("wheel_fr");
         self.done(STREET, "taxi/wheel_fr");
         self.row("wheel_fr");
-        self.number("Pos", 1, "0.8");
-        self.number("Rot", 1, "180");
+        self.number("Position", 1, "0.8");
+        self.number("Rotation", 1, "180");
         self.done(STREET, "rot = [180, 0, 0]");
         self.row("wheel_fl");
         self.key("Ctrl+D");
         self.name("wheel_bl");
-        self.number("Pos", 3, "1.3");
+        self.number("Position", 3, "1.3");
         self.done(STREET, "pos = [-0.8, 0.35, 1.3]");
         self.click("Reset Steer", "button", None);
         self.key("Ctrl+D");
         self.name("wheel_br");
-        self.number("Rot", 1, "180");
-        self.number("Pos", 1, "0.8");
+        self.number("Rotation", 1, "180");
+        self.number("Position", 1, "0.8");
         self.done(STREET, "pos = [0.8, 0.35, 1.3]");
         let of = |name: &str| json!({ "element": name, "kind": "row", "inside": TREE });
         let mut to = of("wheel_bl");
@@ -134,7 +134,7 @@ impl Hand {
         self.done(STREET, "range = 70");
         self.key("Ctrl+D");
         self.name("lamp_r");
-        self.number("Pos", 1, "0.62");
+        self.number("Position", 1, "0.62");
         self.done(STREET, "pos = [0.62, 0.66, -2.05]");
         self.row("taxi");
         self.key("Alt+Shift+N");
@@ -177,7 +177,7 @@ impl Hand {
         self.key("Alt+Shift+N");
         self.name("flag");
         self.model("flag");
-        self.number("Pos", 2, "1.4");
+        self.number("Position", 2, "1.4");
         self.done(STREET, "pos = [0, 1.4, 0]");
         self.0.push(json!({ "panel": "library" }));
         self.0.push(json!({ "click": { "element": "Prefabs", "kind": "row", "inside": "Files" } }));
@@ -187,7 +187,7 @@ impl Hand {
         self.done(STREET, "patrol");
         self.row("patrol");
         self.place(["0", "0", "5"]);
-        self.number("Rot", 1, "90");
+        self.number("Rotation", 1, "90");
         self.done(STREET, "rot = [90, 0, 0]");
     }
 }
