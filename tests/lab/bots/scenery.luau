@@ -16,7 +16,7 @@ local function check()
     near(world:find("baker/light/lamp").power, 12, "overridden light in a nested prefab")
     near(world:find("smith/light/lamp").power, 7, "light that nobody changed")
     if world:find("miller/wood") or world:find("empty/light/lamp") then fail("something left out is there") end
-    near(world:find("elder/house").scale, 1.1, "scale of the elder's house")
+    near(world:find("elder/house").world_scale, 1.1, "scale of the elder's house")
     -- The second barrel: local (3.2, 2.8), turned by 78 degrees around the house
     for _, e in world:all("scenery_barrel") do
         if dist(flat(e.pos), flat(world:find("smith/house").pos)) < 4.4 and (not barrel or e.pos.z < barrel.pos.z) then
