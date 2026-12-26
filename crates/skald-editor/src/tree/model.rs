@@ -66,7 +66,7 @@ impl Model {
         let filter = Filter::read(&self.search);
         let s = &cx.ed.select;
         let state = if filter.of_state() {
-            s.revision() * 1_000_003 + (s.hidden.len() * 1009 + s.locked.len() * 31 + cx.ed.review.list.len()) as u64
+            s.revision() * 1_000_003 + (s.hidden.len() * 1009 + s.locked.len() * 31) as u64 + cx.ed.review.turn()
         } else {
             0
         };
@@ -90,7 +90,7 @@ impl Model {
                 selected: chosen.contains(&i.id),
                 hidden: cx.ed.select.is_hidden(i.id),
                 locked: cx.ed.select.is_locked(i.id),
-                agent: cx.ed.review.has(i.id),
+                by: cx.ed.review.authors(i.id).collect(),
             };
             if filter.fits(&seen) {
                 let path = self.folder(i);

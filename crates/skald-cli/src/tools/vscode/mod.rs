@@ -8,7 +8,7 @@ use std::{
 macro_rules! files {
     ($($n:literal),+ $(,)?) => { [$(($n, include_str!(concat!("../../../../../addons/vscode/skald/", $n)))),+] };
 }
-const FILES: [(&str, &str); 4] = files!["package.json", "extension.js", "find.js", "README.md"];
+const FILES: [(&str, &str); 5] = files!["package.json", "extension.js", "complete.js", "find.js", "README.md"];
 const KINDS: &str = include_str!("kinds.xml");
 const MANIFEST: &str = include_str!("manifest.xml");
 const EDITORS: [(&str, &str); 5] = [

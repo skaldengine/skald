@@ -1,7 +1,7 @@
 use super::{Door, Nav, air, cover::Covers, tend::Job};
 use crate::{assets::Height, world::Grove};
 use skald_nav::Stock;
-use skald_work::{Aside, aside};
+use skald_work::{Aside, aside_in_pieces};
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex, OnceLock, PoisonError},
@@ -18,8 +18,8 @@ impl<T> Clone for Work<T> {
     }
 }
 impl<T: Default + Send + 'static> Work<T> {
-    pub fn start(name: &str, work: impl FnOnce() -> T + Send + 'static) -> Self {
-        Self(Arc::new(Oven { run: Mutex::new(Some(aside(name, work))), out: OnceLock::new() }))
+    pub fn start(name: &str, work: impl Future<Output = T> + Send + 'static) -> Self {
+        Self(Arc::new(Oven { run: Mutex::new(Some(aside_in_pieces(name, work))), out: OnceLock::new() }))
     }
     pub fn get(&self) -> &T {
         self.0.out.get_or_init(|| {
@@ -83,14 +83,14 @@ mod tests {
     fn work_is_done_once_however_often_somebody_asks() {
         let count = Arc::new(Mutex::new(0));
         let c = count.clone();
-        let work = Work::start("test", move || {
+        let work = Work::start("test", async move {
             *c.lock().unwrap() += 1;
             vec![7]
         });
         let again = work.clone();
         assert_eq!((work.get(), again.get(), work.get()), (&vec![7], &vec![7], &vec![7]));
         assert_eq!(*count.lock().unwrap(), 1);
-        let lost = Work::start("test", || -> Vec<u8> { panic!("on purpose") });
+        let lost = Work::<Vec<u8>>::start("test", async { panic!("on purpose") });
         assert!(lost.get().is_empty());
     }
 }

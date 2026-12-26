@@ -74,7 +74,7 @@ fn one(ui: &mut Ui, versions: &mut Versions, of: Option<&Version>, f: &File) {
             Some(v) => ("Bring back this file as it was here", v.version.as_str()),
             None => ("Take back the changes in this file", "last"),
         };
-        if ui.add_enabled(!versions.is_busy(), egui::Button::new(text)).clicked() {
+        if ui.add_enabled(!versions.waits(), egui::Button::new(text)).clicked() {
             versions.wish("git.back", json!({"version": version, "file": f.file}));
         }
     });

@@ -82,6 +82,7 @@ pub struct Versions {
     pub shown: bool,
     want: Option<(&'static str, Value)>,
     outdated: bool,
+    behind: bool,
     looking: bool,
     doing: Option<&'static str>,
     done: Arc<Mutex<Vec<Got>>>,
@@ -116,6 +117,13 @@ impl Versions {
     }
     pub fn is_busy(&self) -> bool {
         self.doing.is_some() || self.want.is_some()
+    }
+    pub fn take_seen(&mut self) -> Option<Told<Seen>> {
+        let behind = self.behind;
+        self.seen.take_if(|s| !behind || s.as_ref().is_ok_and(|s| s.state.started))
+    }
+    pub fn waits(&self) -> bool {
+        self.is_busy() || self.behind
     }
     pub fn wish(&mut self, name: &'static str, args: Value) {
         if !self.is_busy() {
@@ -172,6 +180,7 @@ impl Versions {
         match got {
             Got::Seen(seen) => {
                 self.looking = false;
+                self.behind &= self.outdated;
                 if self.open.version.is_none() {
                     self.detail = None;
                 }
@@ -180,7 +189,7 @@ impl Versions {
             Got::Files(version, files) if self.open.version == Some(version.clone()) => self.within = Some(files),
             Got::Detail(at, detail) if self.open == at => self.detail = Some(detail),
             Got::Done(name, answer) => {
-                (self.doing, self.outdated) = (None, true);
+                (self.doing, self.outdated, self.behind) = (None, true, true);
                 return Some((name, answer));
             }
             _ => {}
@@ -247,4 +256,17 @@ fn finish(cx: &mut Cx, name: &str, answer: Told<Answer>) {
     if matches!(name, "git.keep" | "git.start") {
         versions.text.clear();
     }
+}
+
+#[test]
+fn after_a_deed_the_window_waits_for_a_look_that_began_later() {
+    let mut v = Versions { looking: true, ..Versions::default() };
+    assert!(v.receive(Got::Done("git.start", Ok(Answer::default()))).is_some());
+    assert!(v.waits() && !v.is_busy());
+    v.receive(Got::Seen(Ok(Seen::default())));
+    assert!(v.waits(), "this look began before the first version was kept");
+    assert!(v.take_seen().is_none(), "the window must not say that there are no versions");
+    (v.outdated, v.looking) = (false, true);
+    v.receive(Got::Seen(Ok(Seen::default())));
+    assert!(!v.waits() && v.take_seen().is_some());
 }

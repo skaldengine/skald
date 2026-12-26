@@ -36,6 +36,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | see one thing without what stands in front of it | `skald look --only boss` |
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
 | change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
+| know what the human has selected in the editor, show them something | `skald editor state`, `skald object get selected`, `skald editor show car` |
 | let floating objects stand on what is below them | `skald object ground crate barrel` |
 | edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
@@ -46,6 +47,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | ask a character why | `skald ai why guard`, `skald ai squads`, `skald ai show paths,senses` |
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
 | stop a script at a line and look at its values | `skald debug on`, `skald debug break scripts/start.luau:12`, `skald debug vars`, `skald debug over`, `skald docs debugging`. For people: `skald vscode`, then F5 |
+| let an editor complete scripts and explain the engine | `skald types`, `skald docs completion`. For people: `skald vscode` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | keep the world of a server and everybody in it | `skald host --world FOLDER`, `skald docs worlds` |
@@ -57,6 +59,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what flickers in motion | `skald calm`, `skald calm --without all`, `skald docs calm` |
 | find what costs time | `skald perf` |
+| find why the game stutters, and what helps | `skald perf stutters`, `skald perf frame 120`, `skald perf record --out before.json`, `skald perf compare --before before.json` |
 | get a sound or music without a download | `skald sound list`, `skald --game mygame sound new step --like steps`, `skald sound new theme --like dark` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land add river -200,40 200,-30`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
@@ -108,6 +111,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world |
 | `crates/skald-sim/`, `crates/skald-core/src/sim/` | Simulations of masses, `docs/en/simulation.md`. The crate computes, the folder in the core draws and connects |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
+| `crates/skald-core/lua/types/` | What every function, value and event of a script means, for completion. The names come from the code, `docs/en/internals/completion.md` |
 | `crates/skald-land/` | Landscapes from `lands/<name>.toml`: shape, erosion, rivers, splines, plants, tiles. Knows nothing of the engine, tests in seconds. `crates/skald-core/src/land/` and `world/scape/` bring it into a scene |
 | `crates/skald-ui/src/` | Fonts, texts, dialogues, input, settings, and `Folder`: `game.toml` with the texts of a game. From outside `skald_core::text`, `skald_core::input`, … |
 | `crates/skald-ui/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
@@ -119,6 +123,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-server/` | `skald host`, relay, list of open games, also as a program without window, sound and gamepad. Keep it that way: no `winit`, `cpal`, `gilrs` below it. `service/` is what a finished server for Linux brings along |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
+| `crates/skald-profile/`, `crates/skald-cli/src/record/` | The last 600 frames with everything that happened in them, what made one of them slow, files of recordings. The crate knows no game, `record/` fills it. A new reason is a function in `src/cause.rs` with its help in `src/help.rs` |
 | `crates/skald-props/`, `crates/skald-matter/` | Models and surfaces from rules, without the engine: `skald model`, `skald material`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`. `docs/en/models.md` |
 | `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files and `kind.toml`, `src/models`, `src/textures`, `src/art` the generators) and `skald import` |
 | `crates/skald-tones/` | Sounds and music from rules, without the engine: `skald sound new`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`, pieces are in `src/song/`. `docs/en/making-sounds.md` |

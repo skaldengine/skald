@@ -198,6 +198,8 @@ This holds for everything that is addressed without the name of the package: mod
 
 Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
 
+The panel [*Files*](editor.md#files) of the editor shows what every package brings.
+
 A script of a package is required with `@` and the name of the package. `require("@lanterns")` alone loads `scripts/init.luau`, the entry of the package. `@` always means a package, so a scene of the game may have the same name: `require("lanterns")` is `scripts/lanterns.luau` of the game. Without `@`, `require("lanterns/night")` goes on working and gives the same table. The modules of the engine have the name `skald`: `require("@skald/menu")` is `require("skald/menu")`.
 
 | In the package | In the game |
@@ -485,6 +487,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `….luau and ….luau both bring the word '…'. Use only one of these packages` | See [Words for texts](#words-for-texts) |
 | `….luau has to return a table with words = { … }, see packages.md` | See [Words for texts](#words-for-texts) |
 | `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
+| `'skald/…' is a package now. …`, `The effect '…' is in the package '…' now, …` | The engine brought it before 0.3.0. Press *Add the package …* beside the message in the editor, or run the command it names. `skald upgrade --packages` does it for everything the game uses |
 | `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
 | `…: the package '…' uses the network without saying so. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
 | `this Skald does not know uses = ["…"], only network` | A mistake in the word, or the package was made for a newer Skald |

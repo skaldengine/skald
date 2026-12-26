@@ -63,7 +63,7 @@ mod weather;
 mod world;
 
 pub(crate) use effects::Effects;
-pub use eye::Last;
+pub use eye::{Eye, Last};
 pub use fit::Wish;
 pub use indirect::RoomGpu;
 pub(crate) use instances::{Lists, see};

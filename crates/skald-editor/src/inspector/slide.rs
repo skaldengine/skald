@@ -89,12 +89,18 @@ impl Slide<'_> {
         g.rect_stroke(r, 4.0, Stroke::new(1.0, if hot { theme::EDGE } else { theme::LINE }), StrokeKind::Inside);
         let text = if mixed {
             let (lo, hi) = vals.iter().fold((v, v), |(a, b), v| (a.min(*v), b.max(*v)));
-            format!("{} – {}{}", trim(self.round(lo)), trim(self.round(hi)), self.unit)
+            [trim(self.round(lo)), trim(self.round(hi))].join(" – ")
         } else {
-            format!("{}{}", trim(v), self.unit)
+            trim(v)
         };
-        let at = pos2(r.right() - 7.0, r.center().y);
-        g.text(at, Align2::RIGHT_CENTER, text, FontId::proportional(12.0), theme::BRIGHT);
+        let font = FontId::proportional(12.0);
+        let fits = |t: &str| g.layout_no_wrap(t.into(), font.clone(), theme::BRIGHT).size().x <= r.width() - 10.0;
+        let text = match format!("{text}{}", self.unit) {
+            whole if fits(&whole) => whole,
+            _ if mixed || fits(&text) => text,
+            _ => less(v, fit(v, fits)),
+        };
+        g.text(pos2(r.right() - 7.0, r.center().y), Align2::RIGHT_CENTER, text, font, theme::BRIGHT);
     }
     fn typed(&self, ui: &mut Ui, id: Id, mut t: String, vals: &[f64]) -> Option<Vec<f64>> {
         let edit = TextEdit::singleline(&mut t).id(id.with("text")).margin(vec2(6.0, 2.0));
@@ -125,10 +131,18 @@ fn select_all(ui: &Ui, id: Id, n: usize) {
         s.store(ui.ctx(), id);
     }
 }
+const MOST: usize = 4;
+
 pub fn trim(v: f64) -> String {
-    let t = format!("{v:.4}");
-    let t = t.trim_end_matches('0').trim_end_matches('.');
+    less(v, MOST)
+}
+pub fn less(v: f64, digits: usize) -> String {
+    let t = format!("{v:.digits$}");
+    let t = if digits > 0 { t.trim_end_matches('0').trim_end_matches('.') } else { t.as_str() };
     if t == "-0" { "0".into() } else { t.into() }
+}
+pub fn fit(v: f64, fits: impl Fn(&str) -> bool) -> usize {
+    (0..=MOST).rev().find(|n| fits(&less(v, *n))).unwrap_or(0)
 }
 
 #[cfg(test)]
@@ -148,6 +162,12 @@ mod tests {
         let s = Slide { log: true, ..s };
         assert_eq!([1.0, 3.0].map(|v| s.follow(v, 1.0, 2.0)), [2.0, 6.0]);
         assert_eq!((trim(7.0), trim(0.0045), trim(-0.00001)), ("7".into(), "0.0045".into(), "0".into()));
+    }
+    #[test]
+    fn a_long_number_loses_its_last_digits_first() {
+        let shown = |v: f64, room: usize| less(v, fit(v, |t| t.len() <= room));
+        assert_eq!([9, 7, 5, 2].map(|n| shown(-1234.5678, n)), ["-1234.568", "-1234.6", "-1235", "-1235"]);
+        assert_eq!((shown(100.0, 2), shown(-0.04, 3), shown(0.5, 8)), ("100".into(), "0".into(), "0.5".into()));
     }
     #[test]
     fn different_values_are_drawn_in_a_panel_without_room() {

@@ -2,6 +2,7 @@ use egui::{
     Response, Role, Ui,
     accesskit::{Node, Rect, Toggled},
 };
+use skald_edit::actions::Author;
 
 pub trait Named {
     fn node(&self, f: impl FnOnce(&mut Node)) -> &Self;
@@ -30,6 +31,12 @@ pub trait Named {
     }
     fn level(&self, level: usize) -> &Self {
         self.node(|n| n.set_level(level))
+    }
+    fn by(&self, author: &Author) -> &Self {
+        self.node(|n| n.set_class_name(crate::review::who(author)))
+    }
+    fn was(&self, value: &str) -> &Self {
+        self.node(|n| n.set_description(value))
     }
 }
 impl Named for Response {

@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod gaps;
 pub mod help;
+mod large;
 mod line;
 mod measure;
 mod on;
@@ -8,31 +9,48 @@ mod on;
 mod real;
 #[cfg(test)]
 mod tests;
+pub mod voice;
 pub mod words;
 
 pub use line::run as from_line;
-pub use on::{act, on_files, told};
+pub use on::{act, act_as, on_files, told};
 
 use crate::dev;
 use anyhow::{Result, anyhow, ensure};
-use serde_json::Value;
+use serde_json::{Value, json};
 use skald_core::{assets::Folder, files::Workspace};
 use skald_edit::{
     Project,
-    actions::{ALL, Action, Args, find},
+    actions::{self, ALL, Action, Args, Effect},
 };
+use std::sync::LazyLock;
 
 pub const GROUPS: &[&str] =
-    &["object", "component", "prefab", "edit", "scene", "file", "land", "moves", "cutscene", "git"];
+    &["object", "component", "prefab", "edit", "scene", "file", "land", "moves", "cutscene", "git", "editor"];
+pub const NO_EDITOR: &str = "the editor is not open, so nobody sees anything there. Start it with: skald edit";
 
+static SHOWN: LazyLock<Vec<Action>> = LazyLock::new(|| {
+    let built = skald_editor::actions::ALL.iter().filter(|a| a.run.is_some());
+    built.map(|a| Action { name: a.name, help: a.help, args: a.args, effect: a.effect, run: None }).collect()
+});
+
+pub fn all() -> impl Iterator<Item = &'static Action> {
+    ALL.iter().chain(SHOWN.iter())
+}
+pub fn is_shown(name: &str) -> bool {
+    SHOWN.iter().any(|a| a.name == name)
+}
+pub fn find(name: &str) -> Result<&'static Action> {
+    all().find(|a| a.name == name).map_or_else(|| actions::find(ALL, name), Ok)
+}
 pub fn in_group(group: &str) -> impl Iterator<Item = &'static Action> {
-    ALL.iter().filter(move |a| a.group() == group)
+    all().filter(move |a| a.group() == group)
 }
 pub fn is_command(name: &str) -> bool {
-    ALL.iter().any(|a| a.name == name)
+    all().any(|a| a.name == name)
 }
 pub fn checked(name: &str, args: &Args) -> Result<&'static Action> {
-    let action = find(ALL, name)?;
+    let action = find(name)?;
     action.check(args).map_err(|e| anyhow!("{e}\nUsage: {}", help::usage(action)))?;
     Ok(action)
 }
@@ -46,6 +64,16 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Valu
     if dev::runs(root, game) {
         return dev::ask(root, name, args.0);
     }
+    ensure!(!is_shown(name), NO_EDITOR);
+    if action.group() == "edit" && action.effect == Effect::Runs {
+        let why = "neither the editor nor the dev mode runs, so there is nobody who could bundle your changes";
+        return Ok(json!({ "warnings": [why] }));
+    }
+    ensure!(
+        name != "edit.proposal",
+        "no editor is open, so nothing waits for anybody: without it changes of agents count at once"
+    );
+    ensure!(name != "edit.list", "no editor is open, and only it keeps a list of what happened. git diff says it too");
     ensure!(
         action.group() != "edit",
         "steps can only be taken back while the editor or the dev mode runs, since nobody else remembers them. Start \
@@ -56,5 +84,5 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Valu
         "no game is running whose values could be kept. Start it first: skald dev --headless"
     );
     let folder = Folder::open(root, game)?;
-    on_files(&mut project(&folder), &folder, None, name, &args)
+    project(&folder).signed(&voice::author(), |p| on_files(p, &folder, None, name, &args))
 }

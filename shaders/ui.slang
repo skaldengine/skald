@@ -71,8 +71,8 @@ float4 fs(V v): SV_Target {
     if (i.kind == 1) {
         float2 uv = lerp(i.uv.xy, i.uv.zw, v.q);
         float d = FONT.SampleLevel(S_LINEAR, uv, 0).r;
-        float w = max(fwidth(d), 1e-4);
-        float a = smoothstep(.5 - w * .7, .5 + w * .7, d + i.param);
+        float w = letter_edge(i, v.q);
+        float a = smoothstep(.5 - w, .5 + w, d + i.param);
         float sh = smoothstep(0, .62, d);
         sh *= sh * i.soft;
         float k = a * i.color.a;

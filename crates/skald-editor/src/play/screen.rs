@@ -3,6 +3,7 @@ use crate::{
     action::Action,
     editor::{Cx, Editor},
     named::Named,
+    packages::repair,
     paint::GAME,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
@@ -161,6 +162,9 @@ pub fn stopped(ui: &mut Ui, cx: &mut Cx, r: &Response) {
     let Some(e) = cx.ed.play.error.clone() else { return };
     ui.painter().rect_filled(r.rect, 0.0, theme::shade(150));
     widgets::empty(ui, icons::WARNING, "The script stopped with an error. Click to see the line", &e);
+    let long =
+        ui.painter().layout(e.clone(), FontId::proportional(11.5), theme::FAINT, (r.rect.width() - 40.0).max(60.0));
+    repair::below(ui, cx, &e, r.rect, r.rect.center().y + 34.0 + long.size().y);
     if r.clicked()
         && let Some(at) = crate::console::place(&e)
     {

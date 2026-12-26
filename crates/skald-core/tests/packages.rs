@@ -83,7 +83,10 @@ fn the_editor_learns_where_the_names_lead() {
     let (a, _) = play("package_alias", &[]);
     let v: serde_json::Value = serde_json::from_str(&aliases(&a.packs)).unwrap();
     assert_eq!(v["aliases"]["lamps"], "./packages/lamps/scripts");
-    assert_eq!(v["aliases"].as_object().unwrap().len(), 2);
+    assert_eq!(v["aliases"]["skald"], "./cache/types/skald");
+    assert_eq!(v["aliases"]["game"], "./scripts");
+    assert_eq!(v["aliases"].as_object().unwrap().len(), 4);
+    assert_eq!(v["languageMode"], "nonstrict");
 }
 
 const WORDS: &str = "return { words = { glow = \"@lamps/glow\", status = \"@lamps/glow\" }, soft = { \"glow\" } }";

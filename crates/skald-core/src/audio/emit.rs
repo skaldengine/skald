@@ -76,7 +76,7 @@ impl Field {
                 continue;
             }
             let on = &e.d.on;
-            for x in w.entities.iter().filter(|x| x.name == *on || x.model == *on || x.tags.contains(on)) {
+            for x in w.entities.iter().filter(|x| x.is_called(on) || x.model == *on || x.tags.contains(on)) {
                 self.moving.push(self.spots.len() as u32);
                 self.spots.push(Spot { pos: x.pos + e.d.pos, reach: e.reach, emitter, entity: x.id });
             }

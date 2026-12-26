@@ -1,5 +1,6 @@
 mod acts;
 mod again;
+mod agents;
 mod app;
 mod bare;
 mod checks;
@@ -9,6 +10,7 @@ mod front;
 mod halt;
 mod hands;
 mod headless;
+mod held;
 mod input;
 mod pace;
 mod perform;

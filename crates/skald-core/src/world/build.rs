@@ -8,21 +8,17 @@ use crate::{
     fx::Fx,
     input::Input,
     phys::{Phys, Rules},
-    save::{Memory, key, key_at, tell_apart},
+    save::Memory,
     scene::{CamDesc, Rng, SceneDesc},
     story::Story,
     ui::Ui,
     weather::Weather,
 };
 use anyhow::{Context, Result};
-use glam::Vec3;
-use skald_asset::{MeshInfo, apart};
+use skald_asset::MeshInfo;
 use skald_render::{Camera, MaterialDesc, WaterSet};
-use skald_work::part;
-use std::{
-    collections::{BTreeSet, HashMap},
-    sync::Arc,
-};
+use skald_work::{part, rest, through, within};
+use std::{collections::HashMap, sync::Arc};
 
 pub(super) fn grounds(
     a: &Assets,
@@ -46,43 +42,54 @@ pub(super) fn grounds(
 
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        through(Self::rise(a, name, scene, seed)).map(|w| *w)
+    }
+    pub async fn rise(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
         scene.warnings.iter().for_each(|w| log::warn!("{w}"));
-        let mut w = {
+        let mut w = within("files", Self::lay_out(a, name, scene, seed)).await?;
+        rest().await;
+        {
             part!("files");
-            let mut w = Self::empty(a, name, scene, seed)?;
             w.story = Arc::new(Story::load(a)?);
             w.check_effects()?;
-            w
-        };
-        {
-            part!("characters");
-            for n in a.characters()? {
-                w.load_char(a, &n)?;
-            }
         }
-        let born = w.furnish_scene(a)?;
+        rest().await;
+        within("characters", w.load_chars(a)).await?;
+        let born = w.furnish_scene(a).await?;
         w.furnish_yard(None)?;
         w.set_the_mood(a)?;
         w.watch(name, born);
+        rest().await;
         w.plan_zones(a);
         w.first_free();
-        {
-            part!("zones");
-            w.tend_zones(a, true)?;
-        }
+        rest().await;
+        within("zones", w.tend_zones_in_pieces(a, true)).await?;
         w.tend_decals();
-        {
-            part!("physics");
-            w.make_room(true);
-            w.tend_trunks(true);
-            w.tiles();
-            w.phys.step(1.0 / 60.0, |_, _, _| {});
-        }
+        rest().await;
+        within("physics", w.settle_ground()).await;
         w.begin_water();
+        rest().await;
         w.plan_sim(a)?;
-        part!("ways");
-        w.plan_nav(a)?;
+        rest().await;
+        within("ways", w.plan_nav(a)).await?;
         Ok(w)
+    }
+    async fn load_chars(&mut self, a: &Assets) -> Result<()> {
+        for n in a.characters()? {
+            self.load_char(a, &n)?;
+            rest().await;
+        }
+        Ok(())
+    }
+    async fn settle_ground(&mut self) {
+        self.make_room(true);
+        rest().await;
+        self.tend_trunks(true);
+        rest().await;
+        self.tiles();
+        rest().await;
+        self.phys.step(1.0 / 60.0, |_, _, _| {});
+        rest().await;
     }
     pub fn first_camera(&self) -> Camera {
         self.flat.as_ref().map_or_else(|| camera(&self.scene.camera), |p| p.eye.camera(&p.desc.canvas))
@@ -100,56 +107,36 @@ impl World {
         }
         Ok(())
     }
-    pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
-        let mut born = vec![];
-        let w = self;
-        {
-            part!("walls");
-            w.load_walls(a)?;
-        }
-        w.open_garage(a)?;
-        w.fetch_sprites()?;
-        let things = skald_work::enter("things");
-        w.settle_scene();
-        let list = w.scene.entity.clone();
-        for d in &list {
-            let at = || d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
-            let id = w.spawn(d).with_context(|| format!("{}, entity '{}'", at(), d.name))?;
-            born.push((id, key(d)));
-        }
-        let ids: Vec<Option<u32>> = born.iter().map(|b| Some(b.0)).collect();
-        w.hang_objects(&list, &ids)?;
-        for p in w.scene.place.clone() {
-            let first = w.entities.len();
-            w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
-            let rows = w.entities.iter().skip(first).zip(&p.rows);
-            born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
-        }
-        for (i, d) in w.scene.decal.iter().enumerate() {
-            w.check_decal(d).with_context(|| format!("scene {}, [[decal]] no. {}", w.scene_name, i + 1))?;
-        }
-        w.collect_decals();
-        drop(things);
-        part!("scatter");
-        let mut soil = None;
-        for s in w.scene.scatter.clone() {
-            let first = w.next;
-            let field = w.scatter(a, &s, &mut soil)?;
-            w.grown.push((first, w.next, field));
-        }
-        w.lay_maps(|id, d| born.push((id, key(d))))?;
-        tell_apart(&mut born, |id| w.get(id).map_or(Vec3::ZERO, |e| e.pos));
-        Ok(born)
-    }
     pub(crate) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        through(Self::lay_out(a, name, scene, seed)).map(|w| *w)
+    }
+    pub(super) async fn lay_out(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
         let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
+        rest().await;
         let height = a.soil_of(name, &scene)?;
+        rest().await;
         let book = Arc::new(Book::load(a)?);
+        rest().await;
         let mats = a.materials()?;
+        rest().await;
         let scape = Scape::new(height.as_ref());
         let models = grounds(a, &mats, scape.as_deref())?;
+        rest().await;
         let effects = Library::load(a)?;
-        Ok(Self {
+        rest().await;
+        let pairs = super::Pairs::load(a)?;
+        rest().await;
+        let impacts = Arc::new(a.impacts()?);
+        rest().await;
+        let wrecks = Wrecks::new(a.shards()?);
+        rest().await;
+        let kinds = a.fabrics_loaded()?;
+        rest().await;
+        let speech = a.speech()?;
+        rest().await;
+        let shades = super::Shades::load(a, &mats);
+        rest().await;
+        Ok(Box::new(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: Default::default(),
             fields: vec![],
@@ -160,7 +147,7 @@ impl World {
             panes: Default::default(),
             sight: None,
             moods: Moods::default(),
-            pairs: super::Pairs::load(a)?,
+            pairs,
             cut: true,
             shake: 0.0,
             muted: 0,
@@ -169,9 +156,9 @@ impl World {
             height,
             flat,
             phys: Phys::new(Rules::new(&scene.physics)?),
-            yard: Yard { impacts: Arc::new(a.impacts()?), ..Default::default() },
-            wrecks: Wrecks::new(a.shards()?),
-            cloths: Cloths { kinds: a.fabrics_loaded()?, ..Default::default() },
+            yard: Yard { impacts, ..Default::default() },
+            wrecks,
+            cloths: Cloths { kinds, ..Default::default() },
             fx: Fx::new(scene.flat.is_some()),
             fires: super::Fires::new(super::fires::kinds(&mats, &effects)?),
             effects,
@@ -228,12 +215,12 @@ impl World {
             crowd: Default::default(),
             sim: None,
             tree: Default::default(),
-            speech: a.speech()?,
+            speech,
             grasps: a.grasps(),
             garage: None,
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
-            shades: super::Shades::load(a, &mats),
+            shades,
             clear_materials: super::shoot::clear_ones(&mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
@@ -247,23 +234,7 @@ impl World {
             keys: Default::default(),
             seen: false,
             scene,
-        })
-    }
-    pub(super) fn load_walls(&mut self, a: &Assets) -> Result<()> {
-        let solid: BTreeSet<String> = self.scene.walls().filter(|m| !self.phys.has_mesh(m)).cloned().collect();
-        let solid: Vec<_> = solid.into_iter().collect();
-        let mut hull: BTreeSet<String> = self.scene.solids("hull").cloned().collect();
-        hull.extend(self.scene.physics.hulls.iter().cloned());
-        let hull: Vec<_> = hull.into_iter().collect();
-        let made: Vec<_> = apart(&solid, |m| a.solid(m))?;
-        for (m, t) in solid.into_iter().zip(made) {
-            self.phys.meshes.entry(m).or_default().tri = Some(t);
-        }
-        let faces: Vec<_> = apart(&hull, |m| a.surface(m))?;
-        for (m, t) in hull.iter().zip(faces) {
-            self.phys.add_hull(m, &t)?;
-        }
-        Ok(())
+        }))
     }
 }
 fn camera(c: &CamDesc) -> Camera {

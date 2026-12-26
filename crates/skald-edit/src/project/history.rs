@@ -1,9 +1,15 @@
+mod authors;
+mod own;
+mod swap;
+
+pub use own::{Left, Over, Turned, clash, left_alone};
+
 use super::{
     Project,
     file::{Blocks, File},
     files::Shift,
 };
-use crate::{ThingId, text::Block};
+use crate::{ThingId, actions::Author, text::Block};
 use anyhow::Result;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -60,6 +66,7 @@ impl Changes {
         }
     }
 }
+#[derive(Clone)]
 pub(super) struct Diff {
     pub(super) file: String,
     at: usize,
@@ -68,12 +75,15 @@ pub(super) struct Diff {
     was: bool,
     is: bool,
 }
+#[derive(Clone, Default)]
 pub(super) struct Step {
     nr: u64,
     label: String,
     outside: bool,
     pub(super) diffs: Vec<Diff>,
     pub(super) shifts: Vec<Shift>,
+    back: Option<Author>,
+    left: Vec<Left>,
 }
 #[derive(Default)]
 pub struct History {
@@ -86,6 +96,9 @@ pub struct History {
     floor: usize,
     pub news: Changes,
     trouble: Option<String>,
+    by: BTreeMap<u64, Author>,
+    speaker: Option<Author>,
+    tasks: BTreeMap<String, String>,
 }
 
 impl Project {
@@ -112,7 +125,7 @@ impl Project {
         self.history.depth = 0;
         let label = std::mem::take(&mut self.history.label);
         let diffs = self.diffs();
-        self.play(&Step { nr: 0, label, outside: false, diffs, shifts: vec![] }, false);
+        self.play(&Step { label, diffs, ..Step::default() }, false);
     }
     pub fn is_open(&self) -> bool {
         self.history.depth > 0
@@ -150,23 +163,14 @@ impl Project {
         diffs.iter().for_each(|d| self.history.news.add(&d.file, &d.old, &d.new));
         self.history.count += 1;
         self.revision += 1;
-        self.history.done.push(Step { nr: self.history.count, label, outside, diffs, shifts: vec![] });
-        self.history.undone.clear();
+        self.history.done.push(Step { nr: self.history.count, label, outside, diffs, ..Step::default() });
+        self.keep_undone(outside);
     }
     fn diffs(&mut self) -> Vec<Diff> {
         let mut v = vec![];
         for (file, old) in std::mem::take(&mut self.history.before) {
             let new = self.files.get(&file).map(|f| f.blocks.clone());
-            let (was, is) = (old.is_some(), new.is_some());
-            let (mut old, mut new) = (old.unwrap_or_default(), new.unwrap_or_default());
-            let at = old.iter().zip(&new).take_while(|(a, b)| Arc::ptr_eq(a, b)).count();
-            let tail =
-                old[at..].iter().rev().zip(new[at..].iter().rev()).take_while(|(a, b)| Arc::ptr_eq(a, b)).count();
-            old = old[at..old.len() - tail].to_vec();
-            new = new[at..new.len() - tail].to_vec();
-            if !old.is_empty() || !new.is_empty() || was != is {
-                v.push(Diff { file, at, old, new, was, is });
-            }
+            v.extend(Diff::between(&file, old, new));
         }
         v
     }
@@ -209,6 +213,7 @@ impl Project {
             return None;
         }
         self.declared_again(&s);
+        s.back = self.history.speaker.clone();
         self.history.undone.push(s);
         self.history.undone.last().map(|s| s.label.clone())
     }
@@ -252,11 +257,11 @@ impl Project {
         self.history.label.clear();
         let diffs = self.diffs();
         self.history.count += 1;
-        Step { nr: self.history.count, label: label.into(), outside: false, diffs, shifts }
+        Step { nr: self.history.count, label: label.into(), diffs, shifts, ..Step::default() }
     }
     pub(super) fn keep(&mut self, s: Step) {
         self.history.done.push(s);
-        self.history.undone.clear();
+        self.keep_undone(false);
     }
     pub fn steps(&self) -> (Vec<(&str, bool)>, usize) {
         let h = &self.history;
@@ -268,10 +273,6 @@ impl Project {
     }
     pub fn step_id(&self) -> u64 {
         self.history.done.last().map_or(0, |s| s.nr)
-    }
-    pub(super) fn last_outside(&self) -> impl Iterator<Item = (&str, &Blocks, &Blocks)> {
-        let s = self.history.done.last().filter(|s| s.outside);
-        s.into_iter().flat_map(|s| &s.diffs).map(|d| (d.file.as_str(), &d.old, &d.new))
     }
     pub fn take_changes(&mut self) -> Changes {
         std::mem::take(&mut self.history.news)

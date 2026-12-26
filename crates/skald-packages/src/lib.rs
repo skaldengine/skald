@@ -4,6 +4,7 @@ pub mod contents;
 pub mod docs;
 pub mod folders;
 pub mod index;
+pub mod lacks;
 mod layers;
 pub mod lock;
 pub mod manifest;

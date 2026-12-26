@@ -5,6 +5,7 @@ use crate::{
 };
 use anyhow::Result;
 use glam::Mat4;
+use skald_work::through;
 use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
@@ -28,7 +29,7 @@ pub(crate) fn stood(a: &Assets, z: &ZoneDesc, land: Option<&Height>) -> Result<V
     let mut d = a.scene(&z.scene)?;
     d.entity.retain(|e| e.character.is_none());
     d.place.retain(|p| p.base.character.is_none());
-    let (w, _) = built(a, z, d, HashMap::new(), land)?;
+    let (w, _) = through(built(a, z, d, HashMap::new(), land))?;
     let one = |e: &Entity| {
         let light = 1.0 + (e.variation - 0.5) * 0.16;
         let tint = [0, 1, 2].map(|k| (1.0 + (e.tint[k] - 1.0) * e.tint[3]) * light);
