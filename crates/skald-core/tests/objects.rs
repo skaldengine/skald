@@ -177,20 +177,20 @@ fn a_script_places_a_prefab_of_objects() {
 
 #[test]
 fn a_component_of_the_game_is_known_to_its_scenes() {
-    let door = "local Door = component({ speed = slider(2, 0, 6, \"m/s\") })\nreturn Door\n";
+    let gate = "local Gate = component({ speed = slider(2, 0, 6, \"m/s\") })\nreturn Gate\n";
     let files = |scene: &'static str| {
         [
             ("scenes/s.toml", scene),
             ("scripts/s.luau", ""),
-            ("scripts/components/door.luau", door),
+            ("scripts/components/gate.luau", gate),
             ("scripts/components/broken.luau", "return 3 +"),
         ]
     };
-    let a = game("objects_known", &files("[[object]]\nname = \"gate\"\ndoor.speed = 3\n"));
+    let a = game("objects_known", &files("[[object]]\nname = \"yard\"\ngate.speed = 3\n"));
     let s = SceneDesc::load(&a, "s").unwrap();
-    assert_eq!(s.entity[0].components["door"]["speed"], 3);
+    assert_eq!(s.entity[0].components["gate"]["speed"], 3);
     assert!(s.warnings.len() == 1 && s.warnings[0].contains("broken.luau"), "{:?}", s.warnings);
-    let a = game("objects_unknown", &files("[[object]]\nname = \"gate\"\ndoor.sped = 3\n"));
+    let a = game("objects_unknown", &files("[[object]]\nname = \"yard\"\ngate.sped = 3\n"));
     let e = format!("{:#}", SceneDesc::load(&a, "s").unwrap_err());
-    assert!(e.contains("scenes/s.toml:3: door has no key 'sped', did you mean 'speed'?"), "{e}");
+    assert!(e.contains("scenes/s.toml:3: gate has no key 'sped', did you mean 'speed'?"), "{e}");
 }

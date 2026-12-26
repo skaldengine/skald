@@ -97,7 +97,7 @@ A component is a table with its name: `light = { power = 20 }` or `light.power =
 - An object has each component at most once. Two lamps are two objects.
 - Numbers may lie outside the range of a slider. The range only says where the slider ends.
 
-If a package and the game both have a component `door`, write which one you mean: `"cars:door" = { … }` or `"game:door" = { … }`.
+If a package and the game both have a component `horn`, write which one you mean: `"cars:horn" = { … }` or `"game:horn" = { … }`. The names of the components of the engine are taken: call your own door `gate`.
 
 A key can name another object: `needs = "lever"`. It is looked up from the nearest: below the own object, then below each parent, then in the scene. `/car` counts from the top.
 
@@ -267,6 +267,8 @@ A figure, a car, a soft body and a thing with `body` move by themselves. As chil
 | `[[entity]]`, `[[prefab]]` | `[[object]]`; `[[prefab]]` with `rows` becomes `[[place]]` |
 | `[[light]]` | `[[object]]` with `light.power`, `light.range`, … |
 | `parts.door = { … }` | `door = { … }` |
+| `parts.of(e, "door").on`, `.t` and `.e` of any part | `e:get("door").open`, `.time`, `.object` |
+| `string.match(e.name, "^[^/]+")`, `e.name == "a/b"` | the same with `e.path`: `e.name` is only the last part |
 | `mass`, and `fast`, `gravity`, `drag`, `spin_drag`, `lock`, `center` of `collider` | `body.mass`, `body.fast`, … |
 | `body` in 2D | `body2d` |
 | `light` without `pos` | `pos = [0, 1, 0]` is written down, where it stood before |
