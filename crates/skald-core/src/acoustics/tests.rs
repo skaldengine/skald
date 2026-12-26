@@ -203,5 +203,6 @@ fn a_shut_door_dampens_the_echo_behind_it_as_well() {
     assert_eq!(shut.delay, free.delay);
     let lost = 20.0 * (shut.gain / free.gain).log10();
     assert!((lost + 24.0).abs() < 0.1, "the echo lost {lost} dB");
-    assert!(shut.clear < free.clear * 0.3, "{} against {}", shut.clear, free.clear);
+    let want = (free.clear * skald_sound::gain(-12.0)).max(0.06);
+    assert!((shut.clear - want).abs() < 1e-3, "{} instead of {want}, free {}", shut.clear, free.clear);
 }
