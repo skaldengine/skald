@@ -1,7 +1,6 @@
 use super::Project;
 use serde_json::{Value, json};
 use std::{
-    fs,
     io::{BufRead, BufReader, Write},
     process::{Child, ChildStdin, ChildStdout, Stdio},
 };
@@ -79,11 +78,10 @@ fn two_agents_work_over_mcp_and_one_is_overruled() {
     assert_eq!(heard["objects"][0]["value"], json!([5, 0, 0]));
     assert_eq!(codex.puts(6, true).unwrap()["review"], "open");
 
-    let file = open.0.join("scenes/pile.toml");
-    let is_back = || fs::read_to_string(&file).is_ok_and(|text| text.contains("pos = [5, 0, 0]"));
+    let now = || open.works("--as Claude object get box pos --scene pile")["objects"][0]["value"].clone();
     let read = claude.reads();
     assert!(news(&read).contains("Codex: box pos"), "{read}");
-    editor.until("the refusal", is_back);
+    editor.until("the refusal", || now() == json!([5, 0, 0]));
     let told = codex.reads();
     assert_eq!(told["objects"][0]["value"], json!([5, 0, 0]));
     assert!(news(&told).contains("box"), "{told}");
