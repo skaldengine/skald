@@ -97,6 +97,10 @@ impl Squeeze {
         {
             self.front = Some(g.mid - self.n * g.width * 0.5);
         }
+        if std::env::var_os("SKALD_SQ").is_some() {
+            let g = gap.as_ref().map(|g| (g.mid, g.width, g.n));
+            eprintln!("SQ run t {:.3} pos {:?} yaw {:.1} v {:.3} n {:?} front {:?} gap {g:?}", self.t, me.pos, me.yaw, self.v, self.n, self.front);
+        }
         let old = me.pos;
         let (to, _) = cx.feel.drift(&slim, me.pos + up, self.dir * self.v * dt + side);
         me.pos = to - up;

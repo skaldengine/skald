@@ -46,6 +46,10 @@ impl Travel {
                     deep = deep.max(behind + thick * s);
                 }
                 self.free[k] |= (deep < 0.01 && self.held > 0.15) || self.held > 0.3;
+                if std::env::var_os("SKALD_SQ").is_some() && self.mode.name() == "squeeze" && deep > 0.0 {
+                    let near = cx.feel.nearest(p, 0.4);
+                    eprintln!("SQ part {n} deep {deep:.3} behind {behind:.3} free {} at {p:?} near {near:?}", self.free[k]);
+                }
                 if deep > r.deep && self.free[k] {
                     (r.deep, r.part) = (deep, n);
                 }
