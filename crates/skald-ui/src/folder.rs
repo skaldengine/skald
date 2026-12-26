@@ -1,12 +1,13 @@
 use crate::files::Workspace;
 use crate::{GameInfo, Unsaved, files};
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, ensure};
 use skald_packages::Packages;
 use skald_render::ShaderFile;
 use std::{
+    any::Any,
     collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::Once,
+    sync::{Arc, Once},
 };
 
 #[derive(Clone)]
@@ -18,12 +19,16 @@ pub struct Folder {
     pub packs: Packages,
     pub unsaved: Unsaved,
     pub left_out: Vec<String>,
+    pub known: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 fn game_info(root: &Workspace, dir: &Path) -> Result<GameInfo> {
     let f = dir.join("game.toml");
     let t = files::read_to_string(&f).map_err(|e| anyhow!("{e}. Available games: {:?}", root.games()))?;
     let info: GameInfo = toml::from_str(&t).with_context(|| f.display().to_string())?;
+    let (format, name) = (info.format, f.display());
+    let newer = "was written by a newer Skald, get the newest one to open this game";
+    ensure!(format <= GameInfo::FORMAT, "{name}: format = {format} {newer}");
     info.check().with_context(|| f.display().to_string())?;
     Ok(info)
 }
@@ -50,7 +55,8 @@ impl Folder {
     pub fn with(root: &Workspace, dir: &Path, info: GameInfo) -> Self {
         let packs = Packages { game: dir.into(), ..Default::default() };
         let art = root.join("cache/art");
-        Self { root: root.clone(), game: dir.into(), art, info, packs, unsaved: Default::default(), left_out: vec![] }
+        let (root, game) = (root.clone(), dir.into());
+        Self { root, game, art, info, packs, unsaved: Default::default(), left_out: vec![], known: None }
     }
 
     pub fn raw_or_cooked(&self, rel: &str) -> PathBuf {

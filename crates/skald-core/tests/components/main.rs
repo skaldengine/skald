@@ -9,6 +9,7 @@ mod life;
 mod objects;
 mod old;
 mod reload;
+mod scene;
 
 use skald_core::{assets::Assets, script::Game};
 use support::{game, run};
@@ -21,7 +22,9 @@ impl Play {
     pub fn new(name: &str, files: &[(&str, &str)]) -> Self {
         let base = [("scenes/s.toml", ""), ("scripts/s.luau", ""), ("scenes/t.toml", ""), ("scripts/t.luau", "")];
         let all: Vec<_> = base.iter().chain(files).copied().collect();
-        let a = game(&format!("components_{name}"), &all);
+        Self::begin(name, game(&format!("components_{name}"), &all))
+    }
+    pub fn begin(name: &str, a: Assets) -> Self {
         let g = Game::new(&a, "s", Default::default()).unwrap_or_else(|e| panic!("{name}: {e:#}"));
         Self { a, g }
     }

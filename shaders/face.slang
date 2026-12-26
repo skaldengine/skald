@@ -1,9 +1,10 @@
 #pragma once
+#include "scene_ref.slang"
 
 struct Face {
-    uint* slot;
-    int* now;
-    int* prev;
+    Ref<uint> slot;
+    Ref<int> now;
+    Ref<int> prev;
     uint2 pad;
     float4 folds[4];
     float wet;
@@ -12,6 +13,7 @@ struct Face {
     float pupil;
 };
 
+#ifndef WEB
 static const float FACE_ONE = 16777216;
 
 float2x3 face_move(uint* slot, int* sum, uint v) {
@@ -20,6 +22,7 @@ float2x3 face_move(uint* slot, int* sum, uint v) {
     int* p = sum + s * 6;
     return float2x3(float3(p[0], p[1], p[2]), float3(p[3], p[4], p[5])) / FACE_ONE;
 }
+#endif
 
 static const uint M_SKIN = 1u << 20;
 static const uint M_TEETH = 1u << 21;

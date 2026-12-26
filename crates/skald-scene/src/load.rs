@@ -3,6 +3,7 @@ use super::{
     ThingKind,
     file::{Changes, File, things},
     flat::MORE,
+    object::{self, Form},
     prefab::Prefabs,
 };
 use crate::{
@@ -110,11 +111,22 @@ impl SceneDesc {
         Ok(s)
     }
     pub(super) fn read(a: &Folder, name: &str) -> Result<Self> {
-        let (mut s, mut pre) = (Self::default(), Prefabs::new(a));
-        for (i, file) in Self::files(a, name).iter().enumerate() {
-            let text = a.text(file)?;
-            let f = File::new(file, &text);
-            let mut t = f.table()?;
+        let (mut s, mut pre, mut sheets) = (Self::default(), Prefabs::new(a), vec![]);
+        s.warnings.clone_from(&pre.known.failed);
+        let texts = Self::files(a, name).into_iter().map(|file| a.text(&file).map(|text| (file, text)));
+        let texts: Vec<(String, String)> = texts.collect::<Result<_>>()?;
+        let mut all = vec![];
+        for (file, text) in &texts {
+            let f = File::new(file, text);
+            let t = f.table()?;
+            all.push((object::form(&f, &t)?, f, t));
+        }
+        let new = all.iter().any(|f| f.0 == Form::New);
+        for (i, (form, f, mut t)) in all.into_iter().enumerate() {
+            let file = &f.name;
+            if form == Form::New || (new && form == Form::Either) {
+                sheets.push(object::sheet(&f, &mut t, &pre.known)?);
+            }
             things(&f, &mut t, &mut s, Changes::default(), &mut pre)?;
             if i == 0 {
                 s.set_head(&f, t)?;
@@ -130,6 +142,9 @@ impl SceneDesc {
             if let Some(flat) = s.flat.as_mut().filter(|_| !t.is_empty()) {
                 flat.add(f.rest(t)?).with_context(|| format!("error in {file}"))?;
             }
+        }
+        if !sheets.is_empty() {
+            object::scene(&mut pre, sheets, &mut s)?;
         }
         for n in s.preload.iter().chain(&a.info.preload) {
             if a.has(&format!("prefabs/{n}.toml")) {
@@ -201,8 +216,10 @@ impl SceneDesc {
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {
             let at = e.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
+            let is_old = e.origin.as_ref().is_none_or(|o| o.kind == ThingKind::Entity);
             ensure!(
-                !e.model.is_empty()
+                !is_old
+                    || !e.model.is_empty()
                     || e.character.is_some()
                     || e.collider.is_some()
                     || e.light.is_some()

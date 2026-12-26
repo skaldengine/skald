@@ -59,6 +59,7 @@ impl Project {
         self.components = mark.components;
         self.revision = mark.revision;
         self.index = Default::default();
+        self.held.forget();
         (self.history.before, self.history.depth, self.history.label) = (mark.before, mark.depth, mark.label);
     }
     fn proof(&mut self, mark: &mut Mark, changed: &[Change]) -> Result<Vec<String>> {
