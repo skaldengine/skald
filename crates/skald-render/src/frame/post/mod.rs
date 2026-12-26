@@ -98,7 +98,7 @@ impl Post {
             t.ldr.done(cmd);
             return None;
         }
-        cmd.dispatch_px(x.pl.get(self.last), &q, ow, oh);
+        cmd.scope("final", |cmd| cmd.dispatch_px(x.pl.get(self.last), &q, ow, oh));
         t.ldr.done(cmd);
         own.last_step().then_some(look)
     }
@@ -113,23 +113,27 @@ impl Post {
     fn bloom<'a>(&self, cmd: &mut Cmd, x: &Ctx<'a>, src: &'a Image, plate: &mut Plate, n: u64) -> &'a Image {
         let t = &x.t.late;
         let mut from = src;
-        for (i, b) in t.bloom.iter().enumerate() {
-            cmd.sampled(&[from]).storage(&[b]);
-            let q = PostPush { mode: (i == 0) as u32, ..self.push(x, from, Some(b)) };
-            cmd.dispatch_px(x.pl.get(self.down), &q, b.w(), b.h());
-            from = b;
-        }
+        cmd.scope("bloom down", |cmd| {
+            for (i, b) in t.bloom.iter().enumerate() {
+                cmd.sampled(&[from]).storage(&[b]);
+                let q = PostPush { mode: (i == 0) as u32, ..self.push(x, from, Some(b)) };
+                cmd.dispatch_px(x.pl.get(self.down), &q, b.w(), b.h());
+                from = b;
+            }
+        });
         cmd.sampled(&[from]);
         self.develop.expose(cmd, x, plate, t, n);
         self.develop.glare(cmd, x, plate, t);
         let spread = x.v.env.glare.spread.clamp(0.0, 0.95);
-        for i in (0..t.bloom.len() - 1).rev() {
-            let b = &t.bloom_up[i];
-            cmd.sampled(&[from, &t.bloom[i]]).storage(&[b]);
-            let q = PostPush { aux: t.bloom[i].tex, amount: spread, ..self.push(x, from, Some(b)) };
-            cmd.dispatch_px(x.pl.get(self.up), &q, b.w(), b.h());
-            from = b;
-        }
+        cmd.scope("bloom up", |cmd| {
+            for i in (0..t.bloom.len() - 1).rev() {
+                let b = &t.bloom_up[i];
+                cmd.sampled(&[from, &t.bloom[i]]).storage(&[b]);
+                let q = PostPush { aux: t.bloom[i].tex, amount: spread, ..self.push(x, from, Some(b)) };
+                cmd.dispatch_px(x.pl.get(self.up), &q, b.w(), b.h());
+                from = b;
+            }
+        });
         from
     }
 

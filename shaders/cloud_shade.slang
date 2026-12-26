@@ -7,7 +7,7 @@ static const int SHADE_CELLS = 256;
 
 float cloud_shade(Scene f, float3 p) {
     AirView a = air(f);
-    if ((a.on & AIR_CLOUDS) == 0) return 1;
+    if ((a.on & AIR_CLOUDS) == 0 || cut(f, 3)) return 1;
     float e = a.shade_size * (.5 - 1. / SHADE_CELLS);
     float2 u = clamp(shade_plane(f, p) - a.shade_center, -e, e) + a.shade_center - f.origin.xz;
     float4 s = map(a.cloud_shade).SampleLevel(S_REPEAT, u / a.shade_size, 0);

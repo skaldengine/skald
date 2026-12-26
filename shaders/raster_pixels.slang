@@ -59,6 +59,7 @@ void put(uint2 px, float3 c, float2 way, float4 surface) {
 }
 
 float2 close_at(Scene f, uint2 px, float w) {
+    if (cut(f, 10)) return 1;
     int2 at = int2(px >> 1), end = int2(f.res + 1) / 2 - 1;
     float2 part = float2(px & 1) * .5, c = 0;
     float sum = 0;

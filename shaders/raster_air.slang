@@ -32,6 +32,7 @@ float4 fog_grid(Scene f, float2 uv, float z) {
 }
 
 float3 through_air(Scene f, float2 uv, float3 c, float3 d, float t, bool sky) {
+    if (cut(f, 9)) return c;
     AirView a = air(f);
     bool computed = (a.on & AIR_SKY) != 0;
     if (computed && !sky) {

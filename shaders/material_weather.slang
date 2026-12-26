@@ -106,7 +106,7 @@ void autumn_leaves(inout Work w, VOut v) {
 void weathered(inout Work w, VOut v) {
     Scene f = w.f;
     AirView a = view(f.air);
-    if ((a.on & AIR_WEATHER) == 0) return;
+    if ((a.on & AIR_WEATHER) == 0 || cut(12)) return;
     autumn_leaves(w, v);
     bool terrain = (w.m.flags & M_TERRAIN) != 0;
     if (a.wet <= .004 && rained(w.i) <= .004 && a.pool <= .01 && !(terrain && a.snow_depth > .0008)) return;

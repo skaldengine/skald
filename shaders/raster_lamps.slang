@@ -54,6 +54,7 @@ LampSum lamps_on(Scene f, LampSurf s, float3 g) {
     LampSum all;
     all.diff = 0;
     all.spec = 0;
+    if (cut(f, 4)) return all;
     Cell near = cell_at(f, s.p);
     LampsView lists = lamps(f);
     s.a = max(s.a, .012);

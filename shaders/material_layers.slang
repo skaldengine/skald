@@ -8,9 +8,17 @@
 static float AWAY = 0;
 Surf fetch(Layer l, float2 uv, float2 dx, float2 dy) {
     Surf s;
-    float4 b = image(l.base).SampleGrad(S_ANISO, uv, dx, dy);
-    float2 e = image(l.norm).SampleGrad(S_ANISO, uv, dx, dy).xy * 2 - 1;
-    float4 o = image(l.orm).SampleGrad(S_ANISO, uv, dx, dy);
+    float4 b, o;
+    float2 e;
+    if (cut(8)) {
+        b = image(l.base).SampleGrad(S_REPEAT, uv, dx, dy);
+        e = image(l.norm).SampleGrad(S_REPEAT, uv, dx, dy).xy * 2 - 1;
+        o = image(l.orm).SampleGrad(S_REPEAT, uv, dx, dy);
+    } else {
+        b = image(l.base).SampleGrad(S_ANISO, uv, dx, dy);
+        e = image(l.norm).SampleGrad(S_ANISO, uv, dx, dy).xy * 2 - 1;
+        o = image(l.orm).SampleGrad(S_ANISO, uv, dx, dy);
+    }
     s.base = b.rgb * l.tint.rgb;
     s.height = b.a;
     if (l.bump_far > 0) e *= smoothstep(l.bump_far, l.bump_far * .25, AWAY);
@@ -137,7 +145,7 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
     Surf s = biplanar(l, p, r, dx, dy, (grain ? P_FREE : P_FREE | P_UPRIGHT) | deep);
     if (grain) s.base *= lerp(1, .62, smoothstep(.6, .9, abs(r.z)));
     float near = smoothstep(5, 1.4, w.dist * l.tile) * l.tint.a;
-    if (near > .02) {
+    if (near > .02 && !cut(5)) {
         Layer q = l;
         q.tile = l.tile * 5.3;
         q.bump = l.bump * .75;
@@ -147,7 +155,7 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         s.ao *= lerp(1, d.ao, near * .6);
         s.rough = saturate(s.rough + (d.rough - s.rough) * near * .3);
     }
-    if (l.tint.a > 0) {
+    if (l.tint.a > 0 && !cut(6)) {
         float big = fbm_seen(p * l.tile * .31 + 5, 3, foot_of(dx, dy) * l.tile * .31);
         s.base *= 1 + (big - .5) * .55 * l.tint.a;
         s.rough = saturate(s.rough + (big - .5) * .16 * l.tint.a);

@@ -41,5 +41,6 @@ float seen_through(Scene f, uint flags) {
     return (flags & I_WIND) != 0 ? max(f.see_through, f.see_plants) : f.see_through;
 }
 float pixel_size(Scene f) { return 1 / (f.lod_px * f.lod); }
+bool cut(Scene f, uint k) { return (f.tests_b >> (8 + k) & 1) != 0; }
 bool saves(Scene f, uint what) { return (f.tests & what) == 0; }
 bool saves(Scene f, uint2 what) { return (f.tests_b & what.y) == 0; }

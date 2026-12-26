@@ -38,7 +38,7 @@ float mountain(inout Work w, VOut v) {
     return crag;
 }
 void object_second(inout Work w, VOut v) {
-    if (!peeks(w.s.height, v.color.a, w.m.blend_sharp)) return;
+    if (cut(7) || !peeks(w.s.height, v.color.a, w.m.blend_sharp)) return;
     Surf q;
     if ((w.m.flags & M_UV_B) != 0) {
         q = fetch(w.m.b, v.uv * w.m.b.tile, w.ux * w.m.b.tile, w.uy * w.m.b.tile);

@@ -7,10 +7,13 @@ static bool STUCK = true;
 static bool SPARE_HIDDEN = false;
 static bool SPARE_SIDE = false;
 static bool SPARE_DRY = false;
+static uint CUT = 0;
+bool cut(uint k) { return (CUT >> k & 1) != 0; }
 void spare(Scene f) {
     SPARE_HIDDEN = saves(f, T_MATERIALS_HIDDEN);
     SPARE_SIDE = saves(f, T_MATERIALS_SIDE);
     SPARE_DRY = saves(f, T_MATERIALS_DRY);
+    CUT = f.tests_b >> 8;
 }
 struct Surf {
     float3 base;

@@ -61,7 +61,15 @@ void pixel(uint2 px) {
     Spread s;
     VOut v = surface_seen(f, seen, (n - 1) & 127, px, s);
     v.ids.x = thing_of(seen);
+    if (cut(f, 13)) {
+        put(px, v.normal * .5 + .5, 0, float4(0));
+        return;
+    }
     GOut o = shade(v);
+    if (cut(f, 14)) {
+        put(px, o.albedo.rgb, o.motion, float4(0));
+        return;
+    }
     float3 r1 = s.normal[1] - s.normal[0], r2 = s.normal[2] - s.normal[0];
     o.material.x = blunt(f, o.material.x, r1 * s.x.x + r2 * s.x.y, r1 * s.y.x + r2 * s.y.y);
     put_lit(f, px, o, v.world);

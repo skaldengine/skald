@@ -86,7 +86,7 @@ float2 in_the_way(MapSpot s, float most, float turn) {
 }
 float edge_by_distance(Scene f, MapSpot s, float metres, float texel, float2 px) {
     float wide = f.sun_radius / texel, most = min(wide * SHADOW_SEARCH, SHADOW_WIDEST), open = 0;
-    if (most <= SHADOW_EVEN) return even_edge(s);
+    if (cut(f, 2) || most <= SHADOW_EVEN) return even_edge(s);
     float turn = turn_at(f, px);
     float2 way = in_the_way(s, most, turn);
     if (way.x <= 0) return 1;
@@ -139,6 +139,7 @@ float sun_in_air(Scene f, float3 p, float wide) {
 }
 
 float sun_shadow(Scene f, float3 p, float3 n, float2 px) {
+    if (cut(f, 1)) return 1;
     float open = 1 - indoor_at(f, p);
     if (!given(f.shades)) return open;
     View<Shades> maps = view(f.shades);

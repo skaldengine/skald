@@ -10,6 +10,7 @@
 #include "surface_light.slang"
 
 float3 mirrored(Scene f, float3 p, float3 d, float rough) {
+    if (cut(f, 11)) return 0;
     float mip = clamp(log2(max(sq(rough), 1e-3) * 90), 0, 6);
     return sky_map(f, d, mip) * (1 - indoor_at(f, p));
 }

@@ -97,6 +97,41 @@ fn play(e: &mut Engine, s: &Shot) -> Result<String> {
     let eye = Eye { pos: s.cam, target: s.target, fov: s.fov, debug: s.debug };
     let mut all: Vec<(String, f32, f32)> = vec![];
     e.gently();
+    let names = [
+        "nothing",
+        "sun",
+        "soft edge",
+        "cloud shade",
+        "lamps",
+        "near layer",
+        "noise",
+        "second",
+        "aniso",
+        "air",
+        "close",
+        "mirror",
+        "weather",
+        "after lookup",
+        "after material",
+    ];
+    let mut sums = vec![(0.0f32, 0u32); names.len()];
+    for _ in 0..6 {
+        for (c, sum) in sums.iter_mut().enumerate() {
+            e.r.tests = if c == 0 { 0 } else { 1u64 << (40 + c) };
+            for k in 0..28 {
+                e.tick(idle())?;
+                e.draw(None, &eye)?;
+                let t = e.timings().into_iter().find(|t| t.0 == "materials");
+                if let Some(t) = t.filter(|_| k >= 8) {
+                    *sum = (sum.0 + t.1, sum.1 + 1);
+                }
+            }
+        }
+    }
+    e.r.tests = 0;
+    for (name, (sum, n)) in names.iter().zip(&sums) {
+        println!("materials without {name}: {:.3}", sum / *n as f32);
+    }
     for k in 0..s.play + SETTLE {
         e.tick(idle())?;
         e.draw(None, &eye)?;
