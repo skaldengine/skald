@@ -51,7 +51,9 @@ impl Panel for History {
             }
         });
         if let Some(to) = go {
-            crate::naming::turn(cx, to > at, to.abs_diff(at));
+            if let Err(e) = crate::naming::turn(cx, to > at, to.abs_diff(at)) {
+                cx.ed.toasts.add(crate::toast::Tone::Bad, format!("{e:#}"));
+            }
         }
     }
 }

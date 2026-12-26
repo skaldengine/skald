@@ -139,11 +139,10 @@ fn the_open_editor_answers_like_the_files() {
     let before = open.streets_now();
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
-        let old = open.streets_now();
         let answer = alone.works(line);
         assert_eq!(open.works(line), answer, "{line}");
         assert_eq!(open.streets_now(), alone.streets_now(), "{line}");
-        steps += usize::from(open.streets_now() != old);
+        steps += usize::from(answer["undo"].is_string() && !line.contains("--dry"));
     }
     for pair in all["fail"].as_array().unwrap() {
         let (line, says) = (pair[0].as_str().unwrap(), pair[1].as_str().unwrap());

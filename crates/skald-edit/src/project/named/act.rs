@@ -111,7 +111,7 @@ impl Project {
         std::iter::once(main).filter(|f| self.now(f).is_some()).chain(all).collect()
     }
 
-    fn may_move(&self, what: Named, name: &str) -> Result<()> {
+    pub(in crate::project) fn may_move(&self, what: Named, name: &str) -> Result<()> {
         let bound =
             what == Named::Script && self.now(&format!("scenes/{name}.toml")).is_some() && self.brings_script(name);
         ensure!(

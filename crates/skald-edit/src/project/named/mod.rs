@@ -1,7 +1,9 @@
 mod act;
+mod kinds;
 mod left;
 mod uses;
 
+pub(super) use uses::{Form, means, part};
 pub use uses::{Use, Uses};
 
 use anyhow::{Result, ensure};
@@ -58,6 +60,6 @@ impl Named {
         Ok(())
     }
 }
-fn script_of(scene: &str) -> String {
+pub(super) fn script_of(scene: &str) -> String {
     format!("scripts/{scene}.luau")
 }

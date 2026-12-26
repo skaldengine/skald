@@ -86,6 +86,7 @@ pub use stance::Stance;
 pub use steps::Steps;
 pub use things::{BOAT, CHAR, CLIMB, DRAWN, FLAT, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
+pub(crate) use tree::Stage;
 pub use tree::{Bond, Link, Tree};
 pub use wreck::{Broken, Lie, Prop, Smash, Verdict, Wreck, Wrecks, judge};
 pub(crate) use wreck::{hurt_of, levels};
