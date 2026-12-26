@@ -20,10 +20,12 @@
   button, .button { display: inline-block; margin: .8em 0 .4em; padding: .6em 2em; border: 0; border-radius: 6px;
     background: #f0b45a; color: #1a1208; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none }
   #saves button, #rescue { margin: .4em; padding: .3em .9em; background: #2a2a38; color: #dcdce4; font-size: .85em }
+  #rescue { font-size: 1em }
   button:focus-visible, .button:focus-visible { outline: 3px solid #fff; outline-offset: 2px }
   button:disabled { opacity: .45; cursor: default }
-  #told { position: fixed; left: 50%; bottom: 1.5em; translate: -50%; max-width: 34em; padding: .7em 1.2em;
-    background: #0c0c10f0; border: 1px solid #f0b45a; border-radius: 6px }
+  #told { position: fixed; left: 50%; top: .8em; translate: -50%; width: max-content; max-width: min(44em, 92vw);
+    box-sizing: border-box; padding: .3em 1em; font-size: .85em; background: #0c0c10e0;
+    border: 1px solid #f0b45a; border-radius: 6px }
   [hidden] { display: none !important }
 </style>
 <canvas id="canvas" tabindex="0" aria-label="{{title}}"></canvas>

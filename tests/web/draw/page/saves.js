@@ -92,6 +92,7 @@ export class Saves {
         const work = this.base.transaction(STORE, "readwrite", { durability: "strict" });
         const store = work.objectStore(STORE);
         for (const [name, file] of now) file ? store.put(file, name) : store.delete(name);
+        work.commit?.();
         await finished(work);
         this.say(null);
       } catch (error) {

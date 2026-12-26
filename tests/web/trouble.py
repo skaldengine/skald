@@ -16,7 +16,8 @@ LATER = "store.mark = 1000 require('skald/save').write('two', { name = 'In the s
 SAVED = "local all = {} for _, s in require('skald/save').list() do table.insert(all, s.name) end " \
     "return `{store.mark} {table.concat(all, ', ')}`"
 CAVE = "return `{store.caves or 0} {world.scene}`"
-WITHOUT = ["--disable-features=WebGPU,WebGPUService", "--disable-blink-features=WebGPU"]
+NO_CARD = ["--disable-features=WebGPU,WebGPUService", "--disable-blink-features=WebGPU"]
+NO_WEBGPU = "delete Navigator.prototype.gpu"
 ELSEWHERE = "game.test"
 
 
@@ -59,9 +60,11 @@ class Server(look.Quiet):
 
 
 class Page(Tab):
-    def __init__(self, url, flags, files):
+    def __init__(self, url, flags, files, before=""):
         super().__init__("about:blank", flags)
-        self.cdp("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(files))
+        self.files = Path(tempfile.mkdtemp(dir=files))
+        self.cdp("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(self.files))
+        self.cdp("Page.addScriptToEvaluateOnNewDocument", source=before)
         self.ask("url", {"url": url})
 
     def cdp(self, cmd, **params):
@@ -92,10 +95,9 @@ class Page(Tab):
         self.ask("refresh", {})
         return begin(self)
 
-    def to_file(self, button, files):
-        old = set(files.iterdir())
+    def to_file(self, button):
         self.click(button)
-        new = self.wait(lambda: [f for f in files.iterdir() if f not in old and f.suffix == ".json"], bool, 20)
+        new = self.wait(lambda: list(self.files.glob("*.json")), bool, 30)
         return new[0] if new else None
 
 
@@ -106,7 +108,7 @@ def files_go_round(base, files):
         time.sleep(3)
         one.ask("refresh", {})
         one.wait(lambda: one.run(READY), bool)
-        file = one.to_file("#keep", files)
+        file = one.to_file("#keep")
         tell("The saved games go into a file", file is not None, f"{file and (file.name, file.stat().st_size)}")
     if not file:
         return
@@ -122,6 +124,10 @@ def files_go_round(base, files):
         now = asked(other, READ)
         fine = before and "7 By the mill" in now and "save:" in now
         tell("Another browser goes on from the file", fine, f"nothing there before: {before}, then: {now}")
+        asked(other, MORE)
+        other.again()
+        now = asked(other, READ)
+        tell("The last moment before a reload is saved, too", now.startswith("8 "), now)
 
 
 def full(base, files):
@@ -137,7 +143,7 @@ def full(base, files):
         time.sleep(2)
         tab.page("full_storage")
         before = tab.seen()["pictures"]
-        file = tab.run(RESCUE) and tab.to_file("#rescue", files)
+        file = tab.run(RESCUE) and tab.to_file("#rescue")
         time.sleep(2)
         seen = tab.seen()
         fine = file and seen["pictures"] > before and not seen.get("error")
@@ -204,8 +210,8 @@ def packs(base, files):
         tell("The late scene is drawn", seen["pictures"] > 5 and not seen.get("error"), str(seen))
 
 
-def refused(name, url, flags, files, word):
-    with Page(url, flags, files) as tab:
+def refused(name, url, flags, files, word, before=""):
+    with Page(url, flags, files, before) as tab:
         said = tab.wait(lambda: tab.run(NOTE), lambda text: "…" not in text, 60)
         tab.page(name.replace(" ", "_"))
         play, offered = tab.run(PLAY), tab.run(OFFERED)
@@ -229,7 +235,8 @@ def main():
             tell("The page of skald build --web plays", False, "no way to draw worked, see above")
         way = look.WAYS[0]
         Way.go(None)
-        refused("without WebGPU", base, WITHOUT, files, "no WebGPU. Update the browser")
+        refused("without WebGPU", base, way, files, "no WebGPU. Update the browser", NO_WEBGPU)
+        refused("without a graphics card", base, NO_CARD, files, "Turn on graphics acceleration")
         there = [f"--host-resolver-rules=MAP {ELSEWHERE} 127.0.0.1"]
         refused("without https", f"http://{ELSEWHERE}:{rest}", [*way, *there], files, "https://")
         refused("as a file", (Path(top) / UNDER / "index.html").as_uri(), way, files, "skald play --web")

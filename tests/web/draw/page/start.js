@@ -11,9 +11,10 @@ const seen = (window.seen = { stage: "loading", pictures: 0 });
 const [canvas, cover, note, play, keys] = ["canvas", "cover", "note", "play", "keys"].map((id) =>
   document.getElementById(id));
 const [asked, bot] = ["picture", "bot"].map((n) => new URLSearchParams(location.search).get(n));
-let stage, speaker, home, skald, size = 0;
+let stage, speaker, home, skald, size = 0, gone = false;
 
 const failed = (error) => {
+  if (gone) return;
   const [bar, instead] = ["bar", "download"].map((id) => document.getElementById(id));
   if (bar) bar.hidden = true;
   if (instead?.getAttribute("href")) instead.hidden = false;
@@ -99,7 +100,7 @@ const game = () => {
   const times = [];
   let last = performance.now();
   const again = (now) => {
-    if (seen.error) return;
+    if (seen.error || gone) return;
     const past = now - last;
     last = now;
     const begun = performance.now();
@@ -168,6 +169,8 @@ const start = async () => {
   game();
 };
 
+addEventListener("pagehide", () => { gone = true; });
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 try {
   await begin();
   if (asked === null) {

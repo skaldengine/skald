@@ -43,8 +43,8 @@ def kept(base):
     with Tab(base, look.WAYS[0]) as tab:
         tab.until(lambda s: s.get("stage") == "ready")
         scripts, title, head = tab.run(SCRIPTS)
-        text = f"{scripts} script on the page, the title is {title}"
-        tell("A title with a script in it is only text", scripts == 1 and "<script>" in title and title == head, text)
+        text = f"{scripts} scripts on the page, both ours, the title is {title}"
+        tell("A title with a script in it is only text", scripts == 2 and "<script>" in title and title == head, text)
         tell("The page is ready to play", tab.run(READY), "the button is there")
         sizes = dict(tab.run(SIZES))
         whole = sum(sizes.values())

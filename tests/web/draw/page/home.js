@@ -3,6 +3,7 @@ import { Saves } from "./saves.js";
 
 const SMALL = [480, 270];
 const LATE = 250;
+const EVERY = 1000;
 const part = (id) => document.getElementById(id);
 const unpacked = async (name, type) => {
   const answer = await fetch(new URL(name, import.meta.url)).catch(() => null);
@@ -26,7 +27,8 @@ export class Home {
     return new Home(packs, await Saves.open(packs.game.saves, say));
   }
   constructor(packs, saves) {
-    [this.packs, this.saves, this.scene, this.since, this.loading] = [packs, saves, undefined, 0, null];
+    [this.packs, this.saves, this.scene, this.since, this.loading, this.kept] =
+      [packs, saves, undefined, 0, null, 0];
     saves.tell = () => this.show();
   }
   show() {
@@ -74,6 +76,10 @@ export class Home {
     addEventListener("pagehide", () => stage.keep());
   }
   tend(canvas) {
+    if (performance.now() - this.kept > EVERY) {
+      this.stage.keep();
+      this.kept = performance.now();
+    }
     const scene = this.stage.lacks();
     if (scene !== this.scene) {
       [this.scene, this.since] = [scene, performance.now()];
