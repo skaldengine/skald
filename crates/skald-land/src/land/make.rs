@@ -114,7 +114,7 @@ impl Land {
                 }
             };
             let mut way = Way::through(&l.desc, &knots, ground)?;
-            if l.desc.shape() > 0.0 && knots.iter().all(|k| k.y.is_none()) {
+            if std::env::var_os("OLD_MEET").is_none() && l.desc.shape() > 0.0 && knots.iter().all(|k| k.y.is_none()) {
                 self.meet(&mut way, l.desc.lift, i);
             }
             let mut l = Line::new(&l.name, l.kind, way, l.desc);
