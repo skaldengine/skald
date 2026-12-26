@@ -18,7 +18,12 @@ All of them were found on an Arc A750 with Windows and driver 101.9150. The shad
 | `discard` before the corner values are read | The read is moved behind the discard, where the values are garbage on thin triangles | Everything is read first, `discard` stands at the very end | `shaders/geometry_draw.slang` |
 | The second place in the array `TLAS` | Read wrongly | Further ray tracing worlds are reached by their address | `crates/skald-gpu/src/rt/world.rs` |
 | Pipelines are made while another thread reads the pipeline cache out | Crash, although Vulkan allows both at once | A lock: who compiles reads, who stores writes | `crates/skald-gpu/src/pipeline/make.rs` |
+| A type of a pointer is announced with `OpTypeForwardPointer` and used before the struct it points to, which is how slangc writes nearly every shader with a pointer | Crash while the first pipeline is made, or `SUCCESS` with an empty pipeline. Reported by others for the 11th to 14th generation (IGCIT 1144, shader-slang/slang 7961) | Types are put in order while a shader is loaded, an empty pipeline is an error | `crates/skald-gpu/src/pipeline/order.rs` |
 | `SHADER_STORAGE_WRITE` as the source of a barrier | What was written through pointers is not flushed, and the next step sometimes reads old data | The barrier names all memory writes | `crates/skald-gpu/src/cmd/sync.rs` |
+
+`skald doctor --try` makes one small pipeline in many ways, each in a process of its own (`crates/skald-gpu/src/trial/`). A new suspect is one more line in `ways.rs`.
+
+A crash is described without a dump: `crates/skald-gpu/src/fault.rs` names module and offset and walks up the stack. The struct for `MiniDumpWriteDump` is packed to 4 bytes; without that every `crash.dmp` is empty.
 
 ## Shader compiling
 

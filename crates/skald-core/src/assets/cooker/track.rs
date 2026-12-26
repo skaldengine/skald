@@ -51,6 +51,10 @@ impl Cooker {
         });
         Some(self.raw_or_cooked(own.as_deref().unwrap_or("terrain.hgt"))).filter(|p| files::exists(p))
     }
+    pub(crate) fn track_ground_key(&self, d: &TrackDesc) -> String {
+        let key = |p: PathBuf| format!("{} {}", p.display(), stamp(&p).unwrap_or_default());
+        self.track_ground(d).map(key).unwrap_or_default()
+    }
     pub(crate) fn road(&self, d: &TrackDesc, all: &Surfaces) -> Result<(Road, Option<Height>)> {
         let h = self.track_ground(d).map(|p| Height::load(&p)).transpose()?;
         let road = Road::new(d, all, &|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)))?;

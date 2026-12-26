@@ -11,9 +11,10 @@ use std::{
     path::Path,
 };
 
-const ASIDE: [&str; 10] = [
+const ASIDE: [&str; 11] = [
     "bots",
     "docs",
+    "example",
     "packages",
     "texts",
     "check.luau",
@@ -109,7 +110,15 @@ mod tests {
         put("packages/lamps/package.toml", "name = \"lamps\"\nversion = \"1.0.0\"\n");
         put("packages/lamps/scripts/init.luau", "return {}\n");
         let (first, all) = (look(), game());
-        for file in ["texts/en.toml", "docs/lamps.md", "docs/a.toml", "models/lamp.glb", "check.luau", ".git/a.toml"] {
+        for file in [
+            "texts/en.toml",
+            "docs/lamps.md",
+            "docs/a.toml",
+            "example/facts.toml",
+            "models/lamp.glb",
+            "check.luau",
+            ".git/a.toml",
+        ] {
             put(&format!("packages/lamps/{file}"), "a = 1");
         }
         put("packages/lamps/scripts/init.luau", "return {}\r\n");
