@@ -1,4 +1,5 @@
 import { Home, listed } from "./home.js";
+import { needs, part, plain } from "./needs.js";
 import { Speaker } from "./speaker.js";
 
 const LONGEST = 0.05;
@@ -11,13 +12,14 @@ const seen = (window.seen = { stage: "loading", pictures: 0 });
 const [canvas, cover, note, play, keys] = ["canvas", "cover", "note", "play", "keys"].map((id) =>
   document.getElementById(id));
 const [asked, bot] = ["picture", "bot"].map((n) => new URLSearchParams(location.search).get(n));
-let stage, speaker, home, skald, size = 0;
+let stage, speaker, home, skald, size = 0, gone = false;
 
 const failed = (error) => {
+  if (gone) return;
   const [bar, instead] = ["bar", "download"].map((id) => document.getElementById(id));
   if (bar) bar.hidden = true;
   if (instead?.getAttribute("href")) instead.hidden = false;
-  const text = error?.message ?? String(error);
+  const text = plain(error);
   seen.error = `${seen.stage}: ${text}`;
   [note.textContent, note.hidden, play.hidden, keys.hidden, cover.hidden] = [text, false, true, true, false];
   console.error(error);
@@ -54,15 +56,9 @@ const check = () => {
 };
 
 const begin = async () => {
-  const none = "This browser cannot show the game, because it has no WebGPU. "
-    + "Please open this page in a current Chrome or Edge on a computer.";
-  if (!navigator.gpu) throw new Error(none);
-  if (!(await navigator.gpu.requestAdapter())) {
-    throw new Error("WebGPU finds no graphics card here. Turn on graphics acceleration in the settings of the browser "
-      + "under System, start the browser again and load this page once more. An old driver can be the reason too.");
-  }
+  await needs();
   const from = performance.now();
-  const [made, { attach }] = await Promise.all([import("./web_draw.js"), import("wasi_snapshot_preview1")]);
+  const [made, { attach }] = await part(Promise.all([import("./web_draw.js"), import("wasi_snapshot_preview1")]));
   skald = made;
   if (listed) home = await Home.open();
   const [module, file, shaders] = await Promise.all(home ? [
@@ -118,7 +114,7 @@ const game = () => {
   const times = [];
   let last = performance.now();
   const again = (now) => {
-    if (seen.error) return;
+    if (seen.error || gone) return;
     const past = now - last;
     last = now;
     const begun = performance.now();
@@ -187,6 +183,8 @@ const start = async () => {
   game();
 };
 
+addEventListener("pagehide", () => { gone = true; });
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 try {
   await begin();
   if (asked === null) {
