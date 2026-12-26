@@ -85,7 +85,7 @@ fn a_page_brings_the_whole_game_and_every_name_changes_with_its_content() {
     let zip = beside(&dist).unwrap();
     archive::write(&zip, &new.files).unwrap();
     let z = zip::ZipArchive::new(std::fs::File::open(&zip).unwrap()).unwrap();
-    assert_eq!(z.file_names().map(String::from).collect::<BTreeSet<_>>(), want);
+    assert_eq!(z.file_names().map(|n| n.unwrap().into_owned()).collect::<BTreeSet<_>>(), want);
     want.insert("skald.pack".into());
     assert_eq!(there(&dist), want);
     std::fs::write(dist.join("mine.txt"), "x").unwrap();
