@@ -22,7 +22,7 @@ impl Home {
         let dir = user_dir(&own).unwrap_or_else(|| own.into());
         let [store, prefs, saves] = ["save.json", "settings.toml", "saves"].map(|n| dir.join(n));
         a.saves.open(&saves);
-        a.desk.settings.read(&prefs).iter().for_each(|w| log::warn!("{w}"));
+        a.desk.settings.read(&prefs).iter().for_each(|w| eprintln!("{w}"));
         let kept = a.desk.settings.saved.clone();
         let old = Self::read(&store);
         (Self { store, prefs, kept, since: 0.0 }, old)
@@ -31,7 +31,7 @@ impl Home {
         let all = user::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));
         all.unwrap_or_else(|e| {
             if e.kind() != ErrorKind::NotFound {
-                log::warn!("{} cannot be read and is put aside: {e}", p.display());
+                eprintln!("{} cannot be read and is put aside: {e}", p.display());
                 user::rename(p, p.with_extension("damaged")).ok();
             }
             Map::new()
