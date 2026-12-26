@@ -4,6 +4,7 @@ mod args;
 mod arrange;
 mod author;
 mod component;
+mod files;
 mod history;
 mod known;
 mod object;
@@ -24,7 +25,7 @@ use anyhow::Result;
 impl Project {
     pub fn act(&mut self, name: &str, args: &Args) -> Result<Answer> {
         let action = find(ALL, name)?;
-        if action.effect == Effect::Changes && action.group() != "edit" {
+        if action.effect == Effect::Changes && !["edit", "file"].contains(&action.group()) {
             action.check(args)?;
             return self.attempt(args.yes("dry"), |p| act(ALL, p, name, args));
         }

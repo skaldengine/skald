@@ -2,7 +2,7 @@
   { "settle": 120 },
   { "panel": "sequence" }, { "wait": 30 }, { "shot": "cache/editor/test/panel_sequence.png" },
   { "panel": "story" }, { "wait": 30 }, { "shot": "cache/editor/test/panel_story.png" },
-  { "panel": "data" }, { "wait": 30 }, { "shot": "cache/editor/test/panel_data.png" },
+  { "panel": "library" }, { "wait": 30 }, { "shot": "cache/editor/test/panel_files.png" },
   { "panel": "scripts" }, { "wait": 30 }, { "shot": "cache/editor/test/panel_scripts.png" },
   { "panel": "clips" }, { "settle": 120 }, { "shot": "cache/editor/test/panel_clips.png" },
   { "panel": "moves" }, { "settle": 120 }, { "shot": "cache/editor/test/panel_moves.png" },

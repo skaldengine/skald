@@ -274,7 +274,7 @@ impl Shadows {
             asks.into(),
         ];
         cmd.scope("shadows", |cmd| {
-            let jobs = plan::jobs(count, depth, w.sights.len());
+            let jobs = plan::jobs(count, depth, w.sights.len(), covered);
             self.steps.record(cmd, x.pl, &Bound { buffers, images: &maps }, &jobs);
         });
         self.lists.copy_back(cmd, now, w.slots);

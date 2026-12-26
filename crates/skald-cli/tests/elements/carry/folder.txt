@@ -1,0 +1,24 @@
+bar "Files"
+  button "Files" on
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Animation"
+  button "Close"
+panel "Files"
+  section "Kinds" closed
+  section "Folders" open
+  row "Folder of the game" open
+  row "bots" level 1
+  row "models" level 1
+  row "prefabs" level 1 on
+  row "scenes" level 1 closed
+  row "scripts" level 1
+  row "textures" level 1
+  field "Search the files" = ""
+  button "Make something new"
+  slider "Size of the pictures" = "104"
+  button "Folder of the game"
+  button "prefabs"
+  tile "shelf.toml"
+  tile "stone.toml"

@@ -182,7 +182,7 @@ impl Roofs {
             asks.into(),
         ];
         cmd.scope("shelter", |cmd| {
-            let jobs = plan::jobs(count, depth, sights.len());
+            let jobs = plan::jobs(count, depth, sights.len(), false);
             steps.record(cmd, x.pl, &Bound { buffers, images: &maps }, &jobs);
         });
         Ok(true)

@@ -15,7 +15,7 @@ void add_node(uint level, uint2 v) {
 [shader("compute")] [numthreads(64, 1, 1)]
 void reset_shadows(uint3 id: SV_DispatchThreadID) {
     set_word(id.x, 0);
-    set_ask(id.x, 0);
+    if (pc.level == 0) set_ask(id.x, 0);
 }
 
 [shader("compute")] [numthreads(64, 1, 1)]
