@@ -211,7 +211,7 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `sound` | `""` | Played when it changes |
 | `sends` | `""` | Name of an event for the script |
 
-`switch.on`, `switch:set(on)`. Event `switched`: `who, on, by, name`. `parts.on("plate")` asks by name.
+`switch.on`, `switch:set(on)`. Event `switched`: `who, on, by, name, path`. `parts.on("plate")` asks by name.
 
 ### use
 
@@ -238,7 +238,7 @@ In a [2D scene](2d.md) it works the same way, and so does everything that brings
 | `once` | false | |
 | `sends` | `""` | Name of an event: `on("boss_wakes", function(ev) … end)` |
 
-`trigger.on`, `trigger.inside` (list). Events `entered`, `left`: `who, by, name`, where `who` is the trigger and `by` who came or went.
+`trigger.on`, `trigger.inside` (list). Events `entered`, `left`: `who, by, name, path`, where `who` is the trigger and `by` who came or went. For an object below another one, `name` is the last part of its `path`.
 
 A trigger needs no model: an entity with `parts` alone is fine.
 

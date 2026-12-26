@@ -41,6 +41,27 @@ fn spawn_find_and_paths() {
     assert!(p.error("lamp.name = 'a/b'").contains("/ separates parent and child"));
 }
 #[test]
+fn what_stands_in_a_group_answers_to_its_own_name() {
+    let mut p = play("group");
+    p.eval(
+        "fleet = world:spawn({ name = 'fleet' })\n\
+         car = world:spawn({ parent = fleet, name = 'van', pos = v3(0, 2, 0), body = { mass = 900 },\n\
+             collider = { shape = 'box', size = { 0.9, 0.6, 2 } } })\n\
+         for i, x in { -0.8, 0.8 } do\n\
+             world:spawn({ parent = car, name = 'wheel' .. i, pos = v3(x, 0, 1), wheel = { radius = 0.35 } })\n\
+         end\n\
+         car:add('vehicle', { power = 2000 })",
+    );
+    yes(
+        &mut p,
+        &[
+            "car.path == 'fleet/van' and world:near(car.pos, 1, 'van')[1] == car",
+            "#world:near(car.pos, 1, 'an') == 0",
+            "world:vehicle('van') ~= nil and world:vehicle('fleet/van') ~= nil and world:vehicle('fleet') == nil",
+        ],
+    );
+}
+#[test]
 fn places_in_the_world_and_below_the_parent() {
     let mut p = play("obj_place");
     yes(

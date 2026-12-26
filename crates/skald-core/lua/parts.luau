@@ -158,7 +158,8 @@ local function begin()
     end
     on("saving", function() save(false) end)
     on("_leaving", function()
-        if keeps or keeps_zones then save(true) end
+        local scene, zones = _saves.keeps()
+        if scene or zones then save(true) end
     end)
     on("zone", function(ev)
         if ev.here or not keeps_zones then return end
@@ -220,7 +221,7 @@ function P.signal(name, on)
     if not begun then begin() end
     local new = signals[name] ~= on
     signals[name] = on
-    if new then emit("switched", { name = name, on = on }) end
+    if new then emit("switched", { name = name, path = name, on = on }) end
 end
 function P.named(name, near)
     local own = near and near.path:match("^(.*/)")

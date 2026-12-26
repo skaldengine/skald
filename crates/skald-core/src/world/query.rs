@@ -26,7 +26,7 @@ impl World {
         let mut all: Vec<(f32, u32)> = vec![];
         let mut add = |e: &Entity| {
             let d = e.pos.distance_squared(p);
-            let meant = || what.is_none_or(|t| e.name == t || e.model == t || e.tags.iter().any(|x| x == t));
+            let meant = || what.is_none_or(|t| e.is_called(t) || e.model == t || e.tags.iter().any(|x| x == t));
             if d <= far * far && meant() {
                 all.push((d, e.id));
             }

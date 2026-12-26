@@ -690,6 +690,8 @@ Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
+Until then `skald dev`, `play`, `test` and `build` say that only some of the files are new.
+
 ### `skald types`
 
 Writes `types/skald.d.luau`: every name a script can use and every component of the game, for the completion of your editor. The answer says which lines the settings of VS Code need. Once the file is there, `skald dev` keeps it up to date. If the game uses packages, it also writes `.luaurc`, so that the editor finds `require("@name")`. See *Completion in your editor* in `docs/en/objects.md` of the engine.

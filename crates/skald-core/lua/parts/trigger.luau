@@ -5,7 +5,7 @@ function Trigger.new() return { on = false, inside = {} } end
 function Trigger:tick()
     if self.done then return end
     local e, o = self.e, self.o
-    local name = e.name
+    local name, path = e.name, e.path
     local pos, reach = e.pos, if o.radius > 0 then o.radius else vector.magnitude(o.size)
     local now = {}
     for _, t in who.within(o.who, pos, reach) do
@@ -15,7 +15,7 @@ function Trigger:tick()
     self.inside, self.on = now, #now > 0
     for _, t in now do
         if table.find(before, t) then continue end
-        local ev = { who = e, by = t, name = name }
+        local ev = { who = e, by = t, name = name, path = path }
         emit("entered", ev)
         if o.sends ~= "" then emit(o.sends, ev) end
         if o.once then
@@ -24,7 +24,7 @@ function Trigger:tick()
         end
     end
     for _, t in before do
-        if not table.find(now, t) then emit("left", { who = e, by = t, name = name }) end
+        if not table.find(now, t) then emit("left", { who = e, by = t, name = name, path = path }) end
     end
 end
 function Trigger:state() return { done = self.done, on = self.on } end

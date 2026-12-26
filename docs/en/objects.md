@@ -185,7 +185,7 @@ The keys are read without the game running. Their values have to be fixed ones: 
 
 ### Saved games
 
-`Driver.saves = { "fuel" }` names what belongs into a saved game. These fields come back before `start`, so write `self.fuel = self.fuel or 100` there. Numbers, texts, true, false, vectors, objects and tables of them can be saved. Whether the component is on is saved by itself.
+`Driver.saves = { "fuel" }` names what belongs into a saved game. These fields come back before `start`, so write `self.fuel = self.fuel or 100` there. Numbers, texts, true, false, vectors, objects and tables of them can be saved. Whether the component is on is saved by itself. An object is found again by its path. If a script gives several the same name, the place where they began counts as well.
 
 ### Completion in your editor
 
@@ -222,7 +222,7 @@ car:remove()                  -- with everything below
 | Scale | `e.world_scale`, only to read | `e.scale` |
 
 - `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well. Below a parent whose scale is 0, `flag.parent = car` cannot keep place and scale: both become 0 and stay so when the parent grows, so use `flag:hang` there.
-- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`.
+- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`. So do `world:near`, `world:vehicle`, `who` of a trigger and `match = "name:…"` in `net.toml`: an object that moves into a group keeps answering to its own name. `near`, `who` and `match` take all that are called so, not only the first.
 - `flag:hang(hero, v3(), v3(), "hand_r")` hangs it on a bone, as `at` does in a file. The third value is the turn.
 - `e.name` is the last part of the path, `e.path` the whole. An object with a parent or children cannot get a name with `/`.
 - `world:spawn` takes every key of an object and every component. It returns when everything below has started. If a value is wrong, nothing is created. Give a car its wheels first and then `car:add("vehicle", { … })`.
@@ -268,6 +268,7 @@ A figure, a car, a soft body and a thing with `body` move by themselves. As chil
 | `[[light]]` | `[[object]]` with `light.power`, `light.range`, … |
 | `parts.door = { … }` | `door = { … }` |
 | `parts.of(e, "door").on`, `.t` and `.e` of any part | `e:get("door").open`, `.time`, `.object` |
+| `door:open()`, `door:close()`, `door:touch(who)`, `door.locked` | `door:set(true)`, `door:set(false)`, `door:try(who)`, `door.shut`, also in a loop over `parts.all("door")` |
 | `string.match(e.name, "^[^/]+")`, `e.name == "a/b"` | the same with `e.path`: `e.name` is only the last part |
 | `mass`, and `fast`, `gravity`, `drag`, `spin_drag`, `lock`, `center` of `collider` | `body.mass`, `body.fast`, … |
 | `body` in 2D | `body2d` |
@@ -284,6 +285,10 @@ A figure, a car, a soft body and a thing with `body` move by themselves. As chil
 Three keys have a new name, because `start` and `play` are now functions: `start` of `mover` and of `clip` is `begin`, `play` of `clip` is `mode`, `"loop"` or `"once"`.
 
 `old_part(Drum)` at the end of `scripts/components/drum.luau` lets a part of the old form run as a component, with `self.e`, `self.o`, `new`, `state` and `restore`. Functions called `start`, `enable`, `disable`, `touched` or `listen` need another name, and so does a key that is called like a function.
+
+A script that still asks `skald/parts` for a door, for example in a package, finds the old names there too.
+
+What players saved before the upgrade loads, but a thing with a part starts anew: its door is as in the scene, its health is full. So upgrade between two versions of a published game only if that does no harm.
 
 A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, a hand whose name comes from a variable, `parts.on` in scripts, tables that a script puts together while running.
 
