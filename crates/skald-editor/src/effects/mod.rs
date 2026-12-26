@@ -7,6 +7,7 @@ use crate::{
     action::Action,
     asset::{Asset, AssetKind},
     editor::Cx,
+    edits::objects,
     graph::sheet::file_name,
     inside,
     inspector::{form, pick},
@@ -112,8 +113,12 @@ fn write(cx: &mut Cx, name: &str, text: &str, label: &str) -> bool {
     done.is_some()
 }
 pub fn give(cx: &mut Cx, name: &str) {
-    let can = |i: &Item| cx.ed.docs.p.sort(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key));
-    let items: Vec<ThingId> = cx.ed.select.items().iter().filter(|i| can(i)).map(|i| i.thing).collect();
+    let p = &cx.ed.docs.p;
+    let whole = |i: &Item| match objects::is_object(p, *i) {
+        true => Some(*i),
+        false => p.sort(i.thing).filter(|s| ["entity", "place"].contains(&s.key)).map(|_| i.thing.into()),
+    };
+    let items: Vec<Item> = cx.ed.select.items().iter().filter_map(whole).collect();
     if items.is_empty() {
         return cx.ed.toasts.add(Tone::Info, "Select a thing first. Lights, water and the like take no effect");
     }

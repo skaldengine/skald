@@ -231,13 +231,14 @@ pub fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
     }
     anyhow::ensure!(!from.is_empty(), "This has no model whose materials could be replaced");
     let label = format!("Paint {} with {name}", cx.ed.docs.name(i));
+    let whole = if crate::edits::objects::is_object(&cx.ed.docs.p, i) { i } else { i.thing.into() };
     cx.ed.docs.p.transact(&label, |p| {
         for f in &from {
             let v = if f == name { None } else { Some(json!(name)) };
             let path = format!("paint.{f}");
             match v {
-                Some(v) => p.set(i.thing, &path, v)?,
-                None => p.unset(i.thing, &path)?,
+                Some(v) => p.set(whole, &path, v)?,
+                None => p.unset(whole, &path)?,
             }
         }
         Ok(())

@@ -1,6 +1,6 @@
 # Objects
 
-> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose menu *Create* [does not know objects yet](editor.md#objects).
+> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose picture [shows no signs for lamps and empty objects yet](editor.md#objects).
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
