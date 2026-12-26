@@ -55,7 +55,7 @@ impl World {
     pub(crate) fn plan_nav(&mut self, a: &Assets) -> Result<()> {
         let Some(d) = self.scene.nav.clone() else { return Ok(()) };
         self.phys.listen();
-        let start = std::time::Instant::now();
+        let start = skald_work::Instant::now();
         let mut nav = Nav::new(d, self);
         nav.link_doors(self);
         let file = a.cook.nav_files(&self.scene_name);

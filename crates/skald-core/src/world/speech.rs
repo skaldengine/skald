@@ -72,8 +72,6 @@ impl World {
             all.push("0123456789 .,:;!?-–—…%+×/()'\"".into());
             kit.warm(&all);
         };
-        if let Err(e) = std::thread::Builder::new().name("letters".into()).spawn(work) {
-            log::warn!("preparing the letters: {e}");
-        }
+        skald_work::aside("letters", work);
     }
 }

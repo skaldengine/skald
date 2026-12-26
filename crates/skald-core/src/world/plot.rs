@@ -7,10 +7,10 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::Vec3;
 use skald_render::Field;
+use skald_work::{Aside, aside};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{Arc, OnceLock},
-    thread::JoinHandle,
 };
 
 pub(super) struct Plot {
@@ -26,7 +26,7 @@ pub(super) struct Plot {
 }
 pub(super) struct Job {
     pub need: Arc<OnceLock<Needs>>,
-    work: JoinHandle<Result<Plot>>,
+    work: Aside<Result<Plot>>,
 }
 impl Job {
     pub fn begin(w: &World, a: &Assets, z: &ZoneDesc) -> Result<Self> {
@@ -37,8 +37,7 @@ impl Job {
             let _ = told.set(a.needs_of(&z.scene)?);
             Plot::new(&a, &z, chars, land.as_deref())
         };
-        let work = std::thread::Builder::new().name("zone".into()).stack_size(8 << 20).spawn(work)?;
-        Ok(Self { need, work })
+        Ok(Self { need, work: aside("zone", work) })
     }
     pub fn finish(self, z: &ZoneDesc) -> Result<Plot> {
         let r = self.work.join().unwrap_or_else(|_| anyhow::bail!("building it crashed"));
