@@ -1,7 +1,7 @@
 use super::{Moved, Phys, Tag, g, layer::FIRM, v};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
-use std::time::Instant;
+use skald_work::Instant;
 
 impl Phys {
     pub fn step(&mut self, dt: f32, mut f: impl FnMut(u32, Vec3, Quat)) {

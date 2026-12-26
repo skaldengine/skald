@@ -9,7 +9,7 @@ use skald_net::{
     bits::Writer,
     share::{Eye, Value},
 };
-use std::time::Instant;
+use skald_work::Instant;
 
 fn mine(done: u32, figure: Option<u32>, w: &World, stage: &Stage) -> Vec<u8> {
     let mut b = Writer::new();

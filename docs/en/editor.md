@@ -54,7 +54,7 @@ If the script has a mistake, the picture says so, and the panel *Console* at the
 
 ### 5. Build the game
 
-*File* › *Build the game* checks everything and packs the game with its program into the folder `dist` of the project. *Open its folder* shows it. Start the program in there: this folder is what you give to others, they need nothing else. [Shipping a game](shipping.md) has the rest.
+*File* › *Build the game* opens the panel *Build*, checks everything and packs the game with its program into the folder `dist` of the project. *Play it* starts the finished game, *Open its folder* shows it: this folder is what you give to others, they need nothing else. If something is wrong, the panel lists it, and a click opens the file. [Shipping a game](shipping.md) has the rest.
 
 ## Projects
 
@@ -71,11 +71,12 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 | | |
 |---|---|
 | Title, version, speed | the keys of [`game.toml`](scene-format.md#gametoml): the pictures per second the engine aims for, and whether every scene is loaded at the start or only the one it needs |
-| Scenes | all of them, and the one the game begins with. A click opens one, its menu makes it the first, renames, copies or deletes it, see [Names](#names). *New scene* begins with a camera and a lamp |
+| Scenes | all of them, and the one the game begins with. A click opens one, its menu makes it the first, renames, copies or deletes it, see [Names](#names), or leaves it out of the finished game, for example one for trying things out. *New scene* begins with a camera and a lamp |
 | Kind of game | what follows from the files: flat or not, for one computer or for several. Below are the parts a game can have, such as several players, a story or options of its own. A click opens a part the game has, and for the others the page of the manual that adds it. The kind chosen under *New project* is only a beginning, every part works in every game |
 | Icon | a square PNG or JPG of at least 256×256 pixels next to `game.toml`, see [name, version and icon](shipping.md#name-version-and-icon) |
 | Window | whether the game begins in a window or on the whole screen, and how large. Both go to `[defaults]` in [`settings.toml`](settings.md#a-games-own-options-settingstoml), players can change them in the menu |
-| Finished game | *Build the game* runs [`skald build`](shipping.md) beside the editor, shows how far it is, and a button opens the folder with the result. If something is wrong with the game, the reason stands there |
+| What each quality means | the five from `low` to `cinematic` that a player can choose, and what differs in this game, such as fewer rays at `high` because its scenes look the same with them. It goes to [`[presets]`](settings.md#quality) in `settings.toml` |
+| Finished game | *Build the game* opens the panel [*Build*](#building-the-finished-game) and begins |
 
 ## Working beside others
 
@@ -159,6 +160,52 @@ Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.obj`), a motio
 The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
 
 A right click on a tab renames, copies or deletes the scene.
+
+## Objects
+
+A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade` has brought them up to date.
+
+### The tree
+
+| Do | With |
+|---|---|
+| make an empty object, an empty child | Ctrl+Shift+N, Alt+Shift+N |
+| put the selection below a new object | Ctrl+Shift+G or Ctrl+G |
+| paste below the selected object | Ctrl+Shift+V |
+| give it another parent | drag it onto the parent. It stays where it stands, with Alt it keeps its numbers instead |
+| change the order | drag it between two rows |
+| copy with everything below, delete, rename | Ctrl+D, Delete, F2 |
+| switch it off | the check mark at the right end of the row: not drawn, no light, no sound, no script, the same for everything below |
+| hide or lock it only in the editor | the eye and the lock, on objects that stand in this file themselves |
+| make a prefab | *Make a prefab …* in its menu, a copy of the new prefab takes its place |
+| put something from the library below an object | drag it onto the row |
+| fold | the arrow in front, or the left and right arrow keys |
+
+A diamond and a name behind an object say which prefab it is made from. Its parts stand below it, and a click selects one: what you change there belongs only to this copy. A dot marks what is other than in the prefab. In the picture a click takes the whole copy, a double click goes one level deeper, and P opens the prefab itself.
+
+While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes place, turn, scale and model of one of them into the scene.
+
+The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`. A minus in front turns it around. What fits is shown with everything above it.
+
+### The inspector
+
+At the top are the check mark, the name and what the object belongs to, `in taxi (car)`. *Place* counts from the parent, the button next to it switches to the numbers in the world. Then every component has a section with all its fields, those of the engine and those of your scripts alike: the kind of a field, its range and its help come from the component itself. The check mark in the title switches one component off, the bin removes it.
+
+| In a row | |
+|---|---|
+| bright title | the value stands in the file, a grey one is the default |
+| bar on the left, value in brackets | other than the prefab, which says what is in the brackets |
+| arrow on the right | back to the prefab or to the default |
+| right click | apply this value to the prefab, copy it, paste what you copied elsewhere |
+| *not set* | there is no value, a click gives one |
+
+A field for an object takes one that you drag there from the tree, the crosshairs next to it open a list. With several objects selected you see the components they share. A dash means different values, a number you drag moves all of them by the same amount, and `+1` or `*2` in a field reckons with each.
+
+*Component* at the bottom lists what an object can have, with a search. Some need something first, a model its file, and ask for it. *New script …* there writes a script for a component of your own, adds it and opens it. A script dragged from the files onto an object does the same as choosing it in the list. So does the menu *Component* at the top.
+
+A copy of a prefab that differs from it has one more line at the very bottom: *3 differences* lists them, each can be applied to the prefab or taken back. *Apply all* gives them to the prefab and with it to every copy, *Take all back* makes this copy like the prefab again.
+
+All of it goes through the commands of `skald object`, and the history shows them in those words. Each is one step for Ctrl+Z, also one that you dragged for a while.
 
 ## Names
 
@@ -551,6 +598,36 @@ If a text editor or an agent changes a file that has unsaved changes here, both 
 
 `cache/editor/` also holds the arrangement of the windows (`windows.json`), preferences (`prefs.toml`), the shortcuts you changed here (`keys.toml`), previews and the cameras of each scene. Nothing of it belongs into the repository.
 
+## Versions
+
+A version is the whole game at one moment. *Window* › *Versions* keeps them, shows what changed and goes back. Behind it is [Git](https://git-scm.com), a free program that has to be installed. You need to know nothing about it, and whoever does can use any other Git program beside it.
+
+- **Begin.** *Keep the first version* prepares the folder of the game and leaves out `cache/` and `dist/`. If Git does not know your name yet, the panel asks for it. The name stands in every version, an e-mail address does not.
+- **What changed.** Above is what differs from the last version: files that are new, changed or gone, and which objects in them. A click on a file shows the values before and after, or the lines of a script. *Take back the changes in this file* brings back only this one.
+- **Keep.** Say in a few words what you changed, then *Keep this version*. What was not saved yet is saved before.
+- **Go back.** A click on a version shows what it changed, *Go back to this version* makes the game what it was then. What you had and had not kept becomes a version first, *Before going back to …*, and going back is a new version at the top of the list. So nothing is lost, and you can go back from going back.
+
+If the game is in a larger folder with one common history, versions hold only the game and show only what concerns it. A folder inside the game that has a history of its own, a package you are working on for example, is left out, and the panel says so.
+
+It refuses to go back if that would overwrite a file that no version holds, because `.gitignore` leaves it out today. And it leaves Git alone while that is in the middle of something, joining two branches for example, or shows an old version instead of a branch.
+
+Versions stay on this computer. The panel uploads nothing and never asks for a password. To keep a copy elsewhere or to work with others use a Git program such as GitHub Desktop.
+
+## Building the finished game
+
+The panel *Build* makes what others get. *File* › *Build the game* opens it and begins at once, *File* › *Check the game* only looks for mistakes. Both run beside the editor, so you can work on. They read the files, so the editor asks first if something is not saved.
+
+| | |
+|---|---|
+| Result | the game for computers with the same system as yours, or a [server](shipping.md#a-server-by-itself) for Linux, for Linux on ARM or for Windows. A server needs a [`net.toml`](networking.md) and no graphics card |
+| Files, Textures | how the game is divided into files, and the longest side of its textures. Both go to [`[build]`](shipping.md#ways-to-split) in `game.toml` and count for `skald build` too. A server does not need them |
+| Program of the server | empty for the one that comes with Skald, or a file of your own. A path begins in the folder of the game |
+| *Only check* | does what [`skald check`](cli.md) does: reads every file and runs every scene for three seconds |
+
+While it builds, the bar shows the three steps: checking, preparing, writing. *Stop* ends it. *Build the server*, also in the search with Ctrl+P, makes the kind of server chosen last. Afterwards the panel shows the folder, its size and what is inside, *Open its folder* and, for a game, *Play it*. If something is wrong, every mistake has a line of its own, and a click opens the place.
+
+Nothing is uploaded. What you do with the folder is up to you, see [Shipping a game](shipping.md).
+
 ## Windows
 
 Drag a tab to dock its panel somewhere else. Right click a tab to open it in a window of its own, for example on a second monitor. Close that window and its panels return. Shift+Space fills the window with the panel under the mouse, and again brings the others back.
@@ -612,7 +689,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `see`, `miss` | this text must be visible, must not be visible |
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |
-| `await` | wait until this text is visible, at most 20 seconds |
+| `await` | wait until this text is visible, at most 60 seconds |
 | `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |
@@ -639,7 +716,7 @@ What a panel paints itself needs a name, otherwise neither a test nor a screen r
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes [the commands for objects](cli.md#skald-object-component-prefab-edit) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes [the commands for objects](cli.md#skald-object-component-prefab-edit-git) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

@@ -2,14 +2,32 @@
 
 What a script pays for, and why the way from Luau into Rust looks the way it does. What makes interpreter and machine code agree to the last bit is in [determinism.md](determinism.md).
 
+## Vectors in machine code
+
+Luau turns `a - b` into one instruction for vectors only if it knows while compiling that both are vectors. It knows that for results of `vector.*` and for what is annotated (`local at: vector = m.at`, `function pull(a: vector, b: vector)`). For a field of a table, a parameter or a field of an entity it expects numbers and calls a slow function each time, which costs more than the interpreter does. Luau alone, x86, ns per turn of a loop (run 51868329431):
+
+| | Interpreter | Machine code |
+|---|---|---|
+| vectors from tables | 15.7 | 18.7 |
+| the same, annotated | 15.6 | 5.0 |
+| numbers from tables | 23.8 | 7.9 |
+| fields of tables | 15.1 | 5.5 |
+| `math.sin`, `clamp`, `max` | 40.3 | 16.6 |
+
+An annotation changes no result: if something else arrives, the function goes on in the interpreter. Luau also has a way to find the types out while running (`LuauCodegenRuntimeFeedback`). It gives the same 5 to 6 ns without annotations, but it is switched off in Luau itself and can only be reached from C++, so the engine does not use it.
+
+## Which functions become machine code
+
+`script/hot.rs` counts which function runs whenever the watch knocks, once per millisecond of script. Ten knocks within 64 steps make a function machine code, and it stays that in the next scene. The first rule was three knocks at any time. That chose many short functions within the first seconds, and all 22 starter games were slower with machine code than without, by 5 % of the whole step on average and by up to 11 % (run 51869012551). The slowest step was twice as long because of the compiling. The likely reason: machine code is much larger than bytecode and every function lies on pages of its own, so a function that runs once per step has to be fetched from memory each time. Loops gain, everything else loses.
+
 ## Fields of an entity
 
-`e.pos` used to pass through a function in Luau that mlua generates, a table of getters, the frame that mlua puts around every call into Rust (room for an error, a net for panics), a search for the world and one for the entity. Hardly any of that is needed for a number that can be read. `script/quick.rs` puts itself in front of it for the fields that games use most:
+`e.pos` used to pass through a function in Luau that mlua generates, a table of getters, the frame that mlua puts around every call into Rust (room for an error, a net for panics), a search for the world and one for the entity. Hardly any of that is needed for a number that can be read. `script/quick/` puts itself in front of it for the fields that games use most, and for `time`. Before, `e.pos` cost 125 ns and `time.dt` 100 ns, while a turn of the loop around them cost 6 ns:
 
 - Luau keeps a small number next to every string (its *atom*). `atom` gives one to the names of the quick fields, so the name is not compared again.
 - The handle of an entity stays in one place in memory for as long as the script lives, because the table `Handles` holds it. That place leads to the number of the entity. Anything else, such as an `Ent` made without `handle`, is not in the list and takes the long way.
 - Whatever is not simple takes the long way too: another name, a value of the wrong kind, an entity that is gone, a world that is in use. So there is only one place where the errors come from.
 
-The quick way must read and write exactly what the long one does. The test `the_short_way_reads_and_writes_like_the_long_one` tries every quick field with values of every kind on both. A new quick field needs a name in `number_of`, a line in `read` and, if it can be written, one in `write`, and its name in the test.
+The quick way must read and write exactly what the long one does. The test `the_short_way_reads_and_writes_like_the_long_one` tries every quick field with values of every kind on both. A new quick field needs a name in `number_of`, a line in `read` and, if it can be written, one in `write` (all in `quick/fields.rs`), and its name in the test.
 
 No borrow of the world may be alive while Luau can raise an error: an error leaves the function without running what Rust would do at its end, and the world would stay locked.

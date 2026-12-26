@@ -4,12 +4,12 @@
 #include "noise.slang"
 
 bool wet_swash(inout Work w, VOut v) {
-    float4 a = w.f->damp_area;
+    float4 a = w.f.damp_area;
     float2 u = (v.world.xz - a.xy) * a.z;
     if (any(u < .004) || any(u > .996)) return false;
-    float4 d = T2[w.f->damp_map].SampleLevel(S_LINEAR, u, 0);
+    float4 d = map(w.f.damp_map).SampleLevel(S_LINEAR, u, 0);
     if (d.w < .02 || d.z < -50) return true;
-    float over = v.world.y - w.f->damp_area.w - d.z;
+    float over = v.world.y - w.f.damp_area.w - d.z;
     if (SPARE_DRY && over >= .2) return true;
     float pit = vnoise(v.place * 2.7) - .4;
     float wet = smoothstep(.10, -.02, over - pit * .16) * smoothstep(.0, .45, d.w - (w.s.height - .3) * .35 - pit * .2);
@@ -21,7 +21,7 @@ bool wet_swash(inout Work w, VOut v) {
     w.sparkle *= 1 - wet;
     float hang = 1 - w.n.y;
     if (film > .05 && w.dist < 40) {
-        float t = w.f->time;
+        float t = w.f.time;
         float3 q = float3(v.place.x * 9, v.place.y * 2.2 + t * 1.6 * saturate(hang * 3), v.place.z * 9);
         float e = vnoise(q), ex = vnoise(q + float3(.12, 0, 0)), ez = vnoise(q + float3(0, 0, .12));
         film *= smoothstep(40, 25, w.dist);
@@ -30,8 +30,8 @@ bool wet_swash(inout Work w, VOut v) {
     return true;
 }
 void wet_shore(inout Work w, VOut v) {
-    if (w.f->damp_map != NONE && wet_swash(w, v)) return;
-    float edge = w.f->water_area.w, high = v.world.y - water_at(w.f, v.world.xz);
+    if (w.f.damp_map != NONE && wet_swash(w, v)) return;
+    float edge = w.f.water_area.w, high = v.world.y - water_at(w.f, v.world.xz);
     if (SPARE_DRY && high >= edge * 1.7) return;
     float over = high - (vnoise(v.place * 2.7) - .3) * edge;
     float wet = smoothstep(edge, 0, over) * (w.sss > .3 ? .4 : 1);
@@ -44,8 +44,8 @@ void wet_shore(inout Work w, VOut v) {
     }
 }
 void wet_falls(inout Work w, VOut v) {
-    for (uint k = 0; k < w.f->falls_n; k++) {
-        Fall a = w.f->falls[k];
+    for (uint k = 0; k < w.f.falls_n; k++) {
+        Fall a = w.f.falls[k];
         float3 r = v.world - a.base;
         if (dot(r.xz, r.xz) > 400) continue;
         float u = abs(dot(r.xz, float2(-a.dir.y, a.dir.x))) - a.width * .5;
@@ -63,11 +63,11 @@ void wet_falls(inout Work w, VOut v) {
         break;
     }
 }
-float rained(Instance* i) { return frac(i->wet.x); }
-float soaked(Instance* i) { return floor(i->wet.x) / 255; }
+float rained(InstanceView i) { return frac(i.wet.x); }
+float soaked(InstanceView i) { return floor(i.wet.x) / 255; }
 void wet_body(inout Work w, VOut v) {
     float hem = (vnoise(v.place * 9) - .5) * .10 + (vnoise(v.place * 31) - .5) * .03;
-    float wet = soaked(w.i) * smoothstep(.05, -.07, v.world.y - w.i->wet.y + hem);
+    float wet = soaked(w.i) * smoothstep(.05, -.07, v.world.y - w.i.wet.y + hem);
     if (wet <= .01) return;
     wet = saturate(wet * 1.5 - (1 - wet) * v.color.r * .5);
     bool dense = w.sss > .3 || w.s.metal > .5 || (w.m.flags & M_PAINT) != 0;

@@ -1,6 +1,7 @@
 mod keep;
 mod link;
 mod press;
+mod rest;
 
 pub use keep::KeptSpace;
 
@@ -179,11 +180,14 @@ impl Space {
         self.w.step();
         for (id, o) in self.all.iter().filter(|o| o.1.loose) {
             let b = &self.w.bodies[o.body];
+            if !b.is_enabled() {
+                continue;
+            }
             f(*id, g(b.translation()), b.rotation().angle());
         }
     }
     pub fn boxes(&self, dt: f32) -> impl Iterator<Item = Solid> {
-        self.all.iter().filter(|o| o.1.loose).map(move |(id, o)| {
+        self.all.iter().filter(|o| o.1.loose && self.w.bodies[o.1.body].is_enabled()).map(move |(id, o)| {
             let b = &self.w.bodies[o.body];
             let r = Vec2::from_angle(b.rotation().angle());
             let at = g(b.translation()) + r.rotate(o.mid);

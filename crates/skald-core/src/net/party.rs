@@ -14,12 +14,12 @@ use skald_net::{
     line::{Air, Line, Quality, SEC, Time, Wire},
     relay::{Limits, Relay},
 };
+use skald_work::Instant;
 use std::{
     cell::RefCell,
     collections::{BTreeMap, VecDeque},
     net::SocketAddr,
     path::PathBuf,
-    time::Instant,
 };
 
 #[derive(Clone)]

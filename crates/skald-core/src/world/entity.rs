@@ -1,7 +1,7 @@
 use super::{Char, tree::Bond};
 use crate::{
     phys::{BoatDesc, Flight},
-    scene::{ColliderDesc, EffectAt, FireDesc, LightDesc, Origin},
+    scene::{ColliderDesc, EffectAt, EmitterDesc, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -46,6 +46,7 @@ pub struct Entity {
     pub body2: Option<Box<crate::flat::Body2>>,
     pub char: Option<Box<Char>>,
     pub bond: Bond,
+    pub roams: bool,
     pub body: Option<Body>,
     pub decals: Arc<Vec<Decal>>,
     pub breaks: bool,
@@ -56,6 +57,7 @@ pub struct Entity {
     pub row: Option<u32>,
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
+    pub sound: Option<Box<EmitterDesc>>,
     pub rope: Option<Box<Cord>>,
     pub soak: [f32; 2],
     pub parts: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
