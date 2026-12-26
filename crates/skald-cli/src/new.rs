@@ -1,4 +1,5 @@
 use anyhow::Result;
+use serde_json::{Value, json};
 use skald_start::{KINDS, NewGame};
 use std::{
     ffi::OsStr,
@@ -22,6 +23,10 @@ pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
         );
     }
     Ok(())
+}
+pub fn kinds() -> Value {
+    let one = |k: &skald_start::Kind| json!({"name": k.name, "title": k.title, "about": k.about});
+    json!({"default": skald_start::DEFAULT, "kinds": KINDS.iter().map(one).collect::<Vec<_>>()})
 }
 pub fn list() -> String {
     KINDS.iter().map(|k| format!("  {:12} {}\n", k.name, k.about)).collect()
@@ -79,6 +84,13 @@ mod tests {
         }
         assert!(create(home, &at, "empty", "empty").is_err());
         std::fs::remove_dir_all(at).ok();
+    }
+    #[test]
+    fn the_list_of_kinds_is_json() {
+        let list = kinds();
+        let all = list["kinds"].as_array().unwrap();
+        assert!(all.len() == KINDS.len() && all.iter().any(|k| k["name"] == list["default"]));
+        assert!(all.iter().flat_map(|k| ["name", "title", "about"].map(|key| &k[key])).all(|v| v.is_string()));
     }
     #[test]
     fn the_next_step_works_without_a_search_path() {

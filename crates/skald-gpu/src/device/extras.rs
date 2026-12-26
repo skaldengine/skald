@@ -1,5 +1,5 @@
 use super::{Gpu, card::Card, demands::Parts, words::no_3d};
-use anyhow::{Result, bail};
+use anyhow::{Result, ensure};
 use ash::{ext, khr, nv, vk};
 use std::{
     ffi::CStr,
@@ -103,13 +103,13 @@ pub const EXTRAS: [ExtraInfo; 9] = [
         "copying between the frames, on the same queue",
         On,
     ),
-    row(Mesh, "mesh", "VK_EXT_mesh_shader", "drawing every 3D scene", "only 2D scenes run", On),
+    row(Mesh, "mesh", "VK_EXT_mesh_shader", "drawing 3D scenes with every detail", "a simpler way to draw", On),
     row(
         Rays,
         "rays",
         "VK_KHR_ray_query, VK_KHR_acceleration_structure and 16 bit numbers in shaders",
-        "light, shadows and reflections of every 3D scene",
-        "only 2D scenes run",
+        "light, shadows and reflections of 3D scenes",
+        "a simpler way to draw",
         On,
     ),
 ];
@@ -157,7 +157,7 @@ impl Extras {
             can[id as usize] = yes;
         }
         let mut e = Self::choose(can, solid, &listed("SKALD_WITH"), &listed("SKALD_WITHOUT"));
-        e.lacks = card.lacks.all();
+        e.lacks = card.lacks.solid.clone();
         e
     }
     fn choose(can: [bool; EXTRAS.len()], solid: bool, with: &[String], without: &[String]) -> Self {
@@ -214,12 +214,11 @@ pub fn extra(name: &str) -> Option<&'static ExtraInfo> {
 }
 impl Gpu {
     pub fn draws_3d(&self) -> Result<()> {
-        let e = &self.extras;
-        if e.has(Mesh) && e.has(Rays) {
-            return Ok(());
-        }
-        let off: Vec<_> = [Mesh, Rays].into_iter().filter(|x| !e.has(*x)).map(|x| EXTRAS[x as usize].name).collect();
-        bail!(no_3d(&self.limits.name, &e.lacks, &off))
+        ensure!(self.extras.solid, no_3d(&self.limits.name, &self.extras.lacks, WORLD));
+        Ok(())
+    }
+    pub fn draws_with_rays(&self) -> bool {
+        self.extras.has(Mesh) && self.extras.has(Rays)
     }
 }
 

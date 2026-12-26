@@ -256,6 +256,7 @@ fn split(path: &str, s: Sort) -> Vec<&str> {
 }
 fn plural(k: ThingKind) -> &'static str {
     match k {
+        ThingKind::Object => "Objects",
         ThingKind::Entity => "Things",
         ThingKind::Place => "Rows of things",
         ThingKind::Prefab => "Prefabs",

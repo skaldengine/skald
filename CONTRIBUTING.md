@@ -152,7 +152,7 @@ Whoever may push to the repository can let GitHub build and test, without a comp
 | `gh workflow run full.yml --ref BRANCH`, also with `packages.yml` | The same by hand. Only `main` becomes a nightly | |
 | `gh workflow run pictures.yml --ref BRANCH` | Pictures of small games, drawn by the processor instead of a graphics card. `-f as=hd620` plays an [old card](docs/en/graphics-cards.md#play-an-old-card), `-f validate=true` lists the messages of the validation layer | `pictures.yml` |
 | `gh workflow run card.yml --ref BRANCH` | The small program that [describes a graphics card](docs/en/graphics-cards.md#describe-your-own-card), for somebody without Skald. Also runs when that program changes | `card.yml` |
-| `gh workflow run web.yml --ref BRANCH` | The way to games in a browser. `-f what=page` builds a small page with scripts, physics and `wgpu` and looks at it in Chrome, `-f what=crates` lists which crates compile for a browser | `web.yml` |
+| `gh workflow run web.yml --ref BRANCH` | The way to games in a browser: a small page with scripts, physics and `wgpu` in Chrome, what one core costs the starter games, and which crates compile for a browser | `web.yml` |
 
 Begin with `ci-`. Take `full-` when a change is done, or when it concerns Windows. The fast run compares with the point where your branch left `main`, so it tests the whole branch and not only the last push.
 
