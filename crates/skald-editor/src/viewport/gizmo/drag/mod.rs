@@ -185,9 +185,11 @@ impl Drag {
     fn show(&self, cx: &mut Cx) {
         if let Some(l) = &cx.live {
             let mut w = l.game.world.borrow_mut();
+            let mut news = false;
             for (id, from) in &self.ents {
                 if let Some(e) = w.get_mut(*id) {
                     let n = cx.ed.look.frame.pose_out(&self.change.pose(from));
+                    news |= (e.pos, e.rot, e.scale) != (n.pos, n.rot, n.scale);
                     (e.pos, e.rot, e.scale) = (n.pos, n.rot, n.scale);
                     if let Some(c) = &mut e.char {
                         c.yaw = pose::degrees(n.rot, Vec3::ZERO).x;
@@ -195,6 +197,7 @@ impl Drag {
                 }
             }
             w.place_colliders();
+            cx.ed.sync.posed |= news;
         }
         if self.bare {
             cx.ed.docs.p.cancel();

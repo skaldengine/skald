@@ -1,6 +1,7 @@
 mod clouds;
 mod data;
 mod luts;
+mod plain;
 mod rain;
 mod roof;
 mod stars;
@@ -34,15 +35,15 @@ impl Weather {
         }
     }
 
-    pub fn prepare(&mut self, gpu: &Arc<Gpu>, a: &AirView, out: [u32; 2]) -> Result<()> {
+    pub fn prepare(&mut self, gpu: &Arc<Gpu>, a: &AirView, sight: Option<[u32; 2]>) -> Result<()> {
         if a.gpu.on & AIR_SKY != 0 {
-            self.luts.prepare(gpu)?;
+            self.luts.prepare(gpu, sight.is_some())?;
             self.stars.prepare(gpu)?;
         }
         if a.gpu.on & AIR_CLOUDS != 0 {
-            self.clouds.prepare(gpu, out)?;
+            self.clouds.prepare(gpu, sight)?;
         }
-        if a.shelter {
+        if a.shelter && sight.is_some() {
             self.roof.prepare(gpu)?;
         }
         if let Some(s) = a.soil.as_ref().filter(|s| self.soil.as_ref().is_none_or(|o| !Arc::ptr_eq(&o.0, s))) {
@@ -61,7 +62,7 @@ impl Weather {
     pub fn before(&mut self, cmd: &mut Cmd, x: &Ctx) {
         let on = x.v.air.gpu.on;
         if on & AIR_SKY != 0 {
-            cmd.scope("air", |cmd| self.luts.record(cmd, x));
+            cmd.scope("air", |cmd| self.luts.record(cmd, x, luts::EXACT));
         }
         if on & AIR_CLOUDS != 0 {
             cmd.scope("cloud maps", |cmd| self.clouds.maps(cmd, x));
@@ -72,12 +73,15 @@ impl Weather {
             self.luts.ambient(cmd, x);
         }
     }
-    pub fn needs_roof(&mut self, v: &View, things: &[Instance]) -> bool {
+    pub fn falls(v: &View, things: &[Instance]) -> bool {
         let a = &v.air.gpu;
         let weather =
             a.rain.max(a.snow).max(a.hail) > 0.0 || a.wet.max(a.pool).max(a.snow_depth) > 0.0 || a.drip > 0.01;
         let snowy = || things.iter().any(|i| i.snow > 0.0) || v.fields.iter().any(|f| f.looks.snow > 0.0);
-        let on = v.air.shelter && (!self.roof.filled || weather || snowy());
+        weather || snowy()
+    }
+    pub fn needs_roof(&mut self, v: &View, things: &[Instance]) -> bool {
+        let on = v.air.shelter && (!self.roof.filled || Self::falls(v, things));
         if !on {
             self.roof.rest();
         }

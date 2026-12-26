@@ -1,4 +1,7 @@
-use super::{Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things};
+use super::{
+    Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things,
+    weather::Weather,
+};
 use crate::{Renderer, View, gpu_types::InstanceGpu};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
@@ -117,9 +120,15 @@ impl Renderer {
         let Passes { common, raster, .. } = &mut *self.passes;
         let shades = match raster {
             Some(r) => {
+                r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
                 let (meshes, lamps) = (&self.res.meshes[..], common.lamps.table());
                 let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, fresh, lamps };
+                if v.air.shelter && Weather::falls(v, things) {
+                    r.shadows.roofs.aim(&self.gpu, v.air.gpu.rain_dir.into(), &stage, self.live)?;
+                } else {
+                    r.shadows.roofs.forget();
+                }
                 r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
             }
             None => 0,

@@ -150,7 +150,8 @@ impl Renderer {
         let ready = skald_work::enter("prepare");
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
-        self.passes.weather.prepare(&self.gpu, &v.air, out)?;
+        let sight = self.passes.rays.is_some().then_some(out);
+        self.passes.weather.prepare(&self.gpu, &v.air, sight)?;
         if let Some(r) = &mut self.passes.rays {
             r.contact.prepare(&self.gpu, &v.env)?;
         }

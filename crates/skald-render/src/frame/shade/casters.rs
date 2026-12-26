@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 const GRAIN: usize = 512;
 pub const THINGS: u32 = 20;
-const MOST_THINGS: usize = 1 << THINGS;
+pub const MOST_THINGS: usize = 1 << THINGS;
 const PRIME: u64 = 0x9e37_79b9_7f4a_7c15;
 
 #[derive(Clone, Copy, PartialEq, Debug)]

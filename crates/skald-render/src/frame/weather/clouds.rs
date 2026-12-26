@@ -7,7 +7,7 @@ use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 pub const SHADE_SIZE: f32 = 16_000.0;
 const SHADE: u32 = 256;
 const PANO: [u32; 2] = [256, 128];
-const BIG: u32 = 128;
+const BIG: [u32; 2] = [64, 128];
 const FINE: u32 = 32;
 const PLAN: u32 = 512;
 
@@ -82,11 +82,12 @@ impl Clouds {
             view: None,
         }
     }
-    pub fn prepare(&mut self, gpu: &Gpu, out: [u32; 2]) -> Result<()> {
+    pub fn prepare(&mut self, gpu: &Gpu, sight: Option<[u32; 2]>) -> Result<()> {
         const U8: vk::Format = vk::Format::R8G8B8A8_UNORM;
         if self.maps.is_none() {
+            let big = BIG[sight.is_some() as usize];
             self.maps = Some(Maps {
-                big: gpu.image(&ImageDesc::d3("cloud noise", U8, BIG, BIG, BIG).storage())?,
+                big: gpu.image(&ImageDesc::d3("cloud noise", U8, big, big, big).storage())?,
                 fine: gpu.image(&ImageDesc::d3("cloud detail", U8, FINE, FINE, FINE).storage())?,
                 plan: gpu.image(&ImageDesc::d2("cloud plan", U8, PLAN, PLAN).storage())?,
                 shade: gpu.image(&ImageDesc::d2("cloud shadow", F16, SHADE, SHADE).storage())?,
@@ -94,6 +95,7 @@ impl Clouds {
                 ready: false,
             });
         }
+        let Some(out) = sight else { return Ok(()) };
         if self.view.as_ref().is_some_and(|v| v.out == out) {
             return Ok(());
         }
@@ -117,19 +119,24 @@ impl Clouds {
         Ok(())
     }
 
-    pub fn maps(&mut self, cmd: &Cmd, x: &Ctx) {
-        let Some(m) = &mut self.maps else { return };
-        if !m.ready {
+    pub fn noise(&mut self, cmd: &Cmd, x: &Ctx) -> bool {
+        let Some(m) = &mut self.maps else { return false };
+        let new = !std::mem::replace(&mut m.ready, true);
+        if new {
             let run = |p: Pipe, i: &Image, size: [u32; 3], g: [u32; 3]| {
                 cmd.storage(&[i]);
                 cmd.dispatch(x.pl.get(p), &Noise { f: x.f, dst: i.rw[0], size }, g);
                 cmd.sampled(&[i]);
             };
-            run(self.big, &m.big, [BIG; 3], [BIG / 4; 3]);
+            run(self.big, &m.big, m.big.size, m.big.size.map(|n| n / 4));
             run(self.fine, &m.fine, [FINE; 3], [FINE / 4; 3]);
             run(self.plan, &m.plan, [PLAN, PLAN, 1], [PLAN / 8, PLAN / 8, 1]);
         }
-        let all = !std::mem::replace(&mut m.ready, true);
+        new
+    }
+    pub fn maps(&mut self, cmd: &Cmd, x: &Ctx) {
+        let all = self.noise(cmd, x);
+        let Some(m) = &self.maps else { return };
         let run = |p: Pipe, i: &Image, size: [u32; 2]| {
             cmd.storage(&[i]);
             let q = Push { f: x.f, dst: [i.rw[0], 0], size, steps: all as u32, ..Zeroable::zeroed() };
