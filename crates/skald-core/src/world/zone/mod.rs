@@ -98,8 +98,9 @@ impl World {
                 if !t.now || std::mem::discriminant(&s) == before {
                     break;
                 }
-                if let State::Coming(j, _) = &s {
-                    j.settled().await;
+                let job = if let State::Coming(j, _) = &s { Some(j.settled()) } else { None };
+                if let Some(job) = job {
+                    job.await;
                 }
             }
             moved |= std::mem::discriminant(&s) != first && matches!(s, State::Here(_) | State::Away);
