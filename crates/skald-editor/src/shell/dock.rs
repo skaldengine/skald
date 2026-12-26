@@ -165,8 +165,8 @@ impl Dock<'_, '_> {
     fn watch(&mut self, ui: &Ui, r: Rect, id: &str) {
         if ui.rect_contains_pointer(r) {
             self.under = Some(id.into());
-            let dropped = crate::drag::held(ui.ctx()).is_some() && ui.input(|i| i.pointer.any_released());
-            if dropped || ui.input(|i| i.pointer.any_pressed()) {
+            let (pressed, released) = ui.input(|i| (i.pointer.any_pressed(), i.pointer.any_released()));
+            if pressed || released && egui::DragAndDrop::has_any_payload(ui.ctx()) {
                 self.cx.ed.keys.focus(id);
             }
         }
