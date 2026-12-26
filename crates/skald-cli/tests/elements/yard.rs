@@ -39,3 +39,11 @@ fn what_has_no_model_shows_a_symbol_and_its_grips() {
     }
     game.run("signs.json", &["--scene", "signs", "--size", "1366x768"]);
 }
+#[test]
+fn a_box_a_light_and_a_block_are_made_in_an_empty_scene() {
+    let game = Project::cellar("create");
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/editor/create");
+    copy(&from.join("game"), &game.0);
+    let steps = from.join("steps.json");
+    game.run(steps.to_str().unwrap(), &["--scene", "place", "--size", "1366x768"]);
+}

@@ -183,6 +183,7 @@ The keys are read without the game running. Their values have to be fixed ones: 
 - `on`, `on_tick`, `on_draw`, `net.on` and `net.after` in a component end with it as well. An error in such a function is one of the component. What a module does while `require` reads it for the first time belongs to nobody and stays.
 - An error switches off the one component in which it happened and is reported with object, file and line. The game goes on. `disable` and `removed` are not called for it any more, `get` no longer finds it. `skald check`, `skald test` and `skald state` list such components.
 - In dev mode a saved file replaces the old functions at once. The values stay as they are, `start` does not run again, and a component that had stopped tries again. If the file has a mistake, the last working one keeps running. A component whose values you change in the scene file starts anew with them.
+- In dev mode an object that you change in the scene file goes to its place from the file, also when a script has moved its parent in the meantime: change the lamp of a lift that has gone up, and the lamp hangs where the lift began. It moves along with the lift from there. `skald restart` puts everything together again.
 
 ### Saved games
 

@@ -1,0 +1,51 @@
+[
+  { "settle": 900 }, { "wait": 10 },
+  { "run": "window.reset" }, { "wait": 5 },
+  { "camera": { "pos": [5, 3.6, 8], "target": [0, 0.6, 0] } }, { "wait": 20 },
+  { "eval": { "code": "return #world:all()", "is": 0 } },
+  { "shot": "cache/editor/test/1_empty.png" },
+  { "click": { "element": "Object", "kind": "button" } }, { "wait": 10 }, { "see": "Empty object" },
+  { "shot": "cache/editor/test/2_menu.png" },
+  { "click": { "element": "Invisible wall", "kind": "button" } }, { "wait": 20 },
+  { "check": { "element": "wall", "kind": "row", "inside": "Hierarchy", "on": true } },
+  { "check": { "element": "Collider", "kind": "section", "inside": "Inspector" } },
+  { "shot": "cache/editor/test/3_box.png" },
+  { "click": { "element": "Object", "kind": "button" } }, { "wait": 10 },
+  { "click": { "element": "Light", "kind": "button" } }, { "wait": 10 }, { "see": "Point light" },
+  { "shot": "cache/editor/test/4_menu_light.png" },
+  { "click": { "element": "Point light", "kind": "button" } }, { "wait": 20 },
+  { "check": { "element": "light", "kind": "row", "inside": "Hierarchy", "on": true } },
+  { "check": { "element": "Power", "inside": "Inspector" } },
+  { "shot": "cache/editor/test/5_light.png" },
+  { "click": { "element": "Build blocks", "kind": "button", "inside": "Scene" } }, { "wait": 10 },
+  { "see": "Drag the floor plan" },
+  { "drag": {
+    "from": { "world": [1, 0, 0] }, "to": { "world": [3, 0, 2] },
+    "shot": "cache/editor/test/6_floor_plan.png"
+  } },
+  { "hover": { "world": [3, 1.5, 2] } }, { "wait": 5 },
+  { "click": { "world": [3, 1.5, 2] } },
+  { "settle": 120 }, { "wait": 30 },
+  { "check": { "element": "block_box", "kind": "row", "inside": "Hierarchy", "on": true } },
+  { "shot": "cache/editor/test/7_block.png" },
+  { "run": "tool.move" }, { "wait": 10 },
+  { "check": { "element": "Move along x", "kind": "mark" } },
+  { "shot": "cache/editor/test/8_all.png" },
+  { "key": "Ctrl+S" }, { "wait": 10 },
+  { "file": {
+    "path": "scenes/place.toml",
+    "has": ["[[object]]\nname = \"wall\"", "name = \"light\"", "name = \"block_box\"", "model = \"block_box\""],
+    "lacks": ["[[entity]]", "[[light]]"]
+  } },
+  { "eval": {
+    "code": "local e = world:find('block_box') return e.scale.x > 1.9 and e.scale.x < 2.1 and e.pos.y == 0",
+    "is": true
+  } },
+  { "key": "F5" }, { "wait": 60 }, { "see": "Playing" },
+  { "eval": { "code": "return #world:all()", "is": 3 } },
+  { "key": "Shift+F5" }, { "wait": 10 },
+  { "key": "Ctrl+Z" }, { "wait": 5 }, { "key": "Ctrl+Z" }, { "wait": 5 }, { "key": "Ctrl+Z" }, { "wait": 20 },
+  { "check": { "element": "wall", "kind": "row", "inside": "Hierarchy", "gone": true } },
+  { "eval": { "code": "return #world:all()", "is": 0 } },
+  { "shot": "cache/editor/test/9_undone.png" }
+]
