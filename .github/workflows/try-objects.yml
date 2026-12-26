@@ -1,0 +1,27 @@
+name: Try objects
+on:
+  push:
+    branches: [try-objects-docs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  convert:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          gh run download "$RUN" -n skald -D engine
+          chmod +x engine/skald
+          mkdir -p out
+          python3 convert.py engine/skald out
+        env:
+          RUN: "51909157481"
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: converted
+          path: out
+          retention-days: 3
