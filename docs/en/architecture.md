@@ -398,6 +398,8 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 | `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky, fog and air in one step. There is no G-buffer |
 | `shadows` | `raster_shadow_choose.slang`, `raster_shadow_draw.slang` | What the sun sees, see [Shadows of the sun](#shadows-of-the-sun) |
 | `raster stars` | `raster_stars.slang` | The stars of `[sky]` at night |
+| `raster waves` | `raster_waves.slang` | Only with water, once: a tile of 256² with waves and foam that every water uses |
+| `raster water` | `raster_water.slang` | Only while water lies in the view: its surface, then its colour and reflection, see [below](#water-without-rays) |
 | `raster rain` | `raster_rain.slang` | Only with `[weather]` or `snowfall`: rain, snow, hail, sand, splashes and drips, see [below](#rain-and-snow-without-rays) |
 | `raster lamps` | `raster_lamp_grid.slang` | Which lamps reach which cell of the grid, see [Lamps without rays](#lamps-without-rays) |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
@@ -443,6 +445,17 @@ Drops, flakes and splashes are the ones of the full way, `rain.slang`, and so ar
 | Nothing is drawn while it neither rains nor anything is wet | Dry games pay nothing |
 
 Lamps do not light the drops yet. How many drops there are follows `graphics.weather`: half of them in the preset `low`. The estimate for rain at that setting on an HD 620 is 0.5 ms per frame, plus one pass like a shadow map whenever a map is drawn. Nobody has measured it.
+
+#### Water without rays
+
+Lakes and rivers of `[[water]]` and of landscapes are drawn in two steps of the pass `raster water`:
+
+1. **The surface** goes into two images of its own, `face` (direction, foam and which water it is) and `front` (depth). A lake is one piece of 10 × 10 squares. A river uses the band of the full way with every sixth point across, and `raster/water/pieces.rs` leaves out more rows the farther a stretch is away, except where it falls.
+2. **Colour and reflection** are painted over the finished picture, only inside the rectangle that holds all visible water. The first draw multiplies what lies below by the colour that the water swallows on its way, so shallow water shows the ground and deep water its own colour. The second adds the light inside the water, the reflection, the glitter of the sun and foam.
+
+The waves do not come from the simulation of the full way. One tile is computed when the first water appears and then moves over the surface twice, in two sizes and directions, along the current in rivers. The reflection is the map of the sky. From `graphics.reflections` at `half` on, the picture of the frame before lies on top of it, as on wet ground. A camera below the surface sees everything through the colour of the water.
+
+Missing so far: the swell of an open sea and water that runs, both stay level; waves around somebody who walks through; the ground shifted by refraction; light patterns on the ground; spray; lamps on the water; shaders of a game for water. Half a picture of water at `low` is estimated at 0.5 to 0.8 ms per frame on an HD 620. Nobody has measured it.
 
 #### Shadows of the sun
 

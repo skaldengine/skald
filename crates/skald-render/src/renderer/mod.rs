@@ -149,7 +149,10 @@ impl Renderer {
         }
         let ready = skald_work::enter("prepare");
         self.res.commit()?;
-        self.passes.water.prepare(&self.gpu, v)?;
+        match &mut self.passes.raster {
+            Some(r) => r.water.prepare(&self.gpu, &v.water)?,
+            None => self.passes.water.prepare(&self.gpu, v)?,
+        }
         let sight = self.passes.rays.is_some().then_some(out);
         self.passes.weather.prepare(&self.gpu, &v.air, sight)?;
         if let Some(r) = &mut self.passes.rays {
@@ -218,7 +221,7 @@ impl Renderer {
     }
 
     pub fn expect_water(&mut self, set: &Arc<WaterSet>) {
-        if !self.is_3d() {
+        if !self.is_3d() || self.passes.raster.is_some() {
             return;
         }
         let mut first = true;

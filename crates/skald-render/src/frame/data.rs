@@ -25,7 +25,7 @@ impl Renderer {
             raster::blow(v, &mut air);
             r.clouds.fill(&mut air);
             d.fog_tex = r.fog.made.tex;
-            (d.water_map, d.damp_map) = (u32::MAX, u32::MAX);
+            r.water.fill(&mut d);
             d.indirect = indirect::without_rays(cmd, v, eye.pos);
         }
         d.air = cmd.data(&[air]);
