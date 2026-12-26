@@ -25,6 +25,7 @@ impl Editor {
         let new = self.docs.p.foreign_since(since);
         let now = Instant::now();
         self.sync.foreign.extend(new.iter().filter(|f| !f.removed()).map(|f| (f.thing, now)));
+        self.review.look_again();
         self.review.add(new);
     }
     pub fn disk_changed(&mut self) {

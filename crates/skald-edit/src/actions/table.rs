@@ -1,6 +1,6 @@
 use super::{Action, Arg, Effect, Kind, arrange, component, files, history, known, object, others, prefab, scene};
 use crate::git;
-use Effect::{Changes, Reads};
+use Effect::{Changes, Reads, Runs};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
@@ -224,6 +224,14 @@ pub static ALL: &[Action] = &[
         effect: Changes,
         run: Some(history::redo),
     },
+    Action {
+        name: "edit.begin",
+        help: "Bundle what you do from now on as one task, which the human accepts or rejects as a whole",
+        args: &[Arg::must("title", Kind::Text, "What you are about to do, in a few words")],
+        effect: Runs,
+        run: Some(history::begin),
+    },
+    Action { name: "edit.end", help: "The task you began is done", args: &[], effect: Runs, run: Some(history::end) },
     files::SCENE,
     Action {
         name: "scene.format",

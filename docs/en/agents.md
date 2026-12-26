@@ -234,6 +234,16 @@ export SKALD_AGENT=Claude
 
 A command typed into a terminal without a name is yours. One that a program calls without a name is from *An agent*.
 
+An agent that does something larger says so first. The human then sees one task instead of many changes, and accepts or rejects it as a whole:
+
+```sh
+skald edit begin "Make the market warmer"
+skald object set "market/lamp*" light.power=9
+skald edit end
+```
+
+The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. So an agent does not ask for a review where there is none. See [Working beside others](editor.md#working-beside-others).
+
 ## A whole session
 
 The task: the boss should be easier to see in the fog.

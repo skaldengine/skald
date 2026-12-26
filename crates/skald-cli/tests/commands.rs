@@ -1,3 +1,6 @@
+#[path = "commands/agents.rs"]
+mod agents;
+
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -34,9 +37,12 @@ impl Project {
     fn add_streets(&self) {
         copy(&here().join("../skald-scene/tests/objects/game"), &self.0);
     }
+    fn user(&self) -> PathBuf {
+        self.0.parent().unwrap().join("user")
+    }
     fn command(&self, program: &str) -> Command {
         let mut c = Command::new(program);
-        c.current_dir(&self.0).env("SKALD_HOME", here().join("../.."));
+        c.current_dir(&self.0).env("SKALD_HOME", here().join("../..")).env("APPDATA", self.user());
         c
     }
     fn skald(&self, line: &str) -> Result<Value, String> {
@@ -151,7 +157,7 @@ fn the_open_editor_answers_like_the_files() {
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
         let bare = |mut answer: Value| {
-            answer.as_object_mut().unwrap().remove("trash");
+            ["trash", "review"].map(|key| answer.as_object_mut().unwrap().remove(key));
             answer
         };
         let answer = bare(alone.works(line));
@@ -196,23 +202,6 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     open.works("edit undo");
     editor.ends_well();
     assert!(open.0.join("scenes/mill.toml").exists() && !open.0.join("scenes/start.toml").exists());
-}
-
-#[test]
-fn the_name_of_an_agent_arrives_in_the_editor() {
-    let line = "object set taxi pos 5;0;-12 --scene street";
-    let label = Project::streets("named").works(&format!("{line} --dry"))["undo"].clone();
-    let open = Project::cellar("names");
-    let step = |by: &str| json!({"check": {"element": label, "kind": "row", "inside": "History", "by": by}});
-    let card = |gone: bool| json!({"check": {"element": "Claude", "kind": "text", "inside": "Review", "gone": gone}});
-    let editor = open.editor(&json!([
-        {"settle": 60}, {"await": format!("Claude: {}", label.as_str().unwrap())},
-        {"panel": "history"}, step("agent"),
-        {"panel": "review"}, card(false), {"key": "Ctrl+Z"}, {"wait": 5}, card(true),
-    ]));
-    open.add_streets();
-    open.works(&format!("--as Claude {line}"));
-    editor.ends_well();
 }
 
 #[test]

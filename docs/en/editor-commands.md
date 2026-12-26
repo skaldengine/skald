@@ -113,12 +113,14 @@ large_delete = 20
 | `review` | | A change counts | An answer says |
 |---|---|---|---|
 | `"after"` | *Review afterwards*, the default | at once, and stands in a list | `"review": "open"` |
-| `"ask"` | *Ask first* | after *Accept* | `"review": "waiting"` |
+| `"ask"` | *Ask first*. Not built yet, it works like `"after"` | after *Accept* | `"review": "waiting"` |
 | `"off"` | *Off* | at once, without a list. The history still says who did it | `"review": "none"` |
 
-With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways. `Agents::fate` in `crates/skald-edit/src/actions/author.rs` decides this in one place.
+Without an open editor nobody can look at a list, so the answer says `"none"`. A human gets no `review` in the answer. No command changes the setting, only the human does, in the panel *Review*.
 
-An agent can read the setting with `editor state` but no command changes it.
+With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, will wait in all three ways. That is not built yet either.
+
+`edit begin TITLE` and `edit end` bundle what an agent does into one task. Whoever does not call them gets a bundle that ends after a minute of silence. `review/pending.rs` in the editor holds the list, `Project::take_back(&foreign, key)` takes back a thing or one key of it and answers which keys it left alone, because they were changed again since. `Project::foreign_where` finds the changes of single steps for the history.
 
 ## Buttons
 

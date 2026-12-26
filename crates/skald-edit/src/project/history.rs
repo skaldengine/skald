@@ -88,6 +88,8 @@ pub struct History {
     pub news: Changes,
     trouble: Option<String>,
     by: BTreeMap<u64, Author>,
+    speaker: Option<Author>,
+    tasks: BTreeMap<String, String>,
 }
 
 impl Project {

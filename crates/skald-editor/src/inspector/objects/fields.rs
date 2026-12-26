@@ -51,7 +51,7 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
         differs: made && own,
         below: below.filter(|v| !v.is_null()).as_ref().map(short),
         back: (own && (made || !line.must)).then(|| format!("{usual}: {first}")),
-        by: by.map(|(by, was)| (by.clone(), was.map_or_else(|| "not set".into(), short))),
+        by: by.as_ref(),
     };
     let mut new = None;
     let back = row::show(
@@ -61,6 +61,9 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
         |ui, cx| menu(ui, cx, sheet, line, one.back.is_some()),
         |ui, cx| new = input(ui, cx, sheet, line, &vals),
     );
+    if let Some(told) = &by {
+        crate::review::under(ui, cx, told, path);
+    }
     if back {
         change::unset(cx, sheet, path);
     } else if let Some(new) = new {

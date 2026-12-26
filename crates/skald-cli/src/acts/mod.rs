@@ -16,11 +16,11 @@ pub use on::{act, on_files, told};
 
 use crate::dev;
 use anyhow::{Result, anyhow, ensure};
-use serde_json::Value;
+use serde_json::{Value, json};
 use skald_core::{assets::Folder, files::Workspace};
 use skald_edit::{
     Project,
-    actions::{ALL, Action, Args, find},
+    actions::{ALL, Action, Args, Effect, find},
 };
 
 pub const GROUPS: &[&str] =
@@ -47,6 +47,10 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Valu
     if dev::runs(root, game) {
         return dev::ask(root, name, args.0);
     }
+    if action.group() == "edit" && action.effect != Effect::Changes {
+        let why = "neither the editor nor the dev mode runs, so there is nobody who could bundle your changes";
+        return Ok(json!({ "warnings": [why] }));
+    }
     ensure!(
         action.group() != "edit",
         "steps can only be taken back while the editor or the dev mode runs, since nobody else remembers them. Start \
@@ -57,5 +61,5 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Valu
         "no game is running whose values could be kept. Start it first: skald dev --headless"
     );
     let folder = Folder::open(root, game)?;
-    on_files(&mut project(&folder), &folder, None, name, &args)
+    project(&folder).signed(&voice::author(), |p| on_files(p, &folder, None, name, &args))
 }

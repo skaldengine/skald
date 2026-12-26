@@ -11,7 +11,7 @@ use skald_core::{
 };
 use skald_edit::{
     Project,
-    actions::{ALL, Action, Answer, Args, Effect, Kind, find},
+    actions::{ALL, Action, Answer, Args, Effect, Fate, Kind, Who, find},
 };
 
 const MOST: usize = 20;
@@ -28,7 +28,7 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
         open(p, folder, &scene)?;
         args.0.insert(key.into(), json!(scene));
     }
-    if action.group() == "edit" {
+    if action.group() == "edit" && action.effect == Effect::Changes {
         only_own_steps(p, action, &args)?;
     }
     let unmeasured = match p.models_to_measure(name, &args)? {
@@ -61,6 +61,11 @@ pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &st
         }
     }
     answer.warnings.extend(seen.errors.iter().map(|(file, e)| format!("{file} cannot be read: {e}")));
+    let action = find(ALL, name)?;
+    let changes = action.effect == Effect::Changes && action.group() != "edit" && !args.yes("dry");
+    if changes && p.speaker().is_some_and(|by| by.kind == Who::Agent) {
+        answer.more.insert("review".into(), json!(Fate::None));
+    }
     told(name, answer)
 }
 pub fn told(name: &str, answer: Answer) -> Result<Value> {

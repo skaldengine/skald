@@ -31,6 +31,7 @@ impl Project {
         let mut c = Command::new(env!("CARGO_BIN_EXE_skald"));
         c.current_dir(&self.0)
             .env("SKALD_HOME", home)
+            .env("APPDATA", self.0.parent().unwrap().join("user"))
             .env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" })
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .args(["edit", "--no-gpu", "--script"])

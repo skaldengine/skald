@@ -90,7 +90,7 @@ impl Model {
                 selected: chosen.contains(&i.id),
                 hidden: cx.ed.select.hidden.contains(&i.id),
                 locked: cx.ed.select.locked.contains(&i.id),
-                by: cx.ed.review.by(i.id).collect(),
+                by: cx.ed.review.authors(i.id).collect(),
             };
             if filter.fits(&seen) {
                 let path = self.folder(i);

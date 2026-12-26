@@ -65,7 +65,7 @@ fn what_a_human_changed_in_between_is_not_the_agents() {
         [("light.power".to_string(), Some(json!(6)), Some(json!(9))), ("light.range".into(), None, Some(json!(12)))];
     assert_eq!(keys, said);
     assert!(one.stands(&p));
-    p.take_back(&one).unwrap();
+    assert!(p.take_back(&one, None).unwrap().is_empty());
     assert_eq!((p.get(lamp, "light.power"), p.get(lamp, "light.range")), (Some(json!(6)), None));
     assert_eq!(p.get(lamp, "pos"), Some(json!([0, 3, 0])));
     assert!(!one.stands(&p));

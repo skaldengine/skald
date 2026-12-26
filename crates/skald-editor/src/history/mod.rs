@@ -4,13 +4,14 @@ pub use album::Album;
 use crate::named::Named;
 use crate::{
     editor::Cx,
+    library::deed,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
     toast::Tone,
 };
 use egui::{
-    Align2, Color32, CornerRadius, FontId, Frame, Margin, Rect, RichText, ScrollArea, Sense, Stroke, TextureHandle, Ui,
-    pos2, vec2,
+    Align2, Button, Color32, CornerRadius, FontId, Frame, Margin, Rect, Response, RichText, ScrollArea, Sense, Stroke,
+    TextureHandle, Ui, pos2, vec2,
 };
 use skald_edit::actions::{Author, Who};
 
@@ -39,7 +40,8 @@ impl Panel for History {
             return widgets::empty(ui, icons::CLOCK_COUNTER_CLOCKWISE, "No steps yet", more);
         }
         let ids = cx.ed.docs.p.step_ids();
-        let mut go = None;
+        let moved: Vec<bool> = ids.iter().map(|step| deed::moves(cx, *step).is_some()).collect();
+        let (mut go, mut back) = (None, None);
         ui.spacing_mut().item_spacing.y = 0.0;
         let n = list.len() + 1;
         let area = ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true);
@@ -48,11 +50,22 @@ impl Panel for History {
                 let text = if i == 0 { "Opened" } else { list[i - 1].0 };
                 let by = i.checked_sub(1).map(|i| &by[i]).filter(|by| by.kind != Who::Human);
                 let picture = cx.ed.album.get(ui.ctx(), if i == 0 { 0 } else { ids[i - 1] });
-                if row(ui, text, by, [i, at, n], picture) {
+                let resp = row(ui, text, by, [i, at, n], picture);
+                if resp.clicked() {
                     go = Some(i);
+                }
+                if let Some(by) = by.filter(|_| i <= at) {
+                    resp.context_menu(|ui| back = menu(ui, by, ids[i - 1], moved[i - 1]).or(back.take()));
                 }
             }
         });
+        if let Some(back) = back {
+            let all = cx.ed.docs.p.foreign_where(|nr, by| match &back {
+                Back::Step(step) => nr == *step,
+                Back::Task(of) => by == of,
+            });
+            crate::review::step_back(cx, all);
+        }
         if let Some(to) = go {
             if let Err(e) = crate::naming::turn(cx, to > at, to.abs_diff(at)) {
                 cx.ed.toasts.add(crate::toast::Tone::Bad, format!("{e:#}"));
@@ -60,7 +73,33 @@ impl Panel for History {
         }
     }
 }
-fn row(ui: &mut Ui, text: &str, by: Option<&Author>, [i, at, n]: [usize; 3], picture: Option<TextureHandle>) -> bool {
+enum Back {
+    Step(u64),
+    Task(Author),
+}
+fn menu(ui: &mut Ui, by: &Author, step: u64, moved: bool) -> Option<Back> {
+    let mut back = None;
+    let one = ui.add_enabled(!moved, Button::new(format!("{}   Take back", icons::ARROW_U_UP_LEFT)));
+    let one = one.on_hover_text("Only what this step changed goes back. What came after it stays");
+    if one.on_disabled_hover_text("Files that moved come back with undo").clicked() {
+        back = Some(Back::Step(step));
+        ui.close();
+    }
+    if let Some(task) = &by.task
+        && ui.button(format!("{}   Take back all of: {task}", icons::ARROW_U_UP_LEFT)).clicked()
+    {
+        back = Some(Back::Task(by.clone()));
+        ui.close();
+    }
+    back
+}
+fn row(
+    ui: &mut Ui,
+    text: &str,
+    by: Option<&Author>,
+    [i, at, n]: [usize; 3],
+    picture: Option<TextureHandle>,
+) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     resp.named(egui::Role::Row, text).on(i == at);
     if let Some(by) = by {
@@ -112,11 +151,11 @@ fn row(ui: &mut Ui, text: &str, by: Option<&Author>, [i, at, n]: [usize; 3], pic
         None => resp,
     };
     let tip = match by.map(|by| (by.title(), &by.task)) {
-        Some((who, Some(task))) => format!("{who} did this for: {task}. Undo works on it, too"),
-        Some((who, None)) => format!("{who} did this. Undo works on it, too"),
+        Some((who, Some(task))) => format!("{who} did this for: {task}. A right click takes it back"),
+        Some((who, None)) => format!("{who} did this. A right click takes it back"),
         None => text.into(),
     };
-    resp.on_hover_text(tip).clicked()
+    resp.on_hover_text(tip)
 }
 fn conflicts(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.docs.p.conflicts().to_vec();

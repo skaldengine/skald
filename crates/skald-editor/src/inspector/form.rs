@@ -2,6 +2,7 @@ use super::{fits::fits, hints::Hint, many::once, names::PARTS, schema::Field, so
 use crate::named::Named;
 use crate::{
     editor::{Cx, Editor},
+    review::Told,
     theme::{self, ROW, icons, widgets},
 };
 use anyhow::Result;
@@ -144,7 +145,6 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         [one] if one.row.is_none() => cx.ed.review.of_key(p, one.thing, &f.path),
         _ => None,
     };
-    let by = by.map(|(by, was)| (by.clone(), was.map_or_else(|| "not set".into(), short)));
     let all = ui.available_width();
     let left = (all * LEFT).clamp(76.0, 190.0);
     ui.horizontal_top(|ui| {
@@ -156,7 +156,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
         resp.says(&f.title);
         let resp = match &by {
-            Some((by, was)) => {
+            Some(Told { by, was, .. }) => {
                 let bar = Rect::from_min_size(r.min + vec2(1.0, 3.0), vec2(3.0, ROW - 6.0));
                 ui.painter().rect_filled(bar, 1.0, theme::AGENT);
                 resp.by(by).was(was);
@@ -188,6 +188,9 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
             }
         }
     });
+    if let Some(told) = &by {
+        crate::review::under(ui, cx, told, &f.path);
+    }
 }
 fn tip(ui: &mut Ui, f: &Field) {
     ui.set_max_width(330.0);

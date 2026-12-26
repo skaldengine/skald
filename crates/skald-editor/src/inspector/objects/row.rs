@@ -2,10 +2,10 @@ use crate::{
     editor::Cx,
     inspector::form::LEFT,
     named::Named,
+    review::Told,
     theme::{self, ROW, icons, widgets},
 };
 use egui::{Align2, FontId, Rect, RichText, Sense, Ui, UiBuilder, pos2, vec2};
-use skald_edit::actions::Author;
 
 const NOTE: f32 = 52.0;
 
@@ -20,7 +20,7 @@ pub struct Row<'a> {
     pub differs: bool,
     pub below: Option<String>,
     pub back: Option<String>,
-    pub by: Option<(Author, String)>,
+    pub by: Option<&'a Told>,
 }
 
 pub fn show(
@@ -46,16 +46,11 @@ pub fn show(
         ui.painter().galley(r.left_center() + vec2(front, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, row));
         resp.says(row.title);
-        if let Some((by, was)) = &row.by {
-            resp.by(by).was(was);
+        if let Some(told) = row.by {
+            resp.by(&told.by).was(&told.was);
         }
         resp.context_menu(|ui| menu(ui, cx));
-        let beside = match (&row.by, &row.below) {
-            (Some((by, was)), _) => Some((was, theme::AGENT, format!("{} changed this, it was {was}", by.title()))),
-            (_, Some(below)) => Some((below, theme::FAINT, format!("The prefab says {below}"))),
-            _ => None,
-        };
-        let note = if beside.is_some() { NOTE } else { 0.0 };
+        let note = if row.below.is_some() { NOTE } else { 0.0 };
         let w = all - left - 4.0 - 22.0 - note;
         let top = r.right_top() + vec2(4.0, 0.0);
         let place = UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, ROW)));
@@ -63,12 +58,12 @@ pub fn show(
             ui.set_width(w);
             ui.push_id(row.path, |ui| ui.label_inputs_by(resp.id, |ui| body(ui, cx)));
         });
-        if let Some((text, ink, tip)) = beside {
+        if let Some(below) = &row.below {
             let r = Rect::from_min_size(pos2(top.x + w + 2.0, top.y), vec2(NOTE - 2.0, ROW));
-            let text = widgets::cut(ui, &format!("({text})"), 11.0, ink, NOTE - 4.0);
+            let text = widgets::cut(ui, &format!("({below})"), 11.0, theme::FAINT, NOTE - 4.0);
             let hover = ui.interact(r, ui.scope_id().with((row.path, "prefab")), Sense::hover());
-            ui.painter().galley(r.left_center() + vec2(2.0, -text.size().y / 2.0), text, ink);
-            hover.on_hover_text(tip);
+            ui.painter().galley(r.left_center() + vec2(2.0, -text.size().y / 2.0), text, theme::FAINT);
+            hover.on_hover_text(format!("The prefab says {below}"));
         }
         if let Some(what) = &row.back {
             let r = Rect::from_min_size(pos2(top.x + w + note + 2.0, top.y), vec2(20.0, ROW));

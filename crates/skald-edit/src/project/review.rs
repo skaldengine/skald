@@ -81,6 +81,11 @@ impl Foreign {
         }
         (self.new, self.file) = (later.new, later.file);
     }
+    pub fn settle(&mut self, key: &str) {
+        let mut keys = self.keys();
+        keys.retain(|k| k.0 != key);
+        self.apart = Some(keys);
+    }
     pub fn stands(&self, p: &Project) -> bool {
         match (&self.old, &self.new) {
             (None, _) => p.exists(self.thing),
@@ -152,37 +157,48 @@ pub(crate) fn between(file: &str, old: Option<&str>, new: Option<&str>) -> Resul
 }
 
 impl Project {
-    pub fn take_back(&mut self, f: &Foreign) -> Result<()> {
+    pub fn take_back(&mut self, f: &Foreign, only: Option<&str>) -> Result<Vec<String>> {
         let name = f.name().unwrap_or_else(|| f.key.clone());
-        self.edit(&format!("Take back: {name}"), |p| match (&f.old, &f.new) {
-            (None, _) if p.exists(f.thing) => p.delete(&[f.thing.into()]),
-            (None, _) => Ok(()),
+        let label = only.map_or_else(|| format!("Take back: {name}"), |key| format!("Take back: {name} {key}"));
+        self.edit(&label, |p| match (&f.old, &f.new) {
+            (None, _) if p.exists(f.thing) => p.delete(&[f.thing.into()]).map(|_| vec![]),
+            (None, _) => Ok(vec![]),
             (Some(old), _) if !p.exists(f.thing) => {
                 if !old.list && p.table(&f.file, &old.key).is_some() {
                     bail!("{} already has a new [{}]", f.file, old.key);
                 }
-                p.insert(&f.file, None, &old.to_text()).map(drop)
+                p.insert(&f.file, None, &old.to_text()).map(|_| vec![])
             }
             (Some(old), new) => {
                 let now = p.source(f.thing).unwrap_or_default();
-                if f.apart.is_none() && new.as_ref().is_none_or(|n| n.to_text().trim() == now.trim()) {
+                let untouched = new.as_ref().is_none_or(|n| n.to_text().trim() == now.trim());
+                if untouched && f.apart.is_none() && only.is_none() {
                     let text = old.to_text();
-                    return p.change(f.thing, |b| {
+                    p.change(f.thing, |b| {
                         b.renew(&text);
                         Ok(())
-                    });
+                    })?;
+                    return Ok(vec![]);
                 }
-                for (key, was, is) in f.keys() {
-                    if key == "rows" {
-                        bail!("the rows of {name} were changed again since then, use undo instead");
-                    }
-                    if p.get(f.thing, &key) == is {
-                        p.change(f.thing, |b| b.set(&Path::parse(&key)?, was.as_ref()))?;
-                    }
-                }
-                Ok(())
+                p.keys_back(f, only)
             }
         })
+    }
+    fn keys_back(&mut self, f: &Foreign, only: Option<&str>) -> Result<Vec<String>> {
+        let mut left = vec![];
+        for (key, was, is) in f.keys().into_iter().filter(|k| only.is_none_or(|only| only == k.0)) {
+            if key == "rows" || key == "text" {
+                left.push(key);
+                continue;
+            }
+            let now = self.get(f.thing, &key);
+            if now == is {
+                self.change(f.thing, |b| b.set(&Path::parse(&key)?, was.as_ref()))?;
+            } else if now != was {
+                left.push(key);
+            }
+        }
+        Ok(left)
     }
 }
 
@@ -213,10 +229,10 @@ mod tests {
         assert_eq!(lamp.keys().iter().map(|k| k.0.as_str()).collect::<Vec<_>>(), ["pos", "scale"]);
         assert!(tree.added() && tree.name().as_deref() == Some("tree"));
         p.set(lamp.thing, "tint", json!([1, 0, 0])).unwrap();
-        p.take_back(lamp).unwrap();
+        p.take_back(lamp, None).unwrap();
         assert_eq!(p.get(lamp.thing, "pos"), Some(json!([0, 0, 0])));
         assert_eq!((p.get(lamp.thing, "scale"), p.get(lamp.thing, "tint")), (None, Some(json!([1, 0, 0]))));
-        p.take_back(tree).unwrap();
+        p.take_back(tree, None).unwrap();
         assert!(!p.exists(tree.thing));
         std::fs::remove_dir_all(d).ok();
     }
@@ -227,7 +243,7 @@ mod tests {
         p.refresh().unwrap();
         let all = p.foreign_since(0);
         assert!(all.len() == 1 && all[0].removed());
-        p.take_back(&all[0]).unwrap();
+        p.take_back(&all[0], None).unwrap();
         assert!(p.find("a", "box").is_some());
         std::fs::remove_dir_all(d).ok();
     }

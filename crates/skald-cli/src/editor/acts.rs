@@ -57,6 +57,12 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     }
     if changes && !walks {
         ed.heed_others(before);
+        if r.by.kind == Who::Agent {
+            answer.more.insert("review".into(), json!(ed.review.ways.fate()));
+        }
+    }
+    if let Some(task) = answer.more.get("task").and_then(Value::as_str).filter(|_| r.cmd == "edit.begin") {
+        ed.toasts.add(Tone::Agent, format!("{}: {task}", r.by.title()));
     }
     if changes {
         let step = answer.undo.clone().unwrap_or_else(|| acts::help::spoken(&r.cmd));

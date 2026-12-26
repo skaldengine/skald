@@ -36,7 +36,7 @@ fn problems(ui: &mut Ui, cx: &mut Cx) {
     }
 }
 fn waiting(ui: &mut Ui, cx: &mut Cx) {
-    let n = cx.ed.review.list.len();
+    let n = cx.ed.review.len();
     if n > 0 {
         let l = egui::Label::new(text(format!("{} {n} to look at", icons::ROBOT), theme::AGENT));
         if ui.add(l.sense(Sense::click())).on_hover_text("See what others changed").clicked() {
