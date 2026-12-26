@@ -63,7 +63,24 @@ rows = """
 """
 ```
 
-In the editor it is *Object, New model from stock …*. The new model appears in the panel *Files*, drag it into the picture from there.
+In the editor it is *Object, New model from stock …*. The new model stands where the camera looks and is selected. More of it come from the panel *Files*: drag them into the picture.
+
+## A figure to play
+
+```sh
+skald model new hero --like figure
+```
+
+This one walks, runs and jumps: a figure of wood in a red cape, the same as in a game from `skald new --kind thirdperson`. It brings a [character](first-character.md), its movements, a prefab and its three materials. The prefab has the component [`player`](building-blocks.md#player), so whoever starts the game steers it, and the camera follows:
+
+```toml
+[[object]]
+name = "hero"
+prefab = "hero"
+pos = [0, 0, 4]
+```
+
+In a game that has switched the keys for playing off, as an empty one has with `only = []` in `input.toml`, they are switched on: `jump`, `sprint` and `use`. In the editor it is one click, *Object, Figure to play*. `--size`, `--loose` and `--group` are not for a figure, `scale` of the object makes it larger.
 
 ## What there is
 

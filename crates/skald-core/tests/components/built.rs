@@ -137,3 +137,32 @@ fn a_trigger_tells_its_whole_path() {
     p.steps(3);
     assert_eq!(p.said(), ["west/power", "plate west/plate"]);
 }
+fn hero(name: &str, script: &str) -> Play {
+    let scene = format!("{FLOOR}[[entity]]\nname = \"hero\"\ncharacter = \"man\"\ncomponents.player = \"third\"\n");
+    let man = "model = \"worm\"\nbody = \"spine\"\nidle = \"calm\"\nradius = 0.3\nheight = 1\n";
+    let files = [("scenes/s.toml", &scene[..]), ("scripts/s.luau", script), ("characters/man.toml", man)];
+    Play::new(&format!("built_{name}"), &files)
+}
+const PLAYS: &str = "local l = require('skald/player').list return #l, l[1] and l[1].e.name, l[1] and l[1].kind";
+#[test]
+fn a_figure_with_a_player_is_played_without_a_script() {
+    let mut p = hero("player", "");
+    p.steps(5);
+    assert_eq!(p.eval(PLAYS), "1 hero third");
+    assert_eq!(p.eval("c = world:find('hero'):get('player') return c.me.active, c.me.move.o.speed"), "true 4.4");
+    assert_eq!(p.eval("c.active = false return c.me.active"), "false");
+    assert_eq!(p.eval("c.active = true return c.me.active"), "true");
+    p.eval("world:find('hero'):remove()");
+    p.steps(3);
+    assert_eq!(p.eval("return #require('skald/player').list"), "0");
+    p.fine();
+}
+#[test]
+fn a_script_that_plays_the_figure_itself_takes_the_place_of_the_part() {
+    let mut p = hero("player_script", "require('skald/player').new(world:find('hero'), { kind = 'first' })");
+    p.steps(5);
+    assert_eq!(p.eval(PLAYS), "1 hero first");
+    p.eval("me = require('skald/player').new(world:find('hero'), { kind = 'side' })");
+    p.steps(5);
+    p.fine();
+}

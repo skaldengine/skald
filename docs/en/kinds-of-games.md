@@ -159,7 +159,7 @@ Ground, sky and one cube that turns. There is nothing to win. Take it when no ot
 | File | What is in it |
 |---|---|
 | `scenes/start.toml` | Sky and light under `[env]`, the ground and the cube |
-| `scripts/start.luau` | 20 lines: a camera that circles, the pause menu, the hint with the keys |
+| `scripts/start.luau` | 22 lines: a camera that circles until somebody plays a figure, the pause menu, the hint with the keys |
 
 **Change first.** A second thing is a copy of the cube with another place:
 
@@ -180,59 +180,25 @@ collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
 
 #### A figure in an empty game
 
-If somebody should walk through your game, `thirdperson` is the shorter way: it has a figure, and what you do not need is quickly deleted. To bring one into an empty game, let Skald make a second game beside it and copy the figure from there. If you have your empty game already, leave out the first line and stand in the folder above it. The lines work in PowerShell and in every shell of Linux and macOS:
+If somebody should walk through your game, `thirdperson` is the shorter way: it has a figure, and what you do not need is quickly deleted. An empty game gets one from [stock](models.md#a-figure-to-play). In the editor it is *Object, Figure to play*. With commands:
 
 ```sh
 skald new mygame --kind empty
-skald new other --kind thirdperson
 cd mygame
-cp -r ../other/characters .
-cp -r ../other/anims .
-cp ../other/models/wanderer.* models
-cp ../other/textures/wood_* textures
-cp ../other/textures/cloth_* textures
+skald model new hero --like figure
 ```
 
-Its three surfaces, a place in the scene, and somebody who plays it:
-
-```toml
-# materials.toml, add at the end
-[wood]
-grain = true
-a = { set = "wood", size = 0.35 }
-[joint]
-grain = true
-a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
-[cloak]
-a = { set = "cloth", size = 0.16, tint = [0.42, 0.05, 0.035] }
-cloth = true
-two_sided = true
-folds = 0.3
-```
+A place in the scene:
 
 ```toml
 # scenes/start.toml, add at the end
 [[object]]
 name = "hero"
-character = "wanderer"
+prefab = "hero"
 pos = [0, 0, 4]
 ```
 
-```lua
--- scripts/start.luau
-local player = require("skald/player")
-local menu = require("skald/menu")
-
-player.new(world:find("hero"), { kind = "third", view = { dist = 4.5, pitch = 14 }, move = { speed = 4.4, jump = 6.4 } })
-
-local function again() world:load("start") end
-
-function tick(dt)
-    if input:pressed("pause") then menu.pause({ restart = again }) end
-end
-```
-
-The script replaces the one with the circling camera. The bot was there for that camera, now it walks:
+That is all: the prefab has the component [`player`](building-blocks.md#player), so whoever starts the game steers the figure, and the script of the empty game leaves the camera to it. Only the bot is still there for a camera that circles. Now it walks:
 
 ```lua
 -- bots/look.luau
@@ -245,7 +211,7 @@ return function()
 end
 ```
 
-`skald test` lets it play. The folder `other` is not needed any more. [Your first character](first-character.md) goes on from here: colours, weight, a blow and an opponent.
+`skald test` lets it play. [Your first character](first-character.md) goes on from here: colours, weight, a blow and an opponent.
 
 ### factory
 

@@ -426,7 +426,7 @@ Effects in stock and those of the packages of the game: explosions, fire, water,
 
 ### `skald model list|new`
 
-Models made from rules: barrel, fence, bridge, hut, tree and 65 more, with colliders and materials. `skald model new box --like crate --wear 0.7 --size 1.2,0.8,0.8` writes the model, a prefab and what it is made of into the game, `list` names what there is. See [Models in stock](models.md).
+Models made from rules: barrel, fence, bridge, hut, tree and 65 more, with colliders and materials, and a [figure to play](models.md#a-figure-to-play) with `--like figure`. `skald model new box --like crate --wear 0.7 --size 1.2,0.8,0.8` writes the model, a prefab and what it is made of into the game, `list` names what there is. See [Models in stock](models.md).
 
 | `model new NAME` | Default | |
 |---|---|---|
