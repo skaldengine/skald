@@ -50,7 +50,7 @@ fill 10223872 bytes
   wait for buffers
   run counted raster_shadow_choose.slang:pick_shadows
   wait for buffers
-  run 16x1x1 raster_shadow_choose.slang:order_shadows
+  run 32x1x1 raster_shadow_choose.slang:order_shadows
   wait for buffers
   d32_sfloat 2048x2048 #1: empty -> drawn
   draw into d32_sfloat 2048x2048 #1 cleared
@@ -329,7 +329,7 @@ frame 3
   wait for buffers
   run counted raster_shadow_choose.slang:pick_shadows
   wait for buffers
-  run 16x1x1 raster_shadow_choose.slang:order_shadows
+  run 32x1x1 raster_shadow_choose.slang:order_shadows
   wait for buffers
   d32_sfloat 2048x2048 #1: read -> drawn
   draw into d32_sfloat 2048x2048 #1 cleared
