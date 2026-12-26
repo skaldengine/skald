@@ -344,7 +344,7 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 | `raster clouds` | `raster_clouds.slang` | Only with `[weather]`: a part of the clouds and of their shadow on the land, see [below](#sky-fog-and-clouds-without-rays) |
 | `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog. With `[sky]` or `[weather]` only in every fourth frame |
 | `raster fog` | `raster_fog.slang` | Fog, mists and rooms, summed up along the view in a coarse grid |
-| `raster near` | `raster_near.slang` | How open a place is to the sky within 0.8 m, and whether something right beside it takes the sun, both looked up in the depth image at half size and smoothed in two steps |
+| `raster near` | `raster_near.slang` | How open a place is to the sky within 0.8 m, further away within more, and whether something right beside it takes the sun, both looked up in the depth image at half size and smoothed in two steps |
 | `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky, fog and air in one step. There is no G-buffer |
 | `raster stars` | `raster_stars.slang` | The stars of `[sky]` at night |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
@@ -368,7 +368,7 @@ What sky, clouds and fog should cost on an Intel HD 620 inside 896 × 504 is an 
 
 #### Small shadows without rays
 
-`raster_near.slang` lets things stand on the ground. For every second pixel in both directions it follows two lines through the depth image to both sides, 16 looks in all, and measures how much of the sky the neighbourhood leaves free (Jimenez et al. 2016). Six more looks go towards the sun for the last centimetres that a shadow map is too coarse for. The pattern of the noise repeats every 4 × 4 pixels, and two smoothing steps over 4 pixels remove it, so it does not flicker and needs no memory. Each value carries the distance of its place in 16 bits. `raster_pixels.slang` takes the neighbours whose distance fits, so nothing bleeds over edges.
+`raster_near.slang` lets things stand on the ground. For every second pixel in both directions it follows two lines through the depth image to both sides, 16 looks in all, and measures how much of the sky the neighbourhood leaves free (Jimenez et al. 2016). It looks 0.8 m far, and from 27 m on 3% of the distance, so that houses seen from high above still darken the ground at their walls. The effect fades out between 180 and 300 m. Six more looks go towards the sun for the last centimetres that a shadow map is too coarse for, up to 60 m away. The pattern of the noise repeats every 4 × 4 pixels, and two smoothing steps over 4 pixels remove it, so it does not flicker and needs no memory. Each value carries the distance of its place in 16 bits. `raster_pixels.slang` takes the neighbours whose distance fits, so nothing bleeds over edges.
 
 The openness dims the light of the sky and its reflection, never the sun or lamps. Bright surfaces are dimmed less, because they pass light on to each other. What is not in the picture casts nothing: a thing behind another one or beyond the edge. By the number of calculations it should take about 1 ms on an HD 620 inside 896 × 504. Nobody has measured it.
 

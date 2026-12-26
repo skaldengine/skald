@@ -4,6 +4,7 @@ use std::{
     env::consts::EXE_SUFFIX,
     path::{Path, PathBuf},
     process::Command,
+    sync::atomic::{AtomicUsize, Ordering},
     thread,
 };
 
@@ -225,8 +226,12 @@ fn shaders_of_the_light_path_run_on_an_old_card() {
     nothing_wrong(&files.iter().flat_map(|f| entries(f, &[])).collect::<Vec<_>>(), on_an_old_card);
 }
 fn nothing_wrong(all: &[Entry], check: Check) {
+    let next = AtomicUsize::new(0);
+    let one = || all.get(next.fetch_add(1, Ordering::Relaxed));
+    let work = || std::iter::from_fn(one).flat_map(|e| wrong(e, check)).collect::<Vec<_>>();
     let found: Vec<String> = thread::scope(|s| {
-        let running: Vec<_> = all.iter().map(|e| s.spawn(move || wrong(e, check))).collect();
+        let cores = thread::available_parallelism().map_or(4, |n| n.get());
+        let running: Vec<_> = (0..cores).map(|_| s.spawn(work)).collect();
         running.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
     assert!(found.is_empty(), "{}", found.join("\n"));

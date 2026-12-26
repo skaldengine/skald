@@ -31,7 +31,7 @@ void make_one(uint2 px, float4 c) { RW[pc.one][px] = c; }
 void make_two(uint2 px, float4 c) { RW[pc.two][px] = c; }
 #endif
 
-static const float REACH = .8, MOST = 96, END = 150;
+static const float REACH = .8, REACH_FAR = .03, MOST = 96, END = 300, TOUCH_END = 60;
 static const uint SIDES = 2, STEPS = 4, TOUCHES = 6;
 
 struct Eye {
@@ -56,25 +56,27 @@ float3 seen(Eye e, int2 px) {
     return (e.first + e.across * uv.x + e.down * uv.y) * (e.near / max(depth_at(px), 1e-6));
 }
 float3 flatter(float3 a, float3 mid, float3 b) {
-    return dot(b - mid, b - mid) < dot(mid - a, mid - a) ? b - mid : mid - a;
+    float3 before = mid - a, after = b - mid;
+    float x = dot(before, before), y = dot(after, after);
+    return x == 0 || (y > 0 && y < x) ? after : before;
 }
 float angle(float c) {
     float x = abs(c), a = (-.156583 * x + PI * .5) * sqrt(max(1 - x, 0));
     return c >= 0 ? a : PI - a;
 }
 
-float horizon(Eye e, int2 px, float2 way, float3 p, float3 v, float low, float j) {
+float horizon(Eye e, int2 px, float2 way, float2 size, float3 p, float3 v, float low, float j) {
     float best = low;
     for (uint k = 0; k < STEPS; k++) {
         float s = sq((k + j) / STEPS);
-        float3 d = seen(e, px + int2(round(way * s + sign(way) * .8))) - p;
+        float3 d = seen(e, px + int2(round(way * size.x * s + sign(way) * .8))) - p;
         float far2 = dot(d, d);
         if (far2 < 1e-8) continue;
-        best = max(best, lerp(low, dot(d, v) / sqrt(far2), saturate(1.4 - 1.4 * far2 / (REACH * REACH))));
+        best = max(best, lerp(low, dot(d, v) / sqrt(far2), saturate(1.4 - 1.4 * far2 / sq(size.y))));
     }
     return best;
 }
-float open_share(Eye e, int2 px, float3 p, float3 n, float3 v, float reach, float2 noise) {
+float open_share(Eye e, int2 px, float3 p, float3 n, float3 v, float2 size, float2 noise) {
     float3 right = normalize(e.across), down = normalize(e.down);
     float sum = 0;
     for (uint k = 0; k < SIDES; k++) {
@@ -83,15 +85,15 @@ float open_share(Eye e, int2 px, float3 p, float3 n, float3 v, float reach, floa
         float3 d = right * way.x + down * way.y, o = d - v * dot(d, v), axis = normalize(cross(o, v));
         float3 m = n - axis * dot(n, axis);
         float len = max(length(m), 1e-4), c = saturate(dot(m, v) / len), g = angle(c) * (dot(o, m) < 0 ? -1 : 1);
-        float s = sin(g), up = horizon(e, px, way * reach, p, v, -s, noise.y);
-        float under = horizon(e, px, -way * reach, p, v, s, noise.y);
+        float s = sin(g), up = horizon(e, px, way, size, p, v, -s, noise.y);
+        float under = horizon(e, px, -way, size, p, v, s, noise.y);
         float h0 = -angle(under), h1 = angle(up);
         sum += len * (2 * c + 2 * (h0 + h1) * s - cos(2 * h0 - g) - cos(2 * h1 - g)) * .25;
     }
     return saturate(sum / SIDES);
 }
 float touched(Scene f, Eye e, float3 p, float3 n, float w, float j) {
-    if (dot(n, f.sun_dir) <= 0 || !any(f.sun_color > 0)) return 1;
+    if (w > TOUCH_END || dot(n, f.sun_dir) <= 0 || !any(f.sun_color > 0)) return 1;
     float len = min(.06 + w * .025, .7);
     float3 a = f.cam + p + n * w * .002;
     float4 from = mul(f.vp, float4(a, 1)), to = mul(f.vp, float4(a + f.sun_dir * len, 1));
@@ -127,9 +129,10 @@ void near_look(uint3 id: SV_DispatchThreadID) {
     if (dot(n, v) < 0) n = -n;
     uint2 q = id.xy & 3;
     float2 noise = float2((((q.x + q.y) & 3) << 2) + q.x, ((q.y - q.x) & 3) * 4 + 2) / 16;
-    float reach = min(REACH * f.res.x / (length(e.across) * w), MOST), fade = smoothstep(END, END * .6, w);
-    float open = reach > 1.5 ? open_share(e, px, p, n, v, reach, noise) : 1;
+    float wide = max(REACH, w * REACH_FAR), reach = min(wide * f.res.x / (length(e.across) * w), MOST);
+    float open = reach > 1.5 ? open_share(e, px, p, n, v, float2(reach, wide), noise) : 1;
     float sun = touched(f, e, p, n, w, frac(noise.x + noise.y));
+    float fade = 1 - smoothstep(END * .6, END, w);
     make_one(id.xy, close_packed(lerp(float2(1), float2(open, sun), fade), w));
 }
 
