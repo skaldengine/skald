@@ -764,7 +764,7 @@ The finished executable starts in full screen, or as the player has set it. It k
 
 ### `skald assets search|add|list`
 
-[Free models, surfaces and skies](free-assets.md) of Poly Haven. `skald assets search old chair --kind model` finds them, `skald assets add ArmChair_01 --size 2k --as chair` takes one into the game, `skald assets list` says what the game has from there. `--picture` lays what was found side by side into `cache/assets.png`.
+[Free models, surfaces and skies](free-assets.md) of Poly Haven. `skald assets search old chair --kind model` finds them, `skald assets add ArmChair_01 --size 2k --name chair` takes one into the game, `skald assets list` says what the game has from there. `--picture` lays what was found side by side into `cache/assets.png`.
 
 **Answer.** `search`: `found` with `name`, `title`, `kind`, `by`, `metres`, `triangles`, `about` and `in_game`, `more` for what is not shown, `images` and `rows` with `--picture`. `add`: `name`, `kind`, `files`, `next` (how to use it), `from` with authors, licence, page, size and bytes, `there` if it was in the game already. `list`: `assets`. Warnings are in `warnings`, errors have exit code 1.
 
