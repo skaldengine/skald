@@ -113,6 +113,21 @@ fn a_half_upgraded_game_that_does_not_load_says_so_and_how_to_go_on() {
     assert_eq!(asked(&h).unwrap(), "upgrade --packages");
 }
 #[test]
+fn the_note_about_a_half_upgraded_game_goes_once_its_files_are_back() {
+    let game = Game::old("whole_again");
+    game.put("game.toml", "title = \"Old\"\nengine = \"0.3.0\"\nstart = \"start\"\n");
+    game.put(".upgrade/journal.json", "{}");
+    let mut h = game.open();
+    hint(&mut h);
+    fs::remove_dir_all(game.0.join(".upgrade")).unwrap();
+    let gone = (0..500).any(|_| {
+        std::thread::sleep(Duration::from_millis(20));
+        h.frames(1);
+        h.shell.ed.projects.packages.hint().is_none()
+    });
+    assert!(gone, "the note stays although no upgrade is open");
+}
+#[test]
 fn a_game_with_old_words_is_brought_up_to_date_with_one_click() {
     let game = Game::old("words");
     let mut h = game.open();
