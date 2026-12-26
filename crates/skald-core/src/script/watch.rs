@@ -96,6 +96,8 @@ impl Inner {
             ));
         }
         let place = lua.inspect_stack(0, |d| {
+            #[cfg(not(target_family = "wasm"))]
+            super::hot::feel(lua, d);
             let (s, line) = (d.source(), d.current_line().unwrap_or(0));
             let file = s.short_src.unwrap_or_default();
             let name = d.names().name.map(|n| skald_work::name(&n));
