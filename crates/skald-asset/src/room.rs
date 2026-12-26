@@ -44,6 +44,7 @@ pub fn humble() {
 }
 thread_local! {
     static QUIET: Cell<bool> = const { Cell::new(false) };
+    static INSIDE: Cell<bool> = const { Cell::new(false) };
 }
 pub fn quietly<T>(on: bool, f: impl FnOnce() -> T) -> T {
     struct Back(bool);
@@ -59,23 +60,43 @@ fn hands(quiet: bool) -> Option<&'static ThreadPool> {
     static HANDS: [OnceLock<Option<ThreadPool>>; 2] = [const { OnceLock::new() }; 2];
     let build = || {
         let n = rayon::current_num_threads();
-        let b = ThreadPoolBuilder::new();
-        let b = if quiet {
-            b.num_threads(n.div_ceil(2)).thread_name(|i| format!("cook aside {i}")).start_handler(|_| humble())
-        } else {
-            b.num_threads(n).thread_name(|i| format!("cook {i}"))
+        let (n, name) = if quiet { (n.div_ceil(2), "cook aside") } else { (n, "cook") };
+        let begin = move |_: usize| {
+            INSIDE.set(true);
+            if quiet {
+                humble();
+            }
         };
-        b.build().ok()
+        let b = ThreadPoolBuilder::new().num_threads(n).thread_name(move |i| format!("{name} {i}"));
+        b.start_handler(begin).build().ok()
     };
     HANDS[quiet as usize].get_or_init(build).as_ref()
 }
 pub fn with_room<T: Send>(bytes: u64, f: impl FnOnce() -> T + Send) -> T {
+    if INSIDE.get() {
+        *used() += bytes;
+        let _more = Room(bytes);
+        return f();
+    }
     let _room = room(bytes);
     away(hands(QUIET.get()), f)
 }
 fn away<T: Send>(hands: Option<&ThreadPool>, f: impl FnOnce() -> T + Send) -> T {
-    let Some(hands) = hands else { return f() };
-    scope(|s| s.spawn(|| hands.install(f)).join()).unwrap_or_else(|p| resume_unwind(p))
+    if hands.is_none() && cfg!(target_family = "wasm") {
+        return f();
+    }
+    let work = || match hands {
+        Some(h) => h.install(f),
+        None => by_itself(f),
+    };
+    scope(|s| s.spawn(work).join()).unwrap_or_else(|p| resume_unwind(p))
+}
+fn by_itself<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+    INSIDE.set(true);
+    match ThreadPoolBuilder::new().num_threads(1).use_current_thread().build() {
+        Ok(one) => one.install(f),
+        Err(_) => f(),
+    }
 }
 pub fn apart<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> Result<R> + Sync) -> Result<Vec<R>> {
     let n = available_parallelism().map_or(1, |n| n.get()).min(all.len());
@@ -218,6 +239,7 @@ mod tests {
                         taken.recv().unwrap();
                     };
                     away(None, || rayon::join(first, second));
+                    assert_eq!(away(None, rayon::current_num_threads), 1);
                 });
             });
         });

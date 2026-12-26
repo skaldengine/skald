@@ -29,6 +29,9 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 
 - A large picture needs ten times its finished size while it is cooked. On eight threads at once that was 10 GB. Who needs much waits in `room.rs` until others are done.
 - That work runs on threads of its own. A thread of the shared pool that waits for parts of its work takes the next job meanwhile, and that one waits for the room the thread itself occupies: a deadlock.
+- Two more ways into the same deadlock, both forced by tests in `room.rs`. If the system gave no threads for that pool, the work ran on the shared one after all; now it runs on one thread that is a pool of its own. And work that has room and asks for more would wait for itself: on the threads for cooking more room is counted, but nobody waits for it. This does not hold for threads that such work starts itself (`apart`): never ask for room there.
+- Nothing inside of a room may take a lock that somebody holds who waits for room. Today nobody does: `Alone` and `Turn` are taken before the room and never inside.
+- A `OnceLock` whose value is computed in parallel (`ways` in `mesh/fill.rs`) is safe only because a single group of a level holds a whole part. If two groups could ask for the same part, a thread that waits for its share could take the other group and wait for itself.
 - One map of 4096 × 4096 takes 270 MB while computing, so colour, normal and ORM come one after the other. `texture/set.rs`
 - 98 % of the packing time of a 4096 texture is in the levels above 512, so the small levels are made first and shown first. `texture/set.rs`
 - Subdividing cloth has an upper limit. A model in centimetres instead of metres filled the whole memory. `weave/knots.rs`
