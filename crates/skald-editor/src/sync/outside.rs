@@ -63,10 +63,12 @@ impl Editor {
         let before = self.docs.p.newest_step();
         let read = self.docs.p.signed(by, |p| p.take_in(label, all))?;
         let changes = self.docs.p.take_changes();
+        let mut new = self.show_others(before);
         if counts {
-            self.heed_others(before);
-        } else {
-            self.show_others(before);
+            let is_new = |file: &str| all.iter().any(|(name, was)| was.is_none() && name == file);
+            new.retain(|f| !is_new(&f.file));
+            self.review.look_again();
+            self.review.add(new);
         }
         if let Some(since) = since {
             let missed = |nr: u64, by: &Author| nr > since && nr <= before && by.kind == Who::File;

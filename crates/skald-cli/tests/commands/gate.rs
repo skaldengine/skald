@@ -40,11 +40,10 @@ fn nothing_that_writes_gets_past_ask_first() {
     fs::write(open.0.join("scenes/old.toml"), OLD).unwrap();
     fs::write(open.0.join("scripts/old.luau"), "").unwrap();
     let click = |name: &str| json!({"click": {"element": name, "kind": "button"}});
-    let old = "scene set --scene=old crate pos [4,0,0]";
     let mut editor = open.editor(&json!([
         {"settle": 60}, {"scene": "pile"},
-        {"await": format!("Claude wants to: Run: {old}")}, {"wait": 5}, click("Allow"),
-        {"await": format!("Done: Run: {old}")}, {"await": "Claude: End"},
+        {"await": "Claude wants to: Run: scene set"}, {"wait": 5}, click("Allow"),
+        {"await": "Done: Run: scene set"}, {"await": "Claude: End"},
     ]));
     let mut claude = Agent::new(&open, "Claude");
     editor.until("the scene", || open.works("--as Claude editor state")["scene"] == "pile");
@@ -75,8 +74,8 @@ fn nothing_that_writes_gets_past_ask_first() {
     assert!(wrong.contains("skald help scene set"), "{wrong}");
     assert!(claude.calls("scene", json!({"do": "delete", "thing": "crate", "dry": true, "scene": "old"})).is_ok());
     assert!(claude.calls("scene", json!({"do": "get", "thing": "crate", "scene": "old"})).is_ok());
-    let set = claude.calls("eval", json!({"code": "world:find('box').pos = v3(7, 0, 0)"})).unwrap();
-    assert!(set.get("review").is_none(), "{set}");
+    let goes = claude.calls("eval", json!({"code": "return 1"})).unwrap_err();
+    assert!(goes.contains("needs an editor with a graphics card"), "{goes}");
     assert_eq!(source(&open), before);
     open.works("--as Claude edit begin End");
     editor.ends_well();
@@ -126,7 +125,7 @@ fn a_command_for_an_old_scene_is_a_step_that_goes_back() {
         assert!(dry["undo"].is_string() && open.read("scenes/old.toml") == before, "{line}: {dry}");
         let (files, there) = (alone.works(line), open.works(&format!("--as Claude {line}")));
         assert_eq!((&there["changed"], &there["undo"]), (&files["changed"], &files["undo"]), "{line}");
-        assert_eq!((&there["review"], &files["review"]), (&json!("open"), &Value::Null), "{line}");
+        assert_eq!((&there["review"], &files["review"]), (&json!("open"), &json!("none")), "{line}");
         assert!(key.is_empty() || files["changed"][0]["key"] == key, "{line}: {files}");
         assert_eq!(open.read("scenes/old.toml"), alone.read("scenes/old.toml"), "{line}");
         assert_ne!(open.read("scenes/old.toml"), before, "{line}");

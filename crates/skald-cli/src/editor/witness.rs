@@ -22,7 +22,8 @@ pub(super) fn witness(ed: &mut Editor, r: &Request) -> Result<Value> {
         if told.accepted || told.texts.is_empty() && told.others.is_empty() {
             return Ok(json!({}));
         }
-        ed.review.add_files(&by, &told.label, told.others);
+        let new = told.texts.into_iter().filter(|(_, was)| was.is_none()).map(|(file, _)| (file, How::New));
+        ed.review.add_files(&by, &told.label, new.chain(told.others).collect());
         ed.toasts.add(Tone::Agent, format!("{}: {}", by.title(), told.label));
         Ok(json!({"review": ed.review.ways.fate()}))
     })

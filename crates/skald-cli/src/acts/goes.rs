@@ -128,7 +128,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     const PARTS: [&str; 3] = ["perf budget", "replay save", "sim plan"];
-    const READ_FROM: &str = "doctor --shoot, net token --keys, sim run --from";
+    const READ_FROM: &str = "doctor --shoot, net token --keys, pack check --folder, pack list --file, sim run --from";
 
     fn said(line: &str) -> Said {
         let words: Vec<String> = line.split(' ').map(String::from).collect();
