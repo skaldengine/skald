@@ -124,11 +124,24 @@ fn what_a_call_costs() {
 #[test]
 #[ignore = "measures, run it alone"]
 fn games_run_for_a_while() {
+    let how = std::env::var("SKALD_JIT").unwrap_or("hot".into());
+    let (mut sum, mut worst, mut steady) = (0.0, 0.0, 0.0);
+    let kinds = skald_start::KINDS.iter().count() as f64;
     for k in skald_start::KINDS.iter() {
         let a = open(k.name);
         let mut g = Game::new(&a, &a.info.start, Default::default()).unwrap();
-        for _ in 0..3000 {
+        let mut each = vec![];
+        for _ in 0..1500 {
+            let at = Instant::now();
             step(&mut g, &a);
+            each.push(at.elapsed().as_secs_f64() * 1e6);
         }
+        let mean = each.iter().sum::<f64>() / each.len() as f64;
+        let high = each[2..].iter().copied().fold(0.0, f64::max);
+        let mut late = each[750..].to_vec();
+        late.sort_by(f64::total_cmp);
+        println!("NS {how} game {} mean {mean:.1} worst {high:.0} middle {:.1}", k.name, late[late.len() / 2]);
+        (sum, worst, steady) = (sum + mean, worst + high, steady + late[late.len() / 2]);
     }
+    println!("NS {how} games mean {:.1} worst {:.0} middle {:.1}", sum / kinds, worst / kinds, steady / kinds);
 }

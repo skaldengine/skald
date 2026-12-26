@@ -5,53 +5,69 @@ on:
 permissions:
   contents: read
 jobs:
-  luau:
-    name: Luau alone
+  build:
+    name: Build ${{ matrix.side }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - side: old
+            from: 2cf8802c5
+          - side: new
+            from: origin/ci-core-script
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: |
+          git rm -rq crates/skald-core
+          git checkout ${{ matrix.from }} -- crates/skald-core
+          cargo test --no-run --locked --profile fast -p skald-cli --test script --message-format json > built.json
+          cp "$(jq -r 'select(.executable != null and .target.name == "script") | .executable' built.json | tail -1)" script-${{ matrix.side }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: script-${{ matrix.side }}
+          path: script-${{ matrix.side }}
+  measure:
+    name: ${{ matrix.what }}
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [calls, games, profiles]
     steps:
       - uses: actions/checkout@v7
-      - working-directory: tests/native
-        run: |
-          rustup default stable
-          cargo fetch
-          LUAU_SOURCE=$(ls -d ~/.cargo/registry/src/*/luau0-src-0.24.1*/luau | head -1)
-          export LUAU_SOURCE
-          cargo build --release
-          for turn in 1 2; do for mode in read native feedback; do
-            target/release/native-spike $mode | grep -vE "^LOG building" | sed "s/^/$turn /"
-          done; done
-  engine:
-    name: Engine
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - name: Build
-        run: |
-          cargo test --no-run --locked --profile fast -p skald-cli --test script --message-format json > built.json
-          cp "$(jq -r 'select(.executable != null and .target.name == "script") | .executable' built.json | tail -1)" "$RUNNER_TEMP/script"
-      - name: Costs
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/bin
+          merge-multiple: true
+      - run: chmod +x "$RUNNER_TEMP"/bin/*
+      - if: matrix.what == 'calls'
         working-directory: crates/skald-cli
         run: |
-          for turn in 1 2; do for how in all hot 0; do
-            SKALD_JIT=$how "$RUNNER_TEMP/script" what_a_call --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror|result" | sed "s/^/$turn /"
-          done; done
-      - name: Profiles
-        if: always()
+          for turn in 1 2 3; do for side in old new; do for how in hot 0; do
+            SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" what_a_call --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
+          done; done; done
+      - if: matrix.what == 'games'
+        working-directory: crates/skald-cli
+        run: |
+          for turn in 1 2 3 4; do for side in old new; do for how in hot 0; do
+            SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" games_run --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
+          done; done; done
+      - if: matrix.what == 'profiles'
         working-directory: crates/skald-cli
         run: |
           sudo apt-get install -y "linux-tools-$(uname -r)" > /dev/null
           sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
-          look() {
-            echo "== $1"
-            perf report -i perf.data --no-children --percent-limit "$2" --stdio -F overhead,dso,symbol 2>/dev/null \
-              | grep -vE "^#|^$" | cut -c1-170 | sed "s/^/$1 /"
-          }
-          for one in think read_pos write_pos; do
-            SKALD_JIT=hot SKALD_CASE=$one perf record -q -e cpu-clock -F 1500 -o perf.data "$RUNNER_TEMP/script" what_a_call --ignored > /dev/null 2>&1
-            look $one 0.8
-          done
-          SKALD_JIT=hot perf record -q -e cpu-clock -F 1500 -o perf.data "$RUNNER_TEMP/script" games_run --ignored > /dev/null 2>&1
-          look games 0.4
+          for side in old new; do for one in think find games_run; do
+            test=what_a_call; only=$one
+            if [ $one = games_run ]; then test=games_run; only=; fi
+            SKALD_JIT=hot ${only:+env SKALD_CASE=$only} perf record -q -e cpu-clock -F 1500 -o perf.data "$RUNNER_TEMP/bin/script-$side" $test --ignored > /dev/null 2>&1
+            echo "== $side $one"
+            perf report -i perf.data --no-children --percent-limit 0.5 --stdio -F overhead,dso,symbol 2>/dev/null \
+              | grep -vE "^#|^$" | cut -c1-170 | sed "s/^/$side $one /"
+          done; done
