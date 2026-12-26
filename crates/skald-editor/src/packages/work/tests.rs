@@ -55,13 +55,13 @@ fn an_upgrade_says_what_is_left_to_do() {
 fn a_package_in_use_says_where_and_can_still_go() {
     let err =
         "Error: the game still uses racing: scenes/a.toml:4, scripts/b.luau:2. Change that first, or say --anyway";
-    let why = answer(false, err, err).err().unwrap();
+    let why = answer::<Told>(false, err, err).err().unwrap();
     let ended = wrong(Order::new("remove", "racing"), &why);
     assert_eq!(ended.text, "The game still uses racing. Change these places first");
     let places: Vec<_> = ended.lines.iter().filter_map(|l| l.place.as_deref()).collect();
     assert_eq!(places, ["scenes/a.toml:4", "scripts/b.luau:2"]);
     assert_eq!(ended.still.unwrap().args(), ["package", "remove", "--anyway", "--", "racing"]);
-    assert_eq!(answer(false, "", " ").err().unwrap(), "It ended without a reason");
+    assert_eq!(answer::<Told>(false, "", " ").err().unwrap(), "It ended without a reason");
 }
 #[test]
 fn after_an_order_the_window_waits_for_a_list_that_began_later() {

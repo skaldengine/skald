@@ -59,6 +59,12 @@ pub fn load(dir: &Path) -> Result<All> {
 pub fn save(dir: &Path, all: &All) -> Result<()> {
     skald_edit::write(&dir.join(FILE), &format!("{HEAD}{}", toml::to_string(all)?))
 }
+pub fn came_from(dir: &Path, name: &str, file: &str, place: &str) -> Result<()> {
+    let mut all = load(dir)?;
+    let Some(record) = all.get_mut(name) else { return Ok(()) };
+    (record.file, record.place) = (file.into(), place.into());
+    save(dir, &all)
+}
 fn whole(p: &Path) -> PathBuf {
     std::path::absolute(p).unwrap_or(p.into())
 }

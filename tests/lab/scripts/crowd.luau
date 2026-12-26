@@ -31,11 +31,11 @@ end
 
 function start()
     local outside, inside = lap(6.4), lap(3.4)
-    local halt = { [3] = { secs = 3.2, clip = "waving", gaze = well }, [6] = { secs = 2 } }
+    local stops = { [3] = { secs = 3.2, clip = "waving", look = well }, [6] = { secs = 2 } }
     for i = 0, 5 do
         local big = ({ 1.0, 0.94, 0.62, 1.05, 0.70, 0.98 })[i + 1]
         local way = { points = outside, ring = true, start = i / 6, speed = 1.0 + 0.09 * (i % 4) }
-        way.halt = if i % 2 == 0 then halt else nil
+        way.stops = if i % 2 == 0 then stops else nil
         person("round" .. i, big, way)
     end
     for i = 0, 3 do
@@ -51,8 +51,8 @@ function start()
             points = alley,
             start = i * 0.4,
             speed = 1.4,
-            halt = { [4] = { secs = 2.5, clip = "talk", gaze = smithy } },
-            finish = function() M.ends += 1 end,
+            stops = { [4] = { secs = 2.5, clip = "talk", look = smithy } },
+            done = function() M.ends += 1 end,
         })
     end
     for i = 0, 1 do

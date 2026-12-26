@@ -40,6 +40,8 @@ mod tones;
 mod vrm;
 mod watch;
 
+pub use record::came_from;
+
 use crate::names::{name_ok, slug};
 use anyhow::{Context, Result, anyhow, ensure};
 use skald_core::files::Workspace;

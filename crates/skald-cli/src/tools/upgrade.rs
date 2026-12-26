@@ -16,6 +16,8 @@ use std::{
 };
 
 const BACK: &str = "An earlier upgrade had not finished. It was taken back first";
+const SAVES: &str = "Games that players saved before this upgrade still load, but what was a part starts anew in them: \
+                     doors stand as in the scene, health is full";
 
 mod loads;
 mod undo;
@@ -79,7 +81,11 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     if o.dry {
         let plan = plan(&files(&dir)?, ENGINE, o.objects)?;
         let look_at = loads::scripts(&plan)?;
-        return Ok(answer(&plan, look_at, json!({ "dry": true })));
+        let mut more = json!({ "dry": true });
+        if o.objects && has_parts(&plan) {
+            more["saved_games"] = json!(SAVES);
+        }
+        return Ok(answer(&plan, look_at, more));
     }
     let back = recover(&dir)?;
     let plan = plan(&files(&dir)?, ENGINE, o.objects)?;
@@ -91,8 +97,12 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         look_at.borrow_mut().extend(loads::loads(root, game, whole, &before)?);
         Ok(())
     };
-    write(&dir, &keep, &plan, &check, &|_| Ok(()))?;
     let mut more = json!({});
+    if o.objects && has_parts(&plan) {
+        log::warn!("{SAVES}");
+        more["saved_games"] = json!(SAVES);
+    }
+    write(&dir, &keep, &plan, &check, &|_| Ok(()))?;
     if !plan.changes.is_empty() {
         more["old_files"] = json!(keep);
     }
@@ -100,6 +110,9 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         more["note"] = json!(taken_back(BACK, &back));
     }
     Ok(answer(&plan, look_at.into_inner(), more))
+}
+fn has_parts(plan: &Plan) -> bool {
+    plan.changes.iter().any(|c| String::from_utf8_lossy(&c.before).contains("parts"))
 }
 fn taken_back(note: &str, back: &Back) -> String {
     match &back.changed {

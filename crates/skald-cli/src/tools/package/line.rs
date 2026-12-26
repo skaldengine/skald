@@ -1,71 +1,22 @@
-use super::table::ALL;
-use clap::{
-    ArgAction, ArgMatches, Command, Error, FromArgMatches, Subcommand, builder::PossibleValuesParser, value_parser,
-};
-use skald_edit::{
-    Value,
-    actions::{Action, Arg, Args, Kind},
-    json,
-};
+use super::{shop::Shop, table::ALL};
+use crate::tools::table::{self, Table};
+use skald_edit::actions::Action;
 
-pub struct Cmd {
-    pub name: &'static str,
-    pub args: Args,
-}
-fn short<C>(action: &Action<C>) -> &'static str {
-    action.name.split_once('.').map_or(action.name, |(_, name)| name)
-}
-fn argument(arg: &Arg) -> clap::Arg {
-    let out = clap::Arg::new(arg.name).help(arg.help).required(arg.must);
-    let out = if arg.flag { out.long(arg.name) } else { out };
-    match arg.kind {
-        Kind::YesNo => out.action(ArgAction::SetTrue),
-        Kind::Texts => out.num_args(1..).action(ArgAction::Append),
-        Kind::Number => out.value_parser(value_parser!(f64)).allow_negative_numbers(true),
-        Kind::Choice(all) => out.value_parser(PossibleValuesParser::new(all.iter().copied())),
-        _ => out,
-    }
-}
-fn given(arg: &Arg, found: &ArgMatches) -> Option<Value> {
-    match arg.kind {
-        Kind::YesNo => found.get_flag(arg.name).then_some(json!(true)),
-        Kind::Texts => Some(json!(found.get_many::<String>(arg.name)?.collect::<Vec<_>>())),
-        Kind::Number => Some(json!(found.get_one::<f64>(arg.name)?)),
-        _ => Some(json!(found.get_one::<String>(arg.name)?)),
-    }
-}
-impl Subcommand for Cmd {
-    fn augment_subcommands(all: Command) -> Command {
-        ALL.iter().fold(all, |all, action| {
-            let args = action.all_args().map(argument);
-            all.subcommand(Command::new(short(action)).about(action.help).args(args))
-        })
-    }
-    fn augment_subcommands_for_update(all: Command) -> Command {
-        Self::augment_subcommands(all)
-    }
-    fn has_subcommand(name: &str) -> bool {
-        ALL.iter().any(|a| short(a) == name)
-    }
-}
-impl FromArgMatches for Cmd {
-    fn from_arg_matches(found: &ArgMatches) -> Result<Self, Error> {
-        let action = found.subcommand().and_then(|(name, on)| Some((ALL.iter().find(|a| short(a) == name)?, on)));
-        let Some((action, on)) = action else {
-            return Err(Error::new(clap::error::ErrorKind::MissingSubcommand));
-        };
-        let args = action.all_args().filter_map(|a| Some((a.name.to_string(), given(a, on)?)));
-        Ok(Self { name: action.name, args: Args(args.collect()) })
-    }
-    fn update_from_arg_matches(&mut self, found: &ArgMatches) -> Result<(), Error> {
-        *self = Self::from_arg_matches(found)?;
-        Ok(())
+pub struct Packages;
+pub type Cmd = table::Cmd<Packages>;
+
+impl Table for Packages {
+    type On = Shop;
+    fn all() -> &'static [Action<Shop>] {
+        ALL
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use clap::{Command, Error, FromArgMatches, Subcommand};
+    use skald_edit::{actions::Args, json};
 
     fn read(line: &str) -> Result<Cmd, Error> {
         let all = Cmd::augment_subcommands(Command::new("package").subcommand_required(true));

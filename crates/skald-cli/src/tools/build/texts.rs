@@ -18,7 +18,9 @@ pub fn shipped(game: &Path) -> Vec<PathBuf> {
         "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
         _ => false,
     });
-    v.retain(|p| !["bots", "pictures", "packages", "imports.toml"].iter().any(|n| p.starts_with(game.join(n))));
+    v.retain(|p| {
+        !["bots", "pictures", "packages", "imports.toml", "assets.toml"].iter().any(|n| p.starts_with(game.join(n)))
+    });
     v
 }
 
@@ -46,6 +48,7 @@ mod tests {
             "game.toml",
             "pictures.toml",
             "imports.toml",
+            "assets.toml",
             "scripts/a.luau",
             "scripts/ui/hud.luau",
             "dialoge/village/x.toml",

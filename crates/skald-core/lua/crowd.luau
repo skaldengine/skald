@@ -1,4 +1,13 @@
 local M = { list = {}, lens = 2.6, cell = 2.6 }
+local WALK = { "points", "speed", "ring", "dir", "start", "side", "stops", "done" }
+local STOP = { "secs", "clip", "look" }
+
+local function check(what, given, keys)
+    for k in given do
+        if table.find(keys, k) then continue end
+        error(`{what} has no key '{k}'. Keys: {table.concat(keys, ", ")}`, 3)
+    end
+end
 
 local function curve(p, ring)
     local n, out = #p, {}
@@ -26,6 +35,10 @@ end
 
 function M.walk(e, o)
     if not o.points or #o.points == 0 then error("crowd.walk needs `points` with at least one point", 2) end
+    check("crowd.walk", o, WALK)
+    for _, stop in o.stops or {} do
+        check("a stop of crowd.walk", stop, STOP)
+    end
     local pts, marks = curve(o.points, o.ring)
     local w = {
         e = e,
