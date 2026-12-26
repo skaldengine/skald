@@ -2,6 +2,7 @@ pub(super) use super::boot::{Running, build, load, run};
 use super::{Script, SharedNet, access::Shared, fault::Faults, next::Next, roll::Rolled};
 use crate::{
     assets::Assets,
+    files,
     input::{Input, Replay},
     settings::Saved,
     world::{Goto, World},
@@ -156,7 +157,7 @@ impl Game {
         }
         let (next, goto) = {
             let mut w = self.world.borrow_mut();
-            (w.prepare.take(), w.goto.take())
+            (w.prepare.take_if(|s| files::has_scene(s)), w.goto.take_if(|g| files::has_scene(&g.scene)))
         };
         if let Some(scene) = next {
             wrong.note(self.prepare(a, &scene, self.replay.seed));
@@ -165,6 +166,14 @@ impl Game {
             wrong.note(self.enter(a, g));
         }
         wrong.end()
+    }
+    pub fn lacks(&self) -> Option<String> {
+        let w = self.world.borrow();
+        let wanted = w.goto.as_ref().map(|g| &g.scene).or(w.prepare.as_ref());
+        wanted.filter(|s| !files::has_scene(s)).cloned()
+    }
+    pub fn stands_still(&self) -> bool {
+        self.world.borrow().goto.as_ref().is_some_and(|g| !files::has_scene(&g.scene))
     }
     fn awake(&self, n: &SharedNet) -> bool {
         let on = n.borrow().awake;

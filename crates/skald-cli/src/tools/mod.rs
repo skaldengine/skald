@@ -29,7 +29,7 @@ pub mod track;
 mod truth;
 pub mod upgrade;
 
-pub use build::{Opts as BuildOpts, build};
+pub use build::{Opts as BuildOpts, build, play};
 pub use check::{check, hints};
 pub use compare::compare;
 pub use docs::{DOCS, docs};

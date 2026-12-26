@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-game="{{game}}">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width">
+<meta name="description" content="{{about}}">
+<title>{{title}}</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0c10; color: #dcdce4 }
+  body { font: 16px/1.5 system-ui, sans-serif }
+  canvas, #cover { position: fixed; inset: 0; width: 100vw; height: 100vh }
+  canvas { outline: none }
+  #cover { display: grid; place-items: center; background: #0c0c10 center / cover }
+  #box { max-width: 30em; margin: 1em; padding: 1.4em 2em; text-align: center; background: #0c0c10e0;
+    border-radius: 10px; overflow-wrap: anywhere }
+  h1 { margin: 0 0 .3em; font-size: 1.7em }
+  p { margin: .5em 0 }
+  progress { width: 100%; accent-color: #f0b45a }
+  button, .button { display: inline-block; margin: .8em 0 .4em; padding: .6em 2em; border: 0; border-radius: 6px;
+    background: #f0b45a; color: #1a1208; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none }
+  #saves button { margin: .4em; padding: .3em .9em; background: #2a2a38; color: #dcdce4; font-size: .85em }
+  button:focus-visible, .button:focus-visible { outline: 3px solid #fff; outline-offset: 2px }
+  #told { position: fixed; left: 50%; bottom: 1.5em; translate: -50%; max-width: 34em; padding: .7em 1.2em;
+    background: #0c0c10f0; border: 1px solid #f0b45a; border-radius: 6px }
+  [hidden] { display: none !important }
+</style>
+<canvas id="canvas" tabindex="0" aria-label="{{title}}"></canvas>
+<div id="cover" style="{{cover}}"><div id="box">
+  <h1>{{title}}</h1>
+  <p id="about">{{about}}</p>
+  <p id="note" role="status">Loading …</p>
+  <progress id="bar" max="1"></progress>
+  <button id="play" hidden>Play</button>
+  <a id="download" class="button" href="{{download}}" rel="noopener" target="_blank" hidden>Download the game</a>
+  <div id="saves" hidden>
+    <button id="keep">Save to a file</button>
+    <button id="bring">Load from a file</button>
+    <input id="file" type="file" accept=".json" hidden>
+  </div>
+</div></div>
+<p id="told" role="alert" hidden></p>
+<noscript><p>This game needs JavaScript. Allow it for this page and load the page again.</p></noscript>
+<script type="module" src="./{{player}}/start.js"></script>
+</html>

@@ -66,6 +66,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | let a house come down | `skald break house`, `skald recipe einsturz`, `skald docs buildings` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
+| play a 2D game in the browser | `skald play --web`, `skald build --web`, `skald docs browser` |
 | find, add and update a package | `skald package search racing`, `skald package add racing`, `skald package why cars`, `skald docs packages` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
 | render a film | `skald film --to 10 -o cache/film.mp4` |

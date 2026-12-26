@@ -67,7 +67,7 @@ You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold 
 | `[packages]` | table | `{}` | [Packages](packages.md) and the version the game wants: `fishing = "1.2"` |
 | `[replaces]` | table | `{}` | What a package may replace of the engine: `"effects/bullet" = "fishing"`, see [Names of the engine](packages.md#names-of-the-engine) |
 | `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
-| `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon) |
+| `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon), `[build.web]` describes its page [in the browser](browser.md) |
 
 ## Where files are found
 

@@ -155,6 +155,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--name TEXT`, `--password TEXT` | | Name of the player, password of the game to join or to host |
 | `--world NAME` | | With `--host`: keep the world and everybody in it under this name, and go on in it next time. See [A world that stays](worlds.md) |
 | `--watch`, `--token TEXT`, `--no-take-over` | | With `--join`: only watch, a ticket from `skald net token`, and do not become the server when the [host leaves](networking.md#when-the-host-leaves) |
+| `--web`, `--program FOLDER` | off | Play [in the browser](browser.md) instead of a window, only 2D games. The other options do not count then. `--program` names the folder of a player for browsers |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 | `--token TEXT`, `--port NUMBER`, `--local` | | A ticket for a server with `--tokens`, the UDP port, and only this computer |
 
@@ -164,6 +165,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 skald play --scene arena --size 1280x720 --mute
 skald play --set graphics.preset=low --set picture.motion_blur=0
 skald play --bench 20 --no-vsync --bot walk
+skald play --web                              # in the browser, only 2D games
 skald play --host --room --name Ada
 ```
 
@@ -686,13 +688,15 @@ Runs `check`, builds the engine without its dev tools and puts the finished game
 | `--textures PIXELS` | `[build]` in `game.toml`, else 0 | Longest edge of the textures in the finished game, 0 leaves them alone, see [A smaller game](shipping.md#a-smaller-game) |
 | `--patch DIR` | – | Write only what changed since the finished game in this folder, see [Updates](shipping.md#updates) |
 | `--server [SYSTEM]` | off | Only a [server](shipping.md#a-server-by-itself) without picture and sound, into `dist/<title> Server`: `here`, `linux`, `linux-arm`, `windows`. Without SYSTEM for this one |
-| `--program FILE` | – | With `--server`: this server program instead of the one in `player/` |
+| `--web` | off | A page that plays the game [in a browser](browser.md), into `dist/<title> web` and `dist/<title> web.zip`. Only for 2D games |
+| `--program FILE` | – | With `--server`: this server program instead of the one in `player/`. With `--web`: the folder of a player for browsers |
 
 ```sh
 skald build                              # dist/<title>/
 skald build --out D:/release --split single
 skald build --patch dist/last            # only what changed since then
 skald build --server linux
+skald build --web
 ```
 
 ```console
@@ -700,7 +704,7 @@ Checked (… s).
 … files ready (… s). Writing …
 ```
 
-`--split` and `--patch` do not go together, `--server` and `--patch` neither.
+`--split` and `--patch` do not go together, `--server` and `--patch` neither. `--web` goes only with `--out` and `--program`.
 
 The finished executable starts in full screen, or as the player has set it. It knows only these arguments and refuses all others with a message and exit code 1:
 

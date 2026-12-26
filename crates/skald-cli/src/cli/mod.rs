@@ -67,7 +67,7 @@ enum Cmd {
     )]
     Break(tools::breaks::Opts),
     #[command(about = "Play the game as players see it")]
-    Play(Win),
+    Play(win::Play),
     #[command(about = "Develop: every saved file appears in the running game at once")]
     Dev {
         #[command(flatten)]
