@@ -75,6 +75,29 @@ function C.dist()
     for k = 1, 4000 do s += dist(p, v3(k, 0, k)) end
     return s, 4000
 end
+function C.numbers()
+    local s = 0
+    for _, a in men do
+        for _, b in men do
+            local x, z = state[a].hp - state[b].wait, state[b].hp * 0.5
+            local l = math.sqrt(x * x + z * z)
+            if l > 0 and l < 600 then s += x / l end
+        end
+    end
+    return s, 40000
+end
+function C.vectors()
+    local s = vector.zero
+    for _, a in men do
+        local p: vector = state[a].home
+        for _, b in men do
+            local d = p - (state[b].home :: vector)
+            local l = vector.magnitude(d)
+            if l > 0 and l < 6 then s += d / (l * l) end
+        end
+    end
+    return s.x, 40000
+end
 function C.think()
     local dt = time.dt
     for _ = 1, 5 do
@@ -106,11 +129,13 @@ fn what_a_call_costs() {
     g.eval("work = require('work') time_of = work").unwrap();
     let only = std::env::var("SKALD_CASE").ok();
     let names = ["nothing", "read_pos", "write_pos", "read_yaw", "read_name", "read_id", "read_time", "find", "dist"];
-    for name in names.into_iter().chain(["think"]).filter(|n| only.as_deref().is_none_or(|o| o == *n)) {
+    for name in
+        names.into_iter().chain(["think", "numbers", "vectors"]).filter(|n| only.as_deref().is_none_or(|o| o == *n))
+    {
         let count: f64 = g.eval(&format!("local _, n = work.{name}() return n")).unwrap().parse().unwrap();
         let code = format!("work.{name}()");
         let mut each = vec![];
-        for _ in 0..if only.is_some() { 6000 } else { 400 } {
+        for _ in 0..if only.is_some() { 1500 } else { 400 } {
             let at = Instant::now();
             g.eval(&code).unwrap();
             each.push(at.elapsed().as_secs_f64() * 1e9 / count);

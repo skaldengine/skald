@@ -24,12 +24,13 @@ jobs:
       - run: |
           git rm -rq crates/skald-core
           git checkout ${{ matrix.from }} -- crates/skald-core
-          cargo test --no-run --locked --profile fast -p skald-cli --test script --message-format json > built.json
+          cargo test --no-run --locked --profile fast -p skald-cli --test script --test scenes --message-format json > built.json
           cp "$(jq -r 'select(.executable != null and .target.name == "script") | .executable' built.json | tail -1)" script-${{ matrix.side }}
+          cp "$(jq -r 'select(.executable != null and .target.name == "scenes") | .executable' built.json | tail -1)" scenes-${{ matrix.side }}
       - uses: actions/upload-artifact@v4
         with:
           name: script-${{ matrix.side }}
-          path: script-${{ matrix.side }}
+          path: "*-${{ matrix.side }}"
   measure:
     name: ${{ matrix.what }}
     needs: build
@@ -38,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [calls, games, profiles]
+        what: [heavy]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
@@ -46,28 +47,11 @@ jobs:
           path: ${{ runner.temp }}/bin
           merge-multiple: true
       - run: chmod +x "$RUNNER_TEMP"/bin/*
-      - if: matrix.what == 'calls'
-        working-directory: crates/skald-cli
+      - working-directory: crates/skald-cli
         run: |
           for turn in 1 2 3; do for side in old new; do for how in hot 0; do
-            SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" what_a_call --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
+            for one in think numbers vectors; do
+              SKALD_CASE=$one SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" what_a_call --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
+            done
+            SKALD_JIT=$how "$RUNNER_TEMP/bin/scenes-$side" how_fast_much --ignored --nocapture 2>&1 | grep -E "MEASURED|panicked" | sed "s/^/$turn $side /"
           done; done; done
-      - if: matrix.what == 'games'
-        working-directory: crates/skald-cli
-        run: |
-          for turn in 1 2 3 4; do for side in old new; do for how in hot 0; do
-            SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" games_run --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
-          done; done; done
-      - if: matrix.what == 'profiles'
-        working-directory: crates/skald-cli
-        run: |
-          sudo apt-get install -y "linux-tools-$(uname -r)" > /dev/null
-          sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
-          for side in old new; do for one in think find games_run; do
-            test=what_a_call; only=$one
-            if [ $one = games_run ]; then test=games_run; only=; fi
-            SKALD_JIT=hot ${only:+env SKALD_CASE=$only} perf record -q -e cpu-clock -F 1500 -o perf.data "$RUNNER_TEMP/bin/script-$side" $test --ignored > /dev/null 2>&1
-            echo "== $side $one"
-            perf report -i perf.data --no-children --percent-limit 0.5 --stdio -F overhead,dso,symbol 2>/dev/null \
-              | grep -vE "^#|^$" | cut -c1-170 | sed "s/^/$side $one /"
-          done; done
