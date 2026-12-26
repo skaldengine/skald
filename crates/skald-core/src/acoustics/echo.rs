@@ -81,7 +81,8 @@ impl Acoustics {
             let (mut far, mut doors) = (0.0, [1.0; 3]);
             for leg in way.windows(2) {
                 far += leg[0].distance(leg[1]);
-                let one = passes(&self.portals, leg[0], leg[1]);
+                let old = std::env::var_os("OLD_ECHO").is_some();
+                let one = if old { [1.0; 3] } else { passes(&self.portals, leg[0], leg[1]) };
                 (0..3).for_each(|i| doors[i] *= one[i]);
             }
             let late = far - straight;
