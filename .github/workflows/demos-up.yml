@@ -23,7 +23,7 @@ jobs:
           wait $a; wait $b; wait $c; wait $d
           7z x -y -oe_old old.zip > /dev/null; 7z x -y -oe_new new.zip > /dev/null
           (cd new && python art/assets.py)
-          for d in models textures sounds skies; do mv new/$d old/$d; cmd //c mklink //J "new\\$d" "old\\$d"; done
+          for d in models textures sounds skies motions; do mv new/$d old/$d; cmd //c mklink //J "new\\$d" "old\\$d"; done
           cp new/*.hgt old/
       - name: Write with 0.2.2
         run: |
