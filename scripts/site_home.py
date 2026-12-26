@@ -1,6 +1,6 @@
 import re
 
-from site_markdown import esc, highlight, jpeg_size
+from site_markdown import esc, highlight, picture_size
 
 AV1 = "video/mp4; codecs=&quot;av01.0.08M.08&quot;"
 PHONE = "(max-width: 40rem)"
@@ -9,11 +9,12 @@ SIZES = {"wide": "(min-width: 84rem) 80rem, 92vw", "half": "(min-width: 84rem) 3
 
 def picture(media, name, alt, size, eager=False):
     stills = media / "site"
-    large, small, phone = (stills / f"{name}{end}.jpg" for end in ("", "-small", "-phone"))
-    if not large.exists():
+    kind = next((k for k in ("webp", "jpg") if (stills / f"{name}.{k}").exists()), None)
+    if not kind:
         return f'<div class="missing" role="img" aria-label="{esc(alt)}"></div>'
-    w, h = jpeg_size(large)
-    several = f"media/site/{small.name} {jpeg_size(small)[0]}w, media/site/{large.name} {w}w"
+    large, small, phone = (stills / f"{name}{end}.{kind}" for end in ("", "-small", "-phone"))
+    w, h = picture_size(large)
+    several = f"media/site/{small.name} {picture_size(small)[0]}w, media/site/{large.name} {w}w"
     load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
     img = (
         f'<img src="media/site/{large.name}" srcset="{several}" sizes="{SIZES[size]}" '
@@ -21,7 +22,7 @@ def picture(media, name, alt, size, eager=False):
     )
     if not phone.exists():
         return img
-    pw, ph = jpeg_size(phone)
+    pw, ph = picture_size(phone)
     source = f'<source media="{PHONE}" srcset="media/site/{phone.name}" width="{pw}" height="{ph}">'
     return f"<picture>{source}{img}</picture>"
 

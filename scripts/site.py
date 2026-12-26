@@ -1,13 +1,13 @@
 """Builds the website into site/dist: python scripts/site.py [--media DIR] [--out DIR] [--serve [PORT]]
 
-Standard library only. Pages come from docs/en/*.md, the landing page from site/index.html, its pictures from
-docs/media/site and its films from docs/media/films. Without the films the page shows the pictures."""
+Standard library only. Pages come from docs/en/*.md, the landing page from site/index.html, all pictures from
+docs/media/site and the films from docs/media/films. Without the films the page shows the pictures."""
 
 import argparse, html, json, re, shutil, sys
 from pathlib import Path
 
 from site_home import landing
-from site_markdown import esc, markdown
+from site_markdown import esc, markdown, picture_size
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
@@ -56,6 +56,7 @@ def build(out, media):
     if out.exists():
         shutil.rmtree(out)
     (out / "docs").mkdir(parents=True)
+    (out / "media/site").mkdir(parents=True)
     pages = ["style.css", "home.css", "site.js", "home.js", "llms.txt"]
     for d in ["fonts", "icon.svg", "logo.svg", "raven.svg", *pages]:
         (shutil.copytree if (site / d).is_dir() else shutil.copy)(site / d, out / d)
@@ -71,9 +72,18 @@ def build(out, media):
         if p.parent == docs and p.suffix == ".md":
             return p.stem + ".html" + (f"#{a}" if a else "")
         assert p.exists(), f"link to a missing file: {u}"
+        if p.parent == ROOT / "docs/media/site":
+            shutil.copy(p, out / "media/site")
+            return f"../media/site/{p.name}"
         return f"{REPO}/blob/main/{p.relative_to(ROOT).as_posix()}" + (f"#{a}" if a else "")
 
+    def sized(m):
+        w, h = picture_size(ROOT / "docs" / m[1])
+        return f'<a href="../{m[1]}"><img src="../{m[1]}" width="{w}" height="{h}"{m[2]}></a>'
+
     pages = {n: markdown((docs / f"{n}.md").read_text("utf8"), link) for n in order}
+    shown = r'<img src="\.\./(media/[\w./-]+)"([^>]*)>'
+    pages = {n: (re.sub(shown, sized, b), h) for n, (b, h) in pages.items()}
     title = {n: h[0][2] for n, (_, h) in pages.items()}
     readme = (ROOT / "README.md").read_text("utf8")
     license = markdown(between(readme, "LICENSE"), lambda u: u if ":" in u else f"{REPO}/blob/main/{u}")[0]
@@ -105,7 +115,7 @@ def build(out, media):
             turn += f'<a rel="prev" href="{order[k - 1]}.html"><span>Previous</span> {esc(title[order[k - 1]])}</a>'
         if k + 1 < len(order):
             turn += f'<a rel="next" href="{order[k + 1]}.html"><span>Next</span> {esc(title[order[k + 1]])}</a>'
-        about = re.search(r"<p>(.*?)</p>", body, re.S)
+        about = re.search(r"(?<!<blockquote>)<p>(.*?)</p>", body, re.S)
         about = html.unescape(re.sub(r"<[^>]+>", "", about[1]))[:200]
         (out / f"docs/{n}.html").write_text(
             fill(

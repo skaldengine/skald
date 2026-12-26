@@ -192,7 +192,8 @@ pub fn docs(topic: Option<&str>, own: &[Page]) -> Result<String> {
     }
     let name = name.strip_prefix("engine/").unwrap_or(name);
     if let Some(d) = DOCS.iter().find(|d| d.0 == name) {
-        let text: String = d.1.lines().filter(|l| !l.starts_with("<!--")).flat_map(|l| [l, "\n"]).collect();
+        let text: String =
+            d.1.lines().filter(|l| !l.starts_with("<!--") && !l.starts_with("![")).flat_map(|l| [l, "\n"]).collect();
         return Ok(if topic.is_none() { format!("{text}\n{}", topics(own)) } else { text });
     }
     if let Some(now) = skald_packages::moved::page(name) {
@@ -252,6 +253,7 @@ mod tests {
     fn docs_by_topic_and_word() {
         assert!(docs(None, &[]).unwrap().starts_with("# Getting started"));
         assert!(docs(Some("commands"), &[]).unwrap().contains("skald variants"));
+        assert!(!docs(Some("editor"), &[]).unwrap().contains("../media/"), "a terminal shows no pictures");
         assert!(docs(Some("sun_angle"), &[]).unwrap().contains("scene-format: "));
         assert!(docs(Some("nosuchword"), &[]).is_err());
     }

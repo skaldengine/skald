@@ -2,6 +2,8 @@
 
 When a script does something else than you meant, stop it in the middle and look. A stop shows the line that comes next, every value the script knows there, and which function called which. Then you go on line by line until you see where it goes wrong.
 
+> The ways to stop a script are in the source of the engine and its nightly builds, no released version has them yet.
+
 There are three ways: with the mouse in the [editor](editor.md) of Skald or in VS Code, or with commands beside the running game. All three do the same.
 
 ## In the editor
@@ -10,7 +12,11 @@ There are three ways: with the mouse in the [editor](editor.md) of Skald or in V
 2. Click left of a line number. A red dot appears: the breakpoint. A line without code gives it to the next line that has some.
 3. Press F5 to play.
 
-As soon as a script comes to this line, everything stands still. The line is marked, it has not run yet. Beside the text you now see:
+As soon as a script comes to this line, everything stands still. The line is marked, it has not run yet.
+
+![A game stopped at a breakpoint: a cube hangs in the picture, below it the script with a red dot at line 5, beside it the values of angle and side](../media/site/editor-stop.webp)
+
+Beside the text you now see:
 
 | Where | What you see |
 |---|---|

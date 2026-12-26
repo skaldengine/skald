@@ -2,6 +2,8 @@
 
 `skald edit` opens an editor around the running game: the picture in full graphics in the middle, the hierarchy of the scene, an inspector, the files of the game with rendered previews, the environment, a console and the history around it.
 
+![The Skald editor: the objects of a yard as a tree on the left, the yard with a hut, a well and a selected cart in the middle, the components of the cart on the right, the files of the game below](../media/site/editor.webp)
+
 ```sh
 skald edit                          # game and scene of last time
 skald edit --scene harbour
@@ -83,6 +85,8 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. A copy takes along the comments that stand directly at the thing, but not the heading of a section above it, a line such as `# -------- Gate`. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
 The panel *Review* lists what others changed, bundled by task: what an agent called its task, or what one of them did until it was silent for a minute. Each thing is a card with its keys, the old and the new value. A click shows it in the picture.
+
+![The panel Review beside the scene: Claude changed a lamp and a market stall, Codex moved a cart, each change has the old and the new value and buttons to accept or reject it](../media/site/editor-review.webp)
 
 | Button | |
 |---|---|
@@ -218,6 +222,8 @@ A right click on a tab renames, copies or deletes the scene.
 A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the list by folders described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
 
 *Create*, *Blocks* and `skald place` make objects, also in an empty scene. Only a scene that already has things in the older form gets more of those, because one file cannot have both.
+
+![The editor with a cart selected: barrel, crate and lantern stand below it in the hierarchy, the inspector shows its components Place, Model, Look, Body and Collider](../media/site/editor-objects.webp)
 
 ### The tree
 
@@ -559,6 +565,8 @@ A running game keeps its keys and options until the next start.
 
 A double click on a file in `screens/` opens the window *Screens*, *Create → New screen …* makes a new one. On the left are the blocks of the [screen](screens.md), in the middle its picture, on the right the keys of the chosen block. The picture is made by the same code that draws it in the game, with the sample values of `[preview]`. It needs neither a running scene nor a graphics card.
 
+![The window Screens: the blocks of a menu as a list on the left, the menu on an upright phone in the middle, the settings of the menu on the right](../media/site/editor-menu.webp)
+
 1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. The wheel zooms, the right mouse button moves the picture, the button with the corners shows all of it again.
 2. A click in the picture chooses a block, so does a click in the list. *Screen*, the first row of the list, holds what counts for the whole screen: where it stands, whether it takes the keys, whether the game waits.
 3. *Block* adds one: into the chosen block if it can hold others, otherwise behind it. A button with a text counts as full: take its text away to put an icon and words into it.
@@ -635,6 +643,8 @@ After a play the panel stays at *Last play*, until you play again or choose *Now
 ## 2D scenes
 
 A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs and [sprites](2d.md) can be dragged in from the library: *Sprites* there are the pictures and figures in `sprites/`, and *Show it in motion* in the menu of one opens it in the panel [Sprites](#sprites). Pictures, bodies, layers, tiles, water and air follow every change at once.
+
+![A 2D forest in the editor: the hero is selected, squares at its edges give its body a size, a circle shows how far its lamp reaches](../media/site/editor-2d.webp)
 
 What is selected has squares to drag, all of them with the tool Select, and those that no other handle covers with the other tools:
 

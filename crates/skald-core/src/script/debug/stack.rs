@@ -16,6 +16,7 @@ use std::{
 
 const WIDE: i32 = 10_000;
 const DEEP: i32 = 200;
+const SHIM: &str = "skald/debug";
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Frame {
@@ -73,7 +74,7 @@ pub(super) fn chain(h: &Halt, course: u32) -> Vec<At> {
     all.into_iter().flat_map(levels).filter(|f| f.1).map(|f| f.0).collect()
 }
 fn frame(course: u32, k: usize, at: At) -> Option<Frame> {
-    let r = read(at)?;
+    let r = read(at).filter(|r| r.file != SHIM)?;
     let name = r.name.unwrap_or_else(|| match r.first {
         ..=1 => "(the file itself)".into(),
         n => format!("function of line {n}"),

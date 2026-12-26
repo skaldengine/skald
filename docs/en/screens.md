@@ -2,6 +2,10 @@
 
 A menu, a window or a display that stands still can be a file in `screens/`. It has the blocks, the keys and the layout of [`skald/ui`](ui.md), because the same code arranges it. What has to be computed stays in Luau, and both can be mixed. The file can be written by hand, clicked together in the window [Screens](editor.md#menus-and-displays) of the editor, or changed with [commands](#commands). All three change the same text, and comments stay. [Your first screen](first-screen.md) builds a small one in five steps.
 
+> Screens as files and their editor are in the source of the engine and its nightly builds, no released version has them yet.
+
+![The window Screens: the blocks of a menu as a list on the left, the menu on an upright phone in the middle, the settings of the menu on the right](../media/site/editor-menu.webp)
+
 ```toml
 # screens/stall.toml
 [screen]

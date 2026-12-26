@@ -31,7 +31,7 @@ pub fn parse(t: &str) -> Vec<Part> {
         if bare.is_empty() || bare.starts_with(['#', '|']) || bare.starts_with("```") || point.is_some() {
             flush(&mut para, &mut out);
         }
-        if bare.is_empty() {
+        if bare.is_empty() || bare.starts_with("![") {
             continue;
         }
         if let Some(lang) = bare.strip_prefix("```") {
@@ -56,7 +56,7 @@ pub fn parse(t: &str) -> Vec<Part> {
             out.push(Part::Point((depth / 2) as u8, bits(&p)));
         } else {
             para.push_str(if para.is_empty() { "" } else { " " });
-            para.push_str(bare);
+            para.push_str(bare.strip_prefix("> ").unwrap_or(bare));
         }
     }
     flush(&mut para, &mut out);
@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn parts_of_a_page() {
         let p = parse(
-            "# A `b`\n\nOne\ntwo **bold** `x|y`.\n\n- p1\n- p2 [t](u.md#v)\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```sh\nls\n```\n",
+            "# A `b`\n\n![A picture](p.webp)\n\nOne\ntwo **bold** `x|y`.\n\n- p1\n- p2 [t](u.md#v)\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```sh\nls\n```\n",
         );
         assert_eq!(p[0], Part::Head(1, "A b".into()));
         let Part::Text(t) = &p[1] else { panic!("{p:?}") };

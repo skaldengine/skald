@@ -227,7 +227,11 @@ Pictures arrive as JPEG in the answer. The full PNG remains in `cache/dev/`.
 
 ## Who did it
 
-If the [editor](editor.md) is open, its history says who changed something, and *Review* shows it to you. Over MCP the agent gives its name by itself. On the command line it says so with every command, or once for all of them:
+If the [editor](editor.md) is open, its history says who changed something, and *Review* shows it to you.
+
+![The panel Review beside the scene: Claude changed a lamp and a market stall, Codex moved a cart, each change has the old and the new value and buttons to accept or reject it](../media/site/editor-review.webp)
+
+Over MCP the agent gives its name by itself. On the command line it says so with every command, or once for all of them:
 
 ```sh
 skald --as Claude object set lamp light.power 9

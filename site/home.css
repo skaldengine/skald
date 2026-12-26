@@ -12,7 +12,7 @@
 .home figure:has(video) figcaption { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .5rem; }
 .home :is(.film, figure img, .missing) { border-radius: 8px; }
 .home figure img { width: 100%; height: auto; }
-.editor img { outline: 1px solid var(--line); outline-offset: -1px; }
+:is(.editor, .beside) img { outline: 1px solid var(--line); outline-offset: -1px; }
 .missing { aspect-ratio: 16 / 9; background: var(--quiet); }
 
 .home .top { display: flex; justify-content: space-between; align-items: center; min-height: 5rem; }
@@ -43,8 +43,13 @@ figcaption button.stopped::before { background: currentColor; clip-path: polygon
 .grid figcaption { font-weight: 600; color: var(--fg); }
 .pair figcaption pre { padding: .9rem 1.1rem; }
 
-.agents { display: grid; gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: center; }
-.agents h2 + p { margin: 1.25rem 0 1.75rem; }
+.parts { margin-top: 2.5rem; }
+.parts figcaption span { display: block; font-weight: 400; color: var(--soft); }
+.editor > .note { margin-top: 2rem; }
+
+.beside { display: grid; gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: center; }
+.beside h2 + p { margin: 1.25rem 0 1.75rem; }
+.beside .note { margin-top: 1rem; }
 
 .facts { display: grid; gap: .5rem clamp(2rem, 5vw, 5rem); margin-top: 3rem; }
 .facts dl { display: grid; grid-template-columns: auto 1fr; margin: 0; font-size: 1rem; line-height: 1.5; }
@@ -71,7 +76,7 @@ footer details p { max-width: 60rem; margin-top: .9rem; }
   .head, .facts, .box, .end { grid-template-columns: 5fr 7fr; }
   .head p { max-width: 38rem; }
   .head p, .end > div { padding-top: .4rem; }
-  .agents { grid-template-columns: 5fr 7fr; }
+  .beside { grid-template-columns: 5fr 7fr; }
   .facts h3 { padding-top: .7rem; }
 }
 @media (min-width: 48rem) {

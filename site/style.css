@@ -82,7 +82,7 @@ mark { background: var(--mark); color: inherit; }
 .docs main { min-width: 0; padding: 2rem 1.5rem 4rem; outline: 0; }
 .docs article, .docs .turn, .docs .edit { max-width: 46rem; margin-inline: auto; }
 article h1 { margin: 0 0 1.5rem; font-size: clamp(2.1rem, 4vw, 2.75rem); line-height: 1.08; letter-spacing: -.025em; }
-article h1 + p { font-size: 1.2rem; line-height: 1.55; color: var(--soft); }
+article :is(h1, h1 + blockquote) + p { font-size: 1.2rem; line-height: 1.55; color: var(--soft); }
 article h2 { margin: 3.5rem 0 1rem; font-size: 1.65rem; }
 article h3 { margin: 2.5rem 0 .75rem; font-size: 1.25rem; }
 article h4 { margin: 2rem 0 .5rem; font-size: 1.0625rem; }
@@ -94,6 +94,10 @@ article li::marker { color: var(--soft); }
 article :not(pre) > code { padding: .12em .32em; border-radius: 4px; background: var(--quiet); overflow-wrap: break-word; }
 article :is(h1, h2, h3, h4) code { padding: 0; background: none; }
 article a:has(> code:only-child) { text-decoration-thickness: 1px; }
+article img { height: auto; border-radius: 6px; }
+article p:has(> a > img:only-child) { margin-block: 1.6rem; }
+blockquote { margin: 0 0 1.6rem; padding: .9rem 1.1rem; border-radius: 6px; background: var(--quiet); }
+blockquote p { margin: 0; }
 article pre, article .table { margin: 0 0 1.6rem; }
 article table { font-size: 1rem; line-height: 1.5; }
 article td:first-child { min-width: 7em; }

@@ -28,6 +28,7 @@ fn a_breakpoint_stops_the_game_and_shows_where() {
     let stop = s.until();
     assert_eq!((stop.why, stop.file.as_str(), stop.line), (Why::Breakpoint, FILE, 3));
     let all = debug::stack(1);
+    assert!(all.iter().all(|f| f.file != "skald/debug"), "{all:?}");
     let own: Vec<_> = all.iter().filter(|f| !f.engine).map(|f| (f.name.as_str(), f.line)).collect();
     assert_eq!(own, [("add", 3), ("tick", 10)]);
     assert_eq!(["n", "sum", "count", "last"].map(value), ["1", "0", "1", "nil"]);

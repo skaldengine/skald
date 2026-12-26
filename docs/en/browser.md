@@ -2,6 +2,12 @@
 
 A 2D game can also be played on a web page: whoever opens the address plays, without a download. This is new and still a trial. 3D games do not run in a browser yet.
 
+> The source of the engine and its nightly builds can do this, no released version yet.
+
+![The web page of Meadow: a pixel forest, in front of it a card with the button Play and the keys to walk, strike, roll and pause](../media/site/meadow.webp)
+
+This is [Meadow](https://skaldengine.github.io/play/meadow/), a new game of the kind `topdown2d`. Open it to see what your players would get.
+
 ```sh
 skald play --web      # try it on this computer
 skald build --web     # the finished page

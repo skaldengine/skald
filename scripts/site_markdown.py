@@ -60,6 +60,20 @@ def jpeg_size(p):
     raise ValueError(p)
 
 
+def webp_size(p):
+    d = p.read_bytes()[:30]
+    if d[12:16] == b"VP8 ":
+        w, h = struct.unpack("<HH", d[26:30])
+        return w & 0x3FFF, h & 0x3FFF
+    if d[12:16] == b"VP8X":
+        return int.from_bytes(d[24:27], "little") + 1, int.from_bytes(d[27:30], "little") + 1
+    raise ValueError(p)
+
+
+def picture_size(p):
+    return webp_size(p) if p.suffix == ".webp" else jpeg_size(p)
+
+
 def plain(s):
     s = re.sub(r"!?\[((?:`[^`]*`|[^\]])*)\]\([^)]*\)", r"\1", s)
     return re.sub(r"\*\*|(?<!\w)\*|\*(?!\w)|`", "", s).replace("\\|", "|")
@@ -140,6 +154,10 @@ def markdown(text, link=lambda u: u):
                 f"<table>{th}<tbody>{tb}</tbody></table></div>"
             )
             [note(" ".join(r)) for r in body]
+        elif l.startswith("> "):
+            out.append(f"<blockquote><p>{inline(l[2:], link)}</p></blockquote>")
+            note(l[2:])
+            i += 1
         elif m := re.match(r"(- |\d+\. )", l):
             tag = "ul" if m[1] == "- " else "ol"
             items = []
@@ -153,7 +171,7 @@ def markdown(text, link=lambda u: u):
             [note(t) for t in items]
         else:
             p = []
-            while i < len(L) and L[i].strip() and not re.match(r"```|#{1,4} |\||- |\d+\. ", L[i]):
+            while i < len(L) and L[i].strip() and not re.match(r"```|#{1,4} |\||> |- |\d+\. ", L[i]):
                 p.append(L[i].strip())
                 i += 1
             out.append(f"<p>{inline(' '.join(p), link)}</p>")
