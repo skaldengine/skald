@@ -413,6 +413,7 @@ The new game also brought a meadow of its own. When you no longer want it, delet
 |---|---|
 | "nobody answers at this address" | The host has not chosen *Host a game*, the address is not that of the host, or a firewall is in between. In two windows on one computer the address is `127.0.0.1` |
 | "the files of the game differ: both sides need the same version" | Somebody changed a file after the build. Build again and give everybody the same folder |
+| "the package '…' is 1.0.0 here and 1.1.0 on the server: …" | The same for a [package](packages.md#the-same-packages-on-all-sides) of the game |
 | "the game is full" | `players` in `net.toml` |
 | "that server runs another game", "that server runs another version of the engine" | Another game answers at this address, or it was built with another version of Skald |
 | You see the others, but nobody has a figure at your screen | `p.figure` was not set in `join`, so the engine does not know which figure is yours |
