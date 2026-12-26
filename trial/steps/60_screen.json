@@ -9,7 +9,6 @@
   {"click": "Health …"},
   {"wait": 10},
   {"tree": {"file": "seen/screens_prompt.txt"}},
-  {"key": "Ctrl+A"},
   {"type": "hud"},
   {"key": "Enter"},
   {"settle": 60},
