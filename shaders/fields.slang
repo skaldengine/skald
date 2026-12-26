@@ -1,9 +1,6 @@
 #pragma once
 #include "geometry_test.slang"
-
-static const float TINY = .35;
-static const float TALL = 1000;
-static const float GROW = .6;
+#include "seed_shape.slang"
 
 bool hid(float3 c, float r) { return pc.f->reset == 0 && occluded(c, r, true); }
 
@@ -44,23 +41,9 @@ void cull_blocks_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     if (at + late < most) pc.w->blocks[at] = id;
 }
 
-struct Copy {
-    float3 pos;
-    float scale;
-    float girth;
-    float4 rot;
-    uint kind;
-    float v;
-};
 Copy rooted(Seed s) {
-    Copy c;
-    c.pos = s.pos;
-    c.scale = s.scale;
-    c.girth = s.paint == 0 ? 1 : unpack_u8(s.paint).w * 2;
-    c.rot = normalize(float4(int4(s.rot[0], s.rot[1], s.rot[2], s.rot[3])));
-    c.kind = s.kind;
-    c.v = float(s.variation) / 65535;
-    return c;
+    int4 rot = int4(s.rot[0], s.rot[1], s.rot[2], s.rot[3]);
+    return rooted(s.pos, s.scale, rot, s.kind, s.variation, s.paint);
 }
 Copy underway(Field* f, Walker w, float part) {
     Gait g = f->gaits[w.gait];
@@ -77,57 +60,9 @@ Copy underway(Field* f, Walker w, float part) {
     c.v = float(w.variation) / 65535;
     return c;
 }
-void rows_of(Copy s, float size, out float4 a, out float4 b, out float4 c) {
-    float4 q = s.rot;
-    float3 x = q.xyz * 2, xx = q.xyz * x, w = q.w * x;
-    float xy = q.x * x.y, xz = q.x * x.z, yz = q.y * x.z;
-    float3 wide = float3(size * s.girth, size, size * s.girth);
-    a = float4(float3(1 - xx.y - xx.z, xy - w.z, xz + w.y) * wide, s.pos.x);
-    b = float4(float3(xy + w.z, 1 - xx.x - xx.z, yz - w.x) * wide, s.pos.y);
-    c = float4(float3(xz - w.y, yz + w.x, 1 - xx.x - xx.y) * wide, s.pos.z);
-}
-
 void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float flat_, float4 tint) {
-    float size = s.scale * shrink;
-    Instance i;
-    rows_of(s, size, i.m0, i.m1, i.m2);
-    if (f->walkers == nullptr) {
-        i.p0 = i.m0;
-        i.p1 = i.m1;
-        i.p2 = i.m2;
-    } else {
-        rows_of(old, size, i.p0, i.p1, i.p2);
-    }
-    i.skinned = nullptr;
-    i.mesh = kind.mesh;
-    i.flags = kind.flags;
-    Mesh* m = pc.f->meshes + kind.mesh;
-    float near = length(xform(i.m0, i.m1, i.m2, m->sphere.xyz) - pc.f->cam) - m->sphere.w * size * max(s.girth, 1);
-    float far = seen_through(pc.f, i.flags);
-    if (far > 0 && near < max(far, 6)) i.flags |= I_HOLES;
-    i.scale = size * max(s.girth, 1);
-    i.snow = max(f->snow * (.55 + .6 * s.v), f->least);
-    i.glow = 1;
-    i.variation = s.v;
-    i.tint = tint;
-    i.lod_bias = kind.lod_bias;
-    i.dissolve = -flat_;
-    if (flat_ > 0) i.flags |= I_HOLES;
-    i.materials = m->materials;
+    Instance i = grown(pc.f, f, s, old, kind, shrink, flat_, tint);
     if (kind.paint > 0) i.materials = f->paints + (kind.paint - 1);
-    i.origin = 0;
-    i.rt_first = 0;
-    i.lod_error = 0;
-    i.wet = 0;
-    i.face = nullptr;
-    i.decals = nullptr;
-    i.rays = nullptr;
-    i.channels = 1;
-    i.dirt = 0;
-    i.scars = 0;
-    i.lift = 0;
-    i.own = 0;
-    i.reach = kind.reach;
     pc.f->instances[row] = i;
 }
 
@@ -138,7 +73,7 @@ void look(uint2 id, uint when) {
     float4 tint = float4(1, 1, 1, 0);
     if (f->walkers == nullptr) {
         Seed seed = f->seeds[id.y];
-        if (seed.paint != 0) tint = float4(unpack_u8(seed.paint).rgb * 2, 1);
+        tint = seed_tint(seed.paint);
         s = rooted(seed);
         old = s;
     } else {
@@ -149,41 +84,13 @@ void look(uint2 id, uint when) {
     }
     Kind kind = f->kinds[s.kind];
     if (kind.mesh == NONE || s.scale <= 0 || (kind.flags & I_CLEAR) != 0) return;
-    float d = length(s.pos - pc.f->cam), shrink = 1;
-    float far = f->far * (.4 + .6 * s.v) * (1 - f->fewer * .45);
-    float uneven = kind.far >= TALL ? .6 : .3;
-    if (kind.far > 0) far = kind.far * (1 - uneven + uneven * s.v) * kind.limit;
-    float gone = far > 0 ? d / far : 0;
-    if (gone >= 1) return;
     Mesh* m = pc.f->meshes + kind.mesh;
     if (m->node_count == 0) return;
-    if (kind.far > 0) {
-        shrink = min((1 - gone) * 7, 1);
-        if (kind.amount >= 0) {
-            float rest = min(1.35 - gone * kind.limit * 1.2, 1.08) * kind.amount - s.v;
-            if (rest <= 0) return;
-            shrink *= min(rest * 12.5, 1);
-        } else if (kind.far >= TALL) {
-            s.girth *= 1 + .25 * saturate((d / (kind.far * kind.limit) - .4) / .6);
-        }
-    } else if (gone > .8) shrink = (1 - gone) * 5;
-    if (f->fewer > 0) {
-        float luck = float(id.y * 0x9E3779B1 >> 16) / 65536;
-        shrink *= saturate((1 - f->fewer * saturate((d - 7) / 12) - luck) * 9);
-        if (shrink <= 0) return;
-    }
-    if (f->marks != nullptr) {
-        float age = saturate((f->time - f->marks[id.y / 64].y) / GROW);
-        if (age <= 0) return;
-        shrink *= age * age * (3 - 2 * age);
-    }
-    float points = m->sphere.w * s.scale * pc.f->lod_px / (TINY * d);
-    if (points <= 1) return;
-    shrink *= min((points - 1) * 2, 1);
-    float4 q = s.rot;
-    float3 o = m->sphere.xyz * float3(s.girth, 1, s.girth);
-    float3 c = s.pos + (o + 2 * cross(q.xyz, cross(q.xyz, o) + q.w * o)) * s.scale * shrink;
-    float r = m->sphere.w * s.scale * max(s.girth, 1) * shrink + ((kind.flags & I_WIND) != 0 ? .25 : 0);
+    float d = length(s.pos - pc.f->cam), shrink;
+    if (!stands(pc.f, f, kind, m->sphere.w, id.y, d, s, shrink)) return;
+    float4 ball = seed_ball(s, kind, m->sphere, shrink);
+    float3 c = ball.xyz;
+    float r = ball.w;
 #ifdef OWN_ROOM
     r += kind.reach;
 #endif

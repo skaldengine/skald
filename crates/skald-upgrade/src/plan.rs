@@ -97,6 +97,10 @@ pub fn speaks_old(game: &Path) -> Result<bool> {
     Ok(words(&files)?.files != files)
 }
 pub fn hint(game: &Path) -> Option<String> {
+    if crate::unfinished(game) {
+        let why = "An upgrade of this game was interrupted, so only some of its files are new";
+        return Some(format!("{why}: run skald upgrade again, it puts the old files back first"));
+    }
     speaks_old(game).unwrap_or(false).then(|| {
         "This game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade".into()
     })

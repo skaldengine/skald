@@ -2,7 +2,7 @@ mod help;
 
 use anyhow::bail;
 use help::{ENGINE, GAME, after};
-use skald_upgrade::{Files, Plan, files, plan, recover, write};
+use skald_upgrade::{Files, Plan, files, plan, recover, unfinished, write};
 use std::{
     cell::RefCell,
     fs,
@@ -92,7 +92,10 @@ fn a_run_that_was_killed_is_taken_back_by_the_next_one() {
             game.write(&|s| if s == at { std::panic::resume_unwind(Box::new(0)) } else { Ok(()) })
         }));
         assert!(died.is_err(), "{at}");
+        let half = files(&game.dir).unwrap() != game.before;
+        assert!(unfinished(&game.dir) || !half, "{at}: nobody can tell that only some files are new");
         recover(&game.dir).unwrap();
+        assert!(!unfinished(&game.dir), "{at}");
         game.is_old(&at);
         game.write(&|_| Ok(())).unwrap();
         assert_eq!(files(&game.dir).unwrap(), after(&game.before, &game.plan), "{at}");

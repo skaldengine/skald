@@ -21,6 +21,9 @@ impl Members {
         T::add_methods(&mut all);
         all
     }
+    pub fn is_call(&self, name: &str) -> bool {
+        self.calls.contains_key(name) && self.fields.get(name).is_none_or(|f| f.read.is_none())
+    }
     fn read(&mut self, name: impl Into<String>, rust: &str) {
         self.fields.entry(name.into()).or_default().read = Some(luau(rust));
     }

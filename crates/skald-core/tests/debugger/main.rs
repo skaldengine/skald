@@ -2,6 +2,7 @@
 
 mod components;
 mod errors;
+mod parts;
 mod stage;
 mod steps;
 mod stops;

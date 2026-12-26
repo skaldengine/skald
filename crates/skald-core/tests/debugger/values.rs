@@ -33,7 +33,7 @@ fn values_open_like_drawers() {
     let globals = inside("Globals");
     assert!(globals.iter().map(|g| g.name.as_str()).eq(["tick"]), "{globals:?}");
     let cam = debug::evaluate(0, "cam").unwrap();
-    assert_eq!(cam.kind, "Camera");
+    assert_eq!(cam.kind, "Cam");
     let parts = debug::open(cam.inside).unwrap();
     assert!(parts.iter().any(|p| p.name == "pos" && p.kind == "vector"), "{parts:?}");
 }

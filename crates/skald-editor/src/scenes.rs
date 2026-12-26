@@ -55,7 +55,8 @@ fn free(cx: &Cx, name: &str) -> Result<PathBuf> {
 }
 fn write(cx: &Cx, name: &str) -> Result<()> {
     let dir = free(cx, name)?;
-    let [scene_text, script_text] = skald_edit::scene_texts(name);
+    let game = std::fs::read_to_string(dir.join("game.toml")).unwrap_or_default();
+    let [scene_text, script_text] = skald_edit::scene_texts(name, &game);
     let (scene, script) = (dir.join(format!("scenes/{name}.toml")), dir.join(format!("scripts/{name}.luau")));
     if !script.exists() {
         crate::files::write(&script, script_text.as_bytes())?;

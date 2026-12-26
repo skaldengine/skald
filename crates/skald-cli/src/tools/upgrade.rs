@@ -16,6 +16,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+const BACK: &str = "An earlier upgrade had not finished. It was taken back first";
+
 #[derive(clap::Args)]
 pub struct Opts {
     #[arg(long, help = "Only say what would change, write nothing")]
@@ -30,12 +32,16 @@ pub fn hint(root: &Workspace, game: &str) -> Option<String> {
     skald_upgrade::hint(&root.game(game)).map(|told| format!("Hint: {told}"))
 }
 pub fn all(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
+    let back = !o.dry && recover(&root.game(game))?;
     let (mut missing, mut added) = (missing(&root.game(game)), vec![]);
     if !missing.is_empty() && !o.dry && (o.packages || wants(&missing)?) {
         package::add_to(root, game, &missing)?;
         added = std::mem::take(&mut missing);
     }
     let mut value = run(root, game, o)?;
+    if back {
+        value["note"] = json!(BACK);
+    }
     if !added.is_empty() {
         value["added"] = json!(added);
     }
@@ -75,7 +81,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         more["old_files"] = json!(keep);
     }
     if back {
-        more["note"] = json!("An earlier upgrade had not finished. It was taken back first");
+        more["note"] = json!(BACK);
     }
     Ok(answer(&plan, more))
 }

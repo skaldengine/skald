@@ -1,5 +1,5 @@
-use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things};
-use crate::{Renderer, View};
+use super::{Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things};
+use crate::{Renderer, View, gpu_types::InstanceGpu};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
 use skald_work::part;
@@ -33,9 +33,7 @@ impl Renderer {
         self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
         self.res.stream(cmd, now, self.levels.turn)?;
         let full = self.passes.rays.is_some();
-        if full {
-            self.fields.prepare(&mut self.res, v, now, !self.live)?;
-        }
+        self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         self.want(v)?;
         self.start_afresh();
@@ -82,16 +80,18 @@ impl Renderer {
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
         }
         self.passes.decals.record(cmd, &self.res, &v.decals)?;
-        let (fields, table, rows) = {
+        let (fields, low, table, rows) = {
             part!("fields");
             let sheet = |mesh| self.portraits.index(&self.res, mesh);
             let fields = if full { self.fields.list(cmd, &self.res, v, &sheet)? } else { Default::default() };
-            let copies = (fields.at != 0).then_some(self.stats.copies);
+            let mut low = if full { Default::default() } else { self.fields.low(cmd, &self.res, v, &eye)? };
+            let copies = (fields.at != 0 || low.fields != 0).then_some(self.stats.copies);
             if let Some(r) = self.passes.rays.as_mut().filter(|_| copies.is_some()) {
                 r.geometry.sieve.allow_fields(&self.gpu)?;
             }
             let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
-            (fields, table, rows)
+            low.rows = table + rows[0] as u64 * size_of::<InstanceGpu>() as u64;
+            (fields, low, table, rows)
         };
         if let Some(r) = &mut self.passes.rays {
             r.world.make_room(&self.gpu, &self.res, &skins, rays)?;
@@ -113,11 +113,12 @@ impl Renderer {
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
-        let shades = match &mut self.passes.raster {
+        let Passes { common, raster, .. } = &mut *self.passes;
+        let shades = match raster {
             Some(r) => {
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
-                let stage =
-                    shade::Stage { meshes: &self.res.meshes, arrived, things, table: inst, eye: eye.pos, fresh };
+                let (meshes, lamps) = (&self.res.meshes[..], common.lamps.table());
+                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, fresh, lamps };
                 r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
             }
             None => 0,
@@ -161,7 +162,7 @@ impl Renderer {
             r.kinds = Kinds::of(v, rich);
         }
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
-        let task = Task { things: things.len() as u32, rows, depth, fields, far };
+        let task = Task { things: things.len() as u32, rows, depth, fields, low, far };
         Ok(Ready { now, eye, cur, reset, skins, lists, task, f, skin, tests, looks: own.looks })
     }
 }

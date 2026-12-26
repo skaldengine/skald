@@ -9,14 +9,34 @@ const DOTS: i32 = 1024;
 const WEAK: u64 = 5 << 30;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Lamps {
+    pub most: usize,
+    pub size: u32,
+    pub faces: usize,
+    pub triangles: u32,
+}
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Grade {
     pub reach: &'static [f32],
     pub size: u32,
     pub soft: bool,
     pub triangles: u32,
+    pub lamps: Lamps,
 }
-pub const BASIC: Grade = Grade { reach: &[12.0, 48.0, 192.0], size: 1024, soft: false, triangles: 150_000 };
-pub const MODEST: Grade = Grade { reach: &[10.0, 35.0, 120.0, 420.0], size: 2048, soft: true, triangles: 800_000 };
+pub const BASIC: Grade = Grade {
+    reach: &[12.0, 48.0, 192.0],
+    size: 1024,
+    soft: false,
+    triangles: 150_000,
+    lamps: Lamps { most: 4, size: 256, faces: 6, triangles: 50_000 },
+};
+pub const MODEST: Grade = Grade {
+    reach: &[10.0, 35.0, 120.0, 420.0],
+    size: 2048,
+    soft: true,
+    triangles: 800_000,
+    lamps: Lamps { most: 24, size: 340, faces: 12, triangles: 250_000 },
+};
 impl Grade {
     pub fn of(gpu: &Gpu) -> Self {
         if gpu.limits.built_in || gpu.limits.vram < WEAK { BASIC } else { MODEST }

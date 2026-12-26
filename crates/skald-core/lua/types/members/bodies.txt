@@ -1,0 +1,29 @@
+Object.speed: vector -- Speed of a loose body in m/s. Writing sets it
+Object.spin: vector -- How fast a loose body turns, in rad/s. Writing sets it
+Object.mass: number -- Weight of a loose body in kg, 0 for everything else
+Object.asleep: boolean -- A loose body that lies still and costs nothing
+Object.broken: boolean -- Is this breakable thing broken?
+Object.standing: number -- Which share of a breakable thing still stands, 1 = all of it
+Object.down: boolean -- Does the character lie on the ground?
+Object.holding: Object? -- What it carries, nil if nothing
+Object.push(speed: vector, spin: vector?): () -- Adds to the speed of a loose body, in m/s and rad/s
+Object.kick(impulse: vector, at: vector?): () -- A push in Ns, at a point of the world or in the middle
+Object.force(newtons: vector, at: vector?): () -- A force that acts as long as this is called every step, such as a rocket
+Object.torque(newton_metres: vector): () -- Turns it as long as this is called every step
+Object.nature(keys: { [string]: any }): () -- Changes how a body behaves: gravity, drag, spin_drag, lock, center, belt
+Object.slide(way: vector, options: { up: vector?, step: number?, slope: number?, snap: number?, push: number? }?): { way: vector, grounded: boolean, sliding: boolean, hits: { any } } -- Moves it by hand and stops at walls. For a character, slide is also a number: how fast its standing foot slips, in m/s
+Object.smash(at: vector, impulse: vector, radius: number?, speed: number?): number -- Hits a breakable thing. Returns which share of the push it used up
+Object.crumble(): boolean -- Breaks all of it
+Object.mend(): () -- Makes it whole again
+Object.fall(options: { [string]: any }?): () -- Lets a character fall down: { vel, impulse, at, tone, limp, catch, rise }
+Object.strike(at: vector, impulse: vector, seconds: number?): () -- Hits a limb, which gives way for this long (0.35)
+Object.rise(): boolean -- Lets a fallen character get up
+Object.stand(seconds: number?): () -- Puts a fallen character back on its feet within this time, without a time at once
+Object.slack(bone: string?, share: number?): () -- Makes a limb, or the whole body, limp by this share
+Object.loosen(collider: { [string]: any }, mass: number): () -- Turns a thing in a hand into a loose body with this collider and weight in kg
+Object.grab(item: Object, options: { bone: string?, at: vector?, force: number? }?): () -- Picks up a loose thing and carries it
+Object.throw(speed: vector?): boolean -- Throws what it carries. Without a speed it lets go
+Object.pin(options: { [string]: any }): () -- Fixes a part of a cloth to a place
+Object.unpin(name: string?): number -- Loosens a pin of a cloth, without a name all of them. Returns how many points came loose
+Object.soft(options: { [string]: any }): () -- Changes a soft body: { firm, air }
+Object.slash(a: vector, b: vector, radius: number?): number -- Cuts a cloth between two points. Returns how many triangles were cut

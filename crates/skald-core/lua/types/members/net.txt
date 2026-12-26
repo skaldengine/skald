@@ -1,0 +1,75 @@
+Net.server: boolean -- This program decides: the server, a player who hosts, or a game without a connection
+Net.online: boolean -- Is it connected or hosting?
+Net.again: boolean -- Is this step computed once more, because the server corrected it?
+Net.me: Player? -- The player at this screen
+Net.persons: { Player } -- The players at this computer
+Net.players: { Player } -- All players
+Net.watchers: { Player } -- All who only watch
+Net.hearer: Player? -- While a message is handled: the player at this computer it was for
+Net.state: SharedState -- The values of [state] in net.toml, the same for everybody
+Net.room: string? -- The code of the room this game is in
+Net.relay: string? -- The relay that net.toml names
+Net.world: any -- On the server: the world that stays, { name, new }. nil if this one does not
+Net.recording: boolean -- Does the microphone of this player record right now?
+Net.can_talk: boolean -- Has this player allowed a microphone?
+Net.hook(hear: (...any) -> ...any, walk: (...any) -> ...any): () -- For the module skald/net
+Net.moves(on: boolean): () -- For the module skald/net
+Net.knows(name: string): () -- An error if net.toml does not know this message
+Net.send(name: string, ...: any): () -- A client sends to the server, the server to everybody
+Net.send_as(player: Player, name: string, ...: any): () -- Sends for another player at this computer
+Net.send_to(player: any, name: string, ...: any): () -- On the server: sends to one player or a list of players
+Net.send_near(pos: vector, metres: number, name: string, ...: any): () -- On the server: sends to everybody who is near
+Net.player(figure: Object): Player? -- Whose figure is this?
+Net.person(number: number, options: { [string]: any }?): Player? -- A person at this computer, 1 to 4. With options they sit down
+Net.person_leaves(number: number): () -- A person at this computer stops playing
+Net.hands(): any -- Who sits at this computer: a list of { device, view }
+Net.rewind(player: Player, f: () -> ...any): ...any -- On the server: runs f with everybody standing where this player saw them
+Net.ray(from: vector, dir: vector, most: number, without: Object?): any -- A ray that also hits the figures of players
+Net.stats(player: Player?): any -- Ping, loss and how much was sent
+Net.bot(name: string?): Player? -- On the server: a player without a person
+Net.kick(player: Player, why: string?, ban: number?): () -- On the server: removes a player
+Net.pardon(): () -- On the server: lets everybody in again who was banned
+Net.command(text: string): () -- A command for hosts and helpers, such as "kick Bob"
+Net.host(options: { [string]: any }?): () -- Opens the game for others
+Net.join(address: string, options: { [string]: any }?): () -- Joins the game of somebody else
+Net.describe(options: { [string]: any }?): () -- What others see of this game in the list
+Net.leave(): () -- Ends the connection
+Net.invite(): string -- The address or code others need to join
+Net.find(on: boolean): () -- Looks for open games
+Net.reveal(object: Object, seconds: number, whom: any): () -- On the server: shows an object to players who cannot see it
+Net.known_to(object: Object): { Player } -- On the server: which players know of this object
+Net.knows_of(player: Player, object: Object): boolean -- On the server: does this player know of this object?
+Net.see(metres: number?): () -- On the server: how far players can see, nil = as far as the view reaches
+Net.talk(on: boolean): () -- While it is on, the others hear this player
+Net.voice_to(who: string): () -- On the server: who hears whom, such as everybody or only the team
+Player.id: number -- Its number, from 1
+Player.name: string -- What the player is called
+Player.here: boolean -- Is this player still connected?
+Player.ping: number -- How long a message takes there and back, in ms
+Player.ago: number -- How far in the past this player sees the others, in seconds
+Player.bot: boolean -- Is it a player without a person?
+Player.watcher: boolean -- Does this player only watch?
+Player.watching: Object? -- What a watcher looks at
+Player.sees_all: boolean -- May this player see everything, also behind walls?
+Player.voice: number -- How loud this player talks right now
+Player.muted: boolean -- True: this computer does not play what this player says
+Player.rank: string -- "player", "helper" or "host"
+Player.key: string? -- On the server: a text that always means the same person in this world
+Player.last: any -- On the server: { scene, pos, yaw } of the last visit, nil on the first
+Player.kept: any -- On the server: a table that stays with this player
+Player.input: PlayerInput -- What this player presses
+Player.figure: Object? -- The figure this player moves
+Player.data: SharedState -- The values of [player] in net.toml for this player
+PlayerInput.x: number -- Movement to the right, -1 to 1
+PlayerInput.y: number -- Movement ahead, -1 to 1
+PlayerInput.look_x: number -- How far the view turned sideways in this step, in degrees
+PlayerInput.look_y: number -- How far the view turned up or down in this step, in degrees
+PlayerInput.yaw: number -- Where this player looks, in degrees
+PlayerInput.dir: vector -- Where this player looks, as a direction
+PlayerInput.n: number -- The number of the step
+PlayerInput.wheel: number -- How far the mouse wheel was turned
+PlayerInput.pad: boolean -- Does this player use a gamepad?
+PlayerInput.pressed(button: string): boolean -- Was this button pressed in this step?
+PlayerInput.down(button: string): boolean -- Is this button held?
+PlayerInput.value(button: string): number -- How far a button is pressed, 0 to 1
+PlayerInput.consume(button: string): () -- Uses up a press
