@@ -1,0 +1,319 @@
+[
+ {
+  "note": "The figure, the walls, the rules"
+ },
+ {
+  "run": "mkdir -p characters anims && cp ../other/models/wanderer.skraw models/ && cp ../other/characters/wanderer.toml characters/ && cp ../other/anims/wanderer.toml anims/ && cp ../other/textures/wood_* ../other/textures/cloth_* textures/"
+ },
+ {
+  "run": "sed -n '/^\\[wood\\]/,/^\\[plank\\]/p' ../other/materials.toml | grep -v plank > w && sed -n '/^\\[joint\\]/,$p' ../other/materials.toml >> w && echo '[gold]' >> w && echo 'a = { set = \"steel\", size = 0.5, tint = [1.0, 0.72, 0.25], rough = 0.3 }' >> w && cat w >> materials.toml && rm w && cat materials.toml"
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "unset",
+   "what": "hero",
+   "key": "model"
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "set",
+   "what": "hero",
+   "with": {
+    "character": "wanderer",
+    "scale": 1,
+    "health": {
+     "hp": 100,
+     "safe": 0.5
+    }
+   }
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "get",
+   "what": "hero"
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "add",
+   "parent": "walls",
+   "name": "side",
+   "with": {
+    "model": "palisade",
+    "pos": [
+     -7.5,
+     0,
+     -8.5
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ],
+    "collider": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.4,
+      0.15
+     ],
+     "offset": [
+      0,
+      1.4,
+      0
+     ]
+    }
+   }
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "copy",
+   "what": "walls/side",
+   "count": 5,
+   "step": [
+    0,
+    0,
+    3
+   ]
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "copy",
+   "what": [
+    "walls/side",
+    "walls/side_2",
+    "walls/side_3",
+    "walls/side_4",
+    "walls/side_5",
+    "walls/side_6"
+   ],
+   "count": 1,
+   "step": [
+    15,
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "copy",
+   "what": [
+    "walls/north",
+    "walls/north_2",
+    "walls/north_3",
+    "walls/north_4",
+    "walls/north_5"
+   ],
+   "count": 1,
+   "step": [
+    0,
+    0,
+    18
+   ]
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "copy",
+   "what": [
+    "walls/north",
+    "walls/north_2",
+    "walls/north_4",
+    "walls/north_5"
+   ],
+   "count": 1,
+   "step": [
+    0,
+    0,
+    6
+   ]
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "list",
+   "what": "walls/*"
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "set",
+   "what": "door",
+   "key": "door.needs",
+   "value": [
+    "paid"
+   ]
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "set",
+   "what": [
+    "coin1",
+    "coin2"
+   ],
+   "with": {
+    "paint": {
+     "steel": "gold"
+    },
+    "pickup.pull": 1.5
+   }
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "copy",
+   "what": "coin1",
+   "count": 1,
+   "step": [
+    6,
+    0,
+    -4
+   ]
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "add",
+   "name": "goal",
+   "with": {
+    "pos": [
+     0,
+     0,
+     -8
+    ],
+    "model": "pedestal",
+    "trigger": {
+     "radius": 1.6,
+     "sends": "goal"
+    },
+    "collider": {
+     "shape": "box",
+     "size": [
+      0.45,
+      0.55,
+      0.45
+     ],
+     "offset": [
+      0,
+      0.55,
+      0
+     ]
+    }
+   }
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "add",
+   "name": "guard",
+   "with": {
+    "character": "wanderer",
+    "pos": [
+     5,
+     0,
+     -2
+    ],
+    "mind": {
+     "is": "guard",
+     "team": "plaza",
+     "hp": 60,
+     "route": [
+      [
+       5,
+       0,
+       -2
+      ],
+      [
+       -5,
+       0,
+       -2
+      ]
+     ],
+     "set": {
+      "attacks": [
+       {
+        "clip": "strike",
+        "damage": 20,
+        "reach": [
+         0.6,
+         1.8
+        ]
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "call": "scene",
+  "args": {
+   "do": "set",
+   "thing": "top",
+   "key": "nav",
+   "value": {
+    "area": [
+     -8,
+     -11,
+     8,
+     9
+    ]
+   }
+  }
+ },
+ {
+  "run": "printf '\\n[strike]\\nupper = true\\nkey = [\\n  { t = 0.0, spine = [0, -14, 0], chest = [0, -12, 0] },\\n  { t = 0.20, ease = \"out\", spine = [-22, 0, 0], chest = [-24, 4, 0], hand_r = [0.40, 0.12, 0.05], elbow_r = 40 },\\n  { t = 0.32, ease = \"in\", spine = [16, -22, 0], chest = [22, -18, 0], hand_r = [-0.06, -0.24, -0.58] },\\n  { t = 0.75, spine = [0, -14, 0], chest = [0, -12, 0], hand_r = [0.24, -0.34, -0.30] },\\n]\\n' >> anims/wanderer.toml"
+ },
+ {
+  "write": "scripts/start.luau",
+  "text": "local player = require(\"skald/player\")\nlocal health = require(\"skald/health\")\nlocal score = require(\"skald/score\")\nlocal board = require(\"skald/board\")\nlocal menu = require(\"skald/menu\")\n\nlocal COINS = 3\nlocal hero = world:find(\"hero\")\nlocal me = player.new(hero, { kind = \"third\", view = { dist = 4.5, pitch = 16 } })\nlocal over = nil\n\nsignal(\"paid\", false)\n\nlocal function again() world:load(\"start\") end\nlocal function ends(won)\n    if over ~= nil then return end\n    over = won\n    me.active = false\n    board.banner(if won then \"You are through\" else \"The guard caught you\", 4)\nend\n\non(\"score\", function(ev)\n    if ev.key == \"coins\" and ev.value >= COINS then\n        signal(\"paid\", true)\n        board.banner(\"The door opens\", 2)\n    end\nend)\non(\"goal\", function() ends(true) end)\non(\"died\", function(ev) if ev.who == hero then ends(false) end end)\n\nfunction tick(dt)\n    if input:pressed(\"pause\") then menu.pause({ restart = again }) end\n    if over ~= nil and input:pressed(\"use\") then again() end\nend\nfunction draw()\n    board.count(score.get(\"coins\"), { at = \"top right\", icon = \"star\", text = `of {COINS}` })\n    board.bar(health.of(hero).k, { at = \"bottom left\", text = \"Health\", low = 0.3 })\n    if over ~= nil then board.press(\"use\", \"Play again\") end\nend\n"
+ },
+ {
+  "write": "input.toml",
+  "text": "only = [\"sprint\"]\n[[action]]\nname = \"jump\"\nkeys = [\"Space\"]\npad = [\"South\"]\n[[action]]\nname = \"use\"\nkeys = [\"KeyE\", \"Enter\"]\npad = [\"West\"]\n"
+ },
+ {
+  "run": "rm bots/look.luau"
+ },
+ {
+  "write": "bots/win.luau",
+  "text": "-- scene: start\n-- time: 60\n-- Collects the three coins, goes through the door and to the goal.\nlocal hero = world:find(\"hero\")\nlocal way = { \"coin1\", \"coin2\", \"coin1_2\", \"goal\" }\nlocal n = 1\non(\"goal\", function() pass(\"three coins, the door, the goal\") end)\non(\"died\", function(ev) if ev.who == hero then fail(\"the guard was faster\") end end)\non(\"score\", function() n += 1 end)\nreturn function()\n    local to = world:find(way[n])\n    if not to then return {} end\n    local d = flat(to.pos - hero.pos)\n    if vector.magnitude(d) < 0.01 then return {} end\n    d = vector.normalize(d)\n    local ahead = vector.normalize(flat(cam.target - cam.pos))\n    return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead), sprint = true }\nend\n"
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "list"
+  }
+ },
+ {
+  "call": "check",
+  "args": {}
+ },
+ {
+  "call": "test",
+  "args": {}
+ },
+ {
+  "run": "skald test"
+ }
+]
