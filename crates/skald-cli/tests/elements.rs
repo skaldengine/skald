@@ -156,6 +156,15 @@ fn the_tools_and_layouts_answer_to_their_keys() {
     Project::cellar("tools").run("tools.json", &[]);
 }
 #[test]
+fn what_a_package_brings_goes_into_the_scene_and_stays_as_it_is() {
+    let p = Project::cellar("packs");
+    copy(&steps("lanterns"), &p.0);
+    let models = p.0.join("packages/lanterns/models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::copy(p.0.join("models/cube.skraw"), models.join("post.skraw")).unwrap();
+    p.run("packs.json", &[]);
+}
+#[test]
 fn every_panel_shows_what_it_did() {
     Project::new("panels", "story").run("panels.json", &[]);
 }

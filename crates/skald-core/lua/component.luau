@@ -76,11 +76,12 @@ local function make(e, kind, raw)
     c.object = e
     c._ = {
         id = e.id, kind = kind, first = first, active = active, given = active, awake = _objects.awake(e), on = false,
-        zone = e._place, key = S.key(e),
+        zone = e._place, key = S.key(e, kind.name), of = e,
     }
     setmetatable(c, kind.meta)
     objects[e] = objects[e] or {}
     objects[e][kind.name] = c
+    S.hold(c._)
     S.recall(c)
     L.join(c)
     return c

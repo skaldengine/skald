@@ -32,6 +32,7 @@ Commands for the running dev mode answer with JSON, all commands exit with 1 on 
 | read state | `skald state`, `skald query NAME`, `skald eval "return store"` |
 | find what goes wrong when people play | `skald playtest --runs 10` |
 | find what costs time | `skald perf` |
+| find why the game stutters | `skald perf stutters` |
 | get a whole system from somebody else, such as racing or dialogue | `skald package search racing`, `skald package show racing`, `skald package add racing`, then read the file named in `read` |
 | get a surface or a model | `skald material list`, `skald material new wall --like brick`, `skald model list`, `skald model new box --like crate`, `skald import chair.glb` |
 | get an effect: explosions, fire, dust, slashes and spells with the package `effects` | `skald effect list`, `skald effect new cold_blast --like explosion --color 0.1,0.3,1` |

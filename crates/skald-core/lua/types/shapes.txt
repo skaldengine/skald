@@ -1,0 +1,8 @@
+export type Place = Object | vector
+export type Color = { number }
+export type RayHit = { pos: vector, normal: vector, dist: number, entity: Object?, plant: string?, building: number? }
+export type ShotHit = { pos: vector, normal: vector, dist: number, surface: string, left: number, depth: number, zone: string?, out: vector?, entity: Object? }
+export type WaterHere = { y: number, depth: number, flow: vector, normal: vector, name: string }
+export type NavPath = { points: { vector }, length: number, whole: boolean }
+export type KnownObject = { who: Object, aware: number, level: string, seen: boolean, pos: vector, vel: vector, since: number, how: string, light: number, part: string }
+export type Flow = { who: Object? }

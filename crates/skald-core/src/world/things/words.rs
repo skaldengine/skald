@@ -1,4 +1,5 @@
 use super::{Entity, NAMED, NOW, Things};
+use crate::world::last;
 
 const OFTEN: u32 = 16;
 
@@ -16,7 +17,7 @@ fn sign(word: &str) -> u64 {
     (1u64 << (h >> 58)) | (1u64 << ((h >> 52) & 63))
 }
 fn sign_of(e: &Entity) -> u64 {
-    e.tags.iter().fold(sign(&e.name) | sign(&e.model), |s, t| s | sign(t))
+    e.tags.iter().fold(sign(&e.name) | sign(last(&e.name)) | sign(&e.model), |s, t| s | sign(t))
 }
 impl Words {
     pub fn push(&mut self, e: &Entity) {
@@ -60,8 +61,9 @@ impl Things {
         self.places(NAMED).filter(may).map(|i| &self.all[i]).find(|e| e.name == name)
     }
     pub(crate) fn called<'a>(&'a self, word: &str) -> impl Iterator<Item = &'a Entity> + use<'a> {
-        let (want, signs) = (sign(word), self.words.signs.as_deref());
-        let may = move |i: usize| signs.is_none_or(|s| s[i] & want == want || self.mark[i] & NOW != 0);
+        let (wants, signs) = ([sign(word), sign(last(word))], self.words.signs.as_deref());
+        let fits = move |s: u64| wants.iter().any(|want| s & want == *want);
+        let may = move |i: usize| signs.is_none_or(|s| fits(s[i]) || self.mark[i] & NOW != 0);
         self.all.iter().enumerate().filter(move |(i, _)| may(*i)).map(|(_, e)| e)
     }
 }

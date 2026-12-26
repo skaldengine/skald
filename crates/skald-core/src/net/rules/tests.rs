@@ -1,4 +1,5 @@
 use super::*;
+use crate::{assets::Assets, scene::SceneDesc, world::World};
 #[test]
 fn mistakes_are_named() {
     let e = |t: &str| Rules::parse(t).err().map(|e| format!("{e:#}")).unwrap_or_default();
@@ -22,4 +23,15 @@ fn mistakes_are_named() {
     let r = r.unwrap();
     assert_eq!((r.plans.len(), r.sorts.len(), r.state().fields.len()), (5, 4, 2));
     assert!(r.sorts[0].team == Some(r.sorts[0].own + 1) && r.plans[0].drift.is_some());
+}
+#[test]
+fn a_name_is_found_in_a_group_too() {
+    let r = Rules::parse("[thing.boss]\nmatch = \"name:boss\"").unwrap();
+    let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+    let mut shared = |name: &str| {
+        let id = w.add(name, "");
+        r.sort_of(w.get(id).unwrap()).is_some()
+    };
+    assert!(shared("boss") && shared("arena/boss"));
+    assert!(!shared("subboss") && !shared("boss/hat"));
 }

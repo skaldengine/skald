@@ -89,9 +89,13 @@ fn a_word_finds_the_same_things_once_it_is_asked_for_often() {
     for i in (0..80).step_by(7) {
         w.entities[i].tags = vec!["lamp".into(), format!("t{i}")];
     }
+    w.entities[21].name = "village/cart".into();
+    w.entities[22].name = "village/cart/seat".into();
+    w.entities[24].name = "handcart".into();
     let check = |w: &World| {
-        for t in ["lamp", "t14", "n13", "none", ""] {
-            let on = |e: &&Entity| e.name == t || e.model == t || e.tags.iter().any(|x| x == t);
+        for t in ["lamp", "t14", "n13", "cart", "village/cart", "cart/seat", "none", ""] {
+            let below = |e: &Entity| !t.is_empty() && e.name.ends_with(&format!("/{t}"));
+            let on = |e: &&Entity| e.name == t || below(e) || e.model == t || e.tags.iter().any(|x| x == t);
             let slow: Vec<u32> = w.entities.iter().filter(on).map(|e| e.id).collect();
             assert_eq!(w.near(Vec3::ZERO, 1.0, Some(t)), slow, "{t}");
             let first = w.entities.iter().find(|e| !t.is_empty() && e.name == t).map(|e| e.id);
@@ -99,6 +103,7 @@ fn a_word_finds_the_same_things_once_it_is_asked_for_often() {
         }
     };
     check(&w);
+    assert_eq!(w.near(Vec3::ZERO, 1.0, Some("cart")), [w.entities[21].id]);
     (0..99).for_each(|_| w.entities.asked());
     check(&w);
     (0..2).for_each(|_| w.entities.begin());

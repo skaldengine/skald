@@ -1,5 +1,6 @@
 const path = require("path");
 const vscode = require("vscode");
+const complete = require("./complete");
 const find = require("./find");
 
 const PLAY = { type: "skald", request: "launch", name: "Play and debug" };
@@ -26,19 +27,29 @@ const configurations = {
 };
 
 function activate(context) {
+  const program = () => {
+    const wanted = vscode.workspace.getConfiguration("skald").get("program");
+    return find.program(wanted, path.join(context.extensionPath, "program.txt"));
+  };
   const adapter = {
-    createDebugAdapterDescriptor(session) {
-      const wanted = vscode.workspace.getConfiguration("skald").get("program");
-      const program = find.program(wanted, path.join(context.extensionPath, "program.txt"));
-      return new vscode.DebugAdapterExecutable(program, ["debug"], { cwd: session.configuration.game });
-    },
+    createDebugAdapterDescriptor: (session) =>
+      new vscode.DebugAdapterExecutable(program(), ["debug"], { cwd: session.configuration.game }),
+  };
+  const setUp = async () => {
+    const [folder] = vscode.workspace.workspaceFolders || [];
+    const place = await game(folder);
+    if (folder && place) await complete.complete(program(), folder, place);
+    else vscode.window.showErrorMessage("There is no game here. Open the folder of a game, the one with game.toml.");
   };
   const first = vscode.DebugConfigurationProviderTriggerKind.Dynamic;
   context.subscriptions.push(
     vscode.debug.registerDebugConfigurationProvider("skald", configurations),
     vscode.debug.registerDebugConfigurationProvider("skald", configurations, first),
     vscode.debug.registerDebugAdapterDescriptorFactory("skald", adapter),
+    vscode.commands.registerCommand("skald.completion", setUp),
   );
+  const [folder] = vscode.workspace.workspaceFolders || [];
+  if (folder && find.isGame(folder.uri.fsPath)) complete.offer(context, program(), folder, folder.uri.fsPath);
 }
 
 module.exports = { activate, deactivate() {} };
