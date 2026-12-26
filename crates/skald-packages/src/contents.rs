@@ -36,9 +36,9 @@ pub const NETWORK: [&str; 24] = [
     "match/veil",
     "net",
 ];
-pub static ENDINGS: [&str; 20] = [
+pub static ENDINGS: [&str; 21] = [
     "toml", "luau", "slang", "md", "txt", "json", "csv", "talk", "glb", "skraw", "png", "jpg", "webp", "ktx2", "ies",
-    "wav", "ogg", "flac", "ttf", "otf",
+    "wav", "ogg", "flac", "ttf", "otf", "hgt",
 ];
 const BARE: &str = "LICENSE";
 static KINDS: [(&str, &[&str]); 5] = [
