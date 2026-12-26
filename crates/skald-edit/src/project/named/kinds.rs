@@ -39,7 +39,7 @@ impl Kinds<'_> {
             let name = file.strip_prefix(FOLDER)?.strip_prefix('/')?.strip_suffix(".luau")?;
             declared(name, Owner::Game, file, &self.p.now(file)?).ok()
         });
-        let foreign = |c: &&Component| matches!(c.from, Owner::Package(_));
+        let foreign = |c: &&Component| c.from != Owner::Game;
         let mut all = Components::engine();
         self.p.components.iter().filter(foreign).cloned().chain(made).for_each(|c| drop(all.add(c)));
         all

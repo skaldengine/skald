@@ -16,7 +16,7 @@ impl Editor {
         if self.docs.told.as_ref().is_none_or(|old| !Arc::ptr_eq(old, &told)) {
             let mine: BTreeSet<String> = self.docs.p.unsaved().into_keys().filter(|f| f.starts_with(FOLDER)).collect();
             let mut all = Components::engine();
-            let theirs = told.all.iter().filter(|c| c.from != Owner::Engine && !mine.contains(&c.file));
+            let theirs = told.all.iter().filter(|c| !mine.contains(&c.file));
             let own = self.docs.p.components.iter().filter(|c| c.from != Owner::Engine && mine.contains(&c.file));
             theirs.chain(own).cloned().for_each(|c| drop(all.add(c)));
             if self.docs.p.components != all {
