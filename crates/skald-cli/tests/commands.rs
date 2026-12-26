@@ -2,8 +2,12 @@
 mod agents;
 #[path = "commands/asking.rs"]
 mod asking;
+#[path = "commands/first_game.rs"]
+mod first_game;
 #[path = "commands/mcp.rs"]
 mod mcp;
+#[path = "commands/playing.rs"]
+mod playing;
 
 use serde_json::{Value, json};
 use skald_start::Once;

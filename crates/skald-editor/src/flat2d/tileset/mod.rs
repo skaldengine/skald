@@ -38,7 +38,7 @@ pub const PANEL: PanelInfo = PanelInfo {
 const ACTIONS: &[Action] = &[
     Action::new("tileset.new", "New tile set …", "", |cx| {
         let hint = "Its picture has the same name and lies beside it: tiles/<name>.png, or .aseprite";
-        cx.ed.prompt = Some(Prompt::new("New tile set", hint, "", create));
+        cx.ed.prompt = Some(Prompt::new("New tile set", hint, "", begin));
     })
     .icon(icons::GRID_FOUR)
     .menu("Create"),
@@ -84,20 +84,9 @@ impl crate::Editor {
         true
     }
 }
-fn create(cx: &mut Cx, name: &str) {
-    if let Some(name) = file_name(name) {
-        begin(cx, &name);
-    }
-}
 fn begin(cx: &mut Cx, name: &str) {
-    let file = format!("tiles/{name}.toml");
-    let done = cx.ed.edit(&format!("New tile set {name}"), |p| {
-        p.create(&file)?;
-        let root = p.root(&file).ok_or_else(|| anyhow::anyhow!("{file} is gone"))?;
-        p.set(root, "size", json!(16))
-    });
-    if done.is_some() {
-        cx.ed.open_tiles(&file, "");
+    if let Some(made) = cx.ed.begin_new("tiles", name) {
+        cx.ed.open_tiles(&made.file, "");
     }
 }
 fn create_tile(cx: &mut Cx, name: &str) {

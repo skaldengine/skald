@@ -24,6 +24,7 @@ pub mod environment;
 pub mod files;
 pub mod find;
 pub mod flat2d;
+mod fresh;
 pub mod fuzzy;
 pub mod graph;
 pub mod history;

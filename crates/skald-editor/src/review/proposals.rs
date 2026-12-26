@@ -204,7 +204,7 @@ impl Proposals {
             out["error"] = json!(why);
         }
         if p.due {
-            out["running"] = json!(true);
+            out["state"] = json!("running");
         }
         if !p.said.is_null() {
             out["answer"] = p.said.clone();

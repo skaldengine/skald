@@ -33,9 +33,9 @@ local function load_ball()
     lay(world:spawn({
         model = "physics_ball",
         pos = spot(arm, spoon),
-        mass = 70,
+        body = { mass = 70, fast = true },
         tags = { "ball" },
-        collider = { shape = "sphere", size = { 0.2 }, material = "stone", fast = true },
+        collider = { shape = "sphere", size = { 0.2 }, material = "stone" },
     }))
 end
 function fire(power)
@@ -67,8 +67,8 @@ local function throw()
         model = "physics_ball",
         pos = hero.pos + UP * 1.55 + dir * 0.7,
         scale = 0.42,
-        mass = 6,
-        collider = { shape = "sphere", size = { 0.2 }, material = "stone", fast = true },
+        body = { mass = 6, fast = true },
+        collider = { shape = "sphere", size = { 0.2 }, material = "stone" },
     })
     b.speed = dir * 24 + UP * 2.2
     b.spin = v3(rand(-9, 9), rand(-9, 9), 0)

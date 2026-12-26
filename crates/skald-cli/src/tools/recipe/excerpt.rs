@@ -3,6 +3,7 @@ use std::{collections::BTreeSet, path::Path};
 
 const LONG: usize = 45;
 const SAME: usize = 2;
+const OBJECTS: usize = 8;
 
 pub struct Excerpt {
     pub about: String,
@@ -137,7 +138,8 @@ fn blocks(t: &str) -> Vec<(String, Vec<&str>)> {
     let mut out: Vec<(String, Vec<&str>)> = vec![];
     for l in t.lines() {
         if l.starts_with('[') {
-            let name = l.split('#').next().unwrap_or(l).trim().trim_matches(['[', ']']).to_string();
+            let name = l.split('#').next().unwrap_or(l).trim().trim_matches(['[', ']']);
+            let name = name.strip_prefix("entity").map_or(name.into(), |rest| format!("object{rest}"));
             out.push((name, vec![l]));
         } else if let Some(b) = out.last_mut() {
             b.1.push(l);
@@ -148,13 +150,22 @@ fn blocks(t: &str) -> Vec<(String, Vec<&str>)> {
 fn key(l: &str) -> Option<&str> {
     let (k, _) = l.split_once('=')?;
     let k = k.trim();
-    (!k.is_empty() && k.chars().all(|c| c.is_alphanumeric() || c == '_')).then_some(k)
+    (!k.is_empty() && k.chars().all(|c| c.is_alphanumeric() || "_.".contains(c))).then_some(k)
+}
+fn parts(l: &str) -> Vec<String> {
+    let Some((k, value)) = key(l).zip(l.split_once('=').map(|p| p.1)) else { return vec![] };
+    let mut out = vec![k.to_string()];
+    if value.trim_start().starts_with('{') {
+        let inner = value.split('=').rev().skip(1).filter_map(|p| p.split(['{', ',', ' ']).rfind(|w| !w.is_empty()));
+        out.extend(inner.map(|p| format!("{k}.{p}")));
+    }
+    out
 }
 fn keys(t: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for (name, lines) in blocks(t) {
-        out.extend(lines.iter().filter_map(|l| key(l)).map(|k| format!("{name}.{k}")));
-        out.extend(lines.iter().filter_map(|l| key(l)).map(|k| format!("*.{k}")));
+        out.extend(lines.iter().flat_map(|l| parts(l)).map(|k| format!("{name}.{k}")));
+        out.extend(lines.iter().flat_map(|l| parts(l)).map(|k| format!("*.{k}")));
         out.insert(name);
     }
     out
@@ -162,16 +173,27 @@ fn keys(t: &str) -> BTreeSet<String> {
 fn special(t: &str, known: &BTreeSet<String>, free: bool) -> String {
     let mut out = String::new();
     let mut seen = std::collections::BTreeMap::<String, usize>::new();
+    let mut left = seen.clone();
     for (name, lines) in blocks(t) {
         let at = if free { "*" } else { name.as_str() };
-        let new = |l: &&&str| key(l).is_some_and(|k| !known.contains(&format!("{at}.{k}")));
+        let new = |l: &&&str| parts(l).iter().any(|k| !known.contains(&format!("{at}.{k}")));
         let some = lines.iter().any(|l| new(&l));
         if !some && (known.contains(&name) || free) {
             continue;
         }
-        let n = seen.entry(name.clone()).or_default();
-        *n += 1;
-        if *n > SAME {
+        let mut again = |k: String, most: usize| {
+            let n = seen.entry(k).or_default();
+            *n += 1;
+            *n > most
+        };
+        let mut dull = name == "object";
+        for k in lines.iter().filter(|_| dull).flat_map(|l| parts(l)).collect::<Vec<_>>() {
+            let k = format!("object.{k}");
+            dull &= known.contains(&k) || again(k, SAME);
+        }
+        if dull || again(name.clone(), if name == "object" { OBJECTS } else { SAME }) {
+            let written = lines[0].split(['[', ']']).find(|w| !w.is_empty()).unwrap_or(&name);
+            *left.entry(written.to_string()).or_default() += 1;
             continue;
         }
         let own: Vec<&&str> = if name == "env" { lines.iter().skip(1).filter(new).collect() } else { vec![] };
@@ -184,8 +206,8 @@ fn special(t: &str, known: &BTreeSet<String>, free: bool) -> String {
             .map_or(0, |k| k + 1);
         body[..last].iter().for_each(|l| out += &format!("{l}\n"));
     }
-    for (name, n) in seen.into_iter().filter(|s| s.1 > SAME) {
-        out += &format!("# … {} more [{name}]\n", n - SAME);
+    for (name, n) in left {
+        out += &format!("# … {n} more [{name}]\n");
     }
     out
 }
@@ -218,6 +240,17 @@ mod tests {
         let s = special(new, &keys(BASE), false);
         assert_eq!(s, "[env]\nhaze = 3\n[[mist]]\nsize = 4\n[[mist]]\nsize = 5\n# … 1 more [mist]\n");
         assert_eq!(header(new, '#'), "Shows mist. Two of them.");
+    }
+    #[test]
+    fn objects_are_shown_for_what_is_new_about_them() {
+        let lamp = |n: &str, light: &str| format!("[[object]]\nname = \"{n}\"\nlight = {{ {light} }}\n");
+        let plain = ["a", "b", "c"].map(|n| lamp(n, "power = 3")).concat();
+        let t = format!("{plain}{}[[object]]\nlight.kind = \"tube\"\n", lamp("d", "power = 3, size = [1, 2]"));
+        let s = special(&t, &keys(BASE), false);
+        let shown = ["\"a\"", "\"b\"", "\"c\"", "\"d\"", "light.kind"].map(|w| s.contains(w));
+        assert_eq!(shown, [true, true, false, true, true], "{s}");
+        assert!(s.ends_with("# … 1 more [object]\n"), "{s}");
+        assert!(keys(&t).contains("object.light.size"));
     }
     #[test]
     fn long_rows_are_cut() {

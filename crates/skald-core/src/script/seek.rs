@@ -1,6 +1,6 @@
 use super::{
     R,
-    access::{V3, attempt, with},
+    access::{V3, amount, attempt, with},
     entity::Ent,
     error::bad,
     nav::{agent, mesh},
@@ -63,8 +63,16 @@ fn tests(lua: &Lua, t: &Table) -> R<Vec<(String, f32, Test)>> {
                 _ => bad(format!("nav:seek: '{k}' needs a place or an entity")),
             }
         };
-        let num = |i: usize, or: f32| -> R<f32> { Ok(get(i)?.as_f32().unwrap_or(or)) };
-        let own = v.as_f32().unwrap_or(1.0);
+        let num = |i: usize, or: f32| -> R<f32> {
+            match get(i)? {
+                Value::Nil => Ok(or),
+                v => match amount(&v) {
+                    Some(x) => Ok(x as f32),
+                    None => bad(format!("nav:seek: '{k}' needs a number in place {i}, not a {}", v.type_name())),
+                },
+            }
+        };
+        let own = amount(&v).unwrap_or(1.0) as f32;
         let (weight, test) = match &k[..] {
             "range" => (num(4, 1.0)?, Test::Range(point(1)?, num(2, 0.0)?, num(3, 10.0)?)),
             "path" => (own, Test::Path),

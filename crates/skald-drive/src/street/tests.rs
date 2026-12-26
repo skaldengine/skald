@@ -138,6 +138,28 @@ fn it_brakes_for_somebody_who_steps_out() {
     assert!(honks > 0);
 }
 #[test]
+fn whoever_was_pushed_aside_on_a_crossing_drives_on_from_there() {
+    let mut f = flow(Net::build(&plus(), &ruled(Rule::Lights)).unwrap(), 20);
+    let mut ways = std::collections::BTreeSet::new();
+    for _ in 0..60 * 240 {
+        f.step(1.0 / 60.0, &[]);
+        let inside = |a: &Agent| {
+            let l = &f.net.links[a.link as usize];
+            matches!(l.kind, LinkKind::Turn { .. }) && a.s > l.path.len * 0.4 && a.s < l.path.len * 0.6
+        };
+        let Some(i) = f.agents.iter().position(inside).filter(|i| ways.insert(f.agents[*i].link)) else { continue };
+        let (link, (pos, dir)) = (f.agents[i].link, f.agents[i].spot(&f.net, 0.0));
+        f.agents[i].loose = true;
+        (0..30).for_each(|_| f.step(1.0 / 60.0, &[]));
+        assert!(f.rejoin(i, pos + super::path::right(dir) * 0.8, dir), "it stands on way {link} forever");
+        assert_eq!(f.agents[i].link, link);
+        assert!((f.agents[i].spot(&f.net, 0.0).0 - pos).length() < 1.2);
+        (0..60 * 20).for_each(|_| f.step(1.0 / 60.0, &[]));
+        assert!(f.agents[i].link != link, "it never left the crossing");
+    }
+    assert!(ways.len() > 3, "only {} ways were tried", ways.len());
+}
+#[test]
 fn a_route_follows_the_lanes() {
     let n = Net::build(&plus(), &TrafficDesc::default()).unwrap();
     let way = n.route(Vec3::new(-200.0, 0.0, 2.0), Vec3::new(2.0, 0.0, -200.0), Some(Vec3::X)).unwrap();

@@ -37,6 +37,9 @@ pub(super) fn hold(ed: &mut Editor, folder: &Folder, r: &Request, args: &Args) -
     answer.more.extend(waits.more);
     Ok(Some(answer))
 }
+pub(super) fn carries(name: &str) -> bool {
+    name.starts_with("file.") || ["scene.new", "data.new"].contains(&name)
+}
 pub(super) fn is_of_git(action: &Action) -> bool {
     action.group() == "git" && action.effect == Effect::Runs
 }
@@ -96,7 +99,7 @@ fn act_as_asked(q: &mut Project, folder: &Folder, scene: &str, p: &Proposal) -> 
     acts::act_as(q, folder, Some(scene), &p.cmd, &p.args(), run).map(|done| done.0)
 }
 fn carry_out(ed: &mut Editor, p: &Proposal) -> Result<()> {
-    let carries = p.cmd.starts_with("file.") || p.cmd == "scene.new";
+    let carries = carries(&p.cmd);
     ensure!(!carries || !ed.play.on(), PLAYS);
     let folder = Folder::open(&ed.root, &ed.game)?;
     ed.disk_changed();

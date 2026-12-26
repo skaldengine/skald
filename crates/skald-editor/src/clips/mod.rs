@@ -77,14 +77,8 @@ impl crate::Editor {
     }
 }
 fn create_file(cx: &mut Cx, name: &str) {
-    let Some(name) = file_name(name) else { return };
-    let file = format!("anims/{name}.toml");
-    let done = cx.ed.edit("New animation file", |p| {
-        p.create(&file)?;
-        p.add_table(&file, "stand", false, json!({ "key": [{ "t": 0 }] }))
-    });
-    if done.is_some() {
-        cx.ed.open_clips(&file);
+    if let Some(made) = cx.ed.begin_new("anims", name) {
+        cx.ed.open_clips(&made.file);
         cx.ed.clips.name = "stand".into();
     }
 }

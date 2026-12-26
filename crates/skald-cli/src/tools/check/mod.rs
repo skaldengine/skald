@@ -74,7 +74,12 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
             err.insert(format!("{e:#}"));
         }
     }
-    Ok(err.into_iter().collect())
+    Ok(once(err))
+}
+fn once(all: Errors) -> Vec<String> {
+    let told: Vec<String> =
+        all.iter().filter_map(|e| e.strip_prefix("Scene '")?.split_once("': ")).map(|t| t.1.into()).collect();
+    all.into_iter().filter(|e| !told.contains(e)).collect()
 }
 fn shaders(root: &Workspace, a: &Assets, err: &mut Errors) -> Result<()> {
     let shelf = Shelf::load(&a.shaders());
