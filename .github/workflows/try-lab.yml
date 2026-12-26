@@ -1,0 +1,46 @@
+name: Try the lab
+on:
+  push:
+    branches: [try-lab-repairs]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: try-lab-repairs
+jobs:
+  lab:
+    name: Bots of the laboratory, now and before the tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - id: tools
+        uses: ./.github/actions/setup
+        with:
+          shaders: "false"
+      - run: pip install --break-system-packages numpy scipy pillow numba
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: none
+          restore-keys: tests-Linux-${{ steps.tools.outputs.rust }}-
+      - name: Programs
+        run: |
+          python3 scripts/ci/stamp.py restore
+          cargo build --locked --profile fast --workspace --bin skald
+          rm -f tests/lab/budget.toml
+      - name: Models
+        run: python3 scripts/ci/lab_make.py --skald target/fast/skald --limit 1200
+      - name: How much the bots depend on their start
+        run: |
+          mkdir -p out
+          python3 scripts/ci/lab_vary.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: played
+          path: out
+          retention-days: 14
