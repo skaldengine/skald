@@ -100,6 +100,9 @@ impl SceneDesc {
         s.check_zones(a, name)?;
         Ok(s)
     }
+    pub fn prefab(a: &Folder, name: &str) -> Result<()> {
+        Prefabs::new(a).plain(name).map(drop)
+    }
     pub fn head(a: &Folder, name: &str) -> Result<Self> {
         let file = format!("scenes/{name}.toml");
         let text = a.text(&file)?;

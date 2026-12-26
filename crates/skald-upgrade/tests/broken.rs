@@ -2,7 +2,7 @@ mod help;
 
 use anyhow::bail;
 use help::{ENGINE, GAME, after};
-use skald_upgrade::{Files, Plan, files, plan, recover, unfinished, write};
+use skald_upgrade::{Files, Plan, files, last, plan, recover, unfinished, write};
 use std::{
     cell::RefCell,
     fs,
@@ -68,7 +68,7 @@ fn a_whole_run_swaps_everything_and_keeps_the_old_files() {
     for c in &game.plan.changes {
         assert_eq!(fs::read(game.dir.join("cache/upgrade/x").join(&c.old)).unwrap(), c.before);
     }
-    assert!(!recover(&game.dir).unwrap());
+    assert!(recover(&game.dir).unwrap().is_none());
     assert_eq!(files(&game.dir).unwrap(), after(&game.before, &game.plan));
 }
 
@@ -128,4 +128,66 @@ fn work_that_was_saved_in_between_is_not_lost() {
     game.is_old("between");
     let saved = game.dir.join("cache/upgrade/x/changed_since/scenes/start.toml");
     assert_eq!(fs::read_to_string(saved).unwrap(), "# saved after the crash\n");
+}
+
+fn killed(at: &str, run: impl Fn(&dyn Fn(&str) -> anyhow::Result<()>) -> anyhow::Result<()>) {
+    let stop =
+        |s: &str| -> anyhow::Result<()> { if s == at { std::panic::resume_unwind(Box::new(0)) } else { Ok(()) } };
+    assert!(catch_unwind(AssertUnwindSafe(|| run(&stop))).is_err(), "{at}");
+}
+
+#[test]
+fn a_killed_run_is_taken_back_in_a_moved_game_without_its_cache() {
+    let game = Game::new("moved");
+    killed("swapped scenes/start.toml", |step| game.write(step));
+    fs::remove_dir_all(game.dir.join("cache")).unwrap();
+    let there = game.dir.with_extension("there");
+    fs::remove_dir_all(&there).ok();
+    fs::rename(&game.dir, &there).unwrap();
+    let back = recover(&there);
+    let now = files(&there);
+    fs::remove_dir_all(&there).unwrap();
+    let back = back.unwrap().unwrap();
+    assert!(back.changed.is_none() && back.files.contains(&"scenes/start.toml".to_string()));
+    assert_eq!(now.unwrap(), game.before);
+}
+
+#[test]
+fn a_finished_upgrade_is_taken_back_unless_somebody_worked_on() {
+    let game = Game::new("undo");
+    let keeps = [game.dir.join("cache/upgrade/x")];
+    assert!(last(&game.dir, &keeps).unwrap().is_none(), "there was no upgrade yet");
+    assert!(game.write(&|s| if s == "checked" { bail!("no") } else { Ok(()) }).is_err());
+    fs::write(game.dir.join("scenes/start.toml"), "# work\n").unwrap();
+    assert!(last(&game.dir, &keeps).unwrap().is_none(), "an upgrade that failed is none");
+    fs::write(game.dir.join("scenes/start.toml"), &game.before["scenes/start.toml"]).unwrap();
+    game.write(&|_| Ok(())).unwrap();
+    let scene = game.dir.join("scenes/start.toml");
+    let new = fs::read(&scene).unwrap();
+    fs::write(&scene, "# newer\n").unwrap();
+    let told = last(&game.dir, &keeps).err().unwrap().to_string();
+    assert!(told.starts_with("Changed since the upgrade: scenes/start.toml. "), "{told}");
+    fs::write(&scene, new).unwrap();
+    let taken = last(&game.dir, &keeps).unwrap().unwrap();
+    taken.write(&game.dir, &|_| Ok(())).unwrap();
+    game.is_old("undo");
+    assert!(keeps[0].join("taken_back/scripts/components/drum.luau").exists(), "the new files are kept as well");
+    assert!(last(&game.dir, &keeps).unwrap().is_none());
+    game.write(&|_| Ok(())).unwrap();
+    assert!(last(&game.dir, &keeps).unwrap().is_some());
+}
+
+#[test]
+fn a_way_back_that_was_killed_leaves_the_upgraded_game() {
+    for at in ["begun", "swapped scenes/start.toml", "removed scripts/components/drum.luau", "checked"] {
+        let game = Game::new("undo_killed");
+        let keeps = [game.dir.join("cache/upgrade/x")];
+        game.write(&|_| Ok(())).unwrap();
+        let taken = last(&game.dir, &keeps).unwrap().unwrap();
+        killed(at, |step| taken.write(&game.dir, step));
+        recover(&game.dir).unwrap();
+        assert_eq!(files(&game.dir).unwrap(), after(&game.before, &game.plan), "{at}");
+        last(&game.dir, &keeps).unwrap().unwrap().write(&game.dir, &|_| Ok(())).unwrap();
+        game.is_old(at);
+    }
 }

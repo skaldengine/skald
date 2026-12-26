@@ -1,5 +1,6 @@
 use super::{
     Shelf,
+    ask::Ask,
     cards::{self, Tile},
     folder::{self, Goal, Pick},
     make::{Made, Run},
@@ -24,6 +25,7 @@ pub struct Form {
     checked: Option<(String, Result<PathBuf, String>, Instant)>,
     problem: Option<String>,
     lacking: Option<(String, PathBuf)>,
+    ask: Option<Ask>,
     fresh: bool,
 }
 impl Form {
@@ -40,6 +42,7 @@ impl Form {
             checked: None,
             problem: None,
             lacking: None,
+            ask: None,
             fresh: true,
         }
     }
@@ -51,6 +54,10 @@ impl Form {
     }
     pub fn ui(&mut self, ui: &mut Ui) -> Option<PathBuf> {
         let made = self.finish(ui);
+        if self.ask.is_some() {
+            self.question(ui);
+            return made;
+        }
         let low = 132.0;
         let high = (ui.available_height() - low).max(150.0);
         ScrollArea::vertical().max_height(high).min_scrolled_height(high).auto_shrink([false, false]).show(ui, |ui| {
@@ -135,7 +142,7 @@ impl Form {
             let b = if ready { b.fill(theme::ACCENT) } else { b };
             if ui.add_enabled(ready, b).clicked() {
                 match lacking {
-                    Some(dir) => self.begin(Run::load(dir, self.name.clone())),
+                    Some(dir) => self.begin(Run::load(dir, self.name.clone(), false)),
                     None => self.start(),
                 }
             }
@@ -146,6 +153,14 @@ impl Form {
             };
             ui.add(egui::Label::new(RichText::new(text).size(12.0).color(ink)).wrap());
         });
+    }
+    fn question(&mut self, ui: &mut Ui) {
+        let Some(ask) = self.ask.take() else { return };
+        match ask.ui(ui) {
+            Some(true) => self.begin(Run::load(ask.dir, ask.name, true)),
+            Some(false) => (self.problem, self.lacking) = (Some(ask.refused()), Some((self.key(), ask.dir))),
+            None => self.ask = Some(ask),
+        }
     }
     fn key(&self) -> String {
         format!("{}\n{}", self.at, self.name)
@@ -184,8 +199,9 @@ impl Form {
         self.checked = None;
         ui.ctx().request_repaint();
         match run.end() {
-            Ok(Made { dir, lacks: None }) => return Some(dir),
-            Ok(Made { dir, lacks }) => (self.lacking, self.problem) = (Some((self.key(), dir)), lacks),
+            Ok(Made { dir, lacks: None, asks }) if asks.is_empty() => return Some(dir),
+            Ok(Made { dir, lacks: None, asks }) => self.ask = Some(Ask { dir, name: self.name.clone(), all: asks }),
+            Ok(Made { dir, lacks, .. }) => (self.lacking, self.problem) = (Some((self.key(), dir)), lacks),
             Err(why) => self.problem = Some(why),
         }
         None

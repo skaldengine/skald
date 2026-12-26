@@ -63,6 +63,13 @@ local function recall(k, n)
     if at and at.n == n then copy(at.of, k.of, k.names, true) end
 end
 
+local function start(e, ...)
+    local before = _now.of
+    _now.of = e.of
+    go(e.f, ...)
+    _now.of = before
+end
+
 raw:hook(function(name, ...)
     if name == "games" then
         if found then go(found, ...) end
@@ -70,8 +77,8 @@ raw:hook(function(name, ...)
     end
     local list = heard[name]
     if not list then return end
-    for _, f in table.clone(list) do
-        if table.find(list, f) then go(f, ...) end
+    for _, e in table.clone(list) do
+        if table.find(list, e) then start(e, ...) end
     end
 end, function(e, p, dt)
     if not walk then return end
@@ -86,11 +93,13 @@ end)
 function net.on(name, f)
     if not own[name] then raw:knows(name) end
     heard[name] = heard[name] or {}
-    table.insert(heard[name], f)
-    return function()
-        local i = table.find(heard[name], f)
+    local e = { f = f, of = _now.of }
+    table.insert(heard[name], e)
+    local function off()
+        local i = table.find(heard[name], e)
         if i then table.remove(heard[name], i) end
     end
+    return if e.of then _now.own(e.of, off) else off
 end
 
 function net.move(f)
@@ -151,12 +160,12 @@ on_tick(function(dt)
         end
     end
     for _, e in due do
-        if not e.off then go(e.f) end
+        if not e.off and not (e.of and e.of._.over) then start(e) end
     end
 end, -1)
 
 function net.after(seconds, f)
-    local e = { left = seconds, f = f }
+    local e = { left = seconds, f = f, of = _now.of }
     table.insert(later, e)
     return function()
         e.off = true

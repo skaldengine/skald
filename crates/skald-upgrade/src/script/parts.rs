@@ -5,6 +5,11 @@ use crate::{
 };
 use anyhow::Result;
 
+const MISSING: [&str; 5] = ["by", "other", "target", "killer", "victim"];
+const THERE: [&str; 4] = ["who", "object", "e", "hero"];
+const BEFORE: [&str; 11] = ["=", "return", "if", "elseif", "while", "until", "and", "or", "(", ",", "{"];
+const AFTER: [&str; 13] = ["==", "~=", "<", ">", "<=", ">=", "..", "+", "-", "*", "/", "%", "//"];
+
 pub fn parts(page: &mut Page) -> Result<()> {
     let text = page.text.clone();
     let code = Code::read(&text);
@@ -62,6 +67,17 @@ fn call(code: &Code, i: usize, edits: &mut Edits) -> Result<(), String> {
     let method = |edits: &mut Edits, word: &str| {
         let (first, second) = (args[0], args[1]);
         let (before, after) = target(code, first)?;
+        let end = code.after(i + 3);
+        let before = match (word, may_miss(code, first)) {
+            ("get", Some(who)) if before.is_empty() && !matches!(code.word(end), "." | ":" | "[") => {
+                let open = if stands_alone(code, i, end) { "" } else { "(" };
+                if !open.is_empty() {
+                    edits.add(code.all[end - 1].at.end, ")");
+                }
+                format!("{open}{who} and ")
+            }
+            _ => before.into(),
+        };
         edits.put(start..code.all[first.0].at.start, before);
         let from = code.all[first.1 - 1].at.end..code.all[second.0].at.start;
         edits.put(from, format!("{after}:{word}("));
@@ -83,6 +99,16 @@ fn call(code: &Code, i: usize, edits: &mut Edits) -> Result<(), String> {
         }
         _ => Err(format!("{name}.{what} has no new form, it goes on working through skald/parts")),
     }
+}
+fn may_miss<'t>(code: &Code<'t>, (from, to): (usize, usize)) -> Option<&'t str> {
+    let chain = (from..to).all(|i| if (i - from) % 2 == 0 { code.name(i).is_some() } else { code.word(i) == "." });
+    let last = code.word(to - 1);
+    let misses = if to == from + 1 { MISSING.contains(&last) } else { !THERE.contains(&last) };
+    (chain && misses).then(|| &code.text[code.span(from, to)])
+}
+fn stands_alone(code: &Code, from: usize, end: usize) -> bool {
+    let before = from.checked_sub(1).map_or("", |i| code.word(i));
+    BEFORE.contains(&before) && !AFTER.contains(&code.word(end))
 }
 fn part(code: &Code, (from, to): (usize, usize), edits: &mut Edits) {
     let old = code.string(from).filter(|_| to == from + 1);
