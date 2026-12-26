@@ -167,7 +167,7 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
 fn wheels(w: &Wire, cx: &Cx, i: Item) {
     let p = &cx.ed.docs.p;
     let own = Some(i).filter(|i| objects::has(p, *i, "wheel"));
-    for i in own.into_iter().chain(objects::wheels(p, i)) {
+    for i in own.into_iter().chain(objects::wheels_below(p, i)) {
         let Some(at) = super::gizmo::world(cx, i) else { continue };
         let r = p.value(i, "wheel.radius").and_then(|v| v.as_f64()).unwrap_or(0.35) as f32 * at.scale.x;
         w.circle(at.pos, at.rot * Vec3::Y * r, at.rot * Vec3::Z * r);

@@ -9,7 +9,7 @@ pub fn component(p: &Project, item: Item, name: &str) -> Option<Value> {
 pub fn has(p: &Project, item: Item, name: &str) -> bool {
     p.object_at(item).is_some_and(|(all, i)| p.object_values(&all, i).has(name))
 }
-pub fn wheels(p: &Project, item: Item) -> Vec<Item> {
+pub fn wheels_below(p: &Project, item: Item) -> Vec<Item> {
     let Some((all, i)) = p.object_at(item) else { return vec![] };
     if !p.object_values(&all, i).has("vehicle") {
         return vec![];

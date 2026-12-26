@@ -29,7 +29,7 @@ pub fn of(w: &View, p: &Project, i: Item, out: &mut Vec<Dot>) {
             put(i, "light.dir", "Shines towards".into(), Affine3A::from_rotation_translation(rot, lamp), to);
         }
     }
-    for (k, wheel) in objects::wheels(p, i).into_iter().enumerate() {
+    for (k, wheel) in objects::wheels_below(p, i).into_iter().enumerate() {
         let above = p.object_at(wheel).and_then(|(all, at)| p.object_item(&all, all.parent(at)?));
         let (Some((at, rot, size)), Some(own)) = (above.and_then(|a| seat(w, p, a)), seat(w, p, wheel)) else {
             continue;
