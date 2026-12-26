@@ -95,6 +95,9 @@ jobs:
             exit
           fi
           if [ "$KIND" = together ]; then
+            sudo apt-get install -y gdb > /dev/null
+            printf '#!/usr/bin/env bash\nif [ "$1" = edit ] && [ "$2" = --mute ]; then\n  exec gdb -q -batch -ex "handle SIGPIPE nostop noprint pass" -ex run -ex bt -ex "info registers" -ex "x/6i \$pc" -ex "thread apply all bt 12" -ex "quit \$_isvoid(\$_exitcode)" --args %s "$@"\nfi\nexec %s "$@"\n' "$skald" "$skald" > "$RUNNER_TEMP/skald"
+            cat "$RUNNER_TEMP/skald"; chmod +x "$RUNNER_TEMP/skald"; skald=$RUNNER_TEMP/skald
             bash scripts/editor_together.sh "$skald" "$RUNNER_TEMP/editor/yard" "$out" 1366x768 1
             exit
           fi
