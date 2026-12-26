@@ -64,7 +64,7 @@ fn rounded(from: Vec3, ahead: Vec3, corners: &[Vec3]) -> Vec<Vec3> {
 pub(super) fn build(w: &mut World, id: u32, corners: &[Vec3], o: &Opts, net: Option<usize>) -> R<Way> {
     let Some(seed) = w.garage.as_mut().map(|g| g.dice()) else { return bad("there are no cars in this scene") };
     let Some(g) = &w.garage else { return bad("there are no cars in this scene") };
-    let Some(v) = g.cars.get(&id) else { return bad("the car no longer exists") };
+    let Some(v) = g.one(id) else { return bad("the car no longer exists") };
     let (size, forward) = (v.make.desc.size, v.car.forward().with_y(0.0).normalize_or(Vec3::NEG_Z));
     let way = rounded(v.car.origin(), forward, corners);
     if way.len() < 6 {
