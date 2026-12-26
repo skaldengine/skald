@@ -20,7 +20,7 @@ fn open(kind: &str) -> Assets {
         skald_start::create(&game, kind, skald_start::kind(kind).unwrap()).unwrap();
         let font = root.join("cache/cooked/font.json");
         std::fs::create_dir_all(font.parent().unwrap()).unwrap();
-        std::fs::write(font, r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
+        std::fs::write(font, include_str!("../../../assets/font.json")).unwrap();
         let info: toml::Table = toml::from_str(&std::fs::read_to_string(game.join("game.toml")).unwrap()).unwrap();
         for name in info.get("packages").and_then(|p| p.as_table()).into_iter().flat_map(|t| t.keys()) {
             let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(name);
@@ -36,7 +36,7 @@ fn heap(g: &mut Game) -> f64 {
     g.eval("return collectgarbage('count')").unwrap().parse().unwrap()
 }
 
-const RUNS: usize = 7;
+const RUNS: usize = 5;
 const STEPS: usize = 600;
 
 #[test]
@@ -103,4 +103,32 @@ fn where_the_slowest_step_comes_from() {
     println!(
         "ALL {how} middle {middle:.3} | second highest that comes again {again:.3} | mean of ten {ten:.3} | second highest seen {seen:.3}"
     );
+}
+
+#[test]
+#[ignore = "measures, run it alone"]
+fn what_a_drawing_call_costs() {
+    let a = open("empty");
+    let mut g = Game::new(&a, &a.info.start, Default::default()).unwrap();
+    let calls = [
+        ("nothing", "k = k"),
+        ("text", "ui:text(10, 20, 'Day 12, 08:30', { size = 18, color = INK, spacing = 0 })"),
+        ("text without options", "ui:text(10, 20, 'Day 12, 08:30')"),
+        ("measure", "ui:measure('Day 12, 08:30', 18, 0)"),
+        ("rect", "ui:rect(10, 20, 30, 40, INK, 5)"),
+        ("push and pop", "ui:push({ pivot = { 10, 20 }, scale = 1.5 }) ui:pop()"),
+        ("label", "ui:label(10, 20, 'Day 12, 08:30', { size = 18, color = INK })"),
+    ];
+    for (name, call) in calls {
+        let code = format!("local INK = {{ 1, 0.5, 0.2, 1 }} for k = 1, 500 do {call} end");
+        let mut each = vec![];
+        for _ in 0..200 {
+            let at = std::time::Instant::now();
+            g.eval(&code).unwrap();
+            each.push(at.elapsed().as_secs_f64() * 1e9 / 500.0);
+            g.tick(&a, Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();
+        }
+        each.sort_by(f64::total_cmp);
+        println!("CALL {name}: {:.0} ns", each[50]);
+    }
 }

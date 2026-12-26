@@ -5,21 +5,52 @@ on:
 permissions:
   contents: read
 jobs:
+  build:
+    name: Build ${{ matrix.side }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - side: old
+            from: aecd99a44fff8b54337af50514d586a31dd7975e
+          - side: options
+            from: a83596c19ddd4ce15e8128cfd81573dc633ebe11
+          - side: both
+            from: HEAD
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: |
+          git rm -rq crates/skald-core crates/skald-ui
+          git checkout ${{ matrix.from }} -- crates/skald-core crates/skald-ui
+          cargo test --no-run --locked --profile fast -p skald-cli --test peaks --message-format json > built.json
+          cp "$(jq -r 'select(.executable != null and .target.name == "peaks") | .executable' built.json | tail -1)" peaks-${{ matrix.side }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peaks-${{ matrix.side }}
+          path: peaks-${{ matrix.side }}
   measure:
     name: Peaks
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: cargo test --no-run --locked --profile fast -p skald-cli --test peaks --test scenes --message-format json > built.json
+        with:
+          sound: "true"
+          shaders: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/bin
+          merge-multiple: true
+      - run: chmod +x "$RUNNER_TEMP"/bin/*
       - working-directory: crates/skald-cli
         run: |
-          bin() { jq -r "select(.executable != null and .target.name == \"$1\") | .executable" ../../built.json | tail -1; }
-          peaks=$(bin peaks); scenes=$(bin scenes)
-          "$scenes" how_long --ignored --nocapture 2>&1 | grep -E "MEASURED|panicked|missing"
-          "$scenes" 2>&1 | tail -3
-          SKALD_JIT=hot "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"
-          SKALD_JIT=0 "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"
-          SKALD_JIT=0 SKALD_GC=0 "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"
-          SKALD_JIT=0 SKALD_HANDS=0 "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"
+          for turn in 1 2; do for side in old options both; do
+            "$RUNNER_TEMP/bin/peaks-$side" what_a --ignored --nocapture 2>&1 | grep -E "CALL|panicked" | sed "s/^/$turn $side /"
+            "$RUNNER_TEMP/bin/peaks-$side" where_the --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked" | sed "s/^/$turn $side /"
+          done; done
