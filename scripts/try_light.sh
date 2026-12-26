@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 skald=$PWD/target/fast/skald out=$PWD/pictures failed=
 mkdir -p "$out" "$RUNNER_TEMP/games"
-base=$(git ls-remote origin refs/heads/main | cut -f 1)
+base=$(echo 15c641468fc76a63a77bc14c4f77202551c755fa)
 git fetch -q --depth 1 origin "$base"
 python3 scripts/compare_shaders.py "$base" > "$out/shaders.txt" 2>&1
 tail -n 1 "$out/shaders.txt" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -53,10 +53,25 @@ lakes() {
     take "$name-$way" "$card" valley --cam="$cam" --target="$target"
     [ -z "$failed" ]
 }
-ways=()
-for card in hd620; do
-    lakes "$card" &
-    ways+=($!)
-done
-for way in "${ways[@]}"; do wait "$way" || failed=1; done
+root=$(dirname "$skald")/../..
+cd duel || exit 1
+both() {
+    take "same-fires-$1" "" try --at 2 --cam 14,1.6,5 --target 14,0.9,-1
+    take "same-fight-$1" "" try --frames 23 --cam 0.6,1.7,4.4 --target 0.4,0.9,0 --eval "$fight"
+}
+both new
+both again
+git -C "$root" checkout -q "$base" -- shaders/composite_fire.slang shaders/particles_ribbon.slang
+both old
+pip install -q --break-system-packages pillow numpy
+python3 - "$out" <<'END' | tee -a "$GITHUB_STEP_SUMMARY"
+import sys
+import numpy as np
+from PIL import Image
+for scene in ("fires", "fight"):
+    a, b, c = (np.asarray(Image.open(f"{sys.argv[1]}/same-{scene}-{k}.png").convert("RGB")).astype(int) for k in ("new", "again", "old"))
+    for name, other in (("new and again", b), ("new and old", c)):
+        d = np.abs(a - other).max(2)
+        print(f"- {scene}, {name}: {(d > 0).sum()} of {d.size} differ, at most {d.max()}")
+END
 [ -z "$failed" ]
