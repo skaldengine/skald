@@ -45,7 +45,7 @@ If `skald check` reports something, begin there. One mistake often causes severa
 | `SKALD_CARD asks for '…', but this computer has: ….` | Take a name from the list, or remove the variable |
 | `… cannot show pictures in this window. If the computer has another graphics card, name it in the environment variable SKALD_CARD; …` | On a laptop the screen hangs on one of two cards. Name the other one, see [Which card is used](graphics-cards.md#which-card-is-used) |
 
-`skald doctor` says all of that at once and also works where nothing else starts.
+`skald doctor` says all of that at once and also works where nothing else starts. If Skald ends without a message, or with `The program died with code …`, [`skald-try.exe`](graphics-cards.md#when-skald-ends-as-soon-as-it-starts) finds out which step the graphics driver dies in.
 
 ### Files of the engine are missing
 

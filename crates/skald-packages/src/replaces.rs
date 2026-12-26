@@ -1,7 +1,7 @@
 use super::{
     Packages,
     clash::{named, table},
-    files,
+    files, moved,
 };
 use anyhow::{Result, bail};
 use std::{collections::BTreeMap, path::Path};
@@ -22,6 +22,9 @@ impl Packages {
         self.list.iter().find(|p| path.starts_with(&p.dir)).map(|p| p.info.name.as_str())
     }
     pub fn may_replace(&self, kind: &str, name: &str, package: &str) -> Result<()> {
+        if moved::belongs(kind, name, package) {
+            return Ok(());
+        }
         let key = format!("{kind}/{name}");
         let game = table(&self.game.join("game.toml"));
         let by = game.get("replaces").and_then(|all| all.get(&key)).and_then(Value::as_str);
