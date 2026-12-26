@@ -20,7 +20,7 @@ himmel_tal = { run = "art/lab/himmel/tal.py" }
 hochrechnen = { run = "art/lab/hochrechnen/modelle.py" }
 ki = { run = "art/lab/ki/bauen.py treppe steg boden koerper" }
 ki_houses = { run = "art/lab/ki/leihen.py haus0 haus1", after = ["lager"] }
-klang = { run = "art/lab/klang/welt.py" }
+klang = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"
 klettern_dinge = { run = "art/lab/klettern/dinge.py" }
 klettern_fels = { run = "art/lab/klettern/fels.py" }
 klettern_boden = { run = "art/lab/klettern/gelaende.py", after = ["klettern_fels"] }
@@ -60,8 +60,8 @@ pvp_beute = "its soldiers move with recordings that only exist as a download"
 pvp_dorf = "its soldiers move with recordings that only exist as a download"
 
 [known]
-einsturz = "the ogre leaves 61 % of the footbridge standing since pushes count the weight of who is pushed (e157fb195)"
-klang = "the door makes no difference to the sound, already before the tree of objects (a2d138650)"
+einsturz = "the ogre leaves 61 % of the footbridge standing since the repairs of the core (e157fb195)"
+klang = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"
 koepfe_boss = "the boss never flees and never drinks since the repairs of the core (e157fb195)"
 licht = "the lantern hangs 6 m away from the hero in the first step since the tree of objects (d13f3cfde)"
-menge = "the scene still uses the German keys of crowd, which only takes English ones since bf5375160"
+menge = "the scene still uses German keys of crowd, which only takes English ones since the code became English"

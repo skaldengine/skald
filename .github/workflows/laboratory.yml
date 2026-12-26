@@ -16,7 +16,7 @@ env:
 jobs:
   bots:
     name: The bots of the laboratory play
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
@@ -30,10 +30,10 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
-            tests-ARM-${{ steps.tools.outputs.rust }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
       - name: Program
         run: |
           python3 scripts/ci/stamp.py restore
