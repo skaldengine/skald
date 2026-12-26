@@ -14,10 +14,7 @@ get = "https://github.com/skaldengine/weltenflug"
 name = "klamm"
 about = "A small game: a gorge, a passage behind a waterfall, a temple with a boss in two forms and a dragon"
 size = "7 GB with its models"
-get = """
-https://github.com/skaldengine/klamm
-Its texts are there to read. Its models, textures and sounds are not published yet, so it cannot be played.
-"""
+get = "https://github.com/skaldengine/klamm"
 
 [[example]]
 name = "lab"

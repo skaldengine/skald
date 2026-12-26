@@ -1,5 +1,5 @@
-use super::{Blend, Kind, PipeDesc, Rays, cold, make::Maker};
-use anyhow::{Context, Result, anyhow};
+use super::{Blend, Kind, PipeDesc, Rays, care::Making, cold, make::Maker};
+use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use std::{collections::HashMap, time::Instant};
 
@@ -43,6 +43,7 @@ impl Maker {
             log::debug!("building {} [{}]", d.file, d.name);
             let _slow = Slow(d, Instant::now());
             let _busy = self.cache.busy.read();
+            let _making = Making::new(&self.gpu, &self.paths.driver);
             let narrow = self.gpu.limits.eight && long > LARGE;
             let mut eight = vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo::default().required_subgroup_size(8);
             let stages: Vec<_> = d
@@ -62,6 +63,7 @@ impl Maker {
                 Kind::Compute => dev.create_compute_pipelines(
                     self.cache.raw,
                     &[vk::ComputePipelineCreateInfo::default()
+                        .flags(self.flags())
                         .stage(if narrow { stages[0].push_next(&mut eight) } else { stages[0] })
                         .layout(self.gpu.layout)],
                     None,
@@ -80,10 +82,20 @@ impl Maker {
             for m in mods {
                 dev.destroy_shader_module(m, None);
             }
-            Ok(Built::Plain(r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0]))
+            let made = r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0];
+            ensure!(
+                made != vk::Pipeline::null(),
+                "{} [{}]: the graphics driver says it is done, but it made nothing. Update the driver of the card.",
+                d.file,
+                d.name
+            );
+            Ok(Built::Plain(made))
         }
     }
 
+    fn flags(&self) -> vk::PipelineCreateFlags {
+        if self.careful { vk::PipelineCreateFlags::DISABLE_OPTIMIZATION } else { Default::default() }
+    }
     unsafe fn graphics(
         &self,
         stages: &[vk::PipelineShaderStageCreateInfo],
@@ -104,6 +116,7 @@ impl Maker {
         let dy = vk::PipelineDynamicStateCreateInfo::default()
             .dynamic_states(&[vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR]);
         let ci = vk::GraphicsPipelineCreateInfo::default()
+            .flags(self.flags())
             .stages(stages)
             .vertex_input_state(&vi)
             .input_assembly_state(&ia)

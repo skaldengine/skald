@@ -71,7 +71,7 @@ impl Cut {
             let secs = last.or(n("time")).unwrap_or(0.0).max(0.0);
             let desc = p.typed::<ShotDesc>(i.id).map_err(|e| format!("{e:#}"));
             let name = text(&v, "name").to_string();
-            let tail = n("fade_out").unwrap_or(0.0);
+            let tail = n("fade_out").unwrap_or(0.0).max(0.0);
             c.shots.push(Shot { id: i.id, name, start: at, secs, tail, desc, values: v });
             at = c.shots.last().unwrap().end();
         }
@@ -149,5 +149,11 @@ pub mod tests {
         assert!(c.shots.iter().all(|s| s.desc.is_ok()));
         assert_eq!(c.tracks[0].start, 4.0);
         assert_eq!((c.at(3.9), c.at(4.0), c.at(99.0)), (Some(0), Some(1), Some(1)));
+    }
+    #[test]
+    fn a_fade_below_zero_never_makes_the_time_line_negative() {
+        let (_d, p) = project("[[shot]]\ntime = 1\nfade_out = -3\nfrom = [0, 1, 0]\nto = [0, 3, 0]\n");
+        let c = Cut::read(&p, "cutscenes/a.toml");
+        assert_eq!((c.shots[0].end(), c.secs), (1.0, 1.0));
     }
 }

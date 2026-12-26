@@ -21,6 +21,7 @@
   {"type": "cube"},
   {"wait": 5},
   {"await": "scenes/attic.toml"},
+  {"wait": 5},
   {"tree": {"file": "search/files.txt", "inside": "Find"}},
   {"click": {"element": "model = \"cube\"", "kind": "row", "inside": "Find", "nth": 4}},
   {"wait": 10},
