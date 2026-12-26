@@ -41,7 +41,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Shown) {
     if let Some(name) = over.filter(|_| cx.ed.screens.grip.is_none()) {
         outline(&g, s, &v, &name, Stroke::new(1.0, theme::LINK));
     }
-    chosen(&g, cx, s, &v);
+    chosen(ui, &g, cx, s, &v);
     dragged(ui, &g, cx, s, &v);
     r.context_menu(|ui| tree::menu(ui, cx));
     notes(ui, cx, s, below);
@@ -94,13 +94,20 @@ fn marks(ui: &mut Ui, g: &Painter, s: &Shown, v: &Glass, area: Rect) {
         }
     }
 }
-fn chosen(g: &Painter, cx: &Cx, s: &Shown, v: &Glass) {
+fn chosen(ui: &Ui, g: &Painter, cx: &Cx, s: &Shown, v: &Glass) {
     let Some(name) = cx.ed.screens.pick.as_deref() else { return };
     outline(g, s, v, name, Stroke::new(1.5, theme::ACCENT));
     let Some(r) = rects(s, name).next() else { return };
     let at = v.rect(r);
-    for p in [at.right_center(), at.center_bottom(), at.right_bottom()] {
-        g.rect_filled(Rect::from_center_size(p, vec2(6.0, 6.0)), 1.0, theme::ACCENT);
+    for (p, says) in
+        [(at.right_center(), "Right edge"), (at.center_bottom(), "Lower edge"), (at.right_bottom(), "Corner")]
+    {
+        let dot = Rect::from_center_size(p, vec2(6.0, 6.0));
+        g.rect_filled(dot, 1.0, theme::ACCENT);
+        if g.clip_rect().contains(p) {
+            let one = ui.interact(dot, ui.scope_id().with(says), Sense::hover());
+            one.named(egui::Role::GraphicsSymbol, says);
+        }
     }
     let text = format!("{}  {:.0} × {:.0}", name.rsplit('/').next().unwrap_or(name), r.width(), r.height());
     let line = g.layout_no_wrap(text, FontId::proportional(11.0), theme::ON_ACCENT);
@@ -129,7 +136,7 @@ fn hands(ui: &Ui, cx: &mut Cx, s: &Shown, r: &Response, v: &Glass, over: Option<
         });
     }
     if r.clicked() || r.secondary_clicked() {
-        cx.ed.screens.pick = over.map(String::from);
+        cx.ed.screens.go(over.map(String::from));
     }
     let start = ui.input(|i| i.pointer.press_origin());
     if let Some(start) = start.filter(|_| r.drag_started_by(PointerButton::Primary)) {
@@ -144,7 +151,8 @@ fn hands(ui: &Ui, cx: &mut Cx, s: &Shown, r: &Response, v: &Glass, over: Option<
             }),
         };
         if let Some((block, hold, rect)) = grip {
-            cx.ed.screens.pick = Some(block.clone());
+            cx.ed.screens.go(Some(block.clone()));
+            ui.memory_mut(|m| m.stop_text_input());
             cx.ed.screens.grip = Some(Grip { block, hold, rect, start: at });
         }
     }
@@ -193,7 +201,7 @@ fn notes(ui: &mut Ui, cx: &mut Cx, s: &Shown, area: Rect) {
         ui.painter().rect_filled(row, 0.0, if r.hovered() { theme::HOVER } else { theme::PANEL });
         ui.painter().galley(row.min + vec2(6.0, 2.0), line, theme::WARN);
         if r.clicked() {
-            cx.ed.screens.pick = note.block.clone();
+            cx.ed.screens.go(note.block.clone());
         }
         r.on_hover_text(&note.text);
     }

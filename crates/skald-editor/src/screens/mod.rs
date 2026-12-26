@@ -68,6 +68,7 @@ pub const BUTTONS: &[Button] = &[
 pub struct Screens {
     file: String,
     pick: Option<String>,
+    next: Option<Option<String>>,
     size: [u32; 2],
     bright: bool,
     find: String,
@@ -81,6 +82,7 @@ impl Default for Screens {
         Self {
             file: String::new(),
             pick: None,
+            next: None,
             size: head::SIZES[0].1,
             bright: false,
             find: String::new(),
@@ -95,6 +97,9 @@ impl Screens {
     fn picked(&self) -> Option<&Block> {
         let s = self.seen.as_ref()?;
         s.find(self.pick.as_deref()?).map(|i| &s.blocks[i])
+    }
+    fn go(&mut self, name: Option<String>) {
+        self.next = Some(name);
     }
     fn follow(&mut self, new: &Arc<Screen>) {
         let Some(old) = self.seen.replace(new.clone()).filter(|old| !Arc::ptr_eq(old, new)) else { return };
@@ -117,7 +122,8 @@ impl crate::Editor {
         }
         let s = &mut self.screens;
         if s.file != file {
-            (s.file, s.pick, s.view, s.seen, s.grip) = (file.into(), None, View::default(), None, None);
+            (s.file, s.pick, s.next, s.view) = (file.into(), None, None, View::default());
+            (s.seen, s.grip) = (None, None);
         }
         self.show.push(PANEL.id.into());
         true
@@ -130,6 +136,9 @@ impl Panel for Window {
         0
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        if let Some(name) = cx.ed.screens.next.take() {
+            cx.ed.screens.pick = name;
+        }
         head::ui(ui, cx);
         let file = cx.ed.screens.file.clone();
         if file.is_empty() {
@@ -159,6 +168,9 @@ impl Panel for Window {
             Err(e) => widgets::empty(ui, icons::WARNING, "This screen cannot be drawn", &e),
         });
         part(ui, right.shrink2(vec2(8.0, 6.0)), &mut |ui| fields::ui(ui, cx, &screen));
+        if cx.ed.screens.next.is_some() {
+            ui.ctx().request_repaint();
+        }
     }
 }
 fn laid(cx: &mut Cx, s: &Arc<Screen>) -> Result<Arc<Shown>, String> {

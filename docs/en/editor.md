@@ -513,6 +513,22 @@ The panel *Keys and options* shows every action of the game with its keys and ga
 
 A running game keeps its keys and options until the next start.
 
+## Menus and displays
+
+A double click on a file in `screens/` opens the window *Screens*, *Create → New screen …* makes a new one. On the left are the blocks of the [screen](screens.md), in the middle its picture, on the right the keys of the chosen block. The picture is made by the same code that draws it in the game, with the sample values of `[preview]`. It needs neither a running scene nor a graphics card.
+
+1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. The wheel zooms, the right mouse button moves the picture, the button with the corners shows all of it again.
+2. A click in the picture chooses a block, so does a click in the list. *Screen*, the first row of the list, holds what counts for the whole screen: where it stands, whether it takes the keys, whether the game waits.
+3. *Block* adds one: into the chosen block if it can hold others, otherwise behind it.
+4. Drag a block to another place. In a row, a column or a grid a line shows where it will stand. In a stack it stands where you let go, and the outermost block moves the whole screen. Drag the right edge, the lower edge or the corner to give it a size. Escape lets go without a change.
+5. On the right write its words, choose its style and color, and name the function that a button runs. The arrow behind a key takes the default again.
+
+`Delete` deletes the chosen block with everything in it, `Ctrl+D` doubles it, `Alt+Up` and `Alt+Down` move it among its neighbours, a double click in the list renames it. Each step can be taken back with `Ctrl+Z`. In a list the block that is repeated stands in the picture several times, a change counts for all of them.
+
+Below the picture stands what is wrong: a text without enough room, a block outside of the screen, a style, a picture or an icon that the game does not have. A click on the line chooses the block. What a script draws, `custom` and `slot`, is a frame with the name of its function.
+
+Buttons do nothing in this window. The keys for cutting, copying and pasting still mean the objects of the scene.
+
 ## All other files
 
 A double click on a `.toml` file in the panel *Files* shows it as fields, in the same place: characters, items, moods, quests, faces, music, `game.toml`, `net.toml`, and files with numbers of your own. In the middle are the tables of the file, on the right the fields of the chosen table. The cross behind the name of the file leads back to the pictures. Things that can stand in the scene, such as characters, have *Show its values* in their menu instead. Files that have a panel of their own have a button that opens them there.

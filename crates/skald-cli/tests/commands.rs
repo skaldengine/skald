@@ -64,8 +64,16 @@ impl Project {
     }
     fn streets_now(&self) -> BTreeMap<PathBuf, String> {
         let game = here().join("../skald-scene/tests/objects/game");
-        let all =
-            ["scenes/street.toml", "scenes/street", "prefabs", "scripts/components", "lands", "moves", "cutscenes"];
+        let all = [
+            "scenes/street.toml",
+            "scenes/street",
+            "prefabs",
+            "scripts/components",
+            "lands",
+            "moves",
+            "cutscenes",
+            "screens",
+        ];
         let all = all.map(|f| self.0.join(f));
         let all = all.iter().filter(|p| p.exists()).flat_map(|p| if p.is_dir() { files(p) } else { vec![p.clone()] });
         let name = |p: &Path| p.strip_prefix(&self.0).unwrap().to_path_buf();

@@ -54,6 +54,7 @@ const SAME: &[(&str, &str)] = &[
     ("project.build", "build"),
     ("project.check", "check"),
     ("project.new", "new"),
+    ("screens.new", "screen new"),
     ("sequence.key", "cutscene key"),
     ("sequence.new", "cutscene key"),
     ("sound.new", "sound new"),

@@ -1,6 +1,6 @@
 # Screens as files
 
-A menu, a window or a display that stands still can be a file in `screens/`. It has the blocks, the keys and the layout of [`skald/ui`](ui.md), because the same code arranges it. What has to be computed stays in Luau, and both can be mixed. An editor for menus does not exist yet, the files are written by hand.
+A menu, a window or a display that stands still can be a file in `screens/`. It has the blocks, the keys and the layout of [`skald/ui`](ui.md), because the same code arranges it. What has to be computed stays in Luau, and both can be mixed. The file can be written by hand, clicked together in the window [Screens](editor.md#menus-and-displays) of the editor, or changed with [commands](#commands). All three change the same text, and comments stay.
 
 ```toml
 # screens/stall.toml
@@ -238,7 +238,27 @@ A box can become another box. `name`, `text`, `key` and `each` stay as they are:
 
 `skald_screen::arrange` computes where every block of a file stands, for any size of the screen, without a graphics card. It runs the Luau modules of `skald/ui`, not a copy of them. The size of a text, of a picture and of a style is asked from outside. The answer knows what does not fit: a block outside of the screen, one that sticks out of its parent, a text without enough room.
 
-`skald_screen::change` changes a value, adds, removes, renames and moves blocks in the text of a file. Comments and everything else stay as they were.
+`skald_screen::change` changes a value of a block, of the screen or of `[preview]`, adds, removes, renames, copies and moves blocks in the text of a file. Comments and everything else stay as they were.
+
+## Commands
+
+The commands for [objects](objects.md#commands) also work on the blocks of a screen, with `--in` and the name of the file. The path of a block is its address, `/` means `[screen]`.
+
+```sh
+skald screen new pause                                   # a panel with a title
+skald screen list
+skald object list --in pause
+skald object add kind=button --parent pause --name go text="Go on" --in pause
+skald object set pause/go w=300 on=close --in pause
+skald object set / dim=0.4 preview.coins=5 --in pause    # options of the screen, sample values
+skald object move pause/go --before pause/title --in pause
+skald object copy pause/go --in pause
+skald object unset pause/go w --in pause
+skald object delete pause/go_2 --in pause
+skald edit undo                                          # while the editor or skald dev runs
+```
+
+`list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy` and `delete` take `--in`. `kind` decides what `add` makes, it starts with values one can see. `--dry` only says what would change. If a script names a block that is renamed or moved, `warnings` lists the lines: the script stays as it is. `skald screen new shop --like stall` copies a screen of the game. Agents have the same as the tools `object`, with `in`, and `screen`.
 
 ## What a file cannot do
 
@@ -268,6 +288,6 @@ Every mistake is one sentence with file and line, and all mistakes of a file com
 | `'a/b' takes 'coin' from values, and [preview] has only coins` | Correct the name, or add it to `[preview]` |
 | `screens/stall.toml calls 'buy', but U.screen("stall", …) has no function of this name` | Add it to the table in the script |
 | `ui.toml has no color 'pink'` | A name from `[color]`, or four numbers |
-| `screens/stall.toml is a screen, its values are not set one by one here` | A program that edits files of a game uses `skald_screen::change` and hands the new text to `Project::set_text` |
+| `screens/stall.toml is a screen, its values are not set one by one here` | `skald object set … --in stall`, or `Project::change_screen` in a program |
 
 Next: [Interface](ui.md), [Texts and languages](texts.md).

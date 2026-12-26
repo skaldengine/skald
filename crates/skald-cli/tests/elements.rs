@@ -144,6 +144,10 @@ fn both_panels_for_2d_show_what_they_did() {
     Project::new("flat", "platformer2d").run("flat.json", &[]);
 }
 #[test]
+fn a_menu_is_built_by_clicks_and_taken_back_step_by_step() {
+    Project::cellar("screens").run("screens.json", &[]);
+}
+#[test]
 fn a_project_opens_from_the_first_window() {
     Project::cellar("front").run("front.json", &["--projects"]);
 }

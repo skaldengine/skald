@@ -15,14 +15,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Screen) {
             ui.spacing_mut().item_spacing.y = 0.0;
             let chosen = cx.ed.screens.pick.is_none();
             if row(ui, icons::MONITOR, "Screen", "", 0, chosen).clicked() {
-                cx.ed.screens.pick = None;
+                cx.ed.screens.go(None);
             }
             for b in &s.blocks {
                 let chosen = cx.ed.screens.pick.as_deref() == Some(b.name.as_str());
                 let level = b.name.matches('/').count() + 1;
                 let r = row(ui, head::sign(b.kind), b.last(), &says(b), level, chosen);
                 if r.clicked() || r.secondary_clicked() {
-                    cx.ed.screens.pick = Some(b.name.clone());
+                    cx.ed.screens.go(Some(b.name.clone()));
                 }
                 if r.double_clicked() {
                     deeds::ask_name(cx);

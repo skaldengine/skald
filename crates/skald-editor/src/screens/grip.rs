@@ -76,14 +76,23 @@ fn inner(b: &Block) -> [f32; 2] {
 fn is_in(name: &str, around: &str) -> bool {
     name == around || name.strip_prefix(around).is_some_and(|rest| rest.starts_with('/'))
 }
+fn takes(s: &Screen, at: usize, own: &str) -> bool {
+    match s.blocks[at].kind {
+        Kind::List => false,
+        Kind::Button => {
+            let more = s.find(own).is_some_and(|i| s.blocks[i].kind != Kind::Button);
+            more && s.children(Some(at)).next().is_some()
+        }
+        kind => kind.holds(),
+    }
+}
 fn holder<'a>(s: &'a Shown, own: &str, at: Pos2) -> Option<(&'a Block, Rect)> {
     let mut found = None;
     for p in s.frame.blocks.iter().filter(|p| !p.hidden && !p.id.is_empty()) {
         let (Some(rect), name) = (p.rect.map(place), path(&p.id)) else { continue };
-        let Some(b) = s.screen.find(&name).map(|i| &s.screen.blocks[i]) else { continue };
-        let fits = b.kind.holds() && b.kind != Kind::List && !is_in(&name, own);
-        if fits && rect.contains(at) {
-            found = Some((b, rect));
+        let Some(i) = s.screen.find(&name) else { continue };
+        if rect.contains(at) && !is_in(&name, own) && takes(&s.screen, i, own) {
+            found = Some((&s.screen.blocks[i], rect));
         }
     }
     found
