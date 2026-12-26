@@ -223,10 +223,10 @@ pub fn focus(t: &mut Tree<Pane>, id: &str) -> bool {
 pub fn open(t: &mut Tree<Pane>, pane: Pane) {
     let id = pane.id.clone();
     let home = panel::find(&id).map_or(Home::Right, |p| if p.home == Home::Hidden { Home::Centre } else { p.home });
-    let near = t.tiles.iter().find_map(|(i, x)| match x {
-        Tile::Pane(p) if panel::find(&p.id).is_some_and(|p| p.home == home) => t.tiles.parent_of(*i),
-        _ => None,
-    });
+    let like = |x: &Tile<Pane>| matches!(x, Tile::Pane(p) if panel::find(&p.id).is_some_and(|p| p.home == home));
+    let near = t.tiles.iter().filter(|(_, x)| like(x)).filter_map(|(i, _)| t.tiles.parent_of(*i));
+    let wide = |i: &TileId| t.tiles.rect(*i).map_or(0.0, |r| r.width());
+    let near = near.max_by(|a, b| wide(a).total_cmp(&wide(b)).then(b.0.cmp(&a.0)));
     let new = t.tiles.insert_pane(pane);
     let to = near.or(t.root());
     match to {
