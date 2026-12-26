@@ -25,6 +25,7 @@ pub struct Menu {
     pub shelf: Shelf,
     pub build: crate::build::Builds,
     pub versions: crate::versions::Versions,
+    pub packages: crate::packages::Packages,
     form: Option<Form>,
     pick: Option<Pick>,
     list: Option<(Instant, Vec<(PathBuf, String)>)>,
@@ -80,6 +81,7 @@ pub fn recent(ui: &mut Ui, cx: &mut Cx) {
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     crate::build::step(ctx, cx);
     crate::versions::step(ctx, cx);
+    crate::packages::step(ctx, cx);
     if let Some(p) = folder::ui(ctx, &mut cx.ed.projects.pick) {
         if p == cx.ed.root.game(&cx.ed.game) {
             cx.ed.toasts.add(Tone::Info, "This project is open already");
