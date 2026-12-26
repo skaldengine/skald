@@ -71,8 +71,8 @@ This is how one idea fell: `[profile.fast]` takes over from `release` that a few
 | `python scripts/build_times.py [CRATE …]` | Time and memory per crate, the slowest first. With names it changes a line there, builds and takes it back. `--sizes`: only sizes. `--env NAME=VALUE` tries another profile, everything after `--` goes to cargo |
 | `python scripts/pack_engine.py [OUT]` | Packs the engine for people who build games. `--zip`, `--servers=FOLDER`, `--no-build`, `--draft` (a test, contains folders of this computer) |
 | `docker build -f scripts/server/Dockerfile --output player .` | Compiles `skald-server` for Linux, also on Windows. `--platform linux/arm64` for ARM |
-| `python scripts/licences.py` | Licence texts of all Rust crates |
-| `python scripts/web/meadow.py BUILT OLD NEW` | Makes the next state of the repository `skaldengine/play`: BUILT is a page of `skald build --web`, OLD a checkout, NEW the folder to write. Adds keys and licences and prints what changes. A branch named `ci-web-meadow…` does all of it and plays the page with `tests/web/online.py`, after the one that is online. It publishes nothing |
+| `python scripts/licences.py` | Licence texts of all Rust crates. A crate without a file of its licence gets the usual text of it |
+| `python scripts/web/meadow.py BUILT OLD NEW` | Makes the next state of the repository `skaldengine/play`: BUILT is a page of `skald build --web`, OLD a checkout, NEW the folder to write. Adds the keys and prints what changes. A branch named `ci-web-meadow…` does all of it and plays the page with `tests/web/online.py`, after the one that is online. It publishes nothing |
 | `python scripts/next_release.py [LIST] [--check]` | Puts texts that were written ahead into README, documentation and website |
 | `python scripts/site.py [--serve [PORT]]` | Builds the website into `site/dist`. `--media DIR`, `--out DIR` |
 

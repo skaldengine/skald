@@ -5,6 +5,7 @@ mod diff;
 mod list;
 mod make;
 mod memory;
+mod outdoors;
 mod rays;
 mod scenes;
 mod shapes;

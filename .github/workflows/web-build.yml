@@ -2,7 +2,7 @@ name: Web page
 on:
   workflow_dispatch:
   push:
-    branches: ["ci-web-build*", "ci-web-saves*", "ci-web-meadow*"]
+    branches: ["ci-web-build*", "ci-web-saves*", "ci-web-meadow*", "ci-web-licences*"]
 permissions:
   contents: read
 concurrency:
@@ -100,6 +100,8 @@ jobs:
           "$skald" build --web --out "$GITHUB_WORKSPACE/cache/web/built" | tee -a "$GITHUB_STEP_SUMMARY"
           unzip -l "$GITHUB_WORKSPACE/cache/web/built.zip" | tee "$RUNNER_TEMP/listed.txt"
           grep -q packs/scene-cave- "$RUNNER_TEMP/listed.txt"
+      - name: The licences of all packages of the player
+        run: python3 tests/web/named.py cache/web/built
       - name: skald play --web
         run: |
           skald=$PWD/target/debug/skald
@@ -130,7 +132,9 @@ jobs:
   meadow:
     name: Meadow for skaldengine/play
     needs: [player, skald]
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'ci-web-meadow')
+    if: >-
+      github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'ci-web-meadow') ||
+      startsWith(github.ref_name, 'ci-web-licences')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

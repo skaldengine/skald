@@ -225,6 +225,7 @@ clear r8g8_unorm 432x244 #1
   r16g16b16a16_sfloat 432x244 #2: written -> written
   r8g8b8a8_unorm 432x244 #1: written -> written
   run 54x31x1 raster_shade.slang:shade_rich
+[water]
 [particles]
   r16g16b16a16_sfloat 432x244 #1: written -> drawn
   r16g16b16a16_sfloat 432x244 #2: written -> read
@@ -526,6 +527,7 @@ clear r8g8_unorm 432x244 #1
   r16g16b16a16_sfloat 432x244 #2: written -> written
   r8g8b8a8_unorm 432x244 #1: written -> written
   run 54x31x1 raster_shade.slang:shade_rich
+[water]
 [particles]
   r16g16b16a16_sfloat 432x244 #3: written -> drawn
   r16g16b16a16_sfloat 432x244 #2: written -> read
