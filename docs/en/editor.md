@@ -435,7 +435,7 @@ The panel *Material* shows one [material](scene-format.md#materials) on a sphere
 
 Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
 
-The line under the preview says how many things of the scene use the material and selects them. *Object → New file → New material* and the copy button make a new one. *Object → New material from stock …* makes brick, planks, gravel or rust from [rules](materials.md#surfaces-in-stock), with a picture that follows how worn it is, and opens it here. *Put it on the selection* or a drag from *Files* onto a thing puts it on.
+The line under the preview says how many things of the scene use the material and selects them. *Object → New file → New material* and the copy button make a new one. *Object → New file → New material from stock …* makes brick, planks, gravel or rust from [rules](materials.md#surfaces-in-stock), with a picture that follows how worn it is, and opens it here. *Put it on the selection* or a drag from *Files* onto a thing puts it on.
 
 ## Shaders
 
