@@ -49,8 +49,8 @@ for i, (x, z) in enumerate(((-2.35, 8.6), (-2.8, 8.75), (-2.5, 9.05), (-2.55, 8.
         model="physics_ball",
         pos=(x, 0.21 if i < 3 else 0.55, z),
         rot=(i * 77, i * 40, 0),
-        mass=70,
-        collider=dict(shape="sphere", size=(0.2,), material="stone", fast=True),
+        body=dict(mass=70, fast=True),
+        collider=dict(shape="sphere", size=(0.2,), material="stone"),
         tags=("ball",),
     )
 
@@ -251,13 +251,23 @@ for i, x in enumerate((-1.71, 0.09, 1.89)):
 
 title("Hand cart on sprung wheels: push it")
 CART = dict(shape="box", size=(0.54, 0.27, 0.96), offset=(0, 0.7, 0), material="wood")
-ding(name="cart", model="physics_cart", pos=(3.2, 0.05, 11.2), rot=(62, 0, 0), mass=70, collider=CART)
-wheels = [
-    dict(model="physics_wheel", at=(x, 0.36, z), radius=0.36, turn=0 if x < 0 else 180)
-    for z in (-0.62, 0.62)
-    for x in (-0.66, 0.66)
-]
-ding("vehicle", name="cart", body="cart", power=700, brake=900, travel=0.06, stiffness=70, damping=0.6, wheel=wheels)
+ding(
+    name="cart",
+    model="physics_cart",
+    pos=(3.2, 0.05, 11.2),
+    rot=(62, 0, 0),
+    body=dict(mass=70),
+    collider=CART,
+    vehicle=dict(power=700, brake=900, travel=0.06, stiffness=70, damping=0.6),
+)
+for i, (x, z) in enumerate(((-0.66, -0.62), (0.66, -0.62), (-0.66, 0.62), (0.66, 0.62))):
+    ding(
+        name=f"cart/wheel{i + 1}",
+        model="physics_wheel",
+        pos=(x, 0.36, z),
+        rot=(0 if x < 0 else 180, 0, 0),
+        wheel=dict(radius=0.36),
+    )
 
 title("Those who will fly")
 DRESS = (dict(cloak="physics_cloak_blue"), dict(cloak="physics_cloak_ochre"), {}, dict(cloak="physics_cloak_blue"))

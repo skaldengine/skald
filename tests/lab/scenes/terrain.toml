@@ -35,7 +35,7 @@ pos = [-330, 190, 300]
 target = [-200, 150, 0]
 fov = 58
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "terrain_hero"
 pos = [-281, 0, 263]

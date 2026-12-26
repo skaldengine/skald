@@ -13,7 +13,7 @@ def field(v):
     return f"{round(float(v), 3):g}"
 
 
-def ding(art="entity", **k):
+def ding(art="object", **k):
     o.append(f"[[{art}]]")
     o.extend(f"{a} = {field(v)}" for a, v in k.items())
 
@@ -24,4 +24,4 @@ def title(t):
 
 def lose(model, textile, form, size, offset, mass, pos, rot=(0, 0, 0), **k):
     c = dict(shape=form, size=size, offset=offset, material=textile)
-    ding(model=model, pos=pos, rot=rot, mass=mass, collider=c, **k)
+    ding(model=model, pos=pos, rot=rot, body=dict(mass=mass), collider=c, **k)

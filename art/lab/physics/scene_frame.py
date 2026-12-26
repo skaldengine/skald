@@ -32,14 +32,14 @@ iterations = 6
 debris = 900
 debris_time = 40
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false
-[[entity]]
+[[object]]
 name = "yard"
 model = "physics_paving"
 collider = { shape = "box", size = [10, 0.1, 10], offset = [0, -0.092, 0], material = "stone" }

@@ -28,20 +28,20 @@ pos = [2.2, 1.9, 10.4]
 target = [0, 1.2, 0]
 fov = 50
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "fight_hero"
 pos = [0, 0, 6.4]
 ground = true
-[[entity]]
+[[object]]
 name = "guard"
 character = "fight_watchman"
 pos = [0.4, 0, -4.6]
@@ -50,7 +50,7 @@ ground = true
 paint = { ai_w_cloak = "fight_cloak", ai_w_scarf = "fight_cloak" }
 
 # ---------------- The sword in the stone, and the second blade of the guard
-[[entity]]
+[[object]]
 name = "stone"
 model = "pedestal"
 pos = [0, 0, 1.6]
@@ -59,13 +59,13 @@ scale = 0.75
 snow = 0.6
 ground = true
 collider = { shape = "cylinder", size = [0.5, 0.4], offset = [0, 0.4, 0] }
-[[entity]]
+[[object]]
 name = "sword"
 model = "ai_sword"
 pos = [0, 1.36, 1.6]
 rot = [30, 0, -88]
 snow = 0
-[[entity]]
+[[object]]
 name = "second"
 model = "ai_sword"
 pos = [-3.1, 0.62, -5.0]
@@ -97,7 +97,7 @@ rows = """
 -9.6 0 -0.8  96
  6.9 0  6.6 -44
 """
-[[entity]]
+[[object]]
 model = "menhir2"
 pos = [-4.6, 0, -8.5]
 rot = [152, -7, 3]

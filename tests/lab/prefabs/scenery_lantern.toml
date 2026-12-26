@@ -1,5 +1,5 @@
 # A lantern with its light. Its arm points to +x.
-[[entity]]
+[[object]]
 name = "lamp"
 model = "scenery_lantern"
 glow = 1
