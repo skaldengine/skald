@@ -19,7 +19,7 @@ pub fn ui(ui: &mut Ui, v: &Value, names: &'static [&'static str], same: bool) ->
                 (_, 1) => "1 point".into(),
                 (_, n) => format!("{n} points"),
             };
-            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width() - 24.0, ROW), Sense::click());
+            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width() - 32.0, ROW), Sense::click());
             resp.named(egui::Role::DisclosureTriangle, &n).unfolds(open);
             let ink = if resp.hovered() { theme::BRIGHT } else { theme::WEAK };
             let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
@@ -63,7 +63,8 @@ fn line(ui: &mut Ui, all: &[Value], i: usize, names: &[&str]) -> Option<Vec<Valu
     let k = all[i].as_array().map_or(0, |p| p.len());
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
-        let w = (ui.available_width() - 24.0) / k.max(1) as f32 - 3.0;
+        ui.spacing_mut().button_padding.x = 3.0;
+        let w = (ui.available_width() - 26.0) / k.max(1) as f32 - 3.0;
         for c in 0..k {
             let mut x = all[i][c].as_f64().unwrap_or(0.0);
             let old = x;

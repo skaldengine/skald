@@ -209,7 +209,7 @@ A right click on a tab renames, copies or deletes the scene.
 
 ## Objects
 
-A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
+A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the list by folders described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
 
 What does not reach objects yet: *Create*, *Blocks* and `skald place` only know the older form, and a file cannot hold both, so a scene made of objects refuses them with a message. Until that is done, make lamps, walls, fires and blocks in the hierarchy, with *Add component*. A lamp or an empty object has no sign in the picture, choose it in the hierarchy.
 
@@ -238,6 +238,8 @@ The search knows, besides words: `has:light` for a component, `tag:`, `model:`, 
 ### The inspector
 
 At the top are the check mark, the name and what the object belongs to, `in taxi (car)`. *Place* counts from the parent, the button next to it switches to the numbers in the world. Then every component has a section with all its fields, those of the engine and those of your scripts alike: the kind of a field, its range and its help come from the component itself. The check mark in the title switches one component off, the bin removes it.
+
+Where the inspector is narrower than about 330 points, three or four numbers, curves and gradients stand under their name instead of beside it. A number that still does not fit loses its unit first and then its last digits. The mouse over it shows all of them, and what is stored stays exact.
 
 | In a row | |
 |---|---|
@@ -749,7 +751,7 @@ The panel *Build* makes what others get. *File* › *Build the game* opens it an
 | Program of the server | empty for the one that comes with Skald, or a file of your own. A path begins in the folder of the game |
 | *Only check* | does what [`skald check`](cli.md) does: reads every file and runs every scene for three seconds |
 
-While it builds, the bar shows the three steps: checking, preparing, writing. *Stop* ends it. *Build the server*, also in the search with Ctrl+P, makes the kind of server chosen last. Afterwards the panel shows the folder, its size and what is inside, *Open its folder* and, for a game, *Play it*. If something is wrong, every mistake has a line of its own, and a click opens the place.
+While it builds, the bar shows the three steps: checking, preparing, writing. *Stop* ends it. *Build the server*, also in the search with Ctrl+K, makes the kind of server chosen last. Afterwards the panel shows the folder, its size and what is inside, *Open its folder* and, for a game, *Play it*. If something is wrong, every mistake has a line of its own, and a click opens the place.
 
 Nothing is uploaded. What you do with the folder is up to you, see [Shipping a game](shipping.md).
 
@@ -766,7 +768,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 
 ### Layouts
 
-The button at the top right chooses how the windows stand: *Default*, *Scene and Game side by side* or *Small screen*. A window narrower than 1,500 points gets the one for small screens by itself, until you choose or move something. *Choose by the width of the window* turns that on again. *Window* › *Default layout* starts over.
+The button at the top right chooses how the windows stand: *Default*, *Scene and Game side by side* or *Small screen*. A window narrower than 1,500 points gets the one for small screens by itself, until you choose or move something. *Choose by the width of the window* turns that on again. On the small screen *Animation* is a tab beside *Scene* and *Game*, and *Files* shows its kinds and folders in a menu at the top. *Window* › *Default layout* starts over.
 
 *Save the layout …* keeps the arrangement under a name, for all your projects. *Save to file …* writes it to `editor/layouts/<name>.json` of the game, so that everybody who works on it has it.
 

@@ -76,7 +76,7 @@ pub const EDIT: &[Action] = &[
             return objects::group(cx.ed);
         }
         let old = cx.ed.select.primary().and_then(|i| cx.ed.docs.p.info(i.thing)).map(|i| i.group);
-        let hint = "Folder in the outline, levels with /, empty for none";
+        let hint = "Folder in the hierarchy, levels with /, empty for none";
         cx.ed.prompt = Some(Prompt::new("Put into a group", hint, &old.unwrap_or_default(), group));
     })
     .when(some)

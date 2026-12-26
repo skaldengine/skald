@@ -122,7 +122,7 @@ pub fn mood(quests: &Value, quest: &str, key: &str) -> Mood {
 }
 
 pub fn fields(step: bool) -> Vec<Field> {
-    let cond = "A condition over facts, for example gate.open and not mara.met. Ctrl+P finds the facts";
+    let cond = "A condition over facts, for example gate.open and not mara.met. Ctrl+K finds the facts";
     let code = "Luau that runs once, for example gate.open = true";
     let head: Vec<schema::Row> = vec![
         ("title", "Title", "Quest", Auto, json!(""), "What the player reads"),

@@ -75,6 +75,7 @@ pub const BUTTONS: &[Button] = &[
 ];
 pub const LIKE: &str = "like:";
 const NARROW: f32 = 720.0;
+const SLIM: f32 = 520.0;
 
 type Of = (u64, u64, u64, u64, String, Spot);
 
@@ -121,7 +122,8 @@ impl Panel for Files {
         if !reads {
             self.preview(ui, cx, &mut area);
         }
-        if !reads || area.width() > NARROW {
+        let slim = area.width() < SLIM;
+        if !slim && !reads || area.width() > NARROW {
             let side = area.with_max_x(area.left() + wide);
             ui.scope_builder(UiBuilder::new().max_rect(side), |ui| self.side(ui, cx));
             ui.painter().vline(side.right(), side.y_range(), egui::Stroke::new(1.0, theme::LINE));
@@ -132,7 +134,7 @@ impl Panel for Files {
                 self.trail(ui, cx);
                 return crate::data::ui(ui, cx);
             }
-            self.head(ui, cx);
+            self.head(ui, cx, slim);
             self.trail(ui, cx);
             self.find(cx);
             self.tiles(ui, cx);

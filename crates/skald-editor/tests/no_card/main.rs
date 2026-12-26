@@ -11,6 +11,7 @@ mod projects;
 mod raster;
 mod search;
 mod shaders;
+mod small;
 mod story;
 mod together;
 
