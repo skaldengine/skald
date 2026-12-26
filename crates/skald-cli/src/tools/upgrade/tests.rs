@@ -125,3 +125,21 @@ fn a_prefab_no_scene_uses_is_read_as_well() {
     let all = loads::loads(&root, &game, true, &loads::prefabs(&root, &game)).unwrap();
     assert!(all.len() == 1 && all[0].file == "prefabs/hut.toml", "{all:?}");
 }
+
+#[test]
+fn an_upgrade_to_objects_says_what_saved_games_lose() {
+    let scene = "[[entity]]\nname = \"a\"\nmodel = \"a\"\nparts.spin = { speed = 20 }\n";
+    let place = Place::new("saves", &[("scenes/start.toml", scene)]);
+    let (root, game) = Workspace::of(&place.0, &place.0);
+    let told = |dry, objects| run(&root, &game, &Opts { dry, objects, ..Default::default() }).unwrap();
+    assert!(told(true, false).get("saved_games").is_none());
+    for dry in [true, false] {
+        let told = told(dry, true);
+        assert!(told["saved_games"].as_str().unwrap().contains("health is full"), "{told}");
+    }
+    assert!(told(false, true).get("saved_games").is_none(), "there is nothing left to upgrade");
+    let plain = Place::new("no_saves", &[]);
+    let (root, game) = Workspace::of(&plain.0, &plain.0);
+    let told = run(&root, &game, &Opts { objects: true, ..Default::default() }).unwrap();
+    assert!(told.get("saved_games").is_none(), "{told}");
+}
