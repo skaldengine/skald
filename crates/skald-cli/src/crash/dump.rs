@@ -1,18 +1,14 @@
-use std::{ffi::c_void, os::windows::io::AsRawHandle, ptr::null};
+use skald_gpu::fault::{Pointers, describe};
+use std::{
+    ffi::c_void,
+    fs::{File, OpenOptions},
+    io::{self, Write},
+    os::windows::io::AsRawHandle,
+    path::Path,
+    ptr::null,
+};
 
-#[repr(C)]
-struct Record {
-    code: u32,
-    flags: u32,
-    next: *const Record,
-    address: *const c_void,
-}
-#[repr(C)]
-struct Pointers {
-    record: *const Record,
-    context: *const c_void,
-}
-#[repr(C)]
+#[repr(C, packed(4))]
 struct Info {
     thread: u32,
     pointers: *const Pointers,
@@ -36,19 +32,37 @@ unsafe extern "system" {
         callback: *const c_void,
     ) -> i32;
 }
+const WITH_THREADS: u32 = 0x1000;
 
 pub fn watch() {
     unsafe { SetUnhandledExceptionFilter(died) };
 }
 unsafe extern "system" fn died(p: *const Pointers) -> i32 {
-    let (code, at) = unsafe { ((*(*p).record).code, (*(*p).record).address) };
-    if let Some(dir) = super::record(&format!("The program died with code {code:#010x} at {at:p}"))
-        && let Ok(f) = std::fs::File::create(dir.join("crash.dmp"))
+    skald_gpu::remember_death();
+    if let Some(dir) = super::record(&format!("The program died with {}", describe(unsafe { &*p })))
+        && let Err(e) = unsafe { write(p, &dir.join("crash.dmp")) }
+        && let Ok(mut f) = OpenOptions::new().append(true).open(dir.join("crash.txt"))
     {
-        let i = Info { thread: unsafe { GetCurrentThreadId() }, pointers: p, client: 0 };
-        unsafe {
-            MiniDumpWriteDump(GetCurrentProcess(), std::process::id(), f.as_raw_handle(), 0x1000, &i, null(), null())
-        };
+        writeln!(f, "\ncrash.dmp could not be written: {e}").ok();
     }
     0
+}
+unsafe fn write(p: *const Pointers, to: &Path) -> io::Result<()> {
+    let f = File::create(to)?;
+    let done = unsafe {
+        let i = Info { thread: GetCurrentThreadId(), pointers: p, client: 0 };
+        MiniDumpWriteDump(GetCurrentProcess(), std::process::id(), f.as_raw_handle(), WITH_THREADS, &i, null(), null())
+    };
+    if done != 0 {
+        return Ok(());
+    }
+    let e = io::Error::last_os_error();
+    drop(f);
+    std::fs::remove_file(to).ok();
+    Err(e)
+}
+
+#[test]
+fn the_exception_lies_where_windows_looks_for_it() {
+    assert_eq!((std::mem::size_of::<Info>(), std::mem::offset_of!(Info, pointers)), (16, 4));
 }

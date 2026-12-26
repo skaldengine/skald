@@ -16,7 +16,7 @@ impl World {
         }
         let surfaces = Arc::new(a.surfaces_of_cars()?);
         let track = match &self.scene.track {
-            Some(n) => Some(Arc::new(a.track(n)?)),
+            Some(n) => Some(a.track(n)?),
             None => None,
         };
         let mut g = Garage {
@@ -50,7 +50,7 @@ impl World {
             (e.pos, e.rot) = (Vec3::ZERO, Quat::IDENTITY);
             e.prev = e.xform();
             if !self.phys.has_mesh(&model) {
-                self.phys.add_mesh(&model, &a.surface(&model)?)?;
+                self.phys.meshes.entry(model.clone()).or_default().tri = Some(a.solid_track(&t, &model)?);
             }
             self.phys.road(id, &model)?;
             let h = self.height.clone();

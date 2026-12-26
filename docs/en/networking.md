@@ -25,7 +25,7 @@ skald play
 
 **On two computers in the same network**
 
-1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
+1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in. If it is a [package](packages.md#the-same-packages-on-all-sides) that differs, the message names it.
 2. One chooses *Host a game* and is in the [waiting room](matches.md#a-waiting-room). Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
 3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type a code or an address* always works. When everybody has pressed Enter, or A on a gamepad, the match begins.
 
@@ -127,7 +127,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `window` | 10 | `rollback`: steps that are guessed at most before the game waits |
 | `grace` | 60 | Seconds in which somebody who was cut off finds their place again |
 | `hand_over` | false | If the program of the host ends, one of the players goes on as the server. Only with `server`. See [When the host leaves](#when-the-host-leaves) |
-| `version` | `""` | Your own version. The engine also compares the text files of the game |
+| `version` | `""` | Your own version. The engine also compares the text files of the game and of its [packages](packages.md#the-same-packages-on-all-sides) |
 | `port` | 7461 | UDP |
 | `directory` | `""` | Computer that keeps the list of open games, see [Hosting and finding games](#hosting-and-finding-games) |
 | `relay` | `""` | Computer that brings [rooms](#rooms) together, `name` or `name:port`. It is only asked when somebody opens a room or joins one |

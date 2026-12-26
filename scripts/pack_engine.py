@@ -16,6 +16,7 @@ ARCH = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), p
 SYSTEM = f"{platform.system().lower()}-{ARCH}"
 NAME = f"skald-{VERSION}-{SYSTEM}"
 SERVER = f"skald-server-{SYSTEM}{EXE}"
+TRY = f"skald-try{EXE}"
 SERVERS = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--servers=")]
 SLANG = ["slangc.exe", "slang-compiler.dll", "slang-glslang.dll"]
 SLANG_LINUX = ["bin/slangc", "lib/libslang-compiler.so*", "lib/libslang-glslang*.so*"]
@@ -48,6 +49,9 @@ skald docs          the documentation, also in docs/en. Begin with getting-start
 skald recipe        an example for every feature
 skald doctor        what this computer can do
 
+Skald ends as soon as it starts? Double click {TRY}. It finds out in a minute what the graphics driver
+cannot do and writes it into skald-try.txt. Nothing is sent.
+
 {LINUX}You need a graphics card with Vulkan 1.3, mesh shaders and ray queries, and nothing else: no Rust, no Vulkan SDK.
 Skald is under the Apache License 2.0, see LICENSE. The licences of what it contains are in licences/. A game you
 build contains a part of it: hand out that folder with your game, or name it in the credits.
@@ -62,6 +66,7 @@ def build():
         ("skald", ["skald-cli"], f"skald{EXE}"),
         ("skald", ["skald-cli", "--no-default-features"], f"skald-player{EXE}"),
         ("skald-server", ["skald-server"], SERVER),
+        ("examples/skald-try", ["skald-gpu", "--example", "skald-try"], TRY),
     ):
         call = ["cargo", "build", "--locked", "--profile", PROFILE, "--target-dir", str(TARGET), "-p", *crate]
         subprocess.run(call, cwd=ROOT, env=env, check=True)
@@ -161,6 +166,7 @@ def main():
     new, to = OUT / f"{NAME}.new", OUT / NAME
     shutil.rmtree(new, ignore_errors=True)
     put(READY / f"skald{EXE}", new / f"skald{EXE}")
+    put(READY / TRY, new / TRY)
     put(READY / f"skald-player{EXE}", new / f"player/skald-player{EXE}")
     servers(new)
     for f in tracked("shaders"):
