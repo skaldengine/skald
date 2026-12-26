@@ -11,6 +11,7 @@ const CHANNELS: u32 = 255;
 const SPOT: u32 = 1;
 const RECT: u32 = 2;
 const DISC: u32 = 3;
+const MESH: u32 = 5;
 const BOTH: u32 = 256;
 const WIDEST: f32 = 0.6;
 const KEEPS: f32 = 1.6;
@@ -30,7 +31,8 @@ pub struct Look {
 }
 impl Look {
     pub fn new(l: &LightGpu, size: u32) -> Self {
-        let near = (l.radius * 1.2).max(0.03).max(l.gap).min(l.range * 0.5);
+        let own = if l.kind == MESH { l.size[1] * 1.05 } else { l.radius * 1.2 };
+        let near = own.max(0.03).max(l.gap).min(l.range * 0.5);
         let (pos, dir) = (Vec3::from(l.pos), Vec3::from(l.dir).normalize_or(Vec3::NEG_Y));
         let side = Vec3::from(l.side).reject_from_normalized(dir);
         let side = side.try_normalize().unwrap_or_else(|| dir.any_orthonormal_vector());
