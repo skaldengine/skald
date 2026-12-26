@@ -76,7 +76,7 @@ jobs:
             "$skald" new "$kind" --kind "$kind" > /dev/null
             cd "$kind"
             start=$SECONDS
-            timeout 1200 "$skald" $VALIDATE shot --size "$SIZE" -o "$out/$kind.png" && result=ok || { result=FAILED; failed=1; }
+            for at in 1.0 1.8 2.6; do timeout 1200 "$skald" shot --size "$SIZE" --at $at --eval 'world:find("hero").pos = v2(27.4, 28.5) world:find("king"):get("slime").hp = 7' -o "$out/${kind}_king_$at.png" || failed=1; done; [ -z "$failed" ] && result=ok || { result=FAILED; failed=1; }
             echo "- $kind: $result, $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
           done
           [ -z "$failed" ]
