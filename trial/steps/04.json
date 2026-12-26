@@ -1,0 +1,48 @@
+[
+ {
+  "note": "The bot plays, the guard is a guard"
+ },
+ {
+  "write": "bots/win.luau",
+  "text": "-- scene: start\n-- time: 60\n-- Collects the three coins, goes through the door and to the goal.\nlocal hero = world:find(\"hero\")\nlocal way = { \"coin1\", \"coin2\", \"coin_2\", \"goal\" }\nlocal n = 1\non(\"goal\", function() pass(\"three coins, the door, the goal\") end)\non(\"died\", function(ev) if ev.who == hero then fail(\"the guard was faster\") end end)\non(\"score\", function() n += 1 end)\nreturn function()\n    local to = world:find(way[n])\n    if not to then return {} end\n    local d = flat(to.pos - hero.pos)\n    if vector.magnitude(d) < 0.01 then return {} end\n    d = vector.normalize(d)\n    local ahead = vector.normalize(flat(cam.target - cam.pos))\n    return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead), sprint = true }\nend\n"
+ },
+ {
+  "write": "bots/caught.luau",
+  "text": "-- scene: start\n-- time: 40\n-- Stands still where the guard walks, until it is caught.\nlocal ai = require(\"skald/ai\")\nlocal health = require(\"skald/health\")\nlocal hero = world:find(\"hero\")\nlocal guard = world:find(\"guard\")\nlocal last = 0\non(\"died\", function(ev) if ev.who == hero then pass(\"the guard caught the hero\") end end)\nreturn function()\n    if time.now - last > 3 then\n        last = time.now\n        local me = ai.of(guard)\n        print(`{time.now} guard {guard.pos} {guard.anim} hero {health.of(hero).hp} team {hero.team} mood {me and me.mood}`)\n    end\n    local d = flat(v3(0, 0, -1) - hero.pos)\n    if vector.magnitude(d) < 0.4 then return {} end\n    d = vector.normalize(d)\n    local ahead = vector.normalize(flat(cam.target - cam.pos))\n    return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead) }\nend\n"
+ },
+ {
+  "run": "skald test"
+ },
+ {
+  "call": "docs",
+  "args": {
+   "topic": "skald ai why"
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "get",
+   "what": "coin_2"
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "get",
+   "what": "coin2",
+   "key": "pos"
+  }
+ },
+ {
+  "call": "object",
+  "args": {
+   "do": "get",
+   "what": "coin1",
+   "key": "pos"
+  }
+ },
+ {
+  "read": "scenes/start.toml"
+ }
+]
