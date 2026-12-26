@@ -1,13 +1,15 @@
 #[path = "elements/car.rs"]
 mod car;
 
+use skald_start::Once;
 use std::{
     io::Write,
     path::{Path, PathBuf},
     process::Command,
+    sync::Arc,
 };
 
-struct Project(PathBuf);
+struct Project(PathBuf, Arc<Once>);
 impl Project {
     fn at(name: &str) -> PathBuf {
         let top = std::env::temp_dir().join(format!("skald-elements-{}-{name}", std::process::id()));
@@ -16,9 +18,10 @@ impl Project {
         top.join("cellar")
     }
     fn new(name: &str, kind: &str) -> Self {
-        let dir = Self::at(name);
-        skald_start::create(&dir, "cellar", skald_start::kind(kind).unwrap()).unwrap();
-        Self(dir)
+        let p = Self(Self::at(name), Once::shared());
+        let kind = skald_start::kind(kind).unwrap();
+        skald_start::create_with(&p.0, "cellar", kind, &|dir, kind| p.1.assets(dir, kind)).unwrap();
+        p
     }
     fn with(self, package: &str) -> Self {
         let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(package);
@@ -31,10 +34,10 @@ impl Project {
         self
     }
     fn cellar(name: &str) -> Self {
-        let dir = Self::at(name);
-        skald_start::assets(&dir, skald_start::kind("empty").unwrap()).unwrap();
-        copy(&steps("game"), &dir);
-        Self(dir)
+        let p = Self(Self::at(name), Once::shared());
+        p.1.assets(&p.0, skald_start::kind("empty").unwrap()).unwrap();
+        copy(&steps("game"), &p.0);
+        p
     }
     fn run(&self, file: &str, more: &[&str]) -> String {
         let home = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
