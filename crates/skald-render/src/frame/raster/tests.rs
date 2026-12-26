@@ -2,6 +2,7 @@ use super::{clouds, far, fog, lamps, lists, near, plan, rain, shade, sky, smooth
 use crate::{
     frame::{
         portraits::drawn::{draw, shrink},
+        shade::wood,
         sieve::{Q_CUT, Q_LEAVING, Q_NODES, Q_PAGES, Q_PORTRAIT, Q_RETRY, Q_ROWS, Q_SOLID, Q_TRIS, QUEUE},
     },
     gpu_layout::read::{Cell, Code},
@@ -64,6 +65,7 @@ fn both_sides_divide_the_memory_alike() {
         assert_eq!(number(&t, name), n, "{name}");
     }
     let slots = text("raster_far_slots.slang").unwrap();
+    assert_eq!(number(&text("raster_wood.slang").unwrap(), "WOOD"), wood::WOOD);
     assert_eq!([number(&slots, "AT_FAR"), number(&slots, "FAR")], [lists::CLUSTERS + lists::FEW, lists::FAR]);
 }
 #[test]
@@ -84,6 +86,7 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
         (water::tile().unwrap(), "raster_waves.slang", rust.cells("frame/raster/water/mod.rs", "WaveValues")),
         (stars::pass().unwrap(), "stars.slang", vec![]),
         (far::pass().unwrap(), "raster_far_draw.slang", vec![]),
+        (wood::pass().unwrap(), "raster_wood.slang", vec![]),
         (draw().unwrap(), "raster_shadow_lists.slang", rust.cells("frame/shade/plan.rs", "ShadowValues")),
         (shrink().unwrap(), "raster_far_shrink.slang", rust.cells("frame/portraits/drawn.rs", "ShrinkValues")),
         (rain::pass().unwrap(), "raster_rain.slang", rust.cells("frame/raster/rain.rs", "RainValues")),
@@ -112,7 +115,7 @@ fn the_shaders_have_the_groups_of_the_description() {
         near::pass(),
         water::tile(),
     ];
-    let trees = [far::pass(), draw(), shrink()];
+    let trees = [far::pass(), draw(), shrink(), wood::pass()];
     for pass in [plan::first(), plan::second()].into_iter().chain(light).chain(trees) {
         pass.unwrap().agrees_with(|file| whole(file, &mut HashSet::new())).unwrap();
     }

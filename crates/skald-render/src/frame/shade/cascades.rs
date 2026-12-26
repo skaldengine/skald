@@ -136,5 +136,6 @@ pub struct Cascade {
     pub drawn: u64,
     pub arrived: u64,
     pub busy: [f32; 4],
+    pub wood: u64,
 }
 pub const NOWHERE: [f32; 4] = [2.0, 2.0, -1.0, -1.0];

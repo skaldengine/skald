@@ -41,13 +41,15 @@ impl Portraits {
         for f in v.fields.iter().filter(|f| f.looks.wind) {
             let far = |i: &u32| {
                 let from = from(*i);
-                (f.looks.far <= 0.0 || f.looks.far > from) && is_beyond(f, eye.pos, from)
+                self.light && f.looks.rt || (f.looks.far <= 0.0 || f.looks.far > from) && is_beyond(f, eye.pos, from)
             };
             all.extend(f.looks.models.iter().filter_map(fit).filter(far));
         }
         if let Some(g) = &v.growth {
             let tall = g.sorts.iter().filter(|s| s.wind && !s.grass);
-            all.extend(tall.filter_map(|s| fit(&s.model).filter(|i| s.far * g.limit[1] > from(*i))));
+            all.extend(
+                tall.filter_map(|s| fit(&s.model).filter(|i| self.light && s.rt || s.far * g.limit[1] > from(*i))),
+            );
         }
         all.sort_unstable();
         all.dedup();

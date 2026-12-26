@@ -25,7 +25,7 @@ impl Growth {
         let mut known = self.sorts.iter().filter_map(|s| res.mesh_ids.get(&s.model));
         known.any(|i| res.meshes[*i as usize].clear.kinds != 0)
     }
-    fn kind(&self, res: &Resources, s: &Sort, sheet: &dyn Fn(u32) -> u32) -> KindGpu {
+    pub(super) fn kind(&self, res: &Resources, s: &Sort, sheet: &dyn Fn(u32) -> u32) -> KindGpu {
         let k = bare(res, &s.model);
         let cards = k.mesh != u32::MAX && res.meshes[k.mesh as usize].info.cards;
         KindGpu {

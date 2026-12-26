@@ -69,6 +69,7 @@ pub struct Portraits {
     off: bool,
     light: bool,
     stand: u64,
+    pub taken: u64,
 }
 impl Renderer {
     pub(super) fn far_trees(&mut self, v: &View, eye: &Eye, now: u64) -> Result<()> {

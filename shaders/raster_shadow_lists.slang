@@ -1,6 +1,7 @@
 #pragma once
 #include "cluster_grow.slang"
 #include "geometry_shared.slang"
+#include "raster_sight.slang"
 
 static const uint S_NODES = 0;
 static const uint S_CLUSTERS = 8;
@@ -22,16 +23,6 @@ static const uint PAGES = 1 << 18;
 static const uint AT_FEED = COUNTERS + ASK_NODES * 7 + ASK_CLUSTERS * 4;
 static const uint AT_ASKED = AT_FEED + PAGES;
 
-struct Sight {
-    float4x4 vp;
-    float4 sides[5];
-    float4 to_light;
-    float3 mid;
-    float reach;
-    float texel;
-    float spread;
-    uint2 corner;
-};
 struct Push {
     Ref<Frame> f;
     Ref<Sight> sights;

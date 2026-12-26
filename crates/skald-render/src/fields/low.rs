@@ -1,5 +1,5 @@
 use super::{
-    Fields, Looks, Soil, Sort,
+    Fields, Looks, Soil, Sort, Tall,
     kinds::kind,
     store::{FieldGpu, KindGpu},
 };
@@ -12,12 +12,13 @@ const LOW: f32 = 2.5;
 const MOST: usize = 1 << 14;
 const SWAY: f32 = 0.25;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct Low {
     pub fields: u64,
     pub blocks: u64,
     pub count: u32,
     pub rows: u64,
+    pub tall: Vec<Tall>,
 }
 
 fn is_low(res: &Resources, k: &KindGpu) -> bool {
@@ -47,6 +48,7 @@ impl Fields {
     ) -> Result<Low> {
         self.update(cmd, v);
         let (mut all, mut blocks): (Vec<FieldGpu>, Vec<(f32, [u32; 2])>) = (vec![], vec![]);
+        let mut tall = vec![];
         for f in &v.fields {
             let Some(at) = self.bed(f) else { continue };
             let kinds: Vec<_> = f.looks.models.iter().map(|m| kind(res, m, f, sheet)).collect();
@@ -54,6 +56,7 @@ impl Fields {
                 continue;
             }
             let nr = all.len() as u32;
+            f.tall(nr, &kinds, &mut tall);
             let far = end(&f.looks, if kinds.iter().all(|k| is_low(res, k)) { near } else { 0.0 });
             let g = FieldGpu::of(cmd, f, at, &kinds, v);
             all.push(FieldGpu { far, fewer: if far == f.looks.far { g.fewer } else { 0.0 }, ..g });
@@ -65,6 +68,8 @@ impl Fields {
         {
             let nr = all.len() as u32;
             all.push(f);
+            let trees = g.tall(res, sheet);
+            g.soil().tall(nr, &trees, &mut tall);
             g.soil().seen(&g.sorts, g.limit, eye, |away, slot| blocks.push((away, [nr, slot])));
         }
         if blocks.len() > MOST {
@@ -77,6 +82,7 @@ impl Fields {
             blocks: if blocks.is_empty() { 0 } else { cmd.data(&blocks) },
             count: blocks.len() as u32,
             rows: 0,
+            tall,
         })
     }
 }

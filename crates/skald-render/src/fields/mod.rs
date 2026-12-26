@@ -10,6 +10,7 @@ mod patch;
 mod run;
 mod shelf;
 mod store;
+mod tall;
 
 pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
 pub(crate) use far::uneven;
@@ -20,6 +21,7 @@ pub(crate) use meadow::{Bed, Soil};
 pub use near::Near;
 pub(crate) use store::FieldSet;
 pub use store::Fields;
+pub use tall::{Tall, mixed};
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Quat, Vec3};

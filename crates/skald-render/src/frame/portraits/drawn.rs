@@ -87,6 +87,7 @@ impl Drawer {
                 if j.first + j.count == WHOLE {
                     s.images.iter().for_each(|i| mips(cmd, i));
                     cmd.sampled(&s.images.each_ref());
+                    p.taken += 1;
                 }
                 s.count(j);
             }

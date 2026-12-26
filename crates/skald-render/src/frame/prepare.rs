@@ -83,7 +83,7 @@ impl Renderer {
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
         }
         self.passes.decals.record(cmd, &self.res, &v.decals)?;
-        let (fields, low, table, rows) = {
+        let (fields, mut low, table, rows) = {
             part!("fields");
             let sheet = |mesh| self.portraits.index(&self.res, mesh);
             let fields = if full { self.fields.list(cmd, &self.res, v, &sheet)? } else { Default::default() };
@@ -131,6 +131,7 @@ impl Renderer {
                 } else {
                     r.shadows.roofs.forget();
                 }
+                r.shadows.wood.grow(std::mem::take(&mut low.tall), low.fields, self.portraits.taken);
                 r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
             }
             None => 0,
