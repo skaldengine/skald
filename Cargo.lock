@@ -3892,6 +3892,7 @@ dependencies = [
  "serde",
  "toml",
  "twox-hash",
+ "web-time",
  "zstd",
 ]
 
@@ -4065,6 +4066,7 @@ dependencies = [
  "rtrb",
  "serde",
  "serde_json",
+ "skald-work",
  "symphonia",
  "unsafe-libopus",
 ]
@@ -4139,6 +4141,7 @@ dependencies = [
  "serde",
  "serde_json",
  "toml",
+ "web-time",
 ]
 
 [[package]]
