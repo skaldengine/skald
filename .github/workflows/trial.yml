@@ -1,0 +1,107 @@
+name: Trial
+on:
+  push:
+    branches: [try-second-game]
+permissions:
+  contents: read
+concurrency:
+  group: trial2
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 1
+  CARGO_TERM_COLOR: never
+  ENGINE: second-game-1
+jobs:
+  play:
+    name: A small game over MCP
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - id: engine
+        uses: actions/cache/restore@v6
+        with:
+          path: engine
+          key: ${{ env.ENGINE }}
+      - id: tools
+        if: steps.engine.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup
+        with:
+          shaders: false
+      - if: steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: |
+          python3 scripts/ci/stamp.py restore
+          cargo build --locked --profile fast --workspace --bins
+          mkdir -p engine && cp $(find target/fast -maxdepth 1 -type f -executable) engine/
+          cp -r packages engine/packages
+          ls -la engine
+      - if: steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: engine
+          key: ${{ env.ENGINE }}
+      - if: steps.engine.outputs.cache-hit == 'true'
+        run: |
+          rm -rf packages && cp -r engine/packages packages
+          sudo apt-get install -y --no-install-recommends libasound2t64 libudev1 > /dev/null || (sudo apt-get update > /dev/null && sudo apt-get install -y libasound2t64)
+      - run: timeout 900 python3 trial/play.py engine/skald "$RUNNER_TEMP/games"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: trial
+          path: trial-out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: game
+          path: |
+            ${{ runner.temp }}/games/lamps
+            !${{ runner.temp }}/games/lamps/cache
+  picture:
+    name: Picture and build
+    needs: play
+    if: contains(github.event.head_commit.message, 'picture')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/cache/restore@v6
+        with:
+          path: engine
+          key: ${{ env.ENGINE }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v7
+        with:
+          name: game
+          path: lamps
+      - run: |
+          rm -rf packages && cp -r engine/packages packages
+          sudo apt-get update > /dev/null
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libasound2t64 libudev1
+          echo "VK_DRIVER_FILES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json)" >> "$GITHUB_ENV"
+          echo "SKALD_HOME=$PWD" >> "$GITHUB_ENV"
+          mkdir -p pictures
+      - run: |
+          cd lamps
+          time timeout 900 ../engine/skald shot --size 960x540 -o ../pictures/lamps.png
+          time timeout 900 ../engine/skald shot --size 960x540 -o ../pictures/above.png || true
+      - if: ${{ !cancelled() }}
+        run: |
+          cd lamps
+          { time timeout 1200 ../engine/skald build; ls -la dist/*; ../engine/skald pack check dist/*; } 2>&1 | tee ../pictures/build.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: picture
+          path: pictures

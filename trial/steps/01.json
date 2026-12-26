@@ -1,0 +1,21 @@
+[
+{"note": "Looking around"},
+{"call": "docs"},
+{"call": "state"},
+{"call": "describe"},
+{"read": "scenes/start.toml"},
+{"read": "scripts/start.luau"},
+{"read": "scripts/components/slime.luau"},
+{"read": "prefabs/lantern.toml"},
+{"read": "prefabs/slime.toml"},
+{"read": "bots/finish.luau"},
+{"read": "input.toml"},
+{"call": "object", "args": {"do": "list"}},
+{"call": "component", "args": {"do": "list"}},
+{"call": "component", "args": {"do": "list", "name": "use"}},
+{"call": "component", "args": {"do": "list", "name": "switch"}},
+{"call": "docs", "args": {"topic": "2d topdown"}},
+{"call": "docs", "args": {"topic": "your own components"}},
+{"call": "look"},
+{"call": "inspect"}
+]

@@ -1,0 +1,11 @@
+[
+{"note": "A new 2D game, no editor, no graphics card"},
+{"run": "skald new lamps --kind topdown2d"},
+{"cd": "lamps"},
+{"run": "find . -type f -not -path './cache/*' | head -90"},
+{"read": "AGENTS.md"},
+{"read": "game.toml"},
+{"read": "README.md"},
+{"agent": "Claude"},
+{"tools": true}
+]

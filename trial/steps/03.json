@@ -1,0 +1,26 @@
+[
+ {
+  "note": "Does it work"
+ },
+ {
+  "call": "change"
+ },
+ {
+  "call": "state"
+ },
+ {
+  "call": "describe"
+ },
+ {
+  "call": "inspect"
+ },
+ {
+  "call": "query",
+  "args": {
+   "filter": "lamp_gate"
+  }
+ },
+ {
+  "call": "test"
+ }
+]
