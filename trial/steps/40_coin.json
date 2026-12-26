@@ -59,6 +59,12 @@
   {"key": "Ctrl+S"},
   {"wait": 10},
   {"wait": 30},
+  {"scroll": {"at": {"element": "Pos", "kind": "number", "inside": "Inspector"}, "by": -300}},
+  {"wait": 20},
+  {"click": {"element": "Remove Collider", "kind": "button", "inside": "Inspector"}},
+  {"wait": 10},
+  {"key": "Ctrl+S"},
+  {"wait": 10},
   {"tree": {"file": "seen/inspector_coin_keys.txt", "inside": "Inspector"}},
   {"file": {"path": "scripts/components/coin.luau", "has": ["self.objekt"]}}
 ]
