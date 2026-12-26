@@ -12,27 +12,27 @@ This works in a new game from `skald new mygame --kind empty`, which has a model
 
 ```toml
 # scenes/start.toml
-[[entity]]
+[[object]]
 name = "box_a"
 model = "cube"
 pos = [1.6, 0, -1]
 scale = 0.6
-mass = 40               # kg. Without it the thing is fixed
+body = { mass = 40 }        # kg. Without a body the thing is fixed
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
-[[entity]]
+[[object]]
 name = "box_b"
 model = "cube"
 pos = [1.7, 0.65, -1]
 scale = 0.6
-mass = 40
+body = { mass = 40 }
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
-[[entity]]
+[[object]]
 name = "box_c"
 model = "cube"
 pos = [1.95, 2.5, -1]
 rot = [20, 0, 30]
 scale = 0.6
-mass = 40
+body = { mass = 40 }
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
 ```
 
@@ -55,7 +55,7 @@ After four seconds the lowest box jumps out of the pile, and what lay on it fall
 
 ## Loose bodies
 
-An [entity](scene-format.md#entity-a-thing) with a `collider` and a `mass` above 0 is loose. More keys for `collider`:
+An [object](objects.md) with a `collider` and a `body` is loose, `body = { mass = 40 }` says how heavy it is in kg. In a scene of [the older form](objects.md#beside-the-old-form) it is an `[[entity]]` with a `mass` above 0. More keys for `collider`. `fast`, `gravity`, `drag`, `spin_drag`, `lock` and `center` belong into the `body` of an object, and into the `collider` of an `[[entity]]`:
 
 | Key | Default | |
 |---|---|---|
@@ -145,16 +145,53 @@ A rope that tears or is cut at one link falls apart into two halves, and each ke
 
 There are two kinds of things on wheels:
 
-| | `[[vehicle]]`, this section | `car = "…"`, see [Cars](cars.md) |
+| | `vehicle`, this section | `car = "…"`, see [Cars](cars.md) |
 |---|---|---|
 | Take it for | things that roll along: a cart, a mine wagon, a trolley, something towed or pushed | things that are driven for their own sake: races, chases, a car or truck the player steers |
-| What it is | any loose entity with collider and mass, four rays under it | a data sheet: engine, gearbox, tyres, brakes, wings, damage, sound, tyre marks, driver |
+| What it is | any loose object, a ray under it for each wheel | a data sheet: engine, gearbox, tyres, brakes, wings, damage, sound, tyre marks, driver |
 | Cost of one | one ray per wheel and step | about 0.25 ms per frame |
 | Breaks | into pieces like any other body | loses parts, gets scratches |
 
 Rule of thumb: if somebody sits at a steering wheel, take a car. If it only has to roll, take a vehicle. Both can stand in one scene and bump into each other. What flies has [`plane`](planes.md), what floats has [`boat`](scene-format.md#boats-and-things-that-float).
 
-`[[vehicle]]` puts a loose entity on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away. If a script removes it, they go with it.
+`vehicle` puts a loose object on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away. If a script removes it, they go with it.
+
+```toml
+[[object]]
+name = "cart"
+model = "cart_body"
+collider = { shape = "box", size = [0.7, 0.3, 1.4], offset = [0, 0.7, 0] }
+body = { mass = 300 }
+vehicle = { power = 4000 }      # N, all wheels together
+
+[[object]]
+name = "cart/front_left"
+model = "wheel"
+pos = [-0.8, 0.4, -1.1]         # the middle of the wheel, from the cart
+wheel = { radius = 0.4, steer = true }
+
+[[object]]
+name = "cart/front_right"
+model = "wheel"
+pos = [0.8, 0.4, -1.1]
+rot = [180, 0, 0]               # turned round for the other side
+wheel = { radius = 0.4, steer = true }
+
+[[object]]
+name = "cart/back_left"
+model = "wheel"
+pos = [-0.8, 0.4, 1.1]
+wheel = { radius = 0.4 }
+
+[[object]]
+name = "cart/back_right"
+model = "wheel"
+pos = [0.8, 0.4, 1.1]
+rot = [180, 0, 0]
+wheel = { radius = 0.4 }
+```
+
+Every wheel is an object below the vehicle. In a scene of the older form all of it stands in one table that names the thing it carries, `body`, and lists the wheels:
 
 ```toml
 [[vehicle]]
@@ -169,7 +206,7 @@ wheel = [
 ]
 ```
 
-One entry of `wheel`:
+One wheel. `model`, `at` and `turn` are for the older form, an object has `model`, `pos` and `rot` for that:
 
 | Key | Default | |
 |---|---|---|
@@ -180,7 +217,7 @@ One entry of `wheel`:
 | `drive` | true | false = only rolls |
 | `turn` | 0 | Turns the model around the upright axis, degrees: 180 for the other side |
 
-`[[vehicle]]` has these keys:
+A vehicle has these keys. `body`, `name` and `wheel` are for the older form:
 
 | Key | Default | |
 |---|---|---|
@@ -324,7 +361,7 @@ inside = "ground"       # what the broken faces are made of, a material from mat
 Then put up a wall, at the end of `scenes/start.toml`:
 
 ```toml
-[[entity]]
+[[object]]
 name = "wall"
 model = "cube"
 pos = [0, 0, -2.5]
@@ -332,7 +369,7 @@ scale = [2.4, 1.6, 0.6]
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
 ```
 
-The cube that was there before can break now as well. `breaks = false` in its `[[entity]]` protects it.
+The cube that was there before can break now as well. `breaks = false` in its `[[object]]` protects it.
 
 Now throw something at it. In `scripts/start.luau`, above `tick`:
 
@@ -447,7 +484,7 @@ Without `sheet` the mesh should be closed. Texture coordinates of inner faces ar
 A beam lies on two walls, a roof on its posts. `falls` says what happens when they are gone:
 
 ```toml
-[[entity]]
+[[object]]
 name = "beam"
 model = "beam"
 pos = [0, 3, 0]
@@ -754,7 +791,7 @@ This is shortened. A thing whose `y` keeps falling has gone through the ground o
 
 | What you see | Why | What to do |
 |---|---|---|
-| The thing does not fall | It has no `mass`, so it is fixed | `mass = 40` beside the `collider` |
+| The thing does not fall | It has no `body`, so it is fixed | `body = { mass = 40 }` beside the `collider` |
 | `'crate' has no collider` | `e:collider(true)` or `e:nature` for a thing without one | Give it a `collider` in the scene |
 | It floats above the ground, or sinks in | `size` holds half edges, `offset` is missing, or the model has its origin at the bottom | `world.show_physics = true`, then compare box and model |
 | `collider 'box' needs 3 values in size, it has 1` | Box three values, sphere one, capsule and cylinder two: radius and half height. `hull` and `mesh` take none | |

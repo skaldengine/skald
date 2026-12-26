@@ -3,7 +3,7 @@ use anyhow::{Context, Result, bail};
 use skald_packages::Version;
 
 pub const FORMAT: i64 = 2;
-const ENGLISH: &str = "0.3.0";
+pub(crate) const ENGLISH: &str = "0.3.0";
 
 pub struct Head {
     pub format: i64,

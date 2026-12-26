@@ -1,4 +1,5 @@
 use super::{Job, convert::Import, ours, textures::write_set};
+use crate::form;
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::RawMesh;
@@ -25,6 +26,7 @@ impl Job<'_> {
     }
     pub fn save_prefab(&self, name: &str, text: &str) -> Result<()> {
         let own = format!("prefabs/{name}.toml");
+        let text = if form::of_objects(&self.dir) { form::prefab(name, text)? } else { text.into() };
         ours::write(&self.dir, &own, "Prefab    ", &format!("# {name}, ready to be placed\n{text}")).map(drop)
     }
     pub fn save_model(&self, m: &RawMesh, name: &str) -> Result<()> {

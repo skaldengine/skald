@@ -34,6 +34,8 @@ mod editor;
 #[cfg(feature = "dev")]
 mod film;
 #[cfg(feature = "dev")]
+mod form;
+#[cfg(feature = "dev")]
 mod import;
 #[cfg(feature = "dev")]
 mod mcp;

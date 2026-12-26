@@ -243,8 +243,7 @@ fn a_part_of_a_prefab_changes_in_one_copy_only() {
     let file = "prefabs/editor_test_group.toml";
     let made = h.shell.ed.edit("Build", |p| {
         p.create(file)?;
-        let lamp = json!({ "name": "lamp", "model": "pedestal", "light": { "power": 3 } });
-        p.add(file, ThingKind::Entity, lamp, None)?;
+        p.insert(file, None, "[[entity]]\nname = \"lamp\"\nmodel = \"pedestal\"\nlight = { power = 3 }\n")?;
         let scene = "scenes/editor.toml";
         let two = |x: f32| json!({ "prefab": "editor_test_group", "pos": [x, 0, 0] });
         Ok([p.add(scene, ThingKind::Prefab, two(0.0), None)?, p.add(scene, ThingKind::Prefab, two(3.0), None)?])
