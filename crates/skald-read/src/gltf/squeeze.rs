@@ -5,6 +5,7 @@ use serde_json::Value;
 const NAMES: [&str; 2] = ["EXT_meshopt_compression", "KHR_meshopt_compression"];
 const MOST: usize = 1 << 31;
 const ALL: usize = 1 << 32;
+const ROWS: usize = 256;
 
 fn squeezed(v: &Value) -> Option<&Value> {
     NAMES.iter().map(|n| &v["extensions"][*n]).find(|x| x.is_object())
@@ -41,6 +42,12 @@ impl Doc {
         if total == 0 {
             return Ok((vec![], None));
         }
+        let least = match mode {
+            "TRIANGLES" => count / 3,
+            "INDICES" => count,
+            _ => count.div_ceil(ROWS),
+        };
+        ensure!(least <= data.len(), "its compressed data is damaged");
         Ok(match (mode, stride) {
             ("ATTRIBUTES", _) => {
                 ensure!(stride <= 256 && stride % 4 == 0, "{stride} bytes per entry cannot be unpacked");

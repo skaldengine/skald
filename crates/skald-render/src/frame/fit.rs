@@ -22,6 +22,7 @@ impl Passes {
         self.glass.shift();
         self.weather.shift(Vec2::new(by.x, by.z));
         self.rays.iter_mut().for_each(|r| r.contact.shift());
+        self.raster.iter_mut().for_each(|r| r.shadows.forget());
         self.lamps.shift(by);
     }
 }
