@@ -10,6 +10,7 @@ mod meet;
 mod mirror;
 mod paint;
 mod puppet;
+mod rest;
 mod shelf;
 mod shock;
 mod sparks;

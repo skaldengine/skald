@@ -46,6 +46,7 @@ pub struct Entity {
     pub body2: Option<Box<crate::flat::Body2>>,
     pub char: Option<Box<Char>>,
     pub bond: Bond,
+    pub roams: bool,
     pub body: Option<Body>,
     pub decals: Arc<Vec<Decal>>,
     pub breaks: bool,

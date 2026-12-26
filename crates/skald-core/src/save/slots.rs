@@ -1,15 +1,15 @@
 use super::file::{Head, Slot, Store, pack, read, write};
 use anyhow::{Context, Result, bail, ensure};
+use skald_files::user;
 use skald_render::Sheet;
+use skald_work::{Desk, SystemTime, UNIX_EPOCH};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
-        mpsc::{Sender, channel},
     },
-    time::{SystemTime, UNIX_EPOCH},
 };
 
 #[derive(Default)]
@@ -17,7 +17,7 @@ pub struct Saves {
     dir: Mutex<Option<PathBuf>>,
     all: Mutex<BTreeMap<String, Slot>>,
     broken: Mutex<BTreeSet<String>>,
-    writer: Mutex<Option<Sender<Job>>>,
+    writer: OnceLock<Desk<Job>>,
     failed: Arc<AtomicBool>,
     pictures: Mutex<BTreeMap<String, Arc<Sheet>>>,
     pub(super) profile: Mutex<Store>,
@@ -27,7 +27,6 @@ pub(super) enum Job {
     Write(PathBuf, String),
     Picture(PathBuf, [u32; 2], Vec<u8>),
     Delete(Vec<PathBuf>),
-    Done(Sender<()>),
 }
 
 fn check(slot: &str) -> Result<()> {
@@ -49,7 +48,7 @@ impl Saves {
     }
     pub fn open(&self, dir: &Path) {
         let (mut all, mut broken) = (BTreeMap::new(), BTreeSet::new());
-        for p in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
+        for p in user::list(dir) {
             let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
             let main = p.with_extension("save");
             let ours = p.extension().is_some_and(|x| x == "save" || x == "bak") && !all.contains_key(&stem);
@@ -67,7 +66,7 @@ impl Saves {
             }
         }
         let picture = |n: &String| {
-            let (size, px) = skald_asset::picture(&std::fs::read(dir.join(format!("{n}.png"))).ok()?).ok()?;
+            let (size, px) = skald_asset::picture(&user::read(dir.join(format!("{n}.png"))).ok()?).ok()?;
             Some((n.clone(), Arc::new(Sheet::picture(size, px))))
         };
         *self.pictures.lock().unwrap() = all.keys().filter_map(picture).collect();
@@ -145,44 +144,34 @@ impl Saves {
         had
     }
     pub fn finish(&self) {
-        let (tx, rx) = channel();
-        if self.writer.lock().unwrap().as_ref().is_some_and(|w| w.send(Job::Done(tx)).is_ok()) {
-            let _ = rx.recv();
+        if let Some(w) = self.writer.get() {
+            w.settle();
         }
     }
     pub(super) fn send(&self, j: Job) {
-        let mut w = self.writer.lock().unwrap();
-        let tx = w.get_or_insert_with(|| {
-            let (tx, rx) = channel::<Job>();
+        let open = || {
             let failed = self.failed.clone();
-            let work = move || rx.into_iter().for_each(|j| run(j, &failed));
-            if let Err(e) = std::thread::Builder::new().name("saves".into()).spawn(work) {
-                log::error!("saving: {e}");
-            }
-            tx
-        });
-        if tx.send(j).is_err() {
-            log::error!("The save file could not be written: the writer has stopped");
-        }
+            Desk::open("saves", move |j| run(j, &failed))
+        };
+        self.writer.get_or_init(open).send(j);
     }
 }
 fn run(j: Job, failed: &AtomicBool) {
     match j {
         Job::Write(p, t) => {
-            let r = p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| write(&p, &t));
+            let r = write(&p, &t);
             failed.store(r.is_err(), Ordering::Relaxed);
             if let Err(e) = r {
                 log::error!("The save file {} could not be written: {e}", p.display());
             }
         }
         Job::Picture(p, size, px) => {
-            let r = skald_asset::png(size, &px).and_then(|b| Ok(std::fs::write(&p, b)?));
+            let r = skald_asset::png(size, &px).and_then(|b| Ok(user::write(&p, b)?));
             if let Err(e) = r {
                 log::warn!("The picture {} could not be written: {e:#}", p.display());
             }
         }
-        Job::Delete(l) => l.iter().for_each(|p| drop(std::fs::remove_file(p))),
-        Job::Done(tx) => drop(tx.send(())),
+        Job::Delete(l) => l.iter().for_each(|p| drop(user::remove(p))),
     }
 }
 
