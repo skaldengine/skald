@@ -1,0 +1,59 @@
+[workspace]
+
+[package]
+name = "web-draw"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "native"
+path = "src/native.rs"
+
+[dependencies]
+anyhow = "1"
+bytemuck = { version = "1.25", features = ["derive"] }
+serde_json = "1"
+skald-asset = { path = "../../../crates/skald-asset", default-features = false }
+skald-core = { path = "../../../crates/skald-core", default-features = false }
+skald-render = { path = "../../../crates/skald-render", features = ["web"] }
+skald-wgpu = { path = "../../../crates/skald-wgpu" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
+rayon = "1.12"
+skald-core = { path = "../../../crates/skald-core", features = ["cook", "udp"] }
+skald-gpu = { path = "../../../crates/skald-gpu" }
+skald-sound = { path = "../../../crates/skald-sound", default-features = false }
+skald-start = { path = "../../../crates/skald-start" }
+skald-wgpu = { path = "../../../crates/skald-wgpu", features = ["native"] }
+skald-work = { path = "../../../crates/skald-work" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1.7"
+js-sys = "0.3"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
+
+[profile.dev]
+opt-level = 1
+debug = false
+
+[profile.release]
+debug = false
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+
+[profile.release.package.mlua-sys]
+opt-level = 3
+
+[profile.release.package.rapier2d]
+opt-level = 3
+
+[profile.release.package.skald-2d]
+opt-level = 3

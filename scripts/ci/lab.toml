@@ -1,68 +1,68 @@
 [make]
-dorf = { run = "art/dorf.py haus0 haus1" }
-lager = { run = "art/lab/lager.py", after = ["dorf"] }
-animation = { run = "art/lab/animation/platz.py" }
-augen = { run = "art/lab/augen/teile.py" }
-bild = { run = "art/lab/bild/hoehle.py" }
-effekte = { run = "art/lab/effekte/bauen.py" }
-einstellungen = { run = "art/lab/einstellungen/bauen.py" }
-fahrzeug = { run = "art/lab/fahrzeug/bauen.py" }
-fahrzeug_umfeld = { run = "art/lab/fahrzeug/umfeld.py boxen" }
-fahrzeug_grund = { run = "art/lab/fahrzeug/strecke.py grund" }
-fahrzeug_ring = { run = "SKALD --game lab track heights fahrzeug_ring --from fahrzeug_grund.hgt --to fahrzeug.hgt", after = ["fahrzeug_grund"] }
-fahrzeug_netze = { run = "art/lab/fahrzeug/strecke.py netze", after = ["fahrzeug_ring"] }
-geometrie = { run = "art/lab/geometrie/tal.py" }
-glas = { run = "art/lab/glas.py gefaesse steine kristalle scheiben bau haus" }
-glas_strasse = { run = "art/lab/glas.py strasse" }
-himmel_dinge = { run = "art/lab/himmel/dinge.py", after = ["lager"] }
-himmel_huette = { run = "art/lab/himmel/huette.py" }
-himmel_tal = { run = "art/lab/himmel/tal.py" }
-hochrechnen = { run = "art/lab/hochrechnen/modelle.py" }
-ki = { run = "art/lab/ki/bauen.py treppe steg boden koerper" }
-ki_houses = { run = "art/lab/ki/leihen.py haus0 haus1", after = ["lager"] }
-klang = { run = "art/lab/klang/welt.py" }
-klettern_dinge = { run = "art/lab/klettern/dinge.py" }
-klettern_fels = { run = "art/lab/klettern/fels.py" }
-klettern_boden = { run = "art/lab/klettern/gelaende.py", after = ["klettern_fels"] }
-licht_bilder = { run = "art/lab/licht/bilder.py" }
-licht_halle = { run = "art/lab/licht/halle.py" }
-modelle = { run = "art/lab/modelle/vorrat.py SKALD", after = ["stoffe_lack"] }
-physik = { run = "art/lab/physik/bau.py" }
+village = { run = "art/village.py house0 house1" }
+store = { run = "art/lab/store.py", after = ["village"] }
+animation = { run = "art/lab/animation/square.py" }
+eyes = { run = "art/lab/eyes/parts.py" }
+picture = { run = "art/lab/picture/cave.py" }
+effects = { run = "art/lab/effects/make.py" }
+settings = { run = "art/lab/settings/make.py" }
+vehicle = { run = "art/lab/vehicle/make.py" }
+vehicle_surroundings = { run = "art/lab/vehicle/surroundings.py boxing" }
+vehicle_base = { run = "art/lab/vehicle/track.py base" }
+vehicle_ring = { run = "SKALD --game lab track heights vehicle_ring --from vehicle_base.hgt --to vehicle.hgt", after = ["vehicle_base"] }
+vehicle_meshes = { run = "art/lab/vehicle/track.py meshes", after = ["vehicle_ring"] }
+geometry = { run = "art/lab/geometry/valley.py" }
+glass = { run = "art/lab/glass.py vessels stones crystals discs build house" }
+glass_street = { run = "art/lab/glass.py street" }
+sky_things = { run = "art/lab/sky/things.py", after = ["store"] }
+sky_hut = { run = "art/lab/sky/hut.py" }
+sky_valley = { run = "art/lab/sky/valley.py" }
+upscale = { run = "art/lab/upscale/models.py" }
+ai = { run = "art/lab/ai/make.py stairs jetty ground body" }
+ai_houses = { run = "art/lab/ai/lend.py house0 house1", after = ["store"] }
+sound = { run = "art/lab/sound/world.py" }
+climbing_things = { run = "art/lab/climbing/things.py" }
+climbing_rock = { run = "art/lab/climbing/rock.py" }
+climbing_ground = { run = "art/lab/climbing/landform.py", after = ["climbing_rock"] }
+light_pictures = { run = "art/lab/light/pictures.py" }
+light_hall = { run = "art/lab/light/hall.py" }
+models = { run = "art/lab/models/stock.py SKALD", after = ["surfaces_lacquer"] }
+physics = { run = "art/lab/physics/build.py" }
 simulation_land = { run = "art/lab/simulation/land.py" }
-spieltest = { run = "art/lab/spieltest/bauen.py" }
-stoffe = { run = "art/lab/stoffe/bauen.py" }
-stoffe_lack = { run = "art/lab/stoffe/lack.py" }
-umlicht = { run = "art/lab/umlicht/haus.py" }
-vierbeiner = { run = "art/lab/vierbeiner/landschaft.py" }
-wasser_kueste = { run = "art/lab/wasser/kueste.py" }
-wasser_schleuse = { run = "art/lab/wasser/schleuse.py" }
-effekte_schau = { run = "art/lab/effekte/gelaende.py" }
-fahrzeug_verkehr = { run = "art/lab/fahrzeug/verkehr.py" }
-fahrzeug_lager = { run = "art/lab/fahrzeug/lager.py" }
-fahrzeug_gras = { run = "art/lab/fahrzeug/gras.py" }
-himmel_schlange = { run = "art/lab/himmel/schlange.py" }
-simulation_trees = { run = "art/lab/simulation/baeume.py" }
-simulation_houses = { run = "art/lab/simulation/haeuser.py" }
-simulation_people = { run = "art/lab/simulation/leute.py" }
-simulation_plants = { run = "art/lab/simulation/pflanzen.py" }
-simulation_town = { run = "art/lab/simulation/stadt.py" }
-wasser_boot = { run = "art/lab/wasser/boot.py" }
-stoffe_abrieb = { run = "art/lab/stoffe/abrieb.py", after = ["stoffe_lack"] }
-stoffe_lager = { run = "art/lab/stoffe/lager.py", after = ["stoffe_lack"] }
-stoffe_tuch = { run = "art/lab/stoffe/tuch.py", after = ["stoffe_lack"] }
+playtest = { run = "art/lab/playtest/make.py" }
+surfaces = { run = "art/lab/surfaces/make.py" }
+surfaces_lacquer = { run = "art/lab/surfaces/lacquer.py" }
+ambient = { run = "art/lab/ambient/house.py" }
+quadruped = { run = "art/lab/quadruped/landscape.py" }
+water_coast = { run = "art/lab/water/coast.py" }
+water_lock = { run = "art/lab/water/lock.py" }
+effects_show = { run = "art/lab/effects/landform.py" }
+vehicle_traffic = { run = "art/lab/vehicle/traffic.py" }
+vehicle_store = { run = "art/lab/vehicle/store.py" }
+vehicle_grass = { run = "art/lab/vehicle/grass.py" }
+sky_snake = { run = "art/lab/sky/snake.py" }
+simulation_trees = { run = "art/lab/simulation/trees.py" }
+simulation_houses = { run = "art/lab/simulation/houses.py" }
+simulation_people = { run = "art/lab/simulation/people.py" }
+simulation_plants = { run = "art/lab/simulation/plants.py" }
+simulation_town = { run = "art/lab/simulation/town.py" }
+water_boat = { run = "art/lab/water/boat.py" }
+surfaces_abrasion = { run = "art/lab/surfaces/abrasion.py", after = ["surfaces_lacquer"] }
+surfaces_store = { run = "art/lab/surfaces/store.py", after = ["surfaces_lacquer"] }
+surfaces_fabric = { run = "art/lab/surfaces/fabric.py", after = ["surfaces_lacquer"] }
 
 [characters]
-without = ["animation_held", "bewegung_held", "bewegung_wahl", "pvp_soldat"]
+without = ["animation_hero", "motion_hero", "motion_pick", "pvp_soldier"]
 
 [left_out]
 pvp = "its soldiers move with recordings that only exist as a download"
-pvp_beute = "its soldiers move with recordings that only exist as a download"
-pvp_dorf = "its soldiers move with recordings that only exist as a download"
+pvp_loot = "its soldiers move with recordings that only exist as a download"
+pvp_village = "its soldiers move with recordings that only exist as a download"
 
 [known]
-einsturz = "the ogre leaves 61 % of the footbridge standing since the repairs of the core (e157fb195)"
-fahrzeug_verkehr = "on x86 the player gets 345 m far instead of 1858 m, since the repairs of the core (e157fb195) and resting cars (81e70c3f1)"
-klang = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"
-koepfe_boss = "the boss never flees and never drinks since the repairs of the core (e157fb195)"
-licht = "the lantern hangs 6 m away from the hero in the first step since the tree of objects (d13f3cfde)"
-menge = "the scene still uses German keys of crowd, which only takes English ones since the code became English"
+collapse = "the ogre leaves 61 % of the footbridge standing since the repairs of the core (e157fb195)"
+crowd = "the scene says halt, gaze and finish, but crowd takes stops, look and done"
+heads_boss = "the boss never flees and never drinks since the repairs of the core (e157fb195)"
+light = "the lantern hangs 6 m away from the hero in the first step since the tree of objects (d13f3cfde)"
+sound = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"
+vehicle_traffic = "on x86 the player gets 345 m far instead of 1858 m, since the merges e157fb195 and 81e70c3f1"

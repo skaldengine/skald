@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def made(since):
-    places = [ROOT / "tests/lab", ROOT / "cache/art", ROOT / "cache/lager"]
+    places = [ROOT / "tests/lab", ROOT / "cache/art", ROOT / "cache/store"]
     return sum(f.stat().st_size for p in places if p.exists() for f in p.rglob("*") if f.stat().st_mtime > since)
 
 

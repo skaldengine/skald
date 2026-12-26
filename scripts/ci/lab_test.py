@@ -126,7 +126,7 @@ def wrong(game, scene, stand_ins):
 
 def scene_of(bot):
     head = "\n".join(bot.read_text("utf8").splitlines()[:8])
-    return re.search(r"--\s*(?:scene|szene)\s*:\s*(\w+)", head)[1]
+    return re.search(r"--\s*scene\s*:\s*(\w+)", head)[1]
 
 
 def play(skald, root, game, bot, limit):

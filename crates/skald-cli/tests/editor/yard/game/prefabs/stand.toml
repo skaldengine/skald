@@ -1,0 +1,18 @@
+[root]
+model = "stall"
+
+[[object]]
+name = "goods"
+
+[[object]]
+name = "goods/crate"
+model = "crate"
+pos = [-0.7, 0, -1.5]
+rot = [12, 0, 0]
+scale = 0.7
+
+[[object]]
+name = "goods/sack"
+model = "sack"
+pos = [0.5, 0, -1.4]
+rot = [-30, 0, 0]

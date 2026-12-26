@@ -1,8 +1,0 @@
-# The same fight, the other side
-like = "koepfe_soldat"
-team = "raiders"
-squad = "raiders"
-[tactics]
-flankers = 1
-morale = 0.0
-rally = [13, 0, 0]

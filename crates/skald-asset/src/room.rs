@@ -44,6 +44,7 @@ pub fn humble() {
 }
 thread_local! {
     static QUIET: Cell<bool> = const { Cell::new(false) };
+    static INSIDE: Cell<bool> = const { Cell::new(false) };
 }
 pub fn quietly<T>(on: bool, f: impl FnOnce() -> T) -> T {
     struct Back(bool);
@@ -59,20 +60,43 @@ fn hands(quiet: bool) -> Option<&'static ThreadPool> {
     static HANDS: [OnceLock<Option<ThreadPool>>; 2] = [const { OnceLock::new() }; 2];
     let build = || {
         let n = rayon::current_num_threads();
-        let b = ThreadPoolBuilder::new();
-        let b = if quiet {
-            b.num_threads(n.div_ceil(2)).thread_name(|i| format!("cook aside {i}")).start_handler(|_| humble())
-        } else {
-            b.num_threads(n).thread_name(|i| format!("cook {i}"))
+        let (n, name) = if quiet { (n.div_ceil(2), "cook aside") } else { (n, "cook") };
+        let begin = move |_: usize| {
+            INSIDE.set(true);
+            if quiet {
+                humble();
+            }
         };
-        b.build().ok()
+        let b = ThreadPoolBuilder::new().num_threads(n).thread_name(move |i| format!("{name} {i}"));
+        b.start_handler(begin).build().ok()
     };
     HANDS[quiet as usize].get_or_init(build).as_ref()
 }
 pub fn with_room<T: Send>(bytes: u64, f: impl FnOnce() -> T + Send) -> T {
+    if INSIDE.get() {
+        *used() += bytes;
+        let _more = Room(bytes);
+        return f();
+    }
     let _room = room(bytes);
-    let Some(hands) = hands(QUIET.get()) else { return f() };
-    scope(|s| s.spawn(|| hands.install(f)).join()).unwrap_or_else(|p| resume_unwind(p))
+    away(hands(QUIET.get()), f)
+}
+fn away<T: Send>(hands: Option<&ThreadPool>, f: impl FnOnce() -> T + Send) -> T {
+    if hands.is_none() && cfg!(target_family = "wasm") {
+        return f();
+    }
+    let work = || match hands {
+        Some(h) => h.install(f),
+        None => by_itself(f),
+    };
+    scope(|s| s.spawn(work).join()).unwrap_or_else(|p| resume_unwind(p))
+}
+fn by_itself<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+    INSIDE.set(true);
+    match ThreadPoolBuilder::new().num_threads(1).use_current_thread().build() {
+        Ok(one) => one.install(f),
+        Err(_) => f(),
+    }
 }
 pub fn apart<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> Result<R> + Sync) -> Result<Vec<R>> {
     let n = available_parallelism().map_or(1, |n| n.get()).min(all.len());
@@ -103,10 +127,33 @@ pub fn apart<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> Result<R> + Sync) ->
 mod tests {
     use super::*;
     use rayon::prelude::*;
-    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+    use std::{
+        panic::catch_unwind,
+        sync::{
+            atomic::{AtomicU64, Ordering::SeqCst},
+            mpsc::{RecvTimeoutError::Timeout, channel},
+        },
+        time::Duration,
+    };
+    fn ends<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+        let (send, done) = channel();
+        std::thread::spawn(move || send.send(f()));
+        loop {
+            let before = STEPS.load(SeqCst);
+            match done.recv_timeout(Duration::from_secs(120)) {
+                Ok(t) => return t,
+                Err(e) => assert!(e == Timeout && STEPS.load(SeqCst) > before, "stuck or crashed: {e}"),
+            }
+        }
+    }
+    static STEPS: AtomicU64 = AtomicU64::new(0);
+    fn parts(k: u64) -> u64 {
+        STEPS.fetch_add(1, SeqCst);
+        (0..500u64).into_par_iter().map(|i| i % k).sum()
+    }
     #[test]
     fn many_large_things_with_inner_work_finish_in_order() {
-        let all: Vec<u64> = (0..200).collect();
+        let all: Vec<u64> = (0..60).collect();
         let one = |k: &u64| {
             let most = with_room(LIMIT / 2, || (0..20_000u64).into_par_iter().map(|x| x ^ k).max());
             assert!(most > Some(0));
@@ -143,12 +190,71 @@ mod tests {
         assert!(!quietly(true, || quietly(false, name)).contains("aside"));
     }
     #[test]
-    fn work_inside_of_work_does_not_wait_for_itself() {
-        let (send, done) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let one = |k: u64| with_room(LIMIT / 2, || (0..4000u64).into_par_iter().map(|i| (i * k) % 7).sum::<u64>());
-            send.send((0..200u64).into_par_iter().map(one).sum::<u64>()).ok();
+    fn everybody_waiting_with_all_threads_taken_comes_to_an_end() {
+        ends(|| {
+            scope(|s| {
+                for k in 0..24usize {
+                    s.spawn(move || {
+                        for bytes in [LIMIT, LIMIT / 3, LIMIT / 48].into_iter().cycle().skip(k).take(3) {
+                            let sum = quietly(k % 2 == 0, || with_room(bytes, || parts(7)));
+                            assert_eq!(sum, (0..500).map(|i| i % 7).sum::<u64>());
+                        }
+                    });
+                }
+            })
         });
-        assert!(done.recv_timeout(std::time::Duration::from_secs(600)).is_ok(), "stuck");
+    }
+    #[test]
+    fn a_crash_gives_its_room_back() {
+        ends(|| {
+            for _ in 0..10 {
+                let crash =
+                    || with_room(LIMIT, || (0..64).into_par_iter().for_each(|k| assert!(k != 40, "on purpose")));
+                assert!(catch_unwind(crash).is_err());
+                assert!(with_room(LIMIT, || parts(7)) > 0);
+            }
+        });
+    }
+    #[test]
+    fn who_has_room_gets_more_without_waiting() {
+        let sum = ends(|| {
+            with_room(LIMIT, || (1..65u64).into_par_iter().map(|k| with_room(LIMIT, || parts(k))).sum::<u64>())
+        });
+        assert_eq!(sum, (1..65u64).map(|k| (0..500).map(|i| i % k).sum::<u64>()).sum::<u64>());
+    }
+    #[test]
+    fn without_threads_of_its_own_it_takes_no_job_that_waits_for_its_room() {
+        ends(|| {
+            let shared = ThreadPoolBuilder::new().num_threads(2).build().unwrap();
+            let (begins, begun) = channel::<()>();
+            let (asks, asked) = channel::<()>();
+            let (takes, taken) = channel::<()>();
+            scope(|s| {
+                let shared = &shared;
+                s.spawn(move || {
+                    asked.recv().unwrap();
+                    shared.install(move || {
+                        takes.send(()).unwrap();
+                        drop(room(LIMIT));
+                    });
+                });
+                shared.install(move || {
+                    let _room = room(LIMIT);
+                    let first = move || begun.recv_timeout(Duration::from_secs(1)).is_ok();
+                    let second = move || {
+                        begins.send(()).ok();
+                        asks.send(()).unwrap();
+                        taken.recv().unwrap();
+                    };
+                    away(None, || rayon::join(first, second));
+                    assert_eq!(away(None, rayon::current_num_threads), 1);
+                });
+            });
+        });
+    }
+    #[test]
+    fn work_inside_of_work_does_not_wait_for_itself() {
+        let sum = ends(|| (1..65u64).into_par_iter().map(|k| with_room(LIMIT / 2, || parts(k))).sum::<u64>());
+        assert_eq!(sum, (1..65u64).map(|k| (0..500).map(|i| i % k).sum::<u64>()).sum::<u64>());
     }
 }

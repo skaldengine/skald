@@ -1,0 +1,61 @@
+# Lab scene "surfaces_abrasion": paint worn off at the edges. Every picture comes from `skald material`, the commands stand in
+# art/lab/surfaces/abrasion.py. Keys: skald docs layers
+[surfaces_metal]
+a = { set = "surfaces_paint", size = 1.5, tint = [1.15, 0.62, 0.07], rough = 0.62, bump = 0.4 }
+wear = 0.35
+[[surfaces_metal.layers]]                 # primer and rust, a little wider than the bare steel
+a = { set = "surfaces_rust", size = 0.9, tint = [0.75, 0.62, 0.55] }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+[[surfaces_metal.layers]]                 # edges rubbed down to the steel
+a = { set = "surfaces_steel", size = 0.5, tint = [0.62, 0.62, 0.64] }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+[[surfaces_metal.layers]]                 # rust grows where water stays
+a = { set = "surfaces_rust", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+blend = 5
+[[surfaces_metal.layers]]                 # splashed mud
+a = { set = "sky_gravel", size = 0.8, tint = [0.30, 0.24, 0.18] }
+where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
+amount = 0.85
+[surfaces_metal_blue]
+a = { set = "surfaces_paint", size = 1.5, tint = [0.10, 0.26, 0.52], rough = 0.62, bump = 0.4 }
+wear = 0.35
+[[surfaces_metal_blue.layers]]                 # primer and rust, a little wider than the bare steel
+a = { set = "surfaces_rust", size = 0.9, tint = [0.75, 0.62, 0.55] }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+[[surfaces_metal_blue.layers]]                 # edges rubbed down to the steel
+a = { set = "surfaces_steel", size = 0.5, tint = [0.62, 0.62, 0.64] }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+[[surfaces_metal_blue.layers]]                 # rust grows where water stays
+a = { set = "surfaces_rust", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+blend = 5
+[[surfaces_metal_blue.layers]]                 # splashed mud
+a = { set = "sky_gravel", size = 0.8, tint = [0.30, 0.24, 0.18] }
+where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
+amount = 0.85
+[surfaces_metal_red]
+a = { set = "surfaces_paint", size = 1.5, tint = [0.80, 0.11, 0.07], rough = 0.62, bump = 0.4 }
+wear = 0.35
+[[surfaces_metal_red.layers]]                 # primer and rust, a little wider than the bare steel
+a = { set = "surfaces_rust", size = 0.9, tint = [0.75, 0.62, 0.55] }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+[[surfaces_metal_red.layers]]                 # edges rubbed down to the steel
+a = { set = "surfaces_steel", size = 0.5, tint = [0.62, 0.62, 0.64] }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+[[surfaces_metal_red.layers]]                 # rust grows where water stays
+a = { set = "surfaces_rust", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+blend = 5
+[[surfaces_metal_red.layers]]                 # splashed mud
+a = { set = "sky_gravel", size = 0.8, tint = [0.30, 0.24, 0.18] }
+where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
+amount = 0.85
+[surfaces_screed]
+a = { set = "surfaces_screed", size = 2.5, tint = [0.62, 0.61, 0.60] }

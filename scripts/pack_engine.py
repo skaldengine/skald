@@ -1,4 +1,4 @@
-import gzip, os, platform, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
+import gzip, json, os, platform, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,6 +18,7 @@ NAME = f"skald-{VERSION}-{SYSTEM}"
 SERVER = f"skald-server-{SYSTEM}{EXE}"
 TRY = f"skald-try{EXE}"
 SERVERS = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--servers=")]
+WEB = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--web=")]
 SLANG = ["slangc.exe", "slang-compiler.dll", "slang-glslang.dll"]
 SLANG_LINUX = ["bin/slangc", "lib/libslang-compiler.so*", "lib/libslang-glslang*.so*"]
 LINUX = "" if EXE else """On Linux nobody has run it with a graphics card yet. It needs a system from 2022 or later,
@@ -134,6 +135,16 @@ def servers(to):
         put(f, to / "player" / f.name)
 
 
+
+def web(to):
+    for folder in WEB:
+        listed = json.loads((folder / "player.json").read_text("utf8"))
+        if listed["skald"] != VERSION:
+            sys.exit(f"{folder} does not belong to Skald {VERSION}. Leave --web away, or build it again.")
+        for name in ["player.json", *listed["files"]]:
+            put(folder / name, to / "player/web" / name)
+
+
 def tarball(folder):
     def plain(i):
         i.mtime, i.uid, i.gid, i.uname, i.gname = 1767225600, 0, 0, "", ""
@@ -169,6 +180,7 @@ def main():
     put(READY / TRY, new / TRY)
     put(READY / f"skald-player{EXE}", new / f"player/skald-player{EXE}")
     servers(new)
+    web(new)
     for f in tracked("shaders"):
         put(f, new / "shaders" / f.name)
     for f in ("font.json", "font.png", "blue.png", "fire.vol"):

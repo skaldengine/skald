@@ -3,6 +3,7 @@ use crate::{
     action::Action,
     buttons::{Target, targets},
     editor::Cx,
+    inspector::{names, objects::order},
     panel::{Home, PANELS, PanelInfo},
     theme::{self, icons},
 };
@@ -64,9 +65,13 @@ fn windows(ui: &mut Ui, cx: &mut Cx) {
 }
 fn components(ui: &mut Ui, cx: &mut Cx) {
     let ready = cx.ed.select.primary().is_some_and(|i| crate::edits::objects::is_object(&cx.ed.docs.p, i));
-    let all: Vec<(String, String)> = cx.ed.docs.p.components.iter().map(|c| (c.name.clone(), c.help.clone())).collect();
-    for (name, help) in all {
-        let b = ui.add_enabled(ready, Button::new(name.as_str())).on_hover_text(help);
+    let known = &cx.ed.docs.p.components;
+    let mut all: Vec<_> = known.iter().map(|c| (names::plain(&c.name), known.word(c), c.help.clone())).collect();
+    all.sort_by_cached_key(|(title, name, _)| (order::rank(name), title.clone()));
+    for (title, name, help) in all {
+        let icon = RichText::new(order::icon(&name)).size(14.0).color(theme::WEAK);
+        let b = Button::new((icon, title)).min_size(egui::vec2(ui.available_width(), 0.0));
+        let b = ui.add_enabled(ready, b).on_hover_text(help);
         if b.on_disabled_hover_text("Select an object first").clicked() {
             cx.ed.bring(&["inspector"]);
             crate::inspector::objects::ask_for(ui.ctx(), name);

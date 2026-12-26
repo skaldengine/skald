@@ -1,0 +1,138 @@
+# A market in the evening: people of every size walk their rounds, stop, greet and step out of each other's way
+# (skald/crowd). Barrels and crates are rows of a [[place]] with a tint and a material of their own.
+preload = ["ai_people", "crowd_red", "crowd_ochre", "crowd_blue"]
+[env]
+sun_angle = 248
+sun_height = 13
+sun_color = [1.0, 0.66, 0.40]
+sun_strength = 8.0
+sun_size = 1.4
+moon = false
+sky = 0.9
+clouds = 0.45
+aurora = 0.0
+zenith = [0.055, 0.130, 0.330]
+horizon = [0.46, 0.40, 0.42]
+fog = 0.0035
+fog_height = 12
+exposure = 1.1
+contrast = 1.1
+vignette = 0.28
+wind = 0.6
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [7.5, 2.6, 13.5]
+target = [-0.5, 1.0, 0]
+fov = 52
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+[[entity]]
+name = "yard"
+model = "animation_square"
+pos = [0, 0.14, 0]
+collider = { shape = "box", size = [9.85, 0.3, 9.85], offset = [0, -0.302, 0] }
+
+[[entity]]
+name = "well"
+model = "ai_well"
+pos = [0, 0.14, 0]
+rot = [25, 0, 0]
+collider = { shape = "cylinder", size = [1.2, 0.5], offset = [0, 0.5, 0] }
+[[entity]]
+name = "smithy"
+model = "ai_house0"
+pos = [-4.6, 0, -15.2]
+rot = [4, 0, 0]
+collider = { shape = "mesh" }
+[[entity]]
+name = "inn"
+model = "ai_house1"
+pos = [-15.4, 0, 1.6]
+rot = [84, 0, 0]
+collider = { shape = "mesh" }
+# A walkway of planks. Whoever starts on it says so with the y of the points
+[[entity]]
+name = "planks"
+model = "ai_jetty"
+pos = [16.6, 0.42, -1.5]
+rot = [2, 0, 0]
+collider = { shape = "mesh" }
+
+# ---------------- The stalls
+[[place]]
+name = "dyed"
+model = "ai_barrel"
+tint = [0.20, 0.34, 0.60, 0.65]
+tags = ["dyed"]
+collider = { shape = "cylinder", size = [0.34, 0.42], offset = [0, 0.42, 0] }
+rows = """
+ 8.6 0.14 -7.6   0
+ 8.9 0.14 -6.7  40
+ 7.9 0.14 -8.3  85
+"""
+[[place]]
+name = "barrels"
+model = "ai_barrel"
+collider = { shape = "cylinder", size = [0.34, 0.42], offset = [0, 0.42, 0] }
+rows = """
+-8.4 0.14  7.7  10
+-7.6 0.14  8.4  70
+"""
+[[place]]
+name = "lacquered"
+model = "ai_crate"
+paint = { ai_old_wood = "crowd_lacquer" }
+tags = ["lacquered"]
+collider = { shape = "box", size = [0.42, 0.27, 0.3], offset = [0, 0.27, 0] }
+rows = """
+-8.2 0.14 -7.6  12
+-7.2 0.14 -8.2  80
+-8.1 0.68 -7.7  30
+"""
+[[place]]
+name = "lamps"
+model = "ai_lantern"
+glow = 1.0
+light = { pos = [0.6, 2.1, 0], color = [1.0, 0.55, 0.22], power = 9, range = 11, radius = 0.09 }
+collider = { shape = "cylinder", size = [0.12, 1.3], offset = [0, 1.3, 0] }
+rows = """
+-9.2 0.14  3.8  -20
+ 9.2 0.14 -3.2  170
+ 3.4 0.14 -9.3   95
+"""
+
+[[scatter]]
+models = ["meadow0", "meadow1", "meadow0"]
+count = 1400
+seed = 14
+radius = [14.6, 36]
+scale = [0.8, 1.3]
+spacing = 0.85
+clump = 0.35
+align = 0.9
+max_slope = 34
+avoid = [[-4.6, -15.2, 6], [-15.4, 1.6, 6], [16.6, -1.5, 7]]
+wind = true
+rt = false
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 230
+seed = 27
+radius = [25, 112]
+scale = [0.75, 1.45]
+sink = 0.1
+align = 0.0
+tilt = 3
+spacing = 3.4
+clump = 0.75
+max_slope = 38
+wind = true
+collide = 0.3

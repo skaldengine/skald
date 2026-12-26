@@ -1,6 +1,6 @@
 use super::{
     checks::{Check, OnDisk, Tree, Which},
-    hands::Hands,
+    hands::{Hands, modifiers},
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -56,7 +56,10 @@ pub enum Step {
         keys: String,
         #[serde(default = "twelve")]
         steps: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        shot: Option<PathBuf>,
     },
+    Hold(String),
     Scroll {
         at: Spot,
         by: f32,
@@ -106,7 +109,13 @@ impl dyn Hands + '_ {
                 self.go(p)?;
                 self.frames(40)
             }
-            Step::Drag { from, to, button, keys, steps } => self.drag([&from, &to], button.into(), &keys, steps),
+            Step::Drag { from, to, button, keys, steps, shot } => {
+                self.drag([&from, &to], button.into(), &keys, steps, shot.as_deref())
+            }
+            Step::Hold(keys) => {
+                let mods = modifiers(&keys)?;
+                self.hold(mods)
+            }
             Step::Scroll { at, by } => {
                 let p = self.spot(&at)?;
                 self.go(p)?;

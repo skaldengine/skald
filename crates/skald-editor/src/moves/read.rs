@@ -143,8 +143,8 @@ mod tests {
     fn lab() -> Machine {
         let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
-        p.open("moves/animation_held.toml").unwrap();
-        read(&p, "moves/animation_held.toml")
+        p.open("moves/animation_hero.toml").unwrap();
+        read(&p, "moves/animation_hero.toml")
     }
     #[test]
     fn the_lab_hero_becomes_a_graph() {

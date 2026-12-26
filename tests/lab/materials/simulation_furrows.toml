@@ -1,0 +1,4 @@
+# Ploughed field, furrows 37 cm apart
+[simulation_furrows]
+a = { set = "simulation_furrows", size = 3.0, hex = 0, depth = 0.14, relief = 0.14 }
+wear = 0

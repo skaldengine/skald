@@ -1,0 +1,104 @@
+name: Web page
+on:
+  workflow_dispatch:
+  push:
+    branches: ["ci-web-build*"]
+permissions:
+  contents: read
+concurrency:
+  group: web-build-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
+defaults:
+  run:
+    shell: bash
+jobs:
+  player:
+    name: The player for browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sound: false
+      - run: node --test tests/web/page.test.mjs
+      - run: rustup target add wasm32-unknown-unknown
+      - run: bash tests/web/tools.sh "$RUNNER_TEMP/web" bindgen
+      - run: python3 scripts/web/wgsl.py cache/web/wgsl
+      - run: bash tests/web/draw.sh
+      - run: cp cache/web/wgsl/shaders.json cache/web/page
+      - run: python3 scripts/web/player.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: player
+          path: cache/web/player
+          retention-days: 7
+  skald:
+    name: skald
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: cargo build --locked -p skald-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skald
+          path: target/debug/skald
+          retention-days: 2
+  page:
+    name: Built, served and played
+    needs: [player, skald]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
+        with:
+          name: player
+          path: cache/web/player
+      - uses: actions/download-artifact@v8
+        with:
+          name: skald
+          path: target/debug
+      - name: skald build --web
+        run: |
+          chmod +x target/debug/skald
+          skald=$PWD/target/debug/skald
+          mkdir -p "$RUNNER_TEMP/games"
+          cd "$RUNNER_TEMP/games"
+          "$skald" new meadow --kind topdown2d
+          cd meadow
+          sed -i 's|^title = .*|title = "<script>alert(1)</script> Meadow"|' game.toml
+          printf '\n[build.web]\nabout = "Bring <b>three</b> crystals to the stone circle"\n' >> game.toml
+          cp "$GITHUB_WORKSPACE/crates/skald-start/games/topdown2d/kind.jpg" cover.jpg
+          "$skald" build --web --out "$GITHUB_WORKSPACE/cache/web/built" | tee -a "$GITHUB_STEP_SUMMARY"
+          unzip -l "$GITHUB_WORKSPACE/cache/web/built.zip"
+      - name: skald play --web
+        run: |
+          skald=$PWD/target/debug/skald
+          cd "$RUNNER_TEMP/games/meadow"
+          "$skald" play --web > played.txt 2>&1 &
+          for _ in $(seq 60); do grep -q 8470 played.txt && break; sleep 1; done
+          cat played.txt
+          curl -sSf http://127.0.0.1:8470/ | grep data-game
+          kill %1
+      - name: Played in Chrome
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow numpy
+          "$CHROMEWEBDRIVER/chromedriver" --port=9515 > /dev/null &
+          sleep 2
+          python3 tests/web/kept.py cache/web/built
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: page
+          path: |
+            cache/web/built
+            cache/web/built.zip
+            cache/web/chrome
+          retention-days: 7

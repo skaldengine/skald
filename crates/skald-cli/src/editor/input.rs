@@ -6,17 +6,18 @@ use skald_core::input::Input;
 use skald_editor::egui::{Pos2, Rect, pos2};
 use winit::{
     event::{ElementState, MouseScrollDelta, WindowEvent},
-    keyboard::{KeyCode, PhysicalKey},
+    keyboard::{KeyCode, ModifiersState, PhysicalKey},
 };
 
 #[derive(Default)]
 pub struct Pad {
     keys: Keys,
-    shift: bool,
+    held: ModifiersState,
     pub cursor: bool,
     at: Pos2,
     scale: f32,
     view: Option<Rect>,
+    shares: bool,
 }
 impl Pad {
     pub fn clear(&mut self) {
@@ -27,18 +28,26 @@ impl Pad {
             self.keys.moved(d.0, d.1);
         }
     }
+    pub fn holds(&mut self, held: ModifiersState) {
+        self.held = held;
+    }
+    fn ctrl(&self) -> bool {
+        self.held.control_key()
+    }
     pub fn event(&mut self, e: &WindowEvent, captured: &mut bool) -> bool {
         match e {
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(k) = event.physical_key else { return true };
                 let down = event.state == ElementState::Pressed;
-                if matches!(k, KeyCode::ShiftLeft | KeyCode::ShiftRight) {
-                    self.shift = down;
-                }
-                if matches!(k, KeyCode::F5 | KeyCode::F6 | KeyCode::F7) || k == KeyCode::F1 && self.shift {
+                let play = matches!(k, KeyCode::F5 | KeyCode::F6 | KeyCode::F7) || k == KeyCode::KeyP && self.ctrl();
+                if down && (play || k == KeyCode::F1 && self.held.shift_key()) {
                     *captured = false;
                     self.clear();
                     return k == KeyCode::F1;
+                }
+                let held = self.ctrl() || self.held.alt_key();
+                if down && self.shares && held && !is_modifier(k) {
+                    return false;
                 }
                 if k == KeyCode::F9 {
                     return false;
@@ -46,7 +55,7 @@ impl Pad {
                 if !event.repeat {
                     self.keys.key(k, down);
                 }
-                true
+                down
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let down = *state == ElementState::Pressed;
@@ -80,8 +89,10 @@ impl Pad {
     pub fn take(&mut self, dt: f32, d: &mut Desk, scale: f32) -> Result<Input> {
         let dt = dt.clamp(1.0 / 500.0, 1.0 / 20.0);
         let idle = Input { dt, ..Default::default() };
-        (self.scale, self.view) = (scale, Some(d.shell.ed.look.rect));
-        let captured = d.shell.ed.play.captured;
+        let play = &d.shell.ed.play;
+        (self.scale, self.view) = (scale, play.screen.at.map(|_| play.screen.rect));
+        self.shares = d.shell.ed.prefs.play_shortcuts;
+        let captured = play.captured;
         let Some(s) = d.game.as_mut().filter(|_| captured) else {
             self.cursor = false;
             return Ok(idle);
@@ -95,4 +106,8 @@ impl Pad {
         }
         Ok(i)
     }
+}
+fn is_modifier(k: KeyCode) -> bool {
+    use KeyCode::{AltLeft, AltRight, ControlLeft, ControlRight, ShiftLeft, ShiftRight, SuperLeft, SuperRight};
+    matches!(k, AltLeft | AltRight | ControlLeft | ControlRight | ShiftLeft | ShiftRight | SuperLeft | SuperRight)
 }

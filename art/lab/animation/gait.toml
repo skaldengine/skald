@@ -1,0 +1,33 @@
+library = "gait"
+folder = "cache/art/mocap"
+
+[source.change]
+file = "style/Neutral_TR1.bvh"
+ref_file = "style/Neutral_ID.bvh"
+ref = 15
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.hurry]
+file = "style/Rushed_TR1.bvh"
+ref_file = "style/Rushed_ID.bvh"
+ref = 20
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.proud]
+file = "style/Proud_TR1.bvh"
+ref_file = "style/Proud_ID.bvh"
+ref = 15
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+
+[[take]]
+name = "change"
+source = "change"
+frames = [304, 6775]
+
+[[take]]
+name = "hurry"
+source = "hurry"
+frames = [428, 6927]
+
+[[take]]
+name = "proud"
+source = "proud"
+frames = [426, 7807]

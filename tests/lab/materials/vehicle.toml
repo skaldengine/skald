@@ -1,0 +1,237 @@
+# The car lab. Textures: art/lab/vehicle/areas.py and fetch.py
+# ---- car ---------------------------------------------------------------------------------------------------------
+[vehicle_paint]
+paint = { color = [0.010, 0.095, 0.40], metal = 0.8, flakes = 0.55, flip = [0.004, 0.022, 0.16] }
+snow = 0.6
+[vehicle_paint_red]
+paint = { color = [0.50, 0.012, 0.014], metal = 0.55, flakes = 0.35, flip = [0.20, 0.004, 0.012] }
+[vehicle_paint_green]
+paint = { color = [0.010, 0.115, 0.045], metal = 0.75, flakes = 0.6, flip = [0.006, 0.045, 0.05] }
+[vehicle_paint_orange]
+paint = { color = [0.82, 0.19, 0.012], metal = 0.45, flakes = 0.4, flip = [0.52, 0.06, 0.008] }
+[vehicle_paint_silver]
+paint = { color = [0.56, 0.58, 0.60], metal = 0.95, flakes = 0.7 }
+[vehicle_paint_black]
+paint = { color = [0.011, 0.012, 0.015], metal = 0.6, flakes = 0.8 }
+[vehicle_second]
+paint = { color = [0.80, 0.80, 0.76], metal = 0, flakes = 0 }
+[vehicle_second_black]
+paint = { color = [0.012, 0.012, 0.014], metal = 0, flakes = 0 }
+[vehicle_glass]                          # windows, lightly tinted
+glass = { color = [0.66, 0.74, 0.72], thin = 0.004, dirt = 0.05 }
+[vehicle_clear]                          # cover of the headlamps
+glass = { color = [0.93, 0.96, 0.95], thin = 0.003, dirt = 0.05 }
+[vehicle_seal]
+a = { set = "vehicle_rubber", size = 0.3, tint = [0.022, 0.022, 0.023], rough = 0.9, metal = 0 }
+wear = 0
+[vehicle_under]
+a = { set = "vehicle_rubber", size = 0.5, tint = [0.012, 0.012, 0.013], metal = 0 }
+wear = 0
+[vehicle_trim]
+a = { set = "vehicle_rubber", size = 0.12, tint = [0.028, 0.028, 0.030], rough = 0.62, metal = 0, bump = 0.5 }
+wear = 0
+[vehicle_tail]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.22, 0.004, 0.006], rough = 0.08, metal = 0 }
+emissive = [16.0, 0.45, 0.25]
+wear = 0
+[vehicle_chrome]
+a = { set = "vehicle_metal", size = 0.2, tint = [0.70, 0.71, 0.73], rough = 0.16 }
+wear = 0
+[vehicle_lens]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.62, 0.66, 0.70], rough = 0.05 }
+wear = 0
+[vehicle_lamp]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.22, 0.23, 0.25], rough = 0.12, metal = 0 }
+emissive = [22, 23, 25]
+wear = 0
+[vehicle_mirror]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.85, 0.87, 0.88], rough = 0.02 }
+wear = 0
+[vehicle_carbon]
+a = { set = "vehicle_coal", size = 0.055, tint = [0.040, 0.041, 0.044], rough = 0.34, metal = 0.3, detail = 0 }
+wear = 0
+[vehicle_nut]
+a = { set = "vehicle_metal", size = 0.1, tint = [0.16, 0.16, 0.17], rough = 0.42 }
+wear = 0
+[vehicle_hook]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.62, 0.10, 0.01], rough = 0.35, metal = 0 }
+wear = 0
+[vehicle_number]
+a = { set = "vehicle_number7", size = 1, uv = true, rough = 0.6 }
+wear = 0
+[vehicle_number_22]
+a = { set = "vehicle_number22", size = 1, uv = true, rough = 0.6 }
+wear = 0
+[vehicle_number_31]
+a = { set = "vehicle_number31", size = 1, uv = true, rough = 0.6 }
+wear = 0
+[vehicle_number_46]
+a = { set = "vehicle_number46", size = 1, uv = true, rough = 0.6 }
+wear = 0
+[vehicle_number_58]
+a = { set = "vehicle_number58", size = 1, uv = true, rough = 0.6 }
+wear = 0
+[vehicle_number_93]
+a = { set = "vehicle_number93", size = 1, uv = true, rough = 0.6 }
+wear = 0
+[vehicle_plate]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.74, 0.74, 0.70], rough = 0.32, metal = 0 }
+wear = 0
+[vehicle_dash]
+a = { set = "vehicle_textile", size = 0.09, tint = [0.030, 0.030, 0.032], metal = 0 }
+wear = 0
+[vehicle_screen]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.01, 0.01, 0.01], rough = 0.1, metal = 0 }
+emissive = [1.6, 2.6, 3.0]
+wear = 0
+[vehicle_cage]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.30, 0.31, 0.32], rough = 0.32, metal = 0 }
+wear = 0
+[vehicle_seat]
+a = { set = "vehicle_textile", size = 0.12, tint = [0.035, 0.036, 0.040], metal = 0 }
+wear = 0
+[vehicle_belt]
+a = { set = "vehicle_textile", size = 0.05, tint = [0.50, 0.03, 0.02], metal = 0 }
+wear = 0
+[vehicle_suit]
+a = { set = "vehicle_textile", size = 0.07, tint = [0.06, 0.10, 0.22], metal = 0 }
+wear = 0
+folds = 0.6
+[vehicle_helmet]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.78, 0.78, 0.74], rough = 0.10, metal = 0 }
+wear = 0
+[vehicle_visor]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.03, 0.022, 0.01], rough = 0.05, metal = 0.5 }
+wear = 0
+[vehicle_lamp_red]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.4, 0.02, 0.02], rough = 0.3, metal = 0 }
+wear = 0
+[vehicle_tyre]
+a = { set = "vehicle_rubber", size = 0.16, tint = [0.024, 0.024, 0.025], rough = 0.95, metal = 0 }
+wear = 0
+[vehicle_tyre_text]
+a = { set = "vehicle_rubber", size = 0.1, tint = [0.55, 0.55, 0.53], rough = 0.8, metal = 0 }
+wear = 0
+[vehicle_rim]
+a = { set = "vehicle_metal", size = 0.3, tint = [0.105, 0.105, 0.110], rough = 0.36 }
+wear = 0
+[vehicle_disc]
+a = { set = "vehicle_metal", size = 0.12, tint = [0.36, 0.35, 0.34], rough = 0.50 }
+wear = 0
+[vehicle_caliper]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.72, 0.36, 0.015], rough = 0.22, metal = 0.2 }
+wear = 0
+
+# ---- track -------------------------------------------------------------------------------------------------------
+[track_road]
+special = "road"
+a = { set = "vehicle_asphalt", size = 2.4, tint = [1.42, 1.72, 1.98], hex = 1 }
+b = { set = "vehicle_asphalt", size = 2.4, tint = [0.36, 0.41, 0.45], rough = 0.80, bump = 0.7, hex = 1 }
+blend = 1.4
+wear = 0
+[track_line]
+a = { set = "vehicle_asphalt", size = 2.0, tint = [11.0, 12.5, 12.6], rough = 0.8, bump = 0.6 }
+wear = 0.3
+[track_kerb_a]
+a = { set = "vehicle_concrete", size = 1.4, tint = [1.9, 0.10, 0.075], rough = 0.8, bump = 0.6 }
+wear = 0.4
+[track_kerb_b]
+a = { set = "vehicle_concrete", size = 1.4, tint = [2.5, 2.6, 2.75], rough = 0.8, bump = 0.6 }
+wear = 0.4
+[track_verge]
+special = "terrain"
+a = { set = "sky_meadow", size = 2.4, depth = 0.03, tint = [0.46, 0.66, 0.33] }
+b = { set = "sky_way", size = 2.0, depth = 0.04, tint = [0.62, 0.56, 0.50] }
+c = { set = "sky_rock", size = 5.0, bump = 1.3, tint = [0.72, 0.72, 0.70] }
+wear = 0
+[track_rail]
+a = { set = "vehicle_metal", size = 0.5, tint = [0.50, 0.52, 0.53], rough = 0.75 }
+wear = 0.5
+[track_concrete]
+a = { set = "vehicle_concrete", size = 2.6, tint = [1.35, 1.44, 1.52] }
+wear = 0.5
+[track_tyres]
+a = { set = "vehicle_rubber", size = 0.5, tint = [0.035, 0.035, 0.036], metal = 0 }
+wear = 0.6
+[track_tyres_b]
+a = { set = "vehicle_rubber", size = 0.5, tint = [0.62, 0.62, 0.58], metal = 0 }
+wear = 0.6
+[track_fence]
+a = { set = "vehicle_metal", size = 0.4, tint = [0.42, 0.44, 0.45], rough = 0.8 }
+wear = 0.2
+[track_gravel]
+a = { set = "sky_gravel", size = 1.1, tint = [0.92, 0.90, 0.86], hex = 1 }
+wear = 0
+
+[track_asphalt]
+a = { set = "vehicle_asphalt", size = 2.4, tint = [1.9, 2.25, 2.5], hex = 1 }
+wear = 0.5
+
+# ---- buildings ---------------------------------------------------------------------------------------------------
+[vehicle_shield]
+a = { set = "vehicle_signs", size = 1, uv = true }
+wear = 0
+[vehicle_weiss]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.60, 0.61, 0.60], rough = 0.45, metal = 0 }
+wear = 0.5
+[vehicle_black]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.022, 0.024, 0.027], rough = 0.5, metal = 0 }
+wear = 0.35
+[vehicle_plaster]
+a = { set = "vehicle_concrete", size = 3.0, tint = [1.9, 2.0, 2.1], bump = 0.4 }
+wear = 0.4
+[vehicle_concrete]
+a = { set = "vehicle_concrete", size = 2.6, tint = [1.2, 1.28, 1.36] }
+wear = 0.6
+[vehicle_steel]
+a = { set = "vehicle_metal", size = 0.4, tint = [0.42, 0.43, 0.44], rough = 0.7 }
+wear = 0.4
+[vehicle_glassdark]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.018, 0.022, 0.026], rough = 0.07, metal = 0.3 }
+wear = 0
+[vehicle_seat_a]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.035, 0.12, 0.36], rough = 0.45, metal = 0 }
+wear = 0.3
+[vehicle_seat_b]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.78, 0.30, 0.03], rough = 0.45, metal = 0 }
+wear = 0.3
+[vehicle_roof]
+a = { set = "vehicle_metal", size = 0.6, tint = [0.62, 0.64, 0.66], rough = 0.65 }
+wear = 0.4
+[vehicle_pylon]
+a = { set = "vehicle_smooth", size = 0.2, tint = [0.85, 0.16, 0.02], rough = 0.5, metal = 0 }
+wear = 0.3
+
+# ---- country -----------------------------------------------------------------------------------------------------
+[vehicle_meadow]
+special = "terrain"
+a = { set = "sky_meadow", size = 2.4, depth = 0.03, tint = [0.46, 0.66, 0.33] }
+b = { set = "sky_way", size = 2.0, depth = 0.04, tint = [0.62, 0.56, 0.50] }
+c = { set = "sky_rock", size = 5.0, bump = 1.3, tint = [0.72, 0.72, 0.70] }
+[vehicle_mountain]
+special = "mountain"
+a = { set = "sky_rock", size = 110.0, bump = 1.5, tint = [0.74, 0.73, 0.72], hex = 1 }
+b = { set = "sky_meadow", size = 13.0, tint = [0.44, 0.60, 0.31] }
+wear = 0
+[vehicle_blade]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.098, 0.150, 0.026], rough = 0.8, metal = 0 }
+sss = 0.45
+wear = 0
+vary = 0.7
+[vehicle_blade_dry]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.36, 0.30, 0.125], rough = 0.85, metal = 0 }
+sss = 0.35
+wear = 0
+vary = 0.7
+[vehicle_clover]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.050, 0.118, 0.026], rough = 0.75, metal = 0 }
+sss = 0.4
+wear = 0
+[vehicle_blossom_weiss]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.78, 0.78, 0.74], rough = 0.8, metal = 0 }
+sss = 0.3
+wear = 0
+[vehicle_blossom_yellow]
+a = { set = "vehicle_smooth", size = 0.5, tint = [0.80, 0.56, 0.02], rough = 0.6, metal = 0 }
+sss = 0.3
+wear = 0

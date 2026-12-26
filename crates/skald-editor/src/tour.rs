@@ -59,8 +59,8 @@ const STEPS: &[Step] = &[
     ),
     step(
         "Play",
-        "The game starts right here, in the same picture. Click into it to give it mouse and keyboard, Shift+F1 \
-         gives them back.",
+        "The game starts in the panel Game and has mouse and keyboard at once. Shift+F1 gives them back, a click into \
+         the picture returns them.",
         "play.start",
         |cx, _| cx.ed.play.on(),
     ),
@@ -112,7 +112,7 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
         return;
     }
     let mut end = false;
-    let r = cx.ed.look.rect;
+    let r = if cx.ed.look.at.is_some() { cx.ed.look.rect } else { cx.ed.play.screen.rect };
     let at = if r.width() > 100.0 { r.left_bottom() + vec2(16.0, -16.0) } else { ctx.content_rect().left_bottom() };
     let area = egui::Area::new(Id::unique("tour")).order(Order::Foreground).pivot(Align2::LEFT_BOTTOM).fixed_pos(at);
     area.show(ctx, |ui| {

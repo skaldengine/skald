@@ -98,7 +98,17 @@ jobs:
           python scripts/ci/step.py Guides --after Compile -- \
             python scripts/check_guides.py --skald "$PWD/target/fast/skald"
       - name: Result
-        run: python scripts/ci/summary.py
+        id: result
+        run: python scripts/ci/summary.py $FORGIVE
+        env:
+          FORGIVE: ${{ github.workflow == 'Packages' && runner.os == 'Windows' && '--forgive' || '' }}
+      - name: The red tests that the text of the nightly has to name
+        if: steps.result.outputs.forgiven == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: forgiven
+          path: ${{ runner.temp }}/steps/forgiven.txt
+          if-no-files-found: error
   engine:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' }}

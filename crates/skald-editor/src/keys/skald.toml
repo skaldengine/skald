@@ -5,3 +5,6 @@ title = "Skald until 0.2"
 "edit.paste_child" = "Ctrl+Shift+V"
 "window.console" = "Ctrl+Shift+C"
 "window.full" = "Shift+Space"
+
+[keys.scripts]
+"debug.mark" = "F9"

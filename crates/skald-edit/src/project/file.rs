@@ -46,6 +46,9 @@ impl File {
             None => true,
         }
     }
+    pub fn is_unsaved(&self) -> bool {
+        self.dirty() && (self.disk.is_some() || !self.is_blank())
+    }
     pub fn is_gone(&self) -> bool {
         self.blocks.is_empty()
     }

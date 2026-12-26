@@ -1,0 +1,148 @@
+# The engine shed for eight without teams and without a gun: what they need lies on the floor, the circle ends it soon.
+# Short on purpose. The large one is matches/village_last.toml
+like = "depot"
+title = "Depot: the last one"
+mode = "survivor"
+teams = []
+size = 8
+score = 0
+time = 0                       # the circle ends it
+warmup = 8
+freeze = 2
+ending = 14
+zone = []
+
+[loadouts]
+bare = { title = "Nearly bare hands", weapons = ["machete"], abilities = [] }
+
+[bounds]
+area = [-21, -12.8, 21, 12.8]
+seconds = 8
+damage = 30
+
+[[ring]]
+wait = 22
+close = 10
+radius = 14
+damage = 3
+[[ring]]
+wait = 8
+close = 10
+radius = 7
+damage = 8
+[[ring]]
+wait = 5
+close = 10
+radius = 0
+damage = 20
+
+[bag]
+room = 5
+places = 1
+armour = 50
+start = { bandage = 2, plate = 1 }
+
+[items.smg]
+kind = "weapon"
+with = 1
+odds = 3
+[items.shotgun]
+kind = "weapon"
+with = 1
+odds = 2
+[items.pistol]
+kind = "weapon"
+with = 1
+odds = 3
+[items.small_rounds]
+title = "Small rounds"
+kind = "ammo"
+fits = ["smg", "pistol"]
+model = "pvp_ammo_box"
+n = 32
+stack = 96
+odds = 4
+[items.shells]
+title = "Shells"
+kind = "ammo"
+fits = ["shotgun"]
+model = "pvp_cardboard_box"
+scale = 0.45
+n = 8
+stack = 24
+odds = 2
+[items.bandage]
+title = "Bandage"
+kind = "heal"
+model = "pvp_utility_box"
+scale = 0.5
+icon = "patch"
+amount = 25
+secs = 2
+stack = 4
+odds = 3
+[items.plate]
+title = "Armour plate"
+kind = "armour"
+model = "pvp_militarybox"
+scale = 0.5
+amount = 50
+secs = 1.5
+stack = 2
+odds = 2
+
+[[loot]]
+pos = [-9, 0, 0]
+radius = 5
+n = 7
+[[loot]]
+pos = [9, 0, 0]
+radius = 5
+n = 7
+[[loot]]
+pos = [0, 0, 3]
+radius = 6
+n = 8
+# Guns for sure, the same number on both sides
+[[loot]]
+pos = [-13, 0, 1]
+radius = 3
+n = 3
+of = ["smg", "shotgun", "pistol"]
+[[loot]]
+pos = [13, 0, 1]
+radius = 3
+n = 3
+of = ["smg", "shotgun", "pistol"]
+
+[[spawn]]
+pos = [-20, 0, -6]
+yaw = -90
+radius = 1.2
+[[spawn]]
+pos = [-20, 0, 6]
+yaw = -90
+radius = 1.2
+[[spawn]]
+pos = [20, 0, -6]
+yaw = 90
+radius = 1.2
+[[spawn]]
+pos = [20, 0, 6]
+yaw = 90
+radius = 1.2
+[[spawn]]
+pos = [-13, 0, 0]
+yaw = -90
+radius = 1.2
+[[spawn]]
+pos = [13, 0, 0]
+yaw = 90
+radius = 1.2
+[[spawn]]
+pos = [0, 0, 9.5]
+radius = 1.2
+[[spawn]]
+pos = [0, 0, -8]
+yaw = 180
+radius = 1.2

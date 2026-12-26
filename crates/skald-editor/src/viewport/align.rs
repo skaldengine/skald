@@ -56,7 +56,7 @@ fn step(cx: &mut Cx, up: bool) {
     cx.ed.toasts.add(crate::toast::Tone::Info, text);
 }
 fn poses(cx: &Cx) -> Vec<(Item, Pose)> {
-    let all = cx.ed.select.items().iter().filter(|i| !cx.ed.select.locked.contains(&i.thing));
+    let all = cx.ed.select.items().iter().filter(|i| !cx.ed.select.is_locked(**i));
     all.filter_map(|i| Some((*i, gizmo::world(cx, *i)?))).collect()
 }
 fn to_grid(cx: &mut Cx) {

@@ -82,7 +82,7 @@ pub fn frame(cx: &Cx, p: &Proj) -> Option<Frame> {
         return None;
     }
     let (docs, sel) = (&cx.ed.docs.p, &cx.ed.select);
-    let locked = |i: &&Item| !sel.locked.contains(&i.thing);
+    let locked = |i: &&Item| !sel.is_locked(**i);
     let last = sel.items().iter().rev().filter(locked).find_map(|i| Some((world(cx, *i)?, *i)))?;
     let mut can = Can { turn: false, scale: false };
     for c in sel.items().iter().filter_map(|i| pose::can(docs, *i)) {

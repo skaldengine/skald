@@ -2,17 +2,17 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lager import LABOR, LAGER, leihen, verknuepfen  # noqa: E402
+from store import LABOR, STORE, lend, link  # noqa: E402
 
 MODELS = {
-    "terrain": "ground", "mountains": "mountains", "campfire": "campfire", "sitzstamm": "bench", "woodpile": "woodpile",
-    "buendel": "bundle", "fallen_log": "trunk", "kiefer0": "pine0", "kiefer1": "pine1", "kiefer2": "pine2",
-    "kiefer3": "pine3", "rock0": "rock0", "rock1": "rock1", "rock2": "rock2", "grass0": "grass0", "schale": "beacon",
-    "mauer1": "wall1", "mauer2": "wall2", "pfeiler1": "pillar", "kiste": "chest", "handlaterne": "lantern",
-    "karren": "cart", "wanderer": "hero", "held": "keeper", "schild0": "shield",
+    "terrain": "ground", "mountains": "mountains", "campfire": "campfire", "seatlog": "bench", "woodpile": "woodpile",
+    "bundle": "bundle", "fallen_log": "trunk", "pine0": "pine0", "pine1": "pine1", "pine2": "pine2",
+    "pine3": "pine3", "rock0": "rock0", "rock1": "rock1", "rock2": "rock2", "grass0": "grass0", "bowl": "beacon",
+    "rampart1": "wall1", "rampart2": "wall2", "pillar1": "pillar", "crate": "chest", "handlantern": "lantern",
+    "cart": "cart", "wanderer": "hero", "hero": "keeper", "shield0": "shield",
 }
-SETS = "borte brokat bronze eisen haar lamelle leder leinen patina schlamm schnur steppe wolle".split()
+SETS = "trim brocade bronze iron hair slat leather linen patina mud cord quilt wool".split()
 
 if __name__ == "__main__":
-    leihen(MODELS, "story_", [f"h_{s}" for s in SETS])
-    verknuepfen(LAGER / "terrain.hgt", LABOR / "story.hgt")
+    lend(MODELS, "story_", [f"h_{s}" for s in SETS])
+    link(STORE / "terrain.hgt", LABOR / "story.hgt")

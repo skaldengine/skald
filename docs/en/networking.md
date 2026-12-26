@@ -374,11 +374,11 @@ end)
 
 ### Moving the own figure in 2D
 
-A figure with a [mover](2d.md#bodies) as its body goes once for every input of its player, on the server exactly as on the player's own computer. [`skald/platformer`](2d.md#skaldplatformer) and [`skald/topdown`](2d.md#skaldtopdown) fit in as they are:
+A figure with a [mover](2d.md#bodies) as its body goes once for every input of its player, on the server exactly as on the player's own computer. The package [`platformer`](2d.md#the-package-platformer) and [`skald/topdown`](2d.md#skaldtopdown) fit in as they are:
 
 ```lua
 local net = require("skald/net")
-local platformer = require("skald/platformer")
+local platformer = require("@platformer")
 local heroes = {}
 net.on("join", function(p)
     p.figure = world:spawn({ sprite = { image = "hero" }, body = { kind = "mover", size = { 0.6, 1.2 } },

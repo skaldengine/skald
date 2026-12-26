@@ -1,7 +1,7 @@
 # An explosion that was computed in advance, with sparks and stones. 4.5 m high at scale 1
 range = 300
 [[volume]]
-file = "effekte_explosion"
+file = "effects_explosion"
 height = 4.5
 seconds = 3.6
 heat = 1.6

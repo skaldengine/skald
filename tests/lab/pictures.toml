@@ -18,15 +18,15 @@ cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
 [[picture]]
-name = "physik_yard"
-scene = "physik"
+name = "physics_yard"
+scene = "physics"
 at = 2
 cam = [-9.5, 4.2, 15.5]
 target = [0.5, 1.4, -1]
 fov = 55
 [[picture]]
-name = "physik_catapult"
-scene = "physik"
+name = "physics_catapult"
+scene = "physics"
 at = 2
 cam = [4.5, 2.0, 12.0]
 target = [0, 1.3, 7]
@@ -55,46 +55,46 @@ cam = [5.6, 2.3, 12.6]
 target = [-0.6, 1.5, 0]
 fov = 50
 [[picture]]
-name = "licht_halle"
-scene = "licht"
+name = "light_hall"
+scene = "light"
 at = 2
 [[picture]]
-name = "licht_laterne"
-scene = "licht"
+name = "light_lantern"
+scene = "light"
 at = 1
 cam = [-2.3, 1.5, -8.6]
 target = [0.5, 1.0, -5.4]
 fov = 44
 [[picture]]
-name = "licht_nische"
-scene = "licht"
+name = "light_niche"
+scene = "light"
 at = 1
 cam = [0.6, 1.8, -11.6]
 target = [5.2, 1.9, -16.6]
 fov = 52
 
 [[picture]]
-name = "hochrechnen_fence"
-scene = "hochrechnen"
+name = "upscale_fence"
+scene = "upscale"
 at = 2.2
 [[picture]]
-name = "hochrechnen_water"
-scene = "hochrechnen"
+name = "upscale_water"
+scene = "upscale"
 at = 11
 [[picture]]
-name = "hochrechnen_ropes"
-scene = "hochrechnen"
+name = "upscale_ropes"
+scene = "upscale"
 at = 16.5
 [[picture]]
-name = "klang_meadow"
-scene = "klang"
+name = "sound_meadow"
+scene = "sound"
 at = 2
 cam = [1.2, 2.0, 20]
 target = [3.2, 1.6, 4]
 fov = 58
 [[picture]]
-name = "klang_cave"
-scene = "klang"
+name = "sound_cave"
+scene = "sound"
 at = 2
 cam = [-0.2, 1.8, -31]
 target = [-3.4, 2.6, -50]
@@ -110,115 +110,115 @@ at = 1.6
 eval = "run_to(v3(1, 0, -0.6))"
 [[picture]]
 name = "gallery"
-scene = "augen"
+scene = "eyes"
 at = 1
 [[picture]]
 name = "gallery_wall"
-scene = "augen"
+scene = "eyes"
 at = 1
 cam = [-6.0, 1.9, -3.0]
 target = [-9, 1.4, -8]
 fov = 55
 [[picture]]
-name = "szenen_village"
-scene = "szenen"
+name = "scenery_village"
+scene = "scenery"
 at = 3
 cam = [6.5, 3.4, 24]
 target = [-0.6, 1.3, 4]
 fov = 48
 [[picture]]
-name = "szenen_square"
-scene = "szenen"
+name = "scenery_square"
+scene = "scenery"
 at = 3
 cam = [2.6, 1.7, 7.5]
 target = [-6.5, 1.3, 0.5]
 fov = 52
 [[picture]]
-name = "szenen_above"
-scene = "szenen"
+name = "scenery_above"
+scene = "scenery"
 at = 3
 cam = [30, 26, 44]
 target = [0, 0, -4]
 fov = 46
 # Settings
 [[picture]]
-name = "einstellungen_court"
-scene = "einstellungen"
+name = "settings_court"
+scene = "settings"
 at = 2
 eval = "require('skald/menu').close()"
 cam = [-6.4, 1.9, 11.4]
 target = [0.2, 2.2, 0]
 fov = 50
 [[picture]]
-name = "einstellungen_menu"
-scene = "einstellungen"
+name = "settings_menu"
+scene = "settings"
 at = 2
 eval = "require('skald/menu').settings({ tab = 'graphics' })"
 ui = true
 [[picture]]
-name = "einstellungen_title"
-scene = "einstellungen"
+name = "settings_title"
+scene = "settings"
 at = 3
 ui = true
 
 [[picture]]
-name = "klettern"
-scene = "klettern"
+name = "climbing"
+scene = "climbing"
 at = 1
 cam = [-9.5, 4.2, 25]
 target = [1.5, 3.2, 0]
 fov = 50
 [[picture]]
-name = "klettern_wasser"
-scene = "klettern"
+name = "climbing_water"
+scene = "climbing"
 at = 1
 cam = [20, 2.4, 27]
 target = [9.5, 2.0, 4]
 fov = 54
 # Quadrupeds
 [[picture]]
-name = "vierbeiner_ritt"
-scene = "vierbeiner"
+name = "quadruped_ride"
+scene = "quadruped"
 at = 14
 [[picture]]
-name = "vierbeiner_rudel"
-scene = "vierbeiner"
+name = "quadruped_herd"
+scene = "quadruped"
 at = 47
 # Mounts: horse, rider and saddle
 [[picture]]
-name = "reiten_pferd"
-scene = "reiten"
+name = "riding_horse"
+scene = "riding"
 at = 2
 cam = [-14.2, 1.9, -3.2]
 target = [-13.8, 1.0, -8]
 fov = 50
 # Picture: exposure, colours, lens
 [[picture]]
-name = "bild_mouth"
-scene = "bild"
+name = "picture_mouth"
+scene = "picture"
 at = 2
 cam = [-1.7, 2.2, 39]
 target = [-1.7, 1.6, 28]
 fov = 60
 [[picture]]
-name = "bild_meadow"
-scene = "bild"
+name = "picture_meadow"
+scene = "picture"
 at = 2
 cam = [-1.9, 2.2, 27]
 target = [0, 1.6, 12]
 fov = 55
 [[picture]]
-name = "bild_night"
-scene = "bild"
+name = "picture_night"
+scene = "picture"
 at = 7
 eval = "world:find('hero').pos = v3(-2, world:ground(-2, 24), 24)"
 [[picture]]
-name = "gesichter_portrait"
-scene = "gesichter"
+name = "faces_portrait"
+scene = "faces"
 at = 1.1
 [[picture]]
-name = "gesichter_eyes"
-scene = "gesichter"
+name = "faces_eyes"
+scene = "faces"
 at = 1.1
 cam = [0.13, 1.655, -0.46]
 target = [0.01, 1.645, -0.07]
@@ -226,44 +226,44 @@ fov = 20
 
 # A valley with a million scattered copies: far view, ground close by, along the creek
 [[picture]]
-name = "geometrie_tal"
-scene = "geometrie"
+name = "geometry_valley"
+scene = "geometry"
 at = 2
 cam = [70, 34, 372]
 target = [30, 2, 240]
 fov = 52
 [[picture]]
-name = "geometrie_boden"
-scene = "geometrie"
+name = "geometry_ground"
+scene = "geometry"
 at = 2
 [[picture]]
-name = "geometrie_wald"
-scene = "geometrie"
+name = "geometry_forest"
+scene = "geometry"
 at = 2
 cam = [28, 3, 262]
 target = [27, 4, 215]
 fov = 58
 # Particles
 [[picture]]
-name = "effekte_mill"
-scene = "effekte"
+name = "effects_mill"
+scene = "effects"
 at = 6
 [[picture]]
-name = "effekte_blast"
-scene = "effekte"
+name = "effects_blast"
+scene = "effects"
 at = 13.6
 cam = [6.4, 2.3, 12.6]
 target = [2.2, 1.6, 6.5]
 fov = 50
 
 [[picture]]
-name = "effekte_guns"
-scene = "effekte_schau"
+name = "effects_guns"
+scene = "effects_show"
 at = 2.0
 eval = "store.want = 'guns'"
 [[picture]]
-name = "effekte_tyre"
-scene = "effekte_schau"
+name = "effects_tyre"
+scene = "effects_show"
 at = 6.1
 eval = "store.want = 'tyre'"
 cam = [4, 1.5, 6.5]
@@ -272,118 +272,118 @@ fov = 55
 
 # Surfaces with history
 [[picture]]
-name = "stoffe_wall"
-scene = "stoffe"
+name = "surfaces_wall"
+scene = "surfaces"
 at = 2
 [[picture]]
-name = "stoffe_foot"
-scene = "stoffe"
+name = "surfaces_foot"
+scene = "surfaces"
 at = 2
 cam = [-2.6, 0.8, 3.1]
 target = [-1.2, 0.35, 0.2]
 fov = 48
 [[picture]]
-name = "stoffe_plain"
-scene = "stoffe"
+name = "surfaces_plain"
+scene = "surfaces"
 at = 2
 eval = "plainly(true)"
 [[picture]]
-name = "stoffe_paint"
-scene = "stoffe_lack"
+name = "surfaces_paint"
+scene = "surfaces_lacquer"
 at = 2
 cam = [-9.2, 1.7, 7.6]
 target = [-2.6, 0.55, 0.4]
 fov = 46
 [[picture]]
-name = "stoffe_paint_close"
-scene = "stoffe_lack"
+name = "surfaces_paint_close"
+scene = "surfaces_lacquer"
 at = 2
 cam = [-1.2, 1.35, 3.6]
 target = [-2.1, 0.75, 1.2]
 fov = 34
 [[picture]]
-name = "stoffe_dirt"
-scene = "stoffe_lack"
+name = "surfaces_dirt"
+scene = "surfaces_lacquer"
 at = 2
 cam = [7.6, 1.5, 6.4]
 target = [9.2, 0.55, 0.6]
 fov = 50
 [[picture]]
-name = "stoffe_rain"
-scene = "stoffe_lack"
+name = "surfaces_rain"
+scene = "surfaces_lacquer"
 at = 6
 cam = [0.4, 1.35, 4.2]
 target = [0.5, 0.75, 1.2]
 fov = 40
 eval = "world.weather:set('rain', 0)"
 [[picture]]
-name = "stoffe_night"
-scene = "stoffe_lack"
+name = "surfaces_night"
+scene = "surfaces_lacquer"
 at = 2
 cam = [-5.6, 1.6, 6.4]
 target = [-1.4, 0.6, 0.4]
 fov = 46
 eval = "world.sky.time = 22.6"
 [[picture]]
-name = "stoffe_wear"
-scene = "stoffe_abrieb"
+name = "surfaces_wear"
+scene = "surfaces_abrasion"
 at = 2
 cam = [-2.6, 1.5, 3.6]
 target = [-0.3, 0.55, 0]
 fov = 46
 [[picture]]
-name = "stoffe_wear_close"
-scene = "stoffe_abrieb"
+name = "surfaces_wear_close"
+scene = "surfaces_abrasion"
 at = 2
 cam = [-1.35, 1.35, 1.75]
 target = [-0.75, 0.85, 0.5]
 fov = 40
 [[picture]]
-name = "stoffe_wear_rain"
-scene = "stoffe_abrieb"
+name = "surfaces_wear_rain"
+scene = "surfaces_abrasion"
 at = 8
 cam = [-2.6, 1.5, 3.6]
 target = [-0.3, 0.55, 0]
 fov = 46
 eval = "world.weather:set('rain', 0)"
 [[picture]]
-name = "stoffe_cloth"
-scene = "stoffe_tuch"
+name = "surfaces_cloth"
+scene = "surfaces_fabric"
 at = 2
 cam = [-1.4, 1.5, 4.6]
 target = [-0.4, 0.55, 0]
 fov = 50
 [[picture]]
-name = "stoffe_cloth_close"
-scene = "stoffe_tuch"
+name = "surfaces_cloth_close"
+scene = "surfaces_fabric"
 at = 2
 cam = [-2.55, 0.95, 0.95]
 target = [-2.2, 0.68, 0.38]
 fov = 30
 [[picture]]
-name = "stoffe_bolts"
-scene = "stoffe_tuch"
+name = "surfaces_bolts"
+scene = "surfaces_fabric"
 at = 2
 cam = [-0.3, 1.35, -0.45]
 target = [-0.15, 0.7, -1.3]
 fov = 34
 [[picture]]
-name = "stoffe_fields"
-scene = "stoffe_tuch"
+name = "surfaces_fields"
+scene = "surfaces_fabric"
 at = 2
 cam = [-9.6, 1.6, 12.8]
 target = [-3.6, 0, 8.6]
 fov = 46
 [[picture]]
-name = "stoffe_field_close"
-scene = "stoffe_tuch"
+name = "surfaces_field_close"
+scene = "surfaces_fabric"
 at = 2
 cam = [-3.0, 0.75, 11.6]
 target = [-2.4, 0.1, 9.6]
 fov = 38
 [[picture]]
-name = "stoffe_cloth_rain"
-scene = "stoffe_tuch"
+name = "surfaces_cloth_rain"
+scene = "surfaces_fabric"
 at = 8
 cam = [-1.4, 1.5, 4.6]
 target = [-0.4, 0.55, 0]
@@ -392,121 +392,121 @@ eval = "world.weather:set('rain', 0)"
 
 # Surfaces from stock
 [[picture]]
-name = "stoffe_stock"
-scene = "stoffe_lager"
+name = "surfaces_stock"
+scene = "surfaces_store"
 at = 2
 cam = [0, 1.9, 8.2]
 target = [0, 1.25, 0]
 fov = 62
 [[picture]]
-name = "stoffe_stock_left"
-scene = "stoffe_lager"
+name = "surfaces_stock_left"
+scene = "surfaces_store"
 at = 2
 cam = [-4.6, 1.6, 3.4]
 target = [-3.6, 1.35, 0]
 fov = 58
 [[picture]]
-name = "stoffe_stock_right"
-scene = "stoffe_lager"
+name = "surfaces_stock_right"
+scene = "surfaces_store"
 at = 2
 cam = [2.4, 1.6, 3.4]
 target = [3.4, 1.35, 0]
 fov = 58
 [[picture]]
-name = "stoffe_stock_ground"
-scene = "stoffe_lager"
+name = "surfaces_stock_ground"
+scene = "surfaces_store"
 at = 2
 cam = [-3.0, 1.7, 3.2]
 target = [-2.6, 0, 1.0]
 fov = 60
 [[picture]]
-name = "stoffe_stock_long"
-scene = "stoffe_lager"
+name = "surfaces_stock_long"
+scene = "surfaces_store"
 at = 2
 cam = [-1.0, 1.7, 3.2]
 target = [0.4, 1.2, 11]
 fov = 66
 [[picture]]
-name = "stoffe_stock_rain"
-scene = "stoffe_lager"
+name = "surfaces_stock_rain"
+scene = "surfaces_store"
 at = 8
 cam = [-3.0, 1.7, 3.2]
 target = [-2.6, 0, 1.0]
 fov = 60
 eval = "world.weather:set('rain', 0)"
 [[picture]]
-name = "modelle_yard"
-scene = "modelle"
+name = "models_yard"
+scene = "models"
 at = 2
 cam = [-1.5, 1.9, -9.5]
 target = [1.0, 1.4, 4]
 fov = 62
 [[picture]]
-name = "modelle_hut"
-scene = "modelle"
+name = "models_hut"
+scene = "models"
 at = 2
 cam = [2.2, 1.65, -2.2]
 target = [4.6, 1.5, 4.2]
 fov = 62
 [[picture]]
-name = "modelle_goods"
-scene = "modelle"
+name = "models_goods"
+scene = "models"
 at = 2
 cam = [-6.4, 1.5, -1.6]
 target = [-7.6, 0.9, 3.6]
 fov = 60
 [[picture]]
-name = "modelle_trees"
-scene = "modelle"
+name = "models_trees"
+scene = "models"
 at = 2
 cam = [-1.0, 2.2, 2.6]
 target = [-6.5, 3.4, 14]
 fov = 66
 [[picture]]
-name = "modelle_masonry"
-scene = "modelle"
+name = "models_masonry"
+scene = "models"
 at = 2
 cam = [28.5, 1.9, -10]
 target = [29.5, 2.8, 6]
 fov = 68
 [[picture]]
-name = "modelle_walls"
-scene = "modelle"
+name = "models_walls"
+scene = "models"
 at = 2
 cam = [29.6, 1.5, -2.6]
 target = [29.4, 0.9, 2]
 fov = 62
 [[picture]]
-name = "modelle_bridge"
-scene = "modelle"
+name = "models_bridge"
+scene = "models"
 at = 2
 cam = [33.6, 1.7, -5.6]
 target = [39.0, 1.3, 4]
 fov = 60
 [[picture]]
-name = "modelle_factory"
-scene = "modelle"
+name = "models_factory"
+scene = "models"
 at = 2
 cam = [-27.5, 1.9, -8]
 target = [-27.5, 1.6, 5]
 fov = 68
 [[picture]]
-name = "modelle_rest_left"
-scene = "modelle"
+name = "models_rest_left"
+scene = "models"
 at = 2
 cam = [4.4, 1.7, -36.5]
 target = [4.4, 1.2, -28]
 fov = 62
 [[picture]]
-name = "modelle_rest_right"
-scene = "modelle"
+name = "models_rest_right"
+scene = "models"
 at = 2
 cam = [-5.6, 1.7, -36.5]
 target = [-5.6, 1.2, -28]
 fov = 62
 [[picture]]
-name = "modelle_snow"
-scene = "modelle"
+name = "models_snow"
+scene = "models"
 at = 8
 cam = [-1.5, 1.9, -9.5]
 target = [1.0, 1.4, 4]
@@ -514,48 +514,48 @@ fov = 62
 eval = "world.weather:set('snow', 0) world.weather.snow_depth = 0.2"
 # Graphics card
 [[picture]]
-name = "karte circle"
-scene = "karte"
+name = "map circle"
+scene = "map"
 at = 9
 [[picture]]
-name = "karte lamps"
-scene = "karte"
+name = "map lamps"
+scene = "map"
 at = 6.5
 cam = [7.5, 20.1, 12.0]
 target = [0, 20.2, 0]
 fov = 46
 [[picture]]
-name = "karte grove"
-scene = "karte"
+name = "map grove"
+scene = "map"
 at = 5
 cam = [22, 19.0, 58]
 target = [27, 19.5, 73]
 fov = 52
 [[picture]]
-name = "umlicht house"
-scene = "umlicht"
+name = "ambient house"
+scene = "ambient"
 at = 5
 eval = "store.door = true"
 cam = [11.6, 2.0, 20.6]
 target = [6.2, 1.3, 22.6]
 fov = 72
 [[picture]]
-name = "umlicht dark"
-scene = "umlicht"
+name = "ambient dark"
+scene = "ambient"
 at = 5
 cam = [11.6, 2.0, 20.6]
 target = [6.2, 1.3, 22.6]
 fov = 72
 [[picture]]
-name = "umlicht cave"
-scene = "umlicht"
+name = "ambient cave"
+scene = "ambient"
 at = 5
 cam = [-1.7, 2.2, 39.0]
 target = [-1.7, 1.6, 28.0]
 fov = 60
 [[picture]]
-name = "umlicht parlour"
-scene = "umlicht"
+name = "ambient parlour"
+scene = "ambient"
 at = 5
 cam = [6.6, 2.1, 12.9]
 target = [11.0, 1.6, 9.6]
@@ -563,54 +563,54 @@ fov = 75
 
 # Water: a sluice that is about to open, and a stormy coast
 [[picture]]
-name = "wasser_sluice"
-scene = "wasser"
+name = "water_sluice"
+scene = "water"
 at = 2
 cam = [9.5, 6.6, 6.5]
 target = [0, 1.2, -9]
 [[picture]]
-name = "wasser_coast"
-scene = "wasser_kueste"
+name = "water_coast"
+scene = "water_coast"
 at = 12
 cam = [13, 2.4, 9]
 target = [-6, 0.6, -20]
 # The open sea: from a boat, against the low sun, from high up, and the beach
 [[picture]]
-name = "meer_boat"
-scene = "meer"
+name = "sea_boat"
+scene = "sea"
 at = 45
 cam = [9, 2.6, 14]
 target = [0, 0.8, -8]
 [[picture]]
-name = "meer_high"
-scene = "meer"
+name = "sea_high"
+scene = "sea"
 at = 70
 cam = [0, 60, 0]
 target = [200, 0, -120]
 [[picture]]
-name = "meer_beach"
-scene = "meer_strand"
+name = "sea_beach"
+scene = "sea_beach"
 at = 20
 cam = [13, 2.4, 9]
 target = [-6, 0.6, -20]
 [[picture]]
-name = "wasser_below"
-scene = "wasser"
+name = "water_below"
+scene = "water"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
 # Movement on uneven ground
 [[picture]]
-name = "bewegung_treppe"
-scene = "bewegung"
+name = "motion_stairs"
+scene = "motion"
 at = 3.0
 eval = "world:find('hero'):teleport(v3(0, 0.14, -2.6), 0); run_to(v3(0, 0, -1), 1.7)"
 cam = [3.6, 2.6, -5.5]
 target = [0, 1.7, -8]
 fov = 46
 [[picture]]
-name = "bewegung_kiste"
-scene = "bewegung"
+name = "motion_crate"
+scene = "motion"
 at = 2.5
 eval = "world:find('hero'):teleport(v3(-3.2, 0.14, 3.2), 20); lift(true)"
 cam = [-5.6, 1.7, 4.6]
@@ -618,19 +618,19 @@ target = [-3.3, 0.95, 2.8]
 fov = 40
 
 [[picture]]
-name = "modi_insel"
-scene = "modi"
+name = "modes_island"
+scene = "modes"
 at = 2
 [[picture]]
-name = "modi_geteilt"
-scene = "modi"
+name = "modes_split"
+scene = "modes"
 at = 1
-eval = """modi.players.join("keys")
-modi.players.join("pad1")"""
+eval = """modes.players.join("keys")
+modes.players.join("pad1")"""
 ui = true
 [[picture]]
-name = "spieltest_bridge"
-scene = "spieltest"
+name = "playtest_bridge"
+scene = "playtest"
 at = 2
 cam = [13, 12.5, 26]
 target = [-1.5, 7.5, 3]
@@ -638,15 +638,15 @@ fov = 54
 
 # Networking: two yards, a wall with a gate, a fire on each side
 [[picture]]
-name = "netz_yard"
-scene = "netz"
+name = "net_yard"
+scene = "net"
 at = 6
 cam = [10.5, 11.5, 19]
 target = [0, 1.2, 0.5]
 fov = 52
 [[picture]]
-name = "netz_gate"
-scene = "netz"
+name = "net_gate"
+scene = "net"
 at = 6
 cam = [-8.5, 2.2, 5.5]
 target = [0, 1.6, 0]
@@ -654,8 +654,8 @@ fov = 58
 
 # Sky and weather: fair morning, storm, dusk after rain, snow
 [[picture]]
-name = "himmel_fair"
-scene = "himmel"
+name = "sky_fair"
+scene = "sky"
 at = 4
 eval = "world.sky.speed=0 world.sky.time=9.5 world.weather:set('fair',0)"
 cam = [7, 7.2, 31]
@@ -663,8 +663,8 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 [[picture]]
-name = "himmel_storm"
-scene = "himmel"
+name = "sky_storm"
+scene = "sky"
 at = 4
 eval = "world.sky.speed=0 world.sky.time=14 world.weather:set('storm',0) world.weather.wet=1 world.weather.puddles=1"
 cam = [7, 7.2, 31]
@@ -672,8 +672,8 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 [[picture]]
-name = "himmel_dusk"
-scene = "himmel"
+name = "sky_dusk"
+scene = "sky"
 at = 4
 eval = "world.sky.speed=0 world.sky.time=19.3 world.weather:set('cloudy',0) world.weather.wet=1"
 cam = [7, 7.2, 31]
@@ -681,8 +681,8 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 [[picture]]
-name = "himmel_snow"
-scene = "himmel"
+name = "sky_snow"
+scene = "sky"
 at = 4
 eval = "world.sky.speed=0 world.sky.time=11 world.weather:set('snow',0) world.weather.snow_depth=0.2"
 cam = [7, 7.2, 31]
@@ -690,80 +690,80 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 [[picture]]
-name = "flach_pixel"
-scene = "flach_pixel"
+name = "flat_pixel"
+scene = "flat_pixel"
 at = 1
 [[picture]]
-name = "flach_wasser"
-scene = "flach_wasser"
+name = "flat_water"
+scene = "flat_water"
 at = 4
 [[picture]]
-name = "flach_lava"
-scene = "flach_wasser"
+name = "flat_lava"
+scene = "flat_water"
 at = 4
 cam = [28, 6.4, 11.25]
 target = [28, 6.4, 0]
 fov = 53
 [[picture]]
-name = "flach_knochen"
-scene = "flach_knochen"
+name = "flat_bone"
+scene = "flat_bone"
 at = 1.5
 [[picture]]
-name = "flach_netz"
-scene = "flach_netz"
+name = "flat_net"
+scene = "flat_net"
 at = 1.5
 [[picture]]
-name = "flach_netz_oben"
-scene = "flach_netz_oben"
+name = "flat_net_top"
+scene = "flat_net_top"
 at = 1
 [[picture]]
-name = "fahrzeug_grid"
-scene = "fahrzeug"
+name = "vehicle_grid"
+scene = "vehicle"
 at = 2
 eval = "store.still = true"
 cam = [-335.6, 1.3, 12.6]
 target = [-332.2, 0.75, 16]
 fov = 50
 [[picture]]
-name = "fahrzeug_race"
-scene = "fahrzeug"
+name = "vehicle_race"
+scene = "vehicle"
 at = 14
 ui = true
 limit = 6
 [[picture]]
-name = "fahrzeug_cockpit"
-scene = "fahrzeug"
+name = "vehicle_cockpit"
+scene = "vehicle"
 at = 9
 eval = "require('skald/drive').view = 'cockpit'"
 ui = true
 limit = 6
 [[picture]]
-name = "glas_tisch"
-scene = "glas"
+name = "glass_table"
+scene = "glass"
 at = 2
 cam = [-0.15, 1.2, 0.95]
 target = [-0.12, 0.9, 0.15]
 fov = 34
 [[picture]]
-name = "glas_eis"
-scene = "glas"
+name = "glass_ice"
+scene = "glass"
 at = 2
 cam = [-0.6, 1.6, -13.6]
 target = [-3, 1.5, -16.4]
 fov = 55
 [[picture]]
-name = "glas_haus"
-scene = "glas_regen"
+name = "glass_house"
+scene = "glass_rain"
 at = 3
 [[picture]]
-name = "glas_fahrt"
-scene = "glas_fahrt"
+name = "glass_drive"
+scene = "glass_drive"
 at = 6
 
 # Landscape: the village under the cliffs, the river in the valley, the whole valley from above
 [[picture]]
-name = "gelaende_village"
-scene = "gelaende"
+name = "terrain_village"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0"
 cam = [-283, 39.9, 262]
@@ -771,8 +771,8 @@ target = [-330, 41, 250]
 fov = 55
 limit = 6
 [[picture]]
-name = "gelaende_river"
-scene = "gelaende"
+name = "terrain_river"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0"
 cam = [55, 2, 95]
@@ -780,8 +780,8 @@ target = [120, -3, 210]
 fov = 55
 limit = 6
 [[picture]]
-name = "gelaende_valley"
-scene = "gelaende"
+name = "terrain_valley"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0"
 cam = [-420, 190, 420]
@@ -790,15 +790,15 @@ fov = 55
 limit = 6
 # Two walkers at one screen, one below the village, the other half a kilometre down the road
 [[picture]]
-name = "gelaende_split"
-scene = "gelaende"
+name = "terrain_split"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0 together()"
 limit = 6
 # The mouth of the cave at the foot of the bluff: scree that reaches inside, ferns, the light fades
 [[picture]]
-name = "gelaende_den"
-scene = "gelaende"
+name = "terrain_den"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0"
 cam = [-181, 17.6, 231]
@@ -808,16 +808,16 @@ limit = 6
 
 # A pit with a crate in it, the heap beside it, a flat place and a crater, dug into a meadow while playing
 [[picture]]
-name = "graben_all"
-scene = "graben"
+name = "trench_all"
+scene = "trench"
 at = 3
 eval = "store.quiet=true world.sky.speed=0 show()"
 limit = 6
 
 # The navigation mesh that travels: tiles, edges and the way of somebody who walks far outside of what the camera sees
 [[picture]]
-name = "wandern_mesh"
-scene = "wandern"
+name = "hiking_mesh"
+scene = "hiking"
 at = 6
 eval = "store.quiet=true world.sky.speed=0 show()"
 limit = 6
@@ -840,8 +840,8 @@ at = 18
 eval = "pose({ pos = v3(-20, 0, 60), dist = 150, yaw = -35, pitch = 30, hour = 20.3 })"
 # Processor: the clock of stones
 [[picture]]
-name = "takt"
-scene = "takt"
+name = "beat"
+scene = "beat"
 at = 7.3
 cam = [-13.5, 8.2, 15.5]
 target = [0, 0.6, 0]
@@ -849,39 +849,39 @@ fov = 48
 
 # Through the clouds: above them, inside, sunset. The camera follows the serpent
 [[picture]]
-name = "himmel_above"
-scene = "himmel_flug"
+name = "sky_above"
+scene = "sky_flight"
 at = 3
 eval = "store.second=5"
 limit = 6
 [[picture]]
-name = "himmel_inside"
-scene = "himmel_flug"
+name = "sky_inside"
+scene = "sky_flight"
 at = 3
 eval = "store.second=80"
 limit = 6
 [[picture]]
-name = "himmel_sunset"
-scene = "himmel_flug"
+name = "sky_sunset"
+scene = "sky_flight"
 at = 3
 eval = "world.sky.time=19.3 store.second=105"
 limit = 6
 
 # The duel: the sword in the stone, then the moment the storm answers. Warning circles, bolt, second blade in the air
 [[picture]]
-name = "kampf_stone"
-scene = "kampf"
+name = "fight_stone"
+scene = "fight"
 at = 3
 cam = [3.0, 1.7, 8.6]
 target = [-0.4, 1.0, -1.5]
 fov = 48
 limit = 6
 [[picture]]
-name = "kampf_storm"
-scene = "kampf"
+name = "fight_storm"
+scene = "fight"
 at = 4
-eval = """require("kampf/held").bewaffnet = true
-require("kampf/stand").ort = "kampf"
+eval = """require("fight/hero").armed = true
+require("fight/stand").place = "fight"
 go(function() wait(1.2) emit("phase", { n = 2 }) end)"""
 cam = [4.6, 2.2, 6.2]
 target = [-0.8, 1.2, -3.4]
@@ -890,17 +890,17 @@ limit = 12
 
 # The two sides of a change without a cut: the tunnel seen from both scenes has to look the same
 [[picture]]
-name = "uebergang_seam"
-scene = "uebergang"
+name = "transition_seam"
+scene = "transition"
 at = 3
-eval = "require('uebergang/gang').NAHT = -99 world:find('hero'):teleport(v3(4.0, 0, -16.9), 0)"
+eval = "require('transition/passage').SEAM = -99 world:find('hero'):teleport(v3(4.0, 0, -16.9), 0)"
 cam = [3.6, 1.8, -13.6]
 target = [3.4, 1.2, -20]
 fov = 52
 limit = 4
 [[picture]]
-name = "uebergang_seam_cave"
-scene = "uebergang_hoehle"
+name = "transition_seam_cave"
+scene = "transition_cave"
 at = 3
 eval = "world:find('hero'):teleport(v3(34.0, 4, -6.9), 0)"
 cam = [33.6, 5.8, -3.6]
@@ -908,8 +908,8 @@ target = [33.4, 5.2, -10]
 fov = 52
 limit = 4
 [[picture]]
-name = "uebergang_pool"
-scene = "uebergang_hoehle"
+name = "transition_pool"
+scene = "transition_cave"
 at = 3
 eval = "world:find('hero'):teleport(v3(29, 4, -28.5), 30)"
 cam = [31.4, 5.9, -24.6]
@@ -919,14 +919,14 @@ limit = 6
 
 # The market with people of every size, and the road with its three lamps and the band of the task
 [[picture]]
-name = "menge_market"
-scene = "menge"
+name = "crowd_market"
+scene = "crowd"
 at = 6
-eval = "markt.still = true"
+eval = "market.still = true"
 limit = 10
 [[picture]]
-name = "erzaehlung_road"
-scene = "erzaehlung"
+name = "tale_road"
+scene = "tale"
 at = 2
 eval = "require('skald/story').quest('lamp1', 'Light the lamp at the bend')"
 cam = [-1.6, 1.9, 15.4]
@@ -936,13 +936,13 @@ limit = 6
 
 # Under a roof that moves at 6 m/s in the rain: dry below it, rain beyond its edge
 [[picture]]
-name = "himmel_roof"
-scene = "himmel_dach"
+name = "sky_roof"
+scene = "sky_roof"
 at = 2.4
 limit = 6
 [[picture]]
-name = "himmel_hut"
-scene = "himmel"
+name = "sky_hut"
+scene = "sky"
 at = 4
 eval = "store.own_weather=true world.sky.speed=0 world.sky.time=20.2 world.weather:set('fair',0)"
 cam = [18.07, 4.17, 10.33]
@@ -950,46 +950,46 @@ target = [18.02, 3.17, 15.7]
 fov = 68
 limit = 6
 [[picture]]
-name = "fahrzeug_pass"
-scene = "fahrzeug_pass"
+name = "vehicle_pass"
+scene = "vehicle_pass"
 at = 26
 ui = true
 limit = 6
 [[picture]]
-name = "fahrzeug_rain"
-scene = "fahrzeug"
+name = "vehicle_rain"
+scene = "vehicle"
 at = 9
 eval = "world.weather:set('rain', 0); world.weather.wet = 1; require('skald/drive').view = 'cockpit'"
 ui = true
 limit = 6
 [[picture]]
-name = "fahrzeug_split"
-scene = "fahrzeug"
+name = "vehicle_split"
+scene = "vehicle"
 at = 14
 eval = "share(2)"
 ui = true
 limit = 6
 [[picture]]
-name = "fahrzeug_workshop"
-scene = "fahrzeug_werkstatt"
+name = "vehicle_workshop"
+scene = "vehicle_workshop"
 at = 9
 ui = true
 limit = 6
 # Minds from text files: the yard before the fight, and in the middle of it
 [[picture]]
-name = "koepfe_yard"
-scene = "koepfe"
+name = "heads_yard"
+scene = "heads"
 at = 3
 [[picture]]
-name = "koepfe_fight"
-scene = "koepfe"
+name = "heads_fight"
+scene = "heads"
 at = 16
 cam = [-9, 5.5, 13]
 target = [-1, 1, 0]
 fov = 52
 [[picture]]
-name = "koepfe_boss"
-scene = "koepfe_boss"
+name = "heads_boss"
+scene = "heads_boss"
 at = 12
 
 # Shaders of the game: surfaces, a hole, a veil, embers, a grid with memory, and the whole picture as ink
@@ -1017,38 +1017,38 @@ fov = 55
 eval = "world:screen('ink', 1)"
 [[picture]]
 name = "shader_water"
-scene = "shader_wasser"
+scene = "shader_water"
 at = 3
 
 # Painted figures in a 3D world
 [[picture]]
-name = "flach_welt"
-scene = "flach_welt"
+name = "flat_world"
+scene = "flat_world"
 at = 2
 [[picture]]
-name = "koepfe_begleiter"
-scene = "koepfe_begleiter"
+name = "heads_companion"
+scene = "heads_companion"
 at = 9
 [[picture]]
-name = "koepfe_dorf"
-scene = "koepfe_dorf"
+name = "heads_village"
+scene = "heads_village"
 at = 20
 [[picture]]
-name = "koepfe_dorf_rain"
-scene = "koepfe_dorf"
+name = "heads_village_rain"
+scene = "heads_village"
 at = 85
 [[picture]]
-name = "koepfe_leben"
-scene = "koepfe_leben"
+name = "heads_life"
+scene = "heads_life"
 at = 20
 [[picture]]
-name = "koepfe_trupp"
-scene = "koepfe_trupp"
+name = "heads_squad"
+scene = "heads_squad"
 at = 9
 ui = true
 [[picture]]
-name = "einsturz_whole"
-scene = "einsturz"
+name = "collapse_whole"
+scene = "collapse"
 at = 2
 cam = [7.5, 3.4, 11.0]
 target = [-0.4, 2.4, -3.0]
@@ -1056,8 +1056,8 @@ fov = 50
 
 # Traffic on the roads of a landscape, and what has two wheels or two belts
 [[picture]]
-name = "fahrzeug_crossing"
-scene = "fahrzeug_verkehr"
+name = "vehicle_crossing"
+scene = "vehicle_traffic"
 at = 20
 eval = "store.still = true"
 cam = [-24, 48, 22]
@@ -1065,146 +1065,146 @@ target = [0, 41, 0]
 fov = 50
 limit = 6
 [[picture]]
-name = "fahrzeug_road"
-scene = "fahrzeug_verkehr"
+name = "vehicle_road"
+scene = "vehicle_traffic"
 at = 45
 limit = 6
 [[picture]]
-name = "fahrzeug_yard"
-scene = "fahrzeug_zwei"
+name = "vehicle_yard"
+scene = "vehicle_two"
 at = 9
 limit = 6
 [[picture]]
-name = "brand_row"
-scene = "brand"
+name = "burning_row"
+scene = "burning"
 at = 14
 [[picture]]
-name = "brand_ash"
-scene = "brand"
+name = "burning_ash"
+scene = "burning"
 at = 80
 
 # Hair and fur from a material
 [[picture]]
-name = "haar_all"
-scene = "haar"
+name = "hair_all"
+scene = "hair"
 at = 3
 [[picture]]
-name = "haar_monk"
-scene = "haar"
+name = "hair_monk"
+scene = "hair"
 at = 3
 cam = [0.34, 1.74, -0.98]
 target = [0, 1.665, 0]
 fov = 26
 [[picture]]
-name = "haar_pony"
-scene = "haar"
+name = "hair_pony"
+scene = "hair"
 at = 3
 cam = [-3.0, 1.75, -1.9]
 target = [-2.3, 1.35, 0.6]
 fov = 38
 [[picture]]
-name = "haar_wolf"
-scene = "haar"
+name = "hair_wolf"
+scene = "hair"
 at = 3
 cam = [2.5, 1.0, -1.7]
 target = [1.8, 0.75, 0.3]
 fov = 36
 # Effects in stock, see `skald effect list`
 [[picture]]
-name = "zauber_sword"
-scene = "zauber"
+name = "spell_sword"
+scene = "spell"
 at = 1.09
 eval = "store.want = 'slash_sword'"
 [[picture]]
-name = "zauber_staff"
-scene = "zauber"
+name = "spell_staff"
+scene = "spell"
 at = 1.12
 eval = "store.want = 'slash_staff'"
 [[picture]]
-name = "zauber_metal"
-scene = "zauber"
+name = "spell_metal"
+scene = "spell"
 at = 1.08
 eval = "store.want = 'strike_metal'"
 cam = [2.6, 1.6, -0.8]
 target = [1.5, 1.1, -3.6]
 fov = 45
 [[picture]]
-name = "zauber_flesh"
-scene = "zauber"
+name = "spell_flesh"
+scene = "spell"
 at = 2.6
 eval = "store.want = 'strike_flesh'"
 cam = [5.2, 1.5, -1.2]
 target = [4.4, 0.4, -3.4]
 fov = 50
 [[picture]]
-name = "zauber_crack"
-scene = "zauber"
+name = "spell_crack"
+scene = "spell"
 at = 1.5
 eval = "store.want = 'ground_crack'"
 cam = [2.6, 1.9, 3.4]
 target = [1, 0, 0]
 fov = 50
 [[picture]]
-name = "zauber_slam"
-scene = "zauber"
+name = "spell_slam"
+scene = "spell"
 at = 1.3
 eval = "store.want = 'ground_slam'"
 [[picture]]
-name = "zauber_fire"
-scene = "zauber"
+name = "spell_fire"
+scene = "spell"
 at = 2.08
 eval = "store.want = 'fire'"
 [[picture]]
-name = "zauber_ice"
-scene = "zauber"
+name = "spell_ice"
+scene = "spell"
 at = 2.2
 eval = "store.want = 'ice'"
 [[picture]]
-name = "zauber_lightning"
-scene = "zauber"
+name = "spell_lightning"
+scene = "spell"
 at = 2.0
 eval = "store.want = 'lightning'"
 [[picture]]
-name = "zauber_poison"
-scene = "zauber"
+name = "spell_poison"
+scene = "spell"
 at = 2.5
 eval = "store.want = 'poison'"
 [[picture]]
-name = "zauber_light"
-scene = "zauber"
+name = "spell_light"
+scene = "spell"
 at = 2.12
 eval = "store.want = 'light'"
 [[picture]]
-name = "zauber_shield"
-scene = "zauber"
+name = "spell_shield"
+scene = "spell"
 at = 2.2
 eval = "store.want = 'shield'"
 [[picture]]
-name = "zauber_aura"
-scene = "zauber"
+name = "spell_aura"
+scene = "spell"
 at = 2.4
 eval = "store.want = 'aura'"
 [[picture]]
-name = "zauber_portal"
-scene = "zauber"
+name = "spell_portal"
+scene = "spell"
 at = 3.0
 eval = "store.want = 'portal'"
 [[picture]]
-name = "zauber_summon"
-scene = "zauber"
+name = "spell_summon"
+scene = "spell"
 at = 2.2
 eval = "store.want = 'summon'"
 [[picture]]
-name = "zauber_blast"
-scene = "zauber"
+name = "spell_blast"
+scene = "spell"
 at = 1.9
 eval = "store.want = 'explosion_large'"
 cam = [0, 2.4, 6.4]
 target = [1, 5, -34]
 fov = 50
 [[picture]]
-name = "zauber_coins"
-scene = "zauber"
+name = "spell_coins"
+scene = "spell"
 at = 2.2
 eval = "store.want = 'coin_rain'"
 cam = [1.6, 1, 2.6]

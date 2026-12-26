@@ -29,7 +29,7 @@ impl Sides {
             let w = l.game.world.borrow();
             let at = cx.ed.look.frame.out(mine.mid());
             for (i, ids) in &cx.ed.docs.map.of {
-                if ids.iter().any(|id| own.contains(id)) || cx.ed.select.hidden.contains(&i.thing) {
+                if ids.iter().any(|id| own.contains(id)) || cx.ed.select.is_hidden(*i) {
                     continue;
                 }
                 let parts = ids.iter().filter_map(|id| w.get(*id)).filter(|e| e.visible && e.char.is_none());

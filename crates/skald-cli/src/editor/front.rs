@@ -31,7 +31,7 @@ impl Front {
         swap: Option<&Swapchain>,
     ) -> Result<Done> {
         let shown = self.page.frame(raw, size);
-        let stale = show_ui(&self.gpu, &self.painter, &shown.drawing, canvas, swap, [None, None])?;
+        let stale = show_ui(&self.gpu, &self.painter, &shown.drawing, canvas, swap, [None; 3])?;
         Ok(Done { platform: shown.platform, stale, again: shown.again })
     }
 }
