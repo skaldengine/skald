@@ -67,23 +67,7 @@ jobs:
         env:
           SKALD_AS: ${{ inputs.as }}
       - name: Pictures
-        run: |
-          skald=$PWD/target/fast/skald out=$PWD/pictures failed=
-          mkdir "$out" "$RUNNER_TEMP/games"
-          for kind in $KINDS; do
-            [ "$kind" = none ] && continue
-            cd "$RUNNER_TEMP/games"
-            "$skald" new "$kind" --kind "$kind" > /dev/null
-            cd "$kind"
-            start=$SECONDS
-            timeout 1200 "$skald" $VALIDATE shot --size "$SIZE" -o "$out/$kind.png" && result=ok || { result=FAILED; failed=1; }
-            echo "- $kind: $result, $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-          [ -z "$failed" ]
-        env:
-          KINDS: ${{ inputs.kinds || 'topdown2d empty thirdperson' }}
-          SIZE: ${{ inputs.size || '960x540' }}
-          SKALD_AS: ${{ inputs.as }}
+        run: bash scripts/try_light.sh
       - name: Pictures of the editor
         if: ${{ !cancelled() && inputs.editor && inputs.editor != 'none' }}
         run: |
