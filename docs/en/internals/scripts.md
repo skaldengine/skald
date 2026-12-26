@@ -63,3 +63,10 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | `python scripts/plain/guard.py` | Names every comment and every German word in a name. Runs with `check_size.py`. Exceptions are in `keep.toml` |
 | `python scripts/plain/games.py FOLDER` | Gives a game from before 0.3.0 the new names of `games.toml`, in its files and in the names of its files |
 | `python scripts/plain/run.py` | The one time run that took both out of the engine |
+
+## Calling back into Luau from Rust
+
+A component may do anything in `disable`, also switch off or move another object. So a function of `Ent` that ends in Luau code can be called while the same function is still running. `mlua` 0.12 forbids that in two places:
+
+- `add_method` holds a borrow of the userdata during the call. Everything that may run a component is an `add_function` with `Ent` as its first argument.
+- `add_field_method_set` and `add_field_function_set` take an `FnMut` and refuse a second call from inside with *mutable callback called recursively*. `e.active = …` and `e.parent = …` are therefore set in `__newindex` (`nested` in `script/object/fields.rs`), which `mlua` asks for every name that has no setter. `NESTED` tells `skald types` that both can be written.
