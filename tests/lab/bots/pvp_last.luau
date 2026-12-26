@@ -61,9 +61,9 @@ return function(dt)
         if lay < 100 then fail(`only {lay} things lie around`) end
         -- For a person the circle takes its time, here it hurries
         for _, x in g.cfg.ring do
-            x.wait, x.close = x.wait * 0.45, x.close * 0.6
+            x.wait, x.close = x.wait * 0.25, x.close * 0.4
         end
-        g.s.ring.left *= 0.45
+        g.s.ring.left *= 0.25
     end
     if g.phase == "live" and beat % 30 == 0 then look(g) end
     if since > 20 and #g.players < 32 then fail(`only {#g.players} of 32 play`) end

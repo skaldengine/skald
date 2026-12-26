@@ -59,6 +59,7 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 - `[characters]` names figures that move with recordings. These exist only as a download. The scenes with those in `without` are left out, because their bots look at the recordings themselves. Those in `computed` lose the line `moves`, so the engine works out how they walk, and stand still instead of playing a recorded clip. That is enough where a bot looks at rules, as in the arena.
 - `[shapes]` names models whose box is as good as their real shape, for example a car that only stands in the way.
 - `[known]` names bots that fail at the moment. They play, but do not turn the run red. When one passes again, the run says so.
+- The rocks of `climbing` came out different on every kind of processor: `sin(x) * 43758` decides about whole blocks, and numpy and numba calculate the last digit of `sin` differently with AVX-512. `lab_make.py` therefore lets all machines use AVX2 only.
 - Every program gets a folder of its own for what numba compiles. With a common one they read each other's half-written files.
 
 ### How fast the machines of GitHub are

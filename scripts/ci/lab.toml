@@ -60,4 +60,3 @@ computed = ["pvp_soldier"]
 box = ["pvp_covered_car"]
 
 [known]
-sound = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"

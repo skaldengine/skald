@@ -3,6 +3,12 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+SAME = {
+    "NUMBA_CPU_NAME": "x86-64-v3",
+    "NUMBA_CPU_FEATURES": "",
+    "NPY_DISABLE_CPU_FEATURES": "X86_V4 AVX512F AVX512CD AVX512_SKX AVX512_CLX AVX512_CNL AVX512_ICL AVX512_SPR",
+    "OPENBLAS_CORETYPE": "Haswell",
+}
 
 
 def made(since):
@@ -48,7 +54,7 @@ def main():
     args.logs.mkdir(parents=True, exist_ok=True)
     left = tomllib.loads((ROOT / "scripts/ci/lab.toml").read_text("utf8"))["make"]
     left = {n: d for n, d in left.items() if not args.names or n in args.names}
-    os.environ.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    os.environ.update(SAME, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     os.environ["PATH"] = f"{Path(args.skald).parent}{os.pathsep}{os.environ['PATH']}"
     (ROOT / "cache").mkdir(exist_ok=True)
     done, running, begin = {}, {}, time.time()
