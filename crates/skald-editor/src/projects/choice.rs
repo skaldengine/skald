@@ -67,7 +67,7 @@ pub fn ui(ui: &mut Ui, choice: &mut Choice, examples: &mut Examples, pictures: &
         return;
     }
     if seen.all.is_empty() {
-        ui.spinner();
+        note(ui, theme::WEAK, "Loading the list …");
         return;
     }
     grid.show(ui, &seen.all, |ui, wide, _, e| {
