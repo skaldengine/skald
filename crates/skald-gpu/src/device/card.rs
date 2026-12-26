@@ -106,13 +106,15 @@ impl Card {
         unsafe { instance.get_physical_device_properties2(self.phys, &mut p2) };
         let role = self.role.as_ref();
         let vram = role.map_or(self.vram, |r| self.vram.min(r.vram()));
+        let vendor = role.map_or(self.props.vendor_id, |r| r.vendor);
+        let built_in =
+            role.map_or(self.props.device_type != vk::PhysicalDeviceType::DISCRETE_GPU, |r| r.kind != "discrete");
         Ok(Limits {
             name: role.map_or_else(|| self.name.clone(), |r| r.title(&self.name)),
-            vendor: role.map_or(self.props.vendor_id, |r| r.vendor),
+            vendor,
             driver: drv.driver_info_as_c_str()?.to_string_lossy().to_string(),
             vram: less(vram, std::env::var("SKALD_VRAM").ok().as_deref()),
-            built_in: role
-                .map_or(self.props.device_type != vk::PhysicalDeviceType::DISCRETE_GPU, |r| r.kind != "discrete"),
+            built_in,
             scratch_align: asp.min_acceleration_structure_scratch_offset_alignment.max(1) as u64,
             timestamp_ns: self.props.limits.timestamp_period as f64,
             ray_handle: [

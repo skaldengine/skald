@@ -2,6 +2,7 @@ mod again;
 #[cfg(windows)]
 mod dump;
 mod trail;
+mod ways;
 
 pub use trail::Trail;
 
@@ -41,9 +42,10 @@ pub fn watch(dir: &Path) {
     #[cfg(windows)]
     dump::watch();
 }
-pub fn card(text: String) {
+pub fn card(gpu: &skald_gpu::Gpu) {
+    ways::choose(gpu);
     if let Ok(mut c) = CARD.lock() {
-        *c = text;
+        *c = format!("{} ({}), menus: {:?}", gpu.limits.name, gpu.limits.driver, gpu.menus());
     }
 }
 pub fn record(why: &str) -> Option<PathBuf> {
@@ -66,24 +68,21 @@ pub fn record(why: &str) -> Option<PathBuf> {
     }
     Some(dir)
 }
-pub fn failed(e: &anyhow::Error) {
+pub fn lost_card(e: &anyhow::Error) -> bool {
     let text = format!("{e:#}");
-    let signs = [
-        "DEVICE_LOST",
-        "device has been lost",
-        "graphics card stopped working",
-        "OUT_OF_DEVICE_MEMORY",
-        "device memory allocation has failed",
-        "does not fit into memory",
-    ];
-    if signs[..3].iter().any(|s| text.contains(s))
-        && let Some(root) = DIR.get()
-    {
+    ["DEVICE_LOST", "device has been lost", "graphics card stopped working"].iter().any(|s| text.contains(s))
+}
+pub fn failed(e: &anyhow::Error) -> Option<String> {
+    let text = format!("{e:#}");
+    let signs = ["OUT_OF_DEVICE_MEMORY", "device memory allocation has failed", "does not fit into memory"];
+    let lost = lost_card(e);
+    if lost && let Some(root) = DIR.get() {
         again::next(root);
     }
-    if signs.iter().any(|s| text.contains(s)) {
+    if lost || signs.iter().any(|s| text.contains(s)) {
         record(&format!("The graphics card stopped answering: {text}"));
     }
+    lost.then(|| ways::lost(&text)).flatten()
 }
 pub fn folders(root: &Path) -> Vec<PathBuf> {
     let all = std::fs::read_dir(root).into_iter().flatten().flatten().map(|e| e.path());

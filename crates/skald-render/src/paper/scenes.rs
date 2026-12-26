@@ -6,7 +6,7 @@ use crate::{
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::{Mat4, Vec3};
-use skald_gpu::Extra;
+use skald_gpu::{Extra, Menus};
 use std::sync::Arc;
 
 fn stain() -> Decal {
@@ -202,6 +202,34 @@ fn two_views_of_a_flat_scene_share_its_pictures() -> Result<()> {
     s.r.rest_aside();
     s.frames(2)?;
     assert_eq!(loaded(), Some(1), "the view that stays keeps them");
+    Ok(())
+}
+#[test]
+fn an_intel_card_never_draws_onto_a_picture_that_it_computes() -> Result<()> {
+    let mut s = Stage::intel()?;
+    let item = |kind, x| UiItem { kind, rect: [x, 10.0, 60.0, 20.0], color: [1.0; 4], ..Default::default() };
+    let menu = [0, 2, 7, 6, 3, 0].iter().enumerate().map(|(n, k)| item(*k, n as f32 * 70.0)).collect::<Vec<_>>();
+    let flat = Box::new(flat(s.out));
+    for solid in [false, true] {
+        s.view().ui = menu.clone();
+        s.view().flat = (!solid).then(|| flat.clone());
+        s.frames(3)?;
+        let steps = ["fs_plain", "fs_box", "fs_stroke", "fs_ring"].map(|n| s.does(&format!("ui_plain.slang:{n}")));
+        assert_eq!((steps, s.does(" ui.slang")), ([2, 1, 1, 1], 0), "solid: {solid}");
+    }
+    let last = &s.r.t.as_ref().context("there are no render targets")?.full.ldr;
+    assert_eq!((last.rw.len(), last.compute().rw.len()), (0, 1));
+    Ok(())
+}
+#[test]
+fn every_simple_way_of_menus_can_be_drawn() -> Result<()> {
+    for (way, step) in [(Menus::Bare, "ui_bare.slang:fs_color"), (Menus::Painted, "ui_painted.slang:lay_over")] {
+        let mut s = Stage::with(way)?;
+        s.view().ui = vec![UiItem { rect: [10.0, 10.0, 60.0, 20.0], color: [1.0; 4], ..Default::default() }];
+        s.view().flat = Some(Box::new(flat(s.out)));
+        s.frames(3)?;
+        assert_eq!((s.does(step), s.does(" ui.slang"), s.does("ui_plain")), (1, 0, 0));
+    }
     Ok(())
 }
 #[test]

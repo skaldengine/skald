@@ -1,4 +1,7 @@
-use crate::{FlatView, frame::pipes::F16};
+use crate::{
+    FlatView,
+    frame::{picture::Picture, pipes::F16},
+};
 use anyhow::Result;
 use skald_gpu::{Gpu, Image, ImageDesc, vk};
 
@@ -34,7 +37,7 @@ pub struct Targets {
     pub halo: Halo,
     pub bloom: Vec<Image>,
     pub bloom_up: Vec<Image>,
-    pub ldr: Image,
+    pub ldr: Picture,
 }
 impl Targets {
     pub fn need_behind(&mut self, gpu: &Gpu) -> Result<()> {
@@ -93,7 +96,6 @@ impl Targets {
             gpu.image(&ImageDesc::d2(n, F16, s[0], s[1]).storage())
         };
         let r8 = ImageDesc::d2("flat mask", vk::Format::R8_UNORM, small[0], small[1]).color();
-        let ldr = ImageDesc::d2("picture", picture(want.wide), want.out[0], want.out[1]);
         Ok(Self {
             want,
             size,
@@ -104,7 +106,7 @@ impl Targets {
             halo: Halo::new(gpu, size)?,
             bloom: (0..GLOW).map(|i| step("flat bloom", i)).collect::<Result<_>>()?,
             bloom_up: (0..GLOW - 1).map(|i| step("flat bloom", i)).collect::<Result<_>>()?,
-            ldr: gpu.image(&ldr.storage().color())?,
+            ldr: Picture::new(gpu, "picture", picture(want.wide), want.out)?,
         })
     }
 }

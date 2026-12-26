@@ -3,7 +3,7 @@ mod place;
 mod size;
 
 use crate::{
-    Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
+    Look, Overlay, Pictures, Quality, Sheet, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
     frame::{Counts, Effects, Inner, Last, Levels, Lists, Method, Portraits, Targets, Wish, flat::Flat},
     res::Resources,
@@ -39,6 +39,7 @@ pub struct Renderer {
     pub trail_fresh: bool,
     pub blue_noise: u32,
     pub font: u32,
+    pub letters: Option<Arc<Sheet>>,
     pub fire_tex: Option<crate::VolumeTex>,
     _noise: Image,
     pub(crate) last: Last,
@@ -90,6 +91,7 @@ impl Renderer {
             _noise: noise::cube(gpu)?,
             blue_noise: 0,
             font: 0,
+            letters: None,
             fire_tex: None,
             last: Last::default(),
             lists: Lists::default(),
@@ -184,7 +186,7 @@ impl Renderer {
         };
         let full = &self.t.as_ref().context("there are no render targets")?.full;
         let made = self.passes.framegen.made && !self.is_split();
-        let mid = full.between.as_ref().filter(|_| made).map(|b| &b.mid);
+        let mid = full.between.as_ref().filter(|_| made).map(|b| &*b.mid);
         let mut shots = vec![];
         let last = top.and_then(|t| t.shown()).or(self.picture()).unwrap_or(&full.ldr);
         for img in mid.into_iter().chain([last]) {

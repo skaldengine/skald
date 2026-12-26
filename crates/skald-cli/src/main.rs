@@ -74,14 +74,16 @@ fn main() {
         eprintln!("Error: {e:#}");
         #[cfg(feature = "dev")]
         place::hint(&e);
-        crash::failed(&e);
+        let help = crash::failed(&e);
+        help.iter().for_each(|h| eprintln!("{h}"));
+        let text = help.map_or_else(|| format!("{e:#}"), |h| format!("{e:#}\n\n{h}"));
         #[cfg(not(feature = "dev"))]
         if !packaged::serves() {
-            alert::show("The game could not start", &format!("{e:#}"));
+            alert::show("The game could not start", &text);
         }
         #[cfg(feature = "dev")]
         if std::env::args().any(|a| a == editor::ALONE) || editor::double_clicked() {
-            alert::show("Skald ended with an error", &format!("{e:#}"));
+            alert::show("Skald ended with an error", &text);
         }
         std::process::exit(1);
     }
