@@ -99,7 +99,9 @@ impl Project {
             blocks.any(|b| b.list && OLD.contains(&b.key.as_str()))
         };
         let file = self.stage_files(stage).into_iter().find(old)?;
-        Some(format!("{file} is still written in the old form, turn it into objects first. Run: skald upgrade"))
+        Some(format!(
+            "{file} is still written in the old form, turn it into objects first. Run: skald upgrade --objects"
+        ))
     }
     pub(in crate::project) fn read_stage(&self, stage: &Stage) -> Result<(), Fault> {
         const COPY: &str = "a copy of the prefab";
