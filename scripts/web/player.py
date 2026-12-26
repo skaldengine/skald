@@ -1,4 +1,4 @@
-import gzip, json, shutil, sys, tomllib
+import gzip, json, re, shutil, sys, tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -11,9 +11,7 @@ WASI = "wasi_snapshot_preview1"
 
 def script(path):
     text = path.read_text("utf8")
-    for q in "\"'":
-        text = text.replace(f"{q}{WASI}{q}", f"{q}./wasi.js{q}")
-    return text.encode("utf8")
+    return re.sub(rf"""(from |import\()(["']){WASI}\2""", r"\1\2./wasi.js\2", text).encode("utf8")
 
 
 def main():

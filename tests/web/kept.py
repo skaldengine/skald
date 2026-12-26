@@ -8,8 +8,9 @@ from watch import Tab, tell
 UNDER = "skald/kept"
 READY = "return document.getElementById('note').hidden && !document.getElementById('play').hidden"
 TOLD = "const t = document.getElementById('told'); return t.hidden ? '' : t.textContent"
-WRITE = "store.mark = 7 save.write('one', { name = 'By the mill' }) return 1"
-READ = "local s = save.list()[1] return `{store.mark} {s and s.name} {s and s.scene}`"
+WRITE = "store.mark = 7 require('skald/save').write('one', { name = 'By the mill' }) return 1"
+READ = "local save = require('skald/save') local s = save.list()[1] " \
+    "return `{store.mark} {s and s.name} {s and s.scene} {s and save.picture(s.slot)}`"
 SCRIPTS = "return [document.scripts.length, document.title, document.querySelector('h1').textContent]"
 SIZES = "return performance.getEntriesByType('resource').map((r) => [r.name.split('/').pop(), r.encodedBodySize])"
 
