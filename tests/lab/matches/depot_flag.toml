@@ -8,10 +8,10 @@ time = 480
 [[flag]]
 team = "amber"
 pos = [-14.6, 0, -6.4]
-model = "pvp_fahne"
-paint = { pvp_tuch = "pvp_tuch_amber", pvp_farbe = "pvp_farbe_amber" }
+model = "pvp_flag"
+paint = { pvp_fabric = "pvp_fabric_amber", pvp_colour = "pvp_colour_amber" }
 [[flag]]
 team = "teal"
 pos = [14.6, 0, -6.4]
-model = "pvp_fahne"
-paint = { pvp_tuch = "pvp_tuch_teal", pvp_farbe = "pvp_farbe_teal" }
+model = "pvp_flag"
+paint = { pvp_fabric = "pvp_fabric_teal", pvp_colour = "pvp_colour_teal" }

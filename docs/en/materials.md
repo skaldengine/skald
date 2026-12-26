@@ -129,7 +129,7 @@ Nothing in stock is evenly clean. On top of its own rule every surface gets what
 
 `--wear 0` leaves only the drift of colour. Broad patches are mostly evened out over the tile, so that no dark corner comes back every two metres and gives the repetition away. On long walls three things help further: `hex` for surfaces without joints ([below](#patterns-that-do-not-repeat)), a second `--seed` of the same surface, on every other wall or as a further [layer](#layers) where `noise` asks for it, and the keys `moss` and `wear` of the material, which follow the place and not the tile.
 
-24 of them side by side and two walls of twelve metres to look for the tile: `skald recipe stoffe_lager`.
+24 of them side by side and two walls of twelve metres to look for the tile: `skald recipe surfaces_store`.
 
 ## Contact with the ground
 
@@ -291,7 +291,7 @@ where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42,
 - Wide ramps of `noise` give ragged chips, because the relief of both layers then decides. Narrow ramps give clean, straight ones.
 - `cavity` reads the red vertex colour, which is the occlusion of the model, and the occlusion in the textures.
 
-The whole scene: `skald recipe stoffe_abrieb`.
+The whole scene: `skald recipe surfaces_abrasion`.
 
 ## Dirt
 
@@ -438,7 +438,7 @@ The first crate burns from its foot upwards, and the second catches fire after a
 
 How long the flames of a wooden thing are depends on how large the fire on it is: from 0.5 m on a small thing to 2.3 m on a large one with `heat = 1`. Upwards they reach a bit more than twice as far, downwards little more than half, and wind stretches them on one side. For a fire that must not jump, leave more space than that or lower `heat`.
 
-The whole scene: `skald recipe brand`.
+The whole scene: `skald recipe burning`.
 
 If several materials of a model burn, the one with the smallest `after` counts for the whole thing.
 
@@ -477,7 +477,7 @@ skald --game mygame material new wheat --like grain --color 0.60,0.42,0.16
 - Rows run along z. `hex = 0` shifts the pattern so that it does not repeat, but never turns the rows. For a field that runs the other way turn the model by 90°.
 - `size` is the real size: furrows are 37 cm apart, rows of ripe grain 12 cm. Doubling it makes a toy landscape.
 
-Cloth and fields side by side: `skald recipe stoffe_tuch`.
+Cloth and fields side by side: `skald recipe surfaces_fabric`.
 
 ## Car paint
 

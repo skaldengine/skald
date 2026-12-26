@@ -34,9 +34,8 @@ pub struct PostPush {
 }
 
 impl PostPush {
-    pub fn display(ldr: &Image, look: u64) -> Self {
-        let size = [ldr.w() as f32, ldr.h() as f32];
-        Self { look, dst: ldr.rw[0], size, ..Zeroable::zeroed() }
+    pub fn display(size: [u32; 2], dst: u32, look: u64) -> Self {
+        Self { look, dst, size: size.map(|s| s as f32), ..Zeroable::zeroed() }
     }
 }
 pub struct Taste<'a> {

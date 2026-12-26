@@ -1,0 +1,18 @@
+# ---------------- Camp fire
+[[entity]]
+name = "fire"
+model = "ai_campfire"
+pos = [-4, 0, 2]
+ground = true
+glow = 1.0
+fire = { pos = [0, 0.05, 0], scale = 1.0, power = 13 }
+collider = { shape = "cylinder", size = [0.6, 0.2], offset = [0, 0.2, 0] }
+
+[[place]]
+model = "ai_seatlog"
+ground = true
+rows = """
+-4 0 0
+-5.73 0 3 120
+-2.27 0 3 240
+"""

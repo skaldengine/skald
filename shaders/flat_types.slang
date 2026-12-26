@@ -1,12 +1,31 @@
 #pragma once
 #include "math.slang"
+#include "scene_ref.slang"
 
+#ifdef WEB
+[[vk::binding(6, 1)]] SamplerState S_LINEAR;
+[[vk::binding(7, 1)]] SamplerState S_POINT;
+[[vk::binding(0, 2)]] Texture2D<float4> HARD;
+[[vk::binding(1, 2)]] Texture2D<float4> FRONT;
+[[vk::binding(2, 2)]] Texture2D<float4> SIDE;
+[[vk::binding(3, 2)]] Texture2D<float4> UP;
+#define HARD_OF(f) HARD
+#define FRONT_OF(f) FRONT
+#define SIDE_OF(f) SIDE
+#define UP_OF(f) UP
+#else
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(1, 0)]] WTexture2D<float4> RW[];
 [[vk::binding(2, 0)]] SamplerState SMP[];
 #include "image_access.slang"
 #define S_LINEAR SMP[1]
 #define S_POINT SMP[2]
+#define HARD_OF(f) T2[f.mask]
+#define FRONT_OF(f) T2[f.l0]
+#define SIDE_OF(f) T2[f.lx]
+#define UP_OF(f) T2[f.ly]
+#endif
+#define FLAT ONE(pc.f)
 
 struct Sprite {
     float2 pos, ax, ay;
@@ -53,12 +72,12 @@ struct Flat {
     float2 halo;
     float2 nudge, slide;
 };
-bool odd_at(Flat* f, float2 at) {
-    int2 p = int2(floor(at + f->origin));
+bool odd_at(View<Flat> f, float2 at) {
+    int2 p = int2(floor(at + f.origin));
     return (p.x + p.y & 1) != 0;
 }
-float2 flat_uv(Flat* f, float2 p) { return p / f->half_size * float2(.5, -.5) + .5; }
-float2 flat_pos(Flat* f, float2 uv) { return (uv - .5) * float2(2, -2) * f->half_size; }
+float2 flat_uv(View<Flat> f, float2 p) { return p / f.half_size * float2(.5, -.5) + .5; }
+float2 flat_pos(View<Flat> f, float2 uv) { return (uv - .5) * float2(2, -2) * f.half_size; }
 
 float4 rgba8(uint c) { return float4(c & 255, c >> 8 & 255, c >> 16 & 255, c >> 24) / 255.0; }
 float hash12(float2 p) {

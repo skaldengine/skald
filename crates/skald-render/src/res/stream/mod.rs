@@ -57,6 +57,7 @@ pub struct Stream {
     counted: [usize; TURNS],
     vram: u64,
     open: usize,
+    arrived: u64,
     sown: Vec<u64>,
     grown: Vec<(u64, Buffer)>,
     pub stats: StreamStats,
@@ -91,6 +92,7 @@ impl Stream {
             counted: [0; TURNS],
             vram,
             open: 0,
+            arrived: 0,
             sown: vec![],
             grown: vec![],
             stats: StreamStats { rough: 1.0, ..Default::default() },
@@ -103,6 +105,9 @@ impl Stream {
     }
     pub fn rough(&self) -> f32 {
         self.stats.rough
+    }
+    pub fn arrived(&self) -> u64 {
+        self.arrived
     }
 
     pub fn add(&mut self, id: u32, m: &mut GpuMesh) {

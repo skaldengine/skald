@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_bridge --like stone_bridge --seed 1 --wear 0.4 --size 2.6,2.6,7.5 --group vorrat
-# Stone bridge along z: one arch, paving, parapets
-[[entity]]
-name = "vorrat_bridge"
-model = "vorrat_bridge"
-collider = { shape = "mesh", material = "stone" }

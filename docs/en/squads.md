@@ -17,7 +17,7 @@ advance = 9                 # moves up from cover to cover, to 9 m from the enem
 morale = 0.4                # falls back when only 40 percent are left
 ```
 
-The scene `koepfe_trupp` of the lab shows all of it, `skald recipe koepfe_trupp` prints it.
+The scene `heads_squad` of the lab shows all of it, `skald recipe heads_squad` prints it.
 
 A squad needs nothing but the word: `squad = "raiders"` in two minds is one. Without it everybody fights alone, which is right for animals, for a duel, and for guards who are meant to be lured away one by one. A [boss](bosses.md) with helpers needs no squad either: turns are shared with everybody who has the same enemy.
 

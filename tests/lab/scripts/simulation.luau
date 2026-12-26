@@ -1,4 +1,4 @@
--- Die Stadt der Simulation: Blick von oben, Bauen, Uhr und Karten. Was die Leute tun, steht in sims/simulation.toml
+-- The town of the simulation: view from above, building, clock and maps. What people do is in sims/simulation.toml
 local view = require("skald/overview")
 local build = require("skald/builder")
 local charts = require("skald/charts")
@@ -15,9 +15,9 @@ local MAPS = {
 local INK, GOLD, SOFT = { 0.95, 0.92, 0.85, 1 }, { 0.98, 0.78, 0.42, 1 }, { 0.95, 0.92, 0.85, 0.62 }
 local sails = {}
 local shown, panel, hour = nil, "", 9
-local skip = nil -- Bis zu dieser Zeit läuft die Stadt für ein Bild schnell vor
-local after = nil -- und danach geschieht das. Gibt es Stunden zurück, laufen auch die noch schnell
-local plain = false -- ohne Bedienung, für Bilder und Filme
+local skip = nil
+local after = nil
+local plain = false
 
 function start()
     view.start({
@@ -27,7 +27,6 @@ function start()
     hour = sim.hour
     world.sky.time = hour
 end
--- Für Bilder: Ausschnitt von Hand, und die Stadt läuft schnell vor bis zu dieser Uhrzeit
 function pose(o)
     plain = o.plain ~= false
     local p = o.pitch
@@ -47,7 +46,6 @@ function panel_figures()
     sim.speed = 100
 end
 
--- Mühlenflügel gehören zu Häusern, die kommen und gehen
 local function dress()
     local here = {}
     for _, id in sim:find("buildings", "kind == mill", 200) do
@@ -57,7 +55,7 @@ local function dress()
             local a = math.rad(yaw)
             local out = v3(-math.sin(a), 0, -math.cos(a))
             local hub = at + out * 4.0 + v3(0, 10.0, 0)
-            local e = world:spawn({ model = "simulation_fluegel", pos = hub, rot = { yaw, 0, 0 } })
+            local e = world:spawn({ model = "simulation_wing", pos = hub, rot = { yaw, 0, 0 } })
             sails[id] = { e = e, yaw = yaw, turn = rand(0, 360) }
         end
     end
@@ -69,7 +67,6 @@ local function dress()
     end
 end
 local function sky(dt)
-    -- Rennt die Zeit, bleibt der Himmel ruhig stehen
     local want = if sim.speed >= 30 and not skip then 11 else sim.hour
     local d = (want - hour + 12) % 24 - 12
     hour = (hour + math.clamp(d, -6 * dt, 6 * dt)) % 24

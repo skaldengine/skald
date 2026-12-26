@@ -6,6 +6,7 @@ pub enum Order {
     Layout(String),
     KeepLayout(Owner, String),
     Full,
+    Quit,
 }
 #[derive(Default)]
 pub struct Wishes {

@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_window --like window --seed 1 --wear 0.4 --group vorrat
-# Window with glazing bars and sill, open shutters beside it
-[[entity]]
-name = "vorrat_window"
-model = "vorrat_window"
-collider = { shape = "box", size = [0.55, 0.65, 0.08], offset = [0, 0.65, 0], material = "wood" }

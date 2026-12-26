@@ -35,35 +35,35 @@ Every topic there has `scenes/<topic>.toml`, `scripts/<topic>.luau`, its materia
 
 | Topic | Scenes of the laboratory | Page |
 |---|---|---|
-| Light, picture and lens | `licht`, `umlicht`, `bild` | [Lights](lights.md), [picture](picture.md) |
-| Sky, clouds, weather | `himmel`, `himmel_dach`, `himmel_flug` | [Weather](weather.md) |
-| Surfaces, wear, paint, cloth | `stoffe`, `stoffe_abrieb`, `stoffe_lack`, `stoffe_lager`, `stoffe_tuch` | [Materials](materials.md) |
-| Glass, liquids, rain on panes | `glas`, `glas_bruch`, `glas_fahrt`, `glas_regen` | [Transparency](transparency.md) |
-| Hair and faces | `haar`, `gesichter` | [Hair](hair.md), [faces](faces.md) |
-| Water and sea | `wasser`, `wasser_kueste`, `meer`, `meer_strand` | [Scene format](scene-format.md) |
-| Particles and effects | `effekte`, `effekte_schau`, `zauber` | [Effects](effects.md) |
-| Shaders of the game | `shader`, `shader_wasser` | [Shaders](shaders.md) |
-| Landscapes and digging | `gelaende`, `graben`, `wandern` | [Landscapes](land.md) |
-| Things that break, burn, fall | `physik`, `einsturz`, `brand` | [Physics](physics.md) |
-| Movement of figures | `animation`, `bewegung`, `bewegung_wahl`, `bewegung_sturz`, `bewegung_menge` | [Animation](animation.md), [motion](motion.md) |
-| Climbing and swimming | `klettern` | [Traversal](traversal.md) |
-| Fighting | `kampf` | [Moves](moves.md) |
-| Animals and riding | `vierbeiner`, `reiten` | [Beasts](beasts.md), [riding](riding.md) |
-| Guards, squads, bosses, companions | `ki`, `koepfe`, `koepfe_trupp`, `koepfe_boss`, `koepfe_begleiter` | [AI](ai.md), [squads](squads.md), [bosses](bosses.md), [companions](companions.md) |
-| Villages and crowds | `koepfe_dorf`, `koepfe_leben`, `menge` | [Residents](residents.md), [villages](villages.md) |
+| Light, picture and lens | `light`, `ambient`, `picture` | [Lights](lights.md), [picture](picture.md) |
+| Sky, clouds, weather | `sky`, `sky_roof`, `sky_flight` | [Weather](weather.md) |
+| Surfaces, wear, paint, cloth | `surfaces`, `surfaces_abrasion`, `surfaces_lacquer`, `surfaces_store`, `surfaces_fabric` | [Materials](materials.md) |
+| Glass, liquids, rain on panes | `glass`, `glass_breakage`, `glass_drive`, `glass_rain` | [Transparency](transparency.md) |
+| Hair and faces | `hair`, `faces` | [Hair](hair.md), [faces](faces.md) |
+| Water and sea | `water`, `water_coast`, `sea`, `sea_beach` | [Scene format](scene-format.md) |
+| Particles and effects | `effects`, `effects_show`, `spell` | [Effects](effects.md) |
+| Shaders of the game | `shader`, `shader_water` | [Shaders](shaders.md) |
+| Landscapes and digging | `terrain`, `trench`, `hiking` | [Landscapes](land.md) |
+| Things that break, burn, fall | `physics`, `collapse`, `burning` | [Physics](physics.md) |
+| Movement of figures | `animation`, `motion`, `motion_pick`, `motion_fall`, `motion_crowd` | [Animation](animation.md), [motion](motion.md) |
+| Climbing and swimming | `climbing` | [Traversal](traversal.md) |
+| Fighting | `fight` | [Moves](moves.md) |
+| Animals and riding | `quadruped`, `riding` | [Beasts](beasts.md), [riding](riding.md) |
+| Guards, squads, bosses, companions | `ai`, `heads`, `heads_squad`, `heads_boss`, `heads_companion` | [AI](ai.md), [squads](squads.md), [bosses](bosses.md), [companions](companions.md) |
+| Villages and crowds | `heads_village`, `heads_life`, `crowd` | [Residents](residents.md), [villages](villages.md) |
 | Simulation of masses | `simulation` | [Simulation](simulation.md) |
-| Conversation, tasks, films | `story`, `erzaehlung` | [Dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md) |
-| Sound and music | `klang` | [Sound](sound.md) |
-| Cars, tracks, traffic | `fahrzeug`, `fahrzeug_pass`, `fahrzeug_werkstatt`, `fahrzeug_zwei`, `fahrzeug_verkehr` | [Cars](cars.md), [racing](racing.md), [traffic](traffic.md) |
-| Playing together | `netz`, `modi`, `pvp`, `pvp_beute`, `pvp_dorf` | [Networking](networking.md), [matches](matches.md) |
-| 2D | `flach_pixel`, `flach_knochen`, `flach_wasser`, `flach_welt`, `flach_netz`, `flach_netz_oben` | [2D](2d.md) |
-| Upscaling and settings | `hochrechnen`, `einstellungen` | [Upscaling](upscaling.md), [settings](settings.md) |
-| One scene into the next | `uebergang`, `uebergang_hoehle` | [Scripting](scripting.md) |
-| Models without a download | `modelle` | [Models](models.md) |
-| Finding mistakes | `augen`, `spieltest` | [Seeing](seeing.md), [playtest](playtest.md) |
-| Measuring | `karte`, `takt`, `geometrie` | [Performance](performance.md) |
+| Conversation, tasks, films | `story`, `tale` | [Dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md) |
+| Sound and music | `sound` | [Sound](sound.md) |
+| Cars, tracks, traffic | `vehicle`, `vehicle_pass`, `vehicle_workshop`, `vehicle_two`, `vehicle_traffic` | [Cars](cars.md), [racing](racing.md), [traffic](traffic.md) |
+| Playing together | `net`, `modes`, `pvp`, `pvp_loot`, `pvp_village` | [Networking](networking.md), [matches](matches.md) |
+| 2D | `flat_pixel`, `flat_bone`, `flat_water`, `flat_world`, `flat_net`, `flat_net_top` | [2D](2d.md) |
+| Upscaling and settings | `upscale`, `settings` | [Upscaling](upscaling.md), [settings](settings.md) |
+| One scene into the next | `transition`, `transition_cave` | [Scripting](scripting.md) |
+| Models without a download | `models` | [Models](models.md) |
+| Finding mistakes | `eyes`, `playtest` | [Seeing](seeing.md), [playtest](playtest.md) |
+| Measuring | `map`, `beat`, `geometry` | [Performance](performance.md) |
 
-Two of them are wrong on purpose. Every exhibit in `augen` whose name starts with `bad_` has one fault that `skald inspect` must find, and `spieltest` has three mistakes that `skald playtest` must find. Do not copy from them.
+Two of them are wrong on purpose. Every exhibit in `eyes` whose name starts with `bad_` has one fault that `skald inspect` must find, and `playtest` has three mistakes that `skald playtest` must find. Do not copy from them.
 
 ## Take something along
 

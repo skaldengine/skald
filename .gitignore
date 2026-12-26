@@ -1,6 +1,7 @@
 /target
 /tools
 /cache
+/packages
 *.log
 __pycache__/
 *.pyc

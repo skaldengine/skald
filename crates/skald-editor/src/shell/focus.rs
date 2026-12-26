@@ -1,5 +1,24 @@
-use egui::{Context, Event, RawInput};
+use egui::{Context, Event, Id, RawInput, Response};
 
+fn held() -> Id {
+    Id::unique("text that a field still holds back")
+}
+pub fn hold(field: &Response) -> bool {
+    let has = field.has_focus();
+    if has {
+        field.ctx.data_mut(|d| d.insert_temp(held(), field.id));
+    }
+    has
+}
+pub fn hand_over(ctx: &Context) -> Option<Id> {
+    let field = ctx.data(|d| d.get_temp::<Id>(held()))?;
+    ctx.data_mut(|d| d.remove::<Id>(held()));
+    let open = ctx.memory(|m| m.has_focus(field));
+    if open {
+        ctx.memory_mut(|m| m.surrender_focus(field));
+    }
+    open.then_some(field)
+}
 pub fn let_go(ctx: &Context) {
     let Some(f) = ctx.memory(|m| m.focused()) else { return };
     let from = ctx.input(|i| i.pointer.press_origin().filter(|_| i.pointer.is_decidedly_dragging()));
@@ -49,6 +68,26 @@ mod tests {
         let mut raw = RawInput::default();
         assert!(!first(&ctx, &mut raw, &mut later));
         assert!(raw.events.len() == 1 && later.is_empty());
+    }
+    #[test]
+    fn a_field_gives_its_text_in_the_frame_after_it_was_asked() {
+        let (ctx, mut text) = (Context::default(), String::new());
+        let mut draw = |focus: bool| {
+            let mut lost = false;
+            let _ = ctx.run_ui(RawInput::default(), |ui| {
+                let r = ui.add(TextEdit::singleline(&mut text));
+                if focus {
+                    r.request_focus();
+                }
+                hold(&r);
+                lost = r.lost_focus();
+            });
+            lost
+        };
+        assert!(!draw(true) && !draw(false));
+        assert!(hand_over(&ctx).is_some() && hand_over(&ctx).is_none());
+        assert!(draw(false));
+        assert!(hand_over(&ctx).is_none());
     }
     #[test]
     fn a_field_that_a_click_opened_keeps_its_focus() {

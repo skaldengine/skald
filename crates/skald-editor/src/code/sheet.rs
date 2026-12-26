@@ -1,7 +1,8 @@
 use super::{errors::Errors, ink::Ink};
-use crate::named::Named;
 use crate::{
+    debug::Gutter,
     editor::Cx,
+    named::Named,
     theme::{self, icons, widgets},
 };
 use egui::{
@@ -51,10 +52,16 @@ impl Sheet {
         if let Some(n) = line {
             self.line(before, n);
         }
+        let mut gutter = Gutter::of(cx, file, before);
+        if let Some(n) = gutter.go.take() {
+            let (from, to) = span(before, n);
+            self.go = Some(Go { from, to, write: false });
+        }
         self.head(ui, cx, file, before);
         self.wrong(ui, before);
         let mut text = before.to_string();
-        self.area(ui, file, &mut text);
+        self.area(ui, file, &mut text, &mut gutter);
+        gutter.done(cx, file, before);
         if text != before && !self.fixed {
             self.mark = None;
             cx.ed.step(ui.ctx(), &format!("Edit {file}"), |p| p.set_text(file, &text));
@@ -128,7 +135,7 @@ impl Sheet {
             self.line(text, n);
         }
     }
-    fn area(&mut self, ui: &mut Ui, file: &str, text: &mut String) {
+    fn area(&mut self, ui: &mut Ui, file: &str, text: &mut String, gutter: &mut Gutter) {
         let id = ui.scope_id().with(("script", file));
         let go = self.go.take();
         if let Some(g) = go.as_ref().filter(|g| g.write) {
@@ -154,19 +161,21 @@ impl Sheet {
             if let Some(g) = &go {
                 ui.scroll_to_rect(at(g.from).union(at(g.to)), Some(Align::Center));
             }
-            let (left, seen) = (out.response.rect.left(), ui.clip_rect());
+            gutter.cursor = out.cursor_range.map(|c| c.primary.index.0);
+            let seen = ui.clip_rect();
             let (mut n, mut begins) = (1, true);
             for row in &out.galley.rows {
                 let r = row.rect().translate(out.galley_pos.to_vec2());
                 if begins && r.bottom() >= seen.top() && r.top() <= seen.bottom() {
+                    let (left, right) = (out.response.rect.left(), out.response.rect.right());
+                    let whole = Rect::from_min_max(pos2(left, r.top()), pos2(right, r.bottom()));
+                    gutter.row(ui, id, whole, f32::from(GUTTER), n);
                     let bad = self.errors.all.iter().find(|e| e.0 == n);
                     let place = pos2(left + f32::from(GUTTER) - 14.0, r.center().y);
                     let color = if bad.is_some() { theme::BAD } else { theme::FAINT };
                     let font = FontId::monospace(11.0);
                     ui.painter().text(place, Align2::RIGHT_CENTER, n.to_string(), font, color);
                     if let Some((_, t)) = bad {
-                        let whole =
-                            Rect::from_min_max(pos2(left, r.top()), pos2(out.response.rect.right(), r.bottom()));
                         ui.painter().rect_filled(whole, 0.0, theme::BAD.gamma_multiply(0.12));
                         let edge = whole.with_max_x(left + f32::from(GUTTER));
                         ui.interact(edge, id.with(n), Sense::hover()).on_hover_text(t);

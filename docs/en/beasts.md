@@ -19,7 +19,7 @@ kind = "dog"
 wolf.vel = dir_of(wolf.yaw) * 9     -- gallops. An animal moves where it looks, so turn it first
 ```
 
-The scene `vierbeiner` of the game `lab` shows all of this: `skald --game lab dev --scene vierbeiner`.
+The scene `quadruped` of the game `lab` shows all of this: `skald --game lab dev --scene quadruped`.
 
 ## An animal from an asset pack
 
@@ -265,4 +265,4 @@ Such fur is made of real strands: thin ribbons in the model that grow from the s
 - Rays pass through loose strands and meet the skin below. Let the skin have the colour of the coat.
 - A short, smooth coat needs no strands: `fur = true` on the body itself shades it as hair that lies flat. There the UVs run along the coat. If the material has a layer `b`, alpha selects that layer and there is no wind.
 
-`art/lab/vierbeiner/` builds a wolf with 100,000 strands and a horse with mane and tail in Python.
+`art/lab/quadruped/` builds a wolf with 100,000 strands and a horse with mane and tail in Python.

@@ -4,7 +4,7 @@ text = "Everybody near it recovers."
 icon = "lamp"
 cooldown = 35
 cast = 0.5
-sound = "pvp_leder"
+sound = "pvp_leather"
 target = "point"
 range = 6
 [[effect]]
