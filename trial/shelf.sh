@@ -1,5 +1,6 @@
 set -e
 S=$1; OUT=$2
+cd "$RUNNER_TEMP"
 $S new shelf --kind empty > /dev/null
 cd shelf
 $S object delete cube > /dev/null

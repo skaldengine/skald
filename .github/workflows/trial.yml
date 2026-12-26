@@ -44,7 +44,7 @@ jobs:
           mkdir -p engine && cp $(find target/fast -maxdepth 1 -type f -executable) engine/
           cp -r packages engine/packages
           cp -r tools/slang engine/slang
-          cargo build --locked --profile fast -p skald-cli --no-default-features --target-dir target/player
+          RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --locked --profile fast -p skald-cli --no-default-features --target-dir target/player
           mkdir -p engine/player && cp target/player/fast/skald engine/player/skald-player
           ls -la engine
       - if: steps.engine.outputs.cache-hit != 'true'
