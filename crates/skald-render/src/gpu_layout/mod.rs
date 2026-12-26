@@ -43,6 +43,7 @@ frame/shade/gpu.rs SightGpu raster_shadow_lists.slang Sight
 frame/shade/gpu.rs CascadeGpu shadow_types.slang Cascade
 frame/shade/gpu.rs ShadesGpu shadow_types.slang Shades
 frame/shade/lamps.rs LampMapGpu shadow_types.slang LampMap
+frame/shade/lamps.rs LampFaceGpu shadow_types.slang LampFace
 frame/ui.rs UiPush ui_shapes.slang Push
 frame/volumes.rs Vol effect_volume.slang Vol
 frame/develop/data.rs DevelopGpu develop_data.slang Develop
