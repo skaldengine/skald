@@ -1,4 +1,4 @@
-"""Follows the guides of docs/en to the letter: python scripts/check_guides.py [FOLDER] [--skald PROGRAM]
+"""Follows the guides of docs/en and the README to the letter: python scripts/check_guides.py [FOLDER] [--skald PROGRAM]
 
 For each guide a new game is made in FOLDER, outside of the repository, with the commands and the files of the page, in
 their order. Then `skald check` and `skald test` run in it. No graphics card is needed. At the end there is one line per
@@ -35,6 +35,7 @@ GUIDES = [
     ("first-screen.md", None, None),
     ("kinds-of-games.md", "A figure in an empty game", "factory"),
     ("2d.md", "Your first 2D game", "What to do next"),
+    ("../../README.md", "What a game looks like", "Quick start"),
 ]
 LEFT_OUT = {"play", "dev", "edit", "look", "change", "doctor", "build"}
 MARK = {"toml": "#", "lua": "--", "c": "//"}
