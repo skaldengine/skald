@@ -1,8 +1,7 @@
 import argparse, json, os, re, subprocess, sys, threading, time
+from forgive import red, verdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-
-from forgive import red, verdict
 
 SLOWEST_FIRST = ("skald", "netz", "skald_land", "skald_props", "skald_tones", "skald_matter", "skald_asset")
 TIMED = re.compile(r"^test (.+?)(?: - should panic)? \.\.\. \w+.* <([\d.]+)s>$", re.M)
