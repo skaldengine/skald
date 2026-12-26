@@ -57,7 +57,8 @@ float3 before_at(float2 uv) { return T2[pc.before].SampleLevel(S_LINEAR, uv, 0).
 #endif
 
 static const float WIDE = 9, NARROW = 3.4, CALM = 47, TEXELS = 256;
-static const float2 TURN = float2(.848, .53);
+static const float2 AHEAD = float2(1, 0), ASIDE = float2(.848, .53);
+static const float2 LEFT = float2(.77, .638), RIGHT = float2(.6, -.8);
 static const uint2 QUAD[6] = { uint2(0, 0), uint2(1, 0), uint2(1, 1), uint2(0, 0), uint2(1, 1), uint2(0, 1) };
 
 struct Sheet {
@@ -94,13 +95,13 @@ Sheet face_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
     return o;
 }
 
-float4 ripples(float2 p, float2 q, float px) {
-    float4 a = tile_at(p / WIDE, log2(max(px * TEXELS / WIDE, 1)));
-    float2 r = float2(dot(q, TURN), dot(q, float2(-TURN.y, TURN.x)));
-    float4 b = tile_at(r / NARROW, log2(max(px * TEXELS / NARROW, 1)));
-    b.xy = float2(TURN.x * b.x - TURN.y * b.y, TURN.y * b.x + TURN.x * b.y);
+float2 turned(float2 p, float2 to) { return float2(dot(p, to), dot(p, float2(-to.y, to.x))); }
+float2 back(float2 p, float2 to) { return to * p.x + float2(-to.y, to.x) * p.y; }
+float4 ripples(float2 p, float2 to_p, float2 q, float2 to_q, float px) {
+    float4 a = tile_at(turned(p, to_p) / WIDE, log2(max(px * TEXELS / WIDE, 1)));
+    float4 b = tile_at(turned(q, to_q) / NARROW, log2(max(px * TEXELS / NARROW, 1)));
     float gust = .5 + 1.15 * tile_at(p.yx / CALM, log2(max(px * TEXELS / CALM, 1))).z;
-    return float4((a.xy + b.xy * .8) * gust, (a.z + b.z) * .5, a.w);
+    return float4((back(a.xy, to_p) + back(b.xy, to_q) * .8) * gust, (a.z + b.z) * .5, a.w);
 }
 float froth(float amount, float noise, float wide) {
     float lost = .24 * smoothstep(.05, 1.2, wide);
@@ -123,11 +124,11 @@ float4 face_fs(Sheet v): SV_Target {
     float4 r;
     if (speed > .03) {
         float2 p = float2(v.uv.x, v.uv.y - t * w.speed * 4.5), way = v.flow.xy / speed;
-        r = ripples(p.yx, p.yx * float2(1.13, 1) + 5, wide);
+        r = ripples(p.yx, LEFT, p.yx * float2(1.13, 1) + 5, RIGHT, wide);
         r.xy = way * r.x + float2(-way.y, way.x) * r.y;
-        strong *= 1 + min(speed, 4) * .6 + v.flow.w * 2;
+        strong *= 1 + min(speed, 4) * .4 + v.flow.w;
     } else {
-        r = ripples(v.world.xz - float2(.62, .21) * t, v.world.xz + float2(.17, .43) * t, wide);
+        r = ripples(v.world.xz - float2(.62, .21) * t, AHEAD, v.world.xz + float2(.17, .43) * t, ASIDE, wide);
     }
     float2 slope = r.xy * strong * (1 - steep * .7);
     float3 n = normalize(normalize(v.normal) + float3(-slope.x, 0, -slope.y));
@@ -167,7 +168,7 @@ Seen seen_at(Scene f, int2 px, float2 uv) {
         s.n = oct_dec(face.xy);
         s.foam = face.z;
     }
-    s.p = f.cam + s.d * s.dist;
+    s.p = s.under ? f.cam : f.cam + s.d * s.dist;
     s.way = s.under ? min(s.way, s.wet ? s.dist : 1e4) : max(s.way - s.dist, 0);
     s.down = s.under ? 1 : s.way * abs(s.d.y);
     return s;
