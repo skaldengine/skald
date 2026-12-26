@@ -93,6 +93,6 @@ fn work(line: &Line) -> Result<()> {
     let action = line.action()?;
     let args = words::read(action, &line.words[2..]).map_err(|e| anyhow!("{e}\nUsage: {}", help::usage(action)))?;
     let place = place(line)?;
-    println!("{}", client::pretty(&call(&place.root, place.game()?, action.name, args)?));
+    client::say(&call(&place.root, place.game()?, action.name, args)?);
     Ok(())
 }

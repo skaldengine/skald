@@ -10,10 +10,9 @@ use crate::{
     prompt::Prompt,
     theme::{self, icons, widgets},
 };
-use anyhow::Result;
 use egui::{Rect, RichText, Ui, UiBuilder, vec2};
-use serde_json::{Value, json};
-use skald_edit::{Project, ThingId};
+use serde_json::Value;
+use skald_edit::begin::{find_sound as find, set_sound as set};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "sound",
@@ -74,20 +73,6 @@ fn files(cx: &mut Cx) -> Vec<String> {
     }
     v.retain(|f| cx.ed.docs.p.open(f).is_ok());
     v
-}
-fn find(p: &Project, files: &[String], kind: &str, name: &str) -> Option<ThingId> {
-    let all = files.iter().flat_map(|f| p.list(f)).filter(|i| i.key == kind);
-    all.map(|i| i.id).find(|i| p.values(*i).is_some_and(|v| v.get(name).is_some()))
-}
-fn set(p: &mut Project, files: &[String], kind: &str, name: &str, key: &str, v: Value) -> Result<()> {
-    let have = find(p, files, kind, name).or_else(|| p.table(FILE, kind));
-    match have {
-        Some(i) => p.set(i, &format!("{}.{key}", quoted(name)), v),
-        None => {
-            p.open_or_create(FILE)?;
-            p.add_table(FILE, kind, false, json!({ name: { key: v } })).map(drop)
-        }
-    }
 }
 fn quoted(name: &str) -> String {
     let plain = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');

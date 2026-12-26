@@ -9,7 +9,7 @@ mod talks;
 use crate::{
     action::Action,
     editor::Cx,
-    graph::sheet::{Sheet, choose, file_name, halves},
+    graph::sheet::{Sheet, choose, halves},
     panel::{Home, Panel, PanelInfo},
     prompt::Prompt,
     theme::{self, icons},

@@ -178,6 +178,75 @@ collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
 
 **Read on.** [Your first action game](first-3d-game.md), [scene format](scene-format.md), [building blocks](building-blocks.md), [scripting](scripting.md).
 
+#### A figure in an empty game
+
+If somebody should walk through your game, `thirdperson` is the shorter way: it has a figure, and what you do not need is quickly deleted. To bring one into an empty game, let Skald make a second game beside it and copy the figure from there. If you have your empty game already, leave out the first line and stand in the folder above it. The lines work in PowerShell and in every shell of Linux and macOS:
+
+```sh
+skald new mygame --kind empty
+skald new other --kind thirdperson
+cd mygame
+cp -r ../other/characters .
+cp -r ../other/anims .
+cp ../other/models/wanderer.* models
+cp ../other/textures/wood_* textures
+cp ../other/textures/cloth_* textures
+```
+
+Its three surfaces, a place in the scene, and somebody who plays it:
+
+```toml
+# materials.toml, add at the end
+[wood]
+grain = true
+a = { set = "wood", size = 0.35 }
+[joint]
+grain = true
+a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
+[cloak]
+a = { set = "cloth", size = 0.16, tint = [0.42, 0.05, 0.035] }
+cloth = true
+two_sided = true
+folds = 0.3
+```
+
+```toml
+# scenes/start.toml, add at the end
+[[object]]
+name = "hero"
+character = "wanderer"
+pos = [0, 0, 4]
+```
+
+```lua
+-- scripts/start.luau
+local player = require("skald/player")
+local menu = require("skald/menu")
+
+player.new(world:find("hero"), { kind = "third", view = { dist = 4.5, pitch = 14 }, move = { speed = 4.4, jump = 6.4 } })
+
+local function again() world:load("start") end
+
+function tick(dt)
+    if input:pressed("pause") then menu.pause({ restart = again }) end
+end
+```
+
+The script replaces the one with the circling camera. The bot was there for that camera, now it walks:
+
+```lua
+-- bots/look.luau
+-- scene: start
+-- time: 10
+local hero = world:find("hero")
+return function()
+    if hero.pos.z < 1.5 then pass("the figure walks to the cube") end
+    return { y = 1 }
+end
+```
+
+`skald test` lets it play. The folder `other` is not needed any more. [Your first character](first-character.md) goes on from here: colours, weight, a blow and an opponent.
+
 ### factory
 
 One line stands there already: it digs iron, melts it and sells the sheets. The goal is a hundred sold boards. A board needs an iron sheet and three coils, and coils are made of copper. The line at the top left says what holds everything up.

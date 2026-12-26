@@ -107,7 +107,7 @@ fn around(all: &[Tread], dt: f32) -> Tread {
 
 fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.sun_dir = e.sun_dir().into();
-    d.sun_radius = (e.sun_size * 0.5).to_radians().tan();
+    d.sun_radius = e.sun_radius();
     d.sun_color = (Vec3::from(e.sun_color) * e.sun_strength).into();
     d.moon = e.moon as u32;
     let bright = Vec3::from(e.zenith).dot(Vec3::new(0.2126, 0.7152, 0.0722));

@@ -51,9 +51,10 @@ impl World {
         }
         let fine = |x: f32, n: f32| (x * n).round() / n;
         let lie = |(k, l): (usize, &super::Lump)| {
-            let calm = !l.fixed && !l.dead && l.fade == 0.0 && l.calm > 0.2;
+            let there = !l.fixed && !l.dead && l.fade == 0.0;
+            let kept = there && (w.is_building() || l.calm > 0.2 && kg[k] >= KEEP);
             let q = Quat::from_array(l.at.1.to_array().map(|x| fine(x, 1e4)));
-            (calm && (w.is_building() || kg[k] >= KEEP)).then_some((first[k]?, (l.at.0 * 1e3).round() / 1e3, q))
+            kept.then_some((first[k]?, (l.at.0 * 1e3).round() / 1e3, q))
         };
         let mut all: Vec<_> = w.clumps.iter().enumerate().filter_map(lie).collect();
         all.sort_unstable_by_key(|l| l.0);

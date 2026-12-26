@@ -10,7 +10,7 @@ use crate::{
     editor::Cx,
     graph::{
         self, Mood,
-        sheet::{choose, file_name, halves},
+        sheet::{choose, halves},
     },
     panel::{Home, Panel, PanelInfo},
     prompt::Prompt,
@@ -64,15 +64,8 @@ fn path(cx: &Cx) -> String {
     format!("moves/{}.toml", cx.ed.moves.name)
 }
 fn create(cx: &mut Cx, name: &str) {
-    let Some(name) = file_name(name) else { return };
-    let file = format!("moves/{name}.toml");
-    let done = cx.ed.edit("New movement graph", |p| {
-        p.create(&file)?;
-        p.set(p.root(&file).unwrap(), "start", json!("free"))?;
-        p.insert(&file, None, "[state.free]\nrest = true\n")
-    });
-    if done.is_some() {
-        cx.ed.open_moves(&file);
+    if let Some(made) = cx.ed.begin_new("moves", name) {
+        cx.ed.open_moves(&made.file);
         cx.ed.moves.pick = Some("free".into());
     }
 }

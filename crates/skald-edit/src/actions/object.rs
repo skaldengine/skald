@@ -1,10 +1,11 @@
-use super::{Answer, Args};
+use super::{Action, Answer, Arg, Args, Effect, Kind};
 use crate::{
     Project, Value, json,
     project::{Aim, Moved, New, Twins},
 };
 use anyhow::{Result, bail};
 use serde_json::Map;
+use skald_props::shapes::NAMES;
 
 fn count(args: &Args, name: &str) -> Option<usize> {
     args.number(name).map(|n| n.max(0.0) as usize)
@@ -61,8 +62,28 @@ pub(super) fn add(p: &mut Project, args: &Args) -> Result<Answer> {
         with: pairs(args),
         before: args.text("before"),
         after: args.text("after"),
+        word: None,
     };
     Ok(Answer::with("path", json!(p.add_object(&stage, &new)?)))
+}
+pub(super) const SHAPE: Action = Action {
+    name: "object.shape",
+    help: "Add a visible body with a collider, for example a cube of one metre",
+    args: &[
+        Arg::must("kind", Kind::Choice(NAMES), "Its form"),
+        Arg::may("with", Kind::Pairs, "Keys and their values, for example pos=0;0;4 scale=2;1;3 body.mass=20"),
+        Arg::flag("parent", Kind::Address, "The object above it, without one it stands at the top"),
+        Arg::flag("name", Kind::Text, "Its name below the parent, usually that of the form"),
+    ],
+    effect: Effect::Changes,
+    run: Some(shape),
+};
+fn shape(p: &mut Project, args: &Args) -> Result<Answer> {
+    let parent = args.text("parent");
+    let stage = p.stage(args.text("scene"), parent.unwrap_or_default())?;
+    let new = New { parent, name: args.text("name"), with: pairs(args), ..New::default() };
+    let path = p.add_shape(&stage, args.text("kind").unwrap_or_default(), new, args.yes("dry"))?;
+    Ok(Answer::with("path", json!(path)))
 }
 pub(super) fn set(p: &mut Project, args: &Args) -> Result<Answer> {
     let what = what(args);

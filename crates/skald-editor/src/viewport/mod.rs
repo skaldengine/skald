@@ -8,7 +8,7 @@ pub mod craft;
 mod dots;
 mod drop;
 pub mod flat;
-pub use drop::{ahead, label, place, put_on};
+pub use drop::{ahead, floor, label, place, put_on};
 pub(crate) mod fit;
 mod fly;
 mod gizmo;

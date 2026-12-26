@@ -28,6 +28,7 @@ The number of cores must never change a result. For physics the test `threads` i
 - **Droplets of erosion run on all cores**, but only those at once that cannot touch each other. `crates/skald-land/src/shape/drops.rs`
 - **What is counted every hour in a simulation stays valid until the next full hour after loading.** Otherwise a loaded game goes another way. `crates/skald-sim`
 - **Commands are the only way into a simulation.** Steps and commands in the same order give the same result everywhere. `crates/skald-sim`
+- **Every road finds its height alone.** Where two crossed, the later one cut a notch of a metre into the earlier one, and a fast car took off there. The later one is now pulled to the height of the earlier one over a long way. `crates/skald-land/src/way/meet.rs`
 - **A road that a layer of the land asks for** needs the finished ground, and the ground needs the road. The road is searched on the ground without these layers, after that it is fixed. `crates/skald-land/src/land/scout.rs`
 - **The order of things that plants grow on is part of the random numbers.** The editor keeps it when it splits a scene. `crates/skald-edit/src/project/divide.rs`
 - **Triangulation works on whole numbers**, so that a rounding error never decides. `crates/skald-nav/src/build/triangles.rs`

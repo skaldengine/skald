@@ -65,7 +65,7 @@ impl Drawer {
                 let s = &mut p.sheets[j.sheet];
                 for first in (j.first..j.first + j.count).step_by(CELLS as usize) {
                     let mut w = Work::default();
-                    (0..CELLS).for_each(|k| w.add(0, sight(s.gpu.ball[3], [first + k, k]), &[row as u32]));
+                    (0..CELLS).for_each(|k| w.add((0, 1.0), sight(s.gpu.ball[3], [first + k, k]), &[row as u32]));
                     let buffers: &[Bind] = &[
                         p.stand.into(),
                         cmd.data(&w.sights).into(),
@@ -124,7 +124,7 @@ pub fn shrink() -> Result<Pass> {
     let from = ["colour", "shape", "inside"].map(|n| p.image(n, Format::Rgba8));
     let color = p.image("sheet colour", Format::Rgba16F);
     let [shape, inner] = ["sheet shape", "sheet inside"].map(|n| p.image(n, Format::Rgba8));
-    let step = Step::compute("raster_far_shrink.slang", "shrink", [8, 8, 1]);
+    let step = Step::compute("raster_far_shrink.slang", "shrink_sheet", [8, 8, 1]);
     p.step(step.reads(&from).writes(&[color, shape, inner]));
     p.done()
 }

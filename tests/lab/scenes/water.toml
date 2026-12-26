@@ -44,105 +44,105 @@ fill = [[0, 2.6, -30]]
 springs = [{ name = "canal", pos = [0, 1.6, -44], radius = 2.5 }]
 
 # ---------------- Ground and walls
-[[entity]]
+[[object]]
 name = "ground"
 model = "water_terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false
-[[entity]]
+[[object]]
 model = "water_lock"
-[[entity]]
+[[object]]
 model = "water_quay"
-[[entity]]
+[[object]]
 model = "water_paving"
-[[entity]]
+[[object]]
 name = "wall_east"
 pos = [3.4, 0.35, -15.1]
 collider = { shape = "box", size = [0.4, 2.95, 7.1] }
-[[entity]]
+[[object]]
 name = "wall_west"
 pos = [-3.4, 0.35, -15.1]
 collider = { shape = "box", size = [0.4, 2.95, 7.1] }
-[[entity]]
+[[object]]
 name = "sill"
 pos = [0, -1.0, -22.6]
 collider = { shape = "box", size = [3.8, 1.62, 0.4] }
-[[entity]]
+[[object]]
 name = "front_east"
 pos = [13.75, 0.35, -8.4]
 collider = { shape = "box", size = [10.75, 2.95, 0.4] }
-[[entity]]
+[[object]]
 name = "front_west"
 pos = [-13.75, 0.35, -8.4]
 collider = { shape = "box", size = [10.75, 2.95, 0.4] }
-[[entity]]
+[[object]]
 name = "quay_east"
 pos = [18.4, -0.85, 12.5]
 collider = { shape = "box", size = [0.4, 1.75, 20.5] }
-[[entity]]
+[[object]]
 name = "quay_west"
 pos = [-18.4, -0.85, 12.5]
 collider = { shape = "box", size = [0.4, 1.75, 20.5] }
 
 # ---------------- Gates. The script lifts them
-[[entity]]
+[[object]]
 name = "gate"
 model = "water_gate"
 pos = [0, -2.6, -8.0]
 collider = { shape = "box", size = [3.0, 3.2, 0.14], offset = [0, 2.9, 0] }
-[[entity]]
+[[object]]
 name = "sluice"
 model = "water_gate_upper"
 pos = [0, 0.6, -22.4]
 collider = { shape = "box", size = [3.0, 1.45, 0.14], offset = [0, 1.45, 0] }
-[[entity]]
+[[object]]
 name = "tower"
 model = "water_scaffold"
 pos = [0, 3.3, -8.0]
-[[entity]]
+[[object]]
 name = "tower_back"
 model = "water_scaffold"
 pos = [0, 3.3, -22.4]
-[[entity]]
+[[object]]
 name = "chain_1"
 model = "water_chain"
 pos = [-1.95, 3.5, -8.0]
-[[entity]]
+[[object]]
 name = "chain_2"
 model = "water_chain"
 pos = [1.95, 3.5, -8.0]
-[[entity]]
+[[object]]
 name = "chain_3"
 model = "water_chain"
 pos = [-1.95, 3.5, -22.4]
-[[entity]]
+[[object]]
 name = "chain_4"
 model = "water_chain"
 pos = [1.95, 3.5, -22.4]
 
 # ---------------- The lever
-[[entity]]
+[[object]]
 name = "lever"
 model = "water_lever"
 pos = [5.0, 3.3, -11.0]
 collider = { shape = "box", size = [0.34, 0.5, 0.3], offset = [0, 0.5, 0] }
-[[entity]]
+[[object]]
 name = "handle"
 model = "water_grip"
 pos = [5.0, 4.12, -11.0]
 rot = [0, -32, 0]
 
 # ---------------- Boats
-[[entity]]
+[[object]]
 name = "boat"
 model = "water_boat"
 pos = [-0.3, 0.2, -14.6]
 rot = [184, 0, 0]
 boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 700, ballast = 0.28, speed = 3.6, accel = 1.3, turn = 46 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
-[[entity]]
+[[object]]
 name = "ferry"
 model = "water_boat"
 pos = [-13.2, 0.2, 2.4]
@@ -151,128 +151,128 @@ boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 700, ballast = 0.28 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
 
 # ---------------- Stairs, jetty, bollards
-[[entity]]
+[[object]]
 model = "water_stairs"
 pos = [21.2, 0.9, -1.0]
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "jetty"
 model = "water_jetty"
 pos = [-18.0, 0, 6]
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 model = "water_poller"
 pos = [18.8, 0.9, 1.5]
 collider = { shape = "cylinder", size = [0.18, 0.3], offset = [0, 0.3, 0] }
-[[entity]]
+[[object]]
 model = "water_poller"
 pos = [18.8, 0.9, 12]
 rot = [70, 0, 0]
 collider = { shape = "cylinder", size = [0.18, 0.3], offset = [0, 0.3, 0] }
-[[entity]]
+[[object]]
 name = "bollard"
 model = "water_poller"
 pos = [4.6, 3.3, -15.5]
 rot = [130, 0, 0]
 collider = { shape = "cylinder", size = [0.18, 0.3], offset = [0, 0.3, 0] }
-[[entity]]
+[[object]]
 model = "water_poller"
 pos = [-18.8, 0.9, 1.0]
 rot = [200, 0, 0]
 collider = { shape = "cylinder", size = [0.18, 0.3], offset = [0, 0.3, 0] }
 
 # ---------------- Cargo in the water and on the quay
-[[entity]]
+[[object]]
 model = "water_crate"
 pos = [-3.2, 0.12, 1.4]
 rot = [12, 3, 5]
-mass = 230
+body.mass = 230
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
-[[entity]]
+[[object]]
 model = "water_crate"
 pos = [1.6, 0.17, 3.2]
 rot = [48, 8, 0]
-mass = 190
+body.mass = 190
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
-[[entity]]
+[[object]]
 model = "water_crate"
 pos = [4.4, 0.05, -1.8]
 rot = [70, 0, 6]
-mass = 280
+body.mass = 280
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
-[[entity]]
+[[object]]
 model = "water_crate"
 pos = [-7.5, 0.15, 5.5]
 rot = [25, 0, 0]
-mass = 210
+body.mass = 210
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
-[[entity]]
+[[object]]
 model = "water_barrel"
 pos = [-1.0, 0.13, 6.5]
 rot = [30, 88, 0]
-mass = 95
+body.mass = 95
 tags = ["cargo"]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
-[[entity]]
+[[object]]
 model = "water_barrel"
 pos = [6.2, 0.13, 4.4]
 rot = [100, 84, 10]
-mass = 110
+body.mass = 110
 tags = ["cargo"]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
-[[entity]]
+[[object]]
 model = "water_barrel"
 pos = [0.6, 0.13, -3.5]
 rot = [150, 90, 0]
-mass = 100
+body.mass = 100
 tags = ["cargo"]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
-[[entity]]
+[[object]]
 model = "water_beam"
 pos = [-4.4, -0.02, 9.5]
 rot = [64, 0, 0]
-mass = 75
+body.mass = 75
 tags = ["cargo"]
 collider = { shape = "box", size = [0.11, 0.11, 1.3] }
-[[entity]]
+[[object]]
 model = "water_beam"
 pos = [8.6, -0.02, 9.0]
 rot = [112, 0, 0]
-mass = 75
+body.mass = 75
 tags = ["cargo"]
 collider = { shape = "box", size = [0.11, 0.11, 1.3] }
-[[entity]]
+[[object]]
 model = "water_crate"
 pos = [21.6, 1.34, 4.4]
 rot = [14, 0, 0]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
-[[entity]]
+[[object]]
 model = "water_crate"
 pos = [21.8, 1.34, 5.5]
 rot = [-8, 0, 0]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
-[[entity]]
+[[object]]
 model = "water_crate"
 pos = [21.65, 2.21, 4.9]
 rot = [31, 0, 0]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
-[[entity]]
+[[object]]
 model = "water_barrel"
 pos = [20.7, 1.36, 6.3]
 rot = [0, 0, 0]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
-[[entity]]
+[[object]]
 model = "water_barrel"
 pos = [21.5, 1.36, 6.7]
 rot = [60, 0, 0]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
 
 # ---------------- Who pulls the lever
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [7.2, 3.3, -11.6]

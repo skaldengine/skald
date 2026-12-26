@@ -190,7 +190,9 @@ skald recipe door                    # small examples that run
 }
 ```
 
-Without `--game` it takes the game in whose folder it is started.
+Without `--game` it takes the game in whose folder it is started. Where there is none it starts as well: the tool `project` begins a game with `new` or goes to one with `open`, and all tools work on that one from then on.
+
+[A small game only with commands](game-by-commands.md) shows the way from an empty folder to a finished game.
 
 | Tool | |
 |---|---|
@@ -201,19 +203,31 @@ Without `--game` it takes the game in whose folder it is started.
 | `ai`, `anim`, `net`, `sim`, `sound`, `story` | Ask one part of the running game: why somebody does something, what is sent, what is heard, which facts hold |
 | `settings`, `save` | Options of the player, saved games |
 | `press`, `step`, `rewind`, `restart`, `pause`, `resume`, `bot`, `replay`, `quit` | Play and control time |
-| `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-edit-git-editor): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
+| `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-data-edit-git-editor): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
+| `data` | Reads and writes every other text file of the game: project settings, keys, sounds, quests, the camera and light of a scene, scripts. `do` is `get`, `set`, `unset`, `add`, `write` or `new` |
 | `scene` | Edits a scene file of the older form thing by thing and keeps comments: `do` is `list`, `new`, `get`, `set`, `add`, `move`, `delete`, `copy`, `prefab`, `unpack`, `split` or `format` |
 | `file` | Who names a file, and moving, copying and deleting files with every place that names them, the same as [on the command line](cli.md#skald-file) |
-| `editor` | What the human has selected and did last in the open editor, and showing them an object or a file: `do` is `state`, `select`, `show` or `open` |
-| `assets` | [Free models, surfaces and skies](free-assets.md) of Poly Haven: `do` is `search`, `add` or `list`. `search` with `picture` returns a picture of what it found. The only tool that loads something from the internet |
+| `editor` | What the human has selected and did last in the open editor, and showing them an object or a file, and playing the game there: `play`, `pause`, `step`, `stop`, then `changes`, `keep` or `discard`. `commands` names the command for every button |
+| `assets` | [Free models, surfaces and skies](free-assets.md) of Poly Haven: `do` is `search`, `add` or `list`. `search` with `picture` returns a picture of what it found |
 | `git` | Keeps versions of the whole game, shows what changed and goes back, see [Versions](editor.md#versions). Going back keeps what is there first, nothing is uploaded |
 | `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat`, `sketch` or `add` |
 | `moves`, `cutscene` | Rename a state of a movement graph with every way to it, write the view of the last `look` into a cutscene, the same as [on the command line](cli.md#skald-moves-cutscene) |
+| `project` | The game as a whole: `new`, `open`, `package …`, `text …`, `build`, `pack …`, `upgrade` |
+| `stock` | Models, materials, effects and sounds made from rules, `import` for files of your own, `voice` |
+| `measure` | `shot`, `film`, `compare`, `calm`, `balance`, `car …`, `track …`, `break`, `net …` and more |
 | `simulate` | Lets a simulation from `sims/` run without the game: `do` is `run`, `balance` or `bench` |
 | `check`, `test`, `docs`, `recipe` | Work without the dev mode and without a graphics card |
 | `playtest` | The same, with `runs`, `time`, `seed`, `scene`, `styles` and `vary`. Uses the graphics card for the pictures of the findings |
 
-There are no tools for what takes files from outside or makes finished things: `new`, `import`, `material`, `model`, `sound new`, `effect`, `compare`, `build`. An agent calls those in the shell.
+`project`, `stock` and `measure` hold many commands of the [command line](cli.md) each. `command` names one, `args` are the words behind it, and `help` shows its arguments instead of running it:
+
+```json
+{"command": "model new", "args": ["box", "--like", "crate"]}
+```
+
+So the list of tools stays short, and nobody pays for the arguments of a command that is not needed. In the list of commands `[internet]` marks what loads something, `[deletes]` what takes something away, `[writes]` what writes into the game and `[asks the human]` what waits for a yes while the editor is open. No command publishes anything. Where the human wants to be asked first, `[writes]` waits as well, and the answer says `"review": "waiting"`. A build can take minutes, and the answer comes when it is done.
+
+What stays in the shell of a human is little: `play`, `dev` and `edit` open windows, `host`, `net relay` and `directory` run until somebody ends them, `blender` and `vscode` change other programs.
 
 Every answer of a live command says how many `tokens` it has, roughly, and how many more its picture costs.
 
@@ -248,7 +262,7 @@ skald object set "market/*" light.power=9
 skald edit end
 ```
 
-The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. Packages, versions and `skald build` wait like this in every open editor, unless its human switched the questions off. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none.
+The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has happened yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. Such a command ends with exit code 3, so `skald build && ./upload.sh` uploads nothing that was not built. Over MCP the same answer is no error: do not repeat the call, look at the proposal. Packages, versions and `skald build` wait like this in every open editor, unless its human switched the questions off. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none.
 
 While the editor is open, an answer also has `news`: what the human or another agent did since the last command, for example `human: market/campfire light.power 6 → 9`. So nobody works on an old state. If the human changed a value the agent has not seen yet, its command changes nothing and says `changed_meanwhile` with both values. The agent reads again and decides, or repeats the command with `--over`. *This one* is easy to say, too: the human selects a thing, and `skald object get selected` reads it. See [Working beside others](editor.md#working-beside-others).
 

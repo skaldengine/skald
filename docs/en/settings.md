@@ -183,7 +183,7 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 
 ## Quality
 
-At the first start a game measures the graphics card with a few pictures of its first scene, and chooses. That takes about half a second and never leads to `cinematic`. The player can measure again in the menu. `skald dev` does not measure, it begins with `high`.
+At the first start a game measures the graphics card with a few pictures of its first scene, and chooses. That takes about half a second and never leads to `cinematic`. On a small card, one in the processor with less than 6 GB of memory, it begins with `low` and only tries more if that is fast enough. The player can measure again in the menu. `skald dev` does not measure, it begins with `high`.
 
 | | `low` | `medium` | `high` | `ultra` | `cinematic` |
 |---|---|---|---|---|---|

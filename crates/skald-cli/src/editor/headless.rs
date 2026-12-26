@@ -33,6 +33,7 @@ pub struct Stage {
     canvas: Canvas,
     time: f64,
     hand: Hand,
+    broken: bool,
     pub pictures: Vec<PathBuf>,
 }
 
@@ -51,6 +52,7 @@ pub fn run(home: &Path, project: Option<Project>, validate: bool, o: &Opts) -> R
         shelf: Shelf::apart(&own),
         time: 0.0,
         hand: perform::hand(o, &own),
+        broken: steps.iter().any(|s| matches!(s, Step::Broken(_))),
         pictures: vec![],
     };
     let done = s.play(project, steps);
@@ -93,7 +95,12 @@ impl Stage {
         d.shell.ed.projects.shelf = self.shelf.clone();
         self.desk = Some(d);
         self.frames(2)?;
-        self.desk()?.pump(true)?;
+        let broken = self.broken;
+        let d = self.desk()?;
+        match d.pump(true) {
+            Err(e) if broken => d.shell.ed.play.error = Some(format!("{e:#}")),
+            done => done?,
+        }
         self.frames(40)
     }
     fn desk(&mut self) -> Result<&mut Desk> {

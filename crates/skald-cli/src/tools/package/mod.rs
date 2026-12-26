@@ -24,7 +24,10 @@ mod what;
 pub use card::{Card, text as cards};
 pub use line::Cmd;
 
-use crate::{client::pretty, place::Place};
+use crate::{
+    client::{pretty, say},
+    place::Place,
+};
 use anyhow::{Result, bail, ensure};
 use serde::Deserialize;
 use shop::Shop;
@@ -41,7 +44,7 @@ pub fn run(here: &Place, cmd: &Cmd) -> Result<()> {
     let game = here.game().map(String::from).map_err(|e| format!("{e:#}"));
     let mut shop = Shop::open(&here.root, game)?;
     if let Some(answer) = permit::permit(here, &mut shop, cmd)? {
-        println!("{}", pretty(&answer));
+        say(&answer);
         return Ok(());
     }
     let mut value = on(&mut shop, cmd.name, &cmd.args)?;

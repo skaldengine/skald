@@ -10,7 +10,7 @@ use crate::{
     image::Heights,
     line::Line,
     volume::Volume,
-    way::Way,
+    way::{Meet, Way},
 };
 use anyhow::{Context, Result};
 use glam::Vec2;
@@ -113,7 +113,10 @@ impl Land {
                     _ => h,
                 }
             };
-            let way = Way::through(&l.desc, &knots, ground)?;
+            let mut way = Way::through(&l.desc, &knots, ground)?;
+            if l.desc.shape() > 0.0 && knots.iter().all(|k| k.y.is_none()) {
+                self.meet(&mut way, l.desc.lift, i);
+            }
             let mut l = Line::new(&l.name, l.kind, way, l.desc);
             if l.desc.shape() > 0.0 {
                 l.folds = l.turns_back();
@@ -122,6 +125,18 @@ impl Land {
             self.lines[i] = l;
         }
         Ok(())
+    }
+    fn meet(&self, way: &mut Way, lift: f32, count: usize) {
+        let mut marks = vec![];
+        let wide = |l: &&Line| l.desc.shape() > 0.0 && l.widest >= way.widest() * 0.5;
+        for l in self.lines[..count].iter().filter(wide) {
+            for m in way.meets(&l.way) {
+                if !way.is_marked(&marks, m.s) {
+                    marks.push(Meet { y: m.y - l.desc.lift + lift, ..m });
+                }
+            }
+        }
+        way.pull(&marks);
     }
     fn water_beside(&self, p: Vec2) -> Option<f32> {
         [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y].iter().find_map(|d| self.water(p + *d * 1.5))

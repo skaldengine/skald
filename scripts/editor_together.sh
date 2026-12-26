@@ -28,6 +28,11 @@ until_is() {
   exit 1
 }
 is_rejected() { "$skald" --as Claude edit proposal p1 | grep -q '"rejected"'; }
+waits() {
+  local code=0
+  "$@" || code=$?
+  [ "$code" = 3 ] || { echo "It ended with $code instead of 3: $*"; exit 1; }
+}
 agents() {
   until_is test -e cache/dev.json
   until_is "$skald" --as Claude object get cart pos --scene yard
@@ -38,9 +43,9 @@ agents() {
   "$skald" --as Codex object set cart pos "2.6;0;1.8" --scene yard
   until_is grep -rqs '"ask"' "$own"
   "$skald" --as Claude object get cart pos --scene yard
-  "$skald" --as Claude object set cart "pos=-0.6;0;3.2" "rot=80;0;0" --scene yard
+  waits "$skald" --as Claude object set cart "pos=-0.6;0;3.2" "rot=80;0;0" --scene yard
   until_is is_rejected
-  "$skald" --as Claude build
+  waits "$skald" --as Claude build
 }
 while [ $# -ge 2 ]; do
   rm -rf cache/editor cache/dev.json "$own/Skald" && mkdir -p "$own/Skald"

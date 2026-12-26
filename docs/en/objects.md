@@ -312,6 +312,7 @@ An address says which objects are meant:
 | `object list [WHAT]` | Path, prefab, components, file and line. Parts of prefabs are only counted, `--full` lists them |
 | `object get WHAT [KEY]` | What is written, all values with the line they come from, the place below the parent and in the world |
 | `object add` | `--parent`, `--name`, `--prefab`, `KEY=VALUE …`. It stands behind the last child of the same parent |
+| `object shape KIND` | A visible `cube`, `sphere`, `cylinder`, `capsule`, `plane` or `ramp` with a collider: `object shape cube pos=0;0;4 scale=2;1;3`. `--parent`, `--name`. See [Simple shapes](editor.md#simple-shapes) |
 | `object set WHAT KEY VALUE` | Also `KEY=VALUE …`, `*2`, `+0.5`. A value that is the same as the default or the prefab is not written |
 | `object unset WHAT KEY` | The default or the value of the prefab counts again |
 | `object rename WHAT NAME` | Everything below and every key that names it follows. `scripts` lists the lines of scripts to look at |

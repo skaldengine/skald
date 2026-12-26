@@ -18,6 +18,11 @@ fn the_steps_for_the_pictures_of_the_yard_work() {
     game("yard").run(yard("steps.json").to_str().unwrap(), &["--scene", "yard", "--size", "1366x768"]);
 }
 #[test]
+fn every_simple_shape_is_made_from_the_menu_and_carries_what_falls_on_it() {
+    let steps = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/editor/shapes/steps.json");
+    Project::new("shapes", "empty").run(steps.to_str().unwrap(), &["--scene", "start", "--size", "1366x768"]);
+}
+#[test]
 fn what_a_script_made_is_kept_with_all_its_values() {
     game("made").run("made.json", &["--scene", "yard", "--size", "1366x768"]);
 }

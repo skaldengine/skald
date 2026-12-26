@@ -268,6 +268,8 @@ Event `picked`: `who, by, name`.
 | `safe` | 0 | Seconds nothing can hurt it after a hit |
 | `gone` | −1 | Seconds after death until the thing disappears, −1 = never |
 
+A figure also needs `hurt` in its [character file](scene-format.md#characters): the capsules that a blow can hit. Without them it is never struck, and `skald check` says so as soon as somebody attacks.
+
 ```lua
 local health = require("skald/health")
 health.hurt(e, 25, { by = me, pos = hit.pos, dir = dir, kind = "bullet" })
@@ -1008,7 +1010,7 @@ $ skald describe                                # what stands where, in words
 | The door does not open for the player | It has `needs`, and one switch is off. Or `key`, and the bag is empty | `skald eval "return world:find('plate'):get('switch').on"` |
 | Nobody can use or collect anything | No player. Without `skald/player` the figure has to be called `hero` | `player.new(…)`, or give it the name |
 | A character falls through the platform of a `mover` | The thing has no `collider` | Add one |
-| `skald/move needs a character, see characters/ in the documentation` | `player.new` or `move.new` got a thing without a skeleton | An object with `character` |
+| `skald/move needs a character, and 'hero' is none` | `player.new` or `move.new` got a thing without a skeleton | An object with `character = "…"` and the file `characters/….toml`, see [Your first character](first-character.md) |
 | `players.start was already called in this scene` | It stands in `tick` | Once, at the top of the file |
 | `spawn.best: no entity in this scene has parts.spawn` | There is no place to begin | `spawn = {}` on an object |
 

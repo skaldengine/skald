@@ -43,25 +43,25 @@ pos = [7, 7.2, 31]
 target = [-4, 7.5, -60]
 fov = 60
 
-[[entity]]
+[[object]]
 name = "meadow"
 model = "sky_meadow"
-[[entity]]
+[[object]]
 name = "terrain"
 model = "sky_valley"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "sky_mountains"
-[[entity]]
+[[object]]
 name = "far"
 model = "sky_distance"
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [5.2, 0, 17]
 ground = true
 
-[[prefab]]
+[[object]]
 prefab = "sky_hut"     # to walk into
 name = "hut"
 pos = [17.5, 0, 13.5]
@@ -73,7 +73,7 @@ pos = [17.5, 4.95, 13.5]
 size = [6.4, 5.4, 5.2]
 turn = -64
 fade = 0.15
-[[entity]]
+[[object]]
 name = "boat"
 model = "sky_boat"
 pos = [-5.6, 0, -42.5]

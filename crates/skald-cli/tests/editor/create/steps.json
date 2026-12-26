@@ -50,6 +50,7 @@
   { "key": "Ctrl+Z" }, { "wait": 5 }, { "key": "Ctrl+Z" }, { "wait": 5 }, { "key": "Ctrl+Z" }, { "wait": 20 },
   { "check": { "element": "wall", "kind": "row", "inside": "Hierarchy", "gone": true } },
   { "eval": { "code": "return #world:all()", "is": 0 } },
+  { "settle": 600 }, { "check": { "element": "0 errors", "kind": "text" } },
   { "shot": "cache/editor/test/9_undone.png" },
   { "click": { "element": "Object", "kind": "button" } }, { "wait": 10 },
   { "click": { "element": "Empty object", "kind": "button" } }, { "wait": 20 },

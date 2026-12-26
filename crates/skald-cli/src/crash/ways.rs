@@ -72,9 +72,15 @@ fn learn(file: &Path, card: &str, way: Menus, why: &str) -> Option<String> {
         )
     })
 }
-fn is_menu(steps: &str) -> bool {
+fn names(steps: &str) -> impl Iterator<Item = &str> {
     let steps = steps.split(". Beside").next().unwrap_or_default().split_once(": ").map_or("", |s| s.1);
-    let mut names = steps.rsplit(", ").filter_map(|s| s.split(" (").next());
+    steps.rsplit(", ").filter_map(|s| s.split(" (").next())
+}
+pub(super) fn culprit(steps: &str) -> Option<&str> {
+    names(steps).find(|n| !["draw", ""].contains(n))
+}
+fn is_menu(steps: &str) -> bool {
+    let mut names = names(steps);
     match names.next() {
         Some("draw" | Menus::PAINTED) => names.next() == Some(Menus::STEP),
         last => last == Some(Menus::STEP),

@@ -37,8 +37,8 @@ impl Place {
                     continue;
                 } else if path.is_dir() {
                     open.push(path);
-                } else {
-                    out.insert(name, fs::read_to_string(path).unwrap());
+                } else if let Ok(text) = String::from_utf8(fs::read(path).unwrap()) {
+                    out.insert(name, text);
                 }
             }
         }

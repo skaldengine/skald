@@ -185,7 +185,11 @@ fn tune(s: &Shown, i: &mut Instance) {
             i.lod_bias = 0.45;
         }
     }
-    if s.model.is_some_and(|m| m.ground || m.materials.first().is_some_and(|m| m == "terrain")) {
+    let made_of = |name: &str| s.model.is_some_and(|m| m.materials.first().is_some_and(|m| m == name));
+    if made_of("block") {
+        i.lod_bias = 8.0;
+    }
+    if s.model.is_some_and(|m| m.ground) || made_of("terrain") {
         i.flags |= I_TERRAIN;
         i.lod_bias = 2.0;
     }

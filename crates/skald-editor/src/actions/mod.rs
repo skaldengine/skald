@@ -1,7 +1,9 @@
+mod play;
 mod run;
+pub mod ways;
 
 use crate::Editor;
-use Effect::{Reads, Shows};
+use Effect::{Changes, Reads, Shows};
 use skald_edit::actions::{Action, Arg, Effect, Kind};
 
 const WHAT: Arg =
@@ -49,5 +51,75 @@ pub static ALL: &[Action<Editor>] = &[
         args: &[Arg::may("inside", Kind::Text, "Only this window, bar or group")],
         effect: Reads,
         run: None,
+    },
+    Action {
+        name: "editor.commands",
+        help: "List everything the menus, keys and windows of the editor do, each with its command",
+        args: &[Arg::may("find", Kind::Text, "Only those with this word")],
+        effect: Reads,
+        run: Some(play::commands),
+    },
+    Action {
+        name: "editor.run",
+        help: "Press a button of the editor that only shows something: a view, a window, a tool",
+        args: &[Arg::must("id", Kind::Text, "Its id from 'editor commands', for example view.top or prefab.open")],
+        effect: Shows,
+        run: Some(play::go),
+    },
+    Action {
+        name: "editor.play",
+        help: "Play the open scene in the editor, or let it go on after a pause",
+        args: &[Arg::flag("from", Kind::Choice(&["scene", "camera"]), "camera puts the hero where the view is")],
+        effect: Shows,
+        run: Some(play::play),
+    },
+    Action {
+        name: "editor.pause",
+        help: "Hold the game that plays in the editor",
+        args: &[],
+        effect: Shows,
+        run: Some(play::pause),
+    },
+    Action {
+        name: "editor.step",
+        help: "Hold the game and let it go on by some frames, 60 are a second",
+        args: &[
+            Arg::flag("frames", Kind::Number, "Usually 1"),
+            Arg::flag("seconds", Kind::Number, "Instead of frames"),
+        ],
+        effect: Shows,
+        run: Some(play::step),
+    },
+    Action {
+        name: "editor.stop",
+        help: "Stop the game and go back to editing",
+        args: &[],
+        effect: Shows,
+        run: Some(play::stop),
+    },
+    Action {
+        name: "editor.changes",
+        help: "List what was changed while the game ran, numbered",
+        args: &[],
+        effect: Reads,
+        run: Some(play::changes),
+    },
+    Action {
+        name: "editor.keep",
+        help: "Take over what was changed while the game ran, and drop the rest",
+        args: &[Arg::may(
+            "numbers",
+            Kind::Texts,
+            "Only these from 'editor changes', for example 1,3. Without them all",
+        )],
+        effect: Changes,
+        run: Some(play::keep),
+    },
+    Action {
+        name: "editor.discard",
+        help: "Drop everything that was changed while the game ran",
+        args: &[],
+        effect: Changes,
+        run: Some(play::discard),
     },
 ];

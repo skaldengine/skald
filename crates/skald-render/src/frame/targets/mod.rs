@@ -10,7 +10,7 @@ use super::{
     upscale::{FsrSet, Method},
 };
 use anyhow::Result;
-use skald_gpu::{Gpu, Image, ImageDesc, vk};
+use skald_gpu::{Gpu, Image, ImageDesc, Menus, vk};
 
 const STEPS: u32 = 6;
 
@@ -26,6 +26,7 @@ pub struct Inner {
     pub motion: Image,
     pub hzb: Image,
     pub hdr: [Image; 2],
+    pub made: Option<Image>,
     pub mask: Image,
     pub surface: Option<Image>,
     pub rays: Option<RayImages>,
@@ -102,7 +103,13 @@ impl Inner {
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
         let [noisy, first, water, late] = in_turn(g, want)?;
-        let motion = if want.rays { vk::Format::R16G16_SFLOAT } else { F16 };
+        let motion = ImageDesc::d2("motion", if want.rays { vk::Format::R16G16_SFLOAT } else { F16 }, w, h).storage();
+        let mask = ImageDesc::d2("mask", MASK, w, h).color();
+        let apart = !want.rays && g.menus() != Menus::Rich;
+        let hdr = || {
+            let d = ImageDesc::d2("hdr", F16, w, h).color();
+            g.image(&if apart { d } else { d.storage() })
+        };
         Ok(Self {
             res,
             depth: [
@@ -110,13 +117,11 @@ impl Inner {
                 g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
             ],
             vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
-            motion: g.image(&ImageDesc::d2("motion", motion, w, h).color().storage())?,
+            motion: g.image(&if want.rays { motion.color() } else { motion })?,
             hzb: g.image(&ImageDesc::d2("hzb", vk::Format::R32_SFLOAT, hw, hh).mips(mips).storage())?,
-            hdr: [
-                g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
-                g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
-            ],
-            mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
+            hdr: [hdr()?, hdr()?],
+            made: apart.then(|| g.image(&ImageDesc::d2("hdr made", F16, w, h).storage())).transpose()?,
+            mask: g.image(&if want.rays { mask.storage() } else { mask })?,
             surface: if want.rays { None } else { Some(surface(g, w, h)?) },
             rays: if want.rays { Some(RayImages::new(g, res, noisy, first)?) } else { None },
             fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
@@ -140,6 +145,7 @@ impl Inner {
         self.fsr.into_iter().for_each(|f| f.free(g));
         let mut all = vec![self.vis, self.motion, self.hzb, self.mask];
         all.extend(self.surface);
+        all.extend(self.made);
         all.extend(self.depth);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());

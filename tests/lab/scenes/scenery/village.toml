@@ -1,52 +1,49 @@
 # One house, six times. What differs is written here, everything else comes from prefabs/scenery_house.toml.
-[[prefab]]
+[[object]]
+name = "village/houses"
+
+[[object]]
 prefab = "scenery_house"
-name = "smith"
-group = "village/houses"
+name = "village/houses/smith"
 pos = [-10.5, 0, 11]
 rot = [78, 0, 0]
 ground = true
 
-[[prefab]]
+[[object]]
 prefab = "scenery_house"
-name = "baker"
-group = "village/houses"
+name = "village/houses/baker"
 pos = [10.4, 0, 9.5]
 rot = [-84, 0, 0]
 ground = true
 set.house.light.power = 9            # the oven is lit
-set.light.set.lamp.light.power = 12  # the lantern of the house is a prefab of its own
+set."light/lamp".light.power = 12  # the lantern of the house is a prefab of its own
 
-[[prefab]]
+[[object]]
 prefab = "scenery_house"
-name = "miller"
-group = "village/houses"
+name = "village/houses/miller"
 pos = [-12.5, 0, -3.5]
 rot = [98, 0, 0]
 ground = true
 without = ["wood"]
 
-[[prefab]]
+[[object]]
 prefab = "scenery_house"
-name = "weaver"
-group = "village/houses"
+name = "village/houses/weaver"
 pos = [11.6, 0, -4.5]
 rot = [-102, 0, 0]
 ground = true
 
-[[prefab]]
+[[object]]
 prefab = "scenery_house"
-name = "elder"
-group = "village/houses"
+name = "village/houses/elder"
 pos = [-7.5, 0, -16]
 rot = [38, 0, 0]
 scale = 1.1
 ground = true
 
-[[prefab]]
+[[object]]
 prefab = "scenery_house"
-name = "empty"
-group = "village/houses"
+name = "village/houses/empty"
 pos = [9.0, 0, -16.5]
 rot = [-40, 0, 0]
 ground = true
@@ -54,9 +51,8 @@ without = ["light"]                  # nobody at home: no lantern, dark windows
 set.house.glow = 0
 set.house.light.power = 0
 
-[[entity]]
-name = "mill"
-group = "village"
+[[object]]
+name = "village/mill"
 model = "scenery_mill"
 pos = [-24, 0.4, -20]
 rot = [48, 0, 0]

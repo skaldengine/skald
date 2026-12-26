@@ -60,7 +60,7 @@ fn what_leaves_the_game_asks_alone_and_above_the_scene() {
     assert!(h.shell.find_text("Claude wants to: Build the finished game").is_some());
     h.shell.ed.run("review.keep");
     h.frames(4);
-    assert_eq!((state(&h, "p1"), h.shell.ed.review.proposals.due().len()), (json!("waiting"), 1));
+    assert_eq!((state(&h, "p1"), h.shell.ed.review.proposals.due().len()), (json!("running"), 1));
     h.click("Refuse");
     assert_eq!(state(&h, "p2"), json!("rejected"));
     assert!(h.shell.find_text("Claude wants to").is_none());
