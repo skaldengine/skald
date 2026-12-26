@@ -47,7 +47,7 @@ This shows the format, the times are not a measurement. Five seconds of the game
 
 It compiles every script and every [shader of the game](shaders.md), reads all scenes, materials, characters, clips, cutscenes, [landscapes](land.md), [simulations](simulation.md), [weapons](weapons.md), conversations and quests, looks up all models, texture sets, sounds and the hooks of cutscenes, and then runs every scene for three seconds of game time without drawing. The [packages](packages.md) of the game are included. All errors are listed at once. If nothing is wrong it prints `Everything is fine`.
 
-If models or texture sets are missing, no scene can start. The message then names the first five. `skald check --all` names every one, each in a line of its own.
+If models or texture sets are missing, no scene can start. The message then names the first five. `skald check --all` names every one, each in a line of its own. A `sky_image` without its file is named together with its scene.
 
 Lines that begin with `Hint:` are no errors: a game that still uses [names from before 0.3.0](changed-names.md), a scene file that has grown too long, scenes that put things on the ground although the game has no height map, effects whose smoke is missing, and sounds that a module such as `skald/combat` plays by itself but the game does not have.
 

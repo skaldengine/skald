@@ -72,6 +72,9 @@ impl Assets {
         let first = |o: &Order| matches!(o, Order::Search { pictures: false, .. });
         self.search.as_ref().or(self.look.as_ref().map(|l| &l.0)).is_some_and(first)
     }
+    pub fn looks(&self) -> bool {
+        self.look.is_some() || self.search.is_some()
+    }
     pub fn seek(&mut self, shown: usize) {
         self.search = Some(Order::Search { words: self.words.clone(), kind: self.kind, shown, pictures: false });
     }
@@ -218,10 +221,10 @@ mod tests {
         let mut all = Assets::default();
         all.found(&search(false), told(CHAIR));
         assert_eq!((all.found.as_ref().unwrap().more, all.is_searching()), (3, false));
-        assert!(all.asked().unwrap().contains("--small"));
+        assert!(all.looks() && all.asked().unwrap().contains("--small"));
         all.search = None;
         all.found(&search(true), told(CHAIR));
-        assert_eq!(all.asked(), None);
+        assert!(all.asked().is_none() && !all.looks());
         all.found(&search(true), Err("no connection".into()));
         assert!(all.wrong.is_none() && all.found.is_some());
         all.found(&search(false), Err("no connection".into()));

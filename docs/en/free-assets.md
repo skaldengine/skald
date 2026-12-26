@@ -12,7 +12,7 @@ Everything there is given away under [CC0](https://creativecommons.org/publicdom
 
 ## Finding something
 
-`skald assets search` looks for English words in the names, the tags and the descriptions, and all words have to fit. Without a word it shows what is loaded most.
+`skald assets search` looks for English words in the names, the tags and the descriptions, and all words have to fit. A word of up to three letters has to begin a word there, so that `arm` does not find `warm`. Without a word it shows what is loaded most.
 
 | Option | |
 |---|---|
