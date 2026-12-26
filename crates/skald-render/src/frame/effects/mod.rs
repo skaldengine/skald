@@ -3,7 +3,7 @@ mod pool;
 mod sheet;
 
 use super::{Ctx, flow::Flow, pipes::veil, water::Water};
-use crate::{EffectBatch, EffectKind, EffectsView, Level, res::GpuMesh};
+use crate::{EffectBatch, EffectKind, EffectsView, LOOK_SMOKE, Level, res::GpuMesh};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -52,7 +52,41 @@ struct Pipes {
     draw: Pipe,
     bands: Pipe,
 }
+impl Pipes {
+    fn new(pl: &mut Pipelines, light: bool) -> Self {
+        let f = file(light);
+        Self {
+            reset: pl.compute(f, "fx_reset"),
+            begin: pl.compute(f, "fx_begin"),
+            step: pl.compute(f, "fx_step"),
+            spawn: pl.compute(f, "fx_spawn"),
+            more: pl.compute(f, "fx_more"),
+            children: pl.compute(f, "fx_children"),
+            sort: pl.compute(f, "fx_sort"),
+            count: pl.compute(f, "fx_count"),
+            sum: pl.compute(f, "fx_sum"),
+            place: pl.compute(f, "fx_place"),
+            cast: pl.compute(f, "fx_cast"),
+            light: pl.compute(f, "fx_light"),
+            draw: pl.add(veil("effects", f, ["fx_vs", "fx_fs"])),
+            bands: pl.add(veil("effect trails", f, ["fx_trail_vs", "fx_trail_fs"])),
+        }
+    }
+    fn all(&self) -> [Pipe; 14] {
+        let Self { reset, begin, step, spawn, more, children, sort, count, sum, place, cast, light, draw, bands } =
+            self;
+        [reset, begin, step, spawn, more, children, sort, count, sum, place, cast, light, draw, bands].map(|p| *p)
+    }
+}
+pub fn file(light: bool) -> &'static str {
+    if light { "light_effects.slang" } else { "effects.slang" }
+}
+pub fn enlist(pl: &mut Pipelines, light: bool) {
+    Pipes::new(pl, light);
+    sheet::pipes(pl, light);
+}
 pub struct Effects {
+    light: bool,
     pipes: Pipes,
     pool: Option<Pool>,
     sheet: Sheet,
@@ -81,26 +115,11 @@ fn kinds(cmd: &Cmd, x: &Ctx, e: &EffectsView) -> u64 {
 }
 
 impl Effects {
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
-        let f = "effects.slang";
-        let pipes = Pipes {
-            reset: pl.compute(f, "fx_reset"),
-            begin: pl.compute(f, "fx_begin"),
-            step: pl.compute(f, "fx_step"),
-            spawn: pl.compute(f, "fx_spawn"),
-            more: pl.compute(f, "fx_more"),
-            children: pl.compute(f, "fx_children"),
-            sort: pl.compute(f, "fx_sort"),
-            count: pl.compute(f, "fx_count"),
-            sum: pl.compute(f, "fx_sum"),
-            place: pl.compute(f, "fx_place"),
-            cast: pl.compute(f, "fx_cast"),
-            light: pl.compute(f, "fx_light"),
-            draw: pl.add(veil("effects", f, ["fx_vs", "fx_fs"])),
-            bands: pl.add(veil("effect trails", f, ["fx_trail_vs", "fx_trail_fs"])),
-        };
-        let sheet = Sheet::new(gpu, pl)?;
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines, light: bool) -> Result<Self> {
+        let pipes = Pipes::new(pl, light);
+        let sheet = Sheet::new(gpu, pl, light)?;
         Ok(Self {
+            light,
             pipes,
             pool: None,
             sheet,
@@ -113,6 +132,9 @@ impl Effects {
             moved: Vec3::ZERO,
             flow: Flow::new(pl),
         })
+    }
+    pub fn pipes(&self) -> impl Iterator<Item = Pipe> + use<> {
+        self.pipes.all().into_iter().chain(self.sheet.pipes)
     }
     fn pool(&self) -> &Pool {
         self.pool.as_ref().expect("particles are alive, so there is room for them")
@@ -138,7 +160,9 @@ impl Effects {
         let more = !e.batches.is_empty() && (fresh || e.nr > self.nr);
         (self.world, self.now, self.nr) = (e.world, e.now, e.nr);
         self.until = if fresh { e.until } else { e.until.max(self.until) };
-        self.flow.record(cmd, x, (smoke, live), dt, fresh)?;
+        if !self.light {
+            self.flow.record(cmd, x, (smoke, live), dt, fresh)?;
+        }
         if !self.alive() {
             self.moved = Vec3::ZERO;
             return Ok(());
@@ -148,8 +172,11 @@ impl Effects {
         }
         cmd.scope("effects", |cmd| {
             self.sheet.record(cmd, x);
+            if self.light {
+                cmd.sampled(&[&x.t.depth[x.cur], &x.t.full.taa[x.old]]);
+            }
             let lives = dead || dt > 0.0 || more || self.moved != Vec3::ZERO;
-            let (new, n) = counted(if more { &e.batches[..] } else { &[] }, &x.v.instances, meshes);
+            let (new, n) = counted(if more { &e.batches[..] } else { &[] }, &x.v.instances, meshes, self.light);
             let homes = if lives { self.homes.table(&e.homes) } else { vec![] };
             let world = self.pool().world(cmd, e, &homes, self.flow.air());
             let base = Push { n, dt, world, ..self.push(cmd, x, e, &new, water) };
@@ -182,7 +209,11 @@ impl Effects {
             batches: if new.is_empty() { cmd.data(&[EffectBatch::zeroed()]) } else { cmd.data(new) },
             events: p.events.addr,
             depth: x.t.depth[x.cur].tex,
-            sheet_a: self.sheet.a.tex,
+            sheet_a: match (self.light, x.reset) {
+                (false, _) => self.sheet.a.tex,
+                (true, 1) => u32::MAX,
+                (true, _) => x.t.full.taa[x.old].tex,
+            },
             sheet_b: self.sheet.b.tex,
             flow: water.flow(),
             cap: MOST,
@@ -215,9 +246,12 @@ impl Effects {
     }
     fn order(&self, cmd: &Cmd, x: &Ctx, base: &Push) {
         let (p, args) = (&self.pipes, &self.pool().count);
+        let dense = !self.light || x.v.effects.kinds.iter().any(|k| k.look == LOOK_SMOKE && k.lit > 0.0);
         cmd.barrier();
         cmd.fill(args, COUNTS, BINS * 4, 0);
-        cmd.fill(&self.pool().lists, MOST as u64 * 16, SHADE, 0);
+        if dense {
+            cmd.fill(&self.pool().lists, MOST as u64 * 16, SHADE, 0);
+        }
         cmd.dispatch(x.pl.get(p.sort), base, [1, 1, 1]);
         cmd.barrier();
         cmd.dispatch_indirect(x.pl.get(p.count), base, args, SHOW);
@@ -225,7 +259,9 @@ impl Effects {
         cmd.dispatch(x.pl.get(p.sum), base, [1, 1, 1]);
         cmd.barrier();
         cmd.dispatch_indirect(x.pl.get(p.place), base, args, SHOW);
-        cmd.dispatch_indirect(x.pl.get(p.cast), base, args, SHOW);
+        if dense {
+            cmd.dispatch_indirect(x.pl.get(p.cast), base, args, SHOW);
+        }
         cmd.barrier();
         cmd.dispatch_indirect(x.pl.get(p.light), base, args, CHILDREN);
         cmd.barrier();

@@ -12,6 +12,7 @@ mod stars;
 #[cfg(test)]
 pub(super) mod tests;
 mod turn;
+mod veils;
 mod water;
 
 pub use rain::{air_of, blow};
@@ -19,10 +20,11 @@ pub use shade::Kinds;
 pub use smooth::Smooth;
 
 use super::{
-    Ctx,
+    Ctx, Effects,
     geometry::Task,
     pyramid::Pyramid,
     shade::{self as shadow, Shadows},
+    volumes::Volumes,
 };
 use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, Quality, Rays, lamps::Store};
 use anyhow::{Context, Result};
@@ -37,6 +39,7 @@ use shade::Shade;
 use skald_gpu::{Bound, Buffer, Cmd, Gpu, Image, Pipe, Pipelines, Steps};
 use sky::SkyMap;
 use stars::Stars;
+use veils::Veils;
 use water::Water;
 
 pub struct Raster {
@@ -46,6 +49,7 @@ pub struct Raster {
     sky: SkyMap,
     shade: Shade,
     stars: Stars,
+    pub(crate) veils: Veils,
     rain: Rain,
     near: Near,
     pub(crate) water: Water,
@@ -63,6 +67,7 @@ pub struct Made {
     sky: SkyMap,
     shade: Shade,
     stars: Stars,
+    veils: Veils,
     rain: Rain,
     near: Near,
     water: Water,
@@ -81,6 +86,7 @@ impl Raster {
             sky: m.sky,
             shade: m.shade,
             stars: m.stars,
+            veils: m.veils,
             rain: m.rain,
             near: m.near,
             water: m.water,
@@ -100,6 +106,7 @@ impl Raster {
             sky: SkyMap::new(pl)?,
             shade: Shade::new(pl)?,
             stars: Stars::new(pl)?,
+            veils: Veils::new(pl)?,
             rain: Rain::new(pl)?,
             near: Near::new(pl)?,
             water: Water::new(pl)?,
@@ -167,6 +174,9 @@ impl Raster {
     pub(super) fn water(&mut self, gpu: &Gpu, cmd: &mut Cmd, x: &Ctx, q: &Quality) -> Result<()> {
         let mirror = q.reflections >= Rays::Half && x.reset != 1;
         cmd.scope("water", |cmd| self.water.record(gpu, cmd, x, mirror))
+    }
+    pub(super) fn veils(&self, cmd: &mut Cmd, x: &Ctx, smoke: (&Volumes, &Effects)) {
+        self.veils.record(cmd, x, smoke);
     }
     pub(super) fn near(&mut self, gpu: &Gpu, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
         cmd.scope("small shadows", |cmd| self.near.record(gpu, cmd, x))

@@ -99,13 +99,17 @@ impl Homes {
     }
 }
 
-pub fn counted(new: &[EffectBatch], things: &[Instance], meshes: &[GpuMesh]) -> (Vec<EffectBatch>, u32) {
+fn first_points(m: &GpuMesh) -> u32 {
+    (m.vertex_count / 8).max(m.vertex_count.min(64))
+}
+pub fn counted(new: &[EffectBatch], things: &[Instance], meshes: &[GpuMesh], light: bool) -> (Vec<EffectBatch>, u32) {
+    let size = |m: &GpuMesh| if light { first_points(m) } else { m.rt_all };
     let mut n = 0;
     let mut all = new.to_vec();
     for b in &mut all {
         if b.thing > 0 {
             match things.get(b.thing as usize - 1).filter(|_| b.thing <= MAX_INST) {
-                Some(i) => b.tris = meshes.get(i.mesh as usize).map_or(0, |m| m.rt_all),
+                Some(i) => b.tris = meshes.get(i.mesh as usize).map_or(0, size),
                 None => b.count = 0,
             }
         }
@@ -122,7 +126,7 @@ mod tests {
     #[test]
     fn a_flood_of_particles_ends_where_the_pool_does() {
         let b = |count| EffectBatch { count, ..Zeroable::zeroed() };
-        let (all, n) = counted(&[b(7), b(u32::MAX), b(5)], &[], &[]);
+        let (all, n) = counted(&[b(7), b(u32::MAX), b(5)], &[], &[], false);
         assert_eq!((all[1].first, all[1].count, all[2].count, n), (7, MOST - 7, 0, MOST));
     }
     #[test]

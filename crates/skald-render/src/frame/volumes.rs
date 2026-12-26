@@ -61,10 +61,13 @@ pub struct Volumes {
     now: Vec<Vol>,
 }
 impl Volumes {
-    pub fn new(pl: &mut Pipelines) -> Self {
-        let f = "effect_volume.slang";
+    pub fn new(pl: &mut Pipelines, light: bool) -> Self {
+        let f = if light { "light_volume.slang" } else { "effect_volume.slang" };
         let draw = pl.add(veil("volumes", f, ["vol_vs", "vol_fs"]));
         Self { light: pl.compute(f, "vol_light"), draw, cells: None, now: vec![] }
+    }
+    pub fn pipes(&self) -> [Pipe; 2] {
+        [self.light, self.draw]
     }
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, tex: &HashMap<String, VolumeTex>) -> Result<()> {
         self.now.clear();

@@ -12,6 +12,7 @@ mod stage;
 mod state;
 mod submit;
 mod table;
+mod weak;
 
 use anyhow::Result;
 use skald_files::Workspace;

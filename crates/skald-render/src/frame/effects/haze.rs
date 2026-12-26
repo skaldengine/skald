@@ -1,4 +1,4 @@
-use super::{DRAW, Effects, Push};
+use super::{DRAW, Effects, Push, file};
 use crate::{
     LOOK_HAZE,
     frame::{
@@ -16,10 +16,13 @@ pub struct Haze {
     img: Option<[Image; 2]>,
 }
 impl Haze {
-    pub fn new(pl: &mut Pipelines) -> Self {
-        let f = "effects.slang";
+    pub fn new(pl: &mut Pipelines, light: bool) -> Self {
+        let f = file(light);
         let draw = pl.add(overlay("haze", f, ["haze_vs", "haze_fs"], F16));
         Self { draw, bend: pl.compute(f, "haze_bend"), img: None }
+    }
+    pub fn pipes(&self) -> [Pipe; 2] {
+        [self.draw, self.bend]
     }
     fn images(&mut self, cmd: &Cmd, [w, h]: [u32; 2]) -> Result<&[Image; 2]> {
         if self.img.as_ref().is_none_or(|i| [i[0].w(), i[0].h()] != [w, h]) {

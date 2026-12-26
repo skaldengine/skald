@@ -1,4 +1,4 @@
-use super::{clouds, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars, water};
+use super::{clouds, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars, veils, water};
 use crate::{
     frame::sieve::{Q_CUT, Q_LEAVING, Q_NODES, Q_PAGES, Q_RETRY, Q_ROWS, Q_SOLID, Q_TRIS, QUEUE},
     gpu_layout::read::{Cell, Code},
@@ -78,6 +78,7 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
         (water::pass().unwrap(), "raster_water.slang", rust.cells("frame/raster/water/mod.rs", "WaterValues")),
         (water::tile().unwrap(), "raster_waves.slang", rust.cells("frame/raster/water/mod.rs", "WaveValues")),
         (stars::pass().unwrap(), "stars.slang", vec![]),
+        (veils::ribbons().unwrap(), "particles_ribbon.slang", vec![]),
         (rain::pass().unwrap(), "raster_rain.slang", rust.cells("frame/raster/rain.rs", "RainValues")),
     ];
     all.iter().for_each(|(pass, file, values)| fits(pass, slang.cells(file, "Push"), values));

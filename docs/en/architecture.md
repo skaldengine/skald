@@ -383,7 +383,7 @@ What it leaves behind for the steps that follow:
 
 Grass is the same grass as on other cards: the same seeds in the same places, the same models with their levels of detail, the same wind. `seed_shape.slang` decides for both ways how far a copy is seen, how many are left in the distance and what its row in the table of instances says. Only the choice before it is shorter. The processor looks which blocks of 64 copies are near enough and in the picture (`fields/low.rs`), and one compute step goes through these blocks. Copies behind something else are not sorted out there, that happens with their clusters like with everything else. At `low` grass ends 6 m from the camera (`quality.grass`), because its pixels cost more than its triangles: a meadow takes 0.11 ms more in `materials` on an Arc A750 at 1280x720, but only 0.03 ms more in `geometry` and `recheck`. Models higher than 2.5 m stay away until this way has pictures of distant trees.
 
-Missing so far: trees and other high copies from fields, relief, pictures of distant trees, decals, glass, hair, water, particles and effects.
+Missing so far: trees and other high copies from fields, relief, pictures of distant trees, glass, hair.
 
 ### Light without rays
 
@@ -401,6 +401,7 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 | `raster waves` | `raster_waves.slang` | Only with water, once: a tile of 256² with waves and foam that every water uses |
 | `raster water` | `raster_water.slang` | Only while water lies in the view: its surface, then its colour and reflection, see [below](#water-without-rays) |
 | `raster rain` | `raster_rain.slang` | Only with `[weather]` or `snowfall`: rain, snow, hail, sand, splashes and drips, see [below](#rain-and-snow-without-rays) |
+| `raster ribbons`, `effects`, `volumes`, `fires` | `raster_ribbons.slang`, `light_effects.slang`, `light_volume.slang`, `light_fire.slang` | Only while there are any: slashes, particles, clouds of smoke and flames, see [below](#decals-and-effects-without-rays) |
 | `raster lamps` | `raster_lamp_grid.slang` | Which lamps reach which cell of the grid, see [Lamps without rays](#lamps-without-rays) |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
 
@@ -408,7 +409,7 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 
 The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
-These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: decals, remembered light.
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: remembered light.
 
 #### Sky, fog and clouds without rays
 
@@ -456,6 +457,24 @@ Lakes and rivers of `[[water]]` and of landscapes are drawn in two steps of the 
 The waves do not come from the simulation of the full way. One tile is computed when the first water appears and then moves over the surface twice, in two sizes and directions, along the current in rivers. The reflection is the map of the sky. From `graphics.reflections` at `half` on, the picture of the frame before lies on top of it, as on wet ground. A camera below the surface sees everything through the colour of the water.
 
 Missing so far: the swell of an open sea and water that runs, both stay level; waves around somebody who walks through; the ground shifted by refraction; light patterns on the ground; spray; lamps on the water; shaders of a game for water. Half a picture of water at `low` is estimated at 0.5 to 0.8 ms per frame on an HD 620. Nobody has measured it.
+
+#### Decals and effects without rays
+
+**Decals** are found in a table instead of a structure for rays. `decals/cells.rs` divides space into cubes of 2, 8, 32 and 128 m, puts every decal into the cubes it touches, of the size that fits it, and writes that as one list that is only made anew when a decal comes or goes. A point looks at four cubes at most. Among those that cover it, the eight newest count, as on the full way. Scenes without decals use the shader without them.
+
+**Particles** are the ones of the full way, `effects.slang`, stepped, sorted and lit on the card. What rays answer there is answered here by `effect_plain.slang`:
+
+| Question | Answer without rays |
+|---|---|
+| What does a spark hit? | Whatever the depth image shows on its way. What is not in the picture stops nothing |
+| Does the sun reach it? | The shadow maps, looked up as for the fog |
+| Which lamps reach it? | The first eight of its cell, with the shadow of the strongest |
+| What colour is the dust of this ground? | That of the last picture at this place, without its light |
+| Where does somebody burn? | At a point of the figure. On things that do not move their limbs, at a place that is seen |
+
+**Fire** and the clouds of explosions are followed through their boxes in 18 steps at most, instead of 44 and 40. **Slashes** and other ribbons are the same.
+
+Smoke that is computed and flows around walls (`[flow]` of an effect) is not there: such effects show their particles and volumes, as with `graphics.smoke` at `off`. Missing are also dust in the light, and shaders of a game for particles, ribbons and decals. A few hundred particles that do not fill the picture are estimated at 0.3 ms per frame on an HD 620, a cloud of smoke in front of the whole camera at several. Nobody has measured either.
 
 #### Shadows of the sun
 

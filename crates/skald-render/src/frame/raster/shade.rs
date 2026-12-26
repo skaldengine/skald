@@ -27,7 +27,8 @@ pub struct Kinds {
 }
 impl Kinds {
     pub fn of(v: &View, rich: bool) -> Self {
-        Self { rich, marked: v.plan.is_some(), land: v.land.is_some() }
+        let stuck = !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some());
+        Self { rich, marked: stuck || v.plan.is_some(), land: v.land.is_some() }
     }
     fn used(self) -> [bool; ENTRIES.len()] {
         let Self { rich, marked, land } = self;
