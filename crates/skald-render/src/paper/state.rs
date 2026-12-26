@@ -31,6 +31,7 @@ impl Line {
 pub(super) struct Picture {
     pub name: String,
     pub size: u64,
+    pub both: bool,
 }
 pub(super) struct Room {
     pub size: u64,

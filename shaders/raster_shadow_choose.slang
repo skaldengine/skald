@@ -47,8 +47,8 @@ float off(View<Sight> s, InstanceView i, float4 sphere, float err) {
     if (given(i.skinned)) return err > max(max(i.lod_error, i.lod_bias), s.texel / i.scale) ? 2 : 0;
     float size = s.texel;
     if (s.spread > 0) {
-        float d = length(xform(i.m0, i.m1, i.m2, sphere.xyz) - s.to_light.xyz) - sphere.w * i.scale;
-        size += s.spread * max(d, 0);
+        float d = length(xform(i.m0, i.m1, i.m2, sphere.xyz) - s.mid) - sphere.w * i.scale;
+        size += s.spread * max(d - s.reach, 0);
     }
     return err * i.scale * i.lod_bias / size;
 }

@@ -86,6 +86,9 @@ impl Fit {
         let d = self.seen(p);
         d.x.abs().max(d.y.abs()) <= self.half + r && d.z + r >= -BELOW * self.reach && r * 3.0 > self.texel
     }
+    pub fn roams(&self) -> f32 {
+        self.half * 2.0 - self.reach
+    }
     pub fn range(&self) -> f32 {
         BELOW * self.reach + TOWARDS
     }

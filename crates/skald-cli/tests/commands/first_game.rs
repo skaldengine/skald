@@ -2,7 +2,7 @@ use super::{Project, files, here, mcp::Agent};
 use serde_json::{Value, json};
 use std::fs;
 
-const STRIKE: &str = r#"
+pub const STRIKE: &str = r#"
 [strike]
 upper = true
 key = [

@@ -138,11 +138,13 @@ impl Roofs {
             vp: fit.matrix().to_cols_array(),
             sides: fit.sides().map(|s| s.to_array()),
             to_light: [0.0; 4],
+            mid: [0.0; 3],
+            reach: 0.0,
             texel: fit.texel() * COARSE,
             spread: 0.0,
             corner: [0; 2],
         };
-        self.work.add(nr, sight, seeds);
+        self.work.add((nr, 1.0), sight, seeds);
         Ok(())
     }
     pub fn fill(&self, a: &mut AirGpu) {
@@ -162,7 +164,7 @@ impl Roofs {
     ) -> Result<bool> {
         let w = std::mem::take(&mut self.work);
         let (Some(first), Some(l)) = (w.slots.first(), &self.lists) else { return Ok(false) };
-        let map = |k: usize| self.maps[*w.slots.get(k).unwrap_or(first)].as_ref();
+        let map = |k: usize| self.maps[w.slots.get(k).unwrap_or(first).0].as_ref();
         let maps: Vec<&Image> = (0..SIGHTS).map(map).collect::<Option<_>>().context("a map of the roofs is missing")?;
         let count = w.seeds.len().min(NODES as usize) as u32;
         let seeds = if w.seeds.is_empty() { cmd.data(&[0u32]) } else { cmd.data(&w.seeds) };
