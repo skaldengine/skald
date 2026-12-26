@@ -12,7 +12,12 @@ const OLD_SCENE: &[&str] =
     &["list", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
 
 pub fn list() -> Vec<Value> {
-    GROUPS.iter().map(|g| if *g == "scene" { scene() } else { group(g) }).collect()
+    let one = |g: &&str| match *g {
+        "scene" => scene(),
+        "land" => land(),
+        g => group(g),
+    };
+    GROUPS.iter().map(one).collect()
 }
 fn short(action: &Action) -> &'static str {
     action.name.split_once('.').map_or(action.name, |n| n.1)
@@ -28,6 +33,9 @@ fn group(group: &str) -> Value {
              'warnings' names what only you can decide."
         }
         "edit" => "Take back steps of the editor and of these tools. Needs a running editor or dev mode.",
+        "moves" => "The movement graphs in moves/.",
+        "cutscene" => "The cutscenes in cutscenes/.",
+        "land" => "The landscapes in lands/.",
         "git" => {
             "Versions of the whole game, on this computer only: keep one, see what changed, go back. Going back keeps \
              what is there first, and nothing is uploaded."
@@ -120,12 +128,37 @@ fn scene() -> Value {
     out["description"] = json!(out["description"].as_str().unwrap_or_default().to_string() + about);
     out
 }
+fn land() -> Value {
+    let mut out = group("land");
+    let other = super::tools::land();
+    let about = [&out, &other].map(|t| t["description"].as_str().unwrap_or_default().to_string()).join("\n");
+    out["description"] = json!(about);
+    let (all, new) = (&other["inputSchema"]["properties"], &mut out["inputSchema"]["properties"]);
+    for (name, schema) in all.as_object().into_iter().flatten() {
+        let own = std::mem::replace(&mut new[name], schema.clone());
+        match (name.as_str(), own.is_null()) {
+            (_, true) => {}
+            ("do", _) => {
+                let both = [&own, schema].map(|s| s["enum"].as_array().cloned().unwrap_or_default());
+                new[name]["enum"] = json!(both.concat());
+            }
+            _ => {
+                let texts = [&own, schema].map(|s| s["description"].as_str().unwrap_or_default().to_string());
+                new[name] = json!({ "description": format!("For add: {}. {}", texts[0], texts[1]) });
+            }
+        }
+    }
+    out
+}
 pub fn call(root: &Workspace, game: &str, group: &str, mut args: Map<String, Value>) -> Result<Value> {
     let names = || in_group(group).map(short).collect::<Vec<_>>().join(", ");
     let word = args.get("do").and_then(Value::as_str).with_context(|| format!("'do' is missing: {}", names()))?;
     let name = format!("{group}.{word}");
     if group == "scene" && !in_group(group).any(|a| a.name == name && args.contains_key("name")) {
         return tools::scene::call(root, game, args);
+    }
+    if group == "land" && !in_group(group).any(|a| a.name == name) {
+        return tools::land::call(root, game, args);
     }
     args.remove("do");
     let args = match in_group(group).find(|a| a.name == name) {

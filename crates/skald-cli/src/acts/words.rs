@@ -145,7 +145,7 @@ fn vector(text: &str) -> Option<Value> {
 }
 fn pair(text: &str) -> Option<(&str, &str)> {
     let (key, value) = text.split_once('=')?;
-    let fits = |c: char| c.is_alphanumeric() || "._-/\"".contains(c);
+    let fits = |c: char| c.is_alphanumeric() || "._-/#\"".contains(c);
     (!key.is_empty() && key.chars().all(fits)).then_some((key, value))
 }
 fn pairs(text: &str) -> Option<Value> {
@@ -219,6 +219,7 @@ mod tests {
             ),
             ("object.group", vec!["a", "b", "c", "crew"], json!({"what": ["a", "b", "c"], "name": "crew"})),
             ("object.group", vec!["a", "b", "--name", "crew"], json!({"what": ["a", "b"], "name": "crew"})),
+            ("object.align", vec!["a", "b", "x", "--to", "low"], json!({"what": ["a", "b"], "axis": "x", "to": "low"})),
             ("object.delete", vec!["a", "b"], json!({"what": ["a", "b"]})),
             ("object.move", vec!["a", "b", "--to", "c"], json!({"what": ["a", "b"], "to": "c"})),
             ("object.keep", vec!["a", "pos=1;0;2"], json!({"what": "a", "with": {"pos": [1, 0, 2]}})),

@@ -35,10 +35,10 @@ jobs:
             tests-Linux-${{ steps.tools.outputs.rust }}-
       - name: Compile
         run: |
-          bash scripts/ci/trim.sh
           python3 scripts/ci/stamp.py restore
           cargo check --tests --locked --profile fast --workspace
           cargo test --no-run --locked --profile fast --workspace
+          python3 scripts/ci/trim.py target/fast -- --locked --profile fast --workspace
           python3 scripts/ci/stamp.py save
           du -sm target
       - uses: actions/cache/save@v6

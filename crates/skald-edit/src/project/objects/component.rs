@@ -14,7 +14,7 @@ use skald_core::{
 const FOLDER: &str = "scripts/components/";
 
 impl Project {
-    fn opened(&mut self, stage: &Stage, what: &Value) -> Result<(Outline, Vec<usize>)> {
+    pub(super) fn opened(&mut self, stage: &Stage, what: &Value) -> Result<(Outline, Vec<usize>)> {
         let outline = self.outline(stage);
         let hits = outline.find_all(self, what)?;
         let Some(bare) = hits.iter().map(|i| &outline.all[*i]).find(|e| e.layers.is_empty()) else {

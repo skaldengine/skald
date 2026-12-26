@@ -2,6 +2,7 @@
 mod gaps;
 pub mod help;
 mod line;
+mod measure;
 mod on;
 #[cfg(test)]
 mod real;
@@ -21,7 +22,8 @@ use skald_edit::{
     actions::{ALL, Action, Args, find},
 };
 
-pub const GROUPS: &[&str] = &["object", "component", "prefab", "edit", "scene", "file", "git"];
+pub const GROUPS: &[&str] =
+    &["object", "component", "prefab", "edit", "scene", "land", "moves", "cutscene", "file", "git"];
 
 pub fn in_group(group: &str) -> impl Iterator<Item = &'static Action> {
     ALL.iter().filter(move |a| a.group() == group)

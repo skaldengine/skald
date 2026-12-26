@@ -1,7 +1,7 @@
 use super::desk::Desk;
 use crate::{
     acts,
-    dev::{Dev, Request, running},
+    dev::{Dev, Request, running, seen},
 };
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
@@ -33,6 +33,8 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
         let world = world.map(|w| w.borrow());
         running(world.as_deref(), &r.cmd, Args(r.args.clone()))?
     };
+    let cam = ed.look.view();
+    let args = seen(&r.cmd, args, || Some(([cam.pos, cam.pivot()], cam.fov)));
     let action = find(ALL, &r.cmd)?;
     let changes = action.effect == Effect::Changes && !args.yes("dry");
     let walks = changes && action.group() == "edit";
