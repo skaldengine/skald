@@ -694,7 +694,7 @@ The button at the top right chooses how the windows stand: *Default*, *Scene and
 
 *Save as …* makes a profile of your own out of the keys as they are now, for every project. It is a text file in the folder `keys` beside your other settings of Skald.
 
-The same key can do different things in different windows: Ctrl+Shift+F aligns with the view in the picture and finds a text everywhere else. The window you clicked last counts, a line at its top shows which one it is.
+The same key can do different things in different windows: Ctrl+Shift+F aligns with the view in the picture and finds a text everywhere else. The window you clicked last or dropped something into counts, a line at its top shows which one it is.
 
 ## Without hands
 
