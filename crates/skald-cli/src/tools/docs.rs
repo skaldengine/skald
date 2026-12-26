@@ -24,6 +24,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "editor",
     "seeing",
     "cli",
+    "objects",
     "scene-format",
     "2d",
     "land",
