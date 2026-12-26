@@ -5,7 +5,7 @@
 #include "raster_sight.slang"
 
 static const uint WOOD = 1 << 14;
-static const float BEHIND = .05;
+static const float BEHIND = .005;
 
 struct Push {
     Ref<Frame> f;
