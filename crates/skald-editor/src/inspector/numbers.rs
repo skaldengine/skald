@@ -50,7 +50,18 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
     let mut out = None;
     let row = ui.allocate_space(vec2(ui.available_width(), theme::ROW)).1;
     let w = (row.width() - 3.0 * (k - 1) as f32) / k as f32;
+    let fine = if step < 0.002 { 1e4 } else { 1e3 };
+    let shown = move |v: f64| trim((v * fine).round() / fine);
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let long = |i: usize| {
+        let text = shown(get(&vals[0], i)) + unit;
+        ui.painter().layout_no_wrap(text, font.clone(), theme::TEXT).size().x
+    };
+    let end = if k > 1 && which.clone().any(|i| long(i) > w - 6.0) { "" } else { unit };
     ui.scope(|ui| {
+        if k > 1 {
+            ui.spacing_mut().button_padding.x = 3.0;
+        }
         for c in 0..k {
             let i = first + c;
             let now: Vec<f64> = vals.iter().map(|v| get(v, i)).collect();
@@ -58,10 +69,8 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
             let same = now.iter().all(|v| *v as f32 == one as f32);
             let mut x = one;
             let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * c as f32, 0.0), vec2(w, theme::ROW));
-            let fine = if step < 0.002 { 1e4 } else { 1e3 };
-            let shown = move |v: f64| trim((v * fine).round() / fine);
             let said = RefCell::new(None);
-            let d = DragValue::new(&mut x).speed(step).suffix(unit).max_decimals(4).update_while_editing(false);
+            let d = DragValue::new(&mut x).speed(step).suffix(end).max_decimals(4).update_while_editing(false);
             let d = d.custom_formatter(move |v, _| shown(v)).custom_parser(|t| {
                 *said.borrow_mut() = Some(t.to_string());
                 sum::plain(t, unit)
