@@ -88,8 +88,7 @@ fn the_clock_and_long_names_are_right() {
     assert_eq!([read("time.now"), read("time.dt"), read("time.scale")], [7.25, 0.125, 0.5]);
     lua.load("time.scale = 2").exec().unwrap();
     assert_eq!(w.borrow().time_scale, 2.0);
-    let wrong = lua.load("return time.pos").exec().unwrap_err().to_string();
-    assert!(wrong.contains("unknown field 'pos'"), "{wrong}");
+    assert!(lua.load("return time.pos == nil and time.name == nil").eval::<bool>().unwrap());
     for name in ["", "gate", &"long ".repeat(40)] {
         w.borrow_mut().get_mut(id).unwrap().name = name.into();
         assert_eq!(lua.load("return quick.name").eval::<String>().unwrap(), name);

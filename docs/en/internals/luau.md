@@ -16,6 +16,10 @@ Luau turns `a - b` into one instruction for vectors only if it knows while compi
 
 An annotation changes no result: if something else arrives, the function goes on in the interpreter. Luau also has a way to find the types out while running (`LuauCodegenRuntimeFeedback`). It gives the same 5 to 6 ns without annotations, but it is switched off in Luau itself and can only be reached from C++, so the engine does not use it.
 
+## Which functions become machine code
+
+`script/hot.rs` counts which function runs whenever the watch knocks, once per millisecond of script. Ten knocks within 64 steps make a function machine code, and it stays that in the next scene. The first rule was three knocks at any time. That chose many short functions within the first seconds, and all 22 starter games were slower with machine code than without, by 5 % of the whole step on average and by up to 11 % (run 51869012551). The slowest step was twice as long because of the compiling. The likely reason: machine code is much larger than bytecode and every function lies on pages of its own, so a function that runs once per step has to be fetched from memory each time. Loops gain, everything else loses.
+
 ## Fields of an entity
 
 `e.pos` used to pass through a function in Luau that mlua generates, a table of getters, the frame that mlua puts around every call into Rust (room for an error, a net for panics), a search for the world and one for the entity. Hardly any of that is needed for a number that can be read. `script/quick/` puts itself in front of it for the fields that games use most, and for `time`. Before, `e.pos` cost 125 ns and `time.dt` 100 ns, while a turn of the loop around them cost 6 ns:

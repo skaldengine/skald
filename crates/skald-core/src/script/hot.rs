@@ -8,7 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-const ENOUGH: u32 = 3;
+const ENOUGH: u32 = 10;
+const STEPS: u32 = 64;
 const PER_STEP: Duration = Duration::from_micros(250);
 
 type Spot = (&'static str, usize);
@@ -21,7 +22,25 @@ fn known() -> MutexGuard<'static, HashSet<Spot>> {
 #[derive(Default)]
 struct Heat {
     hits: HashMap<Spot, u32>,
+    chosen: HashSet<Spot>,
     waiting: Vec<Function>,
+    steps: u32,
+}
+impl Heat {
+    fn hit(&mut self, spot: Spot, was_hot: bool) -> bool {
+        if self.chosen.contains(&spot) {
+            return false;
+        }
+        let hits = self.hits.entry(spot).or_default();
+        *hits += 1;
+        (was_hot || *hits >= ENOUGH) && self.chosen.insert(spot)
+    }
+    fn step(&mut self) {
+        self.steps += 1;
+        if self.steps.is_multiple_of(STEPS) {
+            self.hits.clear();
+        }
+    }
 }
 
 pub(super) fn begin(lua: &Lua) {
@@ -44,18 +63,18 @@ pub(super) fn feel(lua: &Lua, d: &Debug) {
         return;
     }
     let spot = (skald_work::name(&file), line);
-    let hits = heat.hits.entry(spot).or_default();
-    *hits += 1;
-    let was_hot = *hits == 1 && known().contains(&spot);
-    if was_hot || *hits == ENOUGH {
-        *hits = ENOUGH;
+    let was_hot = known().contains(&spot);
+    if heat.hit(spot, was_hot) {
         known().insert(spot);
         heat.waiting.push(d.function());
     }
 }
 
 pub(super) fn forge(lua: &Lua) -> R<()> {
-    let waiting = lua.app_data_mut::<Heat>().map(|mut h| std::mem::take(&mut h.waiting)).unwrap_or_default();
+    let Some(mut heat) = lua.app_data_mut::<Heat>() else { return Ok(()) };
+    heat.step();
+    let waiting = std::mem::take(&mut heat.waiting);
+    drop(heat);
     if waiting.is_empty() {
         return Ok(());
     }
@@ -164,6 +183,21 @@ return mix
             }
         });
         assert_eq!(made, 1);
+    }
+
+    #[test]
+    fn only_what_costs_much_in_every_step_is_chosen() {
+        let (little, much) = (("little", 1), ("much", 1));
+        let mut heat = Heat::default();
+        for step in 0..STEPS * 20 {
+            if step % STEPS < ENOUGH - 1 {
+                assert!(!heat.hit(little, false));
+            }
+            heat.step();
+        }
+        let chosen = (0..ENOUGH * 3).filter(|_| heat.hit(much, false)).count();
+        assert_eq!(chosen, 1);
+        assert!(heat.hit(("before", 1), true), "what was chosen in the last scene is chosen at once");
     }
 
     #[test]
