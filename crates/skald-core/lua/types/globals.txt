@@ -1,0 +1,66 @@
+declare world: World
+declare cam: Cam
+declare input: Input
+declare time: Time
+declare fx: Effects
+declare ui: Ui
+declare audio: Audio
+declare music: Music
+declare canvas: Canvas
+declare nav: Nav
+declare settings: Settings
+declare sim: Sim
+declare tape: Tape
+declare facts: Facts
+declare language: Language
+declare store: { [string]: any }
+declare UP: vector
+
+declare function v3(x: number?, y: number?, z: number?): vector
+declare function v2(x: number, y: number): vector
+declare function flat(v: vector): vector
+declare function dist(a: vector, b: vector): number
+declare function lerp(a: any, b: any, t: number): any
+declare function clamp(x: number, least: number, most: number): number
+declare function smooth(t: number): number
+declare function damp(a: any, b: any, rate: number, dt: number): any
+declare function wrap(degrees: number): number
+declare function yaw_to(from: vector, to: vector): number
+declare function dir_of(yaw: number): vector
+declare function turn(e: Object, yaw: number, rate: number, dt: number): ()
+declare function rand(least: number?, most: number?): number
+
+declare function go(f: (...any) -> ...any, ...: any): any
+declare function stop(flow: any): ()
+declare function freeze(on: boolean): ()
+declare function wait(seconds: number?): number
+declare function wait_real(seconds: number?): number
+declare function wait_for(f: () -> any, most: number?): any
+declare function tween(seconds: number, f: (k: number) -> ()): ()
+declare function tween_real(seconds: number, f: (k: number) -> ()): ()
+
+declare function on(name: string, f: (event: any) -> ()): () -> ()
+declare function emit(name: string, event: any?): ()
+declare function signal(name: string, on: boolean?): ()
+declare function on_tick(f: (dt: number, real: number) -> (), order: number?): () -> ()
+declare function on_draw(f: () -> (), order: number?): () -> ()
+
+declare function fade_to(brightness: number, seconds: number): ()
+declare function change_scene(name: string, seconds: number?): ()
+declare function play_music(name: string?, volume: number?, fade: number?): ()
+declare function tr(key: string, values: any?, text: string?): string
+declare function data(name: string): any
+declare function folder(name: string): { string }
+declare function pass(text: string?): ()
+declare function fail(text: string?): ()
+
+declare function component(keys: { [string]: any }?): any
+declare function old_part(part: any): any
+declare function slider(value: number, least: number, most: number, unit: string?): number
+declare function one_of(...: string): string
+declare function object(path: string?): Object
+declare function objects(...: string): { Object }
+declare function model(name: string?): string
+declare function sound(name: string?): string
+declare function need(kind: string): any
+declare function may(kind: string): any

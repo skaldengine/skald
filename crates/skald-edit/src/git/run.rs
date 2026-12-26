@@ -16,8 +16,14 @@ const FOREIGN: [&str; 9] = [
     "GIT_PREFIX",
     "GIT_LITERAL_PATHSPECS",
 ];
-const RULES: [&str; 5] =
-    ["core.fsmonitor=false", "core.safecrlf=false", "color.ui=false", "diff.relative=false", "user.useConfigOnly=true"];
+const RULES: [&str; 6] = [
+    "core.autocrlf=input",
+    "core.fsmonitor=false",
+    "core.safecrlf=false",
+    "color.ui=false",
+    "diff.relative=false",
+    "user.useConfigOnly=true",
+];
 const MISSING: &str =
     "Git is not installed, and versions need it. Get it from https://git-scm.com, then start Skald again";
 

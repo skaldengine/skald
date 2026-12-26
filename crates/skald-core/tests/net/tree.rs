@@ -43,8 +43,8 @@ type State = Vec<(String, Option<String>, bool, bool, Place)>;
 fn state(m: &Member, names: &[&str]) -> State {
     let w = m.game.world.borrow();
     let one = |n: &&str| {
-        let e = w.get(w.find(n)?)?;
-        let up = w.tree.parent(e.id).map(|up| w.get(up).unwrap().name.clone());
+        let e = w.get(w.find_path(n)?)?;
+        let up = w.tree.parent(e.id).map(|up| w.path_of(up).rsplit('/').next().unwrap_or_default().to_string());
         Some((n.to_string(), up, e.is_off(), e.is_drawn(), e.world_place()))
     };
     names.iter().filter_map(one).collect()
@@ -157,4 +157,26 @@ fn a_child_that_came_first_waits_for_its_parent() {
     run(&mut p, &a, 1.5);
     let now = is_alike(&p, &["sail", "wagon"]);
     assert!(now.len() == 2 && now[0].3 && now[0].1.as_deref() == Some("wagon"));
+}
+#[test]
+fn a_child_of_a_script_has_the_same_path_for_everybody() {
+    let (a, mut p) = party("net_tree_path", 0.05);
+    let is = |p: &Party, path: &str| {
+        for m in std::iter::once(&p.host).chain(&p.guests) {
+            let w = m.game.world.borrow();
+            let found = w.find(path).map(|id| w.path_of(id));
+            assert_eq!(found.as_deref(), Some(path));
+        }
+    };
+    let made = "branch = world:spawn({ name = 'branch', tags = { 'part' } })\n\
+                leaf = world:spawn({ name = 'leaf', parent = branch, tags = { 'part' } })";
+    say(&mut p.host, made);
+    run(&mut p, &a, 1.0);
+    is(&p, "branch/leaf");
+    say(&mut p.host, "branch.parent = world:find('house')");
+    run(&mut p, &a, 1.0);
+    is(&p, "house/branch/leaf");
+    say(&mut p.host, "leaf.parent = nil");
+    run(&mut p, &a, 1.0);
+    is(&p, "leaf");
 }
