@@ -124,11 +124,12 @@ impl Shapes {
             7 => {
                 self.run(Fill::Color, None);
                 let below = Shade { from: i.color, to: times(i.color, 1.0 - i.param), down: true };
-                if i.edge > 0.0 {
-                    self.quad(&to, whole, [0.0; 4], &Shade::one(i.color2), [0.0; 2]);
-                }
                 let e = i.edge.clamp(0.0, w.min(h) * 0.5);
-                self.quad(&to, [x + e, y + e, x + w - e, y + h - e], [0.0; 4], &below, [0.0; 2]);
+                let [l, t, r, b] = [x + e, y + e, x + w - e, y + h - e];
+                self.quad(&to, [l, t, r, b], [0.0; 4], &below, [0.0; 2]);
+                for side in [[x, y, x + w, t], [x, b, x + w, y + h], [x, t, l, b], [r, t, x + w, b]] {
+                    self.quad(&to, side, [0.0; 4], &Shade::one(i.color2), [0.0; 2]);
+                }
             }
             _ => {
                 self.run(Fill::Color, None);

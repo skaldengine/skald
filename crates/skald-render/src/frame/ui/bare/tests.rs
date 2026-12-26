@@ -56,11 +56,12 @@ fn a_frame_cuts_and_fades() {
 }
 #[test]
 fn an_edge_a_stroke_and_a_ring_are_made_of_triangles_too() {
-    let edge = UiItem { edge: 1.0, color2: [0.0, 0.0, 1.0, 1.0], ..item(7, [0.0, 0.0, 4.0, 4.0], RED) };
+    let half = [1.0, 0.0, 0.0, 0.5];
+    let edge = UiItem { edge: 1.0, color2: [0.0, 0.0, 1.0, 1.0], ..item(7, [0.0, 0.0, 4.0, 4.0], half) };
     let stroke = UiItem { uv: [0.0, 2.0, 4.0, 2.0], param: 1.0, ..item(6, [6.0, 0.0, 4.0, 4.0], RED) };
     let ring = UiItem { radius: 1.0, param: 0.5, ..item(3, [10.0, 0.0, 6.0, 6.0], RED) };
     let at = painted(&View { ui: vec![edge, stroke, ring], ..Default::default() });
     let red = [255, 0, 0, 255];
-    assert_eq!([at(0, 0), at(1, 1), at(7, 1), at(7, 3)], [[0, 0, 255, 255], red, red, NOTHING]);
+    assert_eq!([at(0, 0), at(1, 1), at(7, 1), at(7, 3)], [[0, 0, 255, 255], [128, 0, 0, 128], red, NOTHING]);
     assert_eq!([at(14, 2), at(11, 2)], [red, NOTHING], "half a ring lies on the right");
 }
