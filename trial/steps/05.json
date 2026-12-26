@@ -15,7 +15,7 @@
   "run": "sleep 6; $SKALD edit proposal p1"
  },
  {
-  "run": "sleep 15; $SKALD edit proposal p1; ls -la dist dist/*"
+  "run": "for i in $(seq 30); do $SKALD edit proposal p1 | grep -q running || break; sleep 3; done; $SKALD edit proposal p1; ls -la dist dist/*"
  },
  {
   "run": "skald --as Claude edit begin 'The game is finished'"
