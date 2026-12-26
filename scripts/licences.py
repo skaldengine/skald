@@ -5,14 +5,15 @@ TEXT = re.compile(r"^(licen[cs]e|copying|copyright|notice|unlicense)([-_.].*)?$"
 CODE = {".rs", ".c", ".cpp", ".h", ".py", ".toml", ".json"}
 
 
-def crates(root):
-    host = subprocess.run(["rustc", "-vV"], check=True, capture_output=True, text=True).stdout
-    host = re.search(r"host: (\S+)", host)[1]
+def crates(root, start="skald-cli", host=None):
+    if not host:
+        host = subprocess.run(["rustc", "-vV"], check=True, capture_output=True, text=True).stdout
+        host = re.search(r"host: (\S+)", host)[1]
     call = ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", host]
     r = subprocess.run(call, cwd=root, check=True, capture_output=True)
     m = json.loads(r.stdout)
     by_id, nodes = {p["id"]: p for p in m["packages"]}, {n["id"]: n for n in m["resolve"]["nodes"]}
-    todo, seen = [p["id"] for p in m["packages"] if p["name"] == "skald-cli"], set()
+    todo, seen = [p["id"] for p in m["packages"] if p["name"] == start], set()
     while todo:
         i = todo.pop()
         if i in seen:
