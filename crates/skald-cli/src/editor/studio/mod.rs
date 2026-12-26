@@ -115,6 +115,15 @@ impl Studio {
         }
         self.build.is_some() || self.now.as_ref().is_some_and(|n| n.left > 0) || ed.library.thumbs.waiting() > 0
     }
+    pub fn rest(&mut self, gpu: &Gpu, ed: &mut Editor) {
+        if !matches!(self.room, Room::Open(_)) {
+            return;
+        }
+        let owed = [self.now.take().and_then(|n| n.entry), self.build.take().and_then(|b| b.1)];
+        owed.into_iter().flatten().for_each(|e| ed.library.thumbs.again(e));
+        gpu.wait_idle();
+        (self.room, ed.preview.shown) = (Room::Closed, None);
+    }
     pub fn plays(&self) -> bool {
         self.build.is_none() && self.now.as_ref().is_some_and(|n| n.entry.is_none() && n.want.runs())
     }

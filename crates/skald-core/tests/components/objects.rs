@@ -41,6 +41,29 @@ fn spawn_find_and_paths() {
     assert!(p.error("lamp.name = 'a/b'").contains("/ separates parent and child"));
 }
 #[test]
+fn of_several_with_one_name_the_nearest_to_the_top_is_found() {
+    let mut p = play("same_name");
+    p.eval(
+        "house = world:spawn({ name = 'house' })\n\
+         room = world:spawn({ parent = house, name = 'room' })\n\
+         deep = world:spawn({ parent = room, name = 'gate' })\n\
+         first = world:spawn({ parent = house, name = 'gate' })\n\
+         yard = world:spawn({ name = 'yard' })\n\
+         second = world:spawn({ parent = yard, name = 'gate' })",
+    );
+    yes(
+        &mut p,
+        &[
+            "world:find('gate') == first and house:find('gate') == first and room:find('gate') == deep",
+            "world:find('room/gate') == deep and world:find('yard/gate') == second and yard:find('gate') == second",
+        ],
+    );
+    p.eval("first:remove()");
+    yes(&mut p, &["world:find('gate') == second and house:find('gate') == deep"]);
+    p.eval("top = world:spawn({ name = 'gate' })");
+    yes(&mut p, &["world:find('gate') == top and world:find('/gate') == top"]);
+}
+#[test]
 fn what_stands_in_a_group_answers_to_its_own_name() {
     let mut p = play("group");
     p.eval(

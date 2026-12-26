@@ -53,6 +53,8 @@ pub struct Pending {
     pub proposals: Proposals,
     pub news: News,
     pub(super) asked: Option<super::reject::Asked>,
+    pub(super) look: Option<super::look::Look>,
+    pub(super) running: Option<(u32, crate::job::Job)>,
     list: Vec<Entry>,
     tasks: Vec<Task>,
     count: u64,

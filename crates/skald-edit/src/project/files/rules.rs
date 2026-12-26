@@ -5,7 +5,7 @@ use super::{
 use anyhow::{Result, bail, ensure};
 use skald_core::files::{check_name, within};
 
-const FIXED: [&str; 21] = [
+const FIXED: [&str; 22] = [
     "game.toml",
     "materials.toml",
     "ui.toml",
@@ -24,6 +24,7 @@ const FIXED: [&str; 21] = [
     "playtest.toml",
     "calm.toml",
     "imports.toml",
+    "assets.toml",
     "package.toml",
     "packages.toml",
     "packages.lock",
@@ -42,6 +43,7 @@ impl Project {
         within(&self.game, path).is_ok_and(|p| p.is_dir())
     }
     pub(super) fn may_leave(&self, path: &str) -> Result<()> {
+        ensure!(self.brought(path).is_none(), "{path} belongs to a package, so it can only be read here");
         ensure!(self.is_there(path), "There is no {path} in this game");
         let top = path.split('/').next().unwrap_or_default();
         ensure!(!FOREIGN.contains(&top) && !top.starts_with('.'), "{path} does not belong to the files of the game");

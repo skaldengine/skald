@@ -76,7 +76,7 @@ leave_out = ["probe"]          # the scene for trying things out
 | `lands/` | Heights and pictures too. Of each landscape the computed raster comes along, so no player waits for its erosion |
 | `models/`, `textures/`, skies | Prepared for the graphics card, and only what is used |
 | `packages/` | The packages the game uses, without their example scenes |
-| `bots/`, `pictures/`, `imports.toml`, `art/` | No |
+| `bots/`, `pictures/`, `imports.toml`, `assets.toml`, `art/` | No |
 | Scenes named in `leave_out` | No. Their scripts yes |
 | Notes, `.blend` files, `README.md` | No |
 

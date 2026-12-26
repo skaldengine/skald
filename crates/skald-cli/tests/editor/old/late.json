@@ -1,0 +1,10 @@
+[
+  {"settle": 120},
+  {"run": "window.reset"}, {"wait": 10},
+  {"key": "F5"}, {"wait": 120},
+  {"shot": "cache/editor/test/1_stopped.png"},
+  {"await": "The script stopped with an error. Click to see the line"},
+  {"await": "Add the package platformer"},
+  {"key": "Shift+F5"}, {"wait": 30},
+  {"shot": "cache/editor/test/2_back.png"}
+]

@@ -53,3 +53,10 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 - **The mark of a build is written first, the table of contents last.** A build that was interrupted is recognised by the next one and cannot be read by mistake. `crates/skald-files/src/write.rs`
 - **Asking for all drives must not touch them.** A missing network drive answers after seconds. `crates/skald-files/src/personal.rs`
 - **The films of the website are not in Git.** They are too large for it and lie next to the release `v0.0.1`. Without them the page shows stills. `.github/workflows/pages.yml`
+
+## Examples of packages
+
+- **What `example/` of a package has is lent for one scene.** `Assets::for_example` makes a copy of the assets whose packages have a stage, and only the world and the scripts of that scene get it. The assets of the game never change, so there is nothing to put back. `crates/skald-core/src/assets/example.rs`
+- **Actions of an example stand after those of the game.** A pressed key is a bit at the place of its action, in recordings and over the network. Anything inserted before would press other keys. `crates/skald-ui/src/input/actions/example.rs`
+- **The store of the game travels inside the store of the example**, as `_home`. Recordings, rewinding, reloading and a restart carry the store along anyway, a second field would have to be added to each of them. Only the store of the game is written to the disk. `crates/skald-core/src/save/home.rs`
+- **What the graphics card or the sound output loads at the start is not lent.** It would have to be loaded and let go in the middle of a game. `ONLY_IN_A_GAME` in `crates/skald-packages/src/stage.rs` lists it, and a warning names the files.

@@ -1,4 +1,4 @@
-use super::{Component, Field, Want, describe::MOVES, engine, look, own, tidy::tidy};
+use super::{Component, Components, Field, Want, describe::MOVES, engine, look, own, tidy::tidy};
 use crate::EntityDesc;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -14,26 +14,30 @@ struct Said {
     components: BTreeMap<String, Table>,
 }
 
-pub fn written(e: &EntityDesc) -> Table {
-    let Said { mut own, components } = said(e);
-    for component in engine::all() {
-        let Some(all) = components.get(&component.name) else { continue };
-        own.insert(component.name.clone(), short(&component, all));
+pub fn written(e: &EntityDesc, known: &Components) -> Table {
+    let Said { mut own, components } = said(e, known);
+    for component in known.iter() {
+        let word = known.word(component);
+        let Some(all) = components.get(&word) else { continue };
+        own.insert(word, short(component, all));
     }
     own
 }
-pub fn changed(now: &EntityDesc, before: &EntityDesc) -> Table {
-    let (now, before) = (said(now), said(before));
+pub fn changed(now: &EntityDesc, before: &EntityDesc, known: &Components) -> Table {
+    let (now, before) = (said(now, known), said(before, known));
     let usual = |key: &str| own().field(key).or(look().field(key)).and_then(|f| f.default.clone());
     let mut out = Table::new();
     apart(&now.own, &before.own, "", usual, &mut out);
-    for component in engine::all() {
-        let name = &component.name;
+    for component in known.iter() {
+        let name = &known.word(component);
         match (now.components.get(name), before.components.get(name)) {
-            (Some(all), None) => drop(out.insert(name.clone(), short(&component, all))),
+            (Some(all), None) => drop(out.insert(name.clone(), short(component, all))),
             (None, Some(_)) => drop(out.insert(name.clone(), json!(false))),
             (Some(now), Some(before)) => {
-                let usual = |key: &str| component.field(key)?.default.clone();
+                let usual = |key: &str| match key {
+                    "active" => Some(json!(true)),
+                    key => component.field(key)?.default.clone(),
+                };
                 apart(now, before, &format!("{name}."), usual, &mut out);
             }
             _ => {}
@@ -56,7 +60,7 @@ fn short(component: &Component, all: &Table) -> Value {
         None => Value::Object(all.clone()),
     }
 }
-fn said(e: &EntityDesc) -> Said {
+fn said(e: &EntityDesc, known: &Components) -> Said {
     let mut out = Said::default();
     let Ok(Value::Object(all)) = serde_json::to_value(e) else { return out };
     out.own = other(&look().fields, &all);
@@ -92,6 +96,13 @@ fn said(e: &EntityDesc) -> Said {
         if let Some(table) = tables.get(component.name.as_str()) {
             out.components.insert(component.name.clone(), other(&component.fields, table));
         }
+    }
+    for (word, value) in &e.components {
+        let Ok(component) = known.find(word) else { continue };
+        let all = component.table(value);
+        let mut own = other(&component.fields, &all);
+        own.extend(all.get("active").filter(|on| **on == json!(false)).map(|on| ("active".to_string(), on.clone())));
+        out.components.insert(known.word(component), own);
     }
     out
 }

@@ -78,7 +78,7 @@ fn open(root: &Workspace, game: &str) -> Result<Assets> {
     let m = a.all_models()?;
     a.ready(&m)?;
     a.load_infos(&m)?;
-    a.saves = Default::default();
+    (a.saves, a.trials) = Default::default();
     Ok(a)
 }
 fn plans(a: &Assets, only: Option<&str>) -> Result<Vec<String>> {

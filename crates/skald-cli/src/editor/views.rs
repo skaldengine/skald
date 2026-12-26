@@ -1,4 +1,6 @@
+use crate::engine::Engine;
 use skald_editor::Editor;
+use skald_render::PRESETS;
 use std::time::{Duration, Instant};
 
 const SETTLE: u32 = 40;
@@ -18,6 +20,10 @@ pub struct Turn {
     pub scene: bool,
     pub game: bool,
     pub goes: bool,
+}
+
+pub fn is_weak(e: &Engine) -> bool {
+    e.a.desk.settings.base() == PRESETS[0] || e.gpu.limits.is_small()
 }
 
 impl Views {

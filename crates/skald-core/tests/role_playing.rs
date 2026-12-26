@@ -1,4 +1,7 @@
 #[allow(dead_code)]
+#[path = "steps/support.rs"]
+mod body;
+#[allow(dead_code)]
 mod support;
 
 use skald_core::script::Game;
@@ -73,23 +76,40 @@ fn whom_the_hero_looks_at_offers_itself() {
     assert_eq!(press(&mut g), "2 wren");
 }
 
+const PAIR: &str = "[camera]\npos = [3, 2, 5]\ntarget = [3, 1, 0]
+[[entity]]\nname = \"hero\"\ncharacter = \"man\"\npos = [3, 0, 1.6]
+[[entity]]\nname = \"wren\"\ncharacter = \"man\"\npos = [3, 0, 0]\n";
+const MAN: &str = "model = \"man\"\nanims = \"a\"\nidle = \"stands\"\nradius = 0.3\nheight = 1.8\n";
+const STANDS: &str = "[stands]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n";
+
+fn first_shot(name: &str, how: &str) -> [f32; 2] {
+    let script = format!(
+        "local view = require('skald/dialogue/camera')
+        function start()
+            head = view.head(world:find('wren'))
+            require('skald/dialogue').start('wren'{how})
+        end"
+    );
+    let files = [
+        ("scenes/s.toml", PAIR),
+        ("scripts/s.luau", &script),
+        ("characters/man.toml", MAN),
+        ("anims/a.toml", STANDS),
+        ("dialogue/cast.toml", CAST),
+        ("dialogue/wren.talk", TALK),
+    ];
+    let mut a = game(name, &files);
+    let mut m = skald_asset::MeshInfo::default();
+    m.bones = body::bones();
+    a.models.insert("man".into(), std::sync::Arc::new(m));
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    ["cam.pos - v3(3, 2, 5)", "head - v3(3, 1.6, 0)"]
+        .map(|way| g.eval(&format!("return vector.magnitude({way})")).unwrap().parse().unwrap())
+}
 #[test]
 fn a_conversation_cuts_to_its_first_shot_unless_it_is_told_to_glide() {
-    let scene = "[camera]\npos = [0, 2, 5]\ntarget = [0, 1, 0]
-        [[entity]]\nname = \"hero\"\npos = [0, 0, 1.6]\n[[entity]]\nname = \"wren\"\n";
-    let far = |name: &str, how: &str| -> f32 {
-        let script = format!("function start() require('skald/dialogue').start('wren'{how}) end");
-        let files = [
-            ("scenes/s.toml", scene),
-            ("scripts/s.luau", &script),
-            ("dialogue/cast.toml", CAST),
-            ("dialogue/wren.talk", TALK),
-        ];
-        let a = game(name, &files);
-        let mut g = Game::new(&a, "s", Default::default()).unwrap();
-        run(&mut g, &a, 5);
-        g.eval("return vector.magnitude(cam.pos - v3(0, 2, 5))").unwrap().parse().unwrap()
-    };
-    let (cut, glide) = (far("role_cut", ""), far("role_glide", ", { blend = 2 }"));
+    let ([cut, head], [glide, _]) = (first_shot("role_cut", ""), first_shot("role_glide", ", { blend = 2 }"));
     assert!(cut > 1.0 && glide < 0.3, "{cut} {glide}");
+    assert!(head < 0.3, "in the first frame the head is {head} m away from where it belongs");
 }

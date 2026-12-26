@@ -51,7 +51,7 @@ pub(super) fn keep(g: &Game, p: Option<&Path>) -> Result<()> {
     if !w.store_dirty {
         return Ok(());
     }
-    let all = serde_json::to_vec_pretty(&w.store)?;
+    let all = serde_json::to_vec_pretty(w.store_of_game())?;
     files::save(p, &all).with_context(|| format!("{} cannot be written", p.display()))?;
     w.store_dirty = false;
     Ok(())

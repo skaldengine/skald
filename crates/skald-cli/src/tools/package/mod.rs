@@ -8,6 +8,7 @@ mod line;
 mod list;
 mod new;
 mod own;
+mod permit;
 mod remove;
 mod shop;
 mod source;
@@ -20,11 +21,11 @@ mod update;
 mod uses;
 mod what;
 
+pub use card::{Card, text as cards};
 pub use line::Cmd;
 
 use crate::{client::pretty, place::Place};
 use anyhow::{Result, bail, ensure};
-use card::Card;
 use serde::Deserialize;
 use shop::Shop;
 use skald_core::files::Workspace;
@@ -39,6 +40,10 @@ use table::ALL;
 pub fn run(here: &Place, cmd: &Cmd) -> Result<()> {
     let game = here.game().map(String::from).map_err(|e| format!("{e:#}"));
     let mut shop = Shop::open(&here.root, game)?;
+    if let Some(answer) = permit::permit(here, &mut shop, cmd)? {
+        println!("{}", pretty(&answer));
+        return Ok(());
+    }
     let mut value = on(&mut shop, cmd.name, &cmd.args)?;
     if value.get("ask").is_some() && is_asked() {
         if !says_yes(&format!("{}Install?", card::text(&Vec::<Card>::deserialize(&value["ask"])?)))? {
@@ -52,9 +57,13 @@ pub fn run(here: &Place, cmd: &Cmd) -> Result<()> {
     println!("{}", pretty(&value));
     Ok(())
 }
-pub fn fetch_for(root: &Workspace, game: &str) -> Result<()> {
-    let mut shop = Shop::open(root, Ok(game.into()))?;
-    on(&mut shop, "package.fetch", &Args::default()).map(drop)
+pub fn fetch_for(root: &Workspace, game: &str, yes: bool) -> Result<Vec<Card>> {
+    fetch_all(&mut Shop::open(root, Ok(game.into()))?, yes)
+}
+fn fetch_all(shop: &mut Shop, yes: bool) -> Result<Vec<Card>> {
+    shop.shown = yes;
+    let value = on(shop, "package.fetch", &Args::from(json!({ "yes": yes })))?;
+    Ok(value.get("ask").map(Vec::<Card>::deserialize).transpose()?.unwrap_or_default())
 }
 pub fn add_to(root: &Workspace, game: &str, names: &[String]) -> Result<()> {
     take_all(&mut Shop::open(root, Ok(game.into()))?, names)

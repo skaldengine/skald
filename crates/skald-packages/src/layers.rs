@@ -11,6 +11,10 @@ impl Packages {
                 out.push((at, text));
             }
         }
+        if let Some(at) = self.lent(rel).filter(|_| rel.starts_with("texts/")) {
+            let text = files::read_to_string(&at)?;
+            out.push((at, text));
+        }
         Ok(out)
     }
 }

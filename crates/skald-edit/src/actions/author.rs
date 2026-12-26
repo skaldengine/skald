@@ -106,6 +106,9 @@ impl Default for Agents {
     }
 }
 impl Agents {
+    pub fn asks_outside(&self) -> bool {
+        self.review != Review::Off
+    }
     pub fn is_large(&self, objects: usize, files: usize) -> bool {
         self.ask_before_large_delete && (objects > self.large_delete || files > 0)
     }

@@ -249,9 +249,9 @@ fn nothing_wrong(all: &[Entry], check: Check) {
         }
         found
     };
+    let compilers = thread::available_parallelism().map_or(1, |n| n.get().min(4));
     let mut found: Vec<String> = thread::scope(|s| {
-        let running: Vec<_> =
-            (0..thread::available_parallelism().map_or(1, |n| n.get())).map(|_| s.spawn(work)).collect();
+        let running: Vec<_> = (0..compilers).map(|_| s.spawn(work)).collect();
         running.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
     found.sort();

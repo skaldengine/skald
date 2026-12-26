@@ -67,6 +67,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **A view may only be drawn if its last picture has the other parity.** Images with a history come in pairs, and `n & 1` says which one is written. A view that draws less often would otherwise read the image it is writing. `make_due` moves `n` on, `is_due` asks. The editor puts the picture off instead, see `Views::owe`.
 - **Figures take over their pose as the previous one after the last picture, not after the first.** Otherwise the second picture sees no motion. `set_follows` tells the first one that another comes, a split screen does the same with `part.more`. `figures::settle`
 - **What measures itself pauses while there are two.** Soft changes of levels and the budget of distant trees assume one camera.
+- **There is one gallery with the pictures of a 2D game, the view that is being drawn has it.** Each `Flat` once had its own, and with both views visible every sprite was loaded twice, on an Intel UHD out of the 4 GB that the programs share. `Renderer::share_art` hands it over with every swap.
 - **A view nobody sees gives back its images.** It gets them after four pictures in its place, so that a start and a stop do not build them for nothing.
 
 ## Glass, water, smoke
