@@ -2,6 +2,7 @@ use super::{
     R, TOPICS,
     access::Shared,
     code,
+    debug::{self, Probe},
     error::{clean, err},
     fault::Faults,
     net::SharedNet,
@@ -11,22 +12,25 @@ use super::{
     watch::Watch,
 };
 use crate::{assets::Assets, scene::SceneDesc};
-use anyhow::Result;
+use anyhow::{Result, bail};
 use mlua::{Function, Lua, LuaSerdeExt, MultiValue};
-use std::path::Path;
+use std::{cell::RefCell, path::Path, rc::Rc};
 
 const PRELUDE: &str = include_str!("../../lua/prelude.luau");
 
 pub struct Script {
     pub lua: Lua,
     pub watch: Watch,
-    tick: Option<Function>,
-    pub(super) draw: Option<Function>,
+    tick: RefCell<Option<Function>>,
+    pub(super) draw: RefCell<Option<Function>>,
     pub(super) dispatch: Function,
     advance: Function,
     pub(super) paint: Function,
     pub(super) bot: Option<Function>,
     pub files: Read,
+    pub(super) probe: Option<Rc<Probe>>,
+    opening: RefCell<Option<Function>>,
+    pub(super) asleep: bool,
 }
 
 impl Script {
@@ -57,36 +61,91 @@ impl Script {
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
         #[cfg(not(target_family = "wasm"))]
-        super::hot::begin(&lua);
+        if debug::attached() {
+            lua.enable_jit(false);
+        } else {
+            super::hot::begin(&lua);
+        }
         let watch = Watch::new(&lua);
         lua.globals().raw_set("_late", watch.late(&lua)?)?;
+        let probe = Probe::open(&lua, &watch)?;
         let call = watch.call();
-        code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
+        code::run::<()>(&lua, "skald/prelude.luau", PRELUDE)?;
         store::wake(&lua)?;
         files.borrow_mut().extend(a.packs.path(file));
         parts::wire(&lua, None)?;
-        code::chunk(&lua, file, &src).exec()?;
         drop(call);
         let g = lua.globals();
-        let f = |n: &str| g.get::<Option<Function>>(n);
+        let own = |n: &str| guarded(&probe, g.get(n)?);
         let s = Self {
-            tick: f("tick")?,
-            draw: f("draw")?,
-            dispatch: g.get("_dispatch")?,
-            advance: g.get("_advance")?,
-            paint: g.get("_paint")?,
+            tick: Default::default(),
+            draw: Default::default(),
+            dispatch: own("_dispatch")?,
+            advance: own("_advance")?,
+            paint: own("_paint")?,
             bot: None,
+            opening: RefCell::new(Some(guarded(&probe, code::load(&lua, file, &src)?)?)),
+            asleep: false,
             watch,
             files,
+            probe,
             lua: lua.clone(),
         };
-        let call = s.watch.call();
-        parts::wire(&lua, None)?;
-        if let Some(st) = f("start")? {
-            g.get::<Function>("go")?.call::<()>(st)?;
+        s.probe.iter().for_each(|p| p.ready());
+        if s.probe.is_none() || debug::inside() {
+            s.open()?;
         }
-        drop(call);
         Ok(s)
+    }
+    fn open(&self) -> R<()> {
+        let Some(run) = self.opening.take() else { return Ok(()) };
+        {
+            let _call = self.watch.call();
+            run.call::<()>(())?;
+        }
+        let _call = self.watch.call();
+        let g = self.lua.globals();
+        let f = |n: &str| g.get::<Option<Function>>(n)?.map(|f| guarded(&self.probe, f)).transpose();
+        self.tick.replace(f("tick")?);
+        self.draw.replace(f("draw")?);
+        parts::wire(&self.lua, None)?;
+        match g.get::<Option<Function>>("start")? {
+            Some(start) => g.get::<Function>("go")?.call(start),
+            None => Ok(()),
+        }
+    }
+    pub(super) fn is_closed(&self) -> bool {
+        self.opening.borrow().is_some()
+    }
+    pub(super) fn awake(&self) -> Result<()> {
+        if self.asleep {
+            bail!("The script is stopped, so nothing else can run in it. Let it go on first: skald debug continue");
+        }
+        Ok(())
+    }
+    pub(super) fn ready(&self) -> Result<()> {
+        self.awake()?;
+        self.open().map_err(clean)
+    }
+    pub(super) fn guarded(&self, f: Function) -> R<Function> {
+        guarded(&self.probe, f)
+    }
+    #[cfg(feature = "debug")]
+    pub(super) fn echo(&self) -> Self {
+        Self {
+            lua: self.lua.clone(),
+            watch: self.watch.clone(),
+            tick: Default::default(),
+            draw: Default::default(),
+            dispatch: self.dispatch.clone(),
+            advance: self.advance.clone(),
+            paint: self.paint.clone(),
+            bot: None,
+            files: self.files.clone(),
+            probe: None,
+            opening: Default::default(),
+            asleep: true,
+        }
     }
     pub fn tick(&self, w: &Shared) -> Result<()> {
         let _call = self.watch.call();
@@ -99,15 +158,17 @@ impl Script {
         wrong.hear(super::hot::forge(&self.lua));
         wrong.hear(parts::wire(&self.lua, None));
         wrong.hear(self.advance.call::<()>((dt, real)));
-        if let Some(t) = &self.tick {
+        if let Some(t) = &*self.tick.borrow() {
             wrong.hear(t.call::<()>(dt));
         }
         wrong.end()
     }
     pub fn eval(&self, code: &str) -> Result<String> {
+        self.ready()?;
         self.run(code).map_err(clean)
     }
     pub fn json(&self, code: &str) -> Result<serde_json::Value> {
+        self.ready()?;
         let _call = self.watch.call();
         let v = self.lua.load(code).set_name("=eval").eval::<mlua::Value>();
         v.and_then(|v| self.lua.from_value(v)).map_err(clean)
@@ -119,6 +180,9 @@ impl Script {
         let show: Function = self.lua.globals().get("_show")?;
         Ok(v.into_iter().map(|v| show.call::<String>(v)).collect::<R<Vec<_>>>()?.join(" "))
     }
+}
+fn guarded(probe: &Option<Rc<Probe>>, f: Function) -> R<Function> {
+    probe.as_ref().map_or(Ok(f.clone()), |p| p.guard(f))
 }
 pub fn compile(p: &Path) -> Result<()> {
     let n = p.file_name().unwrap_or_default().to_string_lossy();

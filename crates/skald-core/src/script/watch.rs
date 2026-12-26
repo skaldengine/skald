@@ -32,6 +32,7 @@ pub struct Hot {
     pub function: &'static str,
     pub share: f32,
 }
+#[derive(Clone)]
 pub struct Watch(Arc<Inner>);
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -70,6 +71,10 @@ impl Watch {
         lua.create_function(move |_, ()| Ok(state.upgrade().is_some_and(|s| s.hits.load(Relaxed) > LIMIT)))
     }
     pub fn call(&self) -> Call<'_> {
+        self.fresh();
+        Call(&self.0)
+    }
+    pub(super) fn fresh(&self) {
         self.0.hits.store(0, Relaxed);
         self.0.next.store(0, Relaxed);
         self.0.on.store(true, Relaxed);
@@ -78,7 +83,6 @@ impl Watch {
         } else {
             KNOCKER.wake();
         }
-        Call(&self.0)
     }
     pub fn hot(&self) -> (Vec<Hot>, u32) {
         let seen = lock(&self.0.seen);

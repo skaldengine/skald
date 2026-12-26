@@ -78,6 +78,7 @@ unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
 mlua = { version = "0.12", features = ["luau", "vendored", "serde"] }
+corosensei = "0.3"
 rapier2d = "0.36"
 rapier3d = { version = "0.36", features = ["parallel", "debug-render"] }
 spade = "2.15"

@@ -2,7 +2,7 @@ mod knock;
 mod seats;
 
 use super::{
-    Pack,
+    Pack, Password,
     folk::Folk,
     greet::{ASK, Info, KNOCK, read_ask, tell},
     seat::{Bans, Gate, Seat},
@@ -22,7 +22,7 @@ pub struct Rules {
     pub players: usize,
     pub watchers: Range<usize>,
     pub per_address: usize,
-    pub password: Key,
+    pub password: Password,
     pub tokens: Option<Key>,
     pub rate: f64,
     pub grace: Time,
@@ -45,6 +45,7 @@ pub(super) struct Pending {
 }
 pub struct Host {
     pub rules: Rules,
+    password: Key,
     pub info: Option<Info>,
     cookies: Key,
     seats: Vec<Option<Seat>>,
@@ -71,8 +72,10 @@ const SHY: u64 = 128;
 impl Host {
     pub fn new(rules: Rules) -> Self {
         let seats = (0..rules.players.max(rules.watchers.end)).map(|_| None).collect();
+        let password = rules.password.key(&rules.pair.public);
         Self {
             rules,
+            password,
             info: None,
             cookies: random(),
             seats,

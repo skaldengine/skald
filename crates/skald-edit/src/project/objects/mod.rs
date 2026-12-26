@@ -1,11 +1,13 @@
 mod add;
 mod apply;
+mod arrange;
 mod component;
 mod copy;
 mod differs;
 mod drop;
 mod files;
 mod find;
+mod ground;
 mod held;
 mod item;
 mod keys;
@@ -21,14 +23,18 @@ mod spot;
 mod stage;
 mod unpack;
 mod values;
+mod vary;
 mod view;
 
 pub(crate) use add::New;
+pub(crate) use arrange::Order;
 pub(crate) use copy::Twins;
+pub use ground::Standing;
 pub use item::WorldPlace;
 pub(crate) use outline::{Entry, Layer, Outline};
 pub(crate) use relocate::{Aim, Moved};
 pub(crate) use stage::Stage;
+pub(crate) use vary::Chance;
 pub use view::{ObjectValues, Objects};
 
 pub(in crate::project) use held::Held;
