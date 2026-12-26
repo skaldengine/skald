@@ -191,7 +191,7 @@ fn frames(ui: &mut Ui, cx: &mut Cx) {
     let d = &mut cx.ed.debug;
     let (mut frame, mut course) = (None, None);
     if widgets::section(ui, "Called from", icons::STACK, true, |_| {}) {
-        for f in &d.seen.frames {
+        for f in d.seen.frames.iter().filter(|f| f.file != "skald/debug") {
             let short = f.file.strip_prefix("scripts/").unwrap_or(&f.file);
             let text = format!("{}   {short}:{}", f.name, f.line);
             if row(ui, f.id == d.seen.frame, 10.0, "", &text, "").clicked() {

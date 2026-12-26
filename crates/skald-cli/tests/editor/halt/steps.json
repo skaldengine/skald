@@ -38,6 +38,7 @@
   { "shot": "cache/editor/test/6_stopped_side_by_side.png" },
   { "scroll": { "at": { "element": "angle", "kind": "row", "inside": "Scripts" }, "by": -20 } }, { "wait": 10 },
   { "check": { "element": "Called from", "kind": "section", "inside": "Scripts", "open": true } },
+  { "miss": "skald/debug" },
   { "shot": "cache/editor/test/7_called_from.png" },
   { "run": "window.reset" }, { "wait": 5 },
   { "panel": "scripts" }, { "wait": 10 },
