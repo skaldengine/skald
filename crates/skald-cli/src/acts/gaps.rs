@@ -17,7 +17,7 @@ const IN_A_WINDOW: &[(&str, &str)] = &[
     ("effects", "effect list"),
     ("game", "pause, press, resume, step"),
     ("inspector", "component list, component new, component remove, object unset, prefab apply, prefab changes"),
-    ("inspector", "prefab revert, prefab variant, query, set"),
+    ("inspector", "prefab revert, query, set"),
     ("library", "model list"),
     ("material", "material list"),
     ("packages", "package add, package check, package fetch, package new, package own, package remove"),
@@ -58,7 +58,8 @@ const NOT_IN_THE_EDITOR: &[(&str, &str)] = &[
     ),
     ("it is for the terminal of a human", "blender, edit, example, merge-file, package clean, play, types, upgrade"),
     ("it is for the terminal of a human", "vscode"),
-    ("it is for other programs", "directory, host, mcp, net, net find, net relay, net sim, net token"),
+    ("the editor has no button for it yet", "prefab variant"),
+    ("it is for other programs", "directory, host, mcp, net, net find, net relay, net sim, net stats, net token"),
 ];
 
 const ONLY_OVER_MCP: &[(&str, &str)] = &[("project open", "on the command line it is --game")];
@@ -156,7 +157,10 @@ fn the_tools_leave_room_for_the_work() {
     let all = mcp::list();
     let total: usize = all.iter().map(size).sum();
     let each: Vec<String> = all.iter().map(|t| format!("{} {}", t["name"].as_str().unwrap(), size(t))).collect();
-    println!("tools over MCP: {} with {total} bytes: {}", all.len(), each.join(", "));
+    let new = ["project", "stock", "measure", "data", "editor"];
+    let old: usize = all.iter().filter(|t| !new.contains(&t["name"].as_str().unwrap())).map(size).sum();
+    let old = old + size(&mcp::old_editor());
+    assert!(total < 1, "BEFORE {} tools {old} bytes, AFTER {} tools {total} bytes: {each:?}", all.len() - 4, all.len());
     assert!(total < MOST, "{total} bytes are read by every agent at every start, {MOST} are allowed: {each:?}");
 }
 const MOST: usize = 80_000;

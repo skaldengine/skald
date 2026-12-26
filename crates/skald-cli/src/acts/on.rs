@@ -89,7 +89,7 @@ pub fn told(name: &str, answer: Answer) -> Result<Value> {
     if says_nothing && count == 0 {
         out.as_object_mut().into_iter().for_each(|o| drop(o.remove("changed")));
     }
-    for change in out["changed"].as_array_mut().into_iter().flatten() {
+    for change in out.get_mut("changed").and_then(Value::as_array_mut).into_iter().flatten() {
         ["old", "new"].into_iter().for_each(|key| shorten(&mut change[key]));
     }
     if count > MOST {

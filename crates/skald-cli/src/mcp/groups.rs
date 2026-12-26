@@ -227,3 +227,10 @@ pub fn call(root: &Workspace, game: &str, group: &str, mut args: Map<String, Val
     };
     acts::call(root, game, &name, args)
 }
+#[cfg(test)]
+pub fn old_editor() -> Value {
+    let old = ["editor.state", "editor.select", "editor.show", "editor.open"];
+    let about = "What the human sees in the open editor: what they have selected and did last, how your changes are \
+                 treated, and showing them something. Needs the open editor.";
+    described("editor", about, &in_group("editor").filter(|a| old.contains(&a.name)).collect::<Vec<_>>())
+}

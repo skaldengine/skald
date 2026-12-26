@@ -132,7 +132,7 @@ const WINDOWS: &[(&str, &str)] = &[
     ("story", "story"),
     ("tileset", "data get"),
     ("versions", "git history"),
-    ("viewport", "editor look"),
+    ("viewport", "look"),
 ];
 
 fn has(ids: &str, id: &str) -> bool {

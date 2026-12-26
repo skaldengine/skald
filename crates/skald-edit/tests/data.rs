@@ -39,9 +39,9 @@ fn tables_that_are_missing_are_made_and_mistakes_change_nothing() {
     let (_g, mut p) = place("data_new");
     act(&mut p, "data.set", json!({"file": "game.toml", "key": "build.icon", "value": "icon.png"})).unwrap();
     act(&mut p, "data.set", json!({"file": "facts.toml", "key": "gate.open", "value": false})).unwrap();
-    act(&mut p, "data.set", json!({"file": "scenes/s.toml", "with": {"camera.fov": 50, "env.fog": 0.1}})).unwrap();
+    act(&mut p, "data.set", json!({"file": "scenes/s.toml", "with": {"camera.fov": 55, "env.fog": 0.1}})).unwrap();
     let scene = act(&mut p, "data.get", json!({"file": "scenes/s.toml"})).unwrap()["value"].clone();
-    assert_eq!((&scene["camera"]["fov"], &scene["env"]["fog"]), (&json!(50), &json!(0.1)));
+    assert_eq!((&scene["camera"]["fov"], &scene["env"]["fog"]), (&json!(55), &json!(0.1)));
     let before = p.text("game.toml");
     for (file, key, value, says) in [
         ("game.toml", "titel", json!("x"), "Nothing was changed"),
