@@ -1,3 +1,4 @@
+use super::wake::Wake;
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_editor::{
@@ -12,7 +13,7 @@ use skald_gpu::{Gpu, Swapchain};
 use std::{sync::Arc, time::Instant};
 use winit::{
     dpi::{PhysicalPosition, PhysicalSize},
-    event_loop::ActiveEventLoop,
+    event_loop::{ActiveEventLoop, EventLoopProxy},
     monitor::MonitorHandle,
     window::{CursorGrabMode, Theme, Window},
 };
@@ -29,7 +30,14 @@ pub struct Pane {
     pub due: Instant,
 }
 impl Pane {
-    pub fn open(el: &ActiveEventLoop, gpu: &Arc<Gpu>, ctx: &Context, p: &Place, title: &str) -> Result<Self> {
+    pub fn open(
+        el: &ActiveEventLoop,
+        bell: &EventLoopProxy<Wake>,
+        gpu: &Arc<Gpu>,
+        ctx: &Context,
+        p: &Place,
+        title: &str,
+    ) -> Result<Self> {
         let fits = |m: &MonitorHandle| [m.size().width.saturating_sub(20), m.size().height.saturating_sub(90)];
         let most = screen(el, p.pos).map_or([u32::MAX; 2], |m| fits(&m));
         let mut w = Window::default_attributes()
@@ -37,16 +45,19 @@ impl Pane {
             .with_inner_size(PhysicalSize::new(p.size[0].min(most[0]).max(480), p.size[1].min(most[1]).max(320)))
             .with_min_inner_size(PhysicalSize::new(480, 320))
             .with_theme(Some(Theme::Dark))
-            .with_maximized(p.maximized);
+            .with_maximized(p.maximized)
+            .with_visible(false);
         if let Some([x, y]) = p.pos.filter(|p| el.available_monitors().any(|m| shows(&m, *p))) {
             w = w.with_position(PhysicalPosition::new(x, y));
         }
         let win = el.create_window(crate::window::dress(w))?;
+        let scale = Some(win.scale_factor() as f32);
+        let mut state = State::new(ctx.clone(), ViewportId::ROOT, &win, scale, Some(Theme::Dark), Some(TEXTURE));
+        state.init_accesskit(el, &win, bell.clone());
+        win.set_visible(true);
         let z = win.inner_size();
         let (display, handle) = (win.display_handle()?.as_raw(), win.window_handle()?.as_raw());
         let swap = Swapchain::new(gpu, display, handle, (z.width, z.height), skald_gpu::Sync::On, false)?;
-        let scale = Some(win.scale_factor() as f32);
-        let state = State::new(ctx.clone(), ViewportId::ROOT, &win, scale, Some(Theme::Dark), Some(TEXTURE));
         let canvas = Canvas::new(gpu);
         skald_editor::wake::watch(ctx);
         Ok(Self { canvas, swap, state, win, stale: false, grabbed: false, due: Instant::now() })

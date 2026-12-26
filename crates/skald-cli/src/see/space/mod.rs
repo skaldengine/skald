@@ -1,4 +1,5 @@
 mod bvh;
+pub mod rest;
 mod shape;
 
 pub use shape::Shape;

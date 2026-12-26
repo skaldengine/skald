@@ -14,6 +14,7 @@ mod fly;
 mod gizmo;
 pub(crate) mod loading;
 mod look;
+mod marks;
 pub mod proj;
 mod shapes;
 mod signs;
@@ -92,6 +93,7 @@ impl Panel for Viewport {
         crate::inside::banner(ui, cx, rect);
         problem(ui, cx, rect);
         gizmo::names(ui, cx);
+        self.tools.names(ui, cx);
         if alone {
             timeline::ui(ui, cx, rect);
             crate::together::seats(ui, cx, rect);

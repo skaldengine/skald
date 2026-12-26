@@ -75,6 +75,8 @@ window
     button "Lit"
     button "Perspective"
     picture "Compass" = "Perspective"
+    group "Symbols"
+      mark "lamp"
   bar "Find"
     button "Library"
     button "Close"
