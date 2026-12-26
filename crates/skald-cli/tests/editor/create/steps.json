@@ -34,11 +34,14 @@
   { "key": "Ctrl+S" }, { "wait": 10 },
   { "file": {
     "path": "scenes/place.toml",
-    "has": ["[[object]]\nname = \"wall\"", "name = \"light\"", "name = \"block_box\"", "model = \"block_box\""],
+    "has": [
+      "[[object]]\nname = \"wall\"", "name = \"light\"", "name = \"block_box\"", "model = \"block_box\"",
+      "scale = [2, 1.5, 2]"
+    ],
     "lacks": ["[[entity]]", "[[light]]"]
   } },
   { "eval": {
-    "code": "local e = world:find('block_box') return e.scale.x > 1.9 and e.scale.x < 2.1 and e.pos.y == 0",
+    "code": "local e = world:find('block_box') return e.scale == 2 and e.pos.x == 2 and e.pos.y == 0",
     "is": true
   } },
   { "key": "F5" }, { "wait": 60 }, { "see": "Playing" },
