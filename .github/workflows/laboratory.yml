@@ -43,10 +43,15 @@ jobs:
           pip install --break-system-packages numpy scipy pillow numba
           python3 scripts/ci/step.py Models --after Compile -- \
             python3 scripts/ci/lab_make.py --skald target/fast/skald --limit 1200
+      - name: Recipes
+        if: always()
+        run: |
+          for n in light physics sea flat_water shader_water scenery door cars; do target/fast/skald recipe $n > target/lab/recipe_$n.log 2>&1 || true; done
+          wc target/lab/recipe_*.log
       - name: Bots
         run: |
           python3 scripts/ci/step.py Bots --after Models -- \
-            python3 scripts/ci/lab_test.py --skald target/fast/skald --out target/lab/bots.json
+            python3 scripts/ci/lab_test.py light physics sea sea_beach flat_water scenery door --skald target/fast/skald --out target/lab/bots.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
