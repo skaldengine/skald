@@ -14,8 +14,8 @@ STYLE = """  kbd { padding: .1em .45em; border: 1px solid #55556a; border-radius
 KEYS = """<div id="keys" hidden>
     <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows: walk</p>
     <p><kbd>Space</kbd> strike &nbsp; <kbd>Shift</kbd> roll &nbsp; <kbd>Esc</kbd> pause</p>
-    <p><small>A starter game of Skald, running in your browser.<br><a href="https://skaldengine.github.io/skald/">Skald</a> \
-· <a href="licences.txt">Licences</a></small></p>
+    <p><small>A starter game of Skald, running in your browser.<br>
+      <a href="https://skaldengine.github.io/skald/">Skald</a> · <a href="licences.txt">Licences</a></small></p>
   </div>"""
 README = {
     "This is an early trial. Saving, gamepads and touch are missing, and games in 3D do not run in the browser yet.":
@@ -55,7 +55,8 @@ def changes():
         else:
             what = "removed" if not now else "changed" if name in old else "new"
         data = now.read_bytes() if now else b""
-        rows.append(f"| {what} | `{name}` | {len(data) or ''} | {hashlib.sha256(data).hexdigest()[:16] if now else ''} |")
+        size, short = (len(data), hashlib.sha256(data).hexdigest()[:16]) if now else ("", "")
+        rows.append(f"| {what} | `{name}` | {size} | {short} |")
     return "\n".join(rows) + "\n"
 
 

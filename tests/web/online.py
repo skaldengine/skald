@@ -12,8 +12,11 @@ KEPT = """
 const done = arguments[arguments.length - 1];
 indexedDB.databases().then((all) => done([all.map((d) => d.name), localStorage.length]), (e) => done(String(e)));
 """
-LICENCES = "const done = arguments[arguments.length - 1];" \
-    "fetch(document.querySelector('#keys a[href=\"licences.txt\"]').href).then((a) => a.text()).then((t) => done(t.length))"
+LICENCES = """
+const done = arguments[arguments.length - 1];
+const link = document.querySelector('#keys a[href="licences.txt"]');
+fetch(link.href).then((a) => a.text()).then((t) => done(t.length), () => done(0));
+"""
 IS_NEW = "return Boolean(document.documentElement.dataset.game)"
 LIST = "const done = arguments[arguments.length - 1]; fetch(document.documentElement.dataset.game)" \
     ".then((a) => a.json()).then((g) => done(g.saves))"
