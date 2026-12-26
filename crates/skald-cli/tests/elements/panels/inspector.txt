@@ -88,7 +88,7 @@ panel "Inspector"
   text "Kept in saved games"
   switch "Kept in saved games" off
   text "Car"
-  button "not set"
+  button "Car" = "not set"
   section "Boat" closed
   button "A hull that floats and can be steered"
   section "Plane" closed
