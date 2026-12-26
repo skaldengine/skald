@@ -116,7 +116,7 @@ It prints lines, no JSON: one for the model, one for the materials, `Note:` line
 
 ### `skald vscode`
 
-Installs the [extension for VS Code](debugging.md#in-vs-code) into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
+Installs the extension for VS Code, which [stops scripts](debugging.md#in-vs-code) and [completes them](completion.md), into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
 
 ### `skald blender`
 
@@ -694,7 +694,7 @@ Until then `skald dev`, `play`, `test` and `build` say that only some of the fil
 
 ### `skald types`
 
-Writes `types/skald.d.luau`: every name a script can use and every component of the game, for the completion of your editor. The answer says which lines the settings of VS Code need. Once the file is there, `skald dev` keeps it up to date. If the game uses packages, it also writes `.luaurc`, so that the editor finds `require("@name")`. See *Completion in your editor* in `docs/en/objects.md` of the engine.
+Writes what an editor needs to complete scripts and explain the engine: `types/skald.d.luau` with every name a script can use and every component of the game, `.luaurc` for `require`, and the modules of the engine to read in `cache/types/`. Once the files are there, `skald dev` keeps them up to date. The answer has the settings for the language server. In VS Code the extension of `skald vscode` does all of this, see [Completion in your editor](completion.md).
 
 ### `skald build`
 

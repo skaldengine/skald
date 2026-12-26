@@ -46,6 +46,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | ask a character why | `skald ai why guard`, `skald ai squads`, `skald ai show paths,senses` |
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
 | stop a script at a line and look at its values | `skald debug on`, `skald debug break scripts/start.luau:12`, `skald debug vars`, `skald debug over`, `skald docs debugging`. For people: `skald vscode`, then F5 |
+| let an editor complete scripts and explain the engine | `skald types`, `skald docs completion`. For people: `skald vscode` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | keep the world of a server and everybody in it | `skald host --world FOLDER`, `skald docs worlds` |
@@ -108,6 +109,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world |
 | `crates/skald-sim/`, `crates/skald-core/src/sim/` | Simulations of masses, `docs/en/simulation.md`. The crate computes, the folder in the core draws and connects |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
+| `crates/skald-core/lua/types/` | What every function, value and event of a script means, for completion. The names come from the code, `docs/en/internals/completion.md` |
 | `crates/skald-land/` | Landscapes from `lands/<name>.toml`: shape, erosion, rivers, splines, plants, tiles. Knows nothing of the engine, tests in seconds. `crates/skald-core/src/land/` and `world/scape/` bring it into a scene |
 | `crates/skald-ui/src/` | Fonts, texts, dialogues, input, settings, and `Folder`: `game.toml` with the texts of a game. From outside `skald_core::text`, `skald_core::input`, … |
 | `crates/skald-ui/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
