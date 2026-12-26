@@ -22,7 +22,7 @@ impl Project {
     pub fn carry_out(&mut self, plan: &Plan) -> Result<()> {
         ensure!(plan.refusals.is_empty(), "{}", plan.refusals.join(". "));
         ensure!(!plan.moves.is_empty(), "There is nothing to move");
-        self.settle()?;
+        self.save_first()?;
         for (from, to) in &plan.moves {
             match to {
                 Some(to) => self.may_be(to).and_then(|_| self.has_room(from, to))?,
@@ -99,7 +99,7 @@ impl Project {
             Err(b) => Err(e.context(format!("Not everything could be put back ({b:#})"))),
         }
     }
-    pub(in crate::project) fn settle(&mut self) -> Result<()> {
+    pub(in crate::project) fn save_first(&mut self) -> Result<()> {
         let saved = self.save()?;
         ensure!(saved.blocked.is_empty(), "Both sides changed {}, decide that first", saved.blocked[0].file);
         Ok(())

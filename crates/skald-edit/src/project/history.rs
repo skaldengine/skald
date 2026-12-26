@@ -189,7 +189,7 @@ impl Project {
         self.finish(false);
         let step = if back { self.history.done.last() } else { self.history.undone.last() }?;
         if step.shifts.iter().any(|s| matches!(s, Shift::Carry { .. }))
-            && let Err(e) = self.settle()
+            && let Err(e) = self.save_first()
         {
             self.history.trouble = Some(format!("{e:#}"));
             return None;
