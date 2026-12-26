@@ -1,0 +1,37 @@
+Audio.play(name: string, options: { pos: vector?, vol: number?, pitch: number?, range: number? }?): () -- Plays a sound once. Without pos it is not placed in the world
+Audio.loop(key: string, name: string, vol: number, fade: number?, options: { pos: vector?, range: number? }?): () -- Starts a sound that repeats, or changes it. vol = 0 ends it
+Audio.stop_all(fade: number?): () -- Ends all sounds that repeat
+Audio.hit(what: string, on: any, force: number?, options: { pos: vector? }?): () -- A footstep or a blow: the sound fits the surface it meets
+Audio.surface(at: Place): string -- Name of the surface of an object or at a place
+Audio.voice(key: string, pos: vector?, vol: number?): number? -- Plays the recording of a line in the present language. Returns its seconds
+Audio.voice_stop(): () -- Ends the recording of a line
+Audio.set(name: string, value: number): () -- Sets a value of the mixer
+Audio.snapshot(name: string, weight: number?, fade: number?): () -- Moves the mixer to a snapshot
+Audio.portal(name: string, open: number): () -- Opens or closes a portal for sound, 0 to 1
+Audio.space(): any -- What the room is like at the ear: decay, size, open, level, path, walls
+Audio.path(pos: vector, size: number?): any -- How a sound from there would arrive: hidden, direct, around, way, dir
+Audio.heard(at: vector?): any -- The single sounds that can be heard right now
+Audio.measure(seconds: number?): any -- How loud the last seconds were, for tests
+Music.play(name: string, options: { fade: number?, part: string? }?): () -- Starts a piece. The last one fades out
+Music.part(name: string, options: { at: string?, fade: number? }?): () -- Changes to another part of the piece, in time
+Music.intensity(x: number): () -- How exciting the music is, 0 to 1
+Music.sting(name: string): () -- Plays a motif in time
+Music.stop(fade: number?): () -- Fades the music out (2 s)
+Effects.play(name: string, options: { [string]: any }?): number -- Starts an effect and returns its number: { pos, rot, scale, rate, light, color, values, follow }
+Effects.burst(options: { [string]: any }): () -- Throws out particles at once: { kind = "sparks", pos, count, vel, spread, size, life, color }
+Effects.emitter(options: { [string]: any }, follow: Object?): number -- A source that keeps throwing out particles, rate per second. Returns its number
+Effects.rate(id: any, factor: number): () -- Factor for the number of particles, 0 = pause
+Effects.color(id: any, color: any): () -- Factor for the color of new particles, four numbers
+Effects.shade(id: any, values: any): () -- Values for the shaders of an effect
+Effects.move(id: number, pos: vector): () -- Moves a source
+Effects.stop(id: any): () -- Ends it. What already flies lives on
+Effects.count(): number -- About how many particles there are
+Effects.trail(options: { [string]: any }): number -- A glowing trail behind a weapon: { who, color, life, from, rise, light }
+Effects.bolt(options: { [string]: any }): () -- Lightning: { from, to, color, width, life, jag, light }
+Effects.tracer(options: { [string]: any }): () -- A shot that is seen on its way: { from, to, speed, len, width, color }
+Effects.ring(options: { [string]: any }): () -- A wave on the ground: { pos, from, to, width, life, color }
+Effects.stamp(options: { [string]: any }): () -- Presses a mark into the snow: { pos, dir, len, width, depth, pack }
+Effects.decal(options: { [string]: any }): number -- Lays blood, soot or cracks onto what is there: { material, pos, dir, size, life }. Returns its number
+Effects.fade_decal(id: number, seconds: number?): () -- Lets one decal fade
+Effects.clear_decals(seconds: number?, on: Object?): () -- Lets all decals of scripts fade, with on only those on this object
+Effects.decal_count(): number -- How many decals there are

@@ -211,7 +211,10 @@ impl Game {
         part!("change of scene");
         let ready = self.next.take().filter(|n| n.scene == g.scene);
         let mut w = match ready {
-            Some(n) => n.job.join().unwrap_or_else(|_| anyhow::bail!("preparing the scene crashed")),
+            Some(n) => {
+                let w = n.job.join().unwrap_or_else(|_| anyhow::bail!("preparing the scene crashed"));
+                w.map(|w| *w)
+            }
             None => build(a, &g.scene, self.replay.seed),
         }
         .with_context(|| format!("scene '{}'", g.scene))?;

@@ -24,6 +24,7 @@ pub fn report(s: &Session, log: &Log, k: usize, mid: f32) -> Value {
     json!({
         "scene": f.scene, "time": r2(f.time), "ms": r2(f.real), "usual_ms": r2(mid),
         "causes": causes(f, before, &marks),
+        "help": s.record.as_ref().and_then(|r| r.tape.stutters.back()).and_then(|k| k.causes.first()).map(|c| &c.help),
         "gpu": l.name, "driver": l.driver, "output": s.e.size, "scale": r2(f.scale),
         "passes_now_and_usual": passes,
         "low_latency": hold(&f.hold),

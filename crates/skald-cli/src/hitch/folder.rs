@@ -3,11 +3,13 @@ use crate::{engine::Img, session::Session};
 use anyhow::Result;
 use serde_json::Value;
 use skald_core::input::Replay;
+use skald_profile::Recording;
 use skald_render::Snapshot;
 use std::path::{Path, PathBuf};
 
 const KEEP: usize = 20;
 const PIECE: usize = 20_000;
+const FRAMES: usize = 120;
 
 pub struct Job {
     dir: PathBuf,
@@ -17,6 +19,7 @@ pub struct Job {
     from: usize,
     shot: Option<Snapshot>,
     img: Option<Img>,
+    frames: Option<Recording>,
 }
 impl Job {
     pub fn begin(root: &Path, s: &Session, log: &Log, k: usize, usual: f32) -> Result<Self> {
@@ -31,7 +34,8 @@ impl Job {
         );
         let (replay, from) = s.e.game.recording();
         let until = s.e.game.replay.frames.len();
-        Ok(Self { dir, report, replay, until, from, shot: Some(s.e.r.snapshot()?), img: None })
+        let (shot, frames) = (Some(s.e.r.snapshot()?), s.recording(FRAMES));
+        Ok(Self { dir, report, replay, until, from, shot, img: None, frames })
     }
     pub fn collect(&mut self, s: &Session) -> bool {
         let all = &s.e.game.replay.frames;
@@ -51,6 +55,7 @@ impl Job {
             report: self.report.take(),
             replay: std::mem::take(&mut self.replay),
             img: self.img.take(),
+            frames: self.frames.take(),
             shot: None,
             from: self.from,
             until: self.until,
@@ -70,6 +75,9 @@ impl Job {
             i.save(&self.dir.join("picture.png"))?;
         }
         std::fs::write(self.dir.join("hitch.json"), serde_json::to_vec_pretty(&self.report)?)?;
+        if let Some(r) = &self.frames {
+            std::fs::write(self.dir.join("recording.json"), r.text()?)?;
+        }
         let all = folders(self.dir.parent().unwrap_or(&self.dir));
         for (_, old) in all.iter().rev().skip(KEEP) {
             std::fs::remove_dir_all(old).ok();

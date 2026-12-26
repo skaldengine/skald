@@ -58,7 +58,7 @@ pub fn object(cx: &Cx, unsaved: &[String], i: &Info, key: &str, word: &str) -> b
             "agent" => cx.ed.review.has(i.id),
             _ => false,
         },
-        "by" => word == "agent" && cx.ed.review.has(i.id),
+        "by" => cx.ed.review.says(i.id, word),
         _ => false,
     }
 }

@@ -69,6 +69,8 @@ fn prefs(ui: &mut Ui, cx: &mut Cx) {
         ui.add(DragValue::new(&mut p.autosave).range(2.0..=600.0).max_decimals(0).suffix(" s"))
             .node(|n| n.clear_label());
     });
+    row(ui, "Changes of agents", "For all agents and all projects", &mut |ui| crate::review::buttons(ui, cx));
+    let p = &mut cx.ed.prefs;
     row(ui, "Text editor", "{file} and {line} are filled in. Empty: the program of the system", &mut |ui| {
         ui.add(egui::TextEdit::singleline(&mut p.opener).desired_width(ui.available_width() - 6.0));
     });

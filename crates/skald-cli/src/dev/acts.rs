@@ -35,7 +35,7 @@ impl Dev {
         let folder = Folder::open(&self.root, &self.game)?;
         let mut p = self.project.take().unwrap_or_else(|| acts::project(&folder));
         let scene = world.as_ref().map(|w| w.scene_name.as_str());
-        let answer = acts::on_files(&mut p, &folder, scene, &r.cmd, &args);
+        let answer = p.signed(&r.by, |p| acts::on_files(p, &folder, scene, &r.cmd, &args));
         self.project = Some(p).filter(|p| !p.is_dirty());
         answer
     }

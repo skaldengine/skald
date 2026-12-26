@@ -10,6 +10,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
+use skald_work::through;
 use std::mem::swap;
 
 #[derive(Default)]
@@ -82,7 +83,7 @@ impl World {
             f.weather = sky;
             self.renew_regions();
         }
-        self.load_walls(a)?;
+        through(self.load_walls(a))?;
         self.settle_scene();
         let wet = hash(&self.scene.water);
         if wet != f.water {

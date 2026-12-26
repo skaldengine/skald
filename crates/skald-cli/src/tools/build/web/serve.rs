@@ -136,8 +136,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("skald_web_serve_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = |n: &str, t: &str| {
-            std::fs::write(dir.join(n), t).unwrap();
-            (n.to_string(), dir.join(n))
+            std::fs::write(dir.join(t), t).unwrap();
+            (n.to_string(), dir.join(t))
         };
         let old = Files::from([file("index.html", "old"), file("a.js", "1")]);
         let new = Files::from([file("index.html", "new")]);

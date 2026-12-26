@@ -91,7 +91,14 @@ pub struct Author { pub kind: Who, pub name: String, pub task: Option<String> }
 pub enum Who { Human, Agent, File, Game }
 ```
 
-`File` is a change that came without a command, from a text editor for example. `task` bundles the steps of one piece of work: *Make the market warmer*. As text it is `{"kind": "agent", "name": "Claude", "task": "Make the market warmer"}`, and what is not known is left out.
+| `Who` | The name comes from |
+|---|---|
+| `Human` | nobody has to say it: whoever works in the editor, and whoever types a command into a terminal |
+| `Agent` | over MCP `clientInfo` at the start of the connection. On the command line `--as NAME`, or once `SKALD_AGENT` in the environment. A command that no terminal listens to and that names nobody is *An agent* |
+| `File` | a change that came without a command, from a text editor for example |
+| `Game` | the running game |
+
+`--as` counts before `SKALD_AGENT`, and that before `clientInfo`. `Project::signed(&author, |p| …)` signs all steps made inside, `Project::authors` lists the authors beside `Project::steps`, and `Project::foreign_since(step)` says what others changed after a step, thing by thing. `task` bundles the steps of one piece of work: *Make the market warmer*. As text it is `{"kind": "agent", "name": "Claude", "task": "Make the market warmer"}`, and what is not known is left out.
 
 ### Changes of agents
 
@@ -109,9 +116,17 @@ large_delete = 20
 | `"ask"` | *Ask first* | after *Accept* | `"review": "waiting"` |
 | `"off"` | *Off* | at once, without a list. The history still says who did it | `"review": "none"` |
 
-With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways. `Agents::fate` in `crates/skald-edit/src/actions/author.rs` decides this in one place.
+Without an open editor nobody can look at a list, so the answer says `"none"`. A human gets no `review` in the answer. No command changes the setting, only the human does, in the panel *Review*.
 
-An agent can read the setting with `editor state` but no command changes it.
+With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways.
+
+What waits has a number: the answer carries `"proposal": "p7"` beside `"review": "waiting"`, and `changed` says what would change. `edit proposal p7` answers with `state`: `waiting`, `accepted` or `rejected`, with `left_out` for the values the human did not want, and with `error` if it was accepted and did not work. A later command is tried out on top of everything that still waits, so an agent can add a car and move it before anybody has answered. A command about files is the exception: it is tried out against the files as they are. While *Ask first* is on, an agent has no `edit undo`.
+
+If no editor is open, there is nobody to ask. `object.delete` and `file.delete` then refuse a large deletion of an agent and name `--yes`, which does it. A human is never asked.
+
+`actions/waiting.rs` in `skald-edit` tries a command out (`Project::rehearse`) and carries it out without some of its values (`Project::act_without`). `review/proposals.rs` in the editor keeps what waits, `editor/held.rs` in `skald-cli` decides what has to wait and carries out what was accepted.
+
+`edit begin TITLE` and `edit end` bundle what an agent does into one task. Whoever does not call them gets a bundle that ends after a minute of silence. `review/pending.rs` in the editor holds the list, `Project::take_back(&foreign, key)` takes back a thing or one key of it and answers which keys it left alone, because they were changed again since. `Project::foreign_where` finds the changes of single steps for the history.
 
 ## Buttons
 
@@ -187,7 +202,8 @@ panel "Hierarchy"
   row "market" open
     row "campfire" level 1 on by agent
 panel "Inspector"
-  number "light.power" = "9" by agent was "6"
+  text "Power" by agent was "6"
+  number "Power" = "9"
   button "Accept"
   button "Reject" disabled
 ```
@@ -202,7 +218,9 @@ One line is one element, two spaces deeper means inside. In this order, and only
 6. `open` or `closed`
 7. `disabled`
 8. `hidden`: it is there but outside of what can be seen
-9. `by agent`, `by file` or `by game`: who changed it, until it has been reviewed
+9. `by agent`, `by file` or `by game`: who changed it, until it has been reviewed. In *History* it stays
 10. `was "value"`: the value before that change
+
+In the inspector the last two stand at the title of a field.
 
 Places and colours are not in it, so a new font or theme breaks no test.
