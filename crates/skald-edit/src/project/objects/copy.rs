@@ -80,7 +80,7 @@ impl Project {
                     }
                 };
                 let new: Vec<ThingId> = ids.iter().map(|_| fresh(&mut self.next)).collect();
-                let twins = blocks.iter().zip(&new).map(|(b, id)| Arc::new(b.with_id(*id))).collect();
+                let twins = blocks.iter().zip(&new).map(|(b, id)| Arc::new(b.twin(*id))).collect();
                 self.put_at(&file, at, twins)?;
                 last = new.last().copied();
                 let made =
