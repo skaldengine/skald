@@ -1,5 +1,8 @@
 use crate::{Clock, alloc::seen, lanes};
-use std::cell::{Cell, RefCell};
+use std::{
+    cell::{Cell, RefCell},
+    marker::PhantomData,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
@@ -83,7 +86,7 @@ pub fn end_into(out: &mut Vec<Part>) {
 #[must_use = "the part ends when this value is dropped"]
 #[inline]
 pub fn enter(name: &'static str) -> Scope {
-    Scope(watching().then(|| BOOK.with_borrow_mut(|b| b.enter(name))))
+    Scope(watching().then(|| BOOK.with_borrow_mut(|b| b.enter(name))), PhantomData)
 }
 pub(crate) fn current() -> Option<&'static str> {
     watching().then(|| BOOK.with_borrow(|b| b.open.last().map(|o| b.nodes[o.node].name))).flatten()
@@ -97,7 +100,7 @@ pub(crate) fn helped(ns: u64) {
         });
     }
 }
-pub struct Scope(Option<u32>);
+pub struct Scope(Option<u32>, PhantomData<*const ()>);
 impl Drop for Scope {
     #[inline]
     fn drop(&mut self) {

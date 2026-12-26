@@ -36,6 +36,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | see one thing without what stands in front of it | `skald look --only boss` |
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
 | change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
+| know what the human has selected in the editor, show them something | `skald editor state`, `skald object get selected`, `skald editor show car` |
 | let floating objects stand on what is below them | `skald object ground crate barrel` |
 | edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
@@ -58,11 +59,13 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what flickers in motion | `skald calm`, `skald calm --without all`, `skald docs calm` |
 | find what costs time | `skald perf` |
+| find why the game stutters, and what helps | `skald perf stutters`, `skald perf frame 120`, `skald perf record --out before.json`, `skald perf compare --before before.json` |
 | get a sound or music without a download | `skald sound list`, `skald --game mygame sound new step --like steps`, `skald sound new theme --like dark` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land add river -200,40 200,-30`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | get a model without a download | `skald model list`, `skald --game mygame model new box --like crate --wear 0.7` |
 | get an explosion, fire, dust | `skald effect list fire`, `skald --game mygame effect new cold_blast --like explosion --color 0.1,0.3,1` |
+| get a free model, surface or sky from Poly Haven | `skald assets search old chair --picture`, `skald assets add ArmChair_01`, `skald docs free-assets` |
 | bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
 | import again on every save, also straight from Blender | `skald import chair.glb --watch`, `skald blender` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
@@ -121,6 +124,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-server/` | `skald host`, relay, list of open games, also as a program without window, sound and gamepad. Keep it that way: no `winit`, `cpal`, `gilrs` below it. `service/` is what a finished server for Linux brings along |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
+| `crates/skald-profile/`, `crates/skald-cli/src/record/` | The last 600 frames with everything that happened in them, what made one of them slow, files of recordings. The crate knows no game, `record/` fills it. A new reason is a function in `src/cause.rs` with its help in `src/help.rs` |
 | `crates/skald-props/`, `crates/skald-matter/` | Models and surfaces from rules, without the engine: `skald model`, `skald material`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`. `docs/en/models.md` |
 | `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files and `kind.toml`, `src/models`, `src/textures`, `src/art` the generators) and `skald import` |
 | `crates/skald-tones/` | Sounds and music from rules, without the engine: `skald sound new`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`, pieces are in `src/song/`. `docs/en/making-sounds.md` |
@@ -128,6 +132,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-render/src/frame/draw/` | The frame, pass by pass. What comes before is in `frame/prepare.rs` |
 | `crates/skald-render/src/paper/`, `crates/skald-render/tests/frames/` | Runs the renderer without a card and compares the list of its commands, *The list of a frame* in `docs/en/architecture.md` |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`, all commands in `table.rs`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
+| `crates/skald-fetch/src/free/`, `crates/skald-cli/src/tools/assets/`, `crates/skald-editor/src/assets/` | Free assets of Poly Haven: list, files and checksums; the commands and `assets.toml`; the window |
 | `crates/skald-draw/`, `crates/skald-gpu/src/steps/`, `crates/skald-wgpu/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machines that carry them out, with Vulkan and in a browser. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |

@@ -163,7 +163,10 @@ impl Editor {
             sync: Sync::default(),
             tabs: Default::default(),
             album: Default::default(),
-            review: Default::default(),
+            review: crate::review::Pending::load(
+                skald_files::personal::notes().join("agents.toml"),
+                dir.join(game).join("proposals"),
+            ),
             preview: Preview::default(),
             library: Library::new(dir.join(game).join("thumbs")),
             problem: None,
@@ -183,6 +186,9 @@ impl Editor {
         self.root.join("cache/editor").join(&self.game)
     }
     pub fn ask(&mut self, a: Ask) {
+        if matches!(a, Ask::Play(_) | Ask::Scene(_) | Ask::Project(_)) {
+            self.stop_looking();
+        }
         if !self.asks.contains(&a) {
             self.asks.push(a);
         }

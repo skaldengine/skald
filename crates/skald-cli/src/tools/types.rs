@@ -62,6 +62,7 @@ fn is_ours(known: &str, new: &str) -> bool {
     known.iter().all(|(key, value)| key == "aliases" || new.get(key) == Some(value))
 }
 fn put(at: &Path, text: &str) -> Result<bool> {
+    let text = text.replace("\r\n", "\n");
     if fs::read_to_string(at).is_ok_and(|old| old.replace("\r\n", "\n") == text) {
         return Ok(false);
     }

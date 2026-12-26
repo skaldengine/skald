@@ -46,6 +46,7 @@ impl Project {
         let mut c = Command::new(env!("CARGO_BIN_EXE_skald"));
         c.current_dir(&self.0)
             .env("SKALD_HOME", home)
+            .env("APPDATA", self.0.parent().unwrap().join("user"))
             .env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" })
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .args(["edit", "--no-gpu", "--script"])
@@ -155,12 +156,27 @@ fn the_tools_and_layouts_answer_to_their_keys() {
     Project::cellar("tools").run("tools.json", &[]);
 }
 #[test]
+fn what_a_package_brings_goes_into_the_scene_and_stays_as_it_is() {
+    let p = Project::cellar("packs");
+    copy(&steps("lanterns"), &p.0);
+    let models = p.0.join("packages/lanterns/models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::copy(p.0.join("models/cube.skraw"), models.join("post.skraw")).unwrap();
+    p.run("packs.json", &[]);
+}
+#[test]
 fn every_panel_shows_what_it_did() {
     Project::new("panels", "story").run("panels.json", &[]);
 }
 #[test]
 fn both_panels_for_2d_show_what_they_did() {
     Project::new("flat", "platformer2d").with("platformer").run("flat.json", &[]);
+}
+#[test]
+fn objects_of_a_2d_scene_have_grips_for_body_and_light() {
+    let game = Project::new("grove", "platformer2d").with("platformer");
+    copy(&steps("grove"), &game.0);
+    game.run("grove.json", &["--scene", "grove", "--size", "1366x768"]);
 }
 #[test]
 fn a_project_opens_from_the_first_window() {

@@ -8,6 +8,7 @@
 - **A helper stays awake for a moment.** Often something follows in the same frame, and waking up takes 10 to 50 µs on Windows. `jobs.rs`
 - **Two cores stay free** for driver, sound and loading. More than seven helpers gained nothing in any scene. `jobs.rs`
 - **Loading lets others go first**, or the frame waits for a core that cooks a texture. `skald-asset/src/room.rs`
+- **With one thread long work is an `async` function that rests.** `rest().await` after each thing, file or tile hands the time back once 4 ms are over (`aside_in_pieces`, `spare`). There is no executor and nothing wakes anything: with several threads, and for whoever cannot wait, `through` runs the same function in one go, and `rest` costs one look at a thread-local value. A `part!` must not be open across a rest, or the time of the frame in between counts for it. The compiler refuses that where the work has to be `Send`. `within` opens the part again for each piece. `skald-work/src/rest.rs`, `aside.rs`
 - **Large lists are kept from frame to frame.** A new list of 8 MB costs 2000 page faults, more than filling it. `skald-work/src/spare.rs`
 - **Deep scripts and large scenes need more than the usual 2 MB of stack.** `skald-cli/src/tools/crew.rs`
 
@@ -28,6 +29,13 @@
 - **Pictures of the window are fetched before the input is read**, so nothing waits between input and picture. `skald-gpu/src/swapchain/acquire.rs`
 - **Large windows start with a smaller share of the resolution** and work their way up. `skald-cli/src/window/loading.rs`
 - **The loading screen is drawn by the processor**, there are no shaders yet. `skald-cli/src/window/canvas.rs`
+
+## Work behind the editor
+
+- **The result is laid down before the window is woken.** A thread that asks for a new picture and then ends can lose the race on a slow computer: the picture looks for the result a moment too early, and an editor at rest draws no second one until the mouse moves. `Later` keeps the order. `skald-editor/src/job.rs`
+- **After a deed the windows *Versions* and *Packages* wait for a look that began later.** Git and `skald package list` need seconds on a slow computer. Until then the old state would contradict the message, such as "This game keeps no versions yet" beside "Kept: The first version", with a button that can only fail. `versions/work.rs`, `packages/work.rs`
+- **What somebody waits for runs with normal priority**, films, imports and the bots of a check below it. Windows gives a program of lower priority next to nothing while others keep all cores busy.
+- Two tests of these windows were red on Windows on 2026-12-26 because the machine stood nearly still: less than 210 pictures in at least 45 seconds, a message of 3.5 seconds was still there. In the same minute a test of the shaders started about 80 compilers at once.
 
 ## Windows and Linux
 
@@ -60,6 +68,7 @@
 
 - Before saving, the editor looks whether somebody else changed the file, and takes those changes in. If one file cannot be written, the others still arrive. `skald-edit/src/project/disk.rs`
 - Settings that cannot be read are copied aside before the editor writes its own. A typing error must not cost them. `skald-editor/src/files.rs`
+- A field gives its text when it loses the focus, and that takes a frame of its window. So a window that owes a text is drawn before the others once another one gets the focus, or *Save* there would miss it. A minimised window draws nothing, its text stays in the field. `skald-editor/src/shell/leave.rs`
 - Values that equal the default are not written. `skald-edit/src/project/structure.rs`
 - A slider follows the way of the mouse, not the rounded value, or it sticks. `skald-editor/src/inspector/slide.rs`
 
@@ -75,4 +84,7 @@ Every line is measured, see [Compile time](../architecture.md#compile-time). `lt
 - A word is replaced only where its meaning is certain: `"an"` is a marker after `ev.name ==`, and part of a German sentence elsewhere. `place.rs` finds out what a text in a script is for. What stays unclear goes into `look_at`.
 - `held` as the name of the main figure is replaced everywhere or nowhere. In real games the same word is also a module, a model, a team, a motion library and the English "held", and half a renaming breaks the game.
 - `<name>_waffe` is replaced only if there is a figure `<name>` and no thing that the game itself calls so.
+- The old and the new files wait in `.upgrade/` of the game until the last one is swapped, with `journal.json` as the list. The copy in `cache/upgrade/` is not enough: people move a game or empty the cache after a crash. `skald-upgrade/src/disk.rs`
+- `upgrade.json` beside the kept files says what `--undo` may take back. It holds a hash of every new file, and is written before the first swap and removed when the upgrade fails, so that a failed one never counts as the last.
+- Taking back is an upgrade in the other direction and goes the same way, so a power cut in the middle of it leaves the upgraded game.
 - `crates/skald-cli/tests/old/` is a game with every one of the words. A test upgrades it and lets its bot play.

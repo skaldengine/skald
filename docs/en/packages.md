@@ -95,7 +95,7 @@ racing 1.1.0 by Skald (official)
   licence  Apache-2.0
 ```
 
-`uses     network` means that the package may talk to other computers, see [A package that uses the network](#a-package-that-uses-the-network). If the package is not one of Skald, `add` asks before it loads anything from the list. An update asks again only when it brings shaders or uses something that the version before did not. Without a terminal, for example for an agent, the answer has the same facts under `ask`, nothing is changed, and the command does it when it is called again with `--yes`. A package from Git has to be loaded before Skald can say what is in it. It lies in the shared folder then, but no game uses it yet. A folder on your computer is never asked about.
+`uses     network` means that the package may talk to other computers, see [A package that uses the network](#a-package-that-uses-the-network). If the package is not one of Skald, `add` asks before it loads anything from the list. An update asks again only when it brings shaders or uses something that the version before did not. Without a terminal, for example for an agent, the answer has the same facts under `ask`, nothing is changed, and the command does it when it is called again with `--yes`. If the editor is open, the human is asked there instead, see [Working beside others](editor.md#working-beside-others). A package from Git has to be loaded before Skald can say what is in it. It lies in the shared folder then, but no game uses it yet. A folder on your computer is never asked about.
 
 A package may come from four places:
 
@@ -198,6 +198,8 @@ This holds for everything that is addressed without the name of the package: mod
 
 Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
 
+The panel [*Files*](editor.md#files) of the editor shows what every package brings.
+
 A script of a package is required with `@` and the name of the package. `require("@lanterns")` alone loads `scripts/init.luau`, the entry of the package. `@` always means a package, so a scene of the game may have the same name: `require("lanterns")` is `scripts/lanterns.luau` of the game. Without `@`, `require("lanterns/night")` goes on working and gives the same table. The modules of the engine have the name `skald`: `require("@skald/menu")` is `require("skald/menu")`.
 
 | In the package | In the game |
@@ -217,7 +219,22 @@ Files and folders whose names begin with a dot are not part of a package. No gam
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
-An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: `skald package check` lays what is in it beside the `game.toml` of the small game it makes. A game that uses the package never sees this folder. `example/items.toml` for example becomes `items.toml`.
+An example brings its models, surfaces, sky and script along, nothing has to be copied: `skald play --scene lanterns/demo`, `skald edit --scene lanterns/demo`, or in the editor the plus beside the tabs of the scenes, whose list has it with the word *Package*. A bot of the game plays it with `-- scene: lanterns/demo` in its first line. The editor shows it and plays it but does not change it, because it belongs to the package. *Copy this scene …* in the menu *File* makes one of your own out of it. Models that only an example needs are not loaded while the game plays its own scenes.
+
+An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: a game that opens the scene finds them there, as long as the scene runs. Nothing has to be copied, and the game itself never sees them.
+
+| In `example/` | While the scene of the package runs |
+|---|---|
+| `dialogue/*.talk`, `cutscenes/`, `quests/`, `shops/`, `codex/`, `maps/`, `texts/`, `screens/`, `minds/`, `moods/`, `scripts/`, folders that a script reads with `data()` | Every file the game does not have under the same name |
+| `facts.toml`, `items.toml`, `skills.toml`, `bag.toml`, `recipes.toml`, `experience.toml`, `hints.toml`, `feats.toml`, `dialogue/cast.toml` | Every entry the game does not have. In `facts.toml` and `bag.toml` also every entry of a group |
+| `input.toml` | Every action the game does not have, and those of the engine that it switched off with `only`. Keys a player changes for them are forgotten when the program ends |
+| Others that a game reads once, such as `ui.toml`, `settings.toml`, `sound.toml`, `effects/`, `characters/`, `models/` | Not used. A warning says which ones to copy beside `game.toml` |
+
+The files of the game go first and are never changed. If one of them says something else than the example, a warning names it, for example `coin in items.toml`: the scene then plays with the coin of the game. What only works with its own files is best tried in a new game.
+
+A scene of a package has a store and saved games of its own. It begins with an empty `store`, scenes of the same package share it, and saved games of an example last until the program ends. The store and the saved games of the game are neither read nor written, and back in a scene of the game everything is as it was.
+
+`skald package check` lays what is in `example/` beside the `game.toml` of the small game it makes.
 
 ### Names of the engine
 

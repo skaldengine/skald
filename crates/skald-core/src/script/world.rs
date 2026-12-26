@@ -5,7 +5,9 @@ use super::{
     entity::handle,
     env::Moody,
     error::{bad, err},
-    object, physics, traverse,
+    object, physics,
+    search::noted,
+    traverse,
 };
 use crate::{
     assets::Height,
@@ -104,28 +106,36 @@ impl UserData for WorldU {
 }
 fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("find", |lua, _, n: BorrowedStr| {
-        with(lua, |w| w.find_path(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i))
+        let found = with(lua, |w| {
+            w.entities.asked();
+            w.find_path(&n)
+        })?;
+        found.map_or(Ok(Value::Nil), |i| handle(lua, i))
     });
     m.add_method("all", |lua, _, tag: Option<String>| {
-        let ids: Vec<u32> = with(lua, |w| {
-            let Some(t) = &tag else { return w.entities.iter().map(|e| e.id).collect() };
-            w.entities.asked();
-            let tagged = w.entities.called(t).filter(|e| e.tags.contains(t) || e.model == *t);
-            tagged.map(|e| e.id).collect()
-        })?;
-        ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+        noted(lua, "all", || {
+            let ids: Vec<u32> = with(lua, |w| {
+                let Some(t) = &tag else { return w.entities.iter().map(|e| e.id).collect() };
+                w.entities.asked();
+                let tagged = w.entities.called(t).filter(|e| e.tags.contains(t) || e.model == *t);
+                tagged.map(|e| e.id).collect()
+            })?;
+            ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+        })
     });
     m.add_method("copies", |lua, _, (model, at, radius): (Option<String>, Option<V3>, Option<f32>)| {
         with(lua, |w| w.copies(model.as_deref(), at.map(|v| v.0), radius.unwrap_or(f32::MAX)))
     });
     m.add_method("near", |lua, _, (at, far, what): (V3, f32, Option<String>)| {
-        let ids = with(lua, |w| {
-            if what.is_some() {
-                w.entities.asked();
-            }
-            w.near(at.0, far, what.as_deref())
-        })?;
-        ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+        noted(lua, "near", || {
+            let ids = with(lua, |w| {
+                if what.is_some() {
+                    w.entities.asked();
+                }
+                w.near(at.0, far, what.as_deref())
+            })?;
+            ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+        })
     });
     m.add_function("spawn", |lua, (_, t): (AnyUserData, Table)| object::spawn(lua, t));
     m.add_method("components", |lua, _, name: String| component::call::<Table>(lua, "every", name));

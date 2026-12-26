@@ -73,8 +73,9 @@ impl Stage for Things {
     }
     fn socket(&self, id: u32, socket: AttachTo) -> Place {
         let Some(e) = self.at(id).map(|i| &self[i]) else { return Place::default() };
-        let held = e.char.as_ref().and_then(|c| c.socket(socket));
-        held.map_or(e.world_place(), |(pos, rot)| Place { pos, rot, scale: e.scale })
+        let own = e.world_place();
+        let held = e.char.as_ref().and_then(|c| c.socket(socket, own));
+        held.map_or(own, |(pos, rot)| Place { pos, rot, scale: e.scale })
     }
     fn stand(&mut self, id: u32, seat: &Seat) -> Stood {
         let Some(i) = self.at(id) else {

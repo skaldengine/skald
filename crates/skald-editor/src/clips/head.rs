@@ -34,7 +34,7 @@ fn read(cx: &mut Cx) {
 }
 pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     ui.add_space(3.0);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
         ui.add_space(6.0);
         let now = cx.ed.clips.file.clone();

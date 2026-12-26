@@ -1,6 +1,7 @@
 use super::{
     Ent, R,
     access::{V3, table_or, with},
+    entity::handle,
     error::bad,
 };
 use crate::{
@@ -133,7 +134,7 @@ impl UserData for AudioU {
             for s in all {
                 let t = lua.create_table()?;
                 (t.set("name", s.name)?, t.set("pos", V3(s.pos))?, t.set("loud", s.loud)?);
-                (t.set("hidden", s.hidden)?, t.set("on", (s.on != 0).then_some(Ent(s.on)))?);
+                (t.set("hidden", s.hidden)?, t.set("on", (s.on != 0).then(|| handle(lua, s.on)).transpose()?)?);
                 list.push(t)?;
             }
             Ok(list)

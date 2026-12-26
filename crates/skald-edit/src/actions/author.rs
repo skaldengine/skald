@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+const LONGEST: usize = 40;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Who {
@@ -23,7 +25,8 @@ impl Author {
         Self::default()
     }
     pub fn agent(name: &str) -> Self {
-        Self { kind: Who::Agent, name: name.trim().into(), task: None }
+        let name = name.trim().chars().filter(|c| !c.is_control()).take(LONGEST).collect();
+        Self { kind: Who::Agent, name, task: None }
     }
     pub fn file() -> Self {
         Self { kind: Who::File, ..Self::default() }
@@ -34,6 +37,9 @@ impl Author {
     pub fn within(self, task: &str) -> Self {
         Self { task: Some(task.into()), ..self }
     }
+    pub fn is(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.name == other.name
+    }
     pub fn title(&self) -> &str {
         match self.kind {
             _ if !self.name.is_empty() => &self.name,
@@ -41,6 +47,14 @@ impl Author {
             Who::Agent => "An agent",
             Who::File => "Another program",
             Who::Game => "The game",
+        }
+    }
+    pub fn person(&self) -> &str {
+        match self.kind {
+            Who::Human => "the human",
+            Who::File => "somebody who changed the files by hand",
+            _ if self.name.is_empty() => "another agent",
+            _ => &self.name,
         }
     }
 }
@@ -92,6 +106,9 @@ impl Default for Agents {
     }
 }
 impl Agents {
+    pub fn asks_outside(&self) -> bool {
+        self.review != Review::Off
+    }
     pub fn is_large(&self, objects: usize, files: usize) -> bool {
         self.ask_before_large_delete && (objects > self.large_delete || files > 0)
     }

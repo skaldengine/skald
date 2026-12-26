@@ -58,6 +58,8 @@ pub struct Pilot {
     #[serde(default)]
     round: bool,
     #[serde(default)]
+    placed: bool,
+    #[serde(default)]
     pub want: f32,
 }
 
@@ -67,13 +69,17 @@ impl Pilot {
         let hand = (dice >> 44) as f32 / (1u64 << 20) as f32 * std::f32::consts::TAU;
         let (aside, slip, left) = (0.0, Slip::None, 0.0);
         let (stuck, back, lost) = (0.0, 0.0, 0.0);
-        let (stop, guard, round, want) = (None, (0.0, 0.0), false, 0.0);
-        Self { mood, dice, aside, slip, left, stuck, back, lost, stop, hand, guard, round, want }
+        let (stop, guard, round, placed, want) = (None, (0.0, 0.0), false, false, 0.0);
+        Self { mood, dice, aside, slip, left, stuck, back, lost, stop, hand, guard, round, placed, want }
     }
     pub fn afresh(&mut self) {
         (self.aside, self.slip, self.left, self.stop) = (0.0, Slip::None, 0.0, None);
         (self.stuck, self.back, self.lost, self.guard) = (0.0, 0.0, 0.0, (0.0, 0.0));
-        self.round = false;
+        (self.round, self.placed) = (false, false);
+    }
+    pub fn waits(&mut self) {
+        (self.stuck, self.back, self.lost) = (0.0, 0.0, 0.0);
+        (self.round, self.placed) = (false, false);
     }
     fn habit(&self, s: f32, over: f32) -> f32 {
         ((s / over + self.hand).sin() + (s / over * 2.7 + self.hand * 5.0).sin()) * 0.5
@@ -108,6 +114,9 @@ impl Pilot {
         let half = car.desc.size[1] * 0.5;
         let room = (c.half - half - 0.25).max(0.0);
         let line = l.read(&l.t, me.s) + self.mood.line;
+        if !self.placed {
+            (self.aside, self.placed) = ((me.t - line).clamp(-room, room), true);
+        }
         self.guard.1 += dt;
         let (want, most) = self.traffic(r, me.s, me.t, along, line, room, half, car.desc.size[0] * 0.5, near, pace, l);
         let stands = self.standing(r, me.s, me.t, car.desc.size[0] * 0.5, half, near);
@@ -121,7 +130,8 @@ impl Pilot {
         let pit = self.halt(r, me.s, v);
         let aside = self.aside;
         let way = |s: f32| {
-            let line = l.read(&l.t, s) + self.mood.line + aside;
+            let edge = (r.at(s).half - half + 0.25).max(0.0);
+            let line = (l.read(&l.t, s) + self.mood.line + aside).clamp(-edge, edge);
             pit.map_or(line, |(p, stop)| p.way(r, s, stop.stand, line))
         };
 

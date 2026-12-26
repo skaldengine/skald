@@ -1,5 +1,5 @@
-use super::{Dot, MOST, Means, beside};
-use crate::{inside::View, pose};
+use super::{Dot, MOST, Means, beside, own};
+use crate::{edits::objects, inside::View, pose};
 use glam::{Affine3A, Quat, Vec3};
 use skald_drive::track::Road;
 use skald_edit::{Item, Kind, Project, ThingKind, Value};
@@ -46,6 +46,13 @@ pub fn of(w: &View, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot> 
     let world = Some(Affine3A::IDENTITY);
     let get = |k: &str| p.get(i, k).as_ref().and_then(pose::vec3);
     let list = |k: &str| p.get(i, k).and_then(|v| v.as_array().cloned()).unwrap_or_default();
+    if objects::is_object(p, i) {
+        if !w.is_flat() {
+            own::of(w, p, i, &mut out);
+        }
+        out.truncate(MOST);
+        return out;
+    }
     match info.kind {
         Kind::Thing(ThingKind::Rope) => {
             put("from".into(), "Start".into(), w.axes(&word("a")), get("from").or(Some(Vec3::ZERO)), false, false);
@@ -102,7 +109,7 @@ pub fn of(w: &View, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot> 
     out
 }
 
-fn shines_one_way(kind: &str) -> bool {
+pub(super) fn shines_one_way(kind: &str) -> bool {
     matches!(kind, "spot" | "rect" | "disc" | "tube")
 }
 pub fn across(axis: Vec3) -> (Vec3, Vec3) {

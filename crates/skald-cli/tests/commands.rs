@@ -1,3 +1,10 @@
+#[path = "commands/agents.rs"]
+mod agents;
+#[path = "commands/asking.rs"]
+mod asking;
+#[path = "commands/mcp.rs"]
+mod mcp;
+
 use serde_json::{Value, json};
 use skald_start::Once;
 use std::{
@@ -33,12 +40,27 @@ impl Project {
         p.add_streets();
         p
     }
+    fn pile(name: &str) -> Self {
+        let p = Self::cellar(name);
+        p.works("scene new pile");
+        let one = "[camera]\npos = [5, 4, 8]\ntarget = [0, 0.6, 0]\n\n[[object]]\nname = \"box\"\nmodel = \"cube\"\n\
+                   pos = [1, 0, 0]\n";
+        fs::write(p.0.join("scenes/pile.toml"), one).unwrap();
+        p
+    }
     fn add_streets(&self) {
         copy(&here().join("../skald-scene/tests/objects/game"), &self.0);
     }
+    fn user(&self) -> PathBuf {
+        self.0.parent().unwrap().join("user")
+    }
+    fn agents(&self, text: &str) {
+        fs::create_dir_all(self.user().join("Skald")).unwrap();
+        fs::write(self.user().join("Skald/agents.toml"), text).unwrap();
+    }
     fn command(&self, program: &str) -> Command {
         let mut c = Command::new(program);
-        c.current_dir(&self.0).env("SKALD_HOME", here().join("../.."));
+        c.current_dir(&self.0).env("SKALD_HOME", here().join("../..")).env("APPDATA", self.user());
         c
     }
     fn skald(&self, line: &str) -> Result<Value, String> {
@@ -147,13 +169,14 @@ fn lines() -> Value {
 #[test]
 fn the_open_editor_answers_like_the_files() {
     let (alone, open) = (Project::streets("alone"), Project::cellar("open"));
+    open.agents("ask_before_large_delete = false\n");
     let _editor = open.editor(&json!([{"settle": 60}, {"wait": 100_000_000}]));
     open.add_streets();
     let before = open.streets_now();
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
         let bare = |mut answer: Value| {
-            answer.as_object_mut().unwrap().remove("trash");
+            ["trash", "review", "rev", "news"].map(|key| answer.as_object_mut().unwrap().remove(key));
             answer
         };
         let answer = bare(alone.works(line));
@@ -176,7 +199,7 @@ fn the_open_editor_answers_like_the_files() {
 }
 
 #[test]
-fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
+fn the_editor_and_an_agent_take_back_only_their_own_steps() {
     let line = "object set taxi pos 5;0;-12 --scene street";
     let label = Project::streets("label").works(&format!("{line} --dry"))["undo"].clone();
     let open = Project::cellar("both");
@@ -185,17 +208,18 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     let scene = |name: &str| json!({"eval": {"code": "return world.scene", "is": name}});
     let mut editor = open.editor(&json!([
         {"settle": 60}, {"await": &label},
-        {"key": "Ctrl+Z"}, {"wait": 5}, {"key": "Ctrl+S"}, {"wait": 5},
+        {"key": "Ctrl+Z"}, {"await": "Nothing of yours to undo"},
         {"run": "scene.rename"}, {"wait": 10}, {"key": "Ctrl+A"}, {"type": "mill"}, {"key": "Enter"},
-        {"await": "skald edit undo"}, {"settle": 60}, tab("start"), no_tab("mill"), scene("start"),
+        {"await": "skald edit undo"}, {"key": "Ctrl+Z"}, {"settle": 60}, tab("start"), no_tab("mill"), scene("start"),
         {"key": "Ctrl+Y"}, {"settle": 60}, tab("mill"), no_tab("start"), scene("mill"),
     ]));
     open.add_streets();
     let before = open.streets_now();
     assert_eq!(open.works(line)["undo"], label);
     editor.until("the renamed scene", || open.0.join("scenes/mill.toml").exists());
-    assert_eq!(open.streets_now(), before);
+    assert_ne!(open.streets_now(), before);
     open.works("edit undo");
+    assert_eq!(open.streets_now(), before);
     editor.ends_well();
     assert!(open.0.join("scenes/mill.toml").exists() && !open.0.join("scenes/start.toml").exists());
 }

@@ -114,3 +114,21 @@ fn a_row_varies_and_the_same_seed_repeats_it() {
     let large = json!({"what": "tree", "scale": 1, "scene": "s"});
     assert!(fails(&mut p, "object.vary", large).contains("below 1"));
 }
+
+#[test]
+fn a_single_value_of_a_short_form_can_be_set_directly() {
+    let scene =
+        "[[object]]\nname = \"torch\"\nlight = true\nbody = 5\n\n[[object]]\nname = \"taxi\"\nprefab = \"car\"\n";
+    let car = crate::example("game/prefabs/car.toml");
+    let (place, mut p) = game("direct", &[("scenes/s.toml", scene), ("prefabs/car.toml", &car)]);
+    p.open_scene("s").unwrap();
+    let all = p.objects("scenes/s.toml").unwrap();
+    let [torch, taxi] = ["torch", "taxi"].map(|name| p.object_item(&all, all.at(name).unwrap()).unwrap());
+    p.set(torch, "light.range", json!(7)).unwrap();
+    p.set(torch, "body.fast", json!(true)).unwrap();
+    p.set(taxi, "driver.speed", json!(30)).unwrap();
+    p.save().unwrap();
+    let text = place.read("scenes/s.toml");
+    assert!(text.contains("light = { range = 7 }\nbody = { mass = 5, fast = true }\n"), "{text}");
+    assert!(text.ends_with("prefab = \"car\"\ndriver = { speed = 30 }\n"), "{text}");
+}

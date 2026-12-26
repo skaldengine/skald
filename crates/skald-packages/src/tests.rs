@@ -84,6 +84,21 @@ fn two_packages_may_not_bring_the_same_thing() {
     assert!(p.clashes().is_empty());
 }
 #[test]
+fn the_scenes_of_a_package_are_its_examples() {
+    let d = Dir::new("examples");
+    package(&d, "packages", "lamps", "1.0.0", "");
+    for f in ["scenes/demo.toml", "scenes/demo/more.toml", "scenes/second.toml", "scenes/.old.toml"] {
+        d.put(&format!("packages/lamps/{f}"), "");
+    }
+    let p = d.load("lamps='1'").unwrap();
+    assert_eq!(p.examples(), ["lamps/demo", "lamps/second"]);
+    assert!(p.is_example("lamps/demo") && !p.is_example("demo") && !p.is_example("lamps/none"));
+    assert!(p.brings("scenes/lamps/demo").is_some_and(|dir| dir.is_dir()));
+    d.put("games/g/scenes/lamps/demo.toml", "");
+    assert_eq!(p.examples(), ["lamps/second"]);
+    assert!(p.brings("scenes/lamps/demo.toml").is_none());
+}
+#[test]
 fn the_format_decides_what_skald_means() {
     let d = Dir::new("format");
     let [a, b, _] = manifest::skald().0;

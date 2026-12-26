@@ -40,10 +40,11 @@ pub(super) const COPY: Action = Action {
     effect: Effect::Changes,
     run: Some(copy),
 };
+pub(super) const YES: Arg = Arg::flag("yes", Kind::YesNo, "An agent may delete this without a human who can be asked");
 pub(super) const DELETE: Action = Action {
     name: "file.delete",
     help: "Put a file or a folder into the trash and say what still names it",
-    args: &[FILE, Arg::flag("instead", Kind::Text, "What the places that name it shall name from now on")],
+    args: &[FILE, Arg::flag("instead", Kind::Text, "What the places that name it shall name from now on"), YES],
     effect: Effect::Changes,
     run: Some(delete),
 };

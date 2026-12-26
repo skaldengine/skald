@@ -1,5 +1,5 @@
 use super::{
-    Fields, Soil, Sort,
+    Fields, Looks, Soil, Sort,
     kinds::kind,
     store::{FieldGpu, KindGpu},
 };
@@ -29,6 +29,13 @@ fn only_low(res: &Resources, mut k: KindGpu) -> KindGpu {
     }
     k
 }
+fn end(looks: &Looks, near: f32) -> f32 {
+    match looks.wind && near > 0.0 {
+        true if looks.far > 0.0 => looks.far.min(near),
+        true => near,
+        false => looks.far,
+    }
+}
 fn seen(eye: &Eye, [x, y, z, r]: [f32; 4], far: f32) -> Option<f32> {
     let (mid, r) = (Vec3::new(x, y, z), r + SWAY);
     let away = eye.pos.distance(mid) - r;
@@ -36,7 +43,7 @@ fn seen(eye: &Eye, [x, y, z, r]: [f32; 4], far: f32) -> Option<f32> {
 }
 
 impl Fields {
-    pub fn low(&mut self, cmd: &Cmd, res: &Resources, v: &View, eye: &Eye) -> Result<Low> {
+    pub fn low(&mut self, cmd: &Cmd, res: &Resources, v: &View, eye: &Eye, near: f32) -> Result<Low> {
         self.update(cmd, v);
         let (mut all, mut blocks): (Vec<FieldGpu>, Vec<(f32, [u32; 2])>) = (vec![], vec![]);
         for f in &v.fields {
@@ -46,9 +53,11 @@ impl Fields {
                 continue;
             }
             let nr = all.len() as u32;
-            all.push(FieldGpu::of(cmd, f, at, &kinds, v));
+            let far = end(&f.looks, near);
+            let g = FieldGpu::of(cmd, f, at, &kinds, v);
+            all.push(FieldGpu { far, fewer: if far == f.looks.far { g.fewer } else { 0.0 }, ..g });
             let here = f.blocks.iter().enumerate();
-            blocks.extend(here.filter_map(|(k, b)| Some((seen(eye, *b, f.looks.far)?, [nr, k as u32]))));
+            blocks.extend(here.filter_map(|(k, b)| Some((seen(eye, *b, far)?, [nr, k as u32]))));
         }
         if let Some(g) = &v.growth
             && let Some(f) = g.field(cmd, res, v, &|_| u32::MAX, &|k| only_low(res, k))?
@@ -118,6 +127,13 @@ mod tests {
         assert!(at(-10.0, 9.0).is_some() && at(-10.0, 8.0).is_none(), "too far away");
         assert!(at(1.0, 0.0).is_some() && at(2.0, 0.0).is_none(), "behind the camera");
         assert!(seen(&eye(), [0.0, 0.0, 0.0, -1e9], 0.0).is_none(), "an empty block");
+    }
+    #[test]
+    fn grass_ends_early_and_stones_do_not() {
+        let at = |wind: bool, far: f32, near: f32| end(&Looks { wind, far, ..Default::default() }, near);
+        assert_eq!((at(true, 0.0, 6.0), at(true, 30.0, 6.0), at(true, 4.0, 6.0)), (6.0, 6.0, 4.0));
+        assert_eq!((at(true, 0.0, 0.0), at(true, 30.0, 0.0)), (0.0, 30.0), "no limit");
+        assert_eq!((at(false, 0.0, 6.0), at(false, 30.0, 6.0)), (0.0, 30.0));
     }
     #[test]
     fn a_block_on_its_way_to_the_card_waits() {

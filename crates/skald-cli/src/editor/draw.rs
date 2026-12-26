@@ -1,4 +1,4 @@
-use super::{desk::Desk, play::pose};
+use super::{desk::Desk, play::pose, views::is_weak};
 use crate::{
     engine::{Beside, Eye},
     see::flat::owner,
@@ -8,10 +8,10 @@ use skald_core::input::Input;
 use skald_editor::{
     Editor,
     paint::{Canvas, Drawing, Painter, Pictures, Sight, Top},
-    profile::{Frame, Part, WAIT},
+    profile::{Pass, WAIT, simple},
 };
-use skald_gpu::{Gpu, Swapchain};
-use skald_render::{Overlay, PRESETS, Pick, show};
+use skald_gpu::{FRAMES, Gpu, Swapchain};
+use skald_render::{Overlay, Pick, show};
 use std::{
     sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
@@ -60,7 +60,7 @@ impl Desk {
         let ed = &mut self.shell.ed;
         let (on, begun) = (ed.play.on(), Instant::now());
         let picking = s.e.r.picking() || s.e.r.aside_picking();
-        let turn = self.views.turn(ed, picking, s.e.a.desk.settings.base() == PRESETS[0]);
+        let turn = self.views.turn(ed, picking, is_weak(&s.e));
         let [shown, hidden] = [(ed.look.at, ed.look.size), (ed.play.screen.at, ed.play.screen.size)];
         let (main, beside) = if on { (hidden, shown) } else { (shown, hidden) };
         let (first, mut second) = if on { (turn.game, turn.scene) } else { (turn.scene, turn.game) };
@@ -156,14 +156,16 @@ impl Desk {
         if !ed.profile.wants() || self.drawing {
             return;
         }
-        let part = |name: &str, ms: f32| Part { name: name.into(), depth: 0, ms };
+        if let (Some(r), true) = (&s.record, self.parked.is_some()) {
+            return ed.profile.follow(&r.tape, FRAMES);
+        }
         let st = &ed.stats;
         let step = if ed.play.on() { s.spent[0].min(st.cpu_ms) } else { 0.0 };
-        let mut cpu = vec![part("interface", st.ui_ms), part("game", step), part("drawing", st.cpu_ms - step)];
-        cpu.push(part(WAIT, st.wait_ms));
-        cpu.retain(|p| p.ms > 0.0);
-        let gpu = s.e.timings().into_iter().map(|(n, ms)| part(&n, ms)).collect();
-        ed.profile.push(Frame { ms, cpu, gpu, gpu_ms: s.e.gpu_ms(), ..Default::default() });
+        let mut parts = vec![("interface", st.ui_ms), ("step", step), ("drawing", st.cpu_ms - step)];
+        parts.push((WAIT, st.wait_ms));
+        parts.retain(|p| p.1 > 0.0);
+        let passes = s.e.timings().into_iter().map(|(n, ms)| Pass { name: skald_work::name(&n), ms }).collect();
+        ed.profile.push(simple(ms, &parts, passes, s.e.gpu_ms()));
     }
     fn measure(&mut self) {
         let Some(s) = &self.game else { return };

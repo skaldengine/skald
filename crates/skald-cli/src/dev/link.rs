@@ -1,3 +1,5 @@
+use super::By;
+use crate::acts;
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use std::{
@@ -21,8 +23,13 @@ pub fn connect(root: &Path) -> Option<(TcpStream, String)> {
 }
 
 pub fn runs(root: &Path, game: &str) -> bool {
-    let info = std::fs::read(info(root)).ok().and_then(|text| serde_json::from_slice::<Value>(&text).ok());
-    info.is_some_and(|j| j["game"] == game) && connect(root).is_some()
+    told(root).is_some_and(|j| j["game"] == game) && connect(root).is_some()
+}
+pub fn edits(root: &Path, game: &str) -> bool {
+    told(root).is_some_and(|j| j["by"] == By::Editor.name()) && runs(root, game)
+}
+fn told(root: &Path) -> Option<Value> {
+    serde_json::from_slice(&std::fs::read(info(root)).ok()?).ok()
 }
 
 pub struct Line {
@@ -36,7 +43,7 @@ impl Line {
         Some(Self { from: BufReader::new(to.try_clone().ok()?), to, token })
     }
     pub fn ask(&mut self, cmd: &str, args: &Map<String, Value>) -> std::io::Result<Result<Value>> {
-        let text = json!({"token": self.token, "cmd": cmd, "args": args});
+        let text = json!({"token": self.token, "cmd": cmd, "args": args, "by": acts::voice::author()});
         self.to.write_all(format!("{text}\n").as_bytes())?;
         let mut l = String::new();
         self.from.read_line(&mut l)?;

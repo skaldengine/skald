@@ -38,12 +38,15 @@ pub fn serve(root: &Workspace, game: &str) -> Result<()> {
 }
 fn answer(root: &Workspace, game: &str, method: &str, params: &Value) -> Option<Value> {
     Some(match method {
-        "initialize" => json!({
-            "protocolVersion": params["protocolVersion"].as_str().unwrap_or("2025-06-18"),
-            "capabilities": {"tools": {}},
-            "serverInfo": {"name": "skald", "version": env!("CARGO_PKG_VERSION")},
-            "instructions": INSTRUCTIONS,
-        }),
+        "initialize" => {
+            crate::acts::voice::greeted(params);
+            json!({
+                "protocolVersion": params["protocolVersion"].as_str().unwrap_or("2025-06-18"),
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "skald", "version": env!("CARGO_PKG_VERSION")},
+                "instructions": INSTRUCTIONS,
+            })
+        }
         "ping" => json!({}),
         "tools/list" => json!({"tools": tools::list()}),
         "tools/call" => {

@@ -1,0 +1,2 @@
+[lantern_glass]
+a = { set = "paint", size = 1.0, tint = [1.2, 1.0, 0.6] }

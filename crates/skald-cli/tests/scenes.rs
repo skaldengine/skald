@@ -1,11 +1,5 @@
 #![cfg(feature = "dev")]
-use skald_core::{
-    assets::Assets,
-    files::{self, Workspace},
-    input::Input,
-    script::Game,
-    tally,
-};
+use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game, tally};
 use skald_work::{Clock, Part};
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Instant};
 
@@ -18,21 +12,29 @@ fn open(kind: &str, place: &str) -> Assets {
         std::fs::create_dir_all(font.parent().unwrap()).unwrap();
         std::fs::write(font, r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
     }
-    if kind == "racing" {
-        ["cars", "racing"].iter().for_each(|package| bring(package, &root));
-    }
+    bring_packages(&game);
     let mut a = Assets::open(&Workspace::flat(root), kind).unwrap();
     let models = a.all_models().unwrap();
     a.load_infos(&models).unwrap();
     a
 }
-fn bring(package: &str, root: &Path) {
-    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(package);
-    assert!(from.is_dir(), "packages/{package} is missing. Run: python scripts/packages.py");
-    for f in files::walk(&from) {
-        let to = root.join("packages").join(package).join(f.strip_prefix(&from).unwrap());
-        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
-        std::fs::copy(f, to).unwrap();
+fn bring_packages(game: &Path) {
+    let info: toml::Table = toml::from_str(&std::fs::read_to_string(game.join("game.toml")).unwrap()).unwrap();
+    let Some(needs) = info.get("packages").and_then(|p| p.as_table()) else { return };
+    for name in needs.keys() {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(name);
+        assert!(from.is_dir(), "packages/{name} is missing. Run: python scripts/packages.py");
+        copy(&from, &game.join("packages").join(name));
+    }
+}
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(|e| e.unwrap().path()) {
+        let to = to.join(e.file_name().unwrap());
+        match e.is_dir() {
+            true => copy(&e, &to),
+            false => drop(std::fs::copy(&e, to).unwrap()),
+        }
     }
 }
 fn step(g: &mut Game, a: &Assets) {

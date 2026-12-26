@@ -34,6 +34,13 @@ struct Cli {
         help = "The game: its folder, or its name in a workspace. Default: the game you are in, else the only one here"
     )]
     game: Option<String>,
+    #[arg(
+        long = "as",
+        global = true,
+        value_name = "NAME",
+        help = "Who changes something, for the history of the editor. Agents set SKALD_AGENT once instead"
+    )]
+    _author: Option<String>,
     #[arg(long, help = "Turn on the Vulkan validation layer (slow, finds mistakes in the renderer)")]
     validate: bool,
     #[command(subcommand)]
@@ -99,15 +106,7 @@ enum Cmd {
         all: bool,
     },
     #[command(about = "Let the bots in bots/ play the game, no graphics card needed")]
-    Test {
-        #[arg(help = "Only this bot")]
-        bot: Option<String>,
-        #[arg(
-            long,
-            help = "At most this many at the same time. Without it as many as there are cores and free memory for"
-        )]
-        jobs: Option<usize>,
-    },
+    Test(trial::Opts),
     #[command(about = "Let bots fight each other and count who wins with what, no graphics card needed")]
     Balance(tools::balance::Opts),
     #[command(
@@ -158,6 +157,11 @@ enum Cmd {
     Text(tools::text::Cmd),
     #[command(subcommand, about = "Packages: folders with parts, scripts and models that several games use")]
     Package(tools::package::Cmd),
+    #[command(
+        subcommand,
+        about = "Models, surfaces and skies from Poly Haven, free for every use: search them, take them into the game"
+    )]
+    Assets(tools::assets::Cmd),
     #[command(subcommand, about = "Look into the pack files (.skp) of a finished game")]
     Pack(tools::pack::Cmd),
     #[command(about = "Speak a text with a simple synthetic voice, as a placeholder for a recording")]
@@ -231,7 +235,7 @@ pub fn run() -> Result<()> {
     if let Some(done) = acts::from_line() {
         return done;
     }
-    let c = Cli::parse();
+    let c = Cli::parse_from(acts::voice::words());
     if let Cmd::Docs { topic } = &c.cmd {
         let topic = Some(topic.join(" ")).filter(|t| !t.is_empty());
         print!("{}", tools::docs(topic.as_deref(), &pages::brought(c.game.as_deref()))?);

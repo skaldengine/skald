@@ -34,6 +34,7 @@ use skald_core::{
     assets::{Assets, Needs},
     audio::Audio,
     input::Input,
+    save::Saves,
     script::Game,
 };
 use skald_gpu::Gpu;
@@ -74,7 +75,7 @@ pub struct Engine {
     pub applied: Applied,
     pub gentle: bool,
     fresh: bool,
-    snapping: Option<String>,
+    snapping: Option<(String, Arc<Saves>)>,
     pub flat: aside::Shown,
     pub second: beside::Second,
     land: Option<land::Ground>,
@@ -185,8 +186,10 @@ impl Engine {
         self.obey(false);
         self.waiting = None;
         self.slots.clear(&self.r);
-        let base = self.a.needs(Some(&self.game.world.borrow().scene_name))?;
+        let scene = self.game.world.borrow().scene_name.clone();
+        let base = self.a.needs(Some(&scene))?;
         self.a.load_infos(&base.models)?;
+        self.a.upload_example(&mut self.r, &scene)?;
         self.renew_needs(base);
         let gentle = std::mem::take(&mut self.gentle);
         let r = self.follow_scene();

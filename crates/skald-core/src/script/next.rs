@@ -1,17 +1,17 @@
-use super::{Game, code, game::build};
+use super::{Game, boot::raise, code};
 use crate::{
     assets::{Assets, Needs},
     world::World,
 };
 use anyhow::{Context, Result};
 use skald_render::WaterSet;
-use skald_work::{Aside, aside};
+use skald_work::{Aside, aside_in_pieces, rest};
 use std::sync::{Arc, OnceLock};
 
 pub(super) struct Next {
     pub scene: String,
     pub ahead: Arc<Ahead>,
-    pub job: Aside<Result<World>>,
+    pub job: Aside<Result<Box<World>>>,
 }
 #[derive(Default)]
 pub(super) struct Ahead {
@@ -24,16 +24,18 @@ impl Next {
         a.text(&format!("scenes/{scene}.toml")).with_context(|| format!("world:prepare(\"{scene}\")"))?;
         let (a, s) = (a.clone(), scene.clone());
         let ahead = Arc::new(Ahead::default());
-        let told = ahead.clone();
-        let work = move || {
-            let _ = told.need.set(a.needs(Some(&s))?);
-            let w = build(&a, &s, seed)?;
-            let _ = (told.water.set(w.water.clone()), told.zones.set(w.zone_needs().0));
-            code::warm(&a.packs);
-            Ok(w)
-        };
-        Ok(Self { scene, ahead, job: aside("next scene", work) })
+        let work = make(a, s, seed, ahead.clone());
+        Ok(Self { scene, ahead, job: aside_in_pieces("next scene", work) })
     }
+}
+async fn make(a: Assets, scene: String, seed: u64, told: Arc<Ahead>) -> Result<Box<World>> {
+    let _ = told.need.set(a.find_needs(Some(&scene)).await?);
+    rest().await;
+    let w = raise(&a, &scene, seed).await?;
+    let _ = (told.water.set(w.water.clone()), told.zones.set(w.zone_needs().0));
+    rest().await;
+    code::warm(&a.packs).await;
+    Ok(w)
 }
 impl Game {
     pub fn preparing(&self) -> Option<&str> {

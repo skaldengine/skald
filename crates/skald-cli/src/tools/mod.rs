@@ -1,3 +1,4 @@
+pub mod assets;
 pub mod balance;
 pub mod blender;
 pub mod breaks;
@@ -23,6 +24,7 @@ pub mod scene;
 pub mod sim;
 pub mod sound;
 mod speech;
+mod table;
 pub mod test;
 pub mod text;
 pub mod track;
@@ -31,7 +33,7 @@ pub mod types;
 pub mod upgrade;
 pub mod vscode;
 
-pub use build::{Opts as BuildOpts, build, play};
+pub use build::{Opts as BuildOpts, build, may_build, play};
 pub use check::{check, hints};
 pub use compare::compare;
 pub use docs::{DOCS, docs};

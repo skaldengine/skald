@@ -22,7 +22,7 @@ use skald_edit::{Info, Item, ThingId};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "outline",
-    title: "Outline",
+    title: "Hierarchy",
     icon: icons::TREE_STRUCTURE,
     help: "Everything in the scene, in folders",
     home: Home::Left,
@@ -58,8 +58,10 @@ impl Panel for Tree {
         egui::Frame::new().inner_margin(egui::Margin { left: 6, right: 6, top: 6, bottom: 4 }).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.scope(|ui| {
-                    ui.set_width(ui.available_width() - if all.is_some() { 62.0 } else { 92.0 });
-                    widgets::search(ui, &mut self.model.search, "Name, model, tag, kind:light …");
+                    ui.set_width(ui.available_width() - if all.is_some() { 74.0 } else { 106.0 });
+                    let wide = ui.available_width() > 200.0;
+                    let hint = if wide { "Name, model, tag, kind:light …" } else { "Search" };
+                    widgets::search(ui, &mut self.model.search, hint);
                 });
                 ui.spacing_mut().item_spacing.x = 2.0;
                 if all.is_some() {
@@ -82,7 +84,7 @@ impl Panel for Tree {
         self.model.refresh(cx);
         if self.model.nodes.is_empty() {
             let (t, m) = if self.model.search.is_empty() {
-                ("The scene is empty", "Drag something in from the files, or press Ctrl+P")
+                ("The scene is empty", "Drag something in from the files, or press Ctrl+K")
             } else {
                 ("Nothing found", "Clear the search to see everything")
             };
@@ -103,8 +105,8 @@ impl Tree {
                 }
             }
         });
-        b.response.named(egui::Role::Button, "How the outline is ordered");
-        b.response.on_hover_text("How the outline is ordered");
+        b.response.named(egui::Role::Button, "How the hierarchy is ordered");
+        b.response.on_hover_text("How the hierarchy is ordered");
     }
     fn folding(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let shut = self.model.all_shut();
@@ -226,7 +228,7 @@ fn seen<'a>(cx: &'a Cx, info: &'a Info) -> filter::Seen<'a> {
         selected: cx.ed.select.items().iter().any(|i| i.thing == info.id),
         hidden: cx.ed.select.is_hidden(info.id),
         locked: cx.ed.select.is_locked(info.id),
-        agent: cx.ed.review.has(info.id),
+        by: cx.ed.review.authors(info.id).collect(),
     }
 }
 pub fn actions(ui: &mut Ui, cx: &mut Cx, ids: &[&str]) {

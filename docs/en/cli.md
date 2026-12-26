@@ -3,12 +3,13 @@
 One program does everything:
 
 ```sh
-skald [--game GAME] [--validate] COMMAND
+skald [--game GAME] [--as NAME] [--validate] COMMAND
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
+| `--as NAME` | see [Agents](agents.md#who-did-it) | Who changes something, for the history of the editor. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 `skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
@@ -40,6 +41,7 @@ None of them is needed. They count for one start of the program.
 
 | Variable | Meaning |
 |---|---|
+| `SKALD_AGENT` | Name of the agent that calls Skald, like `--as` for every command |
 | `SKALD_HOME` | Folder of the engine, the one with `shaders/`. Otherwise it is looked for beside the program and in the folders above |
 | `SKALD_SLANGC` | Path of the shader compiler `slangc`. Otherwise `tools/slang/bin` of the engine, then the `PATH` |
 | `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |
@@ -67,7 +69,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `rpg2d`, `racing`, `strategy`, `town`, `factory`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. If a kind needs [packages](packages.md), they are loaded right away. Without a connection the game is written all the same, and the message names `skald package fetch` for later and the kinds that need none. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `rpg2d`, `racing`, `strategy`, `town`, `factory`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. If a kind needs [packages](packages.md), they are loaded right away. Without a connection the game is written all the same, and the message names `skald package fetch` for later and the kinds that need none. If something of it is not made by Skald, the command first shows what comes and asks. Without a terminal it loads nothing, exits with 1 and names `skald package fetch --yes`. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ```sh
 skald new duel --kind arena
@@ -486,9 +488,9 @@ Everything is fine
 
 With errors there is one line per error, then `2 error(s) found`, and exit code 1.
 
-### `skald test [bot] [--jobs N]`
+### `skald test [bot] [--jobs N] [--record]`
 
-Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. See [Bots](testing.md#bots).
+Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. `--record` keeps the last 600 steps of every bot in `cache/perf/<game>/test-<bot>.json`, for [`skald perf stutters --file`](performance.md#without-a-graphics-card). See [Bots](testing.md#bots).
 
 ```sh
 skald test                 # all of them
@@ -682,17 +684,19 @@ skald scene split                                 # divide long files
 
 `add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
 
-### `skald upgrade [--objects] [--packages] [--dry]`
+### `skald upgrade [--objects] [--packages] [--dry] [--undo]`
 
 Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
-Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run.
+Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run. Games that players saved before that still load, but what was a part starts anew in them: doors stand as in the scene, health is full. If the game has parts, the command says so before it writes, and `saved_games` of the answer too, also with `--dry`.
 
 Some parts of the engine became [packages](packages.md), the hero of 2D platform games for example. If the game uses one of them and does not have the package, the answer names it in `missing`, with the command in `to_add`. In a terminal you are asked whether to add it, `--packages` adds it without a question, and then it is in `added`. The scripts of the game stay as they are.
 
-The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
+The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. Then every scene, every prefab, also one that no scene uses, and every rewritten script is read once. If something goes wrong there, the old files come back. A mistake that was in a file before the upgrade stops nothing and is in `look_at`.
 
-Until then `skald dev`, `play`, `test` and `build` say that only some of the files are new.
+After a power cut `skald upgrade --undo` puts the old files back, and so does the next `skald upgrade`. What it needs for that lies in the folder of the game, which may have moved in the meantime. Until then `skald dev`, `play`, `test`, `build` and the editor say that only some of the files are new.
+
+`--undo` also takes a finished upgrade back, the last one first. `taken_back` of the answer names the files, `new_files` the folder that keeps them as the upgrade had made them. If one of them was changed since the upgrade, nothing happens and the message names it. The files from before are in `cache/upgrade/`: without this folder there is no way back.
 
 ### `skald types`
 
@@ -700,7 +704,7 @@ Writes what an editor needs to complete scripts and explain the engine: `types/s
 
 ### `skald build`
 
-Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md).
+Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md). If an agent calls it while the editor is open, the human there is [asked first](editor.md#working-beside-others).
 
 | Option | Default | |
 |---|---|---|
@@ -756,6 +760,12 @@ The finished executable starts in full screen, or as the player has set it. It k
 [Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add WHAT` takes one into the game, from the list of Skald, from Git or from a folder, and `remove`, `update` and `own` change what is there. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them. All of them are described under [Commands](packages.md#commands).
 
 **Answer.** `changed`: a list of `file`, `key`, `old` and `new`. `undo`: the name of the step. `installed`: each new package with `name`, `version`, `from`, `by`, `official`, `brings`, `bytes`, `uses`, `licence`, and `because` if another one needs it. `read`: the text of the package. `removed`, `newer`, `warnings`. If the user has to agree first, there is only `ask` with the same facts, nothing is changed, and `--yes` does it. With `--dry`, `dry` is true and `would_ask` names what would have to be asked. Errors have exit code 1.
+
+### `skald assets search|add|list`
+
+[Free models, surfaces and skies](free-assets.md) of Poly Haven. `skald assets search old chair --kind model` finds them, `skald assets add ArmChair_01 --size 2k --as chair` takes one into the game, `skald assets list` says what the game has from there. `--picture` lays what was found side by side into `cache/assets.png`.
+
+**Answer.** `search`: `found` with `name`, `title`, `kind`, `by`, `metres`, `triangles`, `about` and `in_game`, `more` for what is not shown, `images` and `rows` with `--picture`. `add`: `name`, `kind`, `files`, `next` (how to use it), `from` with authors, licence, page, size and bytes, `there` if it was in the game already. `list`: `assets`. Warnings are in `warnings`, errors have exit code 1.
 
 ### `skald text export|import|check|ids`
 
@@ -839,7 +849,7 @@ A file is named by its path from the folder of the game or by what it is: `scene
 
 A new scene with its script comes from `skald scene new harbour`.
 
-### `skald object`, `component`, `prefab`, `edit`, `git`
+### `skald object`, `component`, `prefab`, `edit`, `git`, `editor`
 
 Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
 
@@ -862,15 +872,30 @@ skald object ground crate barrel vase              # set down onto what is below
 skald object vary tag:tree --turn 180 --scale 0.2  # no two look the same
 skald component list light
 skald edit undo
+skald edit begin "Make the market warmer"
 skald git keep "The lamps are warmer"
 skald git back last --file scenes/start.toml
 ```
 
 What is needed stands by its place, everything else is `--name value` or `--name=value`, in any order. A yes/no option alone means yes. `KEY=VALUE` may be repeated. A value is written as in a scene file, a list of numbers also as `1;2;3`, and `+0.5` or `*2` counts from the value of now. After `--` nothing is an option any more. In most shells `*`, `;` and spaces need quotes. Every command that changes something knows `--dry`, and `--scene` names a scene other than the start scene.
 
-If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now. `object align`, `spread` and `ground` measure the models and the scene as they are in the files, so they need nothing that runs.
+If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Everybody takes back only their own steps: an agent does not undo what the human or another agent did, and Ctrl+Z in the editor leaves the agent alone. If somebody changed the same value since, `edit undo` changes nothing and says who and what, `--over` does it anyway. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now. `object align`, `spread` and `ground` measure the models and the scene as they are in the files, so they need nothing that runs.
 
-The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
+`skald edit begin "Make the market warmer"` and `skald edit end` bundle what an agent does in between, so that the human can accept or reject it as one task in [*Review*](editor.md#working-beside-others). Both need the editor or `skald dev`.
+
+The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. While the editor is open, an agent finds in `news` what others did since its last command, at most five lines, and `rev` numbers them: `skald edit list --since 398` lists the rest. If somebody changed the same value since then, the command changes nothing and says `changed_meanwhile`. Read it again, or repeat it with `--over`.
+
+`skald editor state` says what the human sees: the scene, what is selected, whether the game plays, how changes of agents are treated. `selected` is an address, too:
+
+```sh
+skald object get selected
+skald editor show market/campfire      # selects it and moves the view there
+skald editor open scripts/start.luau:12
+```
+
+These need the open editor. Whoever types or drags there is not disturbed and only gets a note.
+
+`skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
 
 ### `skald merge-file`
 
@@ -986,8 +1011,11 @@ More about some of them:
 | `debug where` | | `on`, `stopped` with `file`, `line`, `why` and `text`, `stack`, `courses`, `notes`. Other commands that need the game to run are refused while a script is stopped |
 | `match PICTURE` | | Values for exposure, contrast, saturation, `grade`, vignette and fog, with pictures before and after |
 | `net` | | `server`, `online`, `me`, `players` with `name`, `ping`, `bot`, `watcher`, `figure`, and `numbers` |
-| `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
+| `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `stutters`, `frame`, `record`, `compare`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
 | `perf savings` | `--without LIST`, `--of LIST` | What each [shortcut](performance.md#shortcuts) of the renderer saves in this view |
+| `perf stutters`, `perf frame [NR]` | `--file RECORDING` | [Why the game stutters](performance.md#why-does-my-game-stutter), and everything that happened in one frame. With `--file` no game has to run |
+| `perf record` | `--out FILE`, `--frames N` (120 to 600) | Keeps the last 600 frames in a file, or plays new ones first |
+| `perf compare` | `--before RECORDING`, `--file RECORDING` | What became [faster or slower](performance.md#before-and-after) |
 | `perf history`, `perf budget` | `--scene NAME`, `--write 1` | Earlier measurements, and the limits of `budget.toml`, written from what was measured if you like |
 | `place WHAT` | `--on`, `--against`, `--beside NAME:SIDE`, `--facing`, `--reachable`, `--near`, `--far` (8 m), `--gap` (0.3 m), `--scale`, `--name`, `--count` (3, at most 12), `--apply N`, `--picture` | `proposals` with `pos`, `yaw`, `on`, `size`, `score`, `why`, and `written` after `--apply` |
 | `save` | `list`, `show SLOT`, `write SLOT --name TEXT`, `load SLOT`, `delete SLOT` | `saves` and `folder`, or `head` and `store` of one, `saved`, `deleted` |

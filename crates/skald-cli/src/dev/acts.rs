@@ -1,16 +1,19 @@
 use super::{Dev, server::Request};
 use crate::{acts, see::name::find, session::Session};
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use glam::Vec3;
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
 use skald_edit::actions::Args;
 use std::time::Instant;
 
+fn is_ours(r: &Request) -> bool {
+    acts::is_command(&r.cmd) || r.cmd == acts::permit::NAME
+}
 impl Dev {
     pub fn asked(&mut self) -> Vec<Request> {
         self.held.extend(self.requests.try_iter());
-        let (ours, others) = std::mem::take(&mut self.held).into_iter().partition(|r| acts::is_command(&r.cmd));
+        let (ours, others) = std::mem::take(&mut self.held).into_iter().partition(is_ours);
         self.held = others;
         ours
     }
@@ -24,6 +27,7 @@ impl Dev {
         }
     }
     pub fn act(&mut self, s: Option<&Session>, r: &Request) -> Result<Value> {
+        ensure!(!acts::is_shown(&r.cmd), "{}, not skald dev", acts::NO_EDITOR);
         let world = s.map(|s| s.e.game.world.borrow());
         let args = running(world.as_deref(), &r.cmd, Args(r.args.clone()))?;
         let args = seen(&r.cmd, args, || {
@@ -35,7 +39,7 @@ impl Dev {
         let folder = Folder::open(&self.root, &self.game)?;
         let mut p = self.project.take().unwrap_or_else(|| acts::project(&folder));
         let scene = world.as_ref().map(|w| w.scene_name.as_str());
-        let answer = acts::on_files(&mut p, &folder, scene, &r.cmd, &args);
+        let answer = p.signed(&r.by, |p| acts::on_files(p, &folder, scene, &r.cmd, &args));
         self.project = Some(p).filter(|p| !p.is_dirty());
         answer
     }
@@ -195,6 +199,7 @@ mod tests {
     fn steps_are_taken_back_in_the_running_dev_mode() {
         let place = Place::new("undo");
         let alone = direct(&place, "edit.undo", &json!({})).unwrap_err();
+        assert!(direct(&place, "editor.state", &json!({})).unwrap_err().contains("skald edit"));
         assert!(alone.contains("skald dev --headless"), "{alone}");
 
         let (root, game) = place.open();
@@ -202,7 +207,8 @@ mod tests {
         let mut p = Project::new(&place.0);
         p.open_scene("s").unwrap();
         let lamp = p.find("s", "lamp").unwrap();
-        p.transact("Move the lamp", |p| p.set(lamp, "pos", json!([5, 0, 0]))).unwrap();
+        let mine = |p: &mut Project| p.transact("Move the lamp", |p| p.set(lamp, "pos", json!([5, 0, 0])));
+        p.signed(&acts::voice::author(), mine).unwrap();
         p.save().unwrap();
         d.project = Some(p);
         assert_ne!(place.scene(), SCENE);
@@ -211,6 +217,9 @@ mod tests {
 
         through(&mut d, &place, "edit.redo", &json!({})).unwrap();
         fs::write(place.0.join("scenes/s.toml"), place.scene().replace("\"box\"\nm", "\"crate\"\nm")).unwrap();
+        let again = through(&mut d, &place, "edit.undo", &json!({})).unwrap();
+        assert_eq!(again, json!({"text": ["Move the lamp"]}));
+        assert_eq!(place.scene(), SCENE.replace("\"box\"\nm", "\"crate\"\nm"));
         let foreign = through(&mut d, &place, "edit.undo", &json!({})).unwrap_err();
         assert!(foreign.contains("by hand") && place.scene().contains("crate"), "{foreign}");
     }

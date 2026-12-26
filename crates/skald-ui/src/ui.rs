@@ -18,17 +18,29 @@ pub struct Font {
     #[serde(default = "space")]
     space: f32,
     glyphs: HashMap<char, Glyph>,
+    #[serde(skip)]
+    latin: Vec<Option<(Glyph, f32)>>,
 }
 fn space() -> f32 {
     0.34
 }
 const SMALL: f32 = 0.78;
+const LATIN: u8 = 128;
+const REACH: f32 = 0.32;
 
 impl Font {
     pub fn parse(json: &str) -> anyhow::Result<Self> {
-        Ok(serde_json::from_str(json)?)
+        let mut font: Self = serde_json::from_str(json)?;
+        font.latin = (0..LATIN).map(|c| font.search(char::from(c)).map(|(g, s)| (g.clone(), s))).collect();
+        Ok(font)
     }
     fn glyph(&self, c: char) -> Option<(&Glyph, f32)> {
+        match self.latin.get(c as usize) {
+            Some(known) => known.as_ref().map(|(g, s)| (g, *s)),
+            None => self.search(c),
+        }
+    }
+    fn search(&self, c: char) -> Option<(&Glyph, f32)> {
         if let Some(g) = self.glyphs.get(&c) {
             return Some((g, if c == 'ß' && !self.glyphs.contains_key(&'s') { SMALL } else { 1.0 }));
         }
@@ -171,10 +183,26 @@ impl Ui {
             let z = s.size * k;
             let (r, uv, adv) =
                 ([at + self.font.x0 * z, y - self.font.y0 * z, g.w * z, self.font.h * z], g.uv, g.adv * z);
+            let slope = 1.0 / (REACH * z * self.k);
             let i = self.item(r, s.color, 1);
-            (i.uv, i.soft, i.param) = (uv, s.shadow, s.weight);
+            (i.uv, i.soft, i.param, i.radius) = (uv, s.shadow, s.weight, slope);
             at += adv + s.spacing;
         }
         w
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn letters_at_hand_are_the_ones_of_the_font() {
+        let font = Font::parse(include_str!("../../../assets/font.json")).unwrap();
+        for c in (0..0x250).filter_map(char::from_u32) {
+            let told = |g: Option<(&Glyph, f32)>| g.map(|(g, s)| (g.uv, g.w, g.adv, s));
+            assert_eq!(told(font.glyph(c)), told(font.search(c)), "{c:?}");
+        }
+        assert!(font.glyph('a').is_some() && font.latin.len() == LATIN as usize);
     }
 }

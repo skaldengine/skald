@@ -12,6 +12,7 @@ pub mod moved;
 mod places;
 mod replaces;
 pub mod source;
+mod stage;
 pub mod sum;
 mod tree;
 mod version;
@@ -43,6 +44,7 @@ pub struct Package {
 pub struct Packages {
     pub game: PathBuf,
     pub list: Arc<Vec<Package>>,
+    pub stage: Option<PathBuf>,
 }
 
 pub const NAMES: &str = "A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that \
@@ -119,6 +121,9 @@ impl Packages {
         if self.is_empty() || files::exists(&own) {
             return Ok(own);
         }
+        if let Some(lent) = self.lent(rel) {
+            return Ok(lent);
+        }
         Ok(self.packed(rel)?.unwrap_or(own))
     }
     fn packed(&self, rel: &str) -> std::io::Result<Option<PathBuf>> {
@@ -131,6 +136,23 @@ impl Packages {
         }
         let found = self.dirs().find(|d| files::exists(d.join(rel)));
         found.map(|d| files::within(d, rel)).transpose()
+    }
+    pub fn brings(&self, rel: &str) -> Option<PathBuf> {
+        let own = files::within(&self.game, rel).ok()?;
+        if files::exists(&own) || own.is_dir() { None } else { self.packed(rel).ok()? }
+    }
+    pub fn is_example(&self, scene: &str) -> bool {
+        scene.contains('/') && self.brings(&format!("scenes/{scene}.toml")).is_some()
+    }
+    pub fn examples(&self) -> Vec<String> {
+        let toml = |p: &PathBuf| p.extension().is_some_and(|x| x == "toml");
+        let of = |p: &Package| {
+            let all = p.list("scenes").into_iter().filter(toml);
+            all.filter_map(|f| Some(format!("{}/{}", p.info.name, f.file_stem()?.to_str()?))).collect::<Vec<_>>()
+        };
+        let mut all: Vec<String> = self.list.iter().flat_map(of).filter(|s| self.is_example(s)).collect();
+        all.sort();
+        all
     }
     pub fn raw(&self, rel: &str) -> Option<PathBuf> {
         files::check_name(rel).ok()?;
@@ -153,6 +175,7 @@ impl Packages {
         if self.is_empty() || ["scenes", "bots"].contains(&dir) {
             return v;
         }
+        v.extend(names(self.lent_in(dir)));
         let named = NAMED.contains(&dir);
         for p in self.list.iter() {
             let full = |n: String| if named { format!("{}/{n}", p.info.name) } else { n };
