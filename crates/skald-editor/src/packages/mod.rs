@@ -147,7 +147,9 @@ impl Packages {
     }
     fn used(&mut self, ui: &mut Ui, cx: &mut Cx, seen: &Told) {
         head(ui, "In this game");
-        if seen.packages.is_empty() {
+        if self.is_behind() {
+            waits(ui, "Looking at the packages …");
+        } else if seen.packages.is_empty() {
             note(
                 ui,
                 theme::WEAK,
@@ -250,7 +252,7 @@ impl Packages {
         }
     }
     fn button(&self, ui: &mut Ui, text: &str) -> bool {
-        ui.add_enabled(!self.is_busy(), egui::Button::new(text)).clicked()
+        ui.add_enabled(!self.is_busy() && !self.is_behind(), egui::Button::new(text)).clicked()
     }
 }
 fn waits(ui: &mut Ui, text: &str) {

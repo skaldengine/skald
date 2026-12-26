@@ -20,7 +20,7 @@ fn parent(path: &str) -> &str {
 fn below<'p>(path: &'p str, folder: &str) -> Option<&'p str> {
     path.strip_prefix(folder)?.strip_prefix('/')
 }
-fn moved(path: &str, from: &str, to: &str) -> Option<String> {
+pub(super) fn moved(path: &str, from: &str, to: &str) -> Option<String> {
     if path == from {
         return Some(to.into());
     }

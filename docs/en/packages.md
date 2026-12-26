@@ -198,6 +198,8 @@ This holds for everything that is addressed without the name of the package: mod
 
 Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
 
+The panel [*Files*](editor.md#files) of the editor shows what every package brings.
+
 A script of a package is required with `@` and the name of the package. `require("@lanterns")` alone loads `scripts/init.luau`, the entry of the package. `@` always means a package, so a scene of the game may have the same name: `require("lanterns")` is `scripts/lanterns.luau` of the game. Without `@`, `require("lanterns/night")` goes on working and gives the same table. The modules of the engine have the name `skald`: `require("@skald/menu")` is `require("skald/menu")`.
 
 | In the package | In the game |

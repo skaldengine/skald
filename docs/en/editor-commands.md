@@ -1,6 +1,6 @@
 # Commands of the editor
 
-**This is being built.** The types and tables on this page exist. The commands of the project table work, those of the group `editor` answer *is not built yet*, and neither the command line nor MCP offers them. Until they are finished, the [editor](editor.md) and the [command line](cli.md) work as described there.
+**This is being built.** The types and tables on this page exist, and their commands work, except for two of the group `editor`: `editor look` and `editor windows` answer *is not built yet*, and neither the command line nor MCP offers them. How to use the rest stands in [editor](editor.md) and [command line](cli.md).
 
 Whatever changes a project is a command. A button, a key, a menu entry, `skald …` in a terminal and an agent over MCP all call the same one. So everything a human can do an agent can do as well, everything can be taken back, and every step has a name on it.
 
@@ -56,14 +56,16 @@ It answers only while the editor is open.
 
 | Command | |
 |---|---|
-| `editor state` | Scene, selection, window with the focus, whether the game plays, and how changes of agents are treated |
-| `editor look` | The picture the human sees right now |
+| `editor state` | Scene, `selected` as addresses, window with the focus, whether the game plays, camera, size of the picture, files that are not saved, how many changes wait for a review, how changes of agents are treated, whether agents are paused, and the last five steps of the human |
+| `editor look` | The picture the human sees right now. Not built yet |
 | `editor select WHAT` | Selects objects for the human |
-| `editor show WHAT` | Moves the view to objects |
-| `editor open PLACE` | Opens a file, also at a line: `scripts/start.luau:12` |
-| `editor windows` | What the windows show, as [elements](#elements) |
+| `editor show WHAT` | Selects objects and moves the view to them |
+| `editor open PLACE` | Opens a file of the game in the window made for it, also at a line: `scripts/start.luau:12`. A scene becomes the open one |
+| `editor windows` | What the windows show, as [elements](#elements). Not built yet |
 
-`selected` and `visible` are addresses wherever an address is allowed: `skald object get selected`. An object with such a name is `./selected`.
+`selected` is an address wherever an address is allowed, as long as the editor is open: `skald object get selected`. An object with this name is `/selected`.
+
+An agent never disturbs somebody who types or drags. Then `editor select`, `show` and `open` only leave a note, *Claude wants to show you: campfire*, and the answer says so with `noted`. `actions/run.rs` in the editor holds these commands. A new one needs a line in `actions/mod.rs` with `run`, and the command line and MCP offer it by themselves.
 
 ### The group `file`
 
@@ -91,7 +93,14 @@ pub struct Author { pub kind: Who, pub name: String, pub task: Option<String> }
 pub enum Who { Human, Agent, File, Game }
 ```
 
-`File` is a change that came without a command, from a text editor for example. `task` bundles the steps of one piece of work: *Make the market warmer*. As text it is `{"kind": "agent", "name": "Claude", "task": "Make the market warmer"}`, and what is not known is left out.
+| `Who` | The name comes from |
+|---|---|
+| `Human` | nobody has to say it: whoever works in the editor, and whoever types a command into a terminal |
+| `Agent` | over MCP `clientInfo` at the start of the connection. On the command line `--as NAME`, or once `SKALD_AGENT` in the environment. A command that no terminal listens to and that names nobody is *An agent* |
+| `File` | a change that came without a command, from a text editor for example |
+| `Game` | the running game |
+
+`--as` counts before `SKALD_AGENT`, and that before `clientInfo`. `Project::signed(&author, |p| …)` signs all steps made inside, `Project::authors` lists the authors beside `Project::steps`, and `Project::foreign_since(step)` says what others changed after a step, thing by thing. `task` bundles the steps of one piece of work: *Make the market warmer*. As text it is `{"kind": "agent", "name": "Claude", "task": "Make the market warmer"}`, and what is not known is left out.
 
 ### Changes of agents
 
@@ -109,9 +118,39 @@ large_delete = 20
 | `"ask"` | *Ask first* | after *Accept* | `"review": "waiting"` |
 | `"off"` | *Off* | at once, without a list. The history still says who did it | `"review": "none"` |
 
-With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways. `Agents::fate` in `crates/skald-edit/src/actions/author.rs` decides this in one place.
+Without an open editor nobody can look at a list, so the answer says `"none"`. A human gets no `review` in the answer. No command changes the setting, only the human does, in the panel *Review*.
 
-An agent can read the setting with `editor state` but no command changes it.
+With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways.
+
+What waits has a number: the answer carries `"proposal": "p7"` beside `"review": "waiting"`, and `changed` says what would change. `edit proposal p7` answers with `state`: `waiting`, `accepted` or `rejected`, with `left_out` for the values the human did not want, and with `error` if it was accepted and did not work. A later command is tried out on top of everything that still waits, so an agent can add a car and move it before anybody has answered. A command about files is the exception: it is tried out against the files as they are. While *Ask first* is on, an agent has no `edit undo`.
+
+If no editor is open, there is nobody to ask. `object.delete` and `file.delete` then refuse a large deletion of an agent and name `--yes`, which does it. A human is never asked.
+
+`actions/waiting.rs` in `skald-edit` tries a command out (`Project::rehearse`) and carries it out without some of its values (`Project::act_without`). `review/proposals.rs` in the editor keeps what waits, `editor/held.rs` in `skald-cli` decides what has to wait and carries out what was accepted.
+
+`edit begin TITLE` and `edit end` bundle what an agent does into one task. Whoever does not call them gets a bundle that ends after a minute of silence. `review/pending.rs` in the editor holds the list, `Project::take_back(&foreign, key)` takes back a thing or one key of it and answers which keys it left alone, because they were changed again since. `Project::foreign_where` finds the changes of single steps for the history.
+
+### News
+
+Every answer to an agent has `rev`, a number that counts what happens in the editor. If somebody else did something since the last answer to this agent, `news` says it, five lines at most:
+
+```json
+{"changed": [], "rev": 412, "news": ["human: market/campfire light.power 6 → 9", "human: selected market/sled"]}
+```
+
+If there was more, the last line is *and 12 more, see edit list --since 398*. `edit list --since NUMBER` lists all of it, also what the agent did itself, and without a number the last 40 lines. Changes of values, steps taken back, what the human selects, accepts and refuses, and another way of treating agents are news. A file changed without a command is news from `file`.
+
+An agent does not overwrite what it has not seen. If somebody changed the same key of the same object since the last answer to this agent, or the agent deletes an object that was changed, nothing happens and the error begins with `changed_meanwhile`: it names key, object, the value of now, who changed it and what the agent wanted. Any command that works counts as having looked, since its answer carries the news. `--over` changes it anyway. The same holds between two agents, as long as both have a name. Two nameless ones count as one.
+
+The human can pause all agents: reading goes on, every change is refused. *End the connection* refuses everything under this name until the human lets it in again. Both hold until the editor closes. They stop the commands on this page, not somebody who writes the files.
+
+`review/news.rs` keeps the list and what each agent has seen, `review/happened.rs` finds out what happened since the last look, `editor/agents.rs` in `skald-cli` adds it to the answers. `review/happened.rs` has the test with two who change values at random for 1,000 rounds: nothing is lost unseen, and every conflict is said.
+
+### Own undo
+
+The history is one list, and every author has an own way back through it. `Project::undo_of(&author, Over::Ask)` looks for the last step of this author, moves it behind everything that came later and takes it back there. Moving is the merge of `merge.rs`: what the later steps would have been without this one. So their steps stay whole, Ctrl+Y works as ever, and a value both changed comes out as `Turned::Clash` with thing, key and author, before anything has happened. `Over::Leave` keeps the later value, `Over::Take` the one from before the step.
+
+A step of somebody else no longer empties what a human can do again, it is woven in the same way. Only a new step of the human does that. A step that moved files or made and deleted whole files is not moved past another one that touches the same file, and a step whose loss would leave a broken scene stays too, for example an object something was hung below: both say why. `Project::undo` is the plain step back for the list of the history. `tests/own.rs` in `skald-edit` lets two authors work at random for 1,000 rounds and compares every value.
 
 ## Buttons
 
@@ -187,7 +226,8 @@ panel "Hierarchy"
   row "market" open
     row "campfire" level 1 on by agent
 panel "Inspector"
-  number "light.power" = "9" by agent was "6"
+  text "Power" by agent was "6"
+  number "Power" = "9"
   button "Accept"
   button "Reject" disabled
 ```
@@ -202,7 +242,9 @@ One line is one element, two spaces deeper means inside. In this order, and only
 6. `open` or `closed`
 7. `disabled`
 8. `hidden`: it is there but outside of what can be seen
-9. `by agent`, `by file` or `by game`: who changed it, until it has been reviewed
+9. `by agent`, `by file` or `by game`: who changed it, until it has been reviewed. In *History* it stays
 10. `was "value"`: the value before that change
+
+In the inspector the last two stand at the title of a field.
 
 Places and colours are not in it, so a new font or theme breaks no test.

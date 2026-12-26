@@ -1,7 +1,7 @@
-use super::{GROUPS, help, line::Line};
+use super::{GROUPS, all, help, line::Line};
 use crate::mcp;
 use serde_json::{Value, json};
-use skald_edit::actions::{ALL, Effect, Kind};
+use skald_edit::actions::{Effect, Kind};
 
 fn line(words: &[&str]) -> Line {
     Line::read(words.iter().map(|w| w.to_string()))
@@ -10,7 +10,7 @@ fn line(words: &[&str]) -> Line {
 #[test]
 fn every_command_is_on_the_command_line_and_in_mcp() {
     let tools = mcp::list();
-    for a in ALL {
+    for a in all() {
         let (group, name) = a.name.split_once('.').unwrap();
         assert!(GROUPS.contains(&group), "{group}");
         let line = line(&[group, name, "start", "--help"]);
@@ -44,13 +44,15 @@ fn every_command_is_on_the_command_line_and_in_mcp() {
 #[test]
 fn the_line_finds_its_own_words() {
     let is_scene = |name: &str| name == "start";
-    let cases: [(&[&str], bool); 21] = [
+    let cases: [(&[&str], bool); 23] = [
         (&["object", "move", "a", "--game", "duel"], true),
         (&["--game=duel", "object"], true),
         (&["--validate", "component", "list"], true),
         (&["edit", "undo"], true),
         (&["git", "back", "last"], true),
         (&["edit"], false),
+        (&["edit", "list", "--since", "4"], true),
+        (&["editor", "select", "a"], true),
         (&["edit", "--scene", "start"], false),
         (&["scene", "list", "start"], true),
         (&["scene", "format", "start", "--dry"], true),

@@ -82,7 +82,32 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. A copy takes along the comments that stand directly at the thing, but not the heading of a section above it, a line such as `# -------- Gate`. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
-The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the hierarchy shows them in violet.
+The panel *Review* lists what others changed, bundled by task: what an agent called its task, or what one of them did until it was silent for a minute. Each thing is a card with its keys, the old and the new value. A click shows it in the picture.
+
+| Button | |
+|---|---|
+| *Accept* | The change counts already, only the mark goes |
+| *Reject* | Takes back exactly this, as a step of its own in the history. Your own changes to the same thing stay, and so does a value that somebody changed again since. The editor says which |
+
+Both stand at the task, at each thing and at each key, and in the inspector below every field that was changed. If you hung something below an object that goes away, the editor asks whether it moves up. The status bar says how many changes are waiting, and the hierarchy shows them in violet.
+
+Not everybody wants such a list. The buttons at the top of *Review*, also in *Settings* and in Ctrl+K, choose for all agents and all projects:
+
+| | |
+|---|---|
+| *Review afterwards* | Changes count at once, and you look through them when you like |
+| *Ask first* | Nothing changes until you say yes. What an agent asks for stands at the top of *Review* |
+| *Off* | Changes count at once and wait for nothing. What was in the list counts as accepted. *Bring the list back* undoes the choice |
+
+With *Ask first* a card says what would change, with the old and the new value. *Accept* does it, *Reject* drops it, and the cross in front of a value leaves out only this one. In the hierarchy an object somebody asks about has an empty violet ring. The cards wait in `cache/editor/<game>/proposals/`, also while the editor is closed. If you change something meanwhile and a card no longer fits, it stays there and says why. Whoever switches the review off while something waits is asked whether it is applied or dropped.
+
+One thing asks in all three ways: an agent that deletes more than 20 objects in one task, or any file. A bar above the scene then says what, with *Show*, *Delete* and *Refuse*. `ask_before_large_delete = false` or another number for `large_delete` in `agents.toml` change that. The file lies in the folder of your settings, not in the project.
+
+While an agent works, the top bar has a violet button with its name, and with a number if something waits for you. A click opens *Review*. A right click opens a menu: *Pause agents* refuses every change until you let them go on, the three ways from above, and *End the connection* for a single one. Agents see what you select and what you change, and are told about it with their next command. If you changed a value an agent has not seen yet, its command does not overwrite it. It can also select something for you or show it to you, but not while you type or drag: then you get a note.
+
+Every step in *History* that is not yours carries a name, in all three ways: that of the agent, *Another program* for a file that was changed without a command, *An agent* for a command that named nobody. A right click takes back this step or its whole task, and leaves alone what came after it. [Agents](agents.md#who-did-it) says how an agent gets its name.
+
+**Ctrl+Z takes back what you did last**, not what an agent did last. The steps of the agent stay and stand before yours in *History*. Ctrl+Y does yours again, also if an agent changed something meanwhile. If somebody changed the same value after you, the editor asks: *Take back anyway* returns to the value from before your step, *Leave that alone* takes back only the rest of the step. What an agent did you take back in *Review* or in *History*, where a click still goes to any moment, with everything that came after it.
 
 All live commands work against a running editor, too (`skald look`, `change`, `scene set`, `eval`, …), see [agents](agents.md).
 
@@ -133,7 +158,7 @@ Filters leave only what they fit, and they can stand beside words: `lamp has:lig
 | `model:pine`, `prefab:hut`, `tag:tree`, `group:hall`, `name:gate` | what is made of it, marked with it, inside of it, called like it |
 | `file:harbour` | things and files with this in the path |
 | `is:selected`, `is:hidden`, `is:locked`, `is:changed` | the state in the editor. *Changed* is what is not saved yet |
-| `by:agent` | what others changed and nobody has looked at yet |
+| `by:agent`, `by:claude`, `by:file` | what an agent, this agent or another program changed and nobody has looked at yet. With the review off, everything they changed since you opened the game |
 
 The same filter twice means *or*, two different ones mean *and*, a minus means *not*. The star keeps a search, and it stands there again when the field is empty.
 
@@ -174,6 +199,8 @@ Moving and renaming changes everything that names the file: scenes, prefabs, scr
 
 The engine finds models, textures and most other things only directly in their folder, `models/rock.skraw` and not `models/old/rock.skraw`. The editor says so while you drag. Prefabs, scripts, sprites, tiles and materials may lie in folders of their own.
 
+What the [packages](packages.md) of the game bring stands among the other things, with the name of its package on the picture. You drag it into the scene like your own, and the script of a component onto an object. *Packages*, below the folders on the left, lists the packages that `game.toml` names. A click on one shows everything in it: models, prefabs, materials, effects and sounds, then its scripts and other files. Nothing in a package is renamed, moved or deleted here, and a double click opens its texts in the program you use for them, for reading. To change a package, run `skald package own` first. If the game has a thing of the same name, only that of the game is shown, because [it counts first](packages.md#which-file-counts). *Change it* on an effect of a package makes a copy in your game.
+
 ## Several scenes
 
 The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
@@ -206,7 +233,7 @@ A diamond and a name behind an object say which prefab it is made from. Its part
 
 While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. What only a script knows, such as its own variables, is not written.
 
-The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`. A minus in front turns it around. What fits is shown with everything above it.
+The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`, and `by:` for who changed it. A minus in front turns it around. What fits is shown with everything above it.
 
 ### The inspector
 
@@ -320,7 +347,8 @@ The hierarchy orders by group, by file or by kind. Things without a name show wh
 | `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `decal`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`, `land`, `track`, `layer`, `spline`, `region`, `map`. Two of them mean either |
 | `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
 | `has:sway`, `has:light.shadow` | things that have this key in their file |
-| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
+| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed by others and not looked at yet |
+| `by:agent`, `by:claude`, `by:file` | changed by an agent, by the one of this name, by another program |
 | `-tag:rock` | everything else |
 
 A click on a folder selects everything in it, also what the search found.
@@ -535,11 +563,42 @@ The panel *Tests* lists the [bots](testing.md) of the game with what each of the
 
 ## Where the time goes
 
-The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. *waiting for the card* is no work: the processor has time left. The table on the right shows the mean and the longest time of every part.
+The panel *Profiler* answers two questions: where does the time of a frame go, and [why does my game stutter](performance.md#why-does-my-game-stutter)?
 
-*Compare from now on* keeps the present times. Change something, and the table shows what became faster and what became slower.
+A game that shows 60 pictures a second has 16.7 ms for each. Such a picture is called a *frame*. If one of them takes 50 ms, you see a jerk: a stutter.
 
-The numbers come from the editor with its interface around the picture. The finished game is faster: `skald perf` and `skald play --bench` measure that.
+**Find a stutter**
+
+1. Open *Profiler* and press Play. Play until it stutters, then stop.
+2. The curve shows the last 600 frames, about ten seconds. The green line is your target. A red dot at the top marks a stutter.
+3. Press *Show the next stutter*. Above the curve you now read what happened in this frame and what helps. If the text is underlined, click it: the script opens at that line.
+
+You can also click any frame in the curve. *Continue* goes back to all of them.
+
+**Read a frame**
+
+- The bars below the curve are the parts of the frame. A long bar took long. What stands below a bar happened inside it. *Processor* is the game itself, *Beside it* what another core did at the same time, *Card* the work of the graphics card.
+- *wait for the card* is no work. The processor was done and waited for the graphics card.
+- The list on the right has the same parts, the most expensive first. *own* is the time of the part alone, *whole* includes everything inside it, *longest* is its slowest frame. Click one of the three words to sort by it. Lines of your scripts stand below *script*, a click opens them.
+
+**See whether a change helped**
+
+1. Play, stop, and choose *Last play* under *Compare with*.
+2. Change something and play the same place again.
+3. The list now has a column *change*. Green became faster, red became slower. The grey curve is the old one.
+
+*Save this recording as a file* keeps a recording for later. It then stands in the lists *Recording* and *Compare with*. The files are in `cache/perf/<game>/`, and `skald perf record` puts its own there too, so you can look at what an agent recorded. *Open a recording from a file* takes any path. Compare only recordings from the same computer.
+
+| Button | |
+|---|---|
+| *Stop and look at this frame* | Stops the curve, *Continue* lets it run again |
+| *Show the next stutter* | Goes to the next red dot, after the last to the first |
+| *Remember these times …* | Compares everything from now on with everything until now, without stopping the game |
+| *Target* | 60 or 30 pictures a second. At first it is what `fps` in `game.toml` says |
+
+Ctrl+K finds all of them by name as well.
+
+After a play the panel stays at *Last play*, until you play again or choose *Now* under *Recording*. *Now* shows your game while you play, and the editor at work while you edit, in a few large parts only. The interface of the editor also takes time, so the finished game is faster: `skald perf` and `skald play --bench` measure that. With [several players](networking.md) in one editor there are only the large parts.
 
 ## 2D scenes
 
@@ -757,7 +816,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |
 | `await` | wait until this text is visible, at most 180 seconds |
-| `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, or `gone` if it must not be there |
+| `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, `by`, `was`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |
 | `rest` | nobody touches anything for this many seconds: how often is the editor drawn? Only with `--no-gpu` |
@@ -785,7 +844,7 @@ What a panel paints itself needs a name, otherwise neither a test nor a screen r
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit-git) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit-git-editor) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

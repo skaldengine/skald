@@ -45,6 +45,7 @@ pub fn headless(
     s.advance(idle(), 2, &Eye::default())?;
     log::info!("Ready. Try: skald look, skald state, skald docs commands");
     while !d.pump(&mut s)? {
+        s.rest();
         s.live();
         std::thread::sleep(Duration::from_millis(8));
     }

@@ -201,9 +201,10 @@ Without `--game` it takes the game in whose folder it is started.
 | `ai`, `anim`, `net`, `sim`, `sound`, `story` | Ask one part of the running game: why somebody does something, what is sent, what is heard, which facts hold |
 | `settings`, `save` | Options of the player, saved games |
 | `press`, `step`, `rewind`, `restart`, `pause`, `resume`, `bot`, `replay`, `quit` | Play and control time |
-| `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-edit-git): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
+| `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-edit-git-editor): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
 | `scene` | Edits a scene file of the older form thing by thing and keeps comments: `do` is `list`, `new`, `get`, `set`, `add`, `move`, `delete`, `copy`, `prefab`, `unpack`, `split` or `format` |
 | `file` | Who names a file, and moving, copying and deleting files with every place that names them, the same as [on the command line](cli.md#skald-file) |
+| `editor` | What the human has selected and did last in the open editor, and showing them an object or a file: `do` is `state`, `select`, `show` or `open` |
 | `git` | Keeps versions of the whole game, shows what changed and goes back, see [Versions](editor.md#versions). Going back keeps what is there first, nothing is uploaded |
 | `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat`, `sketch` or `add` |
 | `moves`, `cutscene` | Rename a state of a movement graph with every way to it, write the view of the last `look` into a cutscene, the same as [on the command line](cli.md#skald-moves-cutscene) |
@@ -222,6 +223,29 @@ The first tool that needs the game starts a dev mode without a window. If one is
 An error is an answer, too: it comes as text with `isError` and says what is wrong and what would be right. An unknown argument is refused by name. If the dev mode does not get ready within 60 seconds, the answer is `The dev mode did not start: …` with the last lines of its log, the whole of which is in `cache/dev/log.txt`.
 
 Pictures arrive as JPEG in the answer. The full PNG remains in `cache/dev/`.
+
+## Who did it
+
+If the [editor](editor.md) is open, its history says who changed something, and *Review* shows it to you. Over MCP the agent gives its name by itself. On the command line it says so with every command, or once for all of them:
+
+```sh
+skald --as Claude object set lamp light.power 9
+export SKALD_AGENT=Claude
+```
+
+A command typed into a terminal without a name is yours. One that a program calls without a name is from *An agent*.
+
+An agent that does something larger says so first. The human then sees one task instead of many changes, and accepts or rejects it as a whole:
+
+```sh
+skald edit begin "Make the market warmer"
+skald object set "market/*" light.power=9
+skald edit end
+```
+
+The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none.
+
+While the editor is open, an answer also has `news`: what the human or another agent did since the last command, for example `human: market/campfire light.power 6 → 9`. So nobody works on an old state. If the human changed a value the agent has not seen yet, its command changes nothing and says `changed_meanwhile` with both values. The agent reads again and decides, or repeats the command with `--over`. *This one* is easy to say, too: the human selects a thing, and `skald object get selected` reads it. See [Working beside others](editor.md#working-beside-others).
 
 ## A whole session
 
