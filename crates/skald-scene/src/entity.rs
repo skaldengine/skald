@@ -1,4 +1,4 @@
-use super::{EffectRef, FireDesc, LightDesc, Origin};
+use super::{EffectRef, EmitterDesc, FireDesc, Hang, LightDesc, Origin};
 use crate::{BoatDesc, LadderDesc, PlaneDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -98,6 +98,10 @@ pub struct EntityDesc {
     pub effect: Option<EffectRef>,
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
+    #[serde(skip)]
+    pub hang: Option<Box<Hang>>,
+    #[serde(skip)]
+    pub sound: Option<Box<EmitterDesc>>,
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
     pub rope: Option<RopeDesc>,
@@ -105,6 +109,8 @@ pub struct EntityDesc {
     pub sprite: Option<SpriteDesc>,
     pub body: Option<BodyDesc>,
     pub parts: serde_json::Map<String, serde_json::Value>,
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    pub components: serde_json::Map<String, serde_json::Value>,
     pub save: bool,
 }
 impl Default for EntityDesc {
@@ -143,12 +149,15 @@ impl Default for EntityDesc {
             fire: None,
             effect: None,
             origin: None,
+            hang: None,
+            sound: None,
             climb: None,
             ladder: None,
             rope: None,
             sprite: None,
             body: None,
             parts: Default::default(),
+            components: Default::default(),
             save: false,
         }
     }

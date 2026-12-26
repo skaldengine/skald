@@ -4,9 +4,14 @@ mod rays;
 pub use common::Common;
 pub use rays::RayPasses;
 
+use super::{
+    Counts,
+    geometry::Geometry,
+    raster::{Raster, Smooth},
+};
 use crate::{Quality, Resources, View};
 use anyhow::Result;
-use skald_gpu::{Gpu, Pipe, Pipelines};
+use skald_gpu::{Buffer, Gpu, Pipe, Pipelines};
 use std::{
     ops::{Deref, DerefMut},
     sync::Arc,
@@ -15,6 +20,7 @@ use std::{
 pub struct Passes {
     pub(crate) common: Common,
     pub(crate) rays: Option<RayPasses>,
+    pub(crate) raster: Option<Raster>,
 }
 impl Deref for Passes {
     type Target = Common;
@@ -29,24 +35,57 @@ impl DerefMut for Passes {
 }
 impl Passes {
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines, rays: bool) -> Result<Self> {
+        if !rays {
+            let mut common = pl.resting(rests, |pl| Common::new(gpu, pl))?;
+            common.upscale.smooth_with(Smooth::new(pl)?);
+            return Ok(Self { common, rays: None, raster: Some(Raster::new(gpu, pl)?) });
+        }
+        let geometry = Geometry::new(gpu, pl)?;
         let common = Common::new(gpu, pl)?;
-        Ok(Self { common, rays: if rays { Some(RayPasses::new(gpu, pl)?) } else { None } })
+        let rays = Some(RayPasses::new(gpu, pl, geometry)?);
+        pl.resting(|_| true, |pl| Raster::steps(pl).and(Smooth::new(pl)).map(drop))?;
+        Ok(Self { common, rays, raster: None })
+    }
+    pub(crate) fn enlist(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<()> {
+        pl.resting(
+            |_| true,
+            |pl| {
+                let geometry = Geometry::new(gpu, pl)?;
+                RayPasses::new(gpu, pl, geometry).map(drop)
+            },
+        )
+    }
+    pub(crate) fn answers(&self, n: u64) -> &[[u32; 2]] {
+        match (&self.rays, &self.raster) {
+            (Some(r), _) => r.geometry.sieve.answers(n),
+            (None, Some(r)) => r.lists.answers(n),
+            (None, None) => &[],
+        }
+    }
+    pub(crate) fn counts(&self, n: u64) -> Counts {
+        match (&self.rays, &self.raster) {
+            (Some(r), _) => r.geometry.sieve.counts(n),
+            (None, Some(r)) => r.lists.counts(n),
+            (None, None) => Counts::default(),
+        }
+    }
+    pub(crate) fn visible(&self) -> Option<&Buffer> {
+        let rays = self.rays.as_ref().map(|r| r.geometry.clusters());
+        rays.or_else(|| self.raster.as_ref().map(Raster::visible))
     }
     pub(crate) fn light(&self, q: &Quality, clear: bool) -> impl Iterator<Item = Pipe> + use<> {
         self.rays.as_ref().map(|r| r.lighting.wanted(q, clear)).into_iter().flatten()
     }
     pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, res: &Resources) -> Result<()> {
-        if res.own.any() {
+        if let Some(r) = self.rays.as_mut().filter(|_| res.own.any()) {
             let large = res.own_rich || res.has_decals() || v.env.contact.is_some();
-            self.geometry.want_own(pl, large)?;
-            if let Some(r) = &mut self.rays {
-                r.bend.want(pl)?;
-            }
+            r.geometry.want_own(pl, large)?;
+            r.bend.want(pl)?;
         }
-        if res.own.stickers() {
-            self.geometry.want_stuck(pl)?;
+        if let Some(r) = self.rays.as_mut().filter(|_| res.own.stickers()) {
+            r.geometry.want_stuck(pl)?;
         }
-        if !v.compute.is_empty() {
+        if !v.compute.is_empty() && self.rays.is_some() {
             self.compute.want(pl, v)?;
         }
         if !v.screens.is_empty() {
@@ -57,6 +96,23 @@ impl Passes {
         }
         Ok(())
     }
+}
+
+const LIGHT: [&str; 11] = [
+    "cloth.slang",
+    "develop.slang",
+    "editor_pass.slang",
+    "framegen.slang",
+    "hzb.slang",
+    "morph.slang",
+    "own_screens.slang",
+    "post.slang",
+    "post_debug.slang",
+    "skin.slang",
+    "ui.slang",
+];
+pub(crate) fn rests(file: &str) -> bool {
+    !LIGHT.contains(&file) && !file.starts_with("fsr_") && !file.starts_with("raster_")
 }
 
 #[test]

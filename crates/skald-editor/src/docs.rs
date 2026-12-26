@@ -15,6 +15,7 @@ pub struct Docs {
     pub map: WorldMap,
     pub inside: Option<Inside>,
     turns: u64,
+    pub(crate) told: Option<Arc<skald_core::scene::object::Known>>,
 }
 #[derive(Default)]
 pub struct WorldMap {
@@ -22,6 +23,7 @@ pub struct WorldMap {
     pub rows: HashMap<ThingId, Vec<u32>>,
     pub item: HashMap<u32, Item>,
     pub part: HashMap<u32, Vec<ThingId>>,
+    pub deep: HashMap<u32, Item>,
 }
 
 impl Docs {
@@ -36,6 +38,7 @@ impl Docs {
             map: WorldMap::default(),
             inside: None,
             turns: 0,
+            told: None,
         }
     }
     pub fn apart(&mut self) {
@@ -141,6 +144,9 @@ impl Docs {
         self.kept.0 = self.p.revision();
     }
     pub fn name(&self, i: Item) -> String {
+        if let Some((all, at)) = self.p.object_at(i) {
+            return crate::edits::objects::title(&all, at);
+        }
         let Some(x) = self.p.info(i.thing) else { return "?".into() };
         match i.row {
             None => x.label,
@@ -177,6 +183,9 @@ impl WorldMap {
         for e in &w.entities {
             let Some(o) = &e.origin else { continue };
             let root = o.root();
+            if root.kind == ThingKind::Object {
+                continue;
+            }
             let Some(i) = find(root, if o.within.is_some() { None } else { e.row }) else { continue };
             let mut chain: Vec<ThingId> = vec![];
             if o.within.is_some() {

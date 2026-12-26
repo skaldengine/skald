@@ -32,6 +32,9 @@ impl Project {
         if v.is_null() {
             return self.unset(i, path);
         }
+        if i.is_part() {
+            return self.edit(&format!("Set {path}"), |p| p.write_part(i, path, v));
+        }
         self.edit(&format!("Set {path}"), |p| {
             if let Some(r) = i.row {
                 return p.set_row(i.thing, r, path, &v);
@@ -39,7 +42,8 @@ impl Project {
             let v = like(p.get(i, path).as_ref(), v);
             let b = p.block(i.thing).context("the thing does not exist any more")?;
             let (k, key) = (kind(b), b.key.clone());
-            let inherited = schema::default(k, &key, path).filter(|d| schema::equal(d, &v)).is_some();
+            let keeps = matches!(key.as_str(), "object" | "root");
+            let inherited = !keeps && schema::default(k, &key, path).filter(|d| schema::equal(d, &v)).is_some();
             let whole = path.split('.').next_back().is_some_and(|l| l.parse::<usize>().is_err());
             let known = Path::parse(path)?;
             if matches!(k, Kind::Thing(crate::ThingKind::Place | crate::ThingKind::Prefab)) {
@@ -66,6 +70,9 @@ impl Project {
     pub fn unset(&mut self, i: impl Into<Item>, path: &str) -> Result<()> {
         let i = i.into();
         self.by_value(i.thing)?;
+        if i.is_part() {
+            return self.edit(&format!("Reset {path}"), |p| p.clear_part(i, path));
+        }
         self.edit(&format!("Reset {path}"), |p| match i.row {
             Some(r) => p.unset_row(i.thing, r, path),
             None => p.change(i.thing, |b| b.set(&Path::parse(path)?, None)),

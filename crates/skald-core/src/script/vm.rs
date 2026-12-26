@@ -56,7 +56,8 @@ impl Script {
         parts::register(&lua, &a.packs)?;
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
-        lua.enable_jit(std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
+        #[cfg(not(target_family = "wasm"))]
+        super::hot::begin(&lua);
         let watch = Watch::new(&lua);
         lua.globals().raw_set("_late", watch.late(&lua)?)?;
         let call = watch.call();
@@ -94,6 +95,8 @@ impl Script {
             (w.dt, w.input.dt.min(0.05))
         };
         let mut wrong = Faults::default();
+        #[cfg(not(target_family = "wasm"))]
+        wrong.hear(super::hot::forge(&self.lua));
         wrong.hear(parts::wire(&self.lua, None));
         wrong.hear(self.advance.call::<()>((dt, real)));
         if let Some(t) = &self.tick {

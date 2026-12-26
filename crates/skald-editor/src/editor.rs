@@ -1,5 +1,4 @@
 use crate::{
-    action,
     docs::Docs,
     keys::Keys,
     library::Library,
@@ -85,7 +84,7 @@ pub struct Editor {
     pub stats: Stats,
     pub palette: Option<crate::shell::Palette>,
     pub seek: Option<(&'static str, String)>,
-    pub show: Vec<String>,
+    pub show: crate::shell::Wishes,
     pub pictures: crate::pictures::Pictures,
     pub sequence: crate::sequence::Sequence,
     pub story: crate::story::Story,
@@ -105,7 +104,7 @@ pub struct Editor {
     pub tour: Option<crate::tour::Tour>,
     pub projects: crate::projects::Menu,
     asks: Vec<Ask>,
-    queue: Vec<&'static action::Action>,
+    queue: Vec<crate::buttons::Target>,
 }
 
 #[derive(Clone, Default, Debug)]
@@ -124,7 +123,7 @@ impl Editor {
         let dir = root.join("cache/editor");
         Self {
             prefs: Prefs::load(dir.join("prefs.toml")),
-            keys: Keys::load(dir.join("keys.toml")),
+            keys: Keys::load(dir.join("keys.toml"), skald_files::personal::notes().join("keys")),
             look: Look::load(&dir.join(game)),
             log: Log::default(),
             toasts: Toasts::default(),
@@ -133,7 +132,7 @@ impl Editor {
             stats: Stats::default(),
             palette: None,
             seek: None,
-            show: vec![],
+            show: Default::default(),
             pictures: Default::default(),
             sequence: Default::default(),
             story: Default::default(),
@@ -196,8 +195,8 @@ impl Editor {
         std::mem::take(&mut self.asks)
     }
     pub fn run(&mut self, id: &str) {
-        match action::find(id) {
-            Some(a) => self.queue.push(a),
+        match crate::buttons::targets().find(|t| t.id() == id) {
+            Some(t) => self.queue.push(t),
             None => log::warn!("The editor has no command '{id}'"),
         }
     }
@@ -231,6 +230,7 @@ impl Editor {
             tools::HOVER => self.select.hover = one,
             tools::CLICK => {
                 self.part_clicked(one, p.id);
+                let one = self.deeper(one, p.id);
                 self.select.click(one, false);
             }
             tools::MORE => self.select.click(one, true),
@@ -244,7 +244,7 @@ impl Editor {
             _ => {}
         }
     }
-    pub fn queued(&mut self) -> Vec<&'static action::Action> {
+    pub fn queued(&mut self) -> Vec<crate::buttons::Target> {
         std::mem::take(&mut self.queue)
     }
 }

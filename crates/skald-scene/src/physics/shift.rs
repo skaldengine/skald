@@ -7,6 +7,8 @@ pub(crate) struct Move<'a> {
     pub turn: &'a dyn Fn([f32; 3]) -> [f32; 3],
     pub name: &'a dyn Fn(&str) -> String,
     pub by: Option<&'a Arc<Origin>>,
+    pub inside: &'a dyn Fn(&str) -> bool,
+    pub root: &'a str,
     pub scale: f32,
 }
 
@@ -24,8 +26,7 @@ impl SceneDesc {
     }
     pub(crate) fn put_yard(&mut self, p: &SceneDesc, m: &Move) {
         let end = |of: &str, at: Vec3| if of.is_empty() { (m.point)(at) } else { at * m.scale };
-        let known = |n: &str| p.entity.iter().any(|e| !e.name.is_empty() && e.name == n);
-        let inner = |n: &str| known(n) || n.rsplit_once('/').is_some_and(|(n, _)| known(n));
+        let inner = |n: &str| (m.inside)(n) || n.rsplit_once('/').is_some_and(|(n, _)| (m.inside)(n));
         let name = |n: &str| if inner(n) { (m.name)(n) } else { n.to_string() };
         let from = |o: &Option<Arc<Origin>>| match (o, m.by) {
             (Some(o), Some(by)) => Some(Arc::new(o.inside(by))),
@@ -71,9 +72,13 @@ impl SceneDesc {
             let mut v = v.clone();
             v.origin = from(&v.origin);
             (v.name, v.body) = ((m.name)(&v.name), name(&v.body));
+            if v.body.is_empty() {
+                (v.name, v.body) = (m.root.into(), m.root.into());
+            }
             for w in &mut v.wheel {
                 w.at *= m.scale;
                 w.radius *= m.scale;
+                w.on = name(&w.on);
             }
             v.travel *= m.scale;
             self.vehicle.push(v);

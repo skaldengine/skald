@@ -13,7 +13,7 @@ env:
 jobs:
   fast:
     name: What this branch changes
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -46,10 +46,10 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
-            tests-ARM-${{ steps.tools.outputs.rust }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
       - name: Compile and test
         if: steps.affected.outputs.crates != ''
         run: |
@@ -60,5 +60,18 @@ jobs:
             python3 scripts/ci/tests.py -- cargo test --locked --profile fast $PACKAGES
         env:
           PACKAGES: ${{ steps.affected.outputs.packages }}
+      - name: Tests with a single thread
+        if: steps.affected.outputs.crates != ''
+        run: |
+          python3 scripts/ci/step.py Alone --after Compile -- \
+            python3 scripts/ci/tests.py --only skald-core skald-sound skald-sim -- \
+            cargo test --locked --profile fast $PACKAGES
+        env:
+          SKALD_ALONE: 1
+          RAYON_NUM_THREADS: 1
+          PACKAGES: ${{ steps.affected.outputs.packages }}
+      - name: Everything a game needs compiles for a browser
+        if: steps.affected.outputs.browser == 'true'
+        run: python3 scripts/ci/step.py Browser -- bash scripts/web/check.sh
       - name: Result
         run: python3 scripts/ci/summary.py

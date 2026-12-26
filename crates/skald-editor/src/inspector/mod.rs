@@ -9,6 +9,7 @@ mod list;
 mod many;
 pub mod names;
 mod numbers;
+pub mod objects;
 pub mod parts;
 pub mod pick;
 mod points;
@@ -48,6 +49,7 @@ struct Inspector {
     filter: String,
     manual: Option<(ThingId, u64, Arc<Vec<schema::Field>>)>,
     kinds: kinds::Kinds,
+    objects: objects::Form,
 }
 impl Inspector {
     fn manual(&mut self, cx: &Cx, info: &Info) -> Arc<Vec<schema::Field>> {
@@ -95,6 +97,9 @@ impl Panel for Inspector {
             return self.shared(ui, cx, &groups);
         };
         let last = group[group.len() - 1];
+        if cx.ed.docs.p.object_at(last).is_some() {
+            return self.objects.ui(ui, cx, group, &mut self.filter);
+        }
         let all = groups.iter().map(|g| g.items.len()).sum();
         head(ui, cx, last, info, group.len(), all);
         ui.add_space(4.0);
@@ -184,6 +189,7 @@ fn kind_name(i: &Info) -> &'static str {
             _ => "Table",
         },
         Kind::Thing(k) => match k {
+            ThingKind::Object => "Object",
             ThingKind::Entity => "Thing",
             ThingKind::Place => "Many of the same, one per row",
             ThingKind::Prefab => "Prefab",

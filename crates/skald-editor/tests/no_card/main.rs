@@ -1,4 +1,6 @@
 mod files;
+mod layouts;
+mod objects;
 mod panels;
 mod projects;
 mod raster;
@@ -29,6 +31,9 @@ impl Hand {
         let mut ed = Editor::new(skald_core::files::Workspace::shared(&root, &root), "lab");
         ed.docs.apart();
         ed.docs.open("editor").unwrap();
+        Self::with(ed)
+    }
+    fn with(ed: Editor) -> Self {
         let size = [1920, 1080];
         let mut h = Self {
             shell: Shell::new(ed, true),
@@ -153,7 +158,7 @@ fn a_field_is_one_step_however_long_it_is_dragged() {
 #[test]
 fn the_palette_finds_commands() {
     let mut h = Hand::new();
-    h.key("Ctrl+P");
+    h.key("Ctrl+K");
     h.picture("palette");
     h.write("rotate");
     h.key("Enter");

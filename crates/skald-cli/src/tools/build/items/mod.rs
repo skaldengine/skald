@@ -62,7 +62,7 @@ impl Items {
             self.add(f, to);
         }
         for p in a.packs.list.iter() {
-            let stays = ["scenes", "check.luau", "folders.toml"].map(|n| p.dir.join(n));
+            let stays = ["scenes", "example", "check.luau", "folders.toml"].map(|n| p.dir.join(n));
             let hidden = |f: &Path| f.strip_prefix(&p.dir).is_ok_and(is_hidden);
             let all = shipped(&p.dir).into_iter();
             for f in all.filter(|f| !stays.iter().any(|s| f.starts_with(s)) && !hidden(f)) {
@@ -72,10 +72,10 @@ impl Items {
         }
         Ok(())
     }
-    fn shaders(&mut self, root: &Workspace, r: &Renderer) -> Result<()> {
+    fn shaders(&mut self, root: &Workspace, r: &mut Renderer) -> Result<()> {
         let own = |v: Vec<PathBuf>| v.into_iter().filter(|p| !editor(p)).collect();
         self.all(own(list(root.engine("shaders"))), "shaders");
-        self.all(own(r.pipelines.files()?), "cache/shaders");
+        self.all(own(r.shader_files()?), "cache/shaders");
         Ok(())
     }
     pub(super) fn beside(&mut self, a: &Assets, model: &str) {

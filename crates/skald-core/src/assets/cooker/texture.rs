@@ -5,11 +5,11 @@ use rayon::prelude::*;
 use skald_asset::{
     Format, SKY_VERSION, TEX_VERSION, Texture, cook_set, cook_set_to, cook_single, cook_sky, make, set_size,
 };
+use skald_work::Instant;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock},
-    time::Instant,
 };
 
 const SOON: u32 = 512;

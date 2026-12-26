@@ -26,6 +26,7 @@ pub struct Inner {
     pub hzb: Image,
     pub hdr: [Image; 2],
     pub mask: Image,
+    pub surface: Option<Image>,
     pub rays: Option<RayImages>,
     pub fsr: Option<FsrSet>,
     pub water: Option<[Image; 5]>,
@@ -100,6 +101,7 @@ impl Inner {
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
         let [noisy, first, water, late] = in_turn(g, want)?;
+        let motion = if want.rays { vk::Format::R16G16_SFLOAT } else { F16 };
         Ok(Self {
             res,
             depth: [
@@ -107,13 +109,14 @@ impl Inner {
                 g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
             ],
             vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
-            motion: g.image(&ImageDesc::d2("motion", vk::Format::R16G16_SFLOAT, w, h).color().storage())?,
+            motion: g.image(&ImageDesc::d2("motion", motion, w, h).color().storage())?,
             hzb: g.image(&ImageDesc::d2("hzb", vk::Format::R32_SFLOAT, hw, hh).mips(mips).storage())?,
             hdr: [
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
             mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
+            surface: if want.rays { None } else { Some(surface(g, w, h)?) },
             rays: if want.rays { Some(RayImages::new(g, res, noisy, first)?) } else { None },
             fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
             water: want.wet.then(|| exact(water)),
@@ -135,6 +138,7 @@ impl Inner {
         self.rays.into_iter().for_each(|r| r.free(g));
         self.fsr.into_iter().for_each(|f| f.free(g));
         let mut all = vec![self.vis, self.motion, self.hzb, self.mask];
+        all.extend(self.surface);
         all.extend(self.depth);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
@@ -186,6 +190,9 @@ fn in_turn(g: &Gpu, want: Want) -> Result<[Vec<Image>; 4]> {
     let mut noisy = next();
     let first = noisy.split_off(noisy.len() / 2);
     Ok([noisy, first, next(), next()])
+}
+fn surface(g: &Gpu, w: u32, h: u32) -> Result<Image> {
+    g.image(&ImageDesc::d2("surface", vk::Format::R8G8B8A8_UNORM, w, h).storage())
 }
 fn exact<const N: usize>(all: Vec<Image>) -> [Image; N] {
     all.try_into().unwrap_or_else(|v: Vec<_>| panic!("{} images instead of {N}", v.len()))

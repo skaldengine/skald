@@ -1,15 +1,14 @@
 bar "Environment"
-  button "Scroll tabs right"
   button "Inspector"
   button "Close"
   button "Environment" on
   button "Close"
-  button "Material"
+  button "Review"
   button "Close"
-  button "Effects" hidden
-  button "Review" hidden
 panel "Environment"
   picture "Sun in the sky" = "96° at a height of 9°"
+  section "Lamps 4, 4 with shadow" closed
+  button "Light only: the picture without colours"
   field "Filter the fields" = ""
   section "Sun and moon" open
   text "Sun angle"
@@ -83,9 +82,9 @@ panel "Environment"
   text "Falling snow"
   slider "Falling snow" = "0"
   button "Reset Falling snow"
-  text "Snow on everything"
-  slider "Snow on everything" = "0"
-  button "Reset Snow on everything"
+  text "Snow on everything" hidden
+  slider "Snow on everything" = "0" hidden
+  button "Reset Snow on everything" hidden
   section "Picture" open hidden
   text "Exposure" hidden
   slider "Exposure" = "1.25" hidden

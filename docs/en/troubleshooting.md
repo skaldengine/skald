@@ -36,16 +36,16 @@ If `skald check` reports something, begin there. One mistake often causes severa
 
 | Message | What to do |
 |---|---|
-| `No suitable graphics card found. 3D games need Vulkan 1.3 with mesh shaders and ray queries (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). …` | The end of the message says what is missing on each card. The lines below are such ends |
+| `No suitable graphics card found. Skald needs Vulkan 1.3 (GTX 900, RX 400, Intel HD 600 or newer), and 3D games show everything from RTX 20, RX 6000 and Arc A on. …` | The end of the message says what is missing on each card. The lines below are such ends |
 | `… Vulkan finds no card at all here: install or update the graphics driver.` | Take the driver from the maker of the card. The one that Windows installs by itself is often without Vulkan |
 | `… lacks Vulkan 1.3: install the newest driver from …, and if that does not help, it is too old.` | Do that. The one that Windows installs by itself is often older |
-| `This scene is 3D, and … cannot draw it because it lacks …: update the graphics driver, and if that does not help, use a computer with an RTX 20, RX 6000, Arc A or newer.` | If the newest driver does not help: there is no replacement for this in the engine. [2D scenes](2d.md) run on this card |
+| `This scene is 3D, and … cannot draw it because it lacks …: update the graphics driver, and if that does not help, use a computer with a GTX 900, RX 400, Intel HD 600 or newer.` | If the newest driver does not help: there is no replacement for this in the engine. [2D scenes](2d.md) run on this card |
 | `Vulkan is not installed. Update the graphics driver` | The same. On Linux: `Vulkan is not installed. It needs a graphics driver and libvulkan.so.1, often a package libvulkan1` |
 | `Vulkan could not be started. Install or update the graphics driver` | The same |
 | `SKALD_CARD asks for '…', but this computer has: ….` | Take a name from the list, or remove the variable |
 | `… cannot show pictures in this window. If the computer has another graphics card, name it in the environment variable SKALD_CARD; …` | On a laptop the screen hangs on one of two cards. Name the other one, see [Which card is used](graphics-cards.md#which-card-is-used) |
 
-`skald doctor` says all of that at once and also works where nothing else starts.
+`skald doctor` says all of that at once and also works where nothing else starts. If Skald ends without a message, or with `The program died with code …`, [`skald-try.exe`](graphics-cards.md#when-skald-ends-as-soon-as-it-starts) finds out which step the graphics driver dies in.
 
 ### Files of the engine are missing
 
@@ -299,6 +299,7 @@ And if the finished game does not run on another computer:
 | `nobody answers at this address` | Wrong address, wrong port, or a router and a firewall in between | On the same computer try `--join 127.0.0.1` first, then the address inside the house, then the outer one. Without a free port take a [room](networking.md#rooms) |
 | `the server answers but gives no seat` | It is busy or the connection is very bad | Again |
 | `that server runs another version of the engine`, `the files of the game differ: both sides need the same version` | Both sides need the same build | Send everybody the same folder |
+| `the package '…' is 1.0.0 here and 1.1.0 on the server: …` | A [package](packages.md#the-same-packages-on-all-sides) of the game differs. *Here* is the side that wants to join | Copy the game with its packages from one side to the other |
 | `that server runs another game` | Another game of Skald uses this port | `--port` |
 | `the game is full` | `players` in `net.toml` | |
 | `too many players of that server share your address` | Many people behind one router | `per_address` in [`net.toml`](networking.md#nettoml) of the server, 8 without it, 0 for no limit |

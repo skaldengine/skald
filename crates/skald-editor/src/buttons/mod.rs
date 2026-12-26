@@ -1,6 +1,9 @@
 mod context;
+pub mod object;
+mod target;
 
 pub use context::Context;
+pub use target::{Target, targets};
 
 use crate::{action, actions, editor::Cx, keys::Chord};
 use anyhow::Result;
@@ -8,6 +11,7 @@ use skald_edit::actions::{self as project, Answer, Args};
 use std::collections::BTreeMap;
 
 pub struct Button {
+    pub id: &'static str,
     pub run: &'static str,
     pub title: &'static str,
     pub icon: &'static str,
@@ -19,7 +23,20 @@ pub struct Button {
 }
 impl Button {
     pub const fn new(run: &'static str, title: &'static str) -> Self {
-        Self { run, title, icon: "", menu: "", gap: false, keys: &[], fill: |_| Some(Args::default()), checked: None }
+        Self {
+            id: run,
+            run,
+            title,
+            icon: "",
+            menu: "",
+            gap: false,
+            keys: &[],
+            fill: |_| Some(Args::default()),
+            checked: None,
+        }
+    }
+    pub const fn id(self, id: &'static str) -> Self {
+        Self { id, ..self }
     }
     pub const fn icon(self, icon: &'static str) -> Self {
         Self { icon, ..self }
@@ -73,6 +90,11 @@ pub fn run(cx: &mut Cx, name: &str, args: &Args) -> Result<Answer> {
     }
 }
 
+pub fn is_built(name: &str) -> bool {
+    let of_editor = actions::ALL.iter().any(|a| a.name == name && a.run.is_some());
+    let of_project = project::ALL.iter().any(|a| a.name == name && a.run.is_some());
+    of_editor || of_project || !is_command(name) && action::find(name).is_some()
+}
 fn is_command(name: &str) -> bool {
     actions::ALL.iter().any(|a| a.name == name) || project::ALL.iter().any(|a| a.name == name)
 }
@@ -80,7 +102,12 @@ fn is_command(name: &str) -> bool {
 pub fn faults<'a>(buttons: impl IntoIterator<Item = &'a Button>) -> Vec<String> {
     let mut out = vec![];
     let mut taken: BTreeMap<(Context, String), &str> = BTreeMap::new();
+    let mut ids: Vec<&str> = vec![];
     for b in buttons {
+        if ids.contains(&b.id) {
+            out.push(format!("Two buttons are called '{}', give one of them another id", b.id));
+        }
+        ids.push(b.id);
         if !is_command(b.run) && action::find(b.run).is_none() {
             out.push(format!("The button '{}' runs '{}', which does not exist", b.title, b.run));
         }
