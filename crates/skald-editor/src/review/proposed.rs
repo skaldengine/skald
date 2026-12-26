@@ -133,7 +133,7 @@ pub fn bar(ctx: &Context, cx: &mut Cx) {
     } else {
         ("Delete", "Selects it in the scene and opens the review")
     };
-    look::above(ctx, "large deletion", |ui| {
+    look::above(ctx, look::below_tools(ctx, cx), "large deletion", |ui| {
         ui.label(RichText::new(icons::ROBOT).size(16.0).color(theme::AGENT));
         ui.label(theme::strong(format!("{} wants to: {}", p.by.title(), look::brief(&p.label))));
         ui.add_space(8.0);
