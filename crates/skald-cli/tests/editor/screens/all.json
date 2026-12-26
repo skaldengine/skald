@@ -49,5 +49,22 @@
   {"wait": 5},
   {"click": {"element": "Bar", "kind": "item"}},
   {"wait": 10},
-  {"shot": "cache/editor/test/screens_7_own.png"}
+  {"shot": "cache/editor/test/screens_7_own.png"},
+  {"click": {"element": "Screen", "kind": "choice", "inside": "Screens"}},
+  {"wait": 10},
+  {"shot": "cache/editor/test/screens_8_ready.png"},
+  {"click": "stall"},
+  {"settle": 60},
+  {"click": {"element": "Try the screen", "kind": "button", "inside": "Screens"}},
+  {"wait": 5},
+  {"click": {"element": "stall/buy", "kind": "mark"}},
+  {"wait": 10},
+  {"shot": "cache/editor/test/screens_9_trying.png"},
+  {"click": {"element": "Try the screen", "kind": "button", "inside": "Screens"}},
+  {"wait": 5},
+  {"click": {"element": "Language and size of the texts", "kind": "button", "inside": "Screens"}},
+  {"wait": 5},
+  {"click": {"element": "Every text twice as long", "kind": "radio"}},
+  {"wait": 10},
+  {"shot": "cache/editor/test/screens_10_long.png"}
 ]
