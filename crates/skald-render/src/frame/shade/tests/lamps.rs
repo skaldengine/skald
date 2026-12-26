@@ -127,6 +127,7 @@ fn a_lamp_is_drawn_again_only_where_something_moves() {
     let below = Vec3::from(lamps[1].pos) + Vec3::from(lamps[1].dir) * 3.0;
     let mut all = Room(LampShadows::default());
     let quiet = [(beside(3.0), false), (below, false)];
+    let gone = [(Vec3::Y * 500.0, false), quiet[1]];
     let whole: Vec<(usize, usize)> = (0..FACES).map(|f| (0, f)).collect();
     assert_eq!(all.due(&lamps, &quiet, 1, (6, 3)), whole, "one lamp per frame");
     assert_eq!(all.due(&lamps, &quiet, 2, (6, 3)), [(1, FACES)]);
@@ -136,10 +137,10 @@ fn a_lamp_is_drawn_again_only_where_something_moves() {
     assert_eq!(all.due(&lamps, &[(beside(3.0), true), quiet[1]], 4, (6, 3)), [(0, 0)], "only the side towards it");
     assert_eq!(all.due(&lamps, &quiet, 5, (6, 3)), [(0, 0)], "it has come to rest");
     assert!(all.due(&lamps, &quiet, 6, (6, 3)).is_empty());
-    assert_eq!(all.due(&lamps, &quiet[1..], 7, (6, 3)), [(0, 0)], "it is gone");
+    assert_eq!(all.due(&lamps, &gone, 7, (6, 3)), [(0, 0)], "it is gone");
     let mut moved = lamps;
     moved[1].pos[1] += 0.5;
-    assert_eq!(all.due(&moved, &quiet[1..], 8, (6, 3)), [(1, FACES)]);
+    assert_eq!(all.due(&moved, &gone, 8, (6, 3)), [(1, FACES)]);
 }
 #[test]
 fn a_flame_that_trembles_does_not_draw_its_shadows_anew() {
