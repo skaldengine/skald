@@ -154,6 +154,7 @@ impl Hands for Stage {
                 (previews, "previews"),
                 (d.views.left() > 1, "the picture"),
                 (l.round == 0 || l.busy(), "the library"),
+                (d.shell.ed.projects.assets.looks(), "the free assets"),
             ];
             all.into_iter().find(|x| x.0).map(|x| x.1)
         };

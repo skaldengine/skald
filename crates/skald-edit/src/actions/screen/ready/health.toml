@@ -1,0 +1,49 @@
+[screen]
+anchor = "top"
+margin = 40
+order = -1
+
+[[block]]
+name = "NAME"
+kind = "row"
+w = "grow"
+align = "center"
+gap = 12
+
+[[block]]
+name = "NAME/heart"
+kind = "icon"
+icon = "heart"
+size = 28
+color = "bad"
+
+[[block]]
+name = "NAME/health"
+kind = "bar"
+w = 300
+h = 14
+value = "{health}"
+color = "bad"
+narrow = { w = 140 }
+
+[[block]]
+name = "NAME/rest"
+kind = "fill"
+
+[[block]]
+name = "NAME/coin"
+kind = "icon"
+icon = "coin"
+size = 28
+color = "accent"
+
+[[block]]
+name = "NAME/coins"
+kind = "text"
+text = "{coins, number}"
+style = "heading"
+wrap = false
+
+[preview]
+health = 0.7
+coins = 125
