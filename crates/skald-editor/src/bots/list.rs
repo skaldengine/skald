@@ -14,7 +14,7 @@ impl Bot {
             match l.split_once(':').map(|(k, v)| (k.trim(), v.trim())) {
                 Some(("scene", v)) => b.scene = Some(v.into()),
                 Some(("net", v)) => b.net = Some(v.into()),
-                Some(("time" | "zeit" | "sound", _)) => {}
+                Some(("time" | "sound", _)) => {}
                 _ => {
                     let l = l.strip_prefix("Bot for `skald test`:").unwrap_or(l).trim();
                     b.about += if b.about.is_empty() { "" } else { " " };

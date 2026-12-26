@@ -28,6 +28,7 @@ impl Report {
             How::Fine => ("ok   ", String::new()),
             How::Error => ("error", e.tagged("error").join(" ")),
             How::Died(code) => ("DIED ", code.clone()),
+            How::Lost(at) => ("LOST ", format!("the graphics card stopped {at}")),
             How::Slow => ("SLOW ", "not ready in time, stopped".into()),
         };
         let at = self.begin.elapsed().as_secs_f32();
