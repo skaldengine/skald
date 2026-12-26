@@ -215,3 +215,15 @@ fn a_seat_that_stays_behind_carries_nobody() {
     assert_eq!(on(&["hero"]), None);
     assert_eq!(on(&["hero", "cart"]).as_deref(), Some("cart"));
 }
+#[test]
+fn a_field_of_a_simulation_takes_whole_numbers_and_ids() {
+    let sim = "[ground]\narea = [-20, -20, 20, 20]\ncell = 4\n\
+               [kind.hare]\nfields = { food = 0, friend = { to = \"hare\" } }\n";
+    let (a, mut g) = begin("ways_meadow", "sim = \"meadow\"\n", &[("sims/meadow.toml", sim)]);
+    run(&mut g, &a, 2);
+    g.eval("one = sim:spawn('hare', { pos = v3(2, 0, 2), food = 3 })").unwrap();
+    g.eval("two = sim:spawn('hare', { pos = v3(6, 0, 2), food = 0.5, friend = one })").unwrap();
+    assert_eq!(g.eval("return sim:get(one, 'food'), sim:get(two, 'friend') == one").unwrap(), "3 true");
+    g.eval("sim:set(one, 'food', 7) sim:set(one, 'friend', two)").unwrap();
+    assert_eq!(g.eval("return sim:get(one, 'food'), sim:get(one, 'friend') == two").unwrap(), "7 true");
+}

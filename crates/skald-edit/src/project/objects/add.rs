@@ -20,6 +20,7 @@ pub(crate) struct New<'a> {
     pub with: Map<String, Value>,
     pub before: Option<&'a str>,
     pub after: Option<&'a str>,
+    pub word: Option<&'a str>,
 }
 
 impl Project {
@@ -49,7 +50,7 @@ impl Project {
         let front = outline.path_of(above)?;
         let path = match name {
             Some(name) => Some(join(front, name)),
-            None if front.is_empty() => None,
+            None if front.is_empty() && new.word.is_none() => None,
             None => Some(join(front, &outline.free(front, &self.word_for(new), &[]))),
         };
         if let Some(path) = &path {
@@ -88,6 +89,9 @@ impl Project {
         self.open_prefabs()
     }
     fn word_for(&self, new: &New) -> String {
+        if let Some(word) = new.word {
+            return word.into();
+        }
         let mut values = new.with.clone();
         if let Some(prefab) = new.prefab {
             values.insert("prefab".into(), json!(prefab));

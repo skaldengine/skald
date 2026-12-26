@@ -6,6 +6,7 @@ use crate::{
     editor::Cx,
     flat2d::table::View,
     named::Named,
+    shell::Order,
     theme::{self, icons, widgets},
 };
 use egui::{ComboBox, DragValue, RichText, Ui};
@@ -50,14 +51,19 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
             ui.ctx().copy_text(text);
         }
         let s = &mut cx.ed.screens;
-        if widgets::mini(ui, icons::CORNERS_OUT, "The whole screen").clicked() {
-            s.view = View::default();
+        let tip = "The whole screen  (once more goes near to what it shows)";
+        if widgets::mini(ui, icons::CORNERS_OUT, tip).clicked() {
+            (s.view, s.near.whole) = (View::default(), !s.near.whole);
         }
         let sun = theme::icon(icons::SUN);
         if widgets::tool(ui, true, s.bright, sun, "Bright background, to see whether everything can be read", 26.0)
             .clicked()
         {
             s.bright = !s.bright;
+        }
+        let tip = "Fill the screen with this window  (Shift+Space, once more takes it back)";
+        if widgets::mini(ui, icons::ARROWS_OUT, tip).clicked() {
+            cx.ed.order(Order::Full);
         }
     });
     ui.add_space(2.0);
@@ -127,6 +133,7 @@ fn sizes(ui: &mut Ui, cx: &mut Cx) {
     }
     if s.size != before {
         s.view = View::default();
+        s.near.again();
     }
 }
 fn words(ui: &mut Ui, cx: &mut Cx) {

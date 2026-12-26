@@ -22,7 +22,7 @@ pub(super) fn permit(ed: &mut Editor, r: &Request) -> Result<Value> {
         }
         let same = ed.review.proposals.waiting().find(|p| p.errand.as_ref() == Some(&wish.errand)).map(Proposal::id);
         if let Some(id) = same {
-            let text = format!("this waits already, the human decides. skald edit proposal {id} says how");
+            let text = format!("nothing has happened yet, the human was asked before: {}", held::look(&id));
             return Ok(json!({"review": Fate::Waiting, "proposal": id, "warnings": [text]}));
         }
         let by = ed.docs.p.with_task(&r.by);

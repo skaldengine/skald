@@ -30,15 +30,15 @@ pos = [-5, 1.7, 1.8]
 target = [-5, 0.4, -2.6]
 fov = 66
 
-[[entity]]
+[[object]]
 name = "yard"
 model = "animation_square"
-[[entity]]
+[[object]]
 name = "roof"
 model = "slab"
 pos = [-5, 3.1, 0]
 scale = 2.1
-[[entity]]
+[[object]]
 name = "lamp"
 pos = [-5, 1.95, -0.6]
-light = { color = [1.0, 0.72, 0.42], power = 14, radius = 0.12, range = 16, fog = 0 }
+light = { pos = [0, 1, 0], color = [1.0, 0.72, 0.42], power = 14, radius = 0.12, range = 16, fog = 0 }

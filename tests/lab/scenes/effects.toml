@@ -27,15 +27,15 @@ pos = [7.5, 2.5, 13.5]
 target = [-4.5, 3.6, -9]
 fov = 56
 
-[[entity]]
+[[object]]
 name = "ground"
 model = "effects_land"
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [3.2, 0, 10.5]
 ground = true
-[[entity]]
+[[object]]
 name = "mill"
 model = "effects_mill"
 pos = [-7, 0.9, -13]
@@ -45,20 +45,20 @@ collider = { shape = "cylinder", size = [2.6, 4], offset = [0, 4, 0] }
 effect = { name = "black_smoke", pos = [0, 9.6, 0] }
 
 # ---------------- Fire. blaze, black_smoke and blast are volumes that Blender computed, see effects/
-[[entity]]
+[[object]]
 name = "blaze_top"
 pos = [-7, 9.2, -13]
 effect = { name = "blaze", scale = 1.1 }
-[[entity]]
+[[object]]
 name = "blaze_door"
 pos = [-5.4, 1.2, -10.4]
 effect = { name = "blaze", scale = 0.55 }
-[[entity]]
+[[object]]
 name = "blaze_side"
 pos = [-4.3, 4.6, -12.6]
 fire = { scale = 2.0, power = 70 }
 effect = { name = "campfire", scale = 1.8, rate = 2 }
-[[entity]]
+[[object]]
 name = "torch1"
 model = "effects_torch"
 pos = [5.6, 0, 7.4]
@@ -67,7 +67,7 @@ ground = true
 glow = 1
 fire = { pos = [0, 1.62, 0], scale = 0.42, power = 9 }
 effect = { name = "torch", pos = [0, 1.7, 0] }
-[[entity]]
+[[object]]
 name = "torch2"
 model = "effects_torch"
 pos = [0.2, 0, 8.4]
@@ -84,11 +84,11 @@ path = [[-95, -0.55, -1, 7], [-60, -0.58, -1.8, 7], [-40, -0.6, -2.5, 7], [-20, 
 flow = 1.2
 waves = 0.4
 clear = 2.5
-[[entity]]
+[[object]]
 name = "mist"
 pos = [-2, -0.5, 3]
 effect = { name = "ground_mist", scale = 1.6 }
-[[entity]]
+[[object]]
 name = "leaves"
 pos = [-9, 4, 1]
 effect = { name = "leaves", scale = 1.5 }

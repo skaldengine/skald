@@ -77,6 +77,8 @@ pub struct Net {
     pub hand: f32,
 }
 const NEAR: f32 = 40.0;
+const BESIDE: f32 = 2.6;
+const ALONG: f32 = 0.9;
 
 impl Net {
     pub fn build(all: &[Lay], d: &TrafficDesc) -> anyhow::Result<Self> {
@@ -133,5 +135,27 @@ impl Net {
             fits.then_some((k as u32, s, far))
         });
         found.min_by(|a, b| a.2.total_cmp(&b.2))
+    }
+    pub(super) fn beneath(&self, p: Vec3, dir: Vec3, own: [u32; 2]) -> Option<(u32, f32)> {
+        let dir = dir.xz().normalize_or_zero();
+        let fits = |k: u32| {
+            let path = &self.links.get(k as usize)?.path;
+            let (s, far) = path.nearest(p.xz());
+            let (at, way) = path.at(s);
+            let along = way.xz().normalize_or_zero().dot(dir) >= ALONG;
+            (along && far <= BESIDE && (at.y - p.y).abs() < 8.0).then_some((k, s, far))
+        };
+        let best = |lane: bool| {
+            let all = (0..self.links.len() as u32).filter(|k| self.links[*k as usize].lane() == lane);
+            all.filter_map(fits).min_by(|a, b| a.2.total_cmp(&b.2))
+        };
+        let hit = own.into_iter().find_map(fits).or_else(|| best(true)).or_else(|| best(false));
+        hit.map(|(k, s, _)| (k, s))
+    }
+    pub(super) fn before(&self, link: u32) -> u32 {
+        if self.links[link as usize].lane() {
+            return NONE;
+        }
+        self.links.iter().position(|l| l.next.contains(&link)).map_or(NONE, |k| k as u32)
     }
 }

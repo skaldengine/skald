@@ -1,0 +1,75 @@
+# Doors, switches and things to pick up, without a script for any of them: every object says in one line what it does.
+# Stand on the pallet and the door slides up. Behind it lie three lanterns to collect, beside it a lift goes up and down.
+height = ""
+
+[env]
+fog = 0.0010
+fog_far = 90
+vignette = 0.2
+snow_cover = 0
+snowfall = 0
+wind = 0.8
+
+[sky]
+time = 9.4
+day = 172
+latitude = 48
+north = 200
+
+[camera]
+pos = [2.6, 1.9, 9.6]
+target = [-0.2, 1.0, 0]
+fov = 58
+
+[[object]]
+name = "ground"
+model = "surfaces_square"
+paint = { surfaces_square = "models_ground" }
+
+[[object]]
+name = "hero"
+character = "wanderer"
+pos = [0, 0, 6]
+
+# Whoever stands on it switches it on
+[[object]]
+name = "plate"
+model = "stock_pallet"
+pos = [0, 0, 2.6]
+collider = { shape = "box", size = [0.6, 0.072, 0.4], offset = [0, 0.072, 0], material = "wood" }
+switch = { by = "weight", press = [0, -0.03, 0] }
+
+# Slides up while its switch is on, and then stays open
+[[object]]
+name = "door"
+model = "stock_door_panel_leaf"
+pos = [-0.405, 0.01, 0]
+collider = { shape = "box", size = [0.405, 0.995, 0.02], offset = [0.405, 0.995, 0], material = "wood" }
+door = { move = [0, 2.1, 0], secs = 1.2, needs = ["plate"], stay = true }
+
+# Three lanterns. Touching one collects it, scripts/door.luau shows how many there are
+[[place]]
+model = "stock_lantern"
+light = { pos = [0, 0.123, 0], kelvin = 1950, power = 3, radius = 0.02, gap = 0.04 }
+pickup = { score = "lanterns", reach = 1.0, spin = 60 }
+columns = "x y z"
+rows = """
+0    0.6  -2.0
+-0.8 0.6  -3.4
+0.8  0.6  -4.8
+"""
+
+# A lift. Whoever stands on it rides along
+[[object]]
+name = "lift"
+model = "stock_pallet"
+pos = [2.4, 0, 0]
+scale = 1.6
+collider = { shape = "box", size = [0.6, 0.072, 0.4], offset = [0, 0.072, 0], material = "wood" }
+mover = { path = [[0, 0, 0], [0, 2, 0]], speed = 0.8, wait = 1.5 }
+
+# Tells the script when somebody has come through
+[[object]]
+name = "goal"
+pos = [0, 1, -6]
+trigger = { size = [1.5, 1, 0.5], once = true }

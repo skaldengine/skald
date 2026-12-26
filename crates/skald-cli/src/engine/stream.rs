@@ -49,6 +49,15 @@ impl Engine {
         self.follow_needs();
     }
     #[cfg(feature = "dev")]
+    pub fn drop_unmade(&mut self, gone: &std::collections::BTreeSet<&String>) {
+        let used = [&self.stock.need.models, &self.stock.next.models];
+        let unmade = |id: u32| self.r.res.meshes[id as usize].material_names.iter().any(|m| gone.contains(m));
+        let all = self.r.res.mesh_ids.iter().filter(|(n, id)| !used.iter().any(|u| u.contains(*n)) && unmade(**id));
+        for n in all.map(|(n, _)| n.clone()).collect::<Vec<_>>() {
+            self.r.res.drop_mesh(&n);
+        }
+    }
+    #[cfg(feature = "dev")]
     pub fn know(&mut self, models: &std::collections::BTreeSet<String>) -> Result<()> {
         for n in self.a.recut() {
             self.r.res.drop_mesh(&n);

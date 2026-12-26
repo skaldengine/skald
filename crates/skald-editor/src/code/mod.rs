@@ -17,7 +17,6 @@ use crate::{
     toast::Tone,
 };
 use egui::{Rect, Ui, UiBuilder, vec2};
-use skald_edit::Named;
 use std::{collections::HashMap, time::SystemTime};
 
 pub const PANEL: PanelInfo = PanelInfo {
@@ -35,12 +34,6 @@ const ACTIONS: &[Action] = &[Action::new("script.new", "New script …", "", |cx
 })
 .icon(icons::FILE_CODE)
 .menu("Create")];
-
-const MODULE: &str =
-    "-- {name}\nlocal M = {}\n\nfunction M.hello()\n    print(\"hello from {name}\")\nend\n\nreturn M\n";
-const PART: &str = "-- {name}: write parts.{name} = {} at a thing in a scene, and it has this\nlocal Part = { keys = { \
-                    speed = 1 } }\n\nfunction Part.new(e, o)\n    return {}\nend\nfunction Part:tick(dt)\n    -- self.e \
-                    is the thing, self.o are its options\nend\n\nreturn Part\n";
 
 #[derive(Default)]
 pub struct Code {
@@ -83,24 +76,8 @@ impl Editor {
     }
 }
 fn create(cx: &mut Cx, name: &str) {
-    let name = name.trim();
-    let name = name.strip_prefix("scripts/").unwrap_or(name);
-    let name = name.strip_suffix(".luau").unwrap_or(name);
-    if let Err(e) = Named::Script.check(name) {
-        return cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
-    }
-    let file = format!("scripts/{name}.luau");
-    let (text, short) = match name.strip_prefix("parts/") {
-        Some(n) => (PART, n),
-        None => (MODULE, name),
-    };
-    let text = text.replace("{name}", short);
-    let done = cx.ed.edit(&format!("New script {name}"), |p| {
-        p.create(&file)?;
-        p.set_text(&file, &text)
-    });
-    if done.is_some() {
-        cx.ed.open_script(&file, None);
+    if let Some(made) = cx.ed.begin_new("script", name) {
+        cx.ed.open_script(&made.file, None);
     }
 }
 

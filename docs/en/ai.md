@@ -415,6 +415,30 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 | `drop` | none | Options of the archetype it does without (texts) |
 | `data` | none | Starting values of `me.data` |
 
+#### What a blow needs
+
+`attacks` names a clip, and a clip alone only looks like a blow. Three things make it hit:
+
+- **When.** The clip in `anims/` has the [events](animation.md#events) `on` and `off`: only between them does it hurt. `free` says from when the next blow may begin.
+- **With what.** The character holds a [weapon](scene-format.md#characters) with a `blade`, or the attack names a `bone` and a `radius` in metres: a fist, a paw, a jaw.
+- **Whom.** The other one has `hurt` in its character file, the parts of its body that can be hit, and [`health`](building-blocks.md#health).
+
+```toml
+# anims/wanderer.toml, below the key of the clip [strike]
+event = [{ t = 0.20, name = "on" }, { t = 0.40, name = "off" }, { t = 0.60, name = "free" }]
+```
+```toml
+# minds/captain.toml
+[[attacks]]
+clip = "strike"
+damage = 13
+reach = [0, 1.3]            # metres between the two at which it begins
+bone = "hand_r"             # without a weapon: this bone hits
+radius = 0.4
+```
+
+[Your first character](first-character.md) builds such a blow from the first pose to the opponent who strikes back. All keys of an attack: [`skald/combat`](scripting.md#skaldcombat).
+
 #### `[tactics]`
 
 | Key | Default | Meaning |

@@ -44,50 +44,51 @@ density = 0.012
 rise = 0.03
 dust = 0.28
 
-[[entity]]
+[[object]]
 name = "hall"
 model = "light_hall"
 collider = { shape = "mesh" }
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [-0.75, 0, -6.4]
 rot = [12, 0, 0]
-[[entity]]
+[[object]]
 name = "lantern"            # the glowing panes are the lamp, see scripts/light.luau for the hand that carries it
 model = "light_lantern"
 glow = 1.0
 light = { kind = "mesh", power = 1.0, range = 14, curve = "candle" }
 
 # ---------------- A projector outside shines through the rose window
-[[light]]
-kind = "spot"
+[[object]]
+name = "projector"
 pos = [0, 14.0, -38.5]
-target = [0, 6.95, -30]
-outer = 11.4
-inner = 10.8
-texture = "light_rose"
-color = [1, 1, 1]
-power = 9000
-radius = 0.06
-range = 60
-fog = 1.4
+light.kind = "spot"
+light.target = [0, 6.95, -30]
+light.outer = 11.4
+light.inner = 10.8
+light.texture = "light_rose"
+light.color = [1, 1, 1]
+light.power = 9000
+light.radius = 0.06
+light.range = 60
+light.fog = 1.4
 
 # ---------------- Three paper screens: rectangles
-[[entity]]
+[[object]]
 name = "screen1"
 model = "light_shade"
 pos = [3.55, 0, -7.7]
 rot = [-104, 0, 0]
 light = { kind = "rect", pos = [0, 1.07, 0], dir = [0, 0, 1], size = [1.1, 1.9], kelvin = 2600, power = 5, range = 12 }
-[[entity]]
+[[object]]
 name = "screen2"
 model = "light_shade"
 pos = [3.75, 0, -9.05]
 rot = [-90, 0, 0]
 light = { kind = "rect", pos = [0, 1.07, 0], dir = [0, 0, 1], size = [1.1, 1.9], kelvin = 2100, power = 4, range = 12 }
-[[entity]]
+[[object]]
 name = "screen3"
 model = "light_shade"
 pos = [3.55, 0, -10.4]
@@ -95,7 +96,7 @@ rot = [-76, 0, 0]
 light = { kind = "rect", pos = [0, 1.07, 0], dir = [0, 0, 1], size = [1.1, 1.9], kelvin = 2600, power = 5, range = 12 }
 
 # ---------------- A disc like the moon
-[[entity]]
+[[object]]
 name = "disc"
 model = "light_disc"
 pos = [-3.75, 2.05, -12.2]
@@ -103,81 +104,84 @@ rot = [78, 0, 0]
 light = { kind = "disc", pos = [0, 0, 0], dir = [0, 0, 1], size = [1.52, 1.52], color = [0.30, 0.78, 1.0], power = 6, range = 14, curve = [[0, 1], [4, 0.75], [8, 1]] }
 
 # ---------------- Rods: one steady, one with a loose contact
-[[entity]]
+[[object]]
 name = "rod1"
 model = "light_stab"
 pos = [3.3, 0, -3.6]
 light = { kind = "tube", pos = [0, 1.06, 0], dir = [-1, 0, 0], roll = 90, size = [1.6, 1], radius = 0.016, color = [1.0, 0.34, 0.20], power = 2.4, range = 9 }
-[[entity]]
+[[object]]
 name = "rod2"
 model = "light_stab"
 pos = [-3.4, 0, -18.4]
 light = { kind = "tube", pos = [0, 1.06, 0], dir = [1, 0, 0], roll = 90, size = [1.6, 1], radius = 0.016, color = [0.45, 0.35, 1.0], power = 3.5, range = 11, curve = "broken" }
 
 # ---------------- Niches washed by lamps with a measured profile
-[[light]]
-kind = "spot"
+[[object]]
+name = "wash1"
 pos = [5.55, 5.2, -15]
-dir = [0.06, -1, 0]
-outer = 85
-inner = 80
-texture = "light_fluter"
-kelvin = 2900
-unit = "cd"
-power = 260
-radius = 0.04
-range = 9
-[[light]]
-kind = "spot"
+light.kind = "spot"
+light.dir = [0.06, -1, 0]
+light.outer = 85
+light.inner = 80
+light.texture = "light_fluter"
+light.kelvin = 2900
+light.unit = "cd"
+light.power = 260
+light.radius = 0.04
+light.range = 9
+[[object]]
+name = "wash2"
 pos = [5.55, 5.2, -21]
-dir = [0.06, -1, 0]
-outer = 85
-inner = 80
-texture = "light_fluter"
-kelvin = 2900
-unit = "cd"
-power = 260
-radius = 0.04
-range = 9
+light.kind = "spot"
+light.dir = [0.06, -1, 0]
+light.outer = 85
+light.inner = 80
+light.texture = "light_fluter"
+light.kelvin = 2900
+light.unit = "cd"
+light.power = 260
+light.radius = 0.04
+light.range = 9
 
 # ---------------- Things to look at in this light
-[[entity]]
+[[object]]
 name = "plinth"
 model = "light_plinth"
 pos = [1.55, 0, -5.6]
 rot = [20, 0, 0]
 collider = { shape = "cylinder", size = [0.5, 0.49], offset = [0, 0.49, 0] }
-[[entity]]
+[[object]]
 name = "balls"
 model = "light_balls"
 pos = [1.55, 0.98, -5.6]
 rot = [14, 0, 0]
 scale = 0.62
-[[entity]]
+[[object]]
 name = "statue"             # listens to channel 2 as well, so the rim light below meets it alone
 model = "menhir0"
 pos = [5.3, 0.0, -15]
 rot = [70, 0, 0]
 scale = 0.8
 channels = [1, 2]
-[[light]]
-kind = "spot"
+[[object]]
+name = "rim"
 pos = [2.4, 3.2, -13.4]
-target = [5.3, 1.2, -15]
-outer = 26
-channels = [2]
-color = [0.35, 0.62, 1.0]
-power = 16
-range = 9
-fog = 0
-[[entity]]
+light.kind = "spot"
+light.target = [5.3, 1.2, -15]
+light.outer = 26
+light.channels = [2]
+light.color = [0.35, 0.62, 1.0]
+light.power = 16
+light.range = 9
+light.fog = 0
+[[object]]
 model = "column_broken"
 pos = [5.35, 0, -21]
 rot = [40, 0, 0]
 scale = 0.9
 
 # ---------------- A head light that turns, see scripts/light.luau
-[[entity]]
+[[object]]
 name = "beamer"
 model = "light_spotlight"
 pos = [-3.2, 4.4, -24]

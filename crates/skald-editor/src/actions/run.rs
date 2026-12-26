@@ -33,6 +33,7 @@ pub(super) fn state(ed: &mut Editor, _: &Args) -> Result<Answer> {
         "selected": names(ed, ed.select.items()),
         "window": ed.keys.window,
         "playing": playing,
+        "play_error": ed.play.error,
         "camera": {"pos": place(cam.pos), "look": place(cam.pivot()), "fov": round(cam.fov)},
         "size": ed.look.size,
         "unsaved": ed.docs.p.unsaved_files(),
@@ -117,12 +118,12 @@ fn names(ed: &Editor, items: &[Item]) -> Vec<String> {
     let place = |i: &Item| p.info(i.thing).map(|i| format!("{}:{}", i.file, i.line));
     items.iter().filter_map(|i| object::named(p, *i).or_else(|| place(i))).collect()
 }
-fn is_busy(ed: &Editor) -> bool {
+pub(super) fn is_busy(ed: &Editor) -> bool {
     let news = &ed.review.news;
     let holds = ed.docs.p.is_open() || ed.editing.is_some() || ed.look.busy;
     news.speaker.kind == Who::Agent && (holds || ed.question.is_some() || news.typing)
 }
-fn note(ed: &mut Editor, what: &str) -> Answer {
+pub(super) fn note(ed: &mut Editor, what: &str) -> Answer {
     let by = ed.review.news.speaker.clone();
     ed.toasts.add(Tone::Agent, format!("{} wants to show you: {what}", by.title()));
     let warnings = vec!["the human is typing or moving something, so they only got a note about it".into()];
