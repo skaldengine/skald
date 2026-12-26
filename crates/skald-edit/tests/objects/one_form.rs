@@ -2,6 +2,7 @@ use crate::{game, seen};
 use serde_json::{Value, json};
 use skald_edit::{Item, Project, ThingKind};
 
+const ENV: &str = "[env]\nfog = 1\n";
 const NEW: &str = "[env]\nfog = 1\n\n[[object]]\nname = \"box\"\nmodel = \"crate\"\n";
 const OLD: &str = "[env]\nfog = 1\n\n[[entity]]\nname = \"box\"\nmodel = \"crate\"\n";
 const ROOT: &str = "[root]\nmodel = \"house\"\n";
@@ -85,6 +86,25 @@ fn what_is_added_in_the_words_of_the_old_form_becomes_an_object() {
     assert_eq!(all, ["ball", "box", "camp", "house", "light", "light_2", "light_3"]);
     (0..6).for_each(|_| drop(p.undo()));
     assert_eq!(p.text(file).unwrap(), NEW);
+}
+
+#[test]
+fn the_first_thing_of_an_empty_scene_is_an_object() {
+    let rows = |more: &str| format!("{ENV}\n[[place]]\nmodel = \"rock\"\n{more}rows = \"1 0 0\"\n");
+    let files = [
+        ("scenes/empty.toml", ENV.to_string()),
+        ("scenes/rows.toml", rows("")),
+        ("scenes/before.toml", rows("parts.spin = { speed = 3 }\n")),
+        ("prefabs/bare.toml", String::new()),
+    ];
+    let (_place, mut p) = game("one_form_first", &files.each_ref().map(|(file, text)| (*file, text.as_str())));
+    ["empty", "rows", "before"].into_iter().for_each(|scene| p.open_scene(scene).unwrap());
+    p.open("prefabs/bare.toml").unwrap();
+    for (file, word) in files.iter().map(|f| f.0).zip(["object", "object", "light", "object"]) {
+        let lamp = p.add(file, ThingKind::Light, json!({"power": 3}), None).unwrap();
+        assert!(p.source(lamp).unwrap().trim().starts_with(&format!("[[{word}]]")), "{file}");
+        assert_eq!(p.has_objects(file), word == "object", "{file}");
+    }
 }
 
 #[test]

@@ -217,7 +217,7 @@ A right click on a tab renames, copies or deletes the scene.
 
 A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the list by folders described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
 
-*Create*, *Blocks* and `skald place` make objects in a scene that already has some, and the older form in every other scene, also in an empty one.
+*Create*, *Blocks* and `skald place` make objects, also in an empty scene. Only a scene that already has things in the older form gets more of those, because one file cannot have both.
 
 ### The tree
 

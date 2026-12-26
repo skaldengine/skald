@@ -85,7 +85,7 @@ Now they can be set from everywhere, and none of it compiles anything:
 | Trying it out | `skald set material.cube.values.bands 12` |
 | Comparing | `skald variants material.cube.values.bands 3,6,12` |
 | In the editor | `skald edit`, click the cube: a field for each value, with the comment beside it. The panel [*Shaders*](editor.md#shaders) shows the text, a picture and the values side by side |
-| For one thing | `shade = { bands = 12 }` in its `[[entity]]` |
+| For one thing | `shade = { bands = 12 }` in its `[[object]]` |
 | From a script | `cube:shade{ bands = 12 }` |
 
 ### 6. Play with it

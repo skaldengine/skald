@@ -165,7 +165,7 @@ Ground, sky and one cube that turns. There is nothing to win. Take it when no ot
 
 ```toml
 # scenes/start.toml
-[[entity]]
+[[object]]
 name = "cube2"
 model = "cube"
 pos = [1.6, 0.4, 0]
