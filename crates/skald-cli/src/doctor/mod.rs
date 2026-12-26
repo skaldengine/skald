@@ -36,6 +36,20 @@ pub struct Opts {
     pub card: Option<PathBuf>,
     #[cfg_attr(
         feature = "dev",
+        arg(
+            long = "try",
+            conflicts_with_all = ["report", "card"],
+            help = "Skald ends when it starts? Try every step of the graphics driver, write skald-try.txt"
+        )
+    )]
+    pub tries: bool,
+    #[cfg_attr(
+        feature = "dev",
+        arg(long, hide = true, value_name = "STEP", help = "Used by --try itself: do one step")
+    )]
+    pub try_step: Option<String>,
+    #[cfg_attr(
+        feature = "dev",
         arg(short, long, requires = "report", help = "Where to write the report, default skald-report.html")
     )]
     pub out: Option<PathBuf>,
@@ -54,6 +68,9 @@ pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()>
     }
     if let Some(out) = &o.card {
         return describe(out);
+    }
+    if o.tries || o.try_step.is_some() {
+        return attempt(root, validate, o.try_step.as_deref());
     }
     let mut v = facts(root)?;
     if !o.report {
@@ -80,6 +97,27 @@ fn describe(out: &Path) -> Result<()> {
     std::fs::write(out, text).with_context(|| format!("could not write {}", out.display()))?;
     println!("Written: {}", std::path::absolute(out)?.display());
     println!("Nothing was sent. The file only describes the graphics card.");
+    Ok(())
+}
+
+fn attempt(root: &Workspace, validate: bool, step: Option<&str>) -> Result<()> {
+    if let Some(words) = step {
+        if validate {
+            boot::find_layer(root);
+        }
+        let p = boot::shaders(root);
+        let shaders = if p.ready.is_dir() { p.ready } else { p.spirv };
+        std::process::exit(skald_gpu::trial::step(words, &shaders, validate));
+    }
+    let exe = std::env::current_exe()?;
+    let call = |words: &str| {
+        let mut c = std::process::Command::new(&exe);
+        c.args(validate.then_some("--validate")).args(["doctor", "--try-step", words]);
+        c
+    };
+    let out = Path::new("skald-try.txt");
+    skald_gpu::trial::all(&call, out)?;
+    println!("Written: {}\nNothing was sent.", std::path::absolute(out)?.display());
     Ok(())
 }
 

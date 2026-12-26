@@ -61,7 +61,11 @@ impl Script {
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
         #[cfg(not(target_family = "wasm"))]
-        lua.enable_jit(!debug::attached() && std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
+        if debug::attached() {
+            lua.enable_jit(false);
+        } else {
+            super::hot::begin(&lua);
+        }
         let watch = Watch::new(&lua);
         lua.globals().raw_set("_late", watch.late(&lua)?)?;
         let probe = Probe::open(&lua, &watch)?;
@@ -150,6 +154,8 @@ impl Script {
             (w.dt, w.input.dt.min(0.05))
         };
         let mut wrong = Faults::default();
+        #[cfg(not(target_family = "wasm"))]
+        wrong.hear(super::hot::forge(&self.lua));
         wrong.hear(parts::wire(&self.lua, None));
         wrong.hear(self.advance.call::<()>((dt, real)));
         if let Some(t) = &*self.tick.borrow() {

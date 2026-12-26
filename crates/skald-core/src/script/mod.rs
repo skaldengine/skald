@@ -35,6 +35,8 @@ mod flight;
 mod game;
 mod guide;
 mod held;
+#[cfg(not(target_family = "wasm"))]
+mod hot;
 mod input;
 mod kit;
 mod lamp;
