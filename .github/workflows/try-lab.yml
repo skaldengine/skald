@@ -27,20 +27,8 @@ jobs:
             target
           key: none
           restore-keys: tests-Linux-${{ steps.tools.outputs.rust }}-
-      - name: Programs
+      - name: Trace
         run: |
           python3 scripts/ci/stamp.py restore
-          cargo build --locked --profile fast --workspace --bin skald
-          rm -f tests/lab/budget.toml
-      - name: Models
-        run: python3 scripts/ci/lab_make.py --skald target/fast/skald --limit 1200
-      - name: How much the bots depend on their start
-        run: |
           mkdir -p out
-          python3 scripts/ci/lab_vary.py
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: played
-          path: out
-          retention-days: 14
+          cargo test --locked --profile fast -p skald-core --test physics trace_ -- --nocapture --test-threads 1 | tee out/trace.txt

@@ -132,3 +132,28 @@ fn somebody_heavy_who_is_wedged_between_two_walls_gets_through() {
     y.run(3.0);
     assert_eq!(y.num(broken), 1.0, "still wedged at {}", y.num("held.pos.z"));
 }
+
+#[test]
+fn trace_rubble() {
+    let mut y = Yard::new("bridge_trace", BRIDGE);
+    y.run(0.1);
+    y.eval(PIER);
+    for k in 1..=40 {
+        y.run(0.5);
+        println!("T {}\n{}", k as f32 * 0.5, y.g.world.borrow().trace());
+    }
+}
+#[test]
+fn trace_saved() {
+    let mut y = Yard::new("bridge_traced", BRIDGE);
+    y.run(0.1);
+    y.eval(PIER);
+    y.run(8.0);
+    println!("S before\n{}", y.g.world.borrow().trace());
+    y.reload();
+    println!("S loaded\n{}", y.g.world.borrow().trace());
+    for k in 1..=6 {
+        y.run(0.1);
+        println!("S {k}\n{}", y.g.world.borrow().trace());
+    }
+}

@@ -41,6 +41,21 @@ impl World {
         let bare = lost.map(|k| k as u32).collect();
         Some(Broken { torn, open, bare, fallen, lies: vec![] })
     }
+    pub fn trace(&self) -> String {
+        let mut out = String::new();
+        for (id, w) in &self.wrecks.list {
+            let of = self.broken(*id).unwrap_or_default();
+            out += &format!("  wreck {id} busy {} bare {:?} lies {:?}\n", w.busy, of.bare, self.rubble(*id).iter().map(|l| l.0).collect::<Vec<_>>());
+            for (n, l) in w.clumps.iter().enumerate().filter(|(_, l)| !l.dead) {
+                let own: Vec<usize> = (0..w.chips.len()).filter(|k| w.chips[*k].lump == n as u32).collect();
+                let kg: f32 = own.iter().map(|k| w.chips[*k].mass).sum();
+                let v = self.phys.clump(l.body).map_or(-1.0, |c| c.vel.length());
+                let at = own.first().map(|k| w.spot(*k)).unwrap_or_default();
+                out += &format!("    {n} fixed {} chips {own:?} kg {kg:.0} calm {:.2} laid {} v {v:.3} at {at:.3} q {:.3}\n", l.fixed, l.calm, l.laid, l.at.1);
+            }
+        }
+        out
+    }
     pub(crate) fn rubble(&self, id: u32) -> Vec<(u32, Vec3, Quat)> {
         let Some(w) = self.wrecks.list.get(&id) else { return vec![] };
         let mut kg = vec![0.0; w.clumps.len()];
