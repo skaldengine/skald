@@ -9,20 +9,23 @@ use crate::{
 use anyhow::{Error, Result};
 use serde_json::json;
 use skald_core::files::Workspace;
-use std::time::{Duration, Instant};
+use skald_gpu::Gpu;
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 pub fn headless(
     root: &Workspace,
     game: &str,
     scene: Option<&str>,
     size: [u32; 2],
-    validate: bool,
+    gpu: impl FnOnce() -> Result<Arc<Gpu>>,
     link: &Link,
 ) -> Result<()> {
     crash::watch(&boot::notes_dir(root).join("crash"));
     let mut d = Dev::start(root, game, By::Dev)?;
-    let gpu = boot::gpu(None, validate, root)?;
-    log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
+    let gpu = gpu()?;
     let mut s = loop {
         let r = Ahead::new(root, game, scene, None)
             .and_then(|a| Engine::load(&gpu, root, a.lenient(true), size, Duration::MAX))
@@ -43,7 +46,8 @@ pub fn headless(
     s.auto_scale = false;
     link.apply(&s.e.game)?;
     s.advance(idle(), 2, &Eye::default())?;
-    log::info!("Ready. Try: skald look, skald state, skald docs commands");
+    let first = if gpu.is_paper() { "describe" } else { "look" };
+    log::info!("Ready. Try: skald {first}, skald state, skald docs commands");
     while !d.pump(&mut s)? {
         s.rest();
         s.live();

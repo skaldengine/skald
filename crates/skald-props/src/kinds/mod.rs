@@ -5,6 +5,7 @@ pub mod house;
 pub mod masonry;
 pub mod nature;
 pub mod opening;
+pub mod pickup;
 pub mod rocks;
 pub mod room;
 pub mod store;

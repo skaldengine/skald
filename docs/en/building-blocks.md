@@ -258,6 +258,8 @@ A trigger needs no model: an object with only `trigger` and a place is fine.
 
 Event `picked`: `who, by, name`.
 
+`skald model new coin --like coin` makes a coin that already is one, and `key` and `heart` are [in stock](models.md#what-there-is) too: `prefab = "coin"` and a `pos` are enough.
+
 ### health
 
 | Key | Default | |

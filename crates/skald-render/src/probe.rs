@@ -109,6 +109,24 @@ fn octahedron(x: u16, y: u16) -> Vec3 {
 }
 
 impl Seen {
+    pub fn empty([w, h]: [u32; 2], cam: &crate::Camera) -> Self {
+        let n = (w * h) as usize;
+        let mut proj = Mat4::perspective_infinite_reverse_rh(cam.fov.to_radians(), w as f32 / h as f32, NEAR);
+        proj.y_axis.y *= -1.0;
+        let to = proj * cam.view();
+        Self {
+            w,
+            h,
+            thing: vec![NOTHING; n],
+            depth: vec![f32::INFINITY; n],
+            normal: vec![Vec3::Y; n],
+            albedo: vec![[0.5; 3]; n],
+            sun: vec![0.0; n],
+            cam: cam.pos,
+            inv: to.inverse(),
+            to,
+        }
+    }
     pub fn flat([w, h]: [u32; 2], size: [f32; 2], cam: &crate::Camera, thing: Vec<u32>, depth: Vec<f32>) -> Self {
         let n = thing.len();
         let eye = cam.target.with_z(9.0);

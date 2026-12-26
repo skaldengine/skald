@@ -35,7 +35,7 @@ pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
         let share = s.share(px);
         let row = json!({
             "id": model, "count": g.len(), "percent": percent(share), "nearest": label(w, e), "at": near.at(s),
-            "dist": r1(near.near), "sun": lit(sum(&|t| t.sun), w), "brightness": sum(&|t| t.light()).round(),
+            "dist": r1(near.near), "sun": lit(s, sum(&|t| t.sun), w), "brightness": bright(s, sum(&|t| t.light())),
         });
         rows.push((share, row));
     }
@@ -45,8 +45,8 @@ pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
 fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value) {
     let share = s.share(t.px);
     let mut j = json!({
-        "id": label(w, e), "percent": percent(share), "at": t.at(s), "dist": r1(t.near), "sun": lit(t.sun, w),
-        "brightness": t.light().round(),
+        "id": label(w, e), "percent": percent(share), "at": t.at(s), "dist": r1(t.near), "sun": lit(s, t.sun, w),
+        "brightness": bright(s, t.light()),
     });
     if named(e) && !look(e).is_empty() && look(e) != e.name {
         j[if e.model.is_empty() { "sprite" } else { "model" }] = look(e).into();
@@ -123,9 +123,12 @@ pub fn whole(v: &mut Value) {
         _ => {}
     }
 }
-fn lit(sun: f32, w: &World) -> Value {
+fn bright(s: &Scan, light: f32) -> Value {
+    if s.img.is_some() { light.round().into() } else { Value::Null }
+}
+fn lit(s: &Scan, sun: f32, w: &World) -> Value {
     match sun {
-        _ if w.is_flat() || w.scene.env.sun_strength <= 0.0 => Value::Null,
+        _ if !s.lit || w.is_flat() || w.scene.env.sun_strength <= 0.0 => Value::Null,
         s if s > 0.7 => "full".into(),
         s if s > 0.15 => "partly".into(),
         _ => "shade".into(),
@@ -151,6 +154,9 @@ pub fn covered(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
     rows.into_iter().map(|r| r.1).collect()
 }
 pub fn tone(s: &Scan) -> Value {
+    if s.img.is_none() {
+        return "not drawn, there is no graphics card: brightness, contrast and sun are missing".into();
+    }
     let (mut sum, mut dark, mut burnt, mut n) = (0.0f64, 0u32, 0u32, 0u32);
     for y in (0..s.seen.h).step_by(2) {
         for x in (0..s.seen.w).step_by(2) {

@@ -61,14 +61,18 @@ pub fn find_layer(root: &Workspace) {
 }
 
 pub fn renderer(gpu: &Arc<Gpu>, root: &Workspace) -> Result<Renderer> {
-    Renderer::new(gpu, shaders(root))
+    Renderer::new(gpu, shaders_on(gpu, root))
+}
+pub fn shaders_on(gpu: &Gpu, root: &Workspace) -> ShaderPaths {
+    let p = shaders(root);
+    if gpu.is_paper() { ShaderPaths { blank: true, driver: p.spirv.join("paper.bin"), ..p } } else { p }
 }
 pub fn shaders(root: &Workspace) -> ShaderPaths {
     let spirv = root.join("cache/shaders");
     let own = finished().and_then(|m| own_dir(root, &m.game));
     let driver = own.unwrap_or_else(|| spirv.clone()).join("pipelines.bin");
     let (src, ready) = (root.engine("shaders"), root.engine("spirv"));
-    ShaderPaths { own: Default::default(), src, ready, spirv, driver, slangc: slangc(root) }
+    ShaderPaths { own: Default::default(), src, ready, spirv, driver, slangc: slangc(root), blank: false }
 }
 pub fn slangc(root: &Workspace) -> PathBuf {
     let exe = format!("slangc{}", std::env::consts::EXE_SUFFIX);

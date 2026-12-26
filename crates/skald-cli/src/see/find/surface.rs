@@ -35,7 +35,7 @@ pub fn surface(
         }
         let name = &mats[*mat].0;
         let more = blurry(e, name, *detail, spots).or_else(|| density(e, name, spots, common).filter(|_| thing(*id)));
-        out.extend(more.into_iter().chain(repeats(e, name, spots)).map(|f| f.seen(rect(spots))));
+        out.extend(more.into_iter().chain(repeats(e, name, spots).filter(|_| s.lit)).map(|f| f.seen(rect(spots))));
     }
     out
 }
@@ -44,7 +44,7 @@ const STEP: u32 = 4;
 fn collect(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)], size: &mut impl FnMut(&str) -> u32) -> Spots {
     let mut out = Spots::new();
     let sharp = s.seen.ray(s.seen.w / 2, 0).angle_between(s.seen.ray(s.seen.w / 2, s.seen.h - 1));
-    let sharp = s.img.h as f32 / (2.0 * (sharp * 0.5).tan());
+    let sharp = s.tall as f32 / (2.0 * (sharp * 0.5).tan());
     for y in (STEP / 2..s.seen.h).step_by(STEP as usize) {
         for x in (STEP / 2..s.seen.w).step_by(STEP as usize) {
             let id = s.owner_at(x, y);

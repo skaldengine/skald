@@ -39,7 +39,7 @@ fn crop(s: &Scan, r: [u32; 4]) -> Img {
     let size = ((x1 - x0).max(y1 - y0) * 1.5).clamp(1.0 / 6.0, 1.0);
     let at = |a: f32, b: f32| ((a + b - size) * 0.5).clamp(0.0, 1.0 - size);
     let (x, y) = (at(x0, x1), at(y0, y1));
-    let mut out = fit(&s.img, [x, y, size, size]);
+    let mut out = s.img.as_ref().map_or_else(|| blank(W, H), |i| fit(i, [x, y, size, size]));
     let px = |v: f32, o: f32, n: u32| (((v - o) / size * n as f32) as i32).clamp(0, n as i32 - 1);
     let [a, b, c, d] = [px(x0, x, W), px(y0, y, H), px(x1, x, W), px(y1, y, H)];
     draw::frame(&mut out, [a, b, c, d], [255, 60, 40]);

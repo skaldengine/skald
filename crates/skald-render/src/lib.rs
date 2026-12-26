@@ -9,7 +9,7 @@ mod land;
 mod marks;
 mod overlay;
 mod own;
-#[cfg(test)]
+#[cfg(any(test, feature = "paper"))]
 mod paper;
 mod probe;
 mod quality;
@@ -41,6 +41,8 @@ pub use own::{
     OwnValue, PictureDesc, PictureFormat, PictureSize, ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile, Shelf,
     check_pictures,
 };
+#[cfg(feature = "paper")]
+pub use paper::paper;
 pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
 pub use renderer::{Renderer, show};

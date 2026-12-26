@@ -3,7 +3,7 @@ use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     hash::{Hash, Hasher},
     io::Cursor,
     path::{Path, PathBuf},
@@ -21,18 +21,17 @@ impl Pipelines {
 }
 impl ShaderPaths {
     pub(super) fn ship(&self, all: &[PipeDesc]) -> Result<Vec<PathBuf>> {
-        let mut v = BTreeSet::new();
+        let mut v = BTreeMap::new();
         for d in all.iter().filter(|d| !self.gone(d.file)) {
             for (e, stage) in &d.entries {
                 let file = self.real(d.file, e);
-                let out = self.spv(file, e, self.source_hash(file)?);
-                if !skald_files::exists(&out) {
-                    self.compile(file, e, *stage, &out)?;
-                }
-                v.insert(out);
+                v.insert(self.spv(file, e, self.source_hash(file)?), (file, *e, *stage));
             }
         }
-        Ok(v.into_iter().collect())
+        v.par_iter()
+            .filter(|(out, _)| !skald_files::exists(out))
+            .try_for_each(|(out, (file, e, stage))| self.compile(file, e, *stage, out))?;
+        Ok(v.into_keys().collect())
     }
     fn find(&self, file: &str) -> PathBuf {
         match file.strip_prefix(OWN) {

@@ -39,7 +39,7 @@ impl Engine {
         skald_work::begin(Clock::Wall);
         let (mut r, mut pipes) = {
             part!("renderer");
-            let (mut r, mut pipes) = Renderer::bare(gpu, boot::shaders(root))?;
+            let (mut r, mut pipes) = Renderer::bare(gpu, boot::shaders_on(gpu, root))?;
             match ahead.side() {
                 Some(side) => r.begin(&mut pipes, &side, ahead.lenient)?,
                 None => return ahead.found().and_then(|_| bail!("the first scene could not be read")),

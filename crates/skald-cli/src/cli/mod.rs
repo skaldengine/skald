@@ -80,6 +80,8 @@ enum Cmd {
         win: Win,
         #[arg(long, help = "Without a window: works only when a command arrives")]
         headless: bool,
+        #[arg(long, requires = "headless", help = "Without a graphics card: it answers in words, not in pictures")]
+        no_gpu: bool,
     },
     #[command(
         after_help = "Steps of a running editor or dev mode: skald edit undo, skald edit redo",

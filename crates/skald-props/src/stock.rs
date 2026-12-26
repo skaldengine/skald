@@ -1,5 +1,7 @@
 use crate::{
-    kinds::{canvas, city, fence, house, masonry, nature, opening, rocks, room, store, street, timber, works, yard},
+    kinds::{
+        canvas, city, fence, house, masonry, nature, opening, pickup, rocks, room, store, street, timber, works, yard,
+    },
     kit::Kit,
 };
 
@@ -74,6 +76,11 @@ pub const ALL: &[Prop] = &[
     p("hut", "Log cabin with a thatched roof, hollow, fits a door", [6.2, 4.6, 5.6], 0.0, house::hut).least(0.75),
     p("tower", "Round stone tower with stairs inside and battlements", [6.4, 11.0, 6.4], 0.0, house::tower).least(0.5),
     p("ruin", "Broken walls of a stone house with a window", [6.5, 3.6, 5.5], 0.0, house::ruin).least(0.5),
+    p("coin", "Gold coin with a star, collected by touching it", [0.34, 0.34, 0.05], 0.0, pickup::coin),
+    p("key", "Brass key, whoever touches it carries it", [0.18, 0.46, 0.036], 0.0, pickup::key),
+    p("heart", "Red heart that gives health back", [0.36, 0.34, 0.20], 0.0, pickup::heart),
+    p("lever", "Switch to pull: a lever in a block of stone", [0.36, 0.62, 0.52], 0.0, pickup::lever),
+    p("plate", "Switch in the floor, on while somebody stands on it", [1.1, 0.08, 1.1], 0.0, pickup::plate),
     p("rock", "Rock of any size, sunk into the ground a little", [1.6, 1.1, 1.3], 0.0, rocks::rock),
     p("rocks", "Two large rocks and rubble around them", [3.0, 1.6, 2.4], 0.0, rocks::rocks),
     p("cliff", "Rock face for the foot of a slope", [9.0, 5.0, 4.0], 0.0, rocks::cliff),

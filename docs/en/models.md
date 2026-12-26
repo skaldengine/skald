@@ -1,6 +1,6 @@
 # Models in stock
 
-A crate, a fence, a hut, a tree: things every game needs, and nobody wants to look for a download, its licence and its colliders first. `skald model` builds 70 kinds of them from rules. They arrive ready to use, with rounded edges, a body to collide with, materials, and small irregularities, so that ten barrels in a row are ten different barrels.
+A crate, a coin, a fence, a hut, a tree: things every game needs, and nobody wants to look for a download, its licence and its colliders first. `skald model` builds 75 kinds of them from rules. They arrive ready to use, with rounded edges, a body to collide with, materials, and small irregularities, so that ten barrels in a row are ten different barrels.
 
 Take them for a first version of a place, for background, and for good in a game whose look they fit. A figure, a weapon or a building with a shape of its own comes from [another program](importing.md), and a whole landscape from [`skald land`](land.md).
 
@@ -71,6 +71,8 @@ In the editor it is *Object, New model from stock …*. The new model appears in
 |---|---|
 | Containers | `crate`, `chest`, `barrel`, `sack`, `pallet`, `pail` |
 | Furniture | `table`, `table_round`, `chair`, `stool`, `bench`, `bed`, `shelf`, `cupboard` |
+| Things to collect | `coin`, `key`, `heart` |
+| Switches | `lever`, `plate` |
 | Fences and paths | `fence`, `picket_fence`, `palisade`, `balustrade`, `gate`, `signpost` |
 | Timber | `ladder`, `stairs`, `bridge`, `jetty`, `scaffold`, `woodpile` |
 | Stone | `wall`, `arch`, `column`, `pedestal`, `steps`, `spiral_stairs`, `stone_bridge`, `cairn` |
@@ -102,6 +104,12 @@ In detail, with the usual size and the mass that `--loose` gives at that size. W
 | `bed` | Bed with mattress, pillow and blanket, head at +z | 1.05 × 0.98 × 2.1 | 60 |
 | `shelf` | Open shelves with a back | 1.1 × 1.9 × 0.34 | 38 |
 | `cupboard` | Cupboard with two doors and a cornice | 1.15 × 1.95 × 0.55 | 75 |
+| **To collect, to switch** | | | |
+| `coin` | Gold coin with a star, collected by touching it | 0.34 × 0.34 × 0.05 | – |
+| `key` | Brass key, whoever touches it carries it | 0.18 × 0.46 × 0.036 | – |
+| `heart` | Red heart that gives health back | 0.36 × 0.34 × 0.2 | – |
+| `lever` | Switch to pull: a lever in a block of stone | 0.36 × 0.62 × 0.52 | – |
+| `plate` | Switch in the floor, on while somebody stands on it | 1.1 × 0.08 × 1.1 | – |
 | **Fences, timber, doors** | | | |
 | `fence` | Pasture fence: posts and split rails | 4 × 1.15 × 0.18 | – |
 | `picket_fence` | Garden fence of painted pickets | 3 × 1 × 0.12 | – |
@@ -167,6 +175,8 @@ In detail, with the usual size and the mass that `--loose` gives at that size. W
 Everything stands on y = 0 with its front towards −z, x is the width. What is meant to do something does it:
 
 - `door`, `door_panel` and `gate` [open](building-blocks.md#door) with E. Their leaf is an entity of its own.
+- `coin`, `key` and `heart` are [collected](building-blocks.md#pickup) by touching them: the coin counts in the score `coins`, the key is the item `key`, the heart gives 25 health back. They have no collider, so nobody bumps into them. A copy in the scene can say something else: `pickup = { score = "gems", worth = 5 }`.
+- `lever` and `plate` are [switches](building-blocks.md#switch). What moves is an object of its own, and its name is what a door waits for: `needs = ["lever_handle"]` for a model called `lever`, `needs = ["plate_pad"]` for one called `plate`.
 - Characters climb the [`ladder`](traversal.md#ladders) and walk up `stairs`, `steps`, `spiral_stairs` and the inside of the `tower`.
 - `campfire`, `lantern`, `lamp_post` and `street_lamp` bring their light: a [`fire`](scene-format.md#fire), two candles of `power` 3 and 6 at 1950 K that flicker, and a [spot](lights.md#kinds) of `power` 60 at 3000 K with a range of 24 m.
 - `hut`, `tower`, `ruin`, `tent` and `arch` are hollow. You can walk in.
@@ -246,10 +256,10 @@ All materials there are, and the [surface in stock](materials.md#surfaces-in-sto
 | `timber`, `painted`, `charred` | `timber`, `wood_painted`, `wood_charred` | Beams and boards, fences and doors with paint, logs of a fire |
 | `bark`, `log_end`, `leaf`, `needles`, `reed` | `bark`, `log_end`, the others from the moss that every game has | Trees, bushes, stumps |
 | `stone`, `rock`, `mortar`, `plaster`, `concrete` | `stone_hewn`, `rock_face`, `plaster`, `plaster`, `concrete` | Masonry, rock, huts, barriers |
-| `iron`, `rust`, `steel_paint`, `galvanized`, `brass` | `cast_iron`, `steel_rusty`, `metal_painted`, `galvanized`, `brass` | Hoops, drums, containers, lamp posts, handles |
+| `iron`, `rust`, `steel_paint`, `galvanized`, `brass`, `gold` | `cast_iron`, `steel_rusty`, `metal_painted`, `galvanized`, `brass`, `gold_hammered` | Hoops, drums, containers, lamp posts, handles, coins |
 | `linen`, `wool`, `burlap`, `rope`, `canvas`, `awning` | `linen`, `wool`, `burlap`, `burlap`, `canvas`, `canvas` | Beds, sacks, tents, stalls |
 | `hay`, `reed_roof` | `straw`, `thatch` | Haystack, roof of the hut |
-| `pane`, `wax`, `flame`, `lamp_glow`, `ash`, `water`, `rubber`, `plastic` | `plastic` from `plastic`, the others need no pictures | Lanterns, windows, fire, well, wheels |
+| `pane`, `wax`, `flame`, `lamp_glow`, `ash`, `water`, `rubber`, `plastic`, `ruby` | `plastic` from `plastic`, the others need no pictures | Lanterns, windows, fire, well, wheels, the heart |
 
 So the look of a whole village is five files. Paint `stone` anew with `skald material new stone --like sandstone`, and every wall, arch and well is sandstone; the table in `materials/stone.toml` stays as you left it.
 

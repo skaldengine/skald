@@ -182,6 +182,15 @@ The same options, plus `--headless`. Every saved file appears in the running gam
 
 With `--headless` there is no window. The engine starts paused, draws only when a command or a changed file asks for it, and keeps the resolution fixed. Only one dev mode can run per project.
 
+#### Without a graphics card
+
+On a computer without a graphics card `skald dev --headless` goes on without one, by itself. `--no-gpu` asks for that where there is a card. The same game runs, reloads changed files and answers every command whose answer is words: `state`, `describe`, `inspect`, `query`, `eval`, `ai`, `anim explain`, `story`, `object`, `set`, `press`, `step` and so on. What is in view is found out with rays through the triangles of the models, on the processor.
+
+- `look`, `variants`, `match` and `strip` answer with an error that names what to use instead. So does every command with `--picture`.
+- `change` waits for the file and reports errors as always, without the comparison.
+- `describe` leaves out brightness, contrast and sun, and `inspect` does not look for noise, flicker and figures that are hard to see. Both say so.
+- `perf` measures only the processor.
+
 | Key | |
 |---|---|
 | F1 | Overlay: off, frame rate, times per pass |
@@ -194,6 +203,7 @@ A second dev mode for the same project is refused with `A dev mode is already ru
 ```sh
 skald dev                        # with a window
 skald dev --headless &           # without one, for commands
+skald dev --headless --no-gpu    # without a graphics card, answers in words only
 skald dev --scene lab --mute     # begin somewhere else
 ```
 

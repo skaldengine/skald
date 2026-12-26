@@ -46,9 +46,16 @@ pub(super) unsafe extern "system" fn query_results(
     _: u64,
     _: vk::QueryResultFlags,
 ) -> vk::Result {
-    let sizes = state().sizes.get(&raw(pool)).copied().unwrap_or_default();
+    let (sizes, quiet) = {
+        let s = state();
+        (s.sizes.get(&raw(pool)).copied().unwrap_or_default(), s.quiet)
+    };
     for k in 0..count {
-        let v = if sizes { COMPACTED } else { stamp(first + k) };
+        let v = match (sizes, quiet) {
+            (true, _) => COMPACTED,
+            (_, true) => 0,
+            _ => stamp(first + k),
+        };
         unsafe { *out.cast::<u64>().add(k as usize) = v };
     }
     vk::Result::SUCCESS

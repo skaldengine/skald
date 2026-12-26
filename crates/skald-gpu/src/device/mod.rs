@@ -68,6 +68,8 @@ use std::{
     time::Instant,
 };
 
+pub const PAPER: &str = "Paper";
+
 pub struct Gpu {
     pub entry: ash::Entry,
     pub instance: ash::Instance,
@@ -208,6 +210,9 @@ impl Gpu {
             gpu.lay_trail()?;
         }
         Ok(Arc::new(gpu))
+    }
+    pub fn is_paper(&self) -> bool {
+        self.limits.name == PAPER
     }
     fn families(&self) -> Vec<u32> {
         std::iter::once(self.family).chain(self.side.as_ref().map(|s| s.family)).collect()

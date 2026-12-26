@@ -1,6 +1,6 @@
 use super::{ShaderPaths, shader::entries};
 use anyhow::Result;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, io::Cursor};
 
 const MAGIC: u32 = 0x0723_0203;
 
@@ -12,10 +12,7 @@ impl ShaderPaths {
             let (hash, text) = (self.source_hash(&file)?, self.whole(&file, &mut BTreeSet::new())?);
             for (_, entry) in entries(&text) {
                 let entry = renamed(&text, &entry);
-                let mut code = MAGIC.to_le_bytes().to_vec();
-                code.extend(format!("{file}:{entry}").bytes());
-                code.resize(code.len().next_multiple_of(4), 0);
-                std::fs::write(self.spv(&file, entry, hash), code)?;
+                std::fs::write(self.spv(&file, entry, hash), words(&file, entry))?;
             }
         }
         Ok(())
@@ -33,6 +30,15 @@ impl ShaderPaths {
         }
         Ok(all)
     }
+}
+fn words(file: &str, entry: &str) -> Vec<u8> {
+    let mut code = MAGIC.to_le_bytes().to_vec();
+    code.extend(format!("{file}:{entry}").bytes());
+    code.resize(code.len().next_multiple_of(4), 0);
+    code
+}
+pub(super) fn code(file: &str, entry: &str) -> Result<Vec<u32>> {
+    Ok(ash::util::read_spv(&mut Cursor::new(words(file, entry)))?)
 }
 fn renamed<'a>(text: &'a str, entry: &'a str) -> &'a str {
     let new = |l: &'a str| match l.strip_prefix("#define ")?.split_whitespace().collect::<Vec<_>>()[..] {

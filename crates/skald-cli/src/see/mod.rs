@@ -1,4 +1,5 @@
 pub mod around;
+mod cast;
 pub mod clear;
 pub mod draw;
 pub mod find;

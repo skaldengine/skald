@@ -1,4 +1,4 @@
-use super::{Blend, Kind, PipeDesc, Rays, care::Making, cold, make::Maker, pushed::places};
+use super::{Blend, Kind, PipeDesc, Rays, care::Making, cold, make::Maker, pushed::places, stand_in};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use std::{collections::HashMap, time::Instant};
@@ -19,7 +19,7 @@ impl Maker {
             let dev = &self.gpu.dev;
             let code = |e: &str, s| {
                 let file = self.paths.real(d.file, e);
-                self.paths.code(file, e, s, hash[file])
+                if self.paths.blank { stand_in::code(file, e) } else { self.paths.code(file, e, s, hash[file]) }
             };
             let mut mods = vec![];
             let mut names = vec![];

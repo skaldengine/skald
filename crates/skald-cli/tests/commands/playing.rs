@@ -1,5 +1,6 @@
-use super::Project;
-use serde_json::json;
+use super::{Editor, Project};
+use serde_json::{Value, json};
+use std::fs::{self, File};
 
 #[test]
 fn an_agent_plays_in_the_editor_and_keeps_what_it_changed() {
@@ -58,4 +59,66 @@ fn who_wants_to_be_asked_is_asked_before_a_model_is_made() {
     assert_eq!(says("model list crate")["crate"].is_string(), true);
     says("edit begin End");
     editor.ends_well();
+}
+
+const GUARD: &str = r#"
+[[object]]
+name = "guard"
+character = "wanderer"
+pos = [-2, 0, 15]
+ground = true
+mind = { is = "guard", team = "ruin", route = [[-2, 0, 15], [3, 0, 16]] }
+"#;
+
+fn without_a_card(p: &Project) -> Editor {
+    let log = p.0.parent().unwrap().join("dev.txt");
+    let to = File::create(&log).unwrap();
+    let mut c = p.command(env!("CARGO_BIN_EXE_skald"));
+    c.args(["dev", "--headless", "--no-gpu"]);
+    let child = c.stdout(to.try_clone().unwrap()).stderr(to).spawn().unwrap();
+    let mut dev = Editor { child, log };
+    dev.until("the dev mode takes commands", || p.0.join("cache/dev.json").exists());
+    dev
+}
+
+#[test]
+fn a_game_answers_in_words_without_a_graphics_card() {
+    let place = Project::new("unseen");
+    place.works("new tower");
+    let tower = Project(place.0.join("tower"), place.1.clone());
+    let scene = format!("nav = {{ area = [-8, 8, 10, 26] }}\n{}{GUARD}", tower.read("scenes/start.toml"));
+    fs::write(tower.0.join("scenes/start.toml"), &scene).unwrap();
+    let mut dev = without_a_card(&tower);
+    let ids = |rows: &Value| rows.as_array().unwrap().iter().map(|r| r["id"].to_string()).collect::<String>();
+
+    let state = tower.works("state");
+    assert!(state["card"].as_str().unwrap().contains("--no-gpu") && state["fps"].is_null(), "{state}");
+    assert_eq!(state["error"], Value::Null, "{state}");
+    let seen = tower.works("describe");
+    assert!(ids(&seen["visible"]).contains("hero"), "{seen}");
+    assert!(seen["picture"].as_str().unwrap().contains("no graphics card"), "{seen}");
+    assert!((5.0..95.0).contains(&seen["sky_percent"].as_f64().unwrap()), "{seen}");
+    let wrong = tower.works("inspect");
+    assert!(wrong["not_checked"].as_str().unwrap().contains("flicker"), "{wrong}");
+    assert!(wrong["checked"]["visible"].as_u64().unwrap() > 3, "{wrong}");
+
+    let before = tower.works("query guard");
+    tower.works("step --seconds 2");
+    assert_ne!(tower.works("query guard"), before);
+    let why = tower.works("ai why guard");
+    assert!(why["why"].as_str().is_some_and(|w| !w.is_empty()), "{why}");
+    for line in ["ai squads", "ai show paths", "anim explain hero", "story", "query", "perf cpu", "eval return(2+3)"] {
+        tower.works(line);
+    }
+    for (line, instead) in [("look", "skald describe"), ("variants env.fog 0.1,0.2", "skald set")] {
+        let error = tower.skald(line).unwrap_err();
+        assert!(error.contains("needs a graphics card") && error.contains(instead), "{line}: {error}");
+    }
+
+    fs::write(tower.0.join("scenes/start.toml"), scene.replace("pos = [1.2, 0, 21]", "pos = [2.5, 0, 20]")).unwrap();
+    let change = tower.works("change");
+    assert!(change["picture"].as_str().unwrap().contains("--no-gpu"), "{change}");
+    assert_eq!(change["errors"], json!([]), "{change}");
+    tower.works("quit");
+    dev.until("the end", || !tower.0.join("cache/dev.json").exists());
 }

@@ -52,6 +52,8 @@ pub const ALL: &[Mat] = &[
     m("steel_paint", "metal_painted", "metal", STEEL),
     m("galvanized", "galvanized", "metal", "a = {a}"),
     m("brass", "brass", "metal", "a = {a}"),
+    m("gold", "gold_hammered", "metal", "a = {a}"),
+    m("ruby", "", "glass", "a = { set = \"\", tint = [0.62, 0.012, 0.03], rough = 0.16, metal = 0.0 }\nsnow = 0"),
     m("plastic", "plastic", "", "a = {a}").color(0.035, 0.075, 0.05),
     m("rubber", "", "", "a = { set = \"\", tint = [0.018, 0.018, 0.019], rough = 0.85, metal = 0.0 }"),
     m("linen", "linen", "cloth", CLOTH),

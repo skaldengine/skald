@@ -190,7 +190,7 @@ fn beside(dist: &Path, m: &mut Manifest, all: Vec<(String, String)>) -> Result<(
     Ok(())
 }
 fn seen(root: &Workspace, game: &str, a: &mut Assets, top: Option<Edge>) -> Result<Vec<Item>> {
-    let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
+    let mut r = boot::renderer(&skald_render::paper(false)?, root)?;
     for s in a.list("scenes", "toml") {
         r.ready_for(a.shaders(), SceneDesc::head(a, &s)?.is_flat(), false)?;
     }
