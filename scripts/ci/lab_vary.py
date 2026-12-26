@@ -6,43 +6,70 @@ HERE = Path(__file__).resolve().parents[2]
 OLD = HERE.parent / "old"
 GAME = OLD / "tests/lab"
 SKALD = Path(os.environ["CARGO_TARGET_DIR"]) / "fast/skald"
-REVS = "3df121280 c5d401c5d 117d2b36a fab64c151 70c2eaa5f 2816ead51 2b499e130 03b6f6e4f 08e68a0df 0a26f62d0 e157fb195"
-PROBE = """
-    local me = require("skald/ai").of(world:find("stranger"))
-    P = P or { n = 0, ready = 0, thinks = 0, both = 0, gap = {}, last = 0, turn = 0, was = false, did = {} }
-    if me and me.f then
-        P.n += 1
-        if me.turn ~= P.turn then
-            P.thinks += 1
-            local g = P.n - P.last
-            P.gap[g] = (P.gap[g] or 0) + 1
-            P.last, P.turn = P.n, me.turn
-            if P.was then P.both += 1 end
-            local d = me:doing()
-            P.did[d] = (P.did[d] or 0) + 1
+REVS = [("e157fb195", "", []), ("c5d401c5d", "", [])] + [
+    ("c5d401c5d", rev, ["crates/skald-core/src", "crates/skald-core/lua"]) for rev in ("2816ead51", "03b6f6e4f")
+]
+FIGHT = """
+    local ai = require("skald/ai")
+    local me, you = ai.of(world:find("stranger")), ai.of(world:find("warden"))
+    T = T or { n = 0 }
+    if me and you and me.turn ~= T.n and time.now < 75 then
+        T.n = me.turn
+        local d = dist(me.e.pos, you.e.pos)
+        local v, u = vector.magnitude(me.e.vel), vector.magnitude(you.e.vel)
+        print(string.format("T %.2f d %.1f me %s %.1f %s hp %d you %s %.1f %s hp %d away %.1f at %.1f %.1f",
+            time.now, d, me:doing(), v, me.f.state or "-", me.f.hp, you:doing(), u, you.f.state or "-", you.f.hp,
+            you.boss and you.boss.away or -1, me.e.pos.x, me.e.pos.z))
+    end
+"""
+ROAD = """
+    if clock % 60 == 0 and time.now < 125 then
+        local C, line = _G.C, ""
+        for _, e in traffic.cars do
+            local p = e.pos
+            if math.abs(p.x) < 32 and math.abs(p.z) < 32 then
+                local f = e.car.forward
+                line ..= string.format(" %d:%.0f,%.0f>%.1f,%.1f@%.1f", e.id, p.x, p.z, f.x, f.z, e.car.speed)
+            end
         end
-        P.was = me.f:ready()
-        if P.was then P.ready += 1 end
-        if P.n % 1200 == 0 then
-            local g, d = "", ""
-            for k, v in P.gap do g ..= ` {k}:{v}` end
-            for k, v in P.did do d ..= ` {k}:{v}` end
-            print(`PROBE n {P.n} ready {P.ready} thinks {P.thinks} both {P.both} hp {me.f.hp} gaps{g} did{d}`)
-        end
+        local q, f = car.pos, car.forward
+        print(string.format("R %.0f p %.1f,%.1f,%.1f>%.1f,%.1f v %.1f left %.0f lost %.1f pace %.1f off %.1f %s%s", time.now,
+            q.x, q.y, q.z, f.x, f.z, car.speed, C and C.left or -1, C and C.lost or -1, C and C.pace or -1,
+            C and C.off or -1, tostring(traffic:light(car.pos, car.forward)), line))
+    end
+"""
+FALL = """
+    local b, o, h = world:find("footbridge"), world:find("ogre"), world:find("house")
+    F = (F or -1) + 1
+    if F % 30 == 0 and time.now > 15 and time.now < 27 then
+        print(string.format("F %.1f bridge %.3f %s house %.3f ogre %.1f,%.1f,%.1f", time.now, b.standing,
+            tostring(b.broken), h.standing, o.pos.x, o.pos.y, o.pos.z))
     end
 """
 
 
-def edits(k):
+def edits(k, traces):
     t = f"{k / 60:.4f}"
-    yield "einsturz", [("bots/einsturz.luau", "past > 9 then", f"past > 9 + {t} then")]
-    yield "koepfe_boss", [
-        ("scenes/koepfe_boss.toml", "pos = [0, 0, 6]", f"pos = [{k * 0.01:.2f}, 0, 6]"),
-        ("bots/koepfe_boss.luau", "local function missing(b)", "local P\nlocal function missing(b)"),
-        ("bots/koepfe_boss.luau", "    local b = store.boss\n    if", f"{PROBE}    local b = store.boss\n    if"),
+    bot = "bots/einsturz.luau"
+    yield "einsturz", [
+        (bot, "past > 2 then", f"past > 2 + {t} then"),
+        (bot, "local step, since", "local F\nlocal step, since"),
+        (bot, "    local past = ", f"{FALL}    local past = "),
     ]
+    if not traces:
+        return
+    fight = [
+        ("scenes/koepfe_boss.toml", "pos = [0, 0, 6]", f"pos = [{k % 4 * 0.01:.2f}, 0, 6]"),
+        ("bots/koepfe_boss.luau", "local function missing(b)", "local T\nlocal function missing(b)"),
+        ("bots/koepfe_boss.luau", "    local b = store.boss\n    if", f"{FIGHT}    local b = store.boss\n    if"),
+    ]
+    if k > 3:
+        fight.append(("minds/koepfe_gegner.toml", "lock = 2\n", "lock = 4\n"))
+    yield "koepfe_boss", fight
     yield "fahrzeug_verkehr", [
-        ("scenes/fahrzeug_verkehr.toml", "pos = [-120, 0, -13]", f"pos = [{-120 + k * 0.05:.2f}, 0, -13]")
+        ("scenes/fahrzeug_verkehr.toml", "pos = [-120, 0, -13]", f"pos = [{-120 + k * 0.05:.2f}, 0, -13]"),
+        ("scripts/fahrzeug_verkehr.luau", "course.pace = pace()", "course.pace = pace() _G.C = course"),
+        ("bots/fahrzeug_verkehr.luau", "    way += ", f"{ROAD}    way += "),
     ]
 
 
@@ -58,8 +85,15 @@ def play(bot):
 def main():
     result = {}
     out = HERE / "out"
-    for rev in sys.argv[1:] or REVS.split():
+    for rev, more, where in REVS:
         subprocess.run(["git", "-C", OLD, "checkout", "-q", "-f", rev], check=True)
+        if more:
+            show = ["git", "-C", OLD, "diff", f"{more}^", more, "--", *where]
+            patch = subprocess.run(show, check=True, capture_output=True).stdout
+            took = subprocess.run(["git", "-C", OLD, "apply", "--3way"], input=patch, capture_output=True)
+            print("patch", more, took.returncode, took.stderr[-400:].decode(), flush=True)
+            subprocess.run(["git", "-C", OLD, "reset", "-q"], check=True)
+            rev += f"+{more}"
         (GAME / "budget.toml").unlink(missing_ok=True)
         build = ["cargo", "build", "--locked", "--profile", "fast", "--workspace", "--bin", "skald"]
         made = subprocess.run(build, cwd=OLD, capture_output=True, text=True)
@@ -71,9 +105,9 @@ def main():
             + ["--out", out / f"{rev}.json"], capture_output=True, text=True,
         )  # fmt: skip
         print(first.stdout[-300:], flush=True)
-        for k in range(8):
+        for k in range(6 if more else 8):
             todo, was = [], {}
-            for bot, changes in edits(k):
+            for bot, changes in edits(k, not more):
                 for file, a, b in changes:
                     p = GAME / file
                     text = p.read_text("utf8")
