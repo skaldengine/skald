@@ -47,6 +47,10 @@ impl Project {
         self.may_move(what, name)?;
         self.edit(&format!("Delete the {} {name}", what.title()), |p| {
             let files = p.files_of(what, name)?;
+            if what == Named::Scene {
+                p.open("game.toml")?;
+            }
+            let out = what == Named::Scene && p.left_out().iter().any(|s| s == name);
             if let Some(to) = instead {
                 ensure!(to != name, "Choose another {} to use instead", what.title());
                 let uses: Vec<Use> = uses.iter().filter(|u| !u.is_slot()).cloned().collect();
@@ -56,8 +60,11 @@ impl Project {
                 let ids: Vec<Item> = p.material(name)?.1.into_iter().map(Item::from).collect();
                 return p.delete(&ids);
             }
+            if out {
+                let still = p.left_out().iter().any(|s| s == name);
+                p.ship(if still { name } else { instead.unwrap_or(name) }, true)?;
+            }
             if what == Named::Scene {
-                p.open("game.toml")?;
                 let start = p.root("game.toml").and_then(|r| p.get(r, "start"));
                 ensure!(
                     start != Some(json!(name)),
