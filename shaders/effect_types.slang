@@ -148,17 +148,24 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
+#ifdef RASTER
+float half_of(uint v) { return unpackHalf2x16ToFloat(v & 0xffff).x; }
+float4 half4_of(uint2 p) { return float4(unpackHalf2x16ToFloat(p.x), unpackHalf2x16ToFloat(p.y)); }
+uint2 to_half4(float4 v) { return uint2(packHalf2x16(v.xy), packHalf2x16(v.zw)); }
+#else
+float half_of(uint v) { return f16tof32(v); }
 float4 half4_of(uint2 p) { return float4(f16tof32(p.x), f16tof32(p.x >> 16), f16tof32(p.y), f16tof32(p.y >> 16)); }
 uint2 to_half4(float4 v) {
     uint4 h = f32tof16(v);
     return uint2(h.x | h.y << 16, h.z | h.w << 16);
 }
+#endif
 float4 color_over(FxKind* k, float q) {
     float x = saturate(q) * 15;
     uint i = min(uint(x), 14u);
     return lerp(half4_of(k->color[i]), half4_of(k->color[i + 1]), x - i);
 }
-float size_at(FxKind* k, uint i) { return f16tof32(k->size[i >> 1] >> ((i & 1) * 16)); }
+float size_at(FxKind* k, uint i) { return half_of(k->size[i >> 1] >> ((i & 1) * 16)); }
 float size_over(FxKind* k, float q) {
     float x = saturate(q) * 15;
     uint i = min(uint(x), 14u);
