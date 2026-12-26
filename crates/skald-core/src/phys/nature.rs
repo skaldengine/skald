@@ -59,13 +59,15 @@ impl Phys {
     pub(super) fn set_belt(&mut self, id: u32, way: Option<Vec3>) {
         let now = self.apart.belts.get(&id).copied();
         let way = way.filter(|w| *w != Vec3::ZERO);
-        let Some(h) = self.fixed.get(&id).copied().filter(|_| now != way) else { return };
+        let Some(h) = self.face(id).filter(|_| now != way) else { return };
         match way {
             Some(w) => self.apart.belts.insert(id, w),
             None => self.apart.belts.remove(&id),
         };
         if let Some(c) = self.w.colliders.get_mut(h) {
-            c.set_active_hooks(if way.is_some() { ActiveHooks::MODIFY_SOLVER_CONTACTS } else { ActiveHooks::empty() });
+            let mut hooks = c.active_hooks();
+            hooks.set(ActiveHooks::MODIFY_SOLVER_CONTACTS, way.is_some());
+            c.set_active_hooks(hooks);
         }
         let on: Vec<ColliderHandle> =
             self.w.narrow_phase.contact_pairs_with(h).flat_map(|p| [p.collider1, p.collider2]).collect();
@@ -77,7 +79,7 @@ impl Phys {
     }
     pub fn belt(&self, id: u32) -> Option<Moved> {
         let way = self.apart.belts.get(&id)?;
-        let handle = *self.fixed.get(&id)?;
+        let handle = self.face(id)?;
         let q = turn(self.w.colliders.get(handle)?);
         let to = (Vec3::ZERO, Quat::IDENTITY);
         Some(Moved { handle, id, from: (q * *way * -self.span, Quat::IDENTITY), to })
