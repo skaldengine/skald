@@ -27,34 +27,34 @@ pos = [0, 1.9, 6.4]
 target = [0, 1.0, 0]
 fov = 50
 
-[[entity]]
+[[object]]
 name = "ground"
 model = "effects_square"
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [-2.6, 0, 0]
 rot = [-90, 0, 0]
-[[entity]]
+[[object]]
 name = "stone"
 model = "effects_target_stone"
 pos = [-4.4, 0, -4]
 tags = ["target"]
 collider = { shape = "box", size = [2, 1.7, 0.32], offset = [0, 0.85, 0] }
-[[entity]]
+[[object]]
 name = "wood"
 model = "effects_target_wood"
 pos = [-1.5, 0, -4]
 tags = ["target"]
 collider = { shape = "box", size = [2, 1.7, 0.06], offset = [0, 0.85, 0] }
-[[entity]]
+[[object]]
 name = "metal"
 model = "effects_target_steel"
 pos = [1.5, 0, -4]
 tags = ["target"]
 collider = { shape = "box", size = [1.9, 1.6, 0.03], offset = [0, 0.92, 0] }
-[[entity]]
+[[object]]
 name = "sacks"
 model = "effects_target_earth"
 pos = [4.4, 0, -4]
