@@ -104,7 +104,8 @@ fn strip(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     if auto {
         v["moments"] = moments.iter().zip(&times).map(|(m, t)| json!(format!("{t:.2} s: {}", m.why))).collect();
         v["summary"] = tracks.iter().map(summary).collect();
-        v["who"] = p.who.and_then(|w| s.e.game.world.borrow().get(w).map(label)).into();
+        let w = s.e.game.world.borrow();
+        v["who"] = p.who.and_then(|id| w.get(id)).map(|e| label(&w, e)).into();
     }
     Ok(v)
 }

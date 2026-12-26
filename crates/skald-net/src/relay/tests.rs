@@ -48,6 +48,7 @@ fn rules(pair: Pair) -> Rules {
     Rules {
         game: 7,
         version: 3,
+        packs: vec![],
         players: 4,
         watchers: 0..0,
         per_address: 0,
@@ -92,6 +93,7 @@ impl Stage {
             password: password("elk"),
             game: 7,
             version: 3,
+            packs: vec![],
             name: format!("guest {}", self.guests.len()),
             token: String::new(),
             rate: 1e5,

@@ -64,6 +64,7 @@ You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold 
 | `language` | string | `"en"` | The language the game is written in. See [Texts](texts.md) |
 | `languages` | list of strings | `[]` | Languages the player can choose, each with a file `texts/<language>.toml` |
 | `[packages]` | table | `{}` | [Packages](packages.md) and the version the game wants: `fishing = "1.2"` |
+| `[replaces]` | table | `{}` | What a package may replace of the engine: `"effects/bullet" = "fishing"`, see [Names of the engine](packages.md#names-of-the-engine) |
 | `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
 | `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon) |
 

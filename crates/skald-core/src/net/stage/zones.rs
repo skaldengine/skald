@@ -76,7 +76,9 @@ impl Stage {
         }
     }
     pub(super) fn tend_zones(&mut self, w: &mut World) {
-        for (zone, here) in w.others.zones.as_mut().map(std::mem::take).unwrap_or_default() {
+        let zones = w.others.zones.as_mut().map(std::mem::take).unwrap_or_default();
+        self.learn_homes(w, &zones);
+        for (zone, here) in zones {
             if !here {
                 self.leave_zone(zone);
                 continue;
@@ -92,6 +94,11 @@ impl Stage {
                     self.track(w, id, sort, Birth::Scene(n));
                 }
             }
+        }
+    }
+    pub fn learn_homes(&mut self, w: &World, zones: &[(usize, bool)]) {
+        if !zones.is_empty() {
+            self.homes = w.first_links();
         }
     }
     fn leave_zone(&mut self, zone: usize) {
