@@ -44,7 +44,7 @@ void drape(uint3 id: SV_DispatchThreadID) {
         g += turn(sk.bones[k[i] * 3], t0) * w[i];
     }
     uint tri = t.k2t >> 16;
-    if (sk.torn != nullptr && (sk.torn[tri / 32] >> (tri % 32) & 1) != 0) o.pos = asfloat(0x7fc00000u);
+    if ((sk.torn[tri / 32] >> (tri % 32) & 1) != 0) o.pos = asfloat(0x7fc00000u);
     o.normal = pack_n(normalize(n + n0 * 1e-6));
     o.tangent = (pack_n(normalize(g + t0 * 1e-6)) & ~1u) | (v.tangent & 1);
     sk.dst[t.vertex] = o;
