@@ -106,7 +106,7 @@ fn make_native(lua: &Lua, f: Function) -> R<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::script::{code, watch::Watch};
+    use crate::script::code;
     use std::collections::BTreeSet;
 
     const MATHS: &str = r#"
@@ -160,29 +160,30 @@ return mix
     }
 
     #[test]
-    fn only_what_costs_time_becomes_machine_code() {
+    fn what_the_watch_meets_often_becomes_machine_code_once() {
         if !is_supported() {
             return;
         }
         let lua = Lua::new();
-        begin(&lua);
-        let watch = Watch::new(&lua);
-        let text = "function busy(n) local s = 0 for k = 1, n do s += k % 7 end return s end\n\
+        lua.enable_jit(false);
+        lua.set_app_data(Heat::default());
+        let met = |lua: &Lua, ()| {
+            lua.inspect_stack(1, |d| feel(lua, d));
+            Ok(())
+        };
+        let knock = lua.create_function(met).unwrap();
+        lua.globals().set("knock", knock).unwrap();
+        let text = "function busy(n) local s = 0 for k = 1, n do s += k % 7 knock() end return s end\n\
                     function lazy(n) return busy(n) end";
         code::chunk(&lua, "test/busy.luau", text).exec().unwrap();
         let lazy: Function = lua.globals().get("lazy").unwrap();
-        let step = || {
-            let _call = watch.call();
-            lazy.call::<f64>(400_000).unwrap()
-        };
-        let sum = step();
-        let made = tally::count("function made native", || {
-            for _ in 0..600 {
-                assert_eq!(step(), sum);
+        let made = |knocks: u32| {
+            tally::count("function made native", || {
+                assert_eq!(lazy.call::<u32>(knocks).unwrap(), (1..=knocks).map(|k| k % 7).sum::<u32>());
                 forge(&lua).unwrap();
-            }
-        });
-        assert_eq!(made, 1);
+            })
+        };
+        assert_eq!([made(ENOUGH - 1), made(1), made(ENOUGH * 9), made(0)], [0, 1, 0, 0]);
     }
 
     #[test]
