@@ -1,4 +1,5 @@
 use super::{Action, Arg, Effect, Kind, arrange, component, history, known, object, others, prefab, scene};
+use crate::git;
 use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
@@ -250,4 +251,11 @@ pub static ALL: &[Action] = &[
     others::LAND_ADD,
     others::MOVES_RENAME,
     others::CUTSCENE_KEY,
+    git::STATE,
+    git::CHANGES,
+    git::HISTORY,
+    git::KEEP,
+    git::BACK,
+    git::START,
+    git::WHO,
 ];

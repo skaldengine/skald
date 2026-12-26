@@ -1,8 +1,12 @@
+use crate::user;
 use std::path::PathBuf;
 
 const NAME: &str = "Skald";
 
 pub fn user_dir(name: &str) -> Option<PathBuf> {
+    if !user::has_folders() {
+        return Some(name.replace(['/', '\\', ':'], "_").into());
+    }
     let usual = if cfg!(target_os = "macos") { "Library/Application Support" } else { ".local/share" };
     let home = || std::env::home_dir().filter(|_| cfg!(unix)).map(|h| h.join(usual).into());
     let d = std::env::var_os("APPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).or_else(home)?;

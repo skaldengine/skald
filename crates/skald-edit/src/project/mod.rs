@@ -34,6 +34,7 @@ pub use objects::{ObjectValues, Objects, Standing, WorldPlace};
 pub(crate) use others::PIECES;
 pub use others::{Set, View};
 pub use query::{Info, Sort};
+pub(crate) use review::between;
 pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};

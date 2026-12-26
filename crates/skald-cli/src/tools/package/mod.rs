@@ -27,6 +27,7 @@ use anyhow::{Result, bail};
 use card::Card;
 use serde::Deserialize;
 use shop::Shop;
+use skald_core::files::Workspace;
 use skald_edit::{
     Value,
     actions::{Args, Effect, act, find as command},
@@ -50,6 +51,10 @@ pub fn run(here: &Place, cmd: &Cmd) -> Result<()> {
     }
     println!("{}", pretty(&value));
     Ok(())
+}
+pub fn fetch_for(root: &Workspace, game: &str) -> Result<()> {
+    let mut shop = Shop::open(root, Ok(game.into()))?;
+    on(&mut shop, "package.fetch", &Args::default()).map(drop)
 }
 fn agreed(ask: &Value) -> Result<bool> {
     eprint!("{}Install? [y/N] ", card::text(&Vec::<Card>::deserialize(ask)?));

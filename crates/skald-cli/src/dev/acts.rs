@@ -165,6 +165,7 @@ mod tests {
             ("object.set", json!({"what": "lamp", "scene": "z"})),
             ("object.delete", json!({"what": "box"})),
             ("scene.list", json!({"name": "s"})),
+            ("git.state", json!({})),
         ];
         for (i, (name, args)) in commands.iter().enumerate() {
             let (alone, served) = (Place::new(&format!("alone{i}")), Place::new(&format!("served{i}")));

@@ -22,7 +22,7 @@ use skald_edit::{
     actions::{ALL, Action, Args, find},
 };
 
-pub const GROUPS: &[&str] = &["object", "component", "prefab", "edit", "scene", "land", "moves", "cutscene"];
+pub const GROUPS: &[&str] = &["object", "component", "prefab", "edit", "scene", "land", "moves", "cutscene", "git"];
 
 pub fn in_group(group: &str) -> impl Iterator<Item = &'static Action> {
     ALL.iter().filter(move |a| a.group() == group)

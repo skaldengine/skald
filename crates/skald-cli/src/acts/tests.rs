@@ -44,11 +44,12 @@ fn every_command_is_on_the_command_line_and_in_mcp() {
 #[test]
 fn the_line_finds_its_own_words() {
     let is_scene = |name: &str| name == "start";
-    let cases: [(&[&str], bool); 17] = [
+    let cases: [(&[&str], bool); 18] = [
         (&["object", "move", "a", "--game", "duel"], true),
         (&["--game=duel", "object"], true),
         (&["--validate", "component", "list"], true),
         (&["edit", "undo"], true),
+        (&["git", "back", "last"], true),
         (&["edit"], false),
         (&["edit", "--scene", "start"], false),
         (&["scene", "list", "start"], true),
@@ -78,7 +79,8 @@ fn hints_come_from_the_effect() {
     let hints = |name: &str| tools.iter().find(|t| t["name"] == name).unwrap()["annotations"].clone();
     for group in GROUPS {
         let changes = super::in_group(group).any(|a| a.effect == Effect::Changes);
-        let expected = json!({"readOnlyHint": !changes, "destructiveHint": changes, "openWorldHint": false});
+        let reads = super::in_group(group).all(|a| a.effect == Effect::Reads);
+        let expected = json!({"readOnlyHint": reads, "destructiveHint": changes, "openWorldHint": false});
         assert_eq!(hints(group), expected, "{group}");
     }
     let what = |name: &str| {

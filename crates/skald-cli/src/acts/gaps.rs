@@ -49,6 +49,7 @@ const SAME: &[(&str, &str)] = &[
     ("play.rewind", "rewind"),
     ("play.step", "step"),
     ("project.build", "build"),
+    ("project.check", "check"),
     ("project.new", "new"),
     ("sequence.key", "cutscene key"),
     ("sequence.new", "cutscene key"),

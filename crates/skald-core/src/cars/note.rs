@@ -95,7 +95,7 @@ impl World {
             Err(e) => return log::warn!("a saved car does not fit this version of the game: {e}"),
         };
         let Some(mut g) = self.garage.take() else { return };
-        if let Some(v) = g.cars.get_mut(&id) {
+        if let Some(v) = g.one_mut(id) {
             v.recall(id, n, self);
         }
         self.garage = Some(g);
