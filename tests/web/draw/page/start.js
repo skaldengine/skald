@@ -26,6 +26,16 @@ const load = async (name) => {
   if (!answer.ok) throw new Error(`The file ${name} could not be loaded (${answer.status}). Load the page again.`);
   return answer;
 };
+const counted = (answer) => {
+  let sum = 0;
+  const transform = (part, out) => {
+    sum += part.length;
+    note.textContent = `Loading … ${Math.round(sum / 1e6)} MB`;
+    out.enqueue(part);
+  };
+  const body = answer.body.pipeThrough(new TransformStream({ transform }));
+  return new Response(body, { headers: { "content-type": "application/wasm" } });
+};
 const bytes = async (name) => new Uint8Array(await (await load(name)).arrayBuffer());
 const wanted = () => {
   const [w, h] = [innerWidth * devicePixelRatio, innerHeight * devicePixelRatio];
@@ -54,7 +64,7 @@ const begin = async () => {
     new Uint8Array(),
     home.shaders(),
   ] : [
-    skald.default(),
+    skald.default({ module_or_path: load("web_draw_bg.wasm").then(counted) }),
     bytes(asked === null ? "game.skp" : "scene.tape"),
     load("shaders.json").then((a) => a.text()),
   ]);
@@ -63,6 +73,7 @@ const begin = async () => {
   await home?.give(skald);
   seen.load_ms = performance.now() - from;
   seen.stage = "opening";
+  note.textContent = "Starting …";
   stage = window.stage = await skald.open(canvas, file, shaders, ...wanted());
   seen.open_ms = performance.now() - from - seen.load_ms;
   seen.note = stage.note();
