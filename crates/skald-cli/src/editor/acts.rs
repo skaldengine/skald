@@ -38,7 +38,7 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     let action = find(ALL, &r.cmd)?;
     let changes = action.effect == Effect::Changes && !args.yes("dry");
     let walks = changes && action.group() == "edit";
-    let carries = changes && action.group() == "file";
+    let carries = changes && (action.group() == "file" || action.name == "scene.new");
     ensure!(!carries || !ed.play.on(), "The game is running in the editor. Stop it, then files can move");
     let mut asked = args;
     if walks {

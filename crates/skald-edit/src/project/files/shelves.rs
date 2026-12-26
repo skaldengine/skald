@@ -38,7 +38,7 @@ pub static SHELVES: &[Shelf] = &[
         title: "model",
         ends: &[".skraw", ".glb"],
         asset: "model",
-        keys: &["model", "models", "stand_in", "preload"],
+        keys: &["model", "models", "model.name", "stand_in", "preload"],
         calls: &[("world:copies", 0), ("model", 0)],
         ..PLAIN
     },
@@ -122,7 +122,7 @@ pub static SHELVES: &[Shelf] = &[
         dir: "characters",
         title: "character",
         asset: "character",
-        keys: &["character", "preload", "balance/|characters"],
+        keys: &["character", "character.name", "preload", "balance/|characters"],
         calls: &[("character", 0)],
         ..PLAIN
     },
@@ -149,8 +149,8 @@ pub static SHELVES: &[Shelf] = &[
     Shelf { dir: "lands", title: "land", keys: &["scenes/|land", "tracks/|land"], ..PLAIN },
     Shelf { dir: "biomes", title: "biome", keys: &["biome.file"], ..PLAIN },
     Shelf { dir: "tracks", title: "track", keys: &["scenes/|track"], ..PLAIN },
-    Shelf { dir: "cars", title: "car", keys: &["car", "preload"], ..PLAIN },
-    Shelf { dir: "rides", title: "ride", keys: &["car"], ..PLAIN },
+    Shelf { dir: "cars", title: "car", keys: &["car", "scenes/|car.name", "prefabs/|car.name", "preload"], ..PLAIN },
+    Shelf { dir: "rides", title: "ride", keys: &["car", "scenes/|car.name", "prefabs/|car.name"], ..PLAIN },
     Shelf { dir: "sims", title: "simulation", keys: &["scenes/|sim"], ..PLAIN },
     Shelf {
         dir: "dialogue",
@@ -255,6 +255,9 @@ mod tests {
         assert_eq!(meant("ui", "scripts/a.luau", "g:image(\"wind\", 1, 2)"), 1);
         assert_eq!(meant("textures", "materials/a.toml", "[wind.a]\nset = \"wind\"\n"), 1);
         assert_eq!(meant("textures", "scenes/a.toml", "[a]\nset = \"wind\"\n"), 0);
+        let object = "[[object]]\nname = \"wind\"\nmodel = { name = \"wind\", paint = { a = \"b\" } }\n\
+                      set.\"seat\".model.name = \"wind\"\nset.\"flag\".model = \"wind\"\n";
+        assert_eq!(meant("models", "scenes/a.toml", object), 3);
         assert_eq!(meant("lands", "scripts/a.luau", "x = { land = \"wind\" }"), 0);
     }
     #[test]

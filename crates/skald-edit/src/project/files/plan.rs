@@ -36,6 +36,7 @@ pub struct Plan {
     pub unread: Vec<String>,
     pub notes: Vec<String>,
     pub refusals: Vec<String>,
+    pub copy: bool,
 }
 impl Plan {
     pub fn sure(&self) -> impl Iterator<Item = &Place> {
@@ -112,7 +113,7 @@ impl Project {
         }
         plan
     }
-    fn along(&self, from: &str, to: Option<&str>) -> Vec<(String, Option<String>)> {
+    pub(super) fn along(&self, from: &str, to: Option<&str>) -> Vec<(String, Option<String>)> {
         let mut all = vec![(from.to_string(), to.map(String::from))];
         if self.is_folder(from) {
             return all;
@@ -161,7 +162,7 @@ impl Project {
         }
         all
     }
-    fn look(&self, plan: &mut Plan, instead: Option<&str>) {
+    pub(super) fn look(&self, plan: &mut Plan, instead: Option<&str>) {
         let mut targets = self.targets(plan);
         targets.retain(|t| !t.stays());
         if let Some(name) = instead {

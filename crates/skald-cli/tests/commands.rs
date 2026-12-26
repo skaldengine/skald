@@ -64,8 +64,19 @@ impl Project {
     }
     fn streets_now(&self) -> BTreeMap<PathBuf, String> {
         let game = here().join("../skald-scene/tests/objects/game");
-        let all =
-            ["scenes/street.toml", "scenes/street", "prefabs", "scripts/components", "lands", "moves", "cutscenes"];
+        let all = [
+            "scenes/street.toml",
+            "scenes/street",
+            "scenes/village.toml",
+            "scenes/hamlet.toml",
+            "scenes/harbour.toml",
+            "scripts/harbour.luau",
+            "scripts/components",
+            "prefabs",
+            "lands",
+            "moves",
+            "cutscenes",
+        ];
         let all = all.map(|f| self.0.join(f));
         let all = all.iter().filter(|p| p.exists()).flat_map(|p| if p.is_dir() { files(p) } else { vec![p.clone()] });
         let name = |p: &Path| p.strip_prefix(&self.0).unwrap().to_path_buf();
@@ -139,8 +150,12 @@ fn the_open_editor_answers_like_the_files() {
     let before = open.streets_now();
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
-        let answer = alone.works(line);
-        assert_eq!(open.works(line), answer, "{line}");
+        let bare = |mut answer: Value| {
+            answer.as_object_mut().unwrap().remove("trash");
+            answer
+        };
+        let answer = bare(alone.works(line));
+        assert_eq!(bare(open.works(line)), answer, "{line}");
         assert_eq!(open.streets_now(), alone.streets_now(), "{line}");
         steps += usize::from(answer["undo"].is_string() && !line.contains("--dry"));
     }

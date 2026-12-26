@@ -4316,6 +4316,7 @@ dependencies = [
  "glam 0.30.10",
  "serde",
  "serde_json",
+ "skald-asset",
  "skald-core",
  "skald-land",
  "skald-render",
