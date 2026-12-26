@@ -14,6 +14,7 @@ skald-drive.workspace = true
 skald-edit.workspace = true
 skald-packages.workspace = true
 skald-land.workspace = true
+skald-matter.workspace = true
 skald-profile.workspace = true
 skald-props.workspace = true
 skald-read.workspace = true

@@ -35,6 +35,12 @@ local function with(base, more)
     end
     return o
 end
+local function part_of(e)
+    for _, p in who.list do
+        if p.e == e and p.part then return p.part end
+    end
+    return nil
+end
 local OPTIONS = { "kind", "move", "view", "input", "cam", "tick", "keys", "pane" }
 
 function M.new(e, o)
@@ -43,6 +49,8 @@ function M.new(e, o)
         if not table.find(OPTIONS, k) then error(`skald/player has no option '{k}', see building-blocks.md`, 2) end
     end
     if not e then error("skald/player.new needs a character, got nil", 2) end
+    local part = part_of(e)
+    if part then part.me:remove() end
     local p = setmetatable({
         e = e,
         input = o.input or input,
@@ -64,6 +72,9 @@ function M.new(e, o)
     end
     p:change(o.kind or "third", o.view)
     who.add(p)
+    if part then
+        p.part, part.me = part, p
+    end
     if o.tick ~= false then p.off = on_tick(function(dt) p:tick(dt) end, -60) end
     return p
 end

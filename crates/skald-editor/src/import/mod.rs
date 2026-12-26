@@ -3,11 +3,13 @@ mod stock;
 
 use crate::{
     Action,
+    asset::{Asset, AssetKind},
     editor::Cx,
     job::Job,
     log::{Level, post},
     theme::{self, icons},
     toast::Tone,
+    viewport,
 };
 use egui::{Align2, Context, FontId, Frame, Id, LayerId, Margin, Order, Stroke, TextEdit, Ui, vec2};
 use pick::Pick;
@@ -21,17 +23,36 @@ pub const ACTIONS: &[Action] = &[
     .icon(icons::DOWNLOAD_SIMPLE)
     .menu("File")
     .gap(),
+    Action::new("figure.new", "Figure to play", "", |cx| {
+        let name = stock::free(&cx.ed.root.game(&cx.ed.game), "hero");
+        let args = ["model", "new", &name, "--like", "figure"].map(String::from).into();
+        cx.ed.import.queue.push_back(Task { name, args, after: After::Stands });
+    })
+    .icon(icons::PERSON_SIMPLE_RUN)
+    .menu("Create")
+    .when(|cx| !cx.ed.look.flat),
     Action::new("model.new", "New model from stock …", "", |cx| {
-        cx.ed.import.stock = Some(Stock::open(&cx.ed.root.game(&cx.ed.game)));
+        cx.ed.import.stock = Some(Stock::models(&cx.ed.root.game(&cx.ed.game)));
     })
     .icon(icons::CUBE)
     .menu("Create"),
+    Action::new("surface.new", "New material from stock …", "", |cx| {
+        cx.ed.import.stock = Some(Stock::surfaces(&cx.ed.root.game(&cx.ed.game)));
+    })
+    .icon(icons::PALETTE)
+    .menu("Create"),
 ];
 
+#[derive(Clone, Copy, PartialEq)]
+enum After {
+    Told,
+    Stands,
+    Surface,
+}
 struct Task {
     name: String,
     args: Vec<String>,
-    made: bool,
+    after: After,
 }
 #[derive(Default)]
 pub struct Import {
@@ -39,6 +60,7 @@ pub struct Import {
     now: Option<(Task, Job)>,
     pick: Option<Pick>,
     stock: Option<Stock>,
+    fresh: Option<Asset>,
     last: Option<std::path::PathBuf>,
 }
 pub fn known(p: &Path) -> bool {
@@ -86,7 +108,7 @@ impl Import {
         let file = p.to_string_lossy().into_owned();
         let name = short(&file);
         let args = ["import".into(), file].into_iter().chain(words(options)).collect();
-        self.queue.push_back(Task { name, args, made: false });
+        self.queue.push_back(Task { name, args, after: After::Told });
     }
 }
 
@@ -121,10 +143,14 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
     {
         let task = cx.ed.import.now.take().map(|n| n.0);
         match task {
-            Some(t) if t.made => made(cx, &t.name, good, &out),
-            Some(t) => told(cx, &t.name, good, &out),
+            Some(t) if t.after == After::Told => told(cx, &t.name, good, &out),
+            Some(t) => made(cx, &t, good, &out),
             None => {}
         }
+    }
+    let ed = &mut *cx.ed;
+    if let Some(new) = ed.import.fresh.take_if(|a| ed.library.get(a).is_some()) {
+        viewport::place(cx, &new);
     }
     if cx.ed.import.now.is_some() {
         return;
@@ -133,17 +159,28 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
     let args: Vec<&str> = o.args.iter().map(String::as_str).collect();
     match Job::start(&cx.ed.root, &cx.ed.game, &args, ctx) {
         Ok(j) => {
-            cx.ed.toasts.add(Tone::Info, format!("{} {}", if o.made { "Making" } else { "Importing" }, o.name));
+            cx.ed
+                .toasts
+                .add(Tone::Info, format!("{} {}", if o.after == After::Told { "Importing" } else { "Making" }, o.name));
             cx.ed.import.now = Some((o, j));
         }
         Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{} could not be started: {e:#}", o.name)),
     }
 }
-fn made(cx: &mut Cx, name: &str, good: bool, out: &str) {
+fn made(cx: &mut Cx, t: &Task, good: bool, out: &str) {
+    let name = &t.name;
     if good {
-        cx.ed.toasts.add(Tone::Good, format!("Made {name}. Drag it from the files into the scene"));
         cx.ed.library.again();
-        cx.ed.find_in("library", name);
+        if t.after == After::Surface {
+            cx.ed.toasts.add(Tone::Good, format!("Made {name}. Drag it from the files onto a thing"));
+            cx.ed.open_material(name);
+        } else if cx.ed.look.flat || cx.ed.play.on() {
+            cx.ed.toasts.add(Tone::Good, format!("Made {name}. Drag it from the files into the scene"));
+            cx.ed.find_in("library", name);
+        } else {
+            cx.ed.toasts.add(Tone::Good, format!("Made {name}. It stands where the camera looks"));
+            cx.ed.import.fresh = Some(Asset { kind: AssetKind::Prefab, name: name.clone() });
+        }
         return;
     }
     let last = out.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("no reason given");

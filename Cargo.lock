@@ -4485,6 +4485,7 @@ dependencies = [
  "skald-files",
  "skald-gpu",
  "skald-land",
+ "skald-matter",
  "skald-packages",
  "skald-profile",
  "skald-props",

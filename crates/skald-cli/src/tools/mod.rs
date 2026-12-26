@@ -10,6 +10,7 @@ mod crew;
 mod docs;
 pub mod effect;
 mod example;
+mod figure;
 pub mod land;
 pub mod listen;
 pub mod material;

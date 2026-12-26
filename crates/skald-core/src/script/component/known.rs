@@ -18,7 +18,7 @@ macro_rules! built {
     ($($name:literal)*) => { &[$(($name, include_str!(concat!("../../../lua/components/", $name, ".luau")))),*] };
 }
 pub(in crate::script) const BUILT: &[(&str, &str)] = built![
-    "bounce" "checkpoint" "clip" "door" "health" "hurt" "mind" "mover" "offer" "pickup" "spawn" "spin" "switch"
+    "bounce" "checkpoint" "clip" "door" "health" "hurt" "mind" "mover" "offer" "pickup" "player" "spawn" "spin" "switch"
     "trigger" "use"
 ];
 

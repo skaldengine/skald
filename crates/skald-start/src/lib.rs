@@ -1,4 +1,5 @@
 pub mod art;
+pub mod figure;
 mod kinds;
 pub mod models;
 mod names;

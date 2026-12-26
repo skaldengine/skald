@@ -1,4 +1,4 @@
-use super::material::known;
+use super::{figure, material::known};
 use crate::{form, names::name_ok};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -66,20 +66,18 @@ pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
 }
 fn list(word: Option<&str>) -> Result<Value> {
     let w = word.unwrap_or("").to_lowercase();
-    let hits: serde_json::Map<_, _> = ALL
-        .iter()
-        .filter(|p| p.name.contains(&w) || p.about.to_lowercase().contains(&w))
-        .map(|p| {
-            let [x, y, z] = p.size;
-            (p.name.to_string(), json!(format!("{}. {x} × {y} × {z} m", p.about)))
-        })
+    let figure = (figure::NAME, figure::ABOUT, [0.7, 1.8, 0.5]);
+    let hits: serde_json::Map<_, _> = std::iter::once(figure)
+        .chain(ALL.iter().map(|p| (p.name, p.about, p.size)))
+        .filter(|p| p.0.contains(&w) || p.1.to_lowercase().contains(&w))
+        .map(|(name, about, [x, y, z])| (name.to_string(), json!(format!("{about}. {x} × {y} × {z} m"))))
         .collect();
     ensure!(!hits.is_empty(), "Nothing in stock matches '{w}'. All of it: skald model list");
     Ok(Value::Object(hits))
 }
 fn stock(name: &str) -> Result<&'static Prop> {
     find(name).with_context(|| {
-        let all: Vec<_> = ALL.iter().map(|p| p.name).collect();
+        let all: Vec<_> = std::iter::once(figure::NAME).chain(ALL.iter().map(|p| p.name)).collect();
         format!("There is no model '{name}' in stock. Available: {}", all.join(", "))
     })
 }
@@ -90,6 +88,13 @@ fn create(dir: &Path, n: &New) -> Result<Value> {
     let name = n.name.as_str();
     ensure!(name_ok(name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
     ensure!([256, 512, 1024, 2048].contains(&n.px), "--px must be 256, 512, 1024 or 2048, it is {}", n.px);
+    if n.like == figure::NAME {
+        ensure!(
+            n.size.is_none() && !n.loose && n.group.is_none(),
+            "A figure takes no --size, --loose or --group. Give the object that stands in the scene a scale instead"
+        );
+        return figure::create(dir, name);
+    }
     let p = stock(&n.like)?;
     ensure!(
         !n.loose || p.kg > 0.0,
