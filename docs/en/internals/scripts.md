@@ -29,6 +29,21 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 -- scripts/start.luau, directly below function tick(dt)
 ```
 
+### The laboratory on GitHub
+
+The models of `tests/lab` are not in the repository, so its bots cannot play from a fresh copy. `laboratory.yml` makes what it can and puts stand-ins in the place of the rest.
+
+| Program | |
+|---|---|
+| `python scripts/ci/lab_make.py --skald PROGRAM [NAME …]` | Runs the programs in `[make]` of `scripts/ci/lab.toml` at the same time. They make the models whose real shape counts, and the height maps. `after`: what has to be finished before. Needs numpy, scipy, Pillow and numba. Some end with an error because a scan is missing. What they made before counts |
+| `python scripts/ci/lab_test.py --skald PROGRAM --out FILE.json [BOT …]` | Fills the gaps with stand-ins, lets every bot play and says which failed. It takes files out of `tests/lab` and therefore only runs with `CI=1` |
+| `python scripts/ci/lab_measure.py FOLDER NAME … [--hull NAME …]` | Measures real models and writes them into `scripts/ci/lab_stand_ins.json`. Needed when a model that cannot be made is new or has changed |
+
+- Without a picture only the size, the bones and how thick a figure is around each bone count. A stand-in has exactly these. It is a box, so it is no use where somebody touches the real triangles: a bot whose scene has a stand-in with the collider `mesh`, or one that breaks, is left out instead of being green for the wrong reason.
+- `[characters]` names figures that move with recordings. These exist only as a download. The scenes with these figures are left out.
+- `[left_out]` names further scenes or bots with the reason, `[known]` bots that fail at the moment. They play, but do not turn the run red. When one passes again, the run says so.
+- Every program gets a folder of its own for what numba compiles. With a common one they read each other's half-written files.
+
 ## Building and publishing
 
 | Program | |

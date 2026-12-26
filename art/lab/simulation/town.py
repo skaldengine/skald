@@ -161,7 +161,7 @@ def spot_rampart():
                 if abs(WIDE + 7 - abs(dist(q))) < 9 and free(q):
                     rampart.append(("tower", q, 0))
             continue
-        rampart.append(("rampart", m, np.degrees(np.arctan2(-d[1], d[0]))))
+        rampart.append(("wall", m, np.degrees(np.arctan2(-d[1], d[0]))))
         if i % 7 == 3:
             rampart.append(("tower", a, np.degrees(np.arctan2(-d[1], d[0]))))
 
@@ -180,7 +180,7 @@ def emit():
     os.makedirs(o, exist_ok=True)
     new(os.path.join(o, "plan.toml"), z)
     z = ["# The town wall. Written by art/lab/simulation/town.py"]
-    for art in ("rampart", "tower", "gate"):
+    for art in ("wall", "tower", "gate"):
         z += ["[[place]]", f'model = "{P}town{art}"' if art != "gate" else f'model = "{P}gate"', 'rows = """']
         z += [f"{p[0]:.2f} {height(p[0], p[1]) - 0.1:.2f} {p[1]:.2f} {yaw:.1f}" for a, p, yaw in rampart if a == art]
         z += ['"""']
@@ -209,7 +209,7 @@ def picture(f):
         )
     for a, p, _ in rampart:
         x, y = q(p)
-        r = dict(rampart=2, tower=5, gate=6)[a]
+        r = dict(wall=2, tower=5, gate=6)[a]
         d.rectangle([x - r, y - r, x + r, y + r], fill=(60, 50, 50) if a != "gate" else (200, 40, 30))
     for a, p, _ in houses:
         x, y = q(p)
