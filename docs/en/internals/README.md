@@ -10,6 +10,7 @@ The code of the engine has no comments. What a reader could not find out from th
 | [The frame](frame.md) | Levels of detail, rays, light, glass, hair, water, upscaling. `skald-render`, `shaders/` |
 | [Meshes, textures, motion](assets.md) | What cooking has to keep. `skald-asset`, `skald-files` |
 | [The same result everywhere](determinism.md) | What rewind, rollback and replays forbid. `skald-core`, `skald-sim`, `skald-land` |
+| [Luau and the engine](luau.md) | What a script pays for. `skald-core/src/script` |
 | [Physics and figures](physics.md) | Rapier, breaking, water, feet, hands |
 | [Networking and worlds](network.md) | What a server believes, what is saved in which order. `skald-net`, `skald-core/src/net` |
 | [Processor, window, tools](host.md) | Threads, frame pacing, Windows and Linux, crash reports, saving files |
