@@ -89,7 +89,7 @@ impl World {
         let near = closest(last(word), names).map(|n| format!(", did you mean '{n}'?")).unwrap_or_default();
         Err(format!("there is no object called '{word}'{near}"))
     }
-    pub(in crate::script) fn renew_names(&mut self, id: u32) {
+    pub(crate) fn renew_names(&mut self, id: u32) {
         for id in self.tree.stretch(id) {
             let Some(own) = self.get(id).map(|e| last(&e.name).to_string()) else { continue };
             let path = match self.tree.parent(id).and_then(|up| self.get(up)) {

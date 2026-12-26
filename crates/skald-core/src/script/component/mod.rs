@@ -94,7 +94,7 @@ pub(super) fn wire(lua: &Lua, new: Vec<u32>, own: Option<(u32, Table)>) -> R<()>
     for id in ids {
         let stated = with(lua, |w| w.get(id).and_then(|e| e.components.clone()))?;
         let all: Table = match stated {
-            Some(all) => known::plain(lua, &all)?,
+            Some(all) => known::plain(lua, &*all)?,
             None => lua.create_table()?,
         };
         let one = lua.create_sequence_from([handle(lua, id)?, Value::Table(all)])?;

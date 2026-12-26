@@ -79,7 +79,11 @@ fn a_component_of_the_game_gets_its_type() {
          lamps = objects(\"a\"),\n    kind = one_of(\"slow\", \"fast\"),\n    goal = may(\"object\"),\n})\n",
     );
     put("world.luau", "return component({ near = 3 })\n");
-    put("big_wheel.luau", &template("big_wheel"));
+    put(
+        "big_wheel.luau",
+        "-- Turns by itself\nlocal BigWheel = component({\n    speed = slider(1, 0, 10), -- turns per minute\n})\n\
+         function BigWheel.tick(self: BigWheel, dt: number)\nend\nreturn BigWheel\n",
+    );
     let packs = Packages { game: dir.clone(), ..Default::default() };
     let text = types(&packs).unwrap();
     let wanted = [
@@ -93,8 +97,8 @@ fn a_component_of_the_game_gets_its_type() {
         "    function add(self, name: \"driver\", values: any?): Driver\n",
         "    function get(self, name: \"world\"): GameWorld\n",
         "    function get(self, name: \"door\"): Door\n",
-        "--- What it does, in one sentence\nexport type BigWheel = {\n",
-        "    --- what this value means\n    speed: number,\n",
+        "--- Turns by itself\nexport type BigWheel = {\n",
+        "    --- turns per minute\n    speed: number,\n",
         "declare extern type Light with\n\n",
         "    parent: Object?\n",
         "    read path: string\n",

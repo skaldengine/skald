@@ -133,7 +133,7 @@ impl Project {
         let text = self.text(file).filter(|_| self.has(file));
         let made = text.and_then(|text| declared(name, Owner::Game, file, &text).ok());
         let mut all = Components::engine();
-        let others = self.components.iter().filter(|c| c.from != Owner::Engine && c.file != file).cloned();
+        let others = self.components.iter().filter(|c| !c.file.is_empty() && c.file != file).cloned();
         others.chain(made).for_each(|c| drop(all.add(c)));
         self.components = all;
     }
