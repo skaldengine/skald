@@ -31,6 +31,7 @@ float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
     s.sss = o.material.z;
     s.special = o.material.w;
     s.diff = ambient_at(f, p, s.n) * bounced(close.x, s.albedo * (1 - s.metal));
+    LAMP_TURN = turn_at(f, float2(px));
     float3 e = o.emissive.rgb, g = oct_dec(o.normal.zw * 2 - 1);
     bool shown = dot(s.n, f.sun_dir) > 0 || s.special > .01 || s.sss > 0;
     s.sun = shown ? sun_shadow(f, p, g, float2(px)) * cloud_shade(f, p) * close.y : 0;

@@ -1,6 +1,7 @@
 use super::Errors;
 use skald_core::assets::Assets;
-use skald_screen::{Use, What, read};
+use skald_editor::screens::missing;
+use skald_screen::read;
 use std::collections::BTreeSet;
 
 pub fn files(a: &Assets) -> BTreeSet<String> {
@@ -24,29 +25,6 @@ pub fn screens(a: &Assets, err: &mut Errors) {
         }
     }
 }
-fn missing(a: &Assets, u: &Use) -> Option<String> {
-    fn names<'a, T>(all: &'a std::collections::BTreeMap<String, T>, more: &[&'a str]) -> Vec<&'a str> {
-        all.keys().map(String::as_str).chain(more.iter().copied()).collect()
-    }
-    let d = &a.kit.desc;
-    let (text, have) = match u.what {
-        What::Value | What::Function => return None,
-        What::Style => ("ui.toml has no style", names(&d.style, &["body"])),
-        What::Font => ("ui.toml has no font", names(&d.font, &["text"])),
-        What::Icon => ("ui.toml has no icon", names(&d.icon, &[])),
-        What::Color => ("ui.toml has no color", names(&d.color, &[])),
-        What::Box => ("ui.toml has no box", names(&d.boxes, &["button"])),
-        What::Picture => ("ui/ has no picture", names(&a.kit.pictures, &[])),
-        What::Action => ("there is no action", a.desk.settings.actions.names()),
-    };
-    if u.name.is_empty() || have.contains(&u.name.as_str()) {
-        return None;
-    }
-    let all = BTreeSet::from_iter(have).into_iter().collect::<Vec<_>>().join(", ");
-    let all = if all.is_empty() { all } else { format!(". Available: {all}") };
-    Some(format!("{text} '{}'{all}", u.name))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -100,7 +100,7 @@ Some rules exist because drivers misread correct shaders. All of them were found
 
 Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
-Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. One that only some games need, such as the ground of a landscape, is announced with `Pipelines::later` and built with `wake` when a scene asks for it: `skald build` packs the shaders of everything announced, because a finished game has no compiler. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active. [Shaders of a game](shaders.md#how-it-works-and-its-limits) join them through generated text: `crates/skald-render/src/own`.
+Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. One that only some games need, such as the ground of a landscape, is announced with `Pipelines::later` and built with `wake` when a scene asks for it. If another pass registers the same one with `add`, it is built at the start, whichever of the two came first. `skald build` packs the shaders of everything announced, because a finished game has no compiler. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active. [Shaders of a game](shaders.md#how-it-works-and-its-limits) join them through generated text: `crates/skald-render/src/own`.
 
 ### Shaders that also run in a browser
 
@@ -337,6 +337,8 @@ The copy still gets its row in the instance table, but instead of walking its cl
 
 `crates/skald-render/src/frame/portraits/` decides which kinds get a sheet (`wish.rs`) and holds the limit in milliseconds (`budget.rs`).
 
+Without rays the same sheet is drawn instead of traced (`drawn.rs`). The steps that choose clusters for a [shadow map](#shadows-of-the-sun) choose them for four directions at once, one draw puts the four pictures side by side at four times the size, and `raster_far_shrink.slang` makes each point of the sheet from 16 of theirs. The tree asks for the pages it needs like everything else, so its first pictures may be coarse. When finer pages have arrived, the sheet is taken again two seconds later, at most three times. `portrait_card.slang` and `portrait_shade.slang` hold what both ways do in the same way: which direction a pixel takes, where it hits, and its colour, snow and normal.
+
 ### Pages
 
 Only the coarsest levels of a mesh stay in graphics memory, at most 128 KB. Everything finer lies in pages of up to 128 KB, packed so that a corner takes 20 bytes instead of 36 and a triangle 3. While the shader walks the trees it notes which pages it would have needed and how much their absence can be seen. Two frames later the CPU reads the list, three threads fetch the pages from the file or the pack, the most visible first, and a few megabytes per frame go to the card. A cluster is drawn as long as the finer page that replaces it is missing, so the surface stays closed with any set of pages.
@@ -366,7 +368,8 @@ A card without mesh shaders or without rays draws the same clusters another way,
 | Step | What happens |
 |---|---|
 | `raster_choose.slang` | The same choice of clusters as in `geometry_cull.slang` and `geometry_tree.slang`, compiled with the word `RASTER`. `raster_lists.slang` gives it other lists: one buffer for all queues, counted with atomics instead of waves |
-| `raster_fields.slang` | Grass and other low copies from [fields](#selection-on-the-gpu), see below |
+| `raster_fields.slang` | Grass, trees and other copies from [fields](#selection-on-the-gpu), see below |
+| `raster_far_draw.slang` | [Distant trees](#pictures-of-distant-trees), one card of two triangles for each |
 | `raster_draw.slang` | One indirect draw for solid clusters, one for those with holes. Each copy is a cluster of 124 triangles, corners beyond its last triangle fall together into nothing. Solid clusters of at most 32 triangles have a draw of their own, so that a tuft in the distance does not cost the corners of a large one |
 | `hzb.slang` | The pyramid of depths, then both steps again for what was hidden last time and is not now |
 | `raster_shade.slang` and others | Sky, material, light and smooth edges, see [Light without rays](#light-without-rays) |
@@ -376,15 +379,15 @@ What it leaves behind for the steps that follow:
 | Name | Format | Content |
 |---|---|---|
 | `t.vis` | `R32_UINT` | 0 where nothing is, else `n` with `n - 1 = slot << 7 \| triangle` |
-| `visible` | Two `uint` per slot | The first is read with `thing_of` and `level_of`, the second is the cluster in the mesh. Solid clusters fill the list from the front, those with holes from the back, small ones have a place of their own behind it |
+| `visible` | Two `uint` per slot | The first is read with `thing_of` and `level_of`, the second is the cluster in the mesh. Solid clusters fill the list from the front, those with holes from the back, small ones have a place of their own behind it. From `AT_FAR` on it is the list of distant trees: the second number is the sheet, and the triangle in `t.vis` is the direction |
 | `t.depth[cur]` | `D32_SFLOAT` | 1 is near, 0 is infinitely far |
 | `t.hzb` | `R32_SFLOAT` | The pyramid of this depth |
 
 `surface_seen` in `raster_surface.slang` turns the number of a pixel into what `geometry_resolve.slang` works with, a `VOut` with position, normal, texture coordinates and how fast they change. `v.ids.y` is the material. For a tile of a landscape, a thing with `I_LAND`, that place holds the grounds of the tile instead. `t.motion` is `Rgba16F` here, because a browser cannot write `Rg16F`.
 
-Grass is the same grass as on other cards: the same seeds in the same places, the same models with their levels of detail, the same wind. `seed_shape.slang` decides for both ways how far a copy is seen, how many are left in the distance and what its row in the table of instances says. Only the choice before it is shorter. The processor looks which blocks of 64 copies are near enough and in the picture (`fields/low.rs`), and one compute step goes through these blocks. Copies behind something else are not sorted out there, that happens with their clusters like with everything else. At `low` grass ends 6 m from the camera (`quality.grass`), because its pixels cost more than its triangles: a meadow takes 0.11 ms more in `materials` on an Arc A750 at 1280x720, but only 0.03 ms more in `geometry` and `recheck`. Models higher than 2.5 m stay away until this way has pictures of distant trees.
+Grass is the same grass as on other cards: the same seeds in the same places, the same models with their levels of detail, the same wind. `seed_shape.slang` decides for both ways how far a copy is seen, how many are left in the distance and what its row in the table of instances says. Only the choice before it is shorter. The processor looks which blocks of 64 copies are near enough and in the picture (`fields/low.rs`), and one compute step goes through these blocks. Copies behind something else are not sorted out there, that happens with their clusters like with everything else. At `low` grass ends 6 m from the camera (`quality.grass`), because its pixels cost more than its triangles: a meadow takes 0.11 ms more in `materials` on an Arc A750 at 1280x720, but only 0.03 ms more in `geometry` and `recheck`. That limit is for models up to 2.5 m high. Trees from a field are drawn like grass, and further away as [pictures of themselves](#pictures-of-distant-trees). They cast no shadow of the sun yet, so a distant tree always darkens its own lower part, as others do beyond the reach of the rays.
 
-Missing so far: trees and other high copies from fields, relief, pictures of distant trees, decals, glass, hair, water, particles and effects.
+Missing so far: shadows of trees from fields, relief, decals, glass, hair, water, particles and effects.
 
 ### Light without rays
 
@@ -396,7 +399,7 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 | `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog. With `[sky]` or `[weather]` only in every fourth frame |
 | `raster fog` | `raster_fog.slang` | Fog, mists and rooms, summed up along the view in a coarse grid |
 | `raster near` | `raster_near.slang` | How open a place is to the sky within 0.8 m, further away within more, and whether something right beside it takes the sun, both looked up in the depth image at half size and smoothed in two steps |
-| `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky, fog and air in one step. There is no G-buffer |
+| `raster shade` | `raster_shade.slang`, `raster_land.slang`, `raster_far.slang` | Material, sunlight, light of the sky, reflection of the sky, fog and air in one step. There is no G-buffer |
 | `shadows` | `raster_shadow_choose.slang`, `raster_shadow_draw.slang` | What the sun sees, see [Shadows of the sun](#shadows-of-the-sun) |
 | `raster stars` | `raster_stars.slang` | The stars of `[sky]` at night |
 | `raster waves` | `raster_waves.slang` | Only with water, once: a tile of 256² with waves and foam that every water uses |
@@ -407,7 +410,7 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 
 `raster shade` writes the colour, the movement and `Inner::surface`: normal and roughness, for later passes. `put_motion` in `raster_pixels.slang` is the only place that knows the format of the movement.
 
-The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
+The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes, `shade_far` for distant trees. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
 These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: decals, remembered light.
 
@@ -481,7 +484,9 @@ Both ways share the grid of the lamps and its format, not how it is filled. With
 
 `raster_lamps.slang` adds up all lamps of a cell for each pixel. A point or a spot is one direction. A surface, a tube or a glowing model close by is four points of it for the light, further away one. Its highlight comes from the point next to the mirrored view. Skin and hair have formulas of their own, which ask `s.spec` how much of the light arrives. The faces of visible lamps are looked up for each pixel, at most twelve of them, the largest first.
 
-The lamps that shine brightest at the camera get shadow maps, 4 on a weak card and 24 on others (`Lamps` in `cascades.rs`). A narrow cone is one map, everything else a cube of up to six, turned like the lamp. Every map is an image of its own. They go through the same pass as the maps of the sun, which has room for 16 maps per frame, so one or two lamps are drawn per frame and the others wait for their turn. A lamp is drawn again only when it moves itself or when something moves within its range: `LampShadows::due` compares the sum of the stamps of all things there. Nothing closer than `gap` or 1.2 times the radius casts a shadow, as with rays, and nothing inside a glowing model. A bar narrower than the lamp and right beside it, such as the case of a tube or a chain, casts none either (`Look::wider_than`): it would only leave half a shadow, and a map knows no halves. A lamp without a map shines without a shadow.
+The lamps that shine brightest at the camera get shadow maps, 4 on a weak card and 24 on others (`Lamps` in `cascades.rs`). A narrow cone is one map, everything else a cube of up to six, turned like the lamp. Every map is an image of its own. They go through the same pass as the maps of the sun, which has room for 16 maps per frame, so one or two new lamps are drawn per frame and the others wait for their turn. After that every side of the cube is on its own: it is drawn again only when something in its direction moves, comes or goes, or when the lamp has moved by more than 15% of its radius. `LampShadows::due` compares the sum of the stamps of all things there. Each side remembers from where it was drawn, so the shadows of a trembling flame fit although nobody draws them anew. Sides on which something moves are drawn in every frame: drawn in every second one, the shadow of somebody who walks past the lamp jumps. A figure right beside the lamp is on all six. Of the others a weak card draws up to three per frame, and none waits for long. Nothing closer than `gap` or 1.2 times the radius casts a shadow, as with rays, and nothing inside a glowing model. A bar narrower than the lamp and right beside it, such as the case of a tube or a chain, casts none either (`Look::wider_than`): it would only leave half a shadow, and a map knows no halves. A lamp without a map shines without a shadow.
+
+Near a wide lamp a shadow is mostly half a shadow: a stone 0.8 m from a flame of 0.16 m radius has an edge that reaches 0.1 m to both sides half a metre behind it. `half_shadow` in `lamp_shadow.slang` looks around the place at five spots, takes the mean depth of what stands in the way, and makes the edge as wide as the radius of the lamp asks for, with eight more looks turned by the noise of the pixel. All five agree nearly everywhere, and then it is over. It looks up to 16 texels far, so the map of a lamp wider than 0.08 m keeps that much room at its borders. Where the search would stay within 2.5 texels, for small or distant lamps, the edge is the even one of the sun. Recalculated for a ring of ten stones around a fire, the mean error against 64 rays to the flame falls from 0.113 to 0.056.
 
 ### Characters
 

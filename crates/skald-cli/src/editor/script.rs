@@ -81,7 +81,7 @@ pub enum Step {
         code: String,
         is: Value,
     },
-    Await(String),
+    Await(Spot),
     Check(Check),
     Tree(Tree),
     File(OnDisk),
@@ -165,7 +165,7 @@ impl dyn Hands + '_ {
                 Ok(())
             }
             Step::Eval { code, is } => self.eval(&code, &is),
-            Step::Await(t) => self.wait_for(&t),
+            Step::Await(s) => self.wait_for(&s),
             Step::Check(c) => self.check(&c),
             Step::Tree(t) => self.tree(&t),
             Step::File(f) => self.on_disk(&f),

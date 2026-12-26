@@ -52,6 +52,7 @@ void pixel(uint2 px) {
         if (!split || !RICH) behind_all(f, px);
         return;
     }
+    if ((n - 1) >> 7 >= AT_FAR) return;
     uint2 seen = visible_at((n - 1) >> 7);
     InstanceView i = instance(f, thing_of(seen));
     if ((i.flags & I_LAND) != 0) return;

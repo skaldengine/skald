@@ -43,6 +43,7 @@ frame/shade/gpu.rs SightGpu raster_shadow_lists.slang Sight
 frame/shade/gpu.rs CascadeGpu shadow_types.slang Cascade
 frame/shade/gpu.rs ShadesGpu shadow_types.slang Shades
 frame/shade/lamps.rs LampMapGpu shadow_types.slang LampMap
+frame/shade/lamps.rs LampFaceGpu shadow_types.slang LampFace
 frame/raster/water/bed.rs Bank raster_water_types.slang Bank
 frame/raster/water/bed.rs Pool raster_water_types.slang Pool
 frame/raster/water/pieces.rs Piece raster_water_types.slang Piece

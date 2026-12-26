@@ -2,13 +2,16 @@
 #include "common.slang"
 #include "material_pixel.slang"
 #include "raster_air.slang"
+#include "portrait_types.slang"
 #include "raster_close.slang"
+#include "raster_far_slots.slang"
 #include "raster_light.slang"
 #include "raster_mirror.slang"
 
 struct Push {
     Ref<Frame> f;
     Ref<uint2> visible;
+    Ref<Portrait> portraits;
     uint split;
     uint mirror;
     uint numbers;

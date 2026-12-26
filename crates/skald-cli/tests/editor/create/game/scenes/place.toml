@@ -1,0 +1,21 @@
+# Light, a camera, and nothing else
+[env]
+sun_angle = 215
+sun_height = 34
+sun_color = [1.0, 0.86, 0.70]
+sun_strength = 8.0
+moon = false
+sky = 1.0
+clouds = 0.35
+aurora = 0.0
+zenith = [0.075, 0.180, 0.420]
+horizon = [0.46, 0.54, 0.64]
+fog = 0.005
+exposure = 1.0
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [5, 3.6, 8]
+target = [0, 0.6, 0]
+fov = 42

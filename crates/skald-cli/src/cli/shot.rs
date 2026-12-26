@@ -5,6 +5,8 @@ use glam::Vec3;
 use skald_core::files::Workspace;
 use std::path::PathBuf;
 
+const SETTLE: u32 = 30;
+
 #[derive(clap::Args)]
 pub struct Shot {
     #[arg(long, help = "Scene, default is the start scene of the game")]
@@ -53,6 +55,13 @@ pub struct Shot {
         help = "The loading screen instead of the game, with the bar at this share from 0 to 1 and every line it can have"
     )]
     loading: Option<f32>,
+    #[arg(
+        long,
+        value_name = "FRAMES",
+        default_value_t = 0,
+        help = "Afterwards go on for so many frames as a running game does, and print what each step takes on the card: mean and longest"
+    )]
+    play: u32,
     #[arg(long, help = "List graphics memory by name")]
     memory: bool,
     #[arg(short, long, default_value = "cache/shot.png", help = "Output file")]
@@ -79,7 +88,27 @@ pub fn run(root: &Workspace, game: &str, validate: bool, s: &Shot) -> Result<()>
     };
     img.save(&s.out)?;
     report(&e, s);
+    if s.play > 0 {
+        println!("As a running game, {} frames, mean and longest: {}", s.play, play(&mut e, s)?);
+    }
     Ok(())
+}
+fn play(e: &mut Engine, s: &Shot) -> Result<String> {
+    let eye = Eye { pos: s.cam, target: s.target, fov: s.fov, debug: s.debug };
+    let mut all: Vec<(String, f32, f32)> = vec![];
+    e.gently();
+    for k in 0..s.play + SETTLE {
+        e.tick(idle())?;
+        e.draw(None, &eye)?;
+        for (name, ms) in e.timings().into_iter().filter(|_| k >= SETTLE) {
+            match all.iter_mut().find(|a| a.0 == name) {
+                Some(a) => (a.1, a.2) = (a.1 + ms, a.2.max(ms)),
+                None => all.push((name, ms, ms)),
+            }
+        }
+    }
+    let line = |(name, sum, most): &(String, f32, f32)| format!("{name} {:.3} {most:.2}", sum / s.play as f32);
+    Ok(all.iter().map(line).collect::<Vec<_>>().join(" | "))
 }
 fn shoot(e: &mut Engine, s: &Shot) -> Result<Vec<Img>> {
     let eye = Eye { pos: s.cam, target: s.target, fov: s.fov, debug: s.debug };

@@ -1,10 +1,11 @@
 mod cascades;
 mod casters;
-mod gpu;
+pub(super) mod gpu;
 mod lamps;
-mod lists;
+pub(super) mod lists;
+mod look;
 mod memory;
-mod plan;
+pub(super) mod plan;
 mod roof;
 #[cfg(test)]
 mod tests;
@@ -19,8 +20,9 @@ use cascades::{Cascade, Fit, Grade, MOST, NOWHERE, heart};
 use casters::{Caster, casters};
 use glam::Vec3;
 use gpu::{CascadeGpu, ShadesGpu, SightGpu, Work};
-use lamps::{IMAGES, LampMapGpu, LampShadows};
+use lamps::{Holder, LampFaceGpu, LampMapGpu, LampShadows};
 use lists::{Lists, NODES, SIGHTS, rougher};
+use look::IMAGES;
 use memory::{Memory, Seen};
 use roof::Roofs;
 use skald_gpu::{Bind, Bound, Buffer, Cmd, Gpu, Image, ImageDesc, Pipelines, Steps, vk};
@@ -138,29 +140,30 @@ impl Shadows {
         }
     }
     fn draw_lamps(&mut self, who: &[Caster], arrived: u64) {
-        let room = (SIGHTS - self.work.sights.len()).min(self.grade.lamps.faces);
-        for k in self.lamps.due(who, (self.turn, arrived), room) {
+        let l = &self.grade.lamps;
+        let room = (SIGHTS - self.work.sights.len()).min(l.faces);
+        for (k, face) in self.lamps.due(who, (self.turn, arrived), (room, l.again)) {
             let Some(h) = &self.lamps.all[k] else { continue };
-            let things: Vec<u32> = who.iter().filter(|c| c.lamps >> k & 1 != 0).map(|c| c.thing).collect();
-            for face in h.look.all() {
-                self.work.add(SUN + k * IMAGES + face, h.look.sight(face, h.rough), &things);
-            }
+            let on = |c: &&Caster| c.lamps >> k & 1 != 0 && h.look.falls_on(c.mid, c.r) >> face & 1 != 0;
+            let things: Vec<u32> = who.iter().filter(on).map(|c| c.thing).collect();
+            self.work.add(SUN + k * IMAGES + face, h.look.sight(face, h.rough), &things);
         }
     }
 
     fn keep_to_the_budget(&mut self, now: u64, live: bool) {
-        let mut lamps = vec![0; self.lamps.all.len()];
+        let mut lamps = vec![(0, 0); self.lamps.all.len()];
         for (slot, n) in self.lists.triangles(now) {
             if slot >= SUN {
-                lamps.get_mut((slot - SUN) / IMAGES).into_iter().for_each(|all| *all += n);
+                lamps.get_mut((slot - SUN) / IMAGES).into_iter().for_each(|all| *all = (all.0 + n, all.1 + 1));
                 continue;
             }
             let most = self.grade.triangles / if slot % 2 == 0 { 2 } else { 6 };
             let r = &mut self.rough[slot];
             *r = if live { rougher(*r, n, most) } else { 1.0 };
         }
-        for (h, n) in self.lamps.all.iter_mut().zip(lamps).filter(|l| l.1 > 0) {
-            h.iter_mut().for_each(|h| h.rough = rougher(h.rough, n, self.grade.lamps.triangles));
+        for (h, (n, faces)) in self.lamps.all.iter_mut().zip(lamps).filter(|l| l.1.0 > 0) {
+            let all = |h: &Holder| n / faces * h.look.count() as u32;
+            h.iter_mut().for_each(|h| h.rough = rougher(h.rough, all(h), self.grade.lamps.triangles));
         }
     }
     fn follow(&mut self, sun: Vec3, eye: Vec3) -> [bool; MOST] {
@@ -250,14 +253,16 @@ impl Shadows {
         };
         let mut rows: Vec<_> = self.all.iter().enumerate().filter_map(|(nr, c)| Some(row((nr, c.as_ref()?)))).collect();
         let (size, soft, count) = (self.grade.size, self.grade.soft as u32, rows.len() as u32);
-        let (mut maps, of_lamp) = self.lamps.table(lamps, |k, face| tex(SUN + k * IMAGES + face));
-        if count == 0 && maps.is_empty() {
+        let mut l = self.lamps.table(lamps, |k, face| tex(SUN + k * IMAGES + face));
+        if count == 0 && l.maps.is_empty() {
             return 0;
         }
         rows.extend(rows.is_empty().then(CascadeGpu::zeroed));
-        maps.extend(maps.is_empty().then(LampMapGpu::zeroed));
-        let (maps, lamps, of_lamp) = (cmd.data(&rows), cmd.data(&maps), cmd.data(&of_lamp));
-        cmd.data(&[ShadesGpu { maps, lamps, of_lamp, count, size, soft, pad: 0 }])
+        l.maps.extend(l.maps.is_empty().then(LampMapGpu::zeroed));
+        l.faces.extend(l.faces.is_empty().then(LampFaceGpu::zeroed));
+        let (maps, lamps) = (cmd.data(&rows), cmd.data(&l.maps));
+        let (of_lamp, faces) = (cmd.data(&l.of), cmd.data(&l.faces));
+        cmd.data(&[ShadesGpu { maps, lamps, of_lamp, faces, count, size, soft, pad: 0 }])
     }
 
     pub(super) fn record(&mut self, cmd: &mut Cmd, x: &Ctx, asks: &Buffer, depth: u32, now: u64) -> Result<bool> {

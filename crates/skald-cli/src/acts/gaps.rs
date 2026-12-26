@@ -61,6 +61,7 @@ const SAME: &[(&str, &str)] = &[
     ("scene.copy", "file copy"),
     ("scene.delete", "file delete"),
     ("scene.rename", "file move"),
+    ("screens.new", "screen new"),
     ("sequence.key", "cutscene key"),
     ("sequence.new", "cutscene key"),
     ("sound.new", "sound new"),

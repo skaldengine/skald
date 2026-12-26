@@ -141,10 +141,10 @@ fn a_search_says_what_there_is_and_shows_it() {
 #[test]
 fn a_model_comes_through_the_import_and_its_origin_stays() {
     let mut b = Bench::new("model");
-    let dry = b.good("assets.add", json!({"name": "old_chair", "dry": true}));
+    let dry = b.good("assets.add", json!({"id": "old_chair", "dry": true}));
     assert_eq!((dry["from"]["by"][0].as_str(), b.loads.get()), (Some("Mira"), 0));
     assert!(!b.dir.join("game/assets.toml").exists());
-    let done = b.good("assets.add", json!({"name": "old_chair"}));
+    let done = b.good("assets.add", json!({"id": "old_chair"}));
     assert_eq!((&done["files"], &done["changed"][0]["new"]), (&json!(["models/old_chair.skraw"]), &json!("2k")));
     let book = Book::read(&b.dir.join("game")).unwrap();
     let entry = &book.model["old_chair"];
@@ -153,17 +153,17 @@ fn a_model_comes_through_the_import_and_its_origin_stays() {
     let record = b.text("imports.toml");
     assert!(record.contains("Old_Chair.gltf") && record.contains("polyhaven") && !record.contains("mira"), "{record}");
     assert_eq!(b.good("assets.search", json!({"text": "chair"}))["found"][0]["in_game"], "old_chair");
-    assert_eq!(b.good("assets.add", json!({"name": "Old_Chair"}))["there"], true);
+    assert_eq!(b.good("assets.add", json!({"id": "Old_Chair"}))["there"], true);
     assert_eq!(b.loads.get(), 1);
     b.mark.set("two");
-    b.good("assets.add", json!({"name": "Old_Chair", "size": "4k"}));
+    b.good("assets.add", json!({"id": "Old_Chair", "size": "4k"}));
     assert_eq!((b.loads.get(), b.good("assets.list", json!({}))["assets"][0]["size"].clone()), (2, json!("4k")));
     assert!(!b.dir.join("work").exists());
 }
 #[test]
 fn a_surface_becomes_a_material_that_can_be_changed() {
     let mut b = Bench::new("surface");
-    b.good("assets.add", json!({"name": "bark", "as": "trunk"}));
+    b.good("assets.add", json!({"id": "bark", "name": "trunk"}));
     let game = b.dir.join("game");
     let at = |end: &str| image::open(game.join(format!("textures/trunk_{end}.png"))).unwrap().to_rgb8();
     assert_eq!((at("base").dimensions(), at("height").dimensions()), ((32, 32), (32, 32)));
@@ -172,7 +172,7 @@ fn a_surface_becomes_a_material_that_can_be_changed() {
     let look: skald_render::MaterialDesc = table["trunk"].clone().try_into().unwrap();
     assert_eq!((look.a.set.as_str(), look.a.size), ("trunk", 2.0));
     fs::write(game.join("materials/trunk.toml"), "[trunk]\na = { set = \"trunk\", size = 5.0 }\n").unwrap();
-    b.good("assets.add", json!({"name": "bark", "as": "trunk", "size": "1k"}));
+    b.good("assets.add", json!({"id": "bark", "name": "trunk", "size": "1k"}));
     assert!(b.text("materials/trunk.toml").contains("5.0"));
 }
 #[test]
@@ -183,12 +183,12 @@ fn nothing_of_somebody_else_is_written_over() {
         fs::create_dir_all(game.join(file).parent().unwrap()).unwrap();
         fs::write(game.join(file), text).unwrap();
     }
-    assert!(b.bad(json!({"name": "quarry"})).ends_with("skald assets add quarry --as quarry_2"));
-    assert!(b.bad(json!({"name": "bark"})).contains("a material 'bark' is already there"));
-    assert!(b.bad(json!({"name": "bark", "as": "../up"})).contains("cannot be used as a name"));
-    assert!(b.bad(json!({"name": "old_chiar"})).contains("did you mean 'Old_Chair'?"));
+    assert!(b.bad(json!({"id": "quarry"})).ends_with("skald assets add quarry --name quarry_2"));
+    assert!(b.bad(json!({"id": "bark"})).contains("a material 'bark' is already there"));
+    assert!(b.bad(json!({"id": "bark", "name": "../up"})).contains("cannot be used as a name"));
+    assert!(b.bad(json!({"id": "old_chiar"})).contains("did you mean 'Old_Chair'?"));
     assert_eq!((b.loads.get(), b.text("skies/quarry.hdr")), (0, "mine".into()));
-    b.good("assets.add", json!({"name": "quarry", "as": "quarry_2"}));
+    b.good("assets.add", json!({"id": "quarry", "name": "quarry_2"}));
     assert_eq!(b.text("skies/quarry_2.hdr"), "#?RADIANCE");
 }
 #[test]

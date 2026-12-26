@@ -15,6 +15,9 @@ pub struct Screen {
 }
 impl View {
     pub fn run(&mut self, ui: &Ui, r: &Response, all: Rect) -> Screen {
+        self.with(ui, r, all, r.dragged())
+    }
+    pub fn with(&mut self, ui: &Ui, r: &Response, all: Rect, pans: bool) -> Screen {
         let area = r.rect;
         let own = self.zoom > 0.0;
         let mut v = *self;
@@ -24,7 +27,7 @@ impl View {
             v.pan = all.center().to_vec2() - area.size() / v.zoom / 2.0;
         }
         let mut moved = own;
-        if r.dragged() {
+        if pans {
             (v.pan, moved) = (v.pan - r.drag_delta() / v.zoom, true);
         }
         if let Some(m) = r.hover_pos() {

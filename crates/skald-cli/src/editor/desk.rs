@@ -1,4 +1,6 @@
-use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together, views::Views};
+use super::{
+    Opts, quality::SCALE, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together, views::Views,
+};
 use crate::{
     boot,
     dev::{By, Dev},
@@ -39,6 +41,7 @@ pub struct Desk {
     pub(super) parked: Option<Game>,
     pub(super) together: Option<Together>,
     pub(super) missed: bool,
+    pub(super) quality: Option<&'static str>,
     pub(super) steps: u32,
     pub(super) rewind: Rewind,
     pub(super) studio: Studio,
@@ -85,6 +88,7 @@ impl Desk {
             parked: None,
             together: None,
             missed: false,
+            quality: None,
             steps: 0,
             rewind: Rewind::default(),
             studio: Studio::default(),
@@ -138,6 +142,7 @@ impl Desk {
                 }
             }
         }
+        self.draw_as_chosen();
         let Some(s) = &mut self.game else {
             if self.job.is_none() && self.dev.touched() {
                 self.shell.ed.play.error = None;
@@ -178,8 +183,8 @@ impl Desk {
         ed.catch_up();
         ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
-        (s.auto_scale, s.paused) = (false, true);
-        s.e.r.quality.scale = 0.75;
+        (s.auto_scale, s.paused, s.unsigned) = (false, true, true);
+        s.e.r.quality.scale = SCALE;
         self.game = Some(Box::new(s));
         self.views.stir(90);
     }
@@ -215,6 +220,9 @@ impl Desk {
         };
         Ok(Done { platform: shown.platform, stale, again: shown.again })
     }
+    fn is_early(&self) -> bool {
+        self.job.is_some() || self.game.is_some() && !self.dev.is_settled()
+    }
     fn answer(&mut self, a: Ask) {
         self.views.stir(60);
         match a {
@@ -232,7 +240,7 @@ impl Desk {
                     self.shell.ed.ask(Ask::Cook(m));
                 }
             }
-            Ask::Play(s) if self.game.is_some() && !self.dev.is_settled() => self.shell.ed.ask(Ask::Play(s)),
+            Ask::Play(s) if self.is_early() => self.shell.ed.ask(Ask::Play(s)),
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),
             Ask::Step(_) if self.is_stopped() => {
