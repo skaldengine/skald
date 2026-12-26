@@ -15,7 +15,7 @@ pub use shade::Kinds;
 pub use smooth::Smooth;
 
 use super::{Ctx, geometry::Task, pyramid::Pyramid};
-use crate::{AIR_CLOUDS, AIR_SKY};
+use crate::{AIR_CLOUDS, AIR_SKY, Quality, Rays};
 use anyhow::{Context, Result};
 use clouds::Clouds;
 use fog::Fog;
@@ -89,8 +89,9 @@ impl Raster {
     pub(super) fn near(&mut self, gpu: &Gpu, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
         cmd.scope("small shadows", |cmd| self.near.record(gpu, cmd, x))
     }
-    pub(super) fn shade(&self, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
+    pub(super) fn shade(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality) -> Result<()> {
         let close = self.near.made().context("the small shadows are drawn before the light")?;
-        cmd.scope("materials", |cmd| self.shade.record(cmd, x, (&self.lists.visible, close), self.kinds))
+        let (images, mirror) = ((&self.lists.visible, close), q.reflections >= Rays::Half);
+        cmd.scope("materials", |cmd| self.shade.record(cmd, x, images, self.kinds, mirror))
     }
 }

@@ -152,6 +152,7 @@ clear r8g8_unorm 432x244 #1
   run 27x16x1 raster_near.slang:near_down
 [materials]
   r8g8b8a8_unorm 216x122 #1: written -> read
+  r16g16b16a16_sfloat 640x360 #1: empty -> read
   r16g16b16a16_sfloat 432x244 #1: empty -> written
   r16g16b16a16_sfloat 432x244 #2: empty -> written
   r8g8b8a8_unorm 432x244 #1: empty -> written
@@ -164,7 +165,6 @@ clear r8g8_unorm 432x244 #1
   r16g16b16a16_sfloat 432x244 #1: written -> read
   r16g16b16a16_sfloat 432x244 #2: written -> read
   r8g8b8a8_unorm 432x244 #1: written -> read
-  r16g16b16a16_sfloat 640x360 #1: empty -> read
   d32_sfloat 432x244 #2: empty -> read
   r16g16b16a16_sfloat 640x360 #2: empty -> written
   run 80x45x1 raster_smooth.slang:smooth_plain

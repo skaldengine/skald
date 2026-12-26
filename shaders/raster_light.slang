@@ -19,7 +19,7 @@ float3 bounced(float open, float3 c) {
     return max(float3(open), ((open * a - b) * open + d) * open);
 }
 
-float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close) {
+float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
     Pixel s;
     s.p = p;
     s.n = oct_dec(o.normal.xy * 2 - 1);
@@ -37,6 +37,7 @@ float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close) {
     s.spec = only_lamps ? float3(0) : mirrored(f, p, reflect(-s.v, s.n), s.rough);
     float nv = saturate(dot(s.n, s.v));
     s.spec *= saturate(pow(nv + close.x, exp2(-16 * s.rough - 1)) - 1 + close.x);
+    if (!only_lamps) s.spec = lerp(s.spec, mirror.rgb, mirror.a);
     if (is_kind(s.special, K_FUR)) return fur(f, s, normalize(e * 2 - 1));
     if (RICH && is_kind(s.special, K_PAINT)) return paint(f, s, e);
     if (RICH && is_fabric(s.special)) return fabric(f, s, e);

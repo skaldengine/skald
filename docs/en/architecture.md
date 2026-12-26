@@ -372,6 +372,12 @@ What sky, clouds and fog should cost on an Intel HD 620 inside 896 × 504 is an 
 
 The openness dims the light of the sky and its reflection, never the sun or lamps. Bright surfaces are dimmed less, because they pass light on to each other. What is not in the picture casts nothing: a thing behind another one or beyond the edge. By the number of calculations it should take about 1 ms on an HD 620 inside 896 × 504. Nobody has measured it.
 
+#### Reflections in the picture
+
+A smooth surface, roughness below 0.4, looks for its reflection in the picture before it takes that of the sky map. `raster_mirror.slang` follows one ray in 16 steps through the depth image, narrows the hit down in four more and takes the colour from the last finished frame at the place where that spot was. So a reflection is one frame old and may itself contain reflections. It passes into the sky map where the ray leaves the picture, ends behind something or the surface gets rougher. What is outside the picture, behind things or seen only from its back is missing in the reflection. The first frame after a cut has only the sky.
+
+It happens inside `raster shade`, only for such pixels and only if `graphics.reflections` is at least `half`. With `quarter`, as in the preset `low` meant for an HD 620, smooth surfaces show the sky map alone.
+
 ### Characters
 
 Skinning uses dual quaternions with four weights per vertex and up to 256 joints. A compute shader writes the deformed vertices, and the G-buffer pass and the ray tracing structures read the same result. A distant character deforms only the vertices its current level of detail needs. Up to six characters within about 11 m use their detailed ray tracing mesh, the rest a coarse one that is updated less often the further away they are. Rays leave a character by as much as its ray tracing mesh may be off, by at most 5 mm up close, so that no part of it lies in its own shadow. When a character has loose hair and together they would be too much for rays, the hair gets at most half as many triangles of its own, so that skin and clothes keep all of theirs.
