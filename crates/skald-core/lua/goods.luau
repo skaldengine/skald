@@ -100,9 +100,7 @@ local function open(kind, id, e, pos)
     net.send_to(p, "goods_open", kind, id)
 end
 
-function G.start()
-    if started then return end
-    started = true
+local function begin()
     act.open = open
     function whose.of(e)
         local p = e and net.player(e)
@@ -164,6 +162,11 @@ function G.start()
             if s.p.here then tell(s) else s.sent, dirty = nil, true end
         end
     end)
+end
+function G.start()
+    if started then return end
+    started = true
+    _now.free(begin)
 end
 
 return G

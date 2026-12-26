@@ -115,7 +115,7 @@ impl Keys<'_> {
         let mut k = at + 4;
         while k < i - 3 {
             match code.word(k) {
-                "." | ":" => k += 2,
+                "." | ":" | "and" => k += 2,
                 "(" | "[" | "{" => k = code.after(k),
                 _ => return,
             }
