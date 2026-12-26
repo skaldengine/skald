@@ -380,20 +380,21 @@ Missing so far: grass and other copies from fields, relief, pictures of distant 
 
 ### Light without rays
 
-Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are four passes, all described with `skald-draw`:
+Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are five passes, all described with `skald-draw`:
 
 | Pass | File | What happens |
 |---|---|---|
 | `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog |
 | `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky and fog in one step. There is no G-buffer |
 | `shadows` | `raster_shadow_choose.slang`, `raster_shadow_draw.slang` | What the sun sees, see [Shadows of the sun](#shadows-of-the-sun) |
+| `raster lamps` | `raster_lamp_grid.slang` | Which lamps reach which cell of the grid, see [Lamps without rays](#lamps-without-rays) |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
 
 `raster shade` writes the colour, the movement and `Inner::surface`: normal and roughness, for later passes. `put_motion` in `raster_pixels.slang` is the only place that knows the format of the movement.
 
 The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
-These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: lamps, decals, remembered light, computed air, clouds, wet ground.
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: decals, remembered light, computed air, clouds, wet ground.
 
 ### Shadows of the sun
 
@@ -407,9 +408,17 @@ These shaders write `#define RASTER` before their first `#include`. In files tha
 | At most one image of still things per frame, the far maps take turns with what moves | No frame has to pay for all |
 | Pictures without a running game draw everything anew each time | The same picture every time |
 
-The choice of clusters is that of the picture, with one difference: the error of a level of detail is measured in texels of the map, not in pixels. All maps go through one pass, a cluster remembers in three bits which map it is for. It asks for missing pages like the picture does and before it, so `reset` of the picture is left out in such a frame. When a map takes more triangles than its card has time for, `keep_to_the_budget` makes its levels coarser.
+The choice of clusters is that of the picture, with one difference: the error of a level of detail is measured in texels of the map, not in pixels. All maps go through one pass, a cluster remembers in four bits which map it is for. It asks for missing pages like the picture does and before it, so `reset` of the picture is left out in such a frame. When a map takes more triangles than its card has time for, `keep_to_the_budget` makes its levels coarser.
 
-Weak cards smooth each shadow over four by four texels. Others look for what throws the shadow and make the edge wider with its distance, by the size of the sun.
+Weak cards smooth each shadow over six by six texels, so that an edge that runs almost along the texels shows no steps. They read the corners and the middle first, and the rest only where those disagree. Others look for what throws the shadow and make the edge wider with its distance, by the size of the sun.
+
+### Lamps without rays
+
+Both ways share the grid of the lamps and its format, not how it is filled. With rays a full cell draws lots, and the denoiser removes the noise. Without rays there is no denoiser: `raster_lamp_grid.slang` keeps the strongest lamps of a full cell, 32 in the finest level. The grid is filled again only when a lamp has changed or the camera has gone two metres further (`Store::moved`).
+
+`raster_lamps.slang` adds up all lamps of a cell for each pixel. A point or a spot is one direction. A surface, a tube or a glowing model close by is four points of it for the light, further away one. Its highlight comes from the point next to the mirrored view. Skin and hair have formulas of their own, which ask `s.spec` how much of the light arrives. The faces of visible lamps are looked up for each pixel, at most twelve of them, the largest first.
+
+The lamps that shine brightest at the camera get shadow maps, 4 on a weak card and 24 on others (`Lamps` in `cascades.rs`). A narrow cone is one map, everything else a cube of up to six, turned like the lamp. Every map is an image of its own. They go through the same pass as the maps of the sun, which has room for 16 maps per frame, so one or two lamps are drawn per frame and the others wait for their turn. A lamp is drawn again only when it moves itself or when something moves within its range: `LampShadows::due` compares the sum of the stamps of all things there. Nothing closer than `gap` or 1.2 times the radius casts a shadow, as with rays, and nothing inside a glowing model. A bar narrower than the lamp and right beside it, such as the case of a tube or a chain, casts none either (`Look::wider_than`): it would only leave half a shadow, and a map knows no halves. A lamp without a map shines without a shadow.
 
 ### Characters
 

@@ -10,8 +10,8 @@ pub const ORDER: u64 = 16;
 pub const S_NODES: u32 = 0;
 pub const S_CLUSTERS: u32 = 8;
 pub const S_SOLID: u32 = 16;
-pub const S_CUT: u32 = 24;
-pub const S_TRIS: u32 = 32;
+pub const S_CUT: u32 = 32;
+pub const S_TRIS: u32 = 48;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Default, Pod, Zeroable)]
