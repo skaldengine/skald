@@ -3,12 +3,12 @@ use crate::{editor::Editor, toast::Tone};
 use anyhow::{Context, Result};
 use skald_edit::{Item, Project, ThingId};
 
-pub fn copy(ed: &mut Editor) -> bool {
+pub fn copy(ed: &mut Editor, part: fn(&str) -> &str) -> bool {
     let items = tops(&ed.docs.p, ed.select.items());
     let mut text = String::new();
     let mut left = 0;
     for item in &items {
-        match source(&ed.docs.p, *item) {
+        match source(&ed.docs.p, *item, part) {
             Some(one) => text += &one,
             None => left += 1,
         }
@@ -26,7 +26,7 @@ pub fn copy(ed: &mut Editor) -> bool {
     ed.toasts.add(Tone::Info, format!("Copied {}", crate::edits::count(items.len() - left)));
     left == 0
 }
-fn source(p: &Project, item: Item) -> Option<String> {
+fn source(p: &Project, item: Item, part: fn(&str) -> &str) -> Option<String> {
     let (all, i) = p.object_at(item)?;
     let first = all.own(i).filter(|_| !all.is_root(i))?;
     let mut ids = vec![first];
@@ -35,7 +35,7 @@ fn source(p: &Project, item: Item) -> Option<String> {
         ids.extend(all.own(at));
         open.extend(all.below(at).iter().rev());
     }
-    let texts = ids.into_iter().filter_map(|id| p.source(id)).map(|t| format!("{}\n\n", t.trim()));
+    let texts = ids.into_iter().filter_map(|id| p.source(id)).map(|t| format!("{}\n\n", part(&t).trim()));
     Some(texts.collect())
 }
 pub fn is_objects(text: &str) -> bool {

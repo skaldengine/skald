@@ -232,7 +232,8 @@ impl App {
         } else if !s.halts() {
             s.step(i);
         }
-        if let Some(t) = &mut self.trail {
+        let stopped = s.e.is_stopped();
+        if let Some(t) = self.trail.as_mut().filter(|_| !stopped) {
             t.follow(&s.e.game);
         }
         match &mut self.hitches {
@@ -252,6 +253,9 @@ impl App {
             s.store(true);
             s.keep_prefs(true);
             el.exit();
+        }
+        if stopped {
+            self.grab(false);
         }
         Ok(())
     }
