@@ -185,6 +185,10 @@ fn spot(cx: &Cx, at: Vec3) -> Value {
 }
 fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
     let pos = spot(cx, Vec3::ZERO);
+    if cx.ed.has_objects() {
+        let file = cx.ed.stage_file();
+        return crate::edits::objects::from_asset(&mut cx.ed.docs.p, &file, None, a, pos).map(|i| i.thing);
+    }
     let docs = &mut cx.ed.docs;
     let (file, after) = docs.target(cx.ed.select.primary());
     let (kind, key) = match a.kind {

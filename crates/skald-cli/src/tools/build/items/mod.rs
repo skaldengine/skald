@@ -62,7 +62,7 @@ impl Items {
             self.add(f, to);
         }
         for p in a.packs.list.iter() {
-            let stays = ["scenes", "check.luau", "folders.toml"].map(|n| p.dir.join(n));
+            let stays = ["scenes", "example", "check.luau", "folders.toml"].map(|n| p.dir.join(n));
             let hidden = |f: &Path| f.strip_prefix(&p.dir).is_ok_and(is_hidden);
             let all = shipped(&p.dir).into_iter();
             for f in all.filter(|f| !stays.iter().any(|s| f.starts_with(s)) && !hidden(f)) {

@@ -33,9 +33,9 @@ void paint(inout Work w, VOut v) {
     w.s.metal = p.metal;
     w.s.rough = p.coat_rough;
     w.special = K_PAINT * 4;
-    float foot = max(length(w.lx), length(w.ly)) * w.i->scale, near = smoothstep(.004, .001, foot) * p.peel;
+    float foot = max(length(w.lx), length(w.ly)) * w.i.scale, near = smoothstep(.004, .001, foot) * p.peel;
     if (near <= .01) return;
-    float3 q = v.local * w.i->scale * 160;
+    float3 q = v.local * w.i.scale * 160;
     w.s.n = normalize(w.s.n + (float3(vnoise(q), vnoise(q + 17), vnoise(q + 43)) - .5) * .022 * near);
 }
 void paint_done(inout Work w, VOut v) {
@@ -52,9 +52,9 @@ void paint_done(inout Work w, VOut v) {
     float bare = p.metal > .05 ? saturate(w.s.metal / p.metal) : 1;
     w.sparkle = 0;
     w.sss = p.rough;
-    float foot = max(length(w.lx), length(w.ly)) * w.i->scale;
+    float foot = max(length(w.lx), length(w.ly)) * w.i.scale;
     float step = max(log2(foot * 1.5 / p.flake_size), 0), whole = floor(step);
-    float3 q = v.local * w.i->scale / (p.flake_size * exp2(whole));
+    float3 q = v.local * w.i.scale / (p.flake_size * exp2(whole));
     float3 tilt = lerp(flake(q), flake(q * .5), smoothstep(.3, .7, step - whole));
     w.emissive = float3(oct_enc(normalize(w.s.n + tilt * .30)) * .5 + .5, p.flakes * bare * exp2(-step * .45));
 }

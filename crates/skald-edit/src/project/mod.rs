@@ -29,8 +29,8 @@ pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
-pub use objects::Standing;
 pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
+pub use objects::{ObjectValues, Objects, Standing, WorldPlace};
 pub(crate) use others::PIECES;
 pub use others::{Set, View};
 pub use query::{Info, Sort};
@@ -57,6 +57,7 @@ pub struct Project {
     shown: link::Shown,
     conflicts: Vec<Conflict>,
     index: index::Index,
+    held: objects::Held,
     pub components: Components,
     pub sizes: BTreeMap<String, [[f64; 3]; 2]>,
 }
@@ -73,6 +74,7 @@ impl Project {
             shown: Default::default(),
             conflicts: vec![],
             index: Default::default(),
+            held: Default::default(),
             components: Components::engine(),
             sizes: BTreeMap::new(),
         }

@@ -7,6 +7,7 @@ mod rest;
 mod support;
 mod trips;
 mod values;
+mod view;
 
 use serde_json::{Value, json};
 use skald_core::{

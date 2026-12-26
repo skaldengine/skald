@@ -30,6 +30,14 @@ struct Image {
         default: return IMAGES_LARGE.SampleGrad(s, at, dx, dy);
         }
     }
+    float4 GatherRed(SamplerState s, float2 uv) {
+        float3 at = float3(uv, layer);
+        switch (size) {
+        case 0: return IMAGES_SMALL.GatherRed(s, at);
+        case 1: return IMAGES_MIDDLE.GatherRed(s, at);
+        default: return IMAGES_LARGE.GatherRed(s, at);
+        }
+    }
 };
 struct Map {
     uint layer;
@@ -42,6 +50,7 @@ Image image(uint id) { return { id >> 16, id & 0xffff }; }
 Map map(uint id) { return { id }; }
 Texture3D<float4> noise_volume() { return NOISE; }
 float tex_size(uint id) { return float(512u << (id >> 16)); }
+uint2 image_size(uint id) { return 512u << (id >> 16); }
 #else
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -63,6 +72,11 @@ float tex_size(uint id) {
     uint w, h;
     T2[NonUniformResourceIndex(id)].GetDimensions(w, h);
     return float(max(w, h));
+}
+uint2 image_size(uint id) {
+    uint w, h;
+    T2[NonUniformResourceIndex(id)].GetDimensions(w, h);
+    return uint2(w, h);
 }
 #include "image_access.slang"
 #endif
