@@ -95,10 +95,15 @@ jobs:
             exit
           fi
           if [ "$KIND" = together ]; then
-            sudo apt-get install -y gdb > /dev/null
-            printf '#!/usr/bin/env bash\nif [ "$1" = edit ] && [ "$2" = --mute ]; then\n  exec gdb -q -batch -ex "handle SIGPIPE nostop noprint pass" -ex run -ex bt -ex "info registers" -ex "x/6i \$pc" -ex "thread apply all bt 12" -ex "quit \$_isvoid(\$_exitcode)" --args %s "$@"\nfi\nexec %s "$@"\n' "$skald" "$skald" > "$RUNNER_TEMP/skald"
-            cat "$RUNNER_TEMP/skald"; chmod +x "$RUNNER_TEMP/skald"; skald=$RUNNER_TEMP/skald
-            bash scripts/editor_together.sh "$skald" "$RUNNER_TEMP/editor/yard" "$out" 1366x768 1
+            sudo apt-get install -y gdb > /dev/null; df -h . | tail -1
+            sudo sysctl -w kernel.core_pattern="$RUNNER_TEMP/core.%e.%p"; ulimit -c unlimited
+            bash scripts/editor_together.sh "$skald" "$RUNNER_TEMP/editor/yard" "$out" 1366x768 1 || bad=1
+            for core in "$RUNNER_TEMP"/core.*; do
+              [ -e "$core" ] || continue
+              ls -lsh "$core"
+              sudo gdb -q -batch -ex bt -ex "info registers" -ex "x/8i \$pc" -ex "info sharedlibrary" -ex "thread apply all bt 14" "$skald" "$core" 2>&1 | grep -v "^\[New LWP"
+            done
+            [ -z "${bad:-}" ]
             exit
           fi
           cd "$RUNNER_TEMP/editor"
