@@ -48,11 +48,15 @@
     "scene split street --lines 20",
     "scene new harbour",
     "file list scenes --find village",
+    "file list prefabs --find car",
     "file uses prefab:lantern",
+    "file uses prefabs/lantern.toml",
     "file move prefab:lantern lamps/lantern --dry",
     "file move prefab:lantern lamps/lantern",
+    "file move scripts/components/horn.luau scripts/components/siren.luau",
     "file copy scene:village hamlet",
     "file delete scene:hamlet",
+    "file delete village.txt",
     "file folder notes"
   ],
   "fail": [
@@ -69,6 +73,8 @@
     ["file rename scene:village town", "did you mean 'skald file move'"],
     ["scene rename village town", "did you mean 'skald file move'"],
     ["file move scene:vilage town", "did you mean village"],
+    ["file move prefabs/car.toml models/car.toml", "has to stay in the folder prefabs/"],
+    ["file delete prefabs/cra.toml", "There is no 'prefabs/cra.toml'"],
     ["moves rename rum sprint", "has a state 'rum'"]
   ]
 }

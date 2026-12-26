@@ -30,7 +30,8 @@ fn group(group: &str) -> Value {
         "prefab" => "Objects that stand in several places.",
         "edit" => "Take back steps of the editor and of these tools. Needs a running editor or dev mode.",
         "file" => {
-            "The files of the game: who names one, and moving, copying and deleting them with every place that does."
+            "The files of the game: who names one, and moving, copying and deleting them with every place that does, \
+             or nothing. 'warnings' names what only you can decide."
         }
         "moves" => "The movement graphs in moves/.",
         "cutscene" => "The cutscenes in cutscenes/.",

@@ -10,6 +10,7 @@ pub struct Shelf {
     pub(super) with_end: bool,
     pub(super) library: bool,
     pub(super) beside: bool,
+    pub(super) asset: &'static str,
     pub(super) keys: &'static [&'static str],
     pub(super) calls: &'static [(&'static str, usize)],
 }
@@ -22,6 +23,7 @@ const PLAIN: Shelf = Shelf {
     with_end: false,
     library: false,
     beside: false,
+    asset: "",
     keys: &[],
     calls: &[],
 };
@@ -29,14 +31,15 @@ const PLAIN: Shelf = Shelf {
 pub static SHELVES: &[Shelf] = &[
     Shelf { dir: "scenes", title: "scene", named: Some(Named::Scene), ..PLAIN },
     Shelf { dir: "scripts", title: "script", ends: &[".luau"], nested: true, named: Some(Named::Script), ..PLAIN },
-    Shelf { dir: "prefabs", title: "prefab", nested: true, named: Some(Named::Prefab), ..PLAIN },
+    Shelf { dir: "prefabs", title: "prefab", nested: true, named: Some(Named::Prefab), asset: "prefab", ..PLAIN },
     Shelf { dir: "materials", title: "file of materials", nested: true, ..PLAIN },
     Shelf {
         dir: "models",
         title: "model",
         ends: &[".skraw", ".glb"],
+        asset: "model",
         keys: &["model", "models", "model.name", "stand_in", "preload"],
-        calls: &[("world:copies", 0)],
+        calls: &[("world:copies", 0), ("model", 0)],
         ..PLAIN
     },
     Shelf {
@@ -50,8 +53,9 @@ pub static SHELVES: &[Shelf] = &[
         dir: "sounds",
         title: "sound",
         ends: &[".wav", ".ogg", ".opus", ".flac", ".mp3"],
+        asset: "sound",
         keys: &["sound", "sounds", "sounds.*"],
-        calls: &[("audio:play", 0), ("audio:loop", 1), ("play_music", 0)],
+        calls: &[("sound", 0), ("audio:play", 0), ("audio:loop", 1), ("play_music", 0)],
         ..PLAIN
     },
     Shelf { dir: "skies", title: "sky", ends: &[".hdr"], keys: &["sky_image"], ..PLAIN },
@@ -117,11 +121,27 @@ pub static SHELVES: &[Shelf] = &[
     Shelf {
         dir: "characters",
         title: "character",
+        asset: "character",
         keys: &["character", "character.name", "preload", "balance/|characters"],
+        calls: &[("character", 0)],
         ..PLAIN
     },
-    Shelf { dir: "effects", title: "effect", keys: &["effect.name"], calls: &[("fx:play", 0)], ..PLAIN },
-    Shelf { dir: "anims", title: "set of animations", keys: &["characters/|anims"], ..PLAIN },
+    Shelf {
+        dir: "effects",
+        title: "effect",
+        asset: "effect",
+        keys: &["effect.name"],
+        calls: &[("fx:play", 0), ("effect", 0)],
+        ..PLAIN
+    },
+    Shelf {
+        dir: "anims",
+        title: "set of animations",
+        asset: "anim",
+        keys: &["characters/|anims"],
+        calls: &[("anim", 0)],
+        ..PLAIN
+    },
     Shelf { dir: "faces", title: "face", keys: &["characters/|face"], ..PLAIN },
     Shelf { dir: "moves", title: "set of moves", keys: &["characters/|moves"], ..PLAIN },
     Shelf { dir: "minds", title: "mind", keys: &["mind", "mind.is", "minds/|like"], ..PLAIN },

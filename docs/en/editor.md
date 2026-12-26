@@ -164,12 +164,12 @@ The panel *Files* at the bottom holds everything the game is made of. On the lef
 | double click | open the folder, the scene or the file. A thing goes into the picture |
 | drag into the picture or onto a field | place it or use it |
 | drag onto a folder, on the left or in the path above the pictures | move it |
-| drag from the hierarchy onto the folder `prefabs` | make a prefab. A copy of it stands in the scene from then on |
+| drag from the hierarchy onto the folder `prefabs` | make a prefab. A copy of it stands in the scene from then on. An `[[object]]` takes along everything below it, so choose one |
 | `fern` in the search field | names. In a folder only what is below it |
 | `file:rooms/` in the search field | whole paths |
 | the star beside the search field | keep this search |
 
-Moving and renaming changes everything that names the file: scenes, prefabs, scripts, materials and settings, all of it or nothing. If something names it, a window shows every place first, as under [Names](#names). What belongs together goes together: the pictures of a texture, a sprite with its text, a scene with its folder and script. If a script puts a name together, such as `"rock" .. n`, the editor cannot know what it means. The window names that line, and you decide.
+Moving and renaming changes everything that names the file: scenes, prefabs, scripts, materials and settings, all of it or nothing. If something names it, a window shows every place first, as under [Names](#names). What belongs together goes together: the pictures of a texture, a sprite with its text, a scene with its folder and script. If a script puts a name together, such as `"rock" .. n`, the editor cannot know what it means. The window names that line, and you decide. The script of a component in `scripts/components` gives the component its name, so renaming it changes the key in every object that has it.
 
 The engine finds models, textures and most other things only directly in their folder, `models/rock.skraw` and not `models/old/rock.skraw`. The editor says so while you drag. Prefabs, scripts, sprites, tiles and materials may lie in folders of their own.
 
@@ -707,7 +707,7 @@ What a panel paints itself needs a name, otherwise neither a test nor a screen r
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes [the commands for objects](cli.md#skald-object-component-prefab-edit) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

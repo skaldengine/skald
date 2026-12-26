@@ -181,12 +181,23 @@ impl Project {
         }
         self.revision += 1;
     }
-    fn declared_again(&mut self, s: &Step) {
-        s.diffs.iter().for_each(|d| self.declare_again(&d.file));
+    pub(super) fn declared_again(&mut self, s: &Step) {
+        s.diffs.iter().map(|d| d.file.clone()).chain(self.ends(s)).for_each(|f| self.declare_again(&f));
     }
-    pub fn undo(&mut self) -> Option<String> {
+    fn ready(&mut self, back: bool) -> Option<()> {
         self.history.depth = 0;
         self.finish(false);
+        let step = if back { self.history.done.last() } else { self.history.undone.last() }?;
+        if step.shifts.iter().any(|s| matches!(s, Shift::Carry { .. }))
+            && let Err(e) = self.save_first()
+        {
+            self.history.trouble = Some(format!("{e:#}"));
+            return None;
+        }
+        Some(())
+    }
+    pub fn undo(&mut self) -> Option<String> {
+        self.ready(true)?;
         let mut s = self.history.done.pop()?;
         if let Err(e) = self.turn(&mut s, false) {
             self.history.trouble = Some(format!("{e:#}"));
@@ -198,8 +209,7 @@ impl Project {
         self.history.undone.last().map(|s| s.label.clone())
     }
     pub fn redo(&mut self) -> Option<String> {
-        self.history.depth = 0;
-        self.finish(false);
+        self.ready(false)?;
         let mut s = self.history.undone.pop()?;
         if let Err(e) = self.turn(&mut s, true) {
             self.history.trouble = Some(format!("{e:#}"));

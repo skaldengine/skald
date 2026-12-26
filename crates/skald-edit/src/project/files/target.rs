@@ -79,7 +79,7 @@ impl Target {
     fn becomes(&self, make: impl Fn(&str) -> String) -> Option<String> {
         self.to.as_deref().map(make)
     }
-    pub fn meaning(&self, file: &str, w: &Word) -> Option<Meaning> {
+    pub fn meaning(&self, file: &str, w: &Word, kind: Option<&str>) -> Option<Meaning> {
         let told = |sure: bool, new: Option<String>| {
             Some(Meaning { sure, form: Form::Name, new: Ok(new.unwrap_or_default()) })
         };
@@ -90,6 +90,11 @@ impl Target {
             if w.text == self.path(&self.name) {
                 return told(true, self.becomes(|n| self.path(n)));
             }
+        }
+        let known = kind.filter(|k| super::SHELVES.iter().any(|s| s.asset == *k));
+        if let Some(kind) = known {
+            let hit = self.shelf.asset == kind && w.text == self.name;
+            return if hit { told(true, self.to.clone()) } else { None };
         }
         if let Some(what) = self.shelf.named {
             let (sure, form) = means(what, &self.name, self.along, file, w)?;

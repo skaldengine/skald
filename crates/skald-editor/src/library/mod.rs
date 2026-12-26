@@ -7,6 +7,7 @@ mod head;
 mod index;
 mod looks;
 mod menu;
+mod prefab;
 mod scan;
 mod sheet;
 mod side;
@@ -15,7 +16,8 @@ mod thumbs;
 mod tile;
 mod uses;
 
-pub use deed::followed;
+pub use deed::moved;
+pub(crate) use prefab::make as make_prefab;
 pub use scan::{Entry, Library};
 pub use thumbs::SIZE;
 pub use uses::{uses, wears};

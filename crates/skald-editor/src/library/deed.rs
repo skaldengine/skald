@@ -10,7 +10,7 @@ use crate::{
     toast::Tone,
 };
 use anyhow::Result;
-use skald_edit::{Named, Plan, ThingId};
+use skald_edit::{Named, Plan, ThingId, Value};
 
 pub fn free(cx: &Cx) -> bool {
     !cx.ed.play.on()
@@ -67,11 +67,17 @@ pub fn carry(cx: &mut Cx, items: Vec<(String, String)>) {
 }
 pub fn run(cx: &mut Cx, plan: &Plan) -> Result<()> {
     cx.ed.docs.p.carry_out(plan)?;
-    followed(cx, plan.moves.clone());
+    follow(cx, plan.moves.clone());
     cx.ed.save();
     let undo = if plan.moves.iter().any(|m| m.1.is_none()) { ". Undo brings it back" } else { "" };
     cx.ed.toasts.add(Tone::Good, format!("{}{undo}", plan.label));
     Ok(())
+}
+pub fn moved(cx: &mut Cx, told: Option<&Value>) {
+    let text = |m: &Value, end: &str| m[end].as_str().map(String::from);
+    let all = told.and_then(Value::as_array).into_iter().flatten();
+    let moves: Moves = all.filter_map(|m| Some((text(m, "from")?, text(m, "to")))).collect();
+    follow(cx, moves);
 }
 pub fn new_folder(cx: &mut Cx) {
     let here = &cx.ed.library.desk.here;
@@ -92,7 +98,8 @@ pub fn new_folder(cx: &mut Cx) {
 }
 pub fn prefab(cx: &mut Cx, things: Vec<ThingId>, dir: &str) {
     let name = things.first().and_then(|t| cx.ed.docs.p.get(*t, "name"));
-    let name = name.as_ref().and_then(|n| n.as_str()).unwrap_or_default().replace('/', "_");
+    let name = name.as_ref().and_then(|n| n.as_str()).unwrap_or_default();
+    let name = last(name).to_string();
     let within = dir.strip_prefix("prefabs").unwrap_or_default().trim_matches('/').to_string();
     cx.ed.library.desk.making = Some((things, within));
     let hint = "Letters, digits, _ and -. A copy of it stands in the scene from now on";
@@ -103,7 +110,7 @@ fn make(cx: &mut Cx, name: &str) {
     let name = join(&dir, name.trim());
     let new = cx.ed.edit(&format!("Make the prefab {name}"), |p| {
         Named::Prefab.check(&name)?;
-        p.make_prefab(&things, &name, None)
+        super::make_prefab(p, &things, &name)
     });
     if let Some(id) = new {
         cx.ed.select.only(id);
@@ -126,7 +133,7 @@ pub fn open(cx: &mut Cx, card: &Card) {
 pub fn moves(cx: &Cx, step: u64) -> Option<Moves> {
     cx.ed.library.desk.done.iter().find(|d| d.0 == step).map(|d| d.1.clone())
 }
-pub fn followed(cx: &mut Cx, moves: Moves) {
+fn follow(cx: &mut Cx, moves: Moves) {
     cx.ed.library.desk.done.push((cx.ed.docs.p.step_id(), moves.clone()));
     after(cx, &moves, true);
 }

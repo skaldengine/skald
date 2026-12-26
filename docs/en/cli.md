@@ -805,7 +805,7 @@ Lists the [demo games](demos.md), how large they are and where to get them. They
 
 ### `skald file`
 
-Finds, moves, copies and deletes files of the game and keeps every place right that names them: scenes, prefabs, materials, scripts, `game.toml`. Works without a graphics card, also while the editor is open.
+Finds, moves, copies and deletes files of the game and keeps every place right that names them: scenes, prefabs, materials, scripts, `game.toml`, all of it or nothing. What cannot be done, such as a model in a subfolder, is refused before anything changes. Works without a graphics card, also while the editor is open.
 
 ```sh
 skald file uses model:rock                    # every line that names it

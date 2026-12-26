@@ -262,7 +262,7 @@ fn commands_say_what_would_change_and_do_it() {
     assert!(uses.warnings[0].contains("scripts/s.luau:5 puts a name together that may be rock"));
     let with = json!({ "file": "models/rock.skraw", "to": "models/stone.skraw", "dry": true });
     let dry = act("file.move", with.clone()).unwrap();
-    assert_eq!((dry.changed.len(), dry.changed[0].new.clone()), (4, json!("stone")));
+    assert_eq!((dry.changed.len(), dry.changed[0].new.clone()), (5, json!("stone")));
     assert!(act("file.folder", json!({ "path": "models", "dry": true })).is_err());
     assert_eq!(all(&g), before);
     let mut with = with;

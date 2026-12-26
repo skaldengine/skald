@@ -22,8 +22,7 @@ impl Project {
     pub fn carry_out(&mut self, plan: &Plan) -> Result<Option<PathBuf>> {
         ensure!(plan.refusals.is_empty(), "{}", plan.refusals.join(". "));
         ensure!(!plan.moves.is_empty(), "There is nothing to move");
-        let saved = self.save()?;
-        ensure!(saved.blocked.is_empty(), "Both sides changed {}, decide that first", saved.blocked[0].file);
+        self.save_first()?;
         for (from, to) in &plan.moves {
             match to {
                 Some(to) => self.may_be(to).and_then(|_| self.has_room(from, to))?,
@@ -51,6 +50,7 @@ impl Project {
         let mut step = self.step_of(&plan.label, shifts);
         self.play(&step, false);
         self.turn(&mut step, true)?;
+        self.declared_again(&step);
         self.keep(step);
         Ok(Some(bin).filter(|_| plan.moves.iter().any(|m| m.1.is_none())))
     }
@@ -110,6 +110,11 @@ impl Project {
             Err(b) => Err(e.context(format!("Not everything could be put back ({b:#})"))),
         }
     }
+    pub(in crate::project) fn save_first(&mut self) -> Result<()> {
+        let saved = self.save()?;
+        ensure!(saved.blocked.is_empty(), "Both sides changed {}, decide that first", saved.blocked[0].file);
+        Ok(())
+    }
     fn names(&self, s: &Step, after: bool) -> Vec<String> {
         let shifted = |f: &String| {
             s.shifts.iter().filter(|_| after).find_map(|s| match s {
@@ -118,6 +123,13 @@ impl Project {
             })
         };
         s.diffs.iter().map(|d| shifted(&d.file).unwrap_or_else(|| d.file.clone())).collect()
+    }
+    pub(in crate::project) fn ends(&self, s: &Step) -> Vec<String> {
+        let both = |s: &Shift| match s {
+            Shift::Carry { from, to, .. } => [self.rel(from), self.rel(to)],
+            Shift::Folder(_) => [None, None],
+        };
+        s.shifts.iter().flat_map(both).flatten().collect()
     }
     fn agree(&self, files: &[String]) -> Result<()> {
         for f in files {

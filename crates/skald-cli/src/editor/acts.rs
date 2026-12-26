@@ -3,10 +3,10 @@ use crate::{
     acts,
     dev::{Dev, Request, running, seen},
 };
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
-use skald_edit::actions::{ALL, Answer, Args, Effect, find};
+use skald_edit::actions::{ALL, Args, Effect, find};
 use skald_editor::{Cx, Editor, library, naming, toast::Tone};
 use std::{cell::RefCell, time::Instant};
 
@@ -38,6 +38,8 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     let action = find(ALL, &r.cmd)?;
     let changes = action.effect == Effect::Changes && !args.yes("dry");
     let walks = changes && action.group() == "edit";
+    let carries = changes && (action.group() == "file" || action.name == "scene.new");
+    ensure!(!carries || !ed.play.on(), "The game is running in the editor. Stop it, then files can move");
     let mut asked = args;
     if walks {
         asked.0.insert("dry".into(), json!(true));
@@ -50,8 +52,8 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
         let count = answer.more.get("text").and_then(Value::as_array).map_or(0, Vec::len);
         naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count)?;
     }
-    if changes && (action.group() == "file" || action.name == "scene.new") {
-        library::followed(&mut Cx { ed: &mut *ed, live: None }, moved(&answer));
+    if carries {
+        library::moved(&mut Cx { ed: &mut *ed, live: None }, answer.more.get("moved"));
     }
     if changes {
         let step = answer.undo.clone().unwrap_or_else(|| acts::help::spoken(&r.cmd));
@@ -64,8 +66,4 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
         }
     }
     acts::told(&r.cmd, answer)
-}
-fn moved(answer: &Answer) -> Vec<(String, Option<String>)> {
-    let all = answer.more.get("moved").and_then(Value::as_array).into_iter().flatten();
-    all.filter_map(|m| Some((m["from"].as_str()?.to_string(), m["to"].as_str().map(String::from)))).collect()
 }
