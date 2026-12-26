@@ -1,5 +1,6 @@
 use super::desk::Desk;
 use skald_editor::{quality, toast::Tone};
+use skald_render::PRESETS;
 use std::env::var_os;
 
 pub(super) const SCALE: f32 = 0.75;
@@ -23,7 +24,9 @@ impl Desk {
             g.world.borrow_mut().desk.settings.begin_with(wish);
         }
         s.e.obey(true);
-        s.e.r.quality.scale = SCALE;
+        if wish != PRESETS[0] {
+            s.e.r.quality.scale = SCALE;
+        }
         self.views.stir(60);
         if prefs.quality.is_empty() && small && !prefs.quality_told {
             prefs.quality_told = true;

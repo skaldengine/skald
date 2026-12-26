@@ -719,7 +719,7 @@ A view that nobody sees costs nothing. With both beside each other every picture
 
 ### Quality
 
-On a small graphics card, one in the processor with less than 6 GB of memory, the editor and Play begin with the quality *low*, and say so once. *Settings* (Ctrl+,) → *Quality of the pictures* changes it for all games of this folder, also while the game runs, and what you choose there stays. *By the card* is the usual way: *low* on a small card, elsewhere what the game begins with. This is only about the editor: a finished game [chooses for itself](settings.md#quality) at its first start.
+On a small graphics card, one in the processor with less than 6 GB of memory, the editor and Play begin with the quality *low*, and say so once. *Settings* (Ctrl+,) → *Quality of the pictures* changes it for all games of this folder, also while the game runs, and what you choose there stays. *Low* draws half the width and height, as in a game, the others three quarters. *By the card* is the usual way: *low* on a small card, elsewhere what the game begins with. This is only about the editor: a finished game [chooses for itself](settings.md#quality) at its first start.
 
 ### Going back in time
 
