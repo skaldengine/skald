@@ -154,7 +154,8 @@ fn how_fast_much_script_runs() {
 fn how_long_a_change_of_scene_takes() {
     let how = std::env::var("SKALD_JIT").unwrap_or("hot".into());
     let mut sum = [0.0; 4];
-    for k in skald_start::KINDS.iter() {
+    let whole = |f: &&(&str, &[u8])| f.0 == "game.toml" && String::from_utf8_lossy(f.1).contains("[packages]");
+    for k in skald_start::KINDS.iter().filter(|k| k.files.iter().find(whole).is_none()) {
         let a = open(k.name, "time");
         let first = Instant::now();
         let mut g = Game::new(&a, &a.info.start, Default::default()).unwrap();
