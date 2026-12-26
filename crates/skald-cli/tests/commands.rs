@@ -193,7 +193,7 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     let no_tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Scene", "gone": true}});
     let scene = |name: &str| json!({"eval": {"code": "return world.scene", "is": name}});
     let mut editor = open.editor(&json!([
-        {"settle": 60}, {"await": label},
+        {"settle": 60}, {"await": &label},
         {"key": "Ctrl+Z"}, {"wait": 5}, {"key": "Ctrl+S"}, {"wait": 5},
         {"run": "scene.rename"}, {"wait": 10}, {"key": "Ctrl+A"}, {"type": "mill"}, {"key": "Enter"},
         {"await": "skald edit undo"}, {"settle": 60}, tab("start"), no_tab("mill"), scene("start"),
