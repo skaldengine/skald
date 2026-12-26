@@ -117,6 +117,7 @@ impl World {
             }
         }
         w.bonds.retain(|b| b.hurt < f32::MAX);
+        let knocked = w.knock(s);
         let loose = |c: &super::Chip| w.lump(c).is_some_and(|l| !l.fixed);
         let landed = s.felt.is_some_and(|k| k > 0 && w.chips.get(k as usize - 1).is_some_and(loose));
         let push = |c: &super::Chip| match s.felt {
@@ -124,7 +125,7 @@ impl World {
             _ => (0.7, 0.35),
         };
         let push: Vec<_> = w.chips.iter().map(push).collect();
-        if tears.is_empty() {
+        if tears.is_empty() && !knocked {
             self.shove_chips(id, s, reach, &push);
             if wide {
                 self.others.cracked(id);
@@ -137,7 +138,9 @@ impl World {
         self.part(id);
         self.shove_chips(id, s, reach, &push);
         self.others.broke(id, Some((s.at, s.impulse)));
-        self.tell_break(id, &tears);
+        if !tears.is_empty() {
+            self.tell_break(id, &tears);
+        }
         ((1.0 - (left + j * (1.0 - SPENT)) / j.max(1e-3)) / s.edge()).clamp(0.12, 1.0)
     }
     pub(super) fn shove_chips(&mut self, id: u32, s: &Smash, reach: f32, push: &[(f32, f32)]) {

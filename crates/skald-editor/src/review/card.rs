@@ -30,17 +30,17 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, task: u64, f: &Foreign) {
     look.outer_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(RichText::new(icon).size(15.0).color(color));
             let title = Label::new(theme::strong(&name).color(theme::BRIGHT)).truncate().sense(Sense::click());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if small(ui, icons::CHECK, &format!("Accept {name}"), "Accept. It counts already, only the mark goes") {
-                    accept(cx, &[pick], None);
-                }
                 if small(ui, icons::X, &format!("Reject {name}"), "Reject. Only this goes back, your work stays") {
                     reject(cx, vec![pick], None);
                 }
+                if small(ui, icons::CHECK, &format!("Accept {name}"), "Accept. It counts already, only the mark goes") {
+                    accept(cx, &[pick], None);
+                }
                 ui.label(RichText::new(word).size(11.5).color(color));
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.label(RichText::new(icon).size(15.0).color(color));
                     if ui.add(title).on_hover_text("Show it").clicked() && !f.removed() {
                         crate::inside::make_way(cx, f.thing);
                         cx.ed.select.only(f.thing);

@@ -34,7 +34,7 @@ This page names everything a script can call, by object. A subject with a page o
 
 ### The smallest script
 
-`skald new mygame --kind thirdperson` brings a scene `start` with a hero and a crystal. This is a whole script for it, in place of the one that comes with it: the hero walks, the camera follows, and the crystal can be taken.
+`skald new mygame --kind thirdperson` brings a scene `start` with a hero and a crystal. This is a whole script for it, in place of the one that comes with it: the hero walks, the camera follows, and the crystal can be taken. The line `crystal = { text = "Touch" }` in the scene belongs to the old game, take it out.
 
 ```lua
 -- scripts/start.luau

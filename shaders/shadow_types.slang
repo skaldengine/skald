@@ -21,14 +21,17 @@ struct LampMap {
     float3 dir;
     float size;
     float3 pos;
-    uint one;
-    uint faces[6];
-    uint2 pad;
+    float wide;
+};
+struct LampFace {
+    float3 pos;
+    uint map;
 };
 struct Shades {
     Ref<Cascade> maps;
     Ref<LampMap> lamps;
     Ref<uint> of_lamp;
+    Ref<LampFace> faces;
     uint count;
     uint size;
     uint soft;

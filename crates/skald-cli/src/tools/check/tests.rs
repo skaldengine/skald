@@ -55,6 +55,14 @@ fn a_sky_that_is_not_there_is_a_mistake() {
     assert_eq!(place.mistakes("plain"), "");
 }
 #[test]
+fn a_mistake_is_told_once() {
+    let place = Place::new("once");
+    place.put("games/plain/scripts/start.luau", "require('skald/player').new(world:spawn({ name = 'cube' }))\n");
+    let says = place.mistakes("plain");
+    assert_eq!(says.matches("skald/move needs a character").count(), 1, "{says}");
+    assert!(says.contains("'cube' is none"), "{says}");
+}
+#[test]
 fn planted_mistakes_are_found() {
     let found = Place::new("wrong").mistakes("wrong");
     for says in [

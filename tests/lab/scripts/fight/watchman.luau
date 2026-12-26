@@ -43,7 +43,7 @@ on("phase", function(ev)
             k.pos = p + (e:bone("hand_l") - p) * q + UP * 1.4 * math.sin(math.pi * q)
             k:rotate(70 + 540 * q, 0, -80 * (1 - q))
         end)
-        k:attach(e, "hand_left", v3(0.10, 0, 0))
+        k:attach(e, "hand_l", v3(0.10, 0, 0))
         S.twohanded = true
         audio:play("clatter", { pos = k.pos, vol = 0.9 })
         e:base("two")

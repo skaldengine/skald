@@ -912,7 +912,7 @@ height = 1.8
 | `sling` | – | Bone of the loops the scabbard hangs in. They follow it while it is on the body and stay behind when a hand takes it |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
-The weapon becomes its own entity called `<entity name>_waffe`.
+The weapon becomes its own entity called `<name>_weapon`.
 
 ### Humanoid skeleton
 

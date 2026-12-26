@@ -173,7 +173,7 @@ print(block:shade())                      -- what scripts have set here, or nil
 world:shade("ice", { rim = v3(1, 0, 0) }) -- the material everywhere
 ```
 
-In a scene, `shade = { melt = 0.5 }` in an `[[entity]]` or `[[place]]` does the same for one thing or one group.
+In a scene, `shade = { melt = 0.5 }` in an `[[object]]` or `[[place]]` does the same for one thing or one group.
 
 Values may change in every frame, that compiles nothing. Those of a thing go before those of a material, those before `materials.toml`. Both are part of a saved game. An `Image` can be exchanged as well, but the texture set has to be used by some material of the scene, otherwise it is not loaded and shows white.
 

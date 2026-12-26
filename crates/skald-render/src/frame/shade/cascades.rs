@@ -14,6 +14,7 @@ pub struct Lamps {
     pub most: usize,
     pub size: u32,
     pub faces: usize,
+    pub again: usize,
     pub triangles: u32,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -29,14 +30,14 @@ pub const BASIC: Grade = Grade {
     size: 1024,
     soft: false,
     triangles: 150_000,
-    lamps: Lamps { most: 4, size: 256, faces: 6, triangles: 50_000 },
+    lamps: Lamps { most: 4, size: 256, faces: 8, again: 3, triangles: 50_000 },
 };
 pub const MODEST: Grade = Grade {
     reach: &[10.0, 35.0, 120.0, 420.0],
     size: 2048,
     soft: true,
     triangles: 800_000,
-    lamps: Lamps { most: 24, size: 340, faces: 12, triangles: 250_000 },
+    lamps: Lamps { most: 24, size: 340, faces: 12, again: 12, triangles: 250_000 },
 };
 impl Grade {
     pub fn of(gpu: &Gpu) -> Self {
@@ -84,6 +85,9 @@ impl Fit {
     pub fn meets(&self, p: Vec3, r: f32) -> bool {
         let d = self.seen(p);
         d.x.abs().max(d.y.abs()) <= self.half + r && d.z + r >= -BELOW * self.reach && r * 3.0 > self.texel
+    }
+    pub fn roams(&self) -> f32 {
+        self.half * 2.0 - self.reach
     }
     pub fn range(&self) -> f32 {
         BELOW * self.reach + TOWARDS

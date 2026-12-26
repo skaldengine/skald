@@ -38,10 +38,10 @@ color = [0.020, 0.070, 0.075]
 swell = { height = 3.2, length = 58, dir = 88, spread = 0.32 }
 sim = { cell = 0.4, center = [0, -21], size = [150, 112], edge = "sea", rough = 1.2 }
 
-[[entity]]
+[[object]]
 name = "ground"
 model = "water_coast"
-[[entity]]
+[[object]]
 name = "lighthouse"
 model = "water_tower"
 pos = [47, 0, -22]
@@ -51,21 +51,21 @@ light = { pos = [0, 14.5, 0], color = [1.0, 0.82, 0.5], power = 260, radius = 0.
 glow = 6
 
 # ---------------- Scans on the cliffs and in the surf
-[[entity]]
+[[object]]
 name = "rock_1"
 model = "water_block"
 pos = [-7.5, -0.7, 2.5]
 rot = [30, 8, 0]
 scale = 1.5
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "rock_2"
 model = "water_block"
 pos = [3.2, -0.9, -1.5]
 rot = [140, 0, 12]
 scale = 1.8
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "rock_3"
 model = "water_block"
 pos = [10.5, -0.4, 5.6]
@@ -73,21 +73,21 @@ rot = [220, -6, 0]
 scale = 1.1
 collider = { shape = "mesh" }
 
-[[entity]]
+[[object]]
 model = "water_barrel"
 name = "barrel"
 pos = [-1.5, 0.6, -6]
 rot = [40, 90, 0]
-mass = 60
+body.mass = 60
 collider = { shape = "cylinder", size = [0.33, 0.46] }
-[[entity]]
+[[object]]
 model = "water_beam"
 name = "driftwood"
 pos = [6, 0.6, -10]
 rot = [70, 0, 0]
-mass = 55
+body.mass = 55
 collider = { shape = "box", size = [0.11, 0.11, 1.3] }
-[[entity]]
+[[object]]
 name = "boat"
 model = "water_boat"
 pos = [2, 0.2, -52]
@@ -95,7 +95,7 @@ rot = [10, 0, 0]
 boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 750, ballast = 0.3 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [5.5, 0, 15.5]

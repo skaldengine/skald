@@ -41,17 +41,17 @@ clear = 7
 color = [0.012, 0.070, 0.085]
 sea = { delay = 20 }           # follows the weather faster than a real one, so that there is something to see
 
-[[entity]]
+[[object]]
 name = "boat"
 model = "water_boat"
 pos = [0, 0.3, 0]
 rot = [30, 0, 0]
 boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 700, ballast = 0.32, speed = 8, accel = 2.4, turn = 40, skim = 0.4 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
-[[entity]]
+[[object]]
 name = "barrel"
 model = "water_barrel"
 pos = [-7, 0.4, -9]
 rot = [40, 90, 0]
-mass = 60
+body.mass = 60
 collider = { shape = "cylinder", size = [0.33, 0.46] }

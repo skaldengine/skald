@@ -72,6 +72,9 @@ impl New {
         t
     }
 }
+pub fn command() -> clap::Command {
+    <Opts as clap::CommandFactory>::command()
+}
 pub fn wants(words: &[String]) -> bool {
     words[0] == "sound" && words.get(1).is_some_and(|w| ["list", "new", "help"].contains(&w.as_str()))
 }

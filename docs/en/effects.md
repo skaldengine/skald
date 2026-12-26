@@ -86,7 +86,7 @@ The ground flashes with the sparks. An effect that consists of these three, some
 On a thing in the scene:
 
 ```toml
-[[entity]]
+[[object]]
 name = "torch"
 model = "torch"
 pos = [2, 0, -3]

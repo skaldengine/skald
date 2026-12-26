@@ -39,7 +39,7 @@ end
 function start()
     camera.yaw, camera.pitch, camera.dist = hero.yaw, 6, 3.4
     grip = world:spawn({ pos = hero.pos })
-    grip:attach(hero, "hand", v3(0, -0.02, -0.02))
+    grip:attach(hero, "hand_r", v3(0, -0.02, -0.02))
     candles_set(store.candles or 130)
 end
 

@@ -5,6 +5,7 @@ mod fields;
 mod grip;
 mod head;
 mod look;
+mod near;
 mod paint;
 mod replay;
 mod shapes;
@@ -80,6 +81,7 @@ pub struct Screens {
     trying: bool,
     find: String,
     view: View,
+    near: near::Near,
     shot: Shot,
     seen: Option<Arc<Screen>>,
     grip: Option<grip::Grip>,
@@ -99,6 +101,7 @@ impl Default for Screens {
             trying: false,
             find: String::new(),
             view: View::default(),
+            near: near::Near::default(),
             shot: Shot::default(),
             seen: None,
             grip: None,
@@ -136,6 +139,7 @@ impl crate::Editor {
         if s.file != file {
             (s.file, s.pick, s.next, s.view) = (file.into(), None, None, View::default());
             (s.seen, s.grip) = (None, None);
+            s.near.again();
         }
         self.show.push(PANEL.id.into());
         true
@@ -164,7 +168,7 @@ impl Panel for Window {
         cx.ed.screens.follow(&screen);
         let area = ui.available_rect_before_wrap();
         let (left, rest) = area.split_left_right_at_x(area.left() + (area.width() * 0.22).clamp(130.0, 240.0));
-        let (mid, right) = rest.split_left_right_at_x(rest.right() - (rest.width() * 0.36).clamp(200.0, 330.0));
+        let (mid, right) = rest.split_left_right_at_x(rest.right() - (rest.width() * 0.36).clamp(240.0, 330.0));
         let line = Stroke::new(1.0, theme::LINE);
         ui.painter().vline(left.right(), area.y_range(), line);
         ui.painter().vline(right.left(), area.y_range(), line);

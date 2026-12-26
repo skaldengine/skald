@@ -1,4 +1,3 @@
-use crate::theme::icons;
 use anyhow::Result;
 use glam::{Vec2, Vec3};
 use skald_asset::{
@@ -13,25 +12,29 @@ pub const MATERIAL: &str = "block";
 pub struct Form {
     pub model: &'static str,
     pub title: &'static str,
-    pub icon: &'static str,
     pub rises: bool,
     make: fn(&mut Body),
 }
-const fn form(model: &'static str, title: &'static str, icon: &'static str, make: fn(&mut Body)) -> Form {
-    Form { model, title, icon, rises: false, make }
+const fn form(model: &'static str, title: &'static str, make: fn(&mut Body)) -> Form {
+    Form { model, title, rises: false, make }
 }
 pub const FORMS: &[Form] = &[
-    form("block_box", "Box", icons::CUBE, |b| b.cuboid(v(-0.5, 0.0, -0.5), v(0.5, 1.0, 0.5))),
-    Form { rises: true, ..form("block_ramp", "Ramp", icons::TRIANGLE, ramp) },
-    Form { rises: true, ..form("block_stairs", "Stairs", icons::STAIRS, stairs) },
-    form("block_cylinder", "Cylinder", icons::CYLINDER, |b| b.pillar(0.5, 0.5)),
-    form("block_cone", "Cone", icons::TRAFFIC_CONE, |b| b.pillar(0.5, 0.0)),
-    form("block_door", "Wall with a door", icons::DOOR_OPEN, |b| frame(b, 0.0, 0.75)),
-    form("block_window", "Wall with a window", icons::FRAME_CORNERS, |b| frame(b, 0.35, 0.75)),
-    form("block_arch", "Arch", icons::BRIDGE, arch),
+    form("block_box", "Box", |b| b.cuboid(v(-0.5, 0.0, -0.5), v(0.5, 1.0, 0.5))),
+    Form { rises: true, ..form("block_ramp", "Ramp", ramp) },
+    Form { rises: true, ..form("block_stairs", "Stairs", stairs) },
+    form("block_cylinder", "Cylinder", |b| b.pillar(0.5, 0.5)),
+    form("block_sphere", "Sphere", |b| b.turned(&[(0.5, -90.0, 90.0)])),
+    form("block_cone", "Cone", |b| b.pillar(0.5, 0.0)),
+    form("block_door", "Wall with a door", |b| frame(b, 0.0, 0.75)),
+    form("block_window", "Wall with a window", |b| frame(b, 0.35, 0.75)),
+    form("block_arch", "Arch", arch),
+];
+const WHOLE: &[Form] = &[
+    form("block_capsule", "Capsule", |b| b.turned(&[(0.5, -90.0, 0.0), (1.5, 0.0, 90.0)])),
+    form("block_plane", "Plane", |b| b.cuboid(v(-5.0, -0.1, -5.0), v(5.0, 0.0, 5.0))),
 ];
 pub fn find(model: &str) -> &'static Form {
-    FORMS.iter().find(|f| f.model == model).unwrap_or(&FORMS[0])
+    FORMS.iter().chain(WHOLE).find(|f| f.model == model).unwrap_or(&FORMS[0])
 }
 fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
@@ -66,6 +69,36 @@ impl Body {
         for i in 0..p.len() {
             let (a, b) = (p[i], p[(i + 1) % p.len()]);
             self.face(&[a.extend(z1), a.extend(z0), b.extend(z0), b.extend(z1)]);
+        }
+    }
+    fn turned(&mut self, balls: &[(f32, f32, f32)]) {
+        const AROUND: usize = 48;
+        let line: Vec<(Vec2, Vec2)> = balls
+            .iter()
+            .flat_map(|(y, from, to)| (0..=((to - from) / 7.5) as usize).map(move |i| (*y, from + i as f32 * 7.5)))
+            .map(|(y, deg)| {
+                let out = if deg.abs() > 89.9 { Vec2::Y * deg.signum() } else { Vec2::from_angle(deg.to_radians()) };
+                (out * 0.5 + Vec2::Y * y, out)
+            })
+            .collect();
+        let around = |i: usize, q: Vec2| {
+            let (s, c) = ((i % AROUND) as f32 / AROUND as f32 * TAU).sin_cos();
+            v(q.x * c, q.y, -q.x * s)
+        };
+        for (i, w) in (0..AROUND).flat_map(|i| line.windows(2).map(move |w| (i, w))) {
+            let (low, high) = (w[0], w[1]);
+            let mut ring = vec![(i, low), (i + 1, low), (i + 1, high), (i, high)];
+            if high.0.x == 0.0 {
+                ring.pop();
+            }
+            if low.0.x == 0.0 {
+                ring.remove(1);
+            }
+            let from = self.m.vertices.len();
+            self.face(&ring.iter().map(|(i, q)| around(*i, q.0)).collect::<Vec<_>>());
+            for (x, (i, q)) in self.m.vertices[from..].iter_mut().zip(&ring) {
+                x.normal = pack_normal(around(*i, q.1).normalize());
+            }
         }
     }
     fn pillar(&mut self, low: f32, high: f32) {
@@ -128,12 +161,15 @@ fn arch(b: &mut Body) {
     }
 }
 
+pub fn body(f: &Form) -> RawMesh {
+    let mut b = Body::default();
+    (f.make)(&mut b);
+    b.m
+}
 pub fn supply(game: &Path, f: &Form) -> Result<()> {
     let to = game.join("models").join(format!("{}.skraw", f.model));
     if !to.exists() {
-        let mut b = Body::default();
-        (f.make)(&mut b);
-        b.m.save(&to)?;
+        body(f).save(&to)?;
     }
     let dir = game.join("textures");
     if !dir.join(format!("{MATERIAL}_base.png")).exists() {
@@ -159,11 +195,6 @@ fn grid() -> Surface {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn body(f: &Form) -> RawMesh {
-        let mut b = Body::default();
-        (f.make)(&mut b);
-        b.m
-    }
     #[test]
     fn forms_are_whole() {
         for f in FORMS {
@@ -187,7 +218,7 @@ mod tests {
     }
     #[test]
     fn forms_can_be_cooked() {
-        for f in FORMS {
+        for f in FORMS.iter().chain(WHOLE) {
             body(f).cook(&[], &[]).unwrap();
         }
     }

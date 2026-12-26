@@ -160,6 +160,27 @@ fn a_followed_tree_is_a_new_tree() {
 }
 
 #[test]
+fn a_child_changed_in_the_file_stands_where_the_file_says_below_a_parent_a_script_has_moved() {
+    let (a, mut w) = world("objects_moved_parent", HOUSE, &[]);
+    let mut f = Follow::adopt(&w);
+    let house = id(&w, "house");
+    w.get_mut(house).unwrap().pos.x = 9.0;
+    w.settle();
+    assert_eq!(w.get(id(&w, "house/lamp")).unwrap().pos.x, 9.0);
+    let text = HOUSE.replace("light.power = 3", "light.power = 5");
+    a.unsaved.replace([("scenes/s.toml".into(), text.into())].into());
+    w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+    let from_file = Game::world(&a, "s").unwrap();
+    let told = from_file.get(id(&from_file, "house/lamp")).unwrap().pos;
+    let lamp = w.get(id(&w, "house/lamp")).unwrap().pos;
+    assert!(lamp.distance(told) < 0.01, "the lamp is at {lamp}, the file says {told}");
+    assert_eq!(w.get(house).unwrap().pos.x, 9.0);
+    w.get_mut(house).unwrap().pos.x = 10.0;
+    w.settle();
+    assert!((w.get(id(&w, "house/lamp")).unwrap().pos.x - told.x - 1.0).abs() < 0.01);
+}
+
+#[test]
 fn a_script_places_a_prefab_of_objects() {
     let post = "[root]\nmodel = \"worm\"\n[[object]]\nname = \"lamp\"\npos = [0, 2, 0]\nlight.power = 3\n";
     let (_, mut w) = world("objects_spawn", "preload = [\"post\"]\n", &[("prefabs/post.toml", post)]);

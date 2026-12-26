@@ -102,7 +102,12 @@ impl Desk {
         let mut stale = if let Some(t) = &mut self.together {
             t.frame(s, ed, keys, &mut self.steps, window, over)?
         } else if on {
-            super::play::frame(s, ed, keys, (&mut self.steps, &mut self.rewind), window, over)?
+            let wound = ed.play.winding.is_some();
+            let stale = super::play::frame(s, ed, keys, (&mut self.steps, &mut self.rewind), window, over)?;
+            if wound && ed.play.winding.is_none() {
+                self.views.stir(40);
+            }
+            stale
         } else {
             if !s.e.arrive(Duration::from_millis(8))? {
                 self.views.stir(40);
@@ -122,6 +127,9 @@ impl Desk {
             s.e.unseen();
         }
         self.fresh = first || second;
+        if on && self.fresh {
+            s.seen();
+        }
         let flat = if on { &s.e.second.flat } else { &s.e.flat };
         let flat = ask.and_then(|p| Some((p, flat.as_ref()?)));
         let hit = flat.map(|(p, (cam, v))| owner::pick(v, cam, p, ed.look.size));

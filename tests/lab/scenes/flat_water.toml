@@ -113,15 +113,15 @@ kind = "spores"
 amount = 0.25
 color = [0.5, 1.4, 1.2]
 
-[[entity]]
+[[object]]
 name = "gate"
 sprite = { image = "cave/gate", order = -1 }
 pos = [22, 6]
-[[entity]]
+[[object]]
 name = "portal"
 sprite = { image = "cave/pane", effect = "flat_portal", values = [1, 1.6, 0, 0], order = -2 }
 pos = [22, 6]
-[entity.light]
+[object.light]
 pos = [0, 1.7, 1.2]
 color = [0.25, 0.75, 1.0]
 power = 1.8
@@ -171,17 +171,17 @@ rows = '''
 [[place]]
 tags = ["crate"]
 sprite = "cave/crate"
-body = { kind = "loose", size = [1, 1], buoyancy = 1.8, shadow = true }
+body2d = { kind = "loose", size = [1, 1], buoyancy = 1.8, shadow = true }
 rows = '''
 12.7  6.5
 14.2  8
 '''
-[[entity]]
+[[object]]
 name = "lamp"
 sprite = { image = "cave/lantern", glow = 2.2, order = 3 }
 pos = [15, 9.4]
-body = { kind = "loose", size = [0.6, 0.9], offset = [0, -0.6], mass = 2, drag = 0.4 }
-[entity.light]
+body2d = { kind = "loose", size = [0.6, 0.9], offset = [0, -0.6], mass = 2, drag = 0.4 }
+[object.light]
 pos = [0, -0.7, 0.9]
 color = [1.0, 0.62, 0.28]
 power = 2.6

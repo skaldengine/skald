@@ -22,7 +22,7 @@ Keep `skald dev` running: every file you save appears at once.
 | how the figure moves, how far away the camera is | `move` and `view` in `scripts/start.luau` |
 | what stands where, light, weather | `scenes/start.toml` |
 | another figure | `model` in `characters/wanderer.toml`, bring one in with `skald import figure.glb` |
-| what happens when the crystal is touched | `run` in `scripts/start.luau` |
+| what happens when the crystal is touched | `Crystal:answer` in `scripts/components/crystal.luau` |
 | other keys | `input.toml`. Players change them in the settings too |
 
 People to talk to are in `skald new mystory --kind story`, enemies in `skald docs ai`, doors, coins and switches in `skald docs building-blocks`.

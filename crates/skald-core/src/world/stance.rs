@@ -17,6 +17,7 @@ pub struct Stance {
     pub ease: f32,
     pub ease_v: f32,
     pub stuck: f32,
+    pub still: f32,
     pub climb: f32,
 }
 impl Default for Stance {
@@ -35,6 +36,7 @@ impl Default for Stance {
             ease: 0.0,
             ease_v: 0.0,
             stuck: 0.0,
+            still: 0.0,
             climb: 0.0,
         }
     }

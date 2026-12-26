@@ -49,27 +49,9 @@ fn walk(thing: ThingId, over: &str, path: &str, v: &Value, out: &mut Vec<Fact>) 
     }
 }
 pub fn create(cx: &mut Cx, name: &str) {
-    let name = name.trim().replace([' ', '-'], "_");
-    let ok = |c: char| c.is_alphanumeric() || c == '_' || c == '.';
-    if name.is_empty() || !name.chars().all(ok) || name.split('.').any(str::is_empty) {
-        let e = "A fact is called like gate_open or mara.met, with letters, digits and _";
-        return cx.ed.toasts.add(crate::toast::Tone::Bad, e);
+    if let Some(made) = cx.ed.begin_new("fact", name) {
+        cx.ed.story.find = made.name;
     }
-    cx.ed.edit(&format!("New fact {name}"), |p| {
-        p.open_or_create(FILE)?;
-        let Some((group, own)) = name.split_once('.') else {
-            let root = p.root(FILE).unwrap();
-            return p.set(root, &name, json!(false));
-        };
-        match p.table(FILE, group) {
-            Some(t) => p.set(t, own, json!(false)),
-            None => {
-                let t = p.add_table(FILE, group, false, json!({}))?;
-                p.set(t, own, json!(false))
-            }
-        }
-    });
-    cx.ed.story.find = name;
 }
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx) {

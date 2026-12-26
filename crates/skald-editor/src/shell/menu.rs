@@ -56,7 +56,10 @@ fn items(ui: &mut Ui, cx: &mut Cx, at: &str, list: &[(String, Target)]) {
         done.push(sub);
         let inside = |m: &str| m.strip_prefix(sub).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
         let inner: Vec<_> = list.iter().filter(|(m, _)| inside(m)).cloned().collect();
-        ui.menu_button(format!("{}   {}", icons::DOTS_THREE, &sub[from..]), |ui| items(ui, cx, sub, &inner));
+        ui.menu_button(format!("{}   {}", icons::DOTS_THREE, &sub[from..]), |ui| {
+            ui.set_max_width(300.0);
+            items(ui, cx, sub, &inner);
+        });
     }
 }
 fn windows(ui: &mut Ui, cx: &mut Cx) {

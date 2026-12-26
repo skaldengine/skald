@@ -1,4 +1,6 @@
 use crate::{editor::Editor, toast::Tone};
+use anyhow::{Result, ensure};
+use serde_json::{Value, json};
 use skald_edit::{PlayChange, Played};
 use std::{
     path::PathBuf,
@@ -17,6 +19,7 @@ pub struct Changes {
     kept: Option<u64>,
     closed: Option<u64>,
     live: Vec<PlayChange>,
+    clean: bool,
     seen: Option<(u64, Instant)>,
     written: Option<(u64, Instant)>,
     pub(super) lost: bool,
@@ -56,6 +59,7 @@ impl Editor {
             let ticked: Vec<bool> = played.changes.iter().map(free).collect();
             let clear = played.changes.iter().all(|l| l.meanwhile.is_none());
             (self.play.changes.base, self.play.changes.played) = (self.docs.p.step_id(), Some(played));
+            self.play.changes.clean = !self.docs.p.is_dirty();
             self.tick(ticked);
             if always && clear && self.ticked().is_some_and(|t| t.contains(&true)) {
                 self.keep_changes();
@@ -66,6 +70,38 @@ impl Editor {
         if let Some(then) = self.play.leave.take() {
             self.leave_for(then);
         }
+    }
+    pub(crate) fn has_played(&self) -> bool {
+        self.ticked().is_some()
+    }
+    pub(crate) fn was_saved_before_play(&self) -> bool {
+        self.play.changes.clean
+    }
+    pub(crate) fn told_changes(&mut self) -> Value {
+        self.watch_changes();
+        let (plays, ticked) = (self.play.on(), self.ticked());
+        if !plays && ticked.is_none() {
+            return json!([]);
+        }
+        let one = |(nr, l): (usize, &PlayChange)| {
+            let mut row = json!({"nr": nr + 1, "file": l.file, "object": l.name, "what": l.what});
+            row["old"] = l.old.clone();
+            row["new"] = l.new.clone();
+            if let Some(other) = &l.meanwhile {
+                row["meanwhile"] = json!(super::told::meanwhile(l, other));
+            }
+            row
+        };
+        self.play.changes.list(plays).iter().enumerate().map(one).collect()
+    }
+    pub(crate) fn keep_those(&mut self, on: Vec<bool>) -> Result<()> {
+        self.tick(on);
+        ensure!(
+            self.play.changes.kept.is_some(),
+            "this cannot be kept, somebody changed the same meanwhile. 'skald editor changes' shows where"
+        );
+        self.keep_changes();
+        Ok(())
     }
     pub(super) fn ticked(&self) -> Option<Vec<bool>> {
         let (c, now) = (&self.play.changes, self.docs.p.step_id());
@@ -118,7 +154,7 @@ impl Editor {
         let text = if count == 1 { "Kept 1 change".into() } else { format!("Kept {count} changes") };
         self.toasts.add(Tone::Good, text);
     }
-    pub(super) fn discard_changes(&mut self) {
+    pub(crate) fn discard_changes(&mut self) {
         if self.ticked().is_none() || self.docs.p.is_open() {
             return;
         }

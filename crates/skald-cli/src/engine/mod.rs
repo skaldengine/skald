@@ -75,6 +75,7 @@ pub struct Engine {
     pub applied: Applied,
     pub gentle: bool,
     fresh: bool,
+    pub rests: bool,
     snapping: Option<(String, Arc<Saves>)>,
     pub flat: aside::Shown,
     pub second: beside::Second,
@@ -121,6 +122,7 @@ impl Engine {
             applied: Applied::default(),
             gentle: false,
             fresh: false,
+            rests: false,
             snapping: None,
             flat: None,
             second: Default::default(),
@@ -143,6 +145,7 @@ impl Engine {
         self.ticked()
     }
     fn ready(&mut self, mut i: Input) -> Result<Option<Input>> {
+        self.rests = false;
         if self.waiting.is_some() {
             self.wait(Duration::from_millis(12))?;
             if self.waiting.is_some() {
@@ -180,6 +183,7 @@ impl Engine {
     }
     pub fn swap(&mut self, g: &mut Game) -> Result<()> {
         self.release();
+        self.rests = false;
         self.a.upload_luts(&mut self.r)?;
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
         std::mem::swap(&mut self.game, g);

@@ -16,10 +16,10 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 |---|---|
 | Project | A folder with a `game.toml`, begun with [`skald new --kind`](kinds-of-games.md) |
 | Scene | `scenes/<name>.toml` and its script `scripts/<name>.luau` |
-| GameObject | `[[entity]]` in a scene, `world:spawn{ … }` in a script |
+| GameObject | [`[[object]]`](objects.md) in a scene, `world:spawn{ … }` in a script |
 | Empty with children | A [prefab](scene-format.md#prefab-a-group-of-things-as-one), or `e:attach(other)`. There is no tree of things in a scene |
 | Prefab, prefab variant | `prefabs/<name>.toml`. A variant is another prefab that contains the first one |
-| Component from the Asset Store or your own | [Part](building-blocks.md#parts): `parts.door = { … }`, own ones in `scripts/parts/` |
+| Component from the Asset Store or your own | [Component](building-blocks.md#parts): `door = { … }`, [own ones](objects.md#your-own-components) in `scripts/components/` |
 | `MonoBehaviour` that runs a level | The script of the scene |
 | `Awake`, `Start`, `Update`, `OnGUI` | `Part.new`, `start()`, `tick(dt)`, `draw()` |
 | `FixedUpdate` | Not needed: `tick` runs once per simulation step |
@@ -30,7 +30,7 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 | `Instantiate`, `Destroy` | `world:spawn{ … }`, `e:remove()` |
 | `Physics.Raycast` | `world:ray(from, dir, max)` |
 | `RaycastCommand` | `world:rays(from, dirs, max)` |
-| `OnTriggerEnter` | [`parts.trigger`](building-blocks.md#trigger), events `entered` and `left` |
+| `OnTriggerEnter` | [`trigger`](building-blocks.md#trigger), events `entered` and `left` |
 | CharacterController | [`skald/move`](building-blocks.md#skaldmove) |
 | Netcode for GameObjects, Mirror, Photon | [`net.toml`](networking.md) and `net.on`, `net.send` |
 | Rigidbody | `mass = 12` at an [entity](scene-format.md#entity-a-thing) |
@@ -47,7 +47,7 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 | NavMeshAgent | `e:go_to(pos)`, see [Characters that think](ai.md). Nothing is baked by hand |
 | Behavior packages, state machines for enemies | [`minds/<name>.toml`](ai.md#behaviour-as-a-text-file) |
 | AudioSource, Audio Mixer | `audio:play(name, { pos = … })`, [`sound.toml`](sound.md#soundtoml). Echo and muffling come from the walls |
-| Light, light layers | [`[[light]]`](lights.md) with candela, and [`channels`](lights.md#channels) |
+| Light, light layers | [`light = { … }`](lights.md) with candela, and [`channels`](lights.md#channels) |
 | Decal Projector | [`[[decal]]`](scene-format.md#decal-blood-moss-cracks-runes) |
 | `Time.timeScale` | `time.scale`, for a blow `time:hitstop(0.06)` |
 | `Random.Range` | `rand(a, b)`. It belongs to the world, so a recording gives the same numbers again |
@@ -89,8 +89,8 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 
 Three habits to leave behind:
 
-- **Do not write a component for every thing.** Many small rules fit into the script of the scene, thirty lines that one can read from top to bottom. A [part](building-blocks.md#a-part-of-your-own) is worth it when the third thing needs the same.
-- **Do not hold references in the Inspector.** Give a thing a `name` and find it, or a tag and take all of them.
+- **Do not write a manager.** What concerns the whole scene, such as score, winning and losing, fits into its script, thirty lines that one can read from top to bottom. A [component of your own](objects.md#your-own-components) is for what one thing does.
+- **Do not write what is there.** Doors, switches, pickups, health and triggers are [components of the engine](building-blocks.md#parts).
 - **Do not collect garbage by hand.** Object pools for bullets and sparks are not needed: [`world:shoot`](weapons.md#worldshoot) and `fx:burst` make no entities.
 
 ## The same thing twice
@@ -114,25 +114,37 @@ public class Door : MonoBehaviour {
 In Skald it is a line of the scene:
 
 ```toml
-[[entity]]
+[[object]]
 name = "gate"
 model = "door"
 collider = { shape = "mesh" }
-parts.door = { near = 3, move = [0, 3, 0], secs = 1 }
+door = { near = 3, move = [0, 3, 0], secs = 1 }
 ```
 
-And if the engine had no doors, `scripts/parts/gate.luau` would be:
+And if the engine had no doors, `scripts/components/gate.luau` would be:
 
 ```lua
-local Gate = { keys = { reach = 3, height = 3, secs = 1 } }
-function Gate.new(e) return { shut = e.pos, k = 0 } end
-function Gate:tick(dt)
-    local open = dist(world:find("hero").pos, self.shut) < self.o.reach
-    self.k = clamp(self.k + (if open then dt else -dt) / self.o.secs, 0, 1)
-    self.e.pos = self.shut + UP * self.o.height * smooth(self.k)
+local Gate = component({
+    reach = 3,
+    height = 3,
+    secs = 1,
+    player = object("hero"),
+})
+
+function Gate:start()
+    self.shut, self.k = self.object.pos, 0
 end
+
+function Gate:tick(dt)
+    local open = dist(self.player.pos, self.shut) < self.reach
+    self.k = clamp(self.k + (if open then dt else -dt) / self.secs, 0, 1)
+    self.object.pos = self.shut + UP * self.height * smooth(self.k)
+end
+
 return Gate
 ```
+
+The keys at the top are the fields of the inspector, and `gate = { height = 4 }` in the scene gives an object this component.
 
 ### A player, a camera and a jump
 
@@ -156,16 +168,16 @@ What in Unity is an interface `IDamageable`, a Canvas with a slider and a respaw
 
 ```toml
 # scenes/start.toml
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [0, 0, 4]
-parts.health = { hp = 100, safe = 0.5 }
+health = { hp = 100, safe = 0.5 }
 
-[[entity]]
+[[object]]
 name = "coals"
 pos = [0, 0, -4]
-parts.hurt = { amount = 30, steady = true, size = [1, 0.3, 1] }
+hurt = { amount = 30, steady = true, size = [1, 0.3, 1] }
 ```
 
 ```lua

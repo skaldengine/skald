@@ -8,6 +8,7 @@ use crate::{
     editor::Cx,
     edits::objects,
     inspector::objects::order,
+    make::shapes,
     named::Named,
     theme::{self, ROW, icons},
     tree::{actions, words},
@@ -35,6 +36,7 @@ struct Shown {
 const MENU: &[&str] = &[
     "view.focus",
     "make.child",
+    shapes::CHILD,
     "-",
     "edit.cut",
     "edit.copy",

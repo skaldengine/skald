@@ -42,7 +42,7 @@ void keep(uint2 px, float4 color, float4 shape, float4 inner) {
 static const uint FINE = 4;
 
 [shader("compute")] [numthreads(8, 8, 1)]
-void shrink(uint3 id: SV_DispatchThreadID) {
+void shrink_sheet(uint3 id: SV_DispatchThreadID) {
     uint2 cell = id.xy / PORTRAIT_EDGE;
     if (any(cell > 1)) return;
     float4 color = 0, shape = 0, inner = 0;

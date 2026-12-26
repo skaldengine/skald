@@ -1,0 +1,21 @@
+[
+  { "wait": 40 }, { "see": "On this small graphics card" },
+  { "shot": "cache/editor/test/1_said.png" },
+  { "eval": { "code": "return settings:get('graphics.preset')", "is": "low" } },
+  { "settle": 120 }, { "wait": 500 }, { "miss": "On this small graphics card" },
+  { "shot": "cache/editor/test/2_low.png" },
+  { "panel": "settings" }, { "wait": 10 },
+  { "click": { "element": "Quality of the pictures", "kind": "choice" } }, { "wait": 10 },
+  { "shot": "cache/editor/test/3_list.png" },
+  { "click": "Medium" }, { "wait": 30 },
+  { "eval": { "code": "return settings:get('graphics.preset')", "is": "medium" } },
+  { "key": "F5" }, { "wait": 60 }, { "see": "Playing" },
+  { "eval": { "code": "return settings:get('graphics.preset')", "is": "medium" } },
+  { "panel": "settings" }, { "wait": 10 },
+  { "click": { "element": "Quality of the pictures", "kind": "choice" } }, { "wait": 10 },
+  { "click": "By the card" }, { "wait": 30 },
+  { "eval": { "code": "return settings:get('graphics.preset')", "is": "low" } },
+  { "key": "Shift+F5" }, { "wait": 30 }, { "miss": "Playing" },
+  { "eval": { "code": "return settings:get('graphics.preset')", "is": "low" } },
+  { "miss": "On this small graphics card" }
+]

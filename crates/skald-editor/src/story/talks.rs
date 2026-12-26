@@ -1,4 +1,4 @@
-use super::{bar, choose, file_name, halves, ink, live, talk};
+use super::{bar, choose, halves, ink, live, talk};
 use crate::{
     editor::Cx,
     graph::{self, Mood},
@@ -12,15 +12,8 @@ fn file(cx: &Cx) -> String {
     format!("dialogue/{}.talk", cx.ed.story.talk.name)
 }
 pub fn create(cx: &mut Cx, name: &str) {
-    let Some(name) = file_name(name) else { return };
-    let file = format!("dialogue/{name}.talk");
-    let text = "// What is said here. Format: skald docs dialogue\n== start\n: Someone is about to speak.\n-> end\n";
-    let done = cx.ed.edit("New conversation", |p| {
-        p.create(&file)?;
-        p.set_text(&file, text)
-    });
-    if done.is_some() {
-        cx.ed.open_story(&file);
+    if let Some(made) = cx.ed.begin_new("talk", name) {
+        cx.ed.open_story(&made.file);
         cx.ed.story.talk.pick = Some("start".into());
     }
 }

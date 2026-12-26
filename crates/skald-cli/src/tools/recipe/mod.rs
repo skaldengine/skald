@@ -57,9 +57,10 @@ pub fn recipe(home: &Path, topic: Option<&str>) -> Result<String> {
     let (root, home) = (&*root, k.dir.clone());
     let names = names(&home)?;
     let Some(t) = topic else {
+        let wide = names.iter().map(String::len).max().unwrap_or(0) + 2;
         let row = |n: &String| {
             let ms = cost(root, n).map_or(String::new(), |c| format!("{:5.1} ms  ", c.gpu_ms));
-            Ok(format!("{n:<14}{ms}{}\n", first(&Excerpt::read(&home, n, BASE)?.about)))
+            Ok(format!("{n:<wide$}{ms}{}\n", first(&Excerpt::read(&home, n, BASE)?.about)))
         };
         let all: String = names.iter().map(row).collect::<Result<_>>()?;
         return Ok(format!(
@@ -116,6 +117,7 @@ fn cost(root: &Path, name: &str) -> Option<Cost> {
     serde_json::from_slice(&std::fs::read(root.join(format!("cache/recipes/{name}.json"))).ok()?).ok()
 }
 fn first(t: &str) -> &str {
+    let t = t.strip_prefix("Written by ").and_then(|t| t.split_once(". ")).map_or(t, |p| p.1);
     t.split_once(". ").map_or(t, |p| p.0).trim_end_matches('.')
 }
 

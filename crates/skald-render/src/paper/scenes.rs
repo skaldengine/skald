@@ -59,7 +59,7 @@ fn weather() -> AirView {
     };
     AirView { gpu, shelter: true, soil: None }
 }
-fn fill(v: &mut View) {
+pub(super) fn fill(v: &mut View) {
     let lamp = |id: u64, x: f32| Lamp { id, pos: Vec3::new(x, 3.0, 1.0), visible: true, ..Default::default() };
     let water = WaterDesc { pos: Vec3::new(0.0, 0.05, 4.0), size: [4.0, 4.0], ..Default::default() };
     v.air = weather();
@@ -79,7 +79,7 @@ fn fill(v: &mut View) {
 fn ribbon(pos: [f32; 3]) -> RibbonVert {
     RibbonVert { pos, kind: 0.0, color: [1.0; 4], uv: [0.5; 2], seed: 0.0, own: 0 }
 }
-fn flat(out: [u32; 2]) -> FlatView {
+pub(super) fn flat(out: [u32; 2]) -> FlatView {
     let layer = LayerGpu { tint: [1.0; 4], haze: 0.0, blur: 0.0, ground: 1.0, ripple: 0.0 };
     FlatView {
         art: vec![],
@@ -219,6 +219,14 @@ fn an_intel_card_never_draws_onto_a_picture_that_it_computes() -> Result<()> {
     }
     let last = &s.r.t.as_ref().context("there are no render targets")?.full.ldr;
     assert_eq!((last.rw.len(), last.compute().rw.len()), (0, 1));
+    fill(s.view());
+    s.view().air.gpu.stars = 1.0;
+    s.wood()?;
+    s.frames(3)?;
+    let painted = ["stars_fs", "paint_fs", "fall_fs"].map(|n| s.does(n) > 0);
+    assert_eq!((painted, s.does("shade_plain") > 0), ([true; 3], true));
+    let both: Vec<_> = state().images.values().filter(|i| i.both).map(|i| i.name.clone()).collect();
+    assert!(both.is_empty(), "computed and drawn onto: {both:?}");
     Ok(())
 }
 #[test]
