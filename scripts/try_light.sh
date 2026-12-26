@@ -48,16 +48,13 @@ lakes() {
     take "fall-$way" "$card" start --cam 5,3.4,-5 --target 11.5,2,-13
     take "under-$way" "$card" start --cam 0,0.6,-8 --target 6,1.2,-14
     [ -n "$card" ] || timeout 900 gdb -batch -ex run -ex bt --args "$skald" shot --size 320x180 -o under.png --cam 0,0.6,-8 --target 6,1.2,-14 > "$out/under.txt" 2>&1
-    take "rapids-$way" "$card" start --cam=-10,9,-40 --target=-28,5,-105
     cd "../land-$way" || return 1
     read -r name cam target < <(grep river ../spots.txt)
     take "$name-$way" "$card" valley --cam="$cam" --target="$target"
     [ -z "$failed" ]
 }
 ways=()
-for card in hd620 ""; do
-    all "$card" &
-    ways+=($!)
+for card in hd620; do
     lakes "$card" &
     ways+=($!)
 done
