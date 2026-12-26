@@ -35,10 +35,16 @@ pub struct Desk {
     pub crowd: bool,
     pub flows: usize,
     pub detect: bool,
+    pub example: bool,
 }
 impl Desk {
     pub fn carry(&mut self, old: &Desk) {
-        (self.settings, self.machine) = (old.settings.clone(), old.machine.clone());
+        self.machine = old.machine.clone();
+        if self.example || old.example {
+            self.settings.saved = old.settings.saved.clone();
+        } else {
+            self.settings = old.settings.clone();
+        }
         (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
         self.flows = old.flows;
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());

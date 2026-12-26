@@ -141,8 +141,11 @@ impl Engine {
                 views[0].cards = self.game.world.borrow().cards(&views[0].cam);
             }
         }
-        if !single && let Some(slot) = self.game.world.borrow_mut().snap.take() {
-            self.snapping = Some(slot);
+        let mut w = self.game.world.borrow_mut();
+        let snap = w.snap.take_if(|_| !single).map(|slot| (slot, w.saves.clone()));
+        drop(w);
+        if snap.is_some() {
+            self.snapping = snap;
             self.r.snap();
         }
         part!("render");
@@ -151,9 +154,9 @@ impl Engine {
     pub(super) fn snapped(&mut self) {
         if self.snapping.is_some()
             && let Some(px) = self.r.snapped()
-            && let Some(slot) = self.snapping.take()
+            && let Some((slot, saves)) = self.snapping.take()
         {
-            self.a.saves.set_picture(&slot, skald_render::SNAP, px);
+            saves.set_picture(&slot, skald_render::SNAP, px);
         }
     }
     fn other_views(&self, first: &View) -> Vec<View> {

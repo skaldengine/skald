@@ -13,7 +13,7 @@ impl Game {
     }
     pub fn replay_to(&mut self, a: &Assets, r: &Replay, to: usize, most: Duration) -> Result<bool> {
         let (t, to) = (Instant::now(), to.min(r.frames.len()));
-        let _hush = a.saves.quiet();
+        let _hush = (a.saves.quiet(), a.trials.quiet());
         for k in self.replay.frames.len()..=to {
             if t.elapsed() >= most {
                 return Ok(false);
@@ -78,6 +78,13 @@ impl Game {
     }
     pub fn again(&self, a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Game> {
         let trial = self.is_online().then(Trial::begin);
+        let example = a.example_of(scene);
+        if example.is_some()
+            && let Err(e) = self.script.settle()
+        {
+            log::warn!("store: {e:#}");
+        }
+        let store = self.world.borrow().restarted(store, example);
         let mut g = Self::new(a, scene, store.clone())?;
         drop(trial);
         if self.is_online() {

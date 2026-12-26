@@ -1,6 +1,6 @@
 use super::Engine;
 use anyhow::{Context, Result};
-use skald_core::settings::{Saved, Val};
+use skald_core::settings::{Saved, Settings, Val};
 
 #[derive(Default)]
 pub struct Applied {
@@ -45,7 +45,11 @@ impl Engine {
             }
         }
         self.applied.saved = s.saved.clone();
-        self.a.desk.settings.saved = s.saved.clone();
+        self.a.desk.settings.take_over(&s.saved);
+    }
+    pub fn settings(&self) -> Settings {
+        let w = self.game.world.borrow();
+        if w.desk.example { w.desk.settings.clone() } else { self.a.desk.settings.clone() }
     }
     pub fn hush(&mut self, on: bool) {
         let w = self.game.world.borrow();

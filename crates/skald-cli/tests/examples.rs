@@ -28,6 +28,23 @@ impl Drop for Top {
     }
 }
 
+const FILES: [(&str, &str); 6] = [
+    ("facts.toml", "[lamp]\nlit = false\n"),
+    ("packages/lanterns/example/facts.toml", "[keeper]\nasked = false\n"),
+    ("packages/lanterns/example/input.toml", "[[action]]\nname = \"greet\"\nkeys = [\"KeyG\"]\n"),
+    ("packages/lanterns/example/dialogue/keeper.talk", "== start\nKeeper: Good evening.\n"),
+    ("packages/lanterns/example/ui.toml", "[colors]\n"),
+    ("bots/files.luau", GREETS),
+];
+const GREETS: &str = "-- scene: lanterns/demo
+-- time: 10
+return function()
+    if facts:has('lamp') and facts.keeper.asked then pass('greeted') end
+    if #_story('talk') ~= 1 then fail('no conversation') end
+    if input:pressed('greet') then facts.keeper.asked = true end
+    return { greet = true }
+end
+";
 fn opens_the_example(kind: &str) {
     let top = Top::new(kind);
     top.skald("", &["new", "village", "--kind", kind]);
@@ -39,6 +56,12 @@ fn opens_the_example(kind: &str) {
     assert_ne!(bot, demo);
     fs::write(game.join("bots/lanterns.luau"), bot).unwrap();
     top.skald("village", &["test", "lanterns"]);
+    for (file, text) in FILES {
+        fs::create_dir_all(game.join(file).parent().unwrap()).unwrap();
+        fs::write(game.join(file), text).unwrap();
+    }
+    let said = top.skald("village", &["test", "files"]);
+    assert!(said.contains("greeted") && said.contains("runs without ui.toml"), "{said}");
     let scene = |name: &str| json!({"eval": {"code": "return world.scene", "is": name}});
     let steps = json!([
         {"settle": 120}, scene("lanterns/demo"), {"see": "lanterns/demo"},

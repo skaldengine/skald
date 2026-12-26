@@ -21,7 +21,7 @@ fn replay(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     match a.text("do").unwrap_or("") {
         "save" => s.e.game.replay.save(&p)?,
         "load" => {
-            let r = Replay::load(&p, &s.e.a.desk.settings.actions)?;
+            let r = Replay::load(&p, &s.e.a.actions_in(&Replay::scene_in(&p)?)?)?;
             let g = Game::play(&s.e.a, &r, usize::MAX)?;
             s.e.replace(g)?;
         }

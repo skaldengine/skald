@@ -47,6 +47,11 @@ impl Replay {
         }
         Ok(std::fs::write(p, s)?)
     }
+    pub fn scene_in(p: &Path) -> Result<String> {
+        let text = std::fs::read_to_string(p).with_context(|| format!("{} is missing", p.display()))?;
+        let head = text.lines().next().unwrap_or_default();
+        Ok(head.splitn(4, ' ').nth(3).unwrap_or_default().into())
+    }
     pub fn load(p: &Path, actions: &Arc<Actions>) -> Result<Self> {
         let t = std::fs::read_to_string(p).with_context(|| format!("{} is missing", p.display()))?;
         let mut l = t.lines();
