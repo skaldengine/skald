@@ -95,6 +95,9 @@ impl Garage {
                 .filter(|(o, p)| o != id && (-40.0..230.0).contains(&r.gap(me, p.s)))
                 .map(|(_, p)| Other { lead: p.lead - v.lap.total, ..*p })
                 .collect();
+            if v.held {
+                d.pilot.waits();
+            }
             v.car.pedals = d.pilot.drive(&v.car, r, &line, &d.pace, &near, w.dt);
             if d.pilot.lost > 9.0 && !v.held {
                 d.pilot.lost = 0.0;
