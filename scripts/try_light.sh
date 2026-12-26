@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 skald=$PWD/target/fast/skald out=$PWD/pictures failed=
 mkdir -p "$out" "$RUNNER_TEMP/games"
-base=4534c16fa0a74459bb76242d8811f7aebf589314
+base=$(git ls-remote origin refs/heads/main | cut -f 1)
 git fetch -q --depth 1 origin "$base"
 python3 scripts/compare_shaders.py "$base" > "$out/shaders.txt" 2>&1
 tail -n 1 "$out/shaders.txt" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -53,6 +53,7 @@ lakes() {
     take "fall-$way" "$card" start --cam 5,3.4,-5 --target 11.5,2,-13
     take "under-$way" "$card" start --cam 0,0.6,-8 --target 6,1.2,-14
     [ -n "$card" ] || gdb -batch -ex run -ex bt --args "$skald" shot --size 320x180 -o under.png --cam 0,0.6,-8 --target 6,1.2,-14 > "$out/under.txt" 2>&1
+    take "rapids-$way" "$card" start --cam=-10,9,-40 --target=-28,5,-105
     cd "../land-$way" || return 1
     read -r name cam target < <(grep river ../spots.txt)
     take "$name-$way" "$card" valley --cam="$cam" --target="$target"
