@@ -39,9 +39,22 @@ void put(uint2 px, float3 c, float2 way, float4 surface) {
     put_surface(px, surface);
 }
 
+float2 motion_of(Scene f, float2 uv, float4 old) {
+    if (old.w <= 1e-6) return 0;
+    return (old.xy / old.w - (uv * 2 - 1 - f.jitter * 2 * f.res_inv)) * .5;
+}
+bool put_lamp(Scene f, uint2 px, float3 d, float t) {
+    float3 c;
+    if (!lamp_in_view(f, d, t, c)) return false;
+    float2 uv = (float2(px) + .5) * f.res_inv;
+    put(px, through_air(f, c, d, t, false), motion_of(f, uv, mul(f.vp_prev, float4(f.cam + d * t, 1))), float4(0));
+    return true;
+}
+
 void put_lit(Scene f, uint2 px, GOut o, float3 p) {
     float3 d = p - f.cam;
     float t = max(length(d), 1e-4);
+    if (put_lamp(f, px, d / t, t)) return;
     float3 c = through_air(f, lit(f, o, p, int2(px)), d / t, t, false);
     put(px, c, o.motion, float4(o.normal.xy, o.material.x, 1));
 }

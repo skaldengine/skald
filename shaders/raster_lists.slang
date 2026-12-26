@@ -1,4 +1,5 @@
 #pragma once
+#include "field_types.slang"
 #include "geometry_shared.slang"
 
 static const uint NODES = 1 << 17;
@@ -6,7 +7,10 @@ static const uint CLUSTERS = 1 << 18;
 static const uint SOLID = CLUSTERS / 8 * 5;
 static const uint PAGES = 1 << 18;
 static const uint ANSWERS = 1 << 15;
+static const uint FEW = 1 << 17;
 static const uint CORNERS = 372;
+static const uint FEW_CORNERS = 96;
+static const uint Q_FEW = 42;
 
 static const uint COUNTERS = 64;
 static const uint AT_NODES = COUNTERS;
@@ -23,10 +27,15 @@ struct Push {
     Ref<uint> work;
     Ref<uint2> visible;
     Ref<uint4> orders;
+    Ref<Field> fields;
+    Ref<uint2> blocks;
+    Ref<Instance> rows;
     uint phase;
     uint level;
     uint2 pyramid_size;
     uint pyramid_mips;
+    uint first_row;
+    uint most_rows;
     uint pyramid;
 };
 PASS(Push);
@@ -84,6 +93,7 @@ void put_pair(uint first, uint k, uint2 v) {
     set_word(first + k * 2, v.x);
     set_word(first + k * 2 + 1, v.y);
 }
+uint room_for(uint q) { return q == Q_FEW ? FEW : q == Q_SOLID ? SOLID : CLUSTERS - SOLID; }
 uint node_room() { return NODES; }
 uint cluster_room() { return CLUSTERS; }
 uint2 node_at(uint list, uint k) { return pair(AT_NODES, list * NODES + k); }

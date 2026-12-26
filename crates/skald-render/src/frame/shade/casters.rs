@@ -1,7 +1,8 @@
-use super::cascades::Cascade;
+use super::{cascades::Cascade, lamps::LampShadows};
 use crate::{
     Instance,
     gpu_types::InstanceGpu,
+    lamps::LightGpu,
     res::GpuMesh,
     view::{I_CLEAR, I_UNSEEN},
 };
@@ -10,6 +11,8 @@ use skald_work::gather;
 use std::sync::Arc;
 
 const GRAIN: usize = 512;
+pub const THINGS: u32 = 20;
+const MOST_THINGS: usize = 1 << THINGS;
 const PRIME: u64 = 0x9e37_79b9_7f4a_7c15;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -17,6 +20,7 @@ pub struct Caster {
     pub thing: u32,
     pub stamp: u64,
     pub near: u8,
+    pub lamps: u32,
     pub mid: Vec3,
     pub r: f32,
 }
@@ -28,13 +32,15 @@ pub struct Stage<'a> {
     pub table: &'a [InstanceGpu],
     pub eye: Vec3,
     pub fresh: bool,
+    pub lamps: &'a [LightGpu],
 }
 
-pub fn casters(s: &Stage, all: &[Option<Cascade>]) -> Vec<Caster> {
-    gather(s.things.len(), GRAIN, |r, out| out.extend(r.filter_map(|k| caster(s, all, k))))
+pub fn casters(s: &Stage, all: &[Option<Cascade>], lamps: &LampShadows) -> Vec<Caster> {
+    let most = s.things.len().min(MOST_THINGS);
+    gather(most, GRAIN, |r, out| out.extend(r.filter_map(|k| caster(s, all, lamps, k))))
 }
 
-fn caster(s: &Stage, all: &[Option<Cascade>], k: usize) -> Option<Caster> {
+fn caster(s: &Stage, all: &[Option<Cascade>], lamps: &LampShadows, k: usize) -> Option<Caster> {
     let (i, row) = (&s.things[k], &s.table[k]);
     if !i.rt || i.dissolve >= 0.5 || row.flags & (I_CLEAR | I_UNSEEN) != 0 {
         return None;
@@ -48,7 +54,11 @@ fn caster(s: &Stage, all: &[Option<Cascade>], k: usize) -> Option<Caster> {
         .iter()
         .enumerate()
         .fold(0, |bits, (nr, c)| bits | (c.as_ref().is_some_and(|c| c.fit.meets(mid, r)) as u8) << nr);
-    (near != 0).then(|| Caster { thing: k as u32, stamp: stamp(i), near, mid, r })
+    let lamps = match lamps.near(mid, r) {
+        near if near != 0 && i.skinned.is_none() => lamps.darkened_by(near, &i.xform, [m.min, m.max]),
+        near => near,
+    };
+    (near != 0 || lamps != 0).then(|| Caster { thing: k as u32, stamp: stamp(i), near, lamps, mid, r })
 }
 
 pub fn stamp(i: &Instance) -> u64 {

@@ -1,0 +1,76 @@
+Sim.on: boolean -- Does the scene have a simulation?
+Sim.speed: number -- How fast it runs, 0 = stands still
+Sim.speeds: { number } -- The speeds of its buttons
+Sim.paused: boolean -- Does it stand still?
+Sim.behind: boolean -- Is the clock slower than asked for, because there is too much to compute?
+Sim.steps: number -- How many steps it has computed
+Sim.time: number -- Seconds since it began
+Sim.day: number -- The day, from 1
+Sim.hour: number -- The hour of the day, 0 to 24
+Sim.year: number -- The year of the simulation
+Sim.loaded: number -- How much of the simulation of the server has arrived, 0 to 1
+Sim.lost: { string } -- What a save from an older version of the game lost
+Sim.param: SimValues -- Its values: sim.param.birth_rate = 0.2
+Sim.allow: ((...any) -> ...any)? -- On a server: a function that decides who may change what. Only for writing
+Sim.money: number -- The money of the town
+Sim.goods: { string } -- The names of all goods
+Sim.needs: { string } -- The names of all needs
+Sim.buildings: { string } -- The names of all buildings
+Sim.roads: { string } -- The names of all roads
+Sim.zones: { string } -- The names of all zones
+Sim.overlay: string? -- What sim:show shows
+Sim.factory: boolean -- Is it a factory?
+Sim.parts: { string } -- The names of all parts of a factory
+Sim.cell: number -- The edge of a cell of a factory in metres
+Sim.count(kind: string, when: string?): number -- How many there are: sim:count("people", "age < 16")
+Sim.sum(kind: string, formula: string, when: string?): number -- Adds a formula up over all of a kind
+Sim.mean(kind: string, formula: string, when: string?): number -- The mean of a formula over all of a kind
+Sim.most(kind: string, formula: string, when: string?): number -- The largest value of a formula
+Sim.least(kind: string, formula: string, when: string?): number -- The smallest value of a formula
+Sim.ask(question: string): number -- The same as text: "count(people, food < 0.2)"
+Sim.find(kind: string, when: string?, most: number?): { number } -- The ids of those for whom this is true, 100 at most
+Sim.kind(id: number): string? -- What it is
+Sim.name(id: number): string? -- What somebody is called
+Sim.pos(id: number): vector? -- Where it is
+Sim.get(id: number, name: string?): any -- One of its values, without a name all of them
+Sim.set(id: number, name: string, value: any): () -- Changes one of its values
+Sim.spawn(kind: string, values: { [string]: any }): number? -- Makes one: { pos = v3(0, 0, 0) }. Returns its id
+Sim.remove(id: number): boolean -- Takes it away
+Sim.pick(from: vector, dir: vector, kind: string?): number? -- What a ray hits, for the mouse: sim:pick(ui:ray(x, y))
+Sim.inside(x0: number, y0: number, x1: number, y1: number, kind: string?): { number } -- What is inside a rectangle on the screen
+Sim.mark(ids: { number }?): () -- Draws these brighter
+Sim.send(ids: { number }, to: vector): () -- Sends them to a place
+Sim.halt(ids: { number }): () -- Lets them stop
+Sim.last(name: string): number? -- The newest number of a series
+Sim.series(name: string, most: number?): ({ number }, number, number) -- A series as a list, the hours between two values, and how many older ones were left out
+Sim.column(kind: string, formula: string): (buffer, number) -- The values of all of a kind as a buffer of f32, and their number
+Sim.write(kind: string, field: string, values: buffer): () -- Writes the values of all of a kind back
+Sim.layer(name: string, pos: vector): number -- The value of a layer at a place
+Sim.paint(name: string, pos: vector, radius: number, value: number): () -- Changes a layer around a place
+Sim.price(good: string): number -- What a good costs
+Sim.stock(good: string): number -- How much of a good there is
+Sim.flows(): any -- What the town took in and spent since midnight, a list of { name, money }
+Sim.shortage(people: number?): any -- How many more buildings of each kind would be useful, by name
+Sim.stuck(): string? -- What holds the town up most, in one sentence. nil if nothing does
+Sim.explain(id: number): string? -- Why somebody does what they do, or why a building does not work
+Sim.about(name: string): any -- What a building or a part needs and gives
+Sim.show(what: string?): () -- Colors the town by one of its values. nil ends it
+Sim.fits(kind: string, pos: vector, yaw: number?): { ok: boolean, why: string?, pos: vector?, yaw: number?, cost: any } -- May it be built there?
+Sim.build(kind: string, pos: vector, yaw: number?): (number?, string?) -- Builds it. Returns its id, or nil and the reason
+Sim.demolish(id: number): () -- Tears it down
+Sim.road(kind: string, points: { vector }, options: { try: boolean? }?): any -- Builds a road: { ok, why, cost, line, width, built }
+Sim.demolish_road(pos: vector): boolean -- Tears a road down
+Sim.nearest_road(pos: vector, radius: number?): any -- The nearest road: { pos, dir, dist, kind }
+Sim.zone(kind: string?, points: { vector }): number -- Marks an area. nil clears it
+Sim.ghost(kind: string?, pos: vector?, yaw: number?, ok: boolean?): () -- A see-through preview, green or red. Without values it disappears
+Sim.copy(points: { vector }): any -- Everything in this area, for sim:paste
+Sim.paste(piece: any, pos: vector, yaw: number?, options: { try: boolean?, show: boolean? }?): any -- Builds what sim:copy returned
+Sim.draw(shapes: { any }?): () -- Lines and rings on the ground, until the next call
+Sim.ignite(id: number): () -- Sets a building on fire
+Sim.undo(): (boolean, string?) -- Takes the last change back
+Sim.redo(): (boolean, string?) -- Does it again
+Sim.run(part: string, points: { vector }, options: { try: boolean?, show: boolean? }?): any -- A line of belts, pipes, rails or poles
+Sim.clear(points: { vector }): number -- Takes away all parts in this area
+Sim.at(pos: vector): number? -- The id of what stands on this cell
+Sim.tune(id: number, options: { recipe: string?, only: string? }): (boolean, string?) -- Chooses the recipe of a machine, or the only good it lets through
+Sim.rates(): any -- What the factory makes and uses per minute: made, used, could, needs, all, sold
