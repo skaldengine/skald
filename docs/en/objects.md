@@ -1,6 +1,6 @@
 # Objects
 
-> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose picture [shows no signs for lamps and empty objects yet](editor.md#objects).
+> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` makes a game of objects, and so do the kinds `empty`, `topdown2d` and `puzzle`. The other kinds still write [the older form](scene-format.md), which keeps running: `skald upgrade --objects` turns such a game into objects when you ask for it.
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
@@ -150,6 +150,7 @@ return Driver
 | Written as | In the inspector |
 |---|---|
 | `22`, `"text"`, `true`, `v3(0, 1, 0)`, `{ "a", "b" }` | A field for this kind of value |
+| `color = { 1, 0.5, 0 }` | A colour, because the name ends in `color`, `colour` or `tint` and there are three numbers. Scripts may also give it as `v3(1, 0.5, 0)` |
 | `slider(22, 0, 60, "m/s")` | A slider from 0 to 60 |
 | `one_of("iron", "wood")` | A menu. The first word is the default |
 | `object("lever")`, `objects("a", "b")` | Fields for objects |
@@ -183,6 +184,7 @@ The keys are read without the game running. Their values have to be fixed ones: 
 - `on`, `on_tick`, `on_draw`, `net.on` and `net.after` in a component end with it as well. An error in such a function is one of the component. What a module does while `require` reads it for the first time belongs to nobody and stays.
 - An error switches off the one component in which it happened and is reported with object, file and line. The game goes on. `disable` and `removed` are not called for it any more, `get` no longer finds it. `skald check`, `skald test` and `skald state` list such components.
 - In dev mode a saved file replaces the old functions at once. The values stay as they are, `start` does not run again, and a component that had stopped tries again. If the file has a mistake, the last working one keeps running. A component whose values you change in the scene file starts anew with them.
+- In dev mode an object that you change in the scene file goes to its place from the file, also when a script has moved its parent in the meantime: change the lamp of a lift that has gone up, and the lamp hangs where the lift began. It moves along with the lift from there. `skald restart` puts everything together again.
 
 ### Saved games
 
@@ -331,5 +333,7 @@ An address says which objects are meant:
 | `scene list`, `format`, `split` | The files of a scene. `format` puts children behind their parents, `split` keeps an object and everything below in one file |
 
 `changed` in the answer names every key with its old and new value, file and line. An empty `key` is a new or deleted object, `file` and `order` say that it was moved, `text` that only spaces or comments changed.
+
+With `--in pause` nine of them change the blocks of a menu instead, see [Screens as files](screens.md#commands).
 
 `skald object` lists the commands, `skald object move --help` explains one, and agents find the same under the tools `object`, `component`, `prefab` and `edit`. `skald merge-file --install` lets git merge scenes object by object, see [Command line](cli.md#skald-merge-file).

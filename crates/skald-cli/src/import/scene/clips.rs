@@ -11,7 +11,7 @@ use std::{
 
 pub fn file(tracks: &[Track]) -> String {
     let mut s = String::from(
-        "# How things move, for parts.clip. A row is a time in seconds and how far the thing is from its place then:\n\
+        "# How things move, for the part clip. A row is a time in seconds and how far the thing is from its place then:\n\
          # pos in metres along its axes, turn as a quaternion (x, y, z, w), size as a factor\n",
     );
     for t in tracks {

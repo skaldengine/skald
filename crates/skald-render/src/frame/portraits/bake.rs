@@ -67,7 +67,7 @@ pub(super) fn record(
         let push = BakePush { f, world: accel.addr, ball: s.gpu.ball, color, shape, inner, pic };
         cmd.dispatch(pipe, &push, [EDGE.div_ceil(8), EDGE.div_ceil(8), 1]);
     }
-    if j.first + j.count == super::SIDE * super::SIDE {
+    if j.first + j.count == super::WHOLE {
         all.iter().for_each(|i| mips(cmd, i));
     }
     cmd.sampled(&all);

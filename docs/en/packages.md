@@ -1,6 +1,6 @@
 # Packages
 
-A package is a folder with things several games can use: parts, scripts, models, materials, prefabs, whole scenes. A game names it in one line, and everything in it is there.
+A package is a folder with things several games can use: components, scripts, models, materials, prefabs, whole scenes. A game names it in one line, and everything in it is there.
 
 Make one when a second game needs what the first one has, or when you want to give something away. For things that stand several times in one game, a [prefab](scene-format.md#prefab-a-group-of-things-as-one) is enough, and for rules that one game shares between its scenes a script in `scripts/` that the others load with `require`.
 
@@ -12,7 +12,7 @@ lanterns = "1.2"
 
 ```toml
 # a scene of the game
-[[prefab]]
+[[object]]
 prefab = "lanterns/post"
 pos = [4, 0, -2]
 ```
@@ -31,8 +31,8 @@ This writes a small package that works: lanterns that light up when somebody com
 |---|---|
 | `package.toml` | Name, version, licence |
 | `README.md` | What it brings, for whoever uses it |
-| `parts/lanterns_glow.luau` | The behaviour: `parts.lanterns_glow = {}` |
-| `prefabs/post.toml` | A lantern with collider, light and that part |
+| `components/lanterns_glow.luau` | The behaviour: `lanterns_glow = {}`, a [component](objects.md#your-own-components) |
+| `prefabs/post.toml` | A lantern with collider, light and that component |
 | `materials.toml`, `models/`, `textures/` | What it looks like, computed on the spot |
 | `scenes/demo.toml`, `scripts/demo.luau` | The example: somebody walks past three lanterns |
 | `bots/` | Walks through the example and fails if a lantern stays dark |
@@ -62,17 +62,17 @@ $ skald package add lanterns
 
 ```toml
 # scenes/start.toml, at the end
-[[prefab]]
+[[object]]
 prefab = "lanterns/post"
 name = "gatepost"
 pos = [3, 0, 4]
 ground = true
 ```
 
-With `skald dev` running, the lantern stands there as soon as the file is saved, and it lights up when you walk up to it. The one lamp in it is called `gatepost/lantern` for scripts. Another strength for this one only, as a last line of its `[[prefab]]`:
+With `skald dev` running, the lantern stands there as soon as the file is saved, and it lights up when you walk up to it. Scripts call it `gatepost`. Another strength for this one only, as a last line of its `[[object]]`:
 
 ```toml
-set.lantern.parts.lanterns_glow = { reach = 9, power = 80 }
+lanterns_glow = { reach = 9, power = 80 }
 ```
 
 ## Taking a package from somebody else
@@ -127,7 +127,7 @@ So you can still install a package by copying its folder into `packages/`, and t
 packages/lanterns/
   package.toml          name, version, what it needs
   README.md             what it is for
-  parts/lantern.luau    parts.lantern = { … } in scenes
+  components/lantern.luau    lantern = { … } in scenes
   scripts/init.luau     require("@lanterns")
   scripts/night.luau    require("@lanterns/night")
   scripts/words.luau    words for conditions in texts
@@ -194,7 +194,7 @@ The game replaces what the engine brings in the same way: its own `effects/bulle
 
 Two packages with the same model, material or part are an error that names both.
 
-This holds for everything that is addressed without the name of the package: models, textures, sounds, parts, characters, clips, materials, moods, lights, effects, rules for the network, folders in `folders.toml`, texts, actions and options. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
+This holds for everything that is addressed without the name of the package: models, textures, sounds, components, characters, clips, materials, moods, lights, effects, rules for the network, folders in `folders.toml`, texts, actions and options. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
 
 Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
 
@@ -204,7 +204,7 @@ A script of a package is required with `@` and the name of the package. `require
 
 | In the package | In the game |
 |---|---|
-| `parts/lanterns_glow.luau` | `parts.lanterns_glow = {}` |
+| `components/lanterns_glow.luau` | `lanterns_glow = {}` |
 | `components/lanterns_glow.luau` | The component `lanterns_glow` |
 | `scripts/init.luau` | `require("@lanterns")` |
 | `scripts/night.luau` | `require("@lanterns/night")` |
@@ -399,7 +399,7 @@ Whoever installs a package wants to know whether it talks to other computers. So
 uses = ["network"]
 ```
 
-Without this line its scripts do not get at the network. `require("skald/net")` fails, and so does every module that brings it: `skald/match` and most of what is below it, `skald/race/online`, `skald/goods`. It does not matter how the name was put together or whether the game has loaded the module before. The message names the package, the file and the line that is missing:
+Without this line its scripts do not get at the network. `require("skald/net")` fails, and so does every module that brings it: `skald/match` and most of what is below it, and `skald/goods`. It does not matter how the name was put together or whether the game has loaded the module before. The message names the package, the file and the line that is missing:
 
 ```text
 require("skald/match"): the package 'lamps' uses the network without saying so. Write uses = ["network"] above [needs] in …/package.toml
@@ -455,9 +455,9 @@ All answer with JSON. `add`, `remove`, `update`, `own` and `fetch` take `--dry`:
 The usual way to a package leads through a game that already has it.
 
 1. `skald package new doors`, and delete what you do not need of the example.
-2. Move the files over: the script into `scripts/`, the part into `parts/`, model and textures too. Give models, parts and materials the name of the package in front.
+2. Move the files over: the script into `scripts/`, the component into `components/`, model and textures too. Give models, components and materials the name of the package in front.
 3. Change the names where they are used: `require("@doors/slide")`, `prefab = "doors/gate"`.
-4. Take out what belongs to the one game: names of its scenes, keys of its `store`, texts. What a game should decide becomes an option of the [part](building-blocks.md#a-part-of-your-own) with a default.
+4. Take out what belongs to the one game: names of its scenes, keys of its `store`, texts. What a game should decide becomes a key of the [component](objects.md#your-own-components) with a default.
 5. Put one of each thing into `scenes/demo.toml` and let a [bot](testing.md#bots) use them.
 6. `skald package check doors`, then `skald package add doors` in the game, `skald check` and `skald test`.
 
@@ -566,4 +566,4 @@ The same holds for a repository. If yours has tools that a game does not need, p
 
 Nothing while the game runs. A package is looked up when files are read, and only what a scene uses is loaded, as with files of the game. In a [finished game](shipping.md) its files lie in the packs like all others.
 
-Next: [Parts of your own](building-blocks.md#a-part-of-your-own), [Prefabs](scene-format.md#prefab-a-group-of-things-as-one), [Shaders in a package](shaders.md).
+Next: [Components of your own](objects.md#your-own-components), [Prefabs](scene-format.md#prefab-a-group-of-things-as-one), [Shaders in a package](shaders.md).

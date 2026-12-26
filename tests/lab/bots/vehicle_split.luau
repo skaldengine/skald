@@ -2,7 +2,7 @@
 -- time: 60
 -- Bot for `skald test`: four people race at one screen. Every camera has to stay with its own car, and all have to get
 -- away from the grid.
-local race = require("skald/race")
+local race = require("@racing")
 local begun = false
 return function()
     if not begun then

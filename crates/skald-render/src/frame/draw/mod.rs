@@ -1,7 +1,7 @@
 mod raster;
 mod rays;
 
-use super::{Common, Ctx, Effects, Lists, Method, Passes, Task, figures, post::Taste, prepare::Ready};
+use super::{Common, Ctx, Effects, Lists, Method, Passes, Portraits, Task, figures, post::Taste, prepare::Ready};
 use crate::{Quality, Renderer, Resources, ScreenAt, View};
 use anyhow::{Context, Result};
 use skald_gpu::{Cmd, Gpu};
@@ -11,6 +11,7 @@ struct With<'a> {
     gpu: &'a Gpu,
     res: &'a mut Resources,
     fx: &'a mut Effects,
+    portraits: &'a mut Portraits,
     quality: &'a Quality,
     skins: &'a figures::Skins,
     lists: &'a Lists,
@@ -24,7 +25,7 @@ struct End<'a> {
     method: Method,
     taste: Taste<'a>,
     luts: &'a HashMap<String, (u32, u64)>,
-    font: u32,
+    font: super::ui::Font<'a>,
 }
 
 impl Renderer {
@@ -50,6 +51,7 @@ impl Renderer {
             gpu: &self.gpu,
             res: &mut self.res,
             fx: self.effects.as_mut().context("there are no particles without the 3D side")?,
+            portraits: &mut self.portraits,
             quality: &self.quality,
             skins: &r.skins,
             lists: &r.lists,
@@ -63,7 +65,7 @@ impl Renderer {
             method: Method::of(&self.upscaling.name),
             taste: Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n },
             luts: &self.luts,
-            font: self.font,
+            font: super::ui::Font { tex: self.font, px: self.letters.as_deref() },
         };
         let visible = self.passes.visible().map_or(0, |b| b.addr);
         let Passes { common, rays, raster } = &mut *self.passes;
@@ -124,7 +126,7 @@ impl Common {
         cmd.scope("ui", |cmd| {
             self.ui.renew(cmd, x.v)?;
             for img in std::iter::once(&x.t.full.ldr).chain(mid) {
-                self.ui.record(cmd, x, end.font, img);
+                self.ui.record(cmd, x, end.font, img)?;
                 rest.into_iter().for_each(|look| self.post.display(cmd, x, look, img));
             }
             anyhow::Ok(())

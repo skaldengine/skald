@@ -23,7 +23,8 @@ impl Trial {
         std::fs::create_dir_all(&own).unwrap();
         std::fs::write(own.join("start.js"), "export {};").unwrap();
         std::fs::write(own.join("program.bin"), [31, 139, 8]).unwrap();
-        listed(&own, env!("CARGO_PKG_VERSION"), &["start.js", "program.bin"]);
+        std::fs::write(own.join("licences.txt"), "Skald is under the Apache License 2.0").unwrap();
+        listed(&own, env!("CARGO_PKG_VERSION"), &["start.js", "program.bin", "licences.txt"]);
         let home = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         Self { root: Workspace::of(&home, &game).0, player: Player::find(&home, Some(&own)).unwrap(), dir }
     }
@@ -57,6 +58,9 @@ fn a_page_brings_the_whole_game_and_every_name_changes_with_its_content() {
         assert!(page.contains(&**n), "{n} is not on the page");
     }
     assert!(page.contains(&format!("./{}/start.js", t.player.folder())));
+    let licences = format!("{}/licences.txt", t.player.folder());
+    assert!(page.contains(&format!("href=\"./{licences}\"")) && site.files.contains_key(&licences), "{page}");
+    assert_eq!(site.engine, "export {};".len() as u64 + 3);
     let info: Value = serde_json::from_slice(&std::fs::read(&site.files[named("game-")]).unwrap()).unwrap();
     assert_eq!((&info["game"], &info["title"]), (&json!("game"), &json!(TITLE)));
     let mut inside = BTreeSet::new();
@@ -117,5 +121,7 @@ fn only_the_player_of_this_skald_is_taken() {
     assert!(said().contains("belongs to Skald 0.0.7"), "{}", said());
     listed(&dir, env!("CARGO_PKG_VERSION"), &["start.js", "../secret.js"]);
     assert!(said().contains("strange file"), "{}", said());
+    listed(&dir, env!("CARGO_PKG_VERSION"), &["start.js"]);
+    assert!(said().contains("does not name licences.txt"), "{}", said());
     std::fs::remove_dir_all(&dir).unwrap();
 }

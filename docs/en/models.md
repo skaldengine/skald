@@ -26,7 +26,7 @@ The answer says what was made:
   "replaced": false,
   "materials_written": ["iron", "timber"],
   "materials_kept": [],
-  "next": "[[prefab]] with prefab = \"barrel\" and pos = [0, 0, 0] puts it into a scene"
+  "next": "[[object]] with prefab = \"barrel\" and pos = [0, 0, 0] puts it into a scene"
 }
 ```
 
@@ -34,7 +34,7 @@ It also counts the `triangles`. `next` is the next step. Write it into the scene
 
 ```toml
 # scenes/start.toml, at the end
-[[prefab]]
+[[object]]
 prefab = "barrel"
 pos = [2, 0, 0]
 ground = true                 # count the height from the ground, in a game with hills
@@ -54,7 +54,7 @@ skald model new box --like crate --loose          # falls, rolls, can be pushed
 Several of one kind stand in one block, one line each, `x y z` and the angle:
 
 ```toml
-[[prefab]]
+[[place]]
 prefab = "barrel"
 rows = """
 2.0 0 -3.0  30
@@ -211,8 +211,7 @@ The prefab is a text file like any other. This is the one of a lantern:
 # Written by 'skald model new', which replaces this file when you repeat it.
 # Delete these lines to make it yours. Command: skald model new lantern --like lantern --seed 1 --wear 0.4
 # Iron lantern with a burning candle
-[[entity]]
-name = "lantern"
+[root]
 model = "lantern"
 collider = { shape = "box", size = [0.1, 0.147, 0.1], offset = [0, 0.147, 0], material = "metal" }
 glow = 1
@@ -221,9 +220,9 @@ light = { pos = [0.000, 0.123, 0.000], kelvin = 1950, power = 3.0, radius = 0.02
 
 Delete its first lines, and `skald model new` leaves it alone from then on. The second one keeps the command that made it, so that you can repeat it months later with one value changed.
 
-The names inside follow the name of the model. A door called `front` has the entities `front` and `front_leaf`, and further colliders without a model are called `front_solid1`, `front_solid2` and so on. With a `name` at the `[[prefab]]` they become `east/front_leaf`: `world:find("east/front_leaf")` in a script. `material` in the collider decides [how a step or a blow on it sounds](sound.md#surfaces).
+The names inside follow the name of the model. A door called `front` is `[root]`, the prefab itself, with an object `front_leaf`, and further colliders without a model are called `front_solid1`, `front_solid2` and so on. With a `name` at the copy in the scene they become `east/front_leaf`: `world:find("east/front_leaf")` in a script. `material` in the collider decides [how a step or a blow on it sounds](sound.md#surfaces).
 
-A prefab carries its colliders along. If you place the model alone, with `model = "barrel"` in an `[[entity]]`, copy the `collider` line from there.
+A prefab carries its colliders along. If you place the model alone, with `model = "barrel"` in an `[[object]]`, copy the `collider` line from there. A game without `format = 2` in its `game.toml` gets its prefabs in [the older form](objects.md#beside-the-old-form), with `[[entity]]` in place of `[root]`.
 
 ## Materials
 
@@ -232,10 +231,10 @@ All models share their materials: every beam is `timber`, every stone `stone`, e
 For one thing that should look different, `paint` in the scene swaps a material:
 
 ```toml
-[[prefab]]
+[[object]]
 prefab = "barrel"
 pos = [4, 0, -3]
-set.barrel.paint = { timber = "charred_wood" }
+paint = { timber = "charred_wood" }
 ```
 
 For a whole family, `--group` gives materials of its own. `skald model new pier --like jetty --group harbour --wear 0.9` writes `harbour_timber` and `harbour_iron`, and the next model with `--group harbour` uses them again. The first model decides how worn new pictures are, `skald material new harbour_timber --like timber --wear 0.2` paints them anew.
@@ -261,10 +260,10 @@ The vertex colours of every model say where it is sheltered from the sky, where 
 The `hut` is made for the `door`. Both in their usual size:
 
 ```toml
-[[prefab]]
+[[object]]
 prefab = "hut"
 pos = [0, 0, 0]
-[[prefab]]
+[[object]]
 prefab = "door"
 pos = [-0.93, 0.14, -2.25]
 ```
@@ -275,16 +274,18 @@ To move them together, write both into a prefab of your own, `prefabs/home.toml`
 
 ```toml
 # prefabs/home.toml
-[[prefab]]
+[[object]]
+name = "hut"
 prefab = "hut"
-[[prefab]]
+[[object]]
+name = "door"
 prefab = "door"
 pos = [-0.93, 0.14, -2.25]
-[[prefab]]
+[[object]]
 prefab = "bench"
 name = "bench"                # named, so that a scene can leave it out
 pos = [1.2, 0, -2.75]
-[[prefab]]
+[[object]]
 prefab = "lantern"
 name = "lantern"
 pos = [1.7, 0.46, -2.75]      # on the bench
@@ -292,17 +293,16 @@ pos = [1.7, 0.46, -2.75]      # on the bench
 
 ```toml
 # scenes/start.toml
-[[prefab]]
+[[object]]
 prefab = "home"
 name = "west"
 pos = [-6, 0, 4]
 rot = [40, 0, 0]
-[[prefab]]
+[[object]]
 prefab = "home"
 name = "east"
 pos = [7, 0, 5]
 rot = [-30, 0, 0]
-without = ["bench", "lantern"]
 ```
 
 The door opens with E as soon as a character walks there with [`skald/player`](building-blocks.md#skaldplayer) and `input.toml` has the action `use`. A hut is a [thing with an inside](scene-format.md#indoor-houses-and-caves): put an `[[indoor]]` box into it, and the light of the sky stays outside.
@@ -329,7 +329,7 @@ skald check                     # every file can be read, every scene starts
 | `'door' can be 1.26 to 8.40 m high, not 1. Take a size in between, or give the entity a scale` | Too small or too large for this kind | See [Options](#options) |
 | `'fence' stands fast and cannot be --loose. …` | Only light things have a mass | `mass` and a simple `collider` in the prefab, after making it yours |
 | `'my box' cannot be used as a name. Allowed: letters a–z, digits, _ and -` | A space or an umlaut | `my_box` |
-| The model is there, but one walks through it | It stands in an `[[entity]]` with only `model` | Use the `[[prefab]]`, or copy its `collider` line |
+| The model is there, but one walks through it | It stands in an `[[object]]` with only `model` | Write `prefab` in place of `model`, or copy its `collider` line |
 | It floats or is sunk in a game with hills | `pos` counts from the zero of the world | `ground = true` |
 | The wood does not look like the wood of `skald model` | The game had a material `timber` of its own already, and it is used as it is | `--group` for things that should be of their own |
 

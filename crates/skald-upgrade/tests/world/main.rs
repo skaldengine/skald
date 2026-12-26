@@ -75,7 +75,7 @@ fn every_scene(check: impl Fn(&Folder, &Files, &str) -> Result<usize, String>) {
 
 #[test]
 fn a_moved_or_changed_thing_is_noticed() {
-    let game = root().join("crates/skald-start/games/thirdperson");
+    let game = root().join("crates/skald-start/games/platformer");
     let (folder, files) = (folder(&game), upgraded(&game));
     let old = read(&folder, &Files::new(), "start").unwrap();
     let new = || read(&folder, &files, "start").unwrap();

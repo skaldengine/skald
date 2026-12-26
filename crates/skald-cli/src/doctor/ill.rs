@@ -28,7 +28,7 @@ pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {
         ));
     } else if !more.is_empty() {
         w.push(format!(
-            "{} draws 3D games in a simple way, without forests, because it \
+            "{} draws 3D games in a simple way, without swell on water, because it \
              lacks {}: update the graphics driver, and if that does not help, a card shows everything from RTX 20, \
              RX 6000 and Arc A on",
             best.name,

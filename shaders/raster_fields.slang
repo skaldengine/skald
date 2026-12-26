@@ -24,13 +24,19 @@ void cull_seeds(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     MeshView m = mesh(e, kind.mesh);
     if (m.node_count == 0) return;
     Copy s = rooted(seed.pos, seed.scale, rotation(seed.rot), seed.kind & 0xffff, seed.kind >> 16, seed.paint);
-    float shrink;
-    if (!stands(e, f, kind, m.sphere.w, nr, length(s.pos - e.cam), s, shrink)) return;
+    float shrink, d = length(s.pos - e.cam);
+    if (!stands(e, f, kind, m.sphere.w, nr, d, s, shrink)) return;
     float4 ball = seed_ball(s, kind, m.sphere, shrink);
     if (!in_frustum(ball.xyz, ball.w)) return;
     uint at = append(Q_ROWS, 1, 1);
     if (at >= pc.most_rows) return;
-    put_row(at, grown(e, f, s, s, kind, shrink, 0, seed_tint(seed.paint)));
+    float flat_ = kind.sheet == NONE ? 0 : flatness(e, m.sphere.w, s, d, pc.far_px);
+    put_row(at, grown(e, f, s, s, kind, shrink, flat_, seed_tint(seed.paint)));
+    if (flat_ > 0) {
+        uint n = append(Q_PORTRAIT, 1, 1);
+        if (n < FAR) put_visible(AT_FAR + n, uint2(pc.first_row + at, kind.sheet));
+    }
+    if (flat_ >= 1) return;
     uint n = append(Q_NODES, 1, 1);
     if (n < node_room()) put_node(0, n, uint2(pc.first_row + at, 0));
 }

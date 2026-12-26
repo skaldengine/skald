@@ -221,11 +221,11 @@ used = true           # using it uses it up
 A thing in the scene that is picked up needs no script, the part [`pickup`](building-blocks.md#pickup) puts it into the bag:
 
 ```toml
-[[entity]]
+[[object]]
 name = "bundle0"
 model = "slab"
 pos = [4, 0.3, -6]
-parts.pickup = { item = "wood" }
+pickup = { item = "wood" }
 ```
 
 | Key of `items.toml` | Default | Meaning |
@@ -326,11 +326,11 @@ shut = "It needs a key."
 A chest is a thing in the scene with the part `offer`. The part brings the key prompt with it:
 
 ```toml
-[[entity]]
+[[object]]
 name = "chest"
 model = "slab"
 pos = [2, 0.4, -5]
-parts.offer = { box = "cellar" }
+offer = { box = "cellar" }
 ```
 
 | Key of the part `offer` | Default | Meaning |
@@ -401,7 +401,7 @@ when = "ketil.trust > 0"
 | `price` | – | Instead of `sells` × `value` |
 | `when` | – | Offered only while this is true |
 
-`parts.offer = { shop = "mara" }` on a person or a stall opens it. A script can do it at the end of a conversation:
+`offer = { shop = "mara" }` on a person or a stall opens it. A script can do it at the end of a conversation:
 
 ```lua
 local shop = require("skald/shop")
@@ -447,7 +447,7 @@ secret = true
 | `order` | 0 | Small numbers first |
 | `run` | – | What runs when it is made |
 
-`parts.offer = { craft = "forge" }` turns a thing into the workshop `forge`. Recipes without `at` are also a page of the journal.
+`offer = { craft = "forge" }` turns a thing into the workshop `forge`. Recipes without `at` are also a page of the journal.
 
 `require("skald/craft")`: `make(id, n)` → true, or false and why, `can(id, n, at)`, `most(id)` how often it would work (at most 99), `list(at)`, `learn(id)`, `knows(id)`. In conversations `~ recipe("lamp")` teaches one. Events: `crafted` with `id`, `count`, `item`, and `recipe` with `id`, `item`. The reasons are `"at"`, `"when"`, `"tools"`, `"needs"`, `"stack"`, `"places"`, `"weight"`.
 
@@ -781,15 +781,14 @@ mark = "beacon"
 
 ```lua
 -- scripts/start.luau
-local parts = require("skald/parts")
 local quests = require("skald/quests")
 require("skald/hud")
 
 for i = 0, 2 do
     local e = world:find("bundle" .. i)
-    if e then parts.add(e, "pickup", { item = "wood" }) end
+    if e then e:add("pickup", { item = "wood" }) end
 end
-parts.add(world:find("beacon"), "use", {
+world:find("beacon"):add("use", {
     text = "Light",
     reach = 2.5,
     free = function() return quests.state("beacon", "light") == "active" end,

@@ -8,6 +8,8 @@ pub struct Prefs {
     #[serde(rename = "always_live")]
     pub realtime: bool,
     pub fps: u32,
+    pub quality: String,
+    pub quality_told: bool,
     pub fly_speed: f32,
     pub turn: f32,
     pub invert_y: bool,
@@ -42,6 +44,8 @@ impl Default for Prefs {
             zoom: 1.0,
             realtime: false,
             fps: 60,
+            quality: String::new(),
+            quality_told: false,
             fly_speed: 6.0,
             turn: 0.16,
             invert_y: false,
