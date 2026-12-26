@@ -10,7 +10,7 @@ use crate::{
     toast::Tone,
 };
 use anyhow::Result;
-use clip::{copy, paste};
+use clip::{copy, cut, paste};
 use glam::Vec3;
 use skald_edit::{Info, Item, Kind, Project, ThingId, ThingKind};
 use std::collections::HashSet;
@@ -46,13 +46,7 @@ pub const FILE: &[Action] = &[
 pub const EDIT: &[Action] = &[
     edit("edit.undo", "Undo", "Ctrl+Z", icons::ARROW_U_UP_LEFT, |cx| back(cx, false)),
     edit("edit.redo", "Redo", "Ctrl+Y", icons::ARROW_U_UP_RIGHT, |cx| back(cx, true)),
-    edit("edit.cut", "Cut", "Ctrl+X", icons::SCISSORS, |cx| {
-        if copy(cx.ed) {
-            delete(cx.ed);
-        }
-    })
-    .when(some)
-    .gap(),
+    edit("edit.cut", "Cut", "Ctrl+X", icons::SCISSORS, |cx| cut(cx.ed)).when(some).gap(),
     edit("edit.copy", "Copy", "Ctrl+C", icons::COPY, |cx| drop(copy(cx.ed))).when(some),
     edit("edit.paste", "Paste", "Ctrl+V", icons::CLIPBOARD, |cx| paste(cx.ed)).when(|cx| !cx.ed.clip.is_empty()),
     edit("edit.twice", "Duplicate", "Ctrl+D", icons::COPY_SIMPLE, |cx| {
@@ -225,8 +219,9 @@ fn back(cx: &mut Cx, forward: bool) {
     let r = crate::naming::turn(cx, forward, 1);
     let verb = if forward { "Redone" } else { "Undone" };
     match r {
-        Some(n) => cx.ed.toasts.add(Tone::Info, format!("{verb}: {n}")),
-        None => cx.ed.toasts.add(Tone::Info, format!("Nothing to {}", if forward { "redo" } else { "undo" })),
+        Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
+        Ok(Some(n)) => cx.ed.toasts.add(Tone::Info, format!("{verb}: {n}")),
+        Ok(None) => cx.ed.toasts.add(Tone::Info, format!("Nothing to {}", if forward { "redo" } else { "undo" })),
     }
 }
 fn delete(ed: &mut Editor) {

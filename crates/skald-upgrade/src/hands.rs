@@ -4,7 +4,7 @@ use anyhow::Result;
 pub fn hand(old: &str) -> Option<&'static str> {
     Some(match old {
         "hand" => "hand_r",
-        "hand_links" => "hand_l",
+        "hand_links" | "hand_left" => "hand_l",
         "hand_r" => "bone:hand_r",
         "hand_l" => "bone:hand_l",
         _ => return None,

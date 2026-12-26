@@ -9,7 +9,7 @@ skald [--game GAME] [--validate] COMMAND
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
-| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. With `SKALD_STEPS=1` in the environment every step runs strictly after the one before, and if the card stops working, the message names the step. Must stand before the command. |
+| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 `skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
 
@@ -48,7 +48,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |
-| `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step |
+| `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step. Also for a finished game. After such a crash the next three starts do it by themselves |
 | `SKALD_LATENCY` | `old`: the earlier rule for [low latency](upscaling.md#latency), only to compare the two |
 | `SKALD_NET` | `local`: nothing leaves this computer, for [tests of online games](networking.md#commands) |
 | `SKALD_LUA` | Folder with the Luau modules of the engine, for work on the engine: they are read from there and reloaded while running |
@@ -113,6 +113,10 @@ It prints lines, no JSON: one for the model, one for the materials, `Note:` line
 **Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which, and also brings [its face](own-characters.md#vrm-figures) as `faces/<name>.toml`. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files, with a clip for [each of its animations](beasts.md#an-animal-from-an-asset-pack). Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
 **Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+
+### `skald vscode`
+
+Installs the [extension for VS Code](debugging.md#in-vs-code) into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
 
 ### `skald blender`
 
@@ -591,6 +595,7 @@ skald land section -400,0 600,120         # a cut through it
 skald land flat 60 40                     # where a place of this size fits
 skald land sketch "river from the north, village on the plateau"   # writes a land file, lands/sketch.toml
 skald land sketch "hills, a lake in the south" --land lakeside --scene   # and a scene to walk in
+skald land add river -200,40 0,10 200,-30 width=8   # one more river, in a land that is there
 ```
 | Command | Options | |
 |---|---|---|
@@ -599,9 +604,16 @@ skald land sketch "hills, a lake in the south" --land lakeside --scene   # and a
 | `at X Z` | | One place |
 | `section FROM TO` | | `rows` with metres, height and water, and a picture |
 | `flat W D` | `--limit` (6) | `places`, best first |
+| `add KIND X,Z …` | `KEY=VALUE`, `--name`, `--land`, `--scene`, `--dry` | One `river`, `lake`, `peak`, `plateau`, `valley`, `cliff`, `road` or `path` more: `changed` with the line it wrote, `land` and `name`. A lake, peak or plateau has one place, the others two or more along their way. A road takes its width and its ground from the one before. `skald edit undo` takes it back while the editor or the dev mode runs |
 | `sketch SENTENCE` | `--size` (2048 m), `--seed` (1), `--replace`, `--scene` | What it wrote, and which words it did not understand |
 
 Without a land it says `this game has no land yet. Try: skald land sketch …`, with several `which land? Name one with --land: …`.
+
+### `skald moves`, `cutscene`
+
+`skald moves rename STATE NAME` renames a state of a [movement graph](moves.md#states) in its file in `moves/`, with `start` and every way that leads to it. If several files have this state, `--file` says which one. Scripts that contain the name stay as they are, the answer lists their lines.
+
+`skald cutscene key NAME` writes the view of the last `skald look` into [`cutscenes/<NAME>.toml`](cutscenes.md#shots-chosen-by-looking). Both know `--dry`, which only says what would change, and can be taken back with `skald edit undo` while the editor or the dev mode runs.
 
 ### `skald sim`
 
@@ -670,9 +682,13 @@ skald scene split                                 # divide long files
 
 ### `skald upgrade [--dry]`
 
-Brings a game of an older Skald up to this one and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
+
+### `skald types`
+
+Writes `types/skald.d.luau`: every name a script can use and every component of the game, for the completion of your editor. The answer says which lines the settings of VS Code need. Once the file is there, `skald dev` keeps it up to date. If the game uses packages, it also writes `.luaurc`, so that the editor finds `require("@name")`. See *Completion in your editor* in `docs/en/objects.md` of the engine.
 
 ### `skald build`
 
@@ -795,23 +811,45 @@ If several fit, it names them: `Several recipes use 'rate': …`. If none does: 
 
 Lists the [demo games](demos.md), how large they are and where to get them. They are not part of the engine.
 
+### `skald file`
+
+Finds, moves, copies and deletes files of the game and keeps every place right that names them: scenes, prefabs, materials, scripts, `game.toml`, all of it or nothing. What cannot be done, such as a model in a subfolder, is refused before anything changes. Works without a graphics card, also while the editor is open.
+
+```sh
+skald file uses model:rock                    # every line that names it
+skald file move model:rock boulder            # rename it, everywhere
+skald file move material:moss materials/plants.toml
+skald file copy scene:mill barn               # with its parts and its script
+skald file delete model:rock --instead fir    # into the trash, fir stands there from now on
+skald file folder prefabs/houses
+skald file list scenes --find mill
+```
+
+A file is named by its path from the folder of the game or by what it is: `scene:mill`, `model:rock`, `prefab:yard/cart`, `sound:wind`, `material:moss`. With `--dry` the answer says what would change and nothing does. `warnings` names the lines that are left alone because the word may mean something else there. What is deleted lies in the trash, `trash` in the answer says where. `skald edit undo` takes each of these steps back if the editor or `skald dev` ran before it.
+
+A new scene with its script comes from `skald scene new harbour`.
+
 ### `skald object`, `component`, `prefab`, `edit`, `git`
 
 Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
 
 | Group | Commands |
 |---|---|
-| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `group`, `delete`, `keep` |
+| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
 | `skald component` | `list`, `add`, `remove`, `new` |
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
-| `skald scene` | `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
+| `skald scene` | `new`, `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
 | `skald git` | `state`, `changes`, `history`, `keep`, `back`, `start`, `name`: [versions](editor.md#versions) of the whole game |
 
 ```sh
 skald object list "car/*"
 skald object set car/lamp light.power=90 pos=1;0;2
 skald object move flag --to taxi --dry
+skald object align wall crate barrel z --to low    # flush at the back, the first one stays
+skald object spread crate barrel vase x --gap 0.2  # equal gaps, by the real sizes of the models
+skald object ground crate barrel vase              # set down onto what is below, a pile stays a pile
+skald object vary tag:tree --turn 180 --scale 0.2  # no two look the same
 skald component list light
 skald edit undo
 skald git keep "The lamps are warmer"
@@ -820,7 +858,7 @@ skald git back last --file scenes/start.toml
 
 What is needed stands by its place, everything else is `--name value` or `--name=value`, in any order. A yes/no option alone means yes. `KEY=VALUE` may be repeated. A value is written as in a scene file, a list of numbers also as `1;2;3`, and `+0.5` or `*2` counts from the value of now. After `--` nothing is an option any more. In most shells `*`, `;` and spaces need quotes. Every command that changes something knows `--dry`, and `--scene` names a scene other than the start scene.
 
-If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now.
+If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now. `object align`, `spread` and `ground` measure the models and the scene as they are in the files, so they need nothing that runs.
 
 The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
 
@@ -856,7 +894,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 
 | Option | Meaning |
 |---|---|
-| `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `held:head`. |
+| `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `hero:head`. |
 | `--side` | `oblique` (default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
@@ -892,8 +930,9 @@ Further options, which the table above leaves out:
 | | |
 |---|---|
 | `look --without LIST` | Draws without these [shortcuts](performance.md#shortcuts) of the renderer, or without `all`, to see whether one of them is to blame for a mistake in the picture |
+| `look --only LIST` | Draws only these entities with everything below them, such as `--only well,bucket`. The ground stays, and lamps go on shining: of them only shadow and reflection are left. Without `--at` or `--cam` it frames the first of them. Afterwards everything is back |
 | `describe --picture` | Also draws the picture it talks about, `cache/dev/describe.png` |
-| `inspect --hero NAME` | The character the scene is about. Default: `held`, `hero`, `player` or whom the camera follows |
+| `inspect --hero NAME` | The character the scene is about. Default: `hero`, `player` or whom the camera follows |
 | `inspect --reach a,b` | Also report these things if the hero cannot walk there |
 | `inspect --seconds N`, `--move x;y` | Let the game run that long and look for sliding feet, with this stick, then rewind |
 | `inspect --accepted` | Also list what [`[[accept]]`](scene-format.md#accept-a-finding-that-is-meant-to-be) in the scene file allows |
@@ -917,6 +956,7 @@ skald strip --auto --code "world:find('hero'):play('slash')" --at hero
 | `state` | Scene, time, pause, errors, frame rate, warnings, last `print` output |
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. An object below another one also has its `path`, `car/lamp`, and every command finds it by that. Filters by name, path, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
+| `debug DO [WHAT]` | [Stops scripts](debugging.md) at a line or a mistake: `on`, `break FILE:LINE`, `where`, `vars`, `eval CODE`, `set NAME VALUE`, `over`, `into`, `out`, `go`, `off` |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
 | `ai [WHAT] [NAME]` | What characters are doing and [why](ai.md#asking-why): `list`, `who NAME`, `show paths,senses`, `mesh` |
 | `place WHAT` | Finds places for a model or an entity from relations: `--on`, `--against`, `--beside`, `--facing`, `--reachable`, `--near`. `--apply 1` writes the first into the scene file. See [Seeing](seeing.md#skald-place). |
@@ -933,6 +973,7 @@ More about some of them:
 | `ai` | `list`, `why NAME`, `who NAME`, `squads`, `opinions NAME`, `load`, `show LIST` (`mesh`, `paths`, `senses`, `places`, `cover`, `off`), `mesh` | `ai why: 'x' has no mind. 'skald ai list' names everybody who has one` if nobody decides for it |
 | `anim slide NAME` | `--seconds` (3) | `seconds`, `slid_cm`, `cm_per_second`, `worst_cm_per_second`, `worst_at`: how much standing feet slip |
 | `eval CODE` | | `result`. An error in the code is an error of the command |
+| `debug where` | | `on`, `stopped` with `file`, `line`, `why` and `text`, `stack`, `courses`, `notes`. Other commands that need the game to run are refused while a script is stopped |
 | `match PICTURE` | | Values for exposure, contrast, saturation, `grade`, vignette and fog, with pictures before and after |
 | `net` | | `server`, `online`, `me`, `players` with `name`, `ping`, `bot`, `watcher`, `figure`, and `numbers` |
 | `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
@@ -943,7 +984,7 @@ More about some of them:
 | `set` | | `key` and `value`, after a change `old`, `new` and `note` |
 | `settings` | | All: `values`, `changed_keys`, `card`, `language`. One: `key`, `label`, `help`, `kind`, `value`, `default`, `range`, `step`, `allowed`, `blocked` |
 | `sim` | `--of`, `--when`, `--count` (10) | |
-| `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
+| `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `components_off` (components that stopped with an error), `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
 | `story` | | `facts`, `quests`, `following`, `bag`, `skills`, `codex`, `conversation`, `visited` |
 
 `error` is a script that failed, `file_error` a file that could not be loaded. While one of them is set, the game goes on in the last state that worked.

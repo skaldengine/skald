@@ -173,6 +173,7 @@ A foot that slides although the character stands well is a matter of [moves](mov
 | Does it run at all? | `print("here")` in the first line. It appears in the terminal and in `skald state` |
 | Did it end with an error? | An error stops the game, and the last picture stays. The message has the file and the line |
 | Is it paused? | `skald state` says so. `skald resume`. In the editor nothing runs before *Play* |
+| What does it do step by step? | `skald debug on`, then `skald debug break scripts/start.luau:12`: the game [stops there](debugging.md) and shows all values |
 | Are the names right? | `function tick(dt)`, `function start()`, `function draw()` in small letters, and not `local` |
 
 | Message | What to do |
@@ -252,7 +253,7 @@ First find out who is slow. `skald state` has it in `warnings`:
 |---|---|
 | `The crash was recorded in …` | The folder has the reason, the last messages and a recording that `skald replay load …` plays again. See [After a crash](graphics-cards.md#after-a-crash) |
 | `The graphics card stopped working in step … of …: …` | The driver gave up. Update it. If it happens again at the same step, [report it](#none-of-this-helps) |
-| `The graphics card stopped working. Set SKALD_STEPS=1 and run it again with --validate to see in which step` | Do that. It is slower and names the step |
+| `The graphics card stopped working. Start it once more: if it happens again, the message then names the step` | Do that. This start is a little slower and names the step |
 | `The graphics memory is full: … does not fit into memory, … of … MB are in use. Lower the quality of textures or the resolution, or close other programs` | [When graphics memory is short](performance.md#when-graphics-memory-is-short) says what was already tried by then |
 | `there are too many textures at once: at most … fit on the graphics card` | Fewer texture sets in one scene, and `carry` less into the next |
 | Nothing at all, the window is gone | `SKALD_LOG=debug`: the last line names the pipeline that the driver was building |
@@ -298,7 +299,7 @@ And if the finished game does not run on another computer:
 |---|---|---|
 | `nobody answers at this address` | Wrong address, wrong port, or a router and a firewall in between | On the same computer try `--join 127.0.0.1` first, then the address inside the house, then the outer one. Without a free port take a [room](networking.md#rooms) |
 | `the server answers but gives no seat` | It is busy or the connection is very bad | Again |
-| `that server runs another version of the engine`, `the files of the game differ: both sides need the same version` | Both sides need the same build | Send everybody the same folder |
+| `that server runs an older version of the engine and has to be updated`, `that server runs a newer version of the engine, update this game`, `the files of the game differ: both sides need the same version` | Both sides need the same build | Send everybody the same folder |
 | `the package '…' is 1.0.0 here and 1.1.0 on the server: …` | A [package](packages.md#the-same-packages-on-all-sides) of the game differs. *Here* is the side that wants to join | Copy the game with its packages from one side to the other |
 | `that server runs another game` | Another game of Skald uses this port | `--port` |
 | `the game is full` | `players` in `net.toml` | |

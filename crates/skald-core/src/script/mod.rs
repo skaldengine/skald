@@ -10,7 +10,13 @@ mod chart;
 mod checks;
 mod clips;
 mod code;
+mod component;
 mod cover;
+#[cfg(feature = "debug")]
+pub mod debug;
+#[cfg(not(feature = "debug"))]
+#[path = "nodebug.rs"]
+mod debug;
 mod decals;
 mod dig;
 mod effects;
@@ -50,6 +56,8 @@ mod probe;
 mod require;
 mod rewind;
 mod roll;
+#[cfg(feature = "debug")]
+mod roster;
 mod save;
 mod seek;
 mod settings;
@@ -71,6 +79,7 @@ mod tape;
 mod time;
 mod traffic;
 mod traverse;
+mod types;
 mod ui;
 mod ui_kit;
 mod ui_lines;
@@ -89,6 +98,7 @@ pub use game::Game;
 pub use net::SharedNet;
 pub use object::{Found, declared, gather};
 pub use require::aliases;
+pub use types::types;
 pub use vm::{Script, compile, syntax};
 pub use watch::Hot;
 pub use weather::readings;

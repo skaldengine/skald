@@ -116,7 +116,7 @@ fn attempt(root: &Workspace, validate: bool, step: Option<&str>) -> Result<()> {
         c
     };
     let out = Path::new("skald-try.txt");
-    skald_gpu::trial::all(&call, out)?;
+    skald_gpu::trial::all(&call, out, None)?;
     println!("Written: {}\nNothing was sent.", std::path::absolute(out)?.display());
     Ok(())
 }

@@ -2,7 +2,7 @@ use crate::crash;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, files::Workspace, scene::SceneDesc};
-use skald_upgrade::{OBJECTS, Plan, files, plan, recover, write};
+use skald_upgrade::{OBJECTS, Plan, files, plan, recover, speaks_old, write};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const ENGINE: &str = env!("CARGO_PKG_VERSION");
@@ -15,6 +15,12 @@ pub struct Opts {
 
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     upgrade(root, game, o, OBJECTS)
+}
+pub fn hint(root: &Workspace, game: &str) -> Option<String> {
+    speaks_old(&root.game(game)).unwrap_or(false).then(|| {
+        "Hint: this game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade"
+            .into()
+    })
 }
 fn upgrade(root: &Workspace, game: &str, o: &Opts, objects: bool) -> Result<Value> {
     let dir = root.game(game);
@@ -48,6 +54,9 @@ fn answer(plan: &Plan, mut more: Value) -> Value {
     more["look_at"] = json!(plan.look_at);
     more
 }
+
+#[cfg(test)]
+mod old_words;
 
 #[cfg(test)]
 mod tests {
@@ -89,5 +98,25 @@ mod tests {
         let [head, scene] = upgraded("objects", true, &["scenes/start.toml", "game.toml"]);
         assert_eq!(head, format!("engine = \"{ENGINE}\"\nformat = 2\n{HEAD}"));
         assert_eq!(scene, "[[object]]\nname = \"a\"\nmodel = \"a\"\n");
+    }
+
+    #[test]
+    fn upgraded_games_are_played_to_the_end_by_their_bots() {
+        let at = std::env::temp_dir().join(format!("skald-cli-played-{}", std::process::id()));
+        std::fs::create_dir_all(&at).unwrap();
+        let home = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let mut wrong = vec![];
+        for kind in ["firstperson", "platformer", "thirdperson", "rpg2d"] {
+            crate::new::create(home, &at, kind, kind).unwrap();
+            let (root, game) = Workspace::of(home, &at.join(kind));
+            let told = upgrade(&root, &game, &Opts { dry: false }, true).unwrap();
+            assert!(told["changed"].as_array().unwrap().len() > 1, "{kind}: {told}");
+            let alone = crate::tools::TestOpts { jobs: Some(1), ..Default::default() };
+            let bots = crate::tools::test(&root, &game, alone, |_| {}).unwrap();
+            wrong.extend(bots.iter().filter(|b| !b.ok).map(|b| format!("{kind}: {}", b.line())));
+            std::fs::remove_dir_all(at.join(kind)).ok();
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        std::fs::remove_dir_all(at).ok();
     }
 }

@@ -78,5 +78,7 @@ fn play(a: &Assets, scene: &str, seat: &mut Seat, played: &mut Vec<String>) -> R
             _ => None,
         }));
     }
-    places(a, &g, scene)
+    let mut wrong = places(a, &g, scene)?;
+    wrong.extend(g.script.faults().into_iter().map(|f| format!("Scene '{scene}': {f}")));
+    Ok(wrong)
 }

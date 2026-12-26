@@ -1,0 +1,6 @@
+[halt]
+key = [
+  { t = 0.0, ease = "in" }, # "rein" is in
+  { t = 1.0, ease = "hold" },
+]
+event = [{ t = 0.1, name = "on" }, { t = 0.2, name = "turn_off" }]

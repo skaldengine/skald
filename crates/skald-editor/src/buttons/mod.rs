@@ -67,6 +67,7 @@ impl Button {
 pub const LISTS: &[&[Button]] = &[
     crate::play::BUTTONS,
     crate::drag::BUTTONS,
+    crate::library::BUTTONS,
     crate::screens::BUTTONS,
     crate::packages::BUTTONS,
     crate::versions::BUTTONS,

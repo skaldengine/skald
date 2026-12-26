@@ -1,9 +1,10 @@
 use super::{Dev, server::Request};
 use crate::{acts, see::name::find, session::Session};
 use anyhow::{Context, Result, anyhow, bail};
+use glam::Vec3;
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
-use skald_edit::{Project, actions::Args};
+use skald_edit::actions::Args;
 use std::time::Instant;
 
 impl Dev {
@@ -25,8 +26,14 @@ impl Dev {
     pub fn act(&mut self, s: Option<&Session>, r: &Request) -> Result<Value> {
         let world = s.map(|s| s.e.game.world.borrow());
         let args = running(world.as_deref(), &r.cmd, Args(r.args.clone()))?;
+        let args = seen(&r.cmd, args, || {
+            let w = world.as_deref()?;
+            let eye = &self.eye;
+            let ends = [eye.pos.unwrap_or(w.cam.pos), eye.target.unwrap_or(w.cam.target)];
+            Some((ends, eye.fov.unwrap_or(w.cam.fov)))
+        });
         let folder = Folder::open(&self.root, &self.game)?;
-        let mut p = self.project.take().unwrap_or_else(|| Project::new(&folder.game));
+        let mut p = self.project.take().unwrap_or_else(|| acts::project(&folder));
         let scene = world.as_ref().map(|w| w.scene_name.as_str());
         let answer = acts::on_files(&mut p, &folder, scene, &r.cmd, &args);
         self.project = Some(p).filter(|p| !p.is_dirty());
@@ -35,10 +42,25 @@ impl Dev {
 }
 impl Request {
     pub fn answer(self, answer: Result<Value>, since: Instant) {
-        log::info!("Command {} {} ({:.0} ms)", self.cmd, Value::Object(self.args), since.elapsed().as_secs_f32() * 1e3);
+        if self.cmd != "debug" || self.args.get("do") != Some(&json!("where")) {
+            let ms = since.elapsed().as_secs_f32() * 1e3;
+            log::info!("Command {} {} ({ms:.0} ms)", self.cmd, Value::Object(self.args));
+        }
         let text = answer.map_or_else(|e| json!({"error": format!("{e:#}")}), |v| json!({"ok": v}));
         self.reply.send(text).ok();
     }
+}
+pub fn seen(name: &str, mut args: Args, view: impl FnOnce() -> Option<([Vec3; 2], f32)>) -> Args {
+    if name != "cutscene.key" || args.get("pos").is_some() || args.get("look").is_some() {
+        return args;
+    }
+    if let Some(([pos, look], fov)) = view() {
+        let given = args.0.remove("fov");
+        args.0.insert("pos".into(), json!(pos.to_array()));
+        args.0.insert("look".into(), json!(look.to_array()));
+        args.0.insert("fov".into(), given.unwrap_or(json!(fov)));
+    }
+    args
 }
 pub fn running(world: Option<&World>, name: &str, mut args: Args) -> Result<Args> {
     if name != "object.keep" || args.get("with").is_some() {
@@ -82,6 +104,7 @@ mod tests {
         script::Game,
         world::AttachTo,
     };
+    use skald_edit::Project;
     use std::{fs, path::PathBuf, time::Duration};
 
     const SCENE: &str = "[[entity]]\nname = \"lamp\"\nmodel = \"lamp\"\npos = [1, 0, 0]\n\n[[entity]]\nname = \"box\"\n\

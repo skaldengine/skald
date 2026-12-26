@@ -5,6 +5,9 @@ use serde_json::{Value, json};
 use skald_render::Shape;
 
 impl World {
+    pub(crate) fn census(&self) -> (usize, u32) {
+        (self.entities.len(), self.next)
+    }
     pub fn ground(&self, x: f32, z: f32) -> f32 {
         let road = self.garage.as_ref().and_then(|_| self.on_road(x, z, 1e4));
         road.unwrap_or_else(|| self.height.as_ref().map_or(0.0, |h| h.at(x, z)))
@@ -35,13 +38,6 @@ impl World {
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         all.into_iter().map(|d| d.1).collect()
     }
-    pub fn path_of(&self, e: &Entity) -> String {
-        let up = if e.name.is_empty() || e.name.contains('/') { None } else { self.tree.parent(e.id) };
-        match up.and_then(|p| self.get(p)).map(|p| self.path_of(p)).filter(|p| !p.is_empty()) {
-            Some(path) => format!("{path}/{}", e.name),
-            None => e.name.clone(),
-        }
-    }
     pub fn seconds(&self) -> f64 {
         (self.time * 1e3).round() / 1e3
     }
@@ -49,7 +45,7 @@ impl World {
         let wanted = |e: &&Entity| {
             !e.name.is_empty()
                 && (filter.is_empty()
-                    || self.path_of(e).contains(filter)
+                    || self.path_of(e.id).contains(filter)
                     || e.model.contains(filter)
                     || e.tags.iter().any(|t| t == filter))
         };
@@ -91,7 +87,7 @@ impl World {
             "visible": e.visible,
             "distance": (e.pos.distance(self.cam.pos) as f64 * 100.0).round() / 100.0,
         });
-        let path = self.path_of(e);
+        let path = self.path_of(e.id);
         if path != e.name {
             j["path"] = path.into();
         }

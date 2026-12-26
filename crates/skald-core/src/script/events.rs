@@ -1,6 +1,7 @@
 use super::{
     R, Script,
     access::{Shared, V3},
+    component,
     entity::handle,
     error::clean,
     fault::Faults,
@@ -13,17 +14,24 @@ use mlua::{LuaSerdeExt, Table};
 impl Script {
     pub fn after(&self, w: &Shared) -> Result<()> {
         let mut wrong = Faults::default();
+        {
+            let _call = self.watch.call();
+            wrong.hear(super::camera::follow(&self.lua));
+        }
         wrong.note(self.wire());
         self.react(w, &mut wrong);
         wrong.end()
     }
     pub(super) fn wire(&self) -> Result<()> {
         let _call = self.watch.call();
-        super::parts::wire(&self.lua, None).map_err(clean)
+        super::parts::wire(&self.lua, None, None).map_err(clean)
     }
     pub fn leaving(&self) -> Result<()> {
         let _call = self.watch.call();
-        self.dispatch.call::<()>("_leaving").map_err(clean)
+        let mut wrong = Faults::default();
+        wrong.hear(self.dispatch.call::<()>("_leaving"));
+        wrong.note(self.close());
+        wrong.end()
     }
     fn react(&self, w: &Shared, wrong: &mut Faults) {
         let _call = self.watch.call();
@@ -39,8 +47,9 @@ impl Script {
             events.append(&mut w.events);
             w.events = events;
         }
+        wrong.hear(component::sweep(&self.lua));
         if !w.borrow().blind {
-            if let Some(d) = &self.draw {
+            if let Some(d) = &*self.draw.borrow() {
                 wrong.hear(d.call::<()>(()));
             }
             wrong.hear(self.paint.call::<()>(()));

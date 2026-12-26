@@ -1,7 +1,7 @@
 use super::{super::Project, Named, Use, script_of};
 use crate::{
     Item, ThingId, json,
-    text::{Block, Path, Row, key, line},
+    text::{Block, Path, Row, key, line, without_heading},
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::sync::Arc;
@@ -27,7 +27,8 @@ impl Project {
             p.is_free(what, to)?;
             if what == Named::Material {
                 let (file, ids) = p.material(from)?;
-                let text: String = ids.iter().filter_map(|id| p.block(*id)).map(|b| b.to_text()).collect();
+                let all = ids.iter().filter_map(|id| p.block(*id)).map(|b| b.to_text());
+                let text: String = all.map(|t| without_heading(&t).to_string()).collect();
                 return p.insert(&file, ids.last().copied(), &renamed(&text, from, to)?).map(drop);
             }
             for f in p.files_of(what, from)? {
@@ -110,7 +111,7 @@ impl Project {
         std::iter::once(main).filter(|f| self.now(f).is_some()).chain(all).collect()
     }
 
-    fn may_move(&self, what: Named, name: &str) -> Result<()> {
+    pub(in crate::project) fn may_move(&self, what: Named, name: &str) -> Result<()> {
         let bound =
             what == Named::Script && self.now(&format!("scenes/{name}.toml")).is_some() && self.brings_script(name);
         ensure!(
@@ -119,7 +120,7 @@ impl Project {
         );
         Ok(())
     }
-    fn is_free(&mut self, what: Named, name: &str) -> Result<()> {
+    pub(super) fn is_free(&mut self, what: Named, name: &str) -> Result<()> {
         let there = match what.file(name) {
             Some(f) => self.now(&f).is_some(),
             None => self.material(name).is_ok(),

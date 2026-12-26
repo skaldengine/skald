@@ -1,10 +1,10 @@
-use super::{Action, Arg, Effect, Kind, component, history, known, object, prefab, scene};
+use super::{Action, Arg, Effect, Kind, arrange, component, files, history, known, object, others, prefab, scene};
 use crate::git;
 use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
-const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
+pub(super) const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
 
 pub static ALL: &[Action] = &[
@@ -98,6 +98,10 @@ pub static ALL: &[Action] = &[
         effect: Changes,
         run: Some(object::copy),
     },
+    arrange::ALIGN,
+    arrange::SPREAD,
+    arrange::GROUND,
+    arrange::VARY,
     Action {
         name: "object.group",
         help: "Put objects below a new empty one",
@@ -220,6 +224,7 @@ pub static ALL: &[Action] = &[
         effect: Changes,
         run: Some(history::redo),
     },
+    files::SCENE,
     Action {
         name: "scene.format",
         help: "Put the files of a scene into one order: children behind their parents",
@@ -244,6 +249,15 @@ pub static ALL: &[Action] = &[
         effect: Reads,
         run: Some(scene::list),
     },
+    others::LAND_ADD,
+    others::MOVES_RENAME,
+    others::CUTSCENE_KEY,
+    files::LIST,
+    files::USES,
+    files::MOVE,
+    files::COPY,
+    files::DELETE,
+    files::FOLDER,
     git::STATE,
     git::CHANGES,
     git::HISTORY,

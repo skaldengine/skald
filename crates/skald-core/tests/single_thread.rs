@@ -19,7 +19,7 @@ const BANNED: [&str; 8] = [
     "rayon::spawn",
     "rayon::scope",
 ];
-const ALLOWED: [(&str, &str); 14] = [
+const ALLOWED: [(&str, &str); 13] = [
     ("work/src/", "the one place that knows both kinds of computers"),
     ("sound/src/device/", "a real device"),
     ("sound/src/talk/mic.rs", "a real microphone"),
@@ -31,7 +31,6 @@ const ALLOWED: [(&str, &str); 14] = [
     ("core/src/apace.rs", "asks for a single thread first"),
     ("core/src/ai/tend.rs", "asks for a single thread first"),
     ("core/src/script/watch.rs", "asks for a single thread first"),
-    ("core/src/save/slots.rs", "saves get a place of their own"),
     ("core/src/land/keep.rs", "the age of a file on the disk"),
     ("core/src/assets/cooker/outlook.rs", "the age of a file on the disk"),
 ];

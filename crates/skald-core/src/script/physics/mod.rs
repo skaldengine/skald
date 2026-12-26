@@ -20,7 +20,7 @@ use crate::{
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
 use serde::Deserialize;
-use things::{JointU, VehicleU, VolumeU};
+pub(super) use things::{JointU, VehicleU, VolumeU};
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
