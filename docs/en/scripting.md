@@ -218,7 +218,7 @@ Files from anywhere on the computer come in with [`skald import`](importing.md),
 | `world.restored` | True if the scene comes out of a [save](saving.md) or a world that stays, and not from its file |
 | `world.show_physics` | Draws [colliders, joints and cloth](physics.md#in-scripts) over the picture. Read and write, false |
 | `world:near(pos, far, what)` | List of the entities within `far` metres, nearest first. `what` is a tag, a model or a name. Without it: everything that can move |
-| `world:track_wet()`, `world:rate_car(name, changes)` | How wet the [line and the rest of the road](racing-game.md#weather-in-a-race) are, two numbers; [how fast a car is](racing-game.md#how-fast-is-a-car) |
+| `world:track_wet()`, `world:rate_car(name, changes)` | How wet the [line and the rest of the road](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md#weather-in-a-race) are, two numbers; [how fast a car is](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md#how-fast-is-a-car) |
 | `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
 | `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
 | `world:traffic()` | The [traffic](traffic.md#in-scripts) of the scene or nil: its cars, junctions and lights, and the way from one place to another |
@@ -913,7 +913,7 @@ All of it is explained in [Playing together](networking.md#skaldnet). In a game 
 | `skald/save` | Saving | [Saving](saving.md) |
 | `skald/traverse` | Climbing, swimming, ropes | [Traversal](traversal.md) |
 | package [`platformer`](2d.md#the-package-platformer), `skald/topdown` | 2D | [2D games](2d.md) |
-| `skald/drive`, `race`, `fly` | Cars, races, planes | [Cars](cars.md), [Racing](racing.md), [Planes](planes.md) |
+| packages [`cars`](cars.md#the-package-cars) and [`racing`](racing.md#the-package-racing), `skald/fly` | Cars, races, planes | [Cars](cars.md), [Tracks](racing.md), [Planes](planes.md) |
 | `skald/beast`, `pack`, `mount`, `creature`, `crowd` | Animals, monsters, passers-by | [Animals](beasts.md), [Riding](riding.md) |
 | `skald/overview`, `builder`, `charts` | Building towns and factories | [Simulation](simulation.md#camera-tools-and-charts) |
 | `skald/logic` | Conditions written as text, as in dialogues | [Dialogue](dialogue.md#conditions) |
@@ -954,8 +954,8 @@ These come only while the module is in use. Listen to them with `on(name, f)` li
 | `match:item`, `match:loot`, `match:ping`, `match:ranked`, `match:suspect` | `p, item, what`; `p, item, n, what`; `p, pos, kind`; `changes, board`; `p, why, text` | |
 | `ai:<name>` | | [`skald/ai`](ai.md#events): `alarm, broken, call, caught_up, crime, deed, door, down, fallen, fight, gossip, greet, healed, hm, level, loose, order, pardon, phase, report, reset, say, scream, shop, shot, spot, talk, tell, up` and those of a trade |
 | `pack`, `pack_growl`, `pack_howl` | `pack, mood`; `pack, who` | [`skald/pack`](beasts.md#skaldpack) |
-| `race_finish`, `pit_stop`, `race_weather`, `series` | `who, place, time`; `who, time, tyres, stops`; `state, seconds`; `name, place, over, final` | [`skald/race`](racing.md) |
-| `drift`, `drift_zone` | `who, points, chain, seconds, kept`; `who, title, points, stars` | [Drifting](racing-game.md) |
+| `race_finish`, `pit_stop`, `race_weather`, `series` | `who, place, time`; `who, time, tyres, stops`; `state, seconds`; `name, place, over, final` | [`@racing`](racing.md#the-package-racing) |
+| `drift`, `drift_zone` | `who, points, chain, seconds, kept`; `who, title, points, stars` | [Drifting](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md) |
 | `line`, `choice`, `talk`, `talk_end` | `who, name, text, key, talk`; `text, key, talk`; `talk, node`; `talk` | [`skald/dialogue`](dialogue.md#in-scripts) |
 | `cutscene_end`, `skipped` | `name` | [Cutscenes](cutscenes.md) |
 | `quest`, `quest_step`, `quest_done` | `id, text, state`; `id, step, text, state`; `id` | [`skald/quests`, `skald/story`](quests.md) |

@@ -20,7 +20,7 @@ skald play
 | `topdown` | A yard at night, enemies in five waves, a gun, barrels that explode | `skald/player` top, `skald/health`, `spawn.wave` |
 | `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
 | `rpg2d` | A small role-playing game in pixels, seen from above: a village that has lost its light, a vault below the hill, talks with portraits, three quests, a bag, a shop, chests, levels, a tax collector to argue with and a goose | [`canvas`](2d.md), `skald/topdown`, [dialogue](dialogue.md), [quests](quests.md), [bag](quests.md#belongings), [saving](saving.md) |
-| `racing` | Karts on a small course, three laps against four drivers, best times | [first car and track](cars.md#your-first-car-on-your-own-track), [cars](cars.md), [racing](racing.md) |
+| `racing` | Karts on a small course, three laps against four drivers, best times | [cars](cars.md), [tracks](racing.md), packages [`cars`](cars.md#the-package-cars) and [`racing`](racing.md#the-package-racing) |
 | `strategy` | Workers to select and send, ore to gather, towers to build, a core to defend against raids | `skald/view` over, `skald/pointer` |
 | `town` | A hamlet of forty people who live by themselves: build homes, farms, mills, bakeries and streets until it is a town | [simulation](simulation.md), `skald/overview`, `skald/builder`, `skald/charts` |
 | `factory` | Ore out of the ground, belts, arms, furnaces and power: one line stands there, build the rest until a hundred boards are sold | [factories](factories.md), `skald/overview`, `skald/builder`, `skald/charts` |
@@ -419,7 +419,7 @@ Karts on a small course, three laps against four drivers. The best lap stays sav
 
 **Test.** The bot drives with wheel and pedals like a player and must not come last.
 
-**Read on.** [Cars](cars.md), [racing](racing.md), [a racing game](racing-game.md) with workshop, championships and weather, [traffic](traffic.md).
+**Read on.** [Cars](cars.md), [tracks and opponents](racing.md), [a racing game](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md) with workshop, championships and weather, [traffic](traffic.md).
 
 ### rhythm
 

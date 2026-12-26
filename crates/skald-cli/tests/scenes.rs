@@ -1,7 +1,13 @@
 #![cfg(feature = "dev")]
-use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game, tally};
+use skald_core::{
+    assets::Assets,
+    files::{self, Workspace},
+    input::Input,
+    script::Game,
+    tally,
+};
 use skald_work::{Clock, Part};
-use std::{collections::BTreeMap, sync::Arc, time::Instant};
+use std::{collections::BTreeMap, path::Path, sync::Arc, time::Instant};
 
 fn open(kind: &str, place: &str) -> Assets {
     let root = std::env::temp_dir().join(format!("skald_scenes_{place}"));
@@ -12,10 +18,22 @@ fn open(kind: &str, place: &str) -> Assets {
         std::fs::create_dir_all(font.parent().unwrap()).unwrap();
         std::fs::write(font, r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
     }
+    if kind == "racing" {
+        ["cars", "racing"].iter().for_each(|package| bring(package, &root));
+    }
     let mut a = Assets::open(&Workspace::flat(root), kind).unwrap();
     let models = a.all_models().unwrap();
     a.load_infos(&models).unwrap();
     a
+}
+fn bring(package: &str, root: &Path) {
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(package);
+    assert!(from.is_dir(), "packages/{package} is missing. Run: python scripts/packages.py");
+    for f in files::walk(&from) {
+        let to = root.join("packages").join(package).join(f.strip_prefix(&from).unwrap());
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(f, to).unwrap();
+    }
 }
 fn step(g: &mut Game, a: &Assets) {
     g.tick(a, Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();
