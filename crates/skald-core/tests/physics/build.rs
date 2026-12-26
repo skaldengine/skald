@@ -62,6 +62,21 @@ fn rubble_lies_where_it_lay_after_loading() {
     assert_eq!(y.num("log.collapse"), 0.0);
 }
 #[test]
+fn whoever_loads_in_the_middle_of_a_collapse_finds_every_piece_where_it_was() {
+    let mut y = Yard::new("bridge_falling", BRIDGE);
+    y.run(0.1);
+    y.eval(PIER);
+    let high = places(&y);
+    y.run(1.0);
+    let was = places(&y);
+    assert!(was.iter().zip(&high).any(|(a, b)| a.y < b.y - 0.5));
+    y.reload();
+    let now = places(&y);
+    assert_eq!(now.len(), was.len());
+    let far = was.iter().zip(&now).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+    assert!(far < 0.01, "a piece in the air jumped {far} m while loading");
+}
+#[test]
 fn somebody_heavy_runs_through_a_wall_and_others_do_not() {
     let wall = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\npos = [0, 0, -3]\n\
                 collider = { shape = \"box\", size = [2, 1, 0.15], offset = [0, 1, 0] }\n";

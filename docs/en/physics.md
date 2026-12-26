@@ -484,7 +484,7 @@ When much of it comes down at once:
 - pieces that land on what still stands hit it like any other blow, and their weight stays on it. So one floor takes the next one along,
 - scripts hear `collapse`, and [`[[collapse]]`](#sounds-and-dust) in `impacts.toml` has a sound for it and dust for every heavy piece that lands.
 
-Rubble of a building stays where it lies. `debris_time` does not count for it, only when a scene has more than `debris` loose pieces the oldest small ones go. It falls asleep and then costs next to nothing. Pieces of 25 kg and more that lie still for 1.5 seconds become part of the [navigation mesh](ai.md): ways lead around them or over them. They come back in a [save](saving.md) where they lay.
+Rubble of a building stays where it lies. `debris_time` does not count for it, only when a scene has more than `debris` loose pieces the oldest small ones go. It falls asleep and then costs next to nothing. Pieces of 25 kg and more that lie still for 1.5 seconds become part of the [navigation mesh](ai.md): ways lead around them or over them. They come back in a [save](saving.md) where they were, and whatever was still in the air falls on from there.
 
 Everything that breaks things breaks buildings: what is thrown, [`world:blast`](#in-scripts), `e:smash`, the guns of `skald/shooter`, [cars](cars.md) and [characters](#characters-that-break-things).
 
