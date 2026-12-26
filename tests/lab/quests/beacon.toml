@@ -1,6 +1,6 @@
 title = "The beacon"
 text = "The fire on the rock above the camp has been dark for two nights. Whoever crosses the pass now walks blind."
-after = "It burns again. Somebody on the far side of the valley has lit an answer."
+after = "It burns again. Somebody on the far side of the valley has lit on answer."
 main = true
 [[step]]
 id = "wood"

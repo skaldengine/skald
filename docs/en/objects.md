@@ -1,6 +1,6 @@
 # Objects
 
-> **Being built, not usable yet.** This page describes how games will be written after the change to objects. No released version of Skald reads these files, and details may still change. Until then, [the scene format](scene-format.md) is what counts.
+> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose menu *Create* [does not know objects yet](editor.md#objects).
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
@@ -13,7 +13,7 @@ Everything in a scene is an object. An object has a name, a place, objects below
 model = "car_body"
 body = { mass = 1200 }
 collider = { shape = "box", size = [0.9, 0.6, 2.1], offset = [0, 0.7, 0] }
-vehicle = { power = 900, brake = 1500 }
+vehicle = { power = 2200, brake = 1500 }
 driver = { speed = 22 }
 
 [[object]]
@@ -97,7 +97,7 @@ A component is a table with its name: `light = { power = 20 }` or `light.power =
 - An object has each component at most once. Two lamps are two objects.
 - Numbers may lie outside the range of a slider. The range only says where the slider ends.
 
-If a package and the game both have a component `door`, write which one you mean: `"cars:door" = { … }` or `"game:door" = { … }`.
+If a package and the game both have a component `horn`, write which one you mean: `"cars:horn" = { … }` or `"game:horn" = { … }`. The names of the components of the engine are taken: call your own door `gate`.
 
 A key can name another object: `needs = "lever"`. It is looked up from the nearest: below the own object, then below each parent, then in the scene. `/car` counts from the top.
 
@@ -123,8 +123,6 @@ Tables are merged key by key. Lists such as `tags` are replaced as a whole. `set
 A game may have files in both forms, one file has only one. A file with `[[object]]` or `[root]` is in the new form and cannot contain `[[entity]]`, `[[light]]`, `[[prefab]]` or `[[vehicle]]`. Everything else in a scene, such as `[env]`, `[[water]]` or `[[zone]]`, is written as before. An object may be made from a prefab in the old form, but `set` and `without` only reach into prefabs in the new form.
 
 ## Your own components
-
-This Skald reads your own components and `camera` in scenes, but they do nothing yet. `skald check` names each of them.
 
 `scripts/components/driver.luau`. The name of the file is the name of the component. To rename it, use *Files* in the [editor](editor.md) or `skald file move`: every object that has the component is changed with it.
 
@@ -165,6 +163,8 @@ The comment behind a key is its help, the comment above `component` is the help 
 
 The keys are read without the game running. Their values have to be fixed ones: `world.time` is not known there. The names `object`, `active`, `listen` and those of the calls below are taken.
 
+`self.speed` reads a key, `self.object` is the object. Any other name is yours: `self.time = 0` in `start`. `self.active = false` switches off only this component.
+
 ### Calls
 
 | Call | When |
@@ -173,20 +173,41 @@ The keys are read without the game running. Their values have to be fixed ones: 
 | `enable()` | Switched on, also right after `start` |
 | `tick(dt)` | Every step while it is on |
 | `draw()` | Every picture while it is on, for displays |
-| `touched(other, hit)` | A collider of the object met something |
+| `touched(other, hit)` | A collider of the object met something. `other` is `nil` for the ground. `hit` has `pos`, `normal`, `speed`, `impulse`, `material` of the other side and `own_material` |
 | `disable()` | Switched off, also right before `removed` |
 | `removed()` | The object or the component goes |
 
 - A scene starts from parents to children, and what goes away goes from children to parents.
 - `tick` runs in the order in which the objects came into the world, before `tick` of the scene script. The order is the same on every run.
-- An error switches off the one component in which it happened and is reported with object, file and line. The game goes on.
+- `start` may `wait`, and what it begins with `go` belongs to the component: it rests while the component is off and ends with it.
+- An error switches off the one component in which it happened and is reported with object, file and line. The game goes on. `disable` and `removed` are not called for it any more, `get` no longer finds it. `skald check`, `skald test` and `skald state` list such components.
+- In dev mode a saved file replaces the old functions at once. The values stay as they are, `start` does not run again, and a component that had stopped tries again. If the file has a mistake, the last working one keeps running. A component whose values you change in the scene file starts anew with them.
+
+### Saved games
+
+`Driver.saves = { "fuel" }` names what belongs into a saved game. These fields come back before `start`, so write `self.fuel = self.fuel or 100` there. Numbers, texts, true, false, vectors, objects and tables of them can be saved. Whether the component is on is saved by itself. An object is found again by its path. If a script gives several the same name, the place where they began counts as well.
+
+### Completion in your editor
+
+`skald types` writes `types/skald.d.luau` with every name of the engine and every component of the game, and `skald dev` keeps it up to date from then on. In VS Code install the extension *Luau Language Server* and put this into `.vscode/settings.json`:
+
+```json
+{ "luau-lsp.platform.type": "standard", "luau-lsp.types.definitionFiles": ["types/skald.d.luau"] }
+```
+
+The editor knows what `self` is when the function says it. Both forms do the same in the game:
+
+```lua
+function Driver:tick(dt)
+function Driver.tick(self: Driver, dt: number)
+```
 
 ## Objects in scripts
 
 ```lua
 local car = world:spawn({ prefab = "car", name = "taxi", pos = v3(4, 0, -12) })
 car:find("lamp_l")            -- below the car, nil if there is none
-car:get("light")              -- a component of the car, nil if it has none
+car:get("light")              -- a component of the car, nil if it has none, an error if no such component exists
 car:add("driver", { speed = 30 })
 car:drop("driver")            -- take a component away
 car:copy({ pos = v3(8, 0, 0) })
@@ -201,9 +222,16 @@ car:remove()                  -- with everything below
 | Scale | `e.world_scale`, only to read | `e.scale` |
 
 - `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well. Below a parent whose scale is 0, `flag.parent = car` cannot keep place and scale: both become 0 and stay so when the parent grows, so use `flag:hang` there.
-- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`.
-- `e.name` is the last part of the path, `e.path` the whole.
+- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`. So do `world:near`, `world:vehicle`, `who` of a trigger and `match = "name:…"` in `net.toml`: an object that moves into a group keeps answering to its own name. `near`, `who` and `match` take all that are called so, not only the first.
+- `flag:hang(hero, v3(), v3(), "hand_r")` hangs it on a bone, as `at` does in a file. The third value is the turn.
+- `e.name` is the last part of the path, `e.path` the whole. An object with a parent or children cannot get a name with `/`.
+- `world:spawn` takes every key of an object and every component. It returns when everything below has started. If a value is wrong, nothing is created. Give a car its wheels first and then `car:add("vehicle", { … })`.
+- `car:copy` takes `name`, `pos`, `rot`, `scale`, `parent`, `active`, `visible`, `tags` and components: `car:copy({ driver = { speed = 40 }, light = false })`. Keys that name objects below the car name the ones below the copy.
+- A component of the engine is read and changed like one of yours: `lamp:get("light").power = 5`. `character`, `boat` and other components that decide how the object is made can only be given in `world:spawn` or in the file.
+- `world:components("driver")` is the list of all drivers, in the order in which their objects came.
+- `cam:use(eye)` looks through the `camera` of the object `eye` from now on, `cam:use(nil)` gives the camera back to the script.
 - `car:send("hurt", 10)` calls `hurt` of every component of the car that has it, `car:send_down("hurt", 10)` also below.
+- `needs = may("list")` in a component of the engine, such as a door, takes names of switches and of signals. `signal("power", true)` sets a signal, `signal("power", false)` takes it back.
 - `self:listen("won", f)` in a component hears `emit("won")` and ends by itself with the component.
 
 A figure, a car, a soft body and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
@@ -232,13 +260,16 @@ A figure, a car, a soft body and a thing with `body` move by themselves. As chil
 
 ## From the old form
 
-`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. This is still switched off, because components of scripts do not run yet: for now the command writes only the version into `game.toml`.
+`skald upgrade --objects` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay.
 
 | Old | New |
 |---|---|
 | `[[entity]]`, `[[prefab]]` | `[[object]]`; `[[prefab]]` with `rows` becomes `[[place]]` |
 | `[[light]]` | `[[object]]` with `light.power`, `light.range`, … |
 | `parts.door = { … }` | `door = { … }` |
+| `parts.of(e, "door").on`, `.t` and `.e` of any part | `e:get("door").open`, `.time`, `.object` |
+| `door:open()`, `door:close()`, `door:touch(who)`, `door.locked` | `door:set(true)`, `door:set(false)`, `door:try(who)`, `door.shut`, also in a loop over `parts.all("door")` |
+| `string.match(e.name, "^[^/]+")`, `e.name == "a/b"` | the same with `e.path`: `e.name` is only the last part |
 | `mass`, and `fast`, `gravity`, `drag`, `spin_drag`, `lock`, `center` of `collider` | `body.mass`, `body.fast`, … |
 | `body` in 2D | `body2d` |
 | `light` without `pos` | `pos = [0, 1, 0]` is written down, where it stood before |
@@ -250,6 +281,14 @@ A figure, a car, a soft body and a thing with `body` move by themselves. As chil
 | `scripts/parts/x.luau` | `scripts/components/x.luau`, runs through `old_part` |
 | `"hand"`, `"hand_left"` in `e:attach`, in the `bone` of a `[[nav.spot]]` and in `on` of a cutscene | `"hand_r"`, `"hand_l"`: the grip of the hand |
 | `"hand_r"`, `"hand_l"` at the same places | `"bone:hand_r"`, `"bone:hand_l"`: still the bone at the wrist |
+
+Three keys have a new name, because `start` and `play` are now functions: `start` of `mover` and of `clip` is `begin`, `play` of `clip` is `mode`, `"loop"` or `"once"`.
+
+`old_part(Drum)` at the end of `scripts/components/drum.luau` lets a part of the old form run as a component, with `self.e`, `self.o`, `new`, `state` and `restore`. Functions called `start`, `enable`, `disable`, `touched` or `listen` need another name, and so does a key that is called like a function.
+
+A script that still asks `skald/parts` for a door, for example in a package, finds the old names there too.
+
+What players saved before the upgrade loads, but a thing with a part starts anew: its door is as in the scene, its health is full. So upgrade between two versions of a published game only if that does no harm.
 
 A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, a hand whose name comes from a variable, `parts.on` in scripts, tables that a script puts together while running.
 

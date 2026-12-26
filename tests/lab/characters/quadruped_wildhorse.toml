@@ -1,0 +1,14 @@
+# The same horse without tack
+model = "quadruped_horse"
+anims = "quadruped_horse"
+# The bot measures feet to the millimetre, wherever the camera looks
+detail = 10
+idle = "rest"
+radius = 0.36
+height = 1.65
+weight = 480
+accel = 7
+print = [0.13, 0.12, 0.0]
+hair = ["mane0", "mane1", "mane2", "mane3", "mane4", "forelock"]
+[beast]
+kind = "horse"

@@ -15,6 +15,7 @@ pub enum Kind {
     Materials,
     Anims,
     World,
+    Components,
     Sim,
     Fabrics,
     Sound,
@@ -50,6 +51,10 @@ fn named(game: &Path) -> Vec<PathBuf> {
     packages.filter_map(|p| Some(skald_packages::straight(&game.join(p.get("path")?.as_str()?)))).collect()
 }
 
+fn is_component(p: &Path) -> bool {
+    p.parent().is_some_and(|d| d == Path::new("scripts/components") || d == Path::new("components"))
+}
+
 pub struct Files {
     game: PathBuf,
     packages: PathBuf,
@@ -67,6 +72,7 @@ impl Files {
                 && !matches!(e.kind, notify::EventKind::Access(_))
             {
                 e.paths.into_iter().for_each(|p| drop(tx.send(p)));
+                skald_editor::wake::now();
             }
         })?;
         w.watch(&game, RecursiveMode::Recursive)
@@ -135,6 +141,7 @@ impl Files {
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("packages.lock", _) => Some(Kind::World),
                 ("pictures" | "imports.toml", _) => None,
+                ("scripts" | "components", "luau") if is_component(r) && !self.is_plain(p, r) => Some(Kind::Components),
                 ("shaders", "slang" | "toml") => Some(Kind::Shader),
                 ("sims", "toml") => Some(Kind::Sim),
                 ("fabrics.toml", _) | ("fabrics", "toml") => Some(Kind::Fabrics),
@@ -145,6 +152,9 @@ impl Files {
             };
         }
         if ext == "slang" { Some(Kind::Shader) } else { self.raw(p, ext, stem) }
+    }
+    fn is_plain(&self, p: &Path, inside: &Path) -> bool {
+        inside.starts_with("components") && p.strip_prefix(&self.game).is_ok_and(|r| r.starts_with("components"))
     }
     fn raw(&self, p: &Path, ext: &str, stem: String) -> Option<Kind> {
         match ext {
@@ -168,5 +178,11 @@ mod tests {
         assert_eq!(at("effects/my game/packages/rain/effects/drip.toml"), Some("effects/drip.toml".into()));
         assert_eq!(at("scenes/packages/rain/scripts/rain.luau"), Some("scripts/rain.luau".into()));
         assert_eq!(at("shaders/water.slang"), None);
+    }
+    #[test]
+    fn a_component_is_told_from_other_scripts() {
+        let is = |p: &str| is_component(Path::new(p));
+        assert!(is("scripts/components/door.luau") && is("components/door.luau"));
+        assert!(!is("scripts/door.luau") && !is("scripts/components/more/door.luau"));
     }
 }

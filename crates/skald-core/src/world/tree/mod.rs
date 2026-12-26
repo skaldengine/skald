@@ -13,7 +13,8 @@ mod simple;
 #[cfg(test)]
 mod tests;
 
-pub(super) use settle::{Seat, Stage, Stood};
+pub(crate) use settle::Stage;
+pub(super) use settle::{Seat, Stood};
 
 use super::AttachTo;
 use crate::scene::object::{DEPTH, Place};

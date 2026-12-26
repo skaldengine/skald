@@ -1,0 +1,1 @@
+-- Only here so that `skald dev --scene map_grove` works. As a zone the grove needs no script.

@@ -11,6 +11,7 @@ use std::{
 };
 
 const MAGIC: &[u8; 4] = b"SKT2";
+const TIGHT: u64 = 1 << 15;
 
 #[derive(Serialize, Deserialize)]
 struct Head {
@@ -25,11 +26,19 @@ impl Head {
         f.read_exact(&mut b).with_context(|| format!("{} is damaged", path.display()))?;
         ensure!(&b[..4] == MAGIC, "{}: outdated texture format", path.display());
         let n = u32::from_le_bytes(b[4..].try_into()?) as usize;
-        let mut head = vec![0; n];
-        f.read_exact(&mut head)?;
+        let head = packed::list::<u8>(f, n).with_context(|| format!("{} is damaged", path.display()))?;
         let h: Head = serde_json::from_slice(&head)?;
         ensure!(h.t.version == TEX_VERSION, "{}: outdated texture format", path.display());
+        ensure!(h.whole(), "{} is damaged", path.display());
         Ok((h, 8 + n as u64))
+    }
+    fn whole(&self) -> bool {
+        let from = &self.t.offsets;
+        let all = self.packed.iter().try_fold(0u64, |s, n| s.checked_add(*n));
+        from.len() == self.packed.len()
+            && from.is_sorted()
+            && from.last().is_some_and(|last| *last <= self.bytes)
+            && all.is_some_and(|all| self.bytes / TIGHT <= all)
     }
     fn end(&self, m: usize) -> u64 {
         self.t.offsets.get(m + 1).copied().unwrap_or(self.bytes)
@@ -160,6 +169,35 @@ mod tests {
         let (part, all) = (Texture::load(&to).unwrap(), sample());
         assert_eq!((part.size, part.offsets, &part.data[..]), ([4, 4, 1], vec![0, 16, 32], &all.data[64..]));
         assert_eq!(Texture::fit(&to, 64).unwrap().1, 4);
+    }
+    #[test]
+    fn sizes_that_do_not_fit_the_file_are_errors() {
+        let p = std::env::temp_dir().join(format!("skald_texture_sizes_{}.skt", std::process::id()));
+        let good = || Head { t: sample(), packed: vec![20; 4], bytes: 112 };
+        let says = |n: Option<u32>, h: &Head| {
+            let head = serde_json::to_vec(h).unwrap();
+            let n = n.unwrap_or(head.len() as u32);
+            std::fs::write(&p, [&MAGIC[..], &n.to_le_bytes(), &head, &[0; 80]].concat()).unwrap();
+            format!("{:#}", Texture::load(&p).err().expect("an error"))
+        };
+        assert!(says(Some(u32::MAX), &good()).contains("is damaged"));
+        let changes: [(&str, fn(&mut Head)); 6] = [
+            ("bytes", |h| h.bytes = 1 << 40),
+            ("no bytes", |h| h.bytes = 0),
+            ("packed", |h| h.packed[1] = u64::MAX),
+            ("one packed", |h| h.packed.truncate(1)),
+            ("order", |h| h.t.offsets[1] = 90),
+            ("none", |h| (h.t.offsets, h.packed) = Default::default()),
+        ];
+        for (what, change) in changes {
+            let mut h = good();
+            change(&mut h);
+            assert!(says(None, &h).contains("is damaged"), "{what}");
+        }
+        let mut long = good();
+        long.packed[3] = 1 << 40;
+        assert!(says(None, &long).contains("has only"));
+        std::fs::remove_file(p).unwrap();
     }
     #[test]
     fn old_files_are_rewritten() {

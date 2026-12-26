@@ -198,6 +198,7 @@ max_size = "1900MB"
 | `icon` | – | Square picture in the game folder |
 | `textures` | 0 | Longest edge of the textures in the finished game in pixels, for example 2048. 0 leaves them as they are. See [A smaller game](#a-smaller-game) |
 | `leave_out` | `[]` | Scenes that do not come along, for example `["probe", "gallery"]` |
+| `web` | – | Table for the page of a game [in the browser](browser.md) |
 
 These can also be chosen for a single build: `skald build --split scenes --max-size 1900MB --textures 2048`. Arguments win over the file.
 

@@ -1,10 +1,10 @@
 [
-  { "scene": "netz" },
+  { "scene": "net" },
   { "click": [1032, 19] },
   { "see": "Line between them" },
   { "click": "4" },
   { "click": "Same country" },
-  { "click": "Bot netz" },
+  { "click": "Bot net" },
   { "shot": "cache/editor/test/together_menu.png" },
   { "key": "Escape" },
   { "key": "F5" },
@@ -28,5 +28,5 @@
   { "shot": "cache/editor/test/together_server.png" },
   { "key": "Shift+F5" },
   { "wait": 10 },
-  { "eval": { "code": "return #world:all('netz_player')", "is": 0 } }
+  { "eval": { "code": "return #world:all('net_player')", "is": 0 } }
 ]

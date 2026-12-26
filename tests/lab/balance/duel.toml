@@ -1,7 +1,7 @@
 # Every weapon against every other, one against one: skald balance duel
 scene = "pvp"
 each = "weapon"
-character = "pvp_soldat"
+character = "pvp_soldier"
 rounds = 100
 level = "hard"
 distance = [6, 14, 26]

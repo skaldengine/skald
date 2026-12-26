@@ -1,0 +1,87 @@
+# Fire that spreads: a row of crates burns down one after the other, hay goes up at the end, and a stone wall saves the
+# last crate. scripts/burning.luau lights it. What burns and how stands in materials/burning.toml under `burns`.
+height = ""
+[env]
+sun_angle = 230
+sun_height = 9
+sun_color = [1.0, 0.72, 0.48]
+sun_strength = 3.0
+moon = false
+sky = 0.5
+clouds = 0.4
+zenith = [0.05, 0.08, 0.17]
+horizon = [0.30, 0.24, 0.22]
+fog = 0.003
+fog_height = 14
+exposure = 1.2
+contrast = 1.1
+wind = 0.4
+snow_cover = 0
+snowfall = 0
+
+[camera]
+pos = [0.4, 1.9, 6.6]
+target = [0, 0.7, 0]
+fov = 52
+
+[[entity]]
+name = "ground"
+model = "effects_square"
+collider = { shape = "mesh" }
+
+[[entity]]
+name = "first"
+model = "ai_crate"
+paint = { ai_old_wood = "burning_wood" }
+tags = ["fuel"]
+pos = [-3, 0, 0]
+collider = { shape = "box", size = [0.42, 0.31, 0.3], offset = [0, 0.31, 0] }
+[[entity]]
+name = "second"
+model = "ai_crate"
+paint = { ai_old_wood = "burning_wood" }
+tags = ["fuel"]
+pos = [-2, 0, 0.1]
+rot = [8, 0, 0]
+collider = { shape = "box", size = [0.42, 0.31, 0.3], offset = [0, 0.31, 0] }
+[[entity]]
+name = "third"
+model = "ai_crate"
+paint = { ai_old_wood = "burning_wood" }
+tags = ["fuel"]
+pos = [-1, 0, 0]
+collider = { shape = "box", size = [0.42, 0.31, 0.3], offset = [0, 0.31, 0] }
+[[entity]]
+name = "upper"
+model = "ai_crate"
+paint = { ai_old_wood = "burning_wood" }
+tags = ["fuel"]
+pos = [-1.1, 0.62, 0]
+rot = [-14, 0, 0]
+collider = { shape = "box", size = [0.42, 0.31, 0.3], offset = [0, 0.31, 0] }
+[[entity]]
+name = "barrel"
+model = "ai_barrel"
+paint = { ai_old_wood = "burning_wood" }
+tags = ["fuel"]
+pos = [0, 0, 0]
+collider = { shape = "cylinder", size = [0.34, 0.46], offset = [0, 0.46, 0] }
+[[entity]]
+name = "hay"
+model = "ai_crate"
+paint = { ai_old_wood = "burning_hay" }
+tags = ["fuel"]
+pos = [1, 0, 0]
+collider = { shape = "box", size = [0.42, 0.31, 0.3], offset = [0, 0.31, 0] }
+[[entity]]
+name = "wall"
+model = "effects_target_stone"
+pos = [2.2, 0, 0]
+rot = [90, 0, 0]
+collider = { shape = "box", size = [2, 1.7, 0.32], offset = [0, 0.85, 0] }
+[[entity]]
+name = "saved"
+model = "ai_crate"
+paint = { ai_old_wood = "burning_wood" }
+pos = [3.2, 0, 0]
+collider = { shape = "box", size = [0.42, 0.31, 0.3], offset = [0, 0.31, 0] }

@@ -1,0 +1,3 @@
+# Smooth concrete panels with anchor holes
+[surfaces_slabs]
+a = { set = "surfaces_slabs", size = 3.0 }

@@ -1,9 +1,0 @@
-# A lantern with its light. Its arm points to +x.
-[[entity]]
-name = "lamp"
-model = "szenen_laterne"
-glow = 1
-snow = 0.7
-tags = ["lantern"]
-collider = { shape = "cylinder", size = [0.1, 1.4], offset = [0, 1.4, 0] }
-light = { pos = [0.62, 2.06, 0], color = [1, 0.47, 0.16], power = 7, radius = 0.12, range = 13, flicker = 0.12 }

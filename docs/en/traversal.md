@@ -14,14 +14,14 @@ end
 function draw() body:draw() end                 -- stamina and breath
 ```
 
-That is all a game needs. A complete example is the scene `klettern` of the game `lab`: `scenes/klettern.toml` with its folder, `scripts/klettern.luau` and the bot `bots/klettern.luau` that plays the course.
+That is all a game needs. A complete example is the scene `climbing` of the game `lab`: `scenes/climbing.toml` with its folder, `scripts/climbing.luau` and the bot `bots/climbing.luau` that plays the course.
 
 A scene without a traversing character pays nothing for this.
 
 Take something else if
 
 - the figure only jumps from platform to platform: [`skald/move`](building-blocks.md#skaldmove) with coyote time, double jumps and wall jumps feels more direct,
-- the game is 2D: [`skald/platformer`](building-blocks.md) or [2D games](2d.md),
+- the game is 2D: the package [`platformer`](2d.md#the-package-platformer) or [2D games](2d.md),
 - somebody else should cross a gap, such as an enemy: characters that walk by themselves cross gaps, ledges and ladders with the [navigation](ai.md).
 
 ## Step by step

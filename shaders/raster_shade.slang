@@ -33,6 +33,7 @@ void shade_rich_marked(uint3 id: SV_DispatchThreadID) {
 void behind_all(Scene f, uint2 px) {
     float2 uv = (float2(px) + .5) * f.res_inv;
     float3 d = ray_dir(f, uv);
+    if (put_lamp(f, px, d, 1e5)) return;
     float3 c = through_air(f, uv, backdrop(f, d), d, f.fog_far, true);
     put(px, c, motion_of(f, uv, mul(f.vp_prev, float4(d, 0))), float4(0));
 }
@@ -55,6 +56,7 @@ void pixel(uint2 px) {
     InstanceView i = instance(f, thing_of(seen));
     if ((i.flags & I_LAND) != 0) return;
     if (split && is_rich(f, i, seen) != RICH) return;
+    CHANNELS = i.channels;
     Spread s;
     VOut v = surface_seen(f, seen, (n - 1) & 127, px, s);
     v.ids.x = thing_of(seen);

@@ -1,0 +1,28 @@
+# The second one, with a bow. She never shoots through the wanderer
+like = "companion"
+of = "wanderer"
+team = "fort"
+hp = 60
+poise = 18
+guard = 20
+mends = 1.5
+arrow = "ai_arrow"
+[bow]
+clip = "shot"
+at = 1.36
+damage = 14
+poise = 14
+speed = 36
+range = [6, 30]
+every = [1.6, 3]
+stop = 0.0
+shake = 0.0
+[clips]
+hurt = "hits"
+death = "death"
+[down]
+clip = "death"
+aid = "waermen"
+help = 2.5
+share = 0.5
+bleeds = 40

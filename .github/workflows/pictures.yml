@@ -9,7 +9,7 @@ on:
         description: "Size of the pictures. 3D takes about four times as long at 1920x1080"
         default: "960x540"
       editor:
-        description: "Kind of game to photograph the editor with, in its three layouts at three sizes. none: no pictures of it"
+        description: "Kind of game to photograph the editor with, in its three layouts at three sizes. yard: a scene made of objects. none: no pictures of it"
         default: "none"
       as:
         description: "Old card to play, as in SKALD_AS: hd620, gtx1060 or uhd"
@@ -74,6 +74,10 @@ jobs:
           skald=$PWD/target/fast/skald steps=$PWD/crates/skald-cli/tests/editor/layouts.json
           out=$PWD/pictures/editor failed=
           mkdir -p "$out" "$RUNNER_TEMP/editor"
+          if [ "$KIND" = yard ]; then
+            bash scripts/editor_yard.sh "$skald" "$RUNNER_TEMP/editor/yard" "$out" 1366x768 1 1920x1080 1
+            exit
+          fi
           cd "$RUNNER_TEMP/editor"
           "$skald" new game --kind "$KIND" > /dev/null
           cd game

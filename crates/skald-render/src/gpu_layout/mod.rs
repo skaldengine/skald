@@ -18,11 +18,11 @@ gpu_types.rs Tread scene_types.slang Tread
 gpu_types.rs MistGpu scene_types.slang Mist
 gpu_types.rs Stamp trail.slang Stamp
 gpu_types.rs WaterSetGpu water_types.slang Set
-fields/crowd.rs Walker geometry_lists.slang Walker
-fields/crowd.rs Gait geometry_lists.slang Gait
-fields/mod.rs Seed geometry_lists.slang Seed
-fields/store.rs KindGpu geometry_lists.slang Kind
-fields/store.rs FieldGpu geometry_lists.slang Field
+fields/crowd.rs Walker field_types.slang Walker
+fields/crowd.rs Gait field_types.slang Gait
+fields/mod.rs Seed field_types.slang Seed
+fields/store.rs KindGpu field_types.slang Kind
+fields/store.rs FieldGpu field_types.slang Field
 frame/sieve.rs SieveGpu geometry_lists.slang Sieve
 frame/geometry.rs GeoPush geometry_lists.slang Push
 frame/cards.rs Push cards.slang Push
@@ -39,9 +39,10 @@ frame/bend.rs Push own_bend.slang Push
 frame/compute.rs Push own_cells_step.slang Push
 frame/compute/specks.rs Push own_specks_step.slang Push
 frame/screens/mod.rs Push own_screen_step.slang Push
-frame/shade/mod.rs SightGpu raster_shadow_lists.slang Sight
-frame/shade/mod.rs CascadeGpu shadow_types.slang Cascade
-frame/shade/mod.rs ShadesGpu shadow_types.slang Shades
+frame/shade/gpu.rs SightGpu raster_shadow_lists.slang Sight
+frame/shade/gpu.rs CascadeGpu shadow_types.slang Cascade
+frame/shade/gpu.rs ShadesGpu shadow_types.slang Shades
+frame/shade/lamps.rs LampMapGpu shadow_types.slang LampMap
 frame/ui.rs UiPush ui_shapes.slang Push
 frame/volumes.rs Vol effect_volume.slang Vol
 frame/develop/data.rs DevelopGpu develop_data.slang Develop
@@ -141,7 +142,7 @@ fn flags_mean_the_same_on_both_sides() {
     }
 }
 
-const IN_A_BROWSER: [(&str, &str); 14] = [
+const IN_A_BROWSER: [(&str, &str); 15] = [
     ("scene_types.slang", "Frame"),
     ("scene_types.slang", "Instance"),
     ("scene_types.slang", "Tread"),
@@ -156,6 +157,7 @@ const IN_A_BROWSER: [(&str, &str); 14] = [
     ("lamp_types.slang", "Patch"),
     ("air_types.slang", "Air"),
     ("plan_types.slang", "Plan"),
+    ("flat_pool.slang", "Pool"),
 ];
 #[test]
 fn a_browser_reads_the_same_places_without_64_bit_numbers() {

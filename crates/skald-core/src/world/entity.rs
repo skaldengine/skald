@@ -61,6 +61,7 @@ pub struct Entity {
     pub rope: Option<Box<Cord>>,
     pub soak: [f32; 2],
     pub parts: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
+    pub components: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
     pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }
 #[derive(Clone)]
@@ -78,7 +79,16 @@ pub enum AttachTo {
     Hand(usize),
     Bone(usize),
 }
+pub(crate) fn last(name: &str) -> &str {
+    name.rsplit('/').next().unwrap_or_default()
+}
+pub(crate) fn ends_with(path: &str, word: &str) -> bool {
+    path.strip_suffix(word).is_some_and(|front| front.is_empty() || front.ends_with('/'))
+}
 impl Entity {
+    pub(crate) fn is_called(&self, word: &str) -> bool {
+        ends_with(&self.name, word)
+    }
     #[inline]
     pub fn xform(&self) -> Mat4 {
         Mat4::from_scale_rotation_translation(self.scale, self.rot, self.pos)

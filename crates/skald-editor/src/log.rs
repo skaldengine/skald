@@ -60,7 +60,10 @@ pub fn post_as(who: Origin, level: Level, text: String) {
         && let Ok(mut i) = i.lock()
     {
         i.push(Line { level, text, at: SystemTime::now(), times: 1, who });
+    } else {
+        return;
     }
+    crate::wake::draw();
 }
 
 impl Log {

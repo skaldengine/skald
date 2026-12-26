@@ -6,8 +6,10 @@ repository.workspace = true
 edition.workspace = true
 [features]
 editor = []
+web = ["dep:skald-wgpu"]
 [dependencies]
 skald-draw.workspace = true
+skald-wgpu = { workspace = true, optional = true }
 skald-work.workspace = true
 skald-files.workspace = true
 skald-gpu.workspace = true

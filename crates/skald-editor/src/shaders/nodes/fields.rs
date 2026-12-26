@@ -27,6 +27,7 @@ impl Fields {
             ui.label(theme::icon(n.kind.icon).color(theme::WEAK));
             let w = ui.available_width() - 34.0;
             let r = ui.add(TextEdit::singleline(&mut self.name.1).desired_width(w));
+            crate::shell::focus::hold(&r);
             if r.lost_focus() && self.name.1 != n.name {
                 if rename(cx, name, &n.name, &self.name.1) {
                     new = Some(self.name.1.trim().replace([' ', '-'], "_"));

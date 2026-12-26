@@ -1,0 +1,5 @@
+# The thin line of the grappling hook, up to 13 m
+model = "climbing_leash"
+body = "spine"
+radius = 0.02
+height = 0.1

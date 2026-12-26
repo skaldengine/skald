@@ -1,7 +1,7 @@
 use super::{
     R, TOPICS,
     access::Shared,
-    code,
+    code, component,
     debug::{self, Probe},
     error::{clean, err},
     fault::Faults,
@@ -16,7 +16,7 @@ use anyhow::{Result, bail};
 use mlua::{Function, Lua, LuaSerdeExt, MultiValue};
 use std::{cell::RefCell, path::Path, rc::Rc};
 
-const PRELUDE: &str = include_str!("../../lua/prelude.luau");
+pub(super) const PRELUDE: &str = include_str!("../../lua/prelude.luau");
 
 pub struct Script {
     pub lua: Lua,
@@ -58,6 +58,7 @@ impl Script {
         let files = Read::default();
         require::register(&lua, &a.packs, &a.unsaved, &files)?;
         parts::register(&lua, &a.packs)?;
+        component::register(&lua, &a.packs, &files)?;
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
         #[cfg(not(target_family = "wasm"))]
@@ -73,7 +74,6 @@ impl Script {
         code::run::<()>(&lua, "skald/prelude.luau", PRELUDE)?;
         store::wake(&lua)?;
         files.borrow_mut().extend(a.packs.path(file));
-        parts::wire(&lua, None)?;
         drop(call);
         let g = lua.globals();
         let own = |n: &str| guarded(&probe, g.get(n)?);
@@ -101,6 +101,7 @@ impl Script {
         let Some(run) = self.opening.take() else { return Ok(()) };
         {
             let _call = self.watch.call();
+            parts::wire(&self.lua, None, None)?;
             run.call::<()>(())?;
         }
         let _call = self.watch.call();
@@ -108,7 +109,7 @@ impl Script {
         let f = |n: &str| g.get::<Option<Function>>(n)?.map(|f| guarded(&self.probe, f)).transpose();
         self.tick.replace(f("tick")?);
         self.draw.replace(f("draw")?);
-        parts::wire(&self.lua, None)?;
+        parts::wire(&self.lua, None, None)?;
         match g.get::<Option<Function>>("start")? {
             Some(start) => g.get::<Function>("go")?.call(start),
             None => Ok(()),
@@ -119,7 +120,10 @@ impl Script {
     }
     pub(super) fn awake(&self) -> Result<()> {
         if self.asleep {
-            bail!("The script is stopped, so nothing else can run in it. Let it go on first: skald debug continue");
+            bail!(
+                "The script is stopped, so nothing else can run in it. \
+                 Let it go on first: F6 in the editor, otherwise skald debug go"
+            );
         }
         Ok(())
     }
@@ -156,7 +160,8 @@ impl Script {
         let mut wrong = Faults::default();
         #[cfg(not(target_family = "wasm"))]
         wrong.hear(super::hot::forge(&self.lua));
-        wrong.hear(parts::wire(&self.lua, None));
+        wrong.hear(component::sweep(&self.lua));
+        wrong.hear(parts::wire(&self.lua, None, None));
         wrong.hear(self.advance.call::<()>((dt, real)));
         if let Some(t) = &*self.tick.borrow() {
             wrong.hear(t.call::<()>(dt));

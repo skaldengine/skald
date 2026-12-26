@@ -4,6 +4,7 @@
 #include "composite_fabric.slang"
 #include "composite_paint.slang"
 #include "material_pixel.slang"
+#include "raster_lamps.slang"
 #include "sky.slang"
 #include "sun_shadow.slang"
 #include "surface_light.slang"
@@ -34,10 +35,17 @@ float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
     bool shown = dot(s.n, f.sun_dir) > 0 || s.special > .01 || s.sss > 0;
     s.sun = shown ? sun_shadow(f, p, g, float2(px)) * cloud_shade(f, p) * close.y : 0;
     bool skin = is_kind(s.special, K_SKIN), only_lamps = skin || is_kind(s.special, K_HAIR);
-    s.spec = only_lamps ? float3(0) : mirrored(f, p, reflect(-s.v, s.n), s.rough);
-    float nv = saturate(dot(s.n, s.v));
-    s.spec *= saturate(pow(nv + close.x, exp2(-16 * s.rough - 1)) - 1 + close.x);
-    if (!only_lamps) s.spec = lerp(s.spec, mirror.rgb, mirror.a);
+    if (only_lamps) {
+        s.spec = lamps_on_face(f, p, skin ? g : s.n, skin ? WRAP_SKIN : WRAP_HAIR, skin ? g : s.n);
+    } else {
+        LampSurf face = face_of(p, s.n, s.v, s.albedo, o.material);
+        face.channels = CHANNELS;
+        if (face.eye) face.nd = g;
+        LampSum near = lamps_on(f, face, g);
+        float nv = saturate(dot(s.n, s.v)), shine = saturate(pow(nv + close.x, exp2(-16 * s.rough - 1)) - 1 + close.x);
+        s.diff += near.diff;
+        s.spec = lerp(mirrored(f, p, reflect(-s.v, s.n), s.rough) * shine, mirror.rgb, mirror.a) + near.spec;
+    }
     if (is_kind(s.special, K_FUR)) return fur(f, s, normalize(e * 2 - 1));
     if (RICH && is_kind(s.special, K_PAINT)) return paint(f, s, e);
     if (RICH && is_fabric(s.special)) return fabric(f, s, e);

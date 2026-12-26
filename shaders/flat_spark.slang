@@ -25,13 +25,13 @@ struct Burst {
     float low;
 };
 struct Push {
-    Flat* f;
-    Kind* kinds;
-    Burst* bursts;
-    Layer* layer;
+    Ref<Flat> f;
+    Ref<Kind> kinds;
+    Ref<Burst> bursts;
+    Ref<Layer> layer;
     uint count;
 };
-[[vk::push_constant]] Push pc;
+PASS(Push);
 
 static const uint L_CHUNK = 2, L_LEAF = 6, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;
 static const uint L_RING = 13, L_SHELL = 14, L_COIN = 15;
@@ -39,7 +39,7 @@ static const uint HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
 
 float half_of(uint h) { return asfloat((h & 0x7fff) << 13 | (h & 0x8000) << 16) * 5.192296858534828e33; }
 float4 half4_of(uint2 p) { return float4(half_of(p.x), half_of(p.x >> 16), half_of(p.y), half_of(p.y >> 16)); }
-float size_at(Kind* k, uint i) { return half_of(k->size[i >> 1] >> ((i & 1) * 16)); }
+float size_at(View<Kind> k, uint i) { return half_of(k.size[i >> 1] >> ((i & 1) * 16)); }
 
 float roll(inout uint s) {
     s = s * 747796405u + 2891336453u;
@@ -62,29 +62,29 @@ struct Flown {
     float3 by;
     float3 vel;
 };
-Flown flown(Kind* k, float3 v, float t) {
-    float3 g = float3(0, -k->gravity, 0);
+Flown flown(View<Kind> k, float3 v, float t) {
+    float3 g = float3(0, -k.gravity, 0);
     Flown o;
-    if (k->drag < 1e-3) {
+    if (k.drag < 1e-3) {
         o.by = v * t + g * t * t * .5;
         o.vel = v + g * t;
         return o;
     }
-    float3 end = g / k->drag;
-    float e = exp(-k->drag * t);
-    o.by = end * t + (v - end) * (1 - e) / k->drag;
+    float3 end = g / k.drag;
+    float e = exp(-k.drag * t);
+    o.by = end * t + (v - end) * (1 - e) / k.drag;
     o.vel = end + (v - end) * e;
     return o;
 }
-bool fly(Kind* k, float low, inout float3 p, inout float3 v, float t) {
+bool fly(View<Kind> k, float low, inout float3 p, inout float3 v, float t) {
     for (int n = 0; n < 4; n++) {
         Flown a = flown(k, v, t);
-        if (k->hit == 0 || p.y + a.by.y >= low) {
+        if (k.hit == 0 || p.y + a.by.y >= low) {
             p += a.by;
             v = a.vel;
             return true;
         }
-        if (k->hit == HIT_DIE) return false;
+        if (k.hit == HIT_DIE) return false;
         float from = 0, to = t;
         for (int i = 0; i < 12; i++) {
             float mid = (from + to) * .5;
@@ -95,11 +95,11 @@ bool fly(Kind* k, float low, inout float3 p, inout float3 v, float t) {
         p = float3(p.x + a.by.x, low, p.z);
         v = a.vel;
         t -= from;
-        if (k->hit == HIT_LAND) {
+        if (k.hit == HIT_LAND) {
             v = 0;
             return true;
         }
-        v = float3(v.x * .75, k->hit == HIT_BOUNCE ? -v.y * k->bounce : 0, 0);
+        v = float3(v.x * .75, k.hit == HIT_BOUNCE ? -v.y * k.bounce : 0, 0);
         if (v.y < .4) {
             float e = exp(-5 * t);
             p.x += v.x * (1 - e) / 5;
@@ -125,7 +125,7 @@ V vs(uint vi: SV_VertexID) {
         float2(-1, 1), float2(1, 1), float2(1, -1), float2(-1, 1), float2(1, -1), float2(-1, -1),
     };
     V o;
-    o.pos = float4(2, 2, 0, 1);
+    o.pos = PLACED(float4(2, 2, 0, 1));
     o.q = Q[vi % 6];
     o.color = 0;
     o.look = 0;
@@ -136,54 +136,54 @@ V vs(uint vi: SV_VertexID) {
         if (pc.bursts[m].first <= id) a = m;
         else z = m;
     }
-    Burst* b = pc.bursts + a;
-    Kind* k = pc.kinds + b->kind;
-    uint s = b->seed ^ ((id - b->first) * 0x9E3779B1u);
+    View<Burst> b = NTH(pc.bursts, a);
+    View<Kind> k = NTH(pc.kinds, b.kind);
+    uint s = b.seed ^ ((id - b.first) * 0x9E3779B1u);
     float back = roll(s);
     float3 place;
-    if (b->shape == 0) place = cube(s);
-    else if (b->shape != 2) place = ball(s);
+    if (b.shape == 0) place = cube(s);
+    else if (b.shape != 2) place = ball(s);
     else {
         float w = roll(s) * 2 * PI;
         place = float3(cos(w), sin(w), 0);
     }
     float3 luck = place;
-    place *= b->area;
-    float3 v = b->vel * between(s, .72, 1.22);
-    v += ball(s) * b->spread;
+    place *= b.area;
+    float3 v = b.vel * between(s, .72, 1.22);
+    v += ball(s) * b.spread;
     float3 away = length(place) > 1e-6 ? place : luck;
-    v += away / max(length(away), 1e-6) * b->outward * between(s, .5, 1.2);
-    float life = between(s, b->life.x, b->life.y), big = roll(s), turn = roll(s) * 2 * PI, pick = roll(s);
-    float t = b->age + back * b->span;
+    v += away / max(length(away), 1e-6) * b.outward * between(s, .5, 1.2);
+    float life = between(s, b.life.x, b.life.y), big = roll(s), turn = roll(s) * 2 * PI, pick = roll(s);
+    float t = b.age + back * b.span;
     if (t >= life) return o;
-    float3 p = b->pos + turned(b->rot, place) - b->step * back;
-    v = turned(b->rot, v);
-    if (!fly(k, min(b->low, p.y), p, v, t)) return o;
-    float w = turn + t * (1 + k->swirl_speed);
-    p.xy += float2(cos(w), sin(w)) * k->swirl * .25 * min(t, 1);
+    float3 p = b.pos + turned(b.rot, place) - b.step * back;
+    v = turned(b.rot, v);
+    if (!fly(k, min(b.low, p.y), p, v, t)) return o;
+    float w = turn + t * (1 + k.swirl_speed);
+    p.xy += float2(cos(w), sin(w)) * k.swirl * .25 * min(t, 1);
 
     float x = saturate(t / life) * 15;
     uint i = min(uint(x), 14u);
-    float4 c = lerp(half4_of(k->color[i]), half4_of(k->color[i + 1]), x - i) * b->tint;
-    if (k->palette_n > 0) c.rgb *= half4_of(k->palette[min(uint(pick * k->palette_n), k->palette_n - 1)]).rgb;
+    float4 c = lerp(half4_of(k.color[i]), half4_of(k.color[i + 1]), x - i) * b.tint;
+    if (k.palette_n > 0) c.rgb *= half4_of(k.palette[min(uint(pick * k.palette_n), k.palette_n - 1)]).rgb;
     float grow = lerp(size_at(k, i), size_at(k, i + 1), x - i);
-    float r = max(lerp(b->size.x, b->size.y, big * big) * grow, (pc.f->pixel ? .95 : .5) / pc.f->texels);
+    float r = max(lerp(b.size.x, b.size.y, big * big) * grow, (FLAT.pixel ? .95 : .5) / FLAT.texels);
     float2 ax = float2(r, 0);
     float speed = length(v.xy), tall = r;
-    if (k->stretch > 0 && speed > 1e-3) {
-        ax = v.xy / speed * max(r, speed * k->stretch * .5);
-    } else if (k->spin != 0 || k->look == L_LEAF || k->look == L_PAPER || k->look == L_CHUNK || k->look == L_SHARD
-        || k->look == L_COIN) {
-        float q = turn + t * k->spin * (turn > PI ? 1 : -1);
+    if (k.stretch > 0 && speed > 1e-3) {
+        ax = v.xy / speed * max(r, speed * k.stretch * .5);
+    } else if (k.spin != 0 || k.look == L_LEAF || k.look == L_PAPER || k.look == L_CHUNK || k.look == L_SHARD
+        || k.look == L_COIN) {
+        float q = turn + t * k.spin * (turn > PI ? 1 : -1);
         ax = float2(cos(q), sin(q)) * r;
-        if (k->look == L_LEAF || k->look == L_PAPER || k->look == L_COIN) tall *= max(abs(cos(turn * 3 + t * 4)), .2);
+        if (k.look == L_LEAF || k.look == L_PAPER || k.look == L_COIN) tall *= max(abs(cos(turn * 3 + t * 4)), .2);
     }
     float2 ay = float2(-ax.y, ax.x) / max(length(ax), 1e-6) * tall;
     p.xy += ax * o.q.x + ay * o.q.y;
-    o.pos = float4((p.xy + pc.f->nudge) / pc.f->half_size * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4((p.xy + FLAT.nudge) / FLAT.half_size * float2(1, -1), 0, 1));
     o.color = c;
-    o.look = k->look;
-    o.hot = k->hot;
+    o.look = k.look;
+    o.hot = k.hot;
     return o;
 }
 
@@ -203,19 +203,19 @@ float cover(uint look, float2 q) {
     } else {
         a = saturate(1 - r);
         a = a * a * (3 - 2 * a);
-        if (pc.f->pixel) return r < .75 ? 1 : 0;
+        if (FLAT.pixel) return r < .75 ? 1 : 0;
     }
-    return pc.f->pixel ? (a > .35 ? 1 : 0) : saturate(a);
+    return FLAT.pixel ? (a > .35 ? 1 : 0) : saturate(a);
 }
 [shader("fragment")]
 float4 fs(V v): SV_Target {
     float a = cover(v.look, v.q) * v.color.a;
     if (a < .002) discard;
     float4 c = float4(v.color.rgb * a, a);
-    if (!v.hot && pc.f->lit) c.rgb *= received(pc.f, v.pos.xy, float3(0, 0, 1));
+    if (!v.hot && FLAT.lit) c.rgb *= received(FLAT, v.pos.xy, float3(0, 0, 1));
     Layer l = pc.layer[0];
     c *= float4(l.tint.rgb * l.tint.a, l.tint.a);
-    c.rgb = lerp(c.rgb, pc.f->haze * c.a, l.haze);
+    c.rgb = lerp(c.rgb, FLAT.haze * c.a, l.haze);
     if (v.hot) c.a = 0;
     return c;
 }

@@ -5,7 +5,18 @@ use glam::Vec3;
 use skald_render::WaterSet;
 use std::sync::Arc;
 
+type Told = serde_json::Map<String, serde_json::Value>;
+fn shared(all: &Told) -> Option<Arc<Told>> {
+    (!all.is_empty()).then(|| Arc::new(all.clone()))
+}
 impl World {
+    pub(super) fn give_parts(&mut self, i: usize, d: &EntityDesc) {
+        let e = &mut self.entities[i];
+        (e.parts, e.components) = (shared(&d.parts), shared(&d.components));
+        if e.parts.is_some() || e.components.is_some() {
+            self.unwired.push(e.id);
+        }
+    }
     pub(super) fn settle_scene(&mut self) {
         let mut s = std::mem::take(&mut self.scene);
         let wet = self.lift(&mut s);
@@ -27,7 +38,7 @@ impl World {
         }
         let paint = (!p.base.paint.is_empty()).then(|| Arc::new(p.base.paint.clone()));
         let shade = (!p.base.shade.is_empty()).then(|| Arc::new(p.base.shade.clone()));
-        let parts = (!p.base.parts.is_empty()).then(|| Arc::new(p.base.parts.clone()));
+        let (parts, components) = (shared(&p.base.parts), shared(&p.base.components));
         let solid = p.base.collider.as_ref().map(|c| Arc::new(c.clone()));
         let boat = p.base.boat.clone().map(Arc::new);
         self.entities.reserve(p.rows.len());
@@ -43,8 +54,9 @@ impl World {
             (e.variation, e.snow, e.glow) = (r.variation, r.snow, r.glow);
             (e.paint, e.row, e.parts) = (paint.clone(), Some(nr as u32), parts.clone());
             e.shade.clone_from(&shade);
+            e.components.clone_from(&components);
             e.prev = e.xform();
-            if parts.is_some() {
+            if parts.is_some() || components.is_some() {
                 self.unwired.push(id);
             }
             let e = self.entities.last_mut().unwrap();
@@ -98,7 +110,7 @@ impl World {
         let root = if has_root { things[0] } else { first };
         let free = |e: &Entity| {
             let loose = e.is_free2() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-            e.is_child() || e.char.is_some() || e.parts.is_some() || loose
+            e.is_child() || e.char.is_some() || e.parts.is_some() || e.components.is_some() || loose
         };
         for i in self.entities.partition_point(|e| e.id < first)..self.entities.len() {
             if self.entities[i].id != root && !free(&self.entities[i]) {

@@ -21,7 +21,8 @@ impl Head {
             bail!("game.toml: format = {format} was written by a newer Skald, get the newest one to open this game");
         }
         let used = table.get("engine").and_then(|e| e.as_str());
-        let newer = used.filter(|e| Version::of(e) > Version::of(engine)).map(String::from);
+        let own = Version::of(engine);
+        let newer = used.filter(|e| own.is_some() && Version::of(e) > own).map(String::from);
         let before = |e: &str| Version::of(e).is_some_and(|v| Some(v) < Version::of(ENGLISH));
         Ok(Self { format, newer, old_words: used.is_none_or(before) })
     }
@@ -75,6 +76,7 @@ mod tests {
         assert!(Head::read("engine = \"0.10.0\"", "0.9.0").unwrap().newer.is_some());
         assert!(Head::read("engine = \"nightly\"", "0.9.0").unwrap().newer.is_none());
         assert!(Head::read("engine = \"0.9.0\"", "0.9.0").unwrap().newer.is_none());
+        assert!(Head::read("engine = \"0.3.0\"", "nightly").unwrap().newer.is_none());
         assert!(Head::read("format = 3", "0.9.0").is_err());
     }
 }

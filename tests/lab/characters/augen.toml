@@ -1,9 +1,0 @@
-# The skater of the scene `augen`: like the wanderer, but its feet slide when it is pushed.
-model = "wanderer"
-anims = "augen"             # `exact` in there belongs to rolls and falls, here it is a mistake
-idle = "stand"
-radius = 0.30
-height = 1.8
-weight = 80
-accel = 18
-print = [0, 0, 0]           # footprints (length, width, depth), for example [0.15, 0.06, 0.05] on snow

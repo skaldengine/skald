@@ -11,29 +11,29 @@ use std::collections::HashMap;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct PaintPush {
-    f: u64,
-    sprites: u64,
-    layers: u64,
-    values: u64,
-    behind: u32,
-    pad: u32,
+pub(super) struct PaintPush {
+    pub(super) f: u64,
+    pub(super) sprites: u64,
+    pub(super) layers: u64,
+    pub(super) values: u64,
+    pub(super) behind: u32,
+    pub(super) pad: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct OnePush {
-    f: u64,
-    what: u64,
+pub(super) struct OnePush {
+    pub(super) f: u64,
+    pub(super) what: u64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct SparkPush {
-    f: u64,
-    kinds: u64,
-    bursts: u64,
-    layer: u64,
-    count: u32,
-    pad: u32,
+pub(super) struct SparkPush {
+    pub(super) f: u64,
+    pub(super) kinds: u64,
+    pub(super) bursts: u64,
+    pub(super) layer: u64,
+    pub(super) count: u32,
+    pub(super) pad: u32,
 }
 #[derive(Clone, Copy)]
 pub struct Lists {

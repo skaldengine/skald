@@ -110,7 +110,7 @@ fn found(cx: &Cx) -> Found {
     let (world, sel) = (l.game.world.borrow(), &cx.ed.select);
     let w = View::new(&world, cx.ed);
     let mut all = Found::default();
-    for i in sel.items().iter().rev().take(6).filter(|i| !sel.locked.contains(&i.thing)) {
+    for i in sel.items().iter().rev().take(6).filter(|i| !sel.is_locked(**i)) {
         all.add(&w, &cx.ed.docs.p, *i);
     }
     all

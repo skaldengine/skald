@@ -50,7 +50,7 @@ fill 10223872 bytes
   wait for buffers
   run counted raster_shadow_choose.slang:pick_shadows
   wait for buffers
-  run 16x1x1 raster_shadow_choose.slang:order_shadows
+  run 32x1x1 raster_shadow_choose.slang:order_shadows
   wait for buffers
   d32_sfloat 2048x2048 #1: empty -> drawn
   draw into d32_sfloat 2048x2048 #1 cleared
@@ -113,12 +113,13 @@ copy 256 bytes
   wait for buffers
   run counted raster_choose.slang:cull_clusters
   wait for buffers
-  run 4x1x1 raster_choose.slang:make_order
+  run 6x1x1 raster_choose.slang:make_order
   wait for buffers
   r32_uint 432x244 #1: empty -> drawn
   d32_sfloat 432x244 #1: empty -> drawn
   draw into r32_uint 432x244 #1 cleared, d32_sfloat 432x244 #1 cleared
   draw counted raster_draw.slang:solid_vs + raster_draw.slang:solid_fs
+  draw counted raster_draw.slang:few_vs + raster_draw.slang:solid_fs
   draw counted raster_draw.slang:cut_vs + raster_draw.slang:cut_fs
   drawn
 [recheck]
@@ -161,12 +162,13 @@ copy 256 bytes
   wait for buffers
   run counted raster_choose.slang:cull_again
   wait for buffers
-  run 4x1x1 raster_choose.slang:make_order
+  run 6x1x1 raster_choose.slang:make_order
   wait for buffers
   r32_uint 432x244 #1: read -> drawn
   d32_sfloat 432x244 #1: read -> drawn
   draw into r32_uint 432x244 #1, d32_sfloat 432x244 #1
   draw counted raster_draw.slang:solid_vs + raster_draw.slang:solid_fs
+  draw counted raster_draw.slang:few_vs + raster_draw.slang:solid_fs
   draw counted raster_draw.slang:cut_vs + raster_draw.slang:cut_fs
   drawn
   wait for buffers
@@ -350,7 +352,7 @@ frame 3
   wait for buffers
   run counted raster_shadow_choose.slang:pick_shadows
   wait for buffers
-  run 16x1x1 raster_shadow_choose.slang:order_shadows
+  run 32x1x1 raster_shadow_choose.slang:order_shadows
   wait for buffers
   d32_sfloat 2048x2048 #1: read -> drawn
   draw into d32_sfloat 2048x2048 #1 cleared
@@ -413,12 +415,13 @@ copy 256 bytes
   wait for buffers
   run counted raster_choose.slang:cull_clusters
   wait for buffers
-  run 4x1x1 raster_choose.slang:make_order
+  run 6x1x1 raster_choose.slang:make_order
   wait for buffers
   r32_uint 432x244 #1: read -> drawn
   d32_sfloat 432x244 #2: read -> drawn
   draw into r32_uint 432x244 #1 cleared, d32_sfloat 432x244 #2 cleared
   draw counted raster_draw.slang:solid_vs + raster_draw.slang:solid_fs
+  draw counted raster_draw.slang:few_vs + raster_draw.slang:solid_fs
   draw counted raster_draw.slang:cut_vs + raster_draw.slang:cut_fs
   drawn
 [recheck]
@@ -461,12 +464,13 @@ copy 256 bytes
   wait for buffers
   run counted raster_choose.slang:cull_again
   wait for buffers
-  run 4x1x1 raster_choose.slang:make_order
+  run 6x1x1 raster_choose.slang:make_order
   wait for buffers
   r32_uint 432x244 #1: read -> drawn
   d32_sfloat 432x244 #2: read -> drawn
   draw into r32_uint 432x244 #1, d32_sfloat 432x244 #2
   draw counted raster_draw.slang:solid_vs + raster_draw.slang:solid_fs
+  draw counted raster_draw.slang:few_vs + raster_draw.slang:solid_fs
   draw counted raster_draw.slang:cut_vs + raster_draw.slang:cut_fs
   drawn
   wait for buffers

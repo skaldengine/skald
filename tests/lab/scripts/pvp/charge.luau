@@ -16,7 +16,7 @@ function C.tick(game, dt)
     if left <= 0 then
         left = lerp(0.12, 1.1, clamp(m.fuse / game.cfg.bomb.fuse, 0, 1))
         lit = 1
-        audio:play("pvp_piep", { pos = e.pos, vol = 0.9 })
+        audio:play("pvp_beep", { pos = e.pos, vol = 0.9 })
     end
     lit = math.max(0.02, lit - dt * 6)
     e.glow = 0.3 + 3 * lit

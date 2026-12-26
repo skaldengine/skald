@@ -1,11 +1,12 @@
 use super::{lex::Code, spawn::fields};
 use crate::{
-    keys::newer,
+    keys::{inner, newer},
     text::{Edits, Page},
 };
 use anyhow::Result;
+use std::ops::Range;
 
-const ENGINE: [&str; 15] = [
+pub(super) const ENGINE: [&str; 15] = [
     "bounce",
     "checkpoint",
     "clip",
@@ -37,6 +38,8 @@ pub fn keys(page: &mut Page, own: &[String]) -> Result<()> {
         let Some(part) = code.string(i).or(code.name(i)).filter(known) else { continue };
         if i > 2 && code.is(i - 3, &[":", "get", "(", "_", ")"]) {
             k.got(i, part);
+        } else if i > 3 && code.is(i - 4, &["world", ":", "components", "(", "_", ")"]) {
+            k.listed(i, part);
         } else if matches!(part, "mover" | "clip") {
             k.given(i, part);
         }
@@ -120,8 +123,11 @@ impl Keys<'_> {
         if k != i - 3 || matches!(code.word(i + 2), "." | ":") {
             return;
         }
-        let name = code.word(at + 1);
-        for k in i + 2..code.len() {
+        self.uses(code.word(at + 1), i + 2..code.block_end(at), part);
+    }
+    fn uses(&mut self, name: &str, inside: Range<usize>, part: &str) {
+        let code = self.code;
+        for k in inside {
             if code.is(k, &["local", name, "="]) {
                 break;
             }
@@ -130,9 +136,64 @@ impl Keys<'_> {
             }
         }
     }
+    fn listed(&mut self, i: usize, part: &str) {
+        let code = self.code;
+        let list = i - 4;
+        self.option(i + 2, part);
+        if code.word(i + 2) == "[" {
+            self.option(code.after(i + 2), part);
+        }
+        self.looped(list, i + 2, part);
+        if list < 3 || !code.is(list - 3, &["local", "_", "="]) {
+            return;
+        }
+        let name = code.word(list - 2);
+        for k in i + 2..code.block_end(list - 3) {
+            if code.is(k, &["local", name, "="]) {
+                break;
+            }
+            if code.word(k) != name || matches!(code.word(k - 1), "." | ":") {
+                continue;
+            }
+            self.looped(k, k + 1, part);
+            if code.word(k + 1) == "[" {
+                self.option(code.after(k + 1), part);
+            }
+        }
+    }
+    fn looped(&mut self, list: usize, end: usize, part: &str) {
+        let code = self.code;
+        if list > 4 && code.is(list - 5, &["for", "_", ",", "_", "in"]) && code.word(end) == "do" {
+            self.uses(code.word(list - 2), end + 1..code.after(end), part);
+        }
+    }
+    fn door(&mut self, sign: usize) -> bool {
+        let code = self.code;
+        let call = code.word(sign) == ":" && code.is(sign + 2, &["("]);
+        let new = match code.word(sign + 1) {
+            "open" if call => "set(true)",
+            "close" if call => "set(false)",
+            "touch" if call => "try",
+            _ => return false,
+        };
+        if !self.done.contains(&sign) {
+            self.done.push(sign);
+            let end = if new == "try" { sign + 2 } else { code.after(sign + 2) };
+            self.edits.put(code.span(sign + 1, end), new);
+        }
+        true
+    }
     fn option(&mut self, dot: usize, part: &str) {
         let code = self.code;
+        if part == "door" && self.door(dot) {
+            return;
+        }
         if !code.is(dot, &[".", "o"]) {
+            let new = code.name(dot + 1).filter(|_| code.word(dot) == ".").and_then(|name| inner(part, name));
+            if let Some(new) = new.filter(|_| !self.done.contains(&dot)) {
+                self.done.push(dot);
+                self.edits.put(code.all[dot + 1].at.clone(), new);
+            }
             return;
         }
         if code.word(dot + 2) == "." {

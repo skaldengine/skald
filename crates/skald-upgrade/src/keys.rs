@@ -9,6 +9,16 @@ pub fn newer(part: &str, key: &str) -> Option<&'static str> {
     })
 }
 
+pub fn inner(part: &str, field: &str) -> Option<&'static str> {
+    Some(match (part, field) {
+        (_, "e") => "object",
+        ("clip" | "door" | "hurt" | "mover" | "pickup" | "spin" | "switch", "t") => "time",
+        ("door", "on") => "open",
+        ("door", "locked") => "shut",
+        _ => return None,
+    })
+}
+
 pub fn keys(page: &mut Page, own: &[String]) -> Result<()> {
     let (text, mut edits) = (page.text.clone(), Edits::default());
     for table in page.tables() {

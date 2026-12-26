@@ -1,8 +1,14 @@
-use super::{gpu, list, shaders, shapes::ball, state::state};
-use crate::{GlassDesc, GroomDesc, Instance, LayerDesc, MaterialDesc, Renderer, SkinDesc, View, view::Camera};
+use super::{
+    gpu, list, shaders,
+    shapes::ball,
+    state::{Line, state},
+};
+use crate::{
+    Field, GlassDesc, GroomDesc, Instance, LayerDesc, Looks, MaterialDesc, Renderer, Seed, SkinDesc, View, view::Camera,
+};
 use anyhow::Result;
 use glam::{Mat4, Quat, Vec3};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const SIZE: [u32; 2] = [640, 360];
 const STEP: f32 = 1.0 / 60.0;
@@ -63,6 +69,17 @@ impl Stage {
         let new = Instance::new(mesh, Mat4::from_scale_rotation_translation(size, Quat::IDENTITY, at));
         self.add(new);
         Ok(())
+    }
+    pub fn meadow(&mut self, material: &str, height: f32) {
+        let looks = Looks { models: vec![material.into()], far: 30.0, wind: true, ..Default::default() };
+        let at = |i: usize| Vec3::new((i % 10) as f32 * 0.4 - 2.0, 0.0, (i / 10) as f32 * -0.4);
+        let seeds = (0..100).map(|i| Seed::new(at(i), Quat::IDENTITY, height * 0.5, 0, 0.5)).collect();
+        self.view().fields.push(Arc::new(Field::new(looks, seeds, &[1.0])));
+    }
+    pub fn does(&self, what: &str) -> usize {
+        let s = state();
+        let lines = s.frames.last().into_iter().flat_map(|f| &f.lines);
+        lines.filter(|l| matches!(l, Line::Work { text, .. } if text.contains(what))).count()
     }
     pub fn figure(&mut self, material: &str, at: Vec3) -> Result<()> {
         let mesh = self.r.res.mesh(material, ball(material, true)?)?;

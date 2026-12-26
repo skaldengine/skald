@@ -39,31 +39,6 @@ fn ask(cx: &mut Cx, way: Way) {
     naming::open(cx, Named::Scene, &now, way);
 }
 
-const SCENE: &str = r#"# {title}
-
-[env]
-exposure = 1.0
-
-[camera]
-pos = [7, 4, 10]
-target = [0, 1, 0]
-
-[[light]]
-name = "key"
-pos = [4, 5, 3]
-color = [1, 0.82, 0.62]
-power = 30
-range = 30
-"#;
-const SCRIPT: &str = r#"-- {title}
-
-function start()
-end
-
-function tick(dt)
-end
-"#;
-
 pub fn create(cx: &mut Cx, name: &str) {
     match write(cx, name.trim()) {
         Ok(()) => cx.ed.ask(Ask::Scene(name.trim().into())),
@@ -80,9 +55,11 @@ fn free(cx: &Cx, name: &str) -> Result<PathBuf> {
 }
 fn write(cx: &Cx, name: &str) -> Result<()> {
     let dir = free(cx, name)?;
+    let game = std::fs::read_to_string(dir.join("game.toml")).unwrap_or_default();
+    let [scene_text, script_text] = skald_edit::scene_texts(name, &game);
     let (scene, script) = (dir.join(format!("scenes/{name}.toml")), dir.join(format!("scripts/{name}.luau")));
     if !script.exists() {
-        crate::files::write(&script, SCRIPT.replace("{title}", name).as_bytes())?;
+        crate::files::write(&script, script_text.as_bytes())?;
     }
-    crate::files::write(&scene, SCENE.replace("{title}", name).as_bytes())
+    crate::files::write(&scene, scene_text.as_bytes())
 }

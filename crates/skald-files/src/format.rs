@@ -6,6 +6,7 @@ use twox_hash::XxHash3_64;
 pub(crate) const MAGIC: &[u8; 8] = b"SKALDPK1";
 pub(crate) const HEAD: u64 = 32;
 pub const BLOCK: usize = 256 << 10;
+pub(crate) const LARGEST: u32 = 16 << 20;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct Entry {

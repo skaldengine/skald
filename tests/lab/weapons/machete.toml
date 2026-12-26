@@ -23,7 +23,7 @@ muzzle = [0, 0, -0.4]
 pose = "blade"
 
 [view]
-hands = ["pvp_hand_machete_rechts"]
+hands = ["pvp_hand_machete_right"]
 pos = [0.150, -0.190, -0.330]
 rot = [58, 24, -8]
 aim = [0.150, -0.190, -0.330]
@@ -44,6 +44,6 @@ blow = [
 ]
 
 [sound]
-fire = "pvp_hieb"
-hit = "pvp_schnitt"
-equip = "pvp_leder"
+fire = "pvp_swing"
+hit = "pvp_cut"
+equip = "pvp_leather"

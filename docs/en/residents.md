@@ -51,7 +51,7 @@ pos = [6, 0, 9]             # before the front door
 inside = true
 ```
 
-The scene `koepfe_leben` of the lab shows all of it but the doors, `skald recipe koepfe_leben` prints it.
+The scene `heads_life` of the lab shows all of it but the doors, `skald recipe heads_life` prints it.
 
 A person who only stands at one place needs none of this: a clip in the scene and the part [`use`](building-blocks.md#use) are enough. Guards and enemies have [archetypes of their own](ai.md#archetypes), but `far`, `keys`, `ties` and `remembers` work for them too.
 

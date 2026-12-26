@@ -1,0 +1,22 @@
+# The winding tunnel both scenes of the change share: transition and transition_cave. In its middle neither end is in
+# view. Models: art/lab/sound/
+[[entity]]
+name = "floor"
+model = "sound_ground"
+collider = { shape = "mesh" }
+[[entity]]
+name = "rock"
+model = "sound_cave"
+collider = { shape = "mesh" }
+
+[[place]]
+model = "sound_torch"
+tags = ["torch"]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+rows = """
+  1.49 1.77  -3.47  264
+  1.02 1.69 -10.22  62
+  5.33 1.66 -15.41  255
+  1.81 1.69 -20.78  102
+  1.93 1.67 -28.31  292
+"""

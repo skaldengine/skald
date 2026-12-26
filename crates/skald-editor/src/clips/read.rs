@@ -177,11 +177,11 @@ mod tests {
     #[test]
     fn the_lab_has_poses_and_recordings() {
         let mut p = Project::new(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab"));
-        p.open("anims/animation_held.toml").unwrap();
-        let all = read(&p, "anims/animation_held.toml", false);
+        p.open("anims/animation_hero.toml").unwrap();
+        let all = read(&p, "anims/animation_hero.toml", false);
         let of = |n: &str| all.iter().find(|c| c.name == n).unwrap();
         let c = Clip { start: start(&all, Some("guard"), 0), ..clip() };
         assert_eq!(c.before(0, "hand_l"), of("guard").keys()[0]["hand_l"]);
-        assert!(of("guard").keys().len() == 1 && of("strike1").motion() == Some("held/strike1"));
+        assert!(of("guard").keys().len() == 1 && of("strike1").motion() == Some("hero/strike1"));
     }
 }

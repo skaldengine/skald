@@ -1,0 +1,66 @@
+# As animation_hero, and on top: a wound, an arm in step with the legs, a marker. All keys: skald docs moves
+start = "free"
+
+[param]
+guard = 0
+pain = 0
+
+[match.free]
+motions = ["hero/idle", "hero/walk*", "hero/run*", "hero/jog", "hero/sprint"]
+mirror = true
+fade = 0.3
+rate = [0.85, 1.25]
+
+[match.guard]
+motions = ["gait/*", "hero/guard*"]
+mirror = true
+fade = 0.25
+rate = [0.8, 1.3]
+
+[state.free]
+match = "free"
+upper = "carry"
+upper_weight = 0.75
+to = [
+  { state = "guard", when = "guard and speed < 3.5", fade = 0.3 },
+  { state = "idle", when = "speed < 0.1 and want < 0.1 and time > 0.8 and turn < 5 and turn > -5", fade = 0.6 },
+]
+
+# Standing for longer: breathe, and look around every now and then
+[state.idle]
+motion = "hero/idle"
+upper = "carry"
+to = [
+  { state = "guard", when = "guard", fade = 0.3 },
+  { state = "free", when = "want > 0.1", fade = 0.25 },
+  { state = "look", when = "time > 9", fade = 0.8 },
+]
+[state.look]
+motion = "hero/look_long"
+upper = "carry"
+to = [
+  { state = "guard", when = "guard", fade = 0.3 },
+  { state = "free", when = "want > 0.1", fade = 0.25 },
+  { state = "idle", when = "done", fade = 0.8 },
+]
+
+# In guard he faces the enemy: five minutes of steps in every direction, with every change between them
+[state.guard]
+match = "guard"
+upper = "guard"
+to = [{ state = "free", when = "not guard", fade = 0.35 }]
+
+# Bent over a wound, the left hand on it
+[layer.wound]
+clip = "wounded"
+mask = "wound"
+weight = "pain"
+fade = 0.4
+
+[mask]
+wound = { spine = 0.8, chest = 0.7, neck = 0.5, clav_l = 1, arm_l = 1, fore_l = 1, hand_l = 1, fingers_l = 1 }
+
+[[event]]
+motion = "hero/run*"
+name = "heel"
+foot = "l"

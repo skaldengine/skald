@@ -22,7 +22,7 @@ void reset_shadows(uint3 id: SV_DispatchThreadID) {
 void seed_shadows(uint3 id: SV_DispatchThreadID) {
     if (id.x >= pc.count) return;
     uint s = pc.seeds[id.x];
-    InstanceView i = instance(here(), s & 0x1fffff);
+    InstanceView i = instance(here(), s & THINGS);
     if (mesh(here(), i.mesh).node_count > 0) add_node(0, uint2(s, 0));
 }
 
@@ -38,6 +38,7 @@ void order_shadows(uint3 id: SV_DispatchThreadID) {
 }
 
 bool meets(View<Sight> s, float3 at, float r) {
+    if (s.to_light.w > 0 && length(at - s.to_light.xyz) - r > s.to_light.w) return false;
     for (uint k = 0; k < 5; k++)
         if (dot(s.sides[k].xyz, at) + s.sides[k].w < -r) return false;
     return true;
@@ -65,7 +66,7 @@ void follow_shadows(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = g.y * WIDE + g.x;
     if (k >= min(word(S_NODES + pc.level), NODES)) return;
     uint2 w = pair(at_nodes(pc.level), k);
-    InstanceView i = instance(here(), w.x & 0x1fffff);
+    InstanceView i = instance(here(), w.x & THINGS);
     MeshView m = mesh(here(), i.mesh);
     NodeView n = view(m.nodes, w.y);
     if (t >= n.count) return;
@@ -105,7 +106,7 @@ void pick_shadows(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint2 v = pair(AT_CLUSTERS, k);
     uint nr = sight_of(v.x);
     View<Sight> s = sight(nr);
-    InstanceView i = instance(here(), v.x & 0x1fffff);
+    InstanceView i = instance(here(), v.x & THINGS);
     MeshView m = mesh(here(), i.mesh);
     Cluster c = slab(here(), m, v.y).c;
     uint state = state_of(s, i, m, c, v.x >> 24);

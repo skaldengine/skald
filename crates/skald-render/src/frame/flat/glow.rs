@@ -9,22 +9,34 @@ use skald_gpu::{Attach, Blend, Cmd, Kind, Pipe, Pipelines};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct GlowPush {
-    f: u64,
-    emit: u32,
-    far: u32,
-    dst: u32,
-    level: u32,
-    out: [u32; 3],
-    last: u32,
-    size: [f32; 2],
-    per: f32,
-    near: u32,
-    src_rw: u32,
-    dst_rw: u32,
-    dst_size: [f32; 2],
+pub(super) struct GlowPush {
+    pub(super) f: u64,
+    pub(super) emit: u32,
+    pub(super) far: u32,
+    pub(super) dst: u32,
+    pub(super) level: u32,
+    pub(super) out: [u32; 3],
+    pub(super) last: u32,
+    pub(super) size: [f32; 2],
+    pub(super) per: f32,
+    pub(super) near: u32,
+    pub(super) src_rw: u32,
+    pub(super) dst_rw: u32,
+    pub(super) dst_size: [f32; 2],
 }
 const CLOSE: f32 = 2.5;
+
+pub(super) fn base(f: u64, size: [u32; 2], levels: u32, high: f32) -> GlowPush {
+    let size = size.map(|s| s as f32);
+    let per = size[1] / high;
+    let long = size[0].hypot(size[1]);
+    let last = (0..levels).find(|n| 0.5 * 4f32.powi(*n as i32 + 1) >= long).unwrap_or(levels - 1);
+    let near = (0..last).find(|n| 0.5 * 4f32.powi(*n as i32 + 1) >= CLOSE * per).unwrap_or(last);
+    GlowPush { f, size, per, last, near, ..Zeroable::zeroed() }
+}
+pub(super) fn used(size: [u32; 2], n: u32) -> [u32; 2] {
+    size.map(|s| s.div_ceil(1 << n) * (2 << n))
+}
 
 pub struct Glow {
     pack: Pipe,
@@ -51,12 +63,7 @@ impl Glow {
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, paint: &Paint, lists: &Lists) {
         let h: &Halo = &x.t.halo;
         let size = [h.emit.w(), h.emit.h()];
-        let fsize = size.map(|s| s as f32);
-        let per = fsize[1] / (x.t.size[1] as f32 / x.w.fit.texels);
-        let long = fsize[0].hypot(fsize[1]);
-        let last = (0..h.levels).find(|n| 0.5 * 4f32.powi(*n as i32 + 1) >= long).unwrap_or(h.levels - 1);
-        let near = (0..last).find(|n| 0.5 * 4f32.powi(*n as i32 + 1) >= CLOSE * per).unwrap_or(last);
-        let base = GlowPush { f: x.f, size: fsize, per, last, near, ..Zeroable::zeroed() };
+        let base = base(x.f, size, h.levels, x.t.size[1] as f32 / x.w.fit.texels);
         cmd.render(&[Attach { img: &h.raw, clear: Some([0.0; 4]) }], None, |c| paint.emit(c, x, lists));
         cmd.sampled(&[&h.raw]).storage(&[&h.emit]);
         let q = GlowPush { far: h.raw.tex, dst_rw: h.emit.rw[0], ..base };
@@ -71,7 +78,7 @@ impl Glow {
         }
         cmd.sampled(&[&h.emit]);
         let mut far = &h.steps[1];
-        for n in (0..=last).rev() {
+        for n in (0..=base.last).rev() {
             let dst = &h.steps[n as usize & 1];
             cmd.sampled(&[far]).storage(&[dst]);
             let whole = [dst.w(), dst.h()];
@@ -83,7 +90,7 @@ impl Glow {
                 dst_size: whole.map(|v| v as f32),
                 ..base
             };
-            let used = size.map(|s| s.div_ceil(1 << n) * (2 << n));
+            let used = used(size, n);
             cmd.dispatch_px(x.pl.get(self.cascade), &q, used[0].min(whole[0]), used[1].min(whole[1]));
             far = dst;
         }

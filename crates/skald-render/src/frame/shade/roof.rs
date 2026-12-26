@@ -1,6 +1,6 @@
 use super::{
-    SightGpu,
-    casters::{Stage, stamp},
+    casters::{MOST_THINGS, Stage, stamp},
+    gpu::{SightGpu, Work},
     lists::{Lists, NODES, SIGHTS},
     plan,
 };
@@ -96,7 +96,7 @@ pub struct Roofs {
     maps: [Option<Image>; 2],
     drawn: [Option<Drawn>; 2],
     turn: u64,
-    work: Vec<(usize, SightGpu, Vec<u32>)>,
+    work: Work,
 }
 impl Roofs {
     pub fn forget(&mut self) {
@@ -104,7 +104,7 @@ impl Roofs {
     }
     pub fn aim(&mut self, gpu: &Gpu, rain: Vec3, s: &Stage, live: bool) -> Result<()> {
         self.turn += 1;
-        self.work.clear();
+        self.work = Work::default();
         if !live || s.fresh {
             self.forget();
         }
@@ -122,11 +122,11 @@ impl Roofs {
                 continue;
             }
             self.drawn[nr] = Some(Drawn { fit, turn: self.turn, all: under.all, arrived: s.arrived });
-            self.draw(gpu, nr, &fit, under.seeds)?;
+            self.draw(gpu, nr, &fit, &under.seeds)?;
         }
         Ok(())
     }
-    fn draw(&mut self, gpu: &Gpu, nr: usize, fit: &Fit, seeds: Vec<u32>) -> Result<()> {
+    fn draw(&mut self, gpu: &Gpu, nr: usize, fit: &Fit, seeds: &[u32]) -> Result<()> {
         if self.lists.is_none() {
             self.lists = Some(Lists::new(gpu)?);
         }
@@ -142,7 +142,7 @@ impl Roofs {
             spread: 0.0,
             corner: [0; 2],
         };
-        self.work.push((nr, sight, seeds));
+        self.work.add(nr, sight, seeds);
         Ok(())
     }
     pub fn fill(&self, a: &mut AirGpu) {
@@ -160,21 +160,15 @@ impl Roofs {
         steps: &Steps,
         (asks, depth): (&Buffer, u32),
     ) -> Result<bool> {
-        let work = std::mem::take(&mut self.work);
-        let (Some(first), Some(l)) = (work.first(), &self.lists) else { return Ok(false) };
-        let map = |k: usize| self.maps[work.get(k).unwrap_or(first).0].as_ref();
+        let w = std::mem::take(&mut self.work);
+        let (Some(first), Some(l)) = (w.slots.first(), &self.lists) else { return Ok(false) };
+        let map = |k: usize| self.maps[*w.slots.get(k).unwrap_or(first)].as_ref();
         let maps: Vec<&Image> = (0..SIGHTS).map(map).collect::<Option<_>>().context("a map of the roofs is missing")?;
-        let sights: Vec<SightGpu> = work.iter().map(|w| w.1).collect();
-        let marked = |(k, w): (usize, &(usize, SightGpu, Vec<u32>))| {
-            let bits = (k as u32) << 21;
-            w.2.iter().map(|s| s | bits).collect::<Vec<_>>()
-        };
-        let seeds: Vec<u32> = work.iter().enumerate().flat_map(marked).collect();
-        let count = seeds.len().min(NODES as usize) as u32;
-        let seeds = if seeds.is_empty() { cmd.data(&[0u32]) } else { cmd.data(&seeds) };
+        let count = w.seeds.len().min(NODES as usize) as u32;
+        let seeds = if w.seeds.is_empty() { cmd.data(&[0u32]) } else { cmd.data(&w.seeds) };
         let buffers: &[Bind] = &[
             x.f.into(),
-            cmd.data(&sights).into(),
+            cmd.data(&w.sights).into(),
             seeds.into(),
             (&l.work).into(),
             (&l.visible).into(),
@@ -182,7 +176,7 @@ impl Roofs {
             asks.into(),
         ];
         cmd.scope("shelter", |cmd| {
-            let jobs = plan::jobs(count, depth, sights.len(), false);
+            let jobs = plan::jobs(count, depth, w.sights.len(), false);
             steps.record(cmd, x.pl, &Bound { buffers, images: &maps }, &jobs);
         });
         Ok(true)
@@ -190,7 +184,7 @@ impl Roofs {
 }
 
 fn under(s: &Stage, fit: &Fit) -> Under {
-    let found = gather(s.things.len(), GRAIN, |r, out| {
+    let found = gather(s.things.len().min(MOST_THINGS), GRAIN, |r, out| {
         out.extend(r.filter_map(|k| {
             let (i, row) = (&s.things[k], &s.table[k]);
             if !i.rt || i.skinned.is_some() || i.dissolve >= 0.5 || row.flags & (I_CLEAR | I_UNSEEN) != 0 {

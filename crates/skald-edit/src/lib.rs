@@ -8,8 +8,8 @@ mod text;
 
 pub use project::{
     Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Merged, Named, ObjectValues, Objects, Place, Plan,
-    Project, Refresh, SHELVES, Saved, Set, Shelf, Sort, Split, Spot, Standing, Use, Uses, View, WorldPlace,
-    merge_texts, write,
+    PlayChange, PlayWhat, Played, Project, Refresh, SHELVES, Saved, Set, Shelf, Sort, Split, Spot, Spread, Standing,
+    Use, Uses, View, What, WorldPlace, merge_texts, scene_texts, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};
