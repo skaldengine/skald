@@ -32,7 +32,7 @@ local function won()
     expect(S.phase == 2 and n.phase == 1, "the second phase never began")
     expect(S.twohanded, "the second blade never came")
     expect(dist(S.second.pos, guard:bone("hand_l")) < 0.4, "the second blade is not in the left hand")
-    for _, what in { "hit", "hits", "parade", "dodged", "stagger", "lightning", "trail" } do
+    for _, what in { "hit", "hits", "parade", "dodged", "stagger", "lightning", "streak" } do
         expect((n[what] or 0) > 0, `the event "{what}" never came`)
     end
     expect(worst > 2, `the camera never tipped, most was {worst} degrees`)
