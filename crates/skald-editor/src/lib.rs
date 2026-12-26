@@ -2,6 +2,7 @@ pub mod action;
 pub mod actions;
 pub mod arrange;
 pub mod asset;
+pub mod assets;
 pub mod beside;
 pub mod bots;
 pub mod build;

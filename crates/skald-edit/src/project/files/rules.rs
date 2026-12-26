@@ -24,6 +24,7 @@ const FIXED: [&str; 21] = [
     "playtest.toml",
     "calm.toml",
     "imports.toml",
+    "assets.toml",
     "package.toml",
     "packages.toml",
     "packages.lock",

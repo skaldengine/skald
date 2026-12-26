@@ -11,7 +11,8 @@ use std::{
     path::Path,
 };
 
-const ASIDE: [&str; 11] = [
+const ASIDE: [&str; 12] = [
+    "assets.toml",
     "bots",
     "docs",
     "example",

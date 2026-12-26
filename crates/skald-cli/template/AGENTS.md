@@ -35,6 +35,7 @@ Commands for the running dev mode answer with JSON, all commands exit with 1 on 
 | find why the game stutters | `skald perf stutters` |
 | get a whole system from somebody else, such as racing or dialogue | `skald package search racing`, `skald package show racing`, `skald package add racing`, then read the file named in `read` |
 | get a surface or a model | `skald material list`, `skald material new wall --like brick`, `skald model list`, `skald model new box --like crate`, `skald import chair.glb` |
+| get a free chair, wall or sky from the internet, CC0 | `skald assets search old chair --picture`, `skald assets add ArmChair_01` |
 | get an effect: explosions, fire, dust, slashes and spells with the package `effects` | `skald effect list`, `skald effect new cold_blast --like explosion --color 0.1,0.3,1` |
 | get a sound or music | `skald sound list`, `skald sound new step --like steps`, `skald sound new theme --like calm` |
 | take a picture without dev mode | `skald shot --cam 0,2,6 --target 0,1,0 -o out.png` |

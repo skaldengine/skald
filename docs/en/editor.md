@@ -740,6 +740,12 @@ Some parts of the engine became packages. If a game still uses one of them, the 
 
 While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
 
+## Free assets
+
+*Window* › *Free assets* searches [models, surfaces and skies](free-assets.md) from Poly Haven that are free for every use. Write what you need in English and press Enter, or search without a word to see what is loaded most. *Take it* below a picture loads the thing into the game: a model stands among your files, a surface becomes a material, a sky can be chosen in *Environment*. A click on a picture shows who made it, how large it is and its page. *Pictures* says how fine the textures are, 1k, 2k or 4k.
+
+If something else in your game has the name already, nothing is written over, and a button offers another name. The window asks Poly Haven only when you search or take something. Where each thing came from is written in `assets.toml`.
+
 ## Building the finished game
 
 The panel *Build* makes what others get. *File* › *Build the game* opens it and begins at once, *File* › *Check the game* only looks for mistakes. Both run beside the editor, so you can work on. They read the files, so the editor asks first if something is not saved.

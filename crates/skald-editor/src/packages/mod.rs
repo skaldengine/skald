@@ -4,7 +4,7 @@ mod rows;
 mod work;
 
 pub use rows::card;
-pub use work::{One, Packages, step};
+pub use work::{One, Packages, answer, step};
 
 use crate::{
     build::lines,

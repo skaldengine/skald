@@ -5,6 +5,7 @@ use crate::{
     net::{Ask, Net, good, header, of_body},
     watch::{Stage, Watch, tell},
 };
+use md5::Md5;
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
@@ -25,6 +26,46 @@ pub(crate) struct Load<'a> {
     pub watch: Watch<'a>,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum Told<'a> {
+    Sha256(&'a str),
+    Md5(&'a str),
+}
+
+impl Told<'_> {
+    fn text(&self) -> &str {
+        match self {
+            Self::Sha256(text) | Self::Md5(text) => text,
+        }
+    }
+    fn hash(&self) -> Hash {
+        match self {
+            Self::Sha256(_) => Hash::Sha256(Sha256::new()),
+            Self::Md5(_) => Hash::Md5(Md5::new()),
+        }
+    }
+}
+
+enum Hash {
+    Sha256(Sha256),
+    Md5(Md5),
+}
+
+impl Hash {
+    fn update(&mut self, bytes: &[u8]) {
+        match self {
+            Self::Sha256(hash) => hash.update(bytes),
+            Self::Md5(hash) => hash.update(bytes),
+        }
+    }
+    fn hex(self) -> String {
+        match self {
+            Self::Sha256(hash) => disk::hex(&hash.finalize()),
+            Self::Md5(hash) => disk::hex(&hash.finalize()),
+        }
+    }
+}
+
 enum End {
     Whole(u64, String),
     Again,
@@ -33,21 +74,21 @@ enum End {
 struct Flow<'a> {
     load: &'a Load<'a>,
     part: &'a Path,
-    hash: Sha256,
+    hash: Hash,
     done: u64,
     most: u64,
     total: u64,
 }
 
 impl Load<'_> {
-    pub(crate) fn exact(&self, size: u64, sha256: &str) -> Result<()> {
+    pub(crate) fn exact(&self, size: u64, told: Told) -> Result<()> {
         disk::folder_of(self.to)?;
         let part = disk::beside(self.to, ".part");
         let (mut lost, mut spoiled, mut again) = (0, 0, 0);
         let mut resume = true;
         loop {
-            match self.attempt(&part, size, resume) {
-                Ok(End::Whole(have, sum)) if have == size && sum == sha256 => {
+            match self.attempt(&part, size, told, resume) {
+                Ok(End::Whole(have, sum)) if have == size && sum == told.text() => {
                     return disk::patient(|| fs::rename(&part, self.to)).at(self.to);
                 }
                 Ok(End::Whole(have, _)) => {
@@ -81,7 +122,7 @@ impl Load<'_> {
         let part = disk::beside(self.to, ".part");
         let mut lost = 0;
         loop {
-            let mut flow = self.flow(&part, most, 0);
+            let mut flow = self.flow(&part, Told::Sha256(""), most, 0);
             let end = self.ask(&[]).and_then(|mut answer| {
                 good(answer.status().as_u16(), self.url)?;
                 flow.take(&mut answer, Mode::Fresh)
@@ -110,8 +151,8 @@ impl Load<'_> {
         all.extend_from_slice(headers);
         self.net.ask(&Ask { url: self.url, login: self.login, headers: &all, limit: None })
     }
-    fn flow<'a>(&'a self, part: &'a Path, most: u64, total: u64) -> Flow<'a> {
-        Flow { load: self, part, hash: Sha256::new(), done: 0, most, total }
+    fn flow<'a>(&'a self, part: &'a Path, told: Told, most: u64, total: u64) -> Flow<'a> {
+        Flow { load: self, part, hash: told.hash(), done: 0, most, total }
     }
     fn wait(&self, lost: u32) -> Result<()> {
         let end = Instant::now() + self.net.pause * (1 << (lost - 1));
@@ -124,8 +165,8 @@ impl Load<'_> {
             std::thread::sleep(left.min(Duration::from_millis(50)));
         }
     }
-    fn attempt(&self, part: &Path, size: u64, resume: bool) -> Result<End> {
-        let mut flow = self.flow(part, size, size);
+    fn attempt(&self, part: &Path, size: u64, told: Told, resume: bool) -> Result<End> {
+        let mut flow = self.flow(part, told, size, size);
         let have = fs::metadata(part).map_or(0, |m| m.len());
         if resume && have > 0 && have <= size {
             flow.take_in()?;
@@ -146,11 +187,11 @@ impl Load<'_> {
                 Mode::More
             }
             200 => {
-                let told = header(&answer, "content-length").and_then(|text| text.parse().ok());
-                if let Some(told) = told.filter(|told| *told != size) {
-                    return Ok(End::Whole(told, String::new()));
+                let length = header(&answer, "content-length").and_then(|text| text.parse().ok());
+                if let Some(length) = length.filter(|length| *length != size) {
+                    return Ok(End::Whole(length, String::new()));
                 }
-                flow = self.flow(part, size, size);
+                flow = self.flow(part, told, size, size);
                 Mode::Fresh
             }
             416 => return Ok(End::Again),
@@ -184,7 +225,7 @@ impl Load<'_> {
 
 impl Flow<'_> {
     fn end(self) -> End {
-        End::Whole(self.done, disk::hex(&self.hash.finalize()))
+        End::Whole(self.done, self.hash.hex())
     }
     fn take_in(&mut self) -> Result<()> {
         let mut file = File::open(self.part).at(self.part)?.take(self.most);
