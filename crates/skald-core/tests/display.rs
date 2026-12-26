@@ -21,6 +21,7 @@ only = []
 name = "wave"
 keys = ["KeyE"]
 pad = ["South"]
+touch = "Hi"
 "#;
 
 #[test]
@@ -35,6 +36,12 @@ fn keys_are_named_for_the_device_in_use() {
     g.eval("assert(names({ 'look', 'wave' }) == 'Mouse KeyE' and shown and not nothing)").unwrap();
     step(&mut g, true, 2);
     g.eval("assert(names('sides') == 'LeftThumb' and names({ 'look', 'wave' }) == 'RightThumb South')").unwrap();
+    let thumbs = |g: &mut Game| {
+        g.tick(&a, Input { touch: true, ..frame() }, [1080, 1080]).unwrap();
+        g.tick(&a, Input { touch: true, ..frame() }, [1080, 1080]).unwrap();
+    };
+    thumbs(&mut g);
+    g.eval("assert(input.touch and names('move') == '@' and names({ 'look', 'wave' }) == '@Hi')").unwrap();
     step(&mut g, false, 90);
     g.eval("assert(shown == false)").unwrap();
 }

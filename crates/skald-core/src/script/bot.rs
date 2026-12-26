@@ -33,6 +33,7 @@ impl Script {
             let all = seat(&t, acts)?;
             (i.mv, i.look, i.down, i.pull) = (all.mv, all.look, all.down, all.pull);
             i.pad = t.get::<Option<bool>>("pad")? != Some(false);
+            i.touch = t.get::<Option<bool>>("touch")? == Some(true);
             i.wheel = t.get::<Option<f32>>("wheel")?.unwrap_or(0.0);
             i.seats = seats(&t, acts)?;
             if let (Some(x), Some(y)) = (t.get("pointer_x")?, t.get("pointer_y")?) {

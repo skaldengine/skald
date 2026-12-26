@@ -46,6 +46,7 @@ impl UserData for InputU {
         f.add_field_method_get("look_x", |lua, t| with(lua, |w| open(w, t.seat(w).look.x)));
         f.add_field_method_get("look_y", |lua, t| with(lua, |w| open(w, t.seat(w).look.y)));
         f.add_field_method_get("pad", |lua, t| with(lua, |w| t.0.map_or(w.input.pad, |k| k > 1)));
+        f.add_field_method_get("touch", |lua, t| with(lua, |w| t.0.is_none() && w.input.touch));
         f.add_field_method_get("pointer_x", |lua, t| with(lua, |w| pointer(w, t).map(|p| p.x)));
         f.add_field_method_get("pointer_y", |lua, t| with(lua, |w| pointer(w, t).map(|p| p.y)));
         f.add_field_method_get("wheel", |lua, t| {

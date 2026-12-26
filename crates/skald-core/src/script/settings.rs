@@ -165,6 +165,7 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
         let d = with(lua, |w| w.desk.clone())?;
         let (s, l) = (&d.settings, d.settings.language());
         let group = |n: &str| s.actions.groups.iter().find(|g| g.name == n).map_or("", |g| g.label.get(l));
+        let buttons: Vec<_> = s.actions.buttons().iter().map(|a| a.name.clone()).collect();
         s.actions
             .list
             .iter()
@@ -175,6 +176,7 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
                 set!(t, "group" => &a.group[..], "group_label" => group(&a.group), "hold" => a.hold);
                 Device::ALL.iter().try_for_each(|v| t.set(v.name(), s.bound(a, *v).to_vec()))?;
                 t.set("keys2", a.keys2.clone())?;
+                t.set("touch", buttons.contains(&a.name).then(|| a.on_button(l)))?;
                 Ok(t)
             })
             .collect::<R<Vec<_>>>()

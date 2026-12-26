@@ -38,8 +38,11 @@ pub struct Action {
     pub analog: bool,
     pub fixed: bool,
     pub off: bool,
+    pub touch: Option<Words>,
+    #[serde(skip)]
+    pub(super) rank: usize,
 }
-const ALWAYS: [&str; 5] = ["left", "right", "up", "down", "pause"];
+pub(super) const ALWAYS: [&str; 5] = ["left", "right", "up", "down", "pause"];
 impl Action {
     pub fn on(&self, d: Device) -> &[String] {
         if d == Device::Keys { &self.keys } else { &self.pad }
@@ -57,6 +60,7 @@ struct Change {
     hold: Option<bool>,
     analog: Option<bool>,
     fixed: Option<bool>,
+    touch: Option<Words>,
 }
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -104,6 +108,7 @@ impl Actions {
     pub fn builtin() -> Self {
         let mut a = Self::default();
         a.add(include_str!("actions.toml")).expect("actions.toml");
+        a.list.iter_mut().for_each(|a| a.rank = 0);
         a
     }
     pub fn of(a: &Folder) -> Result<Self> {
@@ -192,11 +197,13 @@ impl Actions {
         let word = |n: &str| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
         let number = c.name.starts_with(|x: char| x.is_ascii_digit());
         ensure!(
-            word(&c.name) && !number && !["pad", "x", "y", "look_x", "look_y", "wheel"].contains(&&c.name[..]),
+            word(&c.name) && !number && !["pad", "touch", "x", "y", "look_x", "look_y", "wheel"].contains(&&c.name[..]),
             "'{}' is not a possible name for an action, use letters, digits and _",
             c.name
         );
+        let last = self.list.iter().map(|a| a.rank).max().unwrap_or(0);
         let a = &mut self.list[k];
+        (a.rank, a.touch) = (last + 1, c.touch.or(a.touch.take()));
         let own = !a.fixed;
         ensure!(own || c.keys.is_none() && c.pad.is_none(), "The keys of '{}' cannot be changed", c.name);
         (a.label, a.group) = (c.label.unwrap_or(a.label.clone()), c.group.unwrap_or(a.group.clone()));

@@ -2,9 +2,10 @@ local B = require("skald/board")
 local G = require("skald/glyphs")
 local K = {}
 
+local LARGER = 1.5
 local AXES = {
-    move = { keys = { "up", "left", "down", "right" }, pad = "LeftThumb" },
-    sides = { keys = { "left", "right" }, pad = "LeftThumb" },
+    move = { keys = { "up", "left", "down", "right" }, pad = "LeftThumb", touch = "@" },
+    sides = { keys = { "left", "right" }, pad = "LeftThumb", touch = "@" },
     look = { keys = {}, mouse = "Mouse", pad = "RightThumb" },
     wheel = { keys = {}, mouse = "MouseMiddle" },
 }
@@ -13,12 +14,15 @@ local function on_pad(device)
     if type(device) == "string" then return device == "pad" end
     return (device or input).pad
 end
+local function larger(device) return if not device and input.touch then LARGER else 1 end
 function K.names(what, device)
     local out = {}
     for _, w in if type(what) == "table" then what else { what } do
         local key, axis = G.of(w, device), AXES[w]
         if key then
             table.insert(out, key)
+        elseif axis and not device and input.touch then
+            if axis.touch then table.insert(out, axis.touch) end
         elseif axis and on_pad(device) then
             if axis.pad then table.insert(out, axis.pad) end
         elseif axis then
@@ -59,7 +63,7 @@ function K.row(list, o)
     local a = o.a or 1
     if o.secs then a *= smooth(clamp((o.secs - time.now) / 0.8, 0, 1)) end
     if a <= 0 then return false end
-    local h, gap, wide = o.size or 30, 30, ui.width
+    local h, gap, wide = (o.size or 30) * larger(o.device), 30, ui.width
     if o.view then
         local _, _, w = ui:view(o.view)
         wide = w
@@ -78,7 +82,7 @@ function K.row(list, o)
     end
     if #lines == 0 then return false end
     local row = h + 14
-    local x, y = B.place(o, most + 28, row * #lines, "bottom left")
+    local x, y = B.place(o, most + 28, row * #lines, if larger(o.device) > 1 then "top" else "bottom left")
     back(x, y, most + 28, row * #lines, a)
     for i, l in lines do
         local px = x + 14
@@ -92,7 +96,7 @@ end
 
 function K.press(what, text, o)
     o = o or {}
-    local h, a = o.size or 36, o.a or 1
+    local h, a = (o.size or 36) * larger(o.device), o.a or 1
     local it = item(what, text, h, o.device)
     local x, y = B.place(o, it.w + 40, h + 16, "bottom")
     back(x, y, it.w + 40, h + 16, a)

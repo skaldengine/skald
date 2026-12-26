@@ -100,6 +100,27 @@ impl Stage {
     pub fn scroll(&mut self, by: f32) {
         self.round(|r| r.keys.scroll(by));
     }
+    pub fn finger(&mut self, x: f32, y: f32) {
+        self.round(|r| r.finger([x, y]));
+    }
+    pub fn lift(&mut self) {
+        self.round(|r| r.keys.lift());
+    }
+    pub fn touch(&mut self, on: bool) {
+        self.round(|r| r.keys.touch.on = on);
+    }
+    pub fn press(&mut self, action: &str, down: bool) {
+        self.round(|r| r.keys.touch.press(action, down));
+    }
+    pub fn lean(&mut self, x: f32, y: f32) {
+        self.round(|r| r.keys.touch.lean([x, y].into()));
+    }
+    pub fn thumbs(&self) -> String {
+        self.played().map_or_else(String::new, Round::thumbs)
+    }
+    pub fn in_menu(&self) -> bool {
+        self.played().is_some_and(Round::in_menu)
+    }
     pub fn let_go(&mut self) {
         self.round(|r| r.keys.clear());
     }

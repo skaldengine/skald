@@ -7,7 +7,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0c10; color: #dcdce4 }
   body { font: 16px/1.5 system-ui, sans-serif }
-  canvas, #cover { position: fixed; inset: 0; width: 100vw; height: 100vh }
+  canvas, #cover { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh }
   canvas { outline: none }
   #cover { display: grid; place-items: center; background: center / cover url(title.jpg) }
   #box { max-width: 30em; margin: 1em; padding: 1.4em 2em; text-align: center; background: #0c0c10e0; border-radius: 10px }
@@ -25,8 +25,9 @@
   <p id="note">Loading …</p>
   <button id="play" hidden>Play</button>
   <div id="keys" hidden>
-    <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows: walk</p>
-    <p><kbd>Space</kbd> strike &nbsp; <kbd>Shift</kbd> roll &nbsp; <kbd>Esc</kbd> pause</p>
+    <p class="by-thumb">A stick and buttons appear on the screen.</p>
+    <p class="by-key"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows: walk</p>
+    <p class="by-key"><kbd>Space</kbd> strike &nbsp; <kbd>Shift</kbd> roll &nbsp; <kbd>Esc</kbd> pause</p>
     <p><small>A starter game of Skald, running in your browser. Nothing is saved.</small></p>
   </div>
 </div></div>

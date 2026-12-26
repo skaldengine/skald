@@ -513,6 +513,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
 | `input.look_x`, `input.look_y` | Camera movement in degrees this frame |
 | `input.pad` | True if a gamepad was used |
+| `input.touch` | True while the stick and the buttons [on the screen of a phone](browser.md#on-a-phone) are shown |
 | `input.pointer_x`, `input.pointer_y`, `input.wheel` | Mouse pointer in the units of [`ui`](#ui), `nil` while it is hidden, and wheel steps |
 | `input:cursor(on)` | Show the mouse pointer. The mouse then no longer turns the camera. |
 | `input:value(action)` | 0…1 for an action that is `analog`, otherwise 0 or 1 |
@@ -970,7 +971,7 @@ These come only while the module is in use. Listen to them with `on(name, f)` li
 
 ## Bots
 
-A bot is a script in `bots/` that returns a function. The engine calls it every frame and takes what it returns for the input: `x`, `y`, `look_x`, `look_y`, every action as `true` or a number, `wheel`, `pointer_x`, `pointer_y`, `pad`, and one table each for `keys`, `keys2`, `pad1` to `pad4`. It sees the same world as the scripts of the game and ends the test with `pass(text)` or `fail(text)`.
+A bot is a script in `bots/` that returns a function. The engine calls it every frame and takes what it returns for the input: `x`, `y`, `look_x`, `look_y`, every action as `true` or a number, `wheel`, `pointer_x`, `pointer_y`, `pad`, `touch`, and one table each for `keys`, `keys2`, `pad1` to `pad4`. It sees the same world as the scripts of the game and ends the test with `pass(text)` or `fail(text)`.
 
 ```lua
 -- bots/touch.luau

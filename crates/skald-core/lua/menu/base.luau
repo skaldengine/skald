@@ -59,7 +59,8 @@ function B.para(x, y, t, size, max, o)
     return #rows * line
 end
 
-function B.zoom() return settings:get("access.text_size") / 100 end
+function B.larger(by) return if not B.device() and input.touch then by else 1 end
+function B.zoom() return settings:get("access.text_size") / 100 * B.larger(1.3) end
 
 function B.number(v, step, unit)
     local digits = if step < 0.1 then 2 elseif step < 1 then 1 else 0

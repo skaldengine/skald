@@ -1,8 +1,11 @@
 use skald_core::{
-    input::{Bits, Device, Input},
+    input::{Bits, Device, Finger, Input, Touch},
     settings::Settings,
 };
 use std::collections::BTreeSet;
+
+const CLICK: &str = "MouseLeft";
+const ON: [&str; 2] = ["skip", "menu_ok"];
 
 #[derive(Default)]
 pub struct Keys {
@@ -10,6 +13,8 @@ pub struct Keys {
     taps: BTreeSet<String>,
     at: [f32; 2],
     wheel: f32,
+    finger: Option<Finger>,
+    pub touch: Touch,
 }
 impl Keys {
     pub fn press(&mut self, name: &str, down: bool) {
@@ -26,8 +31,30 @@ impl Keys {
     pub fn scroll(&mut self, by: f32) {
         self.wheel += by;
     }
+    pub fn finger(&mut self, at: [f32; 2], cursor: bool, menu: bool) {
+        self.at = at;
+        match &mut self.finger {
+            Some(f) => {
+                self.wheel += f.moves(at.into(), menu);
+                if f.drags() {
+                    self.press(CLICK, true);
+                }
+            }
+            None if cursor => self.finger = Some(Finger::new(at.into())),
+            None => ON.iter().for_each(|n| self.touch.press(n, true)),
+        }
+    }
+    pub fn lift(&mut self) {
+        if self.finger.take().is_some_and(|f| f.is_tap()) {
+            self.taps.insert(CLICK.into());
+        }
+        self.held.remove(CLICK);
+        ON.iter().for_each(|n| self.touch.press(n, false));
+    }
     pub fn clear(&mut self) {
-        *self = Self { at: self.at, ..Default::default() };
+        let mut touch = std::mem::take(&mut self.touch);
+        touch.let_go();
+        *self = Self { at: self.at, touch, ..Default::default() };
     }
     pub fn take(&mut self, dt: f32, s: &Settings, cursor: bool) -> Input {
         let mut i = Input { dt, wheel: std::mem::take(&mut self.wheel), ..Default::default() };
@@ -47,6 +74,7 @@ impl Keys {
         i.mv = [held("right") - held("left"), held("up") - held("down")].into();
         i.mv = i.mv.clamp_length_max(1.0);
         i.at = cursor.then(|| self.at.into());
+        self.touch.fill(&mut i, &s.actions);
         i
     }
 }

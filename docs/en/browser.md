@@ -13,6 +13,31 @@ skald build --web     # the finished page
 
 It needs no graphics card for the packing, only for the playing.
 
+## On a phone
+
+On a device without a mouse the page shows a stick, buttons and a sign for the pause. You have nothing to do for that. Held upright, the picture lies on top and the buttons below it, held sideways they lie over the picture. A key that is pressed hides them, a finger on the picture brings them back.
+
+| Finger | What the game gets |
+|---|---|
+| On the left side | A stick begins under the finger: `input.x`, `input.y`, and `left`, `right`, `up`, `down` |
+| On a button | The action of the button, as long as the finger stays |
+| On *II* | `pause`, in a menu `menu_back` |
+| On the picture while the mouse pointer is shown, so in every menu | A tap is a click, a finger that moves sideways drags, in menus one that moves up or down scrolls |
+| On the picture otherwise | `skip` and `menu_ok`, for cutscenes and dialogues |
+
+Buttons go to the first six actions that the game lists in its [`input.toml`](settings.md#keys-inputtoml), in this order. The first one is the largest, right under the thumb. Give them short words with `touch`:
+
+```toml
+[[action]]
+name = "attack"
+keys = ["Space", "KeyJ"]
+touch = "Strike"           # "" = no button
+```
+
+A game that lists none gets `jump`, `attack`, `dodge` and `use`. A game without walking says `touch = ""` for `left`, `right`, `up` and `down`, then there is no stick.
+
+Hints from [`board.keys` and `board.press`](building-blocks.md) name these buttons, and they and the menus are larger. In a script `input.touch` is true. To see that without a phone, press F12 in Chrome and turn on the view for devices.
+
 ## The finished page
 
 `skald build --web` runs `check` and writes two things:
@@ -70,14 +95,15 @@ The browser keeps the saved games, for this page and on this computer only. Unde
 
 ## What a player needs
 
-A browser with WebGPU, such as a current Chrome or Edge on a computer. Who has none reads on the page what to do, with a button to the address of `download`. The same goes for a page without `https://`, for a file opened by a double click and for a page that was not uploaded completely.
+A browser with WebGPU, such as a current Chrome or Edge on a computer or a phone with Android. Who has none reads on the page what to do, with a button to the address of `download`. The same goes for a page without `https://`, for a file opened by a double click and for a page that was not uploaded completely.
 
 What was tried, and what was not:
 
 | | |
 |---|---|
 | Chrome on a computer | Tested by a machine on GitHub: playing, saving, full storage, packs that come late, WebGPU turned off |
-| Firefox and Safari | Never tried. A version with WebGPU may play the game, an older one shows the sentence above. We know that sentence from Chrome without WebGPU only |
+| Chrome on a phone | Only its view for phones, on a computer and with imitated fingers: stick, buttons, menus, upright and sideways. No real phone yet |
+| Firefox and Safari, so also iPhones | Never tried. A version with WebGPU may play the game, an older one shows the sentence above. We know that sentence from Chrome without WebGPU only |
 | itch.io | Never tried. `index.html` is at the top of the zip file as itch.io asks for it. A page there runs in a frame of another site, so check for yourself that your game is saved and that *Save to a file* works |
 
 ## What does not work
@@ -87,7 +113,8 @@ What was tried, and what was not:
 | 3D scenes | `skald build --web` names them and stops |
 | Shaders of the game | What wears one is a plain picture. The command names them |
 | Playing together | A game with a `net.toml` is played alone |
-| Phones | There are no buttons for fingers |
+| Gamepads | The page does not read them yet |
+| Shaking a phone | `input:rumble` does nothing |
 
 ## Messages
 

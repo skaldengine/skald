@@ -5,6 +5,7 @@ use home::Home;
 pub use keys::Keys;
 
 use anyhow::{Context, Result, ensure};
+use serde_json::json;
 use skald_asset::Format;
 use skald_core::{
     assets::Assets,
@@ -13,6 +14,7 @@ use skald_core::{
         self, Bytes, Pack, Packs, Workspace,
         user::{self, Shelf},
     },
+    input::Action,
     script::Game,
 };
 use skald_render::{Look, SNAP, View};
@@ -92,6 +94,21 @@ impl Round {
             self.audio.iter_mut().for_each(|a| a.volumes(&w.desk.settings.volumes(), false));
         }
         self.home.tend(&self.a, &mut w, dt)
+    }
+    pub fn finger(&mut self, at: [f32; 2]) {
+        let cursor = self.game.world.borrow().desk.cursor;
+        self.keys.finger(at, cursor, self.in_menu());
+    }
+    pub fn in_menu(&self) -> bool {
+        let w = self.game.world.borrow();
+        w.desk.cursor && w.desk.seized
+    }
+    pub fn thumbs(&self) -> String {
+        let w = self.game.world.borrow();
+        let s = &w.desk.settings;
+        let one = |a: &&Action| json!({"action": a.name, "label": a.on_button(s.language())});
+        let buttons: Vec<_> = s.actions.buttons().iter().map(one).collect();
+        json!({"stick": s.actions.has_stick(), "buttons": buttons}).to_string()
     }
     pub fn waits(&self) -> bool {
         self.game.stands_still()

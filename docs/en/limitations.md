@@ -12,7 +12,8 @@ Read this page before you plan a game, not after half a year. It says what does 
 | A 3D game for everybody's computer | No. Without mesh shaders and ray queries a 3D scene has no effects yet, its water has no swell, and trees in a wood cast no shadow |
 | A 2D game | Yes, on many more cards. Tried on a new one only |
 | A browser | Only 2D games, as [a trial](browser.md) |
-| Phones, consoles, a Mac, VR | No |
+| Phones | Only 2D games in a [browser](browser.md#on-a-phone), tried with an imitated phone only |
+| Consoles, a Mac, VR | No |
 | Linux | It compiles and is not tried with a graphics card |
 | A game for one player, or two to four at one computer | Yes |
 | A game for a few friends over the network | Yes, tried on one computer only |

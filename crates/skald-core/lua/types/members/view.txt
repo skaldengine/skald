@@ -23,6 +23,7 @@ Input.y: number -- Movement ahead, -1 to 1
 Input.look_x: number -- How far the camera is turned sideways in this frame, in degrees
 Input.look_y: number -- How far the camera is turned up or down in this frame, in degrees
 Input.pad: boolean -- Was a gamepad used last?
+Input.touch: boolean -- Does the player use the stick and the buttons on the screen of a phone?
 Input.pointer_x: number? -- The mouse pointer in the units of ui, nil while it is hidden
 Input.pointer_y: number? -- The mouse pointer in the units of ui, nil while it is hidden
 Input.wheel: number -- How far the mouse wheel was turned in this frame
