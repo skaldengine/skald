@@ -6,7 +6,7 @@
   {"key": "Shift+F1"},
   {"wait": 5},
   {"tree": {"file": "seen/play_free.txt"}},
-  {"click": "2 errors"},
+  {"click": {"element": "2 errors", "kind": "text"}},
   {"wait": 20},
   {"tree": {"file": "seen/console_error.txt", "inside": "Console"}},
   {"click": "scripts/components/coin.luau:8"},
