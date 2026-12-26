@@ -33,7 +33,7 @@ impl Place {
         while let Some(dir) = open.pop() {
             for path in fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()) {
                 let name = path.strip_prefix(&self.0).unwrap().to_string_lossy().replace('\\', "/");
-                if name == "cache" {
+                if name == "cache" || name == ".git" {
                     continue;
                 } else if path.is_dir() {
                     open.push(path);
@@ -96,7 +96,7 @@ fn through(d: &mut Dev, place: &Place, name: &str, args: &Args) -> Result<Value,
 #[test]
 fn every_command_gives_one_answer_in_the_files_over_mcp_and_in_the_dev_mode() {
     let lines = lines();
-    for a in ALL.iter().filter(|a| a.group() != "edit") {
+    for a in ALL.iter().filter(|a| a.group() != "edit" && a.group() != "git") {
         assert!(lines.iter().any(|l| l.1.name == a.name), "{} is missing in tests/commands/all.json", a.name);
     }
     let [files, tool, game] = ["files", "tool", "game"].map(Place::new);
@@ -137,6 +137,54 @@ fn every_command_gives_one_answer_in_the_files_over_mcp_and_in_the_dev_mode() {
     assert_eq!(game.files(), before);
     through(&mut d, &game, "edit.redo", &all).unwrap();
     assert_eq!(game.files(), after);
+}
+fn timeless(answer: Value) -> Value {
+    match answer {
+        Value::Object(all) => {
+            let lasts = |(key, value): &(String, Value)| {
+                !["when", "ago"].contains(&key.as_str()) && (key != "version" || value.is_object())
+            };
+            Value::Object(all.into_iter().filter(lasts).map(|(key, value)| (key, timeless(value))).collect())
+        }
+        Value::Array(all) => all.into_iter().map(timeless).collect(),
+        other => other,
+    }
+}
+#[test]
+fn versions_are_kept_and_brought_back_in_the_files_over_mcp_and_in_the_dev_mode() {
+    let [files, tool, game] = ["git_files", "git_tool", "git_game"].map(Place::new);
+    let (root, name) = game.open();
+    let mut d = Dev::start(&root, &name, By::Dev).unwrap();
+    let mut act = |name: &str, args: Value| {
+        let (root, own) = files.open();
+        let answer = call(&root, &own, name, args.clone().into()).unwrap_or_else(|e| panic!("{name}: {e:#}"));
+        let answer = timeless(answer);
+        let (group, short) = name.split_once('.').unwrap();
+        let mut with = args.as_object().unwrap().clone();
+        with.insert("do".into(), json!(short));
+        let (root, own) = tool.open();
+        let told = mcp::by_group(&root, &own, group, with).unwrap_or_else(|e| panic!("{name}: {e:#}"));
+        assert_eq!(timeless(told), answer, "over mcp: {name}");
+        let served = through(&mut d, &game, name, &args.into()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(timeless(served), answer, "in the dev mode: {name}");
+        assert_eq!((tool.files(), game.files()), (files.files(), files.files()), "{name}");
+        answer
+    };
+    assert_eq!(act("git.state", json!({}))["started"], json!(false));
+    act("git.start", json!({"name": "Mira"}));
+    act("object.set", json!({"what": "taxi", "key": "pos", "value": [9, 0, 0], "scene": "street"}));
+    assert_eq!(act("git.changes", json!({}))["files"].as_array().unwrap().len(), 1);
+    act("git.name", json!({"name": "Mira B."}));
+    act("git.keep", json!({"text": "The taxi moved"}));
+    let kept = files.files();
+    act("object.set", json!({"what": "taxi", "key": "pos", "value": [1, 0, 0], "scene": "street"}));
+    assert!(files.files() != kept);
+    act("git.back", json!({"version": "last"}));
+    assert!(files.files() == kept);
+    let all = act("git.history", json!({}));
+    let texts: Vec<&str> = all["versions"].as_array().unwrap().iter().map(|v| v["text"].as_str().unwrap()).collect();
+    let back = ["Back to \"The taxi moved\"", "Before going back to \"The taxi moved\""];
+    assert_eq!(texts, [back[0], back[1], "The taxi moved", "The first version"]);
 }
 #[test]
 fn a_component_that_is_not_saved_yet_is_known() {

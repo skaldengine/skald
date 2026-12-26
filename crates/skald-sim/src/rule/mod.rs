@@ -136,7 +136,7 @@ impl Rule {
         self.spawn.as_ref().map(|b| b.table)
     }
     pub fn run(&mut self, s: &mut Stage, out: &mut Vec<Happening>) {
-        let start = std::time::Instant::now();
+        let start = skald_work::Instant::now();
         let rows = s.tables[self.table].rows();
         if s.tables[self.table].count() == 0 {
             return;

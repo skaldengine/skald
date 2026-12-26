@@ -7,6 +7,7 @@ pub const REACH: f32 = 60.0;
 const LIFT: f32 = 0.5;
 const CLOSE: f32 = 0.02;
 const SAMPLES: usize = 200;
+const EDGE: Vec3 = Vec3::new(1e-3, 0.0, 1e-3);
 
 pub struct Thing {
     pub ids: Vec<u32>,
@@ -82,8 +83,10 @@ impl<'s> Own<'s> {
         for p in self.points() {
             let foot = p.y <= self.lo.y + CLOSE;
             let up = (if foot { LIFT } else { CLOSE }).min(self.hi.y + CLOSE - p.y);
+            let inward = ((self.lo + self.hi) / 2.0 - p).clamp(-EDGE, EDGE);
+            let from = p + inward + Vec3::Y * up;
             for (b, by) in &below {
-                if let Some((dist, _)) = b.ray(p + Vec3::Y * up, Vec3::NEG_Y, REACH + up) {
+                if let Some((dist, _)) = b.ray(from, Vec3::NEG_Y, REACH + up).filter(|_| !b.holds(from)) {
                     count(dist - up + by, Some(b.id));
                 }
             }
@@ -92,7 +95,8 @@ impl<'s> Own<'s> {
             }
         }
         for (b, by) in &below {
-            for q in b.samples(SAMPLES).into_iter().map(|q| q.0).filter(|q| self.is_above(*q)) {
+            let is_top = |q: &Vec3| self.is_above(*q) && !b.holds(*q + Vec3::Y * CLOSE);
+            for q in b.samples(SAMPLES).into_iter().map(|q| q.0).filter(is_top) {
                 if let Some(gap) = self.gap_above(q) {
                     count(gap + by, Some(b.id));
                 }
@@ -144,6 +148,16 @@ mod tests {
     fn a_pile_comes_down_together_in_any_order() {
         let all = vec![floor(), block(2, at(0.0, 2.0), Vec3::ONE), block(3, at(0.2, 5.0), Vec3::ONE)];
         assert_eq!(down(all, &[&[3], &[2]]), [Some(4.0), Some(2.0)]);
+    }
+    #[test]
+    fn a_pile_that_stands_stays_and_what_sank_into_the_one_below_comes_up() {
+        let flat = || block(2, at(0.0, 0.0), Vec3::new(1.0, 0.3, 1.0));
+        let on_it = |y: f32| vec![floor(), flat(), block(3, at(0.2, y), Vec3::ONE)];
+        assert_eq!(down(on_it(0.3), &[&[2], &[3]]), [Some(0.0), Some(0.0)]);
+        assert_eq!(down(on_it(0.25), &[&[2], &[3]]), [Some(0.0), Some(-0.05)]);
+        assert_eq!(down(on_it(0.25), &[&[2]]), [Some(0.0)]);
+        let tower = |k: u32| block(k, at(0.0, k as f32 - 2.0), Vec3::ONE);
+        assert_eq!(down(vec![floor(), tower(2), tower(3), tower(4)], &[&[4], &[2], &[3]]), [Some(0.0); 3]);
     }
     #[test]
     fn a_floor_does_not_climb_onto_what_sank_into_it() {

@@ -201,9 +201,10 @@ Without `--game` it takes the game in whose folder it is started.
 | `ai`, `anim`, `net`, `sim`, `sound`, `story` | Ask one part of the running game: why somebody does something, what is sent, what is heard, which facts hold |
 | `settings`, `save` | Options of the player, saved games |
 | `press`, `step`, `rewind`, `restart`, `pause`, `resume`, `bot`, `replay`, `quit` | Play and control time |
-| `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-edit): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
+| `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-edit-git): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
 | `scene` | Edits a scene file of the older form thing by thing and keeps comments: `do` is `list`, `new`, `get`, `set`, `add`, `move`, `delete`, `copy`, `prefab`, `unpack`, `split` or `format` |
 | `file` | Who names a file, and moving, copying and deleting files with every place that names them, the same as [on the command line](cli.md#skald-file) |
+| `git` | Keeps versions of the whole game, shows what changed and goes back, see [Versions](editor.md#versions). Going back keeps what is there first, nothing is uploaded |
 | `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat`, `sketch` or `add` |
 | `moves`, `cutscene` | Rename a state of a movement graph with every way to it, write the view of the last `look` into a cutscene, the same as [on the command line](cli.md#skald-moves-cutscene) |
 | `simulate` | Lets a simulation from `sims/` run without the game: `do` is `run`, `balance` or `bench` |
