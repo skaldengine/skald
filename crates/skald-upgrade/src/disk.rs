@@ -1,27 +1,38 @@
 use crate::plan::{Change, Plan};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use skald_files::replace;
+use serde_json::Value;
+use skald_files::{hash, replace};
 use std::{
     fs,
-    hash::{DefaultHasher, Hash, Hasher},
     io::Write,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 const STAGE: &str = ".upgrade";
 const JOURNAL: &str = "journal.json";
+pub(crate) const RECORD: &str = "upgrade.json";
 
 #[derive(Serialize, Deserialize)]
-struct Journal {
-    keep: PathBuf,
-    swaps: Vec<Swap>,
+pub(crate) struct Journal {
+    pub keep: PathBuf,
+    pub swaps: Vec<Swap>,
 }
 #[derive(Serialize, Deserialize)]
-struct Swap {
-    old: String,
-    new: String,
-    after: u64,
+pub(crate) struct Swap {
+    pub old: String,
+    pub new: String,
+    after: Value,
+}
+impl Swap {
+    pub fn made(&self, now: &[u8]) -> bool {
+        self.after == hash(now)
+    }
+}
+#[derive(Debug, PartialEq)]
+pub struct Back {
+    pub files: Vec<String>,
+    pub changed: Option<PathBuf>,
 }
 
 pub type Step<'a> = &'a dyn Fn(&str) -> Result<()>;
@@ -33,7 +44,11 @@ pub fn write(game: &Path, keep: &Path, plan: &Plan, check: &dyn Fn() -> Result<(
     }
     let stage = game.join(STAGE);
     let done = prepare(game, keep, plan, step).and_then(|journal| {
-        let swapped = swap(game, &journal, step).and_then(|()| check()).and_then(|()| step("checked"));
+        let list = serde_json::to_vec_pretty(&journal)?;
+        let swapped = put(&keep.join(RECORD), &list)
+            .and_then(|()| swap(game, &journal, step))
+            .and_then(|()| check())
+            .and_then(|()| step("checked"));
         if let Err(e) = swapped {
             undo(game, &journal).with_context(|| format!("the old files are in {}", keep.display()))?;
             fs::remove_file(stage.join(JOURNAL)).ok();
@@ -50,26 +65,26 @@ pub fn write(game: &Path, keep: &Path, plan: &Plan, check: &dyn Fn() -> Result<(
 pub fn unfinished(game: &Path) -> bool {
     game.join(STAGE).join(JOURNAL).exists()
 }
-pub fn recover(game: &Path) -> Result<bool> {
+pub fn recover(game: &Path) -> Result<Option<Back>> {
     let stage = game.join(STAGE);
     let Ok(text) = fs::read_to_string(stage.join(JOURNAL)) else {
         fs::remove_dir_all(&stage).ok();
-        return Ok(false);
+        return Ok(None);
     };
     let journal: Journal = serde_json::from_str(&text).context("the list of an unfinished upgrade cannot be read")?;
-    undo(game, &journal)
-        .with_context(|| format!("an unfinished upgrade: the old files are in {}", journal.keep.display()))?;
+    let changed = undo(game, &journal).context("an unfinished upgrade cannot be taken back")?;
     fs::remove_file(stage.join(JOURNAL))?;
     fs::remove_dir_all(&stage).ok();
-    Ok(true)
+    Ok(Some(Back { files: journal.swaps.into_iter().map(|s| s.old).collect(), changed }))
 }
 
 fn prepare(game: &Path, keep: &Path, plan: &Plan, step: Step) -> Result<Journal> {
     let stage = game.join(STAGE);
     for c in &plan.changes {
         put(&keep.join(&c.old), &c.before)?;
+        put(&stage.join("old").join(&c.old), &c.before)?;
         step(&format!("kept {}", c.old))?;
-        put(&stage.join(&c.new), &c.after)?;
+        put(&stage.join("new").join(&c.new), &c.after)?;
         step(&format!("staged {}", c.new))?;
     }
     for c in &plan.changes {
@@ -80,8 +95,8 @@ fn prepare(game: &Path, keep: &Path, plan: &Plan, step: Step) -> Result<Journal>
     }
     let last = |c: &&Change| c.old == "game.toml";
     let order = plan.changes.iter().filter(|c| !last(c)).chain(plan.changes.iter().filter(last));
-    let swaps = order.map(|c| Swap { old: c.old.clone(), new: c.new.clone(), after: mark(&c.after) }).collect();
-    let journal = Journal { keep: std::path::absolute(keep)?, swaps };
+    let swaps = order.map(|c| Swap { old: c.old.clone(), new: c.new.clone(), after: hash(&c.after).into() }).collect();
+    let journal = Journal { keep: way(&std::path::absolute(game)?, &std::path::absolute(keep)?), swaps };
     let draft = stage.join("journal.new");
     put(&draft, &serde_json::to_vec_pretty(&journal)?)?;
     step("listed")?;
@@ -93,46 +108,63 @@ fn swap(game: &Path, journal: &Journal, step: Step) -> Result<()> {
     for s in &journal.swaps {
         let to = game.join(&s.new);
         folder(&to)?;
-        replace(&game.join(STAGE).join(&s.new), &to).with_context(|| format!("{} cannot be written", to.display()))?;
+        let from = game.join(STAGE).join("new").join(&s.new);
+        replace(&from, &to).with_context(|| format!("{} cannot be written", to.display()))?;
         step(&format!("swapped {}", s.new))?;
         if s.old != s.new {
-            fs::remove_file(game.join(&s.old)).with_context(|| format!("{} cannot be removed", s.old))?;
+            remove(&game.join(&s.old))?;
             step(&format!("removed {}", s.old))?;
         }
     }
     Ok(())
 }
-fn undo(game: &Path, journal: &Journal) -> Result<()> {
-    for s in &journal.swaps {
-        let kept = journal.keep.join(&s.old);
-        let before = fs::read(&kept).with_context(|| format!("{} is missing", kept.display()))?;
+fn undo(game: &Path, journal: &Journal) -> Result<Option<PathBuf>> {
+    let keep = game.join(&journal.keep);
+    let kept = |s: &Swap| {
+        let all = [game.join(STAGE).join("old").join(&s.old), keep.join(&s.old)];
+        let found = all.iter().find_map(|file| fs::read(file).ok());
+        found.with_context(|| format!("{} is missing", all[0].display()))
+    };
+    let old: Vec<Vec<u8>> = journal.swaps.iter().map(kept).collect::<Result<_>>()?;
+    fs::remove_file(keep.join(RECORD)).ok();
+    let spare = if keep.is_dir() { keep } else { game.join("cache/upgrade") }.join("changed_since");
+    let mut changed = false;
+    for (s, before) in journal.swaps.iter().zip(&old) {
         for file in [&s.old, &s.new] {
             let Ok(now) = fs::read(game.join(file)) else { continue };
-            if now != before && mark(&now) != s.after {
-                put(&journal.keep.join("changed_since").join(file), &now)?;
+            if now != *before && !s.made(&now) {
+                put(&spare.join(file), &now)?;
+                changed = true;
             }
         }
         let (old, back) = (game.join(&s.old), game.join(STAGE).join("back"));
-        if fs::read(&old).ok().as_ref() != Some(&before) {
-            put(&back, &before)?;
+        if fs::read(&old).ok().as_ref() != Some(before) {
+            put(&back, before)?;
             folder(&old)?;
             replace(&back, &old).with_context(|| format!("{} cannot be put back", old.display()))?;
         }
         let new = game.join(&s.new);
         if s.old != s.new && new.exists() {
-            fs::remove_file(&new)?;
-            if let Some(dir) = new.parent() {
-                fs::remove_dir(dir).ok();
-            }
+            remove(&new)?;
         }
     }
-    Ok(())
+    Ok(changed.then_some(spare))
 }
 
-fn mark(bytes: &[u8]) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    bytes.hash(&mut hasher);
-    hasher.finish()
+fn way(from: &Path, to: &Path) -> PathBuf {
+    let (a, b): (Vec<Component>, Vec<Component>) = (from.components().collect(), to.components().collect());
+    let same = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
+    if same == 0 {
+        return to.into();
+    }
+    a[same..].iter().map(|_| Component::ParentDir).chain(b[same..].iter().copied()).collect()
+}
+fn remove(file: &Path) -> Result<()> {
+    fs::remove_file(file).with_context(|| format!("{} cannot be removed", file.display()))?;
+    if let Some(dir) = file.parent() {
+        fs::remove_dir(dir).ok();
+    }
+    Ok(())
 }
 fn folder(file: &Path) -> Result<()> {
     let dir = file.parent().context("a file needs a folder")?;
@@ -146,4 +178,17 @@ fn put(file: &Path, bytes: &[u8]) -> Result<()> {
         f.sync_all()
     };
     write().with_context(|| format!("{} cannot be written", file.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::way;
+    use std::path::Path;
+
+    #[test]
+    fn the_way_to_the_old_files_goes_through_the_common_folder() {
+        let game = Path::new("/work/games/hall");
+        assert_eq!(way(game, Path::new("/work/cache/upgrade/x")), Path::new("../../cache/upgrade/x"));
+        assert_eq!(way(game, Path::new("/work/games/hall/cache/x")), Path::new("cache/x"));
+    }
 }

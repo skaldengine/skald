@@ -169,6 +169,9 @@ impl Animator {
     pub fn is_fresh(&self) -> bool {
         self.fresh
     }
+    pub fn is_posed(&self) -> bool {
+        self.global.iter().any(|(_, at)| *at != Vec3::ZERO)
+    }
     pub fn reset(&mut self) {
         self.fresh = true;
         self.still();

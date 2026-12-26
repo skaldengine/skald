@@ -4,7 +4,7 @@ use super::{
 };
 use crate::{build::Said, editor::Cx, job::Job, manual::page::Page, toast::Tone};
 use egui::Context;
-use serde::Deserialize;
+use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::{collections::BTreeMap, mem::take, time::SystemTime};
 
@@ -210,7 +210,7 @@ fn finish(cx: &mut Cx, order: Order, told: Result<Told, String>) {
     cx.ed.toasts.add(tone, ended.text.clone());
     cx.ed.projects.packages.last = Some(ended);
 }
-fn answer(good: bool, out: &str, err: &str) -> Result<Told, String> {
+pub fn answer<T: DeserializeOwned>(good: bool, out: &str, err: &str) -> Result<T, String> {
     if let Some(at) = out.find('{').filter(|_| good) {
         return serde_json::from_str(&out[at..]).map_err(|e| format!("The answer cannot be read: {e}"));
     }

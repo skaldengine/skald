@@ -148,6 +148,7 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
         "simulate" => tools::sim::call(root, game, args),
+        "assets" => groups::take(root, game, args),
         _ if acts::GROUPS.contains(&name) => groups::call(root, game, name, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };

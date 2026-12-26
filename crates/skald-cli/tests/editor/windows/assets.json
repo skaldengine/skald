@@ -1,0 +1,16 @@
+[
+  {"settle": 120},
+  {"panel": "assets"},
+  {"await": "Search without a word"},
+  {"shot": "cache/editor/test/assets_1_start.png"},
+  {"click": {"element": "What do you need? In English", "kind": "field", "inside": "Free assets"}},
+  {"type": "arm chair"},
+  {"key": "Enter"},
+  {"await": "Arm Chair 01"},
+  {"wait": 300},
+  {"settle": 60},
+  {"shot": "cache/editor/test/assets_2_found.png"},
+  {"click": {"element": "Arm Chair 01", "kind": "tile", "inside": "Free assets"}},
+  {"wait": 5},
+  {"shot": "cache/editor/test/assets_3_card.png"}
+]
