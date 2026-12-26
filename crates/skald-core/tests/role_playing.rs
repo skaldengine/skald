@@ -82,6 +82,23 @@ const PAIR: &str = "[camera]\npos = [3, 2, 5]\ntarget = [3, 1, 0]
 const MAN: &str = "model = \"man\"\nanims = \"a\"\nidle = \"stands\"\nradius = 0.3\nheight = 1.8\n";
 const STANDS: &str = "[stands]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n";
 
+fn figures(name: &str, script: &str, talk: &str) -> (Game, skald_core::assets::Assets) {
+    let files = [
+        ("scenes/s.toml", PAIR),
+        ("scripts/s.luau", script),
+        ("characters/man.toml", MAN),
+        ("anims/a.toml", STANDS),
+        ("dialogue/cast.toml", CAST),
+        ("dialogue/wren.talk", talk),
+    ];
+    let mut a = game(name, &files);
+    let mut m = skald_asset::MeshInfo::default();
+    m.bones = body::bones();
+    a.models.insert("man".into(), std::sync::Arc::new(m));
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    (g, a)
+}
 fn first_shot(name: &str, how: &str) -> [f32; 2] {
     let script = format!(
         "local view = require('skald/dialogue/camera')
@@ -90,43 +107,16 @@ fn first_shot(name: &str, how: &str) -> [f32; 2] {
             require('skald/dialogue').start('wren'{how})
         end"
     );
-    let files = [
-        ("scenes/s.toml", PAIR),
-        ("scripts/s.luau", &script),
-        ("characters/man.toml", MAN),
-        ("anims/a.toml", STANDS),
-        ("dialogue/cast.toml", CAST),
-        ("dialogue/wren.talk", TALK),
-    ];
-    let mut a = game(name, &files);
-    let mut m = skald_asset::MeshInfo::default();
-    m.bones = body::bones();
-    a.models.insert("man".into(), std::sync::Arc::new(m));
-    let mut g = Game::new(&a, "s", Default::default()).unwrap();
-    run(&mut g, &a, 5);
+    let (mut g, _a) = figures(name, &script, TALK);
     ["cam.pos - v3(3, 2, 5)", "head - v3(3, 1.6, 0)"]
         .map(|way| g.eval(&format!("return vector.magnitude({way})")).unwrap().parse().unwrap())
 }
 #[test]
 fn a_conversation_says_that_it_cuts_in_the_frame_in_which_the_camera_jumps() {
-    let talk =
-        "== start\nWren: One. #cam:over\nWren: Two. #cam:close\nWren: Three. #cam:wide\nWren: Four. #cam:close\n";
-    let files = [
-        (
-            "scenes/s.toml",
-            "[camera]\npos = [0, 2, 9]\ntarget = [0, 1, 0]
-        [[entity]]\nname = \"hero\"\npos = [0, 0, 1.6]\n[[entity]]\nname = \"wren\"\n",
-        ),
-        (
-            "scripts/s.luau",
-            "D = require('skald/dialogue')\nfunction start() go(function() wait(0.2) D.start('wren') end) end",
-        ),
-        ("dialogue/cast.toml", CAST),
-        ("dialogue/wren.talk", talk),
-    ];
-    let a = game("role_jump", &files);
-    let mut g = Game::new(&a, "s", Default::default()).unwrap();
-    run(&mut g, &a, 5);
+    let script = "D = require('skald/dialogue')
+        function start() go(function() wait(0.2) D.start('wren') end) end";
+    let talk = ["over", "close", "wide", "close"].map(|shot| format!("Wren: Yes. #cam:{shot}\n")).concat();
+    let (mut g, a) = figures("role_jump", script, &format!("== start\n{talk}"));
     let mut jumps = 0;
     for k in 0..160 {
         let before = g.world.borrow().cam.pos;
