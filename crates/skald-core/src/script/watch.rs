@@ -14,6 +14,7 @@ use std::{
 const LIMIT: u32 = 3000;
 const BEAT: Duration = Duration::from_millis(1);
 const LOOK: u32 = 1024;
+const AGAIN: u32 = 100;
 
 type Place = (&'static str, &'static str);
 #[derive(Default)]
@@ -22,6 +23,7 @@ struct Inner {
     hits: AtomicU32,
     handle: Mutex<Option<InterruptHandle>>,
     since: Mutex<Option<Instant>>,
+    next: AtomicU32,
     seen: Mutex<HashMap<Place, u32>>,
 }
 #[derive(Clone, Debug)]
@@ -69,6 +71,7 @@ impl Watch {
     }
     pub fn call(&self) -> Call<'_> {
         self.0.hits.store(0, Relaxed);
+        self.0.next.store(0, Relaxed);
         self.0.on.store(true, Relaxed);
         if alone() {
             *lock(&self.0.since) = Some(Instant::now());
@@ -111,7 +114,9 @@ impl Inner {
         self.answer(lua)
     }
     fn answer(&self, lua: &Lua) -> mlua::Result<VmState> {
-        if self.hits.fetch_add(1, Relaxed) > LIMIT {
+        let hits = self.hits.fetch_add(1, Relaxed);
+        if hits > LIMIT && hits >= self.next.load(Relaxed) {
+            self.next.store(hits + AGAIN, Relaxed);
             return Err(mlua::Error::runtime(
                 "the script runs for more than 3 s: probably an endless loop without wait()",
             ));
@@ -167,5 +172,20 @@ impl Knocker {
                 self.asleep.store(false, Relaxed);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_script_that_ran_too_long_leaves_time_to_put_the_rest_in_order() {
+        let (lua, w) = (Lua::new(), Inner::default());
+        assert!(w.answer(&lua).is_ok());
+        w.hits.store(LIMIT + 1, Relaxed);
+        assert!(w.answer(&lua).is_err());
+        assert!((1..AGAIN).all(|_| w.answer(&lua).is_ok()));
+        assert!(w.answer(&lua).is_err());
     }
 }
