@@ -53,12 +53,16 @@ panel "Settings"
   button "Usual keys of Delete this scene …"
   row "Import models …" = "Ctrl+Shift+I"
   button "Usual keys of Import models …"
+  row "Figure to play"
+  button "Usual keys of Figure to play"
   row "New model from stock …"
   button "Usual keys of New model from stock …"
-  row "Project settings"
-  button "Usual keys of Project settings"
-  row "Check the game"
-  button "Usual keys of Check the game"
+  row "New material from stock …"
+  button "Usual keys of New material from stock …"
+  row "Project settings" hidden
+  button "Usual keys of Project settings" hidden
+  row "Check the game" hidden
+  button "Usual keys of Check the game" hidden
   row "Build the game" hidden
   button "Usual keys of Build the game" hidden
   row "Show the project folder" hidden

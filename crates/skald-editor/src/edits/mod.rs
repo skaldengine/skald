@@ -83,7 +83,9 @@ pub const EDIT: &[Action] = &[
     .gap(),
     edit("edit.prefab", "Make a prefab …", "", icons::PACKAGE, |cx| {
         let hint = "File in prefabs/, usable in every scene";
-        cx.ed.prompt = Some(Prompt::new("Make a prefab of the selection", hint, "", prefab));
+        let own = objects::own_name(cx.ed).map(|n| skald_start::slug(&n)).unwrap_or_default();
+        let free = if cx.ed.docs.p.has(&format!("prefabs/{own}.toml")) { "" } else { own.as_str() };
+        cx.ed.prompt = Some(Prompt::new("Make a prefab of the selection", hint, free, prefab));
     })
     .when(some),
     edit("edit.unpack", "Unpack the prefab", "", icons::ARROWS_OUT, |cx| {

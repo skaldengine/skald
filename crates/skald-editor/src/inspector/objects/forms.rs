@@ -87,7 +87,7 @@ fn line(path: String, field: &Field, level: usize) -> Line {
     let (look, hint) = shape(&path, field);
     let shown = schema::Field {
         path: if path.contains('.') { format!("={path}") } else { path.clone() },
-        title: names::plain(&path),
+        title: if ["pos", "rot"].contains(&path.as_str()) { names::title(&path) } else { names::plain(&path) },
         section: "",
         part: None,
         default: field.default.clone().unwrap_or_default(),

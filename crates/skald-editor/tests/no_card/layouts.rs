@@ -49,6 +49,17 @@ fn a_narrow_window_gets_the_small_layout_by_itself() {
     assert_eq!(h.shell.ed.prefs.layout, "side_by_side");
 }
 #[test]
+fn a_window_opened_on_a_small_screen_gets_the_wide_middle() {
+    let mut h = at([1366, 768], 1.0);
+    h.frames(4);
+    assert!(h.sees("Nothing selected"));
+    for id in ["scripts", "find"] {
+        h.shell.ed.show.push(id.into());
+        h.frames(4);
+        assert!(h.sees("Nothing selected"), "{id} hides the inspector");
+    }
+}
+#[test]
 fn a_window_fills_the_screen_and_goes_back() {
     let mut h = Hand::new();
     h.click("Hierarchy");

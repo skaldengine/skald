@@ -125,6 +125,7 @@ Whoever stands on the plate opens the gate. A thing can have several parts, one 
 | [`clip`](#clip) | moves as it was animated in Blender or another program |
 | [`mind`](#mind) | thinks for itself: guard, archer, pack, trader, or a file from `minds/` |
 | [`offer`](#offer) | opens a chest, a trader or a workbench for whoever uses it |
+| [`player`](#player) | is steered by whoever plays, and the camera follows it |
 
 ### In scripts
 
@@ -402,6 +403,20 @@ turn = [            # a quaternion: x, y, z, w
 | `reach` | 1.9 | Distance in metres |
 
 One of the first three is needed. It brings a [`use`](#use) along unless the thing has one of its own.
+
+### player
+
+`player = "third"` on a thing with a `character` is all it takes to walk around with it, no script needed. In an empty game *Object, Figure to play* in the editor or [`skald model new hero --like figure`](models.md#a-figure-to-play) makes such a figure.
+
+| Key | Default | |
+|---|---|---|
+| `view` | `"third"` | `third`, `first`, `shoulder`, `top` or `side`, see [skald/player](#skaldplayer) |
+| `speed` | 4.4 | Metres per second |
+| `sprint` | 1.55 | How many times faster while `sprint` is held |
+| `jump` | 6.4 | Upward speed of a jump, 0 for none |
+| `dist` | 0 | Distance of the camera in metres, 0 takes what is usual for the view |
+
+`self.object:get("player").me` in a script is the player of [skald/player](#skaldplayer) with everything it can do. A script that calls `player.new` for the same figure takes over: its options count, the component steps back.
 
 ## skald/player
 
