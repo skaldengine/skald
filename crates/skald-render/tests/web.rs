@@ -236,7 +236,7 @@ fn shaders_of_the_light_path_run_on_an_old_card() {
         .filter(|f| f.is_file());
     let mut files: Vec<PathBuf> = shared.collect();
     assert!(files.len() > 5, "the list LIGHT is not read");
-    files.extend(["raster_", "flat_"].iter().flat_map(|start| slang_files("shaders", start)));
+    files.extend(["raster_", "flat_", "light_"].iter().flat_map(|start| slang_files("shaders", start)));
     files.retain(|f| !f.ends_with("flat_effect.slang"));
     nothing_wrong(&files.iter().flat_map(|f| entries(f, &[])).collect::<Vec<_>>(), on_an_old_card);
 }
