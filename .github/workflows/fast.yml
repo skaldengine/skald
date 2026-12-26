@@ -60,6 +60,16 @@ jobs:
             python3 scripts/ci/tests.py -- cargo test --locked --profile fast $PACKAGES
         env:
           PACKAGES: ${{ steps.affected.outputs.packages }}
+      - name: Tests with a single thread
+        if: steps.affected.outputs.crates != ''
+        run: |
+          python3 scripts/ci/step.py Alone --after Compile -- \
+            python3 scripts/ci/tests.py --only skald-core skald-sound skald-sim -- \
+            cargo test --locked --profile fast $PACKAGES
+        env:
+          SKALD_ALONE: 1
+          RAYON_NUM_THREADS: 1
+          PACKAGES: ${{ steps.affected.outputs.packages }}
       - name: Everything a game needs compiles for a browser
         if: steps.affected.outputs.browser == 'true'
         run: python3 scripts/ci/step.py Browser -- bash scripts/web/check.sh

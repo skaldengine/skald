@@ -1,4 +1,5 @@
-use std::{sync::OnceLock, time::Instant};
+use crate::Instant;
+use std::sync::OnceLock;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Clock {
