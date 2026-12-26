@@ -100,12 +100,14 @@ impl Drop {
         let turns = matches!(a.kind, AssetKind::Model | AssetKind::Effect);
         for id in own {
             if let Some(e) = w.get_mut(id) {
+                let before = (e.pos, e.rot);
                 e.pos += by;
                 if mods.shift && turns {
                     e.rot = f.turn_out(Quat::from_rotation_arc(Vec3::Y, self.up));
                 } else if turns {
                     (e.rot, self.up) = (f.turn_out(Quat::IDENTITY), Vec3::Y);
                 }
+                cx.ed.sync.posed |= before != (e.pos, e.rot);
             }
         }
     }
