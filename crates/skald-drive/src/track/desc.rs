@@ -196,7 +196,8 @@ pub struct Knot {
     pub width: f32,
     pub bank: f32,
 }
-pub const SLOTS: [&str; 9] = ["road", "line", "kerb_a", "kerb_b", "verge", "rail", "concrete", "tyres", "fence"];
+pub const SLOTS: [&str; 10] =
+    ["road", "line", "kerb_a", "kerb_b", "verge", "rail", "concrete", "tyres", "tyres_b", "fence"];
 
 impl TrackDesc {
     pub fn parse(text: &str) -> Result<Self> {
