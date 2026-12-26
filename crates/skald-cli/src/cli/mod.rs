@@ -153,6 +153,8 @@ enum Cmd {
         about = "Bring a game of an older Skald up to this one: scenes, prefabs and scripts. Keeps the old files in cache/upgrade/"
     )]
     Upgrade(tools::upgrade::Opts),
+    #[command(about = "Write types/skald.d.luau: the names of the engine and of your components, for your editor")]
+    Types,
     #[command(about = "Build the finished game into dist/")]
     Build(tools::BuildOpts),
     #[command(
@@ -280,19 +282,18 @@ pub fn run() -> Result<()> {
         return editor::open(&home, found, named.is_some(), c.validate, o.clone());
     }
     let here = place::Place::find(home, &at, named)?;
-    let root = here.root.clone();
     if let Cmd::Live(w) = &c.cmd {
         if tools::sound::wants(w) {
             return tools::sound::run(&here, w);
         }
         if w.len() == 1 && w[0] == "debug" {
-            return dap::run(&root, here.game()?);
+            return dap::run(&here.root, here.game()?);
         }
-        return client::call(&root, here.game().ok(), w);
+        return client::call(&here.root, here.game().ok(), w);
     }
     if let Cmd::Package(p) = &c.cmd {
         return tools::package::run(&here, p);
     }
-    let (game, validate) = (here.game()?, c.validate);
+    let (root, game, validate) = (here.root.clone(), here.game()?, c.validate);
     run::run(c.cmd, &root, game, validate)
 }

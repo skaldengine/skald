@@ -1,11 +1,11 @@
 use super::{lex::Code, spawn::fields};
 use crate::{
-    keys::newer,
+    keys::{inner, newer},
     text::{Edits, Page},
 };
 use anyhow::Result;
 
-const ENGINE: [&str; 15] = [
+pub(super) const ENGINE: [&str; 15] = [
     "bounce",
     "checkpoint",
     "clip",
@@ -121,7 +121,7 @@ impl Keys<'_> {
             return;
         }
         let name = code.word(at + 1);
-        for k in i + 2..code.len() {
+        for k in i + 2..code.block_end(at) {
             if code.is(k, &["local", name, "="]) {
                 break;
             }
@@ -133,6 +133,11 @@ impl Keys<'_> {
     fn option(&mut self, dot: usize, part: &str) {
         let code = self.code;
         if !code.is(dot, &[".", "o"]) {
+            let new = code.name(dot + 1).filter(|_| code.word(dot) == ".").and_then(|name| inner(part, name));
+            if let Some(new) = new.filter(|_| !self.done.contains(&dot)) {
+                self.done.push(dot);
+                self.edits.put(code.all[dot + 1].at.clone(), new);
+            }
             return;
         }
         if code.word(dot + 2) == "." {
