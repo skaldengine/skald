@@ -129,7 +129,7 @@ fn names_a_file(action: &Action, args: &Args) -> bool {
     if let Some(scene) = args.text("scene") {
         return scene.contains('/') || scene.ends_with(".toml");
     }
-    let addresses = action.all_args().filter(|a| matches!(a.kind, Kind::Address | Kind::Addresses));
+    let addresses = action.all_args().filter(|a| matches!(a.kind, Kind::Address | Kind::Several | Kind::Addresses));
     addresses.filter_map(|a| args.get(a.name)).any(|v| {
         let one = |v: &Value| v.as_str().is_some_and(|text| text.contains('/') && text.contains(".toml:"));
         one(v) || v.as_array().is_some_and(|all| all.iter().any(one))

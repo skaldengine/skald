@@ -237,7 +237,7 @@ fn a_large_deletion_asks_above_the_scene_whatever_the_way() {
     h.shell.ed.run("review.off");
     h.frames(4);
     let delete = json!({"what": "lamp", "scene": SCENE});
-    for (button, waiting) in [("Refuse", "rejected"), ("Delete", "waiting")] {
+    for (button, waiting) in [("Refuse", "rejected"), ("Delete", "running")] {
         let id = asks(&mut h, &warmer(), "object.delete", delete.clone());
         assert!(h.shell.find_text("Claude wants to").is_some());
         h.click(button);

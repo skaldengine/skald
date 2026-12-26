@@ -65,6 +65,21 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
 fn is_defined(g: &Game, name: &str) -> bool {
     g.world.borrow().book.sound.get(name).is_some_and(|r| !r.files.is_empty())
 }
+fn unhurt(g: &Game) -> Result<Vec<String>> {
+    let mortals = g.script.json("return require('skald/ai/blows').mortals()")?;
+    let world = g.world.borrow();
+    let figures = mortals.as_array().into_iter().flatten().filter_map(|id| world.get(id.as_f64()? as u32));
+    let without = figures.filter_map(|e| Some((e, e.char.as_ref().filter(|c| c.desc.hurt.is_empty())?)));
+    Ok(without
+        .map(|(e, c)| {
+            format!(
+                "no blow can hit '{}', because its character has no hurt. Write into characters/{}.toml, with bones \
+                 of the figure: hurt = [[\"hips\", \"chest\", 0.2], [\"chest\", \"head\", 0.17]]",
+                e.name, c.name
+            )
+        })
+        .collect())
+}
 fn play(a: &Assets, scene: &str, seat: &mut Seat, played: &mut Vec<String>) -> Result<Vec<String>> {
     let mut g = Game::new(a, scene, Default::default())?;
     seat.loaded();
@@ -79,6 +94,10 @@ fn play(a: &Assets, scene: &str, seat: &mut Seat, played: &mut Vec<String>) -> R
         }));
     }
     let mut wrong = places(a, &g, scene)?;
+    let harmless = g.script.json("return require('skald/ai/blows').told()")?;
+    let harmless = harmless.as_array().into_iter().flatten().filter_map(|t| t.as_str());
+    wrong.extend(harmless.map(|t| format!("Scene '{scene}': {t}")));
+    wrong.extend(unhurt(&g)?.into_iter().map(|t| format!("Scene '{scene}': {t}")));
     wrong.extend(g.script.faults().into_iter().map(|f| format!("Scene '{scene}': {f}")));
     Ok(wrong)
 }
