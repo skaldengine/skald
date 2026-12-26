@@ -92,7 +92,7 @@ fn check(dir: &Path) -> Result<Value> {
     err.sort();
     Ok(json!({
         "game": m.game,
-        "packs": packs.iter().flat_map(|p| &p.packs).map(|p| p.path.file_name()?.to_str()).collect::<Vec<_>>(),
+        "packs": packs.iter().flat_map(|p| p.packs()).map(|p| p.path.file_name()?.to_str()).collect::<Vec<_>>(),
         "files": inside.len() + disk.len(),
         "size": lose + inside.iter().map(|f| f.1.size).sum::<u64>(),
         "stored": lose + inside.iter().map(|f| f.1.stored()).sum::<u64>(),

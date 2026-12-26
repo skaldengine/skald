@@ -1,4 +1,4 @@
-mod zip;
+pub(super) mod zip;
 
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};

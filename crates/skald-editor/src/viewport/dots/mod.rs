@@ -8,6 +8,7 @@ pub use find::{across, middle, of};
 use super::{
     Proj,
     gizmo::step,
+    marks::Mark,
     surface,
     ways::{Rows, Ways},
 };
@@ -58,13 +59,7 @@ impl Dots {
         self.held.is_some()
     }
     pub fn ui(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>, free: bool) -> bool {
-        let all = {
-            let Some(l) = &cx.live else { return false };
-            let (world, sel) = (l.game.world.borrow(), &cx.ed.select);
-            let w = View::new(&world, cx.ed);
-            let mine = sel.items().iter().rev().take(6).filter(|i| !sel.locked.contains(&i.thing));
-            mine.flat_map(|i| of(&w, &cx.ed.docs.p, *i, self.ways.road())).collect::<Vec<_>>()
-        };
+        let all = self.all(cx);
         if self.pull(ui, g, cx, p, mouse) {
             all.iter().for_each(|d| draw(g, p, d, false));
             return true;
@@ -86,6 +81,17 @@ impl Dots {
             cx.ed.look.busy = true;
         }
         true
+    }
+    fn all(&self, cx: &Cx) -> Vec<Dot> {
+        let Some(l) = &cx.live else { return vec![] };
+        let (world, sel) = (l.game.world.borrow(), &cx.ed.select);
+        let w = View::new(&world, cx.ed);
+        let mine = sel.items().iter().rev().take(6).filter(|i| !sel.locked.contains(&i.thing));
+        mine.flat_map(|i| of(&w, &cx.ed.docs.p, *i, self.ways.road())).collect()
+    }
+    pub fn marks(&self, cx: &Cx, p: &Proj) -> Vec<Mark> {
+        let mark = |d: Dot| Some(Mark { name: d.name, at: p.at(d.at).filter(|a| p.rect.contains(*a))?, on: false });
+        self.all(cx).into_iter().filter_map(mark).collect()
     }
     fn pull(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>) -> bool {
         let Some(h) = &mut self.held else { return false };

@@ -1,3 +1,4 @@
+mod again;
 #[cfg(windows)]
 mod dump;
 mod trail;
@@ -22,6 +23,13 @@ static DONE: AtomicBool = AtomicBool::new(false);
 pub fn watch(dir: &Path) {
     if DIR.set(dir.into()).is_err() {
         return;
+    }
+    if again::asked(dir) {
+        log::warn!(
+            "The graphics card stopped working last time. This start watches every step, which is a little slower, \
+             and says which one it was if it happens again."
+        );
+        skald_gpu::watch_steps();
     }
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
@@ -68,6 +76,11 @@ pub fn failed(e: &anyhow::Error) {
         "device memory allocation has failed",
         "does not fit into memory",
     ];
+    if signs[..3].iter().any(|s| text.contains(s))
+        && let Some(root) = DIR.get()
+    {
+        again::next(root);
+    }
     if signs.iter().any(|s| text.contains(s)) {
         record(&format!("The graphics card stopped answering: {text}"));
     }

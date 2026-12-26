@@ -71,7 +71,7 @@ impl Cmd {
         self.bind_bytes(pipe, bytemuck::bytes_of(p));
     }
     pub(crate) fn bind_bytes(&self, pipe: vk::Pipeline, p: &[u8]) {
-        self.push(p);
+        self.push(pipe, p);
         unsafe { self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::GRAPHICS, pipe) }
     }
     pub fn draw(&self, verts: u32, inst: u32) {

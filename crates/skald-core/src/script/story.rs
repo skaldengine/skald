@@ -16,7 +16,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     g.set("_story", lua.create_function(story)?)?;
     g.set("_compile", lua.create_function(compile)?)
 }
-struct FactsU(String);
+pub(super) struct FactsU(String);
 impl FactsU {
     fn name(&self, k: &str) -> String {
         if self.0.is_empty() { k.into() } else { format!("{}.{k}", self.0) }
@@ -66,7 +66,7 @@ impl UserData for FactsU {
         });
     }
 }
-struct LanguageU;
+pub(super) struct LanguageU;
 impl UserData for LanguageU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("now", |lua, _| with(lua, |w| w.texts.language()));
