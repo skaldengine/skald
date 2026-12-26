@@ -60,6 +60,7 @@ jobs:
           mkdir -p tools && rm -rf tools/slang && cp -r engine/slang tools/slang && cp -r engine/player player
           (vulkaninfo --summary || ls /usr/share/vulkan/icd.d || echo "no Vulkan driver here") 2>&1 | tail -3
       - run: timeout 900 python3 trial/play.py engine/skald "$RUNNER_TEMP/games"
+      - run: mkdir -p trial-out && SKALD_HOME=$PWD timeout 300 bash trial/tower.sh $PWD/engine/skald "$RUNNER_TEMP/games" 2>&1 | tee trial-out/tower.txt
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -100,6 +101,7 @@ jobs:
           cd lamps
           time timeout 900 ../engine/skald shot --size 1280x720 --at 1 --eval "for _, w in world:components('wick') do w.left = 38 end world:find('hero').pos = v2(25.4, 19.4)" -o ../pictures/lamps.png
           time timeout 900 ../engine/skald shot --size 1280x720 -o ../pictures/start.png || true
+      - run: time bash trial/shelf.sh $PWD/engine/skald $PWD/pictures/shelf.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:
