@@ -151,8 +151,7 @@ fn pictures_become_rows_of_their_plane() {
     let g = Place::new("pictures", &[("scenes/s.toml", &(0..3).map(one).collect::<String>())]);
     let mut p = Project::new(g.game());
     p.open_scene("s").unwrap();
-    let ids: Vec<_> = p.things("scenes/s.toml").into_iter().skip(1).collect();
-    p.gather(&ids).unwrap();
-    let t = p.text("scenes/s.toml").unwrap();
+    let files = p.split("s", 4).unwrap();
+    let t: String = files.iter().filter_map(|f| p.text(&f.file)).collect();
     assert!(t.contains("rows = \"\"\"\n0 2\n1 2 15\n2 2 30\n") && !t.contains("columns"), "{t}");
 }

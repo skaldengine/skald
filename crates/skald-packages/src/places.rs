@@ -88,7 +88,7 @@ impl Places {
 impl Packages {
     pub fn load(root: &Path, game: &Path, wanted: &BTreeMap<String, Asked>) -> Result<Self> {
         if wanted.is_empty() {
-            return Ok(Self { game: game.into(), list: Arc::default() });
+            return Ok(Self { game: game.into(), ..Self::default() });
         }
         let places = Places::new(root, game);
         Self::take(&places, wanted, &places.lock()?)
@@ -119,7 +119,7 @@ impl Packages {
             let help = if list[i].locked.is_some() { ". Run 'skald package fetch'" } else { "" };
             bail!("{by} needs '{name}' {wish}, but {dir} is {have}{help}");
         }
-        Ok(Self { game: places.game.clone(), list: Arc::new(list) })
+        Ok(Self { game: places.game.clone(), list: Arc::new(list), stage: None })
     }
 }
 impl Package {

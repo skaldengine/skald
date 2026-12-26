@@ -81,6 +81,14 @@ impl Component {
         let name = self.main.as_deref().unwrap_or_default();
         Ok(Some(Values::from([(name.to_string(), self.read(name, value, at)?)])))
     }
+    pub fn table(&self, value: &Value) -> Map<String, Value> {
+        let main = self.main.as_deref().and_then(|name| self.field(name));
+        match (value, main) {
+            (Value::Object(all), _) => all.clone(),
+            (value, Some(main)) if main.want.takes(value) => Map::from_iter([(main.name.clone(), value.clone())]),
+            _ => Map::new(),
+        }
+    }
     pub fn missing(&self, stated: &Values) -> Option<&Field> {
         self.fields.iter().find(|f| f.must && !stated.contains_key(&f.name))
     }

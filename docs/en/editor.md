@@ -237,7 +237,7 @@ A scene made of objects shows them as a tree, each below its parent. Scenes in t
 
 A diamond and a name behind an object say which prefab it is made from. Its parts stand below it, and a click selects one: what you change there belongs only to this copy. A dot marks what is other than in the prefab. In the picture a click takes the whole copy, a double click goes one level deeper, and P opens the prefab itself.
 
-While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. What only a script knows, such as its own variables, is not written.
+While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. The values of your own components go along, also those a script changed: a field that holds an object gets its path. So do the parts of a prefab copy: what is other than in the prefab, what is gone and what hangs below them. If something cannot stand in a file, a message names it: variables that are not in `component({ … })`, functions, parts without a name, joints to objects outside.
 
 The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`, and `by:` for who changed it. A minus in front turns it around. What fits is shown with everything above it.
 
@@ -618,7 +618,7 @@ What is selected has squares to drag, all of them with the tool Select, and thos
 
 | Selected | Drag |
 |---|---|
-| a thing with a `body` | each side of its box, with Alt both sides at once. A round body has one square for its size |
+| a thing with a `body`, an object with a `body2d`, also a part of a prefab copy | each side of its box, with Alt both sides at once. A round body has one square for its size |
 | a lamp, or a thing with a `light` | its `range`. A spot also has the direction it shines in, or the `target` it shines at. A light on a thing also has its place there |
 | `[[pool]]` | the four edges and corners of the water |
 | `[canvas]` | the middle of the picture, and the edges and corners of `bounds` |
@@ -675,7 +675,7 @@ The menu at the top right of *Game* sets the size of its picture: free, as large
 
 The keyboard beside it says who gets the keys while you play. Off, the game gets every key except those of *Play* and Shift+F1. On, combinations with Ctrl or Alt stay with the editor.
 
-A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low* the view you work in runs, the other one gets two pictures a second. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
+A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low*, and on a card in the processor with less than 6 GB of memory, the view you work in runs and the other one gets two pictures a second. On such a computer the previews of models and materials also give their memory back when the game starts. Both views share the pictures of a 2D game, so each is loaded once. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
 
 ### Going back in time
 
@@ -707,7 +707,7 @@ Scripts, shaders and textures reload as in `skald dev`: save the file, here or i
 
 ## Saving
 
-Ctrl+S writes the files, also what you are typing in a field at that moment. Closing the editor asks about it as about every other change. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
+Ctrl+S writes the files, also what you are typing in a field at that moment, whichever window of the editor it is in. Closing the editor asks about it as about every other change. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
 
 If a file cannot be written, because it is write-protected or the disk is full, the message names it. All other files are saved, and what is not saved stays open, with its orange dot. If the backup fails too, the editor says so and tries again.
 
@@ -744,9 +744,15 @@ A [package](packages.md) brings finished parts, models, materials or scenes that
 
 Before something from somebody else comes into the game, the panel shows a card: who made it, where it is from, what it brings, whether it uses the network, and its licence. Only *Yes, take it* changes the game.
 
-Some parts of the engine became packages. If a game still uses one of them, the message in the console, in the picture and in the box of a stopped game has a button, for example *Add the package platformer*: one click, and the game runs again. A game from before Skald 0.3.0 also uses [names that have changed](changed-names.md). The editor says so when it opens the game, and *Bring the game up to date* converts it and adds the packages it needs, like [`skald upgrade --packages`](cli.md#skald-upgrade---objects---packages---dry). The old files stay in `cache/upgrade/`.
+Some parts of the engine became packages. If a game still uses one of them, the message in the console, in the picture and in the box of a stopped game has a button, for example *Add the package platformer*: one click, and the game runs again. A game from before Skald 0.3.0 also uses [names that have changed](changed-names.md). The editor says so when it opens the game, and *Bring the game up to date* converts it and adds the packages it needs, like [`skald upgrade --packages`](cli.md#skald-upgrade---objects---packages---dry---undo). The old files stay in `cache/upgrade/`, and `skald upgrade --undo` brings them back. If an upgrade was interrupted, by a power cut for example, the editor says that only some of the files are new, and the same button puts that right.
 
 While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
+
+## Free assets
+
+*Window* › *Free assets* searches [models, surfaces and skies](free-assets.md) from Poly Haven that are free for every use. Write what you need in English and press Enter, or search without a word to see what is loaded most. *Take it* below a picture loads the thing into the game: a model stands among your files, a surface becomes a material, a sky can be chosen in *Environment*. A click on a picture shows who made it, how large it is and its page. *Pictures* says how fine the textures are, 1k, 2k or 4k.
+
+If something else in your game has the name already, nothing is written over, and a button offers another name. The window asks Poly Haven only when you search or take something. Where each thing came from is written in `assets.toml`.
 
 ## Building the finished game
 

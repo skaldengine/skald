@@ -8,7 +8,7 @@ local function begin(self)
     self.e, self.o, self.name = self.object, own, self._.kind.name
     self.where = `{self.object.name}: {self.name}`
     self.home, self.yaw = self.home or self.object.pos, self.yaw or self.object.yaw
-    for name, value in if class.new then class.new(self.e, own, self) or {} else {} do
+    for name, value in if class.new then _now.free(class.new, self.e, own, self) or {} else {} do
         self[name] = value
     end
     local state = self._state

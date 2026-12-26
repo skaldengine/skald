@@ -2,6 +2,7 @@ mod build_info;
 mod folder;
 mod game_info;
 pub mod input;
+mod lent;
 mod save_info;
 pub mod settings;
 pub mod story;

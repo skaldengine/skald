@@ -9,8 +9,8 @@ ALWAYS = ["--headless=new", "--no-sandbox", "--window-size=640,480", "--force-co
 SOFT = ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--use-webgpu-adapter=swiftshader"]
 VULKAN = ["--enable-features=Vulkan", "--use-vulkan=swiftshader"]
 WAYS = [
-    [*SOFT, *VULKAN, "--use-angle=vulkan", "--disable-vulkan-surface"],
     [*SOFT, *VULKAN, "--use-angle=swiftshader"],
+    [*SOFT, *VULKAN, "--use-angle=vulkan", "--disable-vulkan-surface"],
     [*SOFT, *VULKAN, "--use-angle=vulkan"],
     [*SOFT, *VULKAN, "--disable-vulkan-surface"],
 ]

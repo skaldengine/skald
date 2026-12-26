@@ -232,6 +232,7 @@ impl Desk {
                     self.shell.ed.ask(Ask::Cook(m));
                 }
             }
+            Ask::Play(s) if self.game.is_some() && !self.dev.is_settled() => self.shell.ed.ask(Ask::Play(s)),
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),
             Ask::Step(_) if self.is_stopped() => {

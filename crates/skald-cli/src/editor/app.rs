@@ -162,9 +162,9 @@ impl App {
             self.panes.iter_mut().for_each(|p| p.due = p.due.min(soon));
         }
         let (keys_before, mut main, mut others) = (d.views.keys(), false, false);
-        for i in 0..self.panes.len() {
+        for i in d.shell.order() {
             let p = &mut self.panes[i];
-            if !(i == 0 && due) && p.due > now {
+            if !(i == 0 && due) && p.due > now && !d.shell.owes(i) {
                 continue;
             }
             let Some(size) = p.fit()? else {
@@ -264,6 +264,7 @@ impl ApplicationHandler<Wake> for App {
                 d.shell.ed.play.captured &= d.shell.ed.play.screen.at != Some(i);
             }
             WindowEvent::ModifiersChanged(m) => self.pad.holds(m.state()),
+            WindowEvent::Focused(true) => d.shell.enter(i),
             _ => {}
         }
         let play = &d.shell.ed.play;

@@ -22,6 +22,12 @@ fn what_a_script_made_is_kept_with_all_its_values() {
     game("made").run("made.json", &["--scene", "yard", "--size", "1366x768"]);
 }
 #[test]
+fn what_a_script_changed_in_a_prefab_and_a_component_is_kept() {
+    let game = game("kept");
+    copy(&crate::steps("kept"), &game.0);
+    game.run("kept.json", &["--scene", "kept", "--size", "1366x768"]);
+}
+#[test]
 fn what_has_no_model_shows_a_symbol_and_its_grips() {
     let game = game("signs");
     for (file, text) in [

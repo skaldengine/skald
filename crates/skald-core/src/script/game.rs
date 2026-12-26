@@ -4,6 +4,7 @@ use crate::{
     assets::Assets,
     files,
     input::{Input, Replay},
+    save::settled,
     settings::Saved,
     world::{Goto, World},
 };
@@ -47,13 +48,14 @@ impl Game {
     }
     fn begin(a: &Assets, mut w: World, store: Map<String, Value>, seed: u64) -> Result<Self> {
         let scene = w.scene_name.clone();
-        w.store = store.clone();
+        w.store = settled(store.clone(), a.example_of(&scene));
         Ok(Self::running(a, run(a, w, None, None)?, scene, store, seed))
     }
     pub(super) fn running(a: &Assets, r: Running, scene: String, store: Map<String, Value>, seed: u64) -> Self {
         let (world, script, net) = r;
         net.iter().for_each(|n| n.borrow_mut().set_seed(seed));
-        let replay = Replay { seed, scene: scene.clone(), store: store.clone(), ..fresh(a) };
+        let actions = world.borrow().desk.settings.actions.clone();
+        let replay = Replay { seed, scene: scene.clone(), store: store.clone(), actions, ..fresh(a) };
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
         Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default(), changes: 0 }
     }
@@ -71,8 +73,11 @@ impl Game {
         let rolled = Default::default();
         Ok(Self { world, script, mark, replay, bot: None, next: None, net: None, rolled, changes: 0 })
     }
-    pub(super) fn start(a: &Assets, r: Replay) -> Result<Self> {
+    pub(super) fn start(a: &Assets, mut r: Replay) -> Result<Self> {
         let (world, script, net) = load(a, &r)?;
+        if world.borrow().desk.example {
+            r.actions = world.borrow().desk.settings.actions.clone();
+        }
         let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone(), settings: r.settings.clone() };
         net.iter().for_each(|n| n.borrow_mut().set_seed(r.seed));
         let rolled = Default::default();
@@ -221,8 +226,9 @@ impl Game {
         let loaded = g.store.is_some();
         self.net.iter().for_each(|n| self.script.net_remember(n));
         let store = match g.store {
-            Some(s) => {
+            Some(mut s) => {
                 self.script.close()?;
+                self.world.borrow().lend_home(&mut s);
                 s
             }
             None => {
@@ -233,9 +239,13 @@ impl Game {
                 old.store.clone()
             }
         };
+        let store = settled(store, a.example_of(&g.scene));
         w.store = store.clone();
         w.store_dirty = true;
         w.desk.carry(&self.world.borrow().desk);
+        if w.desk.example {
+            self.replay.actions = w.desk.settings.actions.clone();
+        }
         if !loaded {
             w.memory.tunes = self.world.borrow().memory.tunes.passed(g.seam.is_some());
         }

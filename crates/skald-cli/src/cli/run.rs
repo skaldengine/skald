@@ -92,6 +92,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::model::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Assets(o) => tools::assets::run(root, game, &o),
         Cmd::Upgrade(o) => {
             println!("{}", client::pretty(&tools::upgrade::all(root, game, &o)?));
             Ok(())

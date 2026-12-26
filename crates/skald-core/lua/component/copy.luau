@@ -16,6 +16,27 @@ return function(M, try, known)
         end
         return out
     end
+    function M.told(e)
+        local out = {}
+        for _, c in objects[e] or {} do
+            local l = c._
+            if l.over and not l.broken then continue end
+            local values, others = {}, {}
+            for field, info in l.kind.fields do
+                local v = rawget(c, field)
+                if v ~= info.call then values[field] = v end
+            end
+            local old = table.find(l.kind.saves, "_state")
+            for key, v in c do
+                if type(key) ~= "string" or key == "_" or key == "object" or l.kind.fields[key] or old then continue end
+                if type(v) ~= "function" and type(v) ~= "userdata" and type(v) ~= "thread" then
+                    table.insert(others, key)
+                end
+            end
+            table.insert(out, { name = l.kind.long, active = l.active, values = values, others = others })
+        end
+        return out
+    end
     function M.merged(root, all, more)
         for name, raw in more do
             local kind = try(root, known, name)

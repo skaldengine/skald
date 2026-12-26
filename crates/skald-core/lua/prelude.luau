@@ -44,6 +44,13 @@ local current = {}
 local frozen = false
 local now = { of = nil, guard = nil, failed = nil }
 _now = now
+function now.free(f, ...)
+    local before = now.of
+    now.of = nil
+    local made = f(...)
+    now.of = before
+    return made
+end
 local late = _late or function() return false end
 local fault = _fault or function() end
 
@@ -157,8 +164,9 @@ local function add(list, f, order)
 end
 
 local function guarded(what, f) return if now.of then now.guard(now.of, what, f) else f end
-function on_tick(f, order) return add(ticks, guarded("on_tick", f), order) end
-function on_draw(f, order) return add(draws, guarded("on_draw", f), order) end
+local function owned(off) return if now.of then now.own(now.of, off) else off end
+function on_tick(f, order) return owned(add(ticks, guarded("on_tick", f), order)) end
+function on_draw(f, order) return owned(add(draws, guarded("on_draw", f), order)) end
 
 function _paint()
     local wrong = nil
@@ -222,12 +230,12 @@ function on(kind, f)
     listeners[kind] = listeners[kind] or {}
     local e = { f = guarded(`on("{kind}")`, f) }
     table.insert(listeners[kind], e)
-    return function()
+    return owned(function()
         e.over = true
         local l = listeners[kind]
         local i = table.find(l, e)
         if i then table.remove(l, i) end
-    end
+    end)
 end
 
 function _dispatch(kind, e)
@@ -253,7 +261,7 @@ local file = require
 function require(name)
     local own = type(name) == "string" and string.match(name, "^components/([%w_]+)$")
     if own and _objects.kind(`game:{own}`) then return file("skald/component").class(own) end
-    return file(name)
+    return now.free(file, name)
 end
 function signal(name, on) file("skald/component").signal(name, on) end
 

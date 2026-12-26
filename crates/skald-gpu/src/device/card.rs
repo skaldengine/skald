@@ -20,6 +20,11 @@ pub struct Limits {
     pub eight: bool,
     pub places: u32,
 }
+impl Limits {
+    pub fn is_small(&self) -> bool {
+        self.built_in && self.vram < 6 << 30
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct SideFamily {
@@ -233,6 +238,12 @@ mod tests {
         assert_eq!(way(&lacks(&[], &[])), 2);
         assert_eq!((way(&lacks(&["x"], &[])), way(&lacks(&[], &["x"])), way(&lacks(&["x"], &["x"]))), (1, 1, 1));
         assert_eq!(way(&Lacks { solid: vec!["x".into()], ..Default::default() }), 0);
+    }
+    #[test]
+    fn small_is_a_card_in_the_processor_with_little_memory() {
+        let small = |built_in, vram| Limits { built_in, vram, ..Default::default() }.is_small();
+        assert!(small(true, 4_187_648_000));
+        assert!(!small(true, 16 << 30) && !small(false, 4 << 30));
     }
     #[test]
     fn a_card_is_named_by_a_part_or_a_number() {

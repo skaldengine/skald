@@ -1,0 +1,27 @@
+[
+  { "settle": 900 }, { "wait": 10 },
+  { "run": "window.reset" }, { "wait": 5 },
+  { "camera": { "pos": [6.5, 6, 12], "target": [6.5, 6, 0] } },
+  { "settle": 900 }, { "wait": 20 },
+  { "click": { "world": [5, 5.7, 0] } }, { "wait": 5 },
+  { "check": { "element": "hero", "kind": "row", "inside": "Hierarchy", "on": true } },
+  { "run": "tool.select" }, { "wait": 20 },
+  { "check": { "element": "Top of the body", "kind": "mark", "inside": "Grips" } },
+  { "shot": "cache/editor/test/flat_hero.png" },
+  { "camera": { "pos": [90, 17, 12], "target": [90, 17, 0] } },
+  { "settle": 900 }, { "wait": 20 },
+  { "click": { "world": [89, 17.2, 0] } }, { "wait": 5 },
+  { "check": { "element": "raft", "kind": "row", "inside": "Hierarchy", "on": true } },
+  { "run": "tool.move" }, { "wait": 20 },
+  { "drag": {
+    "from": { "element": "Move along x", "kind": "mark", "inside": "Handles" },
+    "to": { "element": "Move along x", "kind": "mark", "inside": "Handles", "by": [90, 0] },
+    "shot": "cache/editor/test/flat_move.png"
+  } },
+  { "wait": 5 }, { "key": "Ctrl+Z" }, { "wait": 5 },
+  { "panel": "library" }, { "settle": 900 },
+  { "click": { "element": "Prefabs", "kind": "row", "inside": "Files" } },
+  { "settle": 900 }, { "wait": 20 },
+  { "check": { "element": "wisp", "kind": "tile", "inside": "Files" } },
+  { "shot": "cache/editor/test/flat_prefabs.png" }
+]

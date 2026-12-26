@@ -33,6 +33,7 @@ pub struct Job {
     child: Child,
     out: Later<(String, String)>,
     line: Arc<Mutex<String>>,
+    said: Arc<Mutex<String>>,
 }
 impl Job {
     pub fn start(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
@@ -50,28 +51,21 @@ impl Job {
         c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         quiet(&mut c, behind);
         let mut child = c.spawn()?;
-        let (o, mut e) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
-        let err = std::thread::spawn(move || {
-            let mut b = vec![];
-            let _ = e.read_to_end(&mut b);
-            String::from_utf8_lossy(&b).into_owned()
-        });
+        let (o, e) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
+        let said = Arc::new(Mutex::new(String::new()));
+        let spoken = said.clone();
+        let err = std::thread::spawn(move || read(e, &spoken, || ()));
         let (each, line) = (ctx.clone(), Arc::new(Mutex::new(String::new())));
         let last = line.clone();
-        let out = Later::start(ctx, move || {
-            let mut all = String::new();
-            for l in BufReader::new(o).split(b'\n').map_while(Result::ok) {
-                let l = String::from_utf8_lossy(&l).trim_end().to_string();
-                all = all + &l + "\n";
-                *last.lock().unwrap() = l;
-                each.request_repaint();
-            }
-            (all, err.join().unwrap_or_default())
-        });
-        Ok(Self { since: Instant::now(), err: String::new(), child, out, line })
+        let out =
+            Later::start(ctx, move || (read(o, &last, || each.request_repaint()), err.join().unwrap_or_default()));
+        Ok(Self { since: Instant::now(), err: String::new(), child, out, line, said })
     }
     pub fn line(&self) -> String {
         self.line.lock().unwrap().clone()
+    }
+    pub fn said(&self) -> String {
+        self.said.lock().unwrap().clone()
     }
     pub fn done(&mut self) -> Option<(bool, String)> {
         let (out, err) = self.out.take()?;
@@ -79,6 +73,16 @@ impl Job {
         let out = if out.trim().is_empty() { self.err.clone() } else { out };
         Some((self.child.wait().is_ok_and(|s| s.success()), out))
     }
+}
+fn read(from: impl Read, last: &Mutex<String>, tell: impl Fn()) -> String {
+    let mut all = String::new();
+    for line in BufReader::new(from).split(b'\n').map_while(Result::ok) {
+        let line = String::from_utf8_lossy(&line).trim_end().to_string();
+        all = all + &line + "\n";
+        *last.lock().unwrap() = line;
+        tell();
+    }
+    all
 }
 impl Drop for Job {
     fn drop(&mut self) {
