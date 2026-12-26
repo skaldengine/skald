@@ -1,11 +1,11 @@
 #pragma once
 #include "material_layers.slang"
 
-Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, float mid) {
+Surf moss_at(Scene f, float3 p, float3 n, float3 dx, float3 dy, float dist, float mid) {
     Layer l;
-    l.base = f->moss_base;
-    l.norm = f->moss_norm;
-    l.orm = f->moss_orm;
+    l.base = f.moss_base;
+    l.norm = f.moss_norm;
+    l.orm = f.moss_orm;
     l.tile = 1.9;
     l.tint = 1;
     l.rough = 1;
@@ -33,7 +33,7 @@ Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, flo
     return q;
 }
 
-void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist,
+void grow(Scene f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist,
     float brown, float seen) {
     float foot = max(length(dx), length(dy));
     float big = fbm_seen(p * .55 + 3, 3, foot * .55), mid = fbm_seen(p * 5.5 + 9, 3, foot * 5.5);

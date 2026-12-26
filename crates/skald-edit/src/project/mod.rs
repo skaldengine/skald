@@ -4,6 +4,7 @@ mod carry;
 mod difference;
 mod disk;
 mod divide;
+mod driver;
 mod edit;
 mod file;
 mod gather;
@@ -24,10 +25,13 @@ mod structure;
 pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
+pub use driver::{Merged, merge_texts};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub(crate) use objects::{Aim, Moved, New, Twins};
+pub use objects::{ObjectValues, Objects, WorldPlace};
 pub use query::{Info, Sort};
+pub(crate) use review::between;
 pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};
@@ -51,6 +55,7 @@ pub struct Project {
     shown: link::Shown,
     conflicts: Vec<Conflict>,
     index: index::Index,
+    held: objects::Held,
     pub components: Components,
 }
 
@@ -66,6 +71,7 @@ impl Project {
             shown: Default::default(),
             conflicts: vec![],
             index: Default::default(),
+            held: Default::default(),
             components: Components::engine(),
         }
     }

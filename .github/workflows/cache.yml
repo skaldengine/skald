@@ -15,7 +15,7 @@ env:
 jobs:
   keep:
     name: What fast runs start from
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -29,10 +29,10 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
-            tests-ARM-${{ steps.tools.outputs.rust }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
       - name: Compile
         run: |
           bash scripts/ci/trim.sh
@@ -47,10 +47,10 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
       - name: One cache is enough
         run: |
-          gh cache list --ref "$GITHUB_REF" --key tests-ARM- --sort created_at --json id --jq '.[1:][].id' |
+          gh cache list --ref "$GITHUB_REF" --key tests-Linux- --sort created_at --json id --jq '.[1:][].id' |
             xargs -r -n 1 gh cache delete
         env:
           GH_TOKEN: ${{ github.token }}

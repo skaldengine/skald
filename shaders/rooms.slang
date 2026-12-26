@@ -6,12 +6,12 @@ float3 to_room(Room r, float3 p) {
     d.xz = float2(d.x * r.turn.x - d.z * r.turn.y, d.x * r.turn.y + d.z * r.turn.x);
     return d;
 }
-int room_at(Frame* f, float3 p, out float most) {
-    Indirect* g = f->indirect;
+int room_at(Scene f, float3 p, out float most) {
+    View<Indirect> g = view(f.indirect);
     int won = -1;
-    most = g->indoor;
-    for (uint k = 0; k < g->rooms_n && most < 1; k++) {
-        Room r = g->rooms[k];
+    most = g.indoor;
+    for (uint k = 0; k < g.rooms_n && most < 1; k++) {
+        Room r = g.rooms[k];
         float3 q = r.half_ - abs(to_room(r, p));
         float a = r.amount * saturate(min(q.x, min(q.y, q.z)) / r.fade);
         if (a <= most) continue;
@@ -20,7 +20,7 @@ int room_at(Frame* f, float3 p, out float most) {
     }
     return won;
 }
-float indoor_at(Frame* f, float3 p) {
+float indoor_at(Scene f, float3 p) {
     float a;
     room_at(f, p, a);
     return a;

@@ -3,7 +3,7 @@
 #include "land_ground.slang"
 
 void land_plan(inout Work w, VOut v) {
-    if (w.f->plan == nullptr) return;
+    if (!given(w.f.plan)) return;
     VOut u = v;
     u.color = float4(1, 0, 0, 0);
     ground_plan(w, u);

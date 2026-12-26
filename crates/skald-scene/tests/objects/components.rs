@@ -2,13 +2,18 @@ use crate::{driver, known};
 use serde::Serialize;
 use serde_json::{Value, json};
 use skald_scene::{
-    CamDesc, ColliderDesc, EntityDesc, LightDesc, VehicleDesc, WheelDesc,
+    BoatDesc, CamDesc, ColliderDesc, EffectAt, EmitterDesc, EntityDesc, FireDesc, LadderDesc, LightDesc, PlaneDesc,
+    RopeDesc, VehicleDesc, WheelDesc,
+    flat2d::{BodyDesc, SpriteDesc},
     object::{Component, Components, Field, Owner, Stated, Values, look, own},
 };
 use std::collections::BTreeSet;
 
 fn agrees<T: Default + Serialize>(c: &Component, elsewhere: &[&str]) {
-    let plain = serde_json::to_value(T::default()).unwrap();
+    fits(&T::default(), c, elsewhere);
+}
+fn fits(value: &impl Serialize, c: &Component, elsewhere: &[&str]) {
+    let plain = serde_json::to_value(value).unwrap();
     let keys = plain.as_object().unwrap().keys().map(String::as_str);
     let want: BTreeSet<&str> = keys.filter(|k| !elsewhere.contains(k)).collect();
     let have: BTreeSet<&str> = c.fields.iter().map(|f| f.name.as_str()).collect();
@@ -23,13 +28,32 @@ fn package(name: &str, component: &str) -> Component {
 fn the_list_has_every_key_the_engine_reads() {
     let all = Components::engine();
     let of = |name: &str| all.find(name).unwrap();
-    agrees::<LightDesc>(of("light"), &["pos"]);
+    agrees::<LightDesc>(of("light"), &[]);
     agrees::<VehicleDesc>(of("vehicle"), &["name", "body", "wheel"]);
     agrees::<WheelDesc>(of("wheel"), &["model", "at", "turn"]);
     agrees::<CamDesc>(of("camera"), &["pos", "target"]);
     let moving = ["fast", "gravity", "drag", "spin_drag", "lock", "center"];
     agrees::<ColliderDesc>(of("collider"), &moving);
     assert!(moving.iter().all(|k| of("body").field(k).is_some()));
+    agrees::<SpriteDesc>(of("sprite"), &[]);
+    agrees::<BodyDesc>(of("body2d"), &[]);
+    agrees::<EffectAt>(of("effect"), &[]);
+    agrees::<BoatDesc>(of("boat"), &[]);
+    agrees::<PlaneDesc>(of("plane"), &[]);
+    agrees::<LadderDesc>(of("ladder"), &[]);
+    agrees::<RopeDesc>(of("rope"), &[]);
+    agrees::<EmitterDesc>(of("sound"), &["name", "on", "path", "box", "yaw"]);
+    let fire = FireDesc { bright: Some(1.0), color: Some([1.0; 3]), ..Default::default() };
+    fits(&fire, of("fire"), &[]);
+}
+
+#[test]
+fn every_component_of_the_engine_is_in_the_list() {
+    let all = Components::engine();
+    let names: Vec<&str> = all.iter().map(|c| c.name.as_str()).collect();
+    let want = "model body collider vehicle wheel light camera character car climb breaks falls sprite fire effect boat \
+                plane ladder rope body2d sound";
+    assert_eq!(names, want.split_whitespace().collect::<Vec<_>>());
 }
 
 #[test]

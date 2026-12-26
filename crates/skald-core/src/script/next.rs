@@ -5,15 +5,13 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use skald_render::WaterSet;
-use std::{
-    sync::{Arc, OnceLock},
-    thread::JoinHandle,
-};
+use skald_work::{Aside, aside};
+use std::sync::{Arc, OnceLock};
 
 pub(super) struct Next {
     pub scene: String,
     pub ahead: Arc<Ahead>,
-    pub job: JoinHandle<Result<World>>,
+    pub job: Aside<Result<World>>,
 }
 #[derive(Default)]
 pub(super) struct Ahead {
@@ -27,7 +25,6 @@ impl Next {
         let (a, s) = (a.clone(), scene.clone());
         let ahead = Arc::new(Ahead::default());
         let told = ahead.clone();
-        let job = std::thread::Builder::new().name("next scene".into()).stack_size(8 << 20);
         let work = move || {
             let _ = told.need.set(a.needs(Some(&s))?);
             let w = build(&a, &s, seed)?;
@@ -35,7 +32,7 @@ impl Next {
             code::warm(&a.packs);
             Ok(w)
         };
-        Ok(Self { scene, ahead, job: job.spawn(work)? })
+        Ok(Self { scene, ahead, job: aside("next scene", work) })
     }
 }
 impl Game {

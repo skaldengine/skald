@@ -1,0 +1,435 @@
+[[case]]
+name = "things with their looks"
+old = """
+[[entity]]
+name = "rock"
+model = "rock"
+pos = [1, 2, 3]
+rot = [30, 10, 5]
+scale = 2
+glow = 3
+tags = ["stone", "big"]
+paint = { grey = "red" }
+[[entity]]
+model = "rock"
+scale = [1, 2, 3]
+visible = false
+"""
+new = """
+[[object]]
+name = "rock"
+model = "rock"
+pos = [1, 2, 3]
+rot = [30, 10, 5]
+scale = 2
+glow = 3
+tags = ["stone", "big"]
+paint = { grey = "red" }
+[[object]]
+model = "rock"
+scale = [1, 2, 3]
+visible = false
+"""
+
+[[case]]
+name = "lamps of the scene"
+old = """
+[[light]]
+pos = [0, 3, 0]
+power = 12
+[[light]]
+kind = "spot"
+pos = [2, 3, 1]
+target = [2, 0, 4]
+"""
+new = """
+[[object]]
+pos = [0, 3, 0]
+light.power = 12
+[[object]]
+pos = [2, 3, 1]
+light = { kind = "spot", target = [2, 0, 4] }
+"""
+
+[[case]]
+name = "bodies and colliders"
+old = """
+[[entity]]
+name = "arrow"
+model = "arrow"
+mass = 12
+collider = { shape = "box", size = [1, 1, 1], fast = true, gravity = 0.5, lock = ["x"], friction = 0.2 }
+[[entity]]
+model = "wall"
+collider = { shape = "mesh" }
+"""
+new = """
+[[object]]
+name = "arrow"
+model = "arrow"
+body = { mass = 12, fast = true, gravity = 0.5, lock = ["x"] }
+collider = { shape = "box", size = [1, 1, 1], friction = 0.2 }
+[[object]]
+model = "wall"
+collider = "mesh"
+"""
+
+[[case]]
+name = "a figure, a ladder, a rope and what breaks"
+old = """
+[[entity]]
+name = "guard"
+character = "guard"
+[[entity]]
+name = "steps"
+model = "steps"
+ladder = { height = 4 }
+[[entity]]
+name = "line"
+character = "line"
+rope = { length = 5, end = [0, 4, 2] }
+[[entity]]
+name = "wall"
+model = "wall"
+climb = false
+breaks = false
+falls = 300
+"""
+new = """
+[[object]]
+name = "guard"
+character = "guard"
+[[object]]
+name = "steps"
+model = "steps"
+ladder.height = 4
+[[object]]
+name = "line"
+character = "line"
+rope = { length = 5, end = [0, 4, 2] }
+[[object]]
+name = "wall"
+model = "wall"
+climb.on = false
+breaks.on = false
+falls = 300
+"""
+
+[[case]]
+name = "boats, planes, fires and effects"
+old = """
+[[entity]]
+name = "boat"
+model = "boat"
+boat = { speed = 9 }
+plane = { speed = 60 }
+[[entity]]
+name = "torch"
+fire = { pos = [0, 1, 0], power = 4 }
+effect = "smoke"
+[[entity]]
+name = "well"
+effect = { name = "mist", rate = 0.5 }
+"""
+new = """
+[[object]]
+name = "boat"
+model = "boat"
+boat.speed = 9
+plane.speed = 60
+[[object]]
+name = "torch"
+fire = { pos = [0, 1, 0], power = 4 }
+effect = "smoke"
+[[object]]
+name = "well"
+effect = { name = "mist", rate = 0.5 }
+"""
+
+[[case]]
+name = "pictures and bodies in 2D"
+old = """
+[canvas]
+[[entity]]
+name = "hero"
+pos = [1, 2]
+rot = 30
+sprite = { image = "hero", order = 2 }
+body = { kind = "mover", size = [1, 2] }
+[[entity]]
+name = "coin"
+sprite = { image = "coin" }
+"""
+new = """
+[canvas]
+[[object]]
+name = "hero"
+pos = [1, 2]
+rot = 30
+sprite = { image = "hero", order = 2 }
+body2d = { kind = "mover", size = [1, 2] }
+[[object]]
+name = "coin"
+sprite = "coin"
+"""
+
+[[case]]
+name = "parts of a game"
+old = """
+[[entity]]
+name = "gate"
+model = "gate"
+parts.door = { move = [0, 3, 0] }
+parts.lock = "gold"
+"""
+new = """
+[[object]]
+name = "gate"
+model = "gate"
+door = { move = [0, 3, 0] }
+lock = "gold"
+"""
+
+[[case]]
+name = "children stand where they stood alone"
+old = """
+[[entity]]
+name = "ship"
+model = "ship"
+pos = [10, 0, 0]
+rot = [90, 0, 0]
+scale = 2
+[[entity]]
+name = "ship/mast"
+model = "mast"
+pos = [10, 2, -6]
+rot = [90, 0, 0]
+scale = 2
+[[entity]]
+name = "ship/mast/lamp"
+pos = [10, 6, -6]
+rot = [90, 0, 0]
+scale = 2
+light = { power = 3, pos = [0, 0, 0] }
+"""
+new = """
+[[object]]
+name = "ship/mast/lamp"
+pos = [0, 2, 0]
+light.power = 3
+[[object]]
+name = "ship/mast"
+model = "mast"
+pos = [3, 1, 0]
+[[object]]
+name = "ship"
+model = "ship"
+pos = [10, 0, 0]
+rot = [90, 0, 0]
+scale = 2
+"""
+
+[[case]]
+name = "a prefab, its rows and its changes"
+old = """
+[[prefab]]
+prefab = "post"
+name = "post"
+pos = [5, 1, 0]
+rot = [90, 0, 0]
+scale = 2
+set.lamp.light.power = 7
+[[prefab]]
+prefab = "post"
+name = "row"
+rows = '''
+1 0 0
+2 0 4 45
+'''
+"""
+new = """
+[[object]]
+prefab = "post_new"
+name = "post"
+pos = [5, 1, 0]
+rot = [90, 0, 0]
+scale = 2
+set.lamp.light.power = 7
+[[place]]
+prefab = "post_new"
+name = "row"
+rows = '''
+1 0 0
+2 0 4 45
+'''
+"""
+
+[[case]]
+name = "prefabs of the other form"
+old = """
+[[prefab]]
+prefab = "post_new"
+name = "post"
+pos = [5, 1, 0]
+rot = [90, 0, 0]
+[[prefab]]
+prefab = "alley"
+name = "alley"
+pos = [0, 0, 9]
+"""
+new = """
+[[object]]
+prefab = "post"
+name = "post"
+pos = [5, 1, 0]
+rot = [90, 0, 0]
+[[object]]
+prefab = "alley_new"
+name = "alley"
+pos = [0, 0, 9]
+"""
+
+[[case]]
+name = "on the ground"
+old = """
+[[entity]]
+name = "stone"
+model = "stone"
+pos = [3, 0.5, 4]
+ground = true
+[[prefab]]
+prefab = "post"
+name = "post"
+pos = [20, 0, 8]
+ground = true
+"""
+new = """
+[[object]]
+name = "stone"
+model = "stone"
+pos = [3, 0.5, 4]
+ground = true
+[[object]]
+prefab = "post_new"
+name = "post"
+pos = [20, 0, 8]
+ground = true
+"""
+
+[[case]]
+name = "many of the same"
+old = """
+[[place]]
+model = "crate"
+mass = 5
+collider = { shape = "box", size = [1, 1, 1] }
+ground = true
+columns = "x z yaw"
+rows = '''
+1 2 30
+4 5 60
+'''
+[[place]]
+light = { power = 2, pos = [0, 0, 0] }
+rows = "0 3 0"
+"""
+new = """
+[[place]]
+model = "crate"
+body = 5
+collider = { shape = "box", size = [1, 1, 1] }
+ground = true
+columns = "x z yaw"
+rows = '''
+1 2 30
+4 5 60
+'''
+[[place]]
+light.power = 2
+rows = "0 3 0"
+[[object]]
+name = "only a place"
+"""
+
+[[case]]
+name = "a cart and its wheels"
+old = """
+[[entity]]
+name = "cart"
+model = "cart"
+pos = [3, 1, 0]
+rot = [90, 0, 0]
+mass = 200
+collider = { shape = "box", size = [1, 1, 2] }
+[[vehicle]]
+name = "cart"
+body = "cart"
+power = 900
+wheel = [{ model = "wheel", at = [-1, 0, -1], steer = true }, { model = "wheel", at = [1, 0, 1], turn = 180 }]
+"""
+new = """
+[[object]]
+name = "cart"
+model = "cart"
+pos = [3, 1, 0]
+rot = [90, 0, 0]
+body = 200
+collider = { shape = "box", size = [1, 1, 2] }
+vehicle.power = 900
+[[object]]
+name = "cart/front"
+model = "wheel"
+pos = [-1, 0, -1]
+wheel.steer = true
+[[object]]
+name = "cart/back"
+model = "wheel"
+pos = [1, 0, 1]
+rot = [180, 0, 0]
+wheel = true
+"""
+
+[prefabs]
+post = """
+[[entity]]
+name = "pole"
+model = "pole"
+pos = [0, 1, 0]
+[[entity]]
+name = "lamp"
+pos = [1, 2, 0]
+light = { power = 4, pos = [0, 0, 0] }
+"""
+post_new = """
+[[object]]
+name = "pole"
+model = "pole"
+pos = [0, 1, 0]
+[[object]]
+name = "lamp"
+pos = [1, 2, 0]
+light.power = 4
+"""
+alley = """
+[[prefab]]
+prefab = "post"
+name = "left"
+pos = [-2, 0, 0]
+[[prefab]]
+prefab = "post_new"
+name = "right"
+pos = [2, 0, 0]
+rot = [180, 0, 0]
+"""
+alley_new = """
+[root]
+[[object]]
+prefab = "post_new"
+name = "left"
+pos = [-2, 0, 0]
+[[object]]
+prefab = "post"
+name = "right"
+pos = [2, 0, 0]
+rot = [180, 0, 0]
+"""

@@ -13,22 +13,22 @@ struct Own {
 
 float touch(inout Work w, VOut v, out Foot foot) {
     foot = {};
-    Contact* c = w.f->contact;
-    if (c == nullptr || w.m.contact <= 0 || w.i->skinned != nullptr || (w.i->flags & I_WIND) != 0) return 0;
+    View<Contact> c = view(w.f.contact);
+    if (!given(w.f.contact) || w.m.contact <= 0 || given(w.i.skinned) || (w.i.flags & I_WIND) != 0) return 0;
     float2 h = contact_height(w.f, v.world.xz);
     float d = v.world.y - h.x;
     if (h.x <= NO_GROUND || d < -1.2 || d > 40) return 0;
-    float amount = w.m.contact * contact_share(w.f, v.world.xz, c->size.y), up = w.n.y;
+    float amount = w.m.contact * contact_share(w.f, v.world.xz, c.size.y), up = w.n.y;
     float px = foot_of(w.wx, w.wy), big = fbm_seen(v.place * .9 + 4, 3, px * .9);
     float mid = vnoise_seen(v.place * 5.3 + 7, px * 5.3), fine = vnoise_seen(v.place * 19, px * 19);
-    float reach = c->reach * (.25 + 1.6 * big);
+    float reach = c.reach * (.25 + 1.6 * big);
     float flat = smoothstep(.62, .92, up + (w.s.n.y - up) * .6);
     float hollow = (1 - v.color.r) * .8 + (1 - w.s.ao) * .5 + (.5 - w.s.height) * .5;
     float litter = 0;
-    if (c->litter > 0) litter = flat * saturate(c->litter * 1.6 - .62 + (big - .5) * 2.6 + hollow + (mid - .5) * .7);
-    if (c->dust > 0) {
-        float k = c->dust * amount * smoothstep(.25, .95, w.s.n.y) * saturate(.55 + (big - .5) * 1.6 + hollow * .6);
-        w.s.base = lerp(w.s.base, c->dust_color * (.85 + .3 * fine), k * .8);
+    if (c.litter > 0) litter = flat * saturate(c.litter * 1.6 - .62 + (big - .5) * 2.6 + hollow + (mid - .5) * .7);
+    if (c.dust > 0) {
+        float k = c.dust * amount * smoothstep(.25, .95, w.s.n.y) * saturate(.55 + (big - .5) * 1.6 + hollow * .6);
+        w.s.base = lerp(w.s.base, c.dust_color * (.85 + .3 * fine), k * .8);
         w.s.rough = lerp(w.s.rough, .95, k);
         w.s.metal *= 1 - k;
     }
@@ -37,18 +37,18 @@ float touch(inout Work w, VOut v, out Foot foot) {
     d = max(d, 0) * max(foot.n.y, .5);
     float low = smoothstep(1, .1, d / max(reach, .01) + (mid - .5) * .35 + (fine - .5) * .12) * amount;
     if (low > .01) {
-        Material* g = w.f->materials + foot.mat;
-        float dirt = saturate(low * c->dirt * (1.25 - w.s.height * .7) + low * low * c->dirt * .3);
-        float3 earth = g->mean * .55 * (.75 + .5 * fine);
+        MaterialView g = view(w.f.materials, foot.mat);
+        float dirt = saturate(low * c.dirt * (1.25 - w.s.height * .7) + low * low * c.dirt * .3);
+        float3 earth = g.mean * .55 * (.75 + .5 * fine);
         w.s.base = lerp(w.s.base, lerp(w.s.base * float3(.62, .56, .50), earth, .45), dirt);
         w.s.rough = lerp(w.s.rough, .85, dirt * .5);
-        soak(w, saturate(low * low * c->damp * (1.3 - .5 * fine)));
+        soak(w, saturate(low * low * c.damp * (1.3 - .5 * fine)));
     }
     float lean = smoothstep(.15, .7, up) * smoothstep(1, .8, up);
-    float creep = c->creep * lerp(.55, 2.4, lean) * lerp(1, .55, smoothstep(.85, .97, up)) * amount;
+    float creep = c.creep * lerp(.55, 2.4, lean) * lerp(1, .55, smoothstep(.85, .97, up)) * amount;
     creep *= .15 + 1.7 * big + .45 * (mid - .5);
     float t = creep <= .001 ? 0 : saturate(1.12 - d / creep);
-    t = max(t, smoothstep(.035, 0, d) * .9 * min(c->creep * 20, 1) * amount);
+    t = max(t, smoothstep(.035, 0, d) * .9 * min(c.creep * 20, 1) * amount);
     return max(t, litter * amount) * (1 - w.snowed);
 }
 
@@ -76,7 +76,7 @@ Own touch_begin(inout Work w, inout VOut v, Foot foot, float cover) {
     v.world.xz -= fold * d;
     w.wx.xz -= fold * w.wx.y;
     w.wy.xz -= fold * w.wy.y;
-    w.m = w.f->materials[foot.mat];
+    w.m = w.f.materials[foot.mat];
     w.m.a.pom = 0;
     w.m.b.pom = 0;
     w.n = foot.n;
@@ -89,7 +89,7 @@ Own touch_begin(inout Work w, inout VOut v, Foot foot, float cover) {
 void touch_end(inout Work w, inout VOut v, Own o) {
     Surf g = w.s, s = o.s;
     float3 flat = w.n;
-    w.m = w.f->materials[v.ids.y];
+    w.m = w.f.materials[v.ids.y];
     w.n = o.n;
     w.wx = o.wx;
     w.wy = o.wy;
@@ -110,18 +110,18 @@ void touch_end(inout Work w, inout VOut v, Own o) {
 
 void ground_near(inout Work w, inout VOut v, out float near) {
     near = 0;
-    Contact* c = w.f->contact;
-    if (c == nullptr || w.dist > 60) return;
+    View<Contact> c = view(w.f.contact);
+    if (!given(w.f.contact) || w.dist > 60) return;
     float2 h = contact_height(w.f, v.world.xz);
     if (h.x <= NO_GROUND || abs(v.world.y - h.x) > .6) return;
     near = saturate(h.y * 1.25 + (vnoise(v.place * 3.7) - .5) * .5 * smoothstep(0, .3, h.y));
     near *= smoothstep(60, 45, w.dist);
-    v.color.g *= 1 - .4 * near * smoothstep(.05, .15, c->creep);
+    v.color.g *= 1 - .4 * near * smoothstep(.05, .15, c.creep);
     v.color.b = saturate(v.color.b + near * .35);
 }
 void ground_near_after(inout Work w, float near) {
     if (near <= .01) return;
-    Contact* c = w.f->contact;
-    soak(w, near * near * c->damp * .8);
+    View<Contact> c = view(w.f.contact);
+    soak(w, near * near * c.damp * .8);
     w.s.ao *= 1 - .4 * near * near;
 }

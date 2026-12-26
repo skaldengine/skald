@@ -14,23 +14,23 @@ void folds(inout Work w, VOut v) {
     g /= e;
     float seen = smoothstep(26, 20, w.dist), str = w.m.folds * .55 * smoothstep(26, 12, w.dist), dye = seen;
     float3 rn = normalize(v.rest);
-    if (w.i->skinned == nullptr) {
+    if (!given(w.i.skinned)) {
         str *= smoothstep(.90, .50, abs(rn.y));
         dye *= .25;
     }
     g -= rn * dot(g, rn);
-    if (w.i->skinned != nullptr) {
+    if (given(w.i.skinned)) {
         float3 rt = normalize(v.rest_t - rn * dot(rn, v.rest_t)), rb = cross(rn, rt);
         g = w.t * dot(g, rt) + w.b * v.tangent.w * dot(g, rb);
     } else
-        g = float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g));
+        g = float3(dot(w.i.m0.xyz, g), dot(w.i.m1.xyz, g), dot(w.i.m2.xyz, g));
     g *= str;
     w.s.n = normalize(w.s.n - g / sqrt(1 + dot(g, g) * 2.6));
     w.s.ao *= lerp(1, saturate(.45 + k0 * 1.5), str);
     w.s.base *= lerp(1, .62 + k0 * .95, str * dye);
     float fl = fbm_seen(v.local * 3.1 + 40, 4, foot_of(w.lx, w.ly) * 3.1);
     w.s.base *= lerp(float3(1), lerp(float3(.70, .68, .66), float3(1.16, 1.14, 1.10), fl), dye);
-    if (w.i->skinned != nullptr) {
+    if (given(w.i.skinned)) {
         float hem = smoothstep(.62, .12, v.local.y + (fl - .5) * .5) * seen;
         w.s.base = lerp(w.s.base, w.s.base * float3(.38, .34, .30), hem * .8);
         w.s.rough = lerp(w.s.rough, .55, hem * .5);
@@ -41,7 +41,7 @@ void wear(inout Work w, VOut v) {
     float foot = foot_of(w.lx, w.ly);
     float w1 = fbm_seen(v.local * 1.9 + 11, 4, foot * 1.9), w2 = fbm_seen(v.local * 8.5 + 3, 3, foot * 8.5);
     float dirt = saturate((1 - v.color.r) * 1.7 + (w1 - .54) * 1.7) * w.m.wear;
-    float bend = saturate(v.bend / w.i->scale * .016 - .25) * smoothstep(.40, .62, w1 + (w2 - .5) * .6);
+    float bend = saturate(v.bend / w.i.scale * .016 - .25) * smoothstep(.40, .62, w1 + (w2 - .5) * .6);
     float edge = saturate(max((v.color.b - .66) * 2.6 + (w2 - .5) * .5, bend)) * w.m.wear;
     float run = smoothstep(.5, .2, abs(w.n.y)) * w.m.wear;
     if (run > 0) run *= smoothstep(.50, .72, fbm_seen(v.local * float3(7, .55, 7), 3, foot * 7) + (w1 - .5) * .3);

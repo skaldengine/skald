@@ -46,6 +46,7 @@ pub(super) fn grounds(
 
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        scene.warnings.iter().for_each(|w| log::warn!("{w}"));
         let mut w = {
             part!("files");
             let mut w = Self::empty(a, name, scene, seed)?;
@@ -107,11 +108,14 @@ impl World {
         w.fetch_sprites()?;
         let things = skald_work::enter("things");
         w.settle_scene();
-        for d in w.scene.entity.clone() {
+        let list = w.scene.entity.clone();
+        for d in &list {
             let at = || d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
-            let id = w.spawn(&d).with_context(|| format!("{}, entity '{}'", at(), d.name))?;
-            born.push((id, key(&d)));
+            let id = w.spawn(d).with_context(|| format!("{}, entity '{}'", at(), d.name))?;
+            born.push((id, key(d)));
         }
+        let ids: Vec<Option<u32>> = born.iter().map(|b| Some(b.0)).collect();
+        w.hang_objects(&list, &ids)?;
         for p in w.scene.place.clone() {
             let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;

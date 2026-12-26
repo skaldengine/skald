@@ -1,30 +1,43 @@
 mod lists;
 mod plan;
-mod show;
+mod shade;
+mod sky;
+mod smooth;
 #[cfg(test)]
 mod tests;
+
+pub use shade::Kinds;
+pub use smooth::Smooth;
 
 use super::{Ctx, geometry::Task, pyramid::Pyramid};
 use anyhow::Result;
 use lists::Lists;
 use plan::Values;
-use show::Show;
-use skald_gpu::{Bound, Buffer, Cmd, Gpu, Pipelines, Steps};
+use shade::Shade;
+use skald_gpu::{Bound, Buffer, Cmd, Gpu, Image, Pipe, Pipelines, Steps};
+use sky::SkyMap;
 
 pub struct Raster {
     first: Steps,
     second: Steps,
     pyramid: Pyramid,
-    show: Show,
+    sky: SkyMap,
+    shade: Shade,
+    pub kinds: Kinds,
     pub(crate) lists: Lists,
 }
+pub struct Made(Steps, Steps, Pyramid, SkyMap, Shade);
 impl Raster {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
-        let (first, second, pyramid, show) = Self::steps(pl)?;
-        Ok(Self { first, second, pyramid, show, lists: Lists::new(gpu)? })
+        let Made(first, second, pyramid, sky, shade) = Self::steps(pl)?;
+        Ok(Self { first, second, pyramid, sky, shade, kinds: Kinds::default(), lists: Lists::new(gpu)? })
     }
-    pub fn steps(pl: &mut Pipelines) -> Result<(Steps, Steps, Pyramid, Show)> {
-        Ok((Steps::new(pl, plan::first()?), Steps::new(pl, plan::second()?), Pyramid::new(pl), Show::new(pl)?))
+    pub fn steps(pl: &mut Pipelines) -> Result<Made> {
+        let (first, second) = (Steps::new(pl, plan::first()?), Steps::new(pl, plan::second()?));
+        Ok(Made(first, second, Pyramid::new(pl), SkyMap::new(pl)?, Shade::new(pl)?))
+    }
+    pub fn wanted(&self, k: Kinds) -> impl Iterator<Item = Pipe> + use<> {
+        self.shade.wanted(k)
     }
     pub(crate) fn visible(&self) -> &Buffer {
         &self.lists.visible
@@ -49,7 +62,10 @@ impl Raster {
             l.copy_back(cmd, n);
         });
     }
-    pub(super) fn show(&self, cmd: &mut Cmd, x: &Ctx) {
-        cmd.scope("materials", |cmd| self.show.record(cmd, x, &self.lists.visible));
+    pub(super) fn sky(&self, cmd: &mut Cmd, x: &Ctx, map: &Image) {
+        cmd.scope("tracks+sky", |cmd| self.sky.record(cmd, x, map));
+    }
+    pub(super) fn shade(&self, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
+        cmd.scope("materials", |cmd| self.shade.record(cmd, x, &self.lists.visible, self.kinds))
     }
 }
