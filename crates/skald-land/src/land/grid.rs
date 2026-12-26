@@ -10,7 +10,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use glam::Vec2;
-use std::time::Instant;
+use web_time::Instant;
 
 pub(super) struct Whole {
     pub field: Field,
