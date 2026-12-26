@@ -4,7 +4,7 @@ use super::super::{
     object::{Found, gather},
     require::Read,
 };
-use crate::scene::object::{Component, Owner};
+use crate::scene::object::{Component, Owner, clash};
 use mlua::{IntoLuaMulti, Lua, LuaSerdeExt, MultiValue, Table, Value, serde::SerializeOptions};
 use serde::Serialize;
 use skald_packages::Packages;
@@ -112,7 +112,8 @@ pub(super) fn register(lua: &Lua, t: &Table) -> R<()> {
         let c = found.all.find(&name).map_err(mlua::Error::runtime)?;
         let at = crate::scene::object::At::new(&c.file, 0);
         let problem = c.read(&key, serde_json::Value::Null, &at).err();
-        Ok(problem.map_or_else(|| format!("{} has no key '{key}'", c.name), |f| f.text))
+        let text = problem.map_or_else(|| format!("{} has no key '{key}'", c.name), |f| f.text);
+        Ok(clash(&found.failed, text))
     };
     t.set("unknown", lua.create_function(unknown)?)
 }

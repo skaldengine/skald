@@ -194,3 +194,19 @@ fn a_component_of_the_game_is_known_to_its_scenes() {
     let e = format!("{:#}", SceneDesc::load(&a, "s").unwrap_err());
     assert!(e.contains("scenes/s.toml:3: gate has no key 'sped', did you mean 'speed'?"), "{e}");
 }
+
+#[test]
+fn a_component_called_like_one_of_the_engine_is_told_with_the_way_out() {
+    let door = "local Door = component({ speed = 2 })\nreturn Door\n";
+    let files = |scene: &'static str| {
+        [("scenes/s.toml", scene), ("scripts/s.luau", ""), ("scripts/components/door.luau", door)]
+    };
+    let why = "But the engine already has a component 'door'. Rename scripts/components/door.luau";
+    let a = game("objects_taken", &files("[[object]]\nname = \"gate\"\ndoor.speed = 3\n"));
+    let e = format!("{:#}", SceneDesc::load(&a, "s").unwrap_err());
+    assert!(e.contains("scenes/s.toml:3: door has no key 'speed'") && e.ends_with(why), "{e}");
+    let a = game("objects_taken_script", &files("[[object]]\nname = \"gate\"\n"));
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let e = format!("{:#}", g.eval("world:find('gate'):add('door', { speed = 3 })").unwrap_err());
+    assert!(e.contains("door has no key 'speed'") && e.contains(why), "{e}");
+}
