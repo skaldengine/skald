@@ -1,0 +1,14 @@
+
+[try_stain]
+a = { set = "paint", size = 0.6, tint = [0.50, 0.02, 0.02], rough = 0.5 }
+decal = { edge = 0.5, ragged = 0.7, normal = 0.3 }
+[try_moss]
+a = { set = "moss", size = 0.7, tint = [0.9, 1.4, 0.7] }
+decal = { edge = 0.7, ragged = 0.6 }
+[try_wet]
+a = { set = "paint", size = 0.8 }
+decal = { color = 0, normal = 0.6, wet = 1, edge = 0.4, ragged = 0.3 }
+[try_glow]
+a = { set = "steel", size = 0.5, tint = [0.3, 0.3, 0.35] }
+emissive = [0.4, 1.8, 3.0]
+decal = { edge = 0.4, ragged = 0.2, color = 0.6 }
