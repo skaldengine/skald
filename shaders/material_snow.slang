@@ -20,18 +20,18 @@ Layer snow_layer(uint base, uint norm, uint orm, float tile) {
 void snow_cover(inout Work w, VOut v, float crag) {
     bool never = (w.m.flags & M_NO_SNOW) != 0;
     if (SPARE_DRY && never) return;
-    float cover = w.i->snow * w.m.snow_scale;
-    Air* a = w.f->air;
-    bool low = SPARE_DRY && v.place.y + 114 <= a->snow_line;
-    if ((a->on & AIR_WEATHER) != 0) {
+    float cover = w.i.snow * w.m.snow_scale;
+    AirView a = view(w.f.air);
+    bool low = SPARE_DRY && v.place.y + 114 <= a.snow_line;
+    if ((a.on & AIR_WEATHER) != 0) {
         if (cover > 0) cover *= open_sky(w.f, v.world + w.n * .1);
-        float border = low ? 0 : v.place.y + (fbm3(v.place * .006, 4) - .5) * 260 - a->snow_line;
+        float border = low ? 0 : v.place.y + (fbm3(v.place * .006, 4) - .5) * 260 - a.snow_line;
         cover = max(cover, smoothstep(0, 140, border) * min(w.m.snow_scale, 1));
     }
     if (cover > 0 && !never) {
-        float3 sp = w.i->skinned != nullptr ? v.local : v.place;
+        float3 sp = given(w.i.skinned) ? v.local : v.place;
         float2 p = sp.xz;
-        float foot = w.i->skinned != nullptr ? foot_of(w.lx, w.ly) : foot_of(w.wx, w.wy);
+        float foot = given(w.i.skinned) ? foot_of(w.lx, w.ly) : foot_of(w.wx, w.wy);
         float up = lerp(w.n.y, w.s.n.y, .35) + (w.s.height - .5) * -.25 + (fbm_seen(sp * 5, 3, foot * 5) - .5) * .55
             + (v.color.r - 1) * .4 - crag;
         float k = smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up);
@@ -39,7 +39,7 @@ void snow_cover(inout Work w, VOut v, float crag) {
         if (k > .003 && !peeks(w.s.height, k, 3)) {
             w.sparkle = 0;
         } else if (k > .003) {
-            Layer sl = snow_layer(w.f->snow_base, w.f->snow_norm, w.f->snow_orm, .9);
+            Layer sl = snow_layer(w.f.snow_base, w.f.snow_norm, w.f.snow_orm, .9);
             Surf q = fetch(sl, p * sl.tile, w.wx.xz * sl.tile, w.wy.xz * sl.tile);
             q.n = normalize(w.n + float3(q.n.x, 0, q.n.y) * .7);
             k = height_blend(w.s.height, q.height, k, 3);

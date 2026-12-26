@@ -1,5 +1,7 @@
 #pragma once
+#include "blunt.slang"
 #include "geometry_corner.slang"
+#include "geometry_lists.slang"
 #include "material.slang"
 #include "relief.slang"
 #include "view.slang"
@@ -27,11 +29,6 @@ void resolve_rich_marked(uint3 id: SV_DispatchThreadID) {
     RICH = true;
     STUCK = true;
     pixel(id);
-}
-float blunt(Frame* f, float rough, float3 x, float3 y) {
-    if ((f->tests & T_SHINE) != 0) return rough;
-    float spread = .5 * (dot(x, x) + dot(y, y)) * exp2(2 * f->mip_bias);
-    return sqrt(sqrt(min(sq(sq(rough)) + min(spread, .18), 1)));
 }
 bool theirs(Instance* i, Cluster c) {
     return ((pc.f->materials[i->materials[c.counts >> 16]].flags & M_RICH) != 0) != RICH;

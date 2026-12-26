@@ -5,7 +5,7 @@
 #include "math.slang"
 #include "noise.slang"
 
-float groom_shows(Frame* f, float long_px) { return smoothstep(2, 6, long_px) * f->hair; }
+float groom_shows(Scene f, float long_px) { return smoothstep(2, 6, long_px) * f.hair; }
 
 float grows_at(Glass g, float3 p) {
     float4 spots[4];
@@ -23,7 +23,7 @@ bool groom_of(inout Work w, VOut v, inout float3 way) {
     float grows = mask == 0 ? 1 : saturate(dot(v.color, pick));
     grows *= grows_at(w.m.glass, v.local);
     float size = length(v.dwx) / max(length(v.dlx), 1e-9);
-    float focal = length(float3(w.f->vp_clean[1].xyz)) * w.f->res.y * .5;
+    float focal = length(float3(w.f.vp_clean[1].xyz)) * w.f.res.y * .5;
     float there = groom_shows(w.f, g.metal * grows * size * focal / max(w.dist, .01));
     if ((w.m.flags & M_BODY) != 0) {
         w.s.ao *= lerp(1, .75, there * grows);
