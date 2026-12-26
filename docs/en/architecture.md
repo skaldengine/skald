@@ -15,6 +15,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: [what a card must have](graphics-cards.md#what-a-card-must-have), memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-draw` | [Describes a pass](#describing-a-pass) of the light way to draw as data and checks the limits of browsers and old cards. Knows no graphics interface |
+| `skald-wgpu` | Carries out such a pass with `wgpu`, [in a browser](#a-2d-scene-in-a-browser) or on a card. `skald-render` uses it only with the feature `web`, no game for Windows or Linux contains it |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-sim` | [Simulations](simulation.md): tables, formulas, layers, flow fields, streets and the town. Knows nothing about graphics |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
@@ -36,7 +37,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` and `skald-server` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-render` and `skald-gpu` share `skald-draw`, which uses none of the others. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` and `skald-server` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-render`, `skald-gpu` and `skald-wgpu` share `skald-draw`, which uses none of the others. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads. `ufbx`, `draco-core` and `basisu` read files of other programs and are part of the tool only.
 
@@ -118,17 +119,18 @@ Rules for a shader both ways use:
 - Ask `given(i.skinned)` instead of comparing with `nullptr`.
 - Declare the values of a pass with `PASS(Push);` instead of a push constant. In a browser they are read from a uniform buffer, at the same places. So they do not count as one of the eight storage buffers a browser allows.
 - No 64 bit or 16 bit numbers, no wave functions, no `T2[…]`, no `RW[…]`. An image a pass writes gets a binding and a format of its own.
+- Write `o.pos = PLACED(point);` where a vertex shader says where its corner is. In a browser the picture runs upwards, with Vulkan downwards, and `PLACED` turns it.
 - Do not index a list inside a copy with a number that changes. The browser would load the whole list first. `pages(f)` shows how to avoid it.
 
 A structure needs the same places in both. A browser reads a reference as two 32 bit numbers, so everything in front of it must fill up 8 bytes. A test in `skald-render/src/gpu_layout` checks that.
 
-`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. A second test compiles the `raster_*.slang`, the 2D shaders and the others such a card uses to SPIR-V and refuses what a GTX 1060 or an HD 620 may lack: 16 bit floats, also hidden in `f16tof32` and `f32tof16`, waves, mesh shaders and rays. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
+`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. A second test compiles the `raster_*.slang`, the 2D shaders and the others such a card uses to SPIR-V and refuses what a GTX 1060 or an HD 620 may lack: 16 bit floats, also hidden in `f16tof32` and `f32tof16`, waves, mesh shaders and rays. `tests/web/` holds small steps that use what both ways share.
 
 `python scripts/compare_shaders.py [COMMIT]` tells whether every shader still compiles to the same SPIR-V, also with a shader of a game built in. Use it after a change that only moves things. A branch named `ci-…-shaders` runs it on GitHub. `slangc` gives the same result for the same shaders every time, so each difference comes from a change. A function with a pointer as argument already changes the order of instructions: `view(f->instances, c.x)` keeps the order of `f->instances + c.x`, `instance(f, c.x)` does not.
 
 ## Describing a pass
 
-A pass of the light way to draw is data. `skald-draw` describes it and knows no graphics interface, `Steps` in `crates/skald-gpu/src/steps/` carries it out with Vulkan, and a second machine will do the same with `wgpu` in the browser. The rays keep their direct Vulkan code. The light of a 2D scene (`frame/flat/light.rs`) already works this way.
+A pass of the light way to draw is data. `skald-draw` describes it and knows no graphics interface, `Steps` in `crates/skald-gpu/src/steps/` carries it out with Vulkan, and `Steps` in `crates/skald-wgpu/` does the same with `wgpu` in a browser. The rays keep their direct Vulkan code. The light of a 2D scene (`frame/flat/light.rs`) already works this way.
 
 **Once, when the renderer is made:** name what the pass uses, then its steps in their order.
 
@@ -178,7 +180,27 @@ A step cannot read an image that it changes: a browser forbids it, and the Intel
 
 The description does not see what only the shader knows: shared memory of a group (16 KB in a browser), the textures of materials that a shader reaches through the one descriptor set, and buffers larger than 128 MB. Steps have no single levels of an image yet, so a depth pyramid keeps its own code until it needs them.
 
-**For the machine with `wgpu`:** it reads the same `Pass` and takes the same jobs. It makes a pipeline and a bind group layout for each step from `reads`, `writes` and the formats. The block goes into a uniform buffer, with the place of a table where Vulkan has its address. A storage buffer for it would count as one of the eight. It needs no barriers, `wgpu` finds them itself.
+**The machine with `wgpu`** reads the same `Pass` and takes the same jobs. It makes a pipeline and a bind group layout for each step from `reads`, `writes` and the formats. It needs no barriers, `wgpu` finds them itself. The bindings are the same for every shader:
+
+| Group | What it holds |
+|---|---|
+| 0 | The table of the scene (0), the table of the meshes (1), the block of the pass as a uniform buffer (2). A storage buffer for the block would count as one of the eight. Where Vulkan has an address, the block has a place in the table |
+| 1 | The samplers, 6 smooth and 7 with hard edges |
+| 2 | What the step names: an image under its number in the pass, a buffer that some step writes under 16 plus its number |
+| 3 | The sheets of a draw |
+
+A draw that needs another picture for every call, such as the sprites of a 2D scene, says `.sheets(3)` in its description. They count among the 16 images. Such a step is called with `Steps::paint` and a list of `Stroke`, as many as there are pictures to change. `Plan::draws_also_on(Format::Rg11b10F)` allows this format as a target for a card that has said it can draw on it, `Card::scene` tells which one it is.
+
+## A 2D scene in a browser
+
+`frame/flat/web/` in `skald-render` draws a 2D scene with these steps, `web::Drawing` is the door. The order of the passes, their values and their shaders are the ones of the way with Vulkan. What differs:
+
+- There are no pictures behind numbers. Sprites that follow each other and share a sheet are one draw, and signs of the interface likewise.
+- Shaders come as text in WGSL, made by `python scripts/web/wgsl.py FOLDER`, which writes `shaders.json`. `slangc` translates each entry point on its own. The script calls every one of them `main`, because words such as `cast` are reserved in WGSL, and takes away an `@interpolate` that `slangc` leaves on a field without a place, which `wgpu` refuses.
+- [Effects of a game](shaders.md) are drawn as plain sprites. HDR is missing. A view that stands on its head, for two players at one table, answers with an error.
+- Where the browser cannot draw on `Rg11b10F`, the scene is `Rgba16F`.
+
+`tests/web/draw/` proves it. The program `native` plays `topdown2d` with a bot, writes what the renderer is given into a recording, draws the same pictures once with Vulkan and once with `wgpu` and compares them with the measure of `skald compare`. A page plays the recording in Chrome. It is a recording: the game itself does not run in the page yet. A branch named `ci-web-draw…` runs all of it on GitHub.
 
 ## A frame in 2D
 
