@@ -27,6 +27,9 @@ pub(super) fn end(p: &mut Project, _: &Args) -> Result<Answer> {
 pub(super) fn proposal(_: &mut Project, _: &Args) -> Result<Answer> {
     bail!("only the open editor keeps proposals. Start it with: skald edit")
 }
+pub(super) fn list(_: &mut Project, _: &Args) -> Result<Answer> {
+    bail!("only the open editor keeps a list of what happened. Start it with: skald edit")
+}
 fn walk(p: &mut Project, args: &Args, forward: bool) -> Result<Answer> {
     let count = args.number("count").unwrap_or(1.0) as usize;
     let by = p.speaker().cloned().unwrap_or_default();

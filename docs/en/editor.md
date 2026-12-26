@@ -103,6 +103,8 @@ With *Ask first* a card says what would change, with the old and the new value. 
 
 One thing asks in all three ways: an agent that deletes more than 20 objects in one task, or any file. A bar above the scene then says what, with *Show*, *Delete* and *Refuse*. `ask_before_large_delete = false` or another number for `large_delete` in `agents.toml` change that. The file lies in the folder of your settings, not in the project.
 
+While an agent works, the top bar has a violet button with its name, and with a number if something waits for you. A click opens *Review*. A right click opens a menu: *Pause agents* refuses every change until you let them go on, the three ways from above, and *End the connection* for a single one. Agents see what you select and what you change, and are told about it with their next command. If you changed a value an agent has not seen yet, its command does not overwrite it. It can also select something for you or show it to you, but not while you type or drag: then you get a note.
+
 Every step in *History* that is not yours carries a name, in all three ways: that of the agent, *Another program* for a file that was changed without a command, *An agent* for a command that named nobody. A right click takes back this step or its whole task, and leaves alone what came after it. [Agents](agents.md#who-did-it) says how an agent gets its name.
 
 **Ctrl+Z takes back what you did last**, not what an agent did last. The steps of the agent stay and stand before yours in *History*. Ctrl+Y does yours again, also if an agent changed something meanwhile. If somebody changed the same value after you, the editor asks: *Take back anyway* returns to the value from before your step, *Leave that alone* takes back only the rest of the step. What an agent did you take back in *Review* or in *History*, where a click still goes to any moment, with everything that came after it.
@@ -807,7 +809,7 @@ What a panel paints itself needs a name, otherwise neither a test nor a screen r
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit-git) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit-git-editor) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

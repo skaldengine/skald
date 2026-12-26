@@ -213,10 +213,7 @@ pub static ALL: &[Action] = &[
     Action {
         name: "edit.undo",
         help: "Take back your last step, and leave alone what others did after it",
-        args: &[
-            Arg::flag("count", Kind::Number, "How many steps"),
-            Arg::flag("over", Kind::YesNo, "Also where somebody else changed the same value since"),
-        ],
+        args: &[Arg::flag("count", Kind::Number, "How many steps")],
         effect: Changes,
         run: Some(history::undo),
     },
@@ -240,6 +237,13 @@ pub static ALL: &[Action] = &[
         args: &[Arg::must("id", Kind::Text, "The proposal, for example p7")],
         effect: Reads,
         run: Some(history::proposal),
+    },
+    Action {
+        name: "edit.list",
+        help: "What happened in the open editor since a number that an answer gave as 'rev', whoever did it",
+        args: &[Arg::flag("since", Kind::Number, "The number, without it the last 40 lines")],
+        effect: Reads,
+        run: Some(history::list),
     },
     Action { name: "edit.end", help: "The task you began is done", args: &[], effect: Runs, run: Some(history::end) },
     files::SCENE,

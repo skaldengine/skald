@@ -164,7 +164,7 @@ fn the_open_editor_answers_like_the_files() {
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
         let bare = |mut answer: Value| {
-            ["trash", "review"].map(|key| answer.as_object_mut().unwrap().remove(key));
+            ["trash", "review", "rev", "news"].map(|key| answer.as_object_mut().unwrap().remove(key));
             answer
         };
         let answer = bare(alone.works(line));

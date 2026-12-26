@@ -39,15 +39,8 @@ impl Left {
         if self.key.is_empty() { self.name.clone() } else { format!("{} of {}", self.key, self.name) }
     }
 }
-fn who(by: &Author) -> &str {
-    match by.kind {
-        Who::Human => "the human",
-        Who::File => "somebody who changed the files by hand",
-        _ => by.title(),
-    }
-}
 pub fn clash(left: &[Left]) -> String {
-    let mut by: Vec<&str> = left.iter().map(|l| who(&l.by)).collect();
+    let mut by: Vec<&str> = left.iter().map(|l| l.by.person()).collect();
     by.sort();
     by.dedup();
     let what: Vec<String> = left.iter().map(Left::what).collect();
@@ -151,7 +144,7 @@ impl Project {
             None => format!("there is nothing to {word}"),
             Some(s) => {
                 let by = self.author(s.nr, s.outside);
-                format!("there is nothing of yours to {word}, '{}' came from {}", s.label, who(&by))
+                format!("there is nothing of yours to {word}, '{}' came from {}", s.label, by.person())
             }
         }
     }

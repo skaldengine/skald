@@ -49,6 +49,14 @@ impl Author {
             Who::Game => "The game",
         }
     }
+    pub fn person(&self) -> &str {
+        match self.kind {
+            Who::Human => "the human",
+            Who::File => "somebody who changed the files by hand",
+            _ if self.name.is_empty() => "another agent",
+            _ => &self.name,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]

@@ -36,6 +36,10 @@ fn group(group: &str) -> Value {
             "The files of the game: who names one, and moving, copying and deleting them with every place that does, \
              or nothing. 'warnings' names what only you can decide."
         }
+        "editor" => {
+            "What the human sees in the open editor: what they have selected and did last, how your changes are \
+             treated, and showing them something. Needs the open editor."
+        }
         "moves" => "The movement graphs in moves/.",
         "cutscene" => "The cutscenes in cutscenes/.",
         "land" => "The landscapes in lands/.",

@@ -62,11 +62,11 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, what: Named, name: &str) {
     }
 }
 pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
-    turned(cx, forward, n, &mut |p| if forward { p.redo() } else { p.undo() })
+    turned(cx, &Author::human(), forward, n, &mut |p| if forward { p.redo() } else { p.undo() })
 }
 pub fn turn_of(cx: &mut Cx, by: &Author, forward: bool, over: Over) -> Result<Turned> {
     let mut out = Ok(Turned::Nothing);
-    turned(cx, forward, 1, &mut |p| {
+    turned(cx, by, forward, 1, &mut |p| {
         out = p.turn_of(by, forward, over);
         match &out {
             Ok(Turned::Done { label, .. }) => Some(label.clone()),
@@ -77,11 +77,13 @@ pub fn turn_of(cx: &mut Cx, by: &Author, forward: bool, over: Over) -> Result<Tu
 }
 fn turned(
     cx: &mut Cx,
+    by: &Author,
     forward: bool,
     n: usize,
     step: &mut dyn FnMut(&mut Project) -> Option<String>,
 ) -> Result<Option<String>> {
     let clean = !cx.ed.docs.p.is_dirty();
+    cx.ed.catch_up();
     let (mut last, mut named, mut trouble, mut again) = (None, false, None, vec![]);
     for _ in 0..n {
         let p = &mut cx.ed.docs.p;
@@ -109,6 +111,7 @@ fn turned(
         }
         stay(cx, &[&to, &from]);
     }
+    cx.ed.went(by, forward, &again, last.as_deref().unwrap_or_default());
     if forward {
         cx.ed.heed_again(&again);
     }

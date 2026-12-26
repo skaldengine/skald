@@ -55,4 +55,10 @@ impl Project {
         }
         out
     }
+    pub fn foreign_of(&self, step: u64) -> Vec<Foreign> {
+        let h = &self.history;
+        let Some(s) = h.done.iter().rev().chain(h.undone.iter()).find(|s| s.nr == step) else { return vec![] };
+        let by = self.author(s.nr, s.outside);
+        foreign(s.diffs.iter().map(|d| (d.file.as_str(), &d.old, &d.new)), &by)
+    }
 }

@@ -837,7 +837,7 @@ A file is named by its path from the folder of the game or by what it is: `scene
 
 A new scene with its script comes from `skald scene new harbour`.
 
-### `skald object`, `component`, `prefab`, `edit`, `git`
+### `skald object`, `component`, `prefab`, `edit`, `git`, `editor`
 
 Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
 
@@ -871,7 +871,19 @@ If the editor or `skald dev` runs for this game, the command goes there: it coun
 
 `skald edit begin "Make the market warmer"` and `skald edit end` bundle what an agent does in between, so that the human can accept or reject it as one task in [*Review*](editor.md#working-beside-others). Both need the editor or `skald dev`.
 
-The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
+The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. While the editor is open, an agent finds in `news` what others did since its last command, at most five lines, and `rev` numbers them: `skald edit list --since 398` lists the rest. If somebody changed the same value since then, the command changes nothing and says `changed_meanwhile`. Read it again, or repeat it with `--over`.
+
+`skald editor state` says what the human sees: the scene, what is selected, whether the game plays, how changes of agents are treated. `selected` is an address, too:
+
+```sh
+skald object get selected
+skald editor show market/campfire      # selects it and moves the view there
+skald editor open scripts/start.luau:12
+```
+
+These need the open editor. Whoever types or drags there is not disturbed and only gets a note.
+
+`skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
 
 ### `skald merge-file`
 

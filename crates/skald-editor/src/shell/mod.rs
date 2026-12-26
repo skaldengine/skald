@@ -253,6 +253,7 @@ impl Cx<'_> {
             || self.ed.sound.stock.open()
             || self.ed.projects.open();
         let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying || asking;
+        self.ed.review.news.typing = typing;
         if let Some(t) = self.ed.copied.take() {
             ctx.copy_text(t);
         }

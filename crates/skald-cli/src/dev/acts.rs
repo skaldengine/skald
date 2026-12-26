@@ -1,6 +1,6 @@
 use super::{Dev, server::Request};
 use crate::{acts, see::name::find, session::Session};
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use glam::Vec3;
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
@@ -24,6 +24,7 @@ impl Dev {
         }
     }
     pub fn act(&mut self, s: Option<&Session>, r: &Request) -> Result<Value> {
+        ensure!(!acts::is_shown(&r.cmd), "{}, not skald dev", acts::NO_EDITOR);
         let world = s.map(|s| s.e.game.world.borrow());
         let args = running(world.as_deref(), &r.cmd, Args(r.args.clone()))?;
         let args = seen(&r.cmd, args, || {
@@ -195,6 +196,7 @@ mod tests {
     fn steps_are_taken_back_in_the_running_dev_mode() {
         let place = Place::new("undo");
         let alone = direct(&place, "edit.undo", &json!({})).unwrap_err();
+        assert!(direct(&place, "editor.state", &json!({})).unwrap_err().contains("skald edit"));
         assert!(alone.contains("skald dev --headless"), "{alone}");
 
         let (root, game) = place.open();

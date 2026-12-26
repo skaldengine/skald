@@ -1,6 +1,7 @@
 mod deeds;
 mod files;
 mod layouts;
+mod news;
 mod objects;
 mod own;
 mod panels;
