@@ -429,6 +429,7 @@ event = [{ t = 0.20, name = "on" }, { t = 0.40, name = "off" }, { t = 0.60, name
 ```
 ```toml
 # minds/captain.toml
+like = "guard"
 [[attacks]]
 clip = "strike"
 damage = 13
