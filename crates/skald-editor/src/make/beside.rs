@@ -9,26 +9,16 @@ const LAND: &str = "Create/Landscape";
 const TRACK: &str = "Create/Race track";
 
 pub const ACTIONS: &[Action] = &[
-    new("make.road", "Road", LAND, icons::ROAD_HORIZON, |cx| run(cx, "Create a road", |cx| spline(cx, "road"))),
-    new("make.path", "Path", LAND, icons::PATH, |cx| run(cx, "Create a path", |cx| spline(cx, "path"))),
-    new("make.stream", "River with its own valley", LAND, icons::WAVES, |cx| {
-        layer(cx, "river", |a, b, _| json!({ "kind": "river", "from": xz(a), "to": xz(b) }))
-    }),
-    new("make.lake", "Lake", LAND, icons::SWIMMING_POOL, |cx| {
-        layer(cx, "lake", |_, _, m| json!({ "kind": "lake", "at": xz(m), "radius": 40, "depth": 6 }))
-    }),
-    new("make.peak", "Mountain", LAND, icons::MOUNTAINS, |cx| {
-        layer(cx, "peak", |_, _, m| json!({ "kind": "peak", "at": xz(m), "radius": 200, "height": 90 }))
-    }),
+    new("make.road", "Road", LAND, icons::ROAD_HORIZON, |cx| piece(cx, "road")),
+    new("make.path", "Path", LAND, icons::PATH, |cx| piece(cx, "path")),
+    new("make.stream", "River with its own valley", LAND, icons::WAVES, |cx| piece(cx, "river")),
+    new("make.lake", "Lake", LAND, icons::SWIMMING_POOL, |cx| piece(cx, "lake")),
+    new("make.peak", "Mountain", LAND, icons::MOUNTAINS, |cx| piece(cx, "peak")),
     new("make.plateau", "Even ground, for a village or a clearing", LAND, icons::STACK_SIMPLE, |cx| {
-        layer(cx, "plateau", |_, _, m| json!({ "kind": "plateau", "at": xz(m), "radius": 40, "soft": 25 }))
+        piece(cx, "plateau")
     }),
-    new("make.valley", "Valley", LAND, icons::WAVE_SAWTOOTH, |cx| {
-        layer(cx, "valley", |a, b, m| json!({ "kind": "valley", "rows": rows(&[a, m, b]), "width": 60, "depth": 15 }))
-    }),
-    new("make.cliff", "Cliff", LAND, icons::STAIRS, |cx| {
-        layer(cx, "cliff", |a, b, m| json!({ "kind": "cliff", "rows": rows(&[a, m, b]), "height": 20 }))
-    }),
+    new("make.valley", "Valley", LAND, icons::WAVE_SAWTOOTH, |cx| piece(cx, "valley")),
+    new("make.cliff", "Cliff", LAND, icons::STAIRS, |cx| piece(cx, "cliff")),
     new("make.cave", "Cave", LAND, icons::CIRCLE_DASHED, |cx| run(cx, "Create a cave", cave)),
     new("make.region", "Region with its own name, mood and weather", LAND, icons::MAP_TRIFOLD, |cx| {
         run(cx, "Create a region", |cx| {
@@ -50,45 +40,28 @@ fn xz(p: Vec3) -> Value {
     let r = |v: f32| (v as f64 * 10.0).round() / 10.0;
     json!([r(p.x), r(p.z)])
 }
-fn rows(all: &[Vec3]) -> String {
-    let tenth = |v: f32| short((v * 10.0).round() / 10.0);
-    all.iter().map(|p| format!("{:>7} {:>7}\n", tenth(p.x), tenth(p.z))).collect()
-}
 fn ends(cx: &Cx) -> [Vec3; 3] {
     let m = viewport::ahead(cx);
     let l = (cx.ed.look.cam.pos.distance(m) * 0.5).clamp(10.0, 300.0);
     let side = cx.ed.look.cam.right().with_y(0.0).normalize_or(Vec3::X) * l;
     [m - side, m + side, m]
 }
-fn layer(cx: &mut Cx, name: &str, f: impl FnOnce(Vec3, Vec3, Vec3) -> Value) {
-    run(cx, &format!("Create a {name}"), |cx| {
-        let [a, b, m] = ends(cx);
-        let mut v = f(a, b, m);
-        v["name"] = free(cx, name).into();
-        land(cx, "layer", v)
+fn piece(cx: &mut Cx, kind: &str) {
+    run(cx, &format!("Create a {kind}"), |cx| {
+        let [a, b, m] = ends(cx).map(|p| [p.x, p.z].map(|v| (f64::from(v) * 10.0).round() / 10.0));
+        let points = match kind {
+            "lake" | "peak" | "plateau" => vec![m],
+            "river" => vec![a, b],
+            _ => vec![a, m, b],
+        };
+        let files = land_files(cx)?;
+        Ok(cx.ed.docs.p.add_to_land(&files, kind, &points, None, &Default::default())?.0)
     });
 }
-fn spline(cx: &mut Cx, kind: &str) -> Result<ThingId> {
-    let [a, b, m] = ends(cx);
-    let mut v = json!({ "name": free(cx, kind), "kind": kind, "rows": rows(&[a, m, b]) });
-    let list = cx.ed.docs.list();
-    let p = &cx.ed.docs.p;
-    let same = |i: &&skald_edit::Info| beside::land(i) && i.key == "spline" && p.get(i.id, "kind") == Some(json!(kind));
-    if let Some(old) = list.iter().rev().find(same) {
-        for k in ["width", "paint", "surface", "tile", "bridge"] {
-            if let Some(x) = p.get(old.id, k) {
-                v[k] = x;
-            }
-        }
-    } else if let Some(g) = list
-        .iter()
-        .filter(|i| beside::land(i) && i.key == "ground")
-        .map(|i| &i.name)
-        .find(|n| ["gravel", "earth", "dirt", "path", "road", "sand"].iter().any(|w| n.contains(w)))
-    {
-        v["paint"] = g.as_str().into();
-    }
-    land(cx, "spline", v)
+fn land_files(cx: &Cx) -> Result<Vec<String>> {
+    let files = cx.ed.docs.beside_files("land");
+    ensure!(!files.is_empty(), "This scene has no landscape. Write land = \"name\" into it and make lands/name.toml");
+    Ok(files)
 }
 fn cave(cx: &mut Cx) -> Result<ThingId> {
     let m = viewport::ahead(cx);
@@ -109,8 +82,7 @@ fn free(cx: &mut Cx, base: &str) -> String {
     std::iter::once(base.to_string()).chain(more).find(|n| !had.contains(n.as_str())).unwrap_or_default()
 }
 fn land(cx: &mut Cx, key: &str, v: Value) -> Result<ThingId> {
-    let files = cx.ed.docs.beside_files("land");
-    ensure!(!files.is_empty(), "This scene has no landscape. Write land = \"name\" into it and make lands/name.toml");
+    let files = land_files(cx)?;
     Ok(beside::add(&mut cx.ed.docs.p, &files, key, v)?.thing)
 }
 fn track(cx: &mut Cx, key: &str, length: f32, mut v: Value) {
@@ -127,15 +99,4 @@ fn track(cx: &mut Cx, key: &str, length: f32, mut v: Value) {
         (v["from"], v["to"]) = (json!(from), json!((from + length).min(r.len.floor())));
         Ok(beside::add(&mut cx.ed.docs.p, &files, key, v)?.thing)
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn points_stand_in_columns() {
-        let t = rows(&[Vec3::new(-120.04, 5.0, 3.0), Vec3::new(8.55, 0.0, -1200.0)]);
-        assert_eq!(t.lines().next(), Some("   -120       3"));
-        assert!(t.lines().nth(1).unwrap().ends_with("  -1200"));
-    }
 }

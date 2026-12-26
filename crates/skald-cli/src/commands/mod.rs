@@ -11,6 +11,7 @@ mod inspect;
 mod look;
 mod matching;
 mod net;
+mod only;
 mod pause;
 mod perf;
 mod place;

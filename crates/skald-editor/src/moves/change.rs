@@ -31,27 +31,6 @@ pub fn remove(p: &mut Project, file: &str, m: &Machine, name: &str) -> Result<()
     }
     p.unset(s.thing, &at(name, ""))
 }
-pub fn rename(p: &mut Project, file: &str, m: &Machine, old: &str, new: &str) -> Result<()> {
-    ensure!(!m.states.iter().any(|s| s.name == new), "There already is a state called {new}");
-    ensure!(!new.is_empty() && new.chars().all(|c| c.is_alphanumeric() || c == '_'), "Use letters, digits and _");
-    let root = p.root(file).context("the file is gone")?;
-    for (id, way, i) in ways_to(m, root, old) {
-        p.set(id, &format!("{way}.{i}.state"), json!(new))?;
-    }
-    if m.start == old {
-        p.set(root, "start", json!(new))?;
-    }
-    let s = m.states.iter().find(|s| s.name == old).context("the state is gone")?;
-    let text = p.source(s.thing).context("the state is gone")?;
-    let head = |l: &str| {
-        let own = l.trim_start().strip_prefix("[state.").and_then(|r| r.strip_prefix(old));
-        match own.filter(|r| r.starts_with([']', '.'])) {
-            Some(rest) => format!("[state.{new}{rest}"),
-            None => l.to_string(),
-        }
-    };
-    p.set_source(s.thing, &text.split('\n').map(head).collect::<Vec<_>>().join("\n"))
-}
 
 #[cfg(test)]
 mod tests {
@@ -75,7 +54,7 @@ mod tests {
         p.transact("add", |p| add(p, FILE, &m, "sit", "hero/sit")).unwrap();
         let m = read(&p, FILE);
         assert!(m.states.len() == n + 1 && add(&mut p, FILE, &m, "sit", "").is_err());
-        p.transact("rename", |p| rename(p, FILE, &m, "guard", "alert")).unwrap();
+        p.transact("rename", |p| p.rename_state(FILE, "guard", "alert")).unwrap();
         let m = read(&p, FILE);
         assert!(m.states.iter().any(|s| s.name == "alert") && !targets(&m).contains(&"guard".to_string()));
         assert!(targets(&m).contains(&"alert".to_string()));
