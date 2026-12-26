@@ -4,6 +4,7 @@ mod known;
 mod library;
 mod map;
 mod place;
+mod things;
 
 pub use clip::{copy, is_objects, paste, paste_below};
 pub use commands::{
@@ -11,6 +12,7 @@ pub use commands::{
 };
 pub use library::{from_asset, into_prefab};
 pub use place::{apply as apply_place, can as can_place, get as get_place, seat, settle};
+pub use things::{SEEN, component, has, is_empty, seen_and_lit, shows, wheels};
 
 use crate::{editor::Editor, toast::Tone};
 use anyhow::{Context, Result, ensure};
