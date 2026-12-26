@@ -58,6 +58,7 @@ void pixel(uint2 px) {
     if ((i.flags & I_LAND) != 0) return;
     if (split && is_rich(f, i, seen) != RICH) return;
     CHANNELS = i.channels;
+    PLANT = (i.flags & I_WIND) != 0;
     Spread s;
     VOut v = surface_seen(f, seen, (n - 1) & 127, px, s);
     v.ids.x = thing_of(seen);

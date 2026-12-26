@@ -19,6 +19,14 @@ float3 bounced(float open, float3 c) {
     return max(float3(open), ((open * a - b) * open + d) * open);
 }
 
+static const float3 GROUND = float3(.15, .17, .09);
+static bool PLANT = false;
+
+float3 from_ground(Scene f, float3 p, float3 n) {
+    float sun = max(f.sun_dir.y, 0) * (1 - indoor_at(f, p)) / PI;
+    return GROUND * f.sun_color * (sun * (.5 - .5 * n.y));
+}
+
 float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
     Pixel s;
     s.p = p;
@@ -30,7 +38,9 @@ float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
     s.metal = o.material.y;
     s.sss = o.material.z;
     s.special = o.material.w;
-    s.diff = ambient_at(f, p, s.n) * bounced(close.x, s.albedo * (1 - s.metal));
+    float3 around = ambient_at(f, p, s.n);
+    if (PLANT) around += from_ground(f, p, s.n);
+    s.diff = around * bounced(close.x, s.albedo * (1 - s.metal));
     float3 e = o.emissive.rgb, g = oct_dec(o.normal.zw * 2 - 1);
     bool shown = dot(s.n, f.sun_dir) > 0 || s.special > .01 || s.sss > 0;
     s.sun = shown ? sun_shadow(f, p, g, float2(px)) * cloud_shade(f, p) * close.y : 0;

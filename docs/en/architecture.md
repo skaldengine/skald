@@ -412,6 +412,8 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 
 The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes, `shade_far` for distant trees. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
+Light that surfaces pass on to each other is missing on this way. Where it shows most, a plant gets a stand-in: beyond 20 to 25 m, blades and leaves seen from behind turn their normal over, and one that then looks down got 30% of the light of the sky and nothing else, so it was nearly black. `from_ground` in `raster_light.slang` adds what a sunlit meadow throws up. It counts only for things with `wind` and for distant trees, only outdoors, and does not ask whether the ground below lies in shadow. In a test with trees and grass, the darkest quarter of the distant grass went from (41, 56, 44) to (62, 82, 46), with rays it is (58, 83, 32).
+
 These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: decals, remembered light.
 
 #### Sky, fog and clouds without rays
