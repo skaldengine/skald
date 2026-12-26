@@ -186,7 +186,7 @@ function M.fall(u)
     u.dead = true
     u.e:play("fall", { hold = true })
     -- What somebody holds is a thing of its own, and the engine gives it this name
-    local both = { u.e, world:find(`{u.e.name}_waffe`) }
+    local both = { u.e, world:find(`{u.e.name}_weapon`) }
     go(function()
         wait(1.3)
         tween(0.9, function(k)
