@@ -1,7 +1,7 @@
-use super::{R, error::bad, options};
+use super::{R, error::bad};
 use crate::world::World;
 use glam::Vec3;
-use mlua::{FromLua, IntoLua, Lua, Table, Value, Vector};
+use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, Value, Vector};
 use serde::Deserialize;
 use std::{cell::RefCell, rc::Rc};
 
@@ -17,7 +17,7 @@ pub(super) fn attempt<T>(lua: &Lua, f: impl FnOnce(&mut World) -> R<T>) -> R<T> 
     with(lua, f)?
 }
 pub(super) fn table_or<T: for<'a> Deserialize<'a> + Default>(lua: &Lua, t: Option<Table>) -> R<T> {
-    t.map_or_else(|| Ok(T::default()), |t| options::read(lua, t))
+    t.map_or_else(|| Ok(T::default()), |t| lua.from_value(Value::Table(t)))
 }
 
 #[derive(Clone, Copy)]

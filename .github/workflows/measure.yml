@@ -14,9 +14,7 @@ jobs:
         include:
           - side: old
             from: aecd99a44fff8b54337af50514d586a31dd7975e
-          - side: options
-            from: a83596c19ddd4ce15e8128cfd81573dc633ebe11
-          - side: both
+          - side: new
             from: HEAD
     steps:
       - uses: actions/checkout@v7
@@ -50,7 +48,7 @@ jobs:
       - run: chmod +x "$RUNNER_TEMP"/bin/*
       - working-directory: crates/skald-cli
         run: |
-          for turn in 1 2; do for side in old options both; do
+          for turn in 1 2 3; do for side in old new; do
             "$RUNNER_TEMP/bin/peaks-$side" what_a --ignored --nocapture 2>&1 | grep -E "CALL|panicked" | sed "s/^/$turn $side /"
             "$RUNNER_TEMP/bin/peaks-$side" where_the --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked" | sed "s/^/$turn $side /"
           done; done
