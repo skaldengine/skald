@@ -68,6 +68,7 @@
 
 - Before saving, the editor looks whether somebody else changed the file, and takes those changes in. If one file cannot be written, the others still arrive. `skald-edit/src/project/disk.rs`
 - Settings that cannot be read are copied aside before the editor writes its own. A typing error must not cost them. `skald-editor/src/files.rs`
+- A field gives its text when it loses the focus, and that takes a frame of its window. So a window that owes a text is drawn before the others once another one gets the focus, or *Save* there would miss it. A minimised window draws nothing, its text stays in the field. `skald-editor/src/shell/leave.rs`
 - Values that equal the default are not written. `skald-edit/src/project/structure.rs`
 - A slider follows the way of the mouse, not the rounded value, or it sticks. `skald-editor/src/inspector/slide.rs`
 
@@ -83,4 +84,7 @@ Every line is measured, see [Compile time](../architecture.md#compile-time). `lt
 - A word is replaced only where its meaning is certain: `"an"` is a marker after `ev.name ==`, and part of a German sentence elsewhere. `place.rs` finds out what a text in a script is for. What stays unclear goes into `look_at`.
 - `held` as the name of the main figure is replaced everywhere or nowhere. In real games the same word is also a module, a model, a team, a motion library and the English "held", and half a renaming breaks the game.
 - `<name>_waffe` is replaced only if there is a figure `<name>` and no thing that the game itself calls so.
+- The old and the new files wait in `.upgrade/` of the game until the last one is swapped, with `journal.json` as the list. The copy in `cache/upgrade/` is not enough: people move a game or empty the cache after a crash. `skald-upgrade/src/disk.rs`
+- `upgrade.json` beside the kept files says what `--undo` may take back. It holds a hash of every new file, and is written before the first swap and removed when the upgrade fails, so that a failed one never counts as the last.
+- Taking back is an upgrade in the other direction and goes the same way, so a power cut in the middle of it leaves the upgraded game.
 - `crates/skald-cli/tests/old/` is a game with every one of the words. A test upgrades it and lets its bot play.

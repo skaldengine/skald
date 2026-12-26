@@ -1,3 +1,5 @@
+mod example;
+
 use super::Bits;
 use crate::{Folder, words::Words};
 use anyhow::{Context, Result, ensure};
@@ -145,7 +147,9 @@ impl Actions {
         Ok(all)
     }
     pub(crate) fn add(&mut self, text: &str) -> Result<()> {
-        let f: File = toml::from_str(text)?;
+        self.take(toml::from_str(text)?)
+    }
+    fn take(&mut self, f: File) -> Result<()> {
         self.look =
             LookSpeed { mouse: f.look.mouse.unwrap_or(self.look.mouse), pad: f.look.pad.unwrap_or(self.look.pad) };
         for g in f.group {

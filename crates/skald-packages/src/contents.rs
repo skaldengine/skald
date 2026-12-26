@@ -10,7 +10,7 @@ use std::{
 };
 
 pub const LARGEST: u64 = 512 << 20;
-pub const NETWORK: [&str; 25] = [
+pub const NETWORK: [&str; 24] = [
     "goods",
     "match",
     "match/board",
@@ -35,7 +35,6 @@ pub const NETWORK: [&str; 25] = [
     "match/trials",
     "match/veil",
     "net",
-    "race/online",
 ];
 pub static ENDINGS: [&str; 20] = [
     "toml", "luau", "slang", "md", "txt", "json", "csv", "talk", "glb", "skraw", "png", "jpg", "webp", "ktx2", "ies",

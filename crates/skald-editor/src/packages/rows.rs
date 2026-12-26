@@ -1,7 +1,4 @@
-use super::{
-    Packages,
-    work::{One, Order},
-};
+use super::{Packages, order::Order, work::One};
 use crate::{
     editor::Cx,
     files::size_text,

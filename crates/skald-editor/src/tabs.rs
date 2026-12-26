@@ -68,8 +68,7 @@ impl Editor {
             if !self.tabs.apart {
                 self.tabs.open = files::read_json(&self.dir().join("open.json"));
             }
-            let dir = self.root.game(&self.game).join("scenes");
-            self.tabs.open.retain(|s| dir.join(format!("{s}.toml")).is_file());
+            self.tabs.open.retain(|s| self.docs.p.has(&format!("scenes/{s}.toml")));
         }
         let now = self.docs.scene.clone();
         let old = std::mem::replace(&mut self.tabs.now, now.clone());
@@ -131,7 +130,11 @@ fn chip(ui: &mut Ui, cx: &mut Cx, name: &str, dirty: bool) {
         FontId::proportional(if dirty { 16.0 } else { 11.0 }),
         c,
     );
-    let tip = if dirty { "This scene has unsaved changes" } else { "Switch to this scene. Middle click closes it" };
+    let tip = match dirty {
+        true => "This scene has unsaved changes",
+        false if cx.ed.docs.is_brought(name) => "This scene belongs to a package. Look at it, play it, or copy it",
+        false => "Switch to this scene. Middle click closes it",
+    };
     if resp.middle_clicked() || resp.clicked() && hot {
         close(cx, name);
     } else if resp.clicked() && !on {

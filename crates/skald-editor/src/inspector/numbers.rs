@@ -2,7 +2,7 @@ use super::{
     form::Change,
     hints::Hint,
     schema::Field,
-    slide::{Slide, trim},
+    slide::{Slide, fit, less, trim},
     sum,
     value::{n, tidy},
 };
@@ -18,7 +18,7 @@ pub(super) fn number(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
     let (lo, hi, unit, log) = match h {
         Hint::Range(a, b, u) => (a as f64, b as f64, u, false),
         Hint::Log(a, b, u) => (a as f64, b as f64, u, true),
-        Hint::Step(..) | Hint::Auto => return parts(ui, h, vals, 1),
+        Hint::Step(..) | Hint::Auto => return some(ui, h, vals, 0..1, false),
         _ => (0.0, 1.0, "", false),
     };
     let now: Vec<f64> = vals.iter().map(n).collect();
@@ -28,18 +28,15 @@ pub(super) fn number(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
 fn mixed(d: DragValue, same: bool) -> DragValue {
     if same { d } else { d.custom_formatter(|_, _| "—".into()) }
 }
-pub fn vector(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
+pub fn vector(ui: &mut Ui, h: Hint, vals: &[Value], flat: bool) -> Option<Change> {
     let k = vals.iter().map(|v| v.as_array().map_or(0, |a| a.len())).min().unwrap_or(0);
-    parts(ui, h, vals, k.max(1))
-}
-fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
-    some(ui, h, vals, 0..k)
+    some(ui, h, vals, 0..k.max(1), flat)
 }
 pub(super) fn grid(ui: &mut Ui, vals: &[Value], k: usize) -> Option<Change> {
     let n = vals[0].as_array().map_or(0, |a| a.len());
-    ui.vertical(|ui| (0..n / k).filter_map(|i| some(ui, Hint::Auto, vals, i * k..(i + 1) * k)).last()).inner
+    ui.vertical(|ui| (0..n / k).filter_map(|i| some(ui, Hint::Auto, vals, i * k..(i + 1) * k, false)).last()).inner
 }
-fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> Option<Change> {
+fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>, flat: bool) -> Option<Change> {
     let (first, k) = (which.start, which.len());
     let (step, unit) = match h {
         Hint::Step(s, u) => (s as f64, u),
@@ -51,23 +48,23 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
     let row = ui.allocate_space(vec2(ui.available_width(), theme::ROW)).1;
     let w = (row.width() - 3.0 * (k - 1) as f32) / k as f32;
     let fine = if step < 0.002 { 1e4 } else { 1e3 };
-    let shown = move |v: f64| trim((v * fine).round() / fine);
+    let round = move |v: f64| (v * fine).round() / fine;
     let font = egui::TextStyle::Body.resolve(ui.style());
-    let long = |i: usize| {
-        let text = shown(get(&vals[0], i)) + unit;
-        ui.painter().layout_no_wrap(text, font.clone(), theme::TEXT).size().x
-    };
-    let end = if k > 1 && which.clone().any(|i| long(i) > w - 6.0) { "" } else { unit };
+    let gap = if k > 1 { 3.0 } else { ui.spacing().button_padding.x };
+    let fits = |t: &str| ui.painter().layout_no_wrap(t.into(), font.clone(), theme::TEXT).size().x <= w - 2.0 * gap;
+    let end = if which.clone().all(|i| fits(&(trim(round(get(&vals[0], i))) + unit))) { unit } else { "" };
+    let digits: Vec<Option<usize>> =
+        which.clone().map(|i| fit(round(get(&vals[0], i)), |t| fits(&format!("{t}{end}")))).collect();
     ui.scope(|ui| {
-        if k > 1 {
-            ui.spacing_mut().button_padding.x = 3.0;
-        }
+        ui.spacing_mut().button_padding.x = gap;
         for c in 0..k {
             let i = first + c;
             let now: Vec<f64> = vals.iter().map(|v| get(v, i)).collect();
             let one = now[0];
             let same = now.iter().all(|v| *v as f32 == one as f32);
             let mut x = one;
+            let few = digits[c];
+            let shown = move |v: f64| less(round(v), few);
             let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * c as f32, 0.0), vec2(w, theme::ROW));
             let said = RefCell::new(None);
             let d = DragValue::new(&mut x).speed(step).suffix(end).max_decimals(4).update_while_editing(false);
@@ -78,8 +75,10 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
             let resp = ui.put(r.shrink2(vec2(0.0, 1.0)), mixed(d, same));
             crate::shell::focus::hold(&resp);
             resp.node(|n| n.clear_label());
+            let full = trim(round(one));
+            let resp = if same && shown(one) != full { resp.on_hover_text(full + unit) } else { resp };
             if (2..=3).contains(&k) && h != Hint::Auto {
-                let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };
+                let c = theme::AXES[if k == 3 || flat { i } else { i * 2 }];
                 let bar = egui::Rect::from_min_size(r.min + vec2(1.0, 4.0), vec2(2.0, r.height() - 8.0));
                 ui.painter().rect_filled(bar, 1.0, c.gamma_multiply(0.85));
             }
@@ -138,10 +137,10 @@ pub(super) fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
             out = Some(Change::Each(vals.iter().map(each).collect()));
         }
         let own: Vec<Value> = vals.iter().filter(|v| v.is_array() == three).cloned().collect();
-        let c = if own.len() == vals.len() { vector(ui, f.hint, vals) } else { None };
+        let c = if own.len() == vals.len() { vector(ui, f.hint, vals, false) } else { None };
         out = out.take().or(c);
         if own.len() != vals.len() {
-            ui.weak("different kinds of scale");
+            ui.add(egui::Label::new(RichText::new("different kinds of scale").weak()).wrap());
         }
     });
     out

@@ -47,7 +47,7 @@ needs = "springs"
 #[test]
 fn a_part_costs_money_and_changes_the_car() {
     let script = r#"
-        shop = require("skald/race/workshop")
+        shop = require("@racing/workshop")
         shop.start({ money = 500 })
         e = world:spawn({ name = "player", car = "gt" })
         function near(a, b) return math.abs(a - b) < 0.01 * math.abs(b) end
@@ -80,9 +80,9 @@ fn a_championship_ends_and_pays() {
     let cup = "title = \"Cup\"\nprize = [10, 5]\nbonus = [100, 50]\n[[rounds]]\nscene = \"s\"\nlaps = 9\n\
                [[drivers]]\nname = \"Ada\"\nlevel = 0.4";
     let script = r#"
-        race = require("skald/race")
-        series = require("skald/race/series")
-        shop = require("skald/race/workshop")
+        race = require("@racing")
+        series = require("@racing/series")
+        shop = require("@racing/workshop")
         shop.start({ money = 0, free = true })
         e = world:spawn({ name = "player", car = "gt" })
         series.enter("cup", true)
@@ -112,7 +112,7 @@ fn a_championship_ends_and_pays() {
 #[test]
 fn rain_comes_in_the_lap_it_was_planned_for() {
     let script = r#"
-        race = require("skald/race")
+        race = require("@racing")
         e = world:spawn({ name = "player", car = "gt" })
         race.start({
             cars = { e }, watch = true, laps = 3, grid = 0.2, countdown = 0.3,
@@ -134,7 +134,7 @@ fn rain_comes_in_the_lap_it_was_planned_for() {
 #[test]
 fn opponents_follow_the_pace_of_the_player() {
     let script = r#"
-        adapt = require("skald/race/adapt")
+        adapt = require("@racing/adapt")
         adapt.start({ start = 0.5, name = "t" })
         function lap(own, ...)
             local list = { { car = "me", best = own } }

@@ -11,7 +11,7 @@ use crate::{
 };
 use anyhow::{Result, anyhow};
 use egui::Ui;
-use skald_edit::Named;
+use skald_edit::{Named, Over, Project, Turned, actions::Author};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Way {
@@ -62,17 +62,38 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, what: Named, name: &str) {
     }
 }
 pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
-    let (clean, before) = (!cx.ed.docs.p.is_dirty(), cx.ed.docs.p.step_id());
-    let (mut last, mut named, mut trouble) = (None, false, None);
+    turned(cx, &Author::human(), forward, n, &mut |p| if forward { p.redo() } else { p.undo() })
+}
+pub fn turn_of(cx: &mut Cx, by: &Author, forward: bool, over: Over) -> Result<Turned> {
+    let mut out = Ok(Turned::Nothing);
+    turned(cx, by, forward, 1, &mut |p| {
+        out = p.turn_of(by, forward, over);
+        match &out {
+            Ok(Turned::Done { label, .. }) => Some(label.clone()),
+            _ => None,
+        }
+    })?;
+    out
+}
+fn turned(
+    cx: &mut Cx,
+    by: &Author,
+    forward: bool,
+    n: usize,
+    step: &mut dyn FnMut(&mut Project) -> Option<String>,
+) -> Result<Option<String>> {
+    let clean = !cx.ed.docs.p.is_dirty();
+    cx.ed.hear();
+    let (mut last, mut named, mut trouble, mut again) = (None, false, None, vec![]);
     for _ in 0..n {
         let p = &mut cx.ed.docs.p;
-        let was = p.step_id();
-        let label = if forward { p.redo() } else { p.undo() };
+        let label = step(p);
         if label.is_none() {
             trouble = p.take_trouble();
             break;
         }
-        let nr = if forward { p.step_id() } else { was };
+        let nr = p.turned_step(forward);
+        again.push(nr);
         last = label;
         if let Some(moves) = deed::moves(cx, nr) {
             named = true;
@@ -90,8 +111,9 @@ pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
         }
         stay(cx, &[&to, &from]);
     }
+    cx.ed.went(by, forward, &again, last.as_deref().unwrap_or_default());
     if forward {
-        cx.ed.heed_others(before);
+        cx.ed.heed_again(&again);
     }
     cx.ed.review.tidy(&cx.ed.docs.p);
     if named && clean {
@@ -131,7 +153,8 @@ pub(crate) fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
 }
 pub(crate) fn stay(cx: &mut Cx, next: &[&str]) {
     let all = cx.ed.docs.p.named(Named::Scene);
-    let there = |s: &str| all.iter().any(|a| a == s);
+    let brought = cx.ed.docs.p.packs.examples();
+    let there = |s: &str| all.iter().chain(&brought).any(|a| a == s);
     cx.ed.tabs.open.retain(|s| there(s));
     cx.ed.store_tabs();
     if there(&cx.ed.docs.scene) {

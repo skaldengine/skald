@@ -46,7 +46,7 @@ impl Project {
         self.files.iter().filter(|f| !f.1.is_gone()).map(|f| f.0.as_str())
     }
     pub fn has(&self, file: &str) -> bool {
-        self.files.get(file).map_or_else(|| self.game.join(file).is_file(), |f| !f.is_gone())
+        self.files.get(file).map_or_else(|| self.place(file).is_file(), |f| !f.is_gone())
     }
     pub fn scene_files(&self, scene: &str) -> Vec<String> {
         let (main, dir) = (format!("scenes/{scene}.toml"), format!("scenes/{scene}/"));

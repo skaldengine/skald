@@ -39,7 +39,7 @@ impl Project {
         let h = &self.history;
         h.done.iter().chain(h.undone.iter().rev()).map(|s| self.author(s.nr, s.outside)).collect()
     }
-    fn author(&self, nr: u64, outside: bool) -> Author {
+    pub(super) fn author(&self, nr: u64, outside: bool) -> Author {
         if outside { Author::file() } else { self.history.by.get(&nr).cloned().unwrap_or_default() }
     }
     pub fn foreign_since(&self, step: u64) -> Vec<Foreign> {
@@ -54,5 +54,11 @@ impl Project {
             }
         }
         out
+    }
+    pub fn foreign_of(&self, step: u64) -> Vec<Foreign> {
+        let h = &self.history;
+        let Some(s) = h.done.iter().rev().chain(h.undone.iter()).find(|s| s.nr == step) else { return vec![] };
+        let by = self.author(s.nr, s.outside);
+        foreign(s.diffs.iter().map(|d| (d.file.as_str(), &d.old, &d.new)), &by)
     }
 }

@@ -93,14 +93,14 @@ impl Project {
         match self.files.get(file) {
             Some(f) => (!f.is_gone()).then(|| f.text()),
             None => {
-                let path = within(&self.game, file).ok()?;
+                let path = self.brought(file).or_else(|| within(&self.game, file).ok())?;
                 let text = std::fs::read_to_string(path).ok()?;
                 Some(text.strip_prefix('\u{feff}').unwrap_or(&text).replace("\r\n", "\n"))
             }
         }
     }
     pub(in crate::project) fn every_text(&self) -> Vec<String> {
-        let mut all: Vec<String> = self.files().map(String::from).collect();
+        let mut all: Vec<String> = self.files().filter(|f| self.brought(f).is_none()).map(String::from).collect();
         walk(&self.game, "", &mut all);
         all.sort();
         all.dedup();

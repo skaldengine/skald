@@ -1,10 +1,10 @@
-use super::{proposals::Proposals, ways::Ways};
+use super::{News, proposals::Proposals, ways::Ways};
 use skald_edit::{
     Foreign, KeyChange, Project, ThingId,
     actions::{Author, Review, Who},
 };
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -51,7 +51,10 @@ pub struct Told {
 pub struct Pending {
     pub ways: Ways,
     pub proposals: Proposals,
+    pub news: News,
     pub(super) asked: Option<super::reject::Asked>,
+    pub(super) look: Option<super::look::Look>,
+    pub(super) running: Option<(u32, crate::job::Job)>,
     list: Vec<Entry>,
     tasks: Vec<Task>,
     count: u64,
@@ -70,6 +73,10 @@ impl Pending {
     }
     pub fn is_empty(&self) -> bool {
         self.open().next().is_none()
+    }
+    pub(super) fn names(&self) -> BTreeSet<&str> {
+        let made = self.open().map(|e| &e.what.by).chain(self.proposals.open().map(|p| &p.by));
+        made.filter(|by| by.kind == Who::Agent).map(Author::title).collect()
     }
     pub fn waits(&self) -> usize {
         self.len() + self.proposals.open().count()

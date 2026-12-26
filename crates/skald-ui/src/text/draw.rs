@@ -1,6 +1,6 @@
 use super::{
     Color, Flow, Kit, Layout, Style,
-    atlas::ICONS,
+    atlas::{ICON_SLOPE, ICONS},
     face::REACH,
     layout::{Glyph, Object},
     plain::BUILT_IN,
@@ -26,6 +26,7 @@ impl Ui {
         atlas.need(&kit, l.letters());
         let sheet = self.sheet(&atlas.sheet);
         let base = y + l.styles[0].size - rows.start as f32 * l.step;
+        let k = self.k;
         for g in l.glyphs.iter().filter(|g| rows.contains(&g.row)) {
             let a = alpha * ((shown - g.nth as f32) / SOFT).clamp(0.0, 1.0);
             if a <= 0.0 {
@@ -42,7 +43,7 @@ impl Ui {
             } else if let Some(c) = atlas.get((g.face, g.id)) {
                 let r = c.rect.map(|v| v * s.size);
                 let i = self.item([gx + r[0], gy + r[1], r[2], r[3]], fade(s.color, a), 4);
-                (i.uv, i.sheet, i.soft) = (c.uv, sheet, s.shadow);
+                (i.uv, i.sheet, i.soft, i.radius) = (c.uv, sheet, s.shadow, 1.0 / (REACH * s.size * k));
                 (i.param, i.edge, i.color2) = (s.bold / REACH, s.outline / REACH, s.outline_color);
             }
         }
@@ -72,11 +73,11 @@ impl Ui {
         let Some(id) = kit.icon(name) else { return false };
         let mut atlas = kit.atlas.lock().unwrap();
         atlas.need(&kit, [(ICONS, id)].into_iter());
-        let sheet = self.sheet(&atlas.sheet);
+        let (k, sheet) = (self.k, self.sheet(&atlas.sheet));
         if let Some(c) = atlas.get((ICONS, id)) {
             let r = c.rect.map(|v| v * size);
             let i = self.item([x + r[0], y + size + r[1], r[2], r[3]], color, 4);
-            (i.uv, i.sheet, i.soft) = (c.uv, sheet, shadow);
+            (i.uv, i.sheet, i.soft, i.radius) = (c.uv, sheet, shadow, ICON_SLOPE / (size * k));
         }
         true
     }

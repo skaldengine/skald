@@ -7,7 +7,7 @@ skald --game lab dev --scene <topic>
 skald --game lab test <topic>
 ```
 
-It uses the packages `effects` and `platformer`. `python scripts/packages.py` loads both into `packages/` of the repository, in the version that the tests are made for: `scripts/packages.txt` names the commit of [skaldengine/packages](https://github.com/skaldengine/packages).
+It uses the packages `cars`, `effects`, `platformer` and `racing`. `python scripts/packages.py` loads them into `packages/` of the repository, in the version that the tests are made for: `scripts/packages.txt` names the commit of [skaldengine/packages](https://github.com/skaldengine/packages).
 
 The basic models and textures are not in the repository. `skald new` generates the same ones: create a throwaway game and copy its `models/`, `textures/` and `terrain.hgt` here.
 

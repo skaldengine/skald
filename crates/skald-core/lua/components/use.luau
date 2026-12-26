@@ -107,7 +107,7 @@ end
 function Use:start()
     if running then return end
     running = true
-    _objects.free(function()
+    _now.free(function()
         on_tick(step, -45)
         on_draw(paint)
     end)

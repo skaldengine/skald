@@ -20,6 +20,7 @@ Keep `skald dev` running: every file you save appears at once.
 | the levels | `levels.toml`: one character per square, explained at the top of the file |
 | the hint of a level | `hint` in the same file |
 | the rules | `shine` and `try` in `scripts/start.luau` |
+| how stones, sockets and crystals glow | `scripts/components/`: each file is a component that any object can have |
 | the garden around it | `scenes/start.toml` |
 | other keys | `input.toml`. Players change them in the settings too |
 

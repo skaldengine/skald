@@ -1,7 +1,7 @@
 use crate::files::Workspace;
 use crate::{GameInfo, Unsaved, files};
 use anyhow::{Context, Result, anyhow, ensure};
-use skald_packages::Packages;
+use skald_packages::{Packages, moved};
 use skald_render::ShaderFile;
 use std::{
     any::Any,
@@ -59,6 +59,10 @@ impl Folder {
         Self { root, game, art, info, packs, unsaved: Default::default(), left_out: vec![], known: None }
     }
 
+    pub fn switched_on(&self, part: &str, what: &str) -> Result<()> {
+        ensure!(self.packs.switches_on(part), "{}", moved::native(what, part));
+        Ok(())
+    }
     pub fn raw_or_cooked(&self, rel: &str) -> PathBuf {
         let rest = [self.art.clone(), self.root.engine("assets"), self.root.join("cache/basis")];
         let rest = || rest.iter().map(|d| files::place(d, rel)).find(|p| files::exists(p));

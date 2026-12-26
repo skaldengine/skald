@@ -20,6 +20,11 @@ pub struct Limits {
     pub eight: bool,
     pub places: u32,
 }
+impl Limits {
+    pub fn is_small(&self) -> bool {
+        self.built_in && self.vram < 6 << 30
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct SideFamily {
@@ -101,13 +106,15 @@ impl Card {
         unsafe { instance.get_physical_device_properties2(self.phys, &mut p2) };
         let role = self.role.as_ref();
         let vram = role.map_or(self.vram, |r| self.vram.min(r.vram()));
+        let vendor = role.map_or(self.props.vendor_id, |r| r.vendor);
+        let built_in =
+            role.map_or(self.props.device_type != vk::PhysicalDeviceType::DISCRETE_GPU, |r| r.kind != "discrete");
         Ok(Limits {
             name: role.map_or_else(|| self.name.clone(), |r| r.title(&self.name)),
-            vendor: role.map_or(self.props.vendor_id, |r| r.vendor),
+            vendor,
             driver: drv.driver_info_as_c_str()?.to_string_lossy().to_string(),
             vram: less(vram, std::env::var("SKALD_VRAM").ok().as_deref()),
-            built_in: role
-                .map_or(self.props.device_type != vk::PhysicalDeviceType::DISCRETE_GPU, |r| r.kind != "discrete"),
+            built_in,
             scratch_align: asp.min_acceleration_structure_scratch_offset_alignment.max(1) as u64,
             timestamp_ns: self.props.limits.timestamp_period as f64,
             ray_handle: [
@@ -233,6 +240,12 @@ mod tests {
         assert_eq!(way(&lacks(&[], &[])), 2);
         assert_eq!((way(&lacks(&["x"], &[])), way(&lacks(&[], &["x"])), way(&lacks(&["x"], &["x"]))), (1, 1, 1));
         assert_eq!(way(&Lacks { solid: vec!["x".into()], ..Default::default() }), 0);
+    }
+    #[test]
+    fn small_is_a_card_in_the_processor_with_little_memory() {
+        let small = |built_in, vram| Limits { built_in, vram, ..Default::default() }.is_small();
+        assert!(small(true, 4_187_648_000));
+        assert!(!small(true, 16 << 30) && !small(false, 4 << 30));
     }
     #[test]
     fn a_card_is_named_by_a_part_or_a_number() {

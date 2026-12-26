@@ -173,6 +173,12 @@ fn both_panels_for_2d_show_what_they_did() {
     Project::new("flat", "platformer2d").with("platformer").run("flat.json", &[]);
 }
 #[test]
+fn objects_of_a_2d_scene_have_grips_for_body_and_light() {
+    let game = Project::new("grove", "platformer2d").with("platformer");
+    copy(&steps("grove"), &game.0);
+    game.run("grove.json", &["--scene", "grove", "--size", "1366x768"]);
+}
+#[test]
 fn a_project_opens_from_the_first_window() {
     Project::cellar("front").run("front.json", &["--projects"]);
 }
@@ -196,6 +202,12 @@ fn frames_at_rest_are_counted() {
             assert!((500..=610).contains(&scene), "{r}");
         }
     }
+}
+#[test]
+fn the_picture_follows_as_long_as_something_is_dragged() {
+    let said = Project::cellar("drawn").run("drawn.json", &[]);
+    let v: serde_json::Value = serde_json::from_str(&said).unwrap();
+    assert!(v["drawn"].as_u64().unwrap() > 600, "{said}");
 }
 #[test]
 fn everything_that_can_be_clicked_has_a_name() {

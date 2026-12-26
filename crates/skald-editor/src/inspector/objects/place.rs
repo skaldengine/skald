@@ -70,7 +70,7 @@ fn in_world(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, all: &[WorldPlace], one: &(
         hint,
     };
     let help = "Counts from the middle of the scene. The file keeps the place from the parent";
-    let line = row::Row { path: &path, title, help, own: true, ..Default::default() };
+    let line = row::Row { path: &path, title, help, own: true, many: true, ..Default::default() };
     let mut new = None;
     row::show(ui, cx, &line, |_, _| {}, |ui, cx| new = value::ui(ui, cx, &sheet.items, &field, &vals));
     let Some(new) = new else { return };

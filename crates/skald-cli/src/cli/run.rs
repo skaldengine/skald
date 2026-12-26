@@ -92,15 +92,22 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::model::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Assets(o) => tools::assets::run(root, game, &o),
         Cmd::Upgrade(o) => {
-            println!("{}", client::pretty(&tools::upgrade::run(root, game, &o)?));
+            println!("{}", client::pretty(&tools::upgrade::all(root, game, &o)?));
             Ok(())
         }
         Cmd::Types => {
             println!("{}", client::pretty(&tools::types::run(root, game)?));
             Ok(())
         }
-        Cmd::Build(o) => tools::build(root, game, o),
+        Cmd::Build(o) => match tools::may_build(root, game, &o)? {
+            Some(answer) => {
+                println!("{}", client::pretty(&answer));
+                Ok(())
+            }
+            None => tools::build(root, game, o),
+        },
         Cmd::Text(t) => tools::text::run(root, game, &t),
         Cmd::Host(o) => net::host(root, game, o),
         Cmd::Net(c) => net::run(root, game, c),

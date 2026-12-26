@@ -29,7 +29,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-server` | A server without a window, the relay and the list of open games, as a library for `skald host` and as [a program of its own](your-own-server.md). Knows neither a window nor a sound device nor a gamepad |
 | `skald-screen` | Reads, checks and changes [screens](screens.md), and arranges them without a window with the Luau modules of the engine. Not part of a finished game |
 | `skald-packages` | Reads [packages](packages.md) and says which file counts |
-| `skald-fetch` | Loads packages: lists, archives, Git, and the folder on the computer where they stay. Only with the feature `dev`, a finished game does not contain it. Only the commands of [`skald package`](packages.md#commands) call it, a game that is started never does |
+| `skald-fetch` | Loads packages: lists, archives, Git, and the folder on the computer where they stay. Only with the feature `dev`, a finished game does not contain it. Also searches and loads [free assets](free-assets.md). Only [`skald package`](packages.md#commands) and `skald assets` call it, a game that is started never does |
 | `skald-start` | The games of [`skald new`](kinds-of-games.md): their text files, and the generators for their models and textures |
 | `skald-read` | Reads files of other programs for `skald import`: models, figures, motions and pictures, all handed on in the form of glTF. Not part of a finished game |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
@@ -70,7 +70,7 @@ The price: a small function is not inlined into another module on its own. Write
 
 ## Compiling for a browser
 
-`skald-core` and everything below it also compile for `wasm32-unknown-unknown`. A 2D game [already plays in a page](#a-2d-scene-in-a-browser), `skald build` cannot make such a page yet. `scripts/web/check.sh` keeps it that way on GitHub, whenever a crate changes that `skald-core` needs. It works on Linux, loads the C++ compiler of the WASI SDK and calls
+`skald-core` and everything below it also compile for `wasm32-unknown-unknown`. A 2D game [already plays in a page](#a-2d-scene-in-a-browser), [`skald build --web`](#the-page-of-skald-build---web) makes such a page. `scripts/web/check.sh` keeps it that way on GitHub, whenever a crate changes that `skald-core` needs. It works on Linux, loads the C++ compiler of the WASI SDK and calls
 
 ```sh
 cargo check -p skald-core --no-default-features --target wasm32-unknown-unknown --locked
@@ -111,7 +111,7 @@ A second, lighter way of drawing is being built. It needs neither mesh shaders n
 | `scene_types.slang`, `mesh_types.slang`, `lamp_types.slang`, … | The structures. A field that points somewhere is a `Ref<T>`, into the memory of meshes a `MeshRef<T>` |
 | `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in two tables, the scene and the meshes. The values of a pass come from a uniform buffer of 128 bytes |
 | `scene_access.slang` | `scene(pc.f)`, `instance(f, i)`, `mesh(f, i)`, `material(f, i)`, `vertex(m, i)`, `lamp(f, i)`, `air(f)`, `lamps(f)`, `pages(f)` |
-| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `noise_volume()`, the samplers |
+| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `volume(id)` for those with a depth, `noise_volume()`, the samplers |
 | `scene_rays.slang` | The structure for rays. Only shaders that trace include it |
 
 Rules for a shader both ways use:
@@ -210,19 +210,23 @@ A draw that needs another picture for every call, such as the sprites of a 2D sc
 | `pack KIND NAME FILE` | Makes a starter game and puts it into one pack |
 | `play PACK SHADERS FOLDER` | Plays that pack the way the page does, with keys and then with the bot to the end, and draws it with `wgpu` |
 
-The page (`page/`) loads the pack into memory and starts the game from it: `round/` holds the game, the keys and the sound without a window. A picture takes one step of the game. The sound is mixed in the same program and handed to an audio worklet, 0.09 s ahead. It begins with the click on *Play*, because browsers forbid it earlier. When pictures come slower than 40 times a second, the page draws fewer points. Not there yet: saved games, gamepads, touch, scenes in 3D. `tests/web/watch.py` opens the page in Chrome without a window, presses keys, listens, and opens it once more without WebGPU, where it has to say what is missing. A real card rounds the edges of small letters differently from the card in software on GitHub: 0.1 % of the points were more than 8 of 255 apart on an Intel card under Windows. Up to 0.5 % count as the same picture. A branch named `ci-web-draw…` runs all of it on GitHub, the folder of the page is its artifact `play`.
+The page (`page/`) loads the pack into memory and starts the game from it: `round/` holds the game, the keys and the sound without a window. A picture takes one step of the game. The sound is mixed in the same program and handed to an audio worklet, 0.09 s ahead. It begins with the click on *Play*, because browsers forbid it earlier. A browser translates the shaders for the card only when they are drawn with for the first time, which took more than two seconds on an Intel card under Windows. So the page draws behind the title until ten pictures in a row come quickly, and shows *Play* only then. When pictures come slower than 40 times a second, the page draws fewer points. Not there yet: gamepads, touch, scenes in 3D. `tests/web/watch.py` opens the page in Chrome without a window, presses keys, listens, and opens it once more without WebGPU, where it has to say what is missing. A real card rounds the edges of small letters differently from the card in software on GitHub: 0.1 % of the points were more than 8 of 255 apart on an Intel card under Windows. Up to 0.5 % count as the same picture. A branch named `ci-web-draw…` runs all of it on GitHub, the folder of the page is its artifact `play`.
 
 ### The page of `skald build --web`
 
 `tools/build/web/` in `skald-cli` writes [the page of a game](browser.md). The engine in it is a folder of its own, the same for every game: `tests/web/draw.sh` compiles it, `python scripts/web/player.py` puts it into `cache/web/player` with a list of its files and the version, and `python scripts/pack_engine.py --web=FOLDER` takes it into a release as `player/web`.
 
 - `index.html` names everything else, and every other name contains a part of the checksum. So there is one file only that a browser has to ask for again.
-- `page/packs.js` loads the packs, compares size and checksum and tries three times. The bytes stay outside of the memory of the program, `src/ship.rs` reads from them. `files::add` hands in a pack while the game runs.
+- `page/packs.js` loads the packs, compares size and checksum and tries three times. A pack of a later scene is asked for until it comes, and the game waits for it. The bytes stay outside of the memory of the program, `src/ship.rs` reads from them. `files::add` hands in a pack while the game runs.
 - `world:load` of a scene whose pack is not there yet stays where it is, `Game::stands_still` says so, and the page asks for that pack next. On a computer all packs are there from the start, so nothing changes.
-- `page/saves.js` holds the saved games. The database of the browser cannot be read in the middle of a step, so all files are read before the start into `files::user::Shelf`, and every change goes out again in one transaction. Only one tab writes, it holds a lock.
+- `page/saves.js` holds the saved games. The database of the browser cannot be read in the middle of a step, so all files are read before the start into `files::user::Shelf`, and every change goes out again in one transaction. Only one tab writes, it holds a lock. The transaction ends with `commit()`: without it Chrome may throw away what is written while the page closes. The page writes every second of the clock, not of the game, because a slow computer plays slower than the clock.
+- `page/needs.js` says what a browser lacks. What keeps `start.js` itself from running, a missing file, a double click, an old browser, is said by the only script inside `index.html`. The page allows it by its checksum, and a test compares the two.
+- `licences.txt` in the player holds the licence of every package that `cargo metadata` names for it, made by `scripts/licences.py`. A package without a file of its licence gets the usual text of it with the names of its authors. What is no package, such as the C library, is in `docs/licences/`. `tests/web/named.py` compares the text with `cargo tree` and with the packages the program itself names. The page links the file and does not load it, so it is not in the numbers of `skald build --web`.
 - Program and shaders are stored with gzip under the ending `.bin` and unpacked by the page: many servers do not compress, and some unpack a `.gz` on the way without being asked.
 
-`node --test tests/web/page.test.mjs` tests the two scripts without a browser. A branch named `ci-web-build…` builds a game from `skald new`, plays its page in Chrome, saves, loads the page again and opens a second tab.
+`node --test tests/web/page.test.mjs` tests the scripts without a browser. A branch named `ci-web-build…`, `ci-web-saves…` or `ci-web-licences…` builds a game from `skald new` and plays its page in Chrome. `tests/web/kept.py` saves, loads the page again and opens a second tab. It also opens the licences: Chrome then asks the server for `/favicon.ico`, as it does for every bare text file, and only that one request may fail. `tests/web/trouble.py` tries what goes wrong: saves into a file and into another browser, storage that is full, a pack that comes late or never, a browser without WebGPU or without a card, an address without https, a double click on the file, an upload with parts missing.
+
+Chrome on GitHub draws with SwiftShader, a card in software. With `--use-angle=vulkan --disable-vulkan-surface` it finished none of its frames there: the page went on at 60 pictures a second, up to 94 frames waited, and after a few seconds the card was gone, in 31 of 39 sessions. With `--use-angle=swiftshader` none of 21 lost it, and never more than four frames waited. So that one is the first in `WAYS` of `tests/web/look.py`.
 
 ## A frame in 2D
 
@@ -378,19 +382,26 @@ What it leaves behind for the steps that follow:
 
 `surface_seen` in `raster_surface.slang` turns the number of a pixel into what `geometry_resolve.slang` works with, a `VOut` with position, normal, texture coordinates and how fast they change. `v.ids.y` is the material. For a tile of a landscape, a thing with `I_LAND`, that place holds the grounds of the tile instead. `t.motion` is `Rgba16F` here, because a browser cannot write `Rg16F`.
 
-Grass is the same grass as on other cards: the same seeds in the same places, the same models with their levels of detail, the same wind. `seed_shape.slang` decides for both ways how far a copy is seen, how many are left in the distance and what its row in the table of instances says. Only the choice before it is shorter. The processor looks which blocks of 64 copies are near enough and in the picture (`fields/low.rs`), and one compute step goes through these blocks. Copies behind something else are not sorted out there, that happens with their clusters like with everything else. Models higher than 2.5 m stay away until this way has pictures of distant trees.
+Grass is the same grass as on other cards: the same seeds in the same places, the same models with their levels of detail, the same wind. `seed_shape.slang` decides for both ways how far a copy is seen, how many are left in the distance and what its row in the table of instances says. Only the choice before it is shorter. The processor looks which blocks of 64 copies are near enough and in the picture (`fields/low.rs`), and one compute step goes through these blocks. Copies behind something else are not sorted out there, that happens with their clusters like with everything else. At `low` grass ends 6 m from the camera (`quality.grass`), because its pixels cost more than its triangles: a meadow takes 0.11 ms more in `materials` on an Arc A750 at 1280x720, but only 0.03 ms more in `geometry` and `recheck`. Models higher than 2.5 m stay away until this way has pictures of distant trees.
 
 Missing so far: trees and other high copies from fields, relief, pictures of distant trees, decals, glass, hair, water, particles and effects.
 
 ### Light without rays
 
-Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are five passes, all described with `skald-draw`:
+Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. The passes, all described with `skald-draw`:
 
 | Pass | File | What happens |
 |---|---|---|
-| `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog |
-| `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky and fog in one step. There is no G-buffer |
+| `raster clouds` | `raster_clouds.slang` | Only with `[weather]`: a part of the clouds and of their shadow on the land, see [below](#sky-fog-and-clouds-without-rays) |
+| `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog. With `[sky]` or `[weather]` only in every fourth frame |
+| `raster fog` | `raster_fog.slang` | Fog, mists and rooms, summed up along the view in a coarse grid |
+| `raster near` | `raster_near.slang` | How open a place is to the sky within 0.8 m, further away within more, and whether something right beside it takes the sun, both looked up in the depth image at half size and smoothed in two steps |
+| `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky, fog and air in one step. There is no G-buffer |
 | `shadows` | `raster_shadow_choose.slang`, `raster_shadow_draw.slang` | What the sun sees, see [Shadows of the sun](#shadows-of-the-sun) |
+| `raster stars` | `raster_stars.slang` | The stars of `[sky]` at night |
+| `raster waves` | `raster_waves.slang` | Only with water, once: a tile of 256² with waves and foam that every water uses |
+| `raster water` | `raster_water.slang` | Only while water lies in the view: its surface, then its colour and reflection, see [below](#water-without-rays) |
+| `raster rain` | `raster_rain.slang` | Only with `[weather]` or `snowfall`: rain, snow, hail, sand, splashes and drips, see [below](#rain-and-snow-without-rays) |
 | `raster lamps` | `raster_lamp_grid.slang` | Which lamps reach which cell of the grid, see [Lamps without rays](#lamps-without-rays) |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
 
@@ -398,15 +409,63 @@ Material and light need nothing but what the [table above](#drawing-without-mesh
 
 The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
-These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: decals, remembered light, computed air, clouds, wet ground.
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: decals, remembered light.
 
-### Shadows of the sun
+#### Sky, fog and clouds without rays
+
+The tables of the air, the noise and the light of the sky come from the same shaders as on the full way, `air_tables.slang`, `cloud_noise.slang` and `air_ambient.slang`. The clouds and the fog are the same functions, but computed where they cost less:
+
+- **Clouds are a dome.** `raster_clouds.slang` paints them into a map of 512² that covers the sky. Each frame paints one of 64 tiles. A finished dome is blended in while the next one is being painted, so the clouds you see are a few seconds old at 30 frames per second. Wind and a moving camera shift the finished domes, so they do not stand still. A jump of the camera by more than 3 km or a sudden change of weather or light paints all of it at once. `raster/turn.rs` keeps track.
+- **So all clouds are behind everything.** A mountain does not stand in a cloud, and a camera inside one sees it as a sky, not around its own hands. The fog banks of `[weather]` lie in the fog grid near the camera and are a plain layer beyond it.
+- **The shadow of the clouds** is the same map as on the full way, 16 of its 256 rows per frame.
+- **Fog is summed up once.** One step computes a grid of up to 96 × 54 × 48 cells, without a memory for the last frame. Every cell looks at four places of the shadow maps, so that closed rooms stay clear of sunlight in the air and wide openings throw beams. The beams are as coarse as the cells, and lamps do not light the fog.
+
+What sky, clouds and fog should cost on an Intel HD 620 inside 896 × 504 is an estimate from the number of calculations: about 1 ms per frame. Nobody has measured it.
+
+#### Small shadows without rays
+
+`raster_near.slang` lets things stand on the ground. For every second pixel in both directions it follows two lines through the depth image to both sides, 16 looks in all, and measures how much of the sky the neighbourhood leaves free (Jimenez et al. 2016). It looks 0.8 m far, and from 27 m on 3% of the distance, so that houses seen from high above still darken the ground at their walls. The effect fades out between 180 and 300 m. Six more looks go towards the sun for the last centimetres that a shadow map is too coarse for, up to 60 m away. The pattern of the noise repeats every 4 × 4 pixels, and two smoothing steps over 4 pixels remove it, so it does not flicker and needs no memory. Each value carries the distance of its place in 16 bits. `raster_pixels.slang` takes the neighbours whose distance fits, so nothing bleeds over edges.
+
+The openness dims the light of the sky and its reflection, never the sun or lamps. Bright surfaces are dimmed less, because they pass light on to each other. What is not in the picture casts nothing: a thing behind another one or beyond the edge. By the number of calculations it should take about 1 ms on an HD 620 inside 896 × 504. Nobody has measured it.
+
+#### Reflections in the picture
+
+A smooth surface, roughness below 0.4, looks for its reflection in the picture before it takes that of the sky map. `raster_mirror.slang` follows one ray in 16 steps through the depth image, narrows the hit down in four more and takes the colour from the last finished frame at the place where that spot was. So a reflection is one frame old and may itself contain reflections. It passes into the sky map where the ray leaves the picture, ends behind something or the surface gets rougher. What is outside the picture, behind things or seen only from its back is missing in the reflection. The first frame after a cut has only the sky.
+
+It happens inside `raster shade`, only for such pixels and only if `graphics.reflections` is at least `medium`. With `low`, as in the preset `low` meant for an HD 620, smooth surfaces show the sky map alone.
+
+#### Rain and snow without rays
+
+Drops, flakes and splashes are the ones of the full way, `rain.slang`, and so are wet ground, puddles and snow on the land, `material_weather.slang`. What differs is how they learn what lies under a roof. The full way shoots rays from above. Here `shade/roof.rs` draws the scene as the rain sees it, with the pass of the shadows of the sun, into two maps of 1024²: 64 m wide for roofs and porches and 512 m wide for what is far away. The view is slanted like the rain, and the depth in such a map is the height of the place, so `roof.slang` gives the same answers on both ways.
+
+| Rule | Why |
+|---|---|
+| A map stays until the camera leaves its middle, the rain slants differently, something below it changes or pages of a model arrive | Most frames draw none |
+| It is looked at again every 12 frames, the far one every 120 | A door or a cart shelters after a fraction of a second |
+| Figures and glass are not in it | Figures carry their own wetness. Under a roof of glass it rains through, unlike on the full way |
+| Nothing is drawn while it neither rains nor anything is wet | Dry games pay nothing |
+
+Lamps do not light the drops yet. How many drops there are follows `graphics.weather`: half of them in the preset `low`. The estimate for rain at that setting on an HD 620 is 0.5 ms per frame, plus one pass like a shadow map whenever a map is drawn. Nobody has measured it.
+
+#### Water without rays
+
+Lakes and rivers of `[[water]]` and of landscapes are drawn in two steps of the pass `raster water`:
+
+1. **The surface** goes into two images of its own, `face` (direction, foam and which water it is) and `front` (depth). A lake is one piece of 10 × 10 squares. A river uses the band of the full way with every sixth point across, and `raster/water/pieces.rs` leaves out more rows the farther a stretch is away, except where it falls.
+2. **Colour and reflection** are painted over the finished picture, only inside the rectangle that holds all visible water. The first draw multiplies what lies below by the colour that the water swallows on its way, so shallow water shows the ground and deep water its own colour. The second adds the light inside the water, the reflection, the glitter of the sun and foam.
+
+The waves do not come from the simulation of the full way. One tile is computed when the first water appears and then moves over the surface twice, in two sizes and directions, along the current in rivers. The reflection is the map of the sky. From `graphics.reflections` at `half` on, the picture of the frame before lies on top of it, as on wet ground. A camera below the surface sees everything through the colour of the water.
+
+Missing so far: the swell of an open sea and water that runs, both stay level; waves around somebody who walks through; the ground shifted by refraction; light patterns on the ground; spray; lamps on the water; shaders of a game for water. Half a picture of water at `low` is estimated at 0.5 to 0.8 ms per frame on an HD 620. Nobody has measured it.
+
+#### Shadows of the sun
 
 `frame/shade/` draws the scene as the sun sees it, into three square maps around the camera on a weak card and four on others (`Grade` in `cascades.rs`). Each map reaches further than the one before and is coarser. `sun_shadow.slang` reads them with `sun_shadow(f, p, n, px)`: any shader may call it that has the `Frame`. Beyond the last map, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
 
 | Rule | Why |
 |---|---|
 | The maps lie around the camera, not around what it sees | Turning the camera draws nothing anew |
+| Only the finest one moves forward by its own reach when the camera looks down by more than 27 to 49 degrees (`heart` in `cascades.rs`) | Seen from 14 m above, it would otherwise hang in the air, and the shadow of the hero would be four times as coarse and half washed out |
 | A map stands still until the camera leaves its margin, and moves by whole texels | Edges do not crawl |
 | Each map has two images, one for what stands still, one for what moves. The shader takes the higher of both | What stands still is drawn once. `memory.rs` knows which things are in the image and has it drawn again when one is gone or has come to rest |
 | At most one image of still things per frame, the far maps take turns with what moves | No frame has to pay for all |

@@ -36,6 +36,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | see one thing without what stands in front of it | `skald look --only boss` |
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
 | change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
+| know what the human has selected in the editor, show them something | `skald editor state`, `skald object get selected`, `skald editor show car` |
 | let floating objects stand on what is below them | `skald object ground crate barrel` |
 | edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
@@ -64,6 +65,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | get a model without a download | `skald model list`, `skald --game mygame model new box --like crate --wear 0.7` |
 | get an explosion, fire, dust | `skald effect list fire`, `skald --game mygame effect new cold_blast --like explosion --color 0.1,0.3,1` |
+| get a free model, surface or sky from Poly Haven | `skald assets search old chair --picture`, `skald assets add ArmChair_01`, `skald docs free-assets` |
 | bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
 | import again on every save, also straight from Blender | `skald import chair.glb --watch`, `skald blender` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
@@ -104,10 +106,10 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 |---|---|
 | `tests/lab/` | A game with a scene for every feature: `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `minds/`, `effects/`, `lands/`, `biomes/`, `sims/`, `dialogue/`, `quests/`, `texts/`, `screens/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml`, `calm.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `mount`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, `fly`, `overview`, `builder`, `charts`, for 2D `topdown` |
+| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `mount`, `menu`, `glyphs`, `traverse`, `ai`, `fly`, `overview`, `builder`, `charts`, for 2D `topdown` |
 | `crates/skald-2d/`, `crates/skald-core/src/flat/`, `skald-render/src/frame/flat/` | 2D scenes (`[canvas]`): data and rules, world side, frame. `docs/en/2d.md`. Their pictures come from `scripts/flat_art/` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
-| `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world |
+| `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world. The package `cars` switches them on |
 | `crates/skald-sim/`, `crates/skald-core/src/sim/` | Simulations of masses, `docs/en/simulation.md`. The crate computes, the folder in the core draws and connects |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
 | `crates/skald-core/lua/types/` | What every function, value and event of a script means, for completion. The names come from the code, `docs/en/internals/completion.md` |
@@ -130,6 +132,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-render/src/frame/draw/` | The frame, pass by pass. What comes before is in `frame/prepare.rs` |
 | `crates/skald-render/src/paper/`, `crates/skald-render/tests/frames/` | Runs the renderer without a card and compares the list of its commands, *The list of a frame* in `docs/en/architecture.md` |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`, all commands in `table.rs`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
+| `crates/skald-fetch/src/free/`, `crates/skald-cli/src/tools/assets/`, `crates/skald-editor/src/assets/` | Free assets of Poly Haven: list, files and checksums; the commands and `assets.toml`; the window |
 | `crates/skald-draw/`, `crates/skald-gpu/src/steps/`, `crates/skald-wgpu/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machines that carry them out, with Vulkan and in a browser. `docs/en/architecture.md`, *Describing a pass* |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |

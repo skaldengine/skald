@@ -4,21 +4,23 @@ Commit [`{short}`](https://github.com/{repo}/commit/{commit}) from {date}{since}
 
 **Playing together:** the network protocol is 9 from now on, so this version cannot play with older nightlies, 0.2.1 or 0.2.2. Everybody in a game needs the same one.
 
-**New since the nightly of December 25**, in part already in the first one of December 26:
+**New since the second nightly of December 26**, the one from the early morning:
 
-- Intel graphics: the shaders are written the way the driver of Intel understands them. If the graphics card stops all the same, the message of the next start names the step.
-- 3D games no longer demand a graphics card with mesh shaders and ray queries. Without them the picture is simple: materials, sunlight with shadows, sky and smooth edges, but no lamps, reflections, grass, water or effects yet.
-- The editor has windows for the files of a game, for packages, versions, building and the settings of a project, and it knows the keys one is used to from Unity.
-- Scripts can be stopped at a line or at a mistake, with all values in view: in the editor with a click beside the number of the line or F9, in VS Code after `skald vscode`, or with `skald debug`.
-- Every name in the files of a game is English now. `skald upgrade` converts a game and keeps the old files in `cache/upgrade`.
+- Intel graphics inside the processor: Play stopped the graphics card on an Intel UHD. The menus and texts of a game are now drawn in a plainer way there. If the card stops all the same, the next start takes a simpler way by itself, and the editor opens again with your work.
+- 3D games on cards without mesh shaders and ray queries now have lamps with shadows, grass, fog, rain and snow. Water, reflections and effects are still missing there.
+- In the editor a thing follows the mouse while you drag it. Before, only its frame moved. Grips also work in 2D and inside prefabs.
+- Scenes can be made of objects with scripts as components, `skald new --kind puzzle` shows how. The other kinds of games follow.
+- Free models, surfaces and skies can be found and loaded from the editor.
+- Changes of an agent can be looked at in the scene before you accept them.
+- Games for the browser keep their settings and saved games.
 
-**Games made with an older version:** 2D platform games and metroidvanias need one command in the folder of the game: `skald package add platformer`. Games that use slashes, spells or strikes of the engine need `skald package add effects`.
+**Games made with an older version:** 2D platform games and metroidvanias need one command in the folder of the game: `skald package add platformer`. A new game of these two kinds needs the internet the first time, because it loads this package. Games that use slashes, spells or strikes of the engine need `skald package add effects`. Games with cars need `skald package add cars`, games with races `skald package add racing`.
 
 **In a browser:** {player}
 
 **What is not proven**
 
-- No real Intel UHD has shown this version yet, neither in 2D nor in 3D. The same goes for other cards without mesh shaders and ray queries.
+- No real Intel UHD has shown this version yet, neither in 2D nor in 3D. The plainer way was only seen on another card that plays the part of one. The same goes for other cards without mesh shaders and ray queries.
 - The automatic build has no graphics card. It makes, checks and plays a game without a picture.
 - On Linux nobody has run Skald with a graphics card.
 - {tests}

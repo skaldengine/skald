@@ -1,3 +1,5 @@
+mod end;
+
 use super::{
     Opts, Project, again,
     desk::Desk,
@@ -37,17 +39,18 @@ pub struct App {
     desk: Option<Desk>,
     leaving: bool,
     pad: Pad,
+    born: Instant,
     last: Instant,
     watch: Watch,
     bell: EventLoopProxy<Wake>,
-    pub result: Result<()>,
+    result: Result<()>,
 }
 impl App {
     pub fn new(home: &Path, project: Option<Project>, validate: bool, o: Opts, bell: EventLoopProxy<Wake>) -> Self {
         let (home, pad, last) = (home.into(), Pad::default(), Instant::now());
         let (panes, front, desk) = (vec![], None, None);
         let (leaving, watch, result) = (false, Watch::default(), Ok(()));
-        Self { home, project, validate, o, panes, front, desk, leaving, pad, last, watch, bell, result }
+        Self { home, project, validate, o, panes, front, desk, leaving, pad, born: last, last, watch, bell, result }
     }
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let root = self.project.as_ref().map_or_else(|| nowhere(&self.home), |p| p.0.clone());
@@ -162,9 +165,9 @@ impl App {
             self.panes.iter_mut().for_each(|p| p.due = p.due.min(soon));
         }
         let (keys_before, mut main, mut others) = (d.views.keys(), false, false);
-        for i in 0..self.panes.len() {
+        for i in d.shell.order() {
             let p = &mut self.panes[i];
-            if !(i == 0 && due) && p.due > now {
+            if !(i == 0 && due) && p.due > now && !d.shell.owes(i) {
                 continue;
             }
             let Some(size) = p.fit()? else {
@@ -210,9 +213,9 @@ impl App {
             let _ = d.shell.ed.docs.keep(0.0);
             d.shell.store(true);
             d.game.iter_mut().for_each(|s| s.store(true));
-            if let Some(p) = d.next.take() {
-                let words = [("--mute", self.o.mute), ("--validate", self.validate)];
-                again::start(p, &words.iter().filter(|w| w.1).map(|w| w.0).collect::<Vec<_>>())?;
+            let next = d.next.take();
+            if let Some(p) = next {
+                again::start(p, &self.words())?;
             }
             el.exit();
         }
@@ -264,6 +267,7 @@ impl ApplicationHandler<Wake> for App {
                 d.shell.ed.play.captured &= d.shell.ed.play.screen.at != Some(i);
             }
             WindowEvent::ModifiersChanged(m) => self.pad.holds(m.state()),
+            WindowEvent::Focused(true) => d.shell.enter(i),
             _ => {}
         }
         let play = &d.shell.ed.play;

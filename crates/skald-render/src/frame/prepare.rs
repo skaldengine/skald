@@ -1,4 +1,7 @@
-use super::{Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things};
+use super::{
+    Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things,
+    weather::Weather,
+};
 use crate::{Renderer, View, gpu_types::InstanceGpu};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
@@ -59,7 +62,7 @@ impl Renderer {
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
-        let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
+        let whole = [&t.hdr[cur], &*t.full.ldr].map(|i| [i.w(), i.h()]);
         self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut lists = std::mem::take(&mut self.lists);
@@ -84,7 +87,8 @@ impl Renderer {
             part!("fields");
             let sheet = |mesh| self.portraits.index(&self.res, mesh);
             let fields = if full { self.fields.list(cmd, &self.res, v, &sheet)? } else { Default::default() };
-            let mut low = if full { Default::default() } else { self.fields.low(cmd, &self.res, v, &eye)? };
+            let near = self.quality.grass;
+            let mut low = if full { Default::default() } else { self.fields.low(cmd, &self.res, v, &eye, near)? };
             let copies = (fields.at != 0 || low.fields != 0).then_some(self.stats.copies);
             if let Some(r) = self.passes.rays.as_mut().filter(|_| copies.is_some()) {
                 r.geometry.sieve.allow_fields(&self.gpu)?;
@@ -116,9 +120,16 @@ impl Renderer {
         let Passes { common, raster, .. } = &mut *self.passes;
         let shades = match raster {
             Some(r) => {
+                r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
                 let (meshes, lamps) = (&self.res.meshes[..], common.lamps.table());
-                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, fresh, lamps };
+                let look = -eye.view.row(2).truncate();
+                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, look, fresh, lamps };
+                if v.air.shelter && Weather::falls(v, things) {
+                    r.shadows.roofs.aim(&self.gpu, v.air.gpu.rain_dir.into(), &stage, self.live)?;
+                } else {
+                    r.shadows.roofs.forget();
+                }
                 r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
             }
             None => 0,

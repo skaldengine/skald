@@ -1,7 +1,7 @@
-use super::{GROUPS, call, help, in_group, voice, words};
+use super::{GROUPS, all, call, help, in_group, voice, words};
 use crate::{boot, client, place::Place};
 use anyhow::{Result, anyhow};
-use skald_edit::actions::{ALL, Action, Kind, meant};
+use skald_edit::actions::{Action, Kind, meant};
 
 const SHARED: [&str; 2] = ["edit", "land"];
 
@@ -54,7 +54,7 @@ impl Line {
         let (group, name) = (&self.words[0], &self.words[1]);
         let short = |a: &'static Action| &a.name[group.len() + 1..];
         in_group(group).find(|a| short(a) == name).ok_or_else(|| {
-            let near = meant(&format!("{group}.{name}"), ALL.iter().map(|a| a.name));
+            let near = meant(&format!("{group}.{name}"), all().map(|a| a.name));
             let near = near.map(|n| format!(", did you mean '{}'?", help::spoken(n))).unwrap_or(".".into());
             anyhow!("there is no command 'skald {group} {name}'{near} 'skald {group}' lists all of them")
         })

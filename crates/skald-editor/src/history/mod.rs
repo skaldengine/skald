@@ -34,7 +34,7 @@ impl Panel for History {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         conflicts(ui, cx);
         let (list, at) = cx.ed.docs.p.steps();
-        let by = cx.ed.docs.p.authors();
+        let all_by = cx.ed.docs.p.authors();
         if list.is_empty() {
             let more = "Everything you change appears here. A click goes back to that moment";
             return widgets::empty(ui, icons::CLOCK_COUNTER_CLOCKWISE, "No steps yet", more);
@@ -48,13 +48,13 @@ impl Panel for History {
         area.show_rows(ui, HIGH, n, |ui, range| {
             for i in range {
                 let text = if i == 0 { "Opened" } else { list[i - 1].0 };
-                let by = i.checked_sub(1).map(|i| &by[i]).filter(|by| by.kind != Who::Human);
+                let by = i.checked_sub(1).map(|i| &all_by[i]).filter(|by| by.kind != Who::Human);
                 let picture = cx.ed.album.get(ui.ctx(), if i == 0 { 0 } else { ids[i - 1] });
                 let resp = row(ui, text, by, [i, at, n], picture);
                 if resp.clicked() {
                     go = Some(i);
                 }
-                if let Some(by) = by.filter(|_| i <= at) {
+                if let Some(by) = i.checked_sub(1).filter(|_| i <= at).map(|i| &all_by[i]) {
                     resp.context_menu(|ui| back = menu(ui, by, ids[i - 1], moved[i - 1]).or(back.take()));
                 }
             }
@@ -137,14 +137,14 @@ fn row(
     if let Some(p) = &picture {
         crate::pictures::cover_round(ui, p, frame, CornerRadius::same(3));
     }
-    g.text(mid + vec2(78.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
-    if let Some(by) = by {
+    let name = by.map(|by| widgets::cut(ui, by.title(), 11.0, theme::AGENT, 110.0));
+    let side = name.as_ref().map_or(6.0, |n| n.size().x + 32.0);
+    let title = widgets::cut(ui, text, 12.5, ink, r.width() - 95.0 - side);
+    g.galley(mid + vec2(78.0, -title.size().y / 2.0), title, ink);
+    if let Some(name) = name {
         let at = r.right_center() - vec2(12.0, 0.0);
         g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::AGENT);
-        let name = widgets::cut(ui, by.title(), 11.0, theme::AGENT, 110.0);
-        let back = Rect::from_min_size(at - vec2(name.size().x + 14.0, 10.0), vec2(name.size().x + 6.0, 20.0));
-        g.rect_filled(back, 0.0, if fill == Color32::TRANSPARENT { theme::PANEL } else { fill });
-        g.galley(back.min + vec2(3.0, 10.0 - name.size().y / 2.0), name, theme::AGENT);
+        g.galley(at - vec2(name.size().x + 11.0, name.size().y / 2.0), name, theme::AGENT);
     }
     let resp = match picture {
         Some(p) => resp.on_hover_ui(|ui| drop(ui.image((p.id(), p.resolution_vec2() * 1.6)))),
@@ -161,7 +161,7 @@ fn conflicts(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.docs.p.conflicts().to_vec();
     let mut settle = vec![];
     if all.len() > 1 {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.add_space(8.0);
             ui.label(theme::strong(format!("{} conflicts", all.len())));
             for (text, theirs) in [("Keep all mine", false), ("Take all theirs", true)] {

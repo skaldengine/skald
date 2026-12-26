@@ -100,12 +100,14 @@ impl Drop {
         let turns = matches!(a.kind, AssetKind::Model | AssetKind::Effect);
         for id in own {
             if let Some(e) = w.get_mut(id) {
+                let before = (e.pos, e.rot);
                 e.pos += by;
                 if mods.shift && turns {
                     e.rot = f.turn_out(Quat::from_rotation_arc(Vec3::Y, self.up));
                 } else if turns {
                     (e.rot, self.up) = (f.turn_out(Quat::IDENTITY), Vec3::Y);
                 }
+                cx.ed.sync.posed |= before != (e.pos, e.rot);
             }
         }
     }
@@ -231,13 +233,14 @@ pub fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
     }
     anyhow::ensure!(!from.is_empty(), "This has no model whose materials could be replaced");
     let label = format!("Paint {} with {name}", cx.ed.docs.name(i));
+    let whole = if crate::edits::objects::is_object(&cx.ed.docs.p, i) { i } else { i.thing.into() };
     cx.ed.docs.p.transact(&label, |p| {
         for f in &from {
             let v = if f == name { None } else { Some(json!(name)) };
             let path = format!("paint.{f}");
             match v {
-                Some(v) => p.set(i.thing, &path, v)?,
-                None => p.unset(i.thing, &path)?,
+                Some(v) => p.set(whole, &path, v)?,
+                None => p.unset(whole, &path)?,
             }
         }
         Ok(())

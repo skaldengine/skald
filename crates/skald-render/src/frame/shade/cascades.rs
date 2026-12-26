@@ -6,6 +6,7 @@ const MARGIN: f32 = 1.15;
 const TOWARDS: f32 = 600.0;
 const BELOW: f32 = 2.0;
 const DOTS: i32 = 1024;
+const DOWN: [f32; 2] = [0.45, 0.75];
 const WEAK: u64 = 5 << 30;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -41,6 +42,11 @@ impl Grade {
     pub fn of(gpu: &Gpu) -> Self {
         if gpu.limits.built_in || gpu.limits.vram < WEAK { BASIC } else { MODEST }
     }
+}
+
+pub fn heart(eye: Vec3, look: Vec3, reach: f32) -> Vec3 {
+    let down = ((-look.y - DOWN[0]) / (DOWN[1] - DOWN[0])).clamp(0.0, 1.0);
+    eye + look * reach * down
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]

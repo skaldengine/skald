@@ -1,7 +1,7 @@
 use super::Hand;
 use skald_core::{
     files::Workspace,
-    scene::object::{Owner, Want, look, own},
+    scene::object::{Component, Owner, Want, look, own},
     script::declared,
 };
 use skald_edit::{Item, json};
@@ -43,6 +43,17 @@ pub(super) fn pick(h: &mut Hand, path: &str) -> Item {
 pub(super) fn panel(h: &Hand, name: &str) -> Elements {
     h.shell.elements().part(name)
 }
+pub(super) fn needed(component: &Component) -> serde_json::Map<String, serde_json::Value> {
+    let must = component.fields.iter().filter(|f| f.must).map(|f| {
+        let value = match &f.want {
+            Want::Number => json!(2),
+            Want::Choice(words) => json!(words[0]),
+            _ => json!("something"),
+        };
+        (f.name.clone(), value)
+    });
+    must.collect()
+}
 fn plain(name: &str) -> String {
     let text = name.replace('_', " ");
     text[..1].to_uppercase() + &text[1..]
@@ -55,16 +66,7 @@ fn every_component_shows_all_its_fields() {
     let all: Vec<_> = h.shell.ed.docs.p.components.iter().cloned().collect();
     assert!(all.len() > 20);
     for component in all {
-        let must = component.fields.iter().filter(|f| f.must).map(|f| {
-            let value = match &f.want {
-                Want::Number => json!(2),
-                Want::Choice(words) => json!(words[0]),
-                _ => json!("something"),
-            };
-            (f.name.clone(), value)
-        });
-        let with: serde_json::Map<_, _> = must.collect();
-        let add = json!({ "name": component.name, "with": with });
+        let add = json!({ "name": component.name, "with": needed(&component) });
         assert!(h.shell.ed.act_on("component.add", &[one], add).is_some(), "{}", component.name);
         h.frames(3);
         let seen = panel(&h, "Inspector");

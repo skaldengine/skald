@@ -10,6 +10,7 @@ pub fn name(ui: &mut Ui, cx: &mut Cx, now: &str, same: bool) -> Option<Change> {
     let mut out = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
+        ui.spacing_mut().button_padding.x = 4.0;
         let w = ui.available_width() - 25.0;
         ui.allocate_ui(vec2(w, ROW), |ui| out = text::line(ui, now, same).map(|t| Change::All(json!(t))));
         let menu = ui.menu_button(RichText::new(icons::CROSSHAIR).size(12.5), |ui| {
@@ -58,7 +59,8 @@ pub fn point(ui: &mut Ui, cx: &mut Cx, f: &Field, vals: &[Value], same: bool) ->
         out = if named {
             name(ui, cx, vals[0].as_str().unwrap_or_default(), same)
         } else {
-            numbers::vector(ui, if f.hint == Hint::Point { Hint::Step(0.02, " m") } else { f.hint }, vals)
+            let hint = if f.hint == Hint::Point { Hint::Step(0.02, " m") } else { f.hint };
+            numbers::vector(ui, hint, vals, cx.ed.look.flat)
         };
     });
     out

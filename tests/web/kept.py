@@ -7,10 +7,12 @@ from watch import Tab, tell
 
 UNDER = "skald/kept"
 READY = "return document.getElementById('note').hidden && !document.getElementById('play').hidden"
-TOLD = "const t = document.getElementById('told'); return t.hidden ? '' : t.textContent"
+TOLD = "const t = document.getElementById('told'); return t.hidden ? '' : document.getElementById('said').textContent"
 WRITE = "store.mark = 7 require('skald/save').write('one', { name = 'By the mill' }) return 1"
 READ = "local save = require('skald/save') local s = save.list()[1] " \
     "return `{store.mark} {s and s.name} {s and s.scene} {s and save.picture(s.slot)}`"
+LICENCES = "#licences a"
+ICON = "/favicon.ico"
 SCRIPTS = "return [document.scripts.length, document.title, document.querySelector('h1').textContent]"
 SIZES = "return performance.getEntriesByType('resource').map((r) => [r.name.split('/').pop(), r.encodedBodySize])"
 
@@ -25,6 +27,17 @@ def begin(tab):
         return seen
     tab.click("#play")
     return tab.until(lambda s: s["pictures"] > 10)
+
+
+def licences(tab):
+    text = tab.opened(LICENCES)
+    said, end = tab.console(), time.time() + 5
+    while not any(ICON in c for c in said) and time.time() < end:
+        time.sleep(0.5)
+        said += tab.console()
+    bad = [c for c in said if c.startswith("SEVERE") and ICON not in c]
+    fine = text.startswith("text/plain") and len(text) > 500_000 and "Sébastien Crozet" in text and not bad
+    tell("The page links the licences of the engine", fine, f"{len(text)} letters, {text[:60]!r}, {bad}")
 
 
 def works(base):
@@ -43,13 +56,14 @@ def kept(base):
     with Tab(base, look.WAYS[0]) as tab:
         tab.until(lambda s: s.get("stage") == "ready")
         scripts, title, head = tab.run(SCRIPTS)
-        text = f"{scripts} script on the page, the title is {title}"
-        tell("A title with a script in it is only text", scripts == 1 and "<script>" in title and title == head, text)
+        text = f"{scripts} scripts on the page, both ours, the title is {title}"
+        tell("A title with a script in it is only text", scripts == 2 and "<script>" in title and title == head, text)
         tell("The page is ready to play", tab.run(READY), "the button is there")
         sizes = dict(tab.run(SIZES))
         whole = sum(sizes.values())
         tell("The first picture needs less than 15 MB", 0 < whole < 15e6, f"{whole / 1e6:.1f} MB, {sizes}")
         tab.page("page_of_the_build")
+        licences(tab)
         begin(tab)
         asked(tab, WRITE)
         time.sleep(3)
@@ -95,4 +109,5 @@ def main():
     sys.exit(not all(n[0] for n in watch.NOTES))
 
 
-main()
+if __name__ == "__main__":
+    main()

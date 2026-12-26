@@ -4,7 +4,7 @@ use crate::{
     edits::objects::{self, is_object},
     theme::icons,
 };
-use skald_edit::Item;
+use skald_edit::{Item, Project};
 
 pub const ACTIONS: &[Action] = &[Action::new("edit.paste_child", "Paste as child", "", paste_child)
     .icon(icons::CLIPBOARD_TEXT)
@@ -14,7 +14,9 @@ pub const ACTIONS: &[Action] = &[Action::new("edit.paste_child", "Paste as child
     })];
 
 pub fn address(cx: &Cx, item: Item) -> Option<String> {
-    let p = &cx.ed.docs.p;
+    named(&cx.ed.docs.p, item)
+}
+pub fn named(p: &Project, item: Item) -> Option<String> {
     if let Some((all, i)) = p.object_at(item) {
         return Some(p.object_address(&all, i));
     }

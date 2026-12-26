@@ -252,7 +252,7 @@ impl Session {
             return;
         }
         self.saved = Instant::now();
-        let text = serde_json::to_vec_pretty(&w.store).map_err(std::io::Error::from);
+        let text = serde_json::to_vec_pretty(w.store_of_game()).map_err(std::io::Error::from);
         self.disk.write(p.clone(), text);
         w.store_dirty = self.disk.failed(now);
     }

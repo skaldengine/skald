@@ -14,6 +14,21 @@ impl Shell {
             self.ed.leave();
         }
     }
+    pub fn enter(&mut self, win: usize) {
+        let others = self.wins.iter_mut().enumerate().filter(|(i, _)| *i != win);
+        others.for_each(|(_, w)| w.owes |= focus::hand_over(&w.ctx).is_some());
+        if self.wins.iter().any(|w| w.owes) {
+            wake::draw();
+        }
+    }
+    pub fn owes(&self, win: usize) -> bool {
+        self.wins.get(win).is_some_and(|w| w.owes)
+    }
+    pub fn order(&self) -> Vec<usize> {
+        let mut all: Vec<_> = (0..self.wins.len()).collect();
+        all.sort_by_key(|i| !self.owes(*i));
+        all
+    }
     pub fn may_close(&mut self, win: usize) -> bool {
         let Some(w) = self.wins.get_mut(win) else { return true };
         w.owes |= focus::hand_over(&w.ctx).is_some();

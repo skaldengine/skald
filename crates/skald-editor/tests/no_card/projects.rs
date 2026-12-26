@@ -1,8 +1,12 @@
 use skald_editor::{
     egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2},
-    projects::{Projects, Shelf},
+    packages::One,
+    projects::{Projects, Shelf, make::LOAD},
 };
-use std::{path::PathBuf, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 struct Front(Projects, f64);
 impl Front {
@@ -28,6 +32,38 @@ fn front(s: &Shelf) -> Front {
     (0..4).for_each(|_| f.frame(vec![]));
     f
 }
+fn asks_there(dir: &Path, yes: bool, _: &dyn Fn(&str)) -> anyhow::Result<Vec<One>> {
+    let asks = !yes && dir.to_string_lossy().contains("skald-asks");
+    let lamps = One { name: "lamps".into(), version: "1.0.0".into(), by: "mira".into(), ..One::default() };
+    Ok(if asks { vec![lamps] } else { vec![] })
+}
+fn until<T>(f: &mut Front, mut found: impl FnMut(&mut Projects) -> Option<T>) -> T {
+    (0..3000)
+        .find_map(|_| {
+            std::thread::sleep(Duration::from_millis(20));
+            f.frame(vec![]);
+            found(&mut f.0)
+        })
+        .expect("nothing after a minute")
+}
+#[test]
+fn packages_of_others_are_shown_before_a_new_project_loads_them() {
+    LOAD.get_or_init(|| asks_there);
+    let d = std::env::temp_dir().join(format!("skald-asks-{}", std::process::id()));
+    std::fs::remove_dir_all(&d).ok();
+    let mut f = front(&Shelf::apart(&d));
+    f.click("Empty");
+    f.click("Create project");
+    until(&mut f, |p| p.find_text("Load these packages?"));
+    assert!(f.0.find_text("lamps 1.0.0").is_some() && f.0.chosen().is_none());
+    f.click("Not now");
+    assert!(f.0.find_text("It needs lamps, and nothing was loaded").is_some() && f.0.chosen().is_none());
+    f.click("Load again");
+    until(&mut f, |p| p.find_text("Load these packages?"));
+    f.click("Yes, load them");
+    assert_eq!(until(&mut f, Projects::chosen), d.join("projects/mygame"));
+    std::fs::remove_dir_all(d).ok();
+}
 #[test]
 fn a_screen_reader_gets_the_window_only_after_asking() {
     let d = std::env::temp_dir().join(format!("skald-voice-{}", std::process::id()));
@@ -51,13 +87,7 @@ fn a_project_is_made_and_found_again() {
     let mut f = front(&shelf);
     f.click("Empty");
     f.click("Create project");
-    let made: PathBuf = (0..3000)
-        .find_map(|_| {
-            std::thread::sleep(Duration::from_millis(20));
-            f.frame(vec![]);
-            f.0.chosen()
-        })
-        .expect("no project after a minute");
+    let made: PathBuf = until(&mut f, Projects::chosen);
     assert_eq!(made, shelf.projects.join("mygame"));
     assert!(made.join("game.toml").is_file() && made.join("AGENTS.md").is_file());
     shelf.remember(&made);

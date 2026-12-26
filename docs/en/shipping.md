@@ -76,7 +76,7 @@ leave_out = ["probe"]          # the scene for trying things out
 | `lands/` | Heights and pictures too. Of each landscape the computed raster comes along, so no player waits for its erosion |
 | `models/`, `textures/`, skies | Prepared for the graphics card, and only what is used |
 | `packages/` | The packages the game uses, without their example scenes |
-| `bots/`, `pictures/`, `imports.toml`, `art/` | No |
+| `bots/`, `pictures/`, `imports.toml`, `assets.toml`, `art/` | No |
 | Scenes named in `leave_out` | No. Their scripts yes |
 | Notes, `.blend` files, `README.md` | No |
 
@@ -163,7 +163,7 @@ There is no version for [macOS](limitations.md#hardware).
 
 ## Licence and credits
 
-Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you: you can sell it and keep its source closed. The finished game contains a part of the engine, and with it work of others, such as the shaders of FSR 3.1 by AMD (MIT). Their licences ask that their text comes along: copy `LICENSE` and the folder `licences/` of the engine into the folder of the finished game. If you have built Skald from its sources, `python scripts/pack_engine.py` makes both.
+Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you: you can sell it and keep its source closed. The finished game contains a part of the engine, and with it work of others, such as the shaders of FSR 3.1 by AMD (MIT). Their licences ask that their text comes along: copy `LICENSE` and the folder `licences/` of the engine into the folder of the finished game. If you have built Skald from its sources, `python scripts/pack_engine.py` makes both. A page of `skald build --web` brings its texts along by itself, see [the finished page](browser.md#the-finished-page).
 
 We would be glad to find "Made with Skald" in the credits of your game. This is a request, not a condition. A game from `skald new` shows the line in its pause menu, from `scripts/start.luau`.
 

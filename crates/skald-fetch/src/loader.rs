@@ -1,6 +1,6 @@
 use crate::{
     disk,
-    download::Load,
+    download::{Load, Told},
     fail::{Code, Fail, Result, clean},
     git::{Git, Work, check_point},
     github::Repo,
@@ -52,7 +52,7 @@ impl Loader<'_> {
         let zip = self.store.work(&format!("{}.zip", slot.folder))?;
         let (url, login) = (archive.url.as_str(), registry.login.as_ref());
         let load = Load { net, open: self.store.open, url, login, to: &zip, watch: self.watch };
-        load.exact(archive.size, &archive.sha256.to_string()).map_err(|e| registry.explain(e))?;
+        load.exact(archive.size, Told::Sha256(&archive.sha256.to_string())).map_err(|e| registry.explain(e))?;
         let staged = self.store.work(&format!("{}.new", slot.folder))?;
         let ready = self.unpack(&zip, &staged, From::List).and_then(|()| self.check(&staged, locked));
         disk::remove(&zip)?;

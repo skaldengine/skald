@@ -48,6 +48,7 @@ impl Painter {
         for p in p.iter().flatten() {
             cmd.sampled(&[p]);
         }
+        cmd.mark("interface");
         let points = d.size.map(|v| v as f32 / d.scale);
         cmd.render(&[Attach { img: c.image()?, clear: Some([0.0, 0.0, 0.0, 1.0]) }], None, |cmd| {
             for s in &d.shapes {

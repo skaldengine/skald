@@ -1,5 +1,6 @@
 mod changes;
 pub mod screen;
+mod told;
 mod window;
 
 pub use window::badge;

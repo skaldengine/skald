@@ -1,5 +1,6 @@
 mod acts;
 mod again;
+mod agents;
 mod app;
 mod bare;
 mod checks;
@@ -13,6 +14,7 @@ mod held;
 mod input;
 mod pace;
 mod perform;
+mod permit;
 mod play;
 mod rewind;
 mod script;
@@ -104,7 +106,7 @@ fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result
     ev.set_control_flow(ControlFlow::Poll);
     let mut app = app::App::new(home, project, validate, o, ev.create_proxy());
     ev.run_app(&mut app)?;
-    app.result
+    app.end()
 }
 struct Fell(Option<PathBuf>);
 impl Drop for Fell {

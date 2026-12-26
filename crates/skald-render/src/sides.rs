@@ -1,15 +1,16 @@
 use crate::{
-    Overlay, Part, Quality, Rare, Renderer, View,
+    Overlay, Part, Quality, Rare, Renderer, Sheet, View,
     frame::{
         Effects, Passes,
         flat::{Flat, Set},
-        ui::alone,
+        ui::{Font, alone},
     },
     own::{ShaderFile, Shelf},
     show,
 };
 use anyhow::{Context, Result};
-use skald_gpu::{Gpu, Image, Pipelines, Swapchain};
+use skald_asset::Texture;
+use skald_gpu::{Gpu, Image, Menus, Pipelines, Swapchain};
 use std::{
     ops::{Deref, DerefMut},
     path::PathBuf,
@@ -114,6 +115,7 @@ impl Renderer {
             self.pipelines.refresh()?;
             f.paint.effects(&mut self.pipelines)?;
             self.flat = Some(Box::new(f));
+            self.share_art();
         }
         Ok(())
     }
@@ -152,6 +154,15 @@ impl Renderer {
         let mut all = self.flat.iter_mut().chain(&mut self.aside.flat);
         all.try_for_each(|f| f.paint.effects(&mut self.pipelines))
     }
+    pub fn set_font(&mut self, t: &Texture) -> Result<()> {
+        self.font = self.res.texture("font", t)?;
+        if self.gpu.menus() == Menus::Painted {
+            let s = Sheet::empty([t.size[0], t.size[1]], 1);
+            s.put([0, 0, t.size[0], t.size[1]], &t.data[..(t.size[0] * t.size[1]) as usize]);
+            self.letters = Some(Arc::new(s));
+        }
+        Ok(())
+    }
     pub fn is_3d(&self) -> bool {
         self.passes.0.is_some()
     }
@@ -175,7 +186,13 @@ impl Renderer {
         let Some(f) = &mut self.flat else { return Ok(false) };
         let mut cmd = self.gpu.begin()?;
         let ui = views.first().map_or(0, |v| alone(&cmd, &self.res, v));
-        let set = Set { font: self.font, ui, n: self.n, look: &self.look, hdr: self.hdr };
+        let set = Set {
+            font: Font { tex: self.font, px: self.letters.as_deref() },
+            ui,
+            n: self.n,
+            look: &self.look,
+            hdr: self.hdr,
+        };
         f.record(&mut cmd, &mut self.pipelines, (views, parts), out, &set)?;
         let ldr = f.picture().context("there are no render targets")?;
         if let Some(t) = &mut top {

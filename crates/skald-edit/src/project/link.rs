@@ -1,18 +1,49 @@
 use super::{Project, file::Blocks};
-use crate::{Item, ThingId, text::Block};
+use crate::{Item, ThingId, actions::Answer, text::Block};
+use anyhow::{Context, Result};
 use skald_core::{
     assets::Assets,
     scene::{Origin, ThingKind},
     world::Entity,
 };
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 pub type Shown = BTreeMap<String, Blocks>;
 
+#[derive(Clone)]
+pub struct Seen {
+    texts: BTreeMap<String, Arc<str>>,
+    shown: Shown,
+}
+
 impl Project {
     pub fn publish(&mut self, a: &Assets) {
-        a.unsaved.replace(self.unsaved());
-        self.shown = self.files.iter().map(|(n, f)| (n.clone(), f.blocks.clone())).collect();
+        let seen = self.pretended.clone().unwrap_or_else(|| self.seen());
+        a.unsaved.replace(seen.texts);
+        self.shown = seen.shown;
+    }
+    fn seen(&self) -> Seen {
+        let shown = self.files.iter().map(|(n, f)| (n.clone(), f.blocks.clone())).collect();
+        Seen { texts: self.unsaved(), shown }
+    }
+    pub fn seen_after(&mut self, work: impl FnOnce(&mut Self) -> Result<Answer>) -> Result<Seen> {
+        let mut seen = None;
+        self.attempt(true, |p| {
+            let answer = work(p)?;
+            seen = Some(p.seen());
+            Ok(answer)
+        })?;
+        seen.context("nothing came of it")
+    }
+    pub fn pretend(&mut self, seen: Option<Seen>) -> BTreeSet<String> {
+        let before = self.pretended.take().unwrap_or_else(|| self.seen()).texts;
+        let after = seen.as_ref().map_or_else(|| self.unsaved(), |s| s.texts.clone());
+        self.pretended = seen;
+        let other = |name: &&String| before.get(*name) != after.get(*name);
+        before.keys().chain(after.keys()).filter(other).cloned().collect()
     }
     pub fn unsaved(&self) -> BTreeMap<String, Arc<str>> {
         let dirty = self.files.iter().filter(|(_, f)| f.dirty() && !(f.is_gone() && f.disk.is_none()));

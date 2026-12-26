@@ -9,7 +9,7 @@ There are two sorts:
 
 Take something else when a page of its own covers it: [`skald/combat`](scripting.md#skaldcombat) for swords, [`skald/shooter`](weapons.md) for guns, [`skald/traverse`](traversal.md) for climbing, [`skald/ai`](ai.md) for enemies that think, the package [`platformer`](2d.md#the-package-platformer) and [`skald/topdown`](2d.md#skaldtopdown) for figures in 2D.
 
-Nothing here costs anything in a scene that does not use it. Which blocks a kind of game wants is on the page [Which kind of game](kinds-of-games.md). Those for racing, from the workshop to the championship, are in [A racing game](racing-game.md).
+Nothing here costs anything in a scene that does not use it. Which blocks a kind of game wants is on the page [Which kind of game](kinds-of-games.md). Those for racing, from the workshop to the championship, are in [A racing game](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md).
 
 ## A small level, whole
 

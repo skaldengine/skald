@@ -2,6 +2,7 @@ use crate::{
     hands::hands,
     head::{FORMAT, Head, stamp},
     keys::keys,
+    packages::packages,
     scene::{self, Pages},
     script,
     text::{self, Page},
@@ -89,9 +90,24 @@ pub fn plan(files: &Files, engine: &str, objects: bool) -> Result<Plan> {
     Ok(done)
 }
 pub fn speaks_old(game: &Path) -> Result<bool> {
+    let head = std::fs::read(game.join(GAME)).context("no game.toml")?;
+    if !Head::read(&open(GAME, &head)?.0, "0")?.old_words {
+        return Ok(false);
+    }
     let files = files(game)?;
-    let head = Head::read(&open(GAME, files.get(GAME).context("no game.toml")?)?.0, "0")?;
-    Ok(head.old_words && words(&files)?.files != files)
+    Ok(words(&files)?.files != files)
+}
+pub fn hint(game: &Path) -> Option<String> {
+    if crate::unfinished(game) {
+        return Some(
+            "An upgrade of this game was interrupted, so only some of its files are new: run skald upgrade again, it \
+             puts the old files back first. To put them back and stop there: skald upgrade --undo"
+                .into(),
+        );
+    }
+    speaks_old(game).unwrap_or(false).then(|| {
+        "This game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade".into()
+    })
 }
 
 fn everything(files: &Files, notes: &[Note]) -> Result<Plan> {
@@ -121,9 +137,10 @@ fn everything(files: &Files, notes: &[Note]) -> Result<Plan> {
     plan.warn(files, &tables);
     let old = tables.clone();
     let used: Vec<String> = codes.values().flat_map(|page| script::strings(&page.text)).collect();
-    let vehicles = scene::convert(&mut tables, &used)?;
+    let (vehicles, index) = scene::convert(&mut tables, &used)?;
     let own: Vec<String> = codes.keys().filter_map(|f| script::part(f)).map(Into::into).collect();
-    tables.values_mut().try_for_each(|page| keys(page, &own))?;
+    let known = script::Known { vehicles, index, own };
+    tables.values_mut().try_for_each(|page| keys(page, &known.own))?;
     tables.append(&mut cuts);
     tables.values_mut().try_for_each(hands)?;
     for (file, page) in &tables {
@@ -136,7 +153,7 @@ fn everything(files: &Files, notes: &[Note]) -> Result<Plan> {
         codes.into_iter().map(|(f, page)| (f.clone(), (script::moved(&f).unwrap_or(f), page))).collect();
     for (file, (_, page)) in &mut codes {
         let old = Pages::from([(file.clone(), page.clone())]);
-        script::convert(file, page, &vehicles, &own).with_context(|| format!("error in {file}"))?;
+        script::convert(file, page, &known).with_context(|| format!("error in {file}"))?;
         plan.lost(&old, &Pages::from([(file.clone(), page.clone())]), script::comments);
     }
     let mut tables = tables.into_iter().map(|(f, page)| (f.clone(), (f, page))).collect();
@@ -188,19 +205,17 @@ impl Plan {
                 self.look(file, nr as u32 + 1, "a program writes this file, change that program as well");
             }
         }
-        let old = ["[[entity]]", "[[prefab]]", "[[light]]"];
         for (file, bytes) in files {
-            let inside = file.starts_with("packages/");
-            if tables.contains_key(file) || (file.ends_with(".luau") && !inside) {
+            if tables.contains_key(file) || file.ends_with(".luau") || file.starts_with("packages/") {
                 continue;
             }
             let text = String::from_utf8_lossy(bytes);
-            let found = text.lines().position(|l| old.iter().any(|o| l.contains(o)));
-            if let Some(nr) = found {
-                let why = if inside { "this package" } else { "this file" };
-                self.look(file, nr as u32 + 1, format!("{why} still has the old form, change it by hand"));
+            let old = ["[[entity]]", "[[prefab]]", "[[light]]"];
+            if let Some(nr) = text.lines().position(|l| old.iter().any(|o| l.contains(o))) {
+                self.look(file, nr as u32 + 1, "this file still has the old form, change it by hand");
             }
         }
+        self.look_at.extend(packages(files));
     }
     fn lost(&mut self, old: &Pages, new: &Pages, notes: fn(&str) -> Vec<std::ops::Range<usize>>) {
         let words = |text: &str| text.trim_start_matches(['#', '-', ' ']).trim_end().to_string();

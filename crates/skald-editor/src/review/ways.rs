@@ -68,7 +68,7 @@ pub fn choose(cx: &mut Cx, way: Review) {
     });
 }
 fn small_ones(cx: &Cx) -> Vec<u32> {
-    cx.ed.review.proposals.open().filter(|p| !p.large).map(|p| p.nr).collect()
+    cx.ed.review.proposals.open().filter(|p| !p.stands_out()).map(|p| p.nr).collect()
 }
 fn turn(cx: &mut Cx, way: Review) {
     cx.ed.review.turn_to(way);

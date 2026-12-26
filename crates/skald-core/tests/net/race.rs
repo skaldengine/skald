@@ -32,8 +32,8 @@ slots = 6
 "#;
 const SCRIPT: &str = r#"
 net = require("skald/net")
-race = require("skald/race")
-online = require("skald/race/online")
+race = require("@racing")
+online = require("@racing/online")
 online.start({ car = "gt", cars = 5, wait = 2, laps = 9 })
 function places()
     local t = {}

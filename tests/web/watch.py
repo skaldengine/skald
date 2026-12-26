@@ -70,6 +70,18 @@ class Tab:
         found = self.ask("element", {"using": "css selector", "value": css})
         self.ask(f"element/{next(iter(found.values()))}/click", {})
 
+    def opened(self, css):
+        own = look.ask("GET", f"{self.base}/window")
+        self.click(css)
+        new = [w for w in look.ask("GET", f"{self.base}/window/handles") if w != own]
+        if not new:
+            return ""
+        self.ask("window", {"handle": new[0]})
+        text = self.run("return document.contentType + ' ' + document.body.innerText")
+        look.ask("DELETE", f"{self.base}/window")
+        self.ask("window", {"handle": own})
+        return text
+
     def hero(self):
         said = self.run("return window.stage.ask(arguments[0])", HERO)
         return [float(n) for n in re.findall(r"-?\d+\.?\d*(?:e-?\d+)?", said)][:2]
@@ -90,9 +102,12 @@ def recorded(base, number, native):
             print(json.dumps({"flags": way, "seen": seen, "console": tab.console()}, indent=1), flush=True)
             if seen.get("stage") != "done" or seen.get("error"):
                 continue
-            look.WAYS = [way]
             mine = tab.canvas()
             mine.save(OUT / f"picture_{number}.png")
+            if mine.getcolors(1):
+                print("The card in software drew nothing this way, on to the next.", flush=True)
+                continue
+            look.WAYS = [way]
             both = [numpy.asarray(i, dtype=int) for i in (mine, Image.open(native).convert("RGB"))]
             apart = abs(both[0] - both[1])
             other = 100 * (apart.max(2) > 8).mean()
@@ -108,7 +123,8 @@ def played(base):
         if seen.get("stage") != "ready" or seen.get("error"):
             print(json.dumps({"seen": seen, "console": tab.console()}, indent=1))
             return tell("The game loads", False, str(seen))
-        tell("The game loads", True, f"{seen['load_ms']:.0f} ms loading, {seen['open_ms']:.0f} ms opening")
+        parts = ", ".join(f"{seen[k + '_ms']:.0f} ms {k}" for k in ("load", "open", "warm"))
+        tell("The game loads", True, parts)
         tab.click("#play")
         tab.until(lambda s: s["pictures"] > 30)
         time.sleep(4)

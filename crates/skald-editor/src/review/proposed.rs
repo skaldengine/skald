@@ -1,11 +1,11 @@
-use super::{card::short, head, proposals::Proposal, ways::small};
+use super::{card::short, errand, head, look, proposals::Proposal, ways::small};
 use crate::{
     editor::Cx,
     named::Named,
     theme::{self, icons},
     toast::Tone,
 };
-use egui::{Align2, Area, Color32, Context, Frame, Id, Margin, Order, RichText, Role, Stroke, Ui, vec2};
+use egui::{Color32, Context, Frame, Margin, RichText, Role, Stroke, Ui};
 use skald_edit::{Value, actions::Author};
 
 const LINES: usize = 14;
@@ -42,6 +42,9 @@ pub(super) fn list(ui: &mut Ui, cx: &mut Cx) {
             if b.clicked() {
                 accept(cx, &nrs);
             }
+            if all.iter().filter(|p| look::can(p)).count() > 1 && look::button(ui, &format!("Preview {title}")) {
+                look::start(cx, &all, title);
+            }
         });
         let who = if by.task.is_some() { format!("{} asks", by.title()) } else { "asks first".into() };
         ui.label(RichText::new(format!("{who}, nothing of this has happened yet")).size(11.5).color(theme::AGENT));
@@ -59,10 +62,19 @@ fn card(ui: &mut Ui, cx: &mut Cx, p: &Proposal) {
             if small(ui, icons::X, &format!("Reject {}", p.id()), "Reject. Nothing happens") {
                 reject(cx, &[p.nr]);
             }
-            if small(ui, icons::CROSSHAIR, &format!("Show {}", p.id()), "Show what it is about") {
+            if !p.is_outside() && small(ui, icons::CROSSHAIR, &format!("Show {}", p.id()), "Show what it is about") {
                 show(cx, p.nr);
             }
+            if look::can(p) && look::button(ui, &format!("Preview {}", p.id())) {
+                look::start(cx, std::slice::from_ref(p), &p.label);
+            }
         });
+        for line in p.about.iter().take(LINES) {
+            ui.label(RichText::new(line).size(11.5).color(theme::WEAK));
+        }
+        if p.about.len() > LINES {
+            ui.weak(format!("and {} more", p.about.len() - LINES));
+        }
         if let Some(why) = &p.why {
             ui.label(RichText::new(format!("This did not work: {why}")).size(11.5).color(theme::BAD));
         }
@@ -110,27 +122,32 @@ fn show(cx: &mut Cx, nr: u32) {
     cx.ed.run("view.focus");
 }
 pub fn bar(ctx: &Context, cx: &mut Cx) {
+    errand::step(ctx, cx);
     cx.ed.review.proposals.find_things(&cx.ed.docs.p);
-    let Some(p) = cx.ed.review.proposals.open().find(|p| p.large).cloned() else { return };
-    let area = Area::new(Id::unique("large deletion")).order(Order::Foreground);
-    area.anchor(Align2::CENTER_TOP, vec2(0.0, 84.0)).show(ctx, |ui| {
-        let look = Frame::new().fill(theme::POPUP).corner_radius(8).stroke(Stroke::new(1.0, theme::AGENT));
-        look.inner_margin(Margin::symmetric(12, 8)).shadow(ui.visuals().window_shadow).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(icons::ROBOT).size(16.0).color(theme::AGENT));
-                ui.label(theme::strong(format!("{} wants to: {}", p.by.title(), p.label)));
-                ui.add_space(8.0);
-                if ui.button("Show").on_hover_text("Selects it in the scene and opens the review").clicked() {
-                    cx.ed.show.push("review".into());
-                    show(cx, p.nr);
-                }
-                if ui.button("Delete").clicked() {
-                    accept(cx, &[p.nr]);
-                }
-                if ui.button("Refuse").clicked() {
-                    reject(cx, &[p.nr]);
-                }
-            });
-        });
+    if look::bar(ctx, cx) {
+        return;
+    }
+    let Some(p) = cx.ed.review.proposals.open().find(|p| p.stands_out()).cloned() else { return };
+    let (yes, tip) = if p.is_outside() {
+        ("Allow", "Opens the review, where it says what this is about")
+    } else {
+        ("Delete", "Selects it in the scene and opens the review")
+    };
+    look::above(ctx, "large deletion", |ui| {
+        ui.label(RichText::new(icons::ROBOT).size(16.0).color(theme::AGENT));
+        ui.label(theme::strong(format!("{} wants to: {}", p.by.title(), look::brief(&p.label))));
+        ui.add_space(8.0);
+        if ui.button("Show").on_hover_text(tip).clicked() {
+            cx.ed.show.push("review".into());
+            if !p.is_outside() {
+                show(cx, p.nr);
+            }
+        }
+        if ui.button(yes).clicked() {
+            accept(cx, &[p.nr]);
+        }
+        if ui.button("Refuse").clicked() {
+            reject(cx, &[p.nr]);
+        }
     });
 }

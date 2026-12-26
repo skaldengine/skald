@@ -501,12 +501,16 @@ panel "Settings"
   button "Usual keys of Accept everything others changed" hidden
   row "Reject everything others changed" hidden
   button "Usual keys of Reject everything others changed" hidden
+  row "Compare before and after a proposal" hidden
+  button "Usual keys of Compare before and after a proposal" hidden
   row "Look at changes of agents afterwards" hidden
   button "Usual keys of Look at changes of agents afterwards" hidden
   row "Agents ask before every change" hidden
   button "Usual keys of Agents ask before every change" hidden
   row "Changes of agents need no review" hidden
   button "Usual keys of Changes of agents need no review" hidden
+  row "Pause agents" hidden
+  button "Usual keys of Pause agents" hidden
   row "Build the server" hidden
   button "Usual keys of Build the server" hidden
   row "Explain the selection" = "F1" hidden

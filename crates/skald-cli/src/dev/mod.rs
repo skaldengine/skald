@@ -12,7 +12,7 @@ mod world;
 
 pub use acts::{running, seen};
 pub use headless::headless;
-pub use link::{Line, ask, begin, ensure, runs};
+pub use link::{Line, ask, begin, edits, ensure, runs};
 pub use lock::By;
 pub use server::Request;
 
@@ -32,8 +32,10 @@ use skald_render::MaterialDesc;
 use std::{
     path::{Path, PathBuf},
     sync::mpsc::Receiver,
-    time::Instant,
+    time::{Duration, Instant},
 };
+
+const LAST_WORDS: Duration = Duration::from_millis(500);
 
 pub struct Dev {
     pub root: Workspace,
@@ -52,6 +54,7 @@ pub struct Dev {
     files: Files,
     kitchen: Kitchen,
     requests: Receiver<Request>,
+    open: server::Open,
     held: Vec<Request>,
     game: String,
     project: Option<Project>,
@@ -70,6 +73,8 @@ impl Dev {
                 dir.display()
             )
         })?;
+        let files = Files::watch(root, game)?;
+        let (requests, open) = server::serve(root, game, by)?;
         Ok(Self {
             root: root.clone(),
             dir,
@@ -84,9 +89,10 @@ impl Dev {
             heard: false,
             shelf: Shelf::default(),
             id: 0,
-            files: Files::watch(root, game)?,
+            files,
             kitchen: Kitchen::new(),
-            requests: server::serve(root, game, by)?,
+            requests,
+            open,
             held: vec![],
             game: game.into(),
             project: None,
@@ -97,6 +103,9 @@ impl Dev {
     }
     pub fn waits(&self) -> bool {
         !self.files.is_idle() || !self.kitchen.is_idle()
+    }
+    pub fn is_settled(&self) -> bool {
+        self.files.is_idle()
     }
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
         self.files.within(p)
@@ -143,5 +152,8 @@ impl Dev {
 impl Drop for Dev {
     fn drop(&mut self) {
         std::fs::remove_file(link::info(&self.root)).ok();
+        self.held.clear();
+        self.requests.try_iter().for_each(drop);
+        self.open.all_told(LAST_WORDS);
     }
 }

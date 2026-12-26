@@ -97,8 +97,8 @@ impl Shop {
         if !p.is_dirty() {
             return Ok(());
         }
-        if let Some(c) = p.save()?.blocked.first() {
-            bail!("{} was changed by somebody else at the same moment, nothing is written there. Try again", c.file);
+        if let Some(c) = p.save_whole()?.blocked.first() {
+            bail!("{} was changed by somebody else at the same moment, nothing is written. Try again", c.file);
         }
         Ok(())
     }

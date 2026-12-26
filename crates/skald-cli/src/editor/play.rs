@@ -3,6 +3,7 @@ use super::{
     halt::follow,
     rewind::Rewind,
     sound,
+    views::is_weak,
 };
 use crate::{engine::Engine, record::Recorder, see::hero::by_name, session::Session};
 use anyhow::Result;
@@ -27,8 +28,7 @@ use std::{mem::take, path::PathBuf};
 impl Desk {
     pub(super) fn tell(&mut self, r: Result<()>) -> bool {
         if let Err(e) = &r {
-            log::error!("{e:#}");
-            self.shell.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+            self.shell.ed.failed(format!("{e:#}"));
         }
         r.is_ok()
     }
@@ -144,6 +144,9 @@ impl Desk {
         (s.paused, s.error) = (false, None);
         s.record.iter_mut().for_each(Recorder::fresh);
         self.shell.ed.profile.begin();
+        if is_weak(&s.e) {
+            self.studio.rest(&self.gpu, &mut self.shell.ed);
+        }
         self.dev.still = self.together.is_some();
         playing(&mut self.shell.ed, &s.e.game.world.borrow(), from);
         self.rewind = Rewind::default();

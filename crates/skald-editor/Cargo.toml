@@ -19,6 +19,7 @@ skald-props.workspace = true
 skald-read.workspace = true
 skald-start.workspace = true
 skald-tones.workspace = true
+skald-upgrade.workspace = true
 anyhow.workspace = true
 bytemuck.workspace = true
 glam.workspace = true

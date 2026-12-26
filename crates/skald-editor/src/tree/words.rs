@@ -1,7 +1,12 @@
-use crate::{pose, theme::icons};
-use egui::Color32;
+use crate::{
+    pose,
+    theme::{self, icons, widgets},
+};
+use egui::{Color32, Pos2, Stroke, Ui, pos2, vec2};
 use glam::Vec3;
 use skald_edit::{Info, Kind, ThingKind, Value};
+
+const DOT: f32 = 9.0;
 
 pub struct Words {
     pub title: String,
@@ -12,6 +17,32 @@ pub struct Words {
 pub fn describe(i: &Info, v: Option<&Value>) -> Words {
     let (title, icon) = crate::beside::look(i, v).unwrap_or_else(|| look(i, v));
     Words { more: more(i, v, &title), tint: tint(i, v), title, icon }
+}
+pub fn pair(ui: &Ui, at: Pos2, end: f32, title: (&str, Color32), more: (&str, Color32), dots: [bool; 2]) -> bool {
+    let count = dots.iter().filter(|on| **on).count() as f32;
+    let front = if count > 0.0 { count * DOT + 8.0 } else { 0.0 };
+    let name = widgets::cut(ui, title.0, 12.5, title.1, end - at.x - front);
+    let (size, mut cut) = (name.size(), name.elided);
+    ui.painter().galley(at - vec2(0.0, size.y / 2.0), name, title.1);
+    let mut x = at.x + size.x + 8.0;
+    if dots[0] {
+        ui.painter().circle_filled(pos2(x, at.y), 3.0, theme::ACCENT);
+        x += DOT;
+    }
+    if dots[1] {
+        ui.painter().circle_stroke(pos2(x, at.y), 3.0, Stroke::new(1.2, theme::AGENT));
+        x += DOT;
+    }
+    if more.0.is_empty() {
+        return cut;
+    }
+    if end - x < 24.0 {
+        return true;
+    }
+    let text = widgets::cut(ui, more.0, 11.0, more.1, end - x);
+    cut |= text.elided;
+    ui.painter().galley(pos2(x, at.y - text.size().y / 2.0), text, more.1);
+    cut
 }
 pub fn text(v: Option<&Value>, k: &str) -> Option<String> {
     v?.get(k)?.as_str().filter(|t| !t.is_empty()).map(String::from)
@@ -27,7 +58,7 @@ fn more(i: &Info, v: Option<&Value>, title: &str) -> String {
     let made = text(v, "model").or(text(v, "prefab")).or(text(v, "character")).filter(|m| m != title);
     let power = |path: &str| number(v, path).map(|p| format!("power {}", (p * 10.0).round() / 10.0));
     let what = match k {
-        ThingKind::Place => Some(format!("{} rows", i.rows)),
+        ThingKind::Place => Some(format!("{} {}", i.rows, if i.rows == 1 { "row" } else { "rows" })),
         ThingKind::Scatter => number(v, "count").map(|n| format!("{n} copies")),
         ThingKind::Light => power("power"),
         ThingKind::Zone => text(v, "scene"),

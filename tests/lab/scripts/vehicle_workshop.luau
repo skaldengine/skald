@@ -1,10 +1,10 @@
 -- Cars: a racing game around the driving. Untouched, the car drives itself and the camera changes to the cockpit.
-local drive = require("skald/drive")
-local race = require("skald/race")
-local shop = require("skald/race/workshop")
-local series = require("skald/race/series")
-local livery = require("skald/race/livery")
-local drift = require("skald/race/drift")
+local drive = require("@cars")
+local race = require("@racing")
+local shop = require("@racing/workshop")
+local series = require("@racing/series")
+local livery = require("@racing/livery")
+local drift = require("@racing/drift")
 local menu = require("skald/menu")
 local player = world:find("player")
 local car = player.car

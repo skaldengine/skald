@@ -17,6 +17,7 @@ These pairs compute the same thing twice. Change both or neither.
 | `frame/weather/clouds.rs` | `cloud_shade.slang` | The shadow of the clouds jumps |
 | `skald-gpu/src/device/bindless.rs` | Samplers in `common.slang` | Wrong sampler |
 | `land/look.rs` | `LandLook` in `land_types.slang` | It stands where other things have their list of materials, so it has to begin with the numbers of the materials |
+| `letter` in `skald-cli/src/window/canvas.rs` | `letter_edge` in `ui_shapes.slang` | Text of the loading screen looks different without a card, and the test for lost strokes proves nothing |
 | `water/sea`, `water/swell.rs` | Same spectrum, same waves | A boat floats on another wave than the one that is drawn |
 
 ## Levels of detail
@@ -24,6 +25,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **A group and what replaces it use the same sphere and the same error.** Only then both come to the same decision and the surface has no cracks. This holds for cooking, culling and the soft change between levels. `geometry_test.slang`, `levels.slang`
 - **Blades and leaves do not dissolve, they grow.** Dissolving thin things flickers. `cluster_grow.slang`
 - **Figures are culled as a whole**, not by the nodes of their mesh. They bend, and the head of a wolf that runs into the picture would be missing. `geometry_tree.slang`
+- **A figure that is suddenly less than half as far away gets its fine level at once**, without the soft change. Rays start only as far off a surface as the level for this distance deviates. A figure that stayed coarse for the 0.15 seconds of the change lay below its own ray mesh in places and got dark patches. `figures/need.rs`
 - **A cone of 127 means there is no common direction.** The axis would be 0, and the comparison with NaN differs between drivers. `geometry_cull.slang`
 - **The cone is tested in the space of the model.** A flattened stone turns its normals differently from its corners. `geometry_cull.slang`
 - **Limits move slowly** (plants in rays, mass of plants, hair, detail). Whatever jumps is seen. Hair goes down quickly and comes back slowly. `fields/near.rs`, `land/plants/edge.rs`, `frame/hair/limit.rs`
@@ -44,6 +46,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **Light sinks as fast as it rises only when the mean of the last frames is compared.** One frame without a ray through the window does not mean that the light is gone. `denoise_temporal.slang`
 - **A NaN starts the exposure anew**, or it stays forever. `expose_meter.slang`
 - **What is smaller than a pixel gets paler, not smaller.** This holds for particles, hair, sparks, lines and noise, everything else flickers. `own_specks_step.slang`, `hair_draw.slang`, `flat_air.slang`, `noise.slang`
+- **The soft edge of letters, lines and boxes is as wide as a pixel, never as `fwidth` of the distance.** Two neighbours on both sides of a thin stroke are equally far from its middle, so their difference is 0, and a stroke thinner than a pixel vanishes. Whether it happens depends on the row in which the text stands. `radius` of a letter says how much its field rises per unit. Letters are not moved onto whole pixels, moving text would jerk. `ui_shapes.slang`
 - **Where the normal turns within a pixel, the surface counts as rougher.** Scales and rivets would flash in the distance. `geometry_resolve.slang`
 - **Grids are fixed in the world and wrap at their edge.** If they moved with the camera, light and shadows would crawl. The same for the grid of glow in 2D and the rays of its sun. `lamps/store.rs`, `cloud_shade.slang`, `frame/flat/mod.rs`, `flat_light.slang`
 - **When the world is moved, the table of lamps moves along.** Otherwise every lamp counts as moved and everything is noisy again. `lamps/store.rs`
@@ -65,6 +68,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **A view may only be drawn if its last picture has the other parity.** Images with a history come in pairs, and `n & 1` says which one is written. A view that draws less often would otherwise read the image it is writing. `make_due` moves `n` on, `is_due` asks. The editor puts the picture off instead, see `Views::owe`.
 - **Figures take over their pose as the previous one after the last picture, not after the first.** Otherwise the second picture sees no motion. `set_follows` tells the first one that another comes, a split screen does the same with `part.more`. `figures::settle`
 - **What measures itself pauses while there are two.** Soft changes of levels and the budget of distant trees assume one camera.
+- **There is one gallery with the pictures of a 2D game, the view that is being drawn has it.** Each `Flat` once had its own, and with both views visible every sprite was loaded twice, on an Intel UHD out of the 4 GB that the programs share. `Renderer::share_art` hands it over with every swap.
 - **A view nobody sees gives back its images.** It gets them after four pictures in its place, so that a start and a stop do not build them for nothing.
 
 ## Glass, water, smoke

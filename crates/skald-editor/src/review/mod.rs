@@ -1,11 +1,19 @@
+mod agents;
 mod card;
+mod errand;
+mod happened;
+mod look;
+mod news;
 mod pending;
 mod proposals;
 mod proposed;
 mod reject;
 mod ways;
 
+pub use agents::{button, wide};
 pub use card::{short, under};
+pub use errand::{ASKED, Errand};
+pub use news::News;
 pub use pending::{Pending, Pick, Task, Told, says, who};
 pub use proposals::{Proposal, Proposals, Stand};
 pub use proposed::bar;
@@ -32,7 +40,7 @@ pub const PANEL: PanelInfo = PanelInfo {
         Action::new("review.keep", "Accept everything others changed", "", |cx| {
             let all = cx.ed.review.picks();
             accept(cx, &all, None);
-            let small = cx.ed.review.proposals.open().filter(|p| !p.large).map(|p| p.nr);
+            let small = cx.ed.review.proposals.open().filter(|p| !p.stands_out()).map(|p| p.nr);
             let small: Vec<u32> = small.collect();
             proposed::accept(cx, &small);
         })
@@ -46,6 +54,9 @@ pub const PANEL: PanelInfo = PanelInfo {
         })
         .icon(icons::ARROW_U_UP_LEFT)
         .when(|cx| cx.ed.review.waits() > 0),
+        Action::new("review.compare", "Compare before and after a proposal", "", look::compare)
+            .icon(icons::EYE)
+            .when(|cx| cx.ed.review.look.is_some() || cx.ed.review.proposals.open().any(look::can)),
         Action::new("review.after", "Look at changes of agents afterwards", "", |cx| choose(cx, Way::After))
             .icon(icons::ROBOT)
             .toggle(|cx| cx.ed.review.ways.now.review == Way::After),
@@ -55,6 +66,12 @@ pub const PANEL: PanelInfo = PanelInfo {
         Action::new("review.off", "Changes of agents need no review", "", |cx| choose(cx, Way::Off))
             .icon(icons::ROBOT)
             .toggle(|cx| cx.ed.review.ways.is_off()),
+        Action::new("review.pause", "Pause agents", "", |cx| {
+            let news = &mut cx.ed.review.news;
+            news.paused = !news.paused;
+        })
+        .icon(icons::PAUSE)
+        .toggle(|cx| cx.ed.review.news.paused),
     ],
     make: || Box::new(Review),
 };

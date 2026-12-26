@@ -27,21 +27,18 @@ pub struct Story {
     pub skills: BTreeMap<String, SkillDesc>,
     pub kits: Kits,
 }
-fn one<T: DeserializeOwned + Default>(a: &Folder, file: &str) -> Result<T> {
-    if crate::files::exists(a.game.join(file)) { a.toml(file) } else { Ok(T::default()) }
-}
 fn folder<T: DeserializeOwned>(a: &Folder, dir: &str) -> Result<BTreeMap<String, T>> {
     a.list(dir, "toml").into_iter().map(|n| Ok((n.clone(), a.toml(&format!("{dir}/{n}.toml"))?))).collect()
 }
 impl Story {
     pub fn load(a: &Folder) -> Result<Self> {
         let mut s = Self {
-            cast: one(a, "dialogue/cast.toml")?,
-            facts: Facts::new(one(a, "facts.toml")?).context("facts.toml")?,
+            cast: a.table("dialogue/cast.toml")?,
+            facts: Facts::new(a.table("facts.toml")?).context("facts.toml")?,
             quests: folder(a, "quests")?,
-            items: one(a, "items.toml")?,
+            items: a.table("items.toml")?,
             codex: folder(a, "codex")?,
-            skills: one(a, "skills.toml")?,
+            skills: a.table("skills.toml")?,
             ..Default::default()
         };
         s.kits = Kits::load(a, &s.items)?;
