@@ -1,6 +1,6 @@
 # Effects
 
-Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 140 effects and can change each of them or add its own.
+Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 96 effects and can change each of them or add its own.
 
 Use an effect for everything that is many and light. A flame that burns on one spot is the key `fire` of a thing, see [fire](scene-format.md#fire). Fog that fills a valley or drifts through a room is [mist](scene-format.md#mist-spray-and-haze). Rain and snow come from the [weather](weather.md). What lies there and stays, such as blood or soot, is a [decal](transparency.md#decal), and what somebody can push or stand on is a [body](physics.md).
 
