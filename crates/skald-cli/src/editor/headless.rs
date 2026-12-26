@@ -149,7 +149,8 @@ impl Hands for Stage {
         self.frames(10)?;
         let open = |d: &Desk| {
             let l = &d.shell.ed.library;
-            let previews = !d.studio.plays() && (d.drawing || l.thumbs.missing());
+            let works = !d.shell.ed.play.on() && !d.studio.plays();
+            let previews = works && (d.drawing || l.thumbs.missing());
             let all = [
                 (previews, "previews"),
                 (d.views.left() > 1, "the picture"),

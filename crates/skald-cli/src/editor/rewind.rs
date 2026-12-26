@@ -102,6 +102,7 @@ impl Rewind {
     }
     fn work(&mut self, s: &mut Session) -> Result<()> {
         let (Some(to), Some(tape)) = (self.to, &self.tape) else { return Ok(()) };
+        s.e.rests = false;
         let g = self.fresh.as_mut().unwrap_or(&mut s.e.game);
         let r = g.replay_to(&s.e.a, tape, to, SLICE);
         if self.fresh.is_none() {

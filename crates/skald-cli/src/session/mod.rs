@@ -178,10 +178,7 @@ impl Session {
         Ok(stale)
     }
     pub fn seen(&mut self) {
-        let rests = self.error.is_some() || self.halts();
-        if rests && !self.e.is_stopped() {
-            self.e.game.world.borrow_mut().cut_all(false);
-        }
+        self.e.rests = self.error.is_some() || self.halts();
     }
     pub fn halts(&self) -> bool {
         self.e.is_stopped() || self.paused && !self.e.game.is_online()

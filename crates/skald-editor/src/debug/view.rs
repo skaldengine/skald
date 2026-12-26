@@ -25,8 +25,9 @@ enum Act {
 pub fn beside(ui: &mut Ui, cx: &mut Cx, all: Rect) -> Rect {
     let Some(stop) = cx.ed.debug.seen.stop.clone() else { return all };
     let line = Stroke::new(1.0, theme::LINE);
-    let (code, side) = if all.width() > WIDE {
-        let x = all.right() - (all.width() * 0.36).clamp(260.0, 440.0);
+    let (wide, high) = (all.width(), all.height());
+    let (code, side) = if wide > WIDE || high < wide * 0.6 {
+        let x = all.right() - (wide * 0.36).clamp(260.0, 440.0).min(wide * 0.5);
         ui.painter().vline(x, all.y_range(), line);
         all.split_left_right_at_x(x)
     } else {
