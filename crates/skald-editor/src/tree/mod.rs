@@ -231,6 +231,7 @@ fn seen<'a>(cx: &'a Cx, info: &'a Info) -> filter::Seen<'a> {
 }
 pub fn actions(ui: &mut Ui, cx: &mut Cx, ids: &[&str]) {
     ui.set_min_width(220.0);
+    ui.set_max_width(270.0);
     for id in ids {
         match action::find(id) {
             Some(a) => menu::item(ui, cx, a),
