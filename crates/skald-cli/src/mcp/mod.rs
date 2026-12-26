@@ -5,7 +5,7 @@ mod seat;
 mod tools;
 
 #[cfg(test)]
-pub use groups::{call as by_group, old_editor};
+pub use groups::call as by_group;
 #[cfg(test)]
 pub use tools::list;
 

@@ -157,10 +157,6 @@ fn the_tools_leave_room_for_the_work() {
     let all = mcp::list();
     let total: usize = all.iter().map(size).sum();
     let each: Vec<String> = all.iter().map(|t| format!("{} {}", t["name"].as_str().unwrap(), size(t))).collect();
-    let new = ["project", "stock", "measure", "data", "editor"];
-    let old: usize = all.iter().filter(|t| !new.contains(&t["name"].as_str().unwrap())).map(size).sum();
-    let old = old + size(&mcp::old_editor());
-    assert!(total < 1, "BEFORE {} tools {old} bytes, AFTER {} tools {total} bytes: {each:?}", all.len() - 4, all.len());
     assert!(total < MOST, "{total} bytes are read by every agent at every start, {MOST} are allowed: {each:?}");
 }
-const MOST: usize = 80_000;
+const MOST: usize = 70_000;
