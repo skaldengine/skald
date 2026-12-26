@@ -47,6 +47,7 @@ mod parts;
 mod physics;
 mod print;
 mod probe;
+mod quick;
 mod require;
 mod rewind;
 mod roll;
