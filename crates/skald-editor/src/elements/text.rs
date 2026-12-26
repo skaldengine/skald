@@ -31,7 +31,11 @@ impl Display for Element {
             (!self.enabled, " disabled"),
             (!self.visible, " hidden"),
         ];
-        words.iter().filter(|w| w.0).try_for_each(|w| f.write_str(w.1))
+        words.iter().filter(|w| w.0).try_for_each(|w| f.write_str(w.1))?;
+        if let Some(by) = &self.by {
+            write!(f, " by {by}")?;
+        }
+        self.was.as_ref().map_or(Ok(()), |was| write!(f, " was {was:?}"))
     }
 }
 impl Display for Elements {

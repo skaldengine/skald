@@ -82,7 +82,28 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. A copy takes along the comments that stand directly at the thing, but not the heading of a section above it, a line such as `# -------- Gate`. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
-The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the hierarchy shows them in violet.
+The panel *Review* lists what others changed, bundled by task: what an agent called its task, or what one of them did until it was silent for a minute. Each thing is a card with its keys, the old and the new value. A click shows it in the picture.
+
+| Button | |
+|---|---|
+| *Accept* | The change counts already, only the mark goes |
+| *Reject* | Takes back exactly this, as a step of its own in the history. Your own changes to the same thing stay, and so does a value that somebody changed again since. The editor says which |
+
+Both stand at the task, at each thing and at each key, and in the inspector below every field that was changed. If you hung something below an object that goes away, the editor asks whether it moves up. The status bar says how many changes are waiting, and the hierarchy shows them in violet.
+
+Not everybody wants such a list. The buttons at the top of *Review*, also in *Settings* and in Ctrl+K, choose for all agents and all projects:
+
+| | |
+|---|---|
+| *Review afterwards* | Changes count at once, and you look through them when you like |
+| *Ask first* | Nothing changes until you say yes. What an agent asks for stands at the top of *Review* |
+| *Off* | Changes count at once and wait for nothing. What was in the list counts as accepted. *Bring the list back* undoes the choice |
+
+With *Ask first* a card says what would change, with the old and the new value. *Accept* does it, *Reject* drops it, and the cross in front of a value leaves out only this one. In the hierarchy an object somebody asks about has an empty violet ring. The cards wait in `cache/editor/<game>/proposals/`, also while the editor is closed. If you change something meanwhile and a card no longer fits, it stays there and says why. Whoever switches the review off while something waits is asked whether it is applied or dropped.
+
+One thing asks in all three ways: an agent that deletes more than 20 objects in one task, or any file. A bar above the scene then says what, with *Show*, *Delete* and *Refuse*. `ask_before_large_delete = false` or another number for `large_delete` in `agents.toml` change that. The file lies in the folder of your settings, not in the project.
+
+Every step in *History* that is not yours carries a name, in all three ways: that of the agent, *Another program* for a file that was changed without a command, *An agent* for a command that named nobody. A right click takes back this step or its whole task, and leaves alone what came after it. [Agents](agents.md#who-did-it) says how an agent gets its name.
 
 All live commands work against a running editor, too (`skald look`, `change`, `scene set`, `eval`, …), see [agents](agents.md).
 
@@ -133,7 +154,7 @@ Filters leave only what they fit, and they can stand beside words: `lamp has:lig
 | `model:pine`, `prefab:hut`, `tag:tree`, `group:hall`, `name:gate` | what is made of it, marked with it, inside of it, called like it |
 | `file:harbour` | things and files with this in the path |
 | `is:selected`, `is:hidden`, `is:locked`, `is:changed` | the state in the editor. *Changed* is what is not saved yet |
-| `by:agent` | what others changed and nobody has looked at yet |
+| `by:agent`, `by:claude`, `by:file` | what an agent, this agent or another program changed and nobody has looked at yet. With the review off, everything they changed since you opened the game |
 
 The same filter twice means *or*, two different ones mean *and*, a minus means *not*. The star keeps a search, and it stands there again when the field is empty.
 
@@ -208,7 +229,7 @@ A diamond and a name behind an object say which prefab it is made from. Its part
 
 While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. What only a script knows, such as its own variables, is not written.
 
-The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`. A minus in front turns it around. What fits is shown with everything above it.
+The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`, and `by:` for who changed it. A minus in front turns it around. What fits is shown with everything above it.
 
 ### The inspector
 
@@ -322,7 +343,8 @@ The hierarchy orders by group, by file or by kind. Things without a name show wh
 | `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `decal`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`, `land`, `track`, `layer`, `spline`, `region`, `map`. Two of them mean either |
 | `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
 | `has:sway`, `has:light.shadow` | things that have this key in their file |
-| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
+| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed by others and not looked at yet |
+| `by:agent`, `by:claude`, `by:file` | changed by an agent, by the one of this name, by another program |
 | `-tag:rock` | everything else |
 
 A click on a folder selects everything in it, also what the search found.
@@ -788,7 +810,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |
 | `await` | wait until this text is visible, at most 180 seconds |
-| `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, or `gone` if it must not be there |
+| `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, `by`, `was`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |
 | `rest` | nobody touches anything for this many seconds: how often is the editor drawn? Only with `--no-gpu` |

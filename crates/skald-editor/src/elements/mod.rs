@@ -10,6 +10,7 @@ use egui::{
 use std::collections::HashMap;
 
 const NAMELESS: &str = "(no name)";
+const AUTHORS: [&str; 3] = ["agent", "file", "game"];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Element {
@@ -23,6 +24,8 @@ pub struct Element {
     pub enabled: bool,
     pub visible: bool,
     pub clicks: bool,
+    pub by: Option<String>,
+    pub was: Option<String>,
     pub rect: Rect,
 }
 impl Element {
@@ -107,6 +110,7 @@ impl Walk<'_> {
         let own = n.value().filter(|_| n.role() != Role::Label).map(text::short);
         let own = own.filter(|v| empty || !v.is_empty());
         let rect = self.seen.get(&id).copied().unwrap_or(Rect::NOTHING);
+        let by = n.class_name().filter(|c| AUTHORS.contains(c));
         Some(Element {
             depth,
             kind,
@@ -118,6 +122,8 @@ impl Walk<'_> {
             enabled: !n.is_disabled(),
             visible: rect.is_positive() || kind::HOLDERS.contains(&kind),
             clicks,
+            by: by.map(String::from),
+            was: by.and(n.description()).map(text::short),
             rect,
         })
     }

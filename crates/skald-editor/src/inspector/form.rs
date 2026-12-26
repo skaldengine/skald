@@ -2,6 +2,7 @@ use super::{fits::fits, hints::Hint, many::once, names::PARTS, schema::Field, so
 use crate::named::Named;
 use crate::{
     editor::{Cx, Editor},
+    review::Told,
     theme::{self, ROW, icons, widgets},
 };
 use anyhow::Result;
@@ -140,6 +141,10 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
     };
     let seen = once(ui.ctx(), p, items, ("value", &f.path[..]), read);
     let (vals, own) = (&seen.0, seen.1);
+    let by = match items {
+        [one] if one.row.is_none() => cx.ed.review.of_key(p, one.thing, &f.path),
+        _ => None,
+    };
     let all = ui.available_width();
     let left = (all * LEFT).clamp(76.0, 190.0);
     ui.horizontal_top(|ui| {
@@ -150,6 +155,15 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
         resp.says(&f.title);
+        let resp = match &by {
+            Some(Told { by, was, .. }) => {
+                let bar = Rect::from_min_size(r.min + vec2(1.0, 3.0), vec2(3.0, ROW - 6.0));
+                ui.painter().rect_filled(bar, 1.0, theme::AGENT);
+                resp.by(by).was(was);
+                resp.on_hover_text(format!("{} changed this, it was {was}", by.title()))
+            }
+            None => resp,
+        };
         resp.context_menu(|ui| values::menu(ui, cx, items, f, own));
         let w = all - left - 4.0 - 22.0;
         let top = r.right_top() + vec2(4.0, 0.0);
@@ -174,6 +188,9 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
             }
         }
     });
+    if let Some(told) = &by {
+        crate::review::under(ui, cx, told, &f.path);
+    }
 }
 fn tip(ui: &mut Ui, f: &Field) {
     ui.set_max_width(330.0);

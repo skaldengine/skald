@@ -3,12 +3,13 @@
 One program does everything:
 
 ```sh
-skald [--game GAME] [--validate] COMMAND
+skald [--game GAME] [--as NAME] [--validate] COMMAND
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
+| `--as NAME` | see [Agents](agents.md#who-did-it) | Who changes something, for the history of the editor. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 `skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
@@ -40,6 +41,7 @@ None of them is needed. They count for one start of the program.
 
 | Variable | Meaning |
 |---|---|
+| `SKALD_AGENT` | Name of the agent that calls Skald, like `--as` for every command |
 | `SKALD_HOME` | Folder of the engine, the one with `shaders/`. Otherwise it is looked for beside the program and in the folders above |
 | `SKALD_SLANGC` | Path of the shader compiler `slangc`. Otherwise `tools/slang/bin` of the engine, then the `PATH` |
 | `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |
@@ -860,6 +862,7 @@ skald object ground crate barrel vase              # set down onto what is below
 skald object vary tag:tree --turn 180 --scale 0.2  # no two look the same
 skald component list light
 skald edit undo
+skald edit begin "Make the market warmer"
 skald git keep "The lamps are warmer"
 skald git back last --file scenes/start.toml
 ```
@@ -868,7 +871,9 @@ What is needed stands by its place, everything else is `--name value` or `--name
 
 If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now. `object align`, `spread` and `ground` measure the models and the scene as they are in the files, so they need nothing that runs.
 
-The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
+`skald edit begin "Make the market warmer"` and `skald edit end` bundle what an agent does in between, so that the human can accept or reject it as one task in [*Review*](editor.md#working-beside-others). Both need the editor or `skald dev`.
+
+The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
 
 ### `skald merge-file`
 

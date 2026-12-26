@@ -34,6 +34,13 @@ struct Cli {
         help = "The game: its folder, or its name in a workspace. Default: the game you are in, else the only one here"
     )]
     game: Option<String>,
+    #[arg(
+        long = "as",
+        global = true,
+        value_name = "NAME",
+        help = "Who changes something, for the history of the editor. Agents set SKALD_AGENT once instead"
+    )]
+    _author: Option<String>,
     #[arg(long, help = "Turn on the Vulkan validation layer (slow, finds mistakes in the renderer)")]
     validate: bool,
     #[command(subcommand)]
@@ -223,7 +230,7 @@ pub fn run() -> Result<()> {
     if let Some(done) = acts::from_line() {
         return done;
     }
-    let c = Cli::parse();
+    let c = Cli::parse_from(acts::voice::words());
     if let Cmd::Docs { topic } = &c.cmd {
         let topic = Some(topic.join(" ")).filter(|t| !t.is_empty());
         print!("{}", tools::docs(topic.as_deref(), &pages::brought(c.game.as_deref()))?);

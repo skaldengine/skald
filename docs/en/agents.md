@@ -223,6 +223,27 @@ An error is an answer, too: it comes as text with `isError` and says what is wro
 
 Pictures arrive as JPEG in the answer. The full PNG remains in `cache/dev/`.
 
+## Who did it
+
+If the [editor](editor.md) is open, its history says who changed something, and *Review* shows it to you. Over MCP the agent gives its name by itself. On the command line it says so with every command, or once for all of them:
+
+```sh
+skald --as Claude object set lamp light.power 9
+export SKALD_AGENT=Claude
+```
+
+A command typed into a terminal without a name is yours. One that a program calls without a name is from *An agent*.
+
+An agent that does something larger says so first. The human then sees one task instead of many changes, and accepts or rejects it as a whole:
+
+```sh
+skald edit begin "Make the market warmer"
+skald object set "market/*" light.power=9
+skald edit end
+```
+
+The answer to a change says in `review` what becomes of it. `open`: it counts, and the human will look at it. `none`: it counts, and nobody looks through a list. `waiting`: nothing has changed yet, the human is asked first, and `skald edit proposal p7` says later how it was decided. An agent goes on meanwhile, its next command builds on what waits. So an agent does not ask for a review where there is none. See [Working beside others](editor.md#working-beside-others).
+
 ## A whole session
 
 The task: the boss should be easier to see in the fog.

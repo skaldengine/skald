@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+const LONGEST: usize = 40;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Who {
@@ -23,7 +25,8 @@ impl Author {
         Self::default()
     }
     pub fn agent(name: &str) -> Self {
-        Self { kind: Who::Agent, name: name.trim().into(), task: None }
+        let name = name.trim().chars().filter(|c| !c.is_control()).take(LONGEST).collect();
+        Self { kind: Who::Agent, name, task: None }
     }
     pub fn file() -> Self {
         Self { kind: Who::File, ..Self::default() }
