@@ -15,6 +15,9 @@ take() {
     SKALD_AS=$card timeout 900 "$skald" $check shot --size 960x540 -o "$out/$name.png" "$@" || { result=FAILED; failed=1; }
     echo "- $name: $result, $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
 }
+git fetch -q --depth 1 origin 9379b05453417541ce37484bd09f11f6cf7e239b
+python3 scripts/compare_shaders.py 9379b05453417541ce37484bd09f11f6cf7e239b > "$out/shaders.txt" 2>&1
+tail -n 1 "$out/shaders.txt" | tee -a "$GITHUB_STEP_SUMMARY"
 "$skald" --version
 cd "$RUNNER_TEMP/games"
 "$skald" new night --kind empty > /dev/null
@@ -31,4 +34,8 @@ done
 take town-rain-gtx1060 gtx1060 town --at 3 --eval "$rain" --cam 18,3,34 --target 4,1,6
 take firstperson-hd620 hd620 firstperson
 take thirdperson-hd620 hd620 thirdperson
+take survival-hd620 hd620 survival
+take survival-rays "" survival
+take town-night-hd620 hd620 town --eval "$night" --cam 18,3,34 --target 4,1,6
+take town-night-rays "" town --eval "$night" --cam 18,3,34 --target 4,1,6
 [ -z "$failed" ]
