@@ -15,13 +15,14 @@ const MENUS: &[&str] = &["File", "Edit", "Object", "Component", "View", "Tools",
 pub fn bar(ui: &mut Ui, cx: &mut Cx) {
     for name in MENUS {
         ui.menu_button(*name, |ui| {
-            ui.set_min_width(230.0);
+            let high = (ui.ctx().content_rect().height() - 64.0).max(120.0);
+            ui.set_width(300.0);
+            ui.set_max_height(high);
             let own = targets().map(|t| (t.menu().into_owned(), t));
             let mut list: Vec<(String, Target)> = own.filter(|(m, _)| m.split('/').next() == Some(*name)).collect();
             if *name == "Object" {
                 list.sort_by_key(|(_, t)| t.rank());
             }
-            let high = (ui.ctx().content_rect().height() - 64.0).max(120.0);
             ScrollArea::vertical().max_height(high).show(ui, |ui| {
                 items(ui, cx, name, &list);
                 match *name {

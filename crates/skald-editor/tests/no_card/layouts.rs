@@ -65,6 +65,7 @@ fn the_object_menu_begins_with_an_empty_object_and_fits_the_smallest_window() {
         ["Empty object", "Empty child", "New file", "Align with the view"].map(|t| h.at(t).y);
     assert!(first < second && second < files && files < last);
     assert!(first < h.at("New model from stock").y && last < 768.0);
+    assert!(h.at("Ctrl+Shift+N").x < 460.0, "the menu is wider than its texts need");
     assert!(!h.sees("New quest"), "files belong into a menu of their own");
     let files = h.at("New file");
     h.events.push(Event::PointerMoved(files));
