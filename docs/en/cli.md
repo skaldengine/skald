@@ -47,6 +47,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |
 | `SKALD_VRAM` | Pretend the graphics card has only so many MB, for example `SKALD_VRAM=6000`, at least 1024: to try a large scene as a small card sees it |
 | `SKALD_AS` | `hd620`, `gtx1060` or `uhd`: hide everything this [old card](graphics-cards.md#play-an-old-card) does not have, to see what a game does there |
+| `SKALD_PLAIN` | `0` to `3`: which of the [simple ways](graphics-cards.md#menus-in-a-simple-way) draws the menus and displays of a game. Without it the card decides |
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |
@@ -558,7 +559,7 @@ skald compare gate --reference 1000   # against the average of 1000 frames: what
 
 ### `skald car`
 
-`skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `notes` in the answer says what limits it and what is missing. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
+Needs the package [`cars`](cars.md#the-package-cars), and so does `skald track`. `skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `notes` in the answer says what limits it and what is missing. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
 
 **Answer.** `list`: rows with `name`, `title`, `preset`, `kw`, `at_rpm`, `nm`, `kg`, `drive`, `gears` and `tyres`. `test`: the measured numbers, among them `top_kmh` and `to_100` in seconds, then `car`, `units`, `notes` and `chart`. `compare` needs at least two: `name at least two cars. 'skald car list' shows them`.
 

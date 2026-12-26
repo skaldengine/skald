@@ -1,6 +1,6 @@
 -- Cars: a race against five others over two laps. Untouched, the lab drives itself and shows the car from outside.
-local drive = require("skald/drive")
-local race = require("skald/race")
+local drive = require("@cars")
+local race = require("@racing")
 local player = world:find("player")
 local car = player.car
 local PAINTS = {

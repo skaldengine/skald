@@ -1,21 +1,15 @@
 import hashlib, re, shutil, sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import licences
-
 BUILT, OLD, OUT = map(Path, sys.argv[1:4])
-FONT = "Inter, the font"
-HEAD = "Skald is under the Apache License 2.0: https://github.com/skaldengine/skald/blob/main/LICENSE\n\n"
 STYLE = """  kbd { padding: .1em .45em; border: 1px solid #55556a; border-radius: 4px; background: #1c1c26 }
   small, small a { color: #a4a4b4 }
   [hidden]"""
 KEYS = """<div id="keys" hidden>
     <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows: walk</p>
     <p><kbd>Space</kbd> strike &nbsp; <kbd>Shift</kbd> roll &nbsp; <kbd>Esc</kbd> pause</p>
-    <p><small>A starter game of Skald, running in your browser.<br>
-      <a href="https://skaldengine.github.io/skald/">Skald</a> · <a href="licences.txt">Licences</a></small></p>
+    <p><small>A starter game of <a href="https://skaldengine.github.io/skald/">Skald</a>, running in your
+      browser.</small></p>
   </div>"""
 README = {
     "This is an early trial. Saving, gamepads and touch are missing, and games in 3D do not run in the browser yet.":
@@ -30,14 +24,6 @@ def swap(text, old, new):
     if text.count(old) != 1:
         sys.exit(f"This stands there {text.count(old)} times instead of once: {old}")
     return text.replace(old, new)
-
-
-def texts():
-    old = (OLD / "meadow/licences.txt").read_text("utf8")
-    line = "\n" + "=" * 100 + "\n"
-    font = old[old.rindex(line, 0, old.index(FONT)):]
-    crates = licences.crates(ROOT / "tests/web/draw", "web-draw", "wasm32-unknown-unknown")
-    return HEAD + crates.rstrip("\n") + "\n" + font
 
 
 def files(top):
@@ -68,10 +54,13 @@ def main():
     text = page.read_bytes().decode()
     text = swap(swap(text, "  [hidden]", STYLE), '<div id="keys" hidden></div>', KEYS)
     page.write_bytes(text.encode())
-    (OUT / "meadow/licences.txt").write_bytes(texts().encode())
+    link = re.search(r'href="\./(player-[0-9a-f]+/licences\.txt)"', text)[1]
     readme = (OUT / "README.md").read_text("utf8")
     for old, new in README.items():
         readme = readme if new in readme else swap(readme, old, new)
+    readme, links = re.subn(r"\(meadow/[^)]*licences\.txt\)", f"(meadow/{link})", readme)
+    if links != 1:
+        sys.exit(f"The README names the licences {links} times instead of once")
     (OUT / "README.md").write_bytes(readme.encode())
     print(changes())
 

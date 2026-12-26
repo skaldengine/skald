@@ -50,7 +50,6 @@ fn a_package_that_does_not_say_so_gets_no_network() {
         "return lamps.ask('skald/net')",
         "return lamps.ask('@skald/' .. 'net')",
         "return lamps.ask('skald/match')",
-        "return lamps.ask('skald/race/online')",
         "return lamps.open()",
         "return lamps.text()",
         "return require('@lamps/deep/er')('skald/net')",

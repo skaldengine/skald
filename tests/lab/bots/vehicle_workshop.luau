@@ -2,9 +2,9 @@
 -- time: 220
 -- Bot for `skald test`: parts change the physics and cost money, the rivals fit the class, rain comes and the line the
 -- cars drive on dries before the rest of the road, and the cup pays at the end.
-local race = require("skald/race")
-local shop = require("skald/race/workshop")
-local drift = require("skald/race/drift")
+local race = require("@racing")
+local shop = require("@racing/workshop")
+local drift = require("@racing/drift")
 local player = world:find("player")
 local car = player.car
 local checked, wettest, gap, paid = false, 0, 0, nil

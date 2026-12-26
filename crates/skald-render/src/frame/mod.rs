@@ -35,6 +35,7 @@ mod mirror;
 mod motes;
 mod particles;
 mod passes;
+mod picture;
 mod pipes;
 mod plan;
 mod portraits;

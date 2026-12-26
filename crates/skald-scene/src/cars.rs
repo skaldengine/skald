@@ -22,6 +22,7 @@ pub struct Make {
 impl Make {
     pub fn read(a: &Folder, name: &str) -> Result<Self> {
         let file = format!("cars/{name}.toml");
+        a.switched_on("cars", &format!("The car '{name}'"))?;
         let text = if a.has(&file) {
             a.text(&file)?
         } else if Self::exists(a, name) {

@@ -1,7 +1,7 @@
 -- Belongs to scenes/start.toml: one race against four others. The kart stands in cars/kart.toml, the road in
 -- tracks/loop.toml. More: skald docs cars, skald docs racing
-local drive = require("skald/drive")
-local race = require("skald/race")
+local drive = require("@cars")
+local race = require("@racing")
 local board = require("skald/board")
 local glyphs = require("skald/glyphs")
 local score = require("skald/score")
