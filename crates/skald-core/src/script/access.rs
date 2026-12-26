@@ -20,6 +20,14 @@ pub(super) fn table_or<T: for<'a> Deserialize<'a> + Default>(lua: &Lua, t: Optio
     t.map_or_else(|| Ok(T::default()), |t| lua.from_value(Value::Table(t)))
 }
 
+pub(super) fn amount(v: &Value) -> Option<f64> {
+    match v {
+        Value::Integer(v) => Some(*v as f64),
+        Value::Number(v) => Some(*v),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct V3(pub Vec3);
 impl FromLua for V3 {
@@ -63,6 +71,13 @@ mod tests {
         assert_eq!(w.borrow().entities.next_touched(0), None);
         lua.load("e.glow = 2").exec().unwrap();
         assert_eq!(w.borrow().entities.next_touched(0), Some(0));
+    }
+
+    #[test]
+    fn a_whole_number_is_a_number_too() {
+        let lua = Lua::new();
+        let read = |t: &str| amount(&lua.load(format!("return {t}")).eval().unwrap());
+        assert_eq!(["8", "0.5", "2 / 2", "'8'", "nil"].map(read), [Some(8.0), Some(0.5), Some(1.0), None, None]);
     }
 
     #[test]
