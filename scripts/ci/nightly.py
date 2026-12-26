@@ -33,8 +33,8 @@ def tests(folder):
         return "Every test is green."
     names = ", ".join(f"`{line.split()[-1]}`" for line in file.read_text("utf8").splitlines())
     return (
-        "Every test is green, except these, which are known to be too slow or unreliable on the Windows machines "
-        f"of GitHub: {names}."
+        "Every test is green, except these, which are known to be too slow or unreliable on the machines of "
+        f"GitHub: {names}."
     )
 
 

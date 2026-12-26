@@ -9,7 +9,7 @@ Commit [`{short}`](https://github.com/{repo}/commit/{commit}) from {date}{since}
 - Intel graphics: the shaders are written the way the driver of Intel understands them. If the graphics card stops all the same, the message of the next start names the step.
 - 3D games no longer demand a graphics card with mesh shaders and ray queries. Without them the picture is simple: materials, sunlight with shadows, sky and smooth edges, but no lamps, reflections, grass, water or effects yet.
 - The editor has windows for the files of a game, for packages, versions, building and the settings of a project, and it knows the keys one is used to from Unity.
-- Scripts can be stopped at a line or at a mistake, with all values in view: `skald debug`, or F5 in VS Code after `skald vscode`.
+- Scripts can be stopped at a line or at a mistake, with all values in view: in the editor with a click beside the number of the line or F9, in VS Code after `skald vscode`, or with `skald debug`.
 - Every name in the files of a game is English now. `skald upgrade` converts a game and keeps the old files in `cache/upgrade`.
 
 **In a browser:** {player}
