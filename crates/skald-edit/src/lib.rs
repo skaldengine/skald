@@ -1,4 +1,5 @@
 pub mod actions;
+pub mod arrange;
 pub mod effect;
 pub mod git;
 mod project;
@@ -7,7 +8,7 @@ mod text;
 
 pub use project::{
     Changes, Conflict, Foreign, Info, KeyChange, LONG, Merged, Named, ObjectValues, Objects, Project, Refresh, Saved,
-    Sort, Split, Spot, Use, Uses, WorldPlace, merge_texts, write,
+    Set, Sort, Split, Spot, Standing, Use, Uses, View, WorldPlace, merge_texts, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};
