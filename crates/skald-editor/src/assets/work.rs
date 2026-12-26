@@ -131,7 +131,7 @@ impl Assets {
             }
             Err(why) => {
                 let (text, name) = match why.split_once(" Take another name: ") {
-                    Some((text, line)) => (text.to_string(), line.rsplit_once("--as ").map(|(_, n)| n.trim().into())),
+                    Some((text, line)) => (text.to_string(), line.rsplit_once("--name ").map(|(_, n)| n.trim().into())),
                     None => (why, None),
                 };
                 let other = name.map(|name| Order::Add { hit, size, name: Some(name) });
@@ -214,7 +214,7 @@ mod tests {
         assert_eq!(all.args().join(" "), "assets search --limit 96");
         let hit = Hit { name: "Old_Chair".into(), ..Hit::default() };
         let add = Order::Add { hit, size: "4k", name: Some("seat".into()) };
-        assert_eq!(add.args().join(" "), "assets add --size 4k --as seat -- Old_Chair");
+        assert_eq!(add.args().join(" "), "assets add --size 4k --name seat -- Old_Chair");
     }
     #[test]
     fn the_names_come_first_and_the_pictures_after_them() {
@@ -237,12 +237,12 @@ mod tests {
         let hit = all.found.as_ref().unwrap().found[0].clone();
         let add = Order::Add { hit, size: "2k", name: None };
         let why = "models/old_chair.skraw is already there and is something else. Take another name: \
-                   skald assets add Old_Chair --as old_chair_2";
+                   skald assets add Old_Chair --name old_chair_2";
         let ended = all.ended(add, Err(why.into()));
         let text = "Old Chair: models/old_chair.skraw is already there and is something else.";
         assert_eq!((ended.good, ended.text.as_str()), (false, text));
         let other = ended.other.clone().unwrap();
-        assert_eq!(other.args().join(" "), "assets add --size 2k --as old_chair_2 -- Old_Chair");
+        assert_eq!(other.args().join(" "), "assets add --size 2k --name old_chair_2 -- Old_Chair");
         let ended = all.ended(other, told(r#"{"name": "old_chair_2"}"#));
         assert!(ended.good && ended.text == "Old Chair is in the game as old_chair_2");
         assert_eq!(all.found.unwrap().found[0].in_game, "old_chair_2");

@@ -50,11 +50,11 @@ fn next(kind: Kind, name: &str) -> String {
 }
 
 pub fn add(desk: &mut Desk, args: &Args) -> Result<Answer> {
-    let id = args.text("name").unwrap_or_default();
+    let id = args.text("id").unwrap_or_default();
     ensure!(desk.game.join("game.toml").exists(), "there is no game in {}", desk.game.display());
     let catalog = desk.source.all()?;
     let asset = chosen(&catalog, id)?;
-    let name = args.text("as").map_or_else(|| slug(&asset.id), String::from);
+    let name = args.text("name").map_or_else(|| slug(&asset.id), String::from);
     ensure!(name_ok(&name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
     let size = args.text("size").unwrap_or("2k");
     let book = Book::read(&desk.game)?;
@@ -98,7 +98,7 @@ fn is_free(desk: &Desk, asset: &Asset, name: &str, files: &[String]) -> Result<(
     };
     if let Some(taken) = taken {
         bail!(
-            "{taken} is already there and is something else. Take another name: skald assets add {} --as {name}_2",
+            "{taken} is already there and is something else. Take another name: skald assets add {} --name {name}_2",
             asset.id
         );
     }

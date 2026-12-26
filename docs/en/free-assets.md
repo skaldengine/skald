@@ -5,7 +5,7 @@ A chair, a brick wall, an evening sky: much of what a game needs has been made a
 ```sh
 skald assets search old chair
 skald assets add ArmChair_01
-skald assets add brown_mud --size 4k --as swamp
+skald assets add brown_mud --size 4k --name swamp
 ```
 
 Everything there is given away under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): you may use it, change it and sell games with it, and you need not name anybody. Naming the people who made it is still a kind thing to do, and your game knows them, see [Who made it](#who-made-it).
@@ -29,7 +29,7 @@ Everything there is given away under [CC0](https://creativecommons.org/publicdom
 | Surface | `textures/<name>_*.png` and a [material](materials.md) in `materials/<name>.toml`, as large as the real thing in metres | `paint = { old = "<name>" }` at an object |
 | Sky | `skies/<name>.hdr`, a photograph all around | `sky_image = "<name>"` in [`[env]`](scene-format.md#env-light-weather-look) |
 
-`--size` says how large the pictures are: `1k` loads quickly and is enough for small things, `2k` is the default, `4k` is for what stands right before the camera. If a thing does not come in that size, the next smaller one is taken. `--as` gives it another name. `--dry` only says what would be loaded, from whom and how many bytes.
+`--size` says how large the pictures are: `1k` loads quickly and is enough for small things, `2k` is the default, `4k` is for what stands right before the camera. If a thing does not come in that size, the next smaller one is taken. `--name` gives it another name. `--dry` only says what would be loaded, from whom and how many bytes.
 
 Nothing of yours is written over. If a file or a material with that name is there already, the command says so and proposes another name. Adding the same thing again loads it only if it has changed or if you ask for another size. What you wrote into its material stays.
 
@@ -63,7 +63,7 @@ Each file is checked against the size and the checksum of the list, and what doe
 | Message | What helps |
 |---|---|
 | `nothing has all of these words` | Fewer or other words. The names are English |
-| `… is already there and is something else` | `--as` with another name |
+| `… is already there and is something else` | `--name` with another name |
 | `it was loaded, but the import failed` | The reason stands behind it. [Models from other programs](importing.md#when-something-is-wrong) explains the messages |
 | `… is not the file that the list describes` | Something on the way changed the file. Try again |
 
