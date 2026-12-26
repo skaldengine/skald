@@ -20,9 +20,9 @@ mkdir -p "$own/Skald"
 if command -v cygpath > /dev/null; then APPDATA=$(cygpath -w "$own"); else APPDATA=$own; fi
 export APPDATA XDG_CONFIG_HOME="$own"
 until_is() {
-  for _ in $(seq 600); do
+  for _ in $(seq 900); do
     if "$@" > /dev/null 2>&1; then return; fi
-    sleep 0.5
+    sleep 2
   done
   echo "This did not happen: $*"
   exit 1

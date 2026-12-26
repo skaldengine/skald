@@ -2,7 +2,7 @@ name: Web page
 on:
   workflow_dispatch:
   push:
-    branches: ["ci-web-build*", "ci-web-saves*"]
+    branches: ["ci-web-build*", "ci-web-saves*", "ci-web-meadow*"]
 permissions:
   contents: read
 concurrency:
@@ -125,5 +125,62 @@ jobs:
           path: |
             cache/web/built
             cache/web/built.zip
+            cache/web/chrome
+          retention-days: 7
+  meadow:
+    name: Meadow for skaldengine/play
+    needs: [player, skald]
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'ci-web-meadow')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: skaldengine/play
+          path: cache/play
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
+        with:
+          name: player
+          path: cache/web/player
+      - uses: actions/download-artifact@v8
+        with:
+          name: skald
+          path: target/debug
+      - name: The new page
+        run: |
+          chmod +x target/debug/skald
+          skald=$PWD/target/debug/skald
+          mkdir -p "$RUNNER_TEMP/games"
+          cd "$RUNNER_TEMP/games"
+          "$skald" new meadow --kind topdown2d
+          cd meadow
+          sed -i 's|^title = .*|title = "Meadow"|; s|^id = .*|id = "meadow-online"|' game.toml
+          {
+            echo
+            echo '[build.web]'
+            echo 'about = "Bring three crystals to the stone circle"'
+          } >> game.toml
+          grep -c '^id = "meadow-online"' game.toml
+          cp "$GITHUB_WORKSPACE/crates/skald-start/games/topdown2d/kind.jpg" cover.jpg
+          "$skald" build --web --out "$GITHUB_WORKSPACE/cache/web/meadow"
+          cd "$GITHUB_WORKSPACE"
+          python3 scripts/web/meadow.py cache/web/meadow cache/play cache/web/play | tee cache/web/changes.md
+          { echo "### What changes in skaldengine/play"; cat cache/web/changes.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Played in Chrome, after the page that is online now
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow numpy
+          "$CHROMEWEBDRIVER/chromedriver" --port=9515 > /dev/null &
+          sleep 2
+          python3 tests/web/online.py cache/play cache/web/play
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: play
+          include-hidden-files: true
+          path: |
+            cache/web/play
+            cache/web/changes.md
             cache/web/chrome
           retention-days: 7

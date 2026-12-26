@@ -1,3 +1,4 @@
+#include "cloud_dark.slang"
 #include "cloud_march.slang"
 #include "view.slang"
 
@@ -108,24 +109,7 @@ void cloud_pano(uint3 id: SV_DispatchThreadID) {
 [shader("compute")] [numthreads(8, 8, 1)]
 void cloud_shade_map(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
-    Air* a = f->air;
     if (any(id.xy >= pc.size)) return;
     if (f->reset != 1 && pc.steps == 0 && any(int2(id.xy & 1) != TURN[f->number & 3])) return;
-    const int m = SHADE_CELLS;
-    float cell = a->shade_size / m;
-    int2 mid = int2(round((a->shade_center - f->origin.xz) / cell)), k = int2(id.xy) - mid + m / 2;
-    float2 u = (float2(mid + ((k % m) + m) % m - m / 2) + .5) * cell + f->origin.xz;
-    float3 l = float3(f->sun_dir.x, max(f->sun_dir.y, .06), f->sun_dir.z);
-    float3 p0 = float3(u.x, 0, u.y);
-    float4 od = 0;
-    const int n = 12;
-    float dy = (a->cloud_high - a->cloud_low) / n;
-    for (int i = 0; i < n; i++) {
-        float y = a->cloud_low + (i + .5) * dy;
-        float3 p = p0 + l * (y / l.y);
-        float h, form = cloud_form(f, p, y, 1, h);
-        float4 above = step(float4(0, 3, 6, 9), float(i));
-        od += above * cloud_ext(a, p.xz - f->origin.xz, form * form, h) * dy / max(l.y, .25);
-    }
-    RW[pc.dst][id.xy] = exp(-od * .55);
+    RW[pc.dst][id.xy] = cloud_dark(f, dark_place(f, id.xy));
 }

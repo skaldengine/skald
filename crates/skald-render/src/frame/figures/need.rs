@@ -11,6 +11,8 @@ use skald_gpu::Cmd;
 use skald_work::{gather, part};
 use std::collections::{BTreeMap, BTreeSet};
 
+const NEARER: f32 = 2.0;
+
 struct Want {
     s: u32,
     error: [f32; 2],
@@ -35,9 +37,10 @@ pub fn place(
     for w in &mut all {
         let k = &mut res.skinned[w.s as usize];
         k.level = match turn {
-            Turn::On if !k.fresh => k.level,
-            Turn::Start if !k.fresh => [k.level[1], w.error[1]],
-            _ => w.error,
+            _ if k.fresh || too_coarse(k.level, w.error[1]) => w.error,
+            Turn::On => k.level,
+            Turn::Start => [k.level[1], w.error[1]],
+            Turn::Now => w.error,
         };
         w.error = k.level;
     }
@@ -52,6 +55,9 @@ pub fn place(
     Ok(out)
 }
 
+fn too_coarse(level: [f32; 2], now: f32) -> bool {
+    level[0].max(level[1]) > now * NEARER
+}
 fn close(off: f32) -> f32 {
     if off > 0.0012 { off.min(0.005) } else { 0.0 }
 }
@@ -142,8 +148,16 @@ fn share(res: &mut Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
 
 #[cfg(test)]
 mod tests {
-    use super::close;
+    use super::{close, too_coarse};
 
+    #[test]
+    fn a_figure_that_is_suddenly_near_does_not_stay_coarse() {
+        let error = |far: f32| far / 800.0;
+        assert!(too_coarse([error(5.4); 2], error(2.2)), "the camera or the figure has jumped");
+        assert!(too_coarse([error(24.0), error(2.2)], error(2.2)));
+        assert!(!too_coarse([error(2.6), error(2.2)], error(2.0)), "it walks");
+        assert!(!too_coarse([error(2.0); 2], error(24.0)), "far away nobody sees that it is too fine");
+    }
     #[test]
     fn rays_leave_a_close_figure_by_as_much_as_its_mesh_is_off() {
         assert_eq!(close(0.0005), 0.0, "skin is lifted by more than that anyway");

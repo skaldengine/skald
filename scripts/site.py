@@ -13,15 +13,15 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
 URL = "https://skaldengine.github.io/skald/"
 DOWNLOAD = f"{REPO}/releases/download/v0.2.2/skald-0.2.2-windows-x86_64.zip"
-DRAFTS = {"editor-commands", "objects"}
+DRAFTS = {"editor-commands"}
 NAV = [
     ("Begin", [
         "getting-started", "kinds-of-games", "first-place", "first-3d-game", "first-character", "first-story-game",
         "first-online-game", "agents", "seeing", "cli", "from-unity", "from-unreal", "from-godot",
     ]),
     ("Make a game", [
-        "building-blocks", "cookbook", "editor", "scene-format", "2d", "land", "lights", "picture", "effects",
-        "scripting", "completion", "debugging", "physics", "sound", "materials", "models", "first-shader",
+        "building-blocks", "cookbook", "editor", "objects", "scene-format", "2d", "land", "lights", "picture",
+        "effects", "scripting", "completion", "debugging", "physics", "sound", "materials", "models", "first-shader",
         "shaders", "transparency", "importing", "free-assets", "weather", "cutscenes", "packages", "settings",
         "testing", "playtest", "shipping", "browser",
     ]),

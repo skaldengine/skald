@@ -435,6 +435,8 @@ What it cannot do: there is one weather for the whole scene, unless the scene st
 
 ## Cost
 
+On cards [without mesh shaders and rays](graphics-cards.md#optional-features) sky, fog and clouds are drawn in a [cheaper way](architecture.md#sky-fog-and-clouds-without-rays): clouds stand behind everything, change with a delay of a few seconds and have no beams of light below them. Rain, snow and wet ground are the same, but lamps do not light the drops, and a roof of glass keeps no rain out. The numbers below are for the full way.
+
 Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, rendered at 1720×964:
 
 | | ms |
