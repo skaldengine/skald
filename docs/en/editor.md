@@ -677,6 +677,10 @@ The keyboard beside it says who gets the keys while you play. Off, the game gets
 
 A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low*, and on a card in the processor with less than 6 GB of memory, the view you work in runs and the other one gets two pictures a second. On such a computer the previews of models and materials also give their memory back when the game starts. Both views share the pictures of a 2D game, so each is loaded once. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
 
+### Quality
+
+On a small graphics card, one in the processor with less than 6 GB of memory, the editor and Play begin with the quality *low*, and say so once. *Settings* (Ctrl+,) → *Quality of the pictures* changes it for all games of this folder, also while the game runs, and what you choose there stays. *By the card* is the usual way: *low* on a small card, elsewhere what the game begins with. This is only about the editor: a finished game [chooses for itself](settings.md#quality) at its first start.
+
 ### Going back in time
 
 Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, with F6 you play on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.

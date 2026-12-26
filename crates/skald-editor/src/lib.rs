@@ -53,6 +53,7 @@ pub mod preview;
 pub mod profile;
 pub mod projects;
 pub mod prompt;
+pub mod quality;
 pub mod question;
 pub mod review;
 mod scenes;

@@ -168,3 +168,12 @@ fn sticks_have_a_round_dead_middle() {
     assert_eq!((p(0.1, 0.1), p(1.0, 0.0).x), (glam::Vec2::ZERO, 1.0));
     assert!((p(0.56, 0.0).x - 0.5).abs() < 1e-5);
 }
+#[test]
+fn a_quality_to_begin_with_can_be_taken_back() {
+    let mut s = Settings::builtin();
+    s.set("graphics.shadows", "low".into()).unwrap();
+    s.begin_with("ultra");
+    assert_eq!((s.get("graphics.preset"), s.get("graphics.shadows")), ("ultra".into(), "high".into()));
+    s.begin_with("");
+    assert!(s.saved.is_empty() && s.base() == "high" && !s.chosen("graphics.preset"));
+}
