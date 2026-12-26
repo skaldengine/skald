@@ -1,4 +1,5 @@
 [
+  {"broken": "there is no component 'drum'"},
   {"run": "window.reset"},
   {"await": "The game could not be loaded"},
   {"await": "Bring the game up to date"},
