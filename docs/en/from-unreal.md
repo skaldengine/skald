@@ -88,7 +88,7 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 |---|---|
 | Open the project, compile shaders | `skald dev` in the folder of the game, or `skald edit` for the editor. After the first start there is nothing to compile |
 | Import an FBX with its dialogue | `skald import chair.fbx`, or drop the file onto the editor. `--watch` imports again on every save |
-| Place it in the viewport | Drag it from the library, or five lines in the scene file, or `skald place chair --beside table:left` |
+| Place it in the viewport | Drag it from the panel *Files*, or five lines in the scene file, or `skald place chair --beside table:left` |
 | Connect nodes in a Blueprint, compile, play in editor | Write a few lines of Luau, save. The game that runs goes on with them |
 | Simulate, eject, look for the actor in the outliner | `skald query gate` prints everything about it, `skald describe` what stands around |
 | Follow the wires while the game is paused | `skald eval "return store"`, `skald rewind 3` to see the same moment again |

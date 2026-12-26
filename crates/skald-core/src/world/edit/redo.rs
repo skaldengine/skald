@@ -12,6 +12,7 @@ impl World {
             _ => false,
         };
         let same = same && e.parts.as_deref().map_or(d.parts.is_empty(), |p| *p == d.parts);
+        let same = same && e.components.as_deref().map_or(d.components.is_empty(), |c| *c == d.components);
         same && e.rope.is_none() && d.rope.is_none() && self.car(id).is_none() && d.car.is_none()
     }
     pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {

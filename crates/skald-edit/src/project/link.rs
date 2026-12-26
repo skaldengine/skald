@@ -15,7 +15,7 @@ impl Project {
         self.shown = self.files.iter().map(|(n, f)| (n.clone(), f.blocks.clone())).collect();
     }
     pub fn unsaved(&self) -> BTreeMap<String, Arc<str>> {
-        let dirty = self.files.iter().filter(|(_, f)| f.dirty());
+        let dirty = self.files.iter().filter(|(_, f)| f.dirty() && !(f.is_gone() && f.disk.is_none()));
         dirty.map(|(n, f)| (n.clone(), f.text().into())).collect()
     }
     pub fn resolve(&self, o: &Origin, row: Option<u32>) -> Option<Item> {
