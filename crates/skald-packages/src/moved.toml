@@ -1,6 +1,47 @@
 [module]
 "skald/platformer" = "@platformer"
 "skald/platformer/leap" = "@platformer/leap"
+"skald/cutscene" = "@story/cutscene"
+"skald/cutscene/actor" = "@story/cutscene/actor"
+"skald/cutscene/ease" = "@story/cutscene/ease"
+"skald/cutscene/lens" = "@story/cutscene/lens"
+"skald/cutscene/rigs" = "@story/cutscene/rigs"
+"skald/cutscene/shots" = "@story/cutscene/shots"
+"skald/cutscene/tracks" = "@story/cutscene/tracks"
+"skald/dialogue" = "@story/dialogue"
+"skald/dialogue/box" = "@story/dialogue/box"
+"skald/dialogue/camera" = "@story/dialogue/camera"
+"skald/dialogue/choices" = "@story/dialogue/choices"
+"skald/dialogue/core" = "@story/dialogue/core"
+"skald/dialogue/line" = "@story/dialogue/line"
+"skald/dialogue/stage" = "@story/dialogue/stage"
+"skald/dialogue/steps" = "@story/dialogue/steps"
+"skald/story" = "@story"
+"skald/subtitles" = "@story/subtitles"
+"skald/voice" = "@story/voice"
+"skald/act" = "@rpg/act"
+"skald/bag" = "@rpg/bag"
+"skald/bag/chest" = "@rpg/bag/chest"
+"skald/bag/page" = "@rpg/bag/page"
+"skald/bag/pieces" = "@rpg/bag/pieces"
+"skald/codex" = "@rpg/codex"
+"skald/craft" = "@rpg/craft"
+"skald/craft/page" = "@rpg/craft/page"
+"skald/feats" = "@rpg/feats"
+"skald/feats/page" = "@rpg/feats/page"
+"skald/hints" = "@rpg/hints"
+"skald/hud" = "@rpg/hud"
+"skald/journal" = "@rpg/journal"
+"skald/level" = "@rpg/level"
+"skald/map" = "@rpg/map"
+"skald/map/mini" = "@rpg/map/mini"
+"skald/map/page" = "@rpg/map/page"
+"skald/quests" = "@rpg/quests"
+"skald/quick" = "@rpg/quick"
+"skald/shop" = "@rpg/shop"
+"skald/shop/page" = "@rpg/shop/page"
+"skald/skills" = "@rpg/skills"
+"skald/skills/page" = "@rpg/skills/page"
 
 [page]
 platformer = "platformer"
@@ -15,4 +56,15 @@ effects = [
     "shield_hit", "shockwave", "slash_claws", "slash_dagger", "slash_heavy", "slash_spear", "slash_staff",
     "slash_sword", "strike", "strike_flesh", "strike_metal", "strike_stone", "strike_wood", "summon",
     "teleport",
+]
+
+[part]
+rpg = ["offer"]
+
+[word]
+story = ["seen", "visits"]
+rpg = [
+    "has", "count", "give", "take", "worn", "quest", "begin", "step", "done", "fail_quest", "learn",
+    "knows", "skill", "points", "level", "xp", "recipe", "discover", "discovered", "hint",
+    "knows_hint", "feat", "has_feat",
 ]

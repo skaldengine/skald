@@ -6,6 +6,7 @@ use crate::{
     world::World,
 };
 use anyhow::Result;
+use skald_work::part;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) fn load(a: &Assets, r: &Replay) -> Result<Running> {
@@ -15,6 +16,7 @@ pub(super) fn load(a: &Assets, r: &Replay) -> Result<Running> {
     run(a, w, None, None)
 }
 pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
+    part!("new world");
     World::new(a, scene, a.scene(scene)?, seed)
 }
 pub(super) type Running = (Shared, Script, Option<SharedNet>);
@@ -38,7 +40,10 @@ pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lastin
     };
     w.restore()?;
     let w = Rc::new(RefCell::new(w));
-    let s = Script::new(a, &w, net.as_ref(), &file);
+    let s = {
+        part!("script begins");
+        Script::new(a, &w, net.as_ref(), &file)
+    };
     code::forget();
     let s = s?;
     w.borrow_mut().resume_tunes();

@@ -33,6 +33,11 @@ impl<'t> File<'t> {
     pub fn line(&self, at: usize) -> u32 {
         self.starts.partition_point(|s| *s <= at) as u32
     }
+    pub fn first_row(&self, start: usize) -> u32 {
+        let raw = self.text.get(start..).unwrap_or_default();
+        let skip = ["\"\"\"\n", "\"\"\"\r\n", "'''\n", "'''\r\n"].iter().any(|q| raw.starts_with(q));
+        self.line(start) + skip as u32
+    }
     pub fn error(&self, mut e: toml::de::Error) -> anyhow::Error {
         e.set_input(Some(self.text));
         anyhow!("{e}").context(format!("error in {}", self.name))
@@ -63,9 +68,7 @@ impl<'t> Item<'t> {
     }
     fn rows(&mut self, f: &File) -> Result<Option<(String, u32)>> {
         let start = self.table.get("rows").map_or(0, |r| r.span().start);
-        let raw = f.text.get(start..).unwrap_or_default();
-        let skip = ["\"\"\"\n", "\"\"\"\r\n", "'''\n", "'''\r\n"].iter().any(|q| raw.starts_with(q));
-        Ok(self.text("rows")?.map(|t| (t, f.line(start) + skip as u32)))
+        Ok(self.text("rows")?.map(|t| (t, f.first_row(start))))
     }
     fn typed<T: DeserializeOwned>(self, f: &File) -> Result<T> {
         let v = Spanned::new(self.at, DeValue::Table(self.table));
@@ -135,7 +138,7 @@ pub(super) fn things<'t>(
 }
 fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result<()> {
     match i.origin.kind {
-        ThingKind::Object => bail!("{}: this Skald does not read [[object]] yet, write [[entity]]", i.origin),
+        ThingKind::Object => bail!("{}: [[object]] cannot stand beside the old form", i.origin),
         ThingKind::Entity => {
             let origin = i.origin.clone();
             out.entity.push(EntityDesc { origin: Some(Arc::new(origin)), ..i.typed(f)? });
