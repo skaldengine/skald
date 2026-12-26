@@ -1,7 +1,7 @@
 use super::words::text;
-use crate::{beside, editor::Cx, fuzzy, theme::icons};
+use crate::{beside, editor::Cx, fuzzy, review, theme::icons};
 use egui::Ui;
-use skald_edit::{Info, Kind, ThingKind, Value};
+use skald_edit::{Info, Kind, ThingKind, Value, actions::Author};
 
 pub const KINDS: &[(&str, &str)] = &[
     ("model", "Models"),
@@ -51,7 +51,7 @@ pub struct Seen<'v> {
     pub selected: bool,
     pub hidden: bool,
     pub locked: bool,
-    pub agent: bool,
+    pub by: Vec<&'v Author>,
 }
 
 impl Filter {
@@ -70,7 +70,7 @@ impl Filter {
         f
     }
     pub fn of_state(&self) -> bool {
-        self.keys.iter().chain(&self.not).any(|k| k.0 == "is")
+        self.keys.iter().chain(&self.not).any(|k| k.0 == "is" || k.0 == "by")
     }
     pub fn fits(&self, s: &Seen) -> bool {
         let hay = hay(s);
@@ -110,9 +110,10 @@ fn one(s: &Seen, hay: &str, key: &str, word: &str) -> bool {
             "selected" => s.selected,
             "hidden" => s.hidden,
             "locked" => s.locked,
-            "agent" => s.agent,
+            "agent" => !s.by.is_empty(),
             _ => false,
         },
+        "by" => s.by.iter().any(|by| review::says(by, word)),
         _ => false,
     }
 }
@@ -197,7 +198,7 @@ mod tests {
     }
     fn fits(q: &str, i: &Info, v: &str) -> bool {
         let v: Value = serde_json::from_str(v).unwrap();
-        let s = Seen { info: i, values: Some(&v), selected: true, hidden: false, locked: false, agent: false };
+        let s = Seen { info: i, values: Some(&v), selected: true, hidden: false, locked: false, by: vec![] };
         Filter::read(q).fits(&s)
     }
     #[test]

@@ -135,6 +135,9 @@ impl Audio {
         self.blend.renew(&self.book);
         self.music.renew(&self.book, &mut self.board);
     }
+    pub fn bytes(&self) -> u64 {
+        self.lib.stock().2 as u64
+    }
     pub fn names(&self) -> Vec<String> {
         self.lib.names().cloned().collect()
     }

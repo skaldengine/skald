@@ -1,3 +1,4 @@
+mod cell;
 mod colors;
 mod curve;
 mod fits;
@@ -89,7 +90,7 @@ impl Panel for Inspector {
                 ui,
                 icons::CURSOR_CLICK,
                 "Nothing selected",
-                "Click something in the picture or in the outline",
+                "Click something in the picture or in the hierarchy",
             );
             return;
         }

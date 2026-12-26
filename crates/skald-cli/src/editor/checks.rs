@@ -56,6 +56,10 @@ pub struct Check {
     open: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    by: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    was: Option<String>,
     gone: bool,
 }
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -109,9 +113,10 @@ impl dyn Hands + '_ {
         same("as wanted, on or off", e.on, c.on)?;
         same("as wanted, open or closed", e.open, c.open)?;
         same("as wanted, enabled or disabled", Some(e.enabled), c.enabled)?;
-        if let Some(v) = &c.value {
-            let now = e.value.as_deref().unwrap_or_default();
-            ensure!(now == v, "{} holds '{now}', expected '{v}'", which.text());
+        for (want, now, says) in [(&c.value, &e.value, "holds"), (&c.by, &e.by, "is by"), (&c.was, &e.was, "was")] {
+            let now = now.as_deref().unwrap_or_default();
+            let good = want.as_ref().is_none_or(|want| want == now);
+            ensure!(good, "{} {says} '{now}', expected '{}': {e}", which.text(), want.as_deref().unwrap_or_default());
         }
         Ok(())
     }

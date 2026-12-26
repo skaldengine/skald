@@ -4,14 +4,16 @@ pub use album::Album;
 use crate::named::Named;
 use crate::{
     editor::Cx,
+    library::deed,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
     toast::Tone,
 };
 use egui::{
-    Align2, Color32, CornerRadius, FontId, Frame, Margin, Rect, RichText, ScrollArea, Sense, Stroke, TextureHandle, Ui,
-    pos2, vec2,
+    Align2, Button, Color32, CornerRadius, FontId, Frame, Margin, Rect, Response, RichText, ScrollArea, Sense, Stroke,
+    TextureHandle, Ui, pos2, vec2,
 };
+use skald_edit::actions::{Author, Who};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "history",
@@ -32,24 +34,38 @@ impl Panel for History {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         conflicts(ui, cx);
         let (list, at) = cx.ed.docs.p.steps();
+        let all_by = cx.ed.docs.p.authors();
         if list.is_empty() {
             let more = "Everything you change appears here. A click goes back to that moment";
             return widgets::empty(ui, icons::CLOCK_COUNTER_CLOCKWISE, "No steps yet", more);
         }
         let ids = cx.ed.docs.p.step_ids();
-        let mut go = None;
+        let moved: Vec<bool> = ids.iter().map(|step| deed::moves(cx, *step).is_some()).collect();
+        let (mut go, mut back) = (None, None);
         ui.spacing_mut().item_spacing.y = 0.0;
         let n = list.len() + 1;
         let area = ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true);
         area.show_rows(ui, HIGH, n, |ui, range| {
             for i in range {
-                let (text, foreign) = if i == 0 { ("Opened", false) } else { list[i - 1] };
+                let text = if i == 0 { "Opened" } else { list[i - 1].0 };
+                let by = i.checked_sub(1).map(|i| &all_by[i]).filter(|by| by.kind != Who::Human);
                 let picture = cx.ed.album.get(ui.ctx(), if i == 0 { 0 } else { ids[i - 1] });
-                if row(ui, text, foreign, [i, at, n], picture) {
+                let resp = row(ui, text, by, [i, at, n], picture);
+                if resp.clicked() {
                     go = Some(i);
+                }
+                if let Some(by) = i.checked_sub(1).filter(|_| i <= at).map(|i| &all_by[i]) {
+                    resp.context_menu(|ui| back = menu(ui, by, ids[i - 1], moved[i - 1]).or(back.take()));
                 }
             }
         });
+        if let Some(back) = back {
+            let all = cx.ed.docs.p.foreign_where(|nr, by| match &back {
+                Back::Step(step) => nr == *step,
+                Back::Task(of) => by == of,
+            });
+            crate::review::step_back(cx, all);
+        }
         if let Some(to) = go {
             if let Err(e) = crate::naming::turn(cx, to > at, to.abs_diff(at)) {
                 cx.ed.toasts.add(crate::toast::Tone::Bad, format!("{e:#}"));
@@ -57,9 +73,38 @@ impl Panel for History {
         }
     }
 }
-fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: Option<TextureHandle>) -> bool {
+enum Back {
+    Step(u64),
+    Task(Author),
+}
+fn menu(ui: &mut Ui, by: &Author, step: u64, moved: bool) -> Option<Back> {
+    let mut back = None;
+    let one = ui.add_enabled(!moved, Button::new(format!("{}   Take back", icons::ARROW_U_UP_LEFT)));
+    let one = one.on_hover_text("Only what this step changed goes back. What came after it stays");
+    if one.on_disabled_hover_text("Files that moved come back with undo").clicked() {
+        back = Some(Back::Step(step));
+        ui.close();
+    }
+    if let Some(task) = &by.task
+        && ui.button(format!("{}   Take back all of: {task}", icons::ARROW_U_UP_LEFT)).clicked()
+    {
+        back = Some(Back::Task(by.clone()));
+        ui.close();
+    }
+    back
+}
+fn row(
+    ui: &mut Ui,
+    text: &str,
+    by: Option<&Author>,
+    [i, at, n]: [usize; 3],
+    picture: Option<TextureHandle>,
+) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     resp.named(egui::Role::Row, text).on(i == at);
+    if let Some(by) = by {
+        resp.by(by);
+    }
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (i == at, resp.hovered()) {
         (true, _) => theme::SELECT,
@@ -76,7 +121,7 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
     if i + 1 < n {
         g.vline(mid.x, mid.y..=r.bottom(), rail(i < at));
     }
-    let dot = match (foreign, done) {
+    let dot = match (by.is_some(), done) {
         (true, _) => theme::AGENT,
         (_, true) => theme::ACCENT,
         _ => theme::EDGE,
@@ -92,23 +137,31 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
     if let Some(p) = &picture {
         crate::pictures::cover_round(ui, p, frame, CornerRadius::same(3));
     }
-    g.text(mid + vec2(78.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
-    if foreign {
+    let name = by.map(|by| widgets::cut(ui, by.title(), 11.0, theme::AGENT, 110.0));
+    let side = name.as_ref().map_or(6.0, |n| n.size().x + 32.0);
+    let title = widgets::cut(ui, text, 12.5, ink, r.width() - 95.0 - side);
+    g.galley(mid + vec2(78.0, -title.size().y / 2.0), title, ink);
+    if let Some(name) = name {
         let at = r.right_center() - vec2(12.0, 0.0);
         g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::AGENT);
+        g.galley(at - vec2(name.size().x + 11.0, name.size().y / 2.0), name, theme::AGENT);
     }
     let resp = match picture {
         Some(p) => resp.on_hover_ui(|ui| drop(ui.image((p.id(), p.resolution_vec2() * 1.6)))),
         None => resp,
     };
-    let tip = if foreign { "Changed from outside, e.g. by an agent. Undo works on it, too" } else { text };
-    resp.on_hover_text(tip).clicked()
+    let tip = match by.map(|by| (by.title(), &by.task)) {
+        Some((who, Some(task))) => format!("{who} did this for: {task}. A right click takes it back"),
+        Some((who, None)) => format!("{who} did this. A right click takes it back"),
+        None => text.into(),
+    };
+    resp.on_hover_text(tip)
 }
 fn conflicts(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.docs.p.conflicts().to_vec();
     let mut settle = vec![];
     if all.len() > 1 {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.add_space(8.0);
             ui.label(theme::strong(format!("{} conflicts", all.len())));
             for (text, theirs) in [("Keep all mine", false), ("Take all theirs", true)] {

@@ -23,3 +23,15 @@ local s = { t = 1 }
 print(s.t, parts.of("gate", "door").on)
 local own = loot[string.match(e.name, "^[^/]+")] or ev.who.name:match("([^/]+)$") or e.name:split("_")
 if own or e.name == "west/chest" or own.name == "west" then print(e.name, "a/b") end
+on("gate_moves", function() parts.of(world:find("gate"), "door"):open() end)
+for _, d in parts.all("door") do
+    if d.locked or d.o.near > 0 then d:close() else d:touch(d.e) end
+end
+local gates = parts.all("door")
+gates[1]:open()
+for _, gate in gates do
+    if gate.on then gate:toggle() end
+end
+local file = { on = 1 }
+file:open()
+print(file.on)

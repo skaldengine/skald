@@ -1,23 +1,28 @@
+#[cfg(test)]
+mod agree;
+mod engine;
 mod kinds;
 mod live;
 mod members;
+mod modules;
+#[cfg(test)]
+mod plugged;
 #[cfg(test)]
 mod tests;
+mod told;
 mod words;
 
 use super::object::{Found, gather};
 use crate::scene::object::{Component, Field, Want};
+use engine::engine;
 use kinds::{KINDS, kinds};
-use members::Members;
+pub use modules::modules;
 use skald_packages::Packages;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fmt::Write,
-};
+use std::fmt::Write;
+use told::say;
 use words::optional;
 
-const GLOBALS: &str = include_str!("../../../lua/types/globals.txt");
-const MEMBERS: &str = include_str!("../../../lua/types/members.txt");
+const PLUGIN: &str = include_str!("plugin.luau");
 const HEAD: &str = "-- Every name a script can use, for the completion of an editor. Written by: skald types\n";
 
 fn camel(name: &str) -> String {
@@ -27,7 +32,7 @@ fn camel(name: &str) -> String {
 fn title(found: &Found, one: &Component) -> String {
     let own = camel(&one.name);
     let twice = found.all.iter().filter(|c| camel(&c.name) == own).count() > 1;
-    let taken = !one.file.is_empty() && KINDS.iter().any(|k| k.1 == own);
+    let taken = !one.file.is_empty() && (KINDS.iter().any(|k| k.1 == own) || told::is_shape(&own));
     if twice || taken { camel(&one.from.to_string()) + &own } else { own }
 }
 fn kind(want: &Want, luau: bool) -> String {
@@ -56,93 +61,70 @@ fn value(f: &Field, luau: bool) -> String {
     let kind = kind(&f.want, luau);
     if f.must || f.default.is_some() { kind } else { optional(kind) }
 }
-fn help(text: &str) -> String {
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if text.is_empty() { text } else { format!(" -- {text}") }
-}
 fn component(one: &Component, name: &str) -> String {
     let luau = !one.file.is_empty();
     let (open, close, end) = if luau {
-        (format!("export type {name} = {{"), "}", ",")
+        (format!("export type {name} = {{\n"), "}", ",")
     } else {
-        (format!("declare extern type {name} with"), "end", "")
+        (format!("declare extern type {name} with\n\n"), "end", "")
     };
-    let mut out = format!("{open}{}\n    object: Object{end}\n    active: boolean{end}\n", help(&one.help));
+    let mut out = say(&one.help) + &open;
+    let mut put = |name: &str, kind: &str, help: &str| {
+        for line in say(help).lines().chain([format!("{name}: {kind}{end}").as_str()]) {
+            let _ = writeln!(out, "    {line}");
+        }
+    };
+    put("object", "Object", "The object that carries this component");
+    put("active", "boolean", "Is it switched on?");
     if luau {
-        let listen = format!("(self: {name}, name: string, f: (event: any) -> ()) -> () -> ()");
-        let _ = writeln!(out, "    listen: {listen},");
+        let listen = format!("(self: {name}, name: EventName, f: (event: any) -> ()) -> () -> ()");
+        put("listen", &listen, "Calls f whenever this event happens, as long as the component is switched on");
     }
     for f in &one.fields {
-        let _ = writeln!(out, "    {}: {}{end}{}", f.name, value(f, luau), help(&f.help));
+        put(&f.name, &value(f, luau), &f.help);
     }
     if luau {
         out += "    [string]: any,\n";
     }
     out + close + "\n\n"
 }
-fn said() -> BTreeMap<(&'static str, &'static str), &'static str> {
-    let line = |line: &'static str| {
-        let (kind, rest) = line.split_once('.')?;
-        let end = rest.find(['(', ':'])?;
-        Some(((kind, &rest[..end]), &rest[end..]))
-    };
-    MEMBERS.lines().filter_map(line).collect()
+fn event(name: &str) -> String {
+    camel(name) + "Event"
 }
-fn engine(name: &str, all: &Members, own: &[(String, String)]) -> String {
-    let said = said();
-    let mut out = format!("declare extern type {name} with\n");
-    let is_call = |name: &String| all.calls.contains_key(name) && all.fields.get(name).is_none_or(|f| f.read.is_none());
-    for (field, known) in all.fields.iter().filter(|f| !is_call(f.0)) {
-        let line = match said.get(&(name, field.as_str())) {
-            Some(rest) if known.write.is_none() => format!("read {field}{rest}"),
-            Some(rest) => format!("{field}{rest}"),
-            None => known.line(field),
-        };
-        let _ = writeln!(out, "    {line}");
+fn events() -> String {
+    let all = told::events();
+    let mut out = String::new();
+    for (name, said) in &all {
+        let _ = writeln!(out, "{}export type {} = {}", say(said.help), event(name), said.kind);
     }
-    for (call, known) in all.calls.iter().filter(|c| is_call(c.0)) {
-        if name == "Object" && matches!(call.as_str(), "get" | "add") {
-            out += &reached(call, own);
-            continue;
-        }
-        let known = said.get(&(name, call.as_str())).copied().unwrap_or(known);
-        let gap = if known.starts_with("()") { "" } else { ", " };
-        let _ = writeln!(out, "    function {call}(self{gap}{}", &known[1..]);
-    }
-    if all.open {
-        out += "    [string]: any\n";
-    }
-    out + "end\n\n"
-}
-fn reached(call: &str, own: &[(String, String)]) -> String {
-    let (more, may) = if call == "add" { (", values: any?", "") } else { ("", "?") };
-    let one =
-        |(word, kind): &(String, String)| format!("    function {call}(self, name: \"{word}\"{more}): {kind}{may}\n");
-    own.iter().map(one).collect::<String>() + &format!("    function {call}(self, name: string{more}): any\n")
-}
-fn told() -> BTreeSet<&'static str> {
-    let name = |line: &'static str| {
-        let rest = line.strip_prefix("declare ")?;
-        let rest = rest.strip_prefix("function ").unwrap_or(rest);
-        rest.split(['(', ':']).next()
-    };
-    GLOBALS.lines().filter_map(name).collect()
+    let names: String = all.iter().map(|e| format!("\"{}\" | ", e.0)).collect();
+    out + &format!("export type EventName = {names}string\n\n")
 }
 
 pub fn types(packs: &Packages) -> anyhow::Result<String> {
-    let found = gather(packs);
+    let (found, said) = (gather(packs), told::members());
     let own: Vec<(String, String)> = found.all.iter().map(|c| (found.all.word(c), title(&found, c))).collect();
-    let mut out = format!("{HEAD}\n");
+    let mut out = format!("{HEAD}\n{}\n{}", told::SHAPES, events());
     for (name, all) in kinds() {
-        out += &engine(name, &all, &own);
+        out += &engine(name, &all, &said, &own);
     }
     for (one, (_, name)) in found.all.iter().zip(&own).filter(|(_, own)| own.1 != "Vehicle") {
         out += &component(one, name);
     }
-    out += GLOBALS;
-    let told = told();
+    out += &told::declared();
+    let told = told::globals();
     for name in live::names(packs).map_err(super::error::clean)?.iter().filter(|n| !told.contains(n.as_str())) {
         let _ = writeln!(out, "declare {name}: any");
     }
     Ok(out)
+}
+fn list(name: &str, all: impl Iterator<Item = (String, String)>) -> String {
+    let all: String = all.map(|(word, kind)| format!("    [\"{word}\"] = \"{kind}\",\n")).collect();
+    format!("local {name} = {{\n{all}}}\n")
+}
+pub fn plugin(packs: &Packages) -> String {
+    let found = gather(packs);
+    let events = told::events().into_iter().map(|e| (e.0.to_string(), event(e.0)));
+    let own = found.all.iter().filter(|c| !c.file.is_empty()).map(|c| (c.file.clone(), title(&found, c)));
+    list("EVENTS", events) + &list("COMPONENTS", own) + PLUGIN
 }

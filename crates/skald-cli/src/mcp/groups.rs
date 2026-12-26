@@ -28,10 +28,17 @@ fn group(group: &str) -> Value {
         "object" => "Change the objects of a scene in its text files, comments and order stay.",
         "component" => "What an object can have: model, light, body and the scripts of the game.",
         "prefab" => "Objects that stand in several places.",
-        "edit" => "Take back steps of the editor and of these tools. Needs a running editor or dev mode.",
+        "edit" => {
+            "Take back steps of the editor and of these tools, and bundle your own: 'begin' says what you are about \
+             to do, 'end' that it is done. Needs a running editor or dev mode."
+        }
         "file" => {
             "The files of the game: who names one, and moving, copying and deleting them with every place that does, \
              or nothing. 'warnings' names what only you can decide."
+        }
+        "editor" => {
+            "What the human sees in the open editor: what they have selected and did last, how your changes are \
+             treated, and showing them something. Needs the open editor."
         }
         "moves" => "The movement graphs in moves/.",
         "cutscene" => "The cutscenes in cutscenes/.",

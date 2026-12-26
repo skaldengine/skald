@@ -48,7 +48,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             calm::run(root, game, validate, &o)
         }
         Cmd::Check { all } => trial::check(root, game, all),
-        Cmd::Test { bot, jobs } => trial::test(root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
+        Cmd::Test(o) => trial::test(root, game, &o),
         Cmd::Balance(o) => tools::balance::run(root, game, &o),
         Cmd::Playtest(o) => {
             let r = tools::playtest::playtest(root, game, &o)?;
@@ -93,7 +93,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             Ok(())
         }
         Cmd::Upgrade(o) => {
-            println!("{}", client::pretty(&tools::upgrade::run(root, game, &o)?));
+            println!("{}", client::pretty(&tools::upgrade::all(root, game, &o)?));
             Ok(())
         }
         Cmd::Types => {

@@ -132,7 +132,21 @@ fn compiled(entry: &Entry, target: &str, more: &[&str]) -> Result<Vec<u8>, Strin
     if made.status.success() { Ok(made.stdout) } else { Err(String::from_utf8_lossy(&made.stderr).into()) }
 }
 fn wgsl(entry: &Entry) -> Result<String, String> {
-    Ok(String::from_utf8(compiled(entry, "wgsl", &["-DWEB"])?).unwrap())
+    let text = String::from_utf8(compiled(entry, "wgsl", &["-DWEB"])?).unwrap();
+    Ok(as_the_page_gets_it(&text, &entry.name))
+}
+fn as_the_page_gets_it(text: &str, entry: &str) -> String {
+    let text = text.replace(&format!("fn {entry}("), "fn main(");
+    let mut parts = text.split("@interpolate(");
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let (how, rest) = part.split_once(')').unwrap();
+        if rest.trim_start().starts_with("@location") {
+            out += &format!("@interpolate({how})");
+        }
+        out += rest;
+    }
+    out
 }
 fn spirv(entry: &Entry) -> Result<Vec<u32>, String> {
     let file = entry.file.file_stem().unwrap().to_string_lossy();
@@ -251,4 +265,11 @@ fn a_shader_that_a_browser_refuses_is_found() {
     let found = over_the_limits(&read(far).unwrap());
     assert_eq!(found, ["a group has 1024 invocations, a browser promises 256"]);
     assert!(read("fn f() -> f32 { return 1u; }").is_err());
+}
+#[test]
+fn the_text_of_a_shader_is_mended_like_in_the_script_for_the_page() {
+    let made =
+        "fn cast(@location(0) @interpolate(flat) @location(1) a : u32, @interpolate(flat)  b : u32) { cast_(); }";
+    let page = "fn main(@location(0) @interpolate(flat) @location(1) a : u32,   b : u32) { cast_(); }";
+    assert_eq!(as_the_page_gets_it(made, "cast"), page);
 }

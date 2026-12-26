@@ -46,6 +46,7 @@ impl Project {
         let mut c = Command::new(env!("CARGO_BIN_EXE_skald"));
         c.current_dir(&self.0)
             .env("SKALD_HOME", home)
+            .env("APPDATA", self.0.parent().unwrap().join("user"))
             .env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" })
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .args(["edit", "--no-gpu", "--script"])
@@ -153,6 +154,15 @@ fn a_model_goes_from_the_files_into_the_scene_and_back_as_a_prefab() {
 #[test]
 fn the_tools_and_layouts_answer_to_their_keys() {
     Project::cellar("tools").run("tools.json", &[]);
+}
+#[test]
+fn what_a_package_brings_goes_into_the_scene_and_stays_as_it_is() {
+    let p = Project::cellar("packs");
+    copy(&steps("lanterns"), &p.0);
+    let models = p.0.join("packages/lanterns/models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::copy(p.0.join("models/cube.skraw"), models.join("post.skraw")).unwrap();
+    p.run("packs.json", &[]);
 }
 #[test]
 fn every_panel_shows_what_it_did() {

@@ -74,6 +74,8 @@ pub use tiles::begin as new_tile;
 pub use fields::strip;
 pub use tiles::all as tile_sets;
 
+const NARROW: f32 = 480.0;
+
 fn line(ui: &Ui, r: Rect) {
     ui.painter().vline(r.right(), r.y_range(), egui::Stroke::new(1.0, theme::LINE));
 }
@@ -96,15 +98,24 @@ pub(crate) fn ui(ui: &mut Ui, cx: &mut Cx) {
     let now = own.or(all.first());
     let area = ui.available_rect_before_wrap();
     let few = all.len() < 2 && kind.parts.len() < 2;
-    let share = if few { 0.0 } else { (area.width() * 0.3).clamp(150.0, 270.0) };
-    let (tables, right) = area.split_left_right_at_x(area.left() + share);
+    let share = |most: f32, least: f32, all: f32| if few { 0.0 } else { (all * 0.3).clamp(least, most) };
+    let narrow = area.width() < NARROW;
+    let (tables, right) = if narrow {
+        area.split_top_bottom_at_y(area.top() + share(180.0, 60.0, area.height()))
+    } else {
+        area.split_left_right_at_x(area.left() + share(270.0, 150.0, area.width()))
+    };
     if !few {
-        line(ui, tables);
+        if narrow {
+            ui.painter().hline(tables.x_range(), tables.bottom(), egui::Stroke::new(1.0, theme::LINE));
+        } else {
+            line(ui, tables);
+        }
         part(ui, tables, |ui| shelf::tables(ui, cx, kind, &all));
     }
     let Some((e, i)) = now.and_then(|e| Some((e, infos.iter().find(|i| i.id == e.id)?))) else {
         return part(ui, right, |ui| {
-            widgets::empty(ui, icons::FILE_TEXT, "This file is empty", "The plus on the left adds what may stand in it")
+            widgets::empty(ui, icons::FILE_TEXT, "This file is empty", "The plus beside it adds what may stand in it")
         });
     };
     if cx.ed.data.pick.as_ref().is_none_or(|p| !infos.iter().any(|i| i.id == p.0)) {

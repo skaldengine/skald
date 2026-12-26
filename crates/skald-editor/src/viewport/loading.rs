@@ -1,5 +1,6 @@
 use crate::{
     editor::Cx,
+    packages::repair,
     theme::{self, icons, widgets},
 };
 use egui::{FontId, Rect, Ui, pos2};
@@ -7,13 +8,14 @@ use std::time::Duration;
 
 const AGAIN: Duration = Duration::from_millis(400);
 
-pub fn ui(ui: &mut Ui, cx: &Cx, rect: Rect) -> bool {
+pub fn ui(ui: &mut Ui, cx: &mut Cx, rect: Rect) -> bool {
     if cx.live.is_some() {
         return false;
     }
     ui.painter().rect_filled(rect, 0.0, theme::WELL);
-    if let Some(e) = &cx.ed.play.error {
-        failed(ui, rect, e);
+    if let Some(e) = cx.ed.play.error.clone() {
+        let end = failed(ui, rect, &e);
+        repair::below(ui, cx, &e, rect, end);
         ui.ctx().request_repaint_after(AGAIN);
     } else {
         widgets::empty(ui, icons::HOURGLASS_MEDIUM, "Loading the game", &progress());
@@ -21,7 +23,7 @@ pub fn ui(ui: &mut Ui, cx: &Cx, rect: Rect) -> bool {
     }
     true
 }
-fn failed(ui: &Ui, r: Rect, e: &str) {
+fn failed(ui: &Ui, r: Rect, e: &str) -> f32 {
     let (p, wide) = (ui.painter().with_clip_rect(r), (r.width() - 60.0).clamp(80.0, 720.0));
     let text = |t: &str, size: f32, ink| p.layout(t.into(), FontId::proportional(size), ink, wide);
     let all = [
@@ -41,6 +43,7 @@ fn failed(ui: &Ui, r: Rect, e: &str) {
         p.galley(at, g, theme::TEXT);
         y += down;
     }
+    y
 }
 fn progress() -> String {
     const STAGES: [&str; 5] =

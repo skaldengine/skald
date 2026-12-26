@@ -5,8 +5,8 @@
 static const uint S_NODES = 0;
 static const uint S_CLUSTERS = 8;
 static const uint S_SOLID = 16;
-static const uint S_CUT = 24;
-static const uint S_TRIS = 32;
+static const uint S_CUT = 32;
+static const uint S_TRIS = 48;
 
 static const uint COUNTERS = 64;
 static const uint NODES = 1 << 16;
@@ -45,7 +45,8 @@ PASS(Push);
 
 [ForceInline] Scene here() { return scene(pc.f); }
 [ForceInline] View<Sight> sight(uint k) { return view(pc.sights, k); }
-uint sight_of(uint x) { return x >> 21 & 7; }
+static const uint THINGS = 0xfffff;
+uint sight_of(uint x) { return x >> 20 & 15; }
 
 #ifdef WEB
 #ifdef SHADOW_DRAWS

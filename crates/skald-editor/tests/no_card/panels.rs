@@ -1,9 +1,10 @@
 use super::Hand;
 use skald_editor::{
     egui::PointerButton,
-    profile::Frame,
+    profile::{Pass, simple},
     skald_edit::{ThingKind, Value, json},
 };
+use skald_profile::{By, Line};
 
 #[test]
 fn a_material_gets_layers_and_conditions() {
@@ -101,21 +102,27 @@ fn the_profiler_shows_the_slow_frame() {
     h.shell.ed.show.push("profile".into());
     h.frames(4);
     assert!(h.shell.ed.profile.wants());
+    let line = Line { at: "scripts/editor.luau:1", function: "tick", ms: 28.0 };
     for i in 0..300 {
         let slow = i == 200;
-        let part = |name: &str, depth: u8, ms: f32| skald_editor::profile::Part { name: name.into(), depth, ms };
-        let cpu =
-            vec![part("game", 0, 6.0), part("physics", 1, 2.0), part("scripts", 1, if slow { 30.0 } else { 1.0 })];
-        let gpu = vec![part("shadows", 0, 3.0), part("light", 0, 5.0)];
-        let ms = if slow { 41.0 } else { 14.0 };
-        h.shell.ed.profile.push(Frame { ms, cpu, gpu, gpu_ms: 8.0, ..Default::default() });
+        let script = if slow { 30.0 } else { 1.0 };
+        let passes = vec![Pass { name: "shadows", ms: 3.0 }, Pass { name: "light", ms: 5.0 }];
+        let parts = [("physics", 2.0), ("script", script), ("drawing", 6.0)];
+        let mut f = simple(script + 10.0, &parts, passes, 8.0);
+        f.lines.extend(slow.then_some(line));
+        h.shell.ed.profile.push(f);
     }
     h.frames(4);
     h.picture("times");
-    assert!(h.sees("scripts") && h.sees("shadows"));
-    let at = h.at("scripts");
-    h.click_at(at, PointerButton::Primary);
+    assert!(h.sees("script") && h.sees("shadows") && h.sees("target 60 fps, 16.7 ms"));
+    h.click("longest");
+    assert_eq!(h.shell.ed.profile.by, By::Longest);
+    h.shell.ed.profile.pick = Some(201);
+    h.frames(4);
     h.picture("times_chosen");
+    assert_eq!(h.shell.ed.profile.frame().unwrap().ms, 40.0);
+    h.click("scripts/editor.luau:1 in tick");
+    assert_eq!(h.shell.ed.code.file, "scripts/editor.luau");
 }
 #[test]
 fn a_pose_moves_in_time_and_a_new_one_changes_nothing() {

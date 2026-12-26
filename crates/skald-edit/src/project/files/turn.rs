@@ -13,6 +13,7 @@ use std::{
 
 const PATIENCE: [u64; 5] = [0, 20, 60, 200, 500];
 
+#[derive(Clone)]
 pub(in crate::project) enum Shift {
     Carry { from: PathBuf, to: PathBuf, made: Vec<PathBuf>, kept: Vec<(String, File)> },
     Folder(Vec<PathBuf>),

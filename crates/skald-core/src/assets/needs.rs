@@ -3,6 +3,7 @@ use crate::{files, world::CharDesc};
 use anyhow::{Context, Result, bail, ensure};
 use skald_render::MaterialDesc;
 use skald_scene::SceneDesc;
+use skald_work::{rest, through};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default, Debug, PartialEq, Clone)]
@@ -36,21 +37,46 @@ impl Assets {
         self.toml(&format!("characters/{name}.toml"))
     }
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
+        through(self.find_all_models())
+    }
+    async fn find_all_models(&self) -> Result<BTreeSet<String>> {
         let mut m = self.unfold(self.info.preload.iter())?;
         for s in self.list("scenes", "toml") {
-            let d = SceneDesc::load(self, &s)?;
-            m.extend(d.models().cloned());
-            if let Some(n) = &d.land {
-                m.extend(self.land_models(n).with_context(|| format!("scenes/{s}.toml, land"))?);
-            }
-            m.extend(crate::sim::sim_models(&d, self)?);
-            m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
+            self.models_in(&s, &mut m)?;
+            rest().await;
         }
         for c in self.characters()? {
             m.extend(self.character(&c)?.models());
+            rest().await;
         }
         m.extend(self.thrown_models()?);
         self.add_shards(&mut m)?;
+        Ok(m)
+    }
+    fn models_in(&self, scene: &str, m: &mut BTreeSet<String>) -> Result<SceneDesc> {
+        let d = SceneDesc::load(self, scene)?;
+        m.extend(d.models().cloned());
+        if let Some(n) = &d.land {
+            m.extend(self.land_models(n).with_context(|| format!("scenes/{scene}.toml, land"))?);
+        }
+        m.extend(crate::sim::sim_models(&d, self)?);
+        m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
+        Ok(d)
+    }
+    pub fn example_models(&self, scene: &str) -> Result<BTreeSet<String>> {
+        let mut m = BTreeSet::new();
+        if self.packs.is_example(scene) {
+            let zones = self.models_in(scene, &mut m)?.zone;
+            for z in zones.iter().filter(|z| self.packs.is_example(&z.scene)) {
+                self.models_in(&z.scene, &mut m)?;
+            }
+            self.add_shards(&mut m)?;
+        }
+        Ok(m)
+    }
+    pub fn models_for(&self, scene: &str) -> Result<BTreeSet<String>> {
+        let mut m = self.all_models()?;
+        m.extend(self.example_models(scene)?);
         Ok(m)
     }
 
@@ -103,44 +129,72 @@ impl Assets {
     }
 
     pub fn needs(&self, scene: Option<&str>) -> Result<Needs> {
-        self.needs_with(scene, &self.materials()?)
+        through(self.find_needs(scene))
     }
     pub fn needs_with(&self, scene: Option<&str>, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
+        through(self.find_needs_with(scene, mats))
+    }
+    pub fn needs_of(&self, scene: &str) -> Result<Needs> {
+        through(self.find_needs_of(scene))
+    }
+    pub(crate) async fn find_needs(&self, scene: Option<&str>) -> Result<Needs> {
+        let mats = self.materials()?;
+        rest().await;
+        self.find_needs_with(scene, &mats).await
+    }
+    pub(crate) async fn find_needs_of(&self, scene: &str) -> Result<Needs> {
+        let mats = self.materials()?;
+        rest().await;
+        self.of_scene(scene, &mats).await
+    }
+    async fn find_needs_with(&self, scene: Option<&str>, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
         if let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) {
-            return self.of_scene(scene, mats);
+            return self.of_scene(scene, mats).await;
         }
         let mut sets = base_sets(mats, self.is_flat_game());
-        let shelf = self.shelf_for(mats);
-        sets.extend(mats.iter().flat_map(|(_, m)| m.every_set(&shelf)).cloned());
+        {
+            let shelf = self.shelf_for(mats);
+            sets.extend(mats.iter().flat_map(|(_, m)| m.every_set(&shelf)).cloned());
+        }
+        rest().await;
         sets.extend(self.shader_sets(None)?);
-        let mut models = self.all_models()?;
-        for s in self.list("scenes", "toml") {
+        rest().await;
+        let mut models = self.find_all_models().await?;
+        let example = scene.filter(|s| self.packs.is_example(s));
+        if let Some(s) = example {
+            let own = self.of_scene(s, mats).await?;
+            sets.extend(own.sets);
+            models.extend(own.models);
+            models.extend(self.example_models(s)?);
+        }
+        for s in self.list("scenes", "toml").into_iter().chain(example.map(String::from)) {
             if let Some(n) = SceneDesc::head(self, &s)?.land {
                 models.extend(self.land(&n)?.parts.iter().map(|p| p.model.clone()));
             }
+            rest().await;
         }
         Ok(Needs { models, sets })
     }
-    pub fn needs_of(&self, scene: &str) -> Result<Needs> {
-        self.of_scene(scene, &self.materials()?)
-    }
-    fn of_scene(&self, scene: &str, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
+    async fn of_scene(&self, scene: &str, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
         let flat = SceneDesc::head(self, scene)?.is_flat();
         let mut sets = base_sets(mats, flat);
         if !flat {
             sets.extend(self.shader_sets(Some(scene))?);
         }
-        let (models, used) = self.scene_needs(scene, mats)?;
+        rest().await;
+        let (models, used) = self.scene_needs(scene, mats).await?;
+        rest().await;
         let shelf = self.shelf_for(mats);
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| m.every_set(&shelf)).cloned());
         Ok(Needs { models, sets })
     }
-    fn scene_needs(
+    async fn scene_needs(
         &self,
         scene: &str,
         mats: &[(String, MaterialDesc)],
     ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
         let d = self.scene(scene)?;
+        rest().await;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
         models.extend(crate::sim::sim_models(&d, self)?);
         let mut used: BTreeSet<String> = d.paints().cloned().collect();
@@ -149,7 +203,8 @@ impl Assets {
         used.extend(crate::sim::sim_materials(&d, self, mats)?);
         let chars = self.characters()?;
         let more = self.unfold(d.preload.iter().chain(&self.info.preload))?;
-        for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&more) {
+        let named: Vec<&String> = d.descs().filter_map(|e| e.character.as_ref()).chain(&more).collect();
+        for n in named {
             if chars.contains(n) {
                 models.extend(self.character(n)?.models());
             } else if self.cook.has_mesh(n) {
@@ -161,14 +216,17 @@ impl Assets {
                 );
                 used.insert(n.clone());
             }
+            rest().await;
         }
         models.extend(self.thrown_models()?);
         self.add_shards(&mut models)?;
+        rest().await;
         for m in &models {
             match self.models.get(m) {
                 Some(i) => used.extend(i.materials.iter().cloned()),
                 None => used.extend(self.cook.mesh_info(m)?.materials),
             }
+            rest().await;
         }
         Ok((models, used))
     }

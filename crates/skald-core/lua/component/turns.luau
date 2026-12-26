@@ -42,5 +42,11 @@ function T.stand(e)
     if most == b then return { (x.y + y.x) / 4 / b, b, (y.z + z.y) / 4 / b, (z.x - x.z) / 4 / b } end
     return { (z.x + x.z) / 4 / c, (y.z + z.y) / 4 / c, c, (x.y - y.x) / 4 / c }
 end
+function T.home(e, home)
+    local up, now = e.parent, e.local_pos
+    if not up or now == home then return if up then e.pos else home end
+    local d = (home - now) * up.world_scale
+    return e.pos + up.right * d.x + up.up * d.y - up.forward * d.z
+end
 
 return T

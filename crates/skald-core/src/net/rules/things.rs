@@ -84,7 +84,7 @@ impl Fit {
     fn is(&self, e: &Entity) -> bool {
         match self {
             Self::Tag(t) => e.tags.contains(t),
-            Self::Name(n) => e.name == *n,
+            Self::Name(n) => e.is_called(n),
             Self::Model(m) => e.model == *m,
             Self::Character(c) => e.char.as_ref().is_some_and(|k| k.name == *c),
         }

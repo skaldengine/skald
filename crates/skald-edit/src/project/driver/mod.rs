@@ -131,7 +131,7 @@ fn twins(base: &Blocks, ours: &Blocks, theirs: &mut Blocks) -> Clashes {
     });
     out
 }
-fn insert(out: &mut Blocks, theirs: &Blocks, b: &Arc<Block>) {
+pub(super) fn insert(out: &mut Blocks, theirs: &Blocks, b: &Arc<Block>) {
     let above = theirs.iter().take_while(|x| x.id != b.id).filter(|x| x.is_thing());
     let last = above.filter_map(|x| out.iter().position(|o| o.id == x.id)).last();
     out.insert(last.map_or(out.len(), |i| i + 1), b.clone());

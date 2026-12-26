@@ -21,11 +21,9 @@ bool cell_in(LampsView g, float3 p, uint level, out Cell c, bool edge = false) {
 }
 Cell cell_at(Scene f, float3 p) {
     Cell c = { 0, 0 };
-#ifndef RASTER
     if (lamps(f).count > 0)
         for (uint k = 0; k < GRID_LEVELS; k++)
             if (cell_in(lamps(f), p, k, c, k == GRID_LEVELS - 1)) break;
-#endif
     return c;
 }
 float reach(Light l, float3 mid, float size) {

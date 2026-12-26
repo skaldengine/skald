@@ -1,4 +1,5 @@
 local signals = require("skald/signals")
+local turns = require("skald/component/turns")
 local who = require("skald/who")
 
 local Door = component({
@@ -66,11 +67,11 @@ function Door:place()
     if self.turn ~= 0 then self.object.local_yaw = self.yaw + self.turn * k end
 end
 function Door:tick(dt)
-    if self.needs then
+    if self.needs and #self.needs > 0 then
         local ready = signals.ready(self)
         if ready or not (self.stay and self.open) then self.open = ready end
     elseif self.near > 0 then
-        local _, far = who.near(self.object.pos)
+        local _, far = who.near(turns.home(self.object, self.home))
         self.open = far < self.near + (if self.open then 0.4 else 0)
     end
     self.time += dt
