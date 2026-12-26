@@ -21,6 +21,7 @@ You will build a second scene beside the one that is there. This file says that 
 ```toml
 # game.toml
 title = "The Hill Light"
+format = 2                  # the scenes are made of objects
 start = "hill"              # scenes/hill.toml
 height = "terrain.hgt"      # height map for the ground and for feet, belongs to the model terrain
 ```
@@ -93,21 +94,21 @@ pos = [1.6, 2.4, 15]
 target = [0, 1.4, 0]
 fov = 52
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false                  # only a backdrop: casts no shadow and has no reflection
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"      # characters/wanderer.toml
 pos = [0.6, 0, 10]
 ground = true               # pos counts from the ground
 
-[[entity]]
+[[object]]
 name = "ilva"
 character = "ilva"          # characters/ilva.toml
 pos = [1.9, 0, 3.2]
@@ -116,29 +117,29 @@ ground = true
 paint = { wood = "ilva_body", cloak = "ilva_cloak" }    # her surfaces instead of those of the model
 
 # The stone in the middle, and the light on it, which nobody sees until the story allows it
-[[entity]]
+[[object]]
 name = "stone"
 model = "pedestal"
 ground = true
 collider = { shape = "box", size = [0.42, 0.5, 0.42], offset = [0, 0.5, 0] }
-[[entity]]
+[[object]]
 name = "beacon"
 model = "crystal"
 pos = [0, 1.85, 0]
 ground = true
 visible = false
-light = { color = [0.25, 0.85, 1.0], power = 0, radius = 0.15, range = 18 }
+light = { pos = [0, 1, 0], color = [0.25, 0.85, 1.0], power = 0, radius = 0.15, range = 18 }
 
 # What the hero has to find. Whoever touches it has it in the bag
-[[entity]]
+[[object]]
 name = "light"
 model = "crystal"
 pos = [-14.5, 0.75, -7.5]
 ground = true
 scale = 0.36
 glow = 1.2
-light = { color = [0.25, 0.85, 1.0], power = 2.5, radius = 0.1, range = 5 }
-parts.pickup = { item = "light", reach = 1.1, spin = 40, color = [0.2, 0.8, 1.0] }
+light = { pos = [0, 1, 0], color = [0.25, 0.85, 1.0], power = 2.5, radius = 0.1, range = 5 }
+pickup = { item = "light", reach = 1.1, spin = 40, color = [0.2, 0.8, 1.0] }
 
 # The stones that lead there. One row, one stone: x, height above the ground, z, degrees
 [[place]]
@@ -352,7 +353,6 @@ The words, the facts and the quest know nothing of keys, menus and pictures. Thi
 local player = require("skald/player")
 local dialogue = require("skald/dialogue")
 local journal = require("skald/journal")
-local parts = require("skald/parts")
 local board = require("skald/board")
 local save = require("skald/save")
 local menu = require("skald/menu")
@@ -399,7 +399,7 @@ function start()
 end
 
 -- Talking ----------------------------------------------------------------------
-parts.add(ilva, "use", {
+ilva:add("use", {
     text = "Talk",
     offset = UP * 1.5, -- where the word stands: metres above her feet
     reach = 2.2,

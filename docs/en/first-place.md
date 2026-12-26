@@ -21,13 +21,14 @@ You build a second scene beside the one that is there. This file says that the g
 ```toml
 # game.toml
 title = "The Clearing"
+format = 2                  # the scenes are made of objects
 start = "clearing"          # scenes/clearing.toml
 height = "terrain.hgt"      # height map for the ground and for feet, belongs to the model terrain
 ```
 
 ## 2. The empty ground
 
-A scene is a list of things and a description of the light. Begin with the ground, the mountains behind it and the figure:
+A scene is a list of things, each an **object**, and a description of the light. Begin with the ground, the mountains behind it and the figure:
 
 ```toml
 # scenes/clearing.toml
@@ -52,15 +53,15 @@ pos = [2.6, 2.4, 13]
 target = [0, 1.2, 0]
 fov = 52
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false                  # only a backdrop: casts no shadow and has no reflection
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"      # characters/wanderer.toml
 pos = [0.6, 0, 9]           # metres: right, up, back
@@ -114,22 +115,26 @@ skald model new bush --like bush
 
 `--like` names a kind in stock, `skald model list` shows all of them. `--wear` goes from 0, new, to 1, about to fall apart. Another `--seed` gives another piece of the same kind. See [Models in stock](models.md).
 
-Each command wrote a model into `models/` and a file into `prefabs/`. A **prefab** is a thing with everything that belongs to it: what one bumps into, the candle of a lantern, the hinge of a door. It is placed with `[[prefab]]`.
+Each command wrote a model into `models/` and a file into `prefabs/`. A **prefab** is a thing with everything that belongs to it: what one bumps into, the candle of a lantern, the hinge of a door. An object becomes a copy of it with `prefab = "well"`.
 
 The hut is hollow and has an opening for the door. Things that always stand together go into a prefab of your own, so that you can move them as one:
 
 ```toml
 # prefabs/home.toml
 # The hut with what is in it. Its front looks to negative z
-[[prefab]]
+[[object]]
+name = "hut"
 prefab = "hut"
-[[prefab]]
+[[object]]
+name = "door"
 prefab = "door"             # into the opening of the front wall, on the floor
 pos = [-0.93, 0.14, -2.25]
-[[prefab]]
+[[object]]
+name = "table"
 prefab = "table"
 pos = [1.3, 0.14, 1.2]
-[[prefab]]
+[[object]]
+name = "lantern"
 prefab = "lantern"
 pos = [1.3, 0.90, 1.2]      # on the table
 
@@ -143,36 +148,43 @@ Now the yard. Add this at the end of the scene:
 ```toml
 # scenes/clearing.toml, add at the end
 # ---------------- The yard
-[[prefab]]
+[[object]]
+name = "home"
 prefab = "home"
 pos = [-5.2, 0, -4.2]
 rot = [220, 0, 0]           # turned until the door looks to the fire
 ground = true
-[[prefab]]
+[[object]]
+name = "campfire"
 prefab = "campfire"
-set.campfire.effect = { name = "campfire", scale = 0.7 }   # embers, sparks and smoke
-[[prefab]]
+effect = { name = "campfire", scale = 0.7 }   # embers, sparks and smoke of its own
+[[object]]
+name = "log"
 prefab = "log"
 pos = [2.1, 0, 0.2]
 rot = [78, 0, 0]
-[[prefab]]
+[[object]]
+name = "bench"
 prefab = "bench"
 pos = [-1.9, 0, 0.9]
 rot = [60, 0, 0]
-[[prefab]]
+[[object]]
+name = "woodpile"
 prefab = "woodpile"
 pos = [0.4, 0, -6.0]
 rot = [-15, 0, 0]
-[[prefab]]
+[[object]]
+name = "well"
 prefab = "well"
 pos = [5.2, 0, -3.2]
 rot = [25, 0, 0]
-[[prefab]]
+[[object]]
+name = "lamp_post"
 prefab = "lamp_post"
 pos = [2.4, 0, 6.0]
 
 # One row, one piece: x, height above the ground, z, degrees
-[[prefab]]
+[[place]]
 prefab = "fence"
 ground = true
 rows = """
@@ -181,7 +193,7 @@ rows = """
 8.6 0  2.8 90
 6.6 0 -7.2  0
 """
-[[prefab]]
+[[place]]
 prefab = "bush"
 ground = true
 rows = """
@@ -389,7 +401,7 @@ An effect needs a thing it belongs to. This one has no model, it is only a place
 ```toml
 # scenes/clearing.toml, add at the end
 # ---------------- Night
-[[entity]]
+[[object]]
 name = "bugs"
 pos = [4.5, 0, 3.5]
 ground = true
@@ -566,7 +578,7 @@ This makes the folder `dist/The Clearing`. Start `The Clearing.exe` in it. [Ship
 | `there is no mood 'night'` | The file has another name or lies in another folder | `moods/night.toml` |
 | Night, but the whole picture is grey instead of dark | The meter of the camera makes up for the dark | `[meter]` with `max = 1.3` has to be in `moods/night.toml` |
 | Grass grows through the floor of the hut | You moved the hut, but not its circle in `avoid` | Give both the same x and z |
-| The lamps stay dark | `lamp_post` or `lantern` got a `name` in its `[[prefab]]`, so the thing is now called `name/lamp_post` | Use that name in `world:find` |
+| The lamps stay dark | `lamp_post` or `lantern` has another `name` in the scene or in `prefabs/home.toml` | The names in `world:find` and in the files have to be the same |
 | A thing hangs in the air or is sunk behind the clearing | There are hills, and `pos` counts from the zero of the world | `ground = true` |
 | No sound | The volume in the settings of the game, or the sound was never made | Esc, *Settings*. `skald check` names a sound that is missing |
 

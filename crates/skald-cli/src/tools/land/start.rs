@@ -76,7 +76,7 @@ pub(super) fn start(a: &Assets, name: &str, l: &Land, s: &Sketch) -> Start {
     match &hero {
         Some(c) => {
             scene += &format!(
-                "\n[[entity]]\nname = \"hero\"\ncharacter = \"{c}\"\npos = [{:.1}, 0, {:.1}]\nrot = [{:.0}, 0, 0]\nground = \
+                "\n[[object]]\nname = \"hero\"\ncharacter = \"{c}\"\npos = [{:.1}, 0, {:.1}]\nrot = [{:.0}, 0, 0]\nground = \
                  true                  # y counts from the ground\n",
                 at.x,
                 at.y,

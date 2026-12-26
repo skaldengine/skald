@@ -22,7 +22,7 @@ A wooden figure in a red cape stands in a meadow. Walk a little, then close the 
 | `models/` | The model `wanderer`: a skin with bones, and the names of its surfaces: `wood`, `joint` and `cloak` |
 | `materials.toml` | What `wood`, `joint` and `cloak` look like |
 | `anims/wanderer.toml` | Its movements. At the moment only one, `stand` |
-| `scenes/start.toml` | Where it stands: an entity with `character = "wanderer"` |
+| `scenes/start.toml` | Where it stands: a thing with `character = "wanderer"` |
 | `scripts/start.luau` | Who controls it, how fast it runs |
 
 There is no walk in this list. The engine works out walking, running, jumping, breathing and where each foot stands, from the speed and the ground.
@@ -34,6 +34,7 @@ A character is easier to judge in a small place than in a whole game. This one i
 ```toml
 # game.toml
 title = "Sparring"
+format = 2                  # the scenes are made of objects
 start = "yard"              # scenes/yard.toml
 height = "terrain.hgt"      # height map for the ground and for feet, belongs to the model terrain
 ```
@@ -69,15 +70,15 @@ fov = 52
 [nav]                       # ways for the opponent of step 7: metres from x, z to x, z
 area = [-14, -14, 14, 14]
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false                  # only a backdrop: casts no shadow and has no reflection
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"      # characters/wanderer.toml
 pos = [0, 0, 5]
@@ -429,25 +430,25 @@ swing = "swing"
 sound = "thud"
 ```
 
-And it stands in the yard. `parts.mind` gives it its head, the script does not have to know about it:
+And it stands in the yard. `mind` gives it its head, the script does not have to know about it:
 
 ```toml
 # scenes/yard.toml, add at the end
-[[entity]]
+[[object]]
 name = "rival"
 character = "rival"         # characters/rival.toml
 pos = [0, 0, -5]
 rot = [180, 0, 0]           # looks at the hero
 ground = true
 paint = { wood = "rival_body", cloak = "rival_cloak" }   # other surfaces than the model has
-parts.mind = { is = "rival" }                            # minds/rival.toml
+mind = { is = "rival" }                                  # minds/rival.toml
 ```
 
 Go closer. From about eight metres on it notices you, both take their guard, and it comes. Your three blows are enough, after two in a short time it reels. It needs thirteen.
 
 When you ask yourself why it does something, ask it: `skald ai why rival` in the second terminal answers in a few sentences, with the reasons against what it did not do.
 
-Now make it yours. `speed = 4.5` and `rest = [0.3, 0.8]` give an opponent that hardly leaves you a moment. `range = 3` gives one that can be surprised. A second one needs nothing but another `[[entity]]` with another `name` and place: their blows come at least 0.6 s apart, so that you can answer both.
+Now make it yours. `speed = 4.5` and `rest = [0.3, 0.8]` give an opponent that hardly leaves you a moment. `range = 3` gives one that can be surprised. A second one needs nothing but another `[[object]]` with another `name` and place: their blows come at least 0.6 s apart, so that you can answer both.
 
 ## 8. A bot that tests it
 
@@ -492,7 +493,7 @@ skald test yard   # let the bot play, without a window
 | The blow goes through the opponent | `hurt` is missing in its file in `characters/`, or the clip has no marker `on`, or both have the same `team` |
 | After one blow no other is possible | The clip has no marker `free` and does not end, for example because it has `loop = true` |
 | The rival stands and does nothing | The scene has no `[nav]`, `range` is smaller than the distance, or it looks the other way. `skald ai why rival` says which |
-| Feet float or sink in | `ground = true` is missing at the entity. See [What characters walk on](scene-format.md#what-characters-walk-on) |
+| Feet float or sink in | `ground = true` is missing at the object. See [What characters walk on](scene-format.md#what-characters-walk-on) |
 
 ## What next
 
