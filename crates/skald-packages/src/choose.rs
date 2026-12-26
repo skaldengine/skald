@@ -95,6 +95,9 @@ pub fn choose(question: &Question) -> Result<Choice> {
 pub fn problem(p: &Published, skald: Version, native: &[&str]) -> Option<String> {
     shelf::Standing::of((&p.needs, &p.native, &p.works), skald, skald, native).problem(skald)
 }
+pub fn is_untested(p: &Published, skald: Version, native: &[&str]) -> bool {
+    matches!(shelf::Standing::of((&p.needs, &p.native, &p.works), skald, skald, native), shelf::Standing::Untested(_))
+}
 impl Update {
     pub fn raises(&self, name: &str) -> bool {
         match self {

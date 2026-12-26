@@ -1,7 +1,13 @@
 use skald_editor::{
-    egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2},
+    egui::{
+        Event, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, RawInput, Rect, TouchPhase, pos2, vec2,
+    },
     packages::One,
-    projects::{Projects, Shelf, make::LOAD},
+    projects::{
+        Projects, Shelf,
+        examples::{Example, ONLINE, Online},
+        make::LOAD,
+    },
 };
 use std::{
     path::{Path, PathBuf},
@@ -62,6 +68,47 @@ fn packages_of_others_are_shown_before_a_new_project_loads_them() {
     until(&mut f, |p| p.find_text("Load these packages?"));
     f.click("Yes, load them");
     assert_eq!(until(&mut f, Projects::chosen), d.join("projects/mygame"));
+    std::fs::remove_dir_all(d).ok();
+}
+fn turn(f: &mut Front, lines: f32) {
+    let (unit, delta, phase) = (MouseWheelUnit::Line, vec2(0.0, -lines), TouchPhase::Move);
+    let (source, modifiers) = (MouseWheelSource::Wheel, Modifiers::NONE);
+    f.frame(vec![Event::PointerMoved(pos2(700.0, 300.0))]);
+    f.frame(vec![Event::MouseWheel { unit, delta, phase, source, modifiers }]);
+}
+fn example(name: &str, title: &str, why: Option<&str>) -> Example {
+    let about = format!("the sentence of {name}");
+    Example { name: name.into(), title: title.into(), about, picture: None, why_not: why.map(String::from) }
+}
+#[test]
+fn a_project_can_begin_with_an_example() {
+    ONLINE.get_or_init(|| Online {
+        look: |_| {
+            let all = vec![example("garden", "The Garden", None), example("later", "Later", Some("needs Skald 99"))];
+            Ok((all, vec![]))
+        },
+        fetch: |at, name, what, say| {
+            say(&format!("Loading {what} …"));
+            let dir = at.join(name);
+            std::fs::create_dir_all(&dir)?;
+            std::fs::write(dir.join("game.toml"), format!("title = \"{what}\"\n"))?;
+            Ok(dir)
+        },
+    });
+    let d = std::env::temp_dir().join(format!("skald-begins-{}", std::process::id()));
+    std::fs::remove_dir_all(&d).ok();
+    let mut f = front(&Shelf::apart(&d));
+    turn(&mut f, 200.0);
+    until(&mut f, |p| p.find_text("The Garden"));
+    (0..20).for_each(|_| f.frame(vec![]));
+    turn(&mut f, 200.0);
+    (0..20).for_each(|_| f.frame(vec![]));
+    assert!(f.0.find_text("Not for this Skald: needs Skald 99").is_some());
+    f.click("Later");
+    f.click("The Garden");
+    f.click("Create project");
+    let made = until(&mut f, Projects::chosen);
+    assert_eq!(std::fs::read_to_string(made.join("game.toml")).unwrap(), "title = \"garden\"\n");
     std::fs::remove_dir_all(d).ok();
 }
 #[test]

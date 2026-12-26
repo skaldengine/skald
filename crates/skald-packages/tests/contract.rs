@@ -45,6 +45,10 @@ fn a_manifest_from_later_says_so() {
     assert!(said(Manifest::parse(&format!("format = 3\nfuture = 1\n{base}"))).contains("Take a newer Skald"));
     let e = said(Manifest::parse(&format!("kind = 'mod'\nfuture = 1\n{base}")));
     assert!(e.contains("does not know packages of the kind 'mod'"), "{e}");
+    let example = format!("kind = 'example'\n{base}");
+    assert_eq!(Manifest::of(&example, &Kind::Example).unwrap().name, "a");
+    assert!(said(Manifest::parse(&example)).contains("skald new --example"));
+    assert!(said(Manifest::of(base, &Kind::Example)).contains("skald package add"));
     assert!(said(Manifest::parse(&format!("future = 1\n{base}"))).contains("future"));
     assert!(said(Manifest::parse("name = 'A-b'\nversion = '1.0.0'")).contains("only a-z, 0-9 and _"));
 }

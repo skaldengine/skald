@@ -2,6 +2,7 @@ mod add;
 mod card;
 mod clean;
 mod deal;
+mod examples;
 mod fetch;
 mod find;
 mod line;
@@ -11,7 +12,7 @@ mod own;
 mod permit;
 mod remove;
 mod shop;
-mod source;
+pub mod source;
 mod stock;
 mod table;
 #[cfg(test)]
@@ -22,6 +23,7 @@ mod uses;
 mod what;
 
 pub use card::{Card, text as cards};
+pub use examples::{example, examples, online};
 pub use line::Cmd;
 
 use crate::{

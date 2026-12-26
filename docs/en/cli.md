@@ -77,7 +77,9 @@ Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which
 skald new duel --kind arena
 ```
 
-`skald new --list` answers with all kinds as JSON: `default`, and `kinds` with `name`, `title` and `about` of each.
+`skald new NAME --example EXAMPLE` begins with a whole game from the internet instead of a kind: [Examples](examples.md). `EXAMPLE` is a name from the list or the folder of an example, `../examples/puzzle`. Without `NAME` the folder is called like the example. `--untested` also takes one that was made for another Skald than yours.
+
+`skald new --list` answers with all kinds and examples as JSON: `default`, `kinds` with `name`, `title` and `about` of each, and `examples` with the same and `version`, and with `why_not` for those that do not suit this Skald. `warnings` says so if the list of examples could not be loaded.
 
 What it prints and which files it writes: [What `skald new` writes](kinds-of-games.md#what-skald-new-writes).
 

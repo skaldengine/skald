@@ -1,3 +1,4 @@
+use super::examples::ONLINE;
 use crate::packages::One;
 use anyhow::{Context, Result};
 use skald_start::{Kind, NewGame, progress};
@@ -25,12 +26,18 @@ pub struct Run {
 impl Run {
     pub fn create(at: PathBuf, name: String, kind: &'static Kind) -> std::io::Result<Self> {
         Self::start(name.clone(), progress::steps(kind), move |say| {
-            std::fs::create_dir_all(&at).with_context(|| {
-                format!("the folder {} cannot be created. Choose one you may write into", at.display())
-            })?;
+            folder(&at)?;
             let new = NewGame::at(&at, &name)?;
             new.create(kind)?;
             Ok(loaded(new.dir, LOAD.get(), false, say))
+        })
+    }
+    pub fn example(at: PathBuf, name: String, example: String) -> std::io::Result<Self> {
+        Self::start(name.clone(), 0, move |say| {
+            let online = ONLINE.get().context("this Skald cannot load examples")?;
+            folder(&at)?;
+            let dir = (online.fetch)(&at, &name, &example, say)?;
+            Ok(loaded(dir, LOAD.get(), false, say))
         })
     }
     pub fn load(dir: PathBuf, title: String, yes: bool) -> std::io::Result<Self> {
@@ -63,6 +70,10 @@ impl Run {
             Err(_) => Err("The project could not be created, the reason is in the console".into()),
         }
     }
+}
+fn folder(at: &Path) -> Result<()> {
+    std::fs::create_dir_all(at)
+        .with_context(|| format!("the folder {} cannot be created. Choose one you may write into", at.display()))
 }
 fn loaded(dir: PathBuf, load: Option<&Load>, yes: bool, say: &dyn Fn(&str)) -> Made {
     match load.map_or(Ok(vec![]), |load| load(&dir, yes, say)) {

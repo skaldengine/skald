@@ -45,15 +45,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    #[command(after_help = format!("Kinds of games:\n{}", new::list()), about = "Create a new game in the folder <name>: small, playable, with a bot that plays it. See skald docs kinds-of-games")]
-    New {
-        #[arg(required_unless_present = "list", help = "Name of the new game and its folder: a–z, digits, _ and -")]
-        name: Option<String>,
-        #[arg(long, default_value = skald_start::DEFAULT, help = "Which kind of game, see the list below")]
-        kind: String,
-        #[arg(long, help = "List the kinds of games as JSON")]
-        list: bool,
-    },
+    #[command(after_help = format!("Kinds of games:\n{}\n{}", new::list(), new::EXAMPLES), about = "Create a new game in the folder <name>: small, playable, with a bot that plays it. See skald docs kinds-of-games")]
+    New(new::Opts),
     #[command(
         about = "Bring a model (.glb, .gltf, .vrm, .fbx, .usdz, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)"
     )]
@@ -242,12 +235,8 @@ pub fn run() -> Result<()> {
         return done;
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
-    if let Cmd::New { name, kind, list } = &c.cmd {
-        if let Some(name) = name.as_deref().filter(|_| !list) {
-            return new::create(&home, &at, name, kind);
-        }
-        println!("{}", client::pretty(&new::kinds()));
-        return Ok(());
+    if let Cmd::New(o) = &c.cmd {
+        return new::run(&home, &at, o);
     }
     let named = c.game.as_deref();
     match &c.cmd {

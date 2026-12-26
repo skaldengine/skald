@@ -13,6 +13,7 @@ use std::{
 const WORK: &str = ".work";
 const SUMS: &str = ".sums";
 const LISTS: &str = ".lists";
+const PICTURES: &str = ".pictures";
 
 #[derive(Clone, Debug)]
 pub struct Store {
@@ -78,6 +79,9 @@ impl Store {
     }
     pub(crate) fn list(&self, name: &str) -> Result<PathBuf> {
         self.within(&format!("{LISTS}/{name}.json"))
+    }
+    pub(crate) fn picture(&self, url: &str) -> Result<PathBuf> {
+        self.within(&format!("{PICTURES}/{}.jpg", disk::short(url)))
     }
     pub(crate) fn settle(&self, staged: &Path, slot: &Slot, watch: Watch) -> Result<PathBuf> {
         if let Some(dir) = self.have(slot)? {

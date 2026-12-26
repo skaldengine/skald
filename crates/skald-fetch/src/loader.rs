@@ -13,6 +13,7 @@ use crate::{
 use skald_packages::{
     Locked, Manifest, Version,
     index::Archive,
+    manifest::Kind,
     source::{At, Origin},
     sum::Commit,
 };
@@ -22,6 +23,7 @@ use std::{
 };
 
 const MOST_LOOSE: u64 = 512 << 20;
+const JPEG: [u8; 3] = [0xff, 0xd8, 0xff];
 
 pub struct Loader<'a> {
     pub store: &'a Store,
@@ -54,9 +56,26 @@ impl Loader<'_> {
         let load = Load { net, open: self.store.open, url, login, to: &zip, watch: self.watch };
         load.exact(archive.size, Told::Sha256(&archive.sha256.to_string())).map_err(|e| registry.explain(e))?;
         let staged = self.store.work(&format!("{}.new", slot.folder))?;
-        let ready = self.unpack(&zip, &staged, From::List).and_then(|()| self.check(&staged, locked));
+        let ready =
+            self.unpack(&zip, &staged, From::List).and_then(|()| self.check(&staged, locked, &registry.holds()));
         disk::remove(&zip)?;
         self.finish(ready, &staged, &slot)
+    }
+    pub fn picture(&self, registry: &Registry, url: &str) -> Result<PathBuf> {
+        let file = self.store.picture(url)?;
+        if file.is_file() {
+            return Ok(file);
+        }
+        let net = self.net.ok_or_else(|| {
+            let text = format!("the picture {} is not on this computer, and loading is switched off", clean(url));
+            Fail::new(Code::Missing, text)
+        })?;
+        let page = net.page(url, registry.login.as_ref(), None).map_err(|e| registry.explain(e))?;
+        if !page.bytes.starts_with(&JPEG) {
+            return Err(Fail::new(Code::Answer, format!("{} is not a picture (.jpg)", clean(url))));
+        }
+        disk::write_whole(&file, &page.bytes)?;
+        Ok(file)
     }
     pub fn from_git(&self, name: &str, address: &str, at: &At) -> Result<(PathBuf, Locked)> {
         self.git(name, address, at, None)
@@ -101,11 +120,11 @@ impl Loader<'_> {
         self.unpack(&zip, &staged, from)?;
         let locked = match known {
             Some(locked) => {
-                self.check(&staged, locked)?;
+                self.check(&staged, locked, &Kind::Package)?;
                 locked.clone()
             }
             None => {
-                let version = version_of(&staged, name)?;
+                let version = version_of(&staged, name, &Kind::Package)?;
                 let sum = sum_of(&staged)?;
                 let from = Origin::Git(address.into());
                 let tag = at.tag().map(Into::into);
@@ -143,14 +162,14 @@ impl Loader<'_> {
         let most = unpack::limit(fs::metadata(zip).map_or(0, |m| m.len()));
         Order { archive: zip, to, most, from, open: self.store.open, watch: self.watch }.run()
     }
-    fn check(&self, dir: &Path, locked: &Locked) -> Result<()> {
+    fn check(&self, dir: &Path, locked: &Locked, kind: &Kind) -> Result<()> {
         tell(self.watch, Stage::Checking, 0, 0)?;
         let (name, version) = (&locked.name, locked.version);
         if Some(sum_of(dir)?) != locked.sum {
             let text = format!("{name} {version} does not hold what it should, its checksum is a different one");
             return Err(Fail::new(Code::Content, text));
         }
-        let have = version_of(dir, name)?;
+        let have = version_of(dir, name, kind)?;
         if have != version {
             let text = format!("the archive of {name} {version} holds the version {have}. Nothing was installed");
             return Err(Fail::new(Code::Content, text));
@@ -166,11 +185,11 @@ impl Loader<'_> {
     }
 }
 
-fn version_of(dir: &Path, name: &str) -> Result<Version> {
+fn version_of(dir: &Path, name: &str, kind: &Kind) -> Result<Version> {
     let wrong = |text: String| Fail::new(Code::Content, text);
     let text = fs::read_to_string(dir.join("package.toml"))
         .map_err(|_| wrong(format!("there is no package.toml at the top of '{}'", clean(name))))?;
-    let info = Manifest::parse(&text).map_err(|e| {
+    let info = Manifest::of(&text, kind).map_err(|e| {
         let why = clean(format!("{e:#}"));
         wrong(format!("the package.toml of '{}' cannot be read: {why}", clean(name)))
     })?;

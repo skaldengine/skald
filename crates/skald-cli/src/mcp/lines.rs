@@ -155,10 +155,23 @@ pub fn call(seat: &mut Seat, topic: &Topic, args: &Map<String, Value>) -> Result
     ensure!(!words.iter().any(|w| w == "--game" || w == "--as"), "--game and --as are not needed here, leave them out");
     let mut said = run(seat, name, &words)?;
     if name == "new" && !words.iter().any(|w| w == "--list") {
-        let made = words.iter().find(|w| !w.starts_with('-')).context("say how the new game is called")?;
+        let made = made(&words).context("say how the new game is called")?;
         said = json!({"game": seat.open(made)?, "said": said, "next": "every tool works on this game from now on"});
     }
     Ok(said)
+}
+fn made(words: &[String]) -> Option<&str> {
+    let (mut name, mut example, mut all) = (None, None, words.iter().map(String::as_str));
+    while let Some(word) = all.next() {
+        match word {
+            "--example" => example = all.next(),
+            "--kind" => drop(all.next()),
+            _ if word.starts_with("--example=") => example = word.split_once('=').map(|w| w.1),
+            _ if word.starts_with('-') => {}
+            _ => name = name.or(Some(word)),
+        }
+    }
+    name.or_else(|| example?.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next())
 }
 fn words(args: Option<&Value>) -> Result<Vec<String>> {
     let one = |v: &Value| match v {
@@ -191,6 +204,17 @@ fn run(seat: &Seat, name: &str, words: &[String]) -> Result<Value> {
     Ok(serde_json::from_str(&said).unwrap_or(if said.is_empty() { json!(wrong) } else { json!(said) }))
 }
 
+#[test]
+fn the_new_game_is_found_whatever_stands_before_its_name() {
+    let of = |line: &str| made(&line.split(' ').map(String::from).collect::<Vec<_>>()).map(String::from);
+    for line in ["mill", "mill --kind empty", "--kind empty mill", "--kind=empty mill", "--example puzzle mill"] {
+        assert_eq!(of(line).as_deref(), Some("mill"), "{line}");
+    }
+    for line in ["--example puzzle", "--example=puzzle", "--untested --example ../examples/puzzle/"] {
+        assert_eq!(of(line).as_deref(), Some("puzzle"), "{line}");
+    }
+    assert_eq!(of("--kind empty"), None);
+}
 #[test]
 fn a_description_is_one_short_line() {
     assert_eq!(first("Build the finished game into dist/"), "Build the finished game into dist/");

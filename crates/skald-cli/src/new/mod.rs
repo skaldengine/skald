@@ -1,11 +1,19 @@
+mod example;
+mod line;
+#[cfg(test)]
+mod tests;
+
+pub use line::{Opts, run};
+
 use crate::{
     boot,
     tools::package::{self, Card},
 };
 use anyhow::{Context, Result, ensure};
+use example::{Taken, Wanted};
 use serde_json::{Value, json};
 use skald_core::files::{self, Workspace};
-use skald_editor::packages::One;
+use skald_editor::{packages::One, projects::examples::Online};
 use skald_start::{KINDS, Kind, NewGame};
 use std::{
     ffi::OsStr,
@@ -37,9 +45,18 @@ fn make(
     println!("Creating {} ({}) …", new.dir.display(), kind.name);
     new.create_with(kind, assets)?;
     needed(&new.dir)?;
+    done(home, &new, &kind.about, &kind.scene)
+}
+fn begin(home: &Path, at: &Path, name: Option<&str>, wanted: &Wanted) -> Result<()> {
+    let say = |text: &str| println!("{text}");
+    let Taken { new, about, scene } = example::take(&package::online(home)?, at, name, wanted, &say)?;
+    fill(home, &new.dir, &say, &package::fetch_for, &is_sure)?;
+    done(home, &new, &about, &scene)
+}
+fn done(home: &Path, new: &NewGame, about: &str, scene: &str) -> Result<()> {
     let exe = std::env::current_exe()?;
     let long = full(&exe, std::env::var_os("PATH").as_deref(), std::env::var_os("MSYSTEM").is_some());
-    println!("Done: {}\n{}", kind.about, new.next_steps(&kind.scene, long.as_deref().unwrap_or("skald")));
+    println!("Done: {}\n{}", about, new.next_steps(scene, long.as_deref().unwrap_or("skald")));
     if let Some(call) = long {
         println!("{}", path_note(&exe, &call));
     }
@@ -49,6 +66,12 @@ fn make(
         );
     }
     Ok(())
+}
+pub fn online() -> Online {
+    Online {
+        look: |pictures| example::look(&boot::home()?, pictures),
+        fetch: |at, name, what, say| example::fetch(&boot::home()?, at, name, what, say),
+    }
 }
 fn needs(game: &str) -> Result<Vec<String>> {
     let game: toml::Table = toml::from_str(game)?;
@@ -94,10 +117,19 @@ fn load(home: &Path, dir: &Path, yes: bool, say: &dyn Fn(&str), fetch: Fetch) ->
         )
     })
 }
-pub fn kinds() -> Value {
+fn kinds(home: &Path) -> Value {
+    let (mut all, mut more) = (built_in(), example::listed(package::online(home)));
+    ["examples", "warnings"].into_iter().for_each(|key| all[key] = more[key].take());
+    all
+}
+fn built_in() -> Value {
     let one = |k: &Kind| json!({"name": k.name, "title": k.title, "about": k.about});
     json!({"default": skald_start::DEFAULT, "kinds": KINDS.iter().map(one).collect::<Vec<_>>()})
 }
+pub const EXAMPLES: &str = "\
+Examples, whole games to look at and to change, are loaded from the internet:
+  skald new mygame --example puzzle
+  skald new --list                     which ones there are";
 pub fn list() -> String {
     KINDS.iter().map(|k| format!("  {:12} {}\n", k.name, k.about)).collect()
 }
@@ -131,7 +163,7 @@ fn path_note(exe: &Path, call: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+mod kinds_tests {
     use super::*;
     use crate::tools::{TestOpts, check, hints, test};
     use skald_core::{anim::Rig, assets::Assets};
@@ -215,7 +247,7 @@ mod tests {
     }
     #[test]
     fn the_list_of_kinds_is_json() {
-        let list = kinds();
+        let list = built_in();
         let all = list["kinds"].as_array().unwrap();
         assert!(all.len() == KINDS.len() && all.iter().any(|k| k["name"] == list["default"]));
         assert!(all.iter().flat_map(|k| ["name", "title", "about"].map(|key| &k[key])).all(|v| v.is_string()));

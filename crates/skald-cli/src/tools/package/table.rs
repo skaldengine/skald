@@ -12,7 +12,7 @@ pub static ALL: &[Action<Shop>] = &[
         help: "Find packages that suit this Skald",
         args: &[
             Arg::may("text", Kind::Texts, "Words in the name, the title, the description or the tags"),
-            Arg::flag("kind", Kind::Choice(&["package", "example"]), "Packages, or whole games to begin with"),
+            Arg::flag("kind", Kind::Choice(&["package", "example"]), "Packages, or examples: skald new --example"),
             Arg::flag("tag", Kind::Text, "Only with this tag"),
             Arg::flag("from", Kind::Text, "Only from this list of [registries], 'skald' is the public one"),
             Arg::flag("all", Kind::YesNo, "Also those that do not suit this Skald, and why"),

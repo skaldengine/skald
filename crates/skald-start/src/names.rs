@@ -29,6 +29,12 @@ pub fn check(n: &str) -> Result<()> {
     bail!("'{n}' cannot be used as a name. Allowed: letters a–z, digits, _ and -{tip}")
 }
 
+pub(crate) fn title(name: &str) -> String {
+    let mut title = name.replace(['_', '-'], " ");
+    title[..1].make_ascii_uppercase();
+    title
+}
+
 pub fn slug(s: &str) -> String {
     let mut o = String::new();
     for c in s.to_lowercase().chars() {

@@ -8,7 +8,7 @@ const AGENTS: &str = include_str!("../../skald-cli/template/AGENTS.md");
 
 pub struct NewGame {
     pub dir: PathBuf,
-    name: String,
+    pub(crate) name: String,
     shared: bool,
 }
 impl NewGame {
@@ -34,7 +34,7 @@ impl NewGame {
         }
         r
     }
-    fn extras(&self) -> Result<()> {
+    pub(crate) fn extras(&self) -> Result<()> {
         std::fs::write(self.dir.join(".gitignore"), GITIGNORE)?;
         std::fs::write(self.dir.join("AGENTS.md"), AGENTS.replace("\r\n", "\n"))?;
         Ok(())

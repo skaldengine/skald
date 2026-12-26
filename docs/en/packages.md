@@ -555,6 +555,8 @@ An archive is refused as a whole if it has one of these:
 
 The same holds for a repository. If yours has tools that a game does not need, put them into a folder whose name begins with a dot, such as `.tools`.
 
+Whole games to begin with come the same way, from a list of their own (`v1/examples.json`), because an example may have the name of a package: [Examples](examples.md).
+
 ## What is planned
 
 **Nothing in this section works yet.**

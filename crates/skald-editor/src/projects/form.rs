@@ -1,14 +1,18 @@
 use super::{
     Shelf,
     ask::Ask,
-    cards::{self, Tile},
+    choice::{self, Choice},
+    examples::Examples,
     folder::{self, Goal, Pick},
     make::{Made, Run},
 };
-use crate::named::Named;
-use crate::theme::{self, icons, strong};
+use crate::{
+    named::Named,
+    pictures::Pictures,
+    theme::{self, icons, strong},
+};
 use egui::{Button, Key, Margin, ProgressBar, Response, RichText, ScrollArea, TextEdit, Ui, vec2};
-use skald_start::{DEFAULT, KINDS, NewGame, name_ok, slug};
+use skald_start::{KINDS, NewGame, name_ok, slug};
 use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
@@ -17,7 +21,9 @@ use std::{
 const AGAIN: Duration = Duration::from_millis(700);
 
 pub struct Form {
-    kind: usize,
+    choice: Choice,
+    examples: Examples,
+    pictures: Pictures,
     name: String,
     at: String,
     pick: Option<Pick>,
@@ -34,7 +40,9 @@ impl Form {
         let free = |n: &String| !at.join(n).exists();
         let name = (1..100).map(|i| if i == 1 { "mygame".into() } else { format!("mygame{i}") }).find(free);
         Self {
-            kind: KINDS.iter().position(|k| k.name == DEFAULT).unwrap_or(0),
+            choice: Choice::default(),
+            examples: Examples::default(),
+            pictures: Pictures::default(),
             name: name.unwrap_or_default(),
             at: at.to_string_lossy().into_owned(),
             pick: None,
@@ -61,7 +69,9 @@ impl Form {
         let low = 132.0;
         let high = (ui.available_height() - low).max(150.0);
         ScrollArea::vertical().max_height(high).min_scrolled_height(high).auto_shrink([false, false]).show(ui, |ui| {
-            ui.add_enabled_ui(self.run.is_none(), |ui| self.kinds(ui));
+            ui.add_enabled_ui(self.run.is_none(), |ui| {
+                choice::ui(ui, &mut self.choice, &mut self.examples, &mut self.pictures);
+            });
         });
         ui.add_space(10.0);
         ui.add_enabled_ui(self.run.is_none(), |ui| self.fields(ui));
@@ -72,25 +82,6 @@ impl Form {
     pub fn over(&mut self, ctx: &egui::Context) {
         if let Some(d) = folder::ui(ctx, &mut self.pick) {
             self.at = d.to_string_lossy().into_owned();
-        }
-    }
-    fn kinds(&mut self, ui: &mut Ui) {
-        let w = ui.available_width() - 8.0;
-        let n = ((w / 214.0) as usize).clamp(2, 6);
-        let gap = 10.0;
-        ui.spacing_mut().item_spacing = vec2(gap, gap);
-        let wide = (w - gap * (n - 1) as f32) / n as f32;
-        for (row, all) in KINDS.chunks(n).enumerate() {
-            ui.horizontal(|ui| {
-                for (i, k) in all.iter().enumerate() {
-                    let i = row * n + i;
-                    let t = Tile { title: &k.title, about: &k.about, icon: icon(k.name), on: i == self.kind };
-                    let r = cards::tile(ui, wide, &t, |ui| cards::kind_picture(ui.ctx(), k));
-                    if r.clicked() {
-                        self.kind = i;
-                    }
-                }
-            });
         }
     }
     fn fields(&mut self, ui: &mut Ui) {
@@ -185,7 +176,11 @@ impl Form {
         if self.run.is_some() || self.target().is_err() {
             return;
         }
-        self.begin(Run::create(PathBuf::from(self.at.trim()), self.name.clone(), &KINDS[self.kind]));
+        let (at, name) = (PathBuf::from(self.at.trim()), self.name.clone());
+        self.begin(match &self.choice {
+            Choice::Kind(i) => Run::create(at, name, &KINDS[*i]),
+            Choice::Example(e) => Run::example(at, name, e.name.clone()),
+        });
     }
     fn begin(&mut self, run: std::io::Result<Run>) {
         (self.problem, self.lacking) = (None, None);
@@ -232,29 +227,6 @@ fn label(ui: &mut Ui, t: &str) -> egui::Id {
 }
 fn field(ui: &mut Ui, t: &mut String, w: f32) -> Response {
     ui.add(TextEdit::singleline(t).desired_width(w).margin(Margin::symmetric(8, 6)))
-}
-fn icon(kind: &str) -> &'static str {
-    match kind {
-        "cards" => icons::CARDS,
-        "arena" | "firstperson" => icons::CROSSHAIR,
-        "factory" => icons::FACTORY,
-        "football" => icons::SOCCER_BALL,
-        "metroidvania" => icons::MAP_TRIFOLD,
-        "platformer" | "platformer2d" => icons::STAIRS,
-        "puzzle" => icons::PUZZLE_PIECE,
-        "racing" => icons::FLAG_CHECKERED,
-        "rhythm" => icons::MUSIC_NOTES,
-        "rpg2d" => icons::SWORD,
-        "story" => icons::CHAT_CIRCLE_TEXT,
-        "strategy" => icons::STRATEGY,
-        "survival" => icons::CAMPFIRE,
-        "tactics" => icons::CHECKERBOARD,
-        "thirdperson" => icons::PERSON_SIMPLE_RUN,
-        "topdown" | "topdown2d" => icons::GHOST,
-        "town" => icons::BUILDINGS,
-        "wildlife" => icons::RABBIT,
-        _ => icons::CUBE,
-    }
 }
 
 #[cfg(test)]

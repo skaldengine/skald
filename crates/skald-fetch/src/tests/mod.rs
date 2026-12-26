@@ -1,6 +1,7 @@
 mod archives;
 mod content;
 mod downloads;
+mod examples;
 mod free;
 mod git;
 mod github;

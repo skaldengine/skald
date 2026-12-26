@@ -21,6 +21,7 @@ pub struct Got {
 pub trait Source {
     fn names(&self) -> Vec<String>;
     fn list(&self, name: &str) -> Result<Got>;
+    fn picture(&self, list: &str, url: &str) -> Result<PathBuf>;
     fn from_list(&self, list: &str, locked: &Locked, archive: &Archive) -> Result<PathBuf>;
     fn from_git(&self, name: &str, address: &str, at: &At) -> Result<(PathBuf, Locked)>;
     fn from_lock(&self, locked: &Locked) -> Result<PathBuf>;
@@ -63,6 +64,9 @@ impl Source for Online {
         let list = self.loader().list(&registry)?;
         let old = list.old.map(|why| format!("{why}. What was loaded last is used instead"));
         Ok(Got { index: list.index, warnings: registry.warning().map(String::from).into_iter().chain(old).collect() })
+    }
+    fn picture(&self, list: &str, url: &str) -> Result<PathBuf> {
+        Ok(self.loader().picture(&self.registry(list)?, url)?)
     }
     fn from_list(&self, list: &str, locked: &Locked, archive: &Archive) -> Result<PathBuf> {
         Ok(self.loader().from_list(&self.registry(list)?, locked, archive)?)

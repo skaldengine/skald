@@ -1,4 +1,5 @@
 use super::*;
+use skald_fetch::LIST_OF_EXAMPLES;
 
 #[test]
 fn a_search_finds_what_suits_and_says_what_does_not() {
@@ -11,7 +12,6 @@ fn a_search_finds_what_suits_and_says_what_does_not() {
     assert_eq!(names(&found(json!({"text": ["has", "race"]}))["found"]), ["race_tracks"]);
     assert_eq!(names(&found(json!({"from": "studio"}))["found"]), ["racing_kit"]);
     assert_eq!(names(&found(json!({"tag": "Tested", "text": "cars"}))["found"]), ["cars"]);
-    assert_eq!(names(&found(json!({"kind": "example"}))["found"]), Vec::<String>::new());
     let all = found(json!({}));
     assert_eq!(names(&all["found"]), ["cars", "race_tracks", "racing", "racing_kit"]);
     assert!(all["left_out"].as_str().unwrap().starts_with("1 that"), "{all}");
@@ -19,6 +19,9 @@ fn a_search_finds_what_suits_and_says_what_does_not() {
     assert!(later["found"][0]["why_not"].is_string(), "{later}");
     b.run("package.add", json!({"what": "cars"}));
     assert_eq!(b.run("package.search", json!({"text": "cars"}))["found"][0]["in_game"], json!(true));
+    b.publish(LIST_OF_EXAMPLES, "garden 0.1.0", &[]);
+    let v = b.run("package.search", json!({"kind": "example"}));
+    assert_eq!(names(&v["found"]), Vec::<String>::new(), "a package in the list of examples is none");
 }
 #[test]
 fn a_package_shows_what_it_is_before_and_after_it_came() {

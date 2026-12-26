@@ -10,6 +10,7 @@ use skald_edit::{
     actions::{Answer, Args},
     json,
 };
+use skald_fetch::LIST_OF_EXAMPLES;
 use skald_packages::{
     Package, Packages, all_in,
     choose::{SKALD, problem},
@@ -26,7 +27,7 @@ fn why_not(p: &Published) -> Option<String> {
     let withdrawn = || p.withdrawn.as_ref().map(|why| format!("withdrawn: {why}"));
     blocked.or_else(withdrawn).or_else(|| problem(p, skald(), NATIVE))
 }
-fn newest(listed: &Listed) -> Option<(&Published, Option<String>)> {
+pub fn newest(listed: &Listed) -> Option<(&Published, Option<String>)> {
     let mut all: Vec<&Published> = listed.versions.iter().collect();
     all.sort_by_key(|p| Reverse(p.version));
     let first = *all.first()?;
@@ -38,7 +39,11 @@ pub fn search(shop: &mut Shop, args: &Args) -> Result<Answer> {
     let words: Vec<&str> = text.split_whitespace().collect();
     let kind = Kind::from(args.text("kind").unwrap_or("package").to_string());
     let here: BTreeSet<String> = shop.state().map(|s| s.packages.into_keys().collect()).unwrap_or_default();
-    let lists = args.text("from").map_or_else(|| shop.source.names(), |list| vec![list.into()]);
+    let lists = match args.text("from") {
+        Some(list) => vec![list.into()],
+        None if kind == Kind::Example => vec![LIST_OF_EXAMPLES.into()],
+        None => shop.source.names(),
+    };
     let (mut hits, mut left_out, mut warnings, mut loaded) = (vec![], 0, vec![], 0);
     for list in &lists {
         let got = match shop.source.list(list) {
@@ -58,9 +63,10 @@ pub fn search(shop: &mut Shop, args: &Args) -> Result<Answer> {
                 left_out += 1;
                 continue;
             }
-            let official = p.official && list == SKALD;
+            let ours = list == SKALD || list == LIST_OF_EXAMPLES;
+            let official = p.official && ours;
             let mut hit = about(listed, p, official);
-            if list != SKALD {
+            if !ours {
                 hit["from"] = json!(list);
             }
             if let Some(why) = why {

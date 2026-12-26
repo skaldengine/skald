@@ -8,11 +8,13 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use skald_packages::{
     Index,
+    manifest::Kind,
     source::{Origin, Registries, valid_registry},
 };
 use std::{ffi::OsString, fmt, fs, path::Path};
 
 const SKALD: &str = "skald";
+pub const EXAMPLES: &str = "skald_examples";
 
 #[derive(Clone)]
 pub struct Registry {
@@ -46,9 +48,18 @@ impl Registry {
     pub fn skald() -> Self {
         Self { name: SKALD.into(), address: crate::INDEX.into(), login: None, warning: None }
     }
+    pub fn examples() -> Self {
+        Self { name: EXAMPLES.into(), address: crate::EXAMPLES.into(), login: None, warning: None }
+    }
+    pub(crate) fn holds(&self) -> Kind {
+        if self.name == EXAMPLES { Kind::Example } else { Kind::Package }
+    }
     pub fn find(name: &str, user: &Registries, project: &Registries) -> Result<Self> {
         if name == SKALD {
             return Ok(Self::skald());
+        }
+        if name == EXAMPLES {
+            return Ok(Self::examples());
         }
         Self::among(name, user, project, std::env::var_os(Registries::token(name)))
     }

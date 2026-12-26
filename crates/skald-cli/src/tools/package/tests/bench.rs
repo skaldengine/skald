@@ -3,7 +3,7 @@ use super::super::{
     shop::Shop,
     source::{Got, Source},
 };
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use skald_core::files::{self, Workspace};
 use skald_edit::{Project, Value, actions::Args, json};
 use skald_packages::{
@@ -195,6 +195,9 @@ impl Source for Shelf {
     fn list(&self, name: &str) -> Result<Got> {
         let index = self.lists.get(name).with_context(|| format!("there is no list '{name}'"))?.clone();
         Ok(Got { index, warnings: vec![] })
+    }
+    fn picture(&self, _: &str, url: &str) -> Result<PathBuf> {
+        bail!("{url} has no picture")
     }
     fn from_list(&self, list: &str, locked: &Locked, _: &Archive) -> Result<PathBuf> {
         self.keep(&format!("{list}/{}-{}", locked.name, locked.version), locked)

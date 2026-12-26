@@ -53,10 +53,17 @@ struct Head {
 
 impl Manifest {
     pub fn parse(text: &str) -> Result<Self> {
+        Self::of(text, &Kind::Package)
+    }
+    pub fn of(text: &str, wanted: &Kind) -> Result<Self> {
         let head: Head = toml::from_str(text)?;
         known(head.format, FORMAT)?;
-        let kind = head.kind;
-        ensure!(kind == Kind::Package, "this Skald does not know packages of the kind '{kind}', take a newer Skald");
+        match head.kind {
+            kind if kind == *wanted => {}
+            Kind::Package => bail!("this is a package and no example, take it into a game with 'skald package add'"),
+            Kind::Example => bail!("this is an example and no package, begin a game with it: skald new --example"),
+            kind => bail!("this Skald does not know packages of the kind '{kind}', take a newer Skald"),
+        }
         let m: Self = toml::from_str(text)?;
         ensure!(valid_name(&m.name), "'{}' cannot be a package. {NAMES}", m.name);
         if let Some(u) = m.uses.iter().find(|u| !USES.contains(&u.as_str())) {
