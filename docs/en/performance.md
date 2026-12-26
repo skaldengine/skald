@@ -20,7 +20,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
 
-Ten more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
+Eleven more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
 | Key | Default | |
 |---|---|---|
@@ -33,6 +33,7 @@ Ten more values exist only for trying things out, through `skald set`. They last
 | `quality.fade` | 0.15 | Seconds a level of detail takes to fade into the next, 0 = at once. 0 at `low` |
 | `quality.sharpen` | 0.55 | |
 | `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |
+| `quality.grass` | 0 | Metres after which grass ends on a card without ray tracing and mesh shaders, 0 = where the game says. 6 at `low`. Cards with both do not look at it |
 | `quality.weather` | 1 | Steps through [clouds](weather.md) and number of drops and flakes, 0.4 to 2 |
 
 ## Measured frame rates
