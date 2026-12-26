@@ -5,7 +5,7 @@ use super::{
 use anyhow::{Result, bail, ensure};
 use skald_core::files::{check_name, within};
 
-const FIXED: [&str; 21] = [
+const FIXED: [&str; 22] = [
     "game.toml",
     "materials.toml",
     "ui.toml",
