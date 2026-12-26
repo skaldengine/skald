@@ -37,6 +37,7 @@ cd rush
 ```toml
 # game.toml
 title = "Crystal Rush"
+format = 2                  # the scenes are made of objects
 start = "rush"              # scenes/rush.toml
 height = "terrain.hgt"      # height map for the ground and for feet, belongs to the model terrain
 ```
@@ -94,10 +95,10 @@ pos = [0, 5, 16]
 target = [0, 1, 0]
 fov = 52
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false                  # only a backdrop: casts no shadow and has no reflection

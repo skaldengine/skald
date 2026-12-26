@@ -234,6 +234,10 @@ Only when main memory is full as well does the game end with a message that name
 
 To see your game on a smaller card than yours, set `SKALD_VRAM` to its megabytes: `SKALD_VRAM=6000 skald shot --memory -o small.png`. Everything above then happens as if the card had no more.
 
+### Times without the dev mode
+
+`skald shot` prints what each step took on the card in the last frame. That is a single picture, in which nothing is left over from earlier frames: every shadow map is drawn anew, for example. What a player pays is less. `skald shot --play 240 -o small.png` goes on for 240 frames as a running game does and prints the mean and the longest time of each step in milliseconds.
+
 ## Start
 
 Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.15 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):

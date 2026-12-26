@@ -38,12 +38,14 @@ pub fn carried(l: &Lamp, i: &Source) -> Result<String> {
 }
 pub fn leave(file: &Source, i: &mut Import) {
     if !file.doc.lamps(&file.nodes).is_empty() {
-        i.notes
-            .insert("The lamps of the file are left out, a character carries an entity with a `light` instead".into());
+        i.notes.insert("The lamps of the file are left out. Hang a lamp on the character in the scene instead".into());
     }
 }
 pub fn lamp(l: &Lamp, i: &Source, t: &mut String) -> Result<()> {
-    writeln!(t, "\n[[light]]\nname = \"{}\"", name(l))?;
+    named(&name(l), l, i, t)
+}
+pub fn named(name: &str, l: &Lamp, i: &Source, t: &mut String) -> Result<()> {
+    writeln!(t, "\n[[light]]\nname = \"{name}\"")?;
     keys(l, i, t)
 }
 fn keys(l: &Lamp, i: &Source, t: &mut String) -> Result<()> {

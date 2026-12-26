@@ -73,8 +73,7 @@ fn one_click_brings_a_change_at_a_part_to_every_copy() {
     let file = "prefabs/editor_test_played.toml";
     let made = h.shell.ed.edit("Build", |p| {
         p.create(file)?;
-        let lamp = json!({ "name": "lamp", "model": "pedestal", "light": { "power": 3 } });
-        p.add(file, ThingKind::Entity, lamp, None)?;
+        p.insert(file, None, "[[entity]]\nname = \"lamp\"\nmodel = \"pedestal\"\nlight = { power = 3 }\n")?;
         let two = |x: f32| json!({ "prefab": "editor_test_played", "pos": [x, 0, 0] });
         let mut copy = |x| p.add("scenes/editor.toml", ThingKind::Prefab, two(x), None);
         Ok([copy(0.0)?, copy(3.0)?])

@@ -41,14 +41,18 @@ fn a_file_becomes_a_scene() {
     assert!(near(p.rows[0].pos, Vec3::new(-1.0, 0.0, -2.0)) && near(p.rows[1].pos, Vec3::new(-4.0, 0.0, 0.0)));
     assert!((p.rows[1].rot[0] - 90.0).abs() < 0.01 && near(p.rows[1].scale, Vec3::splat(2.0)));
     let names: Vec<&str> = s.entity.iter().map(|e| e.name.as_str()).collect();
-    assert_eq!(names, ["yard_post_2", "yard_sign", "yard_front"]);
+    assert_eq!(names, ["yard_post_2", "yard_sign", "yard_lamp", "yard_front"]);
+    let text = std::fs::read_to_string(game.join("scenes/plaza/yard.toml")).unwrap();
+    assert!(text.contains("[[object]]") && !text.contains("[[entity]]") && !text.contains("[[light]]"), "{text}");
     for m in s.models() {
         assert!(game.join(format!("models/{m}.skraw")).exists(), "{m}");
     }
-    assert_eq!((s.light.len(), s.height.as_deref()), (1, Some("none")));
+    let lamp = s.entity[2].light.as_ref().unwrap();
+    assert!(lamp.power == Some(50.0) && near(s.entity[2].pos, Vec3::new(0.0, 3.0, -1.0)));
+    assert_eq!(s.height.as_deref(), Some("none"));
     assert!((s.env.sun_angle - 270.0).abs() < 0.2 && (s.env.sun_height - 45.0).abs() < 0.2);
     assert!(near(s.camera.pos, Vec3::new(0.0, 1.0, -4.0)) && s.camera.target.z > -4.0);
-    assert!(near(s.entity[2].pos, s.camera.pos) && (s.entity[2].rot[0].abs() - 180.0).abs() < 0.01);
+    assert!(near(s.entity[3].pos, s.camera.pos) && (s.entity[3].rot[0].abs() - 180.0).abs() < 0.01);
     assert!(game.join("scripts/plaza.luau").exists());
 
     bring().unwrap();
@@ -57,5 +61,11 @@ fn a_file_becomes_a_scene() {
     std::fs::write(&file, text.replace("yard_sign\"\nmodel", "mine\"\nmodel")).unwrap();
     bring().unwrap();
     assert!(load().entity.iter().any(|e| e.name == "mine"));
+
+    std::fs::remove_file(&file).unwrap();
+    std::fs::write(game.join("scenes/plaza/more.toml"), "[[light]]\npos = [0, 2, 0]\n").unwrap();
+    bring().unwrap();
+    let s = load();
+    assert_eq!((s.entity.len(), s.light.len()), (3, 2), "a scene of the old form stays one");
     std::fs::remove_dir_all(&*root).ok();
 }

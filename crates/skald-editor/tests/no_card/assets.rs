@@ -50,11 +50,11 @@ fn one_click_takes_it_and_a_taken_name_offers_another() {
     all.stop();
     let order = Order::Add { hit: hit("Old_Chair", "Old Chair", "model"), size: "2k", name: None };
     let why = "models/old_chair.skraw is already there and is something else. Take another name: \
-               skald assets add Old_Chair --as old_chair_2";
+               skald assets add Old_Chair --name old_chair_2";
     all.ended(order, Err(why.into()));
     h.frames(4);
     h.click("Take it as old_chair_2");
-    assert_eq!(asked(&h), "assets add --size 2k --as old_chair_2 -- Old_Chair");
+    assert_eq!(asked(&h), "assets add --size 2k --name old_chair_2 -- Old_Chair");
     h.shell.ed.projects.assets.stop();
     h.frames(4);
     h.click("Skies");

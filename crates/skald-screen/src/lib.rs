@@ -7,6 +7,7 @@ mod names;
 mod preview;
 mod read;
 mod screen;
+mod script;
 mod stage;
 mod uses;
 
@@ -15,6 +16,7 @@ pub use fault::{Fault, Faults};
 pub use keys::{Is, Key, SCREEN, What, default, key, keys, screen_key};
 pub use kind::Kind;
 pub use names::{names, whole};
+pub use preview::sample;
 pub use read::read;
 pub use screen::{Block, Screen};
 pub use stage::{Ask, Call, Frame, Look, Placed, Size, Stage, Theme, Trouble, Word, Wrong, arrange};

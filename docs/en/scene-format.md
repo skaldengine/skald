@@ -4,6 +4,8 @@ Everything in a game folder is TOML, except scripts. Every key has a default, so
 
 Units are metres, seconds and degrees. y points up, forward is −z, right is +x. Colours are linear RGB and may exceed 1.
 
+A new game is made of [objects](objects.md): one form for things, lamps, copies and cars, with the same keys below other names. This page describes the older form, `[[entity]]`, `[[light]]` and `[[prefab]]`, which keeps running. `[env]`, `[camera]`, `[[place]]` and everything outside the scenes is the same in both.
+
 This page is for looking things up. To build a scene step by step, begin with [Your first 3D game](first-3d-game.md) or [Your first place](first-place.md). To place things with the mouse, use the [editor](editor.md): it writes the same files and keeps your comments.
 
 Animation clips, recorded motion and cutscenes have their own pages: [Animation](animation.md), [Recorded motion](motion.md), [Cutscenes](cutscenes.md).
@@ -16,6 +18,7 @@ Three files are a game. This one works in a folder that `skald new mygame --kind
 # game.toml
 title = "Cube"
 start = "start"             # scenes/start.toml
+format = 2                  # the scenes are made of objects
 height = ""                 # flat ground at height 0
 ```
 
@@ -32,9 +35,9 @@ snow_cover = 0
 [camera]
 pos = [3, 2, 4]
 target = [0, 0.5, 0]
-[[entity]]
+[[object]]
 model = "plain"             # what one sees of the ground
-[[entity]]
+[[object]]
 name = "cube"
 model = "cube"
 collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
@@ -55,7 +58,7 @@ You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold 
 | `version` | string | `""` | Version of the game as the player sees it, any text: `"1.4.2"`. It stands in the [properties of the program](shipping.md#name-version-and-icon), in [every save](saving.md#slots) and, if the game wants it, [below the settings](settings.md#skaldmenu). Nothing depends on it. |
 | `id` | string | name of the folder | The folder in which a [finished game](shipping.md#what-the-folder-contains) keeps the saved games and settings of a player. `skald new` writes one that no other game has. Never change it once people play your game, they would begin anew. A game without `id` uses the name of its own folder, which another game may have too. Letters, digits, `_` and `-` |
 | `engine` | string | `""` | The version of Skald the game was made with or last upgraded to: `skald new` and [`skald upgrade`](cli.md#skald-upgrade---objects---packages---dry---undo) write it at the top. A nightly writes `"nightly"`, because its number belongs to a version that is not finished yet. Without it the game counts as an old one, and a game of a newer Skald gives a warning. |
-| `format` | integer | 1 | The form of its files. 2 means that everything is written as objects, a form that is still being built. |
+| `format` | integer | 1 | The form of its files. 2 means that everything is written as [objects](objects.md): `skald new` writes it for some kinds, `skald upgrade --objects` for a game that exists. Commands that write files, such as `skald import`, go by it. |
 | `start` | string | required | First scene |
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
