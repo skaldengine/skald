@@ -11,8 +11,9 @@ function B.look(e, attacks)
         end
         if not lands then
             local who = if e.name ~= "" then e.name else "somebody"
-            local text = `{who}: the attack '{a.clip}' never hits, because its clip has no event "on". Add to the clip: `
-            B.harmless[text .. 'event = [{ t = 0.2, name = "on" }, { t = 0.4, name = "off" }]'] = true
+            local text = `{who}: the attack '{a.clip}' never hits, because its clip has no event "on". `
+            local way = 'Add to the clip: event = [{ t = 0.2, name = "on" }, { t = 0.4, name = "off" }]'
+            B.harmless[text .. way] = true
         end
     end
 end

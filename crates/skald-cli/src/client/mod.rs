@@ -12,11 +12,14 @@ use crate::{
 use anyhow::{Context, Result};
 use serde_json::Value;
 use skald_core::files::Workspace;
+use std::io::{Write, stdout};
 
 const WAITS: i32 = 3;
 
 pub fn say(answer: &Value) {
-    println!("{}", pretty(answer));
+    if writeln!(stdout(), "{}", pretty(answer)).is_err() {
+        return;
+    }
     if answer["review"] == "waiting" {
         std::process::exit(WAITS);
     }
