@@ -16,6 +16,14 @@ pub(super) enum Hold {
     Waits,
 }
 pub(super) fn hang(w: &mut World, stage: &Stage, ent: u32, s: &Seen) -> Hold {
+    let was = w.tree.parent(ent);
+    let hold = follow(w, stage, ent, s);
+    if w.tree.parent(ent) != was {
+        w.renew_names(ent);
+    }
+    hold
+}
+fn follow(w: &mut World, stage: &Stage, ent: u32, s: &Seen) -> Hold {
     let Some(tie) = s.tie() else {
         return if w.hung(ent).is_some() { Hold::Carried } else { Hold::Free };
     };

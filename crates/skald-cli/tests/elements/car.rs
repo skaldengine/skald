@@ -157,7 +157,7 @@ impl Hand {
         self.number("Offset", 2, "0.7");
         self.done(STREET, "offset = [0, 0.7, 0]");
         self.component("vehicle");
-        self.slider("Power", "900");
+        self.slider("Power", "2200");
         self.slider("Brake", "1500");
         self.done(STREET, "brake = 1500");
         self.component("driver");

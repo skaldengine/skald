@@ -25,6 +25,7 @@
 "skald/bag/page" = "@rpg/bag/page"
 "skald/bag/pieces" = "@rpg/bag/pieces"
 "skald/codex" = "@rpg/codex"
+"skald/components/offer" = "@rpg/components/offer"
 "skald/craft" = "@rpg/craft"
 "skald/craft/page" = "@rpg/craft/page"
 "skald/feats" = "@rpg/feats"
