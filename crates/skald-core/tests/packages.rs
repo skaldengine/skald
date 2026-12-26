@@ -1,6 +1,7 @@
 #[allow(dead_code)]
 mod support;
 
+use glam::{Vec3, Vec3Swizzles};
 use skald_asset::{RawMesh, Vertex, pack_normal};
 use skald_core::{
     assets::Assets,
@@ -213,7 +214,7 @@ fn a_door_asks_the_bag_when_the_game_has_items() {
 fn post() -> RawMesh {
     let mut m = RawMesh { materials: vec!["lamps_iron".into()], ..Default::default() };
     for k in 0..6 {
-        let mut n = glam::Vec3::ZERO;
+        let mut n = Vec3::ZERO;
         n[k / 2] = if k % 2 == 0 { 1.0 } else { -1.0 };
         let (u, first) = (n.yzx(), m.vertices.len() as u32);
         let v = n.cross(u);
