@@ -71,10 +71,10 @@ void cast(uint3 id: SV_DispatchThreadID) {
     if (da < -PI) da += 2 * PI;
     if (da < 0) { a0 += da; da = -da; }
     float s = a0 / (2 * PI) * RAYS - .5;
-    int from = int(ceil(s)), to = int(floor(s + da / (2 * PI) * RAYS));
+    int from = int(ceil(s)), to = min(int(floor(s + da / (2 * PI) * RAYS)), from + int(RAYS) - 1);
     for (int i = from; i <= to; i++) {
         float ang = (i + .5) / RAYS * 2 * PI;
-        bring_near(row + uint((i + int(RAYS) * 2) % int(RAYS)), meet(float2(cos(ang), sin(ang)), a, b));
+        bring_near(row + (uint(i) & (RAYS - 1)), meet(float2(cos(ang), sin(ang)), a, b));
     }
 }
 

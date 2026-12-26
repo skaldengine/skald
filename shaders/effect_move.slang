@@ -4,7 +4,11 @@
 #include "ground_maps.slang"
 #include "math.slang"
 #include "noise.slang"
+#ifdef RASTER
+#include "effect_plain.slang"
+#else
 #include "rays.slang"
+#endif
 
 float3 swirl(FxKind* k, float3 p, float t) {
     float3 q = (p - pc.f->origin) * k->swirl_scale + float3(0, -t, t * .37) * k->swirl_speed;
@@ -22,6 +26,7 @@ float3 stirred(float3 p, float age) {
     }
     return v;
 }
+#ifndef RASTER
 void look_ahead(inout Part p, float3 dir, float reach) {
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
@@ -50,6 +55,7 @@ void look_ahead(inout Part p, float3 dir, float reach) {
     p.plane_n = pack_n(n);
     p.plane_d = dot(n, r.Origin + dir * q.CommittedRayT());
 }
+#endif
 void tell(Part p, FxKind* k, float3 n, uint i) {
     uint e;
     InterlockedAdd(pc.count->events, k->childs, e);

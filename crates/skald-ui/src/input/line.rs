@@ -5,6 +5,7 @@ use glam::Vec2;
 pub(super) fn write(f: &Input, acts: &Actions) -> String {
     let mut s = format!("{} {} {} {} {}", f.dt, f.mv.x, f.mv.y, f.look.x, f.look.y);
     s += if f.pad { " pad" } else { "" };
+    s += if f.touch { " touch" } else { "" };
     if let Some(p) = f.at {
         s += &format!(" at={};{}", p.x, p.y);
     }
@@ -32,6 +33,7 @@ pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input
     for x in &w[6..] {
         match x.split_once('=') {
             None if *x == "pad" => a.pad = true,
+            None if *x == "touch" => a.touch = true,
             None => a.down |= acts.bit(x).with_context(|| at.to_string())?,
             Some(("at", v)) => {
                 let (x, y) = v.split_once(';').unwrap_or((v, ""));

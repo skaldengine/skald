@@ -1,6 +1,8 @@
 use super::Engine;
+use crate::crash;
 use anyhow::{Context, Result};
 use skald_core::settings::{Saved, Settings, Val};
+use skald_render::Frill;
 
 #[derive(Default)]
 pub struct Applied {
@@ -9,6 +11,7 @@ pub struct Applied {
     pub player: bool,
     pub auto: bool,
     pub quiet: bool,
+    low: bool,
 }
 impl Engine {
     pub fn play_for_someone(&mut self) {
@@ -18,11 +21,14 @@ impl Engine {
     pub fn obey(&mut self, force: bool) {
         let w = self.game.world.borrow();
         let s = &w.desk.settings;
-        if !force && s.saved == self.applied.saved {
+        let low = crash::left_out().contains(&Frill::Quality);
+        if !force && s.saved == self.applied.saved && low == self.applied.low {
             return;
         }
         let old = self.r.quality.scale;
-        let mut q = s.quality();
+        crash::drawn_with(s.base());
+        self.applied.low = low;
+        let mut q = if low { s.with_preset("low").quality() } else { s.quality() };
         let (up, own) = s.upscaling();
         self.applied.auto = up.mode == "auto";
         let method = self.r.upscalers.iter().find(|u| u.id == up.name && u.missing.is_none());

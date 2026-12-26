@@ -21,12 +21,12 @@ def asked(tab, code):
     return str(tab.run("return window.stage.ask(arguments[0])", code))
 
 
-def begin(tab):
+def begin(tab, pictures=10):
     seen = tab.until(lambda s: s.get("stage") == "ready")
     if seen.get("stage") != "ready" or seen.get("error"):
         return seen
     tab.click("#play")
-    return tab.until(lambda s: s["pictures"] > 10)
+    return tab.until(lambda s: s["pictures"] > pictures)
 
 
 def licences(tab):

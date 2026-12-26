@@ -29,7 +29,8 @@ pub struct Kinds {
 }
 impl Kinds {
     pub fn of(v: &View, rich: bool) -> Self {
-        Self { rich, marked: v.plan.is_some(), land: v.land.is_some(), far: false }
+        let stuck = !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some());
+        Self { rich, marked: stuck || v.plan.is_some(), land: v.land.is_some(), far: false }
     }
     fn used(self) -> [bool; ENTRIES.len()] {
         let Self { rich, marked, land, far } = self;
@@ -57,9 +58,11 @@ impl Shade {
     ) -> Result<()> {
         let t = x.t;
         let surface = t.surface.as_ref().context("the way without rays has no image for its surfaces")?;
-        let images = [&t.vis, &t.hdr[x.cur], &t.motion, surface, close, &t.depth[x.cur], &t.full.taa[x.old]];
+        let color = t.made.as_ref().unwrap_or(&t.hdr[x.cur]);
+        let images = [&t.vis, color, &t.motion, surface, close, &t.depth[x.cur], &t.full.taa[x.old]];
         let bound = Bound { buffers: &[x.f.into(), visible.into(), portraits.into()], images: &images };
         self.0.record(cmd, x.pl, &bound, &jobs(k, mirror && x.reset != 1, t.res));
+        t.made.iter().for_each(|made| cmd.blit(made, &t.hdr[x.cur]));
         Ok(())
     }
 }

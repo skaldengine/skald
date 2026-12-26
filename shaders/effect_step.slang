@@ -71,6 +71,7 @@ float3 ball(inout uint s) {
     float z = rnd(s) * 2 - 1, a = rnd(s) * 6.2832, r = sqrt(max(1 - z * z, 0));
     return float3(r * cos(a), z, r * sin(a)) * pow(rnd(s), 1.0 / 3);
 }
+#ifndef RASTER
 float3 ground_color(float3 p) {
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
@@ -90,6 +91,7 @@ float3 ground_color(float3 p) {
     if ((t->flags & M_TERRAIN) != 0 && i->snow > .5) c = float3(.8, .84, .9);
     return land ? c : lerp(c, c * i->tint.rgb, i->tint.a);
 }
+#endif
 void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {
     uint s = pcg(seed + pcg(j * 7919 + 13));
     FxKind* k = pc.kinds + b->kind;

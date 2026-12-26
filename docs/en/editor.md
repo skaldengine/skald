@@ -580,7 +580,7 @@ A running game keeps its keys and options until the next start.
 
 A double click on a file in `screens/` opens the window *Screens*, *Create → New screen …* makes a new one. On the left are the blocks of the [screen](screens.md), in the middle its picture, on the right the keys of the chosen block. The picture is made by the same code that draws it in the game, with the sample values of `[preview]`. It needs neither a running scene nor a graphics card.
 
-1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. The wheel zooms, the right mouse button moves the picture, the button with the corners shows all of it again.
+1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. A small menu is shown from near, the button with the corners changes between that and the whole screen. The wheel zooms, the right mouse button moves the picture. On a small monitor the last button gives the window all the room, `Shift+Space` does the same.
 2. A click in the picture chooses a block, so does a click in the list. *Screen*, the first row of the list, holds what counts for the whole screen: where it stands, whether it takes the keys, whether the game waits.
 3. *Block* adds one: into the chosen block if it can hold others, otherwise behind it. A button with a text counts as full: take its text away to put an icon and words into it.
 4. Drag a block to another place. In a row, a column or a grid a line shows where it will stand. In a stack it stands where you let go, and the outermost block moves the whole screen. Drag the right edge, the lower edge or the corner to give it a size. Escape lets go without a change.
@@ -882,6 +882,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, `by`, `was`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |
+| `broken` | the game does not load, and this text is in the message. Without this step such a game ends the run. Not with `--no-gpu` |
 | `rest` | nobody touches anything for this many seconds: how often is the editor drawn? Only with `--no-gpu` |
 
 A place is a visible text, `[x, y]` in points, `{"view": [0.5, 0.5]}` as a share of the picture of the game, `{"world": [x, y, z]}` or an element.

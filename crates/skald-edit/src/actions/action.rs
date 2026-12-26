@@ -29,7 +29,7 @@ impl<C> Action<C> {
         self.name.split_once('.').map_or(self.name, |(group, _)| group)
     }
     pub fn all_args(&self) -> impl Iterator<Item = &Arg> {
-        let is_address = |a: &Arg| matches!(a.kind, Kind::Address | Kind::Addresses);
+        let is_address = |a: &Arg| matches!(a.kind, Kind::Address | Kind::Several | Kind::Addresses);
         let scene = self.args.iter().any(is_address).then_some(&SCENE);
         let screen = screen::knows(self.name).then_some(&screen::IN);
         let changes = self.effect == Effect::Changes;

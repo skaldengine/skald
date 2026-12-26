@@ -5,14 +5,14 @@ use std::{
     process::{Child, ChildStdin, ChildStdout, Stdio},
 };
 
-pub struct Agent {
+pub(super) struct Agent {
     child: Child,
     to: Option<ChildStdin>,
     from: BufReader<ChildStdout>,
     count: u32,
 }
 impl Agent {
-    pub fn new(p: &Project, name: &str) -> Self {
+    pub(super) fn new(p: &Project, name: &str) -> Self {
         let mut c = p.command(env!("CARGO_BIN_EXE_skald"));
         let mut child = c.arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let (to, from) = (child.stdin.take(), BufReader::new(child.stdout.take().unwrap()));
@@ -31,13 +31,16 @@ impl Agent {
         assert_eq!(answer["id"], self.count, "{answer}");
         answer["result"].take()
     }
-    fn object(&mut self, args: Value) -> Result<Value, String> {
-        self.calls("object", args)
-    }
-    pub fn calls(&mut self, tool: &str, args: Value) -> Result<Value, String> {
+    pub(super) fn calls(&mut self, tool: &str, args: Value) -> Result<String, String> {
         let result = self.asks("tools/call", json!({"name": tool, "arguments": args}));
         let text = result["content"][0]["text"].as_str().unwrap().to_string();
-        if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap_or(json!(text))) }
+        if result["isError"] == true { Err(text) } else { Ok(text) }
+    }
+    pub(super) fn tells(&mut self, tool: &str, args: Value) -> Result<Value, String> {
+        self.calls(tool, args).map(|text| serde_json::from_str(&text).unwrap_or(json!(text)))
+    }
+    fn object(&mut self, args: Value) -> Result<Value, String> {
+        self.tells("object", args)
     }
     fn puts(&mut self, x: u32, over: bool) -> Result<Value, String> {
         let mut args = json!({"do": "set", "what": "box", "key": "pos", "value": [x, 0, 0], "scene": "pile"});
@@ -69,7 +72,7 @@ fn a_change_that_waits_is_no_error_over_mcp() {
     assert!(says.contains("nothing has happened yet") && says.contains("skald edit proposal p1"), "{says}");
     assert!(open.read("scenes/pile.toml").contains("pos = [1, 0, 0]"));
     let sack = json!({"command": "model new", "args": ["sack", "--like", "sack", "--px", "256"]});
-    let answer = claude.calls("stock", sack).unwrap();
+    let answer: Value = serde_json::from_str(&claude.calls("stock", sack).unwrap()).unwrap();
     assert_eq!((&answer["review"], &answer["proposal"]), (&json!("waiting"), &json!("p2")), "{answer}");
     assert!(!open.0.join("models/sack.skraw").exists());
     open.works("--as Claude edit begin End");

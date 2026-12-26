@@ -41,6 +41,8 @@ local player = require("skald/player")
 player.new(world:find("hero"), { kind = "third", move = { speed = 4.4, jump = 6.4 } })
 ```
 
+`hero` has to be an object with a `character`. Every kind of game with a figure has one, and [an empty game gets one from there](kinds-of-games.md#a-figure-in-an-empty-game).
+
 `skald/player` brings the keys, the way of moving and the camera together and runs by itself every frame. `kind` is also `"first"`, `"shoulder"`, `"top"`, `"side"` or `"fixed"`. All options: [skald/player](building-blocks.md#skaldplayer), [skald/move](building-blocks.md#skaldmove).
 
 ### How do I let the figure jump twice and dash
@@ -406,6 +408,36 @@ door = { move = [0, 3, 0], secs = 1.2, needs = ["button"] }
 ```
 
 A door with `needs` is open as long as all the switches in the list are on, and `hold = 5` turns the button off again after five seconds. Several names mean several buttons, `any = true` means that one is enough. Keys of both: [door](building-blocks.md#door), [switch](building-blocks.md#switch).
+
+### How do I make a door that opens with three coins
+
+```toml
+# scenes/start.toml, at the end
+[[place]]
+model = "crystal"
+pickup = { score = "coins" }
+rows = """
+-3 0.6 2
+ 3 0.6 1
+ 3 0.6 -2
+"""
+[[object]]
+name = "gate"
+model = "gate"
+pos = [0, 0, -6]
+collider = { shape = "mesh" }
+door = { move = [0, 3, 0], secs = 1.2, needs = ["paid"], stay = true }
+```
+
+```lua
+-- scripts/start.luau
+signal("paid", false)
+on("score", function(ev)
+    if ev.key == "coins" and ev.value >= 3 then signal("paid", true) end
+end)
+```
+
+`needs` takes the names of switches and of signals. `paid` is a signal, a switch that only your script turns. The first line says that it exists: without it the door reports that nothing is called `paid`. `stay` keeps the door open. Any other rule works the same way: turn on `paid` when it is met.
 
 ### How do I make a door that needs a key
 
@@ -1188,7 +1220,7 @@ route = [[2, 0, -5], [8, 0, -5]]
 set = { attacks = [{ clip = "slash", damage = 12, reach = [0.8, 1.9] }] }
 ```
 
-The archetype `guard` walks its round, hears, searches, calls others and fights. `slash` has to be a clip of the character, in `anims/`. The player needs `health` to be hurt. More: [Behaviour as a text file](ai.md#behaviour-as-a-text-file).
+The archetype `guard` walks its round, hears, searches, calls others and fights. `slash` has to be a clip of the character, in `anims/`, and its events say [when the blow hits](ai.md#what-a-blow-needs). The player needs `health` to be hurt. More: [Behaviour as a text file](ai.md#behaviour-as-a-text-file).
 
 ## Physics
 

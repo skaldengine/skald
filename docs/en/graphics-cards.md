@@ -76,7 +76,7 @@ The `state` of a feature is one of these:
 | Warning | What it means for you |
 |---|---|
 | `No graphics card in this computer can run Skald. It needs Vulkan 1.3: …` | Install the current driver first. If the warning stays, the card is too old. The lines after it say what each card lacks, for example `… lacks Vulkan 1.3` |
-| `… draws 3D games in a simple way, without swell on water and without effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
+| `… draws 3D games in a simple way, without swell on water, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
 | `… runs 2D games only, because for 3D it lacks …: update the graphics driver, and if that does not help, …` | A [2D game](2d.md) works, a 3D scene ends with a message |
 | `SKALD_AS is set, so this is …: remove that variable to use the real card` | The numbers are those of an [old card](#play-an-old-card), not of yours |
 | `… has N MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser` | The game runs. Try the preset `low` or `medium` |
@@ -196,7 +196,7 @@ The lists are in `crates/skald-gpu/src/device/demands.rs`. `missing_for_2d` in `
 
 ## Optional features
 
-3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: reflections only of what is in the picture, [water](architecture.md#water-without-rays) without swell, no effects, and trees in a wood cast no shadow. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
+3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: reflections only of what is in the picture, [water](architecture.md#water-without-rays) without swell, and trees in a wood cast no shadow. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
 
 Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
 
@@ -244,7 +244,29 @@ Texts, displays and menus of the game are drawn by one large shader that reads i
 | `2` | Only boxes, letters and pictures made of triangles | The same, and round corners and soft edges |
 | `3` | The processor paints the menus into one picture | The same. It costs time of the processor whenever a menu changes |
 
-You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess: it is taken back if the next message names another step, and after 20 starts Skald tries the way before once more. A loss in any other step changes nothing.
+You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess: it is taken back if the next message names another step, and after 20 starts Skald tries the way before once more. When another step loses the card, it is not the menus that change, see [below](#what-lost-the-card-is-left-out).
+
+## What lost the card is left out
+
+When the card stops working in a step that draws no menu, the next start of a game with a window, or of the editor, leaves out the part that step belongs to, and the message says which one:
+
+| Word | Steps | What is missing then |
+|---|---|---|
+| `stars` | `stars` | The stars |
+| `weather` | `particles` | Falling rain and snow. The ground still gets wet |
+| `water` | `water`, `wave_tile` | The surface of all water |
+| `clouds` | `clouds`, `cloud maps`, `cloud_…`, `dome_part`, `dark_part` | Clouds and their shadows |
+| `glow` | `glow`, `pack`, `shrink`, `cascade`, `collect` | Reflected light of 2D scenes |
+| `light` | `light`, `clear`, `cast` | Lamps and shadows of 2D scenes: everything is evenly bright |
+| `extras` | `sprites` | Sparks, water, mist and shaders of the game in 2D scenes |
+| `plants` | `portraits`, `shrink_sheet` | Everything from [`[[scatter]]`](scene-format.md): trees, grass, stones |
+| `quality` | Every other step | Nothing is missing, but the [quality](settings.md#quality) is `low`, whatever the settings say. The settings themselves stay as they are |
+
+The first time this is a guess, because a card can also be lost by chance. So the part is back after 20 starts, and if the card is lost over it again, it stays away. If the card is lost in the same step without that part, the quality goes down, and if it is low already, nothing changes any more: the message only names the step. Losses while the texts, the panels of the editor or the window are drawn, and those where the step is not known, leave nothing out.
+
+The note is `left-out.txt` in the folder of Skald for your user, beside `menus.txt`, one line for each part: the word, the starts that remain or `known`, the card and its driver. A new driver begins from the front. Delete the file to have everything back at once. Commands without a window, such as `skald shot`, `skald compare` and `skald dev --headless`, neither read nor write it, so their pictures are always whole.
+
+`SKALD_LEAVE_OUT=clouds,water` leaves parts out by hand, in every command, and notes nothing. An empty one brings everything back for one start.
 
 ## Work beside drawing
 

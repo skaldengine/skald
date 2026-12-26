@@ -66,18 +66,23 @@ void fire_gas(Fire v, float2 r, float threads, float y, out float3 glow, out flo
     glow = c * soot * 26;
 }
 
-void fire(Frame* f, uint k, float3 o, float3 d, float tmax, float j, inout float3 c) {
+bool fire_seen(Frame* f, uint k, float3 o, float3 d, float tmax, float j, out float3 em, out float3 tr) {
+    em = 0;
+    tr = 1;
     Fire v = f->fires[k];
     o.xz -= v.lean * (o.y - v.foot);
     d.xz -= v.lean * d.y;
     float3 a = (v.lo - o) / d, b = (v.lo + v.size - o) / d;
     float t0 = max(max(min(a.x, b.x), min(a.y, b.y)), max(min(a.z, b.z), 0));
     float t1 = min(min(max(a.x, b.x), max(a.y, b.y)), min(max(a.z, b.z), tmax));
-    if (t1 <= t0) return;
+    if (t1 <= t0) return false;
     float gone = saturate((t0 / v.scale - 6) / 30);
+#ifdef RASTER
+    int n = int(v.gas != 0 ? lerp(48, 12, gone) : lerp(18, 6, gone));
+#else
     int n = int(v.gas != 0 ? lerp(140, 24, gone) : lerp(44, 12, gone));
+#endif
     float st = v.size.y * (v.gas != 0 ? 1.0 : 1.3) / n;
-    float3 em = 0, tr = 1;
     FirePair at = fire_pair(v, frac(f->time * v.pace / v.count + k * .37) * v.count);
     for (float t = t0 + j * st; t < t1 && tr.r > .02; t += st) {
         float3 p = o + d * t, q = (p - v.lo) / v.size;
@@ -94,6 +99,9 @@ void fire(Frame* f, uint k, float3 o, float3 d, float tmax, float j, inout float
             tr *= 1 - gets;
             continue;
         }
+#ifdef RASTER
+        s.y *= smoothstep(1, .6, q.y);
+#endif
         if (s.x + s.y < .004) continue;
         float nz = vnoise(p * 34 / v.scale - float3(0, f->time * 9, 0)) * .6
             + vnoise(p * 71 / v.scale - float3(0, f->time * 15, 0)) * .4;
@@ -102,5 +110,10 @@ void fire(Frame* f, uint k, float3 o, float3 d, float tmax, float j, inout float
         tr *= exp(-(s.y * .9 + g * .8) * st / v.scale * 3);
     }
     if (v.gas == 0 && all(v.tint == 1)) em *= float3(1, .95, .85);
-    c = c * tr + em / max(f->exposure, .01) * .62;
+    em = em / max(f->exposure, .01) * .62;
+    return true;
+}
+void fire(Frame* f, uint k, float3 o, float3 d, float tmax, float j, inout float3 c) {
+    float3 em, tr;
+    if (fire_seen(f, k, o, d, tmax, j, em, tr)) c = c * tr + em;
 }

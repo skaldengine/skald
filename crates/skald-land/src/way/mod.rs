@@ -1,10 +1,12 @@
 mod build;
 mod find;
+mod meet;
 mod seek;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use build::{blur, curve};
+pub(crate) use meet::Meet;
 pub(crate) use seek::Seek;
 
 use glam::{Vec2, Vec3, Vec3Swizzles};

@@ -1,9 +1,12 @@
+mod cells;
+
 use crate::{
     Decal, MAX_DECALS, MAX_ON_THING, Wipe,
     gpu_types::{DecalGpu, FrameGpu, rows},
     res::Resources,
 };
 use anyhow::Result;
+use glam::Mat4;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
 use std::sync::Arc;
 
@@ -13,10 +16,15 @@ struct Room {
     table: Buffer,
 }
 pub struct Decals {
-    cube: Accel,
+    cube: Option<Accel>,
     room: Option<Room>,
+    plain: Option<Plain>,
     held: Option<(Arc<Vec<Decal>>, u32)>,
     n: u32,
+}
+struct Plain {
+    table: Buffer,
+    cells: Buffer,
 }
 impl Room {
     fn new(gpu: &Gpu) -> Result<Self> {
@@ -29,8 +37,9 @@ impl Room {
     }
 }
 impl Decals {
-    pub fn new(gpu: &Gpu) -> Result<Self> {
-        Ok(Self { cube: gpu.box_blas()?, room: None, held: None, n: 0 })
+    pub fn new(gpu: &Gpu, rays: bool) -> Result<Self> {
+        let cube = if rays { Some(gpu.box_blas()?) } else { None };
+        Ok(Self { cube, room: None, plain: None, held: None, n: 0 })
     }
     pub fn record(&mut self, cmd: &Cmd, res: &Resources, all: &Arc<Vec<Decal>>) -> Result<()> {
         if self.held.as_ref().is_some_and(|(h, e)| Arc::ptr_eq(h, all) && *e == res.looks()) {
@@ -43,12 +52,17 @@ impl Decals {
         if known.is_empty() {
             return Ok(());
         }
+        let Some(cube) = &self.cube else {
+            let places: Vec<Mat4> = known.iter().map(|k| k.0.at).collect();
+            let table: Vec<_> = known.iter().map(|k| k.1).collect();
+            return self.lay_plain(cmd, bytemuck::cast_slice(&table), bytemuck::cast_slice(&cells::table(&places)));
+        };
         if self.room.is_none() {
             self.room = Some(Room::new(&cmd.gpu)?);
         }
         let Some(r) = &self.room else { return Ok(()) };
         let entry = |(k, (d, _)): (usize, &(&Decal, DecalGpu))| {
-            TlasInstance::new(bytemuck::cast(rows(&d.at)), k as u32, 255, self.cube.addr, false)
+            TlasInstance::new(bytemuck::cast(rows(&d.at)), k as u32, 255, cube.addr, false)
         };
         let boxes: Vec<_> = known.iter().enumerate().map(entry).collect();
         cmd.barrier();
@@ -57,7 +71,23 @@ impl Decals {
         cmd.barrier();
         Ok(())
     }
+    fn lay_plain(&mut self, cmd: &Cmd, table: &[u8], cells: &[u8]) -> Result<()> {
+        let fits = |p: &Plain| p.table.size >= table.len() as u64 && p.cells.size >= cells.len() as u64;
+        if !self.plain.as_ref().is_some_and(fits) {
+            let room = |name, b: &[u8]| cmd.gpu.gpu_buffer(name, (b.len() as u64).next_power_of_two());
+            self.plain = Some(Plain { table: room("decals", table)?, cells: room("decal cells", cells)? });
+        }
+        let Some(p) = &self.plain else { return Ok(()) };
+        cmd.barrier();
+        cmd.upload(&p.table, 0, table);
+        cmd.upload(&p.cells, 0, cells);
+        cmd.barrier();
+        Ok(())
+    }
     pub fn fill(&self, d: &mut FrameGpu) {
+        if let Some(p) = self.plain.as_ref().filter(|_| self.n > 0) {
+            (d.decals_n, d.decals, d.decal_world) = (self.n, p.table.addr, p.cells.addr);
+        }
         if let Some(r) = self.room.as_ref().filter(|_| self.n > 0) {
             (d.decals_n, d.decals, d.decal_world) = (self.n, r.table.addr, r.tlas.addr);
         }

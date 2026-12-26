@@ -2,7 +2,7 @@ use super::{
     Passes,
     raster::{self, Kinds},
 };
-use crate::{MaterialDesc, Quality, Renderer, View};
+use crate::{LOOK_HAZE, MaterialDesc, Quality, Renderer, View};
 use anyhow::Result;
 use skald_gpu::Pipe;
 
@@ -50,7 +50,16 @@ impl Renderer {
         }
         self.passes.want_own(&mut self.pipelines, v, res)?;
         if let Some(r) = &self.passes.raster {
-            return self.pipelines.wake(r.wanted(Kinds::of(v, res.rich), raster::air_of(v)));
+            let (now, air) = (Kinds::of(v, res.rich), raster::air_of(v));
+            let soon = Kinds { marked: now.marked || res.has_decals(), ..now };
+            let mut all: Vec<Pipe> = r.wanted(now, air).chain(r.wanted(soon, air)).chain(r.veils.wanted(v)).collect();
+            if !v.effects.kinds.is_empty() {
+                all.extend(self.effects.iter().flat_map(|e| e.pipes()));
+                let bent = v.effects.kinds.iter().any(|k| k.look >= LOOK_HAZE);
+                all.extend(self.passes.haze.pipes().into_iter().filter(|_| bent));
+            }
+            all.extend(self.passes.volumes.pipes().into_iter().filter(|_| !res.volumes.is_empty()));
+            return self.pipelines.wake(all.into_iter());
         }
         let need = Rare {
             decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some()),

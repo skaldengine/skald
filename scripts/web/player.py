@@ -9,7 +9,7 @@ PAGE = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "cache/web/page")
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else ROOT / "cache/web/player")
 PROGRAM = "web_draw_bg.wasm"
 NEEDS = ["start.js", "web_draw.js", PROGRAM, "wasi.js", "shaders.json", "home.js", "packs.js", "saves.js",
-         "needs.js"]
+         "needs.js", "thumbs.js"]
 WASI = "wasi_snapshot_preview1"
 HEAD = """This page runs with Skald, a game engine: https://github.com/skaldengine/skald
 Skald is under the Apache License 2.0. This file holds its text and the licences of everything the engine for browsers

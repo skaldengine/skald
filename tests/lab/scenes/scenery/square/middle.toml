@@ -1,15 +1,16 @@
 # The middle of the village. Folders may be nested as deep as you like.
-[[prefab]]
+[[object]]
+name = "village/square"
+
+[[object]]
 prefab = "scenery_camp"
-name = "camp"
-group = "village/square"
+name = "village/square/camp"
 pos = [-3.6, 0, 2.5]
 rot = [20, 0, 0]
 ground = true
 
-[[entity]]
-name = "well"
-group = "village/square"
+[[object]]
+name = "village/square/well"
 model = "scenery_well"
 pos = [4.4, 0, -1.5]
 rot = [25, 0, 0]

@@ -2,9 +2,11 @@ mod again;
 mod bare;
 #[cfg(windows)]
 mod dump;
+mod frills;
 mod trail;
 mod ways;
 
+pub use frills::{drawn_with, left_out};
 pub use trail::Trail;
 
 use crate::logger;
@@ -44,8 +46,9 @@ pub fn watch(dir: &Path) {
     #[cfg(windows)]
     dump::watch();
 }
-pub fn card(gpu: &skald_gpu::Gpu) {
+pub fn card(gpu: &skald_gpu::Gpu, window: bool) {
     ways::choose(gpu);
+    frills::choose(gpu, window);
     if let Ok(mut c) = CARD.lock() {
         *c = format!("{} ({}), menus: {:?}", gpu.limits.name, gpu.limits.driver, gpu.menus());
     }
@@ -98,7 +101,7 @@ pub fn failed(e: &anyhow::Error) -> Option<String> {
     if lost || signs.iter().any(|s| text.contains(s)) {
         record(&format!("The graphics card stopped answering: {text}"));
     }
-    lost.then(|| ways::lost(&text)).flatten()
+    lost.then(|| ways::lost(&text).or_else(|| frills::lost(&text))).flatten()
 }
 pub fn folders(root: &Path) -> Vec<PathBuf> {
     let all = std::fs::read_dir(root).into_iter().flatten().flatten().map(|e| e.path());

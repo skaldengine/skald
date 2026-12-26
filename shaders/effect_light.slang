@@ -1,4 +1,7 @@
 #pragma once
+#ifdef RASTER
+#include "effect_plain.slang"
+#else
 #include "cloud_shade.slang"
 #include "effect_shade.slang"
 #include "effect_types.slang"
@@ -62,3 +65,4 @@ void light_up(inout Part p, float r, bool first, inout uint s) {
     p.lamp = to_half4(float4(lerp(old, sum, mix), 0));
     p.lamp_dir = pack_n(normalize(way + float3(0, 1e-5, 0)));
 }
+#endif

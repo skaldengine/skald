@@ -183,7 +183,7 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 
 ## Quality
 
-At the first start a game measures the graphics card with a few pictures of its first scene, and chooses. That takes about half a second and never leads to `cinematic`. The player can measure again in the menu. `skald dev` does not measure, it begins with `high`.
+At the first start a game measures the graphics card with a few pictures of its first scene, and chooses. That takes about half a second and never leads to `cinematic`. On a small card, one in the processor with less than 6 GB of memory, it begins with `low` and only tries more if that is fast enough. The player can measure again in the menu. `skald dev` does not measure, it begins with `high`.
 
 | | `low` | `medium` | `high` | `ultra` | `cinematic` |
 |---|---|---|---|---|---|
@@ -324,13 +324,14 @@ keys = ["KeyC"]
 
 | Key of `[[action]]` | |
 |---|---|
-| `name` | Letters, digits and `_`, not a digit first, and not `x`, `y`, `look_x`, `look_y`, `pad` or `wheel`. Used in `input:pressed("name")` and by bots. |
+| `name` | Letters, digits and `_`, not a digit first, and not `x`, `y`, `look_x`, `look_y`, `pad`, `touch` or `wheel`. Used in `input:pressed("name")` and by bots. |
 | `label`, `group` | Text in the menu, and its heading there: `move`, `combat`, `world` (the default), `scene` or a `[[group]]` of the file |
 | `keys`, `pad` | Any number. The menu shows and changes the first two. |
 | `keys2` | Keys of a [second person](building-blocks.md#skaldplayers) at the same keyboard |
 | `hold` | The action is held. The player may choose a toggle instead, and the script notices nothing of it. |
 | `analog` | Also has a strength. Up to four actions. |
 | `fixed` | Cannot be changed and does not appear in the menu |
+| `touch` | Word on the button that this action gets [on a phone](browser.md#on-a-phone), such as `"Jump"`, also per language. Without it the button has the label, `""` = no button |
 
 The built-in actions and what they begin with:
 
@@ -380,7 +381,7 @@ An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choi
 | More methods | |
 |---|---|
 | `settings:save_point()`, `settings:restore(point)` | Remember all settings and bring them back |
-| `settings:actions()` | Actions as `{ name, label, group, group_label, hold, fixed, keys, keys2, pad }` |
+| `settings:actions()` | Actions as `{ name, label, group, group_label, hold, fixed, keys, keys2, pad, touch }` |
 | `settings:bind(action, device, slot, key)`, `settings:unbind(action, device, slot)`, `settings:reset_keys(action, device)` | `device` is `"keys"` or `"pad"`, `slot` counts from 1 |
 | `settings:clashes(action, device, key)` | Who uses this key already, a list of `{ action, slot }`. Actions that share a key by default, or whose group is `alone`, do not count |
 | `settings:key_name(key, device)` | What is printed on the key |

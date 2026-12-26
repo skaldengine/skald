@@ -5,7 +5,7 @@ use crate::{
     commands::{Arg, COMMANDS, Command, Kind, find},
     dev, tools,
 };
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value, json};
 use skald_core::assets::Folder;
 use std::path::Path;
@@ -152,14 +152,21 @@ fn answer(seat: &mut Seat, name: &str, args: Map<String, Value>) -> Result<Value
     let (root, game) = seat.game()?;
     match name {
         "check" => tools::check(root, game, args.get("all") == Some(&json!(true))).and_then(|mut e| {
-            if e.is_empty() {
+            let is_fine = e.is_empty();
+            if is_fine {
                 e.push("Everything is fine".into());
             }
             e.extend(tools::hints(root, game)?);
+            ensure!(is_fine, "{}", e.join("\n"));
             Ok(json!(e.join("\n")))
         }),
-        "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), ..Default::default() }, |_| ())
-            .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
+        "test" => {
+            tools::test(root, game, tools::TestOpts { bot: text("bot"), ..Default::default() }, |_| ()).and_then(|r| {
+                let lines = r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n");
+                ensure!(r.iter().all(|x| x.ok), "{lines}");
+                Ok(json!(lines))
+            })
+        }
         "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
         "simulate" => tools::sim::call(root, game, args),
         "assets" => groups::take(root, game, args),

@@ -36,6 +36,23 @@ cooldown = 5
 "#;
 
 #[test]
+fn an_attack_that_can_never_hit_is_told() {
+    let a = game("blows", &[("scenes/s.toml", ""), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let told = r#"
+        local clips = { slash = { { name = "on", t = 0.2 } }, wave = { { name = "free", t = 0.3 } } }
+        local guard = { name = "guard", events = function(_, n) return clips[n] or error("no clip") end }
+        local blows = require("skald/ai/blows")
+        local function one(clip) return { clip = clip, damage = 4 } end
+        blows.look(guard, { one("slash"), one("wave"), one("gone"), { clip = "wave", damage = 0 } })
+        assert(blows.lands and #blows.mortals() == 0)
+        return table.concat(blows.told(), " | ")
+    "#;
+    let told = g.eval(told).unwrap();
+    assert!(told.starts_with("guard: the attack 'wave' never hits") && !told.contains('|'), "{told}");
+}
+
+#[test]
 fn a_mind_builds_on_another() {
     let s = r#"
         local minds = require("skald/ai/minds")

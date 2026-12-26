@@ -48,6 +48,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_VRAM` | Pretend the graphics card has only so many MB, for example `SKALD_VRAM=6000`, at least 1024: to try a large scene as a small card sees it |
 | `SKALD_AS` | `hd620`, `gtx1060` or `uhd`: hide everything this [old card](graphics-cards.md#play-an-old-card) does not have, to see what a game does there |
 | `SKALD_PLAIN` | `0` to `3`: which of the [simple ways](graphics-cards.md#menus-in-a-simple-way) draws the menus and displays of a game. Without it the card decides |
+| `SKALD_LEAVE_OUT` | `clouds,water`: draw without these [parts](graphics-cards.md#what-lost-the-card-is-left-out), to find out which one loses the graphics card |
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |

@@ -68,6 +68,42 @@ fn a_package_is_only_taken_from_its_own_list() {
     assert_eq!(server.asked("/a.zip"), 0);
 }
 
+#[cfg(windows)]
+#[test]
+fn a_new_folder_waits_until_a_virus_scanner_is_done() {
+    use crate::{Stage, store::Slot};
+    use std::{ops::ControlFlow, os::windows::fs::OpenOptionsExt, thread, time::Duration};
+    let bench = Bench::new("scanner");
+    let items = package("lanterns", "1.0.0");
+    let wanted = locked("lanterns", "1.0.0", from_studio(), &items);
+    let (slot, staged) = (Slot::of(&wanted).unwrap(), bench.place.0.join("new"));
+    let lay_out = || {
+        for item in &items {
+            let file = staged.join(&item.name);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, &item.data).unwrap();
+        }
+        fs::File::options().read(true).share_mode(1).open(staged.join("package.toml")).unwrap()
+    };
+    fs::create_dir_all(bench.store.root()).unwrap();
+    let held = lay_out();
+    let stop = |p: crate::Progress| {
+        assert_eq!(p.stage, Stage::Waiting);
+        ControlFlow::Break(())
+    };
+    assert_eq!(failed(bench.store.settle(&staged, &slot, &stop)).0, Code::Stopped);
+    assert!(bench.installed().is_empty());
+    drop(held);
+    let held = lay_out();
+    let scanner = thread::spawn(move || {
+        thread::sleep(Duration::from_secs(4));
+        drop(held);
+    });
+    let dir = bench.store.settle(&staged, &slot, &super::calm).unwrap();
+    scanner.join().unwrap();
+    assert_eq!((bench.store.find(&wanted).unwrap(), staged.exists()), (Some(dir), false));
+}
+
 #[test]
 fn the_usual_place_belongs_to_the_user() {
     let store = Store::usual().unwrap();

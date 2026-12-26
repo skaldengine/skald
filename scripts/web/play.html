@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="description" content="Small games made with Skald. They run in the browser, without a download.">
+<title>Games made with Skald, in the browser</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0 auto; padding: 2.5em 1.2em; max-width: 62em; background: #0c0c10; color: #dcdce4;
+    font: 16px/1.5 system-ui, sans-serif }
+  h1 { margin: 0; font-size: 1.7em; line-height: 1.25 }
+  h2 { margin: .8rem 1.1rem 0; font-size: 1.25em }
+  p { margin: .5em 0 }
+  a { color: #f0b45a }
+  #games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: 1.4em;
+    margin: 1.8em 0 }
+  .game { padding-bottom: .5em; border-radius: 10px; background: #1a1a22; color: inherit; overflow: hidden;
+    text-decoration: none }
+  .game:hover { background: #242430 }
+  .game:focus-visible { outline: 3px solid #f0b45a; outline-offset: 3px }
+  .game p { margin: .3rem 1.1rem }
+  .size, small { color: #a4a4b4; font-size: .9em }
+  img { display: block; width: 100%; height: auto }
+</style>
+<h1>Games made with Skald</h1>
+<p>They run in the browser, without a download. A phone or tablet shows a stick and buttons.</p>
+<div id="games">
+{{games}}
+</div>
+<p><small>They need WebGPU, such as in a current Chrome or Edge. Your saved games stay in this browser.
+  <a href="https://skaldengine.github.io/skald/">What is Skald?</a></small></p>
+</html>

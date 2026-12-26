@@ -80,6 +80,8 @@ impl Look {
             vp: vp.to_cols_array(),
             sides: [wall(t.x_axis), wall(-t.x_axis), wall(t.y_axis), wall(-t.y_axis), z.to_array()],
             to_light: self.pos.extend(self.range).to_array(),
+            mid: self.pos.into(),
+            reach: 0.0,
             texel: spread * 0.5,
             spread,
             corner: [0; 2],

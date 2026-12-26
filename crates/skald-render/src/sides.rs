@@ -54,8 +54,8 @@ fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
     Passes::new(gpu, pl, gpu.draws_with_rays())
 }
 fn effects(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Effects> {
-    let rests = !gpu.draws_with_rays();
-    pl.resting(|_| rests, |pl| Effects::new(gpu, pl))
+    let light = !gpu.draws_with_rays();
+    pl.resting(|_| light, |pl| Effects::new(gpu, pl, light))
 }
 
 impl Renderer {

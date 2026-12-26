@@ -18,21 +18,23 @@ struct Push {
     phase: u32,
 }
 pub struct Sheet {
-    shape: Pipe,
-    light: Pipe,
+    pub pipes: [Pipe; 2],
     pub a: Image,
     pub b: Image,
     vol: Option<Image>,
 }
+pub fn pipes(pl: &mut Pipelines, light: bool) -> [Pipe; 2] {
+    let f = if light { "light_bake.slang" } else { "effect_bake.slang" };
+    ["puff_shape", "puff_light"].map(|entry| pl.compute(f, entry))
+}
 impl Sheet {
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines, light: bool) -> Result<Self> {
         let sheet = |n| {
             let d = ImageDesc::d2(n, vk::Format::R8G8B8A8_UNORM, TILE * 8, TILE * 8);
             gpu.image(&d.mips(5).storage())
         };
         Ok(Self {
-            shape: pl.compute("effect_bake.slang", "puff_shape"),
-            light: pl.compute("effect_bake.slang", "puff_light"),
+            pipes: pipes(pl, light),
             a: sheet("smoke a")?,
             b: sheet("smoke b")?,
             vol: Some(gpu.image(&ImageDesc::d3("puff", F16, VOL, VOL, VOL).storage())?),
@@ -40,14 +42,15 @@ impl Sheet {
     }
     pub fn record(&mut self, cmd: &Cmd, x: &Ctx) {
         let Some(vol) = self.vol.take() else { return };
+        let [shape, light] = self.pipes.map(|p| x.pl.get(p));
         cmd.storage(&[&self.a, &self.b]);
         for i in 0..64 {
             let (kind, phase) = (i / 8, i % 8);
             let p = Push { f: x.f, vol_out: vol.rw[0], vol: vol.tex, a: self.a.rw[0], b: self.b.rw[0], kind, phase };
             cmd.storage(&[&vol]);
-            cmd.dispatch(x.pl.get(self.shape), &p, [VOL / 4; 3]);
+            cmd.dispatch(shape, &p, [VOL / 4; 3]);
             cmd.sampled(&[&vol]);
-            cmd.dispatch_px(x.pl.get(self.light), &p, TILE, TILE);
+            cmd.dispatch_px(light, &p, TILE, TILE);
         }
         for i in [&self.a, &self.b] {
             mips(cmd, i);

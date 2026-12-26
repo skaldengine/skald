@@ -49,7 +49,7 @@ fn nothing_that_writes_gets_past_ask_first() {
     editor.until("the scene", || open.works("--as Claude editor state")["scene"] == "pile");
     let before = source(&open);
     let set = json!({"do": "set", "thing": "crate", "key": "pos", "value": [4, 0, 0], "scene": "old"});
-    let first = claude.calls("scene", set).unwrap();
+    let first = claude.tells("scene", set).unwrap();
     assert_eq!((&first["review"], &first["proposal"]), (&json!("waiting"), &json!("p1")), "{first}");
     editor.until("the old scene", || open.read("scenes/old.toml").contains("pos = [4, 0, 0]"));
 
@@ -58,9 +58,9 @@ fn nothing_that_writes_gets_past_ask_first() {
     now.insert("scenes/old.toml".into(), OLD.into());
     assert_eq!(now.keys().collect::<Vec<_>>(), before.keys().collect::<Vec<_>>());
     let before = source(&open);
-    waits(claude.calls("place", json!({"what": "box", "near": "3;0;0", "apply": 1})).unwrap());
-    waits(claude.calls("perf", json!({"what": "budget", "write": true})).unwrap());
-    waits(claude.calls("land", json!({"do": "sketch", "sentence": "river from the north"})).unwrap());
+    waits(claude.tells("place", json!({"what": "box", "near": "3;0;0", "apply": 1})).unwrap());
+    waits(claude.tells("perf", json!({"what": "budget", "write": true})).unwrap());
+    waits(claude.tells("land", json!({"do": "sketch", "sentence": "river from the north"})).unwrap());
     for line in [
         "place box --near 3;0;0 --apply 1",
         "scene delete crate --scene old",
@@ -70,11 +70,11 @@ fn nothing_that_writes_gets_past_ask_first() {
     ] {
         waits(open.works(&format!("--as Claude {line}")));
     }
-    let wrong = claude.calls("scene", json!({"do": "set", "thing": "crate", "scene": "old"})).unwrap_err();
+    let wrong = claude.tells("scene", json!({"do": "set", "thing": "crate", "scene": "old"})).unwrap_err();
     assert!(wrong.contains("skald help scene set"), "{wrong}");
-    assert!(claude.calls("scene", json!({"do": "delete", "thing": "crate", "dry": true, "scene": "old"})).is_ok());
-    assert!(claude.calls("scene", json!({"do": "get", "thing": "crate", "scene": "old"})).is_ok());
-    let goes = claude.calls("eval", json!({"code": "return 1"})).unwrap_err();
+    assert!(claude.tells("scene", json!({"do": "delete", "thing": "crate", "dry": true, "scene": "old"})).is_ok());
+    assert!(claude.tells("scene", json!({"do": "get", "thing": "crate", "scene": "old"})).is_ok());
+    let goes = claude.tells("eval", json!({"code": "return 1"})).unwrap_err();
     assert!(goes.contains("needs an editor with a graphics card"), "{goes}");
     assert_eq!(source(&open), before);
     open.works("--as Claude edit begin End");
@@ -134,7 +134,7 @@ fn a_command_for_an_old_scene_is_a_step_that_goes_back() {
         fs::write(alone.0.join("scenes/old.toml"), &before).unwrap();
     }
     let set = json!({"do": "set", "thing": "top", "key": "remember", "value": true, "scene": "old"});
-    let answer = claude.calls("scene", set).unwrap();
+    let answer = claude.tells("scene", set).unwrap();
     assert!(answer["undo"].is_string() && answer.get("saved").is_none(), "{answer}");
     open.works("--as Claude edit undo");
     assert_eq!(open.read("scenes/old.toml"), text);
@@ -157,7 +157,7 @@ fn an_agent_reads_what_the_windows_show() {
     assert!(wrong.contains("the editor shows no 'Kitchen' now") && wrong.contains("Hierarchy"), "{wrong}");
     let blind = open.skald("--as Claude editor look").unwrap_err();
     assert!(blind.contains("skald editor windows"), "{blind}");
-    let over_mcp = Agent::new(&open, "Claude").calls("editor", json!({"do": "windows", "inside": "Hierarchy"}));
+    let over_mcp = Agent::new(&open, "Claude").tells("editor", json!({"do": "windows", "inside": "Hierarchy"}));
     assert!(over_mcp.unwrap().to_string().contains("box"));
     open.works("--as Claude edit begin End");
     editor.ends_well();

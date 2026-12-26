@@ -184,15 +184,10 @@ pub fn tree_dead(k: &mut Kit) {
 }
 pub fn conifer(k: &mut Kit) {
     let mut m = tree::tree(k.seed(), k.size.y);
-    let bark = m.materials.iter().position(|n| n == "bark").unwrap_or(0) as u32;
-    let own: Vec<u32> =
-        m.indices.chunks_exact(3).zip(&m.tri_material).filter(|t| *t.1 == bark).flat_map(|t| t.0.to_vec()).collect();
-    own.iter().for_each(|i| m.vertices[*i as usize].color[3] = 0);
     let reach = m.vertices.iter().map(|v| v.pos[0].abs().max(v.pos[2].abs())).fold(0.1, f32::max);
     let s = V(k.size.x * 0.5 / reach, 1.0, k.size.z * 0.5 / reach);
     for v in &mut m.vertices {
         v.pos = (Vec3::from(v.pos) * s).into();
-        v.color[3] /= 6;
     }
     k.add(m);
     trunk(k);

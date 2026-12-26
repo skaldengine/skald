@@ -180,7 +180,7 @@ def full(base, files):
 def packs(base, files):
     Way.go("late")
     with Page(base, look.WAYS[0], files) as tab:
-        begin(tab)
+        begin(tab, 1)
         asked(tab, WRITE)
         asked(tab, "world:load('cave')")
         said = tab.said(bool, 20)

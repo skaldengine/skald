@@ -216,14 +216,12 @@ impl Flow {
         false
     }
     pub fn rejoin(&mut self, i: usize, pos: Vec3, dir: Vec3) -> bool {
-        let Some((link, s, far)) = self.net.nearest(pos, Some(dir.xz())) else { return false };
-        let (at, way) = self.net.links[link as usize].path.at(s);
-        if far > 2.6 || way.xz().normalize_or_zero().dot(dir.xz().normalize_or_zero()) < 0.9 {
-            return false;
-        }
+        let own = &self.agents[i];
+        let Some((link, s)) = self.net.beneath(pos, dir, [own.link, own.next]) else { return false };
         let net = self.net.clone();
+        let (at, way) = net.links[link as usize].path.at(s);
         let a = &mut self.agents[i];
-        (a.link, a.prev, a.s, a.v, a.loose, a.goes) = (link, NONE, s, 0.0, false, false);
+        (a.link, a.prev, a.s, a.v, a.loose, a.goes) = (link, net.before(link), s, 0.0, false, false);
         (a.wait, a.held) = (0.0, 0.0);
         a.aside = (pos - at).dot(super::path::right(way));
         a.choose(&net);

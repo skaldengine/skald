@@ -141,8 +141,15 @@ end
 function D.foot(list, x, y, a)
     for i = #list, 1, -1 do
         local h = list[i]
-        local name = G.of(h[1], B.device())
-        if name then
+        local name, k = G.of(h[1], B.device()), B.larger(1.6)
+        if not name and h[3] and k > 1 then
+            local w = ui:measure(h[2], 15 * k, 0.6)
+            x -= w + 40
+            ui:rect(x, y - 30, w + 40, 60, B.col("text", 0.12 * a), B.look.round)
+            B.text(x + 20, y, h[2], 15 * k, { a = a })
+            B.spot(x, y - 34, w + 40, 68, { click = h[3] })
+            x -= 20
+        elseif name then
             local w = ui:measure(h[2], 15, 0.6)
             x -= w
             B.text(x, y, h[2], 15, { a = 0.85 * a, color = "dim" })

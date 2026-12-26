@@ -142,10 +142,7 @@ impl Project {
         let files = scene.map_or_else(|| vec![file.to_string()], |s| self.scene_files(s));
         let all = files.iter().filter_map(|f| self.files.get(f)).flat_map(|f| &f.blocks);
         let used: BTreeSet<&str> = all.map(|b| text(b, "name")).collect();
-        let stem = name.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_');
-        let stem = if stem.is_empty() { name } else { stem };
-        let more = (2..).map(|n| format!("{stem}_{n}"));
-        std::iter::once(name.to_string()).chain(more).find(|n| !used.contains(n.as_str())).unwrap()
+        counted(name).find(|n| !used.contains(n.as_str())).unwrap()
     }
     pub(super) fn take(&mut self, ids: &BTreeSet<ThingId>) -> Result<Vec<Arc<Block>>> {
         let mut out = vec![];
@@ -187,12 +184,12 @@ impl Project {
             b.renew(&before);
             f.blocks[at - 1] = Arc::new(b);
         }
-        let last = at == f.blocks.len();
+        let is_led = f.blocks.get(at).is_none_or(|next| next.to_text().starts_with('\n'));
         let (n, mut all) = (new.len(), vec![]);
         for (i, b) in new.into_iter().enumerate() {
             let old = b.to_text();
             let lead = if before.is_empty() || before.ends_with("\n\n") { "" } else { "\n" };
-            let tail = if last && i + 1 == n { "\n" } else { "\n\n" };
+            let tail = if is_led && i + 1 == n { "\n" } else { "\n\n" };
             let t = format!("{lead}{}{tail}", old.trim_matches('\n'));
             let b = if t == old {
                 b
@@ -208,6 +205,13 @@ impl Project {
         f.blocks.splice(at..at, all);
         Ok(ids)
     }
+}
+pub(super) fn counted(name: &str) -> impl Iterator<Item = String> {
+    let word = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let is_tight = word.len() < name.len() && word.ends_with(char::is_alphabetic);
+    let stem = Some(word.trim_end_matches('_')).filter(|s| !s.is_empty()).unwrap_or(name);
+    let gap = if is_tight { "" } else { "_" };
+    std::iter::once(name.to_string()).chain((2..).map(move |n| format!("{stem}{gap}{n}")))
 }
 fn count(n: usize) -> String {
     if n == 1 { "1 thing".into() } else { format!("{n} things") }

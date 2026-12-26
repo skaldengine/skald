@@ -21,6 +21,7 @@ only = []
 name = "wave"
 keys = ["KeyE"]
 pad = ["South"]
+touch = "Hi"
 "#;
 
 #[test]
@@ -35,8 +36,30 @@ fn keys_are_named_for_the_device_in_use() {
     g.eval("assert(names({ 'look', 'wave' }) == 'Mouse KeyE' and shown and not nothing)").unwrap();
     step(&mut g, true, 2);
     g.eval("assert(names('sides') == 'LeftThumb' and names({ 'look', 'wave' }) == 'RightThumb South')").unwrap();
+    let thumbs = |g: &mut Game| {
+        g.tick(&a, Input { touch: true, ..frame() }, [1080, 1080]).unwrap();
+        g.tick(&a, Input { touch: true, ..frame() }, [1080, 1080]).unwrap();
+    };
+    thumbs(&mut g);
+    g.eval("assert(input.touch and names('move') == '@' and names({ 'look', 'wave' }) == '@Hi')").unwrap();
     step(&mut g, false, 90);
     g.eval("assert(shown == false)").unwrap();
+}
+#[test]
+fn what_stands_on_the_screen_stays_there_while_a_menu_is_open() {
+    let script = "local board = require('skald/board')
+        function draw()
+            local _, low = board.place({}, 200, 50, 'bottom left')
+            local _, high = board.place({}, 200, 50, 'bottom left')
+            at = `{low} {high}`
+        end";
+    let a = game("display_paused", &[("scenes/s.toml", ""), ("scripts/s.luau", script)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.tick(&a, frame(), [1920, 1080]).unwrap();
+    let before = g.eval("return at").unwrap();
+    g.eval("require('skald/menu').pause()").unwrap();
+    (0..5).for_each(|_| g.tick(&a, frame(), [1920, 1080]).unwrap());
+    assert_eq!(g.eval("return at").unwrap(), before);
 }
 #[test]
 fn a_part_that_scrolls_does_not_cut_the_strokes_of_its_first_line() {

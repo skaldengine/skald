@@ -21,7 +21,7 @@ void fx_cast(uint3 id: SV_DispatchThreadID) {
     FxKind* k = kind_of(p);
     if (k->look != L_SMOKE || k->lit <= 0) return;
     float q = p.age / p.life, r = p.size * size_over(k, q);
-    float a = saturate(f16tof32(p.tint.y >> 16) * color_over(k, q).a);
+    float a = saturate(half_of(p.tint.y >> 16) * color_over(k, q).a);
     uint level = r < .4 ? 0 : r < 1.6 ? 1 : 2;
     while (level < LEVELS && !inside(p.pos, level)) level++;
     if (level >= LEVELS || a < .004) return;
