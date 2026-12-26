@@ -20,29 +20,41 @@
   }
  },
  {
-  "call": "object",
+  "call": "docs",
   "args": {
-   "do": "get",
-   "what": "coin_2"
+   "topic": "attacks"
   }
+ },
+ {
+  "run": "printf 'event = [{ t = 0.22, name = \"on\" }, { t = 0.42, name = \"off\" }, { t = 0.60, name = \"free\" }]\\n' >> anims/wanderer.toml"
  },
  {
   "call": "object",
   "args": {
-   "do": "get",
-   "what": "coin2",
-   "key": "pos"
+   "do": "set",
+   "what": "guard",
+   "key": "mind.set",
+   "value": {
+    "attacks": [
+     {
+      "clip": "strike",
+      "damage": 20,
+      "reach": [
+       0,
+       1.3
+      ],
+      "bone": "hand_r",
+      "radius": 0.3
+     }
+    ]
+   }
   }
  },
  {
-  "call": "object",
-  "args": {
-   "do": "get",
-   "what": "coin1",
-   "key": "pos"
-  }
+  "call": "check",
+  "args": {}
  },
  {
-  "read": "scenes/start.toml"
+  "run": "skald test"
  }
 ]

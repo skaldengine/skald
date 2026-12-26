@@ -1,0 +1,26 @@
+[
+ {
+  "note": "The finished game"
+ },
+ {
+  "call": "docs",
+  "args": {
+   "topic": "build the finished game"
+  }
+ },
+ {
+  "run": "skald build"
+ },
+ {
+  "run": "sleep 6; $SKALD edit proposal p1"
+ },
+ {
+  "run": "sleep 15; $SKALD edit proposal p1; ls -la dist dist/*"
+ },
+ {
+  "run": "skald --as Claude edit begin 'The game is finished'"
+ },
+ {
+  "ends": 1
+ }
+]

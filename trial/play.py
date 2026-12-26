@@ -7,7 +7,7 @@ out = here.parent / "trial-out"
 shutil.rmtree(top, ignore_errors=True)
 top.mkdir(parents=True)
 out.mkdir(exist_ok=True)
-env = dict(os.environ, SKALD_HOME=str(here.parent), APPDATA=str(top / "user"), XDG_CONFIG_HOME=str(top / "user"))
+env = dict(os.environ, SKALD=skald, SKALD_HOME=str(here.parent), APPDATA=str(top / "user"), XDG_CONFIG_HOME=str(top / "user"))
 log = open(out / "log.md", "w", encoding="utf-8")
 count = {"call": 0, "run": 0, "write": 0, "read": 0}
 began = time.time()
