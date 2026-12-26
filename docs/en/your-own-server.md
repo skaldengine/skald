@@ -179,6 +179,8 @@ sudo mv /opt/the-quiet-mill-server.old /opt/the-quiet-mill-server
 sudo systemctl start the-quiet-mill-server
 ```
 
+Use Skald 0.2.2 or newer, also for `skald host` and for games that players open themselves. 0.2.2 made servers, hosts and relays more robust: with older versions, a player who joined could stop a game for everybody.
+
 The system itself wants updates too: `sudo apt update && sudo apt upgrade`, on Ubuntu and Debian also by itself with the package `unattended-upgrades`.
 
 ## Back it up
@@ -294,7 +296,7 @@ sudo systemctl enable --now skald-relay
 | | |
 |---|---|
 | Nobody can join, "nobody answers at this address" | Is the port open **for UDP** in both firewalls? `sudo ss -ulnp` on the server has to show `:7461`. Did you send the outer address? |
-| "the files of the game differ", "the package '…' is … here and … on the server", "another version of the engine" | Game and server were built from different states of the game, or with different versions of Skald. Build both again |
+| "the files of the game differ", "the package '…' is … here and … on the server", "an older version of the engine", "a newer version of the engine" | Game and server were built from different states of the game, or with different versions of Skald. Build both again |
 | "the game is full" | `players` in the settings, or in `net.toml`, which is the most the game allows |
 | "that server runs another game" | The address is right, but another of your games answers there. Look at `port` |
 | "too many players of that server share your address" | More than `per_address` people come from one house. For a school or a club write `per_address = 0` in `net.toml` |

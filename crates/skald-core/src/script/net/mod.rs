@@ -4,13 +4,15 @@ mod lasting;
 mod lift;
 mod lobby;
 mod persons;
-mod player;
+pub(super) mod player;
 mod sight;
 mod sim;
-mod value;
+pub(super) mod value;
 mod voice;
 
 pub use heap::Heap;
+#[cfg(feature = "debug")]
+pub(super) use player::InputOf;
 pub(super) use sim::fields as sim_fields;
 pub(super) use value::EntNet;
 
@@ -22,10 +24,12 @@ use super::{
 };
 use crate::net::{Deed, From, Message, Net, Past, Player, ray, round};
 use mlua::{FromLua, Function, Lua, MultiValue, UserData, UserDataFields, UserDataMethods, Value};
-use player::{PlayerU, who};
+pub(super) use player::PlayerU;
+use player::who;
 use skald_net::share::{Kind, Value as V};
 use std::{cell::RefCell, rc::Rc};
-use value::{StateU, take};
+pub(super) use value::StateU;
+use value::take;
 
 pub type SharedNet = Rc<RefCell<Net>>;
 
@@ -121,7 +125,7 @@ fn send(lua: &Lua, name: &str, by: Option<usize>, to: Option<Vec<usize>>, args: 
         Ok(())
     })
 }
-struct NetU;
+pub(super) struct NetU;
 impl UserData for NetU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("server", |lua, _| net(lua, |n| Ok(n.leads())));

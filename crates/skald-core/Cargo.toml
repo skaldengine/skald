@@ -8,6 +8,7 @@ edition.workspace = true
 default = ["cook", "udp"]
 cook = ["skald-asset/cook"]
 udp = ["skald-net/udp"]
+debug = ["dep:corosensei"]
 [dependencies]
 skald-scene.workspace = true
 skald-ui.workspace = true
@@ -29,6 +30,7 @@ rayon.workspace = true
 anyhow.workspace = true
 glam.workspace = true
 mlua.workspace = true
+corosensei = { workspace = true, optional = true }
 harfrust.workspace = true
 skrifa.workspace = true
 unicode-bidi.workspace = true
@@ -42,3 +44,5 @@ toml.workspace = true
 log.workspace = true
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 mlua = { workspace = true, features = ["luau-jit"] }
+[dev-dependencies]
+skald-core = { path = ".", features = ["debug"] }

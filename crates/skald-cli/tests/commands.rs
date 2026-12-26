@@ -64,7 +64,20 @@ impl Project {
     }
     fn streets_now(&self) -> BTreeMap<PathBuf, String> {
         let game = here().join("../skald-scene/tests/objects/game");
-        let all = ["scenes/street.toml", "scenes/street", "prefabs", "scripts/components"].map(|f| self.0.join(f));
+        let all = [
+            "scenes/street.toml",
+            "scenes/street",
+            "scenes/village.toml",
+            "scenes/hamlet.toml",
+            "scenes/harbour.toml",
+            "scripts/harbour.luau",
+            "scripts/components",
+            "prefabs",
+            "lands",
+            "moves",
+            "cutscenes",
+        ];
+        let all = all.map(|f| self.0.join(f));
         let all = all.iter().filter(|p| p.exists()).flat_map(|p| if p.is_dir() { files(p) } else { vec![p.clone()] });
         let name = |p: &Path| p.strip_prefix(&self.0).unwrap().to_path_buf();
         let ours = |p: &PathBuf| !p.ends_with("shelf.toml") || game.join(name(p)).exists();
@@ -137,11 +150,14 @@ fn the_open_editor_answers_like_the_files() {
     let before = open.streets_now();
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
-        let old = open.streets_now();
-        let answer = alone.works(line);
-        assert_eq!(open.works(line), answer, "{line}");
+        let bare = |mut answer: Value| {
+            answer.as_object_mut().unwrap().remove("trash");
+            answer
+        };
+        let answer = bare(alone.works(line));
+        assert_eq!(bare(open.works(line)), answer, "{line}");
         assert_eq!(open.streets_now(), alone.streets_now(), "{line}");
-        steps += usize::from(open.streets_now() != old);
+        steps += usize::from(answer["undo"].is_string() && !line.contains("--dry"));
     }
     for pair in all["fail"].as_array().unwrap() {
         let (line, says) = (pair[0].as_str().unwrap(), pair[1].as_str().unwrap());
@@ -166,7 +182,7 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     let no_tab = |name: &str| json!({"check": {"element": name, "kind": "tab", "inside": "Scene", "gone": true}});
     let scene = |name: &str| json!({"eval": {"code": "return world.scene", "is": name}});
     let mut editor = open.editor(&json!([
-        {"settle": 60}, {"await": label},
+        {"settle": 60}, {"await": &label},
         {"key": "Ctrl+Z"}, {"wait": 5}, {"key": "Ctrl+S"}, {"wait": 5},
         {"run": "scene.rename"}, {"wait": 10}, {"key": "Ctrl+A"}, {"type": "mill"}, {"key": "Enter"},
         {"await": "skald edit undo"}, {"settle": 60}, tab("start"), no_tab("mill"), scene("start"),
@@ -174,13 +190,38 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     ]));
     open.add_streets();
     let before = open.streets_now();
-    open.works(line);
-    assert_ne!(open.streets_now(), before);
+    assert_eq!(open.works(line)["undo"], label);
     editor.until("the renamed scene", || open.0.join("scenes/mill.toml").exists());
     assert_eq!(open.streets_now(), before);
     open.works("edit undo");
     editor.ends_well();
     assert!(open.0.join("scenes/mill.toml").exists() && !open.0.join("scenes/start.toml").exists());
+}
+
+#[test]
+fn things_are_set_down_onto_what_is_really_below_them() {
+    let p = Project::cellar("ground");
+    let one = |head: &str, at: [f32; 3]| format!("[[object]]\n{head}\npos = {at:?}\n\n");
+    let cube = |name: &str, at: [f32; 3]| one(&format!("name = \"{name}\"\nmodel = \"cube\""), at);
+    let all = [
+        one("name = \"floor\"\nmodel = \"plain\"", [0.0; 3]),
+        cube("high", [0.3, 5.0, 0.0]),
+        cube("low", [0.0, 2.0, 0.0]),
+        one("name = \"shelf\"", [4.0, 1.0, 0.0]),
+        cube("shelf/box", [0.0, 0.5, 0.0]),
+        one("model = \"cube\"", [-5.0, -0.2, 0.0]),
+    ];
+    fs::write(p.0.join("scenes/pile.toml"), all.concat()).unwrap();
+    let line = "object ground high low shelf cube#1 floor --scene pile";
+    let answer = p.works(line);
+    assert_eq!(answer["changed"].as_array().unwrap().len(), 4, "{answer}");
+    assert!(answer["warnings"].to_string().contains("nothing below 'floor'"), "{answer}");
+    for (name, y) in [("low", 0.0), ("high", 1.0), ("shelf", -0.5), ("cube#1", 0.0), ("shelf/box", 0.5)] {
+        let now = p.works(&format!("object get {name} pos --scene pile"))["objects"][0]["value"][1].clone();
+        assert!((now.as_f64().unwrap() - y).abs() < 0.03, "{name}: {now} instead of {y}");
+    }
+    let again = p.works(line);
+    assert!(again["changed"].as_array().unwrap().is_empty(), "{again}");
 }
 
 #[test]
