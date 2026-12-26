@@ -1,0 +1,3 @@
+[[track]]
+kind = "fx"
+key = [{ t = 1, name = "brocken", at = "smith_waffe" }]

@@ -6,7 +6,7 @@ use crate::{
     fuzzy,
     theme::{self, icons},
 };
-use egui::{Align2, Button, DragAndDrop, FontId, Id, Popup, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use egui::{Align2, Button, FontId, Id, Popup, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
 use skald_core::scene::AUTO;
 use skald_edit::{Item, Value, json};
 
