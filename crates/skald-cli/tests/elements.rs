@@ -1,5 +1,7 @@
 #[path = "elements/car.rs"]
 mod car;
+#[path = "elements/yard.rs"]
+mod yard;
 
 use skald_start::Once;
 use std::{

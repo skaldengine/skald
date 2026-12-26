@@ -197,14 +197,14 @@ What does not reach objects yet: *Create*, *Blocks* and `skald place` only know 
 | change the order | drag it between two rows |
 | copy with everything below, delete, rename | Ctrl+D, Delete, F2 |
 | switch it off | the check mark at the right end of the row: not drawn, no light, no sound, no script, the same for everything below |
-| hide or lock it only in the editor | the eye and the lock, on objects that stand in this file themselves |
+| hide or lock it only in the editor | the eye and the lock, also for a single part of a prefab |
 | make a prefab | *Make a prefab …* in its menu, a copy of the new prefab takes its place |
 | put something from the library below an object | drag it onto the row |
 | fold | the arrow in front, or the left and right arrow keys |
 
 A diamond and a name behind an object say which prefab it is made from. Its parts stand below it, and a click selects one: what you change there belongs only to this copy. A dot marks what is other than in the prefab. In the picture a click takes the whole copy, a double click goes one level deeper, and P opens the prefab itself.
 
-While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes place, turn, scale and model of one of them into the scene.
+While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. What only a script knows, such as its own variables, is not written.
 
 The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`. A minus in front turns it around. What fits is shown with everything above it.
 
@@ -716,7 +716,8 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | Step | |
 |---|---|
 | `click`, `double`, `menu`, `hover` | left, twice, right mouse button, only move there |
-| `drag` | `from`, `to`, optional `button` (`left`, `right`, `middle`), `keys` (`Alt`, `Ctrl+Shift`), `steps` |
+| `drag` | `from`, `to`, optional `button` (`left`, `right`, `middle`), `keys` (`Alt`, `Ctrl+Shift`), `steps`, `shot` (a picture just before letting go) |
+| `hold` | `Ctrl`, `Shift` or both, held down until the next `hold`. `""` lets go |
 | `scroll` | `at`, `by` |
 | `key`, `type` | `Ctrl+K`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |

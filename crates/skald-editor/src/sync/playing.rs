@@ -9,7 +9,11 @@ use skald_core::{
     world::World,
 };
 use skald_edit::{Changes, Item, Project, ThingId};
-use std::{collections::BTreeSet, mem::take, rc::Rc};
+use std::{
+    collections::{BTreeSet, HashMap},
+    mem::take,
+    rc::Rc,
+};
 
 impl Editor {
     pub fn before_play(&mut self, w: &World) {
@@ -20,6 +24,7 @@ impl Editor {
             self.docs.set_inside(None);
             self.select.clear();
         }
+        self.sync.kept.clear();
         self.remap(w);
         (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
         self.forget_changes();
@@ -31,10 +36,20 @@ impl Editor {
         let now = &live.game.world;
         if self.play.on() && !self.sync.shown.ptr_eq(&Rc::downgrade(now)) {
             self.sync.shown = Rc::downgrade(now);
+            self.sync.kept.clear();
             self.remap(&now.borrow());
         }
     }
+    pub fn adopt(&mut self, all: Vec<(ThingId, Vec<u32>)>) {
+        self.sync.kept.extend(all);
+    }
+    pub(crate) fn map_kept(&mut self, w: &World) {
+        for (t, ids) in self.sync.kept.iter().filter(|(t, _)| self.docs.p.info(**t).is_some()) {
+            hold(&mut self.docs.map, *t, ids.iter().copied().filter(|id| w.get(*id).is_some()));
+        }
+    }
     pub fn back_to_edit(&mut self, w: &World) {
+        self.sync.kept.clear();
         self.remap(w);
         (self.sync.seen, self.sync.last) = (u64::MAX, None);
         self.sync.late.files.append(&mut self.sync.drawn);
@@ -67,9 +82,12 @@ impl Editor {
             bad.extend(w.know_models(live.a).err());
             self.ask(Ask::Stock);
         }
-        let (p, m) = (&self.docs.p, &mut self.docs.map);
+        let (p, m, kept) = (&self.docs.p, &mut self.docs.map, &mut self.sync.kept);
         for t in &c.removed {
-            remove(&mut w, m, *t);
+            match kept.contains_key(t) {
+                true => forget(m, *t),
+                false => remove(&mut w, m, *t),
+            }
         }
         for t in &c.changed {
             let own = parts(p, &s, *t);
@@ -77,6 +95,7 @@ impl Editor {
                 ([d], [id]) if w.can_redo(*id, d) => bad.extend(w.redo(*id, d).err()),
                 ([], _) => {}
                 (own, old) if old.len() <= 1 || p.info(*t).is_some_and(|i| i.key == "prefab") => {
+                    kept.remove(t);
                     remove(&mut w, m, *t);
                     bad.extend(add(&mut w, m, *t, own).err());
                 }
@@ -84,6 +103,10 @@ impl Editor {
             }
         }
         for t in &c.added {
+            if let Some(ids) = kept.get(t) {
+                hold(m, *t, ids.iter().copied().filter(|id| w.get(*id).is_some()));
+                continue;
+            }
             bad.extend(add(&mut w, m, *t, &parts(p, &s, *t)).err());
         }
         bad.extend(w.retune(&before, &s).err());
@@ -95,9 +118,18 @@ fn parts<'s>(p: &Project, s: &'s SceneDesc, t: ThingId) -> Vec<&'s EntityDesc> {
     let own = |d: &&EntityDesc| d.origin.as_ref().is_some_and(|o| p.resolve(o.root(), None) == Some(t.into()));
     s.entity.iter().filter(own).collect()
 }
+fn hold(m: &mut WorldMap, t: ThingId, ids: impl Iterator<Item = u32>) {
+    for id in ids {
+        m.of.entry(t.into()).or_default().push(id);
+        m.item.insert(id, t.into());
+    }
+}
 fn remove(w: &mut World, m: &mut WorldMap, t: ThingId) {
+    m.ids(Item::from(t)).into_iter().for_each(|id| w.remove(id));
+    forget(m, t);
+}
+fn forget(m: &mut WorldMap, t: ThingId) {
     for id in m.ids(Item::from(t)) {
-        w.remove(id);
         m.item.remove(&id);
         m.part.remove(&id);
     }

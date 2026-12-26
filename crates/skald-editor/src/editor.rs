@@ -224,13 +224,13 @@ impl Editor {
         m
     }
     pub fn picked(&mut self, p: Picked, w: &World) {
-        let free = |i: &Item| !self.select.locked.contains(&i.thing);
+        let free = |i: &Item| !self.select.is_locked(*i);
         let one = p.id.and_then(|id| self.docs.item_of(id, w)).filter(free);
         match p.tag {
             tools::HOVER => self.select.hover = one,
             tools::CLICK => {
                 self.part_clicked(one, p.id);
-                let one = self.deeper(one, p.id);
+                let one = self.deeper(one, p.id).filter(|i| !self.select.is_locked(*i));
                 self.select.click(one, false);
             }
             tools::MORE => self.select.click(one, true),
