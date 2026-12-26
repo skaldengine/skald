@@ -228,6 +228,7 @@ impl App {
             }
             s.e.aside.since = Some(t);
             self.stale |= s.show(Some(swap), None)?;
+            s.seen();
             let work = t.elapsed().as_secs_f32() - gpu.waited.load(Ordering::Relaxed) as f32 * 1e-6;
             self.work = work.max(self.work * 0.95);
             if self.o.bench.is_some() {

@@ -11,6 +11,8 @@ panel "Settings"
   number "Size of the interface" = "1.00×"
   text "Frames per second"
   number "Frames per second" = "60"
+  text "Quality of the pictures"
+  choice "Quality of the pictures" = "By the card"
   text "Mouse when looking around"
   number "Mouse when looking around" = "0.160°"
   text "Backup of unsaved work"
@@ -57,8 +59,8 @@ panel "Settings"
   button "Usual keys of Project settings"
   row "Check the game"
   button "Usual keys of Check the game"
-  row "Build the game"
-  button "Usual keys of Build the game"
+  row "Build the game" hidden
+  button "Usual keys of Build the game" hidden
   row "Show the project folder" hidden
   button "Usual keys of Show the project folder" hidden
   row "Next open scene" = "Ctrl+Tab" hidden

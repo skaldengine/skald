@@ -1,12 +1,16 @@
-# The king of the slimes keeps the third crystal: scripts/slimes.luau
-[[entity]]
-name = "king"
+# The king of the slimes keeps the third crystal. What the numbers mean: scripts/components/slime.luau
+[root]
 tags = ["slime"]
 sprite = { image = "king", glow = 1.3 }
-body = { kind = "mover", size = [2.2, 1.1], apart = 2 }
-[entity.light]
-pos = [0, 1.0, 1.0]
-color = [1.0, 0.4, 0.9]
-power = 0.9
-range = 6
-shadow = false
+body2d = { kind = "mover", size = [2.2, 1.1], apart = 2 }
+light = { pos = [0, 1.0, 1.0], color = [1.0, 0.4, 0.9], power = 0.9, range = 6, shadow = false }
+
+[root.slime]
+king = true
+hp = 12
+rest = 1.0
+speed = 6.0
+sees = 9
+reach = 1.6
+back = 2.5
+color = [2.4, 0.8, 2.2]

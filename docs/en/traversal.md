@@ -40,23 +40,23 @@ skald model new ladder --like ladder --size 0.52,2.9,0.06
 
 ```toml
 # scenes/start.toml, at the end
-[[prefab]]
+[[object]]
 prefab = "box"
 pos = [4, 0, 23.5]
 ground = true
-[[prefab]]
+[[object]]
 prefab = "low_wall"
 pos = [5, 0, 21]
 ground = true
-[[prefab]]
+[[object]]
 prefab = "block"
 pos = [8, 0, 22.5]
 ground = true
-[[prefab]]
+[[object]]
 prefab = "tower"
 pos = [8, 0, 26]
 ground = true
-[[prefab]]
+[[object]]
 prefab = "ladder"            # climbed from its −z side, so it leans on the front of the tower
 pos = [9.1, 0, 24.94]
 ground = true
@@ -341,7 +341,7 @@ Lifts, cars, crates above 25 kg and ladders fixed to any of them carry those who
 
 Anything with a collider can be climbed over. Use `shape = "mesh"` for rock, then hands find the edges that the picture shows. A ledge needs about 5 cm of depth to hang on.
 
-| `[[entity]]` key | |
+| Key of an object | |
 |---|---|
 | `climb = true` | This surface can be climbed freely. Show it to the player with a material of its own. |
 | `climb = false` | Nobody holds on to it, not even to its edges |
@@ -351,7 +351,7 @@ Scripts read and change it as `e.climb`. The holds for free climbing come from t
 ## Ladders
 
 ```toml
-[[entity]]
+[[object]]
 model = "ladder"
 pos = [4, 0, -2]                # its foot
 rot = [90, 0, 0]
@@ -375,7 +375,7 @@ Hands and feet go from rung to rung, so `step` and `first` have to match the mod
 A rope is a character with a chain of bones, see [free-body creatures](scene-format.md#free-body-creatures), and a `rope` key:
 
 ```toml
-[[entity]]
+[[object]]
 name = "swing"
 character = "rope"              # characters/rope.toml: model = "rope", body = "spine"
 pos = [0, 9, 4]                 # where it is tied
@@ -448,7 +448,7 @@ height = 0.1
 # scenes/tower.toml, in addition to ground, light and hero
 preload = ["line"]           # above the first [section]: no other thing in the scene uses the model
 
-[[entity]]
+[[object]]
 name = "ring"
 model = "iron_ring"
 pos = [0, 9, -6]

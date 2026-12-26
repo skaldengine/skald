@@ -1,3 +1,4 @@
 title = "TITLE"
+format = 2                  # the scenes are made of objects: skald docs objects
 start = "start"             # scenes/start.toml
 height = "none"             # no ground: a 2D scene has its own, [[map]]

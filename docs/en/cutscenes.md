@@ -358,8 +358,7 @@ key = [{ t = 0.5, power = 0 }, { t = 0.7, power = 30, ease = "out" }]
 
 ```lua
 -- scripts/start.luau
-local parts = require("skald/parts")
-on("gate_moves", function() parts.of(world:find("gate"), "door"):open() end)
+on("gate_moves", function() world:find("gate"):get("door"):set(true) end)
 ```
 
 The event also comes when the player skips, so the gate is open in any case. A `story.hook` would not: put into events what the game depends on.

@@ -25,11 +25,11 @@ name = "bed_ada"
 kind = "sleep"
 pos = [-6, 0, 8]
 clip = "lie"
-[[entity]]
+[[object]]
 name = "ada"
 character = "farmer"
 pos = [0, 0, 3]
-parts.mind = { is = "farmer", set = { plan = [[6, "work"], [21, "sleep", "bed_ada"]] } }
+mind = { is = "farmer", set = { plan = [[6, "work"], [21, "sleep", "bed_ada"]] } }
 ```
 
 `day = 1200` under `[nav]` makes a day last 20 minutes, and with `[sky]` they live by the sun, see [The clock](residents.md#the-clock). From a script a villager is `ai.villager(e, { … })` with the same keys. The game `lab` has a village of thirty: `skald --game lab play --scene heads_village`.
@@ -55,16 +55,16 @@ kind = "talk"
 pos = [8, 0, 4]
 ring = 1.2
 places = 4
-[[entity]]
+[[object]]
 name = "ben"
 character = "farmer"
 pos = [6, 0, -3]
-parts.mind = { is = "farmer" }
-[[entity]]
+mind = { is = "farmer" }
+[[object]]
 name = "cara"
 character = "farmer"
 pos = [-5, 0, 4]
-parts.mind = { is = "farmer" }
+mind = { is = "farmer" }
 ```
 
 Two who meet on the way stop, turn to each other and take turns.
@@ -191,7 +191,7 @@ function start()
         local at = nav:spot(dir_of(k * 360 / #NAMES) * 12) or v3()
         world:spawn({
             name = name, character = if k % 2 == 0 then "farmer" else "weaver", pos = at,
-            parts = { mind = { is = "farmer", set = { social = 0.2 + 0.05 * (k % 8), wary = 10 + k % 6 } } },
+            mind = { is = "farmer", set = { social = 0.2 + 0.05 * (k % 8), wary = 10 + k % 6 } },
         })
     end
     -- One of them knows something. By the evening the whole square does

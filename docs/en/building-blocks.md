@@ -4,7 +4,7 @@ Most games need the same twenty things: a figure that moves, a camera, doors, co
 
 There are two sorts:
 
-- **Parts** hang on a thing in the scene and are written in TOML: `parts.door = { move = [0, 3, 0] }`. No script is needed.
+- **Parts** are [components](objects.md#components) of a thing in the scene and are written in TOML: `door = { move = [0, 3, 0] }`. No script is needed.
 - **Modules** are called from a script: `local view = require("skald/view")`.
 
 Take something else when a page of its own covers it: [`skald/combat`](scripting.md#skaldcombat) for swords, [`skald/shooter`](weapons.md) for guns, [`skald/traverse`](traversal.md) for climbing, [`skald/ai`](ai.md) for enemies that think, the package [`platformer`](2d.md#the-package-platformer) and [`skald/topdown`](2d.md#skaldtopdown) for figures in 2D.
@@ -33,31 +33,31 @@ rows = """
 0 0 -8
 0 0 -12
 """
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [0, 0, 4]
-parts.health = { hp = 100, regen = 10, after = 4, safe = 0.4 }
-[[entity]]
+health = { hp = 100, regen = 10, after = 4, safe = 0.4 }
+[[object]]
 name = "plate"
 model = "plate"
 pos = [1.2, 0, 0]
-parts.switch = { by = "weight" }
-[[entity]]
+switch = { by = "weight" }
+[[object]]
 name = "door"
 model = "door"
 pos = [0, 0, -6]
 collider = { shape = "box", size = [0.92, 1.31, 0.07], offset = [0, 1.31, 0] }
-parts.door = { move = [0, 2.5, 0], secs = 0.9, needs = ["plate"], stay = true }
-[[entity]]
+door = { move = [0, 2.5, 0], secs = 0.9, needs = ["plate"], stay = true }
+[[object]]
 name = "heat"
 model = "strip"
 pos = [0, 0, -8]
 glow = 2
-parts.hurt = { amount = 30, steady = true, size = [2, 0.3, 0.4] }
+hurt = { amount = 30, steady = true, size = [2, 0.3, 0.4] }
 [[place]]
 model = "crystal"
-parts.pickup = { score = "crystals", pull = 2 }
+pickup = { score = "crystals", pull = 2 }
 rows = """
 -1 1  2
  1 1 -3
@@ -93,20 +93,20 @@ end
 ## Parts
 
 ```toml
-[[entity]]
+[[object]]
 name = "plate"
 model = "plate"
 pos = [0, 0, 4]
-parts.switch = { by = "weight" }
+switch = { by = "weight" }
 
-[[entity]]
+[[object]]
 name = "gate"
 model = "gate"
 collider = { shape = "mesh" }
-parts.door = { move = [0, 3, 0], secs = 1.2, needs = ["plate"] }
+door = { move = [0, 3, 0], secs = 1.2, needs = ["plate"] }
 ```
 
-Whoever stands on the plate opens the gate. A thing can have several parts, one of each kind. An unknown part or key is an error with the name of the thing.
+Whoever stands on the plate opens the gate. A thing can have several parts, one of each kind. An unknown part or key is an error with the name of the thing. This page writes the scene with [objects](objects.md), `parts.door` is [the older form](#in-the-older-form).
 
 | Part | A thing with it |
 |---|---|
@@ -129,29 +129,40 @@ Whoever stands on the plate opens the gate. A thing can have several parts, one 
 ### In scripts
 
 ```lua
-local parts = require("skald/parts")
-local door = parts.of(world:find("gate"), "door")
-door:open()
-parts.add(world:spawn{ model = "coin", pos = p }, "pickup", { score = "coins" })
+local door = world:find("gate"):get("door")
+door:set(true)
+world:spawn{ model = "coin", pos = p }:add("pickup", { score = "coins" })
 ```
 
 | | |
 |---|---|
-| `parts.of(e, name)` | The part, or nil. `e` may also be a name |
-| `parts.add(e, name, options)` | Give a thing a part. Returns it |
-| `parts.remove(e, name)` | |
-| `parts.all(name)` | Every part of this kind in the scene |
-| `parts.kinds()` | Names of all kinds there are |
-| `parts.on(name)`, `parts.signal(name, on)` | Is this switch or trigger on? And a signal of your own: every `needs = ["name"]` listens to it like to a switch |
-| `parts.ready(part)` | For parts of your own with a `needs` list: are all the switches on that it wants? Without `needs` always true |
-| `parts.named(name, near)` | The thing of this name. If there are several, the one in the same [prefab](scene-format.md#prefab-a-group-of-things-as-one) as the thing `near` |
-| `parts.need(what)`, `parts.may(what)` | For the `keys` of a part of your own, see below |
+| `e:get(name)` | The component of this thing, or nil |
+| `e:add(name, options)` | Give a thing a component. Returns it |
+| `e:drop(name)` | Take it away |
+| `world:components(name)` | Every component of this kind in the scene, `.object` is the thing it belongs to |
+| `signal(name, on)` | A signal of your own: every `needs = ["name"]` listens to it like to a switch |
 
-`e.parts` is what the scene file says, as a table. With `world:spawn{ parts = { … } }` a new thing has its parts at once.
+With `world:spawn{ model = "coin", pickup = { score = "coins" } }` a new thing has its components at once.
 
 ### A part of your own
 
-`scripts/parts/<name>.luau` makes `parts.<name>` work in every scene:
+`scripts/components/<name>.luau` is a component like those on this page: [Your own components](objects.md#your-own-components). Packages bring components in the same way, see [Packages](packages.md).
+
+### In the older form
+
+In a file with `[[entity]]` a part is written `parts.door = { … }`, and scripts ask the module `require("skald/parts")` for it. Its options are the same, only `mode` and `begin` of `clip` and `begin` of `mover` are called `play` and `start` there. [Objects](objects.md#from-the-old-form) has a table of both forms.
+
+| | |
+|---|---|
+| `parts.of(e, name)` | The part, or nil. `e` may also be a name |
+| `parts.add(e, name, options)`, `parts.remove(e, name)` | Give a thing a part, take it away |
+| `parts.all(name)`, `parts.kinds()` | Every part of this kind in the scene, names of all kinds there are |
+| `parts.on(name)`, `parts.signal(name, on)` | Is this switch or trigger on? And a signal of your own |
+| `parts.ready(part)` | For parts of your own with a `needs` list: are all the switches on that it wants? Without `needs` always true |
+| `parts.named(name, near)` | The thing of this name. If there are several, the one in the same [prefab](scene-format.md#prefab-a-group-of-things-as-one) as the thing `near` |
+| `parts.need(what)`, `parts.may(what)` | For the `keys` of a part of your own |
+
+A part of your own is `scripts/parts/<name>.luau`:
 
 ```lua
 -- scripts/parts/lamp.luau: a lamp that lights up when somebody comes near
@@ -167,17 +178,7 @@ end
 return Lamp
 ```
 
-| Member | |
-|---|---|
-| `keys` | Options with their defaults. Their type is the type that is allowed. `parts.need("vector")` in place of a default makes a key required: `"number"`, `"string"`, `"boolean"`, `"vector"`, `"list"`, `"table"`, `"function"`, `"any"`. `parts.may("list")` = this key may be missing, it is nil then |
-| `new(e, o)` | Called once, returns a table or nil |
-| `tick(self, dt)`, `draw(self)` | Optional, every frame |
-| `removed(self)` | The thing or the part is gone |
-| `state(self)`, `restore(self, v)` | Optional: what a [saved game](saving.md) should remember, anything JSON can express |
-
-A part has `self.e` (the thing), `self.o` (its options with the defaults filled in), `self.where` (`'crate': parts.lamp`, for messages) and whatever `new` returned. `parts.of(e, "lamp")` gives the same table to other scripts, so `parts.of(e, "lamp"):toggle()` calls a function that you wrote into it.
-
-Packages bring parts in the same way, see [Packages](packages.md).
+Besides `new` and `tick` it may have `draw(self)`, `removed(self)`, `state(self)` and `restore(self, v)`: what a [saved game](saving.md) should remember, anything JSON can express. `parts.need("vector")` in place of a default makes a key required, `parts.may("list")` lets it be missing.
 
 ### door
 
@@ -195,7 +196,7 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `auto` | 0 | Closes after so many seconds |
 | `sound` | `""` | Played when it starts to move |
 
-`door:open()`, `door:close()`, `door:toggle()`, `door.on` (wants to be open), `door.k` (0 closed, 1 open), `door.locked`. Event `door_moved`: `who, on`.
+`door:set(true)`, `door:set(false)`, `door:toggle()`, `door.open` (wants to be open), `door.k` (0 closed, 1 open), `door.shut`. Event `door_moved`: `who, on`.
 
 ### switch
 
@@ -211,7 +212,7 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `sound` | `""` | Played when it changes |
 | `sends` | `""` | Name of an event for the script |
 
-`switch.on`, `switch:set(on)`. Event `switched`: `who, on, by, name, path`. `parts.on("plate")` asks by name.
+`switch.on`, `switch:set(on)`. Event `switched`: `who, on, by, name, path`. `world:find("plate"):get("switch").on` asks by name.
 
 ### use
 
@@ -224,7 +225,7 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `sends` | `""` | Name of an event for the script |
 | `once` | false | |
 
-One thing at a time offers itself: the nearest one the player looks at. Scripts add a function: `parts.add(e, "use", { text = "Talk", run = function(who) … end })`. With `free = function(who) … end` it only offers itself while that returns true. Event `used`: `who, by`.
+One thing at a time offers itself: the nearest one the player looks at. Scripts add a function: `e:add("use", { text = "Talk", run = function(who) … end })`. With `free = function(who) … end` it only offers itself while that returns true. Event `used`: `who, by`.
 
 In a [2D scene](2d.md) it works the same way, and so does everything that brings a `use` along, such as `offer`. The player is the entity called `hero`, and a figure of `skald/topdown` has to look at the thing. `require("skald/who").of(hero).still = true` holds all offers back, for example while someone talks. `offset` moves only the symbol there, `reach` counts from the foot of the thing: `offset = [0, 2, 0]` puts it above a head.
 
@@ -240,7 +241,7 @@ In a [2D scene](2d.md) it works the same way, and so does everything that brings
 
 `trigger.on`, `trigger.inside` (list). Events `entered`, `left`: `who, by, name, path`, where `who` is the trigger and `by` who came or went. For an object below another one, `name` is the last part of its `path`.
 
-A trigger needs no model: an entity with `parts` alone is fine.
+A trigger needs no model: an object with only `trigger` and a place is fine.
 
 ### pickup
 
@@ -283,7 +284,7 @@ on("died", function(ev) print(ev.who.name, "was beaten by", ev.by) end)
 | `health.near(pos, radius, amount, { by, kind, push })` | Explosion: full in the middle, nothing at the edge, walls protect |
 | `health.before(f)` | `f(hit)` may change `hit.amount` before it counts, or set it to 0: armour, zones, difficulty |
 
-`health.near` returns the list of everything it reached. `parts.of(e, "health")` has the same fields and `immune`, the seconds in which nothing hurts it.
+`health.near` returns the list of everything it reached. `e:get("health")` has the same fields and `immune`, the seconds in which nothing hurts it.
 
 Events `hurt` (`who, by, amount, pos, dir, kind`), `healed` (`who, amount`), `died` (the same as `hurt`).
 
@@ -301,9 +302,9 @@ Events `hurt` (`who, by, amount, pos, dir, kind`), `healed` (`who, amount`), `di
 
 ### checkpoint and spawn
 
-`parts.checkpoint = { radius = 2 }` remembers the place for the player who touches it. `glow = [0, 3]` shows it, `sound` is played, `offset` says where one comes back relative to it. `order = 3`: whoever has touched a higher one keeps that. `save = true` also [saves](saving.md).
+`checkpoint = { radius = 2 }` remembers the place for the player who touches it. `glow = [0, 3]` shows it, `sound` is played, `offset` says where one comes back relative to it. `order = 3`: whoever has touched a higher one keeps that. `save = true` also [saves](saving.md).
 
-`parts.spawn = { team = "red" }` is a place to begin, looking where the thing looks.
+`spawn = { team = "red" }` is a place to begin, looking where the thing looks.
 
 ```lua
 local spawn = require("skald/spawn")
@@ -331,26 +332,26 @@ Events `checkpoint`: `who, by, name`, `back`: `who`.
 | `loop` | false | From the last point straight to the first. Otherwise there and back |
 | `soft` | true | Starts and stops gently |
 | `needs` | `[]` | Only runs while these switches are on. `any = true`: one is enough |
-| `start` | 0 | Head start in seconds |
+| `begin` | 0 | Head start in seconds |
 | `face` | false | Looks where it goes |
 
 Characters on it ride along.
 
 ### spin and bounce
 
-`parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s. With `sound` it is heard. Event `bounced`: `who, by`.
+`spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s. With `sound` it is heard. Event `bounced`: `who, by`.
 
 ### clip
 
 Plays an animation of a thing without a skeleton. [`skald import --scene`](importing.md#things-that-move) writes the file and gives the part to everything that moves.
 
 ```toml
-[[entity]]
+[[object]]
 name = "house_door"
 model = "house_door"
 pos = [2, 0, 5]
 collider = { shape = "mesh" }
-parts.clip = { file = "clips/house", play = "once", use = "Open" }
+clip = { file = "clips/house", mode = "once", use = "Open" }
 ```
 
 | Key | Default | |
@@ -358,17 +359,17 @@ parts.clip = { file = "clips/house", play = "once", use = "Open" }
 | `file` | `""` | File of the game without `.toml`. Needed for everything but characters |
 | `track` | `""` | Which thing of the file it moves like. Empty = its own name |
 | `clip` | `""` | Which animation, if there are several for this thing. Empty = the first |
-| `play` | `"loop"` | `"loop"`: round and round while it is on. `"once"`: forward to the end while it is on, back to the beginning when it is off |
+| `mode` | `"loop"` | `"loop"`: round and round while it is on. `"once"`: forward to the end while it is on, back to the beginning when it is off |
 | `speed` | 1 | |
-| `start` | 0 | Head start in seconds |
+| `begin` | 0 | Head start in seconds |
 | `use` | `""` | A text such as `"Open"`: the player turns it on and off |
 | `near` | 0 | On while a player is this close |
 | `needs` | `[]` | On while these switches, triggers or doors are on. `any = true`: one is enough |
 | `wait` | false | Only a script turns it on |
 
-Without `use`, `near`, `needs` and `wait` it is on from the start. `clip:set(on)`, `clip:toggle()`, `clip:play(name)` starts from the beginning, `clip.on`, `clip.t` (seconds). Event `clip_done`: `who, clip, on`, at either end of `"once"`.
+Without `use`, `near`, `needs` and `wait` it is on from the start. `clip:set(on)`, `clip:toggle()`, `clip:play(name)` starts from the beginning, `clip.on`, `clip.time` (seconds). Event `clip_done`: `who, clip, on`, at either end of `"once"`.
 
-A [character](own-characters.md) needs no file: `parts.clip = { clip = "wave" }` plays an animation from its `anims/`. One that repeats goes on, any other stays at its end.
+A [character](own-characters.md) needs no file: `clip = { clip = "wave" }` plays an animation from its `anims/`. One that repeats goes on, any other stays at its end.
 
 Everything counts from where the thing stands and how it is turned in the scene, so it can be moved to another place. Colliders go along, and characters on them ride along.
 
@@ -388,7 +389,7 @@ turn = [            # a quaternion: x, y, z, w
 
 ### mind
 
-`parts.mind = { is = "guard", team = "fort", route = [[0, 0, 4], [6, 0, 4]], set = { attacks = [ … ] } }` gives a character a head of its own. `is` is an archetype or a file `minds/<name>.toml`, see [Characters that think](ai.md#behaviour-as-a-text-file). The scene needs a `[nav]` table. Other keys: `squad`, `hp`, `post`, `yaw`, `home`. From a script, `require("skald/ai").of(e)` is the mind from the first frame on.
+`mind = { is = "guard", team = "fort", route = [[0, 0, 4], [6, 0, 4]], set = { attacks = [ … ] } }` gives a character a head of its own. `is` is an archetype or a file `minds/<name>.toml`, see [Characters that think](ai.md#behaviour-as-a-text-file). The scene needs a `[nav]` table. Other keys: `squad`, `hp`, `post`, `yaw`, `home`. From a script, `require("skald/ai").of(e)` is the mind from the first frame on.
 
 ### offer
 
@@ -996,26 +997,26 @@ end
 
 ```console
 $ skald check                                   # wrong names and keys in every scene
-$ skald eval "return require('skald/parts').kinds()"
-$ skald eval "require('skald/parts').of('gate', 'door'):open()"
+$ skald component list                          # everything a thing can have
+$ skald eval "world:find('gate'):get('door'):set(true)"
 $ skald describe                                # what stands where, in words
 ```
 
 | What you see | Why | What to do |
 |---|---|---|
-| `'gate': parts.door has no key 'speed'. Its keys: …` | A key with a wrong name | Take one of the list |
-| `there is no part 'dor'. There are: …` | The part is called something else, or the file is not in `scripts/parts/` | |
+| `door has no key 'speed'. Its keys: …` | A key with a wrong name | Take one of the list |
+| `there is no component 'dor', did you mean 'door'?` | It is called something else, or your file is not in `scripts/components/` | Compare the names |
 | `needs = "plate", but nothing in this scene is called that` | `needs` wants the `name` of the switch, not its model | Give the switch a `name` |
-| The door does not open for the player | It has `needs`, and one switch is off. Or `key`, and the bag is empty | `skald eval "return require('skald/parts').on('plate')"` |
+| The door does not open for the player | It has `needs`, and one switch is off. Or `key`, and the bag is empty | `skald eval "return world:find('plate'):get('switch').on"` |
 | Nobody can use or collect anything | No player. Without `skald/player` the figure has to be called `hero` | `player.new(…)`, or give it the name |
 | A character falls through the platform of a `mover` | The thing has no `collider` | Add one |
 | `skald/move needs a character, and 'hero' is none` | `player.new` or `move.new` got a thing without a skeleton | An object with `character = "…"` and the file `characters/….toml`, see [Your first character](first-character.md) |
 | `players.start was already called in this scene` | It stands in `tick` | Once, at the top of the file |
-| `spawn.best: no entity in this scene has parts.spawn` | There is no place to begin | `parts.spawn = {}` on an entity |
+| `spawn.best: no entity in this scene has parts.spawn` | There is no place to begin | `spawn = {}` on an object |
 
 ## What it costs
 
-Parts run in Luau, each one that has something to do every frame. A door that stands still, a switch or a pickup does little. If hundreds of things only turn and float, let a [prefab with a shader](shaders.md) or an [effect](effects.md) do it, and use `parts.spin` for the few that matter. [`skald perf scripts`](performance.md) shows how much the parts take.
+Parts run in Luau, each one that has something to do every frame. A door that stands still, a switch or a pickup does little. If hundreds of things only turn and float, let a [prefab with a shader](shaders.md) or an [effect](effects.md) do it, and use `spin` for the few that matter. [`skald perf scripts`](performance.md) shows how much the parts take.
 
 ## See also
 

@@ -60,14 +60,14 @@ Then three things that use them:
 
 ```toml
 # scenes/start.toml, add at the end
-[[entity]]
+[[object]]
 name = "gem"
 model = "crystal"
 pos = [-1.2, 1.2, 18]
 ground = true
 paint = { crystal = "ruby" }                                  # another surface for this copy only
 
-[[entity]]
+[[object]]
 name = "spirit"
 character = "wanderer"
 pos = [2.8, 0, 17]
