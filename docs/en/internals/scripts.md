@@ -14,7 +14,7 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | `scripts/editor_half.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs a game whose upgrade to objects stopped halfway, so that it does not load: the note with `--undo` and the button, and the game after the click. The steps are in `crates/skald-cli/tests/editor/half/` |
 | `scripts/editor_playing.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs playing in the editor with a new 3D and a new 2D game: *Scene* and *Game* side by side, the frame, *Play changes*. The steps are in `crates/skald-cli/tests/editor/playing/`. `SKALD_AS=uhd` shows it as on a small card, the memory in use stands at the bottom right |
 | `scripts/editor_windows.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the windows *Versions*, *Build*, *Project settings* and *Packages* in a new game, at each size and scale. The steps are in `crates/skald-cli/tests/editor/windows/`. *Packages* also asks the public list |
-| `scripts/editor_old.sh SKALD FOLDER OUT 1366x768 1 �` | Photographs a 2D game from 0.2 whose package is missing: the button that adds it when the game does not start and when it stops while running, and the game after the click. The steps are in `crates/skald-cli/tests/editor/old/`. Needs the internet |
+| `scripts/editor_old.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs a 2D game from 0.2 whose package is missing: the button that adds it when the game does not start and when it stops while running, and the game after the click. The steps are in `crates/skald-cli/tests/editor/old/`. Needs the internet |
 | `python scripts/test_inspect.py [PROGRAM]` | `skald inspect` has to find every mistake that was put into a scene on purpose, and nothing else |
 | `python scripts/try_engine.py FOLDER_OR_ARCHIVE` | Shows that a packed engine needs nothing else: it makes, checks, plays, builds and starts a game in a fresh folder. `--no-gpu`, `--keep` |
 | `python scripts/try_packages.py FOLDER` | Windows only, with a packed engine and the public list: adds, updates, copies and removes published packages, with spaces and umlauts, with paths over 260 characters, while other programs hold files, with the editor open and in three games at once. *Full* runs it |
@@ -47,6 +47,12 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 - `[characters]` names figures that move with recordings. These exist only as a download. The scenes with these figures are left out.
 - `[left_out]` names further scenes or bots with the reason, `[known]` bots that fail at the moment. They play, but do not turn the run red. When one passes again, the run says so.
 - Every program gets a folder of its own for what numba compiles. With a common one they read each other's half-written files.
+
+### How fast the machines of GitHub are
+
+Two machines of the same name differ a lot. On 26 December 2026 two of them compiled the same commits side by side, and one needed about 1.4 times as long for `rapier3d`, `read-fonts`, `skald-cli` and `skald-editor`, which were set up the same on both. So one run before and one after a change prove nothing. Compare steps that the change does not touch, and take their ratio off first.
+
+This is how one idea fell: `[profile.fast]` takes over from `release` that a few crates (`skald-sound`, `skald-nav`, `skald-body`, `skald-sim`, `skald-land`, `skald-net`, `skald-files`, `skald-asset`) are compiled without small steps. Compiling them with `incremental = true` and 256 parts looked a quarter faster, 613 s became 463 s after a large merge. The ratio of the machines explains it, so the profile stayed as it is.
 
 ## Building and publishing
 
