@@ -267,6 +267,8 @@ Event `picked`: `who, by, name`.
 | `safe` | 0 | Seconds nothing can hurt it after a hit |
 | `gone` | −1 | Seconds after death until the thing disappears, −1 = never |
 
+A figure also needs `hurt` in its [character file](scene-format.md#characters): the capsules that a blow can hit. Without them it is never struck, and `skald check` says so as soon as somebody attacks.
+
 ```lua
 local health = require("skald/health")
 health.hurt(e, 25, { by = me, pos = hit.pos, dir = dir, kind = "bullet" })

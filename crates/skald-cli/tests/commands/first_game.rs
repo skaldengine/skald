@@ -36,6 +36,7 @@ fn figure_of(other: &Project, plaza: &Project) {
     let more = part("[wood]", "\n[plank]") + "\n" + &part("[joint]", "\0");
     fs::write(plaza.0.join("materials.toml"), plaza.read("materials.toml") + "\n" + &more).unwrap();
 }
+const HURT: &str = r#"hurt = [["hips", "chest", 0.2], ["chest", "head", 0.17]]"#;
 
 #[test]
 fn a_small_game_is_built_over_mcp_beside_the_open_editor() {
@@ -45,6 +46,9 @@ fn a_small_game_is_built_over_mcp_beside_the_open_editor() {
     let [plaza, other] = ["plaza", "other"].map(|name| Project(place.0.join(name), place.1.clone()));
     plaza.works("model new palisade --like palisade --px 256");
     figure_of(&other, &plaza);
+    let figure = plaza.read("characters/wanderer.toml");
+    let whole: Vec<&str> = figure.lines().filter(|line| !line.starts_with("hurt")).collect();
+    fs::write(plaza.0.join("characters/wanderer.toml"), whole.join("\n")).unwrap();
     let anims = plaza.read("anims/wanderer.toml") + STRIKE;
     fs::write(plaza.0.join("anims/wanderer.toml"), &anims).unwrap();
     let scene = plaza.read("scenes/start.toml");
@@ -61,6 +65,9 @@ fn a_small_game_is_built_over_mcp_beside_the_open_editor() {
     assert!(wrong.contains("the attack 'strike' never hits"), "{wrong}");
 
     fs::write(plaza.0.join("anims/wanderer.toml"), anims + LANDS + "\n").unwrap();
+    let wrong = claude.calls("check", json!({})).unwrap_err();
+    assert!(wrong.contains("no blow can hit 'hero'") && wrong.contains(HURT), "{wrong}");
+    fs::write(plaza.0.join("characters/wanderer.toml"), format!("{HURT}\n{}", whole.join("\n"))).unwrap();
     fs::remove_file(plaza.0.join("bots/look.luau")).unwrap();
     super::copy(&here().join("tests/commands/plaza/scripts"), &plaza.0.join("scripts"));
     super::copy(&here().join("tests/commands/plaza/bots"), &plaza.0.join("bots"));

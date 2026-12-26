@@ -1,4 +1,4 @@
-local B = { harmless = {} }
+local B = { harmless = {}, lands = false }
 
 function B.look(e, attacks)
     for _, a in attacks or {} do
@@ -15,7 +15,16 @@ function B.look(e, attacks)
             local way = 'Add to the clip: event = [{ t = 0.2, name = "on" }, { t = 0.4, name = "off" }]'
             B.harmless[text .. way] = true
         end
+        B.lands = B.lands or lands
     end
+end
+function B.mortals()
+    local all = {}
+    if not B.lands then return all end
+    for _, part in require("skald/parts").all("health") do
+        table.insert(all, part.e.id)
+    end
+    return all
 end
 function B.told()
     local all = {}

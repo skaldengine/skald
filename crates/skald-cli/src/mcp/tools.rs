@@ -147,8 +147,13 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
             ensure!(is_fine, "{}", e.join("\n"));
             Ok(json!(e.join("\n")))
         }),
-        "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), ..Default::default() }, |_| ())
-            .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
+        "test" => {
+            tools::test(root, game, tools::TestOpts { bot: text("bot"), ..Default::default() }, |_| ()).and_then(|r| {
+                let lines = r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n");
+                ensure!(r.iter().all(|x| x.ok), "{lines}");
+                Ok(json!(lines))
+            })
+        }
         "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
         "simulate" => tools::sim::call(root, game, args),
         "assets" => groups::take(root, game, args),

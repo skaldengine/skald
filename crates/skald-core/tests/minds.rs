@@ -45,6 +45,7 @@ fn an_attack_that_can_never_hit_is_told() {
         local blows = require("skald/ai/blows")
         local function one(clip) return { clip = clip, damage = 4 } end
         blows.look(guard, { one("slash"), one("wave"), one("gone"), { clip = "wave", damage = 0 } })
+        assert(blows.lands and #blows.mortals() == 0)
         return table.concat(blows.told(), " | ")
     "#;
     let told = g.eval(told).unwrap();
