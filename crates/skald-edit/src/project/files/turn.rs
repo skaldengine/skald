@@ -1,5 +1,5 @@
 use super::{
-    super::{Project, file::File, history::Step},
+    super::{Named, Project, file::File, history::Step},
     Plan, moved,
 };
 use anyhow::{Context, Result, ensure};
@@ -35,7 +35,7 @@ impl Project {
         let on = plan.places.iter().filter(|p| p.on && !p.new.is_empty());
         let at = on.map(|p| (&p.found, p.new.clone())).collect();
         self.begin(&plan.label);
-        if let Err(e) = self.put_words(at) {
+        if let Err(e) = self.put_words(at).and_then(|_| self.unlist(plan)) {
             self.cancel();
             return Err(e);
         }
@@ -123,6 +123,21 @@ impl Project {
             })
         };
         s.diffs.iter().map(|d| shifted(&d.file).unwrap_or_else(|| d.file.clone())).collect()
+    }
+    pub(super) fn listed<'a>(&self, file: &'a str) -> Option<&'a str> {
+        let (_, scene) = Named::of_file(file).filter(|n| n.0 == Named::Scene)?;
+        let game = self.now("game.toml")?.parse::<toml::Table>().ok()?;
+        let all = game.get("build")?.get("leave_out")?.as_array()?;
+        all.iter().any(|s| s.as_str() == Some(scene)).then_some(scene)
+    }
+    fn unlist(&mut self, plan: &Plan) -> Result<()> {
+        for (from, _) in plan.moves.iter().filter(|m| m.1.is_none()) {
+            if let Some(scene) = self.listed(from) {
+                self.open("game.toml")?;
+                self.ship(scene, true)?;
+            }
+        }
+        Ok(())
     }
     pub(in crate::project) fn ends(&self, s: &Step) -> Vec<String> {
         let both = |s: &Shift| match s {

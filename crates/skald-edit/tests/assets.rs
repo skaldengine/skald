@@ -119,7 +119,7 @@ fn deleting_says_what_still_names_it_and_where_it_lies() {
     assert!(says("rock").contains("choose another model"));
     assert_eq!(all(&g), before);
     let gone = act(&mut p, "file.delete", json!({ "file": "model:rock", "instead": "fir" }));
-    assert_eq!((gone.changed.len(), gone.warnings.len()), (3, 0));
+    assert_eq!((gone.changed.len(), gone.more["moved"].as_array().unwrap().len(), gone.warnings.len()), (4, 1, 0));
     assert!(g.read("scenes/mill/wood.toml").contains("model = \"fir\""));
     undo(&mut p);
     assert_eq!(all(&g), before);
