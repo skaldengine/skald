@@ -29,4 +29,6 @@ for card in hd620 ""; do
     take "thick-$way" "$card" thick
 done
 take town-rain-gtx1060 gtx1060 town --at 3 --eval "$rain" --cam 18,3,34 --target 4,1,6
+take firstperson-hd620 hd620 firstperson
+take thirdperson-hd620 hd620 thirdperson
 [ -z "$failed" ]
