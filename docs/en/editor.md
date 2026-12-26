@@ -80,7 +80,7 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 ## Working beside others
 
-The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
+The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. A copy takes along the comments that stand directly at the thing, but not the heading of a section above it, a line such as `# -------- Gate`. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
 The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the hierarchy shows them in violet.
 
@@ -726,7 +726,9 @@ panel "Hierarchy"
 
 `{"element": "lamp", "kind": "row", "inside": "Hierarchy"}` finds one. `kind` and `inside` (a panel, bar, window or group) can be left out. If several fit, the last visible one counts, `nth` takes another, counted from 1: the three numbers of a position have the same name. `"by": [40, 0]` is a place so many points to the right of its left edge and below its middle. A name that is only part of one counts if there is no exact one. If a step fails, the whole tree is printed.
 
-The handles of the tools are elements too, for example `Move along x`, `Scale along y` or `Stretch to +x +y`. Not in the tree is what is painted into the picture of the game: symbols of lights, points of rivers, tiles.
+What can be clicked in the picture of the game is there as a `mark` in one of three groups: `Handles` of the tools (`Move along x`, `Scale along y`, `Stretch to +x +y`), `Symbols` of lights, zones and whatever else has no body, each with the name of its thing, and `Grips` of what is selected (`Range`, `Upper edge`, `Looks at`, `Point 3`). Only tiles are missing. The eye and the lock of a row in the hierarchy, *Hide crate* and *Lock crate*, are there while the mouse is over the row or they are on.
+
+Screen readers get the same tree from the open window, on Windows and on Linux. The tree is only made once one of them asks for it, until then it costs nothing. With a real one nobody has tried it yet.
 
 What a panel paints itself needs a name, otherwise neither a test nor a screen reader finds it: `resp.named(Role::Row, title).on(chosen)`, see `crates/skald-editor/src/named.rs`.
 

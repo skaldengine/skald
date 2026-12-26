@@ -1,6 +1,7 @@
 use super::{
     Command,
     args::{Args, Kind::*, may},
+    only::{alone, framed},
     perf::savings::{bits, without},
     view::view,
 };
@@ -22,13 +23,20 @@ pub const LOOK: Command = Command::new(
         may("reset", Bool, "Back to the game camera"),
         may("frames", Num, "Frames for the picture to settle, default 32"),
         may("without", List, "Without these shortcuts of the renderer, names from 'perf savings', or all"),
+        may(
+            "only",
+            List,
+            "Only these entities with everything below them, names with commas. The ground stays, and lamps go on \
+             shining. Without --at or --cam it frames the first",
+        ),
     ],
     look,
 )
 .with_view();
 
 fn look(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
-    let view = view(&s.e, a)?;
+    let only = a.list("only");
+    let view = view(&s.e, &Args(&framed(a, &only)))?;
     if a.yes("reset") {
         d.eye = Eye::default();
     }
@@ -37,7 +45,7 @@ fn look(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     }
     let ui = a.yes_no("ui").unwrap_or(!d.eye.free());
     let (off, frames) = (bits(&a.list("without"))?, a.num("frames").unwrap_or(32.0) as u32);
-    let i = without(s, off, |s| d.picture(s, frames, ui))?;
+    let i = alone(s, &only, |s| without(s, off, |s| d.picture(s, frames, ui)))?;
     let p = a.out(&d.dir, "look.png");
     i.save(&p)?;
     let w = s.e.game.world.borrow();

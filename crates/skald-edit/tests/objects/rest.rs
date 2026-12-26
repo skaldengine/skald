@@ -29,6 +29,16 @@ fn copies_have_their_own_names_and_know_their_own_parts() {
 }
 
 #[test]
+fn a_copy_leaves_the_heading_of_its_section_behind() {
+    let text = "# ------ Cars\n\n# the red one\n[[object]]\nname = \"bus\"\n";
+    let (place, mut p) = game("heading", &[("scenes/s.toml", text)]);
+    trip(&place, &mut p, "object.copy", json!({"what": "bus", "scene": "s"}));
+    assert_eq!(paths(&mut p, json!({"scene": "s"})), ["bus", "bus_2"]);
+    let now = p.text("scenes/s.toml").unwrap();
+    assert_eq!([now.matches("Cars").count(), now.matches("# the red one").count()], [1, 2], "{now}");
+}
+
+#[test]
 fn a_group_leaves_everything_where_it_is() {
     let (place, mut p) = game("group", &[("scenes/s.toml", HALL)]);
     p.open_scene("s").unwrap();
