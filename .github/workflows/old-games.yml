@@ -1,0 +1,80 @@
+name: Old games
+on:
+  workflow_dispatch:
+  push:
+    branches: ["ci-*"]
+    paths:
+      - .github/workflows/old-games.yml
+      - scripts/ci/old_games.py
+      - crates/skald-upgrade/**
+      - crates/skald-cli/src/tools/upgrade.rs
+      - crates/skald-cli/src/tools/upgrade/**
+permissions:
+  contents: read
+concurrency:
+  group: old-games-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 1
+  CARGO_TERM_COLOR: never
+  OLD: v0.2.2
+jobs:
+  make:
+    name: The published Skald makes a game of every kind
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash
+        run: |
+          gh release download "$OLD" --pattern "skald-*-windows-x86_64.zip" --pattern SHA256SUMS --dir old
+          python scripts/ci/old_games.py make old old-games.tar.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: old-games
+          path: old-games.tar.gz
+          retention-days: 1
+  lift:
+    name: This Skald takes them over
+    needs: make
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - id: tools
+        uses: ./.github/actions/setup
+        with:
+          shaders: "false"
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
+      - name: Program
+        run: |
+          python3 scripts/ci/stamp.py restore
+          python3 scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast -p skald-cli
+      - uses: actions/download-artifact@v8
+        with:
+          name: old-games
+          path: target/old
+      - name: Upgrade, check, play, take back
+        run: |
+          python3 scripts/ci/step.py OldGames --after Compile -- \
+            python3 scripts/ci/old_games.py lift target/fast/skald target/old/old-games.tar.gz target/lifted
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lifted
+          path: target/lifted/*.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Result
+        run: python3 scripts/ci/summary.py
