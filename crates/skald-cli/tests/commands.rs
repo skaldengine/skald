@@ -190,8 +190,7 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     ]));
     open.add_streets();
     let before = open.streets_now();
-    open.works(line);
-    assert_ne!(open.streets_now(), before);
+    assert_eq!(open.works(line)["undo"], label);
     editor.until("the renamed scene", || open.0.join("scenes/mill.toml").exists());
     assert_eq!(open.streets_now(), before);
     open.works("edit undo");

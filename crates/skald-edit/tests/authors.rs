@@ -39,7 +39,7 @@ fn every_step_has_an_author() {
 #[test]
 fn a_step_that_fails_leaves_no_author() {
     let (_place, mut p, lamp) = open("authors_fail");
-    let failed = p.signed(&Author::agent("Claude"), |p| {
+    let failed: anyhow::Result<()> = p.signed(&Author::agent("Claude"), |p| {
         p.transact("Broken", |p| {
             p.set(lamp, "light.power", json!(9))?;
             anyhow::bail!("no")
