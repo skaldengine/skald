@@ -74,6 +74,9 @@ impl Project {
     }
     pub fn exists(&self, i: impl Into<Item>) -> bool {
         let i = i.into();
+        if i.is_part() {
+            return self.object_at(i).is_some();
+        }
         self.block(i.thing).is_some_and(|b| i.row.is_none_or(|r| b.rows().is_some_and(|x| x.get(r).is_some())))
     }
     pub fn info(&self, id: ThingId) -> Option<Info> {
@@ -107,6 +110,9 @@ impl Project {
     }
     pub fn get(&self, i: impl Into<Item>, path: &str) -> Option<Value> {
         let i = i.into();
+        if i.is_part() {
+            return self.part_written(i, path);
+        }
         let b = self.block(i.thing)?;
         if let Some(r) = i.row {
             return super::rows::get(b, r, path);
@@ -122,6 +128,9 @@ impl Project {
     }
     pub fn value(&self, i: impl Into<Item>, path: &str) -> Option<Value> {
         let i = i.into();
+        if let Some(value) = self.object_value(i, path) {
+            return Some(value);
+        }
         let of = |(file, n): (&str, usize)| {
             let b = self.files[file].blocks.get(n).filter(|_| !beside(file))?;
             schema::default(kind(b), &b.key, path)

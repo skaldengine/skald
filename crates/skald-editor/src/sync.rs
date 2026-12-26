@@ -83,6 +83,7 @@ impl Editor {
             self.disk_changed();
         }
         self.library.pump(Some(live.a));
+        self.know(live.a);
         let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed) | self.prove_shaders(live);
         if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
             match j.join().unwrap_or_else(|_| anyhow::bail!("Reading the model crashed")) {
@@ -214,8 +215,9 @@ impl Editor {
         }
         let mut w = live.game.world.borrow_mut();
         for t in want.symmetric_difference(&self.sync.hidden) {
-            let show = !want.contains(t) && self.docs.p.value(*t, "visible").is_none_or(|v| v != false);
             for id in self.docs.map.ids(Item::from(*t)) {
+                let own = self.docs.map.deep.get(&id).copied().unwrap_or(Item::from(*t));
+                let show = !want.contains(t) && self.docs.p.value(own, "visible").is_none_or(|v| v != false);
                 if let Some(e) = w.get_mut(id) {
                     e.visible = show;
                 }

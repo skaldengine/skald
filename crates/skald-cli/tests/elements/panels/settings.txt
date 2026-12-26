@@ -51,12 +51,14 @@ panel "Settings"
   button "Usual keys of New model from stock …"
   row "Project settings"
   button "Usual keys of Project settings"
+  row "Check the game"
+  button "Usual keys of Check the game"
   row "Build the game"
   button "Usual keys of Build the game"
   row "Show the project folder"
   button "Usual keys of Show the project folder"
-  row "Next open scene" = "Ctrl+Tab"
-  button "Usual keys of Next open scene"
+  row "Next open scene" = "Ctrl+Tab" hidden
+  button "Usual keys of Next open scene" hidden
   row "Close this scene" = "Ctrl+W" hidden
   button "Usual keys of Close this scene" hidden
   row "Quit" = "Ctrl+Q" hidden
@@ -105,6 +107,10 @@ panel "Settings"
   button "Usual keys of Open the prefab in place" hidden
   row "Back out of the prefab" = "Shift+P" hidden
   button "Usual keys of Back out of the prefab" hidden
+  row "Empty object" = "Ctrl+Shift+N" hidden
+  button "Usual keys of Empty object" hidden
+  row "Empty child" = "Shift+Alt+N" hidden
+  button "Usual keys of Empty child" hidden
   row "Invisible wall" hidden
   button "Usual keys of Invisible wall" hidden
   row "Point light" hidden
@@ -459,9 +465,7 @@ panel "Settings"
   button "Usual keys of Keep everything others changed" hidden
   row "Take back everything others changed" hidden
   button "Usual keys of Take back everything others changed" hidden
+  row "Build the server" hidden
+  button "Usual keys of Build the server" hidden
   row "Explain the selection" = "F1" hidden
   button "Usual keys of Explain the selection" hidden
-  row "Empty object" = "Ctrl+Shift+N" hidden
-  button "Usual keys of Empty object" hidden
-  row "Empty child" = "Shift+Alt+N" hidden
-  button "Usual keys of Empty child" hidden

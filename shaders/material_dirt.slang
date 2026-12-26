@@ -4,12 +4,12 @@
 #include "noise.slang"
 
 void dirty(inout Work w, VOut v) {
-    float4 d = unpack_u8(w.i->dirt);
+    float4 d = unpack_u8(w.i.dirt);
     float a = d.a;
     if (a <= 0 || (w.m.flags & (M_EYE | M_TEETH)) != 0) return;
-    float s = w.i->scale;
+    float s = w.i.scale;
     float3 q = v.local * s;
-    float high = v.world.y - (w.i->skinned != nullptr ? w.i->origin.y : w.i->m1.w);
+    float high = v.world.y - (given(w.i.skinned) ? w.i.origin.y : w.i.m1.w);
     float cloud = vnoise(q * float3(1.9, 1.4, 1.9) + 5), grit = vnoise(q * 95);
     float blob = vnoise_seen(q * 14 + 3, foot_of(w.lx, w.ly) * s * 14);
     grit = lerp(.5, grit, smoothstep(12, 4, w.dist));

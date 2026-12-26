@@ -68,7 +68,7 @@ impl Renderer {
         let visible = self.passes.visible().map_or(0, |b| b.addr);
         let Passes { common, rays, raster } = &mut *self.passes;
         if let Some(raster) = raster {
-            raster.draw(cmd, &x, common, &mut w);
+            raster.draw(cmd, &x, common, &mut w)?;
         } else {
             common.compute.record(cmd, &x, r.now, self.measuring)?;
             common.below(cmd, &x, &w);

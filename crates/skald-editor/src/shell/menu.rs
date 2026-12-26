@@ -1,14 +1,12 @@
 use super::layout;
 use crate::{
     action::Action,
-    buttons::{Target, is_built, object, run, targets},
+    buttons::{Target, targets},
     editor::Cx,
     panel::{Home, PANELS, PanelInfo},
     theme::{self, icons},
-    toast::Tone,
 };
 use egui::{Button, RichText, Ui};
-use serde_json::json;
 
 const MENUS: &[&str] = &["File", "Edit", "Object", "Component", "View", "Tools", "Window", "Help"];
 
@@ -65,22 +63,14 @@ fn windows(ui: &mut Ui, cx: &mut Cx) {
     }
 }
 fn components(ui: &mut Ui, cx: &mut Cx) {
-    let ready = is_built("component.add") && !cx.ed.select.is_empty();
+    let ready = cx.ed.select.primary().is_some_and(|i| crate::edits::objects::is_object(&cx.ed.docs.p, i));
     let all: Vec<(String, String)> = cx.ed.docs.p.components.iter().map(|c| (c.name.clone(), c.help.clone())).collect();
     for (name, help) in all {
         let b = ui.add_enabled(ready, Button::new(name.as_str())).on_hover_text(help);
         if b.on_disabled_hover_text("Select an object first").clicked() {
-            add(cx, &name);
+            cx.ed.bring(&["inspector"]);
+            crate::inspector::objects::ask_for(ui.ctx(), name);
             ui.close();
-        }
-    }
-}
-fn add(cx: &mut Cx, component: &str) {
-    let names: Vec<String> = cx.ed.select.items().iter().filter_map(|i| object::address(cx, *i)).collect();
-    for what in names {
-        let args = object::args([("what", json!(what)), ("name", json!(component))]);
-        if let Err(e) = run(cx, "component.add", &args) {
-            return cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
         }
     }
 }

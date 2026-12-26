@@ -121,6 +121,7 @@ impl World {
             row: None,
             climb: None,
             ladder: None,
+            sound: None,
             rope: None,
             soak: [0.0; 2],
             parts: None,
@@ -213,14 +214,13 @@ impl Entity {
         (self.visible, self.wind, self.far) = (d.visible, d.wind, d.far);
         (self.rt, self.rt_detail) = (d.rt, d.rt_detail);
         self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
-        self.tags = d.tags.clone();
         (self.breaks, self.falls) = (d.breaks, d.falls);
         (self.light, self.fire) = (d.light.clone(), d.fire.clone());
         self.effect = d.effect.as_ref().map(|e| e.at());
         self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));
         (self.channels, self.mark) = (bits(&d.channels), d.mark);
-        self.origin = d.origin.clone();
-        (self.climb, self.ladder) = (d.climb, d.ladder.clone());
+        (self.tags, self.origin) = (d.tags.clone(), d.origin.clone());
+        (self.climb, self.ladder, self.sound) = (d.climb, d.ladder.clone(), d.sound.clone());
     }
 }
 impl Char {

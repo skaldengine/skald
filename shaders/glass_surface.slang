@@ -1,5 +1,5 @@
 #pragma once
-#include "decals.slang"
+#include "decals_flat.slang"
 #include "glass_light.slang"
 #include "glass_rain.slang"
 #include "glass_types.slang"

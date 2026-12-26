@@ -5,9 +5,9 @@
 #include "lamp_shape.slang"
 #include "math.slang"
 
-float3 lamp(Frame* f, uint at, float3 p, out float3 d, out float wide) {
-    Entry e = f->lamps->entries[at];
-    Light l = f->lights[e.light & 0xffff];
+float3 lamp(Scene f, uint at, float3 p, out float3 d, out float wide) {
+    Entry e = view(f.lamps).entries[at];
+    Light l = f.lights[e.light & 0xffff];
     d = 0;
     wide = 0;
     if ((l.flags & (1 | LF_KEYED)) == 0) return 0;
@@ -20,7 +20,7 @@ float3 lamp(Frame* f, uint at, float3 p, out float3 d, out float wide) {
 float share(float3 n, float3 d, float wrap) { return saturate((dot(n, d) + wrap) / (1 + wrap)); }
 static const float WRAP_SKIN = .15, WRAP_HAIR = 1;
 
-float3 arrives(Frame* f, float3 p, float3 n, float wrap, float3 lit) {
+float3 arrives(Scene f, float3 p, float3 n, float wrap, float3 lit) {
     float3 all = 0, d;
     float di;
     Cell c = cell_at(f, p);
@@ -31,7 +31,7 @@ float3 arrives(Frame* f, float3 p, float3 n, float wrap, float3 lit) {
     return saturate(lit / max(all, 1e-6));
 }
 
-float3 on_skin(Frame* f, float3 p, float3 n, float3 ng, float ao, float3 diff, float3 lit, float sun) {
+float3 on_skin(Scene f, float3 p, float3 n, float3 ng, float ao, float3 diff, float3 lit, float sun) {
     float3 c = diff * pow(max(ao, .02), float3(.55, .85, 1));
     float3 got = arrives(f, p, ng, WRAP_SKIN, lit), sum = 0, d;
     float di;
@@ -41,9 +41,9 @@ float3 on_skin(Frame* f, float3 p, float3 n, float3 ng, float ao, float3 diff, f
         sum += e * saturate(dot(n, d));
     }
     c += sum * got / PI;
-    float nl = dot(ng, f->sun_dir);
-    float3 sunny = nl > 0 ? float3(sun * saturate(dot(n, f->sun_dir))) : through_red(sun) * saturate(.3 - nl);
-    c += f->sun_color * sunny / PI;
+    float nl = dot(ng, f.sun_dir);
+    float3 sunny = nl > 0 ? float3(sun * saturate(dot(n, f.sun_dir))) : through_red(sun) * saturate(.3 - nl);
+    c += f.sun_color * sunny / PI;
     return c;
 }
 

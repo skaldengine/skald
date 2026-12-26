@@ -151,7 +151,7 @@ impl World {
         let mut plan = pair(std::mem::take(old), &keys);
         let gone = plan.gone();
         done.gone += gone.len();
-        self.remove_all(&gone);
+        self.remove_objects(&gone);
         for (i, d) in new.iter().enumerate() {
             let ids = match plan.take(i) {
                 Was::Same(o) => {
@@ -165,7 +165,7 @@ impl World {
                     o.ids
                 }
                 other => {
-                    self.remove_all(&other.ids());
+                    self.remove_objects(&other.ids());
                     done.made += 1;
                     let first = self.next;
                     match self.spawn(d) {
@@ -180,7 +180,11 @@ impl World {
             };
             old.push(Own { key: if ids.is_empty() { 0 } else { keys[i] }, ids });
         }
-        self.remove_all(&plan.gone());
+        self.remove_objects(&plan.gone());
+        let ids: Vec<Option<u32>> = old.iter().map(|o| o.ids.first().copied()).collect();
+        if let Err(e) = self.hang_objects(new, &ids) {
+            bad.get_or_insert(e);
+        }
     }
     fn fits(&self, o: &Own, d: &EntityDesc) -> bool {
         let one = if let [id] = o.ids[..] { Some(id) } else { None };
@@ -257,7 +261,7 @@ impl World {
     }
 }
 fn bare(d: &EntityDesc) -> EntityDesc {
-    EntityDesc { origin: None, ..d.clone() }
+    EntityDesc { origin: None, hang: None, ..d.clone() }
 }
 fn lists(a: &mut SceneDesc, b: &mut SceneDesc) {
     swap(&mut a.entity, &mut b.entity);
