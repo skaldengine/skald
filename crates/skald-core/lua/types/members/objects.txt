@@ -66,7 +66,7 @@ Object.view(options: { [string]: any }?): () -- Holds it in front of the eye, fo
 Object.spot(point: vector?): vector -- Where a point of the model is in the world, also when it is held in front of the eye
 Object.wiper(pane: Object?, options: any?): () -- Lets it wipe the rain off a pane: { reach = { 0.1, 0.56 }, swing = { 0, 105 } }. Without values it ends
 Object.ignite(pos: vector?): boolean -- Sets it on fire, at this place or at its foot. Returns whether it burns now
-Object.extinguish(): () -- Puts its fire out
+Object.extinguish(): boolean -- Puts its fire out
 Object.sail(power: number, rudder: number?): () -- Drives a boat: power and rudder from -1 to 1. Stays until the next call
 Object.moor(pos: vector?, slack: number?): () -- Ties a boat to a point with a rope of so much slack (0.5 m). nil casts off
 Object.fly(controls: { throttle: number?, pitch: number?, roll: number?, yaw: number?, flaps: number? }?): () -- Flies a plane. What is missing stays as it was

@@ -11,13 +11,13 @@ Nav.spot(pos: vector, agent: string?): vector? -- The nearest place one can stan
 Nav.random(pos: vector, radius: number): vector? -- A random place that can be reached from here
 Nav.seek(options: { [string]: any }): { { pos: vector, score: number, notes: any } } -- Looks for good places: { at, radius, range, path, sight, cover, flank, apart, dark }
 Nav.cover(options: { [string]: any }?): { { pos: vector, dir: vector, score: number, low: boolean, left: boolean, right: boolean } } -- Places behind something: { from, against, radius, near, apart, shoot, count }
-Nav.spots(kind: string?): any -- The places marked with [[nav.spot]]
+Nav.spots(kind: string?): { any } -- The places marked with [[nav.spot]]
 Nav.danger(pos: vector, radius: number, cost: number?, seconds: number?): () -- Everybody avoids this circle for a while
 Nav.door(name: string): any -- A door: { open, locked, pos, entity }
-Nav.timed_doors(): any -- The doors with opening hours, a list of { name, hours }
+Nav.timed_doors(): { any } -- The doors with opening hours, a list of { name, hours }
 Nav.open(name: string, from: vector?): boolean -- Opens a door and holds it open. False if it is locked
-Nav.close(name: string): any -- Lets a door close again
-Nav.lock(name: string, on: boolean?): any -- Locks a door, false unlocks it
+Nav.close(name: string): () -- Lets a door close again
+Nav.lock(name: string, on: boolean?): () -- Locks a door, false unlocks it
 Nav.noise(pos: vector, radius: number, who: Object?, options: { kind: string? }?): () -- Makes a noise that everybody with ears hears
 Nav.light(pos: vector): number -- How bright it is there, 0 to 1
 Nav.sees(from: vector, to: vector): boolean -- Is nothing solid between the two points?

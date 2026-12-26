@@ -2,7 +2,7 @@ Object.flip: boolean -- 2D: draws the picture the other way round, left and righ
 Object.flop: boolean -- 2D: draws the picture upside down
 Object.alpha: number -- 2D: 0 = invisible, 1 = solid
 Object.order: number -- 2D: a larger number is drawn in front
-Object.values: any -- 2D: numbers for the shader of the sprite
+Object.values: { number } -- 2D: numbers for the shader of the sprite
 Object.water: number -- 2D: how much of it is under water, 0 to 1
 Object.wall: number -- 2D: -1 = it touches a wall on the left, 1 = on the right, 0 = none
 Object.thin: boolean -- 2D: does it stand on a one-way floor?
@@ -29,7 +29,7 @@ Canvas.look: any -- How far the camera looks ahead. A table with keys of [canvas
 Canvas.set(keys: { [string]: any }): () -- Changes keys of [canvas]
 Canvas.layer(name: string, keys: any): () -- Changes a layer of the background
 Canvas.jump(): () -- The camera is there at once, after a teleport
-Canvas.camera(number: number): any -- The camera of one picture of a split screen
+Canvas.camera(number: number): Canvas -- The camera of one picture of a split screen
 Canvas.air(number: number, keys: any): () -- Changes the air: leaves, dust, rain
 Canvas.splash(pos: vector, width: number, speed: number): () -- Makes a wave on the water
 Canvas.shock(pos: vector, options: { strength: number?, size: number?, secs: number? }?): () -- A ring that bends the picture as it grows

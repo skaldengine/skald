@@ -58,10 +58,10 @@ Object.face(shapes: { [string]: number }): () -- Sets single shapes of the face:
 Object.shape(name: string): number -- The value of a shape of the face, with everything mixed
 Object.say(recording: string, options: { text: string?, vol: number?, pitch: number?, range: number?, time: number?, sound: string? }?): number -- Speaks and moves the lips. Returns the seconds
 Object.hush(): () -- Stops speaking
-Object.go_to(target: any, options: { speed: number?, near: number?, yaw: number?, face: any?, turn: number?, accel: number?, costs: any?, hold: boolean?, agent: string? }?): any -- Walks to a place or an object, around everything. Ends with the event arrived, blocked or stuck
+Object.go_to(target: any, options: { speed: number?, near: number?, yaw: number?, face: any?, turn: number?, accel: number?, costs: any?, hold: boolean?, agent: string? }?): () -- Walks to a place or an object, around everything. Ends with the event arrived, blocked or stuck
 Object.halt(): () -- Stays where it is
-Object.senses(options: { [string]: any }?): any -- What it sees and hears
-Object.profile(options: { [string]: any }?): any -- How easily others notice it
+Object.senses(options: { [string]: any }?): () -- What it sees and hears
+Object.profile(options: { [string]: any }?): () -- How easily others notice it
 Object.knows(other: Object): KnownObject? -- What it knows about somebody, nil if nothing
 Object.known(most: number?): { KnownObject } -- Everybody it knows about, most important first
 Object.tell(other: Object, at: vector?, aware: number?, ago: number?): () -- Lets it know where somebody is
@@ -71,7 +71,7 @@ Object.steer(options: { [string]: any }?): () -- What it wants while it climbs o
 Object.moving(): string -- How it moves right now, such as foot. "off" without traverse
 Object.release(): () -- Lets go, whatever it hangs on
 Object.grapple(rope: Object): boolean -- Throws a hook to the start of this rope. False if it is too far
-Object.leaps(): any -- The jumps it could do from here
+Object.leaps(): number -- How often it has jumped so far, from the ground or from one hold to the next
 Object.grips(): any -- How well its hands and feet hold: deep, slip, miss. For bots
 Object.mounted: Object? -- What it rides or sits in
 Object.rider: Object? -- Who sits on it
@@ -79,7 +79,7 @@ Object.seated: number -- 0 = beside the seat, 1 = sits firmly
 Object.saddle: vector? -- Where its saddle is in the world, nil without one
 Object.mount(animal: Object, seconds: number?): () -- Climbs onto an animal (1.7 s, 0 = at once). Ends with the event done
 Object.dismount(seconds: number?, side: string?): () -- Climbs off (1.3 s), to the "left" or "right"
-Object.unseat(push: vector?): () -- Off at once, with the speed of the animal and this push in m/s
+Object.unseat(push: vector?): boolean -- Off at once, with the speed of the animal and this push in m/s
 Object.reins(hands: string): () -- Which hands stay on the reins: left, both or none
 Object.sit(on: Object, options: { at: vector?, yaw: number?, legs: vector?, out: vector?, wheel: any?, seconds: number? }?): () -- Sits down in a car or anything else that moves
 Object.sit_aim(dir: vector?): () -- Holds a weapon in this direction while it sits. nil = back to the wheel

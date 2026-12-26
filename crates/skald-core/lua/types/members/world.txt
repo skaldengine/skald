@@ -23,7 +23,7 @@ World.quit(): () -- Ends the game
 World.random(least: number, most: number): number -- A random number between the two
 World.mood(name: string?, seconds: number?): () -- Blends to a mood, nil = back to that of the scene
 World.env_here(key: string): any -- The value of [env] at the camera, with all moods
-World.env_pin(path: string, value: any): any -- Sets a value of [env] and keeps moods from covering it. Returns the old one
+World.env_pin(path: string, value: any): () -- Sets a value of [env] and keeps moods from covering it. The old value releases it
 World.zone(name: string): boolean -- Is this zone of the world complete?
 World.ground(x: number, z: number, y: number?): number -- Height of the terrain. With y the height of whatever carries there, such as a bridge
 World.ray(from: vector, dir: vector, most: number, options: any?): RayHit? -- The first thing a ray hits, nil if nothing. { ignore = e } lets it pass a thing
@@ -31,7 +31,7 @@ World.rays(from: any, dirs: { vector }, most: number?, options: { [string]: any 
 World.shoot(options: { from: vector, dir: vector, range: number, by: Object?, skip: { Object }?, width: number?, pierce: number?, bodies: number? }): { ShotHit } -- Everything a shot hits, one after the other, characters too. It hurts nobody
 World.overlap(options: { [string]: any }): { Object } -- The objects a shape touches: { shape, size, pos, rot }
 World.sweep(options: { [string]: any }): RayHit? -- The first thing a moving shape hits: { shape, size, pos, dir, max }
-World.blast(options: { [string]: any }): any -- An explosion: { pos, radius, power, lift, cover, soft, figures, crater }
+World.blast(options: { [string]: any }): () -- An explosion: { pos, radius, power, lift, cover, soft, figures, crater }
 World.slash(a: vector, b: vector, radius: number?): (number, number) -- Cuts ropes and cloth between two points. Returns how many joints and how many triangles
 World.gravity(new: vector?): vector -- Reads gravity, or changes it
 World.wind(pos: vector): vector -- The wind at a place
@@ -51,9 +51,9 @@ World.spline(name: string): Spline? -- A road, river or wall of the landscape
 World.ground_kind(x: number, z: number): string? -- Name of the ground there, such as road
 World.region(pos: vector): { string } -- Names of the regions of the landscape there
 World.plants(pos: vector, radius: number): { { id: string, name: string, pos: vector, scale: number } } -- The plants around a place
-World.cut_plant(id: string): any -- Takes a plant away
-World.fell_plant(id: string, push: vector?): any -- Lets a tree fall over
-World.dig(pos: vector, radius: number, depth: number, options: { flat: any?, rim: any?, level: any? }?): any -- Digs a hole into a landscape. A depth below 0 piles up
+World.cut_plant(id: string): boolean -- Takes a plant away
+World.fell_plant(id: string, push: vector?): boolean -- Lets a tree fall over
+World.dig(pos: vector, radius: number, depth: number, options: { flat: any?, rim: any?, level: any? }?): number -- Digs a hole into a landscape. A depth below 0 piles up
 World.dug(pos: vector): number -- By how much the ground was changed there, in metres
 World.track(): any -- The race track of the scene as a table: name, title, length, goal, closed, sectors, slots, corners. nil if there is none
 World.track_at(metres: number, across: number?): (vector?, number?, number?) -- A place on the track: where, which way it faces, and half the width of the road
@@ -61,12 +61,12 @@ World.track_wet(): (number, number) -- How wet the line and the rest of the road
 World.rate_car(name: string, changes: { [string]: any }?): any -- How fast a car is, without making one
 World.traffic(): Traffic? -- The traffic of the scene, nil if there is none
 World.record_cars(seconds: number?): () -- Records all cars, 600 seconds at most if you say nothing
-World.replay_cars(at: number?): any -- Shows the recorded cars at this second. nil ends it
+World.replay_cars(at: number?): number? -- Shows the recorded cars at this second. nil ends it
 World.recorded_cars(): (number?, number?) -- The first and the last second of the recording of the cars
-World.pair(name: string, a: Object, b: Object, options: { speed: number?, fade: number?, hold: boolean?, most: number? }?): any -- Two characters play a recording together. nil if they stand too far apart
+World.pair(name: string, a: Object, b: Object, options: { speed: number?, fade: number?, hold: boolean?, most: number? }?): number? -- Two characters play a recording together. nil if they stand too far apart
 World.shade(material: string, values: { [string]: any }?): any -- Values for the shader of a material everywhere
 World.compute(name: string, values: { [string]: any }?): any -- Values for a [[compute]] of the scene
-World.cell(name: string, x: number, y: number?, z: number?): any -- The four numbers in a cell of a [[compute]], as they were a few frames ago
+World.cell(name: string, x: number, y: number?, z: number?): (number?, number?, number?, number?) -- The four numbers in a cell of a [[compute]], as they were a few frames ago
 World.screen(name: string, strength: any?, seconds: number?): number -- Fades a [[screen]] of the scene. A table sets its values. Returns the strength
 Joint.alive: boolean -- False once it is broken or removed
 Joint.name: string -- The name of the joint
@@ -116,7 +116,7 @@ Traffic.length: number -- Length of all roads in metres
 Traffic.roads: { string } -- The names of the roads
 Traffic.running: boolean -- False stops it
 Traffic.clock: number -- The clock of the traffic lights, in seconds
-Traffic.junctions: any -- The junctions, a list of { name, pos, radius, rule }
+Traffic.junctions: { any } -- The junctions, a list of { name, pos, radius, rule }
 Traffic.route(from: vector, to: vector, dir: vector?): { vector }? -- The fastest way on the lanes, for car:course. nil if no road leads there
 Traffic.lane(pos: vector, dir: vector?): any -- The nearest lane: { pos, dir, yaw, road, speed, away }
 Traffic.light(pos: vector, dir: vector?): (string?, number?) -- "green", "yellow" or "red" and the metres to the line. nil where no light counts

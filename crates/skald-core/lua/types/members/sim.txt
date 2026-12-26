@@ -2,7 +2,7 @@ Sim.on: boolean -- Does the scene have a simulation?
 Sim.speed: number -- How fast it runs, 0 = stands still
 Sim.speeds: { number } -- The speeds of its buttons
 Sim.paused: boolean -- Does it stand still?
-Sim.behind: number -- How far it is behind, because it has too much to compute
+Sim.behind: boolean -- Is the clock slower than asked for, because there is too much to compute?
 Sim.steps: number -- How many steps it has computed
 Sim.time: number -- Seconds since it began
 Sim.day: number -- The day, from 1
@@ -11,7 +11,7 @@ Sim.year: number -- The year of the simulation
 Sim.loaded: number -- How much of the simulation of the server has arrived, 0 to 1
 Sim.lost: { string } -- What a save from an older version of the game lost
 Sim.param: SimValues -- Its values: sim.param.birth_rate = 0.2
-Sim.allow: any -- On a server: a function that decides who may change what. Only for writing
+Sim.allow: ((...any) -> ...any)? -- On a server: a function that decides who may change what. Only for writing
 Sim.money: number -- The money of the town
 Sim.goods: { string } -- The names of all goods
 Sim.needs: { string } -- The names of all needs
@@ -34,7 +34,7 @@ Sim.name(id: number): string? -- What somebody is called
 Sim.pos(id: number): vector? -- Where it is
 Sim.get(id: number, name: string?): any -- One of its values, without a name all of them
 Sim.set(id: number, name: string, value: any): () -- Changes one of its values
-Sim.spawn(kind: string, values: { [string]: any }): any -- Makes one: { pos = v3(0, 0, 0) }. Returns its id
+Sim.spawn(kind: string, values: { [string]: any }): number? -- Makes one: { pos = v3(0, 0, 0) }. Returns its id
 Sim.remove(id: number): boolean -- Takes it away
 Sim.pick(from: vector, dir: vector, kind: string?): number? -- What a ray hits, for the mouse: sim:pick(ui:ray(x, y))
 Sim.inside(x0: number, y0: number, x1: number, y1: number, kind: string?): { number } -- What is inside a rectangle on the screen
@@ -42,7 +42,7 @@ Sim.mark(ids: { number }?): () -- Draws these brighter
 Sim.send(ids: { number }, to: vector): () -- Sends them to a place
 Sim.halt(ids: { number }): () -- Lets them stop
 Sim.last(name: string): number? -- The newest number of a series
-Sim.series(name: string, most: number?): (any, number, number) -- A series as a list, the hours between two values, and how many older ones were left out
+Sim.series(name: string, most: number?): ({ number }, number, number) -- A series as a list, the hours between two values, and how many older ones were left out
 Sim.column(kind: string, formula: string): (buffer, number) -- The values of all of a kind as a buffer of f32, and their number
 Sim.write(kind: string, field: string, values: buffer): () -- Writes the values of all of a kind back
 Sim.layer(name: string, pos: vector): number -- The value of a layer at a place
@@ -57,11 +57,11 @@ Sim.about(name: string): any -- What a building or a part needs and gives
 Sim.show(what: string?): () -- Colors the town by one of its values. nil ends it
 Sim.fits(kind: string, pos: vector, yaw: number?): { ok: boolean, why: string?, pos: vector?, yaw: number?, cost: any } -- May it be built there?
 Sim.build(kind: string, pos: vector, yaw: number?): (number?, string?) -- Builds it. Returns its id, or nil and the reason
-Sim.demolish(id: number): any -- Tears it down
+Sim.demolish(id: number): () -- Tears it down
 Sim.road(kind: string, points: { vector }, options: { try: boolean? }?): any -- Builds a road: { ok, why, cost, line, width, built }
 Sim.demolish_road(pos: vector): boolean -- Tears a road down
 Sim.nearest_road(pos: vector, radius: number?): any -- The nearest road: { pos, dir, dist, kind }
-Sim.zone(kind: string?, points: { vector }): any -- Marks an area. nil clears it
+Sim.zone(kind: string?, points: { vector }): number -- Marks an area. nil clears it
 Sim.ghost(kind: string?, pos: vector?, yaw: number?, ok: boolean?): () -- A see-through preview, green or red. Without values it disappears
 Sim.copy(points: { vector }): any -- Everything in this area, for sim:paste
 Sim.paste(piece: any, pos: vector, yaw: number?, options: { try: boolean?, show: boolean? }?): any -- Builds what sim:copy returned

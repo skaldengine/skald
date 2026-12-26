@@ -86,7 +86,7 @@ Car.place(pos: vector, yaw: number?, speed: number?): () -- Puts it somewhere, s
 Car.grid(place: number): () -- Puts it on a place of the starting grid
 Car.reset(): () -- Puts it back onto the road
 Car.course(points: { vector }, options: { [string]: any }?): Track -- A driver for a way of its own
-Car.rebuild(changes: { [string]: any }?): any -- Builds other parts into it. Without changes it is as built
+Car.rebuild(changes: { [string]: any }?): () -- Builds other parts into it. Without changes it is as built
 Car.rating(changes: { [string]: any }?): any -- How fast it is, with these changes
 Car.spec(path: string, stock: boolean?): any -- A value of its file as it is now, such as "rear.bar"
 Car.mend(share: number?): () -- Takes away this share of the damage
