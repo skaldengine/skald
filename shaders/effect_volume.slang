@@ -1,11 +1,17 @@
 #include "cloud_shade.slang"
 #include "composite_fire.slang"
+#ifdef RASTER
+#include "lamp_cell.slang"
+#include "lamp_shape.slang"
+#include "sun_shadow.slang"
+#else
 #include "lights.slang"
+#include "rays.slang"
+#endif
 #include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "pane_side.slang"
-#include "rays.slang"
 
 struct Vol {
     float3 pos;
@@ -77,7 +83,11 @@ void vol_light(uint3 id: SV_DispatchThreadID) {
     float reach = v.half.x * 1.6;
     float3 at = v.pos + out_of(v, (q * 2 - 1) * v.half);
     float sun = passes(v, q, l, reach, 9) * cloud_shade(f, at);
+#ifdef RASTER
+    if (sun > .01) sun *= sun_in_air(f, at, v.half.x / CELLS.x);
+#else
     if (sun > .01 && shadowed(f, at, f->sun_dir, .05, 200, 1)) sun = 0;
+#endif
     float sky = passes(v, q, float3(0, 1, 0), reach, 4) * .4;
     float glow = 0;
     static const float3 D[6] = { float3(.8, .5, .3), float3(-.8, .5, -.3), float3(.3, -.2, -.9), float3(-.3, -.2, .9),
@@ -96,6 +106,20 @@ float3 cell(uint k, float3 q) {
     return T3[pc.cells].SampleLevel(S_LINEAR, float3(q.xy, z / (CELLS.z * SLOTS)), 0).xyz;
 }
 
+#ifdef RASTER
+float3 lamps_at(Vol v, float3 p, inout uint s) {
+    Cell near = cell_at(pc.f, p);
+    float3 sum = 0;
+    for (uint k = 0; k < min(near.n, 4u); k++) {
+        Light l = pc.f->lights[pc.f->lamps->entries[near.at + k].light & 0xffff];
+        if ((l.flags & LF_KEYED) != 0) continue;
+        Ray2Lamp r = to_lamp(l, p, any_centre(l));
+        float d2 = sq(r.dist);
+        sum += r.e * d2 / (d2 + sq(v.half.x) * .5);
+    }
+    return sum;
+}
+#else
 float3 lamps_at(Vol v, float3 p, inout uint s) {
     Draw lot = Draw(cell_at(pc.f, p), 3, rnd(s));
     float3 sum = 0;
@@ -110,6 +134,7 @@ float3 lamps_at(Vol v, float3 p, inout uint s) {
     }
     return sum;
 }
+#endif
 
 struct Box {
     float4 pos: SV_Position;
@@ -148,7 +173,11 @@ Over vol_fs(Box b) {
             t0 = g > 0 ? max(t0, g) : t1;
     }
     if (t1 <= t0) discard;
+#ifdef RASTER
+    int n = int(lerp(18, 7, saturate((t0 / v.half.x - 2) / 20)));
+#else
     int n = int(lerp(40, 14, saturate((t0 / v.half.x - 4) / 40)));
+#endif
     float st = min(v.half.x * 2.6, t1 - t0 + v.half.x * .4) / n, j = blue2(f, uint2(b.pos.xy), f->number & 7).x;
     float s = dot(d, f->sun_dir), size = v.half.x;
     float phase = .55 * .64 / pow(1.36 - 1.2 * s, 1.5) + .45 * .84 / pow(1.16 + .8 * s, 1.5);

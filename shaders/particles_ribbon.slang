@@ -2,7 +2,9 @@
 #include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
+#ifndef RASTER
 #include "particles_types.slang"
+#endif
 #ifdef OWN
 #include "own_band.slang"
 #endif
@@ -15,6 +17,29 @@ struct Band {
     float seed;
     uint own;
 };
+#ifdef RASTER
+struct Push {
+    Ref<Frame> f;
+    Ref<Band> bands;
+    uint depth;
+};
+PASS(Push);
+#ifdef WEB
+[[vk::binding(0, 2)]] StructuredBuffer<Band> BANDS;
+[[vk::binding(1, 2)]] Texture2D<float> DEPTH;
+Band band_at(uint i) { return BANDS[i]; }
+float depth_at(int2 px) { return DEPTH.Load(int3(px, 0)); }
+#else
+Band band_at(uint i) { return pc.bands[i]; }
+float depth_at(int2 px) { return T2[pc.depth].Load(int3(px, 0)).x; }
+#endif
+bool hidden(float2 px, float w) { return false; }
+#else
+[ForceInline] Band band_at(uint i) { return ((Band*)pc.p)[i]; }
+[ForceInline] float depth_at(int2 px) { return T2[pc.depth].Load(int3(px, 0)).x; }
+[ForceInline] bool hidden(float2 px, float w) { return other_side(pc.pane, px, w); }
+#endif
+
 struct B {
     float4 pos: SV_Position;
     [[vk::location(0)]] float2 uv: UV;
@@ -29,13 +54,14 @@ struct B {
 };
 [shader("vertex")]
 B ribbons_vs(uint vi: SV_VertexID) {
-    Band a = ((Band*)pc.p)[vi];
+    Band a = band_at(vi);
     B o;
-    o.pos = mul(pc.f->vp, float4(a.pos, 1));
+    float4 q = mul(scene(pc.f).vp, float4(a.pos, 1));
+    o.pos = PLACED(q);
     o.uv = a.uv;
     o.color = a.color;
     o.kind = a.kind;
-    o.w = o.pos.w;
+    o.w = q.w;
     o.seed = a.seed;
 #ifdef OWN
     o.at = a.pos;
@@ -45,13 +71,14 @@ B ribbons_vs(uint vi: SV_VertexID) {
 }
 [shader("fragment")]
 Over ribbons_fs(B v) {
-    Frame* f = pc.f;
-    if (other_side(pc.pane, v.pos.xy, v.w)) discard;
-    float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
-    float sd = z <= 0 ? 1e4 : f->near / z, a = 0, x = v.uv.x, y = v.uv.y, t = f->time;
+    Scene f = scene(pc.f);
+    float px = fwidth(v.uv.x) + 1e-4;
+    if (hidden(v.pos.xy, v.w)) discard;
+    float z = depth_at(int2(v.pos.xy));
+    float sd = z <= 0 ? 1e4 : f.near / z, a = 0, x = v.uv.x, y = v.uv.y, t = f.time;
     float3 c = v.color.rgb;
 #ifdef OWN
-    float4 h = v.own != 0 ? f->own[v.own] : float4(0);
+    float4 h = v.own != 0 ? f.own[v.own] : float4(0);
     if (h.x > 0) {
         float4 q = own_band(h, v.uv, v.seed, v.kind, v.color, v.at, sd - v.w);
         return over(f, q * (v.kind > 1.5 ? smoothstep(.6, 3.2, v.w) : 1));
@@ -83,7 +110,7 @@ Over ribbons_fs(B v) {
         a = rim * .9 + front * .55 + step(y, x) * (.07 + .16 * n * n) + .03;
         a *= saturate((sd - v.w + .25) * 5);
     } else if (v.kind > 4.5) {
-        float px = fwidth(x) + 1e-4, p = frac((x + abs(y) * .55) / 2.4) * 2.4;
+        float p = frac((x + abs(y) * .55) / 2.4) * 2.4;
         float arrow = smoothstep(0, max(.10, px), p) * smoothstep(1.75, 1.75 - max(.10, px), p);
         a = lerp(arrow, .7, smoothstep(.5, 1.6, px)) * smoothstep(1, .72, abs(y)) * .62;
         a *= saturate((sd - v.w + .3) * 5);

@@ -8,6 +8,11 @@ static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2
 
 float4 air_at(Frame* f, float4 q) {
     float s = pow(saturate(q.w / f->fog_far), 1 / 2.2);
+#ifdef RASTER
+    uint w, h, n;
+    T3[f->fog_tex].GetDimensions(w, h, n);
+    s -= .5 / n;
+#endif
     return T3[f->fog_tex].SampleLevel(S_LINEAR, float3(q.xy / q.w * .5 + .5, s), 0);
 }
 void leaf_axes(Part p, FxKind* k, out float3 x, out float3 y) {

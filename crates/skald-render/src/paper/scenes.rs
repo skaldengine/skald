@@ -9,7 +9,7 @@ use glam::{Mat4, Vec3};
 use skald_gpu::{Extra, Menus};
 use std::sync::Arc;
 
-fn stain() -> Decal {
+pub(super) fn stain() -> Decal {
     Decal {
         material: "stain".into(),
         at: Mat4::from_translation(Vec3::new(0.0, 0.0, 2.0)),
@@ -76,7 +76,7 @@ pub(super) fn fill(v: &mut View) {
     v.ribbons = [[0.0, 1.0, 0.0], [1.0, 1.0, 0.0], [0.0, 2.0, 0.0]].map(ribbon).into();
     v.ui = vec![UiItem { rect: [10.0, 10.0, 60.0, 20.0], color: [1.0; 4], color2: [1.0; 4], ..Default::default() }];
 }
-fn ribbon(pos: [f32; 3]) -> RibbonVert {
+pub(super) fn ribbon(pos: [f32; 3]) -> RibbonVert {
     RibbonVert { pos, kind: 0.0, color: [1.0; 4], uv: [0.5; 2], seed: 0.0, own: 0 }
 }
 pub(super) fn flat(out: [u32; 2]) -> FlatView {

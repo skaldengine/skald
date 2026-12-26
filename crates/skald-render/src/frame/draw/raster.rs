@@ -28,6 +28,10 @@ impl Raster {
         }
         self.water(w.gpu, cmd, x, w.quality)?;
         self.fall(cmd, x, w.quality.weather);
+        w.fx.record(cmd, x, &p.water, (&w.res.meshes, w.quality.smoke, w.live))?;
+        p.volumes.record(cmd, x, &w.res.volumes)?;
+        self.veils(cmd, x, (&p.volumes, &*w.fx));
+        p.haze.record(cmd, x, w.fx, &p.glass, false)?;
         Ok(())
     }
     fn above(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Common, w: &With) {

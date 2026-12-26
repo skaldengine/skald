@@ -5,9 +5,10 @@ pub use common::Common;
 pub use rays::RayPasses;
 
 use super::{
-    Counts,
+    Counts, effects,
     geometry::Geometry,
     raster::{Raster, Smooth},
+    volumes,
 };
 use crate::{Quality, Resources, View};
 use anyhow::Result;
@@ -33,6 +34,11 @@ impl DerefMut for Passes {
         &mut self.common
     }
 }
+fn smoke(pl: &mut Pipelines, light: bool) {
+    effects::enlist(pl, light);
+    effects::haze::Haze::new(pl, light);
+    volumes::Volumes::new(pl, light);
+}
 impl Passes {
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines, rays: bool) -> Result<Self> {
         if !rays {
@@ -43,13 +49,20 @@ impl Passes {
         let geometry = Geometry::new(gpu, pl)?;
         let common = Common::new(gpu, pl, true)?;
         let rays = Some(RayPasses::new(gpu, pl, geometry)?);
-        pl.resting(|_| true, |pl| Raster::steps(pl).and(Smooth::new(pl)).map(drop))?;
+        pl.resting(
+            |_| true,
+            |pl| {
+                smoke(pl, true);
+                Raster::steps(pl).and(Smooth::new(pl)).map(drop)
+            },
+        )?;
         Ok(Self { common, rays, raster: None })
     }
     pub(crate) fn enlist(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<()> {
         pl.resting(
             |_| true,
             |pl| {
+                smoke(pl, false);
                 let geometry = Geometry::new(gpu, pl)?;
                 RayPasses::new(gpu, pl, geometry).map(drop)
             },

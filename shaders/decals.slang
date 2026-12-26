@@ -10,10 +10,7 @@
 static const uint STACK = 8;
 
 #ifdef RASTER
-uint decals_at(Scene f, float3 p, out uint id[STACK]) {
-    id = {};
-    return 0;
-}
+#include "decals_grid.slang"
 #else
 #include "decals_world.slang"
 #endif
@@ -28,6 +25,9 @@ static Under UNDER;
 #endif
 bool dab(Scene f, Decal d, float3 p, float3 n, float3 dx, float3 dy, out Dab o) {
     o = {};
+#ifdef RASTER
+    if (d.material == WIPER) return false;
+#endif
     float3 q = xform(d.m0, d.m1, d.m2, p);
     if (any(abs(q) > 1) || f.time < d.born || f.time > d.ends) return false;
     float k = saturate((f.time - d.born) / d.fade_in) * saturate((d.ends - f.time) / d.fade);

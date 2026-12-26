@@ -1,6 +1,9 @@
 #pragma once
 #include "effect_types.slang"
 #include "math.slang"
+#ifdef RASTER
+#include "effect_plain.slang"
+#else
 #include "rays.slang"
 
 bool on_figure(Instance* i, Mesh* m, uint tris, inout uint s, out float3 p, out float3 n) {
@@ -54,3 +57,4 @@ bool on_surface(FxBatch* b, inout uint s, out float3 p, out float3 n) {
     if (i->skinned != nullptr && b->tris > i->rt_first) return on_figure(i, m, b->tris - i->rt_first, s, p, n);
     return on_solid(row, i, m, s, p, n);
 }
+#endif

@@ -65,7 +65,7 @@ impl Engine {
         {
             let desk = &mut self.game.world.borrow_mut().desk;
             (desk.fewer, desk.crowd) = ([1.0 - q.plants, 1.0 - q.particles], q.crowd);
-            desk.flows = q.smoke.of(FLOWS);
+            desk.flows = if self.r.gpu.draws_with_rays() { q.smoke.of(FLOWS) } else { 0 };
         }
         let mut cam = {
             let mut w = self.game.world.borrow_mut();

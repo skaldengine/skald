@@ -1,4 +1,4 @@
-use super::{clouds, far, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars, water};
+use super::{clouds, far, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars, veils, water};
 use crate::{
     frame::{
         portraits::drawn::{draw, shrink},
@@ -83,6 +83,7 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
         (water::pass().unwrap(), "raster_water.slang", rust.cells("frame/raster/water/mod.rs", "WaterValues")),
         (water::tile().unwrap(), "raster_waves.slang", rust.cells("frame/raster/water/mod.rs", "WaveValues")),
         (stars::pass().unwrap(), "stars.slang", vec![]),
+        (veils::ribbons().unwrap(), "particles_ribbon.slang", vec![]),
         (far::pass().unwrap(), "raster_far_draw.slang", vec![]),
         (draw().unwrap(), "raster_shadow_lists.slang", rust.cells("frame/shade/plan.rs", "ShadowValues")),
         (shrink().unwrap(), "raster_far_shrink.slang", rust.cells("frame/portraits/drawn.rs", "ShrinkValues")),
