@@ -1,7 +1,12 @@
-use super::{R, code, error::bad, files::all_std, network};
+use super::{
+    R, code,
+    error::{bad, err},
+    files::all_std,
+    network,
+};
 use crate::{assets::Unsaved, files};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
-use skald_packages::{Package, Packages};
+use skald_packages::{Package, Packages, moved};
 use std::{
     borrow::Cow,
     cell::RefCell,
@@ -11,6 +16,7 @@ use std::{
 };
 
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
+type Homes = BTreeMap<&'static str, String>;
 
 struct Loaded(Table);
 
@@ -21,8 +27,8 @@ pub(super) fn register(lua: &Lua, packs: &Packages, unsaved: &Unsaved, seen: &Re
     let (g, loaded) = (lua.globals(), lua.create_table()?);
     lua.set_app_data(Loaded(loaded.clone()));
     network::register(lua, packs);
-    let (dir, read) = (packs.clone(), seen.clone());
-    g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
+    let (dir, read, homes) = (packs.clone(), seen.clone(), homes(packs));
+    g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &homes, &read))?)?;
     let dir = packs.clone();
     g.set("folder", lua.create_function(move |_, n: String| folder(&n, &dir))?)?;
     let dir = packs.clone();
@@ -34,6 +40,10 @@ pub(super) fn register(lua: &Lua, packs: &Packages, unsaved: &Unsaved, seen: &Re
     let from = words(packs);
     let list = move |lua: &Lua, ()| lua.create_sequence_from(from.iter().map(String::as_str));
     g.set("_words", lua.create_function(list)?)?;
+    let own = packs.clone();
+    let replaces =
+        move |_: &Lua, (kind, name, by): (String, String, String)| own.may_replace(&kind, &name, &by).map_err(err);
+    g.set("_replaces", lua.create_function(replaces)?)?;
     let (dir, new, read) = (packs.clone(), unsaved.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &new, &read))?)
 }
@@ -56,6 +66,13 @@ fn address<'a>(n: &'a str, packs: &Packages) -> Result<Cow<'a, str>, String> {
         ));
     }
     Ok(file.map_or_else(|| format!("{name}/init").into(), |_| whole.into()))
+}
+fn homes(packs: &Packages) -> Homes {
+    let brought = |(old, new)| {
+        let new = address(new, packs).ok()?;
+        found(packs, &new).is_ok_and(files::exists).then(|| (old, new.into_owned()))
+    };
+    moved::modules().filter_map(brought).collect()
 }
 fn missing(asked: &str, n: &str, p: &Path, packs: &Packages) -> String {
     let of = n.split_once('/').filter(|_| asked.starts_with('@'));
@@ -81,12 +98,12 @@ fn way(from: &Path, to: &Path) -> String {
     let all = up.chain(down).collect::<Vec<_>>().join("/");
     if all.starts_with("..") { all } else { format!("./{all}") }
 }
-fn require(lua: &Lua, asked: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
+fn require(lua: &Lua, asked: String, loaded: &Table, packs: &Packages, homes: &Homes, seen: &Read) -> R<Value> {
     let n = match address(&asked, packs) {
         Ok(n) => n,
         Err(e) => return bad(format!("require(\"{asked}\"): {e}")),
     };
-    let n = n.as_ref();
+    let n = homes.get(n.as_ref()).map_or(n.as_ref(), String::as_str);
     if network::brings(n) {
         network::allow(lua, format_args!("require(\"{asked}\")"))?;
     }

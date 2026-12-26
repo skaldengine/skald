@@ -1,4 +1,4 @@
-use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, rays, things};
+use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, things};
 use crate::{Renderer, View};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
@@ -145,6 +145,9 @@ impl Renderer {
             g.own_large = self.res.own_rich || g.marked;
             g.sticky = sticky;
             g.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
+        }
+        if let Some(r) = &mut p.raster {
+            r.kinds = Kinds::of(v, rich);
         }
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
         let task = Task { things: things.len() as u32, rows, depth, fields, far };

@@ -524,13 +524,15 @@ Players of five styles play the game. Reports crashes, holes, dead ends, unreach
 
 **Answer.** Lines while it runs, then the findings and the path of `report.html`. `report.json` beside it has `findings`, `gone` (no longer there since last time), `runs`, `balance`, `deaths`, `coverage` and `maps`.
 
-### `skald doctor [--report] [--card [FILE]]`
+### `skald doctor [--report] [--card [FILE]] [--try]`
 
 Says what this computer can do and what it lacks. With `--report` it renders the fixed views of the game and writes everything into one HTML file for somebody who looks for a mistake on a card they do not own. Nothing is sent. See [Graphics cards and reports](graphics-cards.md).
 
 `-o FILE` puts the report somewhere else (`skald-report.html` in the folder you stand in), `--pictures N` changes the number of views (10). Both need `--report`.
 
 `--card` writes everything the graphics card can do into one file, `skald-card.toml` unless you name another. It needs no game and draws nothing. See [Describe your own card](graphics-cards.md#describe-your-own-card).
+
+`--try` is for a computer on which Skald ends as soon as it starts. It lets the graphics driver do every step in a program of its own and writes `skald-try.txt`. See [When Skald ends as soon as it starts](graphics-cards.md#when-skald-ends-as-soon-as-it-starts).
 
 **Answer.** `skald` (version), `system`, `threads`, `card`, `cards` with driver, Vulkan version, `memory_mb`, `missing` and `missing_for_2d`, `features` with `state`, `for` and `without_it`, `validation_layer`, `shader_compiler` and `warnings`. If `warnings` is empty, everything Skald needs is there.
 
