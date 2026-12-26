@@ -202,6 +202,18 @@ A draw that needs another picture for every call, such as the sprites of a 2D sc
 
 `tests/web/draw/` proves it. The program `native` plays `topdown2d` with a bot, writes what the renderer is given into a recording, draws the same pictures once with Vulkan and once with `wgpu` and compares them with the measure of `skald compare`. A page plays the recording in Chrome. It is a recording: the game itself does not run in the page yet. A branch named `ci-web-draw…` runs all of it on GitHub.
 
+### The page of `skald build --web`
+
+`tools/build/web/` in `skald-cli` writes [the page of a game](browser.md). The engine in it is a folder of its own, the same for every game: `tests/web/draw.sh` compiles it, `python scripts/web/player.py` puts it into `cache/web/player` with a list of its files and the version, and `python scripts/pack_engine.py --web=FOLDER` takes it into a release as `player/web`.
+
+- `index.html` names everything else, and every other name contains a part of the checksum. So there is one file only that a browser has to ask for again.
+- `page/packs.js` loads the packs, compares size and checksum and tries three times. The bytes stay outside of the memory of the program, `src/ship.rs` reads from them. `files::add` hands in a pack while the game runs.
+- `world:load` of a scene whose pack is not there yet stays where it is, `Game::stands_still` says so, and the page asks for that pack next. On a computer all packs are there from the start, so nothing changes.
+- `page/saves.js` holds the saved games. The database of the browser cannot be read in the middle of a step, so all files are read before the start into `files::user::Shelf`, and every change goes out again in one transaction. Only one tab writes, it holds a lock.
+- Program and shaders are stored with gzip under the ending `.bin` and unpacked by the page: many servers do not compress, and some unpack a `.gz` on the way without being asked.
+
+`node --test tests/web/page.test.mjs` tests the two scripts without a browser. A branch named `ci-web-build…` builds a game from `skald new`, plays its page in Chrome, saves, loads the page again and opens a second tab.
+
 ## A frame in 2D
 
 A [2D scene](2d.md) has a frame of its own in `skald-render/src/frame/flat/` and runs none of the passes below: light of the lamps with shadows, glow, one draw call for all pictures, look. The targets of the 3D frame are not allocated.
