@@ -1,19 +1,24 @@
 mod aside;
 mod asks;
 mod build;
+mod care;
 mod cold;
 mod desc;
 mod make;
 mod needs;
+pub(crate) mod order;
 mod own;
+mod pushed;
 mod rays;
 mod shader;
 mod stand_in;
 #[cfg(test)]
 mod tests;
 
+pub use care::remember_death;
 pub use desc::{Blend, Kind, PipeDesc};
 pub use own::{OWN, Own};
+pub(crate) use pushed::{MOST, Nothing};
 pub use rays::Rays;
 
 use crate::Gpu;
@@ -64,12 +69,13 @@ impl Drop for Pipelines {
 impl Pipelines {
     pub fn new(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Result<Self> {
         let mut p = Self::none(gpu, paths);
-        p.make.cache = Cache::read(gpu, &p.make.paths)?.into();
+        p.make.careful = care::needed(gpu, &p.make.paths.driver);
+        p.make.cache = Cache::read(gpu, &p.make.paths, p.make.careful)?.into();
         Ok(p)
     }
     pub fn none(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Self {
         Self {
-            make: Maker { gpu: gpu.clone(), paths, cache: Cache::none(gpu).into() },
+            make: Maker { gpu: gpu.clone(), paths, cache: Cache::none(gpu).into(), careful: false },
             descs: vec![],
             raw: vec![],
             asleep: HashSet::new(),
@@ -152,7 +158,8 @@ impl Pipelines {
         todo.sort_by_key(|t| std::cmp::Reverse(t.2));
         crate::LOAD.begin_shaders(todo.iter().map(|t| t.2).sum(), !todo.is_empty() && make.cache.is_new());
         let one = |&(i, h, w): &(usize, u64, u64)| (i, h, crate::LOAD.shader(w, || make.build(&descs[i], &hashes)));
-        let own = rayon::ThreadPoolBuilder::new().num_threads(rayon::current_num_threads().min(todo.len().max(1)));
+        let hands = if make.careful { 1 } else { rayon::current_num_threads().min(todo.len().max(1)) };
+        let own = rayon::ThreadPoolBuilder::new().num_threads(hands);
         let next = AtomicUsize::new(0);
         let hand = |_: rayon::BroadcastContext| {
             let mine = std::iter::from_fn(|| todo.get(next.fetch_add(1, Ordering::Relaxed)));

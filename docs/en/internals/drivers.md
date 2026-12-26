@@ -18,7 +18,13 @@ All of them were found on an Arc A750 with Windows and driver 101.9150. The shad
 | `discard` before the corner values are read | The read is moved behind the discard, where the values are garbage on thin triangles | Everything is read first, `discard` stands at the very end | `shaders/geometry_draw.slang` |
 | The second place in the array `TLAS` | Read wrongly | Further ray tracing worlds are reached by their address | `crates/skald-gpu/src/rt/world.rs` |
 | Pipelines are made while another thread reads the pipeline cache out | Crash, although Vulkan allows both at once | A lock: who compiles reads, who stores writes | `crates/skald-gpu/src/pipeline/make.rs` |
+| A type of a pointer is announced with `OpTypeForwardPointer` and used before the struct it points to, which is how slangc writes nearly every shader with a pointer | Crash while the first pipeline is made, or `SUCCESS` with an empty pipeline. Reported by others for the 11th to 14th generation (IGCIT 1144, shader-slang/slang 7961) | Types are put in order while a shader is loaded, an empty pipeline is an error | `crates/skald-gpu/src/pipeline/order.rs` |
+| The device is lost at the first `ui.slang` of a running 2D game, Intel UHD 0x9A78, driver 101.7095 | **Not proven:** the driver may fetch `pc.f->…` and `pc.frames[…]` ahead although the condition around them is false, and both were 0 there. The validation layer finds nothing wrong | No address in the push constants is 0: `never_null` puts the address of 64 KB of zeros there. A shader cannot ask whether a pushed address is `nullptr`; it reads a 0 instead | `crates/skald-gpu/src/pipeline/pushed.rs` |
 | `SHADER_STORAGE_WRITE` as the source of a barrier | What was written through pointers is not flushed, and the next step sometimes reads old data | The barrier names all memory writes | `crates/skald-gpu/src/cmd/sync.rs` |
+
+`skald doctor --try` makes one small pipeline in many ways, each in a process of its own (`crates/skald-gpu/src/trial/`). A new suspect is one more line in `ways.rs`. `skald-try.exe` in the folder of a whole Skald does more: it draws a small 2D game and the editor, empties the shaders of single steps (`trial/kinds.rs`), rewrites the SPIR-V of all of them (`trial/change.rs`), and also tries every folder in `ways/` beside it that holds other versions such as `ui_fs.spv`. What makes everything work ends up in `spirv-that-works`. It rests 20 seconds after every lost device, because Windows gives up after five restarts of the driver in a minute.
+
+A crash is described without a dump: `crates/skald-gpu/src/fault.rs` names module and offset and walks up the stack. The struct for `MiniDumpWriteDump` is packed to 4 bytes; without that every `crash.dmp` is empty.
 
 ## Shader compiling
 
@@ -64,7 +70,7 @@ All of them were found on an Arc A750 with Windows and driver 101.9150. The shad
 
 ## Finding a crash of the driver
 
-`SKALD_STEPS` together with the validation layer makes the card write the number of each step before it begins. All steps run strictly one after the other then, so missing barriers no longer show. `SKALD_LOG=debug` names the pipeline the driver was working on. `device/trail.rs`, `crates/skald-cli/src/logger.rs`
+`SKALD_STEPS=1` makes the card write the number of each step before it begins, with or without the validation layer. After a lost device `crash/watch-steps` asks for the same in the next three starts, because a player cannot set a variable. `draw` is the beginning of any pass that draws, and copies into the window have no name: they hide behind the last step. All steps run strictly one after the other then, so missing barriers no longer show. `SKALD_LOG=debug` names the pipeline the driver was working on. `device/trail.rs`, `crates/skald-cli/src/logger.rs`
 
 ## Libraries bound by hand
 

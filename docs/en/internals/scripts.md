@@ -76,5 +76,3 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 | Program | |
 |---|---|
 | `python scripts/plain/guard.py` | Names every comment and every German word in a name. Runs with `check_size.py`. Exceptions are in `keep.toml` |
-| `python scripts/plain/games.py FOLDER` | Gives a game from before 0.3.0 the new names of `games.toml`, in its files and in the names of its files |
-| `python scripts/plain/run.py` | The one time run that took both out of the engine |

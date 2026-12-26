@@ -90,6 +90,7 @@ impl World {
         let id = self.spawn(&as_thing)?;
         if weave.desc.solid {
             self.fill(id, &c, &d.pin)?;
+            self.get_mut(id).into_iter().for_each(|e| e.roams = true);
             self.cloths.list.insert(id, c);
             return Ok(id);
         }
@@ -129,13 +130,24 @@ impl World {
     pub(super) fn blast_cloths(&mut self, b: &super::Blast) {
         let solid: Vec<u32> = self.cloths.list.iter().filter(|c| c.1.weave.desc.solid).map(|c| *c.0).collect();
         solid.into_iter().for_each(|id| self.blast_solid(id, b));
-        for c in self.cloths.list.values_mut().filter(|c| !c.weave.desc.solid) {
+        for c in self.hanging() {
             let weight = c.weave.desc.weight.max(0.05);
             c.shove(b.pos, b.radius, |p| {
                 let (power, dir) = b.at(p);
                 dir * (power / weight * 0.1).min(18.0)
             });
         }
+    }
+    fn hanging(&mut self) -> impl Iterator<Item = &mut Cloth> {
+        let Self { cloths, entities, .. } = self;
+        let entities = &*entities;
+        let here = move |id: u32| entities.at(id).is_none_or(|i| !entities[i].is_off());
+        let thin = cloths.list.iter_mut().filter(move |(id, c)| !c.weave.desc.solid && here(**id));
+        thin.map(|(_, c)| c)
+    }
+    pub fn slash(&mut self, a: Vec3, b: Vec3, r: f32) -> (usize, usize) {
+        let ropes = self.phys.cut_ropes(a, b, r);
+        (ropes, self.hanging().map(|c| c.slash(a, b, r)).sum())
     }
     pub(crate) fn drape(&mut self) {
         if self.cloths.kinds.is_empty() {
@@ -148,7 +160,11 @@ impl World {
         let mut work: Vec<(&Entity, &mut Cloth)> = vec![];
         for (id, c) in &mut list {
             let e = self.get(*id).unwrap();
-            if c.weave.desc.solid || !e.visible || e.pos.distance(self.eye(e.pos)) > FAR.max(e.far.min(200.0)) {
+            if c.weave.desc.solid
+                || !e.visible
+                || e.is_off()
+                || e.pos.distance(self.eye(e.pos)) > FAR.max(e.far.min(200.0))
+            {
                 continue;
             }
             work.push((e, c));
@@ -215,7 +231,7 @@ impl World {
     }
     fn bodies_near(&self, lo: Vec3, hi: Vec3) -> Vec<Limb> {
         let mut out = vec![];
-        for e in self.entities.of(CHAR).filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| e.visible && !e.is_off()) {
             let Some(c) = &e.char else { continue };
             let r = c.desc.height * e.scale.x * 1.2;
             let mid = c.anim.global.first().map_or(e.pos, |g| g.1);

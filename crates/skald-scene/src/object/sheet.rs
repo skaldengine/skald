@@ -1,6 +1,6 @@
 use super::{
     At, Components, Fault, Path, Stated, Values,
-    block::{Block, Part},
+    block::{Block, Part, Rows},
     closest, look, own,
 };
 use crate::file::File;
@@ -13,43 +13,64 @@ use toml::{
 
 type Given<'t> = Spanned<DeValue<'t>>;
 
-pub(super) struct Sheet {
-    pub root: Option<Block>,
-    pub blocks: Vec<Block>,
+pub(crate) struct Sheet {
+    pub(super) root: Option<Block>,
+    pub(super) blocks: Vec<Block>,
+    pub(super) places: Vec<Rows>,
+}
+pub(super) fn table_in<'t>(file: &File<'_>, text: &'t str) -> Result<DeTable<'t>, Fault> {
+    let wrong = |e: toml::de::Error| {
+        let line = file.line(e.span().map_or(0, |s| s.start));
+        At { file: file.name.clone(), line }.fault(e.message())
+    };
+    DeTable::parse(text).map(|t| t.into_inner()).map_err(wrong)
 }
 impl Sheet {
-    pub fn read(name: &str, text: &str, known: &Components) -> Result<Self, Fault> {
-        let r = Reader { file: File::new(name, text), known };
-        let table = DeTable::parse(text).map_err(|e| {
-            let start = e.span().map_or(0, |s| s.start);
-            r.at(start).fault(e.message())
-        })?;
-        let mut sheet = Self { root: None, blocks: vec![] };
-        for (key, value) in table.into_inner() {
+    pub(crate) fn take(file: &File<'_>, table: &mut DeTable<'_>, known: &Components) -> Result<Self, Fault> {
+        let r = Reader { file, known };
+        let mut sheet = Self { root: None, blocks: vec![], places: vec![] };
+        if let Some((key, value)) = table.remove_entry("root") {
             let at = r.at(key.span().start);
-            match &**key.get_ref() {
-                "root" => sheet.root = Some(r.block(table_of("[root]", value, &at)?, at)?),
-                "object" => {
-                    let DeValue::Array(list) = value.into_inner() else {
-                        return at.fail("write [[object]] with two brackets, there can be several");
-                    };
-                    for one in list {
-                        let at = r.at(one.span().start);
-                        sheet.blocks.push(r.block(table_of("[[object]]", one, &at)?, at)?);
-                    }
-                }
-                other => return at.fail(format!("'{other}' is not an [[object]]")),
-            }
+            sheet.root = Some(r.block(table_of("[root]", value, &at)?, at)?);
+        }
+        for (one, at) in r.list(table, "object")? {
+            sheet.blocks.push(r.block(one, at)?);
+        }
+        for (nr, (one, at)) in r.list(table, "place")?.into_iter().enumerate() {
+            sheet.places.push(r.rows(one, at, nr as u32)?);
         }
         Ok(sheet)
     }
 }
 
 struct Reader<'t> {
-    file: File<'t>,
+    file: &'t File<'t>,
     known: &'t Components,
 }
 impl Reader<'_> {
+    fn list<'v>(&self, table: &mut DeTable<'v>, name: &str) -> Result<Vec<(DeTable<'v>, At)>, Fault> {
+        let Some((key, value)) = table.remove_entry(name) else { return Ok(vec![]) };
+        let DeValue::Array(list) = value.into_inner() else {
+            let at = self.at(key.span().start);
+            return at.fail(format!("write [[{name}]] with two brackets, there can be several"));
+        };
+        let one = |one: Given<'v>| {
+            let at = self.at(one.span().start);
+            table_of(&format!("[[{name}]]"), one, &at).map(|table| (table, at))
+        };
+        list.into_iter().map(one).collect()
+    }
+    fn rows(&self, mut table: DeTable<'_>, at: At, nr: u32) -> Result<Rows, Fault> {
+        table.remove("group");
+        let mut word = |key: &str| {
+            let Some(value) = table.remove(key) else { return Ok(None) };
+            let start = value.span().start;
+            text(key, value, &self.at(start)).map(|t| Some((t, self.file.first_row(start))))
+        };
+        let columns = word("columns")?.map(|c| c.0);
+        let (text, first) = word("rows")?.unwrap_or_default();
+        Ok(Rows { nr, block: self.block(table, at)?, columns, text, first })
+    }
     fn at(&self, start: usize) -> At {
         At { file: self.file.name.clone(), line: self.file.line(start) }
     }
@@ -104,6 +125,10 @@ impl Reader<'_> {
         }
         let component = match self.known.find(&key) {
             Ok(component) => component,
+            Err(_) if self.known.is_open() => {
+                part.components.insert(key, untyped(plain(value, &at)?, &at));
+                return Ok(());
+            }
             Err(_) if !value.get_ref().is_table() && self.is_new(&key) => return at.fail(self.unknown(&key)),
             Err(text) => return at.fail(text),
         };
@@ -131,6 +156,15 @@ impl Reader<'_> {
             Some(near) => format!("an object has no key '{key}', did you mean '{near}'?"),
             None => format!("an object has no key '{key}', and there is no component with this name"),
         }
+    }
+}
+pub(super) const BARE: &str = "=";
+fn untyped(value: Value, at: &At) -> Option<Values> {
+    let stated = |value: Value| Stated { value, at: at.clone() };
+    match value {
+        Value::Bool(on) => on.then(Values::new),
+        Value::Object(all) => Some(all.into_iter().map(|(key, value)| (key, stated(value))).collect()),
+        other => Some(Values::from([(BARE.to_string(), stated(other))])),
     }
 }
 fn table_of<'t>(what: &str, value: Given<'t>, at: &At) -> Result<DeTable<'t>, Fault> {

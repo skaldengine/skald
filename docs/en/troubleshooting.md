@@ -45,7 +45,7 @@ If `skald check` reports something, begin there. One mistake often causes severa
 | `SKALD_CARD asks for '…', but this computer has: ….` | Take a name from the list, or remove the variable |
 | `… cannot show pictures in this window. If the computer has another graphics card, name it in the environment variable SKALD_CARD; …` | On a laptop the screen hangs on one of two cards. Name the other one, see [Which card is used](graphics-cards.md#which-card-is-used) |
 
-`skald doctor` says all of that at once and also works where nothing else starts.
+`skald doctor` says all of that at once and also works where nothing else starts. If Skald ends without a message, or with `The program died with code …`, [`skald-try.exe`](graphics-cards.md#when-skald-ends-as-soon-as-it-starts) finds out which step the graphics driver dies in.
 
 ### Files of the engine are missing
 
@@ -252,7 +252,7 @@ First find out who is slow. `skald state` has it in `warnings`:
 |---|---|
 | `The crash was recorded in …` | The folder has the reason, the last messages and a recording that `skald replay load …` plays again. See [After a crash](graphics-cards.md#after-a-crash) |
 | `The graphics card stopped working in step … of …: …` | The driver gave up. Update it. If it happens again at the same step, [report it](#none-of-this-helps) |
-| `The graphics card stopped working. Set SKALD_STEPS=1 and run it again with --validate to see in which step` | Do that. It is slower and names the step |
+| `The graphics card stopped working. Start it once more: if it happens again, the message then names the step` | Do that. This start is a little slower and names the step |
 | `The graphics memory is full: … does not fit into memory, … of … MB are in use. Lower the quality of textures or the resolution, or close other programs` | [When graphics memory is short](performance.md#when-graphics-memory-is-short) says what was already tried by then |
 | `there are too many textures at once: at most … fit on the graphics card` | Fewer texture sets in one scene, and `carry` less into the next |
 | Nothing at all, the window is gone | `SKALD_LOG=debug`: the last line names the pipeline that the driver was building |

@@ -310,26 +310,38 @@ When the program dies in a window, or the graphics card stops answering, a folde
 
 | File | |
 |---|---|
-| `crash.txt` | Version, card and driver, the reason, where it happened, the last 200 messages |
+| `crash.txt` | Version, card and driver, the reason, where it happened, the last 200 messages. When the process itself crashed on Windows, the file of the program or driver it was in, with the place in it, and what called it |
 | `last.replay` | Everything that was pressed since the last change of scene, up to a second before the end |
 | `crash.dmp` | Windows only, when the process itself crashed: call stacks for Visual Studio or WinDbg |
 
 `skald replay load cache/crash/<time>/last.replay` plays it again up to that point. The ten newest folders are kept. They may contain paths of this computer, so look into them before you pass them on, or let `--report` include the text without them.
+
+### When Skald ends as soon as it starts
+
+Some drivers do not refuse what they cannot do, they take the whole program with them. Double click `skald-try.exe` beside `skald.exe`, or run:
+
+```sh
+skald doctor --try
+```
+
+It makes the same small pipeline in several ways, then one picture, then every shader of 2D and of the editor. Each step is a program of its own, so one that dies ends only itself. After about a minute everything is in `skald-try.txt`, beside `skald-try.exe` or in the folder you stand in: which steps died, in which file of the driver, and which change helps. No folders and no names are in it, and nothing is sent. Add it to your [report](../../CONTRIBUTING.md).
+
+After a driver died while it made a pipeline, the next start is a careful one: one pipeline after the other, without optimization and without the stored ones. Skald says so in one sentence. It tries the usual way again when the driver or Skald has a new version, or when you delete the file `*.careful` it names. This works on Windows.
 
 ### When the card stops answering
 
 A driver gives up when one step takes too long or reads where it must not. The game then ends with this message:
 
 ```text
-The graphics card stopped working. Set SKALD_STEPS=1 and run it again with --validate to see in which step
+The graphics card stopped working. Start it once more: if it happens again, the message then names the step
 ```
 
 1. Play it again up to that point: `skald replay load cache/crash/<time>/last.replay`. If it happens again, you have a way to reproduce it.
-2. Let every step run alone with `SKALD_STEPS=1 skald --validate play`. That is slow and needs the validation layer, but the message then names the culprit: `The graphics card stopped working in step 412 of 430: …`, with the names of the last steps.
+2. Start it once more, the finished game or `skald play`. After such an end the next three starts let every step wait for the one before, which is a little slower, and the message then names the culprit: `The graphics card stopped working in step 412 of 430: …`, with the names of the last steps. It also stands in `crash.txt`. For every other command, such as `skald shot`, set `SKALD_STEPS=1` in the environment.
 3. If the step belongs to a [shader of your game](shaders.md), look for a loop without an end in it.
 4. If it belongs to the engine, turn the optional features off one after the other. Then [report it](../../CONTRIBUTING.md) with the file that `skald doctor --report` writes.
 
-With `SKALD_STEPS=1` a missing barrier no longer shows, because every step waits for the one before. An error that disappears with it is therefore a hint of its own, see [architecture](architecture.md).
+While the steps are watched, a missing barrier no longer shows, because every step waits for the one before. An error that disappears with it is therefore a hint of its own, see [architecture](architecture.md).
 
 ## When something is wrong
 
