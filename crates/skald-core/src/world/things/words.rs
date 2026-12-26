@@ -55,9 +55,13 @@ impl Things {
         }
     }
     pub(crate) fn named(&self, name: &str) -> Option<&Entity> {
-        let (want, signs) = (sign(name), self.words.signs.as_deref());
-        let may = move |i: &usize| signs.is_none_or(|s| s[*i] & want == want || self.mark[*i] & NOW != 0);
-        self.places(NAMED).filter(may).map(|i| &self.all[i]).find(|e| e.name == name)
+        if name.is_empty() {
+            return None;
+        }
+        let Some(signs) = &self.words.signs else { return self.of(NAMED).find(|e| e.name == name) };
+        let want = sign(name);
+        let may = signs.iter().zip(&self.mark).map(|(s, m)| s & want == want || m & NOW != 0);
+        may.zip(&self.all).find(|(may, e)| *may && e.name == name).map(|(_, e)| e)
     }
     pub(crate) fn called<'a>(&'a self, word: &str) -> impl Iterator<Item = &'a Entity> + use<'a> {
         let (want, signs) = (sign(word), self.words.signs.as_deref());

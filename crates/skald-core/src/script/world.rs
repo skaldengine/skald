@@ -104,7 +104,11 @@ impl UserData for WorldU {
 }
 fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("find", |lua, _, n: BorrowedStr| {
-        with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i))
+        let found = with(lua, |w| {
+            w.entities.asked();
+            w.find(&n)
+        })?;
+        found.map_or(Ok(Value::Nil), |i| handle(lua, i))
     });
     m.add_method("all", |lua, _, tag: Option<String>| {
         let ids: Vec<u32> = with(lua, |w| {
