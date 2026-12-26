@@ -56,7 +56,7 @@ pub struct Said {
     pub place: Option<String>,
 }
 impl Said {
-    fn all(text: &str) -> Vec<Self> {
+    pub fn all(text: &str) -> Vec<Self> {
         let lines = text.lines().map(str::trim_end).filter(|l| !l.trim().is_empty() && *l != FINE);
         lines.map(|l| Self { text: l.into(), place: console::place(l) }).collect()
     }
