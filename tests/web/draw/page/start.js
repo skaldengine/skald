@@ -40,6 +40,11 @@ const wanted = () => {
 };
 const check = () => {
   const wrong = stage.errors();
+  if (wrong.includes("The graphics card was lost.")) {
+    console.error(wrong);
+    throw new Error("The graphics card stopped answering. Load the page again. If that happens more than once, "
+      + "install the newest driver of the graphics card.");
+  }
   if (wrong) throw new Error(`The graphics card refused something: ${wrong}`);
 };
 
@@ -49,7 +54,7 @@ const begin = async () => {
   if (!navigator.gpu) throw new Error(none);
   if (!(await navigator.gpu.requestAdapter())) {
     throw new Error("WebGPU finds no graphics card here. Turn on graphics acceleration in the settings of the browser "
-      + "under System, start the browser again and load this page once more.");
+      + "under System, start the browser again and load this page once more. An old driver can be the reason too.");
   }
   const from = performance.now();
   const [skald, { attach }] = await Promise.all([import("./web_draw.js"), import("wasi_snapshot_preview1")]);
