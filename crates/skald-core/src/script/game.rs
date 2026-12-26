@@ -102,6 +102,7 @@ impl Game {
         Ok(r)
     }
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
+        self.open(a)?;
         if skald_work::alone() {
             part!("beside");
             skald_work::spare(SPARE);
@@ -166,6 +167,14 @@ impl Game {
         }
         wrong.end()
     }
+    fn open(&mut self, a: &Assets) -> Result<()> {
+        if !self.script.is_closed() {
+            return self.script.awake();
+        }
+        self.script.ready()?;
+        self.world.borrow_mut().tend_zones(a, true)?;
+        self.script.wire()
+    }
     fn awake(&self, n: &SharedNet) -> bool {
         let on = n.borrow().awake;
         if !on {
@@ -200,7 +209,10 @@ impl Game {
         let loaded = g.store.is_some();
         self.net.iter().for_each(|n| self.script.net_remember(n));
         let store = match g.store {
-            Some(s) => s,
+            Some(s) => {
+                self.script.close()?;
+                s
+            }
             None => {
                 self.script.leaving()?;
                 self.script.settle()?;

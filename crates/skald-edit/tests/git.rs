@@ -107,6 +107,19 @@ fn one_file_goes_back_alone() {
 }
 
 #[test]
+fn a_file_keeps_its_line_ends_with_the_settings_of_git_for_windows() {
+    let g = Game::started("ends");
+    g.git(&["config", "core.autocrlf", "true"]);
+    let old = g.0.read("scripts/s.luau");
+    g.0.write("scripts/s.luau", "local a = 2\n");
+    g.act("git.keep", json!({"text": "two"}));
+    g.0.write("scripts/s.luau", &old);
+    g.act("git.back", json!({"version": "last"}));
+    assert_eq!(g.0.read("scripts/s.luau"), "local a = 2\n");
+    g.0.write("scripts/s.luau", "local a = 2\r\n");
+    assert_eq!(g.act("git.changes", json!({}))["files"], json!([]));
+}
+#[test]
 fn nothing_is_lost_that_no_version_holds() {
     let g = Game::started("lost");
     g.0.write("notes.txt", "old");

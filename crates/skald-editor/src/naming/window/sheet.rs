@@ -66,6 +66,7 @@ impl Window {
     fn name(&mut self, ui: &mut Ui) -> bool {
         let field = TextEdit::singleline(&mut self.text).desired_width(f32::INFINITY);
         let r = ui.add(field.margin(Margin::symmetric(8, 6)));
+        crate::named::Named::named(&r, egui::Role::TextInput, "New name");
         if std::mem::take(&mut self.fresh) {
             r.request_focus();
         }
@@ -157,11 +158,12 @@ impl Window {
         ui.add_space(4.0);
     }
 }
-fn place(ui: &mut Ui, u: &Use, on: &mut bool, change: bool) {
+pub(crate) fn place(ui: &mut Ui, u: &Use, on: &mut bool, change: bool) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         if change {
-            ui.add(Checkbox::without_text(on));
+            let r = ui.add(Checkbox::without_text(on));
+            crate::named::Named::named(&r, egui::Role::CheckBox, &format!("{}:{}", u.file, u.line));
         }
         let at = RichText::new(format!("{}:{}", u.file, u.line)).size(11.5).color(theme::LINK);
         ui.label(at);
@@ -169,6 +171,6 @@ fn place(ui: &mut Ui, u: &Use, on: &mut bool, change: bool) {
         ui.add(Label::new(text).truncate());
     });
 }
-fn note(ui: &mut Ui, ink: Color32, t: &str) {
+pub(crate) fn note(ui: &mut Ui, ink: Color32, t: &str) {
     ui.add(Label::new(RichText::new(t).size(11.5).color(ink)).wrap());
 }

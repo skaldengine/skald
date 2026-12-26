@@ -14,7 +14,7 @@ use skald_core::{
 const FOLDER: &str = "scripts/components/";
 
 impl Project {
-    fn opened(&mut self, stage: &Stage, what: &Value) -> Result<(Outline, Vec<usize>)> {
+    pub(super) fn opened(&mut self, stage: &Stage, what: &Value) -> Result<(Outline, Vec<usize>)> {
         let outline = self.outline(stage);
         let hits = outline.find_all(self, what)?;
         let Some(bare) = hits.iter().map(|i| &outline.all[*i]).find(|e| e.layers.is_empty()) else {
@@ -130,10 +130,9 @@ impl Project {
     }
     pub(in crate::project) fn declare_again(&mut self, file: &str) {
         let Some(name) = file.strip_prefix(FOLDER).and_then(|f| f.strip_suffix(".luau")) else { return };
-        let text = self.text(file).filter(|_| self.has(file));
-        let made = text.and_then(|text| declared(name, Owner::Game, file, &text).ok());
+        let made = self.now(file).and_then(|text| declared(name, Owner::Game, file, &text).ok());
         let mut all = Components::engine();
-        let others = self.components.iter().filter(|c| c.from != Owner::Engine && c.file != file).cloned();
+        let others = self.components.iter().filter(|c| !c.file.is_empty() && c.file != file).cloned();
         others.chain(made).for_each(|c| drop(all.add(c)));
         self.components = all;
     }

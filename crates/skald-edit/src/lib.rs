@@ -1,4 +1,5 @@
 pub mod actions;
+pub mod arrange;
 pub mod effect;
 pub mod git;
 mod project;
@@ -6,11 +7,13 @@ pub mod schema;
 mod text;
 
 pub use project::{
-    Changes, Conflict, Foreign, Info, KeyChange, LONG, Merged, Named, ObjectValues, Objects, Project, Refresh, Saved,
-    Sort, Split, Spot, Use, Uses, WorldPlace, merge_texts, write,
+    Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Merged, Named, ObjectValues, Objects, Place, Plan,
+    Project, Refresh, SHELVES, Saved, Set, Shelf, Sort, Split, Spot, Standing, Use, Uses, View, What, WorldPlace,
+    merge_texts, scene_texts, write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};
+pub use text::without_heading;
 
 use serde::Serialize;
 

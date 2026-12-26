@@ -29,6 +29,7 @@ This page names everything a script can call, by object. A subject with a page o
 | find a way, hide, make noise | [`nav`](#nav) |
 | drive, race, fly | [Cars and planes](#cars-and-planes) |
 | play with others | [`skald/net`](#skaldnet) |
+| find a mistake, see it line by line | [Stopping a script](debugging.md) |
 
 ### The smallest script
 
@@ -332,7 +333,7 @@ Read only:
 
 | Method | Effect |
 |---|---|
-| `e:remove()` | |
+| `e:remove()` | Take it away, with every object below it |
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |

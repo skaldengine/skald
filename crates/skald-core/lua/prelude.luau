@@ -39,9 +39,16 @@ end
 local running = {}
 local current = {}
 local frozen = false
+local now = { of = nil, guard = nil, failed = nil }
+_now = now
 local late = _late or function() return false end
+local fault = _fault or function() end
 
-local function trace(e) return debug.traceback(tostring(e), 2) end
+local function plain(e) return debug.traceback(tostring(e), 2) end
+local function trace(e)
+    fault(e)
+    return debug.traceback(tostring(e), 2)
+end
 local function add_to(wrong, why)
     if not why then return wrong end
     wrong = wrong or {}
@@ -57,33 +64,36 @@ local function raise(wrong)
 end
 
 local function resume(t, ...)
+    local before = now.of
+    now.of = t.of
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
+    now.of = before
     if not ok then
-        if t.excuse and t.excuse(t) then
-            t.dead = true
-            return nil
-        end
         t.dead = true
-        return debug.traceback(t.co, tostring(kind))
-    end
-    if coroutine.status(t.co) == "dead" then
-        t.dead = true
+        if t.excuse and t.excuse(t) then return nil end
+        fault(kind, t.co)
+        local text = debug.traceback(t.co, tostring(kind))
+        if not t.of then return text end
+        now.failed(t.of, t.what or "go", text)
         return nil
     end
+    t.dead = t.dead or coroutine.status(t.co) == "dead"
     t.kind, t.arg, t.arg2 = kind, arg, arg2
     return nil
 end
 
 local function holds(t)
-    local ok, value = xpcall(t.arg, trace)
+    local ok, value = xpcall(t.arg, if t.excuse then plain else trace)
     if ok then return value, nil end
     t.dead = true
     if t.excuse and t.excuse(t) then return false, nil end
-    return false, tostring(value)
+    if not t.of then return false, tostring(value) end
+    now.failed(t.of, "wait_for", tostring(value))
+    return false, nil
 end
 
 function go(f, ...)
-    local t = { co = coroutine.create(f) }
+    local t = { co = coroutine.create(f), of = now.of }
     local why = resume(t, ...)
     if why then error(why, 0) end
     if not t.dead then table.insert(running, t) end
@@ -143,8 +153,9 @@ local function add(list, f, order)
     end
 end
 
-function on_tick(f, order) return add(ticks, f, order) end
-function on_draw(f, order) return add(draws, f, order) end
+local function guarded(what, f) return if now.of then now.guard(now.of, what, f) else f end
+function on_tick(f, order) return add(ticks, guarded("on_tick", f), order) end
+function on_draw(f, order) return add(draws, guarded("on_draw", f), order) end
 
 function _paint()
     local wrong = nil
@@ -157,7 +168,9 @@ end
 
 local function go_on(t, dt, real)
     if t.who and not t.who.alive then t.dead = true end
-    if t.dead or t.held then return nil end
+    local c = t.of and t.of._
+    if c and c.over then t.dead = true end
+    if t.dead or t.held or (c and not c.on) then return nil end
     local due, value, why = false, dt, nil
     if t.kind == "time" then
         t.arg -= dt
@@ -177,6 +190,7 @@ local function go_on(t, dt, real)
 end
 
 function _advance(dt, real)
+    now.of = nil
     local wrong = nil
     for _, e in table.clone(ticks) do
         if not e.over then wrong = try(wrong, e.f, dt, if frozen then 0 else real) end
@@ -203,7 +217,7 @@ local listeners = {}
 
 function on(kind, f)
     listeners[kind] = listeners[kind] or {}
-    local e = { f = f }
+    local e = { f = guarded(`on("{kind}")`, f) }
     table.insert(listeners[kind], e)
     return function()
         e.over = true
@@ -216,18 +230,29 @@ end
 function _dispatch(kind, e)
     local list, wrong = listeners[kind], nil
     if not list then return end
-    if #list == 1 then
+    local before = now.of
+    if #list == 1 and not before then
         list[1].f(e)
         return
     end
+    now.of = nil
     for _, l in table.clone(list) do
         if not l.over then wrong = try(wrong, l.f, e) end
         if wrong and late() then break end
     end
+    now.of = before
     raise(wrong)
 end
 
 emit = _dispatch
+
+local file = require
+function require(name)
+    local own = type(name) == "string" and string.match(name, "^components/([%w_]+)$")
+    if own and _objects.kind(`game:{own}`) then return file("skald/component").class(own) end
+    return file(name)
+end
+function signal(name, on) file("skald/component").signal(name, on) end
 
 local function verdict(ok, text) store._test = store._test or { ok = ok, text = text or "" } end
 function pass(text) verdict(true, text) end
