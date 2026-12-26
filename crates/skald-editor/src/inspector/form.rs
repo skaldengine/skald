@@ -16,6 +16,8 @@ use anyhow::Result;
 use egui::{Context, Id, RichText, Sense, Ui, vec2};
 use skald_edit::{Item, Project, Value, json, schema::equal};
 
+pub use super::cell::left;
+
 pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: &str) {
     let mut done: Vec<&str> = vec![];
     let mut parts: Vec<&str> = vec![];

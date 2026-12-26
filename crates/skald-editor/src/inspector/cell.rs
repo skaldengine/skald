@@ -17,7 +17,7 @@ pub struct Slots {
 impl Slots {
     pub fn new(wide: f32, note: f32, below: bool) -> Self {
         let free = wide - BACK - note;
-        let left = (wide * LEFT).clamp(76.0, 190.0);
+        let left = left(wide);
         let at = |x: f32, y: f32, w: f32| Rect::from_min_size(pos2(x, y), vec2(w.max(10.0), ROW));
         let (name, value) =
             if below { (free, at(INSET, ROW, wide - INSET - 4.0)) } else { (left, at(left + 4.0, 0.0, free - left)) };
@@ -38,6 +38,9 @@ impl Slots {
         ui.advance_cursor_after_rect(Rect::from_min_size(place.min, vec2(place.width(), high)));
         out
     }
+}
+pub fn left(wide: f32) -> f32 {
+    (wide * LEFT).clamp(76.0, 190.0)
 }
 pub fn below(wide: f32, f: &Field, value: &Value) -> bool {
     wide < NARROW && many(f.hint, if value.is_null() { &f.default } else { value })
