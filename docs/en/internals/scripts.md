@@ -30,6 +30,7 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | `python scripts/test_inspect.py [PROGRAM]` | `skald inspect` has to find every mistake that was put into a scene on purpose, and nothing else |
 | `python scripts/try_engine.py FOLDER_OR_ARCHIVE` | Shows that a packed engine needs nothing else: it makes, checks, plays, builds and starts a game in a fresh folder. `--no-gpu`, `--keep` |
 | `python scripts/try_packages.py FOLDER` | Windows only, with a packed engine and the public list: adds, updates, copies and removes published packages, with spaces and umlauts, with paths over 260 characters, while other programs hold files, with the editor open and in three games at once. *Full* runs it |
+| `python scripts/ci/old_games.py lift PROGRAM GAMES.tar.gz OUT` | Takes games of an older Skald through `skald upgrade`, with packages and with objects, plays them and compares every byte after `--undo`. `make` packs such games with the published program, only on Windows. `old-games.yml` runs both |
 | `scripts/server/try.sh FOLDER` | Installs a built server as a service and in a container, updates it, takes it away again. Changes the computer, needs sudo, systemd and docker. Only for CI |
 
 ### Blocks of code in a guide

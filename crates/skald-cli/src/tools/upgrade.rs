@@ -63,7 +63,7 @@ pub fn all(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         value["added"] = json!(added);
     }
     if !missing.is_empty() {
-        value["to_add"] = json!(format!("skald package add {}", missing.join(" ")));
+        value["to_add"] = json!("skald upgrade --packages");
         value["missing"] = json!(missing);
     }
     Ok(value)
