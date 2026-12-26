@@ -28,6 +28,10 @@ fn half_a_sentence() -> Hand {
     let mut h = Hand::new();
     assert!(h.shell.ed.open_story("dialogue/camp.talk"));
     h.frames(6);
+    type_into_promise(&mut h);
+    h
+}
+pub(super) fn type_into_promise(h: &mut Hand) {
     h.click(skald_editor::theme::icons::CORNERS_OUT);
     h.frames(4);
     h.click("promise");
@@ -36,7 +40,6 @@ fn half_a_sentence() -> Hand {
     h.key("Ctrl+End");
     h.write("\n: The wind turns.");
     assert!(!h.shell.ed.docs.p.is_dirty());
-    h
 }
 fn is_asked_with_the_text(h: &mut Hand) {
     h.frames(3);

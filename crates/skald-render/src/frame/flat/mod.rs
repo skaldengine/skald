@@ -91,6 +91,9 @@ impl Flat {
     pub fn size(&self) -> [u32; 2] {
         self.t.first().map_or([0; 2], |t| t.size)
     }
+    pub fn trade_art(&mut self, other: &mut Self) {
+        std::mem::swap(&mut self.art, &mut other.art);
+    }
     pub fn rest(&mut self) {
         self.t.clear();
         self.art = Default::default();

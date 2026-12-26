@@ -1,4 +1,4 @@
-use super::{desk::Desk, play::pose};
+use super::{desk::Desk, play::pose, views::is_weak};
 use crate::{
     engine::{Beside, Eye},
     see::flat::owner,
@@ -11,7 +11,7 @@ use skald_editor::{
     profile::{Frame, Part, WAIT},
 };
 use skald_gpu::{Gpu, Swapchain};
-use skald_render::{Overlay, PRESETS, Pick, show};
+use skald_render::{Overlay, Pick, show};
 use std::{
     sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
@@ -60,7 +60,7 @@ impl Desk {
         let ed = &mut self.shell.ed;
         let (on, begun) = (ed.play.on(), Instant::now());
         let picking = s.e.r.picking() || s.e.r.aside_picking();
-        let turn = self.views.turn(ed, picking, s.e.a.desk.settings.base() == PRESETS[0]);
+        let turn = self.views.turn(ed, picking, is_weak(&s.e));
         let [shown, hidden] = [(ed.look.at, ed.look.size), (ed.play.screen.at, ed.play.screen.size)];
         let (main, beside) = if on { (hidden, shown) } else { (shown, hidden) };
         let (first, mut second) = if on { (turn.game, turn.scene) } else { (turn.scene, turn.game) };

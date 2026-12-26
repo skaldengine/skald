@@ -9,6 +9,7 @@ mod raster;
 mod search;
 mod shaders;
 mod story;
+mod typing;
 
 use raster::Raster;
 use skald_edit::Item;
@@ -21,6 +22,7 @@ use std::path::Path;
 
 struct Hand {
     shell: Shell,
+    win: usize,
     raster: Raster,
     size: [u32; 2],
     scale: f32,
@@ -39,6 +41,7 @@ impl Hand {
         let size = [1920, 1080];
         let mut h = Self {
             shell: Shell::new(ed, true),
+            win: 0,
             raster: Raster::default(),
             size,
             scale: 1.0,
@@ -59,8 +62,10 @@ impl Hand {
         let events = std::mem::take(&mut self.events);
         let mut raw = RawInput { screen_rect: Some(all), time: Some(self.time), events, ..Default::default() };
         raw.viewports.get_mut(&ViewportId::ROOT).unwrap().native_pixels_per_point = Some(self.scale);
-        let s = self.shell.frame(0, raw, self.size, None);
-        self.raster.learn(&s.drawing);
+        let s = self.shell.frame(self.win, raw, self.size, None);
+        if self.win == 0 {
+            self.raster.learn(&s.drawing);
+        }
         if picture { self.raster.draw(&s.drawing) } else { vec![] }
     }
     fn at(&self, t: &str) -> Pos2 {
