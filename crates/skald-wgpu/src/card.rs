@@ -9,6 +9,7 @@ use wgpu::*;
 
 const SHEETS: usize = 4;
 const KEEP: usize = 512;
+const LOST: &str = "The graphics card was lost.";
 
 pub struct Card {
     pub device: Device,
@@ -35,6 +36,12 @@ impl Card {
                 all.push(e.to_string());
             }
         }));
+        let heard = errors.clone();
+        device.set_device_lost_callback(move |_, why| {
+            if let Ok(mut all) = heard.lock() {
+                all.push(format!("{LOST} {why}"));
+            }
+        });
         let narrow = device.features().contains(Features::RG11B10UFLOAT_RENDERABLE);
         let tables = Store::layout(&device);
         let card = Self {
