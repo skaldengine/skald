@@ -167,7 +167,8 @@ fn a_child_changed_in_the_file_stands_where_the_file_says_below_a_parent_a_scrip
     w.get_mut(house).unwrap().pos.x = 9.0;
     w.settle();
     assert_eq!(w.get(id(&w, "house/lamp")).unwrap().pos.x, 9.0);
-    a.unsaved.replace([("scenes/s.toml".into(), HOUSE.replace("light.power = 3", "light.power = 5"))].into());
+    let text = HOUSE.replace("light.power = 3", "light.power = 5");
+    a.unsaved.replace([("scenes/s.toml".into(), text.into())].into());
     w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
     let from_file = Game::world(&a, "s").unwrap();
     let told = from_file.get(id(&from_file, "house/lamp")).unwrap().pos;
