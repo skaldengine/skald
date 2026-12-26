@@ -70,6 +70,18 @@ class Tab:
         found = self.ask("element", {"using": "css selector", "value": css})
         self.ask(f"element/{next(iter(found.values()))}/click", {})
 
+    def opened(self, css):
+        own = look.ask("GET", f"{self.base}/window")
+        self.click(css)
+        new = [w for w in look.ask("GET", f"{self.base}/window/handles") if w != own]
+        if not new:
+            return ""
+        self.ask("window", {"handle": new[0]})
+        text = self.run("return document.contentType + ' ' + document.body.innerText")
+        look.ask("DELETE", f"{self.base}/window")
+        self.ask("window", {"handle": own})
+        return text
+
     def hero(self):
         said = self.run("return window.stage.ask(arguments[0])", HERO)
         return [float(n) for n in re.findall(r"-?\d+\.?\d*(?:e-?\d+)?", said)][:2]
