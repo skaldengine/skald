@@ -33,6 +33,18 @@ fn a_bridge_shrugs_off_a_small_blow() {
     assert_eq!((y.num("world:find('bridge').standing"), y.num("log.collapse")), (1.0, 0.0));
 }
 #[test]
+fn a_foot_that_carries_nothing_any_more_can_be_knocked_over() {
+    let mut y = Yard::new("bridge_foot", BRIDGE);
+    y.run(0.1);
+    y.eval("world:find('bridge'):smash(v3(2.5, 0.25, 0.3), v3(0, 0, -10), 0.4)");
+    y.run(0.1);
+    assert_eq!(y.num("world:find('bridge').standing"), 1.0);
+    y.eval("world:find('bridge'):smash(v3(2.5, 0.25, 0.3), v3(0, 0, -6000), 0.4)");
+    y.run(0.05);
+    let left = y.num("world:find('bridge').standing");
+    assert!((0.6..1.0).contains(&left), "{left} stands, the foot of a pier has to give way and nothing else yet");
+}
+#[test]
 fn rubble_lies_where_it_lay_after_loading() {
     let mut y = Yard::new("bridge_saved", BRIDGE);
     y.run(0.1);

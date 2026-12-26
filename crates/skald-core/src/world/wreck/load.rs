@@ -1,5 +1,5 @@
 use super::{
-    Chip, Tear, Wreck,
+    Chip, Smash, Tear, Wreck,
     gape::{OPEN, wider},
     holds,
     truss::BUDGET,
@@ -10,6 +10,8 @@ use glam::Vec3;
 const PRESS: f32 = 12.0;
 const ROUNDS: usize = 14;
 const CREAK: f32 = 0.18;
+const KNOCK: f32 = 0.5;
+const TOUCH: f32 = 0.1;
 
 impl Wreck {
     fn bear(&mut self, gravity: Vec3) -> Vec<(usize, f32)> {
@@ -65,6 +67,33 @@ impl Wreck {
     }
 }
 
+impl Wreck {
+    pub(super) fn knock(&mut self, s: &Smash) -> bool {
+        let push = s.impulse.with_y(0.0).length();
+        if !self.is_building() || push <= 0.0 {
+            return false;
+        }
+        let mut tied = vec![false; self.chips.len()];
+        for b in &self.bonds {
+            let of = &self.shards.bonds[b.of as usize];
+            (tied[of.a as usize], tied[of.b as usize]) = (true, true);
+        }
+        let falls = |k: &usize| {
+            let c = &self.chips[*k];
+            c.anchor && !tied[*k] && push >= KNOCK * c.mass && self.beside(*k, s.at) <= s.radius.max(TOUCH)
+        };
+        let all: Vec<usize> = (0..self.chips.len()).filter(falls).collect();
+        all.iter().for_each(|k| self.chips[*k].anchor = false);
+        !all.is_empty()
+    }
+    fn beside(&self, k: usize, at: Vec3) -> f32 {
+        let Some(l) = self.lump(&self.chips[k]).filter(|l| l.fixed && !l.dead) else { return f32::MAX };
+        let p = l.at.1.inverse() * (at - l.at.0);
+        let hull = self.shards.pieces[k].hull.iter().map(|q| *q * self.scale);
+        let (lo, hi) = hull.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), q| (lo.min(q), hi.max(q)));
+        if lo.cmple(hi).all() { p.clamp(lo, hi).distance(p) } else { f32::MAX }
+    }
+}
 impl World {
     pub(in crate::world) fn lose_footing(&mut self, id: u32) {
         let Some(w) = self.wrecks.list.get(&id) else { return };

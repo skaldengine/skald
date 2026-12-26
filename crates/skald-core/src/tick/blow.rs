@@ -61,8 +61,9 @@ impl World {
             let (r, momentum) = (d.radius * s, d.weight * s.powi(3) * d.smash.run);
             let spot = |h: &f32| e.pos + Vec3::Y * (d.height * h).max(d.step + d.radius) * s;
             let able = |id: u32| id != e.id && self.is_brittle(id);
+            let way = if held { v.normalize() * r * 0.5 } else { v * dt * AHEAD };
             let hit = |h: &f32| {
-                let Hit { entity, pos, normal, .. } = self.phys.strike(spot(h), v * dt * AHEAD, r, able)?;
+                let Hit { entity, pos, normal, .. } = self.phys.strike(spot(h), way, r, able)?;
                 Some((entity, pos, v.dot(normal).abs())).filter(|h| h.2 >= RUNS.0)
             };
             if let Some((entity, at, into)) = HEIGHTS.iter().find_map(hit) {
