@@ -9,7 +9,7 @@ skald [--game GAME] [--validate] COMMAND
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
-| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. With `SKALD_STEPS=1` in the environment every step runs strictly after the one before, and if the card stops working, the message names the step. Must stand before the command. |
+| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 `skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
 
@@ -48,7 +48,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |
-| `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step |
+| `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step. Also for a finished game. After such a crash the next three starts do it by themselves |
 | `SKALD_LATENCY` | `old`: the earlier rule for [low latency](upscaling.md#latency), only to compare the two |
 | `SKALD_NET` | `local`: nothing leaves this computer, for [tests of online games](networking.md#commands) |
 | `SKALD_LUA` | Folder with the Luau modules of the engine, for work on the engine: they are read from there and reloaded while running |
