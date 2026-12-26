@@ -1,5 +1,6 @@
 #![cfg(feature = "debug")]
 
+mod components;
 mod errors;
 mod parts;
 mod stage;

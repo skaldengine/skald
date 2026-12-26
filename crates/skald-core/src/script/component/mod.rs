@@ -143,6 +143,7 @@ impl Script {
         self.lua.app_data_ref::<Faults>().is_some_and(|f| !f.list.is_empty())
     }
     pub fn renew(&self) -> Result<()> {
+        self.awake()?;
         let _call = self.watch.call();
         super::code::forget();
         if let Some(known) = self.lua.app_data_ref::<Known>() {

@@ -21,7 +21,7 @@ pub use components::Components;
 pub use engine::{look, own};
 pub use fault::{At, Fault, closest};
 pub use field::{Field, Range, Want};
-pub use known::Known;
+pub use known::{Known, clash};
 pub use path::{DEPTH, Path};
 pub use place::Place;
 pub use read::read;

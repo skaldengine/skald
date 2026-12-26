@@ -45,6 +45,9 @@ impl<'t> Code<'t> {
         let pair = self.all[i].pair;
         if pair > i { pair + 1 } else { i + 1 }
     }
+    pub fn block_end(&self, at: usize) -> usize {
+        self.all[..at].iter().map(|t| t.pair).filter(|end| *end > at).min().unwrap_or(self.len())
+    }
     pub fn parts(&self, open: usize) -> Vec<(usize, usize)> {
         let end = self.all[open].pair;
         let (mut all, mut from, mut i) = (vec![], open + 1, open + 1);

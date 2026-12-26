@@ -2,6 +2,7 @@ local K = require("skald/component/kind")
 local L = { on = {} }
 local objects = L.on
 local now = _now
+local fault = _fault or function() end
 local ticks, draws, fresh = {}, {}, {}
 local busy, stale = false, false
 local fault, said = _fault or function() end, _objects.note
@@ -25,6 +26,10 @@ local function fail(c, what, text)
     l.on, l.over, l.broken, stale = false, true, what, true
     silence(c)
     _objects.fault(c.object, l.kind.word, what, text)
+end
+local function note(e)
+    fault(e)
+    return _objects.note(e)
 end
 local function run(c, what, f, ...)
     local before = now.of

@@ -33,8 +33,10 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | try one value without a file | `skald set material.gold.a.rough 0.4` |
 | put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
 | find an example of a feature | `skald recipe`, `skald recipe water` |
+| see one thing without what stands in front of it | `skald look --only boss` |
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
 | change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
+| let floating objects stand on what is below them | `skald object ground crate barrel` |
 | edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
@@ -57,7 +59,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what flickers in motion | `skald calm`, `skald calm --without all`, `skald docs calm` |
 | find what costs time | `skald perf` |
 | get a sound or music without a download | `skald sound list`, `skald --game mygame sound new step --like steps`, `skald sound new theme --like dark` |
-| make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land describe`, `skald land map` |
+| make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land add river -200,40 200,-30`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | get a model without a download | `skald model list`, `skald --game mygame model new box --like crate --wear 0.7` |
 | get a slash, a spell, an explosion | `skald effect list slash`, `skald --game mygame effect new cold_cut --like slash_sword --color 0.1,0.3,1` |
@@ -70,6 +72,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
 | find, add and update a package | `skald package search racing`, `skald package add racing`, `skald package why cars`, `skald docs packages` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
+| choose the shots of a cutscene by looking | `skald look …`, then `skald cutscene key opening --at 3` |
 | render a film | `skald film --to 10 -o cache/film.mp4` |
 | take a picture without dev mode | `skald shot --scene start --cam 0,2,6 --target 0,1,0 -o out.png` |
 
