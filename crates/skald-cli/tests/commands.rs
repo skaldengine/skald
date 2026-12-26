@@ -66,7 +66,10 @@ impl Project {
     fn skald(&self, line: &str) -> Result<Value, String> {
         let out = self.command(env!("CARGO_BIN_EXE_skald")).args(line.split_whitespace()).output().unwrap();
         let [said, wrong] = [&out.stdout, &out.stderr].map(|b| String::from_utf8_lossy(b).into_owned());
-        if out.status.success() { Ok(serde_json::from_str(&said).unwrap_or(json!(said))) } else { Err(wrong) }
+        let answer = serde_json::from_str(&said).unwrap_or(json!(said));
+        let good = if answer["review"] == "waiting" { 3 } else { 0 };
+        let code = out.status.code();
+        if code == Some(good) { Ok(answer) } else { Err(format!("ended with {code:?}: {said}{wrong}")) }
     }
     fn works(&self, line: &str) -> Value {
         self.skald(line).unwrap_or_else(|e| panic!("{line}: {e}"))
