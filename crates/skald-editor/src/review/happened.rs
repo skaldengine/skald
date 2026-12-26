@@ -17,7 +17,7 @@ pub(super) struct At {
 }
 
 impl Editor {
-    pub fn catch_up(&mut self) {
+    pub fn hear(&mut self) {
         let (p, select) = (&self.docs.p, &self.select);
         let Pending { news, ways, proposals, .. } = &mut self.review;
         let now = At {

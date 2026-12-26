@@ -18,7 +18,7 @@ fn run(h: &mut Hand, name: &str, args: Value) -> Result<Value, String> {
     Ok(Value::Object(answer.more))
 }
 fn told(h: &mut Hand) -> Vec<String> {
-    h.shell.ed.catch_up();
+    h.shell.ed.hear();
     h.shell.ed.review.news.tell(&claude())
 }
 
@@ -52,7 +52,7 @@ fn an_agent_sees_what_the_human_selected_and_shows_something_else() {
     assert_eq!((&state["scene"], &state["selected"]), (&json!("street"), &json!(["lamp"])));
     assert_eq!((&state["review"], &state["playing"]), (&json!("after"), &json!("no")));
 
-    h.shell.ed.catch_up();
+    h.shell.ed.hear();
     h.shell.ed.review.news.greet(&claude());
     assert_eq!(run(&mut h, "editor.show", json!({"what": "bench"})).unwrap()["shown"], json!(["bench"]));
     assert!(told(&mut h).is_empty());
@@ -79,7 +79,7 @@ fn an_agent_sees_what_the_human_selected_and_shows_something_else() {
 fn an_agent_hears_what_the_human_took_back() {
     let (_place, mut h) = street("took_back", &[(SCENE, LAMP)]);
     let lamp = pick(&mut h, "lamp");
-    h.shell.ed.catch_up();
+    h.shell.ed.hear();
     h.shell.ed.review.news.greet(&claude());
     does(&mut h, &Author::human(), lamp, "pos", json!([2, 0, 0]));
     assert_eq!(told(&mut h), ["human: lamp pos [1,0,0] → [2,0,0]"]);

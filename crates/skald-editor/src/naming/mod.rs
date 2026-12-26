@@ -83,7 +83,7 @@ fn turned(
     step: &mut dyn FnMut(&mut Project) -> Option<String>,
 ) -> Result<Option<String>> {
     let clean = !cx.ed.docs.p.is_dirty();
-    cx.ed.catch_up();
+    cx.ed.hear();
     let (mut last, mut named, mut trouble, mut again) = (None, false, None, vec![]);
     for _ in 0..n {
         let p = &mut cx.ed.docs.p;

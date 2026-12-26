@@ -6,13 +6,13 @@ use skald_edit::actions::{Action, Args, Effect, Kind, Who, act};
 use skald_editor::{Editor, buttons::object::named};
 
 pub(super) fn answer(ed: &mut Editor, r: &Request, work: impl FnOnce(&mut Editor) -> Result<Value>) -> Result<Value> {
-    ed.catch_up();
+    ed.hear();
     let is_dry = r.args.get("dry") == Some(&json!(true));
     let effect = acts::find(&r.cmd)?.effect;
     ed.review.news.may(&r.by, !is_dry && matches!(effect, Effect::Changes | Effect::Shows))?;
     ed.review.news.greet(&r.by);
     let out = work(ed);
-    ed.catch_up();
+    ed.hear();
     let mut out = out?;
     if r.by.kind == Who::Agent {
         let news = ed.review.news.tell(&r.by);
@@ -62,7 +62,7 @@ pub(super) fn selected(ed: &Editor, action: &Action, mut args: Args) -> Result<A
     Ok(args)
 }
 pub(super) fn meanwhile(ed: &mut Editor, folder: &Folder, r: &Request, args: &Args) -> Result<()> {
-    ed.catch_up();
+    ed.hear();
     let action = acts::find(&r.cmd)?;
     let can_clash = action.group() != "edit" && action.all_args().any(|a| a.name == "over");
     if !can_clash || args.yes("over") || ed.review.news.is_quiet(&r.by) {
