@@ -68,7 +68,7 @@ An [entity](scene-format.md#entity-a-thing) with a `collider` and a `mass` above
 | `drag`, `spin_drag` | 0.15, 0.4 | How strongly air slows the flight and the spin, per second |
 | `lock` | `[]` | Axes of the world along which a loose thing never moves: `x`, `y`, `z`, `turn`, `turn_x`, `turn_y`, `turn_z` |
 | `center` | middle of the shape | Centre of mass in the axes of the thing. Low down, a figure always rights itself. |
-| `belt` | – | Fixed things: the surface runs like a conveyor belt, m/s in the axes of the thing. It carries loose things and characters. |
+| `belt` | – | Fixed things and shapes that are a part of a body: the surface runs like a conveyor belt, m/s in the axes of the thing. It carries loose things and characters, characters only while the thing itself stands still. |
 | `carries` | false | Characters stand on it although it weighs less than 25 kg. Planks of a `[[rope]]` with `box` always do. |
 
 Characters kick light things aside and push heavy ones. From 25 kg on, a loose thing stops them and carries whoever stands on it.

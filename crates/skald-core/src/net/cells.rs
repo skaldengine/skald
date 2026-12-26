@@ -168,7 +168,7 @@ pub fn value(
     })
 }
 pub fn is_solid(e: &Entity) -> Option<bool> {
-    e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on))
+    e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.wish))
 }
 pub fn same_since(old: i32, new: i32) -> bool {
     let d = (new as i64 - old as i64).rem_euclid(TURN);

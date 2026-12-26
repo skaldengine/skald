@@ -3856,6 +3856,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "skald-work",
  "twox-hash",
  "zstd",
 ]
