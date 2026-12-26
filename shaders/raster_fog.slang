@@ -5,6 +5,7 @@
 #include "haze.slang"
 #include "mist_shape.slang"
 #include "noise.slang"
+#include "sun_shadow.slang"
 #include "view.slang"
 
 struct Push {
@@ -59,8 +60,9 @@ void fog_columns(uint3 id: SV_DispatchThreadID) {
         float dz = end - last, rise = d.y * along;
         float3 p = f.cam + d * (mid * along);
         float low = low_share(f, f.cam.y + rise * last, f.cam.y + rise * end);
-        float4 den = density(f, p, low, max(wide * mid, dz * .5));
-        float3 l = f.sun_color * (phase * cloud_shade(f, p) * (1 - indoor_at(f, p))) + ambient_fog(f, p);
+        float cell = max(wide * mid, dz * .5), sun = cloud_shade(f, p) * sun_in_air(f, p, cell);
+        float4 den = density(f, p, low, cell);
+        float3 l = f.sun_color * (phase * sun) + ambient_fog(f, p);
         float gone = exp(-den.a * dz);
         c += l * sand * den.rgb * (t * (1 - gone) / den.a);
         t *= gone;
