@@ -28,6 +28,7 @@ struct Shown {
     tint: Option<Color32>,
     active: bool,
     works: bool,
+    seen: bool,
     changed: bool,
     copy: bool,
 }
@@ -62,13 +63,15 @@ fn shown(cx: &Cx, all: &Objects, i: usize) -> Shown {
     let more = made.filter(|m| *m != title).unwrap_or_default().to_string();
     let lamp = values.has("light") && !values.has("model") && !values.has("character");
     let color = values.get("light.color").or_else(|| p.default_of("light.color")).filter(|_| lamp);
-    let above = std::iter::successors(all.parent(i), |i| all.parent(*i));
+    let line: Vec<usize> = std::iter::successors(Some(i), |i| all.parent(*i)).collect();
+    let hidden = |i: &usize| p.object_item(all, *i).is_some_and(|item| cx.ed.select.is_hidden(item));
     Shown {
         more,
         icon: order::strongest(&values),
         tint: color.as_ref().and_then(crate::pose::vec3).map(words::bright),
         active: values.is_active(),
-        works: values.is_active() && above.into_iter().all(|i| p.object_values(all, i).is_active()),
+        works: line.iter().all(|i| p.object_values(all, *i).is_active()),
+        seen: !line.iter().any(hidden),
         changed: p.differs(all, i) || all.is_added(i),
         copy,
         title,
@@ -91,7 +94,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     let over = resp.contains_pointer() || cx.ed.select.hover == Some(item);
     back(ui, r, (on, over, cx.ed.select.primary() == Some(item)), k, line);
     let foreign = cx.ed.review.has(item.thing) || cx.ed.sync.foreign.contains_key(&item.thing);
-    let ink = match (!row.works || cx.ed.select.hidden.contains(&item.thing), all.is_lost(i), foreign, on) {
+    let ink = match (!row.works || !row.seen, all.is_lost(i), foreign, on) {
         (true, ..) => theme::FAINT,
         (_, true, ..) => theme::BAD,
         (_, _, true, _) => theme::AGENT,
@@ -99,7 +102,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
         _ => theme::TEXT,
     };
     let g = ui.painter();
-    let tint = row.tint.filter(|_| row.works).unwrap_or(if on || foreign { ink } else { theme::WEAK });
+    let tint = row.tint.filter(|_| row.works && row.seen).unwrap_or(if on || foreign { ink } else { theme::WEAK });
     g.text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, row.icon, FontId::proportional(14.5), tint);
     let room = (r.right() - left - 36.0 - 72.0).max(10.0);
     let title = g.layout_no_wrap(row.title.clone(), FontId::proportional(12.5), ink);
@@ -119,7 +122,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     if active(ui, r, item, &row.title, row.active, near || on) {
         cx.ed.act_on("object.set", &[item], json!({ "key": "active", "value": !row.active }));
     }
-    if all.own(i).is_some() && !all.is_root(i) {
+    if !all.is_root(i) {
         switch(ui, cx, item, r, 0, near, &row.title);
         switch(ui, cx, item, r, 1, near, &row.title);
     }
@@ -214,7 +217,7 @@ fn active(ui: &Ui, r: Rect, item: Item, title: &str, on: bool, near: bool) -> bo
 fn switch(ui: &Ui, cx: &mut Cx, item: Item, r: Rect, k: usize, near: bool, title: &str) {
     let s = &mut cx.ed.select;
     let set = if k == 0 { &mut s.hidden } else { &mut s.locked };
-    let on = set.contains(&item.thing);
+    let on = set.contains(&item);
     if !on && !near {
         return;
     }
@@ -224,9 +227,9 @@ fn switch(ui: &Ui, cx: &mut Cx, item: Item, r: Rect, k: usize, near: bool, title
     paint(ui, &hit, icons[k][on as usize], on);
     if hit.clicked() {
         if on {
-            set.remove(&item.thing)
+            set.remove(&item)
         } else {
-            set.insert(item.thing)
+            set.insert(item)
         };
     }
 }
@@ -241,18 +244,25 @@ pub fn made(ui: &mut Ui, line: &Line, k: usize) -> Option<Act> {
     ui.painter().text(at, Align2::LEFT_CENTER, "Made by scripts", FontId::proportional(12.0), theme::WEAK);
     resp.on_hover_text("These are gone when the game stops").clicked().then_some(Act::Fold)
 }
-pub fn running(ui: &mut Ui, cx: &mut Cx, id: u32, line: &Line, k: usize) {
-    let Some(title) = live::read(cx, id, live::title) else { return };
+pub fn running(ui: &mut Ui, cx: &mut Cx, id: u32, line: &Line, k: usize) -> Option<Act> {
+    let (title, icon) = live::read(cx, id, |e| (live::title(e), live::icon(e)))?;
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
     resp.named(Role::Row, &title).level(line.depth.into());
+    if let Some(open) = line.open {
+        resp.unfolds(open);
+    }
     back(ui, r, (false, resp.hovered(), false), k, line);
-    let font = egui::RichText::new(&title).italics().size(12.5).color(theme::FAINT);
-    let text = egui::WidgetText::from(font).into_galley(ui, None, r.width() - 40.0, egui::TextStyle::Body);
-    ui.painter().galley(pos2(r.left() + 42.0, r.center().y - text.size().y / 2.0), text, theme::FAINT);
+    let left = r.left() + 6.0 + line.depth as f32 * 14.0;
+    let font = FontId::proportional(14.5);
+    ui.painter().text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, icon, font, theme::FAINT);
+    let font = egui::RichText::new(&title).italics().size(12.5).color(theme::WEAK);
+    let text = egui::WidgetText::from(font).into_galley(ui, None, r.right() - left - 44.0, egui::TextStyle::Body);
+    ui.painter().galley(pos2(left + 36.0, r.center().y - text.size().y / 2.0), text, theme::WEAK);
     resp.context_menu(|ui| {
         if ui.button("Keep in the scene").clicked() {
             live::keep(cx, id);
             ui.close();
         }
     });
+    resp.clicked().then_some(Act::Fold)
 }

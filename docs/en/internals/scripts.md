@@ -10,6 +10,7 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | `scripts/check_shaders.sh` | Compiles all entry points at once. `JOBS`: how many at a time, `SKALD_SLANGC`: another compiler |
 | `python scripts/check_guides.py [FOLDER]` | Makes a new game for each guide of `docs/en`, follows it to the letter, runs `skald check` and `skald test`. `--only NAME`, `--keep`, `--skald PROGRAM`. No graphics card |
 | `scripts/check_editor.sh [NAME â€¦]` | Operates the editor without a window after the steps in `crates/skald-cli/tests/editor/`. Pictures land in `cache/editor/test/` |
+| `scripts/editor_yard.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the editor with a small yard made of objects: tree, inspector, prefab, dragging, handles, objects of a script. The scene and the steps are in `crates/skald-cli/tests/editor/yard/`, the same steps run without a graphics card in `cargo test`. On GitHub: `gh workflow run pictures.yml --ref BRANCH -f editor=yard -f kinds=none` |
 | `python scripts/test_inspect.py [PROGRAM]` | `skald inspect` has to find every mistake that was put into a scene on purpose, and nothing else |
 | `python scripts/try_engine.py FOLDER_OR_ARCHIVE` | Shows that a packed engine needs nothing else: it makes, checks, plays, builds and starts a game in a fresh folder. `--no-gpu`, `--keep` |
 | `scripts/server/try.sh FOLDER` | Installs a built server as a service and in a container, updates it, takes it away again. Changes the computer, needs sudo, systemd and docker. Only for CI |

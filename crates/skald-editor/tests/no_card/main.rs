@@ -1,3 +1,4 @@
+mod deeds;
 mod files;
 mod layouts;
 mod objects;

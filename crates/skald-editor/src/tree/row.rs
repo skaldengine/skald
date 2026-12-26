@@ -72,7 +72,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
         g.text(pos2(left + 7.0, r.center().y), Align2::CENTER_CENTER, c, FontId::proportional(10.5), theme::WEAK);
     }
     let foreign = item.is_some_and(|i| cx.ed.review.has(i.thing) || cx.ed.sync.foreign.contains_key(&i.thing));
-    let gone = item.is_some_and(|i| cx.ed.select.hidden.contains(&i.thing));
+    let gone = item.is_some_and(|i| cx.ed.select.is_hidden(i));
     let ink = match (gone, foreign, on) {
         (true, ..) => theme::FAINT,
         (_, true, _) => theme::AGENT,
@@ -152,6 +152,7 @@ fn drag(ui: &Ui, cx: &Cx, n: &Node, resp: &egui::Response, r: Rect) -> Option<Ac
 fn switch(ui: &mut Ui, cx: &mut Cx, t: ThingId, r: Rect, k: usize, over: bool) -> bool {
     let s = &mut cx.ed.select;
     let set = if k == 0 { &mut s.hidden } else { &mut s.locked };
+    let t = Item::from(t);
     let on = set.contains(&t);
     if !on && !over {
         return false;

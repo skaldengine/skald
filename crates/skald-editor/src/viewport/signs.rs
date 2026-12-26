@@ -64,7 +64,7 @@ impl Signs {
     pub fn find(&self, cx: &Cx, p: &Proj, m: Pos2) -> Option<Item> {
         let sel = &cx.ed.select;
         let near = |s: &&Sign| p.at(s.at).is_some_and(|a| (a - m).abs().max_elem() < HALF && small(p, s) > 0.35);
-        let free = |s: &&Sign| !sel.locked.contains(&s.item.thing) && !sel.hidden.contains(&s.item.thing);
+        let free = |s: &&Sign| !sel.is_locked(s.item) && !sel.is_hidden(s.item);
         let far = |s: &&Sign| p.cam.pos.distance_squared(s.at);
         self.all.iter().filter(near).filter(free).min_by(|a, b| far(a).total_cmp(&far(b))).map(|s| s.item)
     }

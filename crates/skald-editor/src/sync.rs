@@ -43,7 +43,7 @@ pub struct Sync {
     drawn: BTreeSet<String>,
     shown: Weak<RefCell<World>>,
     text: Option<Box<SceneDesc>>,
-    hidden: HashSet<ThingId>,
+    hidden: HashSet<Item>,
     pub posed: bool,
     outside: bool,
     pub foreign: HashMap<ThingId, Instant>,
@@ -211,10 +211,11 @@ impl Editor {
             return false;
         }
         let mut w = live.game.world.borrow_mut();
-        for t in want.symmetric_difference(&self.sync.hidden) {
-            for id in self.docs.map.ids(Item::from(*t)) {
-                let own = self.docs.map.deep.get(&id).copied().unwrap_or(Item::from(*t));
-                let show = !want.contains(t) && self.docs.p.value(own, "visible").is_none_or(|v| v != false);
+        let off: HashSet<u32> = want.iter().flat_map(|i| self.docs.map.ids(*i)).collect();
+        for i in want.symmetric_difference(&self.sync.hidden) {
+            for id in self.docs.map.ids(*i) {
+                let own = self.docs.map.deep.get(&id).copied().unwrap_or(*i);
+                let show = !off.contains(&id) && self.docs.p.value(own, "visible").is_none_or(|v| v != false);
                 if let Some(e) = w.get_mut(id) {
                     e.visible = show;
                 }

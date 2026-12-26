@@ -33,6 +33,12 @@ impl Default for Hand {
         Self { events: vec![], mods, mouse, notes: Notes::default() }
     }
 }
+pub fn modifiers(keys: &str) -> Result<Modifiers> {
+    if keys.is_empty() {
+        return Ok(Modifiers::NONE);
+    }
+    Ok(Chord::parse(&format!("{keys}+A")).with_context(|| format!("'{keys}' are not modifier keys"))?.mods)
+}
 
 pub trait Hands {
     fn hand(&mut self) -> &mut Hand;
@@ -120,12 +126,15 @@ impl dyn Hands + '_ {
         self.hold(Modifiers::NONE)?;
         self.frames(2)
     }
-    pub fn drag(&mut self, [from, to]: [&Spot; 2], b: PointerButton, keys: &str, steps: u32) -> Result<()> {
-        let mods = if keys.is_empty() {
-            Modifiers::NONE
-        } else {
-            Chord::parse(&format!("{keys}+A")).with_context(|| format!("'{keys}' are not modifier keys"))?.mods
-        };
+    pub fn drag(
+        &mut self,
+        [from, to]: [&Spot; 2],
+        b: PointerButton,
+        keys: &str,
+        steps: u32,
+        shot: Option<&Path>,
+    ) -> Result<()> {
+        let mods = modifiers(keys)?;
         let (a, z) = (self.spot(from)?, self.spot(to)?);
         self.hold(mods)?;
         self.go(a)?;
@@ -135,6 +144,7 @@ impl dyn Hands + '_ {
             self.go(a.lerp(z, i as f32 / steps.max(1) as f32))?;
         }
         self.frames(2)?;
+        shot.map_or(Ok(()), |p| self.shot(p))?;
         self.press(b, false)?;
         self.hold(Modifiers::NONE)?;
         self.frames(3)

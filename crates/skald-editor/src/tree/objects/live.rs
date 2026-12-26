@@ -1,45 +1,118 @@
-use crate::editor::Cx;
-use skald_core::world::Entity;
-use skald_edit::{Value, json};
+use crate::{editor::Cx, edits::objects::add_free, inspector::objects::order, pose, theme::icons};
+use skald_core::{
+    scene::{EntityDesc, Scale, object},
+    world::{Entity, World},
+};
+use skald_edit::{Item, Project, Value, json};
+use std::collections::HashSet;
 
-pub fn list(cx: &Cx) -> Vec<u32> {
+pub type Made = (u32, Option<u32>);
+
+struct Keep {
+    name: String,
+    prefab: Option<String>,
+    with: Value,
+    below: Vec<Keep>,
+}
+
+pub fn list(cx: &Cx) -> Vec<Made> {
     let Some(live) = cx.live.as_ref().filter(|_| cx.ed.play.on()) else { return vec![] };
     let known = &cx.ed.docs.map.item;
-    live.game.world.borrow().entities.iter().map(|e| e.id).filter(|id| !known.contains_key(id)).collect()
+    let w = live.game.world.borrow();
+    let ids: Vec<u32> = w.entities.iter().map(|e| e.id).filter(|id| !known.contains_key(id)).collect();
+    let made: HashSet<u32> = ids.iter().copied().collect();
+    ids.into_iter().map(|id| (id, w.tree.parent(id).filter(|up| made.contains(up)))).collect()
 }
 pub fn title(e: &Entity) -> String {
     match (e.name.is_empty(), e.model.is_empty()) {
-        (false, _) => e.name.clone(),
+        (false, _) => last(&e.name).into(),
         (_, false) => format!("{} {}", e.model, e.id),
         _ => format!("object {}", e.id),
     }
+}
+pub fn icon(e: &Entity) -> &'static str {
+    let all = [
+        ("character", e.char.is_some()),
+        ("light", e.light.is_some()),
+        ("fire", e.fire.is_some()),
+        ("effect", e.effect.is_some()),
+        ("sprite", e.sprite.is_some()),
+        ("model", !e.model.is_empty()),
+    ];
+    all.iter().find(|one| one.1).map_or(icons::CUBE_TRANSPARENT, |one| order::icon(one.0))
+}
+fn last(name: &str) -> &str {
+    name.rsplit('/').next().unwrap_or(name)
 }
 pub fn read<T>(cx: &Cx, id: u32, f: impl FnOnce(&Entity) -> T) -> Option<T> {
     let live = cx.live.as_ref()?;
     let w = live.game.world.borrow();
     w.get(id).map(f)
 }
-fn values(e: &Entity) -> Value {
-    let short = |n: f32, by: f64| (n as f64 * by).round() / by;
-    let turn = crate::pose::degrees(e.rot, glam::Vec3::ZERO);
-    let mut with = json!({ "pos": crate::pose::round(e.pos, 1000.0) });
-    if turn.length() > 0.01 {
-        with["rot"] = crate::pose::round(turn, 100.0);
+fn from(w: &World, id: u32) -> Option<&str> {
+    let file = &w.get(id)?.origin.as_ref()?.root().file;
+    file.strip_prefix("prefabs/")?.strip_suffix(".toml")
+}
+fn prefab(w: &World, id: u32) -> Option<&str> {
+    let bare = w.get(id).is_some_and(|e| e.origin.is_none() && e.model.is_empty());
+    let first = || w.tree.children(id).iter().find_map(|c| from(w, *c)).filter(|_| bare);
+    let name = from(w, id).or_else(first)?;
+    let inside = w.tree.parent(id).is_some_and(|up| prefab(w, up) == Some(name));
+    (!inside).then_some(name)
+}
+fn stands(d: &EntityDesc, with: &mut Value) {
+    with["pos"] = pose::round(d.pos, 1000.0);
+    let turn = d.rot.into();
+    if d.quat().angle_between(glam::Quat::IDENTITY) > 2e-4 {
+        with["rot"] = pose::round(turn, 100.0);
     }
-    if e.scale != glam::Vec3::ONE {
-        let one = e.scale.x == e.scale.y && e.scale.y == e.scale.z;
-        with["scale"] = if one { json!(short(e.scale.x, 1000.0)) } else { crate::pose::round(e.scale, 1000.0) };
+    let scale = d.scale.vec();
+    if !scale.abs_diff_eq(glam::Vec3::ONE, 1e-4) {
+        let all = pose::round(scale, 1000.0);
+        with["scale"] = if all[0] == all[1] && all[1] == all[2] { all[0].clone() } else { all };
     }
-    if !e.model.is_empty() {
-        with["model"] = e.model.as_str().into();
+}
+fn differs(w: &World, d: &EntityDesc, name: &str) -> Value {
+    let root = w.scene.prefabs.get(name).and_then(|p| p.entity.first());
+    let root = root.filter(|e| e.hang.as_ref().is_some_and(|h| h.is_root));
+    root.map_or_else(|| json!({}), |root| Value::Object(object::changed(d, root)))
+}
+fn look(w: &World, id: u32, inside: bool) -> Option<Keep> {
+    let mut d = w.desc_of(id)?;
+    let link = w.tree.link(id);
+    if inside && link.socket.is_root() {
+        let (yaw, pitch, roll) = link.local.rot.to_euler(glam::EulerRot::YXZ);
+        d.pos = link.local.pos;
+        d.rot = [yaw, pitch, roll].map(f32::to_degrees);
+        d.scale = Scale::Each(link.local.scale.into());
     }
-    with
+    let prefab = prefab(w, id).map(String::from);
+    let mut with = match &prefab {
+        Some(name) => differs(w, &d, name),
+        None => Value::Object(object::written(&d)),
+    };
+    stands(&d, &mut with);
+    if !link.active {
+        with["active"] = false.into();
+    }
+    let part = |c: &u32| prefab.as_deref().is_some_and(|name| from(w, *c) == Some(name));
+    let below = w.tree.children(id).iter().filter(|c| !part(c)).filter_map(|c| look(w, *c, true)).collect();
+    let name = last(&d.name).split('#').next().filter(|n| !n.is_empty()).or(prefab.as_deref()).unwrap_or(&d.model);
+    Some(Keep { name: name.into(), prefab, with, below })
+}
+fn write(p: &mut Project, file: &str, parent: Option<Item>, keep: Keep) -> anyhow::Result<Item> {
+    let new = add_free(p, file, parent, &keep.name, keep.prefab.as_deref(), keep.with)?;
+    for child in keep.below {
+        write(p, file, Some(new), child)?;
+    }
+    Ok(new)
 }
 pub fn keep(cx: &mut Cx, id: u32) {
-    let Some((name, with)) = read(cx, id, |e| (e.name.clone(), values(e))) else { return };
+    let Some(live) = cx.live.as_ref() else { return };
+    let Some(keep) = look(&live.game.world.borrow(), id, false) else { return };
     let file = cx.ed.docs.main();
-    let made = cx.ed.edit("", |p| crate::edits::objects::add_free(p, &file, None, &name, with));
-    if let Some(item) = made {
+    let label = format!("Keep {}", if keep.name.is_empty() { "an object" } else { &keep.name });
+    if let Some(item) = cx.ed.edit(&label, |p| write(p, &file, None, keep)) {
         cx.ed.select.only(item);
     }
 }
