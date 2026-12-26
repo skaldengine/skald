@@ -1,0 +1,18 @@
+[
+  {"settle": 60},
+  {"click": {"element": "door", "kind": "row", "inside": "Hierarchy"}},
+  {"click": {"element": "Add component", "kind": "button", "inside": "Inspector"}},
+  {"wait": 10},
+  {"type": "door"},
+  {"wait": 5},
+  {"key": "Enter"},
+  {"wait": 20},
+  {"tree": {"file": "seen/inspector_door.txt", "inside": "Inspector"}},
+  {"click": {"element": "Move", "kind": "number", "inside": "Inspector", "nth": 2}},
+  {"type": "-2.6"},
+  {"key": "Enter"},
+  {"wait": 5},
+  {"key": "Ctrl+S"},
+  {"wait": 10},
+  {"file": {"path": "scenes/start.toml", "has": ["-2.6"]}}
+]

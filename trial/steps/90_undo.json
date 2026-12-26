@@ -1,0 +1,22 @@
+[
+  {"settle": 60},
+  {"click": {"element": "west", "kind": "row", "inside": "Hierarchy"}},
+  {"key": "Delete"},
+  {"wait": 5},
+  {"click": {"element": "east", "kind": "row", "inside": "Hierarchy"}},
+  {"key": "Delete"},
+  {"wait": 5},
+  {"click": {"element": "south", "kind": "row", "inside": "Hierarchy"}},
+  {"click": {"element": "Position", "kind": "number", "inside": "Inspector", "nth": 1}},
+  {"type": "1"},
+  {"key": "Enter"},
+  {"wait": 5},
+  {"key": "Ctrl+Z"},
+  {"wait": 5},
+  {"key": "Ctrl+Z"},
+  {"wait": 5},
+  {"key": "Ctrl+Z"},
+  {"wait": 10},
+  {"check": {"element": "west", "kind": "row", "inside": "Hierarchy"}},
+  {"check": {"element": "east", "kind": "row", "inside": "Hierarchy"}}
+]

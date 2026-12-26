@@ -1,0 +1,68 @@
+name: Trial
+on:
+  push:
+    branches: [try-editor-first-game]
+permissions:
+  contents: read
+concurrency:
+  group: trial-editor
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 1
+  CARGO_TERM_COLOR: never
+  ENGINE: editor-first-game-1
+jobs:
+  play:
+    name: A small game by clicks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - id: engine
+        uses: actions/cache/restore@v6
+        with:
+          path: engine
+          key: ${{ env.ENGINE }}
+      - id: tools
+        if: steps.engine.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup
+        with:
+          shaders: false
+      - if: steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: |
+          python3 scripts/ci/stamp.py restore
+          cargo build --locked --profile fast --workspace --bins
+          mkdir -p engine && cp $(find target/fast -maxdepth 1 -type f -executable) engine/
+          cp -r packages engine/packages
+          ls -la engine
+      - if: steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: engine
+          key: ${{ env.ENGINE }}
+      - if: steps.engine.outputs.cache-hit == 'true'
+        run: |
+          rm -rf packages && cp -r engine/packages packages
+          sudo apt-get install -y --no-install-recommends libasound2t64 libudev1 > /dev/null || (sudo apt-get update > /dev/null && sudo apt-get install -y libasound2t64)
+      - run: timeout 1500 python3 trial/play.py engine/skald "$RUNNER_TEMP/games"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: trial
+          path: trial-out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: game
+          path: |
+            ${{ runner.temp }}/games/court

@@ -1,0 +1,12 @@
+[
+  {"settle": 60},
+  {"click": {"element": "File", "kind": "button"}},
+  {"wait": 10},
+  {"tree": {"file": "seen/file_menu.txt"}},
+  {"click": {"element": "Build the game", "kind": "button"}},
+  {"wait": 30},
+  {"tree": {"file": "seen/build.txt", "inside": "Build"}},
+  {"click": {"element": "Only check", "kind": "button", "inside": "Build"}},
+  {"await": " found"},
+  {"tree": {"file": "seen/build_checked.txt", "inside": "Build"}}
+]

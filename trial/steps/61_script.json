@@ -1,0 +1,14 @@
+[
+  {"settle": 60},
+  {"run": "scene.script"},
+  {"wait": 30},
+  {"tree": {"file": "seen/scene_script.txt", "inside": "Scripts"}},
+  {"click": "local function again"},
+  {"wait": 5},
+  {"key": "Home"},
+  {"type": "local U = require(\"skald/ui\")\nfunction start()\n    U.show(\"hud\", U.screen(\"hud\", {\n        values = function() return { coins = store.coins or 0 } end,\n    }))\nend\n\n"},
+  {"wait": 30},
+  {"key": "Ctrl+S"},
+  {"wait": 10},
+  {"file": {"path": "scripts/start.luau", "has": ["U.show(\"hud\"", "local function again"]}}
+]

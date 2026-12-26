@@ -1,0 +1,12 @@
+[
+  {"wait": 20},
+  {"click": {"element": "mygame"}},
+  {"key": "Ctrl+A"},
+  {"type": "court"},
+  {"click": {"element": "Empty"}},
+  {"wait": 5},
+  {"click": {"element": "Create project"}},
+  {"settle": 240},
+  {"see": "File"},
+  {"tree": {"file": "seen/first.txt"}}
+]
