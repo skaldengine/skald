@@ -48,3 +48,12 @@ fn a_package_in_use_says_where_and_can_still_go() {
     assert_eq!(ended.still.unwrap().args(), ["package", "remove", "--anyway", "--", "racing"]);
     assert_eq!(answer(false, "", " ").err().unwrap(), "It ended without a reason");
 }
+#[test]
+fn after_an_order_the_window_waits_for_a_list_that_began_later() {
+    let mut all = Packages { behind: true, ..Packages::default() };
+    all.looked(Ok(Told::default()));
+    assert!(all.is_behind(), "this list was asked for before the order was done");
+    all.stand = Some([None; 4]);
+    all.looked(Ok(Told::default()));
+    assert!(!all.is_behind());
+}
