@@ -44,7 +44,12 @@ debug = false
 
 [profile.release]
 debug = false
-codegen-units = 16
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
 
-[profile.release.package."*"]
-codegen-units = 4
+[profile.release.package.rapier2d]
+opt-level = 3
+
+[profile.release.package.skald-2d]
+opt-level = 3
