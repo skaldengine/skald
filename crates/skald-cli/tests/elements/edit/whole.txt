@@ -76,8 +76,6 @@ window
     group "Symbols"
       mark "lamp"
   bar "Find"
-    button "Library"
-    button "Close"
     button "Files"
     button "Close"
     button "Console"

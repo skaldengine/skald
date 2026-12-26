@@ -1,10 +1,28 @@
 use super::declared;
 use crate::{
     files,
-    scene::object::{Components, Owner},
+    scene::object::{Component, Components, Owner},
+    script::component::BUILT,
 };
 use skald_packages::Packages;
-use std::path::PathBuf;
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{LazyLock, Mutex, PoisonError},
+};
+
+type Made = Result<Component, String>;
+static KNOWN: LazyLock<Mutex<HashMap<String, (String, Made)>>> = LazyLock::new(Default::default);
+
+fn once(name: &str, from: &Owner, file: &str, text: &str) -> Made {
+    let lock = || KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((_, made)) = lock().get(file).filter(|(old, _)| old == text) {
+        return made.clone();
+    }
+    let made = declared(name, from.clone(), file, text);
+    lock().insert(file.into(), (text.into(), made.clone()));
+    made
+}
 
 pub struct Found {
     pub all: Components,
@@ -13,6 +31,10 @@ pub struct Found {
 
 pub fn gather(packs: &Packages) -> Found {
     let mut found = Found { all: Components::engine(), failed: vec![] };
+    for (name, text) in BUILT {
+        let made = once(name, &Owner::Engine, &format!("skald/components/{name}.luau"), text);
+        found.take(made);
+    }
     for p in packs.list.iter() {
         let place = format!("packages/{}/components", p.info.name);
         found.read(p.list("components"), &Owner::Package(p.info.name.clone()), &place);
@@ -27,10 +49,12 @@ impl Found {
             let name = path.file_stem().unwrap_or_default().to_string_lossy();
             let file = format!("{place}/{name}.luau");
             let text = files::read_to_string(path).map_err(|e| format!("{file}: {e}"));
-            let made = text.and_then(|t| declared(&name, from.clone(), &file, &t));
-            if let Err(e) = made.and_then(|c| self.all.add(c)) {
-                self.failed.push(e);
-            }
+            self.take(text.and_then(|t| once(&name, from, &file, &t)));
+        }
+    }
+    fn take(&mut self, made: Made) {
+        if let Err(e) = made.and_then(|c| self.all.add(c)) {
+            self.failed.push(e);
         }
     }
 }

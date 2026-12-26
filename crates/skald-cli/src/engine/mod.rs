@@ -11,6 +11,7 @@ mod prefs;
 mod ripen;
 mod slots;
 mod stock;
+mod stop;
 mod stream;
 mod supply;
 mod thrift;
@@ -73,6 +74,8 @@ pub struct Engine {
     snapping: Option<String>,
     pub flat: aside::Shown,
     land: Option<land::Ground>,
+    #[cfg(feature = "dev")]
+    held: Option<skald_core::script::debug::Held>,
 }
 impl Engine {
     pub fn new(
@@ -116,6 +119,8 @@ impl Engine {
             snapping: None,
             flat: None,
             land: None,
+            #[cfg(feature = "dev")]
+            held: None,
             moving: Default::default(),
         }
     }
@@ -126,18 +131,22 @@ impl Engine {
         Self::new(gpu, l, size, Default::default())
     }
 
-    pub fn tick(&mut self, mut i: Input) -> Result<()> {
+    pub fn tick(&mut self, i: Input) -> Result<()> {
+        let Some(i) = self.ready(i)? else { return Ok(()) };
+        self.game.tick(&self.a, i, self.size)?;
+        self.ticked()
+    }
+    fn ready(&mut self, mut i: Input) -> Result<Option<Input>> {
         if self.waiting.is_some() {
             self.wait(Duration::from_millis(12))?;
             if self.waiting.is_some() {
-                return Ok(());
+                return Ok(None);
             }
         }
         if i.cells.is_none() {
             i.cells = self.heard();
         }
-        self.game.tick(&self.a, i, self.size)?;
-        self.ticked()
+        Ok(Some(i))
     }
     fn heard(&self) -> skald_core::input::Cells {
         let all = std::mem::take(&mut *self.cells.lock().unwrap_or_else(|e| e.into_inner()));
@@ -164,6 +173,7 @@ impl Engine {
         self.swap(&mut g).map(|_| g)
     }
     pub fn swap(&mut self, g: &mut Game) -> Result<()> {
+        self.release();
         self.a.upload_luts(&mut self.r)?;
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
         std::mem::swap(&mut self.game, g);

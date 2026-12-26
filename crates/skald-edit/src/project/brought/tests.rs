@@ -71,6 +71,14 @@ fn a_package_is_not_changed_from_a_game() {
     assert!(!place.0.join("scenes/lamps").exists());
 }
 #[test]
+fn a_file_of_a_package_is_not_moved_and_not_deleted() {
+    let (_place, p) = Place::new("stay");
+    let demo = "scenes/lamps/demo.toml".to_string();
+    let refused = |plan: crate::Plan| plan.moves.is_empty() && plan.refusals[0].contains("belongs to a package");
+    assert!(refused(p.plan_move(&[(demo.clone(), "scenes/mine.toml".into())])));
+    assert!(refused(p.plan_delete(&[demo], None)));
+}
+#[test]
 fn a_copy_belongs_to_the_game() {
     let (place, mut p) = Place::new("copy");
     p.copy_asset(Named::Scene, "lamps/demo", "mine").unwrap();

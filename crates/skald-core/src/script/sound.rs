@@ -54,7 +54,7 @@ fn surface(w: &World, at: Either<Ent, V3>) -> String {
         Some(e) => w.surface_of(s, e).map_or_else(|| w.scene.sound.walls.clone(), |i| s.get(i).name.clone()),
     }
 }
-struct AudioU;
+pub(super) struct AudioU;
 impl UserData for AudioU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("play", |lua, _, (name, o): (String, Option<Table>)| {
@@ -161,7 +161,7 @@ struct Change {
 fn tune(lua: &Lua, t: Tune) -> R<()> {
     with(lua, |w| w.play_tune(t))
 }
-struct MusicU;
+pub(super) struct MusicU;
 impl UserData for MusicU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("play", |lua, _, (name, o): (String, Option<Table>)| {

@@ -5,7 +5,8 @@ use skald_core::{script::Game, settings::Settings};
 use std::time::Duration;
 
 impl Dev {
-    pub(super) fn world(&mut self, s: &mut Session) -> Result<()> {
+    pub fn world(&mut self, s: &mut Session) -> Result<()> {
+        s.e.release();
         s.e.a.reread()?;
         let same_actions = options(s)?;
         s.e.a.refresh_words()?;
@@ -43,6 +44,7 @@ impl Dev {
         s.e.replace(g)
     }
     pub(super) fn sim(&mut self, s: &mut Session) -> Result<()> {
+        s.e.release();
         if self.still || s.e.game.world.borrow().sim.is_none() {
             return self.world(s);
         }

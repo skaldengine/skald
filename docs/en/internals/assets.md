@@ -36,6 +36,7 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 ## Reading files of others
 
 - Nothing in a file is trusted. Numbers, references and materials are checked in `mesh/raw.rs`, or the cooking crashes much later.
+- **A length in a file is compared with what is there before memory is taken for it.** A text file read as a mesh claimed a head of 1 GB and got it. Where the rest is compressed and its size unknown, the list grows with what arrives. `crates/skald-asset/src/packed.rs`, `crates/skald-files/src/lib.rs`
 - Blender writes lamps in watts, a multiple of lumens. Others write per cent of something. `crates/skald-read`
 - A take in which the figure really jumps must not be named `jump`: `skald/move` lifts the figure itself, and it would jump twice as high. `crates/skald-cli/src/import/motion/graph/mod.rs`
 - Two imports at once, from Blender and the editor, would lose entries in `materials.toml`. The second waits. `crates/skald-cli/src/import/mod.rs`

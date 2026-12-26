@@ -105,7 +105,7 @@ impl Project {
         }
         Ok(())
     }
-    fn put_down(&mut self, file: &str) -> Result<()> {
+    pub(super) fn put_down(&mut self, file: &str) -> Result<()> {
         let path = within(&self.game, file)?;
         let f = self.files.get_mut(file).context("not open")?;
         if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {

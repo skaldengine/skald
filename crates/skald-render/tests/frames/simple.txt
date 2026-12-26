@@ -36,10 +36,72 @@ copy 960 bytes
   run 7x1x1 skin.slang:skin
 wait for buffers
 fill 10223872 bytes
+[shadows]
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:reset_shadows
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:seed_shadows
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:order_shadows
+  wait for buffers
+  run counted raster_shadow_choose.slang:follow_shadows
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:order_shadows
+  wait for buffers
+  run counted raster_shadow_choose.slang:pick_shadows
+  wait for buffers
+  run 16x1x1 raster_shadow_choose.slang:order_shadows
+  wait for buffers
+  d32_sfloat 2048x2048 #1: empty -> drawn
+  draw into d32_sfloat 2048x2048 #1 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #2: empty -> drawn
+  draw into d32_sfloat 2048x2048 #2 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #3: empty -> drawn
+  draw into d32_sfloat 2048x2048 #3 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #4: empty -> drawn
+  draw into d32_sfloat 2048x2048 #4 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #5: empty -> drawn
+  draw into d32_sfloat 2048x2048 #5 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #6: empty -> drawn
+  draw into d32_sfloat 2048x2048 #6 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #7: empty -> drawn
+  draw into d32_sfloat 2048x2048 #7 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #8: empty -> drawn
+  draw into d32_sfloat 2048x2048 #8 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+d32_sfloat 2048x2048 #1: drawn -> read
+d32_sfloat 2048x2048 #2: drawn -> read
+d32_sfloat 2048x2048 #3: drawn -> read
+d32_sfloat 2048x2048 #4: drawn -> read
+d32_sfloat 2048x2048 #5: drawn -> read
+d32_sfloat 2048x2048 #6: drawn -> read
+d32_sfloat 2048x2048 #7: drawn -> read
+d32_sfloat 2048x2048 #8: drawn -> read
+copy 256 bytes
 [geometry]
-  wait for buffers
-  run 1x1x1 raster_choose.slang:reset
-  wait for buffers
   r32_sfloat 256x128 #1: empty -> read
   run 1x1x1 raster_choose.slang:cull_things
   wait for buffers
@@ -253,10 +315,72 @@ frame 3
 [characters]
   r16g16b16a16_sfloat 512x256 #1: copied to -> read
   run 7x1x1 skin.slang:skin
+[shadows]
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:reset_shadows
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:seed_shadows
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:order_shadows
+  wait for buffers
+  run counted raster_shadow_choose.slang:follow_shadows
+  wait for buffers
+  run 1x1x1 raster_shadow_choose.slang:order_shadows
+  wait for buffers
+  run counted raster_shadow_choose.slang:pick_shadows
+  wait for buffers
+  run 16x1x1 raster_shadow_choose.slang:order_shadows
+  wait for buffers
+  d32_sfloat 2048x2048 #1: read -> drawn
+  draw into d32_sfloat 2048x2048 #1 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #2: read -> drawn
+  draw into d32_sfloat 2048x2048 #2 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #3: read -> drawn
+  draw into d32_sfloat 2048x2048 #3 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #4: read -> drawn
+  draw into d32_sfloat 2048x2048 #4 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #5: read -> drawn
+  draw into d32_sfloat 2048x2048 #5 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #6: read -> drawn
+  draw into d32_sfloat 2048x2048 #6 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #7: read -> drawn
+  draw into d32_sfloat 2048x2048 #7 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+  d32_sfloat 2048x2048 #8: read -> drawn
+  draw into d32_sfloat 2048x2048 #8 cleared
+  draw counted raster_shadow_draw.slang:shadow_solid_vs + raster_shadow_draw.slang:shadow_solid_fs
+  draw counted raster_shadow_draw.slang:shadow_cut_vs + raster_shadow_draw.slang:shadow_cut_fs
+  drawn
+d32_sfloat 2048x2048 #1: drawn -> read
+d32_sfloat 2048x2048 #2: drawn -> read
+d32_sfloat 2048x2048 #3: drawn -> read
+d32_sfloat 2048x2048 #4: drawn -> read
+d32_sfloat 2048x2048 #5: drawn -> read
+d32_sfloat 2048x2048 #6: drawn -> read
+d32_sfloat 2048x2048 #7: drawn -> read
+d32_sfloat 2048x2048 #8: drawn -> read
+copy 256 bytes
 [geometry]
-  wait for buffers
-  run 1x1x1 raster_choose.slang:reset
-  wait for buffers
   r32_sfloat 256x128 #1: written -> read
   run 1x1x1 raster_choose.slang:cull_things
   wait for buffers

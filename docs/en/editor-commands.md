@@ -8,7 +8,7 @@ Whatever changes a project is a command. A button, a key, a menu entry, `skald �
 
 | Table | Where | Runs on | Groups |
 |---|---|---|---|
-| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `edit` `git`, later `file` `screen` `package` |
+| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `edit` `file` `git`, later `screen` `package` |
 | Editor | `crates/skald-editor/src/actions/mod.rs` | the open editor | `editor` |
 | World | `crates/skald-cli/src/commands/` | the running game | `look` `press` `query` `eval` … |
 | Tools | `crates/skald-cli/src/tools/` | a process of its own | `check` `test` `build` `docs` … |
@@ -65,6 +65,23 @@ It answers only while the editor is open.
 
 `selected` and `visible` are addresses wherever an address is allowed: `skald object get selected`. An object with such a name is `./selected`.
 
+### The group `file`
+
+Paths are seen from the folder of the game, with `/` between folders. A name does as well, with what it is in front: `scene:mill`, `model:rock`, `prefab:yard/cart`, `sound:wind`, `material:moss`. The new name then needs neither folder nor ending: `file move scene:mill barn`. A material stands inside a file, so it only has a name; with a file as the goal it moves there: `file move material:moss materials/plants.toml`.
+
+| Command | |
+|---|---|
+| `file list` | The files below a folder |
+| `file uses` | Every place that names a file |
+| `file move` | Moves or renames files and folders (there is no `file rename`, the error says so), and changes every place that names them |
+| `file copy` | Copies files and folders with what belongs to them. A copied scene brings its parts and its script, and the copy names itself |
+| `file delete` | Moves files to the trash, `trash` in the answer says where. `--instead NAME` puts something else in their place |
+| `file folder` | Makes a folder |
+
+`scene new NAME` belongs to the group `scene`: it makes the file of a scene with a camera and a light, and its script. A script that is there already stays as it is.
+
+`--dry` answers with what would change and does nothing. `warnings` names every place the command leaves alone: the same word that may mean something else, and scripts that put a name together. After deleting, the first one says how many places still name what is gone. Of a material the trash keeps the text. A material that a model carries inside its file can be copied, but neither renamed nor deleted. Either everything changes or nothing, as one step of the history. A name stays inside the folder where the engine looks for it, and what belongs together moves together, see [Files](editor.md#files).
+
 ## Who did it
 
 Every step of the history has an author:
@@ -111,7 +128,7 @@ Button::new("object.delete", "Delete")
 - `fill` turns the selection into arguments. `None` means that the button is grey.
 - `.id("make.empty")` gives a button a name of its own. It needs one if two buttons call the same command, or if a [profile](#profiles) has a key for it. Otherwise it is called like its command.
 - `.gap()` draws a line above it in the menu, `.toggle(f)` shows a check mark.
-- `run` may also name one of the older actions of the editor (`crates/skald-editor/src/action.rs`), such as `play.start`, as long as those exist.
+- `run` may also name one of the older actions of the editor (`crates/skald-editor/src/action.rs`), such as `play.start`, as long as those exist. A button with the name of such an action gives it keys that count in one window only.
 - A module lists its buttons as `BUTTONS`, and `LISTS` in `crates/skald-editor/src/buttons/mod.rs` names the modules. A test finds buttons whose command does not exist and keys that are taken twice.
 
 ### Contexts
@@ -123,7 +140,7 @@ The window with the focus is asked first whether a key means something to it, th
 | `global` | everywhere, and all windows not named here |
 | `scene` | the picture of the scene |
 | `hierarchy` | the tree of objects |
-| `files` | *Library* and *Files* |
+| `files` | *Files* |
 | `scripts` | *Scripts* and *Shaders* |
 | `sequence` | *Sequence* and *Animation* |
 | `menus` | the editor for [screens](screens.md) |

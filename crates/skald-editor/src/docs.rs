@@ -29,14 +29,17 @@ pub struct WorldMap {
 
 impl Docs {
     pub fn new(root: &Workspace, game: &str) -> Self {
+        let own = root.join("cache/editor").join(game);
+        let mut p = Project::new(root.game(game));
+        p.trash = own.join("trash");
         Self {
-            p: Project::new(root.game(game)),
+            p,
             root: root.clone(),
             game: game.into(),
             scene: String::new(),
             list: (u64::MAX, Default::default()),
             near: Default::default(),
-            side: root.join("cache/editor").join(game).join("unsaved.json"),
+            side: own.join("unsaved.json"),
             kept: (0, Instant::now()),
             map: WorldMap::default(),
             inside: None,
