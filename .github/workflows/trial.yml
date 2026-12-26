@@ -10,7 +10,7 @@ concurrency:
 env:
   CARGO_INCREMENTAL: 1
   CARGO_TERM_COLOR: never
-  ENGINE: editor-first-game-3
+  ENGINE: editor-first-game-4
 jobs:
   play:
     name: A small game by clicks
