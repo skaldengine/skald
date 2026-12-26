@@ -6,6 +6,7 @@ use crate::named::Named;
 use crate::{
     action::Action,
     editor::{Ask, Cx},
+    job::Later,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
 };
@@ -16,7 +17,6 @@ use scan::{Found, Hit, Query, scan};
 use skald_edit::{Item, Kind};
 use std::{
     collections::{HashMap, HashSet},
-    thread::JoinHandle,
     time::{Duration, Instant},
 };
 
@@ -55,7 +55,7 @@ struct Find {
     q: Query,
     seen: Option<(Query, u64, Instant)>,
     of: Option<(Query, u64)>,
-    job: Option<JoinHandle<Found>>,
+    job: Option<Later<Found>>,
     found: Found,
     shut: HashSet<String>,
     then: Option<(String, String, u32)>,
@@ -137,8 +137,8 @@ impl Find {
         });
     }
     fn look(&mut self, ui: &Ui, cx: &Cx) {
-        if let Some(j) = self.job.take_if(|j| j.is_finished()) {
-            self.found = j.join().unwrap_or_default();
+        if let Some(found) = self.job.as_ref().and_then(Later::take) {
+            (self.found, self.job) = (found, None);
         }
         let r = cx.ed.docs.stamp();
         if self.seen.as_ref().is_none_or(|s| s.0 != self.q || s.1 != r) {
@@ -159,12 +159,8 @@ impl Find {
         let p = &cx.ed.docs.p;
         let open: HashMap<String, String> =
             p.unsaved_files().into_iter().filter_map(|f| Some((f.clone(), p.text(&f)?))).collect();
-        let (dir, q, ctx) = (cx.ed.root.game(&cx.ed.game), self.q.clone(), ui.ctx().clone());
-        self.job = Some(std::thread::spawn(move || {
-            let f = scan(&dir, &open, &q);
-            ctx.request_repaint();
-            f
-        }));
+        let (dir, q) = (cx.ed.root.game(&cx.ed.game), self.q.clone());
+        self.job = Some(Later::start(ui.ctx(), move || scan(&dir, &open, &q)));
     }
     fn rows(&self) -> Vec<Row> {
         let mut out = vec![];

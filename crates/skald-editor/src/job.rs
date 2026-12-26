@@ -4,23 +4,47 @@ use std::{
     path::Path,
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
-    thread::JoinHandle,
     time::Instant,
 };
+
+pub struct Later<T>(Arc<Mutex<Option<T>>>);
+impl<T: Default + Send + 'static> Later<T> {
+    pub fn start(ctx: &Context, work: impl FnOnce() -> T + Send + 'static) -> Self {
+        let (ctx, own) = (ctx.clone(), Arc::new(Mutex::new(None)));
+        let place = own.clone();
+        std::thread::spawn(move || {
+            let made = work();
+            *place.lock().unwrap() = Some(made);
+            drop(place);
+            ctx.request_repaint();
+        });
+        Self(own)
+    }
+    pub fn take(&self) -> Option<T> {
+        let ended = Arc::strong_count(&self.0) == 1;
+        self.0.lock().unwrap().take().or_else(|| ended.then(T::default))
+    }
+}
 
 pub struct Job {
     pub since: Instant,
     pub err: String,
     child: Child,
-    out: Option<JoinHandle<(String, String)>>,
+    out: Later<(String, String)>,
     line: Arc<Mutex<String>>,
 }
 impl Job {
     pub fn start(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
+        Self::run(root, game, args, ctx, true)
+    }
+    pub fn awaited(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
+        Self::run(root, game, args, ctx, false)
+    }
+    fn run(root: &Path, game: &str, args: &[&str], ctx: &Context, behind: bool) -> anyhow::Result<Self> {
         let mut c = Command::new(std::env::current_exe()?);
         c.current_dir(root).args(["--game", game]).args(args);
         c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        quiet(&mut c);
+        quiet(&mut c, behind);
         let mut child = c.spawn()?;
         let (o, mut e) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
         let err = std::thread::spawn(move || {
@@ -28,27 +52,25 @@ impl Job {
             let _ = e.read_to_end(&mut b);
             String::from_utf8_lossy(&b).into_owned()
         });
-        let (ctx, line) = (ctx.clone(), Arc::new(Mutex::new(String::new())));
+        let (each, line) = (ctx.clone(), Arc::new(Mutex::new(String::new())));
         let last = line.clone();
-        let out = std::thread::spawn(move || {
+        let out = Later::start(ctx, move || {
             let mut all = String::new();
             for l in BufReader::new(o).split(b'\n').map_while(Result::ok) {
                 let l = String::from_utf8_lossy(&l).trim_end().to_string();
                 all = all + &l + "\n";
                 *last.lock().unwrap() = l;
-                ctx.request_repaint();
+                each.request_repaint();
             }
-            let e = err.join().unwrap_or_default();
-            ctx.request_repaint();
-            (all, e)
+            (all, err.join().unwrap_or_default())
         });
-        Ok(Self { since: Instant::now(), err: String::new(), child, out: Some(out), line })
+        Ok(Self { since: Instant::now(), err: String::new(), child, out, line })
     }
     pub fn line(&self) -> String {
         self.line.lock().unwrap().clone()
     }
     pub fn done(&mut self) -> Option<(bool, String)> {
-        let (out, err) = self.out.take_if(|o| o.is_finished())?.join().unwrap_or_default();
+        let (out, err) = self.out.take()?;
         self.err = err;
         let out = if out.trim().is_empty() { self.err.clone() } else { out };
         Some((self.child.wait().is_ok_and(|s| s.success()), out))
@@ -61,9 +83,36 @@ impl Drop for Job {
     }
 }
 #[cfg(windows)]
-fn quiet(c: &mut Command) {
+fn quiet(c: &mut Command, behind: bool) {
     use std::os::windows::process::CommandExt;
-    c.creation_flags(0x0800_0000 | 0x0000_4000);
+    c.creation_flags(0x0800_0000 | if behind { 0x0000_4000 } else { 0 });
 }
 #[cfg(not(windows))]
-fn quiet(_: &mut Command) {}
+fn quiet(_: &mut Command, _: bool) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{sync::mpsc::channel, time::Duration};
+    #[test]
+    fn the_window_is_woken_when_the_answer_is_there_and_not_before() {
+        let (ctx, (tell, told)) = (Context::default(), channel());
+        ctx.set_request_repaint_callback(move |_| {
+            tell.send(()).ok();
+            std::thread::sleep(Duration::from_millis(400));
+        });
+        let mut job = Job::awaited(&std::env::temp_dir(), "none", &["package", "list"], &ctx).unwrap();
+        told.recv_timeout(Duration::from_secs(120)).unwrap();
+        let (good, out) = job.done().expect("woken before the answer was there");
+        assert!(!good && out.contains("game"), "{out}");
+    }
+    #[test]
+    fn work_that_breaks_off_ends_as_well() {
+        let later = Later::<u32>::start(&Context::default(), || panic!("on purpose"));
+        let end = Instant::now() + Duration::from_secs(120);
+        while later.take().is_none() {
+            assert!(Instant::now() < end, "nobody hears that the work is over");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}

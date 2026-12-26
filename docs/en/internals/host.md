@@ -29,6 +29,13 @@
 - **Large windows start with a smaller share of the resolution** and work their way up. `skald-cli/src/window/loading.rs`
 - **The loading screen is drawn by the processor**, there are no shaders yet. `skald-cli/src/window/canvas.rs`
 
+## Work behind the editor
+
+- **The result is laid down before the window is woken.** A thread that asks for a new picture and then ends can lose the race on a slow computer: the picture looks for the result a moment too early, and an editor at rest draws no second one until the mouse moves. `Later` keeps the order. `skald-editor/src/job.rs`
+- **After a deed the windows *Versions* and *Packages* wait for a look that began later.** Git and `skald package list` need seconds on a slow computer. Until then the old state would contradict the message, such as "This game keeps no versions yet" beside "Kept: The first version", with a button that can only fail. `versions/work.rs`, `packages/work.rs`
+- **What somebody waits for runs with normal priority**, films, imports and the bots of a check below it. Windows gives a program of lower priority next to nothing while others keep all cores busy.
+- Two tests of these windows were red on Windows on 2026-12-26 because the machine stood nearly still: less than 210 pictures in at least 45 seconds, a message of 3.5 seconds was still there. In the same minute a test of the shaders started about 80 compilers at once.
+
 ## Windows and Linux
 
 - Full paths begin with `\\?\` on Windows. Other programs cannot read that, so it is taken off. `skald-cli/src/place/mod.rs`
