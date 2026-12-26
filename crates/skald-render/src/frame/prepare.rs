@@ -112,6 +112,9 @@ impl Renderer {
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
+        if let Some(r) = &mut self.passes.raster {
+            r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
+        }
         let mut data = self.data(cmd, v, &eye, table, reset);
         let seen = match rays.clear.is_empty() {
             true => Default::default(),

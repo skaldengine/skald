@@ -47,7 +47,7 @@ impl Renderer {
         }
         self.passes.want_own(&mut self.pipelines, v, res)?;
         if let Some(r) = &self.passes.raster {
-            return self.pipelines.wake(r.wanted(Kinds::of(v, res.rich)));
+            return self.pipelines.wake(r.wanted(Kinds::of(v, res.rich), v.air.gpu.on));
         }
         let need = Rare {
             decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some()),

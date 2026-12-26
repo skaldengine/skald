@@ -137,7 +137,11 @@ fill 10223872 bytes
   copy 262144 bytes
 r8g8_unorm 432x244 #1: empty -> copied to
 clear r8g8_unorm 432x244 #1
+[fog]
+  r16g16b16a16_sfloat 96x54x48 #1: empty -> written
+  run 12x7x1 raster_fog.slang:fog_columns
 [materials]
+  r16g16b16a16_sfloat 96x54x48 #1: written -> read
   r16g16b16a16_sfloat 432x244 #1: empty -> written
   r16g16b16a16_sfloat 432x244 #2: empty -> written
   r8g8b8a8_unorm 432x244 #1: empty -> written
@@ -354,7 +358,11 @@ frame 3
   copy 262144 bytes
 r8g8_unorm 432x244 #1: empty -> copied to
 clear r8g8_unorm 432x244 #1
+[fog]
+  r16g16b16a16_sfloat 96x54x48 #1: read -> written
+  run 12x7x1 raster_fog.slang:fog_columns
 [materials]
+  r16g16b16a16_sfloat 96x54x48 #1: written -> read
   r16g16b16a16_sfloat 432x244 #3: read -> written
   r16g16b16a16_sfloat 432x244 #2: read -> written
   r8g8b8a8_unorm 432x244 #1: read -> written

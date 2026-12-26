@@ -1,8 +1,8 @@
 #pragma once
 #include "ambient.slang"
+#include "cloud_shade.slang"
 #include "composite_fabric.slang"
 #include "composite_paint.slang"
-#include "haze.slang"
 #include "material_pixel.slang"
 #include "sky.slang"
 #include "surface_light.slang"
@@ -26,7 +26,7 @@ float3 lit(Scene f, GOut o, float3 p, int2 px) {
     s.sss = o.material.z;
     s.special = o.material.w;
     s.diff = ambient_at(f, p, s.n);
-    s.sun = sun_open(f, p);
+    s.sun = sun_open(f, p) * cloud_shade(f, p);
     float3 e = o.emissive.rgb, g = oct_dec(o.normal.zw * 2 - 1);
     bool skin = is_kind(s.special, K_SKIN), only_lamps = skin || is_kind(s.special, K_HAIR);
     s.spec = only_lamps ? float3(0) : mirrored(f, p, reflect(-s.v, s.n), s.rough);
@@ -36,19 +36,4 @@ float3 lit(Scene f, GOut o, float3 p, int2 px) {
     if (s.special <= .01 || s.special >= .08) return surface(f, s) + e;
     if (skin && dot(g, f.sun_dir) <= 0) s.sun = 0;
     return flesh(f, s, g, px) + e;
-}
-
-float3 through_air(Scene f, float3 c, float3 d, float t, bool sky) {
-    if (f.fog_density <= 0) return c;
-    float far = min(t, sky ? f.fog_far : 900), rise = abs(d.y) < 1e-3 ? 1e-3 : d.y;
-    float low = max(f.cam.y, 0), top = max(f.cam.y + rise * far, 0);
-    float dense = min(abs((exp(-low / f.fog_height) - exp(-top / f.fog_height)) * f.fog_height / rise), far);
-    float k = 1 - exp(-f.fog_density * (dense * 1.2 + far * .1));
-    float3 fog = f.sun_color * sun_open(f, f.cam) * sun_in_fog(f, dot(d, f.sun_dir));
-    fog += ambient_fog(f, f.cam + d * min(far, f.fog_far));
-    if (!sky && f.fog_fade > 0) {
-        float3 behind = sky_map(f, normalize(float3(d.x, max(d.y, .01), d.z)), 2) * f.sky_look;
-        fog = lerp(fog, behind, smoothstep(.15, 1, t / f.fog_fade));
-    }
-    return lerp(c, fog, k * (sky ? f.fog_sky : 1));
 }

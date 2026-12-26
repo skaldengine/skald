@@ -1,4 +1,4 @@
-use super::{lists, plan, shade, sky, smooth};
+use super::{clouds, fog, lists, plan, shade, sky, smooth, stars};
 use crate::{
     frame::sieve::{Q_CUT, Q_LEAVING, Q_NODES, Q_PAGES, Q_SOLID, Q_TRIS, QUEUE},
     gpu_layout::read::{Cell, Code},
@@ -69,6 +69,9 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
         (shade::pass().unwrap(), "raster_pixels.slang", rust.cells("frame/raster/shade.rs", "ShadeValues")),
         (smooth::pass().unwrap(), "raster_smooth.slang", rust.cells("frame/raster/smooth.rs", "SmoothValues")),
         (sky::pass().unwrap(), "raster_sky.slang", rust.cells("frame/raster/sky.rs", "SkyValues")),
+        (clouds::pass().unwrap(), "raster_clouds.slang", rust.cells("frame/raster/clouds.rs", "CloudValues")),
+        (fog::pass().unwrap(), "raster_fog.slang", rust.cells("frame/raster/fog.rs", "FogValues")),
+        (stars::pass().unwrap(), "stars.slang", vec![]),
     ];
     for (pass, file, values) in all {
         let mut block = many(pass.buffers.len(), 8, "address");
@@ -83,7 +86,8 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
 }
 #[test]
 fn the_shaders_have_the_groups_of_the_description() {
-    for pass in [plan::first(), plan::second(), shade::pass(), smooth::pass(), sky::pass()] {
+    let light = [shade::pass(), smooth::pass(), sky::pass(), clouds::pass(), fog::pass()];
+    for pass in [plan::first(), plan::second()].into_iter().chain(light) {
         pass.unwrap().agrees_with(|file| whole(file, &mut HashSet::new())).unwrap();
     }
 }

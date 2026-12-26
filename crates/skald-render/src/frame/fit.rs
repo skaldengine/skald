@@ -13,7 +13,10 @@ pub struct Wish {
 
 impl Passes {
     pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, r: &Wish, n: u64, live: bool) -> Result<()> {
-        self.fog.fit(gpu, r.quality.fog, n, live)?;
+        match &mut self.raster {
+            Some(light) => light.fog.fit(gpu, r.quality.fog)?,
+            None => self.fog.fit(gpu, r.quality.fog, n, live)?,
+        }
         self.post.fit(gpu, v, r, live)
     }
     pub fn shift(&mut self, by: Vec3) {

@@ -82,11 +82,11 @@ pub struct AirGpu {
     pub soil_scale: f32,
     pub soil_corner: [f32; 2],
     pub sand_color: [f32; 3],
-    pub pad1: f32,
+    pub dome_x: f32,
     pub snow_path: [f32; 3],
-    pub pad2: f32,
+    pub dome_y: f32,
     pub cloud_lean: [f32; 2],
-    pub pad3: [f32; 2],
+    pub dome_now: [f32; 2],
 }
 impl Default for AirGpu {
     fn default() -> Self {

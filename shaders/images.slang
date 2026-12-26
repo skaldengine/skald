@@ -11,6 +11,10 @@
 [[vk::binding(7, 1)]] SamplerState S_POINT;
 [[vk::binding(8, 1)]] SamplerState S_MIN;
 [[vk::binding(9, 1)]] SamplerState S_REPEAT;
+[[vk::binding(10, 1)]] Texture3D<float4> FOG;
+[[vk::binding(11, 1)]] Texture3D<float4> FAR_AIR;
+[[vk::binding(12, 1)]] Texture3D<float4> CLOUDS_LARGE;
+[[vk::binding(13, 1)]] Texture3D<float4> CLOUDS_FINE;
 
 struct Image {
     uint size, layer;
@@ -46,6 +50,28 @@ struct Map {
     }
     float4 Load(int3 at) { return MAPS.Load(int4(at.xy, layer, at.z)); }
 };
+struct Volume {
+    uint id;
+    void GetDimensions(out uint w, out uint h, out uint n) {
+        switch (id) {
+        case 0: NOISE.GetDimensions(w, h, n); break;
+        case 1: FOG.GetDimensions(w, h, n); break;
+        case 2: FAR_AIR.GetDimensions(w, h, n); break;
+        case 3: CLOUDS_LARGE.GetDimensions(w, h, n); break;
+        default: CLOUDS_FINE.GetDimensions(w, h, n); break;
+        }
+    }
+    float4 SampleLevel(SamplerState s, float3 at, float level) {
+        switch (id) {
+        case 0: return NOISE.SampleLevel(s, at, level);
+        case 1: return FOG.SampleLevel(s, at, level);
+        case 2: return FAR_AIR.SampleLevel(s, at, level);
+        case 3: return CLOUDS_LARGE.SampleLevel(s, at, level);
+        default: return CLOUDS_FINE.SampleLevel(s, at, level);
+        }
+    }
+};
+Volume volume(uint id) { return { id }; }
 Image image(uint id) { return { id >> 16, id & 0xffff }; }
 Map map(uint id) { return { id }; }
 Texture3D<float4> noise_volume() { return NOISE; }
@@ -67,6 +93,7 @@ uint2 image_size(uint id) { return 512u << (id >> 16); }
 
 [ForceInline] Texture2D<float4> image(uint id) { return T2[NonUniformResourceIndex(id)]; }
 [ForceInline] Texture2D<float4> map(uint id) { return T2[id]; }
+[ForceInline] Texture3D<float4> volume(uint id) { return T3[id]; }
 [ForceInline] Texture3D<float4> noise_volume() { return T3[0]; }
 float tex_size(uint id) {
     uint w, h;

@@ -1,6 +1,7 @@
 mod clouds;
 mod data;
 mod luts;
+mod plain;
 mod rain;
 mod roof;
 mod stars;
@@ -34,13 +35,13 @@ impl Weather {
         }
     }
 
-    pub fn prepare(&mut self, gpu: &Arc<Gpu>, a: &AirView, out: [u32; 2]) -> Result<()> {
+    pub fn prepare(&mut self, gpu: &Arc<Gpu>, a: &AirView, sight: Option<[u32; 2]>) -> Result<()> {
         if a.gpu.on & AIR_SKY != 0 {
-            self.luts.prepare(gpu)?;
+            self.luts.prepare(gpu, sight.is_some())?;
             self.stars.prepare(gpu)?;
         }
         if a.gpu.on & AIR_CLOUDS != 0 {
-            self.clouds.prepare(gpu, out)?;
+            self.clouds.prepare(gpu, sight)?;
         }
         if a.shelter {
             self.roof.prepare(gpu)?;
@@ -61,7 +62,7 @@ impl Weather {
     pub fn before(&mut self, cmd: &mut Cmd, x: &Ctx) {
         let on = x.v.air.gpu.on;
         if on & AIR_SKY != 0 {
-            cmd.scope("air", |cmd| self.luts.record(cmd, x));
+            cmd.scope("air", |cmd| self.luts.record(cmd, x, luts::EXACT));
         }
         if on & AIR_CLOUDS != 0 {
             cmd.scope("cloud maps", |cmd| self.clouds.maps(cmd, x));

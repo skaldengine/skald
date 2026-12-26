@@ -1,21 +1,29 @@
+mod clouds;
+mod fog;
 mod lists;
 mod plan;
 mod shade;
 mod sky;
 mod smooth;
+mod stars;
 #[cfg(test)]
 mod tests;
+mod turn;
 
 pub use shade::Kinds;
 pub use smooth::Smooth;
 
 use super::{Ctx, geometry::Task, pyramid::Pyramid};
+use crate::{AIR_CLOUDS, AIR_SKY};
 use anyhow::Result;
+use clouds::Clouds;
+use fog::Fog;
 use lists::Lists;
 use plan::Values;
 use shade::Shade;
 use skald_gpu::{Bound, Buffer, Cmd, Gpu, Image, Pipe, Pipelines, Steps};
 use sky::SkyMap;
+use stars::Stars;
 
 pub struct Raster {
     first: Steps,
@@ -23,21 +31,27 @@ pub struct Raster {
     pyramid: Pyramid,
     sky: SkyMap,
     shade: Shade,
+    stars: Stars,
+    pub(super) clouds: Clouds,
+    pub(super) fog: Fog,
     pub kinds: Kinds,
     pub(crate) lists: Lists,
 }
-pub struct Made(Steps, Steps, Pyramid, SkyMap, Shade);
+pub struct Made(Steps, Steps, Pyramid, SkyMap, Shade, Stars, Clouds, Steps);
 impl Raster {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
-        let Made(first, second, pyramid, sky, shade) = Self::steps(pl)?;
-        Ok(Self { first, second, pyramid, sky, shade, kinds: Kinds::default(), lists: Lists::new(gpu)? })
+        let Made(first, second, pyramid, sky, shade, stars, clouds, fog) = Self::steps(pl)?;
+        let (fog, lists) = (Fog::new(gpu, fog)?, Lists::new(gpu)?);
+        Ok(Self { first, second, pyramid, sky, shade, stars, clouds, fog, kinds: Kinds::default(), lists })
     }
     pub fn steps(pl: &mut Pipelines) -> Result<Made> {
         let (first, second) = (Steps::new(pl, plan::first()?), Steps::new(pl, plan::second()?));
-        Ok(Made(first, second, Pyramid::new(pl), SkyMap::new(pl)?, Shade::new(pl)?))
+        let (pyramid, sky, shade) = (Pyramid::new(pl), SkyMap::new(pl)?, Shade::new(pl)?);
+        Ok(Made(first, second, pyramid, sky, shade, Stars::new(pl)?, Clouds::new(pl)?, Fog::steps(pl)?))
     }
-    pub fn wanted(&self, k: Kinds) -> impl Iterator<Item = Pipe> + use<> {
-        self.shade.wanted(k)
+    pub fn wanted(&self, k: Kinds, air: u32) -> impl Iterator<Item = Pipe> + use<> {
+        let some = |on: u32, pipes: &[Pipe]| if air & on != 0 { pipes.to_vec() } else { vec![] };
+        self.shade.wanted(k).chain(some(AIR_CLOUDS, self.clouds.pipes())).chain(some(AIR_SKY, self.stars.pipes()))
     }
     pub(crate) fn visible(&self) -> &Buffer {
         &self.lists.visible
@@ -62,8 +76,11 @@ impl Raster {
             l.copy_back(cmd, n);
         });
     }
-    pub(super) fn sky(&self, cmd: &mut Cmd, x: &Ctx, map: &Image) {
-        cmd.scope("tracks+sky", |cmd| self.sky.record(cmd, x, map));
+    pub(super) fn sky(&self, cmd: &Cmd, x: &Ctx, map: &Image) {
+        self.sky.record(cmd, x, map);
+    }
+    pub(super) fn stars(&self, cmd: &mut Cmd, x: &Ctx, stars: &Buffer, n: u32) {
+        cmd.scope("stars", |cmd| self.stars.record(cmd, x, stars, n));
     }
     pub(super) fn shade(&self, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
         cmd.scope("materials", |cmd| self.shade.record(cmd, x, &self.lists.visible, self.kinds))

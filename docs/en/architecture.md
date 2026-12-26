@@ -109,7 +109,7 @@ A second, lighter way of drawing is being built. It needs neither mesh shaders n
 | `scene_types.slang`, `mesh_types.slang`, `lamp_types.slang`, … | The structures. A field that points somewhere is a `Ref<T>`, into the memory of meshes a `MeshRef<T>` |
 | `scene_ref.slang` | What those are. For Vulkan they are plain pointers. With the word `WEB` they are places in two tables, the scene and the meshes. The values of a pass come from a uniform buffer of 128 bytes |
 | `scene_access.slang` | `scene(pc.f)`, `instance(f, i)`, `mesh(f, i)`, `material(f, i)`, `vertex(m, i)`, `lamp(f, i)`, `air(f)`, `lamps(f)`, `pages(f)` |
-| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `noise_volume()`, the samplers |
+| `images.slang` | `image(id)` for textures of materials and lamps, `map(id)` for the maps of the whole scene, `volume(id)` for those with a depth, `noise_volume()`, the samplers |
 | `scene_rays.slang` | The structure for rays. Only shaders that trace include it |
 
 Rules for a shader both ways use:
@@ -337,19 +337,33 @@ Missing so far: grass and other copies from fields, relief, pictures of distant 
 
 ### Light without rays
 
-Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are three passes, all described with `skald-draw`:
+Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. The passes, all described with `skald-draw`:
 
 | Pass | File | What happens |
 |---|---|---|
-| `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog |
-| `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky and fog in one step. There is no G-buffer |
+| `raster clouds` | `raster_clouds.slang` | Only with `[weather]`: a part of the clouds and of their shadow on the land, see [below](#sky-fog-and-clouds-without-rays) |
+| `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog. With `[sky]` or `[weather]` only in every fourth frame |
+| `raster fog` | `raster_fog.slang` | Fog, mists and rooms, summed up along the view in a coarse grid |
+| `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky, fog and air in one step. There is no G-buffer |
+| `raster stars` | `raster_stars.slang` | The stars of `[sky]` at night |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
 
 `raster shade` writes the colour, the movement and `Inner::surface`: normal and roughness, for later passes. `put_motion` in `raster_pixels.slang` is the only place that knows the format of the movement.
 
 The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
-These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: shadows of the sun, lamps, decals, remembered light, computed air, clouds, wet ground. Without a shadow, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: shadows of the sun, lamps, decals, remembered light, rain and snow, wet ground. Without a shadow, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
+
+#### Sky, fog and clouds without rays
+
+The tables of the air, the noise and the light of the sky come from the same shaders as on the full way, `air_tables.slang`, `cloud_noise.slang` and `air_ambient.slang`. The clouds and the fog are the same functions, but computed where they cost less:
+
+- **Clouds are a dome.** `raster_clouds.slang` paints them into a map of 512² that covers the sky. Each frame paints one of 64 tiles. A finished dome is blended in while the next one is being painted, so the clouds you see are a few seconds old at 30 frames per second. Wind and a moving camera shift the finished domes, so they do not stand still. A jump of the camera by more than 3 km or a sudden change of weather or light paints all of it at once. `raster/turn.rs` keeps track.
+- **So all clouds are behind everything.** A mountain does not stand in a cloud, and a camera inside one sees it as a sky, not around its own hands. The fog banks of `[weather]` lie in the fog grid near the camera and are a plain layer beyond it.
+- **The shadow of the clouds** is the same map as on the full way, 16 of its 256 rows per frame.
+- **Fog is summed up once.** One step computes a grid of up to 96 × 54 × 48 cells, without a memory for the last frame and without shadows of things in it, so there are no beams of light in the fog.
+
+What this should cost on an Intel HD 620 inside 896 × 504 is an estimate from the number of calculations: about 1 ms per frame. Nobody has measured it.
 
 ### Characters
 

@@ -1,5 +1,5 @@
 use super::{T_WIND, eye::Eye, indirect, tracks};
-use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
+use crate::{AIR_CLOUDS, AIR_SKY, Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
@@ -20,8 +20,10 @@ impl Renderer {
         look(&mut d, v);
         let at = [eye.pos, d.sun_dir.into(), self.origin];
         let mut air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
-        if self.passes.rays.is_none() {
-            air.on = 0;
+        if let Some(r) = &self.passes.raster {
+            air.on &= AIR_SKY | AIR_CLOUDS;
+            r.clouds.fill(&mut air);
+            d.fog_tex = r.fog.made.tex;
             (d.water_map, d.damp_map) = (u32::MAX, u32::MAX);
             d.indirect = indirect::without_rays(cmd, v, eye.pos);
         }

@@ -2,10 +2,12 @@ use super::super::{Ctx, pipes::F16};
 use crate::AirGpu;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
+use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines};
 
 const REACH: f32 = 48.0;
-const FAR: u32 = 32;
+const FAR: [[u32; 3]; 2] = [[32, 20, 16], [32; 3]];
+pub const EXACT: f32 = 1e-4;
+pub const ROUGH: f32 = 2e-3;
 
 pub struct Luts {
     trans: Pipe,
@@ -42,8 +44,8 @@ fn cause(a: &AirGpu, y: f32) -> [f32; 19] {
     }
     all
 }
-fn moved(old: &[f32; 19], now: &[f32; 19]) -> bool {
-    old.iter().zip(now).any(|(a, b)| (a - b).abs() > 1e-4)
+fn moved(old: &[f32; 19], now: &[f32; 19], most: f32) -> bool {
+    old.iter().zip(now).any(|(a, b)| (a - b).abs() > most)
 }
 
 impl Luts {
@@ -60,14 +62,15 @@ impl Luts {
             img: None,
         }
     }
-    pub fn prepare(&mut self, gpu: &Gpu) -> Result<()> {
+    pub fn prepare(&mut self, gpu: &Gpu, large: bool) -> Result<()> {
         if self.img.is_none() {
+            let [w, h, d] = FAR[large as usize];
             let mk = |n, w, h| gpu.image(&ImageDesc::d2(n, F16, w, h).storage());
             self.img = Some(Tables {
                 trans: mk("air trans", 256, 64)?,
                 multi: mk("air multi", 32, 32)?,
                 view: mk("air view", 256, 128)?,
-                far: gpu.image(&ImageDesc::d3("air far", vk::Format::R16G16B16A16_SFLOAT, FAR, FAR, FAR).storage())?,
+                far: gpu.image(&ImageDesc::d3("air far", F16, w, h, d).storage())?,
             });
         }
         Ok(())
@@ -78,7 +81,7 @@ impl Luts {
         cmd.dispatch_px(x.pl.get(p), &q, size[0], size[1]);
         cmd.sampled(&[i]);
     }
-    pub fn record(&mut self, cmd: &Cmd, x: &Ctx) {
+    pub fn record(&mut self, cmd: &Cmd, x: &Ctx, most: f32) {
         let Some(t) = &self.img else { return };
         let now = [x.v.air.gpu.haze, x.v.air.gpu.ozone];
         if self.made != Some(now) {
@@ -87,14 +90,14 @@ impl Luts {
             self.made = Some(now);
         }
         let now = cause(&x.v.air.gpu, x.v.cam.pos.y);
-        if self.seen.is_none_or(|old| moved(&old, &now)) {
+        if self.seen.is_none_or(|old| moved(&old, &now, most)) {
             Self::run(cmd, x, self.view, &t.view, [256, 128, 1]);
             self.seen = Some(now);
         }
     }
     pub fn far(&self, cmd: &Cmd, x: &Ctx) {
         if let Some(t) = &self.img {
-            Self::run(cmd, x, self.far, &t.far, [FAR; 3]);
+            Self::run(cmd, x, self.far, &t.far, t.far.size);
         }
     }
     pub fn ambient(&self, cmd: &Cmd, x: &Ctx) {

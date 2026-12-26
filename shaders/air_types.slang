@@ -10,7 +10,7 @@ struct Air {
     uint trans, multi, view;
     uint aerial, clouds, cloud_info, pano;
     uint cloud_shade, noise, fine, plan;
-    uint roof, roof_far, soil, pad0;
+    uint roof, roof_far, soil, dome_share;
     float3 sun_dir;
     float haze;
     float3 sun_light;
@@ -55,9 +55,9 @@ struct Air {
     float soil_scale;
     float2 soil_corner;
     float3 sand_color;
-    float pad1;
+    float dome_x;
     float3 snow_path;
-    float pad2;
+    float dome_y;
     float2 cloud_lean;
-    float2 pad3;
+    float2 dome_now;
 };

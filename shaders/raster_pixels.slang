@@ -1,6 +1,7 @@
 #pragma once
 #include "common.slang"
 #include "material_pixel.slang"
+#include "raster_air.slang"
 #include "raster_light.slang"
 
 struct Push {
@@ -42,6 +43,7 @@ void put(uint2 px, float3 c, float2 way, float4 surface) {
 void put_lit(Scene f, uint2 px, GOut o, float3 p) {
     float3 d = p - f.cam;
     float t = max(length(d), 1e-4);
-    float3 c = through_air(f, lit(f, o, p, int2(px)), d / t, t, false);
+    float2 uv = (float2(px) + .5) * f.res_inv;
+    float3 c = through_air(f, uv, lit(f, o, p, int2(px)), d / t, t, false);
     put(px, c, o.motion, float4(o.normal.xy, o.material.x, 1));
 }
