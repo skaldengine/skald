@@ -4271,6 +4271,7 @@ dependencies = [
  "serde",
  "serde_json",
  "skald-core",
+ "skald-land",
  "skald-packages",
  "skald-render",
  "toml",

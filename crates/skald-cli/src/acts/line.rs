@@ -4,6 +4,8 @@ use anyhow::{Result, anyhow};
 use skald_core::scene::object::closest;
 use skald_edit::actions::{Action, Kind};
 
+const SHARED: [&str; 2] = ["edit", "land"];
+
 pub struct Line {
     pub game: Option<String>,
     pub words: Vec<String>,
@@ -30,8 +32,8 @@ impl Line {
                 let loose = loose(action, rest);
                 loose.len() == 1 && is_scene(loose[0])
             }
-            [group, name, ..] if group == "edit" => known(group, name),
-            [group, ..] => group != "edit" && group != "scene" && GROUPS.contains(&group.as_str()),
+            [group, name, ..] if SHARED.contains(&group.as_str()) => known(group, name),
+            [group, ..] => !SHARED.contains(&group.as_str()) && group != "scene" && GROUPS.contains(&group.as_str()),
             [] => false,
         }
     }
