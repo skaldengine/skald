@@ -110,4 +110,6 @@ fn the_format_decides_what_skald_means() {
     let say = |wanted: &str| format!("{:#}", d.load(wanted).unwrap_err());
     assert!(say("late='1'").contains("the package 'late' needs skald 900.1, this is"));
     assert!(say("parts='1'").contains("switches on 'wings' with native"));
+    package(&d, "packages", "wheels", "1.0.0", "format=2\nnative=['cars']");
+    assert!(d.load("wheels='1'").is_ok());
 }
