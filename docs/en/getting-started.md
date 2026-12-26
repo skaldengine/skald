@@ -20,9 +20,9 @@ Unknown words are explained in [the glossary](glossary.md).
 
 ## Get Skald
 
-The engine is one folder. Unpack [skald-0.2.2-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.2/skald-0.2.2-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
+The engine is one folder. Unpack [skald-0.3.0-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.3.0/skald-0.3.0-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
-In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.2-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
+In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.3.0-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
 
 The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
 
@@ -46,11 +46,11 @@ On Linux the programs have no `.exe` at the end.
 
 > Nobody has run Skald on Linux with a real graphics card yet. Every version is only tried there without one, and with a card that the processor imitates. [Tell us](graphics-cards.md#a-report-from-somebody-elses-computer) how it went on yours.
 
-Load `skald-nightly-linux-x86_64.tar.gz` from the [newest nightly](https://github.com/skaldengine/skald/releases/tag/nightly). No version before 0.3 has a package for Linux. It needs a system from 2022 or later on a processor from Intel or AMD. Open a terminal, unpack it into your home folder and give it a short name:
+Load [skald-0.3.0-linux-x86_64.tar.gz](https://github.com/skaldengine/skald/releases/download/v0.3.0/skald-0.3.0-linux-x86_64.tar.gz). It needs a system from 2022 or later on a processor from Intel or AMD. Open a terminal, unpack it into your home folder and give it a short name:
 
 ```sh
 cd ~
-tar -xzf ~/Downloads/skald-nightly-linux-x86_64.tar.gz
+tar -xzf ~/Downloads/skald-0.3.0-linux-x86_64.tar.gz
 mv skald-*-linux-x86_64 Skald
 ```
 

@@ -1,7 +1,5 @@
 # From 0.2 to 0.3
 
-> Skald 0.3 is not released yet. The nightly builds contain everything on this page.
-
 You have a game made with Skald 0.2 and a new Skald. One command or one click brings the game along, and one command takes it back.
 
 Make a copy of the folder of the game first, or commit it. Skald keeps the old files as well, but in `cache/`, which many people empty.

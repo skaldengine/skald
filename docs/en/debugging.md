@@ -2,8 +2,6 @@
 
 When a script does something else than you meant, stop it in the middle and look. A stop shows the line that comes next, every value the script knows there, and which function called which. Then you go on line by line until you see where it goes wrong.
 
-> The ways to stop a script are in the source of the engine and its nightly builds, no released version has them yet.
-
 There are three ways: with the mouse in the [editor](editor.md) of Skald or in VS Code, or with commands beside the running game. All three do the same.
 
 ## In the editor

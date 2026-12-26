@@ -24,11 +24,9 @@ A game made with Skald is a folder of text files. You change it in the graphical
 
 The engine is written in Rust on top of Vulkan. Games are scripted in Luau, shaders are written in Slang.
 
-**Skald is an early alpha.** File formats, script functions and commands still change without notice, and nothing converts an old game for you. Expect crashes, stutters and flickering, and keep backups. So far it has been tested on one computer, with an Intel Arc A750 and Windows 11. NVIDIA and AMD cards are untested, and on Linux nobody has run it with a graphics card. 3D needs a card with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer), without a fallback for older ones. The [known limitations](docs/en/limitations.md) say more.
+**Skald is an early alpha.** File formats, script functions and commands still change without notice. A game from 0.2 comes along with [one command](docs/en/upgrade-to-0-3.md). Expect crashes, stutters and flickering, and keep backups. So far it has been tested on one computer, with an Intel Arc A750 and Windows 11. NVIDIA and AMD cards are untested, and on Linux nobody has run it with a graphics card. 3D is made for cards with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer). Older ones draw it in a simpler way that nobody has reported from a real one yet. 2D games need neither: on a laptop with Intel UHD Graphics they ran at 60 frames per second in battery saver mode. The [known limitations](docs/en/limitations.md) say more.
 
 [![The Skald editor: the objects of the scene on the left, a stone gate in a mountain valley in the middle, the components of the selected crystal on the right, the files of the game below](docs/media/site/editor.webp)](docs/en/editor.md)
-
-<sub>The editor of the [nightly build](https://github.com/skaldengine/skald/releases/tag/nightly). In version 0.2.2 it looks a little different.</sub>
 
 ## Many kinds of games
 
@@ -96,11 +94,9 @@ return Hover
 
 Save either file and the running game shows it. Misspell a key and Skald names the file and the line.
 
-This needs the [newest nightly](https://github.com/skaldengine/skald/releases/tag/nightly): Skald 0.2.2 does not know objects yet.
-
 ## Quick start
 
-Download [Skald 0.2.2 for Windows](https://github.com/skaldengine/skald/releases/download/v0.2.2/skald-0.2.2-windows-x86_64.zip) (ZIP, 131 MB) and unpack it anywhere. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
+Download [Skald 0.3.0 for Windows](https://github.com/skaldengine/skald/releases/download/v0.3.0/skald-0.3.0-windows-x86_64.zip) (ZIP, 196 MB) and unpack it anywhere. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
 
 **With the mouse:** double-click `skald.exe`. The editor opens, and *New project* sets up a game.
 

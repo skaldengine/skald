@@ -2,8 +2,6 @@
 
 A small court with brick walls, a figure to walk around with, three coins and a door that opens once all three are collected. You make it with the mouse and in the editor, from the double click to a folder that you can give to somebody. You type a few numbers and names and copy two short scripts. You need to know nothing about game engines.
 
-> The source of the engine and its nightly builds can do this. In version 0.2.2 some of the menus are missing.
-
 ![The finished game: a figure in a red cape in a court of brick walls, three golden coins turn in front of the closed door, at the top right stands 0 of 3](../media/site/first-end.webp)
 
 It is a 3D game, so your graphics card has to manage 3D, see [requirements](getting-started.md#requirements). If it does not, the editor says so when it opens the game.

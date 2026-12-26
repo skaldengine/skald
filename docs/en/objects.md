@@ -1,6 +1,6 @@
 # Objects
 
-> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` makes a game of objects, and so do the kinds `empty`, `empty2d` and `topdown2d` and the example `puzzle`. The other kinds still write [the older form](scene-format.md), which keeps running: `skald upgrade --objects` turns such a game into objects when you ask for it.
+> Skald runs everything on this page since 0.3. `skald new` makes a game of objects, and so do the kinds `empty`, `empty2d` and `topdown2d` and the example `puzzle`. The other kinds still write [the older form](scene-format.md), which keeps running: `skald upgrade --objects` turns such a game into objects when you ask for it.
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
