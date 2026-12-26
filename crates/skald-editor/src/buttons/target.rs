@@ -58,10 +58,16 @@ impl Target {
     }
     pub fn usual(&self) -> Vec<(Context, Chord)> {
         match self {
-            Self::Action(a) => Chord::parse(a.keys).map(|c| (Context::Global, c)).into_iter().collect(),
-            Self::Button(b) => b.keys.iter().filter_map(|(w, c)| Some((*w, Chord::parse(c)?))).collect(),
+            Self::Action(a) => {
+                let everywhere = Chord::parse(a.keys).map(|c| (Context::Global, c));
+                everywhere.into_iter().chain(all().filter(|b| b.id == a.id).flat_map(keys_of)).collect()
+            }
+            Self::Button(b) => keys_of(b).collect(),
         }
     }
+}
+fn keys_of(b: &'static Button) -> impl Iterator<Item = (Context, Chord)> {
+    b.keys.iter().filter_map(|(w, c)| Some((*w, Chord::parse(c)?)))
 }
 pub fn targets() -> impl Iterator<Item = Target> {
     let more = all().filter(|b| action::find(b.id).is_none());

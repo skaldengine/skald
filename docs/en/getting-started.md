@@ -20,9 +20,9 @@ Unknown words are explained in [the glossary](glossary.md).
 
 ## Get Skald
 
-The engine is one folder. Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
+The engine is one folder. Unpack [skald-0.2.2-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.2/skald-0.2.2-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
-In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.1-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
+In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.2-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
 
 The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
 
