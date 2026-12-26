@@ -2,7 +2,7 @@ use crate::{View, frame::Ctx};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Format, Go, Pass, Plan, Step};
-use skald_gpu::{Bound, Buffer, Cmd, Pipe, Pipelines, Steps};
+use skald_gpu::{Bound, Buffer, Cmd, Image, Pipe, Pipelines, Steps};
 
 const FILE: &str = "raster_shade.slang";
 const ENTRIES: [(&str, &str); 5] = [
@@ -44,11 +44,11 @@ impl Shade {
         let all: Vec<_> = self.0.pipes().iter().copied().zip(k.used()).collect();
         all.into_iter().filter(|p| p.1).map(|p| p.0)
     }
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, visible: &Buffer, k: Kinds) -> Result<()> {
+    pub fn record(&self, cmd: &Cmd, x: &Ctx, (visible, close): (&Buffer, &Image), k: Kinds) -> Result<()> {
         let t = x.t;
         let surface = t.surface.as_ref().context("the way without rays has no image for its surfaces")?;
-        let bound =
-            Bound { buffers: &[x.f.into(), visible.into()], images: &[&t.vis, &t.hdr[x.cur], &t.motion, surface] };
+        let images = [&t.vis, &t.hdr[x.cur], &t.motion, surface, close];
+        let bound = Bound { buffers: &[x.f.into(), visible.into()], images: &images };
         self.0.record(cmd, x.pl, &bound, &jobs(k, t.res));
         Ok(())
     }
@@ -59,9 +59,10 @@ pub(super) fn pass() -> Result<Pass> {
     let numbers = p.image("numbers", Format::R32U);
     let (color, motion) = (p.image("color", Format::Rgba16F), p.image("motion", Format::Rgba16F));
     let surface = p.image("surface", Format::Rgba8);
+    let close = p.image("close", Format::Rgba8);
     for (file, entry) in ENTRIES {
         let step = Step::compute(file, entry, [8, 8, 1]);
-        p.step(step.reads(&[frame, visible, numbers]).writes(&[color, motion, surface]));
+        p.step(step.reads(&[frame, visible, numbers, close]).writes(&[color, motion, surface]));
     }
     p.done()
 }

@@ -14,7 +14,12 @@ float3 mirrored(Scene f, float3 p, float3 d, float rough) {
     return sky_map(f, d, mip) * (1 - indoor_at(f, p));
 }
 
-float3 lit(Scene f, GOut o, float3 p, int2 px) {
+float3 bounced(float open, float3 c) {
+    float3 a = 2.0404 * c - .3324, b = 4.7951 * c - .6417, d = 2.7552 * c + .6903;
+    return max(float3(open), ((open * a - b) * open + d) * open);
+}
+
+float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close) {
     Pixel s;
     s.p = p;
     s.n = oct_dec(o.normal.xy * 2 - 1);
@@ -25,11 +30,13 @@ float3 lit(Scene f, GOut o, float3 p, int2 px) {
     s.metal = o.material.y;
     s.sss = o.material.z;
     s.special = o.material.w;
-    s.diff = ambient_at(f, p, s.n);
-    s.sun = sun_open(f, p) * cloud_shade(f, p);
+    s.diff = ambient_at(f, p, s.n) * bounced(close.x, s.albedo * (1 - s.metal));
+    s.sun = sun_open(f, p) * cloud_shade(f, p) * close.y;
     float3 e = o.emissive.rgb, g = oct_dec(o.normal.zw * 2 - 1);
     bool skin = is_kind(s.special, K_SKIN), only_lamps = skin || is_kind(s.special, K_HAIR);
     s.spec = only_lamps ? float3(0) : mirrored(f, p, reflect(-s.v, s.n), s.rough);
+    float nv = saturate(dot(s.n, s.v));
+    s.spec *= saturate(pow(nv + close.x, exp2(-16 * s.rough - 1)) - 1 + close.x);
     if (is_kind(s.special, K_FUR)) return fur(f, s, normalize(e * 2 - 1));
     if (RICH && is_kind(s.special, K_PAINT)) return paint(f, s, e);
     if (RICH && is_fabric(s.special)) return fabric(f, s, e);
