@@ -1,3 +1,4 @@
+mod budget;
 mod cascades;
 mod casters;
 mod gpu;
@@ -20,8 +21,8 @@ use cascades::{Cascade, Fit, Grade, MOST, NOWHERE, heart};
 use casters::{Caster, casters};
 use glam::Vec3;
 use gpu::{CascadeGpu, ShadesGpu, SightGpu, Work};
-use lamps::{Holder, LampFaceGpu, LampMapGpu, LampShadows};
-use lists::{Lists, NODES, SIGHTS, rougher};
+use lamps::{LampFaceGpu, LampMapGpu, LampShadows};
+use lists::{Lists, NODES, SIGHTS};
 use look::IMAGES;
 use memory::{Memory, Seen};
 use roof::Roofs;
@@ -46,6 +47,7 @@ pub struct Shadows {
     maps: Vec<Option<Image>>,
     all: [Option<Cascade>; MOST],
     rough: [f32; SUN],
+    loads: Vec<f32>,
     lamps: LampShadows,
     memory: Memory,
     turn: u64,
@@ -64,6 +66,7 @@ impl Shadows {
             maps: std::iter::repeat_with(|| None).take(SUN + grade.lamps.most * IMAGES).collect(),
             all: [None; MOST],
             rough: [1.0; SUN],
+            loads: vec![0.0; SUN + grade.lamps.most * IMAGES],
             lamps: LampShadows::default(),
             memory: Memory::default(),
             turn: START,
@@ -109,7 +112,7 @@ impl Shadows {
             self.draw_sun(anew, &who, s.arrived);
         }
         self.draw_lamps(&who, s.arrived);
-        for slot in self.work.slots.clone() {
+        for (slot, _) in self.work.slots.clone() {
             if self.maps[slot].is_none() {
                 let size = self.size_of(slot);
                 let d = ImageDesc::d2("shadow map", vk::Format::D32_SFLOAT, size, size).depth();
@@ -146,26 +149,10 @@ impl Shadows {
             let Some(h) = &self.lamps.all[k] else { continue };
             let on = |c: &&Caster| c.lamps >> k & 1 != 0 && h.look.falls_on(c.mid, c.r) >> face & 1 != 0;
             let things: Vec<u32> = who.iter().filter(on).map(|c| c.thing).collect();
-            self.work.add(SUN + k * IMAGES + face, h.look.sight(face, h.rough), &things);
+            self.work.add((SUN + k * IMAGES + face, h.rough), h.look.sight(face, h.rough), &things);
         }
     }
 
-    fn keep_to_the_budget(&mut self, now: u64, live: bool) {
-        let mut lamps = vec![(0, 0); self.lamps.all.len()];
-        for (slot, n) in self.lists.triangles(now) {
-            if slot >= SUN {
-                lamps.get_mut((slot - SUN) / IMAGES).into_iter().for_each(|all| *all = (all.0 + n, all.1 + 1));
-                continue;
-            }
-            let most = self.grade.triangles / if slot % 2 == 0 { 2 } else { 6 };
-            let r = &mut self.rough[slot];
-            *r = if live { rougher(*r, n, most) } else { 1.0 };
-        }
-        for (h, (n, faces)) in self.lamps.all.iter_mut().zip(lamps).filter(|l| l.1.0 > 0) {
-            let all = |h: &Holder| n / faces * h.look.count() as u32;
-            h.iter_mut().for_each(|h| h.rough = rougher(h.rough, all(h), self.grade.lamps.triangles));
-        }
-    }
     fn follow(&mut self, sun: Vec3, eye: Vec3) -> [bool; MOST] {
         let way = eye - std::mem::replace(&mut self.eye, eye);
         let way = if way.length() > 1e-3 { way } else { Vec3::ZERO };
@@ -232,7 +219,7 @@ impl Shadows {
             spread: 0.0,
             corner: f.corner(self.grade.size),
         };
-        self.work.add(slot, sight, &seeds);
+        self.work.add((slot, self.rough[slot]), sight, &seeds);
     }
     fn table(&self, cmd: &Cmd, lamps: usize) -> u64 {
         let tex = |slot: usize| self.maps[slot].as_ref().map_or(u32::MAX, |m| m.tex);
@@ -269,7 +256,7 @@ impl Shadows {
         let covered = self.roofs.record(cmd, x, &self.steps, (asks, depth))?;
         let w = std::mem::take(&mut self.work);
         let Some(first) = w.slots.first() else { return Ok(covered) };
-        let map = |k: usize| self.maps[w.slots.get(k).copied().unwrap_or(*first)].as_ref();
+        let map = |k: usize| self.maps[w.slots.get(k).unwrap_or(first).0].as_ref();
         let maps: Vec<&Image> = (0..SIGHTS).map(map).collect::<Option<_>>().context("a shadow map is missing")?;
         let count = w.seeds.len().min(NODES as usize) as u32;
         let seeds = if w.seeds.is_empty() { cmd.data(&[0u32]) } else { cmd.data(&w.seeds) };

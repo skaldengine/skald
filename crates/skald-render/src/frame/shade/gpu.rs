@@ -41,11 +41,11 @@ pub struct ShadesGpu {
 #[derive(Default)]
 pub struct Work {
     pub sights: Vec<SightGpu>,
-    pub slots: Vec<usize>,
+    pub slots: Vec<(usize, f32)>,
     pub seeds: Vec<u32>,
 }
 impl Work {
-    pub fn add(&mut self, slot: usize, sight: SightGpu, things: &[u32]) {
+    pub fn add(&mut self, slot: (usize, f32), sight: SightGpu, things: &[u32]) {
         let bits = (self.sights.len() as u32) << THINGS;
         self.seeds.extend(things.iter().map(|t| t | bits));
         self.slots.push(slot);

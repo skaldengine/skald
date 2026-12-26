@@ -69,6 +69,9 @@ impl Passes {
             (None, None) => Counts::default(),
         }
     }
+    pub(crate) fn shadow_loads(&self) -> Vec<(String, f32)> {
+        self.raster.as_ref().map(|r| r.shadows.loads()).unwrap_or_default()
+    }
     pub(crate) fn visible(&self) -> Option<&Buffer> {
         let rays = self.rays.as_ref().map(|r| r.geometry.clusters());
         rays.or_else(|| self.raster.as_ref().map(Raster::visible))

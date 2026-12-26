@@ -147,6 +147,11 @@ fn report(e: &Engine, s: &Shot) {
         e.r.stats.tris
     );
     println!("{}", e.timings().iter().map(|(n, v)| format!("{n} {v:.2}")).collect::<Vec<_>>().join(" | "));
+    let loads = e.r.shadow_loads();
+    if !loads.is_empty() {
+        let all: Vec<_> = loads.iter().map(|(name, load)| format!("{name} {load:.2}")).collect();
+        println!("Lists of the shadow maps, 1 is full: {}", all.join(" | "));
+    }
     if s.memory {
         let (u, t) = e.gpu.memory();
         println!("The driver reports {} of {} MB", u >> 20, t >> 20);
