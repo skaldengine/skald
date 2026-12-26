@@ -15,7 +15,9 @@ local function run(info)
     for name, f in WORDS do
         before[name], _G[name] = rawget(_G, name), f
     end
-    local ok, made = pcall(_objects.run, info.long)
+    local of = _now.of
+    local ok, made = pcall(_now.free, _objects.run, info.long)
+    _now.of = of
     for name in WORDS do
         _G[name] = before[name]
     end

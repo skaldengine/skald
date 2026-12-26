@@ -86,8 +86,10 @@ function M.show(on)
     input:cursor(on)
     if running then return end
     running = true
-    on_tick(step, -80)
-    on_draw(paint, 30)
+    _now.free(function()
+        on_tick(step, -80)
+        on_draw(paint, 30)
+    end)
 end
 
 return M

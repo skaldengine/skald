@@ -1,0 +1,14 @@
+[
+  {"settle": 120},
+  {"run": "window.reset"}, {"wait": 10},
+  {"shot": "cache/editor/test/1_opened.png"},
+  {"key": "F5"}, {"wait": 60},
+  {"shot": "cache/editor/test/2_play.png"},
+  {"await": "Add the package platformer"},
+  {"click": "Add the package platformer"},
+  {"wait": 300}, {"settle": 60},
+  {"shot": "cache/editor/test/3_added.png"},
+  {"key": "F5"}, {"wait": 90},
+  {"shot": "cache/editor/test/4_plays.png"},
+  {"see": "Playing"}
+]

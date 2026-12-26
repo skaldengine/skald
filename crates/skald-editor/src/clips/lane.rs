@@ -46,7 +46,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     for i in 0..=(span / step) as i32 {
         let t = i as f32 * step;
         g.vline(x(t), all.y_range(), Stroke::new(1.0, theme::LINE));
-        g.text(pos2(x(t) + 3.0, all.top() + HEAD / 2.0), Align2::LEFT_CENTER, round(t), small.clone(), theme::WEAK);
+        let text = g.layout_no_wrap(round(t).to_string(), small.clone(), theme::WEAK);
+        let ends = x(t) + 3.0 + text.size().x;
+        let left = if ends > all.right() { x(t) - 3.0 - text.size().x } else { x(t) + 3.0 };
+        g.galley(pos2(left, all.top() + (HEAD - text.size().y) / 2.0), text, theme::WEAK);
     }
     let row = |i: usize| {
         let top = all.top() + HEAD + i as f32 * ROW;

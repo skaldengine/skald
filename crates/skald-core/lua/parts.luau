@@ -176,14 +176,14 @@ function P.add(e, name, raw)
     e = find(e)
     local where = `{called(e)}: parts.{name}`
     local k = kind(name, where)
-    if not begun then begin() end
+    if not begun then _now.free(begin) end
     if by[e] and by[e][name] then P.remove(e, name) end
     local o = options(k, raw or {}, where)
     local p = { e = e, o = o, name = name, _who = e.name, home = e.pos, yaw = e.yaw, where = where }
     p.key, p._zone = key_of(e), e._place
     local old = recall(p, name)
     setmetatable(p, k)
-    for key, v in if k.new then k.new(e, o, p) or {} else {} do
+    for key, v in if k.new then _now.free(k.new, e, o, p) or {} else {} do
         p[key] = v
     end
     by[e] = by[e] or {}
@@ -218,7 +218,7 @@ function P.all(name)
 end
 
 function P.signal(name, on)
-    if not begun then begin() end
+    if not begun then _now.free(begin) end
     local new = signals[name] ~= on
     signals[name] = on
     if new then emit("switched", { name = name, path = name, on = on }) end
