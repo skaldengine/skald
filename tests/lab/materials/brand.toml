@@ -1,8 +1,0 @@
-# Lab scene "brand": what catches fire. All keys of `burns`: skald docs materials, chapter Fire
-[brand_holz]
-grain = true
-a = { set = "wood", size = 0.45, tint = [0.62, 0.57, 0.52] }
-burns = { after = 2, seconds = 25, spread = 0.25 }
-[brand_heu]
-a = { set = "wood", size = 0.2, tint = [1.1, 0.92, 0.55], rough = 1.2 }
-burns = { after = 0.6, seconds = 9, spread = 0.7, heat = 1.4, away = true }

@@ -162,7 +162,7 @@ pub fn ghost(ui: &Ui, cx: &mut Cx) {
         return viewport::label(&g, m + vec2(18.0, 6.0), &many);
     }
     let Some(a) = drag::asset(ui.ctx()) else { return };
-    if cx.ed.look.rect.contains(m) && !ui.max_rect().contains(m) {
+    if cx.ed.look.at.is_some() && cx.ed.look.rect.contains(m) && !ui.max_rect().contains(m) {
         return;
     }
     let Some(e) = cx.ed.library.get(&a).cloned() else { return };

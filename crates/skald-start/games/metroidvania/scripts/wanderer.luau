@@ -1,5 +1,5 @@
 -- The hero: how he moves and strikes, what hurts him, and what the three relics change.
-local platformer = require("skald/platformer")
+local platformer = require("@platformer")
 local show = require("show")
 local rooms = require("rooms")
 local rules = data("balance").hero

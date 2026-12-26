@@ -58,7 +58,7 @@ fn an_old_game_with_every_renamed_word_plays_on_after_the_upgrade() {
     let hinted = || hints(&root, &game).unwrap().iter().any(|h| h.contains("skald upgrade"));
     assert!(hinted(), "nobody says that the game is old");
 
-    let told = run(&root, &game, &Opts { dry: false }).unwrap();
+    let told = run(&root, &game, &Opts { dry: false, objects: false }).unwrap();
     let look = told["look_at"].as_array().unwrap();
     assert!(look.len() == 1 && look[0]["why"].as_str().unwrap().contains("migrate.luau"), "{told:#}");
     assert_eq!(place.left(), Vec::<String>::new());
@@ -67,8 +67,15 @@ fn an_old_game_with_every_renamed_word_plays_on_after_the_upgrade() {
     assert!(place.has("characters/held.toml"), "a file that belongs to the game was renamed");
     assert!(!hinted(), "the game still counts as old");
 
-    assert_eq!(check(&root, &game, true).unwrap(), Vec::<String>::new());
-    let bots = test(&root, &game, TestOpts::default(), |_| ()).unwrap();
+    plays(&root, &game);
+    assert!(!fs::read_to_string(place.0.join("game.toml")).unwrap().contains("format"), "nobody asked for objects");
+    run(&root, &game, &Opts { dry: false, objects: true }).unwrap();
+    assert!(fs::read_to_string(place.0.join("game.toml")).unwrap().contains("format = 2"));
+    plays(&root, &game);
+}
+fn plays(root: &Workspace, game: &str) {
+    assert_eq!(check(root, game, true).unwrap(), Vec::<String>::new());
+    let bots = test(root, game, TestOpts::default(), |_| ()).unwrap();
     assert!(bots.len() == 1 && bots[0].ok, "{}", bots[0].line());
     assert!(bots[0].text.contains("hero beat the foe"), "{}", bots[0].text);
 }

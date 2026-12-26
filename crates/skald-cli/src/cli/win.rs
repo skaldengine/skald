@@ -2,6 +2,25 @@ use super::values;
 use crate::{link::Link, tools, window};
 use anyhow::Result;
 use skald_core::files::Workspace;
+use std::path::PathBuf;
+
+#[derive(clap::Args)]
+pub struct Play {
+    #[command(flatten)]
+    win: Win,
+    #[arg(long, help = "In the browser, only for 2D games. Loading the page again shows what you changed")]
+    web: bool,
+    #[arg(
+        long,
+        value_name = "FOLDER",
+        requires = "web",
+        help = "With --web: the folder of a player for browsers instead of the one that comes with Skald"
+    )]
+    program: Option<PathBuf>,
+}
+pub fn play(root: &Workspace, game: &str, validate: bool, p: Play) -> Result<()> {
+    if p.web { tools::play(root, game, p.program.as_deref()) } else { open(root, game, validate, p.win, false) }
+}
 
 #[derive(clap::Args)]
 pub struct Win {

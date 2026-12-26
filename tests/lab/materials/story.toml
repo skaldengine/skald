@@ -11,11 +11,11 @@ b = { set = "soil", size = 1.5, depth = 0.05 }
 a = { set = "story_rock", size = 14.0, bump = 1.3 }
 snow = 1.15
 
-[story_granit]
-a = { set = "granit", size = 1.5, bump = 1.2 }
+[story_granite]
+a = { set = "granite", size = 1.5, bump = 1.2 }
 
 [story_ruin]
-a = { set = "granit", size = 1.1, bump = 1.0, tint = [1.12, 1.04, 0.94] }
+a = { set = "granite", size = 1.1, bump = 1.0, tint = [1.12, 1.04, 0.94] }
 
 [story_snow]
 a = { set = "snow_fresh", size = 1.1 }
@@ -23,7 +23,7 @@ sss = 0.6
 sparkle = 1.0
 snow = 0.0
 
-[story_schneedecke]
+[story_snowcover]
 a = { set = "snow_fresh", size = 1.6, bump = 0.9 }
 sss = 0.6
 sparkle = 1.0
@@ -57,40 +57,40 @@ sss = 0.3
 two_sided = true
 snow = 0.5
 
-[story_blockholz]
+[story_blockwood]
 moss = 0.18
 grain = true
 a = { set = "story_wood", size = 0.8, tint = [0.47, 0.385, 0.325] }
 snow = 0.6
 
-[story_balken]
+[story_beam]
 grain = true
 a = { set = "story_wood", size = 0.55, tint = [0.53, 0.45, 0.385] }
 snow = 0.6
 
-[story_altes_holz]
+[story_old_wood]
 grain = true
 a = { set = "story_wood", size = 0.45, tint = [0.62, 0.6, 0.6] }
 snow = 0.7
 
-[story_altes_eisen]
-a = { set = "rost", size = 0.32 }
+[story_old_iron]
+a = { set = "rust", size = 0.32 }
 snow = 0.6
 
 [story_grip]
 a = { set = "leather", size = 0.14 }
 snow = 0.0
 
-[story_schmiede]
-a = { set = "rost", size = 0.45, tint = [0.55, 0.55, 0.58] }
+[story_smithy]
+a = { set = "rust", size = 0.45, tint = [0.55, 0.55, 0.58] }
 snow = 0.5
 
-[story_kohle]
+[story_coal]
 special = "ember"
 a = { set = "ash", size = 0.4, tint = [0.4, 0.38, 0.36] }
 snow = 0.0
 
-[story_laternenglas]
+[story_lanternglass]
 a = { set = "ice", size = 0.15, rough = 0.6, tint = [0.8, 0.6, 0.4] }
 emissive = [26.0, 10.0, 2.2]
 glow_mask = -1
@@ -157,7 +157,7 @@ sss = 0.35
 two_sided = true
 snow = 0.45
 
-[story_h_maske]
+[story_h_mask]
 a = { set = "story_h_bronze", size = 0.30, bump = 1.0, tint = [0.70, 0.68, 0.64], rough = 1.12 }
 b = { set = "story_h_patina", size = 0.12, tint = [0.42, 0.42, 0.38] }
 blend = 4.0
@@ -171,101 +171,101 @@ blend = 4.0
 wear = 0.55
 snow = 0.12
 
-[story_h_eisen]
-a = { set = "story_h_eisen", size = 0.34, bump = 1.7, tint = [0.52, 0.505, 0.50], rough = 1.2 }
-b = { set = "story_h_schlamm", size = 0.25, tint = [0.30, 0.255, 0.215] }
+[story_h_iron]
+a = { set = "story_h_iron", size = 0.34, bump = 1.7, tint = [0.52, 0.505, 0.50], rough = 1.2 }
+b = { set = "story_h_mud", size = 0.25, tint = [0.30, 0.255, 0.215] }
 blend = 4.0
 wear = 0.75
 snow = 0.12
 
-[story_h_zahn]
+[story_h_tooth]
 a = { set = "story_h_bronze", size = 0.22, tint = [1.35, 1.40, 1.35], rough = 0.8, bump = 0.5 }
 wear = 0.5
 snow = 0.12
 
-[story_h_dunkel]
-a = { set = "story_h_leder", size = 0.3, tint = [0.10, 0.09, 0.09] }
+[story_h_dark]
+a = { set = "story_h_leather", size = 0.3, tint = [0.10, 0.09, 0.09] }
 wear = 0.0
 snow = 0.12
 
-[story_h_auge]
-a = { set = "story_h_leder", size = 0.3, tint = [0.05, 0.04, 0.03], rough = 0.2, bump = 0.0 }
+[story_h_eye]
+a = { set = "story_h_leather", size = 0.3, tint = [0.05, 0.04, 0.03], rough = 0.2, bump = 0.0 }
 emissive = [0.80, 0.26, 0.045]
 glow_mask = -1.0
 wear = 0.0
 snow = 0.12
 
-[story_h_lamelle]
-a = { set = "story_h_lamelle", size = 1.0, uv = true, bump = 1.2, tint = [0.95, 0.93, 0.92] }
-b = { set = "story_h_schlamm", size = 0.3, tint = [0.4, 0.36, 0.32] }
+[story_h_slat]
+a = { set = "story_h_slat", size = 1.0, uv = true, bump = 1.2, tint = [0.95, 0.93, 0.92] }
+b = { set = "story_h_mud", size = 0.3, tint = [0.4, 0.36, 0.32] }
 wear = 0.0
 snow = 0.12
 
-[story_h_leder]
-a = { set = "story_h_leder", size = 0.16, tint = [0.24, 0.20, 0.175], bump = 0.38, rough = 0.8 }
-b = { set = "story_h_schlamm", size = 0.25, tint = [0.5, 0.45, 0.4] }
+[story_h_leather]
+a = { set = "story_h_leather", size = 0.16, tint = [0.24, 0.20, 0.175], bump = 0.38, rough = 0.8 }
+b = { set = "story_h_mud", size = 0.25, tint = [0.5, 0.45, 0.4] }
 wear = 0.12
 snow = 0.12
 
-[story_h_leder2]
-a = { set = "story_h_leder", size = 0.11, tint = [0.17, 0.14, 0.125], bump = 0.38, rough = 0.8 }
+[story_h_leather2]
+a = { set = "story_h_leather", size = 0.11, tint = [0.17, 0.14, 0.125], bump = 0.38, rough = 0.8 }
 wear = 0.12
 snow = 0.12
 
-[story_h_sohle]
-a = { set = "story_h_leder", size = 0.16, bump = 1.4, tint = [0.34, 0.31, 0.28] }
-b = { set = "story_h_schlamm", size = 0.25 }
+[story_h_sole]
+a = { set = "story_h_leather", size = 0.16, bump = 1.4, tint = [0.34, 0.31, 0.28] }
+b = { set = "story_h_mud", size = 0.25 }
 wear = 0.7
 snow = 0.12
 
-[story_h_schnur]
-a = { set = "story_h_schnur", size = 1.0, uv = true, tint = [0.50, 0.40, 0.38] }
+[story_h_cord]
+a = { set = "story_h_cord", size = 1.0, uv = true, tint = [0.50, 0.40, 0.38] }
 wear = 0.35
 snow = 0.12
 
-[story_h_schnur3]
-a = { set = "story_h_schnur", size = 0.03 }
+[story_h_cord3]
+a = { set = "story_h_cord", size = 0.03 }
 wear = 0.35
 snow = 0.12
 
-[story_h_quaste]
-a = { set = "story_h_haar", size = 1.0, uv = true, tint = [0.24, 0.045, 0.034] }
+[story_h_tassel]
+a = { set = "story_h_hair", size = 1.0, uv = true, tint = [0.24, 0.045, 0.034] }
 two_sided = true
 snow = 0.12
 
-[story_h_holz]
-a = { set = "story_h_leder", size = 0.10, tint = [1.05, 0.80, 0.58], bump = 0.4 }
+[story_h_wood]
+a = { set = "story_h_leather", size = 0.10, tint = [1.05, 0.80, 0.58], bump = 0.4 }
 wear = 0.5
 snow = 0.12
 
-[story_h_kuerbis]
-a = { set = "story_h_leder", size = 0.30, rough = 0.65, bump = 0.35, tint = [1.45, 0.88, 0.50] }
+[story_h_pumpkin]
+a = { set = "story_h_leather", size = 0.30, rough = 0.65, bump = 0.35, tint = [1.45, 0.88, 0.50] }
 wear = 0.5
 snow = 0.12
 
-[story_h_steppe]
-a = { set = "story_h_steppe", size = 0.16, uv = true, tint = [0.55, 0.55, 0.52] }
-b = { set = "story_h_schlamm", size = 0.25, tint = [0.5, 0.45, 0.4] }
+[story_h_quilt]
+a = { set = "story_h_quilt", size = 0.16, uv = true, tint = [0.55, 0.55, 0.52] }
+b = { set = "story_h_mud", size = 0.25, tint = [0.5, 0.45, 0.4] }
 cloth = true
 folds = 0.0
 snow = 0.12
 
-[story_h_steppe2]
-a = { set = "story_h_steppe", size = 0.16, tint = [0.42, 0.42, 0.42] }
+[story_h_quilt2]
+a = { set = "story_h_quilt", size = 0.16, tint = [0.42, 0.42, 0.42] }
 cloth = true
 folds = 0.0
 snow = 0.12
 
-[story_h_leinen]
-a = { set = "story_h_leinen", size = 0.16, uv = true, tint = [0.42, 0.36, 0.33] }
-b = { set = "story_h_schlamm", size = 0.14, tint = [0.20, 0.17, 0.14] }
+[story_h_linen]
+a = { set = "story_h_linen", size = 0.16, uv = true, tint = [0.42, 0.36, 0.33] }
+b = { set = "story_h_mud", size = 0.14, tint = [0.20, 0.17, 0.14] }
 cloth = true
 folds = 0.0
 snow = 0.12
 
 [story_h_rock]
-a = { set = "story_h_wolle", size = 0.20, uv = true, tint = [0.30, 0.42, 0.52] }
-b = { set = "story_h_schlamm", size = 0.14, tint = [0.22, 0.185, 0.155] }
+a = { set = "story_h_wool", size = 0.20, uv = true, tint = [0.30, 0.42, 0.52] }
+b = { set = "story_h_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
 cloth = false
 wear = 0.0
 two_sided = true
@@ -273,69 +273,69 @@ folds = 0.0
 snow = 0.12
 
 [story_h_rockfaden]
-a = { set = "story_h_haar", size = 1.0, uv = true, tint = [0.05, 0.035, 0.03] }
+a = { set = "story_h_hair", size = 1.0, uv = true, tint = [0.05, 0.035, 0.03] }
 two_sided = true
 snow = 0.12
 
-[story_h_brokat]
-a = { set = "story_h_brokat", size = 1.0, uv = true, tint = [0.42, 0.39, 0.36] }
-b = { set = "story_h_schlamm", size = 0.14, tint = [0.22, 0.185, 0.155] }
+[story_h_brocade]
+a = { set = "story_h_brocade", size = 1.0, uv = true, tint = [0.42, 0.39, 0.36] }
+b = { set = "story_h_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
 cloth = false
 wear = 0.0
 two_sided = true
 folds = 0.0
 snow = 0.12
 
-[story_h_borte]
-a = { set = "story_h_borte", size = 1.0, uv = true, tint = [0.62, 0.60, 0.58] }
-b = { set = "story_h_schlamm", size = 0.14, tint = [0.22, 0.185, 0.155] }
+[story_h_trim]
+a = { set = "story_h_trim", size = 1.0, uv = true, tint = [0.62, 0.60, 0.58] }
+b = { set = "story_h_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
 cloth = false
 wear = 0.0
 two_sided = true
 folds = 0.0
 snow = 0.12
 
-[story_h_goldfaden]
-a = { set = "story_h_haar", size = 1.0, uv = true, tint = [0.40, 0.24, 0.10] }
+[story_h_goldthread]
+a = { set = "story_h_hair", size = 1.0, uv = true, tint = [0.40, 0.24, 0.10] }
 two_sided = true
 snow = 0.12
 
-[story_h_umhang]
-a = { set = "story_h_wolle", size = 0.20, uv = true, tint = [0.42, 0.35, 0.36] }
-b = { set = "story_h_schlamm", size = 0.14, tint = [0.22, 0.185, 0.155] }
+[story_h_cloak]
+a = { set = "story_h_wool", size = 0.20, uv = true, tint = [0.42, 0.35, 0.36] }
+b = { set = "story_h_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
 cloth = false
 wear = 0.0
 two_sided = true
 folds = 0.0
 snow = 0.12
 
-[story_h_wollfaden]
-a = { set = "story_h_haar", size = 1.0, uv = true, tint = [0.10, 0.016, 0.013] }
+[story_h_woolthread]
+a = { set = "story_h_hair", size = 1.0, uv = true, tint = [0.10, 0.016, 0.013] }
 two_sided = true
 snow = 0.12
 
-[story_h_fellgrund]
-a = { set = "story_h_haar", size = 0.10, tint = [0.022, 0.017, 0.012], rough = 1.3 }
+[story_h_furbase]
+a = { set = "story_h_hair", size = 0.10, tint = [0.022, 0.017, 0.012], rough = 1.3 }
 snow = 0.12
 
-[story_h_fell]
-a = { set = "story_h_haar", size = 1.0, uv = true, tint = [0.075, 0.055, 0.040] }
+[story_h_fur]
+a = { set = "story_h_hair", size = 1.0, uv = true, tint = [0.075, 0.055, 0.040] }
 two_sided = true
 snow = 0.12
 
-[story_h_fell2]
-a = { set = "story_h_haar", size = 1.0, uv = true, tint = [0.17, 0.125, 0.088] }
+[story_h_fur2]
+a = { set = "story_h_hair", size = 1.0, uv = true, tint = [0.17, 0.125, 0.088] }
 two_sided = true
 snow = 0.12
 
-[story_h_rosshaar]
-a = { set = "story_h_haar", size = 1.0, uv = true, tint = [0.045, 0.035, 0.032] }
+[story_h_horsehair]
+a = { set = "story_h_hair", size = 1.0, uv = true, tint = [0.045, 0.035, 0.032] }
 two_sided = true
 snow = 0.12
 
-[story_h_tuch]
-a = { set = "story_h_wolle", size = 0.17, uv = true, tint = [0.46, 0.36, 0.35] }
-b = { set = "story_h_schlamm", size = 0.14, tint = [0.20, 0.16, 0.13] }
+[story_h_fabric]
+a = { set = "story_h_wool", size = 0.17, uv = true, tint = [0.46, 0.36, 0.35] }
+b = { set = "story_h_mud", size = 0.14, tint = [0.20, 0.16, 0.13] }
 cloth = true
 two_sided = true
 folds = 0.0

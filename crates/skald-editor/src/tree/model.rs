@@ -88,8 +88,8 @@ impl Model {
                 info: i,
                 values: cx.ed.docs.p.values(i.id),
                 selected: chosen.contains(&i.id),
-                hidden: cx.ed.select.hidden.contains(&i.id),
-                locked: cx.ed.select.locked.contains(&i.id),
+                hidden: cx.ed.select.is_hidden(i.id),
+                locked: cx.ed.select.is_locked(i.id),
                 by: cx.ed.review.authors(i.id).collect(),
             };
             if filter.fits(&seen) {

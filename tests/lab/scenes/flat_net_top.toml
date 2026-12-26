@@ -1,0 +1,95 @@
+# 2D seen from above, played together: sparks fly through a cave and give the crystals their colour. Crates lie in the
+# way and belong to the server, the own spark answers at once and rolls with skald/topdown. Shared things: net.toml.
+[canvas]
+style = "pixel"
+height = 12
+texels = 16
+gravity = 0
+at = [12, 6.5]
+bounds = [0, 0, 24, 13]
+back = [[0.010, 0.016, 0.050], [0.020, 0.045, 0.110]]
+ambient = [0.26, 0.30, 0.48]
+air = 0.05
+[canvas.follow]
+dead = [2, 1.5]
+[canvas.sun]
+dir = [0.5, -0.8]
+front = 0.6
+color = [0.50, 0.75, 1.0]
+power = 0.35
+shadow = false
+fog = 0
+[canvas.look]
+bloom = 0.7
+bloom_from = 0.7
+vignette = 0.35
+
+[[layer]]
+name = "wall"
+[[layer]]
+name = "main"
+sort = "y"
+
+[[map]]
+name = "ground"
+tiles = "cave"
+layer = "wall"
+tint = [0.8, 0.85, 1.0]
+rows = '''
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+'''
+[[map]]
+name = "rock"
+tiles = "cave"
+rows = '''
+########################
+##....................##
+#......................#
+#......................#
+#......................#
+#......##......##......#
+#......##......##......#
+#......##......##......#
+#......................#
+#......................#
+#......................#
+##....................##
+########################
+'''
+
+[[place]]
+sprite = { image = "cave/crystal_2", glow = 1.8 }
+light = { pos = [0, 0.4, 0.8], color = [0.8, 0.9, 1.0], power = 0.7, range = 4 }
+tags = ["flat_crystal"]
+columns = "x y"
+rows = '''
+3.5   3
+12    2.6
+20.5  3
+20.5  9
+12    9.4
+3.5   9
+'''
+[[place]]
+sprite = "cave/crate"
+body = { kind = "loose", size = [0.95, 0.95], mass = 3, drag = 3 }
+tags = ["flat_crate"]
+columns = "x y"
+rows = '''
+11.2  5.4
+12.2  5.4
+11.7  6.5
+12.8  6.4
+'''

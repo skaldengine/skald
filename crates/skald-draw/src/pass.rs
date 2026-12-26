@@ -43,16 +43,20 @@ pub struct Draw {
     pub blend: Blend,
     pub one_sided: bool,
     pub counted: Option<Counted>,
+    pub sheets: u32,
 }
 impl Draw {
     pub fn new(name: &'static str, file: &'static str, entries: [&'static str; 2]) -> Self {
-        Self { name, file, entries, blend: Blend::Off, one_sided: false, counted: None }
+        Self { name, file, entries, blend: Blend::Off, one_sided: false, counted: None, sheets: 0 }
     }
     pub fn blend(self, blend: Blend) -> Self {
         Self { blend, ..self }
     }
     pub fn one_sided(self) -> Self {
         Self { one_sided: true, ..self }
+    }
+    pub fn sheets(self, sheets: u32) -> Self {
+        Self { sheets, ..self }
     }
     pub fn counted(self, buffer: Slot, offset: u64) -> Self {
         Self { counted: Some(Counted { buffer, offset }), ..self }
@@ -138,10 +142,14 @@ pub struct Plan {
     pub images: Vec<(&'static str, Format)>,
     pub values: usize,
     pub steps: Vec<Step>,
+    pub also: Vec<Format>,
 }
 impl Plan {
     pub fn new<Values>(name: &'static str) -> Self {
-        Self { name, buffers: vec![], images: vec![], values: size_of::<Values>(), steps: vec![] }
+        Self { name, buffers: vec![], images: vec![], values: size_of::<Values>(), steps: vec![], also: vec![] }
+    }
+    pub fn draws_also_on(&mut self, format: Format) {
+        self.also.push(format);
     }
     pub fn buffer(&mut self, name: &'static str) -> Slot {
         self.buffers.push(name);

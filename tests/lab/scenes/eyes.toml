@@ -1,0 +1,199 @@
+# Gallery of mistakes: every exhibit has exactly one fault that `skald inspect` must find. The things without
+# a name starting with "bad_" are right and must not be reported. scripts/eyes.luau holds the list.
+[env]
+sun_angle = 152
+sun_height = 31
+sun_color = [1.0, 0.78, 0.55]
+sun_strength = 7.5
+sky = 1.0
+clouds = 0.35
+zenith = [0.060, 0.150, 0.360]
+horizon = [0.46, 0.46, 0.50]
+fog = 0.0025
+fog_height = 14
+contrast = 1.08
+vignette = 0.25
+wind = 0.6
+moon = false
+aurora = 0
+snowfall = 0
+snow_cover = 0
+
+[camera]
+pos = [0.0, 3.4, 13.5]
+target = [0, 1.1, 0]
+fov = 55
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [0, 0, 6]
+rot = [0, 0, 0]
+ground = true
+
+# ---------------- Right: nothing here may be reported
+[[entity]]
+name = "good_wall"
+model = "eyes_wall"
+paint = { eyes_plaster = "eyes_plaster_good" }
+pos = [0, -0.1, -7]
+ground = true
+collider = { shape = "box", size = [2.0, 1.5, 0.12], offset = [0, 1.5, 0] }
+[[entity]]
+name = "good_plate"
+model = "eyes_plate"
+pos = [0, 0.02, 1.5]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "good_column"
+model = "column"
+pos = [-3, -0.05, -5]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+name = "good_stone"
+model = "menhir2"
+pos = [3, 0, -5]
+rot = [30, 0, 0]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "lantern"                            # hangs in the air, and [[accept]] says why
+model = "crystal"
+pos = [0, 3.2, -3]
+ground = true
+glow = 0.5
+light = { color = [0.35, 0.85, 1.0], power = 4, radius = 0.15, range = 9 }
+
+[[accept]]
+kind = "floats"
+thing = "lantern"
+reason = "a magic lantern"
+
+# ---------------- Wrong: one mistake each
+[[entity]]
+name = "bad_floating"
+model = "menhir1"
+pos = [-6.5, 0.7, 2]
+rot = [20, 0, 0]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "bad_sunk"
+model = "rock1"
+pos = [-8, -2.6, -1]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "twin"
+model = "menhir0"
+pos = [-6, 0, -4]
+rot = [70, 0, 0]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "bad_doubled"
+model = "menhir0"
+pos = [-6, 0.001, -4]
+rot = [70, 0, 0]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "rock"
+model = "rock0"
+pos = [7, 0, -4]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "bad_buried"                         # a pedestal in the rock
+model = "eyes_chest"
+scale = 0.3
+pos = [7, 0.15, -4]
+ground = true
+[[entity]]
+name = "plate_a"                            # both without ground = true, so that they are exactly level
+model = "eyes_plate"
+pos = [5.5, 0.02, 1.5]
+collider = { shape = "mesh" }
+[[entity]]
+name = "bad_plane"                          # its top lies in the top of plate_a
+model = "eyes_plate"
+pos = [6.5, 0.02, 2.1]
+collider = { shape = "mesh" }
+[[entity]]
+name = "bad_open"                           # a chest without a front: one looks at the back of its walls
+model = "eyes_chest"
+pos = [3, 0, 2]
+rot = [-20, 0, 0]
+ground = true
+collider = { shape = "box", size = [0.6, 0.45, 0.45], offset = [0, 0.45, 0] }
+[[entity]]
+name = "bad_ghost"                          # looks solid, but nothing stops the hero
+model = "eyes_chest"
+scale = [1.6, 1.2, 1.6]
+pos = [-3, 0, 2]
+rot = [160, 0, 0]
+ground = true
+[[entity]]
+name = "bad_unreachable"                    # a goal on a column
+model = "pedestal"
+pos = [-3, 3.65, -5]
+ground = true
+tags = ["goal"]
+collider = { shape = "box", size = [0.42, 0.5, 0.42], offset = [0, 0.5, 0] }
+[[entity]]
+name = "bad_repeats"
+model = "eyes_wall"
+pos = [-9, -0.1, -8]
+rot = [25, 0, 0]
+ground = true
+collider = { shape = "box", size = [2.0, 1.5, 0.12], offset = [0, 1.5, 0] }
+[[entity]]
+name = "bad_blurry"
+model = "eyes_wall"
+paint = { eyes_plaster = "eyes_plaster_coarse" }
+pos = [9, -0.1, -8]
+rot = [-25, 0, 0]
+ground = true
+collider = { shape = "box", size = [2.0, 1.5, 0.12], offset = [0, 1.5, 0] }
+[[entity]]
+name = "bad_bright"
+model = "eyes_lamp"
+pos = [14, 0, -3]
+ground = true
+glow = 1.0
+[[entity]]
+name = "bad_wires"                          # thinner than a pixel and very bright
+model = "eyes_wires"
+pos = [-14, 0, 0]
+ground = true
+glow = 1.0
+[[entity]]
+name = "bad_stuck"
+character = "wanderer"
+pos = [3, 0, -5]
+ground = true
+[[entity]]
+name = "bad_skater"                         # moved by the script, and `exact` nails its feet to the body
+character = "eyes"
+pos = [-2, 0, 9]
+ground = true
+[[entity]]
+name = "bad_carried"                        # an invisible block carries it
+character = "wanderer"
+pos = [10, 0.5, 5]
+ground = true
+[[entity]]
+name = "invisible_block"
+collider = { shape = "box", size = [1.5, 0.25, 1.5], offset = [0, 0.25, 0] }
+pos = [10, 0, 5]
+ground = true

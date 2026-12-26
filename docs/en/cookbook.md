@@ -1312,12 +1312,12 @@ body = { kind = "mover", size = [0.7, 1.3] }
 
 ```lua
 -- scripts/start.luau
-local hero = require("skald/platformer").new(world:find("hero"), { speed = 7, height = 2.7, jumps = 2 })
+local hero = require("@platformer").new(world:find("hero"), { speed = 7, height = 2.7, jumps = 2 })
 on_tick(function(dt) hero:step(dt) end)
 hero:on("land", function(speed) if speed > 12 then cam:shake(0.1) end end)
 ```
 
-`height` is the height of a jump in metres while the key is held. Running, wall jumps, a dash and the grace after an edge are in it already, and every number can be changed: [skald/platformer](2d.md#skaldplatformer).
+`height` is the height of a jump in metres while the key is held. Running, wall jumps, a dash and the grace after an edge are in it already, and every number can be changed: [the package platformer](2d.md#the-package-platformer).
 
 ### How do I make a figure seen from above
 

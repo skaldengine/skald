@@ -73,6 +73,7 @@ pub mod tour;
 pub mod tree;
 pub mod versions;
 pub mod viewport;
+pub mod wake;
 
 pub use action::Action;
 pub use editor::{Ask, Cx, Editor, Live};

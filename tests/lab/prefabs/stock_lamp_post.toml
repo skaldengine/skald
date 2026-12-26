@@ -1,0 +1,9 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_lamp_post --like lamp_post --seed 1 --wear 0.5 --group stock
+# Wooden post with a hanging lantern
+[[entity]]
+name = "stock_lamp_post"
+model = "stock_lamp_post"
+collider = { shape = "box", size = [0.06, 1.45, 0.06], offset = [-0.48, 1.45, 0], material = "metal" }
+glow = 1
+light = { pos = [0.202, 2.391, 0.000], kelvin = 1950, power = 6.0, radius = 0.02, gap = 0.04, curve = "candle" }

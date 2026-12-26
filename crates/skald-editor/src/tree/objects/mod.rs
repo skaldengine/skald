@@ -100,10 +100,7 @@ impl Tree {
         let node = match line.what {
             What::Object(i) => return row::ui(ui, cx, all, i, line, k),
             What::Made => return row::made(ui, line, k),
-            What::Live(id) => {
-                row::running(ui, cx, id, line, k);
-                return None;
-            }
+            What::Live(id) => return row::running(ui, cx, id, line, k),
             What::Around(n) => nodes::node(cx, self.lines.around.get(n)?, line.depth, line.open),
             What::Row(item, n) => {
                 let info = self.lines.around.iter().find(|i| i.id == item.thing)?;

@@ -224,13 +224,14 @@ fn seen<'a>(cx: &'a Cx, info: &'a Info) -> filter::Seen<'a> {
         info,
         values: cx.ed.docs.p.values(info.id),
         selected: cx.ed.select.items().iter().any(|i| i.thing == info.id),
-        hidden: cx.ed.select.hidden.contains(&info.id),
-        locked: cx.ed.select.locked.contains(&info.id),
+        hidden: cx.ed.select.is_hidden(info.id),
+        locked: cx.ed.select.is_locked(info.id),
         by: cx.ed.review.authors(info.id).collect(),
     }
 }
 pub fn actions(ui: &mut Ui, cx: &mut Cx, ids: &[&str]) {
     ui.set_min_width(220.0);
+    ui.set_max_width(270.0);
     for id in ids {
         match action::find(id) {
             Some(a) => menu::item(ui, cx, a),

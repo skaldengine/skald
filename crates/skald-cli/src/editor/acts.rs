@@ -16,7 +16,7 @@ impl Desk {
     pub(super) fn obey(&mut self) {
         let world = self.game.as_ref().map(|s| &*s.e.game.world);
         if obey(&mut self.dev, &mut self.shell.ed, world) {
-            self.busy = self.busy.max(60);
+            self.views.stir(60);
         }
     }
 }
@@ -90,7 +90,9 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
         if !was_dirty {
             ed.save();
         }
-        if ed.docs.p.is_dirty() {
+        if ed.docs.p.is_trial() {
+            answer.warnings.push("the game runs: this is in Play changes, and one chooses there after stopping".into());
+        } else if ed.docs.p.is_dirty() {
             answer.warnings.push("this is only in the editor so far, the files follow when it saves".into());
         }
     }

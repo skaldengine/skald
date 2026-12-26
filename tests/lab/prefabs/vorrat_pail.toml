@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_pail --like pail --seed 1 --wear 0.4 --group vorrat
-# Wooden bucket with a handle
-[[entity]]
-name = "vorrat_pail"
-model = "vorrat_pail"
-collider = { shape = "cylinder", size = [0.142, 0.151], offset = [0, 0.151, 0], material = "wood" }

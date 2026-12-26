@@ -51,6 +51,32 @@ fn a_step_reads_at_most_sixteen_images() {
     assert!(sentence(fill(17)).contains("reads 17 images, a browser allows 16"));
 }
 #[test]
+fn the_sheets_of_a_draw_count_among_the_images() {
+    let fill = |sheets| {
+        move |p: &mut Plan| {
+            let mut all = images(p, 15, Format::Rgba8);
+            let target = all.split_off(14);
+            p.step(Step::raster(&[on(target[0])], None, &[draw().sheets(sheets), draw()]).reads(&all));
+        }
+    };
+    assert!(with(fill(2)).is_ok());
+    assert!(sentence(fill(3)).contains("reads 17 images, a browser allows 16"));
+}
+#[test]
+fn a_card_can_draw_on_more_formats_than_every_browser() {
+    let fill = |also| {
+        move |p: &mut Plan| {
+            let scene = p.image("scene", Format::Rg11b10F);
+            if also {
+                p.draws_also_on(Format::Rg11b10F);
+            }
+            p.step(Step::raster(&[on(scene)], None, &[draw().blend(Blend::Premul)]));
+        }
+    };
+    assert!(with(fill(true)).is_ok());
+    assert!(sentence(fill(false)).contains("draws on the image 'scene' as Rg11b10F"));
+}
+#[test]
 fn a_step_writes_at_most_four_images() {
     let fill = |n| {
         move |p: &mut Plan| {

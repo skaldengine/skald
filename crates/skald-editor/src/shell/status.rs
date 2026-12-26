@@ -46,6 +46,9 @@ fn waiting(ui: &mut Ui, cx: &mut Cx) {
 }
 fn state(cx: &Cx) -> (String, Color32) {
     let p = &cx.ed.play;
+    if let Some(at) = cx.ed.debug.place() {
+        return (format!("Stopped at {at}"), theme::ACCENT);
+    }
     match p.mode {
         _ if cx.live.is_none() && p.error.is_some() => ("The game could not be loaded".into(), theme::BAD),
         _ if cx.live.is_none() => ("Loading …".into(), theme::ACCENT),
