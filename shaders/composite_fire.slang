@@ -99,6 +99,9 @@ bool fire_seen(Frame* f, uint k, float3 o, float3 d, float tmax, float j, out fl
             tr *= 1 - gets;
             continue;
         }
+#ifdef RASTER
+        s.y *= smoothstep(1, .6, q.y);
+#endif
         if (s.x + s.y < .004) continue;
         float nz = vnoise(p * 34 / v.scale - float3(0, f->time * 9, 0)) * .6
             + vnoise(p * 71 / v.scale - float3(0, f->time * 15, 0)) * .4;
