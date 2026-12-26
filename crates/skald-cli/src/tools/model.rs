@@ -244,7 +244,7 @@ mod tests {
         let root = Workspace::flat(root);
         let dir = root.game("probe");
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("game.toml"), "format = 2\nstart = \"start\"\n").unwrap();
+        std::fs::write(dir.join("game.toml"), "format = 2\ntitle = \"Probe\"\nstart = \"start\"\n").unwrap();
         let mut scene = String::new();
         for p in ALL {
             for loose in [false, p.kg > 0.0] {

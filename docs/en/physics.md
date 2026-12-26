@@ -217,7 +217,7 @@ One wheel. `model`, `at` and `turn` are for the older form, an object has `model
 | `drive` | true | false = only rolls |
 | `turn` | 0 | Turns the model around the upright axis, degrees: 180 for the other side |
 
-A vehicle has these keys. `body`, `name` and `wheel` are for the older form:
+`[[vehicle]]` has these keys, and so has the `vehicle` of an object. `body`, `name` and `wheel` are for the older form:
 
 | Key | Default | |
 |---|---|---|
