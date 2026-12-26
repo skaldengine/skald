@@ -1,5 +1,5 @@
 use crate::{
-    scene::{ColliderDesc, FireDesc, VehicleDesc, WheelDesc},
+    scene::{ColliderDesc, EmitterDesc, FireDesc, VehicleDesc, WheelDesc},
     world::{Body, Entity, World},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -57,6 +57,7 @@ pub(super) fn read(w: &World, id: u32, name: &str) -> Option<Values> {
         "boat" => e.boat.as_ref().and_then(|b| listed(&**b)),
         "plane" => e.plane.as_ref().and_then(|p| listed(&*p.desc)),
         "ladder" => e.ladder.as_ref().and_then(listed),
+        "sound" => e.sound.as_ref().and_then(|s| listed(&**s)),
         "rope" => e.rope.as_ref().and_then(|r| listed(&r.desc)),
         "body" => {
             let b = e.body.as_ref().filter(|b| b.mass > 0.0)?;
@@ -102,6 +103,13 @@ pub(super) fn write(w: &mut World, id: u32, name: &str, new: Values) -> Result<(
             all.extend(new);
             let fire: FireDesc = serde_json::from_value(Json::Object(all)).context("fire")?;
             w.get_mut(id).into_iter().for_each(|e| e.fire = Some(fire.clone()));
+            Ok(())
+        }
+        "sound" => {
+            let mut all = e.sound.as_ref().and_then(|s| listed(&**s)).unwrap_or_default();
+            all.extend(new);
+            let sound: EmitterDesc = serde_json::from_value(Json::Object(all)).context("sound")?;
+            w.get_mut(id).into_iter().for_each(|e| e.sound = Some(Box::new(sound.clone())));
             Ok(())
         }
         "body" | "collider" => solid(w, id, name, new),
@@ -198,6 +206,7 @@ pub(super) fn take(w: &mut World, id: u32, name: &str) -> Result<bool> {
         "model" => e.model.clear(),
         "light" => e.light = None,
         "fire" => e.fire = None,
+        "sound" => e.sound = None,
         "body" | "collider" => {
             if let Some(b) = e.body.clone() {
                 let shape = if name == "collider" { "none".to_string() } else { b.desc.shape.clone() };

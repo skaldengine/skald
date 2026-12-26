@@ -124,8 +124,6 @@ A game may have files in both forms, one file has only one. A file with `[[objec
 
 ## Your own components
 
-This Skald reads your own components and `camera` in scenes, but they do nothing yet. `skald check` names each of them.
-
 `scripts/components/driver.luau`. The name of the file is the name of the component.
 
 ```lua
@@ -183,7 +181,7 @@ The keys are read without the game running. Their values have to be fixed ones: 
 - `tick` runs in the order in which the objects came into the world, before `tick` of the scene script. The order is the same on every run.
 - `start` may `wait`, and what it begins with `go` belongs to the component: it rests while the component is off and ends with it.
 - An error switches off the one component in which it happened and is reported with object, file and line. The game goes on. `disable` and `removed` are not called for it any more, `get` no longer finds it. `skald check`, `skald test` and `skald state` list such components.
-- In dev mode a saved file replaces the old functions at once. The values stay as they are, `start` does not run again, and a component that had stopped tries again. If the file has a mistake, the last working one keeps running.
+- In dev mode a saved file replaces the old functions at once. The values stay as they are, `start` does not run again, and a component that had stopped tries again. If the file has a mistake, the last working one keeps running. A component whose values you change in the scene file starts anew with them.
 
 ### Saved games
 
@@ -260,7 +258,7 @@ A figure and a thing with `body` move by themselves. As children they are switch
 
 ## From the old form
 
-`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay. This is still switched off, because components of scripts do not run yet: for now the command writes only the version into `game.toml`.
+`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay.
 
 | Old | New |
 |---|---|

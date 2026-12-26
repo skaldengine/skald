@@ -63,6 +63,7 @@ fn described(w: &World, e: &Entity) -> EntityDesc {
         effect: e.effect.clone().map(crate::scene::EffectRef::Full),
         climb: e.climb,
         ladder: e.ladder.clone(),
+        sound: e.sound.clone(),
         rope: e.rope.as_ref().map(|r| r.desc.clone()),
         sprite: e.sprite.as_ref().map(|s| s.desc.clone()),
         body: e.body2.as_ref().map(|b| b.desc.clone()),

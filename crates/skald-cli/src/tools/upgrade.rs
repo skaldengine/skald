@@ -90,4 +90,22 @@ mod tests {
         assert_eq!(head, format!("engine = \"{ENGINE}\"\nformat = 2\n{HEAD}"));
         assert_eq!(scene, "[[object]]\nname = \"a\"\nmodel = \"a\"\n");
     }
+
+    #[test]
+    fn upgraded_games_are_played_to_the_end_by_their_bots() {
+        let at = std::env::temp_dir().join(format!("skald-cli-played-{}", std::process::id()));
+        std::fs::create_dir_all(&at).unwrap();
+        let home = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let mut wrong = vec![];
+        for kind in ["firstperson", "platformer", "thirdperson", "rpg2d"] {
+            crate::new::create(home, &at, kind, kind).unwrap();
+            let (root, game) = Workspace::of(home, &at.join(kind));
+            let told = upgrade(&root, &game, &Opts { dry: false }, true).unwrap();
+            assert!(told["changed"].as_array().unwrap().len() > 1, "{kind}: {told}");
+            let bots = crate::tools::test(&root, &game, Default::default(), |_| {}).unwrap();
+            wrong.extend(bots.iter().filter(|b| !b.ok).map(|b| format!("{kind}: {}", b.line())));
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        std::fs::remove_dir_all(at).ok();
+    }
 }
