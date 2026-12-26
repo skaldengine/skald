@@ -18,11 +18,11 @@ gpu_types.rs Tread scene_types.slang Tread
 gpu_types.rs MistGpu scene_types.slang Mist
 gpu_types.rs Stamp trail.slang Stamp
 gpu_types.rs WaterSetGpu water_types.slang Set
-fields/crowd.rs Walker geometry_lists.slang Walker
-fields/crowd.rs Gait geometry_lists.slang Gait
-fields/mod.rs Seed geometry_lists.slang Seed
-fields/store.rs KindGpu geometry_lists.slang Kind
-fields/store.rs FieldGpu geometry_lists.slang Field
+fields/crowd.rs Walker field_types.slang Walker
+fields/crowd.rs Gait field_types.slang Gait
+fields/mod.rs Seed field_types.slang Seed
+fields/store.rs KindGpu field_types.slang Kind
+fields/store.rs FieldGpu field_types.slang Field
 frame/sieve.rs SieveGpu geometry_lists.slang Sieve
 frame/geometry.rs GeoPush geometry_lists.slang Push
 frame/cards.rs Push cards.slang Push

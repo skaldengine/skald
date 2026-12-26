@@ -60,14 +60,24 @@ impl Raster {
     }
     pub(super) fn geometry(&mut self, cmd: &mut Cmd, x: &Ctx, task: &Task, (n, asked): (u64, bool)) {
         let (t, hz) = (x.t, &x.t.hzb);
-        let v = Values { phase: 0, level: 0, pyramid_size: [hz.w(), hz.h()], pyramid_mips: hz.mips };
-        let l = &self.lists;
+        let [first_row, most_rows] = task.rows;
+        let v =
+            Values { phase: 0, level: 0, pyramid_size: [hz.w(), hz.h()], pyramid_mips: hz.mips, first_row, most_rows };
+        let (l, low) = (&self.lists, &task.low);
         let bound = Bound {
-            buffers: &[x.f.into(), (&l.work).into(), (&l.visible).into(), (&l.orders).into()],
+            buffers: &[
+                x.f.into(),
+                (&l.work).into(),
+                (&l.visible).into(),
+                (&l.orders).into(),
+                low.fields.into(),
+                low.blocks.into(),
+                low.rows.into(),
+            ],
             images: &[&t.vis, &t.depth[x.cur], hz],
         };
         cmd.scope("geometry", |cmd| {
-            self.first.record(cmd, x.pl, &bound, &plan::first_jobs(task.things, task.depth, asked, v));
+            self.first.record(cmd, x.pl, &bound, &plan::first_jobs(task.things, low.count, task.depth, asked, v));
         });
         cmd.scope("recheck", |cmd| {
             cmd.barrier();

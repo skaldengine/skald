@@ -42,14 +42,17 @@ Cut placed(uint slot, uint at) {
     return o;
 }
 
-[shader("vertex")]
-Solid solid_vs(uint at: SV_VertexID, uint nr: SV_InstanceID) {
-    Cut c = placed(nr + before(Q_SOLID), at);
+Solid plain(uint slot, uint at) {
+    Cut c = placed(slot, at);
     Solid o;
     o.pos = c.pos;
     o.id = c.id;
     return o;
 }
+[shader("vertex")]
+Solid solid_vs(uint at: SV_VertexID, uint nr: SV_InstanceID) { return plain(nr + before(Q_SOLID), at); }
+[shader("vertex")]
+Solid few_vs(uint at: SV_VertexID, uint nr: SV_InstanceID) { return plain(CLUSTERS + nr + before(Q_FEW), at); }
 [shader("fragment")]
 uint solid_fs(Solid v): SV_Target0 { return v.id + 1; }
 

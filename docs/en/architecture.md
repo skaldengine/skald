@@ -361,7 +361,8 @@ A card without mesh shaders or without rays draws the same clusters another way,
 | Step | What happens |
 |---|---|
 | `raster_choose.slang` | The same choice of clusters as in `geometry_cull.slang` and `geometry_tree.slang`, compiled with the word `RASTER`. `raster_lists.slang` gives it other lists: one buffer for all queues, counted with atomics instead of waves |
-| `raster_draw.slang` | One indirect draw for solid clusters, one for those with holes. Each copy is a cluster of 124 triangles, corners beyond its last triangle fall together into nothing |
+| `raster_fields.slang` | Grass and other low copies from [fields](#selection-on-the-gpu), see below |
+| `raster_draw.slang` | One indirect draw for solid clusters, one for those with holes. Each copy is a cluster of 124 triangles, corners beyond its last triangle fall together into nothing. Solid clusters of at most 32 triangles have a draw of their own, so that a tuft in the distance does not cost the corners of a large one |
 | `hzb.slang` | The pyramid of depths, then both steps again for what was hidden last time and is not now |
 | `raster_shade.slang` and others | Sky, material, light and smooth edges, see [Light without rays](#light-without-rays) |
 
@@ -370,13 +371,15 @@ What it leaves behind for the steps that follow:
 | Name | Format | Content |
 |---|---|---|
 | `t.vis` | `R32_UINT` | 0 where nothing is, else `n` with `n - 1 = slot << 7 \| triangle` |
-| `visible` | Two `uint` per slot | The first is read with `thing_of` and `level_of`, the second is the cluster in the mesh. Solid clusters fill the list from the front, those with holes from the back |
+| `visible` | Two `uint` per slot | The first is read with `thing_of` and `level_of`, the second is the cluster in the mesh. Solid clusters fill the list from the front, those with holes from the back, small ones have a place of their own behind it |
 | `t.depth[cur]` | `D32_SFLOAT` | 1 is near, 0 is infinitely far |
 | `t.hzb` | `R32_SFLOAT` | The pyramid of this depth |
 
 `surface_seen` in `raster_surface.slang` turns the number of a pixel into what `geometry_resolve.slang` works with, a `VOut` with position, normal, texture coordinates and how fast they change. `v.ids.y` is the material. For a tile of a landscape, a thing with `I_LAND`, that place holds the grounds of the tile instead. `t.motion` is `Rgba16F` here, because a browser cannot write `Rg16F`.
 
-Missing so far: grass and other copies from fields, relief, pictures of distant trees, decals, glass, hair, water, particles and effects.
+Grass is the same grass as on other cards: the same seeds in the same places, the same models with their levels of detail, the same wind. `seed_shape.slang` decides for both ways how far a copy is seen, how many are left in the distance and what its row in the table of instances says. Only the choice before it is shorter. The processor looks which blocks of 64 copies are near enough and in the picture (`fields/low.rs`), and one compute step goes through these blocks. Copies behind something else are not sorted out there, that happens with their clusters like with everything else. Models higher than 2.5 m stay away until this way has pictures of distant trees.
+
+Missing so far: trees and other high copies from fields, relief, pictures of distant trees, decals, glass, hair, water, particles and effects.
 
 ### Light without rays
 

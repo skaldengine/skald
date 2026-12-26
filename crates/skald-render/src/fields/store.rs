@@ -1,5 +1,5 @@
 use super::{
-    BLOCK,
+    BLOCK, Field,
     crowd::Herd,
     kinds::{has_own, kind, snow, widest},
     laid::{GONE, Laid},
@@ -51,6 +51,24 @@ pub struct FieldGpu {
     pub paints: u64,
     pub marks: u64,
     pub limit: [f32; 2],
+}
+impl FieldGpu {
+    pub fn of(cmd: &Cmd, f: &Field, (seeds, blocks): (u64, u64), kinds: &[KindGpu], v: &View) -> Self {
+        Self {
+            seeds,
+            blocks,
+            kinds: cmd.data(kinds),
+            count: f.seeds.len() as u32,
+            block_count: f.blocks.len() as u32,
+            snow: snow(f, v),
+            far: f.looks.far,
+            rt: f.looks.rt as u32,
+            least: v.snow_least,
+            fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
+            reach: widest(kinds),
+            ..Zeroable::zeroed()
+        }
+    }
 }
 const ROWS: u32 = 1 << 16;
 const MOST_ROWS: u32 = 1 << 20;
@@ -180,7 +198,10 @@ impl Fields {
     pub fn forget(&mut self) {
         self.card.forget();
     }
-    fn update(&mut self, cmd: &Cmd, v: &View) {
+    pub(super) fn bed(&self, f: &Field) -> Option<(u64, u64)> {
+        self.beds.get(&f.key).map(|b| (b.buf.addr, b.buf.addr + b.blocks))
+    }
+    pub(super) fn update(&mut self, cmd: &Cmd, v: &View) {
         let old: Vec<_> =
             v.fields.iter().filter(|f| self.beds.get(&f.key).is_some_and(|b| b.version != f.version)).collect();
         if old.is_empty() {
@@ -202,25 +223,12 @@ impl Fields {
         self.update(cmd, v);
         let (mut all, mut blocks) = (vec![], vec![]);
         for f in &v.fields {
-            let Some(b) = self.beds.get(&f.key) else { continue };
+            let Some(at) = self.bed(f) else { continue };
             let kinds: Vec<KindGpu> = f.looks.models.iter().map(|m| kind(res, m, f, sheet)).collect();
-            all.push(FieldGpu {
-                seeds: b.buf.addr,
-                blocks: b.buf.addr + b.blocks,
-                kinds: cmd.data(&kinds),
-                count: f.seeds.len() as u32,
-                block_count: f.blocks.len() as u32,
-                snow: snow(f, v),
-                far: f.looks.far,
-                rt: f.looks.rt as u32,
-                least: v.snow_least,
-                fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
-                reach: widest(&kinds),
-                ..Zeroable::zeroed()
-            });
+            all.push(FieldGpu::of(cmd, f, at, &kinds, v));
             blocks.push(f.blocks.len() as u32);
         }
-        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v, sheet)).transpose()?.flatten() {
+        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v, sheet, &|k| k)).transpose()?.flatten() {
             all.push(f);
             blocks.push(f.block_count);
         }
