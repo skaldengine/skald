@@ -18,7 +18,7 @@ pub(super) fn number(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
     let (lo, hi, unit, log) = match h {
         Hint::Range(a, b, u) => (a as f64, b as f64, u, false),
         Hint::Log(a, b, u) => (a as f64, b as f64, u, true),
-        Hint::Step(..) | Hint::Auto => return parts(ui, h, vals, 1),
+        Hint::Step(..) | Hint::Auto => return some(ui, h, vals, 0..1, false),
         _ => (0.0, 1.0, "", false),
     };
     let now: Vec<f64> = vals.iter().map(n).collect();
@@ -28,18 +28,15 @@ pub(super) fn number(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
 fn mixed(d: DragValue, same: bool) -> DragValue {
     if same { d } else { d.custom_formatter(|_, _| "—".into()) }
 }
-pub fn vector(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
+pub fn vector(ui: &mut Ui, h: Hint, vals: &[Value], flat: bool) -> Option<Change> {
     let k = vals.iter().map(|v| v.as_array().map_or(0, |a| a.len())).min().unwrap_or(0);
-    parts(ui, h, vals, k.max(1))
-}
-fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
-    some(ui, h, vals, 0..k)
+    some(ui, h, vals, 0..k.max(1), flat)
 }
 pub(super) fn grid(ui: &mut Ui, vals: &[Value], k: usize) -> Option<Change> {
     let n = vals[0].as_array().map_or(0, |a| a.len());
-    ui.vertical(|ui| (0..n / k).filter_map(|i| some(ui, Hint::Auto, vals, i * k..(i + 1) * k)).last()).inner
+    ui.vertical(|ui| (0..n / k).filter_map(|i| some(ui, Hint::Auto, vals, i * k..(i + 1) * k, false)).last()).inner
 }
-fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> Option<Change> {
+fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>, flat: bool) -> Option<Change> {
     let (first, k) = (which.start, which.len());
     let (step, unit) = match h {
         Hint::Step(s, u) => (s as f64, u),
@@ -81,7 +78,7 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
             let full = trim(round(one));
             let resp = if same && shown(one) != full { resp.on_hover_text(full + unit) } else { resp };
             if (2..=3).contains(&k) && h != Hint::Auto {
-                let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };
+                let c = theme::AXES[if k == 3 || flat { i } else { i * 2 }];
                 let bar = egui::Rect::from_min_size(r.min + vec2(1.0, 4.0), vec2(2.0, r.height() - 8.0));
                 ui.painter().rect_filled(bar, 1.0, c.gamma_multiply(0.85));
             }
@@ -140,7 +137,7 @@ pub(super) fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
             out = Some(Change::Each(vals.iter().map(each).collect()));
         }
         let own: Vec<Value> = vals.iter().filter(|v| v.is_array() == three).cloned().collect();
-        let c = if own.len() == vals.len() { vector(ui, f.hint, vals) } else { None };
+        let c = if own.len() == vals.len() { vector(ui, f.hint, vals, false) } else { None };
         out = out.take().or(c);
         if own.len() != vals.len() {
             ui.add(egui::Label::new(RichText::new("different kinds of scale").weak()).wrap());

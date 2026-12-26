@@ -44,6 +44,15 @@ fn lamps_come_as_a_prefab() {
     let l: skald_core::scene::LightDesc = toml::Value::Table(lamp).try_into().unwrap();
     assert!(near(l.pos, Vec3::new(-1.0, 2.0, -3.0)) && near(l.dir, Vec3::Z), "{} {}", l.pos, l.dir);
     assert!((l.outer - 40.1).abs() < 0.1 && l.power == Some(300.0));
+
+    let game = root.game("fresh");
+    std::fs::create_dir_all(&game).unwrap();
+    std::fs::write(game.join("game.toml"), "format = 2\n").unwrap();
+    run(&root, "fresh", &Opts { file: root.join("car.glb"), ..opts() }).unwrap();
+    let t: toml::Table = std::fs::read_to_string(game.join("prefabs/car.toml")).unwrap().parse().unwrap();
+    assert_eq!(t["root"]["model"].as_str(), Some("car"));
+    let lamp = &t["object"][0];
+    assert_eq!((lamp["name"].as_str(), lamp["light"]["kind"].as_str()), (Some("head_light"), Some("spot")));
     std::fs::remove_dir_all(&*root).ok();
 }
 #[test]

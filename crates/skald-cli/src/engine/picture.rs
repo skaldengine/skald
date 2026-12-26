@@ -94,6 +94,9 @@ impl Engine {
             land::follow(&mut self.land, &self.gpu, &mut self.r, &w, self.gentle)?;
             w.view(&self.r.res.mesh_ids, &self.slots.map)
         };
+        if self.rests {
+            rest(&mut v);
+        }
         eye.turn(&mut v.cam);
         if eye.free() {
             v.cam.aperture = 0.0;
@@ -171,12 +174,16 @@ impl Engine {
             v.cards = w.cards(&v.cam);
             w.look_through(k);
             (v.debug, v.cut) = (first.debug, v.cut || first.cut);
+            if self.rests {
+                rest(&mut v);
+            }
             v
         };
         (1..count).map(one).collect()
     }
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {
         self.note_moving();
+        self.rests = false;
         let old = self.game.world.borrow().cut;
         if cut {
             self.r.steady();
@@ -219,6 +226,10 @@ impl Engine {
         w.ui.rect(20.0, 1000.0, k + 40.0, 60.0, [0.0, 0.0, 0.0, 0.7], 10.0, 0.0);
         w.ui.text(40.0, 1043.0, t, Text { size: 34.0, spacing: 1.0, ..Default::default() });
     }
+}
+fn rest(v: &mut View) {
+    v.cut = false;
+    v.instances.iter_mut().for_each(|i| i.prev = i.xform);
 }
 fn flat_like(v: &View, cam: Camera) -> View {
     View { cam, time: v.time, dt: v.dt, fade: v.fade, backdrop: v.backdrop, ..Default::default() }

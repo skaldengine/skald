@@ -1,6 +1,9 @@
-use super::{clouds, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars, veils, water};
+use super::{clouds, far, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars, veils, water};
 use crate::{
-    frame::sieve::{Q_CUT, Q_LEAVING, Q_NODES, Q_PAGES, Q_RETRY, Q_ROWS, Q_SOLID, Q_TRIS, QUEUE},
+    frame::{
+        portraits::drawn::{draw, shrink},
+        sieve::{Q_CUT, Q_LEAVING, Q_NODES, Q_PAGES, Q_PORTRAIT, Q_RETRY, Q_ROWS, Q_SOLID, Q_TRIS, QUEUE},
+    },
     gpu_layout::read::{Cell, Code},
 };
 use anyhow::Result;
@@ -10,7 +13,7 @@ use skald_gpu::{Bind, Bound, Buffer, Image, Line, Tape, vk};
 use std::collections::HashSet;
 
 const VALUES: Values =
-    Values { phase: 7, level: 7, pyramid_size: [64, 32], pyramid_mips: 7, first_row: 7, most_rows: 7 };
+    Values { phase: 7, level: 7, pyramid_size: [64, 32], pyramid_mips: 7, first_row: 7, most_rows: 7, far_px: 7.0 };
 const FRAME: u64 = 1 << 40;
 
 pub fn text(file: &str) -> Result<String> {
@@ -60,6 +63,8 @@ fn both_sides_divide_the_memory_alike() {
     for (name, n) in all {
         assert_eq!(number(&t, name), n, "{name}");
     }
+    let slots = text("raster_far_slots.slang").unwrap();
+    assert_eq!([number(&slots, "AT_FAR"), number(&slots, "FAR")], [lists::CLUSTERS + lists::FEW, lists::FAR]);
 }
 #[test]
 fn the_shaders_read_the_blocks_as_they_are_written() {
@@ -79,6 +84,9 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
         (water::tile().unwrap(), "raster_waves.slang", rust.cells("frame/raster/water/mod.rs", "WaveValues")),
         (stars::pass().unwrap(), "stars.slang", vec![]),
         (veils::ribbons().unwrap(), "particles_ribbon.slang", vec![]),
+        (far::pass().unwrap(), "raster_far_draw.slang", vec![]),
+        (draw().unwrap(), "raster_shadow_lists.slang", rust.cells("frame/shade/plan.rs", "ShadowValues")),
+        (shrink().unwrap(), "raster_far_shrink.slang", rust.cells("frame/portraits/drawn.rs", "ShrinkValues")),
         (rain::pass().unwrap(), "raster_rain.slang", rust.cells("frame/raster/rain.rs", "RainValues")),
     ];
     all.iter().for_each(|(pass, file, values)| fits(pass, slang.cells(file, "Push"), values));
@@ -105,7 +113,8 @@ fn the_shaders_have_the_groups_of_the_description() {
         near::pass(),
         water::tile(),
     ];
-    for pass in [plan::first(), plan::second()].into_iter().chain(light) {
+    let trees = [far::pass(), draw(), shrink()];
+    for pass in [plan::first(), plan::second()].into_iter().chain(light).chain(trees) {
         pass.unwrap().agrees_with(|file| whole(file, &mut HashSet::new())).unwrap();
     }
 }
@@ -113,12 +122,12 @@ fn the_shaders_have_the_groups_of_the_description() {
 fn what_is_counted_becomes_what_is_shown() {
     let mut c = [0; lists::COUNTERS as usize];
     let set = [(Q_SOLID, 100), (Q_SOLID + 1, 20), (Q_CUT, 3), (Q_CUT + 1, 4), (Q_TRIS, 9000), (Q_LEAVING, 5)];
-    let set = set.into_iter().chain([(lists::Q_FEW, 30), (lists::Q_FEW + 1, 2), (Q_ROWS, 700)]);
+    let set = set.into_iter().chain([(lists::Q_FEW, 30), (lists::Q_FEW + 1, 2), (Q_ROWS, 700), (Q_PORTRAIT, 90)]);
     for (q, n) in set {
         c[q as usize] = n;
     }
     let seen = lists::counts(&c);
-    assert_eq!((seen.clusters, seen.tris, seen.leaving, seen.copies), (159, 9000, 5, 700));
+    assert_eq!((seen.clusters, seen.tris, seen.leaving, seen.copies, seen.cards), (159, 9000, 5, 700, 90));
     assert!(seen.load < 0.01);
     c[Q_NODES as usize + 3] = lists::NODES * 2;
     assert_eq!(lists::counts(&c).load, 2.0);

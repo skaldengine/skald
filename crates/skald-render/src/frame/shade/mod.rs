@@ -1,10 +1,11 @@
 mod cascades;
 mod casters;
-mod gpu;
+pub(super) mod gpu;
 mod lamps;
-mod lists;
+pub(super) mod lists;
+mod look;
 mod memory;
-mod plan;
+pub(super) mod plan;
 mod roof;
 #[cfg(test)]
 mod tests;
@@ -15,12 +16,13 @@ use super::Ctx;
 use crate::Env;
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
-use cascades::{Cascade, Fit, Grade, MOST, NOWHERE};
+use cascades::{Cascade, Fit, Grade, MOST, NOWHERE, heart};
 use casters::{Caster, casters};
 use glam::Vec3;
 use gpu::{CascadeGpu, ShadesGpu, SightGpu, Work};
-use lamps::{IMAGES, LampMapGpu, LampShadows};
+use lamps::{Holder, LampFaceGpu, LampMapGpu, LampShadows};
 use lists::{Lists, NODES, SIGHTS, rougher};
+use look::IMAGES;
 use memory::{Memory, Seen};
 use roof::Roofs;
 use skald_gpu::{Bind, Bound, Buffer, Cmd, Gpu, Image, ImageDesc, Pipelines, Steps, vk};
@@ -47,6 +49,7 @@ pub struct Shadows {
     lamps: LampShadows,
     memory: Memory,
     turn: u64,
+    hearts: [Vec3; MOST],
     eye: Vec3,
     work: Work,
     pub(super) roofs: Roofs,
@@ -64,6 +67,7 @@ impl Shadows {
             lamps: LampShadows::default(),
             memory: Memory::default(),
             turn: START,
+            hearts: [Vec3::ZERO; MOST],
             eye: Vec3::ZERO,
             work: Work::default(),
             roofs: Roofs::default(),
@@ -96,6 +100,8 @@ impl Shadows {
         if !live || bright <= 0.0 || self.all[0].is_none() {
             self.forget_sun();
         }
+        self.hearts = [s.eye; MOST];
+        self.hearts[0] = heart(s.eye, s.look, self.grade.reach[0]);
         let anew = if bright > 0.0 { self.follow(e.sun_dir(), s.eye) } else { [false; MOST] };
         self.lamps.choose(s.lamps, s.eye, (self.grade.lamps.most, self.grade.lamps.size));
         let who = casters(s, &self.all, &self.lamps);
@@ -134,44 +140,49 @@ impl Shadows {
         }
     }
     fn draw_lamps(&mut self, who: &[Caster], arrived: u64) {
-        let room = (SIGHTS - self.work.sights.len()).min(self.grade.lamps.faces);
-        for k in self.lamps.due(who, (self.turn, arrived), room) {
+        let l = &self.grade.lamps;
+        let room = (SIGHTS - self.work.sights.len()).min(l.faces);
+        for (k, face) in self.lamps.due(who, (self.turn, arrived), (room, l.again)) {
             let Some(h) = &self.lamps.all[k] else { continue };
-            let things: Vec<u32> = who.iter().filter(|c| c.lamps >> k & 1 != 0).map(|c| c.thing).collect();
-            for face in h.look.all() {
-                self.work.add(SUN + k * IMAGES + face, h.look.sight(face, h.rough), &things);
-            }
+            let on = |c: &&Caster| c.lamps >> k & 1 != 0 && h.look.falls_on(c.mid, c.r) >> face & 1 != 0;
+            let things: Vec<u32> = who.iter().filter(on).map(|c| c.thing).collect();
+            self.work.add(SUN + k * IMAGES + face, h.look.sight(face, h.rough), &things);
         }
     }
 
     fn keep_to_the_budget(&mut self, now: u64, live: bool) {
-        let mut lamps = vec![0; self.lamps.all.len()];
+        let mut lamps = vec![(0, 0); self.lamps.all.len()];
         for (slot, n) in self.lists.triangles(now) {
             if slot >= SUN {
-                lamps.get_mut((slot - SUN) / IMAGES).into_iter().for_each(|all| *all += n);
+                lamps.get_mut((slot - SUN) / IMAGES).into_iter().for_each(|all| *all = (all.0 + n, all.1 + 1));
                 continue;
             }
             let most = self.grade.triangles / if slot % 2 == 0 { 2 } else { 6 };
             let r = &mut self.rough[slot];
             *r = if live { rougher(*r, n, most) } else { 1.0 };
         }
-        for (h, n) in self.lamps.all.iter_mut().zip(lamps).filter(|l| l.1 > 0) {
-            h.iter_mut().for_each(|h| h.rough = rougher(h.rough, n, self.grade.lamps.triangles));
+        for (h, (n, faces)) in self.lamps.all.iter_mut().zip(lamps).filter(|l| l.1.0 > 0) {
+            let all = |h: &Holder| n / faces * h.look.count() as u32;
+            h.iter_mut().for_each(|h| h.rough = rougher(h.rough, all(h), self.grade.lamps.triangles));
         }
     }
     fn follow(&mut self, sun: Vec3, eye: Vec3) -> [bool; MOST] {
         let way = eye - std::mem::replace(&mut self.eye, eye);
         let way = if way.length() > 1e-3 { way } else { Vec3::ZERO };
         let off = |c: &Option<Cascade>| c.as_ref().map_or(1.0, |c| c.fit.turned(sun));
-        let lost = |c: &Option<Cascade>| c.as_ref().is_none_or(|c| !c.fit.holds(eye)) || off(c) > TURNED_FAR;
+        let hearts = self.hearts;
+        let lost = |nr: usize| {
+            let c = &self.all[nr];
+            c.as_ref().is_none_or(|c| !c.fit.holds(hearts[nr])) || off(c) > TURNED_FAR
+        };
         let used = self.grade.reach.len();
-        let mut anew: [bool; MOST] = std::array::from_fn(|nr| nr < used && lost(&self.all[nr]));
+        let mut anew: [bool; MOST] = std::array::from_fn(|nr| nr < used && lost(nr));
         if !anew.contains(&true) {
             let most = (0..used).max_by(|a, b| off(&self.all[*a]).total_cmp(&off(&self.all[*b])));
             most.into_iter().filter(|nr| off(&self.all[*nr]) > TURNED).for_each(|nr| anew[nr] = true);
         }
         for nr in (0..used).filter(|nr| anew[*nr]) {
-            let fit = Fit::new(sun, eye, way, self.grade.reach[nr], self.grade.size);
+            let fit = Fit::new(sun, hearts[nr], way, self.grade.reach[nr], self.grade.size);
             self.all[nr] = Some(Cascade { fit, drawn: self.turn, arrived: 0, busy: NOWHERE });
         }
         anew
@@ -232,24 +243,26 @@ impl Shadows {
                 down,
                 near,
                 busy: c.busy,
+                heart: self.hearts[nr].into(),
                 texel: c.fit.texel,
                 reach: c.fit.reach,
                 range: c.fit.range(),
                 still: tex(nr * 2),
                 moving: tex(nr * 2 + 1),
-                pad: [0; 3],
             }
         };
         let mut rows: Vec<_> = self.all.iter().enumerate().filter_map(|(nr, c)| Some(row((nr, c.as_ref()?)))).collect();
         let (size, soft, count) = (self.grade.size, self.grade.soft as u32, rows.len() as u32);
-        let (mut maps, of_lamp) = self.lamps.table(lamps, |k, face| tex(SUN + k * IMAGES + face));
-        if count == 0 && maps.is_empty() {
+        let mut l = self.lamps.table(lamps, |k, face| tex(SUN + k * IMAGES + face));
+        if count == 0 && l.maps.is_empty() {
             return 0;
         }
         rows.extend(rows.is_empty().then(CascadeGpu::zeroed));
-        maps.extend(maps.is_empty().then(LampMapGpu::zeroed));
-        let (maps, lamps, of_lamp) = (cmd.data(&rows), cmd.data(&maps), cmd.data(&of_lamp));
-        cmd.data(&[ShadesGpu { maps, lamps, of_lamp, count, size, soft, pad: 0 }])
+        l.maps.extend(l.maps.is_empty().then(LampMapGpu::zeroed));
+        l.faces.extend(l.faces.is_empty().then(LampFaceGpu::zeroed));
+        let (maps, lamps) = (cmd.data(&rows), cmd.data(&l.maps));
+        let (of_lamp, faces) = (cmd.data(&l.of), cmd.data(&l.faces));
+        cmd.data(&[ShadesGpu { maps, lamps, of_lamp, faces, count, size, soft, pad: 0 }])
     }
 
     pub(super) fn record(&mut self, cmd: &mut Cmd, x: &Ctx, asks: &Buffer, depth: u32, now: u64) -> Result<bool> {

@@ -17,8 +17,8 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 | `.uproject`, template | A folder with a `game.toml`, begun with [`skald new --kind`](kinds-of-games.md) |
 | Level | `scenes/<name>.toml` |
 | Level Blueprint | `scripts/<name>.luau` |
-| Actor | `[[entity]]`, `world:spawn{ … }` |
-| Actor Component | [Part](building-blocks.md#parts): `parts.health = { hp = 50 }`, own ones in `scripts/parts/` |
+| Actor | [`[[object]]`](objects.md), `world:spawn{ … }` |
+| Actor Component | [Component](building-blocks.md#parts): `health = { hp = 50 }`, [own ones](objects.md#your-own-components) in `scripts/components/` |
 | Blueprint class with components | [Prefab](scene-format.md#prefab-a-group-of-things-as-one) |
 | `BeginPlay`, `Tick`, HUD `DrawHUD` | `start()`, `tick(dt)`, `draw()` |
 | GameMode, GameState | [`skald/phase`](building-blocks.md#skaldphase), [`skald/score`](building-blocks.md#skaldscore) |
@@ -28,9 +28,9 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 | Local Multiplayer, split screen | [`skald/players`](building-blocks.md#skaldplayers) |
 | Replication, RPC, `Has Authority` | [`net.toml`](networking.md), `net.send`, `net.on` |
 | Enhanced Input | [`input.toml`](settings.md#keys-inputtoml) |
-| PlayerStart | [`parts.spawn`](building-blocks.md#checkpoint-and-spawn) |
+| PlayerStart | [`spawn`](building-blocks.md#checkpoint-and-spawn) |
 | GameInstance | [`store`](scripting.md#store), which outlives a change of scene |
-| `UPROPERTY(EditAnywhere)`, exposed variables | `keys` of a [part](building-blocks.md#a-part-of-your-own), with their defaults |
+| `UPROPERTY(EditAnywhere)`, exposed variables | the keys of a [component](objects.md#your-own-components), with their defaults |
 | Gameplay Tags | `tags` of an entity and `world:all("rock")` |
 | Construction Script | None. What repeats is a [`[[place]]`](scene-format.md#place-many-things-one-line-each) or a loop in `start()` |
 | Event Dispatcher, interfaces | `on(name, f)`, `emit(name, data)` |
@@ -43,7 +43,7 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 | Chaos destruction, Geometry Collection | [Things that break](physics.md#things-that-break) and [buildings](physics.md#buildings) that know their load |
 | Chaos Vehicles | [Cars](cars.md), and [vehicles](physics.md#vehicles) for carts |
 | Physics Asset | Nothing to set up: [ragdolls](physics.md#ragdolls) take the skeleton |
-| Trigger volume | [`parts.trigger`](building-blocks.md#trigger) |
+| Trigger volume | [`trigger`](building-blocks.md#trigger) |
 | `ApplyDamage` | [`health.hurt(e, 20, { by = me })`](building-blocks.md#health) |
 | Behavior Tree, EQS, AI Perception | [`skald/ai`](ai.md), `e:senses({ … })` |
 | NavMesh volume | Nothing to place: the mesh belongs to the scene |
@@ -98,7 +98,7 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 
 What helps in the first week:
 
-- **Think in scripts of scenes, not in classes.** A level has one script. What in Unreal is a Blueprint class with three variables is usually a [prefab](scene-format.md#prefab-a-group-of-things-as-one) with a ready part.
+- **Think in scripts of scenes, not in classes.** A level has one script. What in Unreal is a Blueprint class with three variables is usually a [prefab](scene-format.md#prefab-a-group-of-things-as-one) with a ready component, or [one of your own](objects.md#your-own-components).
 - **There is no possession.** `player.new(hero, …)` gives a figure its controls, `me.active = false` takes them away.
 - **Text is the interface to everything.** Whatever you can click in the editor is a line in a file, and whatever is a line in a file can be searched, copied and written by a program.
 
@@ -107,17 +107,17 @@ What helps in the first week:
 A pressure plate that opens a gate. In Unreal it is two Blueprints: one with a box collision whose `OnComponentBeginOverlap` and `OnComponentEndOverlap` call an interface on a referenced actor, one with a Timeline that moves the mesh. In Skald:
 
 ```toml
-[[entity]]
+[[object]]
 name = "plate"
 model = "plate"
 pos = [0, 0, 4]
-parts.switch = { by = "weight" }
+switch = { by = "weight" }
 
-[[entity]]
+[[object]]
 name = "gate"
 model = "door"
 collider = { shape = "mesh" }
-parts.door = { move = [0, 3, 0], secs = 1.2, needs = ["plate"] }
+door = { move = [0, 3, 0], secs = 1.2, needs = ["plate"] }
 ```
 
 What happens beyond that is in the script:
@@ -130,7 +130,7 @@ end)
 
 ### A timeline on a gate
 
-The Timeline node with a float track, a Lerp and *Set Actor Location*, driven from a script instead of a part:
+The Timeline node with a float track, a Lerp and *Set Actor Location*, driven from a script instead of a component:
 
 ```lua
 -- scripts/start.luau
@@ -169,11 +169,11 @@ reach = [0.8, 1.9]
 # scenes/start.toml
 [nav]
 
-[[entity]]
+[[object]]
 name = "watchman"
 character = "soldier"
 pos = [2, 0, 5]
-parts.mind = { is = "watch", route = [[2, 0, 5], [8, 0, 5], [8, 0, -3]] }
+mind = { is = "watch", route = [[2, 0, 5], [8, 0, 5], [8, 0, -3]] }
 ```
 
 The figure `soldier` needs a clip called `slash`. All archetypes and keys are under [behaviour as a text file](ai.md#behaviour-as-a-text-file), and `skald ai why watchman` answers why it does what it does.

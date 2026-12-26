@@ -58,6 +58,7 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     let sounds = Sounds::find(&a);
     sounds.named(&a, &mut err);
     err.extend(ground::missing(&a));
+    ground::skies(&a, &mut err);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
     lands::lands(&a, &mut err);
     sims::sims(&a, &mut err);

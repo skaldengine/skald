@@ -1,6 +1,6 @@
 -- Traffic: untouched, the car drives rounds through it by itself. It asks the traffic for its way, stops at red
 -- lights and keeps to the speed of the road. Take the wheel, and everybody else gets out of your way if they can.
-local drive = require("skald/drive")
+local drive = require("@cars")
 local player = world:find("player")
 local car = player.car
 local traffic = world:traffic()

@@ -1,4 +1,4 @@
-use super::{EDGE, Job, MOST, Portraits, SIDE, Sheet, bake::PARTS};
+use super::{EDGE, Job, MOST, Portraits, Sheet, WHOLE, bake::PARTS};
 use crate::{
     View,
     fields::Field,
@@ -10,14 +10,14 @@ use glam::{Mat4, Vec3};
 
 const LEAST: f32 = 1.5;
 const TURN: u64 = 16;
-const PORTION: u32 = 4;
+pub(super) const PORTION: u32 = 4;
 const PATIENCE: u64 = 240;
 const LINGER: u64 = 600;
 const SOON: f32 = 0.7;
 
-fn suits(res: &Resources, m: &GpuMesh) -> bool {
+fn suits(res: &Resources, m: &GpuMesh, light: bool) -> bool {
     m.model.is_some()
-        && !m.rays.is_empty()
+        && (light || !m.rays.is_empty())
         && m.gpu.sphere[3] >= LEAST
         && m.skin == 0
         && m.clear.kinds == 0
@@ -36,7 +36,7 @@ impl Portraits {
         let from = |i: u32| SOON * turning(eye, res.meshes[i as usize].gpu.sphere[3], self.budget.px());
         let fit = |name: &String| {
             let i = *res.mesh_ids.get(name)?;
-            suits(res, &res.meshes[i as usize]).then_some(i)
+            suits(res, &res.meshes[i as usize], self.light).then_some(i)
         };
         for f in v.fields.iter().filter(|f| f.looks.wind) {
             let far = |i: &u32| {
@@ -68,11 +68,11 @@ impl Portraits {
         self.keep(res, now)?;
         let mut left = if exact { u32::MAX } else { PORTION };
         for k in 0..self.sheets.len() {
-            if left == 0 || self.sheets[k].used != now || !self.sheets[k].is_due(res, now, exact) {
+            if left == 0 || self.sheets[k].used != now || !self.sheets[k].is_due(res, now, (exact, self.light)) {
                 continue;
             }
             let first = self.sheets[k].done;
-            let count = left.min(SIDE * SIDE - first);
+            let count = left.min(WHOLE - first);
             left -= count;
             self.jobs.push(Job { sheet: k, first, count });
         }
@@ -94,22 +94,26 @@ impl Portraits {
                 let Some(old) = self.sheets.iter().position(|s| !asked(s)) else { break };
                 self.sheets.remove(old);
             }
-            self.sheets.push(Sheet::new(&res.gpu, res, *mesh, now)?);
+            self.sheets.push(Sheet::new(&res.gpu, res, *mesh, now, self.light)?);
         }
         Ok(())
     }
 }
 impl Sheet {
-    fn is_due(&mut self, res: &mut Resources, now: u64, exact: bool) -> bool {
+    fn is_due(&mut self, res: &mut Resources, now: u64, (exact, light): (bool, bool)) -> bool {
         if self.looks != res.looks() {
             (self.looks, self.settled, self.done, self.since) = (res.looks(), false, 0, now);
+            self.turns = 0;
             self.parts.clear();
             self.gpu.material = res.leaves(&res.meshes[self.mesh as usize]);
+        }
+        if light {
+            return self.is_due_drawn(res.stream.arrived(), now, exact);
         }
         if self.settled {
             return false;
         }
-        if self.done > 0 && self.done < SIDE * SIDE {
+        if self.done > 0 && self.done < WHOLE {
             mark(res, &self.parts, &[], now);
             return true;
         }

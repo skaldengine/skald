@@ -13,6 +13,7 @@ use std::{
 
 const FRESH: u64 = 12 * 3600;
 const LONGEST: usize = 80;
+const LONG: usize = 4;
 
 #[derive(Debug)]
 pub struct Catalog {
@@ -144,12 +145,14 @@ impl Catalog {
 
 fn weight(a: &Asset, word: &str) -> Option<u32> {
     let title = a.title.to_lowercase();
-    let whole = |text: &str| text.split(|c: char| !c.is_alphanumeric()).any(|w| w == word);
+    let any = |text: &str, fits: &dyn Fn(&str) -> bool| text.split(|c: char| !c.is_alphanumeric()).any(fits);
+    let whole = |text: &str| any(text, &|w| w == word);
+    let part = |text: &str| any(text, &|w| w.starts_with(word)) || word.len() >= LONG && text.contains(word);
     match () {
         () if whole(&title) => Some(4),
         () if a.tags.iter().any(|t| whole(t)) => Some(3),
-        () if title.contains(word) || a.id.to_lowercase().contains(word) => Some(2),
-        () if a.tags.iter().any(|t| t.contains(word)) || a.about.to_lowercase().contains(word) => Some(1),
+        () if part(&title) || part(&a.id.to_lowercase()) => Some(2),
+        () if a.tags.iter().any(|t| part(t)) || part(&a.about.to_lowercase()) => Some(1),
         () => None,
     }
 }

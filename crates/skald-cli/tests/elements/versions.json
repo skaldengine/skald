@@ -28,7 +28,7 @@
   {"key": "Delete"},
   {"wait": 5},
   {"click": {"element": "The first version", "kind": "row", "inside": "Versions"}},
-  {"await": "Go back to this version"},
+  {"await": {"element": "Go back to this version", "kind": "button", "inside": "Versions"}},
   {"click": "Go back to this version"},
   {"wait": 5},
   {"see": "you can return at any time"},

@@ -62,7 +62,7 @@ impl Renderer {
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
-        let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
+        let whole = [&t.hdr[cur], &*t.full.ldr].map(|i| [i.w(), i.h()]);
         self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut lists = std::mem::take(&mut self.lists);
@@ -88,7 +88,8 @@ impl Renderer {
             let sheet = |mesh| self.portraits.index(&self.res, mesh);
             let fields = if full { self.fields.list(cmd, &self.res, v, &sheet)? } else { Default::default() };
             let near = self.quality.grass;
-            let mut low = if full { Default::default() } else { self.fields.low(cmd, &self.res, v, &eye, near)? };
+            let mut low =
+                if full { Default::default() } else { self.fields.low(cmd, &self.res, v, &eye, (near, &sheet))? };
             let copies = (fields.at != 0 || low.fields != 0).then_some(self.stats.copies);
             if let Some(r) = self.passes.rays.as_mut().filter(|_| copies.is_some()) {
                 r.geometry.sieve.allow_fields(&self.gpu)?;
@@ -123,7 +124,8 @@ impl Renderer {
                 r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
                 let (meshes, lamps) = (&self.res.meshes[..], common.lamps.table());
-                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, fresh, lamps };
+                let look = -eye.view.row(2).truncate();
+                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, look, fresh, lamps };
                 if v.air.shelter && Weather::falls(v, things) {
                     r.shadows.roofs.aim(&self.gpu, v.air.gpu.rain_dir.into(), &stage, self.live)?;
                 } else {
@@ -152,6 +154,9 @@ impl Renderer {
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let far = self.portraits.far(cmd, self.fields.near.sight());
+        if self.passes.raster.is_some() {
+            self.portraits.lay(cmd, &self.res, &data);
+        }
         if let Some(r) = &self.passes.rays {
             self.portraits.record(cmd, &self.pipelines, &r.geometry.far, &self.res, &data)?;
         }
@@ -169,7 +174,7 @@ impl Renderer {
             g.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
         }
         if let Some(r) = &mut p.raster {
-            r.kinds = Kinds::of(v, rich);
+            r.kinds = Kinds { far: far.at != 0, ..Kinds::of(v, rich) };
         }
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
         let task = Task { things: things.len() as u32, rows, depth, fields, low, far };

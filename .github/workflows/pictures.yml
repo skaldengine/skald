@@ -9,7 +9,7 @@ on:
         description: "Size of the pictures. 3D takes about four times as long at 1920x1080"
         default: "960x540"
       editor:
-        description: "Kind of game to photograph the editor with, in its three layouts at three sizes. yard: a scene made of objects. none: no pictures of it"
+        description: "Kind of game to photograph the editor with, in its three layouts at three sizes. yard: a scene made of objects. together: two agents work in it. create: a box, a light and a block in an empty scene. none: no pictures of it"
         default: "none"
       as:
         description: "Old card to play, as in SKALD_AS: hd620, gtx1060 or uhd"
@@ -92,6 +92,14 @@ jobs:
           mkdir -p "$out" "$RUNNER_TEMP/editor"
           if [ "$KIND" = yard ]; then
             bash scripts/editor_yard.sh "$skald" "$RUNNER_TEMP/editor/yard" "$out" 1366x768 1 1920x1080 1
+            exit
+          fi
+          if [ "$KIND" = create ]; then
+            bash scripts/editor_create.sh "$skald" "$RUNNER_TEMP/editor/create" "$out" 1366x768 1
+            exit
+          fi
+          if [ "$KIND" = together ]; then
+            bash scripts/editor_together.sh "$skald" "$RUNNER_TEMP/editor/yard" "$out" 1366x768 1
             exit
           fi
           cd "$RUNNER_TEMP/editor"

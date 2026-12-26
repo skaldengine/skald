@@ -146,7 +146,7 @@ A scene says what is there, a script says what happens. First the thing: add thi
 
 ```toml
 # scenes/start.toml, add at the end
-[[entity]]
+[[object]]
 name = "stone"              # scripts find it by this name
 model = "menhir0"           # models/menhir0.skraw
 pos = [-2, 0, 18]           # metres: right, up, back
@@ -154,23 +154,36 @@ ground = true               # up counts from the ground
 collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
 ```
 
-A standing stone appears to the left of the path. Now open `scripts/start.luau`. Add this line above `function tick(dt)`:
+A standing stone appears to the left of the path. Now write a **component**, a script that belongs to a thing. Make a new file in the folder `scripts/components`, the crystal has its own there too:
 
 ```lua
--- scripts/start.luau, above function tick(dt)
-local stone = world:find("stone")
-```
+-- scripts/components/turning.luau
 
-and these as the first lines inside that function, directly below `function tick(dt)`:
+-- Turns slowly, and fast when the hero is near
+local Turning = component({
+    slow = 20, -- degrees per second
+    fast = 200, -- the same when the hero is near
+})
 
-```lua
--- scripts/start.luau, directly below function tick(dt)
-    -- Turns slowly, and fast when the hero is near
+function Turning:tick(dt)
+    local hero, stone = world:find("hero"), self.object
     local close = dist(hero.pos, stone.pos) < 3
-    stone.yaw += (if close then 200 else 20) * dt
+    stone.yaw += (if close then self.fast else self.slow) * dt
+end
+
+return Turning
 ```
 
-Save and walk to the stone. The engine calls `tick` in every frame, and `dt` is the time since the last one in seconds, so these are 200 and 20 degrees per second on every computer. [Scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use: doors, coins, health, waves of enemies.
+The name of the file is the name of the component. Give it to the stone, which is still the last thing in the scene:
+
+```toml
+# scenes/start.toml, add at the end
+turning = { slow = 40 }     # what you leave out has the number from the script
+```
+
+Save and walk to the stone. The engine calls `tick` in every frame, and `dt` is the time since the last one in seconds, so these are 200 and 40 degrees per second on every computer. Any other thing turns as well when it gets this line, and the [editor](editor.md) shows a field for both numbers. [Objects](objects.md#your-own-components) says what else a component can do, [scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use: doors, coins, health, waves of enemies.
+
+What concerns the whole scene, such as winning and losing, belongs into `scripts/start.luau`.
 
 ### 6. Finish it
 
@@ -197,7 +210,7 @@ Each of these builds a whole small game from the first file to the finished prog
 |---|---|
 | [Your first action game](first-3d-game.md) | 3D: a place of your own, a blow, a dodge, enemies in waves, winning and losing |
 | [Your first story](first-story-game.md) | A conversation with answers, a quest, two endings, saved games |
-| [Your first racing game](racing-game.md) | A track, a car, opponents |
+| [Your first racing game](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md) | A track, a car, opponents |
 | [Your first 2D game](2d.md#your-first-2d-game) | A platformer with your own pictures: a map, a figure, an enemy, coins |
 | [Your first multiplayer game](first-online-game.md) | Up to eight people over the network |
 
@@ -219,7 +232,7 @@ Keep `skald dev` running and change one thing at a time. Each of these shows at 
 | Try | Where | What you see |
 |---|---|---|
 | `sun_height = 6` | `[env]` in `scenes/start.toml` | Evening: long shadows, warm light |
-| `scale = 2` | the `[[entity]]` of the stone | The stone is twice as large. Its collider is not, change `size` too |
+| `scale = 2` | the `[[object]]` of the stone | The stone is twice as large. Its collider is not, change `size` too |
 | `skald variants env.fog 0.002,0.01,0.03` | second terminal | One picture with three kinds of fog beside each other |
 | `skald set env.exposure 1.4` | second terminal | Brighter, until the file is saved the next time |
 | `skald describe` | second terminal | What stands around the camera, in words |
@@ -248,7 +261,7 @@ This reads a glTF 2.0, FBX, USD or OBJ file (`.glb`, `.gltf`, `.fbx`, `.usdz`, `
 Then place it in a scene:
 
 ```toml
-[[prefab]]
+[[object]]
 name = "chair"
 prefab = "chair"
 pos = [2, 0, 1]
@@ -290,6 +303,7 @@ mygame/
   materials.toml       surfaces
   scenes/*.toml        what stands where, light, weather, camera
   scripts/*.luau       rules; scripts/<scene>.luau belongs to the scene of the same name
+  scripts/components/*.luau    what single things do; the scene says which thing has which
   characters/*.toml    model, size, weapon, hittable areas
   anims/*.toml         movements as timed poses
   cutscenes/*.toml     camera, dialogue, sound
@@ -311,6 +325,7 @@ mygame/
 # mygame/game.toml
 title = "My Game"
 start = "first"
+format = 2                 # the scenes are made of objects
 height = ""                # no height map: flat ground at height 0
 ```
 
@@ -324,7 +339,7 @@ fog = 0.004
 pos = [0, 2, 6]
 target = [0, 1, 0]
 
-[[entity]]
+[[object]]
 name = "stone"
 model = "menhir0"          # mygame/models/menhir0.skraw
 ```

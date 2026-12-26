@@ -188,6 +188,20 @@ mod tests {
         }
     }
     #[test]
+    fn whoever_still_waits_hears_that_it_is_over() {
+        let place = Place::new("over");
+        let (root, game) = place.open();
+        let mut d = Dev::start(&root, &game, By::Dev).unwrap();
+        let client = std::thread::spawn(move || crate::dev::ask(&root, "state", Default::default()));
+        while d.held.is_empty() {
+            d.held.extend(d.requests.try_iter());
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        drop(d);
+        let error = format!("{:#}", client.join().unwrap().unwrap_err());
+        assert!(error.contains("has ended"), "{error}");
+    }
+    #[test]
     fn components_that_cannot_be_read_are_a_warning() {
         let place = Place::new("broken");
         let answer = direct(&place, "component.list", &json!({"from": "game"})).unwrap();

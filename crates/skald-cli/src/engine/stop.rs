@@ -14,10 +14,12 @@ mod with {
         }
         pub fn go_on(&mut self, go: Go) -> Result<()> {
             let Some(h) = self.held.take() else { return Ok(()) };
+            self.rests = false;
             let t = h.go(&mut self.game, go);
             self.took(t)
         }
         pub fn release(&mut self) {
+            self.rests &= self.held.is_none();
             if let Some(h) = self.held.take()
                 && let Err(e) = h.finish(&mut self.game)
             {

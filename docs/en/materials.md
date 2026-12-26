@@ -15,14 +15,14 @@ skald --game mygame model new garden_wall --like wall
 
 ```toml
 # scenes/<your scene>.toml
-[[entity]]
+[[object]]
 name = "garden_wall"
 model = "garden_wall"
 pos = [0, 0, -4]
 paint = { stone = "old_brick" }        # the model asks for stone, this one gets bricks
 ```
 
-2. The wall joins the ground it stands on. One line in the same scene, above the first `[[entity]]`:
+2. The wall joins the ground it stands on. One line in the same scene, above the first `[[object]]`:
 
 ```toml
 # scenes/<your scene>.toml
@@ -81,7 +81,7 @@ skald material sheet brick clinker rubble ashlar --wear 0.8 -o cache/walls.png
   "tile_metres": 1.5, "relief_metres": 0.018,
   "table": "…/materials/old_brick.toml", "table_written": true,
   "textures": "…/textures/old_brick_*.png",
-  "next": "paint = { old = \"old_brick\" } at an [[entity]] puts it on a model"
+  "next": "paint = { old = \"old_brick\" } at a thing in the scene puts it on its model"
 }
 ```
 
@@ -313,7 +313,7 @@ Glass gets dirty like everything else and lets less light through.
 
 It covers every material including [paint](#car-paint), skin and cloth, takes away their shine and gets wet in the rain. Whatever is attached to a dirty entity is as dirty as its carrier, unless it has its own value. Rain does not wash it off by itself. Entities with `dirt = 0` cost nothing.
 
-The key works in the scene file too, `dirt = 0.4` in an `[[entity]]`, and both can be tried from the command line with `skald set car.dirt 0.6`. A place to wash is a trigger and three lines:
+The key works in the scene file too, `dirt = 0.4` in an `[[object]]`, and both can be tried from the command line with `skald set car.dirt 0.6`. A place to wash is a trigger and three lines:
 
 ```lua
 -- scripts/<your scene>.luau

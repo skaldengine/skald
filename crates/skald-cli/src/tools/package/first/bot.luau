@@ -4,7 +4,7 @@
 local seen, out = {}, {}
 return function()
     local n = 0
-    for _, k in { "a/lantern", "b/lantern", "c/lantern" } do
+    for _, k in { "a", "b", "c" } do
         local e = world:find(k)
         if e.power > 30 then seen[k] = true end
         if seen[k] and e.power < 4 then out[k] = true end

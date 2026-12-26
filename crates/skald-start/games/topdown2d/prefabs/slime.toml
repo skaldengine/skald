@@ -1,5 +1,6 @@
-# Hops after the hero: scripts/slimes.luau
-[[entity]]
+# Hops after the hero. All it can do, and what can be set: scripts/components/slime.luau
+[root]
 tags = ["slime"]
 sprite = { image = "slime", glow = 1.2 }
-body = { kind = "mover", size = [0.8, 0.5], apart = 0.9 }
+body2d = { kind = "mover", size = [0.8, 0.5], apart = 0.9 }
+slime = { hp = 2, speed = 4.2 }

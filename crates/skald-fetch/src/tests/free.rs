@@ -89,6 +89,7 @@ fn the_list_is_searched_here_and_asked_for_once_in_a_while() {
     assert_eq!(ids("WOOD chair", None), ["ArmChair_01"]);
     assert_eq!(ids("chair", Some(Kind::Sky)), [""; 0]);
     assert_eq!(ids("mud", Some(Kind::Surface)), ["brown_mud"]);
+    assert_eq!((ids("qua", None), ids("uarry", None), ids("arr", None)), (vec!["quarry"], vec!["quarry"], vec![]));
     let chair = all.find("armchair_01").unwrap();
     assert_eq!(
         (chair.by.as_slice(), chair.metres.as_slice()),

@@ -58,7 +58,7 @@ fn more(i: &Info, v: Option<&Value>, title: &str) -> String {
     let made = text(v, "model").or(text(v, "prefab")).or(text(v, "character")).filter(|m| m != title);
     let power = |path: &str| number(v, path).map(|p| format!("power {}", (p * 10.0).round() / 10.0));
     let what = match k {
-        ThingKind::Place => Some(format!("{} rows", i.rows)),
+        ThingKind::Place => Some(format!("{} {}", i.rows, if i.rows == 1 { "row" } else { "rows" })),
         ThingKind::Scatter => number(v, "count").map(|n| format!("{n} copies")),
         ThingKind::Light => power("power"),
         ThingKind::Zone => text(v, "scene"),

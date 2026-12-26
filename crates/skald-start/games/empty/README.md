@@ -16,7 +16,7 @@ Keep `skald dev` running: every file you save appears at once.
 
 | To | Change |
 |---|---|
-| what stands there | `scenes/start.toml`: copy the `[[entity]]` of the cube and give it another `pos` |
+| what stands there | `scenes/start.toml`: copy the `[[object]]` of the cube and give it another `name` and `pos` |
 | the light | `sun_angle`, `sun_height` and `fog` under `[env]` in the same file |
 | a surface | `materials.toml`. `skald material list` shows those that need no download |
 | what happens | `scripts/start.luau` |

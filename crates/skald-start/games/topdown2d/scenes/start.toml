@@ -236,31 +236,21 @@ rows = '''
 ######################################################
 '''
 
-[[entity]]
+[[object]]
 name = "hero"
 sprite = "hero"
 pos = [27, 4]
-body = { kind = "mover", size = [0.6, 0.45], corner = 0.3 }
-[entity.light]
-pos = [0, 0.8, 1.2]
-color = [1.0, 0.78, 0.5]
-power = 0.55
-range = 4.5
-shadow = false
+body2d = { kind = "mover", size = [0.6, 0.45], corner = 0.3 }
+light = { pos = [0, 0.8, 1.2], color = [1.0, 0.78, 0.5], power = 0.55, range = 4.5, shadow = false }
 
-[[entity]]
+[[object]]
 name = "shrine"
 sprite = { image = "shrine", layer = "floor", order = 10, glow = 0.15 }
 pos = [27, 19]
-[entity.light]
-pos = [0, 0, 1.0]
-color = [0.35, 0.9, 1.0]
-power = 0.0
-range = 9
-shadow = false
+light = { pos = [0, 0, 1.0], color = [0.35, 0.9, 1.0], power = 0.0, range = 9, shadow = false }
 
-# Prefabs from prefabs/: what they do is in scripts/. Columns: x y
-[[prefab]]
+# Copies of the things in prefabs/, one in each line. Columns: x y
+[[place]]
 prefab = "lantern"
 rows = '''
 25    8
@@ -275,13 +265,13 @@ rows = '''
 20.6  36.2
 33.6  36.2
 '''
-[[prefab]]
+[[place]]
 prefab = "crystal"
 rows = '''
 10.5  20.6
 44    20.6
 '''
-[[prefab]]
+[[place]]
 prefab = "slime"
 rows = '''
 19    20.5
@@ -293,10 +283,11 @@ rows = '''
 45.5  22
 27.5  24.5
 '''
-[[prefab]]
+[[object]]
+name = "king"
 prefab = "king"
 pos = [27, 33]
-[[prefab]]
+[[place]]
 prefab = "pot"
 rows = '''
 39.6  23.4
@@ -310,7 +301,7 @@ rows = '''
 '''
 [[place]]
 sprite = "pillar"
-body = { size = [0.9, 0.5], shadow = true }
+body2d = { size = [0.9, 0.5], shadow = true }
 rows = '''
 22.2  22.4
 31.8  22.4
@@ -320,7 +311,7 @@ rows = '''
 '''
 [[place]]
 sprite = "stump"
-body = { size = [0.9, 0.5], shadow = true }
+body2d = { size = [0.9, 0.5], shadow = true }
 rows = '''
 22.2  15.6
 42    22.6

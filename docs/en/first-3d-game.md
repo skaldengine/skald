@@ -21,6 +21,7 @@ You will build a second scene beside the one that is there. This file says that 
 ```toml
 # game.toml
 title = "The Ring"
+format = 2                  # the scenes are made of objects
 start = "ring"              # scenes/ring.toml
 height = "terrain.hgt"      # height map for the ground and for feet, belongs to the model terrain
 ```
@@ -58,20 +59,20 @@ fov = 52
 [nav]                       # ways for the shades: metres from x, z to x, z
 area = [-26, -26, 26, 26]
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false                  # only a backdrop: casts no shadow and has no reflection
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"      # characters/wanderer.toml
 pos = [0, 0, 3]
 ground = true               # pos counts from the ground
-parts.health = { hp = 100, team = "hero", safe = 0.4 }
+health = { hp = 100, team = "hero", safe = 0.4 }
 
 # The ring of stones. One row, one stone: x, height above the ground, z, degrees
 [[place]]
@@ -89,23 +90,23 @@ rows = """
  6.4 0 -6.4  45
 """
 
-# Where the shades come from. A thing without a model is only a place
-[[entity]]
+# Where the shades come from. An object without a model is only a place
+[[object]]
 name = "gate_east"
 tags = ["gate"]
 pos = [17, 0, 4]
 ground = true
-[[entity]]
+[[object]]
 name = "gate_west"
 tags = ["gate"]
 pos = [-17, 0, 4]
 ground = true
-[[entity]]
+[[object]]
 name = "gate_north"
 tags = ["gate"]
 pos = [4, 0, -17]
 ground = true
-[[entity]]
+[[object]]
 name = "gate_south"
 tags = ["gate"]
 pos = [-4, 0, 17]
@@ -307,7 +308,7 @@ local function shade(pos)
         pos = pos,
         tags = { "shade" },
         paint = { wood = "shade_body", cloak = "shade_cloak" }, -- other surfaces than the model has
-        parts = { health = { hp = SHADE.hp, team = "shades" } },
+        health = { hp = SHADE.hp, team = "shades" },
     })
     shades[e] = { speed = rand(2.6, 3.6), think = 0, blow = 0 }
     tween(0.7, function(k) if e.alive then e.dissolve = 1 - k end end) -- it appears softly

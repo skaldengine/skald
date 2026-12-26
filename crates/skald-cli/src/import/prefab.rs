@@ -49,6 +49,7 @@ pub fn write(j: &Job, file: &mut Source, i: &mut Import) -> Result<f32> {
     j.save_prefab(name, &all)?;
     Ok(if lo.y < -0.02 { -lo.y } else { 0.0 })
 }
-pub fn snippet(name: &str, up: f32) -> String {
-    format!("[[prefab]]\nname = \"{name}\"\nprefab = \"{name}\"\npos = [0, {}, 0]", num(up))
+pub fn snippet(name: &str, up: f32, objects: bool) -> String {
+    let word = if objects { "object" } else { "prefab" };
+    format!("[[{word}]]\nname = \"{name}\"\nprefab = \"{name}\"\npos = [0, {}, 0]", num(up))
 }
