@@ -7,7 +7,19 @@ GUIDES = ["first-place", "first-3d-game", "first-character", "first-story-game",
 GAME = 'engine = "0.3.0"\ntitle = "t"\nstart = "start"\n'
 done = []
 
+def stubs(files):
+    out, text = {}, "\n".join(files.values())
+    names = re.findall(r'prefab = "([\w/]+)"', text)
+    for m in re.findall(r"^things = \{(.*?)\}", text, re.M):
+        names += re.findall(r'"([\w/]+)"', m)
+    for n in names:
+        own = n.split("/")[-1]
+        more = "[[entity]]\nname = \"lamp\"\nlight = { power = 1 }\n[[entity]]\nname = \"tent\"\nmodel = \"tent\"\n[[entity]]\nname = \"fire\"\nlight = { power = 1 }\n" if own == "camp" else ""
+        out[f"prefabs/{n}.toml"] = f'[[entity]]\nname = "{own}"\nmodel = "{own}"\n' + more
+    return out
+
 def upgrade(files):
+    files = {**stubs(files), **files}
     at = out / "work"
     shutil.rmtree(at, ignore_errors=True)
     for name, text in {"game.toml": GAME, **files}.items():
