@@ -73,8 +73,7 @@ impl Signs {
     }
     pub fn draw(&self, g: &Painter, cx: &Cx, p: &Proj) {
         let sel = &cx.ed.select;
-        let hidden: &HashSet<_> = &sel.hidden;
-        let mut all: Vec<&Sign> = self.all.iter().filter(|s| !hidden.contains(&s.item.thing)).collect();
+        let mut all: Vec<&Sign> = self.all.iter().filter(|s| !sel.is_hidden(s.item)).collect();
         let far = |s: &Sign| p.cam.pos.distance_squared(s.at);
         all.sort_by(|a, b| far(b).total_cmp(&far(a)));
         for s in all {

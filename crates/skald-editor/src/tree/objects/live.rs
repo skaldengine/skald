@@ -1,7 +1,7 @@
 use crate::{editor::Cx, edits::objects::add_free, inspector::objects::order, pose, theme::icons};
 use skald_core::{
     scene::{EntityDesc, Scale, object},
-    world::{Entity, World},
+    world::{AttachTo, Entity, Link, World},
 };
 use skald_edit::{Item, Project, Value, json};
 use std::collections::HashSet;
@@ -77,10 +77,17 @@ fn differs(w: &World, d: &EntityDesc, name: &str) -> Value {
     let root = root.filter(|e| e.hang.as_ref().is_some_and(|h| h.is_root));
     root.map_or_else(|| json!({}), |root| Value::Object(object::changed(d, root)))
 }
+fn socket(w: &World, link: &Link) -> Option<String> {
+    match link.socket {
+        AttachTo::Hand(k) => Some(["hand_l", "hand_r"].get(k)?.to_string()),
+        AttachTo::Bone(k) => w.get(link.parent?)?.char.as_ref()?.anim.rig.names.get(k).cloned(),
+        _ => None,
+    }
+}
 fn look(w: &World, id: u32, inside: bool) -> Option<Keep> {
     let mut d = w.desc_of(id)?;
     let link = w.tree.link(id);
-    if inside && link.socket.is_root() {
+    if inside {
         let (yaw, pitch, roll) = link.local.rot.to_euler(glam::EulerRot::YXZ);
         d.pos = link.local.pos;
         d.rot = [yaw, pitch, roll].map(f32::to_degrees);
@@ -92,6 +99,9 @@ fn look(w: &World, id: u32, inside: bool) -> Option<Keep> {
         None => Value::Object(object::written(&d)),
     };
     stands(&d, &mut with);
+    if let Some(socket) = socket(w, &link).filter(|_| inside) {
+        with["at"] = socket.into();
+    }
     if !link.active {
         with["active"] = false.into();
     }

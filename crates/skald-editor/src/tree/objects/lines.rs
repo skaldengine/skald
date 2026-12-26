@@ -62,6 +62,7 @@ impl Lines {
     }
     fn made(&mut self, all: &[Made]) {
         if all.is_empty() {
+            self.turned.retain(|key| !key.starts_with("live "));
             return;
         }
         let shown = !self.turned.contains("live");

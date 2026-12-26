@@ -8,7 +8,7 @@ use crate::{
     theme::{self, ROW, icons},
 };
 use egui::{Align2, Color32, DragAndDrop, FontId, Rect, Sense, Stroke, Ui, pos2, vec2};
-use skald_edit::{Kind, ThingId};
+use skald_edit::{Item, Kind, ThingId};
 
 #[derive(Clone)]
 pub enum Act {
