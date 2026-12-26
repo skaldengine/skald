@@ -9,7 +9,7 @@ const HEAD: &str = "# Settings of this game. Delete a line to get its default ba
 
 impl Settings {
     pub fn read(&mut self, p: &Path) -> Vec<String> {
-        let t = match std::fs::read(p) {
+        let t = match skald_files::user::read(p) {
             Ok(b) => String::from_utf8_lossy(&b).into_owned(),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return vec![],
             Err(e) => return vec![format!("The settings could not be read: {e}")],

@@ -88,7 +88,7 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
     let t = Instant::now();
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
-    let limit: f32 = head(&src, "time").or_else(|| head(&src, "zeit")).and_then(|t| t.parse().ok()).unwrap_or(120.0);
+    let limit: f32 = head(&src, "time").and_then(|t| t.parse().ok()).unwrap_or(120.0);
     let mut a = a.clone();
     a.saves = Default::default();
     let a = &a;

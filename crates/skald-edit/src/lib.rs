@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod effect;
+pub mod git;
 mod project;
 pub mod schema;
 mod text;
@@ -10,6 +11,7 @@ pub use project::{
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};
+pub use text::without_heading;
 
 use serde::Serialize;
 

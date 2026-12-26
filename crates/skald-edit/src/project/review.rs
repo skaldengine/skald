@@ -1,4 +1,8 @@
-use super::Project;
+use super::{
+    Project,
+    file::{Blocks, Disk},
+    fresh,
+};
 use crate::{
     ThingId,
     text::{Block, Path},
@@ -84,25 +88,36 @@ fn walk(path: &str, a: Option<&Value>, b: Option<&Value>, out: &mut Vec<KeyChang
         walk(&to, a.and_then(|v| v.get(k)), b.and_then(|v| v.get(k)), out);
     }
 }
+fn foreign<'a>(files: impl Iterator<Item = (&'a str, &'a Blocks, &'a Blocks)>) -> Vec<Foreign> {
+    let mut all: BTreeMap<ThingId, Foreign> = BTreeMap::new();
+    for (file, old, new) in files {
+        for (blocks, is_new) in [(old, false), (new, true)] {
+            for b in blocks.iter().filter(|b| b.is_thing()) {
+                let f = all.entry(b.id).or_insert_with(|| Foreign {
+                    thing: b.id,
+                    file: file.into(),
+                    key: b.key.clone(),
+                    old: None,
+                    new: None,
+                });
+                *(if is_new { &mut f.new } else { &mut f.old }) = Some(b.clone());
+            }
+        }
+    }
+    all.into_values().filter(|f| !f.is_nothing()).collect()
+}
+pub(crate) fn between(file: &str, old: Option<&str>, new: Option<&str>) -> Result<Vec<Foreign>> {
+    let mut p = Project::new("");
+    let mut read =
+        |text: Option<&str>| text.map_or(Ok(vec![]), |t| Disk::read(file, t, || fresh(&mut p.next)).map(|d| d.blocks));
+    let (old, mut new) = (read(old)?, read(new)?);
+    p.number(&old, &mut new);
+    Ok(foreign([(file, &old, &new)].into_iter()))
+}
 
 impl Project {
     pub fn last_foreign(&self) -> Vec<Foreign> {
-        let mut all: BTreeMap<ThingId, Foreign> = BTreeMap::new();
-        for (file, old, new) in self.last_outside() {
-            for (blocks, is_new) in [(old, false), (new, true)] {
-                for b in blocks.iter().filter(|b| b.is_thing()) {
-                    let f = all.entry(b.id).or_insert_with(|| Foreign {
-                        thing: b.id,
-                        file: file.into(),
-                        key: b.key.clone(),
-                        old: None,
-                        new: None,
-                    });
-                    *(if is_new { &mut f.new } else { &mut f.old }) = Some(b.clone());
-                }
-            }
-        }
-        all.into_values().filter(|f| !f.is_nothing()).collect()
+        foreign(self.last_outside())
     }
     pub fn take_back(&mut self, f: &Foreign) -> Result<()> {
         let name = f.name().unwrap_or_else(|| f.key.clone());

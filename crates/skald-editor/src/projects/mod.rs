@@ -1,7 +1,7 @@
-pub mod build;
 mod cards;
 pub mod folder;
 pub mod form;
+pub mod make;
 pub mod menu;
 mod recent;
 pub mod settings;
@@ -52,6 +52,7 @@ pub struct Projects {
     chosen: Option<PathBuf>,
     told: bool,
     texts: Texts,
+    watched: bool,
     tree: Option<egui::accesskit::TreeUpdate>,
 }
 impl Projects {
@@ -75,6 +76,7 @@ impl Projects {
             chosen: None,
             told: false,
             texts: Texts::default(),
+            watched: false,
             tree: None,
         }
     }
@@ -98,7 +100,8 @@ impl Projects {
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
-    pub fn watch(&self) {
+    pub fn watch(&mut self) {
+        self.watched = true;
         self.ctx.enable_accesskit();
     }
     pub fn elements(&self) -> Elements {
@@ -117,7 +120,9 @@ impl Projects {
             }
         });
         self.texts = Texts::collect(&o.shapes);
-        self.tree = o.platform_output.accesskit_update.take();
+        if self.watched {
+            self.tree = o.platform_output.accesskit_update.take();
+        }
         crate::shell::finish(&ctx, o, size)
     }
     fn look(&mut self) {

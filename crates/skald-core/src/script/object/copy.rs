@@ -33,7 +33,7 @@ fn described(w: &World, e: &Entity) -> EntityDesc {
         name: last(&e.name).into(),
         model: if usual { String::new() } else { e.model.clone() },
         character,
-        car: w.garage.as_ref().and_then(|g| g.cars.get(&e.id)).and_then(|c| car(w, c)),
+        car: w.garage.as_ref().and_then(|g| g.one(e.id)).and_then(|c| car(w, c)),
         pos: e.pos,
         rot,
         scale: Scale::Each((e.scale / shrink).to_array()),
