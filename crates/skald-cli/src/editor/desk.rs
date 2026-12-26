@@ -178,7 +178,7 @@ impl Desk {
         ed.catch_up();
         ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
-        (s.auto_scale, s.paused) = (false, true);
+        (s.auto_scale, s.paused, s.unsigned) = (false, true, true);
         s.e.r.quality.scale = 0.75;
         self.game = Some(Box::new(s));
         self.views.stir(90);
