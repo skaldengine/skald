@@ -11,6 +11,11 @@ mod checks;
 mod clips;
 mod code;
 mod cover;
+#[cfg(feature = "debug")]
+pub mod debug;
+#[cfg(not(feature = "debug"))]
+#[path = "nodebug.rs"]
+mod debug;
 mod decals;
 mod dig;
 mod effects;
@@ -50,6 +55,8 @@ mod probe;
 mod require;
 mod rewind;
 mod roll;
+#[cfg(feature = "debug")]
+mod roster;
 mod save;
 mod search;
 mod seek;

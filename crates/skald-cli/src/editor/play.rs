@@ -3,7 +3,7 @@ use super::{
     rewind::Rewind,
     sound,
 };
-use crate::{engine::Engine, record::Recorder, session::Session};
+use crate::{engine::Engine, record::Recorder, see::hero::by_name, session::Session};
 use anyhow::Result;
 use skald_core::{assets::Assets, input::Input, script::Game, tick::Stage, world::World};
 use skald_editor::{
@@ -233,7 +233,7 @@ fn hero_to(g: &mut Game, c: &Cam) -> Result<()> {
         let w = g.world.borrow();
         let hero = |e: &&skald_core::world::Entity| e.char.is_some() && !e.name.is_empty();
         let named = |n: &str| w.entities.iter().filter(hero).find(|e| e.name == n);
-        let Some(e) = named("held").or_else(|| w.entities.iter().find(hero)) else { return Ok(()) };
+        let Some(e) = by_name(&[], named).or_else(|| w.entities.iter().find(hero)) else { return Ok(()) };
         let y = w.below(c.pos.x, c.pos.z, c.pos.y).y;
         format!("world:find({:?}):teleport(v3({}, {y}, {}), {})", e.name, c.pos.x, c.pos.z, c.yaw)
     };

@@ -35,7 +35,6 @@ pub fn list() -> Vec<Value> {
         }),
     ));
     v.extend(groups::list());
-    v.push(land());
     v.push(simulate());
     let pages = tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", ");
     let topic = format!("{pages}, commands. Any other text is searched for");
@@ -54,7 +53,7 @@ pub fn list() -> Vec<Value> {
 pub(super) fn tool(name: &str, help: &str, args: Value) -> Value {
     json!({"name": name, "description": help, "inputSchema": {"type": "object", "properties": args}})
 }
-fn land() -> Value {
+pub(super) fn land() -> Value {
     let text = |t: &str| json!({"type": "string", "description": t});
     let number = |t: &str| json!({"type": "number", "description": t});
     let mut t = tool(
@@ -148,7 +147,6 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
         "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), ..Default::default() }, |_| ())
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
-        "land" => tools::land::call(root, game, args),
         "simulate" => tools::sim::call(root, game, args),
         _ if acts::GROUPS.contains(&name) => groups::call(root, game, name, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),

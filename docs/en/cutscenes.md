@@ -44,10 +44,10 @@ The script must call `story.update(time.real_dt)` in `tick` and `story.draw()` i
 time = 5.5
 from = [2.0, -1.12, 34.9]
 to = [2.2, -1.10, 35.1]
-look = "held:head"
+look = "hero:head"
 fov = 30
 aperture = 0.8
-focus = "held:head"
+focus = "hero:head"
 line = [{ who = "Wanderer", text = "Three nights. And the wood is running out.", t = 1.2 }]
 ```
 
@@ -94,9 +94,24 @@ At the top of the file: `blend_in` and `blend_out` (seconds from the game camera
 | `squeeze` | – | Anamorphic lens, 1.6 to 2 |
 | `path` | – | [Paths for scripts](#paths-for-scripts) |
 
-A name before a colon in `look`, `focus` or `at` is a thing, the word behind it a bone: `"held:head"`. A thing that disappears during the shot stays for the camera where it was.
+A name before a colon in `look`, `focus` or `at` is a thing, the word behind it a bone: `"hero:head"`. A thing that disappears during the shot stays for the camera where it was.
 
 `lens` is the focal length of a 35 mm camera. The angle is `2 · atan(12 / lens)`: 24 mm are 53°, 50 mm are 27°, 85 mm are 16°. `fov` is the same angle in degrees, from the lower to the upper edge.
+
+### Shots chosen by looking
+
+A camera is found faster with [`skald look`](cli.md#views) than with numbers. `skald cutscene key` writes the view of the last picture into the file:
+
+```sh
+skald look --at gate --side front --dist 1.4
+skald cutscene key opening                 # creates cutscenes/opening.toml, a shot of 3 seconds with this view
+skald look --cam 4,2,6 --target 0,1,0
+skald cutscene key opening --at 3          # the end of this shot
+skald look --at hero:head
+skald cutscene key opening --new           # another shot behind it
+```
+
+`--at` counts from the beginning of the cutscene. In a shot from A to B a time in the first half sets `from`, `look` and `fov`, a later one `to`, `look_to` and `fov_to`. In a [flight](#flights-through-many-points) it sets the point at this time or adds one, also behind the last. A name in `look`, such as `"held:head"`, stays. Without a running game give the view with `--pos`, `--look` and `--fov`.
 
 ## Moves around a target
 
@@ -214,7 +229,7 @@ Only `t` is required, and at least two keys need a `pos`. Each value runs on its
 |---|---|
 | `t` | Seconds, ascending |
 | `pos` | Point `[x, y, z]` |
-| `look` | Point, or a thing or bone by its name: `"held:head"` |
+| `look` | Point, or a thing or bone by its name: `"hero:head"` |
 | `look_off` | Offset added to a named target |
 | `fov` or `lens`, `roll`, `aperture` | Degrees or millimetres, degrees, strength of the blur |
 | `focus` | Distance in metres, or a target written like `look`. Without it the look target is in focus. |

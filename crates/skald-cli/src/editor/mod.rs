@@ -19,13 +19,15 @@ mod snap;
 mod sound;
 mod studio;
 mod together;
+mod wake;
 mod windows;
 
 pub use again::{ALONE, double_clicked, start};
 
-use crate::{alert, boot, crash};
+use crate::{alert, boot, crash, new};
 use anyhow::Result;
 use skald_core::files::Workspace;
+use skald_editor::projects::make::LOAD;
 use std::path::{Path, PathBuf};
 use winit::event_loop::{ControlFlow, EventLoop};
 
@@ -79,6 +81,7 @@ pub fn open(home: &Path, found: Result<Project>, named: bool, validate: bool, o:
 }
 fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result<()> {
     skald_editor::log::Log::listen();
+    LOAD.get_or_init(|| new::complete);
     if o.no_gpu {
         return bare::run(home, project, &o);
     }
@@ -89,9 +92,9 @@ fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result
     let notes = boot::notes_dir(&root).join("crash");
     crash::watch(&notes);
     let _fell = Fell(o.alone.then_some(notes));
-    let ev = EventLoop::new()?;
+    let ev = EventLoop::with_user_event().build()?;
     ev.set_control_flow(ControlFlow::Poll);
-    let mut app = app::App::new(home, project, validate, o);
+    let mut app = app::App::new(home, project, validate, o, ev.create_proxy());
     ev.run_app(&mut app)?;
     app.result
 }

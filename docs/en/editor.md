@@ -60,7 +60,7 @@ If the script has a mistake, the picture says so, and the panel *Console* at the
 
 Outside of a game `skald edit` opens a window with your projects. On Windows, a double click on `skald.exe` does the same, without a console.
 
-*New project* shows every [kind of game](kinds-of-games.md) with a picture and a sentence. Choose one, give it a name and a folder, and it is created and opens: the same game that `skald new` makes. New projects go to the folder `Skald` in your documents unless you choose another one. If a name cannot be used or the folder exists already, the window says so before anything is written.
+*New project* shows every [kind of game](kinds-of-games.md) with a picture and a sentence. Choose one, give it a name and a folder, and it is created and opens: the same game that `skald new` makes. New projects go to the folder `Skald` in your documents unless you choose another one. If a name cannot be used or the folder exists already, the window says so before anything is written. If the kind needs [packages](packages.md), they are loaded right after that. Without a connection the project is there but cannot start yet: the window says so, *Load again* tries once more, and it names the kinds that need no connection.
 
 *Open project* looks for a folder with a `game.toml`. You can also drop such a folder into the window. *Recent* shows what you had open last, with a picture of the scene. The cross takes a project off the list and leaves its folder alone. Projects whose folder is gone are marked, and *Remove the missing ones* clears them away.
 
@@ -80,7 +80,7 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 ## Working beside others
 
-The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
+The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. A copy takes along the comments that stand directly at the thing, but not the heading of a section above it, a line such as `# -------- Gate`. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
 The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the hierarchy shows them in violet.
 
@@ -644,6 +644,22 @@ It refuses to go back if that would overwrite a file that no version holds, beca
 
 Versions stay on this computer. The panel uploads nothing and never asks for a password. To keep a copy elsewhere or to work with others use a Git program such as GitHub Desktop.
 
+## Packages
+
+A [package](packages.md) brings finished parts, models, materials or scenes that several games can use. *Window* › *Packages* shows those of the game and does what [`skald package`](packages.md#taking-a-package-from-somebody-else) does. What is not saved yet is saved before.
+
+| | |
+|---|---|
+| *In this game* | A click on a package shows where it comes from, who needs it and whether there is a new version. *How to use it* opens the text it brings. *Make it mine to change* copies it into `packages/` of the game. *Remove* takes it out, together with what only it needed. If the game still uses it, the panel lists the places instead, and a click opens each |
+| *In your folders* | Packages in `packages/` that this game does not use. *Check it* looks at the files and lets its bots play the examples |
+| *Find a package* | Looks through the list of Skald and your [own lists](packages.md#a-list-of-your-own). Nothing typed shows everything |
+| *From somewhere else* | A package from Git with the name of its version, or from a folder. The path begins in the folder of the game |
+| *A package of your own* | Creates `packages/<name>`, a small one that works |
+
+Before something from somebody else comes into the game, the panel shows a card: who made it, where it is from, what it brings, whether it uses the network, and its licence. Only *Yes, take it* changes the game.
+
+While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
+
 ## Building the finished game
 
 The panel *Build* makes what others get. *File* › *Build the game* opens it and begins at once, *File* › *Check the game* only looks for mistakes. Both run beside the editor, so you can work on. They read the files, so the editor asks first if something is not saved.
@@ -741,7 +757,9 @@ panel "Hierarchy"
 
 `{"element": "lamp", "kind": "row", "inside": "Hierarchy"}` finds one. `kind` and `inside` (a panel, bar, window or group) can be left out. If several fit, the last visible one counts, `nth` takes another, counted from 1: the three numbers of a position have the same name. `"by": [40, 0]` is a place so many points to the right of its left edge and below its middle. A name that is only part of one counts if there is no exact one. If a step fails, the whole tree is printed.
 
-The handles of the tools are elements too, for example `Move along x`, `Scale along y` or `Stretch to +x +y`. Not in the tree is what is painted into the picture of the game: symbols of lights, points of rivers, tiles.
+What can be clicked in the picture of the game is there as a `mark` in one of three groups: `Handles` of the tools (`Move along x`, `Scale along y`, `Stretch to +x +y`), `Symbols` of lights, zones and whatever else has no body, each with the name of its thing, and `Grips` of what is selected (`Range`, `Upper edge`, `Looks at`, `Point 3`). Only tiles are missing. The eye and the lock of a row in the hierarchy, *Hide crate* and *Lock crate*, are there while the mouse is over the row or they are on.
+
+Screen readers get the same tree from the open window, on Windows and on Linux. The tree is only made once one of them asks for it, until then it costs nothing. With a real one nobody has tried it yet.
 
 What a panel paints itself needs a name, otherwise neither a test nor a screen reader finds it: `resp.named(Role::Row, title).on(chosen)`, see `crates/skald-editor/src/named.rs`.
 

@@ -26,6 +26,8 @@ mod client;
 #[cfg(feature = "dev")]
 mod commands;
 #[cfg(feature = "dev")]
+mod dap;
+#[cfg(feature = "dev")]
 mod dev;
 #[cfg(feature = "dev")]
 mod editor;
