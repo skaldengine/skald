@@ -1,36 +1,50 @@
-name: Demos to 0.3
+name: Old saves of klamm
 on:
   push:
     branches: ["try-demos-0-3"]
 permissions:
   contents: read
 jobs:
-  upgrade:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  saves:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
-      - name: Upgrade the demos with the nightly
+      - uses: actions/checkout@v7
+      - name: Two engines, two states of the game
         run: |
-          sudo apt-get install -y --no-install-recommends libvulkan1 libudev1 libasound2t64 > /dev/null 2>&1 || true
-          gh release download nightly -R skaldengine/skald --pattern "skald-nightly-linux-x86_64.tar.gz"
-          mkdir engine out && tar xzf skald-nightly-linux-x86_64.tar.gz -C engine --strip-components=1
-          skald=$PWD/engine/skald
-          "$skald" --version | tee out/engine.txt
-          for game in klamm winterwacht weltenflug; do
-            git clone -q --depth 1 https://github.com/skaldengine/$game
-            cd $game
-            for way in packages objects; do
-              "$skald" upgrade --$way > ../out/$game-$way.txt 2>&1
-              git add -A
-              git -c user.name=t -c user.email=t@example.invalid commit -qm $way
-              git diff --binary HEAD~1 > ../out/$game-$way.patch
-              git diff --stat HEAD~1 | tail -1
-            done
-            cd ..
+          from=https://github.com/skaldengine/skald/releases/download
+          curl -fsSL -o old.zip $from/v0.2.2/skald-0.2.2-windows-x86_64.zip & a=$!
+          curl -fsSL -o new.zip $from/nightly/skald-nightly-windows-x86_64.zip & b=$!
+          git clone -q https://github.com/skaldengine/klamm old & c=$!
+          git clone -q -b skald-0-3 https://github.com/skaldengine/klamm new & d=$!
+          wait $a; wait $b; wait $c; wait $d
+          7z x -y -oe_old old.zip > /dev/null; 7z x -y -oe_new new.zip > /dev/null
+          (cd new && python art/assets.py)
+          for d in models textures sounds skies; do mv new/$d old/$d; cmd //c mklink //J "new\\$d" "old\\$d"; done
+          cp new/*.hgt old/
+      - name: Write with 0.2.2
+        run: |
+          skald=$(find $PWD/e_old -name skald.exe | head -1)
+          cp saves/alt_*.luau old/bots/
+          for s in klamm hoehle; do
+            (cd old && "$skald" test alt_$s) 2>&1 | tee said_$s.txt | cut -c1-260 | tail -40
+            python -c "
+          import re,sys
+          t=open(sys.argv[1],encoding='utf8').read()
+          s=''.join(re.findall(r'ALT\|(.*?)\|\r?\n',t))
+          open(sys.argv[2],'w',encoding='utf8').write('return '+s+'\n'); print(len(s))" said_$s.txt new/scripts/alt_$s.luau
           done
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Read with the nightly
+        run: |
+          skald=$(find $PWD/e_new -name skald.exe | head -1)
+          cp saves/neu_*.luau new/bots/
+          for s in klamm hoehle; do for w in mit ohne; do (cd new && "$skald" test neu_${s}_$w) 2>&1 | tail -6 | cut -c1-400; done; done
       - uses: actions/upload-artifact@v7
         with:
-          name: patches
-          path: out
+          name: saves
+          path: |
+            said_*.txt
+            new/scripts/alt_*.luau
