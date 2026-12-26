@@ -1,7 +1,7 @@
 #![cfg(feature = "dev")]
 use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game, tally};
 use skald_work::{Clock, Part};
-use std::{collections::BTreeMap, sync::Arc, time::Instant};
+use std::{collections::BTreeMap, path::Path, sync::Arc, time::Instant};
 
 fn open(kind: &str, place: &str) -> Assets {
     let root = std::env::temp_dir().join(format!("skald_scenes_{place}"));
@@ -12,10 +12,30 @@ fn open(kind: &str, place: &str) -> Assets {
         std::fs::create_dir_all(font.parent().unwrap()).unwrap();
         std::fs::write(font, r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
     }
+    bring_packages(&game);
     let mut a = Assets::open(&Workspace::flat(root), kind).unwrap();
     let models = a.all_models().unwrap();
     a.load_infos(&models).unwrap();
     a
+}
+fn bring_packages(game: &Path) {
+    let info: toml::Table = toml::from_str(&std::fs::read_to_string(game.join("game.toml")).unwrap()).unwrap();
+    let Some(needs) = info.get("packages").and_then(|p| p.as_table()) else { return };
+    for name in needs.keys() {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(name);
+        assert!(from.is_dir(), "packages/{name} is missing. Run: python scripts/packages.py");
+        copy(&from, &game.join("packages").join(name));
+    }
+}
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(|e| e.unwrap().path()) {
+        let to = to.join(e.file_name().unwrap());
+        match e.is_dir() {
+            true => copy(&e, &to),
+            false => drop(std::fs::copy(&e, to).unwrap()),
+        }
+    }
 }
 fn step(g: &mut Game, a: &Assets) {
     g.tick(a, Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();
@@ -154,8 +174,7 @@ fn how_fast_much_script_runs() {
 fn how_long_a_change_of_scene_takes() {
     let how = std::env::var("SKALD_JIT").unwrap_or("hot".into());
     let mut sum = [0.0; 4];
-    let whole = |f: &&(&str, &[u8])| f.0 == "game.toml" && String::from_utf8_lossy(f.1).contains("[packages]");
-    for k in skald_start::KINDS.iter().filter(|k| k.files.iter().find(whole).is_none()) {
+    for k in skald_start::KINDS.iter() {
         let a = open(k.name, "time");
         let first = Instant::now();
         let mut g = Game::new(&a, &a.info.start, Default::default()).unwrap();

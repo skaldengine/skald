@@ -15,6 +15,7 @@ const HIGH: f32 = 23.0;
 const KINDS: &str = "Kinds";
 const SAVED: &str = "Saved searches";
 const FOLDERS: &str = "Folders";
+const PACKS: &str = "Packages";
 pub const TOP: &str = "Folder of the game";
 
 enum Line {
@@ -22,6 +23,7 @@ enum Line {
     Kind(Option<AssetKind>, usize),
     Saved(usize),
     Folder { path: String, depth: usize, open: Option<bool> },
+    Pack(String),
 }
 struct Look<'a> {
     icon: &'a str,
@@ -60,6 +62,11 @@ impl Files {
         all.push(Line::Head(FOLDERS));
         if !shut(FOLDERS) {
             self.folders(cx, "", 0, &mut all);
+        }
+        let packs = &cx.ed.library.packs;
+        if !packs.is_empty() {
+            all.push(Line::Head(PACKS));
+            all.extend(packs.iter().filter(|_| !shut(PACKS)).map(|p| Line::Pack(p.name.clone())));
         }
         all
     }
@@ -121,6 +128,13 @@ impl Files {
                         ui.close();
                     }
                 });
+            }
+            Line::Pack(name) => {
+                let on = tiles && self.spot == Spot::Pack(name.clone());
+                let look = Look { icon: icons::PACKAGE, text: name, count: String::new(), depth: 0, on, open: None };
+                if row(ui, &look).clicked() {
+                    self.go(cx, Spot::Pack(name.clone()));
+                }
             }
             Line::Folder { path, depth, open } => self.folder(ui, cx, path, *depth, *open),
         }

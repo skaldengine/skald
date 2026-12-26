@@ -1,3 +1,4 @@
+use crate::acts;
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use std::{
@@ -36,7 +37,7 @@ impl Line {
         Some(Self { from: BufReader::new(to.try_clone().ok()?), to, token })
     }
     pub fn ask(&mut self, cmd: &str, args: &Map<String, Value>) -> std::io::Result<Result<Value>> {
-        let text = json!({"token": self.token, "cmd": cmd, "args": args});
+        let text = json!({"token": self.token, "cmd": cmd, "args": args, "by": acts::voice::author()});
         self.to.write_all(format!("{text}\n").as_bytes())?;
         let mut l = String::new();
         self.from.read_line(&mut l)?;

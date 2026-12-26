@@ -1,8 +1,12 @@
+use super::{
+    order::Order,
+    repair::{self, Repairs},
+};
 use crate::{build::Said, editor::Cx, job::Job, manual::page::Page, toast::Tone};
 use egui::Context;
 use serde::Deserialize;
 use serde_json::Value;
-use std::{collections::BTreeMap, mem::take, path::Path, time::SystemTime};
+use std::{collections::BTreeMap, mem::take, time::SystemTime};
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
@@ -26,12 +30,24 @@ pub struct One {
     pub in_game: bool,
     pub why_not: String,
 }
-#[derive(Deserialize, Default)]
-#[serde(default)]
+#[derive(Deserialize)]
+#[serde(from = "Value")]
 pub struct Changed {
     pub key: String,
     pub old: Value,
     pub new: Value,
+}
+impl From<Value> for Changed {
+    fn from(v: Value) -> Self {
+        let key = v["key"].as_str().or(v.as_str()).unwrap_or_default().into();
+        Self { key, old: v["old"].clone(), new: v["new"].clone() }
+    }
+}
+#[derive(Deserialize)]
+pub struct Look {
+    pub file: String,
+    pub line: u32,
+    pub why: String,
 }
 #[derive(Deserialize, Default)]
 #[serde(default)]
@@ -48,66 +64,9 @@ pub struct Told {
     pub package: String,
     pub read: String,
     pub warnings: Vec<String>,
-}
-#[derive(Clone, PartialEq, Debug)]
-pub struct Order {
-    pub what: &'static str,
-    pub names: Vec<String>,
-    pub flags: Vec<String>,
-}
-impl Order {
-    pub fn new(what: &'static str, name: &str) -> Self {
-        Self { what, names: vec![name.into()], flags: vec![] }
-    }
-    pub fn all(what: &'static str) -> Self {
-        Self { what, names: vec![], flags: vec![] }
-    }
-    pub fn search(words: &str) -> Self {
-        Self { names: words.split_whitespace().map(String::from).collect(), ..Self::all("search") }
-    }
-    pub fn from(game: &Path, place: &str, tag: &str) -> Self {
-        let place = place.trim();
-        if is_address(place) {
-            let order = Self::new("add", place);
-            return if tag.trim().is_empty() { order } else { order.with("--tag").with(tag.trim()) };
-        }
-        let is_folder = place.contains(['/', '\\']) || place.starts_with('.');
-        let place = if is_folder { game.join(place).to_string_lossy().into_owned() } else { place.into() };
-        Self::new("add", &place)
-    }
-    pub fn with(mut self, flag: &str) -> Self {
-        self.flags.push(flag.into());
-        self
-    }
-    fn args(&self) -> Vec<&str> {
-        let flags = self.flags.iter().map(String::as_str);
-        let end = (!self.names.is_empty()).then_some("--");
-        let names = self.names.iter().map(String::as_str);
-        ["package", self.what].into_iter().chain(flags).chain(end).chain(names).collect()
-    }
-    fn is_search(&self) -> bool {
-        self.what == "search"
-    }
-    fn short(&self) -> String {
-        let last = |name: &String| name.trim_end_matches('/').rsplit(['/', '\\']).next().map(String::from);
-        self.names.iter().filter_map(last).collect::<Vec<_>>().join(", ")
-    }
-    pub fn doing(&self) -> String {
-        let name = self.short();
-        match self.what {
-            "search" => "Looking through the lists".into(),
-            "add" => format!("Taking {name} into the game"),
-            "remove" => format!("Taking {name} out of the game"),
-            "own" => format!("Copying {name} into the game"),
-            "update" => "Looking for new versions".into(),
-            "fetch" => "Loading what is missing".into(),
-            "new" => format!("Creating {name}"),
-            _ => format!("Checking {name}, its bots play the examples"),
-        }
-    }
-}
-pub fn is_address(place: &str) -> bool {
-    ["https://", "http://", "ssh://", "git@"].iter().any(|s| place.trim_start().starts_with(s))
+    pub added: Vec<String>,
+    pub look_at: Vec<Look>,
+    pub old_files: String,
 }
 pub struct Ended {
     pub good: bool,
@@ -130,20 +89,36 @@ pub struct Packages {
     pub name: String,
     pub page: Option<Page>,
     pub shown: bool,
+    pub still: bool,
+    pub repairs: Repairs,
     want: Option<Order>,
     look: Option<Job>,
     stand: Option<Stand>,
+    behind: bool,
 }
-type Stand = [Option<SystemTime>; 4];
+pub(super) type Stand = [Option<SystemTime>; 4];
 
 impl Packages {
     pub fn is_busy(&self) -> bool {
         self.now.is_some() || self.want.is_some()
     }
+    pub fn is_behind(&self) -> bool {
+        self.behind
+    }
+    fn looked(&mut self, told: Result<Told, String>) {
+        (self.look, self.seen) = (None, Some(told));
+        self.behind &= self.stand.is_none();
+    }
     pub fn wish(&mut self, order: Order) {
         if !self.is_busy() {
             (self.ask, self.last, self.want) = (None, None, Some(order));
         }
+    }
+    pub fn doing(&self) -> Option<String> {
+        self.now.as_ref().map(|now| &now.0).or(self.want.as_ref()).map(Order::doing)
+    }
+    pub fn asked(&self) -> Option<String> {
+        self.want.as_ref().map(|order| order.args().join(" "))
     }
     pub fn again(&mut self) {
         self.stand = None;
@@ -155,8 +130,8 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
     if let Some(job) = &mut all.look
         && let Some((good, out)) = job.done()
     {
-        all.seen = Some(answer(good, &out, &job.err));
-        all.look = None;
+        let told = answer(good, &out, &job.err);
+        all.looked(told);
     }
     let done = all.now.as_mut().and_then(|(order, job)| {
         let (good, out) = job.done()?;
@@ -167,21 +142,23 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
         finish(cx, order, told);
     }
     if !cx.ed.projects.versions.is_busy()
+        && !cx.ed.projects.packages.still
         && let Some(order) = cx.ed.projects.packages.want.take()
     {
         begin(ctx, cx, order);
     }
+    repair::step(cx);
     let now = stand(cx);
     let all = &mut cx.ed.projects.packages;
     if take(&mut all.shown) && all.look.is_none() && all.now.is_none() && all.stand != Some(now) {
         all.stand = Some(now);
-        match Job::start(&cx.ed.root, &cx.ed.game, &["package", "list"], ctx) {
+        match Job::awaited(&cx.ed.root, &cx.ed.game, &["package", "list"], ctx) {
             Ok(job) => cx.ed.projects.packages.look = Some(job),
-            Err(e) => cx.ed.projects.packages.seen = Some(Err(format!("{e:#}"))),
+            Err(e) => cx.ed.projects.packages.looked(Err(format!("{e:#}"))),
         }
     }
 }
-fn stand(cx: &Cx) -> Stand {
+pub(super) fn stand(cx: &Cx) -> Stand {
     let game = cx.ed.docs.p.game();
     let all = [game.join("game.toml"), game.join("packages.lock"), game.join("packages"), cx.ed.root.join("packages")];
     all.map(|p| p.metadata().and_then(|m| m.modified()).ok())
@@ -195,7 +172,8 @@ fn begin(ctx: &Context, cx: &mut Cx, order: Order) {
             return cx.ed.toasts.add(Tone::Bad, "Not everything could be saved, so no package was touched");
         }
     }
-    match Job::start(&cx.ed.root, &cx.ed.game, &order.args(), ctx) {
+    let start = if order.what == "check" { Job::start } else { Job::awaited };
+    match start(&cx.ed.root, &cx.ed.game, &order.args(), ctx) {
         Ok(job) => cx.ed.projects.packages.now = Some((order, job)),
         Err(e) => finish(cx, order, Err(format!("{e:#}"))),
     }
@@ -205,6 +183,9 @@ fn finish(cx: &mut Cx, order: Order, told: Result<Told, String>) {
         cx.ed.disk_changed();
     }
     let clears = matches!(order.what, "add" | "new");
+    if told.as_ref().is_ok_and(|told| !told.look_at.is_empty()) {
+        cx.ed.show.push("packages".into());
+    }
     let all = &mut cx.ed.projects.packages;
     let ended = match told {
         Ok(told) if !told.ask.is_empty() => {
@@ -219,6 +200,7 @@ fn finish(cx: &mut Cx, order: Order, told: Result<Told, String>) {
         [&mut all.place, &mut all.tag, &mut all.name].into_iter().for_each(String::clear);
     }
     all.again();
+    all.behind = true;
     let tone = if ended.good { Tone::Good } else { Tone::Bad };
     if ended.good {
         log::info!("{}", ended.text)
@@ -253,6 +235,13 @@ fn good(order: &Order, told: Told) -> Ended {
         }
         "fetch" if told.loaded.is_empty() => "Everything is there".into(),
         "fetch" => format!("Loaded: {}", told.loaded.join(", ")),
+        "upgrade" => {
+            lines.extend(told.added.iter().map(|n| format!("Added: the package {n}")));
+            lines.extend(told.look_at.iter().map(|l| format!("{}:{}: {}", l.file, l.line, l.why)));
+            lines.extend((!told.old_files.is_empty()).then(|| format!("As it was before: {}", told.old_files)));
+            let open = if told.look_at.is_empty() { "" } else { ", only a few places need you" };
+            format!("The game is up to date{open}")
+        }
         "new" => format!("packages/{name} is there, a small package that works"),
         _ => {
             lines.extend((!told.bots.is_empty()).then(|| format!("Played by its bots: {}", told.bots.join(", "))));

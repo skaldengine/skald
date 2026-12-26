@@ -6,6 +6,8 @@ use crate::{
 };
 use std::borrow::Cow;
 
+const NEW_FILE: &str = "Object/New file";
+
 #[derive(Clone, Copy)]
 pub enum Target {
     Action(&'static Action),
@@ -35,8 +37,19 @@ impl Target {
             Self::Action(a) => a.menu,
             Self::Button(b) => b.menu,
         };
+        if menu == "Create" && self.title().starts_with("New ") && self.id() != "model.new" {
+            return Cow::Borrowed(NEW_FILE);
+        }
         let moved = |from: &str, to: &str| menu.strip_prefix(from).map(|rest| format!("{to}{rest}"));
         moved("Create", "Object").or_else(|| moved("Play", "Tools/Play")).map_or(Cow::Borrowed(menu), Cow::Owned)
+    }
+    pub fn rank(&self) -> u8 {
+        match self.id() {
+            "make.empty" | "make.child" => 0,
+            id if id.starts_with("edit.") => 3,
+            _ if self.menu() == NEW_FILE => 2,
+            _ => 1,
+        }
     }
     pub fn has_gap(&self) -> bool {
         match self {

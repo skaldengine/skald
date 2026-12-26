@@ -1,6 +1,5 @@
-use super::help::spoken;
+use super::{all, help::spoken};
 use crate::{cli, commands::COMMANDS, mcp};
-use skald_edit::actions::ALL;
 use std::collections::{BTreeMap, BTreeSet};
 
 const SAME: &[(&str, &str)] = &[
@@ -68,7 +67,7 @@ const SAME: &[(&str, &str)] = &[
 ];
 
 fn on_the_line() -> BTreeSet<String> {
-    let table = ALL.iter().map(|a| spoken(a.name).trim_start_matches("skald ").to_string());
+    let table = all().map(|a| spoken(a.name).trim_start_matches("skald ").to_string());
     let stock = ["sound list", "sound new"].map(String::from);
     cli::names().into_iter().chain(COMMANDS.iter().map(|c| c.name.to_string())).chain(table).chain(stock).collect()
 }
@@ -91,7 +90,7 @@ fn commands_that_miss_a_place_are_listed() {
         assert!(editor.contains_key(id), "the editor has no '{id}' any more, correct SAME");
         assert!(line.contains(*name) || mcp.contains(*name), "there is no '{name}' any more, correct SAME");
     }
-    for a in ALL {
+    for a in all() {
         let name = a.name.replacen('.', " ", 1);
         assert!(line.contains(&name) && mcp.contains(&name), "{name}");
     }

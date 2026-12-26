@@ -20,9 +20,21 @@ fn add(package: &str) -> String {
 pub fn modules() -> impl Iterator<Item = (&'static str, &'static str)> {
     MOVED.module.iter().map(|(old, new)| (old.as_str(), new.as_str()))
 }
+pub fn wanted(message: &str) -> Option<&str> {
+    let (_, rest) = message.split_once("skald package add ")?;
+    let known = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_';
+    let end = rest.find(|c| !known(c)).unwrap_or(rest.len());
+    let whole = rest[end..].chars().next().is_none_or(|c| c.is_whitespace() || ".,)'\"".contains(c));
+    Some(&rest[..end]).filter(|name| whole && crate::valid_name(name))
+}
+pub fn of_module(name: &str) -> Option<&'static str> {
+    MOVED.module.get(name)?.trim_start_matches('@').split('/').next()
+}
+pub fn of_effect(name: &str) -> Option<&'static str> {
+    MOVED.effect.iter().find(|(_, all)| all.iter().any(|n| n == name)).map(|(package, _)| package.as_str())
+}
 pub fn module(name: &str) -> Option<String> {
-    let new = MOVED.module.get(name)?;
-    let package = new.trim_start_matches('@').split('/').next()?;
+    let (new, package) = (MOVED.module.get(name)?, of_module(name)?);
     Some(format!("'{name}' is a package now. Write require(\"{new}\"), and {}", add(package)))
 }
 pub fn page(topic: &str) -> Option<String> {
@@ -34,7 +46,7 @@ pub fn page(topic: &str) -> Option<String> {
     ))
 }
 pub fn effect(name: &str) -> Option<String> {
-    let (package, _) = MOVED.effect.iter().find(|(_, all)| all.iter().any(|n| n == name))?;
+    let package = of_effect(name)?;
     Some(format!("The effect '{name}' is in the package '{package}' now, {}", add(package)))
 }
 pub(super) fn belongs(kind: &str, name: &str, package: &str) -> bool {
@@ -58,6 +70,15 @@ mod tests {
         assert!(effect("slash_sword").unwrap().ends_with("skald package add effects"));
         assert!(page("platformer").unwrap().contains("packages/platformer"));
         assert!(module("skald/topdown").is_none() && effect("explosion").is_none() && page("ai").is_none());
+    }
+    #[test]
+    fn a_message_says_which_package_helps() {
+        let told = [module("skald/platformer/leap"), effect("slash_sword"), page("platformer")].map(Option::unwrap);
+        assert_eq!(told.each_ref().map(|t| wanted(t)), [Some("platformer"), Some("effects"), Some("platformer")]);
+        assert_eq!(wanted("If it is there, run: skald package add fog. A script of"), Some("fog"));
+        for other in ["add https://github.com/mira/fog", "add ../fog", "remove fog"] {
+            assert_eq!(wanted(&format!("skald package {other}")), None);
+        }
     }
     #[test]
     fn every_new_name_is_a_file_of_a_package() {

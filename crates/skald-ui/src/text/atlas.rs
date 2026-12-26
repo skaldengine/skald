@@ -8,6 +8,7 @@ pub const SIZE: [u32; 2] = [4096, 2048];
 pub const ICONS: u16 = u16::MAX - 1;
 pub const ICON_PX: f32 = 128.0;
 const ICON_REACH: f32 = 11.0;
+pub const ICON_SLOPE: f32 = ICON_PX / (2.0 * ICON_REACH);
 
 pub type Key = (u16, u32);
 pub type Drawn = Vec<(Key, Option<Field>)>;

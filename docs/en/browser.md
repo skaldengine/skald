@@ -35,7 +35,7 @@ Any server that hands out files will do. It needs no special headers, no program
 
 A part of the content is in the name of every file. So a browser never mixes an old version with a new one, however long it keeps files. Copy the new files over the old ones, `index.html` last.
 
-At the end the command says how much a player loads before the first picture, and how much the whole game has. Above 200 MB it warns, above 1 GB it refuses. The other scenes are loaded while the game already runs.
+At the end the command says how much a browser loads up to the first picture, how much of that is the engine, and how much all packs of the game have together. With packs above 200 MB it warns, above 1 GB it refuses. The other scenes are loaded while the game already runs.
 
 ```toml
 # game.toml

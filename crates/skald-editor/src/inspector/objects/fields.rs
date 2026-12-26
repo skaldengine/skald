@@ -8,6 +8,7 @@ use crate::{
     editor::Cx,
     edits::objects::run,
     inspector::{
+        cell::many,
         form::{Change, short},
         hints::Hint,
         value,
@@ -37,6 +38,10 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
     let usual = if made { "Back to the prefab" } else { "Back to the default" };
     let first = if made { sheet.below(p, path) } else { Some(line.field.default.clone()) };
     let first = first.filter(|v| !v.is_null()).as_ref().map_or_else(|| "not set".into(), short);
+    let by = match sheet.items[..] {
+        [one] if one.row.is_none() => cx.ed.review.of_key(p, one.thing, path),
+        _ => None,
+    };
     let one = row::Row {
         path,
         title: &line.field.title,
@@ -45,8 +50,10 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
         level: line.level,
         own,
         differs: made && own,
+        many: vals.first().is_some_and(|v| many(line.field.hint, v)),
         below: below.filter(|v| !v.is_null() && !v.is_array()).as_ref().map(short),
         back: (own && (made || !line.must)).then(|| format!("{usual}: {first}")),
+        by: by.as_ref(),
     };
     let mut new = None;
     let back = row::show(
@@ -56,6 +63,9 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
         |ui, cx| menu(ui, cx, sheet, line, one.back.is_some()),
         |ui, cx| new = input(ui, cx, sheet, line, &vals),
     );
+    if let Some(told) = &by {
+        crate::review::under(ui, cx, told, path);
+    }
     if back {
         change::unset(cx, sheet, path);
     } else if let Some(new) = new {

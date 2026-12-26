@@ -1,4 +1,7 @@
-use super::{form::Change, value::tidy};
+use super::{
+    form::Change,
+    value::{MIXED, tidy},
+};
 use crate::theme::{icons, widgets};
 use egui::{DragValue, Ui, vec2};
 use skald_edit::{Value, json};
@@ -26,7 +29,7 @@ pub fn bright(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let mut changed = false;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
-        let w = ui.available_width();
+        let w = ui.available_width() - if same { 0.0 } else { MIXED };
         ui.spacing_mut().interact_size = vec2((w - 118.0).max(24.0), 18.0);
         changed |= pick(ui, &mut c);
         ui.spacing_mut().interact_size = vec2(54.0, 20.0);

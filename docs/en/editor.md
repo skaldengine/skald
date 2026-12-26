@@ -82,7 +82,32 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. A copy takes along the comments that stand directly at the thing, but not the heading of a section above it, a line such as `# -------- Gate`. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
-The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the hierarchy shows them in violet.
+The panel *Review* lists what others changed, bundled by task: what an agent called its task, or what one of them did until it was silent for a minute. Each thing is a card with its keys, the old and the new value. A click shows it in the picture.
+
+| Button | |
+|---|---|
+| *Accept* | The change counts already, only the mark goes |
+| *Reject* | Takes back exactly this, as a step of its own in the history. Your own changes to the same thing stay, and so does a value that somebody changed again since. The editor says which |
+
+Both stand at the task, at each thing and at each key, and in the inspector below every field that was changed. If you hung something below an object that goes away, the editor asks whether it moves up. The status bar says how many changes are waiting, and the hierarchy shows them in violet.
+
+Not everybody wants such a list. The buttons at the top of *Review*, also in *Settings* and in Ctrl+K, choose for all agents and all projects:
+
+| | |
+|---|---|
+| *Review afterwards* | Changes count at once, and you look through them when you like |
+| *Ask first* | Nothing changes until you say yes. What an agent asks for stands at the top of *Review* |
+| *Off* | Changes count at once and wait for nothing. What was in the list counts as accepted. *Bring the list back* undoes the choice |
+
+With *Ask first* a card says what would change, with the old and the new value. *Accept* does it, *Reject* drops it, and the cross in front of a value leaves out only this one. In the hierarchy an object somebody asks about has an empty violet ring. The cards wait in `cache/editor/<game>/proposals/`, also while the editor is closed. If you change something meanwhile and a card no longer fits, it stays there and says why. Whoever switches the review off while something waits is asked whether it is applied or dropped.
+
+One thing asks in all three ways: an agent that deletes more than 20 objects in one task, or any file. A bar above the scene then says what, with *Show*, *Delete* and *Refuse*. `ask_before_large_delete = false` or another number for `large_delete` in `agents.toml` change that. The file lies in the folder of your settings, not in the project.
+
+While an agent works, the top bar has a violet button with its name, and with a number if something waits for you. A click opens *Review*. A right click opens a menu: *Pause agents* refuses every change until you let them go on, the three ways from above, and *End the connection* for a single one. Agents see what you select and what you change, and are told about it with their next command. If you changed a value an agent has not seen yet, its command does not overwrite it. It can also select something for you or show it to you, but not while you type or drag: then you get a note.
+
+Every step in *History* that is not yours carries a name, in all three ways: that of the agent, *Another program* for a file that was changed without a command, *An agent* for a command that named nobody. A right click takes back this step or its whole task, and leaves alone what came after it. [Agents](agents.md#who-did-it) says how an agent gets its name.
+
+**Ctrl+Z takes back what you did last**, not what an agent did last. The steps of the agent stay and stand before yours in *History*. Ctrl+Y does yours again, also if an agent changed something meanwhile. If somebody changed the same value after you, the editor asks: *Take back anyway* returns to the value from before your step, *Leave that alone* takes back only the rest of the step. What an agent did you take back in *Review* or in *History*, where a click still goes to any moment, with everything that came after it.
 
 All live commands work against a running editor, too (`skald look`, `change`, `scene set`, `eval`, …), see [agents](agents.md).
 
@@ -133,7 +158,7 @@ Filters leave only what they fit, and they can stand beside words: `lamp has:lig
 | `model:pine`, `prefab:hut`, `tag:tree`, `group:hall`, `name:gate` | what is made of it, marked with it, inside of it, called like it |
 | `file:harbour` | things and files with this in the path |
 | `is:selected`, `is:hidden`, `is:locked`, `is:changed` | the state in the editor. *Changed* is what is not saved yet |
-| `by:agent` | what others changed and nobody has looked at yet |
+| `by:agent`, `by:claude`, `by:file` | what an agent, this agent or another program changed and nobody has looked at yet. With the review off, everything they changed since you opened the game |
 
 The same filter twice means *or*, two different ones mean *and*, a minus means *not*. The star keeps a search, and it stands there again when the field is empty.
 
@@ -143,7 +168,7 @@ The panel *Find* looks through the lines of all scenes, prefabs, scripts, dialog
 
 The menu above the picture switches between the finished picture, light only, base colour, normals, roughness, occlusion, distance and clusters.
 
-The menu *Object* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the hierarchy, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
+The menu *Object* begins with *Empty object* and *Empty child*, under *New file* are scripts, materials, quests and everything else that is a file of its own. The rest makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the hierarchy, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
@@ -174,6 +199,8 @@ Moving and renaming changes everything that names the file: scenes, prefabs, scr
 
 The engine finds models, textures and most other things only directly in their folder, `models/rock.skraw` and not `models/old/rock.skraw`. The editor says so while you drag. Prefabs, scripts, sprites, tiles and materials may lie in folders of their own.
 
+What the [packages](packages.md) of the game bring stands among the other things, with the name of its package on the picture. You drag it into the scene like your own, and the script of a component onto an object. *Packages*, below the folders on the left, lists the packages that `game.toml` names. A click on one shows everything in it: models, prefabs, materials, effects and sounds, then its scripts and other files. Nothing in a package is renamed, moved or deleted here, and a double click opens its texts in the program you use for them, for reading. To change a package, run `skald package own` first. If the game has a thing of the same name, only that of the game is shown, because [it counts first](packages.md#which-file-counts). *Change it* on an effect of a package makes a copy in your game.
+
 ## Several scenes
 
 The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
@@ -182,7 +209,7 @@ A right click on a tab renames, copies or deletes the scene.
 
 ## Objects
 
-A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
+A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the list by folders described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
 
 What does not reach objects yet: *Create*, *Blocks* and `skald place` only know the older form, and a file cannot hold both, so a scene made of objects refuses them with a message. Until that is done, make lamps, walls, fires and blocks in the hierarchy, with *Add component*. A lamp or an empty object has no sign in the picture, choose it in the hierarchy.
 
@@ -206,11 +233,13 @@ A diamond and a name behind an object say which prefab it is made from. Its part
 
 While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. What only a script knows, such as its own variables, is not written.
 
-The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`. A minus in front turns it around. What fits is shown with everything above it.
+The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`, and `by:` for who changed it. A minus in front turns it around. What fits is shown with everything above it.
 
 ### The inspector
 
 At the top are the check mark, the name and what the object belongs to, `in taxi (car)`. *Place* counts from the parent, the button next to it switches to the numbers in the world. Then every component has a section with all its fields, those of the engine and those of your scripts alike: the kind of a field, its range and its help come from the component itself. The check mark in the title switches one component off, the bin removes it.
+
+Where the inspector is narrower than about 330 points, three or four numbers, curves and gradients stand under their name instead of beside it. A number that still does not fit loses its unit first and then its last digits. The mouse over it shows all of them, and what is stored stays exact.
 
 | In a row | |
 |---|---|
@@ -241,6 +270,8 @@ Scenes, scripts, materials and prefabs are used by their name: a door names the 
 
 A window asks for the new name and lists every place that names the old one, with file and line. Places where the name certainly means this thing are ticked. In a script the same word can mean something else: look at the line beside it, and tick what shall change. A name with a folder moves the file, `ui/hud` makes `scripts/hud.luau` into `scripts/ui/hud.luau`.
 
+The example scenes of [packages](packages.md) can be opened and played, but not changed, renamed or deleted here. A copy belongs to the game.
+
 *Delete* asks what stands in for the thing where it is named. Without a replacement the places stay as they are, and the console and `skald check` report them.
 
 Deleted files go to `cache/editor/<game>/trash/`, into a folder per deletion with the same paths inside. Nothing empties it, delete it by hand when you need the space.
@@ -255,7 +286,7 @@ Three things to know:
 
 ## Scripts
 
-The panel *Scripts* shows the scripts of the game: those of scenes, shared ones for `require`, [building blocks](building-blocks.md) in `scripts/parts/` and test players in `bots/`. It is meant for reading and for small changes: line numbers, colours, search in the text, a new line begins where the last one did. *Object* › *New script …* asks for a name and begins with something that runs, `parts/lamp` with a building block.
+The panel *Scripts* shows the scripts of the game: those of scenes, shared ones for `require`, [building blocks](building-blocks.md) in `scripts/parts/` and test players in `bots/`. It is meant for reading and for small changes: line numbers, colours, search in the text, a new line begins where the last one did. *Object* › *New file* › *New script …* asks for a name and begins with something that runs, `parts/lamp` with a building block.
 
 A mistake in writing is marked in red a moment after you stop typing. What the game reports while it plays is marked too, until you change the text. Everything that names a line of a script leads here: the console, the message in the picture, *Find*, a failed test. Undo is the one of the editor, so a change in a script and one in the scene come back in order.
 
@@ -296,9 +327,9 @@ A right click on the name of a field copies its value or everything set in that 
 
 **Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from *Files*, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. With other models the distance follows their width, then it is yours to change. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
 
-**Blocks** (N) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
+**Blocks** (the wall in the row of tools, N with the keys of *Skald until 0.2*) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
 
-**Landscape** (L) shapes the land of a scene: raise and dig, even out, smooth, paint one of its grounds, make plants thicker or thinner, all of them or one kind. Shift does the opposite, Ctrl + wheel changes the radius, holding still goes on raising. A net shows the new form while you drag. The land is computed again when you let go, and the stroke is one step for undo. It becomes lines `x z radius amount` in a layer `strokes` at the end of `lands/<name>.toml`, or in the last one if that does the same. See [Strokes](land.md#strokes).
+**Landscape** (menu *Tools*, L with the keys of *Skald until 0.2*) shapes the land of a scene: raise and dig, even out, smooth, paint one of its grounds, make plants thicker or thinner, all of them or one kind. Shift does the opposite, Ctrl + wheel changes the radius, holding still goes on raising. A net shows the new form while you drag. The land is computed again when you let go, and the stroke is one step for undo. It becomes lines `x z radius amount` in a layer `strokes` at the end of `lands/<name>.toml`, or in the last one if that does the same. See [Strokes](land.md#strokes).
 
 **Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
 
@@ -320,7 +351,8 @@ The hierarchy orders by group, by file or by kind. Things without a name show wh
 | `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `decal`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`, `land`, `track`, `layer`, `spline`, `region`, `map`. Two of them mean either |
 | `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
 | `has:sway`, `has:light.shadow` | things that have this key in their file |
-| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
+| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed by others and not looked at yet |
+| `by:agent`, `by:claude`, `by:file` | changed by an agent, by the one of this name, by another program |
 | `-tag:rock` | everything else |
 
 A click on a folder selects everything in it, also what the search found.
@@ -379,11 +411,11 @@ The panel *Material* shows one [material](scene-format.md#materials) on a sphere
 
 Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
 
-The line under the preview says how many things of the scene use the material and selects them. *Object → New material* and the copy button make a new one.
+The line under the preview says how many things of the scene use the material and selects them. *Object → New file → New material* and the copy button make a new one.
 
 ## Shaders
 
-The panel *Shaders* is a workbench for [shaders of your own](shaders.md): on the left all of the game and its packages, in the middle the text, on the right a picture and the values. The plus (*Object → New shader …*) begins with a template for a surface, a decal, water, particles, the whole picture or the light, each draws something at once. Below them are the [finished ones to take along](first-shader.md#ready-to-take-along).
+The panel *Shaders* is a workbench for [shaders of your own](shaders.md): on the left all of the game and its packages, in the middle the text, on the right a picture and the values. The plus (*Object → New file → New shader …*) begins with a template for a surface, a decal, water, particles, the whole picture or the light, each draws something at once. Below them are the [finished ones to take along](first-shader.md#ready-to-take-along).
 
 While you write, the shader is compiled in the background as soon as you pause. If it is fine, the scene and the picture show it, saved or not. If not, everything keeps the last working state, the line turns red, and a click on the message leads there. Messages in the console lead there too. Undo works as everywhere, one step for each time you write.
 
@@ -405,7 +437,7 @@ What the head of a shader shows as an example is where the filled in keys come f
 
 ### Nodes
 
-*Object → New shader with nodes …* begins a surface that is drawn as boxes with lines instead of typed. Drag from a box onto a line of another one to connect them, click a box to change its numbers on the right, *Add a node* makes more. Every change writes the text of the shader anew, so the picture, the values and everything else on this page work as they do for typed ones. *Text* shows it. When the nodes are not enough, the page with lines beside *Add a node* throws them away and leaves you the text to write on.
+*Object → New file → New shader with nodes …* begins a surface that is drawn as boxes with lines instead of typed. Drag from a box onto a line of another one to connect them, click a box to change its numbers on the right, *Add a node* makes more. Every change writes the text of the shader anew, so the picture, the values and everything else on this page work as they do for typed ones. *Text* shows it. When the nodes are not enough, the page with lines beside *Add a node* throws them away and leaves you the text to write on.
 
 | Node | Gives | From |
 |---|---|---|
@@ -505,7 +537,7 @@ While the game runs, the right side also says why: what brought the character in
 
 *Sounds* lists the files in `sounds/`. The triangle plays one. *Set rules* says how loud it is, how much it varies and how far it carries.
 
-*New sound from stock …* in this list and in the menu *Object* makes a step, a shot, a door, rain or a piece of music without a file from elsewhere. *Make it* writes the files and plays the sound. Change a value and press it again until it fits. It is the same as [`skald sound new`](making-sounds.md).
+*New sound from stock …* in this list and under *Object → New file* makes a step, a shot, a door, rain or a piece of music without a file from elsewhere. *Make it* writes the files and plays the sound. Change a value and press it again until it fits. It is the same as [`skald sound new`](making-sounds.md).
 
 *In this scene* holds the [sources, ambiences and openings](sound.md#sound-in-a-scene) of the scene. A new source starts where the camera looks, a double click on a source takes the camera there. If nothing is chosen, the right side shows the room: echo, reverberation, what the ground sounds like.
 
@@ -513,7 +545,7 @@ While the game runs, the right side also says why: what brought the character in
 
 The panel *Keys and options* shows every action of the game with its keys and gamepad buttons, and writes [`input.toml`](settings.md#keys-inputtoml). Click a key and press the new one, or choose it from the list. The plus behind the last key adds another. Right of the list you change the label, the heading in the menu, and whether an action is held or has a strength. If an action of yours shares a key with another one, the key is red. The hint names the other action.
 
-*Options* shows what the player finds in the menu, and writes [`settings.toml`](settings.md#a-games-own-options-settingstoml). The control in each row is the default in this game. The eye hides an option from the menu. *Object → New option* adds one of your own, as a switch, a choice or a slider.
+*Options* shows what the player finds in the menu, and writes [`settings.toml`](settings.md#a-games-own-options-settingstoml). The control in each row is the default in this game. The eye hides an option from the menu. *Object → New file → New option* adds one of your own, as a switch, a choice or a slider.
 
 A running game keeps its keys and options until the next start.
 
@@ -525,21 +557,52 @@ Names, defaults and choices come from the tables in this manual, so point at a f
 
 A list of points `[[0, 1], [0.5, 3], [1, 4]]` with rising first numbers is drawn as a curve: drag a point, double click to add one or take one away. The colour curves in *Environment* work the same way. A list of `[place, red, green, blue, cover]` that ends at place 1 is a gradient: drag the marks under the bar, double click to add one, and choose its colour below. The numbers stay there for exact values.
 
-Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Object → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
+Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Object → New file → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
 
 ## Tests
 
 The panel *Tests* lists the [bots](testing.md) of the game with what each of them checks and how its last run ended. The triangle runs one without a picture in a process of its own, *Run all* runs all of them one after another, after reading every file and trying every scene. You can go on working meanwhile.
 
-*Watch* lets the bot play inside the picture. When it has passed or failed, the game pauses, and you can look around. *Object → New test* writes a bot that walks ahead for three seconds.
+*Watch* lets the bot play inside the picture. When it has passed or failed, the game pauses, and you can look around. *Object → New file → New test* writes a bot that walks ahead for three seconds.
 
 ## Where the time goes
 
-The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. *waiting for the card* is no work: the processor has time left. The table on the right shows the mean and the longest time of every part.
+The panel *Profiler* answers two questions: where does the time of a frame go, and [why does my game stutter](performance.md#why-does-my-game-stutter)?
 
-*Compare from now on* keeps the present times. Change something, and the table shows what became faster and what became slower.
+A game that shows 60 pictures a second has 16.7 ms for each. Such a picture is called a *frame*. If one of them takes 50 ms, you see a jerk: a stutter.
 
-The numbers come from the editor with its interface around the picture. The finished game is faster: `skald perf` and `skald play --bench` measure that.
+**Find a stutter**
+
+1. Open *Profiler* and press Play. Play until it stutters, then stop.
+2. The curve shows the last 600 frames, about ten seconds. The green line is your target. A red dot at the top marks a stutter.
+3. Press *Show the next stutter*. Above the curve you now read what happened in this frame and what helps. If the text is underlined, click it: the script opens at that line.
+
+You can also click any frame in the curve. *Continue* goes back to all of them.
+
+**Read a frame**
+
+- The bars below the curve are the parts of the frame. A long bar took long. What stands below a bar happened inside it. *Processor* is the game itself, *Beside it* what another core did at the same time, *Card* the work of the graphics card.
+- *wait for the card* is no work. The processor was done and waited for the graphics card.
+- The list on the right has the same parts, the most expensive first. *own* is the time of the part alone, *whole* includes everything inside it, *longest* is its slowest frame. Click one of the three words to sort by it. Lines of your scripts stand below *script*, a click opens them.
+
+**See whether a change helped**
+
+1. Play, stop, and choose *Last play* under *Compare with*.
+2. Change something and play the same place again.
+3. The list now has a column *change*. Green became faster, red became slower. The grey curve is the old one.
+
+*Save this recording as a file* keeps a recording for later. It then stands in the lists *Recording* and *Compare with*. The files are in `cache/perf/<game>/`, and `skald perf record` puts its own there too, so you can look at what an agent recorded. *Open a recording from a file* takes any path. Compare only recordings from the same computer.
+
+| Button | |
+|---|---|
+| *Stop and look at this frame* | Stops the curve, *Continue* lets it run again |
+| *Show the next stutter* | Goes to the next red dot, after the last to the first |
+| *Remember these times …* | Compares everything from now on with everything until now, without stopping the game |
+| *Target* | 60 or 30 pictures a second. At first it is what `fps` in `game.toml` says |
+
+Ctrl+K finds all of them by name as well.
+
+After a play the panel stays at *Last play*, until you play again or choose *Now* under *Recording*. *Now* shows your game while you play, and the editor at work while you edit, in a few large parts only. The interface of the editor also takes time, so the finished game is faster: `skald perf` and `skald play --bench` measure that. With [several players](networking.md) in one editor there are only the large parts.
 
 ## 2D scenes
 
@@ -675,6 +738,8 @@ A [package](packages.md) brings finished parts, models, materials or scenes that
 
 Before something from somebody else comes into the game, the panel shows a card: who made it, where it is from, what it brings, whether it uses the network, and its licence. Only *Yes, take it* changes the game.
 
+Some parts of the engine became packages. If a game still uses one of them, the message in the console, in the picture and in the box of a stopped game has a button, for example *Add the package platformer*: one click, and the game runs again. A game from before Skald 0.3.0 also uses [names that have changed](changed-names.md). The editor says so when it opens the game, and *Bring the game up to date* converts it and adds the packages it needs, like [`skald upgrade --packages`](cli.md#skald-upgrade---objects---packages---dry). The old files stay in `cache/upgrade/`.
+
 While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
 
 ## Building the finished game
@@ -688,7 +753,7 @@ The panel *Build* makes what others get. *File* › *Build the game* opens it an
 | Program of the server | empty for the one that comes with Skald, or a file of your own. A path begins in the folder of the game |
 | *Only check* | does what [`skald check`](cli.md) does: reads every file and runs every scene for three seconds |
 
-While it builds, the bar shows the three steps: checking, preparing, writing. *Stop* ends it. *Build the server*, also in the search with Ctrl+P, makes the kind of server chosen last. Afterwards the panel shows the folder, its size and what is inside, *Open its folder* and, for a game, *Play it*. If something is wrong, every mistake has a line of its own, and a click opens the place.
+While it builds, the bar shows the three steps: checking, preparing, writing. *Stop* ends it. *Build the server*, also in the search with Ctrl+K, makes the kind of server chosen last. Afterwards the panel shows the folder, its size and what is inside, *Open its folder* and, for a game, *Play it*. If something is wrong, every mistake has a line of its own, and a click opens the place.
 
 Nothing is uploaded. What you do with the folder is up to you, see [Shipping a game](shipping.md).
 
@@ -705,7 +770,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 
 ### Layouts
 
-The button at the top right chooses how the windows stand: *Default*, *Scene and Game side by side* or *Small screen*. A window narrower than 1,500 points gets the one for small screens by itself, until you choose or move something. *Choose by the width of the window* turns that on again. *Window* › *Default layout* starts over.
+The button at the top right chooses how the windows stand: *Default*, *Scene and Game side by side* or *Small screen*. A window narrower than 1,500 points gets the one for small screens by itself, until you choose or move something. *Choose by the width of the window* turns that on again. On the small screen *Animation* is a tab beside *Scene* and *Game*, and *Files* shows its kinds and folders in a menu at the top. *Window* › *Default layout* starts over.
 
 *Save the layout …* keeps the arrangement under a name, for all your projects. *Save to file …* writes it to `editor/layouts/<name>.json` of the game, so that everybody who works on it has it.
 
@@ -755,7 +820,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |
 | `await` | wait until this text is visible, at most 180 seconds |
-| `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, or `gone` if it must not be there |
+| `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, `by`, `was`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |
 | `rest` | nobody touches anything for this many seconds: how often is the editor drawn? Only with `--no-gpu` |
@@ -783,7 +848,7 @@ What a panel paints itself needs a name, otherwise neither a test nor a screen r
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit-git) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit-git-editor) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

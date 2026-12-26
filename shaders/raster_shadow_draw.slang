@@ -19,7 +19,8 @@ float3 stands_at(Scene f, InstanceView i, MeshView m, Slab s, uint k, View<Sight
     if ((i.flags & I_LAND) != 0) {
         float3 old = p;
         land_corner(f, i, m.verts[figure_vertex(m, s.c, k)].uv.x, p, old);
-        return xform(i.m0, i.m1, i.m2, p) - eye.to_light.xyz * eye.texel;
+        p = xform(i.m0, i.m1, i.m2, p);
+        return eye.to_light.w > 0 ? p + (p - eye.to_light.xyz) * eye.spread : p - eye.to_light.xyz * eye.texel;
     }
     return xform(i.m0, i.m1, i.m2, p);
 }
@@ -27,7 +28,7 @@ float3 stands_at(Scene f, InstanceView i, MeshView m, Slab s, uint k, View<Sight
 Cut placed(uint slot, uint at) {
     Scene f = here();
     uint2 v = visible_at(slot);
-    InstanceView i = instance(f, v.x & 0x1fffff);
+    InstanceView i = instance(f, v.x & THINGS);
     MeshView m = mesh(f, i.mesh);
     Slab s = slab_drawn(f, m, v);
     uint t = at / 3;
@@ -64,7 +65,7 @@ void shadow_cut_fs(Cut v) {
     float2 dx = ddx(v.uv), dy = ddy(v.uv);
     Scene f = here();
     uint2 c = visible_at(v.id);
-    InstanceView i = instance(f, c.x & 0x1fffff);
+    InstanceView i = instance(f, c.x & THINGS);
     Cluster cl = slab(f, mesh(f, i.mesh), c.y).c;
     float2 spot = float2(uint2(v.pos.xy) + sight(pc.level).corner & 1023);
     float n = frac(52.9829189 * frac(dot(spot, float2(.06711056, .00583715))));

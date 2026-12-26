@@ -4,6 +4,7 @@ use crate::{
     action,
     editor::Cx,
     play::Mode,
+    review,
     theme::{self, icons, widgets},
     together,
 };
@@ -32,9 +33,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
             let left = menus.response.rect.right() + 8.0;
             mid = mid.translate(vec2((left - mid.left()).max(0.0), 0.0));
             let wide = all.right() - mid.right() > 390.0;
-            let room = (all.right() - mid.right() - if wide { 170.0 } else { 50.0 }).clamp(30.0, 220.0);
+            let agents = review::wide(cx, wide);
+            let room = (all.right() - mid.right() - agents - if wide { 170.0 } else { 50.0 }).clamp(30.0, 220.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 layout::menu::button(ui, cx, wide);
+                review::button(ui, cx, agents);
                 search(ui, cx, room);
             });
         });

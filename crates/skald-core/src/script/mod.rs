@@ -60,6 +60,7 @@ mod roll;
 #[cfg(feature = "debug")]
 mod roster;
 mod save;
+mod search;
 mod seek;
 mod settings;
 mod shade;
@@ -99,7 +100,8 @@ pub use game::Game;
 pub use net::SharedNet;
 pub use object::{Found, declared, gather};
 pub use require::aliases;
-pub use types::types;
+pub use search::{Search, listen, searched};
+pub use types::{modules, plugin, types};
 pub use vm::{Script, compile, syntax};
 pub use watch::Hot;
 pub use weather::readings;

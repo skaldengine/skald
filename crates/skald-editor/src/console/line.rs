@@ -21,7 +21,8 @@ impl Input {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(icons::CARET_RIGHT).color(theme::ACCENT_DIM));
                     let e = TextEdit::singleline(&mut self.text).frame(Frame::NONE).font(FontId::monospace(12.0));
-                    let hint = "Luau, for example: return world:find('hero').pos";
+                    let long = "Luau, for example: return world:find('hero').pos";
+                    let hint = if ui.available_width() > 360.0 { long } else { "Luau, for example: return 1 + 2" };
                     let r = ui.add(e.hint_text(hint).align(egui::Align2::LEFT_CENTER).desired_width(f32::INFINITY));
                     if r.has_focus() {
                         let step =

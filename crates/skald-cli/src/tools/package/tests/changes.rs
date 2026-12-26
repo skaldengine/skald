@@ -15,6 +15,18 @@ fn a_package_comes_with_what_it_needs() {
     assert!(b.says("package.add", json!({"what": "racing"})).contains("already names 'racing'"));
 }
 #[test]
+fn an_old_game_gets_what_left_the_engine() {
+    let mut b = Bench::new("left");
+    b.publish("skald", "platformer 0.1.0", &[]);
+    b.publish("skald", "effects 0.1.1", &[]);
+    b.put("work/games/g/scripts/start.luau", "require(\"skald/platformer\")\nfx:play(\"slash_sword\")\n");
+    let missing = || crate::tools::upgrade::missing(&b.dir.join("work/games/g"));
+    assert_eq!(missing(), ["effects", "platformer"]);
+    take_all(&mut b.shop(), &missing()).unwrap();
+    assert_eq!(b.lock(), ["effects 0.1.1 skald", "platformer 0.1.0 skald"]);
+    assert_eq!(missing(), Vec::<String>::new());
+}
+#[test]
 fn the_rest_of_game_toml_stays_as_it_is() {
     let mut b = racing("bytes");
     b.publish("skald", "lamps 1.0.0", &[]);

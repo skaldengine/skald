@@ -1,6 +1,8 @@
 #[allow(dead_code)]
 mod support;
 
+use glam::{Vec3, Vec3Swizzles};
+use skald_asset::{RawMesh, Vertex, pack_normal};
 use skald_core::{
     assets::Assets,
     effects::Library,
@@ -83,7 +85,10 @@ fn the_editor_learns_where_the_names_lead() {
     let (a, _) = play("package_alias", &[]);
     let v: serde_json::Value = serde_json::from_str(&aliases(&a.packs)).unwrap();
     assert_eq!(v["aliases"]["lamps"], "./packages/lamps/scripts");
-    assert_eq!(v["aliases"].as_object().unwrap().len(), 2);
+    assert_eq!(v["aliases"]["skald"], "./cache/types/skald");
+    assert_eq!(v["aliases"]["game"], "./scripts");
+    assert_eq!(v["aliases"].as_object().unwrap().len(), 4);
+    assert_eq!(v["languageMode"], "nonstrict");
 }
 
 const WORDS: &str = "return { words = { glow = \"@lamps/glow\", status = \"@lamps/glow\" }, soft = { \"glow\" } }";
@@ -144,6 +149,15 @@ fn a_package_replaces_what_the_engine_has_only_if_the_game_says_so() {
     let (a, mut g) = play("package_replaces", &[("game.toml", REPLACES), door, confetti]);
     assert_eq!(Library::load(&a).unwrap().get("confetti").unwrap().range, 3.0);
     assert_eq!(g.eval("return _parts().door").unwrap(), "lamps/parts/door");
+}
+#[test]
+fn a_track_of_a_package_becomes_a_road() {
+    let oval = "points = \"\"\"\n0 0\n0 -150\n60 -220\n160 -220\n220 -150\n220 0\n160 70\n60 70\n\"\"\"\n\
+                [materials]\nroad = \"lamps_road\"\n";
+    let more = [("packages/lamps/tracks/oval.toml", oval), ("packages/lamps/surfaces.toml", "[asphalt]\ngrip = 0.5\n")];
+    let (mut a, _) = play("package_track", &more);
+    a.load_infos(&["track_oval".to_string()].into()).unwrap();
+    assert!(a.models["track_oval"].materials.iter().any(|m| m == "lamps_road"));
 }
 #[test]
 fn a_module_that_moved_into_a_package_is_there_once() {
@@ -207,4 +221,52 @@ fn a_door_asks_the_bag_when_the_game_has_items() {
     assert_eq!(g.eval("return require('skald/carry').give(nil, 'iron', 3)").unwrap(), "1");
     assert_eq!(g.eval("return require('skald/bag').count('iron'), store.carried == nil").unwrap(), "1 true");
     assert_eq!(g.eval(try_it).unwrap(), "true");
+}
+
+fn post() -> RawMesh {
+    let mut m = RawMesh { materials: vec!["lamps_iron".into()], ..Default::default() };
+    for k in 0..6 {
+        let mut n = Vec3::ZERO;
+        n[k / 2] = if k % 2 == 0 { 1.0 } else { -1.0 };
+        let (u, first) = (n.yzx(), m.vertices.len() as u32);
+        let v = n.cross(u);
+        for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            let pos = (n + u * a + v * b).into();
+            m.vertices.push(Vertex { pos, normal: pack_normal(n), ..Default::default() });
+        }
+        m.indices.extend([0, 1, 2, 0, 2, 3].map(|i| first + i));
+        m.tri_material.extend([0, 0]);
+    }
+    m
+}
+const DEMO: [(&str, &str); 4] = [
+    ("packages/lamps/scenes/demo.toml", "[[entity]]\nname = \"post\"\nmodel = \"lamps_post\"\n"),
+    ("packages/lamps/scripts/demo.luau", "function start() store.demo = true end"),
+    ("packages/lamps/materials.toml", "[lamps_iron]\n"),
+    ("packages/lamps/models/.keep", ""),
+];
+
+#[test]
+fn an_example_brings_its_own_models() {
+    let (a, mut g) = play("package_example", &DEMO);
+    post().save(&a.game.join("packages/lamps/models/lamps_post.skraw")).unwrap();
+    let post = "lamps_post".to_string();
+    assert!(!a.all_models().unwrap().contains(&post) && !a.needs(Some("lamps")).unwrap().models.contains(&post));
+    assert!(a.models_for("lamps/demo").unwrap().contains(&post));
+    assert!(a.needs(Some("lamps/demo")).unwrap().models.contains(&post));
+    let there = |g: &Game| g.world.borrow().entities.iter().any(|e| e.name == "post" && e.model == post);
+    let mut own = Game::new(&a, "lamps/demo", Default::default()).unwrap();
+    run(&mut own, &a, 2);
+    assert!(there(&own));
+    assert_eq!(own.eval("return store.demo").unwrap(), "true");
+    g.eval("world:load('lamps/demo')").unwrap();
+    run(&mut g, &a, 3);
+    assert_eq!(g.world.borrow().scene_name, "lamps/demo");
+    assert!(there(&g));
+}
+#[test]
+fn an_example_without_its_model_says_which_one() {
+    let (a, _) = play("package_example_gone", &DEMO);
+    let e = format!("{:#}", Game::new(&a, "lamps/demo", Default::default()).err().unwrap());
+    assert!(e.contains("model 'lamps_post'"), "{e}");
 }

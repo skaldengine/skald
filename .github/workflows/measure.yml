@@ -5,54 +5,21 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
-    name: Build ${{ matrix.side }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      matrix:
-        include:
-          - side: old
-            from: c73d259b0
-          - side: new
-            from: origin/ci-core-script
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
-      - run: |
-          git rm -rq crates/skald-core
-          git checkout ${{ matrix.from }} -- crates/skald-core
-          cargo test --no-run --locked --profile fast -p skald-cli --test script --test scenes --message-format json > built.json
-          cp "$(jq -r 'select(.executable != null and .target.name == "script") | .executable' built.json | tail -1)" script-${{ matrix.side }}
-          cp "$(jq -r 'select(.executable != null and .target.name == "scenes") | .executable' built.json | tail -1)" scenes-${{ matrix.side }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: script-${{ matrix.side }}
-          path: "*-${{ matrix.side }}"
   measure:
-    name: ${{ matrix.what }}
-    needs: build
+    name: Peaks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        what: [scenes]
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
-        with:
-          path: ${{ runner.temp }}/bin
-          merge-multiple: true
-      - run: chmod +x "$RUNNER_TEMP"/bin/*
+      - uses: ./.github/actions/setup
+      - run: cargo test --no-run --locked --profile fast -p skald-cli --test peaks --test scenes --message-format json > built.json
       - working-directory: crates/skald-cli
         run: |
-          for turn in 1 2 3; do for side in old new; do for how in hot 0; do
-            if [ "${{ matrix.what }}" = calls ]; then
-              SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" what_a_call --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
-            else
-              SKALD_JIT=$how "$RUNNER_TEMP/bin/scenes-$side" how_long --ignored --nocapture 2>&1 | grep -E "MEASURED|panicked" | sed "s/^/$turn $side /"
-            fi
-          done; done; done
+          bin() { jq -r "select(.executable != null and .target.name == \"$1\") | .executable" ../../built.json | tail -1; }
+          peaks=$(bin peaks); scenes=$(bin scenes)
+          "$scenes" how_long --ignored --nocapture 2>&1 | grep -E "MEASURED|panicked|missing"
+          "$scenes" 2>&1 | tail -3
+          SKALD_JIT=hot "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"
+          SKALD_JIT=0 "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"
+          SKALD_JIT=0 SKALD_GC=0 "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"
+          SKALD_JIT=0 SKALD_HANDS=0 "$peaks" --ignored --nocapture 2>&1 | grep -E "PEAK|ALL|panicked|rror"

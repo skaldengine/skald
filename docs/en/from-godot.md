@@ -80,7 +80,7 @@ What feels like home: text files that git can show, metres, y up, forward −z, 
 | Project settings | `game.toml`, [`ui.toml`](ui.md), [`input.toml`](settings.md#keys-inputtoml), [`settings.toml`](settings.md) |
 | `gdlint`, warnings while typing | `skald check` |
 | MovieWriter | [`skald film`](cli.md#skald-film---to-secs) |
-| Profiler | [`skald perf`](performance.md) |
+| Profiler | the panel [Profiler](editor.md#where-the-time-goes), [`skald perf`](performance.md) |
 | Export templates | [`skald build`](shipping.md) |
 
 ## A day of work

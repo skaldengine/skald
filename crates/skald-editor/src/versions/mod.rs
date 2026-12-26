@@ -54,7 +54,7 @@ impl Panel for Window {
 
 impl Versions {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        match self.seen.take() {
+        match self.take_seen() {
             None => {
                 ui.horizontal(|ui| {
                     ui.spinner();
@@ -89,7 +89,7 @@ impl Versions {
         if seen.state.by.is_none() {
             note(ui, theme::WEAK, "Every version says who made it, and Git does not know your name yet.");
             self.name_line(ui);
-            let named = !self.name.trim().is_empty() && !self.is_busy();
+            let named = !self.name.trim().is_empty() && !self.waits();
             if ui.add_enabled(named, egui::Button::new("Use this name")).clicked() {
                 self.wish("git.name", json!({"name": self.name}));
             }
@@ -115,7 +115,7 @@ impl Versions {
             self.name_line(ui);
             ui.add_space(4.0);
         }
-        let ready = !self.is_busy() && (seen.state.by.is_some() || !self.name.trim().is_empty());
+        let ready = !self.waits() && (seen.state.by.is_some() || !self.name.trim().is_empty());
         let first = ui.add_enabled_ui(ready, |ui| main_button(ui, icons::GIT_COMMIT, "Keep the first version", true));
         if first.inner.clicked() {
             let args = if seen.state.by.is_some() { json!({}) } else { json!({"name": self.name}) };
@@ -124,7 +124,7 @@ impl Versions {
         self.working(ui);
     }
     fn working(&self, ui: &mut Ui) {
-        if self.is_busy() {
+        if self.waits() {
             ui.horizontal(|ui| {
                 ui.spinner();
                 ui.label("One moment …");
@@ -147,7 +147,7 @@ impl Versions {
         ui.add_space(4.0);
         let enter = widgets::line(ui, "What did you change?", &mut self.text, "The lamps are warmer");
         ui.add_space(2.0);
-        let ready = seen.state.hindered.is_none() && !self.is_busy() && !self.text.trim().is_empty();
+        let ready = seen.state.hindered.is_none() && !self.waits() && !self.text.trim().is_empty();
         let keep = ui.add_enabled_ui(ready, |ui| main_button(ui, icons::GIT_COMMIT, "Keep this version", true)).inner;
         if keep.clicked() || enter && ready {
             self.wish("git.keep", json!({"text": self.text}));
@@ -185,7 +185,7 @@ impl Versions {
     }
     fn one(&mut self, ui: &mut Ui, cx: &mut Cx, version: &Version, differs: bool) {
         ui.indent(&version.version, |ui| {
-            if differs && ui.add_enabled(!self.is_busy(), egui::Button::new("Go back to this version")).clicked() {
+            if differs && ui.add_enabled(!self.waits(), egui::Button::new("Go back to this version")).clicked() {
                 self.asked = Some(json!({"version": version.version}));
                 ask(cx, version);
             }

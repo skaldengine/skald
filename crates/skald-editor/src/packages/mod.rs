@@ -1,3 +1,5 @@
+mod order;
+pub mod repair;
 mod rows;
 mod work;
 
@@ -14,8 +16,9 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{Label, OpenUrl, RichText, ScrollArea, Ui};
+use order::{Order, is_address};
 use std::{mem::take, time::Duration};
-use work::{Ended, One, Order, Told, is_address};
+use work::{Ended, One, Told};
 
 pub const PANELS: &[&PanelInfo] = &[&PANEL];
 pub const BUTTONS: &[Button] = &[];
@@ -144,7 +147,9 @@ impl Packages {
     }
     fn used(&mut self, ui: &mut Ui, cx: &mut Cx, seen: &Told) {
         head(ui, "In this game");
-        if seen.packages.is_empty() {
+        if self.is_behind() {
+            waits(ui, "Looking at the packages …");
+        } else if seen.packages.is_empty() {
             note(
                 ui,
                 theme::WEAK,
@@ -247,7 +252,7 @@ impl Packages {
         }
     }
     fn button(&self, ui: &mut Ui, text: &str) -> bool {
-        ui.add_enabled(!self.is_busy(), egui::Button::new(text)).clicked()
+        ui.add_enabled(!self.is_busy() && !self.is_behind(), egui::Button::new(text)).clicked()
     }
 }
 fn waits(ui: &mut Ui, text: &str) {

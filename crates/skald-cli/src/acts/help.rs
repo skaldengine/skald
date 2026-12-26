@@ -52,7 +52,7 @@ pub fn overview() -> String {
 }
 pub fn signature<C: 'static>(action: &Action<C>) -> String {
     let one = |a: &Arg| if a.must { a.name.to_string() } else { format!("{}?", a.name) };
-    let shared = |a: &&Arg| !["scene", "dry"].contains(&a.name);
+    let shared = |a: &&Arg| !["scene", "dry", "over"].contains(&a.name);
     let args: Vec<String> = action.all_args().filter(shared).map(one).collect();
     let name = action.name.split_once('.').map_or(action.name, |n| n.1);
     format!("{name}({}): {}", args.join(", "), action.help)

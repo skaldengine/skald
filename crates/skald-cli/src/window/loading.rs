@@ -131,5 +131,6 @@ pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Sess
     s.save = o.save.clone().filter(|_| o.bot.is_none());
     s.e.choose(&o.set)?;
     s.prefs = o.prefs.clone();
+    s.record = s.record.take().filter(|_| o.hitches && o.bench.is_none());
     Ok(s)
 }

@@ -5,7 +5,7 @@ use mlua::{
     chunk::{Chunk, ChunkMode, Compiler},
 };
 use skald_packages::Packages;
-use skald_work::part;
+use skald_work::{part, rest};
 use std::{
     collections::{BTreeSet, HashMap},
     path::{Path, PathBuf},
@@ -108,14 +108,18 @@ pub(super) fn read(p: &Path) -> std::io::Result<String> {
 pub(super) fn forget() {
     ahead().clear();
 }
-pub(super) fn warm(packs: &Packages) {
+pub(super) async fn warm(packs: &Packages) {
     let game = packs.game.as_path();
     let make = |name: &str, text: &str| drop(keep(&CODE, name, text, || compiler(text).compile(text)));
-    all_std().for_each(|(n, text)| make(&format!("{n}.luau"), text));
+    for (n, text) in all_std().collect::<Vec<_>>() {
+        make(&format!("{n}.luau"), text);
+        rest().await;
+    }
     let known: Vec<String> = DATA.lock().unwrap_or_else(PoisonError::into_inner).keys().cloned().collect();
     let dirs: BTreeSet<PathBuf> = known.iter().filter_map(|n| game.join(n).parent().map(Path::to_path_buf)).collect();
     let tables = dirs.iter().filter(|d| *d != game).flat_map(files::list);
-    for p in files::walk(game.join("scripts")).into_iter().chain(tables) {
+    let all: Vec<PathBuf> = files::walk(game.join("scripts")).into_iter().chain(tables).collect();
+    for p in all {
         let kind = p.extension().unwrap_or_default().to_owned();
         let Ok(rel) = p.strip_prefix(game) else { continue };
         let name = rel.to_string_lossy().replace('\\', "/");
@@ -128,11 +132,13 @@ pub(super) fn warm(packs: &Packages) {
             None => make(&name, &text),
         }
         ahead().insert(game.join(name), text);
+        rest().await;
     }
     for p in packs.list.iter() {
         for f in p.walk("scripts").into_iter().chain(p.list("parts")).chain(p.list("components")) {
             let Ok(text) = files::read_to_string(&f) else { continue };
             ahead().insert(f, text);
+            rest().await;
         }
     }
 }

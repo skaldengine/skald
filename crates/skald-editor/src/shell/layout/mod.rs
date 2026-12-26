@@ -70,16 +70,20 @@ impl Shell {
         }
     }
     pub(super) fn fit(&mut self, points: f32) {
+        self.wide = points;
         let want = if points < NARROW { SMALL } else { DEFAULT };
         if self.ed.prefs.layout_free && self.ed.prefs.layout != want {
             self.arrange(want);
         }
     }
     pub(super) fn arrange(&mut self, id: &str) {
-        let windows = match self.shelf().load(id) {
+        let mut windows = match self.shelf().load(id) {
             Ok(w) => w,
             Err(e) => return self.ed.toasts.add(Tone::Bad, format!("{e:#}")),
         };
+        if self.wide > 0.0 && plan::find(id).is_some() {
+            windows.iter_mut().for_each(|w| plan::widen(&mut w.tree, self.wide));
+        }
         let mut old: HashMap<String, Pane> = HashMap::new();
         for w in &mut self.wins {
             for id in ids(&w.tree) {

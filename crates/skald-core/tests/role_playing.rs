@@ -72,3 +72,24 @@ fn whom_the_hero_looks_at_offers_itself() {
     g.eval("way = v2(0, 0) require('skald/who').of(world:find('hero')).still = true").unwrap();
     assert_eq!(press(&mut g), "2 wren");
 }
+
+#[test]
+fn a_conversation_cuts_to_its_first_shot_unless_it_is_told_to_glide() {
+    let scene = "[camera]\npos = [0, 2, 5]\ntarget = [0, 1, 0]
+        [[entity]]\nname = \"hero\"\npos = [0, 0, 1.6]\n[[entity]]\nname = \"wren\"\n";
+    let far = |name: &str, how: &str| -> f32 {
+        let script = format!("function start() require('skald/dialogue').start('wren'{how}) end");
+        let files = [
+            ("scenes/s.toml", scene),
+            ("scripts/s.luau", &script),
+            ("dialogue/cast.toml", CAST),
+            ("dialogue/wren.talk", TALK),
+        ];
+        let a = game(name, &files);
+        let mut g = Game::new(&a, "s", Default::default()).unwrap();
+        run(&mut g, &a, 5);
+        g.eval("return vector.magnitude(cam.pos - v3(0, 2, 5))").unwrap().parse().unwrap()
+    };
+    let (cut, glide) = (far("role_cut", ""), far("role_glide", ", { blend = 2 }"));
+    assert!(cut > 1.0 && glide < 0.3, "{cut} {glide}");
+}

@@ -224,9 +224,9 @@ A speaker without a thing in the scene (`entity` names nothing) is a voice: the 
 
 ## Camera
 
-The first shot moves softly out of the game, after that the camera cuts: over the shoulder of the listener, nearer for a tense line (`angry`, `afraid`, `sad`, `whisper`), now and then both. It stays on one side of the two, avoids what stands in the way, and keeps the eyes in focus.
+The camera cuts to the first shot and from shot to shot: over the shoulder of the listener, nearer for a tense line (`angry`, `afraid`, `sad`, `whisper`), now and then both. It stays on one side of the two, avoids what stands in the way, and keeps the eyes in focus.
 
-`over`, `medium`, `close`, `two`, `wide` in brackets or as `#cam:` choose a shot. `dialogue.start("camp", { camera = false })` leaves the game camera alone, `back = 2` takes two seconds back to it.
+`over`, `medium`, `close`, `two`, `wide` in brackets or as `#cam:` choose a shot. `dialogue.start("camp", { camera = false })` leaves the game camera alone, `back = 2` takes two seconds back to it, `blend = 1.1` glides to the first shot in that many seconds instead of cutting.
 
 | Shot | What it shows | Vertical angle |
 |---|---|---|
@@ -273,7 +273,7 @@ end)
 
 | | |
 |---|---|
-| `dialogue.start(file, o)` | Begins at `start`, or at a node: `"camp/ask"`. Returns the conversation, its `over` is true at the end. A running one is broken off. `o`: `with` = the thing that listens (the player), `camera` = false leaves the camera alone, `back` = seconds back to the camera of the game (1.1) |
+| `dialogue.start(file, o)` | Begins at `start`, or at a node: `"camp/ask"`. Returns the conversation, its `over` is true at the end. A running one is broken off. `o`: `with` = the thing that listens (the player), `camera` = false leaves the camera alone, `back` = seconds back to the camera of the game (1.1), `blend` = seconds the camera takes to the first shot (0, it cuts) |
 | `dialogue.play(file, o)` | The same in `go()`, and waits for the end |
 | `dialogue.active` | A conversation is running. Let the hero stand still meanwhile. |
 | `dialogue.stop()` | Break off, for example because a fight begins |

@@ -1,6 +1,6 @@
 use super::{
     air::Sky,
-    bake::{Quarry, Store},
+    bake::{Made, Quarry, Store, Want},
     cover::Covers,
     door::Door,
     far::chart,
@@ -17,6 +17,7 @@ use anyhow::{Context, Result};
 use glam::Vec3;
 use rayon::prelude::*;
 use skald_nav::{Far, Filter, Jump, JumpKind, Mark, Mesh, OWN, Raster, Scratch, Spot};
+use skald_work::{in_pieces, one_by_one, rest};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Arc, OnceLock},
@@ -52,24 +53,32 @@ pub struct Nav {
 }
 
 impl World {
-    pub(crate) fn plan_nav(&mut self, a: &Assets) -> Result<()> {
+    pub(crate) async fn plan_nav(&mut self, a: &Assets) -> Result<()> {
         let Some(d) = self.scene.nav.clone() else { return Ok(()) };
         self.phys.listen();
         let start = skald_work::Instant::now();
         let mut nav = Nav::new(d, self);
         nav.link_doors(self);
+        rest().await;
         let file = a.cook.nav_files(&self.scene_name);
         nav.store = Arc::new(file.iter().filter_map(|f| read(f)).flatten().collect());
-        let fresh = nav.build_all(self);
+        rest().await;
+        let (q, all) = nav.everything(self);
+        let made = bake(&q, &all).await;
+        let fresh = nav.take(made);
+        rest().await;
         nav.built = (start.elapsed().as_secs_f32() * 1000.0, nav.keys.len() - fresh);
-        let old = || nav.store.len() != nav.keys.values().collect::<BTreeSet<_>>().len();
-        if fresh > 0 || !crate::files::finished() && old() {
-            if let Err(e) = nav.write(&file[0]) {
-                let f = file[0].display();
-                log::warn!("the navigation mesh could not be stored in {f}, so every start builds it again: {e:#}");
-            }
+        if (fresh > 0 || !crate::files::finished() && nav.has_old_tiles())
+            && let Err(e) = nav.write(&file[0])
+        {
+            let f = file[0].display();
+            log::warn!("the navigation mesh could not be stored in {f}, so every start builds it again: {e:#}");
         }
-        nav.sky = nav.desc.air.map(|d| Sky::new(d, self, nav.grove.as_deref().cloned()));
+        rest().await;
+        let sky = nav.desc.air.map(|d| Sky::plan(d, self, nav.grove.as_deref().cloned()));
+        if let Some(sky) = sky {
+            nav.sky = Some(sky.await);
+        }
         nav.store = Default::default();
         self.phys.take_touched();
         self.ai.nav = Some(Box::new(nav));
@@ -79,6 +88,12 @@ impl World {
 fn read(f: &std::path::Path) -> Option<Store> {
     let b = crate::files::read(f).ok()?;
     skald_nav::read_tiles(&zstd::decode_all(&b[..]).ok()?).ok()
+}
+async fn bake(q: &Quarry, all: &[Want]) -> Vec<Made> {
+    match in_pieces() {
+        true => one_by_one(all, |w| q.make(*w)).await,
+        false => all.par_iter().map(|w| q.make(*w)).collect(),
+    }
 }
 impl Nav {
     fn new(d: NavDesc, w: &World) -> Self {
@@ -162,17 +177,19 @@ impl Nav {
             store: self.store.clone(),
         }
     }
-    fn build_all(&mut self, w: &World) -> usize {
+    fn everything(&self, w: &World) -> (Quarry, Vec<Want>) {
         let q = self.quarry(w);
         let tiles = self.roam.as_ref().map_or_else(|| self.nets[0].mesh.tiles(), |r| r.list.clone());
-        let all: Vec<_> = (0..self.nets.len()).flat_map(|n| tiles.iter().map(move |t| (n, *t, 0))).collect();
-        let made: Vec<_> = all.par_iter().map(|w| q.make(*w)).collect();
+        let all = (0..self.nets.len()).flat_map(|n| tiles.iter().map(move |t| (n, *t, 0))).collect();
+        (q, all)
+    }
+    fn take(&mut self, made: Vec<Made>) -> usize {
         let fresh = made.iter().filter(|m| !self.store.contains_key(&m.1)).count();
         self.install(made);
         self.dirty.clear();
         fresh
     }
-    pub(super) fn install(&mut self, made: Vec<super::bake::Made>) {
+    pub(super) fn install(&mut self, made: Vec<Made>) {
         self.shelf.take();
         let mut by: Vec<Vec<_>> = self.nets.iter().map(|_| vec![]).collect();
         for (n, key, tile) in made {
@@ -186,6 +203,9 @@ impl Nav {
             }
             self.nets[n].mesh.set(list);
         }
+    }
+    fn has_old_tiles(&self) -> bool {
+        self.store.len() != self.keys.values().collect::<BTreeSet<_>>().len()
     }
     fn write(&self, f: &std::path::Path) -> Result<()> {
         let tile = |((n, at), key): (&(usize, (i32, i32)), &u128)| {

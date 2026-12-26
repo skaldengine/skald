@@ -50,11 +50,16 @@ local function unpack(v)
     return out
 end
 
-function S.key(e)
-    if e.name ~= "" then return e.path end
+local holds = setmetatable({}, { __mode = "v" })
+
+function S.key(e, name)
+    local path = if e.name ~= "" then e.path else ""
+    local held = holds[`{path} {name}`]
+    if path ~= "" and not (held and not held.over and held.of.alive) then return path end
     local at = (e._began or e.pos) * 10
-    return `{e.model} {math.round(at.x)} {math.round(at.y)} {math.round(at.z)}`
+    return `{if path ~= "" then path else e.model} {math.round(at.x)} {math.round(at.y)} {math.round(at.z)}`
 end
+function S.hold(l) holds[`{l.key} {l.kind.name}`] = l end
 local function note(c, all)
     local l = c._
     local state = {}
@@ -106,7 +111,8 @@ end
 function S.begin()
     on("saving", function() save(false) end)
     on("_leaving", function()
-        if keeps or keeps_zones then save(true) end
+        local scene, zones = _saves.keeps()
+        if scene or zones then save(true) end
     end)
     on("zone", function(event)
         if event.here or not keeps_zones then return end
