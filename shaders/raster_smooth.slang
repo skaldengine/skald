@@ -38,6 +38,8 @@ void make(uint2 px, float4 c) { RW[pc.made][px] = c; }
 #endif
 
 static const uint NO_PICTURE = 1, NO_DEPTH = 2;
+static const int WIDE = 11;
+groupshared float4 POOL[WIDE * WIDE];
 
 struct Around {
     float3 mean, spread, lo, hi, sharp;
@@ -50,7 +52,12 @@ int2 beside(uint i) {
     int s = (i & 1) != 0 ? -1 : 1;
     return i == 0 ? int2(0) : i < 3 ? int2(s, 0) : int2(0, s);
 }
-Around around(Scene f, float2 sp) {
+int2 middle(Scene f, uint2 px) { return int2(floor((float2(px) + .5) / f.out_res * f.res + f.jitter)); }
+float4 pooled(Scene f, int2 q) {
+    q = clamp(q, int2(0), int2(f.res) - 1);
+    return float4(ycc(tm(color_at(q))), depth_at(q));
+}
+Around around(Scene f, float2 sp, int2 first, int size) {
     int2 c = int2(floor(sp + f.jitter)), end = int2(f.res) - 1;
     float k = min(f.out_res.x / f.res.x * 1.1, 1.9), ws = 0, wn = 0;
     float3 sum = 0, m1 = 0, m2 = 0;
@@ -61,10 +68,12 @@ Around around(Scene f, float2 sp) {
     o.front = c;
     o.z = -1;
     for (uint i = 0; i < 5; i++) {
-        int2 q = clamp(c + beside(i), int2(0), end);
-        float3 s = ycc(tm(color_at(q)));
+        int2 at = c + beside(i), q = clamp(at, int2(0), end);
+        at -= first;
+        float4 both = size <= WIDE ? POOL[at.y * size + at.x] : pooled(f, q);
+        float3 s = both.rgb;
         float2 d = float2(q) + .5 - f.jitter - sp;
-        float r2 = dot(d, d), w = lanczos2(r2 * k * k), g = exp(-r2 * 1.4), z = depth_at(q);
+        float r2 = dot(d, d), w = lanczos2(r2 * k * k), g = exp(-r2 * 1.4), z = both.a;
         sum += s * w;
         ws += w;
         o.best = max(o.best, w);
@@ -93,11 +102,17 @@ bool uncovered(Scene f, float2 uv, float2 pu, float z) {
 }
 
 [shader("compute")] [numthreads(8, 8, 1)]
-void smooth_plain(uint3 id: SV_DispatchThreadID) {
+void smooth_plain(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_GroupIndex) {
     Scene f = scene(pc.f);
+    int2 first = middle(f, tile.xy * 8) - 1;
+    int size = int(ceil(7 * max(f.res.x / f.out_res.x, f.res.y / f.out_res.y))) + 4;
+    if (!saves(f, T_UPSCALE_GROUP)) size = WIDE + 1;
+    if (size <= WIDE)
+        for (int k = int(index); k < size * size; k += 64) POOL[k] = pooled(f, first + int2(k % size, k / size));
+    GroupMemoryBarrierWithGroupSync();
     if (any(float2(id.xy) >= f.out_res)) return;
     float2 uv = (float2(id.xy) + .5) / f.out_res;
-    Around s = around(f, uv * f.res);
+    Around s = around(f, uv * f.res, first, size);
     float2 pu = uv + motion_at(s.front);
     bool ok = (pc.fresh & NO_PICTURE) == 0 && all(pu > 0) && all(pu < 1);
     if (ok && (pc.fresh & NO_DEPTH) == 0) ok = !uncovered(f, uv, pu, s.z);
